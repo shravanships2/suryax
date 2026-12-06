@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the built app on the emulator, opens its screens one by one and takes a picture of each.
 # The pictures and the app's own messages go to the folder given, which the build pushes to the
-# branch shots/roof.   Usage: bash roof/tools/emulator-check.sh <apk> <folder>
+# branch shots.   Usage: bash tools/emulator-check.sh <apk> <folder>
 set -uo pipefail
 apk="$1"; out="$2"
 pkg=in.stgreenenergy.roofplanner

@@ -1,14 +1,14 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved. */
 /* Finger tests of the phone app. They open the app's pages in a phone-size Chrome, touch the
    screen the way a finger does (tap, hold, drag, pinch, twist) and check what ends up in the plan.
-     node roof/test/ui/fingers.cjs            (needs: npm install playwright, npx playwright install chromium)
-   The pages are served by roof/tools/serve.mjs, started here on a free port. */
+     node test/ui/fingers.cjs            (needs: npm install playwright, npx playwright install chromium)
+   The pages are served by tools/serve.mjs, started here on a free port. */
 const { chromium, devices } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
 
 const PORT = 8790 + Math.floor(Math.random() * 100);
-// some flows only: node roof/test/ui/fingers.cjs kit panels
+// some flows only: node test/ui/fingers.cjs kit panels
 const ONLY = process.argv.slice(2);
 const BASE = 'http://localhost:' + PORT + '/index.html';
 const out = [];

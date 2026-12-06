@@ -2,16 +2,17 @@
 
 Everything needed to continue this app from a new thread: what it is, who it is for, how the owner wants
 the work done, where every part is, every feature, the rules of the engine, what is decided, what is open,
-what comes next. Until version 5.4 the app was called **Roof Planner**; the folder, the branch, the
-Android application id and the release tag keep that name.
+what comes next. Until version 5.4 the app was called **Roof Planner**. Until 5.5.0 its code lived in the
+`ark` repository (branch `roof-planner`, folder `roof/`); since 7 Dec 2026 it has a repository of its own,
+**`shravanships2/suryax`**, with its history. The Android application id keeps the old name.
 
 **Read this file first. Update it with every build**: the version line, section 5 for a new or changed
 feature, section 10 for a decision, sections 11 and 12 for what is open and what is next. The same text is
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **5.5.0** (7 Dec 2026). Branch `roof-planner`, folder `roof/`. Next: the move to a repository
-of its own, `shravanships2/suryax` (section 12, step 0), and the link to Arka's database (`docs/arka-link-solution.md`).
+Version now: **5.5.1** (7 Dec 2026). Repository `shravanships2/suryax`, branch `main`. Next: 6.0, the link
+to Arka's database (`docs/arka-link-solution.md`).
 
 ## 1. What it is
 
@@ -36,7 +37,10 @@ foot: "Version X, build N. Developed by Shravan Chaudhary." Copyright header on 
 
 ## 2. The owner and how he wants the work done
 
-Bharat Tyagi, founder. He tests every build on his phone and sends feedback in plain, fast messages.
+Bharat Tyagi, founder. He tests every build on his phone and sends feedback in plain, fast messages. On
+7 Dec 2026 he wrote "im shravan so i already have my admin account of this app": he signs as Shravan
+Chaudhary, the CEO, whose Arka login has the Owner role (Arka's notes, R52, say the same). He is SuryaX's
+admin: he makes the accounts, nobody else.
 
 - Reply in the language of his message. Concise, structured, practical. Tables and short lists.
 - **Never an em dash or an en dash** anywhere: replies, app text, code comments, docs, commit messages.
@@ -57,14 +61,14 @@ Bharat Tyagi, founder. He tests every build on his phone and sends feedback in p
 
 | What | Where |
 |---|---|
-| Source | GitHub `shravanships2/ark`, branch `roof-planner`, folder `roof/`. Arka (`app/`, `supabase/`, `tool/`, `main`) is another product in the same repository: never touch it. |
-| Build | `.github/workflows/roof.yml` (workflow "Roof Planner"), runs on every push that changes `roof/`: engine tests, finger tests, Android build, release, emulator pictures. `ROOF_VERSION` in that file is the version. A commit message with `[skip ci]` builds nothing. |
-| Test build | Releases page, **SuryaX (phone): latest test build** (tag `roof-test-latest`), file `suryax-android.apk`. Before 5.4: "Roof Planner (phone)", `roof-planner-android.apk`. |
-| Emulator pictures | Branch `shots/roof`, from the screens listed in `roof/tools/screens.txt`. |
-| Design docs | `roof/docs/arka-link-solution.md` (7 Dec 2026, not built: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). |
+| Source | GitHub **`shravanships2/suryax`**, branch `main` (private). Until 5.5.0 the code was in `shravanships2/ark`, branch `roof-planner`, folder `roof/`, now frozen. Arka, ST Green's CRM, is the `ark` repository: SuryaX's tables and functions in Arka's database are made there (`supabase/migrations`), by Arka's rules. |
+| Build | `.github/workflows/suryax.yml` (workflow "SuryaX"), runs on every push to `main` except Markdown, `docs/` and `design/`: engine tests, finger tests, Android build, release, emulator pictures. `ROOF_VERSION` in that file is the version. The build number is the run number plus 100 (Android updates only to a higher number; the last build from `ark` was 25). A commit message with `[skip ci]` builds nothing. Secrets of the repository: `ARKA_KEYSTORE_BASE64` and `ARKA_KEY_PASSWORD` (the ST Green signing key, the same as Arka's: without them nothing is released). |
+| Test build | Releases page of `suryax`, **SuryaX (phone): latest test build** (tag `test-latest`), file `suryax-android.apk`. Bharat downloads it there himself. Builds up to 5.5.0: the `ark` repository's release `roof-test-latest`. |
+| Emulator pictures | Branch `shots`, from the screens listed in `tools/screens.txt`. |
+| Design docs | `docs/arka-link-solution.md` (7 Dec 2026, not built: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). |
 | Page for the owner | Claude artifact "Roof Planner Structures", https://claude.ai/artifact/12s3wQ2eVUP9URrX5iZ8Wq |
 | Design canvas of the PDF | Claude artifact "Design PDF: proposed new layout", https://claude.ai/artifact/Vhdf3bQL9jNR6vyBQ98AFe: the 11 pages as proposed on 6 and 7 Dec, and the SuryaX logo concepts that were dropped on 7 Dec. The app now makes these pages itself. |
-| Design files | `roof/design/`: the ST Green logo, S7 Sketch Stack (`stg-logo.svg`; `stg-logo-with-line.svg` with the SOLAR ENERGY line; `stg-logo-white.svg` for dark), taken from the Claude canvas "ST Green Logo Concepts", https://claude.ai/artifact/4CEmQVaz98UVBvcevFZk7H, board `SunlitS7`. The app icon: `app-icon.py` draws it (every Android size, the 128 px copy in `www/img/`, and the SVG copies `app-icon.svg`, `app-icon-foreground.svg`, `app-icon-background.svg`). The app's own copy of the logo is `www/img/stg-logo.svg`. |
+| Design files | `design/`: the ST Green logo, S7 Sketch Stack (`stg-logo.svg`; `stg-logo-with-line.svg` with the SOLAR ENERGY line; `stg-logo-white.svg` for dark), taken from the Claude canvas "ST Green Logo Concepts", https://claude.ai/artifact/4CEmQVaz98UVBvcevFZk7H, board `SunlitS7`. The app icon: `app-icon.py` draws it (every Android size, the 128 px copy in `www/img/`, and the SVG copies `app-icon.svg`, `app-icon-foreground.svg`, `app-icon-background.svg`). The app's own copy of the logo is `www/img/stg-logo.svg`. |
 | Supplier drawings | ASK Solar Structures: side view 1800-2400 (5 Dec 2026), 2Px4 top view, 2Px5 top view; two purchase invoices (hot dip, ZAM). Their numbers are in `www/js/engine/kit.js`. |
 
 Rules of the repository: keys and passwords never in code, docs or chat (they are repository secrets).
@@ -73,10 +77,10 @@ English only, plain and short.
 ### Working on it
 
 ```
-node roof/tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test roof/test/*.test.js      # engine tests (81)
-node roof/test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 8 minutes
-node roof/test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera rest picture late
+node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
+node --test test/*.test.js      # engine tests (81)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 8 minutes
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera rest picture late
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
@@ -88,10 +92,11 @@ with `NODE_PATH=/opt/node-tools/node_modules` in front.
 `&sheet=settings` (App settings; or `settings-company`, `settings-pdf`, `settings-equip`, `settings-place`,
 `settings-build`, `settings-sun`, `settings-phone` for one part), `&steel=1`, `&draw=1`, `&shape=1`, `&score=1`.
 
-Push with `git push origin roof-planner`. Then the release has the APK within about 10 minutes. With the
+Push with `git push origin main`. Then the release has the APK within about 10 minutes. With the
 `gh` tool in Claude's cloud session the GraphQL calls are blocked: use REST, for example
-`gh api repos/shravanships2/ark/releases/tags/roof-test-latest` and download the asset with
-`gh api -H "Accept: application/octet-stream" repos/shravanships2/ark/releases/assets/<id>`.
+`gh api repos/shravanships2/suryax/releases/tags/test-latest` and download the asset with
+`gh api -H "Accept: application/octet-stream" repos/shravanships2/suryax/releases/assets/<id>`. A Claude
+session reaches the repository only after it is attached (`add_repo`, push access).
 
 ## 4. Versions
 
@@ -105,6 +110,7 @@ Push with `git push origin roof-planner`. Then the release has the APK within ab
 | 5.2.0 | Sets joined by their purlins (6 kW as two 3 kW sets on one table), tree shapes and leaves, mobile tower and overhead tank with partial shade, the design document (11 pages, preview, PDF), project details, the guide with five worked examples, this file. |
 | 5.3.0 | The best view worked out by the app (opening a plan, Fit, Play, every 3D picture of the document); the document's pictures no longer follow the screen; a worker figure for scale (document and Steel view); better 3D models; empty places in the middle of a set by default (Settings, Panel layout). |
 | 5.4.0 | The name **SuryaX: Solar Roof Planner** (under the icon, on the PDF's credit, the release; not on the app's screens). The app icon redrawn in the Sunlit finish. The ST Green logo on Home and at the head of every PDF page. The design PDF reworked: page 2 with every row of SolarSquare's page and numbered additional notes, true plan top views, "Structure layout plan", plain signature boxes, the credit on page 1 only, no tag line, nothing repeated on every page. Settings in six parts; the approval page in the PDF, as a separate PDF or left out; the additional notes edited as a list. Top is a flat plan. Floors to G+5. 6 kW of 600 W and up on one 5 kW set. Empty places in the middle of the front row by default. |
+| 5.5.1 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 5.5.0 | **App settings** apart from the plan: on Home only, in seven parts, Company first, with the company's own logo (a picture from the phone); a plan holds only its Project details (the Share tab and the plan menu have no settings). Page 2 of the PDF as SolarSquare's page: boxed tables with their row names (ST Green Id in place of SolarSquare Id), the charges under "In Rupees/-", "Additional Note" with SolarSquare's points 1, 3 and 5 word for word as the default, the cable table. The 5.4 icon approved. |
 
 ## 5. The app, feature by feature
@@ -513,16 +519,6 @@ place again, leave out, their panels, TSM view, Settings inside a plan.
 Waiting for Bharat first: Offering type (open point 10); his yes, or changes, to the Arka link
 (`docs/arka-link-solution.md`, section 9: ten decisions); a photo of today's paper PO.
 
-0. **A repository of its own** (asked 7 Dec 03:43). Claude's session could not create one ("Resource not
-   accessible by integration"), so he makes it: an empty private repository `suryax` on the
-   `shravanships2` account, the Claude GitHub app given access to it, and the two secrets
-   `ARKA_KEYSTORE_BASE64` and `ARKA_KEY_PASSWORD` (the same values as in `ark`, from the password manager:
-   another key makes every phone uninstall SuryaX, which today deletes its plans). Then a session moves
-   the code with its history: `git subtree split --prefix=roof roof-planner` into the new repository's
-   `main` at its root, the workflow moved to `.github/workflows/suryax.yml` with the paths without `roof/`,
-   the release tag `test-latest`, no release while the signing secret is missing, and the handover and
-   README paths changed. The `roof/` folder of `ark` then gets a note that it is frozen. The database
-   changes stay in `ark` (`supabase/migrations`), because the database is Arka's.
 A to D. **The Arka link** (`docs/arka-link-solution.md`, section 8): A, Arka's database (roof plans and
    versions, the leads lookup, the company settings); B, SuryaX 6.0 (login, New plan from a lead, saving to
    Arka with an outbox, the chosen folder found again after a reinstall); C, the Roof design card in

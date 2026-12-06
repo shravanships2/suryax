@@ -44,19 +44,19 @@ document (PDF) with its preview, project details, and the guide with worked exam
 
 ## Builds
 
-Every push to the branch `roof-planner` (and later `main`) that changes `roof/` runs the workflow
-**Roof Planner** (`.github/workflows/roof.yml`):
+Every push to `main` (except Markdown, `docs/` and `design/`) runs the workflow
+**SuryaX** (`.github/workflows/suryax.yml`):
 
 1. the engine tests and the finger tests,
-2. the Android build, signed with the ST Green key from the repository secrets (docs/ACCOUNTS.md,
-   step 6; until that key is set up each build has a temporary key and replaces the old app only
-   after an uninstall),
+2. the Android build, signed with the ST Green key from the repository secrets `ARKA_KEYSTORE_BASE64`
+   and `ARKA_KEY_PASSWORD` (the key Arka uses; a build without them is not released, because a build
+   with another key cannot update the app on the phones),
 3. the release **SuryaX (phone): latest test build** on the Releases page, holding `suryax-android.apk`
-   (before 5.4: Roof Planner (phone), `roof-planner-android.apk`),
-4. the app opened on an emulator, with pictures of its screens pushed to the branch `shots/roof`.
+   (up to 5.5.0 it came from the `ark` repository, release `roof-test-latest`),
+4. the app opened on an emulator, with pictures of its screens pushed to the branch `shots`.
 
-To take the emulator pictures again without building: Actions, Roof Planner, Run workflow, branch
-`roof-planner`, only: `emulator`. It opens the app of the latest test build.
+To take the emulator pictures again without building: Actions, SuryaX, Run workflow, branch
+`main`, only: `emulator`. It opens the app of the latest test build.
 
 The emulator runs plain Android, without Google Play services, on purpose. With Play services, a
 slow emulator (it has no graphics chip) makes Play services stop answering; Android then closes it
@@ -69,9 +69,9 @@ Keys and passwords never go into the code. App text is plain English, short, wit
 ## Trying it on a PC
 
 ```
-node roof/tools/serve.mjs          # then open http://localhost:8770/ in Chrome, phone view
-node --test roof/test/*.test.js    # the engine tests
-node roof/test/ui/fingers.cjs      # the finger tests (npm install playwright; npx playwright install chromium)
+node tools/serve.mjs          # then open http://localhost:8770/ in Chrome, phone view
+node --test test/*.test.js    # the engine tests
+node test/ui/fingers.cjs      # the finger tests (npm install playwright; npx playwright install chromium)
 ```
 
 `index.html?demo=1` opens the sample site; `&tab=solar`, `&sel=b:mumty`, `&sel=t:1`, `&view=top`,

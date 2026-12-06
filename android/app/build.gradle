@@ -44,7 +44,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    // the app's pages: roof/tools/build.mjs puts them in roof/build/assets/www
+    // the app's pages: tools/build.mjs puts them in build/assets/www
     sourceSets {
         main {
             assets.srcDirs = ['../../build/assets']

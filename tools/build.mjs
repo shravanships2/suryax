@@ -1,8 +1,8 @@
-// Puts the app's pages where the Android build takes them from: roof/build/assets/www.
-// The pages are roof/www as they are, plus the Inter fonts Arka already carries and a small
-// version file the app shows on its About line.
-//   node roof/tools/build.mjs
-import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+// Puts the app's pages where the Android build takes them from: build/assets/www.
+// The pages are www as they are (the Inter fonts in www/fonts), plus a small version file the app
+// shows on its About line, and the Arka connection (js/config.js) when the build machine has it.
+//   node tools/build.mjs
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,9 +15,6 @@ rmSync(assets, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(roof, 'www'), out, { recursive: true });
 
-const fonts = join(roof, '..', 'app', 'assets', 'fonts');
-mkdirSync(join(out, 'fonts'), { recursive: true });
-for (const f of readdirSync(fonts)) if (f.endsWith('.ttf')) cpSync(join(fonts, f), join(out, 'fonts', f));
 
 function versionInfo() {
   let commit = '';

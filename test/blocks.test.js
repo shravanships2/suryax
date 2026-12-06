@@ -1,6 +1,6 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved. */
 /* The engine of the Blocks app: lengths in mm, the site stacked, tables and their fit, the shade,
-   the panels placed by themselves.   node --test roof/test/blocks.test.js */
+   the panels placed by themselves.   node --test test/blocks.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
 for (const f of ['units', 'geo', 'sun', 'kit', 'plan', 'solar', 'shade', 'layout', 'report']) require('../www/js/engine/' + f + '.js');
