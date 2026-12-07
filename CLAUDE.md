@@ -11,13 +11,16 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.2.0** (7 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.3.0** (7 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
-to the lead as a link (section 5, "Arka"). 6.2 adds the video of a plan (made on the phone, never uploaded),
+to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
-PDFs and videos when the app is removed (section 5, "Video" and "The SuryaX folder"). With it the three
-steps Bharat set on 7 Dec (05:16) are all built: 6.0.0 (build 103), 6.1.0 (build 105, with Arka's request
-R95), 6.2.0 (build 107). What comes after is in section 12.
+PDFs and videos when the app is removed (section 5, "Video" and "The SuryaX folder"). 6.3 answers Bharat's
+test on the phone (7 Dec, 20:13): panels taken off and put on one place at a time, cards and trays that fit
+a phone, a balcony and a chajja that hang on a wall, a hoarding on legs, thin things picked by a touch
+beside them, a smoother 3D view, and Back pressed twice to leave a plan (section 5). The three steps
+Bharat set on 7 Dec (05:16) were built as 6.0.0 (build 103), 6.1.0 (build 105, with Arka's request R95),
+6.2.0 (build 107). What comes after is in section 12.
 
 ## 1. What it is
 
@@ -93,9 +96,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (81)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 12 minutes (196 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera rest picture late arka phone
+node --test test/*.test.js      # engine tests (83)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 15 minutes (216 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 rest picture late arka phone
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
@@ -139,6 +142,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.3.0, build 108 | **His test of 6.2 on the phone** (7 Dec, 20:13): Add or remove panels, with a + on every empty place and the count on the card (the empty place of a set can be moved); the table card laid out for a phone (the set picked from a full-width row, two cells a line, nothing cut at the edge); every tray wraps instead of scrolling sideways (a half-shown chip read as an empty white button); no empty message pill; a balcony and a chajja hang on the outside of a wall and slide along the walls; things around the house set down on free ground in sight; a hoarding stands on legs, counted for the shade; a thin pole picked by a touch beside it, with a move handle; handles kept on the screen; the 3D view: no wobble in a pinch, a glide after a flick, zoom limits, a tap on the Turn pad turns a quarter, the gestures in How to use; Back twice to leave a plan; the side edges of the view kept from the phone's Back gesture; the plan open when the phone closed the app opens again. |
 | 6.2.0, build 107 | **The video and the SuryaX folder**: a video of the plan for the customer (about 20 seconds: round the roof, the structure, the sun of 21 December, a last card with the numbers), made on the phone by its own encoder, never uploaded; Share in the PDF preview sends the PDF alone or the PDF and the video together; the folder Documents/SuryaX (Plans, PDF, Videos) keeps a copy of every plan, shared PDF and video, stays when the app is removed, and gives the plans back after a reinstall. |
 
 ## 5. The app, feature by feature
@@ -211,6 +215,14 @@ replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every ch
   in Arka (6.0), How to use, Import a plan file, **App settings**, Open the sample site, Check this phone.
 - New plan (6.0: after the lead, above): house size (or "Start with a custom outline", or from a map
   picture), floors **G to G+5** (5.4), house facing.
+- **Back** (6.3): it closes a sheet, a tool, a mode, then lets go of the picked thing; with nothing open it
+  says "Press Back again to close the plan" and leaves the plan only when pressed again within 2.5 s
+  (`A.back`). The phone's Back gesture is a swipe in from the edge of the screen and was easily made while
+  the view was moved: the middle of the left and right edges of the 3D view (200 dp, as Android 10 and later
+  allow) are kept from it (`A.edges`, `RoofNative.gestureEdges`). The top bar's arrow leaves at once.
+- **The plan comes back** (6.3, the phone app only): the open plan is kept (`open.plan` in the key store);
+  if the phone closes the app while it is behind another (low on memory), the next start opens that plan,
+  not the list. Going to Home clears it.
 
 ### Build
 - **Add**: House (Floor, Part floor, Room, Mumty, Wall, Chajja, Balcony), On the roof (Duct, Tank, Tank on
@@ -229,6 +241,31 @@ replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every ch
 - **Mobile tower** (5.2): Height, Base, Top, Type (Lattice on four legs: a thin net of shadow counted as
   25% shade; Single pole: full narrow shadow). Antennas at the top count 60%.
 - **Overhead tank** (5.2): a big tank on legs beside the roof.
+- **Balcony** and **Chajja** (6.3): they hang on the outside of a wall (`b.att`, kind `wall: true`). Added on
+  the wall of the building in view (else the house) that faces the camera, in its middle. A balcony: 3,000
+  long, 1,200 out, a 150 slab whose top is the floor level of the top floor (G+1 on a G+1 house), a railing
+  of 1,000 on its three open sides. A chajja: 2,500 by 600, 100 thick, its underside 2,100 above the floor of
+  its building. Their height counts from the foot of the building (`w.base` is the building's base, not its
+  top). Held and slid, they move along the walls and round the corners, flush with a corner or the middle of
+  a wall by a click (`wallMove` in `edit.js`); the arrow sets the height, a balcony's floor clicking to the
+  floors. Card: Length, Projection, Floor level (or Height above the floor), Railing, Slab, From the corner;
+  the head says "Wall 2 of the house". Not a fault that they stand outside the house. A balcony or chajja
+  made before 6.3 (no `att`) keeps its old rule: on the roof, its lift above it. The building card's own
+  Chajja (per wall) is unchanged.
+- **Things around the house** (6.3: tree, mobile tower, pole, overhead tank, hoarding) are set down on the
+  ground where the middle of the view meets it, and if that is inside a building, on the free ground nearest
+  to it on the camera's side, 800 clear of every building and in sight (`clearOf` in `build.js`; a pole
+  added while the view looked at the roof stood inside the house).
+- **Hoarding** (6.3): the board up on steel legs: Board length, Board height, Height to the board (the
+  legs), Legs (two up to 7 m long, three up to 12 m, then four; or typed), Top above the ground. The legs
+  are 200 square, under the middle of the board's depth, drawn on base plates and counted for the shade as
+  solid columns (`PL.legsOf`).
+- **Picking and moving** (6.3): a touch within 22 px of a thin upright thing (a pole, a dish, a single-pole
+  tower) picks it unless something solid stands in front there (`thinNear` in `scene.js`). A thin block, or
+  one under 16 px on the screen, has a **move handle** beside it (drag it; a tap says what it is). A tap on
+  any handle says what it is for. Handles are kept on the screen, clear of the view's buttons (a big block
+  put them past the edges), and are not drawn again while a finger is on one. The card ends with how to
+  move the block. A round block's size is its **Diameter**.
 - **Trace** (Build tab): tap the corners of a building in a flat plan of the house with 6 m of ground all
   round (5.4), or on the map picture when there is one.
 - Measuring with the phone: heights by camera and tilt, compass (`tools.js`). Map picture and tracing
@@ -245,8 +282,15 @@ replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every ch
 - A kit table's card: Set (places) or Sets for a joined table, Height low and high, Faces, Blocks to wall
   (two walls, typed), Civil block height, **Column positions** (every civil block from two walls, column
   spacing, the check diagonal), Remove panels, Move all, Rotate 180°, Copy, Delete, Auto layout.
-- **Existing panels** (a neighbour's): Columns, Rows, Low edge, High edge, Faces, Remove panels, Copy,
+- **Existing panels** (a neighbour's): Columns, Rows, Low edge, High edge, Faces, Add or remove panels, Copy,
   Delete. Shade only, no structure.
+- **The table card** (6.3): the head is "Table 1 · 6 panels · 3.48 kW", under it the set and its state ("3 kW
+  set · Fits"); the **Set** is a full-width row of the kit's sets, each by its name and places ("3 kW, 6
+  places"); the cells two to a line; the actions wrap; a hint how to move and turn it.
+- **Add or remove panels** (6.3, was Remove panels): a tap on a panel takes it off, a tap on the **+** shown
+  on every empty place (or on the place itself) puts a panel there; the card shows "5 panels on 6 places ·
+  2.9 kW". Off one place and on another moves the empty place of a set. A table keeps one panel at least.
+  The plan goes to manual layout, as with any change by hand.
 - Round buttons on the view: **Fit** (the best view, see below), **Top**, **Steel** (panels see-through,
   with a worker standing under the panels for scale).
 - **Top** (5.4): a **flat plan**, straight down with no perspective (an orthographic camera), the front
@@ -258,6 +302,17 @@ replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every ch
   from the side the panels face, turned about 35° to the side that shows more of the house front, about
   45° down (the document's pictures about 50°). A building, tree or tower in the line of sight moves it to
   the next angle, then higher. The roof with a storey of wall and the panels fill the screen (`CAM.frame`).
+
+### Moving round the 3D view (5.0; polished in 6.3, `camera.js`)
+- One finger slides the view (the point under it stays under it); a quick flick glides on for a moment,
+  slowing, and any touch stops it (the finger's speed over its last 0.1 s, from the touches' own times;
+  under 0.35 px a ms, no glide). Above the horizon a finger still slides the view.
+- Two fingers: pinch zooms on the point between them; a twist turns the view, once the fingers have turned
+  7° (a pinch no longer wobbles it); both up or down together tilt it. Zoom in stops 0.9 m from the point
+  under the fingers; zoom out stops at four times the size of the site (at least 150 m).
+- The **Turn pad** (the round button at the foot of the view): a tap turns the view a quarter round the
+  middle of the screen (the first tap says so); a slide turns and tilts, and a flick sideways glides on.
+- Double tap comes closer; Fit, Top as before. How to use lists the gestures ("Moving round the 3D view").
 
 ### The 3D models (5.3)
 - Panels as half-cut mono modules (6 × 24 cells, backsheet lines, busbars) with an aluminium frame on all
@@ -286,6 +341,12 @@ replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every ch
   `plan.doc`. Also on the plan menu (top right).
 - Picture of the view, Message with the numbers (WhatsApp), Plan file, Check list, Customer, Report a
   problem. No settings of the app inside a plan (5.5).
+
+### The trays (6.3)
+Nothing in a tray scrolls sideways or is cut at the edge of the screen: rows wrap onto the next line, cells
+are two to a line, the tiles of blocks and tables are a grid, the system sizes five to a line. A half-shown
+chip at the edge read as an empty white button, and a sideways swipe from the edge of the screen is the
+phone's Back gesture. The message pill on the view is not shown when it has nothing to say.
 
 ### Video (6.2, `video.js`, `VideoMaker.java`)
 - A short film of the design for the customer, portrait, 720 × 960, 24 frames a second, about 20 seconds,
@@ -387,6 +448,8 @@ plan = { v: 5, id, site: { customer, mobile, address, faces, executive, notes },
   doc: { id, inverter, payment, excess, offering, chCable, chInverter, chFee, dc, ac, la, earth, conduit, notes, must },
   view: { day, time },
   lead: { id (Arka's lead uuid), code (AG1042), name } }   // 6.0; none for a plan without a lead
+// 6.3, on a block: att: 1 (a balcony or a chajja on a wall: its side on the wall is the first of pts, its
+// lift counts from the foot of the building `on`); legs: n (a hoarding's legs, else by its length)
 ```
 The copy saved on the phone also holds `summary` (6.0: `RP.doc.summary`, the keys of Arka's
 `roof_plans.summary`: `kwp, panels, panel, structure, sets, tilt, faces, low_mm, high_mm, fits, overhang,
@@ -558,11 +621,15 @@ Select lead, Continue without a lead, Linked lead, Link to lead, Change lead, Sy
 pending, Sync failed, Retry sync, Not linked, Plans in Arka, Restore plans from Arka, Download all, Update
 available, Design PDF, Use SuryaX (the right in Arka), Project Coordinator (Rajkumar's role). 6.2: Video,
 Making the video, Share video, Share with the design PDF, Design PDF and video, Play, Make again, Backup
-folder, Allow file access, Restore plans from the folder, Plans found on this phone. On page 2 SolarSquare's own row names (Client Name, Overhang Possibility,
+folder, Allow file access, Restore plans from the folder, Plans found on this phone. 6.3: Add or remove panels,
+Set (with "6 places"), Panel height, low · high, Projection, Floor level, Height above the floor, Railing, Slab,
+From the corner, Board length, Board height, Height to the board, Legs, Diameter, Press Back again to close
+the plan. On page 2 SolarSquare's own row names (Client Name, Overhang Possibility,
 Additional Note and the rest). For the Arka link: Requirement, Quote, Roof design, Order (printed as the
 PO), Order specification, Order revision, Job. Not: what fits, play, table size, panels we fit, glass,
 place again, leave out, their panels, TSM view, Settings inside a plan; and not the 6.0 words Pick the lead,
-Lead in Arka, Send to Arka now, Not sent, Not saved in Arka, Bring, Choose your password.
+Lead in Arka, Send to Arka now, Not sent, Not saved in Arka, Bring, Choose your password; and not (6.3)
+Remove panels, Set (places), Size (of a round block), Lift (of a hoarding, a balcony or a chajja).
 
 ## 10. Decisions
 
@@ -630,6 +697,7 @@ Lead in Arka, Send to Arka now, Not sent, Not saved in Arka, Bring, Choose your 
 | 7 Dec, 14:52 | "now start working on step 2 and 3 in proper steps", "do all this for now according to yourself": step 3 (6.2) built without a solution paper first. Everything in it that he did not say himself is Claude's choice and is listed in section 11 (open points 40 to 49). |
 | 7 Dec, 17:28 | A note for the video, not to be built yet: "in video when the video ends put the line that no shade or shade on how many panels or what small non cluttered simple line", "don't code yet design if you wanan". Designed and sent as a picture (one line on the last card, between the panels line and the tiles; section 12); it waits for his yes. |
 | 7 Dec, 17:28 | He sent the paper PO (front "B, equipment icons" and the back with the terms). His questions, answered with a recommendation, **his answers awaited**: who signs when (recommended: the PO with the sales executive at booking, the site assessment form with the Project Coordinator after the technical survey, a revised PO when the survey changes a commercial detail); the ST Green ID in place of the PO number (recommended: yes, with a revision number beside it). "i wanna change terms and condition thats for later". |
+| 7 Dec, 20:13 | His test of 6.2 on the phone: "how do i remove panels ... like 5 panels in 3k.w set i wanna see by removing one panel and adding to another place", "the ui of panels i not right it's squeezing", "once we add things in the house tab ... it comes back to the home again", the pole ("so thin thats why couldn't move", "i can move the pole by holding it got it"), "what is this taller building shade thing just explain it??", "work on camera zooming and all in 3d like polish it", "i didn't get the concept of balcony coz i can't move it properly fix it", "for hoarding ... it's legs also right?", "that white button is there without anything and the ui of table is so squeezed fix these things now and build new version". Built as 6.3.0 without a solution paper first (he said "fix these things now"). The taller building shade is the Sun tab's switch "Where a taller building shades": explained in the reply, not changed. "Comes back to the home" is read as Back (the phone's edge gesture while moving the view) and the phone closing the app: open point 52. |
 | 7 Dec, 17:28 | "i wanna have that solar sqaure site assement form printed for my technical guy so yeah gimme solution for this": a printed two page form for the Project Coordinator, in the PO's look, with SolarSquare's rows in ST Green's words; the solution was given in the reply, the form is not drawn yet. It stays paper (5 Dec: no site assessment form in the app). |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -767,10 +835,30 @@ Lead in Arka, Send to Arka now, Not sent, Not saved in Arka, Bring, Choose your 
     shade", though its loss is in the units. The words and that rule are Claude's, to confirm.
 51. The Offering type row (open point 10): proposed on 7 Dec to print the PO's own words, Category and
     Type ("PM Surya Ghar, On-grid"), or to drop the row. His answer is awaited.
+52. (6.3) "It comes back to the home again" was not seen here: every card stayed open after adding and
+    changing a block. Taken as (a) the phone's Back gesture, a swipe in from the edge, made while moving the
+    view or a row (now: Back twice to leave a plan, the view's side edges kept from the gesture, no row
+    scrolls sideways), and (b) the phone closing the app behind another (now: the plan opens again). If it
+    still happens, his exact steps are needed.
+53. (6.3) The balcony and the chajja hanging on a wall are Claude's model: their sizes, the balcony's floor at
+    the top floor's level (a G house: at its roof), the railing 1,000 on three sides, the chajja at 2,100.
+54. (6.3) The hoarding's legs: two up to 7 m, three up to 12 m, then four, 200 square, solid for the shade:
+    assumptions. A hoarding on a neighbour's roof is made as one on the ground with the legs as high as the
+    roof plus the legs.
+55. (6.3) Claude's numbers: a touch within 22 px picks a thin thing; the move handle for thin things and
+    blocks under 16 px on the screen; the glide (from 0.35 px a ms, slowing by half in about 0.14 s, at most
+    1.1 s); the twist starts at 7°; zoom in stops 0.9 m from the point, zoom out at four times the site; a tap
+    on the Turn pad turns a quarter (anticlockwise seen from above); Back twice within 2.5 s.
+56. (6.3) The view's edges kept from the Back gesture, the plan opened again after the phone closed the app,
+    and the glide are not tried on a real phone from here (the gesture rects only exist on a phone).
+57. (6.3) Things set down around the house go on free ground in sight on the camera's side: a pole may land
+    a few metres from where the view looked.
 
 ## 12. Not built yet, in the order planned
 
-Waiting for Bharat first: the Google Drive connection of Arka (open point 33); Rajkumar's phone number
+Waiting for Bharat first: his test of 6.3 on the phone (Add or remove panels, the cards, a balcony slid
+round a corner, a hoarding, a pole, the 3D view, Back; and whether "it comes back to the home" still
+happens, open point 52); the Google Drive connection of Arka (open point 33); Rajkumar's phone number
 and login (Arka, People); his test of 6.1 with Arka's new build (Arka's `docs/testing-notes.md`, "Roof
 design and the Project Coordinator: what to test") and of 6.2 on his phone (the video: its time, its look
 in WhatsApp; the folder: allow it, remove the app, install it again, restore); Offering type (open points
@@ -895,3 +983,23 @@ SuryaX folder in 6.2. Nothing of that plan is left.
   at once) and is marked asked only when it was shown.
 - (6.2) The Java of the phone app is compiled only by the build (no Android SDK in Claude's cloud
   session, and Maven is not reachable from it): read it twice before a push.
+- (6.3) A handle that lies under a button of the view (the pill, Add, the Turn pad, Fit, Top, Steel) cannot
+  be touched: handles are kept in the area clear of them (`handle()` in `edit.js`). Handles of a block put in
+  the middle of the roof (tried for big blocks) covered what stands on it: they stay outside the block.
+- (6.3) The handles were drawn again on every redraw; the shade counted again after a change took a handle
+  away from under a finger and its tap was lost: `held` keeps them while a finger is on one.
+- (6.3) A selected block under a finger moves with it: a camera check that flicks must let go of the
+  selection first, or it moves a block.
+- (6.3) A glide goes on after the finger lifts: a check that a point stays under the finger holds the finger
+  still before lifting it. The flick is measured from the touches' own times (`e.timeStamp`), not from when
+  a busy page handled them.
+- (6.3) Back leaves a plan on the second press: the finger tests use `T.leave()`.
+- (6.3) A glide used to stop only when a finger moved: one put down and held still let the view glide on
+  under it. Any finger on the view now stops it (`CAM.stop` in `down`, `edit.js`).
+- (6.3) The finger tests' flick gives its touches their own times (`touch(type, pts, ts)`, the `timestamp`
+  of the devtools call), as a phone stamps them: without them a busy page took the touches in late and
+  measured the flick as too slow to glide.
+- (6.3) Playwright's `hasText` with a string is a case-insensitive substring: "Remove panels" matches "Add or
+  remove panels".
+- (6.3) An `around` thing used to stand on the ground under the middle of the view, which was often inside
+  the house: `clearOf` in `build.js`.

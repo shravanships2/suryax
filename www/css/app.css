@@ -67,6 +67,10 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .hd.corner.on i{background:var(--out)}
 .hd.plus i{display:none}
 .hd.plus svg{width:24px;height:24px;padding:3px;border-radius:12px;background:rgba(255,255,255,.95);color:var(--out);border:2px solid var(--out);box-sizing:content-box}
+/* 6.3: + on an empty place of a set (a tap puts a panel there); the move handle of a small block */
+.hd.slot i,.hd.move i{display:none}
+.hd.slot svg{width:24px;height:24px;padding:5px;border-radius:17px;background:rgba(255,255,255,.96);color:var(--tint);border:2.5px solid var(--tint);box-shadow:0 1px 5px rgba(0,0,0,.3);box-sizing:content-box}
+.hd.move svg{width:30px;height:30px;padding:8px;border-radius:23px;background:#FFFFFF;color:var(--ink);border:2.5px solid var(--tint);box-shadow:0 1px 5px rgba(0,0,0,.35);box-sizing:content-box}
 .tagf{position:absolute;transform:translate(-50%,-100%);background:rgba(28,28,30,.9);color:#FFFFFF;border-radius:10px;padding:5px 10px;font-size:12.5px;line-height:17px;font-weight:600;white-space:nowrap;pointer-events:none;z-index:4;text-align:center}
 .tagf.bad{background:rgba(196,38,29,.94)}
 .tp{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:9px;background:#FFFFFF;border:3.5px solid var(--out);box-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -88,7 +92,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .cd .ln{display:block}
 .cd .ln small{font-size:11.5px;line-height:14px;color:var(--ink3);font-weight:500}
 .cd:active,.tile:active{background:#F1F1F5}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;padding:0 12px}
 .cards .cd{min-width:0}
 .cards .cd b{overflow:hidden;text-overflow:ellipsis}
 .stepper .stp{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:1px}
@@ -118,8 +122,8 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .tray .w b{font-size:18px;line-height:23px}
 .tray .w span{font-size:11.5px;line-height:14px;margin-top:1px}
 .tray .g{margin:0 12px}
-.btns{display:flex;gap:8px;padding:10px 12px 0}
-.btns .bt{flex:1;height:44px;font-size:15px;padding:0 10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 0}
+.btns .bt{flex:1 1 auto;min-width:96px;height:44px;font-size:15px;padding:0 10px}
 .kv .vv.dark{color:var(--ink);font-weight:500;white-space:normal;text-align:right;max-width:62%}
 
 .tabs{flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);height:calc(58px + var(--safe-b));padding-bottom:var(--safe-b);background:rgba(249,249,251,.97);border-top:1px solid rgba(0,0,0,.10)}
@@ -310,3 +314,28 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .lg-ro{color:var(--ink2);font-weight:600}
 .c.lead .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
 .home-body .nt{margin-top:4px}
+
+/* 6.3: nothing in the tray is cut at the edge of the screen. Rows wrap onto the next line in place of
+   scrolling sideways (a half-shown chip read as an empty button, and a sideways swipe from the edge of
+   the screen is the phone's Back gesture); cells two to a line; tiles in a grid. */
+.tray .row{flex-wrap:wrap;overflow-x:visible;scroll-snap-type:none}
+.tray .row>.cd{flex:1 1 138px;min-width:0}
+.tray .row>.cd b{overflow:hidden;text-overflow:ellipsis}
+.tray .row.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+.tray .row.tiles .tile{width:auto}
+.cards .cd.wide{grid-column:1/-1}
+.setpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin-top:5px}
+.setpick button{height:46px;border-radius:10px;background:#EEF0F3;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.setpick button b{font-size:15px;line-height:18px}
+.setpick button small{font-size:11.5px;line-height:14px;color:var(--ink2)}
+.setpick button.on{background:var(--tint);color:#FFFFFF}
+.setpick button.on small{color:rgba(255,255,255,.88)}
+.pcount{display:flex;align-items:baseline;gap:8px;margin:2px 12px 0;padding:10px 14px;background:var(--card);border-radius:14px}
+.pcount b{font-size:20px;line-height:24px;font-weight:700}
+.pcount span{font-size:13px;line-height:17px;color:var(--ink2)}
+/* the system sizes: five to a line, in two lines */
+.tray .row.sizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tray .row.sizes .chip{padding:0 4px;justify-content:center;font-size:13.5px;min-width:0}
+.tray .row.sizes .chip.wide{grid-column:span 2}
+/* the gestures of the 3D view in How to use: dots, not numbers */
+ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px;left:9px}

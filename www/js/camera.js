@@ -8,7 +8,11 @@
    moves by itself, and never goes inside a block or under the ground.
    Looking straight down (the Top button, or tilted right up) the view is a flat plan: no
    perspective, so a high thing is drawn where it stands and the plan matches the drawings. The
-   first tilt away from straight down brings the 3D view back. */
+   first tilt away from straight down brings the 3D view back.
+   6.3: a twist turns the view only once the fingers have turned a little (a pinch no longer wobbles
+   it); a quick flick of one finger glides on for a moment and any touch stops it; zooming in stops a
+   metre from what is under the fingers and zooming out stops a few times the size of the site away;
+   a finger above the horizon still slides the view; a tap on the Turn pad turns the view a quarter. */
 (function (root) {
   const RP = root.RP, T = root.THREE, SC = RP.scene;
   const CAM = (RP.cam = {});
@@ -40,7 +44,13 @@
     if (CAM.onMove) CAM.onMove();
   }
   CAM.state = () => ({ yaw: st.yaw, pitch: st.pitch, pos: st.pos.toArray() });
-  CAM.setState = (s) => { if (!s) return; st.yaw = s.yaw; st.pitch = s.pitch; st.pos.fromArray(s.pos); apply(); };
+  CAM.setState = (s) => { if (!s) return; stopAnim(); st.yaw = s.yaw; st.pitch = s.pitch; st.pos.fromArray(s.pos); apply(); };
+  // how close and how far the zoom goes, metres: a metre from what is under the fingers; a few times the
+  // size of the site, so the site is never lost to a dot
+  const MIN_D = 0.9;
+  const maxD = () => (W ? Math.max(150, (Math.hypot(W.bb[2] - W.bb[0], W.bb[3] - W.bb[1]) / 1000) * 4) : 400);
+  // a twist turns the view after the fingers have turned this much (radians), so a pinch does not
+  const TWIST0 = 0.12;
   CAM.setWorld = (w) => { W = w; };
 
   /* keep out of the blocks and above the ground */
@@ -103,18 +113,25 @@
     ptr.set(id, { x, y });
     begin();
   };
-  CAM.move = function (id, x, y) {
+  /* t: the time of the touch (the event's own, ms), so a busy page still measures a flick right */
+  CAM.move = function (id, x, y, t) {
     const p = ptr.get(id);
     if (!p) return;
     p.x = x; p.y = y;
+    if (g && g.n === 1 && !g.orbit) { const tt = t > 0 ? t : performance.now(); g.trail.push([tt, x, y]); while (g.trail.length > 2 && tt - g.trail[0][0] > 100) g.trail.shift(); }
     step();
   };
-  CAM.up = function (id) {
+  CAM.up = function (id, t) {
     if (!ptr.has(id)) return;
+    const one = g && g.n === 1 && !g.orbit && ptr.size === 1 ? g : null;
     ptr.delete(id);
     begin();
+    // a quick flick of one finger: the view glides on the way it went, slowing, for a moment
+    if (one && !ptr.size) flingSlide(one, t > 0 ? t : performance.now());
   };
   CAM.cancel = () => { ptr.clear(); g = null; };
+  /* a finger put on the view stops a glide (after a flick, Fit, a turn) where it is, as on a map */
+  CAM.stop = () => stopAnim();
   CAM.busy = () => ptr.size > 0;
 
   function cen() { let x = 0, y = 0; for (const p of ptr.values()) { x += p.x; y += p.y; } return [x / ptr.size, y / ptr.size]; }
@@ -123,10 +140,10 @@
     const [a, b] = [...ptr.values()];
     if (ptr.size === 1) {
       const P = pivotAt(a.x, a.y);
-      g = { n: 1, grab: P, last: [a.x, a.y] };
+      g = { n: 1, grab: P, last: [a.x, a.y], trail: [] };
     } else {
       const c = cen();
-      g = { n: 2, pivot: pivotAt(c[0], c[1]), c, c0: c.slice(), d: Math.hypot(b.x - a.x, b.y - a.y), d0: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), moved: 0, mode: null, s0: [a.y, b.y] };
+      g = { n: 2, pivot: pivotAt(c[0], c[1]), c, c0: c.slice(), d: Math.hypot(b.x - a.x, b.y - a.y), d0: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), moved: 0, mode: null, s0: [a.y, b.y], twist: 0, turning: false };
     }
   }
   function step() {
@@ -134,13 +151,7 @@
     if (g.n === 1) {
       const p = [...ptr.values()][0];
       if (g.orbit) { orbitBy(p.x - g.last[0], p.y - g.last[1], g.grab); g.last = [p.x, p.y]; return; }
-      const hit = rayHitY(p.x, p.y, g.grab.y);
-      if (!hit) return;
-      const d = new T.Vector3().subVectors(g.grab, hit);
-      d.y = 0;
-      if (d.length() > 60) d.setLength(60);
-      st.pos.add(d);
-      keepOut(); apply();
+      slideTo(g, p.x, p.y);
       return;
     }
     const [a, b] = [...ptr.values()];
@@ -164,12 +175,16 @@
       const k = g.d / Math.max(10, d);
       const off = new T.Vector3().subVectors(st.pos, g.pivot);
       let dist = off.length() * k;
-      dist = Math.max(0.35, Math.min(1500, dist));
+      dist = Math.max(Math.min(MIN_D, off.length()), Math.min(maxD(), dist));
       off.setLength(dist);
-      // twist: the view turns with the fingers round the pivot
+      // twist: the view turns with the fingers round the pivot, once they have turned a little
       let da = an - g.a;
       if (da > Math.PI) da -= 2 * Math.PI;
       if (da < -Math.PI) da += 2 * Math.PI;
+      if (!g.turning) {
+        g.twist += da;
+        if (Math.abs(g.twist) > TWIST0) { g.turning = true; da = g.twist - Math.sign(g.twist) * TWIST0; } else da = 0;
+      }
       off.applyAxisAngle(new T.Vector3(0, 1, 0), da);
       st.yaw += da;
       st.pos.copy(g.pivot).add(off);
@@ -180,6 +195,54 @@
     }
     g.c = c; g.d = d; g.a = an;
     keepOut(); apply();
+  }
+  /* one finger: the point it took hold of stays under it. Above the horizon (nothing under the finger at
+     that height) the view slides by the screen distance, and takes hold again once the finger is back. */
+  function slideTo(gs, x, y) {
+    const hit = gs.regrab ? null : rayHitY(x, y, gs.grab.y);
+    if (!hit) {
+      const dx = x - gs.last[0], dy = y - gs.last[1], s = SC.size();
+      const mPx = (2 * Math.max(2, st.pos.distanceTo(gs.grab)) * Math.tan(((cam ? cam.fov : 45) * Math.PI) / 360)) / Math.max(1, s[1]);
+      st.pos.addScaledVector(rightV(), -dx * mPx).addScaledVector(new T.Vector3(-Math.sin(st.yaw), 0, -Math.cos(st.yaw)), dy * mPx);
+      gs.last = [x, y];
+      keepOut(); apply();
+      const back = rayHitY(x, y, gs.grab.y);
+      if (back) { gs.regrab = false; gs.grab = pivotAt(x, y); } else gs.regrab = true;
+      return;
+    }
+    gs.last = [x, y];
+    const d = new T.Vector3().subVectors(gs.grab, hit);
+    d.y = 0;
+    // a point near the horizon moves the view a long way for a small move of the finger: not more than
+    // a third of the way to it at a time
+    const lim = Math.max(3, st.pos.distanceTo(gs.grab) * 0.35);
+    if (d.length() > lim) d.setLength(lim);
+    st.pos.add(d);
+    keepOut(); apply();
+  }
+  /* the glide after a flick: the finger's speed over its last tenth of a second, slowing by half in about
+     a seventh of a second; slower than about a third of a pixel a millisecond, no glide */
+  function flingSlide(gs, upAt) {
+    const tr = gs.trail, now = performance.now();
+    if (!tr || tr.length < 2 || upAt - tr[tr.length - 1][0] > 60) return;
+    const a = tr[0], b = tr[tr.length - 1], dt = Math.max(16, b[0] - a[0]);
+    let vx = (b[1] - a[1]) / dt, vy = (b[2] - a[2]) / dt;
+    if (Math.hypot(vx, vy) < 0.35) return;
+    const k = Math.min(1, 2.4 / Math.hypot(vx, vy));
+    vx *= k; vy *= k;
+    let x = b[1], y = b[2], last = now;
+    const tick = (t) => {
+      const dt2 = Math.min(40, t - last);
+      last = t;
+      const f = Math.exp(-dt2 / 200);
+      vx *= f; vy *= f;
+      if (Math.hypot(vx, vy) < 0.03 || t - now > 1100) { anim = null; return; }
+      x += vx * dt2; y += vy * dt2;
+      slideTo(gs, x, y);
+      anim.raf = requestAnimationFrame(tick);
+    };
+    stopAnim();
+    anim = { raf: requestAnimationFrame(tick) };
   }
   function orbitBy(dx, dy, pivot) {
     const da = -dx * 0.008;
@@ -195,11 +258,11 @@
 
   /* the Turn pad: a thumb held on it turns the view round the middle of the screen */
   CAM.bindPad = function (pad) {
-    let id = null, last = null, pivot = null;
+    let id = null, last = null, pivot = null, start = null, trail = [], told = false;
     pad.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
       stopAnim();
-      id = e.pointerId; last = [e.clientX, e.clientY];
+      id = e.pointerId; last = [e.clientX, e.clientY]; start = [e.clientX, e.clientY, e.timeStamp]; trail = [[e.timeStamp, e.clientX]];
       const s = SC.size();
       pivot = pivotAt(s[0] / 2, s[1] / 2);
       try { pad.setPointerCapture(id); } catch (x) { /* old WebView */ }
@@ -210,18 +273,65 @@
       e.preventDefault();
       orbitBy(e.clientX - last[0], e.clientY - last[1], pivot);
       last = [e.clientX, e.clientY];
+      const t = e.timeStamp;
+      trail.push([t, e.clientX]);
+      while (trail.length > 2 && t - trail[0][0] > 100) trail.shift();
     });
-    const end = (e) => { if (e.pointerId !== id) return; id = null; pad.classList.remove('on'); };
+    const end = (e) => {
+      if (e.pointerId !== id) return;
+      id = null; pad.classList.remove('on');
+      if (e.type === 'pointercancel' || !start) return;
+      const moved = Math.hypot(e.clientX - start[0], e.clientY - start[1]), upAt = e.timeStamp, now = performance.now();
+      if (moved < 8 && upAt - start[2] < 450) {
+        // a tap: a quarter turn round the middle of the screen
+        turnAnim(pivot, Math.PI / 2, 460);
+        if (!told) { told = true; if (RP.ui && RP.ui.toast) RP.ui.toast('A tap turns the view a quarter. Slide on the button to turn and tilt it freely.', 3800); }
+        return;
+      }
+      // a flick sideways: the turn goes on for a moment
+      const a = trail[0], b = trail[trail.length - 1];
+      if (trail.length > 1 && upAt - b[0] < 60) {
+        let v = (b[1] - a[1]) / Math.max(16, b[0] - a[0]);
+        if (Math.abs(v) > 0.3) {
+          v = Math.max(-2.4, Math.min(2.4, v));
+          let lt = now;
+          const tick = (t) => {
+            const dt = Math.min(40, t - lt);
+            lt = t;
+            v *= Math.exp(-dt / 220);
+            if (Math.abs(v) < 0.03 || t - now > 1200) { anim = null; return; }
+            orbitBy(v * dt, 0, pivot);
+            anim.raf = requestAnimationFrame(tick);
+          };
+          stopAnim();
+          anim = { raf: requestAnimationFrame(tick) };
+        }
+      }
+    };
     pad.addEventListener('pointerup', end);
     pad.addEventListener('pointercancel', end);
   };
+  /* a turn of da (radians) round the upright through P, gliding along the circle */
+  function turnAnim(P, da, ms) {
+    stopAnim();
+    if (!P || !finite(st)) return;
+    const off0 = new T.Vector3().subVectors(st.pos, P), yaw0 = st.yaw, t0 = performance.now(), dur = ms || 420;
+    const tick = () => {
+      const t = Math.min(1, (performance.now() - t0) / dur), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      st.yaw = yaw0 + da * e;
+      st.pos.copy(P).add(off0.clone().applyAxisAngle(new T.Vector3(0, 1, 0), da * e));
+      keepOut(); apply();
+      if (t < 1) anim.raf = requestAnimationFrame(tick); else anim = null;
+    };
+    anim = { raf: requestAnimationFrame(tick) };
+  }
 
   /* mouse on a computer: the wheel zooms where the pointer is, the right button turns */
   CAM.wheel = function (x, y, dy) {
     stopAnim();
     const P = pivotAt(x, y);
     const off = new T.Vector3().subVectors(st.pos, P);
-    off.setLength(Math.max(0.35, Math.min(1500, off.length() * Math.exp(dy * 0.0015))));
+    off.setLength(Math.max(Math.min(MIN_D, off.length()), Math.min(maxD(), off.length() * Math.exp(dy * 0.0015))));
     st.pos.copy(P).add(off);
     keepOut(); apply();
   };

@@ -47,8 +47,10 @@
     room: { label: 'Room', group: 'house', shape: 'prism', l: 3000, w: 3000, h: 2700, room: true, icon: 'cube' },
     mumty: { label: 'Mumty', group: 'house', shape: 'prism', l: 3000, w: 2500, h: 2400, room: true, icon: 'stairs' },
     wall: { label: 'Wall', group: 'house', shape: 'prism', l: 3000, w: 230, h: 900, item: true, icon: 'wall' },
-    chajja: { label: 'Chajja', group: 'house', shape: 'prism', l: 2500, w: 600, h: 100, lift: 2100, item: true, icon: 'width' },
-    balcony: { label: 'Balcony', group: 'house', shape: 'prism', l: 3000, w: 1200, h: 150, lift: 3050, item: true, icon: 'width' },
+    // 6.3: a chajja and a balcony hang on the outside of a wall (wall: true): added on a wall, moved along
+    // the walls, their height counted from the foot of the building (b.att on the block)
+    chajja: { label: 'Chajja', group: 'house', shape: 'prism', l: 2500, w: 600, h: 100, lift: 2100, item: true, icon: 'width', wall: true },
+    balcony: { label: 'Balcony', group: 'house', shape: 'prism', l: 3000, w: 1200, h: 150, item: true, icon: 'width', wall: true, rail: 1000 },
     tank: { label: 'Tank', group: 'roof', shape: 'round', d: 1100, h: 1250, litres: 1000, item: true, icon: 'tank' },
     stand: { label: 'Tank on a stand', group: 'roof', shape: 'round', d: 1100, h: 1250, lift: 1200, litres: 1000, item: true, icon: 'tank' },
     ac: { label: 'AC', group: 'roof', shape: 'prism', l: 850, w: 330, h: 650, item: true, icon: 'ac' },
@@ -67,7 +69,8 @@
     tower: { label: 'Mobile tower', group: 'around', shape: 'tower', d: 3000, top: 900, h: 30000, own: false, item: true, icon: 'tower' },
     ohtank: { label: 'Overhead tank', group: 'around', shape: 'round', d: 5000, h: 3500, lift: 12000, own: false, item: true, icon: 'tank' },
     pole: { label: 'Pole', group: 'around', shape: 'round', d: 250, h: 9000, own: false, item: true, icon: 'height' },
-    hoarding: { label: 'Hoarding', group: 'around', shape: 'prism', l: 6000, w: 200, h: 3000, lift: 3000, own: false, item: true, icon: 'image' },
+    // a hoarding: the board (l long, h high) up on steel legs; lift is the height of the legs, to the board
+    hoarding: { label: 'Hoarding', group: 'around', shape: 'prism', l: 6000, w: 200, h: 3000, lift: 3000, own: false, item: true, icon: 'image', legs: true },
   };
   const LITRES = { 500: [820, 1050], 1000: [1100, 1250], 1500: [1250, 1450], 2000: [1400, 1550] };
 
@@ -260,7 +263,8 @@
       if (P && !done.has(P.id)) place(P, depth);
       const b = w.b;
       w.depth = P ? P.depth + 1 : 0;
-      w.base = P ? P.top : 0;
+      // a balcony or a chajja on a wall (b.att): its height from the foot of the building it hangs on
+      w.base = P ? (b.att ? P.base : P.top) : 0;
       w.z0 = w.base + (b.lift || 0);
       w.h = heightOf(b, s);
       if (w.shape === 'zone') w.z1 = w.z0;
@@ -312,6 +316,44 @@
     W.bb = bb || W.bb;
     W.zmax = Math.max(1000, ...W.list.map((w) => w.z1 + (w.par ? w.par.h : 0)));
     return W;
+  }
+
+  /* 6.3: a balcony or a chajja on the outside of a wall. wallPts: its outline, the side on the wall first
+     (wall i of `poly`, its middle s along the wall, L long, P out from it). onWall: the point of the walls
+     of `poly` nearest to q: { i, s, d, e }. wallOf: where such a block hangs: { i, s, L, P, e }. */
+  function wallPts(poly, i, s, L, P) {
+    const e = G.edge(poly, i), h = L / 2;
+    const a0 = [e.a[0] + e.d[0] * (s - h), e.a[1] + e.d[1] * (s - h)], a1 = [e.a[0] + e.d[0] * (s + h), e.a[1] + e.d[1] * (s + h)];
+    return G.round([a1, a0, [a0[0] + e.n[0] * P, a0[1] + e.n[1] * P], [a1[0] + e.n[0] * P, a1[1] + e.n[1] * P]]);
+  }
+  function onWall(poly, q) {
+    let best = null;
+    for (let i = 0; i < poly.length; i++) {
+      const e = G.edge(poly, i);
+      const s = Math.max(0, Math.min(e.len, (q[0] - e.a[0]) * e.d[0] + (q[1] - e.a[1]) * e.d[1]));
+      const d = Math.hypot(e.a[0] + e.d[0] * s - q[0], e.a[1] + e.d[1] * s - q[1]);
+      if (!best || d < best.d - 1e-6) best = { i, s, d, e };
+    }
+    return best;
+  }
+  function wallOf(poly, pts) {
+    const p = G.ccw(pts), e0 = G.edge(p, 0);
+    const at = onWall(poly, [(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2]);
+    return { i: at.i, s: at.s, L: e0.len, P: G.edge(p, 1).len, e: at.e };
+  }
+  /* 6.3: the legs of a hoarding: square steel columns from what it stands on up to the board, under the
+     middle of its depth. Two up to 7 m long, three up to 12 m, then four; or b.legs. */
+  const LEG = 200;
+  function legsOf(w) {
+    if (w.kind !== 'hoarding' || !w.b.pts || !((w.b.lift || 0) > 0)) return [];
+    const p = G.ccw(w.b.pts), e = G.edge(p, 0), dep = G.edge(p, 1).len;
+    const n = w.b.legs > 0 ? Math.round(w.b.legs) : e.len <= 7000 ? 2 : e.len <= 12000 ? 3 : 4, a = Math.atan2(e.d[1], e.d[0]);
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      const t = e.len * (k + 0.5) / n, c = [e.a[0] + e.d[0] * t - e.n[0] * dep / 2, e.a[1] + e.d[1] * t - e.n[1] * dep / 2];
+      out.push({ c, poly: G.rect(c[0], c[1], LEG, LEG, a), z0: w.base, z1: w.z0 });
+    }
+    return out;
   }
 
   /* every block standing on id, all the way up */
@@ -402,6 +444,6 @@
 
   const HOW_ERR = { tape: 20, laser: 10, typed: 50, floors: 500, phone: 400, traced: 300, finger: 600 };
 
-  RP.plan = { SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { wallPts, onWall, wallOf, legsOf, LEG, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

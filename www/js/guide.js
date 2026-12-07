@@ -113,7 +113,7 @@
         'The table has 12 places for the 11 panels. The empty place is in the middle of the front row. App settings (on Home), Placing the panels, **Empty places on a set**, changes this.',
         'With a 600 W or bigger panel, 6 kW is 10 panels: the app puts them on one 5 kW set, with no place empty.',
         '**Sets** lists the other ways, such as two separate 3 kW tables where the roof has room in two places.',
-        'Tap the table, **Remove panels**: tap a panel to remove it, tap the empty place to add it back.',
+        'Tap the table, **Add or remove panels**: tap a panel to take it off, tap **+** on an empty place to put a panel there. Off one place and on another moves the empty place.',
         '**Column positions** shows all eight columns. The two sets stand 1,300 apart at the joint.',
         'Hold the table to move it. If the joined table does not fit, the app uses separate tables and says so.',
       ],
@@ -139,9 +139,20 @@
     '**Share**: the design PDF with every view, the picture, the message and the plan file.',
   ];
 
+  // 6.3: moving round the 3D view
+  const VIEW = [
+    '**One finger** slides the view. A quick flick glides on; a finger on the view stops it.',
+    '**Two fingers**: pinch to zoom, twist to turn, both up or down together to tilt.',
+    '**The round button** at the foot of the view: a tap turns the view a quarter; slide on it to turn and tilt.',
+    '**Double tap** comes closer. The **cube** button brings back the best view of the roof, **Top** a flat plan.',
+    '**Hold** a block or a table to move it. A small one also has a move handle beside it.',
+  ];
+
   GD.open = function () {
     sheet({ title: 'How to use', sub: 'The work in five steps, then worked examples you can open.', tall: true, content: (api) => [
       h('ol', { class: 'gd-steps' }, FLOW.map((s) => h('li', { html: bold(s) }))),
+      h('div', { class: 'lbl', text: 'Moving round the 3D view' }),
+      h('ul', { class: 'gd-steps' }, VIEW.map((s) => h('li', { html: bold(s) }))),
       h('div', { class: 'lbl', text: 'Worked examples' }),
       h('div', { class: 'g' }, EXAMPLES.map((e) => h('button', { class: 'kv', onclick: () => { api.close(); GD.example(e.id); } }, h('span', { class: 'k' }, e.title, h('small', { text: e.about })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) })))),
       h('p', { class: 'hint', text: 'Opening an example adds it to the plans on this phone. Change anything in it: it is only an example.' }),

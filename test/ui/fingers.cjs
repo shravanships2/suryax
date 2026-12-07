@@ -25,7 +25,9 @@ async function session(browser, fn) {
   const cdp = await ctx.newCDPSession(p);
   // FINGERS_SLOW=4: the page runs four times slower, like a cheap phone or a busy build machine
   if (process.env.FINGERS_SLOW) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FINGERS_SLOW) || 1 });
-  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
+  // ts (ms since 1970, optional): the time the touch happened, as a phone stamps it; a busy page handles
+  // the touch later, but its event carries this time
+  const touch = (type, pts, ts) => cdp.send('Input.dispatchTouchEvent', Object.assign({ type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) }, ts ? { timestamp: ts / 1000 } : {}));
   const wait = (ms) => p.waitForTimeout(ms);
   const T = {
     p, wait, touch,
@@ -49,6 +51,8 @@ async function session(browser, fn) {
     open: async (query) => { await p.goto(BASE + (query ? '?' + query : '')); await p.waitForFunction(() => window.RP && RP.app && (RP.app.state.screen === 'home' || (RP.app.state.res && !RP.app.state.busy && RP.app.state.res.count > 0))); await wait(900); },
     press: async (keys) => { for (const k of keys) await p.locator('.kp-k', { hasText: new RegExp('^' + k.replace(/[.'+]/g, '\\$&') + '$') }).first().click(); await p.locator('.kp-k.go').click(); await wait(500); },
     cell: (label) => p.locator('.cards .cd', { has: p.locator('small', { hasText: new RegExp('^' + label) }) }).first(),
+    // Back to leave the plan: since 6.3 the first Back with nothing open says to press it again
+    leave: async (ms = 900) => { await p.evaluate(() => RoofApp.back()); await wait(250); if (await p.evaluate(() => RP.app.state.screen === 'edit' && !document.querySelector('.sheet.in'))) await p.evaluate(() => RoofApp.back()); await wait(ms); },
   };
   try { await fn(T); } catch (e) { failed++; out.push('FAIL (stopped) ' + e.message.split('\n')[0]); }
   for (const e of errs) { failed++; out.push('FAIL ' + e); }
@@ -158,7 +162,7 @@ async function panels(T) {
   ok('one table of the kit, the 5 kW one with a place left empty', tb.length === 1 && tb[0].size === '2x5', tb.map((t) => t.size));
   await tap(...(await scr(tb[0].cx, tb[0].cy, tb[0].base + tb[0].back)));
   ok('a tap picks the table', ((await st()).sel || {}).kind === 'table', (await st()).sel);
-  await p.locator('.stp button', { hasText: /^6$/ }).click(); await wait(500);
+  await p.locator('.setpick button', { hasText: '6 places' }).click(); await wait(500);
   s = await st();
   ok('another table size makes it placed by hand', s.solar === 'hand' && s.count === 6, [s.solar, s.count]);
   // the size asked again: placed again, by the app (the bug of build 11)
@@ -203,13 +207,31 @@ async function panels(T) {
   await p.locator('#btnUndo').click(); await wait(400);
   // leave out a panel
   const cnt = (await st()).count;
-  await p.locator('.acts2 .chip', { hasText: 'Remove panels' }).click(); await wait(500);
+  await p.locator('.acts2 .chip', { hasText: 'Add or remove panels' }).click(); await wait(500);
   const tt = (await T.tables()).find((t) => t.id === t0.id);
-  const pn = await p.evaluate((id) => { const g = RP.app.state.res.tables.find((x) => x.id === id); const q = g.panels.find((x) => !x.skip); return q.mid; }, tt.id);
-  await tap(...(await scr(pn[0], pn[1], pn[2])));
-  ok('a tap leaves a panel out', (await st()).count === cnt - 1, [(await st()).count, cnt]);
-  await tap(...(await scr(pn[0], pn[1], pn[2])));
-  ok('a tap on the empty spot puts it back', (await st()).count === cnt, (await st()).count);
+  const pn = await p.evaluate((id) => { const g = RP.app.state.res.tables.find((x) => x.id === id); const q = g.panels.find((x) => !x.skip); return { mid: q.mid, i: q.i }; }, tt.id);
+  await tap(...(await scr(pn.mid[0], pn.mid[1], pn.mid[2])));
+  ok('a tap takes a panel off', (await st()).count === cnt - 1, [(await st()).count, cnt]);
+  // 6.3: the empty place carries a +, and the card says how many panels on how many places
+  const plus = await p.evaluate(() => [...document.querySelectorAll('.hd.slot')].map((n) => +n.dataset.i));
+  const pc = await p.locator('.pcount').textContent();
+  ok('a + on the empty place, and the count on the card', plus.includes(pn.i) && new RegExp((cnt - 1) + ' panels').test(pc), [plus, pn.i, pc]);
+  const pb = await p.locator('.hd.slot[data-i="' + pn.i + '"]').boundingBox();
+  await tap(pb.x + pb.width / 2, pb.y + pb.height / 2);
+  // the table may have had an empty place of its own before (its + stays); the + tapped is gone
+  const after = await p.evaluate((id) => { const t = RP.app.state.plan.tables.find((x) => x.id === id); return { skip: t && t.skip, slots: [...document.querySelectorAll('.hd.slot')].map((n) => +n.dataset.i) }; }, tt.id);
+  ok('a tap on the + puts a panel there', (await st()).count === cnt && !after.slots.includes(pn.i) && after.slots.length === plus.length - 1, [(await st()).count, cnt, pn.i, plus, after]);
+  // the empty place moved: one panel off, then a panel on another empty place
+  const kitT = await p.evaluate(() => { const g = RP.app.state.res.ours.find((x) => x.kg && x.panels.some((q) => q.skip)); return g ? { id: g.id, skip: g.t.skip.slice(), on: g.panels.filter((q) => !q.skip).map((q) => q.i) } : null; });
+  if (kitT) {
+    await p.evaluate((id) => { RP.app.select({ kind: 'table', id }); RP.app.setMode('panels'); }, kitT.id); await wait(500);
+    const q2 = await p.evaluate(([id, i]) => { const g = RP.app.state.res.tables.find((x) => x.id === id); return g.panels.find((x) => x.i === i).mid; }, [kitT.id, kitT.on[0]]);
+    await tap(...(await scr(q2[0], q2[1], q2[2])));
+    const sb = await p.locator('.hd.slot[data-i="' + kitT.skip[0] + '"]').boundingBox();
+    await tap(sb.x + sb.width / 2, sb.y + sb.height / 2);
+    const sk = await p.evaluate((id) => RP.app.state.res.tables.find((x) => x.id === id).t.skip, kitT.id);
+    ok('one panel taken off and put on the empty place: the empty place has moved', JSON.stringify(sk) === JSON.stringify([kitT.on[0]]), [kitT, sk]);
+  }
 }
 
 /* The prefabricated kit and what came with it: the panel picked by size, Fit check, the sets, existing panels, the Steel
@@ -507,6 +529,38 @@ async function camera(T) {
   ok('the Turn pad turns the view', Math.abs(c6.yaw - c5.yaw) > 0.3, [c5.yaw, c6.yaw]);
   ok('the camera never went inside a block', await p.evaluate(() => { const c = RP.cam.state(), x = c.pos[0] * 1000, y = -c.pos[2] * 1000, z = c.pos[1] * 1000; return !RP.app.state.res.W.list.some((w) => w.shape === 'prism' && z < w.z1 && z > w.z0 && RP.geo.inPoly(w.poly, x, y)); }));
   ok('none of it moved a block', JSON.stringify(await p.evaluate(() => RP.app.state.plan.blocks)) === plan0);
+  // 6.3: a pinch that turns the fingers a little (4 degrees) zooms and does not turn the view
+  await p.evaluate(() => RP.app.select(null)); await wait(200);
+  const cw0 = (await st()).cam;
+  await T.two([mid[0] - 110, mid[1] + 6], [mid[0] + 110, mid[1] - 6], [mid[0] - 40, mid[1] - 1], [mid[0] + 40, mid[1] + 1], 10);
+  const cw1 = (await st()).cam;
+  ok('a pinch with a slight twist does not turn the view', Math.abs(cw1.yaw - cw0.yaw) < 1e-6 && Math.abs(Math.hypot(...cw1.pos) - Math.hypot(...cw0.pos)) > 0.3, [cw0.yaw, cw1.yaw]);
+  // a quick flick: the view glides on after the finger lifts; a finger on the view stops it
+  // the touches carry their own times, 16 ms apart, as a phone's do: a busy page (the build machine) handles
+  // them later than that, and a flick is measured by these times
+  const flick = async () => {
+    const y = vr.y + vr.height * 0.45, t0 = Date.now();
+    await T.touch('touchStart', [[vr.x + 120, y]], t0);
+    for (let i = 1; i <= 6; i++) await T.touch('touchMove', [[vr.x + 120 + i * 28, y]], t0 + i * 16);
+    await T.touch('touchEnd', [], t0 + 6 * 16 + 8);
+  };
+  await flick();
+  const fa = (await st()).cam; await wait(450); const fb = (await st()).cam;
+  ok('a quick flick glides on after the finger lifts', Math.hypot(fb.pos[0] - fa.pos[0], fb.pos[2] - fa.pos[2]) > 0.2, [fa.pos, fb.pos]);
+  await wait(900);
+  await flick(); await wait(60);
+  // a finger put down and held still, on the ground (on a block, held, it would lift the block)
+  const still = await p.evaluate(([w, h]) => { for (const [fx, fy] of [[0.5, 0.2], [0.25, 0.25], [0.75, 0.25], [0.5, 0.45], [0.2, 0.6], [0.8, 0.6]]) { const hit = RP.scene.pick(w * fx, h * fy); if (!hit || hit.kind === 'ground') return [w * fx, h * fy]; } return [w * 0.5, h * 0.2]; }, [vr.width, vr.height]);
+  await T.touch('touchStart', [[vr.x + still[0], vr.y + still[1]]]); await wait(40);
+  const fc = (await st()).cam; await wait(150); const fd = (await st()).cam;
+  await T.touch('touchEnd', []); await wait(400);
+  ok('a finger on the view stops the glide', Math.hypot(fd.pos[0] - fc.pos[0], fd.pos[2] - fc.pos[2]) < 1e-6, [fc.pos, fd.pos]);
+  await p.evaluate(() => RP.app.select(null)); await wait(200);
+  // a tap on the Turn pad: a quarter turn
+  const tq0 = (await st()).cam.yaw, tpb = await p.locator('#turnPad').boundingBox();
+  await tap(tpb.x + tpb.width / 2, tpb.y + tpb.height / 2); await wait(500);
+  const tq1 = (await st()).cam.yaw, turnedQ = Math.abs(Math.atan2(Math.sin(tq1 - tq0), Math.cos(tq1 - tq0)));
+  ok('a tap on the Turn pad turns the view a quarter', Math.abs(turnedQ - Math.PI / 2) < 0.01, [tq0, tq1]);
   // zoom right in on a wall: the camera stops before it
   const W = await T.blocks();
   const n1 = W.find((b) => b.kind === 'neighbour');
@@ -547,7 +601,10 @@ async function camera(T) {
   await p.waitForFunction(() => !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 30000 }); await wait(200);
   const f0 = [vr.x + vr.width * 0.3, vr.y + vr.height * 0.5], f1 = [f0[0] + 90, f0[1] - 60];
   const gp = await p.evaluate(([x, y]) => RP.scene.pick(x, y).p, [f0[0] - vr.x, f0[1] - vr.y]);
-  await drag(f0[0], f0[1], f1[0], f1[1], 10);
+  // the finger stops before it lifts, as when a person puts a point where they want it
+  await T.touch('touchStart', [f0]); await wait(30);
+  for (let i = 1; i <= 10; i++) { await T.touch('touchMove', [[f0[0] + ((f1[0] - f0[0]) * i) / 10, f0[1] + ((f1[1] - f0[1]) * i) / 10]]); await wait(18); }
+  await wait(160); await T.touch('touchEnd', []); await wait(600);
   const gs = await T.scr(gp[0], gp[1], gp[2]);
   ok('one finger slides the flat plan: the point under the finger stays under it', !!gs && Math.hypot(gs[0] - f1[0], gs[1] - f1[1]) < 4 && (await p.evaluate(() => RP.scene.isFlat())), { gp, gs, f1 });
   const y0 = (await st()).cam.pos[1];
@@ -558,6 +615,66 @@ async function camera(T) {
   const t1 = await p.evaluate(() => ({ flat: RP.scene.isFlat(), pitch: RP.cam.state().pitch }));
   ok('two fingers up tilt it back to 3D', !t1.flat && t1.pitch < 1.45, t1);
   ok('none of the flat plan moved a block', JSON.stringify(await p.evaluate(() => RP.app.state.plan.blocks)) === plan0);
+}
+
+/* 6.3: the Build tab. A balcony hangs on a wall and slides along the walls; a pole is set down outside
+   the house, picked by a touch beside it and moved by its handle; a hoarding stands on legs; nothing in
+   the trays is cut at the edge of the screen; no empty message pill. */
+async function build63(T) {
+  const { p, tap, st, wait } = T;
+  await T.open('demo=1');
+  const vw = await p.evaluate(() => innerWidth);
+  const cut = () => p.evaluate((vw) => [...document.querySelectorAll('#tray .chip, #tray .cd, #tray .tile, #tray .bt')].filter((n) => { const r = n.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > vw + 1); }).map((n) => n.textContent.slice(0, 30)), vw);
+  ok('Build: nothing in the tray is cut at the edge of the screen', (await cut()).length === 0, await cut());
+  await p.locator('.tabs button', { hasText: 'Solar' }).click(); await wait(500);
+  ok('Solar: nothing in the tray is cut at the edge of the screen', (await cut()).length === 0, await cut());
+  await p.evaluate(() => RP.app.select({ kind: 'table', id: RP.app.state.res.ours[0].id })); await wait(500);
+  ok('the card of a table: nothing cut at the edge of the screen', (await cut()).length === 0, await cut());
+  await p.evaluate(() => RP.app.select(null)); await wait(200);
+  await p.locator('.tabs button', { hasText: 'Build' }).click(); await wait(400);
+  // the three-quarter view from the street: the front and one side of the house in sight
+  await p.evaluate(() => RP.cam.fit(RP.app.fitBox(), { now: true })); await wait(300);
+  // a balcony: on the wall that faces the camera, at the first floor, its railing on the open sides
+  await p.locator('#btnAdd').click(); await wait(400);
+  await p.locator('.sheet .chip', { hasText: /^Balcony$/ }).click(); await wait(800);
+  const bal = await p.evaluate(() => { const w = RP.app.block(RP.app.state.sel.id), host = RP.app.block(w.parent), wo = RP.plan.wallOf(host.poly, w.b.pts); return { id: w.id, z1: w.z1, wall: wo.i, out: !RP.geo.inPoly(host.poly, w.c[0], w.c[1]), rail: w.par && w.par.edges.map((e) => e.h), head: document.querySelector('.selhead .m span').textContent, cells: [...document.querySelectorAll('#tray .cards .cd > small')].map((x) => x.textContent) }; });
+  ok('Add, Balcony hangs outside a wall of the house at the first floor, with a railing on its open sides', bal.out && bal.z1 === 3200 && JSON.stringify(bal.rail) === '[0,1000,1000,1000]' && /^Wall \d of the house$/.test(bal.head), bal);
+  ok('the balcony card: length, projection, floor level, railing, slab, from the corner', ['Length', 'Projection', 'Floor level', 'Railing', 'Slab', 'From the corner'].every((x) => bal.cells.includes(x)), bal.cells);
+  // held and slid past the corner: it goes round onto the next wall, still outside and at its floor
+  const path = await p.evaluate(() => { const w = RP.app.block(RP.app.state.sel.id), host = RP.app.block(w.parent), wo = RP.plan.wallOf(host.poly, w.b.pts), e = RP.geo.edge(host.poly, (wo.i + 1) % host.poly.length), r = document.getElementById('view').getBoundingClientRect(); const a = RP.scene.toScreen(w.c[0], w.c[1], w.z1), q = [e.a[0] + e.d[0] * e.len * 0.5 + e.n[0] * 700, e.a[1] + e.d[1] * e.len * 0.5 + e.n[1] * 700], b = RP.scene.toScreen(q[0], q[1], w.z1); return a && b ? [[r.left + a[0], r.top + a[1]], [r.left + b[0], r.top + b[1]]] : null; });
+  if (path) await T.drag(path[0][0], path[0][1], path[1][0], path[1][1], 16, 520);
+  const bal2 = await p.evaluate(() => { const w = RP.app.block(RP.app.state.sel.id), host = RP.app.block(w.parent), wo = RP.plan.wallOf(host.poly, w.b.pts); return { wall: wo.i, z1: w.z1, out: !RP.geo.inPoly(host.poly, w.c[0], w.c[1]), P: Math.round(wo.P), L: Math.round(wo.L) }; });
+  ok('held and slid, the balcony goes round the corner onto the next wall', !!path && bal2.wall === (bal.wall + 1) % 4 && bal2.out && bal2.z1 === 3200 && bal2.P === 1200 && bal2.L === 3000, [bal.wall, bal2]);
+  await p.locator('#btnUndo').click(); await wait(400);
+  await p.evaluate(() => RP.app.select(null)); await wait(200);
+  // a pole: set down outside the house; a touch beside it picks it; its handle moves it
+  await p.locator('#btnAdd').click(); await wait(400);
+  await p.locator('.sheet .chip', { hasText: /^Pole$/ }).click(); await wait(800);
+  const pole = await p.evaluate(() => { const w = RP.app.block(RP.app.state.sel.id), H = RP.app.state.res.W.house; return { id: w.id, c: w.c, z0: w.z0, z1: w.z1, inside: RP.app.state.res.W.roots.some((x) => x.shape === 'prism' && RP.geo.inPoly(x.poly, w.c[0], w.c[1])) }; });
+  ok('Add, Pole sets it down outside the buildings', !pole.inside, pole);
+  await p.evaluate(() => RP.app.select(null)); await wait(300);
+  const ps = await T.scr(pole.c[0], pole.c[1], pole.z1 - 1500);
+  await tap(ps[0] + 14, ps[1]);
+  ok('a tap 14 px beside the thin pole picks it', ((await st()).sel || {}).id === pole.id, (await st()).sel);
+  const mh = await p.locator('.hd.move').boundingBox();
+  ok('a small block has a move handle', !!mh);
+  if (mh) {
+    await T.drag(mh.x + mh.width / 2, mh.y + mh.height / 2, mh.x + mh.width / 2 - 50, mh.y + mh.height / 2, 10);
+    const c2 = await p.evaluate((id) => RP.app.block(id).c, pole.id);
+    ok('the move handle moves it', Math.hypot(c2[0] - pole.c[0], c2[1] - pole.c[1]) > 300, [pole.c, c2]);
+  }
+  await p.evaluate(() => RP.app.select(null)); await wait(200);
+  // a hoarding: its board up on legs
+  await p.locator('#btnAdd').click(); await wait(400);
+  await p.locator('.sheet .chip', { hasText: /^Hoarding$/ }).click(); await wait(800);
+  const ho = await p.evaluate(() => { const w = RP.app.block(RP.app.state.sel.id); return { legs: RP.plan.legsOf(w).length, z0: w.z0, cells: [...document.querySelectorAll('#tray .cards .cd > small')].map((x) => x.textContent) }; });
+  ok('a hoarding: board length, board height, height to the board, legs', ho.legs === 2 && ho.z0 === 3000 && ['Board length', 'Board height', 'Height to the board', 'Legs'].every((x) => ho.cells.includes(x)), ho);
+  await T.cell('Height to the board').click(); await wait(400);
+  await T.press(['4', '5', '0', '0']);
+  ok('typed, the height to the board raises the board on its legs', await p.evaluate(() => { const w = RP.app.block(RP.app.state.sel.id); return w.z0 === 4500 && RP.plan.legsOf(w)[0].z1 === 4500; }));
+  // no panels: no message pill, not an empty one
+  await p.evaluate(() => { RP.app.change((pl) => { pl.tables = pl.tables.filter((t) => t.ours === false); pl.solar.mode = 'hand'; }); }); await wait(900);
+  ok('with nothing to say the message pill is not shown', await p.evaluate(() => document.getElementById('statePill').hidden));
 }
 
 /* The rest: a new plan, the number pad's units, tracing a building, the sheets, the Back button. */
@@ -602,8 +719,10 @@ async function rest(T) {
   ok('Back closes the sheet', (await p.locator('.sheet.in').count()) === 0);
   await p.evaluate(() => RoofApp.back()); await wait(300);
   ok('Back unpicks', (await st()).sel == null);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  ok('the first Back with nothing open stays in the plan and says so', await p.evaluate(() => RP.app.state.screen === 'edit' && /Back again/.test((document.querySelector('.toast') || {}).textContent || '')));
   await p.evaluate(() => RoofApp.back()); await wait(700);
-  ok('Back leaves the plan for the list', await p.evaluate(() => RP.app.state.screen === 'home'));
+  ok('Back again leaves the plan for the list', await p.evaluate(() => RP.app.state.screen === 'home'));
   ok('the plan is in the list', (await p.locator('.plan').count()) >= 1);
   // the check list opens; the plan holds this customer's details only, the App settings are on Home
   await T.open('demo=1&tab=share');
@@ -616,7 +735,7 @@ async function rest(T) {
   const pm = await p.locator('.sheet.in button').allTextContents();
   ok('the plan menu has no settings of the app either', pm.length > 3 && !pm.some((t) => /settings/i.test(t)), pm);
   await p.evaluate(() => RoofApp.back()); await wait(300);
-  await p.evaluate(() => RoofApp.back()); await wait(700);
+  await T.leave(700);
   await p.locator('#homeMenu').click(); await wait(400);
   await p.locator('.sheet button', { hasText: 'App settings' }).click(); await wait(500);
   const parts = await p.locator('.sheet .kv[data-part] .k').evaluateAll((l) => l.map((e) => e.firstChild.textContent));
@@ -889,7 +1008,7 @@ async function arka(T) {
   await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'Gate on the right'; }, { keepPanels: true }));
   await flush();
   ok('with no network the change waits on the phone', S.saves.length === n0 && (await p.evaluate(async () => (await RP.arka.state(RP.app.state.plan.id)).kind)) === 'wait');
-  await p.evaluate(() => RoofApp.back()); await wait(900);
+  await T.leave(900);
   const home = await p.evaluate(() => ({ note: (document.querySelector('#homeBody .nt') || {}).innerText || '', tag: [...document.querySelectorAll('#homeBody .plan .tg')].map((t) => t.textContent), sub: (document.querySelector('#homeBody .plan .s') || {}).textContent }));
   ok('Home says the plan waits for the network', /pending sync/.test(home.note) && home.tag.includes('Sync pending') && /^AG1042/.test(home.sub), home);
   await p.context().setOffline(false); await wait(2000);
@@ -908,7 +1027,7 @@ async function arka(T) {
   const back = await p.evaluate((id) => RP.store.loadPlan(id).then((q) => q && q.site.notes), pl.id);
   ok('another phone saved first: this phone\'s work becomes a second plan on the lead', both.open !== pl.id && both.notes === 'Changed on this phone' && onLead.length === 2 && S.plans[pl.id].plan.site.notes === 'Changed on the other phone', { both, onLead: onLead.map((r) => r.id + ' v' + r.version) });
   ok('and the other phone\'s plan is on this phone under its own id', back === 'Changed on the other phone' && both.list.includes(pl.id) && both.list.includes(both.open), back);
-  await p.evaluate(() => RoofApp.back()); await wait(800);
+  await T.leave(800);
   // a plan only in Arka (a new phone, a reinstall): Plans in Arka brings it
   // as another phone saved it: a plan of SuryaX with its panels placed, on the other lead
   const sample = JSON.parse(JSON.stringify(S.plans[pl.id].plan));
@@ -928,7 +1047,7 @@ async function arka(T) {
   S.denied.push(S.leads[0].id);
   await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'One more'; }, { keepPanels: true }));
   await flush();
-  await p.evaluate(() => RoofApp.back()); await wait(900);
+  await T.leave(900);
   const bad = await p.evaluate(() => ({ note: (document.querySelector('#homeBody .nt') || {}).innerText || '', tags: [...document.querySelectorAll('#homeBody .plan .tg')].map((t) => t.textContent) }));
   ok('a save Arka refuses stays on the phone and Home says so', /failed to sync/.test(bad.note) && bad.tags.includes('Sync failed'), bad);
   // switched off in Arka: back to the login screen, with the reason; the plans stay on the phone
@@ -949,7 +1068,7 @@ async function arka(T) {
   await p.waitForFunction((id) => RP.app.state.screen === 'edit' && RP.app.state.plan && RP.app.state.plan.id === id && RP.app.state.res && !RP.app.state.busy, pl.id, { timeout: 30000 }); await wait(600);
   ok('a plan opened from Arka opens here', (await p.evaluate(() => RP.app.state.plan.lead.code)) === 'AG1042');
   ok('a link that is not a lead or a plan is not taken', (await p.evaluate(() => RP.arka.open('suryax://settings/x'))) === false && (await p.evaluate(() => RP.arka.open('https://example.com/plan/abcd'))) === false);
-  await p.evaluate(() => RoofApp.back()); await wait(900);
+  await T.leave(900);
   // 6.2: a plan restored from the SuryaX folder of the phone. Arka is asked what it has before anything is sent
   const L1 = '0b8c6a52-1111-4c3e-9d1a-000000000001', RID = 'plan-20261207-rest1';
   const again = async (change) => {
@@ -988,7 +1107,7 @@ async function arka(T) {
   await p.goto(BASE + '?demo=1');
   await p.waitForFunction(() => window.RP && RP.app && RP.app.state.res && !RP.app.state.busy && RP.app.state.res.count > 0, null, { timeout: 30000 });
   ok('a demo link opens the sample site without a login', (await screen()) === 'edit');
-  await p.evaluate(() => RoofApp.back()); await wait(300); await p.evaluate(() => RoofApp.back()); await wait(900);
+  await p.evaluate(() => RoofApp.back()); await wait(300); await T.leave(900);
   ok('and Back from it goes to the login screen, not to the plans', (await screen()) === 'login');
 }
 
@@ -1102,7 +1221,7 @@ async function phone(T) {
   ok('Design PDF alone goes as before', f.sentOne.length === 1 && f.sentOne[0].name === 'Divesh-K-Gupta-solar-design.pdf' && f.sent.length === 2, [f.sentOne, f.sent.length]);
   await p.evaluate(() => RP.doc.close()); await wait(300);
   // App settings, This phone
-  await p.evaluate(() => RoofApp.back()); await wait(900);
+  await T.leave(900);
   await p.evaluate(() => RP.share.settings('phone')); await wait(600);
   ok('App settings, This phone: the backup folder is On', /Backup folder/.test(await p.locator('.sheet.in [data-part=backup]').innerText()) && /On$/.test((await p.locator('.sheet.in [data-part=backup]').innerText()).trim()));
   await p.locator('.sheet.in [data-part=backup]').click(); await wait(700);
@@ -1142,7 +1261,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');

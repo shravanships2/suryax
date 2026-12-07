@@ -26,11 +26,11 @@
   P.tray = function (t) {
     const st = A.state, p = st.plan, res = st.res, s = p.solar;
     const tg = s.target;
-    const chips = h('div', { class: 'row' });
+    const chips = h('div', { class: 'row sizes' });
     for (const kw of [2, 3, 4, 5, 6, 8, 10]) chips.appendChild(h('button', { class: 'chip' + (tg && tg.kw === kw ? ' on' : ''), text: kw + ' kW', onclick: () => setTarget({ kw }) }));
     const other = tg && tg.panels ? tg.panels + ' panels' : tg && tg.kw && ![2, 3, 4, 5, 6, 8, 10].includes(tg.kw) ? tg.kw + ' kW' : 'Other';
     chips.appendChild(h('button', { class: 'chip' + (other !== 'Other' ? ' on' : ''), text: other, onclick: otherSize }));
-    chips.appendChild(h('button', { class: 'chip' + (!tg ? ' on' : ''), text: 'Maximum', onclick: () => setTarget(null) }));
+    chips.appendChild(h('button', { class: 'chip wide' + (!tg ? ' on' : ''), text: 'Maximum', onclick: () => setTarget(null) }));
     t.appendChild(chips);
     // the numbers
     const sh = res.shade;
@@ -56,7 +56,7 @@
     const ours = res.tables.filter((g) => g.ours);
     if (ours.length) {
       t.appendChild(h('div', { class: 'tlbl', text: 'Tables · ' + (s.mode === 'hand' ? 'manual layout' : 'auto layout') }));
-      t.appendChild(h('div', { class: 'row' }, ours.map((g) => h('button', { class: 'tile' + (g.fit.ok ? '' : ' bad'), onclick: () => A.select({ kind: 'table', id: g.id }) }, ic('panel', 22), h('span', { text: g.name }), h('small', { text: g.count + ' · ' + (g.size ? sizeName(p, g.size) : g.rows + '×' + g.cols) })))));
+      t.appendChild(h('div', { class: 'row tiles' }, ours.map((g) => h('button', { class: 'tile' + (g.fit.ok ? '' : ' bad'), onclick: () => A.select({ kind: 'table', id: g.id }) }, ic('panel', 22), h('span', { text: g.name }), h('small', { text: g.count + ' · ' + (g.size ? sizeName(p, g.size) : g.rows + '×' + g.cols) })))));
     }
     t.appendChild(h('p', { class: 'hint', html: '*Estimate. <b>Hold</b> a table to move it. Changing the system size runs the layout again.' }));
   };
@@ -199,10 +199,12 @@
     const warn = g.fit.ok && g.fit.out && g.fit.out.length;
     t.appendChild(h('div', { class: 'selhead' },
       h('span', { class: 'it ' + (g.fit.ok ? (warn ? 'yl' : 'soft') : 'rd'), html: icon(g.fit.ok && !warn ? 'panel' : 'alert', 18) }),
-      h('div', { class: 'm' }, h('b', { text: g.name + (g.size ? ' · ' + tableName(p, g.size) : '') + ' · ' + g.count + ' panels' + (g.ours ? ', ' + R.kwText(g.kw) : '') }), h('span', { class: g.fit.ok ? (warn ? 'amb' : '') : 'red', text: status })),
+      h('div', { class: 'm' }, h('b', { text: g.name + ' · ' + g.count + (g.count === 1 ? ' panel' : ' panels') + (g.ours ? ' · ' + R.kwText(g.kw) : '') }), h('span', { class: g.fit.ok ? (warn ? 'amb' : '') : 'red', text: (g.size ? tableName(p, g.size) + ' · ' : '') + status })),
       h('button', { class: 'cb gray', 'aria-label': 'Done', html: icon('x', 18, 2.4), onclick: () => A.select(null) })));
     if (st.mode === 'panels') {
-      t.appendChild(h('p', { class: 'hint', html: '<b>Tap a panel</b> to remove it. Tap an empty place to add it back.' }));
+      // 6.3: a panel taken off one place and put on another: the empty place moved where it is wanted
+      t.appendChild(h('div', { class: 'pcount' }, h('b', { class: 'num', text: g.count + (g.count === 1 ? ' panel' : ' panels') }), h('span', { text: 'on ' + g.panels.length + ' places' + (g.ours ? ' · ' + R.kwText(g.kw) : '') })));
+      t.appendChild(h('p', { class: 'hint', html: '<b>Tap a panel</b> to take it off. <b>Tap +</b> on an empty place to put a panel there.' }));
       t.appendChild(h('div', { class: 'btns' }, h('button', { class: 'bt f', onclick: () => A.setMode(null) }, ic('check', 18), 'Done')));
       return;
     }
@@ -226,13 +228,14 @@
     }
     t.appendChild(h('div', { class: 'cards' }, cells));
     const acts = [
-      h('button', { class: 'chip', onclick: () => A.setMode('panels') }, ic('tap', 16), 'Remove panels'),
+      h('button', { class: 'chip', onclick: () => A.setMode('panels') }, ic('tap', 16), 'Add or remove panels'),
       st.res.ours.length > 1 ? h('button', { class: 'chip' + (st.moveAll ? ' sel' : ''), onclick: () => { st.moveAll = !st.moveAll; A.redraw(); } }, ic('move', 16), st.moveAll ? 'Moving all' : 'Move all') : null,
       h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Copy'),
       h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete'),
       h('button', { class: 'chip', onclick: () => { A.select(null); A.placePanels(); } }, ic('wand', 16), 'Auto layout'),
     ];
     t.appendChild(h('div', { class: 'row acts2' }, acts));
+    t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the table and slide to move it. The round handle turns it.' }));
   };
   function remove(g) {
     A.change((pp) => { pp.tables = pp.tables.filter((x) => x.id !== g.id); if (g.ours) pp.solar.mode = 'hand'; }, { keepPanels: true });
@@ -254,7 +257,7 @@
       edge('Low edge', 'front', 100, 6000), edge('High edge', 'back', 100, 8000),
       cell('Faces', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g))]));
     t.appendChild(h('div', { class: 'row acts2' },
-      h('button', { class: 'chip', onclick: () => A.setMode('panels') }, ic('tap', 16), 'Remove panels'),
+      h('button', { class: 'chip', onclick: () => A.setMode('panels') }, ic('tap', 16), 'Add or remove panels'),
       h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Copy'),
       h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete')));
     t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the table to move it.' }));
@@ -262,17 +265,17 @@
   /* the card of a table of the kit: its set, where its civil blocks stand, how high its panels are */
   function kitCard(t, g) {
     const st = A.state, p = st.plan, kit = kitOf(p), sizes = SO.sizesOf(p);
-    const sizeCell = h('div', { class: 'cd stepper' }, h('small', { text: 'Set (places)' }), h('div', { class: 'stp' }, sizes.map((k) => h('button', { class: g.size === k ? 'on' : '', text: String(K.slots(kit, k, p.solar.W)), 'aria-label': sizeName(p, k) + ', ' + K.slots(kit, k, p.solar.W) + ' panels', onclick: () => setTable(g.id, (x) => { x.size = k; x.skip = []; }) }))));
+    const sizeCell = h('div', { class: 'cd wide' }, h('small', { text: 'Set' }), h('div', { class: 'setpick' }, sizes.map((k) => h('button', { class: g.size === k ? 'on' : '', 'aria-label': sizeName(p, k) + ', ' + K.slots(kit, k, p.solar.W) + ' places', onclick: () => setTable(g.id, (x) => { x.size = k; x.skip = []; }) }, h('b', { text: sizeName(p, k) }), h('small', { text: K.slots(kit, k, p.solar.W) + ' places' })))));
     const blocks = [].concat(...g.legs.map((l) => l.sq));
     const cells = [isJoined(g.size) ? cell('Sets', sizeName(p, g.size), setsSheet) : sizeCell,
-      cell('Height, low · high', h('span', { class: 'ln' }, h('b', { class: 'num sm', text: U.mm(Math.round(g.front)) + ' · ' + U.mm(Math.round(g.back)) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' · ' + U.ft(g.back) }) : null), () => columnsSheet(g)),
+      cell('Panel height, low · high', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(Math.round(g.front)) + ' · ' + U.mm(Math.round(g.back)) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' · ' + U.ft(g.back) }) : null), () => columnsSheet(g)),
       cell('Faces', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g))];
     if (g.surf) for (const d of PL.distsFrom(blocks, g.surf.inner, true)) cells.push(cell('Blocks to wall ' + (d.i + 1), A.len(d.d), () => typeDist(g, d, true)));
     cells.push(cell('Civil block', U.mm(g.kg.civil.h) + ' high', () => pad({ title: 'Civil block height, ' + g.name.toLowerCase(), sub: 'This table only. Default: Solar, Structure.', value: g.kg.civil.h, min: 0, max: 1200, presets: [150, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setTable(g.id, (x) => { x.civil = { h: v }; }) })));
     cells.push(cell('Column positions', g.legs.length + ' columns', () => columnsSheet(g)));
     t.appendChild(h('div', { class: 'cards' }, cells));
     const acts = [
-      h('button', { class: 'chip', onclick: () => A.setMode('panels') }, ic('tap', 16), 'Remove panels'),
+      h('button', { class: 'chip', onclick: () => A.setMode('panels') }, ic('tap', 16), 'Add or remove panels'),
       st.res.ours.length > 1 ? h('button', { class: 'chip' + (st.moveAll ? ' sel' : ''), onclick: () => { st.moveAll = !st.moveAll; A.redraw(); } }, ic('move', 16), st.moveAll ? 'Moving all' : 'Move all') : null,
       h('button', { class: 'chip', onclick: () => setTable(g.id, (x) => { x.az = G.norm360((x.az || 0) + 180); }) }, ic('rotate', 16), 'Rotate 180°'),
       h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Copy'),
@@ -280,6 +283,7 @@
       h('button', { class: 'chip', onclick: () => { A.select(null); A.placePanels(); } }, ic('wand', 16), 'Auto layout'),
     ];
     t.appendChild(h('div', { class: 'row acts2' }, acts));
+    t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the table and slide to move it. The round handle turns it.' }));
   }
   /* the columns of a kit table for the mason: every civil block by its name, its middle from two
      walls, and the diagonal that proves the marking square */

@@ -14,6 +14,9 @@
   let view, layer;
   const fingers = new Map();
   let drag = null, lpTimer = 0, lastTap = null, corner = null;
+  // a handle a finger is on: the handles are not drawn again until it lifts (a redraw in between, as when
+  // the shade is counted again, took the handle away from under a finger and its tap was lost)
+  let held = null;
   const SLOP = 9, LONG = 360;
   const rel = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const buzz = (ms) => { try { if (root.RoofNative && RoofNative.vibrate) RoofNative.vibrate(ms || 12); else if (navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) { /* no motor */ } };
@@ -38,6 +41,8 @@
   function down(e) {
     if (e.target.closest && e.target.closest('button, .hd, .wl')) return;
     e.preventDefault();
+    // the view gliding on (a flick, Fit, a turn) stops under the finger, even one that stays still
+    CAM.stop();
     try { view.setPointerCapture(e.pointerId); } catch (x) { /* old WebView */ }
     const p = rel(e);
     const f = { id: e.pointerId, x0: p[0], y0: p[1], x: p[0], y: p[1], t0: performance.now(), role: 'pending', mouse: e.pointerType === 'mouse' };
@@ -78,12 +83,12 @@
     const mx = e.movementX, my = e.movementY;
     f.x = p[0]; f.y = p[1];
     if (f.role === 'orbit') { CAM.mouseOrbit(p[0], p[1], mx, my); return; }
-    if (f.role === 'cam') { CAM.move(f.id, p[0], p[1]); return; }
+    if (f.role === 'cam') { CAM.move(f.id, p[0], p[1], e.timeStamp); return; }
     if (f.role === 'drag') { dragMove(f); return; }
     if ((f.role === 'pending' || f.role === 'trace') && Math.hypot(p[0] - f.x0, p[1] - f.y0) > SLOP) {
       clearTimeout(lpTimer);
       if (f.role === 'pending' && f.onSel && f.hit && (f.hit.kind === 'block' || f.hit.kind === 'table') && A.state.mode !== 'panels') { startMove(f, f.hit); dragMove(f); }
-      else { f.role = 'cam'; CAM.down(f.id, f.x0, f.y0); CAM.move(f.id, p[0], p[1]); }
+      else { f.role = 'cam'; CAM.down(f.id, f.x0, f.y0); CAM.move(f.id, p[0], p[1], e.timeStamp); }
     }
   }
   function up(e) {
@@ -91,7 +96,7 @@
     if (!f) return;
     fingers.delete(e.pointerId);
     clearTimeout(lpTimer);
-    if (f.role === 'cam') { CAM.up(f.id); return; }
+    if (f.role === 'cam') { CAM.up(f.id, e.timeStamp); return; }
     if (f.role === 'orbit') { CAM.cancel(); return; }
     if (f.role === 'drag') { endDrag(); return; }
     if (f.role === 'trace') { RP.picture.traceTap(f.x, f.y); return; }
@@ -129,7 +134,7 @@
       const s = new Set(t.skip || []);
       if (s.has(i)) s.delete(i); else s.add(i);
       const tg = A.state.res.tables.find((x) => x.id === tid);
-      if (s.size >= (tg ? tg.rows * tg.cols : t.rows * t.cols)) return;
+      if (s.size >= (tg ? tg.panels.length : t.rows * t.cols)) { toast('A table keeps one panel at least. Delete takes the whole table away.'); return; }
       t.skip = [...s].sort((a, b) => a - b);
       if (t.ours !== false) p.solar.mode = 'hand';
     }, { keepPanels: true });
@@ -197,12 +202,22 @@
   }
 
   /* ---------- moving a block or a table ---------- */
-  function startMove(f, hit) {
+  function startMove(f, hit, asHandle) {
     f.role = 'drag';
     const st = A.state, plan = st.plan, res = st.res;
     if (hit.kind === 'block') {
       const w = res.W.by.get(hit.id);
       if (!w) { f.role = 'cam'; return; }
+      // 6.3: a balcony or a chajja keeps to the walls of its building: it slides along them, round the corners
+      if (w.b.att && w.parent && w.b.pts) {
+        const host = res.W.by.get(w.parent), wo = PL.wallOf(host.poly, w.b.pts), p0 = G.ccw(w.b.pts), e0 = G.edge(p0, 0);
+        const q0 = SC.planeAt(f.x0, f.y0, w.z1);
+        const mid = [wo.e.a[0] + wo.e.d[0] * wo.s, wo.e.a[1] + wo.e.d[1] * wo.s];
+        drag = { type: 'wall', w, host, wo, keys: ['b:' + w.id], m0: [(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2], a0: Math.atan2(e0.d[1], e0.d[0]), along: q0 ? (q0[0] - mid[0]) * wo.e.d[0] + (q0[1] - mid[1]) * wo.e.d[1] : 0, dx: 0, dy: 0, handle: !!asHandle };
+        buzz(8);
+        place();
+        return;
+      }
       const ids = [w.id].concat(PL.descendants(plan, w.id));
       const keys = ids.map((id) => 'b:' + id).concat(plan.tables.filter((t) => ids.includes(t.on)).map((t) => 't:' + t.id));
       const at = hit.p ? hit.p : [w.c[0], w.c[1], w.top];
@@ -214,13 +229,16 @@
       const z = hit.p ? hit.p[2] : g.base;
       drag = { type: 'table', g, list, keys: list.map((x) => 't:' + x.id), z, grab: SC.planeAt(f.x0, f.y0, z), dx: 0, dy: 0, on: g.on, fit: g.fit };
     }
-    if (!drag.grab) { drag = null; f.role = 'cam'; CAM.down(f.id, f.x0, f.y0); return; }
+    if (!drag.grab) { drag = null; f.role = 'cam'; if (!asHandle) CAM.down(f.id, f.x0, f.y0); return; }
+    // started from a handle: the handles stay on the screen while it moves (the one under the finger keeps it)
+    if (asHandle) drag.handle = true;
     buzz(8);
     place();
   }
   function dragMove(f) {
     if (!drag) return;
     const st = A.state, W = st.res.W;
+    if (drag.type === 'wall') { wallMove(f); return; }
     if (drag.type === 'block' || drag.type === 'table') {
       let q = null, on = drag.parent;
       if (drag.type === 'block') {
@@ -325,12 +343,45 @@
       return;
     }
   }
+  /* a balcony or a chajja under the finger: on the wall nearest to it, clicking flush with a corner or to
+     the middle of the wall; round a corner it turns to the next wall */
+  function wallMove(f) {
+    const { w, host, wo } = drag;
+    const q = SC.planeAt(f.x, f.y, w.z1);
+    if (!q) return;
+    const at = PL.onWall(host.poly, q), e = at.e;
+    const k = SC.pxPerMm(q[0], q[1], w.z1), thr = Math.min(600, 14 / Math.max(1e-4, k)), step = gridStep(k);
+    let s = at.s - (at.i === wo.i ? drag.along : 0);
+    const lo = wo.L / 2, hi = e.len - wo.L / 2;
+    if (hi < lo) s = e.len / 2;
+    else {
+      s = Math.round(s / step) * step;
+      if (Math.abs(s - lo) < thr) s = lo; else if (Math.abs(s - hi) < thr) s = hi; else if (Math.abs(s - e.len / 2) < thr) s = e.len / 2;
+      s = Math.max(lo, Math.min(hi, s));
+    }
+    const pts = PL.wallPts(host.poly, at.i, s, wo.L, wo.P), e0 = G.edge(G.ccw(pts), 0);
+    const m1 = [(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2];
+    SC.shift(drag.keys, m1[0] - drag.m0[0], m1[1] - drag.m0[1], 0, Math.atan2(e0.d[1], e0.d[0]) - drag.a0, drag.m0);
+    if (drag.wall != null && drag.wall !== at.i) buzz(14);
+    else if ((s === lo || s === hi) && drag.s !== s) buzz(6);
+    drag.wall = at.i; drag.s = s;
+    drag.next = pts; drag.dx = m1[0] - drag.m0[0]; drag.dy = m1[1] - drag.m0[1];
+    const gap = Math.max(0, Math.round(Math.min(s - wo.L / 2, e.len - s - wo.L / 2)));
+    drag.tag = ['Wall ' + (at.i + 1) + ' of the ' + host.label.toLowerCase(), U.mm(gap) + ' from the corner'];
+    drag.at = [m1[0] + e.n[0] * wo.P, m1[1] + e.n[1] * wo.P, w.z1];
+    place();
+  }
   function endDrag() {
     const d = drag;
     drag = null;
     if (!d) return;
     SC.unshift();
     const st = A.state;
+    if (d.type === 'wall') {
+      if (!d.next) { A.rebuild(); A.redraw(); return; }
+      A.change((p) => { const b = p.blocks.find((x) => x.id === d.w.id); if (b) { b.pts = d.next; if (b.m) delete b.m.pos; } });
+      return;
+    }
     if (d.type === 'block') {
       if (Math.abs(d.dx) < 1 && Math.abs(d.dy) < 1 && d.parent === d.w.parent) { A.redraw(); return; }
       A.change((p) => {
@@ -368,11 +419,21 @@
   let nodes = [];
   function clear() { for (const n of nodes) n.remove(); nodes = []; }
   const scr = (x, y, z) => SC.toScreen(x, y, z);
-  function handle(cls, xy, html, onDown) {
+  /* o.inside: shown only where it is on the screen (else none); otherwise a handle past the edge of the
+     view is brought in, so it can be touched (a big block filling the view put its arrow and dots past
+     the edges). o.follow: it goes with the finger. */
+  function handle(cls, xy, html, onDown, o) {
+    o = o || {};
+    // kept clear of the buttons on the view: the compass and the time at the top, Fit, Top and Steel on
+    // the right, Add, the message and the Turn pad at the foot
+    const vw = view.clientWidth, vh = view.clientHeight;
+    if (o.inside) { if (xy[0] < 8 || xy[1] < 8 || xy[0] > vw - 8 || xy[1] > vh - 8) return null; }
+    else if (vw > 200 && vh > 200) xy = [Math.max(26, Math.min(vw - 74, xy[0])), Math.max(66, Math.min(vh - 80, xy[1]))];
     const n = h('div', { class: 'hd ' + cls, html: html || '<i></i>', style: { left: xy[0] + 'px', top: xy[1] + 'px' } });
     n.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
       try { n.setPointerCapture(e.pointerId); } catch (x) { /* old WebView */ }
+      held = n;
       const r = view.getBoundingClientRect();
       const start = [e.clientX - r.left, e.clientY - r.top];
       let moved = false;
@@ -381,10 +442,12 @@
         const p = [ev.clientX - r.left, ev.clientY - r.top];
         if (!moved && Math.hypot(p[0] - start[0], p[1] - start[1]) < 4) return;
         moved = true;
+        if (o.follow) { n.style.left = p[0] + 'px'; n.style.top = p[1] + 'px'; }
         if (ctl.move) ctl.move(p);
       };
       const end = () => {
         n.removeEventListener('pointermove', mv); n.removeEventListener('pointerup', end); n.removeEventListener('pointercancel', end);
+        held = null;
         if (!moved) { drag = null; SC.unshift(); if (ctl.tap) ctl.tap(); else A.redraw(); return; }
         endDrag();
       };
@@ -427,7 +490,7 @@
     const st = A.state;
     if (layer) showTag();
     // the handle under a finger stays where it is until the finger lifts
-    if (drag && drag.handle) return;
+    if ((drag && drag.handle) || (held && held.isConnected)) return;
     clear();
     if (!view || st.screen !== 'edit' || !st.res) return;
     if (drag) return;
@@ -457,9 +520,11 @@
     const poly = w.round ? null : w.poly;
     const cs = scr(w.c[0], w.c[1], z);
     if (!cs) return;
-    // how big the block is on the screen: handles go outside it, so a finger on it moves it
+    // how big the block is on the screen: handles go outside it, so a finger on it moves it (a handle that
+    // would be past the edge of the view is brought onto it, see handle())
     let R = 0;
     for (const v of (poly || G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 8))) { const s2 = scr(v[0], v[1], z); if (s2) R = Math.max(R, Math.hypot(s2[0] - cs[0], s2[1] - cs[1])); }
+    const onWall = !!(w.b.att && w.parent);
     const out = (xy, d) => { const v = [xy[0] - cs[0], xy[1] - cs[1]], l = Math.hypot(v[0], v[1]) || 1; const k = Math.max(l + d, R + 26); return [cs[0] + (v[0] / l) * k, cs[1] + (v[1] / l) * k]; };
     if (shapeMode) {
       // corners to drag, a + on each wall to add a corner, each wall's length to type
@@ -487,18 +552,25 @@
     } else if (w.shape !== 'tree') {
       poly.forEach((v, i) => {
         const e = G.edge(poly, i);
-        if (e.len < 50) return;
+        // a balcony's side on the wall stays on the wall
+        if (e.len < 50 || (onWall && i === 0)) return;
         const m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
         const s = scr(m[0], m[1], z);
         if (s) handle('', out(s, 22), null, (start) => stretchDrag(w, i, start));
       });
     }
-    // raise
+    // raise (a balcony or a chajja: its height on the wall)
     if (w.shape !== 'zone' && w.shape !== 'hole') {
       handle('up', [cs[0], cs[1] - Math.max(64, R + 40)], icon('height', 18, 2.6), (start) => raiseDrag(w, start));
     }
+    // 6.3: a thin block (a pole, a dish, a single-pole tower) or one that is tiny on the screen gets a
+    // handle beside it to move it by
+    if (SC.isThin(w.id) || R < 16) {
+      const d = Math.max(58, R + 40), left = cs[0] - d > 40;
+      handle('move', [left ? cs[0] - d : cs[0] + d, cs[1] + (left ? 0 : 40)], icon('move', 18, 2.4), (start) => moveHandle(w, start), { follow: true });
+    }
     // turn: off the corner that is furthest up and right on the screen
-    if (!w.round || w.shape === 'tree') {
+    if ((!w.round || w.shape === 'tree') && !onWall) {
       let best = null;
       for (const v of w.poly) { const s = scr(v[0], v[1], z); if (s && (!best || s[0] - s[1] > best[0] - best[1])) best = s; }
       if (best && !w.round) handle('turn', out(best, 38), icon('rotate', 18, 2.4), (start) => turnDrag(w, start));
@@ -507,6 +579,17 @@
 
   function tableHandles(g) {
     if (!g) return;
+    // 6.3: adding or taking off panels: a + on every empty place of the set; a tap puts a panel there
+    if (A.state.mode === 'panels') {
+      for (const q of g.panels) {
+        if (!q.skip) continue;
+        const s = scr(q.mid[0], q.mid[1], q.mid[2]);
+        if (!s) continue;
+        const n = handle('slot', s, icon('plus', 18, 3), () => ({ tap: () => togglePanel(g.id, q.i) }), { inside: true });
+        if (n) n.dataset.i = q.i;
+      }
+      return;
+    }
     const top = g.base + (g.back0 || 0) + (g.dz || 0);
     let best = null;
     for (const v of g.foot) { const s = scr(v[0], v[1], top); if (s && (!best || s[0] - s[1] > best[0] - best[1])) best = s; }
@@ -549,7 +632,7 @@
         }
       });
     } };
-    return { move: (p) => {
+    return { tap: () => toast('Drag a dot to move that wall in or out.'), move: (p) => {
       const q = SC.planeAt(p[0], p[1], z);
       if (!q) return;
       const k = SC.pxPerMm(q[0], q[1], z), thr = Math.min(600, 10 / Math.max(1e-4, k)), step = gridStep(k);
@@ -587,7 +670,55 @@
       place();
     } };
   }
+  /* the move handle: the block goes with the finger as if it had been held */
+  function moveHandle(w, start) {
+    const z = topZ(w), cs = scr(w.c[0], w.c[1], z);
+    if (!cs) return {};
+    const f = { id: 'handle', x0: cs[0], y0: cs[1], x: cs[0], y: cs[1], role: 'pending' };
+    const off = [start[0] - cs[0], start[1] - cs[1]];
+    let on = false;
+    return {
+      // the move starts with the finger's first slide: a tap only says what the handle is for
+      move: (p) => {
+        if (!on) { on = true; startMove(f, { kind: 'block', id: w.id, p: [w.c[0], w.c[1], z] }, true); }
+        if (!drag) return;
+        f.x = p[0] - off[0]; f.y = p[1] - off[1];
+        dragMove(f);
+      },
+      tap: () => toast('Drag this handle to move the ' + w.label.toLowerCase() + '.'),
+    };
+  }
+  /* a balcony or a chajja: the arrow sets its height on the wall; a balcony's floor clicks to the floors */
+  function levelDrag(w, start) {
+    const z = topZ(w);
+    const a = scr(w.c[0], w.c[1], z), b = scr(w.c[0], w.c[1], z + 1000);
+    if (!a || !b) return {};
+    const up = [b[0] - a[0], b[1] - a[1]], per = Math.hypot(up[0], up[1]) / 1000;
+    if (per < 1e-4) return {};
+    const u = [up[0] / (per * 1000), up[1] / (per * 1000)];
+    const host = A.block(w.parent), fh = PL.floorHOf(host.b, A.S), balcony = w.kind === 'balcony', off = balcony ? w.h : 0;
+    const lift0 = w.b.lift || 0;
+    let last = null;
+    drag = { type: 'raise', handle: true, commit: () => {
+      if (last == null || last === lift0) { A.rebuild(); A.redraw(); return; }
+      A.change((p) => { const bb = p.blocks.find((x) => x.id === w.id); if (bb) bb.lift = last; });
+    } };
+    return { tap: () => toast('Drag the arrow up or down to set its height on the wall.'), move: (p) => {
+      const dpx = (p[0] - start[0]) * u[0] + (p[1] - start[1]) * u[1];
+      let lv = Math.max(0, Math.round((lift0 + dpx / per) / gridStep(per)) * gridStep(per));
+      const n = Math.round((lv + off) / fh);
+      const floor = n >= 1 && Math.abs(lv + off - n * fh) < Math.max(150, 18 / per);
+      if (floor) lv = n * fh - off;
+      if (floor && last !== lv) buzz(10);
+      last = lv;
+      SC.shift(['b:' + w.id], 0, 0, lv - lift0);
+      drag.at = [w.c[0], w.c[1], w.base + lv + w.h];
+      drag.tag = [(balcony ? 'Floor at ' : 'Bottom at ') + U.mm(lv + off) + (floor ? ' · G+' + n + ' level' : '')];
+      place();
+    } };
+  }
   function raiseDrag(w, start) {
+    if (w.b.att && w.parent) return levelDrag(w, start);
     const z = topZ(w);
     const a = scr(w.c[0], w.c[1], z), b = scr(w.c[0], w.c[1], z + 1000);
     if (!a || !b) return {};
@@ -607,7 +738,7 @@
         if (!w.own) bb.how = 'finger';
       });
     } };
-    return { move: (p) => {
+    return { tap: () => toast('Drag the arrow up or down to change the height.'), move: (p) => {
       const dpx = (p[0] - start[0]) * u[0] + (p[1] - start[1]) * u[1];
       let hh = w.h + dpx / per;
       const step = gridStep(per);
@@ -645,7 +776,7 @@
       if (!last) { A.rebuild(); A.redraw(); return; }
       A.change((p) => PL.turnBy(p, ids, c, (last * Math.PI) / 180));
     } };
-    return { move: (p) => {
+    return { tap: () => toast('Drag the round handle to turn it.'), move: (p) => {
       const q = SC.planeAt(p[0], p[1], z);
       if (!q) return;
       let d = ((Math.atan2(q[1] - c[1], q[0] - c[0]) - a0) * 180) / Math.PI;
@@ -673,7 +804,7 @@
       if (!fit.ok && g.fit.ok) { toast(fit.why + '. It stays as it was.'); A.rebuild(); A.redraw(); return; }
       A.change((p) => { const t = p.tables.find((x) => x.id === g.id); t.az = Math.round(G.norm360((t.az || 0) + last) * 10) / 10; if (t.ours !== false) p.solar.mode = 'hand'; }, { keepPanels: true });
     } };
-    return { move: (p) => {
+    return { tap: () => toast('Drag the round handle to turn the table.'), move: (p) => {
       const q = SC.planeAt(p[0], p[1], z);
       if (!q) return;
       let d = G.norm180(((Math.atan2(q[1] - c[1], q[0] - c[0]) - a0) * 180) / Math.PI);

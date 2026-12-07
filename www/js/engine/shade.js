@@ -67,6 +67,8 @@
       if (w.shape === 'sheet') { out.push(prism(w.poly, w.z1 - 60, w.z1 + up, w.id)); continue; }
       const poly = w.round ? G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 16) : w.poly;
       out.push(prism(poly, w.z0, w.z1 + (w.par ? 0 : up), w.id));
+      // 6.3: the steel legs a hoarding stands on
+      for (const L of RP.plan.legsOf(w)) out.push(prism(L.poly, L.z0, L.z1, w.id));
       if (w.par) {
         const p = w.poly, q = w.inner, n = p.length;
         if (q && q.length === n)

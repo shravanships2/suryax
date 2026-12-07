@@ -59,6 +59,8 @@
     stopPlay();
     if (state.plan) await A.save(true);
     state.plan = null; state.res = null; state.sel = null;
+    RP.store.set('open.plan', null);
+    A.edges();
     // 6.0: with Arka's address in the build, nobody gets past the login screen without an Arka login
     if (RP.arka.gate()) return RP.arka.showLogin();
     state.screen = 'home';
@@ -185,7 +187,9 @@
     }
     PL.normalise(p, A.S);
     state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false;
-    state.screen = 'edit';
+    state.screen = 'edit'; state.backAt = 0;
+    // 6.3: the plan open now, so that it opens again if the phone closes the app while it is behind another
+    RP.store.set('open.plan', p.id);
     $('home').hidden = true; $('edit').hidden = false; $('login').hidden = true;
     if (!SC.ok) {
       SC.init($('view'));
@@ -195,7 +199,7 @@
     }
     A.evaluate({ fit: true });
     // a phone that is slow to lay out the screen the first time: draw again once it has
-    setTimeout(() => { if (state.screen === 'edit') { SC.resize(); SC.request(); } }, 400);
+    setTimeout(() => { if (state.screen === 'edit') { SC.resize(); SC.request(); A.edges(); } }, 400);
     RP.picture.load(p);
     if (p.solar.mode === 'auto' && !p.tables.some((t) => t.ours) && p.solar.target !== undefined) A.placePanels({ quiet: true, noUndo: true });
     if (A.pendingPic) A.offerPicture(A.pendingPic);
@@ -413,9 +417,11 @@
         pill.className = 'pill ' + (d ? 'need' : 'ok');
         pill.append(ic(d ? 'alert' : 'sun', 16), h('span', { text: d ? d + ' in shade on 21 Dec' : 'No shade 9 to 3, 21 Dec' }));
         pill.onclick = () => A.setTab('sun');
-      } else pill.hidden = !res.count;
-      pill.hidden = false;
+      }
     }
+    // 6.3: with nothing to say (the shade still being counted, no panels yet) the pill is not shown: an
+    // empty white pill read as a button that does nothing
+    pill.hidden = !pill.childNodes.length;
     $('btnAdd').hidden = state.tab !== 'build' || !!state.sel || state.mode === 'trace';
     $('btnSteel').hidden = !(res && res.tables.some((g) => g.kg));
     $('btnSteel').classList.toggle('on', !!state.steel);
@@ -445,7 +451,20 @@
     t.scrollTop = keep;
   }
 
-  /* the phone's Back button: a sheet, a tool, a mode, the picked thing, then the plan */
+  /* 6.3: the middle of the left and right edges of the 3D view are kept from the phone's Back gesture
+     (Android 10 and later allow 200 dp an edge), so a finger moving the view from the edge moves it */
+  A.edges = function () {
+    const n = root.RoofNative;
+    if (!n || !n.gestureEdges) return;
+    try {
+      if (state.screen !== 'edit') { n.gestureEdges(0, 0); return; }
+      const r = $('view').getBoundingClientRect();
+      n.gestureEdges(r.top, r.bottom);
+    } catch (e) { /* an older shell */ }
+  };
+  root.addEventListener('resize', () => setTimeout(A.edges, 120));
+
+  /* the phone's Back button: a sheet, a tool, a mode, the picked thing, then the plan (pressed twice) */
   A.back = function () {
     if (RP.video.stop()) return true;
     if (RP.ui.back()) return true;
@@ -453,6 +472,11 @@
     if (state.screen === 'edit') {
       if (state.mode) { if (state.mode === 'trace') RP.picture.endTrace(); else if (state.mode === 'draw') RP.draw.stop(); else A.setMode(null); return true; }
       if (state.sel) { A.select(null); return true; }
+      // 6.3: the plan is left on the second Back only. The phone's Back gesture is a swipe in from the edge
+      // of the screen, easily made by mistake while the view is moved with a finger.
+      const now = Date.now();
+      if (now - (state.backAt || 0) > 2500) { state.backAt = now; toast('Press Back again to close the plan.'); return true; }
+      state.backAt = 0;
       A.showHome();
       return true;
     }

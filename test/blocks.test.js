@@ -596,3 +596,54 @@ test('Draw: slanted walls from tape lengths and a diagonal, no angle asked', () 
   s = SF.walk(walls, { len: [{ a: 3, b: 0, L: 4612 }, { a: 0, b: 2, L: 7082, diag: true }, { a: 1, b: 3, L: 9000, diag: true }] });
   assert.ok(!s.ok); assert.match(s.issues.join(' '), /inconsistent with the other measurements/);
 });
+
+/* ---------- 6.3: a balcony on a wall, the legs of a hoarding ---------- */
+test('a balcony hangs on the outside of a wall: its floor counted from the foot of the house, moved along the walls', () => {
+  const plan = PL.newPlan(SK, { l: 8000, w: 12000, floors: 2 });
+  const house = plan.blocks[0];
+  const W0 = PL.world(plan, SK), hp = W0.house.poly;
+  const b = PL.makeBlock(plan, 'balcony', [0, 0], { on: house.id });
+  b.att = 1; b.lift = 3200 - 150; b.par = { h: 1000, t: 115, hs: [0, null, null, null] };
+  b.pts = PL.wallPts(hp, 0, 4000, 3000, 1200);
+  plan.blocks.push(b);
+  const W = PL.world(plan, SK), w = W.by.get(b.id);
+  near(w.base, 0, 0.1); near(w.z0, 3050, 0.1); near(w.z1, 3200, 0.1);      // the first floor of a G+1 house, not on its roof
+  assert.equal(w.parent, house.id);
+  // outside wall 1, 1,200 out, centred on it, and its railing on the three open sides only
+  const wo = PL.wallOf(hp, b.pts);
+  assert.equal(wo.i, 0); near(wo.s, 4000, 1); near(wo.L, 3000, 1); near(wo.P, 1200, 1);
+  assert.ok(!G.inPoly(hp, w.c[0], w.c[1]));
+  assert.deepEqual(w.par.edges.map((e) => e.h), [0, 1000, 1000, 1000]);
+  // not a fault: it is meant to stand outside the house
+  const res = R.evaluate(plan, SK);
+  assert.ok(!res.issues.some((x) => /balcony goes over the edge/i.test(x.text)), res.issues.map((x) => x.text).join(' | '));
+  // round the corner: the nearest wall to a point beside wall 2 is wall 2, and the balcony turns with it
+  const at = PL.onWall(hp, [8800, 6000]);
+  assert.equal(at.i, 1); near(at.s, 6000, 1);
+  const pts2 = PL.wallPts(hp, at.i, at.s, 3000, 1200), wo2 = PL.wallOf(hp, pts2);
+  assert.equal(wo2.i, 1); near(wo2.L, 3000, 1); near(wo2.P, 1200, 1);
+  assert.ok(pts2.every((q) => q[0] >= 8000 - 1), 'outside wall 2');
+  // it moves with the house, and goes with it
+  assert.ok(PL.descendants(plan, house.id).includes(b.id));
+});
+
+test('a hoarding stands on steel legs: drawn and counted for the shade', () => {
+  const plan = PL.newPlan(SK, { l: 8000, w: 12000, floors: 1 });
+  const ho = PL.makeBlock(plan, 'hoarding', [4000, -6000]);
+  plan.blocks.push(ho);
+  let W = PL.world(plan, SK), w = W.by.get(ho.id);
+  near(w.z0, 3000, 0.1); near(w.z1, 6000, 0.1);
+  let legs = PL.legsOf(w);
+  assert.equal(legs.length, 2);
+  for (const L of legs) { near(L.z0, 0, 0.1); near(L.z1, 3000, 0.1); }
+  const cs = SH.casters(W, []).filter((c) => c.id === ho.id);
+  assert.equal(cs.length, 3, 'the board and its two legs');
+  // a longer board stands on more legs; the number can be set
+  ho.pts = G.round(G.rect(4000, -6000, 10000, 200, 0));
+  assert.equal(PL.legsOf(PL.world(plan, SK).by.get(ho.id)).length, 3);
+  ho.legs = 4;
+  assert.equal(PL.legsOf(PL.world(plan, SK).by.get(ho.id)).length, 4);
+  // with no height to the board there are no legs
+  ho.lift = 0;
+  assert.equal(PL.legsOf(PL.world(plan, SK).by.get(ho.id)).length, 0);
+});

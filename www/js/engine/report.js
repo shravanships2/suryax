@@ -54,7 +54,8 @@
       else for (const o of g.fit.out || []) add('warn', g.name + ': panels overhang the house by ' + U.mm(o.mm) + ' mm at wall ' + (o.i + 1) + '.', { table: g.id });
     }
     for (const w of W.list) {
-      if (!w.parent || w.shape === 'zone') continue;
+      // a balcony or a chajja hangs outside the wall of its building on purpose
+      if (!w.parent || w.shape === 'zone' || w.b.att) continue;
       const P = W.by.get(w.parent);
       if (P.shape === 'round' || P.shape === 'tree' || P.shape === 'tower') continue;
       if (!G.inside(w.poly, P.poly, 30)) add('warn', 'The ' + w.label.toLowerCase() + ' goes over the edge of the ' + P.label.toLowerCase() + '.', { block: w.id });

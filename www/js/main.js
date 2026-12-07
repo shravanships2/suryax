@@ -108,7 +108,13 @@
     const q = new URLSearchParams(location.search);
     // a demo link opens the sample site only; Home and the plans on the phone still need the login
     if (q.get('demo')) await demo(q);
-    else { await A.showHome(); if (q.get('newplan') && A.state.screen === 'home') A.newPlanSheet(); }
+    else {
+      // 6.3: the phone closed the app while a plan was open (low on memory, or behind another app for a
+      // while): it opens again at that plan, not at the list of plans
+      const last = root.RoofNative && !q.get('newplan') && !RP.arka.gate() ? await RP.store.get('open.plan') : null;
+      if (last && (await RP.store.loadPlan(last))) await A.openPlan(last);
+      else { await A.showHome(); if (q.get('newplan') && A.state.screen === 'home') A.newPlanSheet(); }
+    }
     RP.arka.start();
     takeLink();
     takeShared();

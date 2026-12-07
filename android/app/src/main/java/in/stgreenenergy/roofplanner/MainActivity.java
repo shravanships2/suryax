@@ -792,7 +792,28 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** Has the phone a camera this app may use? */
+        /* 6.3: the middle of the left and right edges of the 3D view (top to bottom, page pixels) are kept
+           from the phone's Back gesture, so a finger that moves the view from the edge of the screen moves
+           it. Android 10 and later honour 200 dp an edge; 0 and 0 give the edges back (Home, the login). */
+        @JavascriptInterface
+        public void gestureEdges(final double top, final double bottom) {
+            if (Build.VERSION.SDK_INT < 29) return;
+            runOnUiThread(() -> {
+                try {
+                    if (web == null || Build.VERSION.SDK_INT < 29) return;
+                    float k = getResources().getDisplayMetrics().density;
+                    int w = web.getWidth(), t = (int) Math.round(top * k), b = (int) Math.round(bottom * k);
+                    int max = Math.round(200 * k), strip = Math.round(36 * k);
+                    if (b - t > max) { int mid = (t + b) / 2; t = mid - max / 2; b = t + max; }
+                    java.util.List<android.graphics.Rect> rects = new ArrayList<>();
+                    if (w > 0 && b > t) { rects.add(new android.graphics.Rect(0, t, strip, b)); rects.add(new android.graphics.Rect(w - strip, t, w, b)); }
+                    web.setSystemGestureExclusionRects(rects);
+                } catch (Exception e) {
+                    Log.w(TAG, "gesture edges: " + e);
+                }
+            });
+        }
+
         /* a short buzz under the finger when a block clicks into place */
         @JavascriptInterface
         public void vibrate(int ms) {
@@ -807,6 +828,7 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Has the phone a camera this app may use? */
         @JavascriptInterface
         public boolean hasCamera() {
             return getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);

@@ -140,6 +140,9 @@
       gold: mat('gold', () => new T.MeshBasicMaterial({ color: 0xf9b233, depthTest: false, transparent: true })),
       ok: mat('ok', () => new T.MeshBasicMaterial({ color: 0x2e7d32, transparent: true, opacity: 0.9, depthTest: false })),
       bad: mat('bad', () => new T.MeshBasicMaterial({ color: 0xc4261d, transparent: true, opacity: 0.9, depthTest: false })),
+      // 6.3: an empty place of a set while panels are added or taken off: a green outline and a light fill
+      slotLine: mat('slotLine', () => new T.LineBasicMaterial({ color: 0x2e7d32, transparent: true, opacity: 0.9 })),
+      slotFill: mat('slotFill', () => new T.MeshBasicMaterial({ color: 0x2e7d32, transparent: true, opacity: 0.18, depthWrite: false, side: T.DoubleSide })),
       okFill: mat('okFill', () => new T.MeshBasicMaterial({ color: 0x2e7d32, transparent: true, opacity: 0.16, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })),
       badFill: mat('badFill', () => new T.MeshBasicMaterial({ color: 0xc4261d, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })),
       zoneLine: mat('zoneLine', () => new T.MeshBasicMaterial({ color: 0xf9b233, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })),
@@ -312,8 +315,13 @@
       else if (k === 'pots') pots(w, add, m);
       else if (k === 'hoarding') {
         const g = extrude(w.poly, w.z0, w.z1); add(mesh(g, [m.white, m.white])); add(edges(g, edgeM));
-        const c = w.c;
-        for (const s of [-0.3, 0.3]) { const e = G.edge(w.poly, 0); const q = [c[0] + e.d[0] * s * e.len, c[1] + e.d[1] * s * e.len]; add(mesh(beam([q[0], q[1], w.base], [q[0], q[1], w.z0], 100, 100), m.steel)); }
+        // 6.3: the steel legs it stands on, each on a base plate, as the engine counts them for the shade
+        const legs = RP.plan.legsOf(w), a = Math.atan2(G.edge(w.poly, 0).d[1], G.edge(w.poly, 0).d[0]);
+        if (legs.length) {
+          const parts = [];
+          for (const L of legs) { parts.push(beam([L.c[0], L.c[1], L.z0], [L.c[0], L.c[1], L.z1], RP.plan.LEG, RP.plan.LEG)); parts.push(boxAt(L.c[0], L.c[1], L.z0, 420, 420, 20, a)); }
+          add(mesh(merge(parts), m.steel));
+        }
       } else {
         const g = extrude(w.poly, w.z0, w.z1, holes);
         add(mesh(g, [slabM, wallM])); add(edges(g, edgeM));
@@ -528,9 +536,9 @@
       if (p.skip) {
         if (opts.showEmpty) {
           const geo = new T.BufferGeometry().setFromPoints([p.corners[0], p.corners[1], p.corners[2], p.corners[0], p.corners[2], p.corners[3]].map((c) => V(c[0], c[1], c[2] + 5)));
-          const e = new T.LineSegments(new T.EdgesGeometry(geo), m.edge);
+          const e = new T.LineSegments(new T.EdgesGeometry(geo), m.slotLine);
           add(e, 'slot').userData.panel = p.i;
-          const hit = mesh(geo, new T.MeshBasicMaterial({ visible: false }), false);
+          const hit = mesh(geo, m.slotFill, false);
           add(hit, 'slot').userData.panel = p.i;
         }
         continue;
@@ -695,6 +703,7 @@
     }
     pickables = [];
     world.traverse((x) => { if (x.isMesh && x.userData && x.userData.kind) pickables.push(x); });
+    thin = res.W.list.map(thinOf).filter(Boolean);
     lastW = res.W;
     fitShadow(res.W);
     if (o.zone) drawZone(res.W, o.zone); else if (zoneGroup) { clearGroup(zoneGroup); zoneGroup = null; }
@@ -710,6 +719,9 @@
     world.add(grp);
     pickables = pickables.filter((x) => !(x.userData.kind === 'block' && x.userData.id === w.id));
     grp.traverse((x) => { if (x.isMesh) pickables.push(x); });
+    thin = thin.filter((t) => t.id !== w.id);
+    const tw = thinOf(w);
+    if (tw) thin.push(tw);
     SC.request();
   };
   SC.rebuildTable = function (g, plan, opts) {
@@ -858,19 +870,55 @@
   };
   const ray = new T.Raycaster();
   function ndc(x, y) { const r = el.getBoundingClientRect(); return new T.Vector2((x / r.width) * 2 - 1, -(y / r.height) * 2 + 1); }
+  /* 6.3: thin upright things (a pole, the pole of a dish, a single-pole tower) are hard to hit with a
+     finger. A touch within a few pixels of one picks it, unless something solid stands in front of it
+     there. Each: its foot and its top (mm). */
+  let thin = [];
+  const NEAR_PX = 22;
+  function thinOf(w) {
+    if (w.shape === 'round' && (w.b.d || 1000) < 800) return { id: w.id, x: w.c[0], y: w.c[1], z0: w.z0, z1: w.z1 };
+    if (w.shape === 'tower') { const t = RP.plan.towerOf(w.b, w.h); if (t.form === 'mono' || t.base < 1500) return { id: w.id, x: w.c[0], y: w.c[1], z0: w.z0, z1: w.z1 }; }
+    return null;
+  }
+  function thinNear(x, y, o, first) {
+    let best = null;
+    for (const t of thin) {
+      if (o.skip && o.skip({ kind: 'block', id: t.id })) continue;
+      if (first && first.kind === 'block' && first.id === t.id) return null;
+      const a = SC.toScreen(t.x, t.y, t.z0), b = SC.toScreen(t.x, t.y, t.z1);
+      if (!a || !b) continue;
+      const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+      // seen from straight above (the flat plan) a pole is a dot: its top
+      const u = L2 > 4 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2)) : 1;
+      const d = Math.hypot(x - (a[0] + dx * u), y - (a[1] + dy * u));
+      if (d > NEAR_PX) continue;
+      const z = t.z0 + (t.z1 - t.z0) * u, P = V(t.x, t.y, z);
+      // how far along the finger's line of sight it is, as the hit of the ray is measured
+      const along = P.sub(ray.ray.origin).dot(ray.ray.direction);
+      if (first && first.kind !== 'ground' && first.kind !== 'picture' && first.dist < along - 0.3) continue;
+      if (!best || d < best.d) best = { d, r: { kind: 'block', id: t.id, p: [t.x, t.y, z], up: false, dist: along } };
+    }
+    return best && best.r;
+  }
+  SC.isThin = (id) => thin.some((t) => t.id === id);
   /* what is under the screen point (view pixels): { kind, id, part, panel, p: [x, y, z] mm, up } */
   SC.pick = function (x, y, opts) {
     if (!SC.ok) return null;
     const o = opts || {};
     ray.setFromCamera(ndc(x, y), view());
     const hits = ray.intersectObjects(pickables, false);
+    let first = null;
     for (const h of hits) {
       const u = h.object.userData;
       if (!u || !u.kind) continue;
       if (o.skip && o.skip(u)) continue;
       const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new T.Vector3(0, 1, 0);
-      return { kind: u.kind, id: u.id, part: u.part, panel: u.panel, p: [h.point.x * 1000, -h.point.z * 1000, h.point.y * 1000], up: n.y > 0.7, dist: h.distance };
+      first = { kind: u.kind, id: u.id, part: u.part, panel: u.panel, p: [h.point.x * 1000, -h.point.z * 1000, h.point.y * 1000], up: n.y > 0.7, dist: h.distance };
+      break;
     }
+    const near = thin.length && !o.exact ? thinNear(x, y, o, first) : null;
+    if (near) return near;
+    if (first) return first;
     const g = SC.planeAt(x, y, 0);
     return g ? { kind: 'ground', p: [g[0], g[1], 0], up: true } : null;
   };
