@@ -213,7 +213,7 @@
         const host = res.W.by.get(w.parent), wo = PL.wallOf(host.poly, w.b.pts), p0 = G.ccw(w.b.pts), e0 = G.edge(p0, 0);
         const q0 = SC.planeAt(f.x0, f.y0, w.z1);
         const mid = [wo.e.a[0] + wo.e.d[0] * wo.s, wo.e.a[1] + wo.e.d[1] * wo.s];
-        drag = { type: 'wall', w, host, wo, keys: ['b:' + w.id], m0: [(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2], a0: Math.atan2(e0.d[1], e0.d[0]), along: q0 ? (q0[0] - mid[0]) * wo.e.d[0] + (q0[1] - mid[1]) * wo.e.d[1] : 0, dx: 0, dy: 0, handle: !!asHandle };
+        drag = { type: 'wall', w, host, host0: host, wo, keys: ['b:' + w.id], m0: [(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2], a0: Math.atan2(e0.d[1], e0.d[0]), along: q0 ? (q0[0] - mid[0]) * wo.e.d[0] + (q0[1] - mid[1]) * wo.e.d[1] : 0, dx: 0, dy: 0, handle: !!asHandle };
         buzz(8);
         place();
         return;
@@ -346,12 +346,22 @@
   /* a balcony or a chajja under the finger: on the wall nearest to it, clicking flush with a corner or to
      the middle of the wall; round a corner it turns to the next wall */
   function wallMove(f) {
-    const { w, host, wo } = drag;
+    const { w, wo } = drag;
     const q = SC.planeAt(f.x, f.y, w.z1);
     if (!q) return;
-    const at = PL.onWall(host.poly, q), e = at.e;
+    // 6.3.1: slid near the wall of another building that stands at this height (a neighbour, a floor on
+    // the house), it goes onto that wall; the nearer wall wins by 400, so it does not flicker between two
+    let host = drag.host, at = PL.onWall(host.poly, q);
+    for (const o of A.state.res.W.list) {
+      if (o === host || o.id === w.id || o.shape !== 'prism' || !o.k.room || !o.b.pts || o.b.att || o.parent === w.id) continue;
+      if (o.z0 > w.z1 + 1 || o.z1 < w.z1 - 1) continue;
+      const a2 = PL.onWall(o.poly, q);
+      if (a2.d + 400 < at.d) { host = o; at = a2; }
+    }
+    if (host !== drag.host) { drag.host = host; buzz(14); }
+    const e = at.e;
     const k = SC.pxPerMm(q[0], q[1], w.z1), thr = Math.min(600, 14 / Math.max(1e-4, k)), step = gridStep(k);
-    let s = at.s - (at.i === wo.i ? drag.along : 0);
+    let s = at.s - (host === drag.host0 && at.i === wo.i ? drag.along : 0);
     const lo = wo.L / 2, hi = e.len - wo.L / 2;
     if (hi < lo) s = e.len / 2;
     else {
@@ -367,7 +377,7 @@
     drag.wall = at.i; drag.s = s;
     drag.next = pts; drag.dx = m1[0] - drag.m0[0]; drag.dy = m1[1] - drag.m0[1];
     const gap = Math.max(0, Math.round(Math.min(s - wo.L / 2, e.len - s - wo.L / 2)));
-    drag.tag = ['Wall ' + (at.i + 1) + ' of the ' + host.label.toLowerCase(), U.mm(gap) + ' from the corner'];
+    drag.tag = ['Wall ' + (at.i + 1) + ' of ' + PL.theName(host.label), U.mm(gap) + ' from the corner'];
     drag.at = [m1[0] + e.n[0] * wo.P, m1[1] + e.n[1] * wo.P, w.z1];
     place();
   }
@@ -379,7 +389,14 @@
     const st = A.state;
     if (d.type === 'wall') {
       if (!d.next) { A.rebuild(); A.redraw(); return; }
-      A.change((p) => { const b = p.blocks.find((x) => x.id === d.w.id); if (b) { b.pts = d.next; if (b.m) delete b.m.pos; } });
+      A.change((p) => {
+        const b = p.blocks.find((x) => x.id === d.w.id);
+        if (!b) return;
+        b.pts = d.next;
+        if (b.m) delete b.m.pos;
+        // onto another building: the same height above the ground, counted from that building's foot
+        if (d.host !== d.host0) { b.on = d.host.id; b.lift = Math.max(0, Math.round(d.w.z0 - d.host.base)); }
+      });
       return;
     }
     if (d.type === 'block') {
@@ -697,6 +714,7 @@
     if (per < 1e-4) return {};
     const u = [up[0] / (per * 1000), up[1] / (per * 1000)];
     const host = A.block(w.parent), fh = PL.floorHOf(host.b, A.S), balcony = w.kind === 'balcony', off = balcony ? w.h : 0;
+    const storeys = Math.max(1, host.b.floors || Math.round(host.h / fh));
     const lift0 = w.b.lift || 0;
     let last = null;
     drag = { type: 'raise', handle: true, commit: () => {
@@ -706,14 +724,26 @@
     return { tap: () => toast('Drag the arrow up or down to set its height on the wall.'), move: (p) => {
       const dpx = (p[0] - start[0]) * u[0] + (p[1] - start[1]) * u[1];
       let lv = Math.max(0, Math.round((lift0 + dpx / per) / gridStep(per)) * gridStep(per));
-      const n = Math.round((lv + off) / fh);
-      const floor = n >= 1 && Math.abs(lv + off - n * fh) < Math.max(150, 18 / per);
-      if (floor) lv = n * fh - off;
-      if (floor && last !== lv) buzz(10);
+      const near = Math.max(150, 18 / per);
+      let tag;
+      if (balcony) {
+        // a balcony's floor clicks to the floors
+        const n = Math.round((lv + off) / fh), floor = n >= 1 && Math.abs(lv + off - n * fh) < near;
+        if (floor) lv = n * fh - off;
+        if (floor && last !== lv) buzz(10);
+        tag = 'Floor at ' + U.mm(lv + off) + (floor ? ' · G+' + n + ' level' : '');
+      } else {
+        // 6.3.1: a chajja clicks to 2,100 above the floor of each storey, over its doors and windows
+        const i = Math.max(0, Math.min(storeys - 1, Math.round((lv - 2100) / fh))), at = i * fh + 2100, on = Math.abs(lv - at) < near;
+        if (on) lv = at;
+        if (on && last !== lv) buzz(10);
+        const j = Math.max(0, Math.min(storeys - 1, Math.floor((lv + 1) / fh)));
+        tag = (j ? 'G+' + j : 'G') + ' · ' + U.mm(lv - j * fh) + ' above the floor';
+      }
       last = lv;
       SC.shift(['b:' + w.id], 0, 0, lv - lift0);
       drag.at = [w.c[0], w.c[1], w.base + lv + w.h];
-      drag.tag = [(balcony ? 'Floor at ' : 'Bottom at ') + U.mm(lv + off) + (floor ? ' · G+' + n + ' level' : '')];
+      drag.tag = [tag];
       place();
     } };
   }

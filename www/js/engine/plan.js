@@ -321,6 +321,8 @@
   /* 6.3: a balcony or a chajja on the outside of a wall. wallPts: its outline, the side on the wall first
      (wall i of `poly`, its middle s along the wall, L long, P out from it). onWall: the point of the walls
      of `poly` nearest to q: { i, s, d, e }. wallOf: where such a block hangs: { i, s, L, P, e }. */
+  /* 'the house', 'the mumty', but 'Neighbour 2': a building by its own name in a sentence */
+  const theName = (label) => (/\d$/.test(label) ? label : 'the ' + String(label).toLowerCase());
   function wallPts(poly, i, s, L, P) {
     const e = G.edge(poly, i), h = L / 2;
     const a0 = [e.a[0] + e.d[0] * (s - h), e.a[1] + e.d[1] * (s - h)], a1 = [e.a[0] + e.d[0] * (s + h), e.a[1] + e.d[1] * (s + h)];
@@ -425,17 +427,25 @@
         const s = (v[0] - e.a[0]) * e.n[0] + (v[1] - e.a[1]) * e.n[1];
         d = Math.min(d, inside ? -s : s);
       }
-      // only walls the block actually faces count
-      let near = false;
-      for (const v of pts) { const t = (v[0] - e.a[0]) * e.d[0] + (v[1] - e.a[1]) * e.d[1]; if (t > -2000 && t < e.len + 2000) { near = true; break; } }
-      if (near) out.push({ i, d: Math.round(d), e, inside });
+      // only walls the block actually faces count. Inside (6.3.1): it stands in front of the wall's own
+      // length and on its inner side; on an L-shaped roof the inner corner walls were taken for columns
+      // beyond their ends, and the PDF printed "wall 4: -1,340"
+      const tol = inside ? 300 : 2000;
+      let near = false, full = true;
+      for (const v of pts) { const t = (v[0] - e.a[0]) * e.d[0] + (v[1] - e.a[1]) * e.d[1]; if (t > -tol && t < e.len + tol) near = true; else full = false; }
+      // full: the whole block stands in front of the wall, so every point is measured square from it.
+      // A mumty flush with the house's outer wall stands over the parapet (d down to minus its
+      // thickness, shown as 0); further past the wall's inner face it is beyond that wall
+      if (near && (!inside || d > -400)) out.push({ i, d: Math.round(d), e, inside, full });
     }
     if (!inside) {
       // a building outside ours: the gap to the one wall of ours it faces
       const best = out.filter((x) => x.d > -50).sort((a, b) => a.d - b.d)[0];
       return best ? [best] : [];
     }
-    out.sort((a, b) => a.d - b.d);
+    // the nearest wall that the whole block faces comes before a nearer one it faces only in part (the
+    // inner corner of an L): a mason measures square from a wall that runs past every column
+    out.sort((a, b) => (a.full === b.full ? a.d - b.d : a.full ? -1 : 1));
     const first = out[0];
     if (!first) return [];
     const second = out.find((x) => Math.abs(x.e.d[0] * first.e.d[0] + x.e.d[1] * first.e.d[1]) < 0.5);
@@ -444,6 +454,6 @@
 
   const HOW_ERR = { tape: 20, laser: 10, typed: 50, floors: 500, phone: 400, traced: 300, finger: 600 };
 
-  RP.plan = { wallPts, onWall, wallOf, legsOf, LEG, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { theName, wallPts, onWall, wallOf, legsOf, LEG, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

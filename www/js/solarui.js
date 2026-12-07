@@ -106,9 +106,11 @@
   }
   /* the panel models, grouped by size: models of one size stand on the kit the same way */
   function panelSheet() {
-    const p = A.state.plan, s = p.solar, lib = A.S.panels || K.PANELS, kit = kitOf(p);
+    const lib = A.S.panels || K.PANELS;
     const pickPanel = (x, w, api) => { api.close(); setSolar((so) => { so.panel = x.id; so.watt = w; so.L = x.L; so.W = x.W; so.T = x.T || 35; delete so.sets; }, true); };
+    // 6.3.1: the custom size rows open their pads over this sheet, which comes back with the new value
     sheet({ title: 'Panel', sub: 'Grouped by size. Models of the same size use the same table layout.', content: (api) => {
+      const p = A.state.plan, s = p.solar, kit = kitOf(p);
       const out = [];
       for (const g of K.groups(lib)) {
         const n = ['2x3', '2x4', '2x5'].filter((k) => kit.sizes[k]).map((k) => K.slots(kit, k, g.W));
@@ -117,29 +119,33 @@
       }
       out.push(h('div', { class: 'lbl', text: 'Custom size' }));
       out.push(h('div', { class: 'g' },
-        h('button', { class: 'kv', onclick: () => { api.close(); pad({ kind: 'int', unit: 'W', title: 'Panel wattage', value: s.watt, min: 50, max: 1000, onDone: (v) => setSolar((x) => { x.watt = v; }) }); } }, h('span', { class: 'k', text: 'Wattage' }), h('span', { class: 'vv', text: s.watt + ' W' })),
-        h('button', { class: 'kv', onclick: () => { api.close(); pad({ title: 'Panel length', value: s.L, min: 500, max: 3000, onDone: (v) => setSolar((x) => { x.L = v; x.panel = null; }, true) }); } }, h('span', { class: 'k', text: 'Length' }), h('span', { class: 'vv', text: U.mm(s.L) + ' mm' })),
-        h('button', { class: 'kv', onclick: () => { api.close(); pad({ title: 'Panel width', value: s.W, min: 300, max: 2000, onDone: (v) => setSolar((x) => { x.W = v; x.panel = null; delete x.sets; }, true) }); } }, h('span', { class: 'k', text: 'Width' }), h('span', { class: 'vv', text: U.mm(s.W) + ' mm' })),
-        s.structure.kind === 'prefab' ? null : h('button', { class: 'kv', onclick: () => { api.close(); pad({ title: 'Gap between panels', value: s.gap, min: 0, max: 200, onDone: (v) => setSolar((x) => { x.gap = v; }) }); } }, h('span', { class: 'k', text: 'Gap between panels' }), h('span', { class: 'vv', text: U.mm(s.gap) + ' mm' }))));
+        h('button', { class: 'kv', onclick: () => pad({ back: api, kind: 'int', unit: 'W', title: 'Panel wattage', value: s.watt, min: 50, max: 1000, onDone: (v) => setSolar((x) => { x.watt = v; }) }) }, h('span', { class: 'k', text: 'Wattage' }), h('span', { class: 'vv', text: s.watt + ' W' })),
+        h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Panel length', value: s.L, min: 500, max: 3000, onDone: (v) => setSolar((x) => { x.L = v; x.panel = null; }, true) }) }, h('span', { class: 'k', text: 'Length' }), h('span', { class: 'vv', text: U.mm(s.L) + ' mm' })),
+        h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Panel width', value: s.W, min: 300, max: 2000, onDone: (v) => setSolar((x) => { x.W = v; x.panel = null; delete x.sets; }, true) }) }, h('span', { class: 'k', text: 'Width' }), h('span', { class: 'vv', text: U.mm(s.W) + ' mm' })),
+        s.structure.kind === 'prefab' ? null : h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Gap between panels', value: s.gap, min: 0, max: 200, onDone: (v) => setSolar((x) => { x.gap = v; }) }) }, h('span', { class: 'k', text: 'Gap between panels' }), h('span', { class: 'vv', text: U.mm(s.gap) + ' mm' }))));
       out.push(h('p', { class: 'hint', text: 'Add or edit models in App settings (on Home), Panels and structure, Panel models.' }));
       return out;
     } });
   }
+  /* 6.3.1: the sheet stays open while its chips and rows are changed (each comes back drawn from the plan
+     as it is now); the X or Back closes it */
   function structureSheet() {
-    const p = A.state.plan, S = p.solar.structure, kit = kitOf(p);
-    const prefab = S.kind === 'prefab';
-    sheet({ title: 'Structure', sub: prefab ? 'Prefabricated kit with fixed table sizes.' : 'Site-cut structure. Set the height of the low and high edge of the panels above the roof.', content: (api) => {
+    const isPrefab = () => A.state.plan.solar.structure.kind === 'prefab';
+    sheet({ title: 'Structure', sub: () => (isPrefab() ? 'Prefabricated kit with fixed table sizes.' : 'Site-cut structure. Set the height of the low and high edge of the panels above the roof.'), content: (api) => {
+      const p = A.state.plan, S = p.solar.structure, kit = kitOf(p);
+      const prefab = S.kind === 'prefab';
+      const keep = (fn, again) => { setSolar(fn, again); api.refresh(); };
       const out = [h('div', { class: 'chips' },
-        [h('button', { class: 'chip' + (prefab ? ' on' : ''), text: 'Prefab kit', onclick: () => { api.close(); setSolar((x) => { x.structure.kind = 'prefab'; if (!x.kit) x.kit = PL.clone(A.S.kit); }); } })].concat(
-          SO.STRUCTURES.map((k) => h('button', { class: 'chip' + (k.kind === S.kind && Math.abs(k.front - S.front) < 30 && Math.abs(k.back - S.back) < 30 ? ' on' : ''), text: k.label, onclick: () => { api.close(); setSolar((x) => { x.structure.kind = k.kind; x.structure.front = k.front; x.structure.back = k.back; }); } }))))];
+        [h('button', { class: 'chip' + (prefab ? ' on' : ''), text: 'Prefab kit', onclick: () => keep((x) => { x.structure.kind = 'prefab'; if (!x.kit) x.kit = PL.clone(A.S.kit); }) })].concat(
+          SO.STRUCTURES.map((k) => h('button', { class: 'chip' + (k.kind === S.kind && Math.abs(k.front - S.front) < 30 && Math.abs(k.back - S.back) < 30 ? ' on' : ''), text: k.label, onclick: () => keep((x) => { x.structure.kind = k.kind; x.structure.front = k.front; x.structure.back = k.back; }) }))))];
       if (prefab) {
         const P0 = { L: p.solar.L, W: p.solar.W, T: p.solar.T || 35 }, sizes = SO.sizesOf(p), g0 = K.geom(kit, sizes[0] || '2x3', P0, S.civil);
         out.push(h('div', { class: 'lbl', text: 'Material' }));
-        out.push(h('div', { class: 'chips' }, Object.entries(kit.sets).map(([k, v]) => h('button', { class: 'chip' + (S.set === k ? ' on' : ''), text: v.label, onclick: () => { api.close(); setSolar((x) => { x.structure.set = k; delete x.sets; }); } }))));
+        out.push(h('div', { class: 'chips' }, Object.entries(kit.sets).map(([k, v]) => h('button', { class: 'chip' + (S.set === k ? ' on' : ''), text: v.label, onclick: () => keep((x) => { x.structure.set = k; delete x.sets; }) }))));
         const set = kit.sets[S.set] || kit.sets.hdg;
         out.push(h('p', { class: 'hint', text: 'Columns ' + set.column + '. Rafters ' + set.rafter + '. Rear bracing ' + set.rear + '. Purlins ' + set.purlin + '.' }));
         out.push(h('div', { class: 'lbl', text: 'Civil block under each column' }));
-        const cv = (key, title) => h('button', { class: 'kv', onclick: () => { api.close(); pad({ title: 'Civil block: ' + title.toLowerCase(), value: S.civil[key], min: key === 'h' ? 0 : 200, max: key === 'h' ? 1200 : 1000, presets: (key === 'h' ? [150, 300, 450, 600] : [300, 400, 450]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.structure.civil[key] = v; for (const t of A.state.plan.tables) if (t.civil) delete t.civil[key]; }) }); } }, h('span', { class: 'k', text: title }), h('span', { class: 'vv', text: U.mm(S.civil[key]) + ' mm' }));
+        const cv = (key, title) => h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'Civil block: ' + title.toLowerCase(), value: S.civil[key], min: key === 'h' ? 0 : 200, max: key === 'h' ? 1200 : 1000, presets: (key === 'h' ? [150, 300, 450, 600] : [300, 400, 450]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.structure.civil[key] = v; for (const t of A.state.plan.tables) if (t.civil) delete t.civil[key]; }) }); } }, h('span', { class: 'k', text: title }), h('span', { class: 'vv', text: U.mm(S.civil[key]) + ' mm' }));
         out.push(h('div', { class: 'g' }, cv('l', 'Length'), cv('w', 'Width'), cv('h', 'Height')));
         out.push(h('div', { class: 'lbl', text: 'With the selected panel' }));
         out.push(h('div', { class: 'g' },
@@ -153,12 +159,12 @@
       }
       return out.concat([
         h('div', { class: 'lbl', text: 'Rows per table' }),
-        h('div', { class: 'chips' }, [1, 2, 3].map((n) => h('button', { class: 'chip' + (S.rows === n ? ' on' : ''), text: n + (n === 1 ? ' row' : ' rows'), onclick: () => { api.close(); setSolar((x) => { x.structure.rows = n; }, 'rows'); } }))),
+        h('div', { class: 'chips' }, [1, 2, 3].map((n) => h('button', { class: 'chip' + (S.rows === n ? ' on' : ''), text: n + (n === 1 ? ' row' : ' rows'), onclick: () => keep((x) => { x.structure.rows = n; }, 'rows') }))),
         h('div', { class: 'lbl', text: 'Orientation' }),
-        h('div', { class: 'chips' }, [['Portrait', true], ['Landscape', false]].map(([l, v]) => h('button', { class: 'chip' + (S.portrait === v ? ' on' : ''), text: l, onclick: () => { api.close(); setSolar((x) => { x.structure.portrait = v; }); } }))),
+        h('div', { class: 'chips' }, [['Portrait', true], ['Landscape', false]].map(([l, v]) => h('button', { class: 'chip' + (S.portrait === v ? ' on' : ''), text: l, onclick: () => keep((x) => { x.structure.portrait = v; }) }))),
         h('div', { class: 'g', style: { marginTop: '12px' } },
-          h('button', { class: 'kv', onclick: () => { api.close(); pad({ title: 'Low edge above the roof', sub: 'The front legs.', value: S.front, min: 100, max: 6000, onDone: (v) => setSolar((x) => { x.structure.front = v; x.structure.kind = v < 900 ? 'low' : 'raised'; }) }); } }, h('span', { class: 'k', text: 'Low edge (front legs)' }), h('span', { class: 'vv', text: A.lenText(S.front) })),
-          h('button', { class: 'kv', onclick: () => { api.close(); pad({ title: 'High edge above the roof', sub: 'The back legs.', value: S.back, min: 100, max: 8000, onDone: (v) => setSolar((x) => { x.structure.back = v; }) }); } }, h('span', { class: 'k', text: 'High edge (back legs)' }), h('span', { class: 'vv', text: A.lenText(S.back) }))),
+          h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'Low edge above the roof', sub: 'The front legs.', value: S.front, min: 100, max: 6000, onDone: (v) => setSolar((x) => { x.structure.front = v; x.structure.kind = v < 900 ? 'low' : 'raised'; }) }); } }, h('span', { class: 'k', text: 'Low edge (front legs)' }), h('span', { class: 'vv', text: A.lenText(S.front) })),
+          h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'High edge above the roof', sub: 'The back legs.', value: S.back, min: 100, max: 8000, onDone: (v) => setSolar((x) => { x.structure.back = v; }) }); } }, h('span', { class: 'k', text: 'High edge (back legs)' }), h('span', { class: 'vv', text: A.lenText(S.back) }))),
       ]);
     } });
   }
@@ -336,19 +342,18 @@
     ] });
   };
 
-  function legsSheet(g) {
-    const lines = [];
-    const front = g.legs.filter((l) => l.front), back = g.legs.filter((l) => !l.front);
+  function legsSheet(g0) {
+    const id = g0.id, now = () => A.table(id) || g0;
     const desc = (l) => U.mm(l.len) + (l.on ? ' on the ' + l.onLabel.toLowerCase() : l.civil ? ' on a civil block' : '');
-    sheet({ title: 'Legs of ' + g.name.toLowerCase(), sub: g.legs.length + ' legs in ' + front.length + ' pairs, at most ' + U.mm(SO.MAX_SPAN) + ' apart.', content: (api) => [
+    sheet({ title: 'Legs of ' + g0.name.toLowerCase(), sub: () => { const g = now(); return g.legs.length + ' legs in ' + g.legs.filter((l) => l.front).length + ' pairs, at most ' + U.mm(SO.MAX_SPAN) + ' apart.'; }, content: (api) => { const g = now(), front = g.legs.filter((l) => l.front), back = g.legs.filter((l) => !l.front); return [
       h('div', { class: 'g' },
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Front legs' }), h('span', { class: 'vv', text: [...new Set(front.map(desc))].join(', ') })),
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Back legs' }), h('span', { class: 'vv', text: [...new Set(back.map(desc))].join(', ') }))),
       h('div', { class: 'acts pad', style: { marginTop: '12px' } },
-        h('button', { class: 'bt tn bl', onclick: () => { api.close(); pad({ title: 'Low edge above the roof', value: g.t.front, min: 100, max: 6000, onDone: (v) => setTable(g.id, (x) => { x.front = v; x.kind = v < 900 ? 'low' : 'raised'; }) }); } }, 'Low edge ' + A.lenText(g.t.front)),
-        h('button', { class: 'bt tn bl', onclick: () => { api.close(); pad({ title: 'High edge above the roof', value: g.t.back, min: 100, max: 8000, onDone: (v) => setTable(g.id, (x) => { x.back = v; }) }); } }, 'High edge ' + A.lenText(g.t.back)),
-        h('button', { class: 'bt gy bl', onclick: () => { api.close(); setTable(g.id, (x) => { x.raise = x.raise === false; }); } }, g.t.raise === false ? 'Auto lift over rooms: off' : 'Auto lift over rooms: on')),
-    ] });
+        h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, title: 'Low edge above the roof', value: g.t.front, min: 100, max: 6000, onDone: (v) => setTable(id, (x) => { x.front = v; x.kind = v < 900 ? 'low' : 'raised'; }) }) }, 'Low edge ' + A.lenText(g.t.front)),
+        h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, title: 'High edge above the roof', value: g.t.back, min: 100, max: 8000, onDone: (v) => setTable(id, (x) => { x.back = v; }) }) }, 'High edge ' + A.lenText(g.t.back)),
+        h('button', { class: 'bt gy bl', onclick: () => { setTable(id, (x) => { x.raise = x.raise === false; }); api.refresh(); } }, g.t.raise === false ? 'Auto lift over rooms: off' : 'Auto lift over rooms: on')),
+    ]; } });
   }
   function facingPad(g) {
     const W = A.state.res.W;

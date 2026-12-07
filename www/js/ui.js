@@ -79,12 +79,19 @@
     opts = opts || {};
     const scrim = h('div', { class: 'scrim' });
     const body = h('div', { class: 'sheet-body' });
+    // opts.sub may be a function: worked out again when the sheet is drawn again (refresh)
+    const subOf = () => (typeof opts.sub === 'function' ? opts.sub() : opts.sub);
+    const sub0 = subOf();
+    const subEl = sub0 ? h('div', { class: 'small', text: sub0 }) : null;
     const el = h('div', { class: 'sheet' + (opts.tall ? ' tall' : '') + (opts.dark ? ' dark' : '') },
       h('div', { class: 'grab' }),
       opts.title ? h('div', { class: 'sheet-head' },
-        h('div', { class: 'm' }, h('h2', { text: opts.title }), opts.sub ? h('div', { class: 'small', text: opts.sub }) : null),
+        h('div', { class: 'm' }, h('h2', { text: opts.title }), subEl),
         h('button', { class: 'cb gray', 'aria-label': 'Close', html: icon('x', 18, 2.4), onclick: () => api.close() })) : null,
       body);
+    // a sheet opened over another one (a number pad over a sheet of options) lies over it, its scrim too
+    const lvl = Math.min(stack.length, 2) * 2;
+    if (lvl) { scrim.style.zIndex = String(70 + lvl); el.style.zIndex = String(71 + lvl); }
     let closed = false;
     const api = {
       el, body,
@@ -97,6 +104,17 @@
         setTimeout(() => { el.remove(); scrim.remove(); }, 180);
         if (opts.onClose) opts.onClose(result);
       },
+      /* 6.3.1: drawn again with what is true now. A sheet of options stays open under the step opened
+         from it (a number pad, a list) and comes back with the new value when that step closes. */
+      refresh() {
+        if (closed || typeof opts.content !== 'function') return;
+        if (subEl && typeof opts.sub === 'function') subEl.textContent = subOf() || '';
+        const keep = body.scrollTop;
+        body.innerHTML = '';
+        add(body, opts.content(api));
+        body.scrollTop = keep;
+      },
+      isOpen: () => !closed,
     };
     // a sheet opened by a tap on the 3D view gets that tap's own click a moment later: not a close
     const born = performance.now();
@@ -141,10 +159,13 @@
     });
   }
 
+  /* o.back (6.3.1), for a list or a number pad: the sheet of options it was opened from; it stays under
+     this one and is drawn again when this one closes, done or not (a tick later, when onDone has run) */
+  const backTo = (o) => (o.back ? () => setTimeout(() => o.back.refresh(), 0) : null);
   /* A list to pick one thing from. options: [{ label, sub, value, icon, on, danger }] */
   function pick(o) {
     return sheet({
-      title: o.title, sub: o.sub, tall: o.tall,
+      title: o.title, sub: o.sub, tall: o.tall, onClose: backTo(o),
       content: (api) => {
         const g = h('div', { class: 'g' });
         for (const op of o.options) {
@@ -244,7 +265,7 @@
     }
     const presets = (o.presets || []).length ? h('div', { class: 'kp-pre' }, o.presets.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { api.close(); o.onDone(p.value, { unit, preset: true }); } }))) : null;
     api = sheet({
-      title: o.title, sub: o.sub,
+      title: o.title, sub: o.sub, onClose: backTo(o),
       content: () => [
         segEl,
         h('div', { class: 'kp-top' }, disp, conv, note),

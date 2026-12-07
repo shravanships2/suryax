@@ -647,3 +647,21 @@ test('a hoarding stands on steel legs: drawn and counted for the shade', () => {
   ho.lift = 0;
   assert.equal(PL.legsOf(PL.world(plan, SK).by.get(ho.id)).length, 0);
 });
+
+test('column distances on an L-shaped roof: from walls the whole table faces, never a minus', () => {
+  // an L: 9 m along the front, 11 m on the left, the inner corner at 5 m by 6 m
+  const L = G.ccw([[0, 0], [9000, 0], [9000, 6000], [5000, 6000], [5000, 11000], [0, 11000]]);
+  const table = [[1300, 1000], [6100, 1000], [6100, 4800], [1300, 4800]];
+  const ds = PL.distsFrom(table, L, true);
+  assert.equal(ds.length, 2);
+  for (const d of ds) { assert.ok(d.d >= 0, 'no minus: wall ' + (d.i + 1) + ' ' + d.d); assert.ok(d.full, 'the whole table faces wall ' + (d.i + 1)); }
+  // the inner corner walls (x = 5000 up from y 6000, and y = 6000 from x 5000) are not taken
+  const inner = ds.filter((d) => { const e = d.e; return (Math.abs(e.a[0] - 5000) < 1 && Math.abs(e.b[0] - 5000) < 1) || (Math.abs(e.a[1] - 6000) < 1 && Math.abs(e.b[1] - 6000) < 1); });
+  assert.equal(inner.length, 0);
+  // a block over the parapet line (flush with the outer wall) keeps that wall, as 0 in the PDF
+  const inset = G.inset(G.ccw([[0, 0], [8000, 0], [8000, 12000], [0, 12000]]), 150);
+  const mumty = [[0, 9000], [3000, 9000], [3000, 12000], [0, 12000]];
+  const dm = PL.distsFrom(mumty, inset, true);
+  assert.equal(dm.length, 2);
+  for (const d of dm) assert.ok(d.d <= 0 && d.d > -400, 'flush with the outer wall: ' + d.d);
+});

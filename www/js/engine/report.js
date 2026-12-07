@@ -63,7 +63,7 @@
     if (res.want !== Infinity && res.count < res.want && res.count > 0) add('warn', res.count + ' panels placed; ' + res.want + ' needed for ' + targetText(plan) + '.');
     if (!res.count) add('warn', 'No panels on the roof yet: Solar, pick the size.');
     if (res.shade) {
-      if (res.shade.decPanels) add('warn', res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel gets' : ' panels get') + ' shade on 21 December between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.');
+      if (res.shade.decPanels) add('warn', res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel gets' : ' panels get') + ' shade on 21 December between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.', { shade: 'dec' });
       if (res.doubtPanels) add('note', res.doubtPanels + (res.doubtPanels === 1 ? ' panel may get' : ' panels may get') + ' shade if a neighbour is taller than set. Measure that height.');
     }
     const house = W.house;

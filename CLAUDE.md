@@ -11,14 +11,17 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.3.0** (7 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.3.1** (7 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
 to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
 PDFs and videos when the app is removed (section 5, "Video" and "The SuryaX folder"). 6.3 answers Bharat's
 test on the phone (7 Dec, 20:13): panels taken off and put on one place at a time, cards and trays that fit
 a phone, a balcony and a chajja that hang on a wall, a hoarding on legs, thin things picked by a touch
-beside them, a smoother 3D view, and Back pressed twice to leave a plan (section 5). The three steps
+beside them, a smoother 3D view, and Back pressed twice to leave a plan (section 5). 6.3.1 answers his
+next message (22:17): a sheet of options (Parapet, Chajja, Structure) comes back after one of its values
+is changed, a balcony on any floor and on a neighbour's wall, a chajja by its floor, the worker 5 ft 6 in
+(1,676 mm), and the design PDF without its clutter (section 7). The three steps
 Bharat set on 7 Dec (05:16) were built as 6.0.0 (build 103), 6.1.0 (build 105, with Arka's request R95),
 6.2.0 (build 107). What comes after is in section 12.
 
@@ -96,9 +99,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (83)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 15 minutes (216 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 rest picture late arka phone
+node --test test/*.test.js      # engine tests (84)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 15 minutes (227 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 rest picture late arka phone
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
@@ -142,6 +145,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.3.1, build 109 | **His next message** (7 Dec, 22:17): a sheet of options (Parapet, Chajja, the Structure, the Panel's custom size, the legs of a site-cut table) stays open under the number pad of a row and comes back with the new value, Back too (the app went one step too far back, to the card); a balcony slid onto the wall of another building (a neighbour), its floor any floor of its building; a chajja by its Floor and its Height above that floor; the worker figure 1,676 mm (5 ft 6 in) everywhere; the design PDF: the tables shown larger on the Structure layout plan with a key plan, the column distances only from walls the table stands in front of (an L-shaped roof printed a minus), roof items only on page 5, their numbers clear of each other, only what rises above the roof lettered on page 6, no worker in the plans of pages 3 and 10, one asterisk on the units, no shade line repeated under Design checks. |
 | 6.3.0, build 108 | **His test of 6.2 on the phone** (7 Dec, 20:13): Add or remove panels, with a + on every empty place and the count on the card (the empty place of a set can be moved); the table card laid out for a phone (the set picked from a full-width row, two cells a line, nothing cut at the edge); every tray wraps instead of scrolling sideways (a half-shown chip read as an empty white button); no empty message pill; a balcony and a chajja hang on the outside of a wall and slide along the walls; things around the house set down on free ground in sight; a hoarding stands on legs, counted for the shade; a thin pole picked by a touch beside it, with a move handle; handles kept on the screen; the 3D view: no wobble in a pinch, a glide after a flick, zoom limits, a tap on the Turn pad turns a quarter, the gestures in How to use; Back twice to leave a plan; the side edges of the view kept from the phone's Back gesture; the plan open when the phone closed the app opens again. |
 | 6.2.0, build 107 | **The video and the SuryaX folder**: a video of the plan for the customer (about 20 seconds: round the roof, the structure, the sun of 21 December, a last card with the numbers), made on the phone by its own encoder, never uploaded; Share in the PDF preview sends the PDF alone or the PDF and the video together; the folder Documents/SuryaX (Plans, PDF, Videos) keeps a copy of every plan, shared PDF and video, stays when the app is removed, and gives the plans back after a reinstall. |
 
@@ -149,6 +153,13 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 
 Four tabs under the 3D view: **Build, Solar, Sun, Share**. A tap picks a block or table and its card
 replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every change is saved on the phone.
+
+**Sheets of options** (6.3.1): a sheet with several rows (Parapet, Chajja, Structure, Panel, the legs of a
+site-cut table) stays open under the number pad or list opened from one of its rows; Done or Back there
+comes back to the sheet, drawn again with the new value (`back` of `pad` and `pick`, `api.refresh()` of
+`sheet` in `ui.js`; a sheet over another lies above its scrim). Its chips change in place. Only a final
+choice (a panel model, a set combination, a direction, Remove parapet) or the X closes it. In 6.3 a value
+changed from such a sheet closed it and the app landed on the card: "it goes back one more step".
 
 ### Arka (6.0, `arka.js`)
 - **Log in** (a screen of its own before Home): phone number and password of the person's Arka login
@@ -242,14 +253,19 @@ replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every ch
   25% shade; Single pole: full narrow shadow). Antennas at the top count 60%.
 - **Overhead tank** (5.2): a big tank on legs beside the roof.
 - **Balcony** and **Chajja** (6.3): they hang on the outside of a wall (`b.att`, kind `wall: true`). Added on
-  the wall of the building in view (else the house) that faces the camera, in its middle. A balcony: 3,000
+  the wall of the building in view (else the house) that faces the camera, in its middle; a balcony goes
+  on a neighbour when the neighbour is in the middle of the view. A balcony: 3,000
   long, 1,200 out, a 150 slab whose top is the floor level of the top floor (G+1 on a G+1 house), a railing
   of 1,000 on its three open sides. A chajja: 2,500 by 600, 100 thick, its underside 2,100 above the floor of
   its building. Their height counts from the foot of the building (`w.base` is the building's base, not its
   top). Held and slid, they move along the walls and round the corners, flush with a corner or the middle of
-  a wall by a click (`wallMove` in `edit.js`); the arrow sets the height, a balcony's floor clicking to the
-  floors. Card: Length, Projection, Floor level (or Height above the floor), Railing, Slab, From the corner;
-  the head says "Wall 2 of the house". Not a fault that they stand outside the house. A balcony or chajja
+  a wall by a click (`wallMove` in `edit.js`); 6.3.1: slid near the wall of another building that stands at
+  their height (a neighbour, a floor on the house), they go onto it at the same height above the ground
+  (that wall must be 400 nearer than the old one). The arrow sets the height: a balcony's floor clicks to
+  the floors, a chajja to 2,100 above the floor of each storey. Card of a balcony: Length, Projection,
+  Floor level (G+1 up to the top storey of its building), Railing, Slab, From the corner. Card of a chajja
+  (6.3.1): Length, Projection, **Floor** (G to the top storey), **Height above the floor** (2,100 at first;
+  any height), Slab, From the corner. The head says "Wall 2 of the house" or "Wall 1 of Neighbour 2". Not a fault that they stand outside the house. A balcony or chajja
   made before 6.3 (no `att`) keeps its old rule: on the roof, its lift above it. The building card's own
   Chajja (per wall) is unchanged.
 - **Things around the house** (6.3: tree, mobile tower, pole, overhead tank, hoarding) are set down on the
@@ -517,6 +533,14 @@ table need 150 below the lowest steel; a wall is passed over only with 150 clear
 allowed by the geometry, never hidden**: the table is amber and the mm are said. Auto layout never places
 a table with an overhang.
 
+### Walls to measure from (`PL.distsFrom`; 6.3.1)
+A block or table inside a roof is measured from two walls, not parallel: a wall counts only when the block
+stands in front of its own length (300 either side) and on its inner side (down to minus 400: a mumty
+flush with the house's outer wall stands over the parapet and shows 0); a wall the whole block faces
+comes before a nearer one it faces only in part. On an L-shaped roof the inner corner walls were taken for
+columns past their ends and the PDF printed "wall 4: -1,340". Used by the cards (From wall, Blocks to
+wall, Column positions), the drags and page 7.
+
 ### Shade (`shade.js`)
 Rays from six points of every panel to the sun, 21 December every 10 minutes in the check hours and 12
 months for the year. Casters: blocks, each parapet wall, chajjas, other panels, trees, towers. A caster
@@ -531,7 +555,8 @@ Modelled on SolarSquare's 3D design document in what it shows, in our own design
 (10 when the approval page is left out or made a separate PDF):
 
 1. **Design summary**: 3D picture, customer, address, the ST Green ID (6.0: the lead code; else as typed), date, Prepared by
-   (the plan's executive), six tiles (system size, panels, tilt and facing, sun score, units a year*, panel height),
+   (the plan's executive), six tiles (system size, panels, tilt and facing, sun score, units a year*, panel height;
+   6.3.1: the asterisk on the label only),
    structure, the estimate note. Above the footer rule the **one credit line** of the document: on the
    left the app's icon (36 px), "SuryaX" and "Solar Roof Planner"; on the right "Developed by Shravan
    Chaudhary".
@@ -545,19 +570,28 @@ Modelled on SolarSquare's 3D design document in what it shows, in our own design
    A detail nobody typed prints "To be confirmed" in grey. With the approval page left out or separate,
    the plan's Notes and "Before installation, the customer will arrange" print here, so they are never lost.
 3. **Top view**: a **true plan** (`SC.shot(w, h, setup, plan)` with an orthographic camera looking straight
-   down, the front of the house at the foot), north, a scale bar. The list of tables only with more than one
+   down, the front of the house at the foot), north, a scale bar; no worker (6.3.1: from above he was a dot
+   with a long shadow). The list of tables only with more than one
    table. Why: the perspective picture of 5.3.0 drew high things further out, so the panels looked as if
    they reached over the wall.
 4. **3D views** from two more sides (the other side; from behind the panels), not the picture of page 1.
-5. **Roof dimensions** (every wall, parapet, each item numbered with size and distance from walls).
-6. **Shadow objects** (3D, plan, table: height above our roof, gap, side).
+5. **Roof dimensions** (every wall, parapet, each item numbered with size and distance from walls). 6.3.1:
+   only what stands on the roof (a balcony or chajja on a wall is below it); a duct has no "× 0 h"; each
+   number goes where it is clear of the others and of what stands on its item (`placeTags`: inside the
+   item, else beside it with a short line), so the tank no longer hides the mumty's number.
+6. **Shadow objects** (3D, plan, table: height above our roof, gap, side). 6.3.1: only what rises above our
+   roof is lettered and listed; anything lower is drawn plain and named in one line under the table.
 7. **Structure layout plan** (SolarSquare's "TSM view": columns named, column spacing, distance to two
-   walls, the diagonal).
-8. **Side view** (two 3D views and one frame to scale with every height, a worker 1,700 mm tall under the
-   panels).
+   walls, the diagonal). 6.3.1: when the tables take a small part of the roof (shown larger by at least
+   1.35 times), the plan shows only that part (the tables, their columns and the walls they are measured
+   from, 900 round them) cut at a frame, the walls in it named, and a **Key plan** (the whole roof, the
+   tables in green, the part shown in a dashed box) in a corner where it covers no column or dimension.
+   Column names have a white edge. The two walls are ones the table stands in front of (section 6).
+8. **Side view** (two 3D views and one frame to scale with every height, a worker 1,676 mm (5 ft 6 in) tall
+   under the panels).
 9. **Structure colour coding** (steel by colour, sections and lengths).
-10. **Sun and shade** (true plans of 21 December at 9, 12 and 3; sun score; units* with the full note;
-    design checks).
+10. **Sun and shade** (true plans of 21 December at 9, 12 and 3, no worker; sun score; units* with the full
+    note; design checks, without the shade line already in the table above them).
 11. **Notes and approval**: the plan's notes, what the customer will arrange, and two plain boxes to sign
     with the name in bold under each, "Design done by" and "Client signature" (as on SolarSquare's site
     form). No names or credit printed in them.
@@ -585,11 +619,13 @@ are drawn at twice their size and made smaller (smooth edges); the shadow map is
 is built. A finger test builds the document twice with the camera, the time and the Steel view changed in
 between and checks the pictures are the same.
 
-**The worker (5.3).** A site worker 1,700 mm to the top of the helmet (yellow helmet, blue jacket with two
+**The worker (5.3; 6.3.1: 1,676 mm).** A site worker 1,676 mm (5 ft 6 in, Bharat: "put his height to 5.6
+feet in mm") to the top of the helmet, modelled 1,700 and drawn smaller (`SC.PERSON_H`) (yellow helmet, blue jacket with two
 light bands, dark trousers, boots): in 3D (`scene.js`, `SC.setPerson`) on the roof beside the first table
 in the 3D views (or under the low edge of the panels when the table fills the roof), under the panels
 between two frames in the side views, the colour coding and the app's Steel view (`VW.personSpot`); and
-drawn to scale under the panels in the side drawing, behind the frame, with its 1,700 dimension.
+drawn to scale under the panels in the side drawing, behind the frame, with its 1,676 dimension. Not in
+the plans straight down (pages 3 and 10).
 
 ## 8. Files
 
@@ -624,7 +660,7 @@ Making the video, Share video, Share with the design PDF, Design PDF and video, 
 folder, Allow file access, Restore plans from the folder, Plans found on this phone. 6.3: Add or remove panels,
 Set (with "6 places"), Panel height, low · high, Projection, Floor level, Height above the floor, Railing, Slab,
 From the corner, Board length, Board height, Height to the board, Legs, Diameter, Press Back again to close
-the plan. On page 2 SolarSquare's own row names (Client Name, Overhang Possibility,
+the plan. 6.3.1: Floor (of a chajja), Height above the floor, Key plan, "Wall 1 of Neighbour 2". On page 2 SolarSquare's own row names (Client Name, Overhang Possibility,
 Additional Note and the rest). For the Arka link: Requirement, Quote, Roof design, Order (printed as the
 PO), Order specification, Order revision, Job. Not: what fits, play, table size, panels we fit, glass,
 place again, leave out, their panels, TSM view, Settings inside a plan; and not the 6.0 words Pick the lead,
@@ -698,6 +734,7 @@ Remove panels, Set (places), Size (of a round block), Lift (of a hoarding, a bal
 | 7 Dec, 17:28 | A note for the video, not to be built yet: "in video when the video ends put the line that no shade or shade on how many panels or what small non cluttered simple line", "don't code yet design if you wanan". Designed and sent as a picture (one line on the last card, between the panels line and the tiles; section 12); it waits for his yes. |
 | 7 Dec, 17:28 | He sent the paper PO (front "B, equipment icons" and the back with the terms). His questions, answered with a recommendation, **his answers awaited**: who signs when (recommended: the PO with the sales executive at booking, the site assessment form with the Project Coordinator after the technical survey, a revised PO when the survey changes a commercial detail); the ST Green ID in place of the PO number (recommended: yes, with a revision number beside it). "i wanna change terms and condition thats for later". |
 | 7 Dec, 20:13 | His test of 6.2 on the phone: "how do i remove panels ... like 5 panels in 3k.w set i wanna see by removing one panel and adding to another place", "the ui of panels i not right it's squeezing", "once we add things in the house tab ... it comes back to the home again", the pole ("so thin thats why couldn't move", "i can move the pole by holding it got it"), "what is this taller building shade thing just explain it??", "work on camera zooming and all in 3d like polish it", "i didn't get the concept of balcony coz i can't move it properly fix it", "for hoarding ... it's legs also right?", "that white button is there without anything and the ui of table is so squeezed fix these things now and build new version". Built as 6.3.0 without a solution paper first (he said "fix these things now"). The taller building shade is the Sun tab's switch "Where a taller building shades": explained in the reply, not changed. "Comes back to the home" is read as Back (the phone's edge gesture while moving the view) and the phone closing the app: open point 52. |
+| 7 Dec, 22:17 | His next message: "im in like house tab and there are multiple options there and when i change something from those options going inside them and changing something it changes it and instead of going back to the options of the house there it goes back one more step": a sheet of options stays open and comes back after a value (6.3.1). "the pole spawns inside the house instead of outside or around it": the 6.2 behaviour, fixed in 6.3 (checked from five views). "can we add that to any floor and also on the neighbour house too?": yes (any floor; on a neighbour by Add with the neighbour in view, or slid onto its wall). "can we change the 2100mm thing??": yes, the chajja's Floor and Height above the floor. "put his height to 5.6 feet in mm": 1,676 mm (read as 5 ft 6 in). "if there is any clutter in the pdf fix it smartly": section 7, 6.3.1. Built as 6.3.1. |
 | 7 Dec, 17:28 | "i wanna have that solar sqaure site assement form printed for my technical guy so yeah gimme solution for this": a printed two page form for the Project Coordinator, in the PO's look, with SolarSquare's rows in ST Green's words; the solution was given in the reply, the form is not drawn yet. It stays paper (5 Dec: no site assessment form in the app). |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -853,12 +890,25 @@ Remove panels, Set (places), Size (of a round block), Lift (of a hoarding, a bal
     and the glide are not tried on a real phone from here (the gesture rects only exist on a phone).
 57. (6.3) Things set down around the house go on free ground in sight on the camera's side: a pole may land
     a few metres from where the view looked.
+58. (6.3.1) "5.6 feet" is read as 5 ft 6 in, 1,676 mm (as heights are said in India). If he meant 5.6 feet
+    in decimals it is 1,707 mm: one number, `PERSON_H` in `scene.js`.
+59. (6.3.1) "It goes back one more step" is read as the Parapet and Chajja sheets closing after a value
+    was typed in one of their rows (the same in the Solar tab's Structure and Panel sheets). The app
+    lands on the card, one step behind the sheet he came from. If he meant something else, his steps.
+60. (6.3.1) A balcony slides onto another building's wall when that wall is 400 nearer than the old one,
+    only onto buildings standing at its height; it keeps its height above the ground. A balcony on a
+    wall shared with a neighbour is not stopped (it would stand inside the neighbour).
+61. (6.3.1) The PDF's clutter fixes are Claude's reading of "fix it smartly": the zoomed Structure layout
+    plan with a key plan (from 1.35 times larger, 900 round the tables), only things above our roof on
+    page 6, roof items only on page 5, no worker in the plans, one asterisk. He has not seen them.
+62. (6.3.1) The walls for the column distances changed on L-shaped and other roofs with inner corners
+    (now walls the whole table faces). On a rectangular roof nothing changed.
 
 ## 12. Not built yet, in the order planned
 
-Waiting for Bharat first: his test of 6.3 on the phone (Add or remove panels, the cards, a balcony slid
-round a corner, a hoarding, a pole, the 3D view, Back; and whether "it comes back to the home" still
-happens, open point 52); the Google Drive connection of Arka (open point 33); Rajkumar's phone number
+Waiting for Bharat first: his test of 6.3.1 on the phone (a value changed in the Parapet or Chajja sheet
+comes back to the sheet; a balcony on a neighbour and on another floor; a chajja on G+1; the PDF's pages 5,
+6 and 7) and of 6.3 (Add or remove panels, the cards, a hoarding, a pole, the 3D view, Back); the Google Drive connection of Arka (open point 33); Rajkumar's phone number
 and login (Arka, People); his test of 6.1 with Arka's new build (Arka's `docs/testing-notes.md`, "Roof
 design and the Project Coordinator: what to test") and of 6.2 on his phone (the video: its time, its look
 in WhatsApp; the folder: allow it, remove the app, install it again, restore); Offering type (open points
@@ -1003,3 +1053,12 @@ SuryaX folder in 6.2. Nothing of that plan is left.
   remove panels".
 - (6.3) An `around` thing used to stand on the ground under the middle of the view, which was often inside
   the house: `clearOf` in `build.js`.
+- (6.3.1) A sheet of options must draw itself from the plan as it is when drawn (its `content` reads
+  `A.block(id)`, not the block it was opened with), or `refresh()` shows the old value.
+- (6.3.1) All sheets had one z-index, so a sheet under another lay above the upper one's scrim and took
+  its taps: `sheet()` raises the scrim and the sheet by the depth of the stack.
+- (6.3.1) A pad's `onDone` runs after it closes: the sheet under it is drawn again a tick later
+  (`setTimeout` in `backTo`, `ui.js`), when the change is in.
+- (6.3.1) `T.cell()` of the finger tests finds cells in `.cards` only; the Solar tray's cells are in a row.
+- (6.3.1) In `doc.js` the worker is hidden while a plan straight down is taken (`personAt`, `snapPlan`)
+  and put back after; `SC.setPerson` builds him again.

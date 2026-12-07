@@ -632,7 +632,11 @@
     for (const k of Object.keys(by)) if (by[k].length) add(mesh(merge(by[k]), mats[k]), 'steel');
   }
 
-  /* ---------- a person for scale: a site worker, 1,700 mm to the top of the helmet ---------- */
+  /* ---------- a person for scale: a site worker, 1,676 mm (5 ft 6 in) to the top of the helmet ----------
+     6.3.1: Bharat, 7 Dec: "put his height to 5.6 feet in mm". The figure is modelled 1,700 tall and drawn
+     at PERSON_H; the side drawing of the PDF uses the same number (RP.scene.PERSON_H). */
+  const PERSON_H = 1676;
+  SC.PERSON_H = PERSON_H;
   let personGrp = null;
   function personGroup(spot) {
     const m = M(), grp = new T.Group();
@@ -669,6 +673,7 @@
     put(sph(120, Math.PI / 2), m.helmet, 0, 1598, 0, { sy: 0.85 });
     put(cyl(134, 136, 14, 24), m.helmet, 0, 1598, 0);
     put(new T.BoxGeometry(0.15, 0.012, 0.09), m.helmet, 0, 1596, 120);
+    grp.scale.setScalar(PERSON_H / 1700);
     grp.position.copy(V(spot.x, spot.y, spot.z));
     grp.rotation.y = Math.atan2(spot.face[0], -spot.face[1]);
     return grp;

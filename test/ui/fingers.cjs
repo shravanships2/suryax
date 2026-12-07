@@ -302,11 +302,13 @@ async function kit(T) {
   await p.locator('.kp-pre .chip', { hasText: 'No parapet' }).click(); await wait(600);
   let par = await p.evaluate((id) => RP.app.block(id).par.edges.map((e) => e.h), ids.house);
   ok('wall 1 has no parapet, the others keep theirs', par[0] === 0 && par[1] === 900 && par.length === 4, par);
-  await cell('Parapet').click(); await wait(400);
-  await p.locator('.sheet .kv', { hasText: 'Wall 2 ·' }).click(); await wait(400);
+  // 6.3.1: the Parapet sheet is still open, wall 1 shown as None: wall 2 is set from it straight away
+  ok('the Parapet sheet stays open, wall 1 shown with none', await p.evaluate(() => /Wall 1 ·.*None/.test([...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).join('|'))));
+  await p.locator('.sheet.in .kv', { hasText: 'Wall 2 ·' }).click(); await wait(400);
   await T.press(['1', '5', '0', '0']);
   par = await p.evaluate((id) => RP.app.block(id).par.edges.map((e) => e.h), ids.house);
   ok('wall 2 is 1,500 high', par[1] === 1500 && par[2] === 900, par);
+  await p.evaluate(() => RoofApp.back()); await wait(300);
   // a chajja on the mumty
   await p.evaluate((id) => RP.app.select({ kind: 'block', id }), ids.mumty);
   await cell('Chajja').click(); await wait(400);
@@ -314,8 +316,7 @@ async function kit(T) {
   await p.locator('.kp-pre .chip', { hasText: '600' }).click(); await wait(600);
   let ex = await p.evaluate(() => RP.app.state.res.W.extra.map((c) => [c.label, Math.round(c.h)]));
   ok('a chajja all round the mumty: four slabs', ex.length === 4 && ex[0][0] === 'Chajja of the mumty' && ex[0][1] === 100, ex);
-  await cell('Chajja').click(); await wait(400);
-  await p.locator('.sheet .chips .chip', { hasText: 'Wall 1' }).click(); await wait(900);
+  await p.locator('.sheet.in .chips .chip', { hasText: 'Wall 1' }).click(); await wait(900);
   ex = await p.evaluate(() => RP.app.state.res.W.extra.length);
   ok('on wall 1 only: one slab', ex === 1, ex);
   if (await p.locator('.sheet .cb').count()) { await p.locator('.sheet .cb').first().click(); await wait(300); }
@@ -675,6 +676,78 @@ async function build63(T) {
   // no panels: no message pill, not an empty one
   await p.evaluate(() => { RP.app.change((pl) => { pl.tables = pl.tables.filter((t) => t.ours === false); pl.solar.mode = 'hand'; }); }); await wait(900);
   ok('with nothing to say the message pill is not shown', await p.evaluate(() => document.getElementById('statePill').hidden));
+}
+
+/* 6.3.1: his test of 6.3. A sheet of options comes back after one of its values is changed (it went
+   one step further back, to the house card); a balcony slid onto a neighbour's wall; a chajja by its
+   floor; the worker 1,676 mm; walls for the column distances on an L-shaped roof. */
+async function build631(T) {
+  const { p, st, wait } = T;
+  await T.open('demo=1');
+  const sheets = () => p.evaluate(() => [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent));
+  const house = await p.evaluate(() => RP.app.state.res.W.house.id);
+  await p.evaluate((id) => RP.app.select({ kind: 'block', id }), house); await wait(500);
+  // Parapet, All walls, a new height: back on the Parapet sheet with it, then Back to the house card
+  await T.cell('Parapet').click(); await wait(500);
+  await p.locator('.sheet.in .kv', { hasText: 'All walls' }).first().click(); await wait(500);
+  await T.press(['1', '0', '0', '0']); await wait(300);
+  const s1 = await sheets(), v1 = await p.evaluate(() => { const b = [...document.querySelectorAll('.sheet.in .kv')].find((x) => /All walls/.test(x.textContent)); return b ? b.textContent : ''; });
+  ok('a height typed from the Parapet sheet comes back to the Parapet sheet, with the new height', s1.length === 1 && /^Parapet/.test(s1[0]) && /1,000/.test(v1), [s1, v1]);
+  await p.locator('.sheet.in .kv', { hasText: 'Thickness' }).first().click(); await wait(500);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  ok('Back from its number pad comes back to the Parapet sheet too', (await sheets()).join() === 'Parapet, house', await sheets());
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  const s2 = await st();
+  ok('and Back from the sheet comes back to the house card, still picked', !(await sheets()).length && s2.sel && s2.sel.id === house && await p.evaluate(() => /Length/.test(document.getElementById('tray').textContent)), [await sheets(), s2.sel]);
+  await T.cell('Chajja').click(); await wait(500);
+  await p.locator('.sheet.in .kv', { hasText: 'Projection' }).first().click(); await wait(500);
+  await T.press(['4', '5', '0']); await wait(300);
+  await p.locator('.sheet.in .chip', { hasText: /^Wall 2$/ }).click(); await wait(500);
+  const ch = await p.evaluate((id) => RP.app.block(id).b.ch, house);
+  ok('the Chajja sheet stays open while its projection and walls are set', (await sheets()).join() === 'Chajja, house' && ch && ch.out === 450 && Array.isArray(ch.es) && ch.es[1], [await sheets(), ch]);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  // the Solar tab: the Structure sheet stays open under the civil block's pad
+  await p.evaluate(() => { RP.app.select(null); RP.app.setTab('solar'); }); await wait(500);
+  await p.locator('#tray .cd', { has: p.locator('small', { hasText: /^Structure/ }) }).first().click(); await wait(500);
+  await p.locator('.sheet.in .kv', { hasText: 'Height' }).first().click(); await wait(500);
+  await T.press(['4', '5', '0']); await wait(500);
+  ok('the Structure sheet comes back after the civil block height, with it', (await sheets()).join() === 'Structure' && await p.evaluate(() => RP.app.state.plan.solar.structure.civil.h === 450 && /450 mm/.test([...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).join())), await sheets());
+  await p.evaluate(() => RoofApp.back()); await wait(300);
+  await p.evaluate(() => RP.app.setTab('build')); await wait(400);
+  // a balcony slid from the house onto the open wall of a neighbour facing the camera
+  await p.evaluate(() => RP.cam.fit(RP.app.fitBox(), { now: true })); await wait(300);
+  await p.evaluate(() => { RP.app.select(null); RP.build.add('balcony'); }); await wait(800);
+  const path = await p.evaluate(() => {
+    const st = RP.app.state, W = st.res.W, w = W.by.get(st.sel.id), G = RP.geo, cam = RP.cam.state(), cp = [cam.pos[0] * 1000, -cam.pos[2] * 1000];
+    let best = null;
+    for (const n of W.list.filter((x) => x.kind === 'neighbour' && x.z1 > w.z1)) for (let i = 0; i < n.poly.length; i++) {
+      const e = G.edge(n.poly, i), m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], v = [cp[0] - m[0], cp[1] - m[1]];
+      if ((v[0] * e.n[0] + v[1] * e.n[1]) / Math.hypot(v[0], v[1]) < 0.3 || e.len < 3500) continue;
+      if (W.roots.some((r) => r.id !== n.id && r.shape === 'prism' && G.inPoly(r.poly, m[0] + e.n[0] * 300, m[1] + e.n[1] * 300))) continue;
+      const d = Math.hypot(m[0] - w.c[0], m[1] - w.c[1]);
+      if (!best || d < best.d) best = { id: n.id, d, q: [m[0] + e.n[0] * 600, m[1] + e.n[1] * 600] };
+    }
+    const r = document.getElementById('view').getBoundingClientRect(), a = RP.scene.toScreen(w.c[0], w.c[1], w.z1), b = best && RP.scene.toScreen(best.q[0], best.q[1], w.z1);
+    return a && b ? { id: best.id, z1: w.z1, a: [r.left + a[0], r.top + a[1]], b: [r.left + b[0], r.top + b[1]] } : null;
+  });
+  if (path) await T.drag(path.a[0], path.a[1], path.b[0], path.b[1], 18);
+  const bn = path && await p.evaluate(() => { const st = RP.app.state, w = st.res.W.by.get(st.sel.id); return { on: w.parent, z1: w.z1, head: document.querySelector('.selhead .m span').textContent }; });
+  ok('held and slid onto a neighbour\'s wall, the balcony goes onto it at the same floor', !!path && bn.on === path.id && bn.z1 === path.z1 && /^Wall \d of Neighbour \d$/.test(bn.head), [path, bn]);
+  await p.locator('#btnUndo').click(); await wait(300);
+  await p.locator('#btnUndo').click(); await wait(300);
+  // a chajja: on the floor picked, 2,100 above it
+  await p.evaluate(() => { RP.app.select(null); RP.build.add('chajja'); }); await wait(800);
+  const cells = await p.evaluate(() => [...document.querySelectorAll('#tray .cards .cd > small')].map((x) => x.textContent));
+  ok('the chajja card: floor and height above the floor', cells.includes('Floor') && cells.includes('Height above the floor'), cells);
+  await T.cell('Floor').click(); await wait(400);
+  await p.locator('.sheet.in .c', { hasText: 'G+1' }).first().click(); await wait(500);
+  ok('on G+1 the chajja is 2,100 above the first floor', await p.evaluate(() => { const w = RP.app.block(RP.app.state.sel.id); return w.b.lift === 3200 + 2100 && w.z0 === 5300; }));
+  await p.evaluate(() => RP.app.select(null)); await wait(200);
+  ok('the worker stands 1,676 mm (5 ft 6 in)', await p.evaluate(() => RP.scene.PERSON_H === 1676));
+  // an L-shaped roof: every column measured from walls it stands in front of, never a minus
+  await T.open('demo=1&example=shape');
+  const refs = await p.evaluate(() => RP.app.state.res.ours.map((g) => RP.plan.distsFrom(g.blockFoot, g.surf.inner, true).map((d) => ({ i: d.i, d: d.d, full: d.full }))));
+  ok('on the L-shaped roof the columns are measured from two walls they face, with no minus', refs.length && refs.every((r) => r.length === 2 && r.every((d) => d.d >= 0 && d.full)), refs);
 }
 
 /* The rest: a new plan, the number pad's units, tracing a building, the sheets, the Back button. */
@@ -1261,7 +1334,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');
