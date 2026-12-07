@@ -680,4 +680,8 @@ His three parts (7 Dec 05:16). Part 1 is built (Arka's database, SuryaX 6.0).
 - (6.0) The finger flow `arka` uses a fake Arka (`fakeArka`, `arkaRoute` in `fingers.cjs`): a change to
   the database functions needs the same change there.
 - (6.0) Deleting a plan deletes its roof picture only when no other plan (a copy) lies on it.
+- (6.0) A held finger lifts a block after `LONG` and then one more frame (`edit.js`): on a busy phone or
+  build machine the timer can come before the finger's first moves, and a quick slide of the flat plan
+  was once taken for a hold (the camera flow failed on the build machine, not on a PC). The finger
+  tests take `FINGERS_SLOW=4` to run the page four times slower.
 - The session's GitHub access reaches only the repositories attached to it and cannot create one.

@@ -56,10 +56,15 @@
     f.onSel = !!(hit && sel && hit.kind === sel.kind && hit.id === sel.id);
     if (hit && (hit.kind === 'block' || hit.kind === 'table') && !f.onSel && A.state.mode !== 'panels' && A.state.mode !== 'shape') {
       lpTimer = setTimeout(() => {
-        if (f.role !== 'pending' || fingers.size !== 1) return;
-        buzz(22);
-        A.select({ kind: hit.kind, id: hit.id });
-        startMove(f, hit);
+        // A phone busy for a moment (the shade counted again after a change) can hand over this timer
+        // before the finger's first moves, which come with the next frame: the lift waits for that
+        // frame, so a quick slide is never taken for a hold.
+        requestAnimationFrame(() => {
+          if (f.role !== 'pending' || fingers.size !== 1 || fingers.get(f.id) !== f) return;
+          buzz(22);
+          A.select({ kind: hit.kind, id: hit.id });
+          startMove(f, hit);
+        });
       }, LONG);
     }
   }

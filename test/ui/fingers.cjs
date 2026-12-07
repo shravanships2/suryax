@@ -23,6 +23,8 @@ async function session(browser, fn) {
   p.on('console', (m) => { const t = m.text(); if (/ROOFAPP (error|failed|rejection)/.test(t)) errs.push(t.slice(0, 400)); });
   p.on('pageerror', (e) => errs.push('page error: ' + e.message + ' ' + ((e.stack || '').split('\n')[1] || '')));
   const cdp = await ctx.newCDPSession(p);
+  // FINGERS_SLOW=4: the page runs four times slower, like a cheap phone or a busy build machine
+  if (process.env.FINGERS_SLOW) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FINGERS_SLOW) || 1 });
   const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
   const wait = (ms) => p.waitForTimeout(ms);
   const T = {
