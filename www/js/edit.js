@@ -56,9 +56,11 @@
     f.onSel = !!(hit && sel && hit.kind === sel.kind && hit.id === sel.id);
     if (hit && (hit.kind === 'block' || hit.kind === 'table') && !f.onSel && A.state.mode !== 'panels' && A.state.mode !== 'shape') {
       lpTimer = setTimeout(() => {
-        // A phone busy for a moment (the shade counted again after a change) can hand over this timer
-        // before the finger's first moves, which come with the next frame: the lift waits for that
-        // frame, so a quick slide is never taken for a hold.
+        // A phone busy for a moment (the shade counted again after a change) hands this timer over late,
+        // with the finger's moves still waiting behind it: that is not a hold the person saw answered,
+        // so nothing is lifted (they hold again). On time, the lift still waits for the next frame, which
+        // brings the finger's first moves, so a quick slide is never taken for a hold.
+        if (performance.now() - f.t0 > LONG + 200) return;
         requestAnimationFrame(() => {
           if (f.role !== 'pending' || fingers.size !== 1 || fingers.get(f.id) !== f) return;
           buzz(22);

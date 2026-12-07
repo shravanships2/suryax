@@ -540,6 +540,8 @@ async function camera(T) {
   ok('a drag moves the picked block the way the finger went', (ac1.c[0] - ac0.c[0]) * dir > 400 && Math.abs(ac1.c[1] - ac0.c[1]) < 400, [ac0.c, ac1.c]);
   await p.locator('#btnUndo').click(); await wait(400);
   await p.evaluate(() => RP.app.select(null)); await wait(300);
+  // the shade is counted again after the undo: on a slow machine that work would fall into the slide
+  await p.waitForFunction(() => !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 30000 }); await wait(200);
   const f0 = [vr.x + vr.width * 0.3, vr.y + vr.height * 0.5], f1 = [f0[0] + 90, f0[1] - 60];
   const gp = await p.evaluate(([x, y]) => RP.scene.pick(x, y).p, [f0[0] - vr.x, f0[1] - vr.y]);
   await drag(f0[0], f0[1], f1[0], f1[1], 10);

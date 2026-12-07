@@ -728,10 +728,11 @@ row, the Project Coordinator, the PDF link and SuryaX 6.1.
 - (6.0) The finger flow `arka` uses a fake Arka (`fakeArka`, `arkaRoute` in `fingers.cjs`): a change to
   the database functions needs the same change there.
 - (6.0) Deleting a plan deletes its roof picture only when no other plan (a copy) lies on it.
-- (6.0) A held finger lifts a block after `LONG` and then one more frame (`edit.js`): on a busy phone or
-  build machine the timer can come before the finger's first moves, and a quick slide of the flat plan
-  was once taken for a hold (the camera flow failed on the build machine, not on a PC). The finger
-  tests take `FINGERS_SLOW=4` to run the page four times slower.
+- A held finger lifts a block after `LONG` and then one more frame, and not at all when the timer comes
+  more than 200 ms late (`edit.js`): while the shade is counted again the page is busy, the timer and the
+  finger's moves wait together, and a quick slide of the flat plan was twice taken for a hold on the build
+  machine (never on a PC). The camera flow also waits for `busy` and `shadeDue` before its slide. The
+  finger tests take `FINGERS_SLOW=4` to run the page four times slower.
 - (6.1) Arka's `drive` function answers the browser's preflight (CORS): SuryaX is a web view, and a
   server function, unlike the database's own addresses, must send those headers itself.
 - (6.1) A link from Arka is taken only as `suryax://(lead|plan)/<id>`, checked in Java and again in
