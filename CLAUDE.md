@@ -628,6 +628,9 @@ Lead in Arka, Send to Arka now, Not sent, Not saved in Arka, Bring, Choose your 
 | 7 Dec, 14:52 | "dont push the video on the cloud just export it on the phone and we can send that video from suryax directly": the video (step 3) stays on the phone and is shared from SuryaX. |
 | 7 Dec, 14:52 | His question, "should we do the same visit trip thign for rajkumar too": answered yes in the reply; Arka's technical survey already has Start the trip and I have reached with the site's pin (Build 16). Not asked to build anything more. |
 | 7 Dec, 14:52 | "now start working on step 2 and 3 in proper steps", "do all this for now according to yourself": step 3 (6.2) built without a solution paper first. Everything in it that he did not say himself is Claude's choice and is listed in section 11 (open points 40 to 49). |
+| 7 Dec, 17:28 | A note for the video, not to be built yet: "in video when the video ends put the line that no shade or shade on how many panels or what small non cluttered simple line", "don't code yet design if you wanan". Designed and sent as a picture (one line on the last card, between the panels line and the tiles; section 12); it waits for his yes. |
+| 7 Dec, 17:28 | He sent the paper PO (front "B, equipment icons" and the back with the terms). His questions, answered with a recommendation, **his answers awaited**: who signs when (recommended: the PO with the sales executive at booking, the site assessment form with the Project Coordinator after the technical survey, a revised PO when the survey changes a commercial detail); the ST Green ID in place of the PO number (recommended: yes, with a revision number beside it). "i wanna change terms and condition thats for later". |
+| 7 Dec, 17:28 | "i wanna have that solar sqaure site assement form printed for my technical guy so yeah gimme solution for this": a printed two page form for the Project Coordinator, in the PO's look, with SolarSquare's rows in ST Green's words; the solution was given in the reply, the form is not drawn yet. It stays paper (5 Dec: no site assessment form in the app). |
 
 ## 11. Open points and assumptions (confirm with Bharat)
 
@@ -756,14 +759,37 @@ Lead in Arka, Send to Arka now, Not sent, Not saved in Arka, Bring, Choose your 
     clash (the id is in the name).
 49. (6.2) A deleted plan's copy leaves the folder too (Claude's choice: else a reinstall would bring back
     what was deleted). The videos and PDFs made of it stay until someone deletes them in the phone's Files app.
+50. (Not built) The shade line of the video's last card, as designed on 7 Dec: "No shade on the panels on
+    21 December, 9 am to 3 pm" (green), or "2 of 6 panels get some shade on 21 December, 9 am to 3 pm"
+    (amber); the hours are the shade check hours of App settings. The count is the engine's own
+    (`res.shade.decPanels`): a panel counts when, at any check time, any of its six points loses half the
+    sun or more. So the thin shadow of a lattice tower (25%) or of a thin tree (45%) alone reads "No
+    shade", though its loss is in the units. The words and that rule are Claude's, to confirm.
+51. The Offering type row (open point 10): proposed on 7 Dec to print the PO's own words, Category and
+    Type ("PM Surya Ghar, On-grid"), or to drop the row. His answer is awaited.
 
 ## 12. Not built yet, in the order planned
 
 Waiting for Bharat first: the Google Drive connection of Arka (open point 33); Rajkumar's phone number
 and login (Arka, People); his test of 6.1 with Arka's new build (Arka's `docs/testing-notes.md`, "Roof
 design and the Project Coordinator: what to test") and of 6.2 on his phone (the video: its time, its look
-in WhatsApp; the folder: allow it, remove the app, install it again, restore); Offering type (open point
-10); a photo of today's paper PO.
+in WhatsApp; the folder: allow it, remove the app, install it again, restore); Offering type (open points
+10 and 51); his yes to the video's shade line (open point 50); his answers on the PO (who signs when,
+the ST Green ID in place of the PO number) and on the site assessment form's rows. The paper PO came on
+7 Dec, 17:28 (front and back): the Order can be planned from it.
+
+Designed, waiting for his yes (7 Dec, 17:28): **the shade line on the video's last card**. One pill
+between "<n> panels of <W> W" and the three tiles, always shown: green with a dot when no panel is in
+shade on 21 December in the check hours, amber with the count when some are. In `endCard` (`video.js`)
+the logo and the gaps above move up by about 60 px to make room. Not in the code.
+
+Asked for, solution given, not drawn (7 Dec, 17:28): **the site assessment form on paper** for the
+Project Coordinator: two pages in the PO's look (the S7 logo, numbered parts). Page 1, SolarSquare's rows
+in ST Green's words (ST Green ID for SSE ID, the structure choices of the PO, "SuryaX design made" for
+"Presales 3D availability", Sales Executive for Solar Consultant, the boxes "Site assessment done by" and
+"Client signature"); page 2, the roof sketch with the compass and the boxes for what stands around. Not
+part of the app. The paper PO then takes the ST Green ID and a revision number, with its terms, when he
+changes them.
 
 His three steps (7 Dec 05:16) are all built: Arka's database and SuryaX 6.0; Arka's Roof design row, the
 Project Coordinator, the PDF link and SuryaX 6.1; the video, the PDF and the video together and the
