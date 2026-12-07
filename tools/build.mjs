@@ -27,4 +27,20 @@ function versionInfo() {
   };
 }
 writeFileSync(join(out, 'version.json'), JSON.stringify(versionInfo()));
+
+// The Arka link (6.0): the address of Arka's database and its publishable key, the same two secrets
+// as Arka's own build. Only the project's address is kept, so a pasted path or slash does no harm. The
+// publishable key is meant to be inside an app: it opens only what row security allows a logged-in
+// person. Without the two the pages keep the empty js/config.js and open without a login.
+function arkaLink() {
+  let url = '';
+  try { const u = new URL(String(process.env.SUPABASE_URL || '').trim()); if (u.protocol === 'https:' && u.host) url = u.origin; } catch { /* not an address */ }
+  const key = String(process.env.SUPABASE_PUBLISHABLE_KEY || '').trim();
+  return url && key ? { url, key } : null;
+}
+const link = arkaLink();
+if (link) {
+  writeFileSync(join(out, 'js', 'config.js'), '/* Written by tools/build.mjs: the Arka connection of this build. */\nwindow.SURYAX_ARKA = ' + JSON.stringify(link) + ';\n');
+  console.log('Arka link: on (' + link.url.replace(/^https:\/\/([^.]{4})[^.]*/, 'https://$1...') + ')');
+} else console.log('Arka link: off (no SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY): the app opens without a login');
 console.log('pages ready in', out);

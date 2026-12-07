@@ -1,4 +1,4 @@
-# SuryaX: Solar Roof Planner (phone), version 5: Blocks
+# SuryaX: Solar Roof Planner (phone), version 6: on Arka's leads
 
 **Start with `CLAUDE.md` in this folder**: the handover with the goal, every feature, the engine's rules,
 the decisions, the open points and what comes next. It is updated with every build.
@@ -7,8 +7,11 @@ SuryaX: Solar Roof Planner (called Roof Planner until version 5.4) is ST Green E
 built as blocks in 3D, sizes in millimetres, the panels placed by the app or by hand, the sun and the
 shade worked out from the geometry, the result shared from the phone.
 
-It sits in this repository next to Arka and shares nothing with it but the look and the signing key.
-Arka's folders (`app/`, `supabase/`, `tool/`) and builds are not touched by anything here.
+From version 6.0 it logs in with the person's Arka login (only a login with Use SuryaX switched on in
+Arka opens it), makes each plan for a lead of Arka, and keeps every plan on the phone and on its lead in
+Arka's database. Arka (ST Green's CRM) is the repository `shravanships2/ark`: SuryaX's tables and
+functions in Arka's database are made there (`supabase/migrations/20261207100000_suryax_roof_plans.sql`).
+The two apps share the look, the signing key and the database.
 
 The solution this version builds is in `docs/blocks-solution.md` (Bharat's yes on 2 Dec 2026).
 Version 5.1 adds the prefabricated kit, the panels by size, Draw, walls of their own height and chajjas:
@@ -16,7 +19,7 @@ Version 5.1 adds the prefabricated kit, the panels by size, Draw, walls of their
 Version 5.2 adds sets joined by their purlins, tree shapes and towers with partial shade, the design
 document (PDF) with its preview, project details, and the guide with worked examples. Versions 5.3 to
 5.5 are described in `CLAUDE.md` (section 4); the plan for the link to Arka's database is
-`docs/arka-link-solution.md` (not built).
+`docs/arka-link-solution.md`, built in 6.0 as far as its section 8 says.
 
 ## What is where
 
@@ -36,6 +39,7 @@ document (PDF) with its preview, project details, and the guide with worked exam
 | `www/js/picture.js` | The map picture under the site and tracing buildings on it. |
 | `www/js/tools.js` | Measuring with the phone: heights by the camera and the tilt sensor, the compass. |
 | `www/js/ui.js`, `store.js`, `main.js` | Sheets and the number pad (mm, ft in, m); storage on the phone; start-up. |
+| `www/js/arka.js`, `config.js` | 6.0, Arka: the login, the leads, the plans kept in Arka with the outbox; `config.js` holds Arka's address, written by the build from the secrets (empty in the repository). |
 | `www/js/v4/` | The engine of version 4 and the Windows app, kept to read old plan files. |
 | `design/` | The ST Green logo (S7) and the app icon: `app-icon.py` draws the icon in every Android size and as SVG. |
 | `android/` | The Android app: one small screen that shows `www/` and gives it the camera, the file picker, sharing, a short buzz and the Back button. No libraries. |
@@ -50,7 +54,9 @@ Every push to `main` (except Markdown, `docs/` and `design/`) runs the workflow
 1. the engine tests and the finger tests,
 2. the Android build, signed with the ST Green key from the repository secrets `ARKA_KEYSTORE_BASE64`
    and `ARKA_KEY_PASSWORD` (the key Arka uses; a build without them is not released, because a build
-   with another key cannot update the app on the phones),
+   with another key cannot update the app on the phones), and linked to Arka by the secrets
+   `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (the same two as Arka's build; without them it is not
+   released either),
 3. the release **SuryaX (phone): latest test build** on the Releases page, holding `suryax-android.apk`
    (up to 5.5.0 it came from the `ark` repository, release `roof-test-latest`),
 4. the app opened on an emulator, with pictures of its screens pushed to the branch `shots`.
@@ -74,6 +80,10 @@ node --test test/*.test.js    # the engine tests
 node test/ui/fingers.cjs      # the finger tests (npm install playwright; npx playwright install chromium)
 ```
 
-`index.html?demo=1` opens the sample site; `&tab=solar`, `&sel=b:mumty`, `&sel=t:1`, `&view=top`,
+On a PC the app opens without a login (no Arka address in `www/js/config.js`); the finger flow `arka`
+tests the login and the leads against a fake Arka.
+
+`index.html?demo=1` opens the sample site (with no login, even in a build linked to Arka; Back then
+goes to the login screen); `&tab=solar`, `&sel=b:mumty`, `&sel=t:1`, `&view=top`,
 `&view=near`, `&shape=1`, `&sheet=add`, `&score=1`, `&zone=1`, `&tool=height`, `&trace=1` and the like
 jump to a screen (see `www/js/main.js`).

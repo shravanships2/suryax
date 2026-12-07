@@ -48,8 +48,9 @@
     im.onerror = () => { art[k] = null; ok(); };
     im.src = src;
   }))));
-  // the ST Green ID (the lead code in Arka) as typed in Project details; no number is made up in its place
-  const projectId = (p) => String(docOf(p).id || '').trim();
+  // the ST Green ID: the lead code of the plan's lead in Arka (6.0), else as typed in Project details;
+  // no number is made up in its place
+  const projectId = (p) => String((p.lead && p.lead.code) || docOf(p).id || '').trim();
   const setLabel = (kit, key) => { const z = K.sizeOf(kit, key); return z ? z.label + (z.joined ? ' joined' : ' set') : key; };
   function structureText(p, res) {
     const st = p.solar.structure, kit = p.solar.kit || K.KIT;
@@ -786,7 +787,9 @@
       };
       const two = (a, b) => h('div', { class: 'two' }, a, b);
       return [
-        inp('id', 'ST Green ID', { ph: 'The lead code in Arka, for example AG1042' }),
+        // a plan on a lead in Arka (6.0) carries the lead's code; it is not typed
+        p.lead && p.lead.code ? h('div', { class: 'field' }, h('label', { text: 'ST Green ID' }), h('div', { class: 'inp lg-ro', text: p.lead.code }), h('p', { class: 'hint', style: { padding: '5px 4px 0' }, text: 'The code of the lead in Arka.' }))
+          : inp('id', 'ST Green ID', { ph: 'The lead code in Arka, for example AG1042' }),
         inp('inverter', 'Inverter location', { chips: ['Ground floor', 'First floor', 'Terrace'] }),
         inp('payment', 'Payment type', { chips: ['Cash', 'Bank transfer', 'EMI', 'Loan'] }),
         inp('excess', 'Excess cable consumption', { chips: ['No', 'Yes'] }),
@@ -832,6 +835,21 @@
   }
   D.pickLogo = pickLogo;
   D.logoSrc = logoSrc;
+  /* The plan in a few words, kept with each saved copy: for the list of plans on Home and for Arka
+     (roof_plans.summary, the keys as in Arka's SCHEMA.md). The same numbers as page 1. */
+  D.summary = function (p, res) {
+    const g0 = res.ours[0], sh = res.shade, kit = p.solar.kit || K.KIT;
+    const over = res.ours.some((g) => g.fit && g.fit.out && g.fit.out.length);
+    return {
+      kwp: Math.round(res.kwp * 100) / 100, panels: res.count, panel: panelText(p), structure: structureText(p, res),
+      sets: res.ours.filter((g) => g.size).map((g) => setLabel(kit, g.size)).join(', ') || null,
+      tilt: g0 ? Math.round(g0.tiltDeg * 10) / 10 : null, faces: g0 ? Math.round(g0.facing) : null,
+      low_mm: g0 && g0.front != null ? Math.round(g0.front) : null, high_mm: g0 && g0.back != null ? Math.round(g0.back) : null,
+      fits: res.ours.every((g) => !!(g.fit && g.fit.ok)), overhang: over ? overhangText(res) : null,
+      units: res.units != null ? Math.round(res.units / 10) * 10 : null, score: sh ? Math.round(sh.score * 100) : null,
+      customer: p.site.customer || '', executive: p.site.executive || '',
+    };
+  };
   D.companySheet = function (after) {
     const S = A.S, f = company();
     sheet({ title: 'Company', sub: 'On every design PDF: the logo at the head of each page, the phone numbers and the website at the foot of page 1.', tall: true, content: (api) => {

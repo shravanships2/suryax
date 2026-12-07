@@ -671,12 +671,259 @@ async function late(T) {
   ok('and the house is on the screen', !!s && s[0] > r[0] && s[0] < r[2] && s[1] > r[1] && s[1] < r[3], { s, r });
 }
 
+/* ---------- 6.0: Arka ----------
+   A fake Arka answers the app's calls (the login server and the database functions of
+   supabase/migrations/20261207100000_suryax_roof_plans.sql in the ark repository): the same paths,
+   bodies and refusals. Like Arka's database it keeps the keys of a saved plan in an order of its own. */
+const sortKeys = (v) => (Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object' ? Object.keys(v).sort().reverse().reduce((o, k) => { o[k] = sortKeys(v[k]); return o; }, {}) : v);
+function fakeArka() {
+  const today = new Date(); today.setHours(11, 30, 0, 0);
+  const lead1 = { id: '0b8c6a52-1111-4c3e-9d1a-000000000001', code: 'AG1042', name: 'Surya Prakash', phone: '9811199901', area: 'Kamla Nagar', address: '12 Kamla Nagar, Agra', stage: 'visit', status: 'open' };
+  const lead2 = { id: '0b8c6a52-2222-4c3e-9d1a-000000000002', code: 'AG1043', name: 'Meena Gupta', phone: '9811199902', area: 'Dayal Bagh', address: 'Dayal Bagh, Agra', stage: 'call', status: 'open' };
+  return {
+    users: { '9811100001': { id: 'u1', pw: 'arka123456', temp: true, banned: false, staff: 's1' }, '9811100002': { id: 'u2', pw: 'secret999', temp: false, banned: false, staff: 's2' } },
+    staff: { s1: { staff_id: 's1', name: 'Gaurav Sharma', phone: '9811100001', active: true, use: true }, s2: { staff_id: 's2', name: 'Aryan Verma', phone: '9811100002', active: true, use: false } },
+    tokens: {}, refresh: {}, n: 0,
+    leads: [Object.assign({}, lead2, { visit_today: null }), Object.assign({}, lead1, { visit_today: today.toISOString() })],
+    facts: {
+      [lead1.id]: Object.assign({}, lead1, { phones: ['9811199901'], floors: 3, discom: 'Torrent Power', works: true,
+        requirement: { line: 'r1', version: 2, name: 'Option 1', system_kw: 5, system_type: 'on_grid', panel_brand: 'Waaree', panel_watt: '620', panel_count: 8, structure_material: 'zam', structure_mounting: 'elevated', structure_height: '6x8' } }),
+      [lead2.id]: Object.assign({}, lead2, { phones: ['9811199902'], floors: null, works: true, requirement: null }),
+    },
+    plans: {}, saves: [], resets: [], denied: [],
+  };
+}
+function issue(S, phone) {
+  const n = ++S.n, u = S.users[phone];
+  S.tokens['acc' + n] = phone; S.refresh['ref' + n] = phone;
+  return { access_token: 'acc' + n, refresh_token: 'ref' + n, expires_in: 3600, token_type: 'bearer', user: { id: u.id, user_metadata: { temp_password: u.temp } } };
+}
+async function arkaRoute(route, S) {
+  const req = route.request(), url = new URL(req.url()), method = req.method();
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' };
+  if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+  const json = (status, data) => route.fulfill({ status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors), body: JSON.stringify(data) });
+  const none = () => route.fulfill({ status: 204, headers: cors });
+  let body = {};
+  try { body = req.postData() ? JSON.parse(req.postData()) : {}; } catch (e) { body = {}; }
+  if (!req.headers()['apikey']) return json(401, { message: 'No API key found in request' });
+  const who = S.tokens[(req.headers()['authorization'] || '').replace(/^Bearer /, '')];
+  if (url.pathname === '/auth/v1/token') {
+    if (url.searchParams.get('grant_type') === 'password') {
+      const phone = String(body.email || '').split('@')[0], u = S.users[phone];
+      if (String(body.email || '').split('@')[1] !== 'staff.stgreenenergy.in' || !u || u.pw !== body.password) return json(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+      if (u.banned) return json(400, { code: 400, error_code: 'user_banned', msg: 'User is banned' });
+      return json(200, issue(S, phone));
+    }
+    const phone = S.refresh[body.refresh_token];
+    if (!phone || S.users[phone].banned) return json(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' });
+    delete S.refresh[body.refresh_token];
+    return json(200, issue(S, phone));
+  }
+  if (url.pathname === '/auth/v1/user' && method === 'PUT') {
+    if (!who) return json(401, { code: 401, error_code: 'bad_jwt', msg: 'invalid JWT' });
+    const u = S.users[who];
+    if (body.password === u.pw) return json(422, { code: 422, error_code: 'same_password', msg: 'New password should be different from the old password.' });
+    if (body.password) u.pw = body.password;
+    if (body.data && 'temp_password' in body.data) u.temp = body.data.temp_password;
+    return json(200, { id: u.id, user_metadata: { temp_password: u.temp } });
+  }
+  if (url.pathname === '/auth/v1/logout') { if (who) delete S.tokens[(req.headers()['authorization'] || '').replace(/^Bearer /, '')]; return none(); }
+  if (!url.pathname.startsWith('/rest/v1/rpc/')) return json(404, { message: 'not found' });
+  const fn = url.pathname.slice(13);
+  const err = (code, detail) => json(400, { code: 'P0001', message: code, details: detail == null ? null : String(detail), hint: null });
+  if (fn === 'ask_password_reset') { S.resets.push(body.p_phone); return none(); }
+  if (!who) return json(401, { code: 'PGRST301', message: 'JWT expired', details: null, hint: null });
+  const st = S.staff[S.users[who].staff];
+  if (fn === 'suryax_me') return json(200, st);
+  if (!st.active) return err('not_staff');
+  if (!st.use) return err('suryax_off');
+  const plansOf = (lid) => Object.values(S.plans).filter((r) => r.lead_id === lid);
+  const leadOf = (lid) => S.leads.find((l) => l.id === lid);
+  if (fn === 'suryax_leads') {
+    const q = String(body.p_query || '').toLowerCase();
+    const list = S.leads.filter((l) => !q || l.code.toLowerCase().includes(q) || l.name.toLowerCase().includes(q)).map((l) => Object.assign({}, l, { plans: plansOf(l.id).length }));
+    list.sort((a, b) => (a.visit_today ? 0 : 1) - (b.visit_today ? 0 : 1));
+    return json(200, list);
+  }
+  if (fn === 'suryax_lead') {
+    const f = S.facts[body.p_lead];
+    if (!f) return err('not_found');
+    return json(200, Object.assign({}, f, { plans: plansOf(f.id).map((r) => ({ id: r.id, version: r.version, title: r.title, summary: r.summary, updated_at: r.updated_at, updated_by: r.updated_by })) }));
+  }
+  if (fn === 'roof_plan_save') {
+    if (!S.facts[body.p_lead]) return err('not_found');
+    if (S.denied.includes(body.p_lead)) return err('not_allowed');
+    const r = S.plans[body.p_id];
+    if (r && r.lead_id !== body.p_lead) return err('other_lead');
+    if (r && (body.p_base || 0) !== r.version) return err('stale_version', r.version);
+    const v = r ? r.version + 1 : 1;
+    S.plans[body.p_id] = { id: body.p_id, lead_id: body.p_lead, version: v, plan: sortKeys(body.p_plan), summary: sortKeys(body.p_summary || {}), title: body.p_title, app: body.p_app, updated_at: new Date().toISOString(), updated_by: st.name };
+    S.saves.push({ id: body.p_id, base: body.p_base, version: v, lead: body.p_lead });
+    return json(200, { id: body.p_id, lead_id: body.p_lead, version: v, updated_at: S.plans[body.p_id].updated_at });
+  }
+  if (fn === 'roof_plan_get') {
+    const r = S.plans[body.p_id];
+    if (!r) return err('not_found');
+    return json(200, Object.assign({}, r, { code: leadOf(r.lead_id).code, lead_name: leadOf(r.lead_id).name }));
+  }
+  if (fn === 'roof_plans_mine') return json(200, Object.values(S.plans).map((r) => ({ id: r.id, lead_id: r.lead_id, code: leadOf(r.lead_id).code, lead_name: leadOf(r.lead_id).name, version: r.version, title: r.title, summary: r.summary, updated_at: r.updated_at, updated_by: r.updated_by })));
+  return json(404, { code: 'PGRST202', message: 'Could not find the function' });
+}
+
+/* SuryaX with Arka: only a login with Use SuryaX opens it; the temporary password is changed first;
+   a new plan starts from the lead (today's visit first) and takes its facts; every save goes to the
+   lead, waits on the phone without a network, never overwrites another phone's save; plans come back
+   from Arka; switched off in Arka, the app closes and the plans stay. */
+async function arka(T) {
+  const { p, wait } = T;
+  const S = fakeArka();
+  await p.addInitScript(() => { window.SURYAX_ARKA = { url: 'https://arka.test/', key: 'sb_publishable_test' }; });
+  await p.route('https://arka.test/**', (route) => arkaRoute(route, S));
+  const screen = () => p.evaluate(() => RP.app.state.screen);
+  const login = async (phone, pw) => {
+    await p.locator('#login input[type=tel]').fill(phone);
+    await p.locator('#login .lg-pw input').fill(pw);
+    await p.locator('#login [data-go=login]').click();
+    await wait(700);
+  };
+  // the plan on the screen saved once the shade is counted, and the outbox sent now
+  const flush = async () => {
+    await p.waitForFunction(() => !RP.app.state.plan || (!RP.app.state.busy && !RP.app.state.shadeDue), null, { timeout: 30000 });
+    await p.evaluate(() => RP.app.save(true)); await wait(150); await p.evaluate(() => RP.arka.flush()); await wait(300);
+  };
+  await p.goto(BASE);
+  await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'login');
+  await wait(300);
+  ok('a build with Arka opens on the login screen, not on the plans', (await p.locator('#login h1').innerText()) === 'Log in' && (await p.locator('#home').isHidden()));
+  await login('98111 00001', 'wrong');
+  ok('a wrong password is said plainly', /do not match/.test(await p.locator('#login .lg-msg').innerText()), await p.locator('#login .lg-msg').innerText());
+  await login('9811100002', 'secret999');
+  ok('a login without Use SuryaX does not get in, and is told why', (await screen()) === 'login' && /not switched on/.test(await p.locator('#login .lg-msg').innerText()));
+  // forgot the password: Shravan is asked
+  await p.locator('#login .bt', { hasText: 'Forgot password?' }).click(); await wait(500);
+  await p.locator('.sheet.in input').fill('+91 98111 00001');
+  await p.locator('.sheet.in .bt', { hasText: 'Ask Shravan' }).click(); await wait(700);
+  ok('Forgot password asks Shravan for a new one', S.resets.join() === '9811100001' && (await p.locator('.sheet.in h2').last().innerText()) === 'Request sent', S.resets);
+  await p.locator('.sheet.in .bt', { hasText: 'OK' }).click(); await wait(400);
+  // the temporary password, then his own
+  await login('9811100001', 'arka123456');
+  ok('a temporary password asks for his own first', (await p.locator('#login h1').innerText()) === 'Choose your password' && (await screen()) === 'login');
+  const pws = p.locator('#login input[type=password]');
+  await pws.nth(0).fill('abc'); await pws.nth(1).fill('abc');
+  await p.locator('#login [data-go=password]').click(); await wait(400);
+  ok('a short password is refused', /at least 8/.test(await p.locator('#login .lg-msg').innerText()));
+  await pws.nth(0).fill('arka123456'); await pws.nth(1).fill('arka123456');
+  await p.locator('#login [data-go=password]').click(); await wait(600);
+  ok('the temporary one again is refused', /not the temporary one/.test(await p.locator('#login .lg-msg').innerText()));
+  await pws.nth(0).fill('Surya2026x'); await pws.nth(1).fill('Surya2026x');
+  await p.locator('#login [data-go=password]').click(); await wait(900);
+  ok('his own password, then the plans', (await screen()) === 'home' && S.users['9811100001'].pw === 'Surya2026x' && S.users['9811100001'].temp === false);
+  ok('the empty list offers the plans in Arka', (await p.locator('#homeBody .bt', { hasText: 'Bring my plans from Arka' }).count()) === 1);
+  // New plan: the lead first, today's visit at the top
+  await p.locator('#newPlan').click(); await wait(900);
+  const leads = await p.locator('.sheet.in .c.lead').evaluateAll((l) => l.map((e) => e.dataset.lead + '|' + e.innerText.replace(/\s+/g, ' ')));
+  ok('New plan lists his leads, today\'s visit first', leads.length === 2 && leads[0].startsWith('AG1042|') && /Visit/.test(leads[0]), leads);
+  await p.locator('.sheet.in .c.lead').first().click(); await wait(900);
+  const form = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'); return { sub: sh.querySelector('.sheet-head .small').textContent, name: sh.querySelector('input').value, floors: (sh.querySelector('.chip.on') || {}).textContent, lead: (sh.querySelector('[data-lead]') || {}).textContent }; });
+  ok('the form is filled from the lead: name, floors, the size asked', form.name === 'Surya Prakash' && form.floors === 'G+2' && /AG1042/.test(form.sub) && /5 kW, 8 × 620 W asked/.test(form.lead), form);
+  await p.locator('.sheet.in .bt', { hasText: /^Start$/ }).click();
+  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy && RP.app.state.res.count > 0, null, { timeout: 30000 });
+  await wait(1500);
+  const pl = await p.evaluate(() => { const s = RP.app.state.plan; return { id: s.id, lead: s.lead, doc: s.doc, exec: s.site.executive, mobile: s.site.mobile, target: s.solar.target, panel: s.solar.panel, watt: s.solar.watt, set: s.solar.structure.set }; });
+  ok('the plan is on the lead, its code the ST Green ID', pl.lead && pl.lead.code === 'AG1042' && pl.doc.id === 'AG1042' && pl.mobile === '9811199901', pl);
+  ok('Prepared by is the person logged in', pl.exec === 'Gaurav Sharma', pl.exec);
+  ok('the panels, their model and the steel come from the requirement in Arka', pl.target.panels === 8 && pl.panel === 'waaree-g12r' && pl.watt === 620 && pl.set === 'zam', pl);
+  ok('and the design holds the 8 panels offered', (await p.evaluate(() => RP.app.state.res.count)) === 8);
+  await flush();
+  const first = S.plans[pl.id];
+  ok('the plan is saved on the lead in Arka, version 1', !!first && first.version === 1 && first.lead_id === pl.lead.id && S.saves[0].base === 0, S.saves);
+  ok('with its summary for the lead page', first && first.summary.kwp > 0 && first.summary.panels > 0 && first.summary.customer === 'Surya Prakash' && first.summary.executive === 'Gaurav Sharma' && 'units' in first.summary && typeof first.summary.fits === 'boolean', first && first.summary);
+  ok('and the app that saved it', first && /^SuryaX /.test(first.app || ''), first && first.app);
+  await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'Gate on the left'; }, { keepPanels: true }));
+  await flush();
+  ok('a change is the next version, from the version before', S.plans[pl.id].version === 2 && S.saves[S.saves.length - 1].base === 1, S.saves);
+  let n0 = S.saves.length;
+  await flush();
+  await p.evaluate(() => RP.app.setTime(14.5)); await flush();
+  ok('no change, or only the sun\'s hour: no new version', S.saves.length === n0, S.saves.length - n0);
+  // no network: it waits on the phone, then goes by itself
+  await p.context().setOffline(true); await wait(200);
+  await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'Gate on the right'; }, { keepPanels: true }));
+  await flush();
+  ok('with no network the change waits on the phone', S.saves.length === n0 && (await p.evaluate(async () => (await RP.arka.state(RP.app.state.plan.id)).kind)) === 'wait');
+  await p.evaluate(() => RoofApp.back()); await wait(900);
+  const home = await p.evaluate(() => ({ note: (document.querySelector('#homeBody .nt') || {}).innerText || '', tag: [...document.querySelectorAll('#homeBody .plan .tg')].map((t) => t.textContent), sub: (document.querySelector('#homeBody .plan .s') || {}).textContent }));
+  ok('Home says the plan waits for the network', /waits for the network/.test(home.note) && home.tag.includes('Not sent') && /^AG1042/.test(home.sub), home);
+  await p.context().setOffline(false); await wait(2000);
+  const home2 = await p.evaluate(() => ({ note: (document.querySelector('#homeBody .nt') || {}).innerText || '', tag: [...document.querySelectorAll('#homeBody .plan .tg')].map((t) => t.textContent) }));
+  ok('back online it goes by itself', S.saves.length === n0 + 1 && S.plans[pl.id].plan.site.notes === 'Gate on the right' && !home2.note && !home2.tag.includes('Not sent'), { saves: S.saves.length - n0, home2 });
+  // another phone saved after this one: nothing is overwritten, both are kept
+  const other = JSON.parse(JSON.stringify(S.plans[pl.id]));
+  other.version += 1; other.plan.site.notes = 'Changed on the other phone'; other.updated_by = 'Rajkumar Chahar';
+  S.plans[pl.id] = other;
+  await p.locator('#homeBody .plan').first().click();
+  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 30000 }); await wait(800);
+  await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'Changed on this phone'; }, { keepPanels: true }));
+  await flush(); await wait(2500);
+  const both = await p.evaluate(async () => ({ open: RP.app.state.plan.id, notes: RP.app.state.plan.site.notes, list: (await RP.store.listPlans()).map((r) => r.id) }));
+  const onLead = Object.values(S.plans).filter((r) => r.lead_id === pl.lead.id);
+  const back = await p.evaluate((id) => RP.store.loadPlan(id).then((q) => q && q.site.notes), pl.id);
+  ok('another phone saved first: this phone\'s work becomes a second plan on the lead', both.open !== pl.id && both.notes === 'Changed on this phone' && onLead.length === 2 && S.plans[pl.id].plan.site.notes === 'Changed on the other phone', { both, onLead: onLead.map((r) => r.id + ' v' + r.version) });
+  ok('and the other phone\'s plan is on this phone under its own id', back === 'Changed on the other phone' && both.list.includes(pl.id) && both.list.includes(both.open), back);
+  await p.evaluate(() => RoofApp.back()); await wait(800);
+  // a plan only in Arka (a new phone, a reinstall): Plans in Arka brings it
+  // as another phone saved it: a plan of SuryaX with its panels placed, on the other lead
+  const sample = JSON.parse(JSON.stringify(S.plans[pl.id].plan));
+  sample.id = 'plan-20261201-arka1'; sample.lead = { id: S.leads[0].id, code: 'AG1043', name: 'Meena Gupta' }; sample.site.customer = 'Meena Gupta';
+  S.plans[sample.id] = { id: sample.id, lead_id: S.leads[0].id, version: 3, plan: sortKeys(sample), summary: S.plans[pl.id].summary, title: 'Meena Gupta', updated_at: new Date().toISOString(), updated_by: 'Rajkumar Chahar' };
+  await p.locator('#homeMenu').click(); await wait(400);
+  await p.locator('.sheet.in .c', { hasText: 'Plans in Arka' }).click(); await wait(900);
+  const rows = await p.locator('.sheet.in .c[data-plan]').evaluateAll((l) => l.map((e) => e.dataset.plan + '|' + e.innerText.replace(/\s+/g, ' ')));
+  ok('Plans in Arka lists the plans of his leads, and says which are on this phone', rows.length === 3 && rows.some((r) => r.startsWith('plan-20261201-arka1|') && !/On this phone/.test(r)) && rows.filter((r) => /On this phone/.test(r)).length === 2, rows);
+  await p.locator('.sheet.in .c[data-plan="plan-20261201-arka1"]').click();
+  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.plan && RP.app.state.plan.id === 'plan-20261201-arka1' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 30000 }); await wait(1200);
+  const got = await p.evaluate(() => ({ code: RP.app.state.plan.lead && RP.app.state.plan.lead.code, blocks: RP.app.state.plan.blocks.length }));
+  n0 = S.saves.length;
+  await flush();
+  ok('a plan from Arka opens on this phone, on its lead, and opening it makes no new version', got.code === 'AG1043' && got.blocks > 0 && S.saves.length === n0, { got, saves: S.saves.slice(n0) });
+  // a lead he no longer works: the save is refused, kept on the phone, and said
+  S.denied.push(S.leads[0].id);
+  await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'One more'; }, { keepPanels: true }));
+  await flush();
+  await p.evaluate(() => RoofApp.back()); await wait(900);
+  const bad = await p.evaluate(() => ({ note: (document.querySelector('#homeBody .nt') || {}).innerText || '', tags: [...document.querySelectorAll('#homeBody .plan .tg')].map((t) => t.textContent) }));
+  ok('a save Arka refuses stays on the phone and Home says so', /not saved in Arka/.test(bad.note) && bad.tags.includes('Not saved in Arka'), bad);
+  // switched off in Arka: back to the login screen, with the reason; the plans stay on the phone
+  S.staff.s1.use = false;
+  await p.evaluate(() => RP.arka.check()); await wait(900);
+  const off = await p.evaluate(async () => ({ screen: RP.app.state.screen, msg: document.querySelector('#login .lg-msg').innerText, plans: (await RP.store.listPlans()).length }));
+  ok('Use SuryaX switched off in Arka: the login screen, with the reason', off.screen === 'login' && /not switched on/.test(off.msg), off);
+  ok('and the plans stay on the phone', off.plans === 3, off.plans);
+  S.staff.s1.use = true;
+  await login('9811100001', 'Surya2026x');
+  ok('logged in again, the plans are there', (await screen()) === 'home' && (await p.locator('#homeBody .plan').count()) === 3);
+  // Log out from App settings
+  await p.locator('#homeMenu').click(); await wait(400);
+  await p.locator('.sheet.in .c', { hasText: 'App settings' }).click(); await wait(600);
+  ok('App settings show who is logged in', /Gaurav Sharma/.test(await p.locator('.sheet.in [data-part=account]').innerText()));
+  await p.locator('.sheet.in [data-part=account] .bt', { hasText: 'Log out' }).click(); await wait(500);
+  await p.locator('.sheet.in .bt', { hasText: /^Log out$/ }).last().click(); await wait(900);
+  ok('Log out: the login screen, no sheet left over it', (await screen()) === 'login' && (await p.locator('.sheet.in').count()) === 0 && !(await p.evaluate(() => RP.arka.me())));
+  // a demo link opens the sample site only
+  await p.goto(BASE + '?demo=1');
+  await p.waitForFunction(() => window.RP && RP.app && RP.app.state.res && !RP.app.state.busy && RP.app.state.res.count > 0, null, { timeout: 30000 });
+  ok('a demo link opens the sample site without a login', (await screen()) === 'edit');
+  await p.evaluate(() => RoofApp.back()); await wait(300); await p.evaluate(() => RoofApp.back()); await wait(900);
+  ok('and Back from it goes to the login screen, not to the plans', (await screen()) === 'login');
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['rest', rest], ['picture', picture], ['late', late]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');

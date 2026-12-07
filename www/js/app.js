@@ -58,47 +58,74 @@
   A.showHome = async function () {
     stopPlay();
     if (state.plan) await A.save(true);
-    state.screen = 'home';
     state.plan = null; state.res = null; state.sel = null;
-    $('home').hidden = false; $('edit').hidden = true;
+    // 6.0: with Arka's address in the build, nobody gets past the login screen without an Arka login
+    if (RP.arka.gate()) return RP.arka.showLogin();
+    state.screen = 'home';
+    $('home').hidden = false; $('edit').hidden = true; $('login').hidden = true;
     A.homeLogo();
+    await A.drawHome();
+    // the plan just left goes to Arka now, not in a minute
+    RP.arka.flush();
+  };
+  /* the list of plans on this phone; with the Arka login, each with its lead and a tag when it is
+     not in Arka yet */
+  A.drawHome = async function () {
     const list = await RP.store.listPlans();
-    const body = $('homeBody');
+    if (state.screen !== 'home') return;
+    const body = $('homeBody'), on = RP.arka.on();
     body.innerHTML = '';
-    if (!list.length) body.appendChild(h('div', { class: 'empty' }, h('b', { text: 'No plans on this phone yet' }), 'Make a plan at the site: the house as blocks, the neighbours around it, the panels on top. Everything stays on this phone until you share it.'));
-    else {
-      body.appendChild(h('div', { class: 'lbl', text: 'Plans on this phone' }));
-      const g = h('div', { class: 'g ii' });
-      for (const r of list) {
-        const when = new Date(r.updated);
-        const sub = [r.address || r.city, r.summary && r.summary.panels ? r.summary.panels + ' panels, ' + R.kwText(r.summary.kw) : null].filter(Boolean).join(' · ');
-        g.appendChild(h('div', { class: 'c plan', onclick: () => A.openPlan(r.id) },
-          h('span', { class: 'th', html: icon('house', 22) }),
-          h('div', { class: 'm' }, h('div', { class: 't', text: r.customer || 'No name yet' }), h('div', { class: 's', text: sub || 'Not finished' })),
-          h('div', { class: 'r' }, h('span', { class: 'small', text: when.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }), r.verified ? h('span', { class: 'tg ok', text: 'Verified' }) : null),
-          h('button', { class: 'ib', 'aria-label': 'More', html: icon('more', 20), onclick: (e) => { e.stopPropagation(); planRowMenu(r); } })));
-      }
-      body.appendChild(g);
+    const note = RP.arka.homeNote();
+    if (note) body.appendChild(note);
+    if (!list.length) {
+      body.appendChild(h('div', { class: 'empty' }, h('b', { text: 'No plans on this phone yet' }), on ? 'Pick the lead, then make the plan at the site. Each plan is kept on this phone and on its lead in Arka.' : 'Make a plan at the site: the house as blocks, the neighbours around it, the panels on top. Everything stays on this phone until you share it.'));
+      if (on) body.appendChild(h('div', { class: 'pad', style: { marginTop: '18px' } }, h('button', { class: 'bt tn bl', onclick: () => RP.arka.plansSheet() }, ic('cloud', 20), 'Bring my plans from Arka')));
+      return;
     }
+    body.appendChild(h('div', { class: 'lbl', text: 'Plans on this phone' }));
+    const g = h('div', { class: 'g ii' });
+    for (const r of list) {
+      const when = new Date(r.updated), sm = r.summary || {}, kw = sm.kwp != null ? sm.kwp : sm.kw;
+      const sub = [r.lead, r.address || r.city, sm.panels ? sm.panels + ' panels, ' + R.kwText(kw) : null].filter(Boolean).join(' · ');
+      g.appendChild(h('div', { class: 'c plan', data: { plan: r.id }, onclick: () => A.openPlan(r.id) },
+        h('span', { class: 'th', html: icon('house', 22) }),
+        h('div', { class: 'm' }, h('div', { class: 't', text: r.customer || 'No name yet' }), h('div', { class: 's', text: sub || 'Not finished' })),
+        h('div', { class: 'r' }, h('span', { class: 'small', text: when.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }), RP.arka.rowTag(r) || (r.verified ? h('span', { class: 'tg ok', text: 'Verified' }) : null)),
+        h('button', { class: 'ib', 'aria-label': 'More', html: icon('more', 20), onclick: (e) => { e.stopPropagation(); planRowMenu(r); } })));
+    }
+    body.appendChild(g);
   };
   function planRowMenu(r) {
-    pick({ title: r.customer || 'This plan', options: [
+    const on = RP.arka.on(), why = RP.arka.rowErr(r.id);
+    pick({ title: r.customer || 'This plan', sub: why ? 'Not saved in Arka: ' + why + '.' : null, options: [
       { label: 'Open', icon: 'chev', value: 'open' },
+      on && !r.lead ? { label: 'Link to a lead in Arka', icon: 'link', value: 'link' } : null,
+      on && why ? { label: 'Send to Arka again', icon: 'cloud', value: 'retry' } : null,
       { label: 'Make a copy', icon: 'copy', value: 'copy' },
       { label: 'Share the plan file', icon: 'file', value: 'file' },
       { label: 'Delete', icon: 'trash', value: 'del', danger: true },
-    ], onPick: async (v) => {
+    ].filter(Boolean), onPick: async (v) => {
       if (v === 'open') A.openPlan(r.id);
-      if (v === 'copy') { const p = await RP.store.loadPlan(r.id); p.id = PL.newPlan(A.S).id; p.site.customer = (p.site.customer || 'Plan') + ' (copy)'; p.updated = new Date().toISOString(); await RP.store.savePlan(p); A.showHome(); }
+      if (v === 'link') { await A.openPlan(r.id); RP.arka.pickLead({ title: 'Pick the lead', onPick: (l) => RP.arka.link(l) }); }
+      if (v === 'retry') RP.arka.retry(r.id);
+      if (v === 'copy') { const p = await RP.store.loadPlan(r.id); p.id = PL.newPlan(A.S).id; p.site.customer = (p.site.customer || 'Plan') + ' (copy)'; p.updated = new Date().toISOString(); await RP.store.savePlan(p); await RP.arka.saved(p); A.showHome(); }
       if (v === 'file') { const p = await RP.store.loadPlan(r.id); RP.share.planFile(p); }
-      if (v === 'del' && (await confirm({ title: 'Delete this plan?', text: (r.customer || 'This plan') + ' goes from this phone. Share its file first if it is needed.', yes: 'Delete', danger: true }))) { await RP.store.deletePlan(r.id); A.showHome(); }
+      if (v === 'del') {
+        const text = (await RP.arka.deleteText(r.id)) || (r.customer || 'This plan') + ' goes from this phone. Share its file first if it is needed.';
+        if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { await RP.store.deletePlan(r.id); await RP.arka.forget(r.id); A.showHome(); }
+      }
     } });
   }
 
   /* ---------- a new plan ---------- */
-  A.newPlanSheet = function () {
-    const f = { customer: '', mobile: '', address: '', l: 9000, w: 12000, floors: 2, faces: null };
-    const s = sheet({ title: 'New plan', sub: 'The house starts as one block. Shape it and add the rest on the site.', tall: true, content: (api) => {
+  /* New plan. With the Arka login the lead comes first (o.lead: picked; o.free: started without a
+     lead); its name, phone, address, floors and the size asked fill the form. */
+  A.newPlanSheet = function (o) {
+    o = o && typeof o === 'object' && !(typeof Event !== 'undefined' && o instanceof Event) ? o : {};
+    if (RP.arka.on() && !o.lead && !o.free) return RP.arka.newPlan();
+    const L = o.lead || null, pre = L ? RP.arka.form(L) : {};
+    const f = { customer: pre.customer || '', mobile: pre.mobile || '', address: pre.address || '', l: 9000, w: 12000, floors: pre.floors || 2, faces: null, kw: pre.kw || null };
+    const s = sheet({ title: 'New plan', sub: L ? 'For the lead ' + (L.code || '') + ' in Arka. The house starts as one block.' : 'The house starts as one block. Shape it and add the rest on the site.', tall: true, content: (api) => {
       const inp = (key, label, type, ph) => h('div', { class: 'field' }, h('label', { text: label }), h('input', { class: 'inp', type: type || 'text', placeholder: ph || '', value: f[key], oninput: (e) => { f[key] = e.target.value; } }));
       const size = h('div', { class: 'wg two' });
       const drawSize = () => {
@@ -114,6 +141,9 @@
       const drawFc = () => { fc.innerHTML = ''; [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]].forEach(([l, d]) => fc.appendChild(h('button', { class: 'chip' + (f.faces === d ? ' on' : ''), text: l, onclick: () => { f.faces = f.faces === d ? null : d; drawFc(); } }))); };
       drawFc();
       return [
+        L ? h('div', { class: 'g', style: { marginBottom: '14px' } }, h('div', { class: 'c', data: { lead: L.code || '' } }, h('span', { class: 'it soft', html: icon('user', 18) }),
+          h('div', { class: 'm' }, h('div', { class: 't', text: [L.code, L.name].filter(Boolean).join(' · ') }), h('div', { class: 's', text: 'Lead in Arka' + (pre.asked ? ', ' + pre.asked + ' asked' : '') })),
+          h('button', { class: 'bt pl', text: 'Change', onclick: () => { api.close(); RP.arka.newPlan(); } }))) : null,
         inp('customer', 'Customer name', 'text', 'Name'),
         inp('mobile', 'Mobile', 'tel', '10 digits'),
         inp('address', 'Address or area', 'text', 'Area, city'),
@@ -122,16 +152,19 @@
         h('div', { class: 'lbl', text: 'House facing (front)' }), fc,
         h('p', { class: 'hint', text: 'Approximate is fine. Set exact degrees later on the house card.' }),
         h('div', { class: 'acts pad', style: { marginTop: '16px' } },
-          h('button', { class: 'bt f bl', text: 'Start', onclick: () => { api.close(); A.newPlan(f); } }),
-          h('button', { class: 'bt tn bl', onclick: () => { api.close(); A.newPlan(f, { draw: true }); } }, ic('ruler', 20), 'Start with a custom outline'),
-          h('button', { class: 'bt tn bl', onclick: () => { api.close(); A.newPlan(f, { picture: true }); } }, ic('image', 20), 'Start from a map picture')),
+          h('button', { class: 'bt f bl', text: 'Start', onclick: () => { api.close(); A.newPlan(f, { lead: L }); } }),
+          h('button', { class: 'bt tn bl', onclick: () => { api.close(); A.newPlan(f, { draw: true, lead: L }); } }, ic('ruler', 20), 'Start with a custom outline'),
+          h('button', { class: 'bt tn bl', onclick: () => { api.close(); A.newPlan(f, { picture: true, lead: L }); } }, ic('image', 20), 'Start from a map picture')),
       ];
     } });
     return s;
   };
   A.newPlan = async function (f, o) {
-    const p = PL.newPlan(A.S, { customer: f.customer, mobile: f.mobile, address: f.address, l: f.l, w: f.w, floors: f.floors, measured: !!f.m, faces: f.faces });
-    p.site.executive = A.S.executive || '';
+    const p = PL.newPlan(A.S, { customer: f.customer, mobile: f.mobile, address: f.address, l: f.l, w: f.w, floors: f.floors, measured: !!f.m, faces: f.faces, target: f.kw ? { kw: f.kw } : undefined });
+    // Prepared by: the person logged in (6.0), else Your name of App settings
+    const me = RP.arka.me();
+    p.site.executive = (me && me.name) || A.S.executive || '';
+    if (o && o.lead) RP.arka.apply(p, o.lead);
     await RP.store.savePlan(p);
     await A.openPlan(p.id);
     if (o && o.picture) RP.picture.choose();
@@ -151,7 +184,7 @@
     PL.normalise(p, A.S);
     state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false;
     state.screen = 'edit';
-    $('home').hidden = true; $('edit').hidden = false;
+    $('home').hidden = true; $('edit').hidden = false; $('login').hidden = true;
     if (!SC.ok) {
       SC.init($('view'));
       SC.quality(A.S.quality);
@@ -203,10 +236,14 @@
     clearTimeout(state.saveTimer);
     const p = state.plan;
     if (!p) return Promise.resolve();
-    // the summary for the list of plans goes with the saved copy, not into the plan being worked on
+    // the summary for the list of plans and for Arka goes with the saved copy, not into the plan being
+    // worked on; a plan on a lead then goes into the outbox for Arka
     const go = () => {
       const r = state.res;
-      return RP.store.savePlan(r ? Object.assign({}, p, { summary: { kw: Math.round(r.kwp * 100) / 100, panels: r.count } }) : p);
+      let sm = null;
+      if (r) { try { sm = RP.doc.summary(p, r); } catch (e) { sm = { kwp: Math.round(r.kwp * 100) / 100, panels: r.count }; } }
+      const copy = sm ? Object.assign({}, p, { summary: sm }) : p;
+      return RP.store.savePlan(copy).then(() => RP.arka.saved(copy));
     };
     if (now) return go();
     state.saveTimer = setTimeout(go, 700);
@@ -298,6 +335,8 @@
     try { R.shadeOf(state.plan, A.S, res); } catch (e) { console.log('ROOFAPP error shade ' + (e && e.stack)); return; }
     if (state.score) SC.build(res, state.plan, sceneOpts(res));
     A.redraw();
+    // the units a year and the sun score are in the summary Arka keeps
+    if (state.plan.lead) A.save();
   };
   A.rebuild = function () { if (state.res) SC.build(state.res, state.plan, sceneOpts(state.res)); RP.edit.refresh(); };
 
@@ -418,7 +457,7 @@
 
   A.init = function () {
     $('newPlan').append(ic('plus', 22), 'New plan');
-    $('newPlan').onclick = A.newPlanSheet;
+    $('newPlan').onclick = () => A.newPlanSheet();
     $('homeMenu').innerHTML = icon('more', 22);
     $('homeMenu').onclick = () => RP.share.homeMenu();
     $('btnBack').innerHTML = icon('back', 24);

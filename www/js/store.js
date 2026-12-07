@@ -48,6 +48,7 @@
   const row = (p) => ({
     id: p.id, customer: p.site.customer || '', address: p.site.address || '', mobile: p.site.mobile || '', city: p.site.city || '',
     summary: p.summary || null, updated: p.updated, verified: !!(p.verify && p.verify.done),
+    lead: p.lead && p.lead.code ? p.lead.code : '',
   });
 
   RP.store = {
@@ -71,7 +72,12 @@
       const p = mem.plans.get(id) || (await this.loadPlan(id));
       mem.plans.delete(id);
       await tx('plans', 'readwrite', (s) => (s ? s.delete(id) : null));
-      if (p && p.picture && p.picture.key) await this.deletePic(p.picture.key);
+      // the roof picture goes too, unless another plan (a copy) still lies on it
+      const key = p && p.picture && p.picture.key;
+      if (key) {
+        const all = (await tx('plans', 'readonly', (s) => (s ? s.getAll() : null))) || Array.from(mem.plans.values());
+        if (!all.some((q) => q && q.picture && q.picture.key === key)) await this.deletePic(key);
+      }
       return true;
     },
     async putPic(key, blob) {

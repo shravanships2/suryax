@@ -1,6 +1,15 @@
 # SuryaX and Arka: one record from the lead to the PO
 
-A solution, **not built**. Bharat asked on 7 Dec 2026 (3:43 am) for the ST Green ID to come from the
+**Status, 7 Dec 2026.** Steps A and B are built (part 1 of the three parts he asked for at 5:16 am): Arka's
+database has `roof_plans` and the SuryaX functions (ark repository, migration
+`20261207100000_suryax_roof_plans.sql`, applied to `arka-test`), and SuryaX 6.0 logs in with the Arka login,
+makes plans for leads and keeps them in Arka with an outbox. His answers changed four points of this plan:
+the app opens only with an Arka login that has Use SuryaX (section 5); Arka keeps the plan only, no PDF,
+for now (section 3); no organisations; the company settings in Arka (`settings.suryax`) are not built.
+Still to come: part 2 (the Roof design card in Arka), part 3 (SuryaX 6.1: the folder, the video), step D
+(the Order). `CLAUDE.md`, sections 5 and 12, has the detail.
+
+A solution, written before the build. Bharat asked on 7 Dec 2026 (3:43 am) for the ST Green ID to come from the
 lead in Arka, for every plan to be kept in Arka's database and on the phone, for the files to survive a
 reinstall, for the PO's final details to be kept in one place, and for SuryaX to have a repository of its
 own. This document is the plan. Nothing in Arka is changed until he says yes, and the Arka parts are built
@@ -93,8 +102,9 @@ Order without its prices (quotes are already hidden from them).
   person logged in (the accounts item of 6 Dec).
 - Offline as today. Saves wait in an outbox and go when there is a network, as in Arka. The lead's facts
   are kept on the phone when the plan is made.
-- SuryaX keeps working with no login (the sample, a quick check, a demo). That also keeps it sellable to
-  other installers later, with their own database.
+- ~~SuryaX keeps working with no login.~~ Changed by him (7 Dec, 5:04 am): "only then they can use this
+  app". SuryaX opens only with an Arka login that has the right Use SuryaX. A plan without a lead is still
+  possible after the login (a quick check); it stays on the phone until linked.
 
 ## 6. Arka's screens (built in Arka)
 
@@ -115,16 +125,17 @@ Order without its prices (quotes are already hidden from them).
   the password manager). With any other key a phone must uninstall SuryaX first, and today that deletes
   every plan on it. Until the two secrets are added, the new repository builds and tests but makes no
   release.
-- For the database link, later: `ARKA_SUPABASE_URL` and `ARKA_SUPABASE_ANON_KEY` as secrets of the new
-  repository (the public client key; the rights are in the database).
+- For the database link: `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` as secrets of the new repository,
+  the same two as Arka's build (the public client key; the rights are in the database). The build also
+  reads `ARKA_SUPABASE_URL` and `ARKA_SUPABASE_ANON_KEY`. Without them nothing is released.
 
 ## 8. Build order
 
 | Step | What | Where |
 |---|---|---|
 | 5.5 (built) | App settings apart, the points and the tables of page 2, the logo | SuryaX |
-| A | The roof plan tables and functions, the leads lookup, `settings.suryax`, tests | Arka's database |
-| B | SuryaX 6.0: login, New plan from a lead, saving to Arka with the outbox, company settings from Arka, the chosen folder | SuryaX |
+| A (built 7 Dec, without `settings.suryax` and without versions as rows: one row per plan with its version number) | The roof plan tables and functions, the leads lookup, `settings.suryax`, tests | Arka's database |
+| B (built 7 Dec as 6.0, without the company settings from Arka; the chosen folder moves to 6.1) | SuryaX 6.0: login, New plan from a lead, saving to Arka with the outbox, company settings from Arka, the chosen folder | SuryaX |
 | C | The Roof design card on the lead page and in the quote | Arka app |
 | D | The Order: tables, Won, the Order screen, revisions; then the paper PO design | Arka database and app |
 

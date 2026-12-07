@@ -11,8 +11,11 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **5.5.1** (7 Dec 2026). Repository `shravanships2/suryax`, branch `main`. Next: 6.0, the link
-to Arka's database (`docs/arka-link-solution.md`).
+Version now: **6.0.0** (7 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+the Arka login and keeps its plans on Arka's leads (section 5, "Arka"). Next, as Bharat split the work on
+7 Dec (05:16): part 2, the Roof design card on Arka's lead page (in Arka's repository); part 3, SuryaX 6.1
+(the SuryaX folder on the phone that survives a reinstall, the video, the PDF and the video shared
+together). Section 12.
 
 ## 1. What it is
 
@@ -28,6 +31,8 @@ customer experience must beat SolarSquare at every stage. For this app that mean
 2. The model looks like what will be built: the real steel, real heights, real shadows.
 3. The app says before anyone promises a size whether it fits, with the reason and the mm.
 4. The customer gets a design document better than SolarSquare's: every view, to scale, with shade shown.
+5. (6.0) One record: each plan belongs to a lead of Arka, is made by a person with an Arka login, and is
+   kept in Arka's database as well as on the phone.
 
 The app's name is **SuryaX: Solar Roof Planner** (7 Dec 2026). For now no screen of the app shows the name
 (section 10, 7 Dec 00:20). It appears under the icon on the phone ("SuryaX"), in the one credit line on
@@ -62,10 +67,11 @@ admin: he makes the accounts, nobody else.
 | What | Where |
 |---|---|
 | Source | GitHub **`shravanships2/suryax`**, branch `main` (private). Until 5.5.0 the code was in `shravanships2/ark`, branch `roof-planner`, folder `roof/`, now frozen. Arka, ST Green's CRM, is the `ark` repository: SuryaX's tables and functions in Arka's database are made there (`supabase/migrations`), by Arka's rules. |
-| Build | `.github/workflows/suryax.yml` (workflow "SuryaX"), runs on every push to `main` except Markdown, `docs/` and `design/`: engine tests, finger tests, Android build, release, emulator pictures. `ROOF_VERSION` in that file is the version. The build number is the run number plus 100 (Android updates only to a higher number; the last build from `ark` was 25). A commit message with `[skip ci]` builds nothing. Secrets of the repository: `ARKA_KEYSTORE_BASE64` and `ARKA_KEY_PASSWORD` (the ST Green signing key, the same as Arka's: without them nothing is released). |
+| Build | `.github/workflows/suryax.yml` (workflow "SuryaX"), runs on every push to `main` except Markdown, `docs/` and `design/`: engine tests, finger tests, Android build, release, emulator pictures. `ROOF_VERSION` in that file is the version. The build number is the run number plus 100 (Android updates only to a higher number; the last build from `ark` was 25). A commit message with `[skip ci]` builds nothing. Secrets of the repository: `ARKA_KEYSTORE_BASE64` and `ARKA_KEY_PASSWORD` (the ST Green signing key, the same as Arka's), and from 6.0 `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (Arka's database address and its publishable key, the same as Arka's build; `ARKA_SUPABASE_URL` and `ARKA_SUPABASE_ANON_KEY` are read too). Without all four nothing is released (a warning on the run says which). The build also tries the link first (the login server answers to the key, the SuryaX functions are in the database) and releases nothing if it fails: a wrong link would keep everyone out. This session cannot read the secrets: the run's warnings tell. |
+| Arka's side | The ark repository: `supabase/migrations/20261207100000_suryax_roof_plans.sql` (request R94 of Arka's log: the right `suryax.use`, the table `roof_plans`, the functions `suryax_me`, `suryax_leads`, `suryax_lead`, `roof_plan_save`, `roof_plan_get`, `roof_plans_mine`), described in Arka's `supabase/SCHEMA.md`, "SuryaX on the leads", tested in `supabase/tests/run.mjs`. Applied to `arka-test` on 7 Dec 2026 (Database workflow, run 47718856279). Arka has no live use yet: everything runs on `arka-test`. |
 | Test build | Releases page of `suryax`, **SuryaX (phone): latest test build** (tag `test-latest`), file `suryax-android.apk`. Bharat downloads it there himself. Builds up to 5.5.0: the `ark` repository's release `roof-test-latest`. |
 | Emulator pictures | Branch `shots`, from the screens listed in `tools/screens.txt`. |
-| Design docs | `docs/arka-link-solution.md` (7 Dec 2026, not built: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). |
+| Design docs | `docs/arka-link-solution.md` (7 Dec 2026: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own; steps A and B built in 6.0, section 8 there), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). |
 | Page for the owner | Claude artifact "Roof Planner Structures", https://claude.ai/artifact/12s3wQ2eVUP9URrX5iZ8Wq |
 | Design canvas of the PDF | Claude artifact "Design PDF: proposed new layout", https://claude.ai/artifact/Vhdf3bQL9jNR6vyBQ98AFe: the 11 pages as proposed on 6 and 7 Dec, and the SuryaX logo concepts that were dropped on 7 Dec. The app now makes these pages itself. |
 | Design files | `design/`: the ST Green logo, S7 Sketch Stack (`stg-logo.svg`; `stg-logo-with-line.svg` with the SOLAR ENERGY line; `stg-logo-white.svg` for dark), taken from the Claude canvas "ST Green Logo Concepts", https://claude.ai/artifact/4CEmQVaz98UVBvcevFZk7H, board `SunlitS7`. The app icon: `app-icon.py` draws it (every Android size, the 128 px copy in `www/img/`, and the SVG copies `app-icon.svg`, `app-icon-foreground.svg`, `app-icon-background.svg`). The app's own copy of the logo is `www/img/stg-logo.svg`. |
@@ -80,13 +86,18 @@ English only, plain and short.
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
 node --test test/*.test.js      # engine tests (81)
 node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 8 minutes
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera rest picture late
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera rest picture late arka
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
 with `NODE_PATH=/opt/node-tools/node_modules` in front.
 
-`index.html?demo=1` opens the sample site. More on the link (see `www/js/main.js`): `&tab=solar`,
+On a computer the app opens without a login: `www/js/config.js` is empty in the repository (the build
+writes Arka's address into it). The flow `arka` of the finger tests runs the app against a fake Arka
+(the same paths, bodies and refusals as the migration; keep the two in step).
+
+`index.html?demo=1` opens the sample site, with no login even in a build linked to Arka (the emulator's
+pictures need it); Back from it goes to the login screen, never to the plans. More on the link (see `www/js/main.js`): `&tab=solar`,
 `&sel=t:1`, `&sel=b:mumty`, `&view=top`, `&kw=6`, `&example=tight` (a guide example in place of the sample),
 `&sheet=doc|details|guide|guide-tight|fits|sets|kit|panels|structure|panel|add`,
 `&sheet=settings` (App settings; or `settings-company`, `settings-pdf`, `settings-equip`, `settings-place`,
@@ -110,20 +121,63 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.2.0 | Sets joined by their purlins (6 kW as two 3 kW sets on one table), tree shapes and leaves, mobile tower and overhead tank with partial shade, the design document (11 pages, preview, PDF), project details, the guide with five worked examples, this file. |
 | 5.3.0 | The best view worked out by the app (opening a plan, Fit, Play, every 3D picture of the document); the document's pictures no longer follow the screen; a worker figure for scale (document and Steel view); better 3D models; empty places in the middle of a set by default (Settings, Panel layout). |
 | 5.4.0 | The name **SuryaX: Solar Roof Planner** (under the icon, on the PDF's credit, the release; not on the app's screens). The app icon redrawn in the Sunlit finish. The ST Green logo on Home and at the head of every PDF page. The design PDF reworked: page 2 with every row of SolarSquare's page and numbered additional notes, true plan top views, "Structure layout plan", plain signature boxes, the credit on page 1 only, no tag line, nothing repeated on every page. Settings in six parts; the approval page in the PDF, as a separate PDF or left out; the additional notes edited as a list. Top is a flat plan. Floors to G+5. 6 kW of 600 W and up on one 5 kW set. Empty places in the middle of the front row by default. |
-| 5.5.1 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 5.5.0 | **App settings** apart from the plan: on Home only, in seven parts, Company first, with the company's own logo (a picture from the phone); a plan holds only its Project details (the Share tab and the plan menu have no settings). Page 2 of the PDF as SolarSquare's page: boxed tables with their row names (ST Green Id in place of SolarSquare Id), the charges under "In Rupees/-", "Additional Note" with SolarSquare's points 1, 3 and 5 word for word as the default, the cable table. The 5.4 icon approved. |
+| 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
+| 6.0.0 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first, Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 
 ## 5. The app, feature by feature
 
 Four tabs under the 3D view: **Build, Solar, Sun, Share**. A tap picks a block or table and its card
 replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every change is saved on the phone.
 
+### Arka (6.0, `arka.js`)
+- **Log in** (a screen of its own before Home): phone number and password of the person's Arka login
+  (`<phone>@staff.stgreenenergy.in`, as Arka). Only a login whose person has **Use SuryaX** switched on in
+  Arka (People, the person, the right `suryax.use`) gets in; others are told why. A temporary password
+  (made by Shravan) is changed first: **Choose your password** (at least 8 characters; it is also the
+  Arka password). **Forgot password?** sends Arka's request to Shravan (`ask_password_reset`). The login
+  stays on the phone: the app works on a roof with no network. Each start and every return to the app
+  (at most every 10 minutes) checks the login; switched off in Arka, the app goes back to the login
+  screen with the reason, and the plans stay on the phone. **Log out** is in App settings.
+- **New plan** first lists the person's leads in Arka (**today's visits first**, with the visit time;
+  search by code, name or phone). The list, and the facts of today's visits, are kept on the phone, so a
+  lead can be picked with no network ("Your leads as on ..."). A lead that already has plans in Arka
+  offers them first ("Open the plan saved ..."), then **Make a new plan**. The New plan form is filled
+  from the lead: name, mobile, address, floors (Arka's floors read as storeys: 3 is G+2), and its newest
+  requirement: the panel model when one of the Panel models has the requirement's make and watt, then
+  the number of panels it offers (8 × 620 W stays 8 panels, not 5 kW worked out again), else its kW;
+  and the steel (hot dip or ZAM). **Start without a lead** stays possible (a quick check):
+  such a plan stays on the phone only until it is linked.
+- The plan carries its lead (`plan.lead`): the **ST Green ID** is the lead code (page 1 and 2 of the
+  PDF; Project details shows it, not typed). Prepared by is the person logged in.
+- **Keeping it in Arka**: every save on the phone puts a plan on a lead in the outbox; it goes to Arka
+  at most 15 seconds after the first change, at once when the plan is left (Home), when the app goes to
+  the background, when the network comes back, and every minute while something waits. The plan on the
+  screen goes once its panels are placed and its shade counted (so the summary is whole). A new
+  version is made only by a change to the plan: not by opening it, not by the sun's hour on the screen.
+  With no network it waits: Home says "1 plan waits for the network" and the plan's tag is **Not sent**.
+- **Two phones**: a save from an older version is refused by Arka (`stale_version`); nothing is
+  overwritten. This phone's work becomes a second plan on the same lead (the plan on the screen takes
+  the new id), and the other phone's plan comes back under its own id. A message says so.
+- **Refused** (not this person's lead any more, too big): the plan stays on the phone, tag **Not saved
+  in Arka**, Home says so, the plan's menu says why and offers **Send to Arka again**.
+- **Plans in Arka** (Home, Menu; and on an empty Home, **Bring my plans from Arka**): the plans of the
+  person's leads, "On this phone" or "Newer in Arka"; a tap brings one and opens it, **Bring all** brings
+  the rest (after a reinstall or on a new phone).
+- **Lead in Arka** (the plan's menu): the lead, where the plan stands ("Saved in Arka, version 3, ..."),
+  Send to Arka now, Change the lead (a plan already in Arka on another lead stays there; this phone's
+  plan goes to the new lead as a plan of its own). On Home a plan with no lead has the tag **No lead**
+  and its menu **Link to a lead in Arka**.
+- Deleting a plan deletes it on the phone only; the question says whether Arka keeps it.
+- Without Arka's address in the build (a computer, the tests) none of this shows and the app opens
+  without a login, as in 5.5 (App settings then keep "Your name").
+
 ### Home and New plan
 - The company's logo at the top (5.4: no app name; 5.5: the logo of App settings, Company, else the ST
-  Green logo). List of plans. Menu: How to use, Import a plan file, **App settings**, Open the sample site,
-  Check this phone.
-- New plan: house size (or "Start with a custom outline", or from a map picture), floors **G to G+5**
-  (5.4), house facing.
+  Green logo). List of plans (6.0: each with its lead code, and a tag when it is not in Arka). Menu: Plans
+  in Arka (6.0), How to use, Import a plan file, **App settings**, Open the sample site, Check this phone.
+- New plan (6.0: after the lead, above): house size (or "Start with a custom outline", or from a map
+  picture), floors **G to G+5** (5.4), house facing.
 
 ### Build
 - **Add**: House (Floor, Part floor, Room, Mumty, Wall, Chajja, Balcony), On the roof (Duct, Tank, Tank on
@@ -189,8 +243,8 @@ replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every ch
 - **Design PDF** (5.2): the design document, section 7. Preview of every page, then Share PDF. With the
   setting "Separate PDF" the approval sheet follows the pages in the preview with its own button,
   **Share the approval sheet** (file `<customer>-approval-sheet.pdf`).
-- **Project details** (5.2; 5.5: "This customer only"): ST Green ID (the lead code in Arka, typed until
-  the link to Arka is built), Inverter location, Payment type, Excess cable consumption, Offering type,
+- **Project details** (5.2; 5.5: "This customer only"): ST Green ID (6.0: the code of the plan's lead,
+  shown, not typed; typed only on a plan without a lead), Inverter location, Payment type, Excess cable consumption, Offering type,
   additional charges (extra cable cost, inverter location charge, convenience fees), cable and conduit
   lengths (DC, AC, LA, Earthing, Conduit), notes, what the customer will arrange. Kept on the plan as
   `plan.doc`. Also on the plan menu (top right).
@@ -222,6 +276,9 @@ Shravan Chaudhary". `RP.share.settings(part)` opens one part directly.
 | **Sun and generation** | Units per kW per year (1,500), shade check hours on 21 December (9 to 3). |
 | **This phone** | Feet with mm, eye height, 3D quality. |
 
+With the Arka login (6.0) "Your name" gives way to the person logged in (name and phone from Arka) and
+**Log out**.
+
 Saved settings are moved to new defaults by `loadSettings` in `app.js` (settings version 7: empty places
 from the back row to the front row, the old Standard notes become the points, the tag line field is gone;
 version 8: a list of points still exactly as drafted for 5.4 is dropped, so the 5.5 default shows).
@@ -238,11 +295,18 @@ plan = { v: 5, id, site: { customer, mobile, address, faces, executive, notes },
   tables: [{ id, ours, on, cx, cy, az, size ('2x3' or '2x3+2x3'), skip: [places], civil } | cut: rows, cols, front, back],
   solar: { target: { kw } | { panels } | null, panel, watt, L, W, T, structure: { kind, set, civil }, kit, sets, mode },
   doc: { id, inverter, payment, excess, offering, chCable, chInverter, chFee, dc, ac, la, earth, conduit, notes, must },
-  view: { day, time } }
+  view: { day, time },
+  lead: { id (Arka's lead uuid), code (AG1042), name } }   // 6.0; none for a plan without a lead
 ```
+The copy saved on the phone also holds `summary` (6.0: `RP.doc.summary`, the keys of Arka's
+`roof_plans.summary`: `kwp, panels, panel, structure, sets, tilt, faces, low_mm, high_mm, fits, overhang,
+units, score, customer, executive`). The phone's key store holds the Arka state: `arka.session` (the
+login), `arka.sync` (per plan: in the outbox, the version Arka has, what was sent, a refusal),
+`arka.leads` and `arka.lead.<id>` (the leads for no network), `arka.phone` (the last phone number).
 `plan.world()` stacks the blocks (`W.list`, `W.house`, `W.by`), `solar.build()` makes the tables with their
 fit, `report.evaluate()` gives `res` (tables, count, kWp, issues), `report.shadeOf()` adds the shade and units.
-A new plan takes "Your name" of Settings as its executive; the sample plan has none of its own.
+A new plan takes the person logged in as its executive (6.0), else "Your name" of Settings; the sample
+plan has none of its own.
 
 ### The kit (`kit.js`), from the supplier's drawings
 - One frame: front column 1,800, back column 2,400, standing 2,732 apart; rafter 4,000 (600 past the front
@@ -313,7 +377,7 @@ per table.
 Modelled on SolarSquare's 3D design document in what it shows, in our own design. A4 upright, 11 pages
 (10 when the approval page is left out or made a separate PDF):
 
-1. **Design summary**: 3D picture, customer, address, the ST Green ID (when typed), date, Prepared by
+1. **Design summary**: 3D picture, customer, address, the ST Green ID (6.0: the lead code; else as typed), date, Prepared by
    (the plan's executive), six tiles (system size, panels, tilt and facing, sun score, units a year*, panel height),
    structure, the estimate note. Above the footer rule the **one credit line** of the document: on the
    left the app's icon (36 px), "SuryaX" and "Solar Roof Planner"; on the right "Developed by Shravan
@@ -385,7 +449,8 @@ drawn to scale under the panels in the side drawing, behind the frame, with its 
 | `www/js/app.js`, `edit.js` | State, undo, flow, settings and their migration; fingers on the view. |
 | `www/js/build.js`, `solarui.js`, `sunui.js`, `share.js` | The four tabs and the cards; App settings in parts (`share.js`). |
 | `www/js/draw.js`, `kitui.js`, `doc.js`, `guide.js` | Draw; App settings for panels and kit; the design document, Project details, the Company sheet with the logo, additional notes; the guide. |
-| `docs/arka-link-solution.md` | The plan for SuryaX on Arka's database and the Order (PO), not built. |
+| `docs/arka-link-solution.md` | The plan for SuryaX on Arka's database and the Order (PO); steps A and B built (6.0). |
+| `www/js/arka.js`, `www/js/config.js` | 6.0: the login, the leads, the outbox to Arka, Plans in Arka, Lead in Arka; `config.js` is Arka's address, empty in the repository, written by `tools/build.mjs` from the secrets. |
 | `www/js/picture.js`, `tools.js`, `ui.js`, `store.js`, `main.js`, `v4/` | Map picture and Trace, measuring, sheets and number pad, storage, start-up and demo links, old plan reader. |
 | `android/` | A small Android app showing `www/` with camera, file picker, sharing (`RoofNative.shareFile`). No libraries. Label under the icon: "SuryaX". Application id `in.stgreenenergy.roofplanner` (kept: a new id would install as a second app). |
 | `design/` | The ST Green logo files and the app icon's drawing (`app-icon.py`). |
@@ -397,7 +462,9 @@ Fit check, margin, set, joined, Panel models, Equipment, Clearances, overhang, A
 Rotate 180°, Existing panels, House facing, Per wall, Projection, Column positions, Design PDF, Project
 details, Empty places on a set, Panels and structure, Placing the panels, Additional notes, Notes and
 approval page, Structure layout plan, Design done by, Client signature, Share the approval sheet, App
-settings, Company, ST Green ID. On page 2 SolarSquare's own row names (Client Name, Overhang Possibility,
+settings, Company, ST Green ID. 6.0: Log in, Choose your password, Forgot password?, Pick the lead, Lead
+in Arka, Plans in Arka, Start without a lead, Not sent, Not saved in Arka, Send to Arka now, Use SuryaX
+(the right in Arka). On page 2 SolarSquare's own row names (Client Name, Overhang Possibility,
 Additional Note and the rest). For the Arka link: Requirement, Quote, Roof design, Order (printed as the
 PO), Order specification, Order revision, Job. Not: what fits, play, table size, panels we fit, glass,
 place again, leave out, their panels, TSM view, Settings inside a plan.
@@ -451,6 +518,12 @@ place again, leave out, their panels, TSM view, Settings inside a plan.
 | 7 Dec, 03:43 | "for additional note keep point no.1 from solar square, point 3 and point 5 for now exact word to word and no blanks and all just like them and the table like them exactly": the three points word for word as the default; page 2's tables as theirs. The additional notes are changed in App settings, not per lead. |
 | 7 Dec, 03:43 | "keep this logo you made right now 5.4 logo": the 5.4 app icon is approved. |
 | 7 Dec, 03:43 | "for st green id it will fetch from the lead page of crm app arka from it's database", "this plan will be attached in our arka crm", "the app saves the plans on the phone too along with database", exported videos only on the phone in a chosen folder that a reinstall finds again, the PO's final details kept in one place with a proper term, "make a github repo for this app and use the arka database". Answered with a solution, not built: `docs/arka-link-solution.md`. The paper format (like SolarSquare's site assessment form) comes later. |
+| 7 Dec, 04:56 | "done with the repo and keys yeah connect the plan with the lead lets not do the org thing for now just let it be for st green only for now. and i can download the apk from the releases directly": SuryaX works on Arka's leads, for ST Green only (no organisations). APKs are not sent in chat. |
+| 7 Dec, 04:56 | His answers: the lead page in Arka shows the design ("their pdf or the link idk whatever is best"); "for now only the plan we'll see about pdf later coz i think it's taking space": Arka keeps the plan only, no PDF; "save the plans on the phone which have suryax, not arka, arka will fetch from database the plan but the suryax saves the video pdf and plans as a backup in the phone in a particular path that doesn't get deleted when the app is uninstalled". |
+| 7 Dec, 05:04 | "i'll be the admin of this app ... ill add the employees by making their account for them only then they can use this app", later a Windows version: the app opens only with an Arka login that has Use SuryaX (the solution's "works with no login" is dropped). He makes the logins in Arka (People). |
+| 7 Dec, 05:10 | A link to view the PDF from Arka "without taking space or extra cost": proposed A (the PDF in ST Green's Google Drive through Arka's Drive connection, the link on the lead) or B (Open in SuryaX only). **His answer is awaited** ("A" or "A later"). |
+| 7 Dec, 05:12 | The video: SuryaX does not make one yet; proposed for 6.1, saved on the phone only, made again from the plan any time, shared with the PDF. |
+| 7 Dec, 05:16 | "split all the work ... don't make more than 3 splits": 1, the plans on the lead (Arka's database and SuryaX 6.0: login, leads, the outbox); 2, the Arka app's Roof design card on the lead page with Open in SuryaX (and the Drive PDF link if "A"); 3, SuryaX 6.1: the SuryaX folder that survives a reinstall, the MP4 video, the PDF and the video shared together. Part 1 is 6.0. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
 
@@ -506,31 +579,56 @@ place again, leave out, their panels, TSM view, Settings inside a plan.
     object.
 21. The flat plan shows the house with 3.5 m of ground all round (Top) and 6 m (Trace): Claude's numbers.
 22. Home will be designed later (he said so on 7 Dec 00:05). Splash and About are not drawn.
-23. The ST Green ID is typed by hand in Project details until the Arka link is built. Left empty, page 2
-    prints "To be confirmed" and page 1 shows none (5.4 printed the plan's own number, `STG-` and the plan
-    id, which is not an ST Green ID).
+23. The ST Green ID is the lead code of the plan's lead (6.0); on a plan without a lead it is typed in
+    Project details. Left empty, page 2 prints "To be confirmed" and page 1 shows none (5.4 printed the
+    plan's own number, `STG-` and the plan id, which is not an ST Green ID).
 24. A logo of App settings, Company is any PNG or JPG; it is drawn at most 84 px tall and 520 px wide at
     the head of a page. An SVG may fail to load on some phones: use PNG or JPG.
 25. Page 2 drops the panel count and model from Project Capacity (kWp only, as SolarSquare), since page 1
     carries them ("no repeated info").
+26. (6.0) Arka's `floors` of a lead is read as storeys: 3 floors is G+2. If Arka means floors above the
+    ground floor, New plan picks one storey too few (the chip shows it and can be changed).
+27. (6.0) A plan without a lead is still allowed (Start without a lead): the solution's decision 7
+    default. It stays on the phone only until linked. He has not said yes or no to it.
+28. (6.0) Two phones on one plan: the later save is kept as a second plan on the lead, never merged
+    (Claude's rule: nothing is ever overwritten). Change the lead of a plan already in Arka: the copy on
+    the first lead stays there (Arka has no delete or move for a plan yet).
+29. (6.0) A phone shared by two people: the plans on it show to whoever logs in; a change waits in the
+    outbox for the person who made it.
+30. (6.0) The company's settings (logo, notes, panel models, kit) are still per phone: `settings.suryax`
+    in Arka (the solution's step A) is not built.
+31. (6.0) The migration gave Use SuryaX to the people with People and roles (Shravan); everyone else is
+    switched on by him, person by person.
+32. (6.0) The panel of a lead's requirement is taken only when one of the Panel models has its make and
+    watt (Waaree 620 is the G12R), and then its number of panels is the target (Claude's choice: the
+    design holds what the quote offered); else the default panel and the requirement's kW. Arka's
+    structure "gi", the mounting and the height are not read.
 
 ## 12. Not built yet, in the order planned
 
-Waiting for Bharat first: Offering type (open point 10); his yes, or changes, to the Arka link
-(`docs/arka-link-solution.md`, section 9: ten decisions); a photo of today's paper PO.
+Waiting for Bharat first: "A" or "A later" for the PDF link (section 10, 7 Dec 05:10); his test of 6.0
+(the logins: Arka, People, the person, Use SuryaX); Offering type (open point 10); a photo of today's paper
+PO.
 
-A to D. **The Arka link** (`docs/arka-link-solution.md`, section 8): A, Arka's database (roof plans and
-   versions, the leads lookup, the company settings); B, SuryaX 6.0 (login, New plan from a lead, saving to
-   Arka with an outbox, the chosen folder found again after a reinstall); C, the Roof design card in
-   Arka; D, the Order (PO) and its revisions. Each after his yes; A, C and D by Arka's rules.
+His three parts (7 Dec 05:16). Part 1 is built (Arka's database, SuryaX 6.0).
+- **Part 2, the Arka app** (ark repository, Arka's rules: a check branch, boards and screenshot tests):
+  a **Roof design** card on the lead page (the newest plan's summary: kWp, panels, structure, fits or
+  overhang, version, who and when, live), **Open in SuryaX** (a `suryax://plan/<id>` link: SuryaX's
+  MainActivity takes it and opens or brings the plan), and the PDF link of option A if he says so.
+- **Part 3, SuryaX 6.1**: the folder **SuryaX** on the phone (Plans, PDF, Videos) that an uninstall
+  leaves and a reinstall finds again (Android's all-files access on 11 and later, asked once); the plan
+  files, PDFs and videos kept there; the **video** (MP4 from the 3D view: a turn round the house and the
+  day's sun) made again from the plan any time; the PDF and the video shared together.
+- Then **D, the Order (PO)** and its revisions (`docs/arka-link-solution.md`), after his photo of the
+  paper PO and his word on Jobs (on hold in Arka).
 1. Site pack for the team: marking sheet at a larger scale, material list (the count already equals the invoices).
 2. The way past check (600 mm); the green margin patch in the top view.
 3. Typing a side or a diagonal later in Shape, with the solver.
 4. Sun extras: direction from a shadow, shadow check, sun path.
 5. The cutting (site-cut) structure in full: free lengths, legs on different levels.
 6. Hindi on the document. Windows version.
-7. Accounts, organisations and a database (to sell the app to other installers); "Prepared by" on the
-   document is then the person logged in. For ST Green this comes with the Arka link (steps A and B).
+7. Organisations (to sell the app to other installers): not now (7 Dec 04:56). The accounts are Arka's
+   logins since 6.0, and Prepared by is the person logged in.
 8. The Home screen, a splash and About with the app's own look, once he designs them.
 
 ## 13. Traps met
@@ -563,5 +661,23 @@ A to D. **The Arka link** (`docs/arka-link-solution.md`, section 8): A, Arka's d
 - The pictures of the PDF are loaded once and kept (`loadArt` in `doc.js`); a logo changed in App
   settings is a new source, so the cache is keyed by the source, not only by the name.
 - Plans live in the WebView's IndexedDB: uninstalling SuryaX or Clear data deletes every plan on the
-  phone. Until the Arka link (step B), a plan that matters is shared as a plan file.
+  phone. Since 6.0 a plan on a lead is also in Arka (Plans in Arka brings it back); a plan without a
+  lead is not. The folder that survives an uninstall is part 3 (6.1).
+- (6.0) Arka's database keeps the keys of a saved plan in an order of its own: compare plans with
+  `stable()` in `arka.js` (keys sorted), never with `JSON.stringify`.
+- (6.0) A new version in Arka only for a change to the plan (`keyOf`: not `view`, `updated` or
+  `summary`), else opening a plan or moving the sun's hour would make versions.
+- (6.0) The plan on the screen is sent only when `busy` and `shadeDue` are off, else Arka's summary
+  lacks the units and the sun score.
+- (6.0) `later()` keeps the sooner of two send times; a save must not push a conflict's second plan
+  15 seconds back.
+- (6.0) After `stale_version` the plan on the screen gets a new id (`conflict` in `arka.js`); undo is
+  cleared, since the undo copies hold the old id.
+- (6.0) The login screen closes every sheet first (`closeSheets`): Log out from App settings left the
+  sheet over it once.
+- (6.0) `www/js/config.js` is empty in the repository on purpose: a computer opens without a login and
+  the finger tests run as before. The build writes the address; never commit one.
+- (6.0) The finger flow `arka` uses a fake Arka (`fakeArka`, `arkaRoute` in `fingers.cjs`): a change to
+  the database functions needs the same change there.
+- (6.0) Deleting a plan deletes its roof picture only when no other plan (a copy) lies on it.
 - The session's GitHub access reaches only the repositories attached to it and cannot create one.

@@ -99,14 +99,24 @@
     ['phone', 'This phone', 'Feet with mm, eye height, 3D quality'],
   ];
   const aboutText = () => { const v = A.state.version; return 'Version ' + ((v && v.version) || '') + (v && v.build ? ', build ' + v.build : '') + '. Developed by Shravan Chaudhary.'; };
+  /* the person on this phone: with the Arka login (6.0) the name comes from Arka and Log out is here;
+     without it, Your name as typed */
+  function who() {
+    const S = A.S, X = RP.arka, me = X.me();
+    if (X.configured) return h('div', { class: 'g' }, h('div', { class: 'c', data: { part: 'account' } }, h('span', { class: 'it soft', html: icon('user', 18) }),
+      h('div', { class: 'm' }, h('div', { class: 't', text: me ? me.name || me.phone : 'Not logged in' }), h('div', { class: 's', text: me ? 'Logged in with ' + me.phone + '. Printed as Prepared by on your new plans.' : '' })),
+      me ? h('button', { class: 'bt sm gy', text: 'Log out', onclick: async () => {
+        if (await confirm({ title: 'Log out?', text: 'The plans stay on this phone. Changes not yet in Arka go when you log in again.', yes: 'Log out' })) X.logout();
+      } }) : null));
+    return h('div', { class: 'g' }, h('div', { class: 'field', style: { margin: '10px 12px' } },
+      h('label', { text: 'Your name' }),
+      h('input', { class: 'inp', value: S.executive || '', placeholder: 'Name', oninput: (e) => { S.executive = e.target.value; A.saveSettings(); } }),
+      h('p', { class: 'hint', text: 'Printed as Prepared by on the design PDF of your new plans.' })));
+  }
   H.settings = function (part) {
     if (typeof part === 'string' && part) return settingsPart(part);
-    const S = A.S;
     sheet({ title: 'App settings', sub: 'For every plan on this phone. A customer\'s own details are in the plan, under Project details.', tall: true, content: () => [
-      h('div', { class: 'g' }, h('div', { class: 'field', style: { margin: '10px 12px' } },
-        h('label', { text: 'Your name' }),
-        h('input', { class: 'inp', value: S.executive || '', placeholder: 'Name', oninput: (e) => { S.executive = e.target.value; A.saveSettings(); } }),
-        h('p', { class: 'hint', text: 'Printed as Prepared by on the design PDF of your new plans.' }))),
+      who(),
       h('div', { class: 'g', style: { marginTop: '16px' } }, PARTS.map(([key, label, sub]) =>
         h('button', { class: 'kv', data: { part: key }, onclick: () => settingsPart(key) }, h('span', { class: 'k' }, label, h('small', { text: sub })), h('span', { class: 'vv', html: icon('chev', 18) })))),
       h('p', { class: 'cap', text: aboutText() }),
@@ -172,21 +182,31 @@
   };
 
   H.planMenu = function () {
+    const lead = A.state.plan.lead;
     pick({ title: A.state.plan.site.customer || 'This plan', options: [
+      RP.arka.on() ? { label: lead ? 'Lead in Arka, ' + lead.code : 'Link to a lead in Arka', icon: 'link', value: 'a' } : null,
       { label: 'Customer', icon: 'user', value: 'c' }, { label: 'Check list', icon: 'list', value: 'k' },
       { label: 'Design document (PDF)', icon: 'file', value: 'o' }, { label: 'How to use', icon: 'info', value: 'g' },
       { label: 'Picture of the view', icon: 'image', value: 'p' }, { label: 'Plan file', icon: 'file', value: 'f' },
       { label: 'Project details', icon: 'pencil', value: 'j' }, { label: 'Delete this plan', icon: 'trash', value: 'd', danger: true },
-    ], onPick: async (v) => {
+    ].filter(Boolean), onPick: async (v) => {
+      if (v === 'a') RP.arka.leadSheet();
       if (v === 'c') H.customer(); if (v === 'k') H.checks(); if (v === 'p') H.picture(); if (v === 'f') H.planFile(); if (v === 'j') RP.doc.details(); if (v === 'o') RP.doc.open(); if (v === 'g') RP.guide.open();
-      if (v === 'd' && (await confirm({ title: 'Delete this plan?', text: 'It will be removed from this phone.', yes: 'Delete', danger: true }))) { const id = A.state.plan.id; A.state.plan = null; await RP.store.deletePlan(id); A.showHome(); }
+      if (v === 'd') {
+        const id = A.state.plan.id;
+        await A.save(true);
+        const text = (await RP.arka.deleteText(id)) || 'It will be removed from this phone.';
+        if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { A.state.plan = null; await RP.store.deletePlan(id); await RP.arka.forget(id); A.showHome(); }
+      }
     } });
   };
   H.homeMenu = function () {
     pick({ title: 'Menu', options: [
+      RP.arka.on() ? { label: 'Plans in Arka', icon: 'cloud', value: 'a' } : null,
       { label: 'How to use', icon: 'info', value: 'g' }, { label: 'Import a plan file', icon: 'download', value: 'i' }, { label: 'App settings', icon: 'gear', value: 's' },
       { label: 'Open the sample site', icon: 'house', value: 'd' }, { label: 'Check this phone', icon: 'phone', value: 't' },
-    ], onPick: (v) => {
+    ].filter(Boolean), onPick: (v) => {
+      if (v === 'a') RP.arka.plansSheet();
       if (v === 'i') H.importPlan(); if (v === 's') H.settings(); if (v === 't') location.href = 'selftest.html'; if (v === 'g') RP.guide.open();
       if (v === 'd') { const p = PL.samplePlan(A.S); RP.store.savePlan(p).then(() => A.openPlan(p.id)); }
     } });

@@ -23,11 +23,15 @@
 
   root.RoofApp = {
     back: () => A.back(),
-    pause: () => { if (A.state.play) A.play(false); A.save(true); },
-    resume: () => { if (RP.scene.ok) RP.scene.request(); },
+    // leaving the app: the plan saved, and what waits for Arka sent while the network is there
+    pause: () => { if (A.state.play) A.play(false); A.save(true).then(() => RP.arka.flush()); },
+    resume: () => { if (RP.scene.ok) RP.scene.request(); RP.arka.resume(); },
     sharedImage: () => { takeShared(); },
   };
   root.addEventListener('visibilitychange', () => { if (document.hidden) root.RoofApp.pause(); });
+  // the network back: the outbox goes to Arka; lost: Home says what waits
+  root.addEventListener('online', () => { RP.arka.flush(); RP.arka.changed(); });
+  root.addEventListener('offline', () => RP.arka.changed());
 
   /* for checks and pictures of the screens:
      index.html?demo=1&tab=solar&sel=t:1&view=top&time=15&sheet=add&shape=1&panels=1&score=1&zone=1 */
@@ -83,9 +87,13 @@
     await A.loadSettings();
     A.init();
     try { A.state.version = await (await fetch('version.json')).json(); } catch (e) { /* opened as a plain file */ }
+    // 6.0: the Arka login kept on this phone, if any (Home shows the login screen without one)
+    await RP.arka.init();
     const q = new URLSearchParams(location.search);
+    // a demo link opens the sample site only; Home and the plans on the phone still need the login
     if (q.get('demo')) await demo(q);
-    else { await A.showHome(); if (q.get('newplan')) A.newPlanSheet(); }
+    else { await A.showHome(); if (q.get('newplan') && A.state.screen === 'home') A.newPlanSheet(); }
+    RP.arka.start();
     takeShared();
     console.log('ROOFAPP ready ' + JSON.stringify(A.state.version || {}));
     // "drawn": the screen is up (for a plan, the 3D view has drawn a few times and nothing is being worked

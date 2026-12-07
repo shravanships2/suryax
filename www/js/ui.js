@@ -62,6 +62,9 @@
     house: 'M4 20V9h9v11M13 13h7v7M3 20h18M7 12h3M7 16h3M16 16h1', download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
     box3: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', wa: 'M4 20l1.3-4A8 8 0 1 1 8 18.7zM9 9.5c0 3 2.5 5.5 5.5 5.5',
     north: 'M12 3l5 16-5-4-5 4z', bksp: 'M9 6h11v12H9l-6-6zM13 10l4 4M17 10l-4 4', calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
+    // 6.0, the Arka link: find, the database, the login, logging out
+    search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4', cloud: 'M7 19h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.6 4.7 4.7 0 0 0 7 19zM12 11v6M9.5 14.5L12 17l2.5-2.5',
+    lock: 'M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
   };
   function icon(name, size, sw) {
     const s = size || 22;
