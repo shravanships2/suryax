@@ -88,7 +88,8 @@
     if (sh === 'panels') RP.kitui.panels();
     if (sh === 'structure' || sh === 'panel' || sh === 'sets') { const c = [...document.querySelectorAll('.tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === ({ panel: 'Panel', structure: 'Structure', sets: 'Sets' })[sh]); if (c) c.click(); }
     if (q.get('draw') && A.state.sel && A.state.sel.kind === 'block') RP.draw.start(A.block(A.state.sel.id));
-    if (sh === 'height') document.querySelector('.cards .cd:nth-child(3)').click();
+    // the Height cell of the picked block (6.3.2: by its label; the house's third cell is its Width)
+    if (sh === 'height') { const c = [...document.querySelectorAll('.cards .cd')].find((x) => x.querySelector('small') && /^Height/.test(x.querySelector('small').textContent)) || document.querySelector('.cards .cd:nth-child(3)'); if (c) c.click(); }
     if (q.get('tool') === 'height') RP.tools.height({ kind: 'on', title: 'Height of the tank', onDone: () => {} });
     if (q.get('tool') === 'compass') RP.tools.compass({ onDone: () => {} });
     if (q.get('trace')) RP.picture.startTrace();

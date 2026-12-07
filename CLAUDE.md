@@ -119,7 +119,8 @@ writes Arka's address into it). The flow `arka` of the finger tests runs the app
 `index.html?demo=1` opens the sample site, with no login even in a build linked to Arka (the emulator's
 pictures need it); Back from it goes to the login screen, never to the plans. More on the link (see `www/js/main.js`): `&tab=solar`,
 `&sel=t:1`, `&sel=b:mumty`, `&view=top`, `&kw=6`, `&example=tight` (a guide example in place of the sample),
-`&sheet=doc|details|guide|guide-tight|fits|sets|kit|panels|structure|panel|add`,
+`&sheet=doc|details|guide|guide-tight|fits|sets|kit|panels|structure|panel|add|menu|homemenu|generation`
+(6.3.2: the plan's menu, Home's menu, Generation once the shade is counted),
 `&sheet=settings` (App settings; or `settings-company`, `settings-pdf`, `settings-equip`, `settings-place`,
 `settings-build`, `settings-sun`, `settings-phone` for one part), `&steel=1`, `&draw=1`, `&shape=1`, `&score=1`,
 `&video=quick` (the phone app only: makes a short video of the plan at once and logs `ROOFAPP videocheck`;
@@ -206,12 +207,13 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   overwritten. This phone's work becomes a second plan on the same lead (the plan on the screen takes
   the new id), and the other phone's plan comes back under its own id. A message says so.
 - **Refused** (not this person's lead any more, too big): the plan stays on the phone, tag **Sync
-  failed**, Home says so, the plan's menu says why and offers **Retry sync** (the only time a sync button
-  shows).
+  failed**, Home says so, the plan's menu says why (6.3.2: the tag at its head and the Linked lead row) and
+  Linked lead offers **Retry sync** (the only time a sync button shows).
 - **Plans in Arka** (Home, Menu; and on an empty Home, **Restore plans from Arka**): the plans of the
   person's leads, "On this phone" or "Update available"; a tap brings one and opens it, **Download all**
   brings the rest (after a reinstall or on a new phone).
-- **Linked lead** (the plan's menu, "Linked lead: AG1042"): the lead with the sync's status ("Synced with
+- **Linked lead** (the plan's menu; 6.3.2: a row "Linked lead" with the sync under it and the lead code
+  beside it, and the code and the sync as tags at the head of the menu): the lead with the sync's status ("Synced with
   Arka. Version 3, ...", "Sync pending. It syncs automatically.", "Sync failed: ..."), the **Design PDF**'s
   status, and Change lead (a plan already in Arka on another lead stays there; this phone's plan goes to
   the new lead as a plan of its own). No Send button (Bharat, 7 Dec: "shouldn't it happen automatically?").
@@ -474,7 +476,8 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
 
 ### How to use (5.2, `guide.js`)
 - The work in five steps, and five worked examples. Each example shows the sketch as made on paper at the
-  site, the taps in the app, and "Open this example" (a plan built by code, id `example-<id>`).
+  site, the taps in the app, and "Open this example" (a plan built by code, id `example-<id>`; 6.3.2: opened
+  unsaved, section 5, "Worked examples and the sample site are not saved").
 - Examples: a simple roof 3 kW; a tight roof and Fit check (the coordinator's paper roof, 4,380 × 12,810);
   a roof that is not a rectangle (Draw); neighbours, a tree and a mobile tower; 6 kW as two sets joined
   (5.4: with the 580 W panel, 11 panels on 12 places, the empty place in the middle of the front row; the
@@ -518,9 +521,11 @@ plan = { v: 5, id, site: { customer, mobile, address, faces, executive, notes },
   solar: { target: { kw } | { panels } | null, panel, watt, L, W, T, structure: { kind, set, civil }, kit, sets, mode },
   doc: { id, inverter, payment, excess, offering, chCable, chInverter, chFee, dc, ac, la, earth, conduit, notes, must },
   view: { day, time },
-  lead: { id (Arka's lead uuid), code (AG1042), name } }   // 6.0; none for a plan without a lead
+  lead: { id (Arka's lead uuid), code (AG1042), name },   // 6.0; none for a plan without a lead
+  floorH }   // 6.3.2: the plan's floor height (none on a plan made before: App settings)
 // 6.3, on a block: att: 1 (a balcony or a chajja on a wall: its side on the wall is the first of pts, its
 // lift counts from the foot of the building `on`); legs: n (a hoarding's legs, else by its length)
+// 6.3.2, on a block: floorH (this building's own floor height, else the plan's)
 ```
 The copy saved on the phone also holds `summary` (6.0: `RP.doc.summary`, the keys of Arka's
 `roof_plans.summary`: `kwp, panels, panel, structure, sets, tilt, faces, low_mm, high_mm, fits, overhang,
@@ -1033,7 +1038,10 @@ Remove panels, Set (places), Size (of a round block), Lift (of a hoarding, a bal
     repeated on page 7.
 68. (6.3.2) The video's last card as approved (section 5, "Video"). Its roof picture is taken at noon of 21
     December from the angle of page 1 of the PDF, not the last frame of the film (the film's last shot is
-    the sun going down). Tried in the browser with a fake phone (the frames); not on a phone yet.
+    the sun going down). Checked in the browser (a fake phone) and in the build's emulator video (the
+    real encoder: branch `shots`, `folder/SuryaX/Videos`, its last frame); not on his phone yet. The
+    emulator pictures 32 (the plan's menu), 33 (Generation) and 34 (the house's Height pad, from the next
+    build: build 110 opened its Width) show the rest.
 69. (6.3.2) Existing panels: the arrow moves both edges by the drag on the screen, so far from the view a
     short drag moves them a lot (as the height arrow of a block); the card's Low edge and High edge are
     the exact way. A set on our roof that overlaps our table makes our table red ("Over the existing
