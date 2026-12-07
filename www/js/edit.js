@@ -95,7 +95,7 @@
     if (f.role === 'orbit') { CAM.cancel(); return; }
     if (f.role === 'drag') { endDrag(); return; }
     if (f.role === 'trace') { RP.picture.traceTap(f.x, f.y); return; }
-    if (f.role === 'pending') tap(f);
+    if (f.role === 'pending') tap(f, e.timeStamp);
   }
   function cancel(e) {
     const f = fingers.get(e.pointerId);
@@ -105,8 +105,11 @@
     if (f.role === 'cam') CAM.up(f.id);
     if (f.role === 'drag') abortDrag();
   }
-  function tap(f) {
-    const now = performance.now();
+  /* when: the time the finger left the screen (the event's own time). A double tap is told by the
+     fingers' times, not by when a busy page got round to them: the first tap picks a block and draws
+     its card, which on a slow phone can take longer than the gap between the taps. */
+  function tap(f, when) {
+    const now = when > 0 ? when : performance.now();
     if (lastTap && now - lastTap.t < 330 && Math.hypot(f.x - lastTap.x, f.y - lastTap.y) < 32) { lastTap = null; CAM.closer(f.x, f.y); return; }
     lastTap = { t: now, x: f.x, y: f.y };
     const hit = f.hit, st = A.state;

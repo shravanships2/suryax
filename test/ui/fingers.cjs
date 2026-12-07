@@ -493,8 +493,11 @@ async function camera(T) {
   ok('two fingers up tilt the view', Math.abs(c4.pitch - c3.pitch) > 0.15, [c3.pitch, c4.pitch]);
   // double tap: closer
   const dd = Math.hypot(...c4.pos);
-  await T.touch('touchStart', [mid]); await wait(30); await T.touch('touchEnd', []); await wait(90);
-  await T.touch('touchStart', [mid]); await wait(30); await T.touch('touchEnd', []); await wait(700);
+  // the fingers do not wait for the page: the second tap is sent while the first is still being handled
+  // (its pick, its card), as on a phone, where a slow page gets both taps with their own times
+  const fire = (type, pts) => { T.touch(type, pts).catch(() => {}); };
+  fire('touchStart', [mid]); await wait(30); fire('touchEnd', []); await wait(90);
+  fire('touchStart', [mid]); await wait(30); await T.touch('touchEnd', []); await wait(700);
   const c5 = (await st()).cam;
   ok('a double tap comes closer', Math.hypot(...c5.pos) < dd - 0.5 || Math.hypot(c5.pos[0] - c4.pos[0], c5.pos[1] - c4.pos[1], c5.pos[2] - c4.pos[2]) > 1, [dd, Math.hypot(...c5.pos)]);
   // the Turn pad

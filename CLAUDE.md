@@ -17,7 +17,7 @@ to the lead as a link (section 5, "Arka"). 6.2 adds the video of a plan (made on
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
 PDFs and videos when the app is removed (section 5, "Video" and "The SuryaX folder"). With it the three
 steps Bharat set on 7 Dec (05:16) are all built: 6.0.0 (build 103), 6.1.0 (build 105, with Arka's request
-R95), 6.2.0. What comes after is in section 12.
+R95), 6.2.0 (build 107). What comes after is in section 12.
 
 ## 1. What it is
 
@@ -139,7 +139,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
-| 6.2.0 | **The video and the SuryaX folder**: a video of the plan for the customer (about 20 seconds: round the roof, the structure, the sun of 21 December, a last card with the numbers), made on the phone by its own encoder, never uploaded; Share in the PDF preview sends the PDF alone or the PDF and the video together; the folder Documents/SuryaX (Plans, PDF, Videos) keeps a copy of every plan, shared PDF and video, stays when the app is removed, and gives the plans back after a reinstall. |
+| 6.2.0, build 107 | **The video and the SuryaX folder**: a video of the plan for the customer (about 20 seconds: round the roof, the structure, the sun of 21 December, a last card with the numbers), made on the phone by its own encoder, never uploaded; Share in the PDF preview sends the PDF alone or the PDF and the video together; the folder Documents/SuryaX (Plans, PDF, Videos) keeps a copy of every plan, shared PDF and video, stays when the app is removed, and gives the plans back after a reinstall. |
 
 ## 5. The app, feature by feature
 
@@ -724,9 +724,11 @@ Lead in Arka, Send to Arka now, Not sent, Not saved in Arka, Bring, Choose your 
 39. (6.1) "Professional terms all across the apps" is done for the 6.0 and 6.1 screens of SuryaX and for
     what R95 touched in Arka. A full reading of every older screen of both apps is not done.
 40. (6.2) **The video is not tried on a real phone.** Its frames are checked in a browser (finger flow
-    `phone`) and the encoder on the build's emulator (`tools/emulator-check.sh`, `31-video`, the MP4 in the
-    branch `shots`, folder `folder/Videos`). How long it takes on his phone, and how it looks in WhatsApp,
-    he has to say. The PDF and the video go in one message as two files; whether WhatsApp then plays the
+    `phone`) and the encoder on the build's emulator, Android 14 (`tools/emulator-check.sh`, `31-video`;
+    the MP4 and the plan's copy are in the branch `shots`, folder `folder/SuryaX`). Measured there on 7 Dec
+    (run 6): a short video of 47 frames came out as H.264, 720 × 960, 24 frames a second, upright, at 3.5
+    million bits a second, so the whole video should be about 9 MB (worked out, not measured). How long it
+    takes on his phone, and how it looks in WhatsApp, he has to say. The PDF and the video go in one message as two files; whether WhatsApp then plays the
     video in the chat or shows it as a file is not known from here.
 41. (6.2) What the video shows is Claude's choice: the four shots and their lengths, portrait 720 × 960 at
     24 frames a second, no sound and no music, the words on each shot, the three tiles of the last card.
@@ -832,6 +834,11 @@ SuryaX folder in 6.2. Nothing of that plan is left.
   finger's moves wait together, and a quick slide of the flat plan was twice taken for a hold on the build
   machine (never on a PC). The camera flow also waits for `busy` and `shadeDue` before its slide. The
   finger tests take `FINGERS_SLOW=4` to run the page four times slower.
+- The finger tests' own touches wait for the page's answer to each touch (`T.touch`). A double tap sent
+  that way came more than 330 ms apart on a busy build machine, because the first tap's work (the pick,
+  the card) came in between, and "a double tap comes closer" failed (6.2, run 6). That check now sends
+  its touches without waiting (`fire`), as fingers do. The app also tells a double tap by the taps' own
+  times (`e.timeStamp` in `tap`, `edit.js`), not by when a busy page got round to them.
 - (6.1) Arka's `drive` function answers the browser's preflight (CORS): SuryaX is a web view, and a
   server function, unlike the database's own addresses, must send those headers itself.
 - (6.1) A link from Arka is taken only as `suryax://(lead|plan)/<id>`, checked in Java and again in
