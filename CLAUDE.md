@@ -23,7 +23,10 @@ next message (22:17): a sheet of options (Parapet, Chajja, Structure) comes back
 is changed, a balcony on any floor and on a neighbour's wall, a chajja by its floor, the worker 5 ft 6 in
 (1,676 mm), and the design PDF without its clutter (section 7). The three steps
 Bharat set on 7 Dec (05:16) were built as 6.0.0 (build 103), 6.1.0 (build 105, with Arka's request R95),
-6.2.0 (build 107). What comes after is in section 12.
+6.2.0 (build 107). 6.3.2 is designed, not built: existing panels on any roof (agreed), the menus, worked
+examples that are not saved, generation month by month, floor height per plan, the tolerance line, the
+video's last card; it waits for his yes to the designs of 8 Dec (section 12). What comes after is in
+section 12.
 
 ## 1. What it is
 
@@ -88,7 +91,7 @@ admin: he makes the accounts, nobody else.
 | Emulator pictures | Branch `shots`, from the screens listed in `tools/screens.txt`. Since 6.2 also what the app wrote to the folder on the emulator (`folder/SuryaX`: the plan's copy and the short video made by the real encoder). |
 | Design docs | `docs/arka-link-solution.md` (7 Dec 2026: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own; steps A and B built in 6.0, section 8 there), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). |
 | Page for the owner | Claude artifact "Roof Planner Structures", https://claude.ai/artifact/12s3wQ2eVUP9URrX5iZ8Wq |
-| Design canvas of the PDF | Claude artifact "Design PDF: proposed new layout", https://claude.ai/artifact/Vhdf3bQL9jNR6vyBQ98AFe: the 11 pages as proposed on 6 and 7 Dec, and the SuryaX logo concepts that were dropped on 7 Dec. The app now makes these pages itself. |
+| Design canvas of the PDF | Claude artifact "Design PDF: proposed new layout", https://claude.ai/artifact/Vhdf3bQL9jNR6vyBQ98AFe: page "Design PDF, 6 and 7 Dec" (the 11 pages as proposed then, and the SuryaX logo concepts dropped on 7 Dec; the app now makes these pages itself) and page "6.3.2 proposals, 8 Dec" (the menus, the worked examples, the floor height, generation, the tolerance line, the video's last card, each now and proposed). The pictures were made with the app's own styles; the PDF pages from a copy of `doc.js` changed outside the repository. |
 | Design files | `design/`: the ST Green logo, S7 Sketch Stack (`stg-logo.svg`; `stg-logo-with-line.svg` with the SOLAR ENERGY line; `stg-logo-white.svg` for dark), taken from the Claude canvas "ST Green Logo Concepts", https://claude.ai/artifact/4CEmQVaz98UVBvcevFZk7H, board `SunlitS7`. The app icon: `app-icon.py` draws it (every Android size, the 128 px copy in `www/img/`, and the SVG copies `app-icon.svg`, `app-icon-foreground.svg`, `app-icon-background.svg`). The app's own copy of the logo is `www/img/stg-logo.svg`. |
 | Supplier drawings | ASK Solar Structures: side view 1800-2400 (5 Dec 2026), 2Px4 top view, 2Px5 top view; two purchase invoices (hot dip, ZAM). Their numbers are in `www/js/engine/kit.js`. |
 
@@ -736,6 +739,8 @@ Remove panels, Set (places), Size (of a round block), Lift (of a hoarding, a bal
 | 7 Dec, 20:13 | His test of 6.2 on the phone: "how do i remove panels ... like 5 panels in 3k.w set i wanna see by removing one panel and adding to another place", "the ui of panels i not right it's squeezing", "once we add things in the house tab ... it comes back to the home again", the pole ("so thin thats why couldn't move", "i can move the pole by holding it got it"), "what is this taller building shade thing just explain it??", "work on camera zooming and all in 3d like polish it", "i didn't get the concept of balcony coz i can't move it properly fix it", "for hoarding ... it's legs also right?", "that white button is there without anything and the ui of table is so squeezed fix these things now and build new version". Built as 6.3.0 without a solution paper first (he said "fix these things now"). The taller building shade is the Sun tab's switch "Where a taller building shades": explained in the reply, not changed. "Comes back to the home" is read as Back (the phone's edge gesture while moving the view) and the phone closing the app: open point 52. |
 | 7 Dec, 22:17 | His next message: "im in like house tab and there are multiple options there and when i change something from those options going inside them and changing something it changes it and instead of going back to the options of the house there it goes back one more step": a sheet of options stays open and comes back after a value (6.3.1). "the pole spawns inside the house instead of outside or around it": the 6.2 behaviour, fixed in 6.3 (checked from five views). "can we add that to any floor and also on the neighbour house too?": yes (any floor; on a neighbour by Add with the neighbour in view, or slid onto its wall). "can we change the 2100mm thing??": yes, the chajja's Floor and Height above the floor. "put his height to 5.6 feet in mm": 1,676 mm (read as 5 ft 6 in). "if there is any clutter in the pdf fix it smartly": section 7, 6.3.1. Built as 6.3.1. |
 | 7 Dec, 17:28 | "i wanna have that solar sqaure site assement form printed for my technical guy so yeah gimme solution for this": a printed two page form for the Project Coordinator, in the PO's look, with SolarSquare's rows in ST Green's words; the solution was given in the reply, the form is not drawn yet. It stays paper (5 Dec: no site assessment form in the app). |
+| 7 Dec, 23:45 and 23:48 | Existing panels, from his test of 6.3.1: on a neighbour's mumty "they are goind inside the neigbour house ... not coming on top of it", "i wannd adjust it's heigh", "this system does not show up in the list ... how we distinguish which one is which???", "don't make it complicted first show me the solution. don't code yet"; then "the existing panels can also be on our roof also is that possible ?". Solution given, not built: existing panels stand on whatever roof is under the finger (a neighbour's roof, its mumty, our roof); an up and down arrow on the view raises or lowers the whole set; a list of them in the Solar tab and in Build under Around ("Existing 1", its building and roof, its size; a tap picks it and turns the view to it); the card head "Existing panels 1" with "On the mumty of Neighbour 2 · shade only". On our roof they take their space (300 clear), a table cannot be put over them ("Over the existing panels"), and page 5 lists them. His balcony question ("can we move the balcony on that same floor here or there?? and on neighbours too?"): already so in 6.3.1 (slid along the walls and onto a neighbour's wall). |
+| 8 Dec, 00:04 | "keep this rare case if we already have existing panels on our roof too", "the ui you made for existing panels is okay by me": the existing panels solution is agreed for 6.3.2. Then, design first: "propose me the design first and note the things i told you we'll build after the design don't code yet". (1) "the app othe menu ui is not so good i mean the ux of it fix it smartly". (2) A worked example opened from How to use, then Back, "goes back again two steps back to home" and the example "shows in the list": "if i open any worked example or sample plan it does not go to the list", only "go to dots of that worked example and then add to the list". (3) "do the generation like solar square the units like them how they calculate those numbers". (4) "can we chagne the floor height from the plan itserlf ours and neigbours without cluttering the ui?? i know we can set default from the settings". (5) "say that these measurements can have error margin upto 300 or 400mm now write this in professional smart way somewhere in the pdf". (6) "the video last info looks a bit cluttered like i wanna see that info but better design propose me the design first". The designs: canvas "Design PDF: proposed new layout", page "6.3.2 proposals, 8 Dec" (section 12, open points 63 to 68). Nothing built. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
 
@@ -903,8 +908,68 @@ Remove panels, Set (places), Size (of a round block), Lift (of a hoarding, a bal
     page 6, roof items only on page 5, no worker in the plans, one asterisk. He has not seen them.
 62. (6.3.1) The walls for the column distances changed on L-shaped and other roofs with inner corners
     (now walls the whole table faces). On a rectangular roof nothing changed.
+63. (6.3.2 design) The menus are Claude's design of "fix it smartly". The plan's dots menu: the lead
+    and its sync as tags at the top, four share tiles (Design PDF, Video, Picture, Plan file; they repeat
+    the Share tab on purpose, one tap from any tab), "This plan" rows that show their state (Project
+    details "5 to fill", Linked lead, Check list "3 of 5 done"), Make a copy (only on Home today), How to
+    use, Delete apart. Home's menu: the person logged in as its title, then Plans (Plans in Arka, Import a
+    plan file), Learn (How to use, Sample site), App settings, one line each saying what it does; Check
+    this phone moves into App settings, This phone. A plan's menu in the list loses Open (a tap opens it).
+64. (6.3.2 design) Worked examples and the sample site open unsaved: not in the list, not synced, not
+    copied to the SuryaX folder; the top bar says "Worked example" and "Not saved". Back (twice, as in a
+    plan) returns to where it came from: the example's page in How to use, on Home or over the plan that
+    was open. The dots menu offers **Save as a new plan** (a copy with its own id and name). Today
+    Open the sample site saves a new copy each time (a new id), so a phone can hold several "Divesh
+    Gupta" plans. The examples and sample plans already in the lists (ids `demo` and `example-...`, and
+    the sample's copies) would be removed once at the update unless linked to a lead: **his yes is
+    needed**, it deletes.
+65. (6.3.2 design) Generation as SolarSquare works it out. Their blog: expected generation = system
+    size in kW × the monthly yield of 1 kW at the place; about 1,310 units per kW a year for UP and 1,330
+    for Delhi; month tables only for other cities (Delhi: 5 kW, 6,650 a year); every figure with an
+    asterisk, "indicative estimates". Proposed: the same rule, month by month, with the Quote Maker's
+    monthly yield for Agra (4.2 units per kW a day, 1,533 a year; 3.1, 4.5, 5.2, 5.3, 4.9, 4.3, 3.7, 3.8,
+    4.2, 4.3, 3.6, 3.3 a day, January to December, the Global Solar Atlas worked out for 15.5°), then
+    SuryaX's own tilt and facing factor and the shade on the roof month by month (SolarSquare's figures
+    count no shade). Shown as a Generation sheet (a tap on units a year), on page 10 (bars of the 12
+    months, units a year, units a day from the lowest to the best month, best and lowest months; the
+    units row leaves the sun and shade table) and as the units a year everywhere else. The sample site:
+    4,840 a year today (1,500), about 4,950 with 1,533, about 4,230 with SolarSquare's 1,310. **The level
+    is his choice** (recommended 1,533, so the quote and the design show the same units). App settings,
+    Sun and generation, would ask units per kW a day, as the Quote Maker does. The mock-up used the
+    year's shade loss for every month; the build counts it per month.
+66. (6.3.2 design) Floor height. Today the Build tray's Floor height changes App settings, so every plan
+    on the phone changes with it. Proposed: it is this plan's (ours and the neighbours; new plans take
+    App settings; a plan made before keeps the height it was drawn with). A building can still have its
+    own: the Height pad shows it as a row, "Floor height of this house", and its floor chips wrap (today
+    they run off the screen, and the building's own floor height is the seventh chip, out of sight).
+67. (6.3.2 design) The tolerance line, page 5, under the roof area line: "All dimensions are from the site
+    survey (tolerance ±400 mm) and are verified on site before installation." 400 is the larger of his
+    "300 or 400"; it would be a setting in App settings, Design PDF. "Verified on site before
+    installation" is Claude's addition (a tolerance alone reads as an excuse): true for his team? Not
+    repeated on page 7.
+68. (6.3.2 design) The video's last card, redesigned with the same information plus the shade line (open
+    point 50): the roof as the film last showed it at the top with the logo plate as in every shot; a
+    white panel with the customer, the size as the one big number and the panels beside it, the shade
+    line (green or amber), three facts without boxes (Units a year with one asterisk, on the label, as on
+    page 1; Sun score; Tilt and facing), the estimate note; a deep green band with the company, the phones
+    and the website, the credit line inside it. The units follow open point 65.
 
 ## 12. Not built yet, in the order planned
+
+**Next: 6.3.2, after his yes to the designs of 8 Dec** (canvas "Design PDF: proposed new layout", page
+"6.3.2 proposals, 8 Dec", https://claude.ai/artifact/Vhdf3bQL9jNR6vyBQ98AFe: each now and proposed):
+1. Existing panels (agreed 8 Dec, 00:04): they stand on the roof under the finger (a neighbour's roof,
+   its mumty, our roof; today their drag never changes `on`, `edit.js`, and a set slid onto a mumty sinks
+   into it); an up and down arrow for their height; a list in the Solar tab and in Build under Around;
+   the card head with the building and the roof; on our roof they take their space in the fit check and
+   in Auto layout (today `checkKit` looks at our tables only) and are listed on page 5.
+2. The menus (open point 63).
+3. Worked examples and the sample site unsaved, Back to where they came from, Save as a new plan (open
+   point 64), and the old copies cleared once if he says yes.
+4. Generation month by month (open point 65), once he picks the level.
+5. Floor height for the plan and the building (open point 66).
+6. The tolerance line on page 5 and its setting (open point 67).
+7. The video's last card (open point 68), with the shade line (open point 50).
 
 Waiting for Bharat first: his test of 6.3.1 on the phone (a value changed in the Parapet or Chajja sheet
 comes back to the sheet; a balcony on a neighbour and on another floor; a chajja on G+1; the PDF's pages 5,
@@ -918,8 +983,8 @@ the ST Green ID in place of the PO number) and on the site assessment form's row
 
 Designed, waiting for his yes (7 Dec, 17:28): **the shade line on the video's last card**. One pill
 between "<n> panels of <W> W" and the three tiles, always shown: green with a dot when no panel is in
-shade on 21 December in the check hours, amber with the count when some are. In `endCard` (`video.js`)
-the logo and the gaps above move up by about 60 px to make room. Not in the code.
+shade on 21 December in the check hours, amber with the count when some are. Not in the code. Since
+8 Dec it is part of the redesigned last card (open point 68).
 
 Asked for, solution given, not drawn (7 Dec, 17:28): **the site assessment form on paper** for the
 Project Coordinator: two pages in the PO's look (the S7 logo, numbered parts). Page 1, SolarSquare's rows
