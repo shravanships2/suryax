@@ -9,7 +9,7 @@
    one JPEG a page. No library, no network. */
 (function (root) {
   const RP = root.RP, A = RP.app, SC = RP.scene, CAM = RP.cam, PL = RP.plan, U = RP.units, R = RP.report, K = RP.kit, G = RP.geo, SH = RP.shade;
-  const { h, ic, sheet, toast } = RP.ui;
+  const { h, ic, sheet, toast, pick } = RP.ui;
   const hourText = (t) => { const hh = Math.floor(t), m = Math.round((t - hh) * 60); return (hh % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (hh < 12 ? ' am' : ' pm'); };
   const D = (RP.doc = {});
   const PW = 1240, PH = 1754, MX = 70, TOP = 150, BOT = PH - 120;   // A4 at 150 dots an inch
@@ -703,7 +703,7 @@
     if (!p) return;
     const sep = approval() === 'separate';
     const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: 'Preparing the pages…' });
-    const send = h('button', { class: 'bt f', disabled: true, onclick: () => D.share() }, ic('file', 18), 'Share PDF');
+    const send = h('button', { class: 'bt f', disabled: true, onclick: () => D.share() }, ic('file', 18), RP.video.can() ? 'Share' : 'Share PDF');
     const el = h('div', { class: 'docv' },
       h('div', { class: 'docv-bar' }, h('button', { class: 'ib', 'aria-label': 'Close the document', onclick: D.close }, ic('x', 22)), h('div', { class: 'docv-tt' }, h('b', { text: 'Design document' }), note)),
       list,
@@ -732,14 +732,37 @@
     });
   };
   const safeName = (p, end) => ((p.site.customer || 'design').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design') + end;
-  D.share = async function () {
+  D.safeName = safeName;
+  D.company = company;
+  /* the pictures the pages carry (the company's logo, the app's icon), loaded: the video uses them too */
+  D.art = async () => { await loadArt(); return art; };
+  /* Share: the design PDF, or the PDF and the video together (6.2). The phone app asks which; where no
+     video can be made (a browser) the PDF goes at once. */
+  D.share = function () {
     if (!view || !view.done) return;
-    const p = A.state.plan;
-    const bytes = await D.pdf(view.pages, 'Solar design ' + (p.site.customer || ''));
-    RP.share.file(safeName(p, '-solar-design.pdf'), 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), 'Solar design for ' + (p.site.customer || 'your roof') + ' from ' + company().name + '.');
+    if (!RP.video.can()) return sharePdf(false);
+    pick({ title: 'Share', options: [
+      { label: 'Design PDF', icon: 'file', value: 'pdf' },
+      { label: 'Design PDF and video', sub: 'Both in one message. The video is made first when the plan has changed.', icon: 'video', value: 'both' },
+    ], onPick: (v) => sharePdf(v === 'both') });
+  };
+  async function sharePdf(withVideo) {
+    if (!view || !view.done) return;
+    const p = A.state.plan, mine = view;
+    let film = null;
+    if (withVideo) {
+      film = await RP.video.ensure();
+      if (!film || view !== mine) return;   // stopped, or it could not be made: a line has said so
+    }
+    const bytes = await D.pdf(mine.pages, 'Solar design ' + (p.site.customer || ''));
+    const name = safeName(p, '-solar-design.pdf'), words = 'Solar design for ' + (p.site.customer || 'your roof') + ' from ' + company().name + '.';
+    if (film) { if (!RP.share.files([{ name, mime: 'application/pdf', data: base64(bytes) }, { name: film.name, mime: 'video/mp4' }], words)) toast('The two files could not be shared together. Share the PDF, then the video.'); }
+    else RP.share.file(name, 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), words);
+    // a copy in the SuryaX folder of the phone, which stays when the app is removed
+    try { RP.backup.keepPdf(Object.assign({}, p, { summary: D.summary(p, A.state.res) }), bytes); } catch (e) { /* the share went */ }
     // 6.1: the shared PDF also goes to the plan's lead in Arka as a link (Google Drive, through Arka)
     A.save(true).then(() => RP.arka.pdfShared(p, bytes)).catch(() => {});
-  };
+  }
   D.shareSheet = async function () {
     if (!view || !view.sheet) return;
     const p = A.state.plan;

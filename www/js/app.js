@@ -67,6 +67,8 @@
     await A.drawHome();
     // the plan just left goes to Arka now, not in a minute
     RP.arka.flush();
+    // 6.2: the SuryaX folder of the phone is brought up to date; the first time, it is asked for
+    RP.backup.home();
   };
   /* the list of plans on this phone; with the Arka login, each with its lead and a tag when it is
      not in Arka yet */
@@ -112,7 +114,7 @@
       if (v === 'file') { const p = await RP.store.loadPlan(r.id); RP.share.planFile(p); }
       if (v === 'del') {
         const text = (await RP.arka.deleteText(r.id)) || (r.customer || 'This plan') + ' goes from this phone. Share its file first if it is needed.';
-        if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { await RP.store.deletePlan(r.id); await RP.arka.forget(r.id); A.showHome(); }
+        if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { await RP.store.deletePlan(r.id); await RP.arka.forget(r.id); await RP.backup.forget(r.id); await RP.video.forget(r.id); A.showHome(); }
       }
     } });
   }
@@ -243,7 +245,8 @@
       let sm = null;
       if (r) { try { sm = RP.doc.summary(p, r); } catch (e) { sm = { kwp: Math.round(r.kwp * 100) / 100, panels: r.count }; } }
       const copy = sm ? Object.assign({}, p, { summary: sm }) : p;
-      return RP.store.savePlan(copy).then(() => RP.arka.saved(copy));
+      // 6.2: a copy also goes to the SuryaX folder of the phone, which stays when the app is removed
+      return RP.store.savePlan(copy).then(() => { RP.backup.saved(copy); return RP.arka.saved(copy); });
     };
     if (now) return go();
     state.saveTimer = setTimeout(go, 700);
@@ -444,6 +447,7 @@
 
   /* the phone's Back button: a sheet, a tool, a mode, the picked thing, then the plan */
   A.back = function () {
+    if (RP.video.stop()) return true;
     if (RP.ui.back()) return true;
     if (RP.tools && RP.tools.back()) return true;
     if (state.screen === 'edit') {

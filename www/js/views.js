@@ -134,6 +134,38 @@
     return all ? got / all : 1;
   }
 
+  /* For a camera that moves (the video), what a pose sees, each 0 to 1. panels(pose): the share of the
+     panels and the roof in sight. front(pose): how free the front of the picture is: 1 with open ground
+     between the camera and our house, less the more of that way lies over a neighbour's building about
+     as high as our roof or higher (its roof or wall then fills the front of the picture, and its panels
+     could be taken for ours). */
+  VW.watch = function (res) {
+    const W = res.W, all = blockers(W), aims = targets(res), H = W.house;
+    const others = H ? W.list.filter((w) => !w.own && w.poly && w.shape !== 'zone' && w.shape !== 'hole' && w.shape !== 'tree' && w.shape !== 'tower' && parTop(w) >= H.top - 1500) : [];
+    const at = (pose) => { const p = pose.pos; return [p.x * 1000, -p.z * 1000, p.y * 1000]; };
+    return {
+      panels: (pose) => seen(all, at(pose), aims),
+      front: (pose) => {
+        if (!H || !others.length) return 1;
+        const from = at(pose), dx = H.c[0] - from[0], dy = H.c[1] - from[1], L = Math.hypot(dx, dy);
+        if (L < 1000) return 1;
+        // three ways in: to the middle of the house and to a third of its size on each side
+        const side = Math.hypot(H.bb[2] - H.bb[0], H.bb[3] - H.bb[1]) * 0.3, nx = -dy / L, ny = dx / L;
+        let over = 0, n = 0;
+        for (const k of [-1, 0, 1]) {
+          const to = [H.c[0] + nx * side * k, H.c[1] + ny * side * k];
+          for (let t = 0; t <= 1; t += 500 / L) {
+            const x = from[0] + (to[0] - from[0]) * t, y = from[1] + (to[1] - from[1]) * t;
+            if (G.inPoly(H.poly, x, y)) break;
+            n++;
+            if (others.some((w) => x >= w.bb[0] && x <= w.bb[2] && y >= w.bb[1] && y <= w.bb[3] && G.inPoly(w.poly, x, y))) over++;
+          }
+        }
+        return n ? 1 - over / n : 1;
+      },
+    };
+  };
+
   /* The yaws to try, best first: from the front of the panels (or of the house when there are none),
      a little to the side that shows more of the front of the house, then the other side, then
      straighter or further round; last from behind. */

@@ -966,6 +966,41 @@
     }
     return out;
   };
+  /* The frames of a video (6.2): the view is drawn at w by h pixels for as long as the film runs, a frame
+     at a time, and the screen view is put back at the end. draw(setup) draws one frame once setup() has
+     placed the camera and the sun, and gives the canvas it is on (k times the size, for smooth edges:
+     the caller makes it smaller). While a film runs the screen itself is not drawn. */
+  SC.film = function (w, h) {
+    if (!SC.ok || SC.lost || shotSize) return null;
+    const pr = renderer.getPixelRatio(), aspect = camera.aspect, was = paused;
+    const cap = Math.min(renderer.capabilities.maxTextureSize || 4096, 4096);
+    const k = qualityNow === 'fast' ? 1 : Math.max(1, Math.min(2, Math.floor(cap / Math.max(w, h))));
+    shotSize = [w, h];
+    paused = true;
+    renderer.setPixelRatio(1);
+    renderer.setSize(w * k, h * k, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    let open = true;
+    return {
+      k,
+      draw(setup) {
+        if (!open || SC.lost) return null;
+        if (setup) setup();
+        renderer.render(scene, camera);
+        return renderer.domElement;
+      },
+      end() {
+        if (!open) return;
+        open = false;
+        shotSize = null;
+        paused = was;
+        renderer.setPixelRatio(pr);
+        camera.aspect = aspect;
+        resize();
+      },
+    };
+  };
   /* the design document: a finer shadow map while its pictures are made */
   let qualityNow = 'auto';
   SC.shotMode = function (on) {
@@ -985,6 +1020,8 @@
   };
   SC.resize = () => resize();
   function resize() {
+    // a picture or a film at a size of its own is being drawn: the screen's size waits for its end
+    if (shotSize) return;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
     renderer.setSize(r.width, r.height, false);

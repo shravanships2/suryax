@@ -24,8 +24,8 @@
   root.RoofApp = {
     back: () => A.back(),
     // leaving the app: the plan saved, and what waits for Arka sent while the network is there
-    pause: () => { if (A.state.play) A.play(false); A.save(true).then(() => RP.arka.flush()); },
-    resume: () => { if (RP.scene.ok) RP.scene.request(); RP.arka.resume(); },
+    pause: () => { if (A.state.play) A.play(false); A.save(true).then(() => { RP.backup.flush(); return RP.arka.flush(); }); },
+    resume: () => { if (RP.scene.ok) RP.scene.request(); RP.arka.resume(); RP.backup.resume(); },
     sharedImage: () => { takeShared(); },
     // 6.1: Arka opened a lead or a plan here (suryax://lead/<id>, suryax://plan/<id>)
     openLink: () => { takeLink(); },
@@ -88,6 +88,14 @@
     if (q.get('tool') === 'height') RP.tools.height({ kind: 'on', title: 'Height of the tank', onDone: () => {} });
     if (q.get('tool') === 'compass') RP.tools.compass({ onDone: () => {} });
     if (q.get('trace')) RP.picture.startTrace();
+    // video=quick: a few frames of each shot through the phone's encoder (the emulator check); video=1: the whole video
+    if (q.get('video')) {
+      for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100));
+      const v = await RP.video.make({ quick: q.get('video') === 'quick', quiet: true });
+      await A.save(true);
+      await RP.backup.sweep();
+      console.log('ROOFAPP videocheck ' + JSON.stringify({ made: !!v, video: v, folder: RP.backup.state(), plans: RP.backup.list('Plans').length, videos: RP.backup.list('Videos').map((f) => f.name + ' ' + f.size) }));
+    }
   }
 
   async function boot() {

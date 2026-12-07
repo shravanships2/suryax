@@ -265,6 +265,16 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .docv-sep b{display:block;font-size:15px;line-height:20px}
 .docv-sep span{display:block;font-size:12.5px;line-height:17px;color:#E6E6EB}
 .docv-sheet{margin:-4px auto 18px;max-width:620px}
+/* the video being made (6.2): its frames as they are drawn, how far it is, a way to stop */
+.vidv{position:fixed;inset:0;z-index:76;background:#0F1410;color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom));gap:12px}
+.vidv-pic{flex:0 1 auto;min-height:0;display:flex;justify-content:center}
+.vidv-pic canvas{display:block;height:100%;max-height:56vh;width:auto;max-width:100%;border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.5);background:#1C2420}
+.vidv-tt{width:100%;max-width:340px;display:flex;justify-content:space-between;align-items:baseline;font-size:17px;line-height:22px;font-weight:600;margin-top:6px}
+.vidv-tt b{font-variant-numeric:tabular-nums;color:var(--gold,#F9B233)}
+.vidv-bar{width:100%;max-width:340px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+.vidv-bar i{display:block;height:100%;width:0;background:#F9B233;border-radius:3px}
+.vidv p{margin:0;font-size:13px;line-height:18px;color:rgba(255,255,255,.72);text-align:center}
+.vidv .bt{margin-top:6px;min-width:140px}
 .inp.area{height:96px;padding:12px 14px;line-height:21px;resize:none;font-family:inherit;display:block}
 .inp.area.tall{height:300px}
 /* Settings, Additional notes: one box a point, numbered */

@@ -74,6 +74,28 @@ sh input keyevent 4; sleep 6; adb exec-out screencap -p < /dev/null > "$out/18-b
 shot 19-before-slide 'index.html?demo=1' 3
 sh input swipe 300 1100 700 1250 400; sleep 6; adb exec-out screencap -p < /dev/null > "$out/20-after-slide.png"
 
+# 6.2: the video of the sample site through the phone's own encoder (a few frames of each shot), and
+# the SuryaX folder. The app is allowed the folder (on a phone the person switches it on once), makes
+# the video, and what it wrote to Documents/SuryaX is brought here: the MP4 itself can be looked at.
+sh appops set --uid "$pkg" MANAGE_EXTERNAL_STORAGE allow || true
+messages >> "$out/app-messages.txt"
+adb logcat -c < /dev/null || true
+sh am force-stop "$pkg"
+sh "am start -W -n $pkg/.MainActivity --es path 'index.html?demo=1&video=quick'" > /dev/null
+made=no
+for _ in $(seq 1 450); do
+  if messages | grep -E "ROOFAPP videocheck" > /dev/null; then made=yes; break; fi
+  sleep 2
+done
+adb exec-out screencap -p < /dev/null > "$out/31-video.png"
+{ echo "== 31-video (said: $made)"; trouble; } >> "$out/phone-log.txt"
+echo "== the video and the folder (said: $made)"
+messages | grep -oE "ROOFAPP (video|videocheck|backup).*" | cut -c1-900 || true
+adb logcat -d -v brief RoofPlanner:E MediaCodec:E '*:S' < /dev/null 2>/dev/null | grep -iE "video|codec|egl" | tail -12 || true
+mkdir -p "$out/folder"
+adb pull /sdcard/Documents/SuryaX "$out/folder" < /dev/null > /dev/null 2>&1 || echo "no SuryaX folder on the phone"
+find "$out/folder" -type f -exec ls -la {} \; || true
+
 messages >> "$out/app-messages.txt"
 echo "== the app's own check"
 grep -o 'SELFTEST.*' "$out/app-messages.txt" | head -3 | cut -c1-1200 || true

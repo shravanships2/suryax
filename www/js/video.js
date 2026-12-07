@@ -1,0 +1,354 @@
+/* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
+   Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
+   not for copying or redistribution without his written permission. */
+/* The video of a plan (6.2): a short film of the design for the customer, made on the phone from the
+   plan itself. The camera turns once round the roof, looks at the structure from close, then stays
+   while the sun of 21 December crosses the day and the shadows move; the last card carries the numbers
+   and the company. Like the pictures of the design PDF it never follows the screen: the app works out
+   every angle, the scene is drawn clean, and the same plan gives the same video.
+
+   The page draws each frame (720 by 960, 24 a second) and hands it to the phone, whose own encoder
+   writes the MP4 (RoofNative.videoStart, videoFrame, videoEnd). Nothing is recorded from the screen, so
+   a slow phone makes the same smooth video, only later. The file stays on the phone: it is shared from
+   here and copied to the SuryaX folder, never uploaded. */
+(function (root) {
+  const RP = root.RP, A = RP.app, SC = RP.scene, CAM = RP.cam, SH = RP.shade, U = RP.units, R = RP.report, VW = RP.views;
+  const { h, ic, sheet, toast } = RP.ui;
+  const V = (RP.video = {});
+  const T = root.THREE;
+  const native = () => root.RoofNative;
+  const FW = 720, FH = 960, FPS = 24, FADE = 9;
+  const C = { ink: '#1C1C1E', ink2: '#5A5A60', ink3: '#8E8E93', soft: '#F3F5F1', green: '#2E7D32', greenD: '#1B5E20', gold: '#F9B233' };
+  const font = (w, px) => w + ' ' + px + 'px Inter, system-ui, sans-serif';
+  const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  /* a steady move that starts and stops gently: the first and the last share a of the time */
+  const glide = (t, a) => { a = a || 0.14; t = clamp(t, 0, 1); const v = 1 / (1 - a); if (t < a) return (v * t * t) / (2 * a); if (t > 1 - a) { const r = 1 - t; return 1 - (v * r * r) / (2 * a); } return v * (t - a / 2); };
+  const kwp = (kw) => (Math.round(kw * 100) / 100).toFixed(2).replace(/\.?0+$/, '') + ' kWp';
+
+  /* the phone can make a video (the Android app; a browser cannot) */
+  V.can = () => { const n = native(); return !!(n && n.videoStart && n.videoFrame && n.videoEnd); };
+
+  /* ---------- the last video made of each plan ---------- */
+  const keyOf = (p) => RP.arka.keyOf(p);
+  const fileName = (p) => RP.doc.safeName(p, '-solar-design.mp4');
+  const sharedSize = (name) => { const n = native(); try { return n && n.sharedSize ? Number(n.sharedSize(name)) || 0 : 0; } catch (e) { return 0; } };
+  /* the video of this plan as it is now, when it has been made and its file is still on the phone (in the
+     app's own share folder, or brought back from the SuryaX folder); else null */
+  V.current = async function (p) {
+    if (!p || !V.can()) return null;
+    const v = await RP.store.get('video.' + p.id);
+    if (!v || !v.name || v.key !== keyOf(p)) return null;
+    // two plans of one customer share a file name: the file is the video of the plan it was last made for
+    let size = (await RP.store.get('video.file.' + v.name)) === p.id ? sharedSize(v.name) : 0;
+    if (!size && v.kept && RP.backup.toShared('Videos', v.kept, v.name)) { size = sharedSize(v.name); if (size) await RP.store.set('video.file.' + v.name, p.id); }
+    return size ? Object.assign({}, v, { size }) : null;
+  };
+  V.forget = (id) => RP.store.set('video.' + id, null);
+
+  /* ---------- where the camera goes ---------- */
+  const dirs = (yaw, pitch) => {
+    const f = new T.Vector3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+    const r = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    return { f, r, u: new T.Vector3().crossVectors(r, f) };
+  };
+  /* A turn round a box (mm, [x0, y0, z0, x1, y1, z1]) at one distance and one height: the distance at
+     which the box fits the frame from every side, so the house keeps its size while the camera turns.
+     lift: the box sits that share of the half height above the middle, clear of the words at the foot. */
+  function turnRound(box, pitch, margin, lift) {
+    const vf = (SC.camera.fov * Math.PI) / 180, th = Math.tan(vf / 2), ty = th * (1 - margin), tx = ty * (FW / FH);
+    const c = SC.V((box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2), corners = [];
+    for (const x of [box[0], box[3]]) for (const y of [box[1], box[4]]) for (const z of [box[2], box[5]]) corners.push(SC.V(x, y, z).sub(c));
+    let D = 1;
+    for (let i = 0; i < 72; i++) {
+      const d = dirs((i * Math.PI) / 36, pitch);
+      for (const q of corners) { const z = q.dot(d.f); D = Math.max(D, Math.abs(q.dot(d.r)) / tx - z, Math.abs(q.dot(d.u)) / ty - z); }
+    }
+    return (yaw, far) => { const d = dirs(yaw, pitch), dist = D * (far || 1); return { yaw, pitch, pos: c.clone().addScaledVector(d.f, -dist).addScaledVector(d.u, -lift * dist * th) }; };
+  }
+  const sunOn = (res, hour) => SC.setSun(SH.sunAt(A.S.location, res.W.faces, '12-21', hour));
+  const go = (pose) => CAM.go(pose, { now: true, keepOut: false });
+
+  /* ---------- the shots ---------- */
+  /* Each shot: secs, enter() (the scene as this shot needs it), at(t) for t from 0 to 1 (the camera and
+     the sun of that moment; it gives the words of the frame), or card: a still drawn in 2D. o.quick: a
+     few frames of each, for the checks. */
+  function shotsOf(p, res, o) {
+    const aspect = FW / FH, q = o.quick ? 0.1 : 1, sm = RP.doc.summary(p, res), person = VW.personSpot(res), out = [];
+    const g = res.ours.find((k) => k.kg) || res.ours[0];
+    const who = p.site.customer ? 'Solar design for ' + p.site.customer : 'Rooftop solar design';
+    const system = { kicker: who, head: kwp(res.kwp) + ' rooftop solar', sub: res.count + (res.count === 1 ? ' panel of ' : ' panels of ') + p.solar.watt + ' W' };
+    // 1. round the roof, from a little further at first. Not a full circle: from the side the panels
+    // face, to each side as far as the panels stay in sight and no neighbour's building fills the front
+    // of the picture, at most 105° a side. Behind the panels there is only their back to see.
+    const PITCH = 0.72, first = VW.best(res, { aspect, pitch: PITCH, margin: 0.1 });
+    const round = turnRound(VW.box(res, { walls: 2600, pad: 500 }), PITCH, 0.13, 0.08), yaw0 = first ? first.yaw : 0.55;
+    const watch = VW.watch(res);
+    const reach = (dir) => { let a = 0.42; for (let x = 0.5; x <= 1.84; x += 0.07) { const pose = round(yaw0 + dir * x, 1); if (watch.panels(pose) < 0.8 || watch.front(pose) < 0.72) break; a = x; } return a; };
+    const left = reach(-1), right = reach(1), arc = left + right;
+    out.push({ name: 'round', arc, left, right, secs: clamp(arc / 0.4, 6, 9) * q, enter: () => { SC.setPerson(person); sunOn(res, 12); },
+      at: (t) => { go(round(yaw0 - left + arc * glide(t, 0.12), 1 + 0.16 * (1 - smooth(t / 0.22)))); return system; } });
+    // 2. the structure from close, the camera drifting past it
+    if (g && g.panels && g.panels.length) {
+      const near = VW.box(res, { table: g, pad: 600 }), y0 = VW.yawTo(g.v);
+      const base = VW.best(res, { aspect, box: near, table: g, yaws: [y0 + 0.55, y0 - 0.55, y0 + 0.9, y0 - 0.9, y0], pitch: 0.2, margin: 0.1 });
+      const words = { kicker: who, head: 'Structure', sub: String(sm.structure || '').split(' · ')[0], sub2: sm.low_mm != null && sm.high_mm != null ? 'Panels ' + U.mm(sm.low_mm) + ' to ' + U.mm(sm.high_mm) + ' mm above the roof' : '' };
+      if (base) out.push({ name: 'structure', secs: 3.2 * q, enter: () => { SC.setPerson(VW.personSpot(res, 'under') || person); sunOn(res, 12); },
+        at: (t) => { go(CAM.frame(near, { yaw: base.yaw + 0.28 * (glide(t, 0.2) - 0.5), pitch: 0.2, aspect, margin: 0.12 })); return words; } });
+    }
+    // 3. the sun of the shortest day, from its rise to its set, seen from where the day is played
+    const day = SH.daylight(A.S.location, '12-21'), from = day.rise + 0.4, to = day.set - 0.4;
+    const stay = VW.best(res, { aspect, pitch: 0.92, pad: 2200, walls: 3000, margin: 0.1 });
+    if (stay) out.push({ name: 'sun', secs: 7.5 * q, enter: () => { SC.setPerson(person); go(stay); },
+      at: (t) => { const hour = from + (to - from) * glide(t, 0.08); sunOn(res, hour); return { kicker: who, head: 'Sun and shade, 21 December', sub: 'The shortest day of the year', clock: R.hourText(Math.round(hour * 12) / 12), day: (hour - from) / (to - from) }; } });
+    // 4. the numbers and the company
+    out.push({ name: 'card', secs: 3 * q, card: (ctx, art) => endCard(ctx, art, p, res, sm) });
+    for (const s of out) s.n = Math.max(o.quick ? 3 : 2, Math.round(s.secs * FPS));
+    return out;
+  }
+
+  /* the shots of the plan on the screen, in a few numbers (the checks) */
+  V.shots = (o) => shotsOf(A.state.plan, A.state.res, o || {}).map((s) => ({ name: s.name, n: s.n, secs: Math.round(s.secs * 10) / 10, left: s.left, right: s.right }));
+
+  /* ---------- what is drawn over the 3D picture ---------- */
+  function fit(ctx, s, w, px, maxW) { ctx.font = font(w, px); while (px > 14 && ctx.measureText(s).width > maxW) { px -= 1; ctx.font = font(w, px); } return px; }
+  function rounded(ctx, x, y, w, hh, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function logoPlate(ctx, art) {
+    const im = art.logo;
+    if (!im || !im.width) return;
+    const k = Math.min(46 / im.height, 220 / im.width), w = im.width * k, hh = im.height * k, x = 28, y = 28;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = '#FFFFFF'; rounded(ctx, x, y, w + 28, hh + 20, 14); ctx.fill();
+    ctx.restore();
+    ctx.drawImage(im, x + 14, y + 10, w, hh);
+  }
+  /* the words at the foot of a frame: a small line, the heading, one or two lines under it; with the
+     sun, the hour at the right and where the day has got to */
+  function words(ctx, x, alpha) {
+    const g = ctx.createLinearGradient(0, FH - 300, 0, FH);
+    g.addColorStop(0, 'rgba(10,16,12,0)'); g.addColorStop(0.55, 'rgba(10,16,12,.52)'); g.addColorStop(1, 'rgba(10,16,12,.78)');
+    ctx.fillStyle = g; ctx.fillRect(0, FH - 300, FW, 300);
+    if (alpha <= 0.01) return;
+    const X = 40, wide = FW - 2 * X, maxW = wide - (x.clock ? 206 : 0);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    let y = FH - 46;
+    if (x.day != null) {
+      const by = y - 8, px = X + wide * clamp(x.day, 0, 1);
+      ctx.fillStyle = 'rgba(255,255,255,.34)'; rounded(ctx, X, by, wide, 6, 3); ctx.fill();
+      ctx.fillStyle = C.gold; rounded(ctx, X, by, Math.max(6, px - X), 6, 3); ctx.fill();
+      ctx.beginPath(); ctx.arc(px, by + 3, 10, 0, 7); ctx.fillStyle = C.gold; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+      y -= 44;
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    if (x.sub2) { fit(ctx, x.sub2, 500, 24, wide); ctx.fillText(x.sub2, X, y); y -= 34; }
+    if (x.sub) { fit(ctx, x.sub, 500, 24, maxW); ctx.fillText(x.sub, X, y); y -= 40; }
+    ctx.fillStyle = '#FFFFFF'; fit(ctx, x.head, 700, 38, maxW); ctx.fillText(x.head, X, y);
+    if (x.clock) { ctx.textAlign = 'right'; ctx.font = font(700, 40); ctx.fillText(x.clock, FW - X, y); ctx.textAlign = 'left'; }
+    y -= 48;
+    if (x.kicker) { ctx.fillStyle = 'rgba(255,255,255,.86)'; fit(ctx, x.kicker, 500, 22, wide); ctx.fillText(x.kicker, X, y); y -= 34; }
+    ctx.fillStyle = C.gold; ctx.fillRect(X, y, 44, 5);
+    ctx.restore();
+  }
+  function wrap(ctx, s, x, y, maxW, lh) {
+    let line = '';
+    for (const word of String(s).split(/\s+/)) {
+      const t = line ? line + ' ' + word : word;
+      if (line && ctx.measureText(t).width > maxW) { ctx.fillText(line, x, y); y += lh; line = word; } else line = t;
+    }
+    if (line) { ctx.fillText(line, x, y); y += lh; }
+    return y;
+  }
+  /* the last card: the company, the customer, the system and its numbers, the estimate note, where to
+     call. The app's one credit line at its foot, as on page 1 of the design PDF. */
+  function endCard(ctx, art, p, res, sm) {
+    const co = RP.doc.company(), mid = FW / 2;
+    const bg = ctx.createLinearGradient(0, 0, 0, FH);
+    bg.addColorStop(0, '#FFFFFF'); bg.addColorStop(1, '#F1F4EE');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, FW, FH);
+    ctx.fillStyle = C.green; ctx.fillRect(0, 0, FW, 10);
+    let y = 86;
+    const im = art.logo;
+    if (im && im.width) { const k = Math.min(120 / im.height, 380 / im.width), w = im.width * k, hh = im.height * k; ctx.drawImage(im, mid - w / 2, y, w, hh); y += hh; } else { ctx.textAlign = 'center'; ctx.fillStyle = C.greenD; ctx.font = font(800, 44); ctx.fillText(co.name, mid, y + 60); y += 80; }
+    y += 46;
+    ctx.fillStyle = C.gold; ctx.fillRect(mid - 32, y, 64, 5);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    y += 58;
+    ctx.fillStyle = C.ink2; ctx.font = font(500, 24); ctx.fillText(p.site.customer ? 'Solar design for' : 'Rooftop solar design', mid, y);
+    if (p.site.customer) { y += 46; ctx.fillStyle = C.ink; fit(ctx, p.site.customer, 700, 38, FW - 96); ctx.fillText(p.site.customer, mid, y); }
+    y += 104;
+    ctx.fillStyle = C.greenD; ctx.font = font(800, 88); ctx.fillText(kwp(res.kwp), mid, y);
+    y += 46;
+    ctx.fillStyle = C.ink; ctx.font = font(500, 26); ctx.fillText(res.count + (res.count === 1 ? ' panel of ' : ' panels of ') + p.solar.watt + ' W', mid, y);
+    y += 44;
+    const g0 = res.ours[0], sh = res.shade;
+    const tiles = [
+      [res.units != null ? U.num(Math.round(res.units / 10) * 10) + '*' : 'Not counted', 'Units a year*'],
+      [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Sun score'],
+      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and facing'],
+    ];
+    const tw = 204, gap = 14, x0 = mid - (3 * tw + 2 * gap) / 2;
+    tiles.forEach(([v, k], i) => {
+      const x = x0 + i * (tw + gap);
+      ctx.fillStyle = '#FFFFFF'; ctx.save(); ctx.shadowColor = 'rgba(20,40,20,.10)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4; rounded(ctx, x, y, tw, 116, 16); ctx.fill(); ctx.restore();
+      ctx.fillStyle = C.ink; fit(ctx, v, 700, 32, tw - 24); ctx.fillText(v, x + tw / 2, y + 56);
+      ctx.fillStyle = C.ink2; ctx.font = font(500, 19); ctx.fillText(k, x + tw / 2, y + 90);
+    });
+    y += 116 + 44;
+    ctx.fillStyle = C.ink2; ctx.font = font(400, 17);
+    y = wrap(ctx, '*Estimate, from the sun data for ' + (A.S.location.name || 'Agra') + ' and the roof as measured. Actual generation depends on weather, cleaning and grid availability.', mid, y, FW - 120, 24);
+    // the company, from the foot up
+    let f = FH - 44;
+    ctx.fillStyle = C.ink3; ctx.font = font(400, 15); ctx.fillText('SuryaX Solar Roof Planner · Developed by Shravan Chaudhary', mid, f);
+    f -= 52;
+    if (co.web) { ctx.fillStyle = C.green; ctx.font = font(600, 24); ctx.fillText(co.web, mid, f); f -= 38; }
+    if (co.phone) { ctx.fillStyle = C.ink; fit(ctx, co.phone, 600, 26, FW - 96); ctx.fillText(co.phone, mid, f); f -= 40; }
+    ctx.fillStyle = C.ink; fit(ctx, co.name, 700, 28, FW - 96); ctx.fillText(co.name, mid, f);
+    ctx.textAlign = 'left';
+  }
+
+  /* ---------- making it ---------- */
+  let making = null;
+  V.busy = () => !!making;
+  V.quick = false;   // the checks set it: a few frames of each shot
+  /* the phone's Back button while a video is made: it stops the video */
+  V.stop = () => { if (!making) return false; making.stop = true; return true; };
+  /* Makes the video of the plan on the screen. Resolves to { name, seconds, size, frames } (the file is
+     in the app's share folder), or null when it was stopped or could not be made (a line says why).
+     o.quick: a few frames of each shot (the checks); o.quiet: no words on the screen at the end. */
+  V.make = async function (o) {
+    o = Object.assign({ quick: V.quick }, o || {});
+    const st = A.state, p = st.plan, N = native();
+    if (!p || !st.res || making) return null;
+    if (!V.can()) { toast('The video is made in the phone app.'); return null; }
+    if (!st.res.count) { toast('Add the panels first. The video shows the system on the roof.'); return null; }
+    if (!SC.ok || SC.lost) { toast('The 3D view is not ready. Open the plan again.'); return null; }
+    A.select(null); A.setMode(null);
+    if (st.play) A.play(false);
+    if (!st.res.shade) { try { R.shadeOf(p, A.S, st.res); } catch (e) { /* the card says "not counted" */ } }
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* the system font then */ }
+    const art = await RP.doc.art();
+    const res = st.res, name = fileName(p), job = (making = { stop: false });
+    // what the person sees meanwhile: the frames as they are made, how far it is, a way to stop
+    const cv = document.createElement('canvas');
+    cv.width = FW; cv.height = FH;
+    const ctx = cv.getContext('2d'), bar = h('i'), pct = h('b', { text: '0%' });
+    const el = h('div', { class: 'vidv', data: { video: 'making' } },
+      h('div', { class: 'vidv-pic' }, cv),
+      h('div', { class: 'vidv-tt' }, h('span', { text: 'Making the video' }), pct),
+      h('div', { class: 'vidv-bar' }, bar),
+      h('p', { text: 'Keep the app open. It takes about a minute.' }),
+      h('button', { class: 'bt gy', text: 'Cancel', onclick: () => { job.stop = true; } }));
+    document.body.appendChild(el);
+    const cam = CAM.state();
+    let film = null, out = null, why = '';
+    try { if (N.keepAwake) N.keepAwake(true); } catch (e) { /* the screen may sleep */ }
+    try {
+      const started = N.videoStart(name, FW, FH, FPS);
+      if (started !== 'ok') throw new Error('start ' + started);
+      // the site as built: no colours by sun, no see-through panels, nothing picked
+      SC.build(res, p, { person: VW.personSpot(res) });
+      film = SC.film(FW, FH);
+      if (!film) throw new Error('no film');
+      const shots = shotsOf(p, res, o), total = shots.reduce((a, s) => a + s.n, 0);
+      const keep = document.createElement('canvas');
+      keep.width = FW; keep.height = FH;
+      const kctx = keep.getContext('2d');
+      let done = 0, first = true;
+      for (const s of shots) {
+        if (s.enter) s.enter();
+        // each shot comes in over the last frame of the one before; the film itself opens from white
+        const fade = Math.min(FADE, s.n - 1);
+        for (let i = 0; i < s.n;) {
+          if (job.stop) throw new Error('stopped');
+          while (document.hidden && !job.stop) await sleep(300);   // the phone draws nothing in the background
+          if (SC.lost) throw new Error('3d lost');
+          let times = 1;
+          if (s.card) { s.card(ctx, art); if (i >= fade) times = s.n - i; }   // a still: drawn once, then held
+          else {
+            let x = null;
+            const pic = film.draw(() => { x = s.at(s.n > 1 ? i / (s.n - 1) : 1); });
+            if (!pic) throw new Error('3d lost');
+            ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(pic, 0, 0, FW * film.k, FH * film.k, 0, 0, FW, FH);
+            // the words come in once the picture is there and go before the next shot comes in, so the
+            // words of two shots never lie over each other
+            if (x) words(ctx, x, smooth((i - fade + 3) / 8) * smooth((s.n - 1 - i) / 7));
+            logoPlate(ctx, art);
+          }
+          if (i < fade) {
+            ctx.globalAlpha = 1 - (i + 1) / (fade + 1);
+            if (first) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, FW, FH); } else ctx.drawImage(keep, 0, 0);
+            ctx.globalAlpha = 1;
+          }
+          const url = cv.toDataURL('image/jpeg', 0.9);
+          if (!N.videoFrame(url.slice(url.indexOf(',') + 1), times)) throw new Error('frame');
+          i += times; done += times;
+          const share = Math.min(1, done / total);
+          bar.style.width = (share * 100).toFixed(1) + '%'; pct.textContent = Math.round(share * 100) + '%';
+          await sleep(0);
+        }
+        kctx.drawImage(cv, 0, 0);
+        first = false;
+      }
+      const made = N.videoEnd();
+      if (!made) throw new Error('end');
+      out = { name: made, seconds: Math.round((total / FPS) * 10) / 10, frames: total, size: sharedSize(made), key: keyOf(p), at: Date.now() };
+    } catch (e) {
+      why = String((e && e.message) || e);
+      try { N.videoCancel(); } catch (e2) { /* nothing was started */ }
+    } finally {
+      if (film) film.end();
+      CAM.setState(cam); A.sunNow(); A.rebuild(); SC.request();
+      try { if (N.keepAwake) N.keepAwake(false); } catch (e) { /* as it was */ }
+      el.remove();
+      making = null;
+    }
+    if (!out) {
+      console.log('ROOFAPP video failed ' + why);
+      if (why !== 'stopped' && !o.quiet) toast(/^start/.test(why) ? 'This phone could not start its video encoder. Close other apps and try again.' : why === '3d lost' ? 'The phone closed the 3D view. Open the plan and make the video again.' : 'The video could not be made. Try again.', 5000);
+      return null;
+    }
+    // a copy in the SuryaX folder, which stays when the app is removed
+    out.kept = RP.backup.keepVideo(Object.assign({}, p, { summary: RP.doc.summary(p, res) }), out.name);
+    await RP.store.set('video.' + p.id, out);
+    await RP.store.set('video.file.' + out.name, p.id);
+    console.log('ROOFAPP video ' + JSON.stringify(out));
+    return out;
+  };
+  /* the video of the plan as it is now: the one made before when nothing changed since, else made now */
+  V.ensure = async function (o) {
+    const p = A.state.plan;
+    await A.save(true);
+    return (await V.current(p)) || V.make(o);
+  };
+
+  /* ---------- the Video tile of the Share tab ---------- */
+  const sizeText = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
+  const shareText = (p) => 'Solar design for ' + (p.site.customer || 'your roof') + ' from ' + RP.doc.company().name + '.';
+  V.share = function (v) {
+    const p = A.state.plan;
+    if (!RP.share.files([{ name: v.name, mime: 'video/mp4' }], shareText(p))) toast('The video could not be shared. Make it again.');
+  };
+  V.open = async function (o) {
+    o = o || {};
+    const p = A.state.plan;
+    if (!p) return;
+    if (!V.can()) { toast('The video is made in the phone app.'); return; }
+    const v = o.again ? await V.make() : await V.ensure();
+    if (!v) return;
+    const where = RP.backup.on() ? ' A copy is in ' + RP.backup.path() + ', Videos.' : '';
+    sheet({ title: 'Video', sub: Math.round(v.seconds) + ' seconds, ' + sizeText(v.size) + '. On this phone only, never uploaded.' + where, content: (api) => [
+      h('div', { class: 'acts pad', data: { video: 'ready' } },
+        h('button', { class: 'bt f bl', onclick: () => { api.close(); V.share(v); } }, ic('share', 18), 'Share video'),
+        h('button', { class: 'bt tn bl', style: { marginTop: '10px' }, onclick: () => { api.close(); RP.doc.open(); } }, ic('file', 18), 'Share with the design PDF')),
+      h('div', { class: 'chips', style: { margin: '14px 16px 0' } },
+        h('button', { class: 'chip', text: 'Play', onclick: () => { const n = native(); try { if (!(n.openShared && n.openShared(v.name))) toast('No app on this phone plays the video.'); } catch (e) { toast('No app on this phone plays the video.'); } } }),
+        h('button', { class: 'chip', text: 'Make again', onclick: () => { api.close(); V.open({ again: true }); } })),
+    ] });
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

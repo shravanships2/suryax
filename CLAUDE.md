@@ -11,11 +11,13 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.1.0** (7 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.2.0** (7 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
-to the lead as a link (section 5, "Arka"). Of the three steps Bharat set on 7 Dec (05:16), steps 1 and 2 are
-built (6.0.0, build 103; 6.1.0 with Arka's request R95). Next: step 3, SuryaX 6.2 (the SuryaX folder on the
-phone that survives a reinstall, the video, the PDF and the video shared together). Section 12.
+to the lead as a link (section 5, "Arka"). 6.2 adds the video of a plan (made on the phone, never uploaded),
+the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
+PDFs and videos when the app is removed (section 5, "Video" and "The SuryaX folder"). With it the three
+steps Bharat set on 7 Dec (05:16) are all built: 6.0.0 (build 103), 6.1.0 (build 105, with Arka's request
+R95), 6.2.0. What comes after is in section 12.
 
 ## 1. What it is
 
@@ -93,7 +95,7 @@ English only, plain and short.
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
 node --test test/*.test.js      # engine tests (81)
 node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 8 minutes
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera rest picture late arka
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera rest picture late arka phone
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
@@ -108,7 +110,12 @@ pictures need it); Back from it goes to the login screen, never to the plans. Mo
 `&sel=t:1`, `&sel=b:mumty`, `&view=top`, `&kw=6`, `&example=tight` (a guide example in place of the sample),
 `&sheet=doc|details|guide|guide-tight|fits|sets|kit|panels|structure|panel|add`,
 `&sheet=settings` (App settings; or `settings-company`, `settings-pdf`, `settings-equip`, `settings-place`,
-`settings-build`, `settings-sun`, `settings-phone` for one part), `&steel=1`, `&draw=1`, `&shape=1`, `&score=1`.
+`settings-build`, `settings-sun`, `settings-phone` for one part), `&steel=1`, `&draw=1`, `&shape=1`, `&score=1`,
+`&video=quick` (the phone app only: makes a short video of the plan at once and logs `ROOFAPP videocheck`;
+the emulator check uses it; `&video=1` makes the whole video).
+
+The flow `phone` of the finger tests runs the app against a fake phone (`fakePhone` in `fingers.cjs`: the
+encoder, the folder, the share of several files, as `MainActivity.Bridge` has them; keep the two in step).
 
 Push with `git push origin main`. Then the release has the APK within about 10 minutes. With the
 `gh` tool in Claude's cloud session the GraphQL calls are blocked: use REST, for example
@@ -131,7 +138,8 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.0 | **App settings** apart from the plan: on Home only, in seven parts, Company first, with the company's own logo (a picture from the phone); a plan holds only its Project details (the Share tab and the plan menu have no settings). Page 2 of the PDF as SolarSquare's page: boxed tables with their row names (ST Green Id in place of SolarSquare Id), the charges under "In Rupees/-", "Additional Note" with SolarSquare's points 1, 3 and 5 word for word as the default, the cable table. The 5.4 icon approved. |
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
-| 6.1.0 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.2.0 | **The video and the SuryaX folder**: a video of the plan for the customer (about 20 seconds: round the roof, the structure, the sun of 21 December, a last card with the numbers), made on the phone by its own encoder, never uploaded; Share in the PDF preview sends the PDF alone or the PDF and the video together; the folder Documents/SuryaX (Plans, PDF, Videos) keeps a copy of every plan, shared PDF and video, stays when the app is removed, and gives the plans back after a reinstall. |
 
 ## 5. The app, feature by feature
 
@@ -267,7 +275,10 @@ replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every ch
 ### Share
 - **Design PDF** (5.2): the design document, section 7. Preview of every page, then Share PDF. With the
   setting "Separate PDF" the approval sheet follows the pages in the preview with its own button,
-  **Share the approval sheet** (file `<customer>-approval-sheet.pdf`).
+  **Share the approval sheet** (file `<customer>-approval-sheet.pdf`). In the phone app (6.2) the button
+  is **Share** and asks: **Design PDF**, or **Design PDF and video** (both in one message; the video is
+  made first when the plan has changed since the last one).
+- **Video** (6.2): the second tile. See "Video" below.
 - **Project details** (5.2; 5.5: "This customer only"): ST Green ID (6.0: the code of the plan's lead,
   shown, not typed; typed only on a plan without a lead), Inverter location, Payment type, Excess cable consumption, Offering type,
   additional charges (extra cable cost, inverter location charge, convenience fees), cable and conduit
@@ -275,6 +286,60 @@ replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every ch
   `plan.doc`. Also on the plan menu (top right).
 - Picture of the view, Message with the numbers (WhatsApp), Plan file, Check list, Customer, Report a
   problem. No settings of the app inside a plan (5.5).
+
+### Video (6.2, `video.js`, `VideoMaker.java`)
+- A short film of the design for the customer, portrait, 720 × 960, 24 frames a second, about 20 seconds,
+  no sound, MP4 (H.264). Four shots, each coming in over the one before:
+  1. **Round the roof** (6 to 9 s): from a little further at first, then a turn at one distance and one
+     height (41° down). Not a full circle: from the side the panels face, to each side as far as the
+     panels stay in sight (80%) and no neighbour's building fills the front of the picture, at most 105° a
+     side, at least 24° (`VW.watch`: `panels`, `front`). Words: "Solar design for <customer>", "<kWp>
+     rooftop solar", "<n> panels of <W> W".
+  2. **Structure** (3.2 s): one table from the front at an angle, close, the camera drifting past, the
+     worker under the panels. Words: the structure, "Panels <low> to <high> mm above the roof".
+  3. **Sun and shade, 21 December** (7.5 s): the camera stays where the day is played (Play's view) and
+     the sun goes from its rise to its set; the hour at the right, a line showing how far the day is.
+  4. **The last card** (3 s): the company's logo, the customer, the kWp, the panels, three tiles (Units a
+     year*, Sun score, Tilt and facing), the estimate note, the company's name, phones and website, and
+     the one credit line as on page 1 of the PDF.
+  The company's logo (App settings, Company) is at the top left of every shot.
+- Like the PDF's pictures it never follows the screen: the scene is drawn clean, the sun is 21 December
+  (noon for shots 1 and 2), every angle is worked out by the app, and the same plan gives the same video.
+  The camera, the hour and the view are put back as they were.
+- How: the page draws every frame (`SC.film`: the 3D view at the frame's size, twice over and made smaller
+  for smooth edges; the words in 2D over it) and hands it as a JPEG to the phone
+  (`RoofNative.videoStart`, `videoFrame`, `videoEnd`), whose own encoder writes the file (`VideoMaker`:
+  MediaCodec with an input surface, each frame given its own time, MediaMuxer). Nothing is recorded from
+  the screen: a slow phone makes the same video, later. While it is made the screen shows the frames, a
+  bar with the share done, and Cancel. About 500 frames; about a minute on a phone (an assumption: not
+  timed on a real phone).
+- **Video** tile: makes the video, then a sheet: **Share video**, **Share with the design PDF** (opens the
+  PDF preview, whose Share sends both), Play (the phone's own player), Make again. With no change to the
+  plan since the last video the sheet opens at once: nothing is made twice. Also on the plan menu.
+- The file `<customer>-solar-design.mp4` is in the app's share folder and a copy goes to the SuryaX folder.
+  **It is never uploaded**: not to Arka, not to Drive (Bharat, 7 Dec 14:52).
+- Only the phone app makes it. In a browser the tile says so.
+
+### The SuryaX folder (6.2, `backup.js`, `BackupFolder.java`)
+- **Documents/SuryaX** in the phone's own storage, with **Plans**, **PDF** and **Videos**. It is not
+  inside the app, so removing the app (or Clear data) leaves it. Nothing in it is uploaded.
+- **By itself**: every plan a moment after each save (`<customer> <lead code> <plan id>.json`, the
+  plan file as Share gives it; one file a plan, renamed with the customer); every design PDF when it is
+  shared (`<customer> <lead code> <kWp>.pdf`); every video when it is made (the same name, `.mp4`). When
+  Home shows, and when the app comes back to the front, every plan whose copy is missing or older is
+  written again (copies, imports, plans brought from Arka).
+- **Asked once**: the first time Home shows, a sheet says what the folder is for and **Allow file access**
+  opens the phone's own screen (Android 11 and later: "All files access" for SuryaX; before: the storage
+  permission). Not asked again after that; **App settings, This phone, Backup folder** shows On or Off,
+  the count of plans, PDFs and videos, and switches it on later. The app reads and writes only inside
+  this folder.
+- **After a reinstall**: once the folder is allowed again, the plans in it that are not in the app are
+  offered ("Plans found on this phone", **Restore**); also **Restore plans from the folder** on the
+  folder's sheet. A restored plan on a lead is settled with Arka before anything is sent (`K.restored`,
+  `settle` in `arka.js`): Arka does not have it, it goes as a new plan; the same, it is marked synced;
+  Arka's is newer, Arka's is kept; the folder's is newer, it goes on top of Arka's version.
+- Deleting a plan from the phone deletes its copy from Plans; its PDFs and videos stay.
+- Not in the folder: the map picture under a site (as with the plan file and Arka), and the app's settings.
 
 ### How to use (5.2, `guide.js`)
 - The work in five steps, and five worked examples. Each example shows the sketch as made on paper at the
@@ -299,7 +364,7 @@ Shravan Chaudhary". `RP.share.settings(part)` opens one part directly.
 | **Placing the panels** | **Empty places on a set**: Middle of the front row (default), Middle of the back row, End with less sun; Wall gap 300, Clearance around objects 300, Clearance above objects and walls 150, Side clearance of the steel 50. |
 | **Buildings** | Floor height 3,200 (used for G to G+5), parapet 900 × 150. |
 | **Sun and generation** | Units per kW per year (1,500), shade check hours on 21 December (9 to 3). |
-| **This phone** | Feet with mm, eye height, 3D quality. |
+| **This phone** | **Backup folder** (6.2, the phone app: On or Off, what is kept, Allow file access, Restore plans from the folder), feet with mm, eye height, 3D quality. |
 
 With the Arka login (6.0) "Your name" gives way to the person logged in (name and phone from Arka) and
 **Log out**.
@@ -474,10 +539,11 @@ drawn to scale under the panels in the side drawing, behind the frame, with its 
 | `www/js/app.js`, `edit.js` | State, undo, flow, settings and their migration; fingers on the view. |
 | `www/js/build.js`, `solarui.js`, `sunui.js`, `share.js` | The four tabs and the cards; App settings in parts (`share.js`). |
 | `www/js/draw.js`, `kitui.js`, `doc.js`, `guide.js` | Draw; App settings for panels and kit; the design document, Project details, the Company sheet with the logo, additional notes; the guide. |
+| `www/js/video.js`, `www/js/backup.js` | 6.2: the video of a plan (the shots, the words over the picture, the last card, the making screen, the Video sheet); the SuryaX folder (the copies, the first ask, restore). |
 | `docs/arka-link-solution.md` | The plan for SuryaX on Arka's database and the Order (PO); steps A and B built (6.0). |
 | `www/js/arka.js`, `www/js/config.js` | 6.0: the login, the leads, the outbox to Arka, Plans in Arka, Lead in Arka; `config.js` is Arka's address, empty in the repository, written by `tools/build.mjs` from the secrets. |
 | `www/js/picture.js`, `tools.js`, `ui.js`, `store.js`, `main.js`, `v4/` | Map picture and Trace, measuring, sheets and number pad, storage, start-up and demo links, old plan reader. |
-| `android/` | A small Android app showing `www/` with camera, file picker, sharing (`RoofNative.shareFile`). No libraries. Label under the icon: "SuryaX". Application id `in.stgreenenergy.roofplanner` (kept: a new id would install as a second app). |
+| `android/` | A small Android app showing `www/` with camera, file picker, sharing (`RoofNative.shareFile`; 6.2: `shareFiles` for several files, `openShared`). 6.2: `VideoMaker.java` (frames to MP4), `BackupFolder.java` (Documents/SuryaX), the permissions for the folder in the manifest. No libraries. Label under the icon: "SuryaX". Application id `in.stgreenenergy.roofplanner` (kept: a new id would install as a second app). |
 | `design/` | The ST Green logo files and the app icon's drawing (`app-icon.py`). |
 | `test/blocks.test.js`, `test/v4.test.js`, `test/ui/fingers.cjs` | Engine tests; old engine; finger tests by flow. |
 
@@ -490,7 +556,9 @@ approval page, Structure layout plan, Design done by, Client signature, Share th
 settings, Company, ST Green ID. 6.1 (professional terms, 7 Dec): Log in, Forgot password?, Send request,
 Select lead, Continue without a lead, Linked lead, Link to lead, Change lead, Synced with Arka, Sync
 pending, Sync failed, Retry sync, Not linked, Plans in Arka, Restore plans from Arka, Download all, Update
-available, Design PDF, Use SuryaX (the right in Arka), Project Coordinator (Rajkumar's role). On page 2 SolarSquare's own row names (Client Name, Overhang Possibility,
+available, Design PDF, Use SuryaX (the right in Arka), Project Coordinator (Rajkumar's role). 6.2: Video,
+Making the video, Share video, Share with the design PDF, Design PDF and video, Play, Make again, Backup
+folder, Allow file access, Restore plans from the folder, Plans found on this phone. On page 2 SolarSquare's own row names (Client Name, Overhang Possibility,
 Additional Note and the rest). For the Arka link: Requirement, Quote, Roof design, Order (printed as the
 PO), Order specification, Order revision, Job. Not: what fits, play, table size, panels we fit, glass,
 place again, leave out, their panels, TSM view, Settings inside a plan; and not the 6.0 words Pick the lead,
@@ -559,6 +627,7 @@ Lead in Arka, Send to Arka now, Not sent, Not saved in Arka, Bring, Choose your 
 | 7 Dec, 14:52 | "wtf is lead in arka send to arka now ?? shouldn't it happen automatically?": it always was automatic; the button and the words said otherwise. The sheet is Linked lead with a status; a button only after a refusal (Retry sync). |
 | 7 Dec, 14:52 | "dont push the video on the cloud just export it on the phone and we can send that video from suryax directly": the video (step 3) stays on the phone and is shared from SuryaX. |
 | 7 Dec, 14:52 | His question, "should we do the same visit trip thign for rajkumar too": answered yes in the reply; Arka's technical survey already has Start the trip and I have reached with the site's pin (Build 16). Not asked to build anything more. |
+| 7 Dec, 14:52 | "now start working on step 2 and 3 in proper steps", "do all this for now according to yourself": step 3 (6.2) built without a solution paper first. Everything in it that he did not say himself is Claude's choice and is listed in section 11 (open points 40 to 49). |
 
 ## 11. Open points and assumptions (confirm with Bharat)
 
@@ -654,21 +723,51 @@ Lead in Arka, Send to Arka now, Not sent, Not saved in Arka, Bring, Choose your 
     these lines become "your administrator".
 39. (6.1) "Professional terms all across the apps" is done for the 6.0 and 6.1 screens of SuryaX and for
     what R95 touched in Arka. A full reading of every older screen of both apps is not done.
+40. (6.2) **The video is not tried on a real phone.** Its frames are checked in a browser (finger flow
+    `phone`) and the encoder on the build's emulator (`tools/emulator-check.sh`, `31-video`, the MP4 in the
+    branch `shots`, folder `folder/Videos`). How long it takes on his phone, and how it looks in WhatsApp,
+    he has to say. The PDF and the video go in one message as two files; whether WhatsApp then plays the
+    video in the chat or shows it as a file is not known from here.
+41. (6.2) What the video shows is Claude's choice: the four shots and their lengths, portrait 720 × 960 at
+    24 frames a second, no sound and no music, the words on each shot, the three tiles of the last card.
+    He said only "the video" and that it stays on the phone.
+42. (6.2) The last card carries the credit line "SuryaX Solar Roof Planner · Developed by Shravan
+    Chaudhary" (Claude's choice, as on page 1 of the PDF: "only on front page and minimal" was said of
+    the PDF). One line in `endCard` (`video.js`) removes it.
+43. (6.2) The turn round the roof stops where a neighbour's building would fill the front of the picture
+    (`front` below 0.72) or the panels go out of sight (below 80%): Claude's numbers, set on the sample
+    site. A roof between two taller buildings gets a short turn.
+44. (6.2) The video's sun is 21 December for every plan, as in the PDF. The customer never sees a summer
+    day. Units a year on the last card carry the asterisk and the estimate note.
+45. (6.2) **The folder needs "All files access"** on Android 11 and later: the only way a folder outlives
+    the app and is read again after a reinstall without the person picking it each time. Fine for an app
+    installed from the Releases page. Google Play does not allow this permission for an app like this:
+    before SuryaX goes to the Play Store the folder must become one the person picks once (a change in
+    `BackupFolder.java` and `backup.js`).
+46. (6.2) A person who taps away the first ask is not asked again (App settings, This phone switches it
+    on). Then nothing is copied, and a plan without a lead is only in the app. Claude's choice, to keep
+    Home quiet; a standing line on Home is the other way.
+47. (6.2) The folder's files are plain files in Documents: any app with file access on the phone can read
+    them, and they hold the customer's name, phone and address, as the plan file always did.
+48. (6.2) Two plans of one customer with the same size share one PDF name and one video name in the
+    folder (`<customer> <lead code> <kWp>`): the newer one replaces the older. The plans themselves never
+    clash (the id is in the name).
+49. (6.2) A deleted plan's copy leaves the folder too (Claude's choice: else a reinstall would bring back
+    what was deleted). The videos and PDFs made of it stay until someone deletes them in the phone's Files app.
 
 ## 12. Not built yet, in the order planned
 
 Waiting for Bharat first: the Google Drive connection of Arka (open point 33); Rajkumar's phone number
 and login (Arka, People); his test of 6.1 with Arka's new build (Arka's `docs/testing-notes.md`, "Roof
-design and the Project Coordinator: what to test"); Offering type (open point 10); a photo of today's paper PO.
+design and the Project Coordinator: what to test") and of 6.2 on his phone (the video: its time, its look
+in WhatsApp; the folder: allow it, remove the app, install it again, restore); Offering type (open point
+10); a photo of today's paper PO.
 
-His three steps (7 Dec 05:16). Steps 1 and 2 are built: Arka's database and SuryaX 6.0; Arka's Roof design
-row, the Project Coordinator, the PDF link and SuryaX 6.1.
-- **Step 3, SuryaX 6.2** (the last of the three): the folder **SuryaX** on the phone (Plans, PDF, Videos) that an uninstall
-  leaves and a reinstall finds again (Android's all-files access on 11 and later, asked once); the plan
-  files, PDFs and videos kept there; the **video** (MP4 from the 3D view: a turn round the house and the
-  day's sun) made again from the plan any time, never uploaded; the PDF and the video shared together.
-- Then **D, the Order (PO)** and its revisions (`docs/arka-link-solution.md`), after his photo of the
-  paper PO and his word on Jobs (on hold in Arka).
+His three steps (7 Dec 05:16) are all built: Arka's database and SuryaX 6.0; Arka's Roof design row, the
+Project Coordinator, the PDF link and SuryaX 6.1; the video, the PDF and the video together and the
+SuryaX folder in 6.2. Nothing of that plan is left.
+- Next, when he says so: **D, the Order (PO)** and its revisions (`docs/arka-link-solution.md`), after his
+  photo of the paper PO and his word on Jobs (on hold in Arka).
 1. Site pack for the team: marking sheet at a larger scale, material list (the count already equals the invoices).
 2. The way past check (600 mm); the green margin patch in the top view.
 3. Typing a side or a diagonal later in Shape, with the solver.
@@ -710,7 +809,7 @@ row, the Project Coordinator, the PDF link and SuryaX 6.1.
   settings is a new source, so the cache is keyed by the source, not only by the name.
 - Plans live in the WebView's IndexedDB: uninstalling SuryaX or Clear data deletes every plan on the
   phone. Since 6.0 a plan on a lead is also in Arka (Plans in Arka brings it back); a plan without a
-  lead is not. The folder that survives an uninstall is part 3 (6.1).
+  lead is not. Since 6.2 every plan is also in Documents/SuryaX, once the folder is allowed.
 - (6.0) Arka's database keeps the keys of a saved plan in an order of its own: compare plans with
   `stable()` in `arka.js` (keys sorted), never with `JSON.stringify`.
 - (6.0) A new version in Arka only for a change to the plan (`keyOf`: not `view`, `updated` or
@@ -742,3 +841,24 @@ row, the Project Coordinator, the PDF link and SuryaX 6.1.
 - (6.1) In Postgres a regular expression's repeat count stops at 255 (`{8,400}` fails at run time): met in
   Arka's `roof_plan_pdf_set`.
 - The session's GitHub access reaches only the repositories attached to it and cannot create one.
+- (6.2) The encoder shares its bits out by the times of the frames. A frame drawn onto its surface with a
+  plain canvas gets the time it arrived, so a video made slower than it plays came out several times the
+  size asked: `VideoMaker` draws through EGL and sets each frame's time itself (`eglPresentationTimeANDROID`).
+- (6.2) `VideoMaker` leaves the EGL display open (no `eglTerminate`): the web view draws on the same display.
+- (6.2) The page's calls reach Java on one thread of their own, but the activity can end on another: the
+  video is behind `videoLock`.
+- (6.2) `SC.film` stops the screen's own drawing while a film runs (`paused`) and sets `shotSize`, as
+  `SC.shot` does; a film and a picture of the PDF never run together (`SC.film` gives null then).
+- (6.2) The words of two shots must not lie over each other in the fade between them: a shot's words fade
+  in after the picture has come in and out before the next shot (`words(ctx, x, alpha)` in `video.js`).
+- (6.2) Two plans of one customer share the video's file name: `video.file.<name>` says whose video the
+  file is (`V.current`), else one plan would send the other's video.
+- (6.2) The plan on the screen has no `summary` (it goes with the saved copy): a name with the kWp takes
+  `D.summary(p, res)` (`keepPdf`, `keepVideo`).
+- (6.2) After a reinstall the phone no longer knows which version of a plan Arka has. A restored plan is
+  never sent straight away (it would make a second plan on the lead): `K.restored` puts it in `sync.chk`
+  and `settle` asks Arka first.
+- (6.2) The first ask for the folder waits until no sheet is open (a lead opened from Arka shows New plan
+  at once) and is marked asked only when it was shown.
+- (6.2) The Java of the phone app is compiled only by the build (no Android SDK in Claude's cloud
+  session, and Maven is not reachable from it): read it twice before a push.

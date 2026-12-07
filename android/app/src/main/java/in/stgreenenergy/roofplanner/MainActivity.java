@@ -12,7 +12,9 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.Base64;
 import android.util.Log;
 import android.view.ViewGroup;
@@ -30,6 +32,9 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -37,6 +42,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -62,6 +68,10 @@ public class MainActivity extends Activity {
     private volatile String sharedImage = "";
     // a lead or a plan Arka asked to open (suryax://lead/<id>, suryax://plan/<id>), until the page takes it
     private volatile String openLink = "";
+    // 6.2: the video being made, frame by frame
+    private VideoMaker video;
+    private final Object videoLock = new Object();
+    private static final int REQ_STORAGE = 41;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -396,6 +406,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        synchronized (videoLock) {
+            if (video != null) video.cancel();
+            video = null;
+        }
         if (web != null) {
             web.destroy();
             web = null;
@@ -474,6 +488,280 @@ public class MainActivity extends Activity {
                     openExternal(url);
                 }
             });
+        }
+
+        /* ---- 6.2: the folder Documents/SuryaX (Plans, PDF, Videos), which outlives the app ---- */
+
+        /** "ok" when the app may use the folder, else "ask". */
+        @JavascriptInterface
+        public String folderState() {
+            try {
+                return BackupFolder.allowed(MainActivity.this) ? "ok" : "ask";
+            } catch (Exception e) {
+                return "ask";
+            }
+        }
+
+        /** Where the folder is, for the words on the screen. */
+        @JavascriptInterface
+        public String folderPath() {
+            return "Documents/" + BackupFolder.NAME;
+        }
+
+        /** Opens the phone's own screen to allow the folder: All files access, or the storage permission. */
+        @JavascriptInterface
+        public void folderAsk() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (Build.VERSION.SDK_INT >= 30) {
+                            try {
+                                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())));
+                            } catch (ActivityNotFoundException e) {
+                                startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                            }
+                        } else {
+                            requestPermissions(new String[] { Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE }, REQ_STORAGE);
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG, "folderAsk", e);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean folderWriteText(String part, String name, String text) {
+            try {
+                return BackupFolder.allowed(MainActivity.this) && BackupFolder.write(part, name, (text == null ? "" : text).getBytes("UTF-8"));
+            } catch (Exception e) {
+                Log.e(TAG, "folderWriteText", e);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean folderWrite(String part, String name, String base64) {
+            try {
+                return BackupFolder.allowed(MainActivity.this) && BackupFolder.write(part, name, Base64.decode(base64, Base64.DEFAULT));
+            } catch (Exception e) {
+                Log.e(TAG, "folderWrite", e);
+                return false;
+            }
+        }
+
+        /** A file the app made for sharing (the video) copied into the folder. */
+        @JavascriptInterface
+        public boolean folderKeepShared(String part, String sharedName, String name) {
+            try {
+                File from = new File(ShareProvider.folder(MainActivity.this), BackupFolder.clean(sharedName));
+                return BackupFolder.allowed(MainActivity.this) && BackupFolder.copy(from, part, name);
+            } catch (Exception e) {
+                Log.e(TAG, "folderKeepShared", e);
+                return false;
+            }
+        }
+
+        /** A file of the folder copied to where the app shares from, under the name it is shared by (a video made earlier, to send again). */
+        @JavascriptInterface
+        public boolean folderToShared(String part, String name, String as) {
+            try {
+                if (!BackupFolder.allowed(MainActivity.this)) return false;
+                File dir = ShareProvider.folder(MainActivity.this);
+                if (!dir.isDirectory() && !dir.mkdirs()) return false;
+                return BackupFolder.copyOut(part, name, new File(dir, BackupFolder.clean(as == null || as.isEmpty() ? name : as)));
+            } catch (Exception e) {
+                Log.e(TAG, "folderToShared", e);
+                return false;
+            }
+        }
+
+        /** The files of Plans, PDF or Videos, newest first: [{name, size, time}] as JSON. */
+        @JavascriptInterface
+        public String folderList(String part) {
+            try {
+                return BackupFolder.allowed(MainActivity.this) ? BackupFolder.list(part) : "[]";
+            } catch (Exception e) {
+                return "[]";
+            }
+        }
+
+        @JavascriptInterface
+        public String folderReadText(String part, String name) {
+            try {
+                return BackupFolder.allowed(MainActivity.this) ? BackupFolder.readText(part, name) : "";
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public boolean folderDelete(String part, String name) {
+            try {
+                return BackupFolder.allowed(MainActivity.this) && BackupFolder.delete(part, name);
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /* ---- 6.2: the video of a plan, made from the page's frames by the phone's encoder ---- */
+
+        /** Starts a video file in the share folder; "ok", or the reason it cannot start. */
+        @JavascriptInterface
+        public String videoStart(String name, int width, int height, int fps) {
+            synchronized (videoLock) {
+            try {
+                if (video != null) video.cancel();
+                video = null;
+                if (width < 64 || height < 64 || width > 1920 || height > 1920 || (width % 2) != 0 || (height % 2) != 0 || fps < 5 || fps > 60) return "bad size";
+                File dir = ShareProvider.folder(MainActivity.this);
+                if (!dir.isDirectory() && !dir.mkdirs()) return "no folder";
+                String safe = BackupFolder.clean(name);
+                if (!safe.toLowerCase(Locale.ROOT).endsWith(".mp4")) safe = safe + ".mp4";
+                File file = new File(dir, safe);
+                if (file.exists() && !file.delete()) return "file in use";
+                video = new VideoMaker(file, width, height, fps, Math.max(1500000, Math.min(8000000, width * height * 5)));
+                return "ok";
+            } catch (Exception e) {
+                Log.e(TAG, "videoStart", e);
+                video = null;
+                return "no encoder";
+            }
+            }
+        }
+
+        /** The next frame: a JPEG as base64, shown for that many frames. */
+        @JavascriptInterface
+        public boolean videoFrame(String base64, int times) {
+            synchronized (videoLock) {
+                if (video == null) return false;
+                try {
+                    video.frame(Base64.decode(base64, Base64.DEFAULT), times);
+                    return true;
+                } catch (Exception e) {
+                    Log.e(TAG, "videoFrame", e);
+                    return false;
+                }
+            }
+        }
+
+        /** Ends the video: the name of its file in the share folder, or empty when it failed. */
+        @JavascriptInterface
+        public String videoEnd() {
+            synchronized (videoLock) {
+                if (video == null) return "";
+                VideoMaker v = video;
+                video = null;
+                try {
+                    return v.finish().getName();
+                } catch (Exception e) {
+                    Log.e(TAG, "videoEnd", e);
+                    v.cancel();
+                    return "";
+                }
+            }
+        }
+
+        @JavascriptInterface
+        public void videoCancel() {
+            synchronized (videoLock) {
+                if (video != null) video.cancel();
+                video = null;
+            }
+        }
+
+        /** The size in bytes of a file the app made for sharing; 0 when it is not there any more. */
+        @JavascriptInterface
+        public double sharedSize(String name) {
+            try {
+                File file = new File(ShareProvider.folder(MainActivity.this), BackupFolder.clean(name));
+                return file.isFile() ? (double) file.length() : 0;
+            } catch (Exception e) {
+                return 0;
+            }
+        }
+
+        /** Opens a file the app made (the video) in the phone's own player. */
+        @JavascriptInterface
+        public boolean openShared(String name) {
+            try {
+                final File file = new File(ShareProvider.folder(MainActivity.this), BackupFolder.clean(name));
+                if (!file.isFile()) return false;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            Uri uri = ShareProvider.uriFor(MainActivity.this, file);
+                            Intent view = new Intent(Intent.ACTION_VIEW);
+                            view.setDataAndType(uri, ShareProvider.typeOf(file.getName()));
+                            view.setClipData(ClipData.newRawUri("", uri));
+                            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(view);
+                        } catch (Exception e) {
+                            Toast.makeText(MainActivity.this, "No app on this phone opens this file.", Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                Log.e(TAG, "openShared", e);
+                return false;
+            }
+        }
+
+        /**
+         * Sends several files together (the design PDF and the video): [{"name", "mime", "data"}] as JSON,
+         * data as base64; a file with no data is one already in the share folder (the video).
+         */
+        @JavascriptInterface
+        public boolean shareFiles(String json, final String text) {
+            try {
+                File dir = ShareProvider.folder(MainActivity.this);
+                if (!dir.isDirectory() && !dir.mkdirs()) return false;
+                JSONArray list = new JSONArray(json);
+                final ArrayList<Uri> uris = new ArrayList<Uri>();
+                String only = null;
+                for (int i = 0; i < list.length(); i++) {
+                    JSONObject o = list.getJSONObject(i);
+                    String safe = BackupFolder.clean(o.optString("name", "file"));
+                    File file = new File(dir, safe);
+                    String data = o.optString("data", "");
+                    if (!data.isEmpty()) {
+                        FileOutputStream out = new FileOutputStream(file);
+                        try {
+                            out.write(Base64.decode(data, Base64.DEFAULT));
+                        } finally {
+                            out.close();
+                        }
+                    }
+                    if (!file.isFile()) continue;
+                    uris.add(ShareProvider.uriFor(MainActivity.this, file));
+                    String mime = o.optString("mime", ShareProvider.typeOf(safe));
+                    only = only == null ? mime : (only.equals(mime) ? mime : "*/*");
+                }
+                if (uris.isEmpty()) return false;
+                final String type = only == null ? "*/*" : only;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Intent send = new Intent(uris.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE);
+                        send.setType(type);
+                        if (uris.size() == 1) send.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+                        else send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                        if (text != null && !text.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, text);
+                        ClipData clip = ClipData.newRawUri("", uris.get(0));
+                        for (int i = 1; i < uris.size(); i++) clip.addItem(new ClipData.Item(uris.get(i)));
+                        send.setClipData(clip);
+                        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startChooser(send);
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                Log.e(TAG, "shareFiles", e);
+                return false;
+            }
         }
 
         /** The lead or plan Arka asked to open, once; empty when there is none. */

@@ -8,9 +8,12 @@ the app opens only with an Arka login that has Use SuryaX (section 5); Arka keep
 for now (section 3); no organisations; the company settings in Arka (`settings.suryax`) are not built.
 Step C is built too (7 Dec, Arka's request R95 and SuryaX 6.1): the Roof design row on Arka's lead page, opening
 SuryaX from Arka, the shared PDF kept in Google Drive with its link on the plan (his "A"), the technical surveyor
-(the Project Coordinator) saving plans on the leads he surveys, and passwords set only by Shravan. Still to come:
-step 3 of his three (SuryaX 6.2: the folder, the video), then step D (the Order). `CLAUDE.md`, sections 5 and 12,
-has the detail.
+(the Project Coordinator) saving plans on the leads he surveys, and passwords set only by Shravan.
+Step 3 of his three is built as SuryaX 6.2 (7 Dec): the video of a plan, made on the phone and never uploaded;
+the PDF and the video shared together; the folder Documents/SuryaX, which keeps the plans, PDFs and videos when
+the app is removed. The folder is not picked by the person, as section 3 planned: the phone is asked once for
+"All files access", and after a reinstall the app finds the folder itself and offers the plans in it. Still to
+come: step D (the Order). `CLAUDE.md`, sections 5 and 12, has the detail.
 
 A solution, written before the build. Bharat asked on 7 Dec 2026 (3:43 am) for the ST Green ID to come from the
 lead in Arka, for every plan to be kept in Arka's database and on the phone, for the files to survive a
@@ -70,6 +73,9 @@ an **Order revision** (Rev 2), never a quiet edit.
 **After a reinstall.** The executive logs in: every plan of his leads comes back from Arka. He taps
 **Choose folder** once and picks the same folder (Documents/SuryaX): the files and videos are found again.
 Android lets no app open its old folder by itself after a reinstall; one tap is the least it allows.
+(As built in 6.2: the one tap is **Allow file access**, the phone's "All files access" for SuryaX. The app then
+opens Documents/SuryaX itself and offers the plans it finds there. Not allowed on Google Play for an app like
+this; fine for the builds from the Releases page.)
 
 **Today (5.5) every plan lives only inside the app on that phone.** Uninstalling SuryaX or Clear data
 deletes them. Until the link is built: never uninstall it, and share the plan file of an important plan.
@@ -139,7 +145,8 @@ Order without its prices (quotes are already hidden from them).
 | 5.5 (built) | App settings apart, the points and the tables of page 2, the logo | SuryaX |
 | A (built 7 Dec, without `settings.suryax` and without versions as rows: one row per plan with its version number) | The roof plan tables and functions, the leads lookup, `settings.suryax`, tests | Arka's database |
 | B (built 7 Dec as 6.0, without the company settings from Arka; the chosen folder moves to 6.1) | SuryaX 6.0: login, New plan from a lead, saving to Arka with the outbox, company settings from Arka, the chosen folder | SuryaX |
-| C | The Roof design card on the lead page and in the quote | Arka app |
+| C (built 7 Dec: Arka's request R95 and SuryaX 6.1) | The Roof design row on the lead page, Open in SuryaX, the PDF's link | Arka app, SuryaX |
+| His step 3 (built 7 Dec as SuryaX 6.2) | The video, the PDF and the video together, the folder Documents/SuryaX with restore | SuryaX |
 | D | The Order: tables, Won, the Order screen, revisions; then the paper PO design | Arka database and app |
 
 Each step: written, his yes, built, tested on `arka-test`, then live.

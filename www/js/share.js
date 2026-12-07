@@ -23,6 +23,12 @@
     toast('Saved as ' + name);
   }
   H.file = shareFile;
+  /* several files in one message (6.2: the design PDF and the video): [{ name, mime, data (base64) }];
+     a file with no data is one the phone app already holds (the video). Only the phone app can. */
+  H.files = function (list, text) {
+    const N = native();
+    try { return !!(N && N.shareFiles && N.shareFiles(JSON.stringify(list), text || '')); } catch (e) { return false; }
+  };
   function shareText(text) {
     const N = native();
     if (N && N.shareText) { N.shareText(text); return; }
@@ -50,6 +56,7 @@
     const tile = (ico, label, sub, fn) => h('button', { class: 'tile wide', onclick: fn }, ic(ico, 24), h('span', { text: label }), h('small', { text: sub }));
     t.appendChild(h('div', { class: 'row' },
       tile('file', 'Design PDF', 'all views', () => RP.doc.open()),
+      tile('video', 'Video', 'for the customer', () => RP.video.open()),
       tile('image', 'Picture', 'of this view', H.picture),
       tile('wa', 'Message', 'with the numbers', H.message),
       tile('file', 'Plan file', 'to keep or send', () => H.planFile()),
@@ -96,7 +103,7 @@
     ['place', 'Placing the panels', 'Empty places on a set, the wall gap, clearances'],
     ['build', 'Buildings', 'Floor height and parapet for new blocks'],
     ['sun', 'Sun and generation', 'Units per kW per year, the shade check hours'],
-    ['phone', 'This phone', 'Feet with mm, eye height, 3D quality'],
+    ['phone', 'This phone', 'Backup folder, feet with mm, eye height, 3D quality'],
   ];
   const aboutText = () => { const v = A.state.version; return 'Version ' + ((v && v.version) || '') + (v && v.build ? ', build ' + v.build : '') + '. Developed by Shravan Chaudhary.'; };
   /* the person on this phone: with the Arka login (6.0) the name comes from Arka and Log out is here;
@@ -166,6 +173,7 @@
       ],
       phone: () => [
         h('div', { class: 'g' },
+          RP.backup.can() ? h('button', { class: 'kv', data: { part: 'backup' }, onclick: () => { if (api) api.close(); RP.backup.sheet(); } }, h('span', { class: 'k' }, 'Backup folder', h('small', { text: 'Copies of plans, design PDFs and videos in ' + RP.backup.path() + '. They stay when the app is removed.' })), h('span', { class: 'vv', text: RP.backup.rowText() })) : null,
           row('Show feet with mm', 'On cards and the number pad, or the pad only', S.feet === 'pad' ? 'Pad only' : 'Cards and pad', () => { S.feet = S.feet === 'pad' ? 'cards' : 'pad'; A.saveSettings(); reopen(); A.redraw(); }),
           lenRow('eyeH', 'Eye height', 'Used when measuring with the phone', 1000, 2200),
           row('3D quality', 'Fast suits older phones', ({ auto: 'Normal', sharp: 'Sharp', fast: 'Fast' })[S.quality] || 'Normal', () => pick({ title: '3D quality', options: [['auto', 'Normal'], ['sharp', 'Sharp'], ['fast', 'Fast']].map(([v, l]) => ({ label: l, value: v, on: S.quality === v })), onPick: (v) => { S.quality = v; A.saveSettings(); SC.quality(v); reopen(); } }))),
@@ -186,17 +194,18 @@
     pick({ title: A.state.plan.site.customer || 'This plan', options: [
       RP.arka.on() ? { label: lead ? 'Linked lead: ' + lead.code : 'Link to lead', icon: 'link', value: 'a' } : null,
       { label: 'Customer', icon: 'user', value: 'c' }, { label: 'Check list', icon: 'list', value: 'k' },
-      { label: 'Design document (PDF)', icon: 'file', value: 'o' }, { label: 'How to use', icon: 'info', value: 'g' },
+      { label: 'Design document (PDF)', icon: 'file', value: 'o' }, RP.video.can() ? { label: 'Video', icon: 'video', value: 'v' } : null, { label: 'How to use', icon: 'info', value: 'g' },
       { label: 'Picture of the view', icon: 'image', value: 'p' }, { label: 'Plan file', icon: 'file', value: 'f' },
       { label: 'Project details', icon: 'pencil', value: 'j' }, { label: 'Delete this plan', icon: 'trash', value: 'd', danger: true },
     ].filter(Boolean), onPick: async (v) => {
       if (v === 'a') RP.arka.leadSheet();
       if (v === 'c') H.customer(); if (v === 'k') H.checks(); if (v === 'p') H.picture(); if (v === 'f') H.planFile(); if (v === 'j') RP.doc.details(); if (v === 'o') RP.doc.open(); if (v === 'g') RP.guide.open();
+      if (v === 'v') RP.video.open();
       if (v === 'd') {
         const id = A.state.plan.id;
         await A.save(true);
         const text = (await RP.arka.deleteText(id)) || 'It will be removed from this phone.';
-        if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { A.state.plan = null; await RP.store.deletePlan(id); await RP.arka.forget(id); A.showHome(); }
+        if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { A.state.plan = null; await RP.store.deletePlan(id); await RP.arka.forget(id); await RP.backup.forget(id); await RP.video.forget(id); A.showHome(); }
       }
     } });
   };

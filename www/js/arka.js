@@ -433,11 +433,11 @@
   /* ---------- keeping the plans in Arka ---------- */
   async function syncState() {
     if (!sync) sync = (await RP.store.get('arka.sync')) || {};
-    for (const k of ['out', 'base', 'sent', 'err', 'at', 'pdf']) if (!sync[k] || typeof sync[k] !== 'object') sync[k] = {};
+    for (const k of ['out', 'base', 'sent', 'err', 'at', 'pdf', 'chk']) if (!sync[k] || typeof sync[k] !== 'object') sync[k] = {};
     return sync;
   }
   const keepSync = () => RP.store.set('arka.sync', JSON.parse(JSON.stringify(sync)));
-  const pending = () => !!(sync && K.me() && (Object.values(sync.out).some((o) => o.by === K.me().staff_id) || Object.values(sync.pdf).some((q) => q.state === 'wait' && q.by === K.me().staff_id)));
+  const pending = () => !!(sync && K.me() && (Object.values(sync.out).some((o) => o.by === K.me().staff_id) || Object.values(sync.chk).some((o) => o.by === K.me().staff_id) || Object.values(sync.pdf).some((q) => q.state === 'wait' && q.by === K.me().staff_id)));
   const newId = () => 'plan-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 7);
   /* the same text for the same plan whatever the order of its keys (Arka's database keeps them in an
      order of its own) */
@@ -485,6 +485,15 @@
     let more = false;
     try {
       const s = await syncState();
+      // plans restored from the SuryaX folder first: Arka is asked what it has of each
+      for (const id of Object.keys(s.chk)) {
+        const me = K.me();
+        if (!me) break;
+        if (s.chk[id].by !== me.staff_id) continue;
+        if (!navigator.onLine) break;
+        try { await settle(id, s); } catch (e) { if (e.code === 'auth') { try { await refresh(); } catch (e2) { /* next round */ } } break; }
+        await keepSync();
+      }
       for (const id of Object.keys(s.out)) {
         const me = K.me();
         if (!me) break;
@@ -530,6 +539,33 @@
     if (pending()) later(more ? 1500 : 60000);
     K.changed();
   };
+  /* A plan restored from the SuryaX folder of the phone (6.2, backup.js). The folder's copy may be older
+     or newer than what Arka has, and this phone no longer knows which version it started from, so Arka
+     is asked before anything is sent (in flush; with no network the question waits). Arka does not
+     have the plan: it goes as a new one. The same plan: it is marked synced. Arka's is newer: Arka's
+     is kept. The folder's is newer: it goes on top of Arka's version. */
+  K.restored = async function (p) {
+    if (!K.on() || !p || !p.lead || !p.lead.id) return;
+    const s = await syncState();
+    s.chk[p.id] = { by: K.me().staff_id, at: Date.now() };
+    delete s.err[p.id];
+    await keepSync();
+    later(1500);
+  };
+  async function settle(id, s) {
+    const p = await RP.store.loadPlan(id), q = s.chk[id];
+    if (!p || !p.lead || !p.lead.id) { delete s.chk[id]; return; }
+    let r = null;
+    try { r = await rpc('roof_plan_get', { p_id: id }); } catch (e) { if (e.code !== 'not_found') throw e; }
+    if (!r || !r.plan) s.out[id] = { by: q.by, at: q.at };
+    else {
+      const mine = keyOf(p), theirs = keyOf(Object.assign({}, r.plan, { id: r.id, lead: p.lead }));
+      if (mine === theirs || (p.updated && p.updated === r.plan.updated)) { s.base[id] = r.version; s.sent[id] = mine; s.at[id] = Date.now(); delete s.out[id]; }
+      else if (String(p.updated || '') > String(r.plan.updated || '')) { s.base[id] = r.version; s.out[id] = { by: q.by, at: q.at }; }
+      else await keepFromArka(r);
+    }
+    delete s.chk[id];
+  }
   /* Another phone saved this plan after the version this phone started from. Nothing is overwritten:
      this phone's work becomes a plan of its own on the same lead, and the plan as saved in Arka comes
      back under its own id. */
@@ -720,7 +756,7 @@
   K.forget = async function (id) {
     if (!K.configured) return;
     const s = await syncState();
-    for (const k of ['out', 'base', 'sent', 'err', 'at', 'pdf']) delete s[k][id];
+    for (const k of ['out', 'base', 'sent', 'err', 'at', 'pdf', 'chk']) delete s[k][id];
     await RP.store.set('arka.pdf.' + id, null);
     await keepSync();
   };

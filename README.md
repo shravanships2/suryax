@@ -1,4 +1,4 @@
-# SuryaX: Solar Roof Planner (phone), version 6: on Arka's leads
+# SuryaX: Solar Roof Planner (phone), version 6: on Arka's leads, with the video and the backup folder
 
 **Start with `CLAUDE.md` in this folder**: the handover with the goal, every feature, the engine's rules,
 the decisions, the open points and what comes next. It is updated with every build.
@@ -14,6 +14,11 @@ functions in Arka's database are made there (`supabase/migrations/20261207100000
 The two apps share the look, the signing key and the database. Since 6.1 Arka's lead page opens SuryaX on a lead
 or a plan (`suryax://lead/<id>`, `suryax://plan/<id>`), and a shared design PDF goes through Arka's `drive`
 function to Google Drive, its link onto the plan.
+
+Since 6.2 it makes a video of the plan for the customer (on the phone, never uploaded), shares the design
+PDF and the video in one message, and keeps a copy of every plan, shared PDF and video in the folder
+Documents/SuryaX on the phone, which stays when the app is removed and gives the plans back after a
+reinstall.
 
 The solution this version builds is in `docs/blocks-solution.md` (Bharat's yes on 2 Dec 2026).
 Version 5.1 adds the prefabricated kit, the panels by size, Draw, walls of their own height and chajjas:
@@ -41,6 +46,7 @@ document (PDF) with its preview, project details, and the guide with worked exam
 | `www/js/picture.js` | The map picture under the site and tracing buildings on it. |
 | `www/js/tools.js` | Measuring with the phone: heights by the camera and the tilt sensor, the compass. |
 | `www/js/ui.js`, `store.js`, `main.js` | Sheets and the number pad (mm, ft in, m); storage on the phone; start-up. |
+| `www/js/video.js`, `backup.js` | 6.2: the video of a plan (frames drawn by the page, the MP4 written by the phone's encoder); the folder Documents/SuryaX and the restore after a reinstall. |
 | `www/js/arka.js`, `config.js` | 6.0, Arka: the login, the leads, the plans kept in Arka with the outbox; `config.js` holds Arka's address, written by the build from the secrets (empty in the repository). |
 | `www/js/v4/` | The engine of version 4 and the Windows app, kept to read old plan files. |
 | `design/` | The ST Green logo (S7) and the app icon: `app-icon.py` draws the icon in every Android size and as SVG. |

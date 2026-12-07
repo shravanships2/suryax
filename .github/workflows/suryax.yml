@@ -19,7 +19,7 @@ concurrency:   # a newer push replaces an older build
   cancel-in-progress: true
 
 env:
-  ROOF_VERSION: '6.1.0'   # the version people see; the build number counts up by itself
+  ROOF_VERSION: '6.2.0'   # the version people see; the build number counts up by itself
 
 jobs:
   test:
@@ -143,6 +143,7 @@ jobs:
           It installs over the SuryaX already on the phone and keeps its plans.
           It logs in with the Arka login of a person with Use SuryaX switched on (Arka, People, the person).
           Plans made for a lead are kept on the phone and on that lead in Arka.
+          It asks once for file access: copies of the plans, design PDFs and videos are kept in Documents/SuryaX on the phone.
           NOTES
           gh release delete test-latest --yes --cleanup-tag || true
           gh release create test-latest dist/suryax-android.apk \
@@ -155,7 +156,7 @@ jobs:
     # after a build; or by itself (Run workflow, only: emulator) on the app of the latest test build
     if: always() && (needs.android.result == 'success' || github.event.inputs.only == 'emulator')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     permissions:
       contents: write
     steps:

@@ -947,6 +947,33 @@ async function arka(T) {
   ok('a plan opened from Arka opens here', (await p.evaluate(() => RP.app.state.plan.lead.code)) === 'AG1042');
   ok('a link that is not a lead or a plan is not taken', (await p.evaluate(() => RP.arka.open('suryax://settings/x'))) === false && (await p.evaluate(() => RP.arka.open('https://example.com/plan/abcd'))) === false);
   await p.evaluate(() => RoofApp.back()); await wait(900);
+  // 6.2: a plan restored from the SuryaX folder of the phone. Arka is asked what it has before anything is sent
+  const L1 = '0b8c6a52-1111-4c3e-9d1a-000000000001', RID = 'plan-20261207-rest1';
+  const again = async (change) => {
+    await p.evaluate(async ([id, lead, change]) => {
+      let q = await RP.store.loadPlan(id);
+      if (!q) { q = await RP.store.loadPlan((await RP.store.listPlans())[0].id); q.id = id; q.site.customer = 'Restored Plan'; q.lead = { id: lead, code: 'AG1042', name: 'Surya Prakash' }; q.updated = '2026-12-07T06:00:00.000Z'; delete q.summary; }
+      if (change) { q.site.notes = change.notes; q.updated = change.updated; }
+      await RP.store.savePlan(q);
+      await RP.arka.forget(id);            // as after a reinstall: this phone no longer knows the version
+      await RP.arka.restored(q);
+      await RP.arka.flush();
+    }, [RID, L1, change || null]);
+    await wait(500);
+    return p.evaluate(async (id) => ({ state: (await RP.arka.state(id)).kind, notes: (await RP.store.loadPlan(id)).site.notes || '' }), RID);
+  };
+  const sv0 = S.saves.length;
+  let rs = await again();
+  ok('a restored plan Arka does not have is saved to its lead as a new plan', S.plans[RID] && S.plans[RID].version === 1 && rs.state === 'ok', [S.plans[RID] && S.plans[RID].version, rs]);
+  rs = await again();
+  ok('a restored plan Arka already has is marked synced, with no new version', S.plans[RID].version === 1 && S.saves.length === sv0 + 1 && rs.state === 'ok', [S.plans[RID].version, S.saves.length - sv0, rs]);
+  S.plans[RID].plan = sortKeys(Object.assign({}, S.plans[RID].plan, { updated: '2026-12-08T09:00:00.000Z', site: Object.assign({}, S.plans[RID].plan.site, { notes: 'From the office' }) }));
+  S.plans[RID].version = 2;
+  rs = await again();
+  ok('a newer version in Arka wins over the folder\'s copy', rs.notes === 'From the office' && S.plans[RID].version === 2 && S.saves.length === sv0 + 1 && rs.state === 'ok', [rs, S.plans[RID].version]);
+  rs = await again({ notes: 'On the roof', updated: '2026-12-09T10:00:00.000Z' });
+  ok('a newer copy in the folder goes to Arka on top of its version', S.plans[RID].version === 3 && S.plans[RID].plan.site.notes === 'On the roof' && rs.state === 'ok', [S.plans[RID].version, rs]);
+  await p.evaluate(() => RP.app.drawHome()); await wait(300);
   // Log out from App settings
   await p.locator('#homeMenu').click(); await wait(400);
   await p.locator('.sheet.in .c', { hasText: 'App settings' }).click(); await wait(600);
@@ -962,12 +989,157 @@ async function arka(T) {
   ok('and Back from it goes to the login screen, not to the plans', (await screen()) === 'login');
 }
 
+/* ---------- 6.2: the phone's own side: the video and the SuryaX folder ----------
+   A fake phone answers what the Android shell does (MainActivity.Bridge): its encoder takes the frames,
+   its folder Documents/SuryaX keeps files (here in the browser's own store, so they outlast the app's
+   data as the real folder outlasts the app), a share takes several files. */
+function fakePhone() {
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const F = (window.__phone = { starts: [], frames: [], ended: 0, cancelled: 0, shared: {}, folder: load('fakeFolder', { Plans: {}, PDF: {}, Videos: {} }), state: localStorage.getItem('fakeState') || 'ok', asked: 0, sent: [], sentOne: [], opened: [] });
+  const keep = () => localStorage.setItem('fakeFolder', JSON.stringify(F.folder));
+  const ok = () => F.state === 'ok';
+  window.RoofNative = {
+    videoStart(name, w, h, fps) { F.starts.push([name, w, h, fps]); F.now = name; return 'ok'; },
+    videoFrame(b64, times) { F.frames.push([b64.slice(0, 4), b64.length, times]); return true; },
+    videoEnd() { F.ended++; F.shared[F.now] = 2400000; return F.now; },
+    videoCancel() { F.cancelled++; },
+    sharedSize(name) { return F.shared[name] || 0; },
+    openShared(name) { F.opened.push(name); return !!F.shared[name]; },
+    keepAwake() {},
+    folderState() { return F.state; }, folderPath() { return 'Documents/SuryaX'; }, folderAsk() { F.asked++; },
+    folderWriteText(part, name, text) { if (!ok()) return false; F.folder[part][name] = text; keep(); return true; },
+    folderWrite(part, name, b64) { if (!ok()) return false; F.folder[part][name] = 'bytes ' + b64.length; keep(); return true; },
+    folderKeepShared(part, shared, name) { if (!ok() || !F.shared[shared]) return false; F.folder[part][name] = 'copy of ' + shared; keep(); return true; },
+    folderToShared(part, name, as) { if (!ok() || !F.folder[part][name]) return false; F.shared[as] = 2400000; return true; },
+    folderList(part) { return ok() ? JSON.stringify(Object.keys(F.folder[part]).map((name) => ({ name, size: String(F.folder[part][name]).length, time: 1 }))) : '[]'; },
+    folderReadText(part, name) { return ok() ? F.folder[part][name] || '' : ''; },
+    folderDelete(part, name) { if (!ok()) return false; delete F.folder[part][name]; keep(); return true; },
+    shareFiles(json, text) { F.sent.push({ list: JSON.parse(json).map((f) => ({ name: f.name, mime: f.mime, data: f.data ? f.data.length : 0 })), text }); return true; },
+    shareFile(name, mime, b64, text) { F.sentOne.push({ name, mime, n: b64.length, text }); return true; },
+  };
+}
+async function phone(T) {
+  const { p, wait } = T;
+  await p.addInitScript(fakePhone);
+  await T.open('demo=1');
+  const F = () => p.evaluate(() => { const f = window.__phone; return { starts: f.starts, n: f.frames.length, total: f.frames.reduce((a, x) => a + x[2], 0), jpeg: f.frames.every((x) => x[0] === '/9j/' && x[1] > 4000), ended: f.ended, cancelled: f.cancelled, sent: f.sent, sentOne: f.sentOne, opened: f.opened, folder: Object.fromEntries(Object.entries(f.folder).map(([k, v]) => [k, Object.keys(v)])), asked: f.asked }; });
+  const view = () => p.evaluate(() => { const c = document.querySelector('#view canvas'), r = document.getElementById('view').getBoundingClientRect(); return { cam: RP.cam.state(), time: RP.app.state.plan.view.time, size: RP.scene.size().map(Math.round), box: [Math.round(r.width), Math.round(r.height)], buf: [c.width, c.height] }; });
+  const tile = () => p.locator('.tray .tile', { hasText: 'Video' }).click();
+  ok('on the phone the app can make a video and keep its folder', await p.evaluate(() => RP.video.can() && RP.backup.on()));
+  await p.evaluate(() => { RP.video.quick = true; RP.app.setTab('share'); }); await wait(400);
+  const before = await view();
+  await tile();
+  await p.waitForSelector('[data-video=ready]', { timeout: 180000 }); await wait(400);
+  let f = await F();
+  ok('the Video tile makes the video: 720 by 960, 24 frames a second', f.starts.length === 1 && f.starts[0].join() === 'Divesh-Gupta-solar-design.mp4,720,960,24' && f.ended === 1, f.starts);
+  const made = await p.evaluate(async () => RP.store.get('video.' + RP.app.state.plan.id));
+  ok('every frame is a picture, and the frames add up to its length', f.jpeg && f.n >= 12 && f.total === made.frames && Math.abs(made.seconds - made.frames / 24) < 0.06, [f.n, f.total, made]);
+  const shots = await p.evaluate(() => RP.video.shots({ quick: true }));
+  ok('the shots: round the roof, the structure, the sun of 21 December, the last card', shots.map((x) => x.name).join() === 'round,structure,sun,card' && shots[0].left >= 0.4 && shots[0].right >= 0.4 && shots[0].left + shots[0].right <= 3.7, shots);
+  const after = await view();
+  ok('the screen is as it was: the camera, the hour, the size of the view', JSON.stringify(after) === JSON.stringify(before) && (await p.locator('.vidv').count()) === 0, [before, after]);
+  const head = await p.locator('.sheet.in .sheet-head').innerText();
+  ok('the sheet says the video stays on the phone, and where its copy is', /never uploaded/.test(head) && /Documents\/SuryaX/.test(head) && f.folder.Videos.join() === 'Divesh-Gupta 3.48kWp.mp4', [head, f.folder.Videos]);
+  await p.locator('.sheet.in .bt', { hasText: 'Share video' }).click(); await wait(500);
+  f = await F();
+  ok('Share video sends the file the phone holds', f.sent.length === 1 && f.sent[0].list.length === 1 && f.sent[0].list[0].name === 'Divesh-Gupta-solar-design.mp4' && f.sent[0].list[0].mime === 'video/mp4' && f.sent[0].list[0].data === 0, f.sent);
+  // nothing changed: the same video, not made again
+  await tile(); await p.waitForSelector('[data-video=ready]'); await wait(400);
+  await p.locator('.sheet.in .chip', { hasText: 'Play' }).click(); await wait(300);
+  f = await F();
+  ok('with no change to the plan the video is not made again; Play opens it', f.starts.length === 1 && f.opened.join() === 'Divesh-Gupta-solar-design.mp4', [f.starts.length, f.opened]);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  // the plan's copy in the folder, by itself
+  await p.evaluate(() => RP.app.save(true)); await wait(3200);
+  f = await F();
+  const copy = await p.evaluate(() => { const k = Object.keys(window.__phone.folder.Plans)[0], q = JSON.parse(window.__phone.folder.Plans[k]); return { k, id: q.id, customer: q.site.customer, blocks: q.blocks.length, tables: q.tables.length }; });
+  ok('the plan is copied to the folder by itself after a save', f.folder.Plans.length === 1 && copy.k === 'Divesh-Gupta demo.json' && copy.id === 'demo' && copy.blocks > 3 && copy.tables > 0, [f.folder.Plans, copy]);
+  // a change to the plan: the video is made again; the copy follows the customer's name
+  await p.evaluate(() => RP.app.change((q) => { q.site.customer = 'Divesh K Gupta'; }, { keepPanels: true })); await wait(600);
+  await tile(); await p.waitForSelector('[data-video=ready]', { timeout: 180000 }); await wait(3200);
+  f = await F();
+  ok('after a change to the plan the video is made again', f.starts.length === 2 && f.starts[1][0] === 'Divesh-K-Gupta-solar-design.mp4', f.starts);
+  ok('and the copy of the plan follows its new name, one file a plan', f.folder.Plans.join() === 'Divesh-K-Gupta demo.json', f.folder.Plans);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  // Cancel while it is made
+  await p.evaluate(() => { RP.video.quick = false; RP.app.change((q) => { q.site.notes = 'Again'; }, { keepPanels: true }); }); await wait(600);
+  const n0 = f.n;
+  await tile();
+  await p.waitForFunction((n) => window.__phone.frames.length >= n + 3, n0, { timeout: 120000 });
+  await p.locator('.vidv .bt', { hasText: 'Cancel' }).click();
+  await p.waitForFunction(() => !document.querySelector('.vidv') && !RP.video.busy(), null, { timeout: 60000 }); await wait(500);
+  f = await F();
+  const stopped = await view();
+  ok('Cancel stops it: no video, the screen as it was', f.cancelled === 1 && f.ended === 2 && (await p.locator('[data-video=ready]').count()) === 0 && JSON.stringify(stopped) === JSON.stringify(before), [f.cancelled, f.ended, stopped]);
+  // the phone's Back button stops it as well
+  await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'Once more'; }, { keepPanels: true })); await wait(600);
+  const n1 = (await F()).n;
+  await tile();
+  await p.waitForFunction((n) => window.__phone.frames.length >= n + 2, n1, { timeout: 120000 });
+  const took = await p.evaluate(() => RoofApp.back());
+  await p.waitForFunction(() => !document.querySelector('.vidv') && !RP.video.busy(), null, { timeout: 60000 }); await wait(500);
+  ok('Back stops it too, and stays in the plan', took === true && (await p.evaluate(() => RP.app.state.screen)) === 'edit' && (await F()).cancelled === 2);
+  f = await F();
+  // the design PDF and the video in one message
+  await p.evaluate(() => { RP.video.quick = true; RP.doc.open(); });
+  await p.waitForFunction(() => { const b = document.querySelector('.docv-foot .bt.f'); return b && !b.disabled; }, null, { timeout: 240000 }); await wait(400);
+  ok('on the phone the preview\'s button is Share', (await p.locator('.docv-foot .bt.f').innerText()).trim() === 'Share');
+  await p.locator('.docv-foot .bt.f').click(); await wait(600);
+  const opts = await p.locator('.sheet.in .c .t').allInnerTexts();
+  ok('Share asks: the PDF, or the PDF and the video', opts.join('|') === 'Design PDF|Design PDF and video', opts);
+  await p.locator('.sheet.in .c', { hasText: 'Design PDF and video' }).click();
+  await p.waitForFunction(() => window.__phone.sent.length === 2, null, { timeout: 180000 }); await wait(500);
+  f = await F();
+  const both = f.sent[1].list;
+  ok('PDF and video: the video is made for the plan as it is, then both go together', f.starts.length === 5 && both.length === 2 && both[0].name === 'Divesh-K-Gupta-solar-design.pdf' && both[0].mime === 'application/pdf' && both[0].data > 60000 && both[1].name === 'Divesh-K-Gupta-solar-design.mp4' && both[1].data === 0, [f.starts.length, both]);
+  ok('the shared PDF is copied to the folder too', f.folder.PDF.join() === 'Divesh-K-Gupta 3.48kWp.pdf', f.folder.PDF);
+  await p.locator('.docv-foot .bt.f').click(); await wait(600);
+  await p.locator('.sheet.in .c', { hasText: /^Design PDF$/ }).first().click(); await wait(1500);
+  f = await F();
+  ok('Design PDF alone goes as before', f.sentOne.length === 1 && f.sentOne[0].name === 'Divesh-K-Gupta-solar-design.pdf' && f.sent.length === 2, [f.sentOne, f.sent.length]);
+  await p.evaluate(() => RP.doc.close()); await wait(300);
+  // App settings, This phone
+  await p.evaluate(() => RoofApp.back()); await wait(900);
+  await p.evaluate(() => RP.share.settings('phone')); await wait(600);
+  ok('App settings, This phone: the backup folder is On', /Backup folder/.test(await p.locator('.sheet.in [data-part=backup]').innerText()) && /On$/.test((await p.locator('.sheet.in [data-part=backup]').innerText()).trim()));
+  await p.locator('.sheet.in [data-part=backup]').click(); await wait(700);
+  const counts = await p.locator('.sheet.in [data-backup=on] .kv').allInnerTexts();
+  ok('its sheet counts what is kept', counts.map((x) => x.replace(/\s+/g, ' ')).join('|') === 'Plans 1|Design PDFs 1|Videos 2', counts);
+  await p.evaluate(() => { RoofApp.back(); }); await wait(400);
+
+  // the app removed and installed again: its own data is gone, the folder is still there, and the phone
+  // has to allow the folder again
+  await p.goto(BASE.replace('index.html', 'version.json'));
+  await p.evaluate(() => new Promise((done) => { localStorage.setItem('fakeState', 'ask'); const r = indexedDB.deleteDatabase('roofplanner'); r.onsuccess = r.onerror = r.onblocked = () => done(); }));
+  await T.open('');
+  ok('after a reinstall the app has no plans', (await p.locator('#homeBody .plan').count()) === 0 && (await p.evaluate(() => RP.backup.state())) === 'ask');
+  await p.waitForSelector('.sheet.in [data-backup=ask]', { timeout: 8000 }); await wait(300);
+  ok('the first time on Home the folder is explained and asked for', /stays when the app is removed/.test(await p.locator('.sheet.in').innerText()));
+  await p.locator('.sheet.in .bt', { hasText: 'Allow file access' }).click(); await wait(500);
+  // the person allows it on the phone's own screen and comes back
+  await p.evaluate(() => { window.__phone.state = 'ok'; localStorage.setItem('fakeState', 'ok'); RoofApp.resume(); });
+  await p.waitForSelector('.sheet.in [data-backup=offer]', { timeout: 8000 }); await wait(300);
+  f = await F();
+  ok('the phone\'s own screen is opened once, and the plans found in the folder are offered', f.asked === 1 && /1 plan in Documents\/SuryaX is not in the app/.test(await p.locator('.sheet.in').innerText()), [f.asked, await p.locator('.sheet.in').innerText()]);
+  await p.locator('.sheet.in .bt', { hasText: 'Restore the plan' }).click(); await wait(1500);
+  const back = await p.evaluate(async () => { const l = await RP.store.listPlans(), q = await RP.store.loadPlan('demo'); return { n: l.length, customer: l[0] && l[0].customer, notes: q && q.site.notes, tables: q && q.tables.length, row: (document.querySelector('#homeBody .plan .t') || {}).textContent }; });
+  ok('Restore brings the plan back as it was last saved', back.n === 1 && back.customer === 'Divesh K Gupta' && back.notes === 'Once more' && back.tables > 0 && back.row === 'Divesh K Gupta', back);
+  await p.reload(); await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'home'); await wait(1800);
+  ok('it is not asked or offered again', (await p.locator('.sheet.in').count()) === 0);
+  // a plan deleted from the phone: its copy goes from the folder, the PDFs and videos stay
+  await p.locator('#homeBody .plan .ib').first().click(); await wait(500);
+  await p.locator('.sheet.in .c', { hasText: 'Delete' }).click(); await wait(500);
+  await p.locator('.sheet.in .bt', { hasText: /^Delete$/ }).last().click(); await wait(1200);
+  f = await F();
+  ok('a deleted plan leaves the folder; its PDF and videos stay', f.folder.Plans.length === 0 && f.folder.PDF.length === 1 && f.folder.Videos.length === 2, f.folder);
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');
