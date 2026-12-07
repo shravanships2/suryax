@@ -7,6 +7,20 @@
   const RP = root.RP || (root.RP = {});
   const G = RP.geo, PL = RP.plan, SO = RP.solar, SH = RP.shade, U = RP.units;
 
+  /* 6.3.2: how a year's units fall over the months, from SolarSquare's month table for Delhi (5 kW:
+     367, 478, 667.5, 732.5, 744, 652, 531, 538, 561.5, 561, 430, 387.5 units, 6,650 a year), the table
+     of theirs nearest to Agra; their figure for a year in Uttar Pradesh is S.unitsPerKwp */
+  const SSQ_DELHI = [367, 478, 667.5, 732.5, 744, 652, 531, 538, 561.5, 561, 430, 387.5];
+  const GEN_SHARE = SSQ_DELHI.map((v) => v / 6650);
+  const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  /* the best and the lowest months of a year of units: { best: ['March', 'April'], low: [...] } */
+  function bestMonths(month) {
+    if (!month) return null;
+    const idx = month.map((v, i) => i), mx = Math.max(...month), mn = Math.min(...month);
+    return { best: idx.filter((i) => month[i] >= mx * 0.97).map((i) => MONTHS[i]), low: idx.filter((i) => month[i] <= mn * 1.06).map((i) => MONTHS[i]) };
+  }
+
   /* the quick part, done on every change: blocks stacked, tables shaped and checked */
   function evaluate(plan, S) {
     const W = PL.world(plan, S);
@@ -28,18 +42,32 @@
       return PL.HOW_ERR[how] || 0;
     };
     const dbl = SH.panelsShade(res.W, res.tables, plan, S, { decOnly: true, boost });
-    let units = 0;
+    // 6.3.2, as SolarSquare works it out: the kW times what 1 kW makes in each month where it stands,
+    // then this roof's own tilt and facing and the shade found on it, month by month
+    const yieldM = GEN_SHARE.map((f) => S.unitsPerKwp * f), month = new Array(12).fill(0);
     for (const g of res.ours) {
       const list = sh.panels.get(g.id) || [];
       const d = dbl.panels.get(g.id) || [];
       list.forEach((p, k) => { p.doubt = !p.decAt.length && d[k] && d[k].decAt.length > 0; });
       const loss = list.length ? list.reduce((a, p) => a + p.loss, 0) / list.length : 0;
       g.loss = loss;
-      g.factor = SH.directionFactor(Math.round(g.tiltDeg * 10) / 10, g.facing, S.location);
-      units += (g.count * (plan.solar.watt || 580)) / 1000 * S.unitsPerKwp * g.factor * (1 - loss);
+      const tilt = Math.round(g.tiltDeg * 10) / 10, fm = SH.directionMonths(tilt, g.facing, S.location);
+      g.factor = SH.directionFactor(tilt, g.facing, S.location);
+      const kwp = (g.count * (plan.solar.watt || 580)) / 1000;
+      g.units = 0;
+      for (let m = 0; m < 12; m++) {
+        const lm = list.length ? list.reduce((a, p) => a + (p.lossM ? p.lossM[m] : p.loss), 0) / list.length : 0;
+        const u = kwp * yieldM[m] * fm[m] * (1 - lm);
+        month[m] += u; g.units += u;
+      }
     }
+    const units = month.reduce((a, v) => a + v, 0);
     res.shade = sh;
     res.units = units;
+    res.unitsMonth = month;
+    // units a day: the lowest month to the best month
+    const day = month.map((v, m) => v / DAYS[m]);
+    res.unitsDay = units > 0 ? [Math.min(...day), Math.max(...day)] : null;
     res.doubtPanels = [...sh.panels.values()].flat().filter((p) => p.doubt).length;
     res.issues = issues(plan, S, res);
     return res;
@@ -102,7 +130,7 @@
     if (res.units != null) lines.push('• About ' + U.num(Math.round(res.units / 10) * 10) + ' units a year*');
     if (res.shade) lines.push(res.shade.decPanels ? '• ' + res.shade.decPanels + ' panels get some shade on 21 December' : '• No shade on the panels on 21 December from ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo));
     if (plan.site.executive) lines.push('Measured by our expert ' + plan.site.executive + '.');
-    lines.push('*Estimate, from the sun data for Agra and the roof as measured.');
+    lines.push('*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year, corrected for the tilt, the facing and the shade on this roof.');
     lines.push('ST Green Energy, Solar Done Right. 97626 69501');
     return lines.join('\n');
   }
@@ -122,6 +150,6 @@
     ];
   }
 
-  RP.report = { evaluate, shadeOf, issues, message, checks, hourText, targetText, kwText, structureText };
+  RP.report = { evaluate, shadeOf, issues, message, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

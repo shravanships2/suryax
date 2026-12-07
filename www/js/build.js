@@ -20,13 +20,15 @@
       h('button', { class: 'cd' + (faces == null ? ' ask' : ''), onclick: B.direction }, h('small', { text: 'House facing' }), h('b', { text: faces == null ? 'Not set' : Math.round(faces) + '° ' + RP.sun.compass(faces) })),
       h('button', { class: 'cd', onclick: () => RP.picture.menu() }, h('small', { text: 'Map picture' }), h('b', { text: p.picture ? (p.picture.show === false ? 'Hidden' : 'On') : 'Add' })),
       h('button', { class: 'cd', onclick: () => RP.picture.startTrace() }, h('small', { text: 'Trace' }), h('b', { text: 'Buildings' })),
-      h('button', { class: 'cd', onclick: () => B.floorHeight() }, h('small', { text: 'Floor height' }), h('b', { text: U.mm(A.S.floorH) }))));
+      h('button', { class: 'cd', onclick: () => B.floorHeight() }, h('small', { text: 'Floor height' }), h('b', { text: U.mm(A.floorH()) }))));
     const tile = (w) => h('button', { class: 'tile', onclick: () => A.select({ kind: 'block', id: w.id }) }, ic(w.k.icon || 'cube', 22), h('span', { text: w.label }), h('small', { class: 'num', text: w.shape === 'zone' || w.shape === 'hole' ? U.mm(Math.round(Math.sqrt(w.area))) : U.mm(w.h) }));
     const ours = W.list.filter((w) => w.own), around = W.list.filter((w) => !w.own);
+    // 6.3.2: existing panels are listed with what is around (a tap opens them in the Solar tab)
+    const theirs = res.tables.filter((g) => !g.ours);
     t.appendChild(h('div', { class: 'tlbl', text: 'Our house' }));
     t.appendChild(h('div', { class: 'row tiles' }, ours.map(tile)));
-    t.appendChild(h('div', { class: 'tlbl', text: around.length ? 'Around' : 'Around: nothing yet' }));
-    if (around.length) t.appendChild(h('div', { class: 'row tiles' }, around.map(tile)));
+    t.appendChild(h('div', { class: 'tlbl', text: around.length || theirs.length ? 'Around' : 'Around: nothing yet' }));
+    if (around.length || theirs.length) t.appendChild(h('div', { class: 'row tiles' }, around.map(tile), theirs.map(RP.solarui.theirTile)));
     t.appendChild(h('p', { class: 'hint', html: '<b>Tap</b> a block to pick it. <b>Hold</b> a block to move it. <b>Add</b> puts a new block where you look.' }));
   };
 
@@ -109,7 +111,7 @@
       if (!best || score > best.score) best = { i, e, score };
     });
     if (!best) { toast('The walls are too short for a ' + k.label.toLowerCase() + '.'); return; }
-    const fh = PL.floorHOf(host.b, A.S);
+    const fh = A.fhOf(host.b);
     let id = null;
     A.change((p) => {
       const b = PL.makeBlock(p, kind, host.c, { on: host.id });
@@ -265,7 +267,7 @@
   function storeyAt(lift, fh, n) { const i = Math.max(0, Math.min(n - 1, Math.floor((lift + 1) / fh))); return { i, above: lift - i * fh }; }
   const storeyWord = (i) => (i ? 'G+' + i : 'G');
   function wallCard(t, w, host, wo) {
-    const b = w.b, m = b.m || {}, balcony = w.kind === 'balcony', fh = PL.floorHOf(host.b, A.S), n = storeysOf(host, fh);
+    const b = w.b, m = b.m || {}, balcony = w.kind === 'balcony', fh = A.fhOf(host.b), n = storeysOf(host, fh);
     const gap = Math.max(0, Math.round(Math.min(wo.s - wo.L / 2, wo.e.len - wo.s - wo.L / 2)));
     const level = (b.lift || 0) + (balcony ? w.h : 0);
     const k = Math.round(level / fh), lw = balcony && k >= 1 && Math.abs(level - k * fh) < 1 ? 'G+' + k + ' · ' : '';
@@ -348,17 +350,19 @@
       x.m = Object.assign({}, x.m, { ['e' + i]: 1, ['e' + (i + 2)]: 1 });
     }) });
   }
+  /* 6.3.2: the floors as six short chips on one line, and one quiet line for the floor height
+     (Bharat, 8 Dec: "the floor heigh ui/ux looks a bit cluttered fix it smartly"): the number is the
+     plan's floor height, or this building's own; Change opens it over the pad, which then comes back */
   function typeHeight(w) {
-    const b = w.b, k = w.k;
-    const fh = PL.floorHOf(b, A.S);
+    const b = w.b, k = w.k, id = w.id;
+    const now = () => A.block(id) || w;
+    const fh = () => A.fhOf(now().b);
     let presets = null;
-    if (k.floors) {
-      presets = [1, 2, 3, 4, 5, 6].map((n) => ({ label: floorsWord(n) + ' · ' + U.mm(n * fh), value: -n, on: b.floors === n }));
-      presets.push({ label: 'Floor height here: ' + U.mm(fh), value: 'fh' });
-    } else if (k.h) presets = [{ label: 'Usual ' + U.mm(k.h), value: k.h }];
+    if (k.floors) presets = () => [1, 2, 3, 4, 5, 6].map((n) => ({ label: floorsWord(n), value: -n, on: now().b.floors === n }));
+    else if (k.h) presets = [{ label: 'Usual ' + U.mm(k.h), value: k.h }];
     // measured with the phone: a thing on our roof from two aims, a building around from its distance
     const near = w.own;
-    const measure = () => RP.tools.height({ kind: near ? 'on' : 'far', title: 'Height of the ' + w.label.toLowerCase(), distance: near ? null : distanceTo(w), onDone: (v) => setBlock(w.id, (x) => {
+    const measure = () => RP.tools.height({ kind: near ? 'on' : 'far', title: 'Height of the ' + w.label.toLowerCase(), distance: near ? null : distanceTo(w), onDone: (v) => setBlock(id, (x) => {
       const H = A.state.res.W.house;
       delete x.floors;
       // far: the tool gives how far its top is above the roof the person stands on
@@ -366,16 +370,27 @@
       x.how = near ? 'tape' : 'phone';
       x.m = Object.assign({}, x.m, { h: 1 });
     }) });
-    pad({ title: 'Height of the ' + w.label.toLowerCase(), sub: k.floors ? 'Floors of ' + U.mm(fh) + ' each, or the height typed by hand.' : 'From what it stands on to its top' + (w.shape === 'prism' && k.room ? ', without the parapet.' : '.'), value: w.h, min: 50, max: 200000, presets,
+    pad({ title: 'Height of the ' + w.label.toLowerCase(), value: w.h, min: 50, max: 200000, presets, grid: !!k.floors,
+      sub: k.floors ? () => 'Floors of ' + U.mm(fh()) + ' each, or the height typed by hand.' : 'From what it stands on to its top' + (w.shape === 'prism' && k.room ? ', without the parapet.' : '.'),
+      valueOf: k.floors ? () => now().h : null,
+      link: k.floors ? () => ({ text: 'Floor height ' + U.mm(fh()) + (now().b.floorH ? ', this building only' : ''), label: 'Change', run: (api) => floorHere(id, api) }) : null,
       extra: { label: 'Measure with the phone', icon: 'camera', run: measure },
-      onDone: (v) => {
-        if (v === 'fh') return pad({ title: 'Floor height, ' + w.label.toLowerCase(), sub: 'This building only. Default: App settings, Buildings, Floor height.', value: fh, min: 2000, max: 6000, onDone: (x) => setBlock(w.id, (y) => { y.floorH = x; if (!y.floors) y.floors = Math.max(1, Math.round((y.h || x) / x)); delete y.h; }) });
-        setBlock(w.id, (x) => {
-          if (v < 0) { x.floors = -v; delete x.h; x.how = 'floors'; x.m = Object.assign({}, x.m); delete x.m.h; return; }
-          delete x.floors; x.h = v; x.m = Object.assign({}, x.m, { h: 1 }); if (!w.own) x.how = 'typed';
-        });
-      } });
+      onDone: (v) => setBlock(id, (x) => {
+        if (v < 0) { x.floors = -v; delete x.h; x.how = 'floors'; x.m = Object.assign({}, x.m); delete x.m.h; return; }
+        delete x.floors; x.h = v; x.m = Object.assign({}, x.m, { h: 1 }); if (!w.own) x.how = 'typed';
+      }) });
   }
+  /* the floor height of one building: the plan's, or its own (a neighbour built higher, say) */
+  function floorHere(id, back) {
+    const w = A.block(id);
+    if (!w) return;
+    const own = w.b.floorH, plan = A.floorH();
+    const presets = (own ? [{ label: 'Same as the plan · ' + U.mm(plan), value: 0 }] : []).concat(FLOOR_PRESETS(own || plan));
+    pad({ title: 'Floor height of the ' + w.label.toLowerCase(), sub: 'This building only. The plan: ' + U.mm(plan) + ' (Build, Floor height).', value: own || plan, min: 2000, max: 6000, presets, back,
+      // a building counted in floors grows or shrinks with them; a height typed in mm stays as typed
+      onDone: (x) => setBlock(id, (y) => { if (!x || x === A.floorH()) delete y.floorH; else y.floorH = x; }) });
+  }
+  const FLOOR_PRESETS = (cur) => [3048, 3200, 3353].map((v) => ({ label: U.ft(v) + ' · ' + U.mm(v), value: v, on: v === cur }));
   /* from where the person stands on our roof to a building around: the gap plus half our roof */
   function distanceTo(w) {
     const H = A.state.res.W.house;
@@ -500,7 +515,11 @@
   };
   function setFaces(b) { A.change((p) => { p.site.faces = Math.round(G.norm360(b) * 10) / 10; }, { placeAgain: A.state.plan.solar.mode === 'auto' }); }
   B.setFaces = setFaces;
+  /* 6.3.2: the floor height of this plan, ours and the neighbours (before 6.3.2 this changed App
+     settings, and so every plan on the phone); a new plan takes it from App settings, Buildings */
   B.floorHeight = function () {
-    pad({ title: 'Floor height', sub: 'Used for G, G+1, G+2 on every building. A building can have its own value on its card.', value: A.S.floorH, min: 2000, max: 6000, presets: [3048, 3200, 3353].map((v) => ({ label: U.ft(v) + ' · ' + U.mm(v), value: v })), onDone: (v) => { A.S.floorH = v; A.saveSettings(); A.evaluate(); } });
+    const cur = A.floorH();
+    pad({ title: 'Floor height of this plan', sub: 'Every building counted in floors, ours and the neighbours.', value: cur, min: 2000, max: 6000, presets: FLOOR_PRESETS(cur),
+      onDone: (v) => { if (v !== cur) A.change((p) => { p.floorH = v; }); } });
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

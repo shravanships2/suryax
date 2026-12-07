@@ -37,7 +37,7 @@
     const wg = h('div', { class: 'wg four' },
       h('div', { class: 'w' }, h('b', { class: 'num', text: String(res.count) }), h('span', { text: res.want !== Infinity && res.count !== res.want ? 'panels of ' + res.want : 'panels' })),
       h('div', { class: 'w' }, h('b', { class: 'num', text: (Math.round(res.kwp * 100) / 100).toString() }), h('span', { text: 'kW' })),
-      h('div', { class: 'w' }, h('b', { class: 'num', text: res.units != null ? U.num(Math.round(res.units / 10) * 10) : '…' }), h('span', { text: 'units / year*' })),
+      h('button', { class: 'w tap', data: { gen: 1 }, onclick: () => P.generation() }, h('b', { class: 'num', text: res.units != null ? U.num(Math.round(res.units / 10) * 10) : '…' }), h('span', { text: 'units / year*' })),
       h('div', { class: 'w' + (sh && sh.decPanels ? ' gold' : '') }, h('b', { class: 'num', text: sh ? Math.round(sh.score * 100) + '%' : '…' }), h('span', { text: 'sun score' })));
     t.appendChild(wg);
     // panel, structure, facing, steel, wall gap
@@ -58,7 +58,69 @@
       t.appendChild(h('div', { class: 'tlbl', text: 'Tables · ' + (s.mode === 'hand' ? 'manual layout' : 'auto layout') }));
       t.appendChild(h('div', { class: 'row tiles' }, ours.map((g) => h('button', { class: 'tile' + (g.fit.ok ? '' : ' bad'), onclick: () => A.select({ kind: 'table', id: g.id }) }, ic('panel', 22), h('span', { text: g.name }), h('small', { text: g.count + ' · ' + (g.size ? sizeName(p, g.size) : g.rows + '×' + g.cols) })))));
     }
-    t.appendChild(h('p', { class: 'hint', html: '*Estimate. <b>Hold</b> a table to move it. Changing the system size runs the layout again.' }));
+    // 6.3.2: the existing panels on the site, each by its number and the building it stands on
+    const theirs = res.tables.filter((g) => !g.ours);
+    if (theirs.length) {
+      t.appendChild(h('div', { class: 'tlbl', text: 'Existing panels · shade only' }));
+      t.appendChild(h('div', { class: 'row tiles' }, theirs.map(P.theirTile)));
+    }
+    t.appendChild(h('p', { class: 'hint', html: '*Estimate. Tap the units for the months. <b>Hold</b> a table to move it. Changing the system size runs the layout again.' }));
+  };
+  /* 6.3.2: Generation (a tap on the units): the units of each month as bars, then the year, the units a
+     day from the lowest month to the best, the best and the lowest months. As SolarSquare works it out:
+     1,310 units per kW a year for Uttar Pradesh spread over the months, then our own tilt and facing
+     and the shade found on this roof, month by month. Always in the app; on page 10 of the PDF only
+     when App settings, Design PDF says so. */
+  P.generation = function () {
+    const st = A.state, res = st.res, p = st.plan;
+    if (!res || !res.count) { toast('Add the panels first.'); return; }
+    if (!res.unitsMonth) { toast('The shade is being counted. Try again in a moment.'); return; }
+    const month = res.unitsMonth, mx = Math.max(...month), bm = R.bestMonths(month);
+    const r10 = (v) => U.num(Math.round(v / 10) * 10);
+    const M1 = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+    const where = [R.kwText(res.kwp).replace(' kW', ' kWp'), p.site.address].filter(Boolean).join(' at ');
+    sheet({ title: 'Generation', sub: 'Estimate for ' + where, tall: true, content: () => [
+      h('div', { class: 'gen' },
+        h('div', { class: 'head' }, h('b', { text: 'Units a month*' }), h('span', { text: res.ours.some((g) => g.loss > 0.001) ? 'with the shade on this roof' : 'no shade on this roof' })),
+        h('div', { class: 'bars' }, month.map((v, i) => h('div', { class: 'bar' + (v < mx * 0.7 ? ' lo' : ''), data: { m: i } }, h('b', { text: String(Math.round(v)) }), h('i', { style: { height: Math.max(3, Math.round((v / mx) * 130)) + 'px' } })))),
+        h('div', { class: 'mon' }, M1.map((m) => h('span', { text: m })))),
+      h('div', { class: 'lbl', text: 'This system' }),
+      h('div', { class: 'g' },
+        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Units a year*' }), h('span', { class: 'vv', data: { gen: 'year' }, text: r10(res.units) })),
+        res.unitsDay ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Units a day*' }, h('small', { text: 'Lowest month to best month' })), h('span', { class: 'vv', text: Math.round(res.unitsDay[0]) + ' to ' + Math.round(res.unitsDay[1]) })) : null,
+        bm ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Best months' }), h('span', { class: 'vv dark', text: bm.best.join(', ') })) : null,
+        bm ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Lowest months' }), h('span', { class: 'vv dark', text: bm.low.join(', ') })) : null),
+      h('p', { class: 'hint', style: { padding: '12px 22px 18px' }, text: RP.doc.estimate(A.S, 'months') }),
+    ] });
+  };
+  /* 6.3.2: where existing panels stand, in words: "On our roof", "On the roof of Neighbour 2", "On the
+     mumty of Neighbour 2" */
+  P.where = function (g) {
+    const W = A.state.res.W, w = g.surf || W.by.get(g.on);
+    if (!w) return 'On the ground';
+    if (w === W.house) return 'On our roof';
+    const root = W.by.get(w.root) || w;
+    if (w === root) return 'On the roof of ' + PL.theName(w.label);
+    return 'On ' + PL.theName(w.label) + ' of ' + (root === W.house ? 'our house' : PL.theName(root.label));
+  };
+  /* a tile of existing panels (the Solar tab and Build, Around): "Existing 1", its building, its count */
+  P.theirTile = function (g) {
+    const W = A.state.res.W, w = g.surf || W.by.get(g.on), root = w ? W.by.get(w.root) || w : null;
+    const n = g.name.replace('Existing panels ', '');
+    return h('button', { class: 'tile', data: { theirs: g.id }, onclick: () => P.showTheirs(g.id) }, ic('panel', 22), h('span', { text: 'Existing ' + n }),
+      h('small', { text: g.count + ' · ' + (!root ? 'Ground' : root === W.house ? 'Our roof' : root.label) }));
+  };
+  /* picks existing panels and turns the view to them, with the roof they stand on */
+  P.showTheirs = function (id) {
+    const st = A.state, g = st.res.tables.find((x) => x.id === id);
+    if (!g) return;
+    st.tab = 'solar';
+    A.select({ kind: 'table', id });
+    const top = g.base + (g.t.back || 0), pts = [];
+    for (const v of g.foot) pts.push([v[0], v[1], g.base], [v[0], v[1], top]);
+    if (g.surf) for (const v of g.surf.poly) pts.push([v[0], v[1], g.surf.top]);
+    const c = RP.cam.state();
+    RP.cam.go(RP.cam.frame(null, { yaw: c.yaw, pitch: Math.max(0.62, Math.min(1.1, c.pitch)), points: pts, margin: 0.14 }), { keepOut: false });
   };
 
   function setTarget(tg) {
@@ -201,7 +263,7 @@
   }
   P.card = function (t, g) {
     const st = A.state, p = st.plan;
-    const status = !g.ours ? 'Counted for shade only' : g.kg ? SO.fitText(g) : g.fit.ok ? (g.dz ? 'Lifted ' + U.mm(g.dz) + ' to pass over the ' + g.fit.over.map((w) => w.label.toLowerCase()).join(' and ') : 'Fits') : g.fit.why;
+    const status = !g.ours ? P.where(g) + ' · shade only' : g.kg ? SO.fitText(g) : g.fit.ok ? (g.dz ? 'Lifted ' + U.mm(g.dz) + ' to pass over the ' + g.fit.over.map((w) => w.label.toLowerCase()).join(' and ') : 'Fits') : g.fit.why;
     const warn = g.fit.ok && g.fit.out && g.fit.out.length;
     t.appendChild(h('div', { class: 'selhead' },
       h('span', { class: 'it ' + (g.fit.ok ? (warn ? 'yl' : 'soft') : 'rd'), html: icon(g.fit.ok && !warn ? 'panel' : 'alert', 18) }),
@@ -326,7 +388,8 @@
     // the ways the walls allow, exact south, and a quarter turn each way (east and west)
     const azs = [...new Set(dirs.concat([south, G.norm360(dirs[0] + 90), G.norm360(dirs[0] - 90)]).map((a) => Math.round(a * 10) / 10))];
     const az = azPick != null ? azPick : azs[0];
-    const others = st.res.ours;
+    // our tables, and existing panels (6.3.2: they take their space on our roof)
+    const others = st.res.tables;
     // every set, and two of each joined into one table
     const keys = SO.sizesOf(p), pairs = keys.map((k) => K.joinKey(kit, [k, k])).filter(Boolean);
     const list = keys.concat(pairs).map((k) => ({ k, r: RP.layout.fitsHere(p, A.S, W, surf, k, az, others) }));

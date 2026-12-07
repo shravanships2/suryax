@@ -39,6 +39,12 @@
       if (s.company && s.company.points === OLD_POINTS) delete s.company.points;
       s.version = 8;
     }
+    // 6.3.2: units a year as SolarSquare counts them for Uttar Pradesh, 1,310 a kW (Bharat, 8 Dec); a
+    // figure someone typed stays
+    if (s && (s.version | 0) < 9) {
+      if (s.unitsPerKwp == null || s.unitsPerKwp === 1500) s.unitsPerKwp = 1310;
+      s.version = 9;
+    }
     A.S = PL.mergeDeep(PL.SETTINGS, s || {});
     RP.ui.lastUnit = A.S.unit || 'mm';
   };
@@ -53,12 +59,16 @@
     return h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(mm) }), ft ? h('small', { class: 'num', text: U.ft(mm) }) : null);
   };
   A.lenText = (mm) => U.mm(mm) + ' mm' + (A.S.feet !== 'pad' ? ' (' + U.ft(mm) + ')' : '');
+  /* 6.3.2: the floor height of the plan open now (its own; a plan made before 6.3.2 takes App settings),
+     and of one of its buildings (its own, else the plan's) */
+  A.floorH = () => (state.plan && state.plan.floorH) || A.S.floorH;
+  A.fhOf = (b) => (b && b.floorH) || A.floorH();
 
   /* ---------- the list of plans ---------- */
   A.showHome = async function () {
     stopPlay();
     if (state.plan) await A.save(true);
-    state.plan = null; state.res = null; state.sel = null;
+    state.plan = null; state.res = null; state.sel = null; state.temp = null;
     RP.store.set('open.plan', null);
     A.edges();
     // 6.0: with Arka's address in the build, nobody gets past the login screen without an Arka login
@@ -102,7 +112,6 @@
   function planRowMenu(r) {
     const on = RP.arka.on(), why = RP.arka.rowErr(r.id);
     pick({ title: r.customer || 'This plan', sub: why ? 'Sync failed: ' + why + '.' : null, options: [
-      { label: 'Open', icon: 'chev', value: 'open' },
       on && !r.lead ? { label: 'Link to lead', icon: 'link', value: 'link' } : null,
       on && why ? { label: 'Retry sync', icon: 'cloud', value: 'retry' } : null,
       { label: 'Make a copy', icon: 'copy', value: 'copy' },
@@ -180,6 +189,65 @@
   A.openPlan = async function (id, o) {
     let p = await RP.store.loadPlan(id);
     if (!p) { toast('That plan is not on this phone.'); return A.showHome(); }
+    state.temp = null;
+    return show(p, o);
+  };
+  /* 6.3.2: a worked example or the sample site opens without being saved: not in the list of plans, not
+     synced, not copied to the SuryaX folder. info: { kind: 'example' | 'sample', id, title, back } where
+     back is what Back returns to (the example's page in How to use). Its menu saves a copy as a plan. */
+  A.openTemp = async function (p, info) {
+    if (state.plan && !state.temp) await A.save(true);
+    let n = 0;
+    while (n++ < 12 && RP.ui.back());   // the guide's sheets
+    state.temp = Object.assign({ kind: 'example' }, info || {});
+    return show(p, {});
+  };
+  A.isTemp = () => !!state.temp;
+  /* leaving the plan: a worked example goes back to where it was opened from */
+  A.leave = async function () {
+    const t = state.temp;
+    if (!t) return A.showHome();
+    // nothing of it is saved on the way out (Home saves the plan it leaves)
+    stopPlay();
+    clearTimeout(state.saveTimer);
+    state.plan = null; state.res = null; state.sel = null;
+    state.temp = null;
+    if (t.from) { await A.openPlan(t.from); if (state.screen !== 'edit') return; }
+    else await A.showHome();
+    if (t.back) t.back();
+  };
+  /* the example or sample on the screen kept as a plan of its own */
+  A.saveTemp = async function () {
+    const t = state.temp, p0 = state.plan;
+    if (!t || !p0) return;
+    const p = JSON.parse(JSON.stringify(p0));
+    p.id = PL.newPlan(A.S).id;
+    p.created = p.updated = new Date().toISOString();
+    // prepared by the person logged in, as a new plan is
+    const me = RP.arka.on() ? RP.arka.me() : null;
+    if (!p.site.executive) p.site.executive = (me && me.name) || A.S.executive || '';
+    await RP.store.savePlan(p);
+    state.temp = null;
+    await A.openPlan(p.id);
+    toast('Saved as a new plan. It is in the list of plans.');
+  };
+  /* 6.3.2, once after the update: the examples and sample sites the app saved before (each Open the sample
+     site made another copy) leave the list, unless one was linked to a lead (Bharat, 8 Dec: "yes") */
+  A.cleanOnce = async function () {
+    if (await RP.store.get('clean.632')) return;
+    try {
+      for (const r of await RP.store.listPlans()) {
+        if (r.lead) continue;
+        const p = await RP.store.loadPlan(r.id);
+        if (!p || p.lead) continue;
+        const sample = p.site && p.site.customer === 'Divesh Gupta' && p.site.mobile === '98765 43210';
+        if (r.id !== 'demo' && !/^example-/.test(r.id) && !sample) continue;
+        await RP.store.deletePlan(r.id); await RP.arka.forget(r.id); await RP.backup.forget(r.id); await RP.video.forget(r.id);
+      }
+    } catch (e) { console.log('ROOFAPP error clean ' + (e && e.message)); }
+    await RP.store.set('clean.632', true);
+  };
+  async function show(p, o) {
     // a plan from the app before the blocks (version 4): read into blocks, the old one kept
     if (p.v !== 5) {
       if (!RP.v4 || !p.roof) { toast('This plan was made with the old app and cannot be opened here.'); return A.showHome(); }
@@ -189,7 +257,7 @@
     state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false;
     state.screen = 'edit'; state.backAt = 0;
     // 6.3: the plan open now, so that it opens again if the phone closes the app while it is behind another
-    RP.store.set('open.plan', p.id);
+    if (!state.temp) RP.store.set('open.plan', p.id);
     $('home').hidden = true; $('edit').hidden = false; $('login').hidden = true;
     if (!SC.ok) {
       SC.init($('view'));
@@ -241,7 +309,7 @@
   A.save = function (now) {
     clearTimeout(state.saveTimer);
     const p = state.plan;
-    if (!p) return Promise.resolve();
+    if (!p || state.temp) return Promise.resolve();
     // the summary for the list of plans and for Arka goes with the saved copy, not into the plan being
     // worked on; a plan on a lead then goes into the outbox for Arka
     const go = () => {
@@ -395,8 +463,11 @@
   A.redraw = function (part) {
     if (state.screen !== 'edit' || !state.plan) return;
     const p = state.plan, res = state.res;
-    $('ttName').textContent = p.site.customer || 'New plan';
-    $('ttSub').textContent = res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels yet') + (p.site.address ? ' · ' + p.site.address : '') : '';
+    // 6.3.2: a worked example or the sample site says it is not saved
+    const t = state.temp;
+    $('ttName').textContent = t ? (t.kind === 'sample' ? 'Sample site' : 'Worked example') : p.site.customer || 'New plan';
+    $('ttSub').textContent = t ? (t.title ? t.title + ' · ' : '') + 'Not saved' : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels yet') + (p.site.address ? ' · ' + p.site.address : '') : '';
+    $('ttSub').classList.toggle('temp', !!t);
     $('btnUndo').disabled = !state.undo.length;
     $('btnRedo').disabled = !state.redo.length;
     // the sun's time on the view
@@ -475,9 +546,9 @@
       // 6.3: the plan is left on the second Back only. The phone's Back gesture is a swipe in from the edge
       // of the screen, easily made by mistake while the view is moved with a finger.
       const now = Date.now();
-      if (now - (state.backAt || 0) > 2500) { state.backAt = now; toast('Press Back again to close the plan.'); return true; }
+      if (now - (state.backAt || 0) > 2500) { state.backAt = now; toast(state.temp ? 'Press Back again to close the ' + (state.temp.kind === 'sample' ? 'sample site.' : 'example.') : 'Press Back again to close the plan.'); return true; }
       state.backAt = 0;
-      A.showHome();
+      A.leave();
       return true;
     }
     return false;
@@ -489,7 +560,7 @@
     $('homeMenu').innerHTML = icon('more', 22);
     $('homeMenu').onclick = () => RP.share.homeMenu();
     $('btnBack').innerHTML = icon('back', 24);
-    $('btnBack').onclick = () => A.showHome();
+    $('btnBack').onclick = () => A.leave();
     $('btnUndo').innerHTML = icon('undo', 22);
     $('btnUndo').onclick = A.undo;
     $('btnRedo').innerHTML = icon('redo', 22);

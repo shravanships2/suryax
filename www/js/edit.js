@@ -268,7 +268,21 @@
         const base = on ? W.by.get(on).top : 0;
         q = SC.planeAt(f.x, f.y, base + (drag.gz - w.base));
         if (!q) return;
-      } else { q = SC.planeAt(f.x, f.y, drag.z); if (!q) return; }
+      } else {
+        // 6.3.2: existing panels stand on the roof under the finger (a neighbour's roof, its mumty, our
+        // roof): pointing at the top of another roof takes them onto it, at its height
+        if (!drag.g.ours) {
+          const hit = SC.pick(f.x, f.y, { skip: (u) => u.kind === 'table' });
+          if (hit && hit.kind === 'block' && hit.up) {
+            let B = W.by.get(hit.id);
+            while (B && !(B.shape === 'prism' && !B.k.item && !B.b.att)) B = B.parent ? W.by.get(B.parent) : null;
+            if (B && B.id !== drag.on) { drag.on = B.id; buzz(15); }
+          }
+        }
+        const S0 = W.by.get(drag.g.on), S1 = W.by.get(drag.on);
+        q = SC.planeAt(f.x, f.y, drag.z + (S0 && S1 ? S1.top - S0.top : 0));
+        if (!q) return;
+      }
       let dx = drag.type === 'block' ? q[0] - drag.off[0] - drag.w.c[0] : q[0] - drag.grab[0], dy = drag.type === 'block' ? q[1] - drag.off[1] - drag.w.c[1] : q[1] - drag.grab[1];
       const k = SC.pxPerMm(q[0], q[1], drag.type === 'block' ? (on ? W.by.get(on).top : 0) : drag.z), thr = Math.min(600, 10 / Math.max(1e-4, k));
       if (drag.type === 'block') {
@@ -306,7 +320,7 @@
         const surf = W.by.get(on);
         const gapW = st.plan.solar.wallGap != null ? st.plan.solar.wallGap : A.S.wallGap;
         const usable = surf ? G.inset(surf.inner, gapW) : null;
-        const others = st.res.tables.filter((x) => x.ours && !drag.list.includes(x) && x.on === on);
+        const others = st.res.tables.filter((x) => !drag.list.includes(x) && x.on === on && (x.ours || !g.ours));
         const tg = (usable ? edgesOf(usable) : []).concat(...others.map((o) => edgesOf(G.inset(o.foot, -100) || o.foot)));
         const moved = g.foot.map((v) => [v[0] + dx, v[1] + dy]);
         // a kit table: its civil blocks catch the inside of the walls first, then its glass the wall
@@ -324,7 +338,7 @@
         for (const x of drag.list) {
           const t2 = Object.assign({}, x.t, { cx: x.t.cx + dx, cy: x.t.cy + dy, on: x === g ? on : x.t.on });
           const g2 = SO.shape(st.plan, t2, W);
-          const f2 = x.ours ? SO.fits(st.plan, g2, W, A.S, st.res.tables.filter((o) => o.ours && !drag.list.includes(o))) : { ok: true, dz: 0 };
+          const f2 = x.ours ? SO.fits(st.plan, g2, W, A.S, st.res.tables.filter((o) => !drag.list.includes(o))) : { ok: true, dz: 0 };
           g2.fit = f2;
           if (!fit || (fit.ok && !f2.ok)) fit = f2;
           if (x === g) first = { g2, f2 };
@@ -335,7 +349,8 @@
         const g2 = first.g2;
         SC.shift(drag.keys, dx, dy, g2.base - g.base + ((first.f2.dz || 0) - (g.dz || 0)));
         const ds = g2.surf ? PL.distsFrom(g2.blockFoot || g2.foot, g2.surf.inner, true) : [];
-        drag.tag = fit.ok ? [g2.kg ? SO.fitText(g2) : 'Fits'].concat(ds.map((d) => (g2.kg ? 'Blocks ' : '') + U.mm(d.d) + ' from wall ' + (d.i + 1))) : [fit.why];
+        drag.tag = !g.ours ? [RP.solarui.where(g2)].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + ' from wall ' + (d.i + 1)))
+          : fit.ok ? [g2.kg ? SO.fitText(g2) : 'Fits'].concat(ds.map((d) => (g2.kg ? 'Blocks ' : '') + U.mm(d.d) + ' from wall ' + (d.i + 1))) : [fit.why];
         drag.bad = !fit.ok;
         drag.at = [g.t.cx + dx, g.t.cy + dy, g2.base + g2.back0 + (first.f2.dz || 0)];
       }
@@ -615,7 +630,39 @@
       const v = [best[0] - cs[0], best[1] - cs[1]], l = Math.hypot(v[0], v[1]) || 1;
       handle('turn', [best[0] + (v[0] / l) * 34, best[1] + (v[1] / l) * 34], icon('rotate', 18, 2.4), (start) => tableTurn(g, start));
     }
+    // 6.3.2: existing panels: an arrow raises or lowers the whole set
+    if (!g.ours && cs) {
+      let R = 0;
+      for (const v of g.foot) { const s2 = scr(v[0], v[1], top); if (s2) R = Math.max(R, Math.hypot(s2[0] - cs[0], s2[1] - cs[1])); }
+      handle('up', [cs[0], cs[1] - Math.max(64, R + 40)], icon('height', 18, 2.6), (start) => theirRaise(g, start));
+    }
     if (!g.fit.ok && cs) tagAt([cs[0], cs[1] - 30], [g.fit.why], true);
+  }
+  /* existing panels: the arrow moves the low and the high edge together, the tilt stays */
+  function theirRaise(g, start) {
+    const z = g.base + (g.t.back || 0);
+    const a = scr(g.t.cx, g.t.cy, z), b = scr(g.t.cx, g.t.cy, z + 1000);
+    if (!a || !b) return {};
+    const up = [b[0] - a[0], b[1] - a[1]], per = Math.hypot(up[0], up[1]) / 1000;
+    if (per < 1e-4) return {};
+    const u = [up[0] / (per * 1000), up[1] / (per * 1000)];
+    const f0 = g.t.front || 0, b0 = g.t.back || 0;
+    let last = null;
+    drag = { type: 'raise', handle: true, commit: () => {
+      if (!last) { A.rebuild(); A.redraw(); return; }
+      A.change((p) => { const t = p.tables.find((x) => x.id === g.id); if (!t) return; t.front = f0 + last; t.back = b0 + last; t.kind = t.front < 900 ? 'low' : 'raised'; }, { keepPanels: true });
+    } };
+    return { tap: () => toast('Drag the arrow up or down to raise or lower the panels.'), move: (p) => {
+      const dpx = (p[0] - start[0]) * u[0] + (p[1] - start[1]) * u[1];
+      const step = gridStep(per);
+      const d = Math.max(100 - f0, Math.min(8000 - b0, Math.round(dpx / per / step) * step));
+      if (last !== d && d === 100 - f0) buzz(8);
+      last = d;
+      SC.shift(['t:' + g.id], 0, 0, d);
+      drag.at = [g.t.cx, g.t.cy, g.base + b0 + d];
+      drag.tag = ['Low edge ' + U.mm(f0 + d) + ' · high edge ' + U.mm(b0 + d), 'Above ' + PL.theName((A.block(g.on) || { label: 'the roof' }).label)];
+      place();
+    } };
   }
 
   /* ---------- handle drags ---------- */
@@ -713,7 +760,7 @@
     const up = [b[0] - a[0], b[1] - a[1]], per = Math.hypot(up[0], up[1]) / 1000;
     if (per < 1e-4) return {};
     const u = [up[0] / (per * 1000), up[1] / (per * 1000)];
-    const host = A.block(w.parent), fh = PL.floorHOf(host.b, A.S), balcony = w.kind === 'balcony', off = balcony ? w.h : 0;
+    const host = A.block(w.parent), fh = A.fhOf(host.b), balcony = w.kind === 'balcony', off = balcony ? w.h : 0;
     const storeys = Math.max(1, host.b.floors || Math.round(host.h / fh));
     const lift0 = w.b.lift || 0;
     let last = null;
@@ -757,7 +804,7 @@
     const u = [up[0] / (per * 1000), up[1] / (per * 1000)];
     const ids = PL.descendants(A.state.plan, w.id);
     const keys = ids.map((id) => 'b:' + id).concat(A.state.plan.tables.filter((t) => ids.includes(t.on) || t.on === w.id).map((t) => 't:' + t.id));
-    const fh = PL.floorHOf(w.b, A.S);
+    const fh = A.fhOf(w.b);
     let last = null;
     drag = { type: 'raise', handle: true, commit: () => {
       if (!last) { A.rebuild(); A.redraw(); return; }

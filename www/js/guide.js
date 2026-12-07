@@ -155,7 +155,7 @@
       h('ul', { class: 'gd-steps' }, VIEW.map((s) => h('li', { html: bold(s) }))),
       h('div', { class: 'lbl', text: 'Worked examples' }),
       h('div', { class: 'g' }, EXAMPLES.map((e) => h('button', { class: 'kv', onclick: () => { api.close(); GD.example(e.id); } }, h('span', { class: 'k' }, e.title, h('small', { text: e.about })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) })))),
-      h('p', { class: 'hint', text: 'Opening an example adds it to the plans on this phone. Change anything in it: it is only an example.' }),
+      h('p', { class: 'hint', text: 'An example opens without being saved: change anything in it. To keep it, its menu (the three dots) has Save as a new plan.' }),
     ] });
   };
   GD.example = function (id) {
@@ -172,7 +172,13 @@
       h('div', { class: 'lbl', text: 'In the app' }),
       h('ol', { class: 'gd-steps' }, e.steps.map((s) => h('li', { html: bold(s) }))),
       h('div', { class: 'acts pad' },
-        h('button', { class: 'bt f bl', onclick: async () => { api.close(); await RP.store.savePlan(p); await A.openPlan(p.id); toast('Example opened. Try the steps on it.'); } }, ic('house', 18), 'Open this example'),
+        h('button', { class: 'bt f bl', onclick: async () => {
+          api.close();
+          // 6.3.2: not saved; Back comes back here, over the plan that was open (if any)
+          const st = A.state, from = st.temp ? st.temp.from : st.plan ? st.plan.id : null;
+          await A.openTemp(p, { kind: 'example', id: e.id, title: e.title, from, back: () => GD.example(e.id) });
+          toast('Example opened. It is not saved. Try the steps on it.');
+        } }, ic('house', 18), 'Open this example'),
         h('button', { class: 'bt tn bl', onclick: () => { api.close(); GD.open(); } }, 'All examples')),
     ] });
   };

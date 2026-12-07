@@ -163,9 +163,11 @@
           for (const P of pts) { tot[t.m] += w; lit[t.m] += w * (1 - shadeAt(P, t.s, cs)); }
         }
         let el = 0, den = 0;
-        for (let m = 0; m < 12; m++) { const lb = tot[m] > 0 ? 1 - lit[m] / tot[m] : 0; el += MONTH_KWH[m] * BEAM_SHARE[m] * lb; den += MONTH_KWH[m]; }
+        // 6.3.2: the share of each month's units the shade takes (the units are counted month by month)
+        const lossM = new Array(12).fill(0);
+        for (let m = 0; m < 12; m++) { const lb = tot[m] > 0 ? 1 - lit[m] / tot[m] : 0; lossM[m] = o.decOnly ? 0 : BEAM_SHARE[m] * lb; el += MONTH_KWH[m] * BEAM_SHARE[m] * lb; den += MONTH_KWH[m]; }
         const pl = o.decOnly ? 0 : el / den;
-        list.push({ i: p.i, dec: decAt.length ? decHits / (dec.length * pts.length) : 0, decAt, loss: pl, score: 1 - pl });
+        list.push({ i: p.i, dec: decAt.length ? decHits / (dec.length * pts.length) : 0, decAt, loss: pl, lossM, score: 1 - pl });
         n++; loss += pl; if (decAt.length) decPanels++;
       }
       out.set(g.id, list);
@@ -216,11 +218,16 @@
     return { look, nx, ny, step, bb };
   }
 
-  /* How a panel's facing and tilt change a year's units against the usual 15 degrees to the south. */
-  const factorCache = {};
+  /* How a panel's facing and tilt change a year's units against the usual 15 degrees to the south;
+     directionMonths: the same, month by month (6.3.2) */
+  const factorCache = {}, monthsCache = {};
   function directionFactor(tiltDeg, facing, loc) {
+    directionMonths(tiltDeg, facing, loc);
+    return factorCache[[Math.round(tiltDeg * 10), Math.round(facing), loc.lat, loc.lon].join(',')];
+  }
+  function directionMonths(tiltDeg, facing, loc) {
     const key = [Math.round(tiltDeg * 10), Math.round(facing), loc.lat, loc.lon].join(',');
-    if (factorCache[key]) return factorCache[key];
+    if (monthsCache[key]) return monthsCache[key];
     const tl = times(loc, 'year');
     const poa = (tilt, az) => {
       const n = [Math.sin(rad(tilt)) * Math.sin(rad(az)), Math.sin(rad(tilt)) * Math.cos(rad(az)), Math.cos(rad(tilt))];
@@ -235,8 +242,10 @@
     };
     const cur = poa(tiltDeg, facing), ref = poa(15, 180);
     let num = 0, den = 0;
-    for (let m = 0; m < 12; m++) { num += MONTH_KWH[m] * (cur(m) / ref(m)); den += MONTH_KWH[m]; }
-    return (factorCache[key] = num / den);
+    const months = [];
+    for (let m = 0; m < 12; m++) { const r = cur(m) / ref(m); months.push(r); num += MONTH_KWH[m] * r; den += MONTH_KWH[m]; }
+    factorCache[key] = num / den;
+    return (monthsCache[key] = months);
   }
 
   /* the sun at the plan's day and time, and the hours of daylight that day */
@@ -277,6 +286,6 @@
     return out;
   }
 
-  RP.shade = { MONTH_KWH, BEAM_SHARE, YEAR, vec, times, casters, hits, blocked, samples, panelsShade, roofMap, directionFactor, dayOf, sunAt, daylight, reach };
+  RP.shade = { MONTH_KWH, BEAM_SHARE, YEAR, vec, times, casters, hits, blocked, samples, panelsShade, roofMap, directionFactor, directionMonths, dayOf, sunAt, daylight, reach };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.shade;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

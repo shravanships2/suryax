@@ -263,16 +263,28 @@
         ft ? key('½', '½', 'fn') : o.allowEmpty ? key('Clear', 'clr', 'fn sm') : key('', '', 'off'), key('0', '0'), key('Done', 'done', 'go'),
       ]) keysEl.appendChild(k);
     }
-    const presets = (o.presets || []).length ? h('div', { class: 'kp-pre' }, o.presets.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { api.close(); o.onDone(p.value, { unit, preset: true }); } }))) : null;
+    /* o.presets: chips (a list, or a function giving it, drawn again when the pad comes back); o.grid:
+       short chips side by side on one line (6.3.2: G to G+5), not a row that runs off the screen;
+       o.link: a function giving { text, label, run }, one quiet line under the chips with a link that
+       opens a step over the pad (6.3.2: the floor height); o.valueOf: the number shown when the pad
+       comes back from such a step */
+    const top = h('div', { class: 'kp-top' }, disp, conv, note);
     api = sheet({
       title: o.title, sub: o.sub, onClose: backTo(o),
-      content: () => [
-        segEl,
-        h('div', { class: 'kp-top' }, disp, conv, note),
-        presets,
-        o.extra ? h('div', { class: 'pad' }, h('button', { class: 'bt bl tn', onclick: () => { api.close(); o.extra.run(); } }, ic(o.extra.icon || 'camera', 20), o.extra.label)) : null,
-        keysEl,
-      ],
+      content: () => {
+        if (o.valueOf && fresh) { const v = o.valueOf(); if (v != null && isFinite(v)) o.value = v; show(); }
+        const list = (typeof o.presets === 'function' ? o.presets() : o.presets) || [];
+        const presets = list.length ? h('div', { class: 'kp-pre' + (o.grid ? ' grid' : ''), style: o.grid ? { gridTemplateColumns: 'repeat(' + list.length + ', minmax(0, 1fr))' } : null }, list.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { api.close(); o.onDone(p.value, { unit, preset: true }); } }))) : null;
+        const lk = o.link ? o.link() : null;
+        return [
+          segEl,
+          top,
+          presets,
+          lk ? h('div', { class: 'kp-link' }, h('span', { text: lk.text }), h('button', { text: lk.label, onclick: () => lk.run(api) })) : null,
+          o.extra ? h('div', { class: 'pad' }, h('button', { class: 'bt bl tn', onclick: () => { api.close(); o.extra.run(); } }, ic(o.extra.icon || 'camera', 20), o.extra.label)) : null,
+          keysEl,
+        ];
+      },
     });
     drawSeg(); drawKeys(); show();
     return api;

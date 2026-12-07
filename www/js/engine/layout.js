@@ -283,7 +283,7 @@
             if (kg) { for (const sx of [kg.us[0], kg.us[kg.us.length - 1]]) for (const vx of [kg.vF, kg.vB]) { const q = g.at(sx, vx); if (!G.inPoly(usable, q[0], q[1])) inside = false; } }
             else for (const q of g.foot) if (!G.inPoly(usable, q[0], q[1])) { inside = false; break; }
             if (!inside) continue;
-            const fit = SO.fits(plan, g, W, S, placed);
+            const fit = SO.fits(plan, g, W, S, placed.concat(ctx.theirs || []));
             if (!fit.ok || (fit.out && fit.out.length)) continue;
             if (ctx.any) return { t, g, count, score: 0 };
             // how good: the sun on the panels, no shade on the check day, not lifted, near the middle
@@ -312,7 +312,7 @@
         best.t.skip = emptyPlaces(best.g, extra, sunOf, shadeOf, S.emptyAt);
       }
       best.g = SO.shape(plan, best.t, W);
-      best.g.fit = SO.fits(plan, best.g, W, S, placed);
+      best.g.fit = SO.fits(plan, best.g, W, S, placed.concat(ctx.theirs || []));
       best.count = R * C - (best.t.skip || []).length;
     }
     if (best) { best.g.dz = (best.g.fit && best.g.fit.dz) || 0; best.g.panels = SO.panels(best.g, best.g.dz); }

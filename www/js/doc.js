@@ -242,6 +242,11 @@
   /* what was drawn on the page being made, for the tests: the logo, the credit */
   let marks = {};
   const caption = (ctx, s, y) => wrap(ctx, s, MX, y, PW - 2 * MX, 30, { px: 21, c: C.ink2 });
+  /* 6.3.2: what the units rest on, as SolarSquare counts them: a year's units per kW, spread over the
+     months, then this roof's tilt, facing and shade. long: page 10 says the months and the sun score too. */
+  /* the note under every units figure; long: as on page 10, with the months and the sun score;
+     'months': the months without the sun score (the Generation sheet of the app) */
+  const estimate = (S, long) => '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', spread over the months, then corrected for the tilt and facing of the panels and the shade found on this roof.' : ', corrected for the tilt, the facing and the shade on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Sun score: the share of the year\'s direct sun that reaches the panels, 100% with no shade at all.' : '');
 
   /* ---------- 3D pictures ---------- */
   // Every 3D picture is lit by the sun of 21 December at noon and seen from an angle the app works out
@@ -303,7 +308,7 @@
     });
     y += 2 * 142 + 30;
     text(ctx, 'Structure: ' + structureText(p, res), MX, y, { px: 23, w: 600 });
-    wrap(ctx, '*Estimate, from the sun data for ' + (S.location.name || 'Agra') + ' and the roof as measured. Actual generation depends on weather, cleaning and grid availability.', MX, y + 42, PW - 2 * MX, 28, { px: 19, c: C.ink2 });
+    wrap(ctx, estimate(S), MX, y + 42, PW - 2 * MX, 28, { px: 19, c: C.ink2 });
     // the app and its developer: here and on no other page
     const yb = PH - 92 - 32;
     let cx = MX;
@@ -419,18 +424,30 @@
     return out;
   }
   function roofDims(ctx, x) {
-    const { res } = x, W = res.W, H = W.house, box = { x: MX, y: TOP, w: PW - 2 * MX, h: 900 };
-    const T = roofPlan(ctx, W, box), items = W.list.filter((w) => onRoof(W, w)).slice(0, 14);
-    items.forEach((w) => drawBlock(ctx, T, w, {}));
+    const { res, S } = x, W = res.W, H = W.house, box = { x: MX, y: TOP, w: PW - 2 * MX, h: 900 };
+    // 6.3.2: existing panels on our roof are listed with what stands on it
+    const theirs = res.tables.filter((g) => !g.ours && W.by.get(g.on) && W.by.get(g.on).own).map((g) => ({ id: g.id, poly: g.foot, c: G.centroid(g.foot), parent: g.on === H.id ? null : g.on, label: g.name, g }));
+    const T = roofPlan(ctx, W, box), items = W.list.filter((w) => onRoof(W, w)).concat(theirs).slice(0, 14);
+    items.forEach((w) => (w.g ? shape(ctx, w.poly.map(T.P), { fill: '#E3E9F0', stroke: '#4E6276', lw: 2, dash: [9, 5] }) : drawBlock(ctx, T, w, {})));
     const at = placeTags(T, items, 15);
     items.forEach((w, i) => { const q = at.get(w.id); if (q.lead) { ctx.strokeStyle = C.green; ctx.lineWidth = 1.5; seg(ctx, q.lead, q.at); } tag(ctx, q.at, String(i + 1), { r: 15 }); });
     northArrow(ctx, W, box.x + box.w - 70, box.y + 80);
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 24);
     let y = box.y + box.h + 30;
     const par = H.par ? (H.par.same ? 'Parapet ' + mm(H.par.h) + ' high, ' + mm(H.par.t) + ' thick on all walls.' : 'Parapet by wall: ' + H.par.edges.map((e, i) => (i + 1) + ': ' + (e.h > 0 ? mm(e.h) : 'none')).join(', ') + ' (mm high).') : 'No parapet entered.';
-    y = caption(ctx, 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8) + 12;
+    y = caption(ctx, 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8);
+    // 6.3.2: how near the site measurements are (Bharat, 8 Dec: "error margin upto 300 or 400mm")
+    if (S.tolerance) { y = caption(ctx, 'All dimensions are from the site survey (tolerance ±' + mm(S.tolerance) + ' mm) and are verified on site before installation.', y + 2); marks.tolerance = S.tolerance; }
+    y += 12;
+    const rowOf = (w, i) => {
+      if (w.g) {
+        const g = w.g, on = W.by.get(g.on), ds = on && on.id === H.id ? PL.distsFrom(g.foot, on.inner, true).slice(0, 2) : [];
+        return [{ tag: String(i + 1) }, 'Existing panels', mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On the ' + on.label.toLowerCase() : ds.map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+      }
+      return [{ tag: String(i + 1) }, w.label, sizeText(w), w.parent && w.parent !== H.id ? 'On the ' + W.by.get(w.parent).label.toLowerCase() : PL.wallDists(W, w).slice(0, 2).map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+    };
     if (items.length) grid(ctx, MX, y, PW - 2 * MX, [{ t: 'No.', w: 0.08 }, { t: 'On the roof', w: 0.27 }, { t: 'Size (mm)', w: 0.33 }, { t: 'From the walls (mm)', w: 0.32 }],
-      items.map((w, i) => [{ tag: String(i + 1) }, w.label, sizeText(w), w.parent && w.parent !== H.id ? 'On the ' + W.by.get(w.parent).label.toLowerCase() : PL.wallDists(W, w).slice(0, 2).map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')]), { rh: Math.min(44, Math.floor((BOT - y - 50) / (items.length + 1))), px: 19 });
+      items.map(rowOf), { rh: Math.min(44, Math.floor((BOT - y - 50) / (items.length + 1))), px: 19 });
   }
   /* what stands around the roof. 6.3.1: only what rises above our roof can shade the panels, so only
      that is lettered and listed; anything lower (a hoarding, a low shed) is drawn plain on the plan */
@@ -711,14 +728,39 @@
     let y = TOP + 500;
     y = caption(ctx, '21 December is the day of the longest shadows. If the panels are clear on this day they are clear all year.', y + 8) + 10;
     const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : 'None') : 'Not counted';
+    // 6.3.2: the units month by month (App settings, Design PDF: Generation month by month)
+    const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
       ['Sun score, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not counted'],
       ['Panels with shade on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
-      ['Estimated generation*', res.units != null ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : 'Not counted'],
-    ], { split: 0.6 });
-    y = wrap(ctx, '*Estimate, from the sun data for ' + (S.location.name || 'Agra') + ' and the roof as measured. Actual generation depends on weather, cleaning and grid availability. Sun score: the share of the year\'s direct sun that reaches the panels, 100% with no shade at all.', MX, y + 44, w, 29, { px: 20, c: C.ink2 });
+    ].concat(months ? [] : [['Estimated generation*', res.units != null ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : 'Not counted']]), { split: 0.6 });
+    if (months) { y = generation(ctx, res, MX, y + 58, w); marks.months = true; }
+    y = wrap(ctx, estimate(S, true), MX, y + 44, w, 29, { px: 20, c: C.ink2 });
     const warn = res.issues.filter((q) => (q.level === 'warn' || q.level === 'bad') && !(q.ref && q.ref.shade)).slice(0, 6);
     if (warn.length) { text(ctx, 'Design checks', MX, y + 46, { w: 700, px: 24, c: C.greenD }); y += 84; for (const q of warn) y = wrap(ctx, '•  ' + q.text, MX, y, w, 30, { px: 21 }) + 4; }
+  }
+  /* 6.3.2: the units of each month as bars, then a year, a day and the best and lowest months. Returns
+     the y under it. */
+  function generation(ctx, res, x0, y, w) {
+    const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = res.unitsMonth, mx = Math.max(...month), gap = 16, bw = (w - 11 * gap) / 12, bh = 210;
+    text(ctx, 'Generation, month by month*', x0, y, { w: 700, px: 24, c: C.greenD });
+    text(ctx, 'units a month', x0 + w, y, { px: 19, c: C.ink2, al: 'right' });
+    const base = y + 64 + bh;
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; seg(ctx, [x0, base], [x0 + w, base]);
+    month.forEach((v, i) => {
+      const bx = x0 + i * (bw + gap), hh = Math.max(4, (v / mx) * bh), r = 8;
+      ctx.fillStyle = v < mx * 0.7 ? '#9CCB9F' : C.green;
+      ctx.beginPath(); ctx.moveTo(bx, base); ctx.lineTo(bx, base - hh + r); ctx.arcTo(bx, base - hh, bx + r, base - hh, r); ctx.lineTo(bx + bw - r, base - hh); ctx.arcTo(bx + bw, base - hh, bx + bw, base - hh + r, r); ctx.lineTo(bx + bw, base); ctx.closePath(); ctx.fill();
+      text(ctx, U.num(Math.round(v)), bx + bw / 2, base - hh - 10, { px: 17, w: 600, al: 'center' });
+      text(ctx, MN[i], bx + bw / 2, base + 30, { px: 18, c: C.ink2, al: 'center' });
+    });
+    const bm = R.bestMonths(month), d = res.unitsDay;
+    return kvTable(ctx, x0, base + 56, w, null, [
+      ['Units a year*', U.num(Math.round(res.units / 10) * 10)],
+      ['Units a day*, lowest month to best month', d ? Math.round(d[0]) + ' to ' + Math.round(d[1]) : 'Not counted'],
+      ['Best months · lowest months', bm ? bm.best.join(', ') + ' · ' + bm.low.join(', ') : ''],
+    ], { split: 0.6 });
   }
   function notesPage(ctx, x) {
     const { p } = x, d = docOf(p), w = PW - 2 * MX;
@@ -881,6 +923,8 @@
     const name = safeName(p, '-solar-design.pdf'), words = 'Solar design for ' + (p.site.customer || 'your roof') + ' from ' + company().name + '.';
     if (film) { if (!RP.share.files([{ name, mime: 'application/pdf', data: base64(bytes) }, { name: film.name, mime: 'video/mp4' }], words)) toast('The two files could not be shared together. Share the PDF, then the video.'); }
     else RP.share.file(name, 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), words);
+    // 6.3.2: a worked example or the sample site is not saved anywhere
+    if (A.state.temp) return;
     // a copy in the SuryaX folder of the phone, which stays when the app is removed
     try { RP.backup.keepPdf(Object.assign({}, p, { summary: D.summary(p, A.state.res) }), bytes); } catch (e) { /* the share went */ }
     // 6.1: the shared PDF also goes to the plan's lead in Arka as a link (Google Drive, through Arka)
@@ -923,6 +967,9 @@
   };
 
   /* ---------- project details: what the first pages say and the app cannot work out ---------- */
+  /* 6.3.2: how many of page 2's details nobody has typed yet (they print "To be confirmed") */
+  D.detailsLeft = (p) => { const f = docOf(p); return ['inverter', 'payment', 'excess', 'offering'].concat(p.lead && p.lead.code ? [] : ['id']).filter((k) => !String(f[k] || '').trim()).length; };
+  D.estimate = (S, long) => estimate(S, long);
   D.details = function (after) {
     const p = A.state.plan, f = docOf(p);
     sheet({ title: 'Project details', sub: 'This customer only, printed on page 2 of the design PDF. Capacity, structure and overhang come from the design.', tall: true, content: (api) => {

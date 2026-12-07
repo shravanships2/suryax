@@ -10,7 +10,7 @@
   const G = RP.geo, K = RP.kit;
 
   const SETTINGS = {
-    version: 8,            // 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5
+    version: 9,            // 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2)
     executive: '', executives: [],
     floorH: 3200,          // one floor, mm (10' 6")
     parapetH: 900, parapetT: 150,
@@ -23,7 +23,9 @@
     roomClear: 300,        // a raised structure above a room it passes over
     feet: 'cards',         // feet beside mm: 'cards' (on the cards too) or 'pad' (on the pad only)
     eyeH: 1520,
-    unitsPerKwp: 1500,
+    // 6.3.2: units per kW a year, Uttar Pradesh's average as SolarSquare publishes it (Bharat, 8 Dec: "keep
+    // solar square one for up"), spread over the months by their month table (report.js, GEN_SHARE)
+    unitsPerKwp: 1310,
     panel: { id: 'waaree-144', watt: 580, L: 2278, W: 1134, T: 35, gap: 20 },
     panels: JSON.parse(JSON.stringify(K.PANELS)),   // the panels we fit; more can be added in Settings
     // prefab: the kit below, its tables fixed. raised and low: a structure cut on site, by its edge heights
@@ -34,6 +36,8 @@
     location: { name: 'Agra', lat: 27.18, lon: 78.01, tz: 5.5 },
     quality: 'auto',
     approval: 'last',      // the Notes and approval page: 'last' page of the PDF, 'separate' PDF, or 'none'
+    pdfGen: true,          // 6.3.2: page 10 shows the units month by month (App settings, Design PDF)
+    tolerance: 300,        // 6.3.2: the tolerance of the site measurements printed on page 5, mm; 0: not printed
   };
   const panelSize = (watt) => (watt < 595 ? [2278, 1134] : watt < 640 ? [2382, 1134] : [2384, 1303]);
 
@@ -145,6 +149,8 @@
       blocks: [], tables: [],
       solar: { target: o.target || { kw: 3 }, panel: s.panel.id || null, watt: s.panel.watt, L: s.panel.L, W: s.panel.W, T: s.panel.T, gap: s.panel.gap, structure: clone(s.structure), kit: clone(s.kit), facing: s.facing, mode: 'auto', wallGap: null },
       picture: null, view: { day: '12-21', time: 10 }, verify: { done: false },
+      // 6.3.2: the floor height of this plan's buildings (ours and the neighbours); a building may have its own
+      floorH: s.floorH,
     };
     const l = o.l || 9000, w = o.w || 12000;
     const house = makeBlock(plan, 'house', [l / 2, w / 2], { l, w, floors: o.floors || 2 });
@@ -240,7 +246,9 @@
   }
 
   function world(plan, S) {
-    const s = S || SETTINGS;
+    const s0 = S || SETTINGS;
+    // 6.3.2: a plan keeps its own floor height; App settings give it to new plans only
+    const s = plan.floorH && plan.floorH !== s0.floorH ? Object.assign({}, s0, { floorH: plan.floorH }) : s0;
     const by = new Map();
     for (const b of plan.blocks) by.set(b.id, b);
     const W = { by: new Map(), list: [], roots: [], S: s, faces: plan.site.faces == null ? 180 : plan.site.faces, facesSet: plan.site.faces != null };

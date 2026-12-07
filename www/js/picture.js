@@ -177,7 +177,7 @@
     else toast('Traced. Trace the next one, or tap Done.');
   }
   function floorsFor(id) {
-    pick({ title: 'How many floors?', sub: 'Count them from the road. Type the height later if you measure it.', options: [1, 2, 3, 4, 5, 6].map((n) => ({ label: n === 1 ? 'G' : 'G+' + (n - 1), sub: U.mm(n * A.S.floorH) + ' high', value: n })), onPick: (n) => { A.change((p) => { const b = p.blocks.find((x) => x.id === id); if (b) { b.floors = n; b.how = 'floors'; } }, { keepPanels: true }); toast('Next building, or Done.'); } });
+    pick({ title: 'How many floors?', sub: 'Count them from the road. Type the height later if you measure it.', options: [1, 2, 3, 4, 5, 6].map((n) => ({ label: n === 1 ? 'G' : 'G+' + (n - 1), sub: U.mm(n * A.floorH()) + ' high', value: n })), onPick: (n) => { A.change((p) => { const b = p.blocks.find((x) => x.id === id); if (b) { b.floors = n; b.how = 'floors'; } }, { keepPanels: true }); toast('Next building, or Done.'); } });
   }
   /* our house: the front wall becomes wall 1; its length from the tape scales everything traced */
   function pickFront(q) {

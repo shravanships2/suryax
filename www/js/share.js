@@ -98,12 +98,12 @@
      Each part opens on a sheet of its own over the list, so no part is mixed with another. */
   const PARTS = [
     ['company', 'Company', 'Logo, name, phone numbers, website'],
-    ['pdf', 'Design PDF', 'Additional notes, the approval page'],
+    ['pdf', 'Design PDF', 'Additional notes, the approval page, generation, tolerance'],
     ['equip', 'Panels and structure', 'Panel models, the structure kit, the defaults for new plans'],
     ['place', 'Placing the panels', 'Empty places on a set, the wall gap, clearances'],
-    ['build', 'Buildings', 'Floor height and parapet for new blocks'],
+    ['build', 'Buildings', 'Floor height and parapet for new plans and blocks'],
     ['sun', 'Sun and generation', 'Units per kW per year, the shade check hours'],
-    ['phone', 'This phone', 'Backup folder, feet with mm, eye height, 3D quality'],
+    ['phone', 'This phone', 'Backup folder, feet with mm, eye height, 3D quality, check this phone'],
   ];
   const aboutText = () => { const v = A.state.version; return 'Version ' + ((v && v.version) || '') + (v && v.build ? ', build ' + v.build : '') + '. Developed by Shravan Chaudhary.'; };
   /* the person on this phone: with the Arka login (6.0) the name comes from Arka and Log out is here;
@@ -143,7 +143,11 @@
         h('div', { class: 'g' },
           row('Additional notes', 'Numbered points on page 2 of every PDF', D.pointsOf().length + ' points', () => D.pointsSheet(reopen)),
           row('Notes and approval page', 'The notes of the plan and the two boxes to sign', D.APPROVAL[D.approval()], () => pick({ title: 'Notes and approval page', sub: 'The notes of the plan, what the customer will arrange, and the boxes Design done by and Client signature.', options: [
-            ['last', 'In the PDF, as its last page'], ['separate', 'Its own PDF, to print and sign'], ['none', 'Not in the PDF. The notes go on page 2.']].map(([v, sub]) => ({ label: D.APPROVAL[v], sub, value: v, on: D.approval() === v })), onPick: (v) => { S.approval = v; A.saveSettings(); reopen(); } }))),
+            ['last', 'In the PDF, as its last page'], ['separate', 'Its own PDF, to print and sign'], ['none', 'Not in the PDF. The notes go on page 2.']].map(([v, sub]) => ({ label: D.APPROVAL[v], sub, value: v, on: D.approval() === v })), onPick: (v) => { S.approval = v; A.saveSettings(); reopen(); } })),
+          // 6.3.2: the units month by month on page 10 (Bharat, 8 Dec: "keep it optional")
+          row('Generation month by month', 'Bars of the 12 months on page 10, with units a day', S.pdfGen === false ? 'Not shown' : 'Shown', () => pick({ title: 'Generation month by month', sub: 'Page 10 of the design PDF. Units a year are printed either way.', options: [[true, 'Shown', 'Bars of the 12 months, units a day, best and lowest months'], [false, 'Not shown', 'Units a year only, in the sun and shade table']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: (S.pdfGen !== false) === v })), onPick: (v) => { S.pdfGen = v; A.saveSettings(); reopen(); } })),
+          // 6.3.2: how near the site measurements are, printed under the roof dimensions on page 5
+          row('Measurement tolerance', 'Printed on page 5, under the roof dimensions', S.tolerance ? '±' + U.mm(S.tolerance) + ' mm' : 'Not printed', () => pick({ title: 'Measurement tolerance', sub: 'Page 5: "All dimensions are from the site survey (tolerance ±300 mm) and are verified on site before installation."', options: [200, 300, 400, 500, 0].map((v) => ({ label: v ? '±' + U.mm(v) + ' mm' : 'Not printed', value: v, on: (S.tolerance || 0) === v })), onPick: (v) => { S.tolerance = v; A.saveSettings(); reopen(); } }))),
       ],
       equip: () => [
         h('div', { class: 'g' },
@@ -162,13 +166,13 @@
       ],
       build: () => [
         h('div', { class: 'g' },
-          lenRow('floorH', 'Floor height', 'Used for G to G+5 on every building', 2000, 6000),
+          lenRow('floorH', 'Floor height', 'For new plans. A plan keeps its own: Build, Floor height', 2000, 6000),
           lenRow('parapetH', 'Parapet height', 'Default when a parapet is added', 100, 3000),
           lenRow('parapetT', 'Parapet thickness', null, 50, 600)),
       ],
       sun: () => [
         h('div', { class: 'g' },
-          row('Units per kW per year', 'Used for the yearly estimate', U.num(S.unitsPerKwp), () => pad({ kind: 'int', unit: 'units', title: 'Units per kW per year', value: S.unitsPerKwp, min: 600, max: 2500, onDone: (v) => { S.unitsPerKwp = v; A.saveSettings(); reopen(); A.evaluate(); } })),
+          row('Units per kW per year', 'Uttar Pradesh average: 1,310. Spread over the months', U.num(S.unitsPerKwp), () => pad({ kind: 'int', unit: 'units', title: 'Units per kW per year', sub: 'Uttar Pradesh average: 1,310 units per kW a year, spread over the months. Then the tilt, the facing and the shade of each roof are counted.', value: S.unitsPerKwp, min: 600, max: 2500, presets: [{ label: 'Uttar Pradesh · 1,310', value: 1310, on: S.unitsPerKwp === 1310 }], onDone: (v) => { S.unitsPerKwp = v; A.saveSettings(); reopen(); A.evaluate(); } })),
           row('Shade check, 21 December', 'Time window', R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo), () => pick({ title: 'Shade check hours', options: [[9, 15], [9.5, 15], [10, 15], [9, 16], [8.5, 15.5]].map(([a, b]) => ({ label: R.hourText(a) + ' to ' + R.hourText(b), value: [a, b], on: S.checkFrom === a && S.checkTo === b })), onPick: (v) => { S.checkFrom = v[0]; S.checkTo = v[1]; A.saveSettings(); reopen(); A.evaluate(); } }))),
       ],
       phone: () => [
@@ -176,7 +180,9 @@
           RP.backup.can() ? h('button', { class: 'kv', data: { part: 'backup' }, onclick: () => { if (api) api.close(); RP.backup.sheet(); } }, h('span', { class: 'k' }, 'Backup folder', h('small', { text: 'Copies of plans, design PDFs and videos in ' + RP.backup.path() + '. They stay when the app is removed.' })), h('span', { class: 'vv', text: RP.backup.rowText() })) : null,
           row('Show feet with mm', 'On cards and the number pad, or the pad only', S.feet === 'pad' ? 'Pad only' : 'Cards and pad', () => { S.feet = S.feet === 'pad' ? 'cards' : 'pad'; A.saveSettings(); reopen(); A.redraw(); }),
           lenRow('eyeH', 'Eye height', 'Used when measuring with the phone', 1000, 2200),
-          row('3D quality', 'Fast suits older phones', ({ auto: 'Normal', sharp: 'Sharp', fast: 'Fast' })[S.quality] || 'Normal', () => pick({ title: '3D quality', options: [['auto', 'Normal'], ['sharp', 'Sharp'], ['fast', 'Fast']].map(([v, l]) => ({ label: l, value: v, on: S.quality === v })), onPick: (v) => { S.quality = v; A.saveSettings(); SC.quality(v); reopen(); } }))),
+          row('3D quality', 'Fast suits older phones', ({ auto: 'Normal', sharp: 'Sharp', fast: 'Fast' })[S.quality] || 'Normal', () => pick({ title: '3D quality', options: [['auto', 'Normal'], ['sharp', 'Sharp'], ['fast', 'Fast']].map(([v, l]) => ({ label: l, value: v, on: S.quality === v })), onPick: (v) => { S.quality = v; A.saveSettings(); SC.quality(v); reopen(); } })),
+          // 6.3.2: moved here from Home's menu
+          h('button', { class: 'kv', data: { part: 'selftest' }, onclick: () => { location.href = 'selftest.html'; } }, h('span', { class: 'k' }, 'Check this phone', h('small', { text: 'The 3D view, the camera and the compass, for a report' })), h('span', { class: 'vv', html: icon('chev', 18) }))),
       ],
     };
     api = sheet({ title: part[1], sub: part[2], tall: true, content: parts[key] });
@@ -189,37 +195,111 @@
     shareFile('suryax-problem-' + Date.now() + '.json', 'application/json', JSON.stringify(data), 'SuryaX problem report. Say in a line what went wrong.');
   };
 
-  H.planMenu = function () {
-    const lead = A.state.plan.lead;
-    pick({ title: A.state.plan.site.customer || 'This plan', options: [
-      RP.arka.on() ? { label: lead ? 'Linked lead: ' + lead.code : 'Link to lead', icon: 'link', value: 'a' } : null,
-      { label: 'Customer', icon: 'user', value: 'c' }, { label: 'Check list', icon: 'list', value: 'k' },
-      { label: 'Design document (PDF)', icon: 'file', value: 'o' }, RP.video.can() ? { label: 'Video', icon: 'video', value: 'v' } : null, { label: 'How to use', icon: 'info', value: 'g' },
-      { label: 'Picture of the view', icon: 'image', value: 'p' }, { label: 'Plan file', icon: 'file', value: 'f' },
-      { label: 'Project details', icon: 'pencil', value: 'j' }, { label: 'Delete this plan', icon: 'trash', value: 'd', danger: true },
-    ].filter(Boolean), onPick: async (v) => {
-      if (v === 'a') RP.arka.leadSheet();
-      if (v === 'c') H.customer(); if (v === 'k') H.checks(); if (v === 'p') H.picture(); if (v === 'f') H.planFile(); if (v === 'j') RP.doc.details(); if (v === 'o') RP.doc.open(); if (v === 'g') RP.guide.open();
-      if (v === 'v') RP.video.open();
-      if (v === 'd') {
-        const id = A.state.plan.id;
-        await A.save(true);
-        const text = (await RP.arka.deleteText(id)) || 'It will be removed from this phone.';
-        if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { A.state.plan = null; await RP.store.deletePlan(id); await RP.arka.forget(id); await RP.backup.forget(id); await RP.video.forget(id); A.showHome(); }
-      }
+  /* ---------- the menus (6.3.2) ----------
+     A row of a menu: an icon, a name, one line saying what it is or where it stands, and its state. */
+  const mrow = (ico, t, sub, val, fn, o) => {
+    o = o || {};
+    return h('button', { class: 'c', data: { m: o.key || t }, onclick: fn },
+      h('span', { class: 'it soft' + (o.red ? ' rds' : ''), html: icon(ico, 18) }),
+      h('div', { class: 'm' }, h('div', { class: 't' + (o.red ? ' red' : ''), text: t }), sub ? h('div', { class: 's', text: sub }) : null),
+      val ? h('span', { class: 'v' + (o.vc ? ' ' + o.vc : ''), text: val }) : null,
+      o.chev === false ? null : h('span', { class: 'chv', html: icon('chev', 16) }));
+  };
+  /* the outputs of a plan in one tap, from any tab */
+  const quick = (list) => h('div', { class: 'qa' }, list.filter(Boolean).map(([ico, label, fn]) => h('button', { data: { q: label }, onclick: fn }, h('span', { class: 'it soft', html: icon(ico, 22) }), h('span', { text: label }))));
+
+  /* The plan's menu (the dots in the top bar): the lead and its sync at the top, the outputs as tiles,
+     the plan's own rows with where each stands, then Make a copy, How to use, and Delete apart. */
+  H.planMenu = async function () {
+    const st = A.state, p = st.plan;
+    if (!p) return;
+    if (st.temp) return tempMenu();
+    const on = RP.arka.on(), L = p.lead, sync = on && L ? await RP.arka.state(p.id) : null;
+    const res = st.res, checks = res ? countChecks() : 0, left = RP.doc.detailsLeft(p);
+    const line = [res && res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : null, p.site.address].filter(Boolean).join(' · ');
+    sheet({ title: p.site.customer || 'This plan', sub: line || null, content: (api) => {
+      const go = (fn) => () => { api.close(); fn(); };
+      return [
+        on ? h('div', { class: 'mhead' },
+          L ? h('span', { class: 'tg mint', text: L.code }) : h('span', { class: 'tg wait', text: 'Not linked' }),
+          sync ? h('span', { class: 'tg ' + (sync.kind === 'ok' ? 'ok' : sync.kind === 'err' ? 'late' : 'wait'), text: sync.kind === 'ok' ? 'Synced' : sync.kind === 'err' ? 'Sync failed' : 'Sync pending' }) : null) : h('div', { class: 'gap' }),
+        quick([['file', 'Design PDF', go(() => RP.doc.open())], RP.video.can() ? ['video', 'Video', go(() => RP.video.open())] : null, ['image', 'Picture', go(H.picture)], ['download', 'Plan file', go(() => H.planFile())]]),
+        h('div', { class: 'lbl', text: 'This plan' }),
+        h('div', { class: 'g ii' },
+          mrow('user', 'Customer', [p.site.mobile, p.site.address].filter(Boolean).join(' · ') || 'Name, mobile, address', null, go(H.customer)),
+          mrow('pencil', 'Project details', 'ST Green ID, payment, charges', left ? left + ' to fill' : 'Filled', go(() => RP.doc.details()), { vc: 'k' }),
+          on ? mrow('link', L ? 'Linked lead' : 'Link to lead', L ? (sync ? sync.text : '') : 'Saved on this phone only', L ? L.code : null, go(() => RP.arka.leadSheet()), { vc: sync && sync.kind === 'err' ? 'r' : 'gn' }) : null,
+          res ? mrow('list', 'Check list', 'Before the design is shared', checks + ' of 5 done', go(H.checks), { vc: 'k' }) : null),
+        h('div', { class: 'gap' }),
+        h('div', { class: 'g ii' },
+          mrow('copy', 'Make a copy', 'For another size or option', null, go(H.copyPlan)),
+          mrow('info', 'How to use', null, null, go(() => RP.guide.open()))),
+        h('div', { class: 'gap' }),
+        h('div', { class: 'g ii' }, mrow('trash', 'Delete this plan', null, null, go(H.deletePlan), { red: true, chev: false, key: 'delete' })),
+        h('div', { class: 'gap' }),
+      ];
     } });
   };
+  /* a worked example or the sample site (not saved): keep it as a plan, or go back to its steps */
+  function tempMenu() {
+    const t = A.state.temp, ex = t.kind === 'example';
+    sheet({ title: ex ? 'Worked example' : 'Sample site', sub: (t.title ? t.title + '. ' : '') + 'Changes to it are not kept.', content: (api) => {
+      const go = (fn) => () => { api.close(); fn(); };
+      return [
+        h('div', { class: 'msave' }, h('button', { class: 'bt f bl', data: { m: 'save' }, onclick: go(() => A.saveTemp()) }, ic('plus', 18), 'Save as a new plan'),
+          h('div', { class: 'cap', text: 'Keeps a copy in the plans on this phone, with its own name. The ' + (ex ? 'example' : 'sample') + ' stays as it is.' })),
+        ex ? h('div', { class: 'lbl', text: 'This example' }) : null,
+        ex ? h('div', { class: 'g ii' },
+          mrow('list', 'The sketch and the steps', 'Back to this example in How to use', null, go(() => RP.guide.example(t.id))),
+          mrow('info', 'All worked examples', null, null, go(() => RP.guide.open()))) : null,
+        h('div', { class: 'lbl', text: 'Try the outputs' }),
+        quick([['file', 'Design PDF', go(() => RP.doc.open())], RP.video.can() ? ['video', 'Video', go(() => RP.video.open())] : null, ['image', 'Picture', go(H.picture)], ['wa', 'Message', go(H.message)]]),
+        h('div', { class: 'gap' }),
+      ];
+    } });
+  }
+  H.copyPlan = async function () {
+    const p0 = A.state.plan;
+    if (!p0) return;
+    await A.save(true);
+    const p = JSON.parse(JSON.stringify(p0));
+    p.id = PL.newPlan(A.S).id;
+    p.site.customer = (p.site.customer || 'Plan') + ' (copy)';
+    p.created = p.updated = new Date().toISOString();
+    await RP.store.savePlan(p);
+    await RP.arka.saved(p);
+    await A.openPlan(p.id);
+    toast('Copy made and opened. The first plan is in the list as it was.');
+  };
+  H.deletePlan = async function () {
+    const id = A.state.plan.id;
+    await A.save(true);
+    const text = (await RP.arka.deleteText(id)) || 'It will be removed from this phone.';
+    if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { A.state.plan = null; await RP.store.deletePlan(id); await RP.arka.forget(id); await RP.backup.forget(id); await RP.video.forget(id); A.showHome(); }
+  };
+
+  /* Home's menu: who is logged in, then Plans, Learn and App settings, each row saying what it does */
   H.homeMenu = function () {
-    pick({ title: 'Menu', options: [
-      RP.arka.on() ? { label: 'Plans in Arka', icon: 'cloud', value: 'a' } : null,
-      { label: 'How to use', icon: 'info', value: 'g' }, { label: 'Import a plan file', icon: 'download', value: 'i' }, { label: 'App settings', icon: 'gear', value: 's' },
-      { label: 'Open the sample site', icon: 'house', value: 'd' }, { label: 'Check this phone', icon: 'phone', value: 't' },
-    ].filter(Boolean), onPick: (v) => {
-      if (v === 'a') RP.arka.plansSheet();
-      if (v === 'i') H.importPlan(); if (v === 's') H.settings(); if (v === 't') location.href = 'selftest.html'; if (v === 'g') RP.guide.open();
-      if (v === 'd') { const p = PL.samplePlan(A.S); RP.store.savePlan(p).then(() => A.openPlan(p.id)); }
+    const me = RP.arka.on() ? RP.arka.me() : null;
+    sheet({ title: me ? me.name || me.phone || 'Menu' : 'Menu', sub: me ? 'Logged in with Arka' + (me.phone ? ' · ' + me.phone : '') : null, content: (api) => {
+      const go = (fn) => () => { api.close(); fn(); };
+      return [
+        h('div', { class: 'lbl', text: 'Plans' }),
+        h('div', { class: 'g ii' },
+          RP.arka.on() ? mrow('cloud', 'Plans in Arka', 'Plans of your leads, to open here', null, go(() => RP.arka.plansSheet())) : null,
+          mrow('download', 'Import a plan file', 'A plan file sent from another phone', null, go(H.importPlan))),
+        h('div', { class: 'lbl', text: 'Learn' }),
+        h('div', { class: 'g ii' },
+          mrow('info', 'How to use', 'Five steps and worked examples', null, go(() => RP.guide.open())),
+          mrow('house', 'Sample site', 'A finished plan to look round. Not saved.', null, go(H.sample))),
+        h('div', { class: 'gap' }),
+        h('div', { class: 'g ii' }, mrow('gear', 'App settings', 'Company, PDF, panels, this phone', null, go(() => H.settings()))),
+        h('div', { class: 'gap' }),
+      ];
     } });
   };
+  /* 6.3.2: the sample site opens without being saved */
+  H.sample = function () { A.openTemp(PL.samplePlan(A.S), { kind: 'sample', title: 'Divesh Gupta' }); };
   H.importPlan = function () {
     const inp = h('input', { type: 'file', accept: '.json,application/json' });
     inp.onchange = async () => {

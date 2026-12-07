@@ -81,6 +81,10 @@
     if (sh === 'guide') RP.guide.open();
     if (sh && sh.indexOf('guide-') === 0) RP.guide.example(sh.slice(6));
     if (sh === 'kit') RP.kitui.kit();
+    // 6.3.2: the plan's menu, Home's menu, and Generation (once the shade is counted)
+    if (sh === 'menu') RP.share.planMenu();
+    if (sh === 'homemenu') RP.share.homeMenu();
+    if (sh === 'generation') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); RP.solarui.generation(); }
     if (sh === 'panels') RP.kitui.panels();
     if (sh === 'structure' || sh === 'panel' || sh === 'sets') { const c = [...document.querySelectorAll('.tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === ({ panel: 'Panel', structure: 'Structure', sets: 'Sets' })[sh]); if (c) c.click(); }
     if (q.get('draw') && A.state.sel && A.state.sel.kind === 'block') RP.draw.start(A.block(A.state.sel.id));
@@ -105,6 +109,8 @@
     try { A.state.version = await (await fetch('version.json')).json(); } catch (e) { /* opened as a plain file */ }
     // 6.0: the Arka login kept on this phone, if any (Home shows the login screen without one)
     await RP.arka.init();
+    // 6.3.2, once: examples and sample sites saved by older versions leave the list
+    await A.cleanOnce();
     const q = new URLSearchParams(location.search);
     // a demo link opens the sample site only; Home and the plans on the phone still need the login
     if (q.get('demo')) await demo(q);

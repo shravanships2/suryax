@@ -103,7 +103,7 @@
     if (stay) out.push({ name: 'sun', secs: 7.5 * q, enter: () => { SC.setPerson(person); go(stay); },
       at: (t) => { const hour = from + (to - from) * glide(t, 0.08); sunOn(res, hour); return { kicker: who, head: 'Sun and shade, 21 December', sub: 'The shortest day of the year', clock: R.hourText(Math.round(hour * 12) / 12), day: (hour - from) / (to - from) }; } });
     // 4. the numbers and the company
-    out.push({ name: 'card', secs: 3 * q, card: (ctx, art) => endCard(ctx, art, p, res, sm) });
+    out.push({ name: 'card', secs: 3 * q, card: (ctx, art) => endCard(ctx, art, p, res, sm, o.roofPic) });
     for (const s of out) s.n = Math.max(o.quick ? 3 : 2, Math.round(s.secs * FPS));
     return out;
   }
@@ -165,50 +165,85 @@
   }
   /* the last card: the company, the customer, the system and its numbers, the estimate note, where to
      call. The app's one credit line at its foot, as on page 1 of the design PDF. */
-  function endCard(ctx, art, p, res, sm) {
-    const co = RP.doc.company(), mid = FW / 2;
-    const bg = ctx.createLinearGradient(0, 0, 0, FH);
-    bg.addColorStop(0, '#FFFFFF'); bg.addColorStop(1, '#F1F4EE');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, FW, FH);
-    ctx.fillStyle = C.green; ctx.fillRect(0, 0, FW, 10);
-    let y = 86;
-    const im = art.logo;
-    if (im && im.width) { const k = Math.min(120 / im.height, 380 / im.width), w = im.width * k, hh = im.height * k; ctx.drawImage(im, mid - w / 2, y, w, hh); y += hh; } else { ctx.textAlign = 'center'; ctx.fillStyle = C.greenD; ctx.font = font(800, 44); ctx.fillText(co.name, mid, y + 60); y += 80; }
-    y += 46;
-    ctx.fillStyle = C.gold; ctx.fillRect(mid - 32, y, 64, 5);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    y += 58;
-    ctx.fillStyle = C.ink2; ctx.font = font(500, 24); ctx.fillText(p.site.customer ? 'Solar design for' : 'Rooftop solar design', mid, y);
-    if (p.site.customer) { y += 46; ctx.fillStyle = C.ink; fit(ctx, p.site.customer, 700, 38, FW - 96); ctx.fillText(p.site.customer, mid, y); }
-    y += 104;
-    ctx.fillStyle = C.greenD; ctx.font = font(800, 88); ctx.fillText(kwp(res.kwp), mid, y);
-    y += 46;
-    ctx.fillStyle = C.ink; ctx.font = font(500, 26); ctx.fillText(res.count + (res.count === 1 ? ' panel of ' : ' panels of ') + p.solar.watt + ' W', mid, y);
-    y += 44;
-    const g0 = res.ours[0], sh = res.shade;
-    const tiles = [
-      [res.units != null ? U.num(Math.round(res.units / 10) * 10) + '*' : 'Not counted', 'Units a year*'],
+  /* 6.3.2: the last card (Bharat, 8 Dec: "i like the video last card new one keep it"). The roof as
+     designed at the top, under the logo plate of every shot; a white panel with the customer, the size
+     as the one big number, the shade of 21 December in one line, three facts and the estimate note; the
+     company in a deep green band at the foot, with the one credit line of page 1 of the PDF. */
+  function roundedTop(ctx, x, y, w, hh, r) { ctx.beginPath(); ctx.moveTo(x, y + hh); ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r); ctx.lineTo(x + w, y + hh); ctx.closePath(); }
+  const PIC_H = 412;
+  function endCard(ctx, art, p, res, sm, pic) {
+    const co = RP.doc.company(), M = 44, W = FW - 2 * M, mid = FW / 2;
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, FW, FH);
+    // 1. the roof, as the film showed it
+    if (pic && pic.width) ctx.drawImage(pic, 0, 0, FW, PIC_H);
+    else { const bg = ctx.createLinearGradient(0, 0, 0, PIC_H); bg.addColorStop(0, '#E8F1E6'); bg.addColorStop(1, '#F7F9F5'); ctx.fillStyle = bg; ctx.fillRect(0, 0, FW, PIC_H); }
+    logoPlate(ctx, art);
+    // 2. the summary on a white panel that comes up over the picture
+    let y = PIC_H - 40;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.20)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = -4;
+    ctx.fillStyle = '#FFFFFF'; roundedTop(ctx, 0, y, FW, FH - y, 30); ctx.fill(); ctx.restore();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    y += 54;
+    ctx.fillStyle = C.ink2; ctx.font = font(500, 20); ctx.fillText(p.site.customer ? 'Solar design for' : 'Rooftop solar design', M, y);
+    if (p.site.customer) { y += 40; ctx.fillStyle = C.ink; fit(ctx, p.site.customer, 700, 34, W); ctx.fillText(p.site.customer, M, y); }
+    // the size, the one big number, the panels beside it
+    y += 80;
+    const big = kwp(res.kwp);
+    ctx.fillStyle = C.greenD; fit(ctx, big, 700, 66, W * 0.62); ctx.fillText(big, M - 2, y);
+    const kx = M + ctx.measureText(big).width + 24;
+    ctx.fillStyle = '#E3E5E1'; ctx.fillRect(kx - 12, y - 50, 2, 52);
+    ctx.fillStyle = C.ink; ctx.font = font(600, 23); ctx.fillText(res.count + (res.count === 1 ? ' panel' : ' panels'), kx + 6, y - 27);
+    ctx.fillStyle = C.ink2; ctx.font = font(500, 21); ctx.fillText('of ' + p.solar.watt + ' W', kx + 6, y);
+    // the shade of 21 December in the check hours, green or amber (designed on 7 Dec)
+    const sh = res.shade;
+    y += 28;
+    if (sh) {
+      const ok = !sh.decPanels, hours = R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo);
+      const st = ok ? 'No shade on the panels on 21 December, ' + hours : sh.decPanels + ' of ' + res.count + ' panels get some shade on 21 December, ' + hours;
+      const px = fit(ctx, st, 600, 17.5, W - 56);
+      const pw = Math.min(W, ctx.measureText(st).width + 56);
+      ctx.fillStyle = ok ? '#E7F3E8' : '#FFF4DB'; rounded(ctx, M, y, pw, 40, 20); ctx.fill();
+      ctx.fillStyle = ok ? C.green : C.gold; ctx.beginPath(); ctx.arc(M + 22, y + 20, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ok ? C.greenD : '#7A4B00'; ctx.font = font(600, px); ctx.fillText(st, M + 38, y + 26.5);
+      y += 40;
+    }
+    // three facts, no boxes: a hairline between them; one asterisk, on the label, as on page 1
+    y += 40;
+    const g0 = res.ours[0], cw = W / 3;
+    const facts = [
+      [res.units != null ? U.num(Math.round(res.units / 10) * 10) : 'Not counted', 'Units a year*'],
       [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Sun score'],
       [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and facing'],
     ];
-    const tw = 204, gap = 14, x0 = mid - (3 * tw + 2 * gap) / 2;
-    tiles.forEach(([v, k], i) => {
-      const x = x0 + i * (tw + gap);
-      ctx.fillStyle = '#FFFFFF'; ctx.save(); ctx.shadowColor = 'rgba(20,40,20,.10)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4; rounded(ctx, x, y, tw, 116, 16); ctx.fill(); ctx.restore();
-      ctx.fillStyle = C.ink; fit(ctx, v, 700, 32, tw - 24); ctx.fillText(v, x + tw / 2, y + 56);
-      ctx.fillStyle = C.ink2; ctx.font = font(500, 19); ctx.fillText(k, x + tw / 2, y + 90);
+    facts.forEach(([v, k], i) => {
+      const x = M + i * cw, tx = i ? x + 24 : x;
+      if (i) { ctx.fillStyle = '#E3E5E1'; ctx.fillRect(x, y - 6, 2, 78); }
+      ctx.fillStyle = C.ink; fit(ctx, v, 700, 34, cw - 34); ctx.fillText(v, tx, y + 30);
+      ctx.fillStyle = C.ink2; ctx.font = font(500, 17); ctx.fillText(k, tx, y + 60);
     });
-    y += 116 + 44;
-    ctx.fillStyle = C.ink2; ctx.font = font(400, 17);
-    y = wrap(ctx, '*Estimate, from the sun data for ' + (A.S.location.name || 'Agra') + ' and the roof as measured. Actual generation depends on weather, cleaning and grid availability.', mid, y, FW - 120, 24);
-    // the company, from the foot up
-    let f = FH - 44;
-    ctx.fillStyle = C.ink3; ctx.font = font(400, 15); ctx.fillText('SuryaX Solar Roof Planner · Developed by Shravan Chaudhary', mid, f);
-    f -= 52;
-    if (co.web) { ctx.fillStyle = C.green; ctx.font = font(600, 24); ctx.fillText(co.web, mid, f); f -= 38; }
-    if (co.phone) { ctx.fillStyle = C.ink; fit(ctx, co.phone, 600, 26, FW - 96); ctx.fillText(co.phone, mid, f); f -= 40; }
-    ctx.fillStyle = C.ink; fit(ctx, co.name, 700, 28, FW - 96); ctx.fillText(co.name, mid, f);
+    y += 72 + 38;
+    ctx.fillStyle = '#7C7C82'; ctx.font = font(400, 15);
+    wrapLeft(ctx, RP.doc.estimate(A.S), M, y, W, 21);
+    // 3. who to call: a deep green band, the company's own colour
+    const FB = 132, fy = FH - FB;
+    ctx.fillStyle = C.greenD; ctx.fillRect(0, fy, FW, FB);
+    ctx.fillStyle = C.gold; ctx.fillRect(0, fy, FW, 4);
+    ctx.fillStyle = '#FFFFFF'; fit(ctx, co.name || '', 700, 25, W * 0.55); ctx.fillText(co.name || '', M, fy + 48);
+    if (co.web) { ctx.fillStyle = 'rgba(255,255,255,.84)'; fit(ctx, co.web, 500, 19, W * 0.55); ctx.fillText(co.web, M, fy + 80); }
+    const phones = String(co.phone || '').split(/\s*[·,/|]\s*/).filter(Boolean).slice(0, 2);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#FFFFFF';
+    phones.forEach((ph, i) => { fit(ctx, ph, 600, 22, W * 0.42); ctx.fillText(ph, FW - M, fy + 48 + i * 32); });
+    ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.58)'; ctx.font = font(400, 13);
+    ctx.fillText('SuryaX Solar Roof Planner · Developed by Shravan Chaudhary', mid, FH - 15);
     ctx.textAlign = 'left';
+  }
+  /* text broken into lines from the left (wrap is centred) */
+  function wrapLeft(ctx, s, x, y, maxW, lh) {
+    const al = ctx.textAlign;
+    ctx.textAlign = 'left';
+    y = wrap(ctx, s, x, y, maxW, lh);
+    ctx.textAlign = al;
+    return y;
   }
 
   /* ---------- making it ---------- */
@@ -252,6 +287,9 @@
       if (started !== 'ok') throw new Error('start ' + started);
       // the site as built: no colours by sun, no see-through panels, nothing picked
       SC.build(res, p, { person: VW.personSpot(res) });
+      // 6.3.2: the roof for the last card, a picture of its own size, at noon of 21 December, from the
+      // angle of page 1 of the design PDF
+      o.roofPic = SC.shot(FW, PIC_H, () => { sunOn(res, 12); const to = VW.best(res, { aspect: FW / PIC_H, margin: 0.05 }); if (to) go(to); });
       film = SC.film(FW, FH);
       if (!film) throw new Error('no film');
       const shots = shotsOf(p, res, o), total = shots.reduce((a, s) => a + s.n, 0);
@@ -314,7 +352,7 @@
       return null;
     }
     // a copy in the SuryaX folder, which stays when the app is removed
-    out.kept = RP.backup.keepVideo(Object.assign({}, p, { summary: RP.doc.summary(p, res) }), out.name);
+    if (!A.state.temp) out.kept = RP.backup.keepVideo(Object.assign({}, p, { summary: RP.doc.summary(p, res) }), out.name);
     await RP.store.set('video.' + p.id, out);
     await RP.store.set('video.file.' + out.name, p.id);
     console.log('ROOFAPP video ' + JSON.stringify(out));

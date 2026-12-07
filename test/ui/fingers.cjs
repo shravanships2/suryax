@@ -750,6 +750,106 @@ async function build631(T) {
   ok('on the L-shaped roof the columns are measured from two walls they face, with no minus', refs.length && refs.every((r) => r.length === 2 && r.every((d) => d.d >= 0 && d.full)), refs);
 }
 
+/* 6.3.2 (Bharat, 8 Dec, 00:04 and 00:33): existing panels on any roof, the menus, worked examples and
+   the sample not saved, generation as SolarSquare, the floor height of the plan and of a building, the
+   tolerance line and the months on the PDF. */
+async function build632(T) {
+  const { p, wait } = T;
+  const sheets = () => p.evaluate(() => [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent));
+  const plans = () => p.evaluate(async () => (await RP.store.listPlans()).map((r) => r.id).sort());
+  await T.open('demo=1');
+  await p.waitForFunction(() => !RP.app.state.shadeDue && RP.app.state.res.units > 0, null, { timeout: 30000 });
+  // generation: 1,310 units per kW a year for Uttar Pradesh, spread over the months, then the roof
+  const gen = await p.evaluate(() => { const r = RP.app.state.res; return { units: r.units, sum: r.unitsMonth.reduce((a, v) => a + v, 0), kwp: r.kwp, n: r.unitsMonth.length, per: RP.app.S.unitsPerKwp, day: r.unitsDay }; });
+  ok('the units of a year are the twelve months added, from 1,310 units per kW', gen.n === 12 && Math.abs(gen.units - gen.sum) < 0.5 && gen.per === 1310 && gen.units < gen.kwp * 1310 && gen.units > gen.kwp * 1000 && gen.day[0] < gen.day[1], gen);
+  await p.evaluate(() => RP.app.setTab('solar')); await wait(400);
+  await p.locator('#tray [data-gen]').click(); await wait(600);
+  const gs = await p.evaluate(() => ({ head: document.querySelector('.sheet.in h2').textContent, bars: document.querySelectorAll('.sheet.in .gen .bar').length, year: (document.querySelector('.sheet.in [data-gen="year"]') || {}).textContent }));
+  ok('a tap on the units opens Generation: twelve bars and the units a year', gs.head === 'Generation' && gs.bars === 12 && gs.year === await p.evaluate(() => RP.units.num(Math.round(RP.app.state.res.units / 10) * 10)), gs);
+  await p.evaluate(() => RoofApp.back()); await wait(300);
+  // existing panels: listed in the Solar tab and under Around, picked by a tap, with where they stand
+  const tiles = await p.evaluate(() => [...document.querySelectorAll('#tray [data-theirs]')].map((x) => x.textContent));
+  ok('the Solar tab lists the existing panels by number and building', tiles.length === 1 && /^Existing 1\d+ · Neighbour \d$/.test(tiles[0]), tiles);
+  await p.locator('#tray [data-theirs]').first().click(); await wait(900);
+  const head = await p.evaluate(() => document.querySelector('.selhead .m span').textContent);
+  ok('their card says where they stand: shade only', /^On the roof of Neighbour \d · shade only$/.test(head) && await p.evaluate(() => !!document.querySelector('.hd.up')), head);
+  await p.evaluate(() => { RP.app.select(null); RP.app.setTab('build'); }); await wait(400);
+  ok('and Build lists them under Around', (await p.locator('#tray [data-theirs]').count()) === 1);
+  // existing panels on our roof take their space: our table cannot stand over them
+  const over = await p.evaluate(() => {
+    const A = RP.app, st = A.state, g = st.res.ours[0];
+    A.change((pp) => { pp.tables.push({ id: 'tx', ours: false, on: g.on, cx: g.t.cx, cy: g.t.cy, az: 0, rows: 1, cols: 2, portrait: true, skip: [], front: 600, back: 900, kind: 'low' }); pp.solar.mode = 'hand'; }, { keepPanels: true });
+    const g2 = A.state.res.ours[0];
+    return { ok: g2.fit.ok, why: g2.fit.why };
+  });
+  ok('our table over existing panels on our roof does not fit', !over.ok && /existing panels/.test(over.why), over);
+  await p.locator('#btnUndo').click(); await T.idle(); await wait(300);
+  // the floor height of this plan, from the Build tray: the plan's, not App settings
+  await p.locator('#tray .cd', { hasText: 'Floor height' }).first().click(); await wait(500);
+  ok('the tray opens the floor height of this plan', (await sheets()).join() === 'Floor height of this plan', await sheets());
+  await p.locator('.sheet.in .kp-pre .chip', { hasText: "11'" }).click(); await T.idle(); await wait(400);
+  const fh = await p.evaluate(() => ({ plan: RP.app.state.plan.floorH, app: RP.app.S.floorH, house: RP.app.state.res.W.house.h, floors: RP.app.state.res.W.house.b.floors }));
+  ok('it changes this plan only: the house grows with it, App settings stays', fh.plan === 3353 && fh.app === 3200 && fh.house === fh.floors * 3353, fh);
+  // the Height pad of the house: six short chips on one line, and one line for the floor height
+  const house = await p.evaluate(() => RP.app.state.res.W.house.id);
+  await p.evaluate((id) => RP.app.select({ kind: 'block', id }), house); await wait(400);
+  await T.cell('Height').click(); await wait(500);
+  const pad = await p.evaluate(() => { const c = [...document.querySelectorAll('.sheet.in .kp-pre .chip')]; return { n: c.map((x) => x.textContent), tops: [...new Set(c.map((x) => Math.round(x.getBoundingClientRect().top)))].length, right: Math.max(...c.map((x) => x.getBoundingClientRect().right)), w: window.innerWidth, link: (document.querySelector('.sheet.in .kp-link') || {}).textContent }; });
+  ok('the floors are six short chips on one line, inside the screen', pad.n.join() === 'G,G+1,G+2,G+3,G+4,G+5' && pad.tops === 1 && pad.right <= pad.w, pad);
+  ok('one line under them: the floor height and Change', pad.link === 'Floor height 3,353Change', pad.link);
+  await p.locator('.sheet.in .kp-link button').click(); await wait(500);
+  await p.locator('.sheet.in .kp-pre .chip', { hasText: "10' · " }).click(); await wait(600);
+  const own = await p.evaluate((id) => ({ fh: RP.app.block(id).b.floorH, link: (document.querySelector('.sheet.in .kp-link') || {}).textContent, h2: [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent) }), house);
+  ok('a floor height for this building only, and the Height pad comes back with it', own.fh === 3048 && own.link === 'Floor height 3,048, this building onlyChange' && own.h2.join() === 'Height of the house', own);
+  await p.evaluate(() => RoofApp.back()); await wait(300);
+  await p.evaluate(() => RP.app.select(null)); await wait(200);
+  // the PDF: the tolerance line on page 5, the months on page 10 (and not when App settings says so)
+  const pdf = await p.evaluate(async () => { const l = await RP.doc.build(); return { t: l[4].marks.tolerance, m: !!l[9].marks.months }; });
+  ok('page 5 says the tolerance (±300 mm) and page 10 has the months', pdf.t === 300 && pdf.m, pdf);
+  const pdf2 = await p.evaluate(async () => { RP.app.S.pdfGen = false; RP.app.S.tolerance = 0; const l = await RP.doc.build(); RP.app.S.pdfGen = true; RP.app.S.tolerance = 300; return { t: l[4].marks.tolerance, m: !!l[9].marks.months }; });
+  ok('both can be left out in App settings, Design PDF', !pdf2.t && !pdf2.m, pdf2);
+  // the plan's menu: the outputs as tiles, the plan's rows with where they stand, Delete apart
+  await p.locator('#btnMore').click(); await wait(500);
+  const menu = await p.evaluate(() => ({ q: [...document.querySelectorAll('.sheet.in .qa button')].map((x) => x.textContent), rows: [...document.querySelectorAll('.sheet.in .c')].map((x) => x.dataset.m), v: [...document.querySelectorAll('.sheet.in .c .v')].map((x) => x.textContent) }));
+  ok('the plan\'s menu: tiles for the outputs, rows with their state, Delete last', menu.q.join() === 'Design PDF,Picture,Plan file' && menu.rows[0] === 'Customer' && menu.rows[menu.rows.length - 1] === 'delete' && menu.v.some((v) => /to fill|Filled/.test(v)) && menu.v.some((v) => /of 5 done/.test(v)), menu);
+  await p.evaluate(() => RoofApp.back()); await wait(300);
+  // the sample site from Home's menu: not saved; Back twice goes home
+  await T.leave();
+  const before = await plans();
+  await p.locator('#homeMenu').click(); await wait(400);
+  await p.locator('.sheet.in .c[data-m="Sample site"]').click();
+  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy); await wait(800);
+  const tb = await p.evaluate(() => [document.getElementById('ttName').textContent, document.getElementById('ttSub').textContent]);
+  ok('the sample site says it is not saved', tb[0] === 'Sample site' && / · Not saved$/.test(tb[1]), tb);
+  await p.evaluate(() => RP.app.change((pp) => { pp.site.customer = 'Changed'; })); await wait(900);
+  await T.leave();
+  ok('Back twice goes home, and the sample is not in the list', await p.evaluate(() => RP.app.state.screen) === 'home' && JSON.stringify(await plans()) === JSON.stringify(before), [before, await plans()]);
+  // a worked example: not saved, Back comes back to its page in How to use; its menu saves it as a plan
+  await p.locator('#homeMenu').click(); await wait(400);
+  await p.locator('.sheet.in .c[data-m="How to use"]').click(); await wait(500);
+  await p.locator('.sheet.in .kv', { hasText: 'simple roof' }).first().click(); await wait(500);
+  await p.locator('.sheet.in .bt', { hasText: 'Open this example' }).click();
+  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy); await wait(800);
+  ok('the example opens with no sheet over it, as a worked example', !(await sheets()).length && await p.evaluate(() => document.getElementById('ttName').textContent) === 'Worked example');
+  await T.leave(1200);
+  ok('Back twice comes back to the example in How to use, and nothing is saved', await p.evaluate(() => RP.app.state.screen) === 'home' && (await sheets()).join() === 'A simple roof, 3 kW' && JSON.stringify(await plans()) === JSON.stringify(before), [await sheets(), await plans()]);
+  await p.locator('.sheet.in .bt', { hasText: 'Open this example' }).click();
+  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy); await wait(800);
+  await p.locator('#btnMore').click(); await wait(500);
+  await p.locator('.sheet.in [data-m="save"]').click(); await wait(1500);
+  const saved = await p.evaluate(() => ({ temp: !!RP.app.state.temp, id: RP.app.state.plan.id, name: document.getElementById('ttName').textContent }));
+  ok('Save as a new plan keeps it in the list, as a plan of its own', !saved.temp && !/^example-/.test(saved.id) && (await plans()).includes(saved.id) && (await plans()).length === before.length + 1, saved);
+  // once after the update: the examples and sample copies saved before leave the list, a linked one stays
+  const clean = await p.evaluate(async () => {
+    const PL = RP.plan, S = RP.app.S, put = async (id, o) => { const q = PL.samplePlan(S); q.id = id; Object.assign(q, o || {}); await RP.store.savePlan(q); };
+    await put('example-tight'); await put('plan-old-sample'); await put('plan-sample-lead', { lead: { id: 'x', code: 'AG1', name: 'A' } });
+    await RP.store.set('clean.632', null);
+    await RP.app.cleanOnce();
+    return (await RP.store.listPlans()).map((r) => r.id);
+  });
+  ok('the old example and sample copies are removed once; one on a lead stays', !clean.includes('example-tight') && !clean.includes('plan-old-sample') && clean.includes('plan-sample-lead') && clean.includes(saved.id), clean);
+}
+
 /* The rest: a new plan, the number pad's units, tracing a building, the sheets, the Back button. */
 async function rest(T) {
   const { p, tap, st, wait } = T;
@@ -1050,11 +1150,11 @@ async function arka(T) {
   await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'Gate on the left'; }, { keepPanels: true }));
   await flush();
   // the plan's menu: the linked lead and the sync, with nothing to send by hand
-  await p.locator('#btnMore').click(); await wait(400);
-  const menu = await p.locator('.sheet.in .c').allInnerTexts();
-  await p.locator('.sheet.in .c', { hasText: 'Linked lead: AG1042' }).click(); await wait(600);
+  await p.locator('#btnMore').click(); await wait(600);
+  const menu = await p.evaluate(() => ({ tags: [...document.querySelectorAll('.sheet.in .mhead .tg')].map((x) => x.textContent), row: (document.querySelector('.sheet.in .c[data-m="Linked lead"]') || {}).textContent }));
+  await p.locator('.sheet.in .c[data-m="Linked lead"]').click(); await wait(600);
   const linked = await p.evaluate(() => { const sh = document.querySelectorAll('.sheet.in'); const e = sh[sh.length - 1]; return { title: e.querySelector('h2').textContent, sync: (e.querySelector('[data-arka]') || {}).textContent, kind: (e.querySelector('[data-arka]') || { dataset: {} }).dataset.arka, pdf: (e.querySelector('[data-pdf]') || {}).textContent, buttons: [...e.querySelectorAll('.bt')].map((b) => b.textContent) }; });
-  ok('the plan menu names the linked lead', menu.some((t) => /Linked lead: AG1042/.test(t)), menu);
+  ok('the plan menu names the linked lead and its sync (6.3.2: as tags at its head, and a row)', menu.tags.join() === 'AG1042,Synced' && /AG1042/.test(menu.row || ''), menu);
   ok('Linked lead says the plan is synced, with no button to send it by hand', linked.title === 'Linked lead' && linked.kind === 'ok' && /^Synced with Arka\. Version \d/.test(linked.sync)
     && linked.buttons.join('|') === 'Change lead' && /Not shared yet/.test(linked.pdf), linked);
   await p.evaluate(() => RoofApp.back()); await wait(400);
@@ -1334,7 +1434,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');

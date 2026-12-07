@@ -665,3 +665,67 @@ test('column distances on an L-shaped roof: from walls the whole table faces, ne
   assert.equal(dm.length, 2);
   for (const d of dm) assert.ok(d.d <= 0 && d.d > -400, 'flush with the outer wall: ' + d.d);
 });
+
+test('6.3.2 units as SolarSquare: 1,310 a kW for UP, spread by their month table, then tilt, facing and shade', () => {
+  assert.equal(PL.SETTINGS.unitsPerKwp, 1310);
+  near(R.GEN_SHARE.reduce((a, v) => a + v, 0), 1, 1e-9, 'the month shares make a year');
+  // a plain roof, nothing round it: about 1,310 units per kW, March to May the best, December and January the lowest
+  const { plan, res } = kitSite(8000, 12000, 0, [4000, cyFor(2000)]);
+  R.shadeOf(plan, SK, res);
+  near(res.unitsMonth.reduce((a, v) => a + v, 0), res.units, 1e-6, 'the months add up to the year');
+  const perKw = res.units / res.kwp;
+  assert.ok(perKw > 1250 && perKw < 1330, 'units per kW ' + perKw);
+  const bm = R.bestMonths(res.unitsMonth);
+  assert.ok(bm.best.includes('May') || bm.best.includes('April'), JSON.stringify(bm));
+  assert.ok(bm.low.includes('January'), JSON.stringify(bm));
+  assert.ok(res.unitsDay[0] < res.unitsDay[1]);
+  // the sample site's tall neighbours take a share, month by month
+  const p = PL.samplePlan(SK);
+  const r2 = R.evaluate(p, SK);
+  const SKx = PL.mergeDeep(SK, {});
+  return LY.place(p, SKx).then(() => {
+    const r3 = R.evaluate(p, SKx);
+    R.shadeOf(p, SKx, r3);
+    assert.ok(r3.units < r3.kwp * 1310, 'shade takes a share: ' + r3.units);
+    assert.ok(r3.units > r3.kwp * 1000, 'not too much: ' + r3.units);
+    assert.ok(r2);
+  });
+});
+
+test('6.3.2 the floor height is the plan\'s own; a building may have its own; App settings give it to new plans', () => {
+  const p = PL.newPlan(SK, { l: 8000, w: 12000, floors: 2 });
+  assert.equal(p.floorH, SK.floorH, 'a new plan takes App settings');
+  let W = PL.world(p, SK);
+  assert.equal(W.house.h, 2 * SK.floorH);
+  // App settings changed later: the plan keeps its own
+  const S2 = PL.mergeDeep(SK, { floorH: 3600 });
+  W = PL.world(p, S2);
+  assert.equal(W.house.h, 2 * SK.floorH, 'the plan keeps its floor height');
+  // the plan's floor height changed: every building of it, a building with its own keeps that
+  p.floorH = 3000;
+  const n = PL.makeBlock(p, 'neighbour', [-6000, 6000], { l: 9000, w: 12000, floors: 3 }); p.blocks.push(n);
+  W = PL.world(p, SK);
+  assert.equal(W.house.h, 6000);
+  assert.equal(W.by.get(n.id).h, 9000);
+  n.floorH = 3500;
+  W = PL.world(p, SK);
+  assert.equal(W.by.get(n.id).h, 10500, 'a building with its own floor height');
+  // a plan made before 6.3.2 (no floor height of its own) follows App settings, as before
+  delete p.floorH;
+  assert.equal(PL.world(p, S2).house.h, 7200);
+});
+
+test('6.3.2 existing panels on our roof take their space: our table may not go over them', () => {
+  const { plan, house } = kitSite(9000, 14000, 0, [4500, cyFor(6000)]);
+  const t = { id: PL.newId(plan, 't'), ours: false, on: house.id, cx: 4500, cy: 6200, az: 0, rows: 2, cols: 3, portrait: true, skip: [], front: 900, back: 1500, kind: 'raised' };
+  plan.tables.push(t);
+  let res = R.evaluate(plan, SK);
+  const g = res.tables.find((x) => x.ours);
+  assert.ok(!g.fit.ok, 'over the existing panels');
+  assert.match(g.fit.why, /Over the existing panels/);
+  // moved well clear of them: fits
+  t.cy = 12500;
+  res = R.evaluate(plan, SK);
+  assert.ok(res.tables.find((x) => x.ours).fit.ok, res.tables.find((x) => x.ours).fit.why);
+  assert.equal(res.tables.find((x) => !x.ours).name, 'Existing panels 1');
+});

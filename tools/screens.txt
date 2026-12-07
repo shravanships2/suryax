@@ -29,3 +29,6 @@
 28-settings index.html?demo=1&sheet=settings 3
 29-settings-pdf index.html?demo=1&sheet=settings-pdf 3
 30-settings-company index.html?demo=1&sheet=settings-company 3
+32-plan-menu index.html?demo=1&sheet=menu 3
+33-generation index.html?demo=1&tab=solar&sheet=generation 6
+34-house-height index.html?demo=1&sel=b%3Ahouse&sheet=height 3

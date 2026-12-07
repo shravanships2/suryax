@@ -339,3 +339,41 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .tray .row.sizes .chip.wide{grid-column:span 2}
 /* the gestures of the 3D view in How to use: dots, not numbers */
 ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px;left:9px}
+
+/* 6.3.2: the menus. The outputs of a plan as tiles, the lead and its sync at the head, groups apart. */
+.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 16px 4px}
+.qa button{background:var(--card);border:none;border-radius:14px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;line-height:15px;font-weight:600;color:var(--ink);min-width:0}
+.qa button span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qa .it{width:40px;height:40px;border-radius:12px}
+.qa button:active{background:#F7F7FA}
+.mhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 20px 16px}
+.msave{margin:0 16px;display:flex;flex-direction:column;gap:2px}
+.msave .cap{padding:6px 4px 0}
+.gap{height:14px}
+.t.red{color:var(--late)}
+.it.soft.rds{background:var(--latebg);color:var(--late)}
+.c .v{flex-shrink:0}
+.c .v.gn{color:var(--tintd);font-weight:600}
+.c .v.r{color:var(--late);font-weight:600}
+/* a worked example or the sample site: the top bar says it is not saved */
+#ttSub.temp{color:var(--goldink);font-weight:600}
+/* the number pad: short chips side by side on one line (G to G+5), and one quiet line with a link */
+.kp-pre.grid{display:grid;gap:6px;overflow:visible}
+.kp-pre.grid .chip{padding:0 2px;justify-content:center;min-width:0;font-size:14.5px}
+.kp-link{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 16px 0;font-size:13.5px;line-height:18px;color:var(--ink2)}
+.kp-link button{background:none;border:none;color:var(--tint);font-weight:600;font-size:13.5px;padding:8px 6px}
+/* the Generation sheet: the units of each month as bars, the value on each */
+.gen{margin:0 16px;background:var(--card);border-radius:16px;padding:16px 12px 10px}
+.gen .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px 12px}
+.gen .head b{font-size:15px;line-height:20px}
+.gen .head span{font-size:12.5px;line-height:17px;color:var(--ink2);text-align:right}
+.gen .bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;align-items:end;height:170px}
+.gen .bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}
+.gen .bar i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:linear-gradient(#43A047,#2E7D32)}
+.gen .bar.lo i{background:linear-gradient(#9CCC9F,#7CB57F)}
+.gen .bar b{font-size:10.5px;line-height:12px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.gen .mon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin-top:6px}
+.gen .mon span{font-size:11px;text-align:center;color:var(--ink2);font-weight:500}
+/* the units tile opens the Generation sheet: a small arrow in its corner says so */
+.tray .w.tap{position:relative;cursor:pointer;width:100%}
+.tray .w.tap:after{content:'›';position:absolute;top:7px;right:11px;color:var(--tint);font-weight:700;font-size:19px;line-height:20px}

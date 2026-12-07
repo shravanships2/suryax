@@ -264,9 +264,10 @@
     const L = legs(g, obs, res.dz);
     if (!L.ok) return no('A leg lands on the ' + (L.bad ? L.bad.label.toLowerCase() : 'edge of something'), 0, 'leg');
     res.legs = L;
-    // 4. our other tables on the same roof
+    // 4. our other tables on the same roof; existing panels there (6.3.2) with the clearance round objects
     for (const o of ourOthers || []) {
       if (o.on !== g.on) continue;
+      if (o.ours === false) { if (G.overlap(theirSpace(o, S), g.foot)) return no('Over the existing panels', 0, 'table'); continue; }
       if (G.overlap(G.inset(o.foot, -100) || o.foot, g.foot)) return no('On ' + (o.name || 'another table'), 0, 'table');
     }
     res.ok = true;
@@ -387,14 +388,18 @@
       const wl = res.walls.find((x) => x.i === outAt);
       res.out.push({ i: outAt, mm: Math.round(outMax), above: wl ? wl.above : null });
     }
-    // 6. our other tables on the same roof: no steel or glass crossing
+    // 6. our other tables on the same roof: no steel or glass crossing; existing panels there (6.3.2)
+    // keep the clearance round objects
     for (const o of ourOthers || []) {
       if (o.on !== g.on) continue;
+      if (o.ours === false) { if (G.overlap(theirSpace(o, S), g.steelFoot)) return no('Over the existing panels', 0, 'table'); continue; }
       if (G.overlap(o.steelFoot || o.foot, g.steelFoot)) return no('On ' + (o.name || 'another table'), 0, 'table');
     }
     res.ok = true;
     return res;
   }
+  /* 6.3.2: the space existing panels take on a roof: their glass and the clearance round objects */
+  const theirSpace = (o, S) => G.inset(o.foot, -((S && S.itemGap) || 300)) || o.foot;
   /* the right check for the table: the kit's, or the cut structure's */
   const fits = (plan, g, W, S, others) => (g.kg ? checkKit(plan, g, W, S, others) : check(plan, g, W, S, others));
   /* the fit of a kit table in a few words: "Fits. Panels overhang wall 1 by 710 mm, clearance 1,282 mm" */
@@ -413,7 +418,8 @@
     const all = plan.tables.map((t) => shape(plan, t, W));
     all.forEach((g, i) => { g.name = (g.ours ? 'Table ' : 'Existing panels ') + (all.filter((x) => x.ours === g.ours).indexOf(g) + 1); g.index = i; });
     for (const g of all) {
-      const others = g.ours ? all.filter((o) => o.ours && o !== g) : [];
+      // our other tables, and existing panels on the same roof (6.3.2)
+      const others = g.ours ? all.filter((o) => o !== g && (o.ours || o.on === g.on)) : [];
       g.fit = g.ours ? (g.kg ? checkKit(plan, g, W, S, others) : check(plan, g, W, S, others)) : { ok: true, dz: 0, over: [], legs: null };
       if (g.kg && !g.ours) g.fit.legs = kitLegs(g);
       else if (!g.ours) { const obs = obstacles(g, W, 0); const L = legs(g, obs, 0); g.fit.legs = L.ok ? L : { list: [] }; }
