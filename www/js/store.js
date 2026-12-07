@@ -48,7 +48,7 @@
   const row = (p) => ({
     id: p.id, customer: p.site.customer || '', address: p.site.address || '', mobile: p.site.mobile || '', city: p.site.city || '',
     summary: p.summary || null, updated: p.updated, verified: !!(p.verify && p.verify.done),
-    lead: p.lead && p.lead.code ? p.lead.code : '',
+    lead: p.lead && p.lead.code ? p.lead.code : '', leadId: p.lead && p.lead.id ? p.lead.id : '',
   });
 
   RP.store = {

@@ -5,13 +5,17 @@
    Arka's database.
    - Staff log in with their Arka login (phone number and password). Only a login with Use SuryaX
      switched on in Arka opens the app (Shravan, 7 Dec 2026: "ill add the employees by making their
-     account for them only then they can use this app"). A temporary password is changed first, as in
-     Arka. The login stays on the phone, so the app works on a roof with no network.
+     account for them only then they can use this app"). Nobody changes their own password: the admin
+     sets it in Arka ("the employees can't change password by themselves", 7 Dec), and Forgot password
+     sends him the request. The login stays on the phone, so the app works on a roof with no network.
    - A plan is made for a lead: the name, phone, address, the ST Green ID (the lead code) and the size
      asked come from Arka.
-   - Every save stays on the phone and goes to the lead in Arka. With no network it waits on the phone
-     (the outbox) and goes later by itself. Two phones never overwrite each other: a save made on an
-     older version is kept as a second plan on the lead.
+   - Every save stays on the phone and syncs to the lead in Arka by itself: nobody sends anything. With
+     no network it waits on the phone (the outbox) and syncs later. Two phones never overwrite each
+     other: a save made on an older version is kept as a second plan on the lead.
+   - A shared design PDF goes to Google Drive through Arka's drive function, one PDF per plan, and its
+     link onto the plan: the lead page in Arka opens it. A video is never uploaded.
+   - Arka opens a lead or a plan here: suryax://lead/<lead id> and suryax://plan/<plan id> (K.open).
    A build without Arka's address (a test on a computer) opens without a login, as before 6.0. */
 (function (root) {
   const RP = root.RP;
@@ -31,32 +35,33 @@
   let sync = null;      // { out: { plan: { by, at } }, base: { plan: version }, sent: { plan: key }, err: { plan: code }, at: { plan: time } }
   let flushTimer = 0, flushAt = 0, flushing = false, refreshing = null, checkedAt = 0, started = false;
 
-  K.me = () => (session && !session.temp && session.me) || null;
+  K.me = () => (session && session.me) || null;
   K.on = () => K.configured && !!K.me();
   // the login screen is due: a build with Arka's address and nobody logged in on this phone
   K.gate = () => K.configured && !K.me();
 
-  const NET = 'Could not reach Arka. Check the network and try again.';
-  const BUSY = 'Too many tries. Wait a minute and try again.';
+  const NET = 'Cannot connect to Arka. Check the network and try again.';
+  const BUSY = 'Too many attempts. Wait a minute and try again.';
   const WHY = {
-    ended: 'Your login has ended. Log in again.',
-    not_staff: 'This login is turned off. Ask Shravan.',
-    suryax_off: 'This app is not switched on for your login. Ask Shravan to switch on Use SuryaX on your page in Arka.',
+    ended: 'Your session has expired. Log in again.',
+    not_staff: 'This login is disabled. Contact Shravan.',
+    suryax_off: 'This app is not enabled for your login. Ask Shravan to enable Use SuryaX on your page in Arka.',
   };
   // why a plan could not be saved in Arka, in words
   const ERR = {
-    not_allowed: 'you do not work this lead in Arka',
-    other_lead: 'it is saved on another lead in Arka',
-    plan_too_big: 'the plan is too big for Arka',
-    not_found: 'the lead is not in Arka',
-    invalid_value: 'Arka did not take it',
+    not_allowed: 'this lead is not assigned to you in Arka',
+    other_lead: 'it is linked to another lead in Arka',
+    plan_too_big: 'the plan is too large',
+    not_found: 'the lead was not found in Arka',
+    invalid_value: 'Arka rejected it',
   };
-  const errWords = (code) => ERR[code] || 'Arka did not take it (' + code + ')';
-  const errText = (e) => (e && (e.code === 'network' || e.code === 'server' || e.code === 'busy') ? 'No network, or Arka did not answer. Try again when the phone is online.' : e && e.code === 'ended' ? WHY.ended : 'Arka did not answer (' + ((e && e.code) || 'error') + '). Try again.');
+  const errWords = (code) => ERR[code] || 'Arka rejected it (' + code + ')';
+  const errText = (e) => (e && (e.code === 'network' || e.code === 'server' || e.code === 'busy') ? 'No connection to Arka. Try again when the phone is online.' : e && e.code === 'ended' ? WHY.ended : 'Arka returned an error (' + ((e && e.code) || 'error') + '). Try again.');
   const when = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const kwText = (kw) => (RP.report && RP.report.kwText ? RP.report.kwText(kw || 0) : (kw || 0) + ' kW');
   const appText = () => { const v = app().state.version; return v ? 'SuryaX ' + v.version + (v.build ? ', build ' + v.build : '') : 'SuryaX'; };
   const digitsOf = (s) => { const d = String(s || '').replace(/\D/g, ''); return d.length === 12 && d.startsWith('91') ? d.slice(2) : d; };
+  const surveyWhen = (t) => { const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
   const closeSheets = () => { let n = 0; while (n++ < 12 && RP.ui.back()); };
 
   /* ---------- talking to Arka ---------- */
@@ -86,7 +91,6 @@
     // counted from the phone's clock now, not the server's time: a phone's clock may be wrong
     expires: Date.now() + Math.max(60, (t.expires_in | 0) || 3600) * 1000,
     user: t.user ? t.user.id : null,
-    temp: !!(t.user && t.user.user_metadata && t.user.user_metadata.temp_password === true),
     me: me || null,
   });
   const keep = () => RP.store.set('arka.session', session ? JSON.parse(JSON.stringify(session)) : null);
@@ -107,8 +111,6 @@
       if (session !== s) throw fail('ended');
       session = fromToken(t, s.me);
       await keep();
-      // the admin gave a new temporary password: it is changed first, as in Arka
-      if (session.temp) toLogin();
     })().finally(() => { refreshing = null; });
     return refreshing;
   }
@@ -139,36 +141,18 @@
       if (e.code === 'network' || e.code === 'server') return { error: NET };
       if (e.code === 'busy') return { error: BUSY };
       if (e.code === 'user_banned') return { error: WHY.not_staff };
-      return { error: 'That phone number and password do not match. Ask Shravan if you forgot it.' };
+      return { error: 'Incorrect phone number or password. Contact Shravan to reset it.' };
     }
     const s = fromToken(t);
     let me;
     try { me = await call('/rest/v1/rpc/suryax_me', { body: {}, auth: s.access }); } catch (e) {
       return { error: e.code === 'network' || e.code === 'server' ? NET : 'Arka did not answer. Try again in a minute.' };
     }
-    if (!me || !me.staff_id) return { error: 'This login is not a person of the team in Arka. Ask Shravan.' };
+    if (!me || !me.staff_id) return { error: 'This login is not linked to a team member in Arka. Contact Shravan.' };
     if (!me.active) return { error: WHY.not_staff };
     if (!me.use) return { error: WHY.suryax_off };
     s.me = { staff_id: me.staff_id, name: me.name || '', phone: me.phone || phone };
     session = s; checkedAt = Date.now();
-    await keep();
-    return { ok: true, temp: s.temp };
-  };
-  K.setPassword = async function (pw, again) {
-    if (String(pw || '').length < 8) return { error: 'Use at least 8 characters.' };
-    if (pw !== again) return { error: 'The two passwords are not the same.' };
-    if (!session) return { error: WHY.ended };
-    try {
-      if (session.expires - Date.now() < 90000) await refresh();
-      await call('/auth/v1/user', { method: 'PUT', auth: session.access, body: { password: pw, data: { temp_password: false } } });
-    } catch (e) {
-      if (e.code === 'network' || e.code === 'server') return { error: NET };
-      if (e.code === 'same_password') return { error: 'Choose a password that is not the temporary one.' };
-      if (e.code === 'weak_password') return { error: 'Arka asks for a stronger password: at least 8 characters, with letters and digits.' };
-      if (e.code === 'ended') return { error: WHY.ended };
-      return { error: 'Arka did not take this password. Try another.' };
-    }
-    session.temp = false;
     await keep();
     return { ok: true };
   };
@@ -184,17 +168,17 @@
   K.forgot = function (phoneText) {
     const inp = h('input', { class: 'inp', type: 'tel', inputmode: 'numeric', placeholder: '10 digits', value: digitsOf(phoneText) || '' });
     const msg = h('p', { class: 'hint red' });
-    const btn = h('button', { class: 'bt f bl', text: 'Ask Shravan', onclick: async () => {
+    const btn = h('button', { class: 'bt f bl', text: 'Send request', onclick: async () => {
       const phone = digitsOf(inp.value);
       if (phone.length !== 10) { msg.textContent = 'Enter your 10-digit phone number.'; return; }
       btn.disabled = true; btn.textContent = 'Sending';
       try {
         await call('/rest/v1/rpc/ask_password_reset', { body: { p_phone: phone } });
         api.close();
-        sheet({ title: 'Request sent', sub: 'Shravan has been told. He will set a new password and tell you. At your next login you choose your own.', content: (a2) => h('div', { class: 'acts pad', style: { marginTop: '8px' } }, h('button', { class: 'bt f bl', text: 'OK', onclick: () => a2.close() })) });
-      } catch (e) { msg.textContent = e.code === 'network' || e.code === 'server' ? NET : 'Arka did not answer. Try again in a minute.'; btn.disabled = false; btn.textContent = 'Ask Shravan'; }
+        sheet({ title: 'Request sent', sub: 'Shravan has been notified. He will set a new password and share it with you.', content: (a2) => h('div', { class: 'acts pad', style: { marginTop: '8px' } }, h('button', { class: 'bt f bl', text: 'OK', onclick: () => a2.close() })) });
+      } catch (e) { msg.textContent = e.code === 'network' || e.code === 'server' ? NET : 'Arka did not answer. Try again in a minute.'; btn.disabled = false; btn.textContent = 'Send request'; }
     } });
-    const api = sheet({ title: 'Forgot password?', sub: 'Enter your phone number. Shravan gets a request to set a new password for you.', content: () => [h('div', { class: 'field', style: { marginTop: '8px' } }, inp), msg, h('div', { class: 'acts pad', style: { marginTop: '10px' } }, btn)] });
+    const api = sheet({ title: 'Forgot password?', sub: 'Enter your phone number. A password reset request goes to Shravan. Only he sets passwords.', content: () => [h('div', { class: 'field', style: { marginTop: '8px' } }, inp), msg, h('div', { class: 'acts pad', style: { marginTop: '10px' } }, btn)] });
   };
 
   /* the open plan saved, then the login screen (a reason may stand under the form) */
@@ -222,32 +206,6 @@
     const v = st.version;
     // no app name on the screens for now (Bharat, 7 Dec): the version and the developer, as in App settings
     const foot = h('p', { class: 'cap lg-foot', text: (v && v.version ? 'Version ' + v.version + (v.build ? ', build ' + v.build : '') + '. ' : '') + 'Developed by Shravan Chaudhary.' });
-    if (session && session.temp) {
-      const p1 = h('input', { class: 'inp', type: 'password', autocomplete: 'new-password', placeholder: 'At least 8 characters' });
-      const p2 = h('input', { class: 'inp', type: 'password', autocomplete: 'new-password', placeholder: 'The same again' });
-      const msg = h('p', { class: 'lg-msg' });
-      const go = h('button', { class: 'bt f bl', data: { go: 'password' }, text: 'Save password', onclick: async () => {
-        if (go.disabled) return;
-        go.disabled = true; go.textContent = 'Saving'; msg.textContent = '';
-        const r = await K.setPassword(p1.value, p2.value);
-        go.disabled = false; go.textContent = 'Save password';
-        if (r.error) { msg.textContent = r.error; return; }
-        toast('Password saved');
-        K.ready();
-      } });
-      p2.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); });
-      box.append(h('div', { class: 'home-top' }, h('div', { class: 'm' }, logo)),
-        h('div', { class: 'lg-body' },
-          h('h1', { text: 'Choose your password' }),
-          h('p', { class: 'lg-sub', text: 'Shravan gave you a temporary password. Choose your own to go on. It is also your password for Arka.' }),
-          h('div', { class: 'field' }, h('label', { text: 'New password' }), p1),
-          h('div', { class: 'field' }, h('label', { text: 'New password again' }), p2),
-          msg,
-          h('div', { class: 'pad', style: { marginTop: '12px' } }, go),
-          h('div', { class: 'lg-more' }, h('button', { class: 'bt pl', text: 'Log out', onclick: () => K.logout() }))),
-        foot);
-      return;
-    }
     const phone = h('input', { class: 'inp', type: 'tel', inputmode: 'numeric', autocomplete: 'username', placeholder: '10 digits', value: (await RP.store.get('arka.phone')) || '' });
     const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password' });
     const show = h('button', { class: 'bt pl', text: 'Show', onclick: () => { pw.type = pw.type === 'password' ? 'text' : 'password'; show.textContent = pw.type === 'password' ? 'Show' : 'Hide'; } });
@@ -258,14 +216,13 @@
       const r = await K.login(phone.value, pw.value);
       go.disabled = false; go.textContent = 'Log in';
       if (r.error) { msg.textContent = r.error; return; }
-      if (r.temp) { K.showLogin(); return; }
       K.ready();
     } });
     pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); });
     box.append(h('div', { class: 'home-top' }, h('div', { class: 'm' }, logo)),
       h('div', { class: 'lg-body' },
         h('h1', { text: 'Log in' }),
-        h('p', { class: 'lg-sub', text: 'Use your Arka login: your phone number and password.' }),
+        h('p', { class: 'lg-sub', text: 'Use your Arka phone number and password.' }),
         h('div', { class: 'field' }, h('label', { text: 'Phone number' }), phone),
         h('div', { class: 'field' }, h('label', { text: 'Password' }), h('div', { class: 'inp lg-pw' }, pw, show)),
         msg,
@@ -274,10 +231,37 @@
       foot);
   };
   /* logged in: the plans on this phone, and the work with Arka starts */
-  K.ready = function () {
+  K.ready = async function () {
     $('login').hidden = true;
-    app().showHome();
+    await app().showHome();
     K.start();
+    if (pendingLink) K.open(pendingLink);
+  };
+  /* Arka's lead page and its technical survey open SuryaX with suryax://plan/<plan id> (the plan opens,
+     brought from Arka when this phone does not have it) or suryax://lead/<lead id> (the lead's plan opens;
+     with none, New plan with the lead's details filled in). Before the login the link waits. */
+  let pendingLink = null;
+  K.open = async function (url) {
+    const m = /^suryax:\/\/(lead|plan)\/([A-Za-z0-9_-]{4,80})\/?$/.exec(String(url || '').trim());
+    if (!m || !K.configured) return false;
+    if (!K.on()) { pendingLink = m[0]; return false; }
+    pendingLink = null;
+    const a = app();
+    closeSheets();
+    if (RP.doc && RP.doc.close) RP.doc.close();
+    if (a.state.screen === 'edit') {
+      if (m[1] === 'plan' && a.state.plan && a.state.plan.id === m[2]) return true;   // already open
+      await a.showHome();
+    }
+    if (m[1] === 'plan') return K.bring(m[2]);
+    let f = null;
+    try { f = await K.lead(m[2]); } catch (e) { toast(e.code === 'not_allowed' || e.code === 'not_found' ? 'This lead is not assigned to you in Arka.' : errText(e), 5000); return false; }
+    if (!f) { toast('Offline. Connect to the network to open this lead.', 5000); return false; }
+    // a plan of this lead that is only on this phone yet (not synced) opens, so no second plan is made
+    const here = (await RP.store.listPlans()).filter((r) => r.leadId === f.id);
+    if (here.length && !(f.plans || []).length) { await a.openPlan(here[0].id); return true; }
+    chosen(f, f);
+    return true;
   };
   K.start = function () {
     if (!K.on()) return;
@@ -339,13 +323,13 @@
   K.pickLead = function (o) {
     let timer = 0, seq = 0;
     const list = h('div', { class: 'g' });
-    const note = h('p', { class: 'cap', text: 'Loading the leads' });
+    const note = h('p', { class: 'cap', text: 'Loading leads' });
     const inp = h('input', { type: 'search', placeholder: 'Lead code, name or phone', oninput: () => { clearTimeout(timer); timer = setTimeout(load, 350); } });
-    const api = sheet({ title: o.title || 'Pick the lead', sub: 'Your leads in Arka. Today\'s visits come first.', tall: true, content: () => [
+    const api = sheet({ title: o.title || 'Select lead', sub: 'Your leads from Arka. Today\'s visits and surveys are listed first.', tall: true, content: () => [
       h('div', { class: 'field', style: { marginTop: '4px' } }, h('div', { class: 'inp lg-find' }, h('span', { class: 'i', html: icon('search', 18) }), inp)),
       note, list,
-      o.without ? h('div', { class: 'acts pad', style: { marginTop: '16px' } }, h('button', { class: 'bt gy bl', text: 'Start without a lead', onclick: () => { api.close(); o.without(); } })) : null,
-      o.without ? h('p', { class: 'cap', text: 'A plan without a lead stays on this phone only, until you link it to its lead from the plan\'s menu.' }) : null,
+      o.without ? h('div', { class: 'acts pad', style: { marginTop: '16px' } }, h('button', { class: 'bt gy bl', text: 'Continue without a lead', onclick: () => { api.close(); o.without(); } })) : null,
+      o.without ? h('p', { class: 'cap', text: 'A plan without a lead is saved on this phone only. Link it to a lead later from the plan menu.' }) : null,
     ] });
     const row = (l) => h('button', { class: 'c lead', data: { lead: l.code || '' }, onclick: () => { api.close(); o.onPick(l); } },
       h('span', { class: 'it soft', html: icon('user', 18) }),
@@ -354,6 +338,8 @@
         h('div', { class: 's', text: [l.area || l.address, l.phone].filter(Boolean).join(' · ') || ' ' })),
       h('div', { class: 'r' },
         l.visit_today ? h('span', { class: 'tg mint', text: 'Visit ' + new Date(l.visit_today).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) }) : null,
+        // a technical survey asked of this person: its time today, else its day
+        l.survey_at ? h('span', { class: 'tg mint', data: { survey: '1' }, text: 'Survey ' + surveyWhen(l.survey_at) }) : null,
         l.plans ? h('span', { class: 'tg out', text: l.plans === 1 ? '1 plan' : l.plans + ' plans' }) : null));
     async function load() {
       const my = ++seq;
@@ -363,7 +349,7 @@
       list.innerHTML = '';
       list.hidden = !r.list.length;
       for (const l of r.list) list.appendChild(row(l));
-      note.textContent = r.offline ? (r.at ? 'No network. Your leads as on ' + when(r.at) + '.' : 'No network, and no list of leads on this phone yet.') : r.list.length ? '' : inp.value.trim() ? 'No lead found.' : 'No open leads of yours in Arka.';
+      note.textContent = r.offline ? (r.at ? 'Offline. Showing your leads as of ' + when(r.at) + '.' : 'Offline. No leads are saved on this phone yet.') : r.list.length ? '' : inp.value.trim() ? 'No lead found.' : 'No open leads are assigned to you in Arka.';
     }
     load();
     return api;
@@ -407,17 +393,17 @@
   };
   /* New plan: the lead first. A lead with plans in Arka offers them before a new one. */
   K.newPlan = function () {
-    return K.pickLead({ title: 'New plan: pick the lead', onPick: chosen, without: () => app().newPlanSheet({ free: true }) });
+    return K.pickLead({ title: 'New plan: select lead', onPick: chosen, without: () => app().newPlanSheet({ free: true }) });
   };
-  async function chosen(l) {
-    let f = null;
-    try { f = await K.lead(l.id); } catch (e) { f = null; }
+  async function chosen(l, facts) {
+    let f = facts || null;
+    if (!f) { try { f = await K.lead(l.id); } catch (e) { f = null; } }
     const lead = Object.assign({}, l, f || {});
     const plans = (f && f.plans) || [];
     if (!plans.length) return app().newPlanSheet({ lead });
-    pick({ title: (lead.code || 'This lead') + ' has ' + (plans.length === 1 ? 'a plan' : plans.length + ' plans') + ' in Arka', sub: 'Open it to go on with it, or make a new plan.',
-      options: plans.slice(0, 6).map((pl) => ({ label: 'Open the plan saved ' + when(Date.parse(pl.updated_at)), sub: [pl.summary && pl.summary.panels ? pl.summary.panels + ' panels, ' + kwText(pl.summary.kwp) : null, pl.updated_by ? 'by ' + pl.updated_by : null].filter(Boolean).join(' · '), icon: 'house', value: pl.id }))
-        .concat([{ label: 'Make a new plan', icon: 'plus', value: '' }]),
+    pick({ title: (lead.code || 'This lead') + ': ' + (plans.length === 1 ? '1 saved plan' : plans.length + ' saved plans'), sub: 'Open the saved plan or create a new one.',
+      options: plans.slice(0, 6).map((pl) => ({ label: 'Open plan, saved ' + when(Date.parse(pl.updated_at)), sub: [pl.summary && pl.summary.panels ? pl.summary.panels + ' panels, ' + kwText(pl.summary.kwp) : null, pl.updated_by ? 'by ' + pl.updated_by : null].filter(Boolean).join(' · '), icon: 'house', value: pl.id }))
+        .concat([{ label: 'Create new plan', icon: 'plus', value: '' }]),
       onPick: (v) => (v ? K.bring(v) : app().newPlanSheet({ lead })) });
   }
   /* the open plan onto a lead (or another lead) */
@@ -447,11 +433,11 @@
   /* ---------- keeping the plans in Arka ---------- */
   async function syncState() {
     if (!sync) sync = (await RP.store.get('arka.sync')) || {};
-    for (const k of ['out', 'base', 'sent', 'err', 'at']) if (!sync[k] || typeof sync[k] !== 'object') sync[k] = {};
+    for (const k of ['out', 'base', 'sent', 'err', 'at', 'pdf']) if (!sync[k] || typeof sync[k] !== 'object') sync[k] = {};
     return sync;
   }
   const keepSync = () => RP.store.set('arka.sync', JSON.parse(JSON.stringify(sync)));
-  const pending = () => !!(sync && K.me() && Object.values(sync.out).some((o) => o.by === K.me().staff_id));
+  const pending = () => !!(sync && K.me() && (Object.values(sync.out).some((o) => o.by === K.me().staff_id) || Object.values(sync.pdf).some((q) => q.state === 'wait' && q.by === K.me().staff_id)));
   const newId = () => 'plan-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 7);
   /* the same text for the same plan whatever the order of its keys (Arka's database keeps them in an
      order of its own) */
@@ -529,6 +515,16 @@
         if (!now || keyOf(now) === key) delete s.out[id];
         await keepSync();
       }
+      // the shared PDFs, once their plan is in Arka
+      for (const id of Object.keys(s.pdf)) {
+        const q = s.pdf[id], me = K.me();
+        if (!me || !q || q.state !== 'wait' || q.by !== me.staff_id) continue;
+        if (s.err[id]) { s.pdf[id] = { state: 'err', at: Date.now(), why: 'not_allowed' }; await RP.store.set('arka.pdf.' + id, null); await keepSync(); continue; }
+        if (s.out[id] || !s.base[id]) continue;   // the plan first
+        if (!navigator.onLine) break;
+        try { await sendPdf(id, s); } catch (e) { if (e.code === 'auth') { try { await refresh(); } catch (e2) { /* next round */ } } break; }
+        await keepSync();
+      }
     } catch (e) { console.log('ROOFAPP arka ' + (e && (e.code || e.message))); } finally { flushing = false; }
     // the second plan of a conflict goes at once; a plan that waits for the network, in a minute
     if (pending()) later(more ? 1500 : 60000);
@@ -551,8 +547,60 @@
     if (other && other.plan) await keepFromArka(other);
     else { await RP.store.deletePlan(id); delete s.base[id]; delete s.sent[id]; }
     await keepSync();
-    toast('This plan was changed on another phone. Both are kept: your changes are a second plan on the lead.', 7000);
+    toast('This plan was edited on another device. Both versions are kept: your changes are saved as a separate plan on the lead.', 7000);
   }
+  /* ---------- the design PDF ---------- */
+  /* Share PDF (doc.js) hands the PDF over: it waits on the phone until the plan itself is synced, then goes
+     to Google Drive through Arka's drive function, which writes its link on the plan. One PDF per plan:
+     a later share replaces it. With no network it goes later by itself. */
+  K.pdfShared = async function (p, bytes) {
+    if (!K.on() || !p || !p.lead || !p.lead.id || !bytes || !bytes.length) return;
+    const s = await syncState();
+    await RP.store.set('arka.pdf.' + p.id, bytes);
+    s.pdf[p.id] = { by: K.me().staff_id, at: Date.now(), state: 'wait' };
+    await keepSync();
+    later(2000);
+  };
+  async function sendPdf(id, s) {
+    const bytes = await RP.store.get('arka.pdf.' + id);
+    if (!bytes || !bytes.length) { delete s.pdf[id]; return; }
+    if (session.expires - Date.now() < 90000) await refresh();
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 120000);
+    let r, d = null;
+    try {
+      r = await fetch(BASE + '/functions/v1/drive?action=roof_pdf&plan=' + encodeURIComponent(id) + '&version=' + (s.base[id] || 0),
+        { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + session.access, 'Content-Type': 'application/pdf' }, body: bytes, signal: ctl ? ctl.signal : undefined, cache: 'no-store' });
+      d = await r.json().catch(() => null);
+    } catch (e) { throw fail('network'); } finally { clearTimeout(timer); }
+    if (r.ok && d && d.link) {
+      s.pdf[id] = { state: 'ok', at: Date.now(), link: d.link, version: d.version || s.base[id] || null };
+      await RP.store.set('arka.pdf.' + id, null);
+      return;
+    }
+    const code = (d && d.error) || (r.status === 401 ? 'auth' : r.status >= 500 ? 'server' : 'refused');
+    if (code === 'auth' || code === 'server' || code === 'upload_failed' || code === 'download_failed') throw fail(code === 'auth' ? 'auth' : 'server');
+    // Google Drive not connected in Arka, or the plan is not this person's: kept as the reason, the PDF dropped
+    s.pdf[id] = { state: 'err', at: Date.now(), why: code };
+    await RP.store.set('arka.pdf.' + id, null);
+  }
+  const PDF_WHY = {
+    secrets_missing: 'Google Drive is not connected in Arka yet (Arka, Settings, Google Drive)',
+    invalid_grant: 'the Google Drive connection of Arka has expired (Arka, Settings, Google Drive)',
+    google_auth_failed: 'the Google Drive connection of Arka did not answer',
+    folder_not_found: 'the Drive folder of Arka was not found',
+    not_allowed: 'this lead is not assigned to you in Arka',
+    too_big: 'the PDF is too large',
+  };
+  function pdfState(id, s) {
+    const q = s.pdf[id];
+    if (!q) return { kind: 'none', text: 'Not shared yet. Share PDF adds its link to the lead in Arka.' };
+    if (q.state === 'ok') return { kind: 'ok', text: 'Linked to the lead in Arka, ' + when(q.at) + '.' };
+    if (q.state === 'err') return { kind: 'err', text: 'Link not saved: ' + (PDF_WHY[q.why] || 'Arka rejected it (' + q.why + ')') + '.' };
+    return { kind: 'wait', text: navigator.onLine ? 'Upload pending. It uploads automatically.' : 'Offline. It uploads automatically when the phone is online.' };
+  }
+  K.pdfState = async (id) => pdfState(id, await syncState());
+
   /* a plan as Arka has it, kept on this phone */
   async function keepFromArka(r) {
     const p = Object.assign({}, r.plan);
@@ -571,7 +619,7 @@
     o = o || {};
     const s = await syncState(), local = await RP.store.loadPlan(id);
     if (local && s.out[id]) {
-      if (!o.quiet) { toast('This phone has changes to this plan that are not in Arka yet. They are sent first.'); K.flush(); }
+      if (!o.quiet) { toast('This plan has unsynced changes on this phone. They sync first.'); K.flush(); }
       return o.open === false ? false : app().openPlan(id);
     }
     let r;
@@ -587,11 +635,11 @@
   /* Plans in Arka (Home, Menu): the person's plans in Arka, to bring to this phone; after a new phone
      or a reinstall, all of them at once */
   K.plansSheet = function () {
-    const list = h('div', { class: 'g' }), note = h('p', { class: 'cap', text: 'Loading the plans' }), foot = h('div', { class: 'acts pad', style: { marginTop: '14px' } });
+    const list = h('div', { class: 'g' }), note = h('p', { class: 'cap', text: 'Loading plans' }), foot = h('div', { class: 'acts pad', style: { marginTop: '14px' } });
     list.hidden = true;
-    const api = sheet({ title: 'Plans in Arka', sub: 'The roof plans of your leads, saved in Arka. Tap one to bring it to this phone.', tall: true, content: () => [note, list, foot] });
+    const api = sheet({ title: 'Plans in Arka', sub: 'Roof plans of your leads, saved in Arka. Tap a plan to open it on this phone.', tall: true, content: () => [note, list, foot] });
     (async () => {
-      if (!navigator.onLine) { note.textContent = 'No network. The plans in Arka need the network.'; return; }
+      if (!navigator.onLine) { note.textContent = 'Offline. Connect to the network to load plans from Arka.'; return; }
       let rows;
       try { rows = (await rpc('roof_plans_mine', { p_limit: 200 })) || []; } catch (e) { note.textContent = errText(e); return; }
       const s = await syncState(), here = new Set((await RP.store.listPlans()).map((r) => r.id));
@@ -606,16 +654,16 @@
           h('div', { class: 'm' },
             h('div', { class: 't', text: [r.code, r.lead_name || r.title].filter(Boolean).join(' · ') }),
             h('div', { class: 's', text: [sm.panels ? sm.panels + ' panels, ' + kwText(sm.kwp) : null, 'saved ' + when(Date.parse(r.updated_at)) + (r.updated_by ? ' by ' + r.updated_by : '')].filter(Boolean).join(' · ') })),
-          on ? h('span', { class: 'tg ' + (cur ? 'ok' : 'gold'), text: cur ? 'On this phone' : 'Newer in Arka' }) : null));
+          on ? h('span', { class: 'tg ' + (cur ? 'ok' : 'gold'), text: cur ? 'On this phone' : 'Update available' }) : null));
       }
       if (need.length > 1) {
-        const all = h('button', { class: 'bt f bl', text: 'Bring all ' + need.length + ' to this phone', onclick: async () => {
+        const all = h('button', { class: 'bt f bl', text: 'Download all (' + need.length + ')', onclick: async () => {
           if (all.disabled) return;
           all.disabled = true;
           let n = 0;
-          for (const id of need) { all.textContent = 'Bringing ' + (n + 1) + ' of ' + need.length; if (await K.bring(id, { open: false, quiet: true })) n++; }
+          for (const id of need) { all.textContent = 'Downloading ' + (n + 1) + ' of ' + need.length; if (await K.bring(id, { open: false, quiet: true })) n++; }
           api.close();
-          toast(n === 1 ? '1 plan brought to this phone' : n + ' plans brought to this phone');
+          toast(n === 1 ? '1 plan downloaded' : n + ' plans downloaded');
           if (app().state.screen === 'home') app().drawHome();
         } });
         foot.appendChild(all);
@@ -626,23 +674,27 @@
 
   /* where a plan stands with Arka, for its menu and the list */
   function stateOf(id, s) {
-    if (s.err[id]) return { kind: 'err', text: 'Not saved in Arka: ' + errWords(s.err[id]) + '.' };
-    if (s.out[id]) return { kind: 'wait', text: navigator.onLine ? 'Waiting to be sent to Arka.' : 'Waiting for the network. It goes to Arka by itself.' };
-    if (s.base[id]) return { kind: 'ok', text: 'Saved in Arka, version ' + s.base[id] + (s.at[id] ? ', ' + when(s.at[id]) : '') + '.' };
-    return { kind: 'wait', text: 'Not sent to Arka yet.' };
+    if (s.err[id]) return { kind: 'err', text: 'Sync failed: ' + errWords(s.err[id]) + '.' };
+    if (s.out[id]) return { kind: 'wait', text: navigator.onLine ? 'Sync pending. It syncs automatically.' : 'Offline. It syncs automatically when the phone is online.' };
+    if (s.base[id]) return { kind: 'ok', text: 'Synced with Arka. Version ' + s.base[id] + (s.at[id] ? ', ' + when(s.at[id]) : '') + '.' };
+    return { kind: 'wait', text: 'Sync pending. It syncs automatically.' };
   }
   K.state = async (id) => stateOf(id, await syncState());
-  /* Lead in Arka (the plan's menu): the lead of the open plan, where the plan stands, and changing it */
+  /* Linked lead (the plan's menu): the lead of the open plan, where its sync and its PDF stand, and changing
+     the lead. Nothing is sent by hand: the sync is automatic. Retry sync shows only after Arka refused. */
   K.leadSheet = async function () {
     const p = app().state.plan;
     if (!p) return;
-    const s = await syncState(), L = p.lead, st = L ? stateOf(p.id, s) : null;
-    sheet({ title: 'Lead in Arka', sub: L ? 'This plan is kept on its lead in Arka, and on this phone.' : 'This plan is on this phone only. Link it to its lead to keep it in Arka.', content: (api) => [
-      L ? h('div', { class: 'g' }, h('div', { class: 'c' }, h('span', { class: 'it soft', html: icon('user', 18) }),
-        h('div', { class: 'm' }, h('div', { class: 't', text: [L.code, L.name].filter(Boolean).join(' · ') }), h('div', { class: 's' + (st.kind === 'err' ? ' r' : ''), data: { arka: st.kind }, text: st.text })))) : null,
+    const s = await syncState(), L = p.lead, st = L ? stateOf(p.id, s) : null, pdf = L ? pdfState(p.id, s) : null;
+    sheet({ title: L ? 'Linked lead' : 'Link to lead', sub: L ? 'Every change is saved on this phone and synced to this lead in Arka automatically.' : 'This plan is saved on this phone only. Link it to a lead to sync it with Arka.', content: (api) => [
+      L ? h('div', { class: 'g' },
+        h('div', { class: 'c' }, h('span', { class: 'it soft', html: icon('user', 18) }),
+          h('div', { class: 'm' }, h('div', { class: 't', text: [L.code, L.name].filter(Boolean).join(' · ') }), h('div', { class: 's' + (st.kind === 'err' ? ' r' : ''), data: { arka: st.kind }, text: st.text }))),
+        pdf ? h('div', { class: 'c' }, h('span', { class: 'it soft', html: icon('file', 18) }),
+          h('div', { class: 'm' }, h('div', { class: 't', text: 'Design PDF' }), h('div', { class: 's' + (pdf.kind === 'err' ? ' r' : ''), data: { pdf: pdf.kind }, text: pdf.text }))) : null) : null,
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
-        L && st.kind !== 'ok' ? h('button', { class: 'bt f bl', text: 'Send to Arka now', onclick: () => { api.close(); K.retry(p.id); } }) : null,
-        h('button', { class: 'bt ' + (L ? 'gy' : 'f') + ' bl', text: L ? 'Change the lead' : 'Pick the lead', onclick: () => { api.close(); K.pickLead({ title: L ? 'Change the lead' : 'Pick the lead', onPick: (l) => K.link(l) }); } })),
+        L && st.kind === 'err' ? h('button', { class: 'bt f bl', text: 'Retry sync', onclick: () => { api.close(); K.retry(p.id); } }) : null,
+        h('button', { class: 'bt ' + (L ? 'gy' : 'f') + ' bl', text: L ? 'Change lead' : 'Select lead', onclick: () => { api.close(); K.pickLead({ title: L ? 'Change lead' : 'Select lead', onPick: (l) => K.link(l) }); } })),
     ] });
   };
   K.retry = async function (id) {
@@ -651,24 +703,25 @@
     delete s.err[id]; delete s.sent[id];
     s.out[id] = { by: K.me().staff_id, at: Date.now() };
     await keepSync();
-    if (!navigator.onLine) { toast('No network. It goes to Arka when the phone is online.'); K.changed(); return; }
+    if (!navigator.onLine) { toast('Offline. It syncs automatically when the phone is online.'); K.changed(); return; }
     await K.flush();
     const e2 = s.err[id];
-    toast(e2 ? 'Not saved in Arka: ' + errWords(e2) : s.out[id] ? 'Waiting for the network' : 'Saved in Arka');
+    toast(e2 ? 'Sync failed: ' + errWords(e2) : s.out[id] ? 'Sync pending' : 'Synced with Arka');
   };
   /* a plan deleted from this phone: what the question says, and its place in the outbox */
   K.deleteText = async function (id) {
     if (!K.configured) return null;
     const p = await RP.store.loadPlan(id), s = await syncState();
     if (!p || !p.lead) return null;
-    if (s.out[id] && s.base[id]) return 'It goes from this phone. Arka keeps the plan as last sent; the changes since then are lost.';
-    if (s.out[id] || !s.base[id]) return 'It goes from this phone and it is not in Arka yet: it is lost.';
-    return 'It goes from this phone. Arka keeps its copy on the lead ' + (p.lead.code || '') + '.';
+    if (s.out[id] && s.base[id]) return 'The plan is deleted from this phone. Arka keeps the last synced version; later changes are lost.';
+    if (s.out[id] || !s.base[id]) return 'The plan is deleted from this phone. It was never synced with Arka, so it cannot be recovered.';
+    return 'The plan is deleted from this phone. Arka keeps its copy on lead ' + (p.lead.code || '') + '.';
   };
   K.forget = async function (id) {
     if (!K.configured) return;
     const s = await syncState();
-    for (const k of ['out', 'base', 'sent', 'err', 'at']) delete s[k][id];
+    for (const k of ['out', 'base', 'sent', 'err', 'at', 'pdf']) delete s[k][id];
+    await RP.store.set('arka.pdf.' + id, null);
     await keepSync();
   };
 
@@ -676,9 +729,9 @@
   /* the tag of a plan in the list: only what needs a look */
   K.rowTag = function (r) {
     if (!K.configured || !sync) return null;
-    if (!r.lead) return h('span', { class: 'tg wait', text: 'No lead' });
-    if (sync.err[r.id]) return h('span', { class: 'tg late', text: 'Not saved in Arka' });
-    if (sync.out[r.id] || !sync.base[r.id]) return h('span', { class: 'tg wait', text: 'Not sent' });
+    if (!r.lead) return h('span', { class: 'tg wait', text: 'Not linked' });
+    if (sync.err[r.id]) return h('span', { class: 'tg late', text: 'Sync failed' });
+    if (sync.out[r.id] || !sync.base[r.id]) return h('span', { class: 'tg wait', text: 'Sync pending' });
     return null;
   };
   K.rowErr = (id) => (sync && sync.err[id] ? errWords(sync.err[id]) : null);
@@ -686,8 +739,8 @@
   K.homeNote = function () {
     if (!K.on() || !sync) return null;
     const me = K.me().staff_id, n = Object.values(sync.out).filter((o) => o.by === me).length, bad = Object.keys(sync.err).length;
-    if (bad) return h('div', { class: 'nt red', data: { arka: 'err' } }, ic('alert', 18), h('span', { text: bad === 1 ? '1 plan is not saved in Arka. Its menu says why.' : bad + ' plans are not saved in Arka. The menu of each says why.' }));
-    if (n && !navigator.onLine) return h('div', { class: 'nt gold', data: { arka: 'wait' } }, ic('cloud', 18), h('span', { text: n === 1 ? '1 plan waits for the network. It goes to Arka by itself.' : n + ' plans wait for the network. They go to Arka by themselves.' }));
+    if (bad) return h('div', { class: 'nt red', data: { arka: 'err' } }, ic('alert', 18), h('span', { text: bad === 1 ? '1 plan failed to sync. Open its menu for the reason.' : bad + ' plans failed to sync. Open each menu for the reason.' }));
+    if (n && !navigator.onLine) return h('div', { class: 'nt gold', data: { arka: 'wait' } }, ic('cloud', 18), h('span', { text: n === 1 ? '1 plan pending sync. It syncs automatically when the phone is online.' : n + ' plans pending sync. They sync automatically when the phone is online.' }));
     return null;
   };
   /* Home drawn again when the outbox changes */

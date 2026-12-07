@@ -682,17 +682,22 @@ function fakeArka() {
   const today = new Date(); today.setHours(11, 30, 0, 0);
   const lead1 = { id: '0b8c6a52-1111-4c3e-9d1a-000000000001', code: 'AG1042', name: 'Surya Prakash', phone: '9811199901', area: 'Kamla Nagar', address: '12 Kamla Nagar, Agra', stage: 'visit', status: 'open' };
   const lead2 = { id: '0b8c6a52-2222-4c3e-9d1a-000000000002', code: 'AG1043', name: 'Meena Gupta', phone: '9811199902', area: 'Dayal Bagh', address: 'Dayal Bagh, Agra', stage: 'call', status: 'open' };
+  // another executive's lead: a technical survey of it is asked of this person (site access)
+  const lead3 = { id: '0b8c6a52-3333-4c3e-9d1a-000000000003', code: 'AG1050', name: 'Ritu Agrawal', phone: '9811199903', area: 'Sikandra', address: '4 Sikandra, Agra', stage: 'visit', status: 'open' };
+  const surveyAt = new Date(today.getTime() + 3 * 3600 * 1000);
   return {
     users: { '9811100001': { id: 'u1', pw: 'arka123456', temp: true, banned: false, staff: 's1' }, '9811100002': { id: 'u2', pw: 'secret999', temp: false, banned: false, staff: 's2' } },
     staff: { s1: { staff_id: 's1', name: 'Gaurav Sharma', phone: '9811100001', active: true, use: true }, s2: { staff_id: 's2', name: 'Aryan Verma', phone: '9811100002', active: true, use: false } },
     tokens: {}, refresh: {}, n: 0,
-    leads: [Object.assign({}, lead2, { visit_today: null }), Object.assign({}, lead1, { visit_today: today.toISOString() })],
+    leads: [Object.assign({}, lead2, { visit_today: null }), Object.assign({}, lead1, { visit_today: today.toISOString() }), Object.assign({}, lead3, { visit_today: null, survey_at: surveyAt.toISOString() })],
     facts: {
       [lead1.id]: Object.assign({}, lead1, { phones: ['9811199901'], floors: 3, discom: 'Torrent Power', works: true,
         requirement: { line: 'r1', version: 2, name: 'Option 1', system_kw: 5, system_type: 'on_grid', panel_brand: 'Waaree', panel_watt: '620', panel_count: 8, structure_material: 'zam', structure_mounting: 'elevated', structure_height: '6x8' } }),
       [lead2.id]: Object.assign({}, lead2, { phones: ['9811199902'], floors: null, works: true, requirement: null }),
+      [lead3.id]: Object.assign({}, lead3, { phones: ['9811199903'], floors: 2, works: true, requirement: null,
+        survey: { id: 'sc1', check_at: surveyAt.toISOString(), what: ['shadow_area'], note: 'Roof plan before the quote', asked_by: 'Aryan' } }),
     },
-    plans: {}, saves: [], resets: [], denied: [],
+    plans: {}, saves: [], resets: [], denied: [], pdfs: [], drive: true,
   };
 }
 function issue(S, phone) {
@@ -707,7 +712,7 @@ async function arkaRoute(route, S) {
   const json = (status, data) => route.fulfill({ status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors), body: JSON.stringify(data) });
   const none = () => route.fulfill({ status: 204, headers: cors });
   let body = {};
-  try { body = req.postData() ? JSON.parse(req.postData()) : {}; } catch (e) { body = {}; }
+  try { body = url.pathname.startsWith('/functions/') ? {} : req.postData() ? JSON.parse(req.postData()) : {}; } catch (e) { body = {}; }
   if (!req.headers()['apikey']) return json(401, { message: 'No API key found in request' });
   const who = S.tokens[(req.headers()['authorization'] || '').replace(/^Bearer /, '')];
   if (url.pathname === '/auth/v1/token') {
@@ -730,6 +735,18 @@ async function arkaRoute(route, S) {
     if (body.data && 'temp_password' in body.data) u.temp = body.data.temp_password;
     return json(200, { id: u.id, user_metadata: { temp_password: u.temp } });
   }
+  // the drive function: a shared design PDF, kept in Drive, its link written on the plan
+  if (url.pathname === '/functions/v1/drive') {
+    if (!who) return json(401, { error: 'not_logged_in' });
+    const id = url.searchParams.get('plan'), r = S.plans[id];
+    if (url.searchParams.get('action') !== 'roof_pdf' || !r) return json(404, { error: 'not_found' });
+    if (!S.drive) return json(409, { error: 'secrets_missing', missing: ['GOOGLE_REFRESH_TOKEN'] });
+    const buf = req.postDataBuffer();
+    if (!buf || buf.slice(0, 5).toString() !== '%PDF-') return json(400, { error: 'not_a_pdf' });
+    r.pdf_file = 'drv' + id; r.pdf_link = 'https://drive.google.com/file/d/drv' + id + '/view'; r.pdf_version = r.version;
+    S.pdfs.push({ id, bytes: buf.length, type: req.headers()['content-type'], version: url.searchParams.get('version') });
+    return json(200, { id: r.pdf_file, name: 'x.pdf', link: r.pdf_link, version: r.version });
+  }
   if (url.pathname === '/auth/v1/logout') { if (who) delete S.tokens[(req.headers()['authorization'] || '').replace(/^Bearer /, '')]; return none(); }
   if (!url.pathname.startsWith('/rest/v1/rpc/')) return json(404, { message: 'not found' });
   const fn = url.pathname.slice(13);
@@ -745,13 +762,13 @@ async function arkaRoute(route, S) {
   if (fn === 'suryax_leads') {
     const q = String(body.p_query || '').toLowerCase();
     const list = S.leads.filter((l) => !q || l.code.toLowerCase().includes(q) || l.name.toLowerCase().includes(q)).map((l) => Object.assign({}, l, { plans: plansOf(l.id).length }));
-    list.sort((a, b) => (a.visit_today ? 0 : 1) - (b.visit_today ? 0 : 1));
+    list.sort((a, b) => (a.visit_today ? 0 : a.survey_at ? 1 : 2) - (b.visit_today ? 0 : b.survey_at ? 1 : 2));
     return json(200, list);
   }
   if (fn === 'suryax_lead') {
     const f = S.facts[body.p_lead];
     if (!f) return err('not_found');
-    return json(200, Object.assign({}, f, { plans: plansOf(f.id).map((r) => ({ id: r.id, version: r.version, title: r.title, summary: r.summary, updated_at: r.updated_at, updated_by: r.updated_by })) }));
+    return json(200, Object.assign({}, f, { plans: plansOf(f.id).map((r) => ({ id: r.id, version: r.version, title: r.title, summary: r.summary, updated_at: r.updated_at, updated_by: r.updated_by, pdf_link: r.pdf_link || null })) }));
   }
   if (fn === 'roof_plan_save') {
     if (!S.facts[body.p_lead]) return err('not_found');
@@ -799,36 +816,27 @@ async function arka(T) {
   await wait(300);
   ok('a build with Arka opens on the login screen, not on the plans', (await p.locator('#login h1').innerText()) === 'Log in' && (await p.locator('#home').isHidden()));
   await login('98111 00001', 'wrong');
-  ok('a wrong password is said plainly', /do not match/.test(await p.locator('#login .lg-msg').innerText()), await p.locator('#login .lg-msg').innerText());
+  ok('a wrong password is said plainly', /Incorrect phone number or password/.test(await p.locator('#login .lg-msg').innerText()), await p.locator('#login .lg-msg').innerText());
   await login('9811100002', 'secret999');
-  ok('a login without Use SuryaX does not get in, and is told why', (await screen()) === 'login' && /not switched on/.test(await p.locator('#login .lg-msg').innerText()));
+  ok('a login without Use SuryaX does not get in, and is told why', (await screen()) === 'login' && /not enabled/.test(await p.locator('#login .lg-msg').innerText()));
   // forgot the password: Shravan is asked
   await p.locator('#login .bt', { hasText: 'Forgot password?' }).click(); await wait(500);
   await p.locator('.sheet.in input').fill('+91 98111 00001');
-  await p.locator('.sheet.in .bt', { hasText: 'Ask Shravan' }).click(); await wait(700);
+  await p.locator('.sheet.in .bt', { hasText: 'Send request' }).click(); await wait(700);
   ok('Forgot password asks Shravan for a new one', S.resets.join() === '9811100001' && (await p.locator('.sheet.in h2').last().innerText()) === 'Request sent', S.resets);
   await p.locator('.sheet.in .bt', { hasText: 'OK' }).click(); await wait(400);
-  // the temporary password, then his own
+  // the password Shravan set in Arka is the password: no form to choose another (7 Dec)
   await login('9811100001', 'arka123456');
-  ok('a temporary password asks for his own first', (await p.locator('#login h1').innerText()) === 'Choose your password' && (await screen()) === 'login');
-  const pws = p.locator('#login input[type=password]');
-  await pws.nth(0).fill('abc'); await pws.nth(1).fill('abc');
-  await p.locator('#login [data-go=password]').click(); await wait(400);
-  ok('a short password is refused', /at least 8/.test(await p.locator('#login .lg-msg').innerText()));
-  await pws.nth(0).fill('arka123456'); await pws.nth(1).fill('arka123456');
-  await p.locator('#login [data-go=password]').click(); await wait(600);
-  ok('the temporary one again is refused', /not the temporary one/.test(await p.locator('#login .lg-msg').innerText()));
-  await pws.nth(0).fill('Surya2026x'); await pws.nth(1).fill('Surya2026x');
-  await p.locator('#login [data-go=password]').click(); await wait(900);
-  ok('his own password, then the plans', (await screen()) === 'home' && S.users['9811100001'].pw === 'Surya2026x' && S.users['9811100001'].temp === false);
-  ok('the empty list offers the plans in Arka', (await p.locator('#homeBody .bt', { hasText: 'Bring my plans from Arka' }).count()) === 1);
+  ok('the password set by the admin logs in at once: nobody chooses their own', (await screen()) === 'home' && (await p.locator('#login').isHidden())
+    && (await p.locator('#login h1').innerText().catch(() => '')) !== 'Choose your password' && S.users['9811100001'].pw === 'arka123456', await screen());
+  ok('the empty list offers the plans in Arka', (await p.locator('#homeBody .bt', { hasText: 'Restore plans from Arka' }).count()) === 1);
   // New plan: the lead first, today's visit at the top
   await p.locator('#newPlan').click(); await wait(900);
   const leads = await p.locator('.sheet.in .c.lead').evaluateAll((l) => l.map((e) => e.dataset.lead + '|' + e.innerText.replace(/\s+/g, ' ')));
-  ok('New plan lists his leads, today\'s visit first', leads.length === 2 && leads[0].startsWith('AG1042|') && /Visit/.test(leads[0]), leads);
+  ok('New plan lists his leads, today\'s visit first, then the technical survey asked of him', leads.length === 3 && leads[0].startsWith('AG1042|') && /Visit/.test(leads[0]) && leads[1].startsWith('AG1050|') && /Survey/.test(leads[1]), leads);
   await p.locator('.sheet.in .c.lead').first().click(); await wait(900);
   const form = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'); return { sub: sh.querySelector('.sheet-head .small').textContent, name: sh.querySelector('input').value, floors: (sh.querySelector('.chip.on') || {}).textContent, lead: (sh.querySelector('[data-lead]') || {}).textContent }; });
-  ok('the form is filled from the lead: name, floors, the size asked', form.name === 'Surya Prakash' && form.floors === 'G+2' && /AG1042/.test(form.sub) && /5 kW, 8 × 620 W asked/.test(form.lead), form);
+  ok('the form is filled from the lead: name, floors, the size asked', form.name === 'Surya Prakash' && form.floors === 'G+2' && /AG1042/.test(form.sub) && /Requirement: 5 kW, 8 × 620 W/.test(form.lead), form);
   await p.locator('.sheet.in .bt', { hasText: /^Start$/ }).click();
   await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy && RP.app.state.res.count > 0, null, { timeout: 30000 });
   await wait(1500);
@@ -844,6 +852,28 @@ async function arka(T) {
   ok('and the app that saved it', first && /^SuryaX /.test(first.app || ''), first && first.app);
   await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'Gate on the left'; }, { keepPanels: true }));
   await flush();
+  // the plan's menu: the linked lead and the sync, with nothing to send by hand
+  await p.locator('#btnMore').click(); await wait(400);
+  const menu = await p.locator('.sheet.in .c').allInnerTexts();
+  await p.locator('.sheet.in .c', { hasText: 'Linked lead: AG1042' }).click(); await wait(600);
+  const linked = await p.evaluate(() => { const sh = document.querySelectorAll('.sheet.in'); const e = sh[sh.length - 1]; return { title: e.querySelector('h2').textContent, sync: (e.querySelector('[data-arka]') || {}).textContent, kind: (e.querySelector('[data-arka]') || { dataset: {} }).dataset.arka, pdf: (e.querySelector('[data-pdf]') || {}).textContent, buttons: [...e.querySelectorAll('.bt')].map((b) => b.textContent) }; });
+  ok('the plan menu names the linked lead', menu.some((t) => /Linked lead: AG1042/.test(t)), menu);
+  ok('Linked lead says the plan is synced, with no button to send it by hand', linked.title === 'Linked lead' && linked.kind === 'ok' && /^Synced with Arka\. Version \d/.test(linked.sync)
+    && linked.buttons.join('|') === 'Change lead' && /Not shared yet/.test(linked.pdf), linked);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  // Share PDF: the PDF goes to Drive through Arka and its link onto the plan
+  await p.evaluate(() => { const b = new Uint8Array(900); b.set([37, 80, 68, 70, 45, 49, 46, 52]); return RP.arka.pdfShared(RP.app.state.plan, b); });
+  await flush(); await wait(600);
+  const pdf1 = await p.evaluate(() => RP.arka.pdfState(RP.app.state.plan.id));
+  ok('a shared design PDF is uploaded through Arka and linked on the plan', S.pdfs.length === 1 && S.pdfs[0].id === pl.id && S.pdfs[0].bytes === 900 && /application\/pdf/.test(S.pdfs[0].type)
+    && /^https:\/\/drive\.google\.com\//.test(S.plans[pl.id].pdf_link) && pdf1.kind === 'ok', { pdfs: S.pdfs, pdf1 });
+  S.drive = false;
+  await p.evaluate(() => { const b = new Uint8Array(900); b.set([37, 80, 68, 70, 45]); return RP.arka.pdfShared(RP.app.state.plan, b); });
+  await flush(); await wait(600);
+  const pdf2 = await p.evaluate(() => RP.arka.pdfState(RP.app.state.plan.id));
+  ok('with Google Drive not connected in Arka the reason is said, and nothing is retried for ever', pdf2.kind === 'err' && /Google Drive is not connected/.test(pdf2.text)
+    && (await p.evaluate((id) => RP.store.get('arka.pdf.' + id), pl.id)) === null, pdf2);
+  S.drive = true;
   ok('a change is the next version, from the version before', S.plans[pl.id].version === 2 && S.saves[S.saves.length - 1].base === 1, S.saves);
   let n0 = S.saves.length;
   await flush();
@@ -856,10 +886,10 @@ async function arka(T) {
   ok('with no network the change waits on the phone', S.saves.length === n0 && (await p.evaluate(async () => (await RP.arka.state(RP.app.state.plan.id)).kind)) === 'wait');
   await p.evaluate(() => RoofApp.back()); await wait(900);
   const home = await p.evaluate(() => ({ note: (document.querySelector('#homeBody .nt') || {}).innerText || '', tag: [...document.querySelectorAll('#homeBody .plan .tg')].map((t) => t.textContent), sub: (document.querySelector('#homeBody .plan .s') || {}).textContent }));
-  ok('Home says the plan waits for the network', /waits for the network/.test(home.note) && home.tag.includes('Not sent') && /^AG1042/.test(home.sub), home);
+  ok('Home says the plan waits for the network', /pending sync/.test(home.note) && home.tag.includes('Sync pending') && /^AG1042/.test(home.sub), home);
   await p.context().setOffline(false); await wait(2000);
   const home2 = await p.evaluate(() => ({ note: (document.querySelector('#homeBody .nt') || {}).innerText || '', tag: [...document.querySelectorAll('#homeBody .plan .tg')].map((t) => t.textContent) }));
-  ok('back online it goes by itself', S.saves.length === n0 + 1 && S.plans[pl.id].plan.site.notes === 'Gate on the right' && !home2.note && !home2.tag.includes('Not sent'), { saves: S.saves.length - n0, home2 });
+  ok('back online it goes by itself', S.saves.length === n0 + 1 && S.plans[pl.id].plan.site.notes === 'Gate on the right' && !home2.note && !home2.tag.includes('Sync pending'), { saves: S.saves.length - n0, home2 });
   // another phone saved after this one: nothing is overwritten, both are kept
   const other = JSON.parse(JSON.stringify(S.plans[pl.id]));
   other.version += 1; other.plan.site.notes = 'Changed on the other phone'; other.updated_by = 'Rajkumar Chahar';
@@ -895,16 +925,26 @@ async function arka(T) {
   await flush();
   await p.evaluate(() => RoofApp.back()); await wait(900);
   const bad = await p.evaluate(() => ({ note: (document.querySelector('#homeBody .nt') || {}).innerText || '', tags: [...document.querySelectorAll('#homeBody .plan .tg')].map((t) => t.textContent) }));
-  ok('a save Arka refuses stays on the phone and Home says so', /not saved in Arka/.test(bad.note) && bad.tags.includes('Not saved in Arka'), bad);
+  ok('a save Arka refuses stays on the phone and Home says so', /failed to sync/.test(bad.note) && bad.tags.includes('Sync failed'), bad);
   // switched off in Arka: back to the login screen, with the reason; the plans stay on the phone
   S.staff.s1.use = false;
   await p.evaluate(() => RP.arka.check()); await wait(900);
   const off = await p.evaluate(async () => ({ screen: RP.app.state.screen, msg: document.querySelector('#login .lg-msg').innerText, plans: (await RP.store.listPlans()).length }));
-  ok('Use SuryaX switched off in Arka: the login screen, with the reason', off.screen === 'login' && /not switched on/.test(off.msg), off);
+  ok('Use SuryaX switched off in Arka: the login screen, with the reason', off.screen === 'login' && /not enabled/.test(off.msg), off);
   ok('and the plans stay on the phone', off.plans === 3, off.plans);
   S.staff.s1.use = true;
-  await login('9811100001', 'Surya2026x');
+  await login('9811100001', 'arka123456');
   ok('logged in again, the plans are there', (await screen()) === 'home' && (await p.locator('#homeBody .plan').count()) === 3);
+  // Arka opens SuryaX on a lead (the technical survey, the lead page): its details are filled in
+  await p.evaluate(() => RP.arka.open('suryax://lead/0b8c6a52-3333-4c3e-9d1a-000000000003')); await wait(1200);
+  const viaArka = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'); return sh ? { title: sh.querySelector('h2').textContent, name: sh.querySelector('input').value, lead: (sh.querySelector('[data-lead]') || {}).textContent, floors: (sh.querySelector('.chip.on') || {}).textContent } : null; });
+  ok('a lead opened from Arka starts a new plan with its details filled in', viaArka && viaArka.title === 'New plan' && viaArka.name === 'Ritu Agrawal' && /AG1050/.test(viaArka.lead) && viaArka.floors === 'G+1', viaArka);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  await p.evaluate((id) => RP.arka.open('suryax://plan/' + id), pl.id);
+  await p.waitForFunction((id) => RP.app.state.screen === 'edit' && RP.app.state.plan && RP.app.state.plan.id === id && RP.app.state.res && !RP.app.state.busy, pl.id, { timeout: 30000 }); await wait(600);
+  ok('a plan opened from Arka opens here', (await p.evaluate(() => RP.app.state.plan.lead.code)) === 'AG1042');
+  ok('a link that is not a lead or a plan is not taken', (await p.evaluate(() => RP.arka.open('suryax://settings/x'))) === false && (await p.evaluate(() => RP.arka.open('https://example.com/plan/abcd'))) === false);
+  await p.evaluate(() => RoofApp.back()); await wait(900);
   // Log out from App settings
   await p.locator('#homeMenu').click(); await wait(400);
   await p.locator('.sheet.in .c', { hasText: 'App settings' }).click(); await wait(600);

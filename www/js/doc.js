@@ -737,6 +737,8 @@
     const p = A.state.plan;
     const bytes = await D.pdf(view.pages, 'Solar design ' + (p.site.customer || ''));
     RP.share.file(safeName(p, '-solar-design.pdf'), 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), 'Solar design for ' + (p.site.customer || 'your roof') + ' from ' + company().name + '.');
+    // 6.1: the shared PDF also goes to the plan's lead in Arka as a link (Google Drive, through Arka)
+    A.save(true).then(() => RP.arka.pdfShared(p, bytes)).catch(() => {});
   };
   D.shareSheet = async function () {
     if (!view || !view.sheet) return;
@@ -788,7 +790,7 @@
       const two = (a, b) => h('div', { class: 'two' }, a, b);
       return [
         // a plan on a lead in Arka (6.0) carries the lead's code; it is not typed
-        p.lead && p.lead.code ? h('div', { class: 'field' }, h('label', { text: 'ST Green ID' }), h('div', { class: 'inp lg-ro', text: p.lead.code }), h('p', { class: 'hint', style: { padding: '5px 4px 0' }, text: 'The code of the lead in Arka.' }))
+        p.lead && p.lead.code ? h('div', { class: 'field' }, h('label', { text: 'ST Green ID' }), h('div', { class: 'inp lg-ro', text: p.lead.code }), h('p', { class: 'hint', style: { padding: '5px 4px 0' }, text: 'Lead code from Arka.' }))
           : inp('id', 'ST Green ID', { ph: 'The lead code in Arka, for example AG1042' }),
         inp('inverter', 'Inverter location', { chips: ['Ground floor', 'First floor', 'Terrace'] }),
         inp('payment', 'Payment type', { chips: ['Cash', 'Bank transfer', 'EMI', 'Loan'] }),

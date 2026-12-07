@@ -27,7 +27,15 @@
     pause: () => { if (A.state.play) A.play(false); A.save(true).then(() => RP.arka.flush()); },
     resume: () => { if (RP.scene.ok) RP.scene.request(); RP.arka.resume(); },
     sharedImage: () => { takeShared(); },
+    // 6.1: Arka opened a lead or a plan here (suryax://lead/<id>, suryax://plan/<id>)
+    openLink: () => { takeLink(); },
   };
+  function takeLink() {
+    const n = root.RoofNative;
+    let url = '';
+    try { url = n && n.takeLink ? n.takeLink() : ''; } catch (e) { url = ''; }
+    if (url) RP.arka.open(url);
+  }
   root.addEventListener('visibilitychange', () => { if (document.hidden) root.RoofApp.pause(); });
   // the network back: the outbox goes to Arka; lost: Home says what waits
   root.addEventListener('online', () => { RP.arka.flush(); RP.arka.changed(); });
@@ -94,6 +102,7 @@
     if (q.get('demo')) await demo(q);
     else { await A.showHome(); if (q.get('newplan') && A.state.screen === 'home') A.newPlanSheet(); }
     RP.arka.start();
+    takeLink();
     takeShared();
     console.log('ROOFAPP ready ' + JSON.stringify(A.state.version || {}));
     // "drawn": the screen is up (for a plan, the 3D view has drawn a few times and nothing is being worked

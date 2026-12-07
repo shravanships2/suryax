@@ -11,11 +11,11 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.0.0** (7 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
-the Arka login and keeps its plans on Arka's leads (section 5, "Arka"). Next, as Bharat split the work on
-7 Dec (05:16): part 2, the Roof design card on Arka's lead page (in Arka's repository); part 3, SuryaX 6.1
-(the SuryaX folder on the phone that survives a reinstall, the video, the PDF and the video shared
-together). Section 12.
+Version now: **6.1.0** (7 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
+to the lead as a link (section 5, "Arka"). Of the three steps Bharat set on 7 Dec (05:16), steps 1 and 2 are
+built (6.0.0, build 103; 6.1.0 with Arka's request R95). Next: step 3, SuryaX 6.2 (the SuryaX folder on the
+phone that survives a reinstall, the video, the PDF and the video shared together). Section 12.
 
 ## 1. What it is
 
@@ -53,6 +53,13 @@ admin: he makes the accounts, nobody else.
   measured or given is marked as an assumption and listed under open points.
 - Staff are semi-trained: everything must work on a phone, with few taps, in simple words.
 - **App headings and labels are professional terms** (he rejected "Panels we fit"). No cute or filler lines.
+  7 Dec, 14:52: "use proper terms professionals terms all across the apps": Synced, Sync pending, Sync
+  failed, Linked lead, Select lead; not "Send to Arka", "Pick the lead", "Not sent" (section 9).
+- **What can happen by itself, happens by itself.** A button that asks the person to do the app's own work
+  ("Send to Arka now") reads as a fault: "shouldn't it happen automatically?". A status says what the app
+  did; a button shows only when something failed.
+- **Nobody changes their own password** (7 Dec, 14:52): only Shravan, the CEO, sets passwords, in Arka's
+  People. No app asks anyone to choose one.
 - Never make the 3D working window smaller. Keep the screens simple.
 - All measuring in mm, with feet shown beside. Structure widths in mm in every document.
 - Units a year and savings always carry an asterisk and a clear estimate note.
@@ -68,7 +75,7 @@ admin: he makes the accounts, nobody else.
 |---|---|
 | Source | GitHub **`shravanships2/suryax`**, branch `main` (private). Until 5.5.0 the code was in `shravanships2/ark`, branch `roof-planner`, folder `roof/`, now frozen. Arka, ST Green's CRM, is the `ark` repository: SuryaX's tables and functions in Arka's database are made there (`supabase/migrations`), by Arka's rules. |
 | Build | `.github/workflows/suryax.yml` (workflow "SuryaX"), runs on every push to `main` except Markdown, `docs/` and `design/`: engine tests, finger tests, Android build, release, emulator pictures. `ROOF_VERSION` in that file is the version. The build number is the run number plus 100 (Android updates only to a higher number; the last build from `ark` was 25). A commit message with `[skip ci]` builds nothing. Secrets of the repository: `ARKA_KEYSTORE_BASE64` and `ARKA_KEY_PASSWORD` (the ST Green signing key, the same as Arka's), and from 6.0 `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (Arka's database address and its publishable key, the same as Arka's build; `ARKA_SUPABASE_URL` and `ARKA_SUPABASE_ANON_KEY` are read too). Without all four nothing is released (a warning on the run says which). The build also tries the link first (the login server answers to the key, the SuryaX functions are in the database) and releases nothing if it fails: a wrong link would keep everyone out. This session cannot read the secrets: the run's warnings tell. |
-| Arka's side | The ark repository: `supabase/migrations/20261207100000_suryax_roof_plans.sql` (request R94 of Arka's log: the right `suryax.use`, the table `roof_plans`, the functions `suryax_me`, `suryax_leads`, `suryax_lead`, `roof_plan_save`, `roof_plan_get`, `roof_plans_mine`), described in Arka's `supabase/SCHEMA.md`, "SuryaX on the leads", tested in `supabase/tests/run.mjs`. Applied to `arka-test` on 7 Dec 2026 (Database workflow, run 47718856279). Arka has no live use yet: everything runs on `arka-test`. |
+| Arka's side | The ark repository: `supabase/migrations/20261207100000_suryax_roof_plans.sql` (request R94 of Arka's log: the right `suryax.use`, the table `roof_plans`, the functions `suryax_me`, `suryax_leads`, `suryax_lead`, `roof_plan_save`, `roof_plan_get`, `roof_plans_mine`), described in Arka's `supabase/SCHEMA.md`, "SuryaX on the leads", tested in `supabase/tests/run.mjs`. Applied to `arka-test` on 7 Dec 2026 (Database workflow, run 47718856279). Arka has no live use yet: everything runs on `arka-test`. Request R95 (7 Dec, 2:52 pm), `20261207150000_coordinator_and_roof_design.sql`: the role named Project Coordinator and its person Rajkumar; site access (the technical surveyor) in `suryax_leads` (`survey_at`), `suryax_lead` (`survey`, `works`), `roof_plan_save`, `roof_plan_get`, `roof_plans_mine`; the PDF's link (`roof_plan_pdf_ready`, `roof_plan_pdf_set`, columns `pdf_file`, `pdf_version`, `pdf_by`). The server function `drive` takes the PDF (`drive?action=roof_pdf&plan=<id>&version=<n>`, the PDF as the body) and gives it to Arka (`roof_pdf_get`); `staff-admin` makes standing passwords. Arka's app: `app/lib/modules/leads/roof_design.dart` (the Roof design section, the PDF page, `suryax://` links). |
 | Test build | Releases page of `suryax`, **SuryaX (phone): latest test build** (tag `test-latest`), file `suryax-android.apk`. Bharat downloads it there himself. Builds up to 5.5.0: the `ark` repository's release `roof-test-latest`. |
 | Emulator pictures | Branch `shots`, from the screens listed in `tools/screens.txt`. |
 | Design docs | `docs/arka-link-solution.md` (7 Dec 2026: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own; steps A and B built in 6.0, section 8 there), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). |
@@ -123,7 +130,8 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.4.0 | The name **SuryaX: Solar Roof Planner** (under the icon, on the PDF's credit, the release; not on the app's screens). The app icon redrawn in the Sunlit finish. The ST Green logo on Home and at the head of every PDF page. The design PDF reworked: page 2 with every row of SolarSquare's page and numbered additional notes, true plan top views, "Structure layout plan", plain signature boxes, the credit on page 1 only, no tag line, nothing repeated on every page. Settings in six parts; the approval page in the PDF, as a separate PDF or left out; the additional notes edited as a list. Top is a flat plan. Floors to G+5. 6 kW of 600 W and up on one 5 kW set. Empty places in the middle of the front row by default. |
 | 5.5.0 | **App settings** apart from the plan: on Home only, in seven parts, Company first, with the company's own logo (a picture from the phone); a plan holds only its Project details (the Share tab and the plan menu have no settings). Page 2 of the PDF as SolarSquare's page: boxed tables with their row names (ST Green Id in place of SolarSquare Id), the charges under "In Rupees/-", "Additional Note" with SolarSquare's points 1, 3 and 5 word for word as the default, the cable table. The 5.4 icon approved. |
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
-| 6.0.0 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first, Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
+| 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
+| 6.1.0 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
 
 ## 5. The app, feature by feature
 
@@ -133,41 +141,58 @@ replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every ch
 ### Arka (6.0, `arka.js`)
 - **Log in** (a screen of its own before Home): phone number and password of the person's Arka login
   (`<phone>@staff.stgreenenergy.in`, as Arka). Only a login whose person has **Use SuryaX** switched on in
-  Arka (People, the person, the right `suryax.use`) gets in; others are told why. A temporary password
-  (made by Shravan) is changed first: **Choose your password** (at least 8 characters; it is also the
-  Arka password). **Forgot password?** sends Arka's request to Shravan (`ask_password_reset`). The login
+  Arka (People, the person, the right `suryax.use`) gets in; others are told why. The password is the one
+  Shravan set in Arka's People: nobody chooses or changes their own (6.1; the Choose your password form of
+  6.0 is gone, and a login marked temporary just logs in). **Forgot password?** sends Arka's request to
+  Shravan (`ask_password_reset`), button Send request. The login
   stays on the phone: the app works on a roof with no network. Each start and every return to the app
   (at most every 10 minutes) checks the login; switched off in Arka, the app goes back to the login
   screen with the reason, and the plans stay on the phone. **Log out** is in App settings.
-- **New plan** first lists the person's leads in Arka (**today's visits first**, with the visit time;
-  search by code, name or phone). The list, and the facts of today's visits, are kept on the phone, so a
+- **New plan** first lists the person's leads in Arka (sheet **Select lead**; **today's visits first**,
+  with the visit time, then the technical surveys asked of the person, tag "Survey" with the time or the
+  day (6.1: the Project Coordinator's leads come this way, by site access); search by code, name or phone). The list, and the facts of today's visits, are kept on the phone, so a
   lead can be picked with no network ("Your leads as on ..."). A lead that already has plans in Arka
   offers them first ("Open the plan saved ..."), then **Make a new plan**. The New plan form is filled
   from the lead: name, mobile, address, floors (Arka's floors read as storeys: 3 is G+2), and its newest
   requirement: the panel model when one of the Panel models has the requirement's make and watt, then
   the number of panels it offers (8 × 620 W stays 8 panels, not 5 kW worked out again), else its kW;
-  and the steel (hot dip or ZAM). **Start without a lead** stays possible (a quick check):
+  and the steel (hot dip or ZAM). **Continue without a lead** stays possible (a quick check):
   such a plan stays on the phone only until it is linked.
+- **Opened from Arka** (6.1, `K.open`): Arka's lead page and its technical survey screen open
+  `suryax://plan/<plan id>` (the plan opens; brought from Arka when this phone does not have it) or
+  `suryax://lead/<lead id>` (the lead's saved plan is offered, else New plan with the lead's details filled
+  in; a plan of that lead still only on this phone opens, so no second plan is made). The Android shell
+  takes only these two forms (`MainActivity.takeLink`), hands the link over once (`RoofNative.takeLink`),
+  and before the login the link waits for it.
 - The plan carries its lead (`plan.lead`): the **ST Green ID** is the lead code (page 1 and 2 of the
   PDF; Project details shows it, not typed). Prepared by is the person logged in.
-- **Keeping it in Arka**: every save on the phone puts a plan on a lead in the outbox; it goes to Arka
+- **Sync** (automatic; nobody sends anything): every save on the phone puts a plan on a lead in the outbox; it goes to Arka
   at most 15 seconds after the first change, at once when the plan is left (Home), when the app goes to
   the background, when the network comes back, and every minute while something waits. The plan on the
   screen goes once its panels are placed and its shade counted (so the summary is whole). A new
   version is made only by a change to the plan: not by opening it, not by the sun's hour on the screen.
-  With no network it waits: Home says "1 plan waits for the network" and the plan's tag is **Not sent**.
+  With no network it waits: Home says "1 plan pending sync. It syncs automatically when the phone is
+  online." and the plan's tag is **Sync pending**.
 - **Two phones**: a save from an older version is refused by Arka (`stale_version`); nothing is
   overwritten. This phone's work becomes a second plan on the same lead (the plan on the screen takes
   the new id), and the other phone's plan comes back under its own id. A message says so.
-- **Refused** (not this person's lead any more, too big): the plan stays on the phone, tag **Not saved
-  in Arka**, Home says so, the plan's menu says why and offers **Send to Arka again**.
-- **Plans in Arka** (Home, Menu; and on an empty Home, **Bring my plans from Arka**): the plans of the
-  person's leads, "On this phone" or "Newer in Arka"; a tap brings one and opens it, **Bring all** brings
-  the rest (after a reinstall or on a new phone).
-- **Lead in Arka** (the plan's menu): the lead, where the plan stands ("Saved in Arka, version 3, ..."),
-  Send to Arka now, Change the lead (a plan already in Arka on another lead stays there; this phone's
-  plan goes to the new lead as a plan of its own). On Home a plan with no lead has the tag **No lead**
-  and its menu **Link to a lead in Arka**.
+- **Refused** (not this person's lead any more, too big): the plan stays on the phone, tag **Sync
+  failed**, Home says so, the plan's menu says why and offers **Retry sync** (the only time a sync button
+  shows).
+- **Plans in Arka** (Home, Menu; and on an empty Home, **Restore plans from Arka**): the plans of the
+  person's leads, "On this phone" or "Update available"; a tap brings one and opens it, **Download all**
+  brings the rest (after a reinstall or on a new phone).
+- **Linked lead** (the plan's menu, "Linked lead: AG1042"): the lead with the sync's status ("Synced with
+  Arka. Version 3, ...", "Sync pending. It syncs automatically.", "Sync failed: ..."), the **Design PDF**'s
+  status, and Change lead (a plan already in Arka on another lead stays there; this phone's plan goes to
+  the new lead as a plan of its own). No Send button (Bharat, 7 Dec: "shouldn't it happen automatically?").
+  On Home a plan with no lead has the tag **Not linked** and its menu **Link to lead**.
+- **The design PDF on the lead** (6.1, option A of 7 Dec): Share PDF also hands the PDF to `K.pdfShared`.
+  It waits on the phone (`arka.pdf.<plan id>`) until the plan itself is synced, then goes to Arka's
+  `drive` function, which keeps one PDF per plan in Google Drive (folder "Roof designs", private to the
+  Drive account) and writes its link on the plan; a later share replaces the file. Arka's lead page opens
+  it inside Arka. With no network it uploads later by itself. When Google Drive is not connected in Arka
+  the PDF is dropped and Linked lead says why. A video is never uploaded.
 - Deleting a plan deletes it on the phone only; the question says whether Arka keeps it.
 - Without Arka's address in the build (a computer, the tests) none of this shows and the app opens
   without a login, as in 5.5 (App settings then keep "Your name").
@@ -462,12 +487,14 @@ Fit check, margin, set, joined, Panel models, Equipment, Clearances, overhang, A
 Rotate 180°, Existing panels, House facing, Per wall, Projection, Column positions, Design PDF, Project
 details, Empty places on a set, Panels and structure, Placing the panels, Additional notes, Notes and
 approval page, Structure layout plan, Design done by, Client signature, Share the approval sheet, App
-settings, Company, ST Green ID. 6.0: Log in, Choose your password, Forgot password?, Pick the lead, Lead
-in Arka, Plans in Arka, Start without a lead, Not sent, Not saved in Arka, Send to Arka now, Use SuryaX
-(the right in Arka). On page 2 SolarSquare's own row names (Client Name, Overhang Possibility,
+settings, Company, ST Green ID. 6.1 (professional terms, 7 Dec): Log in, Forgot password?, Send request,
+Select lead, Continue without a lead, Linked lead, Link to lead, Change lead, Synced with Arka, Sync
+pending, Sync failed, Retry sync, Not linked, Plans in Arka, Restore plans from Arka, Download all, Update
+available, Design PDF, Use SuryaX (the right in Arka), Project Coordinator (Rajkumar's role). On page 2 SolarSquare's own row names (Client Name, Overhang Possibility,
 Additional Note and the rest). For the Arka link: Requirement, Quote, Roof design, Order (printed as the
 PO), Order specification, Order revision, Job. Not: what fits, play, table size, panels we fit, glass,
-place again, leave out, their panels, TSM view, Settings inside a plan.
+place again, leave out, their panels, TSM view, Settings inside a plan; and not the 6.0 words Pick the lead,
+Lead in Arka, Send to Arka now, Not sent, Not saved in Arka, Bring, Choose your password.
 
 ## 10. Decisions
 
@@ -524,6 +551,14 @@ place again, leave out, their panels, TSM view, Settings inside a plan.
 | 7 Dec, 05:10 | A link to view the PDF from Arka "without taking space or extra cost": proposed A (the PDF in ST Green's Google Drive through Arka's Drive connection, the link on the lead) or B (Open in SuryaX only). **His answer is awaited** ("A" or "A later"). |
 | 7 Dec, 05:12 | The video: SuryaX does not make one yet; proposed for 6.1, saved on the phone only, made again from the plan any time, shared with the PDF. |
 | 7 Dec, 05:16 | "split all the work ... don't make more than 3 splits": 1, the plans on the lead (Arka's database and SuryaX 6.0: login, leads, the outbox); 2, the Arka app's Roof design card on the lead page with Open in SuryaX (and the Drive PDF link if "A"); 3, SuryaX 6.1: the SuryaX folder that survives a reinstall, the MP4 video, the PDF and the video shared together. Part 1 is 6.0. |
+| 7 Dec, 14:52 | The three choices of 6.0: floors as storeys "okay looks fine"; "Start without a lead" "okay good". The secrets are added (6.0.0 released as build 103). |
+| 7 Dec, 14:52 | **"A"**: the shared design PDF is kept in Google Drive through Arka and linked on the lead. On Arka's lead page "keep the button as secondary coz primary is opening the pdf directly in the app": a tap opens the PDF in Arka, the SuryaX button is the second action. "smartly put the suryax button or pdf in lead details very smart ui without cluttering": one Roof design row, first on the lead's Details tab, shown only when there is a plan or SuryaX to open. |
+| 7 Dec, 14:52 | "the employees can't change password by themselves only shravan ceo can change": no Choose your password in SuryaX or Arka; Arka's `staff-admin` makes standing passwords; Change password shows only to whoever manages people. |
+| 7 Dec, 14:52 | "use proper terms professionals terms all across the apps": the words of section 9 (6.1). |
+| 7 Dec, 14:52 | "instead of saurav we have Rajkumar and in short Raj he is project coordinator ... put project coordinator as his role": Arka's role `installation_lead` is named Project Coordinator, its person Rajkumar (technical surveys with the roof plan, AMC, the installation's quality); he has Use SuryaX. A telecaller or a sales executive asks him for a technical survey from the lead (this was in Arka since Build 16); he opens SuryaX from the survey or the lead with the customer's details filled in. His login is made by Shravan in Arka's People (a password is never made in a chat or in code). |
+| 7 Dec, 14:52 | "wtf is lead in arka send to arka now ?? shouldn't it happen automatically?": it always was automatic; the button and the words said otherwise. The sheet is Linked lead with a status; a button only after a refusal (Retry sync). |
+| 7 Dec, 14:52 | "dont push the video on the cloud just export it on the phone and we can send that video from suryax directly": the video (step 3) stays on the phone and is shared from SuryaX. |
+| 7 Dec, 14:52 | His question, "should we do the same visit trip thign for rajkumar too": answered yes in the reply; Arka's technical survey already has Start the trip and I have reached with the site's pin (Build 16). Not asked to build anything more. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
 
@@ -588,8 +623,8 @@ place again, leave out, their panels, TSM view, Settings inside a plan.
     carries them ("no repeated info").
 26. (6.0) Arka's `floors` of a lead is read as storeys: 3 floors is G+2. If Arka means floors above the
     ground floor, New plan picks one storey too few (the chip shows it and can be changed).
-27. (6.0) A plan without a lead is still allowed (Start without a lead): the solution's decision 7
-    default. It stays on the phone only until linked. He has not said yes or no to it.
+27. (6.0) A plan without a lead is still allowed (Continue without a lead). It stays on the phone only
+    until linked. He said "okay good" (7 Dec, 14:52).
 28. (6.0) Two phones on one plan: the later save is kept as a second plan on the lead, never merged
     (Claude's rule: nothing is ever overwritten). Change the lead of a plan already in Arka: the copy on
     the first lead stays there (Arka has no delete or move for a plan yet).
@@ -597,28 +632,41 @@ place again, leave out, their panels, TSM view, Settings inside a plan.
     outbox for the person who made it.
 30. (6.0) The company's settings (logo, notes, panel models, kit) are still per phone: `settings.suryax`
     in Arka (the solution's step A) is not built.
-31. (6.0) The migration gave Use SuryaX to the people with People and roles (Shravan); everyone else is
-    switched on by him, person by person.
+31. (6.0) The migration gave Use SuryaX to the people with People and roles (Shravan); R95 gave it to the
+    Project Coordinator (Rajkumar); everyone else is switched on by him, person by person.
 32. (6.0) The panel of a lead's requirement is taken only when one of the Panel models has its make and
     watt (Waaree 620 is the G12R), and then its number of panels is the target (Claude's choice: the
     design holds what the quote offered); else the default panel and the requirement's kW. Arka's
     structure "gi", the mounting and the height are not read.
 
+33. (6.1) **The PDF link needs Arka's Google Drive connection**, which is not made yet (four secrets in the
+    `ark` repository, `docs/ACCOUNTS.md`, section 7, his to do). Until then Share PDF works as before and
+    Linked lead says "Link not saved: Google Drive is not connected in Arka yet".
+34. (6.1) The PDF in Drive is private to the Drive account; Arka reads it through its server for whoever
+    sees the lead (Claude's choice: a customer's document gets no public link). Only the newest PDF of a
+    plan is kept.
+35. (6.1) Rajkumar's name in Arka is "Rajkumar" (he said "in short Raj"): the name prints as Prepared by.
+    Shravan can change it in People. His phone number is not known here: his login waits for it.
+36. (6.1) Arka's role key stays `installation_lead` (its Jobs rules use it); only its name changed.
+37. (6.1) Opening from Arka needs Use SuryaX on the person and SuryaX 6.1 on the same phone; Arka on
+    Windows shows no SuryaX button. Not tried on a real phone from here: the finger tests call `K.open`.
+38. (6.1) "Ask Shravan" stays in the login help (as in Arka): he is the one admin. To sell the app later
+    these lines become "your administrator".
+39. (6.1) "Professional terms all across the apps" is done for the 6.0 and 6.1 screens of SuryaX and for
+    what R95 touched in Arka. A full reading of every older screen of both apps is not done.
+
 ## 12. Not built yet, in the order planned
 
-Waiting for Bharat first: "A" or "A later" for the PDF link (section 10, 7 Dec 05:10); his test of 6.0
-(the logins: Arka, People, the person, Use SuryaX); Offering type (open point 10); a photo of today's paper
-PO.
+Waiting for Bharat first: the Google Drive connection of Arka (open point 33); Rajkumar's phone number
+and login (Arka, People); his test of 6.1 with Arka's new build (Arka's `docs/testing-notes.md`, "Roof
+design and the Project Coordinator: what to test"); Offering type (open point 10); a photo of today's paper PO.
 
-His three parts (7 Dec 05:16). Part 1 is built (Arka's database, SuryaX 6.0).
-- **Part 2, the Arka app** (ark repository, Arka's rules: a check branch, boards and screenshot tests):
-  a **Roof design** card on the lead page (the newest plan's summary: kWp, panels, structure, fits or
-  overhang, version, who and when, live), **Open in SuryaX** (a `suryax://plan/<id>` link: SuryaX's
-  MainActivity takes it and opens or brings the plan), and the PDF link of option A if he says so.
-- **Part 3, SuryaX 6.1**: the folder **SuryaX** on the phone (Plans, PDF, Videos) that an uninstall
+His three steps (7 Dec 05:16). Steps 1 and 2 are built: Arka's database and SuryaX 6.0; Arka's Roof design
+row, the Project Coordinator, the PDF link and SuryaX 6.1.
+- **Step 3, SuryaX 6.2** (the last of the three): the folder **SuryaX** on the phone (Plans, PDF, Videos) that an uninstall
   leaves and a reinstall finds again (Android's all-files access on 11 and later, asked once); the plan
   files, PDFs and videos kept there; the **video** (MP4 from the 3D view: a turn round the house and the
-  day's sun) made again from the plan any time; the PDF and the video shared together.
+  day's sun) made again from the plan any time, never uploaded; the PDF and the video shared together.
 - Then **D, the Order (PO)** and its revisions (`docs/arka-link-solution.md`), after his photo of the
   paper PO and his word on Jobs (on hold in Arka).
 1. Site pack for the team: marking sheet at a larger scale, material list (the count already equals the invoices).
@@ -684,4 +732,12 @@ His three parts (7 Dec 05:16). Part 1 is built (Arka's database, SuryaX 6.0).
   build machine the timer can come before the finger's first moves, and a quick slide of the flat plan
   was once taken for a hold (the camera flow failed on the build machine, not on a PC). The finger
   tests take `FINGERS_SLOW=4` to run the page four times slower.
+- (6.1) Arka's `drive` function answers the browser's preflight (CORS): SuryaX is a web view, and a
+  server function, unlike the database's own addresses, must send those headers itself.
+- (6.1) A link from Arka is taken only as `suryax://(lead|plan)/<id>`, checked in Java and again in
+  `K.open`; anything else is dropped. Before the login it waits in `pendingLink`.
+- (6.1) The login screen's DOM stays in the page, hidden: a test asks `#login` is hidden, not that its
+  fields are gone.
+- (6.1) In Postgres a regular expression's repeat count stops at 255 (`{8,400}` fails at run time): met in
+  Arka's `roof_plan_pdf_set`.
 - The session's GitHub access reaches only the repositories attached to it and cannot create one.

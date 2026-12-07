@@ -78,8 +78,8 @@
     const note = RP.arka.homeNote();
     if (note) body.appendChild(note);
     if (!list.length) {
-      body.appendChild(h('div', { class: 'empty' }, h('b', { text: 'No plans on this phone yet' }), on ? 'Pick the lead, then make the plan at the site. Each plan is kept on this phone and on its lead in Arka.' : 'Make a plan at the site: the house as blocks, the neighbours around it, the panels on top. Everything stays on this phone until you share it.'));
-      if (on) body.appendChild(h('div', { class: 'pad', style: { marginTop: '18px' } }, h('button', { class: 'bt tn bl', onclick: () => RP.arka.plansSheet() }, ic('cloud', 20), 'Bring my plans from Arka')));
+      body.appendChild(h('div', { class: 'empty' }, h('b', { text: 'No plans on this phone yet' }), on ? 'Select a lead, then build the plan at the site. Every plan is saved on this phone and synced to its lead in Arka automatically.' : 'Make a plan at the site: the house as blocks, the neighbours around it, the panels on top. Everything stays on this phone until you share it.'));
+      if (on) body.appendChild(h('div', { class: 'pad', style: { marginTop: '18px' } }, h('button', { class: 'bt tn bl', onclick: () => RP.arka.plansSheet() }, ic('cloud', 20), 'Restore plans from Arka')));
       return;
     }
     body.appendChild(h('div', { class: 'lbl', text: 'Plans on this phone' }));
@@ -97,16 +97,16 @@
   };
   function planRowMenu(r) {
     const on = RP.arka.on(), why = RP.arka.rowErr(r.id);
-    pick({ title: r.customer || 'This plan', sub: why ? 'Not saved in Arka: ' + why + '.' : null, options: [
+    pick({ title: r.customer || 'This plan', sub: why ? 'Sync failed: ' + why + '.' : null, options: [
       { label: 'Open', icon: 'chev', value: 'open' },
-      on && !r.lead ? { label: 'Link to a lead in Arka', icon: 'link', value: 'link' } : null,
-      on && why ? { label: 'Send to Arka again', icon: 'cloud', value: 'retry' } : null,
+      on && !r.lead ? { label: 'Link to lead', icon: 'link', value: 'link' } : null,
+      on && why ? { label: 'Retry sync', icon: 'cloud', value: 'retry' } : null,
       { label: 'Make a copy', icon: 'copy', value: 'copy' },
       { label: 'Share the plan file', icon: 'file', value: 'file' },
       { label: 'Delete', icon: 'trash', value: 'del', danger: true },
     ].filter(Boolean), onPick: async (v) => {
       if (v === 'open') A.openPlan(r.id);
-      if (v === 'link') { await A.openPlan(r.id); RP.arka.pickLead({ title: 'Pick the lead', onPick: (l) => RP.arka.link(l) }); }
+      if (v === 'link') { await A.openPlan(r.id); RP.arka.pickLead({ title: 'Select lead', onPick: (l) => RP.arka.link(l) }); }
       if (v === 'retry') RP.arka.retry(r.id);
       if (v === 'copy') { const p = await RP.store.loadPlan(r.id); p.id = PL.newPlan(A.S).id; p.site.customer = (p.site.customer || 'Plan') + ' (copy)'; p.updated = new Date().toISOString(); await RP.store.savePlan(p); await RP.arka.saved(p); A.showHome(); }
       if (v === 'file') { const p = await RP.store.loadPlan(r.id); RP.share.planFile(p); }
@@ -125,7 +125,7 @@
     if (RP.arka.on() && !o.lead && !o.free) return RP.arka.newPlan();
     const L = o.lead || null, pre = L ? RP.arka.form(L) : {};
     const f = { customer: pre.customer || '', mobile: pre.mobile || '', address: pre.address || '', l: 9000, w: 12000, floors: pre.floors || 2, faces: null, kw: pre.kw || null };
-    const s = sheet({ title: 'New plan', sub: L ? 'For the lead ' + (L.code || '') + ' in Arka. The house starts as one block.' : 'The house starts as one block. Shape it and add the rest on the site.', tall: true, content: (api) => {
+    const s = sheet({ title: 'New plan', sub: L ? 'For lead ' + (L.code || '') + '. The house starts as one block.' : 'The house starts as one block. Shape it and add the rest on the site.', tall: true, content: (api) => {
       const inp = (key, label, type, ph) => h('div', { class: 'field' }, h('label', { text: label }), h('input', { class: 'inp', type: type || 'text', placeholder: ph || '', value: f[key], oninput: (e) => { f[key] = e.target.value; } }));
       const size = h('div', { class: 'wg two' });
       const drawSize = () => {
@@ -142,7 +142,7 @@
       drawFc();
       return [
         L ? h('div', { class: 'g', style: { marginBottom: '14px' } }, h('div', { class: 'c', data: { lead: L.code || '' } }, h('span', { class: 'it soft', html: icon('user', 18) }),
-          h('div', { class: 'm' }, h('div', { class: 't', text: [L.code, L.name].filter(Boolean).join(' · ') }), h('div', { class: 's', text: 'Lead in Arka' + (pre.asked ? ', ' + pre.asked + ' asked' : '') })),
+          h('div', { class: 'm' }, h('div', { class: 't', text: [L.code, L.name].filter(Boolean).join(' · ') }), h('div', { class: 's', text: pre.asked ? 'Requirement: ' + pre.asked : 'Lead from Arka' })),
           h('button', { class: 'bt pl', text: 'Change', onclick: () => { api.close(); RP.arka.newPlan(); } }))) : null,
         inp('customer', 'Customer name', 'text', 'Name'),
         inp('mobile', 'Mobile', 'tel', '10 digits'),

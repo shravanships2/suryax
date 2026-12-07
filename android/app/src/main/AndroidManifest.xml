@@ -45,6 +45,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
+            <!-- Arka opens a lead or a plan here (6.1): suryax://lead/<lead id>, suryax://plan/<plan id> -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="suryax" />
+            </intent-filter>
         </activity>
 
         <!-- files the app shares (a picture, a plan file) are handed to other apps through this -->

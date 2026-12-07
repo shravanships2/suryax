@@ -104,9 +104,9 @@
   function who() {
     const S = A.S, X = RP.arka, me = X.me();
     if (X.configured) return h('div', { class: 'g' }, h('div', { class: 'c', data: { part: 'account' } }, h('span', { class: 'it soft', html: icon('user', 18) }),
-      h('div', { class: 'm' }, h('div', { class: 't', text: me ? me.name || me.phone : 'Not logged in' }), h('div', { class: 's', text: me ? 'Logged in with ' + me.phone + '. Printed as Prepared by on your new plans.' : '' })),
+      h('div', { class: 'm' }, h('div', { class: 't', text: me ? me.name || me.phone : 'Not logged in' }), h('div', { class: 's', text: me ? 'Logged in as ' + me.phone + '. Shown as Prepared by on new plans.' : '' })),
       me ? h('button', { class: 'bt sm gy', text: 'Log out', onclick: async () => {
-        if (await confirm({ title: 'Log out?', text: 'The plans stay on this phone. Changes not yet in Arka go when you log in again.', yes: 'Log out' })) X.logout();
+        if (await confirm({ title: 'Log out?', text: 'Plans stay on this phone. Unsynced changes sync when you log in again.', yes: 'Log out' })) X.logout();
       } }) : null));
     return h('div', { class: 'g' }, h('div', { class: 'field', style: { margin: '10px 12px' } },
       h('label', { text: 'Your name' }),
@@ -184,7 +184,7 @@
   H.planMenu = function () {
     const lead = A.state.plan.lead;
     pick({ title: A.state.plan.site.customer || 'This plan', options: [
-      RP.arka.on() ? { label: lead ? 'Lead in Arka, ' + lead.code : 'Link to a lead in Arka', icon: 'link', value: 'a' } : null,
+      RP.arka.on() ? { label: lead ? 'Linked lead: ' + lead.code : 'Link to lead', icon: 'link', value: 'a' } : null,
       { label: 'Customer', icon: 'user', value: 'c' }, { label: 'Check list', icon: 'list', value: 'k' },
       { label: 'Design document (PDF)', icon: 'file', value: 'o' }, { label: 'How to use', icon: 'info', value: 'g' },
       { label: 'Picture of the view', icon: 'image', value: 'p' }, { label: 'Plan file', icon: 'file', value: 'f' },

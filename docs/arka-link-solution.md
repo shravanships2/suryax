@@ -6,8 +6,11 @@ database has `roof_plans` and the SuryaX functions (ark repository, migration
 makes plans for leads and keeps them in Arka with an outbox. His answers changed four points of this plan:
 the app opens only with an Arka login that has Use SuryaX (section 5); Arka keeps the plan only, no PDF,
 for now (section 3); no organisations; the company settings in Arka (`settings.suryax`) are not built.
-Still to come: part 2 (the Roof design card in Arka), part 3 (SuryaX 6.1: the folder, the video), step D
-(the Order). `CLAUDE.md`, sections 5 and 12, has the detail.
+Step C is built too (7 Dec, Arka's request R95 and SuryaX 6.1): the Roof design row on Arka's lead page, opening
+SuryaX from Arka, the shared PDF kept in Google Drive with its link on the plan (his "A"), the technical surveyor
+(the Project Coordinator) saving plans on the leads he surveys, and passwords set only by Shravan. Still to come:
+step 3 of his three (SuryaX 6.2: the folder, the video), then step D (the Order). `CLAUDE.md`, sections 5 and 12,
+has the detail.
 
 A solution, written before the build. Bharat asked on 7 Dec 2026 (3:43 am) for the ST Green ID to come from the
 lead in Arka, for every plan to be kept in Arka's database and on the phone, for the files to survive a

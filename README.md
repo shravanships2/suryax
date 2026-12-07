@@ -11,7 +11,9 @@ From version 6.0 it logs in with the person's Arka login (only a login with Use 
 Arka opens it), makes each plan for a lead of Arka, and keeps every plan on the phone and on its lead in
 Arka's database. Arka (ST Green's CRM) is the repository `shravanships2/ark`: SuryaX's tables and
 functions in Arka's database are made there (`supabase/migrations/20261207100000_suryax_roof_plans.sql`).
-The two apps share the look, the signing key and the database.
+The two apps share the look, the signing key and the database. Since 6.1 Arka's lead page opens SuryaX on a lead
+or a plan (`suryax://lead/<id>`, `suryax://plan/<id>`), and a shared design PDF goes through Arka's `drive`
+function to Google Drive, its link onto the plan.
 
 The solution this version builds is in `docs/blocks-solution.md` (Bharat's yes on 2 Dec 2026).
 Version 5.1 adds the prefabricated kit, the panels by size, Draw, walls of their own height and chajjas:

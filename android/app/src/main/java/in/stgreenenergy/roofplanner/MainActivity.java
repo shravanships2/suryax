@@ -60,12 +60,15 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingPermission;
     private volatile String sharedImage = "";
+    // a lead or a plan Arka asked to open (suryax://lead/<id>, suryax://plan/<id>), until the page takes it
+    private volatile String openLink = "";
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         buildWeb();
         takeIntent(getIntent());
+        takeLink(getIntent());
         // a check run can open a page by name: adb shell am start ... --es path "index.html?demo=1"
         String path = getIntent() != null ? getIntent().getStringExtra("path") : null;
         if (path == null || !path.matches("[A-Za-z0-9_.?=&%-]+")) path = "index.html";
@@ -287,6 +290,18 @@ public class MainActivity extends Activity {
         if (takeIntent(intent) && web != null) {
             web.evaluateJavascript("window.RoofApp&&RoofApp.sharedImage&&RoofApp.sharedImage()", null);
         }
+        if (takeLink(intent) && web != null) {
+            web.evaluateJavascript("window.RoofApp&&RoofApp.openLink&&RoofApp.openLink()", null);
+        }
+    }
+
+    /** A link from Arka: only suryax://lead/<id> and suryax://plan/<id>, an id of letters, digits, _ and -. */
+    private boolean takeLink(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return false;
+        String link = intent.getData().toString();
+        if (link == null || !link.matches("suryax://(lead|plan)/[A-Za-z0-9_-]{4,80}/?")) return false;
+        openLink = link;
+        return true;
     }
 
     private boolean takeIntent(Intent intent) {
@@ -459,6 +474,14 @@ public class MainActivity extends Activity {
                     openExternal(url);
                 }
             });
+        }
+
+        /** The lead or plan Arka asked to open, once; empty when there is none. */
+        @JavascriptInterface
+        public String takeLink() {
+            String s = openLink;
+            openLink = "";
+            return s;
         }
 
         /** The address of a picture another app shared to this one, once; empty when there is none. */
