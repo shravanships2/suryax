@@ -11,7 +11,7 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.3.2** (8 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.3.3** (8 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
 to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
@@ -28,7 +28,10 @@ roof, raised by an arrow and listed; the menus of Home and of a plan; worked exa
 not saved, Back to where they came from, Save as a new plan; generation as SolarSquare works it out (1,310
 units per kW a year for Uttar Pradesh, month by month, in the app always and on page 10 when App settings
 says so); the floor height of the plan and of one building; the tolerance line on page 5; the video's new
-last card (section 5, 6, 7). What comes after is in section 12.
+last card (section 5, 6, 7). 6.3.3 answers his question of 8 Dec (09:56), whether the 300 mm civil block
+is added to the 1,800 and 2,400 columns: it always was, in every height of the app; page 8 of the PDF now
+shows it (section 7). Music for the video is proposed, not built (section 12). What comes after is in
+section 12.
 
 ## 1. What it is
 
@@ -105,7 +108,7 @@ English only, plain and short.
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
 node --test test/*.test.js      # engine tests (87)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 15 minutes (247 checks)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 15 minutes (248 checks)
 node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 rest picture late arka phone
 ```
 
@@ -151,6 +154,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.3.3, build 111 | **The civil block on page 8** (his question of 8 Dec, 09:56): the block was always counted (column tops 2,105 and 2,705 above the roof, panels 1,987 to 3,025 with the 580 W panel; without a block 1,687 to 2,725); the side drawing now shows the block's height, the column's length along it and the column's top from the roof. |
 | 6.3.2, build 110 | **The designs of 8 Dec** (his yes at 00:33): existing panels stand on whatever roof is under the finger (a neighbour's roof, its mumty, our roof), an arrow raises or lowers the whole set, they are listed in the Solar tab and under Around, their card says where they stand, on our roof they take their space (our tables cannot stand over them) and page 5 lists them; the plan's menu (the outputs as tiles, the plan's rows with their state, Make a copy, Delete apart) and Home's menu (Plans, Learn, App settings; Check this phone moved to App settings, This phone); worked examples and the sample site open unsaved, Back returns to where they were opened, Save as a new plan, the old copies cleared once; generation as SolarSquare (1,310 units per kW a year for Uttar Pradesh, their month shape, our tilt, facing and shade month by month), a Generation sheet from the units, the months on page 10 as a setting; the floor height of the plan (Build tray) and of one building (Height pad: six short chips and one line); the tolerance line on page 5 (±300 mm, a setting); the video's last card redesigned with the shade line. |
 | 6.3.1, build 109 | **His next message** (7 Dec, 22:17): a sheet of options (Parapet, Chajja, the Structure, the Panel's custom size, the legs of a site-cut table) stays open under the number pad of a row and comes back with the new value, Back too (the app went one step too far back, to the card); a balcony slid onto the wall of another building (a neighbour), its floor any floor of its building; a chajja by its Floor and its Height above that floor; the worker figure 1,676 mm (5 ft 6 in) everywhere; the design PDF: the tables shown larger on the Structure layout plan with a key plan, the column distances only from walls the table stands in front of (an L-shaped roof printed a minus), roof items only on page 5, their numbers clear of each other, only what rises above the roof lettered on page 6, no worker in the plans of pages 3 and 10, one asterisk on the units, no shade line repeated under Design checks. |
 | 6.3.0, build 108 | **His test of 6.2 on the phone** (7 Dec, 20:13): Add or remove panels, with a + on every empty place and the count on the card (the empty place of a set can be moved); the table card laid out for a phone (the set picked from a full-width row, two cells a line, nothing cut at the edge); every tray wraps instead of scrolling sideways (a half-shown chip read as an empty white button); no empty message pill; a balcony and a chajja hang on the outside of a wall and slide along the walls; things around the house set down on free ground in sight; a hoarding stands on legs, counted for the shade; a thin pole picked by a touch beside it, with a move handle; handles kept on the screen; the 3D view: no wobble in a pinch, a glide after a flick, zoom limits, a tap on the Turn pad turns a quarter, the gestures in How to use; Back twice to leave a plan; the side edges of the view kept from the phone's Back gesture; the plan open when the phone closed the app opens again. |
@@ -680,7 +684,13 @@ Modelled on SolarSquare's 3D design document in what it shows, in our own design
    tables in green, the part shown in a dashed box) in a corner where it covers no column or dimension.
    Column names have a white edge. The two walls are ones the table stands in front of (section 6).
 8. **Side view** (two 3D views and one frame to scale with every height, a worker 1,676 mm (5 ft 6 in) tall
-   under the panels).
+   under the panels). 6.3.3: each civil block carries its height (300), each column its own length along
+   it in white ("Column 1,800", "Column 2,400"), and each column's top is dimensioned from the roof on its
+   outer side (2,105 and 2,705 with a 300 block: block, base plate 5, column). The caption says so. Before,
+   "1,800" and "2,400" written beside the columns read as heights and the block looked left out (Bharat,
+   8 Dec 09:56). The panel edges (1,987 and 3,025 with the 580 W panel) are unchanged: the low edge is
+   below the front column's top because the glass runs 940 in front of it, down the slope.
+   `marks.tops` and `marks.block` for the tests.
 9. **Structure colour coding** (steel by colour, sections and lengths).
 10. **Sun and shade** (true plans of 21 December at 9, 12 and 3, no worker; sun score; units* with the full
     note; design checks, without the shade line already in the table above them). 6.3.2: **Generation,
@@ -844,6 +854,7 @@ Remove panels, Set (places), Size (of a round block), Lift (of a hoarding, a bal
 | 7 Dec, 17:28 | "i wanna have that solar sqaure site assement form printed for my technical guy so yeah gimme solution for this": a printed two page form for the Project Coordinator, in the PO's look, with SolarSquare's rows in ST Green's words; the solution was given in the reply, the form is not drawn yet. It stays paper (5 Dec: no site assessment form in the app). |
 | 7 Dec, 23:45 and 23:48 | Existing panels, from his test of 6.3.1: on a neighbour's mumty "they are goind inside the neigbour house ... not coming on top of it", "i wannd adjust it's heigh", "this system does not show up in the list ... how we distinguish which one is which???", "don't make it complicted first show me the solution. don't code yet"; then "the existing panels can also be on our roof also is that possible ?". Solution given, not built: existing panels stand on whatever roof is under the finger (a neighbour's roof, its mumty, our roof); an up and down arrow on the view raises or lowers the whole set; a list of them in the Solar tab and in Build under Around ("Existing 1", its building and roof, its size; a tap picks it and turns the view to it); the card head "Existing panels 1" with "On the mumty of Neighbour 2 · shade only". On our roof they take their space (300 clear), a table cannot be put over them ("Over the existing panels"), and page 5 lists them. His balcony question ("can we move the balcony on that same floor here or there?? and on neighbours too?"): already so in 6.3.1 (slid along the walls and onto a neighbour's wall). |
 | 8 Dec, 00:04 | "keep this rare case if we already have existing panels on our roof too", "the ui you made for existing panels is okay by me": the existing panels solution is agreed for 6.3.2. Then, design first: "propose me the design first and note the things i told you we'll build after the design don't code yet". (1) "the app othe menu ui is not so good i mean the ux of it fix it smartly". (2) A worked example opened from How to use, then Back, "goes back again two steps back to home" and the example "shows in the list": "if i open any worked example or sample plan it does not go to the list", only "go to dots of that worked example and then add to the list". (3) "do the generation like solar square the units like them how they calculate those numbers". (4) "can we chagne the floor height from the plan itserlf ours and neigbours without cluttering the ui?? i know we can set default from the settings". (5) "say that these measurements can have error margin upto 300 or 400mm now write this in professional smart way somewhere in the pdf". (6) "the video last info looks a bit cluttered like i wanna see that info but better design propose me the design first". The designs: canvas "Design PDF: proposed new layout", page "6.3.2 proposals, 8 Dec" (section 12, open points 63 to 68). Nothing built. |
+| 8 Dec, 09:56 | "just saying your'e not adding the 300mm of civil in the 1800 and 2400mm of the structure height??": it is added, and always was (`geom` in `kit.js`: the columns stand on the block and the plate; column tops 2,105 and 2,705, panels 1,987 to 3,025 with the 580 W panel, 300 lower without a block). What misled: page 8 wrote 1,800 and 2,400 beside the columns like heights. 6.3.3 shows the block, the column's length and the column's top on page 8 (built without asking first: a drawing that a customer would misread the same way). "suggest me music i have epidemic sound suggest me music from that we can put on video that goes well with it": picks and a way to put it in, proposed (section 12); his plan, his track and his yes awaited. |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -1048,10 +1059,30 @@ Remove panels, Set (places), Size (of a round block), Lift (of a hoarding, a bal
     panels"); the drag of existing panels itself is never refused.
 70. (6.3.2) The units tile in the Solar tab carries a small arrow (›) in its corner to say it opens
     Generation: Claude's choice.
+71. (6.3.3) Page 8 draws the column tops' dimensions on the outer side of each column, behind the rafter
+    where they cross it; the block's height is written in the block, the column's length along the column.
+    Claude's layout. He has not seen it on his phone.
+72. **Music for the video** (8 Dec, 09:56: "i have epidemic sound suggest me music ... that we can put on
+    video"): proposed, not built (section 12). What his Epidemic Sound plan is, is not known: the Creator
+    plan covers no business use, Pro and Business do; whether a video sent to a customer on WhatsApp from
+    many staff phones is covered is for Epidemic Sound to confirm. The track must never be put in the app's
+    code or the APK (the APK is on the Releases page: that would hand out the raw track).
 
 ## 12. Not built yet, in the order planned
 
-**Next: his test of 6.3.2 on the phone** (section 4): existing panels moved onto a neighbour's mumty and
+**Next, after his yes: music under the video** (open point 72). Proposed on 8 Dec: App settings, This
+phone (or Company), **Video music**: Choose music (an MP3, M4A or WAV he downloaded from Epidemic Sound,
+copied into the app's own storage, never uploaded, never in the code), Play, Remove; No music by default.
+The phone mixes it under each video: from the start of the track, a short fade in, a fade out over the
+last 2 s of the video, AAC in the same MP4. In `VideoMaker.java`: after the silent MP4 is written, the
+track is decoded (MediaExtractor, MediaCodec), cut to the video's length with the fades, encoded to AAC
+and muxed with the video's own samples into the final file (MediaMuxer); a fake of it in `fakePhone`.
+Epidemic Sound's Adapt can cut a track to the video's length first. Picks sent to him (8 Dec): Above the
+Horizon (Out To The World), A Step Ahead (Experia), Hope (Laura Platt), Brand New Beginning (Öman),
+Desert Bloom (Mukryan Molod), Masala Nights (Pawan Krishna) for an Indian touch. Waiting for: his plan,
+his track, his yes.
+
+**Then: his test of 6.3.2 and 6.3.3 on the phone** (section 4): page 8's column tops; existing panels moved onto a neighbour's mumty and
 raised by the arrow, the Existing tiles, existing panels on our roof; the plan's menu and Home's menu; a
 worked example and the sample site opened and left (nothing in the list), Save as a new plan; the units
 (about 1,310 per kW less the roof's losses) and the Generation sheet; the floor height of the plan and of

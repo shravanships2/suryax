@@ -427,12 +427,13 @@ async function more(T) {
   const pdf = await p.evaluate(async () => {
     const pages = await RP.doc.build(), bytes = await RP.doc.pdf(pages, 'Test');
     let head = '', tail = ''; for (let i = 0; i < 8; i++) head += String.fromCharCode(bytes[i]); for (let i = bytes.length - 6; i < bytes.length; i++) tail += String.fromCharCode(bytes[i]);
-    return { n: pages.length, small: Math.min(...pages.map((q) => q.blob.size)), size: bytes.length, head, tail, titles: pages.map((q) => q.title), logo: pages.filter((q) => q.marks && q.marks.logo).length, credit: pages.filter((q) => q.marks && q.marks.credit).map((q) => q.n) };
+    return { n: pages.length, small: Math.min(...pages.map((q) => q.blob.size)), size: bytes.length, head, tail, titles: pages.map((q) => q.title), logo: pages.filter((q) => q.marks && q.marks.logo).length, credit: pages.filter((q) => q.marks && q.marks.credit).map((q) => q.n), side: (pages.find((q) => q.title === 'Side view') || {}).marks };
   });
   ok('the PDF holds eleven pages, each a picture', pdf.n === 11 && pdf.small > 15000 && pdf.head === '%PDF-1.4' && /%%EOF/.test(pdf.tail) && pdf.size > 300000, pdf);
   ok('its pages are the views asked for', ['Project details', 'Top view', '3D views', 'Roof dimensions', 'Shadow objects', 'Structure layout plan', 'Side view', 'Structure colour coding', 'Notes and approval'].every((t) => pdf.titles.includes(t)), pdf.titles);
   ok('the ST Green logo heads every page', pdf.logo === pdf.n, [pdf.logo, pdf.n]);
   ok('the credit is on page 1 only', JSON.stringify(pdf.credit) === '[1]', pdf.credit);
+  ok('the side view gives the column tops above the roof, civil block and base plate included (8 Dec)', pdf.side && JSON.stringify(pdf.side.tops) === '[2105,2705]' && pdf.side.block === 300, pdf.side);
   await p.locator('.docv-bar .ib').click(); await wait(300);
   ok('the preview closes', (await p.locator('.docv').count()) === 0);
   // the 3D pictures do not follow the screen: built again after the camera, the time and the Steel view changed

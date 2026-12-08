@@ -651,9 +651,23 @@
     const pv = kg.vF + (kg.vB - kg.vF) * 0.45;
     worker(ctx, Q, pv, s);
     dim(ctx, Q(pv - 290, 0), Q(pv - 290, PERSON_H()), [-1, 0], 22, mm(PERSON_H()), { px: 17, c: C.ink3, tc: C.ink2 });
-    for (const [v, top] of [[kg.vF, kg.colTopF], [kg.vB, kg.colTopB]]) {
-      if (cv.h > 0) shape(ctx, [Q(v - cv.w / 2, 0), Q(v + cv.w / 2, 0), Q(v + cv.w / 2, cv.h), Q(v - cv.w / 2, cv.h)], { fill: '#C9C9C2', stroke: C.ink2, lw: 1.5 });
+    // each column on its civil block: the block's height in it, the column's own length along it, and
+    // the column's top above the roof on its outer side (8 Dec: 1,800 written beside the column read as
+    // a height, as if the block were left out)
+    marks.tops = [Math.round(kg.colTopF), Math.round(kg.colTopB)]; marks.block = cv.h;
+    for (const [v, top, len, side] of [[kg.vF, kg.colTopF, f.colFront, -1], [kg.vB, kg.colTopB, f.colBack, 1]]) {
+      if (cv.h > 0) {
+        shape(ctx, [Q(v - cv.w / 2, 0), Q(v + cv.w / 2, 0), Q(v + cv.w / 2, cv.h), Q(v - cv.w / 2, cv.h)], { fill: '#C9C9C2', stroke: C.ink2, lw: 1.5 });
+        const b = Q(v, cv.h / 2);
+        text(ctx, mm(cv.h), b[0], b[1] + 1, { px: 15, w: 600, c: C.ink2, al: 'center', bl: 'middle' });
+      }
       shape(ctx, [Q(v - f.colW / 2, kg.base), Q(v + f.colW / 2, kg.base), Q(v + f.colW / 2, top), Q(v - f.colW / 2, top)], { fill: SC.CODE.column, stroke: C.ink, lw: 1 });
+      const m = Q(v, (kg.base + top) / 2);
+      ctx.save(); ctx.translate(m[0], m[1]); ctx.rotate(-Math.PI / 2);
+      text(ctx, 'Column ' + mm(len), 0, 1, { px: 15, w: 700, c: '#FFFFFF', al: 'center', bl: 'middle' });
+      ctx.restore();
+      // drawn before the rafter: where the line passes behind it, the rafter covers it
+      dim(ctx, Q(v + (side * f.colW) / 2, 0), Q(v + (side * f.colW) / 2, top), [side, 0], (s * (Math.max(cv.w, f.colW) - f.colW)) / 2 + 16, mm(top), { px: 18 });
     }
     shape(ctx, [at(0, 0), at(f.rafter, 0), at(f.rafter, -f.rafterDeep), at(0, -f.rafterDeep)], { fill: SC.CODE.rafter, stroke: C.ink, lw: 1 });
     const along = f.D + f.A / kg.cos - f.side.rafterBack;
@@ -668,8 +682,6 @@
     dim(ctx, [lowP[0], oy], Q(kg.vF, 0), [0, 1], 62, mm(kg.pastFront), { px: 18 });
     dim(ctx, Q(kg.vB, 0), [hiP[0], oy], [0, 1], 62, mm(kg.pastBack), { px: 18 });
     dim(ctx, [lowP[0], oy], [hiP[0], oy], [0, 1], 112, mm(hiP[0] / s - lowP[0] / s) + ' on plan', { px: 19 });
-    text(ctx, mm(f.colFront), Q(kg.vF, 0)[0] + 16, Q(0, kg.base + f.colFront / 2)[1], { px: 18, w: 600, c: C.blue });
-    text(ctx, mm(f.colBack), Q(kg.vB, 0)[0] + 16, Q(0, kg.base + f.colBack / 2)[1], { px: 18, w: 600, c: C.blue });
     const tp = at(f.rafter * 0.5, hat + Tk + 240);
     text(ctx, 'Tilt ' + Math.round(kg.tiltDeg * 10) / 10 + '°', tp[0], tp[1], { px: 21, w: 700, al: 'center' });
   }
@@ -693,7 +705,8 @@
     const box = { x: MX, y: TOP + 600, w, h: 760 };
     if (g.kg) {
       sideDrawing(ctx, g, box);
-      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on, with a civil block of ' + mm(g.kg.civil.h) + ' mm. Lengths in mm.', box.y + box.h + 40);
+      const kc = g.kg.civil.h, plate = g.kg.kit.frame.plate[2];
+      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on: the top of a column is ' + (kc > 0 ? 'the civil block (' + mm(kc) + '), ' : '') + 'the base plate (' + mm(plate) + ') and the column. Lengths in mm.', box.y + box.h + 40);
     } else caption(ctx, g.name + ': low edge ' + mm(g.front) + ' mm and high edge ' + mm(g.back) + ' mm above the roof, tilt ' + Math.round(g.tiltDeg * 10) / 10 + '°.', box.y + 60);
   }
   function colourCoding(ctx, x) {
