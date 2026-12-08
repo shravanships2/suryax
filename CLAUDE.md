@@ -995,8 +995,8 @@ not "Civil block under each column", not "on a civil block".
     takes on his phone, and how it looks in WhatsApp, he has to say. The PDF and the video go in one message as two files; whether WhatsApp then plays the
     video in the chat or shows it as a file is not known from here.
 41. (6.2) What the video shows is Claude's choice: the four shots and their lengths, portrait 720 × 960 at
-    24 frames a second, no sound and no music, the words on each shot, the three tiles of the last card.
-    He said only "the video" and that it stays on the phone.
+    24 frames a second, no sound and no music (6.4: his music, open point 72), the words on each shot, the
+    three tiles of the last card. He said only "the video" and that it stays on the phone.
 42. (6.2) The last card carries the credit line "SuryaX Solar Roof Planner · Developed by Shravan
     Chaudhary" (Claude's choice, as on page 1 of the PDF: "only on front page and minimal" was said of
     the PDF). One line in `endCard` (`video.js`) removes it.
@@ -1108,7 +1108,11 @@ not "Civil block under each column", not "on a civil block".
     level (0.9) and the fades are Claude's choices; not heard by Claude (it cannot listen) but checked by
     numbers: the beat grid, the ring's level after 2:18.22. Not tried on a real phone: the sound is made by
     the phone's AAC encoder and joined to the picture in `SoundTrack.java` (the build's emulator checks it,
-    `31-video`).
+    `31-video`). Run 12 (build 112) on the emulator, Android 14: the short video of 47 frames came out with
+    its sound, AAC, 44,100 a second, stereo, 161 kbps, as long as the picture (mean level -16 dB, peak -1 dB;
+    branch `shots`, `folder/SuryaX/Videos`). A whole video of the sample site made the same way on a
+    computer (a fake phone, ffmpeg in place of the phone's encoder): 19.7 s, the music to its last frame;
+    sent to Bharat on 8 Dec as a preview.
 73. (6.4) The column stands on a 5 mm base plate, so its top is 1,805 above the roof, and the panels are
     5 mm higher than if the 1,800 of the supplier's drawing already held the plate. If ASK's 1,800 is to the
     bottom of the plate, all is as drawn; else 5 mm less everywhere (`f.plate[2]` in `geom`).
