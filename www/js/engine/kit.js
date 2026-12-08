@@ -102,18 +102,26 @@
   const across = (kit, key, pw) => Math.max(0, Math.floor((lineOf(kit, key) + kit.panelGapX) / (pw + kit.panelGapX)));
   const slots = (kit, key, pw) => 2 * across(kit, key, pw);
 
+  /* 6.4.1 (Bharat, 8 Dec, 13:37: "let us decrease a little bit height also if we wanna ... by default no
+     increase no decrease"): the column height adjustment, both columns longer or shorter than the kit's,
+     from 600 shorter to 3,000 longer. 600 shorter keeps the front column 1,200 long and the low bolt of
+     the rear bracing about 600 above the roof, clear of a 300 civil block. */
+  const ADJUST = { min: -600, max: 3000 };
+  const adjust = (v) => Math.min(ADJUST.max, Math.max(ADJUST.min, Math.round(Number(v) || 0)));
+
   /* One table of the kit for a panel and a civil block: every size the engine and the screens need.
      v runs on the roof from the middle of the glass towards the high edge, u along the rows,
      z up from the roof the table stands on.
      6.4 (Bharat, 8 Dec: "the pillar baseplate is stuck to the roof"): the base plate is anchored on the
      roof and the civil block is cast round the foot of the column, so the block raises nothing; the
-     column stands on its plate. extra: both columns that much longer than the kit's (App settings,
-     Panels and structure, Extra column height; a plan's own in Solar, Structure), 0 by default. */
+     column stands on its plate. extra: both columns that much longer than the kit's, or shorter below
+     zero (App settings, Panels and structure, Column height adjustment; a plan's own in Solar,
+     Structure), 0 by default. */
   function geom(kit, key, P, civil, extra) {
     const f = kit.frame, z = sizeOf(kit, key);
     if (!z) return null;
     const cv = Object.assign({}, CIVIL, civil || {});
-    const ext = Math.max(0, Math.round(Number(extra) || 0));
+    const ext = adjust(extra);
     const th = Math.atan((f.colBack - f.colFront) / f.A), c = Math.cos(th), s = Math.sin(th);
     const base = f.plate[2];
     const R0 = base + f.colFront + ext + f.seat;
@@ -209,7 +217,7 @@
     const frames = z.J.length + 1, bays = z.J.length, lines = f.E.length;
     const cv = Object.assign({}, CIVIL, o.civil || {});
     const panels = o.panels != null ? o.panels : 0;
-    const B = kit.bolts, ext = Math.max(0, Math.round(Number(o.extra) || 0));
+    const B = kit.bolts, ext = adjust(o.extra);
     const out = {
       columns: { [f.colFront + ext]: frames, [f.colBack + ext]: frames }, rafters: frames,
       purlins: {}, side: frames, rear: { [z.rear]: bays },
@@ -280,6 +288,6 @@
     return out;
   }
 
-  RP.kit = { PANELS, KIT, CIVIL, groups, panelById, lineOf, across, slots, geom, members, bom, bomSum, mixes, options, sizeOf, partsOf, baysOf, joinKey, kwOf };
+  RP.kit = { PANELS, KIT, CIVIL, ADJUST, adjust, groups, panelById, lineOf, across, slots, geom, members, bom, bomSum, mixes, options, sizeOf, partsOf, baysOf, joinKey, kwOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.kit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

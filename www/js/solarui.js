@@ -209,13 +209,14 @@
         out.push(h('div', { class: 'lbl', text: 'Civil block round the foot of each column' }));
         const cv = (key, title) => h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'Civil block: ' + title.toLowerCase(), value: S.civil[key], min: key === 'h' ? 0 : 200, max: key === 'h' ? 1200 : 1000, presets: (key === 'h' ? [150, 300, 450, 600] : [300, 400, 450]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.structure.civil[key] = v; for (const t of A.state.plan.tables) if (t.civil) delete t.civil[key]; }) }); } }, h('span', { class: 'k', text: title }), h('span', { class: 'vv', text: U.mm(S.civil[key]) + ' mm' }));
         out.push(h('div', { class: 'g' }, cv('l', 'Length'), cv('w', 'Width'), cv('h', 'Height')));
-        // 6.4: the base plates are anchored on the roof, so the block raises nothing; taller columns are
-        // the extra column height, this plan's own (its default: App settings, Panels and structure)
-        const ext = Math.max(0, S.extra || 0);
+        // 6.4: the base plates are anchored on the roof, so the block raises nothing; longer or (6.4.1)
+        // shorter columns are the column height adjustment, this plan's own (its default: App settings,
+        // Panels and structure)
+        const ext = K.adjust(S.extra);
         out.push(h('div', { class: 'lbl', text: 'Columns' }));
         out.push(h('div', { class: 'g' },
-          h('button', { class: 'kv', data: { extra: 1 }, onclick: () => pad({ back: api, title: 'Extra column height', sub: 'Both columns longer by this. 0: the kit\'s ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + '.', value: ext, min: 0, max: 3000, presets: [0, 150, 300, 450, 600].map((v) => ({ label: v ? '+' + U.mm(v) : 'None', value: v })), onDone: (v) => setSolar((x) => { x.structure.extra = v; }) }) },
-            h('span', { class: 'k', text: 'Extra column height' }), h('span', { class: 'vv', text: ext ? '+' + U.mm(ext) + ' mm' : 'None' })),
+          h('button', { class: 'kv', data: { extra: 1 }, onclick: () => RP.kitui.columnPad({ back: api, value: ext, sub: 'Both columns of this plan longer or shorter than the kit\'s ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + '. None: as the kit.', onDone: (v) => setSolar((x) => { x.structure.extra = v; }) }) },
+            h('span', { class: 'k', text: 'Column height adjustment' }), h('span', { class: 'vv', text: RP.kitui.adjustText(ext) })),
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Column lengths' }), h('span', { class: 'vv', text: U.mm(g0.colF) + ' front, ' + U.mm(g0.colB) + ' back' }))));
         out.push(h('p', { class: 'hint', text: 'The base plates are anchored on the roof and the civil block is cast round them: it does not raise the columns.' }));
         out.push(h('div', { class: 'lbl', text: 'With the selected panel' }));

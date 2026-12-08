@@ -56,8 +56,9 @@
     const st = p.solar.structure, kit = p.solar.kit || K.KIT;
     if (st.kind !== 'prefab') return 'Site-cut structure, ' + (st.steel === 'hdg' ? 'hot dip galvanised' : 'GI');
     const set = kit.sets[st.set] || kit.sets.hdg, t = res.ours.filter((g) => g.size).map((g) => setLabel(kit, g.size));
-    // 6.4: taller columns are part of what is offered, so they are named with the structure
-    return 'Prefab kit, ' + set.label.toLowerCase() + (t.length ? ' · ' + t.join(', ') : '') + (st.extra > 0 ? ' · columns +' + mm(st.extra) + ' mm' : '');
+    // 6.4: taller (6.4.1: or shorter) columns are part of what is offered, so they are named with the structure
+    const adj = K.adjust(st.extra);
+    return 'Prefab kit, ' + set.label.toLowerCase() + (t.length ? ' · ' + t.join(', ') : '') + (adj ? ' · columns ' + U.mmSigned(adj) + ' mm' : '');
   }
   function overhangText(res, none) {
     const out = [];
@@ -654,7 +655,7 @@
     dim(ctx, Q(pv - 290, 0), Q(pv - 290, PERSON_H()), [-1, 0], 22, mm(PERSON_H()), { px: 17, c: C.ink3, tc: C.ink2 });
     // 6.4: each column stands on its base plate, anchored on the roof, and the civil block is cast round
     // its foot (Bharat, 8 Dec: "the pillar baseplate is stuck to the roof"), so the block raises nothing.
-    // The block carries its height, the column its own length (the kit's, with any extra column height).
+    // The block carries its height, the column its own length (the kit's, with any column height adjustment).
     marks.tops = [Math.round(kg.colTopF), Math.round(kg.colTopB)]; marks.block = cv.h;
     for (const [v, top, len] of [[kg.vF, kg.colTopF, kg.colF], [kg.vB, kg.colTopB, kg.colB]]) {
       shape(ctx, [Q(v - f.colW / 2, kg.base), Q(v + f.colW / 2, kg.base), Q(v + f.colW / 2, top), Q(v - f.colW / 2, top)], { fill: SC.CODE.column, stroke: C.ink, lw: 1 });
@@ -705,7 +706,7 @@
     if (g.kg) {
       sideDrawing(ctx, g, box);
       const kc = g.kg.civil.h, ext = g.kg.extra;
-      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on. The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast round the foot of each column' : '') + (ext ? '. The columns are ' + mm(ext) + ' longer than the kit\'s (extra column height)' : '') + '. Lengths in mm.', box.y + box.h + 40);
+      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on. The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast round the foot of each column' : '') + (ext ? '. The columns are ' + mm(Math.abs(ext)) + (ext > 0 ? ' longer' : ' shorter') + ' than the kit\'s (column height adjustment)' : '') + '. Lengths in mm.', box.y + box.h + 40);
     } else caption(ctx, g.name + ': low edge ' + mm(g.front) + ' mm and high edge ' + mm(g.back) + ' mm above the roof, tilt ' + Math.round(g.tiltDeg * 10) / 10 + '°.', box.y + 60);
   }
   function colourCoding(ctx, x) {

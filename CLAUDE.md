@@ -11,7 +11,7 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.4.0** (8 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.4.1** (8 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
 to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
@@ -33,8 +33,10 @@ last card (section 5, 6, 7). 6.3.3 read his question of 8 Dec (09:56) the wrong 
 is anchored on the roof and the civil block is cast round the foot of the column, so the block raises
 nothing (columns 1,800 and 2,400 from the roof, panels 1,687 to 2,725 with the 580 W panel); an Extra
 column height in App settings (0 by default) and per plan; the worker 5 ft 8 in (1,727 mm); and the
-video with music, Brand New Beginning by Öman, its own ending on the last card (section 5, 6, 7). What
-comes after is in section 12.
+video with music, Brand New Beginning by Öman, its own ending on the last card (section 5, 6, 7). 6.4.1
+(his message of 13:37) lets the columns be shorter too: the setting is now the **Column height
+adjustment**, None by default, from 600 shorter to 3,000 longer, with a +/− key on its pad; page 8 stays
+as it is (his word). What comes after is in section 12.
 
 ## 1. What it is
 
@@ -111,7 +113,7 @@ English only, plain and short.
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
 node --test test/*.test.js      # engine tests (87)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 15 minutes (251 checks)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 15 minutes (255 checks)
 node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 rest picture late arka phone
 ```
 
@@ -157,6 +159,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.4.1, build 113 | **His message of 8 Dec, 13:37** ("let us decrease a little bit height also if we wanna ... by default no increase no decrease"): the **Column height adjustment** (was Extra column height) makes both columns longer or shorter, from 600 shorter to 3,000 longer, None by default; its pad has six chips on one line (−300, −150, None, +150, +300, +600, the value marked) and a **+/−** key (`signed` on the number pad); page 2's structure line and page 8's caption say "shorter" too. Page 8 otherwise unchanged ("nahh it's fine the page 8"). |
 | 6.4.0, build 112 | **His message of 8 Dec, 12:30**: the civil block is cast round the foot of the column and raises nothing (the base plate is anchored on the roof): columns 1,800 and 2,400 from the roof, panels 1,687 to 2,725 with the 580 W panel (1,676 to 2,736 with the 2,382 panel), 300 lower than before, in the engine, the fit, the shade, the PDF and the video; **Extra column height** (App settings, Panels and structure, for new plans, 0 by default; a plan's own in Solar, Structure), both columns longer by it; page 8 draws the column on its plate with the block round its foot; the worker 5 ft 8 in (1,727 mm); **music under the video**: Brand New Beginning by Öman (Epidemic Sound), its own ending on the last card, AAC in the MP4 (App settings, Design PDF and video, Video music). |
 | 6.3.3, build 111 | **The civil block on page 8** (his question of 8 Dec, 09:56, read the wrong way): the block was counted under the columns (column tops 2,105 and 2,705); the side drawing showed the block's height, the column's length along it and the column's top from the roof. Undone in 6.4.0. |
 | 6.3.2, build 110 | **The designs of 8 Dec** (his yes at 00:33): existing panels stand on whatever roof is under the finger (a neighbour's roof, its mumty, our roof), an arrow raises or lowers the whole set, they are listed in the Solar tab and under Around, their card says where they stand, on our roof they take their space (our tables cannot stand over them) and page 5 lists them; the plan's menu (the outputs as tiles, the plan's rows with their state, Make a copy, Delete apart) and Home's menu (Plans, Learn, App settings; Check this phone moved to App settings, This phone); worked examples and the sample site open unsaved, Back returns to where they were opened, Save as a new plan, the old copies cleared once; generation as SolarSquare (1,310 units per kW a year for Uttar Pradesh, their month shape, our tilt, facing and shade month by month), a Generation sheet from the units, the months on page 10 as a setting; the floor height of the plan (Build tray) and of one building (Height pad: six short chips and one line); the tolerance line on page 5 (±300 mm, a setting); the video's last card redesigned with the shade line. |
@@ -341,10 +344,16 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   (lowest month to best month), Best months, Lowest months; the estimate note. Always in the app (Bharat,
   8 Dec: "the geenration in the app keep it"). How the numbers are made: section 6, "Units".
 - **Panel**: models grouped by size. Custom size possible.
-- **Structure**: Prefab kit (Material: Hot dip or ZAM; civil block size; 6.4: **Columns**, Extra column height
-  and the column lengths, with a line that the civil block, cast round the base plates, raises nothing) or a
-  site-cut structure (raised, low). The extra column height is the plan's own (`solar.structure.extra`): a
-  new plan takes it from App settings, a plan made before 6.4 has none (0).
+- **Structure**: Prefab kit (Material: Hot dip or ZAM; civil block size; 6.4: **Columns**, the column height
+  adjustment and the column lengths, with a line that the civil block, cast round the base plates, raises
+  nothing) or a site-cut structure (raised, low). The adjustment is the plan's own
+  (`solar.structure.extra`): a new plan takes it from App settings, a plan made before 6.4 has none (0).
+- **Column height adjustment** (6.4 as Extra column height; 6.4.1, Bharat, 8 Dec 13:37: "let us decrease
+  a little bit height also if we wanna like but by default no increase no decrease"): both columns longer
+  or shorter than the kit's, None by default. Its pad (`RP.kitui.columnPad`, the same in App settings and
+  in a plan): six chips on one line, −300, −150, None, +150, +300, +600, the value now marked; any number
+  from 600 shorter to 3,000 longer typed; the **+/−** key at the bottom left makes it shorter (the pad's
+  `signed`). The row shows None, +300 mm or −150 mm (`RP.kitui.adjustText`, a minus sign, not a dash).
 - **Sets**: how the system is made from the kit's sets. Automatic, or any listed combination, joined into
   one table or as separate tables.
 - **Auto layout**, **Add table**, **Fit check** (every set and two of each joined, per facing: fits with
@@ -519,7 +528,7 @@ Shravan Chaudhary". `RP.share.settings(part)` opens one part directly.
 |---|---|
 | **Company** | **Logo** (Change logo: a picture from the phone, made a PNG of at most 900 × 360 and kept in the settings; Use the ST Green logo goes back), company name, phone numbers, website. The logo heads every PDF page and Home; the phones and website print at the foot of page 1. |
 | **Design PDF and video** (6.4: was Design PDF) | **Additional notes** (the company's standing points, numbered under Additional Note on page 2: one box a point, Add a point, remove with x, Save; empty boxes are dropped and spaces tidied); **Notes and approval page**: Last page of the PDF (default), Separate PDF (its own PDF, to print and sign), Not included (10 pages; the plan's notes and what the customer will arrange then print on page 2); **Generation month by month** (6.3.2: Shown, the default, or Not shown: the bars of page 10; `S.pdfGen`); **Measurement tolerance** (6.3.2: ±200, ±300 the default, ±400, ±500 mm or Not printed: the line of page 5; `S.tolerance`); **Video music** (6.4: Brand New Beginning · Öman, the default, or No music; `S.videoMusic`, `'bnb'` or `'none'`). |
-| **Panels and structure** | Panel models (makes, wattages, sizes; the default panel), Structure kit, Default structure, Civil block (cast round the foot of each column), **Extra column height** (6.4: None by default, +150 to +600 or typed; for new plans, `S.structure.extra`). |
+| **Panels and structure** | Panel models (makes, wattages, sizes; the default panel), Structure kit, Default structure, Civil block (cast round the foot of each column), **Column height adjustment** (6.4 as Extra column height; 6.4.1: longer or shorter, None by default, chips −300 to +600, typed −600 to +3,000, the +/− key; for new plans, `S.structure.extra`). |
 | **Placing the panels** | **Empty places on a set**: Middle of the front row (default), Middle of the back row, End with less sun; Wall gap 300, Clearance around objects 300, Clearance above objects and walls 150, Side clearance of the steel 50. |
 | **Buildings** | Floor height 3,200 (6.3.2: for new plans; a plan keeps its own, Build, Floor height), parapet 900 × 150. |
 | **Sun and generation** | Units per kW per year (6.3.2: 1,310, Uttar Pradesh, as SolarSquare; spread over the months; was 1,500), shade check hours on 21 December (9 to 3). |
@@ -571,9 +580,13 @@ plan has none of its own.
   from 5, the block 0 to 300). Column tops 1,805 and 2,405 above the roof (if the 1,800 already holds the
   plate, 5 lower: open point 73). The block's size still matters for the fit (its footprint) and the
   concrete. A site-cut raised leg also stands on the roof, its block round its foot.
-- **Extra column height** (6.4, `geom(kit, key, P, civil, extra)`): both columns longer by it, everything
-  above them that much higher (`colF`, `colB` the columns' lengths, `extra`); `bom(..., { extra })`
-  counts the longer columns. A plan's `solar.structure.extra`; none is 0.
+- **Column height adjustment** (6.4 as the extra column height, `geom(kit, key, P, civil, extra)`): both
+  columns longer by it, everything above them that much higher (`colF`, `colB` the columns' lengths,
+  `extra`); `bom(..., { extra })` counts the columns as they are. A plan's `solar.structure.extra`; none
+  is 0. 6.4.1: below zero the columns are shorter. `K.ADJUST` (−600 to 3,000) and `K.adjust(v)` keep it in
+  range everywhere it is read. With the 580 W panel: −150 gives panels 1,537 to 2,575 (columns 1,650 and
+  2,250), −300 gives 1,387 to 2,425, −600 gives 1,087 to 2,125. At −600 the low bolt of every rear bracing
+  is still 608 to 635 above the roof (2x4 the lowest), clear of a 300 block (a test).
 - Sets: **3 kW** (`2x3`): 2 frames 2,180 apart (calculated, not confirmed), purlin 3,630, rear bracing 2,440.
   **4 kW** (`2x4`): 3 frames 2,320 apart, purlins 2 × 2,470, bracing 2,575. **5 kW** (`2x5`): 3 frames 2,250
   apart, purlins 2 × 3,050, bracing 2,500. Purlins lap 150. Hot dip has all three, ZAM has 3 and 5 kW.
@@ -715,14 +728,15 @@ Modelled on SolarSquare's 3D design document in what it shows, in our own design
    Column names have a white edge. The two walls are ones the table stands in front of (section 6).
 8. **Side view** (two 3D views and one frame to scale with every height, a worker 1,727 mm (5 ft 8 in) tall
    under the panels). 6.4: each column stands on its plate on the roof, its own length along it in white
-   ("Column 1,800", "Column 2,400"; with an extra column height the longer length), and the civil block is
-   drawn over its foot with its height in it (300). The caption: "The base plates are anchored on the roof
-   and a civil block of 300 is cast round the foot of each column" (and, with an extra column height, that
-   the columns are that much longer than the kit's). The panel edges from the roof: 1,687 and 2,725 with
-   the 580 W panel. 6.3.3 had dimensioned the column tops at 2,105 and 2,705 (block under the plate): gone.
+   ("Column 1,800", "Column 2,400"; with a column height adjustment the adjusted length), and the civil
+   block is drawn over its foot with its height in it (300). The caption: "The base plates are anchored on
+   the roof and a civil block of 300 is cast round the foot of each column" (and, with a column height
+   adjustment, "The columns are 150 shorter than the kit's (column height adjustment)", or longer). The
+   panel edges from the roof: 1,687 and 2,725 with the 580 W panel. 6.3.3 had dimensioned the column tops at 2,105 and 2,705 (block under the plate): gone.
    `marks.tops` (1,805 and 2,405) and `marks.block` for the tests.
 9. **Structure colour coding** (steel by colour, sections and lengths; 6.4: the columns' lengths with the
-   extra column height). Page 1 and 2's Structure line names an extra column height ("columns +300 mm").
+   column height adjustment). Page 1 and 2's Structure line names an adjustment ("columns +300 mm",
+   6.4.1: "columns −150 mm").
 10. **Sun and shade** (true plans of 21 December at 9, 12 and 3, no worker; sun score; units* with the full
     note; design checks, without the shade line already in the table above them). 6.3.2: **Generation,
     month by month*** (App settings, Design PDF, Generation month by month: shown by default; Bharat, 8 Dec:
@@ -777,12 +791,12 @@ the plans straight down (pages 3 and 10).
 | `www/js/scene.js`, `camera.js`, `views.js` | The 3D site (three.js in `vendor/`), the free camera (`CAM.frame`: a box or points fill the view exactly; `CAM.go`; the flat plan through `SC.setFlat`), the best view and the worker's place. |
 | `www/js/app.js`, `edit.js` | State, undo, flow, settings and their migration; fingers on the view. |
 | `www/js/build.js`, `solarui.js`, `sunui.js`, `share.js` | The four tabs and the cards; App settings in parts (`share.js`). |
-| `www/js/draw.js`, `kitui.js`, `doc.js`, `guide.js` | Draw; App settings for panels and kit; the design document, Project details, the Company sheet with the logo, additional notes; the guide. |
+| `www/js/draw.js`, `kitui.js`, `doc.js`, `guide.js` | Draw; App settings for panels and kit (6.4.1: `columnPad` and `adjustText`, the column height adjustment's pad and value for App settings and the Structure sheet); the design document, Project details, the Company sheet with the logo, additional notes; the guide. |
 | `www/js/video.js`, `www/js/backup.js` | 6.2: the video of a plan (the shots, the words over the picture, the last card, the making screen, the Video sheet; 6.4: the music); the SuryaX folder (the copies, the first ask, restore). |
 | `www/audio/brand-new-beginning.mp3` | 6.4: the last 32 seconds of Brand New Beginning by Öman (Epidemic Sound, ST Green's subscription), from 1:52, 44,100 a second, 192 kbps: the music of the video. Not for any other use. |
 | `docs/arka-link-solution.md` | The plan for SuryaX on Arka's database and the Order (PO); steps A, B and C and his step 3 built (6.0 to 6.2); step D, the Order, is not. |
 | `www/js/arka.js`, `www/js/config.js` | 6.0: the login, the leads, the outbox to Arka, Plans in Arka, Linked lead; 6.2: plans restored from the folder settled with Arka; `config.js` is Arka's address, empty in the repository, written by `tools/build.mjs` from the secrets. |
-| `www/js/picture.js`, `tools.js`, `ui.js`, `store.js`, `main.js`, `v4/` | Map picture and Trace, measuring, sheets and number pad, storage, start-up and demo links, old plan reader. |
+| `www/js/picture.js`, `tools.js`, `ui.js`, `store.js`, `main.js`, `v4/` | Map picture and Trace, measuring, sheets and number pad (6.4.1: `signed`, a +/− key for a number below zero), storage, start-up and demo links, old plan reader. |
 | `android/` | A small Android app showing `www/` with camera, file picker, sharing (`RoofNative.shareFile`; 6.2: `shareFiles` for several files, `openShared`). 6.2: `VideoMaker.java` (frames to MP4), `BackupFolder.java` (Documents/SuryaX), the permissions for the folder in the manifest. 6.4: `SoundTrack.java` (PCM to AAC, then the picture and the sound into one MP4). No libraries. Label under the icon: "SuryaX". Application id `in.stgreenenergy.roofplanner` (kept: a new id would install as a second app). |
 | `design/` | The ST Green logo files and the app icon's drawing (`app-icon.py`). |
 | `test/blocks.test.js`, `test/v4.test.js`, `test/ui/fingers.cjs` | Engine tests; old engine; finger tests by flow. |
@@ -813,10 +827,12 @@ PO), Order specification, Order revision, Job. Not: what fits, play, table size,
 place again, leave out, their panels, TSM view, Settings inside a plan; and not the 6.0 words Pick the lead,
 Lead in Arka, Send to Arka now, Not sent, Not saved in Arka, Bring, Choose your password; and not (6.3)
 Remove panels, Set (places), Size (of a round block), Lift (of a hoarding, a balcony or a chajja); and not
-(6.3.2) Open the sample site, Floor height here, "Floor height, this plan". 6.4: Extra column height, Column
-lengths, Columns (a heading), "Civil block round the foot of each column", Columns in civil blocks (page 7's
-key), Design PDF and video, Video music, No music, Adding the music, "Music: Brand New Beginning · Öman";
-not "Civil block under each column", not "on a civil block".
+(6.3.2) Open the sample site, Floor height here, "Floor height, this plan". 6.4: Column lengths, Columns (a
+heading), "Civil block round the foot of each column", Columns in civil blocks (page 7's key), Design PDF and
+video, Video music, No music, Adding the music, "Music: Brand New Beginning · Öman"; not "Civil block under
+each column", not "on a civil block". 6.4.1: Column height adjustment, None, +150 mm, −150 mm (a minus
+sign), +/−, "longer or shorter than the kit's", "The columns are 150 shorter than the kit's"; not Extra
+column height (6.4's name, before the columns could be shorter).
 
 ## 10. Decisions
 
@@ -891,6 +907,8 @@ not "Civil block under each column", not "on a civil block".
 | 8 Dec, 00:04 | "keep this rare case if we already have existing panels on our roof too", "the ui you made for existing panels is okay by me": the existing panels solution is agreed for 6.3.2. Then, design first: "propose me the design first and note the things i told you we'll build after the design don't code yet". (1) "the app othe menu ui is not so good i mean the ux of it fix it smartly". (2) A worked example opened from How to use, then Back, "goes back again two steps back to home" and the example "shows in the list": "if i open any worked example or sample plan it does not go to the list", only "go to dots of that worked example and then add to the list". (3) "do the generation like solar square the units like them how they calculate those numbers". (4) "can we chagne the floor height from the plan itserlf ours and neigbours without cluttering the ui?? i know we can set default from the settings". (5) "say that these measurements can have error margin upto 300 or 400mm now write this in professional smart way somewhere in the pdf". (6) "the video last info looks a bit cluttered like i wanna see that info but better design propose me the design first". The designs: canvas "Design PDF: proposed new layout", page "6.3.2 proposals, 8 Dec" (section 12, open points 63 to 68). Nothing built. |
 | 8 Dec, 09:56 | "just saying your'e not adding the 300mm of civil in the 1800 and 2400mm of the structure height??": read as a fault (that the block was left out). Claude answered that the block was added and built 6.3.3 to show it on page 8. He meant the opposite: see 12:30. "suggest me music i have epidemic sound suggest me music from that we can put on video that goes well with it": six picks and a way to put it in, sent (Above the Horizon, A Step Ahead, Hope, Brand New Beginning, Desert Bloom, Masala Nights). |
 | 8 Dec, 12:30 | "bro don't add that 300mm that's what i meant coz that 300mm of civil does not add up to that height ... the 300mm of civil does not count as the pillar baseplate is stuck to the roof on top of civil fix that": the base plate is anchored on the roof and the civil block cast round the column's foot; the block raises nothing (6.4.0). "in app settings make a setting or adding more height to these pillars like extra height but right now by default no extra height": Extra column height, App settings (for new plans, None by default) and the plan's own in Solar, Structure (Claude's addition: a per site choice). "put the pers on height to 5.8 feet (convert it into mm)": 1,727 mm (5 ft 8 in, as 5.6 was read 5 ft 6 in). "use the audio i've attached in the video": Brand New Beginning by Öman (his file from Epidemic Sound), its own ending laid on the last card (Claude's choice), with a Video music setting to turn it off. His Epidemic Sound plan is still not known (open point 72). "build this version now": 6.4.0. |
+| 8 Dec, 13:30 | "in the side vidw iwth the person the 1800mm pillar is feels shorter than the panels downside height of 1687mm am i wrong", "don't do anything yet": answered, nothing changed. The numbers hold: the front column's top is 1,805, the panels' front edge 1,687, 118 lower, since the glass reaches about 940 in front of the column, down the 12.4° slope (−201), with the rafter and purlin on top (+83). On page 8 the column also looks short because its bottom 300 is inside the grey block. Asked of him: measure an installed ASK table, roof to the panels' front edge (open point 77). Found while checking: page 8's 940 + 2,732 + 905 = 4,577, its total says 4,562 (open point 76). Two fixes of page 8 proposed: the column's hidden foot dashed in the block, the plan lengths made to add up. |
+| 8 Dec, 13:37 | "yes this seems nice just one thing let use decrease a little bit height also if we wanna like but by default no increase no decrease": the column height adjustment, longer or shorter, None by default (6.4.1); renamed from Extra column height (Claude's: "extra" read wrong below zero). "nahh it's fine the page 8": the two fixes of page 8 are not made. "build it now": 6.4.1. |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -1116,17 +1134,36 @@ not "Civil block under each column", not "on a civil block".
 73. (6.4) The column stands on a 5 mm base plate, so its top is 1,805 above the roof, and the panels are
     5 mm higher than if the 1,800 of the supplier's drawing already held the plate. If ASK's 1,800 is to the
     bottom of the plate, all is as drawn; else 5 mm less everywhere (`f.plate[2]` in `geom`).
-74. (6.4) The extra column height of a plan is copied from App settings when the plan is made; changing App
+74. (6.4) The column height adjustment of a plan is copied from App settings when the plan is made; changing App
     settings later leaves existing plans as they are (like the civil block). A plan made before 6.4 has
     none. The engine changed for every plan, though: an old plan opened in 6.4 has its panels 300 lower,
     its fit checked again (a table that passed over a mumty or a slab by a little may now be red), its
     units and shade counted again. Its summary in Arka (low_mm, high_mm) changes at its next change.
+75. (6.4.1) The column height adjustment's limits and chips are Claude's: 600 shorter at most (the front
+    column 1,200, the panels' front edge 1,087 with the 580 W panel, the rear bracing's low bolt about 600
+    above the roof), 3,000 longer at most, chips −300, −150, None, +150, +300, +600 (+450 of 6.4 left out,
+    so six fit one line on a 360 wide phone; it can be typed). The name "Column height adjustment" is
+    Claude's (Extra column height read wrong below zero). Shorter columns are cut on site or ordered short:
+    whether ASK supplies them, and at what price, is not known here.
+76. (6.4.1) Page 8's plan lengths do not add up: 940 + 2,732 + 905 = 4,577, the total says 4,562 (the 580 W
+    panel). The two overhangs are measured to the glass's outer corners (`pastFront`, `pastBack` in `geom`),
+    the total between the inner ones (`sideDrawing` in `doc.js`); 15 is the panel's thickness on the slope.
+    Also, the column's bottom 300 is drawn under the grey block, so the "Column 1,800" bar looks shorter
+    than the 1,687 line beside it. Both shown to Bharat on 8 Dec (13:30); "nahh it's fine the page 8"
+    (13:37): left as they are until he asks.
+77. (6.4.1) The panels' front edge, 1,687 above the roof with the 580 W panel, comes from the kit as read
+    from ASK's drawing: the rafter runs 600 past the front column, each row of panels is centred on its
+    two purlins, so the glass starts 939 along the slope in front of the column. Asked of him on 8 Dec
+    (13:30): measure an installed ASK table, roof to the panels' front edge. About 1,690: the kit is right.
+    About 1,800: ASK's 1,800 is the panel height, not the column, and the columns are about 113 longer.
 
 ## 12. Not built yet, in the order planned
 
-**Next: his test of 6.4.0 on the phone**: the heights (Solar, Structure: Column lengths, panel height;
-the table card; page 8 and page 9), Extra column height in App settings and in a plan, the worker; the
-video with its music (how it sounds, in WhatsApp too; his Epidemic Sound plan, open point 72).
+**Next: his test of 6.4.1 and 6.4.0 on the phone**: the heights (Solar, Structure: Column lengths, panel
+height; the table card; page 8 and page 9), the Column height adjustment in App settings and in a plan
+(the chips, +/− for shorter), the worker; the video with its music (how it sounds, in WhatsApp too; his
+Epidemic Sound plan, open point 72); the panels' front edge measured on an installed ASK table (open
+point 77).
 
 **Then: his test of 6.3.2 on the phone** (section 4): existing panels moved onto a neighbour's mumty and
 raised by the arrow, the Existing tiles, existing panels on our roof; the plan's menu and Home's menu; a
@@ -1311,3 +1348,8 @@ SuryaX folder in 6.2. Nothing of that plan is left.
 - (6.4) A video's record keeps `make` (2) and `want` (the music asked for): a video from before 6.4, or one
   made with other music asked for, is made again; one whose music the phone could not add is not made
   again and again (its `music` is 'none' but `want` matches).
+- (6.4.1) A signed pad keeps the sign in `neg` and only the digits in `raw` (the unit parser reads no
+  sign); +/− on a number not yet typed over changes `o.value` itself, so Done gives it with its new sign.
+- (6.4.1) The adjustment is read through `K.adjust` everywhere (engine, cards, PDF): a value outside
+  −600 to 3,000, from an old file or typed into a plan file, is brought into range, never refused.
+- `node --test test/` fails (it takes `test/ui` in too): run `node --test test/*.test.js`.

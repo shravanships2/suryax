@@ -262,6 +262,17 @@ test('the kit: tilt, heights and reach as on the dealer drawing', () => {
   near(x.topEdge - g.topEdge, 300, 0.01); near(x.lowEdge - g.lowEdge, 300, 0.01);
   assert.deepEqual([x.colF, x.colB, x.extra], [2100, 2700, 300]);
   assert.deepEqual(Object.keys(K.bom(K.KIT, '2x3', { extra: 300 }).columns).map(Number).sort((p, q) => p - q), [2100, 2700]);
+  // 6.4.1: below zero the columns are shorter and everything on them lower by as much
+  const y = K.geom(K.KIT, '2x3', B, { h: 300 }, -150);
+  near(y.lowEdge - g.lowEdge, -150, 0.01); near(y.topEdge - g.topEdge, -150, 0.01);
+  assert.deepEqual([y.colF, y.colB, y.extra, y.colTopF, y.colTopB], [1650, 2250, -150, 1655, 2255]);
+  assert.deepEqual(Object.keys(K.bom(K.KIT, '2x3', { extra: -300 }).columns).map(Number).sort((p, q) => p - q), [1500, 2100]);
+  // from 600 shorter to 3,000 longer; at 600 shorter the low bolt of every rear bracing stays well above the block
+  assert.deepEqual([K.adjust(-900), K.adjust(-600), K.adjust(0), K.adjust('x'), K.adjust(4000)], [-600, -600, 0, 0, 3000]);
+  for (const key of ['2x3', '2x4', '2x5', '2x3+2x3']) {
+    const lo = K.members(K.geom(K.KIT, key, B, { h: 300 }, -600)).filter((m) => m.type === 'rear').map((m) => Math.min(m.a[2], m.b[2]));
+    assert.ok(lo.length && Math.min(...lo) > 300 + 250, key + ': the rear bracing ' + Math.round(Math.min(...lo)) + ' above the roof');
+  }
   // in the steel, the plate lies on the roof and the column starts on it, inside its civil block
   const st = K.members(g), col = st.find((m) => m.type === 'column'), pl = st.find((m) => m.type === 'plate'), bl = st.find((m) => m.type === 'block');
   assert.deepEqual([pl.a[2], pl.b[2], col.a[2], bl.a[2], bl.b[2]], [0, 5, 5, 0, 300]);

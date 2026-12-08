@@ -52,7 +52,7 @@
     if (t.size) {
       const kit = so.kit || K.KIT, st = so.structure || {};
       const P = { L: so.L, W: so.W, T: so.T || 35 }, civil = Object.assign({}, st.civil || K.CIVIL, t.civil || {});
-      kg = K.geom(kit, K.sizeOf(kit, t.size) ? t.size : Object.keys(kit.sizes)[0], P, civil, st.extra);   // 6.4: the plan's extra column height
+      kg = K.geom(kit, K.sizeOf(kit, t.size) ? t.size : Object.keys(kit.sizes)[0], P, civil, st.extra);   // 6.4: the plan's column height adjustment (6.4.1: also below zero)
       rows = 2; cols = Math.max(1, kg.cols); pl = P.L; pw = P.W; gap = kit.panelGapX; gapS = kg.rowGap;
       Ls = kg.Ls; Wu = cols * pw + (cols - 1) * gap; tilt = kg.tilt; rise = Ls * Math.sin(tilt); front0 = kg.front0; back0 = kg.back0; drop = kg.underDrop;
     } else {

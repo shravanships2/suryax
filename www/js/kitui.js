@@ -13,6 +13,21 @@
   const save = () => A.saveSettings();
   const again = (api, fn, arg) => { if (api) api.close(); setTimeout(() => fn(arg), 220); };
 
+  /* 6.4.1 (Bharat, 8 Dec, 13:37: "let us decrease a little bit height also if we wanna ... by default no
+     increase no decrease"): the pad of the column height adjustment, the same in App settings and in a
+     plan's Structure sheet. Six chips on one line (300 shorter to 600 longer, None marked when it is the
+     value), any number typed from 600 shorter to 3,000 longer, the +/- key for shorter columns. */
+  Q.columnPad = function (o) {
+    const now = K.adjust(o.value);
+    return pad(Object.assign({
+      title: 'Column height adjustment', min: K.ADJUST.min, max: K.ADJUST.max, signed: true, grid: true,
+      hint: 'For shorter columns, tap +/− and then the number.',
+      presets: [-300, -150, 0, 150, 300, 600].map((v) => ({ label: v ? U.mmSigned(v) : 'None', value: v, on: v === now })),
+    }, o, { value: now }));
+  };
+  /* the adjustment as a row shows it: None, +300 mm, −150 mm */
+  Q.adjustText = (v) => (K.adjust(v) ? U.mmSigned(K.adjust(v)) + ' mm' : 'None');
+
   /* ---------- panel models ---------- */
   Q.panels = function () {
     const S = A.S, list = S.panels || (S.panels = PL.clone(K.PANELS));

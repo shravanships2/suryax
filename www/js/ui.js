@@ -190,16 +190,20 @@
     let unit = len ? o.unit || RP.ui.lastUnit || lastUnit : null;
     let raw = '';
     let fresh = true; // the first key replaces the number shown
+    // 6.4.1: o.signed, a number that may be below zero (the column height adjustment): the +/- key sets
+    // the sign, the keys type its size; the key takes the bottom left place, so a signed pad has no ½
+    let neg = !!(o.signed && o.value < 0);
     const disp = h('div', { class: 'kp-num num' });
     const conv = h('div', { class: 'kp-conv num' });
     const note = h('div', { class: 'kp-note' });
     const parse = () => {
       if (!raw) return null;
-      if (len) return U.parse(raw, unit);
-      const v = Number(raw);
-      return isFinite(v) ? v : null;
+      let v = len ? U.parse(raw, unit) : Number(raw);
+      if (v == null || !isFinite(v)) return null;
+      return neg ? -v : v;
     };
-    const startText = () => (o.value == null || !isFinite(o.value) ? '' : len ? U.inUnit(o.value, unit) : String(Math.round(o.value * 1000) / 1000));
+    const mag = (v) => (o.signed ? Math.abs(v) : v);
+    const startText = () => (o.value == null || !isFinite(o.value) ? '' : len ? U.inUnit(mag(o.value), unit) : String(Math.round(mag(o.value) * 1000) / 1000));
     const showText = (t) => {
       if (!len) return t + (o.unit ? ' ' + o.unit : '');
       if (unit === 'ft') return t.indexOf("'") < 0 ? t + "'" : t.replace("'", "' ") + (/'\d/.test(t) ? '"' : '');
@@ -221,19 +225,24 @@
     };
     const show = () => {
       const t = raw ? raw : fresh ? startText() : '';
-      disp.textContent = t ? showText(t) : len ? showText('0') : '0';
-      disp.classList.toggle('dim', !raw);
       const v = fresh ? o.value : parse();
-      conv.textContent = len && v != null && isFinite(v) ? (unit === 'mm' ? '= ' + U.ft(v) + (v >= 1000 ? '  ·  ' + U.m(v) : '') : '= ' + U.mm(v) + ' mm') : '';
+      const sign = o.signed ? (neg ? '−' : v > 0 ? '+' : '') : '';
+      disp.textContent = sign + (t ? showText(t) : len ? showText('0') : '0');
+      disp.classList.toggle('dim', !raw);
+      const av = v != null && o.signed ? Math.abs(v) : v, as = o.signed && v < 0 ? '−' : '';
+      conv.textContent = len && v != null && isFinite(v) ? (unit === 'mm' ? '= ' + as + U.ft(av) + (av >= 1000 ? '  ·  ' + as + U.m(av) : '') : '= ' + as + U.mm(av) + ' mm') : '';
       let msg = o.hint || (len && unit === 'ft' ? "Feet, then ' and inches: 12'6 is 12 ft 6 in" : '');
       const bad = raw && (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max));
+      const range = 'From ' + U.mmSigned(o.min) + ' to ' + U.mmSigned(o.max) + ' mm';
       if (raw && v == null) msg = len && unit === 'ft' ? 'Not a length yet. Inches go up to 11.' : 'Not a number yet.';
-      else if (raw && o.min != null && v < o.min) msg = 'At least ' + (len ? U.mm(o.min) + ' mm' : o.min + (o.unit ? ' ' + o.unit : ''));
-      else if (raw && o.max != null && v > o.max) msg = 'At most ' + (len ? U.mm(o.max) + ' mm' : o.max + (o.unit ? ' ' + o.unit : ''));
+      else if (raw && o.min != null && v < o.min) msg = o.signed ? range : 'At least ' + (len ? U.mm(o.min) + ' mm' : o.min + (o.unit ? ' ' + o.unit : ''));
+      else if (raw && o.max != null && v > o.max) msg = o.signed ? range : 'At most ' + (len ? U.mm(o.max) + ' mm' : o.max + (o.unit ? ' ' + o.unit : ''));
       note.textContent = msg;
       note.classList.toggle('bad', !!bad);
     };
     const press = (k) => {
+      // +/-: the number shown, or the one being typed, changes its sign
+      if (k === 'pm') { neg = !neg; if (fresh && o.value) o.value = -o.value; show(); return; }
       if (fresh) { raw = ''; fresh = false; }
       if (k === 'del') raw = raw.slice(0, -1);
       else if (k === "'") { if (raw && raw.indexOf("'") < 0 && raw.indexOf('.') < 0) raw += "'"; }
@@ -260,7 +269,7 @@
         key('7', '7'), key('8', '8'), key('9', '9'), key(ic('bksp', 24), 'del', 'fn'),
         key('4', '4'), key('5', '5'), key('6', '6'), ft ? key("ft '", "'", 'fn') : key('', '', 'off'),
         key('1', '1'), key('2', '2'), key('3', '3'), dec ? key('.', '.', 'fn') : key('', '', 'off'),
-        ft ? key('½', '½', 'fn') : o.allowEmpty ? key('Clear', 'clr', 'fn sm') : key('', '', 'off'), key('0', '0'), key('Done', 'done', 'go'),
+        o.signed ? key('+/−', 'pm', 'fn') : ft ? key('½', '½', 'fn') : o.allowEmpty ? key('Clear', 'clr', 'fn sm') : key('', '', 'off'), key('0', '0'), key('Done', 'done', 'go'),
       ]) keysEl.appendChild(k);
     }
     /* o.presets: chips (a list, or a function giving it, drawn again when the pad comes back); o.grid:

@@ -713,7 +713,24 @@ async function build631(T) {
   await p.locator('.sheet.in .kv', { hasText: 'Height' }).first().click(); await wait(500);
   await T.press(['4', '5', '0']); await wait(500);
   ok('the Structure sheet comes back after the civil block height, with it', (await sheets()).join() === 'Structure' && await p.evaluate(() => RP.app.state.plan.solar.structure.civil.h === 450 && /450 mm/.test([...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).join())), await sheets());
+  // 6.4.1 (Bharat, 8 Dec, 13:37: "let us decrease a little bit height also"): the column height
+  // adjustment goes below zero; six chips on one line, None marked; +/- and 150 make both columns shorter
+  const low0 = await p.evaluate(() => RP.app.state.res.ours[0].kg.lowEdge);
+  await p.locator('.sheet.in .kv', { hasText: 'Column height adjustment' }).click(); await wait(500);
+  const pre = await p.evaluate(() => { const r = document.querySelector('.sheet.in .kp-pre'); return r && { chips: [...r.querySelectorAll('.chip')].map((x) => x.textContent), sel: [...r.querySelectorAll('.chip.sel')].map((x) => x.textContent), grid: r.classList.contains('grid'), fits: r.scrollWidth <= r.clientWidth + 1 }; });
+  ok('the column height adjustment: six chips on one line, 300 shorter to 600 longer, None marked', !!pre && pre.chips.join() === '−300,−150,None,+150,+300,+600' && pre.sel.join() === 'None' && pre.grid && pre.fits, pre);
+  await T.press(['+/−', '1', '5', '0']); await wait(600);
+  const adj = await p.evaluate(() => ({ sheets: [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent), extra: RP.app.state.plan.solar.structure.extra, text: [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).join(' | '), low: RP.app.state.res.ours[0].kg.lowEdge }));
+  ok('+/− then 150: both columns 150 shorter, the panels 150 lower, back on the Structure sheet', adj.sheets.join() === 'Structure' && adj.extra === -150 && /−150 mm/.test(adj.text) && /1,650 front, 2,250 back/.test(adj.text) && Math.abs(adj.low - (low0 - 150)) < 1, [adj, low0]);
+  await p.locator('.sheet.in .kv', { hasText: 'Column height adjustment' }).click(); await wait(500);
+  await p.locator('.sheet.in .kp-pre .chip', { hasText: /^None$/ }).click(); await wait(600);
+  ok('None gives the kit\'s columns back', await p.evaluate(() => RP.app.state.plan.solar.structure.extra === 0 && /1,800 front, 2,400 back/.test([...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).join())));
   await p.evaluate(() => RoofApp.back()); await wait(300);
+  // and in App settings, Panels and structure, for new plans
+  await p.evaluate(() => RP.share.settings('equip')); await wait(600);
+  const arow = await p.evaluate(() => { const r = [...document.querySelectorAll('.sheet.in .kv')].find((x) => /Column height adjustment/.test(x.textContent)); return r ? r.textContent : ''; });
+  ok('App settings, Panels and structure: Column height adjustment, None by default, longer or shorter', /longer or shorter/.test(arow) && /None$/.test(arow), arow);
+  for (let i = 0; i < 3 && await p.evaluate(() => RP.ui.sheetOpen()); i++) { await p.evaluate(() => RoofApp.back()); await wait(400); }
   await p.evaluate(() => RP.app.setTab('build')); await wait(400);
   // a balcony slid from the house onto the open wall of a neighbour facing the camera
   await p.evaluate(() => RP.cam.fit(RP.app.fitBox(), { now: true })); await wait(300);

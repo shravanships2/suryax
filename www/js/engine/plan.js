@@ -29,7 +29,8 @@
     panel: { id: 'waaree-144', watt: 580, L: 2278, W: 1134, T: 35, gap: 20 },
     panels: JSON.parse(JSON.stringify(K.PANELS)),   // the panels we fit; more can be added in Settings
     // prefab: the kit below, its tables fixed. raised and low: a structure cut on site, by its edge heights
-    // 6.4: extra, both columns that much longer than the kit's (0: the kit's own), copied into a new plan
+    // 6.4: extra, both columns that much longer than the kit's (0: the kit's own), copied into a new plan;
+    // 6.4.1: shorter below zero, down to 600 (the column height adjustment, RP.kit.ADJUST)
     structure: { kind: 'prefab', set: 'hdg', civil: { l: 300, w: 300, h: 300 }, extra: 0, front: 1829, back: 2438, rows: 2, portrait: true, steel: 'gi' },
     kit: JSON.parse(JSON.stringify(K.KIT)),
     facing: 'walls',

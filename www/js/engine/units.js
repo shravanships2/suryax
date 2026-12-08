@@ -48,6 +48,8 @@
 
   /* 3810 -> "3,810" (Indian grouping, as the rest of the company's papers) */
   const mm = (v) => (v == null || !isFinite(v) ? '' : Math.round(v).toLocaleString('en-IN'));
+  /* 6.4.1: a change of length with its sign, +300 or −150 (a minus sign, not a dash), 0 as 0 */
+  const mmSigned = (v) => (v == null || !isFinite(v) ? '' : (Math.round(v) > 0 ? '+' : Math.round(v) < 0 ? '−' : '') + mm(Math.abs(v)));
   /* 3810 -> 12' 6"  (to the nearest half inch) */
   function ft(v) {
     if (v == null || !isFinite(v)) return '';
@@ -75,6 +77,6 @@
   const num = (n, dp) => (n == null || !isFinite(n) ? '' : n.toLocaleString('en-IN', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }));
   const fromFt = (f) => Math.round(f * MM_FT);
 
-  RP.units = { parse, any, mm, ft, m, inUnit, area, num, fromFt, MM_FT, MM_IN };
+  RP.units = { parse, any, mm, mmSigned, ft, m, inUnit, area, num, fromFt, MM_FT, MM_IN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.units;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
