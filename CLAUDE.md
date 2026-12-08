@@ -36,7 +36,8 @@ column height in App settings (0 by default) and per plan; the worker 5 ft 8 in 
 video with music, Brand New Beginning by Öman, its own ending on the last card (section 5, 6, 7). 6.4.1
 (his message of 13:37) lets the columns be shorter too: the setting is now the **Column height
 adjustment**, None by default, from 600 shorter to 3,000 longer, with a +/− key on its pad; page 8 stays
-as it is (his word). What comes after is in section 12.
+as it is (his word). A solution for the table's card (his message of 19:05: a table added is hardly
+configurable) is proposed and waits for his yes: nothing of it is built. What comes after is in section 12.
 
 ## 1. What it is
 
@@ -909,6 +910,7 @@ column height (6.4's name, before the columns could be shorter).
 | 8 Dec, 12:30 | "bro don't add that 300mm that's what i meant coz that 300mm of civil does not add up to that height ... the 300mm of civil does not count as the pillar baseplate is stuck to the roof on top of civil fix that": the base plate is anchored on the roof and the civil block cast round the column's foot; the block raises nothing (6.4.0). "in app settings make a setting or adding more height to these pillars like extra height but right now by default no extra height": Extra column height, App settings (for new plans, None by default) and the plan's own in Solar, Structure (Claude's addition: a per site choice). "put the pers on height to 5.8 feet (convert it into mm)": 1,727 mm (5 ft 8 in, as 5.6 was read 5 ft 6 in). "use the audio i've attached in the video": Brand New Beginning by Öman (his file from Epidemic Sound), its own ending laid on the last card (Claude's choice), with a Video music setting to turn it off. His Epidemic Sound plan is still not known (open point 72). "build this version now": 6.4.0. |
 | 8 Dec, 13:30 | "in the side vidw iwth the person the 1800mm pillar is feels shorter than the panels downside height of 1687mm am i wrong", "don't do anything yet": answered, nothing changed. The numbers hold: the front column's top is 1,805, the panels' front edge 1,687, 118 lower, since the glass reaches about 940 in front of the column, down the 12.4° slope (−201), with the rafter and purlin on top (+83). On page 8 the column also looks short because its bottom 300 is inside the grey block. Asked of him: measure an installed ASK table, roof to the panels' front edge (open point 77). Found while checking: page 8's 940 + 2,732 + 905 = 4,577, its total says 4,562 (open point 76). Two fixes of page 8 proposed: the column's hidden foot dashed in the block, the plan lengths made to add up. |
 | 8 Dec, 13:37 | "yes this seems nice just one thing let use decrease a little bit height also if we wanna like but by default no increase no decrease": the column height adjustment, longer or shorter, None by default (6.4.1); renamed from Extra column height (Claude's: "extra" read wrong below zero). "nahh it's fine the page 8": the two fixes of page 8 are not made. "build it now": 6.4.1. |
+| 8 Dec, 19:05 | His test of 6.4.1: "if im adding an another table on the house, it's only 3,4 5 kw and i can't change the panels and all anything at all of that table", "did you put the -150mm heigh in the project details or that 150mm is the width of the structure?", "table is is not configurale that much ... don't clutter the ui/ux experiencee and propose me a solution", "also i wanna adjust the height of existing panels and can remove and put the panels in a structure not much but yeah this much first ... dont code yet smart solution". Answered: "columns −150 mm" on pages 1 and 2 is the column height adjustment, printed only when a plan has one (the −150 was Claude's example), not a width; its wording is to change. A solution was proposed with two pictures, not built: section 12, "Proposed on 8 Dec (19:05)"; open points 78 and 79. |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -1156,8 +1158,45 @@ column height (6.4's name, before the columns could be shorter).
     two purlins, so the glass starts 939 along the slope in front of the column. Asked of him on 8 Dec
     (13:30): measure an installed ASK table, roof to the panels' front edge. About 1,690: the kit is right.
     About 1,800: ASK's 1,800 is the panel height, not the column, and the columns are about 113 longer.
+78. (seen on 8 Dec in 6.4.1, on a 360 × 760 phone, for the proposal of 19:05) Add table puts a 3 kW set
+    under the middle of the view, often on Table 1 (both red, "On Table 1"). The card's Set row offers the
+    single sets only (a joined table only through Solar, Sets). "Panel height" on the card opens Column
+    positions and changes nothing (the adjustment is the plan's). Add or remove panels is the first chip of
+    the row under the cells: below the fold on our tables, half hidden on existing panels. Panel and
+    Structure are in the tray, which the card hides. Since 6.4 lowered the panels by 300, tables pass over
+    a mumty less often: on the sample site the 4 kW, the 5 kW and the joined 6 kW sets are "too low over
+    the mumty: 82 mm short".
+79. (the same) "The height of existing panels" is read both ways: our own tables (new, per table) and
+    Existing panels (shade only: the arrow, Low edge and High edge since 6.3.2, Add or remove panels since
+    6.3). One panel model for the whole plan is Claude's recommendation (Arka's requirement and the PDF
+    hold one model; panels of two wattages on one string lose output): his word is awaited.
 
 ## 12. Not built yet, in the order planned
+
+**Proposed on 8 Dec (19:05), not built, waiting for his yes: the table's card (6.5).** One rule: a table
+picked, its card holds everything of that table; nothing picked, the Solar tab is the whole plan. Two
+pictures sent ("Table card today and proposed", "Add table proposed"), made from the app's own page with
+its markup changed in the browser only (nothing in the repository).
+1. **Add table** opens the list Fit check has (every single set and two of each joined, per facing, "Fits,
+   margin" or the reason), titled Add table; a tap places the set where it fits, never on another table.
+   When only the height is short ("too low over the mumty: 82 mm short") the row reads "Fits with columns
+   +150 on this table" and places it so. A set that does not fit can still be placed (red, to move or raise).
+2. **The card of a kit table**, no new rows. The Set row gets a fourth button, **Joined** (6, 8, 10 kW:
+   the joined keys the kit allows). The first line of cells is **Panels** ("6 on 6 places", "Add or
+   remove": the mode of 6.3, its chip gone from the row below) and **Panel height, low · high**, whose tap
+   opens the Column height adjustment of this table (the pad of 6.4.1 with "Same as the plan"; under the
+   numbers "Columns +300 · this table"). Then Faces, Civil block, Blocks to wall, Column positions. At the
+   foot one quiet line, "Panel and structure: Waaree 580 W, hot dip kit · same for all tables · Change"
+   (opens the plan's Panel and Structure sheets and comes back to the card).
+3. **The up and down arrow** on the view for our kit tables, as existing panels have: this table's columns
+   longer or shorter in steps of 50, within −600 to 3,000.
+4. Engine: `t.extra` on a table before the plan's `solar.structure.extra` (as `t.civil`); the fit, the
+   shade, the material count and the summary per table. PDF: pages 1 and 2 say "columns 150 mm shorter
+   than standard" (or longer), per table when they differ; page 8 draws Table 1 and names the other
+   tables' column lengths and panel heights in one line; page 9 lists the lengths of each.
+5. **Existing panels**: the empty place beside Faces becomes **Panels** ("6 on 6 places", "Add or
+   remove"), as on our tables.
+6. Stays for the whole plan: the panel model, the material, kit or site-cut (open point 79).
 
 **Next: his test of 6.4.1 and 6.4.0 on the phone**: the heights (Solar, Structure: Column lengths, panel
 height; the table card; page 8 and page 9), the Column height adjustment in App settings and in a plan
