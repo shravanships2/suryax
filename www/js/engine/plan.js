@@ -29,7 +29,8 @@
     panel: { id: 'waaree-144', watt: 580, L: 2278, W: 1134, T: 35, gap: 20 },
     panels: JSON.parse(JSON.stringify(K.PANELS)),   // the panels we fit; more can be added in Settings
     // prefab: the kit below, its tables fixed. raised and low: a structure cut on site, by its edge heights
-    structure: { kind: 'prefab', set: 'hdg', civil: { l: 300, w: 300, h: 300 }, front: 1829, back: 2438, rows: 2, portrait: true, steel: 'gi' },
+    // 6.4: extra, both columns that much longer than the kit's (0: the kit's own), copied into a new plan
+    structure: { kind: 'prefab', set: 'hdg', civil: { l: 300, w: 300, h: 300 }, extra: 0, front: 1829, back: 2438, rows: 2, portrait: true, steel: 'gi' },
     kit: JSON.parse(JSON.stringify(K.KIT)),
     facing: 'walls',
     checkFrom: 9, checkTo: 15,
@@ -38,6 +39,7 @@
     approval: 'last',      // the Notes and approval page: 'last' page of the PDF, 'separate' PDF, or 'none'
     pdfGen: true,          // 6.3.2: page 10 shows the units month by month (App settings, Design PDF)
     tolerance: 300,        // 6.3.2: the tolerance of the site measurements printed on page 5, mm; 0: not printed
+    videoMusic: 'bnb',     // 6.4: the music under the video: 'bnb' (Brand New Beginning, Öman) or 'none'
   };
   const panelSize = (watt) => (watt < 595 ? [2278, 1134] : watt < 640 ? [2382, 1134] : [2384, 1303]);
 

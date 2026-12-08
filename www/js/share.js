@@ -98,7 +98,7 @@
      Each part opens on a sheet of its own over the list, so no part is mixed with another. */
   const PARTS = [
     ['company', 'Company', 'Logo, name, phone numbers, website'],
-    ['pdf', 'Design PDF', 'Additional notes, the approval page, generation, tolerance'],
+    ['pdf', 'Design PDF and video', 'Additional notes, the approval page, generation, tolerance, video music'],
     ['equip', 'Panels and structure', 'Panel models, the structure kit, the defaults for new plans'],
     ['place', 'Placing the panels', 'Empty places on a set, the wall gap, clearances'],
     ['build', 'Buildings', 'Floor height and parapet for new plans and blocks'],
@@ -137,7 +137,7 @@
     const lenRow = (k, label, sub, min, max) => row(label, sub, A.lenText(S[k]), () => pad({ title: label, sub, value: S[k], min, max, onDone: (v) => { S[k] = v; A.saveSettings(); reopen(); A.evaluate(); } }));
     let api = null;
     const reopen = () => { if (api) api.close(); setTimeout(() => settingsPart(key), 220); };
-    const D = RP.doc;
+    const D = RP.doc, V = () => RP.video;
     const parts = {
       pdf: () => [
         h('div', { class: 'g' },
@@ -147,14 +147,19 @@
           // 6.3.2: the units month by month on page 10 (Bharat, 8 Dec: "keep it optional")
           row('Generation month by month', 'Bars of the 12 months on page 10, with units a day', S.pdfGen === false ? 'Not shown' : 'Shown', () => pick({ title: 'Generation month by month', sub: 'Page 10 of the design PDF. Units a year are printed either way.', options: [[true, 'Shown', 'Bars of the 12 months, units a day, best and lowest months'], [false, 'Not shown', 'Units a year only, in the sun and shade table']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: (S.pdfGen !== false) === v })), onPick: (v) => { S.pdfGen = v; A.saveSettings(); reopen(); } })),
           // 6.3.2: how near the site measurements are, printed under the roof dimensions on page 5
-          row('Measurement tolerance', 'Printed on page 5, under the roof dimensions', S.tolerance ? '±' + U.mm(S.tolerance) + ' mm' : 'Not printed', () => pick({ title: 'Measurement tolerance', sub: 'Page 5: "All dimensions are from the site survey (tolerance ±300 mm) and are verified on site before installation."', options: [200, 300, 400, 500, 0].map((v) => ({ label: v ? '±' + U.mm(v) + ' mm' : 'Not printed', value: v, on: (S.tolerance || 0) === v })), onPick: (v) => { S.tolerance = v; A.saveSettings(); reopen(); } }))),
+          row('Measurement tolerance', 'Printed on page 5, under the roof dimensions', S.tolerance ? '±' + U.mm(S.tolerance) + ' mm' : 'Not printed', () => pick({ title: 'Measurement tolerance', sub: 'Page 5: "All dimensions are from the site survey (tolerance ±300 mm) and are verified on site before installation."', options: [200, 300, 400, 500, 0].map((v) => ({ label: v ? '±' + U.mm(v) + ' mm' : 'Not printed', value: v, on: (S.tolerance || 0) === v })), onPick: (v) => { S.tolerance = v; A.saveSettings(); reopen(); } })),
+          // 6.4: the music under the video of every plan (Bharat, 8 Dec: "use the audio i've attached in the video")
+          row('Video music', 'Under the video of every plan. Its ending falls on the last card', V().musicKey() === 'none' ? 'No music' : V().MUSIC[V().musicKey()].name, () => pick({ title: 'Video music', sub: 'Brand New Beginning by Öman, from Epidemic Sound. Its beat stops as the last card comes in.', options: [['bnb', V().MUSIC.bnb.name, 'Epidemic Sound'], ['none', 'No music', 'A silent video']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: V().musicKey() === v })), onPick: (v) => { S.videoMusic = v; A.saveSettings(); reopen(); } }))),
       ],
       equip: () => [
         h('div', { class: 'g' },
           row('Panel models', 'Makes, wattages and sizes. The default panel for new plans', (K.panelById(S.panels, S.panel.id) ? K.panelById(S.panels, S.panel.id).make + ' ' : '') + S.panel.watt + ' W', () => RP.kitui.panels()),
           row('Structure kit', 'Columns, rafters, purlins and sets, from the supplier\'s drawing', (S.kit.label || 'Prefab'), () => RP.kitui.kit()),
           row('Default structure', 'For new plans', S.structure.kind === 'prefab' ? 'Prefab kit, ' + ((S.kit.sets[S.structure.set] || {}).label || 'Hot dip') : 'Site-cut', () => pick({ title: 'Default structure', options: [['prefab', 'hdg', 'Prefab kit, hot dip'], ['prefab', 'zam', 'Prefab kit, ZAM'], ['raised', 'hdg', 'Site-cut, raised 6 × 8']].map(([k, set, l]) => ({ label: l, value: [k, set], on: S.structure.kind === k && (k !== 'prefab' || S.structure.set === set) })), onPick: (v) => { S.structure.kind = v[0]; S.structure.set = v[1]; if (v[0] === 'raised') { S.structure.front = 1829; S.structure.back = 2438; } A.saveSettings(); reopen(); } })),
-          row('Civil block', 'Default size under each column', U.mm(S.structure.civil.l) + ' × ' + U.mm(S.structure.civil.w) + ' × ' + U.mm(S.structure.civil.h), () => pick({ title: 'Civil block, default size', options: [['l', 'Length'], ['w', 'Width'], ['h', 'Height']].map(([k, l]) => ({ label: l + ' ' + U.mm(S.structure.civil[k]) + ' mm', value: k })), onPick: (k) => pad({ title: 'Civil block: ' + ({ l: 'length', w: 'width', h: 'height' })[k], value: S.structure.civil[k], min: k === 'h' ? 0 : 200, max: 1200, onDone: (v) => { S.structure.civil[k] = v; A.saveSettings(); reopen(); } }) }))),
+          row('Civil block', 'Default size, cast round the foot of each column', U.mm(S.structure.civil.l) + ' × ' + U.mm(S.structure.civil.w) + ' × ' + U.mm(S.structure.civil.h), () => pick({ title: 'Civil block, default size', options: [['l', 'Length'], ['w', 'Width'], ['h', 'Height']].map(([k, l]) => ({ label: l + ' ' + U.mm(S.structure.civil[k]) + ' mm', value: k })), onPick: (k) => pad({ title: 'Civil block: ' + ({ l: 'length', w: 'width', h: 'height' })[k], value: S.structure.civil[k], min: k === 'h' ? 0 : 200, max: 1200, onDone: (v) => { S.structure.civil[k] = v; A.saveSettings(); reopen(); } }) })),
+          // 6.4 (Bharat, 8 Dec: "make a setting or adding more height to these pillars ... by default no extra
+          // height"): both columns longer by this, for new plans; a plan keeps its own (Solar, Structure)
+          row('Extra column height', 'For new plans. Both columns longer than the kit\'s. A plan keeps its own: Solar, Structure', S.structure.extra ? '+' + U.mm(S.structure.extra) + ' mm' : 'None', () => pad({ title: 'Extra column height', sub: 'For new plans. 0: the kit\'s columns, ' + U.mm(S.kit.frame.colFront) + ' and ' + U.mm(S.kit.frame.colBack) + '.', value: S.structure.extra || 0, min: 0, max: 3000, presets: [0, 150, 300, 450, 600].map((v) => ({ label: v ? '+' + U.mm(v) : 'None', value: v })), onDone: (v) => { S.structure.extra = v; A.saveSettings(); reopen(); } }))),
       ],
       place: () => [
         h('div', { class: 'g' },

@@ -10,7 +10,7 @@
    The page draws each frame (720 by 960, 24 a second) and hands it to the phone, whose own encoder
    writes the MP4 (RoofNative.videoStart, videoFrame, videoEnd). Nothing is recorded from the screen, so
    a slow phone makes the same smooth video, only later. The file stays on the phone: it is shared from
-   here and copied to the SuryaX folder, never uploaded. */
+   here and copied to the SuryaX folder, never uploaded. 6.4: music under it (see "the music" below). */
 (function (root) {
   const RP = root.RP, A = RP.app, SC = RP.scene, CAM = RP.cam, SH = RP.shade, U = RP.units, R = RP.report, VW = RP.views;
   const { h, ic, sheet, toast } = RP.ui;
@@ -30,6 +30,59 @@
   /* the phone can make a video (the Android app; a browser cannot) */
   V.can = () => { const n = native(); return !!(n && n.videoStart && n.videoFrame && n.videoEnd); };
 
+  /* ---------- the music (6.4) ----------
+     Bharat, 8 Dec: "use the audio i've attached in the video": Brand New Beginning by Öman, from Epidemic
+     Sound on ST Green's own subscription. The app holds its last 32 seconds, from 1:52 of the song
+     (www/audio). The song's own ending is used, as a music editor would: its beat stops at 26.22 s of that
+     clip (2:18.22 of the song) and only its ring is left, so that moment is laid on the first frame of the
+     last card and the video ends as the ring dies away. The page decodes it and cuts it to the video with a
+     short fade at each end; the phone encodes it (AAC) and puts it into the MP4 with the picture
+     (RoofNative.videoSoundStart, videoSound, videoSoundEnd). App settings, Design PDF and video, Video
+     music: this song or no music. */
+  const MUSIC = { bnb: { src: 'audio/brand-new-beginning.mp3', name: 'Brand New Beginning · Öman', stop: 26.22 } };
+  const RATE = 44100, LEVEL = 0.9;
+  // what a video is made with: a video made before 6.4 (no music, the columns on their civil blocks) or
+  // with another music is made again
+  const MAKE = 2;
+  V.MUSIC = MUSIC;
+  V.musicKey = () => (A.S.videoMusic === 'none' ? 'none' : MUSIC[A.S.videoMusic] ? A.S.videoMusic : 'bnb');
+  const s16 = (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  /* the music of a video of dur seconds whose last card comes in at card seconds: 16-bit PCM, two channels */
+  async function musicPcm(m, dur, card) {
+    const bytes = await (await fetch(m.src)).arrayBuffer();
+    const n = Math.max(1, Math.round(dur * RATE)), ctx = new OfflineAudioContext(2, n, RATE);
+    const song = await ctx.decodeAudioData(bytes);
+    const from = m.stop - card;   // where in the song the video begins
+    const src = ctx.createBufferSource(), gain = ctx.createGain(), fin = Math.min(0.3, dur / 4), fout = Math.min(0.6, dur / 4);
+    src.buffer = song;
+    gain.gain.setValueAtTime(0, 0);
+    gain.gain.linearRampToValueAtTime(LEVEL, fin);
+    gain.gain.setValueAtTime(LEVEL, dur - fout);
+    gain.gain.linearRampToValueAtTime(0, dur);
+    src.connect(gain); gain.connect(ctx.destination);
+    src.start(Math.max(0, -from), Math.max(0, from));
+    const out = await ctx.startRendering();
+    const L = out.getChannelData(0), R2 = out.numberOfChannels > 1 ? out.getChannelData(1) : L, pcm = new Int16Array(2 * n);
+    for (let i = 0; i < n; i++) { pcm[2 * i] = s16(L[i]); pcm[2 * i + 1] = s16(R2[i]); }
+    return pcm;
+  }
+  /* the music into the video being made: true when the phone has it */
+  async function addMusic(N, dur, card) {
+    const m = V.musicKey() === 'none' ? null : MUSIC[V.musicKey()];
+    if (!m || !N.videoSoundStart || !N.videoSound || !N.videoSoundEnd) return false;
+    try {
+      const pcm = await musicPcm(m, dur, card);
+      if (N.videoSoundStart(RATE, 2) !== 'ok') return false;
+      const bytes = new Uint8Array(pcm.buffer), step = 1 << 17;   // 128 KB a call, whole frames
+      for (let i = 0; i < bytes.length; i += step) if (!N.videoSound(b64(bytes.subarray(i, i + step)))) return false;
+      return N.videoSoundEnd() === 'ok';
+    } catch (e) {
+      console.log('ROOFAPP music failed ' + ((e && e.message) || e));
+      return false;
+    }
+  }
+
   /* ---------- the last video made of each plan ---------- */
   const keyOf = (p) => RP.arka.keyOf(p);
   const fileName = (p) => RP.doc.safeName(p, '-solar-design.mp4');
@@ -39,7 +92,8 @@
   V.current = async function (p) {
     if (!p || !V.can()) return null;
     const v = await RP.store.get('video.' + p.id);
-    if (!v || !v.name || v.key !== keyOf(p)) return null;
+    // made again when made before 6.4, or with other music asked for (not when the phone could not add it)
+    if (!v || !v.name || v.key !== keyOf(p) || v.make !== MAKE || (v.want || 'none') !== V.musicKey()) return null;
     // two plans of one customer share a file name: the file is the video of the plan it was last made for
     let size = (await RP.store.get('video.file.' + v.name)) === p.id ? sharedSize(v.name) : 0;
     if (!size && v.kept && RP.backup.toShared('Videos', v.kept, v.name)) { size = sharedSize(v.name); if (size) await RP.store.set('video.file.' + v.name, p.id); }
@@ -271,10 +325,10 @@
     // what the person sees meanwhile: the frames as they are made, how far it is, a way to stop
     const cv = document.createElement('canvas');
     cv.width = FW; cv.height = FH;
-    const ctx = cv.getContext('2d'), bar = h('i'), pct = h('b', { text: '0%' });
+    const ctx = cv.getContext('2d'), bar = h('i'), pct = h('b', { text: '0%' }), what = h('span', { text: 'Making the video' });
     const el = h('div', { class: 'vidv', data: { video: 'making' } },
       h('div', { class: 'vidv-pic' }, cv),
-      h('div', { class: 'vidv-tt' }, h('span', { text: 'Making the video' }), pct),
+      h('div', { class: 'vidv-tt' }, what, pct),
       h('div', { class: 'vidv-bar' }, bar),
       h('p', { text: 'Keep the app open. It takes about a minute.' }),
       h('button', { class: 'bt gy', text: 'Cancel', onclick: () => { job.stop = true; } }));
@@ -333,9 +387,16 @@
         kctx.drawImage(cv, 0, 0);
         first = false;
       }
+      // 6.4: the music, cut to the film: the song's beat stops as the last card comes in
+      if (job.stop) throw new Error('stopped');
+      const last = shots[shots.length - 1], card = last && last.card ? last.n : 0;
+      if (V.musicKey() !== 'none') what.textContent = 'Adding the music';
+      const music = await addMusic(N, total / FPS, (total - card) / FPS);
+      if (job.stop) throw new Error('stopped');
       const made = N.videoEnd();
       if (!made) throw new Error('end');
-      out = { name: made, seconds: Math.round((total / FPS) * 10) / 10, frames: total, size: sharedSize(made), key: keyOf(p), at: Date.now() };
+      const sound = music && (!N.sharedHasSound || N.sharedHasSound(made));
+      out = { name: made, seconds: Math.round((total / FPS) * 10) / 10, frames: total, size: sharedSize(made), key: keyOf(p), at: Date.now(), make: MAKE, want: V.musicKey(), music: sound ? V.musicKey() : 'none' };
     } catch (e) {
       why = String((e && e.message) || e);
       try { N.videoCancel(); } catch (e2) { /* nothing was started */ }
@@ -380,7 +441,8 @@
     const v = o.again ? await V.make() : await V.ensure();
     if (!v) return;
     const where = RP.backup.on() ? ' A copy is in ' + RP.backup.path() + ', Videos.' : '';
-    sheet({ title: 'Video', sub: Math.round(v.seconds) + ' seconds, ' + sizeText(v.size) + '. On this phone only, never uploaded.' + where, content: (api) => [
+    const music = MUSIC[v.music] ? ' Music: ' + MUSIC[v.music].name + '.' : '';
+    sheet({ title: 'Video', sub: Math.round(v.seconds) + ' seconds, ' + sizeText(v.size) + '.' + music + ' On this phone only, never uploaded.' + where, content: (api) => [
       h('div', { class: 'acts pad', data: { video: 'ready' } },
         h('button', { class: 'bt f bl', onclick: () => { api.close(); V.share(v); } }, ic('share', 18), 'Share video'),
         h('button', { class: 'bt tn bl', style: { marginTop: '10px' }, onclick: () => { api.close(); RP.doc.open(); } }, ic('file', 18), 'Share with the design PDF')),

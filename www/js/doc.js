@@ -56,7 +56,8 @@
     const st = p.solar.structure, kit = p.solar.kit || K.KIT;
     if (st.kind !== 'prefab') return 'Site-cut structure, ' + (st.steel === 'hdg' ? 'hot dip galvanised' : 'GI');
     const set = kit.sets[st.set] || kit.sets.hdg, t = res.ours.filter((g) => g.size).map((g) => setLabel(kit, g.size));
-    return 'Prefab kit, ' + set.label.toLowerCase() + (t.length ? ' · ' + t.join(', ') : '');
+    // 6.4: taller columns are part of what is offered, so they are named with the structure
+    return 'Prefab kit, ' + set.label.toLowerCase() + (t.length ? ' · ' + t.join(', ') : '') + (st.extra > 0 ? ' · columns +' + mm(st.extra) + ' mm' : '');
   }
   function overhangText(res, none) {
     const out = [];
@@ -601,7 +602,7 @@
     }
     let y = box.y + box.h + 26;
     const g0 = res.ours.find((g) => g.kg);
-    const key = [['column', 'Columns on civil blocks'], ['rafter', 'Rafters'], ['purlin', 'Purlins'], ['rear', 'Rear bracing']];
+    const key = [['column', 'Columns in civil blocks'], ['rafter', 'Rafters'], ['purlin', 'Purlins'], ['rear', 'Rear bracing']];
     let kx = MX;
     for (const [k, t] of key) { ctx.fillStyle = SC.CODE[k]; ctx.fillRect(kx, y, 26, 12); kx += 36; kx += text(ctx, t, kx, y + 12, { px: 18, c: C.ink2 }) + 28; }
     y += 40;
@@ -609,10 +610,10 @@
     if (rows.length) grid(ctx, MX, y, PW - 2 * MX, [{ t: 'Table', w: 0.16 }, { t: 'Column', w: 0.12 }, { t: 'Length (mm)', w: 0.18 }, { t: 'Block centre from the walls (mm)', w: 0.54 }], rows, { rh: Math.min(40, Math.floor((BOT - y - 10) / (rows.length + 1))), px: 18 });
     else if (!res.ours.length) caption(ctx, 'No panels are placed yet.', y + 10);
   }
-  /* a site worker drawn to scale, facing us: 1,676 mm (5 ft 6 in) to the top of the helmet, as in 3D
+  /* a site worker drawn to scale, facing us: 1,727 mm (5 ft 8 in) to the top of the helmet, as in 3D
      (SC.PERSON_H). Drawn from a figure 1,700 tall, made smaller. v: where the person stands (mm along
      the drawing), s: pixels per mm, Q(v, z): mm to page pixels */
-  const PERSON_H = () => SC.PERSON_H || 1676;
+  const PERSON_H = () => SC.PERSON_H || 1727;
   function worker(ctx, Q, v, s) {
     const sc = PERSON_H() / 1700, sk = s * sc;
     const P = (x, z) => Q(v + x * sc, z * sc), ink = '#1F2328';
@@ -651,23 +652,21 @@
     const pv = kg.vF + (kg.vB - kg.vF) * 0.45;
     worker(ctx, Q, pv, s);
     dim(ctx, Q(pv - 290, 0), Q(pv - 290, PERSON_H()), [-1, 0], 22, mm(PERSON_H()), { px: 17, c: C.ink3, tc: C.ink2 });
-    // each column on its civil block: the block's height in it, the column's own length along it, and
-    // the column's top above the roof on its outer side (8 Dec: 1,800 written beside the column read as
-    // a height, as if the block were left out)
+    // 6.4: each column stands on its base plate, anchored on the roof, and the civil block is cast round
+    // its foot (Bharat, 8 Dec: "the pillar baseplate is stuck to the roof"), so the block raises nothing.
+    // The block carries its height, the column its own length (the kit's, with any extra column height).
     marks.tops = [Math.round(kg.colTopF), Math.round(kg.colTopB)]; marks.block = cv.h;
-    for (const [v, top, len, side] of [[kg.vF, kg.colTopF, f.colFront, -1], [kg.vB, kg.colTopB, f.colBack, 1]]) {
+    for (const [v, top, len] of [[kg.vF, kg.colTopF, kg.colF], [kg.vB, kg.colTopB, kg.colB]]) {
+      shape(ctx, [Q(v - f.colW / 2, kg.base), Q(v + f.colW / 2, kg.base), Q(v + f.colW / 2, top), Q(v - f.colW / 2, top)], { fill: SC.CODE.column, stroke: C.ink, lw: 1 });
+      const m = Q(v, (Math.max(kg.base, cv.h) + top) / 2);
+      ctx.save(); ctx.translate(m[0], m[1]); ctx.rotate(-Math.PI / 2);
+      text(ctx, 'Column ' + mm(len), 0, 1, { px: 15, w: 700, c: '#FFFFFF', al: 'center', bl: 'middle' });
+      ctx.restore();
       if (cv.h > 0) {
         shape(ctx, [Q(v - cv.w / 2, 0), Q(v + cv.w / 2, 0), Q(v + cv.w / 2, cv.h), Q(v - cv.w / 2, cv.h)], { fill: '#C9C9C2', stroke: C.ink2, lw: 1.5 });
         const b = Q(v, cv.h / 2);
         text(ctx, mm(cv.h), b[0], b[1] + 1, { px: 15, w: 600, c: C.ink2, al: 'center', bl: 'middle' });
       }
-      shape(ctx, [Q(v - f.colW / 2, kg.base), Q(v + f.colW / 2, kg.base), Q(v + f.colW / 2, top), Q(v - f.colW / 2, top)], { fill: SC.CODE.column, stroke: C.ink, lw: 1 });
-      const m = Q(v, (kg.base + top) / 2);
-      ctx.save(); ctx.translate(m[0], m[1]); ctx.rotate(-Math.PI / 2);
-      text(ctx, 'Column ' + mm(len), 0, 1, { px: 15, w: 700, c: '#FFFFFF', al: 'center', bl: 'middle' });
-      ctx.restore();
-      // drawn before the rafter: where the line passes behind it, the rafter covers it
-      dim(ctx, Q(v + (side * f.colW) / 2, 0), Q(v + (side * f.colW) / 2, top), [side, 0], (s * (Math.max(cv.w, f.colW) - f.colW)) / 2 + 16, mm(top), { px: 18 });
     }
     shape(ctx, [at(0, 0), at(f.rafter, 0), at(f.rafter, -f.rafterDeep), at(0, -f.rafterDeep)], { fill: SC.CODE.rafter, stroke: C.ink, lw: 1 });
     const along = f.D + f.A / kg.cos - f.side.rafterBack;
@@ -705,8 +704,8 @@
     const box = { x: MX, y: TOP + 600, w, h: 760 };
     if (g.kg) {
       sideDrawing(ctx, g, box);
-      const kc = g.kg.civil.h, plate = g.kg.kit.frame.plate[2];
-      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on: the top of a column is ' + (kc > 0 ? 'the civil block (' + mm(kc) + '), ' : '') + 'the base plate (' + mm(plate) + ') and the column. Lengths in mm.', box.y + box.h + 40);
+      const kc = g.kg.civil.h, ext = g.kg.extra;
+      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on. The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast round the foot of each column' : '') + (ext ? '. The columns are ' + mm(ext) + ' longer than the kit\'s (extra column height)' : '') + '. Lengths in mm.', box.y + box.h + 40);
     } else caption(ctx, g.name + ': low edge ' + mm(g.front) + ' mm and high edge ' + mm(g.back) + ' mm above the roof, tilt ' + Math.round(g.tiltDeg * 10) / 10 + '°.', box.y + 60);
   }
   function colourCoding(ctx, x) {
@@ -720,7 +719,7 @@
     if (!g) { caption(ctx, 'This plan uses a site-cut structure. Member colours apply to the prefab kit.', TOP + 810); return; }
     const z = K.sizeOf(kit, g.size), cv = g.kg.civil;
     const rows = [
-      ['column', 'Columns', set.column, mm(f.colFront) + ' front, ' + mm(f.colBack) + ' back'],
+      ['column', 'Columns', set.column, mm(g.kg.colF) + ' front, ' + mm(g.kg.colB) + ' back'],
       ['rafter', 'Rafters', set.rafter, mm(f.rafter)],
       ['purlin', 'Purlins', set.purlin, [...new Set(z.purlin)].map(mm).join(', ') + ', lapped ' + mm(kit.lap)],
       ['side', 'Side bracing', f.side.sec + ', ' + set.side, 'One per frame'],

@@ -433,7 +433,7 @@ async function more(T) {
   ok('its pages are the views asked for', ['Project details', 'Top view', '3D views', 'Roof dimensions', 'Shadow objects', 'Structure layout plan', 'Side view', 'Structure colour coding', 'Notes and approval'].every((t) => pdf.titles.includes(t)), pdf.titles);
   ok('the ST Green logo heads every page', pdf.logo === pdf.n, [pdf.logo, pdf.n]);
   ok('the credit is on page 1 only', JSON.stringify(pdf.credit) === '[1]', pdf.credit);
-  ok('the side view gives the column tops above the roof, civil block and base plate included (8 Dec)', pdf.side && JSON.stringify(pdf.side.tops) === '[2105,2705]' && pdf.side.block === 300, pdf.side);
+  ok('the side view: the columns stand on their plates on the roof, the civil block round their foot (6.4)', pdf.side && JSON.stringify(pdf.side.tops) === '[1805,2405]' && pdf.side.block === 300, pdf.side);
   await p.locator('.docv-bar .ib').click(); await wait(300);
   ok('the preview closes', (await p.locator('.docv').count()) === 0);
   // the 3D pictures do not follow the screen: built again after the camera, the time and the Steel view changed
@@ -744,7 +744,7 @@ async function build631(T) {
   await p.locator('.sheet.in .c', { hasText: 'G+1' }).first().click(); await wait(500);
   ok('on G+1 the chajja is 2,100 above the first floor', await p.evaluate(() => { const w = RP.app.block(RP.app.state.sel.id); return w.b.lift === 3200 + 2100 && w.z0 === 5300; }));
   await p.evaluate(() => RP.app.select(null)); await wait(200);
-  ok('the worker stands 1,676 mm (5 ft 6 in)', await p.evaluate(() => RP.scene.PERSON_H === 1676));
+  ok('the worker stands 1,727 mm (5 ft 8 in)', await p.evaluate(() => RP.scene.PERSON_H === 1727));
   // an L-shaped roof: every column measured from walls it stands in front of, never a minus
   await T.open('demo=1&example=shape');
   const refs = await p.evaluate(() => RP.app.state.res.ours.map((g) => RP.plan.distsFrom(g.blockFoot, g.surf.inner, true).map((d) => ({ i: d.i, d: d.d, full: d.full }))));
@@ -913,7 +913,7 @@ async function rest(T) {
   await p.locator('#homeMenu').click(); await wait(400);
   await p.locator('.sheet button', { hasText: 'App settings' }).click(); await wait(500);
   const parts = await p.locator('.sheet .kv[data-part] .k').evaluateAll((l) => l.map((e) => e.firstChild.textContent));
-  ok('App settings open from Home, in seven parts', parts.join() === 'Company,Design PDF,Panels and structure,Placing the panels,Buildings,Sun and generation,This phone', parts);
+  ok('App settings open from Home, in seven parts', parts.join() === 'Company,Design PDF and video,Panels and structure,Placing the panels,Buildings,Sun and generation,This phone', parts);
   ok('App settings name the version and the developer', /^Version .*Developed by Shravan Chaudhary\.$/.test(await p.locator('.sheet .cap').last().innerText()));
   await p.locator('.sheet .kv[data-part="equip"]').click(); await wait(600);
   const eq = await p.locator('.sheet').last().textContent();
@@ -1291,14 +1291,21 @@ async function arka(T) {
    data as the real folder outlasts the app), a share takes several files. */
 function fakePhone() {
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
-  const F = (window.__phone = { starts: [], frames: [], ended: 0, cancelled: 0, shared: {}, folder: load('fakeFolder', { Plans: {}, PDF: {}, Videos: {} }), state: localStorage.getItem('fakeState') || 'ok', asked: 0, sent: [], sentOne: [], opened: [] });
+  const F = (window.__phone = { starts: [], frames: [], ended: 0, cancelled: 0, shared: {}, folder: load('fakeFolder', { Plans: {}, PDF: {}, Videos: {} }), state: localStorage.getItem('fakeState') || 'ok', asked: 0, sent: [], sentOne: [], opened: [], sounds: [], soundIn: {}, snd: null });
+  // 6.4: the music, as the AAC encoder would take it: its rate, channels and length, its loudest sample, and
+  // the loudest of its first and last 20 frames (both near silence: the fades)
+  const loud = (s, i0, i1) => { let m = 0; for (let i = i0; i < i1; i++) { let v = s.charCodeAt(2 * i) | (s.charCodeAt(2 * i + 1) << 8); if (v > 32767) v -= 65536; m = Math.max(m, Math.abs(v)); } return m; };
   const keep = () => localStorage.setItem('fakeFolder', JSON.stringify(F.folder));
   const ok = () => F.state === 'ok';
   window.RoofNative = {
-    videoStart(name, w, h, fps) { F.starts.push([name, w, h, fps]); F.now = name; return 'ok'; },
+    videoStart(name, w, h, fps) { F.starts.push([name, w, h, fps]); F.now = name; F.snd = null; return 'ok'; },
     videoFrame(b64, times) { F.frames.push([b64.slice(0, 4), b64.length, times]); return true; },
-    videoEnd() { F.ended++; F.shared[F.now] = 2400000; return F.now; },
-    videoCancel() { F.cancelled++; },
+    videoSoundStart(rate, ch) { F.snd = { name: F.now, rate, ch, bytes: 0, head: -1, tail: 0, peak: 0 }; return 'ok'; },
+    videoSound(b64) { const s = atob(b64), n = s.length >> 1, x = F.snd; if (!x) return false; if (x.head < 0) x.head = loud(s, 0, Math.min(40, n)); x.tail = loud(s, Math.max(0, n - 40), n); x.peak = Math.max(x.peak, loud(s, 0, n)); x.bytes += s.length; return true; },
+    videoSoundEnd() { if (!F.snd) return 'no sound'; F.snd.done = true; F.sounds.push(F.snd); return 'ok'; },
+    videoEnd() { F.ended++; F.shared[F.now] = 2400000; F.soundIn[F.now] = !!(F.snd && F.snd.done); F.snd = null; return F.now; },
+    videoCancel() { F.cancelled++; F.snd = null; },
+    sharedHasSound(name) { return !!F.soundIn[name]; },
     sharedSize(name) { return F.shared[name] || 0; },
     openShared(name) { F.opened.push(name); return !!F.shared[name]; },
     keepAwake() {},
@@ -1330,6 +1337,9 @@ async function phone(T) {
   ok('the Video tile makes the video: 720 by 960, 24 frames a second', f.starts.length === 1 && f.starts[0].join() === 'Divesh-Gupta-solar-design.mp4,720,960,24' && f.ended === 1, f.starts);
   const made = await p.evaluate(async () => RP.store.get('video.' + RP.app.state.plan.id));
   ok('every frame is a picture, and the frames add up to its length', f.jpeg && f.n >= 12 && f.total === made.frames && Math.abs(made.seconds - made.frames / 24) < 0.06, [f.n, f.total, made]);
+  // 6.4: Brand New Beginning under it, as long as the film, from silence and back to it
+  const snd = await p.evaluate(() => window.__phone.sounds);
+  ok('the music goes under it: 44,100 a second, two channels, as long as the film, faded in and out', snd.length === 1 && snd[0].rate === 44100 && snd[0].ch === 2 && Math.abs(snd[0].bytes / 4 - (made.frames / 24) * 44100) <= 1 && snd[0].head < 400 && snd[0].tail < 400 && snd[0].peak > 3000 && made.music === 'bnb' && made.want === 'bnb', [snd, made]);
   const shots = await p.evaluate(() => RP.video.shots({ quick: true }));
   ok('the shots: round the roof, the structure, the sun of 21 December, the last card', shots.map((x) => x.name).join() === 'round,structure,sun,card' && shots[0].left >= 0.4 && shots[0].right >= 0.4 && shots[0].left + shots[0].right <= 3.7, shots);
   const after = await view();
@@ -1394,6 +1404,18 @@ async function phone(T) {
   f = await F();
   ok('Design PDF alone goes as before', f.sentOne.length === 1 && f.sentOne[0].name === 'Divesh-K-Gupta-solar-design.pdf' && f.sent.length === 2, [f.sentOne, f.sent.length]);
   await p.evaluate(() => RP.doc.close()); await wait(300);
+  // 6.4: App settings, Design PDF and video, Video music: No music; the video is made again, silent
+  await p.evaluate(() => RP.share.settings('pdf')); await wait(600);
+  const mrow = p.locator('.sheet.in .kv', { hasText: 'Video music' });
+  ok('App settings, Design PDF and video: Video music is Brand New Beginning by Öman', /Brand New Beginning · Öman/.test(await mrow.innerText()), await mrow.innerText());
+  await mrow.click(); await wait(500);
+  await p.locator('.sheet.in .c', { hasText: 'No music' }).click(); await wait(800);
+  await p.evaluate(() => { RoofApp.back(); RP.app.setTab('share'); }); await wait(500);
+  await tile(); await p.waitForSelector('[data-video=ready]', { timeout: 180000 }); await wait(400);
+  f = await F();
+  const quiet = await p.evaluate(async () => ({ music: RP.app.S.videoMusic, v: await RP.store.get('video.' + RP.app.state.plan.id), sounds: window.__phone.sounds.length }));
+  ok('with No music the video is made again, without sound', quiet.music === 'none' && f.starts.length === 6 && quiet.v.music === 'none' && quiet.v.want === 'none' && quiet.sounds === 3, [f.starts.length, quiet]);
+  await p.evaluate(() => { RoofApp.back(); RP.app.S.videoMusic = 'bnb'; RP.app.saveSettings(); }); await wait(400);
   // App settings, This phone
   await T.leave(900);
   await p.evaluate(() => RP.share.settings('phone')); await wait(600);

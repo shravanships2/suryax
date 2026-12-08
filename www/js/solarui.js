@@ -201,14 +201,23 @@
         [h('button', { class: 'chip' + (prefab ? ' on' : ''), text: 'Prefab kit', onclick: () => keep((x) => { x.structure.kind = 'prefab'; if (!x.kit) x.kit = PL.clone(A.S.kit); }) })].concat(
           SO.STRUCTURES.map((k) => h('button', { class: 'chip' + (k.kind === S.kind && Math.abs(k.front - S.front) < 30 && Math.abs(k.back - S.back) < 30 ? ' on' : ''), text: k.label, onclick: () => keep((x) => { x.structure.kind = k.kind; x.structure.front = k.front; x.structure.back = k.back; }) }))))];
       if (prefab) {
-        const P0 = { L: p.solar.L, W: p.solar.W, T: p.solar.T || 35 }, sizes = SO.sizesOf(p), g0 = K.geom(kit, sizes[0] || '2x3', P0, S.civil);
+        const P0 = { L: p.solar.L, W: p.solar.W, T: p.solar.T || 35 }, sizes = SO.sizesOf(p), g0 = K.geom(kit, sizes[0] || '2x3', P0, S.civil, S.extra);
         out.push(h('div', { class: 'lbl', text: 'Material' }));
         out.push(h('div', { class: 'chips' }, Object.entries(kit.sets).map(([k, v]) => h('button', { class: 'chip' + (S.set === k ? ' on' : ''), text: v.label, onclick: () => keep((x) => { x.structure.set = k; delete x.sets; }) }))));
         const set = kit.sets[S.set] || kit.sets.hdg;
         out.push(h('p', { class: 'hint', text: 'Columns ' + set.column + '. Rafters ' + set.rafter + '. Rear bracing ' + set.rear + '. Purlins ' + set.purlin + '.' }));
-        out.push(h('div', { class: 'lbl', text: 'Civil block under each column' }));
+        out.push(h('div', { class: 'lbl', text: 'Civil block round the foot of each column' }));
         const cv = (key, title) => h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'Civil block: ' + title.toLowerCase(), value: S.civil[key], min: key === 'h' ? 0 : 200, max: key === 'h' ? 1200 : 1000, presets: (key === 'h' ? [150, 300, 450, 600] : [300, 400, 450]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.structure.civil[key] = v; for (const t of A.state.plan.tables) if (t.civil) delete t.civil[key]; }) }); } }, h('span', { class: 'k', text: title }), h('span', { class: 'vv', text: U.mm(S.civil[key]) + ' mm' }));
         out.push(h('div', { class: 'g' }, cv('l', 'Length'), cv('w', 'Width'), cv('h', 'Height')));
+        // 6.4: the base plates are anchored on the roof, so the block raises nothing; taller columns are
+        // the extra column height, this plan's own (its default: App settings, Panels and structure)
+        const ext = Math.max(0, S.extra || 0);
+        out.push(h('div', { class: 'lbl', text: 'Columns' }));
+        out.push(h('div', { class: 'g' },
+          h('button', { class: 'kv', data: { extra: 1 }, onclick: () => pad({ back: api, title: 'Extra column height', sub: 'Both columns longer by this. 0: the kit\'s ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + '.', value: ext, min: 0, max: 3000, presets: [0, 150, 300, 450, 600].map((v) => ({ label: v ? '+' + U.mm(v) : 'None', value: v })), onDone: (v) => setSolar((x) => { x.structure.extra = v; }) }) },
+            h('span', { class: 'k', text: 'Extra column height' }), h('span', { class: 'vv', text: ext ? '+' + U.mm(ext) + ' mm' : 'None' })),
+          h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Column lengths' }), h('span', { class: 'vv', text: U.mm(g0.colF) + ' front, ' + U.mm(g0.colB) + ' back' }))));
+        out.push(h('p', { class: 'hint', text: 'The base plates are anchored on the roof and the civil block is cast round them: it does not raise the columns.' }));
         out.push(h('div', { class: 'lbl', text: 'With the selected panel' }));
         out.push(h('div', { class: 'g' },
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panels per set' }), h('span', { class: 'vv', text: sizes.length ? sizes.map((k) => K.slots(kit, k, P0.W)).join(', ') : 'None' })),
@@ -407,7 +416,7 @@
 
   function legsSheet(g0) {
     const id = g0.id, now = () => A.table(id) || g0;
-    const desc = (l) => U.mm(l.len) + (l.on ? ' on the ' + l.onLabel.toLowerCase() : l.civil ? ' on a civil block' : '');
+    const desc = (l) => U.mm(l.len) + (l.on ? ' on the ' + l.onLabel.toLowerCase() : l.civil ? ' in a civil block' : '');
     sheet({ title: 'Legs of ' + g0.name.toLowerCase(), sub: () => { const g = now(); return g.legs.length + ' legs in ' + g.legs.filter((l) => l.front).length + ' pairs, at most ' + U.mm(SO.MAX_SPAN) + ' apart.'; }, content: (api) => { const g = now(), front = g.legs.filter((l) => l.front), back = g.legs.filter((l) => !l.front); return [
       h('div', { class: 'g' },
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Front legs' }), h('span', { class: 'vv', text: [...new Set(front.map(desc))].join(', ') })),

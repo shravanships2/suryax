@@ -577,7 +577,7 @@
     const UNDER = RP.solar.UNDER;
     for (const L of legs) {
       steel.push(beam([L.x, L.y, L.z0], [L.x, L.y, L.z1], 60, 60));
-      if (L.civil) civil.push(boxAt(L.x, L.y, L.z0 - RP.solar.CIVIL, RP.solar.CIVIL, RP.solar.CIVIL, RP.solar.CIVIL, g.a));
+      if (L.civil) civil.push(boxAt(L.x, L.y, L.z0, RP.solar.CIVIL, RP.solar.CIVIL, RP.solar.CIVIL, g.a));   // 6.4: round the leg's foot
     }
     const pairs = new Map();
     for (const L of legs) { const k = Math.round(L.su); if (!pairs.has(k)) pairs.set(k, []); pairs.get(k).push(L); }
@@ -632,10 +632,11 @@
     for (const k of Object.keys(by)) if (by[k].length) add(mesh(merge(by[k]), mats[k]), 'steel');
   }
 
-  /* ---------- a person for scale: a site worker, 1,676 mm (5 ft 6 in) to the top of the helmet ----------
-     6.3.1: Bharat, 7 Dec: "put his height to 5.6 feet in mm". The figure is modelled 1,700 tall and drawn
-     at PERSON_H; the side drawing of the PDF uses the same number (RP.scene.PERSON_H). */
-  const PERSON_H = 1676;
+  /* ---------- a person for scale: a site worker, 1,727 mm (5 ft 8 in) to the top of the helmet ----------
+     6.4: Bharat, 8 Dec: "put the person height to 5.8 feet" (read as 5 ft 8 in, as heights are said in India;
+     6.3.1 had 5 ft 6 in). The figure is modelled 1,700 tall and drawn at PERSON_H; the side drawing of the
+     PDF uses the same number (RP.scene.PERSON_H). */
+  const PERSON_H = 1727;
   SC.PERSON_H = PERSON_H;
   let personGrp = null;
   function personGroup(spot) {

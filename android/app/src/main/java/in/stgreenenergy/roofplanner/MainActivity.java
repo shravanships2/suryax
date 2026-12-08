@@ -11,6 +11,8 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -68,8 +70,9 @@ public class MainActivity extends Activity {
     private volatile String sharedImage = "";
     // a lead or a plan Arka asked to open (suryax://lead/<id>, suryax://plan/<id>), until the page takes it
     private volatile String openLink = "";
-    // 6.2: the video being made, frame by frame
+    // 6.2: the video being made, frame by frame; 6.4: its music, put in once the picture is written
     private VideoMaker video;
+    private SoundTrack sound;
     private final Object videoLock = new Object();
     private static final int REQ_STORAGE = 41;
 
@@ -236,6 +239,7 @@ public class MainActivity extends Activity {
         if (p.endsWith(".ico")) return "image/x-icon";
         if (p.endsWith(".webmanifest")) return "application/manifest+json";
         if (p.endsWith(".txt")) return "text/plain";
+        if (p.endsWith(".mp3")) return "audio/mpeg";
         return "application/octet-stream";
     }
 
@@ -409,6 +413,8 @@ public class MainActivity extends Activity {
         synchronized (videoLock) {
             if (video != null) video.cancel();
             video = null;
+            if (sound != null) sound.cancel();
+            sound = null;
         }
         if (web != null) {
             web.destroy();
@@ -614,6 +620,8 @@ public class MainActivity extends Activity {
             try {
                 if (video != null) video.cancel();
                 video = null;
+                if (sound != null) sound.cancel();
+                sound = null;
                 if (width < 64 || height < 64 || width > 1920 || height > 1920 || (width % 2) != 0 || (height % 2) != 0 || fps < 5 || fps > 60) return "bad size";
                 File dir = ShareProvider.folder(MainActivity.this);
                 if (!dir.isDirectory() && !dir.mkdirs()) return "no folder";
@@ -646,20 +654,89 @@ public class MainActivity extends Activity {
             }
         }
 
+        /* 6.4: the music of the video being made, as 16-bit PCM (the channels side by side) in pieces:
+           videoSoundStart, videoSound for each piece, videoSoundEnd; the phone's AAC encoder makes the
+           sound, and videoEnd puts it into the file with the picture */
+
+        /** "ok", or why the sound cannot start. */
+        @JavascriptInterface
+        public String videoSoundStart(int rate, int channels) {
+            synchronized (videoLock) {
+                if (sound != null) sound.cancel();
+                sound = null;
+                if (video == null) return "no video";
+                try {
+                    sound = new SoundTrack(rate, channels);
+                    return "ok";
+                } catch (Exception e) {
+                    Log.e(TAG, "videoSoundStart", e);
+                    return "no encoder";
+                }
+            }
+        }
+
+        /** The next piece of the sound, as base64. */
+        @JavascriptInterface
+        public boolean videoSound(String base64) {
+            synchronized (videoLock) {
+                if (sound == null) return false;
+                try {
+                    sound.pcm(Base64.decode(base64, Base64.DEFAULT));
+                    return true;
+                } catch (Exception e) {
+                    Log.e(TAG, "videoSound", e);
+                    sound.cancel();
+                    sound = null;
+                    return false;
+                }
+            }
+        }
+
+        /** The end of the sound: "ok" when it is ready to go into the video. */
+        @JavascriptInterface
+        public String videoSoundEnd() {
+            synchronized (videoLock) {
+                if (sound == null) return "no sound";
+                try {
+                    sound.finish();
+                    return "ok";
+                } catch (Exception e) {
+                    Log.e(TAG, "videoSoundEnd", e);
+                    sound.cancel();
+                    sound = null;
+                    return "failed";
+                }
+            }
+        }
+
         /** Ends the video: the name of its file in the share folder, or empty when it failed. */
         @JavascriptInterface
         public String videoEnd() {
             synchronized (videoLock) {
                 if (video == null) return "";
                 VideoMaker v = video;
+                SoundTrack s = sound;
                 video = null;
+                sound = null;
+                File out;
                 try {
-                    return v.finish().getName();
+                    out = v.finish();
                 } catch (Exception e) {
                     Log.e(TAG, "videoEnd", e);
                     v.cancel();
+                    if (s != null) s.cancel();
                     return "";
                 }
+                // 6.4: the music goes in once the picture is written; if that fails the video stays silent
+                if (s != null) {
+                    try {
+                        s.into(out);
+                        Log.i(TAG, "video sound: " + Math.round(s.seconds() * 10) / 10.0 + " s");
+                    } catch (Exception e) {
+                        Log.e(TAG, "video sound", e);
+                    }
+                }
+                return out.getName();
             }
         }
 
@@ -668,6 +745,28 @@ public class MainActivity extends Activity {
             synchronized (videoLock) {
                 if (video != null) video.cancel();
                 video = null;
+                if (sound != null) sound.cancel();
+                sound = null;
+            }
+        }
+
+        /** 6.4: has a file the app made for sharing (the video) a sound track? */
+        @JavascriptInterface
+        public boolean sharedHasSound(String name) {
+            MediaExtractor ex = new MediaExtractor();
+            try {
+                File file = new File(ShareProvider.folder(MainActivity.this), BackupFolder.clean(name));
+                if (!file.isFile()) return false;
+                ex.setDataSource(file.getPath());
+                for (int i = 0; i < ex.getTrackCount(); i++) {
+                    String mime = ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
+                    if (mime != null && mime.startsWith("audio/")) return true;
+                }
+                return false;
+            } catch (Exception e) {
+                return false;
+            } finally {
+                ex.release();
             }
         }
 

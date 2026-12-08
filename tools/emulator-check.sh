@@ -90,7 +90,7 @@ done
 adb exec-out screencap -p < /dev/null > "$out/31-video.png"
 { echo "== 31-video (said: $made)"; trouble; } >> "$out/phone-log.txt"
 echo "== the video and the folder (said: $made)"
-messages | grep -oE "ROOFAPP (video|videocheck|backup).*" | cut -c1-900 || true
+messages | grep -oE "ROOFAPP (video|videocheck|backup|music).*|video sound.*" | cut -c1-900 || true
 adb logcat -d -v brief RoofPlanner:E MediaCodec:E '*:S' < /dev/null 2>/dev/null | grep -iE "video|codec|egl" | tail -12 || true
 mkdir -p "$out/folder"
 adb pull /sdcard/Documents/SuryaX "$out/folder" < /dev/null > /dev/null 2>&1 || echo "no SuryaX folder on the phone"

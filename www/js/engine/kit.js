@@ -104,14 +104,19 @@
 
   /* One table of the kit for a panel and a civil block: every size the engine and the screens need.
      v runs on the roof from the middle of the glass towards the high edge, u along the rows,
-     z up from the roof the table stands on. */
-  function geom(kit, key, P, civil) {
+     z up from the roof the table stands on.
+     6.4 (Bharat, 8 Dec: "the pillar baseplate is stuck to the roof"): the base plate is anchored on the
+     roof and the civil block is cast round the foot of the column, so the block raises nothing; the
+     column stands on its plate. extra: both columns that much longer than the kit's (App settings,
+     Panels and structure, Extra column height; a plan's own in Solar, Structure), 0 by default. */
+  function geom(kit, key, P, civil, extra) {
     const f = kit.frame, z = sizeOf(kit, key);
     if (!z) return null;
     const cv = Object.assign({}, CIVIL, civil || {});
+    const ext = Math.max(0, Math.round(Number(extra) || 0));
     const th = Math.atan((f.colBack - f.colFront) / f.A), c = Math.cos(th), s = Math.sin(th);
-    const base = (cv.h || 0) + f.plate[2];
-    const R0 = base + f.colFront + f.seat;
+    const base = f.plate[2];
+    const R0 = base + f.colFront + ext + f.seat;
     const hat = f.hat.h, T = P.T || 35;
     const c0 = (f.E[0] + f.E[1]) / 2, c1 = (f.E[2] + f.E[3]) / 2;
     const lo = c0 - P.L / 2, hi = c1 + P.L / 2, rowGap = c1 - c0 - P.L;
@@ -130,7 +135,8 @@
       Ls: hi - lo, Dv: xh - xl, rowGap, lo, hi,
       vF: -xm, vB: f.A - xm,
       at: (a, m) => [X(a, m) - xm, Z(a, m)],       // [v, z] of a point of the frame
-      base, colTopF: base + f.colFront, colTopB: base + f.colBack,
+      base, colTopF: base + f.colFront + ext, colTopB: base + f.colBack + ext,
+      extra: ext, colF: f.colFront + ext, colB: f.colBack + ext,   // the columns' own lengths
       front0: Z(lo, hat + T), back0: Z(hi, hat + T),          // the glass top at its low and high edge
       lowEdge: Z(lo, hat), topEdge: Z(hi, hat + T),            // the lowest and the highest point of the glass
       pastFront: -xl, pastBack: X(hi, hat) - f.A,              // the furthest points of the glass past the column centres
@@ -149,10 +155,11 @@
     const add = (type, a, b, w, h, fin, extra) => out.push(Object.assign({ type, a, b, w, h, fin, len: Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])) }, extra || {}));
     const cv = g.civil, pl = f.plate;
     g.us.forEach((u, i) => {
-      for (const [v, top, len, front] of [[g.vF, g.colTopF, f.colFront, true], [g.vB, g.colTopB, f.colBack, false]]) {
-        if (cv.h > 0) add('block', [u, v, 0], [u, v, cv.h], cv.l, cv.w, 'concrete', { front, frame: i });
-        add('plate', [u, v, cv.h], [u, v, cv.h + pl[2]], pl[0], pl[1], 'steel', { front, frame: i });
+      for (const [v, top, len, front] of [[g.vF, g.colTopF, g.colF, true], [g.vB, g.colTopB, g.colB, false]]) {
+        // the plate on the roof, the column on the plate, the civil block cast round them both
+        add('plate', [u, v, 0], [u, v, pl[2]], pl[0], pl[1], 'steel', { front, frame: i });
         add('column', [u, v, g.base], [u, v, top], f.colD, f.colW, 'main', { front, frame: i, nominal: len });
+        if (cv.h > 0) add('block', [u, v, 0], [u, v, cv.h], cv.l, cv.w, 'concrete', { front, frame: i });
       }
       // the rafter is bolted to the side of the column tops
       const ru = u + (f.colD + f.rafterW) / 2;
@@ -194,7 +201,7 @@
     const o = opts || {}, f = kit.frame, z = sizeOf(kit, key);
     if (z.joined) {
       // sets joined into one table: what the sets hold, and the bolts of the purlin joints between them
-      const all = bomSum(z.joined.map((k) => bom(kit, k, { civil: o.civil })));
+      const all = bomSum(z.joined.map((k) => bom(kit, k, { civil: o.civil, extra: o.extra })));
       all.panels = o.panels || 0;
       all.m8 += all.panels * kit.bolts.m8.panel + (z.joined.length - 1) * f.E.length * kit.bolts.m8.purlinJoint;
       return all;
@@ -202,9 +209,9 @@
     const frames = z.J.length + 1, bays = z.J.length, lines = f.E.length;
     const cv = Object.assign({}, CIVIL, o.civil || {});
     const panels = o.panels != null ? o.panels : 0;
-    const B = kit.bolts;
+    const B = kit.bolts, ext = Math.max(0, Math.round(Number(o.extra) || 0));
     const out = {
-      columns: { [f.colFront]: frames, [f.colBack]: frames }, rafters: frames,
+      columns: { [f.colFront + ext]: frames, [f.colBack + ext]: frames }, rafters: frames,
       purlins: {}, side: frames, rear: { [z.rear]: bays },
       plates: 2 * frames, blocks: cv.h > 0 ? 2 * frames : 0, anchors: 2 * frames * (kit.anchors || 0),
       panels,

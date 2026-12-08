@@ -23,7 +23,7 @@
   const MAX_SPAN = 4877;   // 16 ft at most between two pairs of legs
   const LEG_IN = 150;      // the end legs this far in from the end of the table
   const LEG_EDGE = 150;    // legs this far in from the low and the high edge
-  const CIVIL = 300;       // the civil block under a raised leg, square and high
+  const CIVIL = 300;       // the civil block cast round the foot of a raised leg, square and high
   const UNDER = 100;       // from the glass down to the underside of the purlins
   const MAX_LIFT = 3500;
 
@@ -52,7 +52,7 @@
     if (t.size) {
       const kit = so.kit || K.KIT, st = so.structure || {};
       const P = { L: so.L, W: so.W, T: so.T || 35 }, civil = Object.assign({}, st.civil || K.CIVIL, t.civil || {});
-      kg = K.geom(kit, K.sizeOf(kit, t.size) ? t.size : Object.keys(kit.sizes)[0], P, civil);
+      kg = K.geom(kit, K.sizeOf(kit, t.size) ? t.size : Object.keys(kit.sizes)[0], P, civil, st.extra);   // 6.4: the plan's extra column height
       rows = 2; cols = Math.max(1, kg.cols); pl = P.L; pw = P.W; gap = kit.panelGapX; gapS = kg.rowGap;
       Ls = kg.Ls; Wu = cols * pw + (cols - 1) * gap; tilt = kg.tilt; rise = Ls * Math.sin(tilt); front0 = kg.front0; back0 = kg.back0; drop = kg.underDrop;
     } else {
@@ -192,8 +192,9 @@
     const out = [];
     for (const p of list) for (const [v, on] of [[vf, p.f], [vb, p.b]]) {
       const xy = g.at(p.su, v), top = under(g, v, dz);
+      // 6.4: a leg stands on its base plate on the roof, the civil block cast round its foot
       const civil = g.kind === 'raised' && !on;
-      const baseZ = on ? on.top : g.base + (civil ? CIVIL : 0);
+      const baseZ = on ? on.top : g.base;
       out.push({ x: xy[0], y: xy[1], su: p.su, v, z0: baseZ, z1: top, len: top - baseZ, on: on ? on.id : null, onLabel: on ? on.label : null, civil, front: v < 0 });
     }
     return { ok: true, list: out, pairs: list.length };
@@ -280,7 +281,7 @@
   function kitLegs(g) {
     const kg = g.kg, cv = kg.civil, f = kg.kit.frame, out = [];
     kg.us.forEach((su, i) => {
-      for (const [v, top, len, front] of [[kg.vF, kg.colTopF, f.colFront, true], [kg.vB, kg.colTopB, f.colBack, false]]) {
+      for (const [v, top, len, front] of [[kg.vF, kg.colTopF, kg.colF, true], [kg.vB, kg.colTopB, kg.colB, false]]) {
         const xy = g.at(su, v);
         out.push({ x: xy[0], y: xy[1], su, v, z0: g.base + kg.base, z1: g.base + top, len, on: null, onLabel: null, civil: cv.h > 0, front, name: (front ? 'F' : 'B') + (i + 1), blockL: cv.l, blockW: cv.w, blockH: cv.h, sq: G.rect(xy[0], xy[1], cv.l, cv.w, g.a) });
       }

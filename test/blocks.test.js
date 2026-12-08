@@ -246,13 +246,25 @@ const B = { L: 2382, W: 1134, T: 35 };     // the panel ASK draws: Waaree, Adani
 test('the kit: tilt, heights and reach as on the dealer drawing', () => {
   const g = K.geom(K.KIT, '2x3', B, { h: 300 });
   near(g.tiltDeg, 12.39, 0.01, 'tilt');
-  near(g.lowEdge, 1976, 1, 'low edge'); near(g.topEdge, 3036, 1, 'top edge');
+  // 6.4: the base plate is anchored on the roof and the civil block cast round the column's foot, so
+  // the columns' tops are the plate and the column: 1,805 and 2,405 above the roof
+  near(g.colTopF, 1805, 0.01, 'front column top'); near(g.colTopB, 2405, 0.01, 'back column top');
+  near(g.lowEdge, 1676, 1, 'low edge'); near(g.topEdge, 2736, 1, 'top edge');
   near(g.pastFront, 990, 1, 'glass past the front column'); near(g.pastBack, 956, 1, 'past the back column');
   assert.equal(g.rowGap, 18);
   const a = K.geom(K.KIT, '2x3', { L: 2278, W: 1134, T: 35 }, { h: 300 });
-  assert.equal(a.rowGap, 122); near(a.lowEdge, 1987, 1); near(a.topEdge, 3025, 1);
-  // a taller civil block lifts everything by the same amount
-  near(K.geom(K.KIT, '2x3', B, { h: 450 }).topEdge - g.topEdge, 150, 0.01);
+  assert.equal(a.rowGap, 122); near(a.lowEdge, 1687, 1); near(a.topEdge, 2725, 1);
+  // a taller civil block raises nothing (it is round the column's foot)
+  near(K.geom(K.KIT, '2x3', B, { h: 450 }).topEdge - g.topEdge, 0, 0.01);
+  near(K.geom(K.KIT, '2x3', B, { h: 0 }).lowEdge - g.lowEdge, 0, 0.01);
+  // the extra column height lifts everything by the same amount, and the columns are that much longer
+  const x = K.geom(K.KIT, '2x3', B, { h: 300 }, 300);
+  near(x.topEdge - g.topEdge, 300, 0.01); near(x.lowEdge - g.lowEdge, 300, 0.01);
+  assert.deepEqual([x.colF, x.colB, x.extra], [2100, 2700, 300]);
+  assert.deepEqual(Object.keys(K.bom(K.KIT, '2x3', { extra: 300 }).columns).map(Number).sort((p, q) => p - q), [2100, 2700]);
+  // in the steel, the plate lies on the roof and the column starts on it, inside its civil block
+  const st = K.members(g), col = st.find((m) => m.type === 'column'), pl = st.find((m) => m.type === 'plate'), bl = st.find((m) => m.type === 'block');
+  assert.deepEqual([pl.a[2], pl.b[2], col.a[2], bl.a[2], bl.b[2]], [0, 5, 5, 0, 300]);
   // a panel too long for the two purlin pairs is refused
   assert.ok(K.geom(K.KIT, '2x3', { L: 2465, W: 1134, T: 35 }, {}).bad);
 });
@@ -305,8 +317,8 @@ test('a kit table by a low wall: its glass passes over it, and that is told', ()
   assert.equal(g.kind, 'prefab'); assert.equal(g.count, 6); assert.equal(g.legs.length, 4);
   near(g.fit.out[0].mm, 710, 3, 'outside the house');
   assert.equal(g.fit.out[0].i, 0);
-  near(g.fit.walls[0].above, 1282, 5, 'above the wall');   // the rafter is what is lowest over the wall
-  assert.match(SO.fitText(g), /^Fits\. Panels overhang wall 1 by 7\d\d mm, clearance 1,2\d\d mm/);
+  near(g.fit.walls[0].above, 982, 5, 'above the wall');   // the rafter is what is lowest over the wall (6.4: on the roof, no block under it)
+  assert.match(SO.fitText(g), /^Fits\. Panels overhang wall 1 by 7\d\d mm, clearance 9\d\d mm/);
   // standing back so the glass ends inside the wall: nothing to tell
   const b = kitSite(8000, 12000, 700, [4000, cyFor(1300)]).g;
   assert.ok(b.fit.ok); assert.equal(b.fit.out.length, 0); assert.equal(b.fit.walls.length, 0);
@@ -358,14 +370,14 @@ test('things under a kit table need room below the steel', () => {
 
 test('a chajja on a side of a mumty is a slab of its own: for the fit and for the shade', () => {
   const site = kitSite(8000, 12000, 700, [4000, 5000], (plan, h) => {
-    const m = PL.makeBlock(plan, 'mumty', [4000, 10500], { on: h.id, l: 3000, w: 2500, h: 3000 });
+    const m = PL.makeBlock(plan, 'mumty', [4000, 10500], { on: h.id, l: 3000, w: 2500, h: 2700 });
     m.ch = { out: 600, t: 100, down: 0, es: [true, false, false, false] };       // its front wall only
     plan.blocks.push(m);
   });
   const W = site.res.W;
   assert.equal(W.extra.length, 1);
   const c = W.extra[0];
-  assert.equal(c.label, 'Chajja of the mumty'); near(c.z1, 3200 + 3000, 1); near(c.h, 100, 0.1);
+  assert.equal(c.label, 'Chajja of the mumty'); near(c.z1, 3200 + 2700, 1); near(c.h, 100, 0.1);
   near(Math.min(...c.poly.map((q) => q[1])), 10500 - 1250 - 600, 1);
   assert.ok(SH.casters(W, []).some((x) => x.id === c.id));
   // every side: four slabs that meet at the corners
@@ -560,9 +572,13 @@ test('the coordinator\'s paper roof: one small pocket for a 2x3 facing south, no
     const r = LY.fitsHere(plan, SK, W, W.house, size, south, []);
     assert.ok(!r.ok); assert.match(r.why, /civil blocks need 4,[89]\d0 across, roof has 4,120/);
   }
-  // facing east it fits only with glass outside the house, and that is said
+  // facing east the steel meets the lower mumty (6.4: the civil block raises nothing); on columns 300
+  // longer it passes over it, with glass outside the house, and that is said
   const e = LY.fitsHere(plan, SK, W, W.house, '2x3', G.norm360(W.faces - 90), []);
-  assert.ok(e.ok && e.out > 0);
+  assert.ok(!e.ok); assert.match(e.why, /mumty 2 is in the way: it is 2,280 mm high/);
+  plan.solar.structure.extra = 300;
+  const e2 = LY.fitsHere(plan, SK, PL.world(plan, SK), W.house, '2x3', G.norm360(W.faces - 90), []);
+  assert.ok(e2.ok && e2.out > 0, JSON.stringify(e2));
 });
 
 test('Draw: square walls close by themselves, and a slip is named', () => {
