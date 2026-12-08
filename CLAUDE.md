@@ -37,7 +37,11 @@ video with music, Brand New Beginning by Öman, its own ending on the last card 
 (his message of 13:37) lets the columns be shorter too: the setting is now the **Column height
 adjustment**, None by default, from 600 shorter to 3,000 longer, with a +/− key on its pad; page 8 stays
 as it is (his word). A solution for the table's card (his message of 19:05: a table added is hardly
-configurable) is proposed and waits for his yes: nothing of it is built. What comes after is in section 12.
+configurable) was proposed; he found it confusing (22:15) and asked for a robust concept of a system in
+two or three tables, a check that things stand on each other and not inside each other, the days of shade
+over the year, and a 2 kW set from one purlin of the 4 kW set. A second proposal (the system and its
+tables, one placement rule, the annual shade analysis, the 2 kW set) was sent with two pictures and waits
+for his yes: nothing of it is built. What comes after is in section 12.
 
 ## 1. What it is
 
@@ -910,7 +914,9 @@ column height (6.4's name, before the columns could be shorter).
 | 8 Dec, 12:30 | "bro don't add that 300mm that's what i meant coz that 300mm of civil does not add up to that height ... the 300mm of civil does not count as the pillar baseplate is stuck to the roof on top of civil fix that": the base plate is anchored on the roof and the civil block cast round the column's foot; the block raises nothing (6.4.0). "in app settings make a setting or adding more height to these pillars like extra height but right now by default no extra height": Extra column height, App settings (for new plans, None by default) and the plan's own in Solar, Structure (Claude's addition: a per site choice). "put the pers on height to 5.8 feet (convert it into mm)": 1,727 mm (5 ft 8 in, as 5.6 was read 5 ft 6 in). "use the audio i've attached in the video": Brand New Beginning by Öman (his file from Epidemic Sound), its own ending laid on the last card (Claude's choice), with a Video music setting to turn it off. His Epidemic Sound plan is still not known (open point 72). "build this version now": 6.4.0. |
 | 8 Dec, 13:30 | "in the side vidw iwth the person the 1800mm pillar is feels shorter than the panels downside height of 1687mm am i wrong", "don't do anything yet": answered, nothing changed. The numbers hold: the front column's top is 1,805, the panels' front edge 1,687, 118 lower, since the glass reaches about 940 in front of the column, down the 12.4° slope (−201), with the rafter and purlin on top (+83). On page 8 the column also looks short because its bottom 300 is inside the grey block. Asked of him: measure an installed ASK table, roof to the panels' front edge (open point 77). Found while checking: page 8's 940 + 2,732 + 905 = 4,577, its total says 4,562 (open point 76). Two fixes of page 8 proposed: the column's hidden foot dashed in the block, the plan lengths made to add up. |
 | 8 Dec, 13:37 | "yes this seems nice just one thing let use decrease a little bit height also if we wanna like but by default no increase no decrease": the column height adjustment, longer or shorter, None by default (6.4.1); renamed from Extra column height (Claude's: "extra" read wrong below zero). "nahh it's fine the page 8": the two fixes of page 8 are not made. "build it now": 6.4.1. |
-| 8 Dec, 19:05 | His test of 6.4.1: "if im adding an another table on the house, it's only 3,4 5 kw and i can't change the panels and all anything at all of that table", "did you put the -150mm heigh in the project details or that 150mm is the width of the structure?", "table is is not configurale that much ... don't clutter the ui/ux experiencee and propose me a solution", "also i wanna adjust the height of existing panels and can remove and put the panels in a structure not much but yeah this much first ... dont code yet smart solution". Answered: "columns −150 mm" on pages 1 and 2 is the column height adjustment, printed only when a plan has one (the −150 was Claude's example), not a width; its wording is to change. A solution was proposed with two pictures, not built: section 12, "Proposed on 8 Dec (19:05)"; open points 78 and 79. |
+| 8 Dec, 19:05 | His test of 6.4.1: "if im adding an another table on the house, it's only 3,4 5 kw and i can't change the panels and all anything at all of that table", "did you put the -150mm heigh in the project details or that 150mm is the width of the structure?", "table is is not configurale that much ... don't clutter the ui/ux experiencee and propose me a solution", "also i wanna adjust the height of existing panels and can remove and put the panels in a structure not much but yeah this much first ... dont code yet smart solution". Answered: "columns −150 mm" on pages 1 and 2 is the column height adjustment, printed only when a plan has one (the −150 was Claude's example), not a width; its wording is to change. A solution was proposed with two pictures ("Table card today and proposed", "Add table proposed"), not built, and dropped at 22:15 (the next row); open points 78 and 79. |
+| 8 Dec, 22:15 | "so in the table form we don't controle the panels and all right?? like what type of panel and all", "what is this +150 on this table and again you're using ai slop words not proper terms", "from our pi we attach 2 purlins horizontally right for 4k.w structure ?? can we use that single purlin for 2 kw structure according to maths??", "im not satisfied with your proposal. it's just confusing to me these multiple table concept is for like if we are putting a single system in 2 or 3 parts on the roof ... can we control all the tables like what goes on that table?? which type of panels or if i wanna add or remove panel if that table have space of one panel and i wanna rearrange it ... we will only implement this only if it is robust", "check if the simulation of things are proper or not like if we put something on something it goes above it not inside it", "on which days it's getting the shade coz i saw they were getting shade in december but not in march and may ... some estimate in the shade page of the pdf properly", "what else do you think is missing in the app that can be star thing or feature". The proposal of 19:05 is dropped. A second proposal was sent with two pictures ("System and tables proposed", "Annual shade analysis proposed"), nothing built: section 12, "Proposed on 8 Dec (22:15)"; open points 80 to 86. |
+| 8 Dec, 22:56 | "by default keep our pre fabricated structure height 1800 and 2400 or whatever it was in pi is that the plan right?? and can we do that 2k.w site from the small purlin or not?": yes to the first (the kit's columns, 1,800 and 2,400 as on ASK's drawing, are the default of the system and of every table, as since 6.4.1; a table differs only when it is changed on its card; the app never lengthens a column by itself). The 2 kW set: yes by its dimensions, but ASK is to confirm the purlin as a single span first (open point 80); until then a 2 kW system stands on the 3 kW set with 4 panels, as the app does today. |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -1170,33 +1176,142 @@ column height (6.4's name, before the columns could be shorter).
     Existing panels (shade only: the arrow, Low edge and High edge since 6.3.2, Add or remove panels since
     6.3). One panel model for the whole plan is Claude's recommendation (Arka's requirement and the PDF
     hold one model; panels of two wattages on one string lose output): his word is awaited.
+80. **The 2 kW set** (asked on 8 Dec, 22:15 and 22:56; tried with a copy of the kit's data, nothing in the
+    repository): `'2x2': { label: '2 kW', kw: 2, J: [2320], K: 75, purlin: [2470], rear: 2575 }`, one bay of
+    the 4 kW set: 2 frames 2,320 apart, one purlin of 2,470 a line (75 past each frame), 4 places for panels
+    1,134 wide (2 across are 2,293 mm, 88 spare at each end), only 2 places for panels 1,303 wide; 2.20, 2.32
+    and 2.48 kWp with 550, 580 and 620 W; panels 1,687 to 2,725 above the roof as on the other sets. Parts by
+    `bom`: 2 front and 2 back columns, 2 rafters, 4 purlins of 2,470, 2 side bracings, 1 rear bracing of
+    2,575, 4 base plates, 16 anchors (the 4 kW set: 3 frames, 8 purlins, 2 rear bracings). The engine takes
+    it as data: `options` then offers 5 kW as 3 + 2 and 6 kW as 4 + 2 (joined: 4 frames 2,320 apart, purlin
+    line 7,110, 12 places); 2 + 2 joined is the 4 kW set. Hot dip only (the ZAM kit has no 4 kW set). Each
+    frame carries 1,235 mm of purlin line, as an end frame of the 4 kW set. **Not confirmed by ASK**: the
+    purlin is then a single span of 2,320 with 75 past each frame and no lap. By beam maths with an even
+    load w its bending at mid span is 0.670 w, against 0.331 w in the 3 kW set (725 past each frame): about
+    twice; against the 4 kW purlin up to 1.8 times (if the lap over the middle frame is stiff), else the
+    same. Claude's rough check (assumptions, not ASK's figures: wind on the panels about 1.2 kN/m2 for
+    Agra, a hat of 70 x 35 x 0.9): about 19 mm of sag at mid span in the design wind, and the strength
+    passes only if the purlin is of high tensile steel. So ASK is to confirm the purlin for a single span
+    of 2,320, the hole at both ends on the rafter line, the supply and the price. Until then a 2 kW system
+    stands on the 3 kW set with 4 panels (the app's choice today).
+81. **Placement of things, checked on 8 Dec** (the sample site in a phone-size browser, real touches;
+    scripts outside the repository). Right: a tank slid from the mumty down to the roof; a thing added with
+    the view on the roof or on the mumty's top; our table slid onto or into the mumty is refused with the
+    reason; existing panels onto our mumty; an AC slid onto a tank lands beside it; a tank under a table is
+    allowed with its clearance. Wrong: (a) a tank slid at roof level against the mumty's wall ends inside
+    the mumty, no warning; (b) a tank slid up with the finger on the mumty's top, 950 in from its near edge,
+    ends on the roof inside the mumty (the block is held at the height it was grabbed at, so it first
+    climbs, then drops); (c) an AC added with the view on a tank lands in the tank's place; (d) two tanks
+    added from the same view overlap; (e) a pole or a tree slid to our roof stays at ground level, inside
+    the house; (f) a neighbour slid into our house overlaps it, no warning; (g) Add table lands on Table 1;
+    (h) a hold on the bare roof and a slide moves the whole house against the neighbours (by design; Undo
+    brings it back).
+82. **Shade over the year, tried on 8 Dec** (every day, every 10 minutes, a sun 10 degrees up or more, 7 am
+    to 5 pm; 0.2 to 0.5 s in the browser on a computer, a phone not measured; scripts outside the
+    repository). The sample site: Neighbour 2 (east) all year 9:00 to 10:20, up to 3 of 6 panels, up to 80
+    minutes a day; Neighbour 1 (west) all year 2:00 to 3:00 pm, up to 4 of 6, 70 minutes; midday clear. The
+    worked example with the mobile tower (9 panels): the check of 21 December finds no panel, but the
+    tower's antennas shade up to all 9 panels from 10 Feb to 2 Apr and from 10 Sep to 31 Oct, 10:50 to
+    12:40, up to 90 minutes a day (104 days). So page 10's sentence "If the panels are clear on this day
+    they are clear all year" is not always true. A trial with a building 6.4 m above our roof across a 1.5 m
+    lane to the south (the simple example, 6 panels): shade from 3 Nov to 8 Feb (98 days), none from March
+    to October, the front row (3 panels) for all the check hours in December, loss 2.3% a year; with its
+    height 300 more or less the period moves 2 to 4 days at each end, with 500 more or less 5 to 6 days.
+    Periods on the PDF are therefore to be given as early, mid, late month. The engine already has a doubt
+    check (`shadeOf`: the heights not sure made taller by `HOW_ERR`, counted floors 500).
+83. (22:15) **Terms**: he called "Fits with columns +150 on this table" (the pictures of 19:05) not proper
+    terms. Used in the second proposal: Structure set, Panel model, Panels ("5 on 6 places", Add or
+    remove), Column height ("1,800 · 2,400", Standard, "+150 mm · this table"), As the system, Join two
+    sets, "Does not fit: 137 mm too low over the mumty", Increase column height by 150 mm, Move to free
+    space, Annual shade analysis, Period of the year, Time of day, Longest in a day. His word on them is
+    awaited. "Margin" (Fit check, 5.1) and "places" (6.3) are in the app: offered to him as "Free space"
+    and left as it is.
+84. (22:15) Weak points of the model today, named in the proposal: a system size chip places the panels
+    again and a manual layout is gone (Undo brings it back; the hint says "Changing the system size runs
+    the layout again"); one panel model and one column height for the whole plan; the placed count against
+    the wanted one shows only as small text ("panels of 11"); Add table lands on Table 1.
+85. (22:15) **The panel model per table** is proposed as the exception and built last (6.7): two models in
+    one system need separate strings on separate MPPT inputs, and Arka's requirement and quote hold one
+    model. His word is awaited (open point 79).
+86. (22:15) Star features named by Claude, none asked to be built: the annual shade analysis sold by name;
+    the cable route and the inverter position on the model (DC, AC, earthing and conduit lengths measured,
+    the extra cable cost agreed at the survey; that such disputes happen at ST Green is an assumption); the
+    design as a live 3D link for the customer (needs Arka live and one web page); smaller: "Maximum
+    capacity of this roof" on the PDF, the design approval signed on the phone, Hindi on the PDF and a
+    Hindi voice on the video.
 
 ## 12. Not built yet, in the order planned
 
-**Proposed on 8 Dec (19:05), not built, waiting for his yes: the table's card (6.5).** One rule: a table
-picked, its card holds everything of that table; nothing picked, the Solar tab is the whole plan. Two
-pictures sent ("Table card today and proposed", "Add table proposed"), made from the app's own page with
-its markup changed in the browser only (nothing in the repository).
-1. **Add table** opens the list Fit check has (every single set and two of each joined, per facing, "Fits,
-   margin" or the reason), titled Add table; a tap places the set where it fits, never on another table.
-   When only the height is short ("too low over the mumty: 82 mm short") the row reads "Fits with columns
-   +150 on this table" and places it so. A set that does not fit can still be placed (red, to move or raise).
-2. **The card of a kit table**, no new rows. The Set row gets a fourth button, **Joined** (6, 8, 10 kW:
-   the joined keys the kit allows). The first line of cells is **Panels** ("6 on 6 places", "Add or
-   remove": the mode of 6.3, its chip gone from the row below) and **Panel height, low · high**, whose tap
-   opens the Column height adjustment of this table (the pad of 6.4.1 with "Same as the plan"; under the
-   numbers "Columns +300 · this table"). Then Faces, Civil block, Blocks to wall, Column positions. At the
-   foot one quiet line, "Panel and structure: Waaree 580 W, hot dip kit · same for all tables · Change"
-   (opens the plan's Panel and Structure sheets and comes back to the card).
-3. **The up and down arrow** on the view for our kit tables, as existing panels have: this table's columns
-   longer or shorter in steps of 50, within −600 to 3,000.
-4. Engine: `t.extra` on a table before the plan's `solar.structure.extra` (as `t.civil`); the fit, the
-   shade, the material count and the summary per table. PDF: pages 1 and 2 say "columns 150 mm shorter
-   than standard" (or longer), per table when they differ; page 8 draws Table 1 and names the other
-   tables' column lengths and panel heights in one line; page 9 lists the lengths of each.
-5. **Existing panels**: the empty place beside Faces becomes **Panels** ("6 on 6 places", "Add or
-   remove"), as on our tables.
-6. Stays for the whole plan: the panel model, the material, kit or site-cut (open point 79).
+**Proposed on 8 Dec (22:15), not built, waiting for his yes** (in place of the proposal of 19:05, which
+he found confusing). Two pictures sent: "System and tables proposed" (three screens made from the app's
+own page with its markup changed in the browser only) and "Annual shade analysis proposed" (drawn from
+the engine's numbers of open point 82). Nothing in the repository.
+
+**A. The system and its tables (6.5).** One rule: a system is the sum of its tables. System size, panel
+model and structure are set once for the system; each table has its own structure set, panels and column
+height (and, in 6.7, its panel model), "As the system" until it is changed on the table's card. The
+default of every table is the kit's own columns, 1,800 and 2,400.
+1. **Solar tab**: the tables listed right under the numbers ("This system: 2 tables · auto layout"; a tile
+   each: name, set, panels) with a tile **Add table**; the panels number in amber when the placed count is
+   not the wanted one ("14 panels of 11").
+2. **Add table**: one tap, no list. A table of the set that covers the panels still missing (else the
+   smallest set) is placed in free space on the roof in view (`layout.fitsHere`), facing as the others; if
+   no set fits, it is placed in the middle of the view, red, with the reason. Its card opens.
+3. **The card of a kit table**: Structure set (2 kW when ASK confirms, 3, 4, 5 kW; "Join two sets" for the
+   joined keys); cells Panel model, Panels ("5 on 6 places", Add or remove), Column height ("1,800 ·
+   2,400", Standard; the pad of 6.4.1 for this table), Faces, Blocks to wall, and one cell Columns and
+   civil blocks (the civil block and the column positions). Actions: Move all, Rotate 180°, Copy, Delete
+   (Auto layout leaves the card). A table that does not fit: the reason in mm on the card ("Does not fit:
+   137 mm too low over the mumty") and the ways to solve it, each one tap: "Increase column height by
+   150 mm" (when only the height over a thing is short; rounded up to 50) and "Move to free space" (when
+   the set fits elsewhere on that roof).
+4. **Add or remove panels** works on all our tables at once (a + on every empty place of every table; the
+   count is the system's, "10 of 11 panels placed"), so a panel goes from one table to another.
+5. **Existing panels**: a Panels cell ("6 on 6 places", Add or remove) in place of the chip.
+6. **Rules**, each with a test before the release: every total (panels, kWp, units, shade, material, PDF,
+   video, message, Arka's summary) is added up table by table; nothing placed by hand is replaced without
+   a question (a system size chip or Auto layout on a manual layout asks first; Keep changes only the size
+   wanted); a change on one table never changes another; a change to the system reaches only the tables
+   that follow it; the app never moves a table or lengthens its columns by itself; a plan from before
+   opens unchanged; a plan that uses a table's own setting is not opened by an older build (plan version
+   6: an older build refuses it), so two phones never show different numbers.
+7. Engine: `t.extra` and (6.7) `t.panel` before the system's, each read through one function; the fit, the
+   shade, the material count and the summary per table. PDF: pages 1 and 2 name a table's own column
+   height ("Table 2: columns 150 mm longer than standard"), page 8 draws Table 1 and names the other
+   tables' column lengths and panel heights when they differ, page 9 lists the lengths of each.
+
+**B. One placement rule (6.5; open point 81).** Two solid things never share the same space, and
+everything stands on a surface: the ground, a roof, or the top of a thing that can carry it.
+1. Add: on free space nearest the middle of the view, on the surface in view.
+2. Slide: against a wall or another thing it stops; with the finger on a top that can carry it, it goes
+   on top; let go where it cannot stand, it goes back with the reason (as tables do today).
+3. Trees, poles, towers, hoardings, overhead tanks and neighbours stay on the ground and stop at walls; a
+   neighbour may touch our wall, not overlap it.
+4. Our house is not moved by a finger (it is the reference of every distance); "Move the house" on its
+   card for the rare case. Claude's recommendation: his word is awaited.
+5. What still overlaps (a plan from before, a typed distance) is red and named in the checks ("Tank 2 is
+   inside the mumty").
+
+**C. Annual shade analysis (6.6; open point 82).** Every day of the year, every 10 minutes, object by
+object; worked out when the Sun tab's sheet or the PDF is opened.
+1. Sun tab: a sheet **Annual shade analysis**: one statement ("Shade between 9 am and 3 pm for about 3
+   months a year" with the periods, or "No shade between 9 am and 3 pm on any day of the year"), a month by
+   hour chart (7 am to 5 pm, the check hours framed), a table by object (Period of the year, Time of day,
+   Panels, Longest in a day) with the exact dates; a tap on a row sets the Sun tab to that object's worst
+   day and hour.
+2. PDF: the shade page carries the statement, the chart and the table (periods as early, mid, late month),
+   a setting like the generation months; with both shown the page becomes two (Sun and shade; Generation),
+   12 pages in all. The sentence "If the panels are clear on this day they are clear all year" goes. The
+   estimate note names the tolerance; a shade that only just reaches the panels is called borderline (the
+   doubt check).
+3. The video's last card and page 1: the line for the year in place of the line for 21 December.
+
+**D. Later (6.7).** The panel model per table (open point 85). The 2 kW set as data, when ASK confirms it
+(open point 80).
+
+Dropped with the proposal of 19:05: the Fit check list as Add table, the row "Fits with columns +150 on
+this table", the up and down arrow on the view for our tables, the line "same for all tables" at the foot
+of the card.
 
 **Next: his test of 6.4.1 and 6.4.0 on the phone**: the heights (Solar, Structure: Column lengths, panel
 height; the table card; page 8 and page 9), the Column height adjustment in App settings and in a plan
