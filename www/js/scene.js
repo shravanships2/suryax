@@ -703,7 +703,7 @@
       world.add(grp);
     }
     for (const g of res.tables) {
-      const grp = tableGroup(g, { steel: plan.solar.structure.steel, set: plan.solar.structure.set, see: o.see, code: o.code, noGlass: o.noGlass, tint: o.tint, showEmpty: o.showEmpty && o.showEmpty === g.id });
+      const grp = tableGroup(g, { steel: plan.solar.structure.steel, set: plan.solar.structure.set, see: o.see, code: o.code, noGlass: o.noGlass, tint: o.tint, showEmpty: !!o.showEmpty && (Array.isArray(o.showEmpty) ? o.showEmpty.includes(g.id) : o.showEmpty === g.id) });
       groups.set('t:' + g.id, grp);
       world.add(grp);
     }

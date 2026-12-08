@@ -11,7 +11,7 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.4.1** (8 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.5.0** (9 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
 to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
@@ -39,9 +39,17 @@ adjustment**, None by default, from 600 shorter to 3,000 longer, with a +/− ke
 as it is (his word). A solution for the table's card (his message of 19:05: a table added is hardly
 configurable) was proposed; he found it confusing (22:15) and asked for a robust concept of a system in
 two or three tables, a check that things stand on each other and not inside each other, the days of shade
-over the year, and a 2 kW set from one purlin of the 4 kW set. A second proposal (the system and its
-tables, one placement rule, the annual shade analysis, the 2 kW set) was sent with two pictures and waits
-for his yes: nothing of it is built. What comes after is in section 12.
+over the year, and a 2 kW set from one purlin of the 4 kW set. A second proposal followed; on 9 Dec (04:10)
+he chose the order: 6.5 the system and its tables with one placement rule, 6.6 the annual shade analysis
+and the 2 kW set, 6.7 the cable route; one panel model per system; the house locked by default, with a
+switch; things around the house in metres. **6.5.0** is built (section 5, "Solar" and "Build", section 6,
+"6.5"): the tables under the system's numbers with Add table in free space, a table's own structure set,
+panels and column height (standard 1,800 and 2,400), a table that does not fit says why and offers longer
+columns or free space, a panel moved from one table to another, nothing placed by hand replaced without a
+question; two solid things never share the same space (a slide stops against a wall or a thing, a thing
+added goes on free space, overlaps are red and named); the house locked (App settings, Buildings, House
+position); a tree, a pole, a tower, a hoarding by its distance from our house in metres and its direction.
+What comes after is in section 12.
 
 ## 1. What it is
 
@@ -117,9 +125,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (87)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 15 minutes (255 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 rest picture late arka phone
+node --test test/*.test.js      # engine tests (89)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (278 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 build65 rest picture late arka phone
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
@@ -164,6 +172,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.5.0, build 114 | **The system and its tables** (his choices of 9 Dec, 04:10): the Solar tab lists the tables right under the numbers ("This system: 2 tables · manual layout"; a tile each with its set and panels) and **Add table** (a tile), which puts a table in free space on the roof in view: the set that covers the panels still missing, else the smallest, facing as the tables there (`addKitTable`, `layout.fitsHere`); the panels number is amber when what is placed is not what the size needs, and a check says so. The card of a kit table: **Structure set** (3, 4, 5 kW, **Join two sets**), **Panels** ("5 on 6 places", Add or remove), **Column height** (this table's own, else the system's; Standard is 1,800 and 2,400; "Same as the system"), Panel height, Faces, Blocks to wall, **Columns and civil blocks** (the civil block's height there now); a table that does not fit says why in mm with **Increase column height by N mm** (`SO.raiseToFit`) and **Move to free space**; Add or remove panels works on all our tables at once ("10 of 11 panels placed"), so a panel goes from one table to another; a system size, a panel, a set combination or Auto layout on a manual layout **asks first** (Auto layout, or Keep the manual layout). **One placement rule**: two solid things never share the same space (`PL.clash`): a slide stops against a wall or a thing and goes along it, a thing pointed at a top goes up onto it where the finger points, ground things stop at walls, a thing added goes on free space (`PL.freeSpot`), what still overlaps is red and named ("The AC overlaps the mumty. Move it clear."). **The house locked** (App settings, Buildings, House position; locked by default): a finger on it moves the view. **Things around the house** by **Distance from our house** (metres, typed in metres) and **Direction from our house** (compass, the phone's compass, or degrees). PDF: the column heights in words, per table when they differ (pages 1, 2, 8, 9). |
 | 6.4.1, build 113 | **His message of 8 Dec, 13:37** ("let us decrease a little bit height also if we wanna ... by default no increase no decrease"): the **Column height adjustment** (was Extra column height) makes both columns longer or shorter, from 600 shorter to 3,000 longer, None by default; its pad has six chips on one line (−300, −150, None, +150, +300, +600, the value marked) and a **+/−** key (`signed` on the number pad); page 2's structure line and page 8's caption say "shorter" too. Page 8 otherwise unchanged ("nahh it's fine the page 8"). |
 | 6.4.0, build 112 | **His message of 8 Dec, 12:30**: the civil block is cast round the foot of the column and raises nothing (the base plate is anchored on the roof): columns 1,800 and 2,400 from the roof, panels 1,687 to 2,725 with the 580 W panel (1,676 to 2,736 with the 2,382 panel), 300 lower than before, in the engine, the fit, the shade, the PDF and the video; **Extra column height** (App settings, Panels and structure, for new plans, 0 by default; a plan's own in Solar, Structure), both columns longer by it; page 8 draws the column on its plate with the block round its foot; the worker 5 ft 8 in (1,727 mm); **music under the video**: Brand New Beginning by Öman (Epidemic Sound), its own ending on the last card, AAC in the MP4 (App settings, Design PDF and video, Video music). |
 | 6.3.3, build 111 | **The civil block on page 8** (his question of 8 Dec, 09:56, read the wrong way): the block was counted under the columns (column tops 2,105 and 2,705); the side drawing showed the block's height, the column's length along it and the column's top from the roof. Undone in 6.4.0. |
@@ -285,6 +294,27 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   with mumty, Tree, Mobile tower, Pole, Overhead tank, Hoarding), Solar (Our panels, Existing panels).
 - A block's card: Length, Width (or Shape for an outline that is not a rectangle), Height (floors G to G+5
   or mm), distance from two walls, Lift, Parapet, Chajja, Draw, Copy, Delete. Typed values are marked measured.
+- **One placement rule** (6.5; Bharat, 8 Dec: "if we put something on something it goes above it not inside
+  it if it works in real world"): two solid things never share the same space (`PL.clash`). Things on a
+  surface take its space: a thing on a roof stays inside the inside face of the parapet (a room, a floor or
+  a mumty up to the outer face), and away from every other solid thing on that roof; a tree takes only its
+  trunk; a keep free area, a duct, a tin shed or bamboo shade (over things) and a balcony or chajja on a wall
+  take none. Touching is allowed (10 mm). **Held and slid** (`dragMove` in `edit.js`): against a wall or a
+  thing it stops, flush, and goes along it as the finger moves on ("Against the mumty" on the label); pointed
+  at a top that can carry it, it goes up onto it where the finger points, kept inside it (before 6.5 it was
+  held at the height it was grabbed at, went past the top and dropped to the roof inside the mumty); where it
+  cannot stand it stays at the last place it could. A block that starts in another's space (an old plan)
+  moves freely until it is clear. Trees, poles, towers, hoardings, overhead tanks and neighbours stay on the
+  ground and stop at walls; a neighbour may touch our wall. **Added** (`freePlace` in `build.js`,
+  `PL.freeSpot`): on the free place nearest to where it was put, on the surface in view. **What still
+  overlaps** (an old plan, a typed distance, a block stretched by its dots) is red where it stands (the
+  marks of `E.refresh`) and named in the checks: "The AC overlaps the mumty. Move it clear." (`res.clash`).
+- **The house is locked in place** (6.5; Bharat, 9 Dec: "make a switch in the settings for this by default
+  house doesn't move"): App settings, Buildings, **House position**: Locked (default) or Can be moved
+  (`S.lockHouse`). Locked, a hold or a slide on the house moves the view; the first time a message says
+  "The house is locked in place. To move it: App settings, Buildings, House position."; it has no turn
+  handle. Its size, its height and its walls still change by its dots and its card. (The message shows once
+  a session.)
 - **Floor height** (6.3.2; Bharat, 8 Dec: "can we chagne the floor height from the plan itserlf ours and
   neigbours without cluttering the ui??", then "looks a bit cluttered fix it smartly"). The Build tray's
   Floor height is **this plan's** (`plan.floorH`, every building counted in floors, ours and the
@@ -322,6 +352,16 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   any height), Slab, From the corner. The head says "Wall 2 of the house" or "Wall 1 of Neighbour 2". Not a fault that they stand outside the house. A balcony or chajja
   made before 6.3 (no `att`) keeps its old rule: on the roof, its lift above it. The building card's own
   Chajja (per wall) is unchanged.
+- **Distance and direction** (6.5; Bharat, 9 Dec: "if i wanna put like the mobile tower or the things how do
+  i measure it is how much distance ?? let's do that one in meters by default these big distances"): the card
+  of a tree, a pole, a mobile tower, a hoarding or an overhead tank (not a neighbour, whose gap to our wall
+  stays in mm) has **Distance from our house** ("12.2 m", feet under; the pad opens in metres: "From the
+  outside of our wall to the middle of the tower, in a straight line. A tape or a laser; for a far one,
+  Google Maps, Measure distance.") and **Direction from our house** ("325° NW", from north; the eight
+  directions, **Use the phone's compass** pointed at it from the roof, or the degrees typed). The distance
+  is along the line from the middle of our house, from where it leaves our outline (`PL.fromHouse`,
+  `PL.atFromHouse`); a typed one keeps the direction, a new direction keeps the distance. Held and slid,
+  the label says "18.4 m from our house" and under it "135° SE".
 - **Things around the house** (6.3: tree, mobile tower, pole, overhead tank, hoarding) are set down on the
   ground where the middle of the view meets it, and if that is inside a building, on the free ground nearest
   to it on the camera's side, 800 clear of every building and in sight (`clearOf` in `build.js`; a pole
@@ -361,13 +401,45 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   `signed`). The row shows None, +300 mm or −150 mm (`RP.kitui.adjustText`, a minus sign, not a dash).
 - **Sets**: how the system is made from the kit's sets. Automatic, or any listed combination, joined into
   one table or as separate tables.
-- **Auto layout**, **Add table**, **Fit check** (every set and two of each joined, per facing: fits with
-  the margin in mm, or does not fit with the reason, or fits with an overhang in mm).
-- A kit table's card: Set (places) or Sets for a joined table, Height low and high, Faces, Blocks to wall
-  (two walls, typed), Civil block height, **Column positions** (every civil block from two walls, column
-  spacing, the check diagonal), Remove panels, Move all, Rotate 180°, Copy, Delete, Auto layout.
-- **Existing panels** (a neighbour's, or rarely on our roof): Columns, Rows, Low edge, High edge, Faces, Add or
-  remove panels, Copy, Delete. Shade only, no structure. 6.3.2 (agreed 8 Dec, 00:04): held and slid, they go
+- **Auto layout**, **Fit check** (every set and two of each joined, per facing: fits with the margin in mm,
+  or does not fit with the reason, or fits with an overhang in mm). 6.5: Add table is a tile of the system.
+- **The system and its tables** (6.5; Bharat, 8 Dec 22:15: "these multiple table concept is for like if we
+  are putting a single system in 2 or 3 parts on the roof", "we will only implement this only if it is
+  robust"). A system is the sum of its tables. System size, panel model (one for the system: 9 Dec, "lets
+  keep the panel model same") and structure are set once; each table has its own structure set, panels and
+  column height. Right under the numbers: "This system: 2 tables · manual layout" and a tile a table (its
+  name, set and panels, red when it does not fit; a tap opens its card), then **Add table** ("In free
+  space"). The panels number is amber when what is placed is not what the size needs ("12 panels of 6"),
+  and a check says "12 panels placed; 6 needed for 3 kW.".
+- **Add table** (6.5, `addKitTable` in `solarui.js`): a table of the kit in free space on the roof in view
+  (`layout.fitsHere`: the middle of the biggest free pocket, no glass past the house): the set that covers
+  the panels still missing, else the smallest; if it does not fit, the next smaller set; facing as the
+  tables on that roof. Only the panels still missing are put on it (the rest of its places empty, as App
+  settings say). When no set fits it is put in the middle of the view, red, and a message says why. The
+  layout becomes manual. About 0.7 s on a computer (geometry only: the sun is not weighed, open point 88).
+- **Nothing placed by hand is replaced without a question** (6.5, `askRelayout`): on a manual layout a new
+  system size, a new panel model or size, a set combination or the facing asks first: **Auto layout** (Undo
+  restores the tables) or **Keep the manual layout** (the tables stay; for a size, only the size asked
+  changes). The Auto layout button asks "Replace the manual layout?". A prefab kit for a site-cut structure
+  (or back) can only be laid out again. On auto layout nothing is asked, as before.
+- A kit table's card (6.5): the head "Table 2 · 5 panels · 2.9 kW", under it the set and its state; **Structure
+  set**, a full-width row of the kit's sets ("3 kW, 6 places") with **Join two sets ›** at its top right (a
+  list of the joined tables the kit allows; on a joined table the link names it, "2 × 3 kW joined ›");
+  **Panels** ("5 on 6 places", Add or remove); **Column height** ("1,800 · 2,400", under it Standard, "+150
+  mm, this table" in green, or "+150 mm, as the system"; a tap opens the pad of 6.4.1 for this table, with
+  "This table: +150 mm · Same as the system" when it has its own; a value equal to the system's is not
+  kept as its own); **Panel height** (low · high, feet under; a tap opens the same pad); Faces; Blocks to
+  wall (two); **Columns and civil blocks** (wide: "4 columns · block 300 high", a sheet with this table's
+  civil block height at its head, then every block from two walls and the marking checks). Actions: Move
+  all, Rotate 180°, Copy, Delete (Add or remove panels is the Panels cell; Auto layout is in the Solar tab).
+- **A table that does not fit** (6.5): its card says why in mm ("5 kW set · Too low over the mumty: 83 mm
+  short") and offers, each one tap: **Increase column height by 100 mm** (`SO.raiseToFit`: the least, in
+  steps of 50, that makes it fit where it stands with no glass past the house; not offered when longer
+  columns do not help: a block off the roof or on a thing, another table in the way) and **Move to free
+  space** (the middle of the biggest free pocket for its set on its roof, as it faces; or a message that
+  there is none). The app itself never moves a table or lengthens its columns.
+- **Existing panels** (a neighbour's, or rarely on our roof): Columns, Rows, Low edge, High edge, Faces, Panels
+  (6.5: a cell, "8 on 8 places", in place of the chip), Copy, Delete. Shade only, no structure. 6.3.2 (agreed 8 Dec, 00:04): held and slid, they go
   onto whatever roof is under the finger (a neighbour's roof, its mumty, our roof, a floor), at its height
   (`edit.js`: the pick of the top under the finger; before, a set slid onto a mumty sank into it); an
   **up and down arrow** on the view raises or lowers the whole set, the low and the high edge together
@@ -376,13 +448,14 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   with the roof they stand on (`P.showTheirs`); the card's head: "Existing panels 1 · 8 panels", under it
   "On the mumty of Neighbour 2 · shade only" (`P.where`). On our roof they take their space: our tables keep
   300 from them ("Over the existing panels", in the fit, Auto layout and Fit check), and page 5 lists them.
-- **The table card** (6.3): the head is "Table 1 · 6 panels · 3.48 kW", under it the set and its state ("3 kW
-  set · Fits"); the **Set** is a full-width row of the kit's sets, each by its name and places ("3 kW, 6
-  places"); the cells two to a line; the actions wrap; a hint how to move and turn it.
+- **The table card** (6.3; 6.5 above): the cells two to a line; the actions wrap; a hint how to move and turn it.
 - **Add or remove panels** (6.3, was Remove panels): a tap on a panel takes it off, a tap on the **+** shown
   on every empty place (or on the place itself) puts a panel there; the card shows "5 panels on 6 places ·
   2.9 kW". Off one place and on another moves the empty place of a set. A table keeps one panel at least.
-  The plan goes to manual layout, as with any change by hand.
+  The plan goes to manual layout, as with any change by hand. 6.5: on our tables it works on all of them at
+  once: a + on the empty places of every table of ours (`E.panelTables`, the handles carry `data-t`), the
+  card says "10 of 11 panels placed · on 2 tables · 5.8 kW" (amber when not what the size needs), so a panel
+  taken off one table can be put on another's empty place. On existing panels, only that set.
 - Round buttons on the view: **Fit** (the best view, see below), **Top**, **Steel** (panels see-through,
   with a worker standing under the panels for scale).
 - **Top** (5.4): a **flat plan**, straight down with no perspective (an orthographic camera), the front
@@ -535,7 +608,7 @@ Shravan Chaudhary". `RP.share.settings(part)` opens one part directly.
 | **Design PDF and video** (6.4: was Design PDF) | **Additional notes** (the company's standing points, numbered under Additional Note on page 2: one box a point, Add a point, remove with x, Save; empty boxes are dropped and spaces tidied); **Notes and approval page**: Last page of the PDF (default), Separate PDF (its own PDF, to print and sign), Not included (10 pages; the plan's notes and what the customer will arrange then print on page 2); **Generation month by month** (6.3.2: Shown, the default, or Not shown: the bars of page 10; `S.pdfGen`); **Measurement tolerance** (6.3.2: ±200, ±300 the default, ±400, ±500 mm or Not printed: the line of page 5; `S.tolerance`); **Video music** (6.4: Brand New Beginning · Öman, the default, or No music; `S.videoMusic`, `'bnb'` or `'none'`). |
 | **Panels and structure** | Panel models (makes, wattages, sizes; the default panel), Structure kit, Default structure, Civil block (cast round the foot of each column), **Column height adjustment** (6.4 as Extra column height; 6.4.1: longer or shorter, None by default, chips −300 to +600, typed −600 to +3,000, the +/− key; for new plans, `S.structure.extra`). |
 | **Placing the panels** | **Empty places on a set**: Middle of the front row (default), Middle of the back row, End with less sun; Wall gap 300, Clearance around objects 300, Clearance above objects and walls 150, Side clearance of the steel 50. |
-| **Buildings** | Floor height 3,200 (6.3.2: for new plans; a plan keeps its own, Build, Floor height), parapet 900 × 150. |
+| **Buildings** | Floor height 3,200 (6.3.2: for new plans; a plan keeps its own, Build, Floor height), parapet 900 × 150, **House position** (6.5: Locked, the default, or Can be moved; `S.lockHouse`). |
 | **Sun and generation** | Units per kW per year (6.3.2: 1,310, Uttar Pradesh, as SolarSquare; spread over the months; was 1,500), shade check hours on 21 December (9 to 3). |
 | **This phone** | **Backup folder** (6.2, the phone app: On or Off, what is kept, Allow file access, Restore plans from the folder), feet with mm, eye height, 3D quality, **Check this phone** (6.3.2: moved here from Home's menu). |
 
@@ -683,6 +756,24 @@ units a year (4,840 with 1,500). The Quote Maker still works from its own yield 
 has none and follows App settings (`normalise` does not add one: that would make a new version in Arka
 for every old plan opened).
 
+### 6.5: a table's own column height, and the height that makes it fit (`solar.js`)
+`SO.extraOf(plan, t)`: a table's own adjustment (`t.extra`, set on its card) before the system's
+(`solar.structure.extra`), every reader through it (`shape` gives it to `K.geom`, so the fit, the shade, the
+panels' heights, page 8 and 9 follow). `SO.raiseToFit(plan, g, W, S, others)`: the least increase, in steps
+of 50 up to 1,500, that makes a kit table fit where it stands with no glass past the house, or null when a
+failure no height solves comes (kind leg, table, kit, neighbour). `SO.othersOf(all, g)`: the tables a table is
+checked against. `layout.fitsHere(..., extra)` tries a table with its own height. The plan's version stays 5:
+a build before 6.5 reads a plan with `t.extra` but ignores it (open point 89).
+
+### 6.5: two solid things never share the same space (`plan.js`)
+`PL.soft(w)` (zone, hole, sheet, a block on a wall), `PL.bodyOf(w)` (a tree: its trunk), `PL.clash(W, poly,
+on, skip, { room })` ({ wall: P } past the walls round the roof, { block } another solid block on the same
+surface, null; a 10 mm inset lets things touch), `PL.overlaps(W)` (every pair on the same surface, for the
+checks), `PL.freeSpot(W, poly, on, skip, o)` (rings of 200 round the spot, nearest first). Things around the
+house: `PL.bearingOf(W, v)` and `PL.vecOf(W, b)` (compass bearing and plan direction: the plan's -y is
+W.faces + 180, as `doc.js` already drew it), `PL.exitOf(H, u)`, `PL.fromHouse(W, w)` { d, bearing } and
+`PL.atFromHouse(W, d, b)`.
+
 ### Existing panels on our roof (6.3.2, `solar.js`)
 A table of ours keeps `itemGap` (300) from existing panels on the same roof ("Over the existing panels",
 in `check` and `checkKit`; `theirSpace`); Auto layout and Fit check pass them to `SO.fits` (`ctx.theirs` in
@@ -740,8 +831,12 @@ Modelled on SolarSquare's 3D design document in what it shows, in our own design
    panel edges from the roof: 1,687 and 2,725 with the 580 W panel. 6.3.3 had dimensioned the column tops at 2,105 and 2,705 (block under the plate): gone.
    `marks.tops` (1,805 and 2,405) and `marks.block` for the tests.
 9. **Structure colour coding** (steel by colour, sections and lengths; 6.4: the columns' lengths with the
-   column height adjustment). Page 1 and 2's Structure line names an adjustment ("columns +300 mm",
-   6.4.1: "columns −150 mm").
+   column height adjustment; 6.5: each table's when they differ, "Table 1: 1,800 front, 2,400 back; Table 2:
+   2,100 front, 2,700 back"). Page 1 and 2's Structure line names an adjustment in words (6.5; Bharat, 8
+   Dec, "did you put the -150mm heigh in the project details or that 150mm is the width"): "columns 150 mm
+   longer than standard", or per table when they differ ("Table 2: columns 300 mm longer than standard",
+   `columnsText`). Page 8's caption names the other tables' column lengths and panel heights when they
+   differ from the table drawn.
 10. **Sun and shade** (true plans of 21 December at 9, 12 and 3, no worker; sun score; units* with the full
     note; design checks, without the shade line already in the table above them). 6.3.2: **Generation,
     month by month*** (App settings, Design PDF, Generation month by month: shown by default; Bharat, 8 Dec:
@@ -837,7 +932,16 @@ heading), "Civil block round the foot of each column", Columns in civil blocks (
 video, Video music, No music, Adding the music, "Music: Brand New Beginning · Öman"; not "Civil block under
 each column", not "on a civil block". 6.4.1: Column height adjustment, None, +150 mm, −150 mm (a minus
 sign), +/−, "longer or shorter than the kit's", "The columns are 150 shorter than the kit's"; not Extra
-column height (6.4's name, before the columns could be shorter).
+column height (6.4's name, before the columns could be shorter). 6.5: This system, "2 tables · manual
+layout", Add table, In free space, Structure set, Join two sets, Panels, "5 on 6 places", Add or remove,
+Column height, Standard, "+150 mm, this table", "+150 mm, as the system", Same as the system, Panel height,
+Columns and civil blocks, Civil block height, Increase column height by 100 mm, Move to free space, Manual
+layout, Auto layout, Keep the manual layout, Replace the manual layout?, "10 of 11 panels placed", "12 panels
+placed; 6 needed for 3 kW.", "columns 300 mm longer than standard", House position, Locked, Can be moved,
+"The house is locked in place.", Distance from our house, Direction from our house, from north, Use the
+phone's compass, Type the degrees, Against the mumty, "The AC overlaps the mumty. Move it clear."; not
+Column positions (now Columns and civil blocks), Set (the card's row is Structure set), "Fits with columns
++150 on this table", "columns −150 mm" on the PDF, Gap to wall for a thing around the house.
 
 ## 10. Decisions
 
@@ -917,6 +1021,7 @@ column height (6.4's name, before the columns could be shorter).
 | 8 Dec, 19:05 | His test of 6.4.1: "if im adding an another table on the house, it's only 3,4 5 kw and i can't change the panels and all anything at all of that table", "did you put the -150mm heigh in the project details or that 150mm is the width of the structure?", "table is is not configurale that much ... don't clutter the ui/ux experiencee and propose me a solution", "also i wanna adjust the height of existing panels and can remove and put the panels in a structure not much but yeah this much first ... dont code yet smart solution". Answered: "columns −150 mm" on pages 1 and 2 is the column height adjustment, printed only when a plan has one (the −150 was Claude's example), not a width; its wording is to change. A solution was proposed with two pictures ("Table card today and proposed", "Add table proposed"), not built, and dropped at 22:15 (the next row); open points 78 and 79. |
 | 8 Dec, 22:15 | "so in the table form we don't controle the panels and all right?? like what type of panel and all", "what is this +150 on this table and again you're using ai slop words not proper terms", "from our pi we attach 2 purlins horizontally right for 4k.w structure ?? can we use that single purlin for 2 kw structure according to maths??", "im not satisfied with your proposal. it's just confusing to me these multiple table concept is for like if we are putting a single system in 2 or 3 parts on the roof ... can we control all the tables like what goes on that table?? which type of panels or if i wanna add or remove panel if that table have space of one panel and i wanna rearrange it ... we will only implement this only if it is robust", "check if the simulation of things are proper or not like if we put something on something it goes above it not inside it", "on which days it's getting the shade coz i saw they were getting shade in december but not in march and may ... some estimate in the shade page of the pdf properly", "what else do you think is missing in the app that can be star thing or feature". The proposal of 19:05 is dropped. A second proposal was sent with two pictures ("System and tables proposed", "Annual shade analysis proposed"), nothing built: section 12, "Proposed on 8 Dec (22:15)"; open points 80 to 86. |
 | 8 Dec, 22:56 | "by default keep our pre fabricated structure height 1800 and 2400 or whatever it was in pi is that the plan right?? and can we do that 2k.w site from the small purlin or not?": yes to the first (the kit's columns, 1,800 and 2,400 as on ASK's drawing, are the default of the system and of every table, as since 6.4.1; a table differs only when it is changed on its card; the app never lengthens a column by itself). The 2 kW set: yes by its dimensions, but ASK is to confirm the purlin as a single span first (open point 80); until then a 2 kW system stands on the 3 kW set with 4 panels, as the app does today. |
+| 9 Dec, 04:10 | His answers to the proposal of 22:15: "Our house fixed against a finger: yes or no? make a switch in the settings for this by default house doesn't move": App settings, Buildings, House position, Locked by default. "if i wanna put like the mobile tower or the things how do i measure it is how much distance ?? let's do that one in meters by default these big distances right?": the distance of a thing around the house in metres, with its direction (Claude's addition: two numbers fix where it stands; answered how to measure: a tape or a laser, Google Maps' Measure distance, the phone's compass). "lets keep the panel model same": one panel model for the system. "let's do the 2k.w thing in 6.6", "we will do this cable route thing after 6.6", "first start working on 6.5 then in 6.6 add the 2k.w thing with annual shade analysis and for 6.7 we will work on the calbe router thing. right now code 6.5": 6.5.0 built (section 4). |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -1230,9 +1335,8 @@ column height (6.4's name, before the columns could be shorter).
     again and a manual layout is gone (Undo brings it back; the hint says "Changing the system size runs
     the layout again"); one panel model and one column height for the whole plan; the placed count against
     the wanted one shows only as small text ("panels of 11"); Add table lands on Table 1.
-85. (22:15) **The panel model per table** is proposed as the exception and built last (6.7): two models in
-    one system need separate strings on separate MPPT inputs, and Arka's requirement and quote hold one
-    model. His word is awaited (open point 79).
+85. (22:15) **The panel model per table**: not built. His answer (9 Dec, 04:10): "lets keep the panel model
+    same", one panel model for the system.
 86. (22:15) Star features named by Claude, none asked to be built: the annual shade analysis sold by name;
     the cable route and the inverter position on the model (DC, AC, earthing and conduit lengths measured,
     the extra cable cost agreed at the survey; that such disputes happen at ST Green is an assumption); the
@@ -1240,86 +1344,58 @@ column height (6.4's name, before the columns could be shorter).
     capacity of this roof" on the PDF, the design approval signed on the phone, Hindi on the PDF and a
     Hindi voice on the video.
 
+87. (6.5) The house lock is per phone (App settings), locked by default; a house moved before 6.5 stays
+    where it is. Claude's reading of "house doesn't move": no slide and no turn by a finger; its size,
+    height and walls still change (dots, card), so a wrongly measured house can still be corrected.
+88. (6.5) **Add table** weighs geometry only, not the sun: the middle of the biggest free pocket for the set.
+    On the sample site it put Table 2 behind Table 1, in its winter shadow (the sun score says so: 9 panels
+    in shade on 21 December). Auto layout weighs the sun. If he wants Add table to pick the sunniest free
+    place, it is a step of the layout's own search (heavier: a second or more on a phone).
+89. (6.5) A table's own column height (`t.extra`) is read only by 6.5 and later. A build before 6.5 opens the
+    plan (from Arka or a file) with the system's column height for that table: its panel heights and fit
+    differ. Every phone should be on 6.5 before a table is given its own column height. (The proposal said
+    an older build would refuse such a plan: that is not possible for builds already on the phones.)
+90. (6.5) "Distance from our house" is measured along the line from the middle of our house, from where it
+    leaves our outline to the middle of the thing. Google Maps' Measure distance from the nearest corner of
+    the house gives a little less for a thing off to one side; for shade a metre either way is small. The
+    direction is the compass bearing from the middle of our house.
+91. (6.5) The placement rule's numbers are Claude's: touching allowed to 10 mm; a tree's trunk a circle of 12% of
+    its crown across (300 to 800); a free place searched in rings of 200 (500 for a neighbour with a mumty);
+    longer columns offered in steps of 50, at most 1,500 more. A stretch by the dots is not stopped: what it
+    makes overlap is red and named.
+92. (6.5) On a manual layout the facing chip of the Solar tab (Exact south, Along walls) also asks, as it
+    lays the tables out again; Keep the manual layout keeps the tables and the new facing waits for the next
+    Auto layout.
+93. (6.5) Not tried on a real phone: the slide along walls, the hold on a locked house, Add table's time
+    (about 0.7 s on a computer for the sample roof; a big roof checks more places).
+
 ## 12. Not built yet, in the order planned
 
-**Proposed on 8 Dec (22:15), not built, waiting for his yes** (in place of the proposal of 19:05, which
-he found confusing). Two pictures sent: "System and tables proposed" (three screens made from the app's
-own page with its markup changed in the browser only) and "Annual shade analysis proposed" (drawn from
-the engine's numbers of open point 82). Nothing in the repository.
+**Next: his test of 6.5.0 on the phone** (section 4): the tables under the numbers, Add table, a table's
+own set, panels and column height, a table that does not fit and its two ways out, a panel moved from one
+table to another, the question before a new layout, a slide against a wall and onto a top, the locked house,
+a tower by distance and direction.
 
-**A. The system and its tables (6.5).** One rule: a system is the sum of its tables. System size, panel
-model and structure are set once for the system; each table has its own structure set, panels and column
-height (and, in 6.7, its panel model), "As the system" until it is changed on the table's card. The
-default of every table is the kit's own columns, 1,800 and 2,400.
-1. **Solar tab**: the tables listed right under the numbers ("This system: 2 tables · auto layout"; a tile
-   each: name, set, panels) with a tile **Add table**; the panels number in amber when the placed count is
-   not the wanted one ("14 panels of 11").
-2. **Add table**: one tap, no list. A table of the set that covers the panels still missing (else the
-   smallest set) is placed in free space on the roof in view (`layout.fitsHere`), facing as the others; if
-   no set fits, it is placed in the middle of the view, red, with the reason. Its card opens.
-3. **The card of a kit table**: Structure set (2 kW when ASK confirms, 3, 4, 5 kW; "Join two sets" for the
-   joined keys); cells Panel model, Panels ("5 on 6 places", Add or remove), Column height ("1,800 ·
-   2,400", Standard; the pad of 6.4.1 for this table), Faces, Blocks to wall, and one cell Columns and
-   civil blocks (the civil block and the column positions). Actions: Move all, Rotate 180°, Copy, Delete
-   (Auto layout leaves the card). A table that does not fit: the reason in mm on the card ("Does not fit:
-   137 mm too low over the mumty") and the ways to solve it, each one tap: "Increase column height by
-   150 mm" (when only the height over a thing is short; rounded up to 50) and "Move to free space" (when
-   the set fits elsewhere on that roof).
-4. **Add or remove panels** works on all our tables at once (a + on every empty place of every table; the
-   count is the system's, "10 of 11 panels placed"), so a panel goes from one table to another.
-5. **Existing panels**: a Panels cell ("6 on 6 places", Add or remove) in place of the chip.
-6. **Rules**, each with a test before the release: every total (panels, kWp, units, shade, material, PDF,
-   video, message, Arka's summary) is added up table by table; nothing placed by hand is replaced without
-   a question (a system size chip or Auto layout on a manual layout asks first; Keep changes only the size
-   wanted); a change on one table never changes another; a change to the system reaches only the tables
-   that follow it; the app never moves a table or lengthens its columns by itself; a plan from before
-   opens unchanged; a plan that uses a table's own setting is not opened by an older build (plan version
-   6: an older build refuses it), so two phones never show different numbers.
-7. Engine: `t.extra` and (6.7) `t.panel` before the system's, each read through one function; the fit, the
-   shade, the material count and the summary per table. PDF: pages 1 and 2 name a table's own column
-   height ("Table 2: columns 150 mm longer than standard"), page 8 draws Table 1 and names the other
-   tables' column lengths and panel heights when they differ, page 9 lists the lengths of each.
+**6.6 (his order, 9 Dec 04:10): the annual shade analysis and the 2 kW set.** As proposed on 8 Dec (22:15):
+1. **Annual shade analysis**, every day of the year, every 10 minutes, object by object (open point 82): a
+   sheet in the Sun tab (one statement, a month by hour chart, a table by object with the exact dates; a tap
+   on a row sets the Sun tab to that object's worst day and hour); on the PDF's shade page (periods as
+   early, mid, late month; a setting like the generation months; with both shown the page becomes two, 12
+   pages in all); the sentence "If the panels are clear on this day they are clear all year" goes; the
+   video's last card and page 1 carry the line for the year. Pictures: "Annual shade analysis proposed".
+2. **The 2 kW set** (open point 80): one bay of the 4 kW set, hot dip only, as data in the kit, once ASK
+   confirms the purlin as a single span of 2,320 (the message for ASK was given on 8 Dec, 22:56).
 
-**B. One placement rule (6.5; open point 81).** Two solid things never share the same space, and
-everything stands on a surface: the ground, a roof, or the top of a thing that can carry it.
-1. Add: on free space nearest the middle of the view, on the surface in view.
-2. Slide: against a wall or another thing it stops; with the finger on a top that can carry it, it goes
-   on top; let go where it cannot stand, it goes back with the reason (as tables do today).
-3. Trees, poles, towers, hoardings, overhead tanks and neighbours stay on the ground and stop at walls; a
-   neighbour may touch our wall, not overlap it.
-4. Our house is not moved by a finger (it is the reference of every distance); "Move the house" on its
-   card for the rare case. Claude's recommendation: his word is awaited.
-5. What still overlaps (a plan from before, a typed distance) is red and named in the checks ("Tank 2 is
-   inside the mumty").
+**6.7: the cable route and the inverter position** on the model (DC, AC, earthing and conduit lengths
+measured, the extra cable cost; open point 86).
 
-**C. Annual shade analysis (6.6; open point 82).** Every day of the year, every 10 minutes, object by
-object; worked out when the Sun tab's sheet or the PDF is opened.
-1. Sun tab: a sheet **Annual shade analysis**: one statement ("Shade between 9 am and 3 pm for about 3
-   months a year" with the periods, or "No shade between 9 am and 3 pm on any day of the year"), a month by
-   hour chart (7 am to 5 pm, the check hours framed), a table by object (Period of the year, Time of day,
-   Panels, Longest in a day) with the exact dates; a tap on a row sets the Sun tab to that object's worst
-   day and hour.
-2. PDF: the shade page carries the statement, the chart and the table (periods as early, mid, late month),
-   a setting like the generation months; with both shown the page becomes two (Sun and shade; Generation),
-   12 pages in all. The sentence "If the panels are clear on this day they are clear all year" goes. The
-   estimate note names the tolerance; a shade that only just reaches the panels is called borderline (the
-   doubt check).
-3. The video's last card and page 1: the line for the year in place of the line for 21 December.
-
-**D. Later (6.7).** The panel model per table (open point 85). The 2 kW set as data, when ASK confirms it
-(open point 80).
-
-Dropped with the proposal of 19:05: the Fit check list as Add table, the row "Fits with columns +150 on
-this table", the up and down arrow on the view for our tables, the line "same for all tables" at the foot
-of the card.
-
-**Next: his test of 6.4.1 and 6.4.0 on the phone**: the heights (Solar, Structure: Column lengths, panel
+**Then: his test of 6.4.1 and 6.4.0 on the phone**: the heights (Solar, Structure: Column lengths, panel
 height; the table card; page 8 and page 9), the Column height adjustment in App settings and in a plan
 (the chips, +/− for shorter), the worker; the video with its music (how it sounds, in WhatsApp too; his
 Epidemic Sound plan, open point 72); the panels' front edge measured on an installed ASK table (open
 point 77).
 
-**Then: his test of 6.3.2 on the phone** (section 4): existing panels moved onto a neighbour's mumty and
+**And: his test of 6.3.2 on the phone** (section 4): existing panels moved onto a neighbour's mumty and
 raised by the arrow, the Existing tiles, existing panels on our roof; the plan's menu and Home's menu; a
 worked example and the sample site opened and left (nothing in the list), Save as a new plan; the units
 (about 1,310 per kW less the roof's losses) and the Generation sheet; the floor height of the plan and of
@@ -1507,3 +1583,11 @@ SuryaX folder in 6.2. Nothing of that plan is left.
 - (6.4.1) The adjustment is read through `K.adjust` everywhere (engine, cards, PDF): a value outside
   −600 to 3,000, from an old file or typed into a plan file, is brought into range, never refused.
 - `node --test test/` fails (it takes `test/ui` in too): run `node --test test/*.test.js`.
+- (6.5) In `blocks.test.js` the ids of a sample plan depend on the plans made before it in the same file
+  (`b1` only in a fresh process): find its blocks by kind.
+- (6.5) A slide is checked against the last place it could stand (`drag.ok`): a block that starts inside
+  another (an old plan) has none, so it moves freely until it is clear; going up onto a top changes the
+  point it is held by (`drag.off`, put back from `drag.offWas` when it cannot stand there).
+- (6.5) `PL.theName` keeps AC in capitals ("the AC"): it names blocks in the checks and on the labels.
+- (6.5) A hold in the finger tests is ignored when the page is busy counting the shade (the 6.2 trap): the
+  6.5 flow waits for `shadeDue` too before every hold.

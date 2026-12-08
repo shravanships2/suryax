@@ -167,10 +167,14 @@ async function panels(T) {
   ok('another table size makes it placed by hand', s.solar === 'hand' && s.count === 6, [s.solar, s.count]);
   // the size asked again: placed again, by the app (the bug of build 11)
   await p.locator('.selhead .cb').click(); await wait(300);
-  await p.locator('.chip', { hasText: '4 kW' }).click();
+  await p.locator('.chip', { hasText: '4 kW' }).click(); await wait(500);
+  // 6.5: on a manual layout a new size asks first: Auto layout, or keep the tables
+  const asked = await p.evaluate(() => [...document.querySelectorAll('.sheet .c .t')].map((x) => x.textContent));
+  ok('a new size on a manual layout asks first', asked.join() === 'Auto layout,Keep the manual layout', asked);
+  await p.locator('.sheet .c', { hasText: 'Auto layout' }).click();
   await T.idle(); await wait(400);
   s = await st();
-  ok('a new size after a hand change places the panels again', s.count === 7 && s.solar === 'auto', [s.count, s.solar]);
+  ok('Auto layout then places the panels again (the bug of build 11)', s.count === 7 && s.solar === 'auto', [s.count, s.solar]);
   // drag the table along the roof
   tb = (await T.tables()).filter((t) => t.ours);
   const t0 = tb[0];
@@ -207,7 +211,7 @@ async function panels(T) {
   await p.locator('#btnUndo').click(); await wait(400);
   // leave out a panel
   const cnt = (await st()).count;
-  await p.locator('.acts2 .chip', { hasText: 'Add or remove panels' }).click(); await wait(500);
+  await T.cell('Panels').click(); await wait(500);
   const tt = (await T.tables()).find((t) => t.id === t0.id);
   const pn = await p.evaluate((id) => { const g = RP.app.state.res.tables.find((x) => x.id === id); const q = g.panels.find((x) => !x.skip); return { mid: q.mid, i: q.i }; }, tt.id);
   await tap(...(await scr(pn.mid[0], pn.mid[1], pn.mid[2])));
@@ -215,7 +219,7 @@ async function panels(T) {
   // 6.3: the empty place carries a +, and the card says how many panels on how many places
   const plus = await p.evaluate(() => [...document.querySelectorAll('.hd.slot')].map((n) => +n.dataset.i));
   const pc = await p.locator('.pcount').textContent();
-  ok('a + on the empty place, and the count on the card', plus.includes(pn.i) && new RegExp((cnt - 1) + ' panels').test(pc), [plus, pn.i, pc]);
+  ok('a + on the empty place, and the count on the card', plus.includes(pn.i) && new RegExp('^' + (cnt - 1) + ' of \\d+ panels placed').test(pc), [plus, pn.i, pc]);
   const pb = await p.locator('.hd.slot[data-i="' + pn.i + '"]').boundingBox();
   await tap(pb.x + pb.width / 2, pb.y + pb.height / 2);
   // the table may have had an empty place of its own before (its + stays); the + tapped is gone
@@ -271,7 +275,7 @@ async function kit(T) {
   tb = (await T.tables()).filter((t) => t.ours);
   ok('6 kW of 580 W: 11 panels on two 3 kW sets joined into one table', tb.length === 1 && tb[0].size === '2x3+2x3' && tb[0].count === 11 && tb[0].ok, tb.map((t) => [t.size, t.count, t.ok, t.why]));
   await p.evaluate(() => RP.app.select({ kind: 'table', id: RP.app.state.res.ours[0].id })); await wait(400);
-  ok('the card of a joined table names its sets', /2 × 3 kW joined/.test(await p.locator('.selhead').innerText()) && (await T.cell('Sets').count()) === 1, await p.locator('.selhead').innerText());
+  ok('the card of a joined table names its sets', /2 × 3 kW joined/.test(await p.locator('.selhead').innerText()) && /2 × 3 kW joined/.test(await p.locator('.cd .lk').innerText()), await p.locator('.selhead').innerText());
   await p.evaluate(() => RP.app.select(null)); await wait(300);
   await cell('Sets').click(); await wait(400);
   await p.locator('.sheet .kv', { hasText: '4 kW + 3 kW' }).click(); await T.idle(); await wait(600);
@@ -287,7 +291,7 @@ async function kit(T) {
   const th1 = (await T.tables()).find((t) => !t.ours).count;
   ok('existing panels: 4 by 2 becomes 5 by 3', th0 === 8 && th1 === 15, [th0, th1]);
   const theirs = await p.locator('.cards .cd > small').allTextContents();
-  ok('the card of existing panels has five cells and no structure', theirs.join() === 'Columns,Rows,Low edge,High edge,Faces', theirs);
+  ok('the card of existing panels has its cells and no structure', theirs.join() === 'Columns,Rows,Low edge,High edge,Faces,Panels', theirs);
   // Steel view
   await p.evaluate(() => RP.app.select(null));
   await p.locator('#btnSteel').click(); await wait(300);
@@ -617,6 +621,126 @@ async function camera(T) {
   const t1 = await p.evaluate(() => ({ flat: RP.scene.isFlat(), pitch: RP.cam.state().pitch }));
   ok('two fingers up tilt it back to 3D', !t1.flat && t1.pitch < 1.45, t1);
   ok('none of the flat plan moved a block', JSON.stringify(await p.evaluate(() => RP.app.state.plan.blocks)) === plan0);
+}
+
+/* 6.5 (Bharat, 8 Dec 22:15 and 9 Dec 04:10): a system is the sum of its tables, each with its own set,
+   panels and column height; nothing placed by hand is replaced without a question; two solid things
+   never share the same space; the house locked in place; things around the house by their distance in
+   metres and their direction. */
+async function build65(T) {
+  const { p, st, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
+  await T.open('demo=1&tab=solar');
+  await calm();
+  const lbl = await p.evaluate(() => [...document.querySelectorAll('#tray .tlbl')].map((x) => x.textContent));
+  let tiles = await p.evaluate(() => [...document.querySelectorAll('#tray .tiles.sys .tile')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+  ok('Solar: the system\'s tables right under its numbers, then Add table', lbl[0] === 'This system: 1 table · auto layout' && tiles.length === 2 && tiles[0] === 'Table 1 3 kW set · 6 panels' && /^Add table/.test(tiles[1]), [lbl, tiles]);
+  // Add table: in free space on the roof, never on Table 1
+  await p.locator('#tray .tile.add').click(); await wait(500); await calm();
+  let tb = (await T.tables()).filter((t) => t.ours);
+  ok('Add table puts a table in free space: both fit, the layout is now manual', tb.length === 2 && tb.every((t) => t.ok) && (await st()).solar === 'hand', tb.map((t) => [t.size, t.ok, t.why]));
+  const t1 = tb[0].id, t2 = tb[1].id;
+  ok('the new table is picked, its card open', ((await st()).sel || {}).id === t2);
+  const cells = await p.evaluate(() => [...document.querySelectorAll('#tray .cards .cd')].map((c) => c.querySelector('small').textContent));
+  ok('the card of a table: its set, panels, column height, panel height, facing, walls, columns and civil blocks', cells.slice(0, 5).join() === 'Structure set,Panels,Column height,Panel height,Faces' && cells[cells.length - 1] === 'Columns and civil blocks' && cells.filter((c) => /^Blocks to wall/.test(c)).length === 2, cells);
+  await p.evaluate(() => RP.app.select(null)); await wait(300);
+  ok('the panels placed against the required, in amber', await p.evaluate(() => { const n = document.querySelector('#tray [data-count]'); return !!n && n.dataset.count === 'off' && n.classList.contains('gold') && /panels of 6/.test(n.textContent); }));
+  ok('and in the checks', (await p.evaluate(() => RP.app.state.res.issues.map((i) => i.text))).includes('12 panels placed; 6 needed for 3 kW.'));
+  // a column height of its own, on Table 2 only; standard on Table 1
+  await p.evaluate((id) => RP.app.select({ kind: 'table', id }), t2); await wait(500);
+  await T.cell('Column height').click(); await wait(500);
+  await p.locator('.sheet.in .kp-pre .chip', { hasText: /^\+300$/ }).click(); await wait(600); await calm();
+  let h = await p.evaluate(([a, b]) => { const g1 = RP.app.table(a), g2 = RP.app.table(b); return { e1: g1.t.extra, e2: g2.t.extra, c1: [g1.kg.colF, g1.kg.colB], c2: [g2.kg.colF, g2.kg.colB], f1: Math.round(g1.front), f2: Math.round(g2.front), cell: [...document.querySelectorAll('#tray .cards .cd')].map((c) => c.innerText.replace(/\n/g, ' / ')).find((x) => /^Column height/.test(x)) }; }, [t1, t2]);
+  ok('Table 2 has columns 300 longer, Table 1 the standard 1,800 and 2,400', h.e1 === undefined && h.e2 === 300 && h.c1.join() === '1800,2400' && h.c2.join() === '2100,2700' && h.f2 === h.f1 + 300 && /\+300 mm, this table/.test(h.cell), h);
+  const sm = await p.evaluate(() => RP.doc.summary(RP.app.state.plan, RP.app.state.res).structure);
+  ok('the design PDF names it in words, per table', /· Table 2: columns 300 mm longer than standard$/.test(sm), sm);
+  await T.cell('Column height').click(); await wait(500);
+  await p.locator('.sheet.in .kp-link button', { hasText: 'Same as the system' }).click(); await wait(600); await calm();
+  ok('Same as the system: Table 2 follows the system again', await p.evaluate((id) => RP.app.table(id).t.extra === undefined && RP.app.table(id).kg.colF === 1800, t2));
+  // a table that does not fit: the reason and what solves it, each one tap
+  await p.evaluate((id) => RP.app.change((pl) => { const t = pl.tables.find((x) => x.id === id); t.size = '2x5'; t.skip = []; t.cx = 4790; t.cy = 7000; pl.tables = pl.tables.filter((x) => x.ours === false || x.id === id); }, { keepPanels: true }), t2);
+  await calm();
+  await p.evaluate((id) => RP.app.select({ kind: 'table', id }), t2); await wait(600);
+  let fx = await p.evaluate(() => ({ head: document.querySelector('.selhead').innerText, fixes: [...document.querySelectorAll('.btns.fix .bt')].map((b) => b.textContent) }));
+  ok('a 5 kW set too low over the mumty: the reason in mm, longer columns and free space offered', /Too low over the mumty: \d+ mm short/.test(fx.head) && /^Increase column height by \d+ mm$/.test(fx.fixes[0]) && fx.fixes[1] === 'Move to free space', fx);
+  await p.locator('.btns.fix [data-fix="raise"]').click(); await wait(600); await calm();
+  ok('a tap on it: this table\'s columns longer, and it fits', await p.evaluate((id) => { const g = RP.app.table(id); return g.fit.ok && g.t.extra > 0 && g.t.extra <= 300; }, t2), await p.evaluate((id) => [RP.app.table(id).t.extra, RP.app.table(id).fit.why], t2));
+  // a new size on a manual layout asks first; kept, only the size changes
+  await p.evaluate(() => RP.app.select(null)); await wait(300);
+  await p.locator('#tray .chip', { hasText: /^6 kW$/ }).click(); await wait(500);
+  await p.locator('.sheet.in .c', { hasText: 'Keep the manual layout' }).click(); await wait(500); await calm();
+  ok('Keep the manual layout: the size asked changes, the tables stay', await p.evaluate((id) => { const s = RP.app.state; return s.plan.solar.target.kw === 6 && s.plan.solar.mode === 'hand' && s.res.ours.length === 1 && s.res.ours[0].id === id; }, t2));
+  // panels moved from one table to another: Add or remove panels works on all our tables
+  await p.evaluate(() => RP.app.change((pl) => { pl.tables = pl.tables.filter((x) => x.ours === false); pl.tables.push({ id: 'ta', ours: true, on: 'b1', cx: 2400, cy: 2445, az: 0, size: '2x3', skip: [1] }, { id: 'tb', ours: true, on: 'b1', cx: 6800, cy: 2445, az: 0, size: '2x3', skip: [] }); pl.solar.mode = 'hand'; }, { keepPanels: true }));
+  await calm();
+  const okTwo = await p.evaluate(() => RP.app.state.res.ours.map((g) => g.fit.ok + ':' + g.count).join());
+  await p.evaluate(() => RP.app.select({ kind: 'table', id: 'tb' })); await wait(500);
+  await T.cell('Panels').click(); await wait(600);
+  const slots = await p.evaluate(() => [...document.querySelectorAll('.hd.slot')].map((n) => n.dataset.t + ':' + n.dataset.i));
+  ok('Add or remove panels shows the empty places of every table of ours', slots.join() === 'ta:1', [okTwo, slots]);
+  const q = await p.evaluate(() => RP.app.table('tb').panels.find((x) => !x.skip).mid);
+  await T.tap(...(await T.scr(q[0], q[1], q[2]))); await wait(300);
+  const sb = await p.locator('.hd.slot[data-t="ta"][data-i="1"]').boundingBox();
+  if (sb) await T.tap(sb.x + sb.width / 2, sb.y + sb.height / 2);
+  await wait(400);
+  const moved = await p.evaluate(() => ({ a: RP.app.table('ta').count, b: RP.app.table('tb').count, pc: document.querySelector('.pcount') && document.querySelector('.pcount').textContent }));
+  ok('a panel taken off Table 2 and put on Table 1\'s empty place; the count is the system\'s', moved.a === 6 && moved.b === 5 && /^11 of 11 panels placed/.test(moved.pc), moved);
+  await p.evaluate(() => { RP.app.setMode(null); RP.app.select(null); }); await wait(300);
+  // two solid things never share the same space: the tank slid at roof level into the mumty stops at its wall
+  await p.evaluate(() => RP.app.setTab('build')); await wait(300);
+  await p.evaluate(() => RP.cam.fit(RP.app.fitBox(), { now: true })); await wait(400);
+  await p.evaluate(() => RP.app.change((pl) => { const t = pl.blocks.find((b) => b.id === 'b3'); t.on = 'b1'; t.cx = 4600; t.cy = 10400; }));
+  await calm();
+  const B = async (id) => (await T.blocks()).find((b) => b.id === id);
+  const m = await B('b2'), tk0 = await B('b3');
+  let a = await T.scr(tk0.c[0], tk0.c[1], tk0.top), b = await T.scr(m.c[0], m.c[1], tk0.top - 1000);
+  await T.drag(a[0], a[1], b[0], b[1], 16, 620); await calm();
+  const tk1 = await B('b3');
+  const clash = await p.evaluate(() => RP.plan.overlaps(RP.app.state.res.W).map(([x, y]) => x.id + '/' + y.id));
+  ok('held and slid into the mumty, the tank stops against it, on the roof', tk1.on === 'b1' && tk1.c[0] < tk0.c[0] - 300 && !clash.length, [tk0.c, tk1.c, tk1.on, clash]);
+  // pointed at the mumty's top, it goes up onto it, inside it
+  a = await T.scr(tk1.c[0], tk1.c[1], tk1.top); b = await T.scr(m.c[0] + 300, m.c[1], m.top);
+  await T.drag(a[0], a[1], b[0], b[1], 16, 620); await calm();
+  const tk2 = await B('b3');
+  ok('pointed at the mumty\'s top, the tank goes up onto it', tk2.on === 'b2' && !(await p.evaluate(() => RP.plan.overlaps(RP.app.state.res.W).length)), [tk2.c, tk2.on]);
+  // a block that shares space (an old plan, a typed distance) is named in the checks and red
+  await p.evaluate(() => RP.app.change((pl) => { const ac = pl.blocks.find((b) => b.id === 'b5'); const mu = RP.app.state.res.W.by.get('b2'); const dx = mu.c[0] - RP.app.state.res.W.by.get('b5').c[0], dy = mu.c[1] - RP.app.state.res.W.by.get('b5').c[1]; if (ac.pts) ac.pts = ac.pts.map((v) => [v[0] + dx, v[1] + dy]); else { ac.cx += dx; ac.cy += dy; } }));
+  await calm();
+  const named = await p.evaluate(() => ({ issues: RP.app.state.res.issues.map((i) => i.text).filter((t) => /overlaps/.test(t)), clash: RP.app.state.res.clash }));
+  ok('an AC put inside the mumty: "The AC overlaps the mumty. Move it clear." and red', named.issues.length === 1 && /^The AC overlaps the mumty\. Move it clear\.$/.test(named.issues[0]) && named.clash.includes('b5'), named);
+  await p.locator('#btnUndo').click(); await wait(400); await calm();
+  // the house is locked: a hold and a slide on its roof move the view, not the house
+  const H0 = await B('b1');
+  let roof = null;
+  for (const [dx, dy] of [[-2500, 500], [-2000, -2000], [2500, -1500], [-2500, -4000], [0, -4500], [3000, -4500], [-3000, 3000]]) { const s2 = await T.scr(H0.c[0] + dx, H0.c[1] + dy, H0.top); const k = s2 && await p.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), hh = RP.scene.pick(x - r.left, y - r.top); return hh && hh.kind === 'block' ? hh.id : null; }, s2); if (k === 'b1') { roof = [s2, [H0.c[0] + dx, H0.c[1] + dy]]; break; } }
+  ok('a bare spot on the roof to hold', !!roof);
+  if (roof) {
+    const cam0 = await p.evaluate(() => JSON.stringify(RP.cam.state().pos));
+    const to = await T.scr(roof[1][0], roof[1][1] - 2500, H0.top);
+    await T.drag(roof[0][0], roof[0][1], to[0], to[1], 12, 620); await calm();
+    const lockMsg = await p.evaluate(() => [...document.querySelectorAll('.toast')].map((x) => x.textContent).join());
+    ok('locked: the house stays where it is, the view moves, and it says how to unlock it', (await B('b1')).c.join() === H0.c.join() && cam0 !== await p.evaluate(() => JSON.stringify(RP.cam.state().pos)) && /locked in place/.test(lockMsg), lockMsg);
+    // App settings, Buildings, House position: Can be moved
+    await p.evaluate(() => RP.share.settings('build')); await wait(600);
+    await p.locator('.sheet.in .kv', { hasText: 'House position' }).click(); await wait(500);
+    await p.locator('.sheet.in .c', { hasText: 'Can be moved' }).click(); await wait(700);
+    for (let i = 0; i < 3 && await p.evaluate(() => RP.ui.sheetOpen()); i++) { await p.evaluate(() => RoofApp.back()); await wait(400); }
+    await p.evaluate(() => { RP.app.select(null); RP.cam.fit(RP.app.fitBox(), { now: true }); }); await wait(500); await calm();
+    const s3 = await T.scr(roof[1][0], roof[1][1], H0.top), to3 = await T.scr(roof[1][0], roof[1][1] - 2500, H0.top);
+    await T.drag(s3[0], s3[1], to3[0], to3[1], 12, 620); await calm();
+    const H2 = await B('b1');
+    ok('App settings, House position, Can be moved: then a hold moves the house', !(await p.evaluate(() => RP.app.S.lockHouse)) && Math.hypot(H2.c[0] - H0.c[0], H2.c[1] - H0.c[1]) > 500, [H0.c, H2.c]);
+    await p.evaluate(() => { RP.app.S.lockHouse = true; RP.app.saveSettings(); });
+  }
+  // a mobile tower by its distance from our house in metres, and its direction
+  await p.evaluate(() => { RP.app.select(null); RP.build.add('tower'); }); await wait(800); await calm();
+  const tw = await p.evaluate(() => ({ id: RP.app.state.sel.id, cells: [...document.querySelectorAll('#tray .cards .cd')].map((c) => c.innerText.replace(/\n/g, ' / ')) }));
+  ok('the card of a mobile tower: distance from our house in metres, its direction from north', tw.cells.some((x) => /^Distance from our house \/ \d+\.\d m \//.test(x)) && tw.cells.some((x) => /^Direction from our house \/ \d+° [NESW]+ \/ from north$/.test(x)) && !tw.cells.some((x) => /^Gap to wall/.test(x)), tw.cells);
+  await T.cell('Distance from our house').click(); await wait(500);
+  const unit = await p.evaluate(() => (document.querySelector('.sheet.in .kp-seg .on') || {}).textContent);
+  await T.press(['2', '5']); await calm();
+  const fh = await p.evaluate((id) => RP.plan.fromHouse(RP.app.state.res.W, RP.app.block(id)), tw.id);
+  ok('typed in metres: 25 m from our house, the direction kept', unit === 'm' && Math.abs(fh.d - 25000) < 2, [unit, fh]);
 }
 
 /* 6.3: the Build tab. A balcony hangs on a wall and slides along the walls; a pole is set down outside
@@ -1474,7 +1598,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');

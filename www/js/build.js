@@ -155,6 +155,18 @@
     const best = list.slice(0, 60).find(seen) || list[0];
     if (b.pts) b.pts = b.pts.map((v) => [Math.round(v[0] + best.dx), Math.round(v[1] + best.dy)]); else { b.cx = Math.round(b.cx + best.dx); b.cy = Math.round(b.cy + best.dy); }
   }
+  /* 6.5: a new block on free space: two solid things never share the same space. The nearest place clear
+     of the others on the same surface (a roof inside its walls, or the ground), else where it was put
+     (it is then red and named in the checks) */
+  function freePlace(W, b, P, big) {
+    const k = K[b.kind] || {};
+    if (k.shape === 'zone' || k.shape === 'hole' || k.shape === 'sheet') return;
+    const poly = PL.outline(b);
+    const d = PL.freeSpot(W, poly, P ? P.id : null, [b.id], { room: !!k.room, step: big ? 500 : 200 });
+    if (!d || (!d[0] && !d[1])) return;
+    if (b.pts) b.pts = b.pts.map((v) => [Math.round(v[0] + d[0]), Math.round(v[1] + d[1])]);
+    else { b.cx = Math.round(b.cx + d[0]); b.cy = Math.round(b.cy + d[1]); }
+  }
   B.add = function (kind) {
     if (kind === 'table') return RP.solarui.addTable();
     if (kind === 'theirs') return RP.solarui.addTable(true);
@@ -171,6 +183,8 @@
       else if (P) fitIn(p, b, P);
       if (!P && K[real] && K[real].group === 'around' && real !== 'neighbour') clearOf(W, b);
       else if (!P && b.pts) clearSpot(W, b);
+      // 6.5: never in the space of another solid thing on the same surface: the free place nearest to it
+      if (kind !== 'floor') freePlace(W, b, P, kind === 'nmumty');
       if (real === 'neighbour') { b.how = 'floors'; if (kind === 'nmumty') b.par = { h: A.S.parapetH, t: A.S.parapetT }; }
       p.blocks.push(b);
       if (kind === 'nmumty') {
@@ -239,8 +253,7 @@
       cells.push(cell('Type', form === 'lattice' ? 'Lattice' : 'Single pole', () => pick({ title: 'Tower type', sub: 'A lattice casts a thin net of shadow, counted as a quarter shade. A single pole casts a full, narrow shadow.', options: Object.keys(PL.TOWERS).map((k) => ({ label: PL.TOWERS[k].label, value: k, on: k === form })), onPick: (v) => setBlock(b.id, (x) => { x.form = v; if (v === 'mono') { x.d = Math.min(x.d || 3000, 900); x.top = Math.round(x.d * 0.5); } else { x.d = Math.max(x.d || 0, 2000); x.top = 900; } }) })));
       cells.push(lenCell('Top', t.top, true, () => pad({ title: 'Width at the top', value: t.top, min: 100, max: 10000, onDone: (v) => setBlock(b.id, (x) => { x.top = v; }) })));
     }
-    // where it is: from the walls of what it stands on, or the gap to our house
-    for (const d of PL.wallDists(W, w)) cells.push(lenCell(d.inside ? 'From wall ' + (d.i + 1) : 'Gap to wall ' + (d.i + 1), Math.max(0, d.d), !!m.pos, () => typeDist(w, d)));
+    whereCells(w, cells);
     if (k.lift || b.lift) cells.push(lenCell('Lift', b.lift || 0, true, () => pad({ title: 'Lift above what it stands on', sub: 'A chajja over a door, a tank on a stand.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })));
     if (w.shape === 'prism' && (k.room || w.kind === 'balcony' || w.kind === 'wall')) cells.push(cell('Parapet', w.par ? (w.par.same ? A.len(w.par.h) : 'Per wall') : 'Off', () => parapet(w)));
     if (w.shape === 'prism' && k.room && b.pts) cells.push(cell('Chajja', b.ch && b.ch.out > 0 ? h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(b.ch.out) }), h('small', { text: Array.isArray(b.ch.es) && b.ch.es.length === b.pts.length ? b.ch.es.filter(Boolean).length + (b.ch.es.filter(Boolean).length === 1 ? ' wall' : ' walls') : 'all walls' })) : 'Off', () => chajja(w)));
@@ -325,7 +338,7 @@
     cells.push(lenCell('Height to the board', b.lift || 0, true, () => pad({ title: 'Height to the board', sub: 'The legs: from the ground, or the roof it stands on, to the bottom of the board.', value: b.lift || 0, min: 0, max: 60000, presets: [2400, 3000, 4500, 6000].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setBlock(w.id, (x) => { x.lift = v; }) })));
     cells.push(cell('Legs', legs.length ? legs.length + ' · ' + U.mm(PL.LEG) + ' square' : 'None', () => pad({ kind: 'int', unit: 'legs', title: 'Legs of the hoarding', sub: 'Steel columns under the board. Usually two up to 7 m, three up to 12 m.', value: legs.length || 2, min: 1, max: 8, onDone: (v) => setBlock(w.id, (x) => { x.legs = v; }) })));
     cells.push(cell('Top', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(w.z1) }), h('small', { text: 'above the ground' })), () => {}));
-    for (const d of PL.wallDists(A.state.res.W, w)) cells.push(lenCell(d.inside ? 'From wall ' + (d.i + 1) : 'Gap to wall ' + (d.i + 1), Math.max(0, d.d), !!m.pos, () => typeDist(w, d)));
+    whereCells(w, cells);
     t.appendChild(h('div', { class: 'cards' }, cells));
     t.appendChild(h('div', { class: 'row acts2' },
       h('button', { class: 'chip', onclick: () => turnPad(w) }, ic('rotate', 16), 'Turn'),
@@ -396,6 +409,44 @@
     const H = A.state.res.W.house;
     if (!H) return 10000;
     return Math.round(G.polyDist(w.poly, H.poly) + Math.sqrt(H.area) / 2);
+  }
+  /* where a block is: from the walls of what it stands on, or the gap to our house. 6.5: a thing around the
+     house (a tree, a pole, a tower, a hoarding, an overhead tank) by its distance from our house in metres
+     and its compass direction, as they are measured on site */
+  function whereCells(w, cells) {
+    const W = A.state.res.W, m = w.b.m || {};
+    if (!w.parent && w.k.group === 'around' && w.kind !== 'neighbour' && W.house) {
+      const fh = PL.fromHouse(W, w);
+      cells.push(cell('Distance from our house', lenM(fh.d), () => distancePad(w, fh), m.pos ? '' : 'ask'));
+      cells.push(cell('Direction from our house', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) }), h('small', { text: 'from north' })), () => directionSheet(w, fh), m.pos ? '' : 'ask'));
+      return;
+    }
+    for (const d of PL.wallDists(W, w)) cells.push(lenCell(d.inside ? 'From wall ' + (d.i + 1) : 'Gap to wall ' + (d.i + 1), Math.max(0, d.d), !!m.pos, () => typeDist(w, d)));
+  }
+  /* 6.5: a big distance in metres, with the feet under it */
+  const lenM = (mm) => h('span', { class: 'ln' }, h('b', { class: 'num', text: U.m(mm, 1) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(mm) }) : null);
+  /* a thing around the house put at a distance from our wall and a compass direction from our house */
+  function placeFromHouse(w, d, b) {
+    const W = A.state.res.W, at = PL.atFromHouse(W, d, b);
+    if (!at) return;
+    A.change((p) => {
+      PL.moveBy(p, [w.id].concat(PL.descendants(p, w.id)), at[0] - w.c[0], at[1] - w.c[1]);
+      const x = p.blocks.find((q) => q.id === w.id);
+      x.m = Object.assign({}, x.m, { pos: 1 });
+    });
+  }
+  function distancePad(w, fh) {
+    pad({ title: 'Distance from our house', sub: 'From the outside of our wall to the middle of the ' + w.label.toLowerCase() + ', in a straight line. A tape or a laser; for a far one, Google Maps, Measure distance.', unit: 'm', value: fh.d, min: 0, max: 500000, onDone: (v) => placeFromHouse(w, v, fh.bearing) });
+  }
+  function directionSheet(w, fh) {
+    const pts = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
+    sheet({ title: 'Direction from our house', sub: 'Compass direction from our house to the ' + w.label.toLowerCase() + '. Now ' + Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) + '.', content: (api) => [
+      h('div', { class: 'dirs' }, pts.map(([n, b]) => h('button', { class: 'chip' + (Math.abs(G.norm180(fh.bearing - b)) < 1 ? ' on' : ''), text: n, onclick: () => { api.close(); placeFromHouse(w, fh.d, b); } }))),
+      h('div', { class: 'acts pad', style: { marginTop: '14px' } },
+        h('button', { class: 'bt f bl', onclick: () => { api.close(); RP.tools.compass({ onDone: (b) => placeFromHouse(w, fh.d, b) }); } }, ic('compass', 20), 'Use the phone\'s compass'),
+        h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, kind: 'num', unit: '°', title: 'Direction, degrees from north', sub: 'East is 90, south 180, west 270.', value: Math.round(fh.bearing), min: 0, max: 359.9, onDone: (v) => placeFromHouse(w, fh.d, v) }) }, ic('pencil', 20), 'Type the degrees')),
+      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'On the roof, point the top of the phone at it. A phone compass near steel or a car can be 10° off.' })),
+    ] });
   }
   function typeDist(w, d) {
     pad({ title: (d.inside ? 'From wall ' : 'Gap to our wall ') + (d.i + 1), sub: d.inside ? 'From the inside face of the wall to the nearest side of the ' + w.label.toLowerCase() + '.' : 'From our wall to the nearest side of the ' + w.label.toLowerCase() + '.', value: Math.max(0, d.d), min: 0, max: 100000, onDone: (v) => {

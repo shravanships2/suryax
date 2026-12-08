@@ -756,3 +756,80 @@ test('6.3.2 existing panels on our roof take their space: our table may not go o
   assert.ok(res.tables.find((x) => x.ours).fit.ok, res.tables.find((x) => x.ours).fit.why);
   assert.equal(res.tables.find((x) => !x.ours).name, 'Existing panels 1');
 });
+
+test('6.5: a table\'s own column height, else the system\'s; the least that makes it fit', () => {
+  const p = PL.samplePlan(SK);
+  // the ids of a sample plan depend on the plans made before it in this file: found by kind
+  const hid = p.blocks.find((b) => b.kind === 'house').id;
+  p.tables = p.tables.filter((t) => t.ours === false);
+  const az = 0;
+  p.tables.push({ id: 'ta', ours: true, on: hid, cx: 2400, cy: 2300, az, size: '2x3', skip: [] }, { id: 'tb', ours: true, on: hid, cx: 4790, cy: 7300, az, size: '2x5', skip: [] });
+  p.solar.structure.extra = 0;
+  let res = R.evaluate(p, SK);
+  const ga = res.ours.find((g) => g.id === 'ta'), gb = res.ours.find((g) => g.id === 'tb');
+  assert.equal(SO.extraOf(p, ga.t), 0);
+  // the 5 kW set reaches over the mumty, too low by a little: longer columns of this table only
+  assert.ok(!gb.fit.ok && /Too low over the mumty/.test(gb.fit.why), gb.fit.why);
+  const up = SO.raiseToFit(p, gb, res.W, SK, SO.othersOf(res.tables, gb));
+  assert.ok(up > 0 && up % 50 === 0 && up <= 300, String(up));
+  p.tables.find((t) => t.id === 'tb').extra = up;
+  res = R.evaluate(p, SK);
+  const ga2 = res.ours.find((g) => g.id === 'ta'), gb2 = res.ours.find((g) => g.id === 'tb');
+  assert.ok(gb2.fit.ok, gb2.fit.why);
+  assert.equal(gb2.kg.colF, 1800 + up);
+  assert.equal(ga2.kg.colF, 1800, 'the other table keeps the standard columns');
+  // the system's adjustment reaches only the tables without their own
+  p.solar.structure.extra = 150;
+  res = R.evaluate(p, SK);
+  assert.equal(res.ours.find((g) => g.id === 'ta').kg.colF, 1950);
+  assert.equal(res.ours.find((g) => g.id === 'tb').kg.colF, 1800 + up);
+  // longer columns do not help a table standing on another table
+  p.solar.structure.extra = 0;
+  p.tables.find((t) => t.id === 'tb').cx = 2400; p.tables.find((t) => t.id === 'tb').cy = 2300; delete p.tables.find((t) => t.id === 'tb').extra;
+  res = R.evaluate(p, SK);
+  const gb3 = res.ours.find((g) => g.id === 'tb');
+  assert.ok(!gb3.fit.ok);
+  assert.equal(SO.raiseToFit(p, gb3, res.W, SK, SO.othersOf(res.tables, gb3)), null);
+});
+
+test('6.5: two solid things never share the same space; a free place near; a thing by distance and direction', () => {
+  const p = PL.samplePlan(SK);
+  const id = (kind, on) => p.blocks.find((b) => b.kind === kind && (!on || b.on === on)).id;
+  const hid = id('house'), mid = id('mumty', hid), tid = id('tank', mid), aid = id('ac');
+  let W = PL.world(p, SK);
+  const mumty = W.by.get(mid), tank = W.by.get(tid);
+  assert.equal(PL.overlaps(W).length, 0, 'the sample site has no two things in the same space');
+  // a tank on the roof slid into the mumty clashes with it; touching it does not
+  const tk = G.circle(mumty.bb[2] + 550, mumty.c[1], 550, 24);
+  assert.equal(PL.clash(W, tk, hid, [tid]), null, 'touching the mumty is allowed');
+  const inside = G.circle(mumty.bb[2] + 300, mumty.c[1], 550, 24);
+  assert.equal(((PL.clash(W, inside, hid, [tid]) || {}).block || {}).id, mid);
+  // on a roof a thing stays inside the inside face of the parapet; a room may stand up to the outer face
+  const H = W.house;
+  const edge = G.rect(H.bb[0] + 100, H.c[1], 600, 600, 0);
+  assert.ok(PL.clash(W, edge, hid, []).wall, 'a thing in the parapet clashes with it');
+  // a free place near where it was put
+  const d = PL.freeSpot(W, inside, hid, [tid]);
+  assert.ok(d && !PL.clash(W, inside.map((v) => [v[0] + d[0], v[1] + d[1]]), hid, [tid]), String(d));
+  assert.ok(Math.hypot(d[0], d[1]) < 1000, 'and near: ' + d);
+  // a plan with an AC inside the mumty: named
+  const ac = p.blocks.find((b) => b.id === aid), acw = W.by.get(aid);
+  const mv = [mumty.c[0] - acw.c[0], mumty.c[1] - acw.c[1]];
+  if (ac.pts) ac.pts = ac.pts.map((v) => [v[0] + mv[0], v[1] + mv[1]]); else { ac.cx += mv[0]; ac.cy += mv[1]; }
+  const res = R.evaluate(p, SK);
+  assert.ok(res.issues.some((i) => i.text === 'The AC overlaps the mumty. Move it clear.'), JSON.stringify(res.issues.map((i) => i.text)));
+  assert.ok(res.clash.includes(aid) && res.clash.includes(mid));
+  // a thing around the house: its distance from our wall and its direction, there and back
+  W = res.W;
+  const tree = W.list.find((w) => w.kind === 'tree');
+  const f = PL.fromHouse(W, tree);
+  const at = PL.atFromHouse(W, f.d, f.bearing);
+  assert.ok(Math.hypot(at[0] - tree.c[0], at[1] - tree.c[1]) < 2, JSON.stringify([at, tree.c]));
+  const at25 = PL.atFromHouse(W, 25000, f.bearing);
+  assert.ok(Math.abs(PL.fromHouse(W, { c: at25 }).d - 25000) < 2);
+  assert.ok(Math.abs(G.norm180(PL.fromHouse(W, { c: at25 }).bearing - f.bearing)) < 0.1);
+  // the compass: north of the house is a bearing of 0
+  const north = PL.atFromHouse(W, 10000, 0);
+  assert.ok(Math.abs(PL.bearingOf(W, [north[0] - W.house.c[0], north[1] - W.house.c[1]])) < 0.1 || Math.abs(PL.bearingOf(W, [north[0] - W.house.c[0], north[1] - W.house.c[1]]) - 360) < 0.1);
+  void tank;
+});

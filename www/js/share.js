@@ -101,7 +101,7 @@
     ['pdf', 'Design PDF and video', 'Additional notes, the approval page, generation, tolerance, video music'],
     ['equip', 'Panels and structure', 'Panel models, the structure kit, the defaults for new plans'],
     ['place', 'Placing the panels', 'Empty places on a set, the wall gap, clearances'],
-    ['build', 'Buildings', 'Floor height and parapet for new plans and blocks'],
+    ['build', 'Buildings', 'Floor height, parapet, house position'],
     ['sun', 'Sun and generation', 'Units per kW per year, the shade check hours'],
     ['phone', 'This phone', 'Backup folder, feet with mm, eye height, 3D quality, check this phone'],
   ];
@@ -175,6 +175,12 @@
           lenRow('floorH', 'Floor height', 'For new plans. A plan keeps its own: Build, Floor height', 2000, 6000),
           lenRow('parapetH', 'Parapet height', 'Default when a parapet is added', 100, 3000),
           lenRow('parapetT', 'Parapet thickness', null, 50, 600)),
+        // 6.5: the house stays where it is, unless this says otherwise (Bharat, 9 Dec: "by default house doesn't move")
+        h('div', { class: 'g', style: { marginTop: '12px' } },
+          row('House position', 'Locked: a finger on the house moves the view, not the house', S.lockHouse !== false ? 'Locked' : 'Can be moved', () => pick({ title: 'House position', sub: 'Every distance on the plan is measured from the house.', options: [
+            { label: 'Locked', sub: 'A finger on the house moves the view. Its size and height still change.', value: 'locked', on: S.lockHouse !== false },
+            { label: 'Can be moved', sub: 'Hold the house and slide it, as any block.', value: 'free', on: S.lockHouse === false },
+          ], onPick: (v) => { S.lockHouse = v === 'locked'; A.saveSettings(); reopen(); A.redraw(); } }))),
       ],
       sun: () => [
         h('div', { class: 'g' },

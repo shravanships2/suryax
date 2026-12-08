@@ -17,6 +17,10 @@
   // a handle a finger is on: the handles are not drawn again until it lifts (a redraw in between, as when
   // the shade is counted again, took the handle away from under a finger and its tap was lost)
   let held = null;
+  // 6.5: the house is locked in place (App settings, Buildings, House position): said once a session
+  let lockTold = false;
+  const locked = (w) => !!(w && A.S.lockHouse !== false && A.state.res && A.state.res.W.house && w.id === A.state.res.W.house.id);
+  E.locked = locked;
   const SLOP = 9, LONG = 360;
   const rel = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const buzz = (ms) => { try { if (root.RoofNative && RoofNative.vibrate) RoofNative.vibrate(ms || 12); else if (navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) { /* no motor */ } };
@@ -119,7 +123,8 @@
     lastTap = { t: now, x: f.x, y: f.y };
     const hit = f.hit, st = A.state;
     if (st.mode === 'panels' && st.sel && st.sel.kind === 'table') {
-      if (hit && hit.kind === 'table' && hit.id === st.sel.id && hit.panel != null) { togglePanel(hit.id, hit.panel); return; }
+      // 6.5: on our tables a panel goes from any of them to any other: all our tables take the taps
+      if (hit && hit.kind === 'table' && hit.panel != null && E.panelTables().includes(hit.id)) { togglePanel(hit.id, hit.panel); return; }
       return;
     }
     if (st.mode === 'draw') { RP.draw.tap(f); return; }
@@ -127,6 +132,13 @@
     if (!hit || hit.kind === 'ground' || hit.kind === 'picture') { A.select(null); return; }
     A.select({ kind: hit.kind, id: hit.id });
   }
+  /* 6.5: the tables Add or remove panels works on: all our tables when one of ours is picked, else the
+     existing panels picked */
+  E.panelTables = function () {
+    const st = A.state, g = st.sel && st.sel.kind === 'table' && st.res ? st.res.tables.find((x) => x.id === st.sel.id) : null;
+    if (!g) return [];
+    return g.ours ? st.res.ours.map((x) => x.id) : [g.id];
+  };
   function togglePanel(tid, i) {
     A.change((p) => {
       const t = p.tables.find((x) => x.id === tid);
@@ -208,6 +220,13 @@
     if (hit.kind === 'block') {
       const w = res.W.by.get(hit.id);
       if (!w) { f.role = 'cam'; return; }
+      // 6.5: the house stays where it is: the finger moves the view instead
+      if (locked(w)) {
+        f.role = 'cam';
+        if (!asHandle) CAM.down(f.id, f.x, f.y);
+        if (!lockTold) { lockTold = true; toast('The house is locked in place. To move it: App settings, Buildings, House position.'); }
+        return;
+      }
       // 6.3: a balcony or a chajja keeps to the walls of its building: it slides along them, round the corners
       if (w.b.att && w.parent && w.b.pts) {
         const host = res.W.by.get(w.parent), wo = PL.wallOf(host.poly, w.b.pts), p0 = G.ccw(w.b.pts), e0 = G.edge(p0, 0);
@@ -222,6 +241,9 @@
       const keys = ids.map((id) => 'b:' + id).concat(plan.tables.filter((t) => ids.includes(t.on)).map((t) => 't:' + t.id));
       const at = hit.p ? hit.p : [w.c[0], w.c[1], w.top];
       drag = { type: 'block', w, ids, keys, z: w.base, gz: at[2], grab: [at[0], at[1]], off: [at[0] - w.c[0], at[1] - w.c[1]], dx: 0, dy: 0, parent: w.parent, rooted: !w.parent && (w.k.group === 'around' || w.kind === 'house' || w.kind === 'neighbour') };
+      // 6.5: the last place it could stand during this slide (none when it starts in another's space: an
+      // old plan, a typed distance; then it moves freely until it is clear)
+      if (!PL.soft(w) && !PL.clash(res.W, w.poly, w.parent, ids, { room: !!w.k.room })) drag.ok = { dx: 0, dy: 0, on: w.parent };
     } else {
       const g = res.tables.find((x) => x.id === hit.id);
       if (!g) { f.role = 'cam'; return; }
@@ -241,6 +263,7 @@
     if (drag.type === 'wall') { wallMove(f); return; }
     if (drag.type === 'block' || drag.type === 'table') {
       let q = null, on = drag.parent;
+      let upAt = null;
       if (drag.type === 'block') {
         // what it stands on: the top the finger points at (an opening or a keep free area stays
         // in its roof; a building stays on the ground)
@@ -251,7 +274,7 @@
           // up onto something taller: by pointing at its top
           const hit = SC.pick(f.x, f.y, { skip: (u) => u.kind === 'table' || drag.ids.includes(u.id) });
           let up = null;
-          if (hit && hit.kind === 'block' && hit.up && hit.p[2] > cur + 100) { let B = W.by.get(hit.id); while (B && !holds(B)) B = B.parent ? W.by.get(B.parent) : null; if (B && B.top > cur + 100) up = B; }
+          if (hit && hit.kind === 'block' && hit.up && hit.p[2] > cur + 100) { let B = W.by.get(hit.id); while (B && !holds(B)) B = B.parent ? W.by.get(B.parent) : null; if (B && B.top > cur + 100) { up = B; upAt = hit.p; } }
           if (up) on = up.id;
           else {
             // along or down: what is under the block where the finger has taken it at this height
@@ -268,6 +291,10 @@
         const base = on ? W.by.get(on).top : 0;
         q = SC.planeAt(f.x, f.y, base + (drag.gz - w.base));
         if (!q) return;
+        // 6.5: taken up onto a top, it goes where the finger points on that top (held at the height it was
+        // grabbed at, it first went past the top and then dropped to the roof beside it)
+        if (upAt && on !== drag.on0) { drag.offWas = drag.off; drag.off = [q[0] - upAt[0], q[1] - upAt[1]]; }
+        drag.on0 = on;
       } else {
         // 6.3.2: existing panels stand on the roof under the finger (a neighbour's roof, its mumty, our
         // roof): pointing at the top of another roof takes them onto it, at its height
@@ -297,17 +324,58 @@
           const gsh = gridShift([w.poly[0][0] + dx, w.poly[0][1] + dy], axis, gridStep(k));
           dx += gsh[0]; dy += gsh[1];
         }
+        // 6.5: two solid things never share the same space. Against a wall or a thing it stops, flush;
+        // taken onto a top it is kept inside that top; where it cannot stand, it stays at the last place
+        // it could
+        let stop = null;
+        if (!PL.soft(w)) {
+          const room = !!w.k.room;
+          const test = (ddx, ddy, onId) => PL.clash(W, w.poly.map((v) => [v[0] + ddx, v[1] + ddy]), onId, drag.ids, { room });
+          let hc = test(dx, dy, on);
+          if (hc && upAt && on && on !== (drag.ok && drag.ok.on)) {
+            const T0 = W.by.get(on);
+            for (let i = 0; i < 24 && hc; i++) { const cc = [w.c[0] + dx, w.c[1] + dy]; dx += (T0.c[0] - cc[0]) * 0.15; dy += (T0.c[1] - cc[1]) * 0.15; hc = test(dx, dy, on); }
+            if (!hc) drag.off = [q[0] - (w.c[0] + dx), q[1] - (w.c[1] + dy)];
+          }
+          if (hc) {
+            const L = drag.ok;
+            if (L && (L.on || null) === (on || null)) {
+              // as far toward the finger as it goes: straight, or along the wall it is against
+              const reach = (tx, ty) => { let lo = 0, hi = 1; for (let i = 0; i < 10; i++) { const m = (lo + hi) / 2; if (test(L.dx + (tx - L.dx) * m, L.dy + (ty - L.dy) * m, on)) hi = m; else lo = m; } return [L.dx + (tx - L.dx) * lo, L.dy + (ty - L.dy) * lo]; };
+              let best = null;
+              for (const c of [reach(dx, dy), reach(dx, L.dy), reach(L.dx, dy)]) if (!best || Math.hypot(dx - c[0], dy - c[1]) < Math.hypot(dx - best[0], dy - best[1])) best = c;
+              dx = best[0]; dy = best[1];
+              drag.ok = { dx, dy, on };
+            } else if (L) {
+              // it cannot stand up there: back where it was, held as before
+              dx = L.dx; dy = L.dy; on = L.on;
+              if (drag.offWas) drag.off = drag.offWas;
+              drag.offWas = null; drag.on0 = on;
+            }
+            if (L) stop = hc.block || null;
+          } else { drag.ok = { dx, dy, on }; drag.offWas = null; }
+          if (stop && stop !== drag.stop) buzz(10);
+        }
+        drag.stop = stop;
+        const P2 = on ? W.by.get(on) : null;
         if (on !== drag.parent) buzz(15);
         else if (s[2] && !drag.snapped) buzz(6);
         drag.snapped = !!s[2];
         drag.dx = dx; drag.dy = dy; drag.parent = on;
-        const base = P ? P.top : 0;
+        const base = P2 ? P2.top : 0;
         SC.shift(drag.keys, dx, dy, base + (w.b.lift || 0) - w.z0);
         const pts = w.poly.map((v) => [v[0] + dx, v[1] + dy]);
-        const ref = P ? P.inner : W.house && W.house.id !== w.id ? W.house.poly : null;
-        const ds = ref ? PL.distsFrom(pts, ref, !!P) : [];
-        drag.tag = [(P ? 'On the ' + P.label.toLowerCase() : 'On the ground')].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + (P ? ' from wall ' : ' gap to wall ') + (d.i + 1)));
-        drag.at = [c[0] + s[0], c[1] + s[1], base + w.h];
+        // 6.5: a thing around the house by its distance from our house, in metres, and its direction
+        if (!P2 && w.k.group === 'around' && w.kind !== 'neighbour' && W.house) {
+          const fh = PL.fromHouse(W, { c: [w.c[0] + dx, w.c[1] + dy] });
+          drag.tag = [U.m(fh.d, 1) + ' from our house', Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing)];
+        } else {
+          const ref = P2 ? P2.inner : W.house && W.house.id !== w.id ? W.house.poly : null;
+          const ds = ref ? PL.distsFrom(pts, ref, !!P2) : [];
+          drag.tag = [(P2 ? 'On the ' + P2.label.toLowerCase() : 'On the ground')].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + (P2 ? ' from wall ' : ' gap to wall ') + (d.i + 1)));
+        }
+        if (stop) drag.tag.push('Against ' + PL.theName(stop.label));
+        drag.at = [w.c[0] + dx, w.c[1] + dy, base + w.h];
       } else {
         const g = drag.g;
         // over another of our roofs the table goes onto it
@@ -531,6 +599,7 @@
     const sel = st.sel;
     if (!sel) return;
     if (sel.kind === 'block') blockHandles(A.block(sel.id));
+    else if (st.mode === 'panels') for (const id of E.panelTables()) tableHandles(A.table(id));
     else tableHandles(A.table(sel.id));
   }
   E.refresh = function () {
@@ -541,6 +610,8 @@
       if (st.sel.kind === 'block') { const w = A.block(st.sel.id); if (w) marks.push({ poly: w.round ? G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 28) : w.poly, z: topZ(w), w: 80 }); }
       else { const g = A.table(st.sel.id); if (g) marks.push({ poly: g.foot, z: g.base, color: !g.fit.ok ? 'bad' : g.fit.out && g.fit.out.length ? 'warn' : 'ok', fill: true }); }
     }
+    // 6.5: blocks that share space (a plan from before, a typed distance) are red where they stand
+    if (st.res && st.res.clash && st.res.clash.length) for (const id of new Set(st.res.clash)) { const w = A.block(id); if (w) marks.push({ poly: w.poly, z: w.base, color: 'bad', w: 70, fill: true }); }
     if (!drag) SC.mark(marks);
     place();
   };
@@ -602,7 +673,7 @@
       handle('move', [left ? cs[0] - d : cs[0] + d, cs[1] + (left ? 0 : 40)], icon('move', 18, 2.4), (start) => moveHandle(w, start), { follow: true });
     }
     // turn: off the corner that is furthest up and right on the screen
-    if ((!w.round || w.shape === 'tree') && !onWall) {
+    if ((!w.round || w.shape === 'tree') && !onWall && !locked(w)) {
       let best = null;
       for (const v of w.poly) { const s = scr(v[0], v[1], z); if (s && (!best || s[0] - s[1] > best[0] - best[1])) best = s; }
       if (best && !w.round) handle('turn', out(best, 38), icon('rotate', 18, 2.4), (start) => turnDrag(w, start));
@@ -618,7 +689,7 @@
         const s = scr(q.mid[0], q.mid[1], q.mid[2]);
         if (!s) continue;
         const n = handle('slot', s, icon('plus', 18, 3), () => ({ tap: () => togglePanel(g.id, q.i) }), { inside: true });
-        if (n) n.dataset.i = q.i;
+        if (n) { n.dataset.i = q.i; n.dataset.t = g.id; }
       }
       return;
     }

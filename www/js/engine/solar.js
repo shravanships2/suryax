@@ -45,6 +45,10 @@
     return { n, skip, count: n - skip.size };
   };
 
+  /* 6.5: the column height adjustment of a table: its own when set on its card, else the system's
+     (Solar, Structure). Every reader goes through here. */
+  const extraOf = (plan, t) => K.adjust(t && t.extra != null ? t.extra : ((plan.solar || {}).structure || {}).extra);
+
   /* the shape of a table, before it is checked: footprint, panels, slope */
   function shape(plan, t, W) {
     const so = plan.solar;
@@ -52,7 +56,8 @@
     if (t.size) {
       const kit = so.kit || K.KIT, st = so.structure || {};
       const P = { L: so.L, W: so.W, T: so.T || 35 }, civil = Object.assign({}, st.civil || K.CIVIL, t.civil || {});
-      kg = K.geom(kit, K.sizeOf(kit, t.size) ? t.size : Object.keys(kit.sizes)[0], P, civil, st.extra);   // 6.4: the plan's column height adjustment (6.4.1: also below zero)
+      // 6.4: the column height adjustment (6.4.1: also below zero); 6.5: a table's own, else the system's
+      kg = K.geom(kit, K.sizeOf(kit, t.size) ? t.size : Object.keys(kit.sizes)[0], P, civil, extraOf(plan, t));
       rows = 2; cols = Math.max(1, kg.cols); pl = P.L; pw = P.W; gap = kit.panelGapX; gapS = kg.rowGap;
       Ls = kg.Ls; Wu = cols * pw + (cols - 1) * gap; tilt = kg.tilt; rise = Ls * Math.sin(tilt); front0 = kg.front0; back0 = kg.back0; drop = kg.underDrop;
     } else {
@@ -414,13 +419,31 @@
     return 'Fits';
   }
 
+  /* 6.5: the least the columns of a kit table that does not fit must be lengthened for it to fit where it
+     stands (in steps of 50, with no glass past the house), or null when longer columns do not help (a
+     block off the roof, another table in the way) */
+  function raiseToFit(plan, g, W, S, others) {
+    if (!g || !g.kg || (g.fit && g.fit.ok) || g.kg.bad) return null;
+    const cur = extraOf(plan, g.t);
+    for (let add = 50; add <= 1500 && cur + add <= K.ADJUST.max; add += 50) {
+      const g2 = shape(plan, Object.assign({}, g.t, { extra: cur + add }), W);
+      const f = checkKit(plan, g2, W, S, others);
+      if (f.ok && !(f.out && f.out.length)) return add;
+      // a block off the roof or on a thing stays so at any height
+      if (!f.ok && (f.kind === 'leg' || f.kind === 'table' || f.kind === 'kit' || f.kind === 'neighbour')) return null;
+    }
+    return null;
+  }
+  /* the other tables a table is checked against: our tables, and existing panels on its roof */
+  const othersOf = (all, g) => all.filter((o) => o !== g && o.id !== g.id && (o.ours || o.on === g.on));
+
   /* every table of the plan, shaped and checked */
   function build(plan, W, S) {
     const all = plan.tables.map((t) => shape(plan, t, W));
     all.forEach((g, i) => { g.name = (g.ours ? 'Table ' : 'Existing panels ') + (all.filter((x) => x.ours === g.ours).indexOf(g) + 1); g.index = i; });
     for (const g of all) {
       // our other tables, and existing panels on the same roof (6.3.2)
-      const others = g.ours ? all.filter((o) => o !== g && (o.ours || o.on === g.on)) : [];
+      const others = g.ours ? othersOf(all, g) : [];
       g.fit = g.ours ? (g.kg ? checkKit(plan, g, W, S, others) : check(plan, g, W, S, others)) : { ok: true, dz: 0, over: [], legs: null };
       if (g.kg && !g.ours) g.fit.legs = kitLegs(g);
       else if (!g.ours) { const obs = obstacles(g, W, 0); const L = legs(g, obs, 0); g.fit.legs = L.ok ? L : { list: [] }; }
@@ -458,6 +481,6 @@
     return Infinity;
   };
 
-  RP.solar = { STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims };
+  RP.solar = { STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.solar;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

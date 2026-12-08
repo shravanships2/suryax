@@ -324,9 +324,10 @@
      middle of the biggest pocket), playU, playV (how far it can still move, along the rows and
      front to back), out (mm of glass outside the house when it fits no other way) } or
      { ok: false, why } with the one reason and its mm. */
-  function fitsHere(plan, S, W, surf, size, az, others) {
+  function fitsHere(plan, S, W, surf, size, az, others, extra) {
     const mm = (v) => Math.round(v).toLocaleString('en-IN');
-    const t0 = Object.assign(SO.makeTable(plan, surf.id, surf.c, az, null, null, size), { id: '_probe' });
+    // 6.5: a table with its own column height is tried with it
+    const t0 = Object.assign(SO.makeTable(plan, surf.id, surf.c, az, null, null, size), { id: '_probe' }, extra != null ? { extra } : {});
     const g0 = SO.shape(plan, t0, W), kg = g0.kg;
     if (!kg) return { ok: false, why: 'not a table of the kit' };
     if (kg.bad) return { ok: false, why: kg.bad };

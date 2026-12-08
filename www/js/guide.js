@@ -31,7 +31,7 @@
         '**Add**, **Mumty**: enter 3,000 × 2,700 × 2,400. Hold it and drag it to its corner, then enter **From wall 3** and **From wall 4**.',
         'Look at the mumty, **Add**, **Tank**: it is placed on the mumty.',
         '**Solar**, **3 kW**. The app places the set where the sun is best. **Fit check** lists every set that fits.',
-        'Tap the table. **Blocks to wall** sets exact distances. **Column positions** gives every civil block from two walls.',
+        'Tap the table. **Blocks to wall** sets exact distances. **Columns and civil blocks** gives every civil block from two walls. **Column height** changes the columns of this table only (standard: 1,800 and 2,400).',
         '**Share**, **Design PDF**: check the pages, then **Share PDF**.',
       ],
       build() {
@@ -113,8 +113,8 @@
         'The table has 12 places for the 11 panels. The empty place is in the middle of the front row. App settings (on Home), Placing the panels, **Empty places on a set**, changes this.',
         'With a 600 W or bigger panel, 6 kW is 10 panels: the app puts them on one 5 kW set, with no place empty.',
         '**Sets** lists the other ways, such as two separate 3 kW tables where the roof has room in two places.',
-        'Tap the table, **Add or remove panels**: tap a panel to take it off, tap **+** on an empty place to put a panel there. Off one place and on another moves the empty place.',
-        '**Column positions** shows all eight columns. The two sets stand 1,300 apart at the joint.',
+        'Tap the table, **Panels**: tap a panel to take it off, tap **+** on an empty place to put a panel there. Off one place and on another moves the empty place, also from one table to another.',
+        '**Columns and civil blocks** shows all eight columns. The two sets stand 1,300 apart at the joint.',
         'Hold the table to move it. If the joined table does not fit, the app uses separate tables and says so.',
       ],
       build() {

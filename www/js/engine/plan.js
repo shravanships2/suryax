@@ -41,6 +41,7 @@
     pdfGen: true,          // 6.3.2: page 10 shows the units month by month (App settings, Design PDF)
     tolerance: 300,        // 6.3.2: the tolerance of the site measurements printed on page 5, mm; 0: not printed
     videoMusic: 'bnb',     // 6.4: the music under the video: 'bnb' (Brand New Beginning, Öman) or 'none'
+    lockHouse: true,       // 6.5: a finger on our house moves the view, not the house (App settings, Buildings)
   };
   const panelSize = (watt) => (watt < 595 ? [2278, 1134] : watt < 640 ? [2382, 1134] : [2384, 1303]);
 
@@ -333,7 +334,7 @@
      (wall i of `poly`, its middle s along the wall, L long, P out from it). onWall: the point of the walls
      of `poly` nearest to q: { i, s, d, e }. wallOf: where such a block hangs: { i, s, L, P, e }. */
   /* 'the house', 'the mumty', but 'Neighbour 2': a building by its own name in a sentence */
-  const theName = (label) => (/\d$/.test(label) ? label : 'the ' + String(label).toLowerCase());
+  const theName = (label) => (/\d$/.test(label) ? label : 'the ' + String(label).toLowerCase().replace(/\bac\b/g, 'AC'));
   function wallPts(poly, i, s, L, P) {
     const e = G.edge(poly, i), h = L / 2;
     const a0 = [e.a[0] + e.d[0] * (s - h), e.a[1] + e.d[1] * (s - h)], a1 = [e.a[0] + e.d[0] * (s + h), e.a[1] + e.d[1] * (s + h)];
@@ -463,8 +464,100 @@
     return second ? [first, second] : [first];
   }
 
+  /* ---------- 6.5: two solid things never share the same space ---------- */
+  /* what stands on a surface without taking its space from others: a keep free area, a duct, a shed or a
+     bamboo shade over things, a balcony or a chajja on a wall */
+  const soft = (w) => w.shape === 'zone' || w.shape === 'hole' || w.shape === 'sheet' || !!(w.b && w.b.att);
+  /* the space a block takes on what it stands on: a tree only its trunk (its crown is up high) */
+  const bodyOf = (w) => (w.shape === 'tree' ? G.circle(w.c[0], w.c[1], Math.max(150, Math.min(400, ((w.b && w.b.d) || 4000) * 0.06)), 12) : w.poly);
+  /* what a block with the outline `poly` would clash with if it stood on `on` (a block id, or null for
+     the ground): { wall: P } past the walls round the roof (a room may stand up to the outer face, a thing
+     inside the inside face of the parapet), { block } another solid block on the same surface, or null.
+     Touching is allowed. skip: ids that move with it. */
+  function clash(W, poly, on, skip, o) {
+    o = o || {};
+    const P = on ? W.by.get(on) : null;
+    const q = G.ccw(poly.map((v) => v.slice()));
+    if (P && P.shape === 'prism' && !G.inside(q, o.room ? P.poly : P.inner, 5)) return { wall: P };
+    const small = G.inset(q, 10) || q, bb = G.bbox(small);
+    for (const B of W.list) {
+      if ((skip && skip.includes(B.id)) || (B.parent || null) !== (on || null) || soft(B)) continue;
+      if (!G.bbOverlap(B.bb, bb)) continue;
+      if (G.overlap(bodyOf(B), small)) return { block: B };
+    }
+    return null;
+  }
+  /* every pair of solid blocks that share space on the same surface (a plan from before, a typed distance) */
+  function overlaps(W) {
+    const out = [];
+    for (let i = 0; i < W.list.length; i++) {
+      const a = W.list[i];
+      if (soft(a)) continue;
+      for (let j = i + 1; j < W.list.length; j++) {
+        const b = W.list[j];
+        if (soft(b) || (a.parent || null) !== (b.parent || null) || !G.bbOverlap(a.bb, b.bb)) continue;
+        const pa = G.ccw(bodyOf(a).map((v) => v.slice())), pb = bodyOf(b);
+        if (G.overlap(G.inset(pa, 10) || pa, pb)) out.push(a.area <= b.area ? [a, b] : [b, a]);
+      }
+    }
+    return out;
+  }
+  /* a free place for a new block near where it was put, on the same surface: rings round the spot,
+     nearest first. Returns [dx, dy], or null when there is none. */
+  function freeSpot(W, poly, on, skip, o) {
+    o = o || {};
+    const P = on ? W.by.get(on) : null;
+    const at = (dx, dy) => poly.map((v) => [v[0] + dx, v[1] + dy]);
+    if (!clash(W, poly, on, skip, o)) return [0, 0];
+    const span = P ? Math.hypot(P.bb[2] - P.bb[0], P.bb[3] - P.bb[1]) : o.reach || 30000;
+    const step = o.step || 200;
+    for (let r = step; r <= span; r += step) {
+      const n = Math.max(12, Math.round((2 * Math.PI * r) / step));
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2, dx = Math.round(Math.cos(a) * r), dy = Math.round(Math.sin(a) * r);
+        if (!clash(W, at(dx, dy), on, skip, o)) return [dx, dy];
+      }
+    }
+    return null;
+  }
+  /* ---------- 6.5: where a thing around the house is, as it is measured on site ---------- */
+  /* the compass bearing of a direction in the plan, and back (the plan's -y is W.faces + 180) */
+  const bearingOf = (W, v) => G.norm360((Math.atan2(v[0], v[1]) * 180) / Math.PI + W.faces + 180);
+  const vecOf = (W, b) => { const t = ((b - W.faces - 180) * Math.PI) / 180; return [Math.sin(t), Math.cos(t)]; };
+  /* where the line from the middle of our house in the direction u leaves its outline */
+  function exitOf(H, u) {
+    const c = H.c, poly = H.poly, n = poly.length;
+    let best = 0;
+    for (let i = 0; i < n; i++) {
+      const a = poly[i], b = poly[(i + 1) % n], e = [b[0] - a[0], b[1] - a[1]];
+      const den = u[0] * e[1] - u[1] * e[0];
+      if (Math.abs(den) < 1e-9) continue;
+      const w = [a[0] - c[0], a[1] - c[1]];
+      const t = (w[0] * e[1] - w[1] * e[0]) / den, s2 = (w[0] * u[1] - w[1] * u[0]) / den;
+      if (t > 0 && s2 >= -1e-9 && s2 <= 1 + 1e-9 && t > best) best = t;
+    }
+    return [c[0] + u[0] * best, c[1] + u[1] * best];
+  }
+  /* a thing around the house by its distance from our wall (to its middle, along the line from the middle
+     of the house) and its compass direction from the house: { d, bearing } */
+  function fromHouse(W, w) {
+    const H = W.house;
+    if (!H || !w) return null;
+    const v = [w.c[0] - H.c[0], w.c[1] - H.c[1]], l = Math.hypot(v[0], v[1]);
+    if (l < 1) return { d: 0, bearing: 0 };
+    const u = [v[0] / l, v[1] / l], e = exitOf(H, u);
+    return { d: Math.max(0, Math.round(Math.hypot(w.c[0] - e[0], w.c[1] - e[1]) * Math.sign((w.c[0] - e[0]) * u[0] + (w.c[1] - e[1]) * u[1]))), bearing: bearingOf(W, u) };
+  }
+  /* the middle a thing around the house takes for a distance d from our wall in the compass direction b */
+  function atFromHouse(W, d, b) {
+    const H = W.house;
+    if (!H) return null;
+    const u = vecOf(W, b), e = exitOf(H, u);
+    return [Math.round(e[0] + u[0] * d), Math.round(e[1] + u[1] * d)];
+  }
+
   const HOW_ERR = { tape: 20, laser: 10, typed: 50, floors: 500, phone: 400, traced: 300, finger: 600 };
 
-  RP.plan = { theName, wallPts, onWall, wallOf, legsOf, LEG, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { soft, bodyOf, clash, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

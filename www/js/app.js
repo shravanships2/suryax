@@ -366,7 +366,8 @@
   /* how the 3D view is drawn now: see-through panels, colours by sun, empty places, the shade zone;
      in the Steel view a worker stands under the panels for scale */
   function sceneOpts(res) {
-    return { see: state.steel, tint, showEmpty: state.mode === 'panels' && state.sel && state.sel.kind === 'table' ? state.sel.id : null, zone: state.zone ? { extra: 3000 } : null, person: state.steel && res ? RP.views.personSpot(res, 'under') : null };
+    // 6.5: Add or remove panels shows the empty places of all our tables (a panel goes from one to another)
+    return { see: state.steel, tint, showEmpty: state.mode === 'panels' && state.sel && state.sel.kind === 'table' ? RP.edit.panelTables() : null, zone: state.zone ? { extra: 3000 } : null, person: state.steel && res ? RP.views.personSpot(res, 'under') : null };
   }
   A.evaluate = function (o) {
     o = o || {};

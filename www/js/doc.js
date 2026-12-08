@@ -56,9 +56,19 @@
     const st = p.solar.structure, kit = p.solar.kit || K.KIT;
     if (st.kind !== 'prefab') return 'Site-cut structure, ' + (st.steel === 'hdg' ? 'hot dip galvanised' : 'GI');
     const set = kit.sets[st.set] || kit.sets.hdg, t = res.ours.filter((g) => g.size).map((g) => setLabel(kit, g.size));
-    // 6.4: taller (6.4.1: or shorter) columns are part of what is offered, so they are named with the structure
-    const adj = K.adjust(st.extra);
-    return 'Prefab kit, ' + set.label.toLowerCase() + (t.length ? ' · ' + t.join(', ') : '') + (adj ? ' · columns ' + U.mmSigned(adj) + ' mm' : '');
+    // 6.4: taller (6.4.1: or shorter) columns are part of what is offered, so they are named with the
+    // structure; 6.5: in words (Bharat, 8 Dec: "columns -150 mm" read as a width), and per table when the
+    // tables differ
+    return 'Prefab kit, ' + set.label.toLowerCase() + (t.length ? ' · ' + t.join(', ') : '') + columnsText(res);
+  }
+  /* 6.5: " · columns 150 mm longer than standard", or per table: " · Table 2: columns 150 mm shorter than
+     standard"; nothing when every table has the standard columns */
+  const adjWords = (e) => 'columns ' + mm(Math.abs(e)) + ' mm ' + (e > 0 ? 'longer' : 'shorter') + ' than standard';
+  function columnsText(res) {
+    const kt = res.ours.filter((g) => g.kg), ex = kt.map((g) => K.adjust(g.kg.extra));
+    if (!kt.length || ex.every((e) => !e)) return '';
+    if (ex.every((e) => e === ex[0])) return ' · ' + adjWords(ex[0]);
+    return kt.map((g, i) => (ex[i] ? ' · ' + g.name + ': ' + adjWords(ex[i]) : '')).join('');
   }
   function overhangText(res, none) {
     const out = [];
@@ -706,7 +716,9 @@
     if (g.kg) {
       sideDrawing(ctx, g, box);
       const kc = g.kg.civil.h, ext = g.kg.extra;
-      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on. The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast round the foot of each column' : '') + (ext ? '. The columns are ' + mm(Math.abs(ext)) + (ext > 0 ? ' longer' : ' shorter') + ' than the kit\'s (column height adjustment)' : '') + '. Lengths in mm.', box.y + box.h + 40);
+      // 6.5: the other tables, when their columns differ from this one's
+      const diff = res.ours.filter((o) => o !== g && o.kg && K.adjust(o.kg.extra) !== K.adjust(ext)).map((o) => o.name + ': columns ' + mm(o.kg.colF) + ' and ' + mm(o.kg.colB) + ', panels ' + mm(Math.round(o.front)) + ' to ' + mm(Math.round(o.back)) + ' above the roof');
+      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on. The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast round the foot of each column' : '') + (ext ? '. The ' + adjWords(ext) : '') + '. Lengths in mm.' + (diff.length ? ' ' + diff.join('. ') + '.' : ''), box.y + box.h + 40);
     } else caption(ctx, g.name + ': low edge ' + mm(g.front) + ' mm and high edge ' + mm(g.back) + ' mm above the roof, tilt ' + Math.round(g.tiltDeg * 10) / 10 + '°.', box.y + 60);
   }
   function colourCoding(ctx, x) {
@@ -720,7 +732,8 @@
     if (!g) { caption(ctx, 'This plan uses a site-cut structure. Member colours apply to the prefab kit.', TOP + 810); return; }
     const z = K.sizeOf(kit, g.size), cv = g.kg.civil;
     const rows = [
-      ['column', 'Columns', set.column, mm(g.kg.colF) + ' front, ' + mm(g.kg.colB) + ' back'],
+      // 6.5: every column length of the plan, per table when the tables differ
+      ['column', 'Columns', set.column, (() => { const kt = res.ours.filter((o) => o.kg), L = (o) => mm(o.kg.colF) + ' front, ' + mm(o.kg.colB) + ' back'; return kt.every((o) => o.kg.colF === g.kg.colF && o.kg.colB === g.kg.colB) ? L(g) : kt.map((o) => o.name + ': ' + L(o)).join('; '); })()],
       ['rafter', 'Rafters', set.rafter, mm(f.rafter)],
       ['purlin', 'Purlins', set.purlin, [...new Set(z.purlin)].map(mm).join(', ') + ', lapped ' + mm(kit.lap)],
       ['side', 'Side bracing', f.side.sec + ', ' + set.side, 'One per frame'],

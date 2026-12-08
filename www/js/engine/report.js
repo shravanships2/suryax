@@ -88,7 +88,15 @@
       if (P.shape === 'round' || P.shape === 'tree' || P.shape === 'tower') continue;
       if (!G.inside(w.poly, P.poly, 30)) add('warn', 'The ' + w.label.toLowerCase() + ' goes over the edge of the ' + P.label.toLowerCase() + '.', { block: w.id });
     }
-    if (res.want !== Infinity && res.count < res.want && res.count > 0) add('warn', res.count + ' panels placed; ' + res.want + ' needed for ' + targetText(plan) + '.');
+    // 6.5: two solid things in the same space (a plan from before, a typed distance): named, and red on the view
+    res.clash = [];
+    for (const [a, b] of RP.plan.overlaps(W)) {
+      res.clash.push(a.id, b.id);
+      const an = RP.plan.theName(a.label);
+      add('warn', an.charAt(0).toUpperCase() + an.slice(1) + ' overlaps ' + RP.plan.theName(b.label) + '. Move it clear.', { block: a.id, clash: b.id });
+    }
+    // 6.5: placed against required, both ways (a table added or panels put on by hand)
+    if (res.want !== Infinity && res.count !== res.want && res.count > 0) add('warn', res.count + ' panels placed; ' + res.want + ' needed for ' + targetText(plan) + '.', { count: 1 });
     if (!res.count) add('warn', 'No panels on the roof yet: Solar, pick the size.');
     if (res.shade) {
       if (res.shade.decPanels) add('warn', res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel gets' : ' panels get') + ' shade on 21 December between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.', { shade: 'dec' });

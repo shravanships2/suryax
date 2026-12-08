@@ -3,10 +3,12 @@
    not for copying or redistribution without his written permission. */
 /* The Solar tab: the size of the system, the panel, the structure, the sets of the kit, the panels
    placed by the app or by hand; and the card of a picked table: columns, rows, legs, facing,
-   distances from the walls, panels removed, move all, copy, delete. */
+   distances from the walls, panels removed, move all, copy, delete.
+   6.5: a system is the sum of its tables. System size, panel model and structure are set once for the
+   system; each table has its own structure set, panels and column height. */
 (function (root) {
   const RP = root.RP, A = RP.app, SC = RP.scene, PL = RP.plan, SO = RP.solar, G = RP.geo, U = RP.units, R = RP.report, K = RP.kit;
-  const { h, icon, ic, sheet, toast, pick, pad } = RP.ui;
+  const { h, icon, ic, sheet, toast, pick, pad, confirm } = RP.ui;
   const P = (RP.solarui = {});
   const WATTS = [540, 545, 550, 580, 590, 600, 610, 620];
   const cell = (label, value, onclick, cls) => h('button', { class: 'cd' + (cls ? ' ' + cls : ''), onclick }, h('small', { text: label }), typeof value === 'string' ? h('b', { text: value }) : value);
@@ -32,14 +34,20 @@
     chips.appendChild(h('button', { class: 'chip' + (other !== 'Other' ? ' on' : ''), text: other, onclick: otherSize }));
     chips.appendChild(h('button', { class: 'chip wide' + (!tg ? ' on' : ''), text: 'Maximum', onclick: () => setTarget(null) }));
     t.appendChild(chips);
-    // the numbers
-    const sh = res.shade;
+    // the numbers; 6.5: the panels in amber when what is placed is not what the size needs
+    const sh = res.shade, off = res.want !== Infinity && res.count !== res.want;
     const wg = h('div', { class: 'wg four' },
-      h('div', { class: 'w' }, h('b', { class: 'num', text: String(res.count) }), h('span', { text: res.want !== Infinity && res.count !== res.want ? 'panels of ' + res.want : 'panels' })),
+      h('div', { class: 'w' + (off ? ' gold' : ''), data: { count: off ? 'off' : 'ok' } }, h('b', { class: 'num', text: String(res.count) }), h('span', { text: off ? 'panels of ' + res.want : 'panels' })),
       h('div', { class: 'w' }, h('b', { class: 'num', text: (Math.round(res.kwp * 100) / 100).toString() }), h('span', { text: 'kW' })),
       h('button', { class: 'w tap', data: { gen: 1 }, onclick: () => P.generation() }, h('b', { class: 'num', text: res.units != null ? U.num(Math.round(res.units / 10) * 10) : '…' }), h('span', { text: 'units / year*' })),
       h('div', { class: 'w' + (sh && sh.decPanels ? ' gold' : '') }, h('b', { class: 'num', text: sh ? Math.round(sh.score * 100) + '%' : '…' }), h('span', { text: 'sun score' })));
     t.appendChild(wg);
+    // 6.5: the tables of the system, right under its numbers: a tap opens a table's card; Add table puts
+    // one more in free space on the roof in view
+    const ours = res.tables.filter((g) => g.ours);
+    t.appendChild(h('div', { class: 'tlbl', text: 'This system: ' + (ours.length ? ours.length + (ours.length === 1 ? ' table · ' : ' tables · ') + (s.mode === 'hand' ? 'manual layout' : 'auto layout') : 'no tables yet') }));
+    t.appendChild(h('div', { class: 'row tiles sys' }, ours.map((g) => h('button', { class: 'tile' + (g.fit.ok ? '' : ' bad'), data: { table: g.id }, onclick: () => A.select({ kind: 'table', id: g.id }) }, ic('panel', 22), h('span', { text: g.name }), h('small', { text: (g.size ? tableName(p, g.size) : g.rows + ' × ' + g.cols) + ' · ' + g.count + (g.count === 1 ? ' panel' : ' panels') })))
+      .concat([h('button', { class: 'tile add', data: { add: 'table' }, onclick: () => P.addTable() }, ic('plus', 22), h('span', { text: 'Add table' }), h('small', { text: 'In free space' }))])));
     // panel, structure, facing, steel, wall gap
     const S = s.structure;
     t.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } },
@@ -50,21 +58,15 @@
       S.kind === 'prefab' ? cell('Material', setName(p), structureSheet) : cell('Steel', S.steel === 'hdg' ? 'Hot dip' : 'GI', () => setSolar((x) => { x.structure.steel = x.structure.steel === 'hdg' ? 'gi' : 'hdg'; })),
       cell('Wall gap', A.len(s.wallGap != null ? s.wallGap : A.S.wallGap), wallGap)));
     t.appendChild(h('div', { class: 'btns' },
-      h('button', { class: 'bt f', onclick: () => A.placePanels() }, ic('wand', 18), st.busy ? 'Placing…' : 'Auto layout'),
-      h('button', { class: 'bt tn', onclick: () => P.addTable() }, ic('plus', 18), 'Add table'),
+      h('button', { class: 'bt f', onclick: autoLayout }, ic('wand', 18), st.busy ? 'Placing…' : 'Auto layout'),
       S.kind === 'prefab' ? h('button', { class: 'bt tn', onclick: () => P.fitsHere() }, ic('target', 18), 'Fit check') : null));
-    const ours = res.tables.filter((g) => g.ours);
-    if (ours.length) {
-      t.appendChild(h('div', { class: 'tlbl', text: 'Tables · ' + (s.mode === 'hand' ? 'manual layout' : 'auto layout') }));
-      t.appendChild(h('div', { class: 'row tiles' }, ours.map((g) => h('button', { class: 'tile' + (g.fit.ok ? '' : ' bad'), onclick: () => A.select({ kind: 'table', id: g.id }) }, ic('panel', 22), h('span', { text: g.name }), h('small', { text: g.count + ' · ' + (g.size ? sizeName(p, g.size) : g.rows + '×' + g.cols) })))));
-    }
     // 6.3.2: the existing panels on the site, each by its number and the building it stands on
     const theirs = res.tables.filter((g) => !g.ours);
     if (theirs.length) {
       t.appendChild(h('div', { class: 'tlbl', text: 'Existing panels · shade only' }));
       t.appendChild(h('div', { class: 'row tiles' }, theirs.map(P.theirTile)));
     }
-    t.appendChild(h('p', { class: 'hint', html: '*Estimate. Tap the units for the months. <b>Hold</b> a table to move it. Changing the system size runs the layout again.' }));
+    t.appendChild(h('p', { class: 'hint', html: '*Estimate. Tap the units for the months. Tap a table for its set, panels and column height; <b>hold</b> it to move it.' }));
   };
   /* 6.3.2: Generation (a tap on the units): the units of each month as bars, then the year, the units a
      day from the lowest month to the best, the best and the lowest months. As SolarSquare works it out:
@@ -123,8 +125,28 @@
     RP.cam.go(RP.cam.frame(null, { yaw: c.yaw, pitch: Math.max(0.62, Math.min(1.1, c.pitch)), points: pts, margin: 0.14 }), { keepOut: false });
   };
 
+  /* 6.5: nothing placed by hand is replaced without a question. On a manual layout a new system size, a
+     new panel or a set combination asks first: Auto layout, or keep the tables as they are (keep: what
+     then still changes; none: nothing) */
+  function askRelayout(again, keep) {
+    const p = A.state.plan;
+    if (p.solar.mode !== 'hand' || !p.tables.some((t) => t.ours !== false)) { again(); return; }
+    pick({ title: 'Manual layout', sub: 'The tables on this roof were placed by hand.', options: [
+      { label: 'Auto layout', sub: 'The app places the tables again. Undo restores the tables placed by hand.', icon: 'wand', value: 'again' },
+      { label: 'Keep the manual layout', sub: keep ? 'The tables stay as they are. The Solar tab shows the panels placed against the panels required.' : 'Nothing changes.', icon: 'check', value: 'keep' },
+    ], onPick: (v) => { if (v === 'again') again(); else if (keep) keep(); } });
+  }
+  function autoLayout() {
+    const p = A.state.plan;
+    if (p.solar.mode !== 'hand' || !p.tables.some((t) => t.ours !== false)) { A.placePanels(); return; }
+    confirm({ title: 'Replace the manual layout?', text: 'Auto layout places the tables again. Undo restores the tables placed by hand.', yes: 'Auto layout', no: 'Keep the manual layout' }).then((y) => { if (y) A.placePanels(); });
+  }
+  P.autoLayout = autoLayout;
   function setTarget(tg) {
-    A.change((p) => { p.solar.target = tg; delete p.solar.sets; }, { placeAgain: true });
+    const cur = A.state.plan.solar.target;
+    if (JSON.stringify(cur || null) === JSON.stringify(tg || null) && A.state.plan.solar.mode !== 'hand') return;
+    askRelayout(() => A.change((p) => { p.solar.target = tg; delete p.solar.sets; }, { placeAgain: true }),
+      () => A.change((p) => { p.solar.target = tg; delete p.solar.sets; }, { keepPanels: true }));
   }
   function otherSize() {
     pick({ title: 'System size', options: [{ label: 'In kW', icon: 'sun', value: 'kw' }, { label: 'Number of panels', icon: 'panel', value: 'n' }], onPick: (v) => {
@@ -135,7 +157,22 @@
   }
   /* a change to the solar settings: on automatic the panels are placed again; by hand every table
      takes the change where it stands */
-  function setSolar(fn, again) {
+  /* o.keep 'none': on a manual layout, keeping it changes nothing (a set combination is only for Auto
+     layout); o.after: run once the change is made (a sheet drawn again) */
+  function setSolar(fn, again, o) {
+    o = o || {};
+    const done = () => { if (o.after) o.after(); };
+    // 6.5: a change that lays the tables out again, on a manual layout, is asked first ('swap': a prefab
+    // kit for a site-cut structure or back always takes new tables, so it can only be Auto layout)
+    const p0 = A.state.plan;
+    if (p0.solar.mode === 'hand' && p0.tables.some((t) => t.ours !== false) && (again === true || again === 'swap')) {
+      askRelayout(() => { applySolar(fn, true); done(); }, o.keep === 'none' || again === 'swap' ? null : () => { applySolar(fn, false); done(); });
+      return;
+    }
+    applySolar(fn, again);
+    done();
+  }
+  function applySolar(fn, again) {
     const hand = A.state.plan.solar.mode === 'hand', was = A.state.plan.solar.structure.kind;
     let swap = false;
     A.change((p) => {
@@ -161,8 +198,8 @@
     const how = (m) => (m.joined ? 'One table, purlins joined' : m.tables.length > 1 ? m.tables.length + ' separate tables' : 'One table');
     sheet({ title: 'Sets', sub: want === Infinity ? 'Set a system size in kW or panels to choose the sets.' : want + ' panels of ' + s.watt + ' W. Places per set: ' + sizes.map((k) => sizeName(p, k) + ' ' + K.slots(kit, k, s.W)).join(', ') + '.', content: (api) => [
       h('div', { class: 'g' },
-        h('button', { class: 'kv' + (cur ? '' : ' ok'), onclick: () => { api.close(); setSolar((x) => { delete x.sets; }, true); } }, h('span', { class: 'k' }, 'Automatic' + (cur ? '' : ' ✓'), h('small', { text: 'Sets that add up to the system, joined if the roof allows' })), h('span', { class: 'vv', text: mixes.length ? setsText(p, mixes[0].tables) : '' })),
-        mixes.map((m) => { const name = setsText(p, m.tables); return h('button', { class: 'kv' + (cur === name ? ' ok' : ''), onclick: () => { api.close(); setSolar((x) => { x.sets = m.tables.slice(); }, true); } }, h('span', { class: 'k' }, name + (cur === name ? ' ✓' : ''), h('small', { text: how(m) })), h('span', { class: 'vv', text: m.slots + ' places' + (m.spare ? ', ' + m.spare + ' empty' : '') })); })),
+        h('button', { class: 'kv' + (cur ? '' : ' ok'), onclick: () => { api.close(); setSolar((x) => { delete x.sets; }, true, { keep: 'none' }); } }, h('span', { class: 'k' }, 'Automatic' + (cur ? '' : ' ✓'), h('small', { text: 'Sets that add up to the system, joined if the roof allows' })), h('span', { class: 'vv', text: mixes.length ? setsText(p, mixes[0].tables) : '' })),
+        mixes.map((m) => { const name = setsText(p, m.tables); return h('button', { class: 'kv' + (cur === name ? ' ok' : ''), onclick: () => { api.close(); setSolar((x) => { x.sets = m.tables.slice(); }, true, { keep: 'none' }); } }, h('span', { class: 'k' }, name + (cur === name ? ' ✓' : ''), h('small', { text: how(m) })), h('span', { class: 'vv', text: m.slots + ' places' + (m.spare ? ', ' + m.spare + ' empty' : '') })); })),
       h('p', { class: 'hint', text: 'Joined: the purlins of the sets are lapped ' + U.mm(kit.lap) + ' mm and bolted, so the sets stand as one table. If the chosen sets do not fit on the roof, the app uses another combination and says so.' }),
     ] });
   }
@@ -196,10 +233,10 @@
     sheet({ title: 'Structure', sub: () => (isPrefab() ? 'Prefabricated kit with fixed table sizes.' : 'Site-cut structure. Set the height of the low and high edge of the panels above the roof.'), content: (api) => {
       const p = A.state.plan, S = p.solar.structure, kit = kitOf(p);
       const prefab = S.kind === 'prefab';
-      const keep = (fn, again) => { setSolar(fn, again); api.refresh(); };
+      const keep = (fn, again) => setSolar(fn, again, { after: () => api.refresh() });
       const out = [h('div', { class: 'chips' },
-        [h('button', { class: 'chip' + (prefab ? ' on' : ''), text: 'Prefab kit', onclick: () => keep((x) => { x.structure.kind = 'prefab'; if (!x.kit) x.kit = PL.clone(A.S.kit); }) })].concat(
-          SO.STRUCTURES.map((k) => h('button', { class: 'chip' + (k.kind === S.kind && Math.abs(k.front - S.front) < 30 && Math.abs(k.back - S.back) < 30 ? ' on' : ''), text: k.label, onclick: () => keep((x) => { x.structure.kind = k.kind; x.structure.front = k.front; x.structure.back = k.back; }) }))))];
+        [h('button', { class: 'chip' + (prefab ? ' on' : ''), text: 'Prefab kit', onclick: () => keep((x) => { x.structure.kind = 'prefab'; if (!x.kit) x.kit = PL.clone(A.S.kit); }, prefab ? undefined : 'swap') })].concat(
+          SO.STRUCTURES.map((k) => h('button', { class: 'chip' + (k.kind === S.kind && Math.abs(k.front - S.front) < 30 && Math.abs(k.back - S.back) < 30 ? ' on' : ''), text: k.label, onclick: () => keep((x) => { x.structure.kind = k.kind; x.structure.front = k.front; x.structure.back = k.back; }, prefab ? 'swap' : undefined) }))))];
       if (prefab) {
         const P0 = { L: p.solar.L, W: p.solar.W, T: p.solar.T || 35 }, sizes = SO.sizesOf(p), g0 = K.geom(kit, sizes[0] || '2x3', P0, S.civil, S.extra);
         out.push(h('div', { class: 'lbl', text: 'Material' }));
@@ -215,10 +252,10 @@
         const ext = K.adjust(S.extra);
         out.push(h('div', { class: 'lbl', text: 'Columns' }));
         out.push(h('div', { class: 'g' },
-          h('button', { class: 'kv', data: { extra: 1 }, onclick: () => RP.kitui.columnPad({ back: api, value: ext, sub: 'Both columns of this plan longer or shorter than the kit\'s ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + '. None: as the kit.', onDone: (v) => setSolar((x) => { x.structure.extra = v; }) }) },
+          h('button', { class: 'kv', data: { extra: 1 }, onclick: () => RP.kitui.columnPad({ back: api, value: ext, sub: 'Both columns of every table of this plan without a height of its own, longer or shorter than the kit\'s ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + '. None: as the kit.', onDone: (v) => setSolar((x) => { x.structure.extra = v; }) }) },
             h('span', { class: 'k', text: 'Column height adjustment' }), h('span', { class: 'vv', text: RP.kitui.adjustText(ext) })),
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Column lengths' }), h('span', { class: 'vv', text: U.mm(g0.colF) + ' front, ' + U.mm(g0.colB) + ' back' }))));
-        out.push(h('p', { class: 'hint', text: 'The base plates are anchored on the roof and the civil block is cast round them: it does not raise the columns.' }));
+        out.push(h('p', { class: 'hint', text: 'The base plates are anchored on the roof and the civil block is cast round them: it does not raise the columns. One table can have its own column height: tap the table, Column height.' }));
         out.push(h('div', { class: 'lbl', text: 'With the selected panel' }));
         out.push(h('div', { class: 'g' },
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panels per set' }), h('span', { class: 'vv', text: sizes.length ? sizes.map((k) => K.slots(kit, k, P0.W)).join(', ') : 'None' })),
@@ -245,7 +282,10 @@
     pad({ title: 'Wall gap', sub: 'Inside face of the parapet to the panel edge. Applies to this plan. Default: App settings, Placing the panels.', value: s.wallGap != null ? s.wallGap : A.S.wallGap, min: 0, max: 3000, presets: [200, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.wallGap = v; }) });
   }
 
-  /* a new table where the person is looking, on our roof under the middle of the screen */
+  /* a new table where the person is looking, on our roof under the middle of the screen. 6.5: a table of
+     the kit goes in free space on that roof: the set that covers the panels still missing (else the
+     smallest), facing as the other tables there; when no set fits, in the middle of the view, red, with
+     the reason */
   P.addTable = function (theirs) {
     const st = A.state, W = st.res.W, s = SC.size();
     const hit = SC.pick(s[0] / 2, s[1] / 2, { skip: (u) => u.kind === 'table' });
@@ -255,6 +295,7 @@
     if (!surf) { toast('Point the view at a roof, then add the table.'); return; }
     let at = hit && hit.p && G.inPoly(surf.inner, hit.p[0], hit.p[1]) ? hit.p.slice(0, 2) : surf.c.slice();
     let id = null;
+    if (!theirs && st.plan.solar.structure.kind === 'prefab') { addKitTable(surf, at); return; }
     A.change((p) => {
       const az = RP.layout.directions(p, surf, W)[0] || 0;
       // existing panels (a neighbour's): a plain raised table, whatever our own structure is
@@ -266,6 +307,38 @@
     }, { keepPanels: true });
     if (id) { A.state.tab = 'solar'; A.select({ kind: 'table', id }); }
   };
+
+  function addKitTable(surf, at) {
+    const st = A.state, p = st.plan, res = st.res, W = res.W, kit = kitOf(p), sizes = SO.sizesOf(p), pw = p.solar.W;
+    if (!sizes.length) { toast('No set of the kit carries this panel. Choose another panel.'); return; }
+    const missing = res.want === Infinity ? 0 : res.want - res.count;
+    const first = missing > 0 ? sizes.find((k) => K.slots(kit, k, pw) >= missing) || sizes[sizes.length - 1] : sizes[0];
+    const order = [first].concat(sizes.filter((k) => K.slots(kit, k, pw) < K.slots(kit, first, pw)).reverse());
+    const mates = res.ours.filter((g) => g.on === surf.id);
+    const az = mates.length ? mates[0].t.az || 0 : RP.layout.directions(p, surf, W)[0] || 0;
+    let found = null, why = null;
+    for (const k of order) {
+      const r = RP.layout.fitsHere(p, A.S, W, surf, k, az, res.tables);
+      if (r.ok && !r.out) { found = { k, r }; break; }
+      if (!why) why = r.ok ? 'only with the panels past the house' : r.why;
+    }
+    let id = null, key = found ? found.k : first;
+    A.change((pp) => {
+      const t = SO.makeTable(pp, surf.id, found ? found.r.at : at, az, null, null, key);
+      const places = K.slots(kit, key, pw);
+      // only the panels still missing: the places left over stay empty, where App settings say
+      if (missing > 0 && places > missing) t.skip = RP.layout.emptyPlaces(SO.shape(pp, t, W), places - missing, () => 1, () => 0, A.S.emptyAt);
+      pp.tables.push(t);
+      pp.solar.mode = 'hand';
+      id = t.id;
+    }, { keepPanels: true });
+    if (!id) return;
+    A.state.tab = 'solar';
+    A.select({ kind: 'table', id });
+    const g = A.table(id);
+    if (found && g) toast(g.name + ' placed in free space: ' + tableName(p, key) + ', ' + g.count + (g.count === 1 ? ' panel.' : ' panels.'));
+    else toast('No free space for a table on ' + PL.theName(surf.label) + (why ? ': ' + why : '') + '. It is in the middle of the view: move it, or choose a smaller set.');
+  }
 
   /* ---------- the card of a picked table ---------- */
   function setTable(id, fn) {
@@ -280,9 +353,13 @@
       h('div', { class: 'm' }, h('b', { text: g.name + ' · ' + g.count + (g.count === 1 ? ' panel' : ' panels') + (g.ours ? ' · ' + R.kwText(g.kw) : '') }), h('span', { class: g.fit.ok ? (warn ? 'amb' : '') : 'red', text: (g.size ? tableName(p, g.size) + ' · ' : '') + status })),
       h('button', { class: 'cb gray', 'aria-label': 'Done', html: icon('x', 18, 2.4), onclick: () => A.select(null) })));
     if (st.mode === 'panels') {
-      // 6.3: a panel taken off one place and put on another: the empty place moved where it is wanted
-      t.appendChild(h('div', { class: 'pcount' }, h('b', { class: 'num', text: g.count + (g.count === 1 ? ' panel' : ' panels') }), h('span', { text: 'on ' + g.panels.length + ' places' + (g.ours ? ' · ' + R.kwText(g.kw) : '') })));
-      t.appendChild(h('p', { class: 'hint', html: '<b>Tap a panel</b> to take it off. <b>Tap +</b> on an empty place to put a panel there.' }));
+      // 6.3: a panel taken off one place and put on another: the empty place moved where it is wanted.
+      // 6.5: on our tables the count is the system's, and a panel goes from one table to another
+      const res = st.res, many = g.ours && res.ours.length > 1;
+      const head = g.ours ? res.count + (res.want !== Infinity ? ' of ' + res.want : '') + ' panels placed' : g.count + (g.count === 1 ? ' panel' : ' panels');
+      const sub = g.ours ? (many ? 'on ' + res.ours.length + ' tables · ' : 'on ' + g.panels.length + ' places · ') + R.kwText(res.kwp) : 'on ' + g.panels.length + ' places';
+      t.appendChild(h('div', { class: 'pcount' + (g.ours && res.want !== Infinity && res.count !== res.want ? ' off' : '') }, h('b', { class: 'num', text: head }), h('span', { text: sub })));
+      t.appendChild(h('p', { class: 'hint', html: '<b>Tap a panel</b> to take it off. <b>Tap +</b> on an empty place' + (many ? ' of any table' : '') + ' to put a panel there.' }));
       t.appendChild(h('div', { class: 'btns' }, h('button', { class: 'bt f', onclick: () => A.setMode(null) }, ic('check', 18), 'Done')));
       return;
     }
@@ -304,13 +381,12 @@
       const onRoom = g.legs.filter((l) => l.on).length;
       cells.push(cell('Leg count', g.legs.length + (onRoom ? ', ' + onRoom + ' on the ' + (g.legs.find((l) => l.on).onLabel || 'room').toLowerCase() : ''), () => legsSheet(g)));
     }
+    cells.push(panelsCell(g));
     t.appendChild(h('div', { class: 'cards' }, cells));
     const acts = [
-      h('button', { class: 'chip', onclick: () => A.setMode('panels') }, ic('tap', 16), 'Add or remove panels'),
       st.res.ours.length > 1 ? h('button', { class: 'chip' + (st.moveAll ? ' sel' : ''), onclick: () => { st.moveAll = !st.moveAll; A.redraw(); } }, ic('move', 16), st.moveAll ? 'Moving all' : 'Move all') : null,
       h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Copy'),
       h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete'),
-      h('button', { class: 'chip', onclick: () => { A.select(null); A.placePanels(); } }, ic('wand', 16), 'Auto layout'),
     ];
     t.appendChild(h('div', { class: 'row acts2' }, acts));
     t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the table and slide to move it. The round handle turns it.' }));
@@ -333,46 +409,94 @@
       step('Columns', g.cols, 40, (x, n) => resize(x, n, x.rows)),
       step('Rows', g.rows, 12, (x, n) => resize(x, x.cols, n)),
       edge('Low edge', 'front', 100, 6000), edge('High edge', 'back', 100, 8000),
-      cell('Faces', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g))]));
+      cell('Faces', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g)),
+      panelsCell(g)]));
     t.appendChild(h('div', { class: 'row acts2' },
-      h('button', { class: 'chip', onclick: () => A.setMode('panels') }, ic('tap', 16), 'Add or remove panels'),
       h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Copy'),
       h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete')));
     t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the table to move it.' }));
   }
-  /* the card of a table of the kit: its set, where its civil blocks stand, how high its panels are */
+  /* 6.5: the panels of a table: how many on how many places; a tap to add or take off panels */
+  const panelsCell = (g) => cell('Panels', h('span', { class: 'ln' }, h('b', { class: 'num', text: g.count + ' on ' + g.panels.length + ' places' }), h('small', { text: 'Add or remove' })), () => A.setMode('panels'));
+  /* the card of a table of the kit (6.5): its structure set, its panels, its column height, where its civil
+     blocks stand; a table that does not fit says why, in mm, with what solves it */
   function kitCard(t, g) {
-    const st = A.state, p = st.plan, kit = kitOf(p), sizes = SO.sizesOf(p);
-    const sizeCell = h('div', { class: 'cd wide' }, h('small', { text: 'Set' }), h('div', { class: 'setpick' }, sizes.map((k) => h('button', { class: g.size === k ? 'on' : '', 'aria-label': sizeName(p, k) + ', ' + K.slots(kit, k, p.solar.W) + ' places', onclick: () => setTable(g.id, (x) => { x.size = k; x.skip = []; }) }, h('b', { text: sizeName(p, k) }), h('small', { text: K.slots(kit, k, p.solar.W) + ' places' })))));
+    const st = A.state, p = st.plan, kit = kitOf(p), sizes = SO.sizesOf(p), W = st.res.W;
+    if (!g.fit.ok && g.fit.kind !== 'kit') {
+      const up = SO.raiseToFit(p, g, W, A.S, SO.othersOf(st.res.tables, g));
+      t.appendChild(h('div', { class: 'btns fix' },
+        up ? h('button', { class: 'bt tn', data: { fix: 'raise' }, onclick: () => setTable(g.id, (x) => { x.extra = SO.extraOf(p, g.t) + up; }) }, ic('height', 18), 'Increase column height by ' + U.mm(up) + ' mm') : null,
+        g.surf ? h('button', { class: 'bt tn', data: { fix: 'move' }, onclick: () => moveFree(g) }, ic('move', 18), 'Move to free space') : null));
+    }
+    const joined = isJoined(g.size);
+    const setCell = h('div', { class: 'cd wide' },
+      h('div', { class: 'cdh' }, h('small', { text: 'Structure set' }), h('button', { class: 'lk', data: { join: 1 }, onclick: () => joinSheet(g) }, joined ? sizeName(p, g.size) + ' ›' : 'Join two sets ›')),
+      h('div', { class: 'setpick' }, sizes.map((k) => h('button', { class: g.size === k ? 'on' : '', 'aria-label': sizeName(p, k) + ', ' + K.slots(kit, k, p.solar.W) + ' places', onclick: () => setTable(g.id, (x) => { x.size = k; x.skip = []; }) }, h('b', { text: sizeName(p, k) }), h('small', { text: K.slots(kit, k, p.solar.W) + ' places' })))));
+    const own = g.t.extra != null, sys = K.adjust(p.solar.structure.extra);
+    const colWord = own ? RP.kitui.adjustText(g.t.extra) + ', this table' : sys ? RP.kitui.adjustText(sys) + ', as the system' : 'Standard';
     const blocks = [].concat(...g.legs.map((l) => l.sq));
-    const cells = [isJoined(g.size) ? cell('Sets', sizeName(p, g.size), setsSheet) : sizeCell,
-      cell('Panel height, low · high', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(Math.round(g.front)) + ' · ' + U.mm(Math.round(g.back)) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' · ' + U.ft(g.back) }) : null), () => columnsSheet(g)),
+    const cells = [setCell, panelsCell(g),
+      cell('Column height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(g.kg.colF) + ' · ' + U.mm(g.kg.colB) }), h('small', { text: colWord })), () => columnPadFor(g), own ? 'own' : ''),
+      cell('Panel height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(Math.round(g.front)) + ' · ' + U.mm(Math.round(g.back)) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' · ' + U.ft(g.back) }) : h('small', { text: 'low · high edge' })), () => columnPadFor(g)),
       cell('Faces', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g))];
     if (g.surf) for (const d of PL.distsFrom(blocks, g.surf.inner, true)) cells.push(cell('Blocks to wall ' + (d.i + 1), A.len(d.d), () => typeDist(g, d, true)));
-    cells.push(cell('Civil block', U.mm(g.kg.civil.h) + ' high', () => pad({ title: 'Civil block height, ' + g.name.toLowerCase(), sub: 'This table only. Default: Solar, Structure.', value: g.kg.civil.h, min: 0, max: 1200, presets: [150, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setTable(g.id, (x) => { x.civil = { h: v }; }) })));
-    cells.push(cell('Column positions', g.legs.length + ' columns', () => columnsSheet(g)));
+    cells.push(cell('Columns and civil blocks', h('span', { class: 'ln' }, h('b', { text: g.legs.length + ' columns · block ' + U.mm(g.kg.civil.h) + ' high' }), h('small', { text: 'Positions for marking' })), () => columnsSheet(g), 'wide'));
     t.appendChild(h('div', { class: 'cards' }, cells));
     const acts = [
-      h('button', { class: 'chip', onclick: () => A.setMode('panels') }, ic('tap', 16), 'Add or remove panels'),
       st.res.ours.length > 1 ? h('button', { class: 'chip' + (st.moveAll ? ' sel' : ''), onclick: () => { st.moveAll = !st.moveAll; A.redraw(); } }, ic('move', 16), st.moveAll ? 'Moving all' : 'Move all') : null,
       h('button', { class: 'chip', onclick: () => setTable(g.id, (x) => { x.az = G.norm360((x.az || 0) + 180); }) }, ic('rotate', 16), 'Rotate 180°'),
       h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Copy'),
       h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete'),
-      h('button', { class: 'chip', onclick: () => { A.select(null); A.placePanels(); } }, ic('wand', 16), 'Auto layout'),
     ];
     t.appendChild(h('div', { class: 'row acts2' }, acts));
     t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the table and slide to move it. The round handle turns it.' }));
   }
+  /* 6.5: two sets of one size joined by their purlins into one table (6 kW as two 3 kW sets) */
+  function joinSheet(g) {
+    const p = A.state.plan, kit = kitOf(p), keys = SO.sizesOf(p).map((k) => K.joinKey(kit, [k, k])).filter(Boolean);
+    pick({ title: 'Join two sets', sub: 'The purlins of the two sets are lapped ' + U.mm(kit.lap) + ' mm and bolted: they stand as one table.', options: keys.map((k) => ({ label: sizeName(p, k), sub: K.slots(kit, k, p.solar.W) + ' places', value: k, on: g.size === k })), onPick: (k) => setTable(g.id, (x) => { x.size = k; x.skip = []; }) });
+  }
+  /* 6.5: the column height of one table: its own adjustment, else the system's (Solar, Structure).
+     Standard: the kit's own columns, 1,800 and 2,400. */
+  function columnPadFor(g) {
+    const p = A.state.plan, id = g.id, kit = kitOf(p), sys = K.adjust(p.solar.structure.extra);
+    RP.kitui.columnPad({
+      title: 'Column height, ' + g.name.toLowerCase(),
+      sub: 'This table only. Standard columns: ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + '. The system: ' + RP.kitui.adjustText(sys) + '.',
+      value: SO.extraOf(p, g.t),
+      link: g.t.extra != null ? () => ({ text: 'This table: ' + RP.kitui.adjustText(g.t.extra), label: 'Same as the system', run: (api) => { api.close(); setTable(id, (x) => { delete x.extra; }); } }) : null,
+      onDone: (v) => setTable(id, (x) => { if (K.adjust(v) === sys) delete x.extra; else x.extra = K.adjust(v); }),
+    });
+  }
+  /* 6.5: a table that does not fit, moved to the middle of the biggest free space for its set on its roof */
+  function moveFree(g) {
+    const st = A.state, p = st.plan, W = st.res.W, id = g.id;
+    toast('Looking for free space on ' + PL.theName(g.surf.label) + '…');
+    setTimeout(() => {
+      const g1 = A.table(id) || g;
+      const r = RP.layout.fitsHere(p, A.S, W, g1.surf, g1.size, g1.t.az || 0, SO.othersOf(st.res.tables, g1), g1.t.extra != null ? g1.t.extra : null);
+      if (!r.ok || r.out) { toast('No free space for the ' + tableName(p, g1.size) + ' on ' + PL.theName(g1.surf.label) + '. Try a smaller set or longer columns.'); return; }
+      setTable(id, (x) => { x.cx = r.at[0]; x.cy = r.at[1]; });
+      toast(g1.name + ' moved to free space.');
+    }, 40);
+  }
   /* the columns of a kit table for the mason: every civil block by its name, its middle from two
      walls, and the diagonal that proves the marking square */
-  function columnsSheet(g) {
+  function columnsSheet(g0) {
+    const now = () => A.table(g0.id) || g0;
+    sheet({ title: 'Columns and civil blocks, ' + g0.name.toLowerCase(), sub: 'F: front (low) columns. B: back columns. Numbered left to right, seen from the front.', content: (api) => columnsRows(now(), api) });
+  }
+  function columnsRows(g, api) {
     const kg = g.kg, S = g.surf, f = kg.kit.frame;
     // every block from the same two walls: the ones nearest the table
     const refs = S ? PL.distsFrom(g.blockFoot, S.inner, true) : [];
     const from = (l, d) => Math.round(-((l.x - d.e.a[0]) * d.e.n[0] + (l.y - d.e.a[1]) * d.e.n[1]));
     const rows = g.legs.slice().sort((a, b) => (a.front === b.front ? a.su - b.su : a.front ? -1 : 1)).map((l) =>
       h('div', { class: 'kv' }, h('span', { class: 'k', text: l.name + ' · ' + U.mm(l.len) }), h('span', { class: 'vv num', text: refs.map((d) => U.mm(from(l, d))).join(' · ') || 'On the roof' })));
-    sheet({ title: 'Column positions, ' + g.name.toLowerCase(), sub: 'F: front (low) columns. B: back columns. Numbered left to right, seen from the front.', content: () => [
+    return [
+      // 6.5: the civil block's height of this table, here with its columns
+      h('div', { class: 'g' }, h('button', { class: 'kv', data: { civil: 1 }, onclick: () => pad({ back: api, title: 'Civil block height, ' + g.name.toLowerCase(), sub: 'This table only. Default: Solar, Structure. The block is cast round the foot of each column and does not raise it.', value: kg.civil.h, min: 0, max: 1200, presets: [150, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setTable(g.id, (x) => { x.civil = { h: v }; }) }) },
+        h('span', { class: 'k', text: 'Civil block height' }), h('span', { class: 'vv', text: U.mm(kg.civil.h) + ' mm' }))),
       h('div', { class: 'lbl', text: refs.length ? 'Block centres from ' + refs.map((d) => 'wall ' + (d.i + 1)).join(' · ') + ' (inside face)' : 'Blocks' }),
       h('div', { class: 'g' }, rows),
       h('div', { class: 'lbl', text: 'Marking checks' }),
@@ -382,7 +506,7 @@
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Diagonal F1 to B2' }), h('span', { class: 'vv num', text: U.mm(Math.round(kg.diagBay)) + ' mm' })),
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Civil block' }), h('span', { class: 'vv num', text: U.mm(kg.civil.l) + ' × ' + U.mm(kg.civil.w) + ' × ' + U.mm(kg.civil.h) + ' mm' })),
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel overhang past the columns' }), h('span', { class: 'vv num', text: U.mm(Math.round(kg.pastFront)) + ' front, ' + U.mm(Math.round(kg.pastBack)) + ' back' }))),
-    ] });
+    ];
   }
 
   /* Fit check: every set of the kit on the roof the person is looking at, the way the tables face
