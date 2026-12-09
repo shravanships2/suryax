@@ -242,7 +242,8 @@
         out.push(h('div', { class: 'lbl', text: 'Material' }));
         out.push(h('div', { class: 'chips' }, Object.entries(kit.sets).map(([k, v]) => h('button', { class: 'chip' + (S.set === k ? ' on' : ''), text: v.label, onclick: () => keep((x) => { x.structure.set = k; delete x.sets; }) }))));
         const set = kit.sets[S.set] || kit.sets.hdg;
-        out.push(h('p', { class: 'hint', text: 'Columns ' + set.column + '. Rafters ' + set.rafter + '. Rear bracing ' + set.rear + '. Purlins ' + set.purlin + '.' }));
+        // 6.6.2: the sets this steel is sold in, said here (the ZAM kit had no 4 kW set and nothing said so)
+        out.push(h('p', { class: 'hint', data: { sets: 1 }, text: 'Sets: ' + sizes.map((k) => sizeName(p, k)).join(', ') + '. Columns ' + set.column + '. Rafters ' + set.rafter + '. Rear bracing ' + set.rear + '. Purlins ' + set.purlin + '.' }));
         out.push(h('div', { class: 'lbl', text: 'Civil block round the foot of each column' }));
         const cv = (key, title) => h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'Civil block: ' + title.toLowerCase(), value: S.civil[key], min: key === 'h' ? 0 : 200, max: key === 'h' ? 1200 : 1000, presets: (key === 'h' ? [150, 300, 450, 600] : [300, 400, 450]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.structure.civil[key] = v; for (const t of A.state.plan.tables) if (t.civil) delete t.civil[key]; }) }); } }, h('span', { class: 'k', text: title }), h('span', { class: 'vv', text: U.mm(S.civil[key]) + ' mm' }));
         out.push(h('div', { class: 'g' }, cv('l', 'Length'), cv('w', 'Width'), cv('h', 'Height')));
@@ -359,8 +360,17 @@
       const head = g.ours ? res.count + (res.want !== Infinity ? ' of ' + res.want : '') + ' panels placed' : g.count + (g.count === 1 ? ' panel' : ' panels');
       const sub = g.ours ? (many ? 'on ' + res.ours.length + ' tables · ' : 'on ' + g.panels.length + ' places · ') + R.kwText(res.kwp) : 'on ' + g.panels.length + ' places';
       t.appendChild(h('div', { class: 'pcount' + (g.ours && res.want !== Infinity && res.count !== res.want ? ' off' : '') }, h('b', { class: 'num', text: head }), h('span', { text: sub })));
-      t.appendChild(h('p', { class: 'hint', html: '<b>Tap a panel</b> to take it off. <b>Tap +</b> on an empty place' + (many ? ' of any table' : '') + ' to put a panel there.' }));
-      t.appendChild(h('div', { class: 'btns' }, h('button', { class: 'bt f', onclick: () => A.setMode(null) }, ic('check', 18), 'Done')));
+      // 6.6.2: how a panel is moved, in the words of the two taps; and with no place empty, what comes first
+      const pool = g.ours ? res.ours : [g], free = pool.reduce((n, x) => n + x.panels.filter((q) => q.skip).length, 0);
+      t.appendChild(h('p', { class: 'hint', html: free
+        ? '<b>Tap a panel</b> to take it off. <b>Tap +</b> on an empty place' + (many ? ' of any table' : '') + ' to put a panel there. To move a panel, take it off and tap the + where it should go.'
+        : '<b>Tap a panel</b> to take it off: its place stays empty with a +, and a tap on the + puts a panel back. Every place has a panel now.' }));
+      // 6.6.2: fewer or more panels than the size asked for: one tap makes the panels placed the system size
+      // (5 panels on a 3 kW set), so the Solar tab, the checks and the design PDF agree with the roof
+      const off = g.ours && res.want !== Infinity && res.count !== res.want && res.count > 0;
+      t.appendChild(h('div', { class: 'btns' },
+        off ? h('button', { class: 'bt tn', data: { fix: 'size' }, onclick: () => { const n = res.count; A.change((x) => { x.solar.target = { panels: n }; delete x.solar.sets; }, { keepPanels: true }); toast('System size: ' + n + (n === 1 ? ' panel' : ' panels') + ', ' + R.kwText(res.kwp) + '.'); } }, 'Set the system size to ' + res.count + (res.count === 1 ? ' panel' : ' panels')) : null,
+        h('button', { class: 'bt f', onclick: () => A.setMode(null) }, ic('check', 18), 'Done')));
       return;
     }
     if (!g.ours) { theirCard(t, g); return; }
@@ -384,6 +394,7 @@
     cells.push(panelsCell(g));
     t.appendChild(h('div', { class: 'cards' }, cells));
     const acts = [
+      panelsChip(),
       st.res.ours.length > 1 ? h('button', { class: 'chip' + (st.moveAll ? ' sel' : ''), onclick: () => { st.moveAll = !st.moveAll; A.redraw(); } }, ic('move', 16), st.moveAll ? 'Moving all' : 'Move all') : null,
       h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Copy'),
       h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete'),
@@ -416,8 +427,22 @@
       h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete')));
     t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the table to move it.' }));
   }
-  /* 6.5: the panels of a table: how many on how many places; a tap to add or take off panels */
-  const panelsCell = (g) => cell('Panels', h('span', { class: 'ln' }, h('b', { class: 'num', text: g.count + ' on ' + g.panels.length + ' places' }), h('small', { text: 'Add or remove' })), () => A.setMode('panels'));
+  /* 6.6.2: the places of a table drawn small, as seen from its front: the front (low) row at the foot, a
+     panel dark, an empty place a ring. Not for a table too big to draw small. */
+  function placeMap(g) {
+    if (!g.cols || !g.rows || g.cols > 14 || g.rows > 4) return null;
+    const by = new Map(g.panels.map((q) => [q.i, q])), m = h('span', { class: 'pmap', style: 'grid-template-columns:repeat(' + g.cols + ',11px)', 'aria-hidden': 'true' });
+    for (let r = g.rows - 1; r >= 0; r--) for (let c = 0; c < g.cols; c++) { const q = by.get(r * g.cols + c); m.appendChild(h('i', { class: q && !q.skip ? 'on' : '' })); }
+    return m;
+  }
+  /* 6.5: the panels of a table: how many on how many places; a tap to add or take off panels.
+     6.6.2 (Bharat, 9 Dec: "where is the ... option or adding and removing panels ... in the table we should
+     have this na why you removed it"): 6.5 had put it into a small line under the number. Now the cell takes
+     the whole width, says Add or remove panels, and shows which places are empty. */
+  const panelsCell = (g) => h('button', { class: 'cd wide pan', data: { panels: 1 }, onclick: () => A.setMode('panels') },
+    h('span', { class: 'cdh' }, h('small', { text: 'Panels' }), h('span', { class: 'go', text: 'Add or remove panels ›' })),
+    h('span', { class: 'prow' }, h('b', { class: 'num', text: g.count + ' on ' + g.panels.length + ' places' }), placeMap(g)));
+  const panelsChip = () => h('button', { class: 'chip', data: { act: 'panels' }, onclick: () => A.setMode('panels') }, ic('plus', 16), 'Add or remove panels');
   /* the card of a table of the kit (6.5): its structure set, its panels, its column height, where its civil
      blocks stand; a table that does not fit says why, in mm, with what solves it */
   function kitCard(t, g) {
@@ -444,6 +469,7 @@
     cells.push(cell('Columns and civil blocks', h('span', { class: 'ln' }, h('b', { text: g.legs.length + ' columns · block ' + U.mm(g.kg.civil.h) + ' high' }), h('small', { text: 'Positions for marking' })), () => columnsSheet(g), 'wide'));
     t.appendChild(h('div', { class: 'cards' }, cells));
     const acts = [
+      panelsChip(),
       st.res.ours.length > 1 ? h('button', { class: 'chip' + (st.moveAll ? ' sel' : ''), onclick: () => { st.moveAll = !st.moveAll; A.redraw(); } }, ic('move', 16), st.moveAll ? 'Moving all' : 'Move all') : null,
       h('button', { class: 'chip', onclick: () => setTable(g.id, (x) => { x.az = G.norm360((x.az || 0) + 180); }) }, ic('rotate', 16), 'Rotate 180°'),
       h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Copy'),

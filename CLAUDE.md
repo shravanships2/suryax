@@ -11,7 +11,7 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.6.1** (9 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.6.2** (9 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
 to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
@@ -63,8 +63,18 @@ that do not fit on it go to the approval page (section 7). On 9 Dec (14:01) he s
 purlin of the 2 kW set (it stays Not offered) and asked, before any code, for two proposals and a UI check:
 one **Roof outline** editor with the compass reading first, and **Electrical** (the inverter, the meter,
 earthing, the cables worked out from the model, as a fifth tab). Both are proposed with screens and tried as
-prototypes; **nothing of them is built** (`docs/outline-electrical-solution.md`, section 12). What comes
-after is in section 12.
+prototypes; **nothing of them is built** (`docs/outline-electrical-solution.md`, section 12). On 9 Dec (18:49) he
+rejected cable routes worked out by the app ("we decide it according to use not by the computer") and asked for
+the Electrical section to be optional, for a view of what is inside the house, and for better looks of the 3D
+blocks; at 19:14 for real ways of wiring in Indian houses, not only the ones he named, and for the camera to move
+"like google maps". Proposed again as **Electrical layout, laid by hand** with Inside view, See-through and Wall
+view, tried as a prototype; the 3D look and the camera are proposed too; nothing of these is built (section 12).
+**6.6.2** (the same message, 19:14: "where is the 4k.w set in the table section only 3 and 5 when im doing the 4kw
+system it's automatically fetching 5 k.w set", "where is the ... option or adding and removing panels ... in the
+table we should have this na why you removed it (imp)"): the ZAM kit has the 4 kW set as the hot dip kit has, in
+plans made before too; the table's card says **Add or remove panels** across its width, with the places drawn
+small, and among its actions; in that mode one tap makes the panels placed the system size (section 5, "Solar",
+section 6, "6.6.2"). What comes after is in section 12.
 
 ## 1. What it is
 
@@ -140,9 +150,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (91)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (295 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 build65 build66 rest picture late arka phone
+node --test test/*.test.js      # engine tests (92)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (309 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 build65 build66 build662 rest picture late arka phone
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
@@ -187,6 +197,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.6.2, build 117 | **His message of 9 Dec, 19:14** ("where is the 4k.w set in the table section only 3 and 5 when im doing the 4kw system it's automatically fetching 5 k.w set", "where is the ... option or adding and removing panels like in a 3k.w structure set i can have 5 panels how do i rearrange it ... in the table we should have this na why you removed it (imp)"): **the ZAM kit has the 4 kW set** (it had the 3 and 5 kW sets only, so 4 kW of 580 W, 7 panels, went on the 5 kW set): in the app's kit, in settings saved before (settings version 10) and, read where the sets are listed (`K.setSizes`), in every plan made before, whose own kit is left as it is; 8 kW on ZAM is now two 4 kW sets joined, as on hot dip. **Add or remove panels** on a table's card: the Panels cell takes the whole width, says "Add or remove panels ›" and draws the places small as seen from the front (a panel dark, an empty place a ring); the chip is back as the first of the card's actions. In that mode the card says how a panel is moved (take it off, tap the + where it should go), and when the panels placed are not what the size needs, **Set the system size to N panels** makes them the system size in one tap. Solar, Structure names the sets of the steel ("Sets: 3 kW, 4 kW, 5 kW."). |
 | 6.6.1, build 116 | **His message of 9 Dec, 10:26** ("we should have separate page for shade analysis lets not squeeze the shade photo page"): page 10, Sun and shade, has its three plans of 21 December at full size again (420 tall, as before 6.6) with the numbers, the months and the note; page 11, **Annual shade analysis**, has the analysis alone (a larger chart, more rows for the objects); the Generation page of 6.6.0 is gone (12 pages, 11 without the approval page). **Design checks** that do not fit under the numbers go to the Notes and approval page, before the approval ("Design checks, continued" when some were printed on page 10), or to the end of the analysis page when the approval page is not in the PDF; with neither page, the heading counts what is printed ("Design checks, 1 of 4"). With the analysis Not shown, the PDF has no year at all (no line on page 1, no Days with shade row). |
 | 6.6.0, build 115 | **The annual shade analysis** (his question of 8 Dec, 22:15: "on which days it's getting the shade"): every day of the year, every 10 minutes, every panel, the thing that shades it named (`SH.yearShade`); the Sun tab's row and sheet **Annual shade analysis** (one statement, the months by the hours of the day, each object with its period, time of day, panels and longest a day; a tap sets the Sun tab to its worst day and hour); the PDF's shade page carries it and a page **Generation** follows (12 pages; App settings, Design PDF and video, Annual shade analysis); page 1, the video's last card and the message say the shade over the year; the sentence "If the panels are clear on this day they are clear all year" is gone. **The 2 kW set** (one bay of the 4 kW set, hot dip) as data, offered only when App settings say so (ASK is to confirm its purlin), alone and never joined. **Measuring around the house** (9 Dec, 09:39): a page of How to use with a drawing (where to stand, the distance from a wall or a corner); the distance of a thing round the house is now the shortest gap from our house to its nearest side, as a tape or Google Maps measures it; the phone's compass with its own title. **Column heights** stated in mm: "Column height 1,800 mm (front) and 2,400 mm (back)" on pages 1, 2 and 8; on a table's card "This table: +150 mm" or "System: +150 mm". Page 2's long values take a second line. |
 | 6.5.0, build 114 | **The system and its tables** (his choices of 9 Dec, 04:10): the Solar tab lists the tables right under the numbers ("This system: 2 tables · manual layout"; a tile each with its set and panels) and **Add table** (a tile), which puts a table in free space on the roof in view: the set that covers the panels still missing, else the smallest, facing as the tables there (`addKitTable`, `layout.fitsHere`); the panels number is amber when what is placed is not what the size needs, and a check says so. The card of a kit table: **Structure set** (3, 4, 5 kW, **Join two sets**), **Panels** ("5 on 6 places", Add or remove), **Column height** (this table's own, else the system's; Standard is 1,800 and 2,400; "Same as the system"), Panel height, Faces, Blocks to wall, **Columns and civil blocks** (the civil block's height there now); a table that does not fit says why in mm with **Increase column height by N mm** (`SO.raiseToFit`) and **Move to free space**; Add or remove panels works on all our tables at once ("10 of 11 panels placed"), so a panel goes from one table to another; a system size, a panel, a set combination or Auto layout on a manual layout **asks first** (Auto layout, or Keep the manual layout). **One placement rule**: two solid things never share the same space (`PL.clash`): a slide stops against a wall or a thing and goes along it, a thing pointed at a top goes up onto it where the finger points, ground things stop at walls, a thing added goes on free space (`PL.freeSpot`), what still overlaps is red and named ("The AC overlaps the mumty. Move it clear."). **The house locked** (App settings, Buildings, House position; locked by default): a finger on it moves the view. **Things around the house** by **Distance from our house** (metres, typed in metres) and **Direction from our house** (compass, the phone's compass, or degrees). PDF: the column heights in words, per table when they differ (pages 1, 2, 8, 9). |
@@ -416,6 +427,7 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   adjustment and the column lengths, with a line that the civil block, cast round the base plates, raises
   nothing) or a site-cut structure (raised, low). The adjustment is the plan's own
   (`solar.structure.extra`): a new plan takes it from App settings, a plan made before 6.4 has none (0).
+  6.6.2: under Material the sheet names the sets that steel is sold in ("Sets: 3 kW, 4 kW, 5 kW.").
 - **Column height adjustment** (6.4 as Extra column height; 6.4.1, Bharat, 8 Dec 13:37: "let us decrease
   a little bit height also if we wanna like but by default no increase no decrease"): both columns longer
   or shorter than the kit's, None by default. Its pad (`RP.kitui.columnPad`, the same in App settings and
@@ -448,14 +460,18 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
 - A kit table's card (6.5): the head "Table 2 · 5 panels · 2.9 kW", under it the set and its state; **Structure
   set**, a full-width row of the kit's sets ("3 kW, 6 places") with **Join two sets ›** at its top right (a
   list of the joined tables the kit allows; on a joined table the link names it, "2 × 3 kW joined ›");
-  **Panels** ("5 on 6 places", Add or remove); **Column height** ("1,800 · 2,400", under it Standard, "This
+  **Panels** (6.6.2: across the card, under the set: "5 on 6 places", the words **Add or remove panels ›** at
+  its top right, and the places drawn small as seen from the table's front, the front row at the foot, a
+  panel dark, an empty place a ring; `placeMap`, not drawn for more than 14 columns or 4 rows; 6.5 had only
+  a small grey "Add or remove" under the number, which he did not find); **Column height** ("1,800 · 2,400", under it Standard, "This
   table: +150 mm" in green, or "System: +150 mm" (6.6; 6.5 said "+150 mm, this table" and "+150 mm, as the
   system"); a tap opens the pad of 6.4.1 for this table, with
   "This table: +150 mm · Same as the system" when it has its own; a value equal to the system's is not
   kept as its own); **Panel height** (low · high, feet under; a tap opens the same pad); Faces; Blocks to
   wall (two); **Columns and civil blocks** (wide: "4 columns · block 300 high", a sheet with this table's
-  civil block height at its head, then every block from two walls and the marking checks). Actions: Move
-  all, Rotate 180°, Copy, Delete (Add or remove panels is the Panels cell; Auto layout is in the Solar tab).
+  civil block height at its head, then every block from two walls and the marking checks). Actions: **Add or
+  remove panels** (6.6.2: back as the first action, as in 6.3), Move all, Rotate 180°, Copy, Delete (Auto
+  layout is in the Solar tab). The card of a site-cut table and of existing panels has the same Panels cell.
 - **A table that does not fit** (6.5): its card says why in mm ("5 kW set · Too low over the mumty: 83 mm
   short") and offers, each one tap: **Increase column height by 100 mm** (`SO.raiseToFit`: the least, in
   steps of 50, that makes it fit where it stands with no glass past the house; not offered when longer
@@ -479,7 +495,13 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   The plan goes to manual layout, as with any change by hand. 6.5: on our tables it works on all of them at
   once: a + on the empty places of every table of ours (`E.panelTables`, the handles carry `data-t`), the
   card says "10 of 11 panels placed · on 2 tables · 5.8 kW" (amber when not what the size needs), so a panel
-  taken off one table can be put on another's empty place. On existing panels, only that set.
+  taken off one table can be put on another's empty place. On existing panels, only that set. 6.6.2 (Bharat,
+  9 Dec: "in a 3k.w structure set i can have 5 panels how do i rearrange it"): the card says how a panel is
+  moved ("To move a panel, take it off and tap the + where it should go."; with no place empty: "its place
+  stays empty with a +, and a tap on the + puts a panel back. Every place has a panel now."); and when the
+  panels placed are not what the size needs ("6 of 7 panels placed", amber), **Set the system size to 6
+  panels** makes them the system size in one tap (the target becomes that number of panels, the tables stay,
+  the check about the count goes).
 - Round buttons on the view: **Fit** (the best view, see below), **Top**, **Steel** (panels see-through,
   with a worker standing under the panels for scale).
 - **Top** (5.4): a **flat plan**, straight down with no perspective (an orthographic camera), the front
@@ -727,7 +749,8 @@ plan has none of its own.
   is still 608 to 635 above the roof (2x4 the lowest), clear of a 300 block (a test).
 - Sets: **3 kW** (`2x3`): 2 frames 2,180 apart (calculated, not confirmed), purlin 3,630, rear bracing 2,440.
   **4 kW** (`2x4`): 3 frames 2,320 apart, purlins 2 × 2,470, bracing 2,575. **5 kW** (`2x5`): 3 frames 2,250
-  apart, purlins 2 × 3,050, bracing 2,500. Purlins lap 150. Hot dip has all three, ZAM has 3 and 5 kW.
+  apart, purlins 2 × 3,050, bracing 2,500. Purlins lap 150. Hot dip and ZAM have all three (6.6.2; until
+  then the ZAM kit had the 3 and 5 kW sets only, as on the ZAM invoice read on 5 Dec).
 - Places = 2 rows × floor((purlin line + 25) / (panel width + 25)): 6, 8, 10 for 1,134 wide panels;
   4, 6, 8 for 1,303 wide.
 - With a 2,382 panel (6.4, no extra height): panels 1,676 to 2,736 above the roof, overhang 990 past the
@@ -750,7 +773,7 @@ The number of panels is kW × 1,000 / watt rounded up (`solar.panelsWanted`). Th
    600 W and up is 10 panels on one 5 kW set (`2x5`, no place empty). Below 600 W, 6 kW is 11 panels and
    no single set holds 11, so rule 2 gives two 3 kW sets joined (12 places). Hot dip and ZAM both have
    the 5 kW set.
-2. System asked in kW: sets whose names add up to it (3 → 3 kW; 6 → 3 + 3; 8 → 4 + 4, ZAM 5 + 3;
+2. System asked in kW: sets whose names add up to it (3 → 3 kW; 6 → 3 + 3; 8 → 4 + 4, on ZAM too since 6.6.2;
    10 → 5 + 5), joined into one table before separate tables. Places not needed stay empty: 3 kW with a
    600 W or bigger panel is 5 panels on 6 places.
 3. Otherwise, or if those do not fit: fewest empty places, then fewest sets.
@@ -861,6 +884,16 @@ the 580 W panel; `bom`: 2 front and 2 back columns, 2 rafters, 4 purlins of 2,47
 4 base plates, 16 anchors. Not in `KIT.sets.hdg.sizes` (offered by App settings). `alone`: `mixes` and
 `options` take it only as the one table of a system it carries whole, and `sizeOf` never joins it (two
 joined are the 4 kW set); a test checks that every other system keeps the sets it had (3 to 10 kW).
+
+### 6.6.2: the sets of a steel (`kit.js`)
+`K.setSizes(kit, setKey)`: the kit's own list for that steel, and any set the app's kit gives that steel which
+a kit saved earlier does not list (ZAM's 4 kW set), smallest first; a set on trial (`ask`: the 2 kW set) is only
+in a list App settings put it into; a set whose numbers the kit does not have is never added. `mixes`,
+`options` and `SO.sizesOf` read the sets through it. So a plan made before 6.6.2 offers the 4 kW set on ZAM
+and its own kit (`plan.solar.kit`) is not changed: nothing is saved or sent to Arka for it. `loadSettings`
+(settings version 10) puts the set into settings saved before. The ZAM 4 kW set has the geometry of the
+hot dip one (ASK's 2Px4 top view; "ZAM column on the same holes"); its parts list is the app's own count,
+not read from an invoice (open point 107).
 
 ### 6.6: things around the house (`plan.js`)
 `PL.fromHouse(W, w)`: { d: the shortest gap from our house's outline to the thing's body (`bodyOf`: a
@@ -1075,7 +1108,9 @@ tower", 2 kW set, Offered, Not offered; not "columns 300 mm longer than standard
 terms"), "+150 mm, this table", "+150 mm, as the system", "If the panels are clear on this day they are clear
 all year", "From the outside of our wall to the middle of the tower". 6.6.1: Annual shade analysis (a page of
 the PDF), Design checks, "Design checks, continued", "Design checks, 1 of 4"; not Generation as a page of
-the PDF (6.6.0; the app's Generation sheet keeps its name).
+the PDF (6.6.0; the app's Generation sheet keeps its name). 6.6.2: "Add or remove panels ›" (on the Panels
+cell), "7 on 8 places", Set the system size to 6 panels, "Sets: 3 kW, 4 kW, 5 kW.", "To move a panel, take it
+off and tap the + where it should go."; not a bare "Add or remove" in small grey under a number.
 
 ## 10. Decisions
 
@@ -1159,13 +1194,15 @@ the PDF (6.6.0; the app's Generation sheet keeps its name).
 | 9 Dec, 09:39 | He quoted the measuring table of the reply on 6.5: "put this in the guid properly and also where to stand on the roof in the middle of front or like where make proper guide for this and to count distance in any direction": How to use, Measuring around the house, with a drawing; stand in the middle of the roof (the direction is counted from there, Claude's answer to "middle of front or like where"); any direction: the distance is the shortest gap from our wall or corner to the nearest side, and the app counts it so (Claude's choice: what a tape and Google Maps give; 6.5 counted to the middle). "now start building 6.6": the annual shade analysis and the 2 kW set (the 2 kW set off by default until ASK confirms its purlin: Claude's choice, structural). "idk where you are putting this but use proper terms just saying "columns 300 mm longer than standard"": the column heights as a specification in mm on the PDF ("Column height 1,800 mm (front) and 2,400 mm (back)"), and on the table's card "This table: +150 mm", "System: +150 mm". 6.6.0 built. |
 | 9 Dec, 10:26 | "i think we should have separate page for shade analysis lets not squeeze the shade photo page": 6.6.1, the analysis on a page of its own after Sun and shade, the plans of 21 December full size again with their numbers; the Generation page of 6.6.0 is gone. Claude's additions: the design checks that do not fit under the numbers go to the approval page (or the analysis page), as no check fitted any more; with the analysis Not shown, no year in the PDF at all. |
 | 9 Dec, 14:01 | To "Has ASK confirmed the single 2,320 mm purlin span for the 2 kW set?": "no it's not confirmed yet": the 2 kW set stays Not offered. Then two things to propose, "don't code yet propose me the best robust smart solution for these ... how youll implement it note that too for yourself": (1) "the drawing on phone the outlining im just confused doing it can we build more robust system which is smarter for that and also i wanna put the degree of the house first coz he will draw on paper so he will have the degree already ... make it more robust like anything or anyhow with the ease"; (2) "propose the design or process of putting wires and inverter how will it look and in which system we should do it like after making the whole design ? and how robust it will be using it after which step? and how will be seeing inverter?? ... some screen also"; and "also run a test for ui/ux if you find any robust improvment we can do after these 2 things". Answered with `docs/outline-electrical-solution.md`, 13 pictures on the design canvas and two prototypes (section 12, "Proposed on 9 Dec (14:01)"). Nothing built; his answers to the eight questions of its section 6 are awaited. |
+| 9 Dec, 18:49 | On the Electrical proposal of 14:01: "the main thing about wiring paths and inverter is that we decide it according to use not by the computer coz it's done according to use shortest path without interuppting the way or it's done according to client", "we are the one who put this not the app": no route and no position is worked out by the app. "the la right now goes on the purlin maybe in some site well have pillar for la": the lightning arrester on the structure by default, a pillar of its own as the other choice. "keep this optional this electrical section", "keep this section separated we can switch it on or off in the plan so that it gets in the pdf and video or not": a switch on the plan, off by default. "it can be going from anywhere ... inside of wall throug the wall or like parapet ... through duct ... from insdie walls outside walla and where on the wall", "how do we see the inside wall inverter or the wiring that is inside is there any view for that??", "is there any improvement in the 3d blocks ?? like the looks of it?? propose that too", "don't code yet". On the sketch of the outline editor: "i still didn't get it but yeah okay i'll try it". Answered with the proposal Electrical layout, laid by hand (section 12); nothing built. |
+| 9 Dec, 19:14 | "don't just take my words of wire path it could be any path don't literally take mine ... consider practical real world thing and indian household typically or posh": the proposal is checked against the ways a real house is wired (the solution paper, 2.3), any path possible. "where is the 4k.w set in the table section only 3 and 5 when im doing the 4kw system it's automatically fetching 5 k.w set": his plan was on the ZAM kit, which had no 4 kW set (Claude's reading: on hot dip the set was always there; the app cannot see his plan); the ZAM kit now has it. That ASK sells a ZAM 4 kW set is taken from his words (open point 107). "where is the ... option or adding and removing panels like in a 3k.w structure set i can have 5 panels how do i rearrange it bro fix these. in the table we should have this na why you removed it (imp) make thsi panels tables thing robust and smart": 6.5 had moved Add or remove panels into the Panels cell as a small grey line; it is back in words, on the cell and among the actions. Built as 6.6.2 without a solution paper first ("fix these"). "also like the camera moving like google maps properly 3d moving or maybe like camera we can move anywhere": read two ways (the gestures of the 3D view; a camera that can go inside the house); answered with a proposal and one question, nothing changed in the camera (section 12). |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
 
 1. 3 kW set: columns 2,180 apart is calculated (ASK's 2x3 top view not received).
 2. Joint of two sets: lap taken as 150 (his "I guess"), so 1,300 between the sets' columns. To measure once.
-3. 8 kW taken as 4 + 4 (ZAM 5 + 3), 10 kW as 5 + 5. He only stated 6 kW.
+3. 8 kW taken as 4 + 4 (on ZAM 5 + 3 until 6.6.2, now 4 + 4 too), 10 kW as 5 + 5. He only stated 6 kW.
 4. Chemical anchors per base plate: 4.
 5. Panel sizes are from web datasheets. Waaree 605 to 630 taken as 2,382 long (a 2,465 version exists and
    does not fit the kit). Reliance 710 HJT size not confirmed.
@@ -1428,7 +1465,7 @@ the PDF (6.6.0; the app's Generation sheet keeps its name).
     `bom`: 2 front and 2 back columns, 2 rafters, 4 purlins of 2,470, 2 side bracings, 1 rear bracing of
     2,575, 4 base plates, 16 anchors (the 4 kW set: 3 frames, 8 purlins, 2 rear bracings). The engine takes
     it as data: `options` then offers 5 kW as 3 + 2 and 6 kW as 4 + 2 (joined: 4 frames 2,320 apart, purlin
-    line 7,110, 12 places); 2 + 2 joined is the 4 kW set. Hot dip only (the ZAM kit has no 4 kW set). Each
+    line 7,110, 12 places); 2 + 2 joined is the 4 kW set. Hot dip only (the 2 kW set is not in the ZAM kit). Each
     frame carries 1,235 mm of purlin line, as an end frame of the 4 kW set. **Not confirmed by ASK**: the
     purlin is then a single span of 2,320 with 75 past each frame and no lap. By beam maths with an even
     load w its bending at mid span is 0.670 w, against 0.331 w in the 3 kW set (725 past each frame): about
@@ -1575,6 +1612,32 @@ the PDF (6.6.0; the app's Generation sheet keeps its name).
 106. (9 Dec) "Client" or "customer" on the design PDF: his own papers say client (he said so of the PO); the
     PDF says customer in places. Asked, not changed.
 
+107. (6.6.2) **The ZAM 4 kW set**: added on his word of 9 Dec (19:14) that a 4 kW system should stand on a 4 kW
+    set. Claude's reading is that his plan was on ZAM (only there were the sets 3 and 5 kW): the app cannot
+    see his phone, and he has not said ZAM. Its geometry is the hot dip 4 kW set's (ASK's 2Px4 top view), its
+    steel as the other ZAM sets (column C 160×60×2); its parts list is counted by the app, not read from an
+    invoice. If ASK does not sell a 4 kW set in ZAM, one line in `kit.js` takes it out again (and the read in
+    `K.setSizes` follows). 8 kW on ZAM became 4 + 4 joined (was 5 + 3): he has not said which.
+108. (6.6.2) The places drawn small on the Panels cell are as seen from the table's own front (its low edge),
+    left to right, the back row on top; not turned with the view. For a table of more than 14 columns or 4
+    rows (existing panels can be 40 by 12) only the number is shown.
+109. (6.6.2) **Set the system size to N panels** turns a size asked in kW into a number of panels (the Other
+    chip of the Solar tab): the kW chips are then none of them marked. It is offered only in Add or remove
+    panels, and only when the count is not what the size needs. Claude's addition, not asked for.
+110. (6.6.2) Where the empty places of a set go by themselves is unchanged (App settings, Placing the panels:
+    the middle of the front row, a place in shade first). His "how do i rearrange it" is answered by the two
+    taps; holding a panel and sliding it to another place is not built.
+111. (9 Dec, proposal Electrical layout, not built) Claude's numbers until he answers: the wall 230 thick; the
+    inverter 1,500 above its floor; the arrester's rod 1,000; a duct runs straight down through the floors;
+    cable to order = route + 10% + 1 m at each end, DC twice; AC and DC in conduits of their own; three pits.
+    The ways a real house is wired (the paper's 2.3) are from UPNEDA's vendor primer and installer guides
+    read on the web on 9 Dec and from general practice, not from his sites. Whether a build before it keeps
+    `plan.elec` when it saves a plan is not checked yet.
+112. (9 Dec, the camera) "like google maps properly 3d moving or maybe like camera we can move anywhere" was
+    not tried on a phone here; what `camera.js` does differently from a map app is listed in the solution
+    paper. Asked of him: what goes wrong under his fingers (the view jumps near buildings, two fingers do
+    not turn and tilt as he expects, he wants to go inside or look level).
+
 ## 12. Not built yet, in the order planned
 
 **Proposed on 9 Dec (14:01), waiting for his answers** (`docs/outline-electrical-solution.md`; the pictures on
@@ -1600,7 +1663,11 @@ the design canvas, page "Outline and Electrical, 9 Dec"; nothing in `www/` chang
   inverter goes and how high; how cable is counted, what is included and the rate; the pits and the
   arrester; a conduit on the front of the house; the phones in use; client or customer).
 
-**Next: his test of 6.6.1 and 6.6.0 on the phone** (section 4): the Sun tab's Annual shade analysis (the
+**Next: his test of 6.6.2 on the phone** (section 4): a 4 kW plan on ZAM stands on the 4 kW set and the
+table's card lists 3, 4 and 5 kW; the Panels cell and the action Add or remove panels; a panel taken off and put
+on another place; Set the system size to N panels. To tell: was his plan on ZAM (open point 107).
+
+**Then: his test of 6.6.1 and 6.6.0 on the phone** (section 4): the Sun tab's Annual shade analysis (the
 row, the sheet, a tap on a thing), the PDF's page 10 (full pictures) and page 11 (the analysis), page 1's
 line, the video's last card (made again once), the message; How to use, Measuring around the house, on a real roof (where to stand,
 a tape, Google Maps); a tower's distance now to its nearest side; the column heights on pages 1, 2 and 8;
@@ -1832,3 +1899,10 @@ SuryaX folder in 6.2. Nothing of that plan is left.
   checks it cannot hold in `x.carry` for a later page. Their heights are measured first (`checkH`,
   `linesOf`), so the analysis page keeps room for them (`yearBlock`'s `room`). `marks.end` is where a next
   line would start: up to one line past `BOT`.
+- (6.6.2) The sets a steel is sold in are read through `K.setSizes(kit, set)`, never `kit.sets[set].sizes`: a
+  plan's own kit, or settings saved earlier, can list fewer sets than the app's kit does now.
+- (6.6.2) A card has one `.lk` link (Join two sets): the kit flow of the finger tests reads `.cd .lk`. The
+  words on the Panels cell have the class `go`. That cell has its name in a head line: a test that lists the
+  cells of a card reads `.cards .cd > small, .cards .cd > .cdh > small`.
+- (6.6.2) In a finger test `RP.store.set('settings5', null)` and then `RP.app.loadSettings()` put the
+  default settings back.

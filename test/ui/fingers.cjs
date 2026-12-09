@@ -290,7 +290,7 @@ async function kit(T) {
   await p.locator('.stp button[aria-label="Rows: one more"]').click(); await wait(400);
   const th1 = (await T.tables()).find((t) => !t.ours).count;
   ok('existing panels: 4 by 2 becomes 5 by 3', th0 === 8 && th1 === 15, [th0, th1]);
-  const theirs = await p.locator('.cards .cd > small').allTextContents();
+  const theirs = await p.locator('.cards .cd > small, .cards .cd > .cdh > small').allTextContents();
   ok('the card of existing panels has its cells and no structure', theirs.join() === 'Columns,Rows,Low edge,High edge,Faces,Panels', theirs);
   // Steel view
   await p.evaluate(() => RP.app.select(null));
@@ -820,6 +820,58 @@ async function build66(T) {
 /* 6.3: the Build tab. A balcony hangs on a wall and slides along the walls; a pole is set down outside
    the house, picked by a touch beside it and moved by its handle; a hoarding stands on legs; nothing in
    the trays is cut at the edge of the screen; no empty message pill. */
+/* 6.6.2 (Bharat, 9 Dec, 19:14): the 4 kW set in the ZAM kit, in a plan made before too; the table's card says
+   Add or remove panels and shows which places are empty; the panels placed made the system size by one tap. */
+async function build662(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
+  // settings saved before 6.6.2 keep the ZAM kit of that day: the 4 kW set is put into it
+  await T.open('demo=1&tab=solar'); await calm();
+  const mig = await p.evaluate(async () => {
+    const s = JSON.parse(JSON.stringify(RP.app.S)); s.version = 9; s.kit.sets.zam.sizes = ['2x3', '2x5'];
+    await RP.store.set('settings5', s); await RP.app.loadSettings();
+    const now = { v: RP.app.S.version, zam: RP.app.S.kit.sets.zam.sizes.slice(), hdg: RP.app.S.kit.sets.hdg.sizes.slice() };
+    await RP.store.set('settings5', null); await RP.app.loadSettings();
+    return now;
+  });
+  ok('settings saved before 6.6.2: the 4 kW set is in the ZAM kit', mig.v === 10 && mig.zam.join() === '2x3,2x4,2x5' && mig.hdg.join() === '2x3,2x4,2x5', mig);
+  // a ZAM plan as made before 6.6.2 (its own kit lists the 3 and 5 kW sets), asked for 4 kW
+  await p.evaluate(() => RP.app.change((pl) => { pl.solar.structure.set = 'zam'; pl.solar.kit.sets.zam.sizes = ['2x3', '2x5']; delete pl.solar.sets; }));
+  await calm();
+  await p.locator('#tray button', { hasText: /^4 kW$/ }).first().click(); await wait(1200); await calm();
+  let g = (await T.tables()).filter((x) => x.ours);
+  ok('4 kW on ZAM: the 4 kW set, 7 panels', g.length === 1 && g[0].size === '2x4' && g[0].count === 7, g.map((x) => [x.size, x.count]));
+  ok("the plan's own kit is not changed for it", await p.evaluate(() => RP.app.state.plan.solar.kit.sets.zam.sizes.join() === '2x3,2x5'));
+  await p.locator('#tray .tile', { hasText: 'Table 1' }).first().click(); await wait(800);
+  const card = await p.evaluate(() => ({ sets: [...document.querySelectorAll('#tray .setpick button')].map((b) => b.innerText.replace(/\s+/g, ' ').trim() + (b.classList.contains('on') ? ' *' : '')), pan: (document.querySelector('#tray [data-panels]') || {}).innerText, map: [...document.querySelectorAll('#tray [data-panels] .pmap i')].map((i) => (i.classList.contains('on') ? 1 : 0)).join(''), chip: !!document.querySelector('#tray [data-act="panels"]'), wide: (() => { const c = document.querySelector('#tray [data-panels]'), t = document.getElementById('tray'); return c ? Math.round(c.getBoundingClientRect().width) >= Math.round(t.getBoundingClientRect().width) - 26 : false; })(), seen: (() => { const c = document.querySelector('#tray [data-panels]'), t = document.getElementById('tray'); return c ? c.getBoundingClientRect().bottom <= t.getBoundingClientRect().bottom + 1 : false; })() }));
+  ok("the table's card: Structure set has 3, 4 and 5 kW", card.sets.join(' | ') === '3 kW 6 places | 4 kW 8 places * | 5 kW 10 places', card.sets);
+  ok('the Panels cell says Add or remove panels, across the card, in sight without a scroll', /Panels\s+Add or remove panels ›\s+7 on 8 places/.test(card.pan || '') && card.wide && card.seen, card);
+  ok('the places drawn small: 8 places, 7 with a panel', card.map.length === 8 && card.map.replace(/0/g, '').length === 7, card.map);
+  ok('Add or remove panels is among the actions of the card too', card.chip);
+  // the small drawing is the table as seen from its front: the empty place where the + stands
+  await p.locator('#tray [data-panels]').click(); await wait(800);
+  const m = await p.evaluate(() => { const g = RP.app.state.res.tables.find((x) => x.ours), sk = g.panels.filter((q) => q.skip).map((q) => q.i); return { mode: RP.app.state.mode, skip: sk, cols: g.cols, plus: [...document.querySelectorAll('#overlay [data-i]')].map((e) => +e.dataset.i), hint: document.querySelector('#tray .hint').innerText, head: document.querySelector('#tray .pcount b').innerText, fix: !!document.querySelector('#tray [data-fix="size"]') }; });
+  const at = (i) => (1 - Math.floor(i / m.cols)) * m.cols + (i % m.cols);
+  ok('a tap on the cell: Add or remove panels, a + on the empty place', m.mode === 'panels' && m.plus.join() === m.skip.join() && m.skip.length === 1, m);
+  ok('the drawing has its empty place where the table has it', card.map[at(m.skip[0])] === '0', [card.map, m.skip]);
+  ok('the card says how a panel is moved', /To move a panel, take it off and tap the \+ where it should go\./.test(m.hint), m.hint);
+  ok('7 of 7 panels placed: nothing to set right', m.head === '7 of 7 panels placed' && !m.fix, m);
+  // a panel taken off: 6 of 7, and one tap makes 6 panels the system size
+  const pt = await p.evaluate(() => { const g = RP.app.state.res.tables.find((x) => x.ours), q = g.panels.find((x) => !x.skip && x.r === 0), r = document.getElementById('view').getBoundingClientRect(), s = RP.scene.toScreen(q.mid[0], q.mid[1], q.mid[2]); return [r.left + s[0], r.top + s[1]]; });
+  await T.tap(...pt); await wait(700); await calm();
+  let h = await p.evaluate(() => ({ head: document.querySelector('#tray .pcount b').innerText, off: document.querySelector('#tray .pcount').classList.contains('off'), fix: (document.querySelector('#tray [data-fix="size"]') || {}).innerText, target: RP.app.state.plan.solar.target, count: RP.app.state.res.count }));
+  ok('a panel taken off: 6 of 7 panels placed, and Set the system size to 6 panels', h.head === '6 of 7 panels placed' && h.off && h.fix === 'Set the system size to 6 panels' && h.count === 6, h);
+  await p.locator('#tray [data-fix="size"]').click(); await wait(700); await calm();
+  h = await p.evaluate(() => ({ head: document.querySelector('#tray .pcount b').innerText, off: document.querySelector('#tray .pcount').classList.contains('off'), fix: !!document.querySelector('#tray [data-fix="size"]'), target: RP.app.state.plan.solar.target, count: RP.app.state.res.count, mode: RP.app.state.plan.solar.mode, sizes: RP.app.state.res.tables.filter((x) => x.ours).map((x) => x.size + ':' + x.count), issue: (RP.app.state.res.issues || []).some((i) => /panels placed;/.test(i.text)) }));
+  ok('one tap: the system is 6 panels, the table as it stood, no check left about the count', h.head === '6 of 6 panels placed' && !h.off && !h.fix && h.target && h.target.panels === 6 && h.count === 6 && h.sizes.join() === '2x4:6' && !h.issue, h);
+  await p.locator('#tray .bt.f', { hasText: 'Done' }).click(); await wait(500);
+  await p.evaluate(() => RP.app.select(null)); await wait(400);
+  // Solar, Structure names the sets of the steel
+  await p.locator('#tray .cd', { has: p.locator('small', { hasText: /^Structure/ }) }).first().click(); await wait(800);
+  const sets = await p.locator('.sheet.in [data-sets]').first().innerText().catch(() => '');
+  ok('Solar, Structure: the sets of the steel are named', /^Sets: 3 kW, 4 kW, 5 kW\. Columns C 160/.test(sets), sets);
+}
+
 async function build63(T) {
   const { p, tap, st, wait } = T;
   await T.open('demo=1');
@@ -1672,7 +1724,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');

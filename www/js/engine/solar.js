@@ -470,8 +470,8 @@
   }
   /* the table sizes of the plan's steel set that carry its panel, smallest first: ['2x3', '2x4', '2x5'] */
   function sizesOf(plan) {
-    const kit = plan.solar.kit || K.KIT, st = plan.solar.structure || {}, set = kit.sets[st.set] || kit.sets.hdg;
-    return set.sizes.filter((k) => kit.sizes[k] && K.across(kit, k, plan.solar.W) > 0).sort((a, b) => K.slots(kit, a, plan.solar.W) - K.slots(kit, b, plan.solar.W));
+    const kit = plan.solar.kit || K.KIT, st = plan.solar.structure || {};
+    return K.setSizes(kit, st.set).filter((k) => K.across(kit, k, plan.solar.W) > 0).sort((a, b) => K.slots(kit, a, plan.solar.W) - K.slots(kit, b, plan.solar.W));
   }
   const panelsWanted = (plan) => {
     const tg = plan.solar.target;

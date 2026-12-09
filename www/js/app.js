@@ -45,6 +45,13 @@
       if (s.unitsPerKwp == null || s.unitsPerKwp === 1500) s.unitsPerKwp = 1310;
       s.version = 9;
     }
+    // 6.6.2: the ZAM kit has the 4 kW set as the hot dip kit has (Bharat, 9 Dec: "where is the 4k.w set");
+    // settings saved before keep the list of that day, so the set is put into it
+    if (s && (s.version | 0) < 10) {
+      const z = s.kit && s.kit.sets && s.kit.sets.zam;
+      if (z && Array.isArray(z.sizes) && !z.sizes.includes('2x4') && (!s.kit.sizes || s.kit.sizes['2x4'])) { const i = z.sizes.indexOf('2x5'); z.sizes.splice(i < 0 ? z.sizes.length : i, 0, '2x4'); }
+      s.version = 10;
+    }
     A.S = PL.mergeDeep(PL.SETTINGS, s || {});
     RP.ui.lastUnit = A.S.unit || 'mm';
   };

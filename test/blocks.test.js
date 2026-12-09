@@ -303,7 +303,8 @@ test('the kit: the material list equals both invoices', () => {
   assert.deepEqual(z.rear, { 2440: 20, 2500: 20 });
   assert.equal(z.m10, 1060); assert.equal(z.m8, 1040);
   assert.deepEqual(K.mixes(K.KIT, 'hdg', 1134, 14)[0].sizes, ['2x4', '2x3']);
-  assert.deepEqual(K.mixes(K.KIT, 'zam', 1134, 8)[0].sizes, ['2x5']);
+  // 6.6.2: the ZAM kit has the 4 kW set as the hot dip kit has (before: 8 panels went on the 5 kW set)
+  assert.deepEqual(K.mixes(K.KIT, 'zam', 1134, 8)[0].sizes, ['2x4']);
 });
 
 /* a house l x w with one parapet height, the panel ASK draws, one 2x3 with its middle at (cx, cy) */
@@ -462,7 +463,8 @@ test('sets joined by their purlins: frames, bracing, places, what the store give
   assert.deepEqual(K.options(kit, 'hdg', 1134, 10, 6, 6).slice(1, 3).map((o) => o.tables), [['2x3+2x3'], ['2x3', '2x3']], 'then two 3 kW sets joined, then two tables');
   assert.deepEqual(K.options(kit, 'zam', 1134, 10, 6, 6)[0].tables, ['2x5'], 'ZAM has the 5 kW set too');
   assert.deepEqual(first(620, 8), ['2x4+2x4']); assert.deepEqual(first(620, 10), ['2x5+2x5']);
-  assert.deepEqual(K.options(kit, 'zam', 1134, 13, 8, 6)[0].tables, ['2x5+2x3']);
+  // 6.6.2: 8 kW on ZAM as on hot dip, two 4 kW sets joined (before, with no 4 kW set: 5 + 3)
+  assert.deepEqual(K.options(kit, 'zam', 1134, 13, 8, 6)[0].tables, ['2x4+2x4']);
   // asked in panels, not kW: fewest empty places as before
   assert.deepEqual(K.options(kit, 'hdg', 1134, 10, null, 6)[0].tables, ['2x5']);
 });
@@ -938,3 +940,39 @@ test('6.6: the 2 kW set: one bay of the 4 kW set, offered only by a setting, alo
   assert.equal(res.count, 4);
   assert.ok(res.ours[0].fit.ok);
 });
+
+test('6.6.2: the ZAM kit has the 4 kW set, in a plan made before too; no plan is changed for it', async () => {
+  // Bharat, 9 Dec: "where is the 4k.w set in the table section only 3 and 5 when im doing the 4kw system
+  // it's automatically fetching 5 k.w set": a 4 kW system of 580 W panels is 7 panels on the 4 kW set
+  assert.deepEqual(K.KIT.sets.zam.sizes, ['2x3', '2x4', '2x5']);
+  assert.deepEqual(K.options(K.KIT, 'zam', 1134, 7, 4, 6)[0].tables, ['2x4']);
+  assert.deepEqual(K.options(K.KIT, 'zam', 1134, 7, 4, 6)[0].tables, K.options(K.KIT, 'hdg', 1134, 7, 4, 6)[0].tables);
+  for (const kw of [3, 4, 5, 6, 8, 10]) for (const watt of [550, 580, 620]) {
+    const n = Math.ceil((kw * 1000) / watt - 1e-9);
+    assert.deepEqual(K.options(K.KIT, 'zam', 1134, n, kw, 6)[0].tables, K.options(K.KIT, 'hdg', 1134, n, kw, 6)[0].tables, kw + ' kW of ' + watt + ' W: the same sets in ZAM as in hot dip');
+  }
+  // a kit as a plan or the settings kept it before 6.6.2: the list is made whole where it is read
+  const old = PL.clone(K.KIT); old.sets.zam.sizes = ['2x3', '2x5'];
+  assert.deepEqual(K.setSizes(old, 'zam'), ['2x3', '2x4', '2x5']);
+  assert.deepEqual(old.sets.zam.sizes, ['2x3', '2x5'], 'the kit itself is not changed');
+  assert.deepEqual(K.options(old, 'zam', 1134, 7, 4, 6)[0].tables, ['2x4']);
+  assert.deepEqual(K.setSizes(K.KIT, 'hdg'), ['2x3', '2x4', '2x5'], 'the 2 kW set is not offered by this');
+  // the 2 kW set stays where App settings put it, and only there
+  const two = PL.clone(K.KIT); two.sets.hdg.sizes = ['2x2', '2x3', '2x4', '2x5'];
+  assert.deepEqual(K.setSizes(two, 'hdg'), ['2x2', '2x3', '2x4', '2x5']);
+  assert.deepEqual(K.setSizes(two, 'zam'), ['2x3', '2x4', '2x5']);
+  // a kit without the 4 kW set at all (its numbers removed) gets nothing it cannot draw
+  const bare = PL.clone(K.KIT); delete bare.sizes['2x4']; bare.sets.zam.sizes = ['2x3', '2x5'];
+  assert.deepEqual(K.setSizes(bare, 'zam'), ['2x3', '2x5']);
+  // a ZAM plan made before 6.6.2, asked for 4 kW: the 4 kW set with 7 panels, one place empty
+  const p = PL.newPlan(SK, { l: 9000, w: 14000, floors: 1, faces: 180 });
+  Object.assign(p.solar, { L: 2278, W: 1134, T: 35, watt: 580, target: { kw: 4 } });
+  p.solar.structure.set = 'zam'; p.solar.kit.sets.zam.sizes = ['2x3', '2x5'];
+  const before = JSON.stringify(p.solar.kit);
+  assert.deepEqual(SO.sizesOf(p), ['2x3', '2x4', '2x5']);
+  const o = await LY.place(p, SK, {});
+  assert.equal(o.placed, 7); assert.deepEqual(p.tables.map((t) => t.size), ['2x4']);
+  assert.equal(p.tables[0].skip.length, 1);
+  assert.equal(JSON.stringify(p.solar.kit), before, "the plan's kit is as it was saved");
+});
+

@@ -68,7 +68,7 @@
     },
     sets: {
       hdg: { label: 'Hot dip', sizes: ['2x3', '2x4', '2x5'], column: 'C 150×60×15×2 hot dip', rafter: 'C 75×40×15×2 hot dip', side: 'hot dip', rear: 'C 75×40×15×1.6 ZAM', purlin: 'hat 70, galvalume 0.9' },
-      zam: { label: 'ZAM', sizes: ['2x3', '2x5'], column: 'C 160×60×2 ZAM', rafter: 'C 75×40×15×1.6 ZAM', side: 'hot dip', rear: 'C 75×40×15×1.6 ZAM', purlin: 'hat 70, galvalume 0.9' },
+      zam: { label: 'ZAM', sizes: ['2x3', '2x4', '2x5'], column: 'C 160×60×2 ZAM', rafter: 'C 75×40×15×1.6 ZAM', side: 'hot dip', rear: 'C 75×40×15×1.6 ZAM', purlin: 'hat 70, galvalume 0.9' },
     },
     bolts: { m10: { colTop: 2, braceEnd: 1, purlinOnRafter: 2 }, m8: { panel: 4, purlinJoint: 4 } },
   };
@@ -82,6 +82,17 @@
      frame. Only sets whose two ends match are joined, so the table stays even about its middle. */
   const partsOf = (key) => String(key || '').split('+');
   const kwOf = (z) => (z && (z.kw || parseFloat(z.label))) || 0;
+  /* The sets a steel (hot dip, ZAM) is sold in: the kit's own list, and any set this app gives that steel
+     which a kit saved earlier does not list. 6.6.2 (Bharat, 9 Dec: "where is the 4k.w set in the table
+     section only 3 and 5"): until then the ZAM kit had the 3 and 5 kW sets only, and a plan keeps the kit
+     it was made with, so the list is made whole here, where it is read, and no plan is changed for it.
+     A set on trial (ask: the 2 kW set) is only in a list it was put into by App settings. */
+  function setSizes(kit, setKey) {
+    const set = (kit.sets && (kit.sets[setKey] || kit.sets.hdg)) || {}, own = (set.sizes || []).filter((k) => kit.sizes[k]);
+    const std = (KIT.sets[kit.sets && kit.sets[setKey] ? setKey : 'hdg'] || {}).sizes || [];
+    const more = std.filter((k) => kit.sizes[k] && !kit.sizes[k].ask && !own.includes(k));
+    return more.length ? own.concat(more).sort((x, y) => kwOf(kit.sizes[x]) - kwOf(kit.sizes[y])) : own;
+  }
   const lineOfSet = (kit, z) => sum(z.purlin) - (z.purlin.length - 1) * kit.lap;
   const leadOf = (kit, z) => (lineOfSet(kit, z) - sum(z.J)) / 2;
   function sizeOf(kit, key) {
@@ -248,8 +259,7 @@
   /* the tables for n panels: every mix of the sizes a steel set has, fewest spare places first,
      then fewest tables; each mix biggest table first: [{ sizes: ['2x5', '2x3'], slots, spare }] */
   function mixes(kit, setKey, pw, n, maxTables) {
-    const set = kit.sets[setKey] || kit.sets.hdg;
-    const every = set.sizes.filter((k) => kit.sizes[k]).map((k) => ({ k, n: slots(kit, k, pw), alone: !!kit.sizes[k].alone })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+    const every = setSizes(kit, setKey).map((k) => ({ k, n: slots(kit, k, pw), alone: !!kit.sizes[k].alone })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
     // 6.6: a set the app takes by itself only alone (the 2 kW set) is the one table or none
     const sizes = every.filter((x) => !x.alone);
     if (!every.length) return [];
@@ -271,8 +281,7 @@
      the team fits them), joined into one table before separate tables; after them the fewest empty
      places, then the fewest sets. kw: the size asked in kW, when it was asked in kW. */
   function options(kit, setKey, pw, n, kw, maxTables) {
-    const set = kit.sets[setKey] || kit.sets.hdg;
-    const all = set.sizes.filter((k) => kit.sizes[k] && slots(kit, k, pw) > 0).sort((a, b) => slots(kit, b, pw) - slots(kit, a, pw));
+    const all = setSizes(kit, setKey).filter((k) => slots(kit, k, pw) > 0).sort((a, b) => slots(kit, b, pw) - slots(kit, a, pw));
     // 6.6: the 2 kW set (alone) only as the one set of a system; never joined
     const keys = all.filter((k) => !kit.sizes[k].alone);
     if (!all.length) return [];
@@ -299,6 +308,6 @@
     return out;
   }
 
-  RP.kit = { PANELS, KIT, CIVIL, ADJUST, adjust, groups, panelById, lineOf, across, slots, geom, members, bom, bomSum, mixes, options, sizeOf, partsOf, baysOf, joinKey, kwOf };
+  RP.kit = { PANELS, KIT, CIVIL, ADJUST, adjust, groups, panelById, lineOf, across, slots, geom, members, bom, bomSum, mixes, options, sizeOf, partsOf, baysOf, joinKey, kwOf, setSizes };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.kit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
