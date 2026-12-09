@@ -1272,7 +1272,9 @@ all year", "From the outside of our wall to the middle of the tower".
     3 pm" (amber); the hours are the shade check hours of App settings. The count is the engine's own
     (`res.shade.decPanels`): a panel counts when, at any check time, any of its six points loses half the
     sun or more. So the thin shadow of a lattice tower (25%) or of a thin tree (45%) alone reads "No
-    shade", though its loss is in the units. The words and that rule are Claude's.
+    shade", though its loss is in the units. The words and that rule are Claude's. 6.6: the line is over
+    the year (`R.yearLine`, section 5, "Video"); the line of 21 December shows only while the year is not
+    worked out.
 
 51. The Offering type row (open point 10): proposed on 7 Dec to print the PO's own words, Category and
     Type ("PM Surya Ghar, On-grid"), or to drop the row. His answer is awaited.
@@ -1477,7 +1479,8 @@ all year", "From the outside of our wall to the middle of the tower".
 90. (6.5) "Distance from our house" is measured along the line from the middle of our house, from where it
     leaves our outline to the middle of the thing. Google Maps' Measure distance from the nearest corner of
     the house gives a little less for a thing off to one side; for shade a metre either way is small. The
-    direction is the compass bearing from the middle of our house.
+    direction is the compass bearing from the middle of our house. 6.6: replaced by the gap to the nearest
+    side (open point 96).
 91. (6.5) The placement rule's numbers are Claude's: touching allowed to 10 mm; a tree's trunk a circle of 12% of
     its crown across (300 to 800); a free place searched in rings of 200 (500 for a neighbour with a mumty);
     longer columns offered in steps of 50, at most 1,500 more. A stretch by the dots is not stopped: what it
@@ -1716,7 +1719,7 @@ SuryaX folder in 6.2. Nothing of that plan is left.
   the playwright Chromium decodes MP3 too), so the fades and the alignment are tested in the browser; only
   the AAC encoding and the joining are Java. MediaMuxer takes all tracks before `start()`, so the sound is
   joined after the picture is written, in a second file that then takes the video's place.
-- (6.4) A video's record keeps `make` (2) and `want` (the music asked for): a video from before 6.4, or one
+- (6.4) A video's record keeps `make` (2; 3 since 6.6) and `want` (the music asked for): a video from before 6.4, or one
   made with other music asked for, is made again; one whose music the phone could not add is not made
   again and again (its `music` is 'none' but `want` matches).
 - (6.4.1) A signed pad keeps the sign in `neg` and only the digits in `raw` (the unit parser reads no
@@ -1742,3 +1745,5 @@ SuryaX folder in 6.2. Nothing of that plan is left.
 - (6.6) Playwright's `hasText: 'Offered'` matches "Not offered": the 6.6 flow uses `/^Offered/`.
 - (6.6) `periodsText(list).toLowerCase()` would lower the months too: the PDF lowers only the first letter
   (`low` in `doc.js`).
+- (6.6) How to use has a row under On site (`data-guide="measure"`) before the worked examples: the flow
+  `more` counts the examples as `.sheet .kv:not([data-guide])`.
