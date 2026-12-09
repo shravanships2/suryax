@@ -524,9 +524,12 @@ async function camera(T) {
   const dd = Math.hypot(...c4.pos);
   // the fingers do not wait for the page: the second tap is sent while the first is still being handled
   // (its pick, its card), as on a phone, where a slow page gets both taps with their own times
-  const fire = (type, pts) => { T.touch(type, pts).catch(() => {}); };
-  fire('touchStart', [mid]); await wait(30); fire('touchEnd', []); await wait(90);
-  fire('touchStart', [mid]); await wait(30); await T.touch('touchEnd', []); await wait(700);
+  // 6.8: each touch carries the time it happened, as a phone stamps it: on a busy build machine the second tap was
+  // otherwise handed over more than 330 ms after the first (failed twice on builds 119 and 120)
+  const fire = (type, pts, ts) => { T.touch(type, pts, ts).catch(() => {}); };
+  const tt = Date.now();
+  fire('touchStart', [mid], tt); await wait(30); fire('touchEnd', [], tt + 30); await wait(90);
+  fire('touchStart', [mid], tt + 120); await wait(30); await T.touch('touchEnd', [], tt + 150); await wait(700);
   const c5 = (await st()).cam;
   ok('a double tap comes closer', Math.hypot(...c5.pos) < dd - 0.5 || Math.hypot(c5.pos[0] - c4.pos[0], c5.pos[1] - c4.pos[1], c5.pos[2] - c4.pos[2]) > 1, [dd, Math.hypot(...c5.pos)]);
   // the Turn pad
@@ -1889,7 +1892,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');
