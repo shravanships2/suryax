@@ -59,7 +59,12 @@ message); the **2 kW set** in the hot dip kit, offered only by a setting until A
 nearest side of the thing; the column heights as a specification in mm. **6.6.1** (his message of 10:26,
 "we should have separate page for shade analysis lets not squeeze the shade photo page"): the analysis has a
 page of its own after Sun and shade, which is back to its full pictures with its numbers; design checks
-that do not fit on it go to the approval page (section 7). What comes after is in section 12.
+that do not fit on it go to the approval page (section 7). On 9 Dec (14:01) he said ASK has not confirmed the
+purlin of the 2 kW set (it stays Not offered) and asked, before any code, for two proposals and a UI check:
+one **Roof outline** editor with the compass reading first, and **Electrical** (the inverter, the meter,
+earthing, the cables worked out from the model, as a fifth tab). Both are proposed with screens and tried as
+prototypes; **nothing of them is built** (`docs/outline-electrical-solution.md`, section 12). What comes
+after is in section 12.
 
 ## 1. What it is
 
@@ -122,9 +127,9 @@ admin: he makes the accounts, nobody else.
 | Arka's side | The ark repository: `supabase/migrations/20261207100000_suryax_roof_plans.sql` (request R94 of Arka's log: the right `suryax.use`, the table `roof_plans`, the functions `suryax_me`, `suryax_leads`, `suryax_lead`, `roof_plan_save`, `roof_plan_get`, `roof_plans_mine`), described in Arka's `supabase/SCHEMA.md`, "SuryaX on the leads", tested in `supabase/tests/run.mjs`. Applied to `arka-test` on 7 Dec 2026 (Database workflow, run 47718856279). Arka has no live use yet: everything runs on `arka-test`. Request R95 (7 Dec, 2:52 pm), `20261207150000_coordinator_and_roof_design.sql`: the role named Project Coordinator and its person Rajkumar; site access (the technical surveyor) in `suryax_leads` (`survey_at`), `suryax_lead` (`survey`, `works`), `roof_plan_save`, `roof_plan_get`, `roof_plans_mine`; the PDF's link (`roof_plan_pdf_ready`, `roof_plan_pdf_set`, columns `pdf_file`, `pdf_version`, `pdf_by`). The server function `drive` takes the PDF (`drive?action=roof_pdf&plan=<id>&version=<n>`, the PDF as the body) and gives it to Arka (`roof_pdf_get`); `staff-admin` makes standing passwords. Arka's app: `app/lib/modules/leads/roof_design.dart` (the Roof design section, the PDF page, `suryax://` links). |
 | Test build | Releases page of `suryax`, **SuryaX (phone): latest test build** (tag `test-latest`), file `suryax-android.apk`. Bharat downloads it there himself. Builds up to 5.5.0: the `ark` repository's release `roof-test-latest`. |
 | Emulator pictures | Branch `shots`, from the screens listed in `tools/screens.txt`. Since 6.2 also what the app wrote to the folder on the emulator (`folder/SuryaX`: the plan's copy and the short video made by the real encoder). |
-| Design docs | `docs/arka-link-solution.md` (7 Dec 2026: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own; steps A and B built in 6.0, section 8 there), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). |
+| Design docs | `docs/arka-link-solution.md` (7 Dec 2026: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own; steps A and B built in 6.0, section 8 there), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). **`docs/outline-electrical-solution.md`** (9 Dec 2026, proposed, not built: the Roof outline editor with the compass reading first, the Electrical tab with the cable routes worked out from the model, the UI check, the questions for Bharat; the project's copy is `claude/suryax-outline-electrical-solution.md`), with its two trials in **`docs/prototypes/`** (`sketch.js`: a finger stroke to a clean outline; `route.js`: a cable route on the model; each with a test to run in node). |
 | Page for the owner | Claude artifact "Roof Planner Structures", https://claude.ai/artifact/12s3wQ2eVUP9URrX5iZ8Wq |
-| Design canvas of the PDF | Claude artifact "Design PDF: proposed new layout", https://claude.ai/artifact/Vhdf3bQL9jNR6vyBQ98AFe: page "Design PDF, 6 and 7 Dec" (the 11 pages as proposed then, and the SuryaX logo concepts dropped on 7 Dec; the app now makes these pages itself) and page "6.3.2 proposals, 8 Dec" (the menus, the worked examples, the floor height, generation, the tolerance line, the video's last card, each now and proposed). The pictures were made with the app's own styles; the PDF pages from a copy of `doc.js` changed outside the repository. |
+| Design canvas of the PDF | Claude artifact "Design PDF: proposed new layout", https://claude.ai/artifact/Vhdf3bQL9jNR6vyBQ98AFe: page "Design PDF, 6 and 7 Dec" (the 11 pages as proposed then, and the SuryaX logo concepts dropped on 7 Dec; the app now makes these pages itself) and page "6.3.2 proposals, 8 Dec" (the menus, the worked examples, the floor height, generation, the tolerance line, the video's last card, each now and proposed), and page "Outline and Electrical, 9 Dec" (`#page-p9dec`, 13 boards: outlining in 6.6.1 in four screens; the Roof outline editor proposed in five; Electrical proposed in three screens and the PDF page Electrical layout). The pictures were made with the app's own styles; the PDF pages from a copy of `doc.js` changed outside the repository; the boards of 9 Dec are the app's own page with the view and the tray replaced by a script, the Electrical ones its real 3D view of the sample site with the parts and cables drawn into the scene. |
 | Design files | `design/`: the ST Green logo, S7 Sketch Stack (`stg-logo.svg`; `stg-logo-with-line.svg` with the SOLAR ENERGY line; `stg-logo-white.svg` for dark), taken from the Claude canvas "ST Green Logo Concepts", https://claude.ai/artifact/4CEmQVaz98UVBvcevFZk7H, board `SunlitS7`. The app icon: `app-icon.py` draws it (every Android size, the 128 px copy in `www/img/`, and the SVG copies `app-icon.svg`, `app-icon-foreground.svg`, `app-icon-background.svg`). The app's own copy of the logo is `www/img/stg-logo.svg`. |
 | Supplier drawings | ASK Solar Structures: side view 1800-2400 (5 Dec 2026), 2Px4 top view, 2Px5 top view; two purchase invoices (hot dip, ZAM). Their numbers are in `www/js/engine/kit.js`. |
 
@@ -1011,6 +1016,7 @@ the plans straight down (pages 3 and 10).
 | `www/js/video.js`, `www/js/backup.js` | 6.2: the video of a plan (the shots, the words over the picture, the last card, the making screen, the Video sheet; 6.4: the music); the SuryaX folder (the copies, the first ask, restore). |
 | `www/audio/brand-new-beginning.mp3` | 6.4: the last 32 seconds of Brand New Beginning by Öman (Epidemic Sound, ST Green's subscription), from 1:52, 44,100 a second, 192 kbps: the music of the video. Not for any other use. |
 | `docs/arka-link-solution.md` | The plan for SuryaX on Arka's database and the Order (PO); steps A, B and C and his step 3 built (6.0 to 6.2); step D, the Order, is not. |
+| `docs/outline-electrical-solution.md`, `docs/prototypes/` | 9 Dec 2026, proposed, not built: the Roof outline editor, the Electrical tab, the UI check; the two trials (`sketch.js`, `route.js`, each with a test for node). Not part of the app: the build takes only `www/`. |
 | `www/js/arka.js`, `www/js/config.js` | 6.0: the login, the leads, the outbox to Arka, Plans in Arka, Linked lead; 6.2: plans restored from the folder settled with Arka; `config.js` is Arka's address, empty in the repository, written by `tools/build.mjs` from the secrets. |
 | `www/js/picture.js`, `tools.js`, `ui.js`, `store.js`, `main.js`, `v4/` | Map picture and Trace, measuring, sheets and number pad (6.4.1: `signed`, a +/− key for a number below zero), storage, start-up and demo links, old plan reader. |
 | `android/` | A small Android app showing `www/` with camera, file picker, sharing (`RoofNative.shareFile`; 6.2: `shareFiles` for several files, `openShared`). 6.2: `VideoMaker.java` (frames to MP4), `BackupFolder.java` (Documents/SuryaX), the permissions for the folder in the manifest. 6.4: `SoundTrack.java` (PCM to AAC, then the picture and the sound into one MP4). No libraries. Label under the icon: "SuryaX". Application id `in.stgreenenergy.roofplanner` (kept: a new id would install as a second app). |
@@ -1152,6 +1158,7 @@ the PDF (6.6.0; the app's Generation sheet keeps its name).
 | 9 Dec, 04:10 | His answers to the proposal of 22:15: "Our house fixed against a finger: yes or no? make a switch in the settings for this by default house doesn't move": App settings, Buildings, House position, Locked by default. "if i wanna put like the mobile tower or the things how do i measure it is how much distance ?? let's do that one in meters by default these big distances right?": the distance of a thing around the house in metres, with its direction (Claude's addition: two numbers fix where it stands; answered how to measure: a tape or a laser, Google Maps' Measure distance, the phone's compass). "lets keep the panel model same": one panel model for the system. "let's do the 2k.w thing in 6.6", "we will do this cable route thing after 6.6", "first start working on 6.5 then in 6.6 add the 2k.w thing with annual shade analysis and for 6.7 we will work on the calbe router thing. right now code 6.5": 6.5.0 built (section 4). |
 | 9 Dec, 09:39 | He quoted the measuring table of the reply on 6.5: "put this in the guid properly and also where to stand on the roof in the middle of front or like where make proper guide for this and to count distance in any direction": How to use, Measuring around the house, with a drawing; stand in the middle of the roof (the direction is counted from there, Claude's answer to "middle of front or like where"); any direction: the distance is the shortest gap from our wall or corner to the nearest side, and the app counts it so (Claude's choice: what a tape and Google Maps give; 6.5 counted to the middle). "now start building 6.6": the annual shade analysis and the 2 kW set (the 2 kW set off by default until ASK confirms its purlin: Claude's choice, structural). "idk where you are putting this but use proper terms just saying "columns 300 mm longer than standard"": the column heights as a specification in mm on the PDF ("Column height 1,800 mm (front) and 2,400 mm (back)"), and on the table's card "This table: +150 mm", "System: +150 mm". 6.6.0 built. |
 | 9 Dec, 10:26 | "i think we should have separate page for shade analysis lets not squeeze the shade photo page": 6.6.1, the analysis on a page of its own after Sun and shade, the plans of 21 December full size again with their numbers; the Generation page of 6.6.0 is gone. Claude's additions: the design checks that do not fit under the numbers go to the approval page (or the analysis page), as no check fitted any more; with the analysis Not shown, no year in the PDF at all. |
+| 9 Dec, 14:01 | To "Has ASK confirmed the single 2,320 mm purlin span for the 2 kW set?": "no it's not confirmed yet": the 2 kW set stays Not offered. Then two things to propose, "don't code yet propose me the best robust smart solution for these ... how youll implement it note that too for yourself": (1) "the drawing on phone the outlining im just confused doing it can we build more robust system which is smarter for that and also i wanna put the degree of the house first coz he will draw on paper so he will have the degree already ... make it more robust like anything or anyhow with the ease"; (2) "propose the design or process of putting wires and inverter how will it look and in which system we should do it like after making the whole design ? and how robust it will be using it after which step? and how will be seeing inverter?? ... some screen also"; and "also run a test for ui/ux if you find any robust improvment we can do after these 2 things". Answered with `docs/outline-electrical-solution.md`, 13 pictures on the design canvas and two prototypes (section 12, "Proposed on 9 Dec (14:01)"). Nothing built; his answers to the eight questions of its section 6 are awaited. |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -1432,6 +1439,7 @@ the PDF (6.6.0; the app's Generation sheet keeps its name).
     of 2,320, the hole at both ends on the rafter line, the supply and the price. Until then a 2 kW system
     stands on the 3 kW set with 4 panels (the app's choice today). 6.6: built as data and **not offered**
     until App settings, Panels and structure, 2 kW set, says Offered (Claude's default; open point 95).
+    9 Dec (14:01), Bharat: "no it's not confirmed yet". Still open with ASK.
 81. **Placement of things, checked on 8 Dec** (the sample site in a phone-size browser, real touches;
     scripts outside the repository). Right: a tank slid from the mumty down to the roof; a thing added with
     the view on the roof or on the mumty's top; our table slid onto or into the mumty is refused with the
@@ -1516,7 +1524,8 @@ the PDF (6.6.0; the app's Generation sheet keeps its name).
     middle frame, and ASK has not confirmed it (open point 80). App settings, Panels and structure, 2 kW set,
     Offered: new plans then have it (a plan keeps the kit it was made with, as always); the app takes it by
     itself only for a system it carries whole (2 kW: 4 panels of 550 to 620 W), never joins it, and every
-    table can be changed to it on its card. Whether Bharat had ASK's answer when he said "6.6" is not known.
+    table can be changed to it on its card. 9 Dec (14:01): he has no answer from ASK yet ("no it's not
+    confirmed yet"), so the setting stays Not offered and nobody should switch it on for a client's plan.
 96. (6.6) The distance of a thing round the house is now the gap to its nearest side: a plan made in 6.5
     keeps every thing where it stands, only the number on its card changes (a tower 12.2 m to its middle
     reads its gap, a few metres less for a wide base). A tower's base is its outline (the base width); for a
@@ -1540,7 +1549,56 @@ the PDF (6.6.0; the app's Generation sheet keeps its name).
     row): Claude's reading of the setting's "The shade of 21 December only". The video and the message
     still say the year.
 
+102. (9 Dec, proposal A, not built) Roof outline: the tape check spreads a difference up to 50 mm without a
+    question (Claude's number); the compass reading is taken at the front wall looking out at the gate (as his
+    team reads it); Draw and Shape go once the editor is in (his word awaited). The sketch straightener was
+    tried only on strokes from a model of a shaky hand written for the trial (99.9% right for an ordinary
+    hand, 97.2% for a rougher one, nine shapes, 1,500 strokes each): not on fingers on a phone.
+103. (9 Dec, proposal B, not built) Electrical: every number is Claude's until he answers: the inverter and
+    the meter 1,500 above the floor; cable to order = route + 10% slack + 1 m at each end, rounded up; DC as
+    two runs for one string; conduit = DC route + AC route; three earthing pits (structure, inverter,
+    lightning arrester), after UPNEDA's vendor primer for 3 kW read on 9 Dec; amber above 1 hour of direct sun
+    on the inverter; the inverter between 1,000 and 1,800 above the floor. The included cable and the rate
+    for an extra metre are not known here. Inverter sizes are from datasheets found on the web (Sungrow
+    SG3.0RS, Deye SUN-3K-G04). The route prototype takes a rectangular house and boxes on the roof only; the
+    figures of the sample site (DC 28 m, AC 27 m, earthing 44 m, arrester 29 m, conduit 33 m) are its own.
+    Nothing inside a house is modelled: a way down the stairs is a typed length.
+104. (9 Dec) The UI check found, on 24 screens at three phone sizes, nothing running off the screen and no
+    page error, and nine points to improve (the solution paper, section 4): the Solar tray holds about three
+    screens (Auto layout below the fold on every size tried); small grey text at 2.8 to 3.1 to 1 contrast; the
+    units tile on three lines at 360 px; touch targets of 32 to 34 px (Close, the sun chip, the pill); the Sun
+    tab's results under its switches; Project details one long form with Save at its end; New plan's Start
+    below the fold; cut text on the top bar and on the plan menu's Design PDF tile; Draw left without a
+    question. None is fixed. Which phones the executives use is not known.
+105. (9 Dec) On 9 Dec (04:10) he named the cable route for 6.7. The paper proposes 6.7.0 Roof outline with the
+    small UI points, 6.8.0 and 6.9.0 Electrical in two parts: his word decides.
+106. (9 Dec) "Client" or "customer" on the design PDF: his own papers say client (he said so of the PO); the
+    PDF says customer in places. Asked, not changed.
+
 ## 12. Not built yet, in the order planned
+
+**Proposed on 9 Dec (14:01), waiting for his answers** (`docs/outline-electrical-solution.md`; the pictures on
+the design canvas, page "Outline and Electrical, 9 Dec"; nothing in `www/` changed):
+
+- **A. Roof outline** (one build). New plan takes the compass reading first (degrees typed, the phone's
+  compass, or eight chips), then the floors, then the roof outline (Rectangle, Other shape, Map picture). One
+  editor for every outline in place of Draw and Shape: a flat paper with the front at the foot; step 1 the
+  shape (Rectangle, L, U, T, a finger sketch straightened by the app, drag a wall, Add step, Slanted, Turn,
+  Flip); step 2 the wall lengths in any order, the walls the app can work out shown in gold (n − 2 typed
+  lengths fix a right-angled outline); a tape check that names the walls and offers one tap to measure one
+  again or to say a corner is not square (then one diagonal). New: `www/js/outline.js`, `fromStroke` and
+  `ortho` in `engine/shapefit.js`; gone: `draw.js`, the shape mode. The plan's data does not change.
+- **B. Electrical** (two builds). A fifth tab after Sun. Parts placed on the model: the inverter with its DCDB
+  and ACDB on a wall, the meter, the earthing pits, the lightning arrester. Every cable route is worked out
+  from the model (square to the walls on the roof, over the parapet, down a free wall, or through the duct;
+  inside the house a typed length) and worked out again when a table or a part moves; lengths with slack;
+  the direct sun on the inverter from the shade engine; Other positions compared in metres; a PDF page
+  Electrical layout; page 2's inverter location and cable table filled; summary keys for Arka. New:
+  `engine/route.js`, `elecui.js`, `plan.elec`.
+- **The UI points** of open point 104, with A.
+- The questions he has to answer are in the paper's section 6 (the order; Draw and Shape removed; where the
+  inverter goes and how high; how cable is counted, what is included and the rate; the pits and the
+  arrester; a conduit on the front of the house; the phones in use; client or customer).
 
 **Next: his test of 6.6.1 and 6.6.0 on the phone** (section 4): the Sun tab's Annual shade analysis (the
 row, the sheet, a tap on a thing), the PDF's page 10 (full pictures) and page 11 (the analysis), page 1's
@@ -1553,8 +1611,8 @@ panels and column height, a table that does not fit and its two ways out, a pane
 another, the question before a new layout, a slide against a wall and onto a top, the locked house. Open:
 Add table by the sunniest free place, not the biggest (open point 88), asked on 9 Dec.
 
-**6.7: the cable route and the inverter position** on the model (DC, AC, earthing and conduit lengths
-measured, the extra cable cost; open point 86).
+**The cable route and the inverter position** on the model (he named it for 6.7 on 9 Dec, 04:10): now
+proposal B above, with the order of the builds open (open point 105).
 
 **Then: his test of 6.4.1 and 6.4.0 on the phone**: the heights (Solar, Structure: Column lengths, panel
 height; the table card; page 8 and page 9), the Column height adjustment in App settings and in a plan
