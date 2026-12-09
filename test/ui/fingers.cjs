@@ -1335,6 +1335,8 @@ async function rest(T) {
   const shareRows = await p.locator('.kv .k').evaluateAll((l) => l.map((e) => e.firstChild.textContent));
   ok('the plan has Project details and no settings of the app', shareRows.includes('Project details') && !shareRows.some((t) => /settings/i.test(t)), shareRows);
   await p.locator('#btnMore').click(); await wait(400);
+  // the menu reads the plan's sync first: on a busy build machine it can take more than 400 ms to open
+  await p.waitForSelector('.sheet.in [data-m="delete"]', { timeout: 15000 }).catch(() => null);
   const pm = await p.locator('.sheet.in button').allTextContents();
   ok('the plan menu has no settings of the app either', pm.length > 3 && !pm.some((t) => /settings/i.test(t)), pm);
   await p.evaluate(() => RoofApp.back()); await wait(300);
@@ -1761,7 +1763,8 @@ async function phone(T) {
   await p.evaluate(() => { RP.video.quick = true; RP.app.setTab('share'); }); await wait(400);
   const before = await view();
   await tile();
-  await p.waitForSelector('[data-video=ready]', { timeout: 180000 }); await wait(400);
+  // the first video of a run: on the build machine (no graphics card) it has taken more than three minutes
+  await p.waitForSelector('[data-video=ready]', { timeout: 360000 }); await wait(400);
   let f = await F();
   ok('the Video tile makes the video: 720 by 960, 24 frames a second', f.starts.length === 1 && f.starts[0].join() === 'Divesh-Gupta-solar-design.mp4,720,960,24' && f.ended === 1, f.starts);
   const made = await p.evaluate(async () => RP.store.get('video.' + RP.app.state.plan.id));
