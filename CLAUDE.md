@@ -11,7 +11,7 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.6.0** (9 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.6.1** (9 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
 to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
@@ -56,7 +56,10 @@ section 7): the **annual shade analysis** (every day of the year, every 10 minut
 tab's sheet, the PDF's shade page with a Generation page after it, page 1, the video's last card, the
 message); the **2 kW set** in the hot dip kit, offered only by a setting until ASK confirms its purlin;
 **Measuring around the house** in How to use, with the distance now the gap from our house to the
-nearest side of the thing; the column heights as a specification in mm. What comes after is in section 12.
+nearest side of the thing; the column heights as a specification in mm. **6.6.1** (his message of 10:26,
+"we should have separate page for shade analysis lets not squeeze the shade photo page"): the analysis has a
+page of its own after Sun and shade, which is back to its full pictures with its numbers; design checks
+that do not fit on it go to the approval page (section 7). What comes after is in section 12.
 
 ## 1. What it is
 
@@ -133,7 +136,7 @@ English only, plain and short.
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
 node --test test/*.test.js      # engine tests (91)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (294 checks)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (295 checks)
 node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 build65 build66 rest picture late arka phone
 ```
 
@@ -179,6 +182,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.6.1, build 116 | **His message of 9 Dec, 10:26** ("we should have separate page for shade analysis lets not squeeze the shade photo page"): page 10, Sun and shade, has its three plans of 21 December at full size again (420 tall, as before 6.6) with the numbers, the months and the note; page 11, **Annual shade analysis**, has the analysis alone (a larger chart, more rows for the objects); the Generation page of 6.6.0 is gone (12 pages, 11 without the approval page). **Design checks** that do not fit under the numbers go to the Notes and approval page, before the approval ("Design checks, continued" when some were printed on page 10), or to the end of the analysis page when the approval page is not in the PDF; with neither page, the heading counts what is printed ("Design checks, 1 of 4"). With the analysis Not shown, the PDF has no year at all (no line on page 1, no Days with shade row). |
 | 6.6.0, build 115 | **The annual shade analysis** (his question of 8 Dec, 22:15: "on which days it's getting the shade"): every day of the year, every 10 minutes, every panel, the thing that shades it named (`SH.yearShade`); the Sun tab's row and sheet **Annual shade analysis** (one statement, the months by the hours of the day, each object with its period, time of day, panels and longest a day; a tap sets the Sun tab to its worst day and hour); the PDF's shade page carries it and a page **Generation** follows (12 pages; App settings, Design PDF and video, Annual shade analysis); page 1, the video's last card and the message say the shade over the year; the sentence "If the panels are clear on this day they are clear all year" is gone. **The 2 kW set** (one bay of the 4 kW set, hot dip) as data, offered only when App settings say so (ASK is to confirm its purlin), alone and never joined. **Measuring around the house** (9 Dec, 09:39): a page of How to use with a drawing (where to stand, the distance from a wall or a corner); the distance of a thing round the house is now the shortest gap from our house to its nearest side, as a tape or Google Maps measures it; the phone's compass with its own title. **Column heights** stated in mm: "Column height 1,800 mm (front) and 2,400 mm (back)" on pages 1, 2 and 8; on a table's card "This table: +150 mm" or "System: +150 mm". Page 2's long values take a second line. |
 | 6.5.0, build 114 | **The system and its tables** (his choices of 9 Dec, 04:10): the Solar tab lists the tables right under the numbers ("This system: 2 tables · manual layout"; a tile each with its set and panels) and **Add table** (a tile), which puts a table in free space on the roof in view: the set that covers the panels still missing, else the smallest, facing as the tables there (`addKitTable`, `layout.fitsHere`); the panels number is amber when what is placed is not what the size needs, and a check says so. The card of a kit table: **Structure set** (3, 4, 5 kW, **Join two sets**), **Panels** ("5 on 6 places", Add or remove), **Column height** (this table's own, else the system's; Standard is 1,800 and 2,400; "Same as the system"), Panel height, Faces, Blocks to wall, **Columns and civil blocks** (the civil block's height there now); a table that does not fit says why in mm with **Increase column height by N mm** (`SO.raiseToFit`) and **Move to free space**; Add or remove panels works on all our tables at once ("10 of 11 panels placed"), so a panel goes from one table to another; a system size, a panel, a set combination or Auto layout on a manual layout **asks first** (Auto layout, or Keep the manual layout). **One placement rule**: two solid things never share the same space (`PL.clash`): a slide stops against a wall or a thing and goes along it, a thing pointed at a top goes up onto it where the finger points, ground things stop at walls, a thing added goes on free space (`PL.freeSpot`), what still overlaps is red and named ("The AC overlaps the mumty. Move it clear."). **The house locked** (App settings, Buildings, House position; locked by default): a finger on it moves the view. **Things around the house** by **Distance from our house** (metres, typed in metres) and **Direction from our house** (compass, the phone's compass, or degrees). PDF: the column heights in words, per table when they differ (pages 1, 2, 8, 9). |
 | 6.4.1, build 113 | **His message of 8 Dec, 13:37** ("let us decrease a little bit height also if we wanna ... by default no increase no decrease"): the **Column height adjustment** (was Extra column height) makes both columns longer or shorter, from 600 shorter to 3,000 longer, None by default; its pad has six chips on one line (−300, −150, None, +150, +300, +600, the value marked) and a **+/−** key (`signed` on the number pad); page 2's structure line and page 8's caption say "shorter" too. Page 8 otherwise unchanged ("nahh it's fine the page 8"). |
@@ -656,7 +660,7 @@ Shravan Chaudhary". `RP.share.settings(part)` opens one part directly.
 | Part | What is in it |
 |---|---|
 | **Company** | **Logo** (Change logo: a picture from the phone, made a PNG of at most 900 × 360 and kept in the settings; Use the ST Green logo goes back), company name, phone numbers, website. The logo heads every PDF page and Home; the phones and website print at the foot of page 1. |
-| **Design PDF and video** (6.4: was Design PDF) | **Additional notes** (the company's standing points, numbered under Additional Note on page 2: one box a point, Add a point, remove with x, Save; empty boxes are dropped and spaces tidied); **Notes and approval page**: Last page of the PDF (default), Separate PDF (its own PDF, to print and sign), Not included (10 pages; the plan's notes and what the customer will arrange then print on page 2); **Generation month by month** (6.3.2: Shown, the default, or Not shown: the bars of page 10; `S.pdfGen`); **Measurement tolerance** (6.3.2: ±200, ±300 the default, ±400, ±500 mm or Not printed: the line of page 5; `S.tolerance`); **Annual shade analysis** (6.6: Shown, the default, or Not shown: the chart and the table by object on the Sun and shade page, then a Generation page; `S.pdfYear`); **Video music** (6.4: Brand New Beginning · Öman, the default, or No music; `S.videoMusic`, `'bnb'` or `'none'`). |
+| **Design PDF and video** (6.4: was Design PDF) | **Additional notes** (the company's standing points, numbered under Additional Note on page 2: one box a point, Add a point, remove with x, Save; empty boxes are dropped and spaces tidied); **Notes and approval page**: Last page of the PDF (default), Separate PDF (its own PDF, to print and sign), Not included (10 pages; the plan's notes and what the customer will arrange then print on page 2); **Generation month by month** (6.3.2: Shown, the default, or Not shown: the bars of page 10; `S.pdfGen`); **Measurement tolerance** (6.3.2: ±200, ±300 the default, ±400, ±500 mm or Not printed: the line of page 5; `S.tolerance`); **Annual shade analysis** (6.6: Shown, the default, or Not shown; 6.6.1: Shown is a page of its own after Sun and shade, Not shown leaves the year out of the PDF, page 1's line and the Days with shade row too; `S.pdfYear`); **Video music** (6.4: Brand New Beginning · Öman, the default, or No music; `S.videoMusic`, `'bnb'` or `'none'`). |
 | **Panels and structure** | Panel models (makes, wattages, sizes; the default panel), Structure kit, **2 kW set** (6.6: Not offered, the default, or Offered: the set in the hot dip kit of new plans; `RP.kitui.twoOffered`, `twoSheet`: '2x2' in `S.kit.sets.hdg.sizes`), Default structure, Civil block (cast round the foot of each column), **Column height adjustment** (6.4 as Extra column height; 6.4.1: longer or shorter, None by default, chips −300 to +600, typed −600 to +3,000, the +/− key; for new plans, `S.structure.extra`). |
 | **Placing the panels** | **Empty places on a set**: Middle of the front row (default), Middle of the back row, End with less sun; Wall gap 300, Clearance around objects 300, Clearance above objects and walls 150, Side clearance of the steel 50. |
 | **Buildings** | Floor height 3,200 (6.3.2: for new plans; a plan keeps its own, Build, Floor height), parapet 900 × 150, **House position** (6.5: Locked, the default, or Can be moved; `S.lockHouse`). |
@@ -867,15 +871,17 @@ in `check` and `checkKit`; `theirSpace`); Auto layout and Fit check pass them to
 ## 7. The design document (`www/js/doc.js`)
 
 Modelled on SolarSquare's 3D design document in what it shows, in our own design. A4 upright, 11 pages
-(10 when the approval page is left out or made a separate PDF); 6.6: 12 (11) with the annual shade analysis,
-the Generation page after the shade page:
+(10 when the approval page is left out or made a separate PDF); 6.6.1: 12 (11) with the annual shade
+analysis on a page of its own after the shade page (6.6.0 had it on the shade page and a Generation page
+after it):
 
 1. **Design summary**: 3D picture, customer, address, the ST Green ID (6.0: the lead code; else as typed), date, Prepared by
    (the plan's executive), six tiles (system size, panels, tilt and facing, sun score, units a year*, panel height;
    6.3.1: the asterisk on the label only),
    structure (6.6: wrapped, with its column heights), the shade over the year in one line with a dot (6.6:
    "Shade between 9 am and 3 pm for about 3 months a year: early November to early February", green "No
-   shade between 9 am and 3 pm on any day of the year"), the estimate note. Above the footer rule the **one credit line** of the document: on the
+   shade between 9 am and 3 pm on any day of the year"; 6.6.1: only when the analysis is printed), the
+   estimate note. Above the footer rule the **one credit line** of the document: on the
    left the app's icon (36 px), "SuryaX" and "Solar Roof Planner"; on the right "Developed by Shravan
    Chaudhary".
 2. **Project details**, as SolarSquare's page (5.5: "the table like them exactly"): tables boxed in black
@@ -928,22 +934,19 @@ the Generation page after the shade page:
    mm (back)", `columnsText`, `colHeights`). Page 8's caption gives "Column height ... (front) and ...
    (back)" when the columns are adjusted, and the other tables' column heights and panel heights when they
    differ from the table drawn.
-10. **Sun and shade** (true plans of 21 December at 9, 12 and 3, no worker; sun score; units* with the full
-    note; design checks, without the shade line already in the table above them). 6.6: the caption "21
-    December has the longest shadows of the year: the shade of this day is checked on every plan." in place
-    of "If the panels are clear on this day they are clear all year" (not true: the worked example's tower
-    shades in spring and autumn and not in December). With the **annual shade analysis** (App settings,
-    Design PDF and video; shown by default; `marks.year`): the plans 300 tall, then the analysis
-    (`yearBlock`): the statement with its dot and its periods as early, mid or late in a month, the chart
-    (`yearChart`, the same drawing as the app's sheet), "Shade between 9 am and 3 pm, by object" (`yearTable`:
-    Object, Period of the year with one period a line, Time of day, Panels, Longest a day; the rows that fit,
-    then "And N more, each with less shade."), "Possible shade: Neighbour 1, if it is 500 mm taller than set,
-    ... Its height is to be measured.", and the note (every day, every 10 minutes; half the direct sun on
-    any part; 300 mm of height moves a period by a few days). The numbers, the months and the design checks
-    then follow on page 11, **Generation** (`genPage`, `shadeNumbers`): the table Sun and shade (Sun score,
-    Panels with shade on 21 December, 6.6: Days with shade in a year, Generation lost to shade in a year*),
-    the months, the note, the checks. 12 pages in all (11 without the approval page). Without the analysis
-    page 10 is as before and there is no Generation page. 6.3.2: **Generation,
+10. **Sun and shade** (true plans of 21 December at 9, 12 and 3, 420 tall, no worker; sun score; units* with
+    the full note; design checks, without the shade line already in the table above them). 6.6: the caption
+    "21 December has the longest shadows of the year: the shade of this day is checked on every plan." in
+    place of "If the panels are clear on this day they are clear all year" (not true: the worked example's
+    tower shades in spring and autumn and not in December). The table Sun and shade: Sun score, Panels with
+    shade on 21 December, 6.6: Days with shade in a year (when the analysis is printed), Generation lost to
+    shade in a year*. 6.6.1 (Bharat, 9 Dec 10:26: "lets not squeeze the shade photo page"): the plans are
+    always full size (6.6.0 made them 300 tall to fit the analysis under them). **Design checks**
+    (`checksOf`, six at most, `checksBlock`): the heading and as many as fit above the foot; the rest go
+    to the Notes and approval page before the approval, "Design checks, continued" when some were printed
+    here (`x.carry`, the context the pages of one build share), else to the end of the analysis page when
+    the approval page is not in this PDF, else the heading counts them ("Design checks, 1 of 4"). With the
+    months and four rows, no check fits on this page: they are on page 12. 6.3.2: **Generation,
     month by month*** (App settings, Design PDF, Generation month by month: shown by default; Bharat, 8 Dec:
     "keep it optional"): the twelve months as bars with their units, then Units a year*, Units a day*
     (lowest month to best month), Best months · lowest months (`generation()`, `marks.months`); not shown,
@@ -951,9 +954,17 @@ the Generation page after the shade page:
     year, spread over the months, then corrected for the tilt and facing of the panels and the shade found
     on this roof. ..." (`D.estimate`; the short form on page 1 and the video, the months form without the
     sun score in the app's Generation sheet).
-11. **Notes and approval**: the plan's notes, what the customer will arrange, and two plain boxes to sign
-    with the name in bold under each, "Design done by" and "Client signature" (as on SolarSquare's site
-    form). No names or credit printed in them.
+11. **Annual shade analysis** (6.6.1, a page of its own, `yearPage`, `yearBlock`; App settings, Design PDF and
+    video, Annual shade analysis, shown by default; `marks.year`): the statement with its dot and its periods
+    as early, mid or late in a month, the chart (`yearChart`, the same drawing as the app's sheet, larger
+    here), "Shade between 9 am and 3 pm, by object" (`yearTable`: Object, Period of the year with one period
+    a line, Time of day, Panels, Longest a day; the rows that fit, then "And N more, each with less
+    shade."), "Possible shade: Neighbour 1, if it is 500 mm taller than set, ... Its height is to be
+    measured.", and the note (every day, every 10 minutes; half the direct sun on any part; 300 mm of height
+    moves a period by a few days). The page's title names it: no heading of its own. Not shown: no page.
+12. **Notes and approval**: the plan's notes, what the customer will arrange, (6.6.1) the design checks
+    that did not fit on page 10, and two plain boxes to sign with the name in bold under each, "Design done
+    by" and "Client signature" (as on SolarSquare's site form). No names or credit printed in them.
 
 Every page: the company's logo (the S7 ST Green logo, or the one of App settings, Company) at the head left, the page title at the right, a green rule. At the
 foot: page 1 the website and the phones, the other pages the customer's name; "Page n of N" on the right.
@@ -1056,7 +1067,9 @@ shade in a year, Generation lost to shade in a year*, "Some shade 9 am to 3 pm: 
 around the house, On site, "Stand here: the middle of the roof", How to measure, "Direction of the mobile
 tower", 2 kW set, Offered, Not offered; not "columns 300 mm longer than standard" (his word, 9 Dec: "use proper
 terms"), "+150 mm, this table", "+150 mm, as the system", "If the panels are clear on this day they are clear
-all year", "From the outside of our wall to the middle of the tower".
+all year", "From the outside of our wall to the middle of the tower". 6.6.1: Annual shade analysis (a page of
+the PDF), Design checks, "Design checks, continued", "Design checks, 1 of 4"; not Generation as a page of
+the PDF (6.6.0; the app's Generation sheet keeps its name).
 
 ## 10. Decisions
 
@@ -1138,6 +1151,7 @@ all year", "From the outside of our wall to the middle of the tower".
 | 8 Dec, 22:56 | "by default keep our pre fabricated structure height 1800 and 2400 or whatever it was in pi is that the plan right?? and can we do that 2k.w site from the small purlin or not?": yes to the first (the kit's columns, 1,800 and 2,400 as on ASK's drawing, are the default of the system and of every table, as since 6.4.1; a table differs only when it is changed on its card; the app never lengthens a column by itself). The 2 kW set: yes by its dimensions, but ASK is to confirm the purlin as a single span first (open point 80); until then a 2 kW system stands on the 3 kW set with 4 panels, as the app does today. |
 | 9 Dec, 04:10 | His answers to the proposal of 22:15: "Our house fixed against a finger: yes or no? make a switch in the settings for this by default house doesn't move": App settings, Buildings, House position, Locked by default. "if i wanna put like the mobile tower or the things how do i measure it is how much distance ?? let's do that one in meters by default these big distances right?": the distance of a thing around the house in metres, with its direction (Claude's addition: two numbers fix where it stands; answered how to measure: a tape or a laser, Google Maps' Measure distance, the phone's compass). "lets keep the panel model same": one panel model for the system. "let's do the 2k.w thing in 6.6", "we will do this cable route thing after 6.6", "first start working on 6.5 then in 6.6 add the 2k.w thing with annual shade analysis and for 6.7 we will work on the calbe router thing. right now code 6.5": 6.5.0 built (section 4). |
 | 9 Dec, 09:39 | He quoted the measuring table of the reply on 6.5: "put this in the guid properly and also where to stand on the roof in the middle of front or like where make proper guide for this and to count distance in any direction": How to use, Measuring around the house, with a drawing; stand in the middle of the roof (the direction is counted from there, Claude's answer to "middle of front or like where"); any direction: the distance is the shortest gap from our wall or corner to the nearest side, and the app counts it so (Claude's choice: what a tape and Google Maps give; 6.5 counted to the middle). "now start building 6.6": the annual shade analysis and the 2 kW set (the 2 kW set off by default until ASK confirms its purlin: Claude's choice, structural). "idk where you are putting this but use proper terms just saying "columns 300 mm longer than standard"": the column heights as a specification in mm on the PDF ("Column height 1,800 mm (front) and 2,400 mm (back)"), and on the table's card "This table: +150 mm", "System: +150 mm". 6.6.0 built. |
+| 9 Dec, 10:26 | "i think we should have separate page for shade analysis lets not squeeze the shade photo page": 6.6.1, the analysis on a page of its own after Sun and shade, the plans of 21 December full size again with their numbers; the Generation page of 6.6.0 is gone. Claude's additions: the design checks that do not fit under the numbers go to the approval page (or the analysis page), as no check fitted any more; with the analysis Not shown, no year in the PDF at all. |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -1517,11 +1531,20 @@ all year", "From the outside of our wall to the middle of the tower".
 99. (6.6) Page 1's year line and page 2's wrapped structure fit the sample site and the worked examples;
     a two-line address with a two-line shade line leaves about 30 px above the credit line (worked out).
 
+100. (6.6.1) Where the design checks go is Claude's: page 10 while they fit (with the months shown, none
+    fits), then the Notes and approval page before the approval (customer and executive see them before
+    signing), else the end of the analysis page, else the heading counts what is printed. A plan shared with
+    a customer should have no check: they are for the executive to clear first. With the analysis Not shown
+    and the approval page not in the PDF, at most one or two checks print (open: a page for them).
+101. (6.6.1) Analysis Not shown now leaves the year out of the whole PDF (page 1's line, the Days with shade
+    row): Claude's reading of the setting's "The shade of 21 December only". The video and the message
+    still say the year.
+
 ## 12. Not built yet, in the order planned
 
-**Next: his test of 6.6.0 on the phone** (section 4): the Sun tab's Annual shade analysis (the row, the
-sheet, a tap on a thing), the PDF's shade page and the Generation page, page 1's line, the video's last
-card (made again once), the message; How to use, Measuring around the house, on a real roof (where to stand,
+**Next: his test of 6.6.1 and 6.6.0 on the phone** (section 4): the Sun tab's Annual shade analysis (the
+row, the sheet, a tap on a thing), the PDF's page 10 (full pictures) and page 11 (the analysis), page 1's
+line, the video's last card (made again once), the message; How to use, Measuring around the house, on a real roof (where to stand,
 a tape, Google Maps); a tower's distance now to its nearest side; the column heights on pages 1, 2 and 8;
 the 2 kW set (App settings, Panels and structure, Offered, then a new plan of 2 kW) once ASK confirms it.
 
@@ -1747,3 +1770,7 @@ SuryaX folder in 6.2. Nothing of that plan is left.
   (`low` in `doc.js`).
 - (6.6) How to use has a row under On site (`data-guide="measure"`) before the worked examples: the flow
   `more` counts the examples as `.sheet .kv:not([data-guide])`.
+- (6.6.1) The pages of one build share `x` (`D.build`) and are drawn in order: page 10 leaves the design
+  checks it cannot hold in `x.carry` for a later page. Their heights are measured first (`checkH`,
+  `linesOf`), so the analysis page keeps room for them (`yearBlock`'s `room`). `marks.end` is where a next
+  line would start: up to one line past `BOT`.

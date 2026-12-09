@@ -428,14 +428,14 @@ async function more(T) {
   await p.locator('.tile', { hasText: 'Design PDF' }).click();
   await p.waitForFunction(() => { const b = document.querySelector('.docv-foot .bt.f'); return b && !b.disabled; }, null, { timeout: 60000 });
   const pages = await p.locator('.docv-page img').count();
-  ok('the preview shows all twelve pages before anything is sent (6.6: Generation after the annual shade analysis)', pages === 12 && /12 pages/.test(await p.locator('.docv-note').innerText()), pages);
+  ok('the preview shows all twelve pages before anything is sent (6.6.1: the annual shade analysis on a page of its own)', pages === 12 && /12 pages/.test(await p.locator('.docv-note').innerText()), pages);
   const pdf = await p.evaluate(async () => {
     const pages = await RP.doc.build(), bytes = await RP.doc.pdf(pages, 'Test');
     let head = '', tail = ''; for (let i = 0; i < 8; i++) head += String.fromCharCode(bytes[i]); for (let i = bytes.length - 6; i < bytes.length; i++) tail += String.fromCharCode(bytes[i]);
     return { n: pages.length, small: Math.min(...pages.map((q) => q.blob.size)), size: bytes.length, head, tail, titles: pages.map((q) => q.title), logo: pages.filter((q) => q.marks && q.marks.logo).length, credit: pages.filter((q) => q.marks && q.marks.credit).map((q) => q.n), side: (pages.find((q) => q.title === 'Side view') || {}).marks };
   });
   ok('the PDF holds twelve pages, each a picture', pdf.n === 12 && pdf.small > 15000 && pdf.head === '%PDF-1.4' && /%%EOF/.test(pdf.tail) && pdf.size > 300000, pdf);
-  ok('its pages are the views asked for', ['Project details', 'Top view', '3D views', 'Roof dimensions', 'Shadow objects', 'Structure layout plan', 'Side view', 'Structure colour coding', 'Sun and shade', 'Generation', 'Notes and approval'].every((t) => pdf.titles.includes(t)), pdf.titles);
+  ok('its pages are the views asked for', ['Project details', 'Top view', '3D views', 'Roof dimensions', 'Shadow objects', 'Structure layout plan', 'Side view', 'Structure colour coding', 'Sun and shade', 'Annual shade analysis', 'Notes and approval'].every((t) => pdf.titles.includes(t)), pdf.titles);
   ok('the ST Green logo heads every page', pdf.logo === pdf.n, [pdf.logo, pdf.n]);
   ok('the credit is on page 1 only', JSON.stringify(pdf.credit) === '[1]', pdf.credit);
   ok('the side view: the columns stand on their plates on the roof, the civil block round their foot (6.4)', pdf.side && JSON.stringify(pdf.side.tops) === '[1805,2405]' && pdf.side.block === 300, pdf.side);
@@ -762,16 +762,24 @@ async function build66(T) {
   await p.locator('.sheet.in .kv[data-obj]').first().click(); await wait(900); await calm();
   const v = await p.evaluate(() => ({ day: RP.app.state.plan.view.day, time: RP.app.state.plan.view.time, chip: (document.querySelector('#tray .row .chip.on') || {}).textContent }));
   ok('a tap on the tower: the Sun tab on its worst day and hour, a chip for that day', /^(2|3|4|9|10)-\d+$/.test(v.day) && v.time >= 10.8 && v.time <= 12.7 && /^\d+ (Feb|Mar|Apr|Sep|Oct)$/.test(v.chip || ''), v);
-  // the PDF: the analysis on the shade page, the numbers and the checks on a page of their own
-  const pdf = await p.evaluate(async () => { const l = await RP.doc.build(); return { titles: l.map((q) => q.title), year: !!(l.find((q) => q.title === 'Sun and shade') || {}).marks.year, months: !!(l.find((q) => q.title === 'Generation') || {}).marks.months }; });
-  ok('the PDF: the annual shade analysis on the Sun and shade page, then Generation; 12 pages', pdf.titles.length === 12 && pdf.year && pdf.months && pdf.titles[9] === 'Sun and shade' && pdf.titles[10] === 'Generation', pdf);
+  // the PDF (6.6.1): the shade page as before, with its numbers, then the analysis on a page of its own
+  const pdf = await p.evaluate(async () => { const l = await RP.doc.build(), sh = l.find((q) => q.title === 'Sun and shade') || { marks: {} }, yr = l.find((q) => q.title === 'Annual shade analysis') || { marks: {} }; return { titles: l.map((q) => q.title), year: !!yr.marks.year, months: !!sh.marks.months, shYear: !!sh.marks.year, end: [sh.marks.end, yr.marks.end] }; });
+  ok('the PDF: the Sun and shade page with its numbers, then the Annual shade analysis on a page of its own; 12 pages', pdf.titles.length === 12 && pdf.year && pdf.months && !pdf.shYear && pdf.titles[9] === 'Sun and shade' && pdf.titles[10] === 'Annual shade analysis' && pdf.end.every((e) => e > 600 && e <= 1634 + 34), pdf);
+  // design checks that do not fit under the shade page's numbers go to the end of the analysis page
+  const chk = await p.evaluate(async () => {
+    const res = RP.app.state.res, was = res.issues.slice();
+    for (let i = 1; i <= 6; i++) res.issues.push({ level: 'warn', text: 'Test check ' + i + ': table 2 stands 120 mm past wall 3 of the house, as measured on site.' });
+    const one = async () => { const l = await RP.doc.build(), m = (t) => (l.find((q) => q.title === t) || { marks: {} }).marks; return { sh: m('Sun and shade').checks || 0, yr: m('Annual shade analysis').checks || 0, notes: m('Notes and approval').checks || 0, end: [m('Sun and shade').end, m('Annual shade analysis').end] }; };
+    try { const last = await one(); RP.app.S.approval = 'none'; const none = await one(); return { last, none }; } finally { RP.app.S.approval = 'last'; res.issues.length = 0; was.forEach((q) => res.issues.push(q)); }
+  });
+  ok('design checks that do not fit on the Sun and shade page: before the approval, or at the end of the analysis page without it; every page within its frame', chk.last.sh + chk.last.notes === 6 && chk.last.notes > 0 && !chk.last.yr && chk.none.sh + chk.none.yr === 6 && chk.none.yr > 0 && chk.last.end.concat(chk.none.end).every((e) => e <= 1634 + 34), chk);   // marks.end: where a next line would start
   const sm = await p.evaluate(() => RP.doc.summary(RP.app.state.plan, RP.app.state.res).structure);
   ok('the structure with its column heights in mm, as a specification', /· Column height 1,800 mm \(front\) and 2,400 mm \(back\)$/.test(sm) && !/standard/.test(sm), sm);
   await p.evaluate(() => RP.share.settings('pdf')); await wait(500);
   await p.locator('.sheet.in .kv', { hasText: 'Annual shade analysis' }).click(); await wait(450);
   await p.locator('.sheet .c', { hasText: /^Not shown/ }).last().click(); await wait(700);
   const off = await p.evaluate(async () => { const l = await RP.doc.build(); return { S: RP.app.S.pdfYear, titles: l.map((q) => q.title), months: l.some((q) => q.marks.months) }; });
-  ok('App settings, Design PDF and video, Annual shade analysis, Not shown: 11 pages, the numbers back on the shade page', off.S === false && off.titles.length === 11 && !off.titles.includes('Generation') && off.months, off);
+  ok('App settings, Design PDF and video, Annual shade analysis, Not shown: 11 pages, no analysis page', off.S === false && off.titles.length === 11 && !off.titles.includes('Annual shade analysis') && off.months, off);
   await p.evaluate(() => { RP.app.S.pdfYear = true; RP.app.saveSettings(); RoofApp.back(); }); await wait(400);
   const msg = await p.evaluate(() => RP.report.message(RP.app.state.plan, RP.app.S, RP.app.state.res, RP.app.yearNow()));
   ok('the message for the customer says the shade over the year', /\n• Some shade 9 am to 3 pm, about 3\.5 months a year\n/.test(msg), msg);
@@ -1011,9 +1019,9 @@ async function build632(T) {
   ok('a floor height for this building only, and the Height pad comes back with it', own.fh === 3048 && own.link === 'Floor height 3,048, this building onlyChange' && own.h2.join() === 'Height of the house', own);
   await p.evaluate(() => RoofApp.back()); await wait(300);
   await p.evaluate(() => RP.app.select(null)); await wait(200);
-  // the PDF: the tolerance line on page 5, the months on the Generation page (and not when App settings says so)
-  const pdf = await p.evaluate(async () => { const l = await RP.doc.build(); return { t: l[4].marks.tolerance, m: !!(l.find((q) => q.title === 'Generation') || {}).marks.months }; });
-  ok('page 5 says the tolerance (±300 mm) and the Generation page has the months', pdf.t === 300 && pdf.m, pdf);
+  // the PDF: the tolerance line on page 5, the months on the shade page (and not when App settings says so)
+  const pdf = await p.evaluate(async () => { const l = await RP.doc.build(); return { t: l[4].marks.tolerance, m: !!(l.find((q) => q.title === 'Sun and shade') || {}).marks.months }; });
+  ok('page 5 says the tolerance (±300 mm) and the Sun and shade page has the months', pdf.t === 300 && pdf.m, pdf);
   const pdf2 = await p.evaluate(async () => { RP.app.S.pdfGen = false; RP.app.S.tolerance = 0; const l = await RP.doc.build(); RP.app.S.pdfGen = true; RP.app.S.tolerance = 300; return { t: l[4].marks.tolerance, m: l.some((q) => q.marks.months) }; });
   ok('both can be left out in App settings, Design PDF', !pdf2.t && !pdf2.m, pdf2);
   // the plan's menu: the outputs as tiles, the plan's rows with where they stand, Delete apart

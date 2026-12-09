@@ -758,16 +758,16 @@
     const y = grid(ctx, MX, TOP + 800, w, [{ t: '', w: 0.08 }, { t: 'Member', w: 0.2 }, { t: 'Section and finish', w: 0.42 }, { t: 'Length (mm)', w: 0.3 }], rows.map(([k, n, s, l]) => [{ tag: ' ', fill: SC.CODE[k] }, n, s, l]), { px: 19, rh: 48 });
     caption(ctx, 'Fasteners: SS 304 nuts and bolts. Structure for ' + g.name + ': ' + setLabel(kit, g.size) + '.', y + 44);
   }
-  /* The shade page: the site on 21 December at 9, 12 and 3 (a true plan each), then, 6.6, the annual shade
-     analysis (App settings, Design PDF and video: Annual shade analysis). 21 December has the longest
-     shadows, but not every shadow: a tower to the south shades a roof in spring and autumn, around noon,
-     and is clear in December (Bharat, 8 Dec: "they were getting shade in december but not in march and
-     may"), so the page no longer says that a roof clear on this day is clear all year. Without the
-     analysis the numbers and the checks follow on this page; with it they have a page of their own,
-     Generation. */
+  /* The shade page: the site on 21 December at 9, 12 and 3 (a true plan each), the numbers of the sun and
+     the units, the design checks. 21 December has the longest shadows, but not every shadow: a tower to the
+     south shades a roof in spring and autumn, around noon, and is clear in December (Bharat, 8 Dec: "they
+     were getting shade in december but not in march and may"), so the page no longer says that a roof clear
+     on this day is clear all year. 6.6.1: the annual shade analysis has the next page to itself (Bharat,
+     9 Dec: "we should have separate page for shade analysis lets not squeeze the shade photo page"); App
+     settings, Design PDF and video, Annual shade analysis leaves it out. */
   const yearOn = () => A.S.pdfYear !== false;
   function sunShade(ctx, x) {
-    const { res } = x, w = PW - 2 * MX, cw = (w - 2 * 20) / 3, ph = yearOn() ? 300 : 420;
+    const { res } = x, w = PW - 2 * MX, cw = (w - 2 * 20) / 3, ph = 420;
     [9, 12, 15].forEach((hr, i) => {
       const bx = MX + i * (cw + 20);
       picture(ctx, snapPlan(353, ph, siteBox(res), hr), { x: bx, y: TOP, w: cw, h: ph });
@@ -775,10 +775,39 @@
     });
     let y = TOP + ph + 44;
     y = caption(ctx, '21 December has the longest shadows of the year: the shade of this day is checked on every plan.', y + 26);
-    if (yearOn()) { yearBlock(ctx, x, y + 34); return; }
-    shadeNumbers(ctx, x, y + 10);
+    y = shadeNumbers(ctx, x, y + 10);
+    // the design checks that fit under the numbers; the rest go to the Notes and approval page, before the
+    // approval (or to the end of the analysis page when the approval page is not in this PDF); else they
+    // are counted in one line
+    const to = approval() === 'last' ? notesPage : yearOn() ? yearPage : null;
+    const c = checksBlock(ctx, checksOf(res), y, BOT, { count: !to });
+    y = c.y;
+    marks.checks = c.n;
+    if (c.left.length && to) x.carry = { to, list: c.left, cont: c.n > 0 };
+    marks.end = Math.round(y);
   }
-  /* 6.6: the numbers of the sun and the units, the note they rest on and the design checks, from y */
+  /* 6.6.1: the design checks of a plan (not the shade: it has its own pages), six at most */
+  const checksOf = (res) => res.issues.filter((q) => (q.level === 'warn' || q.level === 'bad') && !(q.ref && q.ref.shade)).slice(0, 6);
+  const checkH = (ctx, q) => { ctx.font = font(400, 21); return linesOf(ctx, '•  ' + q.text, PW - 2 * MX).length * 30 + 4; };
+  /* the heading, then as many checks as end above maxY, from y. o.cont: the heading says "continued";
+     o.count: it says how many of them are printed ("Design checks, 2 of 4"), as no later page has the rest.
+     Returns { y, n (printed), left }. */
+  function checksBlock(ctx, list, y, maxY, o) {
+    o = o || {};
+    const w = PW - 2 * MX, hs = list.map((q) => checkH(ctx, q)), head = 'Design checks' + (o.cont ? ', continued' : '');
+    let n = 0;
+    for (let yy = y + 84; n < list.length && yy + hs[n] - 34 <= maxY; n++) yy += hs[n];
+    if (!list.length) return { y, n: 0, left: list };
+    if (!n) {
+      if (o.count && y + 46 <= maxY) { text(ctx, head + ': ' + list.length, MX, y + 46, { w: 700, px: 24, c: C.greenD }); y += 46; }
+      return { y, n: 0, left: list };
+    }
+    text(ctx, head + (o.count && n < list.length ? ', ' + n + ' of ' + list.length : ''), MX, y + 46, { w: 700, px: 24, c: C.greenD });
+    y += 84;
+    for (let i = 0; i < n; i++) y = wrap(ctx, '•  ' + list[i].text, MX, y, w, 30, { px: 21 }) + 4;
+    return { y, n, left: list.slice(n) };
+  }
+  /* 6.6: the numbers of the sun and the units and the note they rest on, from y */
   function shadeNumbers(ctx, x, y) {
     const { res, S, year } = x, sh = res.shade, w = PW - 2 * MX;
     const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : 'None') : 'Not counted';
@@ -791,13 +820,18 @@
       .concat(sh ? [['Generation lost to shade in a year*', (sh.loss * 100).toFixed(1) + '%']] : [])
       .concat(months ? [] : [['Estimated generation*', res.units != null ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : 'Not counted']]), { split: 0.6 });
     if (months) { y = generation(ctx, res, MX, y + 58, w); marks.months = true; }
-    y = wrap(ctx, estimate(S, true), MX, y + 44, w, 29, { px: 20, c: C.ink2 });
-    const warn = res.issues.filter((q) => (q.level === 'warn' || q.level === 'bad') && !(q.ref && q.ref.shade)).slice(0, 6);
-    if (warn.length) { text(ctx, 'Design checks', MX, y + 46, { w: 700, px: 24, c: C.greenD }); y += 84; for (const q of warn) y = wrap(ctx, '•  ' + q.text, MX, y, w, 30, { px: 21 }) + 4; }
-    return y;
+    return wrap(ctx, estimate(S, true), MX, y + 44, w, 29, { px: 20, c: C.ink2 });
   }
-  /* 6.6: the page after the shade page when the annual analysis is printed */
-  function genPage(ctx, x) { shadeNumbers(ctx, x, TOP + 24); }
+  /* 6.6.1: the page after the shade page, the annual shade analysis alone, then the design checks that did
+     not fit on the shade page when the approval page is not in this PDF */
+  const carried = (x, page) => (x.carry && x.carry.to === page ? x.carry.list : []);
+  function yearPage(ctx, x) {
+    const carry = carried(x, yearPage), room = carry.length ? 84 + carry.reduce((a, q) => a + checkH(ctx, q), 0) : 0;
+    let y = yearBlock(ctx, x, TOP + 40, room);
+    const c = checksBlock(ctx, carry, y, BOT, { cont: x.carry && x.carry.cont, count: true });
+    marks.checks = c.n;
+    marks.end = Math.round(c.y);
+  }
 
   /* ---------- 6.6: the annual shade analysis ---------- */
   /* the colour of a cell of the chart: grey where the sun is low, pale green with no shade, then gold to
@@ -846,24 +880,23 @@
     return yy + px * 0.7;
   }
   D.yearChart = (ctx, y, S, x0, top, w, o) => yearChart(ctx, y, S, x0, top, w, o);
-  /* the analysis on the shade page: the statement, the chart, the table by object, the shade there may be,
-     and what the figures rest on. Periods as early, mid or late in a month: the heights carry a tolerance. */
-  function yearBlock(ctx, x, y) {
+  /* the analysis page: the statement, the chart, the table by object, the shade there may be, and what the
+     figures rest on. Periods as early, mid or late in a month: the heights carry a tolerance. The page's
+     title names it, so the block has no heading of its own. */
+  function yearBlock(ctx, x, y, room) {
     const { S, year } = x, w = PW - 2 * MX;
-    text(ctx, 'Annual shade analysis', MX, y, { w: 700, px: 26, c: C.greenD });
-    if (!year) return caption(ctx, 'Not worked out for this design.', y + 44);
+    if (!year) return caption(ctx, 'Not worked out for this design.', y);
     marks.year = true;
     const t = R.yearText(year, S, true);
-    y += 48;
     ctx.beginPath(); ctx.arc(MX + 9, y - 8, 8, 0, 7); ctx.fillStyle = t.ok ? C.green : C.gold; ctx.fill();
     text(ctx, t.head, MX + 28, y, { w: 700, px: 23, c: t.ok ? C.greenD : '#7A4B00' });
     y = wrap(ctx, t.sub, MX + 28, y + 34, w - 28, 29, { px: 20 });
-    y = yearChart(ctx, year, S, MX, y + 6, w, { px: 18, rowH: 24 });
+    y = yearChart(ctx, year, S, MX, y + 14, w, { px: 20, rowH: 30 });
     // the rows that fit above the note at the foot of the page; the rest counted in one line
-    const lim = BOT - 110;
+    const lim = BOT - 110 - (room || 0);
     if (year.objects.length) {
-      text(ctx, 'Shade between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + ', by object', MX, y + 34, { w: 700, px: 21 });
-      const t2 = yearTable(ctx, MX, y + 50, w, year.objects.map((o) => [o.name, o.periods.map((r) => cap(R.periodText(r, true))), hourText(o.from) + ' to ' + hourText(o.to), o.panels + ' of ' + year.n, R.minText(o.minutes)]), lim - 40);
+      text(ctx, 'Shade between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + ', by object', MX, y + 46, { w: 700, px: 23, c: C.greenD });
+      const t2 = yearTable(ctx, MX, y + 66, w, year.objects.map((o) => [o.name, o.periods.map((r) => cap(R.periodText(r, true))), hourText(o.from) + ' to ' + hourText(o.to), o.panels + ' of ' + year.n, R.minText(o.minutes)]), lim - 40);
       y = t2.y;
       if (t2.n < year.objects.length) y = wrap(ctx, 'And ' + (year.objects.length - t2.n) + ' more, each with less shade.', MX, y + 28, w, 26, { px: 18, c: C.ink2 });
     }
@@ -928,6 +961,13 @@
     };
     block('Notes', [p.site.notes, d.notes].filter((s) => s && s.trim()).join('\n'), 'No notes.');
     block('Before installation, the customer will arrange', d.must, 'Nothing listed.');
+    // 6.6.1: the design checks that did not fit on the shade page, before the approval
+    const carry = carried(x, notesPage);
+    if (carry.length) {
+      const c = checksBlock(ctx, carry, y - 46, BOT - 470, { cont: x.carry.cont, count: true });
+      marks.checks = c.n;
+      y = c.y + 36;
+    }
     y = Math.max(y + 40, BOT - 430);
     text(ctx, 'Approval', MX, y, { w: 700, px: 24, c: C.greenD });
     y = wrap(ctx, 'I have seen this design: the place of the panels, their height and the structure. Work will be done as shown here.', MX, y + 42, w, 32, { px: 22 }) + 22;
@@ -944,10 +984,10 @@
   const PAGES = [
     ['Design summary', cover], ['Project details', details], ['Top view', topView], ['3D views', isoViews], ['Roof dimensions', roofDims],
     ['Shadow objects', shadowObjects], ['Structure layout plan', structurePlan], ['Side view', sideViews],
-    ['Structure colour coding', colourCoding], ['Sun and shade', sunShade], ['Generation', genPage], ['Notes and approval', notesPage],
+    ['Structure colour coding', colourCoding], ['Sun and shade', sunShade], ['Annual shade analysis', yearPage], ['Notes and approval', notesPage],
   ];
-  // 6.6: the Generation page follows the shade page when the annual shade analysis is printed
-  const pagesFor = () => PAGES.filter((q) => (q[1] !== notesPage || approval() === 'last') && (q[1] !== genPage || yearOn()));
+  // 6.6.1: the annual shade analysis has a page of its own after the shade page, when App settings print it
+  const pagesFor = () => PAGES.filter((q) => (q[1] !== notesPage || approval() === 'last') && (q[1] !== yearPage || yearOn()));
   D.pageNames = () => pagesFor().map((q) => q[0]);
 
   /* Draws every page; onPage({ n, N, title, blob, url, marks }) as each is ready. Resolves to the
@@ -959,10 +999,10 @@
     const list = o.sheet ? PAGES.filter((q) => q[1] === notesPage) : pagesFor(), with3d = !o.sheet;
     if (with3d) { A.select(null); A.setMode(null); }
     if (with3d && !st.res.shade) { try { R.shadeOf(p, A.S, st.res); } catch (e) { /* the pages say "not counted" */ } }
-    // 6.6: the annual shade analysis (page 1, the shade page, the Generation page)
-    let year = with3d ? await A.year() : null;
+    // 6.6: the annual shade analysis (page 1, the shade page, the analysis page)
+    let year = with3d && yearOn() ? await A.year() : null;
     // while the panels are still being placed there is nothing to work out yet: wait for them (10 s at most)
-    for (let i = 0; with3d && !year && A.state.busy && i < 40; i++) { await new Promise((ok) => setTimeout(ok, 250)); year = await A.year(); }
+    for (let i = 0; with3d && yearOn() && !year && A.state.busy && i < 40; i++) { await new Promise((ok) => setTimeout(ok, 250)); year = await A.year(); }
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* the system font then */ }
     await loadArt();
     const cam = CAM.state(), x = { p, res: st.res, S: A.S, year, person: VW.personSpot(st.res) }, out = [];
