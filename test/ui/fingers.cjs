@@ -381,7 +381,8 @@ async function more(T) {
   await T.open('');
   await p.locator('#homeMenu').click(); await wait(400);
   await p.locator('.sheet button', { hasText: 'How to use' }).click(); await wait(500);
-  ok('the guide lists five worked examples', (await p.locator('.sheet .kv').count()) === 5);
+  // 6.6: under On site, Measuring around the house; then the five examples
+  ok('the guide lists five worked examples and Measuring around the house', (await p.locator('.sheet .kv:not([data-guide])').count()) === 5 && (await p.locator('.sheet .kv[data-guide="measure"]').count()) === 1);
   await p.locator('.sheet .kv', { hasText: 'two 3 kW sets joined' }).click(); await wait(800);
   const fig = await p.evaluate(() => { const i = document.querySelector('.gd-fig'); return i ? [i.naturalWidth, i.naturalHeight, i.complete] : null; });
   ok('an example shows the sketch from the site and its steps', fig && fig[0] === 760 && fig[1] > 400 && (await p.locator('.gd-steps li').count()) >= 5, fig);
@@ -427,14 +428,14 @@ async function more(T) {
   await p.locator('.tile', { hasText: 'Design PDF' }).click();
   await p.waitForFunction(() => { const b = document.querySelector('.docv-foot .bt.f'); return b && !b.disabled; }, null, { timeout: 60000 });
   const pages = await p.locator('.docv-page img').count();
-  ok('the preview shows all eleven pages before anything is sent', pages === 11 && /11 pages/.test(await p.locator('.docv-note').innerText()), pages);
+  ok('the preview shows all twelve pages before anything is sent (6.6: Generation after the annual shade analysis)', pages === 12 && /12 pages/.test(await p.locator('.docv-note').innerText()), pages);
   const pdf = await p.evaluate(async () => {
     const pages = await RP.doc.build(), bytes = await RP.doc.pdf(pages, 'Test');
     let head = '', tail = ''; for (let i = 0; i < 8; i++) head += String.fromCharCode(bytes[i]); for (let i = bytes.length - 6; i < bytes.length; i++) tail += String.fromCharCode(bytes[i]);
     return { n: pages.length, small: Math.min(...pages.map((q) => q.blob.size)), size: bytes.length, head, tail, titles: pages.map((q) => q.title), logo: pages.filter((q) => q.marks && q.marks.logo).length, credit: pages.filter((q) => q.marks && q.marks.credit).map((q) => q.n), side: (pages.find((q) => q.title === 'Side view') || {}).marks };
   });
-  ok('the PDF holds eleven pages, each a picture', pdf.n === 11 && pdf.small > 15000 && pdf.head === '%PDF-1.4' && /%%EOF/.test(pdf.tail) && pdf.size > 300000, pdf);
-  ok('its pages are the views asked for', ['Project details', 'Top view', '3D views', 'Roof dimensions', 'Shadow objects', 'Structure layout plan', 'Side view', 'Structure colour coding', 'Notes and approval'].every((t) => pdf.titles.includes(t)), pdf.titles);
+  ok('the PDF holds twelve pages, each a picture', pdf.n === 12 && pdf.small > 15000 && pdf.head === '%PDF-1.4' && /%%EOF/.test(pdf.tail) && pdf.size > 300000, pdf);
+  ok('its pages are the views asked for', ['Project details', 'Top view', '3D views', 'Roof dimensions', 'Shadow objects', 'Structure layout plan', 'Side view', 'Structure colour coding', 'Sun and shade', 'Generation', 'Notes and approval'].every((t) => pdf.titles.includes(t)), pdf.titles);
   ok('the ST Green logo heads every page', pdf.logo === pdf.n, [pdf.logo, pdf.n]);
   ok('the credit is on page 1 only', JSON.stringify(pdf.credit) === '[1]', pdf.credit);
   ok('the side view: the columns stand on their plates on the roof, the civil block round their foot (6.4)', pdf.side && JSON.stringify(pdf.side.tops) === '[1805,2405]' && pdf.side.block === 300, pdf.side);
@@ -458,12 +459,12 @@ async function more(T) {
   ok('Settings, Design PDF: the approval page can be left out', await p.evaluate(() => RP.app.S.approval === 'none'));
   await p.evaluate(() => RoofApp.back()); await wait(300);
   const none = await p.evaluate(async () => (await RP.doc.build()).map((q) => q.title));
-  ok('left out, the PDF has ten pages and no approval page', none.length === 10 && !none.includes('Notes and approval'), none);
+  ok('left out, the PDF has eleven pages and no approval page', none.length === 11 && !none.includes('Notes and approval'), none);
   await p.evaluate(() => { RP.app.S.approval = 'separate'; RP.app.saveSettings(); });
   await p.locator('.tile', { hasText: 'Design PDF' }).click();
   await p.waitForFunction(() => { const b = document.querySelector('.docv-foot .bt.f'); return b && !b.disabled; }, null, { timeout: 60000 });
   const sep = { pages: await p.locator('.docv-page img').count(), last: await p.locator('.docv-page small').last().innerText(), button: await p.locator('.docv-sheet button', { hasText: 'Share the approval sheet' }).count(), note: await p.locator('.docv-note').innerText() };
-  ok('as its own PDF: ten pages, then the approval sheet with a button of its own', sep.pages === 11 && sep.last === 'Notes and approval' && sep.button === 1 && /^10 pages and the approval sheet/.test(sep.note), sep);
+  ok('as its own PDF: eleven pages, then the approval sheet with a button of its own', sep.pages === 12 && sep.last === 'Notes and approval' && sep.button === 1 && /^11 pages and the approval sheet/.test(sep.note), sep);
   await p.locator('.docv-bar .ib').click(); await wait(300);
   await p.evaluate(() => { RP.app.S.approval = 'last'; RP.app.saveSettings(); });
   // App settings, Design PDF, Additional notes: SolarSquare's points 1, 3 and 5; one added, one removed
@@ -651,9 +652,9 @@ async function build65(T) {
   await T.cell('Column height').click(); await wait(500);
   await p.locator('.sheet.in .kp-pre .chip', { hasText: /^\+300$/ }).click(); await wait(600); await calm();
   let h = await p.evaluate(([a, b]) => { const g1 = RP.app.table(a), g2 = RP.app.table(b); return { e1: g1.t.extra, e2: g2.t.extra, c1: [g1.kg.colF, g1.kg.colB], c2: [g2.kg.colF, g2.kg.colB], f1: Math.round(g1.front), f2: Math.round(g2.front), cell: [...document.querySelectorAll('#tray .cards .cd')].map((c) => c.innerText.replace(/\n/g, ' / ')).find((x) => /^Column height/.test(x)) }; }, [t1, t2]);
-  ok('Table 2 has columns 300 longer, Table 1 the standard 1,800 and 2,400', h.e1 === undefined && h.e2 === 300 && h.c1.join() === '1800,2400' && h.c2.join() === '2100,2700' && h.f2 === h.f1 + 300 && /\+300 mm, this table/.test(h.cell), h);
+  ok('Table 2 has columns 300 longer, Table 1 the standard 1,800 and 2,400', h.e1 === undefined && h.e2 === 300 && h.c1.join() === '1800,2400' && h.c2.join() === '2100,2700' && h.f2 === h.f1 + 300 && /This table: \+300 mm/.test(h.cell), h);
   const sm = await p.evaluate(() => RP.doc.summary(RP.app.state.plan, RP.app.state.res).structure);
-  ok('the design PDF names it in words, per table', /· Table 2: columns 300 mm longer than standard$/.test(sm), sm);
+  ok('the design PDF gives the column heights per table, in mm (6.6)', /· Column height: Table 1 1,800 mm \(front\) and 2,400 mm \(back\); Table 2 2,100 mm \(front\) and 2,700 mm \(back\)$/.test(sm), sm);
   await T.cell('Column height').click(); await wait(500);
   await p.locator('.sheet.in .kp-link button', { hasText: 'Same as the system' }).click(); await wait(600); await calm();
   ok('Same as the system: Table 2 follows the system again', await p.evaluate((id) => RP.app.table(id).t.extra === undefined && RP.app.table(id).kg.colF === 1800, t2));
@@ -741,6 +742,71 @@ async function build65(T) {
   await T.press(['2', '5']); await calm();
   const fh = await p.evaluate((id) => RP.plan.fromHouse(RP.app.state.res.W, RP.app.block(id)), tw.id);
   ok('typed in metres: 25 m from our house, the direction kept', unit === 'm' && Math.abs(fh.d - 25000) < 2, [unit, fh]);
+}
+
+/* 6.6 (Bharat, 8 Dec 22:15, 9 Dec 04:10 and 09:39): the annual shade analysis in the Sun tab and on the
+   PDF; the column heights in mm; measuring around the house in How to use, and the distance of a thing
+   round the house as the gap to its nearest side; the 2 kW set offered by a setting. */
+async function build66(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
+  await T.open('demo=1&example=around&tab=sun');
+  await calm();
+  await p.waitForFunction(() => !!RP.app.yearNow(), null, { timeout: 60000 }); await wait(500);
+  const row = await p.locator('#tray .kv[data-year]').innerText();
+  ok('Sun: Annual shade analysis, its statement on the row', /^Annual shade analysis\s+Shade between 9 am and 3 pm for about 3\.5 months a year$/.test(row.trim()), row);
+  ok('21 December alone finds no shade on these panels', await p.evaluate(() => RP.app.state.res.shade.decPanels === 0));
+  await p.locator('#tray .kv[data-year]').click(); await wait(900);
+  const sh = await p.evaluate(() => ({ st: (document.querySelector('.sheet.in .yr-st') || {}).innerText, cv: !!document.querySelector('.sheet.in canvas.yr-chart'), rows: [...document.querySelectorAll('.sheet.in .kv[data-obj]')].map((x) => x.innerText.replace(/\n/g, ' / ')) }));
+  ok('its sheet: the statement, the chart, the tower with its periods, hours, panels and longest a day', /Shade between 9 am and 3 pm for about 3\.5 months a year/.test(sh.st) && /10 Feb to 2 Apr, 10 Sep to 31 Oct/.test(sh.st) && sh.cv && /^Mobile tower \/ 10 Feb to 2 Apr, 10 Sep to 31 Oct · 10:50 am to 12:40 pm \/ 9 of 9 panels · 1 h 30 min$/.test(sh.rows[0]), sh);
+  await p.locator('.sheet.in .kv[data-obj]').first().click(); await wait(900); await calm();
+  const v = await p.evaluate(() => ({ day: RP.app.state.plan.view.day, time: RP.app.state.plan.view.time, chip: (document.querySelector('#tray .row .chip.on') || {}).textContent }));
+  ok('a tap on the tower: the Sun tab on its worst day and hour, a chip for that day', /^(2|3|4|9|10)-\d+$/.test(v.day) && v.time >= 10.8 && v.time <= 12.7 && /^\d+ (Feb|Mar|Apr|Sep|Oct)$/.test(v.chip || ''), v);
+  // the PDF: the analysis on the shade page, the numbers and the checks on a page of their own
+  const pdf = await p.evaluate(async () => { const l = await RP.doc.build(); return { titles: l.map((q) => q.title), year: !!(l.find((q) => q.title === 'Sun and shade') || {}).marks.year, months: !!(l.find((q) => q.title === 'Generation') || {}).marks.months }; });
+  ok('the PDF: the annual shade analysis on the Sun and shade page, then Generation; 12 pages', pdf.titles.length === 12 && pdf.year && pdf.months && pdf.titles[9] === 'Sun and shade' && pdf.titles[10] === 'Generation', pdf);
+  const sm = await p.evaluate(() => RP.doc.summary(RP.app.state.plan, RP.app.state.res).structure);
+  ok('the structure with its column heights in mm, as a specification', /· Column height 1,800 mm \(front\) and 2,400 mm \(back\)$/.test(sm) && !/standard/.test(sm), sm);
+  await p.evaluate(() => RP.share.settings('pdf')); await wait(500);
+  await p.locator('.sheet.in .kv', { hasText: 'Annual shade analysis' }).click(); await wait(450);
+  await p.locator('.sheet .c', { hasText: /^Not shown/ }).last().click(); await wait(700);
+  const off = await p.evaluate(async () => { const l = await RP.doc.build(); return { S: RP.app.S.pdfYear, titles: l.map((q) => q.title), months: l.some((q) => q.marks.months) }; });
+  ok('App settings, Design PDF and video, Annual shade analysis, Not shown: 11 pages, the numbers back on the shade page', off.S === false && off.titles.length === 11 && !off.titles.includes('Generation') && off.months, off);
+  await p.evaluate(() => { RP.app.S.pdfYear = true; RP.app.saveSettings(); RoofApp.back(); }); await wait(400);
+  const msg = await p.evaluate(() => RP.report.message(RP.app.state.plan, RP.app.S, RP.app.state.res, RP.app.yearNow()));
+  ok('the message for the customer says the shade over the year', /\n• Some shade 9 am to 3 pm, about 3\.5 months a year\n/.test(msg), msg);
+  // How to use: measuring around the house
+  await p.evaluate(() => RP.guide.open()); await wait(500);
+  await p.locator('.sheet.in .kv[data-guide=measure]').click(); await wait(800);
+  const g = await p.evaluate(() => ({ title: (document.querySelector('.sheet.in h2') || {}).textContent, fig: !!document.querySelector('.sheet.in img.gd-fig'), text: document.querySelector('.sheet.in').innerText }));
+  ok('How to use, Measuring around the house: the drawing, where to stand, the distance in any direction', g.title === 'Measuring around the house' && g.fig && /Stand in the middle of our roof/.test(g.text) && /from the corner when it stands off a corner/.test(g.text) && /Measure distance/.test(g.text), g.title);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  // a mobile tower: its distance is the gap from our house to its nearest side
+  const tw = await p.evaluate(() => { const W = RP.app.state.res.W, w = W.list.find((x) => x.kind === 'tower'), f = RP.plan.fromHouse(W, w); return { id: w.id, d: f.d, b: f.bearing, gap: Math.round(RP.geo.polyDist(W.house.poly, w.poly)) }; });
+  ok('a mobile tower: its distance from our house is the gap to its nearest side', Math.abs(tw.d - tw.gap) <= 1 && tw.d > 1000, tw);
+  await p.evaluate((id) => { RP.app.setTab('build'); RP.app.select({ kind: 'block', id }); }, tw.id); await wait(600);
+  await T.cell('Distance from our house').click(); await wait(500);
+  const pad = await p.evaluate(() => ({ sub: (document.querySelector('.sheet.in .sheet-head .small') || {}).textContent, link: (document.querySelector('.sheet.in .kp-link button') || {}).textContent }));
+  ok('its pad says what is measured, with How to measure', pad.sub === 'The shortest gap from our outer wall to the nearest side of the mobile tower: square to the wall it faces, or from the corner when it stands off a corner.' && pad.link === 'How to measure', pad);
+  await T.press(['2', '0']); await calm();
+  const tw2 = await p.evaluate((id) => RP.plan.fromHouse(RP.app.state.res.W, RP.app.block(id)), tw.id);
+  ok('20 m typed: 20 m from our house, the direction kept', Math.abs(tw2.d - 20000) <= 2 && Math.abs(((tw2.bearing - tw.b + 540) % 360) - 180) < 0.3, [tw, tw2]);
+  await T.cell('Direction from our house').click(); await wait(500);
+  await p.locator('.sheet.in .bt', { hasText: "Use the phone's compass" }).click(); await wait(600);
+  const cmp = await p.evaluate(() => ({ h: (document.querySelector('.tool .top h2') || {}).textContent, s: (document.querySelector('.tool .top p') || {}).textContent }));
+  ok('the phone\'s compass for the tower: its own title, stand in the middle of our roof', cmp.h === 'Direction of the mobile tower' && /^Stand in the middle of our roof\./.test(cmp.s || ''), cmp);
+  await p.locator('.tool .top .x').click(); await wait(400);
+  // the 2 kW set: offered only when App settings say so
+  ok('the 2 kW set is not offered by default', !(await p.evaluate(() => RP.kitui.twoOffered())));
+  await p.evaluate(() => RP.share.settings('equip')); await wait(500);
+  await p.locator('.sheet.in .kv', { hasText: '2 kW set' }).click(); await wait(450);
+  await p.locator('.sheet .c', { hasText: /^Offered/ }).last().click(); await wait(700);
+  const two = await p.evaluate(() => { const q = RP.plan.newPlan(RP.app.S, { l: 9000, w: 12000, floors: 2, faces: 180 }); return { on: RP.kitui.twoOffered(), sizes: RP.solar.sizesOf(q), row: [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.innerText.replace(/\n/g, ' / ')).find((x) => /^2 kW set/.test(x)) }; });
+  ok('App settings, Panels and structure, 2 kW set, Offered: new plans have it', two.on && two.sizes[0] === '2x2' && / \/ Offered$/.test(two.row || ''), two);
+  await p.evaluate(() => { RP.kitui.twoSheet(); }); await wait(450);
+  await p.locator('.sheet .c', { hasText: /^Not offered/ }).last().click(); await wait(500);
+  ok('and Not offered again', !(await p.evaluate(() => RP.kitui.twoOffered())));
+  await p.evaluate(() => { while (document.querySelector('.sheet.in')) RoofApp.back(); });
 }
 
 /* 6.3: the Build tab. A balcony hangs on a wall and slides along the walls; a pole is set down outside
@@ -945,10 +1011,10 @@ async function build632(T) {
   ok('a floor height for this building only, and the Height pad comes back with it', own.fh === 3048 && own.link === 'Floor height 3,048, this building onlyChange' && own.h2.join() === 'Height of the house', own);
   await p.evaluate(() => RoofApp.back()); await wait(300);
   await p.evaluate(() => RP.app.select(null)); await wait(200);
-  // the PDF: the tolerance line on page 5, the months on page 10 (and not when App settings says so)
-  const pdf = await p.evaluate(async () => { const l = await RP.doc.build(); return { t: l[4].marks.tolerance, m: !!l[9].marks.months }; });
-  ok('page 5 says the tolerance (±300 mm) and page 10 has the months', pdf.t === 300 && pdf.m, pdf);
-  const pdf2 = await p.evaluate(async () => { RP.app.S.pdfGen = false; RP.app.S.tolerance = 0; const l = await RP.doc.build(); RP.app.S.pdfGen = true; RP.app.S.tolerance = 300; return { t: l[4].marks.tolerance, m: !!l[9].marks.months }; });
+  // the PDF: the tolerance line on page 5, the months on the Generation page (and not when App settings says so)
+  const pdf = await p.evaluate(async () => { const l = await RP.doc.build(); return { t: l[4].marks.tolerance, m: !!(l.find((q) => q.title === 'Generation') || {}).marks.months }; });
+  ok('page 5 says the tolerance (±300 mm) and the Generation page has the months', pdf.t === 300 && pdf.m, pdf);
+  const pdf2 = await p.evaluate(async () => { RP.app.S.pdfGen = false; RP.app.S.tolerance = 0; const l = await RP.doc.build(); RP.app.S.pdfGen = true; RP.app.S.tolerance = 300; return { t: l[4].marks.tolerance, m: l.some((q) => q.marks.months) }; });
   ok('both can be left out in App settings, Design PDF', !pdf2.t && !pdf2.m, pdf2);
   // the plan's menu: the outputs as tiles, the plan's rows with where they stand, Delete apart
   await p.locator('#btnMore').click(); await wait(500);
@@ -1598,7 +1664,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');

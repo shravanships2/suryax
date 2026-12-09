@@ -28,6 +28,26 @@
   /* the adjustment as a row shows it: None, +300 mm, −150 mm */
   Q.adjustText = (v) => (K.adjust(v) ? U.mmSigned(K.adjust(v)) + ' mm' : 'None');
 
+  /* 6.6: the 2 kW set (one bay of the 4 kW set, hot dip). Its purlin spans 2,320 with nothing lapped over a
+     middle frame, which ASK is to confirm, so it is offered only when App settings say so. Offered, a new
+     plan's kit has it: a 2 kW system stands on it, and any table can be changed to it. */
+  const hdgSizes = () => { const set = A.S.kit.sets.hdg; return set ? set.sizes || (set.sizes = []) : []; };
+  Q.twoOffered = () => hdgSizes().includes('2x2');
+  Q.twoSheet = function (done) {
+    const S = A.S;
+    pick({ title: '2 kW set', sub: 'One bay of the 4 kW set: 2 frames ' + U.mm(2320) + ' apart, one purlin of ' + U.mm(2470) + ' on each purlin line, a single span with no lap. ASK is to confirm this purlin before it is installed.', options: [
+      { label: 'Not offered', sub: 'A 2 kW system stands on the 3 kW set, with 4 panels on its 6 places', value: false, on: !Q.twoOffered() },
+      { label: 'Offered', sub: 'New plans: a 2 kW system on its own 2 kW set. Any table can be changed to it', value: true, on: Q.twoOffered() },
+    ], onPick: (v) => {
+      if (!S.kit.sizes['2x2']) S.kit.sizes['2x2'] = PL.clone(K.KIT.sizes['2x2']);
+      const list = hdgSizes().filter((k) => k !== '2x2');
+      S.kit.sets.hdg.sizes = v ? ['2x2'].concat(list) : list;
+      save();
+      toast(v ? '2 kW set offered on new plans.' : '2 kW set not offered.');
+      if (done) done();
+    } });
+  };
+
   /* ---------- panel models ---------- */
   Q.panels = function () {
     const S = A.S, list = S.panels || (S.panels = PL.clone(K.PANELS));
@@ -35,7 +55,7 @@
     api = sheet({ title: 'Panel models', sub: 'Grouped by size. Tap a model to edit it. The ticked model is the default for new plans.', tall: true, content: () => {
       const out = [];
       for (const g of K.groups(list)) {
-        out.push(h('div', { class: 'lbl', text: U.mm(g.L) + ' × ' + U.mm(g.W) + ' mm · ' + Object.keys(S.kit.sizes).map((k) => K.slots(S.kit, k, g.W)).join(', ') + ' panels per set' }));
+        out.push(h('div', { class: 'lbl', text: U.mm(g.L) + ' × ' + U.mm(g.W) + ' mm · ' + Object.keys(S.kit.sizes).filter((k) => !S.kit.sizes[k].ask || Q.twoOffered()).map((k) => K.slots(S.kit, k, g.W)).join(', ') + ' panels per set' }));
         out.push(h('div', { class: 'g' }, g.panels.map((x) => row(x.make + ' ' + x.name + (S.panel.id === x.id ? ' ✓' : ''), (x.watts || []).join(', ') + ' W' + (x.check ? ' · size not confirmed' : ''), U.mm(x.T || 35) + ' mm thick', () => again(api, Q.panel, x.id)))));
       }
       out.push(h('div', { class: 'acts pad', style: { marginTop: '12px' } },
@@ -83,7 +103,7 @@
       h('div', { class: 'lbl', text: 'Purlin positions, from the low end of the rafter' }),
       h('div', { class: 'g' }, f.E.map((_, i) => num('Purlin ' + (i + 1), i === 0 ? 'To the purlin centre. Row 1 sits on purlins 1 and 2, row 2 on purlins 3 and 4.' : null, () => f.E[i], (v) => { f.E[i] = v; }, 0, 9000))),
       h('div', { class: 'lbl', text: 'Sets' }),
-      h('div', { class: 'g' }, Object.keys(kit.sizes).map((k) => { const z = kit.sizes[k]; return row((z.label || k) + ' · ' + k, (z.J.length + 1) + ' frames, purlins ' + z.purlin.map((x) => U.mm(x)).join(' + ') + (z.derived ? ' · column spacing calculated, not confirmed' : ''), z.J.map((x) => U.mm(x)).join(' + '), () => again(api, Q.size, k)); })),
+      h('div', { class: 'g' }, Object.keys(kit.sizes).map((k) => { const z = kit.sizes[k]; return row((z.label || k) + ' · ' + k, (z.J.length + 1) + ' frames, purlins ' + z.purlin.map((x) => U.mm(x)).join(' + ') + (z.derived ? ' · column spacing calculated, not confirmed' : '') + (z.ask ? ' · purlin to be confirmed by ASK, ' + (Q.twoOffered() ? 'offered' : 'not offered') : ''), z.J.map((x) => U.mm(x)).join(' + '), () => again(api, Q.size, k)); })),
       h('div', { class: 'lbl', text: 'Other' }),
       h('div', { class: 'g' },
         num('Panel gap, side by side', null, () => kit.panelGapX, (v) => { kit.panelGapX = v; }, 0, 200),

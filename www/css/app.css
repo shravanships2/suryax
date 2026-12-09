@@ -391,3 +391,17 @@ ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px
 .btns.fix .bt{flex:1 1 100%;height:42px;font-size:14.5px}
 .pcount.off{background:var(--goldsoft)}
 .pcount.off b{color:var(--goldink)}
+
+/* 6.6: the annual shade analysis. The statement with its dot, green or gold; the chart drawn by the PDF's
+   own drawing at the phone's size; a row for a height still to be measured in gold. */
+.kv .k small.ok{color:var(--tintd);font-weight:600}
+.kv .k small.warn{color:var(--goldink);font-weight:600}
+.yr-st{display:flex;gap:10px;align-items:flex-start;margin:4px 16px 10px;padding:10px 12px;border-radius:12px;background:var(--goldsoft)}
+.yr-st.ok{background:#E7F3E8}
+.yr-st i{flex:none;width:10px;height:10px;border-radius:5px;margin-top:5px;background:var(--gold)}
+.yr-st.ok i{background:var(--tint)}
+.yr-st b{display:block;font-size:14.5px;line-height:19px;color:var(--goldink)}
+.yr-st.ok b{color:var(--tintd)}
+.yr-st span{display:block;font-size:13px;line-height:18px;color:var(--ink);margin-top:2px}
+.yr-chart{display:block;margin:2px 16px 4px}
+.kv .vv.gold{color:var(--goldink);font-weight:600;white-space:normal;text-align:right;max-width:46%}

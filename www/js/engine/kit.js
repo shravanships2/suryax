@@ -56,6 +56,12 @@
     rearHole: 25,                   // its bolt holes from its ends
     anchors: 4,                     // chemical anchors through each base plate
     sizes: {
+      // 6.6 (Bharat, 8 Dec: "can we use that single purlin for 2 kw structure"): one bay of the 4 kW set, two
+      // frames 2,320 apart and one purlin of 2,470 a line, a single span with no lap. ask: ASK is to confirm
+      // that purlin before it is installed, so the set is offered only once App settings say so (Panels and
+      // structure, 2 kW set). alone: the app picks it by itself only for a system it carries whole, and it
+      // is never joined (two of them joined are the 4 kW set).
+      '2x2': { label: '2 kW', kw: 2, J: [2320], K: 75, purlin: [2470], rear: 2575, ask: true, alone: true },
       '2x3': { label: '3 kW', kw: 3, J: [2180], K: 725, purlin: [3630], rear: 2440, derived: true },
       '2x4': { label: '4 kW', kw: 4, J: [2320, 2320], K: 75, purlin: [2470, 2470], rear: 2575 },
       '2x5': { label: '5 kW', kw: 5, J: [2250, 2250], K: 725, purlin: [3050, 3050], rear: 2500 },
@@ -82,7 +88,7 @@
     const one = kit.sizes[key];
     if (one) return one;
     const keys = partsOf(key);
-    if (keys.length < 2 || keys.length > 4 || !keys.every((k) => kit.sizes[k])) return null;
+    if (keys.length < 2 || keys.length > 4 || !keys.every((k) => kit.sizes[k] && !kit.sizes[k].alone)) return null;
     const zs = keys.map((k) => kit.sizes[k]);
     if (Math.abs(leadOf(kit, zs[0]) - leadOf(kit, zs[zs.length - 1])) > 1) return null;
     const J = [], purlin = [], bays = [];
@@ -243,15 +249,18 @@
      then fewest tables; each mix biggest table first: [{ sizes: ['2x5', '2x3'], slots, spare }] */
   function mixes(kit, setKey, pw, n, maxTables) {
     const set = kit.sets[setKey] || kit.sets.hdg;
-    const sizes = set.sizes.map((k) => ({ k, n: slots(kit, k, pw) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
-    if (!sizes.length) return [];
-    const small = sizes[sizes.length - 1].n, out = [], cap = maxTables || 6;
+    const every = set.sizes.filter((k) => kit.sizes[k]).map((k) => ({ k, n: slots(kit, k, pw), alone: !!kit.sizes[k].alone })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+    // 6.6: a set the app takes by itself only alone (the 2 kW set) is the one table or none
+    const sizes = every.filter((x) => !x.alone);
+    if (!every.length) return [];
+    const small = (sizes.length ? sizes : every)[(sizes.length ? sizes : every).length - 1].n, out = [], cap = maxTables || 6;
+    for (const x of every) if (x.alone && x.n >= n && x.n - n < small) out.push({ sizes: [x.k], slots: x.n, spare: x.n - n });
     const walk = (i, list, total) => {
       if (total >= n) { if (total - n < small) out.push({ sizes: list.slice(), slots: total, spare: total - n }); return; }
       if (list.length >= cap) return;
       for (let j = i; j < sizes.length; j++) { list.push(sizes[j].k); walk(j, list, total + sizes[j].n); list.pop(); }
     };
-    walk(0, [], 0);
+    if (sizes.length) walk(0, [], 0);
     out.sort((a, b) => a.spare - b.spare || a.sizes.length - b.sizes.length);
     return out;
   }
@@ -263,9 +272,11 @@
      places, then the fewest sets. kw: the size asked in kW, when it was asked in kW. */
   function options(kit, setKey, pw, n, kw, maxTables) {
     const set = kit.sets[setKey] || kit.sets.hdg;
-    const keys = set.sizes.filter((k) => kit.sizes[k] && slots(kit, k, pw) > 0).sort((a, b) => slots(kit, b, pw) - slots(kit, a, pw));
-    if (!keys.length) return [];
-    const small = slots(kit, keys[keys.length - 1], pw), out = [], seen = new Set();
+    const all = set.sizes.filter((k) => kit.sizes[k] && slots(kit, k, pw) > 0).sort((a, b) => slots(kit, b, pw) - slots(kit, a, pw));
+    // 6.6: the 2 kW set (alone) only as the one set of a system; never joined
+    const keys = all.filter((k) => !kit.sizes[k].alone);
+    if (!all.length) return [];
+    const small = slots(kit, (keys.length ? keys : all)[(keys.length ? keys : all).length - 1], pw), out = [], seen = new Set();
     const nominal = (sets) => !!kw && Math.abs(sets.reduce((a, k) => a + kwOf(kit.sizes[k]), 0) - kw) < 0.01;
     const push = (tables, sets, joined) => {
       const total = tables.reduce((a, k) => a + slots(kit, k, pw), 0), id = tables.join(',');

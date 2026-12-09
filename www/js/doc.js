@@ -56,19 +56,18 @@
     const st = p.solar.structure, kit = p.solar.kit || K.KIT;
     if (st.kind !== 'prefab') return 'Site-cut structure, ' + (st.steel === 'hdg' ? 'hot dip galvanised' : 'GI');
     const set = kit.sets[st.set] || kit.sets.hdg, t = res.ours.filter((g) => g.size).map((g) => setLabel(kit, g.size));
-    // 6.4: taller (6.4.1: or shorter) columns are part of what is offered, so they are named with the
-    // structure; 6.5: in words (Bharat, 8 Dec: "columns -150 mm" read as a width), and per table when the
-    // tables differ
+    // the column heights are part of what is offered, so they are named with the structure: 6.6, in mm,
+    // front and back, per table when the tables differ
     return 'Prefab kit, ' + set.label.toLowerCase() + (t.length ? ' · ' + t.join(', ') : '') + columnsText(res);
   }
-  /* 6.5: " · columns 150 mm longer than standard", or per table: " · Table 2: columns 150 mm shorter than
-     standard"; nothing when every table has the standard columns */
-  const adjWords = (e) => 'columns ' + mm(Math.abs(e)) + ' mm ' + (e > 0 ? 'longer' : 'shorter') + ' than standard';
+  /* 6.6 (Bharat, 9 Dec: "use proper terms", of "columns 300 mm longer than standard"): the column heights
+     as a specification, in mm, front and back; per table when the tables differ */
+  const colHeights = (g) => mm(g.kg.colF) + ' mm (front) and ' + mm(g.kg.colB) + ' mm (back)';
   function columnsText(res) {
-    const kt = res.ours.filter((g) => g.kg), ex = kt.map((g) => K.adjust(g.kg.extra));
-    if (!kt.length || ex.every((e) => !e)) return '';
-    if (ex.every((e) => e === ex[0])) return ' · ' + adjWords(ex[0]);
-    return kt.map((g, i) => (ex[i] ? ' · ' + g.name + ': ' + adjWords(ex[i]) : '')).join('');
+    const kt = res.ours.filter((g) => g.kg);
+    if (!kt.length) return '';
+    if (kt.every((g) => g.kg.colF === kt[0].kg.colF && g.kg.colB === kt[0].kg.colB)) return ' · Column height ' + colHeights(kt[0]);
+    return ' · Column height: ' + kt.map((g) => g.name + ' ' + colHeights(g)).join('; ');
   }
   function overhangText(res, none) {
     const out = [];
@@ -186,20 +185,29 @@
      bold (a total). Returns the y under it. */
   function boxTable(ctx, x, y, w, rows, o) {
     o = o || {};
-    const rh = o.rh || 52, xs = x + w * (o.split || 0.38), px = o.px || 22;
+    const rh0 = o.rh || 52, xs = x + w * (o.split || 0.38), px = o.px || 22, lh = Math.round(px * 1.36);
     rows.forEach(([k, v], i) => {
       const bold = (o.head && i === 0) || (o.boldLast && i === rows.length - 1), none = v == null || v === '';
+      // 6.6: a long value (the structure with its column heights) takes a second line, not an ellipsis
+      ctx.font = font(bold ? 700 : 400, px);
+      const lines = linesOf(ctx, String(none ? 'To be confirmed' : v), x + w - xs - 28).slice(0, 3), rh = Math.max(rh0, 18 + lines.length * lh);
       ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, rh); seg(ctx, [xs, y], [xs, y + rh]);
       text(ctx, k, x + 14, y + rh / 2 + 1, { px, w: 700, bl: 'middle' });
-      const full = String(none ? 'To be confirmed' : v);
-      let val = full;
-      ctx.font = font(bold ? 700 : 400, px);
-      while (ctx.measureText(val).width > x + w - xs - 28 && val.length > 8) val = val.slice(0, -2);
-      if (val !== full) val += '…';
-      text(ctx, val, xs + 14, y + rh / 2 + 1, { px, w: bold ? 700 : 400, bl: 'middle', c: none ? C.ink3 : C.ink });
+      lines.forEach((ln, j) => text(ctx, ln, xs + 14, y + rh / 2 + 1 + (j - (lines.length - 1) / 2) * lh, { px, w: bold ? 700 : 400, bl: 'middle', c: none ? C.ink3 : C.ink }));
       y += rh;
     });
     return y;
+  }
+  /* words into lines no wider than maxW, in the font set on ctx */
+  function linesOf(ctx, s, maxW) {
+    const out = [];
+    let line = '';
+    for (const word of String(s).split(/\s+/)) {
+      const t = line ? line + ' ' + word : word;
+      if (line && ctx.measureText(t).width > maxW) { out.push(line); line = word; } else line = t;
+    }
+    if (line) out.push(line);
+    return out.length ? out : [''];
   }
   /* the same look with columns: the names in a bold row, one row of values under them */
   function boxGrid(ctx, x, y, w, head, vals, o) {
@@ -319,8 +327,14 @@
       text(ctx, k, bx + 26, by + 94, { px: 20, c: C.ink2 });
     });
     y += 2 * 142 + 30;
-    text(ctx, 'Structure: ' + structureText(p, res), MX, y, { px: 23, w: 600 });
-    wrap(ctx, estimate(S), MX, y + 42, PW - 2 * MX, 28, { px: 19, c: C.ink2 });
+    y = wrap(ctx, 'Structure: ' + structureText(p, res), MX, y, PW - 2 * MX, 32, { px: 23, w: 600 });
+    // 6.6: the shade over the year in one line (the shade page has the analysis)
+    const yt = x.year ? R.yearText(x.year, S, true) : null;
+    if (yt) {
+      ctx.beginPath(); ctx.arc(MX + 7, y - 8, 7, 0, 7); ctx.fillStyle = yt.ok ? C.green : C.gold; ctx.fill();
+      y = wrap(ctx, yt.ok ? yt.head : yt.head + (x.year.days < 365 ? ': ' + low(R.periodsText(x.year.periods, true)) : ''), MX + 24, y + 2, PW - 2 * MX - 24, 30, { px: 21, w: 600, c: yt.ok ? C.greenD : '#7A4B00' });
+    }
+    wrap(ctx, estimate(S), MX, y + 12, PW - 2 * MX, 28, { px: 19, c: C.ink2 });
     // the app and its developer: here and on no other page
     const yb = PH - 92 - 32;
     let cx = MX;
@@ -717,8 +731,8 @@
       sideDrawing(ctx, g, box);
       const kc = g.kg.civil.h, ext = g.kg.extra;
       // 6.5: the other tables, when their columns differ from this one's
-      const diff = res.ours.filter((o) => o !== g && o.kg && K.adjust(o.kg.extra) !== K.adjust(ext)).map((o) => o.name + ': columns ' + mm(o.kg.colF) + ' and ' + mm(o.kg.colB) + ', panels ' + mm(Math.round(o.front)) + ' to ' + mm(Math.round(o.back)) + ' above the roof');
-      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on. The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast round the foot of each column' : '') + (ext ? '. The ' + adjWords(ext) : '') + '. Lengths in mm.' + (diff.length ? ' ' + diff.join('. ') + '.' : ''), box.y + box.h + 40);
+      const diff = res.ours.filter((o) => o !== g && o.kg && K.adjust(o.kg.extra) !== K.adjust(ext)).map((o) => o.name + ': column height ' + colHeights(o) + ', panels ' + mm(Math.round(o.front)) + ' to ' + mm(Math.round(o.back)) + ' mm above the roof');
+      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on. The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast round the foot of each column' : '') + (ext ? '. Column height ' + colHeights(g) : '') + '. Lengths in mm.' + (diff.length ? ' ' + diff.join('. ') + '.' : ''), box.y + box.h + 40);
     } else caption(ctx, g.name + ': low edge ' + mm(g.front) + ' mm and high edge ' + mm(g.back) + ' mm above the roof, tilt ' + Math.round(g.tiltDeg * 10) / 10 + '°.', box.y + 60);
   }
   function colourCoding(ctx, x) {
@@ -744,27 +758,144 @@
     const y = grid(ctx, MX, TOP + 800, w, [{ t: '', w: 0.08 }, { t: 'Member', w: 0.2 }, { t: 'Section and finish', w: 0.42 }, { t: 'Length (mm)', w: 0.3 }], rows.map(([k, n, s, l]) => [{ tag: ' ', fill: SC.CODE[k] }, n, s, l]), { px: 19, rh: 48 });
     caption(ctx, 'Fasteners: SS 304 nuts and bolts. Structure for ' + g.name + ': ' + setLabel(kit, g.size) + '.', y + 44);
   }
+  /* The shade page: the site on 21 December at 9, 12 and 3 (a true plan each), then, 6.6, the annual shade
+     analysis (App settings, Design PDF and video: Annual shade analysis). 21 December has the longest
+     shadows, but not every shadow: a tower to the south shades a roof in spring and autumn, around noon,
+     and is clear in December (Bharat, 8 Dec: "they were getting shade in december but not in march and
+     may"), so the page no longer says that a roof clear on this day is clear all year. Without the
+     analysis the numbers and the checks follow on this page; with it they have a page of their own,
+     Generation. */
+  const yearOn = () => A.S.pdfYear !== false;
   function sunShade(ctx, x) {
-    const { p, res, S } = x, sh = res.shade, w = PW - 2 * MX, cw = (w - 2 * 20) / 3;
+    const { res } = x, w = PW - 2 * MX, cw = (w - 2 * 20) / 3, ph = yearOn() ? 300 : 420;
     [9, 12, 15].forEach((hr, i) => {
       const bx = MX + i * (cw + 20);
-      picture(ctx, snapPlan(353, 420, siteBox(res), hr), { x: bx, y: TOP, w: cw, h: 420 });
-      text(ctx, '21 December, ' + hourText(hr), bx, TOP + 452, { px: 20, w: 600 });
+      picture(ctx, snapPlan(353, ph, siteBox(res), hr), { x: bx, y: TOP, w: cw, h: ph });
+      text(ctx, '21 December, ' + hourText(hr), bx, TOP + ph + 32, { px: 20, w: 600 });
     });
-    let y = TOP + 500;
-    y = caption(ctx, '21 December is the day of the longest shadows. If the panels are clear on this day they are clear all year.', y + 8) + 10;
+    let y = TOP + ph + 44;
+    y = caption(ctx, '21 December has the longest shadows of the year: the shade of this day is checked on every plan.', y + 26);
+    if (yearOn()) { yearBlock(ctx, x, y + 34); return; }
+    shadeNumbers(ctx, x, y + 10);
+  }
+  /* 6.6: the numbers of the sun and the units, the note they rest on and the design checks, from y */
+  function shadeNumbers(ctx, x, y) {
+    const { res, S, year } = x, sh = res.shade, w = PW - 2 * MX;
     const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : 'None') : 'Not counted';
     // 6.3.2: the units month by month (App settings, Design PDF: Generation month by month)
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
       ['Sun score, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not counted'],
       ['Panels with shade on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
-    ].concat(months ? [] : [['Estimated generation*', res.units != null ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : 'Not counted']]), { split: 0.6 });
+    ].concat(year ? [['Days with shade in a year, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), year.days ? year.days + (year.days === 1 ? ' day' : ' days') : 'None']] : [])
+      .concat(sh ? [['Generation lost to shade in a year*', (sh.loss * 100).toFixed(1) + '%']] : [])
+      .concat(months ? [] : [['Estimated generation*', res.units != null ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : 'Not counted']]), { split: 0.6 });
     if (months) { y = generation(ctx, res, MX, y + 58, w); marks.months = true; }
     y = wrap(ctx, estimate(S, true), MX, y + 44, w, 29, { px: 20, c: C.ink2 });
     const warn = res.issues.filter((q) => (q.level === 'warn' || q.level === 'bad') && !(q.ref && q.ref.shade)).slice(0, 6);
     if (warn.length) { text(ctx, 'Design checks', MX, y + 46, { w: 700, px: 24, c: C.greenD }); y += 84; for (const q of warn) y = wrap(ctx, '•  ' + q.text, MX, y, w, 30, { px: 21 }) + 4; }
+    return y;
   }
+  /* 6.6: the page after the shade page when the annual analysis is printed */
+  function genPage(ctx, x) { shadeNumbers(ctx, x, TOP + 24); }
+
+  /* ---------- 6.6: the annual shade analysis ---------- */
+  /* the colour of a cell of the chart: grey where the sun is low, pale green with no shade, then gold to
+     red as more of the panels are in shade */
+  const HEAT = [[0, [252, 232, 178]], [0.45, [249, 178, 51]], [0.8, [224, 102, 43]], [1, [198, 40, 40]]];
+  function heat(v) {
+    if (v < 0) return 'rgb(230,232,235)';
+    if (v <= 0.004) return 'rgb(225,242,227)';
+    for (let i = 1; i < HEAT.length; i++) {
+      if (v > HEAT[i][0]) continue;
+      const [a, ca] = HEAT[i - 1], [b, cb] = HEAT[i], k = (v - a) / (b - a);
+      return 'rgb(' + ca.map((c, j) => Math.round(c + (cb[j] - c) * k)).join(',') + ')';
+    }
+    return 'rgb(198,40,40)';
+  }
+  /* The year as a chart: the months down, the hours across (7 am to 5 pm, by the half hour), each cell the
+     share of the panels in shade, the check hours framed, the key under it. The same drawing on the PDF and
+     in the app's sheet: o.px the size of the letters, o.rowH the height of a month. Returns the y under it. */
+  function yearChart(ctx, y, S, x0, top, w, o) {
+    o = o || {};
+    const px = o.px || 19, rh = o.rowH || 26, lw = o.labelW || Math.round(px * 2.6), cols = y.cols, cw = (w - lw) / cols, gx = x0 + lw;
+    const MN = R.MONTHS.map((m) => m.slice(0, 3));
+    // the hours every two hours; the last one ends at the edge of the chart
+    for (let k = 0; k < cols; k += 4) text(ctx, hourText(y.h0 + k / 2), k + 4 >= cols ? gx + cols * cw : gx + k * cw + cw / 2, top + px, { px: px - 1, c: C.ink2, al: k + 4 >= cols ? 'right' : 'center' });
+    const y0 = top + px * 1.7;
+    y.chart.forEach((row, m) => {
+      text(ctx, MN[m], x0, y0 + m * rh + rh / 2 + 1, { px, w: 500, bl: 'middle' });
+      row.forEach((v, k) => { ctx.fillStyle = heat(v); ctx.fillRect(gx + k * cw + 0.5, y0 + m * rh + 0.5, cw - 1, rh - 1); });
+    });
+    const ka = Math.max(0, (S.checkFrom - y.h0) * 2), kb = Math.min(cols, (S.checkTo - y.h0) * 2 + 1);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = o.frame || 3; ctx.strokeRect(gx + ka * cw - 1, y0 - 3, (kb - ka) * cw + 2, 12 * rh + 6);
+    let yy = y0 + 12 * rh + px * 1.5;
+    text(ctx, 'Checked hours, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), gx + ((ka + kb) / 2) * cw, yy, { px: px - 1, w: 600, al: 'center' });
+    yy += px * 1.9;
+    // the key, onto a second line where it does not fit
+    let lx = gx;
+    const sw = px * 1.2, kpx = px - 2;
+    for (const [v, t] of [[-1, 'Sun below 10°'], [0, 'No shade'], [0.3, 'Part of the panels in shade'], [1, 'All panels in shade']]) {
+      ctx.font = font(400, kpx);
+      const tw = ctx.measureText(t).width;
+      if (lx > gx && lx + sw + 8 + tw > x0 + w) { lx = gx; yy += px * 1.6; }
+      ctx.fillStyle = heat(v); ctx.fillRect(lx, yy - kpx * 0.85, sw, kpx); ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(lx, yy - kpx * 0.85, sw, kpx);
+      text(ctx, t, lx + sw + 8, yy, { px: kpx, c: C.ink2 });
+      lx += sw + 8 + tw + px * 1.3;
+    }
+    return yy + px * 0.7;
+  }
+  D.yearChart = (ctx, y, S, x0, top, w, o) => yearChart(ctx, y, S, x0, top, w, o);
+  /* the analysis on the shade page: the statement, the chart, the table by object, the shade there may be,
+     and what the figures rest on. Periods as early, mid or late in a month: the heights carry a tolerance. */
+  function yearBlock(ctx, x, y) {
+    const { S, year } = x, w = PW - 2 * MX;
+    text(ctx, 'Annual shade analysis', MX, y, { w: 700, px: 26, c: C.greenD });
+    if (!year) return caption(ctx, 'Not worked out for this design.', y + 44);
+    marks.year = true;
+    const t = R.yearText(year, S, true);
+    y += 48;
+    ctx.beginPath(); ctx.arc(MX + 9, y - 8, 8, 0, 7); ctx.fillStyle = t.ok ? C.green : C.gold; ctx.fill();
+    text(ctx, t.head, MX + 28, y, { w: 700, px: 23, c: t.ok ? C.greenD : '#7A4B00' });
+    y = wrap(ctx, t.sub, MX + 28, y + 34, w - 28, 29, { px: 20 });
+    y = yearChart(ctx, year, S, MX, y + 6, w, { px: 18, rowH: 24 });
+    // the rows that fit above the note at the foot of the page; the rest counted in one line
+    const lim = BOT - 110;
+    if (year.objects.length) {
+      text(ctx, 'Shade between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + ', by object', MX, y + 34, { w: 700, px: 21 });
+      const t2 = yearTable(ctx, MX, y + 50, w, year.objects.map((o) => [o.name, o.periods.map((r) => cap(R.periodText(r, true))), hourText(o.from) + ' to ' + hourText(o.to), o.panels + ' of ' + year.n, R.minText(o.minutes)]), lim - 40);
+      y = t2.y;
+      if (t2.n < year.objects.length) y = wrap(ctx, 'And ' + (year.objects.length - t2.n) + ' more, each with less shade.', MX, y + 28, w, 26, { px: 18, c: C.ink2 });
+    }
+    for (const o of year.may || []) {
+      if (y > lim - 60) break;
+      y = wrap(ctx, 'Possible shade: ' + o.name + ', if it is ' + mm(o.up) + ' mm taller than set, ' + low(R.periodsText(o.periods, true)) + ', ' + hourText(o.from) + ' to ' + hourText(o.to) + '. Its height is to be measured.', MX, y + 30, w, 27, { px: 19, c: '#7A4B00', w: 600 });
+    }
+    return wrap(ctx, 'Worked out from the site model for every day of the year, every 10 minutes. A panel is counted in shade when half or more of the direct sun is stopped on any part of it. A height 300 mm more or less moves a period by a few days.', MX, y + 30, w, 26, { px: 18, c: C.ink2 });
+  }
+  /* the table by object: the periods one under the other, so a row is as tall as its periods; rows that
+     would pass maxY are left out. Returns { y, n (rows drawn) }. */
+  function yearTable(ctx, x, y, w, rows, maxY) {
+    const cols = [{ t: 'Object', w: 0.22 }, { t: 'Period of the year', w: 0.35 }, { t: 'Time of day', w: 0.2 }, { t: 'Panels', w: 0.1 }, { t: 'Longest a day', w: 0.13 }], px = 18, lh = 26, xs = [];
+    let cx = x;
+    for (const c of cols) { xs.push(cx); cx += w * c.w; }
+    ctx.fillStyle = C.soft; ctx.fillRect(x, y, w, 38);
+    cols.forEach((c, i) => text(ctx, c.t, xs[i] + 10, y + 20, { px: px - 1, w: 700, c: C.ink2, bl: 'middle' }));
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; seg(ctx, [x, y], [x + w, y]);
+    y += 38;
+    let drawn = 0;
+    for (const r of rows) {
+      const n = Math.max(1, r[1].length), rh = 14 + n * lh;
+      if (drawn && y + rh > maxY) break;
+      drawn++;
+      r.forEach((v, i) => (Array.isArray(v) ? v : [v]).forEach((s, j) => text(ctx, s, xs[i] + 10, y + 7 + lh / 2 + j * lh + 1, { px, w: i === 0 ? 600 : 400, bl: 'middle' })));
+      y += rh;
+      ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; seg(ctx, [x, y], [x + w, y]);
+    }
+    return { y, n: drawn };
+  }
+  const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+  const low = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
   /* 6.3.2: the units of each month as bars, then a year, a day and the best and lowest months. Returns
      the y under it. */
   function generation(ctx, res, x0, y, w) {
@@ -813,9 +944,10 @@
   const PAGES = [
     ['Design summary', cover], ['Project details', details], ['Top view', topView], ['3D views', isoViews], ['Roof dimensions', roofDims],
     ['Shadow objects', shadowObjects], ['Structure layout plan', structurePlan], ['Side view', sideViews],
-    ['Structure colour coding', colourCoding], ['Sun and shade', sunShade], ['Notes and approval', notesPage],
+    ['Structure colour coding', colourCoding], ['Sun and shade', sunShade], ['Generation', genPage], ['Notes and approval', notesPage],
   ];
-  const pagesFor = () => (approval() === 'last' ? PAGES : PAGES.filter((q) => q[1] !== notesPage));
+  // 6.6: the Generation page follows the shade page when the annual shade analysis is printed
+  const pagesFor = () => PAGES.filter((q) => (q[1] !== notesPage || approval() === 'last') && (q[1] !== genPage || yearOn()));
   D.pageNames = () => pagesFor().map((q) => q[0]);
 
   /* Draws every page; onPage({ n, N, title, blob, url, marks }) as each is ready. Resolves to the
@@ -827,9 +959,13 @@
     const list = o.sheet ? PAGES.filter((q) => q[1] === notesPage) : pagesFor(), with3d = !o.sheet;
     if (with3d) { A.select(null); A.setMode(null); }
     if (with3d && !st.res.shade) { try { R.shadeOf(p, A.S, st.res); } catch (e) { /* the pages say "not counted" */ } }
+    // 6.6: the annual shade analysis (page 1, the shade page, the Generation page)
+    let year = with3d ? await A.year() : null;
+    // while the panels are still being placed there is nothing to work out yet: wait for them (10 s at most)
+    for (let i = 0; with3d && !year && A.state.busy && i < 40; i++) { await new Promise((ok) => setTimeout(ok, 250)); year = await A.year(); }
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* the system font then */ }
     await loadArt();
-    const cam = CAM.state(), x = { p, res: st.res, S: A.S, person: VW.personSpot(st.res) }, out = [];
+    const cam = CAM.state(), x = { p, res: st.res, S: A.S, year, person: VW.personSpot(st.res) }, out = [];
     // the pictures show the site as built: no colours by sun, no see-through panels, no marks
     if (with3d) { SC.shotMode(true); SC.build(st.res, p, { person: x.person }); }
     personAt = with3d ? x.person : null;
@@ -893,7 +1029,7 @@
     const p = A.state.plan;
     if (!p) return;
     const sep = approval() === 'separate';
-    const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: 'Preparing the pages…' });
+    const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: yearOn() && !A.yearNow() ? 'Working out the shade for every day of the year…' : 'Preparing the pages…' });
     const send = h('button', { class: 'bt f', disabled: true, onclick: () => D.share() }, ic('file', 18), RP.video.can() ? 'Share' : 'Share PDF');
     const el = h('div', { class: 'docv' },
       h('div', { class: 'docv-bar' }, h('button', { class: 'ib', 'aria-label': 'Close the document', onclick: D.close }, ic('x', 22)), h('div', { class: 'docv-tt' }, h('b', { text: 'Design document' }), note)),

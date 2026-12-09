@@ -43,7 +43,8 @@
   const RATE = 44100, LEVEL = 0.9;
   // what a video is made with: a video made before 6.4 (no music, the columns on their civil blocks) or
   // with another music is made again
-  const MAKE = 2;
+  // 2: the music (6.4); 3: the last card's shade line for the whole year (6.6)
+  const MAKE = 3;
   V.MUSIC = MUSIC;
   V.musicKey = () => (A.S.videoMusic === 'none' ? 'none' : MUSIC[A.S.videoMusic] ? A.S.videoMusic : 'bnb');
   const s16 = (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
@@ -157,7 +158,7 @@
     if (stay) out.push({ name: 'sun', secs: 7.5 * q, enter: () => { SC.setPerson(person); go(stay); },
       at: (t) => { const hour = from + (to - from) * glide(t, 0.08); sunOn(res, hour); return { kicker: who, head: 'Sun and shade, 21 December', sub: 'The shortest day of the year', clock: R.hourText(Math.round(hour * 12) / 12), day: (hour - from) / (to - from) }; } });
     // 4. the numbers and the company
-    out.push({ name: 'card', secs: 3 * q, card: (ctx, art) => endCard(ctx, art, p, res, sm, o.roofPic) });
+    out.push({ name: 'card', secs: 3 * q, card: (ctx, art) => endCard(ctx, art, p, res, sm, o.roofPic, o.year) });
     for (const s of out) s.n = Math.max(o.quick ? 3 : 2, Math.round(s.secs * FPS));
     return out;
   }
@@ -225,7 +226,7 @@
      company in a deep green band at the foot, with the one credit line of page 1 of the PDF. */
   function roundedTop(ctx, x, y, w, hh, r) { ctx.beginPath(); ctx.moveTo(x, y + hh); ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r); ctx.lineTo(x + w, y + hh); ctx.closePath(); }
   const PIC_H = 412;
-  function endCard(ctx, art, p, res, sm, pic) {
+  function endCard(ctx, art, p, res, sm, pic, year) {
     const co = RP.doc.company(), M = 44, W = FW - 2 * M, mid = FW / 2;
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, FW, FH);
     // 1. the roof, as the film showed it
@@ -248,12 +249,13 @@
     ctx.fillStyle = '#E3E5E1'; ctx.fillRect(kx - 12, y - 50, 2, 52);
     ctx.fillStyle = C.ink; ctx.font = font(600, 23); ctx.fillText(res.count + (res.count === 1 ? ' panel' : ' panels'), kx + 6, y - 27);
     ctx.fillStyle = C.ink2; ctx.font = font(500, 21); ctx.fillText('of ' + p.solar.watt + ' W', kx + 6, y);
-    // the shade of 21 December in the check hours, green or amber (designed on 7 Dec)
-    const sh = res.shade;
+    // the shade in the check hours, green or amber (designed on 7 Dec): 6.6, over the whole year when the
+    // annual shade analysis is worked out, else on 21 December
+    const sh = res.shade, yl = R.yearLine(year, A.S);
     y += 28;
-    if (sh) {
-      const ok = !sh.decPanels, hours = R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo);
-      const st = ok ? 'No shade on the panels on 21 December, ' + hours : sh.decPanels + ' of ' + res.count + ' panels get some shade on 21 December, ' + hours;
+    if (yl || sh) {
+      const ok = yl ? yl.ok : !sh.decPanels, hours = R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo);
+      const st = yl ? yl.text : ok ? 'No shade on the panels on 21 December, ' + hours : sh.decPanels + ' of ' + res.count + ' panels get some shade on 21 December, ' + hours;
       const px = fit(ctx, st, 600, 17.5, W - 56);
       const pw = Math.min(W, ctx.measureText(st).width + 56);
       ctx.fillStyle = ok ? '#E7F3E8' : '#FFF4DB'; rounded(ctx, M, y, pw, 40, 20); ctx.fill();
@@ -319,6 +321,10 @@
     A.select(null); A.setMode(null);
     if (st.play) A.play(false);
     if (!st.res.shade) { try { R.shadeOf(p, A.S, st.res); } catch (e) { /* the card says "not counted" */ } }
+    // 6.6: the last card says the shade over the whole year
+    o.year = await A.year();
+    for (let i = 0; !o.year && st.busy && i < 40; i++) { await new Promise((ok) => setTimeout(ok, 250)); o.year = await A.year(); }
+    if (A.state.plan !== p || !A.state.res) return null;
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* the system font then */ }
     const art = await RP.doc.art();
     const res = st.res, name = fileName(p), job = (making = { stop: false });

@@ -115,6 +115,69 @@
   }
 
   const hourText = (h) => { const t = Math.round(h * 60), hh = Math.floor(t / 60) % 24, mm = t % 60; const ap = hh >= 12 ? 'pm' : 'am', h12 = ((hh + 11) % 12) + 1; return h12 + (mm ? ':' + String(mm).padStart(2, '0') : '') + ' ' + ap; };
+
+  /* ---------- 6.6: the annual shade analysis in words ---------- */
+  const MON = MONTHS.map((m) => m.slice(0, 3));
+  /* a day of the year (0 is 1 January): { m (0 to 11), d (1 to 31) } */
+  const dateOf = (doy) => { let m = 0, d = doy; while (m < 11 && d >= DAYS[m]) { d -= DAYS[m]; m++; } return { m, d: d + 1 }; };
+  const dayKey = (doy) => { const x = dateOf(doy); return x.m + 1 + '-' + x.d; };   // the Sun tab's day, '1-8'
+  const dayText = (doy) => { const x = dateOf(doy); return x.d + ' ' + MON[x.m]; };   // 8 Jan
+  /* early, mid or late in a month: the PDF gives periods so, as the heights carry a tolerance */
+  const partText = (doy, short) => { const x = dateOf(doy); return (x.d <= 10 ? 'early ' : x.d <= 20 ? 'mid ' : 'late ') + (short ? MON : MONTHS)[x.m]; };
+  const runDays = (r) => (r.all ? 365 : r.wrap ? 365 - r.a + r.b + 1 : r.b - r.a + 1);
+  /* one period: '3 Nov to 8 Feb' (the app), 'early November to early February' (the PDF) */
+  function periodText(r, rough, short) {
+    if (r.all) return 'all year';
+    if (!rough) return r.a === r.b ? dayText(r.a) : dayText(r.a) + ' to ' + dayText(r.b);
+    const a = partText(r.a, short), b = partText(r.b, short), n = runDays(r);
+    return a === b ? a + ' (' + n + (n === 1 ? ' day)' : ' days)') : a + ' to ' + b;
+  }
+  const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+  const periodsText = (list, rough) => {
+    const t = list.map((r) => periodText(r, rough));
+    return cap(rough && t.length > 1 ? t.slice(0, -1).join(', ') + ' and ' + t[t.length - 1] : t.join(', '));
+  };
+  /* how long in a year: on 9 days, for about 3 weeks, for about 3.5 months, every day */
+  function lengthText(days) {
+    if (days >= 365) return 'every day of the year';
+    if (days < 14) return 'on ' + days + (days === 1 ? ' day' : ' days') + ' a year';
+    if (days < 45) return 'for about ' + Math.round(days / 7) + ' weeks a year';
+    const m = Math.round((days / 30.4) * 2) / 2;
+    return 'for about ' + (m % 1 ? m.toFixed(1) : m) + (m === 1 ? ' month' : ' months') + ' a year';
+  }
+  const minText = (min) => (min < 60 ? min + ' min' : Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + (min % 60) + ' min' : ''));
+  /* the name of what throws the shade, by its id: a block ('Mumty of Neighbour 2', 'Parapet of our house'),
+     a chajja, a table of panels */
+  function shadeName(W, tables, id) {
+    const w = W.by.get(id) || (W.extra || []).find((x) => x.id === id);
+    if (w) {
+      if (w.own && w.kind === 'house' && !w.parent) return 'Parapet of our house';
+      const root = W.by.get(w.root) || w;
+      return w === root || w.own ? w.label : w.label + ' of ' + root.label;
+    }
+    const g = (tables || []).find((x) => x.id === id);
+    return g ? g.name : 'Something on the site';
+  }
+  /* the year in one statement and one line under it: { ok, head, sub }. rough: periods as early, mid or
+     late in a month (the PDF, the video) */
+  function yearText(y, S, rough) {
+    if (!y) return null;
+    const hrs = 'between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo);
+    if (!y.days) return { ok: true, head: 'No shade ' + hrs + ' on any day of the year', sub: 'Worked out for every day of the year, every 10 minutes.' };
+    const sub = y.days >= 365
+      ? y.objects.slice(0, 2).map((o) => o.name + ', ' + hourText(o.from) + ' to ' + hourText(o.to)).join(' · ') + '.'
+      : periodsText(y.periods, rough) + '. No shade for the rest of the year.';
+    return { ok: false, head: 'Shade ' + hrs + ' ' + lengthText(y.days), sub };
+  }
+  /* the year in one short line: the video's last card, the message for the customer */
+  function yearLine(y, S) {
+    if (!y) return null;
+    const hrs = hourText(S.checkFrom) + ' to ' + hourText(S.checkTo);
+    if (!y.days) return { ok: true, text: 'No shade on the panels, ' + hrs + ', all year' };
+    if (y.days >= 365) return { ok: false, text: 'Some shade every day: ' + y.objects.slice(0, 2).map((o) => hourText(o.from) + ' to ' + hourText(o.to)).join(' and ') };
+    if (y.periods.length === 1) return { ok: false, text: 'Some shade ' + hrs + ': ' + periodText(y.periods[0], true, true) };
+    return { ok: false, text: 'Some shade ' + hrs + ', ' + lengthText(y.days).replace(/^for /, '') };
+  }
   const targetText = (plan) => { const t = plan.solar.target; return !t ? 'all that fit' : t.panels ? t.panels + ' panels' : t.kw + ' kW'; };
   const kwText = (kw) => (Math.round(kw * 100) / 100).toFixed(2).replace(/\.?0+$/, '') + ' kW';
 
@@ -126,7 +189,7 @@
   }
 
   /* the numbers as a WhatsApp message for the customer */
-  function message(plan, S, res) {
+  function message(plan, S, res, year) {
     const name = (plan.site.customer || '').replace(/^(mr|mrs|ms|shri|smt)\.?\s+/i, '').trim();
     const lines = [];
     lines.push('Namaste' + (name ? ' ' + name + ' ji' : '') + ',');
@@ -136,7 +199,9 @@
     if (g0 && g0.kind === 'prefab') lines.push('• Structure: prefabricated, ' + (plan.solar.structure.set === 'zam' ? 'ZAM coated steel' : 'hot dip galvanised steel') + ', tilt ' + Math.round(g0.tiltDeg) + '°, panels ' + U.ft(g0.front) + ' to ' + U.ft(g0.back) + ' above the roof');
     else if (g0) lines.push('• Structure: ' + (g0.kind === 'low' ? 'low' : 'raised') + ', tilt ' + Math.round(g0.tiltDeg) + '°, steel ' + (plan.solar.structure.steel === 'hdg' ? 'hot dip galvanised' : 'GI'));
     if (res.units != null) lines.push('• About ' + U.num(Math.round(res.units / 10) * 10) + ' units a year*');
-    if (res.shade) lines.push(res.shade.decPanels ? '• ' + res.shade.decPanels + ' panels get some shade on 21 December' : '• No shade on the panels on 21 December from ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo));
+    // 6.6: the shade over the year when it is worked out, else the check of 21 December
+    if (year) lines.push('• ' + yearLine(year, S).text);
+    else if (res.shade) lines.push(res.shade.decPanels ? '• ' + res.shade.decPanels + ' panels get some shade on 21 December' : '• No shade on the panels on 21 December from ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo));
     if (plan.site.executive) lines.push('Measured by our expert ' + plan.site.executive + '.');
     lines.push('*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year, corrected for the tilt, the facing and the shade on this roof.');
     lines.push('ST Green Energy, Solar Done Right. 97626 69501');
@@ -158,6 +223,6 @@
     ];
   }
 
-  RP.report = { evaluate, shadeOf, issues, message, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths };
+  RP.report = { evaluate, shadeOf, issues, message, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, yearText, yearLine, runDays };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

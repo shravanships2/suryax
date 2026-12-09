@@ -819,17 +819,122 @@ test('6.5: two solid things never share the same space; a free place near; a thi
   const res = R.evaluate(p, SK);
   assert.ok(res.issues.some((i) => i.text === 'The AC overlaps the mumty. Move it clear.'), JSON.stringify(res.issues.map((i) => i.text)));
   assert.ok(res.clash.includes(aid) && res.clash.includes(mid));
-  // a thing around the house: its distance from our wall and its direction, there and back
+  // a thing around the house: its distance from our house and its direction, there and back. 6.6: the
+  // distance is the gap from our house to its nearest side (a tree: its trunk), as a tape or a map measures it
   W = res.W;
   const tree = W.list.find((w) => w.kind === 'tree');
+  const moved = (w, c) => Object.assign({}, w, { c, poly: w.poly.map((v) => [v[0] + c[0] - w.c[0], v[1] + c[1] - w.c[1]]) });
   const f = PL.fromHouse(W, tree);
-  const at = PL.atFromHouse(W, f.d, f.bearing);
-  assert.ok(Math.hypot(at[0] - tree.c[0], at[1] - tree.c[1]) < 2, JSON.stringify([at, tree.c]));
-  const at25 = PL.atFromHouse(W, 25000, f.bearing);
-  assert.ok(Math.abs(PL.fromHouse(W, { c: at25 }).d - 25000) < 2);
-  assert.ok(Math.abs(G.norm180(PL.fromHouse(W, { c: at25 }).bearing - f.bearing)) < 0.1);
+  near(f.d, G.polyDist(W.house.poly, PL.bodyOf(tree)), 1, 'the gap to the trunk');
+  const at = PL.atFromHouse(W, f.d, f.bearing, tree);
+  assert.ok(Math.hypot(at[0] - tree.c[0], at[1] - tree.c[1]) < 5, JSON.stringify([at, tree.c]));
+  const at25 = PL.atFromHouse(W, 25000, f.bearing, tree);
+  near(PL.fromHouse(W, moved(tree, at25)).d, 25000, 2);
+  assert.ok(Math.abs(G.norm180(PL.fromHouse(W, moved(tree, at25)).bearing - f.bearing)) < 0.1);
   // the compass: north of the house is a bearing of 0
-  const north = PL.atFromHouse(W, 10000, 0);
+  const north = PL.atFromHouse(W, 10000, 0, tree);
   assert.ok(Math.abs(PL.bearingOf(W, [north[0] - W.house.c[0], north[1] - W.house.c[1]])) < 0.1 || Math.abs(PL.bearingOf(W, [north[0] - W.house.c[0], north[1] - W.house.c[1]]) - 360) < 0.1);
+  // any direction: a thing off a corner is measured from that corner, one in front of a wall square to it
+  const bb = W.house.bb, corner = [bb[2], bb[3]], k = 6000 / Math.SQRT2;
+  const diag = moved(tree, [corner[0] + k, corner[1] + k]), r = Math.hypot(PL.bodyOf(tree)[0][0] - tree.c[0], PL.bodyOf(tree)[0][1] - tree.c[1]);
+  near(PL.fromHouse(W, diag).d, 6000 - r, 15, 'off a corner, from the corner (the trunk is a 12-sided outline)');
+  const front = moved(tree, [(bb[0] + bb[2]) / 2, bb[1] - 5000]);
+  near(PL.fromHouse(W, front).d, 5000 - r, 15, 'in front of a wall, square to it');
+  for (const b of [0, 45, 100, 222, 300]) {
+    const c = PL.atFromHouse(W, 7500, b, tree), q = PL.fromHouse(W, moved(tree, c));
+    near(q.d, 7500, 3, 'distance at ' + b + '°');
+    assert.ok(Math.abs(G.norm180(q.bearing - b)) < 0.2, 'direction ' + b + ': ' + q.bearing);
+  }
   void tank;
+});
+
+test('6.6: the annual shade analysis: every day of the year, by object, and the same as 21 December', async () => {
+  // the sample site: neighbours east and west shade the ends of the day all year
+  const p = PL.samplePlan(SK);
+  p.solar.target = { kw: 3 };
+  await LY.place(p, SK, {});
+  let res = R.evaluate(p, SK);
+  R.shadeOf(p, SK, res);
+  const y = await SH.yearShade(res.W, res.tables, SK, {});
+  assert.equal(y.n, res.count);
+  // 21 December is the 355th day: the year counts the panels of that day as the check of 21 December does
+  assert.equal(y.dayPanels[354], res.shade.decPanels, 'the year and the 21 December check agree');
+  assert.equal(y.days, 365);
+  assert.ok(y.objects.length >= 2 && y.objects.every((o) => o.days > 0 && o.panels <= y.n && o.minutes <= 360 && o.from >= SK.checkFrom && o.to <= SK.checkTo && o.worst));
+  for (const o of y.objects) o.name = R.shadeName(res.W, res.tables, o.id);
+  assert.ok(y.objects.some((o) => /^Neighbour \d$/.test(o.name)), y.objects.map((o) => o.name).join());
+  assert.equal(R.yearText(y, SK, true).head, 'Shade between 9 am and 3 pm every day of the year');
+  assert.equal(y.chart.length, 12);
+  assert.ok(y.chart.every((r) => r.length === 21 && r.every((v) => v === -1 || (v >= 0 && v <= 1))));
+  // a house with nothing round it: no shade on any day
+  const q = PL.newPlan(SK, { l: 9000, w: 12000, floors: 2, faces: 180 });
+  q.solar.target = { kw: 3 };
+  await LY.place(q, SK, {});
+  res = R.evaluate(q, SK);
+  const z = await SH.yearShade(res.W, res.tables, SK, {});
+  assert.equal(z.days, 0);
+  assert.ok(R.yearText(z, SK, true).ok);
+  assert.equal(R.yearText(z, SK, true).head, 'No shade between 9 am and 3 pm on any day of the year');
+  assert.equal(R.yearLine(z, SK).text, 'No shade on the panels, 9 am to 3 pm, all year');
+  // a building across a lane to the south, 9 m above our roof: shade in winter only, the period across
+  // the new year
+  const H = q.blocks[0], hb = G.bbox(H.pts), lane = 4500;
+  const n = PL.makeBlock(q, 'neighbour', [(hb[0] + hb[2]) / 2, -lane - 5000], { l: 10000, w: 10000 });
+  n.pts = [[hb[0] - 2000, -lane - 10000], [hb[2] + 2000, -lane - 10000], [hb[2] + 2000, -lane], [hb[0] - 2000, -lane]];
+  delete n.floors; n.h = res.W.house.top + 9000; n.how = 'tape';
+  q.blocks.push(n);
+  res = R.evaluate(q, SK);
+  const s = await SH.yearShade(res.W, res.tables, SK, {});
+  assert.ok(s.days > 30 && s.days < 160, String(s.days));
+  assert.equal(s.periods.length, 1);
+  assert.ok(s.periods[0].wrap, 'from the end of one year into the next');
+  for (let d = 100; d < 250; d++) assert.equal(s.dayPanels[d], 0, 'no shade in summer: day ' + d);
+  const t = R.yearText(s, SK, true);
+  assert.ok(!t.ok && /^Shade between 9 am and 3 pm for about/.test(t.head) && /No shade for the rest of the year\.$/.test(t.sub), JSON.stringify(t));
+  assert.ok(/^Some shade 9 am to 3 pm: (early|mid|late) [A-Z][a-z]{2} to (early|mid|late) [A-Z][a-z]{2}$/.test(R.yearLine(s, SK).text), R.yearLine(s, SK).text);
+  // periods in words
+  assert.deepEqual(SH.runsOf([0, 1, 2, 3, 300, 301, 304, 360, 361, 362, 363, 364]), [{ a: 360, b: 3, wrap: true }, { a: 300, b: 304 }]);
+  assert.equal(R.periodText({ a: 306, b: 38, wrap: true }), '3 Nov to 8 Feb');
+  assert.equal(R.periodText({ a: 306, b: 38, wrap: true }, true), 'early November to early February');
+  assert.equal(R.periodText({ a: 52, b: 57 }, true), 'late February (6 days)');
+  assert.equal(R.lengthText(98), 'for about 3 months a year');
+  assert.equal(R.lengthText(104), 'for about 3.5 months a year');
+  assert.equal(R.lengthText(20), 'for about 3 weeks a year');
+  assert.equal(R.minText(80), '1 h 20 min');
+  assert.equal(R.dayKey(7), '1-8');
+});
+
+test('6.6: the 2 kW set: one bay of the 4 kW set, offered only by a setting, alone, never joined', async () => {
+  const K = RP.kit, kit = PL.clone(K.KIT);
+  assert.ok(!kit.sets.hdg.sizes.includes('2x2'), 'not offered until App settings say so');
+  assert.equal(K.slots(kit, '2x2', 1134), 4);
+  assert.equal(K.slots(kit, '2x2', 1303), 2);
+  assert.equal(K.sizeOf(kit, '2x2+2x2'), null);
+  assert.equal(K.joinKey(kit, ['2x4', '2x2']), null);
+  const b = K.bom(kit, '2x2', { panels: 4 });
+  assert.deepEqual(b.columns, { 1800: 2, 2400: 2 });
+  assert.equal(b.rafters, 2); assert.deepEqual(b.purlins, { 2470: 4 }); assert.deepEqual(b.rear, { 2575: 1 });
+  assert.equal(b.plates, 4); assert.equal(b.anchors, 16);
+  const g = K.geom(kit, '2x2', { L: 2278, W: 1134, T: 35 });
+  assert.equal(g.frames, 2); assert.equal(g.count, 4);
+  near(g.lowEdge, 1687, 2); near(g.topEdge, 2725, 2);
+  // offered: a 2 kW system stands on it; every other size keeps its sets as before
+  const on = PL.clone(kit);
+  on.sets.hdg.sizes = ['2x2'].concat(on.sets.hdg.sizes);
+  assert.deepEqual(K.options(on, 'hdg', 1134, 4, 2)[0].tables, ['2x2']);
+  for (const [n, kw] of [[6, 3], [7, 4], [9, 5], [11, 6], [10, 6], [13, 7], [14, 8], [16, 9], [18, 10], [17, 10]]) {
+    const a = K.options(kit, 'hdg', 1134, n, kw)[0], c = K.options(on, 'hdg', 1134, n, kw)[0];
+    assert.deepEqual(c.tables, a.tables, n + ' panels, ' + kw + ' kW');
+  }
+  assert.ok(K.options(on, 'hdg', 1134, 5, null).every((o) => !o.tables.includes('2x2')), 'five panels do not fit it');
+  // a plan made with it offered: 2 kW of 580 W, four panels on one 2 kW set
+  const S2 = PL.mergeDeep(PL.SETTINGS, {});
+  S2.kit = on;
+  const p = PL.newPlan(S2, { l: 9000, w: 12000, floors: 2, faces: 180 });
+  p.solar.target = { kw: 2 };
+  await LY.place(p, S2, {});
+  const res = R.evaluate(p, S2);
+  assert.deepEqual(res.ours.map((t) => t.size), ['2x2']);
+  assert.equal(res.count, 4);
+  assert.ok(res.ours[0].fit.ok);
 });

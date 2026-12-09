@@ -425,9 +425,10 @@
   }
   /* 6.5: a big distance in metres, with the feet under it */
   const lenM = (mm) => h('span', { class: 'ln' }, h('b', { class: 'num', text: U.m(mm, 1) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(mm) }) : null);
-  /* a thing around the house put at a distance from our wall and a compass direction from our house */
+  /* a thing around the house put at a distance from our house (the gap to its nearest side) and a compass
+     direction from the middle of our house */
   function placeFromHouse(w, d, b) {
-    const W = A.state.res.W, at = PL.atFromHouse(W, d, b);
+    const W = A.state.res.W, at = PL.atFromHouse(W, d, b, w);
     if (!at) return;
     A.change((p) => {
       PL.moveBy(p, [w.id].concat(PL.descendants(p, w.id)), at[0] - w.c[0], at[1] - w.c[1]);
@@ -435,17 +436,22 @@
       x.m = Object.assign({}, x.m, { pos: 1 });
     });
   }
+  // 6.6: what is measured, in the words of the guide (How to use, Measuring around the house)
+  const howLink = () => ({ text: 'Tape, laser or Google Maps', label: 'How to measure', run: (api) => { api.close(); RP.guide.measure(); } });
   function distancePad(w, fh) {
-    pad({ title: 'Distance from our house', sub: 'From the outside of our wall to the middle of the ' + w.label.toLowerCase() + ', in a straight line. A tape or a laser; for a far one, Google Maps, Measure distance.', unit: 'm', value: fh.d, min: 0, max: 500000, onDone: (v) => placeFromHouse(w, v, fh.bearing) });
+    const t = w.label.toLowerCase();
+    pad({ title: 'Distance from our house', sub: 'The shortest gap from our outer wall to the nearest side of the ' + t + ': square to the wall it faces, or from the corner when it stands off a corner.', unit: 'm', value: fh.d, min: 0, max: 500000, link: howLink, onDone: (v) => placeFromHouse(w, v, fh.bearing) });
   }
   function directionSheet(w, fh) {
     const pts = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
-    sheet({ title: 'Direction from our house', sub: 'Compass direction from our house to the ' + w.label.toLowerCase() + '. Now ' + Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) + '.', content: (api) => [
+    const t = w.label.toLowerCase();
+    sheet({ title: 'Direction from our house', sub: 'Compass direction from the middle of our roof to the middle of the ' + t + '. Now ' + Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) + '.', content: (api) => [
       h('div', { class: 'dirs' }, pts.map(([n, b]) => h('button', { class: 'chip' + (Math.abs(G.norm180(fh.bearing - b)) < 1 ? ' on' : ''), text: n, onclick: () => { api.close(); placeFromHouse(w, fh.d, b); } }))),
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
-        h('button', { class: 'bt f bl', onclick: () => { api.close(); RP.tools.compass({ onDone: (b) => placeFromHouse(w, fh.d, b) }); } }, ic('compass', 20), 'Use the phone\'s compass'),
+        h('button', { class: 'bt f bl', onclick: () => { api.close(); RP.tools.compass({ title: 'Direction of the ' + t, sub: 'Stand in the middle of our roof. Hold the phone flat, an arm\'s length from steel. Point its top edge at the middle of the ' + t + '.', onDone: (b) => placeFromHouse(w, fh.d, b) }); } }, ic('compass', 20), 'Use the phone\'s compass'),
         h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, kind: 'num', unit: '°', title: 'Direction, degrees from north', sub: 'East is 90, south 180, west 270.', value: Math.round(fh.bearing), min: 0, max: 359.9, onDone: (v) => placeFromHouse(w, fh.d, v) }) }, ic('pencil', 20), 'Type the degrees')),
-      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'On the roof, point the top of the phone at it. A phone compass near steel or a car can be 10° off.' })),
+      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'Stand in the middle of our roof: the direction is counted from there. Steel near the phone (a tank stand, a railing, a car below) turns a phone compass by 10° or more.' })),
+      h('div', { class: 'acts pad' }, h('button', { class: 'bt tn bl', onclick: () => { api.close(); RP.guide.measure(); } }, ic('info', 20), 'How to measure')),
     ] });
   }
   function typeDist(w, d) {

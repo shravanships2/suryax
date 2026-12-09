@@ -416,6 +416,46 @@
   };
   A.rebuild = function () { if (state.res) SC.build(state.res, state.plan, sceneOpts(state.res)); RP.edit.refresh(); };
 
+  /* ---------- 6.6: the annual shade analysis ---------- */
+  /* Every day of the year, every 10 minutes (RP.shade.yearShade), for the plan as it is: worked out in
+     short slices so the phone stays usable, and kept until the site or the panels change. Then the things
+     whose height is not sure (counted floors, by phone, traced) are made taller by what they may be off
+     by: what would shade the panels only then is listed as possible shade (y.may), to be measured. */
+  const yearKey = (p) => JSON.stringify([p.blocks, p.tables, p.site.faces, p.solar, p.floorH || 0, A.S.floorH, A.S.checkFrom, A.S.checkTo, A.S.location]);
+  A.year = function () {
+    const p = state.plan, res = state.res;
+    if (!p || !res || state.busy) return Promise.resolve(null);
+    const key = yearKey(p);
+    if (state.year && state.year.key === key) return state.year.promise;
+    const job = { key, data: null };
+    state.year = job;
+    const pause = () => new Promise((ok) => setTimeout(ok, 0)), cancelled = () => state.year !== job;
+    job.promise = (async () => {
+      await pause();
+      if (cancelled()) return null;
+      try {
+        const y = await SH.yearShade(res.W, res.tables, A.S, { pause, cancelled });
+        if (!y || cancelled()) return null;
+        const name = (id) => R.shadeName(res.W, res.tables, id);
+        for (const o of y.objects) o.name = name(o.id);
+        const up = (w) => (w.own ? 0 : PL.HOW_ERR[w.b.how || (w.b.floors ? 'floors' : 'typed')] || 0);
+        const unsure = res.W.list.filter((w) => up(w) >= 300);
+        y.may = [];
+        if (unsure.length) {
+          const z = await SH.yearShade(res.W, res.tables, A.S, { pause, cancelled, boost: up, only: unsure.map((w) => w.id) });
+          if (cancelled()) return null;
+          const seen = new Set(y.objects.map((o) => o.id));
+          for (const o of (z && z.objects) || []) if (!seen.has(o.id)) { const w = res.W.by.get(o.id); o.name = name(o.id); o.up = w ? up(w) : 0; y.may.push(o); }
+        }
+        job.data = y;
+        return y;
+      } catch (e) { console.log('ROOFAPP error year ' + (e && e.stack)); return null; }
+    })();
+    return job.promise;
+  };
+  /* the analysis of the plan as it is now, if it is already worked out (else null) */
+  A.yearNow = () => (state.year && state.plan && state.year.data && state.year.key === yearKey(state.plan) ? state.year.data : null);
+
   /* the sun at the plan's day and time */
   A.sunNow = function () {
     if (!state.plan || !state.res) return;

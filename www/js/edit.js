@@ -365,9 +365,10 @@
         const base = P2 ? P2.top : 0;
         SC.shift(drag.keys, dx, dy, base + (w.b.lift || 0) - w.z0);
         const pts = w.poly.map((v) => [v[0] + dx, v[1] + dy]);
-        // 6.5: a thing around the house by its distance from our house, in metres, and its direction
+        // 6.5: a thing around the house by its distance from our house, in metres, and its direction (6.6: the
+        // gap to its nearest side, as measured on site)
         if (!P2 && w.k.group === 'around' && w.kind !== 'neighbour' && W.house) {
-          const fh = PL.fromHouse(W, { c: [w.c[0] + dx, w.c[1] + dy] });
+          const fh = PL.fromHouse(W, Object.assign({}, w, { c: [w.c[0] + dx, w.c[1] + dy], poly: pts }));
           drag.tag = [U.m(fh.d, 1) + ' from our house', Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing)];
         } else {
           const ref = P2 ? P2.inner : W.house && W.house.id !== w.id ? W.house.poly : null;

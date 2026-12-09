@@ -86,11 +86,11 @@
     {
       id: 'around', title: 'Neighbours, a tree and a mobile tower', about: 'What stands around the roof decides the shade. Heights matter more than anything else.',
       steps: [
-        'For every taller thing around the roof note three numbers: its height (or its floors), its gap to our wall, and which side it is on.',
+        'For every taller thing around the roof note three numbers: its height (or its floors), its distance from our house and its direction. How to use, **Measuring around the house**, shows where to stand and how.',
         '**Add**, **Around**, **Neighbour**: drag it to its side, enter its size and floors. A typed height is better than counted floors.',
-        '**Tree**: enter its height and crown width. **Shape**: round, tall and narrow, wide, or palm. **Trunk**: where the leaves begin. **Leaves**: dense or thin.',
+        '**Tree**: enter its height and crown width. **Shape**: round, tall and narrow, wide, or palm. **Trunk**: where the leaves begin. **Leaves**: dense or thin. **Distance from our house** and **Direction from our house** put it in its place.',
         '**Mobile tower**: height, base width, and the type. A lattice casts a thin net of shadow. A single pole casts a full narrow one.',
-        '**Sun**: move the time on 21 December and watch the shadows cross the roof. The **sun score** counts the whole year.',
+        '**Sun**: move the time on 21 December and watch the shadows cross the roof. **Annual shade analysis** shows every day of the year: here the tower shades the panels around noon in spring and autumn, not in December.',
         '**Solar**: the app keeps the panels out of the winter shade where the roof allows.',
         'The design PDF lists every object with its height above our roof and its gap.',
       ],
@@ -153,11 +153,105 @@
       h('ol', { class: 'gd-steps' }, FLOW.map((s) => h('li', { html: bold(s) }))),
       h('div', { class: 'lbl', text: 'Moving round the 3D view' }),
       h('ul', { class: 'gd-steps' }, VIEW.map((s) => h('li', { html: bold(s) }))),
+      // 6.6: how a tower, a tree or a pole round the house is measured on site
+      h('div', { class: 'lbl', text: 'On site' }),
+      h('div', { class: 'g' }, h('button', { class: 'kv', data: { guide: 'measure' }, onclick: () => { api.close(); GD.measure(); } }, h('span', { class: 'k' }, 'Measuring around the house', h('small', { text: 'The distance and direction of a tower, a tree, a pole, a hoarding' })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) }))),
       h('div', { class: 'lbl', text: 'Worked examples' }),
       h('div', { class: 'g' }, EXAMPLES.map((e) => h('button', { class: 'kv', onclick: () => { api.close(); GD.example(e.id); } }, h('span', { class: 'k' }, e.title, h('small', { text: e.about })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) })))),
       h('p', { class: 'hint', text: 'An example opens without being saved: change anything in it. To keep it, its menu (the three dots) has Save as a new plan.' }),
     ] });
   };
+  /* ---------- 6.6: measuring around the house ---------- */
+  /* Bharat, 9 Dec: "put this in the guide properly and also where to stand on the roof ... and to count
+     distance in any direction". Two numbers fix where a thing round the house stands: its distance (the
+     shortest gap from our wall, or from our corner, to its nearest side) and its direction (from the
+     middle of our roof). The app counts them the same way (RP.plan.fromHouse). */
+  const MEASURE = {
+    distance: [
+      'It is the **shortest gap** from our outer wall to the **nearest side** of the thing: square to the wall it faces, or **from the corner** when it stands off a corner.',
+      '**Near**: a tape on the ground, from the foot of our wall to the trunk, the pole, or the nearest leg of a tower, hoarding or tank. Or a laser meter held level at the edge of our roof.',
+      '**Far, or where you cannot walk**: Google Maps, satellite view. Long-press the corner of our house nearest to the thing so a red pin drops, open the pin\'s card at the bottom, tap **Measure distance**, then slide the map until the circle is on the near side of the thing.',
+      'If a lightning bolt shows at the foot of Google Maps, it is in Lite mode and has no measuring tool.',
+      'Type it on the card, **Distance from our house**, in metres: 12.5.',
+    ],
+    direction: [
+      'Stand **in the middle of our roof**, not at the front edge: the direction is counted from the middle. Every metre you stand off the middle can move the thing about a metre on the plan.',
+      'If a mumty or a tank stands in the middle, stand beside it, as close to the middle as you can.',
+      'Hold the phone flat at chest height, an arm\'s length from steel: a tank stand, a railing, the mumty door, an AC unit. Steel turns a phone compass.',
+      'On the card, **Direction from our house**, **Use the phone\'s compass**. Point the **top edge** of the phone at the middle of the thing, wait for the number to settle, then tap **Use**.',
+      'If the number jumps, move the phone in a figure of eight a few times and point again. A phone with no compass: pick the nearest of the eight directions, or type the degrees.',
+    ],
+    check: [
+      'Tap **Top**: the flat plan should match Google Maps from above. A thing on the wrong side means a wrong direction.',
+      'Measure its **height** too, on its card: **Height**, **Measure with the phone**. The height decides the shade more than the place.',
+    ],
+  };
+  /* the drawing: our house from above, the middle of the roof where one stands, a tower off a corner
+     (measured from the corner) and a tree in front of a wall (measured square to the wall) */
+  function measureFig(W, H) {
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    const F = (w, px) => w + ' ' + px + 'px Inter, system-ui, sans-serif';
+    const t = (s, x, y, o) => { o = o || {}; c.font = F(o.w || 500, o.px || 19); c.fillStyle = o.c || '#1C1C1E'; c.textAlign = o.al || 'left'; c.textBaseline = 'middle'; c.fillText(s, x, y); };
+    const line = (a, b, o) => { c.strokeStyle = o.c; c.lineWidth = o.lw || 3; c.setLineDash(o.dash || []); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.setLineDash([]); };
+    // the compass bearing of a point from another, north up the page
+    const brg = (a, b) => { const d = Math.round(((Math.atan2(b[0] - a[0], a[1] - b[1]) * 180) / Math.PI + 360) % 360); return d + '° ' + RP.sun.compass(d); };
+    const RED = '#C4261D', BLUE = '#1F5FBF';
+    c.fillStyle = '#FBFBF8'; c.fillRect(0, 0, W, H);
+    // north, top left
+    c.save(); c.translate(52, 78); c.beginPath(); c.moveTo(0, -30); c.lineTo(11, 8); c.lineTo(0, 1); c.lineTo(-11, 8); c.closePath(); c.fillStyle = RED; c.fill(); c.restore();
+    t('N', 52, 30, { w: 700, px: 20, al: 'center' });
+    // our house, its roof and the middle of the roof, where one stands
+    const hx = 60, hy = 200, hw = 340, hh = 320, mid = [hx + hw / 2, hy + hh / 2];
+    c.fillStyle = '#ECEBE4'; c.fillRect(hx, hy, hw, hh); c.strokeStyle = '#3A3A40'; c.lineWidth = 4; c.strokeRect(hx, hy, hw, hh);
+    t('Our house', hx + 20, hy + 34, { w: 700, px: 21 });
+    // a mobile tower off the far right corner: from the corner to its nearest leg
+    const tw = [640, 74], ts = 46, corner = [hx + hw, hy], nearLeg = [tw[0] - ts / 2, tw[1] + ts / 2];
+    c.strokeStyle = '#5A5A60'; c.lineWidth = 3; c.strokeRect(tw[0] - ts / 2, tw[1] - ts / 2, ts, ts);
+    line([tw[0] - ts / 2, tw[1] - ts / 2], [tw[0] + ts / 2, tw[1] + ts / 2], { c: '#5A5A60', lw: 2 }); line([tw[0] + ts / 2, tw[1] - ts / 2], [tw[0] - ts / 2, tw[1] + ts / 2], { c: '#5A5A60', lw: 2 });
+    t('Mobile tower', tw[0], tw[1] - ts / 2 - 18, { w: 700, px: 18, al: 'center' });
+    line(mid, tw, { c: BLUE, lw: 2.5, dash: [9, 7] });
+    line(corner, nearLeg, { c: RED, lw: 4 });
+    t('Distance 18 m,', corner[0] - 8, 150, { w: 700, px: 18, c: RED, al: 'right' });
+    t('from the corner', corner[0] - 8, 172, { px: 17, c: RED, al: 'right' });
+    t('Direction ' + brg(mid, tw), 470, 262, { w: 700, px: 18, c: BLUE });
+    // a tree in front of the front wall: square to the wall, to its trunk
+    const tr = [mid[0] + 60, hy + hh + 160];
+    c.beginPath(); c.arc(tr[0], tr[1], 44, 0, 7); c.fillStyle = 'rgba(76,145,65,.28)'; c.fill();
+    c.beginPath(); c.arc(tr[0], tr[1], 8, 0, 7); c.fillStyle = '#6D4C2F'; c.fill();
+    t('Tree', tr[0] + 58, tr[1] + 2, { w: 700, px: 18 });
+    line(mid, tr, { c: BLUE, lw: 2.5, dash: [9, 7] });
+    line([tr[0], hy + hh], [tr[0], tr[1] - 8], { c: RED, lw: 4 });
+    t('Distance 6.5 m,', tr[0] + 16, hy + hh + 52, { w: 700, px: 18, c: RED });
+    t('square to the wall', tr[0] + 16, hy + hh + 74, { px: 17, c: RED });
+    t('Direction ' + brg(mid, tr), 60, hy + hh + 108, { w: 700, px: 18, c: BLUE });
+    // the middle of the roof, drawn over the lines that start there, its words in the corner of the roof
+    // with a leader to it
+    line([hx + 92, hy + hh - 66], [mid[0] - 10, mid[1] + 10], { c: '#2E7D32', lw: 2 });
+    c.beginPath(); c.arc(mid[0], mid[1], 11, 0, 7); c.fillStyle = '#2E7D32'; c.fill();
+    t('Stand here:', hx + 18, hy + hh - 46, { w: 700, px: 17, c: '#1B5E20' });
+    t('the middle of the roof', hx + 18, hy + hh - 24, { px: 16, c: '#1B5E20' });
+    // the key
+    line([34, H - 62], [74, H - 62], { c: RED, lw: 4 }); t('Distance: the shortest gap, from our wall or corner to the nearest side', 86, H - 62, { px: 16, c: '#5A5A60' });
+    line([34, H - 28], [74, H - 28], { c: BLUE, lw: 2.5, dash: [9, 7] }); t('Direction: from the middle of our roof, by the phone\'s compass', 86, H - 28, { px: 16, c: '#5A5A60' });
+    return cv;
+  }
+  GD.measure = function () {
+    let fig = null;
+    try { fig = measureFig(760, 850).toDataURL('image/png'); } catch (err) { console.log('ROOFAPP error guide measure ' + (err && err.stack)); }
+    sheet({ title: 'Measuring around the house', sub: 'A tower, a tree, a pole, a hoarding or an overhead tank: two numbers fix where it stands.', tall: true, content: (api) => [
+      fig ? h('img', { class: 'gd-fig', src: fig, alt: 'Our house from above: where to stand, a tower measured from the corner, a tree measured square to the wall' }) : null,
+      h('div', { class: 'lbl', text: '1. Distance from our house' }),
+      h('ol', { class: 'gd-steps' }, MEASURE.distance.map((s) => h('li', { html: bold(s) }))),
+      h('div', { class: 'lbl', text: '2. Direction from our house' }),
+      h('ol', { class: 'gd-steps' }, MEASURE.direction.map((s) => h('li', { html: bold(s) }))),
+      h('div', { class: 'lbl', text: '3. Then check' }),
+      h('ol', { class: 'gd-steps' }, MEASURE.check.map((s) => h('li', { html: bold(s) }))),
+      h('div', { class: 'acts pad' }, h('button', { class: 'bt tn bl', onclick: () => { api.close(); GD.open(); } }, 'How to use')),
+    ] });
+  };
+
   GD.example = function (id) {
     const e = EXAMPLES.find((x) => x.id === id);
     if (!e) return;

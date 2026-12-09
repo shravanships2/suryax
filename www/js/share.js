@@ -39,12 +39,16 @@
   H.picture = function () {
     const p = A.state.plan;
     const url = SC.snapshot();
-    shareFile(fileName(p, '.png'), 'image/png', url, R.message(p, A.S, A.state.res));
+    shareFile(fileName(p, '.png'), 'image/png', url, R.message(p, A.S, A.state.res, A.yearNow()));
   };
-  H.message = function () {
+  H.message = async function () {
     const st = A.state;
     if (!st.res.shade) R.shadeOf(st.plan, A.S, st.res);
-    shareText(R.message(st.plan, A.S, st.res));
+    // 6.6: the shade over the year, worked out first if it is not yet
+    let y = A.yearNow();
+    if (!y) { toast('Working out the shade over the year…'); y = await A.year(); }
+    if (!st.plan || !st.res) return;
+    shareText(R.message(st.plan, A.S, st.res, y));
   };
   H.planFile = function (p) {
     const plan = p || A.state.plan;
@@ -144,8 +148,10 @@
           row('Additional notes', 'Numbered points on page 2 of every PDF', D.pointsOf().length + ' points', () => D.pointsSheet(reopen)),
           row('Notes and approval page', 'The notes of the plan and the two boxes to sign', D.APPROVAL[D.approval()], () => pick({ title: 'Notes and approval page', sub: 'The notes of the plan, what the customer will arrange, and the boxes Design done by and Client signature.', options: [
             ['last', 'In the PDF, as its last page'], ['separate', 'Its own PDF, to print and sign'], ['none', 'Not in the PDF. The notes go on page 2.']].map(([v, sub]) => ({ label: D.APPROVAL[v], sub, value: v, on: D.approval() === v })), onPick: (v) => { S.approval = v; A.saveSettings(); reopen(); } })),
-          // 6.3.2: the units month by month on page 10 (Bharat, 8 Dec: "keep it optional")
-          row('Generation month by month', 'Bars of the 12 months on page 10, with units a day', S.pdfGen === false ? 'Not shown' : 'Shown', () => pick({ title: 'Generation month by month', sub: 'Page 10 of the design PDF. Units a year are printed either way.', options: [[true, 'Shown', 'Bars of the 12 months, units a day, best and lowest months'], [false, 'Not shown', 'Units a year only, in the sun and shade table']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: (S.pdfGen !== false) === v })), onPick: (v) => { S.pdfGen = v; A.saveSettings(); reopen(); } })),
+          // 6.6: the shade of every day of the year on the shade page (Bharat, 8 Dec: "on which days it's getting the shade")
+          row('Annual shade analysis', 'The shade of every day of the year, by month, hour and object', S.pdfYear === false ? 'Not shown' : 'Shown', () => pick({ title: 'Annual shade analysis', sub: 'On the Sun and shade page of the design PDF. The app shows it either way: Sun, Annual shade analysis.', options: [[true, 'Shown', 'The chart and the table by object. The numbers and the design checks follow on a page of their own, Generation'], [false, 'Not shown', 'The shade of 21 December only']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: (S.pdfYear !== false) === v })), onPick: (v) => { S.pdfYear = v; A.saveSettings(); reopen(); } })),
+          // 6.3.2: the units month by month (Bharat, 8 Dec: "keep it optional")
+          row('Generation month by month', 'Bars of the 12 months in the design PDF, with units a day', S.pdfGen === false ? 'Not shown' : 'Shown', () => pick({ title: 'Generation month by month', sub: 'Units a year are printed either way.', options: [[true, 'Shown', 'Bars of the 12 months, units a day, best and lowest months'], [false, 'Not shown', 'Units a year only, in the sun and shade table']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: (S.pdfGen !== false) === v })), onPick: (v) => { S.pdfGen = v; A.saveSettings(); reopen(); } })),
           // 6.3.2: how near the site measurements are, printed under the roof dimensions on page 5
           row('Measurement tolerance', 'Printed on page 5, under the roof dimensions', S.tolerance ? '±' + U.mm(S.tolerance) + ' mm' : 'Not printed', () => pick({ title: 'Measurement tolerance', sub: 'Page 5: "All dimensions are from the site survey (tolerance ±300 mm) and are verified on site before installation."', options: [200, 300, 400, 500, 0].map((v) => ({ label: v ? '±' + U.mm(v) + ' mm' : 'Not printed', value: v, on: (S.tolerance || 0) === v })), onPick: (v) => { S.tolerance = v; A.saveSettings(); reopen(); } })),
           // 6.4: the music under the video of every plan (Bharat, 8 Dec: "use the audio i've attached in the video")
@@ -155,6 +161,8 @@
         h('div', { class: 'g' },
           row('Panel models', 'Makes, wattages and sizes. The default panel for new plans', (K.panelById(S.panels, S.panel.id) ? K.panelById(S.panels, S.panel.id).make + ' ' : '') + S.panel.watt + ' W', () => RP.kitui.panels()),
           row('Structure kit', 'Columns, rafters, purlins and sets, from the supplier\'s drawing', (S.kit.label || 'Prefab'), () => RP.kitui.kit()),
+          // 6.6: the 2 kW set, offered once ASK confirms its purlin (Bharat, 9 Dec: "let's do the 2k.w thing in 6.6")
+          row('2 kW set', 'One bay of the 4 kW set, hot dip. Offered once ASK confirms its purlin', RP.kitui.twoOffered() ? 'Offered' : 'Not offered', () => RP.kitui.twoSheet(reopen)),
           row('Default structure', 'For new plans', S.structure.kind === 'prefab' ? 'Prefab kit, ' + ((S.kit.sets[S.structure.set] || {}).label || 'Hot dip') : 'Site-cut', () => pick({ title: 'Default structure', options: [['prefab', 'hdg', 'Prefab kit, hot dip'], ['prefab', 'zam', 'Prefab kit, ZAM'], ['raised', 'hdg', 'Site-cut, raised 6 × 8']].map(([k, set, l]) => ({ label: l, value: [k, set], on: S.structure.kind === k && (k !== 'prefab' || S.structure.set === set) })), onPick: (v) => { S.structure.kind = v[0]; S.structure.set = v[1]; if (v[0] === 'raised') { S.structure.front = 1829; S.structure.back = 2438; } A.saveSettings(); reopen(); } })),
           row('Civil block', 'Default size, cast round the foot of each column', U.mm(S.structure.civil.l) + ' × ' + U.mm(S.structure.civil.w) + ' × ' + U.mm(S.structure.civil.h), () => pick({ title: 'Civil block, default size', options: [['l', 'Length'], ['w', 'Width'], ['h', 'Height']].map(([k, l]) => ({ label: l + ' ' + U.mm(S.structure.civil[k]) + ' mm', value: k })), onPick: (k) => pad({ title: 'Civil block: ' + ({ l: 'length', w: 'width', h: 'height' })[k], value: S.structure.civil[k], min: k === 'h' ? 0 : 200, max: 1200, onDone: (v) => { S.structure.civil[k] = v; A.saveSettings(); reopen(); } }) })),
           // 6.4 (Bharat, 8 Dec: "make a setting or adding more height to these pillars ... by default no extra

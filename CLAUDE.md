@@ -11,7 +11,7 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.5.0** (9 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.6.0** (9 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
 to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
@@ -49,7 +49,14 @@ columns or free space, a panel moved from one table to another, nothing placed b
 question; two solid things never share the same space (a slide stops against a wall or a thing, a thing
 added goes on free space, overlaps are red and named); the house locked (App settings, Buildings, House
 position); a tree, a pole, a tower, a hoarding by its distance from our house in metres and its direction.
-What comes after is in section 12.
+On 9 Dec (09:39) he asked for the measuring of things round the house in How to use (where to stand on
+the roof, the distance in any direction), for proper terms in place of "columns 300 mm longer than
+standard", and for 6.6. **6.6.0** is built (section 5, "Sun", "Build", "How to use", section 6, "6.6",
+section 7): the **annual shade analysis** (every day of the year, every 10 minutes, by object: the Sun
+tab's sheet, the PDF's shade page with a Generation page after it, page 1, the video's last card, the
+message); the **2 kW set** in the hot dip kit, offered only by a setting until ASK confirms its purlin;
+**Measuring around the house** in How to use, with the distance now the gap from our house to the
+nearest side of the thing; the column heights as a specification in mm. What comes after is in section 12.
 
 ## 1. What it is
 
@@ -125,9 +132,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (89)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (278 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 build65 rest picture late arka phone
+node --test test/*.test.js      # engine tests (91)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (294 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 build65 build66 rest picture late arka phone
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
@@ -172,6 +179,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.6.0, build 115 | **The annual shade analysis** (his question of 8 Dec, 22:15: "on which days it's getting the shade"): every day of the year, every 10 minutes, every panel, the thing that shades it named (`SH.yearShade`); the Sun tab's row and sheet **Annual shade analysis** (one statement, the months by the hours of the day, each object with its period, time of day, panels and longest a day; a tap sets the Sun tab to its worst day and hour); the PDF's shade page carries it and a page **Generation** follows (12 pages; App settings, Design PDF and video, Annual shade analysis); page 1, the video's last card and the message say the shade over the year; the sentence "If the panels are clear on this day they are clear all year" is gone. **The 2 kW set** (one bay of the 4 kW set, hot dip) as data, offered only when App settings say so (ASK is to confirm its purlin), alone and never joined. **Measuring around the house** (9 Dec, 09:39): a page of How to use with a drawing (where to stand, the distance from a wall or a corner); the distance of a thing round the house is now the shortest gap from our house to its nearest side, as a tape or Google Maps measures it; the phone's compass with its own title. **Column heights** stated in mm: "Column height 1,800 mm (front) and 2,400 mm (back)" on pages 1, 2 and 8; on a table's card "This table: +150 mm" or "System: +150 mm". Page 2's long values take a second line. |
 | 6.5.0, build 114 | **The system and its tables** (his choices of 9 Dec, 04:10): the Solar tab lists the tables right under the numbers ("This system: 2 tables · manual layout"; a tile each with its set and panels) and **Add table** (a tile), which puts a table in free space on the roof in view: the set that covers the panels still missing, else the smallest, facing as the tables there (`addKitTable`, `layout.fitsHere`); the panels number is amber when what is placed is not what the size needs, and a check says so. The card of a kit table: **Structure set** (3, 4, 5 kW, **Join two sets**), **Panels** ("5 on 6 places", Add or remove), **Column height** (this table's own, else the system's; Standard is 1,800 and 2,400; "Same as the system"), Panel height, Faces, Blocks to wall, **Columns and civil blocks** (the civil block's height there now); a table that does not fit says why in mm with **Increase column height by N mm** (`SO.raiseToFit`) and **Move to free space**; Add or remove panels works on all our tables at once ("10 of 11 panels placed"), so a panel goes from one table to another; a system size, a panel, a set combination or Auto layout on a manual layout **asks first** (Auto layout, or Keep the manual layout). **One placement rule**: two solid things never share the same space (`PL.clash`): a slide stops against a wall or a thing and goes along it, a thing pointed at a top goes up onto it where the finger points, ground things stop at walls, a thing added goes on free space (`PL.freeSpot`), what still overlaps is red and named ("The AC overlaps the mumty. Move it clear."). **The house locked** (App settings, Buildings, House position; locked by default): a finger on it moves the view. **Things around the house** by **Distance from our house** (metres, typed in metres) and **Direction from our house** (compass, the phone's compass, or degrees). PDF: the column heights in words, per table when they differ (pages 1, 2, 8, 9). |
 | 6.4.1, build 113 | **His message of 8 Dec, 13:37** ("let us decrease a little bit height also if we wanna ... by default no increase no decrease"): the **Column height adjustment** (was Extra column height) makes both columns longer or shorter, from 600 shorter to 3,000 longer, None by default; its pad has six chips on one line (−300, −150, None, +150, +300, +600, the value marked) and a **+/−** key (`signed` on the number pad); page 2's structure line and page 8's caption say "shorter" too. Page 8 otherwise unchanged ("nahh it's fine the page 8"). |
 | 6.4.0, build 112 | **His message of 8 Dec, 12:30**: the civil block is cast round the foot of the column and raises nothing (the base plate is anchored on the roof): columns 1,800 and 2,400 from the roof, panels 1,687 to 2,725 with the 580 W panel (1,676 to 2,736 with the 2,382 panel), 300 lower than before, in the engine, the fit, the shade, the PDF and the video; **Extra column height** (App settings, Panels and structure, for new plans, 0 by default; a plan's own in Solar, Structure), both columns longer by it; page 8 draws the column on its plate with the block round its foot; the worker 5 ft 8 in (1,727 mm); **music under the video**: Brand New Beginning by Öman (Epidemic Sound), its own ending on the last card, AAC in the MP4 (App settings, Design PDF and video, Video music). |
@@ -355,13 +363,19 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
 - **Distance and direction** (6.5; Bharat, 9 Dec: "if i wanna put like the mobile tower or the things how do
   i measure it is how much distance ?? let's do that one in meters by default these big distances"): the card
   of a tree, a pole, a mobile tower, a hoarding or an overhead tank (not a neighbour, whose gap to our wall
-  stays in mm) has **Distance from our house** ("12.2 m", feet under; the pad opens in metres: "From the
-  outside of our wall to the middle of the tower, in a straight line. A tape or a laser; for a far one,
-  Google Maps, Measure distance.") and **Direction from our house** ("325° NW", from north; the eight
-  directions, **Use the phone's compass** pointed at it from the roof, or the degrees typed). The distance
-  is along the line from the middle of our house, from where it leaves our outline (`PL.fromHouse`,
-  `PL.atFromHouse`); a typed one keeps the direction, a new direction keeps the distance. Held and slid,
-  the label says "18.4 m from our house" and under it "135° SE".
+  stays in mm) has **Distance from our house** ("12.2 m", feet under; the pad opens in metres) and
+  **Direction from our house** ("325° NW", from north; the eight directions, **Use the phone's compass**,
+  or the degrees typed). A typed distance keeps the direction, a new direction keeps the distance. Held and
+  slid, the label says "18.4 m from our house" and under it "135° SE". 6.6 (Bharat, 9 Dec 09:39: "where to
+  stand on the roof ... and to count distance in any direction"): the distance is the **shortest gap from
+  our house to the nearest side** of the thing (a tree: its trunk), square to the wall it faces or from the
+  corner when it stands off a corner, as a tape or Google Maps measures it (6.5 counted to its middle along
+  the line from the middle of the house); the direction is the compass bearing from the **middle of our
+  house**, where the person stands on the roof (`PL.fromHouse`, `PL.atFromHouse`). The pad says so ("The
+  shortest gap from our outer wall to the nearest side of the mobile tower: square to the wall it faces, or
+  from the corner when it stands off a corner.") with a link **How to measure**; the Direction sheet says
+  "Stand in the middle of our roof" and has **How to measure** too; the phone's compass opens as
+  "Direction of the mobile tower" (it said "Which way the house faces" in 6.5).
 - **Things around the house** (6.3: tree, mobile tower, pole, overhead tank, hoarding) are set down on the
   ground where the middle of the view meets it, and if that is inside a building, on the free ground nearest
   to it on the camera's side, 800 clear of every building and in sight (`clearOf` in `build.js`; a pole
@@ -425,8 +439,9 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
 - A kit table's card (6.5): the head "Table 2 · 5 panels · 2.9 kW", under it the set and its state; **Structure
   set**, a full-width row of the kit's sets ("3 kW, 6 places") with **Join two sets ›** at its top right (a
   list of the joined tables the kit allows; on a joined table the link names it, "2 × 3 kW joined ›");
-  **Panels** ("5 on 6 places", Add or remove); **Column height** ("1,800 · 2,400", under it Standard, "+150
-  mm, this table" in green, or "+150 mm, as the system"; a tap opens the pad of 6.4.1 for this table, with
+  **Panels** ("5 on 6 places", Add or remove); **Column height** ("1,800 · 2,400", under it Standard, "This
+  table: +150 mm" in green, or "System: +150 mm" (6.6; 6.5 said "+150 mm, this table" and "+150 mm, as the
+  system"); a tap opens the pad of 6.4.1 for this table, with
   "This table: +150 mm · Same as the system" when it has its own; a value equal to the system's is not
   kept as its own); **Panel height** (low · high, feet under; a tap opens the same pad); Faces; Blocks to
   wall (two); **Columns and civil blocks** (wide: "4 columns · block 300 high", a sheet with this table's
@@ -491,6 +506,22 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
 - Day and time slider with play, shadows in the 3D view, sun score colours per panel, the shade zone.
 - **Play** (5.3) first glides the camera to the best view, a little higher (about 53° down), so the
   shadows on the roof show; a finger on the view takes over at any time.
+- **Annual shade analysis** (6.6; Bharat, 8 Dec 22:15: "on which days it's getting the shade coz i saw they
+  were getting shade in december but not in march and may"): a row under the Sun tab's numbers with the
+  statement ("Shade between 9 am and 3 pm for about 3.5 months a year", "No shade between 9 am and 3 pm on
+  any day of the year"; "Working out every day of the year…" the first time) and a sheet: the statement
+  with the periods (gold, or green with no shade), the chart (the months by the hours of the day, 7 am to
+  5 pm by the half hour, each cell the share of the panels in shade; the check hours framed; the key: Sun
+  below 10°, No shade, Part of the panels in shade, All panels in shade), **By object**: each thing with its
+  periods ("10 Feb to 2 Apr, 10 Sep to 31 Oct"), its time of day, the most panels it reaches on a day and
+  the longest it stays in a day; a tap sets the Sun tab to its worst day and hour (the day gets a chip of
+  its own, "27 Feb") and says, in the worked example, "Mobile tower, 27 Feb, 11:50 am: 6 panels in its
+  shade." (the instant with the most panels at once; on a day it reaches all 9); **Possible
+  shade: heights not measured**: a thing whose height was counted in floors, by phone or traced (`HOW_ERR`
+  300 or more) that would shade the panels only if it is that much taller ("Measure its height"). Worked
+  out in the background, in short slices, for the plan as it is (`A.year`, `A.yearNow` in `app.js`), and
+  again after a change to the site or the panels. The worked example with the tower: no shade on 21
+  December, the tower around noon from 10 Feb to 2 Apr and 10 Sep to 31 Oct.
 
 ### Share
 - **Design PDF** (5.2): the design document, section 7. Preview of every page, then Share PDF. With the
@@ -505,7 +536,9 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   lengths (DC, AC, LA, Earthing, Conduit), notes, what the customer will arrange. Kept on the plan as
   `plan.doc`. Also on the plan menu (top right).
 - Picture of the view, Message with the numbers (WhatsApp), Plan file, Check list, Customer, Report a
-  problem. No settings of the app inside a plan (5.5).
+  problem. No settings of the app inside a plan (5.5). 6.6: the message says the shade over the year ("•
+  Some shade 9 am to 3 pm: early Nov to early Feb", "• No shade on the panels, 9 am to 3 pm, all year"),
+  worked out first when it is not yet.
 
 ### The trays (6.3)
 Nothing in a tray scrolls sideways or is cut at the edge of the screen: rows wrap onto the next line, cells
@@ -528,9 +561,11 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
   4. **The last card** (3 s; 6.3.2, his "i like the video last card new one keep it"): the roof at the top
      (a picture of its own at noon of 21 December, from the angle of page 1 of the PDF, `o.roofPic`) under
      the logo plate; a white panel over it with "Solar design for", the customer, the size as the one big
-     number with the panels beside it ("6 panels / of 580 W"), the **shade line** (green: "No shade on the
-     panels on 21 December, 9 am to 3 pm"; amber: "2 of 6 panels get some shade on 21 December, 9 am to 3
-     pm"; the hours of App settings; open point 50), three facts without boxes (Units a year*, the
+     number with the panels beside it ("6 panels / of 580 W"), the **shade line** (6.6: over the year,
+     `R.yearLine`: green "No shade on the panels, 9 am to 3 pm, all year"; amber "Some shade 9 am to 3 pm:
+     early Nov to early Feb", "Some shade every day: 9 am to 10:20 am and 2 pm to 3 pm" or "Some shade 9 am
+     to 3 pm, about 3.5 months a year"; before 6.6 the line of 21 December, still used when the year is not
+     worked out; open point 50), three facts without boxes (Units a year*, the
      asterisk on the label only; Sun score; Tilt and facing), the estimate note; a deep green band with a
      gold line: the company's name, website and two phones, and the credit line inside it.
   The company's logo (App settings, Company) is at the top left of every shot.
@@ -557,7 +592,8 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
   (`sharedHasSound` tells the page). While it is made the screen says "Adding the music". **App settings,
   Design PDF and video, Video music**: Brand New Beginning · Öman (default) or No music. A video is made
   again when it was made before 6.4 or with other music asked for (`make`, `want` on the video's record);
-  the Video sheet names the music.
+  the Video sheet names the music. 6.6: `make` is 3 (the year's shade line), so a video made before 6.6 is
+  made again once.
 - **Video** tile: makes the video, then a sheet: **Share video**, **Share with the design PDF** (opens the
   PDF preview, whose Share sends both), Play (the phone's own player), Make again. With no change to the
   plan since the last video the sheet opens at once: nothing is made twice. Also on the plan menu.
@@ -590,6 +626,21 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
 - The work in five steps, and five worked examples. Each example shows the sketch as made on paper at the
   site, the taps in the app, and "Open this example" (a plan built by code, id `example-<id>`; 6.3.2: opened
   unsaved, section 5, "Worked examples and the sample site are not saved").
+- **Measuring around the house** (6.6, `GD.measure`; Bharat, 9 Dec 09:39: "put this in the guid properly
+  and also where to stand on the roof in the middle of front or like where make proper guide for this and
+  to count distance in any direction"): a row under "On site" in How to use, and **How to measure** on the
+  Distance pad and the Direction sheet. A drawing of our house from above (north, "Stand here: the middle
+  of the roof", a mobile tower off a corner measured from the corner, a tree in front of a wall measured
+  square to the wall, the directions drawn from the middle of the roof, a key), then three parts: 1.
+  Distance from our house (the shortest gap to the nearest side; near: a tape on the ground to the trunk,
+  the pole or the nearest leg, or a laser held level at the roof edge; far: Google Maps in satellite view,
+  a pin on the nearest corner of our house, Measure distance, the circle on the near side of the thing; Lite
+  mode has no measuring tool; type it in metres), 2. Direction from our house (stand in the middle of our
+  roof, not at the front edge: every metre off the middle can move the thing about a metre; beside a mumty
+  in the middle, as near as possible; the phone flat at chest height an arm's length from steel; the top
+  edge pointed at the middle of the thing; a figure of eight when the number jumps; no compass: the eight
+  directions or the degrees), 3. Then check (Top against Google Maps; its height on its card, Measure with
+  the phone). The worked example "Neighbours, a tree and a mobile tower" points to it and to the analysis.
 - Examples: a simple roof 3 kW; a tight roof and Fit check (the coordinator's paper roof, 4,380 × 12,810);
   a roof that is not a rectangle (Draw); neighbours, a tree and a mobile tower; 6 kW as two sets joined
   (5.4: with the 580 W panel, 11 panels on 12 places, the empty place in the middle of the front row; the
@@ -605,8 +656,8 @@ Shravan Chaudhary". `RP.share.settings(part)` opens one part directly.
 | Part | What is in it |
 |---|---|
 | **Company** | **Logo** (Change logo: a picture from the phone, made a PNG of at most 900 × 360 and kept in the settings; Use the ST Green logo goes back), company name, phone numbers, website. The logo heads every PDF page and Home; the phones and website print at the foot of page 1. |
-| **Design PDF and video** (6.4: was Design PDF) | **Additional notes** (the company's standing points, numbered under Additional Note on page 2: one box a point, Add a point, remove with x, Save; empty boxes are dropped and spaces tidied); **Notes and approval page**: Last page of the PDF (default), Separate PDF (its own PDF, to print and sign), Not included (10 pages; the plan's notes and what the customer will arrange then print on page 2); **Generation month by month** (6.3.2: Shown, the default, or Not shown: the bars of page 10; `S.pdfGen`); **Measurement tolerance** (6.3.2: ±200, ±300 the default, ±400, ±500 mm or Not printed: the line of page 5; `S.tolerance`); **Video music** (6.4: Brand New Beginning · Öman, the default, or No music; `S.videoMusic`, `'bnb'` or `'none'`). |
-| **Panels and structure** | Panel models (makes, wattages, sizes; the default panel), Structure kit, Default structure, Civil block (cast round the foot of each column), **Column height adjustment** (6.4 as Extra column height; 6.4.1: longer or shorter, None by default, chips −300 to +600, typed −600 to +3,000, the +/− key; for new plans, `S.structure.extra`). |
+| **Design PDF and video** (6.4: was Design PDF) | **Additional notes** (the company's standing points, numbered under Additional Note on page 2: one box a point, Add a point, remove with x, Save; empty boxes are dropped and spaces tidied); **Notes and approval page**: Last page of the PDF (default), Separate PDF (its own PDF, to print and sign), Not included (10 pages; the plan's notes and what the customer will arrange then print on page 2); **Generation month by month** (6.3.2: Shown, the default, or Not shown: the bars of page 10; `S.pdfGen`); **Measurement tolerance** (6.3.2: ±200, ±300 the default, ±400, ±500 mm or Not printed: the line of page 5; `S.tolerance`); **Annual shade analysis** (6.6: Shown, the default, or Not shown: the chart and the table by object on the Sun and shade page, then a Generation page; `S.pdfYear`); **Video music** (6.4: Brand New Beginning · Öman, the default, or No music; `S.videoMusic`, `'bnb'` or `'none'`). |
+| **Panels and structure** | Panel models (makes, wattages, sizes; the default panel), Structure kit, **2 kW set** (6.6: Not offered, the default, or Offered: the set in the hot dip kit of new plans; `RP.kitui.twoOffered`, `twoSheet`: '2x2' in `S.kit.sets.hdg.sizes`), Default structure, Civil block (cast round the foot of each column), **Column height adjustment** (6.4 as Extra column height; 6.4.1: longer or shorter, None by default, chips −300 to +600, typed −600 to +3,000, the +/− key; for new plans, `S.structure.extra`). |
 | **Placing the panels** | **Empty places on a set**: Middle of the front row (default), Middle of the back row, End with less sun; Wall gap 300, Clearance around objects 300, Clearance above objects and walls 150, Side clearance of the steel 50. |
 | **Buildings** | Floor height 3,200 (6.3.2: for new plans; a plan keeps its own, Build, Floor height), parapet 900 × 150, **House position** (6.5: Locked, the default, or Can be moved; `S.lockHouse`). |
 | **Sun and generation** | Units per kW per year (6.3.2: 1,310, Uttar Pradesh, as SolarSquare; spread over the months; was 1,500), shade check hours on 21 December (9 to 3). |
@@ -774,6 +825,40 @@ house: `PL.bearingOf(W, v)` and `PL.vecOf(W, b)` (compass bearing and plan direc
 W.faces + 180, as `doc.js` already drew it), `PL.exitOf(H, u)`, `PL.fromHouse(W, w)` { d, bearing } and
 `PL.atFromHouse(W, d, b)`.
 
+### 6.6: the annual shade analysis (`shade.js`, `report.js`)
+`SH.yearShade(W, tables, S, o)`: every day of the year (365), every 10 minutes from 7 am to 5 pm with the
+sun 3 degrees up or more (`yearSuns`, kept per place), every panel of ours at its six points: a panel is in
+shade at an instant when half the sun or more is stopped at one of its points (the rule of 21 December; a
+sun behind the glass is not shade), and `blockerAt` names the thing (the solid one, else the thickest of
+the partial ones). The check hours (App settings, 9 to 3, both ends, the same instants as the 21 December
+check) give the days, the periods (runs of days, gaps of 6 days or less closed, December into January
+joined: `runsOf`) and the objects ({ id, days, periods, from, to (to the check hours' end), panels (the most
+on a day), minutes (the longest in a day, at most the check hours), worst: { doy, h, n } (the instant with
+the most panels) }); the chart is 12 months by 21 half hours from 7 am (the share of the panels in shade,
+averaged over the days the sun is 10 degrees up, -1 where it is lower on most days). `dayPanels` (365):
+a test checks that 21 December's count equals `res.shade.decPanels`. `o.pause` and `o.cancelled` keep a phone
+usable; `o.boost` and `o.only` give the doubt check (the app's `y.may`). About 0.2 s for 6 panels and 0.5 s for
+16 in node on a computer. Words (`report.js`): `yearText` (statement and line under it; rough: early, mid,
+late in a month, as on the PDF), `yearLine` (one short line: the video, the message), `periodText`,
+`periodsText`, `lengthText` ("on 9 days a year", "for about 3 weeks a year", "for about 3.5 months a
+year", "every day of the year"), `minText`, `shadeName` ("Mumty of Neighbour 2", "Parapet of our house", "Table 2"), `dayKey`,
+`dayText`. The clock is not the sun's time: in mid January the sun at 9 am is lower than on 21 December,
+so a neighbour can shade at 9 am in January and not on 21 December (the worked example with the tower).
+
+### 6.6: the 2 kW set (`kit.js`)
+`'2x2': { label: '2 kW', kw: 2, J: [2320], K: 75, purlin: [2470], rear: 2575, ask: true, alone: true }`: one bay
+of the 4 kW set, 4 places for panels 1,134 wide (2 for 1,303), panels 1,687 to 2,725 above the roof with
+the 580 W panel; `bom`: 2 front and 2 back columns, 2 rafters, 4 purlins of 2,470, 2 side and 1 rear bracing,
+4 base plates, 16 anchors. Not in `KIT.sets.hdg.sizes` (offered by App settings). `alone`: `mixes` and
+`options` take it only as the one table of a system it carries whole, and `sizeOf` never joins it (two
+joined are the 4 kW set); a test checks that every other system keeps the sets it had (3 to 10 kW).
+
+### 6.6: things around the house (`plan.js`)
+`PL.fromHouse(W, w)`: { d: the shortest gap from our house's outline to the thing's body (`bodyOf`: a
+tree's trunk, else its outline), bearing: from the middle of our house to its middle }; `PL.atFromHouse(W, d,
+b, w)`: on the line from the middle of the house in the direction b, the first place where the gap is d
+(found by halving). It takes the block: the drag label passes a moved copy.
+
 ### Existing panels on our roof (6.3.2, `solar.js`)
 A table of ours keeps `itemGap` (300) from existing panels on the same roof ("Over the existing panels",
 in `check` and `checkKit`; `theirSpace`); Auto layout and Fit check pass them to `SO.fits` (`ctx.theirs` in
@@ -782,12 +867,15 @@ in `check` and `checkKit`; `theirSpace`); Auto layout and Fit check pass them to
 ## 7. The design document (`www/js/doc.js`)
 
 Modelled on SolarSquare's 3D design document in what it shows, in our own design. A4 upright, 11 pages
-(10 when the approval page is left out or made a separate PDF):
+(10 when the approval page is left out or made a separate PDF); 6.6: 12 (11) with the annual shade analysis,
+the Generation page after the shade page:
 
 1. **Design summary**: 3D picture, customer, address, the ST Green ID (6.0: the lead code; else as typed), date, Prepared by
    (the plan's executive), six tiles (system size, panels, tilt and facing, sun score, units a year*, panel height;
    6.3.1: the asterisk on the label only),
-   structure, the estimate note. Above the footer rule the **one credit line** of the document: on the
+   structure (6.6: wrapped, with its column heights), the shade over the year in one line with a dot (6.6:
+   "Shade between 9 am and 3 pm for about 3 months a year: early November to early February", green "No
+   shade between 9 am and 3 pm on any day of the year"), the estimate note. Above the footer rule the **one credit line** of the document: on the
    left the app's icon (36 px), "SuryaX" and "Solar Roof Planner"; on the right "Developed by Shravan
    Chaudhary".
 2. **Project details**, as SolarSquare's page (5.5: "the table like them exactly"): tables boxed in black
@@ -797,7 +885,8 @@ Modelled on SolarSquare's 3D design document in what it shows, in our own design
    (Extra Cable Cost, Inverter Location Charge, Convenience fees, Total Additional Charges in bold), plain
    numbers, zeros too; **Additional Note**, the company's standing points of App settings, numbered (by
    default SolarSquare's points 1, 3 and 5 word for word); the cable table DC, AC, LA, Earthing, Conduit.
-   A detail nobody typed prints "To be confirmed" in grey. With the approval page left out or separate,
+   A detail nobody typed prints "To be confirmed" in grey; 6.6: a long value (the structure with its
+   column heights) takes a second line in its box (`linesOf`), not an ellipsis. With the approval page left out or separate,
    the plan's Notes and "Before installation, the customer will arrange" print here, so they are never lost.
 3. **Top view**: a **true plan** (`SC.shot(w, h, setup, plan)` with an orthographic camera looking straight
    down, the front of the house at the foot), north, a scale bar; no worker (6.3.1: from above he was a dot
@@ -832,13 +921,29 @@ Modelled on SolarSquare's 3D design document in what it shows, in our own design
    `marks.tops` (1,805 and 2,405) and `marks.block` for the tests.
 9. **Structure colour coding** (steel by colour, sections and lengths; 6.4: the columns' lengths with the
    column height adjustment; 6.5: each table's when they differ, "Table 1: 1,800 front, 2,400 back; Table 2:
-   2,100 front, 2,700 back"). Page 1 and 2's Structure line names an adjustment in words (6.5; Bharat, 8
-   Dec, "did you put the -150mm heigh in the project details or that 150mm is the width"): "columns 150 mm
-   longer than standard", or per table when they differ ("Table 2: columns 300 mm longer than standard",
-   `columnsText`). Page 8's caption names the other tables' column lengths and panel heights when they
+   2,100 front, 2,700 back"). Page 1 and 2's Structure line gives the column heights as a specification
+   (6.6; Bharat, 9 Dec: "use proper terms", of 6.5's "columns 300 mm longer than standard"): "Prefab kit, hot
+   dip · 3 kW set · Column height 1,800 mm (front) and 2,400 mm (back)", always, or per table when they
+   differ ("Column height: Table 1 1,800 mm (front) and 2,400 mm (back); Table 2 2,100 mm (front) and 2,700
+   mm (back)", `columnsText`, `colHeights`). Page 8's caption gives "Column height ... (front) and ...
+   (back)" when the columns are adjusted, and the other tables' column heights and panel heights when they
    differ from the table drawn.
 10. **Sun and shade** (true plans of 21 December at 9, 12 and 3, no worker; sun score; units* with the full
-    note; design checks, without the shade line already in the table above them). 6.3.2: **Generation,
+    note; design checks, without the shade line already in the table above them). 6.6: the caption "21
+    December has the longest shadows of the year: the shade of this day is checked on every plan." in place
+    of "If the panels are clear on this day they are clear all year" (not true: the worked example's tower
+    shades in spring and autumn and not in December). With the **annual shade analysis** (App settings,
+    Design PDF and video; shown by default; `marks.year`): the plans 300 tall, then the analysis
+    (`yearBlock`): the statement with its dot and its periods as early, mid or late in a month, the chart
+    (`yearChart`, the same drawing as the app's sheet), "Shade between 9 am and 3 pm, by object" (`yearTable`:
+    Object, Period of the year with one period a line, Time of day, Panels, Longest a day; the rows that fit,
+    then "And N more, each with less shade."), "Possible shade: Neighbour 1, if it is 500 mm taller than set,
+    ... Its height is to be measured.", and the note (every day, every 10 minutes; half the direct sun on
+    any part; 300 mm of height moves a period by a few days). The numbers, the months and the design checks
+    then follow on page 11, **Generation** (`genPage`, `shadeNumbers`): the table Sun and shade (Sun score,
+    Panels with shade on 21 December, 6.6: Days with shade in a year, Generation lost to shade in a year*),
+    the months, the note, the checks. 12 pages in all (11 without the approval page). Without the analysis
+    page 10 is as before and there is no Generation page. 6.3.2: **Generation,
     month by month*** (App settings, Design PDF, Generation month by month: shown by default; Bharat, 8 Dec:
     "keep it optional"): the twelve months as bars with their units, then Units a year*, Units a day*
     (lowest month to best month), Best months · lowest months (`generation()`, `marks.months`); not shown,
@@ -941,7 +1046,17 @@ placed; 6 needed for 3 kW.", "columns 300 mm longer than standard", House positi
 "The house is locked in place.", Distance from our house, Direction from our house, from north, Use the
 phone's compass, Type the degrees, Against the mumty, "The AC overlaps the mumty. Move it clear."; not
 Column positions (now Columns and civil blocks), Set (the card's row is Structure set), "Fits with columns
-+150 on this table", "columns −150 mm" on the PDF, Gap to wall for a thing around the house.
++150 on this table", "columns −150 mm" on the PDF, Gap to wall for a thing around the house. 6.6: Annual
+shade analysis, "Shade between 9 am and 3 pm for about 3 months a year", "No shade between 9 am and 3 pm on
+any day of the year", "Working out every day of the year…", Checked hours, Sun below 10°, No shade, Part of
+the panels in shade, All panels in shade, By object, Period of the year, Time of day, Panels, Longest a day,
+"And 2 more, each with less shade.", Possible shade, Measure its height, Generation (a page), Days with
+shade in a year, Generation lost to shade in a year*, "Some shade 9 am to 3 pm: early Nov to early Feb",
+"Column height 1,800 mm (front) and 2,400 mm (back)", "This table: +150 mm", "System: +150 mm", Measuring
+around the house, On site, "Stand here: the middle of the roof", How to measure, "Direction of the mobile
+tower", 2 kW set, Offered, Not offered; not "columns 300 mm longer than standard" (his word, 9 Dec: "use proper
+terms"), "+150 mm, this table", "+150 mm, as the system", "If the panels are clear on this day they are clear
+all year", "From the outside of our wall to the middle of the tower".
 
 ## 10. Decisions
 
@@ -1022,6 +1137,7 @@ Column positions (now Columns and civil blocks), Set (the card's row is Structur
 | 8 Dec, 22:15 | "so in the table form we don't controle the panels and all right?? like what type of panel and all", "what is this +150 on this table and again you're using ai slop words not proper terms", "from our pi we attach 2 purlins horizontally right for 4k.w structure ?? can we use that single purlin for 2 kw structure according to maths??", "im not satisfied with your proposal. it's just confusing to me these multiple table concept is for like if we are putting a single system in 2 or 3 parts on the roof ... can we control all the tables like what goes on that table?? which type of panels or if i wanna add or remove panel if that table have space of one panel and i wanna rearrange it ... we will only implement this only if it is robust", "check if the simulation of things are proper or not like if we put something on something it goes above it not inside it", "on which days it's getting the shade coz i saw they were getting shade in december but not in march and may ... some estimate in the shade page of the pdf properly", "what else do you think is missing in the app that can be star thing or feature". The proposal of 19:05 is dropped. A second proposal was sent with two pictures ("System and tables proposed", "Annual shade analysis proposed"), nothing built: section 12, "Proposed on 8 Dec (22:15)"; open points 80 to 86. |
 | 8 Dec, 22:56 | "by default keep our pre fabricated structure height 1800 and 2400 or whatever it was in pi is that the plan right?? and can we do that 2k.w site from the small purlin or not?": yes to the first (the kit's columns, 1,800 and 2,400 as on ASK's drawing, are the default of the system and of every table, as since 6.4.1; a table differs only when it is changed on its card; the app never lengthens a column by itself). The 2 kW set: yes by its dimensions, but ASK is to confirm the purlin as a single span first (open point 80); until then a 2 kW system stands on the 3 kW set with 4 panels, as the app does today. |
 | 9 Dec, 04:10 | His answers to the proposal of 22:15: "Our house fixed against a finger: yes or no? make a switch in the settings for this by default house doesn't move": App settings, Buildings, House position, Locked by default. "if i wanna put like the mobile tower or the things how do i measure it is how much distance ?? let's do that one in meters by default these big distances right?": the distance of a thing around the house in metres, with its direction (Claude's addition: two numbers fix where it stands; answered how to measure: a tape or a laser, Google Maps' Measure distance, the phone's compass). "lets keep the panel model same": one panel model for the system. "let's do the 2k.w thing in 6.6", "we will do this cable route thing after 6.6", "first start working on 6.5 then in 6.6 add the 2k.w thing with annual shade analysis and for 6.7 we will work on the calbe router thing. right now code 6.5": 6.5.0 built (section 4). |
+| 9 Dec, 09:39 | He quoted the measuring table of the reply on 6.5: "put this in the guid properly and also where to stand on the roof in the middle of front or like where make proper guide for this and to count distance in any direction": How to use, Measuring around the house, with a drawing; stand in the middle of the roof (the direction is counted from there, Claude's answer to "middle of front or like where"); any direction: the distance is the shortest gap from our wall or corner to the nearest side, and the app counts it so (Claude's choice: what a tape and Google Maps give; 6.5 counted to the middle). "now start building 6.6": the annual shade analysis and the 2 kW set (the 2 kW set off by default until ASK confirms its purlin: Claude's choice, structural). "idk where you are putting this but use proper terms just saying "columns 300 mm longer than standard"": the column heights as a specification in mm on the PDF ("Column height 1,800 mm (front) and 2,400 mm (back)"), and on the table's card "This table: +150 mm", "System: +150 mm". 6.6.0 built. |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -1298,7 +1414,8 @@ Column positions (now Columns and civil blocks), Set (the card's row is Structur
     Agra, a hat of 70 x 35 x 0.9): about 19 mm of sag at mid span in the design wind, and the strength
     passes only if the purlin is of high tensile steel. So ASK is to confirm the purlin for a single span
     of 2,320, the hole at both ends on the rafter line, the supply and the price. Until then a 2 kW system
-    stands on the 3 kW set with 4 panels (the app's choice today).
+    stands on the 3 kW set with 4 panels (the app's choice today). 6.6: built as data and **not offered**
+    until App settings, Panels and structure, 2 kW set, says Offered (Claude's default; open point 95).
 81. **Placement of things, checked on 8 Dec** (the sample site in a phone-size browser, real touches;
     scripts outside the repository). Right: a tank slid from the mumty down to the roof; a thing added with
     the view on the roof or on the mumty's top; our table slid onto or into the mumty is refused with the
@@ -1323,7 +1440,9 @@ Column positions (now Columns and civil blocks), Set (the card's row is Structur
     to October, the front row (3 panels) for all the check hours in December, loss 2.3% a year; with its
     height 300 more or less the period moves 2 to 4 days at each end, with 500 more or less 5 to 6 days.
     Periods on the PDF are therefore to be given as early, mid, late month. The engine already has a doubt
-    check (`shadeOf`: the heights not sure made taller by `HOW_ERR`, counted floors 500).
+    check (`shadeOf`: the heights not sure made taller by `HOW_ERR`, counted floors 500). Built in 6.6: the
+    app's own analysis gives the same tower dates (10 Feb to 2 Apr, 10 Sep to 31 Oct, 10:50 am to 12:40 pm, 9
+    of 9 panels, 1 h 30 min) and, new, Neighbour 1 at 9 am on 12 to 16 Jan and 17 Feb (one panel, 10 minutes).
 83. (22:15) **Terms**: he called "Fits with columns +150 on this table" (the pictures of 19:05) not proper
     terms. Used in the second proposal: Structure set, Panel model, Panels ("5 on 6 places", Add or
     remove), Column height ("1,800 · 2,400", Standard, "+150 mm · this table"), As the system, Join two
@@ -1369,22 +1488,44 @@ Column positions (now Columns and civil blocks), Set (the card's row is Structur
 93. (6.5) Not tried on a real phone: the slide along walls, the hold on a locked house, Add table's time
     (about 0.7 s on a computer for the sample roof; a big roof checks more places).
 
+94. (6.6) The analysis's numbers are Claude's: the chart 7 am to 5 pm by the half hour; grey where the sun is
+    under 10 degrees on most days of the month; gaps of 6 days or less closed into one period; early, mid and
+    late a month as days 1 to 10, 11 to 20, 21 on; "about N months" to the half month (days ÷ 30.4), weeks
+    under 45 days, days under 14; the objects of the PDF table as many as fit; possible shade only for heights
+    with a doubt of 300 mm or more (counted floors 500, by phone 400, traced 300, by finger 600), and only
+    things that shade nothing as set. A thing that shades on one day only is listed too ("Mid February (1
+    day)"): it is in the model.
+95. (6.6) **The 2 kW set is not offered by default**: its purlin spans 2,320 with nothing lapped over a
+    middle frame, and ASK has not confirmed it (open point 80). App settings, Panels and structure, 2 kW set,
+    Offered: new plans then have it (a plan keeps the kit it was made with, as always); the app takes it by
+    itself only for a system it carries whole (2 kW: 4 panels of 550 to 620 W), never joins it, and every
+    table can be changed to it on its card. Whether Bharat had ASK's answer when he said "6.6" is not known.
+96. (6.6) The distance of a thing round the house is now the gap to its nearest side: a plan made in 6.5
+    keeps every thing where it stands, only the number on its card changes (a tower 12.2 m to its middle
+    reads its gap, a few metres less for a wide base). A tower's base is its outline (the base width); for a
+    lattice tower the nearest leg is about there. A tree is measured to its trunk (a 12-sided outline of 12% of
+    its crown, 300 to 800 across), not to its crown.
+97. (6.6) The direction is counted from the middle of the house's outline (its centroid). On an L-shaped
+    roof that middle may fall in the notch, off the roof: stand at the middle of the larger part and accept a
+    metre or two. Not handled further.
+98. (6.6) Not tried on a real phone: the time the analysis takes (node: 0.2 s for 6 panels, 0.5 s for 16 on a
+    computer; a phone a few times slower, worked out in slices in the background), the chart's sharpness,
+    the compass's new title. Every video made before 6.6 is made again once (its last card changed).
+99. (6.6) Page 1's year line and page 2's wrapped structure fit the sample site and the worked examples;
+    a two-line address with a two-line shade line leaves about 30 px above the credit line (worked out).
+
 ## 12. Not built yet, in the order planned
 
-**Next: his test of 6.5.0 on the phone** (section 4): the tables under the numbers, Add table, a table's
-own set, panels and column height, a table that does not fit and its two ways out, a panel moved from one
-table to another, the question before a new layout, a slide against a wall and onto a top, the locked house,
-a tower by distance and direction.
+**Next: his test of 6.6.0 on the phone** (section 4): the Sun tab's Annual shade analysis (the row, the
+sheet, a tap on a thing), the PDF's shade page and the Generation page, page 1's line, the video's last
+card (made again once), the message; How to use, Measuring around the house, on a real roof (where to stand,
+a tape, Google Maps); a tower's distance now to its nearest side; the column heights on pages 1, 2 and 8;
+the 2 kW set (App settings, Panels and structure, Offered, then a new plan of 2 kW) once ASK confirms it.
 
-**6.6 (his order, 9 Dec 04:10): the annual shade analysis and the 2 kW set.** As proposed on 8 Dec (22:15):
-1. **Annual shade analysis**, every day of the year, every 10 minutes, object by object (open point 82): a
-   sheet in the Sun tab (one statement, a month by hour chart, a table by object with the exact dates; a tap
-   on a row sets the Sun tab to that object's worst day and hour); on the PDF's shade page (periods as
-   early, mid, late month; a setting like the generation months; with both shown the page becomes two, 12
-   pages in all); the sentence "If the panels are clear on this day they are clear all year" goes; the
-   video's last card and page 1 carry the line for the year. Pictures: "Annual shade analysis proposed".
-2. **The 2 kW set** (open point 80): one bay of the 4 kW set, hot dip only, as data in the kit, once ASK
-   confirms the purlin as a single span of 2,320 (the message for ASK was given on 8 Dec, 22:56).
+**Then: his test of 6.5.0 on the phone**: the tables under the numbers, Add table, a table's own set,
+panels and column height, a table that does not fit and its two ways out, a panel moved from one table to
+another, the question before a new layout, a slide against a wall and onto a top, the locked house. Open:
+Add table by the sunniest free place, not the biggest (open point 88), asked on 9 Dec.
 
 **6.7: the cable route and the inverter position** on the model (DC, AC, earthing and conduit lengths
 measured, the extra cable cost; open point 86).
@@ -1591,3 +1732,13 @@ SuryaX folder in 6.2. Nothing of that plan is left.
 - (6.5) `PL.theName` keeps AC in capitals ("the AC"): it names blocks in the checks and on the labels.
 - (6.5) A hold in the finger tests is ignored when the page is busy counting the shade (the 6.2 trap): the
   6.5 flow waits for `shadeDue` too before every hold.
+- (6.6) `A.year()` gives null while the panels are being placed (`busy`): the PDF and the video wait for it
+  (10 s at most); the Sun tab's sheet looks again in a moment. Its result is kept by `yearKey` (the plan's
+  blocks, tables, facing, solar, floor height, the check hours, the place): a change makes it again, the
+  customer's name does not.
+- (6.6) The year and the 21 December check must count the same instants (9:00 to 15:00, both ends, every
+  10 minutes): `yearSuns` steps by i / 6 from 7 (no sum of steps), and a test compares the two.
+- (6.6) `PL.fromHouse` takes the block (its body), not a point: the drag label passes a moved copy of it.
+- (6.6) Playwright's `hasText: 'Offered'` matches "Not offered": the 6.6 flow uses `/^Offered/`.
+- (6.6) `periodsText(list).toLowerCase()` would lower the months too: the PDF lowers only the first letter
+  (`low` in `doc.js`).

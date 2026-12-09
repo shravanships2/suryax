@@ -42,6 +42,7 @@
     tolerance: 300,        // 6.3.2: the tolerance of the site measurements printed on page 5, mm; 0: not printed
     videoMusic: 'bnb',     // 6.4: the music under the video: 'bnb' (Brand New Beginning, Öman) or 'none'
     lockHouse: true,       // 6.5: a finger on our house moves the view, not the house (App settings, Buildings)
+    pdfYear: true,         // 6.6: the annual shade analysis on the shade page, then a Generation page (App settings, Design PDF)
   };
   const panelSize = (watt) => (watt < 595 ? [2278, 1134] : watt < 640 ? [2382, 1134] : [2384, 1303]);
 
@@ -538,22 +539,34 @@
     }
     return [c[0] + u[0] * best, c[1] + u[1] * best];
   }
-  /* a thing around the house by its distance from our wall (to its middle, along the line from the middle
-     of the house) and its compass direction from the house: { d, bearing } */
+  /* 6.6: a thing around the house as it is measured on site (Bharat, 9 Dec: "where to stand on the roof
+     ... and to count distance in any direction"): its distance is the gap from our house to its nearest
+     side, in a straight line, the shortest there is (square to the wall it faces, or from the corner when
+     it stands off a corner), as a tape or a map measures it; its direction is the compass bearing from the
+     middle of our house to its middle, as read standing in the middle of the roof. { d, bearing }.
+     (6.5 counted to its middle, along the line from the middle of the house.) */
+  const gapOf = (H, poly) => (poly.length < 3 ? (G.inPoly(H.poly, poly[0][0], poly[0][1]) ? 0 : G.distToPoly(H.poly, poly[0])) : G.polyDist(H.poly, poly));
   function fromHouse(W, w) {
     const H = W.house;
     if (!H || !w) return null;
     const v = [w.c[0] - H.c[0], w.c[1] - H.c[1]], l = Math.hypot(v[0], v[1]);
-    if (l < 1) return { d: 0, bearing: 0 };
-    const u = [v[0] / l, v[1] / l], e = exitOf(H, u);
-    return { d: Math.max(0, Math.round(Math.hypot(w.c[0] - e[0], w.c[1] - e[1]) * Math.sign((w.c[0] - e[0]) * u[0] + (w.c[1] - e[1]) * u[1]))), bearing: bearingOf(W, u) };
+    return { d: Math.round(gapOf(H, bodyOf(w))), bearing: l < 1 ? 0 : bearingOf(W, [v[0] / l, v[1] / l]) };
   }
-  /* the middle a thing around the house takes for a distance d from our wall in the compass direction b */
-  function atFromHouse(W, d, b) {
+  /* where the middle of w goes for a gap d from our house in the compass direction b from its middle: on
+     that line, the first place where the gap is d */
+  function atFromHouse(W, d, b, w) {
     const H = W.house;
     if (!H) return null;
-    const u = vecOf(W, b), e = exitOf(H, u);
-    return [Math.round(e[0] + u[0] * d), Math.round(e[1] + u[1] * d)];
+    const u = vecOf(W, b), rel = w ? bodyOf(w).map((q) => [q[0] - w.c[0], q[1] - w.c[1]]) : [[0, 0]];
+    const at = (t) => [H.c[0] + u[0] * t, H.c[1] + u[1] * t];
+    const gap = (t) => { const c = at(t); return gapOf(H, rel.map((q) => [q[0] + c[0], q[1] + c[1]])); };
+    const want = Math.max(1, d), e = exitOf(H, u);
+    let lo = Math.hypot(e[0] - H.c[0], e[1] - H.c[1]), hi = lo + Math.max(want, 1000);
+    if (gap(lo) >= want) lo = 0;
+    for (let k = 0; k < 60 && gap(hi) < want; k++) hi += Math.max(want, 1000);
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (gap(mid) >= want) hi = mid; else lo = mid; }
+    const c = at(hi);
+    return [Math.round(c[0]), Math.round(c[1])];
   }
 
   const HOW_ERR = { tape: 20, laser: 10, typed: 50, floors: 500, phone: 400, traced: 300, finger: 600 };

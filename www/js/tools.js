@@ -148,9 +148,10 @@
     return T;
   };
 
-  /* Which way the house faces: onDone(degrees from north, 0 to 359). */
+  /* Which way the house faces: onDone(degrees from north, 0 to 359). 6.6: opts.title and opts.sub for
+     another direction (a mobile tower from the middle of our roof). */
   TL.compass = function (opts) {
-    const T = shell('Which way the house faces', 'Hold the phone flat. Point its top edge at the gate side of the house. Stay away from steel and cars.');
+    const T = shell(opts.title || 'Which way the house faces', opts.sub || 'Hold the phone flat. Point its top edge at the gate side of the house. Stay away from steel and cars.');
     const read = h('b', { class: 'num', text: '' }), word = h('span', { text: 'Waiting for the compass' });
     const rose = h('div', { class: 'rose' });
     for (const [name, a] of [['N', 0], ['E', 90], ['S', 180], ['W', 270]])
