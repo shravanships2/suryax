@@ -755,6 +755,8 @@
       ['plate', 'Base plates', mm(f.plate[0]) + ' × ' + mm(f.plate[1]) + ' × ' + f.plate[2], 'Chemical anchors'],
       ['block', 'Civil blocks', 'Concrete', mm(cv.l) + ' × ' + mm(cv.w) + ' × ' + mm(cv.h)],
     ];
+    // 6.7: the lightning arrester, where it stands
+    for (const L of (res.la || []).filter((q) => !q.none)) rows.push(['la', 'Lightning arrester', L.on === 'pillar' ? 'Copper, 25 mm rod, on a GI pipe of 50 mm' : 'Copper, 25 mm rod, clamped on the purlin', mm(L.h) + (L.on === 'pillar' ? ' on a pillar of ' + mm(L.ph) : ', ' + L.where)]);
     const y = grid(ctx, MX, TOP + 800, w, [{ t: '', w: 0.08 }, { t: 'Member', w: 0.2 }, { t: 'Section and finish', w: 0.42 }, { t: 'Length (mm)', w: 0.3 }], rows.map(([k, n, s, l]) => [{ tag: ' ', fill: SC.CODE[k] }, n, s, l]), { px: 19, rh: 48 });
     caption(ctx, 'Fasteners: SS 304 nuts and bolts. Structure for ' + g.name + ': ' + setLabel(kit, g.size) + '.', y + 44);
   }
@@ -810,7 +812,7 @@
   /* 6.6: the numbers of the sun and the units and the note they rest on, from y */
   function shadeNumbers(ctx, x, y) {
     const { res, S, year } = x, sh = res.shade, w = PW - 2 * MX;
-    const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : 'None') : 'Not counted';
+    const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : sh.decThin ? 'None; the lightning arrester\'s thin line crosses ' + (sh.decThin === 1 ? 'one panel' : sh.decThin + ' panels') : 'None') : 'Not counted';
     // 6.3.2: the units month by month (App settings, Design PDF: Generation month by month)
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [

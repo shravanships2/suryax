@@ -48,6 +48,8 @@
     t.appendChild(h('div', { class: 'tlbl', text: 'This system: ' + (ours.length ? ours.length + (ours.length === 1 ? ' table · ' : ' tables · ') + (s.mode === 'hand' ? 'manual layout' : 'auto layout') : 'no tables yet') }));
     t.appendChild(h('div', { class: 'row tiles sys' }, ours.map((g) => h('button', { class: 'tile' + (g.fit.ok ? '' : ' bad'), data: { table: g.id }, onclick: () => A.select({ kind: 'table', id: g.id }) }, ic('panel', 22), h('span', { text: g.name }), h('small', { text: (g.size ? tableName(p, g.size) : g.rows + ' × ' + g.cols) + ' · ' + g.count + (g.count === 1 ? ' panel' : ' panels') })))
       .concat([h('button', { class: 'tile add', data: { add: 'table' }, onclick: () => P.addTable() }, ic('plus', 22), h('span', { text: 'Add table' }), h('small', { text: 'In free space' }))])));
+    // 6.7: the lightning arrester, part of the system: on a purlin end by default
+    laTiles(t);
     // panel, structure, facing, steel, wall gap
     const S = s.structure;
     t.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } },
@@ -68,6 +70,85 @@
     }
     t.appendChild(h('p', { class: 'hint', html: '*Estimate. Tap the units for the months. Tap a table for its set, panels and column height; <b>hold</b> it to move it.' }));
   };
+  /* ---------- 6.7: the lightning arrester ----------
+     Bharat, 9 Dec (22:46): on a purlin by default, moved to the side of any purlin of any table, or on a pillar
+     moved anywhere on the roof; 1 m by default, 2 m or 3 m; its shadow as in the real world. */
+  const LAx = RP.la;
+  const mWord = (v) => (v % 1000 ? U.mm(v) + ' mm' : v / 1000 + ' m');
+  function laTiles(t) {
+    const res = A.state.res, list = (res.la || []).filter((L) => !L.none);
+    if (!res.ours.length && !list.length) return;
+    t.appendChild(h('div', { class: 'tlbl', text: 'Lightning arrester' }));
+    t.appendChild(h('div', { class: 'row tiles sys la' }, list.map((L) => h('button', { class: 'tile', data: { la: L.id }, onclick: () => A.select({ kind: 'la', id: L.id }) }, ic('bolt', 22), h('span', { text: 'LA · ' + mWord(L.h) }), h('small', { text: L.on === 'pillar' ? 'On a pillar' : L.table + ', ' + LAx.lineWord(L.k, L.n) })))
+      .concat(list.length ? [] : [h('button', { class: 'tile add', data: { add: 'la' }, onclick: () => P.addLA() }, ic('plus', 22), h('span', { text: 'Add LA' }), h('small', { text: 'On a purlin end' }))])));
+  }
+  /* a change to an LA of the plan (the default of 6.7 written out first) */
+  P.setLA = function (id, fn) {
+    A.change((p) => { const x = LAx.stored(p).find((y) => y.id === id); if (x) fn(x, p); }, { keepPanels: true });
+  };
+  P.addLA = function () {
+    const st = A.state, first = st.res.ours[0];
+    if (!first) { toast('Add the panels first: the LA is clamped on a purlin of a table.'); return; }
+    let id = null;
+    A.change((p) => { const list = LAx.stored(p); id = LAx.newId(p); list.push({ id, on: 'purlin', t: first.id, k: -1, side: -1, h: 1000 }); }, { keepPanels: true });
+    if (id) A.select({ kind: 'la', id });
+  };
+  P.laCard = function (t, L) {
+    const st = A.state, res = st.res;
+    t.appendChild(h('div', { class: 'selhead' },
+      h('span', { class: 'it soft', html: icon('bolt', 18) }),
+      h('div', { class: 'm' }, h('b', { text: 'Lightning arrester · ' + mWord(L.h) }), h('span', { text: L.where + (L.moved ? ' (its table was placed again)' : '') })),
+      h('button', { class: 'cb gray', 'aria-label': 'Done', html: icon('x', 18, 2.4), onclick: () => A.select(null) })));
+    if (st.mode === 'la') {
+      t.appendChild(h('p', { class: 'hint', html: 'Tap a <b>gold mark</b> at the end of a purlin, on any table: the LA is clamped there. The top purlin keeps its shadow off the panels best.' }));
+      t.appendChild(h('div', { class: 'btns' }, h('button', { class: 'bt f', onclick: () => A.setMode(null) }, ic('check', 18), 'Done')));
+      return;
+    }
+    const cells = [
+      cell('Mounting', L.on === 'pillar' ? 'On a pillar' : 'On a purlin end', () => mountPick(L)),
+      cell('Height', h('span', { class: 'ln' }, h('b', { text: mWord(L.h) }), h('small', { text: 'of the LA' })), () => pick({ title: 'Height of the lightning arrester', sub: 'The LA itself, from its foot to its tip.', options: LAx.HEIGHTS.map((v) => ({ label: mWord(v) + (v === 1000 ? ' (standard)' : ''), value: v, on: v === L.h })), onPick: (v) => P.setLA(L.id, (x) => { x.h = v; }) })),
+    ];
+    if (L.on === 'purlin') cells.push(cell('Position', h('span', { class: 'ln' }, h('b', { text: L.table }), h('small', { text: LAx.lineWord(L.k, L.n) + ', ' + L.end + ' end' })), () => A.setMode('la'), 'wide'));
+    else {
+      const S = res.W.by.get(L.s);
+      cells.push(cell('Pillar height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(L.ph) }), h('small', { text: L.autoPh ? 'Level with the panels' : 'From the roof' })), () => pad({ title: 'Height of the pillar', sub: 'From the roof to the foot of the LA. By default its top is level with the highest edge of the panels on this roof (' + U.mm(L.phAuto) + ').', value: L.ph, min: 300, max: 9000, presets: [{ label: 'Level with the panels', value: L.phAuto, on: L.autoPh }].concat([1000, 1500, 2000, 3000].map((v) => ({ label: U.mm(v), value: v, on: !L.autoPh && v === L.ph }))), onDone: (v) => P.setLA(L.id, (x) => { if (v === L.phAuto) delete x.ph; else x.ph = v; }) })));
+      if (S) for (const d of PL.distsFrom([L.at], S.inner, true).slice(0, 2)) cells.push(cell('From wall ' + (d.i + 1), A.len(d.d), () => pad({ title: 'Pillar from wall ' + (d.i + 1), sub: 'From the inside face of the wall to the middle of the pillar.', value: d.d, min: 100, max: 60000, onDone: (v) => P.setLA(L.id, (x) => { x.at = [Math.round(x.at[0] - d.e.n[0] * (v - d.d)), Math.round(x.at[1] - d.e.n[1] * (v - d.d))]; }) })));
+    }
+    cells.push(h('div', { class: 'cd', data: { tip: 1 } }, h('small', { text: 'Tip above the roof' }), h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(L.above) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(L.above) }) : null)));
+    t.appendChild(h('div', { class: 'cards' }, cells));
+    t.appendChild(h('div', { class: 'row acts2' },
+      L.on === 'purlin' ? h('button', { class: 'chip', data: { act: 'la-move' }, onclick: () => A.setMode('la') }, ic('move', 16), 'Move to another purlin end') : null,
+      h('button', { class: 'chip', data: { act: 'la-remove' }, onclick: () => { A.change((p) => { p.la = LAx.stored(p).filter((x) => x.id !== L.id); }, { keepPanels: true }); A.select(null); toast('Lightning arrester removed. Undo brings it back.'); } }, ic('trash', 16), 'Remove')));
+    // its shadow over the year, when the analysis has it
+    const y = A.yearNow && A.yearNow(), o = y && y.objects.find((x) => x.id === L.id);
+    t.appendChild(h('p', { class: 'hint', data: { lashade: o ? 'yes' : y ? 'no' : 'wait' }, html: o
+      ? 'Its thin shadow line crosses ' + (o.panels === 1 ? 'one panel' : 'up to ' + o.panels + ' panels') + ' between ' + R.hourText(o.from) + ' and ' + R.hourText(o.to) + ', ' + R.lengthText(o.days).replace(/^for /, '') + '. Sun tab, Annual shade analysis.'
+      : y ? 'Its shadow does not reach the panels between ' + R.hourText(A.S.checkFrom) + ' and ' + R.hourText(A.S.checkTo) + ' on any day.' : 'Its shadow is in the Sun tab, Annual shade analysis.' }));
+    t.appendChild(h('p', { class: 'hint', html: L.on === 'pillar' ? '<b>Hold</b> the LA and slide to move the pillar on the roof. A copper LA on a GI pipe on a base plate.' : '<b>Hold</b> the LA and slide it to the end of any purlin, or tap Position. A copper LA clamped at the end of the purlin.' }));
+  };
+  function mountPick(L) {
+    pick({ title: 'Mounting of the lightning arrester', options: [
+      { label: 'On a purlin end', sub: 'Clamped at the end of a purlin of a table. The usual way.', icon: 'panel', value: 'purlin', on: L.on === 'purlin' },
+      { label: 'On a pillar', sub: 'On a GI pipe of its own, anywhere on the roof.', icon: 'height', value: 'pillar', on: L.on === 'pillar' },
+    ], onPick: (v) => {
+      if (v === L.on) return;
+      const res = A.state.res;
+      if (v === 'pillar') {
+        // the pillar where the LA was, moved onto the roof inside its parapet
+        const g = res.tables.find((x) => x.id === L.t), S = g ? g.surf || res.W.by.get(g.on) : res.W.house;
+        let at = L.at.slice();
+        if (S) { const inn = G.inset(S.inner, LAx.PLATE / 2 + 60) || S.inner; for (let i = 0; i < 30 && !G.inPoly(inn, at[0], at[1]); i++) at = [at[0] + (S.c[0] - at[0]) * 0.12, at[1] + (S.c[1] - at[1]) * 0.12]; }
+        P.setLA(L.id, (x) => { x.on = 'pillar'; x.at = [Math.round(at[0]), Math.round(at[1])]; x.s = S ? S.id : null; delete x.t; delete x.k; delete x.side; delete x.ph; });
+      } else {
+        // to the purlin end nearest the pillar
+        let best = null;
+        for (const g of res.ours) for (const e of LAx.ends(g)) { const d = Math.hypot(e.p[0] - L.at[0], e.p[1] - L.at[1]); if (!best || d < best.d) best = { d, e }; }
+        if (!best) { toast('Add the panels first: the LA is clamped on a purlin of a table.'); return; }
+        P.setLA(L.id, (x) => { x.on = 'purlin'; x.t = best.e.t; x.k = best.e.k; x.side = best.e.side; delete x.at; delete x.s; delete x.ph; });
+      }
+    } });
+  }
+
   /* 6.3.2: Generation (a tap on the units): the units of each month as bars, then the year, the units a
      day from the lowest month to the best, the best and the lowest months. As SolarSquare works it out:
      1,310 units per kW a year for Uttar Pradesh spread over the months, then our own tilt and facing

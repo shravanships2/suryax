@@ -162,6 +162,8 @@
         h('div', { class: 'g' },
           row('Panel models', 'Makes, wattages and sizes. The default panel for new plans', (K.panelById(S.panels, S.panel.id) ? K.panelById(S.panels, S.panel.id).make + ' ' : '') + S.panel.watt + ' W', () => RP.kitui.panels()),
           row('Structure kit', 'Columns, rafters, purlins and sets, from the supplier\'s drawing', (S.kit.label || 'Prefab'), () => RP.kitui.kit()),
+          // 6.7: the inverters we fit and their sizes, with the default of each kind (for the Electrical layout)
+          row('Inverters', 'On-grid and hybrid models with their sizes. The default of each kind', RP.kitui.inverterText(), () => RP.kitui.inverters(reopen)),
           // 6.6: the 2 kW set, offered once ASK confirms its purlin (Bharat, 9 Dec: "let's do the 2k.w thing in 6.6")
           row('2 kW set', 'One bay of the 4 kW set, hot dip. Offered once ASK confirms its purlin', RP.kitui.twoOffered() ? 'Offered' : 'Not offered', () => RP.kitui.twoSheet(reopen)),
           row('Default structure', 'For new plans', S.structure.kind === 'prefab' ? 'Prefab kit, ' + ((S.kit.sets[S.structure.set] || {}).label || 'Hot dip') : 'Site-cut', () => pick({ title: 'Default structure', options: [['prefab', 'hdg', 'Prefab kit, hot dip'], ['prefab', 'zam', 'Prefab kit, ZAM'], ['raised', 'hdg', 'Site-cut, raised 6 × 8']].map(([k, set, l]) => ({ label: l, value: [k, set], on: S.structure.kind === k && (k !== 'prefab' || S.structure.set === set) })), onPick: (v) => { S.structure.kind = v[0]; S.structure.set = v[1]; if (v[0] === 'raised') { S.structure.front = 1829; S.structure.back = 2438; } A.saveSettings(); reopen(); } })),

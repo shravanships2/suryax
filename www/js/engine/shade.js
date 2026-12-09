@@ -47,7 +47,7 @@
     const o = opts || {}, out = [];
     for (const w of W.all || W.list) {
       const up = o.boost ? o.boost(w) || 0 : 0;
-      if (w.shape === 'zone') continue;
+      if (w.shape === 'zone' || w.kind === 'gate') continue;   // 6.7: a gate stands on the ground, under every roof
       if (w.shape === 'hole') {
         if (w.h > 0) { const inn = G.inset(w.poly, -120) || w.poly; out.push(prism(inn, w.z0, w.z1, w.id)); }
         continue;
@@ -122,6 +122,88 @@
   /* casters that can reach a point at height z at all */
   const above = (cs, z) => cs.filter((c) => c.z1 > z);
 
+  /* ---------- 6.7: thin rods (the lightning arrester) ----------
+     A rod of 25 mm is far thinner than the gaps between the six points of a panel, so its shadow is worked out
+     as a shadow of its own: a line on the glass, dark near the rod and fading with distance, because the sun is a
+     disc half a degree across and not a point. At a distance t from the rod, the rod covers a strip of the sun
+     (d / t wide against the sun's 0.0093 radians): all of it up to about 108 rod widths (2.7 m for 25 mm), half
+     of it up to about 266 widths (6.6 m). Where half or more of the sun is stopped along the line, the panel the
+     line crosses is in shade (the rule of the six points). Its loss: the cells of a panel are joined in series,
+     so the panel's current falls to that of its most shaded cell; a line 25 mm wide across a half cell of about
+     100 mm takes about a quarter of that panel's direct sun while it is on it, or a string of cells is passed by
+     its bypass diode (a third of the panel), whichever costs less. */
+  const SUN_R = 0.004653;     // the sun's half width, radians
+  const C50 = 0.404;          // a strip across the middle of the sun, this share of its half width wide each side, covers half of it
+  /* the share of the sun's disc a strip covers that runs through its middle, c: the strip's half width against
+     the sun's half width (as seen from the point) */
+  const cover = (c) => (c >= 1 ? 1 : (2 / Math.PI) * (c * Math.sqrt(1 - c * c) + Math.asin(c)));
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  /* The shadow of a rod r ({ a, b, d }) on a plane (a point o on it, its normal n to the lit side), for the sun s:
+     { A, B (the shadow of the rod's axis on the plane, as far as it reaches tMax), ta, tb (the distance along the
+     sun's ray from A and B up to the rod), hw (the half width of the rod's own shadow on the plane, a vector across
+     the line) }, or null */
+  function rodOnPlane(o, n, s, r, tMax) {
+    const ns = dot(n, s);
+    if (ns <= 0.02) return null;
+    const pd = dot(n, o), tOf = (X) => (dot(n, X) - pd) / ns;
+    let A = r.a, B = r.b, ta = tOf(A), tb = tOf(B);
+    const lerp = (P, Q, k) => [P[0] + (Q[0] - P[0]) * k, P[1] + (Q[1] - P[1]) * k, P[2] + (Q[2] - P[2]) * k];
+    const lo = 3;
+    if (ta <= lo && tb <= lo) return null;
+    if (ta < lo || tb < lo) { const C = lerp(A, B, (lo - ta) / (tb - ta)); if (ta < lo) { A = C; ta = lo; } else { B = C; tb = lo; } }
+    if (tMax) {
+      if (ta >= tMax && tb >= tMax) return null;
+      if (ta > tMax || tb > tMax) { const C = lerp(A, B, (tMax - ta) / (tb - ta)); if (ta > tMax) { A = C; ta = tMax; } else { B = C; tb = tMax; } }
+    }
+    const A2 = [A[0] - s[0] * ta, A[1] - s[1] * ta, A[2] - s[2] * ta], B2 = [B[0] - s[0] * tb, B[1] - s[1] * tb, B[2] - s[2] * tb];
+    // across the line: square to the rod and to the sun, then down the sun's ray onto the plane
+    const ax = [r.b[0] - r.a[0], r.b[1] - r.a[1], r.b[2] - r.a[2]];
+    let e = [ax[1] * s[2] - ax[2] * s[1], ax[2] * s[0] - ax[0] * s[2], ax[0] * s[1] - ax[1] * s[0]];
+    const le = Math.hypot(e[0], e[1], e[2]);
+    if (le < 1e-9) return null;   // the sun straight along the rod
+    e = [(e[0] / le) * (r.d / 2), (e[1] / le) * (r.d / 2), (e[2] / le) * (r.d / 2)];
+    const k = dot(e, n) / ns, hw = [e[0] - s[0] * k, e[1] - s[1] * k, e[2] - s[2] * k];
+    return { A: A2, B: B2, ta, tb, hw };
+  }
+  /* The rod's shadow on one panel at the sun s: { loss (the share of the panel's direct sun it takes), cover (of
+     the sun, in the middle of the line on the glass), len (mm of the line on the glass) }, or null when the line
+     where half the sun or more is stopped does not cross the glass */
+  function rodBand(p, s, r) {
+    const t50 = r.d / 2 / (C50 * SUN_R);
+    const sh = rodOnPlane(p.o, p.n, s, r, t50);
+    if (!sh) return null;
+    const w1 = Math.hypot(p.e1[0], p.e1[1], p.e1[2]), w2 = Math.hypot(p.e2[0], p.e2[1], p.e2[2]);
+    const loc = (X) => { const d = [X[0] - p.o[0], X[1] - p.o[1], X[2] - p.o[2]]; return [dot(d, p.e1) / w1, dot(d, p.e2) / w2]; };
+    const a = loc(sh.A), b = loc(sh.B), hw = Math.hypot(sh.hw[0], sh.hw[1], sh.hw[2]);
+    // the line clipped to the glass, grown by the half width of the shadow (Liang and Barsky)
+    let k0 = 0, k1 = 1;
+    const du = b[0] - a[0], dv = b[1] - a[1];
+    for (const [pp, q] of [[-du, a[0] + hw], [du, w1 + hw - a[0]], [-dv, a[1] + hw], [dv, w2 + hw - a[1]]]) {
+      if (Math.abs(pp) < 1e-9) { if (q < 0) return null; continue; }
+      const t = q / pp;
+      if (pp < 0) { if (t > k1) return null; if (t > k0) k0 = t; } else { if (t < k0) return null; if (t < k1) k1 = t; }
+    }
+    const ln = Math.hypot(du, dv), len = ln * (k1 - k0);
+    if (len < 30 && ln > 30) return null;   // a corner only grazed
+    const tm = sh.ta + (sh.tb - sh.ta) * ((k0 + k1) / 2), f = cover(r.d / 2 / (Math.max(1, tm) * SUN_R));
+    // a cell across the line: 6 cells across the width, 24 or 22 half cells down the length (144 or 132 cells)
+    const cw = w1 / 6, ch = w2 / (w2 < 2300 ? 24 : 22), cs = ln > 1e-6 ? Math.abs(du) / ln : 1, sn = ln > 1e-6 ? Math.abs(dv) / ln : 0;
+    const frac = Math.min(1, (f * 2 * hw) / (cw * sn + ch * cs));
+    // which of the three strings of cells (each a third of the width) the line crosses
+    const u0 = Math.max(0, Math.min(a[0] + du * k0, a[0] + du * k1) - hw), u1 = Math.min(w1, Math.max(a[0] + du * k0, a[0] + du * k1) + hw);
+    let nsub = 0;
+    for (let j = 0; j < 3; j++) if (u1 > (w1 * j) / 3 && u0 < (w1 * (j + 1)) / 3) nsub++;
+    return { loss: Math.min(frac, Math.max(1, nsub) / 3), cover: f, len };
+  }
+  /* the rods that can reach a panel: those with a part higher than its lowest corner */
+  const rodsOver = (W, z) => (W.rods || []).filter((r) => Math.max(r.a[2], r.b[2]) > z);
+  /* the share of a panel's direct sun the rods take at the sun s, and the first rod that shades it */
+  function rodsAt(p, s, rods) {
+    let keep = 1, id = null;
+    for (const r of rods) { const b = rodBand(p, s, r); if (b) { keep *= 1 - b.loss; if (id == null) id = r.id; } }
+    return { loss: 1 - keep, id };
+  }
+
   /* points spread over one panel, a hair above the glass */
   function samples(p, nu, ns) {
     const out = [];
@@ -141,38 +223,42 @@
     const year = o.decOnly ? [] : withVec(times(loc, 'year'), faces);
     const all = casters(W, tables, { boost: o.boost });
     const out = new Map();
-    let n = 0, loss = 0, decPanels = 0;
+    let n = 0, loss = 0, decPanels = 0, decThin = 0;
     for (const g of tables) {
       if (!g.ours) continue;
       const list = [];
       for (const p of g.panels) {
         if (p.skip) continue;
-        const pts = samples(p, 3, 2), cs = above(all, p.corners.reduce((a, c) => Math.min(a, c[2]), Infinity));
-        const decAt = [];
+        const zLow = p.corners.reduce((a, c) => Math.min(a, c[2]), Infinity);
+        const pts = samples(p, 3, 2), cs = above(all, zLow), rods = rodsOver(W, zLow);
+        const decAt = [], thinAt = [];
         let decHits = 0;
         for (const t of dec) {
           let k = 0;
           for (const P of pts) if (blocked(P, t.s, cs)) k++;
           if (k) { decAt.push(t.h); decHits += k; }
+          // 6.7: the line of a rod's shadow across the glass, counted apart: a thin line is not the shade of a
+          // building or a tree, and it must not make every plan read "in shade" (its loss is in the units)
+          else if (rods.length && rodsAt(p, t.s, rods).id != null) thinAt.push(t.h);
         }
         let tot = new Float64Array(12), lit = new Float64Array(12);
         for (const t of year) {
           const cosI = p.n[0] * t.s[0] + p.n[1] * t.s[1] + p.n[2] * t.s[2];
           if (cosI <= 0) continue;
-          const w = t.dni * cosI;
-          for (const P of pts) { tot[t.m] += w; lit[t.m] += w * (1 - shadeAt(P, t.s, cs)); }
+          const w = t.dni * cosI, keep = rods.length ? 1 - rodsAt(p, t.s, rods).loss : 1;
+          for (const P of pts) { tot[t.m] += w; lit[t.m] += w * (1 - shadeAt(P, t.s, cs)) * keep; }
         }
         let el = 0, den = 0;
         // 6.3.2: the share of each month's units the shade takes (the units are counted month by month)
         const lossM = new Array(12).fill(0);
         for (let m = 0; m < 12; m++) { const lb = tot[m] > 0 ? 1 - lit[m] / tot[m] : 0; lossM[m] = o.decOnly ? 0 : BEAM_SHARE[m] * lb; el += MONTH_KWH[m] * BEAM_SHARE[m] * lb; den += MONTH_KWH[m]; }
         const pl = o.decOnly ? 0 : el / den;
-        list.push({ i: p.i, dec: decAt.length ? decHits / (dec.length * pts.length) : 0, decAt, loss: pl, lossM, score: 1 - pl });
-        n++; loss += pl; if (decAt.length) decPanels++;
+        list.push({ i: p.i, dec: decAt.length ? decHits / (dec.length * pts.length) : 0, decAt, thinAt, loss: pl, lossM, score: 1 - pl });
+        n++; loss += pl; if (decAt.length) decPanels++; else if (thinAt.length) decThin++;
       }
       out.set(g.id, list);
     }
-    return { panels: out, loss: n ? loss / n : 0, score: n ? 1 - loss / n : 1, decPanels, n };
+    return { panels: out, loss: n ? loss / n : 0, score: n ? 1 - loss / n : 1, decPanels, decThin, n };
   }
 
   /* how much sun a spot of a roof gets, on a grid, at the height of the low and the high edge of
@@ -332,9 +418,10 @@
       if (!g.ours) continue;
       for (const p of g.panels) {
         if (p.skip) continue;
-        let cs = above(all, p.corners.reduce((a, c) => Math.min(a, c[2]), Infinity));
-        if (only) cs = cs.filter((c) => only.has(c.id));
-        panels.push({ key: g.id + ':' + p.i, n: p.n, pts: samples(p, 3, 2), cs });
+        const zLow = p.corners.reduce((a, c) => Math.min(a, c[2]), Infinity);
+        let cs = above(all, zLow), rods = rodsOver(W, zLow);
+        if (only) { cs = cs.filter((c) => only.has(c.id)); rods = rods.filter((r) => only.has(r.id)); }
+        panels.push({ key: g.id + ':' + p.i, p, n: p.n, pts: samples(p, 3, 2), cs, rods });
       }
     }
     const N = panels.length;
@@ -351,12 +438,14 @@
       let k = 0, step = null;
       for (const pn of panels) {
         if (pn.n[0] * s[0] + pn.n[1] * s[1] + pn.n[2] * s[2] <= 0.02) continue;   // the sun behind the glass
-        let id = null;
+        let id = null, thin = false;
         for (const P of pn.pts) { id = blockerAt(P, s, pn.cs); if (id != null) break; }
+        // 6.7: the thin line of a rod: an object of its own, kept out of the days, the periods and the chart
+        if (id == null && pn.rods.length) { id = rodsAt(pn.p, s, pn.rods).id; thin = id != null; }
         if (id == null) continue;
-        k++;
+        if (!thin) k++;
         if (!check) continue;
-        daySet.add(pn.key);
+        if (!thin) daySet.add(pn.key);
         let e = obj.get(id);
         if (!e) obj.set(id, (e = { days: new Map(), most: 0, worst: null }));
         let d = e.days.get(t.doy);
@@ -375,14 +464,15 @@
     for (let d = 0; d < 365; d++) if (dayMin[d]) shadeDays.push(d);
     // a step stands for the 10 minutes from it; nothing counts past the end of the check hours
     const most = Math.round((to - from) * 60);
+    const rodIds = new Set((W.rods || []).map((r) => r.id));
     const objects = [...obj.entries()].map(([id, e]) => {
       const ds = [...e.days.keys()].sort((a, b) => a - b), list = ds.map((d) => e.days.get(d));
       return {
-        id, days: ds.length, periods: ds.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(ds),
+        id, thin: rodIds.has(id), days: ds.length, periods: ds.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(ds),
         from: Math.min(...list.map((x) => x.first)), to: Math.min(to, Math.max(...list.map((x) => x.last)) + 1 / 6),
         panels: Math.max(...list.map((x) => x.panels.size)), minutes: Math.min(most, Math.max(...list.map((x) => x.steps)) * 10), worst: e.worst ? Object.assign({ n: e.most }, e.worst) : null,
       };
-    }).sort((a, b) => b.days - a.days || b.panels - a.panels);
+    }).sort((a, b) => a.thin - b.thin || b.days - a.days || b.panels - a.panels);
     const chart = sum.map((row, m) => Array.from(row, (v, c) => (lit[m][c] < MDAYS[m] / 2 ? -1 : Math.round((v / lit[m][c]) * 1000) / 1000)));
     return {
       n: N, from, to, days: shadeDays.length, periods: shadeDays.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(shadeDays),
@@ -407,6 +497,6 @@
     return out;
   }
 
-  RP.shade = { MONTH_KWH, BEAM_SHARE, YEAR, MDAYS, vec, times, casters, hits, blocked, blockerAt, samples, panelsShade, roofMap, yearShade, runsOf, directionFactor, directionMonths, dayOf, sunAt, daylight, reach };
+  RP.shade = { MONTH_KWH, BEAM_SHARE, YEAR, MDAYS, SUN_R, C50, vec, times, casters, hits, blocked, blockerAt, samples, panelsShade, roofMap, yearShade, runsOf, directionFactor, directionMonths, dayOf, sunAt, daylight, reach, cover, rodOnPlane, rodBand, rodsAt };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.shade;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

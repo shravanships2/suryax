@@ -30,7 +30,7 @@
       const all = [...sh.panels.values()].flat();
       const times = all.flatMap((x) => x.decAt);
       const from = times.length ? Math.min(...times) : null, to = times.length ? Math.max(...times) : null;
-      rows.push(['21 Dec, ' + R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo), sh.decPanels ? sh.decPanels + ' of ' + sh.n + ' panels get shade, ' + R.hourText(from) + ' to ' + R.hourText(to) : 'No shade on any panel']);
+      rows.push(['21 Dec, ' + R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo), sh.decPanels ? sh.decPanels + ' of ' + sh.n + ' panels get shade, ' + R.hourText(from) + ' to ' + R.hourText(to) : sh.decThin ? 'No shade on any panel · the LA\'s thin line crosses ' + (sh.decThin === 1 ? 'one panel' : sh.decThin + ' panels') : 'No shade on any panel']);
       rows.push(['Sun score', Math.round(sh.score * 100) + '% of the sun a panel with nothing round it gets']);
       rows.push(['Shade loss in a year', (sh.loss * 100).toFixed(1) + '%']);
       if (res.units != null) rows.push(['Units a year*', U.num(Math.round(res.units / 10) * 10) + ' (' + R.kwText(res.kwp) + ')']);
@@ -78,7 +78,7 @@
       if (y.objects.length) {
         out.push(h('div', { class: 'lbl', text: 'By object, ' + R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo) }));
         out.push(h('div', { class: 'g' }, y.objects.map((o) => h('button', { class: 'kv', data: { obj: o.id }, onclick: () => { api.close(); N.showYear(o); } },
-          h('span', { class: 'k' }, o.name, h('small', { text: R.periodsText(o.periods) + ' · ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) })),
+          h('span', { class: 'k' }, o.name, h('small', { text: (o.thin ? 'Thin shadow line · ' : '') + R.periodsText(o.periods) + ' · ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) })),
           h('span', { class: 'vv dark', text: o.panels + ' of ' + y.n + ' panels · ' + R.minText(o.minutes) })))));
       }
       if (y.may && y.may.length) {

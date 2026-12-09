@@ -27,7 +27,13 @@
   /* ---------- materials ---------- */
   const mats = {};
   function mat(key, make) { if (!mats[key]) mats[key] = make(); return mats[key]; }
-  const std = (color, o) => new T.MeshStandardMaterial(Object.assign({ color, roughness: 0.92, metalness: 0 }, o || {}));
+  // 6.7: the sky's light on what shines (glass, steel, copper), so the walls keep their own colour
+  let ENV = null;
+  const std = (color, o) => {
+    const x = Object.assign({ color, roughness: 0.92, metalness: 0 }, o || {});
+    if (ENV && !x.envMap && (x.metalness > 0.3 || x.roughness < 0.5)) { x.envMap = ENV; x.envMapIntensity = x.metalness > 0.3 ? 0.85 : 1.1; }
+    return new T.MeshStandardMaterial(x);
+  };
   function canvasTex(w, h, draw, repeat) {
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
@@ -46,27 +52,57 @@
       g.putImageData(im, 0, 0);
     }, true);
   }
-  /* a half-cut mono panel as it looks on a roof: 6 cells across and 24 half cells down in two
-     halves, the white backsheet between them, fine busbars, a silver frame, a soft sheen */
-  function panelTex() {
+  /* a half-cut mono panel as it looks on a roof: 6 cells across and 24 (144 cells) or 22 (132 cells) half
+     cells down in two halves, fine busbars, its frame, a soft sheen. 6.7: by its model (RP.kit.lookOf): the
+     gaps between the cells clear glass (the shaded roof under the panel shows through), a white or a black
+     backsheet; TOPCon cells dark blue, HJT cells a deeper blue-black with cut corners; a silver or a black frame */
+  const FRAME = { silver: '#B4BCC4', black: '#1F2226' }, REAR = { glass: '#737C85', white: '#DDE2E7', black: '#14161A' };
+  const lookKey = (L) => [L.frame, L.rear, L.cells, L.rows].join('-');
+  function panelTex(look) {
+    const L = look || { frame: 'silver', rear: 'white', cells: 'topcon', rows: 24 };
     return canvasTex(512, 1024, (g, w, h) => {
-      g.fillStyle = '#B4BCC4'; g.fillRect(0, 0, w, h);                       // the frame
+      g.fillStyle = FRAME[L.frame] || FRAME.silver; g.fillRect(0, 0, w, h);    // the frame
       const f = 13;
-      g.fillStyle = '#DDE2E7'; g.fillRect(f, f, w - 2 * f, h - 2 * f);        // the backsheet between the cells
-      const cols = 6, rows = 24, gap = 3, mid = 9;
+      g.fillStyle = REAR[L.rear] || REAR.white; g.fillRect(f, f, w - 2 * f, h - 2 * f);   // between the cells
+      if (L.rear === 'glass') {
+        // through clear glass: the roof under the panel, darker in the middle where the panel's own shade is deepest
+        const rg = g.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, h * 0.62);
+        rg.addColorStop(0, 'rgba(40,44,50,.32)'); rg.addColorStop(1, 'rgba(40,44,50,0)');
+        g.fillStyle = rg; g.fillRect(f, f, w - 2 * f, h - 2 * f);
+      }
+      const hjt = L.cells === 'hjt', cols = 6, rows = L.rows || 24, gap = 3, mid = 9;
+      const c0 = hjt ? '#131B2E' : '#1A2944', c1 = hjt ? '#0A1020' : '#101B2E', bus = hjt ? 'rgba(150,162,182,.16)' : 'rgba(165,182,205,.30)';
       const cw = (w - 2 * f - (cols + 1) * gap) / cols, ch = (h - 2 * f - (rows + 1) * gap - mid) / rows;
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
         const x = f + gap + i * (cw + gap), y = f + gap + j * (ch + gap) + (j >= rows / 2 ? mid : 0);
         const gr = g.createLinearGradient(x, y, x + cw, y + ch);
-        gr.addColorStop(0, '#1A2944'); gr.addColorStop(1, '#101B2E');
-        g.fillStyle = gr; g.fillRect(x, y, cw, ch);
-        g.fillStyle = 'rgba(165,182,205,.30)';
+        gr.addColorStop(0, c0); gr.addColorStop(1, c1);
+        g.fillStyle = gr;
+        if (hjt) {
+          // the cut corners of a heterojunction cell: a half cell has them on the side that was the cell's edge
+          const k = Math.min(cw, ch) * 0.16;
+          g.beginPath();
+          if (j % 2 === (j >= rows / 2 ? 1 : 0)) { g.moveTo(x, y); g.lineTo(x + cw, y); g.lineTo(x + cw, y + ch - k); g.lineTo(x + cw - k, y + ch); g.lineTo(x + k, y + ch); g.lineTo(x, y + ch - k); }
+          else { g.moveTo(x + k, y); g.lineTo(x + cw - k, y); g.lineTo(x + cw, y + k); g.lineTo(x + cw, y + ch); g.lineTo(x, y + ch); g.lineTo(x, y + k); }
+          g.closePath(); g.fill();
+        } else g.fillRect(x, y, cw, ch);
+        g.fillStyle = bus;
         for (let k = 1; k <= 4; k++) g.fillRect(x + (cw * k) / 5 - 0.5, y, 1, ch);
       }
       const sh = g.createLinearGradient(0, 0, w, h);
       sh.addColorStop(0, 'rgba(255,255,255,.12)'); sh.addColorStop(0.42, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,.06)');
       g.fillStyle = sh; g.fillRect(f, f, w - 2 * f, h - 2 * f);
     });
+  }
+  /* the glass, the frame and the underside of a panel of this look */
+  function lookMats(L) {
+    const k = lookKey(L);
+    return {
+      glass: mat('glass:' + k, () => std('#FFFFFF', { map: panelTex(L), roughness: 0.32, metalness: 0.15 })),
+      see: mat('glassSee:' + k, () => std('#FFFFFF', { map: panelTex(L), roughness: 0.32, metalness: 0.15, transparent: true, opacity: 0.28, depthWrite: false })),
+      frame: mat('frame:' + L.frame, () => std(FRAME[L.frame] || FRAME.silver, { roughness: L.frame === 'black' ? 0.5 : 0.38, metalness: 0.65, side: T.DoubleSide })),
+      back: mat('back:' + L.rear, () => std(L.rear === 'glass' ? '#39424D' : L.rear === 'black' ? '#1B1D21' : '#EDEDEA', { roughness: L.rear === 'glass' ? 0.4 : 0.8 })),
+    };
   }
   /* the same cells on white, for colouring a panel by its sun */
   function panelTexLight() {
@@ -98,6 +134,14 @@
       for (const k of [0, 0.5]) { g.beginPath(); g.moveTo(w * k + 2, 0); g.lineTo(w * k + 2, h); g.moveTo(0, h * k + 2); g.lineTo(w, h * k + 2); g.stroke(); }
     }, true);
   }
+  /* the fine flowers of zinc on galvanised steel, very faint */
+  function spangle() {
+    return canvasTex(128, 128, (g, w, h) => {
+      g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h);
+      const r = seeded(9173);
+      for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * h, s2 = 6 + r() * 16, v = 226 + Math.round(r() * 29); g.fillStyle = 'rgb(' + v + ',' + v + ',' + (v + 2 > 255 ? 255 : v + 2) + ')'; g.beginPath(); for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + r() * 0.4; g.lineTo(x + Math.cos(a) * s2, y + Math.sin(a) * s2); } g.closePath(); g.fill(); }
+    }, true);
+  }
   function weave() {
     return canvasTex(64, 64, (g, w, h) => {
       g.fillStyle = '#C8A566'; g.fillRect(0, 0, w, h);
@@ -116,10 +160,16 @@
       tank: mat('tank', () => std('#2B2F33', { roughness: 0.6 })),
       lid: mat('lid', () => std('#4A5058', { roughness: 0.6 })),
       steel: mat('steel', () => std('#9AA3AB', { roughness: 0.45, metalness: 0.55 })),
-      hdg: mat('hdg', () => std('#7E878F', { roughness: 0.5, metalness: 0.6 })),
-      zam: mat('zam', () => std('#A9B2B9', { roughness: 0.38, metalness: 0.6 })),
-      gal: mat('gal', () => std('#C9D1D6', { roughness: 0.28, metalness: 0.7 })),
-      glassSee: mat('glassSee', () => std('#FFFFFF', { map: panelTex(), roughness: 0.32, metalness: 0.15, transparent: true, opacity: 0.28, depthWrite: false })),
+      // 6.7, as the coatings look when new (read on 9 Dec 2026): hot dip galvanised after it is made, a bright,
+      // slightly spangled silver that weathers to matte grey; ZAM (zinc, aluminium, magnesium) a naturally dark
+      // grey, smooth and without spangle; the hat purlins galvalume, a fine spangled silvery matt
+      hdg: mat('hdg', () => std('#B6BEC4', { map: spangle(), roughness: 0.4, metalness: 0.62 })),
+      zam: mat('zam', () => std('#7C858C', { roughness: 0.6, metalness: 0.45 })),
+      gal: mat('gal', () => std('#C9D0D5', { map: spangle(), roughness: 0.34, metalness: 0.66 })),
+      copper: mat('copper', () => std('#B87A4B', { roughness: 0.34, metalness: 0.75 })),
+      gate: mat('gate', () => std('#2F353B', { roughness: 0.55, metalness: 0.35 })),
+      gateSheet: mat('gateSheet', () => std('#5B636B', { roughness: 0.5, metalness: 0.35, side: T.DoubleSide })),
+      pick: mat('pick', () => new T.MeshBasicMaterial({ visible: false })),
       civil: mat('civil', () => std('#BDB5A6')),
       ac: mat('ac', () => std('#E2E5E8', { roughness: 0.6 })),
       white: mat('white', () => std('#F2F2F0', { roughness: 0.7 })),
@@ -130,8 +180,6 @@
       trunk: mat('trunk', () => std('#6B4A2F')),
       crown: mat('crown', () => std('#5E8C4A', { roughness: 1 })),
       crownThin: mat('crownThin', () => std('#7FA668', { roughness: 1, transparent: true, opacity: 0.72 })),
-      glass: mat('glass', () => std('#FFFFFF', { map: panelTex(), roughness: 0.32, metalness: 0.15 })),
-      back: mat('back', () => std('#EDEDEA', { roughness: 0.8 })),
       zone: mat('zone', () => new T.MeshBasicMaterial({ map: hatch('rgba(46,125,50,.8)'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })),
       grill: mat('grill', () => std('#FFFFFF', { map: grill(), transparent: true, alphaTest: 0.4, side: T.DoubleSide })),
       dark: mat('dark', () => std('#2A2A2A')),
@@ -311,7 +359,8 @@
         const rim = new T.TorusGeometry(fd / 2000, 0.012, 6, 24);
         rim.rotateY(b); rim.translate((c[0] + e.n[0] * 6) / 1000, zc, -(c[1] + e.n[1] * 6) / 1000);
         add(mesh(rim, m.white, false));
-      } else if (k === 'heater') heater(w, add, m);
+      } else if (k === 'gate') gate(w, add, m);
+      else if (k === 'heater') heater(w, add, m);
       else if (k === 'pots') pots(w, add, m);
       else if (k === 'hoarding') {
         const g = extrude(w.poly, w.z0, w.z1); add(mesh(g, [m.white, m.white])); add(edges(g, edgeM));
@@ -505,6 +554,31 @@
     const legs = [beam(at(80, D * 0.7, z0), at(80, D * 0.7, z1 - 400), 40, 40), beam(at(L - 80, D * 0.7, z0), at(L - 80, D * 0.7, z1 - 400), 40, 40)];
     add(mesh(merge(legs), m.steel));
   }
+  /* 6.7: a gate on the outside of a wall (Bharat, 9 Dec: "double gate setup or likr single door gate setup only
+     for now"): mild steel, painted, each leaf a frame of square tube, a sheet below its middle rail and bars
+     above it. Drawing only: it takes no space and throws no shade on the roof. */
+  function gate(w, add, m) {
+    const e = G.edge(w.poly, 0), d = e.d, a = Math.atan2(d[1], d[0]), c = G.centroid(w.poly);
+    const L = e.len, H = w.h, z0 = w.z0, T0 = Math.max(30, Math.min(80, G.edge(w.poly, 1).len));
+    const at = (q) => [c[0] + d[0] * q, c[1] + d[1] * q];
+    const parts = [], sheet = [];
+    const box = (s0, s1, zA, zB, dep, list) => { const q = at((s0 + s1) / 2); (list || parts).push(boxAt(q[0], q[1], z0 + zA, Math.max(5, s1 - s0), dep, Math.max(5, zB - zA), a)); };
+    const leaves = w.b.leaves === 1 ? 1 : 2, gapL = 16, lw = (L - (leaves - 1) * gapL) / leaves, F = Math.min(70, lw * 0.08 + 30);
+    for (let k = 0; k < leaves; k++) {
+      const s0 = -L / 2 + k * (lw + gapL), s1 = s0 + lw, mid = H * 0.46;
+      box(s0, s1, 0, F, T0); box(s0, s1, H - F, H, T0);
+      box(s0, s0 + F, 0, H, T0); box(s1 - F, s1, 0, H, T0);
+      box(s0, s1, mid - 28, mid + 28, T0);
+      box(s0 + F, s1 - F, F, mid - 28, T0 * 0.35, sheet);
+      const n = Math.max(2, Math.round((lw - 2 * F) / 115));
+      for (let i = 1; i < n; i++) { const q = s0 + F + ((lw - 2 * F) * i) / n; box(q - 11, q + 11, mid + 28, H - F, Math.min(25, T0)); }
+      // the handle and the lock near the meeting edge
+      const hs = leaves === 2 ? (k === 0 ? s1 - F - 60 : s0 + F + 60) : s1 - F - 60;
+      box(hs - 15, hs + 15, H * 0.42, H * 0.52, T0 + 40);
+    }
+    add(mesh(merge(parts), m.gate));
+    if (sheet.length) add(mesh(merge(sheet), m.gateSheet));
+  }
   function pots(w, add, m) {
     const e = G.edge(w.poly, 0), f = G.edge(w.poly, 1);
     const n = Math.max(1, Math.round(e.len / 400)), d = Math.min(e.len / n, f.len) * 0.85;
@@ -527,6 +601,8 @@
   function tableGroup(g, opts) {
     const m = M(), grp = new T.Group();
     grp.userData = { kind: 'table', id: g.id };
+    // 6.7: our panels look like the model of the plan; existing panels like the usual older panel (a white backsheet)
+    const LM = lookMats(g.ours ? opts.look || { frame: 'silver', rear: 'glass', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 } : { frame: 'silver', rear: 'white', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 });
     const add = (o, part) => { o.userData = { kind: 'table', id: g.id, part }; grp.add(o); return o; };
     const steelM = opts.steel === 'hdg' ? m.hdg : m.steel;
     const frames = [];
@@ -548,7 +624,7 @@
       geo.setAttribute('position', new T.Float32BufferAttribute([...c[0].toArray(), ...c[1].toArray(), ...c[2].toArray(), ...c[0].toArray(), ...c[2].toArray(), ...c[3].toArray()], 3));
       geo.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2));
       geo.computeVertexNormals();
-      let gm = opts.see ? m.glassSee : m.glass;
+      let gm = opts.see ? LM.see : LM.glass;
       const tint = !opts.see && opts.tint && opts.tint(g, p);
       if (tint) gm = mat('glass:' + tint, () => std(tint, { map: mat('lightCells', panelTexLight), roughness: 0.5 }));
       const pm = add(mesh(geo, gm), 'panel');
@@ -559,7 +635,7 @@
       b.setAttribute('position', new T.Float32BufferAttribute([...cb[0].toArray(), ...cb[2].toArray(), ...cb[1].toArray(), ...cb[0].toArray(), ...cb[3].toArray(), ...cb[2].toArray()], 3));
       b.computeVertexNormals();
       if (!opts.see) {
-        add(mesh(b, m.back), 'panel').userData.panel = p.i;
+        add(mesh(b, LM.back), 'panel').userData.panel = p.i;
         // the aluminium frame: the four sides of the panel, as deep as it is
         for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; frames.push(...c[k].toArray(), ...c[j].toArray(), ...cb[j].toArray(), ...c[k].toArray(), ...cb[j].toArray(), ...cb[k].toArray()); }
       }
@@ -568,7 +644,7 @@
       const fg = new T.BufferGeometry();
       fg.setAttribute('position', new T.Float32BufferAttribute(frames, 3));
       fg.computeVertexNormals();
-      add(mesh(fg, mat('aluD', () => std('#AEB6BE', { roughness: 0.38, metalness: 0.65, side: T.DoubleSide }))), 'panel');
+      add(mesh(fg, LM.frame), 'panel');
     }
     if (g.steel) { kitSteel(g, opts, m, add); return grp; }
     // the steel: legs, a rafter over each pair, purlins under each row, braces; civil blocks
@@ -606,7 +682,7 @@
   /* the steel of a kit table, every member at its true size and place: columns on their plates and
      civil blocks, rafters beside the column tops, hat purlins, side and rear bracing */
   const P0 = (g, q) => { const xy = g.at(q[0], q[1]); return [xy[0], xy[1], g.base + q[2]]; };
-  const CODE = { column: '#1F5FBF', rafter: '#2E7D32', purlin: '#C4261D', side: '#F29A1F', rear: '#7B4BB7', block: '#B9B9B2', plate: '#4A4A50' };
+  const CODE = { column: '#1F5FBF', rafter: '#2E7D32', purlin: '#C4261D', side: '#F29A1F', rear: '#7B4BB7', block: '#B9B9B2', plate: '#4A4A50', la: '#B87A4B' };
   const codeMats = {};
   const codeMat = (k) => codeMats[k] || (codeMats[k] = new T.MeshStandardMaterial({ color: CODE[k] || '#888888', roughness: 0.7, metalness: 0.1 }));
   SC.CODE = CODE;
@@ -702,11 +778,13 @@
       groups.set('b:' + w.id, grp);
       world.add(grp);
     }
+    const look = lookFor(plan);
     for (const g of res.tables) {
-      const grp = tableGroup(g, { steel: plan.solar.structure.steel, set: plan.solar.structure.set, see: o.see, code: o.code, noGlass: o.noGlass, tint: o.tint, showEmpty: !!o.showEmpty && (Array.isArray(o.showEmpty) ? o.showEmpty.includes(g.id) : o.showEmpty === g.id) });
+      const grp = tableGroup(g, { steel: plan.solar.structure.steel, set: plan.solar.structure.set, look, see: o.see, code: o.code, noGlass: o.noGlass, tint: o.tint, showEmpty: !!o.showEmpty && (Array.isArray(o.showEmpty) ? o.showEmpty.includes(g.id) : o.showEmpty === g.id) });
       groups.set('t:' + g.id, grp);
       world.add(grp);
     }
+    laBuild(res, o);
     pickables = [];
     world.traverse((x) => { if (x.isMesh && x.userData && x.userData.kind) pickables.push(x); });
     thin = res.W.list.map(thinOf).filter(Boolean);
@@ -733,7 +811,7 @@
   SC.rebuildTable = function (g, plan, opts) {
     const key = 't:' + g.id, old = groups.get(key);
     if (old) clearGroup(old);
-    const grp = tableGroup(g, Object.assign({ steel: plan.solar.structure.steel, set: plan.solar.structure.set }, opts || {}));
+    const grp = tableGroup(g, Object.assign({ steel: plan.solar.structure.steel, set: plan.solar.structure.set, look: lookFor(plan) }, opts || {}));
     groups.set(key, grp);
     world.add(grp);
     pickables = pickables.filter((x) => !(x.userData.kind === 'table' && x.userData.id === g.id));
@@ -742,6 +820,10 @@
   };
   /* while a finger drags: groups moved (dx, dy mm), turned (a radians about c), lifted (dz mm) */
   SC.shift = function (keys, dx, dy, dz, a, c) {
+    // 6.7: an LA clamped on a table goes with it; its worked-out shadow waits for the drop
+    keys = keys.slice();
+    for (const L of (lastRes && lastRes.la) || []) if (L.on === 'purlin' && keys.includes('t:' + L.t) && !keys.includes('la:' + L.id)) keys.push('la:' + L.id);
+    if (laShade) laShade.visible = false;
     for (const k of keys) {
       const grp = groups.get(k);
       if (!grp) continue;
@@ -752,7 +834,165 @@
     }
     SC.request();
   };
-  SC.unshift = function () { for (const g of groups.values()) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); } SC.request(); };
+  SC.unshift = function () { for (const g of groups.values()) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); } if (laShade) laShade.visible = true; SC.request(); };
+
+  /* ---------- 6.7: the lightning arrester ---------- */
+  let laShade = null, lastRes = null, laCast = null;
+  /* the look of the plan's panel model (App settings, Panel models) */
+  function lookFor(plan) {
+    const K = RP.kit, S = RP.app && RP.app.S, sl = (plan && plan.solar) || {};
+    const md = (K.panelById(S && S.panels, sl.panel)) || { id: sl.panel, L: sl.L, W: sl.W };
+    const L = K.lookOf(md);
+    L.rows = (sl.L || md.L || 2278) < 2330 ? 24 : 22;
+    return L;
+  }
+  function laBuild(res, o) {
+    for (const k of [...groups.keys()]) if (k.startsWith('la:')) { clearGroup(groups.get(k)); groups.delete(k); }
+    lastRes = res; laCast = null;
+    const m = M(), X = RP.la;
+    if (X && !(o && o.noLA)) for (const L of res.la || []) {
+      if (L.none) continue;
+      const grp = new T.Group();
+      grp.userData = { kind: 'la', id: L.id };
+      // drawn true to size; its shadow is worked out (laShadow), as a rod this thin is finer than the shadow map
+      const add = (geo, mt) => { const x = new T.Mesh(geo, mt); x.castShadow = false; x.receiveShadow = true; x.userData = { kind: 'la', id: L.id }; grp.add(x); return x; };
+      const x = L.foot[0], y = L.foot[1], hz = L.tip[2] - X.HEAD;
+      const rod = new T.CylinderGeometry(X.ROD / 2000, X.ROD / 2000, Math.max(0.05, (hz - L.foot[2]) / 1000), 12);
+      rod.translate(x / 1000, (L.foot[2] + hz) / 2000, -y / 1000);
+      add(rod, m.copper);
+      // the spike head: a hub and five points, one straight up and four leaning out
+      const hub = new T.CylinderGeometry(0.02, 0.024, 0.07, 12);
+      hub.translate(x / 1000, (hz + 35) / 1000, -y / 1000);
+      add(hub, m.copper);
+      const spike = (lean, a) => { const c = new T.ConeGeometry(0.006, (X.HEAD - 70) / 1000, 8); c.translate(0, (X.HEAD - 70) / 2000, 0); c.rotateZ(lean); c.rotateY(a); c.translate(x / 1000, (hz + 66) / 1000, -y / 1000); return c; };
+      add(spike(0, 0), m.copper);
+      for (let i = 0; i < 4; i++) add(spike(0.42, (i * Math.PI) / 2 + Math.PI / 4), m.copper);
+      if (L.on === 'purlin') {
+        // the clamp: a bracket on the end of the purlin and two U bolts round the rod
+        const g = res.tables.find((t) => t.id === L.t), a = g ? g.a : 0, zc = L.foot[2] + X.FOOT;
+        const lu = g ? g.local(L.foot) : null, pv = g && lu ? g.at(lu[0] - L.side * (X.CLAMP / 2 + 6), lu[1]) : [x, y];
+        add(boxAt(pv[0], pv[1], zc - 45, X.CLAMP + 12, 50, 90, a), m.steel);
+        for (const dz of [-25, 35]) { const u = new T.TorusGeometry(0.019, 0.004, 6, 12); u.rotateX(Math.PI / 2); u.translate(x / 1000, (zc + dz) / 1000, -y / 1000); add(u, m.steel); }
+      } else {
+        // the pillar: a GI pipe on a base plate, the rod in a coupler on its top
+        const pp = new T.CylinderGeometry(X.PIPE / 2000, X.PIPE / 2000, L.ph / 1000, 16);
+        pp.translate(x / 1000, (L.base + L.ph / 2) / 1000, -y / 1000);
+        add(pp, m.gal);
+        add(boxAt(x, y, L.base, X.PLATE, X.PLATE, 10, 0), m.steel);
+        const cp = new T.CylinderGeometry(0.032, 0.032, 0.09, 12);
+        cp.translate(x / 1000, (L.foot[2] + 25) / 1000, -y / 1000);
+        add(cp, m.steel);
+      }
+      // to pick it with a finger: an unseen column round it, 300 across
+      const z0 = L.on === 'pillar' ? L.base : L.foot[2];
+      const pk = new T.CylinderGeometry(0.15, 0.15, (L.tip[2] - z0) / 1000, 8);
+      pk.translate(x / 1000, (z0 + L.tip[2]) / 2000, -y / 1000);
+      add(pk, m.pick);
+      groups.set('la:' + L.id, grp);
+      world.add(grp);
+    }
+    laShadow();
+  }
+  /* The shadow of the LA, worked out (shade.js): a line on the glass of every panel and on the roof it stands on,
+     dark near the rod, softer and wider further from it, as the sun is a disc half a degree across. Only where
+     that spot is in the sun at all. */
+  const LA_DARK = 0.62;
+  function laShadow() {
+    if (laShade) { clearGroup(laShade); laShade = null; }
+    const res = lastRes, SH = RP.shade;
+    if (!SC.ok || !res || !sunInfo || !(sunInfo.el > 0.5) || !(res.la || []).some((L) => !L.none) || !SH || !SH.rodOnPlane || !groups.size) { SC.request(); return; }
+    const s = sunInfo.s, surf = [];
+    for (const g of res.tables) for (const p of g.panels) if (!p.skip) surf.push({ o: p.o, n: p.n, e1: p.e1, e2: p.e2, lift: 4, self: g.id });
+    const roofs = new Set();
+    for (const L of res.la) { if (L.none) continue; const g = res.tables.find((t) => t.id === L.t); const id = L.on === 'pillar' ? L.s : g && g.on; if (id) roofs.add(id); }
+    for (const id of roofs) { const w = res.W.by.get(id); if (w) surf.push({ o: [0, 0, w.top], n: [0, 0, 1], poly: w.inner || w.poly, lift: 3 }); }
+    if (!laCast) laCast = SH.casters(res.W, res.tables);
+    const pos = [], col = [];
+    const lit = (P) => !SH.blocked(P, s, laCast);
+    for (const L of res.la) for (const r of L.rods || []) for (const S of surf) laStrip(S, r, s, SH, lit, pos, col);
+    if (!pos.length) { SC.request(); return; }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(col, 4));
+    const mt = mat('laShade', () => new T.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: T.DoubleSide }));
+    laShade = new T.Group();
+    const x = new T.Mesh(geo, mt);
+    x.raycast = () => {};
+    x.renderOrder = 3;
+    laShade.add(x);
+    world.add(laShade);
+    SC.request();
+  }
+  /* one rod's line on one surface (a panel's glass, clipped to it; or a roof, kept inside it), as triangles with a
+     darkness at each corner worked out from where that corner is */
+  function laStrip(S, r, s, SH, lit, pos, col) {
+    const fade = r.d / 2 / (0.1 * SH.SUN_R);
+    const sh = SH.rodOnPlane(S.o, S.n, s, r, fade);
+    if (!sh) return;
+    const hwl = Math.hypot(sh.hw[0], sh.hw[1], sh.hw[2]);
+    if (hwl < 1e-6) return;
+    const hd = [sh.hw[0] / hwl, sh.hw[1] / hwl, sh.hw[2] / hwl], k = hwl / (r.d / 2);
+    const AB = [sh.B[0] - sh.A[0], sh.B[1] - sh.A[1], sh.B[2] - sh.A[2]], ab2 = AB[0] * AB[0] + AB[1] * AB[1] + AB[2] * AB[2];
+    // the darkness at a point of the plane
+    const dark = (P) => {
+      const q = [P[0] - sh.A[0], P[1] - sh.A[1], P[2] - sh.A[2]];
+      const l = ab2 > 1e-9 ? Math.max(0, Math.min(1, (q[0] * AB[0] + q[1] * AB[1] + q[2] * AB[2]) / ab2)) : 0;
+      const C = [sh.A[0] + AB[0] * l, sh.A[1] + AB[1] * l, sh.A[2] + AB[2] * l], off = Math.abs((P[0] - C[0]) * hd[0] + (P[1] - C[1]) * hd[1] + (P[2] - C[2]) * hd[2]);
+      const t = sh.ta + (sh.tb - sh.ta) * l, outer = k * (r.d / 2 + t * SH.SUN_R), inner = k * Math.max(0, r.d / 2 - t * SH.SUN_R);
+      const f = SH.cover(r.d / 2 / (Math.max(1, t) * SH.SUN_R));
+      const prof = off <= inner ? 1 : off >= outer ? 0 : 1 - (off - inner) / Math.max(1e-6, outer - inner);
+      return LA_DARK * f * prof;
+    };
+    const N = 12, out = (l) => { const t = sh.ta + (sh.tb - sh.ta) * l; return k * (r.d / 2 + t * SH.SUN_R); };
+    const inn = (l) => { const t = sh.ta + (sh.tb - sh.ta) * l; return k * Math.max(0, r.d / 2 - t * SH.SUN_R); };
+    if (S.e1) {
+      // a glass the line does not come near: nothing to work out
+      const w1l = Math.hypot(S.e1[0], S.e1[1], S.e1[2]), w2l = Math.hypot(S.e2[0], S.e2[1], S.e2[2]), g = Math.max(out(0), out(1));
+      const uv = (P) => { const d = [P[0] - S.o[0], P[1] - S.o[1], P[2] - S.o[2]]; return [(d[0] * S.e1[0] + d[1] * S.e1[1] + d[2] * S.e1[2]) / w1l, (d[0] * S.e2[0] + d[1] * S.e2[1] + d[2] * S.e2[2]) / w2l]; };
+      const a = uv(sh.A), b = uv(sh.B);
+      if (Math.max(a[0], b[0]) < -g || Math.min(a[0], b[0]) > w1l + g || Math.max(a[1], b[1]) < -g || Math.min(a[1], b[1]) > w2l + g) return;
+    }
+    const lift = S.lift, nn = S.n;
+    const at = (l, w) => [sh.A[0] + AB[0] * l + hd[0] * w + nn[0] * lift, sh.A[1] + AB[1] * l + hd[1] * w + nn[1] * lift, sh.A[2] + AB[2] * l + hd[2] * w + nn[2] * lift];
+    // across the line: from its soft edge to the dark core, the middle, the core, the other soft edge
+    const across = (l) => { const o = out(l), c = inn(l); return c > 1 ? [-o, -c, 0, c, o] : [-o, 0, o]; };
+    for (let i = 0; i < N; i++) {
+      const l0 = i / N, l1 = (i + 1) / N;
+      const mid = at((l0 + l1) / 2, 0);
+      if (!lit(mid)) continue;
+      const a0 = across(l0), a1 = across(l1), m = Math.min(a0.length, a1.length);
+      const A0 = m === a0.length ? a0 : [a0[0], 0, a0[a0.length - 1]], A1 = m === a1.length ? a1 : [a1[0], 0, a1[a1.length - 1]];
+      for (let j = 0; j + 1 < m; j++) laQuad(S, [at(l0, A0[j]), at(l1, A1[j]), at(l1, A1[j + 1]), at(l0, A0[j + 1])], nn, lift, dark, pos, col);
+    }
+  }
+  /* one piece of a line, clipped to the glass or kept inside the roof, as triangles */
+  function laQuad(S, quad, nn, lift, dark, pos, col) {
+    if (S.e1) {
+        // clipped to the glass
+        const w1l = Math.hypot(S.e1[0], S.e1[1], S.e1[2]), w2l = Math.hypot(S.e2[0], S.e2[1], S.e2[2]);
+        const toUV = (P) => { const d = [P[0] - S.o[0], P[1] - S.o[1], P[2] - S.o[2]]; return [(d[0] * S.e1[0] + d[1] * S.e1[1] + d[2] * S.e1[2]) / w1l, (d[0] * S.e2[0] + d[1] * S.e2[1] + d[2] * S.e2[2]) / w2l]; };
+        const fromUV = (u) => [S.o[0] + (S.e1[0] * u[0]) / w1l + (S.e2[0] * u[1]) / w2l + nn[0] * lift, S.o[1] + (S.e1[1] * u[0]) / w1l + (S.e2[1] * u[1]) / w2l + nn[1] * lift, S.o[2] + (S.e1[2] * u[0]) / w1l + (S.e2[2] * u[1]) / w2l + nn[2] * lift];
+        let poly = quad.map(toUV);
+        for (const [ax, lim, keep] of [[0, 0, 1], [0, w1l, -1], [1, 0, 1], [1, w2l, -1]]) {
+          const nx = [];
+          for (let j = 0; j < poly.length; j++) {
+            const P = poly[j], Q = poly[(j + 1) % poly.length], pin = (P[ax] - lim) * keep >= 0, qin = (Q[ax] - lim) * keep >= 0;
+            if (pin) nx.push(P);
+            if (pin !== qin) { const tt = (lim - P[ax]) / (Q[ax] - P[ax]); nx.push([P[0] + (Q[0] - P[0]) * tt, P[1] + (Q[1] - P[1]) * tt]); }
+          }
+          poly = nx;
+          if (poly.length < 3) break;
+        }
+        if (poly.length < 3) return;
+        quad = poly.map(fromUV);
+    } else if (S.poly && !quad.every((P) => G.inPoly(S.poly, P[0], P[1]))) return;
+    for (let j = 1; j + 1 < quad.length; j++) for (const P of [quad[0], quad[j], quad[j + 1]]) { pos.push(P[0] / 1000, P[2] / 1000, -P[1] / 1000); col.push(0, 0, 0, dark(P)); }
+  }
+  /* 6.7: the LAs while one is moved by a finger: drawn where the finger has it, the worked-out shadow waiting */
+  SC.laShadowHide = (on) => { if (laShade) laShade.visible = !on; SC.request(); };
+  // for the tests: how many triangles the worked-out shadow has now
+  SC.laShadowTris = () => (laShade && laShade.children[0] ? laShade.children[0].geometry.attributes.position.count / 3 : 0);
+  SC.laShadowDump = () => { if (!laShade || !laShade.children[0]) return null; const g = laShade.children[0].geometry, P = g.attributes.position, C = g.attributes.color, out = []; for (let i = 0; i < P.count; i++) out.push([Math.round(P.getX(i) * 1000), Math.round(-P.getZ(i) * 1000), Math.round(P.getY(i) * 1000), Math.round(C.getW(i) * 100) / 100]); return out; };
 
   /* ---------- marks drawn on the site: the picked block's outline, a table's footprint ---------- */
   let marks = null;
@@ -796,6 +1036,45 @@
 
   /* ---------- sun, sky, shadows ---------- */
   const SKY = new T.Color('#CFE2F2'), DUSK = new T.Color('#E8D6BC'), NIGHT = new T.Color('#8C97A8');
+  /* 6.7: a sky that is deeper blue overhead and pale at the horizon (the proposal of 9 Dec, the 3D look, step 1).
+     A dome round everything, its colours following the sun's height; the fog is the horizon's colour. */
+  let dome = null, domeEl = null;
+  const ZEN = new T.Color('#4F8FDB'), ZEN_DUSK = new T.Color('#8FA6C8'), ZEN_NIGHT = new T.Color('#3A4558'), LOW = new T.Color('#BFB49E');
+  function skyTo(horizon, el) {
+    if (!dome) return;
+    const e = Math.round(el * 2) / 2;
+    if (domeEl === e) return;
+    domeEl = e;
+    const zen = el > 18 ? ZEN.clone() : el > 0 ? ZEN_DUSK.clone().lerp(ZEN, el / 18) : ZEN_NIGHT.clone().lerp(ZEN_DUSK, Math.max(0, (el + 8) / 8));
+    const pos = dome.geometry.attributes.position, col = dome.geometry.attributes.color, c = new T.Color(), R = dome.geometry.parameters.radius;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i) / R;
+      if (y >= 0) c.copy(horizon).lerp(zen, Math.pow(y, 0.55)); else c.copy(horizon).lerp(LOW, Math.min(1, -y * 5));
+      col.setXYZ(i, c.r, c.g, c.b);
+    }
+    col.needsUpdate = true;
+  }
+  function makeSky() {
+    const geo = new T.SphereGeometry(1400, 40, 20), n = geo.attributes.position.count;
+    geo.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(n * 3), 3));
+    dome = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }));
+    dome.renderOrder = -10;
+    dome.raycast = () => {};
+    dome.frustumCulled = false;
+    dome.onBeforeRender = (r, sc, cam) => { dome.position.copy(cam.position); };
+    scene.add(dome);
+    skyTo(SKY, 40);
+    // the light the glass and the steel reflect: the same sky, made once
+    try {
+      const env = new T.Scene(), g2 = new T.SphereGeometry(60, 32, 16), p2 = g2.attributes.position, cl = [], c = new T.Color();
+      for (let i = 0; i < p2.count; i++) { const y = p2.getY(i) / 60; if (y >= 0) c.copy(SKY).lerp(ZEN, Math.pow(y, 0.55)); else c.copy(SKY).lerp(LOW, Math.min(1, -y * 5)); cl.push(c.r, c.g, c.b); }
+      g2.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
+      env.add(new T.Mesh(g2, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
+      const pm = new T.PMREMGenerator(renderer);
+      ENV = pm.fromScene(env, 0.02).texture;
+      pm.dispose(); g2.dispose();
+    } catch (e) { ENV = null; }
+  }
   let sunInfo = null;
   SC.setSun = function (info) {
     sunInfo = info;
@@ -807,13 +1086,16 @@
     sun.target.position.copy(C);
     sun.position.copy(C).addScaledVector(dir, 150);
     const k = Math.max(0, Math.min(1, el / 18));
-    sun.intensity = el > 0 ? 0.5 + 2.4 * k : 0;
-    hemi.intensity = 0.55 + 0.65 * Math.max(0, Math.min(1, (el + 6) / 30));
+    // 6.7: with the true-colour tone mapping, a little more sun and a little less sky light (tried on the sample site)
+    sun.intensity = el > 0 ? (0.5 + 2.4 * k) * 1.1 : 0;
+    hemi.intensity = (0.55 + 0.65 * Math.max(0, Math.min(1, (el + 6) / 30))) * 0.93;
     const sky = el > 18 ? SKY.clone() : el > 0 ? DUSK.clone().lerp(SKY, el / 18) : NIGHT.clone().lerp(DUSK, Math.max(0, (el + 8) / 8));
     scene.background = sky;
     scene.fog.color = sky;
     sun.color.set(el > 12 ? 0xfff6e8 : 0xffd9a8);
     if (lastW) fitShadow(lastW);
+    skyTo(sky, el);
+    laShadow();
     SC.request();
   };
   function fitShadow(W) {
@@ -1093,6 +1375,8 @@
     } catch (e) { SC.ok = false; return false; }
     renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = T.SRGBColorSpace;
+    // 6.7: tone mapping that keeps colours true and holds the bright sky and the white walls back from glare
+    if (T.NeutralToneMapping != null) { renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1; }
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     el.insertBefore(renderer.domElement, el.firstChild);
@@ -1122,6 +1406,7 @@
     scene.add(ground);
     world = new T.Group();
     scene.add(world);
+    makeSky();
     SC.camera = camera;
     SC.three = { renderer, scene };
     SC.ok = true;

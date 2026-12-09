@@ -34,16 +34,16 @@
 
   /* ---------- adding ---------- */
   const GROUPS = [
-    ['House', ['floor', 'part', 'room', 'mumty', 'wall', 'chajja', 'balcony']],
+    ['House', ['floor', 'part', 'room', 'mumty', 'wall', 'chajja', 'balcony', 'gate2', 'gate1']],
     ['On the roof', ['duct', 'tank', 'stand', 'ac', 'heater', 'dish', 'shed', 'pots', 'free', 'box']],
     ['Around', ['neighbour', 'nmumty', 'tree', 'tower', 'pole', 'ohtank', 'hoarding']],
     ['Solar', ['table', 'theirs']],
   ];
-  const LABEL = { nmumty: 'Neighbour with mumty', table: 'Our panels', theirs: 'Existing panels' };
+  const LABEL = { nmumty: 'Neighbour with mumty', table: 'Our panels', theirs: 'Existing panels', gate2: 'Double gate', gate1: 'Single door gate' };
   B.addSheet = function () {
     sheet({ title: 'Add a block', sub: 'Added at the centre of the view. Drag it onto any block.', content: (api) => GROUPS.map(([name, kinds]) => [
       h('div', { class: 'lbl', text: name }),
-      h('div', { class: 'chips' }, kinds.map((k) => h('button', { class: 'chip', onclick: () => { api.close(); B.add(k); } }, ic((K[k] && K[k].icon) || (k === 'nmumty' ? 'house' : 'panel'), 16), LABEL[k] || K[k].label))),
+      h('div', { class: 'chips' }, kinds.map((k) => h('button', { class: 'chip', data: { kind: k }, onclick: () => { api.close(); B.add(k); } }, ic((K[k] && K[k].icon) || (k === 'nmumty' ? 'house' : /^gate/.test(k) ? 'gate' : 'panel'), 16), LABEL[k] || K[k].label))),
     ]) });
   };
   /* where to put a new block: on the top under the middle of the screen */
@@ -94,7 +94,7 @@
   /* 6.3: a balcony or a chajja goes on the outside of a wall: of the building the view looks at (else the
      house), on its wall that faces the camera. A balcony's floor at the level of the top floor, with a
      railing on its three open sides; a chajja over a door of the ground floor. */
-  function addOnWall(kind) {
+  function addOnWall(kind, leaves) {
     const W = A.state.res.W, s = SC.size(), k = K[kind];
     const hit = SC.pick(s[0] / 2, s[1] / 2, { skip: (u) => u.kind === 'table' });
     let host = hit && hit.kind === 'block' ? W.by.get(hit.id) : null;
@@ -116,8 +116,11 @@
     A.change((p) => {
       const b = PL.makeBlock(p, kind, host.c, { on: host.id });
       b.att = 1;
-      b.pts = PL.wallPts(host.poly, best.i, best.e.len / 2, Math.min(k.l, best.e.len), k.w);
-      if (kind === 'balcony') {
+      // 6.7: a gate: a double gate 3,000 wide, a single door gate 1,000 wide, on the ground
+      const len = kind === 'gate' ? (leaves === 1 ? 1000 : 3000) : k.l;
+      b.pts = PL.wallPts(host.poly, best.i, best.e.len / 2, Math.min(len, best.e.len - 100), k.w);
+      if (kind === 'gate') { b.leaves = leaves === 1 ? 1 : 2; b.lift = 0; b.h = k.h; }
+      else if (kind === 'balcony') {
         const floors = host.b.floors || Math.max(1, Math.round(host.h / fh));
         b.lift = Math.max(0, (floors >= 2 ? (floors - 1) * fh : host.h) - b.h);
         b.par = { h: k.rail, t: 115, hs: [0, null, null, null] };
@@ -170,6 +173,7 @@
   B.add = function (kind) {
     if (kind === 'table') return RP.solarui.addTable();
     if (kind === 'theirs') return RP.solarui.addTable(true);
+    if (kind === 'gate2' || kind === 'gate1') return addOnWall('gate', kind === 'gate1' ? 1 : 2);
     if (K[kind] && K[kind].wall) return addOnWall(kind);
     const W = A.state.res.W;
     const { on, at } = target(kind === 'nmumty' ? 'neighbour' : kind);
@@ -216,6 +220,7 @@
       h('button', { class: 'cb gray', 'aria-label': 'Done', html: icon('x', 18, 2.4), onclick: () => A.select(null) }));
     t.appendChild(head);
     if (st.mode === 'shape') { shapeTray(t, w); return; }
+    if (wo && w.kind === 'gate') { gateCard(t, w, host, wo); return; }
     if (wo) { wallCard(t, w, host, wo); return; }
     const cells = [];
     // the way the house faces sits on the house itself, where it is looked for
@@ -300,6 +305,28 @@
       h('button', { class: 'chip', onclick: () => copy(w) }, ic('copy', 16), 'Copy'),
       h('button', { class: 'chip', onclick: () => del(w) }, ic('trash', 16), 'Delete')));
     t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the ' + w.label.toLowerCase() + ' and slide: it moves along the walls of ' + PL.theName(host.label) + ', round the corners, and onto the wall of another building. The arrow sets its height.' }));
+  }
+  /* 6.7: a gate on the outside of a wall, on the ground: double or single, its width, its height, how far it is
+     from the corner; moved along the walls with a finger as a balcony is */
+  function gateCard(t, w, host, wo) {
+    const b = w.b, m = b.m || {}, two = b.leaves !== 1;
+    const gap = Math.max(0, Math.round(Math.min(wo.s - wo.L / 2, wo.e.len - wo.s - wo.L / 2)));
+    t.appendChild(h('div', { class: 'cards' },
+      cell('Type', two ? 'Double gate' : 'Single door gate', () => pick({ title: 'Type of gate', options: [
+        { label: 'Double gate', sub: 'Two leaves, 3,000 wide (10 ft): for a car', icon: 'gate', value: 2, on: two },
+        { label: 'Single door gate', sub: 'One leaf, 1,000 wide: for people', icon: 'gate', value: 1, on: !two },
+      ], onPick: (v) => setBlock(w.id, (x) => {
+        x.leaves = v;
+        const host2 = A.block(w.parent), at = PL.wallOf(host2.poly, x.pts), L = v === 1 ? 1000 : 3000;
+        x.pts = PL.wallPts(host2.poly, at.i, at.s, Math.min(L, at.e.len - 100), at.P);
+      }) })),
+      lenCell('Width', wo.L, !!m.e0, () => typeSide(w, 0)),
+      lenCell('Height', w.h, !!m.h, () => pad({ title: 'Height of the gate', sub: 'From the ground to its top. 2,100 is 7 ft.', value: w.h, min: 900, max: 6000, presets: [1800, 2100, 2400, 2700].map((x) => ({ label: U.mm(x), value: x, on: x === w.h })), onDone: (v) => setBlock(w.id, (x) => { x.h = v; x.m = Object.assign({}, x.m, { h: 1 }); }) })),
+      lenCell('From the corner', gap, true, () => alongPad(w, host, wo))));
+    t.appendChild(h('div', { class: 'row acts2' },
+      h('button', { class: 'chip', onclick: () => copy(w) }, ic('copy', 16), 'Copy'),
+      h('button', { class: 'chip', onclick: () => del(w) }, ic('trash', 16), 'Delete')));
+    t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the gate and slide: it moves along the walls of ' + PL.theName(host.label) + ' and round the corners. It is drawn only: it takes no space and throws no shade on the roof.' }));
   }
   /* a balcony's floor: any floor of its building, G+1 and up (6.3.1: up to the top storey) */
   function levelPad(w, host, fh, n) {

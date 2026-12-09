@@ -60,6 +60,10 @@
     // the walls, their height counted from the foot of the building (b.att on the block)
     chajja: { label: 'Chajja', group: 'house', shape: 'prism', l: 2500, w: 600, h: 100, lift: 2100, item: true, icon: 'width', wall: true },
     balcony: { label: 'Balcony', group: 'house', shape: 'prism', l: 3000, w: 1200, h: 150, item: true, icon: 'width', wall: true, rail: 1000 },
+    // 6.7: a gate on the outside of a wall, standing on the ground (Bharat, 9 Dec: "double gate setup or likr single
+    // door gate setup only for now"): a double gate 3,000 wide (10 ft), a single door gate 1,000 wide, both 2,100
+    // high (7 ft), mild steel. Drawing only: it takes no space and throws no shade on the roof.
+    gate: { label: 'Gate', group: 'house', shape: 'prism', l: 3000, w: 50, h: 2100, icon: 'gate', wall: true, leaves: 2 },
     tank: { label: 'Tank', group: 'roof', shape: 'round', d: 1100, h: 1250, litres: 1000, item: true, icon: 'tank' },
     stand: { label: 'Tank on a stand', group: 'roof', shape: 'round', d: 1100, h: 1250, lift: 1200, litres: 1000, item: true, icon: 'tank' },
     ac: { label: 'AC', group: 'roof', shape: 'prism', l: 850, w: 330, h: 650, item: true, icon: 'ac' },

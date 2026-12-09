@@ -3,7 +3,7 @@
    the panels placed by themselves.   node --test test/blocks.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['units', 'geo', 'sun', 'kit', 'plan', 'solar', 'shade', 'layout', 'report']) require('../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report']) require('../www/js/engine/' + f + '.js');
 const { units: U, geo: G, plan: PL, solar: SO, shade: SH, layout: LY, report: R } = globalThis.RP;
 const RP = globalThis.RP;
 // the older tests are about a structure cut on site (raised 6 x 8); the kit has its own tests below
@@ -412,6 +412,7 @@ test('trees and towers: the shape decides the shadow, leaves and lattice stop a 
     const plan = PL.newPlan(SK, { l: 9000, w: 12000, floors: 1, faces: 180 });
     Object.assign(plan.solar, B, { watt: 580, target: { kw: 3 } });
     plan.tables.push(SO.makeTable(plan, plan.blocks[0].id, [4500, 4000], 0, null, null, '2x3'));
+    plan.la = [];   // 6.7: the lightning arrester has tests of its own
     if (add) add(plan);
     const res = R.evaluate(plan, SK);
     R.shadeOf(plan, SK, res);
@@ -871,6 +872,7 @@ test('6.6: the annual shade analysis: every day of the year, by object, and the 
   // a house with nothing round it: no shade on any day
   const q = PL.newPlan(SK, { l: 9000, w: 12000, floors: 2, faces: 180 });
   q.solar.target = { kw: 3 };
+  q.la = [];   // 6.7: no lightning arrester (its thin shadow has a test of its own)
   await LY.place(q, SK, {});
   res = R.evaluate(q, SK);
   const z = await SH.yearShade(res.W, res.tables, SK, {});
@@ -976,3 +978,83 @@ test('6.6.2: the ZAM kit has the 4 kW set, in a plan made before too; no plan is
   assert.equal(JSON.stringify(p.solar.kit), before, "the plan's kit is as it was saved");
 });
 
+
+test('6.7: the lightning arrester: on a purlin end by default, its rod and its thin shadow, on a pillar, none', async () => {
+  const LA = RP.la;
+  const make = (la) => {
+    const plan = PL.newPlan(SK, { l: 9000, w: 12000, floors: 1, faces: 180 });
+    Object.assign(plan.solar, { watt: 580, target: { kw: 3 } });
+    plan.tables.push(SO.makeTable(plan, plan.blocks[0].id, [4500, 4000], 0, null, null, '2x3'));
+    if (la !== undefined) plan.la = la;
+    return plan;
+  };
+  // a plan made before 6.7 (no la at all): one LA of 1 m on the top purlin of the table, at its left end
+  let plan = make(undefined), res = R.evaluate(plan, SK);
+  assert.equal(res.la.length, 1);
+  const L = res.la[0], g = res.ours[0];
+  assert.equal(L.on, 'purlin'); assert.equal(L.h, 1000); assert.equal(L.k, 3); assert.equal(L.side, -1);
+  assert.equal(L.where, 'Table 1, top purlin, west end');    // a table facing south: its left end is to the west
+  assert.equal(L.tip[2] - L.foot[2], 1000);
+  near(L.foot[2], L.top - SK.kit.frame.hat.h / 2 - LA.FOOT, 1, 'the rod foot 120 below the middle of the purlin');
+  // 45 mm out from the end of the purlin line, along the table
+  const lu = g.local(L.foot);
+  near(Math.abs(lu[0]), g.kg.line / 2 + LA.CLAMP, 1);
+  assert.equal(res.W.rods.length, 2);                         // the rod and its spike head
+  assert.equal(R.shadeName(res.W, res.tables, 'la1'), 'Lightning arrester');
+  // its shadow: a thin line that crosses a panel of the top row on afternoons all year, a small loss
+  R.shadeOf(plan, SK, res);
+  const y = await SH.yearShade(res.W, res.tables, SK, {});
+  const o = y.objects.find((x) => x.id === 'la1');
+  assert.ok(o && o.thin && o.panels >= 1 && o.panels <= 2, JSON.stringify(o));
+  assert.ok(y.objects.every((x) => x.thin));
+  // its line is an object of its own: not in the days, the periods, the chart or the 21 December count
+  assert.equal(y.days, 0); assert.ok(y.chart.every((r) => r.every((v) => v <= 0)));
+  assert.equal(res.shade.decPanels, 0); assert.ok(res.shade.decThin >= 1, JSON.stringify(res.shade.decThin));
+  assert.ok(!R.issues(plan, SK, res).some((i) => /21 December/.test(i.text)), 'no check for the line alone');
+  const yt = R.yearText(y, SK, true);
+  assert.ok(yt.ok && yt.line); assert.match(yt.head, /^Only the thin shadow line of the lightning arrester between 9 am and 3 pm, every day$/);
+  assert.match(yt.sub, /^The lightning arrester's thin shadow line crosses one panel, .* every day\. Nothing else shades/);
+  assert.match(R.yearLine(y, SK).text, /^Only the lightning arrester's thin shadow line, /);
+  const none = make([]), r0 = R.evaluate(none, SK);
+  R.shadeOf(none, SK, r0);
+  assert.equal(r0.la.length, 0); assert.equal(r0.W.rods.length, 0);
+  assert.ok(res.units < r0.units && res.units > r0.units * 0.98, res.units + ' ' + r0.units);
+  // a rod beside a level panel, the sun low from the west: the line takes about a quarter of the panel; far away, nothing
+  const p = { o: [0, 0, 0], e1: [1134, 0, 0], e2: [0, 2278, 0], n: [0, 0, 1] };
+  const s = [Math.cos(0.5), 0, Math.sin(0.5)];                // from the east (+x), 28.6 degrees up: the rod east of the panel
+  const rod = (x) => ({ id: 'r', a: [x, 1100, 0], b: [x, 1100, 1000], d: 25 });
+  const near1 = SH.rodBand(p, s, rod(1300));
+  assert.ok(near1 && near1.cover === 1 && near1.loss > 0.2 && near1.loss <= 1 / 3, JSON.stringify(near1));
+  assert.equal(SH.rodBand(p, s, rod(9000)), null, 'past 6.6 m of the ray less than half the sun is stopped');
+  assert.equal(SH.rodBand(p, [-Math.cos(0.5), 0, Math.sin(0.5)], rod(1300)), null, 'the sun from the west throws it away from the panel');
+  // on a pillar: by default its top level with the highest edge of the panels; the LA on top of it
+  plan = make([{ id: 'la1', on: 'pillar', at: [8000, 10500], s: null, h: 2000 }]);
+  res = R.evaluate(plan, SK);
+  const P = res.la[0];
+  assert.equal(P.on, 'pillar'); assert.equal(P.ph, Math.round(res.ours[0].back / 50) * 50);
+  assert.equal(P.tip[2], P.base + P.ph + 2000);
+  assert.equal(res.W.rods.length, 3);                         // the rod, its head and the pillar
+  // a table gone: the LA goes to the first table, at the same purlin end
+  plan = make([{ id: 'la1', on: 'purlin', t: 'gone', k: 0, side: 1, h: 3000 }]);
+  res = R.evaluate(plan, SK);
+  assert.ok(res.la[0].moved); assert.equal(res.la[0].k, 0); assert.equal(res.la[0].side, 1);
+  assert.equal(res.la[0].where, 'Table 1, front purlin, east end');
+  // every purlin end of a kit table: four lines, two ends each
+  assert.equal(LA.ends(res.ours[0]).length, 8);
+});
+
+test('6.7: the inverters with their sizes; the default of each kind; the smallest model of a brand that carries the system', () => {
+  const EQ = globalThis.RP.equip;
+  assert.deepEqual(EQ.DEFAULT, { ongrid: 'Havells', hybrid: 'Deye' });
+  assert.deepEqual(EQ.makes('ongrid'), ['Havells', 'Polycab', 'Sungrow', 'Luminous', 'Deye', 'Waaree']);
+  assert.deepEqual(EQ.makes('hybrid'), ['Deye', 'V-TAC', 'Cellcronic', 'Su-Kam']);
+  assert.equal(EQ.pick('ongrid', 3).id, 'havells-3');
+  assert.equal(EQ.pick('ongrid', 3.2).id, 'havells-3');          // 3.2 kWp of panels on a 3 kW inverter
+  assert.equal(EQ.pick('ongrid', 4.5, 'sungrow').id, 'sungrow-5');
+  assert.equal(EQ.pick('ongrid', 8, 'Polycab').id, 'polycab-5');  // none bigger: the biggest of the brand
+  assert.equal(EQ.pick('hybrid', 5).id, 'deye-h5');
+  assert.equal(EQ.pick('ongrid', 3, 'Nobody'), null);
+  assert.equal(EQ.sizeText(EQ.byId('sungrow-3')), '320 × 225 × 120 mm');
+  assert.equal(EQ.sizeText(EQ.byId('havells-5')), 'Size to measure');
+  for (const x of EQ.INVERTERS) assert.ok(x.src && (x.W == null || (x.W > 200 && x.H > 200 && x.D > 100)), x.id);
+});

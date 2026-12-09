@@ -43,8 +43,9 @@
   const RATE = 44100, LEVEL = 0.9;
   // what a video is made with: a video made before 6.4 (no music, the columns on their civil blocks) or
   // with another music is made again
-  // 2: the music (6.4); 3: the last card's shade line for the whole year (6.6)
-  const MAKE = 3;
+  // 2: the music (6.4); 3: the last card's shade line for the whole year (6.6); 4: the lightning arrester and its
+  // shadow, the gate, the sky and the panels and steel in their own colours (6.7)
+  const MAKE = 4;
   V.MUSIC = MUSIC;
   V.musicKey = () => (A.S.videoMusic === 'none' ? 'none' : MUSIC[A.S.videoMusic] ? A.S.videoMusic : 'bnb');
   const s16 = (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767)));

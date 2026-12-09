@@ -71,6 +71,8 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .hd.slot i,.hd.move i{display:none}
 .hd.slot svg{width:24px;height:24px;padding:5px;border-radius:17px;background:rgba(255,255,255,.96);color:var(--tint);border:2.5px solid var(--tint);box-shadow:0 1px 5px rgba(0,0,0,.3);box-sizing:content-box}
 .hd.move svg{width:30px;height:30px;padding:8px;border-radius:23px;background:#FFFFFF;color:var(--ink);border:2.5px solid var(--tint);box-shadow:0 1px 5px rgba(0,0,0,.35);box-sizing:content-box}
+/* 6.7: the purlin ends the lightning arrester can go to */
+.hd.slot.la svg{background:#FFF6E0;color:#9A6A00;border-color:#F9B233}
 .tagf{position:absolute;transform:translate(-50%,-100%);background:rgba(28,28,30,.9);color:#FFFFFF;border-radius:10px;padding:5px 10px;font-size:12.5px;line-height:17px;font-weight:600;white-space:nowrap;pointer-events:none;z-index:4;text-align:center}
 .tagf.bad{background:rgba(196,38,29,.94)}
 .tp{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:9px;background:#FFFFFF;border:3.5px solid var(--out);box-shadow:0 1px 4px rgba(0,0,0,.4)}

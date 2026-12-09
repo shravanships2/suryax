@@ -354,6 +354,8 @@
     if (!o.noUndo) { state.undo.push(before); state.redo = []; }
     state.plan.tables = state.plan.tables.filter((t) => t.ours === false).concat(p.tables.filter((t) => t.ours !== false));
     state.plan.solar.mode = 'auto';
+    // 6.7: an LA on a table that is gone goes to the first table, at the same purlin end
+    if (Array.isArray(state.plan.la)) { const first = state.plan.tables.find((t) => t.ours !== false); for (const L of state.plan.la) if (L.on !== 'pillar' && first && !state.plan.tables.some((t) => t.id === L.t)) L.t = first.id; }
     if (state.sel && state.sel.kind === 'table' && !state.plan.tables.some((t) => t.id === state.sel.id)) state.sel = null;
     A.evaluate(); A.save();
     if (r.why && !o.quiet) toast(r.why);
@@ -383,7 +385,7 @@
     try { res = R.evaluate(state.plan, A.S); } catch (e) { console.log('ROOFAPP error evaluate ' + (e && e.stack)); return; }
     // the shade from before stays on show until it is counted again, if nothing moved
     state.res = res;
-    if (state.sel && ((state.sel.kind === 'block' && !res.W.by.has(state.sel.id)) || (state.sel.kind === 'table' && !res.tables.some((g) => g.id === state.sel.id)))) { state.sel = null; state.mode = null; }
+    if (state.sel && ((state.sel.kind === 'block' && !res.W.by.has(state.sel.id)) || (state.sel.kind === 'table' && !res.tables.some((g) => g.id === state.sel.id)) || (state.sel.kind === 'la' && !(res.la || []).some((L) => L.id === state.sel.id && !L.none)))) { state.sel = null; state.mode = null; }
     CAM.setWorld(res.W);
     SC.build(res, state.plan, sceneOpts(res));
     A.sunNow();
@@ -428,7 +430,7 @@
      short slices so the phone stays usable, and kept until the site or the panels change. Then the things
      whose height is not sure (counted floors, by phone, traced) are made taller by what they may be off
      by: what would shade the panels only then is listed as possible shade (y.may), to be measured. */
-  const yearKey = (p) => JSON.stringify([p.blocks, p.tables, p.site.faces, p.solar, p.floorH || 0, A.S.floorH, A.S.checkFrom, A.S.checkTo, A.S.location]);
+  const yearKey = (p) => JSON.stringify([p.blocks, p.tables, p.site.faces, p.solar, p.floorH || 0, A.S.floorH, A.S.checkFrom, A.S.checkTo, A.S.location, p.la === undefined ? 'la' : p.la]);
   A.year = function () {
     const p = state.plan, res = state.res;
     if (!p || !res || state.busy) return Promise.resolve(null);
@@ -504,7 +506,9 @@
   };
   A.block = (id) => state.res && state.res.W.by.get(id);
   A.table = (id) => state.res && state.res.tables.find((g) => g.id === id);
-  A.setTab = function (t) { state.tab = t; if (state.sel && t !== 'build' && state.sel.kind === 'block') state.sel = null; if (state.sel && t === 'build' && state.sel.kind === 'table') state.sel = null; state.mode = state.mode === 'trace' ? 'trace' : null; A.redraw(); };
+  // 6.7: the lightning arrester, where it stands
+  A.la = (id) => state.res && (state.res.la || []).find((L) => L.id === id && !L.none);
+  A.setTab = function (t) { state.tab = t; if (state.sel && t !== 'build' && state.sel.kind === 'block') state.sel = null; if (state.sel && t === 'build' && (state.sel.kind === 'table' || state.sel.kind === 'la')) state.sel = null; state.mode = state.mode === 'trace' ? 'trace' : null; A.redraw(); };
   A.setMode = function (m) { const was = state.mode; state.mode = m; if (was === 'panels' || m === 'panels') A.rebuild(); A.redraw(); };
 
   /* ---------- the screen ---------- */
@@ -563,6 +567,7 @@
     if (state.mode === 'trace') RP.picture.traceTray(t);
     else if (sel && sel.kind === 'block' && A.block(sel.id)) RP.build.card(t, A.block(sel.id));
     else if (sel && sel.kind === 'table' && A.table(sel.id)) RP.solarui.card(t, A.table(sel.id));
+    else if (sel && sel.kind === 'la' && A.la(sel.id)) RP.solarui.laCard(t, A.la(sel.id));
     else if (state.tab === 'build') RP.build.tray(t);
     else if (state.tab === 'solar') RP.solarui.tray(t);
     else if (state.tab === 'sun') RP.sunui.tray(t);

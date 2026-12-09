@@ -634,7 +634,7 @@ async function build65(T) {
   await T.open('demo=1&tab=solar');
   await calm();
   const lbl = await p.evaluate(() => [...document.querySelectorAll('#tray .tlbl')].map((x) => x.textContent));
-  let tiles = await p.evaluate(() => [...document.querySelectorAll('#tray .tiles.sys .tile')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+  let tiles = await p.evaluate(() => [...document.querySelectorAll('#tray .tiles.sys:not(.la) .tile')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
   ok('Solar: the system\'s tables right under its numbers, then Add table', lbl[0] === 'This system: 1 table · auto layout' && tiles.length === 2 && tiles[0] === 'Table 1 3 kW set · 6 panels' && /^Add table/.test(tiles[1]), [lbl, tiles]);
   // Add table: in free space on the roof, never on Table 1
   await p.locator('#tray .tile.add').click(); await wait(500); await calm();
@@ -870,6 +870,78 @@ async function build662(T) {
   await p.locator('#tray .cd', { has: p.locator('small', { hasText: /^Structure/ }) }).first().click(); await wait(800);
   const sets = await p.locator('.sheet.in [data-sets]').first().innerText().catch(() => '');
   ok('Solar, Structure: the sets of the steel are named', /^Sets: 3 kW, 4 kW, 5 kW\. Columns C 160/.test(sets), sets);
+}
+
+async function build67(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
+  await T.open('demo=1&tab=solar'); await calm();
+  // the LA is there by default: on the top purlin of Table 1, at its west end, 1 m
+  const tile = await p.locator('#tray [data-la]').first().innerText().catch(() => '');
+  ok('Solar: a tile Lightning arrester, LA 1 m on Table 1, top purlin', /LA · 1 m\s+Table 1, top purlin/.test(tile), tile);
+  await p.locator('#tray [data-la]').first().click(); await wait(700);
+  let c = await p.evaluate(() => ({ sel: RP.app.state.sel, head: document.querySelector('#tray .selhead').innerText.replace(/\s+/g, ' '), cells: [...document.querySelectorAll('#tray .cards .cd > small')].map((x) => x.innerText) }));
+  ok("the LA's card: its height and where it is", c.sel.kind === 'la' && /Lightning arrester · 1 m Table 1, top purlin, west end/.test(c.head) && c.cells.join() === 'Mounting,Height,Position,Tip above the roof', c);
+  // a tap on the rod in the view picks it
+  await p.evaluate(() => RP.app.select(null)); await wait(300);
+  const rod = await p.evaluate(() => { const L = RP.app.la('la1'), r = document.getElementById('view').getBoundingClientRect(), s = RP.scene.toScreen(L.foot[0], L.foot[1], (L.foot[2] + L.tip[2]) / 2); return s ? [r.left + s[0], r.top + s[1]] : null; });
+  const hit = rod ? await p.evaluate(([x, y]) => { const r = document.getElementById('view').getBoundingClientRect(), q = RP.scene.pick(x - r.left, y - r.top); return q ? { kind: q.kind, id: q.id } : null; }, rod) : null;
+  ok('the LA is picked by a finger on it (a column 300 across round the rod)', hit && hit.kind === 'la' && hit.id === 'la1', hit);
+  // 2 m
+  await p.evaluate(() => RP.app.select({ kind: 'la', id: 'la1' })); await wait(400);
+  await p.locator('#tray .cd', { has: p.locator('small', { hasText: /^Height$/ }) }).first().click(); await wait(500);
+  await p.locator('.sheet.in button', { hasText: /^2 m/ }).first().click(); await wait(500); await calm();
+  ok('Height 2 m: the LA of the plan is written out, 2,000 long', await p.evaluate(() => { const L = RP.app.la('la1'); return Array.isArray(RP.app.state.plan.la) && RP.app.state.plan.la[0].h === 2000 && L.tip[2] - L.foot[2] === 2000; }));
+  // Move to another purlin end: a gold mark at each end of every purlin (8 on one table, less its own)
+  await p.locator('#tray [data-act="la-move"]').click(); await wait(700);
+  const marks = await p.$$eval('#overlay .hd.slot.la', (n) => n.map((x) => [x.dataset.t, +x.dataset.k, +x.dataset.side]));
+  ok('Move: gold marks at the purlin ends in sight, not on its own end', marks.length >= 3 && marks.length <= 7 && !marks.some((m) => m[1] === 3 && m[2] === -1), marks);
+  const mk = await p.evaluate(() => { const m = [...document.querySelectorAll('#overlay .hd.slot.la')].find((x) => x.dataset.k === '3' && x.dataset.side === '1') || document.querySelector('#overlay .hd.slot.la'); const r = m.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, +m.dataset.k, +m.dataset.side]; });
+  await T.tap(mk[0], mk[1]); await wait(600); await calm();
+  ok('a tap on a mark: the LA is clamped there, the mode ends', await p.evaluate((mk) => { const L = RP.app.la('la1'); return L.k === mk[2] && L.side === mk[3] && !RP.app.state.mode; }, mk), mk);
+  // its worked-out shadow: a line on the glass on a June afternoon, and none at night
+  const sh = await p.evaluate(() => { const st = RP.app.state, out = {}; st.plan.view.day = '6-21'; st.plan.view.time = 14; RP.app.sunNow(); out.day = RP.scene.laShadowTris(); st.plan.view.time = 20; RP.app.sunNow(); out.night = RP.scene.laShadowTris(); st.plan.view.day = '12-21'; st.plan.view.time = 10; RP.app.sunNow(); return out; });
+  ok("its shadow is worked out with the sun: a line in the day, none at night", sh.day > 0 && sh.night === 0, sh);
+  // on a pillar: by default level with the top of the panels, then slid on the roof
+  await p.locator('#tray .cd', { has: p.locator('small', { hasText: /^Mounting$/ }) }).first().click(); await wait(500);
+  await p.locator('.sheet.in button', { hasText: /^On a pillar/ }).first().click(); await wait(600); await calm();
+  let L = await p.evaluate(() => { const L = RP.app.la('la1'), g = RP.app.state.res.ours[0]; return { on: L.on, ph: L.ph, auto: L.autoPh, top: Math.round(g.back / 50) * 50, in: RP.geo.inPoly(RP.app.state.res.W.house.inner, L.at[0], L.at[1]), cells: [...document.querySelectorAll('#tray .cards .cd > small')].map((x) => x.innerText).join() }; });
+  ok('On a pillar: inside the parapet, its top level with the panels, distances from two walls on the card', L.on === 'pillar' && L.auto && L.ph === L.top && L.in && /Pillar height,From wall \d,From wall \d,Tip above the roof/.test(L.cells), L);
+  await p.evaluate(() => { const L = RP.app.la('la1'), H = RP.app.state.res.W.house; RP.cam.go(RP.cam.frame([H.bb[0], H.bb[1], H.top, H.bb[2], H.bb[3], L.tip[2]], { yaw: 0.3, pitch: 0.95, margin: 0.05 }), { now: true, keepOut: false }); }); await wait(700);
+  const a0 = await p.evaluate(() => RP.app.la('la1').at.slice());
+  const mv = await p.evaluate(() => { const L = RP.app.la('la1'), r = document.getElementById('view').getBoundingClientRect(), s = RP.scene.toScreen(L.at[0], L.at[1], L.base + L.ph * 0.6), s2 = RP.scene.toScreen(L.at[0] + 1200, L.at[1] - 900, L.base + L.ph * 0.6); return [r.left + s[0], r.top + s[1], r.left + s2[0], r.top + s2[1]]; });
+  await T.drag(mv[0], mv[1], mv[2], mv[3]); await calm();
+  const a1 = await p.evaluate(() => RP.app.la('la1').at.slice());
+  ok('held and slid: the pillar moves on the roof', Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) > 400, [a0, a1]);
+  // removed, and Undo brings it back
+  await p.locator('#tray [data-act="la-remove"]').click(); await wait(500); await calm();
+  const gone = await p.evaluate(() => ({ list: RP.app.state.plan.la, res: RP.app.state.res.la.length, add: !!document.querySelector('#tray [data-add="la"]') }));
+  ok('Remove: no LA, and the Solar tab offers Add LA', Array.isArray(gone.list) && gone.list.length === 0 && gone.res === 0 && gone.add, gone);
+  await p.evaluate(() => RP.app.undo()); await wait(500); await calm();
+  ok('Undo brings the LA back', await p.evaluate(() => RP.app.state.res.la.length === 1));
+  // the panels of the model as their makers show them: dual glass, silver frame; HJT darker
+  const look = await p.evaluate(() => [RP.kit.lookOf(RP.kit.panelById(null, 'waaree-144')), RP.kit.lookOf(RP.kit.panelById(null, 'reliance-hjt'))]);
+  ok('panel looks: Waaree 580 silver frame, clear glass, TOPCon, 24 rows; Reliance HJT, 22 rows', look[0].frame === 'silver' && look[0].rear === 'glass' && look[0].cells === 'topcon' && look[0].rows === 24 && look[1].cells === 'hjt' && look[1].rows === 22, look);
+  // App settings: the inverters with their sizes, the default of each kind
+  await T.leave(); await wait(600);
+  await p.evaluate(() => RP.share.settings('equip')); await wait(700);
+  await p.locator('.sheet.in button.kv', { hasText: 'Inverters' }).first().click(); await wait(800);
+  const inv = await p.evaluate(() => ({ heads: [...document.querySelectorAll('.sheet.in .lbl')].map((x) => x.innerText), rows: [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.innerText.replace(/\s+/g, ' ')) }));
+  ok('App settings, Inverters: on-grid and hybrid, Havells and Deye by default, with sizes', inv.heads.some((x) => /On-grid · default Havells/i.test(x)) && inv.heads.some((x) => /Hybrid · default Deye/i.test(x)) && inv.rows.some((r) => /Sungrow SG3\.0RS-S.*320 × 225 × 120 mm/.test(r)) && inv.rows.some((r) => /Cellcronic.*IP20/.test(r)), inv.heads);
+  await p.evaluate(() => RP.ui.back && RP.ui.back()); await wait(300);
+  await p.evaluate(() => RP.ui.back && RP.ui.back()); await wait(300);
+  // a gate: double, on the wall the view looks at, on the ground; the card turns it into a single door gate
+  await T.open('demo=1'); await calm();
+  await p.evaluate(() => { const H = RP.app.state.res.W.house; RP.cam.go(RP.cam.frame([H.bb[0], H.bb[1] - 6000, 0, H.bb[2], H.bb[1], 7000], { yaw: 0.2, pitch: 0.25, margin: 0.05 }), { now: true, keepOut: false }); }); await wait(600);
+  await p.locator('#btnAdd').click(); await wait(500);
+  await p.locator('.sheet.in .chip[data-kind="gate2"]').click(); await wait(800); await calm();
+  let gt = await p.evaluate(() => { const s = RP.app.state.sel, w = s && RP.app.block(s.id); return w && { kind: w.kind, leaves: w.b.leaves, z0: Math.round(w.z0), h: w.h, L: Math.round(RP.geo.edge(w.poly, 0).len), att: w.b.att, clash: (RP.app.state.res.clash || []).length, cells: [...document.querySelectorAll('#tray .cards .cd > small')].map((x) => x.innerText).join() }; });
+  ok('Add, Double gate: 3,000 wide, 2,100 high, on the ground, on a wall, taking no space', gt && gt.kind === 'gate' && gt.leaves === 2 && gt.z0 === 0 && gt.h === 2100 && gt.L === 3000 && gt.att && gt.clash === 0 && gt.cells === 'Type,Width,Height,From the corner', gt);
+  await p.locator('#tray .cd', { has: p.locator('small', { hasText: /^Type$/ }) }).first().click(); await wait(500);
+  await p.locator('.sheet.in button', { hasText: /^Single door gate/ }).first().click(); await wait(600); await calm();
+  gt = await p.evaluate(() => { const s = RP.app.state.sel, w = s && RP.app.block(s.id); return w && { leaves: w.b.leaves, L: Math.round(RP.geo.edge(w.poly, 0).len) }; });
+  ok('Type, Single door gate: one leaf, 1,000 wide', gt && gt.leaves === 1 && gt.L === 1000, gt);
+  ok('a gate throws no shade', await p.evaluate(() => !RP.shade.casters(RP.app.state.res.W, []).some((c) => { const w = RP.app.state.res.W.by.get(c.id); return w && w.kind === 'gate'; })));
 }
 
 async function build63(T) {
@@ -1724,7 +1796,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');

@@ -22,6 +22,29 @@
     { id: 'waaree-g12-dcr', make: 'Waaree', name: 'G12 DCR', watts: [710, 720], L: 2384, W: 1303, T: 35 },
   ];
 
+  /* 6.7: how a panel model looks (Bharat, 9 Dec: "the color of listed panels we have already in the app like some
+     are bit more black some are less"). From the makers' sheets and sellers' pages read on 9 Dec 2026: every model
+     listed is a bifacial panel with glass on both sides and an anodised aluminium frame (silver); the gaps between
+     its cells are clear glass, so they show the shaded roof under the panel, not a white backsheet. TOPCon cells
+     are dark blue; HJT cells are a deeper, more even blue-black. 144-cell panels have 24 half cells down their
+     length, 132-cell panels 22. frame: 'silver' or 'black'; rear: 'glass', 'white' (a white backsheet) or 'black';
+     cells: 'topcon' or 'hjt'. A model changed in App settings keeps its own (p.look). The Reliance and Waaree HJT
+     frames are not stated on the pages read: silver taken. */
+  const LOOKS = {
+    'waaree-144': { frame: 'silver', rear: 'glass', cells: 'topcon' },       // Elite BiN-08: framed dual glass bifacial
+    'waaree-g12r': { frame: 'silver', rear: 'glass', cells: 'topcon' },      // Elite R BiN-21: framed dual glass bifacial
+    'adani-g12r': { frame: 'silver', rear: 'glass', cells: 'topcon' },       // ELAN SHINE G12R: dual glass bifacial, anodised frame
+    'premier-g12r': { frame: 'silver', rear: 'glass', cells: 'topcon' },     // G12R TOPCon bifacial glass to glass (not the all-black NeoBlack)
+    'avaada-g12': { frame: 'silver', rear: 'glass', cells: 'topcon' },       // ENLUME AVN66G12G: glass to glass
+    'reliance-hjt': { frame: 'silver', rear: 'glass', cells: 'hjt' },        // bifacial heterojunction
+    'waaree-hjt': { frame: 'silver', rear: 'glass', cells: 'hjt' },          // Plexus: dual glass HJT
+    'waaree-g12-dcr': { frame: 'silver', rear: 'glass', cells: 'topcon' },   // G12 TOPCon bifacial, 2384 × 1303 × 35
+  };
+  function lookOf(p) {
+    const b = (p && (p.look || LOOKS[p.id])) || {}, L = (p && p.L) || 2278;
+    return { frame: b.frame === 'black' ? 'black' : 'silver', rear: ['white', 'black'].includes(b.rear) ? b.rear : 'glass', cells: b.cells === 'hjt' || (!b.cells && /hjt/i.test((p && p.name) || '')) ? 'hjt' : 'topcon', rows: L < 2330 ? 24 : 22 };
+  }
+
   /* panels of the same size, within a few mm, together: [{ L, W, panels: [...] }], most used first */
   function groups(list) {
     const out = [];
@@ -308,6 +331,6 @@
     return out;
   }
 
-  RP.kit = { PANELS, KIT, CIVIL, ADJUST, adjust, groups, panelById, lineOf, across, slots, geom, members, bom, bomSum, mixes, options, sizeOf, partsOf, baysOf, joinKey, kwOf, setSizes };
+  RP.kit = { PANELS, LOOKS, lookOf, KIT, CIVIL, ADJUST, adjust, groups, panelById, lineOf, across, slots, geom, members, bom, bomSum, mixes, options, sizeOf, partsOf, baysOf, joinKey, kwOf, setSizes };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.kit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

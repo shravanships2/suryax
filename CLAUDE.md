@@ -11,7 +11,7 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.6.2** (9 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.7.0** (9 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
 to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
@@ -74,7 +74,16 @@ system it's automatically fetching 5 k.w set", "where is the ... option or addin
 table we should have this na why you removed it (imp)"): the ZAM kit has the 4 kW set as the hot dip kit has, in
 plans made before too; the table's card says **Add or remove panels** across its width, with the places drawn
 small, and among its actions; in that mode one tap makes the panels placed the system size (section 5, "Solar",
-section 6, "6.6.2"). What comes after is in section 12.
+section 6, "6.6.2"). On 9 Dec (22:46) he chose, and said "make now code it": a **gate** only (double or single
+door), the **lightning arrester** in the panel model without the Electrical layout (on a purlin by default, moved
+to the end of any purlin of any table, or on a pillar moved anywhere; 1, 2 or 3 m; its shadow as in the real
+world), the colours of the listed panel models and of ZAM and hot dip, the sizes of the inverters of the brands he
+named with a default, and "first let me try and use this electrical tab" (the cable rule later). **6.7.0** is built:
+the LA with its worked-out thin shadow (it counts in the shade, the annual analysis, the units, the PDF and the
+video), the gate, the sky and true-colour tone mapping (the 3D look, step 1), each panel model in its own look,
+the steel in its coating's colour, and App settings, Inverters (section 5, "Solar", "Build", "The 3D models",
+section 6, "6.7"). **6.8.0**, the Electrical layout laid by hand, is next (section 12). What comes after is in
+section 12.
 
 ## 1. What it is
 
@@ -150,9 +159,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (92)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (309 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 build65 build66 build662 rest picture late arka phone
+node --test test/*.test.js      # engine tests (94)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (325 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 build65 build66 build662 build67 rest picture late arka phone
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
@@ -197,6 +206,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.7.0, build 118 | **His message of 9 Dec, 22:46** ("you can put gate only for now double gate setup or likr single door gate setup only for now", "put the la on purlin and on pillar option we can put pillar anywhere by moving it, or on purlin by default and let me move the la on the purlin side like on any purlin on the side of it without electirical setup let the la be there in the panel model and keep it very accurate real world shadow of it and have option of 1m(default), 2 and 3m", "the color of listed panels ... some are bit more black some are less", "the color of zam and hotdip ususally", "the sizes of inverter ... and the default", "make now code it"): **the lightning arrester** (`engine/la.js`): every plan has one by default, a copper LA of 1 m clamped at the end of the top purlin of Table 1, at its left end (west on a table facing south); its card in the Solar tab (Mounting: On a purlin end or On a pillar; Height 1, 2 or 3 m; Position, or Pillar height and its distances from two walls; Tip above the roof; Move to another purlin end, Remove); held and slid it goes to the purlin end nearest the finger on any table, or the pillar slides on the roof; **its shadow worked out** as the shadow of a rod 25 mm thick (`SH.rodBand`): a thin line, dark near the rod and fading with distance as the sun is a disc, counted in the 21 December check, the annual shade analysis (an object of its own, "Lightning arrester") and the units (a line across a panel takes up to about a quarter of that panel's direct sun), and drawn on the glass and the roof in the 3D view, the PDF and the video; when it is the only thing that shades, the year says "Only the thin shadow line of the lightning arrester". **A gate** (Build, Add, House: Double gate 3,000 or Single door gate 1,000, both 2,100 high): on the outside of a wall on the ground, moved along the walls, its own card; drawing only. **The 3D look, step 1**: a sky deeper blue overhead, glass and steel reflecting it, true-colour tone mapping. **Panels by model** (`K.lookOf`): every listed model is a silver-framed bifacial panel with glass on both sides (the gaps between its cells show the roof through clear glass); TOPCon cells dark blue, HJT a deeper blue-black with cut corners; 24 half cells down a 144-cell panel, 22 down a 132-cell one; App settings, Panel models, Look. **Steel by coating**: hot dip a bright silver with a faint spangle, ZAM a dark smooth grey, the hat purlins galvalume. **App settings, Inverters**: on-grid and hybrid models with their sizes, Havells and Deye by default (`engine/equip.js`, for 6.8). Videos are made again once (`make` 4). |
 | 6.6.2, build 117 | **His message of 9 Dec, 19:14** ("where is the 4k.w set in the table section only 3 and 5 when im doing the 4kw system it's automatically fetching 5 k.w set", "where is the ... option or adding and removing panels like in a 3k.w structure set i can have 5 panels how do i rearrange it ... in the table we should have this na why you removed it (imp)"): **the ZAM kit has the 4 kW set** (it had the 3 and 5 kW sets only, so 4 kW of 580 W, 7 panels, went on the 5 kW set): in the app's kit, in settings saved before (settings version 10) and, read where the sets are listed (`K.setSizes`), in every plan made before, whose own kit is left as it is; 8 kW on ZAM is now two 4 kW sets joined, as on hot dip. **Add or remove panels** on a table's card: the Panels cell takes the whole width, says "Add or remove panels ›" and draws the places small as seen from the front (a panel dark, an empty place a ring); the chip is back as the first of the card's actions. In that mode the card says how a panel is moved (take it off, tap the + where it should go), and when the panels placed are not what the size needs, **Set the system size to N panels** makes them the system size in one tap. Solar, Structure names the sets of the steel ("Sets: 3 kW, 4 kW, 5 kW."). |
 | 6.6.1, build 116 | **His message of 9 Dec, 10:26** ("we should have separate page for shade analysis lets not squeeze the shade photo page"): page 10, Sun and shade, has its three plans of 21 December at full size again (420 tall, as before 6.6) with the numbers, the months and the note; page 11, **Annual shade analysis**, has the analysis alone (a larger chart, more rows for the objects); the Generation page of 6.6.0 is gone (12 pages, 11 without the approval page). **Design checks** that do not fit under the numbers go to the Notes and approval page, before the approval ("Design checks, continued" when some were printed on page 10), or to the end of the analysis page when the approval page is not in the PDF; with neither page, the heading counts what is printed ("Design checks, 1 of 4"). With the analysis Not shown, the PDF has no year at all (no line on page 1, no Days with shade row). |
 | 6.6.0, build 115 | **The annual shade analysis** (his question of 8 Dec, 22:15: "on which days it's getting the shade"): every day of the year, every 10 minutes, every panel, the thing that shades it named (`SH.yearShade`); the Sun tab's row and sheet **Annual shade analysis** (one statement, the months by the hours of the day, each object with its period, time of day, panels and longest a day; a tap sets the Sun tab to its worst day and hour); the PDF's shade page carries it and a page **Generation** follows (12 pages; App settings, Design PDF and video, Annual shade analysis); page 1, the video's last card and the message say the shade over the year; the sentence "If the panels are clear on this day they are clear all year" is gone. **The 2 kW set** (one bay of the 4 kW set, hot dip) as data, offered only when App settings say so (ASK is to confirm its purlin), alone and never joined. **Measuring around the house** (9 Dec, 09:39): a page of How to use with a drawing (where to stand, the distance from a wall or a corner); the distance of a thing round the house is now the shortest gap from our house to its nearest side, as a tape or Google Maps measures it; the phone's compass with its own title. **Column heights** stated in mm: "Column height 1,800 mm (front) and 2,400 mm (back)" on pages 1, 2 and 8; on a table's card "This table: +150 mm" or "System: +150 mm". Page 2's long values take a second line. |
@@ -404,6 +414,13 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   legs), Legs (two up to 7 m long, three up to 12 m, then four; or typed), Top above the ground. The legs
   are 200 square, under the middle of the board's depth, drawn on base plates and counted for the shade as
   solid columns (`PL.legsOf`).
+- **Gate** (6.7; Bharat, 9 Dec 22:46: "you can put gate only for now double gate setup or likr single door gate
+  setup only for now"): Add, House, **Double gate** (two leaves, 3,000 wide, 10 ft) or **Single door gate** (one
+  leaf, 1,000 wide), both 2,100 high (7 ft): on the outside of the wall of the building in view that faces the
+  camera, on the ground (`addOnWall` with `b.leaves`). Mild steel, painted: each leaf a frame of square tube, a
+  sheet below its middle rail, bars above it, a handle. Its card: **Type**, **Width**, **Height**, **From the
+  corner**; held and slid it moves along the walls as a balcony does; no arrow, stretched only along the wall.
+  Drawing only: it takes no space and throws no shade (`shade.js` skips it).
 - **Picking and moving** (6.3): a touch within 22 px of a thin upright thing (a pole, a dish, a single-pole
   tower) picks it unless something solid stands in front there (`thinNear` in `scene.js`). A thin block, or
   one under 16 px on the screen, has a **move handle** beside it (drag it; a tap says what it is). A tap on
@@ -502,6 +519,30 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   panels placed are not what the size needs ("6 of 7 panels placed", amber), **Set the system size to 6
   panels** makes them the system size in one tap (the target becomes that number of panels, the tables stay,
   the check about the count goes).
+- **Lightning arrester** (6.7, `engine/la.js`, `P.laCard` in `solarui.js`; Bharat, 9 Dec 22:46: "put the la on
+  purlin and on pillar option ... on purlin by default and let me move the la on the purlin side like on any purlin
+  ... let the la be there in the panel model and keep it very accurate real world shadow of it and have option of
+  1m(default), 2 and 3m"). Every plan has one: a plan with no `la` gets the default, a copper LA of 1 m clamped at
+  the end of the top purlin of Table 1, at its left end as seen from the front of the table (west on a table
+  facing south). The Solar tab lists it under the tables (tile "LA · 1 m", "Table 1, top purlin"; with none,
+  **Add LA**). Its card: **Mounting** (On a purlin end, On a pillar), **Height** (1 m standard, 2 m, 3 m: the LA
+  itself, foot to tip), **Position** (the table, which purlin, which end; a tap is **Move to another purlin end**:
+  a gold mark at every purlin end of every table in sight, a tap clamps it there) or, on a pillar, **Pillar
+  height** (by default its top level with the highest edge of the panels on that roof, "Level with the panels")
+  and **From wall** twice (typed: the pillar moves square to that wall), **Tip above the roof**; **Remove** (Undo
+  brings it back). A tap on it in the view picks it (an unseen column 300 across round the rod); held and slid, on
+  a purlin it goes to the purlin end nearest the finger on any of our tables, on a pillar it slides on the roof,
+  inside the parapet and clear of what stands there (the label gives the distances from two walls); a move handle
+  beside it does the same. A table moved by a finger takes its LA with it; Auto layout gives an LA whose table is
+  gone to the first table, at the same purlin end. The card says, from the annual analysis, when its shadow
+  crosses the panels. What it is: a copper rod of 25 mm with a five-point spike head 300 tall, clamped 45 mm out
+  from the purlin's end with its foot 120 below the purlin's middle; on a pillar a GI pipe of 50 mm on a base
+  plate of 200 × 200 (assumptions, open point 113). **Its shadow** (section 6, "6.7"): worked out, not from the
+  shadow map (a rod of 25 mm is finer than its texels): a line on the glass of every panel and on the roof it
+  stands on, dark near the rod (all of the sun stopped up to about 2.7 m from it), softer and wider further away
+  (half the sun up to about 6.6 m), only where that spot is in the sun at all (`laShadow` in `scene.js`). On the
+  sample site, the LA at the west end shades one panel of the top row on afternoons all year (about 12:50 to 2:50
+  pm), about 0.7% of the year's units; at the east end in the mornings, a little more.
 - Round buttons on the view: **Fit** (the best view, see below), **Top**, **Steel** (panels see-through,
   with a worker standing under the panels for scale).
 - **Top** (5.4): a **flat plan**, straight down with no perspective (an orthographic camera), the front
@@ -532,6 +573,24 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   dome, ribs and a lid; an AC with its fan grille; neighbours each in a quiet colour of their own; trees
   with leaf clumps on the crown shape, palms with fronds; a pole with a cross arm and insulators.
   Drawing only: the engine and the shade use the measured shapes.
+- 6.7, the look, step 1 of the proposal of 9 Dec (his "yeah" of 22:46): a **sky dome** deeper blue overhead and pale
+  at the horizon, its colours following the sun's height (`makeSky`, `skyTo`); the glass, the steel and the copper
+  reflect a sky made once (a PMREM environment map on shining materials only, so the walls keep their colour);
+  **true-colour tone mapping** (`NeutralToneMapping`), a little more sun and a little less sky light to match.
+- 6.7, **panels by model** (Bharat: "the color of listed panels we have already in the app like some are bit more
+  black some are less"; `K.lookOf`, `panelTex(look)`, `lookMats`): from the makers' sheets and sellers' pages read
+  on 9 Dec, every listed model is a bifacial panel with glass on both sides and a silver anodised frame, so the gaps
+  between its cells are clear glass that shows the shaded roof under it (not a white backsheet); TOPCon cells dark
+  blue with fine busbars; HJT cells (Reliance 710, Waaree 705) a deeper, more even blue-black with the cut corners
+  of their cells; 24 half cells down a 144-cell panel (2,278 long), 22 down a 132-cell one; the underside dark
+  through the glass. Existing panels keep the older look (a white backsheet). App settings, Panel models, a model:
+  **Look, as in the 3D view** (Frame Silver or Black; Between the cells Clear glass, White backsheet or Black
+  backsheet; Cells TOPCon or HJT), kept on the model (`look`).
+- 6.7, **steel by coating** (read on 9 Dec): hot dip galvanised steel looks bright silver with a faint spangle when
+  new and weathers to matte grey; ZAM (zinc, aluminium, magnesium) is a naturally dark, smooth grey without
+  spangle; the hat purlins are galvalume, a fine spangled silvery matt. The kit's members keep the coatings of the
+  supplier's list (`KIT.sets`: on both kits the side bracing hot dip, the rear bracing ZAM, the purlins galvalume;
+  the columns and rafters by the kit): before 6.7 the two colours were the wrong way round.
 
 ### Sun
 - Day and time slider with play, shadows in the 3D view, sun score colours per panel, the shade zone.
@@ -688,7 +747,7 @@ Shravan Chaudhary". `RP.share.settings(part)` opens one part directly.
 |---|---|
 | **Company** | **Logo** (Change logo: a picture from the phone, made a PNG of at most 900 × 360 and kept in the settings; Use the ST Green logo goes back), company name, phone numbers, website. The logo heads every PDF page and Home; the phones and website print at the foot of page 1. |
 | **Design PDF and video** (6.4: was Design PDF) | **Additional notes** (the company's standing points, numbered under Additional Note on page 2: one box a point, Add a point, remove with x, Save; empty boxes are dropped and spaces tidied); **Notes and approval page**: Last page of the PDF (default), Separate PDF (its own PDF, to print and sign), Not included (10 pages; the plan's notes and what the customer will arrange then print on page 2); **Generation month by month** (6.3.2: Shown, the default, or Not shown: the bars of page 10; `S.pdfGen`); **Measurement tolerance** (6.3.2: ±200, ±300 the default, ±400, ±500 mm or Not printed: the line of page 5; `S.tolerance`); **Annual shade analysis** (6.6: Shown, the default, or Not shown; 6.6.1: Shown is a page of its own after Sun and shade, Not shown leaves the year out of the PDF, page 1's line and the Days with shade row too; `S.pdfYear`); **Video music** (6.4: Brand New Beginning · Öman, the default, or No music; `S.videoMusic`, `'bnb'` or `'none'`). |
-| **Panels and structure** | Panel models (makes, wattages, sizes; the default panel), Structure kit, **2 kW set** (6.6: Not offered, the default, or Offered: the set in the hot dip kit of new plans; `RP.kitui.twoOffered`, `twoSheet`: '2x2' in `S.kit.sets.hdg.sizes`), Default structure, Civil block (cast round the foot of each column), **Column height adjustment** (6.4 as Extra column height; 6.4.1: longer or shorter, None by default, chips −300 to +600, typed −600 to +3,000, the +/− key; for new plans, `S.structure.extra`). |
+| **Panels and structure** | Panel models (makes, wattages, sizes; the default panel; 6.7: the Look of each), Structure kit, **Inverters** (6.7: on-grid and hybrid models with W × H × D as they hang, weight and source; a tap on a model makes its make the default of its kind; Havells and Deye at first; `S.inverter`, `RP.kitui.inverters`), **2 kW set** (6.6: Not offered, the default, or Offered: the set in the hot dip kit of new plans; `RP.kitui.twoOffered`, `twoSheet`: '2x2' in `S.kit.sets.hdg.sizes`), Default structure, Civil block (cast round the foot of each column), **Column height adjustment** (6.4 as Extra column height; 6.4.1: longer or shorter, None by default, chips −300 to +600, typed −600 to +3,000, the +/− key; for new plans, `S.structure.extra`). |
 | **Placing the panels** | **Empty places on a set**: Middle of the front row (default), Middle of the back row, End with less sun; Wall gap 300, Clearance around objects 300, Clearance above objects and walls 150, Side clearance of the steel 50. |
 | **Buildings** | Floor height 3,200 (6.3.2: for new plans; a plan keeps its own, Build, Floor height), parapet 900 × 150, **House position** (6.5: Locked, the default, or Can be moved; `S.lockHouse`). |
 | **Sun and generation** | Units per kW per year (6.3.2: 1,310, Uttar Pradesh, as SolarSquare; spread over the months; was 1,500), shade check hours on 21 December (9 to 3). |
@@ -906,6 +965,52 @@ A table of ours keeps `itemGap` (300) from existing panels on the same roof ("Ov
 in `check` and `checkKit`; `theirSpace`); Auto layout and Fit check pass them to `SO.fits` (`ctx.theirs` in
 `layout.js`). Existing panels on another roof take no part in our fit.
 
+### 6.7: the lightning arrester (`la.js`) and the shadow of a rod (`shade.js`)
+`plan.la`: none (a plan made before 6.7, and a new plan until its LA is changed): one LA, `LA.DEFAULT` ({ id
+'la1', on 'purlin', t: the first of our tables, k −1: the top purlin line, side −1: the left end as seen from the
+front of the table, h 1,000 }); a list: the plan's own (`{ id, on: 'purlin', t, k, side, h }` or `{ id, on:
+'pillar', at: [x, y], s (the roof it stands on), ph (the pillar, roof to the foot of the LA; none: level with the
+highest edge of the panels on that roof, to 50), h }`); `[]`: no LA. `LA.stored(plan)` writes the default into
+the plan on its first change, so opening a plan changes nothing (no new version in Arka). `normalise` keeps keys
+it does not know: a build before 6.7 keeps `plan.la` and does not draw it. `LA.ends(g)`: the purlin ends of a
+table where an LA can be clamped (a kit table: the four purlin lines of its rafter, both ends; a site-cut table:
+two purlins a row), the foot 45 mm out from the end of the purlin line and 120 below the purlin's middle.
+`LA.resolve(plan, W, tables)` (in `report.evaluate`, as `res.la`): each LA where it stands (foot, tip, the tip
+above the roof, in words "Table 1, top purlin, west end", the end by compass when the house's facing is known,
+else left or right) and its rods for the shade (`W.rods`, `LA.rods`: the rod of 25 from the foot to the head, the
+head 35 across and 300 tall, a pillar 50 across). An LA whose table is gone goes to the first table at the same
+purlin end (`moved`); with no table of ours a purlin LA stands nowhere (`none`; its card says to add the panels
+first).
+
+**The shadow of a rod.** The sun is a disc 0.0093 radians across (`SH.SUN_R`, its half width): a rod d wide at a
+distance t along the sun's ray covers a strip of it d / t wide, so it stops all of the sun up to t = d / 0.0093
+(2.7 m for 25 mm) and half of it up to t = d / (2 × 0.404 × 0.004653) (6.65 m; `C50`: a strip through the middle
+of a disc 0.404 of its half width each side covers half of it, `SH.cover`). `SH.rodOnPlane` gives the line of the
+rod's axis on a plane, `SH.rodBand(p, s, r)` the line on one panel's glass, clipped to the glass grown by the half
+width (Liang and Barsky); a line of half the sun or more over 30 mm of glass puts that panel in shade for the 21
+December check and the year (the six points of a panel are too far apart to see it), but **apart**: a thin line is
+not the shade of a building or a tree, so it stays out of `decPanels` (21 December, the checks, the pill, the
+sun score's colour) and is counted in `decThin`, and in `yearShade` it is an object of its own kept out of the
+year's days, periods, chart and `dayPanels`, listed after the solid objects; its loss is in the units. The loss: the cells of a
+panel are in series, so the line takes the share of one cell it darkens, `f × 2hw / (the cell's size across the
+line)`, at most a third of the panel for each string of cells it crosses (its bypass diode). `SH.rodsAt` joins the
+rods; in `panelsShade` the loss multiplies the six points' sun (`keep`), in `yearShade` the LA is an object of its
+own ("Lightning arrester", `thin: true`, named by `shadeName`) after the solid casters. `R.thinText` says its line
+in one sentence, added under the year's statement (`yearText`); when it is the only object, `yearText` and
+`yearLine` say so, in green (section 7). The sample site with the default LA: one panel of the top
+row, 12:50 to 2:50 pm every day, units 4,187 to 4,159 (0.7%); at the east end 9:10 am to 12:00, 4,145.
+
+### 6.7: the inverters (`equip.js`), the looks of the panels (`kit.js`), the gate (`plan.js`)
+`EQ.INVERTERS`: on-grid and hybrid models of the brands Bharat named, each with W × H × D as it hangs (W across,
+H up, D out from the wall), its weight, an IP note where it matters and the source read on 9 Dec; a size not found
+is null ("Size to measure"). `EQ.DEFAULT` { ongrid 'Havells', hybrid 'Deye' }, App settings change it
+(`S.inverter`, by make); `EQ.pick(type, kw, make)`: the smallest model of the brand that carries the system (0.3
+kW below the model allowed), else its biggest; `EQ.makes`, `EQ.sizeText`. In 6.7 only App settings show them: the
+Electrical layout (6.8) places them. `K.lookOf(p)`: a panel model's look `{ frame, rear, cells, rows }` (the
+model's own `look`, else `K.LOOKS` by its id, else silver, clear glass, TOPCon; `rows` 24 under 2,330 long, else
+22). The gate: `KINDS.gate` (`wall: true`, `leaves` 2 or 1), on a wall like a balcony, taking no space (`PL.soft`)
+and no shade (`casters` skips it).
+
 ## 7. The design document (`www/js/doc.js`)
 
 Modelled on SolarSquare's 3D design document in what it shows, in our own design. A4 upright, 11 pages
@@ -963,7 +1068,9 @@ after it):
    adjustment, "The columns are 150 shorter than the kit's (column height adjustment)", or longer). The
    panel edges from the roof: 1,687 and 2,725 with the 580 W panel. 6.3.3 had dimensioned the column tops at 2,105 and 2,705 (block under the plate): gone.
    `marks.tops` (1,805 and 2,405) and `marks.block` for the tests.
-9. **Structure colour coding** (steel by colour, sections and lengths; 6.4: the columns' lengths with the
+9. **Structure colour coding** (steel by colour, sections and lengths; 6.7: the lightning arrester in copper, a
+   row with its rod, its height and where it stands, "Copper, 25 mm rod, clamped on the purlin", "1,000, Table 1,
+   top purlin, west end"; 6.4: the columns' lengths with the
    column height adjustment; 6.5: each table's when they differ, "Table 1: 1,800 front, 2,400 back; Table 2:
    2,100 front, 2,700 back"). Page 1 and 2's Structure line gives the column heights as a specification
    (6.6; Bharat, 9 Dec: "use proper terms", of 6.5's "columns 300 mm longer than standard"): "Prefab kit, hot
@@ -1000,9 +1107,21 @@ after it):
     shade."), "Possible shade: Neighbour 1, if it is 500 mm taller than set, ... Its height is to be
     measured.", and the note (every day, every 10 minutes; half the direct sun on any part; 300 mm of height
     moves a period by a few days). The page's title names it: no heading of its own. Not shown: no page.
+    6.7: the lightning arrester is the last of the objects ("Lightning arrester", "Thin shadow line" on the app's
+    row), and its line is said in a sentence of its own under the statement, "The lightning arrester's thin
+    shadow line crosses one panel, 12:50 pm to 2:50 pm, every day."; the statement, the periods and the chart
+    are of the things round the panels only. When it is the only one, the statement reads, in green, "Only the
+    thin shadow line of the lightning arrester between 9 am and 3 pm, every day" with "Nothing else shades the
+    panels on any day of the year." (also page 1's line and the Sun tab), and the video's last card and the
+    message "Only the lightning arrester's thin shadow line, 12:50 pm to 2:50 pm". Page 10's row Panels with
+    shade on 21 December: "None; the lightning arrester's thin line crosses one panel".
 12. **Notes and approval**: the plan's notes, what the customer will arrange, (6.6.1) the design checks
     that did not fit on page 10, and two plain boxes to sign with the name in bold under each, "Design done
     by" and "Client signature" (as on SolarSquare's site form). No names or credit printed in them.
+
+6.7: every 3D picture of the document (and of the video) has the sky, the panels in their model's look, the steel
+in its coating's colour, the lightning arrester and its shadow line (drawn at the hour of the picture); pages 5
+and 6 do not list the LA (open point 120).
 
 Every page: the company's logo (the S7 ST Green logo, or the one of App settings, Company) at the head left, the page title at the right, a green rule. At the
 foot: page 1 the website and the phones, the other pages the customer's name; "Page n of N" on the right.
@@ -1041,8 +1160,8 @@ the plans straight down (pages 3 and 10).
 |---|---|
 | `www/index.html`, `css/` | The one page and its styles (the Arka look: Inter, green `#2E7D32`, gold `#F9B233`). |
 | `www/img/` | `stg-logo.svg` (Home and every PDF page, unless App settings, Company holds another logo), `app-icon.png` (128 px, the PDF's credit). |
-| `www/js/engine/` | `units`, `geo`, `sun`, `kit`, `shapefit`, `plan` (blocks, kinds, trees, towers, settings), `solar` (tables, fit), `shade`, `layout` (auto layout, `fitsHere`), `report` (evaluate, issues, message). |
-| `www/js/scene.js`, `camera.js`, `views.js` | The 3D site (three.js in `vendor/`), the free camera (`CAM.frame`: a box or points fill the view exactly; `CAM.go`; the flat plan through `SC.setFlat`), the best view and the worker's place. |
+| `www/js/engine/` | `units`, `geo`, `sun`, `kit`, `shapefit`, `plan` (blocks, kinds, trees, towers, settings), `solar` (tables, fit), `shade` (6.7: the shadow of a rod), `layout` (auto layout, `fitsHere`), `report` (evaluate, issues, message), `la` (6.7: the lightning arrester), `equip` (6.7: the inverters and their sizes). |
+| `www/js/scene.js`, `camera.js`, `views.js` | The 3D site (three.js in `vendor/`), the free camera (`CAM.frame`: a box or points fill the view exactly; `CAM.go`; the flat plan through `SC.setFlat`), the best view and the worker's place. 6.7 in `scene.js`: the sky (`makeSky`, `skyTo`), the panels by look (`panelTex`, `lookMats`), the steel by coating, the gate, the LA (`laBuild`) and its shadow line (`laShadow`, `laStrip`, `laQuad`). |
 | `www/js/app.js`, `edit.js` | State, undo, flow, settings and their migration; fingers on the view. |
 | `www/js/build.js`, `solarui.js`, `sunui.js`, `share.js` | The four tabs and the cards; App settings in parts (`share.js`). |
 | `www/js/draw.js`, `kitui.js`, `doc.js`, `guide.js` | Draw; App settings for panels and kit (6.4.1: `columnPad` and `adjustText`, the column height adjustment's pad and value for App settings and the Structure sheet); the design document, Project details, the Company sheet with the logo, additional notes; the guide. |
@@ -1110,7 +1229,14 @@ all year", "From the outside of our wall to the middle of the tower". 6.6.1: Ann
 the PDF), Design checks, "Design checks, continued", "Design checks, 1 of 4"; not Generation as a page of
 the PDF (6.6.0; the app's Generation sheet keeps its name). 6.6.2: "Add or remove panels ›" (on the Panels
 cell), "7 on 8 places", Set the system size to 6 panels, "Sets: 3 kW, 4 kW, 5 kW.", "To move a panel, take it
-off and tap the + where it should go."; not a bare "Add or remove" in small grey under a number.
+off and tap the + where it should go."; not a bare "Add or remove" in small grey under a number. 6.7: Lightning
+arrester, LA (on tiles and in short lines), Add LA, Mounting, On a purlin end, On a pillar, Height (1 m, 2 m, 3 m),
+Position, Move to another purlin end, "Table 1, top purlin, west end", Pillar height, Level with the panels, From
+wall, Tip above the roof, "Lightning arrester removed. Undo brings it back.", "Only the thin shadow line of the
+lightning arrester", Gate, Double gate, Single door gate, Type, Width, From the corner, Inverters, On-grid,
+Hybrid, "default Havells", Size to measure, "Look, as in the 3D view", Frame (Silver, Black), Between the cells
+(Clear glass, White backsheet, Black backsheet), Cells (TOPCon, HJT); not lightning rod, LA pole, earth rod (an
+earthing pit is another part, 6.8).
 
 ## 10. Decisions
 
@@ -1196,6 +1322,7 @@ off and tap the + where it should go."; not a bare "Add or remove" in small grey
 | 9 Dec, 14:01 | To "Has ASK confirmed the single 2,320 mm purlin span for the 2 kW set?": "no it's not confirmed yet": the 2 kW set stays Not offered. Then two things to propose, "don't code yet propose me the best robust smart solution for these ... how youll implement it note that too for yourself": (1) "the drawing on phone the outlining im just confused doing it can we build more robust system which is smarter for that and also i wanna put the degree of the house first coz he will draw on paper so he will have the degree already ... make it more robust like anything or anyhow with the ease"; (2) "propose the design or process of putting wires and inverter how will it look and in which system we should do it like after making the whole design ? and how robust it will be using it after which step? and how will be seeing inverter?? ... some screen also"; and "also run a test for ui/ux if you find any robust improvment we can do after these 2 things". Answered with `docs/outline-electrical-solution.md`, 13 pictures on the design canvas and two prototypes (section 12, "Proposed on 9 Dec (14:01)"). Nothing built; his answers to its questions (now its section 8) are awaited. |
 | 9 Dec, 18:49 | On the Electrical proposal of 14:01: "the main thing about wiring paths and inverter is that we decide it according to use not by the computer coz it's done according to use shortest path without interuppting the way or it's done according to client", "we are the one who put this not the app": no route and no position is worked out by the app. "the la right now goes on the purlin maybe in some site well have pillar for la": the lightning arrester on the structure by default, a pillar of its own as the other choice. "keep this optional this electrical section", "keep this section separated we can switch it on or off in the plan so that it gets in the pdf and video or not": a switch on the plan, off by default. "it can be going from anywhere ... inside of wall throug the wall or like parapet ... through duct ... from insdie walls outside walla and where on the wall", "how do we see the inside wall inverter or the wiring that is inside is there any view for that??", "is there any improvement in the 3d blocks ?? like the looks of it?? propose that too", "don't code yet". On the sketch of the outline editor: "i still didn't get it but yeah okay i'll try it". Answered with the proposal Electrical layout, laid by hand (section 12); nothing built. |
 | 9 Dec, 19:14 | "don't just take my words of wire path it could be any path don't literally take mine ... consider practical real world thing and indian household typically or posh": the proposal is checked against the ways a real house is wired (the solution paper, 2.3), any path possible. "where is the 4k.w set in the table section only 3 and 5 when im doing the 4kw system it's automatically fetching 5 k.w set": his plan was on the ZAM kit, which had no 4 kW set (Claude's reading: on hot dip the set was always there; the app cannot see his plan); the ZAM kit now has it. That ASK sells a ZAM 4 kW set is taken from his words (open point 107). "where is the ... option or adding and removing panels like in a 3k.w structure set i can have 5 panels how do i rearrange it bro fix these. in the table we should have this na why you removed it (imp) make thsi panels tables thing robust and smart": 6.5 had moved Add or remove panels into the Panels cell as a small grey line; it is back in words, on the cell and among the actions. Built as 6.6.2 without a solution paper first ("fix these"). "also like the camera moving like google maps properly 3d moving or maybe like camera we can move anywhere": read two ways (the gestures of the 3D view; a camera that can go inside the house); answered with a proposal and one question, nothing changed in the camera (section 12). |
+| 9 Dec, 22:46 | "you can put gate only for now double gate setup or likr single door gate setup only for now": a gate, double (3,000) or single door (1,000), 2,100 high, drawing only (6.7.0). "put the la on purlin and on pillar option we can put pillar anywhere by moving it, or on purlin by default and let me move the la on the purlin side like on any purlin on the side of it without electirical setup let the la be there in the panel model and keep it very accurate real world shadow of it and have option of 1m(default), 2 and 3m": the LA in the Solar tab without the Electrical layout, by default at the end of the top purlin of Table 1 (which end: Claude's choice, the west end, open point 114), moved to the end of any purlin of any table or on a pillar moved anywhere on the roof; 1, 2 or 3 m; its shadow worked out as a rod's, on the panels and in the units (section 6). "no it's not confirmed yet" (the 2 kW set): stays Not offered. "yes ill tell you that later first let me try and use this electrical tab": the cable rule later; the Electrical layout laid by hand is built next (6.8.0) so he can use it. His "like yeah" read as yes to the 3D look, step 1 (Claude's reading). Research asked: the colours of the listed panels ("some are bit more black some are less"), of ZAM and hot dip, the sizes of the inverters of Polycab, Sungrow, Havells, Luminous, Deye and Waaree (on-grid) and Deye, V-TAC, Cellcronic and Su-Kam (hybrid) "and the default": read on the web and put in the app (open points 121 to 123). "make now code it": 6.7.0. |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -1631,17 +1758,85 @@ off and tap the + where it should go."; not a bare "Add or remove" in small grey
     inverter 1,500 above its floor; the arrester's rod 1,000; a duct runs straight down through the floors;
     cable to order = route + 10% + 1 m at each end, DC twice; AC and DC in conduits of their own; three pits.
     The ways a real house is wired (the paper's 2.3) are from UPNEDA's vendor primer and installer guides
-    read on the web on 9 Dec and from general practice, not from his sites. Whether a build before it keeps
-    `plan.elec` when it saves a plan is not checked yet.
+    read on the web on 9 Dec and from general practice, not from his sites. A build before it keeps `plan.elec`
+    when it saves a plan (`normalise` keeps keys it does not know, as for `plan.la` in 6.7), and does not draw it.
 112. (9 Dec, the camera) "like google maps properly 3d moving or maybe like camera we can move anywhere" was
     not tried on a phone here; what `camera.js` does differently from a map app is listed in the solution
     paper. Asked of him: what goes wrong under his fingers (the view jumps near buildings, two fingers do
     not turn and tilt as he expects, he wants to go inside or look level).
 
+113. (6.7) **What the LA is made of** is Claude's assumption, as LAs are sold in India (conventional copper LAs of
+    1, 2 and 3 m on a rod or pipe of 16 to 25 mm): a copper rod of 25 mm, a head of five spikes 300 tall and 35
+    across, clamped 45 mm out from the end of the purlin line, its foot 120 below the purlin's middle; on a pillar
+    a GI pipe of 50 on a plate of 200 × 200. Which LA ST Green fits (copper or GI, its diameter, a conventional or
+    an ESE head), how it is held (on the purlin, the rafter or the column) and how tall the pillar is, he has to
+    say. The shadow's width follows the rod's (dark up to 108 rod widths from it, half dark up to 266).
+114. (6.7) **The default end** is the left end of the top purlin of Table 1 as seen from the front of the table
+    (west on a table facing south), Claude's choice: on the sample site its line crosses one panel 12:50 to 2:50
+    pm every day, 0.7% of the units; the east end 9:10 am to 12:00, about 1%. The top purlin keeps the line off
+    the panels most of the day (the card says so in Move to another purlin end). The app does not choose the end
+    with the least shade by itself: the person moves it.
+115. (6.7) **An LA on every plan**: a plan whose panels were clear all year now reads, in green, "Only the thin
+    shadow line of the lightning arrester between 9 am and 3 pm, every day" (page 1, page 11, the Sun tab; the
+    video's last card and the message in their short form), and its units are about 0.5 to 1% lower. The line is
+    kept apart from the shade of the things round the panels (Claude's choice: counted in with them, every plan
+    read "Shade every day" and carried a design check for 21 December): it is never a check, never in the 21
+    December count, the year's periods or its chart; its loss is in the units. A plan in Arka changes its
+    summary at its next change. If he wants it counted as shade like the rest, or no LA on a new plan, it is one
+    rule in `shade.js` or `la.js`: his word.
+116. (6.7) The loss of the line: the share of one cell it darkens (the cells of a panel in series), at most a
+    third of the panel for each string of cells it crosses (its bypass diode); how the inverter's tracker takes
+    one panel's loss in a string is not modelled. Claude's model from the physics; not measured on a roof.
+117. (6.7) The LA throws no shadow in the shadow map (a rod of 25 mm is finer than its texels): its line is drawn
+    by the app on the glass and on the roof it stands on, not on a neighbour's roof or a wall; far out, the line
+    is thinner than a pixel. The numbers count it all the same.
+118. (6.7) A pillar's default height: its top level with the highest edge of the panels on that roof, rounded to
+    50 (else 1,500); it stands on the roof inside the parapet, clear of what stands there. On the ground beside the
+    house it is not offered. Claude's choices.
+119. (6.7) The gate: 3,000 or 1,000 wide, 2,100 high, mild steel tube with a sheet below the middle rail and bars
+    above, painted dark grey (Claude's drawing: the colour and the pattern of his sites are not known). It takes
+    no space and throws no shade on the roof. A build before 6.7 reads a gate as a room (a box 50 thick) that
+    takes space: every phone should be on 6.7 before a gate is put on a plan sent to Arka.
+120. (6.7) The LA is in the 3D pictures, in the shade (pages 1, 10, 11) and on page 9 (its row); pages 5, 6 and
+    7 do not list or measure it (the roof's items, the shadow objects, the structure layout plan). To add when he
+    wants its position marked for the team.
+121. (6.7) **The looks of the panels**, read on 9 Dec on the makers' and sellers' pages: Waaree Elite BiN-08 and
+    Elite R BiN-21, framed dual glass bifacial; Adani ELAN SHINE G12R, dual glass bifacial with an anodised frame;
+    Premier G12R, TOPCon bifacial glass to glass; Avaada ENLUME AVN66G12G, glass to glass; Reliance HJT, bifacial;
+    Waaree Plexus HJT, dual glass; Waaree G12 DCR, TOPCon bifacial. The frames of the two HJT panels were not
+    stated (silver taken). Premier's all-black NeoBlack is not in the list. The colours are drawn, not measured:
+    in the sun a panel may look a little different. App settings, Panel models, Look changes a model.
+122. (6.7) **Steel colours**, read on 9 Dec: hot dip galvanised steel bright silver with a faint spangle when new
+    (matte grey when weathered: the app draws it new); ZAM a darker, smooth grey without spangle; galvalume a fine
+    spangled silvery matt. Before 6.7 the app drew ZAM lighter than hot dip.
+123. (6.7) **The inverters** (App settings, Inverters): sizes from the makers' datasheets and sellers' pages read on
+    9 Dec. Not found: Havells 5 kW and the Su-Kam hybrid ("Size to measure"). Taken: Polycab 5 kW as the larger of
+    the two cases of its datasheet; Luminous NXI 150 8.9 kg (an older Luminous catalogue says 11.5); V-TAC 5 kW's
+    513 × 370 × 192 upright (the sellers do not say which side is up); Deye hybrid's weight not clear. The defaults,
+    Havells on-grid and Deye hybrid, are Claude's assumption ("and the default": his word awaited). Which models and
+    sizes ST Green buys (3, 4, 5, 6 kW; single or three phase) is not known here.
+124. (6.7) The 3D look, step 1 (the sky, the reflections, true-colour tone mapping) changes the colours of every
+    screen, the PDF and the video a little from 6.6.2; every video is made again once (`make` 4). Not tried on a
+    real phone: a slow phone may draw a little slower (one sphere for the sky, one reflection picture made once).
+
 ## 12. Not built yet, in the order planned
 
+**Next: 6.8.0, the Electrical layout laid by hand** (his word of 9 Dec, 22:46: "first let me try and use this
+electrical tab"; proposal B below, the paper's section 2): the switch on the plan, the fifth tab, the parts placed
+by hand (the inverter of App settings, Inverters, with its size; its boards; the meter board; the earthing pits;
+the LA of 6.7 with its down conductor), the cables laid by taps and joined along the building, Inside view,
+See-through, Wall view, the lengths (the cable to order by a rule he gives later: until then Claude's, open
+point 103), the PDF page, page 2's cable table, the video's shot, the summary for Arka.
+
+**Then: his test of 6.7.0 on the phone** (section 4): the LA (its tile and card, Mounting, Height 1, 2 or 3 m,
+Move to another purlin end, a slide to another table, on a pillar, its shadow line in the Sun tab at about 1:30 pm,
+"Lightning arrester" in the annual analysis, page 9's row); the gate (Build, Add, House); the sky, the panels and the
+steel in their colours; App settings, Inverters and Panel models, Look. To tell: which end and which LA (open
+points 113 to 115), the default inverters (123).
+
 **Proposed on 9 Dec (14:01, 18:49, 19:14), waiting for his answers** (`docs/outline-electrical-solution.md`; the
-pictures on the design canvas, page "Outline and Electrical, 9 Dec"; nothing in `www/` changed for them):
+pictures on the design canvas, page "Outline and Electrical, 9 Dec"; of these, 6.7.0 built the LA, the gate and
+the 3D look's step 1, and B is next):
 
 - **A. Roof outline** (one build). New plan takes the compass reading first (degrees typed, the phone's
   compass, or eight chips), then the floors, then the roof outline (Rectangle, Other shape, Map picture). One
@@ -1668,8 +1863,9 @@ pictures on the design canvas, page "Outline and Electrical, 9 Dec"; nothing in 
   (every route worked out by the app, `route.js`) was dropped on his word: "we decide it according to use not
   by the computer".
 - **C. The 3D look** (the paper's section 3). Step 1, small: a sky that fades to the horizon, glass and steel
-  that reflect it, tone mapping that keeps colours true, thin edge lines; nothing new modelled. Step 2: Door
-  and Window as things on a wall, placed by hand. Step 3, only if he likes it: windows on the neighbours and
+  that reflect it, tone mapping that keeps colours true, thin edge lines; nothing new modelled. **Built in 6.7.0**,
+  but for the edge lines. Step 2: Door and Window as things on a wall, placed by hand (6.7.0 built the gate
+  only: "gate only for now"). Step 3, only if he likes it: windows on the neighbours and
   a road, drawn for the eye. Tried by a script on the app's own page.
 - **D. The camera** (the paper's section 4). Read in `camera.js` where it differs from a map app (a two-finger
   move is a tilt or a zoom and turn, never both; the turn point can be far away; the camera is pushed out of
@@ -1681,7 +1877,7 @@ pictures on the design canvas, page "Outline and Electrical, 9 Dec"; nothing in 
   now; is Electrical laid by hand the way; how cable to order is counted; the numbers taken until he says;
   the 3D look, step by step; the camera; the phones in use; client or customer).
 
-**Next: his test of 6.6.2 on the phone** (section 4): a 4 kW plan on ZAM stands on the 4 kW set and the
+**Then: his test of 6.6.2 on the phone** (section 4): a 4 kW plan on ZAM stands on the 4 kW set and the
 table's card lists 3, 4 and 5 kW; the Panels cell and the action Add or remove panels; a panel taken off and put
 on another place; Set the system size to N panels. To tell: was his plan on ZAM (open point 107).
 
@@ -1696,8 +1892,8 @@ panels and column height, a table that does not fit and its two ways out, a pane
 another, the question before a new layout, a slide against a wall and onto a top, the locked house. Open:
 Add table by the sunniest free place, not the biggest (open point 88), asked on 9 Dec.
 
-**The cable route and the inverter position** on the model (he named it for 6.7 on 9 Dec, 04:10): now
-proposal B above, with the order of the builds open (open point 105).
+**The cable route and the inverter position** on the model (he named it for 6.7 on 9 Dec, 04:10): proposal B
+above, laid by hand, built next as 6.8.0 (his word of 22:46); the Roof outline (A) after it, when he says.
 
 **Then: his test of 6.4.1 and 6.4.0 on the phone**: the heights (Solar, Structure: Column lengths, panel
 height; the table card; page 8 and page 9), the Column height adjustment in App settings and in a plan
@@ -1924,3 +2120,15 @@ SuryaX folder in 6.2. Nothing of that plan is left.
   cells of a card reads `.cards .cd > small, .cards .cd > .cdh > small`.
 - (6.6.2) In a finger test `RP.store.set('settings5', null)` and then `RP.app.loadSettings()` put the
   default settings back.
+- (6.7) Every plan has an LA by default: an engine test that wants a site with no shade sets `plan.la = []`.
+- (6.7) The LA's line is drawn by the app as triangles with an alpha at each corner (`laQuad`): a strip made only
+  of its two edges (alpha 0 at both) shows nothing; it needs a middle line of its own (the `across` offsets of
+  `laStrip`).
+- (6.7) The LA's group is `la:<id>` and rides with its table in `SC.shift` (the preview of a table moved by a
+  finger); its line is hidden while a finger moves and drawn again by `SC.unshift`.
+- (6.7) The LA casts nothing in the shadow map (`castShadow` false) and its pick column is unseen (`visible:
+  false`): either would draw a blur or a cylinder's shadow.
+- (6.7) The sky dome follows the camera and takes no pick (`raycast` empty); the reflections go only on shining
+  materials (`std`: metalness over 0.3 or roughness under 0.5), so walls keep their colour.
+- (6.7) The default inverters are written as shown ('Havells', 'Deye'): `EQ.pick` and the tick in App settings
+  compare in lower case.

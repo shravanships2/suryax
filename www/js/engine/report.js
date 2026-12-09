@@ -25,9 +25,12 @@
   function evaluate(plan, S) {
     const W = PL.world(plan, S);
     const tables = SO.build(plan, W, S);
+    // 6.7: the lightning arrester where it stands, and its rods for the shade
+    const la = RP.la ? RP.la.resolve(plan, W, tables) : [];
+    W.rods = RP.la ? RP.la.rods(la) : [];
     const ours = tables.filter((g) => g.ours);
     const count = ours.reduce((a, g) => a + g.count, 0);
-    const res = { W, tables, ours, count, kwp: (count * (plan.solar.watt || 580)) / 1000, want: SO.panelsWanted(plan), shade: null, units: null, issues: [] };
+    const res = { W, tables, ours, la, count, kwp: (count * (plan.solar.watt || 580)) / 1000, want: SO.panelsWanted(plan), shade: null, units: null, issues: [] };
     res.issues = issues(plan, S, res);
     return res;
   }
@@ -149,6 +152,7 @@
   /* the name of what throws the shade, by its id: a block ('Mumty of Neighbour 2', 'Parapet of our house'),
      a chajja, a table of panels */
   function shadeName(W, tables, id) {
+    if ((W.rods || []).some((r) => r.id === id)) return 'Lightning arrester';
     const w = W.by.get(id) || (W.extra || []).find((x) => x.id === id);
     if (w) {
       if (w.own && w.kind === 'house' && !w.parent) return 'Parapet of our house';
@@ -160,21 +164,33 @@
   }
   /* the year in one statement and one line under it: { ok, head, sub }. rough: periods as early, mid or
      late in a month (the PDF, the video) */
+  /* 6.7: the thin shadow line of the lightning arrester, in one sentence, apart from the shade of the things round
+     the panels (the year's days and periods leave it out; its loss is in the units) */
+  function thinText(o, rough) {
+    if (!o) return '';
+    return 'The lightning arrester\'s thin shadow line crosses ' + (o.panels === 1 ? 'one panel' : 'up to ' + o.panels + ' panels') + ', ' + hourText(o.from) + ' to ' + hourText(o.to) + (o.days >= 365 ? ', every day' : ': ' + periodsText(o.periods, rough)) + '.';
+  }
   function yearText(y, S, rough) {
     if (!y) return null;
     const hrs = 'between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo);
-    if (!y.days) return { ok: true, head: 'No shade ' + hrs + ' on any day of the year', sub: 'Worked out for every day of the year, every 10 minutes.' };
-    const sub = y.days >= 365
-      ? y.objects.slice(0, 2).map((o) => o.name + ', ' + hourText(o.from) + ' to ' + hourText(o.to)).join(' · ') + '.'
-      : periodsText(y.periods, rough) + '. No shade for the rest of the year.';
+    const thin = y.objects.find((o) => o.thin), solid = y.objects.filter((o) => !o.thin);
+    if (!y.days) {
+      // 6.7: only the thin line of the lightning arrester's shadow
+      if (thin) return { ok: true, line: true, head: 'Only the thin shadow line of the lightning arrester ' + hrs + (thin.days >= 365 ? ', every day' : ', ' + lengthText(thin.days).replace(/^for /, '')), sub: thinText(thin, rough) + ' Nothing else shades the panels on any day of the year.' };
+      return { ok: true, head: 'No shade ' + hrs + ' on any day of the year', sub: 'Worked out for every day of the year, every 10 minutes.' };
+    }
+    const sub = (y.days >= 365
+      ? solid.slice(0, 2).map((o) => o.name + ', ' + hourText(o.from) + ' to ' + hourText(o.to)).join(' · ') + '.'
+      : periodsText(y.periods, rough) + '. No shade for the rest of the year.') + (thin ? ' ' + thinText(thin, rough) : '');
     return { ok: false, head: 'Shade ' + hrs + ' ' + lengthText(y.days), sub };
   }
   /* the year in one short line: the video's last card, the message for the customer */
   function yearLine(y, S) {
     if (!y) return null;
     const hrs = hourText(S.checkFrom) + ' to ' + hourText(S.checkTo);
-    if (!y.days) return { ok: true, text: 'No shade on the panels, ' + hrs + ', all year' };
-    if (y.days >= 365) return { ok: false, text: 'Some shade every day: ' + y.objects.slice(0, 2).map((o) => hourText(o.from) + ' to ' + hourText(o.to)).join(' and ') };
+    const thin = y.objects.find((o) => o.thin), solid = y.objects.filter((o) => !o.thin);
+    if (!y.days) return thin ? { ok: true, line: true, text: 'Only the lightning arrester\'s thin shadow line, ' + hourText(thin.from) + ' to ' + hourText(thin.to) } : { ok: true, text: 'No shade on the panels, ' + hrs + ', all year' };
+    if (y.days >= 365) return { ok: false, text: 'Some shade every day: ' + solid.slice(0, 2).map((o) => hourText(o.from) + ' to ' + hourText(o.to)).join(' and ') };
     if (y.periods.length === 1) return { ok: false, text: 'Some shade ' + hrs + ': ' + periodText(y.periods[0], true, true) };
     return { ok: false, text: 'Some shade ' + hrs + ', ' + lengthText(y.days).replace(/^for /, '') };
   }
@@ -223,6 +239,6 @@
     ];
   }
 
-  RP.report = { evaluate, shadeOf, issues, message, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, yearText, yearLine, runDays };
+  RP.report = { evaluate, shadeOf, issues, message, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

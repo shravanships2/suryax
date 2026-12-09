@@ -63,7 +63,7 @@
     f.hit = hit;
     const sel = A.state.sel;
     f.onSel = !!(hit && sel && hit.kind === sel.kind && hit.id === sel.id);
-    if (hit && (hit.kind === 'block' || hit.kind === 'table') && !f.onSel && A.state.mode !== 'panels' && A.state.mode !== 'shape') {
+    if (hit && (hit.kind === 'block' || hit.kind === 'table' || hit.kind === 'la') && !f.onSel && A.state.mode !== 'panels' && A.state.mode !== 'shape' && A.state.mode !== 'la') {
       lpTimer = setTimeout(() => {
         // A phone busy for a moment (the shade counted again after a change) hands this timer over late,
         // with the finger's moves still waiting behind it: that is not a hold the person saw answered,
@@ -91,7 +91,7 @@
     if (f.role === 'drag') { dragMove(f); return; }
     if ((f.role === 'pending' || f.role === 'trace') && Math.hypot(p[0] - f.x0, p[1] - f.y0) > SLOP) {
       clearTimeout(lpTimer);
-      if (f.role === 'pending' && f.onSel && f.hit && (f.hit.kind === 'block' || f.hit.kind === 'table') && A.state.mode !== 'panels') { startMove(f, f.hit); dragMove(f); }
+      if (f.role === 'pending' && f.onSel && f.hit && (f.hit.kind === 'block' || f.hit.kind === 'table' || f.hit.kind === 'la') && A.state.mode !== 'panels' && A.state.mode !== 'la') { startMove(f, f.hit); dragMove(f); }
       else { f.role = 'cam'; CAM.down(f.id, f.x0, f.y0); CAM.move(f.id, p[0], p[1], e.timeStamp); }
     }
   }
@@ -128,7 +128,7 @@
       return;
     }
     if (st.mode === 'draw') { RP.draw.tap(f); return; }
-    if (st.mode === 'shape') return;
+    if (st.mode === 'shape' || st.mode === 'la') return;
     if (!hit || hit.kind === 'ground' || hit.kind === 'picture') { A.select(null); return; }
     A.select({ kind: hit.kind, id: hit.id });
   }
@@ -217,6 +217,7 @@
   function startMove(f, hit, asHandle) {
     f.role = 'drag';
     const st = A.state, plan = st.plan, res = st.res;
+    if (hit.kind === 'la') { laStart(f, hit, asHandle); return; }
     if (hit.kind === 'block') {
       const w = res.W.by.get(hit.id);
       if (!w) { f.role = 'cam'; return; }
@@ -259,6 +260,7 @@
   }
   function dragMove(f) {
     if (!drag) return;
+    if (drag.type === 'la') { drag.move(f); return; }
     const st = A.state, W = st.res.W;
     if (drag.type === 'wall') { wallMove(f); return; }
     if (drag.type === 'block' || drag.type === 'table') {
@@ -507,7 +509,95 @@
       }, { keepPanels: true });
       return;
     }
-    if (d.type === 'stretch' || d.type === 'corner' || d.type === 'raise' || d.type === 'turn' || d.type === 'tturn') d.commit();
+    if (d.type === 'stretch' || d.type === 'corner' || d.type === 'raise' || d.type === 'turn' || d.type === 'tturn' || d.type === 'la') d.commit();
+  }
+
+  /* ---------- 6.7: the lightning arrester under a finger ----------
+     On a purlin it goes to the purlin end nearest the finger, on any of our tables; on a pillar it slides on the
+     roof it stands on, inside the parapet and clear of the things there. */
+  const laEnds = () => [].concat(...A.state.res.ours.map((g) => RP.la.ends(g)));
+  const laEndWord = (e) => { const res = A.state.res, g = res.tables.find((x) => x.id === e.t); return (g ? g.name : 'Table') + ', ' + RP.la.lineWord(e.k, e.n) + ', ' + (RP.la.dirWord(res.W, [g.u[0] * e.side, g.u[1] * e.side]) || (e.side < 0 ? 'left' : 'right')) + ' end'; };
+  function laStart(f, hit, asHandle) {
+    const st = A.state, L = A.la(hit.id);
+    if (!L) { f.role = 'cam'; return; }
+    const keys = ['la:' + L.id];
+    if (L.on === 'purlin') {
+      const ends = laEnds();
+      const d = { type: 'la', handle: !!asHandle, keys, dx: 0, dy: 0, to: null };
+      d.move = (ff) => {
+        let best = null;
+        for (const e of ends) { const s2 = scr(e.p[0], e.p[1], e.p[2] + RP.la.FOOT); if (!s2) continue; const dd = Math.hypot(s2[0] - ff.x, s2[1] - ff.y); if (!best || dd < best.dd) best = { dd, e }; }
+        if (!best) return;
+        if (!d.to || d.to.t !== best.e.t || d.to.k !== best.e.k || d.to.side !== best.e.side) buzz(6);
+        d.to = best.e;
+        SC.shift(keys, best.e.p[0] - L.foot[0], best.e.p[1] - L.foot[1], best.e.p[2] - L.foot[2]);
+        d.at = [best.e.p[0], best.e.p[1], best.e.p[2] + L.h];
+        d.tag = [laEndWord(best.e)];
+        showTag();
+      };
+      d.commit = () => {
+        const e = d.to;
+        if (!e || (e.t === L.t && e.k === L.k && e.side === L.side)) { A.rebuild(); A.redraw(); return; }
+        RP.solarui.setLA(L.id, (x) => { x.on = 'purlin'; x.t = e.t; x.k = e.k; x.side = e.side; });
+      };
+      drag = d;
+    } else {
+      const W = st.res.W, S = W.by.get(L.s), z = L.base, g0 = SC.planeAt(f.x0, f.y0, z);
+      if (!g0) { f.role = 'cam'; if (!asHandle) CAM.down(f.id, f.x0, f.y0); return; }
+      const inn = S ? G.inset(S.inner, RP.la.PLATE / 2 + 10) || S.inner : null;
+      const d = { type: 'la', handle: !!asHandle, keys, dx: 0, dy: 0, ok: L.at.slice() };
+      d.move = (ff) => {
+        const q = SC.planeAt(ff.x, ff.y, z);
+        if (!q) return;
+        const nx = L.at[0] + q[0] - g0[0], ny = L.at[1] + q[1] - g0[1], plate = G.rect(nx, ny, RP.la.PLATE, RP.la.PLATE, 0);
+        // where it cannot stand (past the parapet, on a thing) it stays at the last place it could
+        if ((!inn || G.inPoly(inn, nx, ny)) && !(S && PL.clash(W, plate, S.id, [], {}))) d.ok = [nx, ny];
+        SC.shift(keys, d.ok[0] - L.at[0], d.ok[1] - L.at[1], 0);
+        const ds = S ? PL.distsFrom([d.ok], S.inner, true) : [];
+        d.at = [d.ok[0], d.ok[1], L.tip[2]];
+        d.tag = ds.slice(0, 2).map((x) => 'Wall ' + (x.i + 1) + ': ' + U.mm(x.d));
+        showTag();
+      };
+      d.commit = () => {
+        if (Math.hypot(d.ok[0] - L.at[0], d.ok[1] - L.at[1]) < 1) { A.rebuild(); A.redraw(); return; }
+        RP.solarui.setLA(L.id, (x) => { x.at = [Math.round(d.ok[0]), Math.round(d.ok[1])]; });
+      };
+      drag = d;
+    }
+    buzz(8);
+    place();
+  }
+  /* the handles of the LA: in its move mode a gold mark at every purlin end of our tables (a tap moves it there);
+     else a move handle beside it, as it is thin */
+  function laHandles(L) {
+    if (!L) return;
+    if (A.state.mode === 'la') {
+      for (const e of laEnds()) {
+        if (e.t === L.t && e.k === L.k && e.side === L.side) continue;
+        const s2 = scr(e.p[0], e.p[1], e.p[2] + RP.la.FOOT);
+        if (!s2) continue;
+        const n = handle('slot la', s2, icon('bolt', 16, 2.4), () => ({ tap: () => { RP.solarui.setLA(L.id, (x) => { x.on = 'purlin'; x.t = e.t; x.k = e.k; x.side = e.side; }); A.setMode(null); buzz(10); } }), { inside: true });
+        if (n) { n.dataset.t = e.t; n.dataset.k = e.k; n.dataset.side = e.side; }
+      }
+      return;
+    }
+    const top = scr(L.tip[0], L.tip[1], L.tip[2]), foot = scr(L.foot[0], L.foot[1], L.on === 'pillar' ? L.base : L.foot[2]);
+    if (!top || !foot) return;
+    const mid = [(top[0] + foot[0]) / 2, (top[1] + foot[1]) / 2], left = mid[0] - 70 > 40;
+    handle('move', [left ? mid[0] - 70 : mid[0] + 70, mid[1]], icon('move', 18, 2.4), (start) => {
+      const f = { id: 'handle', x0: foot[0], y0: foot[1], x: foot[0], y: foot[1], role: 'pending' };
+      const off = [start[0] - foot[0], start[1] - foot[1]];
+      let on = false;
+      return {
+        move: (p) => {
+          if (!on) { on = true; startMove(f, { kind: 'la', id: L.id }, true); }
+          if (!drag) return;
+          f.x = p[0] - off[0]; f.y = p[1] - off[1];
+          dragMove(f);
+        },
+        tap: () => toast(L.on === 'pillar' ? 'Drag this handle to move the pillar on the roof.' : 'Drag this handle to the end of another purlin, on any table.'),
+      };
+    }, { follow: true });
   }
   function abortDrag() {
     drag = null;
@@ -600,6 +690,7 @@
     const sel = st.sel;
     if (!sel) return;
     if (sel.kind === 'block') blockHandles(A.block(sel.id));
+    else if (sel.kind === 'la') laHandles(A.la(sel.id));
     else if (st.mode === 'panels') for (const id of E.panelTables()) tableHandles(A.table(id));
     else tableHandles(A.table(sel.id));
   }
@@ -609,6 +700,7 @@
     if (st.mode === 'draw' && RP.draw.on()) { if (!drag) SC.mark(RP.draw.marks()); place(); return; }
     if (st.res && st.sel) {
       if (st.sel.kind === 'block') { const w = A.block(st.sel.id); if (w) marks.push({ poly: w.round ? G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 28) : w.poly, z: topZ(w), w: 80 }); }
+      else if (st.sel.kind === 'la') { const L = A.la(st.sel.id); if (L) marks.push({ poly: G.circle(L.foot[0], L.foot[1], 260, 20), z: L.on === 'pillar' ? L.base : L.foot[2] + RP.la.FOOT + 60, w: 50 }); }
       else { const g = A.table(st.sel.id); if (g) marks.push({ poly: g.foot, z: g.base, color: !g.fit.ok ? 'bad' : g.fit.out && g.fit.out.length ? 'warn' : 'ok', fill: true }); }
     }
     // 6.5: blocks that share space (a plan from before, a typed distance) are red where they stand
@@ -656,15 +748,15 @@
     } else if (w.shape !== 'tree') {
       poly.forEach((v, i) => {
         const e = G.edge(poly, i);
-        // a balcony's side on the wall stays on the wall
-        if (e.len < 50 || (onWall && i === 0)) return;
+        // a balcony's side on the wall stays on the wall; a gate is stretched only along the wall (6.7)
+        if (e.len < 50 || (onWall && i === 0) || (w.kind === 'gate' && i === 2)) return;
         const m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
         const s = scr(m[0], m[1], z);
         if (s) handle('', out(s, 22), null, (start) => stretchDrag(w, i, start));
       });
     }
     // raise (a balcony or a chajja: its height on the wall)
-    if (w.shape !== 'zone' && w.shape !== 'hole') {
+    if (w.shape !== 'zone' && w.shape !== 'hole' && w.kind !== 'gate') {
       handle('up', [cs[0], cs[1] - Math.max(64, R + 40)], icon('height', 18, 2.6), (start) => raiseDrag(w, start));
     }
     // 6.3: a thin block (a pole, a dish, a single-pole tower) or one that is tiny on the screen gets a

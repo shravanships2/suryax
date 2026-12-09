@@ -32,7 +32,8 @@
   }
 
   const ICONS = {
-    back: 'M15 5l-7 7 7 7', chev: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', check: 'M5 12.5l4.5 4.5L19 7.5',
+    back: 'M15 5l-7 7 7 7', chev: 'M9 5l7 7-7 7',
+    gate: 'M3 20V7h8v13M13 20V7h8v13M5.5 10v8M8.5 10v8M15.5 10v8M18.5 10v8', bolt: 'M13 2L5 13h6l-1 9 8-12h-6z', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', check: 'M5 12.5l4.5 4.5L19 7.5',
     undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
     more: 'M5 12h.01M12 12h.01M19 12h.01', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
     copy: 'M9 9h11v11H9zM5 15H4V4h11v1', rotate: 'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5',
