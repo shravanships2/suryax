@@ -252,7 +252,9 @@
           mrow('user', 'Customer', [p.site.mobile, p.site.address].filter(Boolean).join(' · ') || 'Name, mobile, address', null, go(H.customer)),
           mrow('pencil', 'Project details', 'ST Green ID, payment, charges', left ? left + ' to fill' : 'Filled', go(() => RP.doc.details()), { vc: 'k' }),
           on ? mrow('link', L ? 'Linked lead' : 'Link to lead', L ? (sync ? sync.text : '') : 'Saved on this phone only', L ? L.code : null, go(() => RP.arka.leadSheet()), { vc: sync && sync.kind === 'err' ? 'r' : 'gn' }) : null,
-          res ? mrow('list', 'Check list', 'Before the design is shared', checks + ' of 5 done', go(H.checks), { vc: 'k' }) : null),
+          res ? mrow('list', 'Check list', 'Before the design is shared', checks + ' of 5 done', go(H.checks), { vc: 'k' }) : null,
+          // 6.8: the Electrical layout, laid by hand: optional on a plan, off by default (Bharat, 9 Dec: "keep this optional")
+          mrow('bolt', 'Electrical layout', RP.elecui.on() ? 'Inverter, meter board, earthing, cables, laid by hand' : 'Off: no tab, no page in the PDF', RP.elecui.on() ? 'On' : 'Off', go(() => RP.elecui.toggle()), { vc: RP.elecui.on() ? 'gn' : 'k', key: 'elec' })),
         h('div', { class: 'gap' }),
         h('div', { class: 'g ii' },
           mrow('copy', 'Make a copy', 'For another size or option', null, go(H.copyPlan)),

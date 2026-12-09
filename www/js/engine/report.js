@@ -32,6 +32,8 @@
     const count = ours.reduce((a, g) => a + g.count, 0);
     const res = { W, tables, ours, la, count, kwp: (count * (plan.solar.watt || 580)) / 1000, want: SO.panelsWanted(plan), shade: null, units: null, issues: [] };
     res.issues = issues(plan, S, res);
+    // 6.8: the electrical layout, laid by hand, when it is switched on for this plan
+    res.elec = RP.elec ? RP.elec.resolve(plan, W, res, S) : null;
     return res;
   }
 

@@ -11,7 +11,7 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.7.0** (9 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.8.0** (10 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
 to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
@@ -82,8 +82,14 @@ named with a default, and "first let me try and use this electrical tab" (the ca
 the LA with its worked-out thin shadow (it counts in the shade, the annual analysis, the units, the PDF and the
 video), the gate, the sky and true-colour tone mapping (the 3D look, step 1), each panel model in its own look,
 the steel in its coating's colour, and App settings, Inverters (section 5, "Solar", "Build", "The 3D models",
-section 6, "6.7"). **6.8.0**, the Electrical layout laid by hand, is next (section 12). What comes after is in
-section 12.
+section 6, "6.7"). **6.8.0** is built, the first of the two builds of the **Electrical layout, laid by hand** (his
+"first let me try and use this electrical tab"): a switch on the plan (its menu, This plan, off by default), a fifth tab
+Electrical, the inverter (the model of App settings, Inverters) with its DCDB and ACDB, the meter board and three
+earthing pits placed by a tap on a wall or the ground, every cable laid by taps and joined along the building (on the
+structure, across the roof, over or through the parapet, on a wall face, across the ground, a typed run), its length
+and the cable to order, its way in words, See-through, a PDF page Electrical layout, page 2's inverter location and
+cable lengths, six keys in Arka's summary (section 5, "Electrical", section 6, "6.8", section 7). Inside view, Wall
+view, the duct, the video's shot and the checks are the second build (section 12).
 
 ## 1. What it is
 
@@ -159,9 +165,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (94)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (325 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 build65 build66 build662 build67 rest picture late arka phone
+node --test test/*.test.js      # engine tests (95)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (342 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 rest picture late arka phone
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
@@ -206,6 +212,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.8.0, build 119 | **The Electrical layout, laid by hand, first build** (his message of 9 Dec, 22:46: "first let me try and use this electrical tab"; the proposal of 18:49 and 19:14, `docs/outline-electrical-solution.md`, section 2): **optional on a plan** (the plan's menu, This plan, **Electrical layout**, Off by default; off: no tab, no page; what was laid is kept); a fifth tab **Electrical**: the parts (**Inverter** with its DCDB and ACDB beside it, **Meter board**, **Earthing pits** 1 to 3 for the structure, the inverter and the LA), each placed by a tap on a wall (outside or Inside face, 1,500 above the floor tapped) or on the ground; the **cables** the plan asks for (DC from each table to the DCDB, 2 runs; AC from the ACDB to the meter board; the structure's and the inverter's earthing; the LA's down conductor), each laid by taps: the app joins each tap to the one before along the building (on the structure, square across the roof round what stands on it, up the inside of the parapet, over it and down the outside, along a wall face and round its corners, across the ground), **Through the wall**, **Typed run**, **Flip**, **Undo point**, a tap on the end part or **Finish**; where it cannot join simply it says so and guesses nothing; each cable's route, the **cable to order** (route + 10% + 1 m each end, an assumption until his rule) and its way in words; **See-through** (the buildings as glass); a run behind a wall dashed; the **PDF page Electrical layout** (the house as glass with every part and cable, the key, each cable's way and lengths, the parts, the line that they are confirmed on site) before Notes and approval, when Included; page 2's Inverter Location and cable table from it unless typed; Arka's summary keys `inverter_location`, `dc_m`, `ac_m`, `earth_m`, `la_m`, `conduit_m`. The inverter of the size of the system: DC to AC up to 1.25 (`EQ.pick`). The tab bar holds five tabs. |
 | 6.7.0, build 118 | **His message of 9 Dec, 22:46** ("you can put gate only for now double gate setup or likr single door gate setup only for now", "put the la on purlin and on pillar option we can put pillar anywhere by moving it, or on purlin by default and let me move the la on the purlin side like on any purlin on the side of it without electirical setup let the la be there in the panel model and keep it very accurate real world shadow of it and have option of 1m(default), 2 and 3m", "the color of listed panels ... some are bit more black some are less", "the color of zam and hotdip ususally", "the sizes of inverter ... and the default", "make now code it"): **the lightning arrester** (`engine/la.js`): every plan has one by default, a copper LA of 1 m clamped at the end of the top purlin of Table 1, at its left end (west on a table facing south); its card in the Solar tab (Mounting: On a purlin end or On a pillar; Height 1, 2 or 3 m; Position, or Pillar height and its distances from two walls; Tip above the roof; Move to another purlin end, Remove); held and slid it goes to the purlin end nearest the finger on any table, or the pillar slides on the roof; **its shadow worked out** as the shadow of a rod 25 mm thick (`SH.rodBand`): a thin line, dark near the rod and fading with distance as the sun is a disc, counted in the 21 December check, the annual shade analysis (an object of its own, "Lightning arrester") and the units (a line across a panel takes up to about a quarter of that panel's direct sun), and drawn on the glass and the roof in the 3D view, the PDF and the video; when it is the only thing that shades, the year says "Only the thin shadow line of the lightning arrester". **A gate** (Build, Add, House: Double gate 3,000 or Single door gate 1,000, both 2,100 high): on the outside of a wall on the ground, moved along the walls, its own card; drawing only. **The 3D look, step 1**: a sky deeper blue overhead, glass and steel reflecting it, true-colour tone mapping. **Panels by model** (`K.lookOf`): every listed model is a silver-framed bifacial panel with glass on both sides (the gaps between its cells show the roof through clear glass); TOPCon cells dark blue, HJT a deeper blue-black with cut corners; 24 half cells down a 144-cell panel, 22 down a 132-cell one; App settings, Panel models, Look. **Steel by coating**: hot dip a bright silver with a faint spangle, ZAM a dark smooth grey, the hat purlins galvalume. **App settings, Inverters**: on-grid and hybrid models with their sizes, Havells and Deye by default (`engine/equip.js`, for 6.8). Videos are made again once (`make` 4). |
 | 6.6.2, build 117 | **His message of 9 Dec, 19:14** ("where is the 4k.w set in the table section only 3 and 5 when im doing the 4kw system it's automatically fetching 5 k.w set", "where is the ... option or adding and removing panels like in a 3k.w structure set i can have 5 panels how do i rearrange it ... in the table we should have this na why you removed it (imp)"): **the ZAM kit has the 4 kW set** (it had the 3 and 5 kW sets only, so 4 kW of 580 W, 7 panels, went on the 5 kW set): in the app's kit, in settings saved before (settings version 10) and, read where the sets are listed (`K.setSizes`), in every plan made before, whose own kit is left as it is; 8 kW on ZAM is now two 4 kW sets joined, as on hot dip. **Add or remove panels** on a table's card: the Panels cell takes the whole width, says "Add or remove panels ›" and draws the places small as seen from the front (a panel dark, an empty place a ring); the chip is back as the first of the card's actions. In that mode the card says how a panel is moved (take it off, tap the + where it should go), and when the panels placed are not what the size needs, **Set the system size to N panels** makes them the system size in one tap. Solar, Structure names the sets of the steel ("Sets: 3 kW, 4 kW, 5 kW."). |
 | 6.6.1, build 116 | **His message of 9 Dec, 10:26** ("we should have separate page for shade analysis lets not squeeze the shade photo page"): page 10, Sun and shade, has its three plans of 21 December at full size again (420 tall, as before 6.6) with the numbers, the months and the note; page 11, **Annual shade analysis**, has the analysis alone (a larger chart, more rows for the objects); the Generation page of 6.6.0 is gone (12 pages, 11 without the approval page). **Design checks** that do not fit under the numbers go to the Notes and approval page, before the approval ("Design checks, continued" when some were printed on page 10), or to the end of the analysis page when the approval page is not in the PDF; with neither page, the heading counts what is printed ("Design checks, 1 of 4"). With the analysis Not shown, the PDF has no year at all (no line on page 1, no Days with shade row). |
@@ -221,8 +228,8 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 
 ## 5. The app, feature by feature
 
-Four tabs under the 3D view: **Build, Solar, Sun, Share**. A tap picks a block or table and its card
-replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every change is saved on the phone.
+Four tabs under the 3D view: **Build, Solar, Sun, Share** (6.8: a fifth, **Electrical**, before Share when the
+plan's Electrical layout is on). A tap picks a block or table and its card replaces the tray. Hold to lift and move. Undo and redo in the top bar. Every change is saved on the phone.
 
 **Sheets of options** (6.3.1): a sheet with several rows (Parapet, Chajja, Structure, Panel, the legs of a
 site-cut table) stays open under the number pad or list opened from one of its rows; Done or Back there
@@ -313,7 +320,8 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   size and address under it; with Arka the lead code and the sync as tags; the outputs as tiles (Design
   PDF, Video on the phone, Picture, Plan file; the Share tab is one tap away too, on purpose); **This plan**:
   Customer, Project details ("5 to fill" or "Filled", `RP.doc.detailsLeft`), Linked lead or Link to lead
-  (with its sync), Check list ("3 of 5 done"); then Make a copy and How to use; Delete this plan apart, red.
+  (with its sync), Check list ("3 of 5 done"), 6.8: **Electrical layout** (On or Off, `data-m="elec"`, a tap
+  switches it); then Make a copy and How to use; Delete this plan apart, red.
 - **Worked examples and the sample site are not saved** (6.3.2, `A.openTemp` in `app.js`; Bharat, 8 Dec:
   "if i open any worked example or sample plan it does not go to the list"). Opened from How to use
   ("Open this example") or Home's menu (Sample site), the plan is shown as **Worked example** or **Sample
@@ -612,6 +620,44 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   out in the background, in short slices, for the plan as it is (`A.year`, `A.yearNow` in `app.js`), and
   again after a change to the site or the panels. The worked example with the tower: no shade on 21
   December, the tower around noon from 10 Feb to 2 Apr and 10 Sep to 31 Oct.
+
+### Electrical (6.8, `elecui.js`, `engine/elec.js`)
+Optional on a plan (Bharat, 9 Dec 18:49: "keep this optional this electrical section", "we decide it according to use
+not by the computer ... we are the one who put this not the app"; 22:46: "first let me try and use this electrical
+tab"). The plan's menu, This plan, **Electrical layout** switches it on: the tab Electrical shows and opens; off again,
+the tab and the PDF page go and what was laid is kept (`plan.elec.on`). The app proposes no place and no route.
+- **The tray**: **Parts** as tiles (Inverter, Meter board, Earthing pit 1, 2, 3; under each "Not placed" or "G+1, wall
+  1, outside"); **Cables** as rows (DC cable "Table 1 to the DCDB · 2 runs", AC cable "ACDB to the meter board",
+  Earthing "Structure to earthing pit 1" and "Inverter to earthing pit 2", LA down conductor "Lightning arrester to
+  earthing pit 3"; one DC cable for each table of ours, the LA's when there is an LA), each with "Place its ends",
+  "Not laid", "Laying", "Check this cable" or "12.2 m · 32 m to order"; **Cable to order** (DC, AC, LA, Earthing,
+  Conduit); **See-through** and **Design PDF: Included / Not included** (laid for the team only).
+- **Placing a part**: a tap on a tile not placed (or **Move to another wall** on its card) asks for a tap: the
+  inverter and the meter board on a wall of any of our buildings, **Outside face** or **Inside face** (the inside of
+  that outer wall, on the floor tapped; See-through switches on); a pit on the ground. A wall part goes 1,500 above
+  the floor tapped (kept below the slab, or under the parapet's top on a parapet). Its card: **Model** (the inverter:
+  every model of App settings, Inverters, its kind and size; by default the make of App settings for the size of the
+  system), **Face**, **Floor** (G to the top storey), **Height above the floor**, **From the corner** (along that
+  wall), Move to another wall, Remove (Undo brings it back), and its cables with their state. The DCDB and the ACDB
+  hang beside the inverter, left and right as one faces it, 80 from it.
+- **Laying a cable**: a tap on a cable row not laid starts it (mode `elec`): its head says from where ("Starts on the
+  structure of Table 1"), each tap on the roof, a wall (the face chosen) or the ground adds a point (a tap on a panel
+  is the roof under it; on a parapet's top, the roof at its foot; on a parapet's inside face, inside), joined to the
+  one before (section 6, "6.8"); the head then says "2 points · 8.4 m so far", or in red why a tap cannot be joined
+  ("Below the roof: say how the cable gets inside (Through the wall, or a typed run)."). **Through the wall** (the
+  same place on the other face), **Typed run** (a length measured by tape for the next tap: the stairs, a conduit in
+  the wall, a false ceiling; dashed on the view), **Flip** (the other square way to the last point), **Undo point**;
+  a tap on the end part or **Finish at the DCDB** (or the meter board, the pit) joins the last point to it, if it
+  can. **Later** keeps what was laid ("Laying"). A laid cable's card: Route, Cable to order (runs), its way in words
+  ("On the structure of Table 1, 4.0 m; across the roof of the house, 3.9 m; up the inside of wall 1, 0.9 m; over
+  the parapet of wall 1; down the outside of wall 1, 2.8 m; along the outside of wall 1, 0.4 m."), **Lay again**,
+  **Clear the route**.
+- **On the view**: the parts as boxes on their walls (the inverter to the size of its model, the boards white, the
+  meter board, the pits as covers on the ground); each cable a coloured tube along its runs (DC red, AC blue,
+  earthing green, LA copper), dashed where it runs behind a wall or under a roof, and a typed run dashed between its
+  ends; a cable not laid a thin grey dashed line from its start to its end; the points tapped while it is laid.
+  **See-through**: our buildings as glass, the neighbours fainter. Back ends the placing or the laying.
+- Project details says, over the cable lengths, that page 2 takes them from the layout when they are left empty.
 
 ### Share
 - **Design PDF** (5.2): the design document, section 7. Preview of every page, then Share PDF. With the
@@ -1011,12 +1057,45 @@ model's own `look`, else `K.LOOKS` by its id, else silver, clear glass, TOPCon; 
 22). The gate: `KINDS.gate` (`wall: true`, `leaves` 2 or 1), on a wall like a balcony, taking no space (`PL.soft`)
 and no shade (`casters` skips it).
 
+### 6.8: the Electrical layout, laid by hand (`elec.js`)
+`plan.elec = { on, show, inverter: { type, id }, parts: [{ id, kind, for, at }], cables: [{ id, pts, laid }] }`
+(`EL.make()`: the five parts, none placed). The cables are not stored as a list of what exists: `EL.cablesOf(E, res)`
+makes the ones the plan asks for (`dc:<table>`, `ac`, `e:structure` from Table 1, `e:inverter`, `la:<la>`), each with
+what was laid of it (`pts`, `laid`), so a new table brings its DC cable and a table gone takes it away (its record
+stays in the plan). A **point** is on a surface: a wall face `{ on, wall, side, s, z }` (s along the wall from its
+first corner, z above the ground; on the parapet's inside face when z is above the roof), a top `{ on, at }`, the
+ground `{ on: 'ground', at }`; on a point, how the run to it is made: `thru`, `typed` (mm), `flip`, `straight`.
+`EL.pointOf(W, hit, side)` turns a tap into a point (the nearest wall of the block hit; the parapet's top to the roof
+at its foot, 80 in; its inside face to `in`). `EL.faces` gives the faces (`xyz`, a wall's thickness: 230 below the
+roof, the parapet's own above it, `floorOf`: G, G+n or the roof, and the height above that floor).
+**Joins** (`EL.joiner(W, plan, S).join(p, q)`, after `docs/prototypes/lay.js`, for every building): roof to roof on
+one block, square, round the solid things on it (`flip` the other way); roof to its own wall: square to the wall's
+foot, then up its inside face, or up, over the parapet and down the outside to the point; roof to the wall of a thing
+standing on it (a mumty): to that wall's foot and up or down; on one face of one wall: up or down first, then level
+(`flip`: level first); to another wall of the same block on the same face: level round the corners the shorter way,
+then up or down; a wall outside to the ground: down to the ground, then straight; ground to ground straight; `thru`:
+the same place on the other face (the wall's thickness and 60); `typed`: as measured. Anything else is `{ need }` in
+words (one building to another, a roof to inside below it, a roof to the ground, one face to the other without
+Through the wall): nothing is guessed. `J.cable(points, rise)`: the legs `{ from, to, kind, len, at }` (kinds roof,
+wall-in, wall-out, over, thru, ground, typed) and the length.
+**Ends**: a part's ports (`EL.ports`: the DCDB and the ACDB beside the inverter, 80 from it, their bottoms; the
+inverter's bottom for its earthing; the meter board's bottom; a pit's place); a table's (`EL.fromTable`): the foot of
+the back column of the end frame nearer the cable's other end, with the run on the structure (`rise`, DC only: along
+the top purlin from its middle, down the rafter and the column; not drawn); an LA's: the same column for one on a
+purlin (from its foot down the structure), the pillar's foot for one on a pillar (its height). `EL.resolve(plan, W,
+res, S)` (in `report.evaluate`, as `res.elec`, only when on): the parts where they are (`xyz`, `where`, `ports`), each
+cable with its state (`wait`: an end not placed; `open`: not laid; `laying`; `need`; `laid`), its legs, route `L`,
+`rise`, `order` (`EL.order(mm, runs)` = runs × ceil(m × 1.1 + 2)) and way in words (`EL.wayText`: runs merged by kind,
+under 100 mm left out, "wall 1" for the house and "wall 1 of the mumty" for others), the totals (route and order of
+DC, AC, earthing, LA; conduit: the DC and AC routes off the structure, + 10%), `inv` (the model, `EL.modelOf`: the one
+chosen, else App settings' make for the kWp, `EQ.pick` with DC to AC up to 1.25), `size`, `placed`, `laid`, `J`.
+
 ## 7. The design document (`www/js/doc.js`)
 
 Modelled on SolarSquare's 3D design document in what it shows, in our own design. A4 upright, 11 pages
 (10 when the approval page is left out or made a separate PDF); 6.6.1: 12 (11) with the annual shade
 analysis on a page of its own after the shade page (6.6.0 had it on the shade page and a Generation page
-after it):
+after it); 6.8: 13 (12) with the Electrical layout:
 
 1. **Design summary**: 3D picture, customer, address, the ST Green ID (6.0: the lead code; else as typed), date, Prepared by
    (the plan's executive), six tiles (system size, panels, tilt and facing, sun score, units a year*, panel height;
@@ -1115,7 +1194,17 @@ after it):
     panels on any day of the year." (also page 1's line and the Sun tab), and the video's last card and the
     message "Only the lightning arrester's thin shadow line, 12:50 pm to 2:50 pm". Page 10's row Panels with
     shade on 21 December: "None; the lightning arrester's thin line crosses one panel".
-12. **Notes and approval**: the plan's notes, what the customer will arrange, (6.6.1) the design checks
+12. **Electrical layout** (6.8, `elecPage`; only when the plan's Electrical layout is on and Included): the house as
+    glass with every part and cable (a picture of its own, seen from outside the inverter's wall and framing the
+    house from the ground up with every part and run), the key (DC, AC, Earthing, LA; dashed: behind a wall, or a
+    run measured by tape), **Cables** (each with its route and the cable to order, or Not laid, and its way in
+    words), **Parts** (the inverter's make, model and size and where it hangs, with the DCDB and the ACDB; the
+    meter board; the pits), and "Positions and routes as decided at the site survey with the client. They are
+    confirmed on site before installation. Cable to order: the route plus 10% and 1 m at each end, for each run."
+    (`marks.elec`). With it in the PDF, page 2's Inverter Location ("G+1, wall 1 of the house, outside") and its
+    cable table (DC, AC, LA, Earthing, Conduit, the lengths to order) come from the layout unless typed in Project
+    details (a typed length comes first).
+13. **Notes and approval**: the plan's notes, what the customer will arrange, (6.6.1) the design checks
     that did not fit on page 10, and two plain boxes to sign with the name in bold under each, "Design done
     by" and "Client signature" (as on SolarSquare's site form). No names or credit printed in them.
 
@@ -1160,10 +1249,11 @@ the plans straight down (pages 3 and 10).
 |---|---|
 | `www/index.html`, `css/` | The one page and its styles (the Arka look: Inter, green `#2E7D32`, gold `#F9B233`). |
 | `www/img/` | `stg-logo.svg` (Home and every PDF page, unless App settings, Company holds another logo), `app-icon.png` (128 px, the PDF's credit). |
-| `www/js/engine/` | `units`, `geo`, `sun`, `kit`, `shapefit`, `plan` (blocks, kinds, trees, towers, settings), `solar` (tables, fit), `shade` (6.7: the shadow of a rod), `layout` (auto layout, `fitsHere`), `report` (evaluate, issues, message), `la` (6.7: the lightning arrester), `equip` (6.7: the inverters and their sizes). |
+| `www/js/engine/` | `units`, `geo`, `sun`, `kit`, `shapefit`, `plan` (blocks, kinds, trees, towers, settings), `solar` (tables, fit), `shade` (6.7: the shadow of a rod), `layout` (auto layout, `fitsHere`), `report` (evaluate, issues, message), `la` (6.7: the lightning arrester), `equip` (6.7: the inverters and their sizes), `elec` (6.8: the Electrical layout: points, joins, lengths, words). |
 | `www/js/scene.js`, `camera.js`, `views.js` | The 3D site (three.js in `vendor/`), the free camera (`CAM.frame`: a box or points fill the view exactly; `CAM.go`; the flat plan through `SC.setFlat`), the best view and the worker's place. 6.7 in `scene.js`: the sky (`makeSky`, `skyTo`), the panels by look (`panelTex`, `lookMats`), the steel by coating, the gate, the LA (`laBuild`) and its shadow line (`laShadow`, `laStrip`, `laQuad`). |
 | `www/js/app.js`, `edit.js` | State, undo, flow, settings and their migration; fingers on the view. |
 | `www/js/build.js`, `solarui.js`, `sunui.js`, `share.js` | The four tabs and the cards; App settings in parts (`share.js`). |
+| `www/js/elecui.js` | 6.8: the Electrical tab: the tray, placing a part, laying a cable (the mode `elec`), the cards of a part and of a cable, the switch of the plan's menu (`X.toggle`), See-through. In `scene.js`: `elecBuild` (the parts, the cables, dashed through walls) and `seeHouse`. |
 | `www/js/draw.js`, `kitui.js`, `doc.js`, `guide.js` | Draw; App settings for panels and kit (6.4.1: `columnPad` and `adjustText`, the column height adjustment's pad and value for App settings and the Structure sheet); the design document, Project details, the Company sheet with the logo, additional notes; the guide. |
 | `www/js/video.js`, `www/js/backup.js` | 6.2: the video of a plan (the shots, the words over the picture, the last card, the making screen, the Video sheet; 6.4: the music); the SuryaX folder (the copies, the first ask, restore). |
 | `www/audio/brand-new-beginning.mp3` | 6.4: the last 32 seconds of Brand New Beginning by Öman (Epidemic Sound, ST Green's subscription), from 1:52, 44,100 a second, 192 kbps: the music of the video. Not for any other use. |
@@ -1236,7 +1326,14 @@ wall, Tip above the roof, "Lightning arrester removed. Undo brings it back.", "O
 lightning arrester", Gate, Double gate, Single door gate, Type, Width, From the corner, Inverters, On-grid,
 Hybrid, "default Havells", Size to measure, "Look, as in the 3D view", Frame (Silver, Black), Between the cells
 (Clear glass, White backsheet, Black backsheet), Cells (TOPCon, HJT); not lightning rod, LA pole, earth rod (an
-earthing pit is another part, 6.8).
+earthing pit is another part, 6.8). 6.8: Electrical layout, Electrical (the tab), Parts, Inverter, DCDB, ACDB, Meter
+board, Earthing pit 1, Not placed, Place the inverter, Tap the wall where it hangs, Outside face, Inside face, Model,
+Face, Floor, Height above the floor, From the corner, Move to another wall, Remove, Cables, DC cable, AC cable,
+Earthing, LA down conductor, "Table 1 to the DCDB", "ACDB to the meter board", "2 runs", Place its ends, Not laid,
+Laying, Check this cable, Through the wall, Typed run, Flip, Undo point, Finish at the DCDB, Later, Route, Cable to
+order, Lay again, Clear the route, See-through, Included, Not included, "Down the outside of wall 1", "over the
+parapet of wall 1", "across the roof of the house", "Below the roof: say how the cable gets inside"; not wire, wiring
+path, route suggested, auto route, Send to the PDF.
 
 ## 10. Decisions
 
@@ -1818,17 +1915,42 @@ earthing pit is another part, 6.8).
 124. (6.7) The 3D look, step 1 (the sky, the reflections, true-colour tone mapping) changes the colours of every
     screen, the PDF and the video a little from 6.6.2; every video is made again once (`make` 4). Not tried on a
     real phone: a slow phone may draw a little slower (one sphere for the sky, one reflection picture made once).
+125. (6.8) **The cable to order**: the route + 10% + 1 m at each end, rounded up to a metre, for each run (DC two runs
+    for one string); conduit: the DC and AC routes off the structure + 10%, AC and DC apart. Claude's rule until his
+    ("yes ill tell you that later"). The inverter's size for a plan: the smallest model of the make whose AC size is
+    at least the panels' kWp over 1.25 (3.48 kWp on 3 kW; an assumption).
+126. (6.8) Sizes taken: the DCDB and the ACDB 220 × 300 × 110, 80 from the inverter on either side; the meter board
+    300 × 400 × 150; a pit's cover 300 square; an inverter of unknown size 330 × 330 × 180; every wall below the roof
+    230 thick; a cable 30 off a face. A wall part goes 1,500 above the floor tapped.
+127. (6.8) Where the cables start: a DC cable at the end of its table nearer the inverter, down the back column of
+    the end frame, with its run on the structure counted (along the top purlin from its middle, down the rafter and
+    the column) and not drawn; the structure's earthing from Table 1 only (other tables bonded to it, the bond not
+    counted); the LA's down conductor from its foot down the structure, or down its pillar. One DC cable a table (one
+    string a table): two strings on one table, or two tables on one string, are not modelled.
+128. (6.8) **Not in this build** (the second build of the Electrical layout, the paper's 2.11): Inside view (a storey
+    cut open from above), Wall view, a point on a wall inside that the model does not have, the duct as a way down
+    (a typed run meanwhile), Follow a cable, the video's shot, the checks (direct sun on an inverter outside, a cable
+    across a door or a keep free area, a wall a neighbour stands against), App settings' default for new plans, a line
+    in the message, moving a part by a finger (its card and Move do it). Inside, today: a part or a point on the
+    inside face of an outer wall (Face Inside, Inside face), seen through See-through.
+129. (6.8) Arka keeps the summary as it comes (the fake Arka of the tests does): the six new keys reach Arka; its lead
+    page does not show them (a change in Arka, when wanted). A build before 6.8 keeps `plan.elec` and shows nothing of
+    it; its page 2 prints only the typed lengths.
+130. (6.8) Not tried on a real phone: a tap on a wall needs the wall in view (from in front for the outside face);
+    See-through's look; the time to lay five cables (estimated 3 to 5 minutes in the paper, not timed).
 
 ## 12. Not built yet, in the order planned
 
-**Next: 6.8.0, the Electrical layout laid by hand** (his word of 9 Dec, 22:46: "first let me try and use this
-electrical tab"; proposal B below, the paper's section 2): the switch on the plan, the fifth tab, the parts placed
-by hand (the inverter of App settings, Inverters, with its size; its boards; the meter board; the earthing pits;
-the LA of 6.7 with its down conductor), the cables laid by taps and joined along the building, Inside view,
-See-through, Wall view, the lengths (the cable to order by a rule he gives later: until then Claude's, open
-point 103), the PDF page, page 2's cable table, the video's shot, the summary for Arka.
+**Next: his test of 6.8.0 on the phone** (section 4, section 5 "Electrical"): the plan's menu, Electrical layout
+On; the inverter, the meter board and the pits placed by a tap; a cable laid by taps (over the parapet, down a wall,
+Through the wall, a typed run, Finish); See-through; the PDF page and page 2. To tell: his cable rule (open point
+125), the sizes taken (126), what is missing first in the second build (128).
 
-**Then: his test of 6.7.0 on the phone** (section 4): the LA (its tile and card, Mounting, Height 1, 2 or 3 m,
+**Then: 6.9.0, the Electrical layout's second build** (open point 128): Inside view, Wall view, points inside on a
+wall the model does not have, the duct, Follow a cable, the video's shot, the checks, the default for new plans, the
+message, his cable rule.
+
+**And: his test of 6.7.0 on the phone** (section 4): the LA (its tile and card, Mounting, Height 1, 2 or 3 m,
 Move to another purlin end, a slide to another table, on a pillar, its shadow line in the Sun tab at about 1:30 pm,
 "Lightning arrester" in the annual analysis, page 9's row); the gate (Build, Add, House); the sky, the panels and the
 steel in their colours; App settings, Inverters and Panel models, Look. To tell: which end and which LA (open
@@ -1836,7 +1958,7 @@ points 113 to 115), the default inverters (123).
 
 **Proposed on 9 Dec (14:01, 18:49, 19:14), waiting for his answers** (`docs/outline-electrical-solution.md`; the
 pictures on the design canvas, page "Outline and Electrical, 9 Dec"; of these, 6.7.0 built the LA, the gate and
-the 3D look's step 1, and B is next):
+the 3D look's step 1, and 6.8.0 the first build of B):
 
 - **A. Roof outline** (one build). New plan takes the compass reading first (degrees typed, the phone's
   compass, or eight chips), then the floors, then the roof outline (Rectangle, Other shape, Map picture). One
@@ -1847,7 +1969,8 @@ the 3D look's step 1, and B is next):
   again or to say a corner is not square (then one diagonal). New: `www/js/outline.js`, `fromStroke` and
   `ortho` in `engine/shapefit.js`; gone: `draw.js`, the shape mode. The plan's data does not change. Of the
   sketch he said (18:49) "i still didn't get it but yeah okay i'll try it": it is tried best in a build.
-- **B. Electrical layout, laid by hand** (two builds; the paper's section 2). Optional: a switch on the plan
+- **B. Electrical layout, laid by hand** (two builds; the paper's section 2; the first built as 6.8.0, the second
+  next). Optional: a switch on the plan
   (its menu, This plan), off by default; off, there is no tab, no PDF page, no video shot. The person places
   every part (the inverter with its boards on any wall face, outside or inside on any floor; the meter board;
   the earthing pits; the lightning arrester on the structure, on the end of a purlin, or on its own pillar)
@@ -1893,7 +2016,8 @@ another, the question before a new layout, a slide against a wall and onto a top
 Add table by the sunniest free place, not the biggest (open point 88), asked on 9 Dec.
 
 **The cable route and the inverter position** on the model (he named it for 6.7 on 9 Dec, 04:10): proposal B
-above, laid by hand, built next as 6.8.0 (his word of 22:46); the Roof outline (A) after it, when he says.
+above, laid by hand, its first build in 6.8.0 (his word of 22:46), the second next; the Roof outline (A) after it,
+when he says.
 
 **Then: his test of 6.4.1 and 6.4.0 on the phone**: the heights (Solar, Structure: Column lengths, panel
 height; the table card; page 8 and page 9), the Column height adjustment in App settings and in a plan
@@ -2132,3 +2256,15 @@ SuryaX folder in 6.2. Nothing of that plan is left.
   materials (`std`: metalness over 0.3 or roughness under 0.5), so walls keep their colour.
 - (6.7) The default inverters are written as shown ('Havells', 'Deye'): `EQ.pick` and the tick in App settings
   compare in lower case.
+- (6.8) The tab bar was a grid of four columns: a fifth tab wrapped out of sight. It is now `grid-auto-flow: column`,
+  and a hidden tab needs `.tabs button[hidden]{display:none}` (the `display:flex` of `.tabs button` won over the
+  hidden attribute, so a test of `hidden` passed while the tab showed).
+- (6.8) The scene draws the Electrical layout only when asked (`o.elec`: the app's view and the PDF's own page):
+  the other pictures of the PDF and the video are built without it. The PDF's page builds the scene with `elec` and
+  `seeHouse`, takes its picture, and builds it again as the other pages have it.
+- (6.8) See-through swaps the materials of the building groups after they are built (`userData.mat0`); every build
+  makes them anew, so it is applied again by `sceneOpts` (`seeHouse`) on every rebuild.
+- (6.8) From a low view, a tap 1 m behind a parapet lands on the parapet: a tap on its top is the roof at its foot.
+  The finger flow aims at the roof 2.2 m in from the wall.
+- (6.8) The way in words leaves out runs under 100 mm (round a corner, up to the roof's edge), else "up the inside of
+  wall 1, 0.0 m" was printed.

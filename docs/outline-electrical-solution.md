@@ -1,6 +1,12 @@
 # Roof outline, Electrical layout, the 3D look, the camera, and the UI check: solution of 9 Dec 2026
 
-**Status: proposed, not built.** Written for Bharat's messages of 9 Dec 2026.
+**Status: proposed on 9 Dec 2026; partly built.** Written for Bharat's messages of 9 Dec 2026. Built since, on his
+word of 9 Dec (22:46): the lightning arrester on a purlin end or a pillar, the gate, and the 3D look's step 1 in
+**6.7.0**; the **first build of section 2** (the switch, the tab, the parts, laying on the roof and on the wall faces,
+Through the wall, typed runs, the lengths, See-through, the PDF page, page 2, Arka's summary) in **6.8.0**
+(`www/js/engine/elec.js`, `www/js/elecui.js`; `CLAUDE.md`, section 5 "Electrical" and section 6 "6.8"). Still
+proposed: section 1 (the Roof outline), section 2's second build (Inside view, Wall view, the duct, Follow a cable, the
+video's shot, the checks), section 3's steps 2 and 3, section 4 (the camera).
 
 - 14:01: "the drawing on phone the outlining im just confused doing it can we build more robust system which is
   smarter for that", "i wanna put the degree of the house first coz he will draw on paper so he will have the

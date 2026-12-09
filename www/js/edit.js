@@ -63,7 +63,7 @@
     f.hit = hit;
     const sel = A.state.sel;
     f.onSel = !!(hit && sel && hit.kind === sel.kind && hit.id === sel.id);
-    if (hit && (hit.kind === 'block' || hit.kind === 'table' || hit.kind === 'la') && !f.onSel && A.state.mode !== 'panels' && A.state.mode !== 'shape' && A.state.mode !== 'la') {
+    if (hit && (hit.kind === 'block' || hit.kind === 'table' || hit.kind === 'la') && !f.onSel && A.state.mode !== 'panels' && A.state.mode !== 'shape' && A.state.mode !== 'la' && A.state.mode !== 'elec') {
       lpTimer = setTimeout(() => {
         // A phone busy for a moment (the shade counted again after a change) hands this timer over late,
         // with the finger's moves still waiting behind it: that is not a hold the person saw answered,
@@ -91,7 +91,7 @@
     if (f.role === 'drag') { dragMove(f); return; }
     if ((f.role === 'pending' || f.role === 'trace') && Math.hypot(p[0] - f.x0, p[1] - f.y0) > SLOP) {
       clearTimeout(lpTimer);
-      if (f.role === 'pending' && f.onSel && f.hit && (f.hit.kind === 'block' || f.hit.kind === 'table' || f.hit.kind === 'la') && A.state.mode !== 'panels' && A.state.mode !== 'la') { startMove(f, f.hit); dragMove(f); }
+      if (f.role === 'pending' && f.onSel && f.hit && (f.hit.kind === 'block' || f.hit.kind === 'table' || f.hit.kind === 'la') && A.state.mode !== 'panels' && A.state.mode !== 'la' && A.state.mode !== 'elec') { startMove(f, f.hit); dragMove(f); }
       else { f.role = 'cam'; CAM.down(f.id, f.x0, f.y0); CAM.move(f.id, p[0], p[1], e.timeStamp); }
     }
   }
@@ -128,6 +128,8 @@
       return;
     }
     if (st.mode === 'draw') { RP.draw.tap(f); return; }
+    // 6.8: placing a part or laying a cable of the Electrical layout
+    if (st.mode === 'elec') { RP.elecui.tap(hit, f); return; }
     if (st.mode === 'shape' || st.mode === 'la') return;
     if (!hit || hit.kind === 'ground' || hit.kind === 'picture') { A.select(null); return; }
     A.select({ kind: hit.kind, id: hit.id });

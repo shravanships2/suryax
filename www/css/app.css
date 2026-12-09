@@ -128,7 +128,8 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .btns .bt{flex:1 1 auto;min-width:96px;height:44px;font-size:15px;padding:0 10px}
 .kv .vv.dark{color:var(--ink);font-weight:500;white-space:normal;text-align:right;max-width:62%}
 
-.tabs{flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);height:calc(58px + var(--safe-b));padding-bottom:var(--safe-b);background:rgba(249,249,251,.97);border-top:1px solid rgba(0,0,0,.10)}
+.tabs{flex-shrink:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;height:calc(58px + var(--safe-b));padding-bottom:var(--safe-b);background:rgba(249,249,251,.97);border-top:1px solid rgba(0,0,0,.10)}
+.tabs button[hidden]{display:none}
 .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:#8E8E93}
 .tabs button.on{color:var(--tint);font-weight:600}
 
@@ -418,3 +419,8 @@ ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px
 .pmap i{display:block;width:11px;height:15px;border-radius:2.5px;box-shadow:inset 0 0 0 1.5px #C2C5CC}
 .pmap i.on{background:#27364F;box-shadow:none}
 
+/* 6.8: the Electrical tab */
+.kv .vv.r{color:var(--late);font-weight:600;white-space:normal;text-align:right;max-width:46%}
+.kv .vv.k{color:var(--ink2);white-space:normal;text-align:right;max-width:46%}
+.tray p.way{margin:6px 16px 8px;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.tray .row.tiles.sys.el .tile small{white-space:normal;line-height:1.2}

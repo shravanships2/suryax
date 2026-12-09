@@ -32,17 +32,19 @@
   const TYPES = { ongrid: 'On-grid', hybrid: 'Hybrid' };
 
   const byId = (id) => INVERTERS.find((x) => x.id === id) || null;
-  /* the model for a system of kw: of the brand asked (else the default brand), the smallest that carries it,
-     else the biggest of that brand */
+  /* the model for a system of kw (the panels' kWp): of the brand asked (else the default brand), the smallest
+     whose AC size is at least the panels' kWp over 1.25 (DC to AC up to 1.25: an assumption, open point 125), else
+     the biggest of that brand */
+  const DC_AC = 1.25;
   function pick(type, kw, make) {
     const t = TYPES[type] ? type : 'ongrid', mk = String(make || DEFAULT[t]).toLowerCase();
     const list = INVERTERS.filter((x) => x.type === t && x.make.toLowerCase() === mk).sort((a, b) => a.kw - b.kw);
     if (!list.length) return null;
-    return list.find((x) => x.kw >= (kw || 0) - 0.3) || list[list.length - 1];
+    return list.find((x) => x.kw >= (kw || 0) / DC_AC - 0.01) || list[list.length - 1];
   }
   const makes = (type) => [...new Set(INVERTERS.filter((x) => x.type === type).map((x) => x.make))];
   const sizeText = (x) => (x && x.W ? Math.round(x.W) + ' × ' + Math.round(x.H) + ' × ' + Math.round(x.D) + ' mm' : 'Size to measure');
 
-  RP.equip = { INVERTERS, DEFAULT, TYPES, byId, pick, makes, sizeText };
+  RP.equip = { INVERTERS, DEFAULT, TYPES, DC_AC, byId, pick, makes, sizeText };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.equip;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

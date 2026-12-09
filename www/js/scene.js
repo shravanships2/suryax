@@ -785,6 +785,8 @@
       world.add(grp);
     }
     laBuild(res, o);
+    elecBuild(res, o);
+    if (o.seeHouse) seeHouse(true, res.W);
     pickables = [];
     world.traverse((x) => { if (x.isMesh && x.userData && x.userData.kind) pickables.push(x); });
     thin = res.W.list.map(thinOf).filter(Boolean);
@@ -835,6 +837,92 @@
     SC.request();
   };
   SC.unshift = function () { for (const g of groups.values()) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); } if (laShade) laShade.visible = true; SC.request(); };
+
+  /* ---------- 6.8: the electrical layout, laid by hand ----------
+     The parts on their walls and the ground, each cable as a tube along its runs; where a run is behind a wall
+     or under a roof it shows as a dashed line through it (drawn again without the depth test), so nothing laid
+     is ever out of sight. A cable not laid yet is a thin dashed line from its start to its end. Drawn only for
+     the app's own view and the PDF's Electrical layout page (o.elec). */
+  const EL_COL = { dc: '#D32F2F', ac: '#1565C0', earth: '#2E7D32', la: '#B87A4B' };
+  function elecBuild(res, o) {
+    const old = groups.get('elec');
+    if (old) { clearGroup(old); groups.delete('elec'); }
+    const E = res.elec, X = RP.elec;
+    if (!E || !X || !(o && o.elec)) return;
+    const grp = new T.Group(), F = E.J.F;
+    const solid = (key, col) => mat('el-' + key, () => std(col, { roughness: 0.55, metalness: 0.05 }));
+    const dash = (key, col) => mat('el-dash-' + key, () => new T.LineDashedMaterial({ color: col, dashSize: 0.14, gapSize: 0.09, depthTest: false, transparent: true, opacity: 0.75 }));
+    const add = (m, id) => { if (!m) return; m.userData = id ? { kind: 'part', id } : {}; m.castShadow = false; m.receiveShadow = true; grp.add(m); return m; };
+    // a part on its wall: its back on the face, out from it by its depth
+    const onWall = (at, size, mt, id) => {
+      const w = res.W.by.get(at.on);
+      if (!w || at.wall == null) return;
+      const e = F.wall(w, at.wall), a = Math.atan2(e.u[1], e.u[0]);
+      const off = at.side === 'out' ? size[2] / 2 : -(F.thick(w, at.wall, at.z) + size[2] / 2);
+      const c = F.at(w, at.wall, at.s, off);
+      add(new T.Mesh(boxAt(c[0], c[1], at.z - size[1] / 2, size[0], size[2], size[1], a), mt), id);
+    };
+    for (const P of E.parts) {
+      if (!P.at || P.gone) continue;
+      if (P.kind === 'pit') {
+        const q = P.xyz;
+        add(new T.Mesh(boxAt(q[0], q[1], 0, X.PIT + 120, X.PIT + 120, 30, 0), solid('pit', '#9E9E9E')), P.id);
+        add(new T.Mesh(boxAt(q[0], q[1], 30, X.PIT, X.PIT, 12, 0), solid('pitlid', '#5D6B73')), P.id);
+      } else if (P.kind === 'meter') onWall(P.at, X.METER, solid('meter', '#ECEFF1'), P.id);
+      else {
+        onWall(P.at, E.size, solid('inv', '#B0BEC5'), P.id);
+        if (P.ports) { onWall(P.ports.dcdb, X.BOARD, solid('board', '#F5F5F5'), P.id); onWall(P.ports.acdb, X.BOARD, solid('board', '#F5F5F5'), P.id); }
+      }
+    }
+    // a run as a tube, and again as a dashed line seen through walls
+    const tube = (a, b, r, mt) => {
+      const A = V(a[0], a[1], a[2]), B = V(b[0], b[1], b[2]), d = B.clone().sub(A), L = d.length();
+      if (L < 0.004) return null;
+      const g = new T.CylinderGeometry(r, r, L, 8, 1, true);
+      g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()));
+      const m = A.add(B).multiplyScalar(0.5);
+      g.translate(m.x, m.y, m.z);
+      return new T.Mesh(g, mt);
+    };
+    const line = (pts, mt) => {
+      const g = new T.BufferGeometry().setFromPoints(pts.map((q) => V(q[0], q[1], q[2])));
+      const l = new T.Line(g, mt);
+      l.computeLineDistances();
+      l.renderOrder = 6;
+      grp.add(l);
+    };
+    for (const c of E.cables) {
+      const col = EL_COL[c.kind] || '#455A64';
+      if (c.legs && c.legs.length) {
+        const pts = [c.legs[0].from].concat(c.legs.map((g) => g.to));
+        for (const g of c.legs) if (g.kind !== 'typed') add(tube(g.from, g.to, 0.016, solid(c.kind, col)));
+        // a typed run is not on the model: a dashed line between its two ends
+        line(pts, dash(c.kind, col));
+        // the points the person tapped, while the cable is laid
+        if (c.state !== 'laid') for (const g of c.legs) { const s = new T.Mesh(new T.SphereGeometry(0.05, 12, 8), solid(c.kind, col)); s.position.copy(V(g.to[0], g.to[1], g.to[2])); add(s); }
+      } else if (c.ready && c.a && c.b && c.a.xyz && c.b.xyz) {
+        line([c.a.xyz, c.b.xyz], dash('open', '#78909C'));
+      }
+    }
+    groups.set('elec', grp);
+    world.add(grp);
+  }
+  /* 6.8: the buildings as glass (See-through), so the parts and the cables inside show */
+  function seeHouse(on, W) {
+    const glass = mat('see-glass', () => new T.MeshStandardMaterial({ color: '#CFD8DC', transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide, roughness: 0.4 }));
+    const faint = mat('see-faint', () => new T.MeshStandardMaterial({ color: '#CFD8DC', transparent: true, opacity: 0.07, depthWrite: false, side: T.DoubleSide, roughness: 0.4 }));
+    for (const [k, grp] of groups) {
+      if (!k.startsWith('b:')) continue;
+      // our buildings as glass, the neighbours fainter still
+      const w = W && W.by.get(k.slice(2)), mt = w && !w.own ? faint : glass;
+      grp.traverse((x) => {
+        if (!x.isMesh || !x.material) return;
+        if (on) { if (!x.userData.mat0) x.userData.mat0 = x.material; x.material = Array.isArray(x.material) ? x.material.map(() => mt) : mt; }
+        else if (x.userData.mat0) { x.material = x.userData.mat0; delete x.userData.mat0; }
+      });
+    }
+    SC.request();
+  }
 
   /* ---------- 6.7: the lightning arrester ---------- */
   let laShade = null, lastRes = null, laCast = null;

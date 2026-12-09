@@ -872,6 +872,96 @@ async function build662(T) {
   ok('Solar, Structure: the sets of the steel are named', /^Sets: 3 kW, 4 kW, 5 kW\. Columns C 160/.test(sets), sets);
 }
 
+/* 6.8: the Electrical layout, laid by hand: switched on in the plan's menu, a tab of its own, the parts placed by a
+   tap on a wall or the ground, cables laid by taps and joined along the building, See-through, the PDF's page and
+   page 2's lengths, the summary for Arka; switched off again */
+async function build68(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
+  await T.open('demo=1'); await calm();
+  ok('off by default: no Electrical tab, no page in the PDF', await p.evaluate(() => document.querySelector('#tabs [data-tab="elec"]').hidden && !RP.doc.pageNames().includes('Electrical layout') && !RP.app.state.plan.elec));
+  await p.evaluate(() => RP.share.planMenu()); await wait(700);
+  const row = await p.locator('.sheet.in [data-m="elec"]').innerText().catch(() => '');
+  ok("the plan's menu, This plan: Electrical layout, Off", /Electrical layout[\s\S]*Off/.test(row), row);
+  await p.locator('.sheet.in [data-m="elec"]').click(); await wait(900); await calm();
+  let st = await p.evaluate(() => ({ tab: RP.app.state.tab, shown: !document.querySelector('#tabs [data-tab="elec"]').hidden, parts: [...document.querySelectorAll('#tray [data-part]')].map((x) => x.innerText.replace(/\s+/g, ' ')), cables: [...document.querySelectorAll('#tray [data-cable]')].map((x) => x.dataset.cable) }));
+  ok('on: the Electrical tab, five parts not placed, the cables of the plan', st.tab === 'elec' && st.shown && st.parts.length === 5 && st.parts.every((t) => /Not placed/.test(t)) && st.cables.includes('ac') && st.cables.some((c) => /^dc:/.test(c)) && st.cables.includes('la:la1'), st);
+  // the front wall in view, from in front of the house
+  const front = () => p.evaluate(() => { const H = RP.app.state.res.W.house; RP.cam.go(RP.cam.frame([H.bb[0], H.bb[1] - 7000, 0, H.bb[2], H.bb[1], H.top], { yaw: 0.15, pitch: 0.3, margin: 0.06 }), { now: true, keepOut: false }); });
+  const onWall = (s, z) => p.evaluate(([s, z]) => { const H = RP.app.state.res.W.house, a = H.poly[0], b = H.poly[1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [u[1], -u[0]], r = document.getElementById('view').getBoundingClientRect(), q = RP.scene.toScreen(a[0] + u[0] * s + n[0] * 10, a[1] + u[1] * s + n[1] * 10, z); return q ? [r.left + q[0], r.top + q[1]] : null; }, [s, z]);
+  await front(); await wait(500);
+  // the inverter on the outside of the front wall, on the first floor
+  await p.locator('#tray [data-part="inv"]').click(); await wait(500);
+  ok('a tap on a part not placed: Place the inverter, tap the wall', await p.evaluate(() => RP.app.state.mode === 'elec' && /Place the inverter/.test(document.querySelector('#tray .selhead').innerText)));
+  const W0 = await p.evaluate(() => { const H = RP.app.state.res.W.house, a = H.poly[0], b = H.poly[1]; return { L: Math.hypot(b[0] - a[0], b[1] - a[1]), top: H.top, fh: RP.app.state.res.elec.J.F.fhOf(H), floors: Math.round(H.top / RP.app.state.res.elec.J.F.fhOf(H)) }; });
+  let pt = await onWall(W0.L * 0.7, W0.fh + 1200);
+  await T.tap(pt[0], pt[1]); await wait(700); await calm();
+  let inv = await p.evaluate(() => { const P = RP.app.state.res.elec.parts.find((x) => x.id === 'inv'); return { at: P.at, where: P.where, sel: RP.app.state.sel, cells: [...document.querySelectorAll('#tray .cards .cd > small')].map((x) => x.innerText).join() }; });
+  ok('the inverter on wall 1, outside, G+1, 1,500 above the floor; its card', inv.at && inv.at.wall === 0 && inv.at.side === 'out' && /^Wall 1 of the house, outside, G\+1, 1,500 above the floor$/.test(inv.where) && inv.sel && inv.sel.kind === 'part' && inv.cells === 'Model,Face,Floor,Height above the floor,From the corner', inv);
+  // the meter board low on the same wall, near its first corner; earthing pit 2 on the ground in front
+  await p.evaluate(() => RP.app.select(null)); await wait(300);
+  await p.locator('#tray [data-part="meter"]').click(); await wait(400);
+  pt = await onWall(W0.L * 0.15, 1300);
+  await T.tap(pt[0], pt[1]); await wait(600); await calm();
+  await p.evaluate(() => RP.app.select(null)); await wait(300);
+  await p.locator('#tray [data-part="pit2"]').click(); await wait(400);
+  pt = await p.evaluate(() => { const H = RP.app.state.res.W.house, r = document.getElementById('view').getBoundingClientRect(), q = RP.scene.toScreen((H.bb[0] + H.bb[2]) * 0.6, H.bb[1] - 1800, 0); return [r.left + q[0], r.top + q[1]]; });
+  await T.tap(pt[0], pt[1]); await wait(600); await calm();
+  st = await p.evaluate(() => RP.app.state.res.elec.parts.filter((x) => x.at).map((x) => x.id + ':' + (x.at.on === 'ground' ? 'ground' : 'wall' + x.at.wall)));
+  ok('the meter board on wall 1, earthing pit 2 on the ground', st.includes('meter:wall0') && st.includes('pit2:ground'), st);
+  // the AC cable: down the wall and along it, in one tap of Finish
+  await p.evaluate(() => RP.app.select(null)); await wait(300);
+  await p.locator('#tray [data-cable="ac"]').click(); await wait(500);
+  await p.locator('#tray [data-act="finish"]').click(); await wait(600); await calm();
+  let ac = await p.evaluate(() => { const c = RP.app.state.res.elec.cables.find((x) => x.id === 'ac'); return { state: c.state, kinds: (c.legs || []).map((g) => g.kind), L: c.L, order: c.order, way: (document.querySelector('#tray p.way') || {}).innerText, sel: RP.app.state.sel }; });
+  ok('the AC cable laid: down and along the outside of wall 1, its way in words, the cable to order', ac.state === 'laid' && ac.kinds.every((k) => k === 'wall-out') && ac.order >= Math.ceil(ac.L / 1000 * 1.1 + 2) && /^Down the outside of wall 1, \d+\.\d m; along the outside of wall 1/.test(ac.way) && ac.sel.kind === 'cable', ac);
+  // the inverter's earthing: down the wall, across the ground to pit 2
+  await p.evaluate(() => RP.app.select(null)); await wait(300);
+  await p.locator('#tray [data-cable="e:inverter"]').click(); await wait(500);
+  await p.locator('#tray [data-act="finish"]').click(); await wait(600); await calm();
+  ok("the inverter's earthing laid: down the wall, across the ground", await p.evaluate(() => { const c = RP.app.state.res.elec.cables.find((x) => x.id === 'e:inverter'); return c.state === 'laid' && c.legs.map((g) => g.kind).join() === 'wall-out,ground'; }));
+  // the DC cable: a tap on the roof, a tap on the outside of the wall above the inverter, then a tap on the inverter
+  await p.evaluate(() => RP.app.select(null)); await wait(300);
+  const dcId = await p.evaluate(() => RP.app.state.res.elec.cables.find((x) => x.kind === 'dc').id);
+  await p.locator('#tray [data-cable="' + dcId + '"]').click(); await wait(500);
+  await p.evaluate(() => { const H = RP.app.state.res.W.house; RP.cam.go(RP.cam.frame([H.bb[0], H.bb[1] - 3000, 0, H.bb[2], H.bb[3], H.top + 1500], { yaw: 0.15, pitch: 0.85, margin: 0.06 }), { now: true, keepOut: false }); }); await wait(600);
+  pt = await p.evaluate((L) => { const H = RP.app.state.res.W.house, a = H.poly[0], b = H.poly[1], u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-u[1], u[0]], r = document.getElementById('view').getBoundingClientRect(), q = RP.scene.toScreen(a[0] + u[0] * L * 0.7 + n[0] * 2200, a[1] + u[1] * L * 0.7 + n[1] * 2200, H.top); return [r.left + q[0], r.top + q[1]]; }, W0.L);
+  await T.tap(pt[0], pt[1]); await wait(600); await calm();
+  await front(); await wait(500);
+  pt = await onWall(W0.L * 0.7, W0.top - 400);
+  await T.tap(pt[0], pt[1]); await wait(600); await calm();
+  const dcPts = await p.evaluate((id) => RP.app.state.res.elec.cables.find((x) => x.id === id).pts.map((q) => (q.wall == null ? 'roof' : 'wall' + q.wall + q.side)), dcId);
+  ok('two taps: a point on the roof, a point on the outside of wall 1', dcPts.join() === 'roof,wall0out', dcPts);
+  pt = await p.evaluate(() => { const E = RP.app.state.res.elec, P = E.parts.find((x) => x.id === 'inv'), r = document.getElementById('view').getBoundingClientRect(), q = RP.scene.toScreen(P.xyz[0], P.xyz[1] - 90, P.xyz[2]); return [r.left + q[0], r.top + q[1]]; });
+  await T.tap(pt[0], pt[1]); await wait(700); await calm();
+  let dc = await p.evaluate((id) => { const c = RP.app.state.res.elec.cables.find((x) => x.id === id); return { state: c.state, kinds: [...new Set((c.legs || []).map((g) => g.kind))], rise: c.rise, order: c.order, L: c.L, way: c.way }; }, dcId);
+  ok('a tap on the inverter finishes the DC cable: on the structure, across the roof, over the parapet, down the outside; 2 runs', dc.state === 'laid' && dc.rise > 2000 && dc.kinds.includes('roof') && dc.kinds.includes('over') && dc.kinds.includes('wall-out') && dc.order === 2 * Math.ceil(dc.L / 1000 * 1.1 + 2) && /^On the structure of Table 1/.test(dc.way), dc);
+  // the totals to order, See-through
+  await p.evaluate(() => RP.app.select(null)); await wait(400);
+  const tot = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#tray [data-total]')].map((x) => [x.dataset.total, x.innerText])));
+  ok('Cable to order: DC, AC and Earthing in metres; LA not laid', /^\d+ m$/.test(tot.dc) && /^\d+ m$/.test(tot.ac) && /^\d+ m$/.test(tot.earth) && tot.la === 'Not laid', tot);
+  await p.locator('#tray [data-act="see"]').click(); await wait(500);
+  ok('See-through: the house as glass', await p.evaluate(() => RP.app.state.seeHouse === true));
+  // laying a cable the app will not guess: from the roof to inside below it
+  await p.locator('#tray [data-cable="la:la1"]').click(); await wait(400);
+  const need = await p.evaluate(() => { const E = RP.app.state.res.elec; return E.J.join({ on: RP.app.state.res.W.house.id, at: [1000, 3000] }, { on: RP.app.state.res.W.house.id, wall: 1, side: 'in', s: 2000, z: 1500 }).need; });
+  ok('no guess: from the roof to a point inside below it the app asks how the cable gets in', /Below the roof: say how the cable gets inside/.test(need || ''), need);
+  await p.evaluate(() => RP.elecui.stop()); await wait(300);
+  // the design PDF: a page Electrical layout before Notes and approval, page 2's lengths and inverter location
+  const names = await p.evaluate(() => RP.doc.pageNames());
+  ok('the PDF: Electrical layout before Notes and approval', names.indexOf('Electrical layout') === names.length - 2 && names[names.length - 1] === 'Notes and approval', names);
+  const sm = await p.evaluate(() => RP.doc.summary(RP.app.state.plan, RP.app.state.res));
+  ok("Arka's summary: the inverter's place and the lengths to order", sm.inverter_location === 'G+1, wall 1 of the house, outside' && sm.dc_m > 0 && sm.ac_m > 0 && sm.earth_m > 0, sm);
+  const pages = await p.evaluate(() => RP.doc.build().then((list) => list.map((q) => ({ t: q.title, m: q.marks.elec || null }))));
+  const ep = pages.find((q) => q.t === 'Electrical layout');
+  ok('the page Electrical layout is drawn with every cable, three laid', ep && ep.m && ep.m.laid === 3 && ep.m.shown === ep.m.cables, ep);
+  // off again: no tab, no page; what was laid is kept
+  await p.evaluate(() => RP.share.planMenu()); await wait(600);
+  await p.locator('.sheet.in [data-m="elec"]').click(); await wait(700); await calm();
+  st = await p.evaluate(() => ({ hidden: document.querySelector('#tabs [data-tab="elec"]').hidden, tab: RP.app.state.tab, page: RP.doc.pageNames().includes('Electrical layout'), kept: RP.app.state.plan.elec && RP.app.state.plan.elec.cables.filter((c) => c.laid).length }));
+  ok('off again: no tab, no page; what was laid is kept', st.hidden && st.tab !== 'elec' && !st.page && st.kept === 3, st);
+}
+
 async function build67(T) {
   const { p, wait } = T;
   const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
@@ -1796,7 +1886,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka], ['phone', phone]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');

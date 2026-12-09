@@ -354,9 +354,12 @@
      or a length of nothing; a detail nobody typed says so. */
   function details(ctx, x) {
     const { p, res } = x, d = docOf(p), co = company(), w = PW - 2 * MX, n = (v) => (v ? U.num(v) : '0');
+    // 6.8: with the Electrical layout in this PDF, the inverter's place and the lengths to order come from it,
+    // unless they were typed in Project details
+    const el = elecIn(res), len = (typed, k) => (+typed ? typed : el && el.totals[k].order ? el.totals[k].order : 0);
     let y = boxTable(ctx, MX, TOP + 24, w, [
       ['Client Name', p.site.customer], ['ST Green Id', projectId(p)], ['Project Capacity', kwText(res.kwp) + ' kWp'],
-      ['Structure Type', structureText(p, res)], ['Inverter Location', d.inverter], ['Payment Type', d.payment],
+      ['Structure Type', structureText(p, res)], ['Inverter Location', d.inverter || (el ? D.inverterAt(res) : '')], ['Payment Type', d.payment],
       ['Excess Cable Consumption', d.excess], ['Overhang Possibility', overhangText(res, 'Not Overhang')], ['Offering Type', d.offering],
     ]);
     y = boxTable(ctx, MX, y + 46, w, [
@@ -370,7 +373,7 @@
       points.forEach((t, i) => { text(ctx, i + 1 + '.', MX + 24, y, { px: 22 }); y = wrap(ctx, t, MX + 58, y, w - 64, 32, { px: 22 }) + 8; });
       y -= 40;
     }
-    y = boxGrid(ctx, MX + 20, y + 96, w - 40, ['DC', 'AC', 'LA', 'Earthing', 'Conduit'], [d.dc, d.ac, d.la, d.earth, d.conduit].map(n));
+    y = boxGrid(ctx, MX + 20, y + 96, w - 40, ['DC', 'AC', 'LA', 'Earthing', 'Conduit'], [len(d.dc, 'dc'), len(d.ac, 'ac'), len(d.la, 'la'), len(d.earth, 'earth'), len(d.conduit, 'conduit')].map(n));
     // the Notes and approval page not in this PDF: the project's notes are printed here, never lost
     if (approval() === 'last') return;
     for (const [title, s] of [['Notes', [p.site.notes, d.notes].filter((t) => t && t.trim()).join('\n')], ['Before installation, the customer will arrange', d.must]]) {
@@ -983,13 +986,71 @@
     });
   }
 
+  /* ---------- 6.8: the Electrical layout ---------- */
+  const elecIn = (res) => (res && res.elec && res.elec.show ? res.elec : null);
+  /* where the inverter hangs, for page 2: "G+1, wall 1 of the house, outside" */
+  D.inverterAt = function (res) {
+    const E = res && res.elec, P = E && E.parts.find((q) => q.kind === 'inverter');
+    if (!P || !P.at || P.gone) return '';
+    if (P.at.on === 'ground') return 'On the ground';
+    const w = res.W.by.get(P.at.on);
+    if (!w || P.at.wall == null) return 'On the roof';
+    const f = E.J.floorOf(w, P.at.z);
+    return (f.n < 0 ? 'Terrace' : f.word) + ', wall ' + (P.at.wall + 1) + ' of ' + PL.theName(w.label) + ', ' + (P.at.side === 'in' ? 'inside' : 'outside');
+  };
+  const EL_KEY = [['DC', '#D32F2F'], ['AC', '#1565C0'], ['Earthing', '#2E7D32'], ['LA', '#B87A4B']];
+  /* The house as glass with every part and cable laid at the site survey; each cable's way in words with its route
+     and the cable to order; the parts and where they are; the line that they are confirmed on site. */
+  function elecPage(ctx, x) {
+    const { p, res } = x, E = res.elec, w = PW - 2 * MX;
+    if (!E) { caption(ctx, 'The Electrical layout is off for this plan.', TOP + 40); return; }
+    // the house from the ground up with every part and every run, seen from outside the wall of the inverter
+    const H = res.W.house, bx = [H.bb[0], H.bb[1], 0, H.bb[2], H.bb[3], H.top + 1500];
+    for (const q of E.parts.filter((P) => P.xyz).map((P) => P.xyz).concat(...E.cables.map((c) => (c.legs || []).map((g) => g.to)))) { bx[0] = Math.min(bx[0], q[0] - 600); bx[1] = Math.min(bx[1], q[1] - 600); bx[3] = Math.max(bx[3], q[0] + 600); bx[4] = Math.max(bx[4], q[1] + 600); }
+    const iv = E.parts.find((P) => P.kind === 'inverter' && P.at && P.at.wall != null && !P.gone), iw = iv && res.W.by.get(iv.at.on);
+    const y0 = iw ? VW.yawTo((([a, b]) => [-a, -b])(E.J.F.wall(iw, iv.at.wall).out)) : null;
+    const hh = 640, asp = 1100 / hh, pose = VW.best(res, { aspect: asp, margin: 0.05, pitch: 0.58, box: bx, yaws: y0 == null ? undefined : [y0 + 0.55, y0 - 0.55, y0 + 0.9, y0 - 0.9, y0] });
+    SC.build(res, p, { elec: true, seeHouse: true });
+    try { picture(ctx, snap(1100, hh, () => pose), { x: MX, y: TOP, w, h: hh }); } finally { SC.build(res, p, { person: x.person }); }
+    let y = TOP + hh + 44, kx = MX;
+    for (const [t, c] of EL_KEY) { ctx.fillStyle = c; ctx.fillRect(kx, y - 15, 34, 8); kx += 44; kx += text(ctx, t, kx, y, { px: 19, c: C.ink2 }) + 28; }
+    text(ctx, 'Dashed: behind a wall, or a run measured by tape', kx, y, { px: 19, c: C.ink2 });
+    y += 58;
+    text(ctx, 'Cables', MX, y, { w: 700, px: 24, c: C.greenD });
+    y += 40;
+    let shown = 0;
+    for (const c of E.cables) {
+      if (y > BOT - 300) break;
+      const right = c.state === 'laid' ? 'Route ' + (Math.round(c.L / 100) / 10).toFixed(1) + ' m · to order ' + c.order + ' m' + (c.runs > 1 ? ' (' + c.runs + ' runs)' : '') : c.state === 'need' ? 'To be checked' : 'Not laid';
+      text(ctx, c.name + ' · ' + c.words, MX, y, { w: 700, px: 21 });
+      text(ctx, right, PW - MX, y, { px: 20, al: 'right', c: c.state === 'laid' ? C.ink : C.ink2 });
+      y = c.state === 'laid' ? wrap(ctx, c.way, MX, y + 32, w, 28, { px: 19, c: C.ink2 }) + 12 : y + 44;
+      shown++;
+    }
+    if (shown < E.cables.length) { wrap(ctx, 'And ' + (E.cables.length - shown) + ' more cables, in the app.', MX, y, w, 28, { px: 19, c: C.ink2 }); y += 40; }
+    // the parts
+    const inv = E.parts.find((q) => q.kind === 'inverter'), meter = E.parts.find((q) => q.kind === 'meter'), pits = E.parts.filter((q) => q.kind === 'pit' && q.at && !q.gone);
+    const lines = [];
+    if (inv && inv.at && !inv.gone) lines.push('Inverter' + (E.inv ? ': ' + E.inv.make + ' ' + E.inv.model + ', ' + RP.equip.sizeText(E.inv) : '') + '. ' + inv.where + '. The DCDB and the ACDB beside it.');
+    if (meter && meter.at && !meter.gone) lines.push('Meter board: ' + meter.where + '.');
+    if (pits.length) lines.push('Earthing pits: ' + pits.map((q) => q.id.replace('pit', '') + ' for the ' + RP.elec.PITS[q.for].toLowerCase()).join(', ') + '.');
+    if (lines.length && y < BOT - 160) {
+      text(ctx, 'Parts', MX, y + 18, { w: 700, px: 24, c: C.greenD });
+      y += 54;
+      for (const t of lines) { if (y > BOT - 90) break; y = wrap(ctx, t, MX, y, w, 28, { px: 19 }) + 6; }
+    }
+    wrap(ctx, 'Positions and routes as decided at the site survey with the client. They are confirmed on site before installation. Cable to order: the route plus 10% and 1 m at each end, for each run.', MX, Math.max(y + 24, BOT - 60), w, 27, { px: 18, c: C.ink2 });
+    marks.elec = { cables: E.cables.length, laid: E.laid, shown };
+  }
+
   const PAGES = [
     ['Design summary', cover], ['Project details', details], ['Top view', topView], ['3D views', isoViews], ['Roof dimensions', roofDims],
     ['Shadow objects', shadowObjects], ['Structure layout plan', structurePlan], ['Side view', sideViews],
-    ['Structure colour coding', colourCoding], ['Sun and shade', sunShade], ['Annual shade analysis', yearPage], ['Notes and approval', notesPage],
+    ['Structure colour coding', colourCoding], ['Sun and shade', sunShade], ['Annual shade analysis', yearPage], ['Electrical layout', elecPage], ['Notes and approval', notesPage],
   ];
   // 6.6.1: the annual shade analysis has a page of its own after the shade page, when App settings print it
-  const pagesFor = () => PAGES.filter((q) => (q[1] !== notesPage || approval() === 'last') && (q[1] !== yearPage || yearOn()));
+  // 6.8: the Electrical layout's page when it is on for this plan and included in the PDF
+  const pagesFor = () => PAGES.filter((q) => (q[1] !== notesPage || approval() === 'last') && (q[1] !== yearPage || yearOn()) && (q[1] !== elecPage || !!elecIn(A.state.res)));
   D.pageNames = () => pagesFor().map((q) => q[0]);
 
   /* Draws every page; onPage({ n, N, title, blob, url, marks }) as each is ready. Resolves to the
@@ -1197,6 +1258,8 @@
         two(inp('chCable', 'Extra cable cost', { num: true }), inp('chInverter', 'Inverter location charge', { num: true })),
         inp('chFee', 'Convenience fees', { num: true }),
         h('div', { class: 'lbl', text: 'Cable and conduit lengths (m)' }),
+        // 6.8: the Electrical layout gives them when it is in the PDF; a length typed here comes first
+        elecIn(A.state.res) ? h('p', { class: 'hint', data: { elecfill: 1 }, text: 'Left empty, page 2 takes them from the Electrical layout: ' + [['DC', 'dc'], ['AC', 'ac'], ['LA', 'la'], ['Earthing', 'earth'], ['Conduit', 'conduit']].map(([t, k]) => t + ' ' + (A.state.res.elec.totals[k].order ? A.state.res.elec.totals[k].order + ' m' : 'not laid')).join(', ') + '. Inverter location too, when empty.' }) : null,
         two(inp('dc', 'DC', { num: true }), inp('ac', 'AC', { num: true })),
         two(inp('la', 'LA', { num: true }), inp('earth', 'Earthing', { num: true })),
         inp('conduit', 'Conduit', { num: true }),
@@ -1247,6 +1310,8 @@
       fits: res.ours.every((g) => !!(g.fit && g.fit.ok)), overhang: over ? overhangText(res) : null,
       units: res.units != null ? Math.round(res.units / 10) * 10 : null, score: sh ? Math.round(sh.score * 100) : null,
       customer: p.site.customer || '', executive: p.site.executive || '',
+      // 6.8: from the Electrical layout, when it is on
+      ...(res.elec ? { inverter_location: D.inverterAt(res) || null, dc_m: res.elec.totals.dc.order || null, ac_m: res.elec.totals.ac.order || null, earth_m: res.elec.totals.earth.order || null, la_m: res.elec.totals.la.order || null, conduit_m: res.elec.totals.conduit.order || null } : {}),
     };
   };
   D.companySheet = function (after) {

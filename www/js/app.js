@@ -261,7 +261,7 @@
       try { const q = await RP.v4.convert(p, A.S); q.id = p.id; p = q; } catch (e) { toast('This old plan could not be read.'); return A.showHome(); }
     }
     PL.normalise(p, A.S);
-    state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false;
+    state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.seeHouse = false; state.el = null;
     state.screen = 'edit'; state.backAt = 0;
     // 6.3: the plan open now, so that it opens again if the phone closes the app while it is behind another
     if (!state.temp) RP.store.set('open.plan', p.id);
@@ -376,7 +376,7 @@
      in the Steel view a worker stands under the panels for scale */
   function sceneOpts(res) {
     // 6.5: Add or remove panels shows the empty places of all our tables (a panel goes from one to another)
-    return { see: state.steel, tint, showEmpty: state.mode === 'panels' && state.sel && state.sel.kind === 'table' ? RP.edit.panelTables() : null, zone: state.zone ? { extra: 3000 } : null, person: state.steel && res ? RP.views.personSpot(res, 'under') : null };
+    return { see: state.steel, elec: !!(res && res.elec), seeHouse: !!(state.seeHouse && res && res.elec), tint, showEmpty: state.mode === 'panels' && state.sel && state.sel.kind === 'table' ? RP.edit.panelTables() : null, zone: state.zone ? { extra: 3000 } : null, person: state.steel && res ? RP.views.personSpot(res, 'under') : null };
   }
   A.evaluate = function (o) {
     o = o || {};
@@ -385,7 +385,9 @@
     try { res = R.evaluate(state.plan, A.S); } catch (e) { console.log('ROOFAPP error evaluate ' + (e && e.stack)); return; }
     // the shade from before stays on show until it is counted again, if nothing moved
     state.res = res;
-    if (state.sel && ((state.sel.kind === 'block' && !res.W.by.has(state.sel.id)) || (state.sel.kind === 'table' && !res.tables.some((g) => g.id === state.sel.id)) || (state.sel.kind === 'la' && !(res.la || []).some((L) => L.id === state.sel.id && !L.none)))) { state.sel = null; state.mode = null; }
+    if (state.sel && ((state.sel.kind === 'block' && !res.W.by.has(state.sel.id)) || (state.sel.kind === 'table' && !res.tables.some((g) => g.id === state.sel.id)) || (state.sel.kind === 'la' && !(res.la || []).some((L) => L.id === state.sel.id && !L.none)) || (state.sel.kind === 'part' && !(res.elec && res.elec.parts.some((P) => P.id === state.sel.id && P.at && !P.gone))) || (state.sel.kind === 'cable' && !(res.elec && res.elec.cables.some((c) => c.id === state.sel.id))))) { state.sel = null; if (state.mode !== 'elec') state.mode = null; }
+    // 6.8: the Electrical layout switched off (Undo, the plan's menu) ends its placing or laying
+    if (state.mode === 'elec' && !res.elec) { state.mode = null; state.el = null; }
     CAM.setWorld(res.W);
     SC.build(res, state.plan, sceneOpts(res));
     A.sunNow();
@@ -508,7 +510,16 @@
   A.table = (id) => state.res && state.res.tables.find((g) => g.id === id);
   // 6.7: the lightning arrester, where it stands
   A.la = (id) => state.res && (state.res.la || []).find((L) => L.id === id && !L.none);
-  A.setTab = function (t) { state.tab = t; if (state.sel && t !== 'build' && state.sel.kind === 'block') state.sel = null; if (state.sel && t === 'build' && (state.sel.kind === 'table' || state.sel.kind === 'la')) state.sel = null; state.mode = state.mode === 'trace' ? 'trace' : null; A.redraw(); };
+  A.setTab = function (t) {
+    state.tab = t;
+    if (state.sel && t !== 'build' && state.sel.kind === 'block') state.sel = null;
+    if (state.sel && t === 'build' && (state.sel.kind === 'table' || state.sel.kind === 'la')) state.sel = null;
+    // 6.8: the parts and cables of the Electrical layout are picked in its own tab
+    if (state.sel && t !== 'elec' && (state.sel.kind === 'part' || state.sel.kind === 'cable')) state.sel = null;
+    if (state.mode === 'elec' && t !== 'elec') state.el = null;
+    state.mode = state.mode === 'trace' ? 'trace' : null;
+    A.redraw();
+  };
   A.setMode = function (m) { const was = state.mode; state.mode = m; if (was === 'panels' || m === 'panels') A.rebuild(); A.redraw(); };
 
   /* ---------- the screen ---------- */
@@ -548,7 +559,10 @@
     $('btnAdd').hidden = state.tab !== 'build' || !!state.sel || state.mode === 'trace';
     $('btnSteel').hidden = !(res && res.tables.some((g) => g.kg));
     $('btnSteel').classList.toggle('on', !!state.steel);
-    for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === state.tab);
+    // 6.8: the Electrical tab only when the plan's Electrical layout is on
+    const elecOn = !!(res && res.elec);
+    if (state.tab === 'elec' && !elecOn) state.tab = 'share';
+    for (const b of $('tabs').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.tab === state.tab); if (b.dataset.tab === 'elec') b.hidden = !elecOn; }
     renderTray();
     RP.edit.refresh();
   };
@@ -568,7 +582,10 @@
     else if (sel && sel.kind === 'block' && A.block(sel.id)) RP.build.card(t, A.block(sel.id));
     else if (sel && sel.kind === 'table' && A.table(sel.id)) RP.solarui.card(t, A.table(sel.id));
     else if (sel && sel.kind === 'la' && A.la(sel.id)) RP.solarui.laCard(t, A.la(sel.id));
+    else if (sel && sel.kind === 'part') RP.elecui.partCard(t, sel.id);
+    else if (sel && sel.kind === 'cable') RP.elecui.cableCard(t, sel.id);
     else if (state.tab === 'build') RP.build.tray(t);
+    else if (state.tab === 'elec') RP.elecui.tray(t);
     else if (state.tab === 'solar') RP.solarui.tray(t);
     else if (state.tab === 'sun') RP.sunui.tray(t);
     else RP.share.tray(t);
@@ -594,7 +611,7 @@
     if (RP.ui.back()) return true;
     if (RP.tools && RP.tools.back()) return true;
     if (state.screen === 'edit') {
-      if (state.mode) { if (state.mode === 'trace') RP.picture.endTrace(); else if (state.mode === 'draw') RP.draw.stop(); else A.setMode(null); return true; }
+      if (state.mode) { if (state.mode === 'trace') RP.picture.endTrace(); else if (state.mode === 'draw') RP.draw.stop(); else if (state.mode === 'elec') RP.elecui.stop(); else A.setMode(null); return true; }
       if (state.sel) { A.select(null); return true; }
       // 6.3: the plan is left on the second Back only. The phone's Back gesture is a swipe in from the edge
       // of the screen, easily made by mistake while the view is moved with a finger.
@@ -637,7 +654,7 @@
     CAM.onMove = () => { northArrow(); };
     SC.onRestore = () => { if (state.res) A.rebuild(); };
     const tabs = $('tabs');
-    for (const [key, label, ico] of [['build', 'Build', 'cube'], ['solar', 'Solar', 'panel'], ['sun', 'Sun', 'sun'], ['share', 'Share', 'share']]) {
+    for (const [key, label, ico] of [['build', 'Build', 'cube'], ['solar', 'Solar', 'panel'], ['sun', 'Sun', 'sun'], ['elec', 'Electrical', 'bolt'], ['share', 'Share', 'share']]) {
       tabs.appendChild(h('button', { data: { tab: key }, onclick: () => A.setTab(key) }, ic(ico, 24), label));
     }
   };

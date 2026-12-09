@@ -3,7 +3,7 @@
    the panels placed by themselves.   node --test test/blocks.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['units', 'geo', 'sun', 'kit', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report']) require('../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec']) require('../www/js/engine/' + f + '.js');
 const { units: U, geo: G, plan: PL, solar: SO, shade: SH, layout: LY, report: R } = globalThis.RP;
 const RP = globalThis.RP;
 // the older tests are about a structure cut on site (raised 6 x 8); the kit has its own tests below
@@ -1057,4 +1057,76 @@ test('6.7: the inverters with their sizes; the default of each kind; the smalles
   assert.equal(EQ.sizeText(EQ.byId('sungrow-3')), '320 × 225 × 120 mm');
   assert.equal(EQ.sizeText(EQ.byId('havells-5')), 'Size to measure');
   for (const x of EQ.INVERTERS) assert.ok(x.src && (x.W == null || (x.W > 200 && x.H > 200 && x.D > 100)), x.id);
+});
+
+test('6.8: the Electrical layout laid by hand: parts, cables joined along the building, lengths, words', () => {
+  const EL = RP.elec;
+  const plan = PL.newPlan(SK, { l: 9000, w: 12000, floors: 2, faces: 180 });
+  Object.assign(plan.solar, { watt: 580, target: { kw: 3 } });
+  const H = plan.blocks[0].id;
+  plan.tables.push(SO.makeTable(plan, H, [4500, 6000], 0, null, null, '2x3'));
+  // off: nothing
+  assert.equal(EL.resolve(plan, R.evaluate(plan, SK).W, R.evaluate(plan, SK), SK), null);
+  plan.elec = EL.make();
+  let res = R.evaluate(plan, SK), E = EL.resolve(plan, res.W, res, SK);
+  const tid = res.ours[0].id;
+  assert.deepEqual(E.cables.map((c) => c.id), ['dc:' + tid, 'ac', 'e:structure', 'e:inverter', 'la:la1']);
+  assert.ok(E.cables.every((c) => c.state === 'wait'), 'nothing placed: every cable waits for its ends');
+  assert.equal(E.inv.id, 'havells-3', '3.48 kWp on the 3 kW model of the default make (DC to AC up to 1.25)');
+  const P = (id) => plan.elec.parts.find((x) => x.id === id);
+  P('inv').at = { on: H, wall: 0, side: 'out', s: 6500, z: 4700 };
+  P('meter').at = { on: H, wall: 0, side: 'out', s: 1000, z: 1500 };
+  P('pit1').at = { on: 'ground', at: [2000, -1500] };
+  P('pit2').at = { on: 'ground', at: [6500, -1500] };
+  P('pit3').at = { on: 'ground', at: [8000, -1500] };
+  res = R.evaluate(plan, SK); E = EL.resolve(plan, res.W, res, SK);
+  assert.equal(E.placed, 5);
+  assert.equal(E.parts[0].where, 'Wall 1 of the house, outside, G+1, 1,500 above the floor');
+  assert.ok(E.cables.every((c) => c.state === 'open'), 'placed but not laid: open, no length guessed');
+  plan.elec.cables = [
+    { id: 'dc:' + tid, pts: [{ on: H, at: [6500, 3000] }, { on: H, wall: 0, side: 'out', s: 6500, z: 5200 }], laid: true },
+    { id: 'ac', pts: [], laid: true },
+    { id: 'e:inverter', pts: [], laid: true },
+  ];
+  res = R.evaluate(plan, SK); E = EL.resolve(plan, res.W, res, SK);
+  const dc = E.cables[0], ac = E.cables[1], ei = E.cables[3];
+  assert.equal(dc.state, 'laid'); assert.ok(dc.rise > 3000 && dc.rise < 5000, 'on the structure: along the top purlin, down the back column');
+  // every run of a rectangular house goes along one axis
+  for (const c of [dc, ac, ei]) for (const g of c.legs) {
+    const d = [0, 1, 2].filter((k) => Math.abs(g.to[k] - g.from[k]) > 1).length;
+    assert.ok(d <= 1, c.id + ' ' + g.kind + ' ' + JSON.stringify(g));
+  }
+  assert.deepEqual([...new Set(dc.legs.map((g) => g.kind))], ['roof', 'wall-in', 'over', 'wall-out']);
+  assert.equal(dc.order, EL.order(dc.L, 2)); assert.equal(dc.order, 2 * Math.ceil((dc.L / 1000) * 1.1 + 2));
+  assert.match(dc.way, /^On the structure of Table 1, \d+\.\d m; across the roof of the house, \d+\.\d m; over the roof edge at wall 1; down the outside of wall 1, \d+\.\d m/);
+  // the AC cable on the same wall: down, then along
+  assert.deepEqual(ac.legs.map((g) => g.kind), ['wall-out', 'wall-out']);
+  const acdb = E.parts[0].ports.ac, mt = E.parts[1].ports.ac;
+  near(ac.L, Math.abs(acdb.z - mt.z) + Math.abs(acdb.s - mt.s), 1);
+  // the inverter's earthing: down the wall, across the ground to the pit
+  assert.deepEqual(ei.legs.map((g) => g.kind), ['wall-out', 'ground']);
+  assert.equal(E.totals.conduit.route, dc.L - dc.rise + ac.L);
+  // through the wall, a typed run, and a join the app will not guess
+  const J = E.J, w0 = { on: H, wall: 0, side: 'out', s: 3000, z: 4000 };
+  const thru = J.join(w0, Object.assign({}, w0, { side: 'in', thru: true }));
+  assert.equal(thru[0].kind, 'thru'); near(J.cable([w0, Object.assign({}, w0, { side: 'in', thru: true })]).L, EL.WALL + 2 * EL.GAP, 1);
+  assert.equal(J.cable([w0, { on: H, wall: 2, side: 'in', s: 2000, z: 1500, typed: 12500 }]).L, 12500);
+  assert.match(J.join({ on: H, at: [3000, 3000] }, { on: H, wall: 1, side: 'in', s: 4000, z: 4000 }).need, /Below the roof/);
+  assert.match(J.join({ on: H, at: [3000, 3000] }, { on: 'ground', at: [0, -2000] }).need, /add a point on the outside of a wall/);
+  // a tap on the view: on a wall, or on the roof
+  const hw = EL.pointOf(res.W, { kind: 'block', id: H, p: [3000, -5, 2500], up: false }, 'out');
+  assert.deepEqual([hw.wall, hw.side, hw.s, hw.z], [0, 'out', 3000, 2500]);
+  const ht = EL.pointOf(res.W, { kind: 'block', id: H, p: [3000, 4000, res.W.house.top], up: true });
+  assert.deepEqual(ht, { on: H, at: [3000, 4000] });
+  // with a parapet: a tap on its top is the roof at its foot; a tap on its inside face is inside
+  plan.blocks[0].par = { h: 900, t: 150 };
+  const rp = R.evaluate(plan, SK), tp = EL.pointOf(rp.W, { kind: 'block', id: H, p: [3000, 60, rp.W.house.top + 900], up: true });
+  assert.deepEqual(tp, { on: H, at: [3000, 230] }, 'the foot of the parapet of wall 1, 80 in from its inside face');
+  const ip = EL.pointOf(rp.W, { kind: 'block', id: H, p: [3000, 150, rp.W.house.top + 500], up: false }, 'out');
+  assert.equal(ip.side, 'in'); assert.equal(ip.wall, 0);
+  delete plan.blocks[0].par;
+  // no LA, no LA cable
+  plan.la = [];
+  res = R.evaluate(plan, SK); E = EL.resolve(plan, res.W, res, SK);
+  assert.ok(!E.cables.some((c) => c.kind === 'la'));
 });
