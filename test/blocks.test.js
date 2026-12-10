@@ -3,12 +3,13 @@
    the panels placed by themselves.   node --test test/blocks.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['units', 'geo', 'sun', 'kit', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
 const { units: U, geo: G, plan: PL, solar: SO, shade: SH, layout: LY, report: R } = globalThis.RP;
 const RP = globalThis.RP;
 // the older tests are about a structure cut on site (raised 6 x 8); the kit has its own tests below
 const S = PL.mergeDeep(PL.SETTINGS, { structure: { kind: 'raised' } });
-const SK = PL.mergeDeep(PL.SETTINGS, {});
+// the kit's rules were written with the civil block of before 6.13.0, 300 × 300 × 300 (new plans now take 240 × 200 × 130)
+const SK = PL.mergeDeep(PL.SETTINGS, { structure: { civil: { l: 300, w: 300, h: 300 } } });
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, (msg || '') + ' ' + a + ' vs ' + b);
 
 test('lengths: the pad units to mm and back', () => {
@@ -1008,8 +1009,9 @@ test('6.6: the 2 kW set: one bay of the 4 kW set, offered only by a setting, alo
   }
   assert.ok(K.options(on, 'hdg', 1134, 5, null).every((o) => !o.tables.includes('2x2')), 'five panels do not fit it');
   // a plan made with it offered: 2 kW of 580 W, four panels on one 2 kW set
+  // 6.13.0: offered on the set of his hot dip type in App settings, Structures
   const S2 = PL.mergeDeep(PL.SETTINGS, {});
-  S2.kit = on;
+  RP.types.byId(S2, 'ask-150-hdg').sets['2x2'].offered = true;
   const p = PL.newPlan(S2, { l: 9000, w: 12000, floors: 2, faces: 180 });
   p.solar.target = { kw: 2 };
   await LY.place(p, S2, {});
@@ -1045,6 +1047,8 @@ test('6.6.2: the ZAM kit has the 4 kW set, in a plan made before too; no plan is
   // a ZAM plan made before 6.6.2, asked for 4 kW: the 4 kW set with 7 panels, one place empty
   const p = PL.newPlan(SK, { l: 9000, w: 14000, floors: 1, faces: 180 });
   Object.assign(p.solar, { L: 2278, W: 1134, T: 35, watt: 580, target: { kw: 4 } });
+  // a plan made before 6.13.0 keeps the kit of that day, with the two steels in it
+  p.solar.kit = PL.clone(K.KIT);
   p.solar.structure.set = 'zam'; p.solar.kit.sets.zam.sizes = ['2x3', '2x5'];
   const before = JSON.stringify(p.solar.kit);
   assert.deepEqual(SO.sizesOf(p), ['2x3', '2x4', '2x5']);
@@ -1071,7 +1075,7 @@ test('6.7: the lightning arrester: on a purlin end by default, its rod and its t
   assert.equal(L.on, 'purlin'); assert.equal(L.h, 1000); assert.equal(L.k, 3); assert.equal(L.side, -1);
   assert.equal(L.where, 'Table 1, top purlin, west end');    // a table facing south: its left end is to the west
   assert.equal(L.tip[2] - L.foot[2], 1000);
-  near(L.foot[2], L.top - SK.kit.frame.hat.h / 2 - LA.FOOT, 1, 'the rod foot 120 below the middle of the purlin');
+  near(L.foot[2], L.top - K.KIT.frame.hat.h / 2 - LA.FOOT, 1, 'the rod foot 120 below the middle of the purlin');
   // 45 mm out from the end of the purlin line, along the table
   const lu = g.local(L.foot);
   near(Math.abs(lu[0]), g.kg.line / 2 + LA.CLAMP, 1);
@@ -1412,4 +1416,139 @@ test('6.11: a sloped shed, the shade over a duct, things that keep their distanc
   assert.equal(sp.tables.filter((t) => t.ours !== false).length, 0);
   PL.clearPlan(sp, 'site');
   assert.equal(sp.blocks.length, 0); assert.equal(sp.tables.length, 0);
+});
+
+test('6.13.0: the profiles: codes as the invoices write them, read back; weights; what is wrong', () => {
+  const PF = RP.prof;
+  // ASK's drawing and invoices, as written there
+  assert.deepEqual(PF.parse('C-150x60x15x2mm'), { kind: 'lipc', d: { D: 150, B: 60, C: 15, t: 2 } });
+  assert.deepEqual(PF.parse('150x60x2', 'c'), { kind: 'c', d: { D: 150, B: 60, t: 2 } });
+  assert.deepEqual(PF.parse('C 160×60×2'), { kind: 'c', d: { D: 160, B: 60, t: 2 } });
+  assert.deepEqual(PF.parse('70HAT-40x20x06'), { kind: 'hat', d: { H: 70, A: 40, F: 20, L: 6 } });
+  assert.deepEqual(PF.parse('70HAT-40x20x06x0.6mm'), { kind: 'hat', d: { H: 70, A: 40, F: 20, L: 6, t: 0.6 } });
+  assert.deepEqual(PF.parse('A-32x32x3mm'), { kind: 'angle', d: { A: 32, B: 32, t: 3 } });
+  assert.deepEqual(PF.parseFlat('Flat-200x200x5mm'), { l: 200, w: 200, t: 5 });
+  assert.equal(PF.parse('two by four'), null, 'a code that does not read is not guessed');
+  // written back
+  const hat = { H: 70, A: 40, B: 56, F: 20, L: 6, lip: 'up', t: 0.9 };
+  assert.equal(PF.code('lipc', { D: 150, B: 60, C: 15, t: 2 }), 'C 150×60×15×2');
+  assert.equal(PF.code('c', { D: 160, B: 60, t: 2 }), 'C 160×60×2');
+  assert.equal(PF.code('hat', hat), 'Hat 70×40×20×6×0.9');
+  for (const [kind, d] of [['lipc', { D: 75, B: 40, C: 15, t: 1.6 }], ['hat', hat], ['angle', { A: 32, B: 32, t: 3 }], ['rhs', { H: 60, W: 40, t: 2.6 }]]) {
+    const back = PF.parse(PF.code(kind, d), kind);
+    for (const L of Object.keys(back.d)) assert.equal(back.d[L], d[L], kind + ' ' + L);
+  }
+  // kg a metre from the centre line with round bends: a little under the square-cornered figure
+  near(PF.kgm('lipc', { D: 150, B: 60, C: 15, t: 2 }), 4.48, 0.02);
+  near(PF.kgm('c', { D: 160, B: 60, t: 2 }), 4.28, 0.02);
+  near(PF.kgm('hat', hat), 1.59, 0.02);
+  near(PF.kgm('angle', { A: 32, B: 32, t: 3 }), 1.38, 0.02);
+  // the hat: the sides lean out from the top to the foot; its lips turn up from the flanges
+  const r = PF.rings('hat', hat)[0], xs = r.map((q) => q[0]), ys = r.map((q) => q[1]);
+  near(Math.max(...xs) - Math.min(...xs), 56 + 2 * 20, 0.01, 'across: the foot and the two flanges');
+  near(Math.max(...ys), 70, 0.01); near(Math.min(...ys), 0, 0.01);
+  const top = r.filter((q) => q[1] > 69.5).map((q) => q[0]);
+  assert.ok(Math.max(...top) - Math.min(...top) <= 40 + 0.01, 'the top no wider than 40');
+  assert.ok(PF.rings('hat', Object.assign({}, hat, { lip: 'down' }))[0].some((q) => q[1] < 0), 'lips turned down hang below the flanges');
+  // what is wrong is said, by its letter
+  assert.deepEqual(PF.problems('lipc', { D: 150, B: 60, C: 15, t: 2 }), []);
+  assert.equal(PF.problems('lipc', { D: 150, B: 20, C: 25, t: 2 })[0].L, 'C');
+  assert.equal(PF.problems('hat', Object.assign({}, hat, { B: 30 }))[0].L, 'B');
+  assert.equal(PF.problems('c', { D: 160, B: 60, t: 9 })[0].L, 't');
+  assert.equal(PF.problems('angle', { A: 32, t: 3 })[0].L, 'B');
+});
+
+test('6.13.0: structure types: his two filled in, the kit of ASK 150 Hot dip gives the numbers of before to the mm', async () => {
+  const T = RP.types, kit = T.toKit(T.ASK_HDG), zam = T.toKit(T.ASK_ZAM);
+  assert.equal(T.nameOf(T.ASK_HDG), 'ASK 150 Hot dip'); assert.equal(T.nameOf(T.ASK_ZAM), 'ASK 160 ZAM');
+  assert.equal(T.madeName(Object.assign(T.clone(T.ASK_HDG), { parts: Object.assign(T.clone(T.ASK_HDG.parts), { column: { kind: 'lipc', d: { D: 140, B: 60, C: 15, t: 2 }, coat: 'hdg' } }) })), 'ASK 140 Hot dip');
+  for (const t of T.DEFAULTS) assert.ok(T.ready(t), T.nameOf(t) + ' is Ready');
+  // every number of the engine as it was with the kit of 5 Dec
+  for (const key of ['2x2', '2x3', '2x4', '2x5']) for (const P of [{ L: 2278, W: 1134, T: 35 }, { L: 2384, W: 1303, T: 35 }]) for (const extra of [0, 300, -150]) {
+    const a = K.geom(K.KIT, key, P, { h: 300 }, extra), b = K.geom(kit, key, P, { h: 300 }, extra);
+    for (const k of Object.keys(a)) if (typeof a[k] === 'number') near(b[k], a[k], 1e-9, key + ' ' + k);
+    const ma = K.members(a), mb = K.members(b);
+    assert.equal(mb.length, ma.length);
+    ma.forEach((m, i) => { for (const j of [0, 1, 2]) { near(mb[i].a[j], m.a[j], 1e-9); near(mb[i].b[j], m.b[j], 1e-9); } });
+    assert.deepEqual(K.bom(kit, key, { panels: 8 }), K.bom(K.KIT, key, { panels: 8 }));
+  }
+  for (const [n, kw] of [[6, 3], [7, 4], [10, 6], [11, 6], [14, 8], [17, 10]]) assert.deepEqual(K.options(kit, 'hdg', 1134, n, kw, 6)[0].tables, K.options(K.KIT, 'hdg', 1134, n, kw, 6)[0].tables, kw + ' kW');
+  assert.deepEqual(K.setSizes(kit, 'hdg'), ['2x3', '2x4', '2x5'], 'the 2 kW set on trial is not offered');
+  // ASK 160 ZAM: the same frame and sets; its column 160 deep with no lip
+  assert.deepEqual(K.setSizes(zam, 'zam'), ['2x3', '2x4', '2x5']);
+  assert.equal(zam.frame.colW, 160); assert.equal(zam.parts.column.kind, 'c');
+  near(K.geom(zam, '2x4', { L: 2278, W: 1134, T: 35 }, { h: 300 }).lowEdge, K.geom(K.KIT, '2x4', { L: 2278, W: 1134, T: 35 }, { h: 300 }).lowEdge, 1e-9);
+  // settings kept before 6.13.0: the kit's numbers go into both types, the 2 kW set as it was offered
+  const old = PL.clone(K.KIT); old.frame.colBack = 2500; old.sets.hdg.sizes = ['2x2', '2x3', '2x4', '2x5'];
+  const two = T.fromKit(old);
+  assert.equal(two[0].frame.colBack, 2500); assert.equal(two[1].frame.colBack, 2500);
+  assert.ok(two[0].sets['2x2'].offered && two[0].sets['2x2'].trial); assert.ok(!two[1].sets['2x2']);
+  assert.deepEqual(T.fromKit(PL.clone(K.KIT)).map((t) => T.toKit(t)), T.DEFAULTS.map((t) => T.toKit(t)));
+  // 6.13.0 (Bharat, 22:40): the civil block of new plans 240 along the table, 200 front to back, 130 high
+  assert.deepEqual(PL.SETTINGS.structure.civil, { l: 240, w: 200, h: 130 });
+  assert.deepEqual(PL.newPlan(PL.SETTINGS, { l: 9000, w: 12000 }).solar.structure.civil, { l: 240, w: 200, h: 130 });
+  // new plans take the default type: its kit, its steel; old plans are read by their steel and not changed
+  const S = PL.mergeDeep(PL.SETTINGS, { typeId: 'ask-160-zam' }), p = PL.newPlan(S, { l: 9000, w: 12000 });
+  assert.equal(p.solar.kit.type.name, 'ASK 160 ZAM'); assert.equal(p.solar.structure.set, 'zam');
+  assert.equal(T.ofPlan(p, S).name, 'ASK 160 ZAM'); assert.ok(!T.ofPlan(p, S).changed);
+  const before = PL.newPlan(SK, { l: 9000, w: 12000 });
+  before.solar.kit = PL.clone(K.KIT); before.solar.structure.set = 'zam';
+  const canon = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((x) => [x, v[x]])) : v));
+  const json = canon(before);
+  PL.normalise(before, S);
+  assert.equal(canon(before), json, 'a plan made before 6.13.0 is not changed by being read');
+  assert.equal(T.ofPlan(before, S).name, 'ASK 160 ZAM'); assert.ok(T.ofPlan(before, S).old);
+  // a type changed in App settings: the plan keeps its copy and is told
+  const S2 = PL.mergeDeep(PL.SETTINGS, {}); T.byId(S2, 'ask-150-hdg').frame.colFront = 1500;
+  const q = PL.newPlan(SK, { l: 9000, w: 12000 });
+  assert.ok(T.ofPlan(q, S2).changed); assert.equal(q.solar.kit.frame.colFront, 1800);
+  // a type as a file, read on another phone: a free id and name
+  const back = T.fromFile(T.fileOf(T.ASK_HDG), S2);
+  assert.equal(back.id, 'ask-150-hdg-2'); assert.equal(T.nameOf(back), 'ASK 150 Hot dip (from file)');
+  assert.equal(T.fromFile('{"a":1}', S2), null);
+});
+
+test('6.13.0: checks, the foot on a pedestal, bracing kinds, the purlin holes of the 4 and 5 kW sets', () => {
+  const T = RP.types, P = { L: 2278, W: 1134, T: 35 };
+  // what fails is said and makes the type a Draft
+  const bad = T.clone(T.ASK_HDG); bad.parts.column.d.C = 70;
+  assert.equal(T.checks(bad).find((c) => c.id === 'parts').state, 'bad'); assert.ok(!T.ready(bad));
+  const short = T.clone(T.ASK_HDG); short.sets['2x4'].rear = 2000;
+  assert.equal(T.checks(short).find((c) => c.id === 'rear').state, 'bad');
+  const flat = T.clone(T.ASK_HDG); flat.frame.colBack = 1800;
+  assert.equal(T.checks(flat).find((c) => c.id === 'stands').state, 'bad');
+  // Bharat, 21:41: "anchored on the top of civil ... with correct height": a pedestal raises it all by the block
+  const kit = T.toKit(T.ASK_HDG), roof = K.geom(kit, '2x4', P, { h: 300 }, 0), ped = K.geom(kit, '2x4', P, { h: 300 }, 0, 'pedestal');
+  near(ped.lowEdge - roof.lowEdge, 300, 1e-9); near(ped.topEdge - roof.topEdge, 300, 1e-9); near(ped.base, 305, 1e-9);
+  const plate = K.members(ped).find((m) => m.type === 'plate'), block = K.members(ped).find((m) => m.type === 'block');
+  assert.deepEqual([plate.a[2], plate.b[2]], [300, 305]); assert.deepEqual([block.a[2], block.b[2]], [0, 300]);
+  near(K.geom(kit, '2x4', P, { h: 0 }, 0, 'pedestal').lowEdge, roof.lowEdge, 1e-9, 'no block, nothing raised');
+  // a type with a cross in each bay, and one without side bracing
+  const x = T.clone(T.ASK_HDG); x.build.rear = 'cross'; x.build.side = 'none';
+  const kx = T.toKit(x), bx = K.bom(kx, '2x4', { panels: 8 }), b0 = K.bom(kit, '2x4', { panels: 8 });
+  assert.deepEqual(bx.rear, { 2575: 4 }); assert.equal(bx.side, 0);
+  assert.equal(bx.m10, b0.m10 + 2 * 2 * 1 - 3 * 2 * 1);
+  const mx = K.members(K.geom(kx, '2x4', P, { h: 300 }, 0));
+  assert.equal(mx.filter((m) => m.type === 'rear').length, 4); assert.equal(mx.filter((m) => m.type === 'side').length, 0);
+  // the holes: on the 4 kW set the middle frame has a panel joint over it, so the lap of the two purlins carries the
+  // bolt holes of a panel on each side; on the 5 kW set a panel's middle is over it and the holes are past the lap,
+  // one side on each purlin (Bharat, 21:41)
+  const h4 = T.holesOf(T.ASK_HDG, '2x4'), h5 = T.holesOf(T.ASK_HDG, '2x5');
+  const inLap = (h) => h.panels.filter((u) => u >= h.laps[0][0] && u <= h.laps[0][1]);
+  assert.equal(inLap(h4).length, 2); assert.ok(inLap(h4)[0] < h4.frames[1] && inLap(h4)[1] > h4.frames[1]);
+  assert.equal(inLap(h5).length, 0);
+  assert.deepEqual(h5.pieces.map((pc) => [pc.a, pc.b, pc.len, pc.end, pc.measured]), [[0, 3050, 3050, 'right', false], [2900, 5950, 3050, 'left', false]]);
+  assert.equal(h5.frames[0], 725);
+  assert.equal(h4.panels.length, 8); assert.equal(h5.panels.length, 10);
+  // each piece's holes as worked out, measured from the end that laps (the way a man with a tape reads them)
+  assert.deepEqual(h4.pieces[0].worked, [48, 103, 1207, 1262, 2366]); assert.deepEqual(h5.pieces[0].worked, [627, 682, 1786, 1841, 2945]);
+  // Bharat, 22:40: "main measurements we gotta take from distributor": the holes of a piece as measured take the place
+  // of the worked-out ones on every piece of that length; a panel bolted where no hole was measured is said
+  const m = T.clone(T.ASK_HDG); m.holes = { punched: true, panelW: 1134, from: 15, measured: { 3050: [25, 75, 125, 627, 682, 1786, 1841] } };
+  const hm = T.holesOf(m, '2x5');
+  assert.ok(hm.pieces.every((pc) => pc.measured)); assert.deepEqual(hm.pieces[0].holes.slice(0, 3), [3025, 2975, 2925]);
+  assert.deepEqual(hm.pieces[0].miss, [105]); assert.deepEqual(hm.pieces[1].miss, [5845]);
+  assert.equal(T.checks(m).find((c) => c.id === 'measured').state, 'warn');
+  assert.equal(T.holesOf(m, '2x4').pieces[0].measured, false, 'another length keeps its worked-out holes');
+  assert.deepEqual(T.readHoles('25, 75; 125 627', 3050), [25, 75, 125, 627]); assert.deepEqual(T.readHoles('25, 4000', 3050), [25]);
 });

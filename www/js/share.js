@@ -100,17 +100,47 @@
   /* App settings, on Home only: one set for every plan on this phone, never part of a customer's
      plan (Bharat, 7 Dec 2026: "keep the app settings separate from the plan settings"). A plan's own
      details are its Project details. Your name, then the settings in parts, in the order of the work.
-     Each part opens on a sheet of its own over the list, so no part is mixed with another. */
+     Each part opens on a sheet of its own over the list, so no part is mixed with another.
+     6.13.0 (Bharat, 10 Dec: "work on the app settings properly categorized and it's ui/ux"): the parts in four
+     groups, each row saying in one line what is set now. Panels and structure is gone: Panel models,
+     Structures and Inverters are rows of Equipment. */
   const PARTS = [
     ['company', 'Company', 'Logo, name, phone numbers, website'],
     ['pdf', 'Design PDF and video', 'Additional notes, the approval page, generation, tolerance, video music'],
-    ['equip', 'Panels and structure', 'Panel models, the structure kit, the defaults for new plans'],
-    ['elec', 'Electrical layout', 'On new plans, the cable to order, the inverters'],
+    ['panels', 'Panel models', 'Makes, wattages and sizes. The default panel for new plans'],
+    ['structures', 'Structures', 'Prefabricated kits, part by part. The structure of new plans'],
+    ['inverters', 'Inverters', 'On-grid and hybrid models with their sizes'],
     ['place', 'Placing the panels', 'Empty places on a set, the wall gap, clearances'],
     ['build', 'Buildings', 'Floor height, parapet, house position'],
     ['sun', 'Sun and generation', 'Units per kW per year, the shade check hours'],
+    ['elec', 'Electrical layout', 'On new plans, the cable to order, the inverters'],
     ['phone', 'This phone', 'Backup folder, feet with mm, eye height, 3D quality, check this phone'],
   ];
+  const GROUPS = [
+    ['Company', [['company', 'image', 'gn'], ['pdf', 'file', 'bl']]],
+    ['Equipment', [['panels', 'sun', 'yl'], ['structures', 'box3', 'gn'], ['inverters', 'bolt', 'or']]],
+    ['Design rules', [['place', 'target', 'tl'], ['build', 'house', 'gr'], ['sun', 'calendar', 'yl'], ['elec', 'bolt', 'pu']]],
+    ['This phone', [['phone', 'phone', 'gr']]],
+  ];
+  /* what each part has set now, in one line */
+  function partNow(key) {
+    const S = A.S, D = RP.doc;
+    try {
+      switch (key) {
+        case 'company': return ((S.company && S.company.name) || 'ST Green Energy') + ' · logo, phone numbers, website';
+        case 'pdf': return D.pointsOf().length + ' points · ' + (({ last: 'approval page last', separate: 'approval page apart', none: 'no approval page' })[D.approval()] || '') + ' · ' + (RP.video.musicKey() === 'none' ? 'no music' : 'music on');
+        case 'panels': { const d = K.panelById(S.panels, S.panel.id); return (S.panels || []).length + ' models · default ' + (d ? d.make + ' ' : '') + S.panel.watt + ' W'; }
+        case 'structures': { const n = RP.types.list(S).length; return 'Prefabricated kits · ' + n + (n > 1 ? ' types' : ' type') + ' · default ' + (S.structure.kind === 'prefab' ? RP.types.nameOf(RP.types.defaultType(S)) : 'site-cut, raised'); }
+        case 'inverters': return 'Default ' + RP.kitui.inverterText();
+        case 'place': return (EMPTY[S.emptyAt] || EMPTY.front) + ' · wall gap ' + U.mm(S.wallGap);
+        case 'build': return 'Floor ' + U.mm(S.floorH) + ' · parapet ' + U.mm(S.parapetH) + ' × ' + U.mm(S.parapetT) + ' · house ' + (S.lockHouse !== false ? 'locked' : 'can be moved');
+        case 'sun': return U.num(S.unitsPerKwp) + ' units per kW a year · checked ' + R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
+        case 'elec': return (S.elecNew ? 'On' : 'Off') + ' on new plans · ' + RP.elec.ruleText(RP.elec.ruleOf(S));
+        case 'phone': return (S.feet === 'pad' ? 'Feet on the pad only' : 'Feet beside mm') + ' · 3D ' + (({ auto: 'normal', sharp: 'sharp', fast: 'fast' })[S.quality] || 'normal');
+      }
+    } catch (e) { /* a part not ready yet says nothing */ }
+    return '';
+  }
   const aboutText = () => { const v = A.state.version; return 'Version ' + ((v && v.version) || '') + (v && v.build ? ', build ' + v.build : '') + '. Developed by Shravan Chaudhary.'; };
   /* the person on this phone: with the Arka login (6.0) the name comes from Arka and Log out is here;
      without it, Your name as typed */
@@ -130,15 +160,23 @@
     if (typeof part === 'string' && part) return settingsPart(part);
     sheet({ title: 'App settings', sub: 'For every plan on this phone. A customer\'s own details are in the plan, under Project details.', tall: true, content: () => [
       who(),
-      h('div', { class: 'g', style: { marginTop: '16px' } }, PARTS.map(([key, label, sub]) =>
-        h('button', { class: 'kv', data: { part: key }, onclick: () => settingsPart(key) }, h('span', { class: 'k' }, label, h('small', { text: sub })), h('span', { class: 'vv', html: icon('chev', 18) })))),
+      GROUPS.map(([name, rows]) => [h('div', { class: 'lbl', text: name }), h('div', { class: 'g ii' }, rows.map(([key, ico, col]) => {
+        const part = PARTS.find((q) => q[0] === key);
+        return h('button', { class: 'c', data: { part: key }, onclick: () => settingsPart(key) }, h('span', { class: 'it ' + col, html: icon(ico, 18) }),
+          h('div', { class: 'm' }, h('div', { class: 't', text: part[1] }), h('div', { class: 's', text: partNow(key) || part[2] })), h('span', { class: 'chv', html: icon('chev', 18) }));
+      }))]),
       h('p', { class: 'cap', text: aboutText() }),
     ] });
   };
   function settingsPart(key) {
+    // 6.13.0: the old part Panels and structure opens Structures
+    if (key === 'equip') key = 'structures';
     const S = A.S, part = PARTS.find((q) => q[0] === key);
     if (!part) return;
     if (key === 'company') return RP.doc.companySheet();
+    if (key === 'panels') return RP.kitui.panels();
+    if (key === 'structures') return RP.structui.list();
+    if (key === 'inverters') return RP.kitui.inverters();
     const row = (label, sub, value, fn) => h('button', { class: 'kv', onclick: fn }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'vv', text: value }));
     const lenRow = (k, label, sub, min, max) => row(label, sub, A.lenText(S[k]), () => pad({ title: label, sub, value: S[k], min, max, onDone: (v) => { S[k] = v; A.saveSettings(); reopen(); A.evaluate(); } }));
     let api = null;
@@ -159,21 +197,6 @@
           row('Measurement tolerance', 'Printed on page 5, under the roof dimensions', S.tolerance ? '±' + U.mm(S.tolerance) + ' mm' : 'Not printed', () => pick({ title: 'Measurement tolerance', sub: 'Page 5: "All dimensions are from the site survey (tolerance ±300 mm) and are verified on site before installation."', options: [200, 300, 400, 500, 0].map((v) => ({ label: v ? '±' + U.mm(v) + ' mm' : 'Not printed', value: v, on: (S.tolerance || 0) === v })), onPick: (v) => { S.tolerance = v; A.saveSettings(); reopen(); } })),
           // 6.4: the music under the video of every plan (Bharat, 8 Dec: "use the audio i've attached in the video")
           row('Video music', 'Under the video of every plan. Its ending falls on the last card', V().musicKey() === 'none' ? 'No music' : V().MUSIC[V().musicKey()].name, () => pick({ title: 'Video music', sub: 'Brand New Beginning by Öman, from Epidemic Sound. Its beat stops as the last card comes in.', options: [['bnb', V().MUSIC.bnb.name, 'Epidemic Sound'], ['none', 'No music', 'A silent video']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: V().musicKey() === v })), onPick: (v) => { S.videoMusic = v; A.saveSettings(); reopen(); } }))),
-      ],
-      equip: () => [
-        h('div', { class: 'g' },
-          row('Panel models', 'Makes, wattages and sizes. The default panel for new plans', (K.panelById(S.panels, S.panel.id) ? K.panelById(S.panels, S.panel.id).make + ' ' : '') + S.panel.watt + ' W', () => RP.kitui.panels()),
-          row('Structure kit', 'Columns, rafters, purlins and sets, from the supplier\'s drawing', (S.kit.label || 'Prefab'), () => RP.kitui.kit()),
-          // 6.7: the inverters we fit and their sizes, with the default of each kind (for the Electrical layout)
-          row('Inverters', 'On-grid and hybrid models with their sizes. The default of each kind', RP.kitui.inverterText(), () => RP.kitui.inverters(reopen)),
-          // 6.6: the 2 kW set, offered once ASK confirms its purlin (Bharat, 9 Dec: "let's do the 2k.w thing in 6.6")
-          row('2 kW set', 'One bay of the 4 kW set, hot dip. Offered once ASK confirms its purlin', RP.kitui.twoOffered() ? 'Offered' : 'Not offered', () => RP.kitui.twoSheet(reopen)),
-          row('Default structure', 'For new plans', S.structure.kind === 'prefab' ? 'Prefab kit, ' + ((S.kit.sets[S.structure.set] || {}).label || 'Hot dip') : 'Site-cut', () => pick({ title: 'Default structure', options: [['prefab', 'hdg', 'Prefab kit, hot dip'], ['prefab', 'zam', 'Prefab kit, ZAM'], ['raised', 'hdg', 'Site-cut, raised 6 × 8']].map(([k, set, l]) => ({ label: l, value: [k, set], on: S.structure.kind === k && (k !== 'prefab' || S.structure.set === set) })), onPick: (v) => { S.structure.kind = v[0]; S.structure.set = v[1]; if (v[0] === 'raised') { S.structure.front = 1829; S.structure.back = 2438; } A.saveSettings(); reopen(); } })),
-          row('Civil block', 'Default size, cast round the foot of each column', U.mm(S.structure.civil.l) + ' × ' + U.mm(S.structure.civil.w) + ' × ' + U.mm(S.structure.civil.h), () => pick({ title: 'Civil block, default size', options: [['l', 'Length'], ['w', 'Width'], ['h', 'Height']].map(([k, l]) => ({ label: l + ' ' + U.mm(S.structure.civil[k]) + ' mm', value: k })), onPick: (k) => pad({ title: 'Civil block: ' + ({ l: 'length', w: 'width', h: 'height' })[k], value: S.structure.civil[k], min: k === 'h' ? 0 : 200, max: 1200, onDone: (v) => { S.structure.civil[k] = v; A.saveSettings(); reopen(); } }) })),
-          // 6.4 (Bharat, 8 Dec: "make a setting or adding more height to these pillars ... by default no extra
-          // height"), 6.4.1 (13:37: "let us decrease a little bit height also"): both columns longer or
-          // shorter than the kit's, for new plans; a plan keeps its own (Solar, Structure)
-          row('Column height adjustment', 'For new plans. Both columns longer or shorter than the kit\'s. A plan keeps its own: Solar, Structure', RP.kitui.adjustText(S.structure.extra), () => RP.kitui.columnPad({ sub: 'For new plans. None: the kit\'s columns, ' + U.mm(S.kit.frame.colFront) + ' and ' + U.mm(S.kit.frame.colBack) + '.', value: S.structure.extra || 0, onDone: (v) => { S.structure.extra = v; A.saveSettings(); reopen(); } }))),
       ],
       // 6.9: the Electrical layout of new plans and the rule for the cable to order (Bharat, 10 Dec: "do it by your
       // assumptions you took"; his own rule changes these two numbers)

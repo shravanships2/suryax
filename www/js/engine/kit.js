@@ -111,6 +111,8 @@
      it was made with, so the list is made whole here, where it is read, and no plan is changed for it.
      A set on trial (ask: the 2 kW set) is only in a list it was put into by App settings. */
   function setSizes(kit, setKey) {
+    // 6.13.0: the kit of a structure type has the one set of its type, as App settings list it: nothing added
+    if (kit.type) { const one = (kit.sets && (kit.sets[setKey] || Object.values(kit.sets)[0])) || {}; return (one.sizes || []).filter((k) => kit.sizes[k]).sort((x, y) => kwOf(kit.sizes[x]) - kwOf(kit.sizes[y])); }
     const set = (kit.sets && (kit.sets[setKey] || kit.sets.hdg)) || {}, own = (set.sizes || []).filter((k) => kit.sizes[k]);
     const std = (KIT.sets[kit.sets && kit.sets[setKey] ? setKey : 'hdg'] || {}).sizes || [];
     const more = std.filter((k) => kit.sizes[k] && !kit.sizes[k].ask && !own.includes(k));
@@ -156,14 +158,20 @@
      roof and the civil block is cast round the foot of the column, so the block raises nothing; the
      column stands on its plate. extra: both columns that much longer than the kit's, or shorter below
      zero (App settings, Panels and structure, Column height adjustment; a plan's own in Solar,
-     Structure), 0 by default. */
-  function geom(kit, key, P, civil, extra) {
+     Structure), 0 by default.
+     6.13.0 (Bharat, 10 Dec, 21:41: "anchored on the top of civil if someone chooses that you put it like that on
+     the roof with correct height"): foot 'pedestal', the plate anchored on top of the civil block, raises the
+     columns and all on them by the block's height; 'roof' (the plate on the roof, the block cast round it, as
+     ASK's kits are fitted) raises nothing. The foot is the plan's own (Solar, Structure), else its type's. */
+  function geom(kit, key, P, civil, extra, foot) {
     const f = kit.frame, z = sizeOf(kit, key);
     if (!z) return null;
     const cv = Object.assign({}, CIVIL, civil || {});
     const ext = adjust(extra);
     const th = Math.atan((f.colBack - f.colFront) / f.A), c = Math.cos(th), s = Math.sin(th);
-    const base = f.plate[2];
+    const ft = (foot || kit.foot) === 'pedestal' ? 'pedestal' : 'roof';
+    const lift = ft === 'pedestal' ? Math.max(0, cv.h || 0) : 0;
+    const base = lift + f.plate[2];
     const R0 = base + f.colFront + ext + f.seat;
     const hat = f.hat.h, T = P.T || 35;
     const c0 = (f.E[0] + f.E[1]) / 2, c1 = (f.E[2] + f.E[3]) / 2;
@@ -178,7 +186,7 @@
     // the rear bracing of a bay falls from one column to the next: the biggest fall of the table
     const rise = Math.max(0, ...baysOf(z).map((b, i) => (b.rear ? Math.sqrt(Math.max(0, (b.rear - 2 * (kit.rearHole || 0)) ** 2 - z.J[i] * z.J[i])) : 0)));
     const g = {
-      key, label: z.label, joined: z.joined || null, Js: z.J.slice(), kit, civil: cv, panel: P, th, tilt: th, tiltDeg: (th * 180) / Math.PI, cos: c, sin: s,
+      key, label: z.label, joined: z.joined || null, Js: z.J.slice(), kit, civil: cv, panel: P, th, tilt: th, tiltDeg: (th * 180) / Math.PI, cos: c, sin: s, foot: ft, lift,
       rows: 2, cols, count: 2 * cols, glassW, line, span, frames, us,
       Ls: hi - lo, Dv: xh - xl, rowGap, lo, hi,
       vF: -xm, vB: f.A - xm,
@@ -201,21 +209,24 @@
   function members(g) {
     const kit = g.kit, f = kit.frame, out = [];
     const add = (type, a, b, w, h, fin, extra) => out.push(Object.assign({ type, a, b, w, h, fin, len: Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])) }, extra || {}));
-    const cv = g.civil, pl = f.plate;
+    const cv = g.civil, pl = f.plate, lift = g.lift || 0;
     g.us.forEach((u, i) => {
       for (const [v, top, len, front] of [[g.vF, g.colTopF, g.colF, true], [g.vB, g.colTopB, g.colB, false]]) {
-        // the plate on the roof, the column on the plate, the civil block cast round them both
-        add('plate', [u, v, 0], [u, v, pl[2]], pl[0], pl[1], 'steel', { front, frame: i });
+        // the plate on the roof, the column on the plate, the civil block cast round them both; on a pedestal
+        // (6.13.0) the plate is anchored on top of the block
+        add('plate', [u, v, lift], [u, v, lift + pl[2]], pl[0], pl[1], 'steel', { front, frame: i });
         add('column', [u, v, g.base], [u, v, top], f.colD, f.colW, 'main', { front, frame: i, nominal: len });
         if (cv.h > 0) add('block', [u, v, 0], [u, v, cv.h], cv.l, cv.w, 'concrete', { front, frame: i });
       }
-      // the rafter is bolted to the side of the column tops
-      const ru = u + (f.colD + f.rafterW) / 2;
+      // the rafter is bolted to the side of the column tops; 6.13.0: or sits on a cap plate on them
+      const ru = kit.seat === 'cap' ? u : u + (f.colD + f.rafterW) / 2;
       const p0 = g.at(0, -f.rafterDeep / 2), p1 = g.at(f.rafter, -f.rafterDeep / 2);
       add('rafter', [ru, p0[0], p0[1]], [ru, p1[0], p1[1]], f.rafterW, f.rafterDeep, 'main', { frame: i, nominal: f.rafter });
       // side bracing: the back column, below its top, to the rafter before that column
-      const along = f.D + f.A / g.cos - f.side.rafterBack, q = g.at(along, -f.rafterDeep / 2);
-      add('side', [u, g.vB, g.colTopB - f.side.colDown], [u, q[0], q[1]], 32, 32, 'side', { frame: i });
+      if (kit.sideKind !== 'none') {
+        const along = f.D + f.A / g.cos - f.side.rafterBack, q = g.at(along, -f.rafterDeep / 2);
+        add('side', [u, g.vB, g.colTopB - f.side.colDown], [u, q[0], q[1]], 32, 32, 'side', { frame: i });
+      }
     });
     // hat purlins: four lines, one or more pieces each, lapped
     const z = sizeOf(kit, g.key);
@@ -232,13 +243,15 @@
     // two meet high on the middle column
     // (a set of three frames); the bay at the joint of two sets has none
     const zt = g.colTopB - (kit.rearTop || 200), bays = baysOf(z);
-    for (let i = 0; i + 1 < g.us.length; i++) {
+    for (let i = 0; i + 1 < g.us.length && kit.rearKind !== 'none'; i++) {
       const bay = bays[i];
       if (!bay || !bay.rear) continue;
       const hole = bay.rear - 2 * (kit.rearHole || 0), zb = zt - Math.sqrt(Math.max(0, hole * hole - z.J[i] * z.J[i]));
       const hiLeft = bay.of === 2 ? bay.at === 1 : true;
       const a = [g.us[i], g.vB + 40, hiLeft ? zt : zb], b = [g.us[i + 1], g.vB + 40, hiLeft ? zb : zt];
       add('rear', a, b, 40, 75, 'rear', { bay: i, nominal: bay.rear });
+      // 6.13.0: a cross in the bay, the second one the other way
+      if (kit.rearKind === 'cross') add('rear', [a[0], a[1], b[2]], [b[0], b[1], a[2]], 40, 75, 'rear', { bay: i, nominal: bay.rear, second: true });
     }
     return out;
   }
@@ -258,12 +271,14 @@
     const cv = Object.assign({}, CIVIL, o.civil || {});
     const panels = o.panels != null ? o.panels : 0;
     const B = kit.bolts, ext = adjust(o.extra);
+    // 6.13.0: a type without side or rear bracing, or with a cross in each bay
+    const sides = kit.sideKind === 'none' ? 0 : frames, rears = kit.rearKind === 'none' ? 0 : kit.rearKind === 'cross' ? 2 * bays : bays;
     const out = {
       columns: { [f.colFront + ext]: frames, [f.colBack + ext]: frames }, rafters: frames,
-      purlins: {}, side: frames, rear: { [z.rear]: bays },
+      purlins: {}, side: sides, rear: rears ? { [z.rear]: rears } : {},
       plates: 2 * frames, blocks: cv.h > 0 ? 2 * frames : 0, anchors: 2 * frames * (kit.anchors || 0),
       panels,
-      m10: frames * 2 * B.m10.colTop + frames * 2 * B.m10.braceEnd + bays * 2 * B.m10.braceEnd + lines * frames * B.m10.purlinOnRafter,
+      m10: frames * 2 * B.m10.colTop + sides * 2 * B.m10.braceEnd + rears * 2 * B.m10.braceEnd + lines * frames * B.m10.purlinOnRafter,
       m8: panels * B.m8.panel + (z.purlin.length - 1) * lines * B.m8.purlinJoint,
       concrete: cv.h > 0 ? (2 * frames * cv.l * cv.w * cv.h) / 1e9 : 0,
     };

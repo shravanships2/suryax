@@ -316,17 +316,34 @@
       const prefab = S.kind === 'prefab';
       const keep = (fn, again) => setSolar(fn, again, { after: () => api.refresh() });
       const out = [h('div', { class: 'chips' },
-        [h('button', { class: 'chip' + (prefab ? ' on' : ''), text: 'Prefab kit', onclick: () => keep((x) => { x.structure.kind = 'prefab'; if (!x.kit) x.kit = PL.clone(A.S.kit); }, prefab ? undefined : 'swap') })].concat(
+        [h('button', { class: 'chip' + (prefab ? ' on' : ''), text: 'Prefab kit', onclick: () => keep((x) => { x.structure.kind = 'prefab'; if (!x.kit) { x.kit = RP.types.kitFor(A.S); x.structure.set = x.kit.type.coat; } }, prefab ? undefined : 'swap') })].concat(
           SO.STRUCTURES.map((k) => h('button', { class: 'chip' + (k.kind === S.kind && Math.abs(k.front - S.front) < 30 && Math.abs(k.back - S.back) < 30 ? ' on' : ''), text: k.label, onclick: () => keep((x) => { x.structure.kind = k.kind; x.structure.front = k.front; x.structure.back = k.back; }, prefab ? 'swap' : undefined) }))))];
       if (prefab) {
-        const P0 = { L: p.solar.L, W: p.solar.W, T: p.solar.T || 35 }, sizes = SO.sizesOf(p), g0 = K.geom(kit, sizes[0] || '2x3', P0, S.civil, S.extra);
-        out.push(h('div', { class: 'lbl', text: 'Material' }));
-        out.push(h('div', { class: 'chips' }, Object.entries(kit.sets).map(([k, v]) => h('button', { class: 'chip' + (S.set === k ? ' on' : ''), text: v.label, onclick: () => keep((x) => { x.structure.set = k; delete x.sets; }) }))));
-        const set = kit.sets[S.set] || kit.sets.hdg;
+        const P0 = { L: p.solar.L, W: p.solar.W, T: p.solar.T || 35 }, sizes = SO.sizesOf(p), g0 = K.geom(kit, sizes[0] || Object.keys(kit.sizes)[0], P0, S.civil, S.extra, RP.types.footOf(p));
+        // 6.13.0: the structure type (App settings, Structures) in place of the material hot dip or ZAM; a plan keeps a
+        // copy of its type, and is told when the type was changed since
+        const TY = RP.types, now = TY.ofPlan(p, A.S), types = TY.list(A.S).filter((t) => TY.ready(t, A.S));
+        const useType = (t) => keep((x) => { x.kit = TY.toKit(t); x.structure.set = t.coat; delete x.sets; }, true);
+        out.push(h('div', { class: 'lbl', text: 'Structure type' }));
+        const rows = types.map((t) => h('button', { class: 'c', data: { type: t.id }, onclick: () => { if (t.id !== now.id || now.changed || now.old) useType(t); } },
+          h('div', { class: 'm' }, h('div', { class: 't', text: TY.nameOf(t) }), h('div', { class: 's', text: 'Column ' + RP.prof.code(t.parts.column.kind, t.parts.column.d) + ' · ' + TY.setText(t) })),
+          t.id === now.id ? h('span', { class: 'ck on', html: icon('check', 14, 3.2) }) : null));
+        if (!types.some((t) => t.id === now.id)) rows.unshift(h('div', { class: 'c', data: { type: now.id } }, h('div', { class: 'm' }, h('div', { class: 't', text: now.name }), h('div', { class: 's', text: 'This plan\'s copy. Not in App settings now, or a Draft there' })), h('span', { class: 'ck on', html: icon('check', 14, 3.2) })));
+        out.push(h('div', { class: 'g' }, rows));
+        if (now.changed) out.push(h('div', { class: 'nt gold', data: { changed: 1 } }, h('span', { html: '<b>' + now.name + '</b> was changed in App settings after this plan was made. This plan keeps its copy until it is applied.' })),
+          h('div', { class: 'pad' }, h('button', { class: 'bt tn bl', data: { act: 'apply' }, text: 'Apply the type as it is now', onclick: () => useType(now.type) })));
+        const set = kit.sets[S.set] || Object.values(kit.sets)[0];
         // 6.6.2: the sets this steel is sold in, said here (the ZAM kit had no 4 kW set and nothing said so)
         out.push(h('p', { class: 'hint', data: { sets: 1 }, text: 'Sets: ' + sizes.map((k) => sizeName(p, k)).join(', ') + '. Columns ' + set.column + '. Rafters ' + set.rafter + '. Rear bracing ' + set.rear + '. Purlins ' + set.purlin + '.' }));
-        out.push(h('div', { class: 'lbl', text: 'Civil block round the foot of each column' }));
-        const cv = (key, title) => h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'Civil block: ' + title.toLowerCase(), value: S.civil[key], min: key === 'h' ? 0 : 200, max: key === 'h' ? 1200 : 1000, presets: (key === 'h' ? [150, 300, 450, 600] : [300, 400, 450]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.structure.civil[key] = v; for (const t of A.state.plan.tables) if (t.civil) delete t.civil[key]; }) }); } }, h('span', { class: 'k', text: title }), h('span', { class: 'vv', text: U.mm(S.civil[key]) + ' mm' }));
+        // 6.13.0 (Bharat, 21:41): the purlins come punched for the panel bolts of one panel width
+        const holes = kit.holes;
+        if (holes && holes.punched && Math.abs(holes.panelW - p.solar.W) > 8) out.push(h('div', { class: 'nt gold', data: { holes: 1 } }, h('span', { html: 'The purlins of ' + now.name + ' are punched for panels <b>' + U.mm(holes.panelW) + '</b> wide. These panels are ' + U.mm(p.solar.W) + ' wide: order purlins punched for them, or drill the holes on site.' })));
+        // 6.13.0 (Bharat, 21:41: "anchored on the top of civil ... with correct height"): the foot of the columns
+        const foot = TY.footOf(p);
+        out.push(h('div', { class: 'lbl', text: 'Foot of the columns' }));
+        out.push(h('div', { class: 'chips', data: { foot: foot } }, [['roof', 'Anchored to the roof'], ['pedestal', 'On a pedestal']].map(([k, l]) => h('button', { class: 'chip' + (foot === k ? ' on' : ''), text: l, onclick: () => { if (foot !== k) keep((x) => { x.structure.foot = k; }); } }))));
+        out.push(h('div', { class: 'lbl', text: foot === 'pedestal' ? 'Civil pedestal under each column' : 'Civil block round the foot of each column' }));
+        const cv = (key, title) => h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'Civil block: ' + title.toLowerCase(), value: S.civil[key], min: key === 'h' ? 0 : 200, max: key === 'h' ? 1200 : 1000, presets: (key === 'h' ? [130, 150, 300, 450] : [200, 240, 300, 400]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.structure.civil[key] = v; for (const t of A.state.plan.tables) if (t.civil) delete t.civil[key]; }) }); } }, h('span', { class: 'k', text: title }), h('span', { class: 'vv', text: U.mm(S.civil[key]) + ' mm' }));
         out.push(h('div', { class: 'g' }, cv('l', 'Length'), cv('w', 'Width'), cv('h', 'Height')));
         // 6.4: the base plates are anchored on the roof, so the block raises nothing; longer or (6.4.1)
         // shorter columns are the column height adjustment, this plan's own (its default: App settings,
@@ -337,7 +354,7 @@
           h('button', { class: 'kv', data: { extra: 1 }, onclick: () => RP.kitui.columnPad({ back: api, value: ext, sub: 'Both columns of every table of this plan without a height of its own, longer or shorter than the kit\'s ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + '. None: as the kit.', onDone: (v) => setSolar((x) => { x.structure.extra = v; }) }) },
             h('span', { class: 'k', text: 'Column height adjustment' }), h('span', { class: 'vv', text: RP.kitui.adjustText(ext) })),
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Column lengths' }), h('span', { class: 'vv', text: U.mm(g0.colF) + ' front, ' + U.mm(g0.colB) + ' back' }))));
-        out.push(h('p', { class: 'hint', text: 'The base plates are anchored on the roof and the civil block is cast round them: it does not raise the columns. One table can have its own column height: tap the table, Column height.' }));
+        out.push(h('p', { class: 'hint', text: (foot === 'pedestal' ? 'The base plates are anchored on top of the pedestals: the columns and the panels stand ' + U.mm(S.civil.h) + ' mm higher.' : 'The base plates are anchored on the roof and the civil block is cast round them: it does not raise the columns.') + ' One table can have its own column height: tap the table, Column height.' }));
         out.push(h('div', { class: 'lbl', text: 'With the selected panel' }));
         out.push(h('div', { class: 'g' },
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panels per set' }), h('span', { class: 'vv', text: sizes.length ? sizes.map((k) => K.slots(kit, k, P0.W)).join(', ') : 'None' })),
@@ -345,7 +362,7 @@
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel height above the roof' }), h('span', { class: 'vv', text: U.mm(Math.round(g0.lowEdge)) + ' to ' + U.mm(Math.round(g0.topEdge)) + ' mm' })),
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel overhang past the columns' }), h('span', { class: 'vv', text: U.mm(Math.round(g0.pastFront)) + ' front, ' + U.mm(Math.round(g0.pastBack)) + ' back' }))));
         if (g0.bad) out.push(h('p', { class: 'hint red', text: g0.bad + '.' }));
-        out.push(h('p', { class: 'hint', text: 'Kit dimensions: App settings (on Home), Panels and structure, Structure kit.' }));
+        out.push(h('p', { class: 'hint', text: 'The types, part by part: App settings (on Home), Structures.' }));
         return out;
       }
       return out.concat([
@@ -603,7 +620,7 @@
       h('div', { class: 'kv' }, h('span', { class: 'k', text: l.name + ' · ' + U.mm(l.len) }), h('span', { class: 'vv num', text: refs.map((d) => U.mm(from(l, d))).join(' · ') || 'On the roof' })));
     return [
       // 6.5: the civil block's height of this table, here with its columns
-      h('div', { class: 'g' }, h('button', { class: 'kv', data: { civil: 1 }, onclick: () => pad({ back: api, title: 'Civil block height, ' + g.name.toLowerCase(), sub: 'This table only. Default: Solar, Structure. The block is cast round the foot of each column and does not raise it.', value: kg.civil.h, min: 0, max: 1200, presets: [150, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setTable(g.id, (x) => { x.civil = { h: v }; }) }) },
+      h('div', { class: 'g' }, h('button', { class: 'kv', data: { civil: 1 }, onclick: () => pad({ back: api, title: 'Civil block height, ' + g.name.toLowerCase(), sub: 'This table only. Default: Solar, Structure. The block is cast round the foot of each column and does not raise it.', value: kg.civil.h, min: 0, max: 1200, presets: [130, 150, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setTable(g.id, (x) => { x.civil = { h: v }; }) }) },
         h('span', { class: 'k', text: 'Civil block height' }), h('span', { class: 'vv', text: U.mm(kg.civil.h) + ' mm' }))),
       h('div', { class: 'lbl', text: refs.length ? 'Block centres from ' + refs.map((d) => 'wall ' + (d.i + 1)).join(' · ') + ' (inside face)' : 'Blocks' }),
       h('div', { class: 'g' }, rows),

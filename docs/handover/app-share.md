@@ -1,4 +1,4 @@
-# SuryaX handover: section 5 (3 of 3), the app: Share, the trays, Video, the SuryaX folder, How to use, App settings
+# SuryaX handover: section 5 (3 of 3), the app: Share, the trays, Video, the SuryaX folder, How to use, App settings, Structures
 
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-app-share.md`.
@@ -146,22 +146,33 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
   (5.4: with the 580 W panel, 11 panels on 12 places, the empty place in the middle of the front row; the
   steps say that 600 W and up goes on one 5 kW set).
 
-### App settings (5.4: in parts; 5.5: on Home only, seven parts; 6.9: eight)
+### App settings (5.4: in parts; 5.5: on Home only, seven parts; 6.9: eight; 6.13.0: ten in four groups)
 One set for every plan on this phone, never part of a customer's plan (Bharat, 7 Dec 03:43: "keep the
 app settings separate from the plan settings"). Opened only from Home, Menu, **App settings**. At the top
-**Your name** ("Printed as Prepared by on the design PDF of your new plans"), then seven rows, each opening
+**Your name** ("Printed as Prepared by on the design PDF of your new plans"), then the parts, each opening
 its own sheet over the list (Back returns to the list), and at the foot the version and "Developed by
 Shravan Chaudhary". `RP.share.settings(part)` opens one part directly.
+
+6.13.0 (his message of 10 Dec, 21:03: "work on the app settings properly categorized and it's ui/ux"): ten rows in
+four groups, each row with its icon and one line saying **what is set now** (`partNow` in `share.js`): Company
+(**Company**: "ST Green Energy · logo, phone numbers, website"; **Design PDF and video**: "3 points · approval page
+last · music on"), Equipment (**Panel models**: "8 models · default Waaree 580 W"; **Structures**: "Prefabricated kits ·
+2 types · default ASK 150 Hot dip"; **Inverters**: "Default Havells · Deye"), Design rules (**Placing the panels**,
+**Buildings**, **Sun and generation**, **Electrical layout**), This phone (**This phone**). The part Panels and structure
+is gone: its rows are Panel models, Structures (with the structure, civil block and column height adjustment of new
+plans, and the 2 kW set as a set of the type) and Inverters. `settings('equip')`, the old link, opens Structures.
 
 | Part | What is in it |
 |---|---|
 | **Company** | **Logo** (Change logo: a picture from the phone, made a PNG of at most 900 × 360 and kept in the settings; Use the ST Green logo goes back), company name, phone numbers, website. The logo heads every PDF page and Home; the phones and website print at the foot of page 1. |
 | **Design PDF and video** (6.4: was Design PDF) | **Additional notes** (the company's standing points, numbered under Additional Note on page 2: one box a point, Add a point, remove with x, Save; empty boxes are dropped and spaces tidied); **Notes and approval page**: Last page of the PDF (default), Separate PDF (its own PDF, to print and sign), Not included (10 pages; the plan's notes and what the customer will arrange then print on page 2); **Generation month by month** (6.3.2: Shown, the default, or Not shown: the bars of page 10; `S.pdfGen`); **Measurement tolerance** (6.3.2: ±200, ±300 the default, ±400, ±500 mm or Not printed: the line of page 5; `S.tolerance`); **Annual shade analysis** (6.6: Shown, the default, or Not shown; 6.6.1: Shown is a page of its own after Sun and shade, Not shown leaves the year out of the PDF, page 1's line and the Days with shade row too; `S.pdfYear`); **Video music** (6.4: Brand New Beginning · Öman, the default, or No music; `S.videoMusic`, `'bnb'` or `'none'`). |
-| **Electrical layout** (6.9) | **On new plans** (Off, the default, or On: `S.elecNew`, read by `A.newPlan`); **Cable to order: extra** (10%) and **at each end** (1,000 mm) (`S.cableRule`, `{ slack, ends }` in m; `EL.ruleOf`); **Inverters** (as in Panels and structure). The line under them: "Now: the route plus 10% and 1 m at each end, for each run." |
-| **Panels and structure** | Panel models (makes, wattages, sizes; the default panel; 6.7: the Look of each), Structure kit, **Inverters** (6.7: on-grid and hybrid models with W × H × D as they hang, weight and source; a tap on a model makes its make the default of its kind; Havells and Deye at first; `S.inverter`, `RP.kitui.inverters`), **2 kW set** (6.6: Not offered, the default, or Offered: the set in the hot dip kit of new plans; `RP.kitui.twoOffered`, `twoSheet`: '2x2' in `S.kit.sets.hdg.sizes`), Default structure, Civil block (cast round the foot of each column), **Column height adjustment** (6.4 as Extra column height; 6.4.1: longer or shorter, None by default, chips −300 to +600, typed −600 to +3,000, the +/− key; for new plans, `S.structure.extra`). |
-| **Placing the panels** | **Empty places on a set**: Middle of the front row (default), Middle of the back row, End with less sun; Wall gap 300, Clearance around objects 300, Clearance above objects and walls 150, Side clearance of the steel 50. |
+| **Panel models** | Makes, wattages, sizes; the default panel; 6.7: the Look of each (`RP.kitui.panels`). Each size group says the places a set of the default structure type gives it. |
+| **Structures** (6.13.0) | The structure types (below). |
+| **Inverters** | 6.7: on-grid and hybrid models with W × H × D as they hang, weight and source; a tap on a model makes its make the default of its kind; Havells and Deye at first; `S.inverter`, `RP.kitui.inverters`. |
+| **Placing the panels** | **Empty places on a set**: Middle of the front row (default), Middle of the back row, End with less sun; Wall gap 300, Clearance around objects 300, Clearance above objects and walls 150, Side clearance of the steel 50; 6.11: Civil block to a tank or pipe 20. |
 | **Buildings** | Floor height 3,200 (6.3.2: for new plans; a plan keeps its own, Build, Floor height), parapet 900 × 150, **House position** (6.5: Locked, the default, or Can be moved; `S.lockHouse`). |
 | **Sun and generation** | Units per kW per year (6.3.2: 1,310, Uttar Pradesh, as SolarSquare; spread over the months; was 1,500), shade check hours on 21 December (9 to 3). |
+| **Electrical layout** (6.9) | **On new plans** (Off, the default, or On: `S.elecNew`, read by `A.newPlan`); **Cable to order: extra** (10%) and **at each end** (1,000 mm) (`S.cableRule`, `{ slack, ends }` in m; `EL.ruleOf`); **Inverters**. The line under them: "Now: the route plus 10% and 1 m at each end, for each run." |
 | **This phone** | **Backup folder** (6.2, the phone app: On or Off, what is kept, Allow file access, Restore plans from the folder), feet with mm, eye height, 3D quality, **Check this phone** (6.3.2: moved here from Home's menu). |
 
 With the Arka login (6.0) "Your name" gives way to the person logged in (name and phone from Arka) and
@@ -170,4 +181,111 @@ With the Arka login (6.0) "Your name" gives way to the person logged in (name an
 Saved settings are moved to new defaults by `loadSettings` in `app.js` (settings version 7: empty places
 from the back row to the front row, the old Standard notes become the points, the tag line field is gone;
 version 8: a list of points still exactly as drafted for 5.4 is dropped, so the 5.5 default shows;
-version 9: units per kW per year 1,500 becomes 1,310, any other value typed is kept).
+version 9: units per kW per year 1,500 becomes 1,310, any other value typed is kept; version 10: the 4 kW set
+put into the ZAM kit; version 11 (6.13.0): the one kit `S.kit` becomes the two structure types `S.types` by
+`RP.types.fromKit`, every number changed in it before kept in both, the 2 kW set offered where it was;
+`S.typeId` from the steel of the default structure; `S.kit` removed).
+
+### Structures (6.13.0, `structui.js`, `structart.js`; the engine `engine/profiles.js`, `engine/types.js`)
+His messages of 10 Dec, 21:03 ("categorization of the structure ... we are working with only prefab ... names for these
+structure like for now we have 150mm hot dip and 160mm zam"), 21:36 ("hat purlin looks like this ... have you asked for
+all the dimensions ?? ... build this one now and use proper terms"), 21:41 (the foot on a pedestal; the purlin
+holes of the 4 and 5 kW sets) and 22:40 (the holes as measured, "main measurements we gotta take from distributor";
+the civil block of new plans 130 high). The proposal and its 15 screens: `docs/structure-types-proposal.md`.
+
+- **Structures** (App settings, Equipment): the chips **Prefabricated kits** (on) and **Site-cut** (a tap says that
+  site-cut structures are set in a plan, Solar, Structure); the types under their **supplier**, each a card with a 3D
+  picture of its column, its name, its column and rafter codes, its sets ("Sets 3, 4, 5 kW · 2 kW on trial") and the
+  pills **Ready** or **Draft** and **Default**; **New structure type**, **Add a type from a file**; **For new plans**:
+  **Structure** (the Ready types and Site-cut, raised; `S.typeId`, `S.structure.kind`), **Civil block** (Length along
+  the table, Width front to back, Height; 240 × 200 × 130 since 6.13.0, his 22:40; the pad offers 200, 240, 300, 400
+  and 130, 150, 300, 450), **Column height adjustment**. A gold note when the default type is a Draft: new plans take the first Ready type meanwhile
+  (`TY.defaultType`).
+- **A type's page**: its name as the title (it follows a rename), supplier · prefabricated kit; pills Ready (or
+  "Draft · n to fix"), Default for new plans, where its numbers come from and the date; the **frame from the side**
+  drawn from its numbers (`SA.frame`) and the line "Tilt 12.4°. With 580 W panels (2,278 long) the glass is 1,687 to
+  2,725 mm above the roof."; rows **Basics**, **How it is built**, **Parts**, **Frame**, **Sets**, **Fixing and
+  holes**, **Checks**, **Parts list and weight** (each with one line of what it holds); **Make it the default for new
+  plans** (a Ready type that is not), **Copy as new** (named "... (copy)", opened), **Share as file** (a JSON file
+  `SuryaX structure <name>.json`, `TY.fileOf`, through the phone's share), **Delete this type** (not the last one;
+  the default goes to the next Ready type; plans keep their copy).
+- **Basics**: Supplier, Short name of the supplier in the type's name, Category (Prefabricated kit), **Coating of the
+  columns and rafters** (Hot dip galvanised, ZAM, Galvalume, Pre-galvanised, Aluminium, Painted mild steel; the
+  column and rafter take it), **Name** (made from the short name, the column depth and the coating: "ASK 140 Hot
+  dip"; typed, it stays; "Use the made name"), Numbers taken from (Supplier's drawing, Purchase invoice, Measured on
+  the parts, Supplier's datasheet), Date, Note.
+- **How it is built**, the questions first, as tiles with pictures (a 3D piece of each profile in its coating, from
+  its sizes, `SA.picture`; small drawings `SA.icons`): **Columns** (Lipped C, Plain C, Square tube, Rectangular tube,
+  Strut channel, Angle); **The rafter on the column** (Bolted to the side of the column top, web to web, two bolts; On
+  a cap plate, centred over the column); **Rafter**; **Purlins** (Hat section (omega), Lipped C, Plain C, Strut, Z,
+  Rectangular tube) and the switch **Each purlin line its own profile** (two kinds on one table, his "both purlin",
+  open point 165); **Panels held by** (Bolts through the panel frame, gap 25; Mid and end clamps, gap 20 and the
+  clamps drawn in 3D); **Side bracing** (Angle, Lipped C, Plain C, None); **Rear bracing** (One diagonal a bay, Cross
+  (X) in each bay, None); **Foot of a column** (Plate anchored to the roof, the civil block cast round it; Plate on
+  top of a civil pedestal). A profile changed here takes its usual sizes and is marked **to check** (open point 167).
+- **Parts**: Column, Rafter, Purlin (or Purlin, line 1 to 4), Side bracing, Rear bracing (each with its code,
+  coating and kg a metre, "To fix" in red or "Check" in gold), **Base plate and anchors**, **Bolts**.
+- **A part's form** (`Q.part`): the **section drawn to scale** from the sizes typed, every size by its letter (the
+  one being typed green, one missing gold; `SA.section`); the **section code, as on the invoice**, with the kind and
+  the 3D picture: a tap opens a line to type the code as the invoice or drawing writes it ("C 150×60×15×2",
+  "C-75x40x15x2mm", "70HAT-40x20x06x0.9", "A-32x32x3mm") and **Read the code** fills the sizes (`PF.parse`; a code
+  that does not read is said, nothing guessed; the hat's width at the foot of its sides, not in any code, is kept and
+  the toast asks to check it); **Profile** (the kinds offered for this part); **Sizes, mm, outside**: one row a letter
+  with its name and where it is measured (a lipped C: D depth, B flange width, C lip, t thickness; a hat: **H height,
+  A top width, B width at the foot of the sides, F bottom flange each side, L lip, t thickness**); a tap opens the
+  number pad with the section in its head, the size being typed green (`pad({ art })`); a hat's **Lips turned** (Up,
+  Down, No lips); **Inside bend radius** (1.5 times the thickness unless typed; Clear gives it back); **Coating**;
+  **Weight** worked out (the centre line with its round bends times the thickness, 7,850 kg/m³: C 150×60×15×2 4.48
+  kg/m, C 160×60×2 4.28, hat 1.59, L 32×32×3 1.38; "Check it against the invoice"); what is wrong, by its letter, in
+  red ("C: A lip shorter than its flange"); **These sizes are right** for a part to check; the note of where its
+  numbers come from.
+- **Base plate and anchors**: the plate drawn from above with its holes; length, width, thickness, coating; anchors a
+  plate (2, 4, 6), kind (Chemical anchors, Expansion anchors, J bolts cast in the block). **Bolts**: frame bolts (M10 ×
+  20), panel bolts (M8 × 20), material (SS 304), the counts at a column top (2), each bracing end (1), where a purlin
+  crosses a rafter (2), a panel (4), a purlin joint (4).
+- **Frame**: the side view lettered **a** front column, **b** back column, **c** column spacing, **d** rafter length,
+  **e** rafter before the front column, **f** rafter top above the column top, **p** purlin lines (a sheet of the
+  four), **h** side bracing (down the back column, along the rafter); the rear bracing's top bolt and its holes; each
+  on the number pad with the drawing, the letter green; "Worked out: tilt, the glass above the roof, past the front
+  columns, the two rows apart".
+- **Sets**: each set with its frames, bays, purlin pieces, rear bracing and **Offered**, **On trial** or **Not
+  offered**; **Add a set** (2 to 10 kW, its numbers from the nearest set, to check). **A set** (`Q.set`): from above
+  (`SA.set`: panels, rafters, columns, purlin pieces lapped, rear bracing, bays and pieces dimensioned); **Purlin pieces
+  and their holes** (`SA.pieces`, one line: the frames, the rafter bolts, the panel bolts for the width the purlins are
+  punched for, the lap shaded, each piece's length, "holes measured" on a piece typed as measured, a panel bolt with
+  no hole under it in red); a row **Holes of the 2,470 purlin** for each length of piece, "From its end that laps:
+  48, 103, 1,207, 1,262, 2,366" (a single piece "From either end"), **Worked out**, **Measured** or **Measured, 1
+  off** in red; a tap opens a line to type **every hole along the purlin, the lap holes too, each from the end that
+  laps**, as the supplier's drawing gives them or a tape measures them (`TY.readHoles`: numbers in any
+  separator, within the piece), **Save the holes**, **Use the worked-out holes** (6.13.0, his 22:40); then the line
+  saying where the panels are bolted and what the holes measured give (the 4 kW set: "Panels are bolted in the lap of
+  the two pieces, on each side of the middle frame."; the 5 kW set: "No panel is bolted in the lap: each piece carries
+  the panel bolts on its own side of it."; then "Holes worked out for panels 1,134 wide, as the purlins are punched:
+  measure a piece, or take its drawing from the supplier, and type its holes below." or "As measured: 2 panel bolts
+  with no hole under them, marked red: drill on site, or ask the supplier."); Name, Size (kW), Frames, Bay 1..n, Purlin pieces on a line,
+  Piece 1..n, Rear bracing, Lap (for every set); the switches **Offered in plans**, **On trial**, **Used alone only**;
+  "Worked out: purlin line, past each end frame, places by panel width"; Delete this set.
+- **Fixing and holes**: Panels held by, Panel gap (with clamps: the width of a mid clamp), Lap; **Panel holes in the
+  purlins**: Punched at the factory (switch), Punched for panels (width), Hole in from the side of a panel; the pieces
+  drawing of the first set.
+- **Checks** (`TY.checks`): every part has its sizes and coating; every number checked against the supplier's drawing
+  (a type started from the usual sizes, a part changed to another profile, a set added); the frame stands (back column
+  taller, tilt 3° to 35°); the rafter reaches past the back column (50 at least); four purlin lines on the rafter, low
+  to high; the side bracing meets the column and the rafter; every purlin line as high as the others (per line); the
+  two rows clear of each other with the longest panel listed; each set's purlins carry its panels; the rear bracing
+  spans each bay; sets with the same ends can be joined; a set on trial (gold); the purlins punched for a panel width;
+  **Holes as measured on the purlins** (when a piece's holes are typed: gold "Not where the panels are" when a panel
+  of the punched width is bolted more than 10 mm from every hole measured).
+  A tap on a check opens its form. **Ready** when none fails; a **Draft** is not offered in plans.
+- **Parts list and weight**: chips of the offered sets; each part with its code and coating, count × length; base
+  plates, anchors, M10 and M8 bolts (`K.bom`); the steel worked out ("About 144 kg" for the 4 kW set of ASK 150 Hot
+  dip, without bolts and anchors).
+- **New structure type**, seven steps with a bar at the top (Start, How it is built, Parts, Frame, Sets, Fixing and
+  holes, Checks), each with **Next**, the last **Done** (the type's page opens and a toast says Ready or Draft):
+  **Start**: **Copy a type** (the default first; Type to copy) or **Start from the usual sizes** (every part, the frame
+  and the sets to check); Supplier, Short name, Coating, **Column depth** (the size its name carries); the name made
+  as typed; Numbers taken from, Date. The type is saved at Start and with every change: Back at any step leaves it as
+  it is (a Draft until its checks pass).
+- **Add a type from a file**: the phone's file picker (`.json`); `TY.fromFile` gives it a free id and, when its name
+  is taken, "(from file)"; it opens on its page.
+- In a plan: Solar, Structure (section 5, `app-solar.md`).

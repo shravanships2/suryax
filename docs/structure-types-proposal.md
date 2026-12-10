@@ -1,7 +1,8 @@
 # SuryaX: structure types and App settings in groups. Proposal, 10 Dec 2026
 
-Status: **proposed, not built**. Screens: 15, on four boards sent with this paper (the app's own page and styles,
-the 3D pictures from the app's own engine). The project's copy is `claude/suryax-structure-types-proposal.md`.
+Status: **built in 6.13.0** (his message of 21:36: "build this one now"), with the changes of section 14. Screens: 15,
+on four boards sent with this paper (the app's own page and styles, the 3D pictures from the app's own engine). The
+project's copy is `claude/suryax-structure-types-proposal.md`.
 
 ## 1. What Bharat asked (10 Dec, 21:03)
 
@@ -198,3 +199,27 @@ m.indiamart.com/impcat/solar-panel-mounting-structure.html; m.indiamart.com/impc
 - The real-look pictures are drawn, not photographed: in the sun a part may look a little different.
 - Types stay on each phone until the company settings are in Arka: a type made on one phone goes to another by
   its file.
+
+## 14. Built in 6.13.0: what differs from this paper
+
+His messages of 21:36 (a photo of a hat purlin; "have you asked for all the dimensions ?? and why is your hat purlin looks
+bit different from the photo one ?"; "render these type of proper structure on the roof too and in the phtos too"; "build
+this one now"), 21:41 (the foot on a pedestal; "yes put the lip one too"; the purlin laps of the 4 and 5 kW sets) and
+22:40 ("main measurements we gotta take from distributor"; the civil block 130 high).
+
+| In this paper | Built |
+|---|---|
+| The hat: H, A, F, L, t; upright sides, square corners | H, A, **B the width at the foot of the sides** (56, read from his photo: to measure), F, L **with its direction** (up, as the photo), t, and the **inside bend radius** of every profile (1.5 t unless typed); every section drawn with round bends |
+| The steel in 3D as before (boxes) | **Every member its true section** in its coating, set as fitted, with base plates, anchor nuts and bolts (his "render these type of proper structure on the roof too") |
+| How it is built in three screens | One sheet with every question, the tiles with 3D pictures |
+| The rafter on the column: side, cap plate, hinged cleat | Side and cap plate; the hinged cleat later |
+| The foot: four kinds | **Anchored to the roof** and **on a pedestal** (the plate on the block, everything that much higher); also a choice of each plan (Solar, Structure); cast in and ballast later |
+| Purlins: two kinds on a table, two layers | **Each purlin line its own profile** built (his "both purlins" still asked); two layers and the aluminium rail later |
+| Fixing: gaps and bolts | **Fixing and holes**: the purlins punched at the factory for a panel width, the hole from the side of a panel; each set's **purlin pieces with their holes** drawn (the 4 kW lap carries a panel's holes on each side of the middle frame; the 5 kW lap none, each piece's on its own side); a plan with panels of another width is told to order them punched or drill on site; (22:40) **each piece's holes typed as measured**, every hole from the end that laps, a panel bolted where no hole was measured in red and a check |
+| The civil block of new plans 300 × 300 × 300 | (22:40) **240 × 200 × 130**, in App settings, Structures, For new plans |
+| Start blank | **Start from the usual sizes**: every part, the frame and every set marked to check, the type a Draft until each is typed or confirmed |
+| A hero picture of a set on a type's page | The frame from the side drawn from its numbers, with the tilt and the panel heights |
+
+ASK's drawings read again on 10 Dec (the PDFs, their vectors): both top views lap the two purlins 150 over the middle
+frame, centred on it; the purlins pass the end frames by 75 on the 4 kW set and 725 on the 5 kW set; no hole is drawn on
+either. The answers still asked and the assumptions: the handover's open points 162 to 176.

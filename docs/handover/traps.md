@@ -255,3 +255,30 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   permitted for this session type"). Do not look for another way: the workflow names the release and its file.
 - (6.12) A mock screen drawn over the app's page: a class name of the app's (`c`, `d`, `g`) on a mock element takes the
   app's style (a progress segment with the class `c` became a row 56 high); the mocks use `mk-` names.
+- (6.13) `normalise` lays `S.structure` under a plan's own structure (`Object.assign(clone(s.structure), so.structure)`):
+  a new field there (such as the type) would be written into every old plan when it is read, and make a new version
+  for Arka. The type of a plan lives in its kit (`kit.type`), its foot in `structure.foot` only once chosen in the plan.
+- (6.13) `mergeDeep(SETTINGS, S)` takes arrays whole: `S.types` saved replaces the defaults, so a type deleted stays
+  deleted; the move of `S.kit` into `S.types` is `loadSettings`' version 11, before the merge.
+- (6.13) The kit of a type has one set, keyed by its coating ('hdg', 'zam', ...): `K.setSizes` gives a typed kit its own
+  list only, and code reading `kit.sets.hdg` must fall back to `Object.values(kit.sets)[0]`.
+- (6.13) Three.js `ExtrudeGeometry` of a section set in a left-handed frame (X × Y against the run) is inside out: the
+  section is mirrored and X turned (`profileGeo`). `merge` drops texture coordinates: the steel uses `mergeUV`, or the
+  zinc of its coating is one flat colour.
+- (6.13) A finger test reading `.sheet.in` with `querySelector` reads the lowest open sheet (Structures under a step):
+  the top one is the last (`[...querySelectorAll()].pop()`).
+- (6.13) A row that changes a value and does not refresh its sheet (`api.refresh()`) shows the old value; a pad or a list
+  opened with `back: api` refreshes it when it closes, a switch must do it itself.
+- (6.13) The real-look pictures of the forms use a second WebGL context (`structart.js`, made once, kept): the 3D view
+  keeps its own. A phone without WebGL for it gets no picture, nothing else is missing.
+- (6.13, 22:40) The civil block of new plans is 240 × 200 × 130 (`PL.SETTINGS`), but the engine tests keep 300 × 300 ×
+  300 in their own settings (`SK`): every height, shade and fit they compare was worked out with it. A finger test of
+  the sample plan sees 130 (the side view's block, the pedestal's rise). The auto layout reads the block's length and
+  width: on the guide example "Neighbours, a tree and a mobile tower" the table now stands 270 mm further east, and the
+  neighbour's shadow reaches one panel for 10 minutes on winter mornings (build66 checks those numbers; the guide's
+  sentence about the tower stays true). A new test that needs the old block sets it.
+- (6.13, 22:40) A purlin piece's holes are kept by its length (`holes.measured[3050]`), from the end that laps: the first
+  piece of a lapped line laps at its right end, the others at their left (`TY.holesOf`). Reading them from the left end
+  of every piece puts the 5 kW holes 627 off.
+- (6.13) The finger tests load the app's files from disk at each flow: a file edited while the whole run goes on can
+  change the flows not yet run. Edit after a run, or run the changed flow again on its own.

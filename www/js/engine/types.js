@@ -1,0 +1,373 @@
+/* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
+   Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
+   not for copying or redistribution without his written permission. */
+/* 6.13.0: structure types (Bharat, 10 Dec 2026, 21:03 and 21:36: "categorization of the structure ... we are
+   working with only prefab ... names for these structure like for now we have 150mm hot dip and 160mm zam";
+   "build this one now").
+   Category: prefabricated kits, bought in sets from a supplier, every piece cut and punched at the factory.
+   A structure type is one product of one supplier in one coating, named by the supplier, the depth of its
+   columns and the coating: ASK 150 Hot dip, ASK 160 ZAM. It holds its parts (each a profile with its sizes
+   and its coating), how it is built, its frame, its sets and how the panels are fixed. A type is Ready when
+   every check passes; a Draft is not offered in plans. The types live in App settings (S.types); a plan keeps
+   a copy of its type as its kit (plan.solar.kit, made by toKit), as it kept the kit before, so a type changed
+   later changes no plan by itself.
+   His two types: the numbers of ASK's drawings (2P side view 1800-2400 of 5 Dec 2026, the 2x4 and 2x5 top
+   views) and the two purchase invoices, as read on 5 Dec, with his word on the 9 and 10 Dec. What is not on
+   them is marked in the notes and kept in the open points of the handover. */
+(function (root) {
+  const RP = root.RP || (root.RP = {});
+  const PF = RP.prof, K = RP.kit;
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+
+  const COATS = {
+    hdg: { label: 'Hot dip galvanised', short: 'Hot dip' },
+    zam: { label: 'ZAM (zinc, aluminium, magnesium)', short: 'ZAM' },
+    galvalume: { label: 'Galvalume', short: 'Galvalume' },
+    pregi: { label: 'Pre-galvanised', short: 'Pre-GI' },
+    alu: { label: 'Aluminium', short: 'Aluminium' },
+    paint: { label: 'Painted mild steel', short: 'Painted' },
+  };
+  /* the parts of a frame and a set: what each is, the profiles it may be */
+  const PARTS = {
+    column: { label: 'Column', what: 'The legs of a frame, front and back', kinds: ['lipc', 'c', 'shs', 'rhs', 'strut', 'angle'] },
+    rafter: { label: 'Rafter', what: 'On the two columns, up the slope', kinds: ['lipc', 'c', 'rhs', 'shs', 'strut'] },
+    purlin: { label: 'Purlin', what: 'Along the table, on the rafters. The panels are fixed on it', kinds: ['hat', 'lipc', 'c', 'strut', 'z', 'rhs'] },
+    side: { label: 'Side bracing', what: 'In each frame, from the back column to the rafter', kinds: ['angle', 'lipc', 'c'] },
+    rear: { label: 'Rear bracing', what: 'Between the back columns, in each bay', kinds: ['lipc', 'c', 'angle'] },
+  };
+  const FROM = { drawing: "Supplier's drawing", invoice: 'Purchase invoice', measured: 'Measured on the parts', datasheet: "Supplier's datasheet" };
+  const SEAT = { side: 'Bolted to the side of the column tops', cap: 'On a cap plate on the column tops' };
+  const FIX = { bolts: 'Bolts through the panel frame', clamps: 'Mid and end clamps' };
+  const SIDE = { angle: 'Angle', lipc: 'Lipped C channel', c: 'Plain C channel', none: 'None' };
+  const REAR = { one: 'One diagonal a bay', cross: 'Cross (X) in each bay', none: 'None' };
+  const FOOT = { roof: 'Plate anchored to the roof, the civil block cast round it', pedestal: 'Plate anchored on top of a civil pedestal' };
+  const ANCHOR = { chemical: 'Chemical anchors', expansion: 'Expansion anchors', jbolt: 'J bolts cast in the block' };
+
+  /* his hot dip type. Letters of the notes: P printed on the drawing, M measured on the drawing, PI the
+     invoice, B his word, D worked out, A assumed */
+  const ASK_HDG = {
+    id: 'ask-150-hdg', cat: 'prefab', supplier: 'ASK Solar Structures', short: 'ASK', coat: 'hdg', name: 'ASK 150 Hot dip', named: false,
+    source: { from: 'drawing', date: '2026-12-05', note: "ASK's drawings: 2P side view 1800-2400, 2x4 and 2x5 top views; the hot dip and ZAM invoices" },
+    build: { seat: 'side', fix: 'bolts', side: 'angle', rear: 'one', foot: 'roof', lines: 'one' },
+    parts: {
+      column: { kind: 'lipc', d: { D: 150, B: 60, C: 15, t: 2 }, coat: 'hdg', note: "ASK's side view prints C-150x60x15x2mm; the hot dip invoice writes 150x60x2. The lipped one, as Bharat confirmed on 10 Dec." },
+      rafter: { kind: 'lipc', d: { D: 75, B: 40, C: 15, t: 2 }, coat: 'hdg', note: "ASK's side view prints C-75x40x15x2mm, 4,000 long." },
+      purlin: { kind: 'hat', d: { H: 70, A: 40, B: 56, F: 20, L: 6, lip: 'up', t: 0.9 }, coat: 'galvalume', note: "ASK's side view prints 70HAT-40x20x06; 0.9 thick by Bharat's word (the sheet prints 0.6). Lips turned up, as the photo of 10 Dec shows. The width at the foot of the sides, 56, is read from that photo: to be measured." },
+      side: { kind: 'angle', d: { A: 32, B: 32, t: 3 }, coat: 'hdg', note: "ASK's side view prints A-32x32x3mm." },
+      rear: { kind: 'lipc', d: { D: 75, B: 40, C: 15, t: 1.6 }, coat: 'zam', note: 'The invoice writes C 75x40x15x1.6 ZAM.' },
+    },
+    lines: null,                                     // each purlin line its own part, when build.lines is 'each'
+    plate: { l: 200, w: 200, t: 5, coat: 'hdg', note: "ASK's side view prints Flat-200x200x5mm." },
+    anchors: { n: 4, kind: 'chemical', note: 'Chemical anchors by Bharat\'s word; four a plate assumed.' },
+    bolts: { frame: 'M10 × 20', panel: 'M8 × 20', grade: 'SS 304', m10: { colTop: 2, braceEnd: 1, purlinOnRafter: 2 }, m8: { panel: 4, purlinJoint: 4 } },
+    frame: { colFront: 1800, colBack: 2400, A: 2732, D: 600, seat: 15, rafter: 4000, E: [100, 1500, 2500, 3900], side: { colDown: 700, rafterBack: 700 }, rearTop: 200, rearHole: 25 },
+    sets: {
+      '2x2': { label: '2 kW', kw: 2, J: [2320], purlin: [2470], rear: 2575, offered: false, trial: true, alone: true, note: 'One bay of the 4 kW set, one purlin of 2,470 a line on a single span: ASK is to confirm it.' },
+      '2x3': { label: '3 kW', kw: 3, J: [2180], purlin: [3630], rear: 2440, offered: true, note: 'Purlin 3,630 and rear bracing 2,440 from the invoice; the bay worked out from them.' },
+      '2x4': { label: '4 kW', kw: 4, J: [2320, 2320], purlin: [2470, 2470], rear: 2575, offered: true, note: "ASK's 2x4 top view: bays 2,320, purlins 2,470 lapped 150 over the middle frame, 75 past the end frames." },
+      '2x5': { label: '5 kW', kw: 5, J: [2250, 2250], purlin: [3050, 3050], rear: 2500, offered: true, note: "ASK's 2x5 top view: bays 2,250, purlins 3,050 lapped 150 over the middle frame, 725 past the end frames." },
+    },
+    lap: 150,                                        // two purlins over the middle frame, and at the joint of two sets (B)
+    gap: 25,                                         // panels side by side (P)
+    // 6.13.0 (Bharat, 21:41: "in 4kw purlin on the overlapping holes it has the plates holes on both side but for
+    // 5kw purlin only one side"): the purlins come punched for the panel fixing bolts, for panels of one width
+    holes: { punched: true, panelW: 1134, from: 15, note: "Punched for panels 1,134 wide, as ASK's top views show them. The hole 15 in from the side of a panel is assumed: to be measured on a purlin." },
+  };
+  const ASK_ZAM = Object.assign(clone(ASK_HDG), {
+    id: 'ask-160-zam', coat: 'zam', name: 'ASK 160 ZAM',
+    source: { from: 'invoice', date: '2026-12-05', note: 'The ZAM invoice; the frame as the hot dip, on the same holes, by Bharat\'s word.' },
+  });
+  ASK_ZAM.parts.column = { kind: 'c', d: { D: 160, B: 60, t: 2 }, coat: 'zam', note: 'The ZAM invoice writes 160x60x2: no lip.' };
+  ASK_ZAM.parts.rafter = { kind: 'lipc', d: { D: 75, B: 40, C: 15, t: 1.6 }, coat: 'zam', note: 'The ZAM invoice writes C 75x40x15x1.6 ZAM.' };
+  delete ASK_ZAM.sets['2x2'];
+  ASK_ZAM.sets['2x4'].note = 'As the hot dip set: the 4 kW set in ZAM by Bharat\'s word of 9 Dec.';
+  const DEFAULTS = [ASK_HDG, ASK_ZAM];
+
+  /* ---------- reading a type ---------- */
+  const partOf = (type, key, line) => (key === 'purlin' && type.build && type.build.lines === 'each' && type.lines && type.lines[line]) || type.parts[key];
+  /* the depth of a part along the frame (a column: along the rafter's run; a rafter: square to the slope) and its
+     width across the frame */
+  const depthOf = (p) => (!p ? 0 : p.kind === 'rhs' ? p.d.H : p.kind === 'shs' ? p.d.A : p.kind === 'strut' ? p.d.W : p.kind === 'angle' ? p.d.A : p.d.D);
+  const widthOf = (p) => (!p ? 0 : p.kind === 'rhs' ? p.d.W : p.kind === 'shs' ? p.d.A : p.kind === 'strut' ? p.d.H : p.d.B);
+  const coatShort = (k) => (COATS[k] || COATS.hdg).short;
+  const madeName = (t) => [t.short || (t.supplier || '').split(/\s+/)[0] || 'Kit', Math.round(depthOf(t.parts.column) || 0), coatShort(t.coat)].filter(Boolean).join(' ');
+  const nameOf = (t) => (t.named && t.name ? t.name : madeName(t));
+  const sortSets = (t) => Object.keys(t.sets || {}).sort((a, b) => (t.sets[a].kw || 0) - (t.sets[b].kw || 0) || a.localeCompare(b));
+  const offered = (t) => sortSets(t).filter((k) => t.sets[k].offered);
+  const setText = (t) => { const on = offered(t), trial = sortSets(t).filter((k) => !t.sets[k].offered && t.sets[k].trial); return (on.length ? 'Sets ' + on.map((k) => String(t.sets[k].kw || t.sets[k].label)).join(', ') + ' kW' : 'No set offered') + (trial.length ? ' · ' + trial.map((k) => t.sets[k].label).join(', ') + ' on trial' : ''); };
+
+  /* the kit the engine reads (RP.kit), from a type: the frame, the sizes and the one set of this type, as the
+     kit has always had them, with the parts and how it is built for the 3D, the PDF and the parts list */
+  function toKit(type) {
+    const t = type, f = t.frame, col = t.parts.column, raf = t.parts.rafter, pur = partOf(t, 'purlin', 0);
+    const hatH = PF.height(pur.kind, pur.d);
+    const sizes = {};
+    for (const k of sortSets(t)) {
+      const z = t.sets[k], line = z.purlin.reduce((a, b) => a + b, 0) - (z.purlin.length - 1) * t.lap, span = z.J.reduce((a, b) => a + b, 0);
+      sizes[k] = { label: z.label, kw: z.kw, J: z.J.slice(), K: Math.round((line - span) / 2), purlin: z.purlin.slice(), rear: z.rear };
+      if (z.trial) sizes[k].ask = true;
+      if (z.alone) sizes[k].alone = true;
+    }
+    const set = { label: nameOf(t), sizes: offered(t), column: PF.code(col.kind, col.d) + ' ' + coatShort(col.coat).toLowerCase(), rafter: PF.code(raf.kind, raf.d) + ' ' + coatShort(raf.coat).toLowerCase(),
+      side: t.build.side === 'none' ? 'none' : coatShort(t.parts.side.coat).toLowerCase(), rear: t.build.rear === 'none' ? 'none' : PF.code(t.parts.rear.kind, t.parts.rear.d) + ' ' + coatShort(t.parts.rear.coat), purlin: PF.code(pur.kind, pur.d) + ', ' + coatShort(pur.coat).toLowerCase() };
+    return {
+      id: t.id, label: nameOf(t), source: t.supplier + (t.source && t.source.date ? ', ' + t.source.date : ''),
+      type: { id: t.id, name: nameOf(t), supplier: t.supplier, coat: t.coat, cat: t.cat || 'prefab' },
+      frame: {
+        colFront: f.colFront, colBack: f.colBack, colW: depthOf(col), colD: widthOf(col),
+        rafter: f.rafter, rafterDeep: depthOf(raf), rafterW: widthOf(raf),
+        A: f.A, D: f.D, seat: f.seat, E: f.E.slice(),
+        hat: { h: hatH, top: pur.kind === 'hat' ? pur.d.A : PF.width(pur.kind, pur.d), flange: pur.kind === 'hat' ? pur.d.F : 0, lip: pur.d.L || pur.d.C || 0, t: pur.d.t, foot: pur.kind === 'hat' ? pur.d.B || pur.d.A : 0 },
+        side: { sec: t.build.side === 'none' ? 'none' : PF.code(t.parts.side.kind, t.parts.side.d), colDown: f.side.colDown, rafterBack: f.side.rafterBack },
+        plate: [t.plate.l, t.plate.w, t.plate.t],
+      },
+      panelGapX: t.gap, lap: t.lap, rearTop: f.rearTop, rearHole: f.rearHole, anchors: t.anchors.n,
+      sizes, sets: { [t.coat]: set },
+      bolts: clone(t.bolts.m10 && t.bolts.m8 ? { m10: t.bolts.m10, m8: t.bolts.m8 } : ASK_HDG.bolts),
+      // 6.13.0: what the 3D, the PDF and the parts list read
+      seat: t.build.seat, fix: t.build.fix, sideKind: t.build.side, rearKind: t.build.rear, foot: t.build.foot,
+      parts: Object.assign(clone(t.parts), { lines: t.build.lines === 'each' && t.lines ? clone(t.lines) : null, plate: clone(t.plate), anchors: clone(t.anchors), bolts: clone(t.bolts) }),
+      holes: clone(t.holes || { punched: false }),
+    };
+  }
+
+  /* settings kept before 6.13.0 hold one kit with the two steels: his two types take its numbers, so a
+     number changed in App settings before is kept */
+  function fromKit(kit) {
+    const out = DEFAULTS.map(clone);
+    if (!kit || !kit.frame) return out;
+    const f = kit.frame;
+    for (const t of out) {
+      Object.assign(t.frame, { colFront: f.colFront, colBack: f.colBack, A: f.A, D: f.D, seat: f.seat, rafter: f.rafter, E: (f.E || t.frame.E).slice(),
+        side: { colDown: (f.side || {}).colDown != null ? f.side.colDown : 700, rafterBack: (f.side || {}).rafterBack != null ? f.side.rafterBack : 700 },
+        rearTop: kit.rearTop != null ? kit.rearTop : 200, rearHole: kit.rearHole != null ? kit.rearHole : 25 });
+      if (kit.lap != null) t.lap = kit.lap;
+      if (kit.panelGapX != null) t.gap = kit.panelGapX;
+      if (kit.anchors != null) t.anchors.n = kit.anchors;
+      if (Array.isArray(f.plate)) Object.assign(t.plate, { l: f.plate[0], w: f.plate[1], t: f.plate[2] });
+      if (f.hat) Object.assign(t.parts.purlin.d, { H: f.hat.h, A: f.hat.top, F: f.hat.flange, L: f.hat.lip, t: f.hat.t });
+      if (f.rafterDeep && f.rafterDeep !== 75) t.parts.rafter.d.D = f.rafterDeep;
+      if (kit.bolts) Object.assign(t.bolts, { m10: clone(kit.bolts.m10), m8: clone(kit.bolts.m8) });
+      const setKey = t.coat, list = (kit.sets && kit.sets[setKey] && kit.sets[setKey].sizes) || [];
+      const sets = {};
+      for (const k of Object.keys(kit.sizes || {})) {
+        const z = kit.sizes[k], had = t.sets[k] || {};
+        const on = list.includes(k) || (!z.ask && K.KIT.sets[setKey] && K.KIT.sets[setKey].sizes.includes(k));
+        if (!on && !had.label && !(setKey === 'hdg' && z.ask)) continue;
+        sets[k] = { label: z.label || had.label || k, kw: z.kw || had.kw || parseFloat(z.label) || 0, J: z.J.slice(), purlin: z.purlin.slice(), rear: z.rear, offered: !!on };
+        if (z.ask) sets[k].trial = true;
+        if (z.alone) sets[k].alone = true;
+        if (had.note) sets[k].note = had.note;
+      }
+      if (Object.keys(sets).length) t.sets = sets;
+    }
+    return out;
+  }
+
+  /* ---------- the types in App settings ---------- */
+  const list = (S) => (S && Array.isArray(S.types) && S.types.length ? S.types : DEFAULTS);
+  const byId = (S, id) => list(S).find((t) => t.id === id) || null;
+  /* the type of new plans: the default when Ready, else the first Ready one, else his hot dip type */
+  function defaultType(S) {
+    const all = list(S), d = byId(S, S && S.typeId);
+    if (d && ready(d, S)) return d;
+    return all.find((t) => ready(t, S)) || ASK_HDG;
+  }
+  const kitFor = (S, id) => toKit((id && byId(S, id)) || defaultType(S));
+  /* a free id for a new type */
+  function newId(S, base) {
+    const b = String(base || 'type').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'type';
+    let id = b, n = 2;
+    while (byId(S, id)) id = b + '-' + n++;
+    return id;
+  }
+
+  /* ---------- a plan and its type ---------- */
+  /* the parts a kit is drawn with: its own (6.13.0 on), or for a plan made before, his type of its steel with the
+     plan's own frame numbers */
+  function partsOf(kit, set) {
+    if (kit && kit.parts) return kit.parts;
+    const t = set === 'zam' ? ASK_ZAM : ASK_HDG, p = Object.assign(clone(t.parts), { lines: null, plate: clone(t.plate), anchors: clone(t.anchors), bolts: clone(t.bolts) });
+    const f = kit && kit.frame;
+    if (f && f.hat) Object.assign(p.purlin.d, { H: f.hat.h, A: f.hat.top, F: f.hat.flange, L: f.hat.lip, t: f.hat.t });
+    if (f && Array.isArray(f.plate)) Object.assign(p.plate, { l: f.plate[0], w: f.plate[1], t: f.plate[2] });
+    return p;
+  }
+  /* how a kit is built: its own, else his */
+  const buildOf = (kit) => ({ seat: (kit && kit.seat) || 'side', fix: (kit && kit.fix) || 'bolts', side: (kit && kit.sideKind) || 'angle', rear: (kit && kit.rearKind) || 'one', foot: (kit && kit.foot) || 'roof' });
+  /* a plan's structure: { prefab, id, name, supplier, coat, old (made before 6.13.0), type (in App settings), changed
+     (the type in App settings differs from the plan's copy) } */
+  function ofPlan(plan, S) {
+    const so = (plan && plan.solar) || {}, st = so.structure || {}, kit = so.kit;
+    if (st.kind && st.kind !== 'prefab') return { prefab: false, name: st.kind === 'low' ? 'Site-cut, low' : 'Site-cut, raised' };
+    let id, name, coat, supplier, old = false;
+    if (kit && kit.type) ({ id, name, coat, supplier } = kit.type);
+    else { old = true; id = st.set === 'zam' ? 'ask-160-zam' : 'ask-150-hdg'; name = st.set === 'zam' ? 'ASK 160 ZAM' : 'ASK 150 Hot dip'; coat = st.set === 'zam' ? 'zam' : 'hdg'; supplier = 'ASK Solar Structures'; }
+    const type = byId(S, id);
+    const changed = !!(type && kit && kit.type && !sameKit(toKit(type), kit));
+    return { prefab: true, id, name, coat, supplier, old, type, changed };
+  }
+  /* two kits the same in every number that counts */
+  const strip = (k) => { const x = clone(k || {}); delete x.source; return JSON.stringify(x); };
+  const sameKit = (a, b) => strip(a) === strip(b);
+  /* the foot of a plan's columns: its own (Solar, Structure), else its type's */
+  const footOf = (plan) => { const so = (plan && plan.solar) || {}; return (so.structure && so.structure.foot) || (so.kit && so.kit.foot) || 'roof'; };
+
+  /* ---------- the checks ---------- */
+  /* [{ id, state: 'ok' | 'warn' | 'bad', title, sub, value, go }]: go names the part of the form to open */
+  function checks(type, S) {
+    const t = type, out = [], f = t.frame, add = (id, state, title, value, sub, go) => out.push({ id, state, title, value: value || '', sub: sub || '', go: go || null });
+    // the parts
+    const keys = ['column', 'rafter', 'purlin'].concat(t.build.side === 'none' ? [] : ['side'], t.build.rear === 'none' ? [] : ['rear']);
+    const bad = [];
+    for (const k of keys) {
+      const p = t.parts[k];
+      if (!p || !PF.KINDS[p.kind] || PF.problems(p.kind, p.d).length || !COATS[p.coat]) bad.push(k);
+    }
+    if (t.build.lines === 'each') for (let i = 0; i < f.E.length; i++) { const p = partOf(t, 'purlin', i); if (!p || PF.problems(p.kind, p.d).length) bad.push('purlin' + (i + 1)); }
+    const plateOk = t.plate && t.plate.l >= 50 && t.plate.w >= 50 && t.plate.t >= 2 && t.plate.t <= 40;
+    if (!plateOk) bad.push('plate');
+    const n = keys.length + 1;
+    add('parts', bad.length ? 'bad' : 'ok', 'Every part has its sizes and coating', (n - bad.length) + ' of ' + n, bad.length ? 'To fill: ' + bad.map((k) => (PARTS[k] ? PARTS[k].label : k === 'plate' ? 'base plate' : k)).join(', ') : '', bad.length ? 'parts' : null);
+    // a type started from the usual sizes, or a part changed to another profile: its numbers to be checked
+    const todo = keys.filter((k) => t.parts[k] && t.parts[k].unconfirmed).map((k) => PARTS[k].label).concat(f.unconfirmed ? ['the frame'] : [], sortSets(t).filter((k) => t.sets[k].unconfirmed).map((k) => 'the ' + t.sets[k].label + ' set'));
+    if (todo.length) add('confirm', 'bad', "Every number checked against the supplier's drawing", todo.length + ' to check', 'To check: ' + todo.join(', '), keys.some((k) => t.parts[k] && t.parts[k].unconfirmed) ? 'parts' : f.unconfirmed ? 'frame' : 'sets');
+    if (bad.includes('column') || bad.includes('rafter') || bad.includes('purlin')) return out;
+    // the frame
+    const th = Math.atan2(f.colBack - f.colFront, f.A), tilt = (th * 180) / Math.PI;
+    add('stands', f.colBack > f.colFront && tilt >= 3 && tilt <= 35 && f.A > 300 ? 'ok' : 'bad', 'The frame stands, back column taller', 'Tilt ' + (Math.round(tilt * 10) / 10) + '°', 'Tilt between 3° and 35°', 'frame');
+    const past = f.rafter - (f.D + f.A / Math.cos(th));
+    add('rafter', past >= 50 ? 'ok' : 'bad', 'The rafter reaches past the back column', Math.round(past) + ' mm past it', past < 50 ? 'At least 50 mm past it, for its bolts' : '', 'frame');
+    const ordered = f.E.length === 4 && f.E.every((e, i) => e >= 0 && e <= f.rafter && (!i || e > f.E[i - 1]));
+    add('lines', ordered ? 'ok' : 'bad', 'Four purlin lines on the rafter, low to high', f.E.map((e) => Math.round(e)).join(', '), 'Two rows of panels in portrait, each on two lines', 'frame');
+    if (t.build.side !== 'none') {
+      const at = f.D + f.A / Math.cos(th) - f.side.rafterBack;
+      add('side', at > 0 && at < f.rafter && f.side.colDown > 0 && f.side.colDown < f.colBack ? 'ok' : 'bad', 'The side bracing meets the column and the rafter', Math.round(f.side.colDown) + ' · ' + Math.round(f.side.rafterBack), '', 'frame');
+    }
+    if (t.build.lines === 'each') {
+      const hs = f.E.map((e, i) => { const p = partOf(t, 'purlin', i); return PF.height(p.kind, p.d); });
+      add('heights', hs.every((x) => Math.abs(x - hs[0]) < 0.5) ? 'ok' : 'bad', 'Every purlin line is as high as the others', hs.map((x) => Math.round(x)).join(' · '), 'The panels lie flat on them', 'parts');
+    }
+    if (!ordered) return out;
+    // the panels on it
+    const kit = toKit(t), panels = (S && S.panels) || K.PANELS;
+    const longest = panels.reduce((a, p) => (p.L > a.L ? p : a), panels[0] || { L: 2384, W: 1303, T: 35 });
+    const key0 = sortSets(t)[0];
+    if (key0) {
+      const g = K.geom(kit, key0, { L: longest.L, W: longest.W, T: longest.T || 35 }, K.CIVIL, 0);
+      add('rows', g && g.rowGap >= 5 ? 'ok' : 'bad', 'The two rows of panels clear of each other', g ? Math.round(g.rowGap) + ' mm apart' : '', 'With the longest panel listed, ' + longest.L.toLocaleString('en-IN'), 'frame');
+    }
+    // the sets
+    const on = offered(t), w = (S && S.panel && S.panel.W) || 1134;
+    const places = on.map((k) => K.slots(kit, k, w));
+    if (!sortSets(t).length) add('sets', 'bad', 'At least one set', 'None', '', 'sets');
+    else add('sets', on.length && places.every((x) => x > 0) ? 'ok' : 'bad', "Each set's purlins carry its panels", on.length ? places.join(' · ') + ' places' : 'No set offered', 'Panels ' + w.toLocaleString('en-IN') + ' wide', 'sets');
+    if (t.build.rear !== 'none') {
+      const short = [];
+      for (const k of sortSets(t)) { const z = t.sets[k], hole = z.rear - 2 * (f.rearHole || 0); z.J.forEach((j) => { if (hole < j) short.push(z.label); }); }
+      const lens = sortSets(t).map((k) => t.sets[k].rear);
+      add('rear', short.length ? 'bad' : 'ok', 'The rear bracing spans each bay', lens.length ? Math.min(...lens).toLocaleString('en-IN') + ' to ' + Math.max(...lens).toLocaleString('en-IN') : '', short.length ? 'Shorter than its bay: ' + short.join(', ') : '', 'sets');
+    }
+    // sets joined into one table: their ends match
+    const lead = (k) => { const z = t.sets[k]; return (z.purlin.reduce((a, b) => a + b, 0) - (z.purlin.length - 1) * t.lap - z.J.reduce((a, b) => a + b, 0)) / 2; };
+    const join = on.filter((k) => !t.sets[k].alone), groups = {};
+    for (const k of join) { const L = Math.round(lead(k)); (groups[L] = groups[L] || []).push(t.sets[k].label); }
+    const g2 = Object.values(groups).filter((x) => x.length > 1 || join.length);
+    if (join.length > 1) add('join', 'ok', 'Sets with the same ends can be joined into one table', g2.map((x) => x.join(' and ')).join(' · '), 'Their purlins lap ' + t.lap + ' at the joint; a set also joins one of its own size', 'sets');
+    for (const k of sortSets(t)) if (t.sets[k].trial) add('trial-' + k, 'warn', t.sets[k].label + ' set on trial', t.sets[k].offered ? 'Offered' : 'Not offered', t.sets[k].note || 'To be confirmed by the supplier', 'sets');
+    if (t.holes && t.holes.punched) {
+      add('holes', 'ok', 'Purlins punched for the panel bolts', 'Panels ' + t.holes.panelW.toLocaleString('en-IN') + ' wide', 'Other panel widths need holes drilled on site', 'fixing');
+      // the holes as measured on a piece: where a panel of that width is bolted with no hole there, said
+      const lens = Object.keys(t.holes.measured || {}).filter((k) => (t.holes.measured[k] || []).length);
+      if (lens.length) {
+        const off = [];
+        for (const k of sortSets(t)) { const hl = holesOf(t, k, t.holes.panelW); for (const p of hl.pieces) if (p.measured && p.miss.length && !off.includes(p.len)) off.push(p.len); }
+        add('measured', off.length ? 'warn' : 'ok', 'Holes as measured on the purlins', off.length ? 'Not where the panels are' : lens.map((k) => Number(k).toLocaleString('en-IN')).join(', ') + ' measured', off.length ? 'Pieces ' + off.map((x) => x.toLocaleString('en-IN')).join(', ') + ': a panel ' + t.holes.panelW.toLocaleString('en-IN') + ' wide is bolted where no hole was measured' : 'Each panel bolt has its hole', 'sets');
+      }
+    }
+    return out;
+  }
+  const ready = (type, S) => !!type && checks(type, S).every((c) => c.state !== 'bad');
+
+  /* ---------- the parts list and the weight ---------- */
+  /* what one set needs, and the weight of its steel worked out from the sizes: [{ key, label, code, n, len, kg }] */
+  function partsList(type, key, P) {
+    const t = type, kit = toKit(t), f = t.frame, z = t.sets[key];
+    if (!z) return { rows: [], kg: 0 };
+    const frames = z.J.length + 1, bays = z.J.length, pan = P || { L: 2278, W: (t.holes && t.holes.panelW) || 1134, T: 35 };
+    const g = K.geom(kit, key, pan, K.CIVIL, 0), rows = [];
+    const kgOf = (p, len, n) => (PF.kgm(p.kind, p.d) * len * n) / 1000;
+    const row = (k, label, p, n, len) => rows.push({ k, label, code: p ? PF.code(p.kind, p.d) : '', coat: p ? coatShort(p.coat) : '', n, len, kg: p ? kgOf(p, len, n) : 0 });
+    row('column', 'Columns, front', t.parts.column, frames, f.colFront);
+    row('column', 'Columns, back', t.parts.column, frames, f.colBack);
+    row('rafter', 'Rafters', t.parts.rafter, frames, f.rafter);
+    const pieces = {};
+    for (const len of z.purlin) pieces[len] = (pieces[len] || 0) + f.E.length;
+    for (const [len, n] of Object.entries(pieces)) row('purlin', 'Purlins', partOf(t, 'purlin', 0), n, Number(len));
+    if (t.build.side !== 'none' && g) {
+      const q = g.at(f.D + f.A / g.cos - f.side.rafterBack, -kit.frame.rafterDeep / 2), len = Math.round(Math.hypot(q[0] - g.vB, q[1] - (g.colTopB - f.side.colDown)));
+      row('side', 'Side bracing', t.parts.side, frames, len);
+    }
+    if (t.build.rear !== 'none') row('rear', 'Rear bracing', t.parts.rear, bays * (t.build.rear === 'cross' ? 2 : 1), z.rear);
+    const plateKg = (t.plate.l * t.plate.w * t.plate.t * PF.STEEL) / 1e9;
+    rows.push({ k: 'plate', label: 'Base plates', code: t.plate.l + ' × ' + t.plate.w + ' × ' + t.plate.t, coat: coatShort(t.plate.coat), n: 2 * frames, len: 0, kg: plateKg * 2 * frames });
+    rows.push({ k: 'anchors', label: (ANCHOR[t.anchors.kind] || 'Anchors'), code: t.anchors.n + ' a plate', n: 2 * frames * t.anchors.n, len: 0, kg: 0 });
+    const b = K.bom(kit, key, { panels: 2 * K.across(kit, key, pan.W) });
+    rows.push({ k: 'bolts', label: 'Bolts ' + (t.bolts.frame || 'M10'), code: t.bolts.grade || '', n: b.m10, len: 0, kg: 0 });
+    rows.push({ k: 'bolts', label: 'Bolts ' + (t.bolts.panel || 'M8'), code: t.bolts.grade || '', n: b.m8, len: 0, kg: 0 });
+    return { rows, kg: rows.reduce((a, r) => a + r.kg, 0), frames, bays };
+  }
+
+  /* ---------- the panel holes of the purlins ---------- */
+  /* where the holes of one purlin line of a set fall, along the line from its left end: { line, pieces: [{ a, b, len,
+     holes, measured, worked, miss }], rafters: [u], laps: [[a, b]], panels: [u], W (the panel width they are for) }.
+     Worked out as the drawings show the set: the panels side by side in the middle of the line, each bolted at its
+     two sides. 6.13.0 (Bharat, 22:40: "main measurements we gotta take from distributor ... keep it real accurate"):
+     a piece's holes as measured (`holes.measured[length]`, each hole from the end of the piece that laps; a single
+     piece from either end) take the place of the worked-out ones; `miss` lists the worked-out panel holes with no
+     measured hole within 10 mm (panels of that width would need a hole drilled there) */
+  function holesOf(type, key, panelW) {
+    const t = type, kit = toKit(t), z = t.sets[key];
+    if (!z) return null;
+    const W = panelW || (t.holes && t.holes.panelW) || 1134, gap = t.gap, from = (t.holes && t.holes.from) || 15;
+    const line = z.purlin.reduce((a, b) => a + b, 0) - (z.purlin.length - 1) * t.lap, span = z.J.reduce((a, b) => a + b, 0);
+    const pieces = [], laps = [];
+    let a = 0;
+    z.purlin.forEach((len, i) => { pieces.push({ a, b: a + len }); if (i) laps.push([a, pieces[i - 1].b]); a += len - t.lap; });
+    const us = [(line - span) / 2];
+    for (const j of z.J) us.push(us[us.length - 1] + j);
+    const ru = (u) => u + (t.build.seat === 'cap' ? 0 : (widthOf(t.parts.column) + widthOf(t.parts.rafter)) / 2);
+    const n = K.across(kit, key, W), glass = n * W + Math.max(0, n - 1) * gap, panels = [];
+    for (let i = 0; i < n; i++) { const e0 = (line - glass) / 2 + i * (W + gap); panels.push(e0 + from, e0 + W - from); }
+    const meas = (t.holes && t.holes.measured) || {};
+    pieces.forEach((p, j) => {
+      const len = Math.round(p.b - p.a), far = pieces.length > 1 && j === 0;
+      const dist = (u) => Math.round(far ? p.b - u : u - p.a), at = (x) => (far ? p.b - x : p.a + x);
+      const worked = panels.filter((u) => u > p.a + 0.5 && u < p.b - 0.5);
+      const list = Array.isArray(meas[len]) ? meas[len].filter((x) => x >= 0 && x <= len) : [];
+      Object.assign(p, { len, end: far ? 'right' : 'left', worked: worked.map(dist).sort((x, y) => x - y) });
+      if (list.length) { const holes = list.map(at); Object.assign(p, { holes, measured: true, miss: worked.filter((u) => !holes.some((x) => Math.abs(x - u) <= 10)) }); }
+      else Object.assign(p, { holes: worked, measured: false, miss: [] });
+    });
+    return { line, pieces, laps, frames: us, rafters: us.map(ru), panels, n, W };
+  }
+  /* the numbers of a piece's holes typed as a supplier writes them: "47, 102, 1206" (spaces, commas or slashes) */
+  const readHoles = (text, len) => (String(text || '').match(/\d+(?:\.\d+)?/g) || []).map(Number).filter((x) => x >= 0 && x <= len).sort((x, y) => x - y);
+
+  /* ---------- a type as a file, to move it to another phone ---------- */
+  const fileOf = (type) => JSON.stringify({ suryax: 'structure-type', v: 1, made: new Date().toISOString(), type }, null, 1);
+  /* a type read from a file, with an id and a name free on this phone; null when it is not one */
+  function fromFile(text, S) {
+    let o;
+    try { o = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { return null; }
+    const t = o && o.suryax === 'structure-type' ? o.type : null;
+    if (!t || !t.parts || !t.frame || !t.sets || !t.build) return null;
+    const x = clone(t);
+    x.id = newId(S, x.id || nameOf(x));
+    if (list(S).some((y) => nameOf(y) === nameOf(x))) { x.name = nameOf(x) + ' (from file)'; x.named = true; }
+    return x;
+  }
+
+  RP.types = { COATS, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, holesOf, readHoles, fileOf, fromFile, clone };
+  if (typeof module !== 'undefined' && module.exports) module.exports = RP.types;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

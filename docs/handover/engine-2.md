@@ -170,3 +170,57 @@ chosen, else App settings' make for the kWp, `EQ.pick` with DC to AC up to 1.25)
   part floors and blocks on its walls under it, drops every other block on it and its tables; 'site' drops all blocks and
   tables; both drop `p.la` (the default LA comes back with a table), put the Electrical layout's parts back to not placed
   (`RP.elec.make()`, keeping on and show), Auto layout, no sets picked by hand.
+
+### 6.13.0: profiles and structure types (`engine/profiles.js`, `engine/types.js`)
+- **`RP.prof`** (`PF`): the kinds `lipc` (lipped C: D, B, C, t), `c` (plain C: D, B, t), `hat` (H, A, B the width at the
+  foot of its sides, F, L with `lip` 'up' or 'down', t), `angle` (A, B, t), `shs` (A, t), `rhs` (H, W, t), `strut` (W,
+  H, C, t), `z` (D, B, C, t); every size outside, as a tape measures it; `r` the inside bend radius (1.5 t unless set,
+  `PF.rIn`). `line` the centre line with square corners (x across, y up; a C with its web at x 0 and flanges to +x, D
+  centred; a hat on its flanges at y 0, its sides leaning from the foot to the top), `round` its corners as arcs of
+  r + t/2, `thick` the polygon t thick round it, `rings` the section ([outer] or a tube's [outer, hole] with round
+  corners of 2t), `kgm` kg a metre (the centre line with its bends times t, 7,850 kg/m³; tubes by their ring),
+  `code`/`parse` (the code as an invoice writes it and back: "C 150×60×15×2", "C-75x40x15x2mm", "C 160×60×2",
+  "70HAT-40x20x06x0.6mm" as H HAT A x F x L x t, "Hat 70×40×20×6×0.9", "A-32x32x3mm", "SHS", "RHS", "Strut", "Z"; a
+  hat code with 4 numbers reads the 4th as t below 2, else as L; nothing read is null), `parseFlat` ("Flat-200x200x5mm"),
+  `problems` (by letter: not filled, t 0.5 to 6, a flat too small for its sheet, a lip as long as its flange or longer,
+  a hat narrower at its foot than its top or leaning more than 45°), `height`/`width` (what a purlin of the kind lifts
+  the panels by and offers them).
+- **`RP.types`** (`TY`): a structure type `{ id, cat 'prefab', supplier, short, coat, name, named, source { from, date,
+  note }, build { seat 'side'|'cap', fix 'bolts'|'clamps', side 'angle'|'lipc'|'c'|'none', rear 'one'|'cross'|'none',
+  foot 'roof'|'pedestal', lines 'one'|'each' }, parts { column, rafter, purlin, side, rear: { kind, d, coat, note,
+  unconfirmed } }, lines (a part a purlin line, when each), plate { l, w, t, coat }, anchors { n, kind }, bolts { frame,
+  panel, grade, m10 {...}, m8 {...} }, frame { colFront, colBack, A, D, seat, rafter, E[4], side { colDown, rafterBack },
+  rearTop, rearHole, unconfirmed }, sets { key: { label, kw, J[], purlin[], rear, offered, trial, alone, note,
+  unconfirmed } }, lap, gap, holes { punched, panelW, from } }`. `DEFAULTS` his two (`ASK_HDG`, `ASK_ZAM`).
+  **`toKit(type)`** the kit the engine has always read (frame with colW the column's depth, colD its width, rafterDeep,
+  rafterW, hat { h, top, flange, lip, t, foot }; sizes with K worked out, ask for a set on trial, alone; **one set**
+  keyed by the coating, `sizes` the offered keys; bolts) plus `type { id, name, supplier, coat, cat }`, `seat`, `fix`,
+  `sideKind`, `rearKind`, `foot`, `parts` (with plate, anchors, bolts, lines) and `holes`: for ASK 150 Hot dip it gives
+  every number of `K.KIT` to the mm (`geom`, `members`, `bom`, `options`: the engine test). `fromKit(kit)` the move of
+  settings kept before (his numbers into both types). `list`, `byId`, `defaultType(S)` (the default when Ready, else
+  the first Ready, else `ASK_HDG`), `kitFor(S, id)`, `newId`, `nameOf`/`madeName` ("ASK 150 Hot dip": short name,
+  column depth, coating's short word), `sortSets`, `offered`, `setText`, `partsOf(kit, set)` (a kit's parts, or his
+  type's for a plan made before), `buildOf(kit)`, `ofPlan(plan, S)` ({ prefab, id, name, coat, old, type, changed }),
+  `footOf(plan)`, `checks(type, S)` ([{ id, state 'ok'|'warn'|'bad', title, value, sub, go }]), `ready`, `partsList(type,
+  key, P)` (rows with counts, lengths and kg, the steel's weight), `holesOf(type, key, W)` ({ line, pieces [{ a, b, len,
+  end 'left'|'right' (the end that laps; a single piece 'left'), worked (the panel holes from the end that laps, as a
+  tape reads them), holes (along the line, the measured ones when typed, else the worked-out ones), measured, miss (a
+  panel bolt more than 10 mm from every hole measured) }], laps [[a, b]], frames, rafters, panels, n, W }: along a
+  purlin line from its left end; the first piece of a lapped line laps at its right end, the others at their left),
+  `readHoles(text, len)` (the numbers of a typed line, any separator, within 0 to the piece's length, sorted, repeats
+  dropped), `fileOf`/`fromFile`. 22:40 ("main measurements we gotta take from distributor"): `holes.measured` { length:
+  [mm from the end that laps] } takes the place of the worked-out holes on every piece of that length, in every set;
+  the check **measured** (warn) when a panel is bolted where no hole was measured.
+- **`K.geom(kit, key, P, civil, extra, foot)`**: `foot` (the plan's `structure.foot`, else `kit.foot`) 'pedestal' sets
+  `lift` = the civil block's height and `base` = lift + plate: every height above it rises with it; `g.foot`, `g.lift`.
+  `K.members`: the plate at `lift`, the block under it; the rafter centred on the column when `kit.seat` is 'cap'; no side
+  bracing when `kit.sideKind` is 'none'; no rear bracing when 'none', two a bay when 'cross' (the second one `second`).
+  `K.bom`: side and rear counts by kind, the M10 at their ends with them. `K.setSizes`: a typed kit's own list only.
+  `SO.shape` passes the foot; the fit skips the rear and side bracing strips of a type without them.
+- **Settings** version 12: the civil block of new plans 240 (along the table) × 200 (front to back) × 130 (his 22:40;
+  `loadSettings` moves a saved block of exactly 300 × 300 × 300, the old default, to it; any other size typed stays).
+  The engine tests keep 300 × 300 × 300 in their settings (`SK`), as every number they compare was worked out with it.
+  Version 11 (`S.types`, `S.typeId`; `S.kit` gone); `PL.newPlan` gives a plan `TY.kitFor(S)` and
+  `structure.set` its coating; `normalise` fills a plan without a kit the same way and changes nothing else (the engine
+  test reads a plan made before and compares it). Arka's lead with `structure_material` picks a type of that coating
+  (the default when it is of it).

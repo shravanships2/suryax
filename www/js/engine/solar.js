@@ -57,7 +57,8 @@
       const kit = so.kit || K.KIT, st = so.structure || {};
       const P = { L: so.L, W: so.W, T: so.T || 35 }, civil = Object.assign({}, st.civil || K.CIVIL, t.civil || {});
       // 6.4: the column height adjustment (6.4.1: also below zero); 6.5: a table's own, else the system's
-      kg = K.geom(kit, K.sizeOf(kit, t.size) ? t.size : Object.keys(kit.sizes)[0], P, civil, extraOf(plan, t));
+      // 6.13.0: the foot of the columns, the plan's own else its type's (a pedestal raises them)
+      kg = K.geom(kit, K.sizeOf(kit, t.size) ? t.size : Object.keys(kit.sizes)[0], P, civil, extraOf(plan, t), st.foot || kit.foot);
       rows = 2; cols = Math.max(1, kg.cols); pl = P.L; pw = P.W; gap = kit.panelGapX; gapS = kg.rowGap;
       Ls = kg.Ls; Wu = cols * pw + (cols - 1) * gap; tilt = kg.tilt; rise = Ls * Math.sin(tilt); front0 = kg.front0; back0 = kg.back0; drop = kg.underDrop;
     } else {
@@ -349,8 +350,9 @@
     // 3. nothing in the way of the steel, and room above what stands under the table
     const f = kg.kit.frame;
     const rearLow = g.base + kg.colTopB - (kg.kit.rearTop || 200) - kg.rearRise;
-    const rearStrip = kg.us.length > 1 ? [g.at(kg.us[0], kg.vB - 30), g.at(kg.us[kg.us.length - 1], kg.vB - 30), g.at(kg.us[kg.us.length - 1], kg.vB + 100), g.at(kg.us[0], kg.vB + 100)] : null;
-    const sideLow = g.base + kg.colTopB - f.side.colDown, sideV = kg.at(f.D + f.A / kg.cos - f.side.rafterBack, 0)[0];
+    // 6.13.0: a type without rear or side bracing has nothing there to be in the way
+    const rearStrip = kg.us.length > 1 && kg.kit.rearKind !== 'none' ? [g.at(kg.us[0], kg.vB - 30), g.at(kg.us[kg.us.length - 1], kg.vB - 30), g.at(kg.us[kg.us.length - 1], kg.vB + 100), g.at(kg.us[0], kg.vB + 100)] : null;
+    const sideLow = kg.kit.sideKind === 'none' ? Infinity : g.base + kg.colTopB - f.side.colDown, sideV = kg.at(f.D + f.A / kg.cos - f.side.rafterBack, 0)[0];
     for (const w of obs) {
       if (w.shape === 'hole') continue;
       if (w.shape === 'zone') { if (G.overlap(w.poly, g.foot)) return no('Over the ' + lower(w.label) + ' area', 0, 'item'); continue; }

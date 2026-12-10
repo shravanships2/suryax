@@ -5,14 +5,20 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
 ## 12. Not built yet, in the order planned
 
-**Next: his answers to the structure types proposal** (`docs/structure-types-proposal.md`, section 12: the hot dip
-column's lip, "both purlins", the names, clamps on ZAM), then **6.13.0** as its section 10 says: Structures in App
-settings, the steps with questions and pictures, the part forms with drawings, codes and weights, the frame and the sets
-as drawings, the checks, Draft and Ready, copy, share and add from a file, App settings in four groups, Solar, Structure
-picking a type, his two types filled in, old plans moved. `docs/prototypes/structures/prof.js` is the drawing code to
-move into `www/js/engine/profiles.js`; `shots.cjs` makes the screens again (NODE_PATH as for the finger tests).
+**Next: his test of 6.13.0 on the phone** (section 4; section 5 in `app-share.md`, "App settings", "Structures", and in
+`app-solar.md`, "Structure type, the foot", "The 3D steel"): App settings in four groups; Structures, ASK 150 Hot dip,
+Parts, Purlin (the hat with B, the lips up), type a code ("70HAT-40x20x06x0.9"), the pad with the drawing; Frame; Sets,
+4 kW and 5 kW, the purlin pieces and their holes, **Holes of the 3,050 purlin**: type the holes measured on a 5 kW
+piece from its end that laps (every hole along the top, the lap holes too) and see what the line under the drawing
+says; Checks; a new type by its seven steps (copy, column 140); App settings, Structures, For new plans, Civil block
+(240 × 200 × 130); in a plan, Solar, Structure: pick ASK 160 ZAM, On a pedestal (130 higher); the steel close up (the
+steel view, two fingers to a side view); the design PDF's pages 8 and 9. To tell and to measure: open points 162 to
+176 (the hat's B on a purlin, every hole on a 4 kW (2,470) and a 5 kW (3,050) purlin from the end that laps and
+their size, the ZAM purlins' pieces, lap and holes, the ZAM panels bolted or clamped, the civil block 240 along the
+table and 200 front to back or the other way, "both purlins"). Then: one column frames, rails on the roof, one or three rows and landscape, site-cut types in the same
+form, types kept in Arka (the proposal's section 10, "Later").
 
-**And: his test of 6.12.0 on the phone**: zoom in on a table, two fingers up together (a little apart, a little
+**And: his test of 6.12.0 on the phone** (if not done): zoom in on a table, two fingers up together (a little apart, a little
 sideways is fine): the view swings down to eye height over the roof and turns to a side view, then on up; two fingers
 down: back. Over the sky: a twist turns where the camera is. To tell: does it feel right, should it stop at eye height
 over the roof or go on down round the spot (open point 152). Not to start before his word: Electrical, the Roof

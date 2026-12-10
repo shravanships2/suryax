@@ -55,10 +55,10 @@
   function structureText(p, res) {
     const st = p.solar.structure, kit = p.solar.kit || K.KIT;
     if (st.kind !== 'prefab') return 'Site-cut structure, ' + (st.steel === 'hdg' ? 'hot dip galvanised' : 'GI');
-    const set = kit.sets[st.set] || kit.sets.hdg, t = res.ours.filter((g) => g.size).map((g) => setLabel(kit, g.size));
+    const t = res.ours.filter((g) => g.size).map((g) => setLabel(kit, g.size));
     // the column heights are part of what is offered, so they are named with the structure: 6.6, in mm,
-    // front and back, per table when the tables differ
-    return 'Prefab kit, ' + set.label.toLowerCase() + (t.length ? ' · ' + t.join(', ') : '') + columnsText(res);
+    // front and back, per table when the tables differ. 6.13.0: the structure type by its name
+    return 'Prefab kit, ' + RP.types.ofPlan(p, A.S).name + (RP.types.footOf(p) === 'pedestal' ? ' on civil pedestals' : '') + (t.length ? ' · ' + t.join(', ') : '') + columnsText(res);
   }
   /* 6.6 (Bharat, 9 Dec: "use proper terms", of "columns 300 mm longer than standard"): the column heights
      as a specification, in mm, front and back; per table when the tables differ */
@@ -716,7 +716,7 @@
     }
     shape(ctx, [at(0, 0), at(f.rafter, 0), at(f.rafter, -f.rafterDeep), at(0, -f.rafterDeep)], { fill: SC.CODE.rafter, stroke: C.ink, lw: 1 });
     const along = f.D + f.A / kg.cos - f.side.rafterBack;
-    ctx.strokeStyle = SC.CODE.side; ctx.lineWidth = 4; seg(ctx, Q(kg.vB, kg.colTopB - f.side.colDown), at(along, -f.rafterDeep / 2));
+    if (kg.kit.sideKind !== 'none') { ctx.strokeStyle = SC.CODE.side; ctx.lineWidth = 4; seg(ctx, Q(kg.vB, kg.colTopB - f.side.colDown), at(along, -f.rafterDeep / 2)); }
     for (const e of f.E) shape(ctx, [at(e - 35, 0), at(e + 35, 0), at(e + 35, hat), at(e - 35, hat)], { fill: SC.CODE.purlin, stroke: C.ink, lw: 1 });
     for (const [a0, a1] of [[kg.lo, kg.lo + P.L], [kg.hi - P.L, kg.hi]]) shape(ctx, [at(a0, hat), at(a1, hat), at(a1, hat + Tk), at(a0, hat + Tk)], { fill: '#22303C', stroke: C.ink, lw: 1 });
     // the heights and the lengths
@@ -753,11 +753,12 @@
       const kc = g.kg.civil.h, ext = g.kg.extra;
       // 6.5: the other tables, when their columns differ from this one's
       const diff = res.ours.filter((o) => o !== g && o.kg && K.adjust(o.kg.extra) !== K.adjust(ext)).map((o) => o.name + ': column height ' + colHeights(o) + ', panels ' + mm(Math.round(o.front)) + ' to ' + mm(Math.round(o.back)) + ' mm above the roof');
-      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on. The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast round the foot of each column' : '') + (ext ? '. Column height ' + colHeights(g) : '') + '. Lengths in mm.' + (diff.length ? ' ' + diff.join('. ') + '.' : ''), box.y + box.h + 40);
+      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on. ' + (g.kg.foot === 'pedestal' && kc > 0 ? 'The base plates are anchored on top of civil pedestals ' + mm(kc) + ' high: the columns stand on them' : 'The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast round the foot of each column' : '')) + (ext ? '. Column height ' + colHeights(g) : '') + '. Lengths in mm.' + (diff.length ? ' ' + diff.join('. ') + '.' : ''), box.y + box.h + 40);
     } else caption(ctx, g.name + ': low edge ' + mm(g.front) + ' mm and high edge ' + mm(g.back) + ' mm above the roof, tilt ' + Math.round(g.tiltDeg * 10) / 10 + '°.', box.y + 60);
   }
   function colourCoding(ctx, x) {
-    const { p, res } = x, kit = p.solar.kit || K.KIT, set = kit.sets[p.solar.structure.set] || kit.sets.hdg, w = PW - 2 * MX;
+    const { p, res } = x, kit = p.solar.kit || K.KIT, set = kit.sets[p.solar.structure.set] || Object.values(kit.sets)[0], w = PW - 2 * MX;
+    const parts = RP.types.partsOf(kit, p.solar.structure.set), build = RP.types.buildOf(kit);
     const g0 = firstTable(res);
     SC.build(res, p, { code: true, noGlass: true, person: VW.personSpot(res, 'under') });
     let img = null;
@@ -771,15 +772,15 @@
       ['column', 'Columns', set.column, (() => { const kt = res.ours.filter((o) => o.kg), L = (o) => mm(o.kg.colF) + ' front, ' + mm(o.kg.colB) + ' back'; return kt.every((o) => o.kg.colF === g.kg.colF && o.kg.colB === g.kg.colB) ? L(g) : kt.map((o) => o.name + ': ' + L(o)).join('; '); })()],
       ['rafter', 'Rafters', set.rafter, mm(f.rafter)],
       ['purlin', 'Purlins', set.purlin, [...new Set(z.purlin)].map(mm).join(', ') + ', lapped ' + mm(kit.lap)],
-      ['side', 'Side bracing', f.side.sec + ', ' + set.side, 'One per frame'],
-      ['rear', 'Rear bracing', set.rear, [...new Set(K.baysOf(z).filter((b) => b.rear).map((b) => b.rear))].map(mm).join(', ')],
-      ['plate', 'Base plates', mm(f.plate[0]) + ' × ' + mm(f.plate[1]) + ' × ' + f.plate[2], 'Chemical anchors'],
-      ['block', 'Civil blocks', 'Concrete', mm(cv.l) + ' × ' + mm(cv.w) + ' × ' + mm(cv.h)],
-    ];
+      build.side === 'none' ? null : ['side', 'Side bracing', f.side.sec + ', ' + set.side, 'One per frame'],
+      build.rear === 'none' ? null : ['rear', 'Rear bracing', set.rear + (build.rear === 'cross' ? ', a cross in each bay' : ''), [...new Set(K.baysOf(z).filter((b) => b.rear).map((b) => b.rear))].map(mm).join(', ')],
+      ['plate', 'Base plates', mm(f.plate[0]) + ' × ' + mm(f.plate[1]) + ' × ' + f.plate[2], (parts.anchors.n || 4) + ' ' + (RP.types.ANCHOR[parts.anchors.kind] || 'anchors').toLowerCase() + ' each' + (g.kg.foot === 'pedestal' ? ', on the pedestal' : '')],
+      ['block', g.kg.foot === 'pedestal' ? 'Civil pedestals' : 'Civil blocks', 'Concrete', mm(cv.l) + ' × ' + mm(cv.w) + ' × ' + mm(cv.h)],
+    ].filter(Boolean);
     // 6.7: the lightning arrester, where it stands
     for (const L of (res.la || []).filter((q) => !q.none)) rows.push(['la', 'Lightning arrester', L.on === 'pillar' ? 'Copper, 25 mm rod, on a GI pipe of 50 mm' : 'Copper, 25 mm rod, clamped on the purlin', mm(L.h) + (L.on === 'pillar' ? ' on a pillar of ' + mm(L.ph) : ', ' + L.where)]);
     const y = grid(ctx, MX, TOP + 800, w, [{ t: '', w: 0.08 }, { t: 'Member', w: 0.2 }, { t: 'Section and finish', w: 0.42 }, { t: 'Length (mm)', w: 0.3 }], rows.map(([k, n, s, l]) => [{ tag: ' ', fill: SC.CODE[k] }, n, s, l]), { px: 19, rh: 48 });
-    caption(ctx, 'Fasteners: SS 304 nuts and bolts. Structure for ' + g.name + ': ' + setLabel(kit, g.size) + '.', y + 44);
+    caption(ctx, 'Structure type ' + RP.types.ofPlan(p, A.S).name + '. Fasteners: ' + [parts.bolts.frame, parts.bolts.panel].filter(Boolean).join(' and ') + ', ' + (parts.bolts.grade || 'SS 304') + ' nuts and bolts. Structure for ' + g.name + ': ' + setLabel(kit, g.size) + '.', y + 44);
   }
   /* The shade page: the site on 21 December at 9, 12 and 3 (a true plan each), the numbers of the sun and
      the units, the design checks. 21 December has the longest shadows, but not every shadow: a tower to the

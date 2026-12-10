@@ -248,7 +248,8 @@
 
   function structureText(plan, g) {
     const st = g || plan.solar.structure;
-    if (st.kind === 'prefab') { const kit = plan.solar.kit || RP.kit.KIT, set = kit.sets[plan.solar.structure.set] || kit.sets.hdg; return 'prefab kit, ' + set.label.toLowerCase() + (g && g.size ? ', ' + ((RP.kit.sizeOf(kit, g.size) || {}).label || g.size) + (g.size.includes('+') ? ' joined' : ' set') : ''); }
+    // 6.13.0: the structure type by its name (a plan made before by the type of its steel)
+    if (st.kind === 'prefab') { const kit = plan.solar.kit || RP.kit.KIT; return 'prefab kit ' + RP.types.ofPlan(plan).name + (g && g.size ? ', ' + ((RP.kit.sizeOf(kit, g.size) || {}).label || g.size) + (g.size.includes('+') ? ' joined' : ' set') : ''); }
     const kind = st.kind === 'low' ? 'low' : 'raised';
     return kind + ' ' + U.ft(st.front) + ' × ' + U.ft(st.back) + ', ' + (st.rows || plan.solar.structure.rows) + (st.rows === 1 ? ' row' : ' rows');
   }
@@ -261,7 +262,7 @@
     lines.push('Your rooftop solar plan from ST Green Energy:');
     lines.push('• ' + kwText(res.kwp) + ', ' + res.count + ' panels of ' + plan.solar.watt + ' W');
     const g0 = res.ours[0];
-    if (g0 && g0.kind === 'prefab') lines.push('• Structure: prefabricated, ' + (plan.solar.structure.set === 'zam' ? 'ZAM coated steel' : 'hot dip galvanised steel') + ', tilt ' + Math.round(g0.tiltDeg) + '°, panels ' + U.ft(g0.front) + ' to ' + U.ft(g0.back) + ' above the roof');
+    if (g0 && g0.kind === 'prefab') lines.push('• Structure: prefabricated, ' + (({ zam: 'ZAM coated steel', galvalume: 'galvalume steel', pregi: 'pre-galvanised steel', alu: 'aluminium', paint: 'painted mild steel' })[RP.types.ofPlan(plan).coat] || 'hot dip galvanised steel') + ', tilt ' + Math.round(g0.tiltDeg) + '°, panels ' + U.ft(g0.front) + ' to ' + U.ft(g0.back) + ' above the roof');
     else if (g0) lines.push('• Structure: ' + (g0.kind === 'low' ? 'low' : 'raised') + ', tilt ' + Math.round(g0.tiltDeg) + '°, steel ' + (plan.solar.structure.steel === 'hdg' ? 'hot dip galvanised' : 'GI'));
     if (res.units != null) lines.push('• About ' + U.num(Math.round(res.units / 10) * 10) + ' units a year*');
     // 6.6: the shade over the year when it is worked out, else the check of 21 December

@@ -4,3 +4,6 @@ android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
+
+# Python leaves these beside a script it runs
+__pycache__/

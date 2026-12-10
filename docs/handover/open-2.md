@@ -222,7 +222,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
     files it changed. Nothing of the old text was dropped: a script checked every line of the old file is in one of
     the new ones (the intro's version line went to `story.md`, and is no longer updated).
 154. (10 Dec, structure types proposal) The hot dip column: ASK's side view prints C 150×60×15×2 (a 15 lip), the hot dip
-    PI writes 150×60×2. The app has kept the drawing's since 5 Dec. Asked.
+    PI writes 150×60×2. The app has kept the drawing's since 5 Dec. Asked. Answered at 21:41 ("yes put the lip one
+    too"): the lipped C 150×60×15×2, as built in 6.13.0.
 155. (the same) "Both purlins" read two ways: two kinds of purlin on one table, on different lines; or two layers, a
     purlin across the rafters and a rail on top. Screen 7 shows both switches; asked which he means.
 156. (the same) The name "supplier, column depth, coating" (ASK 150 Hot dip, ASK 160 ZAM) is Claude's reading of
@@ -242,3 +243,76 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
     permitted for this session type"): build 126 keeps its title and `suryax-android.apk`; the workflow names the
     builds from the next one (`SuryaX-<version>-build-<n>.apk`, the title "SuryaX <version>, build <n> (latest test
     build)"); the emulator's own run takes the file by its ending.
+162. (6.13) The hat purlin's width at the foot of its sides, B 56: read from his photo of 10 Dec (the sides lean out
+    about 6.5° from upright); ASK's code "70HAT-40x20x06" gives no B. To measure on a purlin: across the bottom, outside,
+    where the sides meet the flanges. With it the hat is 96 across its flanges (56 + 2 × 20); the panels' height (H 70)
+    does not depend on it.
+163. (6.13) The inside bend radius of every profile: 1.5 times its thickness (cold-rolled sections are bent at 1 to 2
+    times; no drawing gives it). Only the section drawing, the 3D and the weight use it (about 2% lighter than square
+    corners: C 150×60×15×2 4.48 kg/m, 4.58 square).
+164. (6.13) The purlins' panel holes: ASK's top views draw no hole (read again from the PDFs on 10 Dec: both laps 150,
+    centred on the middle frame; 75 past the end frames on the 4 kW set, 725 on the 5 kW set). Assumed: punched for
+    panels 1,134 wide (the panels the top views draw), two holes a panel on each purlin, 15 in from the side of the
+    panel, the panels in the middle of the line as the drawings show them; the rafter bolts on the rafter's top flange,
+    50 off the column's middle (the rafter is bolted beside the column). His reading of 21:41 (the 4 kW lap with a
+    panel's holes on both sides of the frame, the 5 kW lap with none, each piece's holes on its own side) comes out of
+    this geometry (`TY.holesOf`, the engine test). To measure on a 4 kW and a 5 kW purlin: each hole from the end of the
+    piece, round or slotted and its size, and which bolts go through the lap (the kit counts 4 M8 at each purlin joint
+    besides the 2 M10 into the rafter). 22:40, his words again: on the 4 kW purlin "the plates holes are above the
+    joining one" (as worked out: panel bolts over the lap, on each side of the middle frame); "the 5k.w purlins only one
+    end have the overlapping and the plate holes above it an one side beside it": this does **not** come out of the
+    geometry (the 5 kW lap, 2,900 to 3,050 along the line, has no panel bolt over it: the middle panel's bolts are 552
+    each side of the middle frame, 627 from each piece's lapped end). Not guessed: each piece's holes can now be typed
+    as measured (open point 176).
+165. (6.13) "Both purlins" (point 155) is not answered: built as the switch Each purlin line its own profile (two kinds on
+    one table, on different lines, every line as high as the others); two layers (a rail across the purlins) are not built.
+166. (6.13) The ZAM kit's panels (point 157): bolted through the panel frame, as the hot dip (assumed). "it's anchored like
+    hot dip in the roof" (21:41) answers the foot, not the panels: asked again in plain words.
+167. (6.13) A profile changed in How it is built takes its usual sizes (`PF.SAMPLE`, keeping the old part's sizes that
+    apply) and is marked to check: the type is a Draft until its sizes are typed or confirmed ("These sizes are right").
+    A type started from the usual sizes has every part, the frame and every set to check; a set added too.
+168. (6.13) The 3D steel is drawn as fitted, from Claude's reading of the drawings and his photo: each column's web toward
+    the rafter, its flanges away; the rafter bolted web to web on the column top, its flanges outward; the side bracing's
+    angle flat on the outside of the column web and inside the rafter channel (1 mm off each, not seen); the rear
+    bracing on the back faces of the back columns; the second purlin of a lap one sheet higher; base plates and anchor
+    nuts shown where no civil block hides them (on a pedestal, or no block); M10 heads at the column tops, where purlins
+    cross rafters and at the bracing ends; panel bolts (under the panels) not drawn. Only the drawing changed: the fit,
+    the heights and every number are as before (the engine test compares the kit of ASK 150 Hot dip with the kit of
+    5 Dec to the mm, members, sets and parts list).
+169. (6.13) On a pedestal (his 21:41): the base plate anchored on top of the civil block, everything above raised by the
+    block's height (the plan's civil block, 130 high by default since 22:40; the fit, the shade, the PDF follow). A plan's own foot
+    (Solar, Structure) else its type's. Columns cast into the block and ballast are not built.
+170. (6.13) Types live on each phone, as App settings do (point 30); Share as file and Add a type from a file move one to
+    another phone. Types kept in Arka for every phone of the company come with the company settings in Arka, later.
+171. (6.13) His two types: ASK 160 ZAM has the hot dip's frame and sets ("the same holes", his word of 9 Dec), its column
+    C 160×60×2 without a lip (the ZAM invoice), its rafter C 75×40×15×1.6. The 2 kW set is in ASK 150 Hot dip only,
+    on trial (6.6). The names (point 156) are made by the app from the short name, the column depth and the coating; a
+    typed name stays.
+172. (6.13) Plans made before 6.13.0 keep their kit with the two steels and are not changed by being read (the engine
+    test): their structure reads as ASK 150 Hot dip or ASK 160 ZAM by their steel, and they are drawn with the parts of
+    that type (a ZAM plan's columns now 160 deep). The PDF and the message name the type ("Prefab kit, ASK 150 Hot dip");
+    Arka's summary text too (not part of the plan's version).
+173. (6.13, 22:40) "by default keep the height of civil 130mm ... and the width to 200 and 240": the civil block of new
+    plans 240 along the table × 200 front to back × 130 high (App settings, Structures, For new plans; settings
+    version 12 moves a saved block of exactly 300 × 300 × 300, the old default, to it). Read as one block 240 × 200, not
+    as two choices (200 × 200 or 240 × 240): to confirm, and which way the 240 runs. The base plate is 200 × 200: a
+    block 200 front to back leaves no concrete in front of the plate or behind it. Plans made before keep their block.
+174. (6.13, 22:40) "does the purlin comes in the whole length??": purlins are rolled and sold in stock lengths (6 m
+    the usual one; 3, 9 and 12 m are made too) and cut to size. ASK's 4 kW line (4,790) and 5 kW line (5,950) would
+    each come out of one 6 m length, yet both top views draw two pieces lapped 150 over the middle frame: why (carrying
+    up the stairs, transport, galvanising, the punching) is not known, ASK to say. The app keeps it simple: a set has 1
+    piece a line (whole length) or 2 lapped over the middle frame (Purlin pieces on a line), the lap one number for every
+    set (150). One maker of light hat purlins (Onduline, for roof sheets) asks a lap of at least 15% of the span and the
+    end screws 25 from the end; ASK's 150 is about 6.5% of a 2,320 bay: noted only, ASK's design is theirs.
+175. (6.13, 22:40) "in zam one look our for that too": ASK 160 ZAM has the hot dip's sets, purlin pieces (2,470 and 3,050),
+    lap (150) and holes (punched for 1,134 wide panels), by his word of 9 Dec ("the same holes"). To check on a ZAM
+    purlin: the same pieces and lap, the holes in the same places.
+176. (6.13, 22:40) "main measurements we gotta take from distributor ... keep it real accurate": the holes of a purlin
+    piece typed as measured (Structures, a type, Sets, a set, **Holes of the 2,470 purlin**): every hole along the
+    purlin, the lap holes too, each from the end that laps (a piece with no lap from either end), in mm, from ASK's drawing or a
+    tape. They take the place of the worked-out holes on every piece of that length in that type (the 3D, the drawings);
+    a panel of the punched width bolted more than 10 mm from every hole measured is marked red and makes the check
+    **Holes as measured on the purlins** gold (the type stays Ready). The app does not tell lap holes from panel holes:
+    both are typed in one line. Assumed: the two pieces of a set are the same length, holes as typed from either piece's
+    lapped end (true of ASK's sets); the panel holes in the top of the hat, one across its width at each place.
+    The worked-out holes stay the default until a piece is measured.

@@ -286,8 +286,11 @@
         const list = (typeof o.presets === 'function' ? o.presets() : o.presets) || [];
         const presets = list.length ? h('div', { class: 'kp-pre' + (o.grid ? ' grid' : ''), style: o.grid ? { gridTemplateColumns: 'repeat(' + list.length + ', minmax(0, 1fr))' } : null }, list.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { api.close(); o.onDone(p.value, { unit, preset: true }); } }))) : null;
         const lk = o.link ? o.link() : null;
+        // 6.13.0: o.art, a drawing over the number (the section of a part, the size being typed in green)
+        const artEl = o.art ? h('div', { class: 'kp-art', html: typeof o.art === 'function' ? o.art() : o.art }) : null;
         return [
           segEl,
+          artEl,
           top,
           presets,
           lk ? h('div', { class: 'kp-link' }, h('span', { text: lk.text }), h('button', { text: lk.label, onclick: () => lk.run(api) })) : null,

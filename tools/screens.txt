@@ -20,7 +20,10 @@
 19-panel index.html?demo=1&tab=solar&sheet=panel 3
 20-fits index.html?demo=1&tab=solar&sheet=fits 3
 21-draw index.html?demo=1&sel=b%3Amumty&draw=1 4
-22-kit index.html?demo=1&sheet=kit 3
+22-structures index.html?demo=1&sheet=structures 3
+22b-type index.html?demo=1&sheet=type 3
+22c-purlin index.html?demo=1&sheet=part-purlin 3
+22d-set index.html?demo=1&sheet=sx-set-2x4 3
 23-sets index.html?demo=1&tab=solar&sheet=sets 3
 24-joined index.html?demo=1&example=joined&tab=solar&sel=t:1 3
 25-around index.html?demo=1&example=around&tab=build 3

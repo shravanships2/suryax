@@ -18,6 +18,18 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   nothing) or a site-cut structure (raised, low). The adjustment is the plan's own
   (`solar.structure.extra`): a new plan takes it from App settings, a plan made before 6.4 has none (0).
   6.6.2: under Material the sheet names the sets that steel is sold in ("Sets: 3 kW, 4 kW, 5 kW.").
+  6.13.0, **Structure type** in place of Material: the Ready types of App settings, Structures (name, column code,
+  sets), the plan's own ticked; a tap gives the plan a copy of that type (`TY.toKit`, `structure.set` its coating; a
+  hand layout is asked about first). A plan whose type is not in App settings (or a Draft there) shows its own copy
+  first. When the type in App settings differs from the plan's copy (`TY.ofPlan(...).changed`), a gold note says so
+  and **Apply the type as it is now** takes it. Plans made before 6.13.0 read as ASK 150 Hot dip or ASK 160 ZAM by
+  their steel and are not changed by it. **Foot of the columns**: **Anchored to the roof** (the plate on the roof,
+  the block cast round it) or **On a pedestal** (the plate anchored on top of the civil block: the columns and the
+  panels stand the block's height higher; `structure.foot`, else the type's); the civil block's heading and the line
+  under the columns follow it; its pads offer 130, 150, 300, 450 high and 200, 240, 300, 400 long or wide (a new plan's
+  block is 240 × 200 × 130 since 6.13.0, his 22:40; plans made before keep theirs). When the plan's panels are of another width than the type's purlins are punched for, a
+  gold note: "order purlins punched for them, or drill the holes on site". The last line points to App settings,
+  Structures.
 - **Column height adjustment** (6.4 as Extra column height; 6.4.1, Bharat, 8 Dec 13:37: "let us decrease
   a little bit height also if we wanna like but by default no increase no decrease"): both columns longer
   or shorter than the kit's, None by default. Its pad (`RP.kitui.columnPad`, the same in App settings and
@@ -58,8 +70,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   system"); a tap opens the pad of 6.4.1 for this table, with
   "This table: +150 mm · Same as the system" when it has its own; a value equal to the system's is not
   kept as its own); **Panel height** (low · high, feet under; a tap opens the same pad); Faces; Blocks to
-  wall (two); **Columns and civil blocks** (wide: "4 columns · block 300 high", a sheet with this table's
-  civil block height at its head, then every block from two walls and the marking checks). Actions: **Add or
+  wall (two); **Columns and civil blocks** (wide: "4 columns · block 130 high", a sheet with this table's
+  civil block height at its head (presets 130, 150, 300, 450, 600), then every block from two walls and the marking checks). Actions: **Add or
   remove panels** (6.6.2: back as the first action, as in 6.3), Move all, Rotate 180°, Copy, Delete (Auto
   layout is in the Solar tab). The card of a site-cut table and of existing panels has the same Panels cell.
 - **A table that does not fit** (6.5): its card says why in mm ("5 kW set · Too low over the mumty: 83 mm
@@ -182,6 +194,23 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   spangle; the hat purlins are galvalume, a fine spangled silvery matt. The kit's members keep the coatings of the
   supplier's list (`KIT.sets`: on both kits the side bracing hot dip, the rear bracing ZAM, the purlins galvalume;
   the columns and rafters by the kit): before 6.7 the two colours were the wrong way round.
+- 6.13.0, **the steel as it is made** (his 21:36: "render these type of proper structure on the roof too and in the
+  phtos too. even better realistic structure and parts ... with the accurate size"; `kitSteel` in `scene.js`): every
+  member of a kit table is its true section from the plan's type (`TY.partsOf`: the kit's own parts, or for a plan made
+  before, the parts of ASK 150 Hot dip or ASK 160 ZAM with the plan's own hat and plate numbers), extruded along its
+  length (`profileGeo`; the section from `PF.rings` with its round bends) and set as it is fitted: a C column's web
+  toward the rafter and its flanges and lips away from it (a tube centred, a strut's slot away); the rafter bolted web to
+  web on the column top, its flanges outward (on a cap plate: centred over the column); each hat purlin standing on its
+  flanges across the rafters, its top under the panels, its lips up, the second piece of a lap one sheet higher; the
+  side bracing's angle flat on the column web and the rafter; the rear bracing on the back faces of the back columns (a
+  cross: the second beside the first); base plates, and their anchor studs, washers and nuts where no block hides them
+  (on a pedestal, or with no block); M10 bolt heads and washers at the column tops (two), where a purlin crosses a
+  rafter (two) and at each bracing end; with clamps, a mid clamp over each panel joint and an end clamp at each end of
+  every purlin line. Each part in its coating (`coatMat`: hot dip bright with its zinc spangle, 8 tiles a metre; ZAM
+  darker, smooth; galvalume a finer spangle; pre-galvanised, aluminium, painted), the sky in it kept low so the steel
+  reads grey; the texture runs along each member (`mergeUV`). The design PDF's colours by part (`opts.code`) are drawn on
+  the same shapes. Only the drawing changed: the engine's members (`K.members`) and the fit are as before (open point
+  168). The steel view (the button with the frame, `&steel=1`) shows it under see-through panels.
 
 ### Sun
 - Day and time slider with play, shadows in the 3D view, sun score colours per panel, the shade zone.

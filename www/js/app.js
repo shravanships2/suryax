@@ -52,6 +52,20 @@
       if (z && Array.isArray(z.sizes) && !z.sizes.includes('2x4') && (!s.kit.sizes || s.kit.sizes['2x4'])) { const i = z.sizes.indexOf('2x5'); z.sizes.splice(i < 0 ? z.sizes.length : i, 0, '2x4'); }
       s.version = 10;
     }
+    // 6.13.0: the one kit of the settings becomes his two structure types, ASK 150 Hot dip and ASK 160 ZAM, with
+    // every number changed in it before; the default structure of new plans the type of its steel
+    if (s && (s.version | 0) < 11) {
+      s.types = RP.types.fromKit(s.kit);
+      s.typeId = s.structure && s.structure.set === 'zam' ? 'ask-160-zam' : 'ask-150-hdg';
+      delete s.kit;
+      s.version = 11;
+    }
+    // 6.13.0 (Bharat, 22:40): the civil block of new plans 240 × 200 × 130; a size someone typed stays
+    if (s && (s.version | 0) < 12) {
+      const c = s.structure && s.structure.civil;
+      if (c && c.l === 300 && c.w === 300 && c.h === 300) s.structure.civil = { l: 240, w: 200, h: 130 };
+      s.version = 12;
+    }
     A.S = PL.mergeDeep(PL.SETTINGS, s || {});
     RP.ui.lastUnit = A.S.unit || 'mm';
   };

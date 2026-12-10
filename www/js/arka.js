@@ -388,7 +388,14 @@
       }
     }
     const set = ({ hdg: 'hdg', zam: 'zam' })[String(rq.structure_material || '').toLowerCase()];
-    if (set && p.solar.structure && p.solar.structure.kind === 'prefab' && p.solar.kit && p.solar.kit.sets && p.solar.kit.sets[set]) p.solar.structure.set = set;
+    // 6.13.0: the lead's steel picks the structure type of that coating: the default type when it is of it, else the
+    // first Ready one (a plan made before keeps its kit and takes the set of that steel)
+    if (set && p.solar.structure && p.solar.structure.kind === 'prefab' && p.solar.kit) {
+      const TY = RP.types, kit = p.solar.kit;
+      if (kit.type) {
+        if (kit.type.coat !== set) { const d = TY.defaultType(S), t = d.coat === set ? d : TY.list(S).find((x) => x.coat === set && TY.ready(x, S)); if (t) { p.solar.kit = TY.toKit(t); p.solar.structure.set = t.coat; } }
+      } else if (kit.sets && kit.sets[set]) p.solar.structure.set = set;
+    }
     return p;
   };
   /* New plan: the lead first. A lead with plans in Arka offers them before a new one. */

@@ -72,6 +72,15 @@ after it); 6.8: 13 (12) with the Electrical layout:
    mm (back)", `columnsText`, `colHeights`). Page 8's caption gives "Column height ... (front) and ...
    (back)" when the columns are adjusted, and the other tables' column heights and panel heights when they
    differ from the table drawn.
+   6.13.0: page 1 and 2's line names the **structure type**: "Prefab kit, ASK 150 Hot dip · 3 kW set · Column height
+   ..." (`TY.ofPlan`; a plan made before by its steel), "... on civil pedestals" when its foot is a pedestal. Page 8's
+   caption on a pedestal: "The base plates are anchored on top of civil pedestals 300 high: the columns stand on them"
+   (and the drawing has no side bracing for a type without it). Page 9: its 3D picture is the true sections in the
+   colours by part; the rows from the type (Side bracing and Rear bracing left out when the type has none, "a cross in
+   each bay"; Base plates "4 chemical anchors each", ", on the pedestal"; "Civil pedestals" for "Civil blocks"); the
+   caption "Structure type ASK 150 Hot dip. Fasteners: M10 × 20 and M8 × 20, SS 304 nuts and bolts. Structure for Table
+   1: 3 kW + 3 kW joined." The WhatsApp message names the coating of the type ("prefabricated, hot dip galvanised
+   steel", "ZAM coated steel", "galvalume steel", ...).
 10. **Sun and shade** (true plans of 21 December at 9, 12 and 3, 420 tall, no worker; sun score; units* with
     the full note; design checks, without the shade line already in the table above them). 6.6: the caption
     "21 December has the longest shadows of the year: the shade of this day is checked on every plan." in

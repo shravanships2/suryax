@@ -10,7 +10,7 @@
   const G = RP.geo, K = RP.kit;
 
   const SETTINGS = {
-    version: 10,           // 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2); 10: the 4 kW set in the ZAM kit (6.6.2)
+    version: 12,           // 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2); 10: the 4 kW set in the ZAM kit (6.6.2); 11: structure types (6.13.0); 12: the civil block 240 × 200 × 130 (6.13.0)
     executive: '', executives: [],
     floorH: 3200,          // one floor, mm (10' 6")
     parapetH: 900, parapetT: 150,
@@ -31,8 +31,13 @@
     // prefab: the kit below, its tables fixed. raised and low: a structure cut on site, by its edge heights
     // 6.4: extra, both columns that much longer than the kit's (0: the kit's own), copied into a new plan;
     // 6.4.1: shorter below zero, down to 600 (the column height adjustment, RP.kit.ADJUST)
-    structure: { kind: 'prefab', set: 'hdg', civil: { l: 300, w: 300, h: 300 }, extra: 0, front: 1829, back: 2438, rows: 2, portrait: true, steel: 'gi' },
-    kit: JSON.parse(JSON.stringify(K.KIT)),
+    // 6.13.0 (Bharat, 10 Dec, 22:40: "by default keep the height of civil 130mm ... and the width to 200 and 240"):
+    // the civil block of new plans 240 along the table, 200 front to back, 130 high (was 300 × 300 × 300)
+    structure: { kind: 'prefab', set: 'hdg', civil: { l: 240, w: 200, h: 130 }, extra: 0, front: 1829, back: 2438, rows: 2, portrait: true, steel: 'gi' },
+    // 6.13.0: the structure types (App settings, Structures) and the one new plans take; a plan keeps a copy of
+    // its type as its kit (RP.types.toKit)
+    types: JSON.parse(JSON.stringify(RP.types.DEFAULTS)),
+    typeId: 'ask-150-hdg',
     facing: 'walls',
     checkFrom: 9, checkTo: 15,
     location: { name: 'Agra', lat: 27.18, lon: 78.01, tz: 5.5 },
@@ -235,11 +240,13 @@
       v: 5, id: 'plan-' + now.slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 7), created: now, updated: now,
       site: { customer: o.customer || '', mobile: o.mobile || '', address: o.address || '', city: s.location.name, lat: s.location.lat, lon: s.location.lon, faces: o.faces == null ? null : o.faces, executive: s.executive || '', notes: '' },
       blocks: [], tables: [],
-      solar: { target: o.target || { kw: 3 }, panel: s.panel.id || null, watt: s.panel.watt, L: s.panel.L, W: s.panel.W, T: s.panel.T, gap: s.panel.gap, structure: clone(s.structure), kit: clone(s.kit), facing: s.facing, mode: 'auto', wallGap: null },
+      solar: { target: o.target || { kw: 3 }, panel: s.panel.id || null, watt: s.panel.watt, L: s.panel.L, W: s.panel.W, T: s.panel.T, gap: s.panel.gap, structure: clone(s.structure), kit: RP.types.kitFor(s), facing: s.facing, mode: 'auto', wallGap: null },
       picture: null, view: { day: '12-21', time: 10 }, verify: { done: false },
       // 6.3.2: the floor height of this plan's buildings (ours and the neighbours); a building may have its own
       floorH: s.floorH,
     };
+    // 6.13.0: the kit of a structure type has the one set of its type
+    plan.solar.structure.set = plan.solar.kit.type.coat;
     const l = o.l || 9000, w = o.w || 12000;
     const house = makeBlock(plan, 'house', [l / 2, w / 2], { l, w, floors: o.floors || 2 });
     house.pts = [[0, 0], [l, 0], [l, w], [0, w]];
@@ -286,7 +293,7 @@
     // a plan made before the kit keeps the structure it was drawn with (its own kind, raised or low)
     p.solar.structure = Object.assign(clone(s.structure), so.structure || {});
     p.solar.structure.civil = Object.assign({}, K.CIVIL, p.solar.structure.civil || {});
-    if (!p.solar.kit) p.solar.kit = clone(s.kit);
+    if (!p.solar.kit) { p.solar.kit = RP.types.kitFor(s); p.solar.structure.set = p.solar.kit.type.coat; }
     if (p.solar.T == null) p.solar.T = 35;
     p.view = Object.assign({ day: '12-21', time: 10 }, p.view || {});
     p.verify = p.verify || { done: false };

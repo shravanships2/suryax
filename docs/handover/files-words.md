@@ -9,16 +9,18 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-files-wor
 |---|---|
 | `www/index.html`, `css/` | The one page and its styles (the Arka look: Inter, green `#2E7D32`, gold `#F9B233`). |
 | `www/img/` | `stg-logo.svg` (Home and every PDF page, unless App settings, Company holds another logo), `app-icon.png` (128 px, the PDF's credit). |
-| `www/js/engine/` | `units`, `geo`, `sun`, `kit`, `shapefit`, `plan` (blocks, kinds, trees, towers, settings), `solar` (tables, fit), `shade` (6.7: the shadow of a rod), `layout` (auto layout, `fitsHere`), `report` (evaluate, issues, message), `la` (6.7: the lightning arrester), `equip` (6.7: the inverters and their sizes), `elec` (6.8: the Electrical layout: points, joins, lengths, words). |
+| `www/js/engine/` | `units`, `geo`, `sun`, `kit`, `profiles` (6.13.0: the sections, codes, weights), `types` (6.13.0: structure types, `toKit`, checks, holes, his two types), `shapefit`, `plan` (blocks, kinds, trees, towers, settings), `solar` (tables, fit), `shade` (6.7: the shadow of a rod), `layout` (auto layout, `fitsHere`), `report` (evaluate, issues, message), `la` (6.7: the lightning arrester), `equip` (6.7: the inverters and their sizes), `elec` (6.8: the Electrical layout: points, joins, lengths, words). |
+| `www/js/structui.js`, `www/js/structart.js` | 6.13.0: App settings, Structures (`RP.structui`: the list, a type's page, Basics, How it is built, Parts, a part, base plate, bolts, Frame, purlin lines, Sets, a set, Fixing and holes, Checks, Parts list, New structure type, Add a type from a file); the drawings (`RP.sart`: `section`, `plate`, `frame`, `set`, `pieces`, `icons`, `picture` a 3D piece in its coating on a second WebGL context, cached). In `scene.js`: `kitSteel` with `profileGeo`, `sectionShape`, `obox`, `boltAt`, `mergeUV`, `coatMat`, `zinc`. |
 | `www/js/scene.js`, `camera.js`, `views.js` | The 3D site (three.js in `vendor/`), the free camera (`CAM.frame`: a box or points fill the view exactly; `CAM.go`; the flat plan through `SC.setFlat`), the best view and the worker's place. 6.7 in `scene.js`: the sky (`makeSky`, `skyTo`), the panels by look (`panelTex`, `lookMats`), the steel by coating, the gate, the LA (`laBuild`) and its shadow line (`laShadow`, `laStrip`, `laQuad`). |
 | `www/js/app.js`, `edit.js` | State, undo, flow, settings and their migration; fingers on the view. |
 | `www/js/build.js`, `solarui.js`, `sunui.js`, `share.js` | The four tabs and the cards; App settings in parts (`share.js`). |
 | `www/js/elecui.js` | 6.8: the Electrical tab: the tray, placing a part, laying a cable (the mode `elec`), the cards of a part and of a cable, the switch of the plan's menu (`X.toggle`), See-through. In `scene.js`: `elecBuild` (the parts, the cables, dashed through walls) and `seeHouse`. 6.9: the View row, Inside view (`X.inside`, `X.storeys`), Wall view (`X.wallView`, `drawWall`), Show the route (`X.follow`), the layout's view for the PDF and the video (`X.pose`). In `scene.js`: `insideBuild`, `SC.storeys`, `SC.CUT`, the tags (`tagSprite`, `SC.elecTags`), the cables side by side and the one picked (`o.elSel`). |
 | `www/js/engine/examples.js` | 6.9: the plans of the nine worked examples, in three levels (`RP.examples`); the words are in `guide.js`. |
-| `www/js/draw.js`, `kitui.js`, `doc.js`, `guide.js` | Draw; App settings for panels and kit (6.4.1: `columnPad` and `adjustText`, the column height adjustment's pad and value for App settings and the Structure sheet); the design document, Project details, the Company sheet with the logo, additional notes; the guide. |
+| `www/js/draw.js`, `kitui.js`, `doc.js`, `guide.js` | Draw; App settings for panels and inverters (6.4.1: `columnPad` and `adjustText`, the column height adjustment's pad and value for App settings and the Structure sheet; 6.13.0: the kit's screens gone to `structui.js`, `kit()` opens Structures, `twoOffered()` reads the default type); the design document, Project details, the Company sheet with the logo, additional notes; the guide. |
 | `www/js/video.js`, `www/js/backup.js` | 6.2: the video of a plan (the shots, the words over the picture, the last card, the making screen, the Video sheet; 6.4: the music); the SuryaX folder (the copies, the first ask, restore). |
 | `www/audio/brand-new-beginning.mp3` | 6.4: the last 32 seconds of Brand New Beginning by Öman (Epidemic Sound, ST Green's subscription), from 1:52, 44,100 a second, 192 kbps: the music of the video. Not for any other use. |
 | `docs/arka-link-solution.md` | The plan for SuryaX on Arka's database and the Order (PO); steps A, B and C and his step 3 built (6.0 to 6.2); step D, the Order, is not. |
+| `docs/structure-types-proposal.md`, `docs/structure-types/`, `docs/prototypes/structures/` | 10 Dec 2026: the proposal of structure types with its 15 screens and their mock-up code; built in 6.13.0 (its section 14). |
 | `docs/outline-electrical-solution.md`, `docs/prototypes/` | 9 Dec 2026, proposed, not built: the Roof outline editor, Electrical layout laid by hand, the 3D look, the camera, the UI check; the trials (`sketch.js`, `lay.js`, and `route.js` of the proposal that was dropped, each with a test for node). Not part of the app: the build takes only `www/`. |
 | `www/js/arka.js`, `www/js/config.js` | 6.0: the login, the leads, the outbox to Arka, Plans in Arka, Linked lead; 6.2: plans restored from the folder settled with Arka; `config.js` is Arka's address, empty in the repository, written by `tools/build.mjs` from the secrets. |
 | `www/js/picture.js`, `tools.js`, `ui.js`, `store.js`, `main.js`, `v4/` | Map picture and Trace, measuring, sheets and number pad (6.4.1: `signed`, a +/− key for a number below zero), storage, start-up and demo links, old plan reader. |
@@ -116,4 +118,27 @@ Fix to the nearest wall, Sheet, Tin, Polycarbonate, Bamboo, "Height at the wall"
 Projection, Posts, Shade over the duct, Overhang, Cover on the opening, Start over, Redraw the house outline, Clear the roof,
 Clear the whole site, Plans by lead, Plans not linked to a lead, "3 plans", New plan, Plan name, "Option 2", "Another option
 for the same customer"; not raised part (a section can be lower), air pipe, vent, roof boundary, Shape and Draw (the chips),
-"(copy)" in a customer's name, standalone plan.
+"(copy)" in a customer's name, standalone plan. 6.13.0:
+Equipment, Design rules, This phone, Structures, Prefabricated kits, Site-cut, Supplier, Structure type, Ready, Draft,
+Default, "Draft · 2 to fix", Basics, How it is built, Parts, Frame, Sets, Fixing and holes, Checks, Parts list and weight,
+Make it the default for new plans, Copy as new, Share as file, Delete this type, Add a type from a file, New structure type,
+Copy a type, Start from the usual sizes, Short name of the supplier, Coating of the columns and rafters, Hot dip galvanised,
+ZAM (zinc, aluminium, magnesium), Galvalume, Pre-galvanised, Aluminium, Painted mild steel, Column depth, Numbers taken from,
+Supplier's drawing, Purchase invoice, Measured on the parts, Supplier's datasheet, Column, Rafter, Purlin, Purlin line,
+Side bracing, Rear bracing, Base plate and anchors, Bolts, Profile, Lipped C channel, Plain C channel, Hat section (omega),
+Angle, Square tube, Rectangular tube, Strut channel, Z section, "Section code, as on the invoice", Read the code, "Sizes, mm,
+outside", Depth, Flange width, Lip, Thickness, Height, Top width, Width at the foot of the sides, "Bottom flange, each side",
+Lips turned, Up, Down, No lips, Inside bend radius, Coating, Weight, "kg/m", These sizes are right, "Bolted to the side of
+the column top", "On a cap plate on the column top", Each purlin line its own profile, Bolts through the panel frame, Mid
+and end clamps, One diagonal a bay, Cross (X) in each bay, None, Foot of a column, Plate anchored to the roof, Plate on top
+of a civil pedestal, Anchors a plate, Chemical anchors, Expansion anchors, J bolts cast in the block, Frame bolts, Panel
+bolts, Material, SS 304, Front column, Back column, "Column spacing, front to back", Rafter length, Rafter before the front
+column, Rafter top above the column top, Purlin lines, Bay, Piece, Lap of two purlins, Offered in plans, On trial, Used alone
+only, Add a set, "Purlin pieces and their holes", Rafter bolts, Panel bolts, Punched at the factory, Punched for panels, Hole
+in from the side of a panel, Every part has its sizes and coating, Structure type (in a plan), Apply the type as it is now,
+Foot of the columns, Anchored to the roof, On a pedestal, Civil pedestal, "order purlins punched for them, or drill the holes
+on site"; 22:40: "Holes of the 3,050 purlin", "From its end that laps", "From either end", Worked out, Measured, "Measured,
+1 off", Save the holes, Use the worked-out holes, "holes measured", "Panels are bolted in the lap of the two pieces",
+"As measured: 2 panel bolts with no hole under them, marked red: drill on site, or ask the supplier", Holes as measured on
+the purlins, "Not where the panels are", Civil block of new plans, Along the table, Front to back; not kit template, model, config, preset, material (for the type), omega bracket, leg (for a kit's column), plate
+holes (for the panel bolt holes: Bharat says "plates" for panels).

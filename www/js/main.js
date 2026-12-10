@@ -80,7 +80,11 @@
     if (sh === 'details') RP.doc.details();
     if (sh === 'guide') RP.guide.open();
     if (sh && sh.indexOf('guide-') === 0) RP.guide.example(sh.slice(6));
-    if (sh === 'kit') RP.kitui.kit();
+    if (sh === 'kit' || sh === 'structures') RP.structui.list();
+    // 6.13.0: a structure type's page (sheet=type, the default; type-<id>), a part of it (part-<part>)
+    if (sh === 'type' || (sh && sh.indexOf('type-') === 0)) RP.structui.type(sh === 'type' ? RP.types.defaultType(A.S).id : sh.slice(5));
+    if (sh && sh.indexOf('part-') === 0) RP.structui.part(RP.types.defaultType(A.S).id, sh.slice(5));
+    if (sh && sh.indexOf('sx-') === 0) { const t = RP.types.defaultType(A.S).id, k = sh.slice(3); if (k.indexOf('set-') === 0) RP.structui.set(t, k.slice(4)); else if (RP.structui[k]) RP.structui[k](t); }
     // 6.3.2: the plan's menu, Home's menu, and Generation (once the shade is counted)
     if (sh === 'menu') RP.share.planMenu();
     if (sh === 'homemenu') RP.share.homeMenu();

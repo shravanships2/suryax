@@ -933,32 +933,215 @@
   }
 
   /* the steel of a kit table, every member at its true size and place: columns on their plates and
-     civil blocks, rafters beside the column tops, hat purlins, side and rear bracing */
+     civil blocks, rafters beside the column tops, hat purlins, side and rear bracing.
+     6.13.0 (Bharat, 10 Dec, 21:36: "render these type of proper structure on the roof too and in the phtos too. even
+     better realistic structure and parts ... with the accurate size"): each member is its true section with round
+     bends, from the parts of its structure type (RP.prof, RP.types), run along its length and turned as it is
+     fitted: a C column with its back to the rafter and its flanges away from it; the rafter bolted web to web on
+     the column top, its flanges outward; a hat purlin on its flanges across the rafters, the panels on its top,
+     two pieces lapped one over the other at the middle frame; the angle of the side bracing flat on the column and
+     the rafter; the rear bracing on the back faces of the back columns. Each in its own coating: hot dip bright
+     with its spangle, ZAM dark grey and smooth, galvalume a fine silver. Base plates with their anchor nuts where
+     they show, the bolts of each joint. The design document's colours by part (opts.code) on the same shapes. */
   const P0 = (g, q) => { const xy = g.at(q[0], q[1]); return [xy[0], xy[1], g.base + q[2]]; };
   const CODE = { column: '#1F5FBF', rafter: '#2E7D32', purlin: '#C4261D', side: '#F29A1F', rear: '#7B4BB7', block: '#B9B9B2', plate: '#4A4A50', la: '#B87A4B' };
   const codeMats = {};
   const codeMat = (k) => codeMats[k] || (codeMats[k] = new T.MeshStandardMaterial({ color: CODE[k] || '#888888', roughness: 0.7, metalness: 0.1 }));
   SC.CODE = CODE;
+  /* the zinc of each coating: hot dip large crystals, galvalume fine ones, pre-galvanised between; 5 to a metre */
+  function zinc(kind) {
+    const n = kind === 'hdg' ? 150 : kind === 'fine' ? 420 : 240, rr = kind === 'hdg' ? 10 : kind === 'fine' ? 4.5 : 6.5, amp = kind === 'hdg' ? 26 : 16;
+    const t = canvasTex(256, 256, (x, w, h) => {
+      x.fillStyle = '#ECECEC'; x.fillRect(0, 0, w, h);
+      const r = seeded(kind === 'hdg' ? 5501 : 7717);
+      for (let i = 0; i < n; i++) {
+        const cx = r() * w, cy = r() * h, q = rr * (0.5 + r()), v = Math.round(228 + (r() - 0.5) * amp), k = 5 + Math.floor(r() * 3);
+        x.fillStyle = 'rgb(' + v + ',' + v + ',' + Math.min(255, v + 2) + ')'; x.beginPath();
+        for (let j = 0; j < k; j++) { const a = (j / k) * Math.PI * 2 + r(), e = q * (0.6 + r() * 0.5); x.lineTo(cx + Math.cos(a) * e, cy + Math.sin(a) * e); }
+        x.closePath(); x.fill();
+      }
+    }, true);
+    t.repeat.set(8, 8);
+    return t;
+  }
+  // colour, metalness, roughness, zinc; the sky they show kept low so the steel reads grey, not blue
+  const COATM = { hdg: ['#C9CFD4', 0.55, 0.4, 'hdg'], zam: ['#80878D', 0.45, 0.52, null], galvalume: ['#CDD2D6', 0.55, 0.42, 'fine'], pregi: ['#D6DBDF', 0.55, 0.34, 'mid'], alu: ['#DADEE1', 0.5, 0.36, null], paint: ['#5F6B73', 0.08, 0.62, null] };
+  const coatMat = (k) => mat('coat:' + k, () => { const c = COATM[k] || COATM.hdg, o = { metalness: c[1], roughness: c[2] }; if (c[3]) o.map = zinc(c[3]); const x = std(c[0], o); x.envMapIntensity = 0.5; return x; });
+  const boltMat = () => mat('bolt', () => std('#BFC4C9', { metalness: 0.82, roughness: 0.3 }));
+  /* the section of a profile, as a shape in metres (mirrored when the frame it is set in turns the other way) */
+  const shapes = new Map();
+  function sectionShape(kind, d, mirror) {
+    const key = kind + JSON.stringify(d) + (mirror ? 'm' : '');
+    if (shapes.has(key)) return shapes.get(key);
+    const rg = RP.prof.rings(kind, d), sx = mirror ? -1 : 1, pts = (r) => r.map((q) => new T.Vector2((sx * q[0]) / 1000, q[1] / 1000));
+    const sh = new T.Shape(pts(rg[0]));
+    for (const hole of rg.slice(1)) sh.holes.push(new T.Path(pts(hole)));
+    shapes.set(key, sh);
+    return sh;
+  }
+  const w3 = (v) => new T.Vector3(v[0], v[2], -v[1]);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const plus = (o, ...ts) => { const r = o.slice(); for (const [v, k] of ts) { r[0] += v[0] * k; r[1] += v[1] * k; r[2] += v[2] * k; } return r; };
+  /* a length of a profile: its section across X and up Y (unit vectors, world x east, y north, z up), run along Z
+     from the point o (mm) for len mm */
+  // the same section and length is made once and copied: a table has many columns, rafters and pieces alike
+  const runs = new Map();
+  function profileGeo(kind, d, o, X, Y, Z, len) {
+    const c = cross(X, Y), flip = c[0] * Z[0] + c[1] * Z[1] + c[2] * Z[2] < 0;
+    const key = kind + JSON.stringify(d) + (flip ? 'm' : '') + Math.round(len * 10);
+    let base = runs.get(key);
+    if (!base) {
+      if (runs.size > 400) runs.clear();
+      base = new T.ExtrudeGeometry(sectionShape(kind, d, flip), { depth: len / 1000, bevelEnabled: false, steps: 1, curveSegments: 1 });
+      runs.set(key, base);
+    }
+    const g = base.clone();
+    const m = new T.Matrix4().makeBasis(w3(flip ? [-X[0], -X[1], -X[2]] : X), w3(Y), w3(Z));
+    m.setPosition(V(o[0], o[1], o[2]));
+    g.applyMatrix4(m);
+    return g;
+  }
+  /* a box centred on c (mm), its sides along X, Y, Z */
+  function obox(c, X, Y, Z, sx, sy, sz) {
+    const g = new T.BoxGeometry(sx / 1000, sy / 1000, sz / 1000).toNonIndexed();
+    const m = new T.Matrix4().makeBasis(w3(X), w3(Y), w3(Z));
+    m.setPosition(V(c[0], c[1], c[2]));
+    g.applyMatrix4(m);
+    g.deleteAttribute('uv');
+    return g;
+  }
+  /* a bolt's head or nut and its washer on a face: at p, its axis along n out of the face; dia the bolt's size */
+  // a bolt's washer and head (or nut and the end of its stud), made once a size, its axis up from 0
+  const bolts0 = new Map();
+  function boltGeo(dia, nut) {
+    const key = dia + (nut ? 'n' : 'h');
+    if (bolts0.has(key)) return bolts0.get(key);
+    const af = dia === 8 ? 13 : 17, hh = nut ? dia * 0.8 : dia * 0.64, wr = dia === 8 ? 8.5 : 10.5, parts = [];
+    const put = (geo, h0) => { geo.translate(0, h0 / 1000, 0); geo.deleteAttribute('uv'); parts.push(geo.toNonIndexed()); };
+    put(new T.CylinderGeometry(wr / 1000, wr / 1000, 0.0018, 14), 0.9);
+    put(new T.CylinderGeometry(af / Math.sqrt(3) / 1000, af / Math.sqrt(3) / 1000, hh / 1000, 6), 1.8 + hh / 2);
+    if (nut) put(new T.CylinderGeometry(dia / 2 / 1000, dia / 2 / 1000, (dia * 0.9) / 1000, 10), 1.8 + hh + dia * 0.45);
+    const g = merge(parts);
+    bolts0.set(key, g);
+    return g;
+  }
+  function boltAt(list, p, n, dia, nut) {
+    const up = unit(n), side = Math.abs(up[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1], X = unit(cross(side, up)), Z = cross(X, up);
+    const g = boltGeo(dia, nut).clone(), m = new T.Matrix4().makeBasis(w3(X), w3(up), w3(Z));
+    m.setPosition(V(p[0], p[1], p[2]));
+    g.applyMatrix4(m);
+    list.push(g);
+  }
+  /* geometries keeping their texture coordinates where all have them */
+  function mergeUV(list) {
+    const uv = list.every((g) => g.attributes.uv);
+    let n = 0;
+    for (const g of list) n += g.attributes.position.count;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), tex = uv ? new Float32Array(n * 2) : null;
+    let o = 0;
+    for (const g of list) {
+      const q = g.index ? g.toNonIndexed() : g;
+      pos.set(q.attributes.position.array, o * 3); nor.set(q.attributes.normal.array, o * 3);
+      if (tex) tex.set(q.attributes.uv.array, o * 2);
+      o += q.attributes.position.count;
+      if (q !== g) q.dispose();
+      g.dispose();
+    }
+    const out = new T.BufferGeometry();
+    out.setAttribute('position', new T.BufferAttribute(pos, 3));
+    out.setAttribute('normal', new T.BufferAttribute(nor, 3));
+    if (tex) out.setAttribute('uv', new T.BufferAttribute(tex, 2));
+    return out;
+  }
   function kitSteel(g, opts, m, add) {
-    const set = opts.set === 'zam' ? 'zam' : 'hdg';
-    if (opts.code) {
-      // the design document: every kind of member in a colour of its own
-      const kinds = {};
-      for (const s of g.steel) { const a = P0(g, s.a), b = P0(g, s.b); (kinds[s.type] || (kinds[s.type] = [])).push(s.type === 'block' || s.type === 'plate' || s.type === 'column' ? boxAt(a[0], a[1], a[2], s.w, s.h, b[2] - a[2], g.a) : stick(a, b, s.w, s.h)); }
-      for (const k of Object.keys(kinds)) add(mesh(merge(kinds[k]), codeMat(k)), 'steel');
-      return;
-    }
-    const by = { main: [], side: [], rear: [], purlin: [], concrete: [], plate: [] };
-    const P = (q) => { const xy = g.at(q[0], q[1]); return [xy[0], xy[1], g.base + q[2]]; };
+    const kg = g.kg, kit = kg.kit, f = kit.frame, TY = RP.types, PF = RP.prof;
+    const parts = TY.partsOf(kit, opts.set), build = TY.buildOf(kit);
+    // directions of the table: U along it, Vd across to the back, Up; the slope S up the rafter and N square to it
+    const U = [g.u[0], g.u[1], 0], Vd = [g.v[0], g.v[1], 0], Up = [0, 0, 1];
+    const dir = (du, dv, dz) => unit([du * U[0] + dv * Vd[0], du * U[1] + dv * Vd[1], dz]);
+    const S = dir(0, kg.cos, kg.sin), N = dir(0, -kg.sin, kg.cos);
+    const neg = (a) => [-a[0], -a[1], -a[2]];
+    const P = (q) => P0(g, q);
+    const by = {}, put = (key, geo) => (by[key] || (by[key] = [])).push(geo), bolts = [];
+    const mOf = (key, coat) => (opts.code ? codeMat(key) : coatMat(coat));
+    const col = parts.column, raf = parts.rafter, cB = TY.widthOf(col), cD = TY.depthOf(col), rB = TY.widthOf(raf), rD = TY.depthOf(raf);
+    const purOf = (k) => (parts.lines && parts.lines[k]) || parts.purlin;
+    // a member along a to b (in u, v, z), its section placed by kind
     for (const s of g.steel) {
-      const a = P(s.a), b = P(s.b);
-      if (s.type === 'block' || s.type === 'plate' || s.type === 'column') {
-        const geo = boxAt(a[0], a[1], a[2], s.w, s.h, b[2] - a[2], g.a);
-        by[s.type === 'block' ? 'concrete' : s.type === 'plate' ? 'plate' : 'main'].push(geo);
-      } else by[s.fin === 'main' ? 'main' : s.fin].push(stick(a, b, s.w, s.h));
+      const a = P(s.a), b = P(s.b), len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      if (s.type === 'block') { put('block|civil', boxAt(a[0], a[1], a[2], s.w, s.h, b[2] - a[2], g.a)); continue; }
+      if (s.type === 'plate') {
+        put('plate|' + (parts.plate.coat || 'hdg'), boxAt(a[0], a[1], a[2], s.w, s.h, b[2] - a[2], g.a));
+        // the anchors and their nuts, where the plate is not inside its civil block
+        if (kg.foot === 'pedestal' || !(kg.civil.h > 0)) {
+          const n = (parts.anchors && parts.anchors.n) || 4, du = s.w / 2 - 30, dv = s.h / 2 - 30;
+          const spots = n >= 4 ? [[-du, -dv], [du, -dv], [du, dv], [-du, dv]] : [[-du, 0], [du, 0]];
+          for (const [x, y] of spots.slice(0, Math.max(2, Math.min(4, n)))) boltAt(bolts, P([s.a[0] + x, s.a[1] + y, s.b[2]]), Up, 10, true);
+        }
+        continue;
+      }
+      if (s.type === 'column') {
+        const u = s.a[0], v = s.a[1], k = col.kind;
+        if (k === 'lipc' || k === 'c' || k === 'angle') put('column|' + col.coat, profileGeo(k, col.d, P([u + cB / 2, v + (k === 'angle' ? -cD / 2 : 0), s.a[2]]), neg(U), Vd, Up, len));
+        else if (k === 'strut') put('column|' + col.coat, profileGeo(k, col.d, P([u + cB / 2, v, s.a[2]]), Vd, neg(U), Up, len));
+        else put('column|' + col.coat, profileGeo(k, col.d, P([u, v - cD / 2, s.a[2]]), U, Vd, Up, len));
+        continue;
+      }
+      const Z = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+      if (s.type === 'rafter') {
+        const k = raf.kind, o = k === 'lipc' || k === 'c' ? plus(a, [U, -rB / 2]) : plus(a, [N, -rD / 2]);
+        put('rafter|' + raf.coat, profileGeo(k, raf.d, o, U, N, Z, len));
+        continue;
+      }
+      if (s.type === 'purlin') {
+        const p = purOf(s.line || 0), k = p.kind, H = PF.height(k, p.d), centre = kg.at(f.E[s.line || 0], f.hat.h / 2);
+        // the second piece of a lap rides on the first, one sheet higher
+        const lifted = s.a[2] - centre[1] > 3, o0 = lifted ? plus(a, [Up, (p.d.t || 1) - (s.a[2] - centre[1])]) : a;
+        const o = k === 'lipc' || k === 'c' ? plus(o0, [S, -TY.widthOf(p) / 2]) : k === 'z' ? o0 : plus(o0, [N, -H / 2]);
+        put('purlin|' + p.coat, profileGeo(k, p.d, o, S, N, U, len));
+        continue;
+      }
+      if (s.type === 'side') {
+        const p = parts.side, k = p.kind, Y = unit(cross(Z, U)), face = plus(a, [U, cB / 2 + 0.6]);
+        put('side|' + p.coat, profileGeo(k, p.d, k === 'angle' ? plus(face, [Y, -p.d.A / 2]) : face, U, Y, Z, len));
+        boltAt(bolts, plus(a, [U, cB / 2 + 0.6 + p.d.t]), U, 10, false);
+        boltAt(bolts, plus(b, [U, cB / 2 + 0.6 + p.d.t]), U, 10, false);
+        continue;
+      }
+      if (s.type === 'rear') {
+        const p = parts.rear, k = p.kind, back = cD / 2 + 0.6 + (s.second ? TY.widthOf(p) + 1 : 0) - (s.a[1] - kg.vB);
+        const a2 = plus(a, [Vd, back]), Y = unit(cross(Z, Vd));
+        put('rear|' + p.coat, profileGeo(k, p.d, k === 'angle' ? plus(a2, [Y, -p.d.A / 2]) : a2, Vd, Y, Z, len));
+        boltAt(bolts, plus(a2, [Vd, p.d.t]), Vd, 10, false);
+        boltAt(bolts, plus(plus(b, [Vd, back]), [Vd, p.d.t]), Vd, 10, false);
+        continue;
+      }
     }
-    const mats = { main: set === 'zam' ? m.zam : m.hdg, side: m.hdg, rear: m.zam, purlin: m.gal, concrete: m.civil, plate: m.steel };
-    for (const k of Object.keys(by)) if (by[k].length) add(mesh(merge(by[k]), mats[k]), 'steel');
+    // the bolts of the frames: two through the rafter and the column top; two where a purlin crosses a rafter
+    const p0 = purOf(0), foot = p0.kind === 'hat' ? (p0.d.B || p0.d.A) / 2 + p0.d.F / 2 : TY.widthOf(p0) / 2 - 10;
+    kg.us.forEach((u) => {
+      const ru = build.seat === 'cap' ? u : u + (f.colD + f.rafterW) / 2;
+      if (build.seat !== 'cap') for (const ac of [f.D, f.D + f.A / kg.cos]) for (const da of [-38, 38]) {
+        const q = kg.at(ac + da, -f.rafterDeep / 2 + 10);
+        boltAt(bolts, P([ru - rB / 2 + (raf.d.t || 2), q[0], q[1]]), U, 10, false);
+      }
+      f.E.forEach((e) => { for (const da of [-foot, foot]) { const q = kg.at(e + da, (purOf(0).d.t || 1)); boltAt(bolts, P([ru, q[0], q[1]]), N, 10, false); } });
+    });
+    // 6.13.0: panels held by clamps: a mid clamp over each joint and an end clamp at each end, on every purlin line
+    if (build.fix === 'clamps' && g.panels && g.panels.length) {
+      const top = f.hat.h + (kg.panel.T || 35);
+      for (const e of f.E) {
+        const q = kg.at(e, top), us = [];
+        for (let c = 0; c <= g.cols; c++) us.push(c === g.cols ? g.Wu / 2 : -g.Wu / 2 + c * (g.pw + g.gapU) - (c ? g.gapU / 2 : 0));
+        us.forEach((u, i) => { const end = i === 0 || i === us.length - 1, du = end ? (i ? 6 : -6) : 0; put('clamp|alu', obox(plus(P([u + du, q[0], q[1]]), [N, 4]), U, N, S, end ? 14 : g.gapU + 16, 8, 42)); });
+      }
+    }
+    for (const key of Object.keys(by)) {
+      const [part, coat] = key.split('|');
+      add(mesh(mergeUV(by[key]), part === 'block' ? (opts.code ? codeMat('block') : m.civil) : part === 'clamp' ? coatMat('alu') : mOf(part === 'plate' ? 'plate' : part, coat)), 'steel');
+    }
+    if (bolts.length) add(mesh(merge(bolts), opts.code ? codeMat('plate') : boltMat(), false), 'steel');
   }
 
   /* ---------- a person for scale: a site worker, 1,727 mm (5 ft 8 in) to the top of the helmet ----------
