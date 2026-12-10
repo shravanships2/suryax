@@ -11,19 +11,11 @@
   const GD = (RP.guide = {});
   const bold = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
-  function base(o) {
-    const p = PL.newPlan(A.S, Object.assign({ floors: 2, faces: 180, measured: true }, o));
-    p.site.customer = 'Example: ' + o.name;
-    p.site.address = 'Agra';
-    const H = p.blocks[0];
-    const add = (kind, at, q) => { const b = PL.makeBlock(p, kind, at, q); p.blocks.push(b); return b; };
-    const box = (kind, x0, x1, y0, y1, hh, on) => add(kind, [(x0 + x1) / 2, (y0 + y1) / 2], { on: on || H.id, l: x1 - x0, w: y1 - y0, h: hh });
-    return { p, H, add, box };
-  }
-
+  /* The worked examples (6.9: nine, in three levels; the plans are built by engine/examples.js, so the engine
+     tests open every one). Each: the words of How to use, and the tab it opens on. */
   const EXAMPLES = [
     {
-      id: 'simple', title: 'A simple roof, 3 kW', about: 'A rectangle with a mumty and a tank. The usual house.',
+      id: 'simple', title: 'A simple roof, 3 kW', about: 'A rectangle with a mumty and a tank: the usual house, a plan in five minutes.',
       steps: [
         'On the roof, measure the four walls, the parapet height, and the mumty: its length, width, height and how far it is from two walls.',
         '**New plan**: enter the house size 7,600 × 12,200, the floors, and the side the front faces. Tap **Start**.',
@@ -34,77 +26,17 @@
         'Tap the table. **Blocks to wall** sets exact distances. **Columns and civil blocks** gives every civil block from two walls. **Column height** changes the columns of this table only (standard: 1,800 and 2,400).',
         '**Share**, **Design PDF**: check the pages, then **Share PDF**.',
       ],
-      build() {
-        const { p, H, box, add } = base({ name: 'simple roof', l: 7600, w: 12200 });
-        H.par = { h: 900, t: 150 };
-        const m = box('mumty', 0, 3000, 9500, 12200, 2400);
-        add('tank', [1500, 10850], { on: m.id });
-        p.solar.target = { kw: 3 };
-        return p;
-      },
     },
     {
-      id: 'tight', title: 'A tight roof: what fits', about: 'A narrow roof with two mumties, a duct and AC units. Fit check gives the answer before a size is promised.',
+      id: 'sixone', title: '6 kW on one 5 kW set', about: 'With panels of 600 W and up, 6 kW is 10 panels: one 5 kW set carries them all, with no place empty.',
       steps: [
-        'Sketch the roof as the team does today: every wall, each mumty with its height, the duct, the AC units, and the parapet.',
-        '**New plan**: 4,380 × 12,810. Here the front faces north, so the panels will face the far end.',
-        '**Build**: **Parapet** 700, thickness 130. Add both mumties, the duct and the AC units with their sizes. Drag each to its place and enter its distance from two walls.',
-        '**Solar**, **Fit check**. Facing south, the 3 kW set fits with a small margin. The 4 kW and 5 kW sets do not: the reason and the missing mm are shown.',
-        'Tap the 3 kW row to place it. A small margin means the marking on the roof must be exact.',
-        'If nothing fits facing south, try the other **Facing** chips. An overhang past the house is always shown in mm, never hidden.',
+        '**Solar**, **Panel**: Waaree G12R, **620 W**. Then **6 kW**: 6,000 ÷ 620 is 10 panels.',
+        'The 5 kW set has exactly 10 places for panels 1,134 wide, so the app puts all 10 on it: 3 frames, no place empty, less steel than two 3 kW sets.',
+        'Below 600 W the same 6 kW is 11 panels: then the app joins two 3 kW sets (the next example).',
+        'Tap the table: **Structure set** shows the sets this panel can use. **Panels** shows the 10 places, all full.',
+        '**Sun**: the water heater and the mumty stand behind the table, so they shade nothing.',
+        '**Share**, **Design PDF**: page 1 reads 6.2 kWp, 10 panels of 620 W.',
       ],
-      build() {
-        const { p, H, box } = base({ name: 'tight roof', l: 4380, w: 12810, faces: 0, floors: 1 });
-        H.par = { h: 700, t: 130 };
-        box('mumty', 2670, 4380, 6320, 12810, 2300); box('mumty', 3130, 4380, 4950, 6320, 2280);
-        const d = box('duct', 0, 1200, 2320, 4040, 0); d.kerb = 550;
-        box('ac', 0, 900, 1920, 2320, 550); box('ac', 0, 1100, 12310, 12810, 600);
-        p.solar.target = { kw: 3 };
-        return p;
-      },
-    },
-    {
-      id: 'shape', title: 'A roof that is not a rectangle', about: 'An L shape, drawn wall by wall. No angle is ever asked.',
-      steps: [
-        'Walk round the roof from the front left corner and note each wall in order: its direction and its length.',
-        '**New plan**, **Start with a custom outline**.',
-        'Pick the direction of wall 1, enter its length, then the next wall, and so on: right 9,000, up 6,000, left 4,000, up 5,000, left 5,000.',
-        '**Close**: the app calculates the last wall (11,000). Check that number with the tape.',
-        'For a slanted wall tap **Slanted**, tap roughly where it ends and enter its length. The app then asks for one diagonal to fix the corners.',
-        '**Use this shape**. Any room, mumty or neighbour can be drawn the same way from its card, **Draw**.',
-      ],
-      build() {
-        const { p, H, box } = base({ name: 'L shaped roof', l: 9000, w: 11000 });
-        H.pts = [[0, 0], [9000, 0], [9000, 6000], [5000, 6000], [5000, 11000], [0, 11000]];
-        H.m = {};
-        H.par = { h: 900, t: 150 };
-        box('mumty', 0, 2600, 8400, 11000, 2400);
-        p.solar.target = { kw: 4 };
-        return p;
-      },
-    },
-    {
-      id: 'around', title: 'Neighbours, a tree and a mobile tower', about: 'What stands around the roof decides the shade. Heights matter more than anything else.',
-      steps: [
-        'For every taller thing around the roof note three numbers: its height (or its floors), its distance from our house and its direction. How to use, **Measuring around the house**, shows where to stand and how.',
-        '**Add**, **Around**, **Neighbour**: drag it to its side, enter its size and floors. A typed height is better than counted floors.',
-        '**Tree**: enter its height and crown width. **Shape**: round, tall and narrow, wide, or palm. **Trunk**: where the leaves begin. **Leaves**: dense or thin. **Distance from our house** and **Direction from our house** put it in its place.',
-        '**Mobile tower**: height, base width, and the type. A lattice casts a thin net of shadow. A single pole casts a full narrow one.',
-        '**Sun**: move the time on 21 December and watch the shadows cross the roof. **Annual shade analysis** shows every day of the year: here the tower shades the panels around noon in spring and autumn, not in December.',
-        '**Solar**: the app keeps the panels out of the winter shade where the roof allows.',
-        'The design PDF lists every object with its height above our roof and its gap.',
-      ],
-      build() {
-        const { p, H, add } = base({ name: 'shade around the roof', l: 9000, w: 12000 });
-        H.par = { h: 900, t: 150 };
-        const n = add('neighbour', [13500, 6000], { l: 8000, w: 12000, floors: 3 });
-        n.pts = [[9500, 0], [17500, 0], [17500, 12000], [9500, 12000]]; n.par = { h: 900, t: 150 }; n.how = 'floors';
-        const t1 = add('tree', [2500, -3500], { d: 2400, h: 10000 }); t1.form = 'tall'; t1.trunk = 600;
-        const t2 = add('tree', [-4500, 3000], { d: 8000, h: 9000 }); t2.form = 'wide'; t2.trunk = 3500;
-        add('tower', [6500, -9000], { h: 30000 });
-        p.solar.target = { kw: 5 };
-        return p;
-      },
     },
     {
       id: 'joined', title: '6 kW: two 3 kW sets joined', about: 'Bigger systems are made from sets. Two sets are joined by their purlins into one table.',
@@ -117,19 +49,81 @@
         '**Columns and civil blocks** shows all eight columns. The two sets stand 1,300 apart at the joint.',
         'Hold the table to move it. If the joined table does not fit, the app uses separate tables and says so.',
       ],
-      build() {
-        const { p, H, box } = base({ name: '6 kW joined sets', l: 9000, w: 14000 });
-        H.par = { h: 900, t: 150 };
-        box('mumty', 0, 3000, 11300, 14000, 2400);
-        const x = RP.kit.panelById(A.S.panels, 'waaree-144');
-        if (x) Object.assign(p.solar, { panel: x.id, watt: 580, L: x.L, W: x.W, T: x.T });
-        p.solar.target = { kw: 6 };
-        return p;
-      },
+    },
+    {
+      id: 'shape', title: 'A roof that is not a rectangle', about: 'An L shape, drawn wall by wall. No angle is ever asked.',
+      steps: [
+        'Walk round the roof from the front left corner and note each wall in order: its direction and its length.',
+        '**New plan**, **Start with a custom outline**.',
+        'Pick the direction of wall 1, enter its length, then the next wall, and so on: right 9,000, up 6,000, left 4,000, up 5,000, left 5,000.',
+        '**Close**: the app calculates the last wall (11,000). Check that number with the tape.',
+        'For a slanted wall tap **Slanted**, tap roughly where it ends and enter its length. The app then asks for one diagonal to fix the corners.',
+        '**Use this shape**. Any room, mumty or neighbour can be drawn the same way from its card, **Draw**.',
+      ],
+    },
+    {
+      id: 'tight', title: 'A tight roof: what fits', about: 'A narrow roof with two mumties, a duct and AC units. Fit check gives the answer before a size is promised.',
+      steps: [
+        'Sketch the roof as the team does today: every wall, each mumty with its height, the duct, the AC units, and the parapet.',
+        '**New plan**: 4,380 × 12,810. Here the front faces north, so the panels will face the far end.',
+        '**Build**: **Parapet** 700, thickness 130. Add both mumties, the duct and the AC units with their sizes. Drag each to its place and enter its distance from two walls.',
+        '**Solar**, **Fit check**. Facing south, the 3 kW set fits with a small margin. The 4 kW and 5 kW sets do not: the reason and the missing mm are shown.',
+        'Tap the 3 kW row to place it. A small margin means the marking on the roof must be exact.',
+        'If nothing fits facing south, try the other **Facing** chips. An overhang past the house is always shown in mm, never hidden.',
+      ],
+    },
+    {
+      id: 'over', title: 'Over the mumty: longer columns', about: 'The only room for the table is over the stair room. The table says how much longer its columns must be.',
+      steps: [
+        'The roof is 6,000 × 9,000 and the mumty (3,200 × 2,100, 2,400 high) stands in its middle. In front of it and behind it there is not enough depth for a set; beside it not enough width.',
+        'Put the 3 kW table over the mumty: its front columns stand in front of the mumty, its back columns behind it. The columns never stand on the mumty.',
+        'At the standard height the table is red: **The mumty is in the way**, with the height of the steel there.',
+        'Tap the table: **Increase column height by 750 mm**. The app works out the least that clears the mumty by 150. Here the columns become 2,550 and 3,150.',
+        'The card says **This table: +750 mm**. Other tables keep the standard columns; page 8 of the PDF draws this table to scale with its columns.',
+        'Taller columns take more wind: tell the customer, and check the steel with the supplier before ordering.',
+      ],
+    },
+    {
+      id: 'around', title: 'Neighbours, a tree and a mobile tower', about: 'What stands around the roof decides the shade. Heights matter more than anything else.',
+      steps: [
+        'For every taller thing around the roof note three numbers: its height (or its floors), its distance from our house and its direction. How to use, **Measuring around the house**, shows where to stand and how.',
+        '**Add**, **Around**, **Neighbour**: drag it to its side, enter its size and floors. A typed height is better than counted floors.',
+        '**Tree**: enter its height and crown width. **Shape**: round, tall and narrow, wide, or palm. **Trunk**: where the leaves begin. **Leaves**: dense or thin. **Distance from our house** and **Direction from our house** put it in its place.',
+        '**Mobile tower**: height, base width, and the type. A lattice casts a thin net of shadow. A single pole casts a full narrow one.',
+        '**Sun**: move the time on 21 December and watch the shadows cross the roof. **Annual shade analysis** shows every day of the year: here the tower shades the panels around noon in spring and autumn, not in December.',
+        '**Solar**: the app keeps the panels out of the winter shade where the roof allows.',
+        'The design PDF lists every object with its height above our roof and its gap.',
+      ],
+    },
+    {
+      id: 'big', title: '10 kW on two roofs', about: 'A G+2 house with a floor on its back half: a table on each roof, one system, a neighbour with its own panels.',
+      steps: [
+        'Build the house (10,000 × 16,000, G+2), then **Add**, **Part floor** on the back half (5,500 deep): its roof is one floor higher. Put the mumty and its tank on that roof.',
+        '**Solar**, **10 kW** with the 580 W panel: 18 panels. On a roof in two levels the app needs two tables.',
+        '**Add table** puts a table in free space on the roof in view. Table 1: two 3 kW sets joined (11 panels) on the G+2 roof. Table 2: the 4 kW set (7 panels) on the G+3 roof.',
+        'Under the numbers: **This system: 2 tables · manual layout**. The count reads 18 of 18 panels; each table has its own card, set and column height.',
+        '**Add or remove panels** works on both tables at once: a panel taken off one can go on an empty place of the other.',
+        'The neighbour to the east is G+3 with panels of its own (**Existing panels**, shade only). **Sun**, **Annual shade analysis**: it shades two panels of Table 1 on winter mornings, and says on which days.',
+        'The lightning arrester stands on a **pillar** of its own between the tables: its card, **Mounting**, **On a pillar**, height 2 m.',
+      ],
+    },
+    {
+      id: 'wiring', title: 'The full electrical layout', tab: 'elec', about: 'The inverter inside on G+1, the DC cable down the duct, the AC cable to the meter board by the gate, three earthing pits.',
+      steps: [
+        'The plan\'s menu, **This plan**, **Electrical layout**: On. The **Electrical** tab opens.',
+        '**Inverter**: Inside face, then tap the back wall at G+1. It hangs 1,500 above the floor, its DCDB and ACDB beside it. **Meter board**: the front wall outside, beside the gate. **Earthing pits**: tap the ground.',
+        '**DC cable**: tap the duct on the roof, then **Finish at the DCDB**. The app takes it across the roof, down the duct, along the ceiling of G+1 and down the inside of the back wall.',
+        '**AC cable**: tap the inside of the side wall near the front, **Through the wall**, then **Finish at the meter board**: along the inside, through the wall, round the corner and down to the board. It keeps clear of the gate.',
+        'Earthing and the LA\'s down conductor: one tap on the outside of a wall, then the pit. The app goes over the parapet and down.',
+        '**Inside view** opens G+1 from above: the inverter on its wall, the cables in the room. **Wall view** draws the back wall to scale with every height and distance.',
+        'Tap a cable: it turns bold and the others go faint. **Show the route** frames it. Its words say every turn and every length; the cable to order follows App settings, Electrical layout.',
+        '**Share**, **Design PDF**: the page **Electrical layout**, and page 2 takes the inverter location and the cable lengths.',
+      ],
     },
   ];
   GD.EXAMPLES = EXAMPLES;
-  GD.plan = (id) => { const e = EXAMPLES.find((x) => x.id === id); if (!e) return null; const p = e.build(); p.id = 'example-' + e.id; return p; };
+  GD.LEVELS = RP.examples.LEVELS;
+  GD.plan = (id) => (EXAMPLES.some((x) => x.id === id) ? RP.examples.build(id, A.S) : null);
 
   const FLOW = [
     '**Measure and sketch** on paper as now: walls, parapet, everything on the roof, everything taller around it.',
@@ -156,9 +150,12 @@
       // 6.6: how a tower, a tree or a pole round the house is measured on site
       h('div', { class: 'lbl', text: 'On site' }),
       h('div', { class: 'g' }, h('button', { class: 'kv', data: { guide: 'measure' }, onclick: () => { api.close(); GD.measure(); } }, h('span', { class: 'k' }, 'Measuring around the house', h('small', { text: 'The distance and direction of a tower, a tree, a pole, a hoarding' })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) }))),
+      // 6.9: nine worked examples, from easy to tough and big
       h('div', { class: 'lbl', text: 'Worked examples' }),
-      h('div', { class: 'g' }, EXAMPLES.map((e) => h('button', { class: 'kv', onclick: () => { api.close(); GD.example(e.id); } }, h('span', { class: 'k' }, e.title, h('small', { text: e.about })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) })))),
-      h('p', { class: 'hint', text: 'An example opens without being saved: change anything in it. To keep it, its menu (the three dots) has Save as a new plan.' }),
+      ...GD.LEVELS.map(([key, word, ids]) => h('div', { class: 'gd-level', data: { level: key } },
+        h('div', { class: 'gd-lv' }, h('span', { class: 'gd-dot ' + key }), word),
+        h('div', { class: 'g' }, ids.map((id) => EXAMPLES.find((e) => e.id === id)).filter(Boolean).map((e) => h('button', { class: 'kv', data: { example: e.id }, onclick: () => { api.close(); GD.example(e.id); } }, h('span', { class: 'k' }, e.title, h('small', { text: e.about })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) })))))),
+      h('p', { class: 'hint', text: 'An example opens without being saved: change anything in it, show it to anyone. To keep it, its menu (the three dots) has Save as a new plan.' }),
     ] });
   };
   /* ---------- 6.6: measuring around the house ---------- */
@@ -271,6 +268,8 @@
           // 6.3.2: not saved; Back comes back here, over the plan that was open (if any)
           const st = A.state, from = st.temp ? st.temp.from : st.plan ? st.plan.id : null;
           await A.openTemp(p, { kind: 'example', id: e.id, title: e.title, from, back: () => GD.example(e.id) });
+          // 6.9: an example of the Electrical layout opens on its tab
+          if (e.tab && A.state.plan) A.setTab(e.tab);
           toast('Example opened. It is not saved. Try the steps on it.');
         } }, ic('house', 18), 'Open this example'),
         h('button', { class: 'bt tn bl', onclick: () => { api.close(); GD.open(); } }, 'All examples')),

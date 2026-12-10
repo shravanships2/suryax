@@ -786,9 +786,12 @@
     }
     laBuild(res, o);
     elecBuild(res, o);
+    insideBuild(res, o.inside, o);
     if (o.seeHouse) seeHouse(true, res.W);
     pickables = [];
     world.traverse((x) => { if (x.isMesh && x.userData && x.userData.kind) pickables.push(x); });
+    // 6.9: nothing taken away by Inside view is picked (a hidden mesh is still hit by a ray)
+    pickables = pickables.filter((x) => { for (let q = x; q; q = q.parent) if (q.userData && q.userData.cut) return false; return true; });
     thin = res.W.list.map(thinOf).filter(Boolean);
     lastW = res.W;
     fitShadow(res.W);
@@ -844,9 +847,34 @@
      is ever out of sight. A cable not laid yet is a thin dashed line from its start to its end. Drawn only for
      the app's own view and the PDF's Electrical layout page (o.elec). */
   const EL_COL = { dc: '#D32F2F', ac: '#1565C0', earth: '#2E7D32', la: '#B87A4B' };
+  const EL_TAG = { dc: 'DC', ac: 'AC', earth: 'Earth', la: 'LA' };
+  let elTags = [], elTagRes = [];
+  /* 6.9: a length tag on the view ("DC 12.2 m"): the same size on the screen however far it is */
+  function tagSprite(text, col) {
+    const k = 3, f = 15 * k, cv = document.createElement('canvas'), cx = cv.getContext('2d');
+    cx.font = '700 ' + f + 'px Inter, Roboto, sans-serif';
+    const w = Math.ceil(cx.measureText(text).width + 18 * k), hh = Math.ceil(f + 12 * k);
+    cv.width = w; cv.height = hh;
+    cx.font = '700 ' + f + 'px Inter, Roboto, sans-serif';
+    cx.fillStyle = col; cx.beginPath();
+    if (cx.roundRect) cx.roundRect(0, 0, w, hh, hh / 2); else cx.rect(0, 0, w, hh);
+    cx.fill();
+    cx.fillStyle = '#FFFFFF'; cx.textBaseline = 'middle'; cx.textAlign = 'center';
+    cx.fillText(text, w / 2, hh / 2 + k);
+    const tex = new T.CanvasTexture(cv);
+    tex.colorSpace = T.SRGBColorSpace;
+    const mt = new T.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false });
+    const sp = new T.Sprite(mt);
+    sp.scale.set(0.034 * (w / hh), 0.034, 1);
+    sp.renderOrder = 9;
+    elTagRes.push(mt, tex);
+    return sp;
+  }
   function elecBuild(res, o) {
     const old = groups.get('elec');
     if (old) { clearGroup(old); groups.delete('elec'); }
+    for (const r of elTagRes) r.dispose();
+    elTagRes = []; elTags = [];
     const E = res.elec, X = RP.elec;
     if (!E || !X || !(o && o.elec)) return;
     const grp = new T.Group(), F = E.J.F;
@@ -891,22 +919,135 @@
       l.renderOrder = 6;
       grp.add(l);
     };
-    for (const c of E.cables) {
-      const col = EL_COL[c.kind] || '#455A64';
+    // 6.9: cables on one path drawn side by side, not on top of each other. Each cable has a shift of its own; each
+    // point of it moves that much across every run it ends (across the run, in the face or the surface the run is
+    // on), so every run stays straight and square. A run on a roof or the ground sits on it, not in it.
+    const sel = o.elSel || null, n = E.cables.length;
+    const faint = (key, col) => mat('el-faint-' + key, () => std(col, { roughness: 0.6, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false }));
+    const shiftOf = (c, k) => {
+      const pts = [c.a && c.a.p].concat(c.pts || []).concat(c.state === 'laid' && c.b ? [c.b.p] : []);
+      const off = (k - (n - 1) / 2) * 38, legs = c.legs;
+      const across = legs.map((g) => {
+        const d = [g.to[0] - g.from[0], g.to[1] - g.from[1], g.to[2] - g.from[2]], hl = Math.hypot(d[0], d[1]);
+        if (g.kind === 'typed') return null;
+        const onWall = g.kind === 'wall-in' || g.kind === 'wall-out';
+        if (hl < 1) {
+          // up or down: across it along the wall it runs on (a duct: across the plan)
+          const p = pts[g.at], q = pts[g.at - 1], ref = p && p.wall != null ? p : q && q.wall != null ? q : null, w = ref && res.W.by.get(ref.on);
+          if (w && onWall) { const e = F.wall(w, ref.wall); return [e.u[0], e.u[1], 0]; }
+          return [1, 0, 0];
+        }
+        if (onWall && Math.abs(d[2]) < 1) return [0, 0, 1];   // level along a wall: above or below it
+        return [-d[1] / hl, d[0] / hl, 0];                    // level across a roof, the ground, a ceiling
+      });
+      const lift = (g) => (g.kind === 'roof' || g.kind === 'ground' ? 22 : 0);
+      const at = [];
+      for (let i = 0; i <= legs.length; i++) {
+        const near = [i > 0 ? i - 1 : -1, i < legs.length ? i : -1].filter((j) => j >= 0), seen = [], q = (i ? legs[i - 1].to : legs[0].from).slice();
+        let up = 0;
+        for (const j of near) {
+          const a = across[j];
+          up = Math.max(up, lift(legs[j]));
+          if (!a || seen.some((b) => Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) > 0.99)) continue;
+          seen.push(a);
+          q[0] += a[0] * off; q[1] += a[1] * off; q[2] += a[2] * off;
+        }
+        q[2] += up;
+        at.push(q);
+      }
+      return at;
+    };
+    E.cables.forEach((c, k) => {
+      const col = EL_COL[c.kind] || '#455A64', on = !sel || sel === c.id, mt = on ? solid(c.kind, col) : faint(c.kind, col);
       if (c.legs && c.legs.length) {
-        const pts = [c.legs[0].from].concat(c.legs.map((g) => g.to));
-        for (const g of c.legs) if (g.kind !== 'typed') add(tube(g.from, g.to, 0.016, solid(c.kind, col)));
-        // a typed run is not on the model: a dashed line between its two ends
-        line(pts, dash(c.kind, col));
+        const pts = shiftOf(c, k);
+        c.legs.forEach((g, i) => { if (g.kind !== 'typed') add(tube(pts[i], pts[i + 1], sel === c.id ? 0.024 : on ? 0.016 : 0.011, mt)); });
+        // a typed run is not on the model: a dashed line between its two ends; the dashed line also shows a
+        // run behind a wall or under a roof
+        if (on) line(pts, dash(c.kind, col));
         // the points the person tapped, while the cable is laid
-        if (c.state !== 'laid') for (const g of c.legs) { const s = new T.Mesh(new T.SphereGeometry(0.05, 12, 8), solid(c.kind, col)); s.position.copy(V(g.to[0], g.to[1], g.to[2])); add(s); }
-      } else if (c.ready && c.a && c.b && c.a.xyz && c.b.xyz) {
+        if (c.state !== 'laid') c.legs.forEach((g, i) => { const s = new T.Mesh(new T.SphereGeometry(0.05, 12, 8), mt); s.position.copy(V(pts[i + 1][0], pts[i + 1][1], pts[i + 1][2])); add(s); });
+        // its length, at the middle of its route
+        if (on && c.state === 'laid' && o.elTags !== false) {
+          let half = c.legs.reduce((x, g) => x + g.len, 0) / 2, mid = pts[0];
+          for (let i = 0; i < c.legs.length; i++) { const g = c.legs[i]; if (half <= g.len) { const t = g.len ? half / g.len : 0; mid = [0, 1, 2].map((j) => pts[i][j] + (pts[i + 1][j] - pts[i][j]) * t); break; } half -= g.len; }
+          const sp = tagSprite(EL_TAG[c.kind] + ' ' + X.mText(c.L), col);
+          // two tags near each other: the later one higher, so they do not lie on top of each other
+          let z = mid[2] + 180;
+          for (let tries = 0; tries < 5 && elTags.some((t) => Math.hypot(t.userData.at[0] - mid[0], t.userData.at[1] - mid[1], t.userData.at[2] - z) < 900); tries++) z += 480;
+          sp.userData.at = [mid[0], mid[1], z];
+          sp.position.copy(V(mid[0], mid[1], z));
+          grp.add(sp); elTags.push(sp);
+        }
+      } else if (c.ready && c.a && c.b && c.a.xyz && c.b.xyz && on) {
         line([c.a.xyz, c.b.xyz], dash('open', '#78909C'));
       }
-    }
+    });
     groups.set('elec', grp);
     world.add(grp);
   }
+  SC.elecTags = () => elTags.length;
+
+  /* ---------- 6.9: Inside view ----------
+     One storey of our house cut open 2,100 above its floor, seen from above: the storeys under it whole, the walls
+     of this storey with their thickness, cut, their tops dark; everything above taken away (the roof, the panels,
+     what stands on the roof). The neighbours and the things around stay, as faint glass. ins: { root, n }. */
+  let inGroup = null;
+  SC.CUT = 2100;
+  function insideBuild(res, ins, o) {
+    if (inGroup) { clearGroup(inGroup); inGroup = null; }
+    if (!ins || !res.W) return;
+    const W = res.W, root = W.by.get(ins.root) || W.house;
+    if (!root) return;
+    const KD = RP.plan.KINDS, fh = (root.b && root.b.floorH) || (o && o.floorH) || 3200, base = root.z0 || 0;
+    const L = base + ins.n * fh, zc = L + SC.CUT;
+    const room = (w) => w.shape === 'prism' && !w.round && KD[w.kind] && KD[w.kind].room;
+    const cut = W.list.filter((w) => w.root === root.id && room(w) && w.z0 <= L + 1 && w.top > L + 1);
+    const grp = new T.Group();
+    const capM = mat('in-cap', () => std('#37474F', { roughness: 0.9 })), sideM = mat('in-side', () => std('#F2EEE6', { roughness: 0.92 }));
+    const floorM = mat('in-floor', () => std('#E3DACB', { roughness: 0.8, map: noiseTex('#FFFFFF', 6) }));
+    const hide = (g) => { if (g) { g.visible = false; g.userData.cut = true; } };
+    const inCut = (w) => cut.some((c) => c !== w && G.inPoly(c.poly, (w.bb[0] + w.bb[2]) / 2, (w.bb[1] + w.bb[3]) / 2));
+    for (const w of W.list) {
+      if (w.root !== root.id) continue;
+      const g = groups.get('b:' + w.id);
+      if (cut.includes(w)) {
+        hide(g);
+        const ud = { kind: 'block', id: w.id }, put = (x) => { x.userData = ud; grp.add(x); return x; };
+        if (L > w.z0 + 1) put(mesh(extrude(w.poly, w.z0, L), [floorM, M().wall]));
+        else put(mesh(flat(w.poly, L + 4), floorM, false));
+        const inner = G.inset(w.poly, RP.elec ? RP.elec.WALL : 230);
+        // the walls throw no shade into the room: the storey is seen in an even light
+        if (inner) put(mesh(ring(w.poly, inner, L, Math.min(w.top, zc)), [capM, sideM], false));
+        continue;
+      }
+      if (w.top <= L + 1) continue;                 // under the floor of the storey: as it is
+      if (w.z0 >= zc - 1 || inCut(w)) hide(g);      // above the cut, or inside the storey cut open
+    }
+    for (const g of res.tables || []) if (g.ours && g.base != null && g.base >= zc - 1) hide(groups.get('t:' + g.id));
+    for (const L2 of res.la || []) if (!L2.none && L2.base >= zc - 1) hide(groups.get('la:' + L2.id));
+    // the neighbours and the things around: faint, so they never hide the storey
+    const fnt = mat('in-faint', () => new T.MeshStandardMaterial({ color: '#CFD8DC', transparent: true, opacity: 0.12, depthWrite: false, side: T.DoubleSide, roughness: 0.4 }));
+    for (const [k, g] of groups) {
+      if (!k.startsWith('b:')) continue;
+      const w = W.by.get(k.slice(2));
+      if (!w || w.root === root.id) continue;
+      g.traverse((x) => { if (x.isMesh && x.material) { if (!x.userData.mat0) x.userData.mat0 = x.material; x.material = Array.isArray(x.material) ? x.material.map(() => fnt) : fnt; x.castShadow = false; } });
+    }
+    inGroup = grp;
+    world.add(grp);
+  }
+  /* the storeys of our house that Inside view can cut open: [{ n, word }] */
+  SC.storeys = function (res, fh) {
+    const W = res.W, root = W.house;
+    if (!root) return [];
+    const KD = RP.plan.KINDS, base = root.z0 || 0, out = new Set();
+    for (const w of W.list) {
+      if (w.root !== root.id || w.shape !== 'prism' || w.round || !(KD[w.kind] && KD[w.kind].room)) continue;
+      for (let z = w.z0 + 1; z < w.top - 400; z += fh) out.add(Math.floor((z - base) / fh));
+    }
+    return [...out].sort((a, b) => a - b).map((n) => ({ n, word: n ? 'G+' + n : 'G' }));
+  };
   /* 6.8: the buildings as glass (See-through), so the parts and the cables inside show */
   function seeHouse(on, W) {
     const glass = mat('see-glass', () => new T.MeshStandardMaterial({ color: '#CFD8DC', transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide, roughness: 0.4 }));
@@ -1332,6 +1473,8 @@
     queued = false;
     if (!SC.ok || paused || SC.lost) return;
     for (const f of listeners) f();
+    // 6.9: the length tags keep their size on the screen in 3D; the flat plan has none
+    for (const t of elTags) t.visible = !flatV;
     renderer.render(scene, view());
     frames++;
   }

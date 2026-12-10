@@ -88,7 +88,7 @@
     sheet({ title: 'Check list', sub: all ? 'Everything for the visit is done.' : 'Before the plan goes to the customer.', tall: true, content: (api) => [
       h('div', { class: 'g' }, list.map((c) => h('div', { class: 'c' }, h('span', { class: 'ck' + (c.ok ? ' on' : ''), html: c.ok ? icon('check', 14, 3.2) : '' }), h('div', { class: 'm' }, h('div', { class: 't', text: c.text }))))),
       st.res.issues.length ? h('div', { class: 'lbl', text: 'To look at' }) : null,
-      st.res.issues.length ? h('div', { class: 'g' }, st.res.issues.map((i) => h('div', { class: 'issue', onclick: () => { if (i.ref) { api.close(); A.select(i.ref.table ? { kind: 'table', id: i.ref.table } : { kind: 'block', id: i.ref.block }); } } }, h('span', { class: 'it ' + (i.level === 'stop' ? 'rd' : i.level === 'warn' ? 'yl' : 'gr'), html: icon(i.level === 'note' ? 'info' : 'alert', 16) }), h('p', { text: i.text })))) : null,
+      st.res.issues.length ? h('div', { class: 'g' }, st.res.issues.map((i) => h('div', { class: 'issue', onclick: () => { if (!i.ref) return; api.close(); if (i.ref.elec) { A.setTab('elec'); A.select(i.ref.part ? { kind: 'part', id: i.ref.part } : i.ref.cable ? { kind: 'cable', id: i.ref.cable } : null); } else if (i.ref.table || i.ref.block) A.select(i.ref.table ? { kind: 'table', id: i.ref.table } : { kind: 'block', id: i.ref.block }); } }, h('span', { class: 'it ' + (i.level === 'stop' ? 'rd' : i.level === 'warn' ? 'yl' : 'gr'), html: icon(i.level === 'note' ? 'info' : 'alert', 16) }), h('p', { text: i.text })))) : null,
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
         p.verify && p.verify.done ? h('div', { class: 'nt mint' }, 'Verified by ' + (p.verify.by || 'the executive') + ' on ' + new Date(p.verify.at).toLocaleDateString('en-IN')) :
           h('button', { class: 'bt ' + (all ? 'f' : 'gy') + ' bl', text: all ? 'Mark as verified' : 'Mark as verified anyway', onclick: () => { api.close(); A.change((pp) => { pp.verify = { done: true, at: new Date().toISOString(), by: pp.site.executive || A.S.executive || '' }; }, { keepPanels: true }); toast('Marked as verified'); } })),
@@ -104,6 +104,7 @@
     ['company', 'Company', 'Logo, name, phone numbers, website'],
     ['pdf', 'Design PDF and video', 'Additional notes, the approval page, generation, tolerance, video music'],
     ['equip', 'Panels and structure', 'Panel models, the structure kit, the defaults for new plans'],
+    ['elec', 'Electrical layout', 'On new plans, the cable to order, the inverters'],
     ['place', 'Placing the panels', 'Empty places on a set, the wall gap, clearances'],
     ['build', 'Buildings', 'Floor height, parapet, house position'],
     ['sun', 'Sun and generation', 'Units per kW per year, the shade check hours'],
@@ -173,6 +174,22 @@
           // shorter than the kit's, for new plans; a plan keeps its own (Solar, Structure)
           row('Column height adjustment', 'For new plans. Both columns longer or shorter than the kit\'s. A plan keeps its own: Solar, Structure', RP.kitui.adjustText(S.structure.extra), () => RP.kitui.columnPad({ sub: 'For new plans. None: the kit\'s columns, ' + U.mm(S.kit.frame.colFront) + ' and ' + U.mm(S.kit.frame.colBack) + '.', value: S.structure.extra || 0, onDone: (v) => { S.structure.extra = v; A.saveSettings(); reopen(); } }))),
       ],
+      // 6.9: the Electrical layout of new plans and the rule for the cable to order (Bharat, 10 Dec: "do it by your
+      // assumptions you took"; his own rule changes these two numbers)
+      elec: () => {
+        const r = RP.elec.ruleOf(S), save = (fn) => { S.cableRule = Object.assign({}, r); fn(S.cableRule); A.saveSettings(); reopen(); A.evaluate(); };
+        return [
+          h('div', { class: 'g' },
+            row('On new plans', 'The plan\'s menu, This plan, switches it on or off for each plan', S.elecNew ? 'On' : 'Off', () => pick({ title: 'Electrical layout on new plans', options: [
+              { label: 'Off', sub: 'Switched on in a plan when needed: its menu, This plan, Electrical layout.', value: false, on: !S.elecNew },
+              { label: 'On', sub: 'Every new plan has the Electrical tab and its page in the design PDF.', value: true, on: !!S.elecNew },
+            ], onPick: (v) => { S.elecNew = v; A.saveSettings(); reopen(); } })),
+            row('Cable to order: extra', 'Added to the route for the bends and the sag of each run', r.slack + '%', () => pad({ kind: 'int', unit: '%', title: 'Extra on the route', sub: 'The cable to order is the route as laid, plus this share, plus a length at each end, for each run.', value: r.slack, min: 0, max: 50, presets: [5, 10, 15, 20].map((v) => ({ label: v + '%', value: v, on: r.slack === v })), onDone: (v) => save((x) => { x.slack = v; }) })),
+            row('Cable to order: at each end', 'For the termination in the board, the inverter, the pit', U.num(r.ends * 1000) + ' mm', () => pad({ title: 'At each end', sub: 'Added at both ends of each run.', value: Math.round(r.ends * 1000), min: 0, max: 5000, presets: [500, 1000, 1500, 2000].map((v) => ({ label: U.num(v), value: v, on: Math.round(r.ends * 1000) === v })), onDone: (v) => save((x) => { x.ends = Math.round(v / 100) / 10; }) })),
+            row('Inverters', 'On-grid and hybrid models with their sizes. The default of each kind', RP.kitui.inverterText(), () => RP.kitui.inverters(reopen))),
+          h('p', { class: 'hint', style: { margin: '10px 16px' }, text: 'Now: ' + RP.elec.ruleText(r) + ', for each run. Conduit: the DC and AC routes off the structure, plus the extra.' }),
+        ];
+      },
       place: () => [
         h('div', { class: 'g' },
           row('Empty places on a set', 'When a set has more places than panels. A place in winter shade stays empty first.', EMPTY[S.emptyAt] || EMPTY.front, () => pick({ title: 'Empty places on a set', options: Object.keys(EMPTY).map((v) => ({ label: EMPTY[v], value: v, on: (S.emptyAt || 'front') === v })), onPick: (v) => { S.emptyAt = v; A.saveSettings(); reopen(); if (A.state.plan && A.state.plan.solar.mode === 'auto') A.placePanels({ quiet: true }); } })),

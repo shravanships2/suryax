@@ -792,7 +792,8 @@
     marks.end = Math.round(y);
   }
   /* 6.6.1: the design checks of a plan (not the shade: it has its own pages), six at most */
-  const checksOf = (res) => res.issues.filter((q) => (q.level === 'warn' || q.level === 'bad') && !(q.ref && q.ref.shade)).slice(0, 6);
+  // 6.9: the checks of the Electrical layout print only when its page is in the PDF
+  const checksOf = (res) => res.issues.filter((q) => (q.level === 'warn' || q.level === 'bad') && !(q.ref && q.ref.shade) && !(q.ref && q.ref.elec && !elecIn(res))).slice(0, 6);
   const checkH = (ctx, q) => { ctx.font = font(400, 21); return linesOf(ctx, '•  ' + q.text, PW - 2 * MX).length * 30 + 4; };
   /* the heading, then as many checks as end above maxY, from y. o.cont: the heading says "continued";
      o.count: it says how many of them are printed ("Design checks, 2 of 4"), as no later page has the rest.
@@ -1005,11 +1006,7 @@
     const { p, res } = x, E = res.elec, w = PW - 2 * MX;
     if (!E) { caption(ctx, 'The Electrical layout is off for this plan.', TOP + 40); return; }
     // the house from the ground up with every part and every run, seen from outside the wall of the inverter
-    const H = res.W.house, bx = [H.bb[0], H.bb[1], 0, H.bb[2], H.bb[3], H.top + 1500];
-    for (const q of E.parts.filter((P) => P.xyz).map((P) => P.xyz).concat(...E.cables.map((c) => (c.legs || []).map((g) => g.to)))) { bx[0] = Math.min(bx[0], q[0] - 600); bx[1] = Math.min(bx[1], q[1] - 600); bx[3] = Math.max(bx[3], q[0] + 600); bx[4] = Math.max(bx[4], q[1] + 600); }
-    const iv = E.parts.find((P) => P.kind === 'inverter' && P.at && P.at.wall != null && !P.gone), iw = iv && res.W.by.get(iv.at.on);
-    const y0 = iw ? VW.yawTo((([a, b]) => [-a, -b])(E.J.F.wall(iw, iv.at.wall).out)) : null;
-    const hh = 640, asp = 1100 / hh, pose = VW.best(res, { aspect: asp, margin: 0.05, pitch: 0.58, box: bx, yaws: y0 == null ? undefined : [y0 + 0.55, y0 - 0.55, y0 + 0.9, y0 - 0.9, y0] });
+    const hh = 640, asp = 1100 / hh, pose = RP.elecui.pose(res, asp, 0.58);
     SC.build(res, p, { elec: true, seeHouse: true });
     try { picture(ctx, snap(1100, hh, () => pose), { x: MX, y: TOP, w, h: hh }); } finally { SC.build(res, p, { person: x.person }); }
     let y = TOP + hh + 44, kx = MX;
@@ -1039,7 +1036,7 @@
       y += 54;
       for (const t of lines) { if (y > BOT - 90) break; y = wrap(ctx, t, MX, y, w, 28, { px: 19 }) + 6; }
     }
-    wrap(ctx, 'Positions and routes as decided at the site survey with the client. They are confirmed on site before installation. Cable to order: the route plus 10% and 1 m at each end, for each run.', MX, Math.max(y + 24, BOT - 60), w, 27, { px: 18, c: C.ink2 });
+    wrap(ctx, 'Positions and routes as decided at the site survey with the client. They are confirmed on site before installation. Cable to order: ' + E.ruleText + ', for each run.', MX, Math.max(y + 24, BOT - 60), w, 27, { px: 18, c: C.ink2 });
     marks.elec = { cables: E.cables.length, laid: E.laid, shown };
   }
 

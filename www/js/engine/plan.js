@@ -43,6 +43,8 @@
     videoMusic: 'bnb',     // 6.4: the music under the video: 'bnb' (Brand New Beginning, Öman) or 'none'
     lockHouse: true,       // 6.5: a finger on our house moves the view, not the house (App settings, Buildings)
     pdfYear: true,         // 6.6: the annual shade analysis on the shade page, then a Generation page (App settings, Design PDF)
+    elecNew: false,        // 6.9: new plans start with the Electrical layout on (App settings, Electrical layout)
+    cableRule: { slack: 10, ends: 1 },   // 6.9: the cable to order: the route + slack % + ends m at each end, each run
   };
   const panelSize = (watt) => (watt < 595 ? [2278, 1134] : watt < 640 ? [2382, 1134] : [2384, 1303]);
 

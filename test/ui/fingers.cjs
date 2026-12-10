@@ -382,7 +382,8 @@ async function more(T) {
   await p.locator('#homeMenu').click(); await wait(400);
   await p.locator('.sheet button', { hasText: 'How to use' }).click(); await wait(500);
   // 6.6: under On site, Measuring around the house; then the five examples
-  ok('the guide lists five worked examples and Measuring around the house', (await p.locator('.sheet .kv:not([data-guide])').count()) === 5 && (await p.locator('.sheet .kv[data-guide="measure"]').count()) === 1);
+  // 6.9: nine worked examples, in three levels
+  ok('the guide lists nine worked examples in three levels and Measuring around the house', (await p.locator('.sheet .kv:not([data-guide])').count()) === 9 && (await p.locator('.sheet .gd-level').count()) === 3 && (await p.locator('.sheet .kv[data-guide="measure"]').count()) === 1);
   await p.locator('.sheet .kv', { hasText: 'two 3 kW sets joined' }).click(); await wait(800);
   const fig = await p.evaluate(() => { const i = document.querySelector('.gd-fig'); return i ? [i.naturalWidth, i.naturalHeight, i.complete] : null; });
   ok('an example shows the sketch from the site and its steps', fig && fig[0] === 760 && fig[1] > 400 && (await p.locator('.gd-steps li').count()) >= 5, fig);
@@ -1284,6 +1285,90 @@ async function build632(T) {
 }
 
 /* The rest: a new plan, the number pad's units, tracing a building, the sheets, the Back button. */
+/* 6.9 (Bharat, 10 Dec: "build 6.9 ... what will be better for the cables view", "create good examples ... in order of
+   difficulties"): the worked example of the Electrical layout; Inside view; a part placed on an inside wall of the
+   storey cut open; Wall view; a cable picked (Show the route); the length tags; the checks; App settings, Electrical
+   layout; the message; the video's shot; the nine examples in three levels. */
+async function build69(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
+  await T.open('demo=1&example=wiring&tab=elec'); await calm();
+  let st = await p.evaluate(() => { const E = RP.app.state.res.elec; return { tab: RP.app.state.tab, placed: E.placed, laid: E.laid, tags: RP.scene.elecTags(), duct: E.cables.find((c) => c.kind === 'dc').way, rows: [...document.querySelectorAll('#tray [data-cable]')].map((x) => x.innerText.replace(/\s+/g, ' ')) }; });
+  ok('the worked example: every part placed, every cable laid, a length tag for each on the view', st.tab === 'elec' && st.placed === 5 && st.laid === 5 && st.tags === 5 && st.rows.every((t) => /m to order/.test(t)), st);
+  ok('the DC cable down the duct: across the roof, down the duct, along the ceiling of G+1, down the inside of wall 3', /across the roof of the house, \d+\.\d m; down the duct, 0\.3 m; along the ceiling of G\+1, \d+\.\d m; down the inside of wall 3/.test(st.duct), st.duct);
+  // Inside view: G+1 cut open; the roof and the panels taken away; the storeys to choose
+  await p.locator('#tray [data-act="inside"]').click(); await wait(900); await calm();
+  st = await p.evaluate(() => ({ inside: RP.app.state.inside, storeys: [...document.querySelectorAll('#tray [data-storey]')].map((x) => x.innerText), sel: (document.querySelector('#tray [data-storey].sel') || {}).innerText }));
+  ok('Inside view opens the inverter\'s storey, G+1; the storeys G, G+1, G+2 to choose', st.inside && st.inside.n === 1 && st.storeys.join() === 'G,G+1,G+2' && st.sel === 'G+1', st);
+  // a tap where the roof was goes through to the storey: on the inside face of a wall, it is a point inside
+  const pk = await p.evaluate(() => { const H = RP.app.state.res.W.house, r = document.getElementById('view').getBoundingClientRect(), q = RP.scene.toScreen(H.bb[0] + 120, (H.bb[1] + H.bb[3]) / 2, 3200 + 1500); const hit = RP.scene.pick(q[0], q[1]); const pt = RP.elec.pointOf(RP.app.state.res.W, hit, 'out'); return { hit: hit && hit.kind, pt, x: r.left + q[0], y: r.top + q[1] }; });
+  ok('in Inside view a tap on a wall of the storey is on its inside face', pk.hit === 'block' && pk.pt && pk.pt.side === 'in' && pk.pt.wall === 3, pk);
+  // the meter board moved inside, on that wall, by a tap
+  await p.evaluate(() => RP.elecui.place('meter')); await wait(400);
+  await T.tap(pk.x, pk.y); await wait(700); await calm();
+  st = await p.evaluate(() => { const P = RP.app.state.res.elec.parts.find((x) => x.id === 'meter'); return { at: P.at, where: P.where }; });
+  ok('a part placed by a tap in Inside view: on the inside face, on G+1', st.at && st.at.side === 'in' && st.at.wall === 3 && /^Wall 4 of the house, inside, G\+1/.test(st.where), st);
+  await p.evaluate(() => { RP.app.undo(); RP.app.select(null); }); await wait(500); await calm();
+  // G: the storey below; then back to the whole house: the panels and the roof again
+  await p.locator('#tray [data-storey="0"]').click(); await wait(600);
+  ok('another storey: G', await p.evaluate(() => RP.app.state.inside && RP.app.state.inside.n === 0));
+  await p.locator('#tray [data-act="inside"]').click(); await wait(600); await calm();
+  ok('Inside view off: the whole house again; it never stays on another tab', await p.evaluate(() => { const off = !RP.app.state.inside; RP.elecui.inside(1); RP.app.setTab('solar'); const off2 = !RP.app.state.inside; RP.app.setTab('elec'); return off && off2; }));
+  await calm();
+  // a cable picked: bold, the others faint, Show the route frames it, Wall view of its wall
+  await p.locator('#tray [data-cable="ac"]').click(); await wait(600);
+  const cam0 = await p.evaluate(() => RP.cam.state());
+  await p.locator('#tray [data-act="follow"]').click(); await wait(900);
+  st = await p.evaluate(() => ({ sel: RP.app.state.sel, cam: RP.cam.state(), tags: RP.scene.elecTags(), see: RP.app.state.seeHouse }));
+  ok('a cable picked: its tag alone on the view; Show the route moves the view to it, the house as glass (the cable goes inside)', st.sel.kind === 'cable' && st.sel.id === 'ac' && st.tags === 1 && st.see && Math.hypot(st.cam.pos[0] - cam0.pos[0], st.cam.pos[1] - cam0.pos[1], st.cam.pos[2] - cam0.pos[2]) > 0.5, st);
+  await p.locator('#tray [data-act="wall"]').click(); await wait(700);
+  st = await p.evaluate(() => { const c = document.querySelector('canvas.wallv'); return c ? Object.assign({ w: c.width, h: c.height, sub: document.querySelector('.sheet.in .sheet-head .small').innerText, rows: [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.innerText.replace(/\s+/g, ' ')) }, c.dataset) : null; });
+  ok('Wall view: the wall of the cable drawn to scale, its runs listed with their lengths on that face', st && st.w > 250 && st.h > 120 && Number(st.runs) >= 1 && /^Wall \d of the house, (inside|outside), [\d,]+ mm long/.test(st.sub) && st.rows.some((t) => /AC cable[\s\S]*m on this face/.test(t)), st);
+  await p.locator('.sheet.in [data-wv="prev"]').click(); await wait(400);
+  await p.locator('.sheet.in [data-wv="in"]').click(); await wait(400);
+  st = await p.evaluate(() => { const c = document.querySelector('canvas.wallv'); return { wall: c.dataset.wall, side: c.dataset.side, parts: c.dataset.parts, rows: [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.innerText.replace(/\s+/g, ' ')) }; });
+  ok('the wall before, inside: wall 3, the inverter with its height and distance', st.wall === '2' && st.side === 'in' && st.parts === '1' && st.rows.some((t) => /^Inverter[\s\S]*G\+1, 1,500 above the floor · 6,000 from the end at wall 2/.test(t)), st);
+  await p.locator('.sheet.in [data-wv="whole"]').click(); await wait(400);
+  ok('Close up and Whole wall', await p.evaluate(() => document.querySelector('.sheet.in [data-wv="whole"]').classList.contains('sel')));
+  await p.evaluate(() => document.querySelectorAll('.sheet .cb').forEach((b) => b.click())); await wait(500);
+  await p.evaluate(() => RP.app.select(null)); await wait(500);
+  // the checks: a keep free area across the DC cable's way; a tap on the check opens the cable
+  await p.evaluate(() => { const A = RP.app, H = A.state.res.W.house; A.change((pl) => { pl.blocks.push(RP.plan.makeBlock(pl, 'free', [3850, 9500], { on: H.id, l: 1200, w: 1200 })); }, { keepPanels: true }); });
+  await calm();
+  st = await p.evaluate(() => RP.app.state.res.issues.filter((q) => q.ref && q.ref.elec && q.level === 'warn').map((q) => q.text));
+  ok('a check: the DC cable crosses the keep free area', st.some((t) => /^The DC cable \(Table 1 to the DCDB\) crosses the keep free area\. Lay it round\.$/.test(t)), st);
+  await p.evaluate(() => RP.share.checks()); await wait(700);
+  const hasList = await p.locator('.sheet.in .issue', { hasText: 'keep free area' }).count();
+  if (hasList) { await p.locator('.sheet.in .issue', { hasText: 'keep free area' }).click(); await wait(600); }
+  ok('the check list names it; a tap opens the cable in the Electrical tab', hasList === 1 && (await p.evaluate(() => RP.app.state.tab === 'elec' && RP.app.state.sel && RP.app.state.sel.kind === 'cable')), hasList);
+  await p.evaluate(() => { RP.app.select(null); RP.app.undo(); }); await wait(500); await calm();
+  // App settings, Electrical layout: the cable to order by its rule
+  const o0 = await p.evaluate(() => RP.app.state.res.elec.cables.find((c) => c.id === 'ac').order);
+  await p.evaluate(() => RP.share.settings('elec')); await wait(600);
+  const rowsS = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.innerText.replace(/\s+/g, ' ')));
+  ok('App settings, Electrical layout: on new plans (Off), the extra, at each end, the inverters', /On new plans[\s\S]*Off/.test(rowsS[0]) && /extra[\s\S]*10%/.test(rowsS[1]) && /at each end[\s\S]*1,000 mm/.test(rowsS[2]) && /Inverters/.test(rowsS[3]), rowsS);
+  await p.evaluate(() => { RP.app.S.cableRule = { slack: 20, ends: 1 }; RP.app.saveSettings(); RP.app.evaluate(); }); await calm();
+  st = await p.evaluate(() => { const c = RP.app.state.res.elec.cables.find((x) => x.id === 'ac'); return { L: c.L, order: c.order, text: RP.app.state.res.elec.ruleText }; });
+  ok('the cable to order follows App settings: 20% and 1 m at each end', st.order === Math.ceil((st.L / 1000) * 1.2 + 2) && st.order >= o0 && st.text === 'the route plus 20% and 1 m at each end', st);
+  await p.evaluate(() => { RP.app.S.cableRule = { slack: 10, ends: 1 }; RP.app.saveSettings(); RP.app.evaluate(); document.querySelectorAll('.sheet .cb').forEach((b) => b.click()); }); await calm();
+  // the message and the video
+  st = await p.evaluate(() => ({ msg: RP.report.message(RP.app.state.plan, RP.app.S, RP.app.state.res), shots: RP.video.shots({ quick: true }).map((s) => s.name) }));
+  ok('the message: where the inverter hangs, the cable lengths; the video has a shot of the wiring', /• Inverter: G\+1, wall 3 of the house, inside\n• Cable lengths: DC \d+ m, AC \d+ m/.test(st.msg) && st.shots.join() === 'round,structure,sun,wiring,card', st);
+  // the design PDF: its page, with no check of the layout when it is not in the PDF
+  ok('the design PDF has the page Electrical layout', await p.evaluate(() => RP.doc.pageNames().includes('Electrical layout')));
+  // the nine examples, each opening whole
+  await p.evaluate(() => RP.guide.open()); await wait(700);
+  st = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .gd-level')].map((L) => L.dataset.level + ':' + [...L.querySelectorAll('[data-example]')].map((x) => x.dataset.example).join('/')));
+  ok('How to use: Easy, Medium, Tough and big, three examples each', st.join() === 'easy:simple/sixone/joined,medium:shape/tight/over,tough:around/big/wiring', st);
+  await p.evaluate(() => document.querySelectorAll('.sheet .cb').forEach((b) => b.click())); await wait(400);
+  for (const id of ['sixone', 'over', 'big']) {
+    await T.open('demo=1&example=' + id); await calm();
+    st = await p.evaluate(() => { const r = RP.app.state.res; return { kwp: r.kwp, count: r.count, want: r.want, tables: r.ours.map((g) => g.size + (g.fit.ok ? '' : '!') + (g.t.extra ? '+' + g.t.extra : '')) }; });
+    const want = { sixone: '2x5', over: '2x3+750', big: '2x3+2x3,2x4' }[id];
+    ok('the example ' + id + ' opens whole: ' + want, st.tables.join() === want && st.count === st.want, st);
+  }
+}
+
 async function rest(T) {
   const { p, tap, st, wait } = T;
   await T.open('');
@@ -1347,13 +1432,14 @@ async function rest(T) {
   await p.locator('#homeMenu').click(); await wait(400);
   await p.locator('.sheet button', { hasText: 'App settings' }).click(); await wait(500);
   const parts = await p.locator('.sheet .kv[data-part] .k').evaluateAll((l) => l.map((e) => e.firstChild.textContent));
-  ok('App settings open from Home, in seven parts', parts.join() === 'Company,Design PDF and video,Panels and structure,Placing the panels,Buildings,Sun and generation,This phone', parts);
+  // 6.9: eight parts, Electrical layout after Panels and structure
+  ok('App settings open from Home, in eight parts', parts.join() === 'Company,Design PDF and video,Panels and structure,Electrical layout,Placing the panels,Buildings,Sun and generation,This phone', parts);
   ok('App settings name the version and the developer', /^Version .*Developed by Shravan Chaudhary\.$/.test(await p.locator('.sheet .cap').last().innerText()));
   await p.locator('.sheet .kv[data-part="equip"]').click(); await wait(600);
   const eq = await p.locator('.sheet').last().textContent();
   ok('a part opens on its own sheet', /Panel models/.test(eq) && /Structure kit/.test(eq) && !/Empty places/.test(eq), eq.slice(0, 200));
   await p.evaluate(() => RoofApp.back()); await wait(300);
-  ok('Back goes to the list of parts', (await p.locator('.sheet.in .kv[data-part]').count()) === 7);
+  ok('Back goes to the list of parts', (await p.locator('.sheet.in .kv[data-part]').count()) === 8);
 }
 
 /* The map picture: start a plan from it, trace the house, tap its front wall, type its length:
@@ -1892,7 +1978,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');

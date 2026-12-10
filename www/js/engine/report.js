@@ -31,9 +31,10 @@
     const ours = tables.filter((g) => g.ours);
     const count = ours.reduce((a, g) => a + g.count, 0);
     const res = { W, tables, ours, la, count, kwp: (count * (plan.solar.watt || 580)) / 1000, want: SO.panelsWanted(plan), shade: null, units: null, issues: [] };
-    res.issues = issues(plan, S, res);
-    // 6.8: the electrical layout, laid by hand, when it is switched on for this plan
+    // 6.8: the electrical layout, laid by hand, when it is switched on for this plan (6.9: before the checks,
+    // which take its own)
     res.elec = RP.elec ? RP.elec.resolve(plan, W, res, S) : null;
+    res.issues = issues(plan, S, res);
     return res;
   }
 
@@ -116,6 +117,8 @@
     const est = W.roots.filter((w) => !w.own && w.kind === 'neighbour' && (!w.b.how || w.b.how === 'floors'));
     if (est.length) add('note', est.length + (est.length === 1 ? ' neighbour height is' : ' neighbour heights are') + ' from counted floors.');
     if (!plan.site.customer) add('note', 'No customer name yet.');
+    // 6.9: the Electrical layout's own checks, when it is on (the sun on the inverter after the shade is counted)
+    if (res.elec && RP.elec && RP.elec.checks) for (const q of RP.elec.checks(res.elec, plan, W, res, S, !!res.shade)) out.push(q);
     return out;
   }
 
@@ -220,6 +223,14 @@
     // 6.6: the shade over the year when it is worked out, else the check of 21 December
     if (year) lines.push('• ' + yearLine(year, S).text);
     else if (res.shade) lines.push(res.shade.decPanels ? '• ' + res.shade.decPanels + ' panels get some shade on 21 December' : '• No shade on the panels on 21 December from ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo));
+    // 6.9: the Electrical layout, when it is on, in the design PDF and laid: where the inverter hangs, the cables
+    const E = res.elec;
+    if (E && E.show && E.laid) {
+      const inv = E.parts.find((P) => P.kind === 'inverter' && P.at && !P.gone), m = inv && /^Wall (\d+) of (.+?), (outside|inside), ([^,]+)/.exec(inv.where || '');
+      if (m) lines.push('• Inverter: ' + m[4] + ', wall ' + m[1] + ' of ' + m[2] + ', ' + m[3]);
+      const T0 = E.totals, bits = [['dc', 'DC'], ['ac', 'AC'], ['earth', 'earthing'], ['la', 'LA']].filter(([k]) => T0[k] && T0[k].order).map(([k, l]) => l + ' ' + T0[k].order + ' m');
+      if (bits.length) lines.push('• Cable lengths: ' + bits.join(', '));
+    }
     if (plan.site.executive) lines.push('Measured by our expert ' + plan.site.executive + '.');
     lines.push('*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year, corrected for the tilt, the facing and the shade on this roof.');
     lines.push('ST Green Energy, Solar Done Right. 97626 69501');

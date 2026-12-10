@@ -4,9 +4,12 @@
 word of 9 Dec (22:46): the lightning arrester on a purlin end or a pillar, the gate, and the 3D look's step 1 in
 **6.7.0**; the **first build of section 2** (the switch, the tab, the parts, laying on the roof and on the wall faces,
 Through the wall, typed runs, the lengths, See-through, the PDF page, page 2, Arka's summary) in **6.8.0**
-(`www/js/engine/elec.js`, `www/js/elecui.js`; `CLAUDE.md`, section 5 "Electrical" and section 6 "6.8"). Still
-proposed: section 1 (the Roof outline), section 2's second build (Inside view, Wall view, the duct, Follow a cable, the
-video's shot, the checks), section 3's steps 2 and 3, section 4 (the camera).
+(`www/js/engine/elec.js`, `www/js/elecui.js`; `CLAUDE.md`, section 5 "Electrical" and section 6 "6.8"); the
+**second build of section 2** (Inside view, Wall view drawn in 2D to scale, the duct, Show the route for Follow a
+cable, the video's shot, the checks, the default for new plans, the rule of the cable to order in App settings) in
+**6.9.0**, on his word of 10 Dec (11:41: "do it by your assumptions you took"; `CLAUDE.md`, section 6 "6.9"). Still
+proposed: section 1 (the Roof outline), section 3's steps 2 and 3, section 4 (the camera); of section 2, points on
+walls the model does not have (partitions) and doors.
 
 - 14:01: "the drawing on phone the outlining im just confused doing it can we build more robust system which is
   smarter for that", "i wanna put the degree of the house first coz he will draw on paper so he will have the

@@ -185,6 +185,8 @@
     const me = RP.arka.me();
     p.site.executive = (me && me.name) || A.S.executive || '';
     if (o && o.lead) RP.arka.apply(p, o.lead);
+    // 6.9: App settings, Electrical layout, On new plans
+    if (A.S.elecNew && RP.elec) p.elec = RP.elec.make();
     await RP.store.savePlan(p);
     await A.openPlan(p.id);
     if (o && o.picture) RP.picture.choose();
@@ -261,7 +263,7 @@
       try { const q = await RP.v4.convert(p, A.S); q.id = p.id; p = q; } catch (e) { toast('This old plan could not be read.'); return A.showHome(); }
     }
     PL.normalise(p, A.S);
-    state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.seeHouse = false; state.el = null;
+    state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.seeHouse = false; state.el = null; state.inside = null;
     state.screen = 'edit'; state.backAt = 0;
     // 6.3: the plan open now, so that it opens again if the phone closes the app while it is behind another
     if (!state.temp) RP.store.set('open.plan', p.id);
@@ -376,7 +378,9 @@
      in the Steel view a worker stands under the panels for scale */
   function sceneOpts(res) {
     // 6.5: Add or remove panels shows the empty places of all our tables (a panel goes from one to another)
-    return { see: state.steel, elec: !!(res && res.elec), seeHouse: !!(state.seeHouse && res && res.elec), tint, showEmpty: state.mode === 'panels' && state.sel && state.sel.kind === 'table' ? RP.edit.panelTables() : null, zone: state.zone ? { extra: 3000 } : null, person: state.steel && res ? RP.views.personSpot(res, 'under') : null };
+    // 6.9: Inside view (a storey cut open), the cable picked (bold, the others faint)
+    const elec = !!(res && res.elec), elSel = elec && state.sel && state.sel.kind === 'cable' ? state.sel.id : null;
+    return { see: state.steel, elec, elSel, inside: elec && state.inside ? state.inside : null, floorH: A.floorH(), seeHouse: !!(state.seeHouse && res && res.elec), tint, showEmpty: state.mode === 'panels' && state.sel && state.sel.kind === 'table' ? RP.edit.panelTables() : null, zone: state.zone ? { extra: 3000 } : null, person: state.steel && res ? RP.views.personSpot(res, 'under') : null };
   }
   A.evaluate = function (o) {
     o = o || {};
@@ -503,7 +507,10 @@
     if (state.mode === 'trace') return;
     const same = (a, b) => a && b && a.kind === b.kind && a.id === b.id;
     if (!same(sel, state.sel) && state.mode && state.mode !== 'trace') { const was = state.mode; state.mode = null; if (was === 'panels') A.rebuild(); }
+    // 6.9: a cable picked is drawn bold and the others faint: the scene again when that changes
+    const cab = (x) => (x && x.kind === 'cable' ? x.id : null), again = cab(sel) !== cab(state.sel);
     state.sel = sel || null;
+    if (again) A.rebuild();
     A.redraw();
   };
   A.block = (id) => state.res && state.res.W.by.get(id);
@@ -515,7 +522,9 @@
     if (state.sel && t !== 'build' && state.sel.kind === 'block') state.sel = null;
     if (state.sel && t === 'build' && (state.sel.kind === 'table' || state.sel.kind === 'la')) state.sel = null;
     // 6.8: the parts and cables of the Electrical layout are picked in its own tab
-    if (state.sel && t !== 'elec' && (state.sel.kind === 'part' || state.sel.kind === 'cable')) state.sel = null;
+    if (state.sel && t !== 'elec' && (state.sel.kind === 'part' || state.sel.kind === 'cable')) { const cab = state.sel.kind === 'cable'; state.sel = null; if (cab) A.rebuild(); }
+    // 6.9: Inside view belongs to the Electrical tab: the roof and the panels come back on any other
+    if (t !== 'elec' && state.inside) { state.inside = null; A.rebuild(); }
     if (state.mode === 'elec' && t !== 'elec') state.el = null;
     state.mode = state.mode === 'trace' ? 'trace' : null;
     A.redraw();

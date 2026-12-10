@@ -45,7 +45,8 @@
   // with another music is made again
   // 2: the music (6.4); 3: the last card's shade line for the whole year (6.6); 4: the lightning arrester and its
   // shadow, the gate, the sky and the panels and steel in their own colours (6.7)
-  const MAKE = 4;
+  // 5: the wiring, when the Electrical layout is on and in the PDF (6.9)
+  const MAKE = 5;
   V.MUSIC = MUSIC;
   V.musicKey = () => (A.S.videoMusic === 'none' ? 'none' : MUSIC[A.S.videoMusic] ? A.S.videoMusic : 'bnb');
   const s16 = (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
@@ -158,6 +159,16 @@
     const stay = VW.best(res, { aspect, pitch: 0.92, pad: 2200, walls: 3000, margin: 0.1 });
     if (stay) out.push({ name: 'sun', secs: 7.5 * q, enter: () => { SC.setPerson(person); go(stay); },
       at: (t) => { const hour = from + (to - from) * glide(t, 0.08); sunOn(res, hour); return { kicker: who, head: 'Sun and shade, 21 December', sub: 'The shortest day of the year', clock: R.hourText(Math.round(hour * 12) / 12), day: (hour - from) / (to - from) }; } });
+    // 6.9: the wiring, when the Electrical layout is on, in the design PDF and laid: the house as glass with every
+    // part and every run, the camera drifting past the wall of the inverter
+    const E = res.elec;
+    if (E && E.show && E.laid && RP.elecui) {
+      const at0 = RP.elecui.pose(res, aspect, 0.5), inv = E.parts.find((P) => P.kind === 'inverter' && P.at && !P.gone);
+      const T0 = E.totals, ord = (k) => (T0[k] && T0[k].order ? (k === 'dc' ? 'DC ' : k === 'ac' ? 'AC ' : '') + T0[k].order + ' m' : null);
+      const words = { kicker: who, head: 'Electrical layout', sub: inv ? 'Inverter: ' + inv.where.replace(/, \d[\d,]* above the floor$/, '') : 'Cables laid on the model', sub2: [ord('dc'), ord('ac')].filter(Boolean).join(' · ') + (ord('dc') || ord('ac') ? ' of cable' : '') };
+      if (at0) out.push({ name: 'wiring', secs: 4 * q, enter: () => { SC.build(res, p, { elec: true, seeHouse: true }); SC.setPerson(null); sunOn(res, 12); },
+        at: (t) => { go(CAM.frame(at0.box, { yaw: at0.yaw + 0.3 * (glide(t, 0.15) - 0.5), pitch: at0.pitch, aspect, margin: 0.1 })); return words; } });
+    }
     // 4. the numbers and the company
     out.push({ name: 'card', secs: 3 * q, card: (ctx, art) => endCard(ctx, art, p, res, sm, o.roofPic, o.year) });
     for (const s of out) s.n = Math.max(o.quick ? 3 : 2, Math.round(s.secs * FPS));

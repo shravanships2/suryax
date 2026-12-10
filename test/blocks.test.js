@@ -3,7 +3,7 @@
    the panels placed by themselves.   node --test test/blocks.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['units', 'geo', 'sun', 'kit', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec']) require('../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
 const { units: U, geo: G, plan: PL, solar: SO, shade: SH, layout: LY, report: R } = globalThis.RP;
 const RP = globalThis.RP;
 // the older tests are about a structure cut on site (raised 6 x 8); the kit has its own tests below
@@ -1129,4 +1129,107 @@ test('6.8: the Electrical layout laid by hand: parts, cables joined along the bu
   plan.la = [];
   res = R.evaluate(plan, SK); E = EL.resolve(plan, res.W, res, SK);
   assert.ok(!E.cables.some((c) => c.kind === 'la'));
+});
+
+test('6.9: the Electrical layout: a duct, the cable to order by App settings, the checks, what lies on a face', () => {
+  const EL = RP.elec;
+  const plan = PL.samplePlan(SK);
+  plan.solar.target = { kw: 3 };
+  const H = plan.blocks[0].id;
+  plan.tables.push(SO.makeTable(plan, H, [4000, 5000], 0, null, null, '2x3'));
+  plan.elec = EL.make();
+  let res = R.evaluate(plan, SK);
+  const duct = res.W.list.find((w) => w.kind === 'duct'), tid = res.ours[0].id, P = (id) => plan.elec.parts.find((x) => x.id === id);
+  // a tap on the duct is a point on it
+  assert.deepEqual(EL.pointOf(res.W, { kind: 'block', id: duct.id, p: [6800, 9600, duct.top], up: true }), { on: duct.id, at: [6800, 9600] });
+  // the inverter inside on G+1; the DC cable down the duct, along the ceiling, down the inside of the wall
+  P('inv').at = { on: H, wall: 1, side: 'in', s: 9000, z: 4700 };
+  plan.elec.cables = [{ id: 'dc:' + tid, pts: [{ on: duct.id, at: [6800, 9600] }], laid: true }];
+  res = R.evaluate(plan, SK);
+  const dc = res.elec.cables[0];
+  assert.equal(dc.state, 'laid');
+  assert.deepEqual([...new Set(dc.legs.map((g) => g.kind))], ['roof', 'duct', 'ceil', 'wall-in']);
+  const dg = dc.legs.find((g) => g.kind === 'duct');
+  assert.equal(dg.from[2], res.W.house.top); assert.equal(dg.to[2], res.W.house.top - 300, 'down the duct to 300 under the ceiling of G+1');
+  assert.match(dc.way, /across the roof of the house, \d+\.\d m; down the duct, 0\.3 m; along the ceiling of G\+1, \d+\.\d m; down the inside of wall 2, \d+\.\d m\.$/);
+  // to a floor lower down: further down the duct
+  P('inv').at = { on: H, wall: 1, side: 'in', s: 9000, z: 1500 };
+  res = R.evaluate(plan, SK);
+  near(res.elec.cables[0].legs.find((g) => g.kind === 'duct').len, 3500, 1, 'the roof at 6,400 to 300 under the ceiling of G at 3,200');
+  // the duct never goes out, or up
+  const J = res.elec.J;
+  assert.match(J.join({ on: duct.id, at: [6800, 9600] }, { on: H, wall: 1, side: 'out', s: 9000, z: 1500 }).need, /inside face/);
+  assert.match(J.join({ on: duct.id, at: [6800, 9600] }, { on: H, wall: 1, side: 'in', s: 9000, z: 6900 }).need, /goes down/);
+  // the cable to order by the rule of App settings
+  const S2 = PL.mergeDeep(SK, { cableRule: { slack: 20, ends: 1.5 } });
+  const r2 = R.evaluate(plan, S2), c2 = r2.elec.cables[0];
+  assert.equal(c2.order, 2 * Math.ceil((c2.L / 1000) * 1.2 + 3));
+  assert.equal(r2.elec.ruleText, 'the route plus 20% and 1.5 m at each end');
+  assert.equal(res.elec.ruleText, 'the route plus 10% and 1 m at each end');
+  // the checks: a part on a wall a neighbour stands against; a cable across a keep free area; the inverter's sun
+  P('meter').at = { on: H, wall: 3, side: 'out', s: 6000, z: 1500 };
+  P('inv').at = { on: H, wall: 0, side: 'out', s: 5000, z: 1500 };
+  plan.blocks.push(PL.makeBlock(plan, 'free', [5500, 7000], { on: H, l: 1500, w: 1500 }));
+  plan.elec.cables = [{ id: 'dc:' + tid, pts: [{ on: H, at: [5500, 7000] }, { on: H, wall: 0, side: 'out', s: 5800, z: 2400 }], laid: true }];
+  res = R.evaluate(plan, SK);
+  let el = res.issues.filter((q) => q.ref && q.ref.elec);
+  assert.ok(el.some((q) => q.level === 'warn' && /^The meter board is on wall 4, where Neighbour 1 stands against it/.test(q.text) && q.ref.part === 'meter'));
+  assert.ok(el.some((q) => q.level === 'warn' && /^The DC cable \(Table 1 to the DCDB\) crosses the keep free area/.test(q.text) && q.ref.cable === 'dc:' + tid));
+  assert.ok(!el.some((q) => /direct sun/.test(q.text)), 'the sun only once the shade is counted');
+  assert.ok(el.some((q) => q.level === 'note' && /not laid yet/.test(q.text)));
+  R.shadeOf(plan, SK, res);
+  el = res.issues.filter((q) => q.ref && q.ref.elec);
+  const sun = el.find((q) => /direct sun/.test(q.text));
+  assert.ok(sun && sun.level === 'warn' && /^The inverter on wall 1 gets about \d+(½)? hours? of direct sun between 11 am and 4 pm in April/.test(sun.text), sun && sun.text);
+  // on the north face it is in shade in those hours
+  plan.site.faces = 0;
+  res = R.evaluate(plan, SK); R.shadeOf(plan, SK, res);
+  assert.ok(EL.sunOn(res.elec, res.W, res.elec.parts[0], plan, SK, res).hours <= 1);
+  plan.site.faces = 180;
+  // what lies on one face: the inverter, the DC cable's runs, over the parapet
+  res = R.evaluate(plan, SK);
+  const F = EL.onFace(res.elec, res.W, res.W.house, 0, 'out');
+  assert.deepEqual(F.parts.map((q) => q.P.id), ['inv']);
+  assert.equal(F.parts[0].boards.length, 2);
+  assert.ok(F.runs.some((r) => r.c.id === 'dc:' + tid && r.L > 2000));
+  assert.ok(F.marks.some((m) => m.kind === 'over'));
+  assert.equal(EL.onFace(res.elec, res.W, res.W.house, 0, 'in').parts.length, 0);
+});
+
+test('6.9: nine worked examples in three levels, every one a whole plan', async () => {
+  const EX = RP.examples;
+  assert.deepEqual(EX.LEVELS.map((L) => L[0]), ['easy', 'medium', 'tough']);
+  assert.deepEqual(EX.ids(), ['simple', 'sixone', 'joined', 'shape', 'tight', 'over', 'around', 'big', 'wiring']);
+  for (const id of EX.ids()) {
+    const p = EX.build(id, SK);
+    assert.equal(p.id, 'example-' + id);
+    if (p.solar.mode === 'auto') assert.ok(await RP.layout.place(p, SK, {}), id + ': the layout places the panels');
+    const res = R.evaluate(p, SK);
+    assert.ok(res.ours.length && res.ours.every((g) => g.fit.ok), id + ': every table fits');
+    assert.equal(res.count, res.want, id + ': the panels the size needs');
+    assert.equal((res.clash || []).length, 0, id + ': nothing in the space of another');
+  }
+  // over the mumty: 750 longer is what the app offers
+  const ov = EX.build('over', SK), t = ov.tables[0];
+  t.extra = 0;
+  let res = R.evaluate(ov, SK);
+  assert.ok(!res.ours[0].fit.ok && /mumty/.test(res.ours[0].fit.why));
+  assert.equal(SO.raiseToFit(ov, res.ours[0], res.W, SK, SO.othersOf(res.tables, res.ours[0])), 750);
+  // two roofs, one system; the arrester on its pillar
+  const bg = EX.build('big', SK);
+  res = R.evaluate(bg, SK);
+  assert.deepEqual(res.ours.map((g) => g.size), ['2x3+2x3', '2x4']);
+  assert.notEqual(res.ours[0].on, res.ours[1].on);
+  assert.equal(res.kwp, 18 * 0.58);
+  assert.equal(res.la[0].on, 'pillar');
+  // the electrical layout: every part placed, every cable laid, the duct, through the wall, clear of the gate
+  const wr = EX.build('wiring', SK);
+  res = R.evaluate(wr, SK);
+  const E = res.elec;
+  assert.equal(E.placed, 5); assert.equal(E.laid, 5);
+  assert.ok(E.cables.every((c) => c.state === 'laid' && !c.need));
+  assert.ok(E.cables.find((c) => c.kind === 'dc').legs.some((g) => g.kind === 'duct'));
+  assert.ok(E.cables.find((c) => c.id === 'ac').legs.some((g) => g.kind === 'thru'));
+  assert.ok(!res.issues.some((q) => q.ref && q.ref.elec && q.level === 'warn'), 'no check: nothing in the way');
+  assert.match(R.message(wr, SK, res), /• Inverter: G\+1, wall 3 of the house, inside\n• Cable lengths: DC \d+ m, AC \d+ m, earthing \d+ m, LA \d+ m/);
 });

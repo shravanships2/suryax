@@ -18,7 +18,10 @@
           and how the run TO it is made: thru (through the wall: the point before is the same place on the other
           face), typed (mm: a run the model cannot follow, as measured), flip (the other of the two square ways),
           straight.
-   Lengths in mm. Numbers marked as assumptions are Claude's until Bharat gives his (open point 125). */
+   Lengths in mm. Numbers marked as assumptions are Claude's until Bharat gives his (open point 125).
+   6.9 (Bharat, 10 Dec: "build 6.9 ... do it by your assumptions you took and what will be better for the cables
+   view"): a cable down a duct; the checks of the layout; what lies on one face of one wall (the Wall view); the
+   cable to order by the rule of App settings. */
 (function (root) {
   const RP = root.RP || (root.RP = {});
   const G = RP.geo;
@@ -29,6 +32,8 @@
   const RUNS = { dc: 2, ac: 1, earth: 1, la: 1 };
   const NAMES = { dc: 'DC cable', ac: 'AC cable', earth: 'Earthing', la: 'LA down conductor' };
   const PITS = { structure: 'Structure', inverter: 'Inverter', la: 'Lightning arrester' };
+  const RULE = { slack: 10, ends: 1 };   // 6.9: the cable to order: the route + 10% + 1 m at each end (App settings)
+  const ruleOf = (S) => { const r = Object.assign({}, RULE, S && S.cableRule); r.slack = Math.max(0, Math.min(50, +r.slack || 0)); r.ends = Math.max(0, Math.min(5, +r.ends || 0)); return r; };
   const hyp = Math.hypot;
 
   /* the layout of a plan when it is switched on, else null */
@@ -80,6 +85,8 @@
     if (hit.kind === 'ground') return { on: 'ground', at: [Math.round(hit.p[0]), Math.round(hit.p[1])] };
     if (hit.kind !== 'block') return null;
     const w = W.by.get(hit.id);
+    // 6.9: a duct (an opening in a roof, its cover flush with it): a cable goes down it
+    if (w && w.shape === 'hole') return { on: w.id, at: [Math.round(hit.p[0]), Math.round(hit.p[1])] };
     if (!w || w.shape !== 'prism' || w.round) return null;
     const P = hit.p, n = w.poly.length;
     // on the top: inside the roof's inner outline
@@ -98,6 +105,8 @@
       }
       if (best) return { on: w.id, at: [Math.round(best.q[0]), Math.round(best.q[1])] };
     }
+    // 6.9: the floor of a storey cut open (Inside view): not a wall
+    if (hit.up && P[2] < w.top - 5 && G.inPoly(w.poly, P[0], P[1]) && G.distToPoly(w.poly, P) > 300) return null;
     // the wall nearest to the point
     let best = null;
     for (let i = 0; i < n; i++) {
@@ -108,8 +117,9 @@
     const L = hyp(best.b[0] - best.a[0], best.b[1] - best.a[1]) || 1, u = [(best.b[0] - best.a[0]) / L, (best.b[1] - best.a[1]) / L];
     const s = Math.max(0, Math.min(L, (P[0] - best.a[0]) * u[0] + (P[1] - best.a[1]) * u[1]));
     const z = Math.max(w.z0 + 50, Math.min(P[2], w.top + ((w.par && w.par.edges[best.i] && w.par.edges[best.i].h) || 0) - 50));
-    // a tap on the inside face of a parapet is inside, whichever face was asked
-    const inner = P[2] >= w.top - 5 && G.inPoly(w.poly, P[0], P[1]) && best.d > 40;
+    // a tap on the inside face of a parapet is inside, whichever face was asked (6.9: and of a wall cut open by
+    // Inside view)
+    const inner = G.inPoly(w.poly, P[0], P[1]) && best.d > 40;
     return { on: w.id, wall: best.i, side: inner || side === 'in' ? 'in' : 'out', s: Math.round(s), z: Math.round(z) };
   }
 
@@ -156,11 +166,17 @@
       const wp = where(p), wq = where(q);
       if (wp === 'ground' && wq === 'ground') return [{ to: b, kind: 'ground' }];
       if (wp === 'top' && wq === 'top') {
-        if (p.on !== q.on) return { need: 'From one roof to another: add a point on the wall between, or a typed run.' };
+        if (p.on !== q.on) {
+          // 6.9: to a duct in this roof, or from one
+          const bp = W.by.get(p.on), bq = W.by.get(q.on);
+          if (bq && bq.shape === 'hole' && bq.parent === p.on) return square(a, b, q.flip, 'roof', solids(p.on));
+          if (bp && bp.shape === 'hole' && bp.parent === q.on) return square(a, b, q.flip, 'roof', solids(q.on));
+          return { need: 'From one roof to another: add a point on the wall between, or a typed run.' };
+        }
         return square(a, b, q.flip, 'roof', solids(p.on));
       }
-      if (wp === 'top' && wq === 'wall') return fromTop(p, q, a, b, q.flip);
-      if (wp === 'wall' && wq === 'top') { const r = fromTop(q, p, b, a, q.flip); return r.need ? r : back(r, a); }
+      if (wp === 'top' && wq === 'wall') return isDuct(p) ? viaDuct(p, q, a, b, q.flip) : fromTop(p, q, a, b, q.flip);
+      if (wp === 'wall' && wq === 'top') { const r = isDuct(q) ? viaDuct(q, p, b, a, q.flip) : fromTop(q, p, b, a, q.flip); return r.need ? r : back(r, a); }
       if (wp === 'wall' && wq === 'wall') {
         if (p.on !== q.on) return { need: 'From one building to another: add a point on the ground or the roof between, or a typed run.' };
         if (p.side !== q.side) return { need: 'From one face of the wall to the other: tap Through the wall at the point first.' };
@@ -208,6 +224,26 @@
         return Math.abs(q.z - w.top) > 1 ? legs.concat([{ to: b, kind: 'wall-out' }]) : legs;
       }
       return { need: 'From this roof to that wall: add a point on the roof beside it, or a typed run.' };
+    }
+    /* 6.9: down a duct. p on the duct (an opening in a roof), q on the inside face of a wall of the building under
+       it: down the duct to 300 under the ceiling of q's floor, square along the ceiling to the wall, then down the
+       inside face to q. The person decides the duct; the app only follows it down. */
+    const isDuct = (p) => { const w = p && p.on !== 'ground' ? W.by.get(p.on) : null; return !!(w && w.shape === 'hole'); };
+    function viaDuct(p, q, a, b, flip) {
+      const d = W.by.get(p.on), host = W.by.get(q.on);
+      if (!d || !host) return { need: 'This point is on something that is no longer in the plan.' };
+      if (q.side !== 'in') return { need: 'From the duct to a wall: tap the inside face of the wall (Inside face). Through the wall then takes it out.' };
+      if (q.z >= d.top - 1) return { need: 'The duct goes down: tap a wall below the roof.' };
+      let under = false;
+      for (let x = W.by.get(d.parent); x; x = x.parent ? W.by.get(x.parent) : null) if (x.id === host.id) { under = true; break; }
+      if (!under || !G.inPoly(host.poly, a[0], a[1])) return { need: 'This duct is not over that wall: tap a wall of the building under the duct.' };
+      const r = W.by.get(host.root) || host, f = F.floorOf(host, q.z), fh = F.fhOf(host);
+      const ceil = Math.min(host.top, (r.z0 || 0) + (f.n + 1) * fh) - 300, zc = Math.round(Math.max(q.z, Math.min(ceil, a[2] - 300)));
+      const legs = [{ to: [a[0], a[1], zc], kind: 'duct' }];
+      const foot = F.xyz({ on: q.on, wall: q.wall, side: 'in', s: q.s, z: zc });
+      for (const g of square([a[0], a[1], zc], foot, flip, 'ceil')) legs.push(g);
+      if (Math.abs(zc - q.z) > 1) legs.push({ to: b, kind: 'wall-in' });
+      return legs;
     }
     /* a run turned round: the legs of q to p as the legs of p to q (a: where p is) */
     function back(legs, a) {
@@ -289,14 +325,16 @@
     return out;
   }
   /* the order length of a route: 10% slack and 1 m at each end, rounded up to a metre, for each run (an assumption,
-     until Bharat gives his rule) */
-  const order = (mm, runs) => (runs || 1) * Math.ceil((mm / 1000) * 1.1 + 2);
+     until Bharat gives his rule; 6.9: App settings, Electrical layout, Cable to order) */
+  const order = (mm, runs, rule) => { const r = rule || RULE; return (runs || 1) * Math.ceil((mm / 1000) * (1 + r.slack / 100) + 2 * r.ends); };
+  const ruleText = (r) => 'the route plus ' + r.slack + '% and ' + (r.ends === 1 ? '1 m' : U1(r.ends) + ' m') + ' at each end';
+  const U1 = (v) => (Math.round(v * 10) / 10).toString();
 
   /* Everything of the layout where it stands: { parts, cables, totals, inv (the model), invSize } */
   function resolve(plan, W, res, S) {
     const E = of(plan);
     if (!E) return null;
-    const J = joiner(W, plan, S), inv = modelOf(E, S, res.kwp), size = inv && inv.W ? [inv.W, inv.H, inv.D] : INV0;
+    const J = joiner(W, plan, S), inv = modelOf(E, S, res.kwp), size = inv && inv.W ? [inv.W, inv.H, inv.D] : INV0, rule = ruleOf(S);
     const parts = (E.parts || []).map((P) => {
       const r = Object.assign({}, P, { size: P.kind === 'inverter' ? size : P.kind === 'meter' ? METER : [PIT, 0, PIT] });
       if (P.at) {
@@ -334,7 +372,7 @@
       const run = J.cable(pts, a.rise);
       Object.assign(r, run, { rise: a.rise });
       r.state = run.need ? 'need' : c.laid ? 'laid' : 'laying';
-      if (r.state === 'laid') { r.order = order(run.L, c.runs); r.way = wayText(W, J, r, a, plan, S); }
+      if (r.state === 'laid') { r.order = order(run.L, c.runs, rule); r.way = wayText(W, J, r, a, plan, S); }
       return r;
     });
     const sum = (kind, f) => cables.filter((c) => c.kind === kind && c.state === 'laid').reduce((x, c) => x + f(c), 0);
@@ -342,9 +380,115 @@
     for (const k of ['dc', 'ac', 'earth', 'la']) totals[k] = { route: sum(k, (c) => c.L), order: sum(k, (c) => c.order), n: cables.filter((c) => c.kind === k).length, laid: cables.filter((c) => c.kind === k && c.state === 'laid').length };
     // conduit: the DC and the AC routes off the structure, each counted once (AC and DC in conduits of their own)
     const cond = cables.filter((c) => (c.kind === 'dc' || c.kind === 'ac') && c.state === 'laid').reduce((x, c) => x + Math.max(0, c.L - (c.rise || 0)), 0);
-    totals.conduit = { route: cond, order: cond ? Math.ceil((cond / 1000) * 1.1) : 0 };
+    totals.conduit = { route: cond, order: cond ? Math.ceil((cond / 1000) * (1 + rule.slack / 100)) : 0 };
     const placed = parts.filter((P) => P.at && !P.gone).length;
-    return { on: true, show: E.show !== false, inv, size, parts, cables, totals, placed, laid: cables.filter((c) => c.state === 'laid').length, J };
+    return { on: true, show: E.show !== false, inv, size, parts, cables, totals, placed, laid: cables.filter((c) => c.state === 'laid').length, J, rule, ruleText: ruleText(rule) };
+  }
+
+  /* ---------- 6.9: what lies on one face of one wall (the Wall view) ----------
+     In the face's own frame: s along the wall from its first corner, z above the ground. { e (the wall), parts:
+     [{ P, s, z, size, boards: [{ s, z }] }], runs: [{ c, segs: [{ a: [s, z], b: [s, z], kind, len }], L }],
+     marks: [{ c, s, z, kind: 'thru' | 'over' | 'duct' }], gates: [{ s0, s1, z0, z1, label }] } */
+  function onFace(R, W, w, i, side) {
+    const F = R.J.F, e = F.wall(w, i);
+    const loc = (p) => [(p[0] - e.a[0]) * e.u[0] + (p[1] - e.a[1]) * e.u[1], (p[0] - e.a[0]) * e.out[0] + (p[1] - e.a[1]) * e.out[1], p[2]];
+    const along = (q) => q[0] > -250 && q[0] < e.L + 250;
+    const onIt = (q) => along(q) && (side === 'out' ? q[1] > -5 && q[1] < 250 : q[1] < -60 && q[1] > -(WALL + 450));
+    const parts = [], runs = [], marks = [], gates = [];
+    for (const P of R.parts) {
+      if (!P.at || P.gone || P.at.on !== w.id || P.at.wall !== i || P.at.side !== side) continue;
+      parts.push({ P, s: P.at.s, z: P.at.z, size: P.kind === 'inverter' ? R.size : METER, boards: P.ports ? [P.ports.dcdb, P.ports.acdb].map((q) => ({ s: q.s, z: q.z })) : [] });
+    }
+    for (const c of R.cables) {
+      const segs = [];
+      for (const g of c.legs || []) {
+        const A = loc(g.from), B = loc(g.to);
+        if (g.kind === 'wall-' + side && onIt(A) && onIt(B)) segs.push({ a: [A[0], A[2]], b: [B[0], B[2]], kind: g.kind, len: g.len });
+        else if (g.kind === 'thru' && along(A) && Math.abs(A[0] - B[0]) < 10 && Math.sign(A[1]) !== Math.sign(B[1])) marks.push({ c, s: A[0], z: A[2], kind: 'thru' });
+        else if (g.kind === 'over' && along(A) && Math.abs(A[0] - B[0]) < 10 && Math.sign(A[1]) !== Math.sign(B[1])) marks.push({ c, s: A[0], z: A[2], kind: 'over' });
+      }
+      if (segs.length) runs.push({ c, segs, L: segs.reduce((x, q) => x + q.len, 0) });
+    }
+    if (side === 'out') for (const v of W.list) {
+      if (v.kind !== 'gate' || !v.poly) continue;
+      const q = v.poly.map((p) => loc([p[0], p[1], 0]));
+      if (q.every((x) => x[1] > -60 && x[1] < 600 && along(x))) gates.push({ s0: Math.min(...q.map((x) => x[0])), s1: Math.max(...q.map((x) => x[0])), z0: v.z0, z1: v.top, label: v.label });
+    }
+    return { e, parts, runs, marks, gates };
+  }
+
+  /* ---------- 6.9: the checks of the layout ----------
+     For the app's list (To look at) and the design PDF (when the layout is in it): [{ level, text, ref }].
+     slow: the sun is worked out too (after a change settles, with the shade). */
+  const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const listText = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+  function checks(R, plan, W, res, S, slow) {
+    const out = [];
+    if (!R) return out;
+    const add = (level, text, ref) => out.push({ level, text, ref: Object.assign({ elec: true }, ref) });
+    const wallName = (at) => { const w = W.by.get(at.on); return 'wall ' + (at.wall + 1) + (w && w !== W.house ? ' of ' + theName(w) : ''); };
+    // a part on an outside face where a building stands against it
+    for (const P of R.parts) {
+      if (!P.at || P.gone || P.at.wall == null || P.at.side !== 'out') continue;
+      const w = W.by.get(P.at.on);
+      if (!w) continue;
+      const q = R.J.F.at(w, P.at.wall, P.at.s, 300), z = P.at.z;
+      const v = W.list.find((x) => x.id !== w.id && x.shape === 'prism' && !x.round && !(RP.plan && RP.plan.soft(x)) && x.z0 <= z + 1 && x.top >= z - 1 && G.inPoly(x.poly, q[0], q[1]));
+      if (v) add('warn', cap(partName(P)) + ' is on ' + wallName(P.at) + ', where ' + theName(v) + ' stands against it. Move it to a wall that is clear.', { part: P.id });
+    }
+    // the inverter outside in direct sun (its makers ask for shade)
+    const inv = R.parts.find((P) => P.kind === 'inverter' && P.at && !P.gone && P.at.wall != null && P.at.side === 'out');
+    if (inv && slow) {
+      const sun = sunOn(R, W, inv, plan, S, res);
+      if (sun && sun.hours > 1) add('warn', 'The inverter on ' + wallName(inv.at) + ' gets about ' + hoursText(sun.hours) + ' of direct sun between 11 am and 4 pm in ' + listText(sun.months.map((m) => MON[m])) + '. Put a canopy over it, or move it to a wall in shade.', { part: inv.id, sun: sun.hours });
+    }
+    // a cable across a keep free area or a gate
+    const keep = W.list.filter((v) => v.shape === 'zone' || v.kind === 'gate');
+    for (const c of keep.length ? R.cables : []) {
+      let hit = null;
+      for (const g of c.legs || []) {
+        if (g.kind === 'typed' || g.kind === 'thru' || g.kind === 'duct' || g.kind === 'ceil' || g.kind === 'wall-in') continue;
+        const n = Math.min(400, Math.ceil(g.len / 100));
+        for (let k = 0; k <= n && !hit; k++) {
+          const t = n ? k / n : 0, P = [0, 1, 2].map((j) => g.from[j] + (g.to[j] - g.from[j]) * t);
+          hit = keep.find((v) => (v.kind === 'gate' ? P[2] >= v.z0 - 50 && P[2] <= v.top + 50 && G.distToPoly(v.poly, P) < 120 : Math.abs(P[2] - v.z0) < 200 && G.inPoly(v.poly, P[0], P[1])));
+        }
+        if (hit) break;
+      }
+      if (hit) add('warn', cableText(c) + ' crosses ' + (hit.shape === 'zone' ? 'the keep free area' : theName(hit)) + '. Lay it round.', { cable: c.id });
+    }
+    // for the team: what is still to place or to lay (not in the PDF)
+    const un = R.parts.filter((P) => !P.at || P.gone);
+    if (un.length) add('note', 'Electrical layout: place ' + listText(un.map(partName)) + '.', { part: un[0].id });
+    const brk = R.cables.filter((c) => c.state === 'need');
+    for (const c of brk) add('note', cableText(c) + ': ' + c.need, { cable: c.id });
+    const open = R.cables.filter((c) => c.state === 'open' || c.state === 'laying');
+    if (open.length) add('note', 'Electrical layout: ' + (open.length === 1 ? '1 cable' : open.length + ' cables') + ' not laid yet.', { cable: open[0].id });
+    return out;
+  }
+  const cableText = (c) => 'The ' + c.name.toLowerCase().replace(/^(dc|ac|la)\b/, (x) => x.toUpperCase()) + ' (' + c.words + ')';
+  const hoursText = (h) => { const q = Math.round(h * 2) / 2; return (q === 1 ? '1 hour' : String(q).replace('.5', '½') + ' hours'); };
+  /* the direct sun on the face of a part on a wall in the hot hours (11 am to 4 pm) of the hot months (April to June,
+     the 21st of each), every 15 minutes, at a point 40 in front of its face: an inverter in that sun runs hot and
+     gives less (its makers ask for shade). Morning sun is left out. { hours (the most in a day), months } */
+  function sunOn(R, W, P, plan, S, res) {
+    const SH = RP.shade;
+    if (!SH || !S || !S.location || plan.site.faces == null) return null;
+    const w = W.by.get(P.at.on), e = R.J.F.wall(w, P.at.wall), size = P.kind === 'inverter' ? R.size : METER;
+    const c = R.J.F.at(w, P.at.wall, P.at.s, GAP + size[2] + 40), pt = [c[0], c[1], P.at.z];
+    const cs = SH.casters(W, res.tables).filter((x) => x.z1 > pt[2]);
+    const mins = [];
+    for (let m = 4; m <= 6; m++) {
+      let n = 0;
+      for (let h = 11; h < 16; h += 0.25) {
+        const sn = SH.sunAt(S.location, plan.site.faces, m + '-21', h);
+        if (sn.el < 3 || sn.s[0] * e.out[0] + sn.s[1] * e.out[1] < 0.05) continue;
+        if (!SH.blocked(pt, sn.s, cs)) n += 15;
+      }
+      mins.push(n);
+    }
+    const mx = Math.max(...mins);
+    return { hours: mx / 60, months: mins.map((v, i) => (v >= mx - 15 && mx > 0 ? i + 3 : -1)).filter((i) => i >= 0) };
   }
 
   /* ---------- words ---------- */
@@ -376,17 +520,22 @@
     const flush = () => { if (cur) bits.push(cur.text + (cur.kind === 'thru' || cur.kind === 'over' ? '' : ', ' + mText(cur.len))); cur = null; };
     for (const g of c.legs) {
       // a few cm round a corner or up to the edge: part of the next run, not a run of its own
-      if (g.len < 100 && g.kind !== 'thru' && g.kind !== 'over' && g.kind !== 'typed') { if (cur) cur.len += g.len; continue; }
+      if (g.len < 100 && g.kind !== 'thru' && g.kind !== 'over' && g.kind !== 'typed' && g.kind !== 'duct') { if (cur) cur.len += g.len; continue; }
       const p = pts[g.at], prev = pts[g.at - 1];
       const ref = p && p.wall != null ? p : prev && prev.wall != null ? prev : null, w = ref ? W.by.get(ref.on) : p && p.on !== 'ground' ? W.by.get(p.on) : null;
-      const wl = ref && w ? 'wall ' + (ref.wall + 1) + (w === W.house ? '' : ' of ' + theName(w)) : 'the wall';
+      // 6.9: a run along a face names the wall it lies on (a run round a corner, each wall it passes)
+      const lw = ref && w && (g.kind === 'wall-in' || g.kind === 'wall-out') ? wallOfLeg(J, w, g, g.kind.slice(5)) : null;
+      const wi = lw != null ? lw : ref ? ref.wall : null;
+      const wl = ref && w ? 'wall ' + (wi + 1) + (w === W.house ? '' : ' of ' + theName(w)) : 'the wall';
       const down = g.to[2] < g.from[2] - 1, up = g.to[2] > g.from[2] + 1;
       let text;
-      if (g.kind === 'roof') text = 'across the roof' + (w ? ' of ' + theName(w) : '');
+      if (g.kind === 'roof') { const wr = w && w.shape === 'hole' ? W.by.get(w.parent) || w : w; text = 'across the roof' + (wr ? ' of ' + theName(wr) : ''); }
       else if (g.kind === 'over') text = (ref && w && J.F.parOf(w, ref.wall) ? 'over the parapet of ' : 'over the roof edge at ') + wl;
       else if (g.kind === 'thru') text = 'through ' + wl;
       else if (g.kind === 'ground') text = 'across the ground';
       else if (g.kind === 'typed') text = 'a typed run';
+      else if (g.kind === 'duct') text = (up ? 'up' : 'down') + ' the duct';
+      else if (g.kind === 'ceil') { const f = w ? J.floorOf(w, g.to[2]) : null; text = 'along the ceiling' + (f && f.n >= 0 ? ' of ' + f.word : ''); }
       else text = (down ? 'down ' : up ? 'up ' : 'along ') + (g.kind === 'wall-in' ? 'the inside of ' : 'the outside of ') + wl;
       if (cur && cur.text === text) { cur.len += g.len; continue; }
       flush();
@@ -396,7 +545,17 @@
     return cap(bits.join('; ')) + '.';
   }
   const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+  /* the wall of a block a run on a face lies on: both its ends on that face, within the wall's length */
+  function wallOfLeg(J, w, g, side) {
+    if (!w || !w.poly) return null;
+    for (let i = 0; i < w.poly.length; i++) {
+      const e = J.F.wall(w, i);
+      const on = (q) => { const s = (q[0] - e.a[0]) * e.u[0] + (q[1] - e.a[1]) * e.u[1], d = (q[0] - e.a[0]) * e.out[0] + (q[1] - e.a[1]) * e.out[1]; return Math.abs(d - J.F.offOf(w, i, side, q[2])) < 6 && s > -400 && s < e.L + 400; };
+      if (on(g.from) && on(g.to)) return i;
+    }
+    return null;
+  }
 
-  RP.elec = { WALL, GAP, BOARD, METER, PIT, INV0, RUNS, NAMES, PITS, of, make, faces, pointOf, joiner, ports, fromTable, cablesOf, order, resolve, whereText, wayText, partName, modelOf, sizeOf, mText };
+  RP.elec = { WALL, GAP, BOARD, METER, PIT, INV0, RUNS, NAMES, PITS, RULE, ruleOf, ruleText, of, make, faces, pointOf, joiner, ports, fromTable, cablesOf, order, resolve, whereText, wayText, partName, modelOf, sizeOf, mText, onFace, checks, sunOn };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.elec;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

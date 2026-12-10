@@ -11,7 +11,7 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.8.0** (10 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.9.0** (10 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
 to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
@@ -89,7 +89,17 @@ earthing pits placed by a tap on a wall or the ground, every cable laid by taps 
 structure, across the roof, over or through the parapet, on a wall face, across the ground, a typed run), its length
 and the cable to order, its way in words, See-through, a PDF page Electrical layout, page 2's inverter location and
 cable lengths, six keys in Arka's summary (section 5, "Electrical", section 6, "6.8", section 7). Inside view, Wall
-view, the duct, the video's shot and the checks are the second build (section 12).
+view, the duct, the video's shot and the checks are the second build (section 12). **6.9.0** is that second build
+(his message of 10 Dec, 11:41: "build 6.9 okay do it by your assumptions you took and what will be better for the
+cables view"; section 5, "Electrical", section 6, "6.9"): **Inside view** (one storey cut open from above), **Wall
+view** (one wall drawn flat, square on, to scale, close up or whole), a cable picked drawn bold with the others faint
+and **Show the route**, length tags on the view, cables on one path drawn side by side, a cable **down a duct**, the
+**checks** of the layout (an inverter outside in the hot sun, a cable across a keep free area or a gate, a part on a
+wall a neighbour stands against, what is not placed or laid), **App settings, Electrical layout** (on new plans, the
+cable to order rule), a **shot of the wiring** in the video, the inverter and cable lines in the message; and **nine
+worked examples** in How to use, Easy, Medium, Tough and big, three each (his "create good examples ... in order of
+difficulties ... so we can show right away to someone"; section 5, "How to use"). His question of the same message, a
+Windows app that continues a plan made on the phone through the cloud, is answered (yes, later: section 12).
 
 ## 1. What it is
 
@@ -165,9 +175,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (95)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (342 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 rest picture late arka phone
+node --test test/*.test.js      # engine tests (97)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (363 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 rest picture late arka
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
@@ -212,6 +222,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.9.0 | **The Electrical layout, second build; nine worked examples** (his message of 10 Dec, 11:41: "build 6.9 okay do it by your assumptions you took and what will be better for the cables view", "create good examples and situations typical hard and simple medium ... in order of difficulties ... 3 examples in easy medium and tough situation or big"): **Inside view** (the Electrical tab, View: one storey of our house cut open 2,100 above its floor and seen from above, the walls with their thickness and dark cut tops, the floor, everything above taken away, the neighbours faint; the storeys G, G+1, ... to choose; a tap on a wall of the storey is on its inside face, so a part or a cable point goes inside there; off on any other tab); **Wall view** (a sheet: one face of one wall drawn to scale, square on, as the electrician stands before it: floors, parapet, gate, each part with its height above its floor and its distance from the end of the wall, each run of each cable with its length on that face, where a cable goes through the wall or over the parapet; Close up or Whole wall; the wall before and after, Outside or Inside; from the View row, a part's card and a cable's card); **a cable picked**: drawn bold, the others faint, its tag alone; **Show the route** frames its whole route (the house as glass when it goes inside); **length tags** on the view ("DC 13.7 m"), the same size on the screen at any distance, none on the flat plan; **cables on one path side by side** (each its own shift across its runs, every run still straight and square; runs on a roof or the ground sit on it); **down a duct** (a tap on a duct, then a wall inside below: down the duct to 300 under the ceiling of that floor, square along the ceiling, down the inside face); **the checks** (in To look at, and in the design PDF when the layout is in it): the inverter outside with more than an hour of direct sun between 11 am and 4 pm in April to June, a cable across a keep free area or a gate, a part on an outside face where a building stands against it; notes for the team: parts not placed, cables not laid or broken; a tap opens the part or the cable; **App settings, Electrical layout** (On new plans, Off by default; Cable to order: extra 10%, at each end 1,000 mm; Inverters); a **shot of the wiring** in the video when the layout is on, in the PDF and laid (`make` 5); the **message** says where the inverter hangs and the cable lengths; **How to use: nine worked examples in three levels** (Easy: a simple roof, 6 kW on one 5 kW set, two 3 kW sets joined; Medium: an L-shaped roof, a tight roof, over the mumty with longer columns; Tough and big: neighbours, a tree and a tower, 10 kW on two roofs, the full electrical layout), built in `engine/examples.js`. |
 | 6.8.0, build 121 | **The Electrical layout, laid by hand, first build** (his message of 9 Dec, 22:46: "first let me try and use this electrical tab"; the proposal of 18:49 and 19:14, `docs/outline-electrical-solution.md`, section 2): **optional on a plan** (the plan's menu, This plan, **Electrical layout**, Off by default; off: no tab, no page; what was laid is kept); a fifth tab **Electrical**: the parts (**Inverter** with its DCDB and ACDB beside it, **Meter board**, **Earthing pits** 1 to 3 for the structure, the inverter and the LA), each placed by a tap on a wall (outside or Inside face, 1,500 above the floor tapped) or on the ground; the **cables** the plan asks for (DC from each table to the DCDB, 2 runs; AC from the ACDB to the meter board; the structure's and the inverter's earthing; the LA's down conductor), each laid by taps: the app joins each tap to the one before along the building (on the structure, square across the roof round what stands on it, up the inside of the parapet, over it and down the outside, along a wall face and round its corners, across the ground), **Through the wall**, **Typed run**, **Flip**, **Undo point**, a tap on the end part or **Finish**; where it cannot join simply it says so and guesses nothing; each cable's route, the **cable to order** (route + 10% + 1 m each end, an assumption until his rule) and its way in words; **See-through** (the buildings as glass); a run behind a wall dashed; the **PDF page Electrical layout** (the house as glass with every part and cable, the key, each cable's way and lengths, the parts, the line that they are confirmed on site) before Notes and approval, when Included; page 2's Inverter Location and cable table from it unless typed; Arka's summary keys `inverter_location`, `dc_m`, `ac_m`, `earth_m`, `la_m`, `conduit_m`. The inverter of the size of the system: DC to AC up to 1.25 (`EQ.pick`). The tab bar holds five tabs. |
 | 6.7.0, build 118 | **His message of 9 Dec, 22:46** ("you can put gate only for now double gate setup or likr single door gate setup only for now", "put the la on purlin and on pillar option we can put pillar anywhere by moving it, or on purlin by default and let me move the la on the purlin side like on any purlin on the side of it without electirical setup let the la be there in the panel model and keep it very accurate real world shadow of it and have option of 1m(default), 2 and 3m", "the color of listed panels ... some are bit more black some are less", "the color of zam and hotdip ususally", "the sizes of inverter ... and the default", "make now code it"): **the lightning arrester** (`engine/la.js`): every plan has one by default, a copper LA of 1 m clamped at the end of the top purlin of Table 1, at its left end (west on a table facing south); its card in the Solar tab (Mounting: On a purlin end or On a pillar; Height 1, 2 or 3 m; Position, or Pillar height and its distances from two walls; Tip above the roof; Move to another purlin end, Remove); held and slid it goes to the purlin end nearest the finger on any table, or the pillar slides on the roof; **its shadow worked out** as the shadow of a rod 25 mm thick (`SH.rodBand`): a thin line, dark near the rod and fading with distance as the sun is a disc, counted in the 21 December check, the annual shade analysis (an object of its own, "Lightning arrester") and the units (a line across a panel takes up to about a quarter of that panel's direct sun), and drawn on the glass and the roof in the 3D view, the PDF and the video; when it is the only thing that shades, the year says "Only the thin shadow line of the lightning arrester". **A gate** (Build, Add, House: Double gate 3,000 or Single door gate 1,000, both 2,100 high): on the outside of a wall on the ground, moved along the walls, its own card; drawing only. **The 3D look, step 1**: a sky deeper blue overhead, glass and steel reflecting it, true-colour tone mapping. **Panels by model** (`K.lookOf`): every listed model is a silver-framed bifacial panel with glass on both sides (the gaps between its cells show the roof through clear glass); TOPCon cells dark blue, HJT a deeper blue-black with cut corners; 24 half cells down a 144-cell panel, 22 down a 132-cell one; App settings, Panel models, Look. **Steel by coating**: hot dip a bright silver with a faint spangle, ZAM a dark smooth grey, the hat purlins galvalume. **App settings, Inverters**: on-grid and hybrid models with their sizes, Havells and Deye by default (`engine/equip.js`, for 6.8). Videos are made again once (`make` 4). |
 | 6.6.2, build 117 | **His message of 9 Dec, 19:14** ("where is the 4k.w set in the table section only 3 and 5 when im doing the 4kw system it's automatically fetching 5 k.w set", "where is the ... option or adding and removing panels like in a 3k.w structure set i can have 5 panels how do i rearrange it ... in the table we should have this na why you removed it (imp)"): **the ZAM kit has the 4 kW set** (it had the 3 and 5 kW sets only, so 4 kW of 580 W, 7 panels, went on the 5 kW set): in the app's kit, in settings saved before (settings version 10) and, read where the sets are listed (`K.setSizes`), in every plan made before, whose own kit is left as it is; 8 kW on ZAM is now two 4 kW sets joined, as on hot dip. **Add or remove panels** on a table's card: the Panels cell takes the whole width, says "Add or remove panels ›" and draws the places small as seen from the front (a panel dark, an empty place a ring); the chip is back as the first of the card's actions. In that mode the card says how a panel is moved (take it off, tap the + where it should go), and when the panels placed are not what the size needs, **Set the system size to N panels** makes them the system size in one tap. Solar, Structure names the sets of the steel ("Sets: 3 kW, 4 kW, 5 kW."). |
@@ -658,6 +669,46 @@ the tab and the PDF page go and what was laid is kept (`plan.elec.on`). The app 
   ends; a cable not laid a thin grey dashed line from its start to its end; the points tapped while it is laid.
   **See-through**: our buildings as glass, the neighbours fainter. Back ends the placing or the laying.
 - Project details says, over the cable lengths, that page 2 takes them from the layout when they are left empty.
+- **6.9, the views** (his "what will be better for the cables view"): the tray's **View** row: **See-through**,
+  **Inside view**, **Wall view**. **Inside view** (`X.inside`, `SC.storeys`, `insideBuild` in `scene.js`): one storey
+  of our house cut open `SC.CUT` (2,100) above its floor, seen from above (the camera at about 69° down over the
+  house): the buildings of our house that span that storey drawn again as walls 230 thick with their cut tops dark
+  and a floor, the storeys under it whole, everything above taken away (the roof, the parapets, the mumty, the tables,
+  the LA, what stands on the roof), the neighbours and the things around faint and casting no shade; the row of
+  storeys (G, G+1, ... every storey of our buildings, a mumty's too) under it, "Cut 2,100 above the floor"; it opens
+  on the inverter's storey, else the top one. A tap on a wall of the storey is on its inside face (any face that
+  shows from inside the outline is inside), so placing a part or laying a cable there puts it inside; a tap on its
+  floor is nothing. It is also in the laying tray (by Outside face and Inside face). It ends on any other tab. **Wall
+  view** (`X.wallView`, `drawWall`): a sheet with one face of one wall drawn flat, square on, to scale (`EL.onFace`):
+  the ground or the roof it stands on, the wall and its parapet, the floor lines named G+1 ..., Roof, the walls it
+  meets at its two ends, a gate, each part (the inverter with its DCDB and ACDB, the meter board) with its height above
+  its floor and its distance from the end of the wall dimensioned, each run of each cable in its colour with its
+  length on this face on a pill, a mark where a cable goes through the wall (a circle with a cross) or over the
+  parapet; seen from inside it is drawn mirrored, as one stands in the room; every label is moved until it lies on no
+  other; **Close up** (1 m round what is on the face, the default when something is) or **Whole wall**; **‹ Wall n**
+  and **Wall n ›**, **Outside** and **Inside**; under it the parts and the cables of that face with their numbers.
+  It opens on the inverter's wall, or on a part's or a cable's wall from its card.
+- **6.9, a cable picked** (`o.elSel`): drawn bold, the other cables faint and thin with no tag; **Show the route**
+  (`X.follow`) frames its whole route from the way the view looks now, and switches See-through on when the cable
+  goes inside; **Wall view** on its card opens the wall of its first point on a wall. **Tags**: a pill with the
+  cable's colour and its length ("DC 13.7 m", "Earth 16.5 m") at the middle of each laid cable, the same size on the
+  screen at any distance (`tagSprite`; none on the flat plan; a tag near another goes higher). **Side by side**: each
+  cable has a shift of its own (38 mm a cable, the cables round the middle); each point moves that much across every
+  run it ends, so cables on one path lie side by side and every run stays straight and square; a run on a roof or the
+  ground sits on it (22 up).
+- **6.9, the duct**: a tap on a duct (Add, On the roof, Duct) while laying is a point on it; from the roof to it the
+  cable runs square across the roof; from it to a wall inside below, down the duct to 300 under the ceiling of that
+  floor, square along the ceiling to the wall, down its inside face. To the outside it asks for the inside face first
+  (then Through the wall).
+- **6.9, the checks** (`EL.checks`, in `report.issues`, `ref.elec`): **warn** (printed in the design PDF's design
+  checks only when the layout's page is in it): "The inverter on wall 1 gets about 5 hours of direct sun between 11 am
+  and 4 pm in April. Put a canopy over it, or move it to a wall in shade." (`EL.sunOn`: the 21st of April, May and June,
+  every 15 minutes from 11 am to 4 pm, at a point 40 in front of its face, the casters of the shade; more than 1 hour;
+  worked out after the shade is counted), "The DC cable (Table 1 to the DCDB) crosses the keep free area. Lay it
+  round." (also a gate), "The meter board is on wall 4, where Neighbour 1 stands against it. Move it to a wall that is
+  clear."; **notes** for the team: "Electrical layout: place the inverter and earthing pit 2.", a cable that cannot be
+  joined, "2 cables not laid yet." A tap on a check in the Check list opens the Electrical tab with the part or the
+  cable picked.
 
 ### Share
 - **Design PDF** (5.2): the design document, section 7. Preview of every page, then Share PDF. With the
@@ -672,7 +723,8 @@ the tab and the PDF page go and what was laid is kept (`plan.elec.on`). The app 
   lengths (DC, AC, LA, Earthing, Conduit), notes, what the customer will arrange. Kept on the plan as
   `plan.doc`. Also on the plan menu (top right).
 - Picture of the view, Message with the numbers (WhatsApp), Plan file, Check list, Customer, Report a
-  problem. No settings of the app inside a plan (5.5). 6.6: the message says the shade over the year ("•
+  problem. 6.9: with the Electrical layout on, in the PDF and laid, the message says "• Inverter: G+1, wall 3 of the
+  house, inside" and "• Cable lengths: DC 34 m, AC 24 m, earthing 33 m, LA 22 m". No settings of the app inside a plan (5.5). 6.6: the message says the shade over the year ("•
   Some shade 9 am to 3 pm: early Nov to early Feb", "• No shade on the panels, 9 am to 3 pm, all year"),
   worked out first when it is not yet.
 
@@ -730,6 +782,9 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
   again when it was made before 6.4 or with other music asked for (`make`, `want` on the video's record);
   the Video sheet names the music. 6.6: `make` is 3 (the year's shade line), so a video made before 6.6 is
   made again once.
+- 6.9: a **shot of the wiring** after Sun and shade when the plan's Electrical layout is on, in the PDF and laid
+  (4 s: the house as glass with every part, run and tag, the camera drifting past the inverter's wall, `X.pose`;
+  words "Electrical layout", "Inverter: Wall 3 of the house, inside, G+1", "DC 34 m · AC 24 m of cable"); `make` 5.
 - **Video** tile: makes the video, then a sheet: **Share video**, **Share with the design PDF** (opens the
   PDF preview, whose Share sends both), Play (the phone's own player), Make again. With no change to the
   plan since the last video the sheet opens at once: nothing is made twice. Also on the plan menu.
@@ -758,7 +813,7 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
 - Deleting a plan from the phone deletes its copy from Plans; its PDFs and videos stay.
 - Not in the folder: the map picture under a site (as with the plan file and Arka), and the app's settings.
 
-### How to use (5.2, `guide.js`)
+### How to use (5.2, `guide.js`; 6.9: the examples' plans in `engine/examples.js`)
 - The work in five steps, and five worked examples. Each example shows the sketch as made on paper at the
   site, the taps in the app, and "Open this example" (a plan built by code, id `example-<id>`; 6.3.2: opened
   unsaved, section 5, "Worked examples and the sample site are not saved").
@@ -777,12 +832,26 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
   edge pointed at the middle of the thing; a figure of eight when the number jumps; no compass: the eight
   directions or the degrees), 3. Then check (Top against Google Maps; its height on its card, Measure with
   the phone). The worked example "Neighbours, a tree and a mobile tower" points to it and to the analysis.
+- **6.9: nine worked examples in three levels** (his "in order of difficulties ... so we can show right away to
+  someone"), each under its level with a coloured dot: **Easy**: A simple roof, 3 kW; **6 kW on one 5 kW set** (new:
+  10 panels of 620 W on the 5 kW set, no place empty; a water heater and the mumty behind the table); 6 kW: two 3 kW
+  sets joined. **Medium**: A roof that is not a rectangle; A tight roof: what fits; **Over the mumty: longer columns**
+  (new: a 6,000 × 9,000 roof with the stair room in its middle; the 3 kW table over it, its columns in front of and
+  behind it, +750 on this table, what Increase column height offers). **Tough and big**: Neighbours, a tree and a
+  mobile tower; **10 kW on two roofs** (new: a G+2 house with a part floor on its back half, Table 1 two 3 kW sets
+  joined on the G+2 roof, Table 2 the 4 kW set on the G+3 roof, 18 of 18 panels, a G+3 neighbour with existing panels
+  that shades two panels on winter mornings, a tree, the LA on a pillar of 2 m); **The full electrical layout** (new:
+  opens on the Electrical tab; the inverter inside on G+1 on the back wall, the DC cable across the roof and down the
+  duct, the AC cable along the inside, through the side wall and down to the meter board beside the double gate,
+  three earthing pits, every cable laid). The plans are built in `engine/examples.js` (`RP.examples.build(id, S)`,
+  `LEVELS`); the words, the steps and the tab are in `guide.js` (`EXAMPLES`). The five examples of 5.2 keep their ids
+  and their plans.
 - Examples: a simple roof 3 kW; a tight roof and Fit check (the coordinator's paper roof, 4,380 × 12,810);
   a roof that is not a rectangle (Draw); neighbours, a tree and a mobile tower; 6 kW as two sets joined
   (5.4: with the 580 W panel, 11 panels on 12 places, the empty place in the middle of the front row; the
   steps say that 600 W and up goes on one 5 kW set).
 
-### App settings (5.4: in parts; 5.5: on Home only, seven parts)
+### App settings (5.4: in parts; 5.5: on Home only, seven parts; 6.9: eight)
 One set for every plan on this phone, never part of a customer's plan (Bharat, 7 Dec 03:43: "keep the
 app settings separate from the plan settings"). Opened only from Home, Menu, **App settings**. At the top
 **Your name** ("Printed as Prepared by on the design PDF of your new plans"), then seven rows, each opening
@@ -793,6 +862,7 @@ Shravan Chaudhary". `RP.share.settings(part)` opens one part directly.
 |---|---|
 | **Company** | **Logo** (Change logo: a picture from the phone, made a PNG of at most 900 × 360 and kept in the settings; Use the ST Green logo goes back), company name, phone numbers, website. The logo heads every PDF page and Home; the phones and website print at the foot of page 1. |
 | **Design PDF and video** (6.4: was Design PDF) | **Additional notes** (the company's standing points, numbered under Additional Note on page 2: one box a point, Add a point, remove with x, Save; empty boxes are dropped and spaces tidied); **Notes and approval page**: Last page of the PDF (default), Separate PDF (its own PDF, to print and sign), Not included (10 pages; the plan's notes and what the customer will arrange then print on page 2); **Generation month by month** (6.3.2: Shown, the default, or Not shown: the bars of page 10; `S.pdfGen`); **Measurement tolerance** (6.3.2: ±200, ±300 the default, ±400, ±500 mm or Not printed: the line of page 5; `S.tolerance`); **Annual shade analysis** (6.6: Shown, the default, or Not shown; 6.6.1: Shown is a page of its own after Sun and shade, Not shown leaves the year out of the PDF, page 1's line and the Days with shade row too; `S.pdfYear`); **Video music** (6.4: Brand New Beginning · Öman, the default, or No music; `S.videoMusic`, `'bnb'` or `'none'`). |
+| **Electrical layout** (6.9) | **On new plans** (Off, the default, or On: `S.elecNew`, read by `A.newPlan`); **Cable to order: extra** (10%) and **at each end** (1,000 mm) (`S.cableRule`, `{ slack, ends }` in m; `EL.ruleOf`); **Inverters** (as in Panels and structure). The line under them: "Now: the route plus 10% and 1 m at each end, for each run." |
 | **Panels and structure** | Panel models (makes, wattages, sizes; the default panel; 6.7: the Look of each), Structure kit, **Inverters** (6.7: on-grid and hybrid models with W × H × D as they hang, weight and source; a tap on a model makes its make the default of its kind; Havells and Deye at first; `S.inverter`, `RP.kitui.inverters`), **2 kW set** (6.6: Not offered, the default, or Offered: the set in the hot dip kit of new plans; `RP.kitui.twoOffered`, `twoSheet`: '2x2' in `S.kit.sets.hdg.sizes`), Default structure, Civil block (cast round the foot of each column), **Column height adjustment** (6.4 as Extra column height; 6.4.1: longer or shorter, None by default, chips −300 to +600, typed −600 to +3,000, the +/− key; for new plans, `S.structure.extra`). |
 | **Placing the panels** | **Empty places on a set**: Middle of the front row (default), Middle of the back row, End with less sun; Wall gap 300, Clearance around objects 300, Clearance above objects and walls 150, Side clearance of the steel 50. |
 | **Buildings** | Floor height 3,200 (6.3.2: for new plans; a plan keeps its own, Build, Floor height), parapet 900 × 150, **House position** (6.5: Locked, the default, or Can be moved; `S.lockHouse`). |
@@ -1090,6 +1160,38 @@ under 100 mm left out, "wall 1" for the house and "wall 1 of the mumty" for othe
 DC, AC, earthing, LA; conduit: the DC and AC routes off the structure, + 10%), `inv` (the model, `EL.modelOf`: the one
 chosen, else App settings' make for the kWp, `EQ.pick` with DC to AC up to 1.25), `size`, `placed`, `laid`, `J`.
 
+### 6.9: the duct, the rule, the checks, a face, the examples (`elec.js`, `examples.js`)
+- **The duct**: `pointOf` gives `{ on: duct, at }` for a tap on a block of shape `hole`. `join`: top to top where one is a
+  duct on the other's roof, square across the roof (`solids` leaves the duct out, it is soft); top (a duct) to a wall
+  (`viaDuct`): only to the inside face (`need` otherwise), only below the roof, only a wall of the duct's roof block or
+  of a block under it whose outline holds the duct; the legs `duct` (straight down to `zc` = 300 under the ceiling of
+  the wall point's floor, `min(host.top, base + (n + 1) × fh) − 300`, not below the point), `ceil` (square, at `zc`, to
+  the wall's inside face at the point's `s`), `wall-in` (down to the point). Wall to duct is the same, turned round.
+  Words: "down the duct, 3.5 m", "along the ceiling of G+1, 1.7 m"; a run across the roof to a duct is "across the
+  roof of the house".
+- **Words of a run along a face** (`wallOfLeg`): the wall it lies on, from its two ends (each within 6 of that wall's
+  face line, inside or outside, within the wall's length + 400), so a run round a corner names each wall ("along the
+  inside of wall 3, 3.1 m; along the inside of wall 4, 11.1 m"); before 6.9 the whole run took the wall of its point.
+- **The rule**: `EL.RULE` { slack 10, ends 1 }; `ruleOf(S)` takes `S.cableRule` (slack 0 to 50, ends 0 to 5 m);
+  `order(mm, runs, rule)` = runs × ceil(m × (1 + slack / 100) + 2 × ends); conduit × (1 + slack / 100); `R.rule`,
+  `R.ruleText` ("the route plus 10% and 1 m at each end"), printed on the PDF's page and in the tray.
+- **The checks** (`EL.checks(R, plan, W, res, S, slow)`, called at the end of `report.issues`, so `res.elec` is now
+  resolved before the issues in `evaluate`): each `{ level, text, ref: { elec: true, part | cable } }` (section 5).
+  A building against a wall: a point 300 out from the part, at its height, inside the outline of another solid prism
+  standing at that height (not the part's own block). A keep free area or a gate across a cable: points every 100 mm
+  of each run on a roof, the ground or an outside face (a zone within 200 of its level; a gate within 120 of its
+  outline and within its height). The sun (`sunOn`, only `slow`, with `S.location` and the house's facing): in front of
+  the face (sun vector · the wall's outward normal > 0.05), 3° up or more, not `SH.blocked` by the casters above the
+  point. `doc.js` `checksOf` leaves out `ref.elec` checks when the layout's page is not in the PDF.
+- **A face** (`EL.onFace(R, W, w, i, side)`): `{ e, parts (with their boards), runs (the wall-in or wall-out runs
+  whose two ends are on that face: s, z and length), marks (thru and over legs across that wall), gates }` in the face's
+  own frame (s along the wall from its first corner, z above the ground).
+- **The examples** (`engine/examples.js`): `RP.examples.build(id, S)` (a plan with the id `example-<id>`),
+  `LEVELS` ([key, word, ids]), `ids()`, `levelOf(id)`. Tables placed by hand (`table()`) make the layout manual
+  (`mode: 'hand'`). The engine tests open every example: every table fits, the panels are what the size needs, nothing
+  overlaps; "over" needs exactly the 750 that `SO.raiseToFit` offers; the electrical one has 5 parts placed and 5
+  cables laid with no check.
+
 ## 7. The design document (`www/js/doc.js`)
 
 Modelled on SolarSquare's 3D design document in what it shows, in our own design. A4 upright, 11 pages
@@ -1194,7 +1296,9 @@ after it); 6.8: 13 (12) with the Electrical layout:
     panels on any day of the year." (also page 1's line and the Sun tab), and the video's last card and the
     message "Only the lightning arrester's thin shadow line, 12:50 pm to 2:50 pm". Page 10's row Panels with
     shade on 21 December: "None; the lightning arrester's thin line crosses one panel".
-12. **Electrical layout** (6.8, `elecPage`; only when the plan's Electrical layout is on and Included): the house as
+12. **Electrical layout** (6.8, `elecPage`; 6.9: the picture from `RP.elecui.pose`, with the length tags; the closing
+    line says the rule of App settings; the layout's checks print in the design checks only when this page is in the
+    PDF; only when the plan's Electrical layout is on and Included): the house as
     glass with every part and cable (a picture of its own, seen from outside the inverter's wall and framing the
     house from the ground up with every part and run), the key (DC, AC, Earthing, LA; dashed: behind a wall, or a
     run measured by tape), **Cables** (each with its route and the cable to order, or Not laid, and its way in
@@ -1253,7 +1357,8 @@ the plans straight down (pages 3 and 10).
 | `www/js/scene.js`, `camera.js`, `views.js` | The 3D site (three.js in `vendor/`), the free camera (`CAM.frame`: a box or points fill the view exactly; `CAM.go`; the flat plan through `SC.setFlat`), the best view and the worker's place. 6.7 in `scene.js`: the sky (`makeSky`, `skyTo`), the panels by look (`panelTex`, `lookMats`), the steel by coating, the gate, the LA (`laBuild`) and its shadow line (`laShadow`, `laStrip`, `laQuad`). |
 | `www/js/app.js`, `edit.js` | State, undo, flow, settings and their migration; fingers on the view. |
 | `www/js/build.js`, `solarui.js`, `sunui.js`, `share.js` | The four tabs and the cards; App settings in parts (`share.js`). |
-| `www/js/elecui.js` | 6.8: the Electrical tab: the tray, placing a part, laying a cable (the mode `elec`), the cards of a part and of a cable, the switch of the plan's menu (`X.toggle`), See-through. In `scene.js`: `elecBuild` (the parts, the cables, dashed through walls) and `seeHouse`. |
+| `www/js/elecui.js` | 6.8: the Electrical tab: the tray, placing a part, laying a cable (the mode `elec`), the cards of a part and of a cable, the switch of the plan's menu (`X.toggle`), See-through. In `scene.js`: `elecBuild` (the parts, the cables, dashed through walls) and `seeHouse`. 6.9: the View row, Inside view (`X.inside`, `X.storeys`), Wall view (`X.wallView`, `drawWall`), Show the route (`X.follow`), the layout's view for the PDF and the video (`X.pose`). In `scene.js`: `insideBuild`, `SC.storeys`, `SC.CUT`, the tags (`tagSprite`, `SC.elecTags`), the cables side by side and the one picked (`o.elSel`). |
+| `www/js/engine/examples.js` | 6.9: the plans of the nine worked examples, in three levels (`RP.examples`); the words are in `guide.js`. |
 | `www/js/draw.js`, `kitui.js`, `doc.js`, `guide.js` | Draw; App settings for panels and kit (6.4.1: `columnPad` and `adjustText`, the column height adjustment's pad and value for App settings and the Structure sheet); the design document, Project details, the Company sheet with the logo, additional notes; the guide. |
 | `www/js/video.js`, `www/js/backup.js` | 6.2: the video of a plan (the shots, the words over the picture, the last card, the making screen, the Video sheet; 6.4: the music); the SuryaX folder (the copies, the first ask, restore). |
 | `www/audio/brand-new-beginning.mp3` | 6.4: the last 32 seconds of Brand New Beginning by Öman (Epidemic Sound, ST Green's subscription), from 1:52, 44,100 a second, 192 kbps: the music of the video. Not for any other use. |
@@ -1333,7 +1438,13 @@ Earthing, LA down conductor, "Table 1 to the DCDB", "ACDB to the meter board", "
 Laying, Check this cable, Through the wall, Typed run, Flip, Undo point, Finish at the DCDB, Later, Route, Cable to
 order, Lay again, Clear the route, See-through, Included, Not included, "Down the outside of wall 1", "over the
 parapet of wall 1", "across the roof of the house", "Below the roof: say how the cable gets inside"; not wire, wiring
-path, route suggested, auto route, Send to the PDF.
+path, route suggested, auto route, Send to the PDF. 6.9: View, Inside view, "Cut 2,100 above the floor", Wall view,
+"Seen from inside", "Seen from outside", Close up, Whole wall, "‹ Wall 1", "Wall 3 ›", Outside, Inside, "m on this
+face", "from the end at wall 1", Through, Over, Show the route, "DC 13.7 m", "down the duct", "along the ceiling of
+G+1", Electrical layout (a part of App settings), On new plans, "Cable to order: extra", "Cable to order: at each end",
+"crosses the keep free area. Lay it round.", "where Neighbour 1 stands against it", "Put a canopy over it, or move it
+to a wall in shade.", Cable lengths (in the message), Easy, Medium, Tough and big, Worked examples; not cutaway, X-ray,
+section view, elevation (the drawing is Wall view), auto route.
 
 ## 10. Decisions
 
@@ -1420,6 +1531,7 @@ path, route suggested, auto route, Send to the PDF.
 | 9 Dec, 18:49 | On the Electrical proposal of 14:01: "the main thing about wiring paths and inverter is that we decide it according to use not by the computer coz it's done according to use shortest path without interuppting the way or it's done according to client", "we are the one who put this not the app": no route and no position is worked out by the app. "the la right now goes on the purlin maybe in some site well have pillar for la": the lightning arrester on the structure by default, a pillar of its own as the other choice. "keep this optional this electrical section", "keep this section separated we can switch it on or off in the plan so that it gets in the pdf and video or not": a switch on the plan, off by default. "it can be going from anywhere ... inside of wall throug the wall or like parapet ... through duct ... from insdie walls outside walla and where on the wall", "how do we see the inside wall inverter or the wiring that is inside is there any view for that??", "is there any improvement in the 3d blocks ?? like the looks of it?? propose that too", "don't code yet". On the sketch of the outline editor: "i still didn't get it but yeah okay i'll try it". Answered with the proposal Electrical layout, laid by hand (section 12); nothing built. |
 | 9 Dec, 19:14 | "don't just take my words of wire path it could be any path don't literally take mine ... consider practical real world thing and indian household typically or posh": the proposal is checked against the ways a real house is wired (the solution paper, 2.3), any path possible. "where is the 4k.w set in the table section only 3 and 5 when im doing the 4kw system it's automatically fetching 5 k.w set": his plan was on the ZAM kit, which had no 4 kW set (Claude's reading: on hot dip the set was always there; the app cannot see his plan); the ZAM kit now has it. That ASK sells a ZAM 4 kW set is taken from his words (open point 107). "where is the ... option or adding and removing panels like in a 3k.w structure set i can have 5 panels how do i rearrange it bro fix these. in the table we should have this na why you removed it (imp) make thsi panels tables thing robust and smart": 6.5 had moved Add or remove panels into the Panels cell as a small grey line; it is back in words, on the cell and among the actions. Built as 6.6.2 without a solution paper first ("fix these"). "also like the camera moving like google maps properly 3d moving or maybe like camera we can move anywhere": read two ways (the gestures of the 3D view; a camera that can go inside the house); answered with a proposal and one question, nothing changed in the camera (section 12). |
 | 9 Dec, 22:46 | "you can put gate only for now double gate setup or likr single door gate setup only for now": a gate, double (3,000) or single door (1,000), 2,100 high, drawing only (6.7.0). "put the la on purlin and on pillar option we can put pillar anywhere by moving it, or on purlin by default and let me move the la on the purlin side like on any purlin on the side of it without electirical setup let the la be there in the panel model and keep it very accurate real world shadow of it and have option of 1m(default), 2 and 3m": the LA in the Solar tab without the Electrical layout, by default at the end of the top purlin of Table 1 (which end: Claude's choice, the west end, open point 114), moved to the end of any purlin of any table or on a pillar moved anywhere on the roof; 1, 2 or 3 m; its shadow worked out as a rod's, on the panels and in the units (section 6). "no it's not confirmed yet" (the 2 kW set): stays Not offered. "yes ill tell you that later first let me try and use this electrical tab": the cable rule later; the Electrical layout laid by hand is built next (6.8.0) so he can use it. His "like yeah" read as yes to the 3D look, step 1 (Claude's reading). Research asked: the colours of the listed panels ("some are bit more black some are less"), of ZAM and hot dip, the sizes of the inverters of Polycab, Sungrow, Havells, Luminous, Deye and Waaree (on-grid) and Deye, V-TAC, Cellcronic and Su-Kam (hybrid) "and the default": read on the web and put in the app (open points 121 to 123). "make now code it": 6.7.0. |
+| 10 Dec, 11:41 | "okay build 6.9 okay do it by your assumptions you took and what will be better for the cables view": 6.9.0 built on Claude's assumptions of the paper (2.11) and open points 125 to 128, the cables view as Claude judged best (Inside view, Wall view, a cable picked bold, Show the route, tags, side by side). "can we have this system where we have windows app with this shadow and measurements plus the electrical thing and the system is like our plans are saved on cloud so this guy can make the whole system on phone then if he wanna go ahead with wirings he can see that plan in the windows app and can continue from right there ( this is what im thinking for future not now )": answered yes, later, not built (section 12). "create good examples and situations typical hard and simple medium situattions that we can tackle or how flexible and good this app is show that in the how to use in order of difficulties have these plans. and also up the example one too and have like 3 examples in easy medium and tough situation or big": nine examples in three levels, the five of 5.2 kept (Claude's reading of "up the example one too": update the examples), four new (section 5, "How to use"). The sample site (Home, Sample site) is unchanged: many checks rest on it. |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -1938,17 +2050,50 @@ path, route suggested, auto route, Send to the PDF.
     it; its page 2 prints only the typed lengths.
 130. (6.8) Not tried on a real phone: a tap on a wall needs the wall in view (from in front for the outside face);
     See-through's look; the time to lay five cables (estimated 3 to 5 minutes in the paper, not timed).
+131. (6.9) Inside view's numbers are Claude's: the cut 2,100 above the floor (`SC.CUT`), the inner walls 230 thick,
+    the camera about 69° down. Our house has no rooms inside: a storey opens as one room with its outer walls. A
+    partition, a door or the stairs inside are not modelled; a run along them is a typed run.
+132. (6.9) The duct: down to 300 under the ceiling of the floor of the wall point, then square along the ceiling. That a
+    shaft goes straight down through every floor of the house, and where it opens on each floor, is an assumption.
+    A duct on a neighbour, or one that opens on a lower roof, is not joined.
+133. (6.9) The inverter's sun check: the hot hours (11 am to 4 pm) of April to June, more than 1 hour on the 21st of a
+    month, at a point 40 in front of its face (Claude's numbers; makers' manuals ask for shade, not a number of hours).
+    Morning sun is left out. A canopy or a chajja over the inverter counts only when it is in the model.
+134. (6.9) The checks print in the customer's design PDF (when the layout's page is in it): the paper's rule that a
+    plan shared with a customer has no check holds; the executive clears them first.
+135. (6.9) Cables on one path side by side: 38 mm a cable, in the order of the list, the cables round the middle.
+    Drawing only: the lengths are those of the route as laid.
+136. (6.9) The examples' numbers are Claude's: the "over" roof (6,000 × 9,000, the mumty 3,200 × 2,100 in its middle,
+    +750), the "big" house (10,000 × 16,000, G+2, the part floor 5,500 deep, a G+3 neighbour 1 m away, 18 panels of
+    580 W), the wiring house (9,000 × 12,000, G+1, the duct by the mumty, the double gate on the front wall). The
+    sample site is unchanged.
+137. (6.9) Not tried on a real phone: Inside view's speed (the house drawn again for each storey), the Wall view's
+    labels on a 360 wide phone, the tags' size on his phone, the video's wiring shot (checked by its shots' list only).
 
 ## 12. Not built yet, in the order planned
 
-**Next: his test of 6.8.0 on the phone** (section 4, section 5 "Electrical"): the plan's menu, Electrical layout
-On; the inverter, the meter board and the pits placed by a tap; a cable laid by taps (over the parapet, down a wall,
-Through the wall, a typed run, Finish); See-through; the PDF page and page 2. To tell: his cable rule (open point
-125), the sizes taken (126), what is missing first in the second build (128).
+**Next: his test of 6.9.0 on the phone** (section 4, section 5 "Electrical" and "How to use"): the worked example
+The full electrical layout (it opens on the Electrical tab); Inside view, its storeys, a part placed on an inside
+wall; Wall view (Close up, Whole wall, the walls round, Inside and Outside); a cable picked, Show the route, the
+tags; a cable down a duct; the checks; App settings, Electrical layout; the video's wiring shot; the message; the
+nine examples shown to someone. To tell: his cable rule (App settings now holds it, open point 125), what he wants of
+the second build that is still out (partitions and doors inside, open point 131).
 
-**Then: 6.9.0, the Electrical layout's second build** (open point 128): Inside view, Wall view, points inside on a
-wall the model does not have, the duct, Follow a cable, the video's shot, the checks, the default for new plans, the
-message, his cable rule.
+**Later (his question of 10 Dec, 11:41, "for future not now"): SuryaX on Windows, continuing a plan made on the
+phone.** It can be built from what is there: the app is web code in an Android shell, so the same code runs in a
+Windows shell (Electron or WebView2) with mouse and keyboard; plans are already kept on Arka's leads with a version
+(Plans in Arka brings one to another device, and the Electrical layout is part of the plan). Needed: Arka live (today
+`arka-test`), the Windows shell (mouse controls for the camera and the taps, the PDF saved to a folder, the video made
+on the PC), and a rule that one device edits a plan at a time (today a save from an older version becomes a second
+plan on the lead: a "being edited on" mark, or Take over). Not started.
+
+**Done in 6.9.0: the Electrical layout's second build** (open point 128): Inside view, Wall view, the duct, Show the
+route, the video's shot, the checks, the default for new plans, the message, the rule in App settings (his own rule
+still to come). Still out: points on a wall the model does not have (partitions), doors, moving a part by a finger.
+
+**And: his test of 6.8.0 on the phone**: the plan's menu, Electrical layout On; the parts placed by a tap; a cable
+laid by taps (over the parapet, down a wall, Through the wall, a typed run, Finish); See-through; the PDF page and
+page 2. To tell: the sizes taken (open point 126).
 
 **And: his test of 6.7.0 on the phone** (section 4): the LA (its tile and card, Mounting, Height 1, 2 or 3 m,
 Move to another purlin end, a slide to another table, on a pillar, its shadow line in the Sun tab at about 1:30 pm,
@@ -2273,3 +2418,15 @@ SuryaX folder in 6.2. Nothing of that plan is left.
   camera flow came too late, and once the plan's menu took more than 400 ms to open. Now the double tap's touches
   carry their own times (`T.touch(type, pts, ts)`), the flow waits for the menu's Delete row, and the flow `phone`
   runs second, right after `blocks`, before the flows that build whole PDFs. Build 121 is the first release of 6.8.0.
+- (6.9) A ray still hits a mesh that is not visible: what Inside view takes away is marked `userData.cut` on its group
+  and left out of `pickables` in `SC.build` (the LA's unseen pick column, `visible: false`, must stay pickable, so a
+  plain `traverseVisible` is wrong).
+- (6.9) Inside view and See-through swap the materials of the groups after they are built and keep the first in
+  `userData.mat0`; every build makes fresh meshes, so they are applied again by `sceneOpts` on every rebuild.
+- (6.9) A sprite with `sizeAttenuation: false` is sized in screen terms only by a perspective camera: on the flat plan
+  (orthographic) it would be a few cm of the world, so the tags are hidden there (`draw`). The tags' materials and
+  textures are disposed by hand on each build (`clearGroup` disposes geometry only).
+- (6.9) Picking a cable draws the scene again (`A.select`, when the picked cable changes); leaving the Electrical tab
+  ends Inside view and draws it again.
+- (6.9) `RP.layout.place(plan, S)` places the tables on the plan it is given; its result is not the list of tables.
+- (6.9) `X.inside` frames the storey only when it opens; a change of storey keeps the view.
