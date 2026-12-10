@@ -296,6 +296,12 @@
   const lower = (t) => t.toLowerCase().replace(/\bac\b/g, 'AC');
   const legWord = (l) => (l.front ? 'Front' : 'Back') + ' block ' + l.name.slice(1);
 
+  /* 6.11: a tank (or a tank on a stand) and the air vent pipe: round things measured by their true circles */
+  const roundThing = (w) => w.kind === 'tank' || w.kind === 'stand' || w.kind === 'pipe';
+  function circleGap(sq, w) {
+    const c = w.c, r = (w.b.d || 1000) / 2;
+    return (G.inPoly(sq, c[0], c[1]) ? -G.distToPoly(sq, c) : G.distToPoly(sq, c)) - r;
+  }
   /* is a kit table fit to build where it is: { ok, why, mm, kind, legs, over (things it stands over),
      walls: [{ i, over, above }] (walls its glass passes over), out: [{ i, mm, above }] (glass past
      the outside of the house: allowed by nothing but the geometry, and always told) } */
@@ -326,8 +332,19 @@
     // 2. no block on a thing, a duct or a kept free area
     const obs = obstacles(g, W, 320);
     for (const leg of L.list) for (const w of obs) {
+      // 6.11: a tank and its pipe by their true circles, to the mm (their outlines have 24 and 12 sides)
+      if (roundThing(w)) { if (circleGap(leg.sq, w) < -0.5) return no(legWord(leg) + ' is on the ' + lower(w.label), 0, 'leg'); continue; }
       if (!G.overlap(w.poly, leg.sq)) continue;
       return no(legWord(leg) + ' is on the ' + lower(w.label) + (w.shape === 'zone' ? ' area' : ''), 0, 'leg');
+    }
+    // 6.11: room to cast a block beside a tank or its air vent pipe (Bharat, 10 Dec: "15-20mm gap from the tank ...
+    // then give warning till 0"): nearer than S.tankGap the table still fits, with a warning; Auto layout keeps it
+    const gapT = S.tankGap != null ? S.tankGap : 20;
+    res.near = [];
+    for (const leg of L.list) for (const w of obs) {
+      if (!roundThing(w)) continue;
+      const d = circleGap(leg.sq, w);
+      if (d < gapT - 0.5) res.near.push({ leg: leg.name, word: legWord(leg), w: w.id, label: w.label, d: Math.max(0, Math.round(d)) });
     }
     // 3. nothing in the way of the steel, and room above what stands under the table
     const f = kg.kit.frame;
@@ -356,7 +373,8 @@
     }
     // 4. the walls, each with its own height: over a wall only with room above it, else the wall gap
     for (let i = 0; i < n; i++) {
-      const e = same ? G.edge(inner, i) : G.edge(poly, i), h = wallH(i);
+      const e = same ? G.edge(inner, i) : G.edge(poly, i);
+      let h = wallH(i);
       let part = G.clipHalf(g.steelFoot, e.a, [-e.n[0], -e.n[1]], gapW);          // nearer than the wall gap, or past the wall
       part = G.clipHalf(part, e.a, [-e.d[0], -e.d[1]], gapW);
       part = G.clipHalf(part, e.b, e.d, gapW);
@@ -365,6 +383,13 @@
       let sMin = Infinity;
       for (const q of part) sMin = Math.min(sMin, inward(q, e));
       const vs = span(part), low = lowOver(g, vs[0], vs[1]);
+      // 6.11: a wall with sections of another height: the highest over the stretch the steel crosses
+      if (Sf.par && Sf.par.edges[i] && Sf.par.edges[i].secs) {
+        const eo = G.edge(poly, i);
+        let a = Infinity, b = -Infinity;
+        for (const q of part) { const sv = (q[0] - eo.a[0]) * eo.d[0] + (q[1] - eo.a[1]) * eo.d[1]; a = Math.min(a, sv); b = Math.max(b, sv); }
+        h = RP.plan.parAt(Sf, i, a, b);
+      }
       // over the wall itself (its thickness): what is lowest there
       const tW = Sf.par && Sf.par.edges[i] ? Sf.par.edges[i].t : 0;
       const strip = G.clipHalf(G.clipHalf(part, e.a, [-e.n[0], -e.n[1]], 0), e.a, e.n, Math.max(tW, 1));
@@ -379,10 +404,15 @@
     // 5. past the outside of the house: never over another building; elsewhere told, in mm
     const rootW = W.by.get(Sf.root) || Sf, housePoly = rootW.poly;
     let outMax = 0, outAt = -1;
+    // 6.11: from the house's own outline, named by the house's wall (a table on a mumty at the edge of the house was
+    // measured from the mumty: "685 mm at wall 2" where the glass passed wall 3 of the house by 535 mm)
     for (const q of g.steelFoot) {
       if (G.inPoly(poly, q[0], q[1]) || G.inPoly(housePoly, q[0], q[1])) continue;
       let best = null;
-      for (let i = 0; i < n; i++) { const e = G.edge(poly, i), d = G.distSeg(q, e.a, e.b); if (!best || d < best.d) best = { d, i }; }
+      for (let i = 0; i < housePoly.length; i++) {
+        const e = G.edge(housePoly, i), d = G.distSeg(q, e.a, e.b), out = (q[0] - e.a[0]) * e.n[0] + (q[1] - e.a[1]) * e.n[1];
+        if (!best || d < best.d - 0.5 || (d < best.d + 0.5 && out > best.out)) best = { d, i, out };
+      }
       if (best && best.d > outMax) { outMax = best.d; outAt = best.i; }
     }
     if (outMax > 1) {
@@ -391,7 +421,7 @@
         if (w.own || w.shape === 'zone' || w.shape === 'tree' || !G.bbOverlap(w.bb, bb) || !G.overlap(w.poly, g.steelFoot)) continue;
         return no('Overhangs ' + (w.kind === 'neighbour' ? w.label : 'the ' + lower(w.label)), outMax, 'neighbour');
       }
-      const wl = res.walls.find((x) => x.i === outAt);
+      const wl = rootW === Sf ? res.walls.find((x) => x.i === outAt) : null;
       res.out.push({ i: outAt, mm: Math.round(outMax), above: wl ? wl.above : null });
     }
     // 6. our other tables on the same roof: no steel or glass crossing; existing panels there (6.3.2)

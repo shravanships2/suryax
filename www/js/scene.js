@@ -176,6 +176,14 @@
   }
   /* the finish of a roof, 2.4 m to a picture: 'tiles' grey cement terrace tiles of 300 with their joints,
      'terracotta' red clay tiles of 300 in lime, 'mosaic' broken white china, 'plain' cement weathered in patches */
+  /* 6.11: corrugation across a sheet, one ridge every 76 (the texture repeats once a ridge: u is in ridges) */
+  function corrugate(clear) {
+    const c = document.createElement('canvas'); c.width = 32; c.height = 4;
+    const x = c.getContext('2d');
+    for (let i = 0; i < 32; i++) { const s = Math.sin((i / 32) * Math.PI * 2), l = clear ? 222 + s * 24 : 170 + s * 46; x.fillStyle = clear ? 'rgb(' + (l - 16) + ',' + (l - 4) + ',' + l + ')' : 'rgb(' + l + ',' + (l + 3) + ',' + (l + 6) + ')'; x.fillRect(i, 0, 1, 4); }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  }
   function roofTex(kind) {
     return canvasTex(512, 512, (g, w, h) => {
       const r = seeded(kind === 'terracotta' ? 77 : kind === 'mosaic' ? 91 : kind === 'plain' ? 23 : 53);
@@ -217,6 +225,14 @@
       for (let i = 0; i < im.data.length; i += 4) { const n = (r() - 0.5) * 14; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; }
       g.putImageData(im, 0, 0);
     }, true);
+  }
+  /* 6.11: the roof finish of our building, from its card (the house's for what stands on it; a mumty plain) */
+  const FINISH = ['tiles', 'terracotta', 'mosaic', 'plain'];
+  function slabFor(w, W) {
+    const root = W && w.root ? W.by.get(w.root) : null;
+    const f = w.b.finish || (w.kind === 'mumty' ? 'plain' : root && root.b.finish) || LOOK.roof;
+    const k = FINISH.includes(f) ? f : LOOK.roof;
+    return mat('slab-' + k, () => roofMat(k));
   }
   function roofMat(kind) {
     const col = { tiles: '#D9D3C6', terracotta: '#C27A55', mosaic: '#F1F0EC', plain: '#D8D1C1' }[kind] || '#D8D1C1';
@@ -392,6 +408,10 @@
       // the look (10 Dec proposal): windows on the neighbours
       winFrame: mat('winFrame', () => std('#E9E6DF', { roughness: 0.6 })),
       winGlass: mat('winGlass', () => std('#2E3B46', { roughness: 0.12, metalness: 0.55 })),
+      // 6.11: a corrugated tin sheet, a polycarbonate sheet, the pipe of a tank
+      tinC: mat('tinC', () => std('#FFFFFF', { map: corrugate(false), roughness: 0.5, metalness: 0.12, side: T.DoubleSide })),
+      poly: mat('poly', () => std('#FFFFFF', { map: corrugate(true), roughness: 0.25, transparent: true, opacity: 0.6, side: T.DoubleSide, depthWrite: false })),
+      pipe: mat('pipe', () => std('#D9DCDF', { roughness: 0.45 })),
     };
   }
 
@@ -489,7 +509,7 @@
     for (let i = 1; i < floors; i++) { const z = w.z0 + (w.h * i) / floors, p = out(30); if (p) put(extrude(p, z - 70, z + 80), bandM); }
     const chajja = ((W && W.extra) || []).some((c) => c.of === w.id);
     // the slab edges are rings round the walls: a top face over the roof would fight with it
-    if (mumty && !chajja) { const p = out(110); if (p) put(ring(p, w.poly, w.z1 - 110, w.z1), ours ? m.slab : m.nSlab); }
+    if (mumty && !chajja) { const p = out(110); if (p) put(ring(p, w.poly, w.z1 - 110, w.z1), ours ? slabFor(w, W) : m.nSlab); }
     else { const p = out(30); if (p) put(ring(p, w.poly, w.z1 - 140, w.z1), bandM); }
     if (w.par && w.inner && w.par.h > 0 && (w.par.same !== false || w.inner.length !== w.poly.length)) {
       const o = out(25), i = G.inset(w.inner, 25);
@@ -509,11 +529,45 @@
       }
     }
   }
+  /* 6.11: a railing on the base wall of a roof edge: posts about every 1,500, a top rail, a bottom rail, and bars
+     every 120 (Steel bars) or three rails between (Steel pipes); drawing only, its shade is counted by the engine */
+  function railing(list, add, m) {
+    const parts = [];
+    for (const r of list) {
+      const e = r.e, a = Math.atan2(e.d[1], e.d[0]), L = r.s1 - r.s0, h = r.z1 - r.z0;
+      const at = (sv) => [e.a[0] + e.d[0] * sv - e.n[0] * (r.t / 2), e.a[1] + e.d[1] * sv - e.n[1] * (r.t / 2)];
+      const np = Math.max(1, Math.round(L / 1500));
+      for (let k = 0; k <= np; k++) { const q = at(r.s0 + Math.min(L - 20, Math.max(20, (L * k) / np))); parts.push(boxAt(q[0], q[1], r.z0, 40, 40, h, a)); }
+      const mid = at(r.s0 + L / 2);
+      parts.push(boxAt(mid[0], mid[1], r.z1 - 40, L, 50, 40, a));
+      parts.push(boxAt(mid[0], mid[1], r.z0 + 40, L, 30, 30, a));
+      if (r.type === 'pipes') for (const f of [0.35, 0.65]) parts.push(boxAt(mid[0], mid[1], r.z0 + h * f, L, 34, 34, a));
+      else for (let sv = 60; sv < L - 30; sv += 120) { const q = at(r.s0 + sv); parts.push(boxAt(q[0], q[1], r.z0 + 70, 16, 16, h - 110, a)); }
+    }
+    if (parts.length) add(mesh(merge(parts), list[0].type === 'pipes' ? m.steel : m.gate));
+  }
+  /* 6.11: a sheet roof by its slope (a tin shed, a bamboo shade, the shade over a duct): the sheet as one sloped
+     face, its frame and its posts; posts: where they stand ([x, y, z of the sheet there]), from z0 */
+  function sheetRoof(w, sh, add, m, posts, z0) {
+    const P = w.poly.map((q) => [q[0], q[1], sh.z(q)]);
+    const sm = sh.sheet === 'poly' ? m.poly : sh.sheet === 'bamboo' ? m.mat : m.tinC;
+    const g = new T.BufferGeometry(), v = [], uv = [], e = sh.e;
+    const tri = (i, j, k) => { for (const q of [P[i], P[j], P[k]]) { v.push(q[0] / 1000, q[2] / 1000, -q[1] / 1000); uv.push(((q[0] - e.a[0]) * e.d[0] + (q[1] - e.a[1]) * e.d[1]) / 76, -((q[0] - e.a[0]) * e.n[0] + (q[1] - e.a[1]) * e.n[1]) / 1000); } };
+    for (let i = 1; i + 1 < P.length; i++) tri(0, i, i + 1);
+    g.setAttribute('position', new T.Float32BufferAttribute(v, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    g.computeVertexNormals();
+    add(mesh(g, sm));
+    const parts = [];
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; parts.push(stick([a[0], a[1], a[2] - 45], [b[0], b[1], b[2] - 45], 40, 40)); }
+    for (const q of posts) parts.push(beam([q[0], q[1], z0], [q[0], q[1], q[2] - 60], 75, 75));
+    add(mesh(merge(parts), m.gate));
+  }
   function blockGroup(w, W) {
     const m = M(), grp = new T.Group();
     grp.userData = { kind: 'block', id: w.id };
     const ours = w.own;
-    const wallM = ours ? m.wall : nWallOf(w), slabM = ours ? m.slab : m.nSlab, copeM = ours ? m.coping : m.nCoping, edgeM = ours ? m.edge : m.nEdge;
+    const wallM = ours ? m.wall : nWallOf(w), slabM = ours ? slabFor(w, W) : m.nSlab, copeM = ours ? m.coping : m.nCoping, edgeM = ours ? m.edge : m.nEdge;
     const add = (o) => { o.userData = { kind: 'block', id: w.id }; grp.add(o); return o; };
     const holes = (w.holes || []).map((h) => G.ccw(h.poly));
     if (w.shape === 'prism') {
@@ -549,16 +603,24 @@
         if (w.par && w.inner) {
           if (w.par.same !== false || w.inner.length !== w.poly.length) { const p = ring(w.poly, w.inner, w.z1, w.z1 + w.par.h); add(mesh(p, [copeM, wallM])); add(edges(p, edgeM)); }
           else {
-            // each wall its own height; a wall runs on through the corner where its neighbour is lower or absent
-            const n = w.poly.length, E = w.par.edges;
+            // each wall its own height; a wall runs on through the corner where its neighbour is lower or absent.
+            // 6.11: a wall in pieces (sections of another height), a railing on its low base wall
+            const n = w.poly.length, PP = [];
+            for (let i = 0; i < n; i++) PP.push(RP.plan.parPieces(w, i));
+            const endSolid = (i, first) => { const L = PP[(i + n) % n]; return L.length ? (first ? L[0].solid : L[L.length - 1].solid) : 0; };
+            const rails = [];
             for (let i = 0; i < n; i++) {
-              if (!(E[i].h > 0)) continue;
-              const e = G.edge(w.poly, i), t = E[i].t, pv = E[(i + n - 1) % n], nx = E[(i + 1) % n];
-              const a = pv.h >= E[i].h ? w.inner[i] : [e.a[0] - e.n[0] * t, e.a[1] - e.n[1] * t];
-              const b = nx.h > E[i].h ? w.inner[(i + 1) % n] : [e.b[0] - e.n[0] * t, e.b[1] - e.n[1] * t];
-              const p = extrude(G.ccw([e.a, e.b, b, a]), w.z1, w.z1 + E[i].h);
-              add(mesh(p, [copeM, wallM])); add(edges(p, edgeM));
+              const e = G.edge(w.poly, i), t = w.par.edges[i].t, L = e.len, ps = PP[i];
+              const at = (sv, o) => [e.a[0] + e.d[0] * sv - e.n[0] * o, e.a[1] + e.d[1] * sv - e.n[1] * o];
+              ps.forEach((pc, k) => {
+                const A = pc.s0 < 1 ? e.a : at(pc.s0, 0), B = pc.s1 > L - 1 ? e.b : at(pc.s1, 0);
+                const a = pc.s0 < 1 && endSolid(i - 1, false) >= pc.solid ? w.inner[i] : at(pc.s0, t);
+                const b = pc.s1 > L - 1 && endSolid(i + 1, true) > pc.solid ? w.inner[(i + 1) % n] : at(pc.s1, t);
+                if (pc.solid > 0) { const p = extrude(G.ccw([A, B, b, a]), w.z1, w.z1 + pc.solid); add(mesh(p, [copeM, wallM])); add(edges(p, edgeM)); }
+                if (pc.rail && pc.h > pc.solid) rails.push({ e, s0: pc.s0, s1: pc.s1, t, z0: w.z1 + pc.solid, z1: w.z1 + pc.h, type: w.par.edges[i].type });
+              });
             }
+            if (rails.length) railing(rails, add, m);
           }
         }
         // its chajjas: thin slabs out from the walls
@@ -579,6 +641,16 @@
         lid.translate(w.c[0] / 1000, w.z1 / 1000 + 0.02, -w.c[1] / 1000);
         add(mesh(lid, big ? m.steel : m.lid));
         if (!big) for (const y of [0.22, 0.42, 0.62, 0.8]) { const band = new T.TorusGeometry(r * 1.004, 0.011, 4, 32); band.rotateX(Math.PI / 2); band.translate(w.c[0] / 1000, (w.z0 + w.h * y) / 1000, -w.c[1] / 1000); add(mesh(band, m.lid, false)); }
+        // 6.11: the air vent pipe beside it, with its cowl
+        const pp = RP.plan.pipeOf(w);
+        if (pp) {
+          const pr = pp.d / 2, x = pp.c[0], y = pp.c[1], cw = pp.top === 'cowl', bend = pp.top === 'bend';
+          const top = cw ? pp.z1 - 120 : bend ? pp.z1 - pr * 2 : pp.z1, cyl = (z0, z1, r0, r1, seg) => { const g = new T.CylinderGeometry((r1 == null ? r0 : r1) / 1000, r0 / 1000, (z1 - z0) / 1000, seg || 16); g.translate(x / 1000, (z0 + z1) / 2000, -y / 1000); return g; };
+          add(mesh(cyl(pp.z0, top, pr), m.pipe));
+          add(mesh(cyl(pp.z0, pp.z0 + 40, pr + 14), m.pipe));
+          if (cw) { add(mesh(cyl(top - 10, top + 45, pr + 8), m.pipe)); add(mesh(cyl(top + 45, top + 60, pr + 3), m.pipe)); add(mesh(cyl(top + 60, pp.z1, pr + 55, pr + 8, 14), m.pipe)); }
+          if (bend) { const g = new T.TorusGeometry(pr * 2 / 1000, pr / 1000, 8, 12, Math.PI); g.rotateY(-pp.ang); g.translate(x / 1000, top / 1000, -y / 1000); add(mesh(g, m.pipe)); }
+        }
         if (w.kind === 'stand' || (w.b.lift || 0) > 150) {
           const l = [];
           for (const a of [45, 135, 225, 315]) { const x = w.c[0] + Math.cos((a * Math.PI) / 180) * r * 900, y = w.c[1] + Math.sin((a * Math.PI) / 180) * r * 900; l.push(beam([x, y, w.base], [x, y, w.z0], Math.max(60, r * 140), Math.max(60, r * 140))); }
@@ -608,17 +680,9 @@
         add(mesh(c, m.steel));
       }
     } else if (w.shape === 'sheet') {
-      const posts = [];
-      const p = w.poly, n = p.length;
-      for (let i = 0; i < n; i++) posts.push(beam([p[i][0], p[i][1], w.z0], [p[i][0], p[i][1], w.z1], 70, 70));
-      add(mesh(merge(posts), m.steel));
-      const roofM = w.kind === 'tattar' ? m.mat : m.tin;
-      const top = flat(w.poly, w.z1);
-      const tm = add(mesh(top, roofM));
-      tm.material = roofM;
-      const under = flat(w.poly, w.z1 - 15); under.scale(1, 1, 1);
-      const um = add(mesh(under, roofM));
-      um.castShadow = true;
+      // 6.11: by its slope; on its own posts, or fixed to a wall with posts on its open side only
+      const sh = RP.plan.sheetOf(w);
+      sheetRoof(w, sh, add, m, sh.posts, w.z0);
     } else if (w.shape === 'tree') {
       // the trunk, and the crown turned from the outline of its form
       const tr = RP.plan.treeOf(w.b, w.h), r = tr.R / 1000, trunkH = tr.trunk / 1000, crownH = tr.crownH / 1000, tw = tr.trunkR / 1000;
@@ -707,6 +771,9 @@
         const top = flat(inner, w.base + w.h + 10);
         add(mesh(top, cv === 'tin' ? m.tin : m.grill));
       }
+      // 6.11: the shade over the duct, on posts at the corners of the opening
+      const ds = W && (W.extra || []).find((x) => x.id === w.id + '~s');
+      if (ds) { const sh = RP.plan.sheetOf(ds); sheetRoof(ds, sh, add, m, w.poly.map((q) => [q[0], q[1], sh.z(q)]), w.base + (w.h || 0)); }
     }
     contact(w, W, add);
     return grp;

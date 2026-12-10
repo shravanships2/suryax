@@ -452,6 +452,24 @@
     }
     return out;
   }
+  /* 6.11: the roof edge in words: the parapet by height, the railings, the walls with none, the sections of another height */
+  function edgeText(H) {
+    if (!H.par) return 'No parapet entered.';
+    if (H.par.same) return 'Parapet ' + mm(H.par.h) + ' high, ' + mm(H.par.t) + ' thick on all walls.';
+    const E = H.par.edges, n = E.length, list = (a) => (a.length === n ? 'all walls' : (a.length === 1 ? 'wall ' : 'walls ') + a.join(', '));
+    const byH = new Map(), rails = [], none = [], secs = [];
+    E.forEach((e, i) => {
+      if (e.rail) rails.push(i + 1);
+      else if (e.wall > 0) byH.set(e.wall, (byH.get(e.wall) || []).concat(i + 1));
+      else none.push(i + 1);
+      for (const q of e.secs || []) secs.push('wall ' + (i + 1) + ', ' + mm(q.h) + ' high for ' + mm(q.len) + ' from ' + mm(q.at || 0) + ' along it');
+    });
+    const out = [];
+    for (const [h, ws] of byH) out.push((out.length ? 'p' : 'P') + 'arapet ' + mm(h) + ' high on ' + list(ws));
+    if (rails.length) out.push((out.length ? 'r' : 'R') + 'ailing ' + mm(E[rails[0] - 1].h) + ' high on ' + list(rails));
+    if (none.length) out.push((out.length ? 'n' : 'N') + 'o parapet on ' + list(none));
+    return out.join('; ') + ' (mm).' + (secs.length ? ' Parts of another height: ' + secs.join('; ') + '.' : '');
+  }
   function roofDims(ctx, x) {
     const { res, S } = x, W = res.W, H = W.house, box = { x: MX, y: TOP, w: PW - 2 * MX, h: 900 };
     // 6.3.2: existing panels on our roof are listed with what stands on it
@@ -463,7 +481,7 @@
     northArrow(ctx, W, box.x + box.w - 70, box.y + 80);
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 24);
     let y = box.y + box.h + 30;
-    const par = H.par ? (H.par.same ? 'Parapet ' + mm(H.par.h) + ' high, ' + mm(H.par.t) + ' thick on all walls.' : 'Parapet by wall: ' + H.par.edges.map((e, i) => (i + 1) + ': ' + (e.h > 0 ? mm(e.h) : 'none')).join(', ') + ' (mm high).') : 'No parapet entered.';
+    const par = edgeText(H);
     y = caption(ctx, 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8);
     // 6.3.2: how near the site measurements are (Bharat, 8 Dec: "error margin upto 300 or 400mm")
     if (S.tolerance) { y = caption(ctx, 'All dimensions are from the site survey (tolerance ±' + mm(S.tolerance) + ' mm) and are verified on site before installation.', y + 2); marks.tolerance = S.tolerance; }
@@ -793,7 +811,8 @@
   }
   /* 6.6.1: the design checks of a plan (not the shade: it has its own pages), six at most */
   // 6.9: the checks of the Electrical layout print only when its page is in the PDF
-  const checksOf = (res) => res.issues.filter((q) => (q.level === 'warn' || q.level === 'bad') && !(q.ref && q.ref.shade) && !(q.ref && q.ref.elec && !elecIn(res))).slice(0, 6);
+  // 6.11: the door of the mumty and the tight measures kept for the team are not printed for the customer
+  const checksOf = (res) => res.issues.filter((q) => (q.level === 'warn' || q.level === 'bad') && !(q.ref && (q.ref.shade || q.ref.door || q.ref.team)) && !(q.ref && q.ref.elec && !elecIn(res))).slice(0, 6);
   const checkH = (ctx, q) => { ctx.font = font(400, 21); return linesOf(ctx, '•  ' + q.text, PW - 2 * MX).length * 30 + 4; };
   /* the heading, then as many checks as end above maxY, from y. o.cont: the heading says "continued";
      o.count: it says how many of them are printed ("Design checks, 2 of 4"), as no later page has the rest.
@@ -1307,6 +1326,8 @@
       fits: res.ours.every((g) => !!(g.fit && g.fit.ok)), overhang: over ? overhangText(res) : null,
       units: res.units != null ? Math.round(res.units / 10) * 10 : null, score: sh ? Math.round(sh.score * 100) : null,
       customer: p.site.customer || '', executive: p.site.executive || '',
+      // 6.11: the plan's own name, when a lead has several plans
+      ...(p.site.title ? { title: p.site.title } : {}),
       // 6.8: from the Electrical layout, when it is on
       ...(res.elec ? { inverter_location: D.inverterAt(res) || null, dc_m: res.elec.totals.dc.order || null, ac_m: res.elec.totals.ac.order || null, earth_m: res.elec.totals.earth.order || null, la_m: res.elec.totals.la.order || null, conduit_m: res.elec.totals.conduit.order || null } : {}),
     };

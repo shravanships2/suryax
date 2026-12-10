@@ -402,10 +402,16 @@
     const plans = (f && f.plans) || [];
     if (!plans.length) return app().newPlanSheet({ lead });
     pick({ title: (lead.code || 'This lead') + ': ' + (plans.length === 1 ? '1 saved plan' : plans.length + ' saved plans'), sub: 'Open the saved plan or create a new one.',
-      options: plans.slice(0, 6).map((pl) => ({ label: 'Open plan, saved ' + when(Date.parse(pl.updated_at)), sub: [pl.summary && pl.summary.panels ? pl.summary.panels + ' panels, ' + kwText(pl.summary.kwp) : null, pl.updated_by ? 'by ' + pl.updated_by : null].filter(Boolean).join(' · '), icon: 'house', value: pl.id }))
+      options: plans.slice(0, 6).map((pl) => ({ label: (pl.summary && pl.summary.title ? pl.summary.title + ', saved ' : 'Open plan, saved ') + when(Date.parse(pl.updated_at)), sub: [pl.summary && pl.summary.panels ? pl.summary.panels + ' panels, ' + kwText(pl.summary.kwp) : null, pl.updated_by ? 'by ' + pl.updated_by : null].filter(Boolean).join(' · '), icon: 'house', value: pl.id }))
         .concat([{ label: 'Create new plan', icon: 'plus', value: '' }]),
       onPick: (v) => (v ? K.bring(v) : app().newPlanSheet({ lead })) });
   }
+  /* 6.11: a new plan for a lead whose plans are on Home ("New plan" on its group): New plan with its details filled in */
+  K.newFor = async function (l) {
+    let f = null;
+    try { f = await K.lead(l.id); } catch (e) { f = null; }
+    app().newPlanSheet({ lead: Object.assign({}, l, f || {}) });
+  };
   /* the open plan onto a lead (or another lead) */
   K.link = async function (l) {
     const a = app(), st = a.state, p = st.plan;

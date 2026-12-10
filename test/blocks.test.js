@@ -1309,3 +1309,107 @@ test('6.9: nine worked examples in three levels, every one a whole plan', async 
   assert.ok(!res.issues.some((q) => q.ref && q.ref.elec && q.level === 'warn'), 'no check: nothing in the way');
   assert.match(R.message(wr, SK, res), /• Inverter: G\+1, wall 3 of the house, inside\n• Cable lengths: DC \d+ m, AC \d+ m, earthing \d+ m, LA \d+ m/);
 });
+
+test('6.11: the roof edge: a railing on a wall, sections taller and lower, the steel and the shade read them', () => {
+  const plan = PL.newPlan(SK, { l: 8000, w: 12000, floors: 2, faces: 180 }), H = plan.blocks[0];
+  H.par = { h: 900, t: 150, ks: [null, 'rail', null, null], secs: [{ i: 0, at: 300, len: 2300, h: 1500 }, { i: 2, at: 1000, len: 2000, h: 300 }] };
+  const res = R.evaluate(plan, SK), w = res.W.house, E = w.par.edges;
+  assert.equal(w.par.same, false);
+  assert.ok(E[1].rail && E[1].h === 1000 && E[1].base === 150, 'wall 2: a railing 1,000 on a base wall of 150');
+  assert.equal(E[0].wall, 900); assert.equal(E[0].h, 1500, 'wall 1: its highest part counts for the steel');
+  assert.deepEqual(PL.parPieces(w, 0).map((q) => [q.s0, q.s1, q.h]), [[0, 300, 900], [300, 2600, 1500], [2600, 8000, 900]]);
+  assert.equal(PL.parAt(w, 0, 0, 200), 900, 'beside the section: the parapet');
+  assert.equal(PL.parAt(w, 0, 0, 400), 1500, 'over the section: the section');
+  assert.equal(PL.parAt(w, 2, 1200, 1800), 300, 'a section lower than the parapet');
+  // the shade: the railing's bars stop a share of the sun, its base wall all of it
+  const cs = SH.casters(res.W, []);
+  assert.ok(cs.some((c) => c.op && Math.abs(c.op - 0.22) < 1e-9), 'the bars: 22% of the sun');
+  // a parapet on a mumty, two courses of brick: the civil blocks stand inside it
+  const p2 = PL.newPlan(SK, { l: 9000, w: 12000, floors: 2, faces: 180 }), H2 = p2.blocks[0];
+  H2.solar = false;
+  const m = PL.makeBlock(p2, 'mumty', [4500, 7000], { on: H2.id, l: 3600, w: 3400 }); m.solar = true; m.h = 2700; p2.blocks.push(m); p2.la = [];
+  p2.tables.push(SO.makeTable(p2, m.id, [4500, 7000], 0, null, null, '2x3')); p2.solar.mode = 'hand';
+  let r2 = R.evaluate(p2, SK);
+  assert.ok(r2.ours[0].fit.ok, 'no parapet: the 3 kW set fits on a mumty of 3,600 × 3,400');
+  m.par = { h: 200, t: 230 };
+  r2 = R.evaluate(p2, SK);
+  assert.ok(!r2.ours[0].fit.ok, 'a parapet of 230 takes the room of the civil blocks');
+});
+
+test('6.11: the tank: its air vent pipe, the gap to a civil block, the overhang measured from the house', async () => {
+  const mk = () => {
+    const plan = PL.newPlan(SK, { l: 9000, w: 12000, floors: 2, faces: 180 }), H = plan.blocks[0];
+    H.solar = false;
+    const m = PL.makeBlock(plan, 'mumty', [4500, 7000], { on: H.id, l: 3600, w: 3200 }); m.solar = true; m.h = 2700; plan.blocks.push(m);
+    const t = PL.makeBlock(plan, 'tank', [4500 + 1150, 7000 + 950], { on: m.id }); plan.blocks.push(t);
+    plan.la = [];
+    return { plan, m, t };
+  };
+  // Auto layout keeps 20 mm (App settings) between a civil block and the tank
+  const { plan, t } = mk();
+  plan.solar.target = { kw: 3 };
+  await RP.layout.place(plan, SK);
+  let res = R.evaluate(plan, SK), g = res.ours[0];
+  assert.ok(g && g.fit.ok && !g.fit.near.length, 'placed, clear of the tank');
+  assert.ok(g.legs.some((l) => G.distToPoly(l.sq, res.W.by.get(t.id).c) - 550 < 60), 'and close to it: the mumty is tight');
+  // by hand 10 mm nearer: it still fits, with a warning for the team (not in the customer's PDF)
+  plan.tables[0].cx += 10; plan.solar.mode = 'hand';
+  res = R.evaluate(plan, SK); g = res.ours[0];
+  assert.ok(g.fit.ok, 'nearer than 20 mm is allowed');
+  assert.equal(g.fit.near.length, 1);
+  assert.ok(g.fit.near[0].d < 20);
+  const warn = res.issues.find((i) => i.ref && i.ref.team);
+  assert.match(warn.text, /^Civil block B\d of Table 1 is \d+ mm from the tank 1000 L; 20 mm is kept to cast it\.$/);
+  assert.equal(warn.level, 'warn');
+  // the pipe: beside the tank, 100 from it, on the side nearest the edge of the roof, a rod for the shade
+  t.pipe = PL.pipeSpot(res.W, res.W.by.get(t.id));
+  res = R.evaluate(plan, SK);
+  const P = PL.pipeOf(res.W.by.get(t.id));
+  near(P.gap, 100, 0.5, 'the gap'); assert.equal(P.d, 75); assert.equal(P.z1 - P.z0, 1500);
+  assert.ok(res.W.extra.some((x) => x.kind === 'pipe' && x.of === t.id));
+  assert.ok(res.W.rods.some((r) => r.d === 75), 'its shade as a rod');
+  // the overhang of a table on a mumty at the house's edge: from the house's own wall
+  const p3 = PL.newPlan(SK, { l: 9000, w: 12000, floors: 2, faces: 180 }), H3 = p3.blocks[0];
+  H3.solar = false;
+  const c = [9000 - 150 - 1800, 12000 - 150 - 1600];
+  const m3 = PL.makeBlock(p3, 'mumty', c, { on: H3.id, l: 3600, w: 3200 }); m3.solar = true; m3.h = 2700; p3.blocks.push(m3); p3.la = [];
+  p3.tables.push(SO.makeTable(p3, m3.id, c, 0, null, null, '2x3')); p3.solar.mode = 'hand';
+  const r3 = R.evaluate(p3, SK);
+  assert.ok(r3.issues.some((i) => i.text === 'Table 1: panels overhang the house by 535 mm at wall 3.'), r3.issues.map((i) => i.text).join(' / '));
+});
+
+test('6.11: a sloped shed, the shade over a duct, things that keep their distances, starting over', () => {
+  const plan = PL.newPlan(SK, { l: 8000, w: 12000, floors: 2, faces: 180 }), H = plan.blocks[0];
+  const sh = PL.makeBlock(plan, 'shed', [4000, 6000], { on: H.id }); plan.blocks.push(sh);
+  let res = R.evaluate(plan, SK), so = PL.sheetOf(res.W.by.get(sh.id));
+  assert.equal(so.slope, 10); assert.equal(so.form, 'posts');
+  near(so.hi - so.lo, 3000 * Math.tan((10 * Math.PI) / 180), 1, 'the fall across 3,000');
+  assert.equal(so.strips.length, 4); assert.equal(so.posts.length, 4);
+  sh.form = 'wall';
+  so = PL.sheetOf(R.evaluate(plan, SK).W.by.get(sh.id));
+  assert.equal(so.posts.length, 2, 'fixed to a wall: posts on the open side only');
+  // a duct with a tin shade on posts
+  const d = PL.makeBlock(plan, 'duct', [2000, 9000], { on: H.id }); d.shade = { sheet: 'tin', h: 1000, slope: 10, low: 2, over: 150 }; plan.blocks.push(d);
+  res = R.evaluate(plan, SK);
+  const ds = res.W.extra.find((x) => x.of === d.id && x.kind === 'dshade');
+  assert.ok(ds, 'the shade over the duct'); assert.equal(Math.round(ds.z1 - ds.base), 1000);
+  // the house made 600 wider: the mumty near wall 2 and its tank move with wall 2
+  const p2 = PL.newPlan(SK, { l: 8000, w: 12000, floors: 2, faces: 180 }), H2 = p2.blocks[0];
+  const mm = PL.makeBlock(p2, 'mumty', [6500, 10000], { on: H2.id, l: 2000, w: 2000 }); p2.blocks.push(mm);
+  const tk = PL.makeBlock(p2, 'tank', [6500, 10000], { on: mm.id }); p2.blocks.push(tk);
+  const old = G.ccw(H2.pts).map((v) => v.slice());
+  H2.pts = PL.edgeLenPts(H2.pts, 0, 8600);
+  PL.followWalls(p2, H2.id, old);
+  assert.deepEqual(G.bbox(mm.pts), [6100, 9000, 8100, 11000]);
+  assert.deepEqual([tk.cx, tk.cy], [7100, 10000]);
+  // start over: the roof cleared, the neighbours and the house kept
+  const sp = PL.samplePlan(SK), n0 = sp.blocks.length;
+  PL.clearPlan(sp, 'roof');
+  assert.ok(sp.blocks.length < n0);
+  assert.ok(sp.blocks.some((b) => b.kind === 'house') && sp.blocks.some((b) => b.kind === 'neighbour'));
+  const ours = new Set(); for (let more = true; more;) { more = false; for (const b of sp.blocks) if (!ours.has(b.id) && (b.kind === 'house' || ours.has(b.on))) { ours.add(b.id); more = true; } }
+  assert.deepEqual(sp.blocks.filter((b) => ours.has(b.id)).map((b) => b.kind), ['house'], 'on our house nothing is left');
+  assert.equal(sp.tables.filter((t) => t.ours !== false).length, 0);
+  PL.clearPlan(sp, 'site');
+  assert.equal(sp.blocks.length, 0); assert.equal(sp.tables.length, 0);
+});

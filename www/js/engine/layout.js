@@ -284,7 +284,8 @@
             else for (const q of g.foot) if (!G.inPoly(usable, q[0], q[1])) { inside = false; break; }
             if (!inside) continue;
             const fit = SO.fits(plan, g, W, S, placed.concat(ctx.theirs || []));
-            if (!fit.ok || (fit.out && fit.out.length)) continue;
+            // 6.11: nor a civil block nearer a tank than App settings keep (it is allowed by hand, with a warning)
+            if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length)) continue;
             if (ctx.any) return { t, g, count, score: 0 };
             // how good: the sun on the panels, no shade on the check day, not lifted, near the middle
             const ps = SO.panels(g, fit.dz);
@@ -343,7 +344,7 @@
       const xy = g0.at(u0 + i * step, v0 + j * step);
       const g = SO.shape(plan, Object.assign({}, t0, { cx: Math.round(xy[0]), cy: Math.round(xy[1]) }), W);
       const fit = SO.fits(plan, g, W, S, others);
-      if (fit.ok) { const o = fit.out && fit.out.length ? fit.out[0].mm : 0; cell[j * nu + i] = o ? 2 : 1; outMm[j * nu + i] = o; any |= o ? 2 : 1; }
+      if (fit.ok && !(fit.near && fit.near.length)) { const o = fit.out && fit.out.length ? fit.out[0].mm : 0; cell[j * nu + i] = o ? 2 : 1; outMm[j * nu + i] = o; any |= o ? 2 : 1; }
       else if (!near || (fit.mm > 0 && (near.mm <= 0 || fit.mm < near.mm))) near = { why: fit.why, mm: fit.mm };
     }
     if (!any) return { ok: false, why: near ? near.why.charAt(0).toLowerCase() + near.why.slice(1) : 'no space for the civil blocks' };

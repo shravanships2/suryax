@@ -433,3 +433,32 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .row.acts2 .cut{align-self:center;font-size:12px;color:var(--ink2);margin-left:4px}
 .row.wvnav{justify-content:center}
 .tray .row.tiles.sys.el .tile small{white-space:normal;line-height:1.2}
+/* 6.11: the Build cards in sections: the outline, the roof edge, the tank's clearances */
+.cd .cdh .qt{font-size:12px;line-height:16px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd.pan .ew{display:flex;flex-direction:column;min-width:0;gap:1px}
+.cd.pan .ew b{font-size:15px;line-height:20px;white-space:normal}
+.cd.pan .ew small{white-space:normal;font-size:12px;line-height:16px;color:var(--ink2)}
+.cd.pan .edraw{flex:none;display:block;line-height:0}
+.edgeart{margin:4px 16px 6px;background:#F7F5F0;border-radius:12px;padding:6px 0 8px;text-align:center}
+.edgeart svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.edgekey{font-size:11.5px;line-height:16px;color:var(--ink2);margin-top:2px}
+.edgekey i{display:inline-block;width:14px;height:5px;border-radius:2px;margin:0 4px 1px 10px;vertical-align:middle}
+.edgekey i.k1{background:#A08E72}.edgekey i.k2{background:repeating-linear-gradient(90deg,#2F3338 0 1.5px,transparent 1.5px 4px);height:6px}.edgekey i.k3{background:#5E5040;height:7px}.edgekey i.k4{background:repeating-linear-gradient(90deg,#A9ADB5 0 3px,transparent 3px 6px);height:2px}
+.lbl.edgel{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lbl.edgel .ev{font-size:12.5px;color:var(--ink2);text-transform:none;letter-spacing:0;font-weight:500}
+.lbl.edgel .lk{background:none;border:none;padding:0;font-size:12.5px;font-weight:600;color:var(--tint);text-transform:none;letter-spacing:0}
+.cd.clr .cl{display:flex;gap:8px;align-items:flex-start;margin-top:6px}
+.cd.clr .cli{width:18px;height:18px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--okbg);color:var(--ok);margin-top:1px}
+.cd.clr .cl.warn .cli{background:var(--custbg);color:var(--cust)}
+.cd.clr .cl.bad .cli{background:var(--latebg);color:var(--late)}
+.cd.clr .clt{display:flex;flex-direction:column;min-width:0}
+.cd.clr .clt b{font-size:14px;line-height:19px;white-space:normal}
+.cd.clr .cl.bad .clt b{color:var(--late)}
+.cd.clr .clt small{white-space:normal;font-size:12px;line-height:16px}
+/* 6.11: Home, the plans by lead */
+.g .c.leadh{min-height:48px;background:#F4F6F3}
+.g .c.leadh .t{font-size:14.5px;font-weight:600}
+.g .c.leadh .s{margin-top:0}
+.g .c.leadh .nb{height:32px;padding:0 12px;border-radius:999px;background:var(--mint);color:var(--tintd);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.g .c.plan.in{padding-left:28px}
+.g .c.plan.in .th{width:36px;height:36px;border-radius:10px}

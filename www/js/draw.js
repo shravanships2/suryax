@@ -225,12 +225,19 @@
     A.change((p) => {
       const b = p.blocks.find((x) => x.id === id);
       if (!b) return;
+      const old = b.pts ? G.ccw(b.pts) : null;
+      // 6.11: the same walls drawn again (as many, each the same way round): each wall keeps its roof edge and its chajja,
+      // and what stands on the roof keeps its distances from its walls. Else the walls start afresh.
+      const same = old && old.length === n && pts.every((_, i) => { const a = G.edge(old, i).d, c = G.edge(pts, i).d; return a[0] * c[0] + a[1] * c[1] > 0.85; });
       b.pts = pts;
       const m = Object.fromEntries(Object.entries(b.m || {}).filter(([k]) => !/^e\d+$/.test(k)));
       tp.forEach((y, k) => { if (y) m['e' + k] = 1; });
       b.m = m;
-      if (b.par) { delete b.par.hs; delete b.par.ts; }
-      if (b.ch) delete b.ch.es;
+      if (same) { if ((RP.plan.KINDS[b.kind] || {}).room) RP.plan.followWalls(p, b.id, old); }
+      else {
+        if (b.par) { delete b.par.hs; delete b.par.ts; delete b.par.ks; delete b.par.secs; }
+        if (b.ch) delete b.ch.es;
+      }
     }, { keepPanels: false });
     s = null;
     A.state.mode = null;

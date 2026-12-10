@@ -11,7 +11,7 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.10.0** (10 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.11.0** (10 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
 to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
@@ -117,7 +117,17 @@ shed on posts or fixed to a wall and sloped, a shade over a duct, an air vent pi
 the accuracy on a tight mumty with one or two tanks. Proposed with 8 screens (`docs/settings-proposal.md`); **nothing
 built**; after his yes one build (6.11.0) with these settings and the 3D look of `look-proposal`, then the camera after his
 video. Found while trying it: the overhang of a table on a mumty at the house's edge is measured from the mumty (open
-point 142).
+point 142). His answers of 10 Dec (17:40): a civil block 15 to 20 mm from a tank ("then give warning till 0"); "almost
+100% accurate" for the team, the 300 mm tolerance for the customer; the door's swing shown only when asked or blocked; Clear
+the roof takes the electrical parts too ("don't work on electrical for now"); a parapet on the mumty, one or two courses of
+brick or any thickness, counted in the fit; tanks may stand under the panels; one plan or several plans on a lead,
+categorised, and plans without a lead; the pipe moved to any side, any gap or anywhere; "don't start workiing camera after
+this build". **6.11.0** is that build (section 4; section 5, "Build", "Roof edge", "Tank", "Tin shed", "Duct", "Start over",
+"Home"): the Build cards in sections (Outline and Roof edge rows first), the roof edge wall by wall (parapet, railing, none,
+sections taller or lower), a low parapet on the mumty, the roof finish, the tank's measured size, its air vent pipe and
+its clearances, the civil block 20 mm from a tank in Auto layout and a warning nearer, a tin shed on posts or fixed to a
+wall and sloped, the duct's shade, things keeping their distances from their walls, Start over, the plan name and Home by
+lead, the overhang measured from the house, and the 3D look of `look-proposal`.
 
 ## 1. What it is
 
@@ -193,9 +203,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (99)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (374 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 rest picture late arka
+node --test test/*.test.js      # engine tests (102)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (396 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 rest picture late arka
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
@@ -240,6 +250,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.11.0 | **His message of 10 Dec (17:40) on the proposal of 16:33**: **the Build cards in sections** (a building: **Outline** row with Edit corners and Redraw outline, **Roof edge** row with its words and a small drawing, then Length, Width, Height, House facing, Door, From wall, Chajja, **Roof finish**, Panels on it; actions Turn, Copy, Delete); **Roof edge** sheet (each wall Parapet, Railing or None, with its height; Parapet height in courses of brick, thickness; Railing height, base wall, steel bars or pipes; **Sections of another height**, taller or lower, 0 a gap); a parapet started on a **mumty** 200 high and 115 thick ("1,2 layers of bricks ... any thick"), counted in the fit; the **tank** card (Diameter and Height first, amber "typical: measure it"; **Air vent pipe** None or Beside the tank, 75 mm, 1,500, 100 from the tank, its size, height, gap, side by compass, top, **Place the pipe by a tap** anywhere; **Clearances** to the structure: civil block, steel over the lid, the pipe); the civil block keeps **20 mm** from a tank or pipe in Auto layout (App settings, Placing the panels), nearer by hand is a warning for the team down to 0 ("take it like 15-20mm gap from the tank.(then give warning till 0)"); a **tin shed** On posts or Fixed to a wall (Fix to the nearest wall), Tin, Polycarbonate or Bamboo, sloped 10° by default, its height at the wall below the wall's top if so; the **duct**'s **Shade over the duct** (None, Tin, Polycarbonate) on four posts; **things keep their distances from their walls** when an outline is typed, stretched, a corner moved or the same walls redrawn; **Start over** (the plan's menu: Redraw the house outline, Clear the roof, Clear the whole site; Undo brings it back; the Electrical layout's parts come off their walls too); the **mumty door's swing** shown only while its Door sheet is open or when something stands in its way, its check not in the customer's PDF; **Plan name** and **Home by lead** (a lead with one plan as that plan, several under the lead's code with New plan, Plans not linked to a lead apart; Make a copy names the copy Option N and keeps the customer); the **overhang** of a table on a mumty measured from the house's own walls (open point 142); the **3D look** of `look-proposal` (contact shade, plaster, terrace tiles, windows on the neighbours, the ground fading into the sky). The camera is not touched. |
 | 6.10.0 | **Build 1 of his message of 10 Dec (14:46)**: **Draw closes on corner 1** ("when im joinging or tapping on the first point after coming round it makes 5th wall it's not joining ... it won't go next coz the 5th wall does not have length"): a tap within 36 px of corner 1 (ringed in gold once two walls are drawn) closes the outline and never starts a wall; walls that come back to corner 1 (within 30 mm) close by themselves on Next, an arrow or Slanted, their last wall being the closing wall, with no wall of 0 mm after it; square walls that would close along wall 1 or along the last wall name the sides that differ ("Walls 1 and 3 differ by 100 mm, so the outline does not come back to corner 1. Check the lengths.") in place of a short fifth wall; a slanted last wall tapped on corner 1 with a length typed is the closing wall as measured; the closed outline is drawn and numbered as worked out; "Shape closed. Every wall is as typed." **The gate closes an opening** ("when we put front gate there is wall behind it"): the wall behind it dark, a lintel over it and a jamb each side (drawing only). **The door of the mumty** ("either we can rotate mumty or move it's gate which ever is easy ... show warning that if mumty door is clashing with our column or panel or pillar"): a cell **Door** on the mumty's card and its sheet (the wall, with the way it faces; From the corner, as one faces the door from the roof; Width; Opens: Out onto the roof or Into the mumty; Hinges: Left or Right); the door drawn there with its handle away from the hinges; while the mumty is picked the floor the door sweeps is drawn on the roof, green or red, with the leaf standing open; the **check** "The door of the mumty cannot open fully: ..." names a column of a table in the swing, a table whose lowest steel or glass over the swing is lower than the door (2,100) and 50, a thing on the roof, the parapet or the edge of the roof, the pillar of the lightning arrester. Without a door set, the door is where it was drawn before (`PL.doorOf`). |
 | 6.9.0 | **The Electrical layout, second build; nine worked examples** (his message of 10 Dec, 11:41: "build 6.9 okay do it by your assumptions you took and what will be better for the cables view", "create good examples and situations typical hard and simple medium ... in order of difficulties ... 3 examples in easy medium and tough situation or big"): **Inside view** (the Electrical tab, View: one storey of our house cut open 2,100 above its floor and seen from above, the walls with their thickness and dark cut tops, the floor, everything above taken away, the neighbours faint; the storeys G, G+1, ... to choose; a tap on a wall of the storey is on its inside face, so a part or a cable point goes inside there; off on any other tab); **Wall view** (a sheet: one face of one wall drawn to scale, square on, as the electrician stands before it: floors, parapet, gate, each part with its height above its floor and its distance from the end of the wall, each run of each cable with its length on that face, where a cable goes through the wall or over the parapet; Close up or Whole wall; the wall before and after, Outside or Inside; from the View row, a part's card and a cable's card); **a cable picked**: drawn bold, the others faint, its tag alone; **Show the route** frames its whole route (the house as glass when it goes inside); **length tags** on the view ("DC 13.7 m"), the same size on the screen at any distance, none on the flat plan; **cables on one path side by side** (each its own shift across its runs, every run still straight and square; runs on a roof or the ground sit on it); **down a duct** (a tap on a duct, then a wall inside below: down the duct to 300 under the ceiling of that floor, square along the ceiling, down the inside face); **the checks** (in To look at, and in the design PDF when the layout is in it): the inverter outside with more than an hour of direct sun between 11 am and 4 pm in April to June, a cable across a keep free area or a gate, a part on an outside face where a building stands against it; notes for the team: parts not placed, cables not laid or broken; a tap opens the part or the cable; **App settings, Electrical layout** (On new plans, Off by default; Cable to order: extra 10%, at each end 1,000 mm; Inverters); a **shot of the wiring** in the video when the layout is on, in the PDF and laid (`make` 5); the **message** says where the inverter hangs and the cable lengths; **How to use: nine worked examples in three levels** (Easy: a simple roof, 6 kW on one 5 kW set, two 3 kW sets joined; Medium: an L-shaped roof, a tight roof, over the mumty with longer columns; Tough and big: neighbours, a tree and a tower, 10 kW on two roofs, the full electrical layout), built in `engine/examples.js`. |
 | 6.8.0, build 121 | **The Electrical layout, laid by hand, first build** (his message of 9 Dec, 22:46: "first let me try and use this electrical tab"; the proposal of 18:49 and 19:14, `docs/outline-electrical-solution.md`, section 2): **optional on a plan** (the plan's menu, This plan, **Electrical layout**, Off by default; off: no tab, no page; what was laid is kept); a fifth tab **Electrical**: the parts (**Inverter** with its DCDB and ACDB beside it, **Meter board**, **Earthing pits** 1 to 3 for the structure, the inverter and the LA), each placed by a tap on a wall (outside or Inside face, 1,500 above the floor tapped) or on the ground; the **cables** the plan asks for (DC from each table to the DCDB, 2 runs; AC from the ACDB to the meter board; the structure's and the inverter's earthing; the LA's down conductor), each laid by taps: the app joins each tap to the one before along the building (on the structure, square across the roof round what stands on it, up the inside of the parapet, over it and down the outside, along a wall face and round its corners, across the ground), **Through the wall**, **Typed run**, **Flip**, **Undo point**, a tap on the end part or **Finish**; where it cannot join simply it says so and guesses nothing; each cable's route, the **cable to order** (route + 10% + 1 m each end, an assumption until his rule) and its way in words; **See-through** (the buildings as glass); a run behind a wall dashed; the **PDF page Electrical layout** (the house as glass with every part and cable, the key, each cable's way and lengths, the parts, the line that they are confirmed on site) before Notes and approval, when Included; page 2's Inverter Location and cable table from it unless typed; Arka's summary keys `inverter_location`, `dc_m`, `ac_m`, `earth_m`, `la_m`, `conduit_m`. The inverter of the size of the system: DC to AC up to 1.25 (`EQ.pick`). The tab bar holds five tabs. |
@@ -332,6 +343,17 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
 - The company's logo at the top (5.4: no app name; 5.5: the logo of App settings, Company, else the ST
   Green logo). List of plans (6.0: each with its lead code, and a tag when it is not in Arka); a tap opens
   a plan, its dots offer Make a copy and Delete (6.3.2: no Open there).
+- **Home by lead** (6.11; Bharat, 10 Dec 17:40: "for a lead we can have single plan that opens directly or we can make
+  mulitple plans for a lead categorized properly and we can have plans of a non lead"; `A.drawHome`): once any plan is on
+  a lead, Home lists **Plans by lead** (newest first): a lead with one plan shows that plan as before (a tap opens it); a
+  lead with several shows a head row "AG1042 · Ramesh Kumar", "3 plans", and **New plan** (with the Arka login: New plan
+  with the lead's details filled in, `RP.arka.newFor`), its plans under it, oldest first, each by its **Plan name**
+  (else "Plan 1", "Plan 2"); then **Plans not linked to a lead** (Link to lead on a plan's dots, as since 6.0). With no
+  plan on a lead, "Plans on this phone" as before. The **Plan name** (`plan.site.title`, optional) is typed in the
+  plan's Customer sheet ("Plan name (optional, for several plans of one customer)"), shown on Home and under the plan
+  menu's title, and goes to Arka in the summary (`title`), where the Open plan list of a lead names it. **Make a copy**
+  (the plan's menu and its dots on Home) keeps the customer's name and names the copy **Option N** (N: the plans of that
+  lead, or of that customer without a lead, plus one); before 6.11 it added "(copy)" to the customer's name.
 - **Home's menu** (6.3.2, `H.homeMenu` in `share.js`): its title is the person logged in ("Logged in with
   Arka · phone"), then three groups, each row saying what it does: **Plans** (Plans in Arka, Import a plan
   file), **Learn** (How to use, **Sample site**), **App settings**. Check this phone moved to App settings,
@@ -401,7 +423,77 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   that building over the pad (with "Same as the plan" when it has its own), and the Height pad comes back
   with the new height. A height typed in mm stays as typed. `A.floorH()`, `A.fhOf(b)` in `app.js`;
   the pad's `grid`, `link` and `valueOf` in `ui.js`.
-- **Parapet**: one height for all walls, or per wall, or none on a wall.
+- **Parapet**: one height for all walls, or per wall, or none on a wall. 6.11: on a building with an outline, the Roof edge
+  row and its sheet below; the old Parapet sheet stays for a balcony and a wall.
+- **The cards in sections** (6.11; Bharat, 10 Dec 16:33: "properly in their respective categories ... easily seeable ...
+  not hidden"; `buildingCard`, `tankCard`, `shedCard`, `ductCard` in `build.js`): as the table's card, full rows first,
+  then the cells two to a line, the actions at the end. A **building** (house, floor, part floor, room, mumty,
+  neighbour): **Outline** ("Rectangle · 4 walls · 96.0 m²", **Edit corners** "type a wall, move a corner" and **Redraw
+  outline** "wall by wall, from corner 1", the Shape and Draw chips of before), **Roof edge** (its words, "Parapet 900 ·
+  walls 1, 3, 4", "Railing 1,000 · wall 2", "Section 1,500 on wall 1", "No parapet"; a small drawing of the outline with
+  each wall by kind; **Edit walls ›**), Length, Width, Height, House facing (the house), Door (a mumty), From wall twice,
+  Chajja, **Roof finish** (our buildings: Terrace tiles, Terracotta tiles, Mosaic chips, Plain concrete; drawing only;
+  `b.finish`, a mumty plain by default), Panels on it; Turn, Copy, Delete. Other blocks keep their card, the chips now
+  **Edit corners** and **Redraw outline**.
+- **Roof edge** (6.11; Bharat, 10 Dec: "option for parapet to change it to railing one like first we do parapet normally
+  and then choose any wall or walls to convert it into railing"; `roofEdge`, `sectionSheet`): a sheet "Roof edge, house":
+  the outline from above, each wall drawn by its kind and numbered (FRONT under wall 1 of the house; key: Parapet,
+  Railing, Section, None); for **each wall** ("Wall 2 · faces E · 12,000 long") the chips **Parapet**, **Railing**,
+  **None** and its height (a parapet's height a link to its pad); **Parapet**: Height (chips "1 course of brick · 100",
+  "2 courses · 200", 300, 600, 900, 1,050 or typed) and Thickness (115, 150, 230, 250 or typed); **Railing**: Height,
+  from the roof (900, 1,000, 1,100, 1,200), Base wall under it (0, 100, 150, 230, 300), Type (Steel bars, Steel pipes);
+  **Sections of another height**: each "Wall 1, 300 from its corner, 2,300 long, 1,500 high", **Add a section** (a
+  sheet: the wall, From the corner, Length, Height: taller (a raised part by the stairs) or lower (a step down), 0 a gap
+  in the parapet; Remove this section); **No edge on any wall**. A parapet started on a **mumty** or a room is 200 high
+  and 115 thick (Bharat, 10 Dec 17:40: "parapet on the mumty too ... small 1,2 layers of bricks in height or maybe more
+  or they can be any thick if we are putting panels there we gotta take that too"); on the house and a floor, App
+  settings' 900 × 150. Kept as `b.par.ks` (a wall each, 'rail' or none), `b.par.rail` ({ h, base, type }),
+  `b.par.secs` ([{ i, at, len, h }]); Edit corners keeps them with their walls (a new corner splits a wall into two of
+  the same kind; a removed corner drops the sections of its two walls).
+- **Tank** (6.11; Bharat, 10 Dec: "air pipe beside the tank have that in tank settings with adjustments and placement
+  have default no pipe", 17:40: "we can move this pipe line on which side or anywhere or distance from tank and all"):
+  **Diameter** and **Height** first, amber with "typical: measure it" until typed (Litres fills the typical size of that
+  many litres and marks them typical again); **Air vent pipe**: **None** (the default) or **Beside the tank** (75 mm, its
+  top 1,500 above the roof, 100 from the tank, on the side nearest the edge of the roof with room: `PL.pipeSpot`); its
+  cells **Pipe** (50, 75, 110 or typed), **Height**, **Gap from the tank**, **Side** (eight compass points; the gap kept),
+  **Top** (Cowl, Bend, Open); **Place the pipe by a tap** (mode `pipe`: a tap on the roof puts it there, anywhere, beside
+  the tank or away from it; no handles meanwhile); **Clearances** when a table of ours stands on that roof near it: "Civil
+  block B2 of Table 1: 25 mm from the tank" (red under the setting), "Steel over the lid: 941 mm" (amber under 450, said
+  only: tanks may stand under the panels, his word of 17:40), "Civil block B1: 230 mm from the pipe", "Air vent pipe: 413
+  mm under the steel" (150 needed). Kept as `b.pipe` ({ dx, dy, d, h, top }). The pipe is drawn grey PVC with its cowl,
+  casts the thin shadow of a rod (as the LA's) and is named "Air vent pipe" in the shade over the year.
+- **Civil block to a tank or pipe** (6.11; Bharat, 10 Dec 17:40: "take it like 15-20mm gap from the tank.(then give
+  warning till 0)"): App settings, Placing the panels, 20 mm by default (`S.tankGap`); Auto layout and Add table keep it
+  (`fit.near`, `layout.js`); placed by hand nearer, the table still fits and the Check list warns, for the team only (not
+  in the design PDF): "Civil block B2 of Table 1 is 12 mm from the tank 1000 L; 20 mm is kept to cast it." A tank or
+  pipe is measured by its true circle (before 6.11 by its 24-sided outline).
+- **Tin shed** (6.11; Bharat, 10 Dec: "the teen can be individual or can be attached to wall of anything like wall or
+  mumty or roof wall like parapet ... could be lower than the height of that wall ... mostly at small angles"; `shedCard`):
+  **Type** On posts ("stands on its own") or **Fixed to a wall** ("posts on the open side": **Fix to the nearest wall**
+  turns it square to the nearest wall, the inside of the parapet or a wall of a mumty or room on that roof, its high side
+  against it, and says which); **Sheet** Tin (GI, corrugated), Polycarbonate (lets light in: 30% of the sun stopped),
+  Bamboo (tattar); **Height, high side** or **Height at the wall** ("200 below its top" when lower than the wall);
+  **Slope** (Flat, 5°, 10° the default of a new shed, 15°, 20°; the low side worked out); **Slopes toward** (a side, on
+  posts); Length (along the wall) and Width (Projection); **Posts** (4 on posts, 2 fixed to a wall, 75 square). A shed
+  made before 6.11 stays flat. Its shade is the sheet in four strips at their heights (`PL.sheetOf`); the posts take no
+  room (open point 147).
+- **Duct** (6.11; Bharat, 10 Dec: "we have teen shades on duct too"; `ductCard`): Opening, Width; **Shade over the duct**
+  None (the default), Tin or Polycarbonate, on four posts at the corners of the opening, with **Height** (1,000, its high
+  side above the roof), **Slope** (10°), **Slopes toward** (a wall of the duct), **Overhang** (150 past the opening);
+  **Cover on the opening** (Tattar, Tin sheet, Open: as before); Kerb. Kept as `b.shade`; a block of its own for the
+  shade (`W.extra`, kind `dshade`).
+- **Things keep their distances from their walls** (6.11, `PL.followWalls`): a wall's length typed, a wall stretched by
+  its dot, a corner moved, or the same walls drawn again (as many, each the same way round): what stands on that building
+  moves with the two walls it is measured from, with all that stands on it; a balcony, chajja or gate stays at its place
+  on its wall; the tables and an LA's pillar on it too. With other walls, things stay where they stand and what no longer
+  fits turns red, as since 6.5.
+- **Start over** (6.11; Bharat, 10 Dec: "if we wanna start over everything is gone"; `H.startOver`): the plan's menu,
+  This plan, **Start over** ("Redraw the house, clear the roof, or clear the whole site"): **Redraw the house outline**
+  (Draw on the house; things keep their distances when the same walls are drawn), **Clear the roof** (the house stays with
+  its floors, part floors, roof edge and what hangs on its walls; everything on its roofs goes, our tables, the LA), **Clear
+  the whole site** (every block and table goes; a house of 9,000 × 12,000 with the floors of the old one is put down and
+  picked). Each is one change: Undo brings it back. The customer, the lead and Project details stay; the parts of the
+  Electrical layout come off their walls (his "yes", not more on the Electrical layout: "don't work on electrical for now").
 - **Chajja** on any building: projection, thickness, drop below roof level, all walls or chosen walls.
 - **House facing**: on the house card, on the north arrow (tap it), on New plan. Compass or degrees.
 - **Draw**: an outline wall by wall. Pick a direction, enter the length. Slanted: tap where the wall ends.
@@ -486,7 +578,10 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   handle on the side away from the hinges. While the mumty is picked, the floor the door sweeps when it opens out (a
   quarter circle round the hinge, as wide as the door) is drawn on the roof, green when clear, red when something is in
   its way, with the leaf standing fully open over it, see-through, so a table it would hit cuts into it (`E.refresh`;
-  `SC.mark` draws an item's `leaf`). The **check** (warn, in the Check list and the PDF's design checks): "The door of the mumty
+  `SC.mark` draws an item's `leaf`). 6.11 (Bharat, 10 Dec 17:40: "don't show the opening of door thing in all of the pdf or
+  normally viewing only when we wanna check it ... and give warning if it is colliding otherwise don't show it by
+  default"): the swing shows only while the Door sheet is open (`st.doorOpen`) or while something stands in its way; the
+  check is in the Check list, not in the design PDF. The **check** (warn, in the Check list; 6.10 also in the PDF's design checks): "The door of the mumty
   cannot open fully: column B1 of Table 1 stands in its swing. Move the door (the mumty, Door) or what is in the way."
   (also: "Table 1 is 1,615 mm above the roof over its swing; the door is 2,100 mm high", "the tank stands in its
   swing", "the parapet of the house at wall 3 stops it", "it opens past the edge of the house", "the pillar of the
@@ -1265,6 +1360,40 @@ chosen, else App settings' make for the kWp, `EQ.pick` with DC to AC up to 1.25)
   overlaps; "over" needs exactly the 750 that `SO.raiseToFit` offers; the electrical one has 5 parts placed and 5
   cables laid with no check.
 
+### 6.11: the roof edge, the pipe, the sheets, walls followed, start over (`plan.js`, `solar.js`, `shade.js`)
+- **The roof edge** (`parOf`): `b.par = { h, t, hs, ts, ks, rail, secs }`; an edge `{ h (its highest part: for the steel
+  and the old readers), t, wall (the parapet's own height on that wall, 0 none), rail, base, type, secs }`; a railing's `h`
+  is the railing's (`railOf`: `RAIL` { h 1,000, base 150, type 'bars' }); `same` is false with a railing or a section.
+  `PL.parPieces(w, i)`: the wall in pieces along it, [{ s0, s1, h, solid, rail }] (a railing: solid to its base, the rest
+  bars); `PL.parAt(w, i, s0, s1)`: the highest piece over a stretch. In the fit (`checkKit`, step 4) a wall's height is
+  `parAt` over the stretch the steel crosses (a section lower than the parapet lets the steel pass lower there). In the
+  shade (`casters`) each piece is a prism: solid to `solid`, then the railing's band with `op` 0.22 (bars) or 0.12 (pipes);
+  the scene draws a railing with posts every 1,500, top and bottom rails, bars every 120 or two pipe rails.
+- **The pipe** (`pipeOf(w)`: `{ c, d, z0, z1, gap, ang, top }` from `b.pipe` { dx, dy (from the tank's middle), d, h, top
+  }; `PIPE` { d 75, h 1,500, gap 100, top 'cowl' }; `pipeSpot(W, w)`: eight sides, the one nearest the edge of the roof
+  with room and clear of other things, to a tenth of a mm): a virtual block in `W.extra` (id `<tank>~p`, kind `pipe`), a
+  rod in `W.rods` for the shade (as the LA's, its name "Air vent pipe"), a thing under the steel in the fit (150).
+- **The gap to a tank** (`checkKit`, step 2): a tank, a tank on a stand and the pipe by their true circles
+  (`circleGap`): a civil block on one fails ("... is on the tank"); nearer than `S.tankGap` (20) is `res.near` [{ leg,
+  word, w, label, d }] and the table still fits. `layout.js` places no table with a `near` (search and `fitsHere`);
+  `report.issues` warns of the nearest, `ref: { table, team: true }` (the PDF leaves `team` and `door` checks out).
+- **The overhang past the house** (`checkKit`, step 5): measured from the house's own outline (`housePoly`), the wall
+  named by the house's numbers, the largest outward stretch first (open point 142: before, from the mumty's outline).
+- **Sheets** (`sheetOf(w)`: { hi, lo, tan, e (the low side), D (across, square to it), z(q), strips (4 bands with z0 and
+  z1, 1 when flat), posts ([x, y, z]: all corners on posts; fixed to a wall only those on the open half), op, slope, low,
+  form, sheet }; `SHEETS` { tin op 1, poly op 0.3, bamboo op 1 }; `makeBlock` gives a new shed form 'posts', tin, 10°, low
+  side 0). The shade: each strip a prism from its z0 − 50 to z1, with `op` under 1. The duct's shade (`DSHADE` { sheet
+  'tin', h 1,000, slope 10, low 2, over 150 }): `W.extra` id `<duct>~s`, kind `dshade`, its outline the opening grown by
+  `over`, posts at the corners of the opening.
+- **Walls followed** (`followWalls(p, id, oldPts)`, same number of walls only): for each block on `id`, its two walls
+  (the nearest it stands in front of, then the nearest not parallel to it), the move that keeps both distances (n1 · t =
+  the change of that wall's line), applied to it and all on it (`moveBy`); a block on a wall (`att`) keeps its place along
+  its wall (`wallOf`, `wallPts`); tables on `id` and an LA pillar on it move as the blocks do.
+- **Start over** (`clearPlan(p, 'roof' | 'site')`): 'roof' keeps the house (the first `house` with no `on`) and the floors,
+  part floors and blocks on its walls under it, drops every other block on it and its tables; 'site' drops all blocks and
+  tables; both drop `p.la` (the default LA comes back with a table), put the Electrical layout's parts back to not placed
+  (`RP.elec.make()`, keeping on and show), Auto layout, no sets picked by hand.
+
 ## 7. The design document (`www/js/doc.js`)
 
 Modelled on SolarSquare's 3D design document in what it shows, in our own design. A4 upright, 11 pages
@@ -1305,7 +1434,8 @@ after it); 6.8: 13 (12) with the Electrical layout:
    site before installation."** (Bharat, 8 Dec: "say that these measurements can have error margin upto
    300 or 400mm"; the number is App settings, Design PDF, Measurement tolerance; Not printed leaves the
    line out; `marks.tolerance`). Existing panels on our roof are drawn dashed and listed ("Existing panels",
-   their size and high edge, their walls).
+   their size and high edge, their walls). 6.11: the roof edge in words (`edgeText`): "Parapet 900 high on walls 1, 3,
+   4; railing 1,000 high on wall 2 (mm). Parts of another height: wall 1, 1,500 high for 2,300 from 300 along it."
 6. **Shadow objects** (3D, plan, table: height above our roof, gap, side). 6.3.1: only what rises above our
    roof is lettered and listed; anything lower is drawn plain and named in one line under the table.
 7. **Structure layout plan** (SolarSquare's "TSM view": columns named, column spacing, distance to two
@@ -1522,7 +1652,18 @@ out the last wall.", "Shape closed. Every wall is as typed.", "Walls 1 and 3 dif
 back to corner 1. Check the lengths.", Door, "Door of the mumty", "Wall, and the way it faces", "Wall 1 · S", From the
 corner, Width, Opens, Out onto the roof, Into the mumty, "Hinges, as you face the door from the roof", Left, Right, "The door
 opens clear of everything on the roof.", "The door of the mumty cannot open fully: ...", "stands in its swing", "Move the
-door (the mumty, Door) or what is in the way."; not gate (for the mumty's door), swing area, door clash.
+door (the mumty, Door) or what is in the way."; not gate (for the mumty's door), swing area, door clash. 6.11: Outline,
+Edit corners, Redraw outline, "Rectangle · 4 walls · 96.0 m²", Roof edge, Edit walls, "Roof edge, house", Parapet, Railing,
+None, "faces E", "1 course of brick · 100", "2 courses · 200", Thickness, "Height, from the roof", Base wall under it, Steel
+bars, Steel pipes, Sections of another height, Add a section, "Section of the roof edge", Remove this section, No edge on
+any wall, FRONT, Roof finish, Terrace tiles, Terracotta tiles, Mosaic chips, Plain concrete, Diameter, "typical: measure
+it", Air vent pipe, Beside the tank, Pipe, Gap from the tank, Side, Top, Cowl, Bend, Open, Place the pipe by a tap,
+Clearances, "Steel over the lid", "Civil block to a tank or pipe", Type, On posts, Fixed to a wall, "posts on the open side",
+Fix to the nearest wall, Sheet, Tin, Polycarbonate, Bamboo, "Height at the wall", "Height, high side", Slope, Slopes toward,
+Projection, Posts, Shade over the duct, Overhang, Cover on the opening, Start over, Redraw the house outline, Clear the roof,
+Clear the whole site, Plans by lead, Plans not linked to a lead, "3 plans", New plan, Plan name, "Option 2", "Another option
+for the same customer"; not raised part (a section can be lower), air pipe, vent, roof boundary, Shape and Draw (the chips),
+"(copy)" in a customer's name, standalone plan.
 
 ## 10. Decisions
 
@@ -1612,6 +1753,7 @@ door (the mumty, Door) or what is in the way."; not gate (for the mumty's door),
 | 10 Dec, 11:41 | "okay build 6.9 okay do it by your assumptions you took and what will be better for the cables view": 6.9.0 built on Claude's assumptions of the paper (2.11) and open points 125 to 128, the cables view as Claude judged best (Inside view, Wall view, a cable picked bold, Show the route, tags, side by side). "can we have this system where we have windows app with this shadow and measurements plus the electrical thing and the system is like our plans are saved on cloud so this guy can make the whole system on phone then if he wanna go ahead with wirings he can see that plan in the windows app and can continue from right there ( this is what im thinking for future not now )": answered yes, later, not built (section 12). "create good examples and situations typical hard and simple medium situattions that we can tackle or how flexible and good this app is show that in the how to use in order of difficulties have these plans. and also up the example one too and have like 3 examples in easy medium and tough situation or big": nine examples in three levels, the five of 5.2 kept (Claude's reading of "up the example one too": update the examples), four new (section 5, "How to use"). The sample site (Home, Sample site) is unchanged: many checks rest on it. |
 | 10 Dec, 14:46 | Three things in order, "don't touch anything else", "don't go for the electrical section": (1) "is there anything we can learn from unreal or something on the 3d models of house of floor or roof propose me that solution too": proposed with pictures (now and proposed, the roof finishes), nothing merged (section 12); (2) build 1: the drawing ("when im joinging or tapping on the first point after coming round it makes 5th wall it's not joining ... fix it or we need more robust soution"), "when we put front gate there is wall behind it", the mumty door ("either we can rotate mumty or move it's gate which ever is easy for you ... show warning that if mumty door is clashing with our column or panel or pillar"): built as 6.10.0 (Claude's choices: the door moved, not the mumty turned; it opens out onto the roof by default; the gate's wall read as an opening into the house, a parking or porch); (3) build 2: the camera as in his video ("i wanted to move it it zoom and we can move the place where it zooms that axis but i can loo upwards while zooming"): waits for the video, which did not arrive. |
 | 10 Dec, 16:33 | "first propse me this don't build it yet": redraw "the mumty or house if we draw it once", "start over everything is gone", and redraw with things placed on the roof kept, "without making it complicated and use proper terms not ai slop terms"; options "in their respective categories ... easily seeable ... not hidden"; "im very satisfied with solar system setting and the tables setting ... don't interfere with that"; a parapet turned into a railing on chosen walls; a tin shed "individual or ... attached to wall of anything ... could be lower than the height of that wall", "mostly at small angles"; a tin shade on a duct; "a air pipe beside the tank ... by default no pipe"; a Wall inside the parapet; "is it right now ???" for tight mumties with one or two tanks. Order: the proposal; after his yes one build with these settings and the 3D look ("save the roof 3d blocks texture thing we will build it with these settings"); then the camera "after i upload the video and tell you to do so". Proposed on 10 Dec (`docs/settings-proposal.md`, 8 screens); his answers awaited. |
+| 10 Dec, 17:40 | His answers to the proposal of 16:33, and "yes go ahead with this build now don't start workiing camera after this build and list the main things we are building in this build": "take it like 15-20mm gap from the tank.(then give warning till 0)": 20 mm (the upper end, Claude's reading) kept by Auto layout, nearer by hand a warning down to 0, a setting. "i want the mesasurement and tightness of this app to be real accurate ... almost 100% accurate with like less to less error margin for us but for clients we will say 300mm error margin": the engine stays to the mm, the customer's PDF keeps the tolerance line of ±300; the team's checks (the gap to a tank, the door) stay out of the customer's PDF. "don't show the opening of door thing in all of the pdf or normally viewing only when we wanna check it ... and give warning if it is colliding otherwise don't show it by default": the swing only with the Door sheet open or when blocked. "Should Clear the roof also remove the electrical parts on the walls? yes but don't work on electrical for now". He asked what "raised parts only taller than the parapet, or lower too" meant (answered: a stretch of the parapet at another height; built as sections, taller or lower). "we can have parapet on the mumty too like on the chajja can be on all side with small 1,2 layers of bricks in height or maybe more or they can be any thick if we are putting panels there we gotta take that too": per wall on any building, brick courses, any thickness, in the fit. "tanks can be under the panels in case": the steel over a tank's lid is said, not refused. "for railings that example was bad it was on the side of neighbour and with no space who put railings like that": no railing beside a neighbour in examples. "for a lead we can have single plan that opens directly or we can make mulitple plans for a lead categorized properly and we can have plans of a non lead who is not a lead and we can also connect that standalone plan to a lead too use proper tems also professional": Home by lead, Plan name, Option N on a copy. "we can move this pipe line on which side or anywhere or distance from tank and all": Side, Gap, Place the pipe by a tap. Built as 6.11.0. |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -2166,21 +2308,47 @@ door (the mumty, Door) or what is in the way."; not gate (for the mumty's door),
     that building, not from the house** (`checkKit`, step 5: the distance to the nearest edge of `poly`, the surface's
     own outline). A mumty 3,600 × 3,200 flush with the back and side parapet of a 9,000 × 12,000 house, the 3 kW set
     facing south: "panels overhang the house by 685 mm at wall 2" (to the mumty's corner, the mumty's wall number);
-    the glass passes wall 3 of the house by 535 mm. Page 2 of the PDF says the same. To fix in 6.11 (the house's own
-    walls and numbers).
+    the glass passes wall 3 of the house by 535 mm. Page 2 of the PDF says the same. Fixed in 6.11: "panels overhang the
+    house by 535 mm at wall 3" (an engine test).
 143. (10 Dec, proposal) The numbers of `docs/settings-proposal.md`, section 9, are Claude's until he answers: railing
     1,000 on a base wall of 150; shed slope 10°; duct shade 1,000 high, 150 past the opening; vent pipe 75 mm, top
-    1,500 above the roof, 100 from the tank; civil block to a tank or pipe 150; steel over a tank's lid 450.
+    1,500 above the roof, 100 from the tank; civil block to a tank or pipe 150; steel over a tank's lid 450. 6.11: the
+    gap to a tank is his (15 to 20 mm: 20 taken); the others are built as proposed and still Claude's.
+144. (6.11) The civil block to a tank or pipe: 20 mm, the upper end of his "15-20mm" (a block needs its shuttering;
+    15 if he says so, App settings). It is kept by Auto layout and Add table; by hand nearer the table still fits and the
+    Check list warns, for the team only. The steel over a tank's lid (450 for the lid to open) and the pipe under the steel
+    are said on the tank's card, not refused: "tanks can be under the panels in case".
+145. (6.11) A parapet started on a mumty or a room: 200 high (two courses of about 100) and 115 thick (half a brick):
+    Claude's numbers for "small 1,2 layers of bricks". A course is taken as 100 with its mortar (a modular brick of 90 and
+    10 of mortar; an old brick of 70 makes 80). Typed values are kept.
+146. (6.11) The railing: bars every 120, posts every 1,500, 40 square posts, its shade 22% of the sun (bars) or 12% (two
+    pipe rails); a section's height is its top above the roof (a section at 0 leaves a gap). Claude's numbers.
+147. (6.11) A shed's posts take no room on the roof (sheets are soft since 6.5) and stop no sun; a polycarbonate sheet
+    stops 30% of the sun, bamboo all of it (a tattar of bamboo strips: an assumption, some let light through). A shed
+    fixed to a wall is put square to the nearest wall by Fix to the nearest wall; held and slid it moves freely (it does
+    not run along the walls as a balcony does); Fix to the nearest wall puts it back on a wall.
+148. (6.11) The air vent pipe: 75 mm PVC, its top 1,500 above the roof, 100 from the tank, a cowl (Claude's numbers);
+    its shade is a rod's (as the LA's), counted in the units and named in the year; it stands on the roof of its tank
+    even when tapped onto another roof.
+149. (6.11) Things keep their distances from their walls only when the outline keeps its number of walls (and, redrawn,
+    each wall the same way round, within about 30°). The two walls a thing follows are the ones its card measures it from.
+150. (6.11) Home by lead: plans group by the lead's id (or its code); a lead's plans are numbered "Plan 1, 2" (oldest
+    first) when they have no name; Make a copy names it Option N (N counts the plans of that lead, or of that customer
+    without a lead, on this phone). Plans in Arka of the same lead on another phone are not counted.
+151. (6.11) The 3D look of `look-proposal` is built as it was tried (contact shade, plaster, terrace tiles grey, windows
+    on the neighbours, the ground fading into the sky); the roof finish is a choice on our buildings' cards; windows on our
+    house are not drawn (his choice of 10 Dec is still asked: by the app or placed by hand).
 
 ## 12. Not built yet, in the order planned
 
-**Next: his answer on the settings proposal of 10 Dec (16:33)** (`docs/settings-proposal.md`; the screens
-`suryax-settings-proposal-1.png` and `-2.png` sent on 10 Dec): the four questions of its section 10. Then **6.11.0**:
-the Outline and Roof edge rows, Redraw outline with things keeping their distances, Start over, railings and raised
-parts, the shed, the duct's shade, the tank's air vent pipe, measured size and clearances, the overhang fix (open point
-142), and the 3D look of `look-proposal` merged with the roof finish on the house card. Then the camera, after his video.
+**Next: his test of 6.11.0 on the phone** (section 4; section 5, "The cards in sections", "Roof edge", "Tank", "Tin shed",
+"Duct", "Start over", "Home by lead"): the house and mumty cards; a railing on one wall and a section; a parapet on the
+mumty and a table on it; the tank's pipe on a side and by a tap; a table placed near a tank (20 mm); a shed fixed to a wall;
+the duct's shade; a wall's length typed with things on the roof; Start over and Undo; two plans on one lead on Home;
+the 3D look. To tell: open points 144 to 151. Then **the camera**, only when he sends his video and says so ("don't start
+workiing camera after this build").
 
-**Next: his test of 6.10.0 on the phone** (section 4, section 5 "Draw", "Gate", "Mumty door"): draw an outline and tap
+**And: his test of 6.10.0 on the phone** (section 4, section 5 "Draw", "Gate", "Mumty door"): draw an outline and tap
 corner 1; four walls round and Next; a gate seen from the street; the mumty's Door sheet, a door moved to each wall, the
 swing on the roof, the check with a table moved close. Then **build 2, the camera**, from his video ("i wanted to move it
 it zoom and we can move the place where it zooms that axis but i can loo upwards while zooming"): the video did not
@@ -2552,3 +2720,12 @@ SuryaX folder in 6.2. Nothing of that plan is left.
   corner against the tap's view coordinates), so it holds at any zoom.
 - (6.10) `SF.walk` may return fewer walls than were drawn plus one (`back`, a dropped tap): the closed tray, `setLen` and
   `typeWall` count the walls of the result (`nWalls()` in `draw.js`), not `s.walls.length + 1`.
+- (6.11) The handles of a picked block take the taps over them (`down` ignores a pointer on a button): in mode `pipe` no
+  handles are drawn, or a tap meant for the roof lands on the tank's move handle and nothing happens.
+- (6.11) `pipeOf` keeps the gap to a tenth of a mm and `pipeSpot` gives the offsets so: rounded offsets made "101 from
+  the tank" of a typed 100.
+- (6.11) `parOf`'s edge `h` is the highest part of the wall (a section, a railing); the parapet's own height is `wall`.
+  Readers of 6.10 and before read `h`: the steel stays clear of the highest part, the shade and the drawing go by
+  `parPieces`.
+- (6.11) `PL.followWalls` runs inside `A.change` with the plan being changed (`setBlock` gives `(b, p)`): calling it on
+  `A.state.plan` instead would change the plan behind Undo's back.

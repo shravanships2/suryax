@@ -64,7 +64,13 @@
         for (const s of t.parts) out.push(Object.assign(prism(G.rect(w.c[0], w.c[1], s.w, s.w, 0), w.z0 + s.z0, w.z0 + s.z1, w.id), s.op < 1 ? { op: s.op } : {}));
         continue;
       }
-      if (w.shape === 'sheet') { out.push(prism(w.poly, w.z1 - 60, w.z1 + up, w.id)); continue; }
+      // 6.11: the pipe of a tank is a rod (W.rods); a sheet roof by its slope, in strips, stopping the share its sheet stops
+      if (w.kind === 'pipe') continue;
+      if (w.shape === 'sheet') {
+        const sh = RP.plan.sheetOf(w);
+        for (const st of sh.strips) out.push(Object.assign(prism(st.poly, st.z0 - 50, st.z1 + up, w.id), sh.op < 1 ? { op: sh.op } : {}));
+        continue;
+      }
       const poly = w.round ? G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 16) : w.poly;
       out.push(prism(poly, w.z0, w.z1 + (w.par ? 0 : up), w.id));
       // 6.3: the steel legs a hoarding stands on
@@ -72,7 +78,20 @@
       if (w.par) {
         const p = w.poly, q = w.inner, n = p.length;
         if (q && q.length === n)
-          for (let i = 0; i < n; i++) { const pe = w.par.edges ? w.par.edges[i] : w.par; if (pe.h > 0) out.push(prism(G.ccw([p[i], p[(i + 1) % n], q[(i + 1) % n], q[i]]), w.z1, w.z1 + pe.h + up, w.id)); }
+          for (let i = 0; i < n; i++) {
+            const pe = w.par.edges ? w.par.edges[i] : w.par;
+            if (!(pe.h > 0)) continue;
+            if (!pe.rail && !pe.secs) { out.push(prism(G.ccw([p[i], p[(i + 1) % n], q[(i + 1) % n], q[i]]), w.z1, w.z1 + pe.h + up, w.id)); continue; }
+            // 6.11: a railing (solid to its base wall, its bars a thin net above) and sections of another height
+            const e = G.edge(p, i), t = pe.t, L = e.len;
+            for (const pc of RP.plan.parPieces(w, i)) {
+              const a = pc.s0 < 1 ? p[i] : [e.a[0] + e.d[0] * pc.s0, e.a[1] + e.d[1] * pc.s0], b = pc.s1 > L - 1 ? p[(i + 1) % n] : [e.a[0] + e.d[0] * pc.s1, e.a[1] + e.d[1] * pc.s1];
+              const ai = pc.s0 < 1 ? q[i] : [a[0] - e.n[0] * t, a[1] - e.n[1] * t], bi = pc.s1 > L - 1 ? q[(i + 1) % n] : [b[0] - e.n[0] * t, b[1] - e.n[1] * t];
+              const poly = G.ccw([a, b, bi, ai]);
+              if (pc.solid > 0) out.push(prism(poly, w.z1, w.z1 + pc.solid + (pc.rail ? 0 : up), w.id));
+              if (pc.rail && pc.h > pc.solid) out.push(Object.assign(prism(poly, w.z1 + pc.solid, w.z1 + pc.h + up, w.id), { op: pe.type === 'pipes' ? 0.12 : 0.22 }));
+            }
+          }
       }
     }
     for (const g of tables || []) {

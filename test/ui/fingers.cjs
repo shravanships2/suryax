@@ -301,14 +301,14 @@ async function kit(T) {
   const ids = await p.evaluate(() => { const W = RP.app.state.res.W; return { house: W.house.id, mumty: W.list.find((w) => w.kind === 'mumty' && w.own).id }; });
   await p.evaluate((id) => { RP.app.state.tab = 'build'; RP.app.select({ kind: 'block', id }); }, ids.house);
   ok('the house card says which way the house faces', await cell('House facing').count() === 1);
-  await cell('Parapet').click(); await wait(400);
-  await p.locator('.sheet .kv', { hasText: 'Wall 1 ·' }).click(); await wait(400);
-  await p.locator('.kp-pre .chip', { hasText: 'No parapet' }).click(); await wait(600);
+  // 6.11: the Roof edge row and its sheet, wall by wall
+  await p.locator('.cd[data-row="edge"]').click(); await wait(400);
+  await p.locator('.sheet.in .chips[data-wall="0"] .chip[data-edge="none"]').click(); await wait(600);
   let par = await p.evaluate((id) => RP.app.block(id).par.edges.map((e) => e.h), ids.house);
   ok('wall 1 has no parapet, the others keep theirs', par[0] === 0 && par[1] === 900 && par.length === 4, par);
-  // 6.3.1: the Parapet sheet is still open, wall 1 shown as None: wall 2 is set from it straight away
-  ok('the Parapet sheet stays open, wall 1 shown with none', await p.evaluate(() => /Wall 1 ·.*None/.test([...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).join('|'))));
-  await p.locator('.sheet.in .kv', { hasText: 'Wall 2 ·' }).click(); await wait(400);
+  // the Roof edge sheet is still open, wall 1 shown with none: wall 2 is set from it straight away
+  ok('the Roof edge sheet stays open, wall 1 shown with none', await p.evaluate(() => { const c = document.querySelector('.sheet.in .chips[data-wall="0"] .chip.on'); return !!c && c.dataset.edge === 'none'; }));
+  await p.locator('.sheet.in .lbl.edgel .lk').first().click(); await wait(400);
   await T.press(['1', '5', '0', '0']);
   par = await p.evaluate((id) => RP.app.block(id).par.edges.map((e) => e.h), ids.house);
   ok('wall 2 is 1,500 high', par[1] === 1500 && par[2] === 900, par);
@@ -325,7 +325,7 @@ async function kit(T) {
   ok('on wall 1 only: one slab', ex === 1, ex);
   if (await p.locator('.sheet .cb').count()) { await p.locator('.sheet .cb').first().click(); await wait(300); }
   // Draw: the mumty again, wall by wall
-  await p.locator('.acts2 .chip', { hasText: 'Draw' }).click(); await wait(1300);
+  await p.locator('[data-pick="redraw"], .acts2 .chip[data-act="redraw"]').first().click(); await wait(1300);
   ok('Draw is on', (await st()).mode === 'draw');
   const key = async (t) => { await p.locator('.dw-pad .dk', { hasText: new RegExp('^' + t + '$') }).first().click(); await wait(60); };
   const before2 = await p.evaluate((id) => RP.app.block(id).b.pts[0], ids.mumty);
@@ -337,9 +337,10 @@ async function kit(T) {
   let pts = await p.evaluate((id) => RP.app.block(id).b.pts, ids.mumty);
   const sides = pts.map((q, i) => Math.round(Math.hypot(pts[(i + 1) % pts.length][0] - q[0], pts[(i + 1) % pts.length][1] - q[1])));
   ok('three walls drawn, the fourth worked out: 3,400 by 1,450', pts.length === 4 && sides.join() === '3400,1450,3400,1450' && pts[0][0] === before2[0] && pts[0][1] === before2[1], [pts, sides]);
-  ok('Draw is over and the chajja is all round again', (await st()).mode == null && (await p.evaluate(() => RP.app.state.res.W.extra.length)) === 4);
+  // 6.11: the same four walls drawn again, each the same way round: each wall keeps its chajja (on wall 1 only)
+  ok('Draw is over and the chajja stays on wall 1, the same walls drawn again', (await st()).mode == null && (await p.evaluate(() => RP.app.state.res.W.extra.filter((x) => x.kind === 'chajja').length)) === 1);
   // a slip of the pad is asked about; a slanted last wall is taken when it is said to be one
-  await p.locator('.acts2 .chip', { hasText: 'Draw' }).click(); await wait(1300);
+  await p.locator('[data-pick="redraw"], .acts2 .chip[data-act="redraw"]').first().click(); await wait(1300);
   await key('→'); for (const d of '3400') await key(d);
   await key('↑'); for (const d of '1450') await key(d);
   await key('←'); for (const d of '2400') await key(d);
@@ -352,7 +353,7 @@ async function kit(T) {
   const last = Math.round(Math.hypot(pts[0][0] - pts[3][0], pts[0][1] - pts[3][1]));
   ok('a trapezium: the slanted wall comes to 1,761', pts.length === 4 && last === 1761, [pts, last]);
   // a slanted wall by a tap on the view, then its length
-  await p.locator('.acts2 .chip', { hasText: 'Draw' }).click(); await wait(1300);
+  await p.locator('[data-pick="redraw"], .acts2 .chip[data-act="redraw"]').first().click(); await wait(1300);
   await key('→'); for (const d of '3000') await key(d);
   await key('Slanted'); 
   const o = await p.evaluate((id) => { const b = RP.app.block(id).b.pts, e = RP.geo.edge(b, 0); return { o: b[0], d: e.d, z: RP.app.block(id).z0 }; }, ids.mumty);
@@ -1104,15 +1105,15 @@ async function build631(T) {
   const sheets = () => p.evaluate(() => [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent));
   const house = await p.evaluate(() => RP.app.state.res.W.house.id);
   await p.evaluate((id) => RP.app.select({ kind: 'block', id }), house); await wait(500);
-  // Parapet, All walls, a new height: back on the Parapet sheet with it, then Back to the house card
-  await T.cell('Parapet').click(); await wait(500);
-  await p.locator('.sheet.in .kv', { hasText: 'All walls' }).first().click(); await wait(500);
+  // Roof edge, the parapet's height: back on the Roof edge sheet with it, then Back to the house card
+  await p.locator('.cd[data-row="edge"]').click(); await wait(500);
+  await p.locator('.sheet.in .kv[data-kv="parh"]').click(); await wait(500);
   await T.press(['1', '0', '0', '0']); await wait(300);
-  const s1 = await sheets(), v1 = await p.evaluate(() => { const b = [...document.querySelectorAll('.sheet.in .kv')].find((x) => /All walls/.test(x.textContent)); return b ? b.textContent : ''; });
-  ok('a height typed from the Parapet sheet comes back to the Parapet sheet, with the new height', s1.length === 1 && /^Parapet/.test(s1[0]) && /1,000/.test(v1), [s1, v1]);
-  await p.locator('.sheet.in .kv', { hasText: 'Thickness' }).first().click(); await wait(500);
+  const s1 = await sheets(), v1 = await p.evaluate(() => { const b = document.querySelector('.sheet.in .kv[data-kv="parh"]'); return b ? b.textContent : ''; });
+  ok('a height typed from the Roof edge sheet comes back to the Roof edge sheet, with the new height', s1.length === 1 && /^Roof edge/.test(s1[0]) && /1,000/.test(v1), [s1, v1]);
+  await p.locator('.sheet.in .kv[data-kv="part"]').click(); await wait(500);
   await p.evaluate(() => RoofApp.back()); await wait(400);
-  ok('Back from its number pad comes back to the Parapet sheet too', (await sheets()).join() === 'Parapet, house', await sheets());
+  ok('Back from its number pad comes back to the Roof edge sheet too', (await sheets()).join() === 'Roof edge, house', await sheets());
   await p.evaluate(() => RoofApp.back()); await wait(400);
   const s2 = await st();
   ok('and Back from the sheet comes back to the house card, still picked', !(await sheets()).length && s2.sel && s2.sel.id === house && await p.evaluate(() => /Length/.test(document.getElementById('tray').textContent)), [await sheets(), s2.sel]);
@@ -1301,7 +1302,7 @@ async function build610(T) {
   const tray = () => p.evaluate(() => { const t = document.querySelector('#tray'); return { say: (t.querySelector('.nt') || {}).textContent || '', walls: [...t.querySelectorAll('.row .chip')].filter((c) => /^Wall/.test(c.textContent)).length }; });
   // three walls, then a tap on corner 1 (ringed in gold): closed, four walls
   await pickM();
-  await p.locator('.acts2 .chip', { hasText: 'Draw' }).click(); await wait(1200);
+  await p.locator('[data-pick="redraw"], .acts2 .chip[data-act="redraw"]').first().click(); await wait(1200);
   await key('→'); for (const d of '3000') await key(d); await key('Next');
   await key('↑'); for (const d of '2900') await key(d); await key('Next');
   await key('←'); for (const d of '3000') await key(d);
@@ -1314,7 +1315,7 @@ async function build610(T) {
   ok('the mumty saved with four corners', pts.length === 4, pts);
   // four walls round: the last Next closes it by itself
   await pickM();
-  await p.locator('.acts2 .chip', { hasText: 'Draw' }).click(); await wait(1200);
+  await p.locator('[data-pick="redraw"], .acts2 .chip[data-act="redraw"]').first().click(); await wait(1200);
   for (const [k, n] of [['→', '3000'], ['↑', '2900'], ['←', '3000'], ['↓', '2900']]) { await key(k); for (const d of n) await key(d); await key('Next'); }
   await wait(400);
   tr = await tray();
@@ -1348,6 +1349,101 @@ async function build610(T) {
   await p.evaluate(() => { RP.app.select(null); RP.build.add('gate2'); }); await calm();
   const dark = await p.evaluate(() => { let k = 0; RP.scene.three.scene.traverse((x) => { if (x.isMesh && x.material && x.material.color && x.material.color.getHexString() === '3a342e') k++; }); return k; });
   ok('a gate closes an opening in the wall: dark behind its bars', dark === 1, dark);
+}
+
+/* 6.11 (his message of 10 Dec, 17:40): the Build cards in sections, the roof edge wall by wall, a parapet on the
+   mumty, the tank's pipe and measured size, the duct's shade, a shed fixed to a wall, the door's swing only when
+   asked or blocked, Start over, the plans by lead on Home. */
+async function build611(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
+  await T.open('demo=1&tab=build'); await calm();
+  const ids = await p.evaluate(() => { const W = RP.app.state.res.W; return { house: W.house.id, mumty: W.list.find((w) => w.kind === 'mumty' && w.own).id, tank: W.list.find((w) => w.kind === 'tank' && w.own).id, duct: W.list.find((w) => w.shape === 'hole').id }; });
+  const pick = async (id) => { await p.evaluate((x) => { RP.app.setTab('build'); RP.app.select({ kind: 'block', id: x }); }, id); await wait(600); };
+  const rows = () => p.evaluate(() => [...document.querySelectorAll('.cards > .cd')].map((c) => (c.dataset.row || (c.querySelector('small') || {}).textContent || '')));
+  // the house card: the outline and the roof edge first, the sizes after
+  await pick(ids.house);
+  let r = await rows();
+  ok('the house card: Outline, then Roof edge, then Length and Width', r[0] === 'outline' && r[1] === 'edge' && r[2] === 'Length' && r[3] === 'Width', r);
+  ok('Edit corners and Redraw outline in sight, not in the action row', await p.locator('.cd[data-row="outline"] [data-pick="corners"]').count() === 1 && await p.locator('.cd[data-row="outline"] [data-pick="redraw"]').count() === 1 && await p.locator('.acts2 .chip', { hasText: 'Redraw' }).count() === 0);
+  ok('the house card has Roof finish', await p.locator('.cards .cd', { hasText: 'Roof finish' }).count() === 1);
+  // the roof edge: wall 2 a railing, a section on wall 1
+  await p.locator('.cd[data-row="edge"]').click(); await wait(500);
+  await p.locator('.sheet.in .chips[data-wall="1"] .chip[data-edge="rail"]').click(); await calm();
+  let par = await p.evaluate((id) => { const w = RP.app.block(id); return { ks: w.b.par.ks, e: w.par.edges.map((e) => (e.rail ? 'rail ' + e.h : e.wall)) }; }, ids.house);
+  ok('wall 2 is a railing of 1,000; the other walls keep their parapet of 900', par.e.join() === '900,rail 1000,900,900', par);
+  await p.locator('.sheet.in [data-act="addsec"]').click(); await calm();
+  par = await p.evaluate((id) => RP.app.block(id).b.par.secs, ids.house);
+  ok('Add a section: a stretch of wall 1, 1,500 high', par && par.length === 1 && par[0].i === 0 && par[0].h === 1500, par);
+  ok('the section sheet over the Roof edge sheet', (await p.evaluate(() => [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent))).join() === 'Roof edge, house,Section of the roof edge');
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  const words = await p.locator('.cd[data-row="edge"]').innerText();
+  ok('the Roof edge row in words', /Parapet 900 · walls 1, 3, 4/.test(words) && /Railing 1,000 · wall 2/.test(words) && /Section 1,500 on wall 1/.test(words), words);
+  // a parapet on the mumty: two courses of brick, half a brick thick
+  await pick(ids.mumty);
+  ok('the mumty: no parapet yet, its door not drawn while it is only picked', /No parapet/.test(await p.locator('.cd[data-row="edge"]').innerText()) && await p.evaluate(() => { let k = 0; RP.scene.three.scene.traverse((x) => { if (x.isMesh && x.renderOrder === 4) k++; }); return k; }) === 0);
+  await p.locator('.cd[data-row="edge"]').click(); await wait(500);
+  for (const i of [0, 1, 2, 3]) { await p.locator('.sheet.in .chips[data-wall="' + i + '"] .chip[data-edge="par"]').click(); await calm(); }
+  par = await p.evaluate((id) => { const w = RP.app.block(id); return { h: w.par.h, t: w.par.t, e: w.par.edges.map((e) => e.wall) }; }, ids.mumty);
+  ok('a parapet all round the mumty: 200 high, 115 thick', par.e.join() === '200,200,200,200' && par.t === 115, par);
+  await p.locator('.sheet.in .cb').first().click(); await wait(300);
+  // its door: drawn while the Door sheet is open
+  await p.locator('.cards .cd', { hasText: 'Door' }).click(); await wait(700);
+  ok('the door\'s swing is drawn while its sheet is open', await p.evaluate(() => { let k = 0; RP.scene.three.scene.traverse((x) => { if (x.isMesh && x.renderOrder === 4) k++; }); return k; }) >= 1);
+  await p.locator('.sheet.in .cb').first().click(); await wait(500);
+  ok('and gone when it closes', await p.evaluate(() => { let k = 0; RP.scene.three.scene.traverse((x) => { if (x.isMesh && x.renderOrder === 4) k++; }); return k; }) === 0);
+  // the tank: its size to measure, its pipe on the side asked, placed by a tap
+  await pick(ids.tank);
+  r = await rows();
+  ok('the tank card: Diameter and Height first, marked until measured', r[0] === 'Diameter' && r[1] === 'Height' && await p.locator('.cards .cd.ask').count() >= 2, r);
+  await p.locator('.cd[data-row="pipe"] [data-pick="pipe"]').click(); await calm();
+  let pipe = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.plan.pipeOf(w); return P ? { gap: Math.round(P.gap), d: P.d, h: P.z1 - P.z0 } : null; }, ids.tank);
+  ok('Beside the tank: 75 mm, 1,500 high, 100 from the tank', pipe && pipe.gap === 100 && pipe.d === 75 && pipe.h === 1500, pipe);
+  await p.locator('.cards .cd', { hasText: /^Side/ }).click(); await wait(400);
+  await p.locator('.sheet.in .opt, .sheet.in button', { hasText: /^W$/ }).first().click(); await calm();
+  pipe = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.plan.pipeOf(w); return { dx: Math.round(w.b.pipe.dx), dy: Math.round(w.b.pipe.dy), gap: Math.round(P.gap) }; }, ids.tank);
+  ok('the pipe on the west side, the same gap', pipe.dx < -600 && Math.abs(pipe.dy) < 5 && pipe.gap === 100, pipe);
+  await p.locator('.acts2 .chip[data-act="placepipe"]').click(); await wait(400);
+  ok('Place the pipe by a tap: the mode is on', await p.evaluate(() => RP.app.state.mode === 'pipe'));
+  const spot = await p.evaluate((id) => { const w = RP.app.block(id); return [w.c[0] - 900, w.c[1] - 300, w.base]; }, ids.tank);
+  const at = await T.scr(...spot);
+  await T.tap(at[0], at[1]); await calm();
+  pipe = await p.evaluate((id) => { const w = RP.app.block(id); return { dx: Math.round(w.b.pipe.dx), dy: Math.round(w.b.pipe.dy), mode: RP.app.state.mode }; }, ids.tank);
+  ok('a tap on the roof puts the pipe there', Math.abs(pipe.dx + 900) < 120 && Math.abs(pipe.dy + 300) < 120 && pipe.mode == null, pipe);
+  // the duct: a tin shade on four posts
+  await pick(ids.duct);
+  await p.locator('.cd[data-row="dshade"] [data-pick="tin"]').click(); await calm();
+  const ds = await p.evaluate((id) => (RP.app.state.res.W.extra || []).filter((x) => x.of === id && x.kind === 'dshade').length, ids.duct);
+  ok('a tin shade over the duct', ds === 1, ds);
+  // a shed, fixed to the nearest wall
+  await p.evaluate(() => RP.build.add('shed')); await calm();
+  await p.locator('.cd[data-row="form"] [data-pick="wall"]').click(); await calm();
+  const shed = await p.evaluate(() => { const b = RP.app.state.plan.blocks.find((x) => x.kind === 'shed'); return { form: b.form, slope: b.slope, posts: RP.plan.sheetOf(RP.app.block(b.id)).posts.length }; });
+  ok('a tin shed fixed to a wall: 10°, posts on its open side', shed.form === 'wall' && shed.slope === 10 && shed.posts === 2, shed);
+  // Start over, Clear the roof, then Undo
+  await p.evaluate(() => RP.app.select(null)); await wait(300);
+  await p.locator('#btnMore').click(); await wait(700);
+  await p.locator('.sheet.in [data-m="over"]').click(); await wait(600);
+  await p.locator('.sheet.in [data-m="roof"]').click(); await calm();
+  let left = await p.evaluate(() => { const W = RP.app.state.res.W; return { ours: W.list.filter((w) => w.own && w.id !== W.house.id && !w.b.att && w.kind !== 'floor' && w.kind !== 'part').length, tables: RP.app.state.res.ours.length, neighbours: W.list.filter((w) => w.kind === 'neighbour').length }; });
+  ok('Clear the roof: nothing on our roof, the neighbours stay', left.ours === 0 && left.tables === 0 && left.neighbours >= 2, left);
+  await p.evaluate(() => RP.app.undo()); await calm();
+  left = await p.evaluate(() => RP.app.state.res.W.list.filter((w) => w.kind === 'mumty' && w.own).length);
+  ok('Undo brings it all back', left === 1, left);
+  // Home: two plans on one lead under its code, a plan without a lead apart
+  await p.evaluate(async () => {
+    const base = await RP.store.loadPlan(RP.app.state.plan.id) || JSON.parse(JSON.stringify(RP.app.state.plan));
+    const mk = (id, lead, title) => Object.assign(JSON.parse(JSON.stringify(base)), { id, lead, updated: new Date().toISOString(), site: Object.assign({}, base.site, { customer: 'Ramesh Kumar', title }) });
+    const L = { id: 'lead-611', code: 'AG1611', name: 'Ramesh Kumar' };
+    await RP.store.savePlan(mk('plan-611-a', L, 'Option 1'));
+    await RP.store.savePlan(mk('plan-611-b', L, 'Option 2'));
+    await RP.store.savePlan(mk('plan-611-c', null, ''));
+  });
+  await p.evaluate(() => RP.app.showHome()); await wait(900);
+  const home = await p.evaluate(() => ({ labels: [...document.querySelectorAll('#homeBody .lbl')].map((x) => x.textContent), head: (document.querySelector('#homeBody .c.leadh') || {}).innerText || '', ins: [...document.querySelectorAll('#homeBody .c.plan.in .t')].map((x) => x.textContent), loose: !!document.querySelector('#homeBody [data-list="loose"] [data-plan="plan-611-c"]') }));
+  ok('Home: Plans by lead, the lead\'s two plans under its code, by name', home.labels.includes('Plans by lead') && /AG1611 · Ramesh Kumar/.test(home.head) && /2 plans/.test(home.head) && home.ins.join() === 'Option 1,Option 2', home);
+  ok('Home: a plan without a lead under Plans not linked to a lead', home.labels.includes('Plans not linked to a lead') && home.loose, home);
 }
 
 async function build69(T) {
@@ -2039,7 +2135,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');

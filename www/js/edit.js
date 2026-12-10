@@ -130,6 +130,8 @@
     if (st.mode === 'draw') { RP.draw.tap(f); return; }
     // 6.8: placing a part or laying a cable of the Electrical layout
     if (st.mode === 'elec') { RP.elecui.tap(hit, f); return; }
+    // 6.11: the air vent pipe of a tank, placed by a tap anywhere on the roof
+    if (st.mode === 'pipe') { RP.build.pipeTap(f); return; }
     if (st.mode === 'shape' || st.mode === 'la') return;
     if (!hit || hit.kind === 'ground' || hit.kind === 'picture') { A.select(null); return; }
     A.select({ kind: hit.kind, id: hit.id });
@@ -691,6 +693,8 @@
     if (st.mode === 'draw') { RP.draw.labels(label, scr); return; }
     const sel = st.sel;
     if (!sel) return;
+    // 6.11: placing the air vent pipe by a tap: no handles in the way of the tap
+    if (st.mode === 'pipe') return;
     if (sel.kind === 'block') blockHandles(A.block(sel.id));
     else if (sel.kind === 'la') laHandles(A.la(sel.id));
     else if (st.mode === 'panels') for (const id of E.panelTables()) tableHandles(A.table(id));
@@ -705,8 +709,11 @@
         const w = A.block(st.sel.id);
         if (w) marks.push({ poly: w.round ? G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 28) : w.poly, z: topZ(w), w: 80 });
         // 6.10: the floor the mumty's door sweeps as it opens out, green when clear, red when something is in the way
+        // 6.11 (Bharat, 10 Dec: "don't show the opening of door thing ... only when we wanna check it ... and give warning
+        // if it is colliding otherwise don't show it by default"): while its Door sheet is open, or when it is blocked
         const D = w && w.kind === 'mumty' ? RP.plan.doorOf(w, st.res.W) : null;
-        if (D && D.swing) marks.push({ poly: D.swing, z: D.z, w: 45, fill: true, color: (st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'bad' : 'ok', leaf: { a: D.H, b: [D.H[0] + D.e.n[0] * D.w, D.H[1] + D.e.n[1] * D.w], h: D.h } });
+        const shut = D && (st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id);
+        if (D && D.swing && (shut || st.doorOpen === w.id)) marks.push({ poly: D.swing, z: D.z, w: 45, fill: true, color: (st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'bad' : 'ok', leaf: { a: D.H, b: [D.H[0] + D.e.n[0] * D.w, D.H[1] + D.e.n[1] * D.w], h: D.h } });
       }
       else if (st.sel.kind === 'la') { const L = A.la(st.sel.id); if (L) marks.push({ poly: G.circle(L.foot[0], L.foot[1], 260, 20), z: L.on === 'pillar' ? L.base : L.foot[2] + RP.la.FOOT + 60, w: 50 }); }
       else { const g = A.table(st.sel.id); if (g) marks.push({ poly: g.foot, z: g.base, color: !g.fit.ok ? 'bad' : g.fit.out && g.fit.out.length ? 'warn' : 'ok', fill: true }); }
@@ -863,8 +870,11 @@
         const b = p.blocks.find((x) => x.id === w.id);
         if (i < 0) { b.d = last.d; if (b.m) delete b.m.d; }
         else {
+          const old = b.pts.map((q) => q.slice());
           b.pts = last.pts;
           if (b.m) { const n = b.pts.length; delete b.m['e' + ((i + n - 1) % n)]; delete b.m['e' + ((i + 1) % n)]; }
+          // 6.11: what stands on it keeps its distances from its walls
+          if (w.k.room) PL.followWalls(p, b.id, old);
         }
       });
     } };
@@ -1082,9 +1092,10 @@
       if (!last) { A.redraw(); return; }
       A.change((p) => {
         const b = p.blocks.find((x) => x.id === w.id);
-        const n = b.pts.length;
+        const n = b.pts.length, old = b.pts.map((q) => q.slice());
         b.pts = last;
         if (b.m) { delete b.m['e' + i]; delete b.m['e' + ((i + n - 1) % n)]; }
+        if (w.k.room) PL.followWalls(p, b.id, old);
       });
     } };
     return {
@@ -1123,7 +1134,10 @@
       b.pts = pts;
       if (b.m) { const m = {}; for (const k of Object.keys(b.m)) { const mm = /^e(\d+)$/.exec(k); if (!mm) m[k] = b.m[k]; else { const j = +mm[1]; if (j < i) m[k] = 1; else if (j > i) m['e' + (j + 1)] = 1; } } b.m = m; }
       // the two halves of the wall keep its parapet and its chajja
-      for (const arr of [b.par && b.par.hs, b.par && b.par.ts, b.ch && b.ch.es]) if (Array.isArray(arr) && arr.length === n) arr.splice(i + 1, 0, arr[i]);
+      for (const arr of [b.par && b.par.hs, b.par && b.par.ts, b.par && b.par.ks, b.ch && b.ch.es]) if (Array.isArray(arr) && arr.length === n) arr.splice(i + 1, 0, arr[i]);
+      // 6.11: a section of the roof edge on a wall after the new corner counts one wall on; on the wall split, it stays
+      // on the first half (its distance from the corner is kept)
+      if (b.par && Array.isArray(b.par.secs)) for (const x of b.par.secs) if (x.i > i) x.i += 1;
     });
     corner = i + 1;
     buzz(10);
@@ -1135,7 +1149,9 @@
       const pts = G.ccw(b.pts), n0 = pts.length;
       pts.splice(i, 1);
       b.pts = pts;
-      for (const arr of [b.par && b.par.hs, b.par && b.par.ts, b.ch && b.ch.es]) if (Array.isArray(arr) && arr.length === n0) arr.splice(i, 1);
+      for (const arr of [b.par && b.par.hs, b.par && b.par.ts, b.par && b.par.ks, b.ch && b.ch.es]) if (Array.isArray(arr) && arr.length === n0) arr.splice(i, 1);
+      // 6.11: the sections of the two walls that meet at the removed corner go; the others keep their wall
+      if (b.par && Array.isArray(b.par.secs)) { b.par.secs = b.par.secs.filter((x) => x.i !== i && x.i !== (i + n0 - 1) % n0).map((x) => Object.assign({}, x, { i: x.i > i ? x.i - 1 : x.i })); if (!b.par.secs.length) delete b.par.secs; }
       if (b.m) b.m = Object.fromEntries(Object.entries(b.m).filter(([k]) => !/^e\d+$/.test(k)));
     });
     corner = null;
@@ -1144,9 +1160,10 @@
     const e = G.edge(G.ccw(w.b.pts), i);
     RP.ui.pad({ title: 'Wall ' + (i + 1) + ' of the ' + w.label.toLowerCase(), sub: 'From the tape. The wall at its end moves to match.', value: Math.round(e.len), min: 50, max: 300000, onDone: (v, how) => {
       A.change((p) => {
-        const b = p.blocks.find((x) => x.id === w.id);
+        const b = p.blocks.find((x) => x.id === w.id), old = b.pts.map((q) => q.slice());
         b.pts = PL.edgeLenPts(b.pts, i, v);
         b.m = Object.assign({}, b.m || {}, { ['e' + i]: 1 });
+        if (w.k.room) PL.followWalls(p, b.id, old);
       });
     } });
   }

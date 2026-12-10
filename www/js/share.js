@@ -76,8 +76,9 @@
     const p = A.state.plan, f = Object.assign({}, p.site);
     sheet({ title: 'Customer', tall: true, content: (api) => {
       const inp = (key, label, type) => h('div', { class: 'field' }, h('label', { text: label }), h('input', { class: 'inp', type: type || 'text', value: f[key] || '', oninput: (e) => { f[key] = e.target.value; } }));
-      return [inp('customer', 'Name'), inp('mobile', 'Mobile', 'tel'), inp('address', 'Address or area'), inp('executive', 'Measured by'), inp('notes', 'Notes'),
-        h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', text: 'Save', onclick: () => { api.close(); A.change((pp) => { for (const k of ['customer', 'mobile', 'address', 'executive', 'notes']) pp.site[k] = (f[k] || '').trim(); }, { keepPanels: true }); if (f.executive && !A.S.executive) { A.S.executive = f.executive.trim(); A.saveSettings(); } } }))];
+      // 6.11: Plan name, for a lead with several plans ("Option 2: 5 kW on the main roof")
+      return [inp('customer', 'Name'), inp('mobile', 'Mobile', 'tel'), inp('address', 'Address or area'), inp('title', 'Plan name (optional, for several plans of one customer)'), inp('executive', 'Measured by'), inp('notes', 'Notes'),
+        h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', text: 'Save', onclick: () => { api.close(); A.change((pp) => { for (const k of ['customer', 'mobile', 'address', 'title', 'executive', 'notes']) pp.site[k] = (f[k] || '').trim(); if (!pp.site.title) delete pp.site.title; }, { keepPanels: true }); if (f.executive && !A.S.executive) { A.S.executive = f.executive.trim(); A.saveSettings(); } } }))];
     } });
   };
 
@@ -196,7 +197,9 @@
           lenRow('wallGap', 'Wall gap', 'Inside face of the wall to the panels', 0, 3000),
           lenRow('itemGap', 'Clearance around objects, low structure', null, 0, 3000),
           lenRow('clearance', 'Clearance above objects and walls', 'Minimum gap between the steel and anything below it', 0, 2000),
-          lenRow('steelClear', 'Side clearance of the steel', 'Minimum gap beside columns and bracing', 0, 1000)),
+          lenRow('steelClear', 'Side clearance of the steel', 'Minimum gap beside columns and bracing', 0, 1000),
+          // 6.11 (Bharat, 10 Dec: "take it like 15-20mm gap from the tank.(then give warning till 0)")
+          lenRow('tankGap', 'Civil block to a tank or pipe', 'Room to cast the block. Auto layout keeps it; placed by hand nearer, a warning', 0, 600)),
       ],
       build: () => [
         h('div', { class: 'g' },
@@ -256,7 +259,7 @@
     if (st.temp) return tempMenu();
     const on = RP.arka.on(), L = p.lead, sync = on && L ? await RP.arka.state(p.id) : null;
     const res = st.res, checks = res ? countChecks() : 0, left = RP.doc.detailsLeft(p);
-    const line = [res && res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : null, p.site.address].filter(Boolean).join(' · ');
+    const line = [p.site.title, res && res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : null, p.site.address].filter(Boolean).join(' · ');
     sheet({ title: p.site.customer || 'This plan', sub: line || null, content: (api) => {
       const go = (fn) => () => { api.close(); fn(); };
       return [
@@ -274,7 +277,9 @@
           mrow('bolt', 'Electrical layout', RP.elecui.on() ? 'Inverter, meter board, earthing, cables, laid by hand' : 'Off: no tab, no page in the PDF', RP.elecui.on() ? 'On' : 'Off', go(() => RP.elecui.toggle()), { vc: RP.elecui.on() ? 'gn' : 'k', key: 'elec' })),
         h('div', { class: 'gap' }),
         h('div', { class: 'g ii' },
-          mrow('copy', 'Make a copy', 'For another size or option', null, go(H.copyPlan)),
+          mrow('copy', 'Make a copy', 'Another option for the same customer', null, go(H.copyPlan)),
+          // 6.11 (Bharat, 10 Dec: "if we wanna start over everything is gone")
+          mrow('undo', 'Start over', 'Redraw the house, clear the roof, or clear the whole site', null, go(H.startOver), { key: 'over' }),
           mrow('info', 'How to use', null, null, go(() => RP.guide.open()))),
         h('div', { class: 'gap' }),
         h('div', { class: 'g ii' }, mrow('trash', 'Delete this plan', null, null, go(H.deletePlan), { red: true, chev: false, key: 'delete' })),
@@ -300,13 +305,50 @@
       ];
     } });
   }
+  /* 6.11: start over: one change each, so Undo brings it back; the customer, the lead and Project details stay */
+  H.startOver = function () {
+    const p = A.state.plan;
+    if (!p) return;
+    const clear = (what) => {
+      const W0 = A.state.res && A.state.res.W, H0 = W0 && W0.house, floors = H0 && H0.b.floors ? H0.b.floors : 2;
+      let sel = null;
+      A.change((pp) => {
+        PL.clearPlan(pp, what);
+        if (what === 'site') {
+          const b = PL.makeBlock(pp, 'house', [4500, 6000], { l: 9000, w: 12000, floors });
+          b.pts = [[0, 0], [9000, 0], [9000, 12000], [0, 12000]];
+          pp.blocks.push(b);
+          sel = b.id;
+        }
+      });
+      if (sel) A.select({ kind: 'block', id: sel });
+      toast(what === 'roof' ? 'Roof cleared. The house stays with its floors and roof edge. Undo brings it all back.' : 'Site cleared. Type the house\'s size on its card, or Redraw outline. Undo brings it all back.', 5000);
+    };
+    sheet({ title: 'Start over', sub: 'Each is one change: Undo brings it back. The customer, the lead and Project details stay.', content: (api) => {
+      const go = (fn) => () => { api.close(); fn(); };
+      return [
+        h('div', { class: 'g ii' },
+          mrow('ruler', 'Redraw the house outline', 'Wall by wall, from corner 1. What stands on the roof keeps its distances from its walls', null, go(() => {
+            const H0 = A.state.res && A.state.res.W.house;
+            if (!H0) { toast('This plan has no house.'); return; }
+            A.select({ kind: 'block', id: H0.id });
+            RP.draw.start(H0);
+          }), { key: 'redraw' }),
+          mrow('trash', 'Clear the roof', 'The house stays with its floors and roof edge. The mumty, tanks, ducts, sheds, keep free areas, our panels and the lightning arrester go', null, go(() => clear('roof')), { key: 'roof' }),
+          mrow('trash', 'Clear the whole site', 'Every building, thing and table goes. A house of 9,000 × 12,000 to start from', null, go(() => clear('site')), { key: 'site', red: true })),
+        h('p', { class: 'hint', style: { margin: '10px 16px' }, text: 'Clear the roof and Clear the whole site also take the parts of the Electrical layout off their walls.' }),
+      ];
+    } });
+  };
   H.copyPlan = async function () {
     const p0 = A.state.plan;
     if (!p0) return;
     await A.save(true);
     const p = JSON.parse(JSON.stringify(p0));
     p.id = PL.newPlan(A.S).id;
-    p.site.customer = (p.site.customer || 'Plan') + ' (copy)';
+    // 6.11: a copy is another plan of the same customer (and lead): the customer's name stays, the copy is named
+    const mates = (await RP.store.listPlans()).filter((r) => (p0.lead && p0.lead.id ? r.leadId === p0.lead.id : !r.leadId && r.customer === p0.site.customer));
+    p.site.title = 'Option ' + (mates.length + 1);
     p.created = p.updated = new Date().toISOString();
     await RP.store.savePlan(p);
     await RP.arka.saved(p);

@@ -103,18 +103,49 @@
       if (on) body.appendChild(h('div', { class: 'pad', style: { marginTop: '18px' } }, h('button', { class: 'bt tn bl', onclick: () => RP.arka.plansSheet() }, ic('cloud', 20), 'Restore plans from Arka')));
       return;
     }
-    body.appendChild(h('div', { class: 'lbl', text: 'Plans on this phone' }));
-    const g = h('div', { class: 'g ii' });
+    // 6.11 (Bharat, 10 Dec: "for a lead we can have single plan that opens directly or we can make mulitple plans for a
+    // lead categorized properly and we can have plans of a non lead"): the plans by lead, a lead with one plan as that
+    // plan, a lead with several as a group under its code; then the plans not linked to a lead
+    const sizeOf = (r) => { const sm = r.summary || {}, kw = sm.kwp != null ? sm.kwp : sm.kw; return sm.panels ? sm.panels + ' panels, ' + R.kwText(kw) : null; };
+    const day = (r) => new Date(r.updated).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const row = (r, inGroup, k) => {
+      const t = inGroup ? r.title || 'Plan ' + k : (r.customer || 'No name yet') + (r.title ? ' · ' + r.title : '');
+      const sub = (inGroup ? [sizeOf(r)] : [r.lead, r.address || r.city, sizeOf(r)]).filter(Boolean).join(' · ');
+      return h('div', { class: 'c plan' + (inGroup ? ' in' : ''), data: { plan: r.id }, onclick: () => A.openPlan(r.id) },
+        h('span', { class: 'th', html: icon('house', inGroup ? 18 : 22) }),
+        h('div', { class: 'm' }, h('div', { class: 't', text: t }), h('div', { class: 's', text: sub || 'Not finished' })),
+        h('div', { class: 'r' }, h('span', { class: 'small', text: day(r) }), RP.arka.rowTag(r) || (r.verified ? h('span', { class: 'tg ok', text: 'Verified' }) : null)),
+        h('button', { class: 'ib', 'aria-label': 'More', html: icon('more', 20), onclick: (e) => { e.stopPropagation(); planRowMenu(r); } }));
+    };
+    const groups = new Map(), loose = [];
     for (const r of list) {
-      const when = new Date(r.updated), sm = r.summary || {}, kw = sm.kwp != null ? sm.kwp : sm.kw;
-      const sub = [r.lead, r.address || r.city, sm.panels ? sm.panels + ' panels, ' + R.kwText(kw) : null].filter(Boolean).join(' · ');
-      g.appendChild(h('div', { class: 'c plan', data: { plan: r.id }, onclick: () => A.openPlan(r.id) },
-        h('span', { class: 'th', html: icon('house', 22) }),
-        h('div', { class: 'm' }, h('div', { class: 't', text: r.customer || 'No name yet' }), h('div', { class: 's', text: sub || 'Not finished' })),
-        h('div', { class: 'r' }, h('span', { class: 'small', text: when.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }), RP.arka.rowTag(r) || (r.verified ? h('span', { class: 'tg ok', text: 'Verified' }) : null)),
-        h('button', { class: 'ib', 'aria-label': 'More', html: icon('more', 20), onclick: (e) => { e.stopPropagation(); planRowMenu(r); } })));
+      const key = r.leadId || r.lead;
+      if (!key) { loose.push(r); continue; }
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(r);
+    }
+    if (!groups.size) {
+      body.appendChild(h('div', { class: 'lbl', text: 'Plans on this phone' }));
+      body.appendChild(h('div', { class: 'g ii' }, loose.map((r) => row(r))));
+      return;
+    }
+    body.appendChild(h('div', { class: 'lbl', text: 'Plans by lead' }));
+    const g = h('div', { class: 'g ii', data: { list: 'leads' } });
+    for (const [key, rs] of groups) {
+      if (rs.length === 1) { g.appendChild(row(rs[0])); continue; }
+      const r0 = rs[0], name = r0.leadName || r0.customer || '';
+      g.appendChild(h('div', { class: 'c leadh', data: { lead: key } },
+        h('span', { class: 'it soft', html: icon('user', 18) }),
+        h('div', { class: 'm' }, h('div', { class: 't', text: [r0.lead, name].filter(Boolean).join(' · ') || 'Lead' }), h('div', { class: 's', text: rs.length + ' plans' })),
+        on && r0.leadId ? h('button', { class: 'nb', data: { act: 'newfor' }, onclick: (e) => { e.stopPropagation(); RP.arka.newFor({ id: r0.leadId, code: r0.lead, name }); } }, ic('plus', 16), 'New plan') : null));
+      // oldest first, so Plan 1 is the first plan made for the lead
+      rs.slice().reverse().forEach((r, i) => g.appendChild(row(r, true, i + 1)));
     }
     body.appendChild(g);
+    if (loose.length) {
+      body.appendChild(h('div', { class: 'lbl', text: 'Plans not linked to a lead' }));
+      body.appendChild(h('div', { class: 'g ii', data: { list: 'loose' } }, loose.map((r) => row(r))));
+    }
   };
   function planRowMenu(r) {
     const on = RP.arka.on(), why = RP.arka.rowErr(r.id);
@@ -128,7 +159,8 @@
       if (v === 'open') A.openPlan(r.id);
       if (v === 'link') { await A.openPlan(r.id); RP.arka.pickLead({ title: 'Select lead', onPick: (l) => RP.arka.link(l) }); }
       if (v === 'retry') RP.arka.retry(r.id);
-      if (v === 'copy') { const p = await RP.store.loadPlan(r.id); p.id = PL.newPlan(A.S).id; p.site.customer = (p.site.customer || 'Plan') + ' (copy)'; p.updated = new Date().toISOString(); await RP.store.savePlan(p); await RP.arka.saved(p); A.showHome(); }
+      // 6.11: a copy is another plan of the same customer (and lead), named Option N
+      if (v === 'copy') { const p = await RP.store.loadPlan(r.id); const mates = (await RP.store.listPlans()).filter((x) => (r.leadId ? x.leadId === r.leadId : !x.leadId && x.customer === r.customer)); p.id = PL.newPlan(A.S).id; p.site.title = 'Option ' + (mates.length + 1); p.created = p.updated = new Date().toISOString(); await RP.store.savePlan(p); await RP.arka.saved(p); A.showHome(); }
       if (v === 'file') { const p = await RP.store.loadPlan(r.id); RP.share.planFile(p); }
       if (v === 'del') {
         const text = (await RP.arka.deleteText(r.id)) || (r.customer || 'This plan') + ' goes from this phone. Share its file first if it is needed.';

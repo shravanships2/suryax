@@ -45,6 +45,7 @@
     pdfYear: true,         // 6.6: the annual shade analysis on the shade page, then a Generation page (App settings, Design PDF)
     elecNew: false,        // 6.9: new plans start with the Electrical layout on (App settings, Electrical layout)
     cableRule: { slack: 10, ends: 1 },   // 6.9: the cable to order: the route + slack % + ends m at each end, each run
+    tankGap: 20,           // 6.11: a civil block keeps this far from a tank or its pipe (Bharat, 10 Dec: "15-20mm"); nearer, a warning
   };
   const panelSize = (watt) => (watt < 595 ? [2278, 1134] : watt < 640 ? [2382, 1134] : [2384, 1303]);
 
@@ -148,7 +149,83 @@
     if (k.litres) b.litres = k.litres;
     if (k.shape === 'hole') { b.kerb = k.kerb; b.cover = k.cover; }
     if (k.own != null) b.own = k.own;
+    // 6.11: a new tin shed stands on its own posts, sloped 10° down to its front (a shed made before stays flat)
+    if (kind === 'shed') { b.form = 'posts'; b.sheet = 'tin'; b.slope = 10; b.low = 0; }
     return b;
+  }
+
+  /* 6.11: an outline changed (oldPts to the block's pts now, the same number of walls). What stands on it keeps its
+     distances from the two walls it is measured from (as on its card), with all that stands on it; what hangs on a
+     wall stays at its place on that wall; a pillar of the lightning arrester and the tables keep theirs too. */
+  function followWalls(p, id, oldPts) {
+    const B = p.blocks.find((x) => x.id === id);
+    if (!B || !B.pts || !oldPts) return 0;
+    const A0 = G.ccw(oldPts), A1 = G.ccw(B.pts), n = A0.length;
+    if (A1.length !== n) return 0;
+    const E0 = A0.map((_, i) => G.edge(A0, i)), E1 = A1.map((_, i) => G.edge(A1, i));
+    const inw = (e, c) => -((c[0] - e.a[0]) * e.n[0] + (c[1] - e.a[1]) * e.n[1]);
+    const shiftFor = (c) => {
+      const cand = [];
+      for (let i = 0; i < n; i++) {
+        const e = E0[i], s = (c[0] - e.a[0]) * e.d[0] + (c[1] - e.a[1]) * e.d[1], d = inw(e, c);
+        if (d < -400 || s < -300 || s > e.len + 300) continue;
+        cand.push({ i, d });
+      }
+      cand.sort((x, y) => x.d - y.d);
+      const a = cand[0];
+      if (!a) return [0, 0];
+      const b = cand.find((x) => Math.abs(E0[x.i].n[0] * E0[a.i].d[0] + E0[x.i].n[1] * E0[a.i].d[1]) > 0.5);
+      const na = E1[a.i].n, ra = inw(E1[a.i], c) - a.d;
+      if (!b) return [na[0] * ra, na[1] * ra];
+      const nb = E1[b.i].n, rb = inw(E1[b.i], c) - b.d, det = na[0] * nb[1] - na[1] * nb[0];
+      if (Math.abs(det) < 0.2) return [na[0] * ra, na[1] * ra];
+      return [(ra * nb[1] - rb * na[1]) / det, (na[0] * rb - nb[0] * ra) / det];
+    };
+    let moved = 0;
+    const tables = p.tables || [];
+    for (const c of p.blocks.filter((x) => x.on === id)) {
+      if (c.att && c.pts) {
+        // a balcony, a chajja, a gate, a shed fixed to the wall: the same place along the same wall
+        const wo = wallOf(A0, c.pts);
+        if (wo && wo.i < n) c.pts = wallPts(A1, wo.i, Math.min(wo.s, E1[wo.i].len), wo.L, wo.P);
+        continue;
+      }
+      const ctr = c.pts ? G.centroid(G.ccw(c.pts)) : [c.cx, c.cy], t = shiftFor(ctr);
+      if (Math.hypot(t[0], t[1]) < 0.5) continue;
+      const ids = [c.id].concat(descendants(p, c.id));
+      moveBy(p, ids, Math.round(t[0]), Math.round(t[1]));
+      moved++;
+    }
+    for (const tb of tables.filter((x) => x.on === id)) {
+      const t = shiftFor([tb.cx, tb.cy]);
+      tb.cx = Math.round(tb.cx + t[0]); tb.cy = Math.round(tb.cy + t[1]);
+    }
+    for (const L of Array.isArray(p.la) ? p.la : []) if (L.on === 'pillar' && L.s === id && L.at) { const t = shiftFor(L.at); L.at = [Math.round(L.at[0] + t[0]), Math.round(L.at[1] + t[1])]; }
+    return moved;
+  }
+  /* 6.11: start over. 'roof': the house stays (its outline, floors, part floors, roof edge, what hangs on its walls);
+     everything on its roofs goes, our tables, existing panels on them, the lightning arrester and the parts of the
+     Electrical layout. 'site': every block and table goes. The customer, the lead and Project details stay. */
+  function clearPlan(p, what) {
+    const keep = new Set();
+    if (what === 'roof') {
+      const H = p.blocks.find((b) => b.kind === 'house' && !b.on) || p.blocks.find((b) => !b.on && b.own !== false && (KINDS[b.kind] || {}).group === 'house');
+      if (H) {
+        keep.add(H.id);
+        const todo = [H.id];
+        while (todo.length) { const x = todo.pop(); for (const b of p.blocks) if (b.on === x && !keep.has(b.id) && (b.kind === 'floor' || b.kind === 'part' || b.att)) { keep.add(b.id); todo.push(b.id); } }
+        const ours = new Set();
+        const all = [H.id];
+        while (all.length) { const x = all.pop(); ours.add(x); for (const b of p.blocks) if (b.on === x && !ours.has(b.id)) all.push(b.id); }
+        p.blocks = p.blocks.filter((b) => !ours.has(b.id) || keep.has(b.id));
+        p.tables = (p.tables || []).filter((t) => !ours.has(t.on));
+      }
+    } else { p.blocks = []; p.tables = []; }
+    delete p.la;
+    if (p.elec) { const e = RP.elec && RP.elec.make ? RP.elec.make() : null; if (e) { e.on = p.elec.on; if (p.elec.show != null) e.show = p.elec.show; p.elec = e; } }
+    p.solar.mode = 'auto';
+    delete p.solar.sets;
+    return p;
   }
 
   function newPlan(S, opts) {
@@ -229,12 +306,110 @@
     const p = b.par;
     if (!p) return null;
     const hs = Array.isArray(p.hs) && p.hs.length === n ? p.hs : null, ts = Array.isArray(p.ts) && p.ts.length === n ? p.ts : null;
+    // 6.11: a wall of the roof edge may be a railing (ks[i] 'rail') on a low base wall; a wall may have sections of
+    // another height (secs: { i, at (from its first corner), len, h }), taller or lower than the rest of it
+    const ks = Array.isArray(p.ks) && p.ks.length === n ? p.ks : null, R = railOf(p);
+    const secs = Array.isArray(p.secs) ? p.secs.filter((x) => x && x.i >= 0 && x.i < n && x.len > 0) : [];
     const edges = [];
-    for (let i = 0; i < n; i++) edges.push({ h: Math.max(0, hs && hs[i] != null ? hs[i] : p.h || 0), t: (ts && ts[i]) || p.t || s.parapetT });
+    for (let i = 0; i < n; i++) {
+      const t = (ts && ts[i]) || p.t || s.parapetT, h0 = Math.max(0, hs && hs[i] != null ? hs[i] : p.h || 0);
+      const e = ks && ks[i] === 'rail' ? { h: R.h, t, rail: true, base: R.base, type: R.type } : { h: h0, t, base: h0 };
+      e.wall = e.h;
+      const sc = secs.filter((x) => x.i === i);
+      if (sc.length) { e.secs = sc.map((x) => ({ at: Math.max(0, x.at || 0), len: x.len, h: Math.max(0, x.h || 0) })); e.h = Math.max(e.h, ...e.secs.map((x) => x.h)); }
+      edges.push(e);
+    }
     const h = Math.max(...edges.map((e) => e.h));
     if (!(h > 0)) return null;
-    return { h, t: Math.max(...edges.filter((e) => e.h > 0).map((e) => e.t)), edges, same: edges.every((e) => e.h === edges[0].h && e.t === edges[0].t) };
+    return { h, t: Math.max(...edges.filter((e) => e.h > 0).map((e) => e.t)), edges, same: edges.every((e) => e.h === edges[0].h && e.t === edges[0].t && !e.rail && !e.secs) };
   }
+  /* 6.11: the railing of a roof edge: { h (its top above the roof), base (the low wall it stands on), type ('bars' or
+     'pipes') }. Assumptions until his numbers: 1,000 on a base of 150, steel bars. */
+  const RAIL = { h: 1000, base: 150, type: 'bars' };
+  const railOf = (p) => { const r = Object.assign({}, RAIL, (p && p.rail) || {}); r.base = Math.max(0, Math.min(r.base, r.h)); return r; };
+  /* the pieces of the edge on wall i of a block, along the wall from its first corner: [{ s0, s1, h (the top), solid
+     (the top of the solid part), rail }]: a railing is solid to its base wall, its bars over that */
+  function parPieces(w, i) {
+    const e = w.par && w.par.edges[i];
+    if (!e) return [];
+    const L = G.edge(w.poly, i).len;
+    let cuts = [0, L];
+    for (const x of e.secs || []) cuts.push(Math.min(L, x.at), Math.min(L, x.at + x.len));
+    cuts = [...new Set(cuts.map((v) => Math.round(v)))].sort((a, b) => a - b);
+    const out = [];
+    for (let k = 0; k + 1 < cuts.length; k++) {
+      const s0 = cuts[k], s1 = cuts[k + 1];
+      if (s1 - s0 < 1) continue;
+      const m = (s0 + s1) / 2, sec = (e.secs || []).filter((x) => m > x.at && m < x.at + x.len).pop();
+      if (sec) out.push({ s0, s1, h: sec.h, solid: sec.h, rail: false });
+      else out.push({ s0, s1, h: e.wall, solid: e.rail ? e.base : e.wall, rail: !!e.rail });
+    }
+    return out;
+  }
+  /* the highest top of the edge of wall i between s0 and s1 along it */
+  function parAt(w, i, s0, s1) {
+    let h = 0;
+    for (const p of parPieces(w, i)) if (p.s1 > s0 && p.s0 < s1) h = Math.max(h, p.h);
+    return h;
+  }
+
+  /* 6.11: the air vent pipe beside a tank (Bharat, 10 Dec: "we also have a air pipe beside the tank ... by default
+     no pipe", "we can move this pipe line on which side or anywhere or distance from tank"). b.pipe = { dx, dy (its
+     middle from the tank's middle), d (75), h (its top, the cowl, above the roof the tank stands on: 1,500), top
+     ('cowl', 'bend', 'open') }. Assumptions until his numbers. */
+  const PIPE = { d: 75, h: 1500, gap: 100, top: 'cowl' };
+  function pipeOf(w) {
+    const p = w && w.b && w.b.pipe;
+    if (!p || !(w.kind === 'tank' || w.kind === 'stand') || !w.c) return null;
+    const d = p.d || PIPE.d, dx = p.dx || 0, dy = p.dy || 0, r = (w.b.d || 1000) / 2, dist = Math.hypot(dx, dy);
+    return { c: [w.c[0] + dx, w.c[1] + dy], d, z0: w.base, z1: w.base + (p.h || PIPE.h), gap: Math.round((dist - r - d / 2) * 10) / 10, ang: Math.atan2(dy, dx), top: p.top || PIPE.top };
+  }
+  /* where a new pipe goes: beside the tank, PIPE.gap from it, on the side nearest the edge of the roof it stands
+     on, else the next side with room; { dx, dy } */
+  function pipeSpot(W, w, gap, d) {
+    const P = w.parent ? W.by.get(w.parent) : null, r = (w.b.d || 1000) / 2;
+    gap = gap == null ? PIPE.gap : gap; d = d || PIPE.d;
+    let best = null;
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4, R = r + gap + d / 2, q = [w.c[0] + Math.cos(a) * R, w.c[1] + Math.sin(a) * R];
+      const room = P ? (G.inPoly(P.inner, q[0], q[1]) ? G.distToPoly(P.inner, q) : -1) : 1e6;
+      if (room < d / 2 + 20) continue;
+      const others = W.list.filter((x) => x.parent === w.parent && x.id !== w.id && !soft(x) && x.shape !== 'tree');
+      if (others.some((x) => G.inPoly(x.poly, q[0], q[1]) || G.distToPoly(x.poly, q) < d / 2 + 10)) continue;
+      if (!best || room < best.room) best = { room, dx: Math.round((q[0] - w.c[0]) * 10) / 10, dy: Math.round((q[1] - w.c[1]) * 10) / 10 };
+    }
+    return best || { dx: r + gap + d / 2, dy: 0 };
+  }
+
+  /* 6.11: a sheet roof (a tin shed, a bamboo shade, the shade over a duct) sloped down to its low side, the edge
+     `low` of its outline, at `slope` degrees; its high side is at z1. { hi, lo, tan, e (the low edge), D (its depth
+     across the slope), z(q), strips (for the shade), posts: [[x, y, z]], op (the share of the sun it stops) } */
+  const SHEETS = { tin: { op: 1, label: 'Tin' }, poly: { op: 0.3, label: 'Polycarbonate' }, bamboo: { op: 1, label: 'Bamboo' } };
+  function sheetOf(w, b) {
+    b = b || w.b;
+    const poly = w.poly, n = poly.length;
+    const sl = Math.max(0, Math.min(45, b.slope || 0)), tan = Math.tan((sl * Math.PI) / 180);
+    const li = (((b.low || 0) % n) + n) % n, e = G.edge(poly, li);
+    const inw = (q) => -((q[0] - e.a[0]) * e.n[0] + (q[1] - e.a[1]) * e.n[1]);
+    let D = 0;
+    for (const q of poly) D = Math.max(D, inw(q));
+    const hi = w.z1, lo = hi - D * tan, z = (q) => lo + inw(q) * tan;
+    const strips = [], N = sl > 0.5 ? 4 : 1;
+    for (let k = 0; k < N; k++) {
+      let p = G.clipHalf(poly, e.a, e.n, (-D * k) / N);
+      p = G.clipHalf(p, e.a, [-e.n[0], -e.n[1]], (D * (k + 1)) / N);
+      if (p.length >= 3 && Math.abs(G.area(p)) > 100) strips.push({ poly: G.ccw(p), z0: lo + ((D * k) / N) * tan, z1: lo + ((D * (k + 1)) / N) * tan });
+    }
+    // posts: at every corner when it stands on its own; fixed to a wall, only along the open side (away from the wall)
+    const onWall = b.form === 'wall';
+    const posts = [];
+    for (const q of poly) if (!onWall || inw(q) < D * 0.5) posts.push([q[0], q[1], z(q)]);
+    const sh = SHEETS[b.sheet] || (w.kind === 'tattar' ? SHEETS.bamboo : SHEETS.tin);
+    return { hi, lo, tan, e, D, z, strips, posts, op: sh.op, slope: sl, low: li, form: onWall ? 'wall' : 'posts', sheet: b.sheet || (w.kind === 'tattar' ? 'bamboo' : 'tin') };
+  }
+  /* 6.11: the shade over a duct: b.shade = { sheet, h (its high side above the roof), slope, low (the side of the
+     duct it slopes down to), over (past the opening) } */
+  const DSHADE = { sheet: 'tin', h: 1000, slope: 10, low: 2, over: 150 };
   /* the chajjas of a block: b.ch = { out (how far it comes out), t (its thickness), down (its top below
      the top of the block), es: [true for a wall that has one], or none for every wall } */
   function chajjas(w) {
@@ -321,6 +496,22 @@
     // a chajja on a side of a block: a thin slab out from its wall, a thing of its own for the shade and the fit
     W.extra = [];
     for (const w of W.list) for (const c of chajjas(w)) W.extra.push(c);
+    // 6.11: the air vent pipe of a tank, and the shade over a duct: things of their own for the fit and the shade
+    for (const w of W.list) {
+      const P = pipeOf(w);
+      if (P) {
+        const poly = G.circle(P.c[0], P.c[1], P.d / 2, 12);
+        W.extra.push({ id: w.id + '~p', of: w.id, kind: 'pipe', shape: 'round', round: true, virtual: true, pipe: P, b: { kind: 'pipe', d: P.d, m: { d: 1, h: 1 } }, k: { label: 'Air vent pipe', shape: 'round', item: true, group: 'roof' },
+          parent: w.parent, kids: [], poly, bb: G.bbox(poly), c: P.c, area: Math.abs(G.area(poly)), depth: w.depth, base: w.base, z0: P.z0, z1: P.z1, h: P.z1 - P.z0, top: P.z1, par: null, inner: poly,
+          root: w.root, own: w.own, label: 'Air vent pipe', holes: [], where: w.where });
+      }
+      if (w.shape === 'hole' && w.b.shade && w.b.shade.sheet) {
+        const S2 = Object.assign({}, DSHADE, w.b.shade), poly = G.inset(w.poly, -(S2.over || 0)) || w.poly;
+        W.extra.push({ id: w.id + '~s', of: w.id, kind: 'dshade', shape: 'sheet', virtual: true, b: { kind: 'dshade', sheet: S2.sheet, slope: S2.slope, low: S2.low, m: { h: 1 } }, k: { label: 'Shade over the duct', shape: 'sheet', item: true, group: 'roof' },
+          parent: w.parent, kids: [], poly, bb: G.bbox(poly), c: G.centroid(poly), area: Math.abs(G.area(poly)), depth: w.depth, base: w.base, z0: w.base, z1: w.base + S2.h, h: S2.h, top: w.base + S2.h, par: null, inner: poly,
+          root: w.root, own: w.own, label: 'Shade over the duct', holes: [], where: w.where, posts: w.poly });
+      }
+    }
     W.all = W.extra.length ? W.list.concat(W.extra) : W.list;
     W.ours = W.list.filter((w) => w.own);
     W.house = W.roots.find((w) => w.own && w.k.group === 'house') || W.roots.find((w) => w.own) || null;
@@ -617,6 +808,6 @@
 
   const HOW_ERR = { tape: 20, laser: 10, typed: 50, floors: 500, phone: 400, traced: 300, finger: 600 };
 
-  RP.plan = { soft, bodyOf, clash, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { soft, bodyOf, clash, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
