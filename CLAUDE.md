@@ -2348,6 +2348,10 @@ the duct's shade; a wall's length typed with things on the roof; Start over and 
 the 3D look. To tell: open points 144 to 151. Then **the camera**, only when he sends his video and says so ("don't start
 workiing camera after this build").
 
+**The project copy of this file** (`claude/roof-planner-handover.md` in STG) is still the 6.10.0 text: at 326 KB this
+file is past what one session reads in full (25,000 tokens a read) to send it again. To agree with him: keep sections 1,
+2, 3, 10, 11 and 12 in the project copy, the rest only here.
+
 **And: his test of 6.10.0 on the phone** (section 4, section 5 "Draw", "Gate", "Mumty door"): draw an outline and tap
 corner 1; four walls round and Next; a gate seen from the street; the mumty's Door sheet, a door moved to each wall, the
 swing on the roof, the check with a table moved close. Then **build 2, the camera**, from his video ("i wanted to move it
