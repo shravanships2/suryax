@@ -766,6 +766,8 @@ async function build65(T) {
   const tw = await p.evaluate(() => ({ id: RP.app.state.sel.id, cells: [...document.querySelectorAll('#tray .cards .cd')].map((c) => c.innerText.replace(/\n/g, ' / ')) }));
   ok('the card of a mobile tower: distance from our house in metres, its direction from north', tw.cells.some((x) => /^Distance from our house \/ \d+\.\d m \//.test(x)) && tw.cells.some((x) => /^Direction from our house \/ \d+° [NESW]+ \/ from north$/.test(x)) && !tw.cells.some((x) => /^Gap to wall/.test(x)), tw.cells);
   await T.cell('Distance from our house').click(); await wait(500);
+  // (a slow build machine opened the pad after the read: wait for it, as for every pad read at once)
+  await p.waitForSelector('.sheet.in .kp-seg .on', { timeout: 15000 }).catch(() => null);
   const unit = await p.evaluate(() => (document.querySelector('.sheet.in .kp-seg .on') || {}).textContent);
   await T.press(['2', '5']); await calm();
   const fh = await p.evaluate((id) => RP.plan.fromHouse(RP.app.state.res.W, RP.app.block(id)), tw.id);
@@ -1206,6 +1208,7 @@ async function build631(T) {
   ok('the worker stands 1,727 mm (5 ft 8 in)', await p.evaluate(() => RP.scene.PERSON_H === 1727));
   // an L-shaped roof: every column measured from walls it stands in front of, never a minus
   await T.open('demo=1&example=shape');
+  await p.waitForFunction(() => RP.app.state.res && RP.app.state.res.ours && RP.app.state.res.ours.length && !RP.app.state.busy, null, { timeout: 30000 }).catch(() => null);
   const refs = await p.evaluate(() => RP.app.state.res.ours.map((g) => RP.plan.distsFrom(g.blockFoot, g.surf.inner, true).map((d) => ({ i: d.i, d: d.d, full: d.full }))));
   ok('on the L-shaped roof the columns are measured from two walls they face, with no minus', refs.length && refs.every((r) => r.length === 2 && r.every((d) => d.d >= 0 && d.full)), refs);
 }
@@ -1254,6 +1257,7 @@ async function build632(T) {
   const house = await p.evaluate(() => RP.app.state.res.W.house.id);
   await p.evaluate((id) => RP.app.select({ kind: 'block', id }), house); await wait(400);
   await T.cell('Height').click(); await wait(500);
+  await p.waitForSelector('.sheet.in .kp-pre .chip', { timeout: 15000 }).catch(() => null); await wait(200);
   const pad = await p.evaluate(() => { const c = [...document.querySelectorAll('.sheet.in .kp-pre .chip')]; return { n: c.map((x) => x.textContent), tops: [...new Set(c.map((x) => Math.round(x.getBoundingClientRect().top)))].length, right: Math.max(...c.map((x) => x.getBoundingClientRect().right)), w: window.innerWidth, link: (document.querySelector('.sheet.in .kp-link') || {}).textContent }; });
   ok('the floors are six short chips on one line, inside the screen', pad.n.join() === 'G,G+1,G+2,G+3,G+4,G+5' && pad.tops === 1 && pad.right <= pad.w, pad);
   ok('one line under them: the floor height and Change', pad.link === 'Floor height 3,353Change', pad.link);
@@ -1675,7 +1679,16 @@ async function build613(T) {
   const made = await p.locator('.sheet.in .sx-code b').textContent();
   ok('a new type, copied from the default, its column 140 deep: named ASK 140 Hot dip', made === 'ASK 140 Hot dip', made);
   const seen = [];
-  for (let i = 0; i < 7; i++) { await p.locator('.sheet.in [data-next]').last().click(); await wait(1000); seen.push(await p.evaluate(() => ([...document.querySelectorAll('.sheet.in .sheet-head h2')].pop() || {}).textContent)); }
+  // each Next waits for the next step's heading (How it is built draws a 3D piece on each tile: on a slow build machine
+  // that took more than a second)
+  // (while one step closes and the next comes in, the top sheet is the Structures list under them for a moment)
+  const top = () => p.evaluate(() => ([...document.querySelectorAll('.sheet.in .sheet-head h2')].pop() || {}).textContent);
+  const steps = ['How it is built', 'Parts', 'Frame', 'Sets', 'Fixing and holes', 'Checks', 'ASK 140 Hot dip'];
+  for (const want of steps) {
+    await p.locator('.sheet.in [data-next]').last().click();
+    await p.waitForFunction((w) => ([...document.querySelectorAll('.sheet.in .sheet-head h2')].pop() || {}).textContent === w, want, { timeout: 20000 }).catch(() => null);
+    await wait(400); seen.push(await top());
+  }
   const nt = await p.evaluate(() => { const S = RP.app.S, t = RP.types.list(S).find((x) => RP.types.nameOf(x) === 'ASK 140 Hot dip'); return t ? { id: t.id, ready: RP.types.ready(t, S), D: t.parts.column.d.D } : null; });
   ok('through How it is built, Parts, Frame, Sets, Fixing and holes, Checks: saved, Ready, its page open', seen.join() === 'How it is built,Parts,Frame,Sets,Fixing and holes,Checks,ASK 140 Hot dip' && nt && nt.ready && nt.D === 140, [seen, nt]);
   // the 4 kW set from above, its purlin pieces and their holes
