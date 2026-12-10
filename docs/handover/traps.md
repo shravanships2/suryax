@@ -246,3 +246,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   point 30 m ahead at the camera's height (`hit` unset): `farOf` sends a twist to turn in place.
 - (6.12) The handover is in files under 50 KB (`CLAUDE.md`, `docs/handover/`): a `Read` takes 25,000 tokens (about 60 KB
   of this text), and `project_write` with `local_path` needs the file read whole in the session.
+- (6.12) Build 126, first try: on the build machine the video of the flow `phone` did not finish in 360 s (as builds 119
+  and 120), and four checks of other flows failed on timing (a slide of the flat plan taken as a hold, a pad read 500 ms
+  after its tap, an example read before its tables were placed, the late view's size). The same flows all passed in the
+  session. Re-running only the failed jobs (`gh api -X POST repos/shravanships2/suryax/actions/runs/<id>/rerun-failed-jobs`)
+  passed and released with the same build number (the run number stays); a new push would have made the next build.
