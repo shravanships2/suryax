@@ -1248,7 +1248,11 @@ async function build632(T) {
   ok('our table over existing panels on our roof does not fit', !over.ok && /existing panels/.test(over.why), over);
   await p.locator('#btnUndo').click(); await T.idle(); await wait(300);
   // the floor height of this plan, from the Build tray: the plan's, not App settings
-  await p.locator('#tray .cd', { hasText: 'Floor height' }).first().click(); await wait(500);
+  // (builds 129 and 130 read no sheet here on the build machine: wait for the page to be still, and for the sheet)
+  await p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 30000 }).catch(() => null);
+  const fhOpen = async () => { await p.locator('#tray .cd', { hasText: 'Floor height' }).first().click(); return p.waitForFunction(() => [...document.querySelectorAll('.sheet.in h2')].some((x) => x.textContent === 'Floor height of this plan'), null, { timeout: 10000 }).then(() => true, () => false); };
+  if (!(await fhOpen())) await fhOpen();
+  await wait(300);
   ok('the tray opens the floor height of this plan', (await sheets()).join() === 'Floor height of this plan', await sheets());
   await p.locator('.sheet.in .kp-pre .chip', { hasText: "11'" }).click(); await T.idle(); await wait(400);
   const fh = await p.evaluate(() => ({ plan: RP.app.state.plan.floorH, app: RP.app.S.floorH, house: RP.app.state.res.W.house.h, floors: RP.app.state.res.W.house.b.floors }));
@@ -2166,8 +2170,9 @@ async function phone(T) {
   await p.evaluate(() => { RP.video.quick = true; RP.app.setTab('share'); }); await wait(400);
   const before = await view();
   await tile();
-  // the first video of a run: on the build machine (no graphics card) it has taken more than three minutes
-  await p.waitForSelector('[data-video=ready]', { timeout: 360000 }); await wait(400);
+  // the first video of a run: on the build machine (no graphics card) it has taken more than three minutes, and more
+  // than six on a busy one (builds 129 and 130)
+  await p.waitForSelector('[data-video=ready]', { timeout: 900000 }); await wait(400);
   let f = await F();
   ok('the Video tile makes the video: 720 by 960, 24 frames a second', f.starts.length === 1 && f.starts[0].join() === 'Divesh-Gupta-solar-design.mp4,720,960,24' && f.ended === 1, f.starts);
   const made = await p.evaluate(async () => RP.store.get('video.' + RP.app.state.plan.id));
@@ -2298,8 +2303,9 @@ async function phone(T) {
     for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
-      const f0 = failed, o0 = out.length;
+      const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();
       await session(browser, fn);
+      out[h0] += ' (' + Math.round((Date.now() - t0) / 1000) + ' s)';
       // FINGERS_FAIL_ONCE=<flow>: a failure made up on the first try of that flow, to try the run again below
       if (process.env.FINGERS_FAIL_ONCE === name) { failed++; out.push('FAIL made up for FINGERS_FAIL_ONCE'); }
       // 6.13 (builds 127 to 129): on a busy build machine a check can read the page before it is ready, a different
@@ -2309,7 +2315,9 @@ async function phone(T) {
         const first = out.splice(o0).filter((l) => /^FAIL/.test(l)).map((l) => '(first try) ' + l);
         failed = f0;
         out.push(...first, '== ' + name + ', second try');
+        const h1 = out.length - 1, t1 = Date.now();
         await session(browser, fn);
+        out[h1] += ' (' + Math.round((Date.now() - t1) / 1000) + ' s)';
       }
     }
   } finally { await browser.close(); srv.kill(); }
