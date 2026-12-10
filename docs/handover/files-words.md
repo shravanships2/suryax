@@ -1,0 +1,119 @@
+# SuryaX handover: sections 8 and 9, the files and the words to use on the screen
+
+Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
+to keep them. Kept in the STG project as `claude/roof-planner-handover-files-words.md`.
+
+## 8. Files
+
+| File | What |
+|---|---|
+| `www/index.html`, `css/` | The one page and its styles (the Arka look: Inter, green `#2E7D32`, gold `#F9B233`). |
+| `www/img/` | `stg-logo.svg` (Home and every PDF page, unless App settings, Company holds another logo), `app-icon.png` (128 px, the PDF's credit). |
+| `www/js/engine/` | `units`, `geo`, `sun`, `kit`, `shapefit`, `plan` (blocks, kinds, trees, towers, settings), `solar` (tables, fit), `shade` (6.7: the shadow of a rod), `layout` (auto layout, `fitsHere`), `report` (evaluate, issues, message), `la` (6.7: the lightning arrester), `equip` (6.7: the inverters and their sizes), `elec` (6.8: the Electrical layout: points, joins, lengths, words). |
+| `www/js/scene.js`, `camera.js`, `views.js` | The 3D site (three.js in `vendor/`), the free camera (`CAM.frame`: a box or points fill the view exactly; `CAM.go`; the flat plan through `SC.setFlat`), the best view and the worker's place. 6.7 in `scene.js`: the sky (`makeSky`, `skyTo`), the panels by look (`panelTex`, `lookMats`), the steel by coating, the gate, the LA (`laBuild`) and its shadow line (`laShadow`, `laStrip`, `laQuad`). |
+| `www/js/app.js`, `edit.js` | State, undo, flow, settings and their migration; fingers on the view. |
+| `www/js/build.js`, `solarui.js`, `sunui.js`, `share.js` | The four tabs and the cards; App settings in parts (`share.js`). |
+| `www/js/elecui.js` | 6.8: the Electrical tab: the tray, placing a part, laying a cable (the mode `elec`), the cards of a part and of a cable, the switch of the plan's menu (`X.toggle`), See-through. In `scene.js`: `elecBuild` (the parts, the cables, dashed through walls) and `seeHouse`. 6.9: the View row, Inside view (`X.inside`, `X.storeys`), Wall view (`X.wallView`, `drawWall`), Show the route (`X.follow`), the layout's view for the PDF and the video (`X.pose`). In `scene.js`: `insideBuild`, `SC.storeys`, `SC.CUT`, the tags (`tagSprite`, `SC.elecTags`), the cables side by side and the one picked (`o.elSel`). |
+| `www/js/engine/examples.js` | 6.9: the plans of the nine worked examples, in three levels (`RP.examples`); the words are in `guide.js`. |
+| `www/js/draw.js`, `kitui.js`, `doc.js`, `guide.js` | Draw; App settings for panels and kit (6.4.1: `columnPad` and `adjustText`, the column height adjustment's pad and value for App settings and the Structure sheet); the design document, Project details, the Company sheet with the logo, additional notes; the guide. |
+| `www/js/video.js`, `www/js/backup.js` | 6.2: the video of a plan (the shots, the words over the picture, the last card, the making screen, the Video sheet; 6.4: the music); the SuryaX folder (the copies, the first ask, restore). |
+| `www/audio/brand-new-beginning.mp3` | 6.4: the last 32 seconds of Brand New Beginning by Öman (Epidemic Sound, ST Green's subscription), from 1:52, 44,100 a second, 192 kbps: the music of the video. Not for any other use. |
+| `docs/arka-link-solution.md` | The plan for SuryaX on Arka's database and the Order (PO); steps A, B and C and his step 3 built (6.0 to 6.2); step D, the Order, is not. |
+| `docs/outline-electrical-solution.md`, `docs/prototypes/` | 9 Dec 2026, proposed, not built: the Roof outline editor, Electrical layout laid by hand, the 3D look, the camera, the UI check; the trials (`sketch.js`, `lay.js`, and `route.js` of the proposal that was dropped, each with a test for node). Not part of the app: the build takes only `www/`. |
+| `www/js/arka.js`, `www/js/config.js` | 6.0: the login, the leads, the outbox to Arka, Plans in Arka, Linked lead; 6.2: plans restored from the folder settled with Arka; `config.js` is Arka's address, empty in the repository, written by `tools/build.mjs` from the secrets. |
+| `www/js/picture.js`, `tools.js`, `ui.js`, `store.js`, `main.js`, `v4/` | Map picture and Trace, measuring, sheets and number pad (6.4.1: `signed`, a +/− key for a number below zero), storage, start-up and demo links, old plan reader. |
+| `android/` | A small Android app showing `www/` with camera, file picker, sharing (`RoofNative.shareFile`; 6.2: `shareFiles` for several files, `openShared`). 6.2: `VideoMaker.java` (frames to MP4), `BackupFolder.java` (Documents/SuryaX), the permissions for the folder in the manifest. 6.4: `SoundTrack.java` (PCM to AAC, then the picture and the sound into one MP4). No libraries. Label under the icon: "SuryaX". Application id `in.stgreenenergy.roofplanner` (kept: a new id would install as a second app). |
+| `design/` | The ST Green logo files and the app icon's drawing (`app-icon.py`). |
+| `test/blocks.test.js`, `test/v4.test.js`, `test/ui/fingers.cjs` | Engine tests; old engine; finger tests by flow. |
+
+## 9. Words to use on the screen
+
+Fit check, margin, set, joined, Panel models, Equipment, Clearances, overhang, Auto layout, Remove panels,
+Rotate 180°, Existing panels, House facing, Per wall, Projection, Column positions, Design PDF, Project
+details, Empty places on a set, Panels and structure, Placing the panels, Additional notes, Notes and
+approval page, Structure layout plan, Design done by, Client signature, Share the approval sheet, App
+settings, Company, ST Green ID. 6.1 (professional terms, 7 Dec): Log in, Forgot password?, Send request,
+Select lead, Continue without a lead, Linked lead, Link to lead, Change lead, Synced with Arka, Sync
+pending, Sync failed, Retry sync, Not linked, Plans in Arka, Restore plans from Arka, Download all, Update
+available, Design PDF, Use SuryaX (the right in Arka), Project Coordinator (Rajkumar's role). 6.2: Video,
+Making the video, Share video, Share with the design PDF, Design PDF and video, Play, Make again, Backup
+folder, Allow file access, Restore plans from the folder, Plans found on this phone. 6.3: Add or remove panels,
+Set (with "6 places"), Panel height, low · high, Projection, Floor level, Height above the floor, Railing, Slab,
+From the corner, Board length, Board height, Height to the board, Legs, Diameter, Press Back again to close
+the plan. 6.3.1: Floor (of a chajja), Height above the floor, Key plan, "Wall 1 of Neighbour 2". 6.3.2:
+Generation, Units a month, Units a year, Units a day, Lowest month to best month, Best months, Lowest months,
+Generation month by month, Measurement tolerance, Floor height of this plan, Floor height of the house,
+Same as the plan, "this building only", Change, Existing panels · shade only, Existing 1, "On the mumty of
+Neighbour 2", Worked example, Sample site, Not saved, Save as a new plan, This example, The sketch and the
+steps, All worked examples, Try the outputs, This plan, Make a copy, Delete this plan, Plans, Learn,
+"5 to fill", "3 of 5 done", Press Back again to close the example. On page 2 SolarSquare's own row names (Client Name, Overhang Possibility,
+Additional Note and the rest). For the Arka link: Requirement, Quote, Roof design, Order (printed as the
+PO), Order specification, Order revision, Job. Not: what fits, play, table size, panels we fit, glass,
+place again, leave out, their panels, TSM view, Settings inside a plan; and not the 6.0 words Pick the lead,
+Lead in Arka, Send to Arka now, Not sent, Not saved in Arka, Bring, Choose your password; and not (6.3)
+Remove panels, Set (places), Size (of a round block), Lift (of a hoarding, a balcony or a chajja); and not
+(6.3.2) Open the sample site, Floor height here, "Floor height, this plan". 6.4: Column lengths, Columns (a
+heading), "Civil block round the foot of each column", Columns in civil blocks (page 7's key), Design PDF and
+video, Video music, No music, Adding the music, "Music: Brand New Beginning · Öman"; not "Civil block under
+each column", not "on a civil block". 6.4.1: Column height adjustment, None, +150 mm, −150 mm (a minus
+sign), +/−, "longer or shorter than the kit's", "The columns are 150 shorter than the kit's"; not Extra
+column height (6.4's name, before the columns could be shorter). 6.5: This system, "2 tables · manual
+layout", Add table, In free space, Structure set, Join two sets, Panels, "5 on 6 places", Add or remove,
+Column height, Standard, "+150 mm, this table", "+150 mm, as the system", Same as the system, Panel height,
+Columns and civil blocks, Civil block height, Increase column height by 100 mm, Move to free space, Manual
+layout, Auto layout, Keep the manual layout, Replace the manual layout?, "10 of 11 panels placed", "12 panels
+placed; 6 needed for 3 kW.", "columns 300 mm longer than standard", House position, Locked, Can be moved,
+"The house is locked in place.", Distance from our house, Direction from our house, from north, Use the
+phone's compass, Type the degrees, Against the mumty, "The AC overlaps the mumty. Move it clear."; not
+Column positions (now Columns and civil blocks), Set (the card's row is Structure set), "Fits with columns
++150 on this table", "columns −150 mm" on the PDF, Gap to wall for a thing around the house. 6.6: Annual
+shade analysis, "Shade between 9 am and 3 pm for about 3 months a year", "No shade between 9 am and 3 pm on
+any day of the year", "Working out every day of the year…", Checked hours, Sun below 10°, No shade, Part of
+the panels in shade, All panels in shade, By object, Period of the year, Time of day, Panels, Longest a day,
+"And 2 more, each with less shade.", Possible shade, Measure its height, Generation (a page), Days with
+shade in a year, Generation lost to shade in a year*, "Some shade 9 am to 3 pm: early Nov to early Feb",
+"Column height 1,800 mm (front) and 2,400 mm (back)", "This table: +150 mm", "System: +150 mm", Measuring
+around the house, On site, "Stand here: the middle of the roof", How to measure, "Direction of the mobile
+tower", 2 kW set, Offered, Not offered; not "columns 300 mm longer than standard" (his word, 9 Dec: "use proper
+terms"), "+150 mm, this table", "+150 mm, as the system", "If the panels are clear on this day they are clear
+all year", "From the outside of our wall to the middle of the tower". 6.6.1: Annual shade analysis (a page of
+the PDF), Design checks, "Design checks, continued", "Design checks, 1 of 4"; not Generation as a page of
+the PDF (6.6.0; the app's Generation sheet keeps its name). 6.6.2: "Add or remove panels ›" (on the Panels
+cell), "7 on 8 places", Set the system size to 6 panels, "Sets: 3 kW, 4 kW, 5 kW.", "To move a panel, take it
+off and tap the + where it should go."; not a bare "Add or remove" in small grey under a number. 6.7: Lightning
+arrester, LA (on tiles and in short lines), Add LA, Mounting, On a purlin end, On a pillar, Height (1 m, 2 m, 3 m),
+Position, Move to another purlin end, "Table 1, top purlin, west end", Pillar height, Level with the panels, From
+wall, Tip above the roof, "Lightning arrester removed. Undo brings it back.", "Only the thin shadow line of the
+lightning arrester", Gate, Double gate, Single door gate, Type, Width, From the corner, Inverters, On-grid,
+Hybrid, "default Havells", Size to measure, "Look, as in the 3D view", Frame (Silver, Black), Between the cells
+(Clear glass, White backsheet, Black backsheet), Cells (TOPCon, HJT); not lightning rod, LA pole, earth rod (an
+earthing pit is another part, 6.8). 6.8: Electrical layout, Electrical (the tab), Parts, Inverter, DCDB, ACDB, Meter
+board, Earthing pit 1, Not placed, Place the inverter, Tap the wall where it hangs, Outside face, Inside face, Model,
+Face, Floor, Height above the floor, From the corner, Move to another wall, Remove, Cables, DC cable, AC cable,
+Earthing, LA down conductor, "Table 1 to the DCDB", "ACDB to the meter board", "2 runs", Place its ends, Not laid,
+Laying, Check this cable, Through the wall, Typed run, Flip, Undo point, Finish at the DCDB, Later, Route, Cable to
+order, Lay again, Clear the route, See-through, Included, Not included, "Down the outside of wall 1", "over the
+parapet of wall 1", "across the roof of the house", "Below the roof: say how the cable gets inside"; not wire, wiring
+path, route suggested, auto route, Send to the PDF. 6.9: View, Inside view, "Cut 2,100 above the floor", Wall view,
+"Seen from inside", "Seen from outside", Close up, Whole wall, "‹ Wall 1", "Wall 3 ›", Outside, Inside, "m on this
+face", "from the end at wall 1", Through, Over, Show the route, "DC 13.7 m", "down the duct", "along the ceiling of
+G+1", Electrical layout (a part of App settings), On new plans, "Cable to order: extra", "Cable to order: at each end",
+"crosses the keep free area. Lay it round.", "where Neighbour 1 stands against it", "Put a canopy over it, or move it
+to a wall in shade.", Cable lengths (in the message), Easy, Medium, Tough and big, Worked examples; not cutaway, X-ray,
+section view, elevation (the drawing is Wall view), auto route. 6.10: "Close, or a tap on corner 1 (ringed in gold), works
+out the last wall.", "Shape closed. Every wall is as typed.", "Walls 1 and 3 differ by 100 mm, so the outline does not come
+back to corner 1. Check the lengths.", Door, "Door of the mumty", "Wall, and the way it faces", "Wall 1 · S", From the
+corner, Width, Opens, Out onto the roof, Into the mumty, "Hinges, as you face the door from the roof", Left, Right, "The door
+opens clear of everything on the roof.", "The door of the mumty cannot open fully: ...", "stands in its swing", "Move the
+door (the mumty, Door) or what is in the way."; not gate (for the mumty's door), swing area, door clash. 6.11: Outline,
+Edit corners, Redraw outline, "Rectangle · 4 walls · 96.0 m²", Roof edge, Edit walls, "Roof edge, house", Parapet, Railing,
+None, "faces E", "1 course of brick · 100", "2 courses · 200", Thickness, "Height, from the roof", Base wall under it, Steel
+bars, Steel pipes, Sections of another height, Add a section, "Section of the roof edge", Remove this section, No edge on
+any wall, FRONT, Roof finish, Terrace tiles, Terracotta tiles, Mosaic chips, Plain concrete, Diameter, "typical: measure
+it", Air vent pipe, Beside the tank, Pipe, Gap from the tank, Side, Top, Cowl, Bend, Open, Place the pipe by a tap,
+Clearances, "Steel over the lid", "Civil block to a tank or pipe", Type, On posts, Fixed to a wall, "posts on the open side",
+Fix to the nearest wall, Sheet, Tin, Polycarbonate, Bamboo, "Height at the wall", "Height, high side", Slope, Slopes toward,
+Projection, Posts, Shade over the duct, Overhang, Cover on the opening, Start over, Redraw the house outline, Clear the roof,
+Clear the whole site, Plans by lead, Plans not linked to a lead, "3 plans", New plan, Plan name, "Option 2", "Another option
+for the same customer"; not raised part (a section can be lower), air pipe, vent, roof boundary, Shape and Draw (the chips),
+"(copy)" in a customer's name, standalone plan.

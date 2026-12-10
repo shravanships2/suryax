@@ -1,0 +1,172 @@
+# SuryaX handover: section 6 (2 of 2), the engine: from 6.7 (the door, the arrester, inverters, the Electrical layout, the roof edge)
+
+Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
+to keep them. Kept in the STG project as `claude/roof-planner-handover-engine-2.md`.
+
+## 6. The engine (continued; a new build adds its section at the end)
+
+### 6.10: closing a drawing (`shapefit.js`), the door of a mumty (`plan.js`, `report.js`)
+`SF.walk(walls, extra, opts)` takes a copy of the walls; a last slanted wall with no length whose tap is within
+`opts.snap` (600) of corner 1 is dropped; `back` is true when the walls end within `CLOSE` (30) of corner 1, or the
+last is a slanted wall tapped there with a length: then the corners are the walls' own ends (no closing wall added),
+the lengths of the walls go to the solver as `{ a: i, b: (i + 1) % n }`, and with square walls only the last wall's
+first corner is put on the line through corner 1. Not back and square: a closing along the axis of wall 1 or of the last
+wall is `notBack` (the opposite sides named), not a wall. `has` in the search for what to measure looks in every
+length, the walls' own and the typed ones.
+`PL.doorOf(w, W)`: for a mumty (prism, with pts) the door from `b.door` (`wall` (kept only when that wall is 700 or
+more), `at`, `w`, `out`, `hinge`), else the default (the longest wall of 1,100 or more whose outward side looks most
+onto the roof it stands on, in its middle, `min(900, length - 400)` wide); its width kept between 600 and the wall less
+100, `at` between 50 and the wall less the door less 50; its height `min(2100, h - 300)`; facing it from the roof the
+wall runs from left (`e.a`) to right, so the hinge is at `at` (left) or `at + w` (right); `swing`: the hinge and a
+quarter circle of 13 points from the closed leaf round to the outward normal, or null when it opens in; `z` the floor
+it opens onto (the mumty's foot); `set` when the card set it. `PL.DOOR` { w 900, h 2100, min 600 }.
+`doorBlocks(W, res, w, D)` (`report.js`): the swing's points past the inside of the parapet (or the outline) of the
+roof by more than 20 (the parapet of that wall, else the edge); each table on that roof: a column whose civil block
+square (else 160 square) overlaps the swing, else the swing clipped to the steel's outline and `SO.lowOver` over its
+depths, lower than the door's top + 50; every other block on that roof below the door's top (not a zone, a duct or a
+thing on a wall) that overlaps the swing; a lightning arrester on a pillar on that roof with its foot in the swing.
+
+### 6.7: the lightning arrester (`la.js`) and the shadow of a rod (`shade.js`)
+`plan.la`: none (a plan made before 6.7, and a new plan until its LA is changed): one LA, `LA.DEFAULT` ({ id
+'la1', on 'purlin', t: the first of our tables, k −1: the top purlin line, side −1: the left end as seen from the
+front of the table, h 1,000 }); a list: the plan's own (`{ id, on: 'purlin', t, k, side, h }` or `{ id, on:
+'pillar', at: [x, y], s (the roof it stands on), ph (the pillar, roof to the foot of the LA; none: level with the
+highest edge of the panels on that roof, to 50), h }`); `[]`: no LA. `LA.stored(plan)` writes the default into
+the plan on its first change, so opening a plan changes nothing (no new version in Arka). `normalise` keeps keys
+it does not know: a build before 6.7 keeps `plan.la` and does not draw it. `LA.ends(g)`: the purlin ends of a
+table where an LA can be clamped (a kit table: the four purlin lines of its rafter, both ends; a site-cut table:
+two purlins a row), the foot 45 mm out from the end of the purlin line and 120 below the purlin's middle.
+`LA.resolve(plan, W, tables)` (in `report.evaluate`, as `res.la`): each LA where it stands (foot, tip, the tip
+above the roof, in words "Table 1, top purlin, west end", the end by compass when the house's facing is known,
+else left or right) and its rods for the shade (`W.rods`, `LA.rods`: the rod of 25 from the foot to the head, the
+head 35 across and 300 tall, a pillar 50 across). An LA whose table is gone goes to the first table at the same
+purlin end (`moved`); with no table of ours a purlin LA stands nowhere (`none`; its card says to add the panels
+first).
+
+**The shadow of a rod.** The sun is a disc 0.0093 radians across (`SH.SUN_R`, its half width): a rod d wide at a
+distance t along the sun's ray covers a strip of it d / t wide, so it stops all of the sun up to t = d / 0.0093
+(2.7 m for 25 mm) and half of it up to t = d / (2 × 0.404 × 0.004653) (6.65 m; `C50`: a strip through the middle
+of a disc 0.404 of its half width each side covers half of it, `SH.cover`). `SH.rodOnPlane` gives the line of the
+rod's axis on a plane, `SH.rodBand(p, s, r)` the line on one panel's glass, clipped to the glass grown by the half
+width (Liang and Barsky); a line of half the sun or more over 30 mm of glass puts that panel in shade for the 21
+December check and the year (the six points of a panel are too far apart to see it), but **apart**: a thin line is
+not the shade of a building or a tree, so it stays out of `decPanels` (21 December, the checks, the pill, the
+sun score's colour) and is counted in `decThin`, and in `yearShade` it is an object of its own kept out of the
+year's days, periods, chart and `dayPanels`, listed after the solid objects; its loss is in the units. The loss: the cells of a
+panel are in series, so the line takes the share of one cell it darkens, `f × 2hw / (the cell's size across the
+line)`, at most a third of the panel for each string of cells it crosses (its bypass diode). `SH.rodsAt` joins the
+rods; in `panelsShade` the loss multiplies the six points' sun (`keep`), in `yearShade` the LA is an object of its
+own ("Lightning arrester", `thin: true`, named by `shadeName`) after the solid casters. `R.thinText` says its line
+in one sentence, added under the year's statement (`yearText`); when it is the only object, `yearText` and
+`yearLine` say so, in green (section 7). The sample site with the default LA: one panel of the top
+row, 12:50 to 2:50 pm every day, units 4,187 to 4,159 (0.7%); at the east end 9:10 am to 12:00, 4,145.
+
+### 6.7: the inverters (`equip.js`), the looks of the panels (`kit.js`), the gate (`plan.js`)
+`EQ.INVERTERS`: on-grid and hybrid models of the brands Bharat named, each with W × H × D as it hangs (W across,
+H up, D out from the wall), its weight, an IP note where it matters and the source read on 9 Dec; a size not found
+is null ("Size to measure"). `EQ.DEFAULT` { ongrid 'Havells', hybrid 'Deye' }, App settings change it
+(`S.inverter`, by make); `EQ.pick(type, kw, make)`: the smallest model of the brand that carries the system (0.3
+kW below the model allowed), else its biggest; `EQ.makes`, `EQ.sizeText`. In 6.7 only App settings show them: the
+Electrical layout (6.8) places them. `K.lookOf(p)`: a panel model's look `{ frame, rear, cells, rows }` (the
+model's own `look`, else `K.LOOKS` by its id, else silver, clear glass, TOPCon; `rows` 24 under 2,330 long, else
+22). The gate: `KINDS.gate` (`wall: true`, `leaves` 2 or 1), on a wall like a balcony, taking no space (`PL.soft`)
+and no shade (`casters` skips it).
+
+### 6.8: the Electrical layout, laid by hand (`elec.js`)
+`plan.elec = { on, show, inverter: { type, id }, parts: [{ id, kind, for, at }], cables: [{ id, pts, laid }] }`
+(`EL.make()`: the five parts, none placed). The cables are not stored as a list of what exists: `EL.cablesOf(E, res)`
+makes the ones the plan asks for (`dc:<table>`, `ac`, `e:structure` from Table 1, `e:inverter`, `la:<la>`), each with
+what was laid of it (`pts`, `laid`), so a new table brings its DC cable and a table gone takes it away (its record
+stays in the plan). A **point** is on a surface: a wall face `{ on, wall, side, s, z }` (s along the wall from its
+first corner, z above the ground; on the parapet's inside face when z is above the roof), a top `{ on, at }`, the
+ground `{ on: 'ground', at }`; on a point, how the run to it is made: `thru`, `typed` (mm), `flip`, `straight`.
+`EL.pointOf(W, hit, side)` turns a tap into a point (the nearest wall of the block hit; the parapet's top to the roof
+at its foot, 80 in; its inside face to `in`). `EL.faces` gives the faces (`xyz`, a wall's thickness: 230 below the
+roof, the parapet's own above it, `floorOf`: G, G+n or the roof, and the height above that floor).
+**Joins** (`EL.joiner(W, plan, S).join(p, q)`, after `docs/prototypes/lay.js`, for every building): roof to roof on
+one block, square, round the solid things on it (`flip` the other way); roof to its own wall: square to the wall's
+foot, then up its inside face, or up, over the parapet and down the outside to the point; roof to the wall of a thing
+standing on it (a mumty): to that wall's foot and up or down; on one face of one wall: up or down first, then level
+(`flip`: level first); to another wall of the same block on the same face: level round the corners the shorter way,
+then up or down; a wall outside to the ground: down to the ground, then straight; ground to ground straight; `thru`:
+the same place on the other face (the wall's thickness and 60); `typed`: as measured. Anything else is `{ need }` in
+words (one building to another, a roof to inside below it, a roof to the ground, one face to the other without
+Through the wall): nothing is guessed. `J.cable(points, rise)`: the legs `{ from, to, kind, len, at }` (kinds roof,
+wall-in, wall-out, over, thru, ground, typed) and the length.
+**Ends**: a part's ports (`EL.ports`: the DCDB and the ACDB beside the inverter, 80 from it, their bottoms; the
+inverter's bottom for its earthing; the meter board's bottom; a pit's place); a table's (`EL.fromTable`): the foot of
+the back column of the end frame nearer the cable's other end, with the run on the structure (`rise`, DC only: along
+the top purlin from its middle, down the rafter and the column; not drawn); an LA's: the same column for one on a
+purlin (from its foot down the structure), the pillar's foot for one on a pillar (its height). `EL.resolve(plan, W,
+res, S)` (in `report.evaluate`, as `res.elec`, only when on): the parts where they are (`xyz`, `where`, `ports`), each
+cable with its state (`wait`: an end not placed; `open`: not laid; `laying`; `need`; `laid`), its legs, route `L`,
+`rise`, `order` (`EL.order(mm, runs)` = runs × ceil(m × 1.1 + 2)) and way in words (`EL.wayText`: runs merged by kind,
+under 100 mm left out, "wall 1" for the house and "wall 1 of the mumty" for others), the totals (route and order of
+DC, AC, earthing, LA; conduit: the DC and AC routes off the structure, + 10%), `inv` (the model, `EL.modelOf`: the one
+chosen, else App settings' make for the kWp, `EQ.pick` with DC to AC up to 1.25), `size`, `placed`, `laid`, `J`.
+
+### 6.9: the duct, the rule, the checks, a face, the examples (`elec.js`, `examples.js`)
+- **The duct**: `pointOf` gives `{ on: duct, at }` for a tap on a block of shape `hole`. `join`: top to top where one is a
+  duct on the other's roof, square across the roof (`solids` leaves the duct out, it is soft); top (a duct) to a wall
+  (`viaDuct`): only to the inside face (`need` otherwise), only below the roof, only a wall of the duct's roof block or
+  of a block under it whose outline holds the duct; the legs `duct` (straight down to `zc` = 300 under the ceiling of
+  the wall point's floor, `min(host.top, base + (n + 1) × fh) − 300`, not below the point), `ceil` (square, at `zc`, to
+  the wall's inside face at the point's `s`), `wall-in` (down to the point). Wall to duct is the same, turned round.
+  Words: "down the duct, 3.5 m", "along the ceiling of G+1, 1.7 m"; a run across the roof to a duct is "across the
+  roof of the house".
+- **Words of a run along a face** (`wallOfLeg`): the wall it lies on, from its two ends (each within 6 of that wall's
+  face line, inside or outside, within the wall's length + 400), so a run round a corner names each wall ("along the
+  inside of wall 3, 3.1 m; along the inside of wall 4, 11.1 m"); before 6.9 the whole run took the wall of its point.
+- **The rule**: `EL.RULE` { slack 10, ends 1 }; `ruleOf(S)` takes `S.cableRule` (slack 0 to 50, ends 0 to 5 m);
+  `order(mm, runs, rule)` = runs × ceil(m × (1 + slack / 100) + 2 × ends); conduit × (1 + slack / 100); `R.rule`,
+  `R.ruleText` ("the route plus 10% and 1 m at each end"), printed on the PDF's page and in the tray.
+- **The checks** (`EL.checks(R, plan, W, res, S, slow)`, called at the end of `report.issues`, so `res.elec` is now
+  resolved before the issues in `evaluate`): each `{ level, text, ref: { elec: true, part | cable } }` (section 5).
+  A building against a wall: a point 300 out from the part, at its height, inside the outline of another solid prism
+  standing at that height (not the part's own block). A keep free area or a gate across a cable: points every 100 mm
+  of each run on a roof, the ground or an outside face (a zone within 200 of its level; a gate within 120 of its
+  outline and within its height). The sun (`sunOn`, only `slow`, with `S.location` and the house's facing): in front of
+  the face (sun vector · the wall's outward normal > 0.05), 3° up or more, not `SH.blocked` by the casters above the
+  point. `doc.js` `checksOf` leaves out `ref.elec` checks when the layout's page is not in the PDF.
+- **A face** (`EL.onFace(R, W, w, i, side)`): `{ e, parts (with their boards), runs (the wall-in or wall-out runs
+  whose two ends are on that face: s, z and length), marks (thru and over legs across that wall), gates }` in the face's
+  own frame (s along the wall from its first corner, z above the ground).
+- **The examples** (`engine/examples.js`): `RP.examples.build(id, S)` (a plan with the id `example-<id>`),
+  `LEVELS` ([key, word, ids]), `ids()`, `levelOf(id)`. Tables placed by hand (`table()`) make the layout manual
+  (`mode: 'hand'`). The engine tests open every example: every table fits, the panels are what the size needs, nothing
+  overlaps; "over" needs exactly the 750 that `SO.raiseToFit` offers; the electrical one has 5 parts placed and 5
+  cables laid with no check.
+
+### 6.11: the roof edge, the pipe, the sheets, walls followed, start over (`plan.js`, `solar.js`, `shade.js`)
+- **The roof edge** (`parOf`): `b.par = { h, t, hs, ts, ks, rail, secs }`; an edge `{ h (its highest part: for the steel
+  and the old readers), t, wall (the parapet's own height on that wall, 0 none), rail, base, type, secs }`; a railing's `h`
+  is the railing's (`railOf`: `RAIL` { h 1,000, base 150, type 'bars' }); `same` is false with a railing or a section.
+  `PL.parPieces(w, i)`: the wall in pieces along it, [{ s0, s1, h, solid, rail }] (a railing: solid to its base, the rest
+  bars); `PL.parAt(w, i, s0, s1)`: the highest piece over a stretch. In the fit (`checkKit`, step 4) a wall's height is
+  `parAt` over the stretch the steel crosses (a section lower than the parapet lets the steel pass lower there). In the
+  shade (`casters`) each piece is a prism: solid to `solid`, then the railing's band with `op` 0.22 (bars) or 0.12 (pipes);
+  the scene draws a railing with posts every 1,500, top and bottom rails, bars every 120 or two pipe rails.
+- **The pipe** (`pipeOf(w)`: `{ c, d, z0, z1, gap, ang, top }` from `b.pipe` { dx, dy (from the tank's middle), d, h, top
+  }; `PIPE` { d 75, h 1,500, gap 100, top 'cowl' }; `pipeSpot(W, w)`: eight sides, the one nearest the edge of the roof
+  with room and clear of other things, to a tenth of a mm): a virtual block in `W.extra` (id `<tank>~p`, kind `pipe`), a
+  rod in `W.rods` for the shade (as the LA's, its name "Air vent pipe"), a thing under the steel in the fit (150).
+- **The gap to a tank** (`checkKit`, step 2): a tank, a tank on a stand and the pipe by their true circles
+  (`circleGap`): a civil block on one fails ("... is on the tank"); nearer than `S.tankGap` (20) is `res.near` [{ leg,
+  word, w, label, d }] and the table still fits. `layout.js` places no table with a `near` (search and `fitsHere`);
+  `report.issues` warns of the nearest, `ref: { table, team: true }` (the PDF leaves `team` and `door` checks out).
+- **The overhang past the house** (`checkKit`, step 5): measured from the house's own outline (`housePoly`), the wall
+  named by the house's numbers, the largest outward stretch first (open point 142: before, from the mumty's outline).
+- **Sheets** (`sheetOf(w)`: { hi, lo, tan, e (the low side), D (across, square to it), z(q), strips (4 bands with z0 and
+  z1, 1 when flat), posts ([x, y, z]: all corners on posts; fixed to a wall only those on the open half), op, slope, low,
+  form, sheet }; `SHEETS` { tin op 1, poly op 0.3, bamboo op 1 }; `makeBlock` gives a new shed form 'posts', tin, 10°, low
+  side 0). The shade: each strip a prism from its z0 − 50 to z1, with `op` under 1. The duct's shade (`DSHADE` { sheet
+  'tin', h 1,000, slope 10, low 2, over 150 }): `W.extra` id `<duct>~s`, kind `dshade`, its outline the opening grown by
+  `over`, posts at the corners of the opening.
+- **Walls followed** (`followWalls(p, id, oldPts)`, same number of walls only): for each block on `id`, its two walls
+  (the nearest it stands in front of, then the nearest not parallel to it), the move that keeps both distances (n1 · t =
+  the change of that wall's line), applied to it and all on it (`moveBy`); a block on a wall (`att`) keeps its place along
+  its wall (`wallOf`, `wallPts`); tables on `id` and an LA pillar on it move as the blocks do.
+- **Start over** (`clearPlan(p, 'roof' | 'site')`): 'roof' keeps the house (the first `house` with no `on`) and the floors,
+  part floors and blocks on its walls under it, drops every other block on it and its tables; 'site' drops all blocks and
+  tables; both drop `p.la` (the default LA comes back with a table), put the Electrical layout's parts back to not placed
+  (`RP.elec.make()`, keeping on and show), Auto layout, no sets picked by hand.

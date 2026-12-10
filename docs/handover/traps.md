@@ -1,0 +1,248 @@
+# SuryaX handover: section 13, traps met
+
+Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
+to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`.
+
+## 13. Traps met
+
+- The finger tests take minutes: run one copy at a time; wait for the demo to be open before reading state.
+- A joined table key is not in `kit.sizes`: always go through `K.sizeOf`.
+- `scene.shot()` changes the renderer size: it restores it itself; do not call it while a drag is on.
+- The 3D camera can be inside or behind a building: `views.js` checks the line of sight to every panel
+  and tries the next angle (`VW.best`); `CAM.go(pose, { keepOut: false })` keeps a framed pose exact.
+- The document builds a clean scene and puts the app's back after (`D.build`, `A.rebuild()`); a page that
+  rebuilds the scene for itself (colour coding) must build it clean again, not with the app's state.
+- A slab band drawn as a solid over a roof fights with the roof's top face (stripes): bands are rings.
+- A crown or frond that takes shadows shows stripes on itself: leaves cast shadows but take none.
+- `mesh(geo, [a, b])` draws only the groups 0 and 1: a box needs one material, not a list.
+- The blocks finger flow puts the camera on the 5.2 street view first: its drags are planned on that view
+  (from the best view of 5.3 a table can stand between the camera and the mumty).
+- Old plans keep the kit they were made with (`plan.solar.kit`); Settings changes reach them only by
+  "Apply to this plan".
+- In the Claude project a doc can be replaced only after its present text was seen in the session.
+- In `scene.js` the name `flat` is the function that makes a flat slab: the flat plan's state is `flatV`.
+- In the flat plan every pick and every screen sum must go through `SC.view()` (the camera in use), never
+  the perspective camera directly.
+- The flat plan shows only its box: a 3D view shows the ground past the box by itself, a plan straight
+  down does not. Top and Trace add a ring of ground on purpose (`A.fitBox({ around })`).
+- Saved settings keep the defaults of the day they were saved: a new default needs a step in
+  `loadSettings` (`app.js`) and a higher `SETTINGS.version` (`engine/plan.js`).
+- A function given straight as a click handler gets the click event as its first argument:
+  `onclick: H.settings` opened nothing once `H.settings` took a part name. Write `onclick: () => H.settings()`.
+- In Claude's cloud session playwright is in `/opt/node-tools/node_modules` (set `NODE_PATH`).
+- The pictures of the PDF are loaded once and kept (`loadArt` in `doc.js`); a logo changed in App
+  settings is a new source, so the cache is keyed by the source, not only by the name.
+- Plans live in the WebView's IndexedDB: uninstalling SuryaX or Clear data deletes every plan on the
+  phone. Since 6.0 a plan on a lead is also in Arka (Plans in Arka brings it back); a plan without a
+  lead is not. Since 6.2 every plan is also in Documents/SuryaX, once the folder is allowed.
+- (6.0) Arka's database keeps the keys of a saved plan in an order of its own: compare plans with
+  `stable()` in `arka.js` (keys sorted), never with `JSON.stringify`.
+- (6.0) A new version in Arka only for a change to the plan (`keyOf`: not `view`, `updated` or
+  `summary`), else opening a plan or moving the sun's hour would make versions.
+- (6.0) The plan on the screen is sent only when `busy` and `shadeDue` are off, else Arka's summary
+  lacks the units and the sun score.
+- (6.0) `later()` keeps the sooner of two send times; a save must not push a conflict's second plan
+  15 seconds back.
+- (6.0) After `stale_version` the plan on the screen gets a new id (`conflict` in `arka.js`); undo is
+  cleared, since the undo copies hold the old id.
+- (6.0) The login screen closes every sheet first (`closeSheets`): Log out from App settings left the
+  sheet over it once.
+- (6.0) `www/js/config.js` is empty in the repository on purpose: a computer opens without a login and
+  the finger tests run as before. The build writes the address; never commit one.
+- (6.0) The finger flow `arka` uses a fake Arka (`fakeArka`, `arkaRoute` in `fingers.cjs`): a change to
+  the database functions needs the same change there.
+- (6.0) Deleting a plan deletes its roof picture only when no other plan (a copy) lies on it.
+- A held finger lifts a block after `LONG` and then one more frame, and not at all when the timer comes
+  more than 200 ms late (`edit.js`): while the shade is counted again the page is busy, the timer and the
+  finger's moves wait together, and a quick slide of the flat plan was twice taken for a hold on the build
+  machine (never on a PC). The camera flow also waits for `busy` and `shadeDue` before its slide. The
+  finger tests take `FINGERS_SLOW=4` to run the page four times slower.
+- The finger tests' own touches wait for the page's answer to each touch (`T.touch`). A double tap sent
+  that way came more than 330 ms apart on a busy build machine, because the first tap's work (the pick,
+  the card) came in between, and "a double tap comes closer" failed (6.2, run 6). That check now sends
+  its touches without waiting (`fire`), as fingers do. The app also tells a double tap by the taps' own
+  times (`e.timeStamp` in `tap`, `edit.js`), not by when a busy page got round to them.
+- (6.1) Arka's `drive` function answers the browser's preflight (CORS): SuryaX is a web view, and a
+  server function, unlike the database's own addresses, must send those headers itself.
+- (6.1) A link from Arka is taken only as `suryax://(lead|plan)/<id>`, checked in Java and again in
+  `K.open`; anything else is dropped. Before the login it waits in `pendingLink`.
+- (6.1) The login screen's DOM stays in the page, hidden: a test asks `#login` is hidden, not that its
+  fields are gone.
+- (6.1) In Postgres a regular expression's repeat count stops at 255 (`{8,400}` fails at run time): met in
+  Arka's `roof_plan_pdf_set`.
+- The session's GitHub access reaches only the repositories attached to it and cannot create one.
+- (6.2) The encoder shares its bits out by the times of the frames. A frame drawn onto its surface with a
+  plain canvas gets the time it arrived, so a video made slower than it plays came out several times the
+  size asked: `VideoMaker` draws through EGL and sets each frame's time itself (`eglPresentationTimeANDROID`).
+- (6.2) `VideoMaker` leaves the EGL display open (no `eglTerminate`): the web view draws on the same display.
+- (6.2) The page's calls reach Java on one thread of their own, but the activity can end on another: the
+  video is behind `videoLock`.
+- (6.2) `SC.film` stops the screen's own drawing while a film runs (`paused`) and sets `shotSize`, as
+  `SC.shot` does; a film and a picture of the PDF never run together (`SC.film` gives null then).
+- (6.2) The words of two shots must not lie over each other in the fade between them: a shot's words fade
+  in after the picture has come in and out before the next shot (`words(ctx, x, alpha)` in `video.js`).
+- (6.2) Two plans of one customer share the video's file name: `video.file.<name>` says whose video the
+  file is (`V.current`), else one plan would send the other's video.
+- (6.2) The plan on the screen has no `summary` (it goes with the saved copy): a name with the kWp takes
+  `D.summary(p, res)` (`keepPdf`, `keepVideo`).
+- (6.2) After a reinstall the phone no longer knows which version of a plan Arka has. A restored plan is
+  never sent straight away (it would make a second plan on the lead): `K.restored` puts it in `sync.chk`
+  and `settle` asks Arka first.
+- (6.2) The first ask for the folder waits until no sheet is open (a lead opened from Arka shows New plan
+  at once) and is marked asked only when it was shown.
+- (6.2) The Java of the phone app is compiled only by the build (no Android SDK in Claude's cloud
+  session, and Maven is not reachable from it): read it twice before a push.
+- (6.3) A handle that lies under a button of the view (the pill, Add, the Turn pad, Fit, Top, Steel) cannot
+  be touched: handles are kept in the area clear of them (`handle()` in `edit.js`). Handles of a block put in
+  the middle of the roof (tried for big blocks) covered what stands on it: they stay outside the block.
+- (6.3) The handles were drawn again on every redraw; the shade counted again after a change took a handle
+  away from under a finger and its tap was lost: `held` keeps them while a finger is on one.
+- (6.3) A selected block under a finger moves with it: a camera check that flicks must let go of the
+  selection first, or it moves a block.
+- (6.3) A glide goes on after the finger lifts: a check that a point stays under the finger holds the finger
+  still before lifting it. The flick is measured from the touches' own times (`e.timeStamp`), not from when
+  a busy page handled them.
+- (6.3) Back leaves a plan on the second press: the finger tests use `T.leave()`.
+- (6.3) A glide used to stop only when a finger moved: one put down and held still let the view glide on
+  under it. Any finger on the view now stops it (`CAM.stop` in `down`, `edit.js`).
+- (6.3) The finger tests' flick gives its touches their own times (`touch(type, pts, ts)`, the `timestamp`
+  of the devtools call), as a phone stamps them: without them a busy page took the touches in late and
+  measured the flick as too slow to glide.
+- (6.3) Playwright's `hasText` with a string is a case-insensitive substring: "Remove panels" matches "Add or
+  remove panels".
+- (6.3) An `around` thing used to stand on the ground under the middle of the view, which was often inside
+  the house: `clearOf` in `build.js`.
+- (6.3.1) A sheet of options must draw itself from the plan as it is when drawn (its `content` reads
+  `A.block(id)`, not the block it was opened with), or `refresh()` shows the old value.
+- (6.3.1) All sheets had one z-index, so a sheet under another lay above the upper one's scrim and took
+  its taps: `sheet()` raises the scrim and the sheet by the depth of the stack.
+- (6.3.1) A pad's `onDone` runs after it closes: the sheet under it is drawn again a tick later
+  (`setTimeout` in `backTo`, `ui.js`), when the change is in.
+- (6.3.1) `T.cell()` of the finger tests finds cells in `.cards` only; the Solar tray's cells are in a row.
+- (6.3.1) In `doc.js` the worker is hidden while a plan straight down is taken (`personAt`, `snapPlan`)
+  and put back after; `SC.setPerson` builds him again.
+- (6.3.2) Home saves the plan it leaves (`A.showHome`): leaving a worked example, `A.leave` takes the plan
+  off the screen first (`state.plan = null`), else Home saved the example into the list.
+- (6.3.2) Opening an example from the guide must close the guide's sheets (`A.openTemp`), else How to use
+  stays over the example and Back closes the sheets, not the example.
+- (6.3.2) A number pad drawn again (`refresh`) rebuilds its chips and its link line from the plan as it is
+  then (`presets` and `link` may be functions; `valueOf` gives the number), else the Height pad came back
+  with the old floor height.
+- (6.3.2) `A.save` checks `state.temp` when called: a save queued before an example was opened still saves
+  the plan it was queued for (the timer keeps that plan), which is right.
+- (6.3.2) In the finger tests a touch on a table can land on its turn handle when the table is small on the
+  screen: start a drag on the panels away from the handles.
+- (6.3.2) Existing panels go onto another roof only by the pick of a top under the finger (`hit.up`);
+  a pick on a wall keeps the roof they are on.
+- (6.3.2) The video's last card needs its roof picture before the film starts (`SC.shot` inside `V.make`):
+  a picture and a film never run together.
+- (6.4) The heights of the kit come only from `geom` (`base` is the plate on the roof); the civil block's
+  height only sizes the block. A test that put a table just under a mumty's slab or beside a 2,280 mumty
+  was set for the old heights: `blocks.test.js` lowered the mumty and checks the east pocket with +300.
+- (6.4) The music is decoded by the page (`fetch` of `audio/...` is served by `MainActivity.serve`, and
+  the playwright Chromium decodes MP3 too), so the fades and the alignment are tested in the browser; only
+  the AAC encoding and the joining are Java. MediaMuxer takes all tracks before `start()`, so the sound is
+  joined after the picture is written, in a second file that then takes the video's place.
+- (6.4) A video's record keeps `make` (2; 3 since 6.6) and `want` (the music asked for): a video from before 6.4, or one
+  made with other music asked for, is made again; one whose music the phone could not add is not made
+  again and again (its `music` is 'none' but `want` matches).
+- (6.4.1) A signed pad keeps the sign in `neg` and only the digits in `raw` (the unit parser reads no
+  sign); +/− on a number not yet typed over changes `o.value` itself, so Done gives it with its new sign.
+- (6.4.1) The adjustment is read through `K.adjust` everywhere (engine, cards, PDF): a value outside
+  −600 to 3,000, from an old file or typed into a plan file, is brought into range, never refused.
+- `node --test test/` fails (it takes `test/ui` in too): run `node --test test/*.test.js`.
+- (6.5) In `blocks.test.js` the ids of a sample plan depend on the plans made before it in the same file
+  (`b1` only in a fresh process): find its blocks by kind.
+- (6.5) A slide is checked against the last place it could stand (`drag.ok`): a block that starts inside
+  another (an old plan) has none, so it moves freely until it is clear; going up onto a top changes the
+  point it is held by (`drag.off`, put back from `drag.offWas` when it cannot stand there).
+- (6.5) `PL.theName` keeps AC in capitals ("the AC"): it names blocks in the checks and on the labels.
+- (6.5) A hold in the finger tests is ignored when the page is busy counting the shade (the 6.2 trap): the
+  6.5 flow waits for `shadeDue` too before every hold.
+- (6.6) `A.year()` gives null while the panels are being placed (`busy`): the PDF and the video wait for it
+  (10 s at most); the Sun tab's sheet looks again in a moment. Its result is kept by `yearKey` (the plan's
+  blocks, tables, facing, solar, floor height, the check hours, the place): a change makes it again, the
+  customer's name does not.
+- (6.6) The year and the 21 December check must count the same instants (9:00 to 15:00, both ends, every
+  10 minutes): `yearSuns` steps by i / 6 from 7 (no sum of steps), and a test compares the two.
+- (6.6) `PL.fromHouse` takes the block (its body), not a point: the drag label passes a moved copy of it.
+- (6.6) Playwright's `hasText: 'Offered'` matches "Not offered": the 6.6 flow uses `/^Offered/`.
+- (6.6) `periodsText(list).toLowerCase()` would lower the months too: the PDF lowers only the first letter
+  (`low` in `doc.js`).
+- (6.6) How to use has a row under On site (`data-guide="measure"`) before the worked examples: the flow
+  `more` counts the examples as `.sheet .kv:not([data-guide])`.
+- (6.6.1) The pages of one build share `x` (`D.build`) and are drawn in order: page 10 leaves the design
+  checks it cannot hold in `x.carry` for a later page. Their heights are measured first (`checkH`,
+  `linesOf`), so the analysis page keeps room for them (`yearBlock`'s `room`). `marks.end` is where a next
+  line would start: up to one line past `BOT`.
+- (6.6.2) The sets a steel is sold in are read through `K.setSizes(kit, set)`, never `kit.sets[set].sizes`: a
+  plan's own kit, or settings saved earlier, can list fewer sets than the app's kit does now.
+- (6.6.2) A card has one `.lk` link (Join two sets): the kit flow of the finger tests reads `.cd .lk`. The
+  words on the Panels cell have the class `go`. That cell has its name in a head line: a test that lists the
+  cells of a card reads `.cards .cd > small, .cards .cd > .cdh > small`.
+- (6.6.2) In a finger test `RP.store.set('settings5', null)` and then `RP.app.loadSettings()` put the
+  default settings back.
+- (6.7) Every plan has an LA by default: an engine test that wants a site with no shade sets `plan.la = []`.
+- (6.7) The LA's line is drawn by the app as triangles with an alpha at each corner (`laQuad`): a strip made only
+  of its two edges (alpha 0 at both) shows nothing; it needs a middle line of its own (the `across` offsets of
+  `laStrip`).
+- (6.7) The LA's group is `la:<id>` and rides with its table in `SC.shift` (the preview of a table moved by a
+  finger); its line is hidden while a finger moves and drawn again by `SC.unshift`.
+- (6.7) The LA casts nothing in the shadow map (`castShadow` false) and its pick column is unseen (`visible:
+  false`): either would draw a blur or a cylinder's shadow.
+- (6.7) The sky dome follows the camera and takes no pick (`raycast` empty); the reflections go only on shining
+  materials (`std`: metalness over 0.3 or roughness under 0.5), so walls keep their colour.
+- (6.7) The default inverters are written as shown ('Havells', 'Deye'): `EQ.pick` and the tick in App settings
+  compare in lower case.
+- (6.8) The tab bar was a grid of four columns: a fifth tab wrapped out of sight. It is now `grid-auto-flow: column`,
+  and a hidden tab needs `.tabs button[hidden]{display:none}` (the `display:flex` of `.tabs button` won over the
+  hidden attribute, so a test of `hidden` passed while the tab showed).
+- (6.8) The scene draws the Electrical layout only when asked (`o.elec`: the app's view and the PDF's own page):
+  the other pictures of the PDF and the video are built without it. The PDF's page builds the scene with `elec` and
+  `seeHouse`, takes its picture, and builds it again as the other pages have it.
+- (6.8) See-through swaps the materials of the building groups after they are built (`userData.mat0`); every build
+  makes them anew, so it is applied again by `sceneOpts` (`seeHouse`) on every rebuild.
+- (6.8) From a low view, a tap 1 m behind a parapet lands on the parapet: a tap on its top is the roof at its foot.
+  The finger flow aims at the roof 2.2 m in from the wall.
+- (6.8) The way in words leaves out runs under 100 mm (round a corner, up to the roof's edge), else "up the inside of
+  wall 1, 0.0 m" was printed.
+- (6.8) Builds 119 and 120 were not released: on the build machine the first video of the flow `phone` did not
+  finish in 180 s, then in 360 s (on a computer it takes 25 s, also after the other flows), the double tap of the
+  camera flow came too late, and once the plan's menu took more than 400 ms to open. Now the double tap's touches
+  carry their own times (`T.touch(type, pts, ts)`), the flow waits for the menu's Delete row, and the flow `phone`
+  runs second, right after `blocks`, before the flows that build whole PDFs. Build 121 is the first release of 6.8.0.
+- (6.9) A ray still hits a mesh that is not visible: what Inside view takes away is marked `userData.cut` on its group
+  and left out of `pickables` in `SC.build` (the LA's unseen pick column, `visible: false`, must stay pickable, so a
+  plain `traverseVisible` is wrong).
+- (6.9) Inside view and See-through swap the materials of the groups after they are built and keep the first in
+  `userData.mat0`; every build makes fresh meshes, so they are applied again by `sceneOpts` on every rebuild.
+- (6.9) A sprite with `sizeAttenuation: false` is sized in screen terms only by a perspective camera: on the flat plan
+  (orthographic) it would be a few cm of the world, so the tags are hidden there (`draw`). The tags' materials and
+  textures are disposed by hand on each build (`clearGroup` disposes geometry only).
+- (6.9) Picking a cable draws the scene again (`A.select`, when the picked cable changes); leaving the Electrical tab
+  ends Inside view and draws it again.
+- (6.9) `RP.layout.place(plan, S)` places the tables on the plan it is given; its result is not the list of tables.
+- (6.9) `X.inside` frames the storey only when it opens; a change of storey keeps the view.
+- (6.10) `SC.mark` draws without depth (`m.ok`, `m.bad`): the door's swing behind the mumty shows through it. Kept: the
+  marks are meant to be seen.
+- (6.10) In Draw a tap reaches `D.tap` before any pick: the test for corner 1 is in screen pixels (`SC.toScreen` of the
+  corner against the tap's view coordinates), so it holds at any zoom.
+- (6.10) `SF.walk` may return fewer walls than were drawn plus one (`back`, a dropped tap): the closed tray, `setLen` and
+  `typeWall` count the walls of the result (`nWalls()` in `draw.js`), not `s.walls.length + 1`.
+- (6.11) The handles of a picked block take the taps over them (`down` ignores a pointer on a button): in mode `pipe` no
+  handles are drawn, or a tap meant for the roof lands on the tank's move handle and nothing happens.
+- (6.11) `pipeOf` keeps the gap to a tenth of a mm and `pipeSpot` gives the offsets so: rounded offsets made "101 from
+  the tank" of a typed 100.
+- (6.11) `parOf`'s edge `h` is the highest part of the wall (a section, a railing); the parapet's own height is `wall`.
+  Readers of 6.10 and before read `h`: the steel stays clear of the highest part, the shade and the drawing go by
+  `parPieces`.
+- (6.11) `PL.followWalls` runs inside `A.change` with the plan being changed (`setBlock` gives `(b, p)`): calling it on
+  `A.state.plan` instead would change the plan behind Undo's back.
+- (6.12) A two finger gesture does nothing until it is decided (`step` in `camera.js`): a finger test's `T.two` must move
+  each finger more than 10 px (a tilt) or spread more than 22 px (a pinch), else nothing happens. The twist made before
+  the decision is carried into it (`g.twist = tw`), or a twist would need 14° before it turned.
+- (6.12) The tilt turns the camera where it is once it is at eye height over a roof or level with the spot: a check that
+  "the spot stays under the fingers" holds only while the camera swings. Over the sky, looking about level, `pivotAt` gives a
+  point 30 m ahead at the camera's height (`hit` unset): `farOf` sends a twist to turn in place.
+- (6.12) The handover is in files under 50 KB (`CLAUDE.md`, `docs/handover/`): a `Read` takes 25,000 tokens (about 60 KB
+  of this text), and `project_write` with `local_path` needs the file read whole in the session.

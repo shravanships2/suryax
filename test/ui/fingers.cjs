@@ -578,6 +578,28 @@ async function camera(T) {
   const n1 = W.find((b) => b.kind === 'neighbour');
   for (let i = 0; i < 6; i++) await T.two([mid[0] - 20, mid[1]], [mid[0] + 20, mid[1]], [mid[0] - 150, mid[1]], [mid[0] + 150, mid[1]], 8);
   ok('zooming in hard never goes inside', await p.evaluate(() => { const c = RP.cam.state(), x = c.pos[0] * 1000, y = -c.pos[2] * 1000, z = c.pos[1] * 1000; return !RP.app.state.res.W.list.some((w) => w.shape === 'prism' && z < w.z1 && z > w.z0 + 1 && RP.geo.inPoly(w.poly, x, y)); }), n1 && n1.id);
+  // 6.12 (his video of 10 Dec: zoomed in on the table, the view would not tilt to a side view): two fingers up, the
+  // way fingers really move (a little apart, a little sideways), tilt; close over our roof the camera swings down to eye
+  // height, then turns where it is to look level and up; two fingers down bring it back up
+  await p.evaluate(() => { const H = RP.app.state.res.W.house; RP.cam.setState({ yaw: Math.PI, pitch: 0.8, pos: [H.c[0] / 1000, H.top / 1000 + 6, -H.c[1] / 1000 - 1] }); });
+  await wait(400);
+  const eye = () => p.evaluate(() => { const c = RP.cam.state(), x = c.pos[0] * 1000, y = -c.pos[2] * 1000, z = c.pos[1] * 1000; return { pitch: c.pitch, z, pos: c.pos, over: z - RP.cam.floorAt(x, y, z) * 1000 }; });
+  const upTwo = () => T.two([mid[0] - 70, mid[1] + 35], [mid[0] + 70, mid[1] + 39], [mid[0] - 73, mid[1] - 35], [mid[0] + 72, mid[1] - 30], 10);
+  const e0 = await eye();
+  await upTwo();
+  const e1 = await eye();
+  ok('two fingers up, a little apart and sideways, still tilt the view', e1.pitch < e0.pitch - 0.25, [e0.pitch, e1.pitch]);
+  let e2 = e1;
+  for (let i = 0; i < 4 && e2.pitch > 0.06; i++) { await upTwo(); e2 = await eye(); }
+  // the camera stops at eye height over the roof, or level with the spot under the fingers when that is higher
+  ok('the view tilts to a side view, the camera never under eye height over the roof', e2.pitch < 0.1 && e2.over > 1490, e2);
+  await upTwo();
+  const e3 = await eye();
+  ok('on from there it looks up, the camera where it was', e3.pitch < e2.pitch - 0.2 && Math.hypot(e3.pos[0] - e2.pos[0], e3.pos[1] - e2.pos[1], e3.pos[2] - e2.pos[2]) < 1e-3, [e2, e3]);
+  for (let i = 0; i < 5; i++) await T.two([mid[0] - 70, mid[1] - 35], [mid[0] + 70, mid[1] - 35], [mid[0] - 70, mid[1] + 35], [mid[0] + 70, mid[1] + 35], 10);
+  const e4 = await eye();
+  ok('two fingers down tilt it back: looking down again, the camera up again', e4.pitch > 0.6 && e4.z > e2.z + 1000, [e2, e4]);
+  ok('the camera never went inside a block on the way', await p.evaluate(() => { const c = RP.cam.state(), x = c.pos[0] * 1000, y = -c.pos[2] * 1000, z = c.pos[1] * 1000; return !RP.app.state.res.W.list.some((w) => w.shape === 'prism' && z < w.z1 && z > w.z0 && RP.geo.inPoly(w.poly, x, y)); }));
   // Fit and Play: the best view, worked out by the app, wherever the camera was
   const turned = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   await p.locator('#btnFit').click(); await wait(900);

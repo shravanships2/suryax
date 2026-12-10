@@ -136,7 +136,7 @@
   // 6.3: moving round the 3D view
   const VIEW = [
     '**One finger** slides the view. A quick flick glides on; a finger on the view stops it.',
-    '**Two fingers**: pinch to zoom, twist to turn, both up or down together to tilt.',
+    '**Two fingers**: pinch to zoom, twist to turn. **Both up together** tilt the view to a side view: it swings down round the spot under your fingers to eye height over the roof, then turns to look level and up. **Both down** tilt it back.',
     '**The round button** at the foot of the view: a tap turns the view a quarter; slide on it to turn and tilt.',
     '**Double tap** comes closer. The **cube** button brings back the best view of the roof, **Top** a flat plan.',
     '**Hold** a block or a table to move it. A small one also has a move handle beside it.',

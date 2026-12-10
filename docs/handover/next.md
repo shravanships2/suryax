@@ -1,0 +1,169 @@
+# SuryaX handover: section 12, not built yet, in the order planned
+
+Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
+to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
+
+## 12. Not built yet, in the order planned
+
+**Next: his test of 6.12.0 on the phone**: zoom in on a table, two fingers up together (a little apart, a little
+sideways is fine): the view swings down to eye height over the roof and turns to a side view, then on up; two fingers
+down: back. Over the sky: a twist turns where the camera is. To tell: does it feel right, should it stop at eye height
+over the roof or go on down round the spot (open point 152). Not to start before his word: Electrical, the Roof
+outline editor, the Order.
+
+**And: his test of 6.11.0 on the phone** (section 4; section 5, "The cards in sections", "Roof edge", "Tank", "Tin shed",
+"Duct", "Start over", "Home by lead"): the house and mumty cards; a railing on one wall and a section; a parapet on the
+mumty and a table on it; the tank's pipe on a side and by a tap; a table placed near a tank (20 mm); a shed fixed to a wall;
+the duct's shade; a wall's length typed with things on the roof; Start over and Undo; two plans on one lead on Home;
+the 3D look. To tell: open points 144 to 151. Then **the camera**, only when he sends his video and says so ("don't start
+workiing camera after this build").
+
+**The project copy of this file** (`claude/roof-planner-handover.md` in STG) is still the 6.10.0 text: at 326 KB this
+file is past what one session reads in full (25,000 tokens a read) to send it again. To agree with him: keep sections 1,
+2, 3, 10, 11 and 12 in the project copy, the rest only here.
+
+**And: his test of 6.10.0 on the phone** (section 4, section 5 "Draw", "Gate", "Mumty door"): draw an outline and tap
+corner 1; four walls round and Next; a gate seen from the street; the mumty's Door sheet, a door moved to each wall, the
+swing on the roof, the check with a table moved close. Then **build 2, the camera**, from his video ("i wanted to move it
+it zoom and we can move the place where it zooms that axis but i can loo upwards while zooming"): the video did not
+arrive on 10 Dec; asked again. And his word on **the look** (open point 141): the pictures sent on 10 Dec, the prototype
+on the branch `look-proposal` (`scene.js` only: `LOOK`, `plaster`, `roofTex`, `aoBand`, `contact`, `windows`, the fog and
+the ground), to be merged into a build once he says yes, with the roof finish as a choice on the house card if he wants it.
+
+**Next: his test of 6.9.0 on the phone** (section 4, section 5 "Electrical" and "How to use"): the worked example
+The full electrical layout (it opens on the Electrical tab); Inside view, its storeys, a part placed on an inside
+wall; Wall view (Close up, Whole wall, the walls round, Inside and Outside); a cable picked, Show the route, the
+tags; a cable down a duct; the checks; App settings, Electrical layout; the video's wiring shot; the message; the
+nine examples shown to someone. To tell: his cable rule (App settings now holds it, open point 125), what he wants of
+the second build that is still out (partitions and doors inside, open point 131).
+
+**Later (his question of 10 Dec, 11:41, "for future not now"): SuryaX on Windows, continuing a plan made on the
+phone.** It can be built from what is there: the app is web code in an Android shell, so the same code runs in a
+Windows shell (Electron or WebView2) with mouse and keyboard; plans are already kept on Arka's leads with a version
+(Plans in Arka brings one to another device, and the Electrical layout is part of the plan). Needed: Arka live (today
+`arka-test`), the Windows shell (mouse controls for the camera and the taps, the PDF saved to a folder, the video made
+on the PC), and a rule that one device edits a plan at a time (today a save from an older version becomes a second
+plan on the lead: a "being edited on" mark, or Take over). Not started.
+
+**Done in 6.9.0: the Electrical layout's second build** (open point 128): Inside view, Wall view, the duct, Show the
+route, the video's shot, the checks, the default for new plans, the message, the rule in App settings (his own rule
+still to come). Still out: points on a wall the model does not have (partitions), doors, moving a part by a finger.
+
+**And: his test of 6.8.0 on the phone**: the plan's menu, Electrical layout On; the parts placed by a tap; a cable
+laid by taps (over the parapet, down a wall, Through the wall, a typed run, Finish); See-through; the PDF page and
+page 2. To tell: the sizes taken (open point 126).
+
+**And: his test of 6.7.0 on the phone** (section 4): the LA (its tile and card, Mounting, Height 1, 2 or 3 m,
+Move to another purlin end, a slide to another table, on a pillar, its shadow line in the Sun tab at about 1:30 pm,
+"Lightning arrester" in the annual analysis, page 9's row); the gate (Build, Add, House); the sky, the panels and the
+steel in their colours; App settings, Inverters and Panel models, Look. To tell: which end and which LA (open
+points 113 to 115), the default inverters (123).
+
+**Proposed on 9 Dec (14:01, 18:49, 19:14), waiting for his answers** (`docs/outline-electrical-solution.md`; the
+pictures on the design canvas, page "Outline and Electrical, 9 Dec"; of these, 6.7.0 built the LA, the gate and
+the 3D look's step 1, and 6.8.0 the first build of B):
+
+- **A. Roof outline** (one build). New plan takes the compass reading first (degrees typed, the phone's
+  compass, or eight chips), then the floors, then the roof outline (Rectangle, Other shape, Map picture). One
+  editor for every outline in place of Draw and Shape: a flat paper with the front at the foot; step 1 the
+  shape (Rectangle, L, U, T, a finger sketch straightened by the app, drag a wall, Add step, Slanted, Turn,
+  Flip); step 2 the wall lengths in any order, the walls the app can work out shown in gold (n − 2 typed
+  lengths fix a right-angled outline); a tape check that names the walls and offers one tap to measure one
+  again or to say a corner is not square (then one diagonal). New: `www/js/outline.js`, `fromStroke` and
+  `ortho` in `engine/shapefit.js`; gone: `draw.js`, the shape mode. The plan's data does not change. Of the
+  sketch he said (18:49) "i still didn't get it but yeah okay i'll try it": it is tried best in a build.
+- **B. Electrical layout, laid by hand** (two builds; the paper's section 2; the first built as 6.8.0, the second
+  next). Optional: a switch on the plan
+  (its menu, This plan), off by default; off, there is no tab, no PDF page, no video shot. The person places
+  every part (the inverter with its boards on any wall face, outside or inside on any floor; the meter board;
+  the earthing pits; the lightning arrester on the structure, on the end of a purlin, or on its own pillar)
+  and taps every turn of every cable. The app joins two taps along the building (square on the roof, along
+  the parapet, over or through it, on a wall face, down a duct), measures, and shows; a stretch the model
+  cannot follow (the stairs, an existing conduit) is a typed run; where two taps have no simple join it asks
+  and guesses nothing. A point on a wall is two numbers: From the corner, Height above the floor. Three ways
+  of seeing inside: **Inside view** (a storey cut open from above), **See-through** (the house as glass),
+  **Wall view** (a wall flat, square on); a run behind a wall is always drawn dashed. Lengths: the route as
+  laid and the cable to order by his rule. Out: a PDF page Electrical layout with each cable's way in words,
+  page 2's inverter location and cable table, a shot in the video, summary keys for Arka. New:
+  `engine/elec.js` (from `docs/prototypes/lay.js`), `elecui.js`, `plan.elec`. The first proposal of 14:01
+  (every route worked out by the app, `route.js`) was dropped on his word: "we decide it according to use not
+  by the computer".
+- **C. The 3D look** (the paper's section 3). Step 1, small: a sky that fades to the horizon, glass and steel
+  that reflect it, tone mapping that keeps colours true, thin edge lines; nothing new modelled. **Built in 6.7.0**,
+  but for the edge lines. Step 2: Door and Window as things on a wall, placed by hand (6.7.0 built the gate
+  only: "gate only for now"). Step 3, only if he likes it: windows on the neighbours and
+  a road, drawn for the eye. Tried by a script on the app's own page.
+- **D. The camera** (the paper's section 4). Read in `camera.js` where it differs from a map app (a two-finger
+  move is a tilt or a zoom and turn, never both; the turn point can be far away; the camera is pushed out of
+  buildings and jumps; no level look; Hold to move lifts a thing under a slow finger). Step 1 behind a switch
+  so he can compare on his phone; step 2 a camera that goes inside with Inside view, looks level and up, and
+  Stand here. Not built: how it feels cannot be tried here, and he is asked which of the four it is.
+- **The UI points** of open point 104, with A.
+- The questions he has to answer are in the paper's section 8 (was his plan on ZAM; build the Roof outline
+  now; is Electrical laid by hand the way; how cable to order is counted; the numbers taken until he says;
+  the 3D look, step by step; the camera; the phones in use; client or customer).
+
+**Then: his test of 6.6.2 on the phone** (section 4): a 4 kW plan on ZAM stands on the 4 kW set and the
+table's card lists 3, 4 and 5 kW; the Panels cell and the action Add or remove panels; a panel taken off and put
+on another place; Set the system size to N panels. To tell: was his plan on ZAM (open point 107).
+
+**Then: his test of 6.6.1 and 6.6.0 on the phone** (section 4): the Sun tab's Annual shade analysis (the
+row, the sheet, a tap on a thing), the PDF's page 10 (full pictures) and page 11 (the analysis), page 1's
+line, the video's last card (made again once), the message; How to use, Measuring around the house, on a real roof (where to stand,
+a tape, Google Maps); a tower's distance now to its nearest side; the column heights on pages 1, 2 and 8;
+the 2 kW set (App settings, Panels and structure, Offered, then a new plan of 2 kW) once ASK confirms it.
+
+**Then: his test of 6.5.0 on the phone**: the tables under the numbers, Add table, a table's own set,
+panels and column height, a table that does not fit and its two ways out, a panel moved from one table to
+another, the question before a new layout, a slide against a wall and onto a top, the locked house. Open:
+Add table by the sunniest free place, not the biggest (open point 88), asked on 9 Dec.
+
+**The cable route and the inverter position** on the model (he named it for 6.7 on 9 Dec, 04:10): proposal B
+above, laid by hand, its first build in 6.8.0 (his word of 22:46), the second next; the Roof outline (A) after it,
+when he says.
+
+**Then: his test of 6.4.1 and 6.4.0 on the phone**: the heights (Solar, Structure: Column lengths, panel
+height; the table card; page 8 and page 9), the Column height adjustment in App settings and in a plan
+(the chips, +/− for shorter), the worker; the video with its music (how it sounds, in WhatsApp too; his
+Epidemic Sound plan, open point 72); the panels' front edge measured on an installed ASK table (open
+point 77).
+
+**And: his test of 6.3.2 on the phone** (section 4): existing panels moved onto a neighbour's mumty and
+raised by the arrow, the Existing tiles, existing panels on our roof; the plan's menu and Home's menu; a
+worked example and the sample site opened and left (nothing in the list), Save as a new plan; the units
+(about 1,310 per kW less the roof's losses) and the Generation sheet; the floor height of the plan and of
+one building; page 5's tolerance line and page 10's months; the video's last card. The Quote Maker's
+units to 1,310 when he says so (open point 65).
+
+Waiting for Bharat first: his test of 6.3.1 on the phone (a value changed in the Parapet or Chajja sheet
+comes back to the sheet; a balcony on a neighbour and on another floor; a chajja on G+1; the PDF's pages 5,
+6 and 7) and of 6.3 (Add or remove panels, the cards, a hoarding, a pole, the 3D view, Back); the Google Drive connection of Arka (open point 33); Rajkumar's phone number
+and login (Arka, People); his test of 6.1 with Arka's new build (Arka's `docs/testing-notes.md`, "Roof
+design and the Project Coordinator: what to test") and of 6.2 on his phone (the video: its time, its look
+in WhatsApp; the folder: allow it, remove the app, install it again, restore); Offering type (open points
+10 and 51); his answers on the PO (who signs when, the ST Green ID in place of the PO number) and on the
+site assessment form's rows. The paper PO came on 7 Dec, 17:28 (front and back): the Order can be planned
+from it.
+
+Asked for, solution given, not drawn (7 Dec, 17:28): **the site assessment form on paper** for the
+Project Coordinator: two pages in the PO's look (the S7 logo, numbered parts). Page 1, SolarSquare's rows
+in ST Green's words (ST Green ID for SSE ID, the structure choices of the PO, "SuryaX design made" for
+"Presales 3D availability", Sales Executive for Solar Consultant, the boxes "Site assessment done by" and
+"Client signature"); page 2, the roof sketch with the compass and the boxes for what stands around. Not
+part of the app. The paper PO then takes the ST Green ID and a revision number, with its terms, when he
+changes them.
+
+His three steps (7 Dec 05:16) are all built: Arka's database and SuryaX 6.0; Arka's Roof design row, the
+Project Coordinator, the PDF link and SuryaX 6.1; the video, the PDF and the video together and the
+SuryaX folder in 6.2. Nothing of that plan is left.
+- Next, when he says so: **D, the Order (PO)** and its revisions (`docs/arka-link-solution.md`), after his
+  photo of the paper PO and his word on Jobs (on hold in Arka).
+1. Site pack for the team: marking sheet at a larger scale, material list (the count already equals the invoices).
+2. The way past check (600 mm); the green margin patch in the top view.
+3. Typing a side or a diagonal later in Shape, with the solver.
+4. Sun extras: direction from a shadow, shadow check, sun path.
+5. The cutting (site-cut) structure in full: free lengths, legs on different levels.
+6. Hindi on the document. Windows version.
+7. Organisations (to sell the app to other installers): not now (7 Dec 04:56). The accounts are Arka's
+   logins since 6.0, and Prepared by is the person logged in.
+8. The Home screen, a splash and About with the app's own look, once he designs them.

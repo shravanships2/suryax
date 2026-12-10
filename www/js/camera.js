@@ -12,7 +12,14 @@
    6.3: a twist turns the view only once the fingers have turned a little (a pinch no longer wobbles
    it); a quick flick of one finger glides on for a moment and any touch stops it; zooming in stops a
    metre from what is under the fingers and zooming out stops a few times the size of the site away;
-   a finger above the horizon still slides the view; a tap on the Turn pad turns the view a quarter. */
+   a finger above the horizon still slides the view; a tap on the Turn pad turns the view a quarter.
+   6.12 (Bharat, 10 Dec, with a video: "if i wanan zoom in and change the axis to look like looking from side view that
+   view can't do that although i can change the zoom position"): a tilt swings the camera round the point under the
+   fingers down to eye height over what it is above (our roof, a mumty, a neighbour's roof, the ground), and from there
+   turns where it is: to a side view, level, and on up, to look up at a tower. Tilting back it turns where it is until it
+   looks down again, then swings up. Two fingers moved up or down together are taken as a tilt more readily (the
+   fingers side by side, their spread kept roughly); a pinch, a twist or a two finger slide as before. Over the sky or
+   the far ground a twist and the Turn pad turn the camera where it is, not round a point on the horizon. */
 (function (root) {
   const RP = root.RP, T = root.THREE, SC = RP.scene;
   const CAM = (RP.cam = {});
@@ -23,6 +30,9 @@
   const ptr = new Map();
   let g = null; // the gesture going on
   const PMIN = 0.09, PMAX = Math.PI / 2 - 0.0015;
+  // 6.12: looking up as far as PLOOK; a tilt swings the camera down to EYE metres over what it is above, and never past
+  // LEVEL round a point, then turns it where it is
+  const PLOOK = -1.0, EYE = 1.5, LEVEL = 0.03;
   const finite = (s) => Number.isFinite(s.yaw) && Number.isFinite(s.pitch) && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && Number.isFinite(s.pos.z);
 
   function apply() {
@@ -84,6 +94,19 @@
     }
   }
 
+  /* 6.12: metres: the top of the building under a point (our house, a floor on it, the mumty, a neighbour), else the
+     ground: what the camera stands above when it tilts to a side view */
+  function floorAt(q) {
+    if (!W) return 0;
+    const x = q.x * 1000, y = -q.z * 1000, z = q.y * 1000;
+    let f = 0;
+    for (const w of W.list) {
+      if (w.shape !== 'prism' || !w.k || !w.k.room || w.z1 > z + 50 || w.z1 <= f) continue;
+      if (!G.bbOverlap(w.bb, [x, y, x, y], 0) || !G.inPoly(w.poly, x, y)) continue;
+      f = w.z1;
+    }
+    return f / 1000;
+  }
   /* the level of our roof, metres: the flat plan is sized there */
   const refY = () => (W && W.house ? W.house.top : 0) / 1000;
   const fwd = () => new T.Vector3(-Math.sin(st.yaw) * Math.cos(st.pitch), -Math.sin(st.pitch), -Math.cos(st.yaw) * Math.cos(st.pitch));
@@ -93,8 +116,38 @@
   function pivotAt(x, y) {
     apply();
     const h = SC.pick(x, y);
-    if (h && h.p) return SC.V(h.p[0], h.p[1], h.p[2]);
+    if (h && h.p) { const v = SC.V(h.p[0], h.p[1], h.p[2]); v.hit = true; v.kind = h.kind; return v; }
+    // 6.12: nothing there (the sky): looking about level, a point ahead at the camera's own height (a pinch walks on)
+    if (st.pitch < 0.15) return st.pos.clone().add(new T.Vector3(-Math.sin(st.yaw), 0, -Math.cos(st.yaw)).multiplyScalar(30));
     return st.pos.clone().addScaledVector(fwd(), 30);
+  }
+  /* 6.12: a point to turn round that is not there (the sky) or far out on the ground (the horizon): turn in place */
+  const farOf = (P) => !P || !P.hit || (P.kind === 'ground' && Math.hypot(P.x - st.pos.x, P.z - st.pos.z) > 80);
+  /* 6.12: a tilt of dp radians (more: looking further down). While P, the point under the fingers, is below the
+     camera, the camera swings round it (P stays under the fingers), down to eye height over what it is above and never
+     past level; from there it turns where it is, to a side view and on up, as far as PLOOK. Tilting back it turns where
+     it is until it looks down again, then swings up round P. */
+  function tiltBy(dp, P) {
+    const np = Math.max(PLOOK, Math.min(PMAX, st.pitch + dp));
+    let rest = np - st.pitch;
+    if (Math.abs(rest) < 1e-9) return;
+    const below = !!P && P.y < st.pos.y - 0.05;
+    const swing = (a) => P.clone().add(new T.Vector3().subVectors(st.pos, P).applyAxisAngle(rightV(), -a));
+    const ok = (q) => q.y >= floorAt(q) + EYE - 1e-6;
+    if (rest < 0) {
+      let a = 0;
+      if (below && st.pitch > LEVEL && ok(st.pos)) {
+        const aMax = Math.min(0, Math.max(rest, LEVEL - st.pitch));
+        if (ok(swing(aMax))) a = aMax;
+        else { let lo = 0, hi = aMax; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (ok(swing(m))) lo = m; else hi = m; } a = lo; }
+      }
+      if (a) { st.pos.copy(swing(a)); st.pitch += a; rest -= a; }
+      st.pitch += rest;
+    } else {
+      const b = st.pitch < LEVEL ? Math.min(rest, LEVEL - st.pitch) : 0;
+      st.pitch += b; rest -= b;
+      if (rest > 0) { if (below) st.pos.copy(swing(rest)); st.pitch += rest; }
+    }
   }
   function rayHitY(x, y, yPlane) {
     const r = SC.size();
@@ -142,8 +195,8 @@
       const P = pivotAt(a.x, a.y);
       g = { n: 1, grab: P, last: [a.x, a.y], trail: [] };
     } else {
-      const c = cen();
-      g = { n: 2, pivot: pivotAt(c[0], c[1]), c, c0: c.slice(), d: Math.hypot(b.x - a.x, b.y - a.y), d0: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), moved: 0, mode: null, s0: [a.y, b.y], twist: 0, turning: false };
+      const c = cen(), P = pivotAt(c[0], c[1]), an = Math.atan2(b.y - a.y, b.x - a.x);
+      g = { n: 2, pivot: P, far: farOf(P), c, c0: c.slice(), d: Math.hypot(b.x - a.x, b.y - a.y), d0: Math.hypot(b.x - a.x, b.y - a.y), a: an, a0: an, moved: 0, mode: null, s0: [a.y, b.y], twist: 0, turning: false };
     }
   }
   function step() {
@@ -158,19 +211,21 @@
     const c = cen(), d = Math.hypot(b.x - a.x, b.y - a.y), an = Math.atan2(b.y - a.y, b.x - a.x);
     const dy = c[1] - g.c[1];
     g.moved += Math.abs(c[0] - g.c[0]) + Math.abs(dy) + Math.abs(d - g.d);
-    if (!g.mode && g.moved > 14) {
-      // both fingers up or down together, their spread the same: a tilt
-      const ay = a.y - g.s0[0], by = b.y - g.s0[1], ty = c[1] - g.c0[1], tx = c[0] - g.c0[0];
-      g.mode = Math.sign(ay) === Math.sign(by) && Math.abs(ay) > 8 && Math.abs(by) > 8 && Math.abs(tx) < Math.abs(ty) * 0.7 && Math.abs(d - g.d0) < Math.max(24, Math.abs(ty) * 0.5) ? 'tilt' : 'move';
+    if (!g.mode) {
+      // 6.12: decided from how far each finger has gone since they came down, not from the first few pixels: both up or
+      // down together, the fingers side by side, their spread and their angle kept roughly, is a tilt; a spread, a turn,
+      // a slide across or the fingers going apart up and down is a pinch, a twist or a slide. Nothing moves until then.
+      const ay = a.y - g.s0[0], by = b.y - g.s0[1], ty = c[1] - g.c0[1], tx = c[0] - g.c0[0], dd = d - g.d0;
+      let tw = an - g.a0;
+      if (tw > Math.PI) tw -= 2 * Math.PI;
+      if (tw < -Math.PI) tw += 2 * Math.PI;
+      const side = Math.abs(Math.cos(g.a0)) > 0.64, together = Math.sign(ay) === Math.sign(by) && Math.min(Math.abs(ay), Math.abs(by)) > 10;
+      if (side && together && Math.abs(ty) > 1.3 * Math.abs(tx) && Math.abs(dd) < Math.abs(ty) * 0.5 + 12 && Math.abs(tw) < TWIST0) g.mode = 'tilt';
+      else if (Math.abs(dd) > 22 || Math.abs(tx) > 26 || Math.abs(tw) > TWIST0 || Math.abs(ty) > 40 || (Math.sign(ay) !== Math.sign(by) && Math.min(Math.abs(ay), Math.abs(by)) > 10)) { g.mode = 'move'; g.twist = tw; }
     }
     if (g.mode === 'tilt') {
-      const dp = dy * 0.006;
-      const np = Math.max(PMIN, Math.min(PMAX, st.pitch + dp));
-      const real = np - st.pitch;
-      const off = new T.Vector3().subVectors(st.pos, g.pivot).applyAxisAngle(rightV(), -real);
-      st.pitch = np;
-      st.pos.copy(g.pivot).add(off);
-    } else if (g.mode === 'move' || !g.mode) {
+      tiltBy(dy * 0.006, g.pivot);
+    } else if (g.mode === 'move') {
       // zoom on the pivot
       const k = g.d / Math.max(10, d);
       const off = new T.Vector3().subVectors(st.pos, g.pivot);
@@ -185,7 +240,8 @@
         g.twist += da;
         if (Math.abs(g.twist) > TWIST0) { g.turning = true; da = g.twist - Math.sign(g.twist) * TWIST0; } else da = 0;
       }
-      off.applyAxisAngle(new T.Vector3(0, 1, 0), da);
+      // 6.12: round the point under the fingers; over the sky or the far ground, where the camera is
+      if (!g.far) off.applyAxisAngle(new T.Vector3(0, 1, 0), da);
       st.yaw += da;
       st.pos.copy(g.pivot).add(off);
       apply();
@@ -246,13 +302,10 @@
   }
   function orbitBy(dx, dy, pivot) {
     const da = -dx * 0.008;
-    const off = new T.Vector3().subVectors(st.pos, pivot).applyAxisAngle(new T.Vector3(0, 1, 0), da);
+    // 6.12: round the point; over the sky or the far ground, where the camera is; the tilt as two fingers tilt
+    if (!farOf(pivot)) { const off = new T.Vector3().subVectors(st.pos, pivot).applyAxisAngle(new T.Vector3(0, 1, 0), da); st.pos.copy(pivot).add(off); }
     st.yaw += da;
-    st.pos.copy(pivot).add(off);
-    const np = Math.max(PMIN, Math.min(PMAX, st.pitch + dy * 0.006)), real = np - st.pitch;
-    const off2 = new T.Vector3().subVectors(st.pos, pivot).applyAxisAngle(rightV(), -real);
-    st.pitch = np;
-    st.pos.copy(pivot).add(off2);
+    tiltBy(dy * 0.006, pivot);
     keepOut(); apply();
   }
 
@@ -283,8 +336,8 @@
       if (e.type === 'pointercancel' || !start) return;
       const moved = Math.hypot(e.clientX - start[0], e.clientY - start[1]), upAt = e.timeStamp, now = performance.now();
       if (moved < 8 && upAt - start[2] < 450) {
-        // a tap: a quarter turn round the middle of the screen
-        turnAnim(pivot, Math.PI / 2, 460);
+        // a tap: a quarter turn round the middle of the screen (6.12: where the camera is, over the sky)
+        turnAnim(farOf(pivot) ? st.pos.clone() : pivot, Math.PI / 2, 460);
         if (!told) { told = true; if (RP.ui && RP.ui.toast) RP.ui.toast('A tap turns the view a quarter. Slide on the button to turn and tilt it freely.', 3800); }
         return;
       }
@@ -455,5 +508,8 @@
   };
 
   CAM.PMAX = PMAX;
+  CAM.PLOOK = PLOOK;
+  CAM.EYE = EYE;
+  CAM.floorAt = (x, y, z) => floorAt(SC.V(x, y, z == null ? 1e9 : z));
   CAM.init = function () { cam = SC.camera; apply(); };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
