@@ -296,7 +296,11 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   flow's first video (quick, 47 frames) was not made in 360 s on either try (on a computer it takes under a minute, on
   the emulator about two), and build632 read no Floor height sheet: the first video now has 900 s, and build632 waits
   for the page to be still and for the sheet (a second tap if it did not open). Each flow's time is in the log
-  ("== phone (171 s)"). The finger job took 24 to 38 minutes on the build machine for the same code; build 131 is the
-  first release of 6.13.0.
+  ("== phone (171 s)"). Build 131: the phone flow took 666 s and passed; the camera flow's double tap failed on both
+  tries (the camera read before the first step of its 320 ms glide: a frame of the view can take most of a second on the
+  build machine) and its quarter turn once (read two thirds of the way): both now wait for the camera, up to 10 s. A
+  frame of the sample site with the true sections takes about 5% longer than with 6.12.0's boxes here (230 ms against
+  220 ms, 824 × 900, software drawing), so the build machine's slowness is not the steel. The finger job took 24 to 45
+  minutes on the build machine for the same code; build 132 is the first release of 6.13.0.
 - (6.13) A run replaced by a newer push did not stop while its emulator job ran (cancel-in-progress waited on it for half
   an hour): `gh api -X POST repos/shravanships2/suryax/actions/runs/<id>/force-cancel` stops it, and the newer run starts.

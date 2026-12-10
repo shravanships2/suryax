@@ -532,7 +532,11 @@ async function camera(T) {
   const fire = (type, pts, ts) => { T.touch(type, pts, ts).catch(() => {}); };
   const tt = Date.now();
   fire('touchStart', [mid], tt); await wait(30); fire('touchEnd', [], tt + 30); await wait(90);
-  fire('touchStart', [mid], tt + 120); await wait(30); await T.touch('touchEnd', [], tt + 150); await wait(700);
+  fire('touchStart', [mid], tt + 120); await wait(30); await T.touch('touchEnd', [], tt + 150); await wait(300);
+  // (the glide closer lasts 320 ms, but on the build machine a frame of the view can take most of a second: build 131
+  // read the camera before its first step; wait for it to move, up to 10 s)
+  await p.waitForFunction(([d, q]) => { const c = RP.cam.state(); return Math.hypot(...c.pos) < d - 0.5 || Math.hypot(c.pos[0] - q[0], c.pos[1] - q[1], c.pos[2] - q[2]) > 1; }, [dd, c4.pos], { timeout: 10000 }).catch(() => null);
+  await wait(600);
   const c5 = (await st()).cam;
   ok('a double tap comes closer', Math.hypot(...c5.pos) < dd - 0.5 || Math.hypot(c5.pos[0] - c4.pos[0], c5.pos[1] - c4.pos[1], c5.pos[2] - c4.pos[2]) > 1, [dd, Math.hypot(...c5.pos)]);
   // the Turn pad
@@ -572,6 +576,8 @@ async function camera(T) {
   // a tap on the Turn pad: a quarter turn
   const tq0 = (await st()).cam.yaw, tpb = await p.locator('#turnPad').boundingBox();
   await tap(tpb.x + tpb.width / 2, tpb.y + tpb.height / 2); await wait(500);
+  // (the quarter turn lasts 460 ms; on the build machine build 131 read it two thirds of the way: wait for it, up to 10 s)
+  await p.waitForFunction((y0) => { const y = RP.cam.state().yaw; return Math.abs(Math.abs(Math.atan2(Math.sin(y - y0), Math.cos(y - y0))) - Math.PI / 2) < 0.01; }, tq0, { timeout: 10000 }).catch(() => null);
   const tq1 = (await st()).cam.yaw, turnedQ = Math.abs(Math.atan2(Math.sin(tq1 - tq0), Math.cos(tq1 - tq0)));
   ok('a tap on the Turn pad turns the view a quarter', Math.abs(turnedQ - Math.PI / 2) < 0.01, [tq0, tq1]);
   // zoom right in on a wall: the camera stops before it
