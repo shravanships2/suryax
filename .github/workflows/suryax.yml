@@ -133,21 +133,26 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: suryax-android, path: dist }
+      # 6.12 (Bharat, 10 Dec: "from now on put the version no in the release when im downloading the app"): the
+      # version and the build are in the release's title and in the file's name; the tag stays test-latest, so
+      # the page's address does not change
       - name: Publish
         run: |
           build=$((GITHUB_RUN_NUMBER + 100))
+          apk="SuryaX-${ROOF_VERSION}-build-${build}.apk"
+          cp dist/suryax-android.apk "dist/${apk}"
           cat > notes.md <<NOTES
           SuryaX Solar Roof Planner for the phone, version ${ROOF_VERSION}, build ${build} (commit ${GITHUB_SHA::7}).
 
-          **Android:** download suryax-android.apk on the phone, open it and allow the install.
+          **Android:** download ${apk} on the phone, open it and allow the install.
           It installs over the SuryaX already on the phone and keeps its plans.
           It logs in with the Arka login of a person with Use SuryaX switched on (Arka, People, the person).
           Plans made for a lead are kept on the phone and on that lead in Arka.
           It asks once for file access: copies of the plans, design PDFs and videos are kept in Documents/SuryaX on the phone.
           NOTES
           gh release delete test-latest --yes --cleanup-tag || true
-          gh release create test-latest dist/suryax-android.apk \
-            --target "$GITHUB_SHA" --prerelease --title "SuryaX (phone): latest test build" --notes-file notes.md
+          gh release create test-latest "dist/${apk}" \
+            --target "$GITHUB_SHA" --prerelease --title "SuryaX ${ROOF_VERSION}, build ${build} (latest test build)" --notes-file notes.md
 
   # Opens the built app on an Android emulator and takes pictures of its screens, so a change can be
   # looked at without a phone in hand. It does not hold up the release.
@@ -169,7 +174,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release download test-latest -p suryax-android.apk -D dist
+        # 6.12: the file carries the version in its name (SuryaX-6.12.0-build-126.apk); taken by its ending
+        run: |
+          gh release download test-latest -p '*.apk' -D dist
+          for f in dist/*.apk; do [ "$f" = dist/suryax-android.apk ] || mv "$f" dist/suryax-android.apk; done
       - name: Let the emulator use the build machine's speed-up
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
