@@ -15,20 +15,18 @@ outline editor, the Order.
 "Duct", "Start over", "Home by lead"): the house and mumty cards; a railing on one wall and a section; a parapet on the
 mumty and a table on it; the tank's pipe on a side and by a tap; a table placed near a tank (20 mm); a shed fixed to a wall;
 the duct's shade; a wall's length typed with things on the roof; Start over and Undo; two plans on one lead on Home;
-the 3D look. To tell: open points 144 to 151. Then **the camera**, only when he sends his video and says so ("don't start
-workiing camera after this build").
+the 3D look. To tell: open points 144 to 151. The camera came after it, with his video: 6.12.0.
 
-**The project copy of this file** (`claude/roof-planner-handover.md` in STG) is still the 6.10.0 text: at 326 KB this
-file is past what one session reads in full (25,000 tokens a read) to send it again. To agree with him: keep sections 1,
-2, 3, 10, 11 and 12 in the project copy, the rest only here.
+**The project copy of the handover**: solved in 6.12.0 (open point 153). `CLAUDE.md` and every file of `docs/handover/`
+are in the STG project under the names of the map; each build sends only the files it changed.
 
 **And: his test of 6.10.0 on the phone** (section 4, section 5 "Draw", "Gate", "Mumty door"): draw an outline and tap
 corner 1; four walls round and Next; a gate seen from the street; the mumty's Door sheet, a door moved to each wall, the
 swing on the roof, the check with a table moved close. Then **build 2, the camera**, from his video ("i wanted to move it
-it zoom and we can move the place where it zooms that axis but i can loo upwards while zooming"): the video did not
-arrive on 10 Dec; asked again. And his word on **the look** (open point 141): the pictures sent on 10 Dec, the prototype
-on the branch `look-proposal` (`scene.js` only: `LOOK`, `plaster`, `roofTex`, `aoBand`, `contact`, `windows`, the fog and
-the ground), to be merged into a build once he says yes, with the roof finish as a choice on the house card if he wants it.
+it zoom and we can move the place where it zooms that axis but i can loo upwards while zooming"): the video came at 19:11
+and the camera is 6.12.0. **The look** (open point 141): the prototype on the branch `look-proposal` (`scene.js` only:
+`LOOK`, `plaster`, `roofTex`, `aoBand`, `contact`, `windows`, the fog and the ground) was merged in 6.11.0, the roof finish
+a choice on the building cards; windows on our house still wait for his word (open point 151).
 
 **Next: his test of 6.9.0 on the phone** (section 4, section 5 "Electrical" and "How to use"): the worked example
 The full electrical layout (it opens on the Electrical tab); Inside view, its storeys, a part placed on an inside
