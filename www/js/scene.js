@@ -149,13 +149,183 @@
       for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) g.fillRect(i * 8, j * 8, 8, 8);
     }, true);
   }
+  /* ---------- the look (proposal of 10 Dec 2026: drawing only, nothing here is counted) ---------- */
+  const LOOK = { roof: 'tiles', ao: true, windows: true };
+  const rep = (t, metres) => { t.repeat.set(1 / metres, 1 / metres); return t; };
+  /* plaster that is not one flat colour: soft patches a metre or so across and a fine grain; 4 m to a picture,
+     drawn across its own edges so it repeats without a seam */
+  const texCache = {};
+  function plaster(seed, grain, soft) {
+    const key = seed + ':' + grain + ':' + soft;
+    if (texCache[key]) return texCache[key].clone();
+    return (texCache[key] = canvasTex(512, 512, (g, w, h) => {
+      g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h);
+      const r = seeded(seed);
+      for (let i = 0; i < 46; i++) {
+        const x = r() * w, y = r() * h, rad = 50 + r() * 170, dark = r() < 0.6, a = (dark ? 0.04 : 0.05) * (soft || 1), c = dark ? '60,50,40' : '255,255,255';
+        for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) {
+          const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
+          gr.addColorStop(0, 'rgba(' + c + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + c + ',0)');
+          g.fillStyle = gr; g.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
+        }
+      }
+      const im = g.getImageData(0, 0, w, h);
+      for (let i = 0; i < im.data.length; i += 4) { const n = (r() - 0.5) * grain; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; }
+      g.putImageData(im, 0, 0);
+    }, true));
+  }
+  /* the finish of a roof, 2.4 m to a picture: 'tiles' grey cement terrace tiles of 300 with their joints,
+     'terracotta' red clay tiles of 300 in lime, 'mosaic' broken white china, 'plain' cement weathered in patches */
+  function roofTex(kind) {
+    return canvasTex(512, 512, (g, w, h) => {
+      const r = seeded(kind === 'terracotta' ? 77 : kind === 'mosaic' ? 91 : kind === 'plain' ? 23 : 53);
+      g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h);
+      const px = w / 2400;     // pixels a mm
+      if (kind === 'tiles' || kind === 'terracotta') {
+        const n = 8, s = w / n, joint = kind === 'terracotta' ? 7 * px * 1.4 : 5 * px * 1.2;
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+          const v = kind === 'terracotta' ? 232 + Math.round(r() * 23) : 238 + Math.round(r() * 17);
+          g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(i * s, j * s, s, s);
+          if (kind === 'tiles') {
+            // the grooves of a chequered terrace tile: four by four
+            g.fillStyle = 'rgba(0,0,0,0.05)';
+            for (let k = 1; k < 4; k++) { g.fillRect(i * s + (k * s) / 4 - 0.5, j * s + 2, 1, s - 4); g.fillRect(i * s + 2, j * s + (k * s) / 4 - 0.5, s - 4, 1); }
+          }
+        }
+        g.fillStyle = kind === 'terracotta' ? 'rgba(255,250,240,0.9)' : 'rgba(70,64,58,0.45)';
+        for (let i = 0; i <= n; i++) { g.fillRect(i * s - joint / 2, 0, joint, h); g.fillRect(0, i * s - joint / 2, w, joint); }
+      } else if (kind === 'mosaic') {
+        // broken white china, packed close: pieces of 30 to 70 mm in a thin grey joint
+        g.fillStyle = '#C4C2BB'; g.fillRect(0, 0, w, h);
+        const c = 11;
+        for (let i = 0; i < w / c; i++) for (let j = 0; j < h / c; j++) {
+          const v = 238 + Math.round(r() * 17), x0 = i * c, y0 = j * c;
+          g.fillStyle = 'rgb(' + v + ',' + v + ',' + Math.min(255, v + 2) + ')';
+          g.beginPath();
+          g.moveTo(x0 + 1 + r() * 2, y0 + 1 + r() * 2); g.lineTo(x0 + c - 1 - r() * 2, y0 + 1 + r() * 2);
+          g.lineTo(x0 + c - 1 - r() * 2, y0 + c - 1 - r() * 2); g.lineTo(x0 + 1 + r() * 2, y0 + c - 1 - r() * 2);
+          g.closePath(); g.fill();
+        }
+      } else {
+        for (let i = 0; i < 60; i++) {
+          const x = r() * w, y = r() * h, rad = 60 + r() * 160, gr = g.createRadialGradient(x, y, 0, x, y, rad);
+          gr.addColorStop(0, 'rgba(40,40,40,' + (0.012 + r() * 0.022) + ')'); gr.addColorStop(1, 'rgba(40,40,40,0)');
+          g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+        }
+      }
+      const im = g.getImageData(0, 0, w, h);
+      for (let i = 0; i < im.data.length; i += 4) { const n = (r() - 0.5) * 14; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; }
+      g.putImageData(im, 0, 0);
+    }, true);
+  }
+  function roofMat(kind) {
+    const col = { tiles: '#D9D3C6', terracotta: '#C27A55', mosaic: '#F1F0EC', plain: '#D8D1C1' }[kind] || '#D8D1C1';
+    return std(col, { map: rep(roofTex(kind), 2.4), roughness: kind === 'mosaic' ? 0.55 : 0.9 });
+  }
+  /* contact shade: where a wall meets the ground or a roof the light from the sky is less, and the corner is
+     darker (ambient occlusion). A band from the foot of the wall, dark at the wall and gone d out. */
+  function aoTex() {
+    return canvasTex(4, 128, (g, w, h) => {
+      const im = g.createImageData(w, h);
+      for (let y = 0; y < h; y++) { const a = Math.pow(1 - y / (h - 1), 2.2); for (let x = 0; x < w; x++) im.data[(y * w + x) * 4 + 3] = Math.round(255 * a); }
+      g.putImageData(im, 0, 0);
+    });
+  }
+  const aoMat = (op) => mat('ao' + op, () => new T.MeshBasicMaterial({ map: aoTex(), color: 0x2a2018, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+  const convex = (p) => { let sg = 0; for (let i = 0; i < p.length; i++) { const a = G.edge(p, i), b = G.edge(p, (i + 1) % p.length), c = a.d[0] * b.d[1] - a.d[1] * b.d[0]; if (Math.abs(c) < 1e-6) continue; if (sg && Math.sign(c) !== sg) return false; sg = Math.sign(c); } return true; };
+  /* the band along the outline p, d wide (out, or in when inward), at height z; kept inside the outline clip
+     when given (a block on a roof: the band stays on the roof); skip(i): no band along wall i */
+  function aoBand(p, d, z, inward, clip, skip) {
+    const q = G.inset(p, inward ? d : -d);
+    if (!q) return null;
+    const pos = [], uv = [], n = p.length, cv = clip && convex(clip);
+    for (let i = 0; i < n; i++) {
+      if (skip && skip(i)) continue;
+      const j = (i + 1) % n, e = G.edge(p, i), quad = [p[i], p[j], q[j], q[i]];
+      const vOf = (pt) => Math.max(0, 1 - Math.abs((pt[0] - e.a[0]) * e.n[0] + (pt[1] - e.a[1]) * e.n[1]) / d);
+      let polys = [quad];
+      if (clip && cv) polys = [G.clipConvex(G.ccw(quad), clip)];
+      else if (clip) {
+        // an outline that is not convex: the band in short pieces, each kept when its middle is on the roof
+        polys = [];
+        const pr = quad.map((v) => (v[0] - e.a[0]) * e.d[0] + (v[1] - e.a[1]) * e.d[1]), s0 = Math.min(...pr), s1 = Math.max(...pr), k = Math.max(1, Math.ceil((s1 - s0) / 120));
+        for (let t = 0; t < k; t++) {
+          const a0 = s0 + ((s1 - s0) * t) / k, a1 = s0 + ((s1 - s0) * (t + 1)) / k;
+          let c = G.clipHalf(quad, e.a, [-e.d[0], -e.d[1]], -a0);
+          if (c.length > 2) c = G.clipHalf(c, e.a, e.d, a1);
+          if (c.length < 3) continue;
+          const m = G.centroid(c);
+          if (G.inPoly(clip, m[0], m[1])) polys.push(c);
+        }
+      }
+      for (const P of polys) {
+        if (!P || P.length < 3) continue;
+        for (let t = 1; t + 1 < P.length; t++) for (const v of [P[0], P[t], P[t + 1]]) { const x = V(v[0], v[1], z); pos.push(x.x, x.y, x.z); uv.push(0.5, vOf(v)); }
+      }
+    }
+    if (!pos.length) return null;
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    return g;
+  }
+  function contact(w, W, add) {
+    if (!LOOK.ao || !W || w.b.att || w.virtual) return;
+    const put = (g, op) => { if (!g) return; const x = add(new T.Mesh(g, aoMat(op))); x.raycast = () => {}; x.castShadow = false; x.receiveShadow = false; x.userData.look = true; x.renderOrder = 2; };
+    const P = w.parent ? W.by.get(w.parent) : null, clip = P ? P.inner : null;
+    const prism = w.shape === 'prism' && !w.round;
+    const lifted = (w.b.lift || 0) > 150 || w.kind === 'stand';
+    if (prism && w.k.room) put(aoBand(w.poly, P ? 480 : 900, w.base + 3, false, clip), P ? 0.32 : 0.38);
+    else if (!lifted && (w.kind === 'tank' || w.kind === 'ac' || w.kind === 'heater' || w.kind === 'box' || w.kind === 'pots' || w.kind === 'wall')) put(aoBand(w.poly, w.kind === 'tank' ? 300 : 220, w.base + 3, false, clip), 0.36);
+    // the foot of the parapet, inside
+    if (prism && w.par && w.inner && w.inner.length === w.poly.length) put(aoBand(w.inner, 420, w.z1 + 3, true, null, (i) => !(w.par.edges[i] && w.par.edges[i].h > 0)), 0.26);
+  }
+  /* windows on a neighbour's walls, drawn for the eye: a frame, dark glass, a grill and a small chajja over
+     each, a window to about 2.8 m of wall on every floor; none on a wall another building stands close to */
+  function windows(w, W, add, m, wallM) {
+    if (!LOOK.windows || w.own || !w.k.room || w.round || w.kind === 'mumty' || w.h < 2600 || !W) return;
+    const floors = Math.max(1, w.b.floors || Math.round(w.h / 3200)), fh = w.h / floors;
+    const near = W.list.filter((x) => x !== w && x.shape === 'prism' && !x.round && !x.b.att && (x.k.room || x.k.item));
+    const fr = [], gl = [], gr = [], hd = [];
+    for (let i = 0; i < w.poly.length; i++) {
+      const e = G.edge(w.poly, i);
+      if (e.len < 2400) continue;
+      const n = Math.max(1, Math.floor((e.len - 800) / 2800)), step = e.len / n, a = Math.atan2(e.d[1], e.d[0]);
+      const ww = Math.min(1200, step - 700);
+      if (ww < 600) continue;
+      for (let f = 0; f < floors; f++) {
+        const zf = w.z0 + f * fh, zs = zf + 900, zt = Math.min(zf + 2100, zf + fh - 450);
+        if (zt - zs < 700) continue;
+        for (let k = 0; k < n; k++) {
+          const s = step * (k + 0.5);
+          const at = (o, al) => [e.a[0] + e.d[0] * (s + (al || 0)) + e.n[0] * o, e.a[1] + e.d[1] * (s + (al || 0)) + e.n[1] * o];
+          const pr = at(1200);
+          if (near.some((x) => x.z0 < zt && x.top > zs && G.inPoly(x.poly, pr[0], pr[1]))) continue;
+          const h = zt - zs, t = 60;
+          let q = at(t / 2, -(ww + t) / 2); fr.push(boxAt(q[0], q[1], zs, t, t, h, a));
+          q = at(t / 2, (ww + t) / 2); fr.push(boxAt(q[0], q[1], zs, t, t, h, a));
+          q = at(t / 2); fr.push(boxAt(q[0], q[1], zt, ww + 2 * t, t, t, a));
+          q = at(55); fr.push(boxAt(q[0], q[1], zs - 60, ww + 2 * t + 80, 110, 60, a));
+          q = at(8); gl.push(boxAt(q[0], q[1], zs, ww, 12, h, a));
+          const nb = Math.max(2, Math.round(ww / 130));
+          for (let b = 1; b < nb; b++) { q = at(34, -ww / 2 + (ww * b) / nb); gr.push(boxAt(q[0], q[1], zs, 14, 14, h, a)); }
+          for (const zz of [zs + h * 0.36, zs + h * 0.7]) { q = at(34); gr.push(boxAt(q[0], q[1], zz, ww, 14, 14, a)); }
+          q = at(225); hd.push(boxAt(q[0], q[1], zt + 150, ww + 400, 450, 75, a));
+        }
+      }
+    }
+    if (fr.length) add(mesh(merge(fr), m.winFrame, false));
+    if (gl.length) add(mesh(merge(gl), m.winGlass, false));
+    if (gr.length) add(mesh(merge(gr), m.gate, false));
+    if (hd.length) add(mesh(merge(hd), wallM));
+  }
   function M() {
     return {
-      wall: mat('wall', () => std('#EBDDC2', { map: noiseTex('#FFFFFF', 14) })),
-      slab: mat('slab', () => std('#D8D1C1', { map: noiseTex('#FFFFFF', 18) })),
+      wall: mat('wall', () => std('#EBDDC2', { map: rep(plaster(4021, 14, 0.45), 4) })),
+      slab: mat('slab-' + LOOK.roof, () => roofMat(LOOK.roof)),
       coping: mat('coping', () => std('#CFC3AE')),
       nWall: mat('nWall', () => std('#C3C9CF', { map: noiseTex('#FFFFFF', 10) })),
-      nSlab: mat('nSlab', () => std('#AEB6BE')),
+      nSlab: mat('nSlab', () => std('#AEB6BE', { map: rep(roofTex('plain'), 3) })),
       nCoping: mat('nCoping', () => std('#B5BCC3')),
       tank: mat('tank', () => std('#2B2F33', { roughness: 0.6 })),
       lid: mat('lid', () => std('#4A5058', { roughness: 0.6 })),
@@ -215,6 +385,9 @@
       trousers: mat('trousers', () => std('#2C333D', { roughness: 0.9 })),
       boots: mat('boots', () => std('#3A2A1F', { roughness: 0.7 })),
       belt: mat('belt', () => std('#1E2227', { roughness: 0.6 })),
+      // the look (10 Dec proposal): windows on the neighbours
+      winFrame: mat('winFrame', () => std('#E9E6DF', { roughness: 0.6 })),
+      winGlass: mat('winGlass', () => std('#2E3B46', { roughness: 0.12, metalness: 0.55 })),
     };
   }
 
@@ -298,7 +471,7 @@
   const NCOL = ['#C9CFD4', '#D5CBBB', '#CEC5B6', '#C6CDC1', '#D3C7BE', '#C2C9D1'];
   const hash = (x) => { let h = 7; for (const ch of String(x)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
   const seeded = (n) => () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 4294967296; };
-  function nWallOf(w) { const i = hash(w.root || w.id) % NCOL.length; return mat('nWall' + i, () => std(NCOL[i], { map: noiseTex('#FFFFFF', 10) })); }
+  function nWallOf(w) { const i = hash(w.root || w.id) % NCOL.length; return mat('nWall' + i, () => std(NCOL[i], { map: rep(plaster(911, 12, 0.7), 4) })); }
   /* what makes a building read as one: a plinth at its foot, the edge of every floor slab and of the
      roof slab, a coping on the parapet; a mumty gets its door to the roof and a slab that projects.
      Drawing only: the engine and the shade do not see these. */
@@ -392,6 +565,7 @@
         // its chajjas: thin slabs out from the walls
         for (const c of (W && W.extra) || []) if (c.of === w.id) { const p = extrude(c.poly, c.z0, c.z1); add(mesh(p, [slabM, wallM])); add(edges(p, edgeM)); }
         details(w, W, add, m, ours);
+        windows(w, W, add, m, wallM);
       }
     } else if (w.shape === 'round') {
       const r = (w.b.d || 1000) / 2000, h = w.h / 1000;
@@ -535,6 +709,7 @@
         add(mesh(top, cv === 'tin' ? m.tin : m.grill));
       }
     }
+    contact(w, W, add);
     return grp;
   }
   function heater(w, add, m) {
@@ -1032,12 +1207,13 @@
       if (!k.startsWith('b:')) continue;
       const w = W.by.get(k.slice(2));
       if (!w || w.root === root.id) continue;
-      g.traverse((x) => { if (x.isMesh && x.material) { if (!x.userData.mat0) x.userData.mat0 = x.material; x.material = Array.isArray(x.material) ? x.material.map(() => fnt) : fnt; x.castShadow = false; } });
+      g.traverse((x) => { if (x.isMesh && x.userData.look) { x.visible = false; return; } if (x.isMesh && x.material) { if (!x.userData.mat0) x.userData.mat0 = x.material; x.material = Array.isArray(x.material) ? x.material.map(() => fnt) : fnt; x.castShadow = false; } });
     }
     inGroup = grp;
     world.add(grp);
   }
   /* the storeys of our house that Inside view can cut open: [{ n, word }] */
+  SC.look = LOOK;
   SC.storeys = function (res, fh) {
     const W = res.W, root = W.house;
     if (!root) return [];
@@ -1058,6 +1234,7 @@
       const w = W && W.by.get(k.slice(2)), mt = w && !w.own ? faint : glass;
       grp.traverse((x) => {
         if (!x.isMesh || !x.material) return;
+        if (x.userData.look) { x.visible = !on; return; }
         if (on) { if (!x.userData.mat0) x.userData.mat0 = x.material; x.material = Array.isArray(x.material) ? x.material.map(() => mt) : mt; }
         else if (x.userData.mat0) { x.material = x.userData.mat0; delete x.userData.mat0; }
       });
@@ -1616,7 +1793,7 @@
     renderer.domElement.addEventListener('webglcontextrestored', () => { SC.lost = false; if (SC.onRestore) SC.onRestore(); SC.request(); }, false);
     scene = new T.Scene();
     scene.background = SKY.clone();
-    scene.fog = new T.Fog(SKY.clone(), 260, 900);
+    scene.fog = new T.Fog(SKY.clone(), 220, 560);
     camera = new T.PerspectiveCamera(45, 1, 0.05, 3000);
     camera.rotation.order = 'YXZ';
     ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0.05, 3000);
@@ -1632,7 +1809,7 @@
     scene.add(sun, sun.target);
     const gg = new T.PlaneGeometry(1200, 1200);
     gg.rotateX(-Math.PI / 2);
-    ground = new T.Mesh(gg, std('#D9D2C1', { map: (() => { const t = noiseTex('#FFFFFF', 10); t.repeat.set(300, 300); return t; })() }));
+    ground = new T.Mesh(gg, std('#D9D2C1', { map: (() => { const t = plaster(3301, 12, 0.15); t.repeat.set(100, 100); return t; })() }));
     ground.receiveShadow = true;
     scene.add(ground);
     world = new T.Group();
