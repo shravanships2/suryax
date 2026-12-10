@@ -60,7 +60,8 @@ after it); 6.8: 13 (12) with the Electrical layout:
    the roof and a civil block of 300 is cast round the foot of each column" (and, with a column height
    adjustment, "The columns are 150 shorter than the kit's (column height adjustment)", or longer). The
    panel edges from the roof: 1,687 and 2,725 with the 580 W panel. 6.3.3 had dimensioned the column tops at 2,105 and 2,705 (block under the plate): gone.
-   `marks.tops` (1,805 and 2,405) and `marks.block` for the tests.
+   `marks.tops` (1,805 and 2,405) and `marks.block` for the tests. 6.13.0: a new plan's block is 240 × 200 × 130 (his
+   22:40), so the sample plan's side view shows 130 (`marks.block` 130) and the caption "a civil block of 130".
 9. **Structure colour coding** (steel by colour, sections and lengths; 6.7: the lightning arrester in copper, a
    row with its rod, its height and where it stands, "Copper, 25 mm rod, clamped on the purlin", "1,000, Table 1,
    top purlin, west end"; 6.4: the columns' lengths with the
@@ -74,7 +75,7 @@ after it); 6.8: 13 (12) with the Electrical layout:
    differ from the table drawn.
    6.13.0: page 1 and 2's line names the **structure type**: "Prefab kit, ASK 150 Hot dip · 3 kW set · Column height
    ..." (`TY.ofPlan`; a plan made before by its steel), "... on civil pedestals" when its foot is a pedestal. Page 8's
-   caption on a pedestal: "The base plates are anchored on top of civil pedestals 300 high: the columns stand on them"
+   caption on a pedestal: "The base plates are anchored on top of civil pedestals 130 high: the columns stand on them"
    (and the drawing has no side bracing for a type without it). Page 9: its 3D picture is the true sections in the
    colours by part; the rows from the type (Side bracing and Rear bracing left out when the type has none, "a cross in
    each bay"; Base plates "4 chemical anchors each", ", on the pedestal"; "Civil pedestals" for "Civil blocks"); the

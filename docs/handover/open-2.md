@@ -310,7 +310,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
 176. (6.13, 22:40) "main measurements we gotta take from distributor ... keep it real accurate": the holes of a purlin
     piece typed as measured (Structures, a type, Sets, a set, **Holes of the 2,470 purlin**): every hole along the
     purlin, the lap holes too, each from the end that laps (a piece with no lap from either end), in mm, from ASK's drawing or a
-    tape. They take the place of the worked-out holes on every piece of that length in that type (the 3D, the drawings);
+    tape. They take the place of the worked-out holes on every piece of that length in that type (the drawing of its
+    pieces and the check; the 3D draws no holes);
     a panel of the punched width bolted more than 10 mm from every hole measured is marked red and makes the check
     **Holes as measured on the purlins** gold (the type stays Ready). The app does not tell lap holes from panel holes:
     both are typed in one line. Assumed: the two pieces of a set are the same length, holes as typed from either piece's

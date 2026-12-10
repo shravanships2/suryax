@@ -9,7 +9,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 `app-solar.md`, "Structure type, the foot", "The 3D steel"): App settings in four groups; Structures, ASK 150 Hot dip,
 Parts, Purlin (the hat with B, the lips up), type a code ("70HAT-40x20x06x0.9"), the pad with the drawing; Frame; Sets,
 4 kW and 5 kW, the purlin pieces and their holes, **Holes of the 3,050 purlin**: type the holes measured on a 5 kW
-piece from its end that laps (every hole along the top, the lap holes too) and see what the line under the drawing
+piece from its end that laps (every hole along the purlin, the lap holes too) and see what the line under the drawing
 says; Checks; a new type by its seven steps (copy, column 140); App settings, Structures, For new plans, Civil block
 (240 × 200 × 130); in a plan, Solar, Structure: pick ASK 160 ZAM, On a pedestal (130 higher); the steel close up (the
 steel view, two fingers to a side view); the design PDF's pages 8 and 9. To tell and to measure: open points 162 to

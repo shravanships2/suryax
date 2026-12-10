@@ -279,6 +279,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   sentence about the tower stays true). A new test that needs the old block sets it.
 - (6.13, 22:40) A purlin piece's holes are kept by its length (`holes.measured[3050]`), from the end that laps: the first
   piece of a lapped line laps at its right end, the others at their left (`TY.holesOf`). Reading them from the left end
-  of every piece puts the 5 kW holes 627 off.
+  of every piece puts the first piece's holes at the wrong end (a hole 627 from its lapped end drawn 627 from its free
+  end).
 - (6.13) The finger tests load the app's files from disk at each flow: a file edited while the whole run goes on can
   change the flows not yet run. Edit after a run, or run the changed flow again on its own.
