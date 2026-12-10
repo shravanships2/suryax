@@ -2295,7 +2295,23 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+      if (ONLY.length && !ONLY.includes(name)) continue;
+      out.push('== ' + name);
+      const f0 = failed, o0 = out.length;
+      await session(browser, fn);
+      // FINGERS_FAIL_ONCE=<flow>: a failure made up on the first try of that flow, to try the run again below
+      if (process.env.FINGERS_FAIL_ONCE === name) { failed++; out.push('FAIL made up for FINGERS_FAIL_ONCE'); }
+      // 6.13 (builds 127 to 129): on a busy build machine a check can read the page before it is ready, a different
+      // one each run. A flow that failed runs once more in a fresh session; only its second try counts. A real fault
+      // fails both times. The first try's failures stay in the log. FINGERS_RETRY=0: no second try.
+      if (failed > f0 && process.env.FINGERS_RETRY !== '0') {
+        const first = out.splice(o0).filter((l) => /^FAIL/.test(l)).map((l) => '(first try) ' + l);
+        failed = f0;
+        out.push(...first, '== ' + name + ', second try');
+        await session(browser, fn);
+      }
+    }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');

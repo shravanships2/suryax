@@ -283,3 +283,16 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   end).
 - (6.13) The finger tests load the app's files from disk at each flow: a file edited while the whole run goes on can
   change the flows not yet run. Edit after a run, or run the changed flow again on its own.
+- (6.13) Builds 127 and 128 were not released. Build 127: on the build machine four checks read the page before it was
+  ready (the Distance pad's unit, the Height pad's chips, the L-shaped example's tables, the next step of a new structure
+  type: How it is built draws a 3D piece on each tile, about 0.8 s the first time); build 128: Playwright's click on the
+  video's Cancel waited more than 20 s for the button to stand still while the film's frames were drawn. Each now waits
+  for what it reads, and Cancel is tapped as the page gets it. Build 129 failed four older checks on timing (a double
+  tap, two reads in build632 and build69, the late view's size), and its re-run four others (the video not made in
+  360 s, the double tap, a slide taken as a hold, the floor height read too soon): a different few each run, all passing
+  in the session. So a flow that fails now runs once more in a fresh session and only its second try counts; the first
+  try's failures stay in the log as "(first try) FAIL ..." (`FINGERS_RETRY=0` turns it off; `FINGERS_FAIL_ONCE=<flow>`
+  makes up a failure to try it). A real fault fails both times. The finger job took 24 to 38 minutes on the build
+  machine for the same code; build 130 is the first release of 6.13.0.
+- (6.13) A run replaced by a newer push did not stop while its emulator job ran (cancel-in-progress waited on it for half
+  an hour): `gh api -X POST repos/shravanships2/suryax/actions/runs/<id>/force-cancel` stops it, and the newer run starts.
