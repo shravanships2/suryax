@@ -627,6 +627,82 @@ test('Draw: slanted walls from tape lengths and a diagonal, no angle asked', () 
   assert.ok(!s.ok); assert.match(s.issues.join(' '), /inconsistent with the other measurements/);
 });
 
+/* ---------- 6.10: Draw closes on corner 1; the door of the mumty ---------- */
+test('6.10, Draw: walls back at corner 1 close there, a tap on corner 1 is no wall, a gap is named', () => {
+  // four walls round, back at corner 1 (Bharat: "it makes 5th wall it's not joining"): four walls, not a fifth of 0 mm
+  let s = SF.walk([{ dir: 'r', L: 6000 }, { dir: 'u', L: 9000 }, { dir: 'l', L: 6000 }, { dir: 'd', L: 9000 }]);
+  assert.ok(s.ok && s.back); assert.equal(s.walls.length, 4); assert.deepEqual(s.pts, [[0, 0], [6000, 0], [6000, 9000], [0, 9000]]);
+  assert.ok(s.walls.every((w) => w.typed));
+  // the same, then a tap on corner 1 (a slanted wall with no length, a little off): still four
+  s = SF.walk([{ dir: 'r', L: 6000 }, { dir: 'u', L: 9000 }, { dir: 'l', L: 6000 }, { dir: 'd', L: 9000 }, { to: [80, -60] }]);
+  assert.ok(s.ok); assert.equal(s.walls.length, 4);
+  // three walls and a tap on corner 1: the fourth worked out, as Close does
+  s = SF.walk([{ dir: 'r', L: 6000 }, { dir: 'u', L: 9000 }, { dir: 'l', L: 6000 }, { to: [150, 120] }]);
+  assert.ok(s.ok && s.exact && !s.back); assert.equal(s.walls.length, 4); assert.equal(s.walls[3].L, 9000); assert.equal(s.walls[3].typed, false);
+  // 20 mm off is closed; the last wall stays square
+  s = SF.walk([{ dir: 'r', L: 6000 }, { dir: 'u', L: 9000 }, { dir: 'l', L: 6020 }, { dir: 'd', L: 9000 }]);
+  assert.ok(s.ok); assert.equal(s.walls.length, 4); assert.deepEqual(s.pts[3], [0, 9000]);
+  // 100 mm off is not a wall of 100: the sides that differ are named
+  s = SF.walk([{ dir: 'r', L: 6000 }, { dir: 'u', L: 9000 }, { dir: 'l', L: 6100 }, { dir: 'd', L: 9000 }]);
+  assert.ok(!s.ok); assert.match(s.issues[0], /^Walls 1 and 3 differ by 100 mm, so the outline does not come back to corner 1/);
+  s = SF.walk([{ dir: 'r', L: 6000 }, { dir: 'u', L: 9000 }, { dir: 'l', L: 6000 }, { dir: 'd', L: 8900 }]);
+  assert.ok(!s.ok); assert.match(s.issues[0], /^Walls 2 and 4 differ by 100 mm/);
+  // a slanted last wall tapped on corner 1 with its length typed: it is the closing wall, as measured
+  s = SF.walk([{ dir: 'r', L: 5206 }, { to: [6300, 3500], L: 3954 }, { to: [-100, 4900], L: 6343 }, { to: [0, 0], L: 4612 }], { len: [{ a: 0, b: 2, L: 7082, diag: true }] });
+  assert.ok(s.ok && s.exact && s.back); assert.equal(s.walls.length, 4); assert.equal(s.walls[3].L, 4612); assert.equal(s.walls[3].typed, true);
+  // a rectangle drawn before 6.10 with Close after three walls is as it was
+  s = SF.walk([{ dir: 'r', L: 4380 }, { dir: 'u', L: 12810 }, { dir: 'l', L: 4380 }]);
+  assert.ok(s.ok && !s.back); assert.deepEqual(s.pts, [[0, 0], [4380, 0], [4380, 12810], [0, 12810]]);
+});
+
+test('6.10: the door of the mumty, where it is set, and what stands where it opens', async () => {
+  const plan = PL.samplePlan(SK);
+  await LY.place(plan, SK);
+  let res = R.evaluate(plan, SK);
+  const m = res.W.list.find((w) => w.kind === 'mumty' && w.own), b = plan.blocks.find((x) => x.id === m.id);
+  const doorIssues = () => res.issues.filter((i) => i.ref && i.ref.door);
+  // none set: as before 6.10, the longest wall looking onto the roof, in its middle, 900 wide, opening out
+  let D = PL.doorOf(m, res.W);
+  assert.equal(D.wall, 0); assert.equal(D.w, 900); assert.equal(D.at, (G.edge(m.poly, 0).len - 900) / 2); assert.equal(D.h, 2100);
+  assert.ok(D.out && D.swing && !D.set);
+  assert.deepEqual(D.H.map(Math.round), [Math.round(m.poly[0][0] + D.at), Math.round(m.poly[0][1])]);
+  assert.equal(doorIssues().length, 0);
+  // the hinges on the right: the hinge at the other side of the opening
+  b.door = { wall: 0, hinge: 'r' };
+  res = R.evaluate(plan, SK);
+  D = PL.doorOf(res.W.by.get(m.id), res.W);
+  assert.equal(Math.round(D.H[0]), Math.round(m.poly[0][0] + D.at + D.w)); assert.ok(D.set);
+  // on the wall against the parapet: the parapet stops it; opening in, nothing to check on the roof
+  b.door = { wall: 2 };
+  res = R.evaluate(plan, SK);
+  assert.equal(doorIssues().length, 1);
+  assert.match(doorIssues()[0].text, /^The door of the mumty cannot open fully: the parapet of the house at wall 3 stops it\. Move the door \(the mumty, Door\)/);
+  b.door = { wall: 2, out: false };
+  res = R.evaluate(plan, SK);
+  assert.equal(doorIssues().length, 0); assert.equal(PL.doorOf(res.W.by.get(m.id), res.W).swing, null);
+  // back on wall 1: Table 1 turned round with its low edge over the swing; a column in the swing; a tank; an LA's pillar
+  b.door = { wall: 0 };
+  const t = plan.tables.find((x) => x.ours !== false);
+  Object.assign(t, { cx: 2400, cy: 6200, az: 180 });
+  res = R.evaluate(plan, SK);
+  assert.match(doorIssues()[0].text, /Table 1 is 1,615 mm above the roof over its swing; the door is 2,100 mm high/);
+  Object.assign(t, { cx: 2400, cy: 6800, az: 0 });
+  res = R.evaluate(plan, SK);
+  assert.match(doorIssues()[0].text, /column B1 of Table 1 stands in its swing/);
+  Object.assign(t, { cx: 4790, cy: 2445, az: 0 });
+  const house = plan.blocks.find((x) => x.kind === 'house').id;
+  plan.blocks.push({ id: 'bt', kind: 'tank', on: house, cx: 1700, cy: 8500, d: 700, h: 900, litres: 500, m: {}, lift: 0 });
+  res = R.evaluate(plan, SK);
+  assert.match(doorIssues()[0].text, /Tank 500 L 1 stands in its swing/);
+  plan.blocks.pop();
+  plan.la = [{ id: 'la1', on: 'pillar', at: [1500, 8400], s: house, h: 1000 }];
+  res = R.evaluate(plan, SK);
+  assert.match(doorIssues()[0].text, /the pillar of the lightning arrester stands in its swing/);
+  plan.la = [];
+  res = R.evaluate(plan, SK);
+  assert.equal(doorIssues().length, 0);
+});
+
 /* ---------- 6.3: a balcony on a wall, the legs of a hoarding ---------- */
 test('a balcony hangs on the outside of a wall: its floor counted from the foot of the house, moved along the walls', () => {
   const plan = PL.newPlan(SK, { l: 8000, w: 12000, floors: 2 });

@@ -101,6 +101,12 @@
       const an = RP.plan.theName(a.label);
       add('warn', an.charAt(0).toUpperCase() + an.slice(1) + ' overlaps ' + RP.plan.theName(b.label) + '. Move it clear.', { block: a.id, clash: b.id });
     }
+    // 6.10: the door of our mumty, where it opens out onto the roof: what stands in its swing
+    for (const w of W.list) {
+      if (!w.own || w.kind !== 'mumty') continue;
+      const D = PL.doorOf(w, W), why = doorBlocks(W, res, w, D);
+      if (why.length) add('warn', 'The door of ' + PL.theName(w.label) + ' cannot open fully: ' + why.slice(0, 2).join('; ') + (why.length > 2 ? '; and ' + (why.length - 2) + ' more' : '') + '. Move the door (' + PL.theName(w.label) + ', Door) or what is in the way.', { block: w.id, door: 1 });
+    }
     // 6.5: placed against required, both ways (a table added or panels put on by hand)
     if (res.want !== Infinity && res.count !== res.want && res.count > 0) add('warn', res.count + ' panels placed; ' + res.want + ' needed for ' + targetText(plan) + '.', { count: 1 });
     if (!res.count) add('warn', 'No panels on the roof yet: Solar, pick the size.');
@@ -122,6 +128,36 @@
     return out;
   }
 
+  /* 6.10: what stands where the door D of the mumty w sweeps when it opens out: the parapet or the edge of the roof,
+     a column of a table, a table too low over the swing for the door, a thing on the roof, the pillar of a lightning
+     arrester. Each as a short clause. */
+  function doorBlocks(W, res, w, D) {
+    if (!D || !D.out || !D.swing) return [];
+    const P = w.parent ? W.by.get(w.parent) : null, top = w.z0 + D.h, sw = D.swing, out = [];
+    if (P) {
+      const lim = P.inner || P.poly, past = sw.filter((q) => !G.inPoly(lim, q[0], q[1]) && G.distToPoly(lim, q) > 20);
+      if (past.length) {
+        const on = PL.onWall(lim, past[0]);
+        out.push(P.par && P.par.edges[on.i] && P.par.edges[on.i].h > 0 ? 'the parapet of ' + PL.theName(P.label) + ' at wall ' + (on.i + 1) + ' stops it' : 'it opens past the edge of ' + PL.theName(P.label));
+      }
+    }
+    for (const g of res.tables || []) {
+      if (g.on !== w.parent) continue;
+      const leg = (g.legs || []).find((l) => G.overlap(l.sq || G.rect(l.x, l.y, 160, 160, g.a || 0), sw));
+      if (leg) { out.push('column ' + (leg.name || '') + ' of ' + g.name + ' stands in its swing'); continue; }
+      const hit = G.clipConvex(sw, G.ccw(g.steelFoot || g.foot));
+      if (hit && hit.length >= 3) {
+        const vs = hit.map((q) => g.local(q)[1]), low = SO.lowOver(g, Math.min(...vs), Math.max(...vs));
+        if (low < top + 50) out.push(g.name + ' is ' + U.mm(Math.round(low - w.z0)) + ' mm above the roof over its swing; the door is ' + U.mm(D.h) + ' mm high');
+      }
+    }
+    for (const x of W.list) {
+      if (x === w || x.parent !== w.parent || x.b.att || x.shape === 'zone' || x.shape === 'hole' || x.z0 >= top - 1) continue;
+      if (G.overlap(x.poly, sw)) out.push(PL.theName(x.label) + ' stands in its swing');
+    }
+    for (const L of res.la || []) if (L.on === 'pillar' && !L.none && L.foot && L.s === w.parent && G.inPoly(sw, L.foot[0], L.foot[1])) out.push('the pillar of the lightning arrester stands in its swing');
+    return out;
+  }
   const hourText = (h) => { const t = Math.round(h * 60), hh = Math.floor(t / 60) % 24, mm = t % 60; const ap = hh >= 12 ? 'pm' : 'am', h12 = ((hh + 11) % 12) + 1; return h12 + (mm ? ':' + String(mm).padStart(2, '0') : '') + ' ' + ap; };
 
   /* ---------- 6.6: the annual shade analysis in words ---------- */

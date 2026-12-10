@@ -11,7 +11,7 @@ feature, section 10 for a decision, sections 11 and 12 for what is open and what
 kept in the Claude project "STG" as `claude/roof-planner-handover.md`; write it there after each change here.
 (`claude/roof-planner-app.md` in that project describes version 5.0 only.)
 
-Version now: **6.9.0** (10 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
+Version now: **6.10.0** (10 Dec 2026). Repository `shravanships2/suryax`, branch `main`. SuryaX logs in with
 the Arka login, keeps its plans on Arka's leads, opens from Arka's lead page and sends the shared design PDF
 to the lead as a link (section 5, "Arka"). 6.2 added the video of a plan (made on the phone, never uploaded),
 the PDF and the video shared together, and the folder Documents/SuryaX on the phone, which keeps the plans,
@@ -99,7 +99,19 @@ wall a neighbour stands against, what is not placed or laid), **App settings, El
 cable to order rule), a **shot of the wiring** in the video, the inverter and cable lines in the message; and **nine
 worked examples** in How to use, Easy, Medium, Tough and big, three each (his "create good examples ... in order of
 difficulties ... so we can show right away to someone"; section 5, "How to use"). His question of the same message, a
-Windows app that continues a plan made on the phone through the cloud, is answered (yes, later: section 12).
+Windows app that continues a plan made on the phone through the cloud, is answered (yes, later: section 12). His
+message of 10 Dec (14:46) asked for three things in order, "don't touch anything else", "don't go for the electrical
+section": a proposal for the look of the 3D models ("is there anything we can learn from unreal"), then build 1 (the
+drawing, the gate, the mumty door), then build 2 (the camera, from a video he made; the video did not arrive). The
+**look** is proposed with pictures, tried on the local branch `look-proposal` (pushed, not merged; section 12): contact
+shade, plaster, a roof finish of 300 mm tiles with a choice on the house card, windows on the neighbours, the ground fading
+into the sky. **6.10.0** is build 1 (section 5, "Draw", "Gate", "Mumty door"): in Draw a tap on corner 1 closes the outline
+and walls that come back to it close by themselves (it made a fifth wall of no length: "when im joinging or tapping on the
+first point after coming round it makes 5th wall it's not joining"); a gate closes an opening in the wall (dark behind its
+bars, a lintel, jambs: "when we put front gate there is wall behind it"); the door of the mumty is set on its card (its
+wall, from the corner, width, which way it opens, hinges), the floor it sweeps is drawn on the roof while the mumty is
+picked, and a check names what stands in its way (a column, a table too low, a thing on the roof, the parapet, the LA's
+pillar).
 
 ## 1. What it is
 
@@ -175,9 +187,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (97)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (363 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 rest picture late arka
+node --test test/*.test.js      # engine tests (99)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 10 to 15 minutes (374 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 rest picture late arka
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests
@@ -222,6 +234,7 @@ session reaches the repository only after it is attached (`add_repo`, push acces
 | 5.5.1, build 101 | The same app from its own repository, `shravanships2/suryax`, with its history (45 commits from 12 Nov); builds count from 101; the Inter fonts are in `www/fonts` (they came from Arka's `app/assets/fonts`). |
 | 6.0.0, build 103 | **On Arka's leads**: the Arka login (only with Use SuryaX), the temporary password changed first (dropped in 6.1), Forgot password asks Shravan; New plan from a lead (today's visits first, the facts and the size asked filled in); every plan kept on the phone and on its lead in Arka, with an outbox for no network and no overwriting between phones; Plans in Arka; Prepared by is the person logged in; the ST Green ID is the lead code. |
 | 6.1.0, build 105 | **Opened from Arka, and the PDF on the lead**: `suryax://lead/<id>` and `suryax://plan/<id>` from Arka's lead page and technical survey (a new plan with the lead's details filled in, or the plan itself); the leads of the technical surveys asked of the person in the lead list ("Survey 2:30 pm"); the shared design PDF uploaded through Arka to Google Drive and linked on the plan; the sync told as a status (Synced, Sync pending, Sync failed), no button to send; no Choose your password (only Shravan sets passwords); professional terms on every 6.0 screen. |
+| 6.10.0 | **Build 1 of his message of 10 Dec (14:46)**: **Draw closes on corner 1** ("when im joinging or tapping on the first point after coming round it makes 5th wall it's not joining ... it won't go next coz the 5th wall does not have length"): a tap within 36 px of corner 1 (ringed in gold once two walls are drawn) closes the outline and never starts a wall; walls that come back to corner 1 (within 30 mm) close by themselves on Next, an arrow or Slanted, their last wall being the closing wall, with no wall of 0 mm after it; square walls that would close along wall 1 or along the last wall name the sides that differ ("Walls 1 and 3 differ by 100 mm, so the outline does not come back to corner 1. Check the lengths.") in place of a short fifth wall; a slanted last wall tapped on corner 1 with a length typed is the closing wall as measured; the closed outline is drawn and numbered as worked out; "Shape closed. Every wall is as typed." **The gate closes an opening** ("when we put front gate there is wall behind it"): the wall behind it dark, a lintel over it and a jamb each side (drawing only). **The door of the mumty** ("either we can rotate mumty or move it's gate which ever is easy ... show warning that if mumty door is clashing with our column or panel or pillar"): a cell **Door** on the mumty's card and its sheet (the wall, with the way it faces; From the corner, as one faces the door from the roof; Width; Opens: Out onto the roof or Into the mumty; Hinges: Left or Right); the door drawn there with its handle away from the hinges; while the mumty is picked the floor the door sweeps is drawn on the roof, green or red; the **check** "The door of the mumty cannot open fully: ..." names a column of a table in the swing, a table whose lowest steel or glass over the swing is lower than the door (2,100) and 50, a thing on the roof, the parapet or the edge of the roof, the pillar of the lightning arrester. Without a door set, the door is where it was drawn before (`PL.doorOf`). |
 | 6.9.0 | **The Electrical layout, second build; nine worked examples** (his message of 10 Dec, 11:41: "build 6.9 okay do it by your assumptions you took and what will be better for the cables view", "create good examples and situations typical hard and simple medium ... in order of difficulties ... 3 examples in easy medium and tough situation or big"): **Inside view** (the Electrical tab, View: one storey of our house cut open 2,100 above its floor and seen from above, the walls with their thickness and dark cut tops, the floor, everything above taken away, the neighbours faint; the storeys G, G+1, ... to choose; a tap on a wall of the storey is on its inside face, so a part or a cable point goes inside there; off on any other tab); **Wall view** (a sheet: one face of one wall drawn to scale, square on, as the electrician stands before it: floors, parapet, gate, each part with its height above its floor and its distance from the end of the wall, each run of each cable with its length on that face, where a cable goes through the wall or over the parapet; Close up or Whole wall; the wall before and after, Outside or Inside; from the View row, a part's card and a cable's card); **a cable picked**: drawn bold, the others faint, its tag alone; **Show the route** frames its whole route (the house as glass when it goes inside); **length tags** on the view ("DC 13.7 m"), the same size on the screen at any distance, none on the flat plan; **cables on one path side by side** (each its own shift across its runs, every run still straight and square; runs on a roof or the ground sit on it); **down a duct** (a tap on a duct, then a wall inside below: down the duct to 300 under the ceiling of that floor, square along the ceiling, down the inside face); **the checks** (in To look at, and in the design PDF when the layout is in it): the inverter outside with more than an hour of direct sun between 11 am and 4 pm in April to June, a cable across a keep free area or a gate, a part on an outside face where a building stands against it; notes for the team: parts not placed, cables not laid or broken; a tap opens the part or the cable; **App settings, Electrical layout** (On new plans, Off by default; Cable to order: extra 10%, at each end 1,000 mm; Inverters); a **shot of the wiring** in the video when the layout is on, in the PDF and laid (`make` 5); the **message** says where the inverter hangs and the cable lengths; **How to use: nine worked examples in three levels** (Easy: a simple roof, 6 kW on one 5 kW set, two 3 kW sets joined; Medium: an L-shaped roof, a tight roof, over the mumty with longer columns; Tough and big: neighbours, a tree and a tower, 10 kW on two roofs, the full electrical layout), built in `engine/examples.js`. |
 | 6.8.0, build 121 | **The Electrical layout, laid by hand, first build** (his message of 9 Dec, 22:46: "first let me try and use this electrical tab"; the proposal of 18:49 and 19:14, `docs/outline-electrical-solution.md`, section 2): **optional on a plan** (the plan's menu, This plan, **Electrical layout**, Off by default; off: no tab, no page; what was laid is kept); a fifth tab **Electrical**: the parts (**Inverter** with its DCDB and ACDB beside it, **Meter board**, **Earthing pits** 1 to 3 for the structure, the inverter and the LA), each placed by a tap on a wall (outside or Inside face, 1,500 above the floor tapped) or on the ground; the **cables** the plan asks for (DC from each table to the DCDB, 2 runs; AC from the ACDB to the meter board; the structure's and the inverter's earthing; the LA's down conductor), each laid by taps: the app joins each tap to the one before along the building (on the structure, square across the roof round what stands on it, up the inside of the parapet, over it and down the outside, along a wall face and round its corners, across the ground), **Through the wall**, **Typed run**, **Flip**, **Undo point**, a tap on the end part or **Finish**; where it cannot join simply it says so and guesses nothing; each cable's route, the **cable to order** (route + 10% + 1 m each end, an assumption until his rule) and its way in words; **See-through** (the buildings as glass); a run behind a wall dashed; the **PDF page Electrical layout** (the house as glass with every part and cable, the key, each cable's way and lengths, the parts, the line that they are confirmed on site) before Notes and approval, when Included; page 2's Inverter Location and cable table from it unless typed; Arka's summary keys `inverter_location`, `dc_m`, `ac_m`, `earth_m`, `la_m`, `conduit_m`. The inverter of the size of the system: DC to AC up to 1.25 (`EQ.pick`). The tab bar holds five tabs. |
 | 6.7.0, build 118 | **His message of 9 Dec, 22:46** ("you can put gate only for now double gate setup or likr single door gate setup only for now", "put the la on purlin and on pillar option we can put pillar anywhere by moving it, or on purlin by default and let me move the la on the purlin side like on any purlin on the side of it without electirical setup let the la be there in the panel model and keep it very accurate real world shadow of it and have option of 1m(default), 2 and 3m", "the color of listed panels ... some are bit more black some are less", "the color of zam and hotdip ususally", "the sizes of inverter ... and the default", "make now code it"): **the lightning arrester** (`engine/la.js`): every plan has one by default, a copper LA of 1 m clamped at the end of the top purlin of Table 1, at its left end (west on a table facing south); its card in the Solar tab (Mounting: On a purlin end or On a pillar; Height 1, 2 or 3 m; Position, or Pillar height and its distances from two walls; Tip above the roof; Move to another purlin end, Remove); held and slid it goes to the purlin end nearest the finger on any table, or the pillar slides on the roof; **its shadow worked out** as the shadow of a rod 25 mm thick (`SH.rodBand`): a thin line, dark near the rod and fading with distance as the sun is a disc, counted in the 21 December check, the annual shade analysis (an object of its own, "Lightning arrester") and the units (a line across a panel takes up to about a quarter of that panel's direct sun), and drawn on the glass and the roof in the 3D view, the PDF and the video; when it is the only thing that shades, the year says "Only the thin shadow line of the lightning arrester". **A gate** (Build, Add, House: Double gate 3,000 or Single door gate 1,000, both 2,100 high): on the outside of a wall on the ground, moved along the walls, its own card; drawing only. **The 3D look, step 1**: a sky deeper blue overhead, glass and steel reflecting it, true-colour tone mapping. **Panels by model** (`K.lookOf`): every listed model is a silver-framed bifacial panel with glass on both sides (the gaps between its cells show the roof through clear glass); TOPCon cells dark blue, HJT a deeper blue-black with cut corners; 24 half cells down a 144-cell panel, 22 down a 132-cell one; App settings, Panel models, Look. **Steel by coating**: hot dip a bright silver with a faint spangle, ZAM a dark smooth grey, the hat purlins galvalume. **App settings, Inverters**: on-grid and hybrid models with their sizes, Havells and Deye by default (`engine/equip.js`, for 6.8). Videos are made again once (`make` 4). |
@@ -388,6 +401,17 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
 - **Draw**: an outline wall by wall. Pick a direction, enter the length. Slanted: tap where the wall ends.
   Close calculates the last wall. Where the shape is not square the app asks for the last wall and one
   diagonal; an angle is never asked. Calculated values are gold. (`draw.js`, `engine/shapefit.js`)
+  6.10 (his message of 10 Dec, 14:46: tapping corner 1 "after coming round it makes 5th wall it's not joining"):
+  once two walls are drawn **corner 1 is ringed in gold** and a tap within 36 px of it closes the outline, as Close
+  does (a pending arrow wall with its length is kept first); it never starts a wall. Walls that come back to corner 1
+  (within 30 mm) close by themselves on Next, on an arrow or on Slanted: their last wall is the closing wall and no
+  wall of 0 mm follows (`SF.walk`: `back`; the last wall's first corner is put square onto the line through corner 1).
+  Square walls whose closing would run along wall 1 or along the last wall are a gap, not a wall: "Walls 1 and 3
+  differ by 100 mm, so the outline does not come back to corner 1. Check the lengths." A last slanted wall with no
+  length tapped within 600 mm of corner 1 is dropped (the closing is worked out); with a length typed it is the
+  closing wall as measured. Closed, the outline is drawn and numbered as the app worked it out; with every wall typed
+  it says "Shape closed. Every wall is as typed." The hint: "Close, or a tap on corner 1 (ringed in gold), works out the
+  last wall."
 - **Tree** (5.2): Height, Crown width, Trunk (where the leaves begin), Shape (Round, Tall and narrow,
   Wide and spreading, Palm), Leaves (Dense: stops 85% of the direct sun; Thin: 45%).
 - **Mobile tower** (5.2): Height, Base, Top, Type (Lattice on four legs: a thin net of shadow counted as
@@ -439,7 +463,28 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   camera, on the ground (`addOnWall` with `b.leaves`). Mild steel, painted: each leaf a frame of square tube, a
   sheet below its middle rail, bars above it, a handle. Its card: **Type**, **Width**, **Height**, **From the
   corner**; held and slid it moves along the walls as a balcony does; no arrow, stretched only along the wall.
-  Drawing only: it takes no space and throws no shade (`shade.js` skips it).
+  Drawing only: it takes no space and throws no shade (`shade.js` skips it). 6.10 (Bharat, 10 Dec 14:46: "when we put
+  front gate there is wall behind it"): it closes an **opening in the wall**, as a gate to the parking or the porch
+  does: behind it the wall is dark (`gateIn`, with a floor line), a lintel 160 high over it and a jamb 120 wide each
+  side, in the colour of the bands (`gate()` in `scene.js`, from `PL.wallOf`). Drawing only.
+- **Mumty door** (6.10; Bharat, 10 Dec 14:46: "the gate of mumty either we can rotate mumty or move it's gate which
+  ever is easy for you and that gate opens if the structure is near that we can see like if it is opening or not ...
+  show warning that if mumty door is clashing with our column or panel or pillar"): the mumty's card has a cell
+  **Door** ("Wall 1, opens onto the roof"; amber when something is in its way) and its sheet (`doorSheet` in
+  `build.js`): a note (green "The door opens clear of everything on the roof.", or the check in red), **Wall, and the
+  way it faces** (a chip a wall of 1,000 or more: "Wall 1 · S"), **From the corner** (facing the door from the roof,
+  from the left corner of its wall to the door frame), **Width** (750, 900, 1,000, 1,200 or typed), **Opens** (Out onto
+  the roof, the default, or Into the mumty), **Hinges, as you face the door from the roof** (Left, the default, or
+  Right). The sheet stays open with the new values. Kept on the mumty as `b.door`; a mumty with none keeps the door
+  where it was drawn before (the longest wall looking onto the roof, in its middle, 900 wide). In 3D the door has its
+  handle on the side away from the hinges. While the mumty is picked, the floor the door sweeps when it opens out (a
+  quarter circle round the hinge, as wide as the door) is drawn on the roof, green when clear, red when something is in
+  its way (`E.refresh`). The **check** (warn, in the Check list and the PDF's design checks): "The door of the mumty
+  cannot open fully: column B1 of Table 1 stands in its swing. Move the door (the mumty, Door) or what is in the way."
+  (also: "Table 1 is 1,615 mm above the roof over its swing; the door is 2,100 mm high", "the tank stands in its
+  swing", "the parapet of the house at wall 3 stops it", "it opens past the edge of the house", "the pillar of the
+  lightning arrester stands in its swing"; two at most, then "and n more"). Only our mumty is checked. Turning the
+  mumty (Turn) is still there; moving the door was the easier way and covers it.
 - **Picking and moving** (6.3): a touch within 22 px of a thin upright thing (a pole, a dish, a single-pole
   tower) picks it unless something solid stands in front there (`thinNear` in `scene.js`). A thin block, or
   one under 16 px on the screen, has a **move handle** beside it (drag it; a tap says what it is). A tap on
@@ -1081,6 +1126,27 @@ A table of ours keeps `itemGap` (300) from existing panels on the same roof ("Ov
 in `check` and `checkKit`; `theirSpace`); Auto layout and Fit check pass them to `SO.fits` (`ctx.theirs` in
 `layout.js`). Existing panels on another roof take no part in our fit.
 
+### 6.10: closing a drawing (`shapefit.js`), the door of a mumty (`plan.js`, `report.js`)
+`SF.walk(walls, extra, opts)` takes a copy of the walls; a last slanted wall with no length whose tap is within
+`opts.snap` (600) of corner 1 is dropped; `back` is true when the walls end within `CLOSE` (30) of corner 1, or the
+last is a slanted wall tapped there with a length: then the corners are the walls' own ends (no closing wall added),
+the lengths of the walls go to the solver as `{ a: i, b: (i + 1) % n }`, and with square walls only the last wall's
+first corner is put on the line through corner 1. Not back and square: a closing along the axis of wall 1 or of the last
+wall is `notBack` (the opposite sides named), not a wall. `has` in the search for what to measure looks in every
+length, the walls' own and the typed ones.
+`PL.doorOf(w, W)`: for a mumty (prism, with pts) the door from `b.door` (`wall` (kept only when that wall is 700 or
+more), `at`, `w`, `out`, `hinge`), else the default (the longest wall of 1,100 or more whose outward side looks most
+onto the roof it stands on, in its middle, `min(900, length - 400)` wide); its width kept between 600 and the wall less
+100, `at` between 50 and the wall less the door less 50; its height `min(2100, h - 300)`; facing it from the roof the
+wall runs from left (`e.a`) to right, so the hinge is at `at` (left) or `at + w` (right); `swing`: the hinge and a
+quarter circle of 13 points from the closed leaf round to the outward normal, or null when it opens in; `z` the floor
+it opens onto (the mumty's foot); `set` when the card set it. `PL.DOOR` { w 900, h 2100, min 600 }.
+`doorBlocks(W, res, w, D)` (`report.js`): the swing's points past the inside of the parapet (or the outline) of the
+roof by more than 20 (the parapet of that wall, else the edge); each table on that roof: a column whose civil block
+square (else 160 square) overlaps the swing, else the swing clipped to the steel's outline and `SO.lowOver` over its
+depths, lower than the door's top + 50; every other block on that roof below the door's top (not a zone, a duct or a
+thing on a wall) that overlaps the swing; a lightning arrester on a pillar on that roof with its foot in the swing.
+
 ### 6.7: the lightning arrester (`la.js`) and the shadow of a rod (`shade.js`)
 `plan.la`: none (a plan made before 6.7, and a new plan until its LA is changed): one LA, `LA.DEFAULT` ({ id
 'la1', on 'purlin', t: the first of our tables, k −1: the top purlin line, side −1: the left end as seen from the
@@ -1444,7 +1510,12 @@ face", "from the end at wall 1", Through, Over, Show the route, "DC 13.7 m", "do
 G+1", Electrical layout (a part of App settings), On new plans, "Cable to order: extra", "Cable to order: at each end",
 "crosses the keep free area. Lay it round.", "where Neighbour 1 stands against it", "Put a canopy over it, or move it
 to a wall in shade.", Cable lengths (in the message), Easy, Medium, Tough and big, Worked examples; not cutaway, X-ray,
-section view, elevation (the drawing is Wall view), auto route.
+section view, elevation (the drawing is Wall view), auto route. 6.10: "Close, or a tap on corner 1 (ringed in gold), works
+out the last wall.", "Shape closed. Every wall is as typed.", "Walls 1 and 3 differ by 100 mm, so the outline does not come
+back to corner 1. Check the lengths.", Door, "Door of the mumty", "Wall, and the way it faces", "Wall 1 · S", From the
+corner, Width, Opens, Out onto the roof, Into the mumty, "Hinges, as you face the door from the roof", Left, Right, "The door
+opens clear of everything on the roof.", "The door of the mumty cannot open fully: ...", "stands in its swing", "Move the
+door (the mumty, Door) or what is in the way."; not gate (for the mumty's door), swing area, door clash.
 
 ## 10. Decisions
 
@@ -1532,6 +1603,7 @@ section view, elevation (the drawing is Wall view), auto route.
 | 9 Dec, 19:14 | "don't just take my words of wire path it could be any path don't literally take mine ... consider practical real world thing and indian household typically or posh": the proposal is checked against the ways a real house is wired (the solution paper, 2.3), any path possible. "where is the 4k.w set in the table section only 3 and 5 when im doing the 4kw system it's automatically fetching 5 k.w set": his plan was on the ZAM kit, which had no 4 kW set (Claude's reading: on hot dip the set was always there; the app cannot see his plan); the ZAM kit now has it. That ASK sells a ZAM 4 kW set is taken from his words (open point 107). "where is the ... option or adding and removing panels like in a 3k.w structure set i can have 5 panels how do i rearrange it bro fix these. in the table we should have this na why you removed it (imp) make thsi panels tables thing robust and smart": 6.5 had moved Add or remove panels into the Panels cell as a small grey line; it is back in words, on the cell and among the actions. Built as 6.6.2 without a solution paper first ("fix these"). "also like the camera moving like google maps properly 3d moving or maybe like camera we can move anywhere": read two ways (the gestures of the 3D view; a camera that can go inside the house); answered with a proposal and one question, nothing changed in the camera (section 12). |
 | 9 Dec, 22:46 | "you can put gate only for now double gate setup or likr single door gate setup only for now": a gate, double (3,000) or single door (1,000), 2,100 high, drawing only (6.7.0). "put the la on purlin and on pillar option we can put pillar anywhere by moving it, or on purlin by default and let me move the la on the purlin side like on any purlin on the side of it without electirical setup let the la be there in the panel model and keep it very accurate real world shadow of it and have option of 1m(default), 2 and 3m": the LA in the Solar tab without the Electrical layout, by default at the end of the top purlin of Table 1 (which end: Claude's choice, the west end, open point 114), moved to the end of any purlin of any table or on a pillar moved anywhere on the roof; 1, 2 or 3 m; its shadow worked out as a rod's, on the panels and in the units (section 6). "no it's not confirmed yet" (the 2 kW set): stays Not offered. "yes ill tell you that later first let me try and use this electrical tab": the cable rule later; the Electrical layout laid by hand is built next (6.8.0) so he can use it. His "like yeah" read as yes to the 3D look, step 1 (Claude's reading). Research asked: the colours of the listed panels ("some are bit more black some are less"), of ZAM and hot dip, the sizes of the inverters of Polycab, Sungrow, Havells, Luminous, Deye and Waaree (on-grid) and Deye, V-TAC, Cellcronic and Su-Kam (hybrid) "and the default": read on the web and put in the app (open points 121 to 123). "make now code it": 6.7.0. |
 | 10 Dec, 11:41 | "okay build 6.9 okay do it by your assumptions you took and what will be better for the cables view": 6.9.0 built on Claude's assumptions of the paper (2.11) and open points 125 to 128, the cables view as Claude judged best (Inside view, Wall view, a cable picked bold, Show the route, tags, side by side). "can we have this system where we have windows app with this shadow and measurements plus the electrical thing and the system is like our plans are saved on cloud so this guy can make the whole system on phone then if he wanna go ahead with wirings he can see that plan in the windows app and can continue from right there ( this is what im thinking for future not now )": answered yes, later, not built (section 12). "create good examples and situations typical hard and simple medium situattions that we can tackle or how flexible and good this app is show that in the how to use in order of difficulties have these plans. and also up the example one too and have like 3 examples in easy medium and tough situation or big": nine examples in three levels, the five of 5.2 kept (Claude's reading of "up the example one too": update the examples), four new (section 5, "How to use"). The sample site (Home, Sample site) is unchanged: many checks rest on it. |
+| 10 Dec, 14:46 | Three things in order, "don't touch anything else", "don't go for the electrical section": (1) "is there anything we can learn from unreal or something on the 3d models of house of floor or roof propose me that solution too": proposed with pictures (now and proposed, the roof finishes), nothing merged (section 12); (2) build 1: the drawing ("when im joinging or tapping on the first point after coming round it makes 5th wall it's not joining ... fix it or we need more robust soution"), "when we put front gate there is wall behind it", the mumty door ("either we can rotate mumty or move it's gate which ever is easy for you ... show warning that if mumty door is clashing with our column or panel or pillar"): built as 6.10.0 (Claude's choices: the door moved, not the mumty turned; it opens out onto the roof by default; the gate's wall read as an opening into the house, a parking or porch); (3) build 2: the camera as in his video ("i wanted to move it it zoom and we can move the place where it zooms that axis but i can loo upwards while zooming"): waits for the video, which did not arrive. |
 | 8 Dec, 00:33 | "i like the video last card new one keep it": the redesigned last card, built. "the units things in the pdf keep it optional to show units month by month graph keep it optional but the geenration in the app keep it": the months on page 10 are a setting (Claude's default: shown), the Generation sheet always in the app. "the floor heigh ui/ux looks a bit cluttered fix it smartly": the Height pad keeps one row of six short chips (G to G+5) and one quiet line "Floor height 3,200 · Change"; no extra rows. "measure the yearly units by the calculation of solar square bro. not the web one see how solar square measures they do the realistic one" and "1. keep solar square one for up we'll change the quote one to that too later": 1,310 units per kW a year for Uttar Pradesh, SolarSquare's month shape, then the roof's tilt, facing and shade; the Quote Maker later. "2. yes": the old example and sample copies are removed from the list once. "3. idk what should we keep 300 or 400": Claude chose ±300 mm (a measured roof is usually within it; 400 reads as careless), a setting with 200, 400, 500 and Not printed. "now build it": 6.3.2. |
 
 ## 11. Open points and assumptions (confirm with Bharat)
@@ -2069,8 +2141,29 @@ section view, elevation (the drawing is Wall view), auto route.
     sample site is unchanged.
 137. (6.9) Not tried on a real phone: Inside view's speed (the house drawn again for each storey), the Wall view's
     labels on a 360 wide phone, the tags' size on his phone, the video's wiring shot (checked by its shots' list only).
+138. (6.10) Claude's numbers in Draw: a tap within 36 px of corner 1 closes; walls within 30 mm of corner 1 have come
+    back; a slanted last wall with no length tapped within 600 mm of corner 1 is not a wall. His exact steps that made
+    the fifth wall were not seen: taken as a tap on corner 1 after three or four walls (the tap started a slanted wall
+    to it, and Close then added a wall of a few mm with no length).
+139. (6.10) The mumty door opens **out onto the roof** by default (Claude's assumption: he asked to see "if it is opening
+    or not" when the structure is near; Into the mumty is one tap). Its width (900) and height (2,100, at most the
+    mumty's height less 300) are assumptions of 5.3 kept. The check counts a table as in the way when its lowest steel
+    or glass over the swing is less than 50 above the door's top; the door's frame and handle are not counted.
+140. (6.10) The opening behind a gate reads the gate as one to a parking or a porch in the house's wall. A gate in a
+    boundary wall in front of the house (with the yard between) is not modelled: a boundary wall is not a block yet.
+141. (6.10) The look of 10 Dec is a proposal only (branch `look-proposal`, pushed for safe keeping, never built): his
+    three choices are asked (a roof finish on the house card or one look; windows on our house drawn by the app or
+    placed by hand; the look with build 1 or after build 2).
 
 ## 12. Not built yet, in the order planned
+
+**Next: his test of 6.10.0 on the phone** (section 4, section 5 "Draw", "Gate", "Mumty door"): draw an outline and tap
+corner 1; four walls round and Next; a gate seen from the street; the mumty's Door sheet, a door moved to each wall, the
+swing on the roof, the check with a table moved close. Then **build 2, the camera**, from his video ("i wanted to move it
+it zoom and we can move the place where it zooms that axis but i can loo upwards while zooming"): the video did not
+arrive on 10 Dec; asked again. And his word on **the look** (open point 141): the pictures sent on 10 Dec, the prototype
+on the branch `look-proposal` (`scene.js` only: `LOOK`, `plaster`, `roofTex`, `aoBand`, `contact`, `windows`, the fog and
+the ground), to be merged into a build once he says yes, with the roof finish as a choice on the house card if he wants it.
 
 **Next: his test of 6.9.0 on the phone** (section 4, section 5 "Electrical" and "How to use"): the worked example
 The full electrical layout (it opens on the Electrical tab); Inside view, its storeys, a part placed on an inside
@@ -2430,3 +2523,9 @@ SuryaX folder in 6.2. Nothing of that plan is left.
   ends Inside view and draws it again.
 - (6.9) `RP.layout.place(plan, S)` places the tables on the plan it is given; its result is not the list of tables.
 - (6.9) `X.inside` frames the storey only when it opens; a change of storey keeps the view.
+- (6.10) `SC.mark` draws without depth (`m.ok`, `m.bad`): the door's swing behind the mumty shows through it. Kept: the
+  marks are meant to be seen.
+- (6.10) In Draw a tap reaches `D.tap` before any pick: the test for corner 1 is in screen pixels (`SC.toScreen` of the
+  corner against the tap's view coordinates), so it holds at any zoom.
+- (6.10) `SF.walk` may return fewer walls than were drawn plus one (`back`, a dropped tap): the closed tray, `setLen` and
+  `typeWall` count the walls of the result (`nWalls()` in `draw.js`), not `s.walls.length + 1`.

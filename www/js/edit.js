@@ -701,7 +701,13 @@
     const marks = [];
     if (st.mode === 'draw' && RP.draw.on()) { if (!drag) SC.mark(RP.draw.marks()); place(); return; }
     if (st.res && st.sel) {
-      if (st.sel.kind === 'block') { const w = A.block(st.sel.id); if (w) marks.push({ poly: w.round ? G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 28) : w.poly, z: topZ(w), w: 80 }); }
+      if (st.sel.kind === 'block') {
+        const w = A.block(st.sel.id);
+        if (w) marks.push({ poly: w.round ? G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 28) : w.poly, z: topZ(w), w: 80 });
+        // 6.10: the floor the mumty's door sweeps as it opens out, green when clear, red when something is in the way
+        const D = w && w.kind === 'mumty' ? RP.plan.doorOf(w, st.res.W) : null;
+        if (D && D.swing) marks.push({ poly: D.swing, z: D.z, w: 45, fill: true, color: (st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'bad' : 'ok' });
+      }
       else if (st.sel.kind === 'la') { const L = A.la(st.sel.id); if (L) marks.push({ poly: G.circle(L.foot[0], L.foot[1], 260, 20), z: L.on === 'pillar' ? L.base : L.foot[2] + RP.la.FOOT + 60, w: 50 }); }
       else { const g = A.table(st.sel.id); if (g) marks.push({ poly: g.foot, z: g.base, color: !g.fit.ok ? 'bad' : g.fit.out && g.fit.out.length ? 'warn' : 'ok', fill: true }); }
     }

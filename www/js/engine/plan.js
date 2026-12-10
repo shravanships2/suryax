@@ -362,6 +362,46 @@
     const at = onWall(poly, [(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2]);
     return { i: at.i, s: at.s, L: e0.len, P: G.edge(p, 1).len, e: at.e };
   }
+  /* 6.10: the door of a mumty (Bharat, 10 Dec 2026: "the gate of mumty either we can rotate mumty or move it's gate
+     ... show warning that if mumty door is clashing with our column or panel or pillar"). b.door = { wall, at (from
+     the left corner of that wall, as one faces the door from the roof, to the door's frame), w (the opening),
+     out (opens out onto the roof; false: into the mumty), hinge ('l' or 'r', as one faces it from the roof) }.
+     None: as before 6.10, on the longest wall that looks onto the roof it stands on, in its middle, opening out.
+     Returns { wall, e, at, w, h, out, hinge, H (the hinge), J (the other side of the opening), swing (the floor
+     the door sweeps when it opens out: a quarter circle round the hinge), z (the floor it opens onto) } or null */
+  const DOOR = { w: 900, h: 2100, min: 600 };
+  function doorOf(w, W) {
+    if (!w || w.kind !== 'mumty' || w.shape !== 'prism' || w.round || !w.b || !w.b.pts || w.poly.length < 3) return null;
+    const p = w.poly, n = p.length, d = w.b.door || {};
+    let i = Number.isInteger(d.wall) && d.wall >= 0 && d.wall < n && G.edge(p, d.wall).len >= 700 ? d.wall : -1;
+    if (i < 0) {
+      // the longest wall that looks onto the roof it stands on
+      const P = w.parent && W ? W.by.get(w.parent) : null, aim = P ? P.c : w.c;
+      let best = null;
+      for (let k = 0; k < n; k++) {
+        const e = G.edge(p, k);
+        if (e.len < 1100) continue;
+        const mid = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], score = (aim[0] - mid[0]) * e.n[0] + (aim[1] - mid[1]) * e.n[1] + e.len * 0.25;
+        if (!best || score > best.score) best = { k, score };
+      }
+      if (!best) return null;
+      i = best.k;
+    }
+    const e = G.edge(p, i);
+    const dw = Math.max(DOOR.min, Math.min(d.w > 0 ? d.w : Math.min(DOOR.w, e.len - 400), e.len - 100));
+    const at = d.at != null && d.at >= 0 ? Math.max(50, Math.min(e.len - dw - 50, d.at)) : (e.len - dw) / 2;
+    const dh = Math.min(DOOR.h, w.h - 300), out = d.out !== false, hinge = d.hinge === 'r' ? 'r' : 'l';
+    // facing the door from the roof (looking against e.n), the wall runs from left (e.a) to right (e.b)
+    const pt = (s) => [e.a[0] + e.d[0] * s, e.a[1] + e.d[1] * s];
+    const H = pt(hinge === 'l' ? at : at + dw), J = pt(hinge === 'l' ? at + dw : at), u = hinge === 'l' ? e.d : [-e.d[0], -e.d[1]];
+    let swing = null;
+    if (out) {
+      swing = [H.slice()];
+      for (let k = 0; k <= 12; k++) { const t = (k / 12) * (Math.PI / 2), c = Math.cos(t), sn = Math.sin(t); swing.push([H[0] + dw * (c * u[0] + sn * e.n[0]), H[1] + dw * (c * u[1] + sn * e.n[1])]); }
+      swing = G.ccw(swing);
+    }
+    return { wall: i, e, at, w: dw, h: dh, out, hinge, H, J, swing, z: w.z0, set: !!w.b.door };
+  }
   /* 6.3: the legs of a hoarding: square steel columns from what it stands on up to the board, under the
      middle of its depth. Two up to 7 m long, three up to 12 m, then four; or b.legs. */
   const LEG = 200;
@@ -577,6 +617,6 @@
 
   const HOW_ERR = { tape: 20, laser: 10, typed: 50, floors: 500, phone: 400, traced: 300, finger: 600 };
 
-  RP.plan = { soft, bodyOf, clash, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { soft, bodyOf, clash, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

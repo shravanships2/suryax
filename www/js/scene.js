@@ -319,21 +319,16 @@
       if (o && i) put(ring(o, i, w.z1 + w.par.h - 50, w.z1 + w.par.h + 12), bandM);
     }
     if (mumty) {
-      // the door: on the longest wall that looks onto the roof it stands on
-      const P = w.parent && W ? W.by.get(w.parent) : null, aim = P ? P.c : w.c;
-      let best = null;
-      for (let i = 0; i < w.poly.length; i++) {
-        const e = G.edge(w.poly, i);
-        if (e.len < 1100) continue;
-        const mid = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], score = (aim[0] - mid[0]) * e.n[0] + (aim[1] - mid[1]) * e.n[1] + e.len * 0.25;
-        if (!best || score > best.score) best = { e, mid, score };
-      }
-      if (best) {
-        const e = best.e, a = Math.atan2(e.d[1], e.d[0]), dw = Math.min(900, e.len - 400), dh = Math.min(2100, w.h - 300);
-        const at = (o) => [best.mid[0] + e.n[0] * o, best.mid[1] + e.n[1] * o];
-        const f = at(12), d = at(26);
-        put(boxAt(f[0], f[1], w.z0, dw + 120, 24, dh + 60, a), m.doorFrame);
-        put(boxAt(d[0], d[1], w.z0, dw, 22, dh, a), m.door);
+      // the door: on the longest wall that looks onto the roof it stands on, or (6.10) where its card puts it,
+      // with its handle on the side away from the hinges
+      const D = RP.plan.doorOf(w, W);
+      if (D) {
+        const e = D.e, a = Math.atan2(e.d[1], e.d[0]);
+        const at = (s, o) => [e.a[0] + e.d[0] * s + e.n[0] * o, e.a[1] + e.d[1] * s + e.n[1] * o];
+        const mid = D.at + D.w / 2, f = at(mid, 12), d = at(mid, 26), k = at(D.hinge === 'l' ? D.at + D.w - 110 : D.at + 110, 52);
+        put(boxAt(f[0], f[1], w.z0, D.w + 120, 24, D.h + 60, a), m.doorFrame);
+        put(boxAt(d[0], d[1], w.z0, D.w, 22, D.h, a), m.door);
+        put(boxAt(k[0], k[1], w.z0 + 960, 34, 30, 150, a), m.steel);
       }
     }
   }
@@ -359,7 +354,7 @@
         const rim = new T.TorusGeometry(fd / 2000, 0.012, 6, 24);
         rim.rotateY(b); rim.translate((c[0] + e.n[0] * 6) / 1000, zc, -(c[1] + e.n[1] * 6) / 1000);
         add(mesh(rim, m.white, false));
-      } else if (k === 'gate') gate(w, add, m);
+      } else if (k === 'gate') gate(w, add, m, W);
       else if (k === 'heater') heater(w, add, m);
       else if (k === 'pots') pots(w, add, m);
       else if (k === 'hoarding') {
@@ -557,8 +552,20 @@
   /* 6.7: a gate on the outside of a wall (Bharat, 9 Dec: "double gate setup or likr single door gate setup only
      for now"): mild steel, painted, each leaf a frame of square tube, a sheet below its middle rail and bars
      above it. Drawing only: it takes no space and throws no shade on the roof. */
-  function gate(w, add, m) {
+  function gate(w, add, m, W) {
     const e = G.edge(w.poly, 0), d = e.d, a = Math.atan2(d[1], d[0]), c = G.centroid(w.poly);
+    // 6.10 (Bharat, 10 Dec 2026: "when we put front gate there is wall behind it"): the gate closes an opening in the
+    // wall, as a gate to the parking or the porch does: dark inside it, a lintel over it, a jamb each side
+    const P = W && w.parent ? W.by.get(w.parent) : null;
+    if (P && P.poly && w.b.pts) {
+      const at = RP.plan.wallOf(P.poly, w.b.pts), f = at.e, fa = Math.atan2(f.d[1], f.d[0]), Lg = at.L, Hg = w.h;
+      const q = (s, o) => [f.a[0] + f.d[0] * s + f.n[0] * o, f.a[1] + f.d[1] * s + f.n[1] * o];
+      const band = w.own ? m.band : m.nBand, dark = mat('gateIn', () => std('#3A342E', { roughness: 1 })), floor = mat('gateFloor', () => std('#6E665C', { roughness: 1 }));
+      let o = q(at.s, 3); add(mesh(boxAt(o[0], o[1], w.z0, Lg, 6, Hg, fa), dark, false));
+      o = q(at.s, 4); add(mesh(boxAt(o[0], o[1], w.z0, Lg, 8, 40, fa), floor, false));
+      o = q(at.s, 22); add(mesh(boxAt(o[0], o[1], w.z0 + Hg, Lg + 240, 44, 160, fa), band));
+      for (const side of [-1, 1]) { o = q(at.s + side * (Lg / 2 + 60), 20); add(mesh(boxAt(o[0], o[1], w.z0, 120, 40, Hg, fa), band)); }
+    }
     const L = e.len, H = w.h, z0 = w.z0, T0 = Math.max(30, Math.min(80, G.edge(w.poly, 1).len));
     const at = (q) => [c[0] + d[0] * q, c[1] + d[1] * q];
     const parts = [], sheet = [];

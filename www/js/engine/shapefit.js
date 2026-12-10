@@ -71,12 +71,24 @@
      drawn: it is worked out. `extra`: lengths typed after closing: { len: [{ a, b, L, diag }] }.
      Square walls that do not come back square to the start are a slip of the pad, unless
      opts.slant says the last wall really slants.
+     10 Dec 2026 (Bharat: "when im joinging or tapping on the first point after coming round it makes 5th
+     wall it's not joining"): walls that come back to the start (within CLOSE) have closed the outline
+     themselves, their last wall is the closing wall and no wall of 0 mm is added after it; a last slanted
+     wall tapped within opts.snap of the start is the closing wall (with its length when one was typed;
+     with none it is worked out, as when Close is pressed). Square
+     walls whose closing would run along wall 1 or along the last wall did not come back: two opposite
+     sides differ, and that is said.
      Returns { pts (whole mm, in the drawing's own frame from the start corner), walls: [{ L, typed,
      slant }] with the closing wall last, ok, exact (false: more numbers are needed), need (what to
-     measure next), issues: [text] } */
+     measure next), issues: [text], back (the last wall drawn closes the outline) } */
+  const CLOSE = 30;
   function walk(walls, extra, opts) {
-    const n = walls.length + 1, issues = [];
+    const issues = [];
     let slip = false;
+    walls = (walls || []).slice();
+    const tail = walls[walls.length - 1], snap = (opts && opts.snap) || 600;
+    const tapBack = walls.length >= 3 && tail && !tail.dir && tail.to && Math.hypot(tail.to[0], tail.to[1]) <= snap;
+    if (tapBack && !tail.L) walls.pop();
     if (walls.length < 2) return { ok: false, pts: [], walls: [], issues: ['Add at least two walls.'] };
     const vec = (dir) => { const t = (DIRS[dir] * Math.PI) / 180; return [Math.round(Math.cos(t)), Math.round(Math.sin(t))]; };
     // the drawing as it stands: straight walls by their numbers, slanted ones to where they were tapped
@@ -87,17 +99,28 @@
       else if (w.L) { const dx = w.to[0] - p[0], dy = w.to[1] - p[1], l = Math.hypot(dx, dy) || 1; rough.push([p[0] + (dx / l) * w.L, p[1] + (dy / l) * w.L]); }
       else rough.push([w.to[0], w.to[1]]);
     }
+    const end = rough[rough.length - 1], back = walls.length >= 3 && (Math.hypot(end[0], end[1]) <= CLOSE || (tapBack && !!tail.L));
+    if (back) rough.pop();
+    const n = rough.length;
     const typed = (extra && extra.len) || [];
     const slanted = walls.some((w) => !w.dir);
     let P = rough, exact = true, need = null;
     if (!slanted && !typed.length) {
-      // every wall square: the shape must come back to the start along one of the four directions
-      const last = rough[n - 1], dx = -last[0], dy = -last[1], off = Math.min(Math.abs(dx), Math.abs(dy));
-      if (off > 30) { if (!(opts && opts.slant)) { issues.push(squareMiss(walls, dx, dy)); slip = true; } }
-      else if (off > 0) { P = rough.map((p) => p.slice()); if (Math.abs(dx) < Math.abs(dy)) P[n - 1][0] = 0; else P[n - 1][1] = 0; }
+      if (back) {
+        // the last wall keeps its direction: its first corner goes onto the line through the start
+        P = rough.map((p) => p.slice());
+        if (vec(walls[walls.length - 1].dir)[0]) P[n - 1][1] = 0; else P[n - 1][0] = 0;
+      } else {
+        // every wall square: the shape must come back to the start along one of the four directions
+        const last = rough[n - 1], dx = -last[0], dy = -last[1], off = Math.min(Math.abs(dx), Math.abs(dy));
+        const cd = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : dy > 0 ? 'u' : 'd';
+        if (off > 30) { if (!(opts && opts.slant)) { issues.push(squareMiss(walls, dx, dy)); slip = true; } }
+        else if (axis(cd) === axis(walls[0].dir) || axis(cd) === axis(walls[walls.length - 1].dir)) issues.push(notBack(walls, dx, dy, cd));
+        else if (off > 0) { P = rough.map((p) => p.slice()); if (Math.abs(dx) < Math.abs(dy)) P[n - 1][0] = 0; else P[n - 1][1] = 0; }
+      }
     } else {
       const len = [], rel = [];
-      walls.forEach((w, i) => { if (w.L) len.push({ a: i, b: i + 1, L: w.L }); });
+      walls.forEach((w, i) => { if (w.L) len.push({ a: i, b: (i + 1) % n, L: w.L }); });
       for (const m of typed) len.push(m);
       const ref = walls.findIndex((w) => w.dir);
       walls.forEach((w, i) => { if (w.dir && i !== ref) rel.push({ i: ref, j: i, d: DIRS[w.dir] - DIRS[walls[ref].dir] }); });
@@ -109,7 +132,7 @@
       if (known < free) {
         exact = false;
         const noLen = walls.findIndex((w) => !w.dir && !w.L);
-        const has = (x, y) => typed.some((m) => (m.a === x && m.b === y) || (m.a === y && m.b === x));
+        const has = (x, y) => len.some((m) => (m.a === x && m.b === y) || (m.a === y && m.b === x));
         if (noLen >= 0) need = { wall: noLen };
         else if (!has(n - 1, 0)) need = { wall: n - 1 };
         else { for (let k = 0; k < n && !need; k++) { const x = k, y = (k + 2) % n; if (n > 3 && !has(x, y)) need = { a: x, b: y }; } }
@@ -127,7 +150,19 @@
     for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; }
     if (Math.abs(area) < 1e4) issues.push('The walls do not enclose an area yet.');
     if (crosses(pts)) issues.push('Walls cross each other.');
-    return { ok: !issues.length, slip, pts, walls: out, exact, need, issues, diag: n >= 4 ? Math.round(Math.hypot(pts[2][0] - pts[0][0], pts[2][1] - pts[0][1])) : null };
+    return { ok: !issues.length, slip, back, pts, walls: out, exact, need, issues, diag: n >= 4 ? Math.round(Math.hypot(pts[2][0] - pts[0][0], pts[2][1] - pts[0][1])) : null };
+  }
+  const axis = (k) => (k === 'r' || k === 'l' ? 'h' : 'v');
+  /* square walls whose closing wall would run along wall 1 or along the last wall: the outline did not come
+     back to the start, so two opposite sides differ */
+  function notBack(walls, dx, dy, cd) {
+    const gap = Math.round(Math.max(Math.abs(dx), Math.abs(dy))).toLocaleString('en-IN');
+    const nums = { r: [], l: [], u: [], d: [] };
+    walls.forEach((w, i) => nums[w.dir].push(i + 1));
+    const [a, b] = axis(cd) === 'h' ? [nums.r, nums.l] : [nums.u, nums.d];
+    const side = (x) => (x.length === 1 ? 'wall ' + x[0] : 'walls ' + x.join(' + '));
+    if (!a.length || !b.length) return 'The outline does not come back to corner 1: off by ' + gap + ' mm. Check the lengths.';
+    return (a.length === 1 && b.length === 1 ? 'Walls ' + a[0] + ' and ' + b[0] : 'Opposite sides (' + side(a) + ' and ' + side(b) + ')') + ' differ by ' + gap + ' mm, so the outline does not come back to corner 1. Check the lengths.';
   }
   /* why square walls do not close: which two sides differ, in mm */
   function squareMiss(walls, dx, dy) {

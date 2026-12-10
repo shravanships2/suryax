@@ -262,6 +262,9 @@
     if (k.lift || b.lift) cells.push(lenCell('Lift', b.lift || 0, true, () => pad({ title: 'Lift above what it stands on', sub: 'A chajja over a door, a tank on a stand.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })));
     if (w.shape === 'prism' && (k.room || w.kind === 'balcony' || w.kind === 'wall')) cells.push(cell('Parapet', w.par ? (w.par.same ? A.len(w.par.h) : 'Per wall') : 'Off', () => parapet(w)));
     if (w.shape === 'prism' && k.room && b.pts) cells.push(cell('Chajja', b.ch && b.ch.out > 0 ? h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(b.ch.out) }), h('small', { text: Array.isArray(b.ch.es) && b.ch.es.length === b.pts.length ? b.ch.es.filter(Boolean).length + (b.ch.es.filter(Boolean).length === 1 ? ' wall' : ' walls') : 'all walls' })) : 'Off', () => chajja(w)));
+    // 6.10: the door of a mumty: its wall, where on it, its width, which way it opens
+    const door = w.kind === 'mumty' ? PL.doorOf(w, W) : null;
+    if (door) cells.push(cell('Door', h('span', { class: 'ln' }, h('b', { text: 'Wall ' + (door.wall + 1) }), h('small', { text: door.out ? 'opens onto the roof' : 'opens in' })), () => doorSheet(w), (st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'ask' : ''));
     if (w.own && w.shape === 'prism' && k.room) cells.push(cell('Panels on it', (b.solar != null ? b.solar : k.solar) ? 'Yes' : 'No', () => setBlock(b.id, (x) => { x.solar = !(x.solar != null ? x.solar : k.solar); })));
     t.appendChild(h('div', { class: 'cards' }, cells));
     const acts = [];
@@ -536,6 +539,35 @@
           w.poly.map((_, i) => h('button', { class: 'chip' + (has(i) && Array.isArray(c.es) ? ' on' : ''), text: 'Wall ' + (i + 1), onclick: () => { set((ch) => { const es = Array.isArray(ch.es) && ch.es.length === n ? ch.es.slice() : new Array(n).fill(false); es[i] = !es[i]; ch.es = es; if (!es.some(Boolean)) ch.out = 0; }); api.refresh(); } })))),
         h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt gy bl', onclick: () => { api.close(); setBlock(id, (x) => { x.ch = null; }); } }, 'Remove chajja')),
         h('p', { class: 'hint', text: 'Wall numbers are shown in Shape mode. Wall 1 is the front.' }),
+      ];
+    } });
+  }
+  /* 6.10: the door of a mumty (Bharat, 10 Dec 2026: "either we can rotate mumty or move it's gate ... and that gate opens
+     if the structure is near that we can see like if it is opening or not"): its wall, its place on it, its width, which
+     way it opens and where its hinges are. The floor it sweeps is drawn on the roof while the mumty is picked, red when
+     something stands in the way; the checks say what. */
+  function doorSheet(w0) {
+    const id = w0.id;
+    sheet({ title: 'Door of the ' + w0.label.toLowerCase(), sub: 'The door from the stairs to the roof. Where it opens is kept clear of the structure, the panels and what stands on the roof.', content: (api) => {
+      const st = A.state, w = A.block(id) || w0, D = PL.doorOf(w, st.res.W);
+      if (!D) return [h('p', { class: 'hint', text: 'This mumty has no wall long enough for a door.' })];
+      const e = D.e, blocked = (st.res.issues || []).find((i) => i.ref && i.ref.door && i.ref.block === id);
+      // the door as it stands now, kept on the mumty with the change
+      const set = (fn) => setBlock(id, (y) => { y.door = Object.assign({ wall: D.wall, at: Math.round(D.at), w: D.w, out: D.out, hinge: D.hinge }, y.door || {}); fn(y.door); });
+      const kv = (k, v, fn) => h('button', { class: 'kv', onclick: fn }, h('span', { class: 'k', text: k }), h('span', { class: 'vv', text: v }));
+      const chip = (label, on, fn) => h('button', { class: 'chip' + (on ? ' on' : ''), text: label, onclick: () => { fn(); api.refresh(); } });
+      return [
+        h('div', { class: 'nt ' + (blocked ? 'red' : 'mint'), text: blocked ? blocked.text : D.out ? 'The door opens clear of everything on the roof.' : 'The door opens into the mumty.' }),
+        h('div', { class: 'lbl', text: 'Wall, and the way it faces' }),
+        h('div', { class: 'chips' }, w.poly.map((_, i) => { const f = G.edge(w.poly, i); return f.len >= 1000 ? chip('Wall ' + (i + 1) + ' · ' + RP.sun.compass(PL.bearingOf(st.res.W, f.n)), D.wall === i, () => set((d) => { d.wall = i; d.at = null; })) : null; })),
+        h('div', { class: 'g' },
+          kv('From the corner', U.mm(Math.round(D.at)) + ' mm', () => pad({ back: api, title: 'Door from the corner', sub: 'Facing the door from the roof: from the left corner of wall ' + (D.wall + 1) + ' (' + U.mm(Math.round(e.len)) + ' mm long) to the door frame.', value: Math.round(D.at), min: 0, max: Math.max(0, Math.round(e.len - D.w)), onDone: (x) => set((d) => { d.at = x; }) })),
+          kv('Width', U.mm(D.w) + ' mm', () => pad({ back: api, title: 'Door width', sub: 'The opening, frame to frame.', value: D.w, min: RP.plan.DOOR.min, max: Math.max(RP.plan.DOOR.min, Math.round(e.len - 100)), presets: [750, 900, 1000, 1200].map((x) => ({ label: U.mm(x), value: x })), onDone: (x) => set((d) => { d.w = x; }) }))),
+        h('div', { class: 'lbl', text: 'Opens' }),
+        h('div', { class: 'chips' }, chip('Out onto the roof', D.out, () => set((d) => { d.out = true; })), chip('Into the mumty', !D.out, () => set((d) => { d.out = false; }))),
+        h('div', { class: 'lbl', text: 'Hinges, as you face the door from the roof' }),
+        h('div', { class: 'chips' }, chip('Left', D.hinge === 'l', () => set((d) => { d.hinge = 'l'; })), chip('Right', D.hinge === 'r', () => set((d) => { d.hinge = 'r'; }))),
+        h('p', { class: 'hint', text: D.out ? 'While the mumty is picked, the floor the door sweeps is drawn on the roof: green when it is clear, red when something is in the way.' : 'A door that opens into the mumty needs no space on the roof.' }),
       ];
     } });
   }

@@ -1289,6 +1289,67 @@ async function build632(T) {
    difficulties"): the worked example of the Electrical layout; Inside view; a part placed on an inside wall of the
    storey cut open; Wall view; a cable picked (Show the route); the length tags; the checks; App settings, Electrical
    layout; the message; the video's shot; the nine examples in three levels. */
+/* 6.10 (his message of 10 Dec 2026, 14:46): Draw closes on corner 1, a gate closes an opening in the wall, the door
+   of the mumty is moved and checked */
+async function build610(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
+  await T.open('demo=1'); await calm();
+  const mid = await p.evaluate(() => RP.app.state.res.W.list.find((w) => w.kind === 'mumty' && w.own).id);
+  const pickM = async () => { await p.evaluate((id) => { RP.app.setTab('build'); RP.app.select({ kind: 'block', id }); }, mid); await wait(700); };
+  const key = async (t) => { await p.locator('.dw-pad .dk', { hasText: new RegExp('^' + t + '$') }).first().click(); await wait(60); };
+  const tray = () => p.evaluate(() => { const t = document.querySelector('#tray'); return { say: (t.querySelector('.nt') || {}).textContent || '', walls: [...t.querySelectorAll('.row .chip')].filter((c) => /^Wall/.test(c.textContent)).length }; });
+  // three walls, then a tap on corner 1 (ringed in gold): closed, four walls
+  await pickM();
+  await p.locator('.acts2 .chip', { hasText: 'Draw' }).click(); await wait(1200);
+  await key('→'); for (const d of '3000') await key(d); await key('Next');
+  await key('↑'); for (const d of '2900') await key(d); await key('Next');
+  await key('←'); for (const d of '3000') await key(d);
+  const c1 = await p.evaluate((id) => { const w = RP.app.block(id), r = document.getElementById('view').getBoundingClientRect(), q = RP.scene.toScreen(w.b.pts[0][0], w.b.pts[0][1], w.z0); return [r.left + q[0], r.top + q[1]]; }, mid);
+  await T.tap(c1[0] + 8, c1[1] - 6); await wait(500);
+  let tr = await tray();
+  ok('Draw: three walls and a tap on corner 1 close the outline with four walls, not a fifth', tr.walls === 4 && /^Shape closed/.test(tr.say), tr);
+  await p.locator('button', { hasText: 'Use this shape' }).click(); await calm();
+  let pts = await p.evaluate((id) => RP.app.block(id).b.pts, mid);
+  ok('the mumty saved with four corners', pts.length === 4, pts);
+  // four walls round: the last Next closes it by itself
+  await pickM();
+  await p.locator('.acts2 .chip', { hasText: 'Draw' }).click(); await wait(1200);
+  for (const [k, n] of [['→', '3000'], ['↑', '2900'], ['←', '3000'], ['↓', '2900']]) { await key(k); for (const d of n) await key(d); await key('Next'); }
+  await wait(400);
+  tr = await tray();
+  ok('Draw: four walls back at corner 1 close by themselves, every wall as typed', tr.walls === 4 && /Every wall is as typed/.test(tr.say), tr);
+  await p.locator('button', { hasText: 'Use this shape' }).click(); await calm();
+  pts = await p.evaluate((id) => RP.app.block(id).b.pts, mid);
+  ok('saved with four corners again', pts.length === 4 && (await p.evaluate(() => RP.app.state.mode)) == null, pts);
+  // the door: its cell, its sheet; on the wall against the parapet; opening in
+  await pickM();
+  await p.locator('.cards .cd', { hasText: 'Door' }).click(); await wait(600);
+  const sheetNow = () => p.evaluate((id) => ({ note: (document.querySelector('.sheet.in .nt') || {}).textContent, chips: [...document.querySelectorAll('.sheet.in .chips .chip')].map((c) => c.textContent + (c.classList.contains('on') ? '*' : '')), door: RP.app.block(id).b.door || null }), mid);
+  let sh = await sheetNow();
+  ok('the Door sheet: wall 1 (south), out onto the roof, hinges on the left, clear', /clear of everything/.test(sh.note) && sh.chips.includes('Wall 1 · S*') && sh.chips.includes('Out onto the roof*') && sh.chips.includes('Left*') && !sh.door, sh);
+  await p.locator('.sheet.in .chips .chip', { hasText: /^Wall 3/ }).click(); await calm(); await wait(400);
+  sh = await sheetNow();
+  ok('on wall 3 the parapet stops it: said in the sheet, the door kept on the mumty', /the parapet of the house at wall 3 stops it/.test(sh.note) && sh.door && sh.door.wall === 2 && sh.chips.includes('Wall 3 · N*'), sh);
+  let red = await p.evaluate(() => { let k = 0; RP.scene.three.scene.traverse((x) => { if (x.isMesh && x.renderOrder === 5 && x.material && x.material.color && x.material.color.getHexString() === 'c4261d') k++; }); return k; });
+  ok('the floor the door sweeps is drawn red on the roof', red >= 1, red);
+  await p.locator('.sheet.in .chips .chip', { hasText: 'Into the mumty' }).click(); await calm(); await wait(400);
+  sh = await sheetNow();
+  ok('opening into the mumty: nothing to check on the roof', /opens into the mumty/.test(sh.note) && sh.door.out === false, sh);
+  await p.locator('.sheet.in .cb').first().click(); await wait(300);
+  // back on wall 1, and Table 1 turned round with its low edge over the swing
+  await p.evaluate((id) => RP.app.change((pl) => { pl.blocks.find((x) => x.id === id).door = { wall: 0 }; Object.assign(pl.tables.find((x) => x.ours !== false), { cx: 2400, cy: 6200, az: 180 }); }, { keepPanels: true }), mid); await calm();
+  const iss = await p.evaluate(() => RP.app.state.res.issues.filter((i) => i.ref && i.ref.door).map((i) => i.text));
+  ok('a table low over the swing: the check names it, with its height and the door\'s', iss.length === 1 && /Table 1 is 1,615 mm above the roof over its swing; the door is 2,100 mm high/.test(iss[0]), iss);
+  await pickM();
+  const cellAsk = await p.evaluate(() => { const c = [...document.querySelectorAll('.cards .cd')].find((x) => /^Door/.test(x.textContent)); return !!c && c.classList.contains('ask'); });
+  ok('the Door cell of the mumty is marked', cellAsk);
+  // a gate: dark in the opening behind it, a lintel over it
+  await p.evaluate(() => { RP.app.select(null); RP.build.add('gate2'); }); await calm();
+  const dark = await p.evaluate(() => { let k = 0; RP.scene.three.scene.traverse((x) => { if (x.isMesh && x.material && x.material.color && x.material.color.getHexString() === '3a342e') k++; }); return k; });
+  ok('a gate closes an opening in the wall: dark behind its bars', dark === 1, dark);
+}
+
 async function build69(T) {
   const { p, wait } = T;
   const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
@@ -1978,7 +2039,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) { if (ONLY.length && !ONLY.includes(name)) continue; out.push('== ' + name); await session(browser, fn); }
   } finally { await browser.close(); srv.kill(); }
   console.log(out.join('\n'));
   console.log(failed ? failed + ' failed' : 'all passed');
