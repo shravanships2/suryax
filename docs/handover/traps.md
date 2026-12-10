@@ -304,3 +304,10 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   minutes on the build machine for the same code; build 132 is the first release of 6.13.0.
 - (6.13) A run replaced by a newer push did not stop while its emulator job ran (cancel-in-progress waited on it for half
   an hour): `gh api -X POST repos/shravanships2/suryax/actions/runs/<id>/force-cancel` stops it, and the newer run starts.
+- (6.13) Build 132 passed every finger check on its first try, but GitHub did not start its release job: "The job was not
+  started because recent account payments have failed or your spending limit needs to be increased. Please check the
+  'Billing & plans' section in your settings" (read from the job's check run: it has no log). The repository is private,
+  so its Actions minutes are the account's; six runs of 6.13.0 that evening took about 40 minutes of finger tests and
+  30 of the emulator each. Only the owner can put it right (GitHub, Settings, Billing and plans). Then
+  `gh api -X POST repos/shravanships2/suryax/actions/runs/48655760240/rerun-failed-jobs` runs the release of build 132.
+  A new push meanwhile builds nothing either.

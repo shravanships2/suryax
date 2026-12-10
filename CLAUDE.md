@@ -35,8 +35,10 @@ Version **6.13.0** (10 Dec 2026), build 132. Repository `shravanships2/suryax`, 
 - **Releases**: the release's title and the APK's name carry the version and the build (`SuryaX-6.13.0-build-132.apk`).
   Builds 127 to 131 of 6.13.0 were not released: on a busy build machine finger checks read the page before it was
   ready, a different one each run. Those checks now wait, and a flow that fails runs once more before the build fails
-  (`traps.md`).
-- **Waiting for Bharat**: his test of 6.13.0 (`next.md`), the measurements and answers asked in open points 162 to 176
+  (`traps.md`). **Build 132 passed every check (421, each on its first try), but GitHub did not start its release job:
+  "recent account payments have failed or your spending limit needs to be increased" (the account's Billing and
+  plans).** Once the owner puts that right, re-run the failed jobs of run 32 and build 132 is released.
+- **Waiting for Bharat**: GitHub's billing for Actions (above), then his test of 6.13.0 (`next.md`), the measurements and answers asked in open points 162 to 176
   (`open-2.md`: the hat's width at the foot of its sides, every hole on a 4 kW (2,470) and a 5 kW (3,050) purlin from
   the end that laps (his 5 kW reading does not come out of the geometry, 164), the ZAM purlins' pieces and holes and
   its panels bolted or clamped, the civil block 240 along the table or front to back), his test of 6.12.0 and 6.11.0.

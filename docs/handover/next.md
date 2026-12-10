@@ -5,7 +5,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
 ## 12. Not built yet, in the order planned
 
-**Next: his test of 6.13.0 on the phone** (section 4; section 5 in `app-share.md`, "App settings", "Structures", and in
+**Next: his test of 6.13.0 on the phone**, once build 132 is released (it passed every check; GitHub did not start the
+release job for the account's billing: `traps.md`) (section 4; section 5 in `app-share.md`, "App settings", "Structures", and in
 `app-solar.md`, "Structure type, the foot", "The 3D steel"): App settings in four groups; Structures, ASK 150 Hot dip,
 Parts, Purlin (the hat with B, the lips up), type a code ("70HAT-40x20x06x0.9"), the pad with the drawing; Frame; Sets,
 4 kW and 5 kW, the purlin pieces and their holes, **Holes of the 3,050 purlin**: type the holes measured on a 5 kW
