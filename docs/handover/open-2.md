@@ -221,3 +221,24 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
     `CLAUDE.md`; the 16 files are new docs there, `claude/roof-planner-handover-<name>.md`. A build sends only the
     files it changed. Nothing of the old text was dropped: a script checked every line of the old file is in one of
     the new ones (the intro's version line went to `story.md`, and is no longer updated).
+154. (10 Dec, structure types proposal) The hot dip column: ASK's side view prints C 150×60×15×2 (a 15 lip), the hot dip
+    PI writes 150×60×2. The app has kept the drawing's since 5 Dec. Asked.
+155. (the same) "Both purlins" read two ways: two kinds of purlin on one table, on different lines; or two layers, a
+    purlin across the rafters and a rail on top. Screen 7 shows both switches; asked which he means.
+156. (the same) The name "supplier, column depth, coating" (ASK 150 Hot dip, ASK 160 ZAM) is Claude's reading of
+    "150mm hot dip and 160mm zam". Asked.
+157. (the same) The ZAM PI also lists base plates electroplated and GI mid clamps (ignored on 5 Dec, as told): whether
+    ZAM kits are clamped, not bolted, is asked; a type's Fixing holds either.
+158. (the same) Weights a metre from 7,850 kg/m³ and the centre line times the thickness: a rolled piece can differ by a
+    few percent; enough to show a wrong thickness against an invoice by weight.
+159. (the same) PM Surya Ghar's Annexure 3 names hot dip galvanised iron or MS, aluminium and, from May 2026, ZAM to
+    IS 18513:2023. Whether the kit's galvalume hat purlins pass an inspection is for ASK or the DISCOM to say; the
+    app records each part's coating and nothing more.
+160. (the same) Build 1 keeps two columns a frame and two rows in portrait (as every frame the engine draws today);
+    tubes, strut channel and angle are drawn and weighed; one column frames, rails on the roof, one or three rows
+    and landscape show "later". What is fitted north and south rests on sellers' listings read on 10 Dec (the paper's
+    section 11), not a survey: the steps ask, they do not assume by region.
+161. (releases) This session cannot edit a release (a PATCH of the release or its file answers HTTP 403, "not
+    permitted for this session type"): build 126 keeps its title and `suryax-android.apk`; the workflow names the
+    builds from the next one (`SuryaX-<version>-build-<n>.apk`, the title "SuryaX <version>, build <n> (latest test
+    build)"); the emulator's own run takes the file by its ending.

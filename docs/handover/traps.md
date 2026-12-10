@@ -251,3 +251,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   after its tap, an example read before its tables were placed, the late view's size). The same flows all passed in the
   session. Re-running only the failed jobs (`gh api -X POST repos/shravanships2/suryax/actions/runs/<id>/rerun-failed-jobs`)
   passed and released with the same build number (the run number stays); a new push would have made the next build.
+- (6.12) A release cannot be edited from this session: a PATCH of the release or of its file answers HTTP 403 ("not
+  permitted for this session type"). Do not look for another way: the workflow names the release and its file.
+- (6.12) A mock screen drawn over the app's page: a class name of the app's (`c`, `d`, `g`) on a mock element takes the
+  app's style (a progress segment with the class `c` became a row 56 high); the mocks use `mk-` names.

@@ -5,7 +5,14 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
 ## 12. Not built yet, in the order planned
 
-**Next: his test of 6.12.0 on the phone**: zoom in on a table, two fingers up together (a little apart, a little
+**Next: his answers to the structure types proposal** (`docs/structure-types-proposal.md`, section 12: the hot dip
+column's lip, "both purlins", the names, clamps on ZAM), then **6.13.0** as its section 10 says: Structures in App
+settings, the steps with questions and pictures, the part forms with drawings, codes and weights, the frame and the sets
+as drawings, the checks, Draft and Ready, copy, share and add from a file, App settings in four groups, Solar, Structure
+picking a type, his two types filled in, old plans moved. `docs/prototypes/structures/prof.js` is the drawing code to
+move into `www/js/engine/profiles.js`; `shots.cjs` makes the screens again (NODE_PATH as for the finger tests).
+
+**And: his test of 6.12.0 on the phone**: zoom in on a table, two fingers up together (a little apart, a little
 sideways is fine): the view swings down to eye height over the roof and turns to a side view, then on up; two fingers
 down: back. Over the sky: a twist turns where the camera is. To tell: does it feel right, should it stop at eye height
 over the roof or go on down round the spot (open point 152). Not to start before his word: Electrical, the Roof
