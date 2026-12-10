@@ -191,6 +191,10 @@
       // 6.3: an empty place of a set while panels are added or taken off: a green outline and a light fill
       slotLine: mat('slotLine', () => new T.LineBasicMaterial({ color: 0x2e7d32, transparent: true, opacity: 0.9 })),
       slotFill: mat('slotFill', () => new T.MeshBasicMaterial({ color: 0x2e7d32, transparent: true, opacity: 0.18, depthWrite: false, side: T.DoubleSide })),
+      leafOk: mat('leafOk', () => new T.MeshBasicMaterial({ color: 0x2e7d32, transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide })),
+      leafBad: mat('leafBad', () => new T.MeshBasicMaterial({ color: 0xc4261d, transparent: true, opacity: 0.36, depthWrite: false, side: T.DoubleSide })),
+      leafLineOk: mat('leafLineOk', () => new T.LineBasicMaterial({ color: 0x2e7d32 })),
+      leafLineBad: mat('leafLineBad', () => new T.LineBasicMaterial({ color: 0xc4261d })),
       okFill: mat('okFill', () => new T.MeshBasicMaterial({ color: 0x2e7d32, transparent: true, opacity: 0.16, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })),
       badFill: mat('badFill', () => new T.MeshBasicMaterial({ color: 0xc4261d, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })),
       zoneLine: mat('zoneLine', () => new T.MeshBasicMaterial({ color: 0xf9b233, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })),
@@ -1247,6 +1251,13 @@
       const g = strip(k.poly, z, k.w || 90);
       if (g) { const x = new T.Mesh(g, k.color === 'bad' ? m.bad : k.color === 'ok' ? m.ok : m.gold); x.renderOrder = 5; marks.add(x); }
       if (k.fill) { const f = new T.Mesh(flat(k.poly, z - 4), k.color === 'bad' ? m.badFill : m.okFill); marks.add(f); }
+      // 6.10: a door leaf standing open (the mumty's door): seen against what is in its way
+      if (k.leaf) {
+        const L = k.leaf, dx = L.b[0] - L.a[0], dy = L.b[1] - L.a[1], bad = k.color === 'bad';
+        const g2 = boxAt((L.a[0] + L.b[0]) / 2, (L.a[1] + L.b[1]) / 2, k.z, Math.hypot(dx, dy), 40, L.h, Math.atan2(dy, dx));
+        const x2 = new T.Mesh(g2, bad ? m.leafBad : m.leafOk); x2.renderOrder = 4; marks.add(x2);
+        marks.add(edges(g2, bad ? m.leafLineBad : m.leafLineOk));
+      }
     }
     world.add(marks);
     SC.request();
