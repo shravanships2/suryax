@@ -2207,7 +2207,10 @@ async function phone(T) {
   const n0 = f.n;
   await tile();
   await p.waitForFunction((n) => window.__phone.frames.length >= n + 3, n0, { timeout: 120000 });
-  await p.locator('.vidv .bt', { hasText: 'Cancel' }).click();
+  // (a tap on Cancel as the page gets it: on the build machine, while every frame of the film is drawn, the
+  // locator's wait for the button to stand still took more than 20 s, build 128)
+  await p.waitForFunction(() => [...document.querySelectorAll('.vidv .bt')].some((b) => /Cancel/.test(b.textContent)), null, { timeout: 60000 });
+  await p.evaluate(() => [...document.querySelectorAll('.vidv .bt')].find((b) => /Cancel/.test(b.textContent)).click());
   await p.waitForFunction(() => !document.querySelector('.vidv') && !RP.video.busy(), null, { timeout: 60000 }); await wait(500);
   f = await F();
   const stopped = await view();
