@@ -11,5 +11,12 @@ Trials made for a proposal, kept so the next build can start from them. Nothing 
 | `lay-test.js` | Seven cables of the sample site as a person would tap them (the inverter inside on the first floor), their runs and the cable to order; one join the app will not guess. A second argument writes the legs to a file as JSON. | |
 | `route.js` | The first Electrical proposal, dropped the same day: a cable route found by the app, square to the walls on the roof, over the parapet, down a free wall. Kept as a record. | `node route-test.js` |
 | `route-test.js` | The routes of the sample site, with the cable to order. | |
+| `look-accuracy/lab-page.js` | The look trials of 11 Dec 2026 on the app's own page (`TRY.shot`): the glass, the light, the ambient occlusion pass, the shade under tables, the neighbours paler, leafy trees. | `look-accuracy/run-trial.cjs` (its first lines) |
+| `look-accuracy/build-lab.mjs` | Bundles three.js r170's occlusion pass against the app's own three.js (`lab-entry.js`, `three-shim.cjs`). | `npm i three@0.170.0 esbuild@0.24.0`, then `node build-lab.mjs` |
+| `look-accuracy/shadecheck.js` | The app's six points a panel against one point a half cell and the panel's wiring, on the sample site and the nine examples. | `node shadecheck.js` |
+| `look-accuracy/skycheck.js` | The sky light each panel loses to what stands round it. | `node skycheck.js` |
+| `look-accuracy/facecheck.js` | The house facing turned by 5 and 10 degrees: what changes. | `node facecheck.js` |
+| `look-accuracy/whatif.js` | Trees 2 m taller, every neighbour a floor taller: what changes. | `node whatif.js` |
 
-The proposal they belong to: `docs/outline-electrical-solution.md`.
+The proposals they belong to: `docs/outline-electrical-solution.md` (the first six) and `docs/look-accuracy-proposal.md`
+(`look-accuracy/`).

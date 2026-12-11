@@ -338,6 +338,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
 183. (6.14.0, default for 179) The roof is typed inside the parapet for the house, a floor and a part floor; a mumty, a
     room and a neighbour outside. A floor or part floor with a parapet stands on the roof below by its outside (its walls
     grown by its parapet): where its walls are flush with the walls below, type its inside sizes from the tape.
+    **11 Dec, 18:53**: "do mumty also like this": the mumty too, from the next build (a room: 191).
 184. (6.14.0, default for 179) Plans made before 6.14 are kept as drawn (taken in by their parapet, nothing moves); their
     cards now show the inside sizes. A test plan whose sizes were typed as inside sizes before 6.14 is now smaller by
     two parapets: retype its Inside length and width.
@@ -346,13 +347,38 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
     face on the chajja's edge; the wall below stands the chajja's projection in from that face, so the strip on the roof
     is the projection less the parapet's thickness (600 less 150: 450).
 186. (6.14.0, default for 181) ASK's tables offered: 6, 8 and 10 panels; the 4-panel table (2 × 2) on trial and off.
+    **11 Dec, 18:53**: "switch it on we can install 4 panels plant too": offered from the next build (ZAM: 192).
 187. (6.14.0, default for 182) The 3D steel back to 6.12's plain shapes at the true sizes, each part in its coating;
     the true sections and bolts of 6.13.0 no longer drawn. Each purlin line drawn as one length.
+    **11 Dec, 18:53**: "if it helps or looks good then show it": tried, they look the same from where anyone
+    looks; proposed for a close-up picture in the PDF only (`docs/look-accuracy-proposal.md`, 3.7).
 188. (6.14.0) Purlin joints: Lapped over a frame (the type's one lap, 150 for ASK) or Spliced end to end (no number:
     the pieces butt). Not checked: that a lap falls on a frame, the length of a splice plate, its bolts (counted as a
     lap's four M8). Assumed for a spliced line: 4 M8 a joint, as a lap.
 189. (6.14.0) The PM Surya Ghar list of structure materials as read in May 2026 (hot dip galvanised iron or MS, ZAM,
     aluminium): a part in galvalume, pre-galvanised or painted steel is marked, for information only; nothing is
     refused. ASK's purlins are galvalume on both invoices: to ask ASK or the DISCOM (open point 182).
+    **11 Dec, 18:53**: "galvulume purlins are allowed so yeah don't disable it": no note on galvalume from the next
+    build (the other coatings: 193).
 190. (6.14.0) A house traced on the map picture is taken in by its parapet (the picture shows the outside); with no
     parapet set yet, nothing is taken in, and a parapet added later grows the walls outward from the traced line.
+    **11 Dec, 18:53**: "keep it like we do the inside thing we just fixed like that": kept.
+191. (11 Dec, 18:53, assumed) A room on a roof is measured inside its parapet as the mumty (his word names the mumty);
+    a neighbour stays outside. A mumty's or a room's From wall distances stay to its outer walls, as taped on the roof
+    below. A plan made in 6.14 has its mumty taken in once by its parapet when opened (nothing moves).
+192. (assumed) The 4-panel table offered in ASK 160 ZAM too, with ASK 150 Hot dip's numbers (one bay of 2,320, one purlin
+    of 2,470 a line, rear bracing 2,575, used alone), none of them on ASK's papers or confirmed by ASK (9 Dec).
+193. (assumed) Galvalume allowed on his word; pre-galvanised and painted steel keep the PM Surya Ghar note, for information.
+194. (proposal of 11 Dec, 4.2) The wiring taken for the shade check: a 144 half-cell panel in two halves of three strings,
+    three bypass diodes each across a pair; "in a string": the panels in sun hold the current; "at its best": each pair
+    gives what it can. To check with the datasheets of the panels in use.
+195. (proposal, 4.3) The sky taken as equally bright all over (the bright ring round the sun counted as sky); the app's
+    own split of each month into direct sun and sky light (`BEAM_SHARE`). To ask: is App settings' 1,310 units a kW a
+    figure for an open roof, or does it allow for some shade already (then shade would be counted twice)?
+196. (proposal, 4.4) The compass's pull near steel was not measured here; the gap between magnetic and true north at
+    Agra is to be looked up once (a declination calculator) before the app corrects for it.
+197. (proposal, section 3) The look numbers are Claude's, from trials on the sample site in a computer's software
+    drawing, not on a phone: the sun 1.2 times and the sky light 0.74 times; clear coat roughness 0.045; ambient
+    occlusion radius 1.0 m; the shade under a table 0.42 dark, 900 round its steel, kept on its roof; about 1,000 leaf
+    cards a tree. A picture took 2.0 s now and 4.3 s with the occlusion pass: to be timed on a phone.
+198. (proposal, section 5) Wall marks: 18 px with the number only, shown only while a wall is being set; no switch.

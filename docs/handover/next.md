@@ -18,6 +18,19 @@ dip: one page, Frame, Steel (the purlin marked for PM Surya Ghar), Tables, Other
 meet, Spliced (the line 6,100); New structure type (a copy); the 3D steel plain again. His word on the defaults taken:
 open points 183 to 190.
 
+**Noted for the next build (6.15), not started** (his message of 11 Dec, 18:53: "note these things for now don't
+build"; `docs/look-accuracy-proposal.md`, section 1): the mumty typed inside its parapet as the house (a room too,
+open point 191; a plan made in 6.14 has its mumty taken in once, nothing moves); the 4-panel table offered, not on
+trial, in both ASK types (192); galvalume without the PM Surya Ghar note (193); wall marks as small numbers shown only
+while a wall is being set (the paper's section 5). With them, if he says yes: the quick look items of the paper's
+6.15 row (the two faults of 3.9, the glass, the light, the shade under tables, the trees).
+
+**Proposed on 11 Dec (18:53), waiting for his word**: `docs/look-accuracy-proposal.md` (the 3D look and the accuracy
+of measurements and shade, as a hard critic; four pictures in `docs/look-accuracy/`; the trials and the checks in
+`docs/prototypes/look-accuracy/`). Its questions are its section 7; its order of builds is its section 6 (6.15 the
+look, 6.16 the shade per half cell with the wiring, the sky light, What if, the engine's shade on the glass; 6.17 the
+front wall's photo, North by the sun, the hourly year, the PDF's steel close-up, the occlusion pass for pictures).
+
 **And: his test of 6.13.1 on the phone**: the tight roof example's duct, a shade over it,
 the duct made taller (the shade rises), Polycarbonate in its button, the tank's pipe Toward a wall and by a tap in the
 parapet (refused), the house picked (Wall 1 to 4, no dots), the Roof edge drawing.
