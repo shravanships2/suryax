@@ -27,8 +27,8 @@
   /* the adjustment as a row shows it: None, +300 mm, −150 mm */
   Q.adjustText = (v) => (K.adjust(v) ? U.mmSigned(K.adjust(v)) + ' mm' : 'None');
 
-  /* 6.6: the 2 kW set (one bay of the 4 kW set, hot dip), offered only when App settings say so. 6.13.0: it is
-     a set of the type, with its own switch (Structures, the type, Sets, 2 kW, Offered in plans) */
+  /* 6.6: the 4-panel table (one bay of the 8-panel table, hot dip), offered only when App settings say so. 6.13.0:
+     a table of the type, with its own switch (Structures, the type, Tables, 4-panel, Offered in plans) */
   Q.twoOffered = () => { const t = RP.types.defaultType(A.S); return RP.types.offered(t).some((k) => t.sets[k].kw === 2); };
 
   /* ---------- panel models ---------- */
@@ -39,7 +39,7 @@
       const out = [];
       for (const g of K.groups(list)) {
         const kit = RP.types.kitFor(S);
-        out.push(h('div', { class: 'lbl', text: U.mm(g.L) + ' × ' + U.mm(g.W) + ' mm · ' + K.setSizes(kit, kit.type.coat).map((k) => K.slots(kit, k, g.W)).join(', ') + ' panels per set' }));
+        out.push(h('div', { class: 'lbl', text: U.mm(g.L) + ' × ' + U.mm(g.W) + ' mm · ' + K.setSizes(kit, kit.type.coat).map((k) => K.slots(kit, k, g.W)).join(', ') + ' panels a table' }));
         out.push(h('div', { class: 'g' }, g.panels.map((x) => row(x.make + ' ' + x.name + (S.panel.id === x.id ? ' ✓' : ''), (x.watts || []).join(', ') + ' W' + (x.check ? ' · size not confirmed' : '') + ' · ' + Q.lookText(x), U.mm(x.T || 35) + ' mm thick', () => again(api, Q.panel, x.id)))));
       }
       out.push(h('div', { class: 'acts pad', style: { marginTop: '12px' } },

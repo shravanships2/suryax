@@ -62,10 +62,10 @@
     bolts: { frame: 'M10 × 20', panel: 'M8 × 20', grade: 'SS 304', m10: { colTop: 2, braceEnd: 1, purlinOnRafter: 2 }, m8: { panel: 4, purlinJoint: 4 } },
     frame: { colFront: 1800, colBack: 2400, A: 2732, D: 600, seat: 15, rafter: 4000, E: [100, 1500, 2500, 3900], side: { colDown: 700, rafterBack: 700 }, rearTop: 200, rearHole: 25 },
     sets: {
-      '2x2': { label: '2 kW', kw: 2, J: [2320], purlin: [2470], rear: 2575, offered: false, trial: true, alone: true, note: 'One bay of the 4 kW set, one purlin of 2,470 a line on a single span: ASK is to confirm it.' },
-      '2x3': { label: '3 kW', kw: 3, J: [2180], purlin: [3630], rear: 2440, offered: true, note: 'Purlin 3,630 and rear bracing 2,440 from the invoice; the bay worked out from them.' },
-      '2x4': { label: '4 kW', kw: 4, J: [2320, 2320], purlin: [2470, 2470], rear: 2575, offered: true, note: "ASK's 2x4 top view: bays 2,320, purlins 2,470 lapped 150 over the middle frame, 75 past the end frames." },
-      '2x5': { label: '5 kW', kw: 5, J: [2250, 2250], purlin: [3050, 3050], rear: 2500, offered: true, note: "ASK's 2x5 top view: bays 2,250, purlins 3,050 lapped 150 over the middle frame, 725 past the end frames." },
+      '2x2': { label: '4-panel', kw: 2, J: [2320], purlin: [2470], rear: 2575, offered: false, trial: true, alone: true, note: 'One bay of the 8-panel set, one purlin of 2,470 a line on a single span: ASK is to confirm it.' },
+      '2x3': { label: '6-panel', kw: 3, J: [2180], purlin: [3630], rear: 2440, offered: true, note: 'Purlin 3,630 and rear bracing 2,440 from the invoice; the bay worked out from them.' },
+      '2x4': { label: '8-panel', kw: 4, J: [2320, 2320], purlin: [2470, 2470], rear: 2575, joint: 'lap', offered: true, note: "ASK's 2x4 top view: bays 2,320, purlins 2,470 lapped 150 over the middle frame, 75 past the end frames." },
+      '2x5': { label: '10-panel', kw: 5, J: [2250, 2250], purlin: [3050, 3050], rear: 2500, joint: 'lap', offered: true, note: "ASK's 2x5 top view: bays 2,250, purlins 3,050 lapped 150 over the middle frame, 725 past the end frames." },
     },
     lap: 150,                                        // two purlins over the middle frame, and at the joint of two sets (B)
     gap: 25,                                         // panels side by side (P)
@@ -80,7 +80,7 @@
   ASK_ZAM.parts.column = { kind: 'c', d: { D: 160, B: 60, t: 2 }, coat: 'zam', note: 'The ZAM invoice writes 160x60x2: no lip.' };
   ASK_ZAM.parts.rafter = { kind: 'lipc', d: { D: 75, B: 40, C: 15, t: 1.6 }, coat: 'zam', note: 'The ZAM invoice writes C 75x40x15x1.6 ZAM.' };
   delete ASK_ZAM.sets['2x2'];
-  ASK_ZAM.sets['2x4'].note = 'As the hot dip set: the 4 kW set in ZAM by Bharat\'s word of 9 Dec.';
+  ASK_ZAM.sets['2x4'].note = 'As the hot dip set: the 8-panel set in ZAM by Bharat\'s word of 9 Dec.';
   const DEFAULTS = [ASK_HDG, ASK_ZAM];
 
   /* ---------- reading a type ---------- */
@@ -94,7 +94,7 @@
   const nameOf = (t) => (t.named && t.name ? t.name : madeName(t));
   const sortSets = (t) => Object.keys(t.sets || {}).sort((a, b) => (t.sets[a].kw || 0) - (t.sets[b].kw || 0) || a.localeCompare(b));
   const offered = (t) => sortSets(t).filter((k) => t.sets[k].offered);
-  const setText = (t) => { const on = offered(t), trial = sortSets(t).filter((k) => !t.sets[k].offered && t.sets[k].trial); return (on.length ? 'Sets ' + on.map((k) => String(t.sets[k].kw || t.sets[k].label)).join(', ') + ' kW' : 'No set offered') + (trial.length ? ' · ' + trial.map((k) => t.sets[k].label).join(', ') + ' on trial' : ''); };
+  const setText = (t) => { const on = offered(t), trial = sortSets(t).filter((k) => !t.sets[k].offered && t.sets[k].trial); return (on.length ? 'Tables of ' + on.map((k) => String(K.panelsOfKey(k) || t.sets[k].label)).join(', ') + ' panels' : 'No table offered') + (trial.length ? ' · ' + trial.map((k) => K.setName(k, { short: true })).join(', ') + ' on trial' : ''); };
 
   /* the kit the engine reads (RP.kit), from a type: the frame, the sizes and the one set of this type, as the
      kit has always had them, with the parts and how it is built for the 3D, the PDF and the parts list */
@@ -103,8 +103,8 @@
     const hatH = PF.height(pur.kind, pur.d);
     const sizes = {};
     for (const k of sortSets(t)) {
-      const z = t.sets[k], line = z.purlin.reduce((a, b) => a + b, 0) - (z.purlin.length - 1) * t.lap, span = z.J.reduce((a, b) => a + b, 0);
-      sizes[k] = { label: z.label, kw: z.kw, J: z.J.slice(), K: Math.round((line - span) / 2), purlin: z.purlin.slice(), rear: z.rear };
+      const z = t.sets[k], jt = K.jointOf(z), line = z.purlin.reduce((a, b) => a + b, 0) - (jt === 'lap' ? (z.purlin.length - 1) * t.lap : 0), span = z.J.reduce((a, b) => a + b, 0);
+      sizes[k] = { label: z.label, kw: z.kw, J: z.J.slice(), K: Math.round((line - span) / 2), purlin: z.purlin.slice(), rear: z.rear, joint: jt };
       if (z.trial) sizes[k].ask = true;
       if (z.alone) sizes[k].alone = true;
     }
@@ -154,7 +154,7 @@
         const z = kit.sizes[k], had = t.sets[k] || {};
         const on = list.includes(k) || (!z.ask && K.KIT.sets[setKey] && K.KIT.sets[setKey].sizes.includes(k));
         if (!on && !had.label && !(setKey === 'hdg' && z.ask)) continue;
-        sets[k] = { label: z.label || had.label || k, kw: z.kw || had.kw || parseFloat(z.label) || 0, J: z.J.slice(), purlin: z.purlin.slice(), rear: z.rear, offered: !!on };
+        sets[k] = { label: z.label || had.label || k, kw: z.kw || had.kw || RP.kit.kwOf(z) || 0, J: z.J.slice(), purlin: z.purlin.slice(), rear: z.rear, offered: !!on };
         if (z.ask) sets[k].trial = true;
         if (z.alone) sets[k].alone = true;
         if (had.note) sets[k].note = had.note;
@@ -231,7 +231,7 @@
     add('parts', bad.length ? 'bad' : 'ok', 'Every part has its sizes and coating', (n - bad.length) + ' of ' + n, bad.length ? 'To fill: ' + bad.map((k) => (PARTS[k] ? PARTS[k].label : k === 'plate' ? 'base plate' : k)).join(', ') : '', bad.length ? 'parts' : null);
     // a type started from the usual sizes, or a part changed to another profile: its numbers to be checked
     const todo = keys.filter((k) => t.parts[k] && t.parts[k].unconfirmed).map((k) => PARTS[k].label).concat(f.unconfirmed ? ['the frame'] : [], sortSets(t).filter((k) => t.sets[k].unconfirmed).map((k) => 'the ' + t.sets[k].label + ' set'));
-    if (todo.length) add('confirm', 'bad', "Every number checked against the supplier's drawing", todo.length + ' to check', 'To check: ' + todo.join(', '), keys.some((k) => t.parts[k] && t.parts[k].unconfirmed) ? 'parts' : f.unconfirmed ? 'frame' : 'sets');
+    if (todo.length) add('confirm', 'warn', "Every number checked against the supplier's drawing", todo.length + ' to check', 'To check: ' + todo.join(', '), keys.some((k) => t.parts[k] && t.parts[k].unconfirmed) ? 'parts' : f.unconfirmed ? 'frame' : 'sets');
     if (bad.includes('column') || bad.includes('rafter') || bad.includes('purlin')) return out;
     // the frame
     const th = Math.atan2(f.colBack - f.colFront, f.A), tilt = (th * 180) / Math.PI;
@@ -269,7 +269,7 @@
       add('rear', short.length ? 'bad' : 'ok', 'The rear bracing spans each bay', lens.length ? Math.min(...lens).toLocaleString('en-IN') + ' to ' + Math.max(...lens).toLocaleString('en-IN') : '', short.length ? 'Shorter than its bay: ' + short.join(', ') : '', 'sets');
     }
     // sets joined into one table: their ends match
-    const lead = (k) => { const z = t.sets[k]; return (z.purlin.reduce((a, b) => a + b, 0) - (z.purlin.length - 1) * t.lap - z.J.reduce((a, b) => a + b, 0)) / 2; };
+    const lead = (k) => { const z = t.sets[k]; return (z.purlin.reduce((a, b) => a + b, 0) - (K.jointOf(z) === 'lap' ? (z.purlin.length - 1) * t.lap : 0) - z.J.reduce((a, b) => a + b, 0)) / 2; };
     const join = on.filter((k) => !t.sets[k].alone), groups = {};
     for (const k of join) { const L = Math.round(lead(k)); (groups[L] = groups[L] || []).push(t.sets[k].label); }
     const g2 = Object.values(groups).filter((x) => x.length > 1 || join.length);

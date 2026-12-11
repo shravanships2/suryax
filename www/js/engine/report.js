@@ -249,7 +249,7 @@
   function structureText(plan, g) {
     const st = g || plan.solar.structure;
     // 6.13.0: the structure type by its name (a plan made before by the type of its steel)
-    if (st.kind === 'prefab') { const kit = plan.solar.kit || RP.kit.KIT; return 'prefab kit ' + RP.types.ofPlan(plan).name + (g && g.size ? ', ' + ((RP.kit.sizeOf(kit, g.size) || {}).label || g.size) + (g.size.includes('+') ? ' joined' : ' set') : ''); }
+    if (st.kind === 'prefab') { const kit = plan.solar.kit || RP.kit.KIT; return 'prefab kit ' + RP.types.ofPlan(plan).name + (g && g.size ? ', ' + RP.kit.setName(g.size) : ''); }
     const kind = st.kind === 'low' ? 'low' : 'raised';
     return kind + ' ' + U.ft(st.front) + ' × ' + U.ft(st.back) + ', ' + (st.rows || plan.solar.structure.rows) + (st.rows === 1 ? ' row' : ' rows');
   }

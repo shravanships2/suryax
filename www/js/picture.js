@@ -206,6 +206,9 @@
           PL.moveBy(p, kids, nc[0] - oldC[0], nc[1] - oldC[1]);
         }
         if (kk !== 1) scaleSite(p, kk, ordered[0]);
+        // 6.14: the picture shows the outside of the walls; the roof is typed inside its parapet
+        const par = p.inside ? PL.parOf(house, house.pts.length, A.S) : null;
+        if (par) { const inn = G.insetEdges(G.ccw(house.pts), par.edges.map((e) => (e.h > 0 ? e.t : 0))); if (inn) house.pts = G.round(inn); }
       });
       toast(v ? 'House traced and the picture scaled. Trace the neighbours next.' : 'House traced. Trace the neighbours next.', 4500);
     } });

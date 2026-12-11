@@ -363,3 +363,23 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   round (5.4), or on the map picture when there is one.
 - Measuring with the phone: heights by camera and tilt, compass (`tools.js`). Map picture and tracing
   (`picture.js`).
+- **The roof measured inside the parapet** (6.14; Bharat, 11 Dec: "house or roof outline the measurement does not
+  include the parapet thickness ... we measure roof size without parapet"): the **house, a floor and a part floor**
+  (`PL.INSIDE`) are typed to the **inside face of the parapet**: the card's **Inside length** and **Inside width** (their
+  pads: "Inside the parapet, from wall to wall"), Edit corners (the corners and lengths of the inside face; its pad "From
+  the tape, inside the parapet"), Redraw outline and Draw ("Inside the parapet" under each wall), New plan ("The roof
+  inside the parapet, wall to wall"). The Outline row gives the area inside ("90.1 m² inside"). The walls stand outside
+  by the parapet's thickness on each wall that has one (a wall with no edge has none). A **mumty, a room and a
+  neighbour** are measured outside, as before. A plan made before 6.14 (`p.inside` not set) is taken in once when it
+  is opened (`PL.toInside` in `normalise`): its outline moves in by the parapet, so its walls, everything on it and the
+  neighbours stay where they were, and its card shows the inside sizes; the sample site is laid out so too (7,700 ×
+  11,700 inside, 8,000 × 12,000 to the outside). A house traced on the map picture is taken in by its parapet (the
+  picture shows the outside). A **section of the parapet** is measured from the inside corner of its wall.
+- **A parapet or a railing on the chajja edge** (6.14; Bharat, 11 Dec: "it can be on the chajja edge too parapet of
+  bricks or the railing too"): in **Roof edge**, a wall with a chajja and a parapet or a railing has the chips **Stands
+  on: The wall** (as before) or **The chajja edge** (`b.ch.pe`, a true or false a wall; the chajja is then at roof
+  level, its drop set to 0; a drop typed later takes the parapets off its edge). On the chajja edge the walls below
+  stand the chajja's projection in (`w.body`), the chajja is a strip of the roof slab (a virtual chajja with `edge`),
+  the walls below are dashed in the Roof edge drawing, and the Roof edge row says "On the chajja edge · wall 1". A
+  column or a civil block of a kit table, or a leg of a site-cut one, on that strip is refused: "Column F1 is on the
+  chajja of wall 1, 300 mm past the wall below it: a cantilever".

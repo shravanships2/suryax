@@ -51,7 +51,8 @@
   // the ST Green ID: the lead code of the plan's lead in Arka (6.0), else as typed in Project details;
   // no number is made up in its place
   const projectId = (p) => String((p.lead && p.lead.code) || docOf(p).id || '').trim();
-  const setLabel = (kit, key) => { const z = K.sizeOf(kit, key); return z ? z.label + (z.joined ? ' joined' : ' set') : key; };
+  /* 6.14: a table by its panels, "6-panel table (2 × 3)" */
+  const setLabel = (kit, key) => K.setName(key);
   function structureText(p, res) {
     const st = p.solar.structure, kit = p.solar.kit || K.KIT;
     if (st.kind !== 'prefab') return 'Site-cut structure, ' + (st.steel === 'hdg' ? 'hot dip galvanised' : 'GI');
@@ -413,10 +414,14 @@
     const H = W.house, T = fit2d(H.bb, box, o.pad || 120);
     shape(ctx, H.poly.map(T.P), { fill: '#FAFAF7', stroke: C.wall, lw: 4 });
     if (H.par) shape(ctx, H.inner.map(T.P), { stroke: C.ink3, lw: 1.5 });
+    // 6.14: the walls below, dashed, where the parapet stands on the chajja edge (no column on the chajja)
+    if (H.body) shape(ctx, H.body.map(T.P), { stroke: C.ink3, lw: 1.5, dash: [8, 6] });
     const n = H.poly.length;
     for (let i = 0; i < n; i++) {
       const e = G.edge(H.poly, i);
-      if (o.walls !== false) dim(ctx, T.P(e.a), T.P(e.b), T.N(e.n), 46, mm(e.len), { px: 20 });
+      // 6.14: a roof typed inside its parapet is measured inside it, as on site
+      const d = H.ins ? G.edge(H.inner, i) : e, tk = H.ins && H.par.edges[i].h > 0 ? H.par.edges[i].t * T.s : 0;
+      if (o.walls !== false) dim(ctx, T.P(d.a), T.P(d.b), T.N(e.n), 46 + tk, mm(d.len), { px: 20 });
       const mid = T.P([(e.a[0] + e.b[0]) / 2 - e.n[0] * 0, (e.a[1] + e.b[1]) / 2]);
       text(ctx, 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), mid[0] + T.N(e.n)[0] * (o.walls === false ? 34 : 88), mid[1] + T.N(e.n)[1] * (o.walls === false ? 34 : 88) + 1, { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
     }
@@ -468,7 +473,8 @@
     for (const [h, ws] of byH) out.push((out.length ? 'p' : 'P') + 'arapet ' + mm(h) + ' high on ' + list(ws));
     if (rails.length) out.push((out.length ? 'r' : 'R') + 'ailing ' + mm(E[rails[0] - 1].h) + ' high on ' + list(rails));
     if (none.length) out.push((out.length ? 'n' : 'N') + 'o parapet on ' + list(none));
-    return out.join('; ') + ' (mm).' + (secs.length ? ' Parts of another height: ' + secs.join('; ') + '.' : '');
+    if (H.pe) out.push('on the chajja edge on ' + list(H.pe.map((x, i) => (x ? i + 1 : 0)).filter(Boolean)));
+    return out.join('; ') + ' (mm).' + (secs.length ? ' Parts of another height (from the inside corner): ' + secs.join('; ') + '.' : '');
   }
   function roofDims(ctx, x) {
     const { res, S } = x, W = res.W, H = W.house, box = { x: MX, y: TOP, w: PW - 2 * MX, h: 900 };
@@ -482,7 +488,9 @@
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 24);
     let y = box.y + box.h + 30;
     const par = edgeText(H);
-    y = caption(ctx, 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8);
+    if (H.body) y = caption(ctx, 'Dashed: the walls below, where the parapet stands on the chajja edge. The chajja past them is a cantilever: no column or civil block on it.', y + 8) - 6;
+    y = caption(ctx, H.ins ? 'Roof area inside the parapet ' + (Math.abs(G.area(H.inner)) / 1e6).toFixed(1) + ' m² (' + (H.area / 1e6).toFixed(1) + ' m² to the outside of the walls). ' + par + ' Lengths in mm, inside the parapet.'
+      : 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8);
     // 6.3.2: how near the site measurements are (Bharat, 8 Dec: "error margin upto 300 or 400mm")
     if (S.tolerance) { y = caption(ctx, 'All dimensions are from the site survey (tolerance ±' + mm(S.tolerance) + ' mm) and are verified on site before installation.', y + 2); marks.tolerance = S.tolerance; }
     y += 12;
@@ -771,7 +779,8 @@
       // 6.5: every column length of the plan, per table when the tables differ
       ['column', 'Columns', set.column, (() => { const kt = res.ours.filter((o) => o.kg), L = (o) => mm(o.kg.colF) + ' front, ' + mm(o.kg.colB) + ' back'; return kt.every((o) => o.kg.colF === g.kg.colF && o.kg.colB === g.kg.colB) ? L(g) : kt.map((o) => o.name + ': ' + L(o)).join('; '); })()],
       ['rafter', 'Rafters', set.rafter, mm(f.rafter)],
-      ['purlin', 'Purlins', set.purlin, [...new Set(z.purlin)].map(mm).join(', ') + ', lapped ' + mm(kit.lap)],
+      // 6.14: how the pieces of a line meet, as the structure type says
+      ['purlin', 'Purlins', set.purlin, [...new Set(z.purlin)].map(mm).join(', ') + (z.purlin.length < 2 ? ', one piece a line' : z.joined ? ', sets lapped ' + mm(kit.lap) + ' at the joint' : K.jointOf(z) === 'splice' ? ', spliced end to end' : ', lapped ' + mm(kit.lap) + ' over a frame')],
       build.side === 'none' ? null : ['side', 'Side bracing', f.side.sec + ', ' + set.side, 'One per frame'],
       build.rear === 'none' ? null : ['rear', 'Rear bracing', set.rear + (build.rear === 'cross' ? ', a cross in each bay' : ''), [...new Set(K.baysOf(z).filter((b) => b.rear).map((b) => b.rear))].map(mm).join(', ')],
       ['plate', 'Base plates', mm(f.plate[0]) + ' × ' + mm(f.plate[1]) + ' × ' + f.plate[2], (parts.anchors.n || 4) + ' ' + (RP.types.ANCHOR[parts.anchors.kind] || 'anchors').toLowerCase() + ' each' + (g.kg.foot === 'pedestal' ? ', on the pedestal' : '')],
@@ -1237,7 +1246,7 @@
     }
     shape(ctx, H.poly.map(T.P), { fill: '#FFFFFF', stroke: INK, lw: 3.5 });
     if (H.par) shape(ctx, H.inner.map(T.P), { stroke: INK, lw: 1 });
-    for (let i = 0; i < H.poly.length; i++) { const e = G.edge(H.poly, i); dim(ctx, T.P(e.a), T.P(e.b), T.N(e.n), (out.length ? -24 : 30) * k, mm(e.len), { px: Math.round(17 * k), c: INK, tc: INK }); }
+    for (let i = 0; i < H.poly.length; i++) { const e = G.edge(H.poly, i), d = H.ins ? G.edge(H.inner, i) : e; dim(ctx, T.P(d.a), T.P(d.b), T.N(e.n), (out.length ? -24 : 30) * k + (H.ins && !out.length && H.par.edges[i].h > 0 ? H.par.edges[i].t * T.s : 0), mm(d.len), { px: Math.round(17 * k), c: INK, tc: INK }); }
     const items = W.list.filter((k) => k.own && k.id !== H.id);
     for (const k of items) shape(ctx, k.poly.map(T.P), { fill: 'rgba(29,62,138,0.10)', stroke: INK, lw: 2, dash: k.shape === 'hole' || k.shape === 'zone' ? [6, 4] : [] });
     for (const k of items) { if (k.parent !== H.id && k.area < 4e6) continue; const big = k.area > 2.5e6 && Math.min(k.bb[2] - k.bb[0], k.bb[3] - k.bb[1]) * T.s > 100 * (w / 520); note(big ? k.label : k.label.split(' ')[0], T.P(k.c), { px: 15 }); if (big) note(sizeText(k), [T.P(k.c)[0], T.P(k.c)[1] + 20 * (w / 520)], { px: 13, w: 500 }); }

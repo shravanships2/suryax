@@ -323,3 +323,17 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   billing (run 33's jobs, id 48756572907, were not started either: "The job was not started because recent account
   payments have failed"). Re-run the newest only, `gh api -X POST repos/shravanships2/suryax/actions/runs/48756572907/rerun`:
   each release replaces `test-latest`, so re-running 32 after 33 would put the older build back as the latest.
+- **Two readings of an outline** (6.14): a house, floor or part floor of a plan with `p.inside` is its inside face, of a
+  plan without it the outside (as before). `newPlan` sets `inside`; `normalise` takes a plan without it in
+  (`PL.toInside`); `world` reads both. So: a test that builds a site with `newPlan` and places things by the outside of
+  the walls sets `plan.inside = false`; `v4/convert.js` deletes `inside` after `newPlan`; `samplePlan` is laid out to the
+  outside and taken in at its end. Read `w.inner` for the roof and `w.poly` for the walls; `w.b.pts` is the inside on an
+  inside roof (the card, Edit corners, Draw).
+- **Sections of a parapet** are kept from the inside corner on an inside roof: `parPieces` adds `w.off[i]`. Anything
+  placing a section along `w.poly` goes through `parPieces`.
+- **A chajja under a parapet on its edge** is a virtual chajja with `edge: true` inside `w.poly`, between `w.body` and
+  the outside: not an obstacle (`W.extra`, as every chajja), refused for columns by `onChajja`, not by the clash.
+- **Deep links to a sheet** (`&sheet=sx-set-2x5`) open once the plan's first layout is done: a picture taken at 3.5 s
+  can come before it. Wait 6 to 7 s.
+- **A command started with `&` inside a background tool call** ends at once and its output is lost: start the finger
+  suite as the background command itself (`... node test/ui/fingers.cjs > log 2>&1`), not with `&`.

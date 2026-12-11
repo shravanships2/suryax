@@ -11,36 +11,26 @@ build with proper handover document that next claude can continue smoothly").
 
 ## Now
 
-Version **6.13.1** (11 Dec 2026), build 133 (pushed while GitHub billing blocks Actions: see Releases). Repository
-`shravanships2/suryax`, branch `main`.
+Version **6.14.0** (11 Dec 2026), build 134. Repository `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54,
+he made the repository **public for a few hours** so that GitHub runs the builds free while his billing is blocked
+(`next.md`: switch it back to **private** once the builds are out).
 
-- **6.13.1**: the fixes of his message of 11 Dec, 14:25 (three screenshots of the tight roof's duct and AC). The duct
-  card in two parts, **Duct** (Opening, Width, **Duct height**, Cover, From walls) and **Shade over the duct** (Sheet,
-  **Shade height**, Shade slope, **Low side toward Wall n**, Shade overhang); the shade's low side stays 100 above the
-  duct's wall (`PL.dshadeOf`: a taller duct lifts it, "raised to clear the duct"; a lower height refused). Option
-  buttons shrink a label that does not fit ("Polycarbonate"). The tank card in parts, **Tank**, **Air vent pipe**
-  (Pipe height, Pipe size, Gap from the tank, **Toward Wall n · compass**, Top), **Clearances**; a pipe tapped in a wall
-  or off the roof refused with a reason; a tank's pipe never slides into a wall. A duct slides only inside the parapet
-  (`PL.walled`, `clash(.., { wallsOnly })`). The **locked house has no stretch dots and no raise arrow**. **Wall n
-  marks** on the 3D (`.wl.wn`): on a picked building, and on the walls of the roof a picked thing stands on; the Roof
-  edge drawing shows what stands on the roof and north.
-- **6.14 proposed, not built**: `docs/roof-structure-proposal.md` (the roof measured inside the parapet; a parapet or a
-  railing on the chajja edge; tables named by panels, "6-panel table (2 × 3)"; the structure back to one Structure kit
-  page as in 6.12, drawn as ASK's PDFs; purlin joints as one piece, lap or splice, no holes typed; purlin materials,
-  galvalume not on PM Surya Ghar's list). Waits for his answers to its section 8.
-- **6.13.0** (build 132) before it: structure types (now proposed to go back to one page), true steel sections in 3D,
-  the foot on a pedestal, the civil block 240 × 200 × 130 for new plans.
-- **Releases**: the release's title and the APK's name carry the version and the build (`SuryaX-6.13.1-build-133.apk`).
-  **Build 132 (6.13.0) passed every check, but GitHub did not start its release job: "recent account payments have
-  failed or your spending limit needs to be increased" (the account's Billing and plans).** Once the owner puts that
-  right, re-run the newest run only, run 33 (6.13.1, build 133, not started for the same reason):
-  `gh api -X POST repos/shravanships2/suryax/actions/runs/48756572907/rerun`. Re-running run 32 after it would put
-  6.13.0 back as the latest.
-- **Waiting for Bharat**: GitHub's billing for Actions (above); his answers to the 6.14 proposal (its section 8, also
-  open points 177 to 182); his test of 6.13.1 and 6.13.0 (`next.md`); the measurements asked in open points 162 to 176.
+- **6.14.0**: the 6.14 proposal (`docs/roof-structure-proposal.md`), built on his word of 16:52 and 16:54 with the
+  defaults told him for its section 8 (open points 183 to 190). **The roof measured inside the parapet** (house, floor,
+  part floor; `w.ins`, `PL.toInside` takes a plan made before in, nothing moves); **a parapet or a railing on the chajja
+  edge** (Roof edge, Stands on; `w.body`, `PL.peOf`; no column on the chajja, a cantilever); **tables named by panels**
+  (`K.setName`: "6-panel table (2 × 3)", "12-panel table (two 6-panel sets joined)"); **Structures back to one page a
+  type** (Frame, Steel, Tables, Other) with **where two purlin pieces meet** (`K.jointOf`: one piece, lapped, spliced);
+  **the 3D steel plain** as in 6.12, each purlin line one length. The 6.13.0 steps, part drawings, holes and Checks page
+  are gone.
+- **6.13.1** (build 133) before it: the duct and the tank cards in parts, the shade over the duct clear of its wall, Wall
+  n marks, the locked house without dots.
+- **Releases**: the release's title and the APK's name carry the version and the build (`SuryaX-6.14.0-build-134.apk`).
+  Runs 32 (6.13.0) and 33 (6.13.1) were held by GitHub's billing; run 33 was re-run once the repository was public.
+- **Waiting for Bharat**: his test of 6.14.0 (`next.md`); the repository back to private; his word on the defaults
+  taken (open points 183 to 190); the measurements asked in open points 162 to 176.
 - **Not to start without his word**: anything in the Electrical layout (10 Dec, 19:13: "don't focus on the electrical
-  section or wiring section"), the Roof outline editor, the Order (PO), site-cut structures in the Structures form,
-  and the 6.14 proposal (`docs/roof-structure-proposal.md`) until he answers it.
+  section or wiring section"), the Roof outline editor, the Order (PO), site-cut structures in the Structures form.
 
 ## 1. What it is
 
@@ -103,7 +93,7 @@ admin: he makes the accounts, nobody else.
 | Arka's side | The ark repository: `supabase/migrations/20261207100000_suryax_roof_plans.sql` (request R94 of Arka's log: the right `suryax.use`, the table `roof_plans`, the functions `suryax_me`, `suryax_leads`, `suryax_lead`, `roof_plan_save`, `roof_plan_get`, `roof_plans_mine`), described in Arka's `supabase/SCHEMA.md`, "SuryaX on the leads", tested in `supabase/tests/run.mjs`. Applied to `arka-test` on 7 Dec 2026 (Database workflow, run 47718856279). Arka has no live use yet: everything runs on `arka-test`. Request R95 (7 Dec, 2:52 pm), `20261207150000_coordinator_and_roof_design.sql`: the role named Project Coordinator and its person Rajkumar; site access (the technical surveyor) in `suryax_leads` (`survey_at`), `suryax_lead` (`survey`, `works`), `roof_plan_save`, `roof_plan_get`, `roof_plans_mine`; the PDF's link (`roof_plan_pdf_ready`, `roof_plan_pdf_set`, columns `pdf_file`, `pdf_version`, `pdf_by`). The server function `drive` takes the PDF (`drive?action=roof_pdf&plan=<id>&version=<n>`, the PDF as the body) and gives it to Arka (`roof_pdf_get`); `staff-admin` makes standing passwords. Arka's app: `app/lib/modules/leads/roof_design.dart` (the Roof design section, the PDF page, `suryax://` links). |
 | Test build | Releases page of `suryax`, tag `test-latest`, titled **SuryaX <version>, build <n> (latest test build)**, file `SuryaX-<version>-build-<n>.apk` (from build 132, the first released so; to build 126: title SuryaX (phone): latest test build, file `suryax-android.apk`). Bharat downloads it there himself. Builds up to 5.5.0: the `ark` repository's release `roof-test-latest`. |
 | Emulator pictures | Branch `shots`, from the screens listed in `tools/screens.txt`. Since 6.2 also what the app wrote to the folder on the emulator (`folder/SuryaX`: the plan's copy and the short video made by the real encoder). |
-| Design docs | `docs/arka-link-solution.md` (7 Dec 2026: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own; steps A and B built in 6.0, section 8 there), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). **`docs/outline-electrical-solution.md`** (9 Dec 2026, proposed, not built: 1 the Roof outline editor with the compass reading first; 2 Electrical layout, laid by hand, optional on a plan, with Inside view, See-through and Wall view (the first proposal, cable routes worked out by the app, was dropped the same day: its 2.13); 3 the looks of the 3D model; 4 the camera; 6 the UI check; 8 the questions for Bharat; the project's copy is `claude/suryax-outline-electrical-solution.md`), with its trials in **`docs/prototypes/`** (`sketch.js`: a finger stroke to a clean outline; `lay.js`: a cable laid by hand, its points joined along the building and measured; `route.js`: the dropped router; each with a test to run in node). **`docs/settings-proposal.md`** (10 Dec 2026, proposed, not built: the Outline and Roof edge rows of the Build cards, Redraw outline, Start over, railings and raised parts, the shed, the duct's shade, the tank's air vent pipe and clearances, the accuracy found on a tight mumty; the project's copy is `claude/suryax-settings-proposal.md`). **`docs/roof-structure-proposal.md`** (11 Dec 2026, proposed, not built: 6.14, the roof measured inside the parapet, a parapet or railing on the chajja edge, tables named by panels, the structure back to one Structure kit page drawn as ASK's PDFs, purlin joints, purlin materials; its section 7 is what 6.13.1 built; the project's copy is `claude/suryax-roof-structure-proposal.md`). **`docs/structure-types-proposal.md`** (10 Dec 2026, proposed; built in 6.13.0, its section 14 says what differs: structure types of prefabricated kits, the steps with questions and pictures, a form a part with its drawing, code and weight, the frame and the sets as drawings, checks, his two types filled in, App settings in four groups, what is fitted in India; the screens in `docs/structure-types/`; the mock-up code in `docs/prototypes/structures/`: `prof.js` draws the sections, the frame, a set and the real-look pictures and is meant for the build; the project's copy is `claude/suryax-structure-types-proposal.md`). |
+| Design docs | `docs/arka-link-solution.md` (7 Dec 2026: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own; steps A and B built in 6.0, section 8 there), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). **`docs/outline-electrical-solution.md`** (9 Dec 2026, proposed, not built: 1 the Roof outline editor with the compass reading first; 2 Electrical layout, laid by hand, optional on a plan, with Inside view, See-through and Wall view (the first proposal, cable routes worked out by the app, was dropped the same day: its 2.13); 3 the looks of the 3D model; 4 the camera; 6 the UI check; 8 the questions for Bharat; the project's copy is `claude/suryax-outline-electrical-solution.md`), with its trials in **`docs/prototypes/`** (`sketch.js`: a finger stroke to a clean outline; `lay.js`: a cable laid by hand, its points joined along the building and measured; `route.js`: the dropped router; each with a test to run in node). **`docs/settings-proposal.md`** (10 Dec 2026, proposed, not built: the Outline and Roof edge rows of the Build cards, Redraw outline, Start over, railings and raised parts, the shed, the duct's shade, the tank's air vent pipe and clearances, the accuracy found on a tight mumty; the project's copy is `claude/suryax-settings-proposal.md`). **`docs/roof-structure-proposal.md`** (11 Dec 2026, built in 6.14.0 with the defaults of its section 8: the roof measured inside the parapet, a parapet or railing on the chajja edge, tables named by panels, the structure back to one Structure kit page drawn as ASK's PDFs, purlin joints, purlin materials; its section 7 is what 6.13.1 built; the project's copy is `claude/suryax-roof-structure-proposal.md`). **`docs/structure-types-proposal.md`** (10 Dec 2026, proposed; built in 6.13.0, its section 14 says what differs: structure types of prefabricated kits, the steps with questions and pictures, a form a part with its drawing, code and weight, the frame and the sets as drawings, checks, his two types filled in, App settings in four groups, what is fitted in India; the screens in `docs/structure-types/`; the mock-up code in `docs/prototypes/structures/`: `prof.js` draws the sections, the frame, a set and the real-look pictures and is meant for the build; the project's copy is `claude/suryax-structure-types-proposal.md`). |
 | Page for the owner | Claude artifact "Roof Planner Structures", https://claude.ai/artifact/12s3wQ2eVUP9URrX5iZ8Wq |
 | Design canvas of the PDF | Claude artifact "Design PDF: proposed new layout", https://claude.ai/artifact/Vhdf3bQL9jNR6vyBQ98AFe: page "Design PDF, 6 and 7 Dec" (the 11 pages as proposed then, and the SuryaX logo concepts dropped on 7 Dec; the app now makes these pages itself) and page "6.3.2 proposals, 8 Dec" (the menus, the worked examples, the floor height, generation, the tolerance line, the video's last card, each now and proposed), and page "Outline and Electrical, 9 Dec" (`#page-p9dec`, 25 boards in five rows: outlining in 6.6.1 in four screens; the Roof outline editor proposed in five; Electrical as proposed first, in three screens and a PDF page, kept as a record; **Electrical layout, laid by hand** in seven, `R9Hand...`: the switch, the tab, laying a cable, the arrester, Inside view, Wall view, the PDF page; **the 3D look** in five, `R9Look...`: two views now, with step 1, one with step 2). The pictures were made with the app's own styles; the PDF pages from a copy of `doc.js` changed outside the repository; the boards of 9 Dec are the app's own page with the view and the tray replaced by a script, the Electrical ones its real 3D view of the sample site with the parts and cables drawn into the scene (the cables of the second proposal are the legs `lay.js` joined), the look ones the same scene with the changes switched on. |
 | Design files | `design/`: the ST Green logo, S7 Sketch Stack (`stg-logo.svg`; `stg-logo-with-line.svg` with the SOLAR ENERGY line; `stg-logo-white.svg` for dark), taken from the Claude canvas "ST Green Logo Concepts", https://claude.ai/artifact/4CEmQVaz98UVBvcevFZk7H, board `SunlitS7`. The app icon: `app-icon.py` draws it (every Android size, the 128 px copy in `www/img/`, and the SVG copies `app-icon.svg`, `app-icon-foreground.svg`, `app-icon-background.svg`). The app's own copy of the logo is `www/img/stg-logo.svg`. |
@@ -116,9 +106,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (105)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 12 to 18 minutes (428 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 rest picture late arka
+node --test test/*.test.js      # engine tests (110)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 12 to 18 minutes (438 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 build614 rest picture late arka
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests

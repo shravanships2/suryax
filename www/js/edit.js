@@ -730,7 +730,8 @@
     if (!w) return;
     const st = A.state, z = topZ(w);
     const shapeMode = st.mode === 'shape' && w.b.pts;
-    const poly = w.round ? null : w.poly;
+    // 6.14: the corners and the lengths of a roof typed inside its parapet are those of the inside face
+    const poly = w.round ? null : shapeMode && w.ins ? w.inner : w.poly;
     const cs = scr(w.c[0], w.c[1], z);
     if (!cs) return;
     // how big the block is on the screen: handles go outside it, so a finger on it moves it (a handle that
@@ -1191,7 +1192,7 @@
   };
   function typeEdge(w, i) {
     const e = G.edge(G.ccw(w.b.pts), i);
-    RP.ui.pad({ title: 'Wall ' + (i + 1) + ' of the ' + w.label.toLowerCase(), sub: 'From the tape. The wall at its end moves to match.', value: Math.round(e.len), min: 50, max: 300000, onDone: (v, how) => {
+    RP.ui.pad({ title: 'Wall ' + (i + 1) + ' of the ' + w.label.toLowerCase(), sub: (w.ins ? 'From the tape, inside the parapet.' : 'From the tape.') + ' The wall at its end moves to match.', value: Math.round(e.len), min: 50, max: 300000, onDone: (v, how) => {
       A.change((p) => {
         const b = p.blocks.find((x) => x.id === w.id), old = b.pts.map((q) => q.slice());
         b.pts = PL.edgeLenPts(b.pts, i, v);

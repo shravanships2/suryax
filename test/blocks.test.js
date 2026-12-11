@@ -77,6 +77,8 @@ test('stretching a wall and typing a length keep a rectangle square', () => {
 
 function flatSite(o) {
   const p = PL.newPlan(S, { l: o.l || 8000, w: o.w || 12000, floors: 1, faces: 180 });
+  // these sites are typed to the outside of the parapet, as before 6.14 (the world reads such a plan as before)
+  p.inside = false;
   p.blocks[0].par = o.par === false ? null : { h: 900, t: 150 };
   p.solar.target = o.target || { panels: 6 };
   return p;
@@ -311,6 +313,7 @@ test('the kit: the material list equals both invoices', () => {
 /* a house l x w with one parapet height, the panel ASK draws, one 2x3 with its middle at (cx, cy) */
 function kitSite(l, w, parH, at, edit) {
   const plan = PL.newPlan(SK, { l, w, floors: 1, faces: 180 });
+  plan.inside = false;   // typed to the outside of the parapet, as before 6.14
   Object.assign(plan.solar, B, { watt: 620 });
   const house = plan.blocks[0];
   if (parH) house.par = { h: parH, t: 130 };
@@ -448,7 +451,10 @@ test('sets joined by their purlins: frames, bracing, places, what the store give
   assert.deepEqual(g.us, [-2830, -650, 650, 2830]); assert.equal(g.count, 12); near(g.topEdge, KG.topEdge, 0.01);
   const m = K.members(g);
   assert.deepEqual(m.filter((x) => x.type === 'rear').map((x) => [x.bay, x.nominal]), [[0, 2440], [2, 2440]]);   // none across the joint
-  assert.equal(m.filter((x) => x.type === 'column').length, 8); assert.equal(m.filter((x) => x.type === 'purlin').length, 8);
+  assert.equal(m.filter((x) => x.type === 'column').length, 8);
+  // 6.14: each purlin line is drawn as one length; its pieces are kept for the parts list
+  const pl = m.filter((x) => x.type === 'purlin');
+  assert.equal(pl.length, 4); assert.deepEqual(pl[0].pieces, [3630, 3630]); assert.equal(pl[0].nominal, 7110);
   // the 4 kW set has its end columns 75 from the purlin ends: two of them share the frame at the joint
   assert.deepEqual(K.sizeOf(kit, '2x4+2x4').J, [2320, 2320, 2320, 2320]);
   assert.deepEqual(K.sizeOf(kit, '2x5+2x5').J, [2250, 2250, 1300, 2250, 2250]);
@@ -570,6 +576,7 @@ test('empty places: the middle of each set by default, the front row or the end 
 test('the coordinator\'s paper roof: one small pocket for a 2x3 facing south, none for the bigger tables', () => {
   // the paper has south up: the far end of the plan (y = 12810) is the south, so the front wall at y = 0 faces north
   const plan = PL.newPlan(SK, { l: 4380, w: 12810, floors: 1, faces: 0 });
+  plan.inside = false;   // read as before 6.14, to the outside of the parapet (the 6.14 test reads it inside)
   Object.assign(plan.solar, B, { watt: 620 });
   const h = plan.blocks[0];
   h.par = { h: 700, t: 130 };
@@ -1142,6 +1149,7 @@ test('6.7: the inverters with their sizes; the default of each kind; the smalles
 test('6.8: the Electrical layout laid by hand: parts, cables joined along the building, lengths, words', () => {
   const EL = RP.elec;
   const plan = PL.newPlan(SK, { l: 9000, w: 12000, floors: 2, faces: 180 });
+  plan.inside = false;   // typed to the outside of the parapet, as before 6.14
   Object.assign(plan.solar, { watt: 580, target: { kw: 3 } });
   const H = plan.blocks[0].id;
   plan.tables.push(SO.makeTable(plan, H, [4500, 6000], 0, null, null, '2x3'));
@@ -1316,6 +1324,7 @@ test('6.9: nine worked examples in three levels, every one a whole plan', async 
 
 test('6.11: the roof edge: a railing on a wall, sections taller and lower, the steel and the shade read them', () => {
   const plan = PL.newPlan(SK, { l: 8000, w: 12000, floors: 2, faces: 180 }), H = plan.blocks[0];
+  plan.inside = false;   // typed to the outside of the parapet, as before 6.14
   H.par = { h: 900, t: 150, ks: [null, 'rail', null, null], secs: [{ i: 0, at: 300, len: 2300, h: 1500 }, { i: 2, at: 1000, len: 2000, h: 300 }] };
   const res = R.evaluate(plan, SK), w = res.W.house, E = w.par.edges;
   assert.equal(w.par.same, false);
@@ -1551,4 +1560,104 @@ test('6.13.0: checks, the foot on a pedestal, bracing kinds, the purlin holes of
   assert.equal(T.checks(m).find((c) => c.id === 'measured').state, 'warn');
   assert.equal(T.holesOf(m, '2x4').pieces[0].measured, false, 'another length keeps its worked-out holes');
   assert.deepEqual(T.readHoles('25, 75; 125 627', 3050), [25, 75, 125, 627]); assert.deepEqual(T.readHoles('25, 4000', 3050), [25]);
+});
+
+/* ---------- 6.14 ---------- */
+test('6.14: the roof is measured inside the parapet; a plan made before is taken in, and nothing moves', () => {
+  const p = PL.newPlan(SK, { l: 4380, w: 12810, floors: 1, faces: 180 });
+  assert.equal(p.inside, true);
+  const H = p.blocks[0];
+  H.par = { h: 700, t: 130 };
+  const W = PL.world(p, SK), w = W.house;
+  assert.ok(w.ins);
+  assert.deepEqual(w.inner.map((q) => q.map(Math.round)), [[0, 0], [4380, 0], [4380, 12810], [0, 12810]], 'the inside face is what was typed');
+  assert.deepEqual(w.bb.map(Math.round), [-130, -130, 4510, 12940], 'the walls stand outside it');
+  // a thing put against the inside face of wall 4 is clear of the wall, and its From wall is 0
+  const duct = PL.makeBlock(p, 'duct', [600, 3180], { on: H.id, l: 1200, w: 1720 });
+  p.blocks.push(duct);
+  const W2 = PL.world(p, SK);
+  assert.equal(PL.clash(W2, W2.by.get(duct.id).poly, H.id, [duct.id], { wallsOnly: true }), null);
+  near(PL.wallDists(W2, W2.by.get(duct.id)).find((d) => d.i === 3).d, 0, 1, 'from wall 4');
+  // a plan saved before 6.14: its outline was the outside of the walls; read now, it is taken in by the parapet
+  const old = PL.clone(p);
+  delete old.inside;
+  old.blocks[0].pts = [[0, 0], [4380, 0], [4380, 12810], [0, 12810]];
+  old.blocks[0].par = { h: 700, t: 130, secs: [{ i: 0, at: 500, len: 1000, h: 1200 }] };
+  const before = PL.world(Object.assign(PL.clone(old), { inside: false }), SK);
+  PL.normalise(old, SK);
+  assert.equal(old.inside, true);
+  assert.deepEqual(old.blocks[0].pts, [[130, 130], [4250, 130], [4250, 12680], [130, 12680]]);
+  const after = PL.world(old, SK);
+  assert.deepEqual(after.house.poly.map((q) => q.map(Math.round)), before.house.poly.map((q) => q.map(Math.round)), 'the walls stay where they were');
+  assert.deepEqual(after.by.get(duct.id).poly, before.by.get(duct.id).poly, 'the things on it too');
+  assert.equal(old.blocks[0].par.secs[0].at, 370, 'a section is now measured from the inside corner');
+  assert.deepEqual(PL.parPieces(after.house, 0).map((q) => [q.s0, q.s1, q.h]), PL.parPieces(before.house, 0).map((q) => [q.s0, q.s1, q.h]), 'and stands where it stood');
+});
+
+test('6.14: the tight roof of the guide: its duct and AC units stand inside the parapet, and the tables fit', async () => {
+  const p = RP.examples.build('tight', SK), W = PL.world(p, SK), H = W.house;
+  near(G.edge(H.inner, 0).len, 4380, 0.5, 'the roof as measured inside the parapet');
+  assert.ok(H.ins);
+  for (const w of W.list.filter((x) => x.parent === H.id && (x.kind === 'duct' || x.kind === 'ac' || x.kind === 'box'))) {
+    assert.equal(PL.clash(W, w.poly, H.id, [w.id], { wallsOnly: true }), null, w.label + ' is clear of the walls');
+  }
+  if (p.solar.mode === 'auto') assert.ok(await RP.layout.place(p, SK, {}));
+  const res = R.evaluate(p, SK);
+  assert.ok(res.ours.length && res.ours.every((g) => g.fit.ok), res.ours.map((g) => g.fit.why).join());
+});
+
+test('6.14: tables are named by their panels', () => {
+  assert.equal(K.setName('2x3'), '6-panel table (2 × 3)');
+  assert.equal(K.setName('2x4'), '8-panel table (2 × 4)');
+  assert.equal(K.setName('2x5'), '10-panel table (2 × 5)');
+  assert.equal(K.setName('2x2', { short: true }), '4-panel');
+  assert.equal(K.setName('2x3+2x3'), '12-panel table (two 6-panel sets joined)');
+  assert.equal(K.setName('2x3+2x5'), '16-panel table (6-panel and 10-panel sets joined)');
+  assert.equal(K.sizeOf(K.KIT, '2x3+2x3').label, '12-panel');
+  assert.equal(RP.types.setText(RP.types.ASK_HDG), 'Tables of 6, 8, 10 panels · 4-panel on trial');
+  assert.equal(K.sizeOf(K.KIT, '2x3').kw, 3, 'a set keeps its kW for the system');
+});
+
+test('6.14: purlin joints: one piece, lapped over a frame, spliced end to end', () => {
+  const T = RP.types, t = T.clone(T.ASK_HDG);
+  assert.equal(K.jointOf(t.sets['2x3']), 'one'); assert.equal(K.jointOf(t.sets['2x5']), 'lap');
+  let kit = T.toKit(t);
+  assert.equal(K.lineOf(kit, '2x5'), 3050 + 3050 - 150, 'lapped: the lap off the line');
+  t.sets['2x5'].joint = 'splice';
+  kit = T.toKit(t);
+  assert.equal(K.lineOf(kit, '2x5'), 6100, 'spliced: end to end');
+  assert.equal(kit.sizes['2x5'].K, (6100 - 4500) / 2, 'the purlin past the end frames grows by half the lap');
+  // two sets joined: each set's own line, the sets lapped at the joint between them
+  assert.equal(K.lineOf(kit, '2x5+2x5'), 2 * 6100 - 150);
+  // the 3D draws each line as one length; the parts list keeps the pieces and the joint's bolts
+  const g = K.geom(kit, '2x5', B, { h: 300 }), m = K.members(g).filter((x) => x.type === 'purlin');
+  assert.equal(m.length, 4); assert.deepEqual(m[0].pieces, [3050, 3050]);
+  const bom = K.bom(kit, '2x5', { panels: 10 });
+  assert.equal(bom.purlins[3050], 8); assert.equal(bom.m8, 10 * 4 + 1 * 4 * 4);
+});
+
+test('6.14: a parapet on the chajja edge: the chajja is roof, the wall below stands in, no column on the chajja', () => {
+  const p = PL.newPlan(SK, { l: 8000, w: 12000, floors: 1, faces: 180 });
+  Object.assign(p.solar, B, { watt: 620 });
+  const H = p.blocks[0];
+  H.par = { h: 900, t: 150 };
+  H.ch = { out: 600, t: 120, down: 0, es: [true, false, false, false], pe: [true, false, false, false] };
+  const W = PL.world(p, SK), w = W.house;
+  assert.ok(w.body && w.pe[0] && !w.pe[1]);
+  near(w.body[0][1], w.poly[0][1] + 600, 0.5, 'the wall below wall 1 is 600 in from the parapet\'s outer face');
+  near(w.body[2][1], w.poly[2][1], 0.5, 'the other walls stand where they were');
+  const strip = W.extra.find((x) => x.kind === 'chajja' && x.wall === 0);
+  assert.ok(strip && strip.edge && strip.z1 === w.z1, 'the chajja of wall 1 is a strip of the roof slab');
+  assert.ok(!W.extra.some((x) => x.kind === 'chajja' && x.wall === 1), 'no chajja on the other walls');
+  // a 6-panel table with its front columns on the strip: refused, with the mm; 600 further back it fits
+  const t = SO.makeTable(p, H.id, [4000, cyFor(200)], 0, null, null, '2x3');
+  p.tables.push(t);
+  let g = R.evaluate(p, SK).tables[0];
+  assert.ok(!g.fit.ok); assert.match(g.fit.why, /on the chajja of wall 1, .* mm past the wall below it: a cantilever/);
+  t.cy = cyFor(200 + 600);
+  g = R.evaluate(p, SK).tables[0];
+  assert.ok(g.fit.ok, g.fit.why);
+  // a drop below the roof takes the parapet off its edge
+  H.ch.down = 300;
+  assert.ok(!PL.world(p, SK).house.body);
 });

@@ -186,7 +186,39 @@ put into the ZAM kit; version 11 (6.13.0): the one kit `S.kit` becomes the two s
 `RP.types.fromKit`, every number changed in it before kept in both, the 2 kW set offered where it was;
 `S.typeId` from the steel of the default structure; `S.kit` removed).
 
-### Structures (6.13.0, `structui.js`, `structart.js`; the engine `engine/profiles.js`, `engine/types.js`)
+### Structures (6.13.0, made simple in 6.14.0; `structui.js`; the engine `engine/profiles.js`, `engine/types.js`)
+
+**Now (6.14.0)**, Bharat, 11 Dec: "Go back to the previous structure simulation this is too much complicated ... keep it
+simple the structure setting up process that's the priority while keeping it accurate":
+
+- **Structures** (App settings, Equipment): the types under their supplier, each card with its column picture, name,
+  column and rafter codes and its tables ("Tables of 6, 8, 10 panels · 4-panel on trial"), the pill **Default**, and
+  **To put right** on a type that cannot be used; **New structure type** (a list of the types we have: the one picked
+  is copied as "... (copy)" and its page opens), **Add a type from a file**; For new plans: Structure, Civil block,
+  Column height adjustment, as before.
+- **A type's page**, one page as the 6.12 Structure kit: pills Default for new plans and the source; a green line "With
+  the 580 W panel: tilt 12.4°, the glass 1,687 to 2,725 mm above the roof, 940 mm past the front columns."; in red, what
+  stops the type being used (a check of `TY.checks` that fails; unchecked numbers no longer stop it); **Frame** (Front
+  column, Back column, Column spacing, Rafter length, Rafter before the front column, Rafter top above the column top,
+  Purlin line 1 to 4, the side bracing's two numbers; each typed on its pad); **Steel** (Column, Rafter, Purlin, Side
+  bracing, Rear bracing, Base plate: code and coating; a coating not on PM Surya Ghar's list (hot dip galvanised, ZAM,
+  aluminium) marked in gold with that note, for information; a tap opens the part's form); **Tables** ("6-panel table
+  (2 × 3)", its frames, bays, purlin pieces, where they meet and rear bracing; Offered, Off, On trial; **Add a table**:
+  2 × 2 to 2 × 7, its numbers from the nearest); **Other** (Panel gap, Lap of two purlins, Panels fixed by, Foot of a
+  column, Bolts, Supplier and name, Parts list and weight); Make it the default, **Apply to this plan**, Copy as new,
+  Share, Delete; the source note.
+- **A table's page** (`Q.set`): the green line "Purlin line 5,950, 725 past each end frame. 10 places for panels 1,134
+  wide."; Frames and its bays; **Purlins, on each of the four lines**: Pieces on a line (one to four), each piece's length,
+  **Where two pieces meet** (Lapped over a frame, Spliced end to end; one piece needs none); Rear bracing; Offered in
+  plans, On trial; Delete this table.
+- **A part's form** keeps the code, the profile, the sizes by letter, the lips, the bend radius, the coating (with the PM
+  Surya Ghar note) and the weight, without its drawings. The base plate's form without its drawing.
+- **Gone in 6.14**: the seven steps of a new type, How it is built, the Parts list page, the Frame, Purlin lines and
+  Sets pages (now on the type's page), Fixing and holes with the holes typed as measured, the Checks page, the drawings of
+  a part, of the frame and of a set (`structart.js` keeps the column picture of the cards). The text below is 6.13.0 as
+  built, kept for its record.
+
+**As built in 6.13.0:**
 His messages of 10 Dec, 21:03 ("categorization of the structure ... we are working with only prefab ... names for these
 structure like for now we have 150mm hot dip and 160mm zam"), 21:36 ("hat purlin looks like this ... have you asked for
 all the dimensions ?? ... build this one now and use proper terms"), 21:41 (the foot on a pedestal; the purlin

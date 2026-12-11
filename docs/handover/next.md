@@ -5,16 +5,20 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
 ## 12. Not built yet, in the order planned
 
-**First: his answers to the 6.14 proposal** (`docs/roof-structure-proposal.md`, section 8; open points 179 to 182):
-the roof measured inside the parapet (which blocks, old plans), a parapet or railing on the chajja edge (columns on the
-chajja strip or not), ASK's three sets (6, 8, 10 panels), what "previous structure simulation" covers (the setup page,
-the 3D steel). On his yes, build 6.14 in this order: (1) the roof inside the parapet, with the examples, the sample and
-the PDF's sizes; (2) the parapet or railing on the chajja edge; (3) one Structure kit page a steel as in 6.12, drawn as
-ASK's PDFs, purlin pieces with one joint choice (one piece, lap, splice), no holes; structure types, the seven steps,
-the parts' forms, holes and checks taken out of the screens (plans keep their kit); (4) tables named by panels
-("6-panel table (2 × 3)") in the app, the PDF, the share texts and the guide; the system stays in kW.
+**First: make the repository private again** (GitHub, `shravanships2/suryax`, Settings, General, Danger Zone, Change
+visibility): he made it public on 11 Dec about 16:54 for a few hours so that the builds run free while his billing is
+held. While it is private and the billing is held, a push builds nothing: release by re-running the newest run once
+the billing is put right (`traps.md`).
 
-**Then: his test of 6.13.1 on the phone**, once released (GitHub billing): the tight roof example's duct, a shade over it,
+**Then: his test of 6.14.0 on the phone** (build 134): the house card (Inside length, Inside width, "m² inside"), a new
+plan typed inside the parapet, the tight example (the duct and the AC units inside the parapet now, the tables fit); a
+chajja on a wall, Roof edge, Stands on: The chajja edge (the dashed wall below, a table's column on it refused with the
+mm); the tables by panels everywhere (the table's card, Sets, Fit check, the PDF); App settings, Structures, ASK 150 Hot
+dip: one page, Frame, Steel (the purlin marked for PM Surya Ghar), Tables, Other; the 10-panel table, Where two pieces
+meet, Spliced (the line 6,100); New structure type (a copy); the 3D steel plain again. His word on the defaults taken:
+open points 183 to 190.
+
+**And: his test of 6.13.1 on the phone**: the tight roof example's duct, a shade over it,
 the duct made taller (the shade rises), Polycarbonate in its button, the tank's pipe Toward a wall and by a tap in the
 parapet (refused), the house picked (Wall 1 to 4, no dots), the Roof edge drawing.
 

@@ -236,3 +236,38 @@ chosen, else App settings' make for the kWp, `EQ.pick` with DC to AC up to 1.25)
   but is checked against the walls round the roof when it is moved: `PL.clash(W, poly, on, skip, { wallsOnly: true })`
   returns only `{ wall }` (the parapet's inside face), never another thing. `edit.js` tests a walled block with it, and
   a tank with its air vent pipe (the pipe's circle moved with it, against walls and solid things).
+
+### 6.14.0: the roof inside the parapet, the chajja edge, tables by panels, purlin joints (`plan.js`, `kit.js`, `types.js`, `solar.js`)
+
+- **`p.inside`** (true on a plan made from 6.14: `newPlan`): the outline of a block of `PL.INSIDE` (house, floor, part)
+  with a parapet is its **inside face**. `world` then gives `w.inner` = the typed outline, `w.poly` = it grown by each
+  parapet edge's thickness (`G.insetEdges` with minus `t` where `h > 0`), `w.bb`, `w.c`, `w.area` of the outside, and
+  `w.ins = true`. Everything that read `w.poly` (the body, the 3D, the shade, the walls of the fit) and `w.inner` (the
+  wall gap, From walls, the clash with the walls) is unchanged in meaning. A plan without `p.inside` (made before) is
+  read as before by `world`; **`PL.toInside(p, S)`**, run by `normalise`, takes its outlines in by the parapet once and
+  sets `p.inside`: nothing moves. `v4/convert.js` deletes `inside` from the plan it makes, so a plan of the old app is
+  taken in too. `samplePlan` is laid out to the outside (its neighbours share its walls) and is taken in the same way.
+  The engine tests that were written to the outside set `plan.inside = false` (the world reads them as before).
+- **`w.off[i]`** (inside roofs): along outside edge i, how far the inside corner is from the outside corner
+  (`edgeOffsets`). `PL.parPieces` measures a section's `at` from the inside corner on such a roof (`at + off`), so a
+  section's place in the Roof edge sheet is as taped on the roof; `toInside` takes `off` off the sections of a plan
+  made before.
+- **`PL.peOf(b, n)`** (`b.ch.pe`: true a wall): the parapet of wall i stands on the edge of its chajja, when the chajja
+  is on that wall, at roof level (`down` 0) and the block has a parapet. `world` gives **`w.body`** (the walls below:
+  `w.poly` taken in by `b.ch.out` on those walls) and `w.pe`. `chajjas(w)` makes, for such a wall, the strip between
+  `w.body` and `w.poly` at the top of the slab (`edge: true`, `z1` = the roof). The 3D builds the walls from `w.body`.
+  **`onChajja(Sf, feet)`** in `solar.js`: the first foot past `w.body` on a wall with `pe`, how far past it; the kit
+  check refuses a civil block there and the site-cut check a leg ("... is on the chajja of wall 1, 300 mm past the wall
+  below it: a cantilever").
+- **`K.setName(key, { short })`**: a table by its panels from the key's rows × columns ("6-panel table (2 × 3)"; joined
+  "12-panel table (two 6-panel sets joined)"; short "6-panel"). `K.panelsOfKey(key)`. The labels of `KIT.sizes` and of
+  the sets of the two ASK types are "4-panel", "6-panel", "8-panel", "10-panel"; `K.kwOf` reads a kW out of a label only
+  when it ends in kW. `sizeOf` of a joined key labels it by `setName`.
+- **Purlin joints**: `K.JOINTS` (`one`, `lap`, `splice`), **`K.jointOf(z)`** (`z.joint`, else `lap` for two pieces or
+  more, `one` for one). The line of a set (`lineOfSet`): the pieces less `kit.lap` at each joint when lapped, end to end
+  when spliced; a joined table's `line` is each set's own line less `kit.lap` at each joint between the sets. `toKit`
+  carries `joint` and works out `K` (past the end frames) from it. The ASK 8 and 10-panel sets are `lap`, the 6-panel
+  one piece. **`K.members`** gives one purlin member a line, the whole line long, with `pieces` (the 3D draws it as
+  one); `bom` counts the pieces and the M8 bolts of each joint as before.
+- **`TY.checks`**: the numbers not yet checked against the supplier's drawing (`unconfirmed`) are a warning, no longer a
+  stop. `TY.setText`: "Tables of 6, 8, 10 panels · 4-panel on trial".

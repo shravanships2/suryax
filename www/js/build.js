@@ -237,11 +237,11 @@
     if (b.pts) {
       const pts = G.ccw(b.pts);
       if (rect) {
-        cells.push(lenCell(w.shape === 'hole' ? 'Opening' : 'Length', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)));
-        cells.push(lenCell('Width', G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1)));
+        cells.push(lenCell(w.shape === 'hole' ? 'Opening' : w.ins ? 'Inside length' : 'Length', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)));
+        cells.push(lenCell(w.ins ? 'Inside width' : 'Width', G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1)));
       } else {
         cells.push(cell('Shape', pts.length + ' walls', () => A.setMode('shape')));
-        cells.push(cell('Area', h('b', { class: 'num', text: (w.area / 1e6).toFixed(1) + ' m²' }), () => A.setMode('shape')));
+        cells.push(cell(w.ins ? 'Area inside' : 'Area', h('b', { class: 'num', text: (areaIn(w) / 1e6).toFixed(1) + ' m²' }), () => A.setMode('shape')));
       }
     } else cells.push(lenCell(w.shape === 'tree' ? 'Crown' : w.shape === 'tower' ? 'Base' : 'Diameter', b.d, !!m.d, () => pad({ title: (w.shape === 'tree' ? 'Crown width, ' : w.shape === 'tower' ? 'Base width, ' : 'Diameter of the ') + w.label.toLowerCase(), sub: w.shape === 'tower' ? 'Leg to leg at the ground, or the width of the pole.' : 'Across, outside to outside.', value: b.d, min: 20, max: 60000, onDone: (v) => setBlock(b.id, (x) => { x.d = v; x.m = Object.assign({}, x.m, { d: 1 }); }) })));
     if (w.shape !== 'zone' && w.shape !== 'hole') {
@@ -296,9 +296,11 @@
     return cell('Height', h('span', { class: 'ln' }, h('b', { class: 'num', text: fl + U.mm(w.h) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(w.h) }) : null), () => typeHeight(w), m.h || b.how === 'tape' || b.how === 'laser' || b.how === 'typed' ? '' : 'ask');
   }
   /* the outline: Edit corners and Redraw outline, always in sight */
+  /* 6.14: the area of a roof typed inside its parapet is the area inside it */
+  const areaIn = (w) => (w.ins ? Math.abs(G.area(w.inner)) : w.area);
   function outlineRow(w) {
     const n = w.poly.length, rect = PL.isRect(w.b.pts);
-    return h('div', { class: 'cd wide', data: { row: 'outline' } }, rowHead('Outline', (rect ? 'Rectangle · 4 walls' : n + ' walls') + ' · ' + (w.area / 1e6).toFixed(1) + ' m²'),
+    return h('div', { class: 'cd wide', data: { row: 'outline' } }, rowHead('Outline', (rect ? 'Rectangle · 4 walls' : n + ' walls') + ' · ' + (areaIn(w) / 1e6).toFixed(1) + ' m²' + (w.ins ? ' inside' : '')),
       choose([['Edit corners', 'type a wall, move a corner', false, () => A.setMode('shape'), 'corners'], ['Redraw outline', 'wall by wall, from corner 1', false, () => RP.draw.start(w), 'redraw']]));
   }
   /* the roof edge in words: what each wall has */
@@ -314,6 +316,7 @@
     if (!par.length && !rail.length) out.push('No parapet');
     for (const x of secs.slice(0, 2)) out.push('Section ' + U.mm(x.h) + ' on wall ' + x.i);
     if (none.length && (par.length || rail.length)) out.push('No edge on ' + list(none));
+    if (w.pe) out.push('On the chajja edge · ' + list(w.pe.map((x, i) => (x ? i + 1 : 0)).filter(Boolean)));
     return out;
   }
   /* the outline from above, wall 1 at the foot, each wall drawn as what it has (B.edgeSvg for the PDF too) */
@@ -327,6 +330,8 @@
     const P = (q) => { const r = rot(q); return [ox + (r[0] - bb[0]) * k, oy + (bb[3] - r[1]) * k]; };
     const th = o.th || 5, n = w.poly.length, f = (v) => v.toFixed(1);
     let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W2 + '" height="' + H2 + '" viewBox="0 0 ' + W2 + ' ' + H2 + '"><polygon points="' + w.poly.map((q) => P(q).map(f).join(',')).join(' ') + '" fill="#ECE7DD"/>';
+    // 6.14: the walls below, dashed, where the parapet stands on the chajja edge
+    if (w.body) svg += '<polygon points="' + w.body.map((q) => P(q).map(f).join(',')).join(' ') + '" fill="none" stroke="#8A8F98" stroke-width="1.2" stroke-dasharray="4 3"/>';
     for (let i = 0; i < n; i++) {
       const e = G.edge(w.poly, i), E = w.par ? w.par.edges[i] : null;
       const pcs = E ? PL.parPieces(w, i) : [{ s0: 0, s1: e.len, h: 0, solid: 0 }];
@@ -386,7 +391,7 @@
   function buildingCard(t, w) {
     const st = A.state, b = w.b, k = w.k, W = st.res.W, m = b.m || {};
     const cells = [outlineRow(w), edgeRow(w)];
-    if (PL.isRect(b.pts)) { const pts = G.ccw(b.pts); cells.push(lenCell('Length', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)), lenCell('Width', G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1))); }
+    if (PL.isRect(b.pts)) { const pts = G.ccw(b.pts); cells.push(lenCell(w.ins ? 'Inside length' : 'Length', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)), lenCell(w.ins ? 'Inside width' : 'Width', G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1))); }
     cells.push(heightCell(w));
     if (W.house && w.id === W.house.id) { const f = st.plan.site.faces; cells.push(cell('House facing', f == null ? 'Not set' : Math.round(f) + '° ' + RP.sun.compass(f), B.direction, f == null ? 'ask' : '')); }
     const door = w.kind === 'mumty' ? PL.doorOf(w, W) : null;
@@ -419,6 +424,9 @@
     sheet({ title: 'Roof edge, ' + w0.label.toLowerCase(), sub: 'The parapet runs on the walls you choose. Make any wall a railing, or no edge. A section makes a stretch of a wall taller or lower.', content: (api) => {
       const w = A.block(id) || w0, b = w.b, n = w.poly.length, E = w.par ? w.par.edges : null, R = PL.railOf(b.par), W = A.state.res.W;
       const kindOf = (i) => (!E ? 'none' : E[i].rail ? 'rail' : E[i].wall > 0 ? 'par' : 'none');
+      const ch = b.ch || {}, hasCh = (i) => ch.out > 0 && (!Array.isArray(ch.es) || ch.es.length !== n || !!ch.es[i]);
+      const peAt = (i) => Array.isArray(ch.pe) && ch.pe.length === n && !!ch.pe[i];
+      const setPe = (i, v) => setBlock(id, (y) => { const nn = y.pts.length, c = Object.assign({}, y.ch), pe = Array.isArray(c.pe) && c.pe.length === nn ? c.pe.slice() : new Array(nn).fill(false); pe[i] = v; c.pe = pe; if (v) c.down = 0; if (!pe.some(Boolean)) delete c.pe; y.ch = c; });
       const chip = (label, on, fn, key) => h('button', { class: 'chip' + (on ? ' on' : ''), data: { edge: key }, text: label, onclick: () => { fn(); setTimeout(() => api.refresh(), 0); } });
       const out = [h('div', { class: 'edgeart' }, h('span', { html: B.edgeSvg(w, 300, 178, { nums: true, pad: 30, th: 6, tick: 7, front: w.kind === 'house', things: true }) }),
         h('div', { class: 'edgekey', html: '<i class="k1"></i>Parapet <i class="k2"></i>Railing <i class="k3"></i>Section <i class="k4"></i>None' }))];
@@ -431,6 +439,10 @@
           chip('Parapet', kd === 'par', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = null; par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); if (par.hs[i] === 0) par.hs[i] = null; if (!(par.h > 0)) par.h = low ? 200 : A.S.parapetH; }), 'par'),
           chip('Railing', kd === 'rail', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = 'rail'; }), 'rail'),
           chip('None', kd === 'none', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = null; par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); par.hs[i] = 0; }), 'none')));
+        // 6.14: a wall with a chajja: its parapet or railing on the wall, or on the chajja's edge
+        if (kd !== 'none' && hasCh(i)) out.push(h('div', { class: 'chips', data: { stands: i } }, h('span', { class: 'chipl', text: 'Stands on' }),
+          chip('The wall', !peAt(i), () => setPe(i, false), 'onwall'),
+          chip('The chajja edge', peAt(i), () => setPe(i, true), 'onedge')));
       }
       const kv = (k, v, fn, key) => h('button', { class: 'kv', data: key ? { kv: key } : {}, onclick: fn }, h('span', { class: 'k', text: k }), h('span', { class: 'vv', text: v }));
       if (E && E.some((e) => !e.rail && e.wall > 0)) {
@@ -819,7 +831,7 @@
   /* length (edge 1) or width (edge 2) of a rectangle; both walls that way get the number */
   function typeSide(w, i, title) {
     const pts = G.ccw(w.b.pts), e = G.edge(pts, i);
-    pad({ title: (title || (i === 0 ? 'Length' : 'Width')) + ' of the ' + w.label.toLowerCase(), sub: i === 0 ? 'Along wall 1 (and wall 3).' : 'Along wall 2 (and wall 4).', value: Math.round(e.len), min: 50, max: 300000, onDone: (v) => setBlock(w.id, (x, p) => {
+    pad({ title: (title || (w.ins ? (i === 0 ? 'Inside length' : 'Inside width') : i === 0 ? 'Length' : 'Width')) + ' of the ' + w.label.toLowerCase(), sub: (w.ins ? 'Inside the parapet, from wall to wall. ' : '') + (i === 0 ? 'Along wall 1 (and wall 3).' : 'Along wall 2 (and wall 4).'), value: Math.round(e.len), min: 50, max: 300000, onDone: (v) => setBlock(w.id, (x, p) => {
       const old = x.pts.map((q) => q.slice());
       x.pts = PL.edgeLenPts(x.pts, i, v);
       x.m = Object.assign({}, x.m, { ['e' + i]: 1, ['e' + (i + 2)]: 1 });
@@ -967,7 +979,7 @@
         h('div', { class: 'g' },
           h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Chajja projection', sub: 'Measured from the outer face of the wall.', value: c.out || 600, min: 50, max: 3000, presets: [300, 450, 600, 900].map((x) => ({ label: U.mm(x), value: x })), onDone: (x) => set((ch) => { ch.out = x; }) }) }, h('span', { class: 'k', text: 'Projection' }), h('span', { class: 'vv', text: c.out > 0 ? U.mm(c.out) + ' mm' : 'None' })),
           h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Chajja thickness', value: c.t || 100, min: 30, max: 600, onDone: (x) => set((ch) => { ch.t = x; }) }) }, h('span', { class: 'k', text: 'Thickness' }), h('span', { class: 'vv', text: U.mm(c.t || 100) + ' mm' })),
-          h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Drop below the top of the ' + label, sub: '0 if the chajja is level with the roof slab.', value: c.down || 0, min: 0, max: 20000, onDone: (x) => set((ch) => { ch.down = x; }) }) }, h('span', { class: 'k', text: 'Drop below roof level' }), h('span', { class: 'vv', text: U.mm(c.down || 0) + ' mm' }))),
+          h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Drop below the top of the ' + label, sub: '0 if the chajja is level with the roof slab.', value: c.down || 0, min: 0, max: 20000, onDone: (x) => set((ch) => { ch.down = x; if (x > 0) delete ch.pe; }) }) }, h('span', { class: 'k', text: 'Drop below roof level' }), h('span', { class: 'vv', text: U.mm(c.down || 0) + ' mm' }))),
         h('div', { class: 'lbl', text: 'Walls' }),
         h('div', { class: 'chips' }, [h('button', { class: 'chip' + (c.out > 0 && !Array.isArray(c.es) ? ' on' : ''), text: 'All walls', onclick: () => { set((ch) => { delete ch.es; }); api.refresh(); } })].concat(
           w.poly.map((_, i) => h('button', { class: 'chip' + (has(i) && Array.isArray(c.es) ? ' on' : ''), text: 'Wall ' + (i + 1), onclick: () => { set((ch) => { const es = Array.isArray(ch.es) && ch.es.length === n ? ch.es.slice() : new Array(n).fill(false); es[i] = !es[i]; ch.es = es; if (!es.some(Boolean)) ch.out = 0; }); api.refresh(); } })))),

@@ -139,6 +139,13 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   from the side the panels face, turned about 35° to the side that shows more of the house front, about
   45° down (the document's pictures about 50°). A building, tree or tower in the line of sight moves it to
   the next angle, then higher. The roof with a storey of wall and the panels fill the screen (`CAM.frame`).
+- **Tables named by panels** (6.14; Bharat, 11 Dec: "Instead of ... 3k.w table we should name it like Panel numbers like
+  6 Panel table or 8 or 10 or 12 panels"): `K.setName(key)` from the key's rows × columns: **6-panel table (2 × 3)**,
+  **8-panel table (2 × 4)**, **10-panel table (2 × 5)**, the 4-panel table (2 × 2) on trial; sets joined: **12-panel table
+  (two 6-panel sets joined)**, "16-panel table (6-panel and 10-panel sets joined)". The table's card head ("6-panel table
+  (2 × 3) · Fits"), its Structure set chooser ("6-panel" over "2 × 3"; places only when a panel width gives another
+  number), Join two sets, Sets ("8-panel + 6-panel"), Fit check, the Solar tiles ("6-panel table · 6 panels"), the PDF,
+  the report and How to use. The system keeps its size in kW, and a set its `kw` for the engine.
 
 ### Moving round the 3D view (5.0; polished in 6.3, `camera.js`)
 - One finger slides the view (the point under it stays under it); a quick flick glides on for a moment,
@@ -211,6 +218,15 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   reads grey; the texture runs along each member (`mergeUV`). The design PDF's colours by part (`opts.code`) are drawn on
   the same shapes. Only the drawing changed: the engine's members (`K.members`) and the fit are as before (open point
   168). The steel view (the button with the frame, `&steel=1`) shows it under see-through panels.
+- **6.14: the steel plain again** (Bharat, 11 Dec: "go back to the previous structure simulation ... how the structure
+  will look according to ask pdfs simulate it like that"): `kitSteel` draws each member as 6.12 did, a box for the
+  columns, the plates and the civil blocks and a plain bar for the rafters, purlins and bracing, at the true size of
+  each part, laid out as ASK's drawings by `K.members` (two columns a frame on base plates, the rafter with its 600 past
+  the front column, four purlin lines, the side bracing in each frame, the rear bracing between the back columns). Each
+  part keeps its own coating (`coatMat`: a galvalume purlin looks galvalume, ZAM rear bracing darker); the design PDF
+  keeps its colours by part. The true sections, the bolts, the anchor nuts and the clamps of 6.13.0 are no longer
+  drawn. **Each purlin line is one length** (`K.members`: one member a line, its `pieces` kept): where its pieces meet
+  shows in the parts list and the bolts only.
 
 ### Sun
 - Day and time slider with play, shadows in the 3D view, sun score colours per panel, the shade zone.

@@ -84,10 +84,10 @@
       // that purlin before it is installed, so the set is offered only once App settings say so (Panels and
       // structure, 2 kW set). alone: the app picks it by itself only for a system it carries whole, and it
       // is never joined (two of them joined are the 4 kW set).
-      '2x2': { label: '2 kW', kw: 2, J: [2320], K: 75, purlin: [2470], rear: 2575, ask: true, alone: true },
-      '2x3': { label: '3 kW', kw: 3, J: [2180], K: 725, purlin: [3630], rear: 2440, derived: true },
-      '2x4': { label: '4 kW', kw: 4, J: [2320, 2320], K: 75, purlin: [2470, 2470], rear: 2575 },
-      '2x5': { label: '5 kW', kw: 5, J: [2250, 2250], K: 725, purlin: [3050, 3050], rear: 2500 },
+      '2x2': { label: '4-panel', kw: 2, J: [2320], K: 75, purlin: [2470], rear: 2575, ask: true, alone: true },
+      '2x3': { label: '6-panel', kw: 3, J: [2180], K: 725, purlin: [3630], rear: 2440, derived: true },
+      '2x4': { label: '8-panel', kw: 4, J: [2320, 2320], K: 75, purlin: [2470, 2470], rear: 2575, joint: 'lap' },
+      '2x5': { label: '10-panel', kw: 5, J: [2250, 2250], K: 725, purlin: [3050, 3050], rear: 2500, joint: 'lap' },
     },
     sets: {
       hdg: { label: 'Hot dip', sizes: ['2x3', '2x4', '2x5'], column: 'C 150×60×15×2 hot dip', rafter: 'C 75×40×15×2 hot dip', side: 'hot dip', rear: 'C 75×40×15×1.6 ZAM', purlin: 'hat 70, galvalume 0.9' },
@@ -104,7 +104,22 @@
      the end column of a set. Where that comes to nothing (the 4 kW set, lead 75) the two sets share a
      frame. Only sets whose two ends match are joined, so the table stays even about its middle. */
   const partsOf = (key) => String(key || '').split('+');
-  const kwOf = (z) => (z && (z.kw || parseFloat(z.label))) || 0;
+  const kwOf = (z) => (z && (z.kw || (/kW\s*$/.test(z.label || '') ? parseFloat(z.label) : 0))) || 0;
+  /* 6.14 (Bharat, 11 Dec): a table is named by the panels it carries, not by kW. A set's key is its rows x columns
+     of panels: "6-panel table (2 × 3)"; sets joined by their purlins: "12-panel table (two 6-panel sets joined)".
+     The system keeps its kW. */
+  const panelsOfKey = (key) => partsOf(key).reduce((a, k) => { const m = /^(\d+)x(\d+)$/.exec(k); return a + (m ? +m[1] * +m[2] : 0); }, 0);
+  const COUNT = ['', 'one', 'two', 'three', 'four'];
+  function setName(key, o) {
+    const ks = partsOf(key), n = panelsOfKey(key);
+    if (!n) return String(key || '');
+    const short = n + '-panel';
+    if (o && o.short) return short;
+    if (ks.length < 2) { const m = /^(\d+)x(\d+)$/.exec(ks[0]); return short + ' table (' + m[1] + ' × ' + m[2] + ')'; }
+    const each = ks.map(panelsOfKey), same = each.every((v) => v === each[0]);
+    const list = (a) => (a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+    return short + ' table (' + (same ? COUNT[ks.length] + ' ' + each[0] + '-panel sets' : list(each.map((v) => v + '-panel')) + ' sets') + ' joined)';
+  }
   /* The sets a steel (hot dip, ZAM) is sold in: the kit's own list, and any set this app gives that steel
      which a kit saved earlier does not list. 6.6.2 (Bharat, 9 Dec: "where is the 4k.w set in the table
      section only 3 and 5"): until then the ZAM kit had the 3 and 5 kW sets only, and a plan keeps the kit
@@ -118,7 +133,11 @@
     const more = std.filter((k) => kit.sizes[k] && !kit.sizes[k].ask && !own.includes(k));
     return more.length ? own.concat(more).sort((x, y) => kwOf(kit.sizes[x]) - kwOf(kit.sizes[y])) : own;
   }
-  const lineOfSet = (kit, z) => sum(z.purlin) - (z.purlin.length - 1) * kit.lap;
+  /* 6.14 (Bharat, 11 Dec): how the pieces of a purlin line meet: 'one' (one piece), 'lap' (lapped over a frame and
+     bolted, as ASK's 8 and 10-panel sets: kit.lap), 'splice' (end to end, a splice plate bolted over the joint) */
+  const JOINTS = { one: 'One piece', lap: 'Lapped over a frame', splice: 'Spliced, end to end' };
+  const jointOf = (z) => (z && JOINTS[z.joint] ? z.joint : z && z.purlin && z.purlin.length > 1 ? 'lap' : 'one');
+  const lineOfSet = (kit, z) => (z.line != null ? z.line : sum(z.purlin) - (jointOf(z) === 'lap' ? (z.purlin.length - 1) * kit.lap : 0));
   const leadOf = (kit, z) => (lineOfSet(kit, z) - sum(z.J)) / 2;
   function sizeOf(kit, key) {
     const one = kit.sizes[key];
@@ -133,7 +152,9 @@
       z.J.forEach((j, b) => { J.push(j); bays.push({ rear: z.rear, at: b, of: z.J.length }); });
       purlin.push(...z.purlin);
     });
-    return { label: zs.map((z) => z.label || '').join(' + '), kw: zs.reduce((a, z) => a + kwOf(z), 0), J, purlin, rear: zs[0].rear, bays, joined: keys };
+    // the line: each set's own (its pieces lapped or spliced), the sets lapped kit.lap at each joint between them
+    const line = zs.reduce((a, z) => a + lineOfSet(kit, z), 0) - (zs.length - 1) * kit.lap;
+    return { label: setName(key, { short: true }), kw: zs.reduce((a, z) => a + kwOf(z), 0), J, purlin, rear: zs[0].rear, bays, joined: keys, line };
   }
   /* the bays of a set, one between each two frames: { rear (length of its rear bracing, 0: none), at, of } */
   const baysOf = (z) => z.bays || z.J.map((j, b) => ({ rear: z.rear, at: b, of: z.J.length }));
@@ -186,7 +207,7 @@
     // the rear bracing of a bay falls from one column to the next: the biggest fall of the table
     const rise = Math.max(0, ...baysOf(z).map((b, i) => (b.rear ? Math.sqrt(Math.max(0, (b.rear - 2 * (kit.rearHole || 0)) ** 2 - z.J[i] * z.J[i])) : 0)));
     const g = {
-      key, label: z.label, joined: z.joined || null, Js: z.J.slice(), kit, civil: cv, panel: P, th, tilt: th, tiltDeg: (th * 180) / Math.PI, cos: c, sin: s, foot: ft, lift,
+      key, label: setName(key, { short: true }), joined: z.joined || null, Js: z.J.slice(), kit, civil: cv, panel: P, th, tilt: th, tiltDeg: (th * 180) / Math.PI, cos: c, sin: s, foot: ft, lift,
       rows: 2, cols, count: 2 * cols, glassW, line, span, frames, us,
       Ls: hi - lo, Dv: xh - xl, rowGap, lo, hi,
       vF: -xm, vB: f.A - xm,
@@ -228,16 +249,12 @@
         add('side', [u, g.vB, g.colTopB - f.side.colDown], [u, q[0], q[1]], 32, 32, 'side', { frame: i });
       }
     });
-    // hat purlins: four lines, one or more pieces each, lapped
+    // purlins: four lines, each drawn as one length (6.14, Bharat, 11 Dec): its pieces and how they meet are in the
+    // parts list and the bolts, not in the 3D
     const z = sizeOf(kit, g.key);
     for (let k = 0; k < f.E.length; k++) {
       const p = g.at(f.E[k], f.hat.h / 2);
-      let u0 = -g.line / 2;
-      z.purlin.forEach((len, j) => {
-        const lift = j % 2 ? 6 : 0;   // the second piece laps over the first
-        add('purlin', [u0, p[0], p[1] + lift], [u0 + len, p[0], p[1] + lift], f.hat.top + 2 * f.hat.flange, f.hat.h, 'purlin', { line: k, nominal: len });
-        u0 += len - kit.lap;
-      });
+      add('purlin', [-g.line / 2, p[0], p[1]], [g.line / 2, p[0], p[1]], f.hat.top + 2 * f.hat.flange, f.hat.h, 'purlin', { line: k, nominal: Math.round(g.line), pieces: z.purlin.slice() });
     }
     // rear bracing: between the back columns, high at one and low at the next; with three frames the
     // two meet high on the middle column
@@ -346,6 +363,6 @@
     return out;
   }
 
-  RP.kit = { PANELS, LOOKS, lookOf, KIT, CIVIL, ADJUST, adjust, groups, panelById, lineOf, across, slots, geom, members, bom, bomSum, mixes, options, sizeOf, partsOf, baysOf, joinKey, kwOf, setSizes };
+  RP.kit = { PANELS, LOOKS, lookOf, KIT, CIVIL, ADJUST, adjust, groups, panelById, lineOf, across, slots, geom, members, bom, bomSum, mixes, options, sizeOf, partsOf, baysOf, joinKey, kwOf, setSizes, setName, panelsOfKey, JOINTS, jointOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.kit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

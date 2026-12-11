@@ -162,7 +162,7 @@ async function panels(T) {
   ok('one table of the kit, the 5 kW one with a place left empty', tb.length === 1 && tb[0].size === '2x5', tb.map((t) => t.size));
   await tap(...(await scr(tb[0].cx, tb[0].cy, tb[0].base + tb[0].back)));
   ok('a tap picks the table', ((await st()).sel || {}).kind === 'table', (await st()).sel);
-  await p.locator('.setpick button', { hasText: '6 places' }).click(); await wait(500);
+  await p.locator('.setpick button', { hasText: '6-panel' }).click(); await wait(500);
   s = await st();
   ok('another table size makes it placed by hand', s.solar === 'hand' && s.count === 6, [s.solar, s.count]);
   // the size asked again: placed again, by the app (the bug of build 11)
@@ -273,14 +273,14 @@ async function kit(T) {
   // the sets of a bigger system: the app's choice, then a combination picked by hand
   await p.locator('.tray .chip', { hasText: /^6 kW$/ }).click(); await T.idle(); await wait(500);
   tb = (await T.tables()).filter((t) => t.ours);
-  ok('6 kW of 580 W: 11 panels on two 3 kW sets joined into one table', tb.length === 1 && tb[0].size === '2x3+2x3' && tb[0].count === 11 && tb[0].ok, tb.map((t) => [t.size, t.count, t.ok, t.why]));
+  ok('6 kW of 580 W: 11 panels on a 12-panel table, two 6-panel sets joined', tb.length === 1 && tb[0].size === '2x3+2x3' && tb[0].count === 11 && tb[0].ok, tb.map((t) => [t.size, t.count, t.ok, t.why]));
   await p.evaluate(() => RP.app.select({ kind: 'table', id: RP.app.state.res.ours[0].id })); await wait(400);
-  ok('the card of a joined table names its sets', /2 × 3 kW joined/.test(await p.locator('.selhead').innerText()) && /2 × 3 kW joined/.test(await p.locator('.cd .lk').innerText()), await p.locator('.selhead').innerText());
+  ok('the card of a joined table names it by its panels and its sets (6.14)', /12-panel table \(two 6-panel sets joined\)/.test(await p.locator('.selhead').innerText()) && /12-panel \(two 6-panel sets joined\)/.test(await p.locator('.cd .lk').innerText()), await p.locator('.selhead').innerText());
   await p.evaluate(() => RP.app.select(null)); await wait(300);
   await cell('Sets').click(); await wait(400);
-  await p.locator('.sheet .kv', { hasText: '4 kW + 3 kW' }).click(); await T.idle(); await wait(600);
+  await p.locator('.sheet .kv', { hasText: '8-panel + 6-panel' }).click(); await T.idle(); await wait(600);
   tb = (await T.tables()).filter((t) => t.ours);
-  ok('picked as a 4 kW and a 3 kW set: 8 and 3 panels', tb.map((t) => t.size + ':' + t.count).sort().join() === '2x3:3,2x4:8' && tb.every((t) => t.ok), tb.map((t) => [t.size, t.count, t.ok, t.why]));
+  ok('picked as an 8-panel and a 6-panel table: 8 and 3 panels', tb.map((t) => t.size + ':' + t.count).sort().join() === '2x3:3,2x4:8' && tb.every((t) => t.ok), tb.map((t) => [t.size, t.count, t.ok, t.why]));
   await p.locator('.tray .chip', { hasText: /^3 kW$/ }).click(); await T.idle(); await wait(500);
   ok('a new system size goes back to Automatic', (await p.evaluate(() => !RP.app.state.plan.solar.sets)) && (await T.tables()).filter((t) => t.ours).length === 1);
   // existing panels: columns and rows by plus and minus, no structure asked
@@ -367,8 +367,8 @@ async function kit(T) {
   await p.locator('.cb.gray').first().click(); await wait(300);
   ok('leaving Draw changes nothing', (await st()).mode == null && (await p.evaluate((id) => RP.app.block(id).b.pts.length, ids.mumty)) === 4);
   // the settings of the kit and the panels open
-  // 6.13.0: the kit numbers are a structure type's frame (App settings, Structures)
-  await p.evaluate(() => RP.structui.frame('ask-150-hdg')); await wait(500);
+  // 6.13.0: the kit numbers are a structure type's frame (App settings, Structures); 6.14: on the type's page
+  await p.evaluate(() => RP.structui.type('ask-150-hdg')); await wait(500);
   ok('the kit numbers are in Settings', /2,732 mm/.test(await p.locator('.sheet').last().textContent()));
   await p.locator('.sheet .cb').last().click(); await wait(300);
   await p.evaluate(() => RP.kitui.panels()); await wait(500);
@@ -386,13 +386,13 @@ async function more(T) {
   // 6.6: under On site, Measuring around the house; then the five examples
   // 6.9: nine worked examples, in three levels
   ok('the guide lists nine worked examples in three levels and Measuring around the house', (await p.locator('.sheet .kv:not([data-guide])').count()) === 9 && (await p.locator('.sheet .gd-level').count()) === 3 && (await p.locator('.sheet .kv[data-guide="measure"]').count()) === 1);
-  await p.locator('.sheet .kv', { hasText: 'two 3 kW sets joined' }).click(); await wait(800);
+  await p.locator('.sheet .kv', { hasText: '6 kW: a 12-panel table' }).click(); await wait(800);
   const fig = await p.evaluate(() => { const i = document.querySelector('.gd-fig'); return i ? [i.naturalWidth, i.naturalHeight, i.complete] : null; });
   ok('an example shows the sketch from the site and its steps', fig && fig[0] === 760 && fig[1] > 400 && (await p.locator('.gd-steps li').count()) >= 5, fig);
   await p.locator('.sheet .bt', { hasText: 'Open this example' }).click();
   await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy && RP.app.state.res.ours.length > 0, null, { timeout: 30000 }); await wait(600);
   let tb = (await T.tables()).filter((t) => t.ours);
-  ok('the 6 kW example opens with two 3 kW sets joined, 11 panels of 580 W', tb.length === 1 && tb[0].size === '2x3+2x3' && tb[0].count === 11 && tb[0].ok, tb.map((t) => [t.size, t.count, t.ok, t.why]));
+  ok('the 6 kW example opens with a 12-panel table, 11 panels of 580 W', tb.length === 1 && tb[0].size === '2x3+2x3' && tb[0].count === 11 && tb[0].ok, tb.map((t) => [t.size, t.count, t.ok, t.why]));
   const sk = await p.evaluate(() => RP.app.state.plan.tables.filter((t) => t.ours !== false).map((t) => t.skip));
   ok('its one empty place is in the middle of the front row of a set', JSON.stringify(sk) === '[[1]]', sk);
   // Settings, Placing the panels: the empty place in the back row instead; the panels are placed again by themselves
@@ -669,7 +669,7 @@ async function build65(T) {
   await calm();
   const lbl = await p.evaluate(() => [...document.querySelectorAll('#tray .tlbl')].map((x) => x.textContent));
   let tiles = await p.evaluate(() => [...document.querySelectorAll('#tray .tiles.sys:not(.la) .tile')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
-  ok('Solar: the system\'s tables right under its numbers, then Add table', lbl[0] === 'This system: 1 table · auto layout' && tiles.length === 2 && tiles[0] === 'Table 1 3 kW set · 6 panels' && /^Add table/.test(tiles[1]), [lbl, tiles]);
+  ok('Solar: the system\'s tables right under its numbers, then Add table', lbl[0] === 'This system: 1 table · auto layout' && tiles.length === 2 && tiles[0] === 'Table 1 6-panel table · 6 panels' && /^Add table/.test(tiles[1]), [lbl, tiles]);
   // Add table: in free space on the roof, never on Table 1
   await p.locator('#tray .tile.add').click(); await wait(500); await calm();
   let tb = (await T.tables()).filter((t) => t.ours);
@@ -790,13 +790,13 @@ async function build66(T) {
   await calm();
   await p.waitForFunction(() => !!RP.app.yearNow(), null, { timeout: 60000 }); await wait(500);
   const row = await p.locator('#tray .kv[data-year]').innerText();
-  // (6.13.0: the civil block of new plans 240 × 200, his 22:40; the auto layout puts the table 270 mm further east, and
-  // the neighbour's shadow reaches one panel for 10 minutes on winter mornings: the numbers below are of that layout)
-  ok('Sun: Annual shade analysis, its statement on the row', /^Annual shade analysis\s+Shade between 9 am and 3 pm for about 5 months a year$/.test(row.trim()), row);
-  ok('21 December finds the neighbour on one panel only; the tower is found by the year alone', await p.evaluate(() => RP.app.state.res.shade.decPanels === 1));
+  // (6.14: the roof measured inside the parapet, 300 wider and longer inside than before: the auto layout keeps the
+  // table out of the neighbour's winter morning shadow; the numbers below are of that layout)
+  ok('Sun: Annual shade analysis, its statement on the row', /^Annual shade analysis\s+Shade between 9 am and 3 pm for about 3\.5 months a year$/.test(row.trim()), row);
+  ok('21 December finds no panel in shade; the tower is found by the year alone', await p.evaluate(() => RP.app.state.res.shade.decPanels === 0));
   await p.locator('#tray .kv[data-year]').click(); await wait(900);
   const sh = await p.evaluate(() => ({ st: (document.querySelector('.sheet.in .yr-st') || {}).innerText, cv: !!document.querySelector('.sheet.in canvas.yr-chart'), rows: [...document.querySelectorAll('.sheet.in .kv[data-obj]')].map((x) => x.innerText.replace(/\n/g, ' / ')) }));
-  ok('its sheet: the statement, the chart, the tower with its periods, hours, panels and longest a day', /Shade between 9 am and 3 pm for about 5 months a year/.test(sh.st) && /21 Dec to 2 Apr, 10 Sep to 31 Oct/.test(sh.st) && sh.cv && /^Mobile tower \/ 10 Feb to 2 Apr, 10 Sep to 31 Oct · 10:50 am to 12:50 pm \/ 9 of 9 panels · 1 h 30 min$/.test(sh.rows[0]) && /^Neighbour 1 \/ 21 Dec to 26 Feb · 9 am to 9:10 am \/ 1 of 9 panels · 10 min$/.test(sh.rows[1]), sh);
+  ok('its sheet: the statement, the chart, the tower with its periods, hours, panels and longest a day', /Shade between 9 am and 3 pm for about 3\.5 months a year/.test(sh.st) && /12 Feb to 4 Apr, 8 Sep to 29 Oct/.test(sh.st) && sh.cv && /^Mobile tower \/ 12 Feb to 4 Apr, 8 Sep to 29 Oct · 10:50 am to 12:40 pm \/ 9 of 9 panels · 1 h 30 min$/.test(sh.rows[0]) && /^Lightning arrester \/ Thin shadow line · All year · 12:50 pm to 3 pm \/ 1 of 9 panels · 2 h 20 min$/.test(sh.rows[1]), sh);
   await p.locator('.sheet.in .kv[data-obj]').first().click(); await wait(900); await calm();
   const v = await p.evaluate(() => ({ day: RP.app.state.plan.view.day, time: RP.app.state.plan.view.time, chip: (document.querySelector('#tray .row .chip.on') || {}).textContent }));
   ok('a tap on the tower: the Sun tab on its worst day and hour, a chip for that day', /^(2|3|4|9|10)-\d+$/.test(v.day) && v.time >= 10.8 && v.time <= 12.7 && /^\d+ (Feb|Mar|Apr|Sep|Oct)$/.test(v.chip || ''), v);
@@ -820,7 +820,7 @@ async function build66(T) {
   ok('App settings, Design PDF and video, Annual shade analysis, Not shown: 11 pages, no analysis page', off.S === false && off.titles.length === 11 && !off.titles.includes('Annual shade analysis') && off.months, off);
   await p.evaluate(() => { RP.app.S.pdfYear = true; RP.app.saveSettings(); RoofApp.back(); }); await wait(400);
   const msg = await p.evaluate(() => RP.report.message(RP.app.state.plan, RP.app.S, RP.app.state.res, RP.app.yearNow()));
-  ok('the message for the customer says the shade over the year', /\n• Some shade 9 am to 3 pm, about 5 months a year\n/.test(msg), msg);
+  ok('the message for the customer says the shade over the year', /\n• Some shade 9 am to 3 pm, about 3\.5 months a year\n/.test(msg), msg);
   // How to use: measuring around the house
   await p.evaluate(() => RP.guide.open()); await wait(500);
   await p.locator('.sheet.in .kv[data-guide=measure]').click(); await wait(800);
@@ -844,11 +844,11 @@ async function build66(T) {
   await p.locator('.tool .top .x').click(); await wait(400);
   // the 2 kW set: offered only when App settings say so
   // 6.13.0: the 2 kW set is a set of the type, with its own switch (Structures, ASK 150 Hot dip, Sets, 2 kW)
-  ok('the 2 kW set is not offered by default', !(await p.evaluate(() => RP.kitui.twoOffered())));
+  ok('the 4-panel table is not offered by default', !(await p.evaluate(() => RP.kitui.twoOffered())));
   await p.evaluate(() => RP.structui.set('ask-150-hdg', '2x2')); await wait(600);
   await p.locator('.sheet.in [data-sw="offered"]').click(); await wait(600);
   const two = await p.evaluate(() => { const q = RP.plan.newPlan(RP.app.S, { l: 9000, w: 12000, floors: 2, faces: 180 }); return { on: RP.kitui.twoOffered(), sizes: RP.solar.sizesOf(q), sw: !!document.querySelector('.sheet.in [data-sw="offered"] .sx-sw.on') }; });
-  ok('App settings, Structures, the 2 kW set, Offered in plans: new plans have it', two.on && two.sizes[0] === '2x2' && two.sw, two);
+  ok('App settings, Structures, the 4-panel table, Offered in plans: new plans have it', two.on && two.sizes[0] === '2x2' && two.sw, two);
   await p.locator('.sheet.in [data-sw="offered"]').click(); await wait(500);
   ok('and Not offered again', !(await p.evaluate(() => RP.kitui.twoOffered())));
   await p.evaluate(() => { while (document.querySelector('.sheet.in')) RoofApp.back(); });
@@ -882,7 +882,7 @@ async function build662(T) {
   ok("the plan's own kit is not changed for it", await p.evaluate(() => RP.app.state.plan.solar.kit.sets.zam.sizes.join() === '2x3,2x5'));
   await p.locator('#tray .tile', { hasText: 'Table 1' }).first().click(); await wait(800);
   const card = await p.evaluate(() => ({ sets: [...document.querySelectorAll('#tray .setpick button')].map((b) => b.innerText.replace(/\s+/g, ' ').trim() + (b.classList.contains('on') ? ' *' : '')), pan: (document.querySelector('#tray [data-panels]') || {}).innerText, map: [...document.querySelectorAll('#tray [data-panels] .pmap i')].map((i) => (i.classList.contains('on') ? 1 : 0)).join(''), chip: !!document.querySelector('#tray [data-act="panels"]'), wide: (() => { const c = document.querySelector('#tray [data-panels]'), t = document.getElementById('tray'); return c ? Math.round(c.getBoundingClientRect().width) >= Math.round(t.getBoundingClientRect().width) - 26 : false; })(), seen: (() => { const c = document.querySelector('#tray [data-panels]'), t = document.getElementById('tray'); return c ? c.getBoundingClientRect().bottom <= t.getBoundingClientRect().bottom + 1 : false; })() }));
-  ok("the table's card: Structure set has 3, 4 and 5 kW", card.sets.join(' | ') === '3 kW 6 places | 4 kW 8 places * | 5 kW 10 places', card.sets);
+  ok("the table's card: Structure set has the 6, 8 and 10-panel tables (6.14)", card.sets.join(' | ') === '6-panel 2 × 3 | 8-panel 2 × 4 * | 10-panel 2 × 5', card.sets);
   ok('the Panels cell says Add or remove panels, across the card, in sight without a scroll', /Panels\s+Add or remove panels ›\s+7 on 8 places/.test(card.pan || '') && card.wide && card.seen, card);
   ok('the places drawn small: 8 places, 7 with a panel', card.map.length === 8 && card.map.replace(/0/g, '').length === 7, card.map);
   ok('Add or remove panels is among the actions of the card too', card.chip);
@@ -907,7 +907,7 @@ async function build662(T) {
   // Solar, Structure names the sets of the steel
   await p.locator('#tray .cd', { has: p.locator('small', { hasText: /^Structure/ }) }).first().click(); await wait(800);
   const sets = await p.locator('.sheet.in [data-sets]').first().innerText().catch(() => '');
-  ok('Solar, Structure: the sets of the steel are named', /^Sets: 3 kW, 4 kW, 5 kW\. Columns C 160/.test(sets), sets);
+  ok('Solar, Structure: the tables of the steel are named by panels', /^Tables: 6-panel table \(2 × 3\), 8-panel table \(2 × 4\), 10-panel table \(2 × 5\)\. Columns C 160/.test(sets), sets);
 }
 
 /* 6.8: the Electrical layout, laid by hand: switched on in the plan's menu, a tab of its own, the parts placed by a
@@ -1149,7 +1149,7 @@ async function build631(T) {
   ok('Back from its number pad comes back to the Roof edge sheet too', (await sheets()).join() === 'Roof edge, house', await sheets());
   await p.evaluate(() => RoofApp.back()); await wait(400);
   const s2 = await st();
-  ok('and Back from the sheet comes back to the house card, still picked', !(await sheets()).length && s2.sel && s2.sel.id === house && await p.evaluate(() => /Length/.test(document.getElementById('tray').textContent)), [await sheets(), s2.sel]);
+  ok('and Back from the sheet comes back to the house card, still picked', !(await sheets()).length && s2.sel && s2.sel.id === house && await p.evaluate(() => /Inside length/.test(document.getElementById('tray').textContent)), [await sheets(), s2.sel]);
   await T.cell('Chajja').click(); await wait(500);
   await p.locator('.sheet.in .kv', { hasText: 'Projection' }).first().click(); await wait(500);
   await T.press(['4', '5', '0']); await wait(300);
@@ -1403,7 +1403,7 @@ async function build611(T) {
   // the house card: the outline and the roof edge first, the sizes after
   await pick(ids.house);
   let r = await rows();
-  ok('the house card: Outline, then Roof edge, then Length and Width', r[0] === 'outline' && r[1] === 'edge' && r[2] === 'Length' && r[3] === 'Width', r);
+  ok('the house card: Outline, then Roof edge, then the inside length and width (6.14)', r[0] === 'outline' && r[1] === 'edge' && r[2] === 'Inside length' && r[3] === 'Inside width', r);
   ok('Edit corners and Redraw outline in sight, not in the action row', await p.locator('.cd[data-row="outline"] [data-pick="corners"]').count() === 1 && await p.locator('.cd[data-row="outline"] [data-pick="redraw"]').count() === 1 && await p.locator('.acts2 .chip', { hasText: 'Redraw' }).count() === 0);
   ok('the house card has Roof finish', await p.locator('.cards .cd', { hasText: 'Roof finish' }).count() === 1);
   // 6.14: the house, locked in place, has no dots or arrow to catch a stray finger; its walls are numbered on the view
@@ -1678,79 +1678,69 @@ async function build613(T) {
   const shut = async () => { for (let i = 0; i < 8 && await p.evaluate(() => RP.ui.sheetOpen()); i++) { await p.evaluate(() => RP.ui.back()); await wait(260); } };
   await T.open('demo=1&tab=solar'); await calm();
   await p.evaluate(() => RP.share.settings('equip')); await wait(800);
-  const L = await p.evaluate(() => ({ title: document.querySelector('.sheet.in .sheet-head h2').textContent, types: [...document.querySelectorAll('.sheet.in .sx-type')].map((x) => x.querySelector('b').textContent + ' | ' + [...x.querySelectorAll('.sx-pill')].map((q) => q.textContent).join(',')), sup: [...document.querySelectorAll('.sheet.in .lbl')].map((x) => x.textContent), pics: document.querySelectorAll('.sheet.in .sx-type img').length }));
-  ok('Structures (the old link to Panels and structure opens it): his two types under ASK Solar Structures, Ready, ASK 150 Hot dip the default', L.title === 'Structures' && L.types.join(' / ') === 'ASK 150 Hot dip | Ready,Default / ASK 160 ZAM | Ready' && L.sup.some((x) => /^ASK Solar Structures/.test(x)), L);
-  // the type's page, its parts; the purlin: a hat asks every size
+  const L = await p.evaluate(() => ({ title: document.querySelector('.sheet.in .sheet-head h2').textContent, types: [...document.querySelectorAll('.sheet.in .sx-type')].map((x) => x.querySelector('b').textContent + ' | ' + [...x.querySelectorAll('.sx-pill')].map((q) => q.textContent).join()), sets: [...document.querySelectorAll('.sheet.in .sx-type small')].map((x) => x.textContent) }));
+  ok('Structures (the old link to Panels and structure opens it): his two types, ASK 150 Hot dip the default, their tables by panels (6.14)', L.title === 'Structures' && L.types.join(' / ') === 'ASK 150 Hot dip | Default / ASK 160 ZAM | ' && L.sets.includes('Tables of 6, 8, 10 panels · 4-panel on trial') && L.sets.includes('Tables of 6, 8, 10 panels'), L);
+  // 6.14: the type's page, one page as the 6.12 kit: Frame, Steel, Tables, Other; no steps, no drawings, no checks page
   await p.locator('.sheet.in .sx-type', { hasText: 'ASK 150 Hot dip' }).click(); await wait(900);
-  const page = await p.evaluate(() => ({ secs: [...document.querySelectorAll('.sheet.in [data-sec] .t')].map((x) => x.textContent), pills: [...document.querySelectorAll('.sheet.in .sx-pills .sx-pill')].map((x) => x.textContent), frame: !!document.querySelector('.sheet.in .sx-art svg') }));
-  ok("a type's page: Basics, How it is built, Parts, Frame, Sets, Fixing and holes, Checks, Parts list and weight; its frame drawn", page.secs.join() === 'Basics,How it is built,Parts,Frame,Sets,Fixing and holes,Checks,Parts list and weight' && page.pills[0] === 'Ready' && page.frame, page);
-  await p.locator('.sheet.in [data-sec="parts"]').click(); await wait(700);
+  const page = await p.evaluate(() => ({ lbl: [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('.lbl > span:first-child')].map((x) => x.textContent), f: [...document.querySelectorAll('.sheet.in [data-f]')].map((x) => x.dataset.f), parts: [...document.querySelectorAll('.sheet.in [data-part]')].map((x) => x.dataset.part + ':' + x.querySelector('.vv').textContent + (x.classList.contains('warn') ? ' !' : '')), sets: [...document.querySelectorAll('.sheet.in [data-set]')].map((x) => x.querySelector('.k').firstChild.textContent + ' = ' + x.querySelector('.vv').textContent), arts: document.querySelectorAll('.sheet.in .sx-art').length, secs: document.querySelectorAll('.sheet.in [data-sec]').length, geo: (document.querySelector('.sheet.in [data-geo]') || {}).textContent }));
+  ok("a type's page: Frame, Steel, Tables, Other on one page", page.lbl.join() === 'Frame,Steel,Tables,Other' && !page.arts && !page.secs && /^With the \d+ W panel: tilt 12\.\d°/.test(page.geo || ''), page);
+  ok('its frame as on the 6.12 kit page: columns, spacing, rafter, the four purlin lines, the side bracing', ['colFront', 'colBack', 'A', 'rafter', 'D', 'seat', 'E0', 'E1', 'E2', 'E3', 'colDown', 'rafterBack'].every((k) => page.f.includes(k)), page.f);
+  ok('its steel, each part with its coating; the galvalume purlin marked as not on the PM Surya Ghar list', page.parts.join(' / ') === 'column:C 150×60×15×2 · Hot dip / rafter:C 75×40×15×2 · Hot dip / purlin:Hat 70×40×20×6×0.9 · Galvalume ! / side:L 32×32×3 · Hot dip / rear:C 75×40×15×1.6 · ZAM / plate:200 × 200 × 5 · Hot dip', page.parts);
+  ok('its tables named by panels, the 4-panel on trial and off', page.sets.join(' / ') === '4-panel table (2 × 2) = On trial, off / 6-panel table (2 × 3) = Offered / 8-panel table (2 × 4) = Offered / 10-panel table (2 × 5) = Offered', page.sets);
+  // a number of the frame typed on the page itself
+  await p.locator('.sheet.in [data-f="colFront"]').click(); await wait(500);
+  await T.press(['1', '7', '0', '0']); await wait(500);
+  ok('the front column typed on the page: 1,700', await p.evaluate(() => RP.types.byId(RP.app.S, 'ask-150-hdg').frame.colFront === 1700 && /1,700 mm/.test(document.querySelector('.sheet.in [data-f="colFront"] .vv').textContent)));
+  await p.evaluate(() => { RP.types.byId(RP.app.S, 'ask-150-hdg').frame.colFront = 1800; RP.app.saveSettings(); });
+  // a part: its code and sizes, no drawing; the purlin's coating says the PM Surya Ghar list
   await p.locator('.sheet.in [data-part="purlin"]').click(); await wait(900);
-  const hat = await p.evaluate(() => ({ letters: [...document.querySelectorAll('.sheet.in [data-letter]')].map((x) => x.dataset.letter), code: document.querySelector('.sheet.in .sx-code b').textContent, svg: !!document.querySelector('.sheet.in .sx-art svg path'), lip: (document.querySelector('.sheet.in [data-row="lip"] .vv') || {}).textContent, r: (document.querySelector('.sheet.in [data-row="r"] .vv') || {}).textContent }));
-  ok('the hat purlin asks every size: height, top, the foot of its sides, flange, lip, thickness; the lips turned up; the bend radius', hat.letters.join() === 'H,A,B,F,L,t' && hat.code === 'Hat 70×40×20×6×0.9' && hat.svg && hat.lip === 'Up' && hat.r === '1.5 mm', hat);
+  const hat = await p.evaluate(() => ({ letters: [...document.querySelectorAll('.sheet.in [data-letter]')].map((x) => x.dataset.letter), code: document.querySelector('.sheet.in .sx-code b').textContent, art: document.querySelectorAll('.sheet.in .sx-art, .sheet.in .sx-code img').length, coat: [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).find((t) => /^Coating/.test(t)) || '' }));
+  ok('the hat purlin: its sizes by letter, its code, no drawing; Galvalume, not on the PM Surya Ghar list', hat.letters.join() === 'H,A,B,F,L,t' && hat.code === 'Hat 70×40×20×6×0.9' && !hat.art && /PM Surya Ghar/.test(hat.coat) && /Galvalume/.test(hat.coat), hat);
   await p.locator('.sheet.in .sx-code').click(); await wait(600);
   await p.locator('.sheet.in .inp').last().fill('70HAT-40x20x06x0.6mm'); await p.locator('.sheet.in .bt', { hasText: 'Read the code' }).click(); await wait(900);
   let d = await p.evaluate(() => RP.types.byId(RP.app.S, 'ask-150-hdg').parts.purlin.d);
   ok('a code typed as the drawing prints it fills the sizes; the foot of the sides is kept', d.H === 70 && d.A === 40 && d.F === 20 && d.L === 6 && d.t === 0.6 && d.B === 56, d);
   await p.locator('.sheet.in [data-letter="t"]').click(); await wait(700);
-  const padArt = await p.evaluate(() => ({ art: !!document.querySelector('.sheet.in .kp-art svg'), green: !!document.querySelector('.sheet.in .kp-art rect[fill="#2E7D32"]') }));
   await T.press(['0', '.', '9']); await wait(500);
   d = await p.evaluate(() => RP.types.byId(RP.app.S, 'ask-150-hdg').parts.purlin.d);
-  ok('the number pad shows the section with the size being typed in green; 0.9 typed', padArt.art && padArt.green && d.t === 0.9, [padArt, d.t]);
-  // a lip longer than its flange: said by its letter, the type a Draft and not offered; put right, Ready again
+  ok('0.9 typed', d.t === 0.9, d.t);
+  // a lip longer than its flange: said on the type's page, which new plans then do not take; put right, used again
   await shut();
   await p.evaluate(() => RP.structui.part('ask-150-hdg', 'column')); await wait(800);
   await p.locator('.sheet.in [data-letter="C"]').click(); await wait(600);
   await T.press(['7', '0']); await wait(600);
+  await shut();
+  await p.evaluate(() => RP.structui.type('ask-150-hdg')); await wait(800);
   let st = await p.evaluate(() => ({ red: [...document.querySelectorAll('.sheet.in .nt.red')].map((x) => x.textContent), ready: RP.types.ready(RP.types.byId(RP.app.S, 'ask-150-hdg'), RP.app.S), def: RP.types.defaultType(RP.app.S).id }));
-  ok('a lip longer than its flange is said by its letter; the type is a Draft; new plans take a Ready type meanwhile', st.red.some((x) => /^C: A lip shorter than its flange/.test(x)) && !st.ready && st.def === 'ask-160-zam', st);
+  ok("a lip longer than its flange is said on the type's page; new plans take ASK 160 ZAM meanwhile", st.red.some((x) => /Every part has its sizes and coating/.test(x)) && !st.ready && st.def === 'ask-160-zam', st);
+  await shut();
+  await p.evaluate(() => RP.structui.part('ask-150-hdg', 'column')); await wait(800);
   await p.locator('.sheet.in [data-letter="C"]').click(); await wait(600);
   await T.press(['1', '5']); await wait(600);
-  ok('put right: Ready again', await p.evaluate(() => RP.types.ready(RP.types.byId(RP.app.S, 'ask-150-hdg'), RP.app.S) && RP.types.defaultType(RP.app.S).id === 'ask-150-hdg'));
-  // a new type by its seven steps: a copy of the default, its column 140 deep, named by itself
-  await shut();
-  await p.evaluate(() => RP.structui.list()); await wait(700);
-  await p.locator('.sheet.in [data-act="new"]').click(); await wait(900);
-  await p.locator('.sheet.in .kv', { hasText: 'Column depth' }).click(); await wait(500);
-  await T.press(['1', '4', '0']); await wait(500);
-  const made = await p.locator('.sheet.in .sx-code b').textContent();
-  ok('a new type, copied from the default, its column 140 deep: named ASK 140 Hot dip', made === 'ASK 140 Hot dip', made);
-  const seen = [];
-  // each Next waits for the next step's heading (How it is built draws a 3D piece on each tile: on a slow build machine
-  // that took more than a second)
-  // (while one step closes and the next comes in, the top sheet is the Structures list under them for a moment)
-  const top = () => p.evaluate(() => ([...document.querySelectorAll('.sheet.in .sheet-head h2')].pop() || {}).textContent);
-  const steps = ['How it is built', 'Parts', 'Frame', 'Sets', 'Fixing and holes', 'Checks', 'ASK 140 Hot dip'];
-  for (const want of steps) {
-    await p.locator('.sheet.in [data-next]').last().click();
-    await p.waitForFunction((w) => ([...document.querySelectorAll('.sheet.in .sheet-head h2')].pop() || {}).textContent === w, want, { timeout: 20000 }).catch(() => null);
-    await wait(400); seen.push(await top());
-  }
-  const nt = await p.evaluate(() => { const S = RP.app.S, t = RP.types.list(S).find((x) => RP.types.nameOf(x) === 'ASK 140 Hot dip'); return t ? { id: t.id, ready: RP.types.ready(t, S), D: t.parts.column.d.D } : null; });
-  ok('through How it is built, Parts, Frame, Sets, Fixing and holes, Checks: saved, Ready, its page open', seen.join() === 'How it is built,Parts,Frame,Sets,Fixing and holes,Checks,ASK 140 Hot dip' && nt && nt.ready && nt.D === 140, [seen, nt]);
-  // the 4 kW set from above, its purlin pieces and their holes
-  await shut();
-  await p.evaluate(() => RP.structui.set('ask-150-hdg', '2x4')); await wait(900);
-  const set4 = await p.evaluate(() => ({ arts: document.querySelectorAll('.sheet.in .sx-art svg').length, hint: [...document.querySelectorAll('.sheet.in .hint')].map((x) => x.textContent).join(' ') }));
+  ok('put right: used again', await p.evaluate(() => RP.types.ready(RP.types.byId(RP.app.S, 'ask-150-hdg'), RP.app.S) && RP.types.defaultType(RP.app.S).id === 'ask-150-hdg'));
+  // 6.14: a table: frames, bays, the purlin pieces and how they meet
   await shut();
   await p.evaluate(() => RP.structui.set('ask-150-hdg', '2x5')); await wait(900);
-  const set5 = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .hint')].map((x) => x.textContent).join(' '));
-  ok('the 4 kW lap carries panel holes on both sides of its frame; on the 5 kW none falls in it (worked out)', set4.arts === 2 && /Panels are bolted in the lap of the two pieces, on each side of the middle frame/.test(set4.hint) && /No panel is bolted in the lap/.test(set5), [set4, set5]);
-  // the holes of a piece as measured (his 22:40: "main measurements we gotta take from distributor"): typed from the
-  // end that laps, they take the place of the worked-out ones; where a panel is bolted with no hole there, said
-  await p.locator('.sheet.in [data-holes="3050"]').click(); await wait(600);
-  await p.locator('.sheet.in .inp').last().fill('25, 75, 125, 627, 682, 1786, 1841'); await p.locator('.sheet.in .bt', { hasText: 'Save the holes' }).click(); await wait(800);
-  const meas = await p.evaluate(() => ({ m: RP.types.byId(RP.app.S, 'ask-150-hdg').holes.measured, row: (document.querySelector('.sheet.in [data-holes="3050"] .vv') || {}).textContent, ck: RP.types.checks(RP.types.byId(RP.app.S, 'ask-150-hdg'), RP.app.S).find((c) => c.id === 'measured'), hint: [...document.querySelectorAll('.sheet.in .hint')].map((x) => x.textContent).join(' ') }));
-  ok('a piece\'s holes typed as measured: saved, and the panel bolts with no hole are said', meas.m && meas.m['3050'].join() === '25,75,125,627,682,1786,1841' && meas.row === 'Measured, 1 off' && meas.ck && meas.ck.state === 'warn' && /As measured: 2 panel bolts with no hole under them/.test(meas.hint), meas);
-  await p.locator('.sheet.in [data-holes="3050"]').click(); await wait(600);
-  await p.locator('.sheet.in .bt', { hasText: 'Use the worked-out holes' }).click(); await wait(600);
-  ok('and back to the worked-out holes', await p.evaluate(() => !RP.types.byId(RP.app.S, 'ask-150-hdg').holes.measured['3050']));
+  const t5 = await p.evaluate(() => ({ title: document.querySelector('.sheet.in .sheet-head h2').textContent, geo: document.querySelector('.sheet.in [data-geo]').textContent, joint: document.querySelector('.sheet.in [data-f="joint"] .vv').textContent, arts: document.querySelectorAll('.sheet.in .sx-art').length, holes: document.querySelectorAll('.sheet.in [data-holes]').length }));
+  ok("the 10-panel table: its purlin line, its two pieces lapped over a frame; no holes to type", t5.title === '10-panel table (2 × 5)' && /^Purlin line 5,950, 725 past each end frame\./.test(t5.geo) && t5.joint === 'Lapped over a frame' && !t5.arts && !t5.holes, t5);
+  await p.locator('.sheet.in [data-f="joint"]').click(); await wait(500);
+  await p.locator('.sheet.in .c', { hasText: 'Spliced, end to end' }).last().click(); await wait(700);
+  const sp = await p.evaluate(() => ({ j: RP.types.byId(RP.app.S, 'ask-150-hdg').sets['2x5'].joint, geo: document.querySelector('.sheet.in [data-geo]').textContent }));
+  ok('spliced: the pieces end to end, the purlin line 6,100', sp.j === 'splice' && /^Purlin line 6,100, 800 past each end frame\./.test(sp.geo), sp);
+  await p.evaluate(() => { RP.types.byId(RP.app.S, 'ask-150-hdg').sets['2x5'].joint = 'lap'; RP.app.saveSettings(); });
+  // a new type: a copy of one we have, its page opened
+  await shut();
+  await p.evaluate(() => RP.structui.list()); await wait(700);
+  await p.locator('.sheet.in [data-act="new"]').click(); await wait(700);
+  await p.locator('.sheet.in .c', { hasText: 'ASK 150 Hot dip' }).last().click(); await wait(1200);
+  const nt = await p.evaluate(() => { const S = RP.app.S, t = RP.types.list(S).find((x) => RP.types.nameOf(x) === 'ASK 150 Hot dip (copy)'); return t ? { id: t.id, ready: RP.types.ready(t, S), title: ([...document.querySelectorAll('.sheet.in .sheet-head h2')].pop() || {}).textContent } : null; });
+  ok('New structure type: a copy of ASK 150 Hot dip, its page open to change what differs', nt && nt.ready && nt.title === 'ASK 150 Hot dip (copy)', nt);
   // a plan picks a structure type: Solar, Structure lists the Ready types
   await shut();
   const openStructure = async () => { await p.evaluate(() => { const c = [...document.querySelectorAll('.tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === 'Structure'); if (c) c.click(); }); await wait(900); };
   await openStructure();
   const types = await p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-type]')].map((x) => x.querySelector('.t').textContent + (x.querySelector('.ck.on') ? ' *' : '')));
-  ok('Solar, Structure: the Ready types, the plan\'s own ticked', types.join() === 'ASK 150 Hot dip *,ASK 160 ZAM,ASK 140 Hot dip', types);
+  ok('Solar, Structure: the types that can be used, the plan\'s own ticked', types.join() === 'ASK 150 Hot dip *,ASK 160 ZAM,ASK 150 Hot dip (copy)', types);
   await p.locator('.sheet.in [data-type="ask-160-zam"]').click(); await calm(); await wait(400);
   let pl = await p.evaluate(() => { const s = RP.app.state.plan.solar, g = RP.app.state.res.ours[0]; return { type: s.kit.type && s.kit.type.id, set: s.structure.set, col: g.kg.kit.parts.column.kind, ok: g.fit.ok, tick: !!document.querySelector('.sheet.in [data-type="ask-160-zam"] .ck.on') }; });
   ok('ASK 160 ZAM picked: the plan keeps its kit, its steel, its plain C columns', pl.type === 'ask-160-zam' && pl.set === 'zam' && pl.col === 'c' && pl.tick, pl);
@@ -1791,6 +1781,44 @@ async function build613(T) {
   await p.locator('.sheet.in .bt', { hasText: /^Delete$/ }).last().click(); await wait(600);
   ok('a type deleted is gone from App settings', await p.evaluate(() => RP.types.list(RP.app.S).length === 2));
   await shut();
+}
+
+/* 6.14 (Bharat, 11 Dec): the roof measured inside the parapet; a parapet on the chajja edge; tables named by panels. */
+async function build614(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
+  await T.open('demo=1&tab=build'); await calm();
+  const hid = await p.evaluate(() => RP.app.state.res.W.house.id);
+  await p.evaluate((x) => { RP.app.setTab('build'); RP.app.select({ kind: 'block', id: x }); }, hid); await wait(600);
+  const cells = await p.evaluate(() => [...document.querySelectorAll('.cards > .cd')].map((c) => (c.querySelector('small') || {}).textContent + '=' + ((c.querySelector('b') || {}).textContent || '')));
+  const out = await p.evaluate(() => { const w = RP.app.state.res.W.house; return { ins: w.ins, poly: w.bb.map(Math.round), plan: RP.app.state.plan.inside }; });
+  ok('the sample house: its roof measured inside the parapet (7,700 × 11,700), its walls where they stood', out.ins && out.plan && out.poly.join() === '0,0,8000,12000' && cells.some((c) => /^Inside length=7,700/.test(c)) && cells.some((c) => /^Inside width=11,700/.test(c)), [cells, out]);
+  const outline = await p.locator('.cd[data-row="outline"]').innerText();
+  ok('the outline row gives the area inside the parapet', /90\.1 m² inside/.test(outline), outline);
+  // the inside width typed on the pad says where it is measured
+  await p.locator('.cards .cd', { hasText: 'Inside width' }).first().click(); await wait(500);
+  const sub = await p.evaluate(() => (document.querySelector('.kp .kp-sub, .sheet.in .kp-sub, .kp-head p') || {}).textContent || document.body.innerText);
+  ok('its pad: inside the parapet, from wall to wall', /Inside the parapet, from wall to wall/.test(sub));
+  await p.evaluate(() => RP.ui.back()); await wait(400);
+  // a chajja on wall 1, then its parapet on the chajja edge
+  await p.evaluate((x) => RP.app.change((pl) => { const b = pl.blocks.find((q) => q.id === x); b.ch = { out: 600, t: 120, down: 0, es: [true, false, false, false] }; }), hid); await calm();
+  await p.locator('.cd[data-row="edge"]').click(); await wait(700);
+  const st0 = await p.evaluate(() => ({ stands: [...document.querySelectorAll('.sheet.in [data-stands]')].map((x) => x.dataset.stands), on: [...document.querySelectorAll('.sheet.in [data-stands="0"] .chip.on')].map((x) => x.textContent) }));
+  ok('Roof edge: Stands on, for the wall with a chajja only; on the wall by default', st0.stands.join() === '0' && st0.on.join() === 'The wall', st0);
+  await p.locator('.sheet.in [data-stands="0"] .chip', { hasText: 'The chajja edge' }).click(); await calm(); await wait(500);
+  const st1 = await p.evaluate((x) => { const b = RP.app.state.plan.blocks.find((q) => q.id === x), w = RP.app.state.res.W.house; return { pe: b.ch.pe, body: !!w.body, strip: RP.app.state.res.W.extra.some((c) => c.kind === 'chajja' && c.edge), on: [...document.querySelectorAll('.sheet.in [data-stands="0"] .chip.on')].map((q) => q.textContent), dashed: !!document.querySelector('.sheet.in .edgeart polygon[stroke-dasharray]') }; }, hid);
+  ok('on the chajja edge: the wall below stands in, the chajja is a strip of the roof, drawn dashed in Roof edge', st1.pe && st1.pe[0] === true && st1.body && st1.strip && st1.on.join() === 'The chajja edge' && st1.dashed, st1);
+  await p.evaluate(() => RP.ui.back()); await wait(500);
+  const words = await p.locator('.cd[data-row="edge"]').innerText();
+  ok('the Roof edge row says it', /On the chajja edge · wall 1/.test(words), words);
+  // a table whose front columns stand on the chajja: refused with the reason
+  const why = await p.evaluate(() => { const g = RP.app.state.res.ours.find((x) => !x.fit.ok); return g ? g.fit.why : RP.app.state.res.ours.map((x) => x.fit.ok).join(); });
+  ok('a table with its columns on that chajja is told so, or the tables stand clear of it', /on the chajja of wall 1, .* a cantilever/.test(why) || /^true(,true)*$/.test(why), why);
+  await p.evaluate((x) => RP.app.change((pl) => { const b = pl.blocks.find((q) => q.id === x); b.ch = null; }), hid); await calm();
+  // Solar: the tables named by their panels
+  await p.evaluate(() => RP.app.setTab('solar')); await wait(700);
+  const tiles = await p.evaluate(() => [...document.querySelectorAll('#tray .tiles.sys .tile[data-table] small')].map((x) => x.textContent));
+  ok('Solar: each table by its panels', tiles.length && tiles.every((x) => /^\d+-panel table · \d+ panels?$/.test(x)), tiles);
 }
 
 /* The map picture: start a plan from it, trace the house, tap its front wall, type its length:
@@ -2333,7 +2361,7 @@ async function phone(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

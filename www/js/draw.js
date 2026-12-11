@@ -205,9 +205,11 @@
     solve();
     A.redraw();
   }
+  /* 6.14: a roof of ours with a parapet is measured inside it */
+  const inParapet = () => { const P = A.state.plan, b = s && s.id && P ? P.blocks.find((x) => x.id === s.id) : null; return !!(P && P.inside && b && RP.plan.INSIDE[b.kind] && b.par); };
   function typeWall(i) {
     const n = nWalls(), r = s.result;
-    pad({ title: 'Wall ' + (i + 1) + ', tape measurement', sub: i === n - 1 ? 'Last wall: corner ' + n + ' to corner 1.' : 'Corner ' + (i + 1) + ' to corner ' + (i + 2) + '.', value: r ? r.walls[i].L : null, min: 20, max: 300000, onDone: (v) => setLen(i, (i + 1) % n, Math.round(v), false) });
+    pad({ title: 'Wall ' + (i + 1) + ', tape measurement', sub: (i === n - 1 ? 'Last wall: corner ' + n + ' to corner 1.' : 'Corner ' + (i + 1) + ' to corner ' + (i + 2) + '.') + (inParapet() ? ' Inside the parapet.' : ''), value: r ? r.walls[i].L : null, min: 20, max: 300000, onDone: (v) => setLen(i, (i + 1) % n, Math.round(v), false) });
   }
   function typeDiag(a, b) {
     const r = s.result, cur = r ? Math.round(Math.hypot(r.pts[b][0] - r.pts[a][0], r.pts[b][1] - r.pts[a][1])) : null;

@@ -1,7 +1,9 @@
-# SuryaX 6.14: the roof inside the parapet, and the structure made simple again
+# SuryaX 6.14: the roof inside the parapet, and the structure made simple again (built in 6.14.0)
 
-Proposed 11 Dec 2026, from Bharat's message of 11 Dec, 14:25. Not built: it waits for his yes. The small fixes of the
-same message are built in 6.13.1 (section 7).
+Proposed 11 Dec 2026, from Bharat's message of 11 Dec, 14:25. **Built in 6.14.0** (11 Dec, build 134) on his word of
+16:52 ("do the 6.14 and the new instructions ... do everything nothing left") and 16:54 ("start writing code now"), with
+the defaults of section 8 as told him: section 9 says what was built and how it differs from this paper. The small fixes
+of the same message are built in 6.13.1 (section 7).
 
 ## 1. The roof is measured inside the parapet
 
@@ -147,6 +149,32 @@ ZAM, or asking the inspector whether galvalume purlins pass.
 4. ASK's sets: 6, 8 and 10 panels as their papers show, or 4, 6 and 10 as you wrote? Keep the 4-panel table on trial?
 5. "Previous structure simulation": the setup pages only, or the 3D steel too (6.12 drew plain shapes; 6.13 draws the
    real C and hat sections)?
+
+## 9. Built in 6.14.0, with the defaults of section 8
+
+| Question | Default built | Where |
+|---|---|---|
+| 1. Inside the parapet | House, Floor and Part floor typed inside the parapet; Mumty, Room, Neighbour outside | `PL.INSIDE`, `w.ins` |
+| 2. Plans made before | Kept as drawn: taken in once by their parapet (`PL.toInside`), nothing moves; the sample site too | `normalise`, `samplePlan` |
+| 3. Columns on the chajja strip | No: "on the chajja of wall n, ... mm past the wall below it: a cantilever" | `onChajja` in `solar.js` |
+| 4. ASK's sets | 6, 8 and 10 panels offered; the 4-panel table on trial, off | `types.js` |
+| 5. Previous simulation | The setup pages and the 3D steel both: plain shapes at the true sizes, as 6.12 | `structui.js`, `kitSteel` |
+
+How it differs from sections 1 to 6:
+
+- The pieces of a purlin line and **where two pieces meet** (one piece, lapped over a frame, spliced end to end) are set
+  for each table; the lap is one number for the type (Other, Lap of two purlins), used also where two sets are joined. A
+  splice has no number: the pieces meet end to end. The app does not check where a lap falls (the supplier's drawing
+  places it on a frame).
+- The type's page keeps the base plate and anchors, the bolts, the supplier and name, the parts list and weight, Make it
+  the default, Apply to this plan, Copy as new, Share and Delete. Add a type from a file stays. New structure type is a
+  copy of a type we have.
+- What would stop a type being used (a lip longer than its flange, a frame that does not stand) is said in red at the
+  top of its page; new plans then take another type until it is put right.
+- A coating not on PM Surya Ghar's list (galvalume, pre-galvanised, painted) is marked on the type's page and in the
+  part's Coating, for information only.
+- The PDF: the roof page dimensions the roof inside the parapet and gives both areas; the walls below a parapet on the
+  chajja edge are dashed; the steel table says how the purlin pieces meet.
 
 ## Sources
 

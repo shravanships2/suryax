@@ -35,7 +35,7 @@
     },
     // 6.9: Bharat's rule of 6 Dec: with 600 W and up, 6 kW is 10 panels on one 5 kW set
     sixone(S) {
-      const { p, H, box, add } = base(S, { name: '6 kW on one 5 kW set', l: 9000, w: 12500 });
+      const { p, H, box, add } = base(S, { name: '6 kW on one 10-panel table', l: 9000, w: 12500 });
       H.par = { h: 900, t: 150 };
       const m = box('mumty', 0, 3000, 9800, 12500, 2400);
       add('tank', [1500, 11150], { on: m.id });

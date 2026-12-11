@@ -511,3 +511,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sx-ck .dot.ok{background:var(--tint)}.sx-ck .dot.warn{background:#E5A11A}.sx-ck .dot.bad{background:var(--late)}
 .sx-ck .m{flex:1;min-width:0}.sx-ck b{display:block;font-size:15px;line-height:20px;font-weight:600}.sx-ck small{display:block;font-size:12.5px;line-height:17px;color:var(--ink2)}
 .sx-ck .v{font-size:13.5px;font-weight:600;color:var(--ink2);text-align:right;max-width:40%;white-space:normal}
+
+/* 6.14: the structure type's page: a coating not on the PM Surya Ghar list, a table not offered */
+.kv.warn .vv{color:var(--goldink)}
+.kv.off .k{opacity:.62}

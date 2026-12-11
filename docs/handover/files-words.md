@@ -150,3 +150,19 @@ stand**, **Air vent pipe**, **Pipe height**, **Pipe size** ("PVC, outside"), **T
 "To the structure", "No room there: the pipe would stand in a wall or in something on the roof.", "The pipe stands on the
 roof, inside the parapet and clear of other things. Tap there."; **Wall 1** ... on the 3D. Not Kerb (for the duct's
 wall), not Side with compass points alone (a side is named by the wall it faces).
+
+**6.14.0**: **Inside length**, **Inside width** (a roof typed inside its parapet; pads "Inside the parapet, from wall to
+wall."), "90.1 m² inside", "From the tape, inside the parapet.", "The roof inside the parapet, wall to wall." (New plan),
+"Inside the parapet." (Draw); **Stands on**, **The wall**, **The chajja edge**, "On the chajja edge · wall 1", "Column F1
+is on the chajja of wall 1, 300 mm past the wall below it: a cantilever"; tables by panels: **6-panel table (2 × 3)**,
+**8-panel table (2 × 4)**, **10-panel table (2 × 5)**, **4-panel table (2 × 2)** (on trial), **12-panel table (two 6-panel
+sets joined)**, "6-panel" over "2 × 3" on the set chooser, "8-panel + 6-panel", "Tables of 6, 8, 10 panels", "panels a
+table", "Tap a table that fits to place it."; the type's page: **Frame** ("one frame from the side"), **Steel** ("section ·
+coating"), **Tables** ("named by their panels"), **Other**, **Rafter before the front column**, **Purlin line 1**,
+**Side bracing, down the back column**, **Side bracing, along the rafter**, **Panels fixed by**, **Foot of a column**,
+**Supplier and name**, **Add a table**, **Apply to this plan**, **Share**, **To put right**, "Not on the PM Surya Ghar list
+of structure materials (hot dip galvanised, ZAM, aluminium). For information."; a table's page: **Frames**, **Bay 1**,
+**Purlins** ("on each of the four lines"), **Pieces on a line** (One piece, 2 pieces), **Piece 1**, **Where two pieces
+meet**, **One piece**, **Lapped over a frame**, **Spliced, end to end**, **Delete this table**, "Purlin line 5,950, 725
+past each end frame." Not "kW set", "3 kW table" for a table (the system keeps kW), not Draft or Ready, not "Sets" for a
+type's tables.

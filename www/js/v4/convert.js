@@ -34,6 +34,8 @@
     const sc = O.model.build(op, OS);
     if (!sc.roofPoly) throw new Error('The old plan has no roof outline');
     const p = NP.newPlan(S, { customer: op.site.customer, mobile: op.site.mobile, address: op.site.address, faces: op.roof.aFaces == null ? null : op.roof.aFaces });
+    // the old app measured the roof to the outside of the parapet: normalise takes it in (6.14)
+    delete p.inside;
     p.blocks = []; p.tables = [];
     Object.assign(p.site, { city: op.site.city || p.site.city, lat: op.site.lat || p.site.lat, lon: op.site.lon || p.site.lon, executive: op.site.executive || '', notes: op.site.notes || '' });
     // the old frame is a mirror of the new one: x the other way

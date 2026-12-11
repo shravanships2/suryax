@@ -196,7 +196,7 @@
       const size = h('div', { class: 'wg two' });
       const drawSize = () => {
         size.innerHTML = '';
-        for (const [key, label] of [['l', 'Front'], ['w', 'Side']]) size.appendChild(h('button', { class: 'w', onclick: () => RP.ui.pad({ title: label + ' of the house', sub: 'Outside to outside. Type it from the tape, or leave it and stretch the block on the site.', value: f[key], min: 1500, max: 200000, onDone: (v) => { f[key] = v; f.m = true; drawSize(); } }) }, A.len(f[key]), h('span', { text: label })));
+        for (const [key, label] of [['l', 'Front'], ['w', 'Side']]) size.appendChild(h('button', { class: 'w', onclick: () => RP.ui.pad({ title: label + ' of the house', sub: 'The roof inside the parapet, wall to wall. Type it from the tape, or leave it and stretch the block on the site.', value: f[key], min: 1500, max: 200000, onDone: (v) => { f[key] = v; f.m = true; drawSize(); } }) }, A.len(f[key]), h('span', { text: label })));
       };
       drawSize();
       const fl = h('div', { class: 'chips' });

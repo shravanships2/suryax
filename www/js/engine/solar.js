@@ -206,6 +206,20 @@
     return { ok: true, list: out, pairs: list.length };
   }
 
+  /* 6.14: the first foot (a list of points each) standing past the wall below a parapet on the chajja edge:
+     { name, i (the wall), d (how far past it, mm) } or null */
+  function onChajja(Sf, feet) {
+    if (!Sf || !Sf.body) return null;
+    const B = Sf.body;
+    let worst = null;
+    for (const f of feet) for (const q of f.pts) {
+      if (G.inPoly(B, q[0], q[1])) continue;
+      let best = null;
+      for (let i = 0; i < B.length; i++) { if (Sf.pe && !Sf.pe[i]) continue; const e = G.edge(B, i), d = G.distSeg(q, e.a, e.b); if (!best || d < best.d) best = { d, i }; }
+      if (best && best.d > 1 && (!worst || best.d > worst.d)) worst = { name: f.name, i: best.i, d: best.d };
+    }
+    return worst;
+  }
   /* is the table fit to build where it is: { ok, why, mm, dz, over, legs } */
   function check(plan, g, W, S, ourOthers) {
     const res = { ok: false, why: '', mm: 0, dz: 0, over: [], legs: null };
@@ -271,6 +285,9 @@
     const L = legs(g, obs, res.dz);
     if (!L.ok) return no('A leg lands on the ' + (L.bad ? L.bad.label.toLowerCase() : 'edge of something'), 0, 'leg');
     res.legs = L;
+    // 6.14: no leg on a chajja under a parapet on its edge (a cantilever)
+    const cant = onChajja(Sf, L.list.filter((x) => !x.on).map((x) => ({ pts: [[x.x, x.y]], name: 'A leg' })));
+    if (cant) return no(cant.name + ' is on the chajja of wall ' + (cant.i + 1) + ', ' + Math.round(cant.d) + ' mm past the wall below it: a cantilever', cant.d, 'leg');
     // 4. our other tables on the same roof; existing panels there (6.3.2) with the clearance round objects
     for (const o of ourOthers || []) {
       if (o.on !== g.on) continue;
@@ -330,6 +347,9 @@
       }
       if (worst && worst.d > 1) return no(legWord(leg) + ' is ' + mmT(worst.d) + ' mm ' + (same && wallH(worst.i) > 0 ? 'on wall ' : 'off the roof at wall ') + (worst.i + 1), worst.d, 'leg');
     }
+    // 1b. 6.14: where the parapet stands on the chajja edge, the strip past the wall below is a cantilever: no block on it
+    const cant = onChajja(Sf, L.list.map((leg) => ({ pts: leg.sq, name: legWord(leg) })));
+    if (cant) return no(cant.name + ' is on the chajja of wall ' + (cant.i + 1) + ', ' + mmT(cant.d) + ' mm past the wall below it: a cantilever', cant.d, 'leg');
     // 2. no block on a thing, a duct or a kept free area
     const obs = obstacles(g, W, 320);
     for (const leg of L.list) for (const w of obs) {
