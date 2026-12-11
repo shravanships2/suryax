@@ -317,3 +317,21 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
     both are typed in one line. Assumed: the two pieces of a set are the same length, holes as typed from either piece's
     lapped end (true of ASK's sets); the panel holes in the top of the hat, one across its width at each place.
     The worked-out holes stay the default until a piece is measured.
+177. (6.13.1, 11 Dec 14:25) The shade over a duct keeps its low side `PL.DCLEAR` = 100 mm above the duct's wall: an
+    assumption (the least gap for the sheet to clear the wall and its plaster), not measured. A duct made taller lifts
+    the shade; the height he typed stays kept and comes back when the duct is made lower.
+178. (6.13.1) The worked example "A tight roof" (4,380 × 12,810, parapet 130) was measured inside the parapet, the way the
+    team measures (his 14:25): its duct and its two AC units stand at the outer line of the house, so inside the parapet
+    of 6.13. Not moved in 6.13.1: the 6.14 proposal (roof inside the parapet) puts them right without changing the
+    example; "Over the mumty" has its AC in the corner the same way.
+179. (6.14 proposal, asked) The roof measured inside the parapet for House, Floor and Part floor; Mumty, Room and
+    Neighbour measured outside. Plans made before: kept as drawn (recommended) or read again as inside sizes.
+180. (6.14 proposal, asked) A parapet or railing on the chajja edge: the roof runs over the chajja; may columns stand on
+    the chajja strip (a cantilever)? Proposed no.
+181. (6.14 proposal, asked) ASK's sets: their papers show 2 × 3 (6 panels), 2 × 4 (8), 2 × 5 (10); his message says
+    "4 (2kW) panels, 6 (3kW) panels and 5kW". The 4-panel table (2 × 2, one bay of the 8-panel set) is on none of
+    ASK's papers and is on trial in the app.
+182. (6.14 proposal, asked) "Go back to the previous structure simulation": the setup (one Structure kit page as 6.12)
+    for sure; the 3D steel too (6.12's plain shapes) is asked. Also: ASK's invoices show the purlins as galvalume
+    ("HAT-GaL") in both kits, and PM Surya Ghar's Annexure 3 (amended May 2026) lists hot dip galvanised iron, aluminium,
+    hot dip galvanised MS and ZAM only: to check with ASK (ZAM purlins?) or the DISCOM's inspector.

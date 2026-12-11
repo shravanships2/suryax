@@ -417,6 +417,24 @@
   /* 6.11: the shade over a duct: b.shade = { sheet, h (its high side above the roof), slope, low (the side of the
      duct it slopes down to), over (past the opening) } */
   const DSHADE = { sheet: 'tin', h: 1000, slope: 10, low: 2, over: 150 };
+  /* 6.14 (Bharat, 11 Dec: "duct is getting higher than it's tin"): the shade never cuts the duct's own wall. Its low
+     side keeps DCLEAR above the top of the wall (the kerb); a height typed lower, or a wall made taller, raises the
+     shade to that. { S (the shade, h as it stands), poly (the sheet), minH (the least height of its high side),
+     raised (true when the height typed was too low) } */
+  const DCLEAR = 100;
+  function dshadeOf(w) {
+    const b = w.b || {};
+    if (!b.shade || !b.shade.sheet) return null;
+    const S2 = Object.assign({}, DSHADE, b.shade), poly = G.inset(w.poly, -(S2.over || 0)) || w.poly, n = poly.length;
+    const li = (((S2.low || 0) % n) + n) % n, e = G.edge(poly, li);
+    let D = 0;
+    for (const q of poly) D = Math.max(D, -((q[0] - e.a[0]) * e.n[0] + (q[1] - e.a[1]) * e.n[1]));
+    const tan = Math.tan((Math.max(0, Math.min(45, S2.slope || 0)) * Math.PI) / 180);
+    const minH = Math.ceil(((b.kerb || 0) + DCLEAR + D * tan) / 10) * 10;
+    const raised = S2.h < minH;
+    if (raised) S2.h = minH;
+    return { S: S2, poly, minH, raised, drop: Math.round(D * tan) };
+  }
   /* the chajjas of a block: b.ch = { out (how far it comes out), t (its thickness), down (its top below
      the top of the block), es: [true for a wall that has one], or none for every wall } */
   function chajjas(w) {
@@ -513,7 +531,7 @@
           root: w.root, own: w.own, label: 'Air vent pipe', holes: [], where: w.where });
       }
       if (w.shape === 'hole' && w.b.shade && w.b.shade.sheet) {
-        const S2 = Object.assign({}, DSHADE, w.b.shade), poly = G.inset(w.poly, -(S2.over || 0)) || w.poly;
+        const ds = dshadeOf(w), S2 = ds.S, poly = ds.poly;
         W.extra.push({ id: w.id + '~s', of: w.id, kind: 'dshade', shape: 'sheet', virtual: true, b: { kind: 'dshade', sheet: S2.sheet, slope: S2.slope, low: S2.low, m: { h: 1 } }, k: { label: 'Shade over the duct', shape: 'sheet', item: true, group: 'roof' },
           parent: w.parent, kids: [], poly, bb: G.bbox(poly), c: G.centroid(poly), area: Math.abs(G.area(poly)), depth: w.depth, base: w.base, z0: w.base, z1: w.base + S2.h, h: S2.h, top: w.base + S2.h, par: null, inner: poly,
           root: w.root, own: w.own, label: 'Shade over the duct', holes: [], where: w.where, posts: w.poly });
@@ -713,6 +731,9 @@
   /* what stands on a surface without taking its space from others: a keep free area, a duct, a shed or a
      bamboo shade over things, a balcony or a chajja on a wall */
   const soft = (w) => w.shape === 'zone' || w.shape === 'hole' || w.shape === 'sheet' || !!(w.b && w.b.att);
+  /* 6.14 (Bharat, 11 Dec: "duct tank an other object s are passig through walls"): a duct takes no space from other
+     things (legs may stand on its cover) but is an opening in the slab, so it stays inside the walls round the roof */
+  const walled = (w) => w.shape === 'hole';
   /* the space a block takes on what it stands on: a tree only its trunk (its crown is up high) */
   const bodyOf = (w) => (w.shape === 'tree' ? G.circle(w.c[0], w.c[1], Math.max(150, Math.min(400, ((w.b && w.b.d) || 4000) * 0.06)), 12) : w.poly);
   /* what a block with the outline `poly` would clash with if it stood on `on` (a block id, or null for
@@ -724,6 +745,7 @@
     const P = on ? W.by.get(on) : null;
     const q = G.ccw(poly.map((v) => v.slice()));
     if (P && P.shape === 'prism' && !G.inside(q, o.room ? P.poly : P.inner, 5)) return { wall: P };
+    if (o.wallsOnly) return null;
     const small = G.inset(q, 10) || q, bb = G.bbox(small);
     for (const B of W.list) {
       if ((skip && skip.includes(B.id)) || (B.parent || null) !== (on || null) || soft(B)) continue;
@@ -815,6 +837,6 @@
 
   const HOW_ERR = { tape: 20, laser: 10, typed: 50, floors: 500, phone: 400, traced: 300, finger: 600 };
 
-  RP.plan = { soft, bodyOf, clash, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { soft, walled, bodyOf, clash, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

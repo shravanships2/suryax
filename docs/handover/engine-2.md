@@ -224,3 +224,15 @@ chosen, else App settings' make for the kWp, `EQ.pick` with DC to AC up to 1.25)
   `structure.set` its coating; `normalise` fills a plan without a kit the same way and changes nothing else (the engine
   test reads a plan made before and compares it). Arka's lead with `structure_material` picks a type of that coating
   (the default when it is of it).
+
+### 6.13.1: the duct's shade clear of its wall; a duct inside the walls (`engine/plan.js`)
+
+- **`PL.dshadeOf(w)`** (11 Dec, 14:25: "duct is getting higher than it's tin"): the shade over a duct as it stands:
+  `{ S (the shade with h raised when needed), poly (the sheet: the opening grown by the overhang), minH, raised, drop }`.
+  `minH` = the duct's wall (`b.kerb`) + `PL.DCLEAR` (100) + the fall of the sheet across its depth (`D · tan slope`),
+  rounded up to 10. `world` builds the `dshade` thing from it, so the 3D, the shade, the fit and the PDF all see the
+  raised height; the stored `b.shade.h` is not changed (a duct made lower again lets the shade come back down to it).
+- **`PL.walled(w)`**: a duct (`shape: 'hole'`). It stays soft (takes no space from others; legs may stand on its cover)
+  but is checked against the walls round the roof when it is moved: `PL.clash(W, poly, on, skip, { wallsOnly: true })`
+  returns only `{ wall }` (the parapet's inside face), never another thing. `edit.js` tests a walled block with it, and
+  a tank with its air vent pipe (the pipe's circle moved with it, against walls and solid things).

@@ -286,7 +286,9 @@
      seeable ... not hidden"), as the table's card: full rows first, then the cells two to a line ---------- */
   const lnOf = (b, sm) => h('span', { class: 'ln' }, h('b', { class: 'num', text: b }), sm ? h('small', { text: sm }) : null);
   const rowHead = (label, right, link) => h('div', { class: 'cdh' }, h('small', { text: label }), right ? h('span', { class: link ? 'go' : 'qt', text: right }) : null);
-  const choose = (list) => h('div', { class: 'setpick' }, list.filter(Boolean).map(([b, sm, on, fn, key]) => h('button', { class: on ? 'on' : '', data: key ? { pick: key } : {}, onclick: fn }, h('b', { text: b }), sm ? h('small', { text: sm }) : null)));
+  const choose = (list) => RP.ui.fitLabels(h('div', { class: 'setpick' }, list.filter(Boolean).map(([b, sm, on, fn, key]) => h('button', { class: on ? 'on' : '', data: key ? { pick: key } : {}, onclick: fn }, h('b', { text: b }), sm ? h('small', { text: sm }) : null))));
+  // 6.14: a heading between the parts of a card (the duct and its shade, the tank and its pipe)
+  const secHead = (text, key) => h('div', { class: 'cdsec', data: key ? { sec: key } : {}, text });
   const chipRow = (list) => h('div', { class: 'row acts2' }, list.filter(Boolean).map(([ico, text, fn, key]) => h('button', { class: 'chip', data: key ? { act: key } : {}, onclick: fn }, ic(ico, 16), text)));
   const ftOf = (mm) => (A.S.feet !== 'pad' ? U.ft(mm) : '');
   function heightCell(w) {
@@ -344,6 +346,21 @@
         const m2 = at(e.len / 2), out = [m2[0] - iv[0] * 14, m2[1] - iv[1] * 14];
         svg += '<circle cx="' + f(out[0]) + '" cy="' + f(out[1]) + '" r="9.5" fill="#FFFFFF" stroke="#B9BDC6" stroke-width="1.2"/><text x="' + f(out[0]) + '" y="' + f(out[1] + 3.8) + '" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10.5" fill="#1F232A">' + (i + 1) + '</text>';
       }
+    }
+    // 6.14 (Bharat, 11 Dec: "so that we know which wall is which ... do something smart about it"): what stands on the
+    // roof, drawn where it stands, so a wall is known by what is near it (the mumty, the tank, the duct); and north
+    if (o.things && A.state.res) {
+      const Wd = A.state.res.W;
+      for (const x of Wd.list) {
+        if (x.parent !== w.id || x.b.att || x.shape === 'zone' || x.shape === 'tree') continue;
+        const pts = x.poly.map(P), big = x.k.room;
+        svg += '<polygon points="' + pts.map((q) => q.map(f).join(',')).join(' ') + '" fill="' + (big ? '#D6CEBF' : '#E2DDD3') + '" stroke="#9C9384" stroke-width="1"' + (x.shape === 'hole' ? ' stroke-dasharray="3 2"' : '') + '/>';
+        const bbx = G.bbox(pts), cx = (bbx[0] + bbx[2]) / 2, cy = (bbx[1] + bbx[3]) / 2, word = x.label.replace(/ \(.*\)$/, '');
+        if (bbx[2] - bbx[0] > word.length * 5.2 + 4 && bbx[3] - bbx[1] > 12) svg += '<text x="' + f(cx) + '" y="' + f(cy + 3.5) + '" text-anchor="middle" font-family="Inter" font-weight="600" font-size="9.5" fill="#5C5446">' + word.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>';
+      }
+      const nb = PL.vecOf(Wd, 0), a0 = P([0, 0]), a1 = P([nb[0] * 1000, nb[1] * 1000]), L = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1, u = [(a1[0] - a0[0]) / L, (a1[1] - a0[1]) / L];
+      const nx = W2 - 20, ny = 26, t0 = [nx - u[0] * 11, ny - u[1] * 11], t1 = [nx + u[0] * 11, ny + u[1] * 11];
+      svg += '<line x1="' + f(t0[0]) + '" y1="' + f(t0[1]) + '" x2="' + f(t1[0]) + '" y2="' + f(t1[1]) + '" stroke="#C0392B" stroke-width="2.2" stroke-linecap="round"/><circle cx="' + f(t1[0]) + '" cy="' + f(t1[1]) + '" r="2.6" fill="#C0392B"/><text x="' + f(nx + u[0] * 21) + '" y="' + f(ny + u[1] * 21 + 3.5) + '" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10" fill="#C0392B">N</text>';
     }
     if (o.front) svg += '<text x="' + f(W2 / 2) + '" y="' + (H2 - 2) + '" text-anchor="middle" font-family="Inter" font-weight="600" font-size="9.5" letter-spacing="1" fill="#80858F">FRONT</text>';
     return svg + '</svg>';
@@ -403,7 +420,7 @@
       const w = A.block(id) || w0, b = w.b, n = w.poly.length, E = w.par ? w.par.edges : null, R = PL.railOf(b.par), W = A.state.res.W;
       const kindOf = (i) => (!E ? 'none' : E[i].rail ? 'rail' : E[i].wall > 0 ? 'par' : 'none');
       const chip = (label, on, fn, key) => h('button', { class: 'chip' + (on ? ' on' : ''), data: { edge: key }, text: label, onclick: () => { fn(); setTimeout(() => api.refresh(), 0); } });
-      const out = [h('div', { class: 'edgeart' }, h('span', { html: B.edgeSvg(w, 300, 178, { nums: true, pad: 30, th: 6, tick: 7, front: w.kind === 'house' }) }),
+      const out = [h('div', { class: 'edgeart' }, h('span', { html: B.edgeSvg(w, 300, 178, { nums: true, pad: 30, th: 6, tick: 7, front: w.kind === 'house', things: true }) }),
         h('div', { class: 'edgekey', html: '<i class="k1"></i>Parapet <i class="k2"></i>Railing <i class="k3"></i>Section <i class="k4"></i>None' }))];
       for (let i = 0; i < n; i++) {
         const e = G.edge(w.poly, i), kd = kindOf(i), face = RP.sun.compass(PL.bearingOf(W, e.n));
@@ -502,36 +519,65 @@
     }
     return out;
   }
+  /* 6.14 (Bharat, 11 Dec: "Ui of tank amd all the thing that are related like this is mixed.and the pipe placement
+     procedure is not great"): the card in three parts, the tank, its air vent pipe, the clearances to the structure;
+     the pipe's side named by the wall of the roof it faces, as everywhere; a spot in a wall or off the roof refused */
+  /* where the pipe of the tank w stands with gap g toward the direction v: { c, ok, room } (room: the most gap there is) */
+  function pipeAt(w, v, g, d) {
+    const W = A.state.res.W, P = w.parent ? W.by.get(w.parent) : null, r = (w.b.d || 1000) / 2;
+    const R = r + g + d / 2, c = [w.c[0] + v[0] * R, w.c[1] + v[1] * R];
+    return { c, ok: pipeFree(W, w, c, d) };
+  }
+  /* a pipe of diameter d at c: inside the walls of what the tank stands on, and in no solid thing */
+  function pipeFree(W, w, c, d) {
+    const P = w.parent ? W.by.get(w.parent) : null;
+    if (P && P.shape === 'prism' && !(G.inPoly(P.inner, c[0], c[1]) && G.distToPoly(P.inner, c) >= d / 2 - 0.5)) return false;
+    return !W.list.some((x) => x.parent === w.parent && x.id !== w.id && !PL.soft(x) && x.shape !== 'tree' && (G.inPoly(x.poly, c[0], c[1]) || G.distToPoly(x.poly, c) < d / 2));
+  }
   function tankCard(t, w) {
-    const st = A.state, b = w.b, m = b.m || {}, W = st.res.W, P = PL.pipeOf(w);
-    const cells = [
+    const st = A.state, b = w.b, m = b.m || {}, W = st.res.W, P = PL.pipeOf(w), r = (b.d || 1000) / 2;
+    const cells = [secHead('Tank', 'tank'),
       cell('Diameter', lnOf(U.mm(b.d), m.d ? ftOf(b.d) : 'typical: measure it'), () => pad({ title: 'Diameter of the tank', sub: 'Across, outside to outside, at its widest.', value: b.d, min: 200, max: 6000, onDone: (v) => setBlock(b.id, (x) => { x.d = v; x.m = Object.assign({}, x.m, { d: 1 }); }) }), m.d ? '' : 'ask'),
-      cell('Height', lnOf(U.mm(w.h), m.h ? ftOf(w.h) : 'typical: measure it'), () => typeHeight(w), m.h ? '' : 'ask'),
+      cell('Tank height', lnOf(U.mm(w.h), m.h ? ftOf(w.h) : 'typical: measure it'), () => typeHeight(w), m.h ? '' : 'ask'),
+      cell('Litres', lnOf(String(b.litres || 1000), 'fills a typical size'), () => pick({ title: 'Tank size', sub: 'A typical size for the litres. Measure the tank and type its Diameter and Height for a tight roof.', options: Object.keys(PL.LITRES).map((l) => ({ label: l + ' litres', sub: U.mm(PL.LITRES[l][0]) + ' across, ' + U.mm(PL.LITRES[l][1]) + ' high', value: +l, on: +l === (b.litres || 1000) })), onPick: (v) => setBlock(b.id, (x) => { x.litres = v; x.d = PL.LITRES[v][0]; x.h = PL.LITRES[v][1]; if (x.m) { delete x.m.d; delete x.m.h; } }) })),
     ];
-    const cl = tankClear(w);
-    if (cl.length) cells.push(h('div', { class: 'cd wide clr', data: { row: 'clear' } }, rowHead('Clearances', 'to the structure'),
-      cl.map((x) => h('div', { class: 'cl' + (x.bad ? ' bad' : x.warn ? ' warn' : ''), data: { cl: x.key } }, h('span', { class: 'cli', html: icon(x.bad ? 'x' : x.warn ? 'alert' : 'check', 12, 3) }), h('span', { class: 'clt' }, h('b', { text: x.text }), h('small', { text: x.sub }))))));
-    const sideOf = (P0) => RP.sun.compass(PL.bearingOf(W, [Math.cos(P0.ang), Math.sin(P0.ang)]));
-    cells.push(h('div', { class: 'cd wide', data: { row: 'pipe' } }, rowHead('Air vent pipe', P ? sideOf(P) + ' side, ' + U.mm(Math.max(0, Math.round(P.gap))) + ' from the tank' : 'none'),
+    if (w.k.lift || b.lift) cells.push(lenCell('On a stand', b.lift || 0, true, () => pad({ title: 'Height of the stand', sub: 'From what the tank stands on to its foot.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })));
+    whereCells(w, cells);
+    // its air vent pipe
+    cells.push(secHead('Air vent pipe', 'pipe'));
+    const sideP = P ? sideWord(w, [Math.cos(P.ang), Math.sin(P.ang)]) : '';
+    cells.push(h('div', { class: 'cd wide', data: { row: 'pipe' } }, rowHead('Pipe', P ? U.mm(Math.max(0, Math.round(P.gap))) + ' from the tank, toward ' + sideP : 'none'),
       choose([['None', 'no pipe', !P, () => setBlock(b.id, (x) => { delete x.pipe; }), 'nopipe'], ['Beside the tank', P ? U.mm(P.d) + ' mm, ' + U.mm(P.z1 - P.z0) + ' high' : U.mm(PL.PIPE.d) + ' mm, ' + U.mm(PL.PIPE.h) + ' high', !!P, () => { if (!P) { const sp = PL.pipeSpot(W, w); setBlock(b.id, (x) => { x.pipe = { dx: sp.dx, dy: sp.dy, d: PL.PIPE.d, h: PL.PIPE.h, top: PL.PIPE.top }; }); } }, 'pipe']])));
     if (P) {
       const setPipe = (fn) => setBlock(b.id, (x) => { x.pipe = Object.assign({}, PL.PIPE, x.pipe || {}); fn(x.pipe); });
-      const r = (b.d || 1000) / 2;
-      cells.push(cell('Pipe', lnOf(U.mm(P.d) + ' mm', 'PVC'), () => pad({ title: 'Pipe size', sub: 'Outside diameter.', value: P.d, min: 20, max: 300, presets: [50, 75, 110].map((x) => ({ label: U.mm(x) + ' mm', value: x })), onDone: (v) => setPipe((q) => { q.d = v; }) })));
-      cells.push(cell('Height', lnOf(U.mm(P.z1 - P.z0), 'top, above the roof'), () => pad({ title: 'Height of the pipe', sub: 'Roof surface to its top (the cowl).', value: P.z1 - P.z0, min: 100, max: 10000, presets: [1000, 1500, 2000].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setPipe((q) => { q.h = v; }) })));
-      cells.push(cell('Gap from the tank', lnOf(U.mm(Math.max(0, Math.round(P.gap))), 'tank side to pipe side'), () => pad({ title: 'Gap from the tank', sub: 'From the side of the tank to the side of the pipe. The pipe keeps its side.', value: Math.max(0, Math.round(P.gap)), min: 0, max: 20000, onDone: (v) => setPipe((q) => { const R2 = r + v + (q.d || PL.PIPE.d) / 2; q.dx = Math.round(Math.cos(P.ang) * R2 * 10) / 10; q.dy = Math.round(Math.sin(P.ang) * R2 * 10) / 10; }) })));
-      cells.push(cell('Side', lnOf(sideOf(P), 'of the tank'), () => pick({ title: 'Side of the tank', sub: 'Seen from above. The pipe keeps its gap.', options: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map((c, i) => ({ label: c, value: i * 45, on: c === sideOf(P) })), onPick: (deg) => setPipe((q) => { const v = PL.vecOf(W, deg), R2 = r + Math.max(0, Math.round(P.gap)) + (q.d || PL.PIPE.d) / 2; q.dx = Math.round(v[0] * R2 * 10) / 10; q.dy = Math.round(v[1] * R2 * 10) / 10; }) })));
+      const dirNow = [Math.cos(P.ang), Math.sin(P.ang)], gapNow = Math.max(0, Math.round(P.gap));
+      // the pipe put toward v at gap g, or a toast where it cannot stand
+      const putPipe = (v, g, d) => {
+        const at = pipeAt(w, v, g, d);
+        if (!at.ok) { toast('No room there: the pipe would stand in a wall or in something on the roof.'); return; }
+        setPipe((q) => { q.d = d; q.dx = Math.round((at.c[0] - w.c[0]) * 10) / 10; q.dy = Math.round((at.c[1] - w.c[1]) * 10) / 10; });
+      };
+      cells.push(cell('Pipe height', lnOf(U.mm(P.z1 - P.z0), 'top, above the roof'), () => pad({ title: 'Height of the pipe', sub: 'Roof surface to its top (the cowl).', value: P.z1 - P.z0, min: 100, max: 10000, presets: [1000, 1500, 2000].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setPipe((q) => { q.h = v; }) })));
+      cells.push(cell('Pipe size', lnOf(U.mm(P.d) + ' mm', 'PVC, outside'), () => pad({ title: 'Pipe size', sub: 'Outside diameter.', value: P.d, min: 20, max: 300, presets: [50, 75, 110].map((x) => ({ label: U.mm(x) + ' mm', value: x })), onDone: (v) => putPipe(dirNow, gapNow, v) })));
+      cells.push(cell('Gap from the tank', lnOf(U.mm(gapNow), 'tank side to pipe side'), () => pad({ title: 'Gap from the tank', sub: 'From the side of the tank to the side of the pipe. The pipe keeps its side.', value: gapNow, min: 0, max: 20000, onDone: (v) => putPipe(dirNow, v, P.d) })));
+      // the side of the tank it stands on, by the walls of the roof the tank stands on
+      const host = w.parent ? W.by.get(w.parent) : null, ref = host ? host.inner || host.poly : null;
+      const sides = ref ? ref.map((_, i) => { const e = G.edge(ref, i); return { i, v: e.n }; }) : [];
+      cells.push(cell('Toward', sideP, () => pick({ title: 'Side of the tank', sub: 'The pipe stands on the side of the tank that faces this wall of the roof. It keeps its gap. Anywhere else: Place the pipe by a tap.', options: sides.map((x) => ({ label: 'Wall ' + (x.i + 1) + ' · ' + RP.sun.compass(PL.bearingOf(W, x.v)), value: x.i, on: Math.abs(x.v[0] * dirNow[0] + x.v[1] * dirNow[1] - 1) < 0.02 })), onPick: (i) => putPipe(sides[i].v, gapNow, P.d) })));
       cells.push(cell('Top', (PIPE_TOPS.find((x) => x[0] === P.top) || PIPE_TOPS[0])[1], () => pick({ title: 'Top of the pipe', options: PIPE_TOPS.map(([v, l]) => ({ label: l, value: v, on: v === P.top })), onPick: (v) => setPipe((q) => { q.top = v; }) })));
     }
-    cells.push(cell('Litres', lnOf(String(b.litres || 1000), 'fills a typical size'), () => pick({ title: 'Tank size', sub: 'A typical size for the litres. Measure the tank and type its Diameter and Height for a tight roof.', options: Object.keys(PL.LITRES).map((l) => ({ label: l + ' litres', sub: U.mm(PL.LITRES[l][0]) + ' across, ' + U.mm(PL.LITRES[l][1]) + ' high', value: +l, on: +l === (b.litres || 1000) })), onPick: (v) => setBlock(b.id, (x) => { x.litres = v; x.d = PL.LITRES[v][0]; x.h = PL.LITRES[v][1]; if (x.m) { delete x.m.d; delete x.m.h; } }) })));
-    whereCells(w, cells);
-    if (w.k.lift || b.lift) cells.push(lenCell('Lift', b.lift || 0, true, () => pad({ title: 'Lift above what it stands on', sub: 'A tank on a stand.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })));
+    const cl = tankClear(w);
+    if (cl.length) {
+      cells.push(secHead('Clearances', 'clear'));
+      cells.push(h('div', { class: 'cd wide clr', data: { row: 'clear' } }, rowHead('To the structure', null),
+        cl.map((x) => h('div', { class: 'cl' + (x.bad ? ' bad' : x.warn ? ' warn' : ''), data: { cl: x.key } }, h('span', { class: 'cli', html: icon(x.bad ? 'x' : x.warn ? 'alert' : 'check', 12, 3) }), h('span', { class: 'clt' }, h('b', { text: x.text }), h('small', { text: x.sub }))))));
+    }
     t.appendChild(h('div', { class: 'cards' }, cells));
     t.appendChild(chipRow([P ? ['move', 'Place the pipe by a tap', () => { st.pipeFor = w.id; A.setMode('pipe'); }, 'placepipe'] : null, ['copy', 'Copy', () => copy(w)], ['trash', 'Delete', () => del(w)]]));
     moveHint(t, w);
   }
   function pipeTray(t, w) {
-    t.appendChild(h('p', { class: 'hint', html: '<b>Tap the roof</b> where the air vent pipe stands. Anywhere: beside the tank or away from it.' }));
+    t.appendChild(h('p', { class: 'hint', html: '<b>Tap the roof</b> where the air vent pipe stands: beside the tank or away from it, inside the parapet.' }));
     t.appendChild(h('div', { class: 'btns' }, h('button', { class: 'bt f', onclick: () => A.setMode(null) }, ic('x', 18), 'Cancel')));
   }
   B.pipeTap = function (f) {
@@ -539,6 +585,9 @@
     if (!w) { A.setMode(null); return; }
     const q = SC.planeAt(f.x, f.y, w.base);
     if (!q) return;
+    // 6.14: on the roof the tank stands on, inside its parapet, clear of the tank and of anything solid
+    const P0 = PL.pipeOf(w), d = (P0 && P0.d) || PL.PIPE.d, r = (w.b.d || 1000) / 2;
+    if (Math.hypot(q[0] - w.c[0], q[1] - w.c[1]) < r + d / 2 || !pipeFree(st.res.W, w, q, d)) { toast('The pipe stands on the roof, inside the parapet and clear of other things. Tap there.'); return; }
     setBlock(w.id, (x) => { x.pipe = Object.assign({}, PL.PIPE, x.pipe || {}, { dx: Math.round(q[0] - w.c[0]), dy: Math.round(q[1] - w.c[1]) }); });
     st.pipeFor = null;
     A.setMode(null);
@@ -604,25 +653,56 @@
     toast('Fixed to ' + best.name + '.');
   }
 
+  /* 6.14: the wall of the roof a side of a thing faces (Bharat, 11 Dec: "put small marks on walls so that we know which
+     wall is which"): the numbers of From wall and of the marks on the 3D, so Wall 3 means the same wall everywhere.
+     n: the side's outward direction. The nearest wall ahead that faces that way, or -1 */
+  function wallFacing(w, n, from) {
+    const W = A.state.res.W, P = w.parent ? W.by.get(w.parent) : null;
+    if (!P) return -1;
+    const ref = P.inner || P.poly, c = from || w.c;
+    let best = -1, bt = Infinity, bd = -1, bdi = -1;
+    for (let i = 0; i < ref.length; i++) {
+      const e = G.edge(ref, i), d = e.n[0] * n[0] + e.n[1] * n[1];
+      if (d > bd) { bd = d; bdi = i; }
+      if (d < 0.85) continue;
+      const ahead = (e.a[0] - c[0]) * e.n[0] + (e.a[1] - c[1]) * e.n[1], along = (c[0] - e.a[0]) * e.d[0] + (c[1] - e.a[1]) * e.d[1];
+      if (ahead > -1 && along > -300 && along < e.len + 300 && ahead < bt) { bt = ahead; best = i; }
+    }
+    return best >= 0 ? best : bd >= 0.85 ? bdi : -1;
+  }
+  B.wallFacing = wallFacing;
+  /* a side of a thing by the wall of the roof it faces and its compass point: "Wall 3 · S" */
+  function sideWord(w, n, from) {
+    const W = A.state.res.W, j = wallFacing(w, n, from), cp = RP.sun.compass(PL.bearingOf(W, n));
+    return j >= 0 ? 'Wall ' + (j + 1) + ' · ' + cp : cp;
+  }
+
   /* 6.11: the duct: its opening, the cover on it, and a shade over it on posts (Bharat, 10 Dec: "we have teen shades
-     on duct too but have options in duct to add that with settings to adjust") */
+     on duct too but have options in duct to add that with settings to adjust"). 6.14 (11 Dec: "Height of duct and shade
+     is mixed their adjustments are mixed"): the card in two parts, the duct and then its shade, each height named for
+     what it is; the shade's low side keeps clear of the duct's wall (PL.dshadeOf); its low side named by the wall of
+     the roof it faces */
   function ductCard(t, w) {
-    const st = A.state, b = w.b, m = b.m || {}, W = st.res.W, pts = G.ccw(b.pts), rect = PL.isRect(b.pts);
-    const S2 = b.shade && b.shade.sheet ? Object.assign({}, PL.DSHADE, b.shade) : null;
+    const st = A.state, b = w.b, m = b.m || {}, pts = G.ccw(b.pts), rect = PL.isRect(b.pts), n = pts.length;
+    const ds = PL.dshadeOf(w), S2 = ds ? ds.S : null;
     const setShade = (fn) => setBlock(b.id, (x) => { x.shade = Object.assign({}, PL.DSHADE, x.shade || {}); fn(x.shade); });
-    const cells = [];
+    const lowOf = (i) => ((i % n) + n) % n;
+    const sideOf = (i) => { const e = G.edge(pts, i); return sideWord(w, e.n, [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]); };
+    const cells = [secHead('Duct', 'duct')];
     if (rect) cells.push(lenCell('Opening', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)), lenCell('Width', G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1)));
-    cells.push(h('div', { class: 'cd wide', data: { row: 'dshade' } }, rowHead('Shade over the duct', S2 ? 'on 4 posts' : null),
+    cells.push(cell('Duct height', lnOf(U.mm(b.kerb || 0), b.kerb ? 'its wall, above the roof' : 'flush with the roof'), () => pad({ title: 'Height of the duct', sub: 'Roof surface to the top of the low wall round the opening. 0 when the opening is flush with the roof.', value: b.kerb || 0, min: 0, max: 2000, presets: [0, 300, 450, 600].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setBlock(b.id, (x) => { x.kerb = v; }) })));
+    cells.push(cell('Cover on the opening', ({ tattar: 'Tattar', tin: 'Tin sheet', open: 'Open' })[b.cover || 'tattar'] || 'Tattar', () => pick({ title: 'Cover on the opening', sub: 'On top of the opening. On a tattar or a tin sheet the legs of the structure may stand. An open duct keeps them off.', options: [['tattar', 'Tattar (grill on top)'], ['tin', 'Tin sheet'], ['open', 'Open, nothing on it']].map(([v, l]) => ({ label: l, value: v, on: (b.cover || 'tattar') === v })), onPick: (v) => setBlock(b.id, (x) => { x.cover = v; }) })));
+    whereCells(w, cells);
+    cells.push(secHead('Shade over the duct', 'dshade'));
+    cells.push(h('div', { class: 'cd wide', data: { row: 'dshade' } }, rowHead('Sheet', S2 ? 'on 4 posts on the duct wall' : null),
       choose([['None', 'open to the sky', !S2, () => setBlock(b.id, (x) => { delete x.shade; }), 'none'], ['Tin', 'GI, corrugated', !!S2 && S2.sheet === 'tin', () => setShade((q) => { q.sheet = 'tin'; }), 'tin'], ['Polycarbonate', 'lets light in', !!S2 && S2.sheet === 'poly', () => setShade((q) => { q.sheet = 'poly'; }), 'poly']])));
     if (S2) {
-      cells.push(cell('Height', lnOf(U.mm(S2.h), 'high side, above the roof'), () => pad({ title: 'Height of the shade', sub: 'Roof surface to the sheet at its high side.', value: S2.h, min: 200, max: 5000, presets: [600, 900, 1000, 1200].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setShade((q) => { q.h = v; }) })));
-      cells.push(cell('Slope', lnOf(Math.round(S2.slope) + '°', 'down to wall ' + (((S2.low % pts.length) + pts.length) % pts.length + 1)), () => pick({ title: 'Slope of the shade', options: [0, 5, 10, 15, 20].map((v) => ({ label: v ? v + '°' : 'Flat', value: v, on: Math.round(S2.slope) === v })), onPick: (v) => setShade((q) => { q.slope = v; }) })));
-      cells.push(cell('Slopes toward', lnOf('Wall ' + (((S2.low % pts.length) + pts.length) % pts.length + 1), RP.sun.compass(PL.bearingOf(W, G.edge(pts, ((S2.low % pts.length) + pts.length) % pts.length).n))), () => pick({ title: 'Slopes toward', sub: 'The side of the duct the shade is low at.', options: pts.map((_, i) => ({ label: 'Wall ' + (i + 1) + ' · ' + RP.sun.compass(PL.bearingOf(W, G.edge(pts, i).n)), value: i, on: i === S2.low })), onPick: (v) => setShade((q) => { q.low = v; }) })));
-      cells.push(cell('Overhang', lnOf(U.mm(S2.over), 'past the opening'), () => pad({ title: 'Overhang', sub: 'How far the sheet comes out past the opening, all round.', value: S2.over, min: 0, max: 1500, presets: [0, 100, 150, 300].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setShade((q) => { q.over = v; }) })));
+      const pre = [...new Set([Math.ceil(ds.minH / 50) * 50, 1200, 1500, 2000].filter((x) => x >= ds.minH))].sort((a, c) => a - c);
+      cells.push(cell('Shade height', lnOf(U.mm(S2.h), ds.raised ? 'raised to clear the duct' : 'high side, above the roof'), () => pad({ title: 'Height of the shade', sub: 'Roof surface to the sheet at its high side. At least ' + U.mm(ds.minH) + ': its low side stays ' + PL.DCLEAR + ' mm above the duct.', value: S2.h, min: ds.minH, max: 5000, presets: pre.map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setShade((q) => { q.h = v; }) })));
+      cells.push(cell('Shade slope', lnOf(Math.round(S2.slope) + '°', 'low side ' + U.mm(S2.h - ds.drop) + ' high'), () => pick({ title: 'Slope of the shade', options: [0, 5, 10, 15, 20].map((v) => ({ label: v ? v + '°' : 'Flat', value: v, on: Math.round(S2.slope) === v })), onPick: (v) => setShade((q) => { q.slope = v; }) })));
+      if (S2.slope > 0) cells.push(cell('Low side toward', sideOf(lowOf(S2.low)), () => pick({ title: 'Low side of the shade', sub: 'The side of the duct the sheet slopes down to, by the wall of the roof it faces.', options: pts.map((_, i) => ({ label: sideOf(i), value: i, on: i === lowOf(S2.low) })), onPick: (v) => setShade((q) => { q.low = v; }) })));
+      cells.push(cell('Shade overhang', lnOf(U.mm(S2.over), 'past the duct'), () => pad({ title: 'Overhang', sub: 'How far the sheet comes out past the opening, all round.', value: S2.over, min: 0, max: 1500, presets: [0, 100, 150, 300].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setShade((q) => { q.over = v; }) })));
     }
-    cells.push(cell('Cover on the opening', ({ tattar: 'Tattar', tin: 'Tin sheet', open: 'Open' })[b.cover || 'tattar'] || 'Tattar', () => pick({ title: 'Cover on the opening', sub: 'Flush with the roof. On a tattar or a tin sheet the legs of the structure may stand. An open duct keeps them off.', options: [['tattar', 'Tattar (grill on top)'], ['tin', 'Tin sheet'], ['open', 'Open, nothing on it']].map(([v, l]) => ({ label: l, value: v, on: (b.cover || 'tattar') === v })), onPick: (v) => setBlock(b.id, (x) => { x.cover = v; }) })));
-    cells.push(lenCell('Kerb', b.kerb || 0, true, () => pad({ title: 'Kerb round the duct', sub: 'A low wall round the opening, if there is one. 0 when it is flush with the roof.', value: b.kerb || 0, min: 0, max: 2000, onDone: (v) => setBlock(b.id, (x) => { x.kerb = v; }) })));
-    whereCells(w, cells);
     t.appendChild(h('div', { class: 'cards' }, cells));
     t.appendChild(chipRow([['pencil', 'Edit corners', () => A.setMode('shape'), 'corners'], ['rotate', 'Turn', () => turnPad(w)], ['copy', 'Copy', () => copy(w)], ['trash', 'Delete', () => del(w)]]));
     moveHint(t, w);

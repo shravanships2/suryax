@@ -142,3 +142,11 @@ on site"; 22:40: "Holes of the 3,050 purlin", "From its end that laps", "From ei
 "As measured: 2 panel bolts with no hole under them, marked red: drill on site, or ask the supplier", Holes as measured on
 the purlins, "Not where the panels are", Civil block of new plans, Along the table, Front to back; not kit template, model, config, preset, material (for the type), omega bracket, leg (for a kit's column), plate
 holes (for the panel bolt holes: Bharat says "plates" for panels).
+
+6.13.1 (11 Dec): **Duct**, **Duct height** ("its wall, above the roof", "flush with the roof"), **Shade over the duct**,
+**Sheet**, **Shade height** ("high side, above the roof", "raised to clear the duct"), **Shade slope** ("low side 651
+high"), **Low side toward** ("Wall 3 · S"), **Shade overhang** ("past the duct"); **Tank**, **Tank height**, **On a
+stand**, **Air vent pipe**, **Pipe height**, **Pipe size** ("PVC, outside"), **Toward** ("Wall 4 · W"), **Clearances**,
+"To the structure", "No room there: the pipe would stand in a wall or in something on the roof.", "The pipe stands on the
+roof, inside the parapet and clear of other things. Tap there."; **Wall 1** ... on the 3D. Not Kerb (for the duct's
+wall), not Side with compass points alone (a side is named by the wall it faces).

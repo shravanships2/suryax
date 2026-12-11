@@ -304,5 +304,22 @@
   }
   const keypad = pad;
 
-  RP.ui = { h, add, icon, ic, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, lastUnit: 'mm' };
+  /* 6.14 (Bharat, 11 Dec: "Ui is also squeezed"): a label wider than its button (Polycarbonate on a narrow phone) is
+     made smaller until it fits, never cut and never spilling out of the button */
+  function fitLabels(el) {
+    const go = () => {
+      if (!el || !el.isConnected) return;
+      for (const b of el.querySelectorAll('button > b')) {
+        const bt = b.parentElement, room = bt.clientWidth - 10;
+        if (!(room > 0)) continue;
+        b.style.fontSize = '';
+        let fs = parseFloat(getComputedStyle(b).fontSize) || 15;
+        for (let i = 0; i < 16 && b.scrollWidth > room && fs > 10.5; i++) { fs -= 0.5; b.style.fontSize = fs + 'px'; }
+      }
+    };
+    requestAnimationFrame(go);
+    return el;
+  }
+
+  RP.ui = { h, add, icon, ic, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, fitLabels, lastUnit: 'mm' };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

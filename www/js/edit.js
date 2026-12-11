@@ -248,7 +248,7 @@
       drag = { type: 'block', w, ids, keys, z: w.base, gz: at[2], grab: [at[0], at[1]], off: [at[0] - w.c[0], at[1] - w.c[1]], dx: 0, dy: 0, parent: w.parent, rooted: !w.parent && (w.k.group === 'around' || w.kind === 'house' || w.kind === 'neighbour') };
       // 6.5: the last place it could stand during this slide (none when it starts in another's space: an
       // old plan, a typed distance; then it moves freely until it is clear)
-      if (!PL.soft(w) && !PL.clash(res.W, w.poly, w.parent, ids, { room: !!w.k.room })) drag.ok = { dx: 0, dy: 0, on: w.parent };
+      if ((!PL.soft(w) || PL.walled(w)) && !PL.clash(res.W, w.poly, w.parent, ids, { room: !!w.k.room, wallsOnly: PL.soft(w) })) drag.ok = { dx: 0, dy: 0, on: w.parent };
     } else {
       const g = res.tables.find((x) => x.id === hit.id);
       if (!g) { f.role = 'cam'; return; }
@@ -334,9 +334,11 @@
         // taken onto a top it is kept inside that top; where it cannot stand, it stays at the last place
         // it could
         let stop = null;
-        if (!PL.soft(w)) {
-          const room = !!w.k.room;
-          const test = (ddx, ddy, onId) => PL.clash(W, w.poly.map((v) => [v[0] + ddx, v[1] + ddy]), onId, drag.ids, { room });
+        if (!PL.soft(w) || PL.walled(w)) {
+          const room = !!w.k.room, wallsOnly = PL.soft(w);
+          // 6.14: a tank's air vent pipe moves with it: it may not go into a wall or into a thing either
+          const pipe = PL.pipeOf(w), pipePoly = pipe ? G.circle(pipe.c[0], pipe.c[1], pipe.d / 2, 12) : null;
+          const test = (ddx, ddy, onId) => PL.clash(W, w.poly.map((v) => [v[0] + ddx, v[1] + ddy]), onId, drag.ids, { room, wallsOnly }) || (pipePoly && onId === w.parent ? PL.clash(W, pipePoly.map((v) => [v[0] + ddx, v[1] + ddy]), onId, drag.ids, {}) : null);
           let hc = test(dx, dy, on);
           if (hc && upAt && on && on !== (drag.ok && drag.ok.on)) {
             const T0 = W.by.get(on);
@@ -756,6 +758,15 @@
       });
       return;
     }
+    // 6.14 (Bharat, 11 Dec: "put small marks on walls so that we know which wall is which"): the numbers of the walls,
+    // the same as in From wall, the Roof edge and the PDF: on a building that is picked, or on the walls of the roof a
+    // picked thing stands on
+    const W = st.res.W, host = w.k.room && w.shape === 'prism' ? w : w.parent ? W.by.get(w.parent) : null;
+    if (host && host.shape === 'prism' && host.k.room && !onWall) wallNumbers(host, host === w ? cs : null);
+    // 6.14 (Bharat, 11 Dec: "lock the house after it's made coz its getting mistapped easily"): the house, locked in
+    // place, has no dots and no arrow on it: a finger near its walls moves the view. Its sizes are typed in its card
+    // (or set by Edit corners), never stretched by a stray finger
+    if (locked(w)) return;
     // stretch dots on the walls (round: one dot for the size)
     if (w.round) {
       const r = (w.b.d || 1000) / 2, s = scr(w.c[0] + r, w.c[1], z);
@@ -785,6 +796,28 @@
       let best = null;
       for (const v of w.poly) { const s = scr(v[0], v[1], z); if (s && (!best || s[0] - s[1] > best[0] - best[1])) best = s; }
       if (best && !w.round) handle('turn', out(best, 38), icon('rotate', 18, 2.4), (start) => turnDrag(w, start));
+    }
+  }
+
+  /* the number of each wall of the building P, on its top at the middle of the wall, a little in from the edge so the
+     dots of a picked block stay clear; only where it is on the screen */
+  function wallNumbers(P, cs) {
+    const poly = P.inner || P.poly, n = poly.length, E = P.par ? P.par.edges : null;
+    const c0 = cs || scr(P.c[0], P.c[1], P.top);
+    if (!c0) return;
+    const vw = view.clientWidth, vh = view.clientHeight;
+    // a building small on the screen (a mumty seen from afar) gets none: they would cover it and its handles
+    let span = 0;
+    for (const v of poly) { const q = scr(v[0], v[1], P.top); if (q) span = Math.max(span, Math.hypot(q[0] - c0[0], q[1] - c0[1])); }
+    if (span < 90) return;
+    for (let i = 0; i < n; i++) {
+      const e = G.edge(poly, i), m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
+      const s = scr(m[0], m[1], P.top + ((E && E[i % E.length] && E[i % E.length].h) || 0) + 40);
+      // clear of the buttons on the view: the compass and the time at the top, the round buttons down the right
+      if (!s || s[0] < 34 || s[1] < 70 || s[0] > vw - 84 || s[1] > vh - 30) continue;
+      const v = [c0[0] - s[0], c0[1] - s[1]], l = Math.hypot(v[0], v[1]) || 1, k = Math.min(20, l * 0.3);
+      const nd = label([s[0] + (v[0] / l) * k, s[1] + (v[1] / l) * k], 'Wall ' + (i + 1), 'wn');
+      nd.dataset.wall = String(i);
     }
   }
 

@@ -147,8 +147,19 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   house doesn't move"): App settings, Buildings, **House position**: Locked (default) or Can be moved
   (`S.lockHouse`). Locked, a hold or a slide on the house moves the view; the first time a message says
   "The house is locked in place. To move it: App settings, Buildings, House position."; it has no turn
-  handle. Its size, its height and its walls still change by its dots and its card. (The message shows once
-  a session.)
+  handle. Its size, its height and its walls still change by its card. (The message shows once
+  a session.) **6.13.1** (11 Dec, 14:25: "lock the house after it's made coz its getting mistapped easily or make some
+  mechanism so it does not get mistapped"): locked, it has **no stretch dots and no raise arrow** either, so a finger
+  near its walls moves the view; its sizes are typed in its card, its shape set by Edit corners or Redraw outline (the
+  ways that ask for it on purpose). Can be moved: its dots and arrow as before.
+- **Wall marks** (6.13.1; 11 Dec, 14:25: "put small marks on walls so that we know which wall is which ... do something
+  smart about it"): **Wall 1, Wall 2 ...** on the 3D (`.wl.wn`, `wallNumbers` in `edit.js`), the numbers of From wall,
+  the Roof edge and the PDF: on a picked building (on the house in place of its dots), and on the walls of the roof a
+  picked thing stands on (the walls its From wall cells name). Not on a building small on the screen (under 90 px from
+  its middle to a corner: they would cover it), not under the buttons on the view. The **Roof edge** drawing shows what
+  stands on that roof where it stands (the mumty, the duct dashed, the tank, the AC; named when there is room) and a
+  red north arrow, so a wall is known by what is near it. The pickers of a side (the duct's low side, the pipe's side)
+  name the wall of the roof it faces ("Wall 4 · W", `wallFacing`, `sideWord` in `build.js`).
 - **Floor height** (6.3.2; Bharat, 8 Dec: "can we chagne the floor height from the plan itserlf ours and
   neigbours without cluttering the ui??", then "looks a bit cluttered fix it smartly"). The Build tray's
   Floor height is **this plan's** (`plan.floorH`, every building counted in floors, ours and the
@@ -161,6 +172,10 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   the pad's `grid`, `link` and `valueOf` in `ui.js`.
 - **Parapet**: one height for all walls, or per wall, or none on a wall. 6.11: on a building with an outline, the Roof edge
   row and its sheet below; the old Parapet sheet stays for a balcony and a wall.
+- **Option buttons** (the rows of two or three choices, `.setpick`, `choose` in `build.js`, the sets in `solarui.js`):
+  6.13.1 (11 Dec, 14:25: "Ui is also squeezed", "Polycarbonate" spilling out of its button on his phone):
+  `RP.ui.fitLabels` makes a label wider than its button smaller, half a pixel at a time, down to 10.5 px, after the row
+  is drawn; a button never lets its text out (`overflow: hidden`).
 - **The cards in sections** (6.11; Bharat, 10 Dec 16:33: "properly in their respective categories ... easily seeable ...
   not hidden"; `buildingCard`, `tankCard`, `shedCard`, `ductCard` in `build.js`): as the table's card, full rows first,
   then the cells two to a line, the actions at the end. A **building** (house, floor, part floor, room, mumty,
@@ -193,7 +208,14 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   top 1,500 above the roof, 100 from the tank, on the side nearest the edge of the roof with room: `PL.pipeSpot`); its
   cells **Pipe** (50, 75, 110 or typed), **Height**, **Gap from the tank**, **Side** (eight compass points; the gap kept),
   **Top** (Cowl, Bend, Open); **Place the pipe by a tap** (mode `pipe`: a tap on the roof puts it there, anywhere, beside
-  the tank or away from it; no handles meanwhile); **Clearances** when a table of ours stands on that roof near it: "Civil
+  the tank or away from it; no handles meanwhile). **6.13.1** (11 Dec, 14:25: "Ui of tank amd all the thing that are
+  related like this is mixed.and the pipe placement procedure is not great"): the card in parts with headings
+  (`secHead`, `.cdsec`): **Tank** (Diameter, **Tank height**, Litres, **On a stand** when it has one, From walls), **Air
+  vent pipe** (the None / Beside row, **Pipe height**, **Pipe size**, Gap from the tank, **Toward** a wall of the roof the
+  tank stands on, "Wall 4 · W", in place of the eight compass points, Top), **Clearances**; a spot for the pipe (a gap, a
+  side, a size, a tap) is checked: inside the walls of that roof, clear of solid things and of the tank, else refused
+  with "No room there" or "The pipe stands on the roof, inside the parapet and clear of other things" (`pipeFree`); a
+  tank slid with its pipe stops where the pipe would enter a wall or a thing; **Clearances** when a table of ours stands on that roof near it: "Civil
   block B2 of Table 1: 25 mm from the tank" (red under the setting), "Steel over the lid: 941 mm" (amber under 450, said
   only: tanks may stand under the panels, his word of 17:40), "Civil block B1: 230 mm from the pipe", "Air vent pipe: 413
   mm under the steel" (150 needed). Kept as `b.pipe` ({ dx, dy, d, h, top }). The pipe is drawn grey PVC with its cowl,
@@ -217,7 +239,15 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   None (the default), Tin or Polycarbonate, on four posts at the corners of the opening, with **Height** (1,000, its high
   side above the roof), **Slope** (10°), **Slopes toward** (a wall of the duct), **Overhang** (150 past the opening);
   **Cover on the opening** (Tattar, Tin sheet, Open: as before); Kerb. Kept as `b.shade`; a block of its own for the
-  shade (`W.extra`, kind `dshade`).
+  shade (`W.extra`, kind `dshade`). **6.13.1** (11 Dec, 14:25: "Height of duct and shade is mixed their adjustments are
+  mixed ... duct is getting higher than it's tin"): the card in two parts, **Duct** (Opening, Width, **Duct height** (the
+  kerb: "its wall, above the roof" or "flush with the roof"; presets 0, 300, 450, 600), Cover on the opening, From walls)
+  and **Shade over the duct** (**Sheet** None, Tin, Polycarbonate; **Shade height**; **Shade slope** with "low side 651
+  high"; **Low side toward** a wall of the roof, "Wall 3 · S"; **Shade overhang**). The shade's low side stays
+  `PL.DCLEAR` (100) above the top of the duct's wall (`PL.dshadeOf`): a duct made taller lifts the shade, its cell says
+  "raised to clear the duct"; the pad refuses a height lower than that ("At least 1,010"). The posts stand on the duct's
+  wall. **A duct slides only inside the walls round the roof** (`PL.walled`: it takes no space from others, legs may stand
+  on its cover, but it is an opening in the slab); the drag stops at the parapet's inside face.
 - **Things keep their distances from their walls** (6.11, `PL.followWalls`): a wall's length typed, a wall stretched by
   its dot, a corner moved, or the same walls drawn again (as many, each the same way round): what stands on that building
   moves with the two walls it is measured from, with all that stands on it; a balcony, chajja or gate stays at its place

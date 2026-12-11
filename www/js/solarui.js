@@ -554,7 +554,7 @@
     const joined = isJoined(g.size);
     const setCell = h('div', { class: 'cd wide' },
       h('div', { class: 'cdh' }, h('small', { text: 'Structure set' }), h('button', { class: 'lk', data: { join: 1 }, onclick: () => joinSheet(g) }, joined ? sizeName(p, g.size) + ' ›' : 'Join two sets ›')),
-      h('div', { class: 'setpick' }, sizes.map((k) => h('button', { class: g.size === k ? 'on' : '', 'aria-label': sizeName(p, k) + ', ' + K.slots(kit, k, p.solar.W) + ' places', onclick: () => setTable(g.id, (x) => { x.size = k; x.skip = []; }) }, h('b', { text: sizeName(p, k) }), h('small', { text: K.slots(kit, k, p.solar.W) + ' places' })))));
+      RP.ui.fitLabels(h('div', { class: 'setpick' }, sizes.map((k) => h('button', { class: g.size === k ? 'on' : '', 'aria-label': sizeName(p, k) + ', ' + K.slots(kit, k, p.solar.W) + ' places', onclick: () => setTable(g.id, (x) => { x.size = k; x.skip = []; }) }, h('b', { text: sizeName(p, k) }), h('small', { text: K.slots(kit, k, p.solar.W) + ' places' }))))));
     const own = g.t.extra != null, sys = K.adjust(p.solar.structure.extra);
     // 6.6: as a setting reads, its scope first: this table's own, the system's, or the kit's standard
     const colWord = own ? 'This table: ' + RP.kitui.adjustText(g.t.extra) : sys ? 'System: ' + RP.kitui.adjustText(sys) : 'Standard';

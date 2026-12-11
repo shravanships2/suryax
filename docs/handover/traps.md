@@ -311,3 +311,14 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   30 of the emulator each. Only the owner can put it right (GitHub, Settings, Billing and plans). Then
   `gh api -X POST repos/shravanships2/suryax/actions/runs/48655760240/rerun-failed-jobs` runs the release of build 132.
   A new push meanwhile builds nothing either.
+- **Soft blocks were never checked against walls** (6.13.1): `PL.soft` (a zone, a duct, a sheet, a chajja) skips the
+  drag's clash test, so a duct went into the parapet. A duct is now `PL.walled` and tested with `{ wallsOnly }`. A
+  shed is not: its sheet may stand over the parapet; its posts are not checked (open point 147).
+- **The shade over a duct has two heights** (6.13.1): `b.shade.h` as typed and the height it stands at
+  (`PL.dshadeOf(w).S.h`, raised to clear the duct's wall). Read the second everywhere it is drawn, cast or printed; the
+  card shows it and says when it is raised.
+- **`RP.ui.fitLabels` measures after the row is drawn** (`requestAnimationFrame`): a row drawn hidden (a tray not shown)
+  measures 0 and is left alone; it is measured again the next time the card is drawn.
+- **Re-running after billing** (11 Dec): run 32 (6.13.0, build 132) and run 33 (6.13.1, build 133) both wait on GitHub
+  billing. Re-run the newest only: each release replaces `test-latest`, so re-running 32 after 33 would put the older
+  build back as the latest.

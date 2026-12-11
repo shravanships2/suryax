@@ -1406,6 +1406,9 @@ async function build611(T) {
   ok('the house card: Outline, then Roof edge, then Length and Width', r[0] === 'outline' && r[1] === 'edge' && r[2] === 'Length' && r[3] === 'Width', r);
   ok('Edit corners and Redraw outline in sight, not in the action row', await p.locator('.cd[data-row="outline"] [data-pick="corners"]').count() === 1 && await p.locator('.cd[data-row="outline"] [data-pick="redraw"]').count() === 1 && await p.locator('.acts2 .chip', { hasText: 'Redraw' }).count() === 0);
   ok('the house card has Roof finish', await p.locator('.cards .cd', { hasText: 'Roof finish' }).count() === 1);
+  // 6.14: the house, locked in place, has no dots or arrow to catch a stray finger; its walls are numbered on the view
+  const hh = await p.evaluate(() => ({ dots: document.querySelectorAll('#overlay .hd').length, walls: [...document.querySelectorAll('#overlay .wl.wn')].map((x) => x.textContent) }));
+  ok('6.14: the locked house: no stretch dots, no raise arrow; Wall 1 to Wall 4 on its walls', hh.dots === 0 && hh.walls.slice().sort().join() === 'Wall 1,Wall 2,Wall 3,Wall 4', hh);
   // the roof edge: wall 2 a railing, a section on wall 1
   await p.locator('.cd[data-row="edge"]').click(); await wait(500);
   await p.locator('.sheet.in .chips[data-wall="1"] .chip[data-edge="rail"]').click(); await calm();
@@ -1435,14 +1438,27 @@ async function build611(T) {
   // the tank: its size to measure, its pipe on the side asked, placed by a tap
   await pick(ids.tank);
   r = await rows();
-  ok('the tank card: Diameter and Height first, marked until measured', r[0] === 'Diameter' && r[1] === 'Height' && await p.locator('.cards .cd.ask').count() >= 2, r);
+  ok('the tank card: Diameter and Tank height first, marked until measured', r[0] === 'Diameter' && r[1] === 'Tank height' && await p.locator('.cards .cd.ask').count() >= 2, r);
+  // 6.14: in parts, the tank and then its air vent pipe
+  ok('6.14: the tank card in parts: Tank, then Air vent pipe', (await p.evaluate(() => [...document.querySelectorAll('.cards > .cdsec')].map((x) => x.dataset.sec))).join() === 'tank,pipe');
   await p.locator('.cd[data-row="pipe"] [data-pick="pipe"]').click(); await calm();
   let pipe = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.plan.pipeOf(w); return P ? { gap: Math.round(P.gap), d: P.d, h: P.z1 - P.z0 } : null; }, ids.tank);
   ok('Beside the tank: 75 mm, 1,500 high, 100 from the tank', pipe && pipe.gap === 100 && pipe.d === 75 && pipe.h === 1500, pipe);
-  await p.locator('.cards .cd', { hasText: /^Side/ }).click(); await wait(400);
-  await p.locator('.sheet.in .opt, .sheet.in button', { hasText: /^W$/ }).first().click(); await calm();
+  // 6.14: its side by the wall of the roof it faces, as everywhere (the mumty's wall 4 faces west)
+  await p.locator('.cards .cd', { hasText: /^Toward/ }).click(); await wait(400);
+  const toward = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .opt, .sheet.in button')].map((x) => x.textContent.trim()).filter((t) => /^Wall \d/.test(t)));
+  ok('6.14: Toward lists the walls of the roof the tank stands on, each with its compass point', toward.length === 4 && toward.every((t) => /^Wall \d · [NESW]{1,2}$/.test(t)), toward);
+  await p.locator('.sheet.in .opt, .sheet.in button', { hasText: /· W$/ }).first().click(); await calm();
   pipe = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.plan.pipeOf(w); return { dx: Math.round(w.b.pipe.dx), dy: Math.round(w.b.pipe.dy), gap: Math.round(P.gap) }; }, ids.tank);
   ok('the pipe on the west side, the same gap', pipe.dx < -600 && Math.abs(pipe.dy) < 5 && pipe.gap === 100, pipe);
+  // 6.14: a tap in the parapet or off the roof does not put the pipe there
+  await p.locator('.acts2 .chip[data-act="placepipe"]').click(); await wait(400);
+  const offRoof = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.app.state.res.W.by.get(w.parent); return [P.bb[0] - 1500, (P.bb[1] + P.bb[3]) / 2, w.base]; }, ids.tank);
+  const offAt = await T.scr(...offRoof);
+  await T.tap(offAt[0], offAt[1]); await calm();
+  pipe = await p.evaluate((id) => { const w = RP.app.block(id); return { dx: Math.round(w.b.pipe.dx), dy: Math.round(w.b.pipe.dy), mode: RP.app.state.mode, toast: (document.querySelector('.toast') || {}).textContent || '' }; }, ids.tank);
+  ok('6.14: a tap off the roof keeps the pipe where it was and says why', pipe.dx < -600 && Math.abs(pipe.dy) < 5 && pipe.mode === 'pipe' && /inside the parapet/.test(pipe.toast), pipe);
+  await p.evaluate(() => RP.app.setMode(null)); await wait(300);
   await p.locator('.acts2 .chip[data-act="placepipe"]').click(); await wait(400);
   ok('Place the pipe by a tap: the mode is on', await p.evaluate(() => RP.app.state.mode === 'pipe'));
   const spot = await p.evaluate((id) => { const w = RP.app.block(id); return [w.c[0] - 900, w.c[1] - 300, w.base]; }, ids.tank);
@@ -1452,9 +1468,20 @@ async function build611(T) {
   ok('a tap on the roof puts the pipe there', Math.abs(pipe.dx + 900) < 120 && Math.abs(pipe.dy + 300) < 120 && pipe.mode == null, pipe);
   // the duct: a tin shade on four posts
   await pick(ids.duct);
+  ok('6.14: the duct card in parts: Duct, then Shade over the duct; its own height named Duct height', (await p.evaluate(() => [...document.querySelectorAll('.cards > .cdsec')].map((x) => x.dataset.sec))).join() === 'duct,dshade' && await p.locator('.cards .cd', { hasText: /^Duct height/ }).count() === 1);
   await p.locator('.cd[data-row="dshade"] [data-pick="tin"]').click(); await calm();
   const ds = await p.evaluate((id) => (RP.app.state.res.W.extra || []).filter((x) => x.of === id && x.kind === 'dshade').length, ids.duct);
   ok('a tin shade over the duct', ds === 1, ds);
+  // 6.14: a duct wall taller than the shade's low side lifts the shade, never through it
+  await p.evaluate((id) => RP.app.change((pl) => { const b = pl.blocks.find((x) => x.id === id); b.kerb = 900; b.shade.h = 1000; }), ids.duct); await calm();
+  const lift = await p.evaluate((id) => { const w = RP.app.block(id), x = (RP.app.state.res.W.extra || []).find((y) => y.id === id + '~s'), sh = RP.plan.sheetOf(x); return { lo: Math.round(sh.lo - w.base), wall: w.h, cell: [...document.querySelectorAll('.cards .cd')].map((c) => c.innerText.replace(/\s+/g, ' ')).find((t) => /^Shade height/.test(t)) }; }, ids.duct);
+  ok('6.14: the shade rises to clear a duct 900 high: its low side 100 above it, and the card says so', lift.lo >= lift.wall + 100 && lift.lo < lift.wall + 115 && /raised to clear the duct/.test(lift.cell || ''), lift);
+  // 6.14: the duct stays inside the parapet when slid at a wall
+  const dd = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.app.state.res.W.by.get(w.parent), e = RP.geo.edge(P.inner, 1); return { c: [w.c[0], w.c[1], w.top], to: [w.c[0] + e.n[0] * 6000, w.c[1] + e.n[1] * 6000, w.top] }; }, ids.duct);
+  const d0 = await T.scr(...dd.c), d1 = await T.scr(...dd.to);
+  await T.drag(d0[0], d0[1], d1[0], d1[1], 16); await calm();
+  const inside = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.app.state.res.W.by.get(w.parent), e = RP.geo.edge(P.inner, 1); let gap = Infinity; for (const v of w.poly) gap = Math.min(gap, -((v[0] - e.a[0]) * e.n[0] + (v[1] - e.a[1]) * e.n[1])); return { in: RP.geo.inside(RP.geo.ccw(w.poly.map((x) => x.slice())), P.inner, 5), gap: Math.round(gap) }; }, ids.duct);
+  ok('6.14: a duct slid at a wall stops at its inside face', inside.in && inside.gap >= -5 && inside.gap < 60, inside);
   // a shed, fixed to the nearest wall
   await p.evaluate(() => RP.build.add('shed')); await calm();
   await p.locator('.cd[data-row="form"] [data-pick="wall"]').click(); await calm();
