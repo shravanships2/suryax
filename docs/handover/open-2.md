@@ -366,8 +366,10 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
 191. (11 Dec, 18:53, assumed) A room on a roof is measured inside its parapet as the mumty (his word names the mumty);
     a neighbour stays outside. A mumty's or a room's From wall distances stay to its outer walls, as taped on the roof
     below. A plan made in 6.14 has its mumty taken in once by its parapet when opened (nothing moves).
+    **11 Dec, 21:40**: "1. yes".
 192. (assumed) The 4-panel table offered in ASK 160 ZAM too, with ASK 150 Hot dip's numbers (one bay of 2,320, one purlin
     of 2,470 a line, rear bracing 2,575, used alone), none of them on ASK's papers or confirmed by ASK (9 Dec).
+    **11 Dec, 21:40**: "2.yes".
 193. (assumed) Galvalume allowed on his word; pre-galvanised and painted steel keep the PM Surya Ghar note, for information.
 194. (proposal of 11 Dec, 4.2) The wiring taken for the shade check: a 144 half-cell panel in two halves of three strings,
     three bypass diodes each across a pair; "in a string": the panels in sun hold the current; "at its best": each pair
@@ -375,6 +377,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
 195. (proposal, 4.3) The sky taken as equally bright all over (the bright ring round the sun counted as sky); the app's
     own split of each month into direct sun and sky light (`BEAM_SHARE`). To ask: is App settings' 1,310 units a kW a
     figure for an open roof, or does it allow for some shade already (then shade would be counted twice)?
+    **11 Dec, 21:40**: "3. yes get the best true number according to wheather and all the things considering true accuracy
+    double tested and checked with real data and all": the truer numbers are shown; the units a kW come from the weather (200).
 196. (proposal, 4.4) The compass's pull near steel was not measured here; the gap between magnetic and true north at
     Agra is to be looked up once (a declination calculator) before the app corrects for it.
 197. (proposal, section 3) The look numbers are Claude's, from trials on the sample site in a computer's software
@@ -382,3 +386,20 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
     occlusion radius 1.0 m; the shade under a table 0.42 dark, 900 round its steel, kept on its roof; about 1,000 leaf
     cards a tree. A picture took 2.0 s now and 4.3 s with the occlusion pass: to be timed on a phone.
 198. (proposal, section 5) Wall marks: 18 px with the number only, shown only while a wall is being set; no switch.
+199. (11 Dec, 21:40) **New structure type: from scratch or from a copy.** From scratch: a blank type (no number taken from
+    ASK), for another installer with its own kit; from a copy: as 6.14. Assumed: a blank type stays To put right until its
+    Frame, its Steel and one table are filled (its red lines say what is missing). With his other decisions in 6.15.
+200. (11 Dec, 21:40) **The units a kW from the weather**, not a fixed 1,310: the site's hourly typical year (direct and sky
+    light, the panel's tilt and facing) with the losses of a real plant (heat, dust, inverter, cables, mismatch); checked
+    twice, against PVGIS's own calculation for the place and against the real generation of some of his plants (month by
+    month from the inverters' apps, a year if there is one: to ask when it is built). With 6.16 if the data is in hand,
+    else 6.17. The asterisk and the estimate note stay.
+201. (11 Dec, 21:40) The front wall's photo (`docs/look-accuracy-proposal.md`, 3.2a): "not yet". Not built; our house keeps
+    plain walls; doors and windows by hand (3.2b) stay later.
+202. (11 Dec, 21:40) 6.16 also checks **the measurement accuracy**: how far each input can be off (a length by tape or
+    laser, a height counted or seen through the phone, the facing, a gap to a neighbour), how much each moves the shade
+    and the fit, and whether the PDF's ±300 still holds. "don't do it now".
+203. (`docs/look-design-proposal.md`) The trials' numbers are Claude's: the slab 3.4 m round the site, 0.7 m thick, its
+    corners 1.8 m round; the white of the model #EFECE7, its dark parts #C4C7CB; edge lines at 30°; the sun path's radius
+    0.95 of the house's longer side; the sun map one point a 200 mm at 2 m above the roof, the 21st of each month hour by
+    hour, weighted by the direct sun on level ground; true cell gaps 1 px of 512 (about 2 mm), the middle gap 6 px; rounded edges 25 to 40 mm; a sky photo about 1 MB.

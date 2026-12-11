@@ -25,6 +25,14 @@ trial, in both ASK types (192); galvalume without the PM Surya Ghar note (193); 
 while a wall is being set (the paper's section 5). With them, if he says yes: the quick look items of the paper's
 6.15 row (the two faults of 3.9, the glass, the light, the shade under tables, the trees).
 
+**His answers of 11 Dec, 21:40** (noted, not built): the order of the paper's section 6 agreed ("your plan of building
+15,16 and 17 looks good"); a room inside its parapet (191), the 4-panel table in ZAM (192), **New structure type from
+scratch or from a copy** (199): all with 6.15. 6.16: the truer Sun score and units (195), the units a kW from the
+weather, checked against PVGIS and his plants' real generation (200), and a check of the measurement accuracy (202).
+6.17: without the front wall's photo ("not yet", 201). The look: the first paper's items "okay", and a second paper,
+`docs/look-design-proposal.md` (the studio model, our house in colour and the rest white, true cell gaps, edge lines,
+callouts, the sun path, the sun map, before and after; six pictures), waiting for his word on its section 6.
+
 **Proposed on 11 Dec (18:53), waiting for his word**: `docs/look-accuracy-proposal.md` (the 3D look and the accuracy
 of measurements and shade, as a hard critic; four pictures in `docs/look-accuracy/`; the trials and the checks in
 `docs/prototypes/look-accuracy/`). Its questions are its section 7; its order of builds is its section 6 (6.15 the
