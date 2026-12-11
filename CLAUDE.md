@@ -33,7 +33,9 @@ Version **6.13.1** (11 Dec 2026), build 133 (pushed while GitHub billing blocks 
 - **Releases**: the release's title and the APK's name carry the version and the build (`SuryaX-6.13.1-build-133.apk`).
   **Build 132 (6.13.0) passed every check, but GitHub did not start its release job: "recent account payments have
   failed or your spending limit needs to be increased" (the account's Billing and plans).** Once the owner puts that
-  right, re-run the newest run (33, 6.13.1) only: re-running run 32 after it would put 6.13.0 back as the latest.
+  right, re-run the newest run only, run 33 (6.13.1, build 133, not started for the same reason):
+  `gh api -X POST repos/shravanships2/suryax/actions/runs/48756572907/rerun`. Re-running run 32 after it would put
+  6.13.0 back as the latest.
 - **Waiting for Bharat**: GitHub's billing for Actions (above); his answers to the 6.14 proposal (its section 8, also
   open points 177 to 182); his test of 6.13.1 and 6.13.0 (`next.md`); the measurements asked in open points 162 to 176.
 - **Not to start without his word**: anything in the Electrical layout (10 Dec, 19:13: "don't focus on the electrical

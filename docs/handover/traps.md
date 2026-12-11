@@ -320,5 +320,6 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
 - **`RP.ui.fitLabels` measures after the row is drawn** (`requestAnimationFrame`): a row drawn hidden (a tray not shown)
   measures 0 and is left alone; it is measured again the next time the card is drawn.
 - **Re-running after billing** (11 Dec): run 32 (6.13.0, build 132) and run 33 (6.13.1, build 133) both wait on GitHub
-  billing. Re-run the newest only: each release replaces `test-latest`, so re-running 32 after 33 would put the older
-  build back as the latest.
+  billing (run 33's jobs, id 48756572907, were not started either: "The job was not started because recent account
+  payments have failed"). Re-run the newest only, `gh api -X POST repos/shravanships2/suryax/actions/runs/48756572907/rerun`:
+  each release replaces `test-latest`, so re-running 32 after 33 would put the older build back as the latest.
