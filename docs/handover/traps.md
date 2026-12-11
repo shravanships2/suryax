@@ -335,5 +335,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   the outside: not an obstacle (`W.extra`, as every chajja), refused for columns by `onChajja`, not by the clash.
 - **Deep links to a sheet** (`&sheet=sx-set-2x5`) open once the plan's first layout is done: a picture taken at 3.5 s
   can come before it. Wait 6 to 7 s.
-- **A command started with `&` inside a background tool call** ends at once and its output is lost: start the finger
-  suite as the background command itself (`... node test/ui/fingers.cjs > log 2>&1`), not with `&`.
+- **A command started with `&` inside a background tool call** is reported done at once but goes on running: started
+  again, two runs of the finger suite went on together on the session's two cores, and the second was stopped by its
+  40-minute `timeout` with nothing printed (the suite prints only at its end). Start the suite as the background command
+  itself, with no `&`, and run its flows in groups of four to six, each with its own log
+  (`node test/ui/fingers.cjs build614 build613 kit more > /tmp/fg1.log 2>&1`).

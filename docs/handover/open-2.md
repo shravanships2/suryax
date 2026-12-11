@@ -335,15 +335,16 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
     for sure; the 3D steel too (6.12's plain shapes) is asked. Also: ASK's invoices show the purlins as galvalume
     ("HAT-GaL") in both kits, and PM Surya Ghar's Annexure 3 (amended May 2026) lists hot dip galvanised iron, aluminium,
     hot dip galvanised MS and ZAM only: to check with ASK (ZAM purlins?) or the DISCOM's inspector.
-183. (6.14.0, default for 177) The roof is typed inside the parapet for the house, a floor and a part floor; a mumty, a
+183. (6.14.0, default for 179) The roof is typed inside the parapet for the house, a floor and a part floor; a mumty, a
     room and a neighbour outside. A floor or part floor with a parapet stands on the roof below by its outside (its walls
     grown by its parapet): where its walls are flush with the walls below, type its inside sizes from the tape.
-184. (6.14.0, default for 178) Plans made before 6.14 are kept as drawn (taken in by their parapet, nothing moves); their
+184. (6.14.0, default for 179) Plans made before 6.14 are kept as drawn (taken in by their parapet, nothing moves); their
     cards now show the inside sizes. A test plan whose sizes were typed as inside sizes before 6.14 is now smaller by
     two parapets: retype its Inside length and width.
-185. (6.14.0, default for 179) No column, civil block or leg on a chajja strip under a parapet on its edge (a cantilever
-    slab). Panels may overhang it. Assumed: the chajja edge's parapet has the parapet's own thickness; the strip is the
-    chajja's projection less nothing (the wall below is projection in from the parapet's outer face).
+185. (6.14.0, default for 180) No column, civil block or leg on a chajja strip under a parapet on its edge (a cantilever
+    slab). Panels may overhang it. Assumed: the parapet on the chajja edge has the parapet's own thickness, its outer
+    face on the chajja's edge; the wall below stands the chajja's projection in from that face, so the strip on the roof
+    is the projection less the parapet's thickness (600 less 150: 450).
 186. (6.14.0, default for 181) ASK's tables offered: 6, 8 and 10 panels; the 4-panel table (2 × 2) on trial and off.
 187. (6.14.0, default for 182) The 3D steel back to 6.12's plain shapes at the true sizes, each part in its coating;
     the true sections and bolts of 6.13.0 no longer drawn. Each purlin line drawn as one length.

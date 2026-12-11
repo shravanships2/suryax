@@ -141,6 +141,11 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
   three earthing pits, every cable laid). The plans are built in `engine/examples.js` (`RP.examples.build(id, S)`,
   `LEVELS`); the words, the steps and the tab are in `guide.js` (`EXAMPLES`). The five examples of 5.2 keep their ids
   and their plans.
+- **6.14**: the examples and their steps name tables by panels ("6 kW on one 10-panel table", "6 kW: a 12-panel
+  table", "Table 1: a 12-panel table, two 6-panel sets joined (11 panels)", "an 8-panel table (7 panels)", "the
+  6-panel table fits with a small margin"); the first example measures the roof inside the parapet ("New plan: enter
+  the roof inside the parapet, 7,600 × 12,200"). The examples are built inside the parapet (the tight roof's duct and
+  AC units now stand inside it); the sample site keeps its walls and shows 7,700 × 11,700 inside.
 - Examples: a simple roof 3 kW; a tight roof and Fit check (the coordinator's paper roof, 4,380 × 12,810);
   a roof that is not a rectangle (Draw); neighbours, a tree and a mobile tower; 6 kW as two sets joined
   (5.4: with the 580 W panel, 11 panels on 12 places, the empty place in the middle of the front row; the
@@ -213,7 +218,7 @@ simple the structure setting up process that's the priority while keeping it acc
   plans, On trial; Delete this table.
 - **A part's form** keeps the code, the profile, the sizes by letter, the lips, the bend radius, the coating (with the PM
   Surya Ghar note) and the weight, without its drawings. The base plate's form without its drawing.
-- **Gone in 6.14**: the seven steps of a new type, How it is built, the Parts list page, the Frame, Purlin lines and
+- **Gone in 6.14**: the seven steps of a new type, How it is built, the Parts page (the Parts list and weight stays), the Frame, Purlin lines and
   Sets pages (now on the type's page), Fixing and holes with the holes typed as measured, the Checks page, the drawings of
   a part, of the frame and of a set (`structart.js` keeps the column picture of the cards). The text below is 6.13.0 as
   built, kept for its record.

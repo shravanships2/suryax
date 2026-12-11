@@ -171,8 +171,8 @@ the plans straight down (pages 3 and 10).
 
 **6.14.0.** The roof page (and the paper sketch of the guide's examples) dimension a roof typed inside its parapet
 **inside the parapet**, the dimension lines kept outside the walls; its caption: "Roof area inside the parapet 90.1 m²
-(96.0 m² to the outside of the walls). ... Lengths in mm, inside the parapet." The site plan among the neighbours keeps
-the walls' outside lengths. Where a parapet stands on the chajja edge, the walls below are **dashed** on the roof page,
+(96.0 m² to the outside of the walls). ... Lengths in mm, inside the parapet." Where a parapet stands on the chajja
+edge, the walls below are **dashed** on the roof page,
 with the line "Dashed: the walls below, where the parapet stands on the chajja edge. The chajja past them is a
 cantilever: no column or civil block on it."; the roof edge text says "on the chajja edge on wall 1" and that parts of
 another height are from the inside corner. Tables are named by panels ("6-panel table (2 × 3)"). The steel table's
