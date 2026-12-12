@@ -13,6 +13,7 @@ Trials made for a proposal, kept so the next build can start from them. Nothing 
 | `route-test.js` | The routes of the sample site, with the cable to order. | |
 | `look-accuracy/lab-page.js` | The look trials of 11 Dec 2026 on the app's own page (`TRY.shot`): the glass, the light, the ambient occlusion pass, the shade under tables, the neighbours paler, leafy trees. | `look-accuracy/run-trial.cjs` (its first lines) |
 | `look-accuracy/build-lab.mjs` | Bundles three.js r170's occlusion pass against the app's own three.js (`lab-entry.js`, `three-shim.cjs`). | `npm i three@0.170.0 esbuild@0.24.0`, then `node build-lab.mjs` |
+| `look-accuracy/look3-page.js` | The trials of the third look paper (12 Dec 2026, 22:38) on the app's own page (`L3.shot`): each panel as it is made (frame section, glass over cells at true size, the back, junction boxes and leads); light gathered over many frames (the sun a disc, the sky a light with a shadow of its own, the picture shifted by a part of a pixel, a lens) with the shadow boxes fitted to the picture; the site as a model, the neighbours as outlines, no windows on them; parallel views, a cut, dimension lines, filled cuts, callouts; the parts of a table lifted apart. The true steel sections come from 6.13.1 served beside 6.14. | `look-accuracy/run-look3.cjs` (its first lines), with `look3-proposed.json` and `look3-now.json`; `look3-boards.py` puts the pictures on their boards and draws the Presentation mock-up |
 | `look-accuracy/look2-page.js` | The trials of the second look paper (11 Dec 2026, 21:40) on the app's own page (`L2.shot`): the studio model on a slab, the massing white, edge lines, callouts with a check for what hides them, the sun path, the roof's sun map at panel height, true cell gaps, before and after. | `look-accuracy/run-look2.cjs` (its first lines) |
 | `look-accuracy/shadecheck.js` | The app's six points a panel against one point a half cell and the panel's wiring, on the sample site and the nine examples. | `node shadecheck.js` |
 | `look-accuracy/skycheck.js` | The sky light each panel loses to what stands round it. | `node skycheck.js` |
@@ -20,4 +21,4 @@ Trials made for a proposal, kept so the next build can start from them. Nothing 
 | `look-accuracy/whatif.js` | Trees 2 m taller, every neighbour a floor taller: what changes. | `node whatif.js` |
 
 The proposals they belong to: `docs/outline-electrical-solution.md` (the first six) and `docs/look-accuracy-proposal.md`,
-`docs/look-design-proposal.md` (`look-accuracy/`).
+`docs/look-design-proposal.md`, `docs/look-real-proposal.md` (`look-accuracy/`).

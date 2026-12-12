@@ -1,0 +1,770 @@
+{
+ "under": {
+  "view": "custom",
+  "eye": [
+   2200,
+   7700,
+   7950
+  ],
+  "target": [
+   4950,
+   2900,
+   8200
+  ],
+  "fov": 50,
+  "N": 64,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "bounce": true
+  }
+ },
+ "hat": {
+  "view": "custom",
+  "eye": [
+   2300,
+   5400,
+   8500
+  ],
+  "target": [
+   3500,
+   4250,
+   8900
+  ],
+  "fov": 42,
+  "N": 64,
+  "sunMap": 4096,
+  "lens": 0.0025,
+  "noHide": true,
+  "marks": [
+   {
+    "p": [
+     3010,
+     4316,
+     8975
+    ],
+    "text": "Hat purlin",
+    "sub": "70 × 40 × 20, galvalume",
+    "kind": "part",
+    "dx": -40,
+    "dy": -150
+   },
+   {
+    "p": [
+     3770,
+     3600,
+     8705
+    ],
+    "text": "Rafter",
+    "sub": "C 75 × 40 × 15 × 2, hot dip galvanised",
+    "kind": "part",
+    "dx": -330,
+    "dy": 60
+   },
+   {
+    "p": [
+     3720,
+     3832,
+     8300
+    ],
+    "text": "Column",
+    "sub": "C 150 × 60 × 15 × 2, hot dip galvanised",
+    "kind": "part",
+    "dx": 50,
+    "dy": -60
+   },
+   {
+    "p": [
+     3277,
+     3617,
+     8858
+    ],
+    "text": "Junction box and leads",
+    "kind": "part",
+    "dx": 60,
+    "dy": -120
+   },
+   {
+    "p": [
+     3700,
+     4722,
+     9100
+    ],
+    "text": "Module frame",
+    "sub": "Anodised aluminium, 35 deep",
+    "kind": "part",
+    "dx": 40,
+    "dy": -90
+   }
+  ],
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "bounce": true
+  }
+ },
+ "up": {
+  "view": "custom",
+  "eye": [
+   4600,
+   5900,
+   7700
+  ],
+  "target": [
+   3900,
+   3900,
+   8700
+  ],
+  "fov": 42,
+  "N": 64,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "bounce": true
+  }
+ },
+ "front": {
+  "view": "custom",
+  "eye": [
+   4300,
+   -3900,
+   10000
+  ],
+  "target": [
+   4750,
+   2500,
+   8400
+  ],
+  "fov": 36,
+  "N": 64,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "bounce": true
+  }
+ },
+ "model": {
+  "view": "axon",
+  "box": [
+   -5200,
+   -4200,
+   0,
+   13200,
+   14500,
+   10400
+  ],
+  "N": 64,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "studio": true,
+   "edges": true,
+   "light": true,
+   "bounce": true
+  }
+ },
+ "measured": {
+  "view": "axon",
+  "box": [
+   -1400,
+   -2600,
+   -200,
+   10200,
+   12400,
+   10300
+  ],
+  "N": 64,
+  "sunMap": 4096,
+  "dims": [
+   {
+    "a": [
+     150,
+     0,
+     7300
+    ],
+    "b": [
+     7850,
+     0,
+     7300
+    ],
+    "off": [
+     0,
+     -1000,
+     0
+    ]
+   },
+   {
+    "a": [
+     7850,
+     150,
+     7300
+    ],
+    "b": [
+     7850,
+     11850,
+     7300
+    ],
+    "off": [
+     1500,
+     0,
+     0
+    ]
+   },
+   {
+    "a": [
+     8000,
+     0,
+     0
+    ],
+    "b": [
+     8000,
+     0,
+     6400
+    ],
+    "off": [
+     900,
+     -500,
+     0
+    ]
+   },
+   {
+    "a": [
+     8000,
+     0,
+     6400
+    ],
+    "b": [
+     8000,
+     0,
+     7300
+    ],
+    "off": [
+     900,
+     -500,
+     0
+    ]
+   },
+   {
+    "a": [
+     3084,
+     160,
+     8121
+    ],
+    "b": [
+     6536,
+     160,
+     8121
+    ],
+    "off": [
+     0,
+     -520,
+     0
+    ]
+   },
+   {
+    "a": [
+     6760,
+     160,
+     6400
+    ],
+    "b": [
+     6760,
+     4730,
+     6400
+    ],
+    "off": [
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "arrows": [
+   {
+    "a": [
+     -900,
+     -2300,
+     0
+    ],
+    "b": [
+     -900,
+     -700,
+     0
+    ],
+    "text": "N"
+   }
+  ],
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "ghost": true,
+   "studio": true,
+   "edges": 2,
+   "light": true,
+   "bounce": true,
+   "noTrees": true
+  }
+ },
+ "section": {
+  "view": "ortho",
+  "fwd": [
+   -1,
+   0,
+   0
+  ],
+  "box": [
+   150,
+   -1500,
+   6050,
+   6700,
+   6600,
+   10100
+  ],
+  "cut": [
+   6700,
+   0,
+   0
+  ],
+  "N": 64,
+  "sunMap": 4096,
+  "w": 1100,
+  "h": 620,
+  "poche": [
+   {
+    "pts": [
+     [
+      6690,
+      0,
+      6400
+     ],
+     [
+      6690,
+      6800,
+      6400
+     ],
+     [
+      6690,
+      6800,
+      6230
+     ],
+     [
+      6690,
+      0,
+      6230
+     ]
+    ]
+   },
+   {
+    "pts": [
+     [
+      6690,
+      0,
+      6400
+     ],
+     [
+      6690,
+      150,
+      6400
+     ],
+     [
+      6690,
+      150,
+      7300
+     ],
+     [
+      6690,
+      0,
+      7300
+     ]
+    ]
+   },
+   {
+    "pts": [
+     [
+      6690,
+      0,
+      6230
+     ],
+     [
+      6690,
+      230,
+      6230
+     ],
+     [
+      6690,
+      230,
+      5900
+     ],
+     [
+      6690,
+      0,
+      5900
+     ]
+    ]
+   }
+  ],
+  "dims": [
+   {
+    "a": [
+     6690,
+     0,
+     6400
+    ],
+    "b": [
+     6690,
+     0,
+     7300
+    ],
+    "off": [
+     0,
+     -420,
+     0
+    ]
+   },
+   {
+    "a": [
+     6690,
+     160,
+     6400
+    ],
+    "b": [
+     6690,
+     160,
+     8087
+    ],
+    "off": [
+     0,
+     -1050,
+     0
+    ]
+   },
+   {
+    "a": [
+     6690,
+     4730,
+     6400
+    ],
+    "b": [
+     6690,
+     4730,
+     9125
+    ],
+    "off": [
+     0,
+     700,
+     0
+    ]
+   },
+   {
+    "a": [
+     6690,
+     160,
+     9125
+    ],
+    "b": [
+     6690,
+     4730,
+     9125
+    ],
+    "off": [
+     0,
+     0,
+     420
+    ]
+   },
+   {
+    "a": [
+     6690,
+     1100,
+     6560
+    ],
+    "b": [
+     6690,
+     3832,
+     6560
+    ],
+    "off": [
+     0,
+     0,
+     0
+    ],
+    "sub": ""
+   }
+  ],
+  "notes": [
+   {
+    "p": [
+     6690,
+     1100,
+     7350
+    ],
+    "text": "Column 1,800",
+    "dx": 22
+   },
+   {
+    "p": [
+     6690,
+     3832,
+     7600
+    ],
+    "text": "Column 2,400",
+    "dx": 22
+   },
+   {
+    "p": [
+     6690,
+     2445,
+     9125
+    ],
+    "text": "Tilt 12.4°",
+    "dy": -14,
+    "center": true
+   }
+  ],
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "ghost": true,
+   "studio": true,
+   "light": true,
+   "bounce": true,
+   "noTrees": true,
+   "person": "grey"
+  }
+ },
+ "sunpath": {
+  "view": "pathview",
+  "hour": 10,
+  "N": 48,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "studio": true,
+   "edges": true,
+   "light": true,
+   "bounce": true,
+   "sunpath": true
+  }
+ },
+ "explode": {
+  "view": "custom",
+  "eye": [
+   300,
+   -4700,
+   13000
+  ],
+  "target": [
+   4810,
+   2300,
+   9400
+  ],
+  "fov": 42,
+  "N": 64,
+  "sunMap": 4096,
+  "noHide": true,
+  "marks": [
+   {
+    "p": [
+     4810,
+     1500,
+     10450
+    ],
+    "text": "Solar modules",
+    "sub": "6 × 580 W, glass on both sides",
+    "kind": "part",
+    "dy": -110
+   },
+   {
+    "p": [
+     3010,
+     604,
+     9297
+    ],
+    "text": "Hat purlins",
+    "sub": "Galvalume, 4 lines",
+    "kind": "part",
+    "side": "left",
+    "dy": -40
+   },
+   {
+    "p": [
+     3770,
+     522,
+     8555
+    ],
+    "text": "Rafters",
+    "sub": "Hot dip galvanised C",
+    "kind": "part",
+    "side": "left",
+    "dy": -10
+   },
+   {
+    "p": [
+     3720,
+     1100,
+     7500
+    ],
+    "text": "Columns",
+    "sub": "Hot dip galvanised C, 1,800 and 2,400",
+    "kind": "part",
+    "side": "left",
+    "dy": 10
+   },
+   {
+    "p": [
+     5900,
+     3400,
+     8440
+    ],
+    "text": "Bracing",
+    "kind": "part",
+    "dx": 60,
+    "dy": 10
+   },
+   {
+    "p": [
+     5900,
+     1100,
+     6500
+    ],
+    "text": "Civil block round each foot",
+    "kind": "part",
+    "dx": 50,
+    "dy": 40
+   }
+  ],
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "bounce": true,
+   "explode": true
+  }
+ },
+ "p-bare": {
+  "view": "axon",
+  "box": [
+   -1800,
+   -2600,
+   0,
+   10200,
+   13200,
+   10400
+  ],
+  "w": 720,
+  "h": 900,
+  "N": 32,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "studio": true,
+   "edges": true,
+   "light": true,
+   "bounce": true,
+   "bare": true
+  }
+ },
+ "p-model": {
+  "view": "axon",
+  "box": [
+   -1800,
+   -2600,
+   0,
+   10200,
+   13200,
+   10400
+  ],
+  "w": 720,
+  "h": 900,
+  "N": 32,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "studio": true,
+   "edges": true,
+   "light": true,
+   "bounce": true
+  }
+ },
+ "p-sun": {
+  "view": "pathview",
+  "hour": 10,
+  "w": 720,
+  "h": 900,
+  "N": 32,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "studio": true,
+   "edges": true,
+   "light": true,
+   "bounce": true,
+   "sunpath": true
+  }
+ },
+ "p-under": {
+  "view": "custom",
+  "eye": [
+   2200,
+   7700,
+   7950
+  ],
+  "target": [
+   4850,
+   3000,
+   8050
+  ],
+  "fov": 64,
+  "w": 720,
+  "h": 900,
+  "N": 32,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "bounce": true
+  }
+ }
+}

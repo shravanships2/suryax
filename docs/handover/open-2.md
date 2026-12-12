@@ -403,3 +403,26 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
     corners 1.8 m round; the white of the model #EFECE7, its dark parts #C4C7CB; edge lines at 30°; the sun path's radius
     0.95 of the house's longer side; the sun map one point a 200 mm at 2 m above the roof, the 21st of each month hour by
     hour, weighted by the direct sun on level ground; true cell gaps 1 px of 512 (about 2 mm), the middle gap 6 px; rounded edges 25 to 40 mm; a sky photo about 1 MB.
+204. (`docs/look-real-proposal.md`, S2) The module's numbers are Claude's, of a usual 144 half-cell module of 2,278 × 1,134:
+    the frame's lip 11 over the glass, the glass 1.8 under the frame's top, the laminate 7.5, the flange 30 × 2 at the
+    back; cells 182 × 91, gaps 2, the middle gap 14; 16 busbar lines a cell; three junction boxes 70 × 52 × 18 at 17%, 50%
+    and 83% of the width, leads to the next module, a label 160 × 100. To check with the datasheet of the modules in use
+    (the frame 30 or 35 deep).
+205. (the same, section 4) The light's numbers are Claude's, tried in a computer's software drawing, not on a phone: 64
+    frames (48 for drawings); the sun's disc 0.27° of radius; the sky one direction a frame, even over the dome, 70% of
+    its light with a shadow and 30% without; the ground's bounce without a shadow; shadow maps 4,096 (sun) and 1,024
+    (sky) fitted to the picture (the house and 1.5 m round it for a close view: about 4 mm a texel), bias 0.7 and normal
+    bias 1.6 of a texel; the lens 2.5 mm of radius. 0.32 to 0.55 s a frame here: to time on a phone before the PDF
+    takes it (about 8 pictures a PDF).
+206. (the same) The sky's light as a second directional light glints on glass: the trial drops its shine by changing one
+    shader chunk of three.js for every material; the build needs its own way, and the working view is not to carry it.
+207. (the same, S1) The true steel sections of the pictures are 6.13.1's code (`git show d8f8d39:www/js/scene.js`,
+    `kitSteel`), served beside 6.14; 6.14's types still hold each part's profile and sizes (checked: `TY.partsOf`). Plain
+    beyond about 8 m in the working view: Claude's number. The hat's B 56 is still to measure (162).
+208. (12 Dec, 22:38) **No windows on the neighbours** ("for no reason"): `LOOK.windows` off, the working view too (assumed);
+    their plinth, floor lines and coping stay, as the floors are typed (asked).
+209. (the same, P1, P2) Presentation is a mock-up: its steps and words are Claude's. "The roof that stays free" counts the
+    panels' area on plan against the roof inside the parapet (the sample: 15.8 of 90.1 m²); what stands on the roof is
+    not taken off: to decide.
+210. (the same, section 6) What other tools show the customer was read on their own pages on 12 Dec 2026 (Aurora Solar,
+    OpenSolar, ARKA 360, Reslink), not tried.

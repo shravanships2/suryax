@@ -33,6 +33,15 @@ weather, checked against PVGIS and his plants' real generation (200), and a chec
 `docs/look-design-proposal.md` (the studio model, our house in colour and the rest white, true cell gaps, edge lines,
 callouts, the sun path, the sun map, before and after; six pictures), waiting for his word on its section 6.
 
+**12 Dec, 22:38** (noted, not built): **no windows on the neighbours**, with 6.15 (open point 208); the sun's path
+kept. And the third look paper, **`docs/look-real-proposal.md`** (pictures 11 to 19 in `docs/look-accuracy/`), waiting
+for his word on its section 8: the true steel sections and the module as it is made in the 3D; the shadow box fitted to
+the picture (today a shadow starts up to a tile away from its caster: picture 19); light gathered over 48 to 64 frames
+for the PDF's pictures; the site as a model in a parallel view; the measured drawing and the section; the parts named;
+**Presentation**, the plan shown as a story at the site visit. Its order (section 7): 6.15.0 the noted items, no
+windows, the steel, the modules, the shadow box; 6.15.1 the gathered light and the drawings in the PDF; 6.16 accuracy
+as agreed; 6.17 Presentation and the rest.
+
 **Proposed on 11 Dec (18:53), waiting for his word**: `docs/look-accuracy-proposal.md` (the 3D look and the accuracy
 of measurements and shade, as a hard critic; four pictures in `docs/look-accuracy/`; the trials and the checks in
 `docs/prototypes/look-accuracy/`). Its questions are its section 7; its order of builds is its section 6 (6.15 the
