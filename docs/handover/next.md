@@ -7,8 +7,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
 **First: make the repository private again** (GitHub, `shravanships2/suryax`, Settings, General, Danger Zone, Change
 visibility): he made it public on 11 Dec about 16:54 for a few hours so that the builds run free while his billing is
-held. While it is private and the billing is held, a push builds nothing: release by re-running the newest run once
-the billing is put right (`traps.md`).
+held. It was still public on 13 Dec, 18:20 (told him again that day). While it is private and the billing is held, a
+push builds nothing: release by re-running the newest run once the billing is put right (`traps.md`).
 
 **Then: his test of 6.14.0 on the phone** (build 134): the house card (Inside length, Inside width, "m² inside"), a new
 plan typed inside the parapet, the tight example (the duct and the AC units inside the parapet now, the tables fit); a
@@ -41,6 +41,29 @@ for the PDF's pictures; the site as a model in a parallel view; the measured dra
 **Presentation**, the plan shown as a story at the site visit. Its order (section 7): 6.15.0 the noted items, no
 windows, the steel, the modules, the shadow box; 6.15.1 the gathered light and the drawings in the PDF; 6.16 accuracy
 as agreed; 6.17 Presentation and the rest.
+
+**13 Dec, 18:02** (decided: the worker stays in colour in every picture, open point 219; the rest proposed, not built):
+the fourth paper, **`docs/best-of-proposal.md`** (pictures 20 to 27 in `docs/look-accuracy/`), waiting for his word on
+its section 8. It holds what Aurora Solar, OpenSolar, ARKA 360 and Reslink say they do; twelve things worth taking
+(B1 Presentation, B2 the roof's sun map, B3 the day slider in the customer's hand, B4 two or three sizes side by side,
+B5 the design link, B6 one tap to WhatsApp and "See it in 3D" on the PDF, B7 opened and approved, B8 money by the
+Quote Maker's method, B9 a draft before the visit, B10 the material list, B11 what happens next, B12 Hindi); **the look
+as C**, our house real and the rest quiet, in place of the white studio model (the architect's look stays for the
+drawings); and **the versions**, which replace the order of the third paper's section 7:
+
+| Version | Holds |
+|---|---|
+| 6.15.0 | The noted items (18:53, 21:40), no windows on neighbours, look C in the working view, the true steel sections, the module as it is made, the shadow box fitted, leafy trees, the two faults of the first paper's 3.9 |
+| 6.15.1 | The gathered light for the PDF's pictures, page 1 in look C, standing on the roof and under the panels, the measured drawing, the section with the worker, the parts named, callouts, the material list (B10), a draft before the visit (B9) |
+| 6.16 | Accuracy as agreed (the shade by half cell with the wiring, the sky's light, the units a kW from the weather checked against PVGIS and his plants, the truer Sun score, North by the sun, What if, the check of the measuring), the sun map (B2), the sun's path; the Quote Maker takes the same units (open points 65, 214) |
+| 6.17 | Presentation (B1, B3) with "Your roof stays yours", two or three sizes side by side (B4), sizes drawn on the working view, the view that settles into real light if a phone can |
+| 7.0 | The design link (B5), one tap to WhatsApp and "See it in 3D" (B6), what happens next (B11): needs Arka live and a page on his domain (open point 216) |
+| 7.1 | Opened and approved (B7) |
+| 7.2 | Hindi for the family (B12), the money card (B8) |
+
+Before any of it: the repository private again, GitHub's billing put right (a private repository builds nothing until
+then), and his test of 6.14.0. Questions carried from the third paper: Presentation after the accuracy (as here) or
+before it; the datasheet of the modules in use.
 
 **Proposed on 11 Dec (18:53), waiting for his word**: `docs/look-accuracy-proposal.md` (the 3D look and the accuracy
 of measurements and shade, as a hard critic; four pictures in `docs/look-accuracy/`; the trials and the checks in

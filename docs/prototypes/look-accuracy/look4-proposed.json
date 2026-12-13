@@ -1,0 +1,760 @@
+{
+ "a-white": {
+  "view": "near2",
+  "day": "03-21",
+  "hour": 12,
+  "N": 48,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "studio": true,
+   "edges": true,
+   "light": true,
+   "bounce": true,
+   "person": true,
+   "personAt": [
+    4600,
+    7900,
+    0.35,
+    -1
+   ]
+  }
+ },
+ "b-real": {
+  "view": "near2",
+  "day": "03-21",
+  "hour": 12,
+  "N": 48,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "person": true,
+   "personAt": [
+    4600,
+    7900,
+    0.35,
+    -1
+   ]
+  }
+ },
+ "c-near": {
+  "view": "near2",
+  "day": "03-21",
+  "hour": 12,
+  "N": 64,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5,
+   "person": true,
+   "personAt": [
+    4600,
+    7900,
+    0.35,
+    -1
+   ]
+  }
+ },
+ "c-wide": {
+  "view": "hero2",
+  "pitch": 0.62,
+  "box": [
+   -9000,
+   -3000,
+   0,
+   16000,
+   16000,
+   12800
+  ],
+  "margin": 0.02,
+  "day": "03-21",
+  "hour": 12,
+  "N": 48,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5,
+   "person": true,
+   "personAt": [
+    4600,
+    7900,
+    0.35,
+    -1
+   ]
+  }
+ },
+ "c-eye": {
+  "view": "custom",
+  "eye": [
+   1500,
+   8600,
+   8020
+  ],
+  "target": [
+   4700,
+   2600,
+   8000
+  ],
+  "fov": 64,
+  "day": "03-21",
+  "hour": 12,
+  "N": 64,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5,
+   "person": true,
+   "personAt": [
+    2300,
+    3300,
+    1,
+    0.3
+   ]
+  }
+ },
+ "c-under": {
+  "view": "custom",
+  "eye": [
+   2200,
+   7700,
+   7950
+  ],
+  "target": [
+   4950,
+   2900,
+   8200
+  ],
+  "fov": 50,
+  "day": "03-21",
+  "hour": 12,
+  "N": 64,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5,
+   "person": true
+  }
+ },
+ "c-map": {
+  "view": "hero2",
+  "pitch": 0.95,
+  "box": [
+   -600,
+   -600,
+   6400,
+   8600,
+   12600,
+   9600
+  ],
+  "margin": 0.03,
+  "day": "03-21",
+  "hour": 12,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5,
+   "sunmap": 2000
+  }
+ },
+ "d-09": {
+  "view": "near2",
+  "day": "12-21",
+  "hour": 9.5,
+  "w": 720,
+  "h": 560,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5
+  }
+ },
+ "d-12": {
+  "view": "near2",
+  "day": "12-21",
+  "hour": 12,
+  "w": 720,
+  "h": 560,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5
+  }
+ },
+ "d-15": {
+  "view": "near2",
+  "day": "12-21",
+  "hour": 15,
+  "w": 720,
+  "h": 560,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5
+  }
+ },
+ "section": {
+  "view": "ortho",
+  "fwd": [
+   -1,
+   0,
+   0
+  ],
+  "box": [
+   150,
+   -1500,
+   6050,
+   6700,
+   6600,
+   10100
+  ],
+  "cut": [
+   6700,
+   0,
+   0
+  ],
+  "N": 64,
+  "sunMap": 4096,
+  "w": 1100,
+  "h": 620,
+  "poche": [
+   {
+    "pts": [
+     [
+      6690,
+      0,
+      6400
+     ],
+     [
+      6690,
+      6800,
+      6400
+     ],
+     [
+      6690,
+      6800,
+      6230
+     ],
+     [
+      6690,
+      0,
+      6230
+     ]
+    ]
+   },
+   {
+    "pts": [
+     [
+      6690,
+      0,
+      6400
+     ],
+     [
+      6690,
+      150,
+      6400
+     ],
+     [
+      6690,
+      150,
+      7300
+     ],
+     [
+      6690,
+      0,
+      7300
+     ]
+    ]
+   },
+   {
+    "pts": [
+     [
+      6690,
+      0,
+      6230
+     ],
+     [
+      6690,
+      230,
+      6230
+     ],
+     [
+      6690,
+      230,
+      5900
+     ],
+     [
+      6690,
+      0,
+      5900
+     ]
+    ]
+   }
+  ],
+  "dims": [
+   {
+    "a": [
+     6690,
+     0,
+     6400
+    ],
+    "b": [
+     6690,
+     0,
+     7300
+    ],
+    "off": [
+     0,
+     -420,
+     0
+    ]
+   },
+   {
+    "a": [
+     6690,
+     160,
+     6400
+    ],
+    "b": [
+     6690,
+     160,
+     8087
+    ],
+    "off": [
+     0,
+     -1050,
+     0
+    ]
+   },
+   {
+    "a": [
+     6690,
+     4730,
+     6400
+    ],
+    "b": [
+     6690,
+     4730,
+     9125
+    ],
+    "off": [
+     0,
+     700,
+     0
+    ]
+   },
+   {
+    "a": [
+     6690,
+     160,
+     9125
+    ],
+    "b": [
+     6690,
+     4730,
+     9125
+    ],
+    "off": [
+     0,
+     0,
+     420
+    ]
+   },
+   {
+    "a": [
+     6690,
+     1100,
+     6560
+    ],
+    "b": [
+     6690,
+     3832,
+     6560
+    ],
+    "off": [
+     0,
+     0,
+     0
+    ],
+    "sub": ""
+   }
+  ],
+  "notes": [
+   {
+    "p": [
+     6690,
+     1100,
+     7350
+    ],
+    "text": "Column 1,800",
+    "dx": 22
+   },
+   {
+    "p": [
+     6690,
+     3832,
+     7600
+    ],
+    "text": "Column 2,400",
+    "dx": 22
+   },
+   {
+    "p": [
+     6690,
+     2445,
+     9125
+    ],
+    "text": "Tilt 12.4\u00b0",
+    "dy": -14,
+    "center": true
+   }
+  ],
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "ghost": true,
+   "studio": true,
+   "light": true,
+   "bounce": true,
+   "noTrees": true,
+   "person": true,
+   "personAt": [
+    4810,
+    2330,
+    1,
+    0
+   ]
+  }
+ },
+ "a-eye": {
+  "view": "custom",
+  "eye": [
+   1500,
+   8600,
+   8020
+  ],
+  "target": [
+   4700,
+   2600,
+   8000
+  ],
+  "fov": 64,
+  "day": "03-21",
+  "hour": 12,
+  "N": 64,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "studio": true,
+   "edges": true,
+   "light": true,
+   "bounce": true,
+   "person": true,
+   "personAt": [
+    2300,
+    3300,
+    1,
+    0.3
+   ]
+  }
+ },
+ "b-eye": {
+  "view": "custom",
+  "eye": [
+   1500,
+   8600,
+   8020
+  ],
+  "target": [
+   4700,
+   2600,
+   8000
+  ],
+  "fov": 64,
+  "day": "03-21",
+  "hour": 12,
+  "N": 64,
+  "sunMap": 4096,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "person": true,
+   "personAt": [
+    2300,
+    3300,
+    1,
+    0.3
+   ]
+  }
+ },
+ "p-bare": {
+  "view": "near2",
+  "day": "03-21",
+  "hour": 12,
+  "w": 720,
+  "h": 900,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5,
+   "bare": true
+  }
+ },
+ "p-model": {
+  "view": "near2",
+  "day": "03-21",
+  "hour": 12,
+  "w": 720,
+  "h": 900,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5,
+   "person": true,
+   "personAt": [
+    4600,
+    7900,
+    0.35,
+    -1
+   ]
+  }
+ },
+ "p-map": {
+  "view": "hero2",
+  "pitch": 1.05,
+  "box": [
+   -300,
+   -300,
+   6400,
+   8300,
+   12300,
+   9000
+  ],
+  "margin": 0.03,
+  "day": "03-21",
+  "hour": 12,
+  "w": 720,
+  "h": 900,
+  "N": 24,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "noLegend": true,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5,
+   "sunmap": 2000
+  }
+ },
+ "p-under": {
+  "view": "custom",
+  "eye": [
+   2200,
+   7700,
+   7950
+  ],
+  "target": [
+   4850,
+   3000,
+   8050
+  ],
+  "fov": 64,
+  "day": "03-21",
+  "hour": 12,
+  "w": 720,
+  "h": 900,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5,
+   "person": true
+  }
+ },
+ "p-eye": {
+  "view": "custom",
+  "eye": [
+   1500,
+   8600,
+   8020
+  ],
+  "target": [
+   4300,
+   2600,
+   8100
+  ],
+  "fov": 72,
+  "day": "03-21",
+  "hour": 12,
+  "w": 720,
+  "h": 900,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5,
+   "person": true,
+   "personAt": [
+    2300,
+    3300,
+    1,
+    0.3
+   ]
+  }
+ },
+ "v-model": {
+  "view": "near2",
+  "day": "03-21",
+  "hour": 12,
+  "w": 780,
+  "h": 600,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5,
+   "person": true,
+   "personAt": [
+    4600,
+    7900,
+    0.35,
+    -1
+   ]
+  }
+ },
+ "p-dec12": {
+  "view": "near2",
+  "day": "12-21",
+  "hour": 12,
+  "w": 720,
+  "h": 900,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5
+  }
+ }
+}

@@ -12,6 +12,13 @@
    - parallel views (axon, ortho with a cut), dimension lines, filled cuts, callouts, a north arrow; the parts of a
      table lifted apart (explode); the sun's path (sunpath), kept from the second paper.
    The true steel sections are 6.13.1's own (serve that commit, d8f8d39, on the port given to run-look3.cjs). */
+/* 13 Dec 2026, for the fourth paper (docs/best-of-proposal.md), nothing of the above changed:
+   - calm (ch.calm, 0 to 1): the buildings round ours pale and plain, their panels a quiet blue grey;
+   - air (ch.air): a pale ground that runs into a soft sky without a line; lift (ch.lift): light thrown up by the
+     sunlit floor, taken as even; ground (ch.ground): the ground's colour alone;
+   - sunmap (ch.sunmap, mm above the roof): the year's direct sun on every spot of our roof, our tables as outlines;
+   - the worker where the spec says (ch.personAt: x, y, the way he faces; ch.personHow), coloured as the app draws him;
+   - the view hero2: the app's best view with a pitch and a box of its own. */
 (function () {
   const RP = window.RP, T = window.THREE, SC = RP.scene, CAM = RP.cam, VW = RP.views, A = RP.app, SH = RP.shade, G = RP.geo;
   const { renderer, scene } = SC.three;
@@ -238,6 +245,107 @@
       e.raycast = () => {};
       x.add(e); later(() => x.remove(e));
     }
+  }
+  /* the buildings round ours in their own colours made light and quiet: real, and the eye stays on our house */
+  function calm(k) {
+    const W = res().W, cache = new Map();
+    const soft = (m) => {
+      if (!m.color || (m.transparent && m.opacity < 0.95)) return m;
+      if (cache.has(m)) return cache.get(m);
+      const c = m.clone(), hsl = {}; c.color.getHSL(hsl);
+      c.color.setHSL(hsl.h, hsl.s * 0.35, hsl.l + (0.9 - hsl.l) * (k || 0.5));
+      c.map = null; c.bumpMap = null; c.roughnessMap = null; c.needsUpdate = true;
+      cache.set(m, c); return c;
+    };
+    scene.traverse((x) => {
+      if (!x.isMesh || !x.userData || x.userData.kind !== 'block' || !x.visible) return;
+      const w = W.by.get(x.userData.id);
+      if (!w || w.own || w.shape === 'tree') return;
+      const m0 = x.material; x.material = Array.isArray(m0) ? m0.map(soft) : soft(m0);
+      later(() => { x.material = m0; });
+    });
+    // panels that stand on a neighbour: still panels, in a quiet blue grey, so ours are the ones the eye finds
+    const glass = new T.MeshStandardMaterial({ color: '#8496AE', roughness: 0.32, metalness: 0.1 }), steel = new T.MeshStandardMaterial({ color: '#C3C8CD', roughness: 0.6, metalness: 0.3 });
+    scene.traverse((x) => {
+      if (!x.isMesh || !x.userData || x.userData.kind !== 'table' || !x.visible) return;
+      const g = res().tables.find((t) => t.id === x.userData.id);
+      if (!g || g.ours) return;
+      const m0 = x.material, pick = (m) => (m.map || (m.color && m.color.b > m.color.r * 1.25) ? glass : steel);
+      x.material = Array.isArray(m0) ? m0.map(pick) : pick(m0);
+      later(() => { x.material = m0; });
+    });
+  }
+  /* air: the ground runs into the sky without a line, far things go pale, the sky is soft */
+  function air(o) {
+    o = o || {};
+    const fog = scene.fog, hor = new T.Color(o.horizon || '#E6EEF5'), zen = new T.Color(o.zenith || '#7FAEE0');
+    let dome = null; scene.traverse((x) => { if (x.isMesh && x.material && x.material.side === T.BackSide && x.material.vertexColors) dome = x; });
+    if (dome) {
+      const pos = dome.geometry.attributes.position, col = dome.geometry.attributes.color, keep = col.array.slice(), R = dome.geometry.parameters.radius, c = new T.Color();
+      for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / R; if (y >= 0) c.copy(hor).lerp(zen, Math.pow(y, 0.6)); else c.copy(hor); col.setXYZ(i, c.r, c.g, c.b); }
+      col.needsUpdate = true;
+      later(() => { col.array.set(keep); col.needsUpdate = true; });
+    }
+    scene.fog = new T.Fog(hor.getHex(), o.near || 40, o.far || 330); scene.background = hor;
+    later(() => { scene.fog = fog; });
+    ground(o.ground || '#D9D8D4');
+    scene.traverse((x) => { if (x.isMesh && x.geometry && x.geometry.parameters && x.geometry.parameters.width === 1200 && x.material && x.material.map) { const m = x.material.map; x.material.map = null; x.material.needsUpdate = true; later(() => { x.material.map = m; x.material.needsUpdate = true; }); } });
+  }
+  function ground(col) {
+    scene.traverse((x) => {
+      if (x.isMesh && x.geometry && x.geometry.parameters && x.geometry.parameters.width === 1200 && x.material && x.material.color) {
+        const c0 = x.material.color.clone(); x.material.color.set(col); later(() => x.material.color.copy(c0));
+      }
+    });
+  }
+  /* the roof's sun map (second paper): the share of the year's direct sun on each spot, at panel height */
+  let legend = false;
+  function sunmap(mapAt) {
+    const W = res().W, loc = A.S.location, h0 = house(), roof = h0.inner || h0.poly, z = h0.z1;
+    const bb = G.bbox(roof), step = 200;
+    const nx = Math.ceil((bb[2] - bb[0]) / step), ny = Math.ceil((bb[3] - bb[1]) / step);
+    const cs = SH.casters(W, [], {}).filter((k) => k.z1 > z + 5);
+    const ts = SH.times(loc, 'year').map((t) => ({ w: t.dni * Math.max(0, Math.sin(t.p.el * Math.PI / 180)), s: SH.vec(t.p.az, t.p.el, W.faces) })).filter((t) => t.w > 0);
+    const others = W.list.filter((x) => x !== h0 && !x.b.att && x.poly && Math.abs(x.z0 - z) < 60 && x.z1 > z + 10);
+    const val = new Float32Array(nx * ny).fill(-1);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const x = bb[0] + (i + 0.5) * step, y = bb[1] + (j + 0.5) * step;
+      if (!G.inPoly(roof, x, y) || others.some((o) => G.inPoly(o.poly, x, y))) continue;
+      const P = [x, y, z + (mapAt || 2000)];
+      let lit = 0, tot = 0;
+      for (const t of ts) {
+        let keep = 1;
+        for (const k of cs) { if (SH.hits(P, t.s, k)) { if (k.op == null || k.op >= 1) { keep = 0; break; } keep *= 1 - k.op; } }
+        lit += t.w * keep; tot += t.w;
+      }
+      val[j * nx + i] = tot ? lit / tot : 1;
+    }
+    const ramp = [[0.40, [45, 27, 78]], [0.60, [120, 40, 110]], [0.75, [200, 60, 80]], [0.85, [236, 110, 46]], [0.93, [249, 178, 51]], [1.0, [255, 236, 150]]];
+    const col = (v) => { if (v <= ramp[0][0]) return ramp[0][1]; for (let k = 1; k < ramp.length; k++) if (v <= ramp[k][0]) { const [a0, c0] = ramp[k - 1], [a1, c1] = ramp[k], f = (v - a0) / (a1 - a0); return c0.map((q, n) => Math.round(q + (c1[n] - q) * f)); } return ramp[ramp.length - 1][1]; };
+    const cv = document.createElement('canvas'); cv.width = nx; cv.height = ny;
+    const g = cv.getContext('2d'), im = g.createImageData(nx, ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const v = val[j * nx + i], o = ((ny - 1 - j) * nx + i) * 4;
+      if (v < 0) continue;
+      const c = col(v); im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 235;
+    }
+    g.putImageData(im, 0, 0);
+    const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.magFilter = T.LinearFilter;
+    const pl = new T.Mesh(new T.PlaneGeometry(nx * step / 1000, ny * step / 1000), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }));
+    pl.rotation.x = -Math.PI / 2; pl.position.set((bb[0] + nx * step / 2) / 1000, (z + 8) / 1000, -(bb[1] + ny * step / 2) / 1000);
+    pl.renderOrder = 4;
+    const grp = new T.Group(); grp.add(pl);
+    scene.traverse((x) => { if (x.isMesh && x.userData && x.userData.kind === 'table') { const g2 = res().tables.find((t) => t.id === x.userData.id); if (g2 && g2.ours) { const v = x.visible; x.visible = false; later(() => { x.visible = v; }); } } });
+    scene.traverse((x) => { if (x.userData && x.userData.kind === 'la' && x.visible) { x.visible = false; later(() => { x.visible = true; }); } });
+    for (const tb of res().ours) {
+      const pts = tb.foot.map((q) => V(q[0], q[1], tb.base + 40));
+      grp.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true, 'catmullrom', 0), 64, 0.04, 6, true), new T.MeshBasicMaterial({ color: '#FFFFFF' })));
+    }
+    grp.traverse((x) => { x.castShadow = false; x.receiveShadow = false; });
+    scene.add(grp); later(() => scene.remove(grp));
+    let lo = 1, hi = 0; for (const v of val) if (v >= 0) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    L3.map = { lo, hi };
+    legend = true; later(() => { legend = false; });
   }
   function leafTex() {
     const c = document.createElement('canvas'); c.width = 256; c.height = 256;
@@ -587,6 +695,9 @@
       let slabBox = null;
       if (ch.studio) slabBox = studio(ch.slab);
       if (ch.massing) massing();
+      if (ch.calm) calm(ch.calm === true ? 0.5 : ch.calm);
+      if (ch.ground) ground(ch.ground === true ? '#D3D0CA' : ch.ground);
+      if (ch.sunmap) sunmap(ch.sunmap === true ? 2000 : ch.sunmap);
       if (ch.ghost) ghost();
       if (ch.noTrees) scene.traverse((x) => { if (x.isGroup && x.userData && x.userData.kind === 'block') { const w = r.W.by.get(x.userData.id); if (w && w.shape === 'tree' && x.visible) { x.visible = false; later(() => { x.visible = true; }); } } });
       if (ch.edges) edges(ch.edges === 2);
@@ -594,8 +705,9 @@
       if (ch.noLook) scene.traverse((x) => { if (x.isMesh && x.userData && x.userData.look && x.visible) { x.visible = false; later(() => { x.visible = true; }); } });
       if (ch.explode) explode(g0);
       if (ch.person) {
+        const z0p = h0.z1;
         let world = null; scene.traverse((x) => { if (!world && x.isGroup && x.userData && x.userData.kind === 'block') world = x.parent; });
-        const before = new Set(world.children), spot = VW.personSpot(r, 'under');
+        const before = new Set(world.children), spot = ch.personAt ? { x: ch.personAt[0], y: ch.personAt[1], z: z0p, face: [ch.personAt[2] || 0, ch.personAt[3] || -1] } : VW.personSpot(r, ch.personHow || 'under');
         SC.setPerson(spot); later(() => SC.setPerson(null));
         const pg = world.children.find((c) => !before.has(c));
         if (pg && ch.person === 'grey') { const gm = new T.MeshStandardMaterial({ color: '#D9DCDF', roughness: 0.85 }); pg.traverse((x) => { if (x.isMesh) x.material = gm; }); }
@@ -606,6 +718,9 @@
       if (ch.light) { sun.intensity *= 1.12; hemi.intensity *= 0.9; }
       if (ch.bounce) { const g0c = hemi.groundColor.clone(); hemi.groundColor.set(ch.bounce === true ? '#A9A6A1' : ch.bounce); later(() => hemi.groundColor.copy(g0c)); }
       if (ch.studio && studioBg) { scene.background = studioBg; scene.fog = new T.Fog(0xffffff, 1e5, 2e5); }
+      if (ch.air) air(ch.air === true ? {} : ch.air);
+      // light thrown back up by the sunlit floor and ground (a first bounce, taken as even): walls in shade and the undersides lift
+      if (ch.lift) { const bl = new T.HemisphereLight(0x000000, new T.Color(ch.liftCol || '#FFF0DC'), ch.lift === true ? 0.45 : ch.lift); scene.add(bl); later(() => scene.remove(bl)); }
       if (ch.sunpath) sunpath(hour, day);
       if (ch.labels) callouts();
       // the camera
@@ -615,6 +730,7 @@
       const roofBox = [bbH[0] - 1500, bbH[1] - 1500, z - 600, bbH[2] + 1500, bbH[3] + 1500, z + 4200];
       const v = spec.view;
       if (v === 'hero') { cam = fromPose(heroPose(aspect), aspect); focus = site; }
+      else if (v === 'hero2') { cam = fromPose(VW.best(r, { aspect, margin: spec.margin || 0.04, pitch: spec.pitch || 0.6, yaws: [spec.yaw != null ? spec.yaw : heroPose(1100 / 700).yaw], box: spec.box || [bbH[0] - 2500, bbH[1] - 2500, 0, bbH[2] + 2500, bbH[3] + 2500, z + 3500] }), aspect); focus = site; }
       else if (v === 'diorama') { const bb = W.bb, m = ch.slab || 3200; cam = fromPose(VW.best(r, { aspect, margin: 0.02, pitch: 0.72, yaws: [heroPose(1100 / 700).yaw], box: [bb[0] - m, bb[1] - m, -800, bb[2] + m, bb[3] + m, W.zmax] }), aspect); focus = site; }
       else if (v === 'near2') { cam = fromPose(VW.best(r, { aspect, margin: 0.03, pitch: 0.7, yaws: [heroPose(1100 / 700).yaw], box: [bbH[0] - 600, bbH[1] - 600, h0.z0, bbH[2] + 600, bbH[3] + 600, z + 3200] }), aspect); focus = site; }
       else if (v === 'pathview') { const R = Math.max(bbH[2] - bbH[0], bbH[3] - bbH[1]) * 0.95, c = h0.c; cam = fromPose(VW.best(r, { aspect, margin: 0.03, pitch: 0.6, yaws: [heroPose(1100 / 700).yaw], box: [c[0] - R, c[1] - R, z, c[0] + R, c[1] + R, z + R * 0.9] }), aspect); focus = site; }
@@ -644,6 +760,16 @@
       if (spec.vignette) { const vg = c2.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.hypot(w, h) * 0.6); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,' + spec.vignette + ')'); c2.fillStyle = vg; c2.fillRect(0, 0, w, h); }
       cam.updateMatrixWorld(true); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
       if (marks.length) drawMarks(c2, cam, w, h, !!spec.noHide);
+      if (legend && !spec.noLegend) {
+        const lw = Math.min(320, w - 60), lx = w - lw - 26, ly = h - 74;
+        c2.fillStyle = 'rgba(255,255,255,.94)'; c2.beginPath(); c2.roundRect(lx - 16, ly - 34, lw + 32, 92, 14); c2.fill();
+        const gr = c2.createLinearGradient(lx, 0, lx + lw, 0);
+        [[0, '#2D1B4E'], [0.33, '#78286E'], [0.58, '#C83C50'], [0.75, '#EC6E2E'], [0.88, '#F9B233'], [1, '#FFEC96']].forEach(([a, cc]) => gr.addColorStop(a, cc));
+        c2.fillStyle = gr; c2.beginPath(); c2.roundRect(lx, ly, lw, 16, 8); c2.fill();
+        c2.font = '600 16px Inter, sans-serif'; c2.fillStyle = '#1F2937'; c2.textBaseline = 'middle'; c2.textAlign = 'left';
+        c2.fillText('Sun on the roof over the year', lx, ly - 16);
+        c2.font = '500 14px Inter, sans-serif'; c2.fillStyle = '#5B6472'; c2.fillText('Less', lx, ly + 34); c2.textAlign = 'right'; c2.fillText('Most', lx + lw, ly + 34); c2.textAlign = 'left';
+      }
       if (dimsList.length || notes.length || arrows.length || poche.length) drawDims(c2, cam, w, h);
       data = out.toDataURL('image/jpeg', 0.93);
     } finally {

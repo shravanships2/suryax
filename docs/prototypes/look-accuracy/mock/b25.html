@@ -1,0 +1,148 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css">
+<style>
+/* a chat, drawn plain */
+.chat { background: #ECE7DF; height: 892px; }
+.chead { background: #fff; padding: 50px 16px 12px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--sep); }
+.chead .av { width: 42px; height: 42px; border-radius: 21px; background: var(--mint); display: flex; align-items: center; justify-content: center; } .chead .av img { width: 30px; }
+.chead b { font-size: 17px; font-weight: 700; display: block; } .chead small { font-size: 12.5px; color: var(--ink2); font-weight: 500; }
+.day { text-align: center; margin: 14px 0 4px; } .day span { background: rgba(255,255,255,.8); font-size: 12px; font-weight: 600; color: var(--ink2); padding: 4px 10px; border-radius: 9px; }
+.bub { background: #fff; border-radius: 4px 16px 16px 16px; margin: 10px 60px 0 12px; padding: 10px 12px 7px; font-size: 15.5px; line-height: 1.42; color: #1F2937; font-weight: 500; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
+.bub .tm { text-align: right; font-size: 11px; color: var(--ink3); margin-top: 3px; }
+.lcard { border-radius: 10px; overflow: hidden; background: #F3F4F6; margin-bottom: 8px; } .lcard img { width: 100%; display: block; } .lcard .lt { padding: 9px 11px 3px; font-size: 14.5px; font-weight: 700; } .lcard .ld { padding: 0 11px; font-size: 12.5px; color: var(--ink2); } .lcard .lu { padding: 3px 11px 9px; font-size: 12px; color: var(--ink3); }
+.link { color: #1F5FBF; }
+.file { display: flex; gap: 10px; align-items: center; background: #F3F4F6; border-radius: 10px; padding: 10px 11px; } .file i { width: 34px; height: 40px; border-radius: 6px; background: #D9433A; color: #fff; font-style: normal; font-size: 10.5px; font-weight: 700; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; } .file b { font-size: 14.5px; display: block; } .file small { font-size: 12px; color: var(--ink2); }
+.inbar { position: absolute; left: 10px; right: 10px; bottom: 22px; background: #fff; border-radius: 24px; padding: 13px 18px; font-size: 15px; color: var(--ink3); }
+/* the web page */
+.web { background: var(--bg); height: 892px; }
+.url { background: #fff; padding: 46px 14px 9px; } .url div { background: #EFEFF3; border-radius: 12px; padding: 8px 12px; font-size: 13.5px; color: #3B4250; font-weight: 500; text-align: center; }
+.whead { background: #fff; padding: 12px 18px 14px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--sep); } .whead img { height: 34px; } .whead b { font-size: 17px; font-weight: 700; display: block; letter-spacing: -.2px; } .whead small { font-size: 12.5px; color: var(--ink2); font-weight: 500; }
+.view { position: relative; } .view img { width: 100%; display: block; }
+.hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(28,28,30,.72); color: #fff; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 14px; white-space: nowrap; }
+.wslide { background: #fff; padding: 12px 18px 12px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 12px 14px 0; } .stats div { background: #fff; border-radius: 14px; padding: 11px 6px 10px; text-align: center; } .stats b { display: block; font-size: 20px; font-weight: 700; letter-spacing: -.3px; color: #1F2937; } .stats small { font-size: 11.5px; color: var(--ink2); font-weight: 600; }
+.sec { font-size: 19px; font-weight: 700; letter-spacing: -.3px; color: #1F2937; margin: 20px 18px 0; }
+.wcard { background: #fff; border-radius: 16px; margin: 10px 14px 0; padding: 12px; overflow: hidden; } .wcard img { width: 100%; display: block; border-radius: 10px; }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 132px; padding: 0 2px; } .bars div { flex: 1; background: #F9B233; border-radius: 5px 5px 2px 2px; } .bars div.lo { background: #F6D58D; }
+.mon { display: flex; gap: 6px; padding: 5px 2px 0; } .mon span { flex: 1; text-align: center; font-size: 11px; font-weight: 600; color: var(--ink2); }
+.line2 { font-size: 13.5px; color: #3B4250; margin-top: 9px; line-height: 1.4; font-weight: 500; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .two small { display: block; font-size: 12px; color: var(--ink2); font-weight: 600; margin-top: 5px; line-height: 1.3; }
+.tl { padding: 2px 2px 0 4px; } .tl div { display: flex; gap: 11px; padding: 7px 0; font-size: 14px; font-weight: 600; color: #1F2937; align-items: baseline; } .tl i { width: 22px; height: 22px; border-radius: 11px; background: var(--mint); color: var(--tintd); font-style: normal; font-size: 12px; font-weight: 700; text-align: center; line-height: 22px; flex: none; } .tl small { color: var(--ink2); font-weight: 500; font-size: 12.5px; margin-left: auto; white-space: nowrap; }
+.cta { margin: 14px 14px 0; background: var(--tint); color: #fff; text-align: center; font-size: 17px; font-weight: 700; border-radius: 16px; padding: 14px; }
+.cta2 { margin: 8px 14px 0; background: #fff; color: var(--tint); text-align: center; font-size: 15.5px; font-weight: 700; border-radius: 16px; padding: 12px; }
+/* Arka, the staff side */
+.note { margin: 54px 12px 0; background: #1F2937; color: #fff; border-radius: 18px; padding: 12px 14px; display: flex; gap: 11px; align-items: center; } .note .ic { width: 36px; height: 36px; border-radius: 10px; background: #2E7D32; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; } .note b { font-size: 14.5px; display: block; } .note small { font-size: 12.5px; color: #C9CED6; }
+.ah { padding: 20px 20px 2px; } .ah small { font-size: 13px; font-weight: 700; color: var(--tint); } .ah h2 { font-size: 24px; font-weight: 700; letter-spacing: -.4px; color: #1F2937; margin-top: 2px; }
+.rowx { display: flex; justify-content: space-between; align-items: baseline; padding: 10.5px 0; border-top: 1px solid var(--sep); font-size: 15px; } .rowx:first-child { border-top: 0; } .rowx span { color: var(--ink2); font-weight: 500; } .rowx b { font-weight: 600; color: #1F2937; text-align: right; }
+.pill { font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 10px; background: var(--mint); color: var(--tintd); } .pill.w { background: #ECECF0; color: #55585E; }
+.ct { font-size: 13px; font-weight: 700; color: var(--ink2); letter-spacing: .3px; margin: 18px 22px 0; text-transform: uppercase; }
+/* the PDF page */
+.pdfbg { background: #5F6670; height: 892px; padding: 58px 22px 0; }
+.page { background: #fff; border-radius: 4px; padding: 18px 18px 16px; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.page .ph { display: flex; justify-content: space-between; align-items: center; } .page .ph img { height: 30px; } .page .ph small { font-size: 10.5px; color: var(--ink2); font-weight: 600; text-align: right; line-height: 1.35; }
+.page h3 { font-size: 19px; font-weight: 700; letter-spacing: -.3px; margin-top: 12px; color: #1F2937; } .page .pl { font-size: 12px; color: var(--ink2); font-weight: 500; margin-top: 2px; }
+.page .pp { margin-top: 10px; border-radius: 6px; width: 100%; display: block; }
+.see { display: flex; gap: 12px; align-items: center; margin-top: 12px; background: var(--mint); border-radius: 10px; padding: 10px 12px; } .qr { width: 62px; height: 62px; background: #fff; border: 2px solid #1F2937; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #1F2937; flex: none; } .see b { font-size: 14.5px; color: var(--tintd); display: block; } .see small { font-size: 11.5px; color: #3B4250; font-weight: 500; line-height: 1.35; display: block; margin-top: 2px; }
+.kp { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 10px; } .kp div { background: #F3F4F6; border-radius: 6px; padding: 7px 4px; text-align: center; } .kp b { display: block; font-size: 14px; } .kp small { font-size: 9.5px; color: var(--ink2); font-weight: 600; }
+</style></head>
+<body><div class="board">
+<h1>Proposed: the design link the family opens</h1>
+<div class="sub">A web page on any phone: no app, no login. The executive shares it after the visit; the PDF carries the same link. Mock-up: the pictures are the trial's renders of the sample site, the numbers are the sample plan's in 6.14; times, days and the address are examples.</div>
+
+<div class="row">
+ <div class="unit"><div class="phone"><div class="scr chat">
+   <div class="chead"><div class="av"><img src="../../../../www/img/stg-logo.svg"></div><div><b>ST Green Energy</b><small>Business account</small></div></div>
+   <div class="day"><span>Today</span></div>
+   <div class="bub">
+     <div class="lcard"><img src="img/v-model.jpg"><div class="lt">Your solar design</div><div class="ld">3.48 kWp · 6 panels · ST Green Energy</div><div class="lu">stgreenenergy.in</div></div>
+     Namaste ji, ST Green Energy se. Aapki chhat ka solar design taiyaar hai. Link kholkar 3D mein ghuma kar dekhiye aur ghar par sabko dikhaiye:<br><span class="link">stgreenenergy.in/design/…</span>
+     <div class="tm">6:10 pm</div>
+   </div>
+   <div class="bub"><div class="file"><i>PDF</i><div><b>Solar design.pdf</b><small>11 pages</small></div></div><div class="tm">6:10 pm</div></div>
+   <div class="inbar">Message</div>
+ </div></div>
+ <div class="cap"><b>1. Shared on WhatsApp with a personal line</b><span>One tap in Share; the text can be changed before it goes.</span><span class="src">OpenSolar: one tap to WhatsApp with a message the rep can edit</span></div></div>
+
+ <div class="unit"><div class="phone"><div class="scr web">
+   <div class="url"><div>stgreenenergy.in/design/…</div></div>
+   <div class="whead"><img src="../../../../www/img/stg-logo.svg"><div><b>Your solar design</b><small>Prepared on 13 Dec 2026 · Agra</small></div></div>
+   <div class="view"><img src="img/v-model.jpg"><div class="hint">Drag to turn · pinch to zoom</div></div>
+   <div class="wslide"><div class="now"><span>21 March</span><span>12:00 noon</span></div>
+     <div class="track"><div class="knob" style="left:calc(50% - 12px)"></div></div>
+     <div class="ticks"><span>7 am</span><span>10</span><span>1 pm</span><span>4</span><span>6 pm</span></div>
+     <div class="chips"><span>21 Dec</span><span class="on">21 Mar</span><span>21 Jun</span><span>Today</span></div></div>
+   <div class="stats"><div><b>3.48 kWp</b><small>System</small></div><div><b>6</b><small>Panels of 580 W</small></div><div><b>4,160</b><small>Units a year*</small></div></div>
+   <div class="sec">Sun on your roof</div>
+   <div class="wcard"><img src="img/c-map.jpg"></div>
+ </div></div>
+ <div class="cap"><b>2. The plan in 3D, turned by a finger</b><span>The sun moved by the slider, on the day picked.</span><span class="src">OpenSolar: an interactive 3D proposal from a shared link · ARKA 360: 3D model in the web proposal</span></div></div>
+
+ <div class="unit"><div class="phone"><div class="scr web">
+   <div class="url"><div>stgreenenergy.in/design/…</div></div>
+   <div class="sec" style="margin-top:14px">Sun on your roof</div>
+   <div class="wcard"><img src="img/c-map.jpg"></div>
+   <div class="sec">Units by month*</div>
+   <div class="wcard">
+     <div class="bars"><div class="lo" style="height:52%"></div><div style="height:66%"></div><div style="height:90%"></div><div style="height:98%"></div><div style="height:100%"></div><div style="height:89%"></div><div style="height:75%"></div><div style="height:76%"></div><div style="height:78%"></div><div style="height:78%"></div><div style="height:61%"></div><div class="lo" style="height:56%"></div></div>
+     <div class="mon"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+     <div class="line2">About 8 units a day in January, about 15 in May. About 4,160 in a year.<br><span style="color:#6B6B70;font-size:12px">*Estimates, not guarantees.</span></div>
+   </div>
+   <div class="sec">Shade on the shortest day</div>
+   <div class="wcard"><div class="thumbs" style="margin-top:0"><div><img src="img/d-09.jpg"><small>9:30 am</small></div><div><img src="img/d-12.jpg"><small>12 noon</small></div><div><img src="img/d-15.jpg"><small>3 pm</small></div></div>
+     <div class="line2">21 December: 3 panels get some shade between 9 am and 3 pm. It is counted in the units above.</div></div>
+ </div></div>
+ <div class="cap"><b>3. Sun and units, shown</b><span>The roof's sun map and the year month by month.</span><span class="src">ARKA 360: irradiance map, generation in sunny, cloudy and night conditions</span></div></div>
+</div>
+
+<div class="row">
+ <div class="unit"><div class="phone"><div class="scr web">
+   <div class="url"><div>stgreenenergy.in/design/…</div></div>
+   <div class="sec" style="margin-top:14px">What we install</div>
+   <div class="wcard"><div class="two"><div><img src="img/c-under.jpg"><small>Panels 1.7 to 2.7 m above the roof</small></div><div><img src="img/hat.jpg"><small>Hot dip galvanised columns and rafters</small></div></div></div>
+   <div class="sec">What happens next</div>
+   <div class="wcard"><div class="tl">
+     <div><i>1</i>Token and documents</div>
+     <div><i>2</i>Portal and DISCOM approval</div>
+     <div><i>3</i>Structure and panels fitted</div>
+     <div><i>4</i>Net meter and switch-on<small>about day 45 to 60</small></div>
+     <div><i>5</i>Subsidy in your account<small>about day 80 to 90</small></div>
+   </div></div>
+   <div class="cta">Approve this design</div>
+   <div class="cta2">Ask a question on WhatsApp</div>
+   <div class="fineb" style="margin-top:16px;text-align:center">ST Green Energy, Agra<br>The design is to scale; every size in mm is on the PDF.<br>*Units are estimates, not guarantees.</div>
+ </div></div>
+ <div class="cap"><b>4. What we fit, what happens next, approve</b><span>The steps and days are those of the backend app's plan.</span><span class="src">ARKA 360: installation timeline, digital signature · OpenSolar: acceptance in the proposal · Aurora: e-signatures</span></div></div>
+
+ <div class="unit"><div class="phone"><div class="scr plain">
+   <div class="note"><div class="ic">S</div><div><b>The design link was opened</b><small>Linked lead · now</small></div></div>
+   <div class="ah"><small>Arka · Linked lead</small><h2>Roof design</h2></div>
+   <div class="card">
+     <div class="rowx"><span>Plan</span><b>3.48 kWp · 6 panels</b></div>
+     <div class="rowx"><span>Design PDF</span><b>Synced</b></div>
+   </div>
+   <div class="ct">Design link</div>
+   <div class="card">
+     <div class="rowx"><span>Shared</span><b>13 Dec, 6:10 pm</b></div>
+     <div class="rowx"><span>Opened</span><b>3 times</b></div>
+     <div class="rowx"><span>Last opened</span><b>Today, 8:42 pm</b></div>
+     <div class="rowx"><span>Most time on</span><b>Units by month</b></div>
+     <div class="rowx"><span>Approval</span><b><span class="pill w">Waiting</span></b></div>
+   </div>
+   <div class="cta" style="margin-top:14px">Call the customer</div>
+   <div class="fineb">Example values. The best time to call is when the family has the design open.</div>
+ </div></div>
+ <div class="cap"><b>5. The executive sees it was opened</b><span>On the lead in Arka, with a notification.</span><span class="src">OpenSolar: sections viewed and time spent, view notifications · Aurora: web proposal activity</span></div></div>
+
+ <div class="unit"><div class="phone"><div class="scr"><div class="pdfbg">
+   <div class="page">
+     <div class="ph"><img src="../../../../www/img/stg-logo.svg"><small>Solar design<br>Page 1 of 11</small></div>
+     <h3>Your solar plant</h3><div class="pl">3.48 kWp · 6 panels of 580 W · Agra</div>
+     <img class="pp" src="img/c-near.jpg">
+     <div class="kp"><div><b>4,160</b><small>UNITS A YEAR*</small></div><div><b>92%</b><small>SUN SCORE</small></div><div><b>6-panel</b><small>TABLE</small></div></div>
+     <div class="see"><div class="qr">QR</div><div><b>See it in 3D</b><small>Scan, or tap in the PDF: the plan opens in the browser and turns by a finger.</small></div></div>
+   </div>
+   <div class="page" style="margin-top:16px;height:320px"><div class="ph"><img src="../../../../www/img/stg-logo.svg"><small>Solar design<br>Page 2 of 11</small></div><h3>Summary</h3><div class="pl">The pages of the design PDF follow as they are today.</div></div>
+ </div></div></div>
+ <div class="cap"><b>6. The PDF opens the same 3D</b><span>A code and a link on page 1.</span><span class="src">OpenSolar: a "View in 3D" button on the PDF</span></div></div>
+</div>
+</div></body></html>

@@ -426,3 +426,39 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-2.md
     not taken off: to decide.
 210. (the same, section 6) What other tools show the customer was read on their own pages on 12 Dec 2026 (Aurora Solar,
     OpenSolar, ARKA 360, Reslink), not tried.
+211. (the fourth paper, `docs/best-of-proposal.md`, 13 Dec, section 5.2) The numbers of look C are taken on the sample
+    site, not measured: a neighbour's colour pulled 55% toward white at about a third of its strength, no plaster picture
+    on it; its panels #8496AE; the ground #D9D8D4 with no picture; haze from 40 to 330 m; the sky #E6EEF5 at the horizon
+    and #7FAEE0 overhead; the sky's own shadows at 0.6 of its light; the light off the floor an even light from below
+    (0.5, #FFF0DC): too strong under a table, where the floor is in shade. To settle on his phone.
+212. (the same) The pictures of 13 Dec show 21 March at noon (the first three papers: 21 December at noon); a picture
+    names its day and hour. Which day page 1 shows is his to say (proposed: 21 March, noon).
+213. (the same, section 3) The mock-ups (pictures 24 to 26) are pages drawn for the paper, not the app. Their numbers are
+    the sample plan's in 6.14 (3.48 kWp, 4,160 units, the months 237 to 452, 8 to 15 units a day, Sun score 92%, shade
+    loss 8.2%, 15.8 of 90.1 m²; with `&kw=5`: 9 panels on a 10-panel table, 5.22 kWp, 6,135 units, 90%, 9.7%, 26.4 m²);
+    the pictures are the trial's on 6.13.1's steel. Times, days, the address `stgreenenergy.in/design/…` and the Arka
+    card are examples. The steps and days of "What happens next" are the backend app spec's defaults.
+214. (the same, section 7) The rupees of picture 24 are the Quote Maker's own example (400 units a month, 3 kW: ₹2,840,
+    ₹470, ₹2,390), not the sample plan's. The Quote Maker counts 4.2 units a kW a day (1,533 a year); SuryaX 1,310 a year
+    less the roof's losses (the sample: 1,195 a kWp). One number must feed both before a rupee stands beside the design
+    (6.16; open point 65).
+215. (the same, section 2) What the four tools do was read on their own pages and help articles on 13 Dec 2026, with no
+    trial account; their 3D was not seen in the session (the image search showed its results to him only). "Not read" in
+    the table is not "does not have". OpenSolar's 3D proposal and WhatsApp sharing are stated as India only; Aurora AI
+    needs HD imagery and LIDAR at the address. Two OpenSolar cells (bill of materials, CRM) rest on the reading of the
+    same day before the session was summed up, not checked again.
+216. (the same, B5 to B7) The design link needs Arka live (today `arka-test`), a page hosted on his domain, an address
+    that cannot be guessed, his word on what a customer may see (no price unless he says), and tables in Arka's database
+    for opens and the approval (by Arka's rules). The approval is a recorded yes (name, phone, time), not a legal
+    e-signature. Whether the app's 3D code runs well in a phone's browser from a link was not tried.
+217. (the same, B9) A draft before the visit rests on the executive's own map screenshot and one known length (no
+    tracing on a live map: Google's terms) and on counted floors. How far such a draft is from the measured plan is not
+    known: to try on three roofs he has built, before a lead is sent one. Who makes it, and for which leads, is his.
+218. (the same, B12) The Hindi of picture 26 is Claude's wording, for him to read. The app has no Hindi typeface: the
+    mock-up took Noto Sans Devanagari (OFL licence, about 53 KB a weight) from the package registry; it is not in the
+    repository.
+219. (13 Dec, decided) The worker stands in colour in every picture, the drawings too; the grey figure of the third
+    paper's section is dropped.
+220. (the fourth paper, section 6) The version numbers are proposed: 6.15.0, 6.15.1, 6.16, 6.17, then 7.0 for the design
+    link (SuryaX then serves a page to customers), 7.1, 7.2. A draft before the visit (B9) is put early, in 6.15.1,
+    because his first aim now is the lead up to the visit: his to move.

@@ -1,0 +1,42 @@
+{
+ "p-optb": {
+  "view": "near2",
+  "day": "03-21",
+  "hour": 12,
+  "w": 720,
+  "h": 900,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5
+  }
+ },
+ "v-optb": {
+  "view": "near2",
+  "day": "03-21",
+  "hour": 12,
+  "w": 780,
+  "h": 600,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5
+  }
+ }
+}
