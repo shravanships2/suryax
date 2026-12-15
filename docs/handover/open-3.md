@@ -232,3 +232,6 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
 290. An outline drawn again on a roof (Draw, Redraw outline of a mumty or a room) is not checked while it is drawn: if
     it ends past a wall or in the place of another thing, the card says so in red with Move inside, and the checks
     name it. A check inside Draw is left for 6.14.2 with the cards.
+291. A wall number can lie under a handle of a small thing picked near that wall: on the sample the AC's move handle
+    covers the 1 of wall 1 (the emulator's picture `35-ac-card` of build 135; the 2 of wall 2 shows). The marks are
+    kept clear of the view's buttons, not of the handles. For 6.14.2, with the cards.
