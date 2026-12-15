@@ -74,3 +74,75 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
     thing's sizes in a run; a fault always said the same way; a marking sheet for the fitting team (an old item of
     `next.md`, "Site pack for the team"); New plan from a usual roof; a plan checked in the office before the customer
     sees it (Arka's side).
+241. (16 Dec, 00:28; the sixth paper, `docs/flow-pdf-proposal.md`) His answers settle points of the fifth paper: 221
+    (the look: 242), 222 (the PDF's side view stays as 6.14 draws it, the worker in colour; the section picture of the
+    third and fourth paper is dropped), 223 (the house's rule confirmed: "yes right"), 224 and 191 (a mumty and a room
+    inside the parapet: 243), 235 (the terms accepted, everywhere), 231 (back to back is front to front). Still open
+    of the fifth paper: 226, 237 (the sun's path in the video), his new column distances.
+242. "the acrhitect ure one i mean that 3d look name you gave" is read as look A of 13 Dec (the fourth paper, 5.1;
+    picture 20, the second image): ours in colour and as it is made, the rest white and plain, edge lines, the worker
+    in colour; in the app's 3D view and in every picture. Look C is dropped. Board 4 shows it again so that he can say
+    in one word if he meant something else. Asked (question 1).
+243. A mumty and a room typed inside the parapet ("my guy measure the roof without the parapet then he add the parapet
+    thickness"): `INSIDE` gains both; plans made before are taken over without anything moving (`plan.inside` 2). With
+    the parapet on the chajja edge the walls stand in by the projection less the thickness (600 and 150: 450 a side),
+    the rule he confirmed for the house. Claude's addition: the card shows both sizes (Roof inside the parapet, Walls)
+    and either can be typed (`b.m.walls`). Asked (question 2).
+244. The civil block 250 × 250 × 140: length 250, width 250, height 140, for new plans (the default of App settings
+    and the sample plan). A plan made before keeps its block; a saved default of exactly 240 × 200 × 130 moves, any
+    other typed size stays. The base plate (200 × 200) is then covered by 25 on each side. 0.00875 m³ of concrete a
+    block is geometry; no weight is given (no density assumed).
+245. Where each number of a structure type comes from (`src`: measured, drawing, invoice, photo, assumed). For the two
+    ASK types: the purlin's B (56) photo, the anchors a plate (4) assumed, all else drawing. "All else" is Claude's
+    reading of the notes in `types.js`: his to confirm, with the measurements of 162 to 176.
+246. Parts and sizes brings back the drawings of 6.13 (`structart.js`) in a part's form and on the type's page. The
+    seven steps, the holes and the Checks page stay out, by his word of 11 Dec. If "best in class to add structure"
+    meant the steps too, he will say.
+247. The guided plan (G1 to G8) rests on the verdict "the flow yes; the look, the tabs and the 3D view no". The Next
+    line takes the place of the line under the customer's name (the size and the address today; they stay in the
+    plan's menu). To measure is ordered by what a number can change, which needs the 21 Dec check run at both ends of
+    each margin: its cost on a phone is not tried.
+248. Quick start (G5): the questions and their order are Claude's (the roof, the roof edge, what is on the roof, each
+    side, the panels). The sizes on board 1 (5.22 kWp as the largest that fits the sample, 3.48 also) are the trial of
+    13 Dec. How many taps a usual house takes is not counted.
+249. The plan's state (G8): Draft while the house's walls are not taped, Measured when To measure is empty, Approved,
+    Changed after approval. Worked out, not stored, but for the approval.
+250. The PDF as a customer design of 6 pages, a site sheet of 5 and a full document of both. The Project details table
+    was made "like them exactly" on his word (5.5): it moves to the site sheet and to an option, and only its filled
+    rows print on page 6. Which options a customer gets by default is his. Asked (question 3).
+251. The customer pages take the engine's numbers. New: "Roof used", the area under the panels on plan over the roof
+    inside the parapet (the sample: about 16.5 of 90.1 m², from 4,562 × 3,622, worked out by hand). "Panels above the
+    roof 1,687 to 2,725" is to the glass; the clear height under the steel is lower and is not printed today.
+252. What happens next and the warranty lines on the customer design are his text. The days shown on board 2
+    (switch-on about day 45 to 60, the subsidy about day 80 to 90) are the backend app's plan as noted on 13 Dec:
+    placeholders.
+253. The share of the bill, the saving and the payback wait for one units number in both apps (open point 65) and the
+    customer's bill on the lead. Carbon saved needs the grid's official factor: none is assumed.
+254. Approve the design: a finger signature on the executive's phone, kept with the name, the lead's phone number, the
+    time, the executive, how it was given, the version (`plan.rev`), a code (the first 8 characters of a hash of the
+    design) and the strokes. As read on 16 Dec on Adobe's and DocuSign's pages: a recognised electronic signature in
+    India uses a technique of the IT Act's Second Schedule (Aadhaar eSign) or a digital signature; another electronic
+    signature is not invalid (section 10A) but carries no presumption and can be disputed. Claude is not a lawyer: the
+    weight of a finger signature for the order agreement, and the stamp duty, are for his lawyer or CA. Proposed: the
+    design approval in SuryaX (6.16.1), the agreement in Arka with the same signing sheet. Asked (question 4).
+255. WhatsApp opened on the customer's chat with the signed PDF attached: whether Android allows it from the app is
+    not tried; else the share sheet as today. "Approved on WhatsApp" is a record made by the executive.
+256. After a change to an approved design: the tag "Changed after approval", Ask again, Back to the approved version
+    (the approved plan kept whole beside the open one). Claude's design.
+257. The architect's look at eye level: with a studio backdrop the roof stands in a white room (said on 13 Dec).
+    Proposed: the floor fades into a pale sky (`air` in the trial) behind white neighbours (`massing`, `edges`): board
+    4. One setting for every view. Trees a quiet grey green: in the trial they are still green.
+258. The base plate and its anchors are inside the civil block, so not seen; they are drawn only where a type's foot
+    is a pedestal. The junction box and the leads under a module come from the trial's module: for the eye, not from a
+    datasheet.
+259. The true sections on a phone are not tried again (open point 230): 6.14.1 brings them, his phone is the test, and
+    a plain form stays for a slow phone.
+260. Accuracy, 16 Dec (`docs/prototypes/fixes-plan/accuracy2.js`): the engine's sun against the Astronomical Almanac's
+    formulas written apart, 24,603 times of 2026 at Agra with the sun 5° up or more: at most 0.011° apart; the shade
+    test's edge against trigonometry: 0.00 mm. The table of the paper's 7.2 is for 21 Dec, 9:30 (the sun 25.5° up;
+    3,200 of height throws about 6,720). PVGIS refused the request: Agra's units a kW are still unchecked (65).
+261. "Say the margin" and the order of To measure use `HOW_ERR` (300 for a counted floor and so on): the margins are
+    the app's own, not measured.
+262. The versions of 16 Dec: 6.14.1, 6.14.2, 6.15.0, 6.15.1 (the guided plan), 6.16.0, 6.16.1 (the design PDF and the
+    approval), 6.17.0. They replace those of 15 Dec (238). Whether 6.15.1 comes before 6.16.0 is his (question 7).
+    `docs/build-notes.md` holds each; a number marked (C) there is Claude's.

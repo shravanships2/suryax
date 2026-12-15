@@ -1,0 +1,173 @@
+{
+ "a-above": {
+  "view": "near2",
+  "day": "03-21",
+  "hour": 12,
+  "N": 32,
+  "sunMap": 4096,
+  "hat": true,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "studio": true,
+   "edges": true,
+   "light": true,
+   "bounce": true,
+   "person": true,
+   "personAt": [
+    4600,
+    7900,
+    0.35,
+    -1
+   ]
+  }
+ },
+ "a-eye-room": {
+  "view": "custom",
+  "eye": [
+   1500,
+   8600,
+   8020
+  ],
+  "target": [
+   4700,
+   2600,
+   8000
+  ],
+  "fov": 64,
+  "day": "03-21",
+  "hour": 12,
+  "N": 32,
+  "sunMap": 4096,
+  "hat": true,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "studio": true,
+   "edges": true,
+   "light": true,
+   "bounce": true,
+   "person": true,
+   "personAt": [
+    2300,
+    3300,
+    1,
+    0.3
+   ]
+  }
+ },
+ "a-eye-sky": {
+  "view": "custom",
+  "eye": [
+   1500,
+   8600,
+   8020
+  ],
+  "target": [
+   4700,
+   2600,
+   8000
+  ],
+  "fov": 64,
+  "day": "03-21",
+  "hour": 12,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "hat": true,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "air": true,
+   "edges": true,
+   "light": true,
+   "bounce": true,
+   "lift": 0.5,
+   "person": true,
+   "personAt": [
+    2300,
+    3300,
+    1,
+    0.3
+   ]
+  }
+ },
+ "a-parts": {
+  "view": "custom",
+  "eye": [
+   2350,
+   420,
+   7250
+  ],
+  "target": [
+   4000,
+   1750,
+   7350
+  ],
+  "fov": 58,
+  "day": "03-21",
+  "hour": 15,
+  "w": 1100,
+  "h": 760,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "noHide": true,
+  "hat": true,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "air": true,
+   "edges": true,
+   "light": true,
+   "bounce": true,
+   "lift": 0.5
+  }
+ },
+ "a-sunmap": {
+  "view": "hero2",
+  "pitch": 0.95,
+  "box": [
+   -600,
+   -600,
+   6400,
+   8600,
+   12600,
+   9600
+  ],
+  "margin": 0.03,
+  "day": "03-21",
+  "hour": 12,
+  "w": 900,
+  "h": 760,
+  "N": 24,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "hat": true,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "massing": true,
+   "trees": true,
+   "air": true,
+   "edges": true,
+   "light": true,
+   "bounce": true,
+   "lift": 0.5,
+   "sunmap": 2000
+  }
+ }
+}

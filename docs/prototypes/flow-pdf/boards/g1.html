@@ -1,0 +1,65 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../../../www/css/base.css"><link rel="stylesheet" href="../../../../www/css/app.css"><link rel="stylesheet" href="boards.css">
+<style>
+.scr .sheet { top: 90px; bottom: auto; left: 0; right: 0; height: 802px; box-shadow: none; }
+.scr .sheet .sheet-body { overflow: hidden; }
+.nextl { position: absolute; left: 50px; top: 28px; width: 246px; height: 19px; background: #fff; font-size: 12.5px; line-height: 19px; font-weight: 600; color: #8A6100; white-space: nowrap; padding-left: 2px; }
+.steps6 { position: absolute; left: 0; right: 0; top: 47px; height: 3px; display: flex; gap: 2px; background: #fff; }
+.steps6 i { flex: 1; display: block; } .steps6 .ok { background: var(--tint); } .steps6 .todo { background: #E0A526; } .steps6 .no { background: #D5D9DE; }
+.row2 { display: flex; gap: 10px; margin: 12px 16px 0; } .row2 .bt { flex: 1; }
+.callout { position: absolute; left: 14px; right: 14px; top: 62px; background: rgba(255,255,255,.97); border-radius: 14px; padding: 9px 12px; font-size: 13px; line-height: 18px; color: #1F2937; box-shadow: 0 2px 10px rgba(0,0,0,.16); }
+.callout b { font-weight: 700; }
+</style>
+</head><body>
+<div class="board">
+<h1>The guided plan: the app says what is next, and when the plan is done</h1>
+<p class="sub">The tabs, the look and the 3D view stay as they are. One line under the customer's name leads through the work; the Check list becomes six steps; every number still to measure is one list, typed in a run; a new plan can start by questions. Each can be skipped.</p>
+<div class="brow">
+ <div class="unit"><div class="phone"><div class="scr"><div class="bg" style="background-image:url(img/now-build.jpg)"></div>
+  <div class="nextl">Next: height of Neighbour 2 · 4 to measure</div>
+  <div class="steps6"><i class="ok"></i><i class="todo"></i><i class="todo"></i><i class="ok"></i><i class="ok"></i><i class="no"></i></div>
+  <div class="callout"><b>Roof</b> done · <b>On the roof</b> 1 · <b>Around</b> 3 · <b>Panels</b> done · <b>Check</b> done · <b>Share</b> to do</div>
+  </div></div>
+  <div class="bcap"><span class="tg pro">G1, G2 · The Next line and six steps</span><b>In the top bar: no height taken from the 3D view</b><span>Gold: a number to measure. Red: a fault ("Fix: the AC is past wall 3"). Green: "Ready to share". A tap goes to that cell. The white card only explains the six segments here.</span></div></div>
+ <div class="unit"><div class="phone"><div class="scr"><div class="bg" style="background-image:url(img/now-build.jpg)"></div>
+  <div class="sheet tall in"><div class="grab"></div><div class="sheet-head"><div class="m"><h2>Check list</h2><div class="small">3 of 6 steps done · 4 to measure</div></div></div>
+   <div class="sheet-body">
+    <div class="g">
+     <div class="kv"><span class="k">1 Roof<small>4 walls taped · facing 180° S</small></span><span class="st ok">Done</span></div>
+     <div class="kv"><span class="k">2 On the roof<small>The tank's height is a default</small></span><span class="st todo">1 to measure</span></div>
+     <div class="kv"><span class="k">3 Around<small>3 buildings counted in floors</small></span><span class="st todo">3 to measure</span></div>
+     <div class="kv"><span class="k">4 Panels<small>6 panels fit · 3.48 kWp</small></span><span class="st ok">Done</span></div>
+     <div class="kv"><span class="k">5 Check<small>Free of shade 10:00 am to 2:40 pm on 21 Dec</small></span><span class="st ok">Done</span></div>
+     <div class="kv"><span class="k">6 Share<small>Project details: 5 to fill · not approved</small></span><span class="st todo">To do</span></div>
+    </div>
+    <div class="lbl" style="padding-top:14px"><span>To measure</span><span class="a">what changes the result, first</span></div>
+    <div class="g">
+     <div class="kv"><span class="k">Height of Neighbour 2<small>Counted, 3 floors. It shades the panels in the morning.</small></span></div>
+     <div class="kv"><span class="k">Height of Neighbour 1<small>Counted, 4 floors. It shades the panels after 2 pm.</small></span></div>
+     <div class="kv"><span class="k">Height of Neighbour 3 · the tank<small>Least effect on the result</small></span></div>
+    </div>
+    <div class="row2"><button class="bt f bl">Measure in a run</button></div>
+   </div></div></div></div>
+  <div class="bcap"><span class="tg pro">G2, G3, G4 · Steps and To measure</span><b>What is missing, and what matters most</b><span>Measure in a run opens the pad on the first number; Next moves to the following one. The lines are an example of the wording.</span></div></div>
+ <div class="unit"><div class="phone"><div class="scr"><div class="bg" style="background-image:url(img/now-build.jpg)"></div>
+  <div class="sheet tall in"><div class="grab"></div><div class="sheet-head"><div class="m"><h2>Quick start</h2><div class="small">Step 4 of 5 · what stands on each side</div></div></div>
+   <div class="sheet-body">
+    <div class="g">
+     <div class="kv"><span class="k">1 · South, the front</span><span class="vv">Road</span></div>
+     <div class="kv"><span class="k">2 · East<small>Against our wall</small></span><span class="vv">Building · G+2</span></div>
+     <div class="kv"><span class="k">3 · North<small>Against our wall</small></span><span class="vv">Building · G+1</span></div>
+     <div class="kv"><span class="k">4 · West<small>Against our wall</small></span><span class="vv">Building · G+3</span></div>
+    </div>
+    <div class="nt gold" style="margin-top:10px"><span>Counted floors go to To measure: 3,200 a floor until taped.</span></div>
+    <div class="lbl" style="padding-top:14px"><span>Step 5 · Panels</span><span class="a">placed by the app</span></div>
+    <div class="opt3">
+     <div class="on"><b>5.22 kWp · 9 panels</b><small>Largest that fits on this roof</small></div>
+     <div><b>3.48 kWp · 6 panels</b><small>Also fits</small></div>
+    </div>
+    <div class="row2"><button class="bt f bl">Open the plan</button></div>
+   </div></div></div></div>
+  <div class="bcap"><span class="tg pro">G5 · Quick start</span><b>A new plan by questions</b><span>Roof, roof edge, what is on the roof, each side, panels. Every answer is drawn at once in the 3D view. Each question is one tap or one number. "Start with one block" stays.</span></div></div>
+</div>
+</div>
+</body></html>

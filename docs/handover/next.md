@@ -7,9 +7,30 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
 **First: make the repository private again** (GitHub, `shravanships2/suryax`, Settings, General, Danger Zone, Change
 visibility): he made it public on 11 Dec about 16:54 for a few hours so that the builds run free while his billing is
-held. It was still public on 13 Dec, 18:20 and on 15 Dec, 23:38 (told him again each time). While it is private and
+held. It was still public on 13 Dec, 18:20, on 15 Dec, 23:38 and on 16 Dec (told him again each time). While it is private and
 the billing is held, a push builds nothing: release by re-running the newest run once the billing is put right
 (`traps.md`).
+
+**16 Dec, 00:28: his answers to the fifth paper and five new asks** (noted and proposed, not built: "don't code
+yet"). The sixth paper, **`docs/flow-pdf-proposal.md`** (boards 1 to 4 in `docs/flow-pdf/`, the trials in
+`docs/prototypes/flow-pdf/`), and **`docs/build-notes.md`**: for each version its scope, data, functions, numbers,
+tests and what counts as done. **Code from the build notes.** Decided: the 3D look is the architect's (look A); the
+PDF's side view stays as 6.14 draws it; a mumty and a room are typed inside the parapet; the terms, everywhere; the
+civil block 250 × 250 × 140. It waits for his word on the paper's section 10 (open points 241 to 262) and for his
+"build the app" for 6.14.1. **The versions now** (they replace the table of 15 Dec, kept below as its record):
+
+| Version | Holds |
+|---|---|
+| 6.14.1 Things stay on the roof | The row of 15 Dec, and: a mumty and a room typed inside the parapet with both sizes on the card; the civil block 250 × 250 × 140 (settings version 13) |
+| 6.14.2 Cards, structures, settings | The row of 15 Dec, and: Parts and sizes (a part's drawing back, the parts list in front, where each number comes from, the plan's parts list); the terms everywhere |
+| 6.15.0 The architect's look | Look A in the 3D view and in every picture: ours in colour and as it is made, the rest white with edge lines, the floor fading into a pale sky, the worker in colour; the block, the bolts, the module as it is made |
+| 6.15.1 The guided plan | The Next line, six steps, To measure, type in a run, Quick start, unusual numbers, a fault said one way, the plan's state |
+| 6.16.0 The Sun tab and accuracy | The row of 15 Dec, and: the margin said beside a result |
+| 6.16.1 The design PDF and the approval | Customer design (6 pages), site sheet (5), full document; Approve the design on the phone with the signed copy on WhatsApp; Arka's side by Arka's rules |
+| 6.17.0 Presentation | As before; it ends with Approve the design |
+
+Later, on his word: the design link and the approval on it; the agreement signed in Arka with the same signing sheet;
+Hindi; the bill and the saving; the fitting team typing what was built.
 
 **His test of 6.14.0 came on 15 Dec, 22:38**, with six screens of the Sample site and a list of faults and wishes
 ("don't code yet"). All of it is in the fifth paper, **`docs/fixes-plan-proposal.md`** (boards 1 to 6 in
