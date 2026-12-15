@@ -1,7 +1,7 @@
 # SuryaX: build notes, 6.14.1 to 6.17.0
 
 16 Dec 2026. Written on his word: "proper version notes to build and their solution so you can code it quickly and
-accurately". **Nothing here is built.** Each version starts only on his "build the app". The reasons and the trials
+accurately". **Built: 6.14.1 (section 1). Nothing else here is built.** Each version starts only on his "build the app". The reasons and the trials
 are in the papers: `docs/fixes-plan-proposal.md` (fifth, 15 Dec), `docs/flow-pdf-proposal.md` (sixth, 16 Dec) and
 `docs/critic-proposal.md` (seventh, 16 Dec, 01:42: it changes sections 2, 4 and 6 here and adds 4a).
 A number marked (C) is Claude's and is listed in `docs/handover/open-3.md`.

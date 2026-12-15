@@ -71,7 +71,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   system"); a tap opens the pad of 6.4.1 for this table, with
   "This table: +150 mm · Same as the system" when it has its own; a value equal to the system's is not
   kept as its own); **Panel height** (low · high, feet under; a tap opens the same pad); Faces; Blocks to
-  wall (two); **Columns and civil blocks** (wide: "4 columns · block 130 high", a sheet with this table's
+  wall (two); **Columns and civil blocks** (wide: "4 columns · block 140 high", a sheet with this table's
   civil block height at its head (presets 130, 140, 150, 300, 450, 600), then every block from two walls and the marking checks). Actions: **Add or
   remove panels** (6.6.2: back as the first action, as in 6.3), Move all, Rotate 180°, Copy, Delete (Auto
   layout is in the Solar tab). The card of a site-cut table and of existing panels has the same Panels cell.

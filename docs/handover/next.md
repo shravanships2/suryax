@@ -54,8 +54,9 @@ yet"). The sixth paper, **`docs/flow-pdf-proposal.md`** (boards 1 to 4 in `docs/
 `docs/prototypes/flow-pdf/`), and **`docs/build-notes.md`**: for each version its scope, data, functions, numbers,
 tests and what counts as done. **Code from the build notes.** Decided: the 3D look is the architect's (look A); the
 PDF's side view stays as 6.14 draws it; a mumty and a room are typed inside the parapet; the terms, everywhere; the
-civil block 250 × 250 × 140. It waits for his word on the paper's section 10 (open points 241 to 262) and for his
-"build the app" for 6.14.1. **The versions now** (they replace the table of 15 Dec, kept below as its record):
+civil block 250 × 250 × 140. It waits for his word on the paper's section 10 (open points 241 to 262); his "build
+the app" for 6.14.1 came at 01:42. **The versions of that paper** (they replaced the table of 15 Dec, kept below as its
+record; 6.15.1 became the quiet guide and 6.15.2 the design page at 01:42):
 
 | Version | Holds |
 |---|---|
@@ -86,13 +87,9 @@ It waits for his word on its section 8 (open points 221 to 240 in `open-3.md`). 
 | 6.17.0 Presentation | The plan as a story at the site visit, the day slider in the customer's hand, two or three sizes side by side |
 | Later, on his word | The PDF reworked (the sun map and the sun's path on the sun page, the parts named, the measured drawing; the side view as it is); the design link, "See it in 3D", What happens next; opened and approved; a photo of the house; company settings in Arka; Hindi and money; a draft before the visit and the material list |
 
-To start 6.14.1 from the paper: `engine/plan.js` (`fitsAt` and `settle` new; `bodyOf`, `world`, `chajjas`, `dshadeOf`,
-`doorOf`, `wallOf`, `wallPts`), `edit.js` (`stretchDrag`, `cornerDrag`, `addCorner`, `typeEdge`, `turnDrag`, `landOn`,
-`wallNumbers`), `build.js` (`typeSide`, `typeDist`, `turnPad`, `copy`, `addOnWall`, the card's head in red and Move
-inside), `scene.js` (`details`, `gate`, `windows`, `contact`; `kitSteel` with the sections of 6.13.1:
-`git show d8f8d39:www/js/scene.js`, and the six points of `docs/prototypes/fixes-plan/hat-page.js`), `engine/report.js`
-(`issues` on the inside face, a sixth line in `checks`); a finger flow `build6141` from the trials `repro-edits.cjs`,
-`repro-slide.cjs` and `repro-chajja.cjs`, which show each fault today.
+6.14.1 of this table is built (16 Dec): the head of this file has his test list, `versions-2.md` its row, `app-build.md`
+and `engine-2.md` what it holds. The trials `repro-edits.cjs`, `repro-slide.cjs` and `repro-chajja.cjs` in
+`docs/prototypes/fixes-plan/` show each fault as 6.14.0 had it.
 
 Still to hear from that test: his word on the defaults taken in 6.14.0 (open points 183 to 190), and what he did not
 speak of: the tables by panels, the 10-panel table's joint, the roof typed inside the parapet.

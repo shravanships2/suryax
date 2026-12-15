@@ -363,4 +363,6 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   once, and assert the count before writing (a script that stopped half way had written `ui.js` and not `edit.js`).
 - **The STG project copy** (`project_write` with `local_path`): a doc changed in place whose text was not seen in the
   session is refused once, and the refusal returns its whole text (about 9,000 tokens for `CLAUDE.md` or `next.md`);
-  the same write then passes. A change that only adds at the end, and a new doc, pass at once.
+  the same write then passes. A change that only adds at the end, and a new doc, pass at once. The local file must be
+  read after its last change: finish every file first, then read and send it; a small late change is made with the
+  Edit tool (the file then counts as read), or the changed part is read again with an offset.
