@@ -22,6 +22,8 @@ Trials made for a proposal, kept so the next build can start from them. Nothing 
 | `look-accuracy/skycheck.js` | The sky light each panel loses to what stands round it. | `node skycheck.js` |
 | `look-accuracy/facecheck.js` | The house facing turned by 5 and 10 degrees: what changes. | `node facecheck.js` |
 | `look-accuracy/whatif.js` | Trees 2 m taller, every neighbour a floor taller: what changes. | `node whatif.js` |
+| `fixes-plan/` | The trials of the fifth paper (15 Dec 2026, 22:38), on 6.14 served on 8770. `lib.cjs`: a phone-size Chrome with fingers as the app's own finger tests make them. `repro-edits.cjs`: a stretch dot, a typed distance, Copy, Turn and a typed length each take a thing through a wall. `repro-slide.cjs`: the duct's tin through the parapet, the AC slid onto a neighbour's roof. `repro-shade3d.cjs`: that tin in 3D. `repro-chajja.cjs`: the parapet on the chajja edge on the house (with a gate) and on the mumty, and every chajja of ours that runs into a neighbour. `sunfacts.cjs`: the numbers of the Sun tab board. `hat-page.js` with `run-hat.cjs` and `specs-hat.json`: the hat purlin drawn to read as one, on the true sections of 6.13.1 (served on 8771), and the sun's path in the look of 13 Dec. `screens.cjs` and `boards/` (`f1.html` to `f6.html`, `boards.css`, `shot.cjs`): the six boards of `docs/fixes-plan/`, drawn with the app's own styles (`www/css`); a board's own class must not be one of the app's (`tile`, `wide`, `dim` are). Their pictures (`boards/img/`) are not kept. | The first lines of each file |
 
 The proposals they belong to: `docs/outline-electrical-solution.md` (the first six) and `docs/look-accuracy-proposal.md`,
-`docs/look-design-proposal.md`, `docs/look-real-proposal.md`, `docs/best-of-proposal.md` (`look-accuracy/`).
+`docs/look-design-proposal.md`, `docs/look-real-proposal.md`, `docs/best-of-proposal.md` (`look-accuracy/`),
+`docs/fixes-plan-proposal.md` (`fixes-plan/`).

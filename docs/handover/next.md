@@ -7,16 +7,36 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
 **First: make the repository private again** (GitHub, `shravanships2/suryax`, Settings, General, Danger Zone, Change
 visibility): he made it public on 11 Dec about 16:54 for a few hours so that the builds run free while his billing is
-held. It was still public on 13 Dec, 18:20 (told him again that day). While it is private and the billing is held, a
-push builds nothing: release by re-running the newest run once the billing is put right (`traps.md`).
+held. It was still public on 13 Dec, 18:20 and on 15 Dec, 23:38 (told him again each time). While it is private and
+the billing is held, a push builds nothing: release by re-running the newest run once the billing is put right
+(`traps.md`).
 
-**Then: his test of 6.14.0 on the phone** (build 134): the house card (Inside length, Inside width, "m² inside"), a new
-plan typed inside the parapet, the tight example (the duct and the AC units inside the parapet now, the tables fit); a
-chajja on a wall, Roof edge, Stands on: The chajja edge (the dashed wall below, a table's column on it refused with the
-mm); the tables by panels everywhere (the table's card, Sets, Fit check, the PDF); App settings, Structures, ASK 150 Hot
-dip: one page, Frame, Steel (the purlin marked for PM Surya Ghar), Tables, Other; the 10-panel table, Where two pieces
-meet, Spliced (the line 6,100); New structure type (a copy); the 3D steel plain again. His word on the defaults taken:
-open points 183 to 190.
+**His test of 6.14.0 came on 15 Dec, 22:38**, with six screens of the Sample site and a list of faults and wishes
+("don't code yet"). All of it is in the fifth paper, **`docs/fixes-plan-proposal.md`** (boards 1 to 6 in
+`docs/fixes-plan/`, the trials in `docs/prototypes/fixes-plan/`), **proposed, not built**. Each fault was tried on 6.14
+with fingers and found in the code (its section 2); the fixes are worked out with the functions to change (section 3).
+It waits for his word on its section 8 (open points 221 to 240 in `open-3.md`). **Its versions replace the table of
+13 Dec further down:**
+
+| Version | Holds |
+|---|---|
+| 6.14.1 Things stay on the roof | One check for every change of an outline (stretch, corner, typed size, typed distance, Turn, Copy, a slide to another roof; a plan made before it says what is wrong and offers Move inside); the duct's sheet stops at a wall; the parapet on the chajja edge by what was typed (a house's walls go in, a mumty's chajja and parapet go out), with the bands, the gate, the door and the windows on the wall; no chajja where a building stands against the wall; wall marks as numbers, only where a card or a sheet needs them; the hat purlin and the kit's true sections in the 3D; "the AC", "1,000 L" |
+| 6.14.2 Cards and settings | Every card in one order (Size, Position, the kind's own, More), the mumty first; Structures: Column distances with the drawing and the diagonal, New structure type Blank, Copy or From a file; App settings in five groups with Defaults for new plans; with it the 4-panel table offered and in ZAM, galvalume without a note (11 Dec); the mumty and a room by their walls or inside the parapet as he answers (open point 224) |
+| 6.15.0 The 3D model | The look decided on 13 Dec in the app: the module as it is made, shadows that touch, our house real and the rest pale and plain with no windows, a real sky and ground, the worker in colour (by his answer to open point 221) |
+| 6.16.0 The Sun tab and accuracy | The Sun tab (the day's facts, the year in four numbers, shade by object, the months), the sun's path on the view, in Play, in the video and in Picture, the roof's sun map, the terms; the accuracy list of 11 Dec (shade per half cell with the wiring, the sky's light, What if, North by the sun, units checked against his plants, the measuring) |
+| 6.17.0 Presentation | The plan as a story at the site visit, the day slider in the customer's hand, two or three sizes side by side |
+| Later, on his word | The PDF reworked (the sun map and the sun's path on the sun page, the parts named, the measured drawing; the side view as it is); the design link, "See it in 3D", What happens next; opened and approved; a photo of the house; company settings in Arka; Hindi and money; a draft before the visit and the material list |
+
+To start 6.14.1 from the paper: `engine/plan.js` (`fitsAt` and `settle` new; `bodyOf`, `world`, `chajjas`, `dshadeOf`,
+`doorOf`, `wallOf`, `wallPts`), `edit.js` (`stretchDrag`, `cornerDrag`, `addCorner`, `typeEdge`, `turnDrag`, `landOn`,
+`wallNumbers`), `build.js` (`typeSide`, `typeDist`, `turnPad`, `copy`, `addOnWall`, the card's head in red and Move
+inside), `scene.js` (`details`, `gate`, `windows`, `contact`; `kitSteel` with the sections of 6.13.1:
+`git show d8f8d39:www/js/scene.js`, and the six points of `docs/prototypes/fixes-plan/hat-page.js`), `engine/report.js`
+(`issues` on the inside face, a sixth line in `checks`); a finger flow `build6141` from the trials `repro-edits.cjs`,
+`repro-slide.cjs` and `repro-chajja.cjs`, which show each fault today.
+
+Still to hear from that test: his word on the defaults taken in 6.14.0 (open points 183 to 190), and what he did not
+speak of: the tables by panels, the 10-panel table's joint, the roof typed inside the parapet.
 
 **Noted for the next build (6.15), not started** (his message of 11 Dec, 18:53: "note these things for now don't
 build"; `docs/look-accuracy-proposal.md`, section 1): the mumty typed inside its parapet as the house (a room too,
@@ -49,7 +69,8 @@ its section 8. It holds what Aurora Solar, OpenSolar, ARKA 360 and Reslink say t
 B5 the design link, B6 one tap to WhatsApp and "See it in 3D" on the PDF, B7 opened and approved, B8 money by the
 Quote Maker's method, B9 a draft before the visit, B10 the material list, B11 what happens next, B12 Hindi); **the look
 as C**, our house real and the rest quiet, in place of the white studio model (the architect's look stays for the
-drawings); and **the versions**, which replace the order of the third paper's section 7:
+drawings); and **the versions**, which replaced the order of the third paper's section 7 (and were themselves
+replaced on 15 Dec by the table near the top; kept here as the record of what each holds):
 
 | Version | Holds |
 |---|---|
@@ -61,8 +82,8 @@ drawings); and **the versions**, which replace the order of the third paper's se
 | 7.1 | Opened and approved (B7) |
 | 7.2 | Hindi for the family (B12), the money card (B8) |
 
-Before any of it: the repository private again, GitHub's billing put right (a private repository builds nothing until
-then), and his test of 6.14.0. Questions carried from the third paper: Presentation after the accuracy (as here) or
+Before any of it: the repository private again and GitHub's billing put right (a private repository builds nothing
+until then). Questions carried from the third paper: Presentation after the accuracy (as here) or
 before it; the datasheet of the modules in use.
 
 **Proposed on 11 Dec (18:53), waiting for his word**: `docs/look-accuracy-proposal.md` (the 3D look and the accuracy

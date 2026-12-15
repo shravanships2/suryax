@@ -1,0 +1,77 @@
+{
+ "sunpath-dec": {
+  "view": "pathview",
+  "day": "12-21",
+  "hour": 10,
+  "w": 824,
+  "h": 810,
+  "N": 32,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5,
+   "sunpath": true
+  }
+ },
+ "hat-f3": {
+  "view": "custom",
+  "eye": [
+   2560,
+   1660,
+   8600
+  ],
+  "target": [
+   3050,
+   1972,
+   8430
+  ],
+  "fov": 26,
+  "day": "03-21",
+  "hour": 15,
+  "w": 1100,
+  "h": 760,
+  "N": 48,
+  "sunMap": 4096,
+  "fill": 0.4,
+  "noHide": true,
+  "hat": true,
+  "ch": {
+   "modules": true,
+   "nowin": true,
+   "noLook": true,
+   "trees": true,
+   "calm": 0.55,
+   "air": true,
+   "bounce": true,
+   "lift": 0.5
+  }
+ },
+ "hat-f3-now": {
+  "view": "custom",
+  "eye": [
+   2560,
+   1660,
+   8600
+  ],
+  "target": [
+   3050,
+   1972,
+   8430
+  ],
+  "fov": 26,
+  "day": "03-21",
+  "hour": 15,
+  "w": 1100,
+  "h": 760,
+  "N": 1,
+  "noHide": true,
+  "ch": {}
+ }
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../../../www/css/base.css"><link rel="stylesheet" href="../../../../www/css/app.css"><link rel="stylesheet" href="boards.css">
+</head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+ <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></symbol>
+ <symbol id="i-stair" viewBox="0 0 24 24"><path d="M4 18h5v-4h5v-4h5V6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 12h16M12 4v16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+ <symbol id="i-rule" viewBox="0 0 24 24"><path d="M4 16l12-12 4 4L8 20zM8 12l2 2M11 9l2 2M14 6l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13h6l-1 8 8-10h-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<style>
+.ftrack { flex: 1; height: 4px; border-radius: 2px; background: #D9D9DE; position: relative; margin: 0 4px; }
+.ftrack i { position: absolute; left: 0; top: 0; height: 4px; width: 28%; border-radius: 2px; background: var(--tint); }
+.ftrack b { position: absolute; left: 28%; top: -8px; width: 20px; height: 20px; margin-left: -10px; border-radius: 10px; background: var(--tint); }
+.vchip { position: absolute; left: 56px; top: 64px; }
+.cut { position: absolute; width: 42px; height: 42px; border-radius: 21px; background-size: 412px 892px; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.kv .k small.r { color: var(--late); }
+.pathkey { position: absolute; left: 12px; bottom: 12px; background: rgba(255,255,255,.95); border-radius: 12px; padding: 6px 10px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink); box-shadow: 0 1px 6px rgba(0,0,0,.14); display: flex; gap: 10px; }
+.pathkey i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+</style>
+<div class="board">
+<h1>The Sun tab: the sun's path, the day, the year</h1>
+<p class="sub">Every number below is the sample site's own, read from the engine on 15 Dec 2026 (Agra, 3.48 kW, 6 panels). Each comes from what the engine already works out; the tab shows four of them. Terms as the trade uses them: solar access, shading loss, specific yield.</p>
+<div class="brow">
+ <div class="unit"><div class="phone"><div class="scr"><div class="bg" style="background-image:url(img/now-sun.jpg)"></div></div></div>
+  <div class="bcap"><span class="tg now">6.14</span><b>The Sun tab now</b><span>The day, the time, two switches and four lines. No sunrise or sunset, no path, nothing about which building shades which panel, no word on the day shown. The words are the app's own: Sun score, 30° up.</span></div></div>
+ <div class="unit"><div class="phone"><div class="scr"><div class="bg" style="background-image:url(img/now-sun.jpg)"></div>
+   <div class="view" style="background-image:url(img/sunpath-dec.jpg)"></div>
+   <div class="cut" style="left:8px;top:58px;background-image:url(img/now-sun.jpg);background-position:-8px -58px"></div>
+   <div class="chipv vchip" style="display:flex;align-items:center">10:00 am · 21 Dec</div>
+   <div class="cut" style="left:360px;top:59px;background-image:url(img/now-sun.jpg);background-position:-360px -59px"></div>
+   <div class="cut" style="left:360px;top:107px;background-image:url(img/now-sun.jpg);background-position:-360px -107px"></div>
+   <div class="cut" style="left:360px;top:155px;background-image:url(img/now-sun.jpg);background-position:-360px -155px"></div>
+   <div class="pathkey" style="top:440px;bottom:auto"><span><i style="background:#E8762B"></i>the day shown</span><span><i style="background:#F2A33A"></i>equinox</span><span><i style="background:#F7C548"></i>21 Jun</span></div>
+   <div class="tray">
+    <div class="row"><button class="chip on">21 Dec</button><button class="chip">21 Mar</button><button class="chip">21 Jun</button><button class="chip">Today</button><button class="chip">Date</button></div>
+    <div class="slider"><button class="cb"><svg width="18" height="18"><use href="#i-play"/></svg></button><div class="ftrack"><i></i><b></b></div><div class="when" style="min-width:104px">10:00 am<small>30° high · 144° SE</small></div></div>
+    <div class="facts"><div><small>Sunrise</small><b>7:10</b></div><div><small>Solar noon</small><b>12:16</b></div><div><small>Sunset</small><b>5:25</b></div><div><small>Daylight</small><b>10 h 15</b></div></div>
+    <div class="sec">On the view</div>
+    <div class="row" style="flex-wrap:nowrap;gap:6px"><button class="chip on" style="padding:0 11px;font-size:13.5px">Sun path</button><button class="chip" style="padding:0 11px;font-size:13.5px">Solar access</button><button class="chip" style="padding:0 11px;font-size:13.5px">Sun map</button><button class="chip" style="padding:0 11px;font-size:13.5px">Shade zone</button></div>
+    <div class="g" style="margin-top:8px">
+     <div class="kv"><span class="k">At 10:00 am</span><span class="vv dark">No panel in shade</span></div>
+     <div class="kv"><span class="k">21 Dec, 9 am to 3 pm</span><span class="vv dark">Shade free 10:00 am to 2:40 pm</span></div>
+    </div>
+   </div><div class="tabsimg" style="background-image:url(img/now-sun.jpg)"></div></div></div>
+  <div class="bcap"><span class="tg pro">Proposed</span><b>The path on the view, the facts of the day</b><span>Sun path is a switch: the arc of the day shown with its hours, the two other seasons faint. Play moves the sun along it. The line under the slider changes with the time: at 9:00 am it reads 2 panels shaded by Neighbour 2.</span></div></div>
+ <div class="unit"><div class="strip">
+    <div class="sec" style="padding-top:8px">This day · 21 Dec, 9 am to 3 pm</div>
+    <div class="g">
+     <div class="kv"><span class="k">Shade free</span><span class="vv dark">10:00 am to 2:40 pm</span></div>
+     <div class="kv"><span class="k">Panels that get shade<small>9:00 to 9:50 am · 2:50 to 3:00 pm</small></span><span class="vv dark">3 of 6</span></div>
+     <div class="kv"><span class="k">Average day in December*</span><span class="vv dark">8.1 units</span></div>
+    </div>
+    <div class="sec">The year <span>Annual shade analysis ›</span></div>
+    <div class="big4">
+     <div><small>Solar access</small><b>92%</b><i>lowest panel 86%</i></div><div><small>Shading loss</small><b>8.2%</b><i>of the year's units</i></div>
+     <div><small>Generation*</small><b>4,160</b><i>units a year</i></div><div><small>Specific yield*</small><b>1,195</b><i>units per kW a year</i></div>
+    </div>
+    <div class="sec">Shade by object, 9 am to 3 pm</div>
+    <div class="g">
+     <div class="kv"><span class="k">Neighbour 2<small>All year · 9:00 to 10:20 am</small></span><span class="vv dark">3 panels · up to 1 h 20</span></div>
+     <div class="kv"><span class="k">Neighbour 1<small>All year · 2:00 to 3:00 pm</small></span><span class="vv dark">4 panels · up to 1 h 10</span></div>
+     <div class="kv"><span class="k">Lightning arrester<small>A thin shadow line · 12:50 to 2:50 pm</small></span><span class="vv dark">1 panel</span></div>
+    </div>
+    <div class="sec">Month by month* <span>lowest Jan 237 · best May 452</span></div>
+    <div class="g" style="padding:10px 12px 8px">
+     <div class="mbars"><i style="height:52%"></i><i style="height:66%"></i><i style="height:90%"></i><i style="height:98%"></i><i style="height:100%"></i><i style="height:89%"></i><i style="height:75%"></i><i style="height:76%"></i><i style="height:78%"></i><i style="height:78%"></i><i style="height:61%"></i><i style="height:56%"></i></div>
+     <div class="mlab"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+    </div>
+    <p class="hint">*Estimate: 1,310 units per kW a year for Uttar Pradesh, corrected for the tilt, the facing and the shade found on this roof.</p>
+  </div>
+  <div class="bcap"><span class="tg pro">Proposed</span><b>The rest of the tab, scrolled</b><span>The day, the year in four numbers, each thing that shades the panels with its hours (a tap shows its shadow on its worst day), and the months. All from what the engine works out today.</span></div></div>
+</div>
+</div></body></html>

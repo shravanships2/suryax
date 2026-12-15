@@ -1,0 +1,65 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../../../www/css/base.css"><link rel="stylesheet" href="../../../../www/css/app.css"><link rel="stylesheet" href="boards.css">
+</head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+ <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></symbol>
+ <symbol id="i-stair" viewBox="0 0 24 24"><path d="M4 18h5v-4h5v-4h5V6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 12h16M12 4v16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+ <symbol id="i-rule" viewBox="0 0 24 24"><path d="M4 16l12-12 4 4L8 20zM8 12l2 2M11 9l2 2M14 6l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+ <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13h6l-1 8 8-10h-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<div class="board">
+<h1>The card of a thing on the roof: one order for every kind</h1>
+<p class="sub">Twenty kinds of thing have a card, each in an order of its own. Proposed: Size, Position, what only that kind has, then the rest under More. The 3D view keeps its size.</p>
+<div class="brow">
+ <div class="unit"><div class="phone"><div class="scr"><div class="bg" style="background-image:url(img/now-mumty.jpg)"></div></div></div>
+  <div class="bcap"><span class="tg now">6.14</span><b>The mumty card now</b><span>Outline and Roof edge fill the first screen. Length, Width and Height begin at the fold; the door, the two distances, Chajja, Roof finish and Panels on it follow in no order. Eleven cells and two wide rows.</span></div></div>
+ <div class="unit"><div class="phone"><div class="scr"><div class="bg" style="background-image:url(img/v-mumty.jpg)"></div>
+   <div class="wnum" style="left:206px;top:166px">3</div><div class="wnum" style="left:128px;top:236px">4</div>
+   <div class="tray">
+    <div class="selhead"><span class="it soft"><svg width="20" height="20"><use href="#i-stair"/></svg></span><div class="m"><b>Mumty</b><span>on House · 3,000 × 2,900 × 2,400</span></div><button class="cb gray"><svg width="18" height="18"><use href="#i-x"/></svg></button></div>
+    <div class="cards c3">
+     <div class="cdsec" style="padding-top:0">Size</div>
+     <button class="cd"><small>Length</small><span class="ln"><b class="num">3,000</b><small class="num">9' 10"</small></span></button>
+     <button class="cd"><small>Width</small><span class="ln"><b class="num">2,900</b><small class="num">9' 6"</small></span></button>
+     <button class="cd"><small>Height</small><span class="ln"><b class="num">2,400</b><small class="num">7' 10½"</small></span></button>
+     <div class="cdsec">Position</div>
+     <button class="cd ask"><small>From wall 3</small><span class="ln"><b class="num">0</b><small class="num">0'</small></span></button>
+     <button class="cd ask"><small>From wall 4</small><span class="ln"><b class="num">0</b><small class="num">0'</small></span></button>
+     <button class="cd"><small>Turned</small><span class="ln"><b class="num">0°</b><small>square to wall 1</small></span></button>
+     <div class="cdsec">Door</div>
+     <div class="cd wide" style="display:grid;grid-template-columns:1fr 18px;align-items:center"><span><b>Wall 1 · 900 wide</b><small>opens onto the roof · hinges left</small></span><svg width="18" height="18" style="color:var(--tint)"><use href="#i-chev"/></svg></div>
+     <div class="cdsec">Top of the mumty</div>
+     <button class="cd"><small>Chajja</small><b>Off</b></button><button class="cd"><small>Parapet</small><b>None</b></button><button class="cd"><small>On it</small><b>Tank</b></button>
+    </div>
+   </div><div class="tabsimg" style="background-image:url(img/v-mumty.jpg)"></div></div></div>
+  <div class="bcap"><span class="tg pro">Proposed</span><b>Size, Position, Door, then the rest</b><span>Three cells a row, so the sizes, the two distances and the door are on the first screen. The walls the card names carry a small number on the view, 3 and 4 here, and only while the card is open.</span></div></div>
+ <div class="unit"><div class="phone"><div class="scr"><div class="bg" style="background-image:url(img/v-duct-out.jpg)"></div>
+   <div class="wnum" style="left:277px;top:269px">2</div><div class="wnum" style="left:206px;top:158px">3</div>
+   <div class="tray">
+    <div class="selhead"><span class="it soft rds"><svg width="20" height="20"><use href="#i-grid"/></svg></span><div class="m"><b>Duct (tattar)</b><span class="red">Through wall 3 by 1,050</span></div><button class="cb gray"><svg width="18" height="18"><use href="#i-x"/></svg></button></div>
+    <div class="status"><span><b>A duct stays inside the parapet.</b> This plan was made before the check.</span><span class="go">Move inside</span></div>
+    <div class="cards c3">
+     <div class="cdsec" style="padding-top:0">Size</div>
+     <button class="cd"><small>Opening length</small><span class="ln"><b class="num">1,200</b><small class="num">3' 11"</small></span></button>
+     <button class="cd"><small>Opening width</small><span class="ln"><b class="num">3,900</b><small class="num">12' 9½"</small></span></button>
+     <button class="cd"><small>Kerb height</small><span class="ln"><b class="num">0</b><small>flush</small></span></button>
+     <div class="cdsec">Position</div>
+     <button class="cd ask"><small>From wall 2</small><span class="ln"><b class="num">450</b><small class="num">1' 5½"</small></span></button>
+     <button class="cd red"><small>Past wall 3</small><span class="ln"><b class="num">1,050</b><small>outside</small></span></button>
+     <button class="cd"><small>Turned</small><span class="ln"><b class="num">0°</b><small>square to wall 1</small></span></button>
+     <div class="cdsec">Cover and shade</div>
+     <button class="cd"><small>Cover</small><b>Tattar</b></button><button class="cd"><small>Shade</small><b>None</b></button>
+    </div>
+   </div><div class="tabsimg" style="background-image:url(img/v-duct-out.jpg)"></div></div></div>
+  <div class="bcap"><span class="tg pro">Proposed</span><b>A wrong place is said, with the way out</b><span>In a new plan a thing stops at the wall. A plan made before the check opens with the reason in red, the distance that is wrong and one tap that puts the thing at the nearest place that fits.</span></div></div>
+</div>
+</div></body></html>
