@@ -181,3 +181,54 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
     out. S1 to S8 and H1 to H6 are put with 6.14.2; his to change (question 5).
 273. The versions of 16 Dec, 01:42: 6.14.1 (built on his word), 6.14.2, 6.15.0, 6.15.1 (the quiet guide), 6.15.2 (the
     design page), 6.16.0, 6.16.1, 6.17.0. They replace those of 262.
+
+**6.14.1 as built (16 Dec): what differs from the build notes, and what was chosen (C: Claude's choice, his to change).**
+
+274. The limit of the fit rule is that of 6.5: a thing stays inside the inside face of the parapet, a room, a floor or
+    a mumty up to the outer face. Under a parapet on the chajja edge a mumty may therefore stand on the strip past
+    the walls below (a cantilever) without a word: refusing it would have turned plans of 6.14.0 red. His word if a
+    mumty must stand over the walls below.
+275. Touching: 5 mm into a wall and 10 into a thing count as touching (6.5). `settle` gives the whole mm where the
+    thing touches (the AC's length 975, not 979).
+276. Not built: the build notes wanted the parapet of a wall with a building against it kept off the chajja edge. A
+    plain chajja is cut at a neighbour; the strip under a parapet on the chajja edge is not, and Stands on can still be
+    set there.
+277. A neighbour with a parapet on the chajja edge is as 6.14.0 (its typed outline is its top, its walls stand in).
+    The build notes had its typed outline as its walls and the top growing: not changed, so that nothing moves in a
+    plan made before. (C)
+278. The shade over a duct is cut by its low side for the whole sheet: to the inside face when the low side is lower
+    than the top of the parapet plus 50 (C), else to the outer face. Not wall by wall, where one wall is lower.
+279. The chajja at a neighbour: a gap under 50 means no chajja there, a free length under 600 has none (both C); a
+    building counts when it is as high as the chajja's underside. A tree, a pole or a thing fixed to a wall does not
+    cut it.
+280. Wall marks: on all walls of the building while any sheet or pad is open, on the two walls a picked thing is
+    measured from, and none on a building that is merely picked (as open point 229 proposed; any sheet, not only the
+    ones it lists). Read from "only show 1 2 on the settings where ti's needed"; a switch was his other idea (11
+    Dec). His to change.
+281. The mumty's card has four cells (Inside length, Inside width, Walls, length, Walls, width), not the two rows of the
+    build notes: all cards are laid out again in 6.14.2.
+282. Which size of a mumty stays when its roof edge changes: the walls when they were typed last (`b.m.walls`), else
+    the roof inside the parapet. (C, from the rule of the fifth paper: what was typed stays, the other part moves.)
+283. Turn: the knob does not move the thing to make an angle fit; the pad does, by up to 600 (C). The sample's mumty
+    turned 45° is 486 past wall 3 by the engine (the build notes' 436 past wall 4 came from the trial page).
+284. Copy: 300 from the original (C), the sides tried ahead along its length, behind, left, right; with no room nothing
+    is copied and a toast says so (the build notes: a line in the card).
+285. The true steel sections on a phone: the speed was not measured (no phone in this session; 6.13.1 drew the same,
+    and on the cloud machine 6.13.0's sections cost about 5% a frame: `traps.md`).
+    The hat is drawn 2.6 thick for a sheet under 2 mm and its inside at half brightness (both C); no line is drawn on
+    its folds (open point 230 had one). Its 56 at the foot of the sides is still the number read from a photo. The
+    plain form for a slow phone of open point 259 is not built: if his phone is slow with the sections, a switch
+    (the 6.14.0 drawing is `git show 8303a7b:www/js/scene.js`, `kitSteel`) is the next step.
+286. A thing that starts past a wall (a plan made before) moves only so that it is less far past it; one that starts
+    in the place of another thing moves freely until it is clear (6.5).
+287. Ours stays on ours: a thing of ours is not slid onto a neighbour's roof, nor a neighbour's onto ours. Add, with
+    that roof in the middle of the view, puts a thing on a neighbour. A thing can still be slid off a roof onto free
+    ground (6.5).
+288. The civil block 250 × 250 × 140 is read as 250 along the table, 250 front to back, 140 high. Only new plans take
+    it; App settings were moved only where the saved block was exactly the old 240 × 200 × 130. A plan made before
+    keeps its block: Solar, Structure changes it.
+289. 6.14.1 was tried in a phone-size Chrome on the cloud machine (the finger flow `build6141` and every older flow),
+    not on a phone. His test list is in `next.md`.
+290. An outline drawn again on a roof (Draw, Redraw outline of a mumty or a room) is not checked while it is drawn: if
+    it ends past a wall or in the place of another thing, the card says so in red with Move inside, and the checks
+    name it. A check inside Draw is left for 6.14.2 with the cards.

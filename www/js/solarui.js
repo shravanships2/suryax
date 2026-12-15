@@ -343,7 +343,7 @@
         out.push(h('div', { class: 'lbl', text: 'Foot of the columns' }));
         out.push(h('div', { class: 'chips', data: { foot: foot } }, [['roof', 'Anchored to the roof'], ['pedestal', 'On a pedestal']].map(([k, l]) => h('button', { class: 'chip' + (foot === k ? ' on' : ''), text: l, onclick: () => { if (foot !== k) keep((x) => { x.structure.foot = k; }); } }))));
         out.push(h('div', { class: 'lbl', text: foot === 'pedestal' ? 'Civil pedestal under each column' : 'Civil block round the foot of each column' }));
-        const cv = (key, title) => h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'Civil block: ' + title.toLowerCase(), value: S.civil[key], min: key === 'h' ? 0 : 200, max: key === 'h' ? 1200 : 1000, presets: (key === 'h' ? [130, 150, 300, 450] : [200, 240, 300, 400]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.structure.civil[key] = v; for (const t of A.state.plan.tables) if (t.civil) delete t.civil[key]; }) }); } }, h('span', { class: 'k', text: title }), h('span', { class: 'vv', text: U.mm(S.civil[key]) + ' mm' }));
+        const cv = (key, title) => h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'Civil block: ' + title.toLowerCase(), value: S.civil[key], min: key === 'h' ? 0 : 200, max: key === 'h' ? 1200 : 1000, presets: (key === 'h' ? [130, 140, 150, 300, 450] : [200, 240, 250, 300, 400]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.structure.civil[key] = v; for (const t of A.state.plan.tables) if (t.civil) delete t.civil[key]; }) }); } }, h('span', { class: 'k', text: title }), h('span', { class: 'vv', text: U.mm(S.civil[key]) + ' mm' }));
         out.push(h('div', { class: 'g' }, cv('l', 'Length'), cv('w', 'Width'), cv('h', 'Height')));
         // 6.4: the base plates are anchored on the roof, so the block raises nothing; longer or (6.4.1)
         // shorter columns are the column height adjustment, this plan's own (its default: App settings,
@@ -445,7 +445,7 @@
   }
   P.card = function (t, g) {
     const st = A.state, p = st.plan;
-    const status = !g.ours ? P.where(g) + ' · shade only' : g.kg ? SO.fitText(g) : g.fit.ok ? (g.dz ? 'Lifted ' + U.mm(g.dz) + ' to pass over the ' + g.fit.over.map((w) => w.label.toLowerCase()).join(' and ') : 'Fits') : g.fit.why;
+    const status = !g.ours ? P.where(g) + ' · shade only' : g.kg ? SO.fitText(g) : g.fit.ok ? (g.dz ? 'Lifted ' + U.mm(g.dz) + ' to pass over the ' + g.fit.over.map((w) => RP.plan.low(w.label)).join(' and ') : 'Fits') : g.fit.why;
     const warn = g.fit.ok && g.fit.out && g.fit.out.length;
     t.appendChild(h('div', { class: 'selhead' },
       h('span', { class: 'it ' + (g.fit.ok ? (warn ? 'yl' : 'soft') : 'rd'), html: icon(g.fit.ok && !warn ? 'panel' : 'alert', 18) }),
@@ -620,7 +620,7 @@
       h('div', { class: 'kv' }, h('span', { class: 'k', text: l.name + ' · ' + U.mm(l.len) }), h('span', { class: 'vv num', text: refs.map((d) => U.mm(from(l, d))).join(' · ') || 'On the roof' })));
     return [
       // 6.5: the civil block's height of this table, here with its columns
-      h('div', { class: 'g' }, h('button', { class: 'kv', data: { civil: 1 }, onclick: () => pad({ back: api, title: 'Civil block height, ' + g.name.toLowerCase(), sub: 'This table only. Default: Solar, Structure. The block is cast round the foot of each column and does not raise it.', value: kg.civil.h, min: 0, max: 1200, presets: [130, 150, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setTable(g.id, (x) => { x.civil = { h: v }; }) }) },
+      h('div', { class: 'g' }, h('button', { class: 'kv', data: { civil: 1 }, onclick: () => pad({ back: api, title: 'Civil block height, ' + g.name.toLowerCase(), sub: 'This table only. Default: Solar, Structure. The block is cast round the foot of each column and does not raise it.', value: kg.civil.h, min: 0, max: 1200, presets: [130, 140, 150, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setTable(g.id, (x) => { x.civil = { h: v }; }) }) },
         h('span', { class: 'k', text: 'Civil block height' }), h('span', { class: 'vv', text: U.mm(kg.civil.h) + ' mm' }))),
       h('div', { class: 'lbl', text: refs.length ? 'Block centres from ' + refs.map((d) => 'wall ' + (d.i + 1)).join(' · ') + ' (inside face)' : 'Blocks' }),
       h('div', { class: 'g' }, rows),

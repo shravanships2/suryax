@@ -11,96 +11,66 @@ build with proper handover document that next claude can continue smoothly").
 
 ## Now
 
-Version **6.14.0** (11 Dec 2026), build 134. Repository `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54,
-he made the repository **public for a few hours** so that GitHub runs the builds free while his billing is blocked
-(`next.md`: switch it back to **private** once the builds are out).
+Version **6.14.1** (16 Dec 2026), build 135. Repository `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54,
+he made the repository **public for a few hours** so that GitHub runs the builds free while his billing is blocked; it
+was still public on 16 Dec (`next.md`: switch it back to **private** once the builds are out).
 
-- **6.14.0**: the 6.14 proposal (`docs/roof-structure-proposal.md`), built on his word of 16:52 and 16:54 with the
-  defaults told him for its section 8 (open points 183 to 190). **The roof measured inside the parapet** (house, floor,
-  part floor; `w.ins`, `PL.toInside` takes a plan made before in, nothing moves); **a parapet or a railing on the chajja
-  edge** (Roof edge, Stands on; `w.body`, `PL.peOf`; no column on the chajja, a cantilever); **tables named by panels**
-  (`K.setName`: "6-panel table (2 × 3)", "12-panel table (two 6-panel sets joined)"); **Structures back to one page a
-  type** (Frame, Steel, Tables, Other) with **where two purlin pieces meet** (`K.jointOf`: one piece, lapped, spliced);
-  **the 3D steel plain** as in 6.12, each purlin line one length. The 6.13.0 steps, part drawings, holes and Checks page
-  are gone.
-- **6.13.1** (build 133) before it: the duct and the tank cards in parts, the shade over the duct clear of its wall, Wall
-  n marks, the locked house without dots.
-- **Releases**: the release's title and the APK's name carry the version and the build (`SuryaX-6.14.0-build-134.apk`).
-  Runs 32 (6.13.0) and 33 (6.13.1) were held by GitHub's billing; run 33 was re-run once the repository was public.
-- **11 Dec, 18:53**: his answers to those defaults, noted for the next build, not built (`next.md`): the mumty inside its
-  parapet too, the 4-panel table offered, galvalume without a note, wall numbers as small marks shown only while a wall
-  is set. And **`docs/look-accuracy-proposal.md`**, proposed, not built: the 3D look and the accuracy of measurements and
-  shade reviewed as a hard critic, with pictures (`docs/look-accuracy/`) and checks run on the nine examples (six points
-  a panel miss edge shade; the wiring and the sky light are not counted; a compass 5 degrees off can turn the 21 Dec
-  result; What if a neighbour builds a floor).
-- **11 Dec, 21:40**: his answers noted, not built: the order 6.15 (look), 6.16 (accuracy), 6.17 agreed; a room inside its
-  parapet; the 4-panel table in ZAM; New structure type from scratch or from a copy; truer numbers and the units a kW
-  from the weather, checked against real data; the measurement accuracy checked with 6.16; no photo of the house yet.
-  And **`docs/look-design-proposal.md`**, a second look paper: the studio model, our house in colour and the rest white,
-  true cell gaps, edge lines, callouts, the sun path, the sun map, before and after.
-- **12 Dec, 22:38**: noted, not built: **no windows on the neighbours**; the sun's path kept. And
-  **`docs/look-real-proposal.md`**, the third look paper (pictures 11 to 19): the true steel sections and the module as
-  it is made in the 3D, shadows that touch what throws them (the shadow box fitted to the picture), light gathered over
-  48 to 64 frames for pictures, the site as a model in a parallel view, the measured drawing, the section, the parts
-  named, and Presentation (the plan shown as a story at the site visit).
-- **13 Dec, 18:02**: decided: **the worker stays in colour** in every picture. And **`docs/best-of-proposal.md`**, the
-  fourth paper (pictures 20 to 27), proposed, not built: what Aurora Solar, OpenSolar, ARKA 360 and Reslink say they do,
-  read on their own pages; twelve things worth taking (B1 to B12: Presentation, the roof's sun map, two sizes side by
-  side, the design link the family opens, one tap to WhatsApp, opened and approved, money by the Quote Maker's method,
-  a draft before the visit, the material list, what happens next, Hindi) and six not worth taking; **the 3D look
-  decided as C: our house real, the rest quiet** (the neighbours pale and plain, a real sky and ground, the architect's
-  look kept for the drawings; the white studio model of the second and third paper dropped); and **the versions**:
-  6.15.0 the real look in the app, 6.15.1 pictures and drawings, 6.16 accuracy, 6.17 Presentation, 7.0 the design link,
-  7.1 opened and approved, 7.2 Hindi and money.
-- **15 Dec, 22:38**: **his test of 6.14.0**, with six screens of the Sample site: a list of faults and wishes, worked
-  out and **not built** ("don't code yet"). **`docs/fixes-plan-proposal.md`**, the fifth paper (boards 1 to 6 in
-  `docs/fixes-plan/`): each fault tried on 6.14 with fingers and found in the code (a thing leaves the roof by a
-  stretch dot, a typed size or distance, Turn, Copy, a long slide, and the duct's sheet; the parapet on the chajja edge
-  moves a mumty's walls in and leaves the bands, the gate and the door on the old line; no rule for a chajja against a
-  neighbour); the fixes with the functions to change; every card in one order; Column distances and a blank structure
-  type; App settings regrouped; the Sun tab with the sun's path; the trade's terms; seven suggestions; and **the
-  versions, which replace those of 13 Dec**: 6.14.1 things stay on the roof (with the chajja edge, wall marks as
-  numbers, the hat purlin and the true sections), 6.14.2 cards and settings, 6.15.0 the 3D model, 6.16.0 the Sun tab
-  and accuracy, 6.17.0 Presentation; the PDF, the design link and the rest later. Two notes for the Arka thread (he
-  likes SuryaX's look; Arka's Roof design section to be reworked) are in the STG project's memory.
-- **16 Dec, 00:28**: **his answers to the fifth paper and five new asks**, noted and proposed, **not built** ("don't
-  code yet"). Decided: **the 3D look is the architect's** (look A of 13 Dec: ours in colour and as it is made, the rest
-  white; it replaces C); **the PDF's side view stays as 6.14 draws it**, the worker in colour; **a mumty and a room are
-  typed inside the parapet**, like the house (the house's rule on the chajja edge confirmed); the terms of the fifth
-  paper, everywhere; back to back is front to front; **the civil block is 250 × 250 × 140**.
-  **`docs/flow-pdf-proposal.md`**, the sixth paper (boards 1 to 4 in `docs/flow-pdf/`): where the part forms and the
-  parts list are in 6.14 (six taps deep, without their drawings) and Parts and sizes on one page; **the flow of the
-  app** (yes for the flow, no for the look and the tabs: the guided plan, G1 to G8: the Next line, six steps, To
-  measure, type in a run, Quick start, unusual numbers, a fault said one way, the plan's state); **the design PDF** as
-  a customer design of 6 pages and a site sheet of 5, with the numbers that matter to a family; **Approve the design**
-  by a finger on the executive's phone with the signed copy on WhatsApp, and what the law says as read that day; the
-  look with every part of the plant real; **accuracy checked again** (the sun within 0.011°, a shadow's edge exact;
-  the typed numbers are the weak part: a floor counted wrong moves a shadow 630 mm, the facing 5° off 586 mm).
-  **`docs/build-notes.md`**: every coming version with its scope, data, functions, numbers, tests and what counts as
-  done. **The versions now**: 6.14.1 things stay on the roof, 6.14.2 cards, structures, settings, 6.15.0 the
-  architect's look, 6.15.1 the guided plan, 6.16.0 the Sun tab and accuracy, 6.16.1 the design PDF and the approval,
-  6.17.0 Presentation.
-- **16 Dec, 01:42**: his points on the sixth paper, noted, and **his word to build 6.14.1** ("then build the first
-  version from the list"). **`docs/critic-proposal.md`**, the seventh paper: 6.14.0 walked through with every tap
-  counted (a usual plan is about 215 taps for 30 numbers; the app shows units and "no shade" before anything round the
-  house is in; a facing set by a chip counts as set; a neighbour is put on its side by a slide), twelve proposals,
-  **the guide made quiet** (nothing about done and missing on the working screen: Before you share, Draft on the
-  document, Guide mode off by default), the customer's PDF as 8 pages (the annual shade analysis and the Project
-  details table stay, the Roof dimensions page by a tick), the site sheet after the booking, a copy for approval and a
-  signed copy with the paper form kept, **the design page for his Next.js (6.15.2)**, samples S1 to S12 and guides H1
-  to H10 (open points 263 to 273).
-- **Waiting for Bharat**: his word on the sixth paper (its section 10, open points 241 to 262): the look as board 4
-  shows it, with a pale sky at eye level; the mumty's card with both sizes; the PDF as two documents; where the
-  agreement is signed, and his lawyer or CA on the finger signature; the guided plan; his text for the warranty and
-  What happens next; the order of 6.15.1 and 6.16.0; **"build the app" for 6.14.1**. Also: the sun's path in the video,
-  on or off; his new column distances; the generation figures of three of his plants; the repository back to private
-  (still public on 16 Dec) and GitHub's billing put right; his word on the fourth paper (open points 211 to 220); the
-  measurements asked in open points 162 to 176.
+- **6.14.1** (his test of 6.14.0 of 15 Dec with six screens; his word of 16 Dec, 01:42: "then build the first version
+  from the list"; the fifth paper, `docs/fixes-plan-proposal.md`): **things stay on the roof.** One check for every
+  change of an outline (`PL.misfit`, `PL.settle`): a typed size or distance that does not fit is refused in the pad
+  with the most that fits ("At most 975: wall 2"), a stretch dot stops at the wall, Turn and a moved corner refuse what
+  does not fit, Copy stands beside the original, a slide keeps a thing of ours on our roofs; a thing of a plan made
+  before that stands past a wall is red in its card with **Move inside**, and the Check list has a sixth line. **The
+  shade over a duct** stops at a wall. **A chajja stops at a neighbour.** **A mumty and a room are typed inside their
+  parapet** like the house (`plan.inside = 2`), with **Walls, length and width** beside the inside sizes. **The parapet
+  on the chajja edge**: the plinth, the floor bands, the windows, a gate, a balcony and the mumty's door are on the
+  walls (the bands left on the old line looked like a chajja on every floor). **Wall marks are round numbers**, only
+  where a number is needed. **The civil block 250 × 250 × 140** (settings version 13). **The true steel sections are
+  back, the hat purlin drawn as a hat.** Where it differs from the build notes: open points 274 to 290. His test list
+  is at the head of `next.md`.
+- **6.14.0** (build 134) before it: the roof measured inside the parapet (house, floor, part floor), a parapet or a
+  railing on the chajja edge, tables named by panels, Structures one page a type, purlin joints
+  (`docs/roof-structure-proposal.md`).
+- **Releases**: the release's title and the APK's name carry the version and the build
+  (`SuryaX-6.14.1-build-135.apk`).
+- **The papers of 11 to 16 Dec** (each proposed; nothing of them is built but 6.14.1; his messages with his own words
+  are in `decisions-2.md`): `docs/look-accuracy-proposal.md` (11 Dec: the 3D look and the accuracy of measuring and
+  shade, as a hard critic), `docs/look-design-proposal.md` (11 Dec, 21:40), `docs/look-real-proposal.md` (12 Dec),
+  `docs/best-of-proposal.md` (13 Dec: what Aurora Solar, OpenSolar, ARKA 360 and Reslink say they do, twelve things
+  worth taking, B1 to B12), `docs/fixes-plan-proposal.md` (15 Dec, the fifth: his test of 6.14.0, each fault traced),
+  `docs/flow-pdf-proposal.md` (16 Dec, 00:28, the sixth: the flow of the app, the design PDF as a customer design and
+  a site sheet, Approve the design, the look with every part real, accuracy checked again),
+  `docs/critic-proposal.md` (16 Dec, 01:42, the seventh: 6.14.0 walked through with every tap counted, twelve
+  proposals, the quiet guide, the customer's PDF as 8 pages, the design page for his Next.js, samples S1 to S12 and
+  guides H1 to H10). **`docs/build-notes.md`**: every coming version with its scope, data, functions, numbers, tests
+  and what counts as done. **Code from the build notes.**
+- **Decided by him in those days**: the 3D look is the architect's (look A: ours in colour and as it is made, the rest
+  white); the worker stays in colour; no windows on the neighbours; the sun's path kept; the PDF's side view as 6.14
+  draws it; the terms of the fifth paper everywhere; back to back is front to front; the annual shade analysis and the
+  Project details table stay in the customer's PDF, the Roof dimensions page by a tick; nothing about done and missing
+  on the working screen (the guide made quiet); the site sheet after the booking; a copy for approval and a signed
+  copy, the paper site assessment form kept, signing on the phone optional; New structure type from scratch or from a
+  copy; the 4-panel table offered, also in ZAM; galvalume without a note; the units a kW from the weather, checked
+  against real data; no photo of the house yet. Two notes for the Arka thread (he likes SuryaX's look; Arka's Roof
+  design section to be reworked) are in the STG project's memory.
+- **The versions now**: 6.14.1 built. **6.14.2** cards, structures, settings (with the samples S1 to S8 and the guides
+  H1 to H6); **6.15.0** the architect's look, the plant real; **6.15.1** the quiet guide; **6.15.2** the design page
+  for his Next.js (a test); **6.16.0** the Sun tab and accuracy; **6.16.1** the design PDF and the approval;
+  **6.17.0** Presentation. Later, on his word: the design link, the agreement signed in Arka, Hindi, money.
+- **Waiting for Bharat**: his test of 6.14.1; **"build the app" for 6.14.2**; on 6.14.1, open points 274 (may a mumty
+  stand on the strip of a chajja edge), 276 and 280 (where the wall numbers show); on the seventh paper, its section
+  10 (open points 263 to 273: when a design is approved, at the first visit or with the booking; one row "SuryaX
+  design: version, code" in the next print of his form; which Next.js project the design page goes to; the list of
+  samples and guides); on the sixth paper, its section 10 (open points 241 to 262: the look as board 4 shows it with a
+  pale sky at eye level; the PDF as two documents; where the agreement is signed, and his lawyer or CA on the finger
+  signature; his text for the warranty and What happens next). Also: the sun's path in the video, on or off; his new
+  column distances; the generation figures of three of his plants; the repository back to private and GitHub's
+  billing put right; his word on the fourth paper (open points 211 to 220); the measurements asked in open points 162
+  to 176.
 - **Not to start without his word**: anything in the Electrical layout (10 Dec, 19:13: "don't focus on the electrical
-  section or wiring section"), the Roof outline editor, the Order (PO), site-cut structures in the Structures form; the
-  items noted at 18:53, 21:40 and 12 Dec 22:38, and the six papers of 11 to 16 Dec ("note these things for now don't
-  build"; 13 Dec: "propose these things again"; 15 Dec: "don't code just yet"; 16 Dec: "don't code yet"). Each version
-  of `docs/build-notes.md` starts on his "build the app".
+  section or wiring section"), the Roof outline editor, the Order (PO), site-cut structures in the Structures form, and
+  every version after 6.14.1: each version of `docs/build-notes.md` starts on his "build the app" ("note these things
+  for now don't build"; 13 Dec: "propose these things again"; 15 Dec: "don't code just yet"; 16 Dec: "don't code yet").
 
 ## 1. What it is
 
@@ -163,7 +133,7 @@ admin: he makes the accounts, nobody else.
 | Arka's side | The ark repository: `supabase/migrations/20261207100000_suryax_roof_plans.sql` (request R94 of Arka's log: the right `suryax.use`, the table `roof_plans`, the functions `suryax_me`, `suryax_leads`, `suryax_lead`, `roof_plan_save`, `roof_plan_get`, `roof_plans_mine`), described in Arka's `supabase/SCHEMA.md`, "SuryaX on the leads", tested in `supabase/tests/run.mjs`. Applied to `arka-test` on 7 Dec 2026 (Database workflow, run 47718856279). Arka has no live use yet: everything runs on `arka-test`. Request R95 (7 Dec, 2:52 pm), `20261207150000_coordinator_and_roof_design.sql`: the role named Project Coordinator and its person Rajkumar; site access (the technical surveyor) in `suryax_leads` (`survey_at`), `suryax_lead` (`survey`, `works`), `roof_plan_save`, `roof_plan_get`, `roof_plans_mine`; the PDF's link (`roof_plan_pdf_ready`, `roof_plan_pdf_set`, columns `pdf_file`, `pdf_version`, `pdf_by`). The server function `drive` takes the PDF (`drive?action=roof_pdf&plan=<id>&version=<n>`, the PDF as the body) and gives it to Arka (`roof_pdf_get`); `staff-admin` makes standing passwords. Arka's app: `app/lib/modules/leads/roof_design.dart` (the Roof design section, the PDF page, `suryax://` links). |
 | Test build | Releases page of `suryax`, tag `test-latest`, titled **SuryaX <version>, build <n> (latest test build)**, file `SuryaX-<version>-build-<n>.apk` (from build 132, the first released so; to build 126: title SuryaX (phone): latest test build, file `suryax-android.apk`). Bharat downloads it there himself. Builds up to 5.5.0: the `ark` repository's release `roof-test-latest`. |
 | Emulator pictures | Branch `shots`, from the screens listed in `tools/screens.txt`. Since 6.2 also what the app wrote to the folder on the emulator (`folder/SuryaX`: the plan's copy and the short video made by the real encoder). |
-| Design docs | `docs/arka-link-solution.md` (7 Dec 2026: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own; steps A and B built in 6.0, section 8 there), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). **`docs/outline-electrical-solution.md`** (9 Dec 2026, proposed, not built: 1 the Roof outline editor with the compass reading first; 2 Electrical layout, laid by hand, optional on a plan, with Inside view, See-through and Wall view (the first proposal, cable routes worked out by the app, was dropped the same day: its 2.13); 3 the looks of the 3D model; 4 the camera; 6 the UI check; 8 the questions for Bharat; the project's copy is `claude/suryax-outline-electrical-solution.md`), with its trials in **`docs/prototypes/`** (`sketch.js`: a finger stroke to a clean outline; `lay.js`: a cable laid by hand, its points joined along the building and measured; `route.js`: the dropped router; each with a test to run in node). **`docs/settings-proposal.md`** (10 Dec 2026, proposed, not built: the Outline and Roof edge rows of the Build cards, Redraw outline, Start over, railings and raised parts, the shed, the duct's shade, the tank's air vent pipe and clearances, the accuracy found on a tight mumty; the project's copy is `claude/suryax-settings-proposal.md`). **`docs/roof-structure-proposal.md`** (11 Dec 2026, built in 6.14.0 with the defaults of its section 8: the roof measured inside the parapet, a parapet or railing on the chajja edge, tables named by panels, the structure back to one Structure kit page drawn as ASK's PDFs, purlin joints, purlin materials; its section 7 is what 6.13.1 built; the project's copy is `claude/suryax-roof-structure-proposal.md`). **`docs/look-accuracy-proposal.md`** (11 Dec 2026, proposed, not built: the 3D look (trees, our house's front wall, the glass, sky shade, light, the steel close-up), the accuracy of the shade (per half cell with the panel's wiring, the sky light, What if) and of measuring (north by the sun, an hourly year, a laser meter), wall numbers; its pictures in `docs/look-accuracy/`, its trials and checks in `docs/prototypes/look-accuracy/`; the project's copy is `claude/suryax-look-accuracy-proposal.md`). **`docs/look-design-proposal.md`** (11 Dec 2026, 21:40, proposed, not built: the second look paper, the site as a studio model on a slab, the rest in white, true cell gaps, edge lines, callouts, the sun path, the sun map, before and after, an HD cover; pictures 5 to 10 in `docs/look-accuracy/`; its trials `look2-page.js`, `run-look2.cjs` in `docs/prototypes/look-accuracy/`; the project's copy is `claude/suryax-look-design-proposal.md`). **`docs/look-real-proposal.md`** (12 Dec 2026, 22:38, proposed, not built: the third look paper, detail where it is true and nothing where it is not: true steel sections and the module as it is made, the shadow box fitted to the picture, light gathered over many frames, no windows on neighbours, the parallel model view, the measured drawing, the section, the parts named, Presentation; pictures 11 to 19 in `docs/look-accuracy/`; its trials `look3-page.js`, `run-look3.cjs`, `look3-proposed.json`, `look3-now.json`, `look3-boards.py` in `docs/prototypes/look-accuracy/`; the project's copy is `claude/suryax-look-real-proposal.md`). **`docs/best-of-proposal.md`** (13 Dec 2026, 18:02, proposed, not built: the fourth paper: the best of Aurora Solar, OpenSolar, ARKA 360 and Reslink as their own pages describe them, the twelve things worth taking and how each would work, the 3D look decided as C (our house real, the rest quiet), the versions 6.15.0 to 7.2, one number for the units before any rupee; pictures 20 to 27 in `docs/look-accuracy/`; its trials `look3-page.js` (extended), `look4-proposed.json`, `look4-now.json`, `look4-optb.json`, `look4-boards.py` and the mock-up pages `mock/` in `docs/prototypes/look-accuracy/`; the project's copy is `claude/suryax-best-of-proposal.md`). **`docs/fixes-plan-proposal.md`** (15 Dec 2026, 22:38, proposed, not built: the fifth paper: his test of 6.14.0 as a list of faults, each tried and traced; one check for every change of an outline, the duct's sheet, the parapet on the chajja edge by what was typed, no chajja against a building, wall marks as numbers, the hat purlin, the cards in one order, Column distances and a blank structure type, App settings, the Sun tab, the terms, the versions 6.14.1 to 6.17.0, what waits and why, seven suggestions; boards 1 to 6 in `docs/fixes-plan/`; its trials in `docs/prototypes/fixes-plan/`; the project's copy is `claude/suryax-fixes-plan-proposal.md`). **`docs/flow-pdf-proposal.md`** (16 Dec 2026, 00:28, proposed, not built: the sixth paper: his answers to the fifth; the structure form of 6.14 and Parts and sizes; whether the flow needs a rework and the guided plan; the design PDF as a customer design and a site sheet; Approve the design on the phone; the architect's look with the plant real; accuracy checked again; the versions; boards 1 to 4 in `docs/flow-pdf/`; its trials in `docs/prototypes/flow-pdf/`; the project's copy is `claude/suryax-flow-pdf-proposal.md`). **`docs/build-notes.md`** (16 Dec 2026: the build notes of 6.14.1 to 6.17.0, written to code from; the project's copy is `claude/suryax-build-notes.md`). **`docs/critic-proposal.md`** (16 Dec 2026, 01:42, proposed, not built: the seventh paper: 6.14.0 walked through as a critic with the taps counted, twelve proposals, the quiet guide, the customer's PDF as 8 pages, two documents without Arka, a copy for approval and a signed copy with the paper form kept, the design page for his Next.js, samples and guides; its trials in `docs/prototypes/critic/`; the project's copy is `claude/suryax-critic-proposal.md`). **`docs/structure-types-proposal.md`** (10 Dec 2026, proposed; built in 6.13.0, its section 14 says what differs: structure types of prefabricated kits, the steps with questions and pictures, a form a part with its drawing, code and weight, the frame and the sets as drawings, checks, his two types filled in, App settings in four groups, what is fitted in India; the screens in `docs/structure-types/`; the mock-up code in `docs/prototypes/structures/`: `prof.js` draws the sections, the frame, a set and the real-look pictures and is meant for the build; the project's copy is `claude/suryax-structure-types-proposal.md`). |
+| Design docs | `docs/arka-link-solution.md` (7 Dec 2026: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own; steps A and B built in 6.0, section 8 there), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). **`docs/outline-electrical-solution.md`** (9 Dec 2026, proposed, not built: 1 the Roof outline editor with the compass reading first; 2 Electrical layout, laid by hand, optional on a plan, with Inside view, See-through and Wall view (the first proposal, cable routes worked out by the app, was dropped the same day: its 2.13); 3 the looks of the 3D model; 4 the camera; 6 the UI check; 8 the questions for Bharat; the project's copy is `claude/suryax-outline-electrical-solution.md`), with its trials in **`docs/prototypes/`** (`sketch.js`: a finger stroke to a clean outline; `lay.js`: a cable laid by hand, its points joined along the building and measured; `route.js`: the dropped router; each with a test to run in node). **`docs/settings-proposal.md`** (10 Dec 2026, proposed, not built: the Outline and Roof edge rows of the Build cards, Redraw outline, Start over, railings and raised parts, the shed, the duct's shade, the tank's air vent pipe and clearances, the accuracy found on a tight mumty; the project's copy is `claude/suryax-settings-proposal.md`). **`docs/roof-structure-proposal.md`** (11 Dec 2026, built in 6.14.0 with the defaults of its section 8: the roof measured inside the parapet, a parapet or railing on the chajja edge, tables named by panels, the structure back to one Structure kit page drawn as ASK's PDFs, purlin joints, purlin materials; its section 7 is what 6.13.1 built; the project's copy is `claude/suryax-roof-structure-proposal.md`). **`docs/look-accuracy-proposal.md`** (11 Dec 2026, proposed, not built: the 3D look (trees, our house's front wall, the glass, sky shade, light, the steel close-up), the accuracy of the shade (per half cell with the panel's wiring, the sky light, What if) and of measuring (north by the sun, an hourly year, a laser meter), wall numbers; its pictures in `docs/look-accuracy/`, its trials and checks in `docs/prototypes/look-accuracy/`; the project's copy is `claude/suryax-look-accuracy-proposal.md`). **`docs/look-design-proposal.md`** (11 Dec 2026, 21:40, proposed, not built: the second look paper, the site as a studio model on a slab, the rest in white, true cell gaps, edge lines, callouts, the sun path, the sun map, before and after, an HD cover; pictures 5 to 10 in `docs/look-accuracy/`; its trials `look2-page.js`, `run-look2.cjs` in `docs/prototypes/look-accuracy/`; the project's copy is `claude/suryax-look-design-proposal.md`). **`docs/look-real-proposal.md`** (12 Dec 2026, 22:38, proposed, not built: the third look paper, detail where it is true and nothing where it is not: true steel sections and the module as it is made, the shadow box fitted to the picture, light gathered over many frames, no windows on neighbours, the parallel model view, the measured drawing, the section, the parts named, Presentation; pictures 11 to 19 in `docs/look-accuracy/`; its trials `look3-page.js`, `run-look3.cjs`, `look3-proposed.json`, `look3-now.json`, `look3-boards.py` in `docs/prototypes/look-accuracy/`; the project's copy is `claude/suryax-look-real-proposal.md`). **`docs/best-of-proposal.md`** (13 Dec 2026, 18:02, proposed, not built: the fourth paper: the best of Aurora Solar, OpenSolar, ARKA 360 and Reslink as their own pages describe them, the twelve things worth taking and how each would work, the 3D look decided as C (our house real, the rest quiet), the versions 6.15.0 to 7.2, one number for the units before any rupee; pictures 20 to 27 in `docs/look-accuracy/`; its trials `look3-page.js` (extended), `look4-proposed.json`, `look4-now.json`, `look4-optb.json`, `look4-boards.py` and the mock-up pages `mock/` in `docs/prototypes/look-accuracy/`; the project's copy is `claude/suryax-best-of-proposal.md`). **`docs/fixes-plan-proposal.md`** (15 Dec 2026, 22:38, proposed; its first version, 6.14.1, is built, the rest is not: the fifth paper: his test of 6.14.0 as a list of faults, each tried and traced; one check for every change of an outline, the duct's sheet, the parapet on the chajja edge by what was typed, no chajja against a building, wall marks as numbers, the hat purlin, the cards in one order, Column distances and a blank structure type, App settings, the Sun tab, the terms, the versions 6.14.1 to 6.17.0, what waits and why, seven suggestions; boards 1 to 6 in `docs/fixes-plan/`; its trials in `docs/prototypes/fixes-plan/`; the project's copy is `claude/suryax-fixes-plan-proposal.md`). **`docs/flow-pdf-proposal.md`** (16 Dec 2026, 00:28, proposed, not built: the sixth paper: his answers to the fifth; the structure form of 6.14 and Parts and sizes; whether the flow needs a rework and the guided plan; the design PDF as a customer design and a site sheet; Approve the design on the phone; the architect's look with the plant real; accuracy checked again; the versions; boards 1 to 4 in `docs/flow-pdf/`; its trials in `docs/prototypes/flow-pdf/`; the project's copy is `claude/suryax-flow-pdf-proposal.md`). **`docs/build-notes.md`** (16 Dec 2026: the build notes of 6.14.1 to 6.17.0, written to code from; the project's copy is `claude/suryax-build-notes.md`). **`docs/critic-proposal.md`** (16 Dec 2026, 01:42, proposed, not built: the seventh paper: 6.14.0 walked through as a critic with the taps counted, twelve proposals, the quiet guide, the customer's PDF as 8 pages, two documents without Arka, a copy for approval and a signed copy with the paper form kept, the design page for his Next.js, samples and guides; its trials in `docs/prototypes/critic/`; the project's copy is `claude/suryax-critic-proposal.md`). **`docs/structure-types-proposal.md`** (10 Dec 2026, proposed; built in 6.13.0, its section 14 says what differs: structure types of prefabricated kits, the steps with questions and pictures, a form a part with its drawing, code and weight, the frame and the sets as drawings, checks, his two types filled in, App settings in four groups, what is fitted in India; the screens in `docs/structure-types/`; the mock-up code in `docs/prototypes/structures/`: `prof.js` draws the sections, the frame, a set and the real-look pictures and is meant for the build; the project's copy is `claude/suryax-structure-types-proposal.md`). |
 | Page for the owner | Claude artifact "Roof Planner Structures", https://claude.ai/artifact/12s3wQ2eVUP9URrX5iZ8Wq |
 | Design canvas of the PDF | Claude artifact "Design PDF: proposed new layout", https://claude.ai/artifact/Vhdf3bQL9jNR6vyBQ98AFe: page "Design PDF, 6 and 7 Dec" (the 11 pages as proposed then, and the SuryaX logo concepts dropped on 7 Dec; the app now makes these pages itself) and page "6.3.2 proposals, 8 Dec" (the menus, the worked examples, the floor height, generation, the tolerance line, the video's last card, each now and proposed), and page "Outline and Electrical, 9 Dec" (`#page-p9dec`, 25 boards in five rows: outlining in 6.6.1 in four screens; the Roof outline editor proposed in five; Electrical as proposed first, in three screens and a PDF page, kept as a record; **Electrical layout, laid by hand** in seven, `R9Hand...`: the switch, the tab, laying a cable, the arrester, Inside view, Wall view, the PDF page; **the 3D look** in five, `R9Look...`: two views now, with step 1, one with step 2). The pictures were made with the app's own styles; the PDF pages from a copy of `doc.js` changed outside the repository; the boards of 9 Dec are the app's own page with the view and the tray replaced by a script, the Electrical ones its real 3D view of the sample site with the parts and cables drawn into the scene (the cables of the second proposal are the legs `lay.js` joined), the look ones the same scene with the changes switched on. |
 | Design files | `design/`: the ST Green logo, S7 Sketch Stack (`stg-logo.svg`; `stg-logo-with-line.svg` with the SOLAR ENERGY line; `stg-logo-white.svg` for dark), taken from the Claude canvas "ST Green Logo Concepts", https://claude.ai/artifact/4CEmQVaz98UVBvcevFZk7H, board `SunlitS7`. The app icon: `app-icon.py` draws it (every Android size, the 128 px copy in `www/img/`, and the SVG copies `app-icon.svg`, `app-icon-foreground.svg`, `app-icon-background.svg`). The app's own copy of the logo is `www/img/stg-logo.svg`. |
@@ -176,9 +146,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (110)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 12 to 18 minutes (438 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 build614 rest picture late arka
+node --test test/*.test.js      # engine tests (117)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 17 minutes, printed only at its end (463 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 build614 build6141 rest picture late arka
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests

@@ -179,3 +179,11 @@ another height are from the inside corner. Tables are named by panels ("6-panel 
 Purlins row says how the pieces meet: "one piece a line", "lapped 150 over a frame", "spliced end to end", or for sets
 joined "sets lapped 150 at the joint". The steel pictures are the plain shapes of 6.14 (`kitSteel`), in the colours of
 the key.
+
+**6.14.1.** A mumty or a room whose parapet stands on its chajja edge has its walls **dashed** on the roof page too
+(`drawBlock`), and the list of what stands on the roof gives a building by its walls (`sizeText` on `w.body || w.poly`).
+The side drawing's civil block and its caption follow the plan as before (`marks.block`: 140 on a new plan). The steel
+pictures are the true sections again (`kitSteel` of 6.14.1), in the colours of the key; the hat purlin shows as a hat.
+The design checks name a thing that stands past a wall ("The AC stands 425 mm past wall 2 of the house. Move it
+inside."). The pages are otherwise those of 6.14.0: the rework of the document (a customer design and a site sheet) is
+6.16.1 (`docs/build-notes.md`).

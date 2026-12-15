@@ -33,7 +33,7 @@
     // 6.4.1: shorter below zero, down to 600 (the column height adjustment, RP.kit.ADJUST)
     // 6.13.0 (Bharat, 10 Dec, 22:40: "by default keep the height of civil 130mm ... and the width to 200 and 240"):
     // the civil block of new plans 240 along the table, 200 front to back, 130 high (was 300 × 300 × 300)
-    structure: { kind: 'prefab', set: 'hdg', civil: { l: 240, w: 200, h: 130 }, extra: 0, front: 1829, back: 2438, rows: 2, portrait: true, steel: 'gi' },
+    structure: { kind: 'prefab', set: 'hdg', civil: { l: 250, w: 250, h: 140 }, extra: 0, front: 1829, back: 2438, rows: 2, portrait: true, steel: 'gi' },
     // 6.13.0: the structure types (App settings, Structures) and the one new plans take; a plan keeps a copy of
     // its type as its kit (RP.types.toKit)
     types: JSON.parse(JSON.stringify(RP.types.DEFAULTS)),
@@ -192,7 +192,13 @@
       if (c.att && c.pts) {
         // a balcony, a chajja, a gate, a shed fixed to the wall: the same place along the same wall
         const wo = wallOf(A0, c.pts);
-        if (wo && wo.i < n) c.pts = wallPts(A1, wo.i, Math.min(wo.s, E1[wo.i].len), wo.L, wo.P);
+        if (wo && wo.i < n) {
+          // 6.14.1: it keeps its distance from the typed line too (a roof typed inside its parapet has its walls outside it)
+          const e0 = G.edge(G.ccw(c.pts), 0), m = [(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2];
+          const off = (m[0] - E0[wo.i].a[0]) * E0[wo.i].n[0] + (m[1] - E0[wo.i].a[1]) * E0[wo.i].n[1], nn = E1[wo.i].n;
+          const q = wallPts(A1, wo.i, Math.min(wo.s, E1[wo.i].len), wo.L, wo.P);
+          c.pts = Math.abs(off) > 1 ? G.round(q.map((v) => [v[0] + nn[0] * off, v[1] + nn[1] * off])) : q;
+        }
         continue;
       }
       const ctr = c.pts ? G.centroid(G.ccw(c.pts)) : [c.cx, c.cy], t = shiftFor(ctr);
@@ -233,14 +239,20 @@
     return p;
   }
 
-  /* 6.14: the kinds whose roof is typed inside its parapet (a mumty, a room and a neighbour are measured outside) */
-  const INSIDE = { house: true, floor: true, part: true };
+  /* 6.14: the kinds whose roof is typed inside its parapet. 6.14.1 (Bharat, 16 Dec: "roof mumty my guy measure the roof
+     without the parapet then he add the parapet thickness"): a mumty and a room too; a neighbour stays measured outside.
+     plan.inside: true once the house, the floors and the part floors were taken in (6.14), 2 once the mumties and the
+     rooms were too (6.14.1) */
+  const INSIDE1 = { house: true, floor: true, part: true };
+  const INSIDE = { house: true, floor: true, part: true, mumty: true, room: true };
+  const insideOf = (plan, kind) => !!plan.inside && (!!INSIDE1[kind] || (plan.inside === 2 && !!INSIDE[kind]));
   /* a plan made before 6.14 typed its roofs to the outside of the parapet: their outlines are taken in to the inside
      face once, so nothing moves on the roof or around it (the cards then show the inside sizes) */
   function toInside(p, s) {
-    if (p.inside) return;
+    if (p.inside === 2) return;
+    const first = !p.inside;
     for (const b of p.blocks || []) {
-      if (!INSIDE[b.kind] || !b.pts || !b.par) continue;
+      if (!INSIDE[b.kind] || (!first && INSIDE1[b.kind]) || !b.pts || !b.par) continue;
       const pts = G.ccw(b.pts), par = parOf(b, pts.length, s);
       if (!par) continue;
       const inn = G.insetEdges(pts, par.edges.map((e) => (e.h > 0 ? e.t : 0)));
@@ -252,7 +264,7 @@
       }
       b.pts = G.round(inn);
     }
-    p.inside = true;
+    p.inside = 2;
   }
   function newPlan(S, opts) {
     const s = mergeDeep(SETTINGS, S || {});
@@ -264,7 +276,7 @@
       solar: { target: o.target || { kw: 3 }, panel: s.panel.id || null, watt: s.panel.watt, L: s.panel.L, W: s.panel.W, T: s.panel.T, gap: s.panel.gap, structure: clone(s.structure), kit: RP.types.kitFor(s), facing: s.facing, mode: 'auto', wallGap: null },
       picture: null, view: { day: '12-21', time: 10 }, verify: { done: false },
       // 6.14: its roofs are typed inside the parapet
-      inside: true,
+      inside: 2,
       // 6.3.2: the floor height of this plan's buildings (ours and the neighbours); a building may have its own
       floorH: s.floorH,
     };
@@ -430,10 +442,10 @@
     b = b || w.b;
     const poly = w.poly, n = poly.length;
     const sl = Math.max(0, Math.min(45, b.slope || 0)), tan = Math.tan((sl * Math.PI) / 180);
-    const li = (((b.low || 0) % n) + n) % n, e = G.edge(poly, li);
+    const li = (((b.low || 0) % n) + n) % n, e = w.plane ? w.plane.e : G.edge(poly, li);
     const inw = (q) => -((q[0] - e.a[0]) * e.n[0] + (q[1] - e.a[1]) * e.n[1]);
     let D = 0;
-    for (const q of poly) D = Math.max(D, inw(q));
+    if (w.plane) D = w.plane.D; else for (const q of poly) D = Math.max(D, inw(q));
     const hi = w.z1, lo = hi - D * tan, z = (q) => lo + inw(q) * tan;
     const strips = [], N = sl > 0.5 ? 4 : 1;
     for (let k = 0; k < N; k++) {
@@ -456,7 +468,12 @@
      shade to that. { S (the shade, h as it stands), poly (the sheet), minH (the least height of its high side),
      raised (true when the height typed was too low) } */
   const DCLEAR = 100;
-  function dshadeOf(w) {
+  /* 6.14.1 (Bharat, 15 Dec: "the duct is going out side the wall again with teen also to the neighbour"): with the world
+     given, the sheet stops at a wall of the roof: at its inside face where the sheet's low side is lower than the wall's
+     top plus DWALL, else at its outer face; never past it. `poly` is then the sheet as cut, `full` its whole outline,
+     and e and D the low edge and the depth of the whole outline, which keep its slope. */
+  const DWALL = 50;
+  function dshadeOf(w, W) {
     const b = w.b || {};
     if (!b.shade || !b.shade.sheet) return null;
     const S2 = Object.assign({}, DSHADE, b.shade), poly = G.inset(w.poly, -(S2.over || 0)) || w.poly, n = poly.length;
@@ -467,7 +484,14 @@
     const minH = Math.ceil(((b.kerb || 0) + DCLEAR + D * tan) / 10) * 10;
     const raised = S2.h < minH;
     if (raised) S2.h = minH;
-    return { S: S2, poly, minH, raised, drop: Math.round(D * tan) };
+    let cut = null;
+    const P = W && w.parent ? W.by.get(w.parent) : null;
+    if (P && P.shape === 'prism' && !P.round && P.inner) {
+      const wallTop = P.par ? P.par.h : 0, lowSide = S2.h - D * tan;
+      const c = G.clipConvex(G.ccw((lowSide < wallTop + DWALL ? P.inner : P.poly).map((v) => v.slice())), G.ccw(poly.map((v) => v.slice())));
+      if (c && c.length >= 3 && Math.abs(G.area(c)) > 1e4 && Math.abs(G.area(c)) < Math.abs(G.area(poly)) - 100) cut = G.ccw(G.round(c));
+    }
+    return { S: S2, poly: cut || poly, full: poly, cut: !!cut, e, D, minH, raised, drop: Math.round(D * tan) };
   }
   /* the chajjas of a block: b.ch = { out (how far it comes out), t (its thickness), down (its top below
      the top of the block), es: [true for a wall that has one], or none for every wall } */
@@ -483,13 +507,53 @@
     const out = c.pe.map((x, i) => !!x && has(i));
     return par && out.some(Boolean) ? out : null;
   }
-  function chajjas(w) {
+  /* 6.14.1 (Bharat, 15 Dec: "if the neighbour house is touching our house we shoudn't have chajja on those sides"): a
+     chajja stops at what stands in its way: where another building stands within its projection and is as high as its
+     underside there is none; where the gap to it is CH_GAP or more, the chajja is as deep as the gap; a free length
+     under CH_MIN gets none. w.chCut lists the walls where a chajja was cut or left out, and by which building. */
+  const CH_GAP = 50, CH_MIN = 600;
+  function chajjas(w, W) {
     const c = w.b.ch;
     if (!c || !(c.out > 0) || w.shape !== 'prism' || w.round) return [];
     const p = w.poly, n = p.length, has = (i) => !Array.isArray(c.es) || c.es.length !== n || !!c.es[(i + n) % n];
     const out = [], z1 = w.z1 - (c.down || 0), z0 = z1 - (c.t || 100);
+    const inWay = W ? W.list.filter((B) => B.root !== w.root && B.shape === 'prism' && !B.round && !(B.b && B.b.att) && B.z1 > z0 + 10 && B.z0 < z1 - 10) : [];
+    w.chCut = [];
     // 6.14: under a parapet on the chajja edge the chajja is the strip of the roof slab past the wall below
     const pe = w.body ? w.pe : null;
+    // the pieces of a wall's chajja, [from, to, depth] along the strip that starts at a and is L long
+    const piecesOf = (i, a, e, L) => {
+      const at = (s, d) => [a[0] + e.d[0] * s + e.n[0] * d, a[1] + e.d[1] * s + e.n[1] * d];
+      let pieces = [[0, L, c.out]], by = null;
+      if (inWay.length) {
+        const strip = G.ccw([at(0, 0), at(L, 0), at(L, c.out), at(0, c.out)]), sbb = G.bbox(strip), cuts = [];
+        for (const B of inWay) {
+          if (!G.bbOverlap(B.bb, sbb)) continue;
+          const q = G.clipConvex(G.ccw(wallsOf(B).map((v) => v.slice())), strip);
+          if (!q || q.length < 3 || Math.abs(G.area(q)) < 100) continue;
+          let s0 = Infinity, s1 = -Infinity, gap = Infinity;
+          for (const v of q) { const sv = (v[0] - a[0]) * e.d[0] + (v[1] - a[1]) * e.d[1], dv = (v[0] - a[0]) * e.n[0] + (v[1] - a[1]) * e.n[1]; s0 = Math.min(s0, sv); s1 = Math.max(s1, sv); gap = Math.min(gap, dv); }
+          cuts.push([Math.max(0, s0), Math.min(L, s1), Math.max(0, gap), B]);
+        }
+        if (cuts.length) {
+          const marks = [...new Set([0, L].concat(...cuts.map((x) => [Math.round(x[0]), Math.round(x[1])])))].sort((x, y) => x - y);
+          pieces = [];
+          for (let k = 0; k + 1 < marks.length; k++) {
+            const u = marks[k], v = marks[k + 1], mid = (u + v) / 2;
+            let d = c.out;
+            for (const x of cuts) if (mid > x[0] && mid < x[1]) d = Math.min(d, x[2] >= CH_GAP ? Math.floor(x[2]) : 0);
+            const last = pieces[pieces.length - 1];
+            if (last && last[2] === d && Math.abs(last[1] - u) < 1) last[1] = v; else pieces.push([u, v, d]);
+          }
+          pieces = pieces.filter((x) => x[2] >= CH_GAP && x[1] - x[0] >= CH_MIN);
+          by = cuts[0][3];
+        }
+      }
+      return { pieces, by, at };
+    };
+    // a wall's chajja that runs whole to its far corner fills that corner for the next wall
+    const whole = [];
+    for (let i = 0; i < n; i++) { const e = G.edge(p, i); const r = has(i) && !(pe && pe[i]) ? piecesOf(i, e.a, e, e.len) : null, l = r && r.pieces[r.pieces.length - 1]; whole.push(!!l && Math.abs(l[1] - e.len) < 1 && l[2] === c.out); }
     for (let i = 0; i < n; i++) {
       if (!has(i)) continue;
       if (pe && pe[i]) {
@@ -502,12 +566,17 @@
       }
       const e = G.edge(p, i), prev = G.edge(p, (i + n - 1) % n), next = G.edge(p, (i + 1) % n);
       // at an outside corner shared with the next chajja the slab runs on to fill the corner
-      const x0 = has(i - 1) && prev.d[0] * e.d[1] - prev.d[1] * e.d[0] > 0.01 ? c.out : 0;
+      const x0 = has(i - 1) && whole[(i + n - 1) % n] && prev.d[0] * e.d[1] - prev.d[1] * e.d[0] > 0.01 ? c.out : 0;
       const a = [e.a[0] - e.d[0] * x0, e.a[1] - e.d[1] * x0], b = e.b;
-      const poly = G.ccw([a, b, [b[0] + e.n[0] * c.out, b[1] + e.n[1] * c.out], [a[0] + e.n[0] * c.out, a[1] + e.n[1] * c.out]]);
-      out.push({ id: w.id + '~c' + i, of: w.id, wall: i, virtual: true, b: { kind: 'chajja', m: { h: 1 } }, k: { label: 'Chajja', shape: 'prism', item: true, group: w.k.group }, kind: 'chajja', shape: 'prism',
-        parent: w.parent, kids: [], poly, bb: G.bbox(poly), c: G.centroid(poly), area: Math.abs(G.area(poly)), round: false, depth: w.depth, base: w.base, z0, z1, h: z1 - z0, top: z1, par: null, inner: poly,
-        root: w.root, own: w.own, label: 'Chajja of the ' + w.label.toLowerCase(), holes: [], where: w.where });
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const { pieces, by, at } = piecesOf(i, a, e, L);
+      if (by) w.chCut.push({ i, by: by.label, none: !pieces.length });
+      pieces.forEach(([u, v, d], k) => {
+        const poly = G.ccw([at(u, 0), at(v, 0), at(v, d), at(u, d)]);
+        out.push({ id: w.id + '~c' + i + (k ? '.' + k : ''), of: w.id, wall: i, virtual: true, b: { kind: 'chajja', m: { h: 1 } }, k: { label: 'Chajja', shape: 'prism', item: true, group: w.k.group }, kind: 'chajja', shape: 'prism',
+          parent: w.parent, kids: [], poly, bb: G.bbox(poly), c: G.centroid(poly), area: Math.abs(G.area(poly)), round: false, depth: w.depth, base: w.base, z0, z1, h: z1 - z0, top: z1, par: null, inner: poly,
+          root: w.root, own: w.own, label: 'Chajja of the ' + w.label.toLowerCase(), holes: [], where: w.where });
+      });
     }
     return out;
   }
@@ -551,7 +620,7 @@
       // 6.14 (Bharat, 11 Dec: "we measure roof size without parapet it's excluding that"): a roof of ours (the house, a
       // floor, a part floor) is typed inside its parapet. Its outline is the parapet's inside face; the parapet and the
       // building under it stand outside that by the parapet's thickness. w.ins marks it.
-      if (w.par && plan.inside && INSIDE[b.kind]) {
+      if (w.par && insideOf(plan, b.kind)) {
         const outer = G.insetEdges(w.poly, w.par.edges.map((e) => (e.h > 0 ? -e.t : 0)));
         if (outer) { w.inner = w.poly; w.poly = outer; w.bb = G.bbox(outer); w.c = G.centroid(outer); w.area = Math.abs(G.area(outer)); w.ins = true; }
       }
@@ -562,6 +631,15 @@
       const pe = w.par ? peOf(b, w.poly.length) : null;
       if (pe) { const body = G.insetEdges(w.poly, pe.map((x) => (x ? b.ch.out : 0))); if (body && G.inPoly(w.poly, ...G.centroid(body))) { w.body = body; w.pe = pe; } }
       w.root = P ? P.root : w.id;
+      // 6.14.1 (Bharat, 15 Dec: "the gate of house and mumty door is also glitching while doing the chajja parapet"): what
+      // hangs on a wall (a gate, a balcony, a chajja block) hangs on the wall itself. Its outline is kept on the line of
+      // the roof's edge (P.poly); under a parapet on the chajja edge the wall stands in from that, and it goes with it.
+      if (b.att && b.pts && P && P.body) {
+        const wo = wallOf(P.poly, b.pts), eb = G.edge(P.body, wo.i), e0 = G.edge(G.ccw(b.pts), 0), mid = [(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2];
+        const L = Math.min(wo.L, eb.len), s = Math.max(L / 2, Math.min(eb.len - L / 2, (mid[0] - eb.a[0]) * eb.d[0] + (mid[1] - eb.a[1]) * eb.d[1]));
+        const q = G.ccw(wallPts(P.body, wo.i, s, L, wo.P));
+        w.poly = q; w.bb = G.bbox(q); w.c = G.centroid(q); w.area = Math.abs(G.area(q)); w.hung = wo.i;
+      }
       w.own = P ? W.by.get(w.root).own : b.own != null ? b.own : w.k.own != null ? w.k.own : w.k.group !== 'around';
       if (P) P.kids.push(w.id);
     };
@@ -589,7 +667,7 @@
     }
     // a chajja on a side of a block: a thin slab out from its wall, a thing of its own for the shade and the fit
     W.extra = [];
-    for (const w of W.list) for (const c of chajjas(w)) W.extra.push(c);
+    for (const w of W.list) for (const c of chajjas(w, W)) W.extra.push(c);
     // 6.11: the air vent pipe of a tank, and the shade over a duct: things of their own for the fit and the shade
     for (const w of W.list) {
       const P = pipeOf(w);
@@ -600,8 +678,8 @@
           root: w.root, own: w.own, label: 'Air vent pipe', holes: [], where: w.where });
       }
       if (w.shape === 'hole' && w.b.shade && w.b.shade.sheet) {
-        const ds = dshadeOf(w), S2 = ds.S, poly = ds.poly;
-        W.extra.push({ id: w.id + '~s', of: w.id, kind: 'dshade', shape: 'sheet', virtual: true, b: { kind: 'dshade', sheet: S2.sheet, slope: S2.slope, low: S2.low, m: { h: 1 } }, k: { label: 'Shade over the duct', shape: 'sheet', item: true, group: 'roof' },
+        const ds = dshadeOf(w, W), S2 = ds.S, poly = ds.poly;
+        W.extra.push({ id: w.id + '~s', of: w.id, kind: 'dshade', shape: 'sheet', virtual: true, plane: { e: ds.e, D: ds.D }, cut: ds.cut, b: { kind: 'dshade', sheet: S2.sheet, slope: S2.slope, low: S2.low, m: { h: 1 } }, k: { label: 'Shade over the duct', shape: 'sheet', item: true, group: 'roof' },
           parent: w.parent, kids: [], poly, bb: G.bbox(poly), c: G.centroid(poly), area: Math.abs(G.area(poly)), depth: w.depth, base: w.base, z0: w.base, z1: w.base + S2.h, h: S2.h, top: w.base + S2.h, par: null, inner: poly,
           root: w.root, own: w.own, label: 'Shade over the duct', holes: [], where: w.where, posts: w.poly });
       }
@@ -626,7 +704,10 @@
      (wall i of `poly`, its middle s along the wall, L long, P out from it). onWall: the point of the walls
      of `poly` nearest to q: { i, s, d, e }. wallOf: where such a block hangs: { i, s, L, P, e }. */
   /* 'the house', 'the mumty', but 'Neighbour 2': a building by its own name in a sentence */
-  const theName = (label) => (/\d$/.test(label) ? label : 'the ' + String(label).toLowerCase().replace(/\bac\b/g, 'AC'));
+  /* 6.14.1: a label inside a sentence or a title: small letters, but "AC" and the L of litres stay ("Length of the
+     AC", "the tank 1000 L") */
+  const low = (label) => String(label).toLowerCase().replace(/\bac\b/g, 'AC').replace(/(\d) l\b/g, '$1 L');
+  const theName = (label) => (/\d$/.test(label) ? label : 'the ' + low(label));
   function wallPts(poly, i, s, L, P) {
     const e = G.edge(poly, i), h = L / 2;
     const a0 = [e.a[0] + e.d[0] * (s - h), e.a[1] + e.d[1] * (s - h)], a1 = [e.a[0] + e.d[0] * (s + h), e.a[1] + e.d[1] * (s + h)];
@@ -657,7 +738,7 @@
   const DOOR = { w: 900, h: 2100, min: 600 };
   function doorOf(w, W) {
     if (!w || w.kind !== 'mumty' || w.shape !== 'prism' || w.round || !w.b || !w.b.pts || w.poly.length < 3) return null;
-    const p = w.poly, n = p.length, d = w.b.door || {};
+    const p = wallsOf(w), n = p.length, d = w.b.door || {};
     let i = Number.isInteger(d.wall) && d.wall >= 0 && d.wall < n && G.edge(p, d.wall).len >= 700 ? d.wall : -1;
     if (i < 0) {
       // the longest wall that looks onto the roof it stands on
@@ -804,7 +885,9 @@
      things (legs may stand on its cover) but is an opening in the slab, so it stays inside the walls round the roof */
   const walled = (w) => w.shape === 'hole';
   /* the space a block takes on what it stands on: a tree only its trunk (its crown is up high) */
-  const bodyOf = (w) => (w.shape === 'tree' ? G.circle(w.c[0], w.c[1], Math.max(150, Math.min(400, ((w.b && w.b.d) || 4000) * 0.06)), 12) : w.poly);
+  /* 6.14.1: under a parapet on the chajja edge a building takes the room of its walls (w.body), not of its roof */
+  const wallsOf = (w) => w.body || w.poly;
+  const bodyOf = (w) => (w.shape === 'tree' ? G.circle(w.c[0], w.c[1], Math.max(150, Math.min(400, ((w.b && w.b.d) || 4000) * 0.06)), 12) : wallsOf(w));
   /* what a block with the outline `poly` would clash with if it stood on `on` (a block id, or null for
      the ground): { wall: P } past the walls round the roof (a room may stand up to the outer face, a thing
      inside the inside face of the parapet), { block } another solid block on the same surface, or null.
@@ -814,14 +897,72 @@
     const P = on ? W.by.get(on) : null;
     const q = G.ccw(poly.map((v) => v.slice()));
     if (P && P.shape === 'prism' && !G.inside(q, o.room ? P.poly : P.inner, 5)) return { wall: P };
-    if (o.wallsOnly) return null;
     const small = G.inset(q, 10) || q, bb = G.bbox(small);
+    // 6.14.1: footprints it must keep clear of whatever they are (a copy of a duct and its original: a duct takes no
+    // room from other things, but two ducts in one place are one duct)
+    if (o.clear) for (const c of o.clear) if (G.bbOverlap(G.bbox(c.poly), bb) && G.overlap(c.poly, small)) return { block: c.w };
+    if (o.wallsOnly) return null;
     for (const B of W.list) {
       if ((skip && skip.includes(B.id)) || (B.parent || null) !== (on || null) || soft(B)) continue;
       if (!G.bbOverlap(B.bb, bb)) continue;
       if (G.overlap(bodyOf(B), small)) return { block: B };
     }
     return null;
+  }
+  /* 6.14.1 (Bharat, 15 Dec: "the duct is going out side the wall ... these things here on the roof when colliding with
+     parapet should stay inside"): one check for every change of an outline.
+     pastWall: how far a footprint reaches past a limit and over which of its walls: { i, by } or null.
+     misfit: what is wrong with where a block stands in this world: null, or { wall: P, i, by } (past the walls round
+     the roof it stands on; a room up to the outer face, a thing inside the inside face of the parapet), { block: B }
+     (in the place of another solid thing), { kid: K } (a thing that stands on it is no longer inside it). */
+  function pastWall(limit, poly) {
+    let best = null;
+    for (const q of poly) {
+      if (G.inPoly(limit, q[0], q[1])) continue;
+      const at = onWall(limit, q);
+      if (!best || at.d > best.by) best = { i: at.i, by: at.d };
+    }
+    return best && best.by > 5 ? { i: best.i, by: Math.round(best.by) } : null;
+  }
+  const kidsOf = (W, w) => { const out = []; const go = (x) => { for (const id of x.kids || []) { const k = W.by.get(id); if (k) { out.push(id); go(k); } } }; go(w); return out; };
+  function misfit(W, w) {
+    if (!w || w.virtual || !w.b || w.b.att) return null;
+    const P = w.parent ? W.by.get(w.parent) : null, foot = wallsOf(w);
+    if (!soft(w) || walled(w)) {
+      const c = clash(W, foot, w.parent, [w.id].concat(kidsOf(W, w)), { room: !!w.k.room, wallsOnly: soft(w) });
+      if (c && c.wall) { const pw = pastWall(w.k.room ? P.poly : P.inner, foot); return { wall: P, i: pw ? pw.i : null, by: pw ? pw.by : null }; }
+      if (c) return c;
+    }
+    if (w.shape === 'prism' && !w.round) for (const id of w.kids) {
+      const K = W.by.get(id);
+      if (!K || K.virtual || K.b.att || (soft(K) && !walled(K))) continue;
+      if (!G.inside(G.ccw(wallsOf(K).map((v) => v.slice())), K.k.room ? w.poly : w.inner, 5)) return { kid: K };
+    }
+    return null;
+  }
+  /* misfit in words, for a label, a pad and a card: "436 past wall 2", "in the place of the mumty", "the tank no
+     longer stands on it" */
+  function misfitText(bad, o) {
+    if (!bad) return '';
+    if (bad.wall) return bad.i != null ? (o && o.short ? 'wall ' + (bad.i + 1) : U2(bad.by) + ' past wall ' + (bad.i + 1)) : 'past the edge of ' + theName(bad.wall.label);
+    if (bad.block) return o && o.short ? theName(bad.block.label) : 'in the place of ' + theName(bad.block.label);
+    if (bad.kid) return o && o.short ? theName(bad.kid.label) + ' on it' : theName(bad.kid.label) + ' would no longer stand on it';
+    return '';
+  }
+  const U2 = (mm) => String(Math.round(mm)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  /* the value nearest to `want` that still fits, between `good` (it fits) and `want`: bad(x) says what is wrong at x.
+     { x, why }: why is null when `want` itself fits. The check lets a thing touch (5 mm into a wall, 10 into another
+     thing): the value given is where it touches, a whole number, never past `good`. per: how much of the value moves
+     an edge by one mm (1; 2 for a diameter). */
+  function settle(good, want, bad, steps, per) {
+    let why = bad(want);
+    if (!why) return { x: want, why: null };
+    let lo = good, hi = want;
+    for (let k = 0; k < (steps || 14); k++) { const mid = (lo + hi) / 2, r = bad(mid); if (r) { hi = mid; why = r; } else lo = mid; }
+    const tol = (why.wall ? 5 : why.block ? 10 : 0) * (per || 1), dir = Math.sign(want - good);
+    let x = Math.round(lo - dir * tol);
+    if ((x - good) * dir < 0) x = good;
+    return { x, why };
   }
   /* every pair of solid blocks that share space on the same surface (a plan from before, a typed distance) */
   function overlaps(W) {
@@ -906,6 +1047,6 @@
 
   const HOW_ERR = { tape: 20, laser: 10, typed: 50, floors: 500, phone: 400, traced: 300, finger: 600 };
 
-  RP.plan = { INSIDE, toInside, peOf, soft, walled, bodyOf, clash, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

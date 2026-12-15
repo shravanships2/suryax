@@ -8,7 +8,8 @@ const { units: U, geo: G, plan: PL, solar: SO, shade: SH, layout: LY, report: R 
 const RP = globalThis.RP;
 // the older tests are about a structure cut on site (raised 6 x 8); the kit has its own tests below
 const S = PL.mergeDeep(PL.SETTINGS, { structure: { kind: 'raised' } });
-// the kit's rules were written with the civil block of before 6.13.0, 300 × 300 × 300 (new plans now take 240 × 200 × 130)
+// the kit's rules were written with the civil block of before 6.13.0, 300 × 300 × 300 (new plans took 240 × 200 × 130 in
+// 6.13.0 and take 250 × 250 × 140 from 6.14.1)
 const SK = PL.mergeDeep(PL.SETTINGS, { structure: { civil: { l: 300, w: 300, h: 300 } } });
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, (msg || '') + ' ' + a + ' vs ' + b);
 
@@ -1346,7 +1347,13 @@ test('6.11: the roof edge: a railing on a wall, sections taller and lower, the s
   assert.ok(r2.ours[0].fit.ok, 'no parapet: the 3 kW set fits on a mumty of 3,600 × 3,400');
   m.par = { h: 200, t: 230 };
   r2 = R.evaluate(p2, SK);
-  assert.ok(!r2.ours[0].fit.ok, 'a parapet of 230 takes the room of the civil blocks');
+  // 6.14.1: a mumty is typed inside its parapet, like the house: the parapet stands outside what was typed
+  assert.ok(r2.ours[0].fit.ok, 'typed inside its parapet, the mumty keeps its room');
+  assert.deepEqual(G.bbox(r2.W.by.get(m.id).poly).map(Math.round), [4500 - 1800 - 230, 7000 - 1700 - 230, 4500 + 1800 + 230, 7000 + 1700 + 230], 'its walls stand the parapet thickness outside');
+  // a plan of 6.14 not yet taken in (inside: true): its mumty is still typed to the outside of its parapet
+  p2.inside = true;
+  r2 = R.evaluate(p2, SK);
+  assert.ok(!r2.ours[0].fit.ok, 'typed outside, a parapet of 230 takes the room of the civil blocks');
 });
 
 test('6.11: the tank: its air vent pipe, the gap to a civil block, the overhang measured from the house', async () => {
@@ -1493,9 +1500,10 @@ test('6.13.0: structure types: his two filled in, the kit of ASK 150 Hot dip giv
   assert.equal(two[0].frame.colBack, 2500); assert.equal(two[1].frame.colBack, 2500);
   assert.ok(two[0].sets['2x2'].offered && two[0].sets['2x2'].trial); assert.ok(!two[1].sets['2x2']);
   assert.deepEqual(T.fromKit(PL.clone(K.KIT)).map((t) => T.toKit(t)), T.DEFAULTS.map((t) => T.toKit(t)));
-  // 6.13.0 (Bharat, 22:40): the civil block of new plans 240 along the table, 200 front to back, 130 high
-  assert.deepEqual(PL.SETTINGS.structure.civil, { l: 240, w: 200, h: 130 });
-  assert.deepEqual(PL.newPlan(PL.SETTINGS, { l: 9000, w: 12000 }).solar.structure.civil, { l: 240, w: 200, h: 130 });
+  // 6.13.0 (Bharat, 22:40): the civil block of new plans 240 along the table, 200 front to back, 130 high.
+  // 6.14.1 (Bharat, 16 Dec: "the new dimensions of our civil is l and b = 250mm and height will be 140mm")
+  assert.deepEqual(PL.SETTINGS.structure.civil, { l: 250, w: 250, h: 140 });
+  assert.deepEqual(PL.newPlan(PL.SETTINGS, { l: 9000, w: 12000 }).solar.structure.civil, { l: 250, w: 250, h: 140 });
   // new plans take the default type: its kit, its steel; old plans are read by their steel and not changed
   const S = PL.mergeDeep(PL.SETTINGS, { typeId: 'ask-160-zam' }), p = PL.newPlan(S, { l: 9000, w: 12000 });
   assert.equal(p.solar.kit.type.name, 'ASK 160 ZAM'); assert.equal(p.solar.structure.set, 'zam');
@@ -1565,7 +1573,7 @@ test('6.13.0: checks, the foot on a pedestal, bracing kinds, the purlin holes of
 /* ---------- 6.14 ---------- */
 test('6.14: the roof is measured inside the parapet; a plan made before is taken in, and nothing moves', () => {
   const p = PL.newPlan(SK, { l: 4380, w: 12810, floors: 1, faces: 180 });
-  assert.equal(p.inside, true);
+  assert.equal(p.inside, 2);
   const H = p.blocks[0];
   H.par = { h: 700, t: 130 };
   const W = PL.world(p, SK), w = W.house;
@@ -1585,7 +1593,7 @@ test('6.14: the roof is measured inside the parapet; a plan made before is taken
   old.blocks[0].par = { h: 700, t: 130, secs: [{ i: 0, at: 500, len: 1000, h: 1200 }] };
   const before = PL.world(Object.assign(PL.clone(old), { inside: false }), SK);
   PL.normalise(old, SK);
-  assert.equal(old.inside, true);
+  assert.equal(old.inside, 2);
   assert.deepEqual(old.blocks[0].pts, [[130, 130], [4250, 130], [4250, 12680], [130, 12680]]);
   const after = PL.world(old, SK);
   assert.deepEqual(after.house.poly.map((q) => q.map(Math.round)), before.house.poly.map((q) => q.map(Math.round)), 'the walls stay where they were');

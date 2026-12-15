@@ -340,3 +340,27 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   40-minute `timeout` with nothing printed (the suite prints only at its end). Start the suite as the background command
   itself, with no `&`, and run its flows in groups of four to six, each with its own log
   (`node test/ui/fingers.cjs build614 build613 kit more > /tmp/fg1.log 2>&1`).
+- **Two functions decide what carries a thing** (6.14.1): `holds` inside `dragMove` (while the finger slides) and
+  `landOn` (a drop). A rule put into one only is not a rule: "ours stays on ours" was first in `landOn` alone and the
+  AC still ended on the neighbour's roof.
+- **A room's limit on a roof is the outer face** (`clash` with `o.room`, `misfit`): tried as the walls below under a
+  parapet on the chajja edge, it turned a mumty of a 6.14.0 plan red (636 past wall 3) with nothing changed by the
+  user. Left as 6.5 has it (open point 274).
+- **A pad that refuses** (`o.check` of `RP.ui.pad`): Done keeps the pad open. In a finger test `T.press(keys)` taps Done
+  and goes on: for a refusal tap the keys only, read `.sheet.in .kp-note.bad`, then `RP.ui.back()`.
+- **Typed walls** (`b.m.walls` on a mumty or a room): `setBlock` in `build.js` works `b.pts` out again when the roof
+  edge changes. A test that changes the block with `RP.app.change` directly goes round it, and a parapet thickness left
+  by an earlier step changes how far the walls stand in (the flow `build6141` sets `b.par` again before its chajja
+  edge step).
+- **Met again in 6.14.1**: the ids of a sample plan count on within a process (the 6.5 line above; `who(p)` in
+  `test/fit141.test.js` looks the blocks up by kind), and a file of `www/` edited while the finger suite runs is loaded
+  by the flows that start after (the 6.13 line above). The whole suite takes about 17 minutes on the cloud machine and
+  prints only at its end: stop it by its process id before an edit, then start it again.
+- **Older checks that a rule of 6.14.1 changes**: the knob of `blocks` turned the mumty where it stands against two
+  walls (now refused: the AC is turned), the locked house had "Wall 1" marks (now none while merely picked), the Check
+  list had five lines (six), the block was 130 (140), the settings version 12 (13).
+- **A patch by text**: a line of `turnDrag` is also a line of `tableTurn` in `edit.js`. Replace by a text that occurs
+  once, and assert the count before writing (a script that stopped half way had written `ui.js` and not `edit.js`).
+- **The STG project copy** (`project_write` with `local_path`): a doc changed in place whose text was not seen in the
+  session is refused once, and the refusal returns its whole text (about 9,000 tokens for `CLAUDE.md` or `next.md`);
+  the same write then passes. A change that only adds at the end, and a new doc, pass at once.

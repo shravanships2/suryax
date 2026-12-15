@@ -17,8 +17,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-share
   additional charges (extra cable cost, inverter location charge, convenience fees), cable and conduit
   lengths (DC, AC, LA, Earthing, Conduit), notes, what the customer will arrange. Kept on the plan as
   `plan.doc`. Also on the plan menu (top right).
-- Picture of the view, Message with the numbers (WhatsApp), Plan file, Check list, Customer, Report a
-  problem. 6.9: with the Electrical layout on, in the PDF and laid, the message says "• Inverter: G+1, wall 3 of the
+- Picture of the view, Message with the numbers (WhatsApp), Plan file, Check list (6.14.1: six lines, the sixth
+  "Everything on the roof stands inside it", `R.checks`, key `inside`), Customer, Report a problem. 6.9: with the Electrical layout on, in the PDF and laid, the message says "• Inverter: G+1, wall 3 of the
   house, inside" and "• Cable lengths: DC 34 m, AC 24 m, earthing 33 m, LA 22 m". No settings of the app inside a plan (5.5). 6.6: the message says the shade over the year ("•
   Some shade 9 am to 3 pm: early Nov to early Feb", "• No shade on the panels, 9 am to 3 pm, all year"),
   worked out first when it is not yet.
@@ -189,7 +189,10 @@ version 8: a list of points still exactly as drafted for 5.4 is dropped, so the 
 version 9: units per kW per year 1,500 becomes 1,310, any other value typed is kept; version 10: the 4 kW set
 put into the ZAM kit; version 11 (6.13.0): the one kit `S.kit` becomes the two structure types `S.types` by
 `RP.types.fromKit`, every number changed in it before kept in both, the 2 kW set offered where it was;
-`S.typeId` from the steel of the default structure; `S.kit` removed).
+`S.typeId` from the steel of the default structure; `S.kit` removed; version 12 (6.13.0): a saved civil block of
+exactly 300 × 300 × 300 becomes 240 × 200 × 130; version 13 (6.14.1): a saved civil block of exactly 240 × 200 × 130
+becomes 250 × 250 × 140, any other size typed stays, a plan keeps its own). App settings, Structures, Civil block: its
+pads offer 130, 140, 150, 300, 450 high and 200, 240, 250, 300, 400 long or wide.
 
 ### Structures (6.13.0, made simple in 6.14.0; `structui.js`; the engine `engine/profiles.js`, `engine/types.js`)
 

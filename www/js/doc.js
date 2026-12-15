@@ -430,8 +430,11 @@
   function drawBlock(ctx, T, w, o) {
     const pts = w.poly.map(T.P);
     shape(ctx, pts, { fill: o.fill || '#E9EBE6', stroke: o.stroke || C.ink2, lw: o.lw || 2, dash: w.shape === 'zone' || w.shape === 'hole' ? [7, 5] : [] });
+    // 6.14.1: a mumty or a room whose parapet stands on its chajja edge: its walls below, dashed, as on the house
+    if (w.body) shape(ctx, w.body.map(T.P), { stroke: C.ink3, lw: 1.2, dash: [6, 5] });
   }
-  const sizeText = (w) => (w.round ? '⌀ ' + mm(w.b.d || 0) : mm(G.edge(w.poly, 0).len) + ' × ' + mm(G.edge(w.poly, 1).len)) + (w.shape === 'zone' || w.shape === 'hole' || !(w.h > 0) ? '' : ' × ' + mm(w.h) + ' h');
+  // 6.14.1: a building by its walls (what stands on the roof), not by a parapet that stands out on its chajja edge
+  const sizeText = (w) => (w.round ? '⌀ ' + mm(w.b.d || 0) : mm(G.edge(w.body || w.poly, 0).len) + ' × ' + mm(G.edge(w.body || w.poly, 1).len)) + (w.shape === 'zone' || w.shape === 'hole' || !(w.h > 0) ? '' : ' × ' + mm(w.h) + ' h');
   /* what stands on our roof: not a balcony or a chajja on the outside of a wall (6.3), which is below
      the roof and not part of its layout */
   const onRoof = (W, w) => w.own && w.id !== W.house.id && w.shape !== 'zone' && !w.b.att;
@@ -497,7 +500,7 @@
     const rowOf = (w, i) => {
       if (w.g) {
         const g = w.g, on = W.by.get(g.on), ds = on && on.id === H.id ? PL.distsFrom(g.foot, on.inner, true).slice(0, 2) : [];
-        return [{ tag: String(i + 1) }, 'Existing panels', mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On the ' + on.label.toLowerCase() : ds.map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+        return [{ tag: String(i + 1) }, 'Existing panels', mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On the ' + RP.plan.low(on.label) : ds.map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
       }
       return [{ tag: String(i + 1) }, w.label, sizeText(w), w.parent && w.parent !== H.id ? 'On the ' + W.by.get(w.parent).label.toLowerCase() : PL.wallDists(W, w).slice(0, 2).map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
     };
@@ -534,7 +537,7 @@
         for (const v of H.poly) gap = Math.min(gap, G.inPoly(w.poly, v[0], v[1]) ? 0 : G.distToPoly(w.poly, v));
         return [{ tag: String.fromCharCode(65 + i), fill: C.ink2 }, w.label, mm(topOf(w) - roof), gap < 30 ? 'Touching' : mm(gap), RP.sun.compass(bearing(W, [w.c[0] - H.c[0], w.c[1] - H.c[1]]))];
       }), { rh: Math.min(44, Math.floor((BOT - y - 30) / (things.length + 1))), px: 19 });
-    if (low.length && y < BOT - 40) caption(ctx, 'Also on the plan, not higher than our roof: ' + low.map((w) => w.label.toLowerCase()).join(', ') + '.', y + 30);
+    if (low.length && y < BOT - 40) caption(ctx, 'Also on the plan, not higher than our roof: ' + low.map((w) => RP.plan.low(w.label)).join(', ') + '.', y + 30);
   }
   /* the part of a segment a to b inside the rectangle r ([x0, y0, x1, y1]), or null */
   function clipSeg(a, b, r) {

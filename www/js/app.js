@@ -66,6 +66,13 @@
       if (c && c.l === 300 && c.w === 300 && c.h === 300) s.structure.civil = { l: 240, w: 200, h: 130 };
       s.version = 12;
     }
+    // 6.14.1 (Bharat, 16 Dec: "the new dimensions of our civil is l and b = 250mm and height will be 140mm"): the civil
+    // block of new plans; a size someone typed stays, and a plan keeps its own
+    if (s && (s.version | 0) < 13) {
+      const c = s.structure && s.structure.civil;
+      if (c && c.l === 240 && c.w === 200 && c.h === 130) s.structure.civil = { l: 250, w: 250, h: 140 };
+      s.version = 13;
+    }
     A.S = PL.mergeDeep(PL.SETTINGS, s || {});
     RP.ui.lastUnit = A.S.unit || 'mm';
   };

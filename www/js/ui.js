@@ -101,6 +101,7 @@
         closed = true;
         const i = stack.indexOf(api);
         if (i >= 0) stack.splice(i, 1);
+        if (RP.ui.onStack) RP.ui.onStack();
         el.classList.remove('in'); scrim.classList.remove('in');
         setTimeout(() => { el.remove(); scrim.remove(); }, 180);
         if (opts.onClose) opts.onClose(result);
@@ -123,6 +124,7 @@
     document.body.appendChild(scrim);
     document.body.appendChild(el);
     stack.push(api);
+    if (RP.ui.onStack) RP.ui.onStack();
     // two frames, so the slide-in runs from the starting place
     requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('in'); scrim.classList.add('in'); }));
     if (opts.content) add(body, typeof opts.content === 'function' ? opts.content(api) : opts.content);
@@ -238,8 +240,11 @@
       if (raw && v == null) msg = len && unit === 'ft' ? 'Not a length yet. Inches go up to 11.' : 'Not a number yet.';
       else if (raw && o.min != null && v < o.min) msg = o.signed ? range : 'At least ' + (len ? U.mm(o.min) + ' mm' : o.min + (o.unit ? ' ' + o.unit : ''));
       else if (raw && o.max != null && v > o.max) msg = o.signed ? range : 'At most ' + (len ? U.mm(o.max) + ' mm' : o.max + (o.unit ? ' ' + o.unit : ''));
+      // 6.14.1: o.check(v) says why a number cannot be kept ("At most 975: wall 2"), or nothing when it can
+      let refused = '';
+      if (raw && !bad && o.check) { refused = o.check(v) || ''; if (refused) msg = refused; }
       note.textContent = msg;
-      note.classList.toggle('bad', !!bad);
+      note.classList.toggle('bad', !!bad || !!refused);
     };
     const press = (k) => {
       // +/-: the number shown, or the one being typed, changes its sign
@@ -256,7 +261,7 @@
     const done = () => {
       let v = fresh ? (o.value != null ? o.value : null) : parse();
       if (!fresh && !raw && o.allowEmpty) v = null;
-      else if (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max)) { disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); return; }
+      else if (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max) || (!fresh && o.check && o.check(v))) { disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); return; }
       if (o.kind === 'int' && v != null) v = Math.round(v);
       api.close();
       o.onDone(v, { unit, typed: !fresh || !!o._typed });

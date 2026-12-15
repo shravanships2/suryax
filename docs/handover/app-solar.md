@@ -26,8 +26,9 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   their steel and are not changed by it. **Foot of the columns**: **Anchored to the roof** (the plate on the roof,
   the block cast round it) or **On a pedestal** (the plate anchored on top of the civil block: the columns and the
   panels stand the block's height higher; `structure.foot`, else the type's); the civil block's heading and the line
-  under the columns follow it; its pads offer 130, 150, 300, 450 high and 200, 240, 300, 400 long or wide (a new plan's
-  block is 240 × 200 × 130 since 6.13.0, his 22:40; plans made before keep theirs). When the plan's panels are of another width than the type's purlins are punched for, a
+  under the columns follow it; its pads offer 130, 140, 150, 300, 450 high and 200, 240, 250, 300, 400 long or wide (a
+  new plan's block is **250 × 250 × 140** since 6.14.1, Bharat, 16 Dec: "the new dimensions of our civil is l and b =
+  250mm and height will be 140mm"; 240 × 200 × 130 from 6.13.0; plans made before keep theirs). When the plan's panels are of another width than the type's purlins are punched for, a
   gold note: "order purlins punched for them, or drill the holes on site". The last line points to App settings,
   Structures.
 - **Column height adjustment** (6.4 as Extra column height; 6.4.1, Bharat, 8 Dec 13:37: "let us decrease
@@ -71,7 +72,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   "This table: +150 mm · Same as the system" when it has its own; a value equal to the system's is not
   kept as its own); **Panel height** (low · high, feet under; a tap opens the same pad); Faces; Blocks to
   wall (two); **Columns and civil blocks** (wide: "4 columns · block 130 high", a sheet with this table's
-  civil block height at its head (presets 130, 150, 300, 450, 600), then every block from two walls and the marking checks). Actions: **Add or
+  civil block height at its head (presets 130, 140, 150, 300, 450, 600), then every block from two walls and the marking checks). Actions: **Add or
   remove panels** (6.6.2: back as the first action, as in 6.3), Move all, Rotate 180°, Copy, Delete (Auto
   layout is in the Solar tab). The card of a site-cut table and of existing panels has the same Panels cell.
 - **A table that does not fit** (6.5): its card says why in mm ("5 kW set · Too low over the mumty: 83 mm
@@ -227,6 +228,17 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   keeps its colours by part. The true sections, the bolts, the anchor nuts and the clamps of 6.13.0 are no longer
   drawn. **Each purlin line is one length** (`K.members`: one member a line, its `pieces` kept): where its pieces meet
   shows in the parts list and the bolts only.
+- **6.14.1: the true sections back, the hat purlin as a hat** (Bharat, 11 Dec 18:53: "if it helps or looks good then
+  show it"; 12 Dec: "focus on the struture and panel modules looking real like the hat purling does look like hat
+  purlin in the 3d model"; 15 Dec: "the purlins are not correct the hat purlin in the 3d model fix that make it
+  realistic"): `kitSteel` is 6.13.1's again (`sectionShape`, `profileGeo`, `obox`, `boltGeo`, `boltAt`, `mergeUV`):
+  every member its true section in its coating, the base plates, the anchors on a pedestal, the bolts, the clamps, and
+  the civil blocks at the plan's size (`g.steel`). Each purlin line stays one member, the whole line long (6.14.0).
+  **The hat**: a sheet under 2 mm is drawn 2.6 thick (a 0.9 sheet is under a pixel at a phone's distance; the numbers
+  of the type are not changed), and the faces inside the hat are darker (`tintInside`: a vertex colour of 0.5 on the
+  faces that look into the section; `tintMat(coat)`, a copy of the coating with vertex colours), so it reads as a hat
+  from behind and from below. Its fold lines are not drawn. The speed on a phone was not measured (6.13.1 drew the
+  same sections; open point 285).
 
 ### Sun
 - Day and time slider with play, shadows in the 3D view, sun score colours per panel, the shade zone.

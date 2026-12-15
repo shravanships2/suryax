@@ -291,7 +291,7 @@
     const P = w.parent ? W.by.get(w.parent) : null, clip = P ? P.inner : null;
     const prism = w.shape === 'prism' && !w.round;
     const lifted = (w.b.lift || 0) > 150 || w.kind === 'stand';
-    if (prism && w.k.room) put(aoBand(w.poly, P ? 480 : 900, w.base + 3, false, clip), P ? 0.32 : 0.38);
+    if (prism && w.k.room) put(aoBand(w.body || w.poly, P ? 480 : 900, w.base + 3, false, clip), P ? 0.32 : 0.38);
     else if (!lifted && (w.kind === 'tank' || w.kind === 'ac' || w.kind === 'heater' || w.kind === 'box' || w.kind === 'pots' || w.kind === 'wall')) put(aoBand(w.poly, w.kind === 'tank' ? 300 : 220, w.base + 3, false, clip), 0.36);
     // the foot of the parapet, inside
     if (prism && w.par && w.inner && w.inner.length === w.poly.length) put(aoBand(w.inner, 420, w.z1 + 3, true, null, (i) => !(w.par.edges[i] && w.par.edges[i].h > 0)), 0.26);
@@ -303,8 +303,9 @@
     const floors = Math.max(1, w.b.floors || Math.round(w.h / 3200)), fh = w.h / floors;
     const near = W.list.filter((x) => x !== w && x.shape === 'prism' && !x.round && !x.b.att && (x.k.room || x.k.item));
     const fr = [], gl = [], gr = [], hd = [];
-    for (let i = 0; i < w.poly.length; i++) {
-      const e = G.edge(w.poly, i);
+    const walls = w.body || w.poly;
+    for (let i = 0; i < walls.length; i++) {
+      const e = G.edge(walls, i);
       if (e.len < 2400) continue;
       const n = Math.max(1, Math.floor((e.len - 800) / 2800)), step = e.len / n, a = Math.atan2(e.d[1], e.d[0]);
       const ww = Math.min(1200, step - 700);
@@ -502,11 +503,14 @@
   function details(w, W, add, m, ours) {
     if (!w.k.room || w.round || w.h < 1800) return;
     const bandM = ours ? m.band : m.nBand, out = (d) => G.inset(w.poly, -d);
+    // 6.14.1: the plinth and the floor bands go round the walls. Under a parapet on the chajja edge the walls stand in
+    // (w.body); bands left on the line of the parapet looked like a chajja on every floor (Bharat, 15 Dec)
+    const walls = w.body || w.poly, outW = (d) => G.inset(walls, -d);
     const put = (g, mt) => { if (g) add(mesh(g, mt)); };
     const mumty = w.kind === 'mumty';
-    if (w.z0 < 1) { const p = out(18); if (p) put(extrude(p, w.z0, w.z0 + 450), ours ? m.plinth : bandM); }
+    if (w.z0 < 1) { const p = outW(18); if (p) put(extrude(p, w.z0, w.z0 + 450), ours ? m.plinth : bandM); }
     const floors = w.b.floors || Math.round(w.h / 3200);
-    for (let i = 1; i < floors; i++) { const z = w.z0 + (w.h * i) / floors, p = out(30); if (p) put(extrude(p, z - 70, z + 80), bandM); }
+    for (let i = 1; i < floors; i++) { const z = w.z0 + (w.h * i) / floors, p = outW(30); if (p) put(extrude(p, z - 70, z + 80), bandM); }
     const chajja = ((W && W.extra) || []).some((c) => c.of === w.id);
     // the slab edges are rings round the walls: a top face over the roof would fight with it
     if (mumty && !chajja) { const p = out(110); if (p) put(ring(p, w.poly, w.z1 - 110, w.z1), ours ? slabFor(w, W) : m.nSlab); }
@@ -625,7 +629,9 @@
           }
         }
         // its chajjas: thin slabs out from the walls
-        for (const c of (W && W.extra) || []) if (c.of === w.id) { const p = extrude(c.poly, c.z0, c.z1); add(mesh(p, [slabM, wallM])); add(edges(p, edgeM)); }
+        // 6.14.1: the top of a chajja outside the parapet is plain (plaster, as the coping); only the strip of the roof under a
+        // parapet on the chajja edge has the roof's finish
+        for (const c of (W && W.extra) || []) if (c.of === w.id) { const p = extrude(c.poly, c.z0, c.z1); add(mesh(p, [c.edge ? slabM : copeM, wallM])); add(edges(p, edgeM)); }
         details(w, W, add, m, ours);
         windows(w, W, add, m, wallM);
       }
@@ -805,7 +811,7 @@
     // wall, as a gate to the parking or the porch does: dark inside it, a lintel over it, a jamb each side
     const P = W && w.parent ? W.by.get(w.parent) : null;
     if (P && P.poly && w.b.pts) {
-      const at = RP.plan.wallOf(P.poly, w.b.pts), f = at.e, fa = Math.atan2(f.d[1], f.d[0]), Lg = at.L, Hg = w.h;
+      const at = RP.plan.wallOf(P.body || P.poly, w.poly), f = at.e, fa = Math.atan2(f.d[1], f.d[0]), Lg = at.L, Hg = w.h;
       const q = (s, o) => [f.a[0] + f.d[0] * s + f.n[0] * o, f.a[1] + f.d[1] * s + f.n[1] * o];
       const band = w.own ? m.band : m.nBand, dark = mat('gateIn', () => std('#3A342E', { roughness: 1 })), floor = mat('gateFloor', () => std('#6E665C', { roughness: 1 }));
       let o = q(at.s, 3); add(mesh(boxAt(o[0], o[1], w.z0, Lg, 6, Hg, fa), dark, false));
@@ -933,8 +939,17 @@
     return grp;
   }
 
-  /* the steel of a kit table: the members of RP.kit.members at their places (P0); the design document's colours by part
-     (opts.code). 6.13.0 drew each member as its true section with its bolts; 6.14 draws them plain again (kitSteel). */
+  /* the steel of a kit table, every member at its true size and place: columns on their plates and
+     civil blocks, rafters beside the column tops, hat purlins, side and rear bracing.
+     6.13.0 (Bharat, 10 Dec, 21:36: "render these type of proper structure on the roof too and in the phtos too. even
+     better realistic structure and parts ... with the accurate size"): each member is its true section with round
+     bends, from the parts of its structure type (RP.prof, RP.types), run along its length and turned as it is
+     fitted: a C column with its back to the rafter and its flanges away from it; the rafter bolted web to web on
+     the column top, its flanges outward; a hat purlin on its flanges across the rafters, the panels on its top,
+     two pieces lapped one over the other at the middle frame; the angle of the side bracing flat on the column and
+     the rafter; the rear bracing on the back faces of the back columns. Each in its own coating: hot dip bright
+     with its spangle, ZAM dark grey and smooth, galvalume a fine silver. Base plates with their anchor nuts where
+     they show, the bolts of each joint. The design document's colours by part (opts.code) on the same shapes. */
   const P0 = (g, q) => { const xy = g.at(q[0], q[1]); return [xy[0], xy[1], g.base + q[2]]; };
   const CODE = { column: '#1F5FBF', rafter: '#2E7D32', purlin: '#C4261D', side: '#F29A1F', rear: '#7B4BB7', block: '#B9B9B2', plate: '#4A4A50', la: '#B87A4B' };
   const codeMats = {};
@@ -959,17 +974,99 @@
   // colour, metalness, roughness, zinc; the sky they show kept low so the steel reads grey, not blue
   const COATM = { hdg: ['#C9CFD4', 0.55, 0.4, 'hdg'], zam: ['#80878D', 0.45, 0.52, null], galvalume: ['#CDD2D6', 0.55, 0.42, 'fine'], pregi: ['#D6DBDF', 0.55, 0.34, 'mid'], alu: ['#DADEE1', 0.5, 0.36, null], paint: ['#5F6B73', 0.08, 0.62, null] };
   const coatMat = (k) => mat('coat:' + k, () => { const c = COATM[k] || COATM.hdg, o = { metalness: c[1], roughness: c[2] }; if (c[3]) o.map = zinc(c[3]); const x = std(c[0], o); x.envMapIntensity = 0.5; return x; });
+  const boltMat = () => mat('bolt', () => std('#BFC4C9', { metalness: 0.82, roughness: 0.3 }));
+  /* the section of a profile, as a shape in metres (mirrored when the frame it is set in turns the other way) */
+  const shapes = new Map();
+  function sectionShape(kind, d, mirror) {
+    const key = kind + JSON.stringify(d) + (mirror ? 'm' : '');
+    if (shapes.has(key)) return shapes.get(key);
+    const rg = RP.prof.rings(kind, d), sx = mirror ? -1 : 1, pts = (r) => r.map((q) => new T.Vector2((sx * q[0]) / 1000, q[1] / 1000));
+    const sh = new T.Shape(pts(rg[0]));
+    for (const hole of rg.slice(1)) sh.holes.push(new T.Path(pts(hole)));
+    shapes.set(key, sh);
+    return sh;
+  }
+  const w3 = (v) => new T.Vector3(v[0], v[2], -v[1]);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const plus = (o, ...ts) => { const r = o.slice(); for (const [v, k] of ts) { r[0] += v[0] * k; r[1] += v[1] * k; r[2] += v[2] * k; } return r; };
+  /* a length of a profile: its section across X and up Y (unit vectors, world x east, y north, z up), run along Z
+     from the point o (mm) for len mm */
+  // the same section and length is made once and copied: a table has many columns, rafters and pieces alike
+  const runs = new Map();
+  function profileGeo(kind, d, o, X, Y, Z, len) {
+    const c = cross(X, Y), flip = c[0] * Z[0] + c[1] * Z[1] + c[2] * Z[2] < 0;
+    const key = kind + JSON.stringify(d) + (flip ? 'm' : '') + Math.round(len * 10);
+    let base = runs.get(key);
+    if (!base) {
+      if (runs.size > 400) runs.clear();
+      base = new T.ExtrudeGeometry(sectionShape(kind, d, flip), { depth: len / 1000, bevelEnabled: false, steps: 1, curveSegments: 1 });
+      runs.set(key, base);
+    }
+    const g = base.clone();
+    const m = new T.Matrix4().makeBasis(w3(flip ? [-X[0], -X[1], -X[2]] : X), w3(Y), w3(Z));
+    m.setPosition(V(o[0], o[1], o[2]));
+    g.applyMatrix4(m);
+    return g;
+  }
+  /* a box centred on c (mm), its sides along X, Y, Z */
+  function obox(c, X, Y, Z, sx, sy, sz) {
+    const g = new T.BoxGeometry(sx / 1000, sy / 1000, sz / 1000).toNonIndexed();
+    const m = new T.Matrix4().makeBasis(w3(X), w3(Y), w3(Z));
+    m.setPosition(V(c[0], c[1], c[2]));
+    g.applyMatrix4(m);
+    g.deleteAttribute('uv');
+    return g;
+  }
+  /* a bolt's head or nut and its washer on a face: at p, its axis along n out of the face; dia the bolt's size */
+  // a bolt's washer and head (or nut and the end of its stud), made once a size, its axis up from 0
+  const bolts0 = new Map();
+  function boltGeo(dia, nut) {
+    const key = dia + (nut ? 'n' : 'h');
+    if (bolts0.has(key)) return bolts0.get(key);
+    const af = dia === 8 ? 13 : 17, hh = nut ? dia * 0.8 : dia * 0.64, wr = dia === 8 ? 8.5 : 10.5, parts = [];
+    const put = (geo, h0) => { geo.translate(0, h0 / 1000, 0); geo.deleteAttribute('uv'); parts.push(geo.toNonIndexed()); };
+    put(new T.CylinderGeometry(wr / 1000, wr / 1000, 0.0018, 14), 0.9);
+    put(new T.CylinderGeometry(af / Math.sqrt(3) / 1000, af / Math.sqrt(3) / 1000, hh / 1000, 6), 1.8 + hh / 2);
+    if (nut) put(new T.CylinderGeometry(dia / 2 / 1000, dia / 2 / 1000, (dia * 0.9) / 1000, 10), 1.8 + hh + dia * 0.45);
+    const g = merge(parts);
+    bolts0.set(key, g);
+    return g;
+  }
+  function boltAt(list, p, n, dia, nut) {
+    const up = unit(n), side = Math.abs(up[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1], X = unit(cross(side, up)), Z = cross(X, up);
+    const g = boltGeo(dia, nut).clone(), m = new T.Matrix4().makeBasis(w3(X), w3(up), w3(Z));
+    m.setPosition(V(p[0], p[1], p[2]));
+    g.applyMatrix4(m);
+    list.push(g);
+  }
   /* geometries keeping their texture coordinates where all have them */
-  function mergeUV(list) {
+  /* the inside faces of a hat (those that look at its middle, between its sides) get a darker colour a vertex.
+     o, X, Y: where the section sits (o its foot line's middle, X across, Y up), half its width at the foot, its height */
+  function tintInside(g, o, X, Y, half, H) {
+    const pos = g.attributes.position, nor = g.attributes.normal, col = new Float32Array(pos.count * 3);
+    const o3 = V(o[0], o[1], o[2]), x3 = w3(X), y3 = w3(Y), q = new T.Vector3(), nn = new T.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      q.fromBufferAttribute(pos, i).sub(o3); nn.fromBufferAttribute(nor, i);
+      const x = q.dot(x3) * 1000, y = q.dot(y3) * 1000, nx = nn.dot(x3), ny = nn.dot(y3);
+      const inside = Math.abs(x) < half - 0.5 && nx * -x + ny * (H * 0.5 - y) > 0.5;
+      const c = inside ? 0.5 : 1;
+      col[i * 3] = c; col[i * 3 + 1] = c; col[i * 3 + 2] = c;
+    }
+    g.setAttribute('color', new T.BufferAttribute(col, 3));
+  }
+  const tintMat = (k) => mat('coatTint:' + k, () => { const x = coatMat(k).clone(); x.vertexColors = true; return x; });
+  function mergeUV(list, colour) {
     const uv = list.every((g) => g.attributes.uv);
     let n = 0;
     for (const g of list) n += g.attributes.position.count;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), tex = uv ? new Float32Array(n * 2) : null;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), tex = uv ? new Float32Array(n * 2) : null, col = colour ? new Float32Array(n * 3).fill(1) : null;
     let o = 0;
     for (const g of list) {
       const q = g.index ? g.toNonIndexed() : g;
       pos.set(q.attributes.position.array, o * 3); nor.set(q.attributes.normal.array, o * 3);
       if (tex) tex.set(q.attributes.uv.array, o * 2);
+      if (col && q.attributes.color) col.set(q.attributes.color.array, o * 3);
       o += q.attributes.position.count;
       if (q !== g) q.dispose();
       g.dispose();
@@ -978,28 +1075,104 @@
     out.setAttribute('position', new T.BufferAttribute(pos, 3));
     out.setAttribute('normal', new T.BufferAttribute(nor, 3));
     if (tex) out.setAttribute('uv', new T.BufferAttribute(tex, 2));
+    if (col) out.setAttribute('color', new T.BufferAttribute(col, 3));
     return out;
   }
-  /* 6.14 (Bharat, 11 Dec: "go back to the previous structure simulation ... how the structure will look according to
-     ask pdfs"): the steel as 6.12 drew it, plain shapes at the true size of each part, laid out as ASK's drawings: two
-     columns a frame on base plates in their civil blocks, the rafter with its 600 past the front column, four purlin
-     lines (each one length), the side bracing in each frame and the rear bracing between the back columns. Each part
-     in its own coating (a galvalume purlin looks galvalume); the design document in the colours of its key. */
   function kitSteel(g, opts, m, add) {
-    const kg = g.kg, kit = kg.kit, TY = RP.types;
-    const parts = TY.partsOf(kit, opts.set);
-    const by = {}, put = (key, geo) => (by[key] || (by[key] = [])).push(geo);
+    const kg = g.kg, kit = kg.kit, f = kit.frame, TY = RP.types, PF = RP.prof;
+    const parts = TY.partsOf(kit, opts.set), build = TY.buildOf(kit);
+    // directions of the table: U along it, Vd across to the back, Up; the slope S up the rafter and N square to it
+    const U = [g.u[0], g.u[1], 0], Vd = [g.v[0], g.v[1], 0], Up = [0, 0, 1];
+    const dir = (du, dv, dz) => unit([du * U[0] + dv * Vd[0], du * U[1] + dv * Vd[1], dz]);
+    const S = dir(0, kg.cos, kg.sin), N = dir(0, -kg.sin, kg.cos);
+    const neg = (a) => [-a[0], -a[1], -a[2]];
     const P = (q) => P0(g, q);
-    const coatOf = (type) => (type === 'column' || type === 'rafter' || type === 'purlin' || type === 'side' || type === 'rear' ? (parts[type] || {}).coat : type === 'plate' ? (parts.plate || {}).coat : null) || 'hdg';
+    const by = {}, put = (key, geo) => (by[key] || (by[key] = [])).push(geo), bolts = [];
+    const mOf = (key, coat) => (opts.code ? codeMat(key) : coatMat(coat));
+    const col = parts.column, raf = parts.rafter, cB = TY.widthOf(col), cD = TY.depthOf(col), rB = TY.widthOf(raf), rD = TY.depthOf(raf);
+    const purOf = (k) => (parts.lines && parts.lines[k]) || parts.purlin;
+    // a member along a to b (in u, v, z), its section placed by kind
     for (const s of g.steel) {
-      const a = P(s.a), b = P(s.b);
-      const geo = s.type === 'block' || s.type === 'plate' || s.type === 'column' ? boxAt(a[0], a[1], a[2], s.w, s.h, b[2] - a[2], g.a) : stick(a, b, s.w, s.h);
-      put(s.type === 'block' ? 'block|civil' : s.type + '|' + coatOf(s.type), geo);
+      const a = P(s.a), b = P(s.b), len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      if (s.type === 'block') { put('block|civil', boxAt(a[0], a[1], a[2], s.w, s.h, b[2] - a[2], g.a)); continue; }
+      if (s.type === 'plate') {
+        put('plate|' + (parts.plate.coat || 'hdg'), boxAt(a[0], a[1], a[2], s.w, s.h, b[2] - a[2], g.a));
+        // the anchors and their nuts, where the plate is not inside its civil block
+        if (kg.foot === 'pedestal' || !(kg.civil.h > 0)) {
+          const n = (parts.anchors && parts.anchors.n) || 4, du = s.w / 2 - 30, dv = s.h / 2 - 30;
+          const spots = n >= 4 ? [[-du, -dv], [du, -dv], [du, dv], [-du, dv]] : [[-du, 0], [du, 0]];
+          for (const [x, y] of spots.slice(0, Math.max(2, Math.min(4, n)))) boltAt(bolts, P([s.a[0] + x, s.a[1] + y, s.b[2]]), Up, 10, true);
+        }
+        continue;
+      }
+      if (s.type === 'column') {
+        const u = s.a[0], v = s.a[1], k = col.kind;
+        if (k === 'lipc' || k === 'c' || k === 'angle') put('column|' + col.coat, profileGeo(k, col.d, P([u + cB / 2, v + (k === 'angle' ? -cD / 2 : 0), s.a[2]]), neg(U), Vd, Up, len));
+        else if (k === 'strut') put('column|' + col.coat, profileGeo(k, col.d, P([u + cB / 2, v, s.a[2]]), Vd, neg(U), Up, len));
+        else put('column|' + col.coat, profileGeo(k, col.d, P([u, v - cD / 2, s.a[2]]), U, Vd, Up, len));
+        continue;
+      }
+      const Z = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+      if (s.type === 'rafter') {
+        const k = raf.kind, o = k === 'lipc' || k === 'c' ? plus(a, [U, -rB / 2]) : plus(a, [N, -rD / 2]);
+        put('rafter|' + raf.coat, profileGeo(k, raf.d, o, U, N, Z, len));
+        continue;
+      }
+      if (s.type === 'purlin') {
+        const p0 = purOf(s.line || 0), k = p0.kind, thin = (p0.d.t || 1) < 2;
+        // 6.14.1 (Bharat, 15 Dec: "the purlins are not correct the hat purlin in the 3d model fix that make it realistic"):
+        // a sheet under 2 mm is drawn 2.6 thick so that the section reads on a phone; its numbers stay the type's
+        const p = thin ? Object.assign({}, p0, { d: Object.assign({}, p0.d, { t: 2.6 }) }) : p0;
+        const H = PF.height(k, p.d), centre = kg.at(f.E[s.line || 0], f.hat.h / 2);
+        // the second piece of a lap rides on the first, one sheet higher
+        const lifted = s.a[2] - centre[1] > 3, o0 = lifted ? plus(a, [Up, (p.d.t || 1) - (s.a[2] - centre[1])]) : a;
+        const o = k === 'lipc' || k === 'c' ? plus(o0, [S, -TY.widthOf(p) / 2]) : k === 'z' ? o0 : plus(o0, [N, -H / 2]);
+        const pg = profileGeo(k, p.d, o, S, N, U, len);
+        // the inside of a hat darker, so that its open underside reads as a hollow
+        if (k === 'hat') { tintInside(pg, o, S, N, (p.d.B || p.d.A) / 2, H); put('hat|' + p.coat, pg); } else put('purlin|' + p.coat, pg);
+        continue;
+      }
+      if (s.type === 'side') {
+        const p = parts.side, k = p.kind, Y = unit(cross(Z, U)), face = plus(a, [U, cB / 2 + 0.6]);
+        put('side|' + p.coat, profileGeo(k, p.d, k === 'angle' ? plus(face, [Y, -p.d.A / 2]) : face, U, Y, Z, len));
+        boltAt(bolts, plus(a, [U, cB / 2 + 0.6 + p.d.t]), U, 10, false);
+        boltAt(bolts, plus(b, [U, cB / 2 + 0.6 + p.d.t]), U, 10, false);
+        continue;
+      }
+      if (s.type === 'rear') {
+        const p = parts.rear, k = p.kind, back = cD / 2 + 0.6 + (s.second ? TY.widthOf(p) + 1 : 0) - (s.a[1] - kg.vB);
+        const a2 = plus(a, [Vd, back]), Y = unit(cross(Z, Vd));
+        put('rear|' + p.coat, profileGeo(k, p.d, k === 'angle' ? plus(a2, [Y, -p.d.A / 2]) : a2, Vd, Y, Z, len));
+        boltAt(bolts, plus(a2, [Vd, p.d.t]), Vd, 10, false);
+        boltAt(bolts, plus(plus(b, [Vd, back]), [Vd, p.d.t]), Vd, 10, false);
+        continue;
+      }
+    }
+    // the bolts of the frames: two through the rafter and the column top; two where a purlin crosses a rafter
+    const p0 = purOf(0), foot = p0.kind === 'hat' ? (p0.d.B || p0.d.A) / 2 + p0.d.F / 2 : TY.widthOf(p0) / 2 - 10;
+    kg.us.forEach((u) => {
+      const ru = build.seat === 'cap' ? u : u + (f.colD + f.rafterW) / 2;
+      if (build.seat !== 'cap') for (const ac of [f.D, f.D + f.A / kg.cos]) for (const da of [-38, 38]) {
+        const q = kg.at(ac + da, -f.rafterDeep / 2 + 10);
+        boltAt(bolts, P([ru - rB / 2 + (raf.d.t || 2), q[0], q[1]]), U, 10, false);
+      }
+      f.E.forEach((e) => { for (const da of [-foot, foot]) { const q = kg.at(e + da, (purOf(0).d.t || 1)); boltAt(bolts, P([ru, q[0], q[1]]), N, 10, false); } });
+    });
+    // 6.13.0: panels held by clamps: a mid clamp over each joint and an end clamp at each end, on every purlin line
+    if (build.fix === 'clamps' && g.panels && g.panels.length) {
+      const top = f.hat.h + (kg.panel.T || 35);
+      for (const e of f.E) {
+        const q = kg.at(e, top), us = [];
+        for (let c = 0; c <= g.cols; c++) us.push(c === g.cols ? g.Wu / 2 : -g.Wu / 2 + c * (g.pw + g.gapU) - (c ? g.gapU / 2 : 0));
+        us.forEach((u, i) => { const end = i === 0 || i === us.length - 1, du = end ? (i ? 6 : -6) : 0; put('clamp|alu', obox(plus(P([u + du, q[0], q[1]]), [N, 4]), U, N, S, end ? 14 : g.gapU + 16, 8, 42)); });
+      }
     }
     for (const key of Object.keys(by)) {
       const [part, coat] = key.split('|');
-      add(mesh(mergeUV(by[key]), opts.code ? codeMat(part) : part === 'block' ? m.civil : coatMat(coat)), 'steel');
+      if (part === 'hat') { add(mesh(mergeUV(by[key], true), opts.code ? codeMat('purlin') : tintMat(coat)), 'steel'); continue; }
+      add(mesh(mergeUV(by[key]), part === 'block' ? (opts.code ? codeMat('block') : m.civil) : part === 'clamp' ? coatMat('alu') : mOf(part === 'plate' ? 'plate' : part, coat)), 'steel');
     }
+    if (bolts.length) add(mesh(merge(bolts), opts.code ? codeMat('plate') : boltMat(), false), 'steel');
   }
 
   /* ---------- a person for scale: a site worker, 1,727 mm (5 ft 8 in) to the top of the helmet ----------

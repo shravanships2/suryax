@@ -369,8 +369,8 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   pads: "Inside the parapet, from wall to wall"), Edit corners (the corners and lengths of the inside face; its pad "From
   the tape, inside the parapet"), Redraw outline and Draw ("Inside the parapet" under each wall), New plan ("The roof
   inside the parapet, wall to wall"). The Outline row gives the area inside ("90.1 m² inside"). The walls stand outside
-  by the parapet's thickness on each wall that has one (a wall with no edge has none). A **mumty, a room and a
-  neighbour** are measured outside, as before. A plan made before 6.14 (`p.inside` not set) is taken in once when it
+  by the parapet's thickness on each wall that has one (a wall with no edge has none). A **neighbour** is measured
+  outside, as before (in 6.14.0 a mumty and a room too: since 6.14.1 they are typed inside their parapet, see below). A plan made before 6.14 (`p.inside` not set) is taken in once when it
   is opened (`PL.toInside` in `normalise`): its outline moves in by the parapet, so its walls, everything on it and the
   neighbours stay where they were, and its card shows the inside sizes; the sample site is laid out so too (7,700 ×
   11,700 inside, 8,000 × 12,000 to the outside). A house traced on the map picture is taken in by its parapet (the
@@ -383,3 +383,65 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   the walls below are dashed in the Roof edge drawing, and the Roof edge row says "On the chajja edge · wall 1". A
   column or a civil block of a kit table, or a leg of a site-cut one, on that strip is refused: "Column F1 is on the
   chajja of wall 1, 300 mm past the wall below it: a cantilever".
+- **Things stay on the roof** (6.14.1; Bharat, 15 Dec, his test of 6.14.0: "the duct is going out side the wall again with
+  teen also to the neighbour ... these things here on the roof when colliding with parapet should stay inside that fix
+  the colliding and physics all of it"). One check for every way an outline changes: `PL.misfit(W, w)` (past a wall of
+  the roof it stands on, in the place of another solid thing, or a thing on it no longer inside it) and `PL.settle` (the
+  value nearest to the wanted one that still fits). The limit is the 6.5 rule: a thing inside the inside face of the
+  parapet, a room, a floor or a mumty up to the outer face; touching is allowed (5 mm at a wall, 10 at a thing).
+  - **A typed size or distance** (Length, Width, Diameter, From wall n, a wall in Edit corners, the walls of a mumty):
+    the pad says in red the most or the least that fits and what stops it, "At most 975: wall 2", "At least 1,200: the
+    tank on it"; Done shakes and the pad stays open (`o.check` of the pad in `ui.js`, `B.fitCheck` in `build.js`).
+    **A tank's Litres** (a typical size by a choice, `setLitres`, `tryFit`): a larger tank that would stand past a wall
+    is moved in by up to 600, else it is not taken: "A tank of 2000 litres does not fit here: wall 2. Move the tank
+    first."
+  - **A stretch dot** stops where the thing touches the wall or the thing in its way; the label ends "stops at wall 3".
+    **A corner** (Edit corners) is not taken where the thing would no longer fit ("Stops at wall 2").
+  - **Turn**: the knob does not take an angle that does not fit (the label: "45° does not fit: wall 3"); the pad tries
+    the turn, then the turned thing moved by up to 600 to a free place, else refuses ("Does not fit turned 45°: wall 3").
+    A thing against two walls is not turned by the knob: move it first, or use the pad, which moves it in.
+  - **Copy** stands beside the original, 300 apart, on the first side that has the room (ahead along its length,
+    behind, left, right), else in the free place nearest to that; with none nothing is copied and a line says so ("No
+    free place on House for a copy of the duct."). A copy of a duct keeps clear of its original (`o.clear` of `PL.clash`).
+  - **Held and slid**: only a surface of the same owner holds it (`holds` in `dragMove`, `landOn`): our AC slid far no
+    longer ends on a neighbour's roof as "theirs", and a neighbour's thing does not come onto ours. To put a thing on a
+    neighbour's roof: Add, with that roof in the middle of the view. A thing that starts past a wall (a plan made
+    before) moves only toward where it fits.
+  - **A thing that does not fit** (a plan made before 6.14.1): the head of its card is red with the reason ("425 mm
+    past wall 2 of the house", "In the place of the mumty") and the button **Move inside** (`moveInside`: the free
+    place nearest to it). The Check list has a sixth line, **Everything on the roof stands inside it**, and the checks
+    name it: "The AC stands 425 mm past wall 2 of the house. Move it inside." This is also what catches a way that is
+    not checked while it is made: an outline drawn again (Draw, Redraw outline) on a roof (open point 290).
+  - **The shade over a duct** stops at the inside face of a wall where its low side is lower than the top of the
+    parapet plus 50, and never passes the outer face (`dshadeOf`, `DWALL`; the cut sheet carries `cut`).
+- **A chajja stops at a neighbour** (6.14.1; "automatically if the neighbour house is touching our house we shoudn't
+  have chajja on those sides right??"): a wall's chajja is cut where another building stands within its projection
+  and is as high as its underside (`chajjas(w, W)`, `piecesOf`): as deep as the gap where the gap is 50 or more
+  (`CH_GAP`), no piece shorter than 600 (`CH_MIN`), a corner filled only where the chajja before runs whole to it. What
+  was cut and by which building is in `w.chCut`. The sample with a chajja on all walls: wall 1 whole, wall 2 its free
+  1,000, walls 3 and 4 none. Not built: the strip under a parapet on the chajja edge is not cut (open point 276).
+- **A mumty and a room are typed inside their parapet** (6.14.1; Bharat, 11 Dec: "do mumty also like this"; 16 Dec:
+  "roof mumty my guy measure the roof without the parapet then he add the parapet thickness in addition to that roof
+  measurements"): `PL.INSIDE` is now house, floor, part floor, mumty and room (`PL.insideOf(plan, kind)`; `plan.inside`
+  is 2 once the mumties and rooms are taken in, `PL.toInside` in two stages, nothing moves in a plan made before). A
+  mumty with a parapet: **Inside length**, **Inside width** (its roof inside the parapet) and **Walls, length**,
+  **Walls, width** on its card; either can be typed, the other is worked out (`typeWalls`; `b.m.walls` marks typed
+  walls, and they then stay where they were measured when the roof edge changes: `setBlock`). Typed 3,000 × 2,900
+  with a parapet 150 thick: walls 3,300 × 3,200. Without a parapet the card is as before (Length, Width: its walls).
+- **The parapet on the chajja edge, the walls where they are** (6.14.1; "when i do the papapet of chajja ... it's
+  bugging and on the houes it's making chajja on every floor ... squeezed ... the gate of house and mumty door is also
+  glitching"): the typed roof stays and the walls below stand in by the projection less the parapet's thickness (a
+  mumty typed 3,000 × 2,900, chajja 600, parapet 150: walls 2,100 × 2,000). In 6.14.0 the plinth, the floor bands, the
+  windows, the gate and the door were left on the line of the parapet: the bands there looked like a chajja on every
+  floor. Now the plinth and the floor bands go round the walls (`details` in `scene.js`), the windows and the ground
+  contact too, a gate, a balcony or a chajja fixed to a wall is seated on the wall (`world()`: an attached block on a
+  host with `body`), the mumty's door is on its wall (`doorOf` on `PL.wallsOf`), and the flags of the chajja edge
+  (`b.ch.pe`) stay with their walls when a corner is added or removed. A chajja outside the parapet has a plain top
+  (plaster); only the strip under a parapet on the chajja edge has the roof's finish.
+- **Wall marks** (6.14.1; "on say "1" "2" instead of whole wall 1 all the time only show 1 2 on the settings where
+  ti's needed"): a round number on a wall (`.wl.wn`, `aria-label` "Wall n"), no word. Shown on **all walls of the
+  building while a sheet is open** (Roof edge, a pad, Door, Stands on: `RP.ui.sheetOpen()`, redrawn by
+  `RP.ui.onStack`), on **the two walls a picked thing's distances are measured from** (`PL.wallDists`), in Edit corners
+  and Redraw outline as before, and **not** on a building that is merely picked (open point 280).
+- **Names inside a title or a sentence** (6.14.1): `PL.low(label)` keeps "AC" and the L of litres in capitals
+  ("Length of the AC", "the tank 1000 L").

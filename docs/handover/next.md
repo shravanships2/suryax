@@ -11,6 +11,34 @@ held. It was still public on 13 Dec, 18:20, on 15 Dec, 23:38 and on 16 Dec (told
 the billing is held, a push builds nothing: release by re-running the newest run once the billing is put right
 (`traps.md`).
 
+**6.14.1 is built (16 Dec, build 135): his test.** `docs/build-notes.md` section 1 is cut to a line. On the Sample
+site (Home, Sample site) unless said:
+
+| Try | What should happen |
+|---|---|
+| The AC, Length, 4000 | The pad says "At most 975: wall 2" in red; Done does not take it |
+| The duct, its stretch dot pulled toward Neighbour 3 | It stops at the inside of the wall; the label ends "stops at wall 3" |
+| The duct, From wall, a number far too big | Refused, with the most that fits |
+| The tank on the mumty, Diameter, 3000 | "At most 1,700: wall 2" (wall 2 of the mumty) |
+| The mumty, Turn, 45 | "Does not fit turned 45°: wall 3" |
+| The duct, Copy | The copy stands beside it, inside the walls |
+| The AC held and slid far onto a neighbour | It stays on our roof, and ours |
+| The duct with a tin shade, slid into a corner of the roof | The sheet stops at the inside of the walls |
+| The house, Chajja, all walls | A chajja at the front and on the free part of wall 2, none where a neighbour stands |
+| The house, Roof edge, Stands on: The chajja edge | The walls stand in under the slab, one band a floor, the plinth, a gate and a balcony on the wall |
+| The mumty, Roof edge, a parapet | Its card: Inside length and width, and Walls, length and width; either can be typed |
+| The mumty, Stands on: The chajja edge | Its walls stand in under its slab, its door on the wall |
+| A thing picked; Roof edge open | A round number on the two walls it is measured from; 1 to 4 while a sheet is open; none on the house merely picked |
+| Solar, the steel view, close | The hat purlin as a hat; on a new plan the civil blocks 250 × 250 × 140 |
+| A plan of his made before, with a thing past a wall | Its card red with the reason, and Move inside |
+
+**Said plainly, not in 6.14.1** (open points 274 to 290): a parapet can still be put on the chajja edge of a wall a
+neighbour stands against; the cards are not laid out again (6.14.2), so the mumty's card has four size cells; the
+knob does not turn a thing that stands against two walls (the Turn pad does, moving it in); an outline drawn again
+on a roof (Draw, Redraw outline) is checked only after, by the red card; the speed of the true steel sections was
+not measured on a phone. **Next: 6.14.2** (cards, structures, settings, with the samples S1 to S8
+and the guides H1 to H6), on his "build the app".
+
 **16 Dec, 01:42: his points on the sixth paper, and his word to build** (the seventh paper,
 **`docs/critic-proposal.md`**; the trials in `docs/prototypes/critic/`). Noted: the annual shade analysis and the
 Project details table stay in the customer's PDF (8 pages), the Roof dimensions page by a tick; nothing about done and
@@ -31,7 +59,7 @@ civil block 250 × 250 × 140. It waits for his word on the paper's section 10 (
 
 | Version | Holds |
 |---|---|
-| 6.14.1 Things stay on the roof | The row of 15 Dec, and: a mumty and a room typed inside the parapet with both sizes on the card; the civil block 250 × 250 × 140 (settings version 13) |
+| 6.14.1 Things stay on the roof | **Built, 16 Dec.** The row of 15 Dec, and: a mumty and a room typed inside the parapet with both sizes on the card; the civil block 250 × 250 × 140 (settings version 13) |
 | 6.14.2 Cards, structures, settings | The row of 15 Dec, and: Parts and sizes (a part's drawing back, the parts list in front, where each number comes from, the plan's parts list); the terms everywhere |
 | 6.15.0 The architect's look | Look A in the 3D view and in every picture: ours in colour and as it is made, the rest white with edge lines, the floor fading into a pale sky, the worker in colour; the block, the bolts, the module as it is made |
 | 6.15.1 The guided plan | The Next line, six steps, To measure, type in a run, Quick start, unusual numbers, a fault said one way, the plan's state |

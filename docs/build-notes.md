@@ -10,8 +10,9 @@ Kept in the STG project as `claude/suryax-build-notes.md`.
 ## 0. Every build
 
 1. `ROOF_VERSION` in `.github/workflows/suryax.yml`. A settings change: the next version in `A.loadSettings`
-   (`app.js`; now 12).
-2. `node --test test/*.test.js` (110 today), then the finger tests: the build's own flow first, then all.
+   (`app.js`; now 13).
+2. `node --test test/*.test.js` (117 today), then the finger tests: the build's own flow first, then all (about 17
+   minutes; the suite prints only at its end, so run it in the background with a log).
 3. New screens into `tools/screens.txt` for the emulator pictures.
 4. The handover in the same push (`CLAUDE.md`, "With every build"), then the STG project copy.
 5. No em dash or en dash anywhere. Professional terms. Nothing that asks a person to do the app's own work.
@@ -20,59 +21,9 @@ Kept in the STG project as `claude/suryax-build-notes.md`.
 
 ## 1. 6.14.1 Things stay on the roof
 
-**Scope.** The faults of his test of 15 Dec (fifth paper, 2 and 3.1 to 3.6). A mumty and a room typed inside the
-parapet, both sizes on the card. The civil block 250 × 250 × 140. The hat purlin and the true steel sections.
-
-**Data**
-
-| What | Change |
-|---|---|
-| `PL.INSIDE` | `{ house, floor, part, mumty, room }` |
-| `plan.inside` | `true` (6.14: house, floor, part taken in) becomes `2` once the mumties and rooms are taken in too. `toInside(p, s)`: stage 1 as today when `!p.inside`; stage 2 for `mumty` and `room` when `p.inside !== 2`; then `p.inside = 2`. A new plan starts with 2 |
-| `b.m.walls` | True when the walls of a mumty or room were typed, not its roof. `b.pts` is always the roof inside the parapet |
-| `PL.SETTINGS.structure.civil` | `{ l: 250, w: 250, h: 140 }` (`plan.js`, line 36) |
-| Settings version 13 | A saved block of exactly 240 × 200 × 130 becomes 250 × 250 × 140. Any other typed size stays. A plan keeps its own |
-
-**Code**
-
-| File | Function | Change |
-|---|---|---|
-| `engine/plan.js` | `fitsAt(W, w, poly, on)` new | True when `poly` lies inside the limit of `on` (a thing: the inside face of the parapet; a room, floor or mumty: the outer face) and is clear of every other solid thing on it (`clash`, touching 10 allowed) |
-| | `settle(W, w, from, to)` new | `from` fits, `to` is wanted: halve 12 times, give the last that fits (within 1 mm over 4 m) and what stopped it ("wall 2", "the mumty") |
-| | `bodyOf(w)` | The walls of any building (`w.body`), a tree's trunk, else `w.poly` |
-| | `world()` | `w.ins`, `w.body`, `w.poly` for the five inside kinds as 6.14 does for three: with a parapet on the chajja edge the typed line stays and the walls stand in by the projection less the thickness. A neighbour: the typed outline is the walls; the top grows by the projection on those walls |
-| | `chajjas(w)` (line 486) | Cut where another building stands within the projection and is as high as the chajja's underside; as deep as the gap where the gap is 50 or more (C); none on a free length under 600 (C). The parapet of such a wall cannot go on the chajja edge |
-| | `dshadeOf` | The sheet stops at a wall's inside face where it is lower than the wall's top plus 50 (C); never past the outer face |
-| | `wallOf`, `wallPts`, `onWall`, `doorOf` | On `bodyOf(w)` |
-| `edit.js` | `stretchDrag`, `cornerDrag`, `addCorner`, `typeEdge`, `turnDrag` | Work out the wanted outline, then `settle`: the thing stops at the last place that fits, the label says what stopped it |
-| | `startMove`, `dragMove` | `drag.ok` only when it starts clear. A thing that starts outside (an old plan) may only move toward where it fits |
-| | `landOn` | Only onto a surface of the same owner: ours stays ours, a neighbour's stays theirs |
-| | `wallNumbers(P, cs, only)` | A round number, no word; only on the walls the open card names, or on all while Roof edge, Parapet, Chajja, Door, Low side toward or Stands on is open; Edit corners and Redraw outline as today |
-| `build.js` | `typeSide`, `typeDist` | The pad refuses above the most that fits and says it: "At most 975: wall 2" |
-| | `turnPad` | Tries the turn, then with the thing moved in by up to 600 (C); else refuses: "436 past wall 4" |
-| | `copy` | `PL.freeSpot` on the same roof; no place: a line in the card |
-| | `addOnWall`, `gateCard`, `doorSheet` | On the walls (`bodyOf`) |
-| | `B.card`, `buildingCard` | The head in red with the reason and **Move inside** for a thing that does not fit. A mumty or room: two rows, "Roof inside the parapet" and "Walls"; either typed, the other worked out |
-| `scene.js` | `details` | The plinth and the floor bands on the walls; the roof band on the slab's edge; the strip between wall and parapet tiled; the top of a chajja outside a parapet plain concrete. The bands left on the old line are what looked like a chajja on every floor |
-| | `gate`, `windows`, `contact` | On the walls |
-| | `kitSteel`, `tableGroup` | The sections of 6.13.1 (`sectionShape`, `profileGeo`, `boltGeo`: `git show d8f8d39:www/js/scene.js`, about 170 lines) and the hat by six points (`docs/prototypes/fixes-plan/hat-page.js`). The block from the plan |
-| `engine/report.js` | `issues`, `checks` | "The AC stands 1,050 past wall 3" for anything that does not fit (the inside face, not the outer face plus 30). A sixth check: "Everything on the roof stands inside it" |
-| `doc.js` | `sideViews`, `roofDims` | `marks.block` and the caption follow the plan (140); the dashed walls below also for a mumty |
-| `app.js` | `A.loadSettings` | Version 13 |
-| `solarui.js` | The civil block's pads | 250 among the length and width presets, 140 among the heights |
-
-**Numbers.** The sample: the AC's length at most 975; the turned mumty 436 past wall 4; the duct's stretch stops at
-the inside face of wall 3; chajjas: wall 1 whole, wall 2 the free 1,000, walls 3 and 4 none. The hat: 70 high, 40
-top, 56 at the foot of the sides (read from a photo), feet 20, lips 6, 0.9 thick, drawn 2.6 (C). A mumty typed
-3,000 × 2,900 with a parapet 150 thick: walls 3,300 × 3,200; on a chajja edge of 600: walls 2,100 × 2,000.
-
-**Tests.** Engine: `fitsAt` and `settle` on the cases above; the chajja cut; `dshadeOf` at two walls; `toInside`
-stage 2 (every `w.body` the same before and after); the settings move. Fingers, flow `build6141`: each way of A1 to
-A7 tried and stopped; the mumty on the chajja edge with its door on the wall; the wall marks; the two size rows.
-The flows that read 130 for the block read 140.
-
-**Done when.** None of his six screens of 15 Dec can be made again with fingers. Every test passes. The emulator
-pictures show the hat.
+**Built, 16 Dec 2026.** What it holds: its row in `docs/handover/versions-2.md`, the 6.14.1 parts of `app-build.md`,
+`app-solar.md` and `engine-2.md`. Where it differs from the notes that stood here: open points 274 to 290
+(`open-3.md`). His test list: `next.md`.
 
 ## 2. 6.14.2 Cards, structures, settings
 
@@ -84,6 +35,18 @@ groups (3.9). The terms. The 4-panel table offered, also in ZAM. Galvalume witho
 "Add a block", "Hold a thing to move it" (P11); the samples S1 to S8 as plans of `engine/examples.js`, each with a card
 that says its question, its answer and where to look (the numbers worked out by the engine when the sample is made,
 and tested); the guides H1 to H6 in `guide.js`.
+
+**From 6.14.1, to take along.**
+
+- Every new way to change an outline asks `PL.misfit` (through `liveBlock` in `edit.js` while a finger drags,
+  `B.fitCheck(w, cur, change)` for a pad: it gives the pad's `check`, the red line and the refusal). `PL.settle` finds
+  where it stops.
+- Left for this version: the mumty's four size cells as two rows ("Roof inside the parapet", "Walls"); the refusal of
+  Copy and of the Turn knob as a line in the card in place of a toast; Stands on not offered on a wall a building
+  stands against, with the reason (open point 276); wall marks by his word (open point 280).
+- `RP.ui.onStack` is called when a sheet opens or closes (the wall marks use it): a card that must redraw then can too.
+- Tests: the blocks of a sample plan by kind, never by id (`traps.md`); the flow `build6141` has the helpers `calm`,
+  `blk(kind)`, `pick(kind)`, `type(keys)`, `note()` (the pad's red line) to copy.
 
 **Data**
 

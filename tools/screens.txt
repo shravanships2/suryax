@@ -35,3 +35,4 @@
 32-plan-menu index.html?demo=1&sheet=menu 3
 33-generation index.html?demo=1&tab=solar&sheet=generation 6
 34-house-height index.html?demo=1&sel=b%3Ahouse&sheet=height 3
+35-ac-card index.html?demo=1&sel=b%3Aac&view=top 3

@@ -94,15 +94,23 @@
         if (nn) add('warn', 'Civil block ' + nn.leg + ' of ' + g.name + ' is ' + U.mm(nn.d) + ' mm from the ' + nn.label.charAt(0).toLowerCase() + nn.label.slice(1) + '; ' + U.mm(S.tankGap != null ? S.tankGap : 20) + ' mm is kept to cast it.' + ((g.fit.near.length > 1) ? ' ' + (g.fit.near.length - 1) + ' more block' + (g.fit.near.length > 2 ? 's' : '') + ' too.' : ''), { table: g.id, team: true });
       }
     }
+    // 6.14.1: a thing that stands past the walls round the roof it is on (a plan made before, or a thing left there):
+    // named with the wall and the mm, and red on the view. A thing stands inside the inside face of the parapet, a room
+    // up to the walls below. (Before: only past the outer face by 30, "goes over the edge".)
+    res.past = [];
     for (const w of W.list) {
       // a balcony or a chajja hangs outside the wall of its building on purpose
       if (!w.parent || w.shape === 'zone' || w.b.att) continue;
       const P = W.by.get(w.parent);
       if (P.shape === 'round' || P.shape === 'tree' || P.shape === 'tower') continue;
-      if (!G.inside(w.poly, P.poly, 30)) add('warn', 'The ' + w.label.toLowerCase() + ' goes over the edge of the ' + P.label.toLowerCase() + '.', { block: w.id });
+      const bad = RP.plan.misfit(W, w);
+      if (!bad || !bad.wall) continue;
+      res.past.push(w.id);
+      const nm = RP.plan.theName(w.label), on = RP.plan.theName(P.label);
+      add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' stands ' + (bad.i != null ? U.mm(bad.by) + ' mm past wall ' + (bad.i + 1) + ' of ' + on : 'past the edge of ' + on) + '. Move it inside.', { block: w.id, past: 1 });
     }
     // 6.5: two solid things in the same space (a plan from before, a typed distance): named, and red on the view
-    res.clash = [];
+    res.clash = res.past.slice();
     for (const [a, b] of RP.plan.overlaps(W)) {
       res.clash.push(a.id, b.id);
       const an = RP.plan.theName(a.label);
@@ -294,6 +302,8 @@
       { key: 'around', ok: around, text: 'Neighbour and tree heights measured, not guessed' },
       { key: 'faces', ok: plan.site.faces != null, text: 'Direction the house faces set' },
       { key: 'fit', ok: res.count > 0 && res.ours.every((g) => g.fit.ok), text: 'Panels placed and they fit' },
+      // 6.14.1: nothing of ours past a wall of the roof it stands on, no two things in one place
+      { key: 'inside', ok: !W.ours.some((w) => { const bad = RP.plan.misfit(W, w); return bad && (bad.wall || bad.block); }), text: 'Everything on the roof stands inside it' },
     ];
   }
 

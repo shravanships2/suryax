@@ -27,6 +27,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-files-wor
 | `android/` | A small Android app showing `www/` with camera, file picker, sharing (`RoofNative.shareFile`; 6.2: `shareFiles` for several files, `openShared`). 6.2: `VideoMaker.java` (frames to MP4), `BackupFolder.java` (Documents/SuryaX), the permissions for the folder in the manifest. 6.4: `SoundTrack.java` (PCM to AAC, then the picture and the sound into one MP4). No libraries. Label under the icon: "SuryaX". Application id `in.stgreenenergy.roofplanner` (kept: a new id would install as a second app). |
 | `design/` | The ST Green logo files and the app icon's drawing (`app-icon.py`). |
 | `test/blocks.test.js`, `test/v4.test.js`, `test/ui/fingers.cjs` | Engine tests; old engine; finger tests by flow. |
+| `test/fit141.test.js` | 6.14.1: the fit check (`misfit`, `settle`), the chajja cut, the duct's sheet at a wall, a mumty inside its parapet, the civil block. The finger flow `build6141` is in `fingers.cjs`. |
+| `docs/fixes-plan-proposal.md`, `docs/flow-pdf-proposal.md`, `docs/critic-proposal.md`, `docs/build-notes.md` | 15 and 16 Dec 2026: the fifth, sixth and seventh paper (his test of 6.14.0 traced; the flow, the PDF and the approval; the app walked through as a critic, samples and guides) and the build notes of the versions 6.14.1 to 6.17.0. 6.14.1 is built; the rest waits for his word, version by version. |
 
 ## 9. Words to use on the screen
 
@@ -166,3 +168,14 @@ of structure materials (hot dip galvanised, ZAM, aluminium). For information."; 
 meet**, **One piece**, **Lapped over a frame**, **Spliced, end to end**, **Delete this table**, "Purlin line 5,950, 725
 past each end frame." Not "kW set", "3 kW table" for a table (the system keeps kW), not Draft or Ready, not "Sets" for a
 type's tables.
+
+**6.14.1** (things stay on the roof): in a pad, in red: "At most 975: wall 2", "At least 1,200: the tank on it", "Does
+not fit turned 45°: wall 3"; on a label while a finger drags: "stops at wall 3", "Stops at wall 2", "45° does not fit:
+wall 3"; a card's head in red: "425 mm past wall 2 of the house", "In the place of the mumty", with the button **Move
+inside**; the checks: "The AC stands 425 mm past wall 2 of the house. Move it inside."; the Check list: **Everything on
+the roof stands inside it**; Copy with no room: "No free place on House for a copy of the duct."; a tank made larger
+by its Litres where it has no room: "A tank of 2000 litres does not fit here: wall 2. Move the tank first."; a mumty with a
+parapet: **Inside length**, **Inside width**, **Walls, length**, **Walls, width** ("From the tape, outside the walls. The
+roof inside the parapet is worked out: 300 less."); a wall mark is its number alone (1, 2, 3), never the word on the
+view. In a title or a sentence a name is in small letters but **AC** and the **L** of litres stay ("Length of the AC").
+Not "goes over the edge", not "in the room of" on the screen, not "theirs" for a thing of ours.

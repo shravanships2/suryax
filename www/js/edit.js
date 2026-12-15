@@ -30,6 +30,8 @@
   E.corner = () => corner;
 
   E.init = function (el) {
+    // 6.14.1: the wall numbers show while a sheet is open over the view: drawn again when one opens or closes
+    RP.ui.onStack = () => setTimeout(() => { if (view && A.state.plan && !drag) place(); }, 0);
     view = el;
     layer = document.getElementById('overlay');
     el.addEventListener('pointerdown', down, { passive: false });
@@ -211,6 +213,8 @@
     for (const b of W.list) {
       if (skip.includes(b.id) || (b.shape !== 'prism' && b.shape !== 'sheet') || b.k.item && b.kind !== 'heater' && b.shape !== 'sheet') continue;
       if (b.id !== w.parent && b.area < w.area * 1.05) continue;
+      // 6.14.1: a thing of ours is not slid onto a neighbour's roof, nor theirs onto ours (the AC became "theirs")
+      if (!!b.own !== !!w.own) continue;
       if (!G.inPoly(b.poly, c[0], c[1])) continue;
       if (!best || b.top > best.top) best = b;
     }
@@ -248,7 +252,7 @@
       drag = { type: 'block', w, ids, keys, z: w.base, gz: at[2], grab: [at[0], at[1]], off: [at[0] - w.c[0], at[1] - w.c[1]], dx: 0, dy: 0, parent: w.parent, rooted: !w.parent && (w.k.group === 'around' || w.kind === 'house' || w.kind === 'neighbour') };
       // 6.5: the last place it could stand during this slide (none when it starts in another's space: an
       // old plan, a typed distance; then it moves freely until it is clear)
-      if ((!PL.soft(w) || PL.walled(w)) && !PL.clash(res.W, w.poly, w.parent, ids, { room: !!w.k.room, wallsOnly: PL.soft(w) })) drag.ok = { dx: 0, dy: 0, on: w.parent };
+      if ((!PL.soft(w) || PL.walled(w)) && !PL.clash(res.W, PL.wallsOf(w), w.parent, ids, { room: !!w.k.room, wallsOnly: PL.soft(w) })) drag.ok = { dx: 0, dy: 0, on: w.parent };
     } else {
       const g = res.tables.find((x) => x.id === hit.id);
       if (!g) { f.role = 'cam'; return; }
@@ -275,7 +279,8 @@
         // in its roof; a building stays on the ground)
         const w = drag.w;
         if (!drag.rooted && w.shape !== 'hole' && w.shape !== 'zone') {
-          const holds = (B) => B && (B.shape === 'prism' || B.shape === 'sheet') && !(B.k.item && B.shape !== 'sheet' && B.kind !== 'heater') && (B.id === w.parent || B.area >= w.area * 1.05) && !drag.ids.includes(B.id);
+          // 6.14.1: only a surface of the same owner holds it (our AC, slid far, stood on a neighbour's roof as theirs)
+          const holds = (B) => B && !!B.own === !!w.own && (B.shape === 'prism' || B.shape === 'sheet') && !(B.k.item && B.shape !== 'sheet' && B.kind !== 'heater') && (B.id === w.parent || B.area >= w.area * 1.05) && !drag.ids.includes(B.id);
           const cur = on ? W.by.get(on).top : 0;
           // up onto something taller: by pointing at its top
           const hit = SC.pick(f.x, f.y, { skip: (u) => u.kind === 'table' || drag.ids.includes(u.id) });
@@ -338,7 +343,7 @@
           const room = !!w.k.room, wallsOnly = PL.soft(w);
           // 6.14: a tank's air vent pipe moves with it: it may not go into a wall or into a thing either
           const pipe = PL.pipeOf(w), pipePoly = pipe ? G.circle(pipe.c[0], pipe.c[1], pipe.d / 2, 12) : null;
-          const test = (ddx, ddy, onId) => PL.clash(W, w.poly.map((v) => [v[0] + ddx, v[1] + ddy]), onId, drag.ids, { room, wallsOnly }) || (pipePoly && onId === w.parent ? PL.clash(W, pipePoly.map((v) => [v[0] + ddx, v[1] + ddy]), onId, drag.ids, {}) : null);
+          const test = (ddx, ddy, onId) => PL.clash(W, PL.wallsOf(w).map((v) => [v[0] + ddx, v[1] + ddy]), onId, drag.ids, { room, wallsOnly }) || (pipePoly && onId === w.parent ? PL.clash(W, pipePoly.map((v) => [v[0] + ddx, v[1] + ddy]), onId, drag.ids, {}) : null);
           let hc = test(dx, dy, on);
           if (hc && upAt && on && on !== (drag.ok && drag.ok.on)) {
             const T0 = W.by.get(on);
@@ -359,6 +364,14 @@
               dx = L.dx; dy = L.dy; on = L.on;
               if (drag.offWas) drag.off = drag.offWas;
               drag.offWas = null; drag.on0 = on;
+            }
+            else if (hc.wall && on === w.parent) {
+              // 6.14.1: it started past a wall (a plan made before): it moves only toward where it fits
+              const lim = room ? hc.wall.poly : hc.wall.inner;
+              const by = (ddx, ddy) => { const r = PL.pastWall(lim, PL.wallsOf(w).map((v) => [v[0] + ddx, v[1] + ddy])); return r ? r.by : 0; };
+              if (drag.out == null) drag.out = { by: by(0, 0), dx: 0, dy: 0 };
+              const now = by(dx, dy);
+              if (now > drag.out.by + 1) { dx = drag.out.dx; dy = drag.out.dy; } else drag.out = { by: now, dx, dy };
             }
             if (L) stop = hc.block || null;
           } else { drag.ok = { dx, dy, on }; drag.offWas = null; }
@@ -381,7 +394,7 @@
         } else {
           const ref = P2 ? P2.inner : W.house && W.house.id !== w.id ? W.house.poly : null;
           const ds = ref ? PL.distsFrom(pts, ref, !!P2) : [];
-          drag.tag = [(P2 ? 'On the ' + P2.label.toLowerCase() : 'On the ground')].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + (P2 ? ' from wall ' : ' gap to wall ') + (d.i + 1)));
+          drag.tag = [(P2 ? 'On the ' + RP.plan.low(P2.label) : 'On the ground')].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + (P2 ? ' from wall ' : ' gap to wall ') + (d.i + 1)));
         }
         if (stop) drag.tag.push('Against ' + PL.theName(stop.label));
         drag.at = [w.c[0] + dx, w.c[1] + dy, base + w.h];
@@ -762,8 +775,16 @@
     // 6.14 (Bharat, 11 Dec: "put small marks on walls so that we know which wall is which"): the numbers of the walls,
     // the same as in From wall, the Roof edge and the PDF: on a building that is picked, or on the walls of the roof a
     // picked thing stands on
+    // 6.14.1 (Bharat, 15 Dec: "only show 1 2 on the settings where ti's needed"): a round number without the word, and
+    // only where it is needed: on the two walls the card of a picked thing names (From wall a, From wall b), and on
+    // every wall of the building while a sheet is open over the view (Roof edge, Parapet, Chajja, Door, a side to pick,
+    // the pad of a size). A building merely picked shows none.
     const W = st.res.W, host = w.k.room && w.shape === 'prism' ? w : w.parent ? W.by.get(w.parent) : null;
-    if (host && host.shape === 'prism' && host.k.room && !onWall) wallNumbers(host, host === w ? cs : null);
+    if (host && host.shape === 'prism' && host.k.room && !onWall) {
+      const open = RP.ui.sheetOpen && RP.ui.sheetOpen();
+      const only = open ? null : host !== w ? PL.wallDists(W, w).map((d) => d.i) : [];
+      if (!only || only.length) wallNumbers(host, host === w ? cs : null, only);
+    }
     // 6.14 (Bharat, 11 Dec: "lock the house after it's made coz its getting mistapped easily"): the house, locked in
     // place, has no dots and no arrow on it: a finger near its walls moves the view. Its sizes are typed in its card
     // (or set by Edit corners), never stretched by a stray finger
@@ -802,7 +823,7 @@
 
   /* the number of each wall of the building P, on its top at the middle of the wall, a little in from the edge so the
      dots of a picked block stay clear; only where it is on the screen */
-  function wallNumbers(P, cs) {
+  function wallNumbers(P, cs, only) {
     const poly = P.inner || P.poly, n = poly.length, E = P.par ? P.par.edges : null;
     const c0 = cs || scr(P.c[0], P.c[1], P.top);
     if (!c0) return;
@@ -812,12 +833,14 @@
     for (const v of poly) { const q = scr(v[0], v[1], P.top); if (q) span = Math.max(span, Math.hypot(q[0] - c0[0], q[1] - c0[1])); }
     if (span < 90) return;
     for (let i = 0; i < n; i++) {
+      if (only && !only.includes(i)) continue;
       const e = G.edge(poly, i), m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
       const s = scr(m[0], m[1], P.top + ((E && E[i % E.length] && E[i % E.length].h) || 0) + 40);
       // clear of the buttons on the view: the compass and the time at the top, the round buttons down the right
       if (!s || s[0] < 34 || s[1] < 70 || s[0] > vw - 84 || s[1] > vh - 30) continue;
       const v = [c0[0] - s[0], c0[1] - s[1]], l = Math.hypot(v[0], v[1]) || 1, k = Math.min(20, l * 0.3);
-      const nd = label([s[0] + (v[0] / l) * k, s[1] + (v[1] / l) * k], 'Wall ' + (i + 1), 'wn');
+      const nd = label([s[0] + (v[0] / l) * k, s[1] + (v[1] / l) * k], String(i + 1), 'wn');
+      nd.setAttribute('aria-label', 'Wall ' + (i + 1));
       nd.dataset.wall = String(i);
     }
   }
@@ -898,6 +921,10 @@
     const e = i >= 0 ? G.edge(w.poly, i) : null;
     const tg = siblingsTargets(w);
     let last = null;
+    // 6.14.1: a wall or a size stops where the thing would no longer fit (the walls round the roof, another thing, what
+    // stands on it); one that does not fit as it is (a plan made before) moves freely
+    const fit0 = !PL.misfit(A.state.res.W, w);
+    let lastD = 0, lastR = w.b.d || 0;
     drag = { type: 'stretch', handle: true, at: null, tag: null, commit: () => {
       if (!last) { A.rebuild(); A.redraw(); return; }
       A.change((p) => {
@@ -918,11 +945,12 @@
       const k = SC.pxPerMm(q[0], q[1], z), thr = Math.min(600, 10 / Math.max(1e-4, k)), step = gridStep(k);
       if (i < 0) {
         const r = Math.hypot(q[0] - w.c[0], q[1] - w.c[1]);
-        const d = Math.max(100, Math.round((2 * r) / step) * step);
+        let d = Math.max(100, Math.round((2 * r) / step) * step), stop = null;
+        if (fit0) { const rr = PL.settle(lastR, d, (dd) => { const Lq = liveBlock(w, (b) => { b.d = dd; }); return PL.misfit(Lq.W, Lq.w2); }, 10, 2); if (rr.why) { d = rr.x; stop = rr.why; } }
         const L = liveBlock(w, (b) => { b.d = d; });
         SC.rebuildBlock(L.w2);
-        last = { d };
-        drag.at = [w.c[0], w.c[1], z]; drag.tag = ['Size ' + U.mm(d)];
+        last = { d }; lastR = d;
+        drag.at = [w.c[0], w.c[1], z]; drag.tag = [stop ? 'Size ' + U.mm(d) + ' · stops at ' + PL.misfitText(stop, { short: true }) : 'Size ' + U.mm(d)];
         place();
         return;
       }
@@ -936,16 +964,21 @@
         if (Math.abs(dist) < thr) { d += dist; snapped = true; break; }
       }
       if (!snapped) d = Math.round(d / step) * step;
+      let stop = null;
+      if (fit0 && d !== lastD) {
+        const rr = PL.settle(lastD, d, (dd) => { const qq = PL.stretchPts(w.b.pts, i, dd); if (Math.abs(G.area(qq)) < 1e4 || G.selfCrosses(qq)) return null; const Lq = liveBlock(w, (b) => { b.pts = qq; }); return PL.misfit(Lq.W, Lq.w2); }, 8);
+        if (rr.why) { d = rr.x; stop = rr.why; }
+      }
       const pts = PL.stretchPts(w.b.pts, i, d);
       // never thinner than 100 mm or turned inside out
       if (Math.abs(G.area(pts)) < 1e4 || G.selfCrosses(pts) || G.area(G.ccw(w.b.pts)) * G.area(PL.stretchPts(w.b.pts, i, d)) < 0) return;
       const ne = G.edge(G.ccw(pts), (i + 1) % pts.length);
       const L = liveBlock(w, (b) => { b.pts = pts; });
       SC.rebuildBlock(L.w2);
-      last = { pts };
+      last = { pts }; lastD = d;
       const m = [(e.a[0] + e.b[0]) / 2 + e.n[0] * d, (e.a[1] + e.b[1]) / 2 + e.n[1] * d];
       drag.at = [m[0], m[1], z];
-      drag.tag = [(d >= 0 ? '+' : '') + U.mm(d) + ' · ' + U.mm(ne.len) + ' across'];
+      drag.tag = [(d >= 0 ? '+' : '') + U.mm(d) + ' · ' + U.mm(ne.len) + ' across' + (stop ? ' · stops at ' + PL.misfitText(stop, { short: true }) : '')];
       if (snapped) buzz(5);
       place();
     } };
@@ -965,7 +998,7 @@
         f.x = p[0] - off[0]; f.y = p[1] - off[1];
         dragMove(f);
       },
-      tap: () => toast('Drag this handle to move the ' + w.label.toLowerCase() + '.'),
+      tap: () => toast('Drag this handle to move the ' + RP.plan.low(w.label) + '.'),
     };
   }
   /* a balcony or a chajja: the arrow sets its height on the wall; a balcony's floor clicks to the floors */
@@ -1065,6 +1098,7 @@
     const base = G.angDeg(G.edge(w.poly, 0).d);
     const snaps = angleSnaps(P);
     let last = 0;
+    const fit0 = !PL.misfit(A.state.res.W, w);
     drag = { type: 'turn', handle: true, commit: () => {
       if (!last) { A.rebuild(); A.redraw(); return; }
       A.change((p) => PL.turnBy(p, ids, c, (last * Math.PI) / 180));
@@ -1077,6 +1111,13 @@
       let snapped = false;
       for (const s of snaps) { const want = G.norm180(s - base); if (Math.abs(G.norm180(d - want)) < 4) { d = want; snapped = true; break; } }
       if (!snapped) d = Math.round(d);
+      // 6.14.1: an angle at which it would no longer fit is not taken: it stays at the last one that fits
+      if (fit0 && d !== last) {
+        const p2 = PL.clone(A.state.plan);
+        PL.turnBy(p2, ids, c, (d * Math.PI) / 180);
+        const W2 = PL.world(p2, A.S), bad = PL.misfit(W2, W2.by.get(w.id));
+        if (bad) { drag.at = [c[0], c[1], z]; drag.tag = ['Turned ' + (last > 0 ? '+' : '') + Math.round(last) + '° · ' + Math.round(d) + '° does not fit: ' + PL.misfitText(bad, { short: true })]; place(); return; }
+      }
       if (snapped && d !== last) buzz(6);
       last = d;
       SC.shift(keys, 0, 0, 0, (d * Math.PI) / 180, c);
@@ -1121,6 +1162,7 @@
     const P = w.parent ? A.block(w.parent) : null;
     const axis = P ? G.edge(P.inner, 0).d : [1, 0];
     let last = null;
+    const fit0 = !PL.misfit(A.state.res.W, w);
     corner = i;
     drag = { type: 'corner', handle: true, commit: () => {
       if (!last) { A.redraw(); return; }
@@ -1152,6 +1194,9 @@
         pts[i] = [Math.round(x), Math.round(y)];
         if (G.selfCrosses(pts) || Math.abs(G.area(pts)) < 1e4) return;
         const Lb = liveBlock(w, (b) => { b.pts = pts; });
+        // 6.14.1: a corner is not taken where the thing would no longer fit
+        const bad = fit0 ? PL.misfit(Lb.W, Lb.w2) : null;
+        if (bad) { drag.tag = ['Stops at ' + PL.misfitText(bad, { short: true })]; place(); return; }
         SC.rebuildBlock(Lb.w2);
         last = pts;
         drag.at = [x, y, z];
@@ -1168,7 +1213,7 @@
       b.pts = pts;
       if (b.m) { const m = {}; for (const k of Object.keys(b.m)) { const mm = /^e(\d+)$/.exec(k); if (!mm) m[k] = b.m[k]; else { const j = +mm[1]; if (j < i) m[k] = 1; else if (j > i) m['e' + (j + 1)] = 1; } } b.m = m; }
       // the two halves of the wall keep its parapet and its chajja
-      for (const arr of [b.par && b.par.hs, b.par && b.par.ts, b.par && b.par.ks, b.ch && b.ch.es]) if (Array.isArray(arr) && arr.length === n) arr.splice(i + 1, 0, arr[i]);
+      for (const arr of [b.par && b.par.hs, b.par && b.par.ts, b.par && b.par.ks, b.ch && b.ch.es, b.ch && b.ch.pe]) if (Array.isArray(arr) && arr.length === n) arr.splice(i + 1, 0, arr[i]);
       // 6.11: a section of the roof edge on a wall after the new corner counts one wall on; on the wall split, it stays
       // on the first half (its distance from the corner is kept)
       if (b.par && Array.isArray(b.par.secs)) for (const x of b.par.secs) if (x.i > i) x.i += 1;
@@ -1183,7 +1228,7 @@
       const pts = G.ccw(b.pts), n0 = pts.length;
       pts.splice(i, 1);
       b.pts = pts;
-      for (const arr of [b.par && b.par.hs, b.par && b.par.ts, b.par && b.par.ks, b.ch && b.ch.es]) if (Array.isArray(arr) && arr.length === n0) arr.splice(i, 1);
+      for (const arr of [b.par && b.par.hs, b.par && b.par.ts, b.par && b.par.ks, b.ch && b.ch.es, b.ch && b.ch.pe]) if (Array.isArray(arr) && arr.length === n0) arr.splice(i, 1);
       // 6.11: the sections of the two walls that meet at the removed corner go; the others keep their wall
       if (b.par && Array.isArray(b.par.secs)) { b.par.secs = b.par.secs.filter((x) => x.i !== i && x.i !== (i + n0 - 1) % n0).map((x) => Object.assign({}, x, { i: x.i > i ? x.i - 1 : x.i })); if (!b.par.secs.length) delete b.par.secs; }
       if (b.m) b.m = Object.fromEntries(Object.entries(b.m).filter(([k]) => !/^e\d+$/.test(k)));
@@ -1192,7 +1237,9 @@
   };
   function typeEdge(w, i) {
     const e = G.edge(G.ccw(w.b.pts), i);
-    RP.ui.pad({ title: 'Wall ' + (i + 1) + ' of the ' + w.label.toLowerCase(), sub: (w.ins ? 'From the tape, inside the parapet.' : 'From the tape.') + ' The wall at its end moves to match.', value: Math.round(e.len), min: 50, max: 300000, onDone: (v, how) => {
+    RP.ui.pad({ title: 'Wall ' + (i + 1) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'From the tape, inside the parapet.' : 'From the tape.') + ' The wall at its end moves to match.', value: Math.round(e.len), min: 50, max: 300000,
+      check: RP.build.fitCheck(w, Math.round(e.len), (b, p, v) => { const old = b.pts.map((q) => q.slice()); b.pts = PL.edgeLenPts(b.pts, i, v); if (w.k.room) PL.followWalls(p, b.id, old); }),
+      onDone: (v, how) => {
       A.change((p) => {
         const b = p.blocks.find((x) => x.id === w.id), old = b.pts.map((q) => q.slice());
         b.pts = PL.edgeLenPts(b.pts, i, v);

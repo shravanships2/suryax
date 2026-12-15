@@ -271,3 +271,50 @@ chosen, else App settings' make for the kWp, `EQ.pick` with DC to AC up to 1.25)
   one); `bom` counts the pieces and the M8 bolts of each joint as before.
 - **`TY.checks`**: the numbers not yet checked against the supplier's drawing (`unconfirmed`) are a warning, no longer a
   stop. `TY.setText`: "Tables of 6, 8, 10 panels · 4-panel on trial".
+
+### 6.14.1: things stay on the roof, a mumty inside its parapet, the chajja and the sheet stop (`plan.js`, `report.js`)
+
+- **`PL.wallsOf(w)`**: the walls of a building, `w.body || w.poly` (under a parapet on the chajja edge the walls stand
+  in from the top's outline). `bodyOf(w)` is a tree's trunk, else `wallsOf(w)`: what a block takes of the surface it
+  stands on. `doorOf`, the kit's and the site-cut checks and the scene use the walls.
+- **`PL.clash(W, poly, on, skip, o)`**: as 6.5 (a thing inside `P.inner`, a room up to `P.poly`; 5 mm into a wall and 10
+  into a thing are touching). New: **`o.clear`**, a list of `{ poly, w }` it must keep clear of whatever they are,
+  tested before `o.wallsOnly` (a copy of a duct and its original: a duct takes no room from other things).
+- **`PL.misfit(W, w)`**: what is wrong with where a block stands in this world: `null`, `{ wall: P, i, by }` (past wall
+  `i` of the roof it stands on by `by` mm, from **`PL.pastWall(limit, poly)`**), `{ block: B }` (in the place of another
+  solid thing), `{ kid: K }` (a thing that stands on it is no longer inside it). Not asked of a virtual thing or of one
+  fixed to a wall. **`PL.misfitText(bad, { short })`**: "3,025 past wall 2", short "wall 2", "the mumty", "the tank on
+  it". **`PL.kidsOf(W, w)`**: everything that stands on `w`, at every level.
+- **`PL.settle(good, want, bad, steps, per)`**: `good` fits, `want` is asked, `bad(x)` gives the misfit at `x`: halves
+  14 times and gives `{ x, why }`, `x` the whole number where the thing touches (never past `good`), `why` null when
+  `want` itself fits; `per` is how much of the value moves an edge by one mm (2 for a diameter, which grows on both
+  sides). The sample: the AC's length at most 975 (wall 2), the duct stretched north stops after 1,650
+  (its side at the inside face of wall 3), the mumty turned 45° is 486 past wall 3.
+- **The roof inside the parapet, stage 2**: `INSIDE1` (house, floor, part: 6.14.0), `INSIDE` (with mumty and room),
+  **`PL.insideOf(plan, kind)`** (a mumty or a room only when `plan.inside === 2`). `toInside(p, s)`: a plan never taken
+  in takes all five kinds, a 6.14.0 plan (`inside: true`) only its mumties and rooms; then `p.inside = 2`. `newPlan`
+  starts with 2. `world()` asks `insideOf`: `w.ins`, `w.inner` (as typed), `w.poly` (the outer face), and with
+  `b.ch.pe` `w.body` (the walls, the projection in from `w.poly`) and `w.pe`.
+- **A block fixed to a wall of a building with `body`** (a gate, a balcony, a chajja block): `world()` seats its
+  `w.poly` on the wall (`wallPts(P.body, ...)`); its stored `b.pts` stay on the typed outline, and `followWalls` keeps
+  its distance from that line.
+- **`chajjas(w, W)`**: takes the world. `piecesOf(i, a, e, L)` cuts a wall's strip by every other building within it
+  that is as high as the chajja's underside (the overlap found with `G.clipConvex`): a piece as deep as the gap where
+  the gap is `CH_GAP` (50) or more, no piece shorter than `CH_MIN` (600); `whole[i]` says the chajja of wall `i` runs
+  whole to its far corner, and only then is that corner filled for the next wall. `w.chCut = [{ i, by, none }]`. The
+  strips under a parapet on the chajja edge (`edge: true`) are not cut.
+- **`dshadeOf(w, W)`**: the sheet over a duct is clipped to `P.inner` when its low side is lower than the top of the
+  parapet plus `DWALL` (50), else to `P.poly`; it gives `{ S, poly, full, cut, e, D, minH, raised, drop }`, the virtual
+  thing carries `plane: { e, D }` (the plane of the whole sheet) and `cut`, and `sheetOf` reads the plane, so a cut
+  sheet keeps its slope and heights.
+- **`SETTINGS.structure.civil`** is `{ l: 250, w: 250, h: 140 }` (his word of 16 Dec). App settings version 13 moves a
+  saved block of exactly 240 × 200 × 130; another typed size stays; a plan keeps its own.
+- **`PL.low(label)`**: a label inside a title or a sentence ("AC" and the L of litres stay in capitals); `theName` uses it.
+- **`report.js`**: `issues` asks `misfit` of every block of ours in place of the old "goes over the edge" (which
+  measured to the outer face plus 30): "The AC stands 425 mm past wall 2 of the house. Move it inside." with
+  `ref: { block, past: 1 }`; `res.past`, and `res.clash` starts from it. `checks` has a sixth line, key `inside`,
+  "Everything on the roof stands inside it".
+- **Tests**: `test/fit141.test.js` (7): the sample fits everywhere; a typed size, a stretch and a turn stopped with the
+  wall and the mm; a plan made before says what stands past a wall; the chajja cut at a building against the wall; the
+  sheet over a duct at a wall; a mumty and a room inside their parapet, on the chajja edge, and a 6.14.0 plan taken in
+  with nothing moved; the civil block of a new plan. The blocks of a sample plan are looked up by kind (`traps.md`).
