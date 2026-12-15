@@ -2,7 +2,8 @@
 
 16 Dec 2026. Written on his word: "proper version notes to build and their solution so you can code it quickly and
 accurately". **Nothing here is built.** Each version starts only on his "build the app". The reasons and the trials
-are in the papers: `docs/fixes-plan-proposal.md` (fifth, 15 Dec) and `docs/flow-pdf-proposal.md` (sixth, 16 Dec).
+are in the papers: `docs/fixes-plan-proposal.md` (fifth, 15 Dec), `docs/flow-pdf-proposal.md` (sixth, 16 Dec) and
+`docs/critic-proposal.md` (seventh, 16 Dec, 01:42: it changes sections 2, 4 and 6 here and adds 4a).
 A number marked (C) is Claude's and is listed in `docs/handover/open-3.md`.
 Kept in the STG project as `claude/suryax-build-notes.md`.
 
@@ -79,6 +80,11 @@ pictures show the hat.
 where each number comes from (sixth paper, 2.3). Column distances and a blank type (3.8). App settings in five
 groups (3.9). The terms. The 4-panel table offered, also in ZAM. Galvalume without the note.
 
+**Added on 16 Dec, 01:42 (the seventh paper).** Sizes first on every card and Add kept beside Done (P7); "Add" for
+"Add a block", "Hold a thing to move it" (P11); the samples S1 to S8 as plans of `engine/examples.js`, each with a card
+that says its question, its answer and where to look (the numbers worked out by the engine when the sample is made,
+and tested); the guides H1 to H6 in `guide.js`.
+
 **Data**
 
 | What | Change |
@@ -150,9 +156,22 @@ The emulator logs its frame time before and after.
 
 **Done when.** Board 4 of the sixth paper is what the phone shows, and turning the view on his phone is smooth.
 
-## 4. 6.15.1 The guided plan
+## 4. 6.15.1 The quiet guide
 
-**Scope.** G1 to G8 of the sixth paper, 3.3. No change to the plan's data.
+**Changed on 16 Dec, 01:42** ("that ui that this is done and what is don'e will be there always?? that kinda
+annoying"; the seventh paper, 3): **nothing about done and missing stays on the working screen.** The Next line and the
+six segments below are shown only in **Guide mode** (App settings, This phone; off by default). By default: **Before you
+share** (the Share tab opens with the plan's state in one card and the list a tap away; nothing blocked), **"Draft: N
+numbers not measured"** under the title of the PDF's page 1 and in the message until they are typed, a count on the
+Share tab's icon. Added: the facing by a chip stays to measure (measured: degrees typed, the picture from above, the
+sun; the line "Approximate is fine" goes from New plan); "Nothing taller around" as an answer, the units and the shade
+line marked "Nothing round the house yet" in gold until a neighbour is added or that is said; a landed number grey with
+"not measured" until typed; Add, Neighbour asks the side (wall 1 to 4, or apart) and the floors; usual sizes as chips
+(a tank by its litres, an AC, a water heater); Share in three groups (Send, This plan, Other); from Solar, Structure a
+row Structure types that opens the type's page to read.
+
+**Scope.** G3 to G8 of the sixth paper, 3.3, and the above. No change to the plan's data but `site.facesHow` (chip,
+typed, picture, sun) and `site.open` (nothing taller around).
 
 | Part | Where | How |
 |---|---|---|
@@ -169,6 +188,21 @@ The emulator logs its frame time before and after.
 each number; the order of To measure; the unusual-number prompt; the tags.
 
 **Done when.** A person who has not used the app makes a plan of a usual house by following the Next line alone.
+
+## 4a. 6.15.2 The design page (test)
+
+**Scope** (16 Dec, 01:42: "making an web page too that customer can use and see their design make that page i will
+deploy on next.js for now for testing"; the seventh paper, 7). A folder `web/` in the repository for a Next.js project:
+a route `/d/[id]` (a client page, no server drawing) and the viewer's files in `public/`. The viewer is made from the
+app's own code by a script (`tools/web-bundle.mjs`: the engine, `scene.js`, `camera.js`, `views.js`, three.js, and a
+small page of its own: the 3D to turn and zoom, the day and time slider with Play, four numbers, the PDF, What
+happens next). To look only: no card, no tool. The plan: for the test a plan file copied into `web/data/` under an id
+nobody can guess; the page reads `/api/plan/[id]`, which gives the plan without the mobile number, the full address
+and the lead code. `noindex`. No key in the code. He deploys it.
+
+**Tests.** The bundle opens the sample plan in a phone-size Chrome and draws the same picture as the app (the
+document's picture test, on the page). **Done when.** He opens a link on his phone and sees a plan he made.
+Later: Approve on the page and "opened" (they need a store).
 
 ## 5. 6.16.0 The Sun tab and accuracy
 
@@ -196,8 +230,16 @@ Needs his data.
 
 ## 6. 6.16.1 The design PDF and the approval
 
-**Scope.** Customer design in 6 pages, site sheet in 5, full document (sixth paper, 4). Approve the design on the
-phone (5).
+**Changed on 16 Dec, 01:42** (the seventh paper, 4 to 6): the customer design is **8 pages**: the annual shade
+analysis stays (`yearPage`, as today) and the Project details table stays (`details`, as today) on the page before the
+approval, so the signature covers it. Pages on request by a tick in the Share sheet, kept on the plan (`plan.doc.add`):
+Roof dimensions, Structure layout plan, Electrical layout. Two copies of one version: **For approval** (the approval
+box empty, "For approval, version N") and **Signed**. Approval: On the phone, On paper, or Both offered (a setting);
+the version and the code shown large on the Share screen, to write on the paper form. Before a signature Share says
+what of Project details is empty and offers Fill now. The site sheet is made after the booking; "To the customer" and
+"To the team" in Share; the file's name says the kind and the version.
+
+**Scope.** Customer design, site sheet, full document (sixth paper, 4). Approve the design on the phone (5).
 
 **Data**
 

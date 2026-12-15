@@ -11,6 +11,16 @@ held. It was still public on 13 Dec, 18:20, on 15 Dec, 23:38 and on 16 Dec (told
 the billing is held, a push builds nothing: release by re-running the newest run once the billing is put right
 (`traps.md`).
 
+**16 Dec, 01:42: his points on the sixth paper, and his word to build** (the seventh paper,
+**`docs/critic-proposal.md`**; the trials in `docs/prototypes/critic/`). Noted: the annual shade analysis and the
+Project details table stay in the customer's PDF (8 pages), the Roof dimensions page by a tick; nothing about done and
+missing on the working screen (the quiet guide); the site sheet after the booking; a copy for approval and a signed
+copy, the paper form kept, the signing on the phone optional; **the design page for his Next.js, 6.15.2**; samples S1
+to S12 and guides H1 to H10. **6.14.1 is built on his word** ("then build the first version from the list"). After
+it: 6.14.2 (with the samples S1 to S8 and the guides H1 to H6), 6.15.0, 6.15.1 the quiet guide, 6.15.2 the design
+page, 6.16.0, 6.16.1, 6.17.0: `docs/build-notes.md`. It waits for his answers to the paper's section 10 (open points
+263 to 273).
+
 **16 Dec, 00:28: his answers to the fifth paper and five new asks** (noted and proposed, not built: "don't code
 yet"). The sixth paper, **`docs/flow-pdf-proposal.md`** (boards 1 to 4 in `docs/flow-pdf/`, the trials in
 `docs/prototypes/flow-pdf/`), and **`docs/build-notes.md`**: for each version its scope, data, functions, numbers,

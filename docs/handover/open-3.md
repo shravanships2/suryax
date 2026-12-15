@@ -146,3 +146,38 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
 262. The versions of 16 Dec: 6.14.1, 6.14.2, 6.15.0, 6.15.1 (the guided plan), 6.16.0, 6.16.1 (the design PDF and the
     approval), 6.17.0. They replace those of 15 Dec (238). Whether 6.15.1 comes before 6.16.0 is his (question 7).
     `docs/build-notes.md` holds each; a number marked (C) there is Claude's.
+263. (16 Dec, 01:42; the seventh paper, `docs/critic-proposal.md`) His points change the sixth paper: the annual
+    shade analysis stays in the customer's PDF, the Project details table stays and is signed, the Roof dimensions
+    page comes by a tick (250 changed: 268); nothing about done and missing stays on the working screen (247 changed:
+    266).
+264. "then build the first version from the list" is read as his word to build 6.14.1 after the paper, without
+    waiting for his answer to it: 6.14.1 holds his faults of 15 Dec and what he has decided; the paper changes later
+    versions only.
+265. The walk through was made in a cloud Chrome at phone size: taps are counted, a time is not a phone's (the PDF's
+    12 pages took 15 s there). The whole sample site's 215 taps and 30 numbers are worked out from the measured cost
+    of a number (6 taps for four digits), not walked in full.
+266. The quiet guide: Before you share, "Draft: N numbers not measured" on page 1 and in the message, a count on the
+    Share tab, Guide mode off by default (the Next line and the six segments only there). "Draft" printed on a
+    customer's document is Claude's proposal: his to accept.
+267. P2: a facing set by a chip stays to measure; measured is degrees typed, the picture from above, or the sun. P3:
+    "Nothing taller around" as an answer asked once. P4: a landed number grey until typed. P5: a neighbour by its
+    side. P8: usual sizes as chips; which sizes is his. None built.
+268. The customer design is 8 pages. Pages on request by a tick in the Share sheet, kept on the plan: Roof
+    dimensions, Structure layout plan, Electrical layout; off unless ticked (question 3).
+269. Two documents: the site sheet is made after the booking from the approved version; both are kept in
+    Documents/SuryaX (every PDF is kept there when shared, since 6.2), the kind and the version in the file's name;
+    with Arka live, on the lead. "To the team" opens the phone's share sheet: opening a WhatsApp group from the app
+    is not tried.
+270. Signing: a copy for approval and a signed copy of one version. The paper site assessment form stays the
+    signature of the visit; the design's version and code are written on it (one row in the form's next print: his
+    form). The signing on the phone is optional (Approval: On the phone, On paper, Both offered). The phone's
+    location in the approval box needs the location permission. When a design is approved in his process, at the
+    first visit or with the booking, is asked (question 1); proposed: with the booking.
+271. The design page: a folder `web/` for a Next.js project, route `/d/[id]`, the viewer made from the app's own code,
+    to look only; for the test the plan file is copied into the web project by hand; the name and the city only, kept
+    out of search. Version 6.15.2. Which Next.js project he deploys to is not known. Approve on the page and
+    "opened" need a store: later.
+272. Samples S1 to S12 and guides H1 to H10 are a list: no number of a sample is given before the engine works it
+    out. S1 to S8 and H1 to H6 are put with 6.14.2; his to change (question 5).
+273. The versions of 16 Dec, 01:42: 6.14.1 (built on his word), 6.14.2, 6.15.0, 6.15.1 (the quiet guide), 6.15.2 (the
+    design page), 6.16.0, 6.16.1, 6.17.0. They replace those of 262.
