@@ -235,3 +235,29 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
 291. A wall number can lie under a handle of a small thing picked near that wall: on the sample the AC's move handle
     covers the 1 of wall 1 (the emulator's picture `35-ac-card` of build 135; the 2 of wall 2 shows). The marks are
     kept clear of the view's buttons, not of the handles. For 6.14.2, with the cards.
+
+**16 Dec, 14:45: his answers, and his word to build 6.14.2.**
+
+292. His "1. booking", "2. yes" and "3. ..." are read as the answers to the three questions of the message of 01:42 (when
+    a design is approved; the row on his form; a plan file copied by hand for the page's test), in that order. His two
+    questions at the end of 6.14.1 (wall numbers on a house merely picked, 280; a mumty on the strip of a chajja edge,
+    274) are not answered: both stay as built.
+293. A design is approved with the booking (270 settled). In 6.16.1 Approve the design is offered at the booking; the
+    first visit shares the copy for approval; the state Approved is set at the booking. The version and the code are
+    shown in Share and printed on the document, for the row of his form.
+294. The design page is automatic from its first version (271 changed). The store: Arka's database (now arka-test), a
+    table of design links (a code nobody can guess, the plan and its version, a copy of the design without the mobile
+    number, the full address and the lead code, when it was made and opened) with functions for SuryaX (make a link,
+    read its openings) and one for the page (a design by its code); made in the `ark` repository by Arka's rules, with
+    no other thread on Arka's code at the time. A plan needs its lead to get a link. The host: Netlify's free plan,
+    which allows business use (Vercel's free plan is for personal use only). The page: the folder `web/` of this
+    repository, a Next.js project (16.5.2); `netlify.toml` at the root sets `web` as the base; the app's GitHub build
+    ignores both. From 16 Dec a starter page is there: the setup check (the two values set, Arka's database answers),
+    never their values. His setup: a Netlify account, the repository imported, `SUPABASE_URL` and
+    `SUPABASE_PUBLISHABLE_KEY` in Netlify, the address (the free netlify.app one first; `design.stgreenenergy.in` later,
+    one CNAME record his developer adds), his word when Arka's code is free, and his choice for arka-test: on Supabase's
+    free plan a project pauses after a week without use and the links stop until it is resumed (a paid plan never
+    pauses).
+295. "yes now starting working on next version in the list" is read as yes to the proposal at the end of 6.14.1: 6.14.2
+    is the cards, structures and settings; the samples S1 to S8 and the guides H1 to H6 are 6.14.3 (272 changed). The
+    versions now: 6.14.2, 6.14.3, 6.15.0, 6.15.1, 6.15.2 (the design page, automatic), 6.16.0, 6.16.1, 6.17.0.

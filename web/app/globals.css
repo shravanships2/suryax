@@ -1,0 +1,28 @@
+/* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
+   Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
+   not for copying or redistribution without his written permission. */
+/* The look of the app (www/css/base.css): Inter, ST Green's green and gold. */
+@font-face{font-family:'Inter';font-weight:400;font-style:normal;font-display:swap;src:url(/fonts/Inter-Regular.ttf) format('truetype')}
+@font-face{font-family:'Inter';font-weight:600;font-style:normal;font-display:swap;src:url(/fonts/Inter-SemiBold.ttf) format('truetype')}
+:root{--bg:#F2F2F7;--card:#FFFFFF;--ink:#1C1C1E;--ink2:#6B6B70;--ink3:#9A9AA0;--sep:#E6E6EB;--tint:#2E7D32;--tintd:#1B5E20;--mint:#E7F3E8;--gold:#F9B233;--goldsoft:#FFF4DB;--goldink:#7A4B00;--ok:#1E7A34;--okbg:#E6F4E9;--late:#C4261D;--latebg:#FDECEB}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;font-size:15px;line-height:21px}
+.bar{background:linear-gradient(135deg,#1B5E20 0%,#2E7D32 60%,#388E3C 100%);color:#fff;padding:22px 20px 26px}
+.bar .logo{display:inline-block;background:#fff;border-radius:14px;padding:8px 12px}
+.bar .logo img{display:block;height:34px;width:auto}
+.bar h1{margin:16px 0 4px;font-size:22px;line-height:28px;font-weight:600}
+.bar p{margin:0;color:rgba(255,255,255,0.86);font-size:14px;line-height:20px}
+main{max-width:560px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:16px;padding:6px 16px;box-shadow:0 1px 2px rgba(0,0,0,0.04)}
+.card h2{margin:12px 0 4px;font-size:13px;line-height:18px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:0.04em}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--sep)}
+.card h2+.row{border-top:none}
+.row .m{flex:1;min-width:0}
+.row .m b{display:block;font-weight:600}
+.row .m span{display:block;color:var(--ink2);font-size:13px;line-height:18px}
+.pill{flex-shrink:0;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.no{background:var(--latebg);color:var(--late)}
+.pill.wait{background:var(--goldsoft);color:var(--goldink)}
+.note{color:var(--ink2);font-size:13px;line-height:18px;margin:14px 4px 0}

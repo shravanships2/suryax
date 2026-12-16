@@ -11,6 +11,21 @@ held. It was still public on 13 Dec, 18:20, on 15 Dec, 23:38 and on 16 Dec (told
 the billing is held, a push builds nothing: release by re-running the newest run once the billing is put right
 (`traps.md`).
 
+**16 Dec, 14:45: his answers, and his word to build 6.14.2.** A design is approved with the booking; one row "SuryaX
+design: version, code" in the next print of his form; the design page automatic from its first version, **6.15.2**;
+the samples and guides **6.14.3** (open points 292 to 295). **His setup for the design page** (sent him; 294):
+
+1. A Netlify account on the free plan (it allows business use).
+2. Import `shravanships2/suryax` from GitHub (`netlify.toml` sets the folder `web`, the command and Node 22).
+3. `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in Netlify's environment variables (the same values as the suryax
+   secrets), then deploy again.
+4. Open the site's address: the setup check shows three green pills.
+5. Later: `design.stgreenenergy.in`, one CNAME record his developer adds, then the domain added in Netlify.
+6. His word when no other thread is working on Arka's code (the table of design links and its functions).
+7. His choice for arka-test: on the free plan it pauses after a week without use, and the links stop until resumed.
+
+Waiting for: the address and the setup check green. Then 6.15.2 in its turn, or sooner on his word.
+
 **6.14.1 is built (16 Dec, build 135): his test.** `docs/build-notes.md` section 1 is cut to a line. On the Sample
 site (Home, Sample site) unless said:
 

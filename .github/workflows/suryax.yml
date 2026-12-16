@@ -6,7 +6,7 @@ name: SuryaX
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'design/**']
+    paths-ignore: ['**.md', 'docs/**', 'design/**', 'web/**', 'netlify.toml']   # web/: the design page, built by Netlify
   workflow_dispatch:
     inputs:
       only:

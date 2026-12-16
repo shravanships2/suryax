@@ -32,9 +32,7 @@ where each number comes from (sixth paper, 2.3). Column distances and a blank ty
 groups (3.9). The terms. The 4-panel table offered, also in ZAM. Galvalume without the note.
 
 **Added on 16 Dec, 01:42 (the seventh paper).** Sizes first on every card and Add kept beside Done (P7); "Add" for
-"Add a block", "Hold a thing to move it" (P11); the samples S1 to S8 as plans of `engine/examples.js`, each with a card
-that says its question, its answer and where to look (the numbers worked out by the engine when the sample is made,
-and tested); the guides H1 to H6 in `guide.js`.
+"Add a block", "Hold a thing to move it" (P11). The samples and guides of that day are 6.14.3 (16 Dec, 14:45).
 
 **From 6.14.1, to take along.**
 
@@ -94,6 +92,16 @@ score appear on no screen, no PDF mark and no message.
 **Done when.** From a type's page every part's sizes are read without a tap and changed with one. He finds nothing
 of the old words.
 
+## 2a. 6.14.3 Samples and guides
+
+**Scope** (16 Dec, 01:42: "great samples and guides list"; moved out of 6.14.2 on 14:45, open point 295). The samples
+S1 to S8 of the seventh paper as plans of `engine/examples.js`, each with a card that says its question, its answer and
+where to look (the numbers worked out by the engine when the sample is made, and tested); the guides H1 to H6 in
+`guide.js`. The list is in `docs/critic-proposal.md`, section 8.
+
+**Tests.** Each sample opens, its numbers are the engine's, its card's taps lead where they say. **Done when.** Each
+sample shows something a tape and a paper sketch cannot.
+
 ## 3. 6.15.0 The architect's look, the plant real
 
 **Scope.** Look A (sixth paper, 6): ours in colour and as made, the rest white with edge lines, a studio floor
@@ -152,20 +160,39 @@ each number; the order of To measure; the unusual-number prompt; the tags.
 
 **Done when.** A person who has not used the app makes a plan of a usual house by following the Next line alone.
 
-## 4a. 6.15.2 The design page (test)
+## 4a. 6.15.2 The design page, automatic
 
-**Scope** (16 Dec, 01:42: "making an web page too that customer can use and see their design make that page i will
-deploy on next.js for now for testing"; the seventh paper, 7). A folder `web/` in the repository for a Next.js project:
-a route `/d/[id]` (a client page, no server drawing) and the viewer's files in `public/`. The viewer is made from the
-app's own code by a script (`tools/web-bundle.mjs`: the engine, `scene.js`, `camera.js`, `views.js`, three.js, and a
-small page of its own: the 3D to turn and zoom, the day and time slider with Play, four numbers, the PDF, What
-happens next). To look only: no card, no tool. The plan: for the test a plan file copied into `web/data/` under an id
-nobody can guess; the page reads `/api/plan/[id]`, which gives the plan without the mobile number, the full address
-and the lead code. `noindex`. No key in the code. He deploys it.
+**Scope** (16 Dec, 01:42: "making an web page too that customer can use and see their design"; 14:45: "let's start
+with automatic webpage done just tell me the prerequistes for that ill set it up"; open point 294). Share, **Design
+link**: the app saves a copy of the design in Arka's database and puts the link in the WhatsApp message; the customer
+opens the 3D design (to turn and zoom, the day and time slider with Play, four numbers, What happens next), the name
+and the city only, kept out of search; Share shows when it was opened ("Opened 2 times, last today 6:40 pm"). To look
+only: no card, no tool. A plan needs its lead (Link to lead first). No network: the link is made when the phone is
+online again, as the sync.
 
-**Tests.** The bundle opens the sample plan in a phone-size Chrome and draws the same picture as the app (the
-document's picture test, on the page). **Done when.** He opens a link on his phone and sees a plan he made.
-Later: Approve on the page and "opened" (they need a store).
+**Already there (16 Dec).** `web/` (Next.js 16.5.2, the setup check at `/`), `netlify.toml` (base `web`, Node 22),
+the app's GitHub build ignoring both. His setup: open point 294.
+
+**Arka** (a request in the `ark` repository by Arka's rules, the solution first, no other thread on its code): a
+table `design_links` (`code` text, 10 characters nobody can guess; `plan_id`, `version`, `design` jsonb, `made_by`,
+`made_at`, `opened` integer, `first_opened`, `last_opened`, `off` boolean); `design_link_make(plan_id, version,
+design)` for a person with `suryax.use` and the lead's access (returns the code; the same plan and version give the
+same code); `design_links_of(plan_id)` (the openings); `design_page(code)` for `anon` (the design and the company's
+lines, and counts one opening; nothing for an unknown or switched off code). Tested in Arka's `supabase/tests/run.mjs`,
+described in its `SCHEMA.md`.
+
+**The page.** `web/app/d/[code]/page.js`: the server reads `design_page` with the publishable key (title and preview
+for WhatsApp, no customer data in the preview); the viewer's files are made from the app's own code at build time
+(`tools/web-bundle.mjs`: the engine, `scene.js`, `camera.js`, `views.js`, three.js, a small page of its own), so the
+page draws what the app draws. `netlify.toml` builds also when `www/` changes.
+
+**SuryaX.** `share.js` (Design link in the tray, the openings), `arka.js` (`design_link_make`, `design_links_of`, the
+outbox when offline), the address of the page from the build (`DESIGN_PAGE_URL`, a repository variable, written into
+`config.js` as Arka's address is). The design sent: the plan without `site.mobile`, the full address, `lead`, `doc`.
+
+**Tests.** The fake Arka of the finger tests takes the three functions; the bundle opens the sample plan in a
+phone-size Chrome and draws the same picture as the app. **Done when.** He makes a link on his phone, opens it on
+another phone, and sees it counted as opened.
 
 ## 5. 6.16.0 The Sun tab and accuracy
 
@@ -192,6 +219,10 @@ the six-point count on the nine examples. The Sun tab's numbers.
 Needs his data.
 
 ## 6. 6.16.1 The design PDF and the approval
+
+**Changed on 16 Dec, 14:45**: a design is approved **with the booking** (open point 293): Approve the design is
+offered at the booking, the first visit shares the copy for approval. His paper form gets one row "SuryaX design:
+version, code": both are shown large in Share and printed on the document.
 
 **Changed on 16 Dec, 01:42** (the seventh paper, 4 to 6): the customer design is **8 pages**: the annual shade
 analysis stays (`yearPage`, as today) and the Project details table stays (`details`, as today) on the page before the
