@@ -178,8 +178,8 @@ pictures need it); Back from it goes to the login screen, never to the plans. Mo
 `&sheet=doc|details|guide|guide-tight|fits|sets|kit|panels|structure|panel|add|menu|homemenu|generation`
 (6.3.2: the plan's menu, Home's menu, Generation once the shade is counted),
 `&sheet=settings` (App settings; or `settings-company`, `settings-pdf`, `settings-panels`, `settings-structures`,
-`settings-inverters`, `settings-place`, `settings-build`, `settings-sun`, `settings-elec`, `settings-phone` for one part;
-`settings-equip`, the part of before 6.13.0, opens Structures), 6.13.0: `&sheet=structures`, `&sheet=type` (the default
+`settings-inverters`, `settings-place`, `settings-defaults`, `settings-sun`, `settings-elec`, `settings-phone` for one part;
+`settings-equip` opens Structure types, `settings-build` Defaults for new plans), 6.14.2: `&sheet=partslist` (the plan's parts list), 6.13.0: `&sheet=structures`, `&sheet=type` (the default
 type's page, `type-<id>` another), `&sheet=part-<part>` (column, rafter, purlin, side, rear), `&sheet=sx-<form>` (6.14:
 partsList, basics, plate, bolts) and `&sheet=sx-set-2x4` (a table's page; open 6 to 7 s after the start), `&steel=1`, `&draw=1`, `&shape=1`, `&score=1`,
 `&video=quick` (the phone app only: makes a short video of the plan at once and logs `ROOFAPP videocheck`;
