@@ -29,7 +29,7 @@
     t.appendChild(h('div', { class: 'row tiles' }, ours.map(tile)));
     t.appendChild(h('div', { class: 'tlbl', text: around.length || theirs.length ? 'Around' : 'Around: nothing yet' }));
     if (around.length || theirs.length) t.appendChild(h('div', { class: 'row tiles' }, around.map(tile), theirs.map(RP.solarui.theirTile)));
-    t.appendChild(h('p', { class: 'hint', html: '<b>Tap</b> a block to pick it. <b>Hold</b> a block to move it. <b>Add</b> puts a new block where you look.' }));
+    t.appendChild(h('p', { class: 'hint', html: '<b>Tap</b> a thing to pick it. <b>Hold</b> a thing to move it. <b>Add</b> puts a new thing where you look.' }));
   };
 
   /* ---------- adding ---------- */
@@ -41,7 +41,7 @@
   ];
   const LABEL = { nmumty: 'Neighbour with mumty', table: 'Our panels', theirs: 'Existing panels', gate2: 'Double gate', gate1: 'Single door gate' };
   B.addSheet = function () {
-    sheet({ title: 'Add a block', sub: 'Added at the centre of the view. Drag it onto any block.', content: (api) => GROUPS.map(([name, kinds]) => [
+    sheet({ title: 'Add', sub: 'Put where the middle of the view is. Hold it and slide it anywhere.', content: (api) => GROUPS.map(([name, kinds]) => [
       h('div', { class: 'lbl', text: name }),
       h('div', { class: 'chips' }, kinds.map((k) => h('button', { class: 'chip', data: { kind: k }, onclick: () => { api.close(); B.add(k); } }, ic((K[k] && K[k].icon) || (k === 'nmumty' ? 'house' : /^gate/.test(k) ? 'gate' : 'panel'), 16), LABEL[k] || K[k].label))),
     ]) });
@@ -275,11 +275,14 @@
     const st = A.state, b = w.b, k = w.k, W = st.res.W;
     if (st.mode === 'draw') { if (RP.draw.on()) { RP.draw.tray(t); return; } st.mode = null; }
     const host = b.att && w.parent ? W.by.get(w.parent) : null, wo = host && b.pts ? PL.wallOf(host.poly, b.pts) : null;
+    // 6.14.2 (fifth paper, 3.7): the head says the name, what it stands on and its size in one line
     const head = h('div', { class: 'selhead' },
       h('span', { class: 'it soft', html: icon(k.icon || 'cube', 18) }),
-      h('div', { class: 'm' }, h('b', { text: w.label }), h('span', { text: wo ? 'Wall ' + (wo.i + 1) + ' of ' + PL.theName(host.label) : 'on ' + w.where + (w.own ? '' : ' · theirs') })),
+      h('div', { class: 'm' }, h('b', { text: w.label }), h('span', { text: (wo ? 'Wall ' + (wo.i + 1) + ' of ' + PL.theName(host.label) : 'on ' + w.where + (w.own ? '' : ' · theirs')) + sizeLine(w, wo) })),
       h('button', { class: 'cb gray', 'aria-label': 'Done', html: icon('x', 18, 2.4), onclick: () => A.select(null) }));
     t.appendChild(head);
+    // 6.14.2: a refusal (Copy, Turn) is said in the card, until the plan changes
+    if (st.note && st.note.id === w.id && st.note.ver === st.plan.updated) t.appendChild(h('div', { class: 'nt red', data: { note: st.note.kind || 1 } }, h('span', { text: st.note.text })));
     // 6.14.1: a thing whose place is wrong says so in its card, in red, with the way out
     const bad = !wo ? PL.misfit(W, w) : null;
     if (bad && (bad.wall || bad.block)) {
@@ -297,62 +300,82 @@
     if (w.shape === 'sheet') { shedCard(t, w); return; }
     if (w.shape === 'hole') { ductCard(t, w); return; }
     if (w.shape === 'prism' && k.room && b.pts) { buildingCard(t, w); return; }
-    const cells = [];
-    // the way the house faces sits on the house itself, where it is looked for
-    if (W.house && w.id === W.house.id) { const f = st.plan.site.faces; cells.push(cell('House facing', f == null ? 'Not set' : Math.round(f) + '° ' + RP.sun.compass(f), B.direction, f == null ? 'ask' : '')); }
-    const m = b.m || {};
     const rect = b.pts && PL.isRect(b.pts);
-    if (w.kind === 'hoarding' && rect) { hoardingCard(t, w, cells); return; }
+    if (w.kind === 'hoarding' && rect) { hoardingCard(t, w); return; }
+    // every other thing: an AC, a heater, pots, a wall, a box, a place kept free, a dish, a tree, a tower, a pole
+    const m = b.m || {}, size = [];
     if (b.pts) {
       const pts = G.ccw(b.pts);
-      if (rect) {
-        cells.push(lenCell(w.shape === 'hole' ? 'Opening' : w.ins ? 'Inside length' : 'Length', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)));
-        cells.push(lenCell(w.ins ? 'Inside width' : 'Width', G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1)));
-      } else {
-        cells.push(cell('Shape', pts.length + ' walls', () => A.setMode('shape')));
-        cells.push(cell(w.ins ? 'Area inside' : 'Area', h('b', { class: 'num', text: (areaIn(w) / 1e6).toFixed(1) + ' m²' }), () => A.setMode('shape')));
-      }
-    } else cells.push(lenCell(w.shape === 'tree' ? 'Crown' : w.shape === 'tower' ? 'Base' : 'Diameter', b.d, !!m.d, () => pad({ title: (w.shape === 'tree' ? 'Crown width, ' : w.shape === 'tower' ? 'Base width, ' : 'Diameter of the ') + RP.plan.low(w.label), sub: w.shape === 'tower' ? 'Leg to leg at the ground, or the width of the pole.' : 'Across, outside to outside.', value: b.d, min: 20, max: 60000,
+      if (rect) size.push(lenCell('Length', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)), lenCell('Width', G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1)));
+      else size.push(cell('Shape', pts.length + ' walls', () => A.setMode('shape')), cell('Area', h('b', { class: 'num', text: (w.area / 1e6).toFixed(1) + ' m²' }), () => A.setMode('shape')));
+    } else size.push(lenCell(w.shape === 'tree' ? 'Crown' : w.shape === 'tower' ? 'Base' : 'Diameter', b.d, !!m.d, () => pad({ title: (w.shape === 'tree' ? 'Crown width, ' : w.shape === 'tower' ? 'Base width, ' : 'Diameter of the ') + RP.plan.low(w.label), sub: w.shape === 'tower' ? 'Leg to leg at the ground, or the width of the pole.' : 'Across, outside to outside.', value: b.d, min: 20, max: 60000,
       // 6.14.1: a diameter that would put it past a wall or into another thing is refused (it grows on both sides)
       check: w.parent ? fitCheck(w, b.d, (x, p, v) => { x.d = v; }, 2) : null, onDone: (v) => setBlock(b.id, (x) => { x.d = v; x.m = Object.assign({}, x.m, { d: 1 }); }) })));
-    if (w.shape !== 'zone' && w.shape !== 'hole') {
-      const fl = b.floors ? floorsWord(b.floors) + ' · ' : '';
-      cells.push(cell('Height', h('span', { class: 'ln' }, h('b', { class: 'num', text: fl + U.mm(w.h) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(w.h) }) : null), () => typeHeight(w), m.h || b.how === 'tape' || b.how === 'laser' || b.how === 'typed' ? '' : 'ask'));
-    }
-    if (w.shape === 'hole') {
-      cells.push(cell('Cover', ({ tattar: 'Tattar', tin: 'Tin sheet', open: 'Open' })[b.cover || 'tattar'] || 'Tattar', () => pick({ title: 'Cover of the duct', sub: 'On a tattar or a tin sheet the legs of the structure may stand. An open duct keeps them off.', options: [['tattar', 'Tattar (grill on top)'], ['tin', 'Tin sheet'], ['open', 'Open, nothing on it']].map(([v, l]) => ({ label: l, value: v, on: (b.cover || 'tattar') === v })), onPick: (v) => setBlock(b.id, (x) => { x.cover = v; }) })));
-      cells.push(lenCell('Kerb', b.kerb || 0, true, () => pad({ title: 'Kerb round the duct', sub: 'A low wall round the opening, if there is one. 0 when it is flush with the roof.', value: b.kerb || 0, min: 0, max: 2000, onDone: (v) => setBlock(b.id, (x) => { x.kerb = v; }) })));
-    }
-    if (w.kind === 'tank' || w.kind === 'stand') cells.push(cell('Litres', String(b.litres || 1000), () => pick({ title: 'Tank size', options: Object.keys(PL.LITRES).map((l) => ({ label: l + ' litres', sub: U.mm(PL.LITRES[l][0]) + ' across, ' + U.mm(PL.LITRES[l][1]) + ' high', value: +l, on: +l === (b.litres || 1000) })), onPick: (v) => setLitres(w, v) })));
+    if (w.shape !== 'zone' && w.shape !== 'hole') size.push(heightCell(w));
+    const own = [];
     if (w.shape === 'tree') {
       const T0 = PL.TREES, form = T0[b.form] ? b.form : 'round', leaves = PL.LEAVES[b.leaves] ? b.leaves : 'dense';
-      cells.push(lenCell('Trunk', b.trunk == null ? 2500 : b.trunk, true, () => pad({ title: 'Trunk to the first branches', sub: 'Height where the leaves begin. 0 if they begin at the ground.', value: b.trunk == null ? 2500 : b.trunk, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.trunk = v; }) })));
-      cells.push(cell('Shape', T0[form].short, () => pick({ title: 'Tree shape', sub: 'The shape decides the shadow. Height, crown width and trunk can be typed after.', options: Object.keys(T0).map((k) => ({ label: T0[k].label, value: k, on: k === form })), onPick: (v) => setBlock(b.id, (x) => { x.form = v; const hh = x.h || 7000; x.trunk = Math.round((hh * T0[v].trunk) / 50) * 50; if (!(x.m && x.m.d)) x.d = Math.round((hh * T0[v].d) / 100) * 100; }) })));
-      cells.push(cell('Leaves', leaves === 'dense' ? 'Dense' : 'Thin', () => pick({ title: 'Leaves', sub: 'A dense crown stops about 85% of the direct sun, a thin or bare one about 45%.', options: Object.keys(PL.LEAVES).map((k) => ({ label: PL.LEAVES[k].label, value: k, on: k === leaves })), onPick: (v) => setBlock(b.id, (x) => { x.leaves = v; }) })));
+      own.push(['Tree', 'tree', [
+        lenCell('Trunk', b.trunk == null ? 2500 : b.trunk, true, () => pad({ title: 'Trunk to the first branches', sub: 'Height where the leaves begin. 0 if they begin at the ground.', value: b.trunk == null ? 2500 : b.trunk, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.trunk = v; }) })),
+        cell('Shape', T0[form].short, () => pick({ title: 'Tree shape', sub: 'The shape decides the shadow. Height, crown width and trunk can be typed after.', options: Object.keys(T0).map((kk) => ({ label: T0[kk].label, value: kk, on: kk === form })), onPick: (v) => setBlock(b.id, (x) => { x.form = v; const hh = x.h || 7000; x.trunk = Math.round((hh * T0[v].trunk) / 50) * 50; if (!(x.m && x.m.d)) x.d = Math.round((hh * T0[v].d) / 100) * 100; }) })),
+        cell('Leaves', leaves === 'dense' ? 'Dense' : 'Thin', () => pick({ title: 'Leaves', sub: 'A dense crown stops about 85% of the direct sun, a thin or bare one about 45%.', options: Object.keys(PL.LEAVES).map((kk) => ({ label: PL.LEAVES[kk].label, value: kk, on: kk === leaves })), onPick: (v) => setBlock(b.id, (x) => { x.leaves = v; }) }))]]);
     }
     if (w.shape === 'tower') {
-      const form = PL.TOWERS[b.form] ? b.form : 'lattice', t = PL.towerOf(b, w.h);
-      cells.push(cell('Type', form === 'lattice' ? 'Lattice' : 'Single pole', () => pick({ title: 'Tower type', sub: 'A lattice casts a thin net of shadow, counted as a quarter shade. A single pole casts a full, narrow shadow.', options: Object.keys(PL.TOWERS).map((k) => ({ label: PL.TOWERS[k].label, value: k, on: k === form })), onPick: (v) => setBlock(b.id, (x) => { x.form = v; if (v === 'mono') { x.d = Math.min(x.d || 3000, 900); x.top = Math.round(x.d * 0.5); } else { x.d = Math.max(x.d || 0, 2000); x.top = 900; } }) })));
-      cells.push(lenCell('Top', t.top, true, () => pad({ title: 'Width at the top', value: t.top, min: 100, max: 10000, onDone: (v) => setBlock(b.id, (x) => { x.top = v; }) })));
+      const form = PL.TOWERS[b.form] ? b.form : 'lattice', tw = PL.towerOf(b, w.h);
+      own.push(['Tower', 'tower', [
+        cell('Type', form === 'lattice' ? 'Lattice' : 'Single pole', () => pick({ title: 'Tower type', sub: 'A lattice casts a thin net of shadow, counted as a quarter shade. A single pole casts a full, narrow shadow.', options: Object.keys(PL.TOWERS).map((kk) => ({ label: PL.TOWERS[kk].label, value: kk, on: kk === form })), onPick: (v) => setBlock(b.id, (x) => { x.form = v; if (v === 'mono') { x.d = Math.min(x.d || 3000, 900); x.top = Math.round(x.d * 0.5); } else { x.d = Math.max(x.d || 0, 2000); x.top = 900; } }) })),
+        lenCell('Top', tw.top, true, () => pad({ title: 'Width at the top', value: tw.top, min: 100, max: 10000, onDone: (v) => setBlock(b.id, (x) => { x.top = v; }) }))]]);
     }
-    whereCells(w, cells);
-    if (k.lift || b.lift) cells.push(lenCell('Lift', b.lift || 0, true, () => pad({ title: 'Lift above what it stands on', sub: 'A chajja over a door, a tank on a stand.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })));
-    if (w.shape === 'prism' && (k.room || w.kind === 'balcony' || w.kind === 'wall')) cells.push(cell('Parapet', w.par ? (w.par.same ? A.len(w.par.h) : 'Per wall') : 'Off', () => parapet(w)));
-    if (w.shape === 'prism' && k.room && b.pts) cells.push(cell('Chajja', b.ch && b.ch.out > 0 ? h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(b.ch.out) }), h('small', { text: Array.isArray(b.ch.es) && b.ch.es.length === b.pts.length ? b.ch.es.filter(Boolean).length + (b.ch.es.filter(Boolean).length === 1 ? ' wall' : ' walls') : 'all walls' })) : 'Off', () => chajja(w)));
-    // 6.10: the door of a mumty: its wall, where on it, its width, which way it opens
-    const door = w.kind === 'mumty' ? PL.doorOf(w, W) : null;
-    if (door) cells.push(cell('Door', h('span', { class: 'ln' }, h('b', { text: 'Wall ' + (door.wall + 1) }), h('small', { text: door.out ? 'opens onto the roof' : 'opens in' })), () => doorSheet(w), (st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'ask' : ''));
-    if (w.own && w.shape === 'prism' && k.room) cells.push(cell('Panels on it', (b.solar != null ? b.solar : k.solar) ? 'Yes' : 'No', () => setBlock(b.id, (x) => { x.solar = !(x.solar != null ? x.solar : k.solar); })));
-    t.appendChild(h('div', { class: 'cards' }, cells));
-    const acts = [];
-    if (b.pts) acts.push(h('button', { class: 'chip', data: { act: 'corners' }, onclick: () => A.setMode('shape') }, ic('pencil', 16), 'Edit corners'));
-    if (b.pts) acts.push(h('button', { class: 'chip', data: { act: 'redraw' }, onclick: () => RP.draw.start(w) }, ic('ruler', 16), 'Redraw outline'));
-    if (b.pts) acts.push(h('button', { class: 'chip', onclick: () => turnPad(w) }, ic('rotate', 16), 'Turn'));
-    acts.push(h('button', { class: 'chip', onclick: () => copy(w) }, ic('copy', 16), 'Copy'));
-    acts.push(h('button', { class: 'chip', onclick: () => del(w) }, ic('trash', 16), 'Delete'));
-    t.appendChild(h('div', { class: 'row acts2' }, acts));
-    moveHint(t, w);
+    if (k.lift || b.lift) own.push([w.kind === 'ohtank' ? 'Stand' : 'Lift', 'lift', [lenCell(w.kind === 'ohtank' ? 'Stand height' : 'Lift', b.lift || 0, true, () => pad({ title: 'Lift above what it stands on', sub: 'A chajja over a door, a tank on a stand.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) }))]]);
+    if (w.shape === 'prism' && w.kind === 'wall') own.push(['Wall', 'wall', [cell('Parapet', w.par ? (w.par.same ? A.len(w.par.h) : 'Per wall') : 'Off', () => parapet(w))]]);
+    frame(t, w, { size: [tri('size', size)], pos: posCells(w), own, more: [b.pts && !rect ? outlineRow(w) : null, b.pts && rect ? outlineRow(w) : null], turn: !!b.pts });
   };
+  /* ---------- 6.14.2 (fifth paper, 3.7; P7 of the seventh paper, 16 Dec): one order on every card. The head; Size, in
+     three cells; Position, from two walls and turned; what only this kind has, under its own heading; More; Turn, Copy,
+     Delete in their place. The 3D view keeps its size ---------- */
+  function sizeLine(w, wo) {
+    if (wo) return ' · ' + U.mm(Math.round(wo.L)) + ' × ' + U.mm(Math.round(wo.P));
+    if (w.round || !w.b.pts) return w.b.d ? ' · ⌀ ' + U.mm(Math.round(w.b.d)) : '';
+    if (!PL.isRect(w.b.pts)) return ' · ' + w.poly.length + ' walls';
+    const q = w.ins ? w.inner : G.ccw(w.b.pts);
+    return ' · ' + U.mm(Math.round(G.edge(q, 0).len)) + ' × ' + U.mm(Math.round(G.edge(q, 1).len)) + (w.ins ? ' inside' : '');
+  }
+  const tri = (key, cells, label) => { const l = cells.filter(Boolean); return l.length ? h('div', { class: 'tri' + (l.length === 3 ? '' : ' n' + l.length), data: { row: key } }, label ? h('small', { class: 'trl', text: label }) : null, l) : null; };
+  /* how far a thing is turned from the walls of what it stands on: 0 when square to them */
+  function turnedOf(w) {
+    if (!w.b.pts || w.round) return null;
+    const P = w.parent ? A.block(w.parent) : null;
+    const base = G.angDeg(G.edge(w.poly, 0).d), wall = P ? G.angDeg(G.edge(P.inner || P.poly, 0).d) : 0;
+    let d = G.norm180(base - wall);
+    while (d > 45) d -= 90;
+    while (d < -45) d += 90;
+    return Math.round(d);
+  }
+  B.turnedOf = turnedOf;
+  const turnedCell = (w) => { const d = turnedOf(w); return d == null ? null : cell('Turned', Math.abs(d) < 1 ? 'Square' : (d > 0 ? '+' : '\u2212') + Math.abs(d) + '°', () => turnPad(w)); };
+  /* Position: from the two walls of what it stands on, and turned; a thing round our house by its distance and direction */
+  function posCells(w) {
+    const cells = [];
+    whereCells(w, cells);
+    if (w.parent) cells.push(turnedCell(w));
+    return cells;
+  }
+  function frame(t, w, o) {
+    const cells = [];
+    const size = (o.size || []).filter(Boolean);
+    if (size.length) cells.push(secHead('Size', 'size'), ...size);
+    const pos = (o.pos || []).filter(Boolean);
+    if (pos.length) cells.push(secHead('Position', 'pos'), tri('pos', pos));
+    for (const [title, key, list] of o.own || []) { const l = list.filter(Boolean); if (l.length) cells.push(secHead(title, key), ...l); }
+    const more = (o.more || []).filter(Boolean);
+    if (more.length) cells.push(secHead('More', 'more'), ...more);
+    t.appendChild(h('div', { class: 'cards' }, cells));
+    t.appendChild(chipRow(o.acts || [o.turn === false ? null : ['rotate', 'Turn', () => turnPad(w), 'turn'], ['copy', 'Copy', () => copy(w), 'copy'], ['trash', 'Delete', () => del(w), 'delete']]));
+    if (o.hint) t.appendChild(h('p', { class: 'hint', html: o.hint })); else moveHint(t, w);
+  }
+  /* a refusal said in the card of the thing (Copy, Turn), until the next change of the plan */
+  function say(w, text, kind) { A.state.note = { id: w.id, text, kind: kind || 1, ver: A.state.plan.updated }; A.redraw(); }
+  B.say = say;
   /* ---------- 6.11: the cards in sections (Bharat, 10 Dec: "properly in their respective categories ... easily
      seeable ... not hidden"), as the table's card: full rows first, then the cells two to a line ---------- */
   const lnOf = (b, sm) => h('span', { class: 'ln' }, h('b', { class: 'num', text: b }), sm ? h('small', { text: sm }) : null);
@@ -458,25 +481,28 @@
     const cur = finishOf(w)[0];
     pick({ title: 'Roof finish, ' + RP.plan.low(w.label), sub: 'How the roof looks in the 3D view, the PDF and the video. Drawing only: the sizes do not change.', options: FINISHES.map(([v, l, sm]) => ({ label: l, sub: sm, value: v, on: v === cur })), onPick: (v) => setBlock(w.id, (x) => { x.finish = v; }) });
   }
-  /* a building (the house, a floor, a room, a mumty, a neighbour): its outline, its roof edge, then its sizes */
+  /* a building (the house, a floor, a room, a mumty, a neighbour): its sizes, where it is, its door, its roof edge and
+     chajja, then its outline, finish and panels */
   function buildingCard(t, w) {
-    const st = A.state, b = w.b, k = w.k, W = st.res.W, m = b.m || {};
-    const cells = [outlineRow(w), edgeRow(w)];
-    if (PL.isRect(b.pts)) { const pts = G.ccw(b.pts); cells.push(lenCell(w.ins ? 'Inside length' : 'Length', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)), lenCell(w.ins ? 'Inside width' : 'Width', G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1))); }
-    // 6.14.1: a mumty or a room with a parapet is typed inside it; its walls are shown too, and either can be typed
-    if (w.ins && (w.kind === 'mumty' || w.kind === 'room') && PL.isRect(b.pts)) { const wp = PL.wallsOf(w); cells.push(lenCell('Walls, length', G.edge(wp, 0).len, true, () => typeWalls(w, 0)), lenCell('Walls, width', G.edge(wp, 1).len, true, () => typeWalls(w, 1))); }
-    cells.push(heightCell(w));
-    if (W.house && w.id === W.house.id) { const f = st.plan.site.faces; cells.push(cell('House facing', f == null ? 'Not set' : Math.round(f) + '° ' + RP.sun.compass(f), B.direction, f == null ? 'ask' : '')); }
-    const door = w.kind === 'mumty' ? PL.doorOf(w, W) : null;
-    if (door) cells.push(cell('Door', h('span', { class: 'ln' }, h('b', { text: 'Wall ' + (door.wall + 1) }), h('small', { text: door.out ? 'opens onto the roof' : 'opens in' })), () => doorSheet(w), (st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'ask' : ''));
-    whereCells(w, cells);
-    if (k.lift || b.lift) cells.push(lenCell('Lift', b.lift || 0, true, () => pad({ title: 'Lift above what it stands on', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })));
-    cells.push(cell('Chajja', b.ch && b.ch.out > 0 ? h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(b.ch.out) }), h('small', { text: Array.isArray(b.ch.es) && b.ch.es.length === b.pts.length ? b.ch.es.filter(Boolean).length + (b.ch.es.filter(Boolean).length === 1 ? ' wall' : ' walls') : 'all walls' })) : 'Off', () => chajja(w)));
-    if (w.own) { const f = finishOf(w); cells.push(cell('Roof finish', lnOf(f[1], f[2]), () => finishSheet(w))); }
-    if (w.own) cells.push(cell('Panels on it', (b.solar != null ? b.solar : k.solar) ? 'Yes' : 'No', () => setBlock(b.id, (x) => { x.solar = !(x.solar != null ? x.solar : k.solar); })));
-    t.appendChild(h('div', { class: 'cards' }, cells));
-    t.appendChild(chipRow([['rotate', 'Turn', () => turnPad(w)], ['copy', 'Copy', () => copy(w)], ['trash', 'Delete', () => del(w)]]));
-    moveHint(t, w);
+    const st = A.state, b = w.b, k = w.k, W = st.res.W, m = b.m || {}, rect = PL.isRect(b.pts), house = W.house && w.id === W.house.id;
+    const size = [];
+    if (rect) {
+      const pts = G.ccw(b.pts), walls = w.ins && (w.kind === 'mumty' || w.kind === 'room');
+      size.push(tri('size', [lenCell(w.ins ? 'Inside length' : 'Length', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)), lenCell(w.ins ? 'Inside width' : 'Width', G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1)), heightCell(w)], w.ins ? 'Roof inside the parapet' : null));
+      // 6.14.1: a mumty or a room with a parapet is typed inside it; its walls are shown too, and either can be typed
+      if (walls) { const wp = PL.wallsOf(w); size.push(tri('walls', [lenCell('Length', G.edge(wp, 0).len, true, () => typeWalls(w, 0)), lenCell('Width', G.edge(wp, 1).len, true, () => typeWalls(w, 1))], 'Walls')); }
+    } else size.push(tri('size', [cell('Shape', w.poly.length + ' walls', () => A.setMode('shape')), cell(w.ins ? 'Area inside' : 'Area', h('b', { class: 'num', text: (areaIn(w) / 1e6).toFixed(1) + ' m²' }), () => A.setMode('shape')), heightCell(w)]));
+    const f = st.plan.site.faces;
+    const pos = house ? [cell('House facing', f == null ? 'Not set' : Math.round(f) + '° ' + RP.sun.compass(f), B.direction, f == null ? 'ask' : '')] : posCells(w);
+    const door = w.kind === 'mumty' ? PL.doorOf(w, W) : null, own = [];
+    if (door) own.push(['Door', 'door', [cell('Door', h('span', { class: 'ln' }, h('b', { text: 'Wall ' + (door.wall + 1) + (door.w ? ' · ' + U.mm(door.w) : '') }), h('small', { text: (door.out ? 'opens onto the roof' : 'opens in') + ', hinges ' + (door.hinge === 'r' ? 'right' : 'left') })), () => doorSheet(w), ((st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'ask ' : '') + 'wide')]]);
+    own.push([w.kind === 'mumty' ? 'Top of the mumty' : 'Roof edge and chajja', 'edge', [edgeRow(w),
+      cell('Chajja', b.ch && b.ch.out > 0 ? h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(b.ch.out) }), h('small', { text: Array.isArray(b.ch.es) && b.ch.es.length === b.pts.length ? b.ch.es.filter(Boolean).length + (b.ch.es.filter(Boolean).length === 1 ? ' wall' : ' walls') : 'all walls' })) : 'Off', () => chajja(w))]]);
+    const fin = w.own ? finishOf(w) : null;
+    frame(t, w, { size, pos, own, more: [outlineRow(w),
+      k.lift || b.lift ? lenCell('Lift', b.lift || 0, true, () => pad({ title: 'Lift above what it stands on', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })) : null,
+      fin ? cell('Roof finish', lnOf(fin[1], fin[2]), () => finishSheet(w)) : null,
+      w.own ? cell('Panels on it', (b.solar != null ? b.solar : k.solar) ? 'Yes' : 'No', () => setBlock(b.id, (x) => { x.solar = !(x.solar != null ? x.solar : k.solar); })) : null] });
   }
 
   /* 6.11: the roof edge of a building, wall by wall (Bharat, 10 Dec: "first we do parapet normally and then choose
@@ -513,9 +539,12 @@
           chip('Railing', kd === 'rail', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = 'rail'; }), 'rail'),
           chip('None', kd === 'none', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = null; par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); par.hs[i] = 0; }), 'none')));
         // 6.14: a wall with a chajja: its parapet or railing on the wall, or on the chajja's edge
-        if (kd !== 'none' && hasCh(i)) out.push(h('div', { class: 'chips', data: { stands: i } }, h('span', { class: 'chipl', text: 'Stands on' }),
+        // 6.14.2 (open point 276): not on the chajja edge where a building stands against the wall: there is no chajja there
+        const by = kd !== 'none' && hasCh(i) ? PL.chajjaBlocked(w, W, i) : null;
+        if (kd !== 'none' && hasCh(i) && (!by || peAt(i))) out.push(h('div', { class: 'chips', data: { stands: i } }, h('span', { class: 'chipl', text: 'Stands on' }),
           chip('The wall', !peAt(i), () => setPe(i, false), 'onwall'),
-          chip('The chajja edge', peAt(i), () => setPe(i, true), 'onedge')));
+          by ? null : chip('The chajja edge', peAt(i), () => setPe(i, true), 'onedge')));
+        if (by) out.push(h('p', { class: 'hint' + (peAt(i) ? ' red' : ''), data: { standsno: i } }, 'Stands on the wall: ' + PL.theName(by) + ' stands against it, so there is no chajja here.' + (peAt(i) ? ' Tap The wall to put it right.' : '')));
       }
       const kv = (k, v, fn, key) => h('button', { class: 'kv', data: key ? { kv: key } : {}, onclick: fn }, h('span', { class: 'k', text: k }), h('span', { class: 'vv', text: v }));
       if (E && E.some((e) => !e.rail && e.wall > 0)) {
@@ -621,15 +650,14 @@
   }
   function tankCard(t, w) {
     const st = A.state, b = w.b, m = b.m || {}, W = st.res.W, P = PL.pipeOf(w), r = (b.d || 1000) / 2;
-    const cells = [secHead('Tank', 'tank'),
-      cell('Diameter', lnOf(U.mm(b.d), m.d ? ftOf(b.d) : 'typical: measure it'), () => pad({ title: 'Diameter of the tank', sub: 'Across, outside to outside, at its widest.', value: b.d, min: 200, max: 6000, check: w.parent ? fitCheck(w, b.d, (x, p, v) => { x.d = v; }, 2) : null, onDone: (v) => setBlock(b.id, (x) => { x.d = v; x.m = Object.assign({}, x.m, { d: 1 }); }) }), m.d ? '' : 'ask'),
-      cell('Tank height', lnOf(U.mm(w.h), m.h ? ftOf(w.h) : 'typical: measure it'), () => typeHeight(w), m.h ? '' : 'ask'),
-      cell('Litres', lnOf(String(b.litres || 1000), 'fills a typical size'), () => pick({ title: 'Tank size', sub: 'A typical size for the litres. Measure the tank and type its Diameter and Height for a tight roof.', options: Object.keys(PL.LITRES).map((l) => ({ label: l + ' litres', sub: U.mm(PL.LITRES[l][0]) + ' across, ' + U.mm(PL.LITRES[l][1]) + ' high', value: +l, on: +l === (b.litres || 1000) })), onPick: (v) => setLitres(w, v) })),
-    ];
-    if (w.k.lift || b.lift) cells.push(lenCell('On a stand', b.lift || 0, true, () => pad({ title: 'Height of the stand', sub: 'From what the tank stands on to its foot.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })));
-    whereCells(w, cells);
+    const size = [tri('size', [
+      cell('Diameter', lnOf(U.mm(b.d), m.d ? ftOf(b.d) : 'typical'), () => pad({ title: 'Diameter of the tank', sub: 'Across, outside to outside, at its widest.', value: b.d, min: 200, max: 6000, check: w.parent ? fitCheck(w, b.d, (x, p, v) => { x.d = v; }, 2) : null, onDone: (v) => setBlock(b.id, (x) => { x.d = v; x.m = Object.assign({}, x.m, { d: 1 }); }) }), m.d ? '' : 'ask'),
+      cell('Height', lnOf(U.mm(w.h), m.h ? ftOf(w.h) : 'typical'), () => typeHeight(w), m.h ? '' : 'ask'),
+      cell('Litres', lnOf(String(b.litres || 1000), 'a typical size'), () => pick({ title: 'Tank size', sub: 'A typical size for the litres. Measure the tank and type its Diameter and Height for a tight roof.', options: Object.keys(PL.LITRES).map((l) => ({ label: l + ' litres', sub: U.mm(PL.LITRES[l][0]) + ' across, ' + U.mm(PL.LITRES[l][1]) + ' high', value: +l, on: +l === (b.litres || 1000) })), onPick: (v) => setLitres(w, v) }))])];
+    const own = [];
+    if (w.k.lift || b.lift) own.push(['Stand', 'stand', [lenCell('On a stand', b.lift || 0, true, () => pad({ title: 'Height of the stand', sub: 'From what the tank stands on to its foot.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) }))]]);
     // its air vent pipe
-    cells.push(secHead('Air vent pipe', 'pipe'));
+    const cells = [];
     const sideP = P ? sideWord(w, [Math.cos(P.ang), Math.sin(P.ang)]) : '';
     cells.push(h('div', { class: 'cd wide', data: { row: 'pipe' } }, rowHead('Pipe', P ? U.mm(Math.max(0, Math.round(P.gap))) + ' from the tank, toward ' + sideP : 'none'),
       choose([['None', 'no pipe', !P, () => setBlock(b.id, (x) => { delete x.pipe; }), 'nopipe'], ['Beside the tank', P ? U.mm(P.d) + ' mm, ' + U.mm(P.z1 - P.z0) + ' high' : U.mm(PL.PIPE.d) + ' mm, ' + U.mm(PL.PIPE.h) + ' high', !!P, () => { if (!P) { const sp = PL.pipeSpot(W, w); setBlock(b.id, (x) => { x.pipe = { dx: sp.dx, dy: sp.dy, d: PL.PIPE.d, h: PL.PIPE.h, top: PL.PIPE.top }; }); } }, 'pipe']])));
@@ -651,15 +679,12 @@
       cells.push(cell('Toward', sideP, () => pick({ title: 'Side of the tank', sub: 'The pipe stands on the side of the tank that faces this wall of the roof. It keeps its gap. Anywhere else: Place the pipe by a tap.', options: sides.map((x) => ({ label: 'Wall ' + (x.i + 1) + ' · ' + RP.sun.compass(PL.bearingOf(W, x.v)), value: x.i, on: Math.abs(x.v[0] * dirNow[0] + x.v[1] * dirNow[1] - 1) < 0.02 })), onPick: (i) => putPipe(sides[i].v, gapNow, P.d) })));
       cells.push(cell('Top', (PIPE_TOPS.find((x) => x[0] === P.top) || PIPE_TOPS[0])[1], () => pick({ title: 'Top of the pipe', options: PIPE_TOPS.map(([v, l]) => ({ label: l, value: v, on: v === P.top })), onPick: (v) => setPipe((q) => { q.top = v; }) })));
     }
+    if (P) cells.push(h('button', { class: 'cd wide', data: { act: 'placepipe' }, onclick: () => { st.pipeFor = w.id; A.setMode('pipe'); } }, h('small', { text: 'Place the pipe' }), lnOf('By a tap', 'on the roof, round the tank')));
+    own.push(['Air vent pipe', 'pipe', cells]);
     const cl = tankClear(w);
-    if (cl.length) {
-      cells.push(secHead('Clearances', 'clear'));
-      cells.push(h('div', { class: 'cd wide clr', data: { row: 'clear' } }, rowHead('To the structure', null),
-        cl.map((x) => h('div', { class: 'cl' + (x.bad ? ' bad' : x.warn ? ' warn' : ''), data: { cl: x.key } }, h('span', { class: 'cli', html: icon(x.bad ? 'x' : x.warn ? 'alert' : 'check', 12, 3) }), h('span', { class: 'clt' }, h('b', { text: x.text }), h('small', { text: x.sub }))))));
-    }
-    t.appendChild(h('div', { class: 'cards' }, cells));
-    t.appendChild(chipRow([P ? ['move', 'Place the pipe by a tap', () => { st.pipeFor = w.id; A.setMode('pipe'); }, 'placepipe'] : null, ['copy', 'Copy', () => copy(w)], ['trash', 'Delete', () => del(w)]]));
-    moveHint(t, w);
+    if (cl.length) own.push(['Clearances', 'clear', [h('div', { class: 'cd wide clr', data: { row: 'clear' } }, rowHead('To the structure', null),
+      cl.map((x) => h('div', { class: 'cl' + (x.bad ? ' bad' : x.warn ? ' warn' : ''), data: { cl: x.key } }, h('span', { class: 'cli', html: icon(x.bad ? 'x' : x.warn ? 'alert' : 'check', 12, 3) }), h('span', { class: 'clt' }, h('b', { text: x.text }), h('small', { text: x.sub })))))]]);
+    frame(t, w, { size, pos: posCells(w), own, turn: false });
   }
   function pipeTray(t, w) {
     t.appendChild(h('p', { class: 'hint', html: '<b>Tap the roof</b> where the air vent pipe stands: beside the tank or away from it, inside the parapet.' }));
@@ -684,23 +709,23 @@
   function shedCard(t, w) {
     const st = A.state, b = w.b, m = b.m || {}, sh = PL.sheetOf(w), W = st.res.W, wallFix = sh.form === 'wall';
     const fixed = wallFix ? nearestWall(w) : null;
+    const height = cell(wallFix ? 'Height at the wall' : 'Height, high side', lnOf(U.mm(w.h), fixed && fixed.top > w.z1 ? U.mm(Math.round(fixed.top - w.z1)) + ' below its top' : 'above the roof'), () => pad({ title: wallFix ? 'Height at the wall' : 'Height of the high side', sub: 'Roof surface to the sheet at its high side. Fixed to a wall it may be lower than the wall\'s top.', value: w.h, min: 300, max: 10000, onDone: (v) => setBlock(b.id, (x) => { x.h = v; x.m = Object.assign({}, x.m, { h: 1 }); }) }), m.h ? '' : 'ask');
     const cells = [
       h('div', { class: 'cd wide', data: { row: 'form' } }, rowHead('Type', fixed ? 'fixed to ' + fixed.name : null), choose([['On posts', 'stands on its own', !wallFix, () => setBlock(b.id, (x) => { x.form = 'posts'; }), 'posts'], ['Fixed to a wall', 'posts on the open side', wallFix, () => fixToWall(w), 'wall']])),
       h('div', { class: 'cd wide', data: { row: 'sheet' } }, rowHead('Sheet', null), choose([['Tin', 'GI, corrugated', sh.sheet === 'tin', () => setBlock(b.id, (x) => { x.sheet = 'tin'; }), 'tin'], ['Polycarbonate', 'lets light in', sh.sheet === 'poly', () => setBlock(b.id, (x) => { x.sheet = 'poly'; }), 'poly'], ['Bamboo', 'tattar', sh.sheet === 'bamboo', () => setBlock(b.id, (x) => { x.sheet = 'bamboo'; }), 'bamboo']])),
-      cell(wallFix ? 'Height at the wall' : 'Height, high side', lnOf(U.mm(w.h), fixed && fixed.top > w.z1 ? U.mm(Math.round(fixed.top - w.z1)) + ' below its top' : 'above the roof'), () => pad({ title: wallFix ? 'Height at the wall' : 'Height of the high side', sub: 'Roof surface to the sheet at its high side. Fixed to a wall it may be lower than the wall\'s top.', value: w.h, min: 300, max: 10000, onDone: (v) => setBlock(b.id, (x) => { x.h = v; x.m = Object.assign({}, x.m, { h: 1 }); }) }), m.h ? '' : 'ask'),
       cell('Slope', lnOf(Math.round(sh.slope) + '°', 'low side ' + U.mm(Math.round(sh.lo - w.z0))), () => pick({ title: 'Slope of the sheet', sub: 'Down from the high side. Most sheds slope 5° to 15°.', options: [0, 5, 10, 15, 20].map((v) => ({ label: v ? v + '°' : 'Flat', value: v, on: Math.round(sh.slope) === v })), onPick: (v) => setBlock(b.id, (x) => { x.slope = v; }) })),
     ];
     if (!wallFix && sh.slope > 0) cells.push(cell('Slopes toward', lnOf('Side ' + (sh.low + 1), RP.sun.compass(PL.bearingOf(W, G.edge(w.poly, sh.low).n))), () => pick({ title: 'Slopes toward', sub: 'The side of the shed that is low. Its sides are numbered as its corners go round.', options: w.poly.map((_, i) => ({ label: 'Side ' + (i + 1) + ' · ' + RP.sun.compass(PL.bearingOf(W, G.edge(w.poly, i).n)), value: i, on: i === sh.low })), onPick: (v) => setBlock(b.id, (x) => { x.low = v; }) })));
+    const sz = [];
     if (b.pts && PL.isRect(b.pts)) {
       const pts = G.ccw(b.pts), hiE = (sh.low + 2) % 4, along = wallFix ? hiE : 0;
-      cells.push(lenCell(wallFix ? 'Length along the wall' : 'Length', G.edge(pts, along).len, !!m['e' + along], () => typeSide(w, along % 2, wallFix ? 'Length along the wall' : 'Length')));
-      cells.push(lenCell(wallFix ? 'Projection' : 'Width', G.edge(pts, (along + 1) % 4).len, !!m['e' + ((along + 1) % 4)], () => typeSide(w, (along + 1) % 2, wallFix ? 'Projection' : 'Width')));
+      sz.push(lenCell(wallFix ? 'Along the wall' : 'Length', G.edge(pts, along).len, !!m['e' + along], () => typeSide(w, along % 2, wallFix ? 'Length along the wall' : 'Length')));
+      sz.push(lenCell(wallFix ? 'Projection' : 'Width', G.edge(pts, (along + 1) % 4).len, !!m['e' + ((along + 1) % 4)], () => typeSide(w, (along + 1) % 2, wallFix ? 'Projection' : 'Width')));
     }
+    sz.push(height);
     cells.push(cell('Posts', lnOf(String(sh.posts.length), '75 square'), null));
-    whereCells(w, cells);
-    t.appendChild(h('div', { class: 'cards' }, cells));
-    t.appendChild(chipRow([wallFix ? ['wall', 'Fix to the nearest wall', () => fixToWall(w), 'fix'] : null, ['rotate', 'Turn', () => turnPad(w)], ['copy', 'Copy', () => copy(w)], ['trash', 'Delete', () => del(w)]]));
-    moveHint(t, w);
+    if (wallFix) cells.push(h('button', { class: 'cd wide', data: { act: 'fix' }, onclick: () => fixToWall(w) }, h('small', { text: 'Fix to the nearest wall' }), lnOf(fixed ? 'Fixed to ' + fixed.name : 'Not fixed yet', 'slides it onto the wall')));
+    frame(t, w, { size: [tri('size', sz)], pos: posCells(w), own: [[w.kind === 'tattar' ? 'Bamboo shade' : 'Shed', 'shed', cells]] });
   }
   /* the wall a shed is fixed to: the inside of the roof's parapet, or the outside of a building standing on the roof
      (a mumty, a room): { e (its line, its normal toward the shed), name, top } nearest the shed */
@@ -773,26 +798,27 @@
     const setShade = (fn) => setBlock(b.id, (x) => { x.shade = Object.assign({}, PL.DSHADE, x.shade || {}); fn(x.shade); });
     const lowOf = (i) => ((i % n) + n) % n;
     const sideOf = (i) => { const e = G.edge(pts, i); return sideWord(w, e.n, [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]); };
-    const cells = [secHead('Duct', 'duct')];
-    if (rect) cells.push(lenCell('Opening', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)), lenCell('Width', G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1)));
-    cells.push(cell('Duct height', lnOf(U.mm(b.kerb || 0), b.kerb ? 'its wall, above the roof' : 'flush with the roof'), () => pad({ title: 'Height of the duct', sub: 'Roof surface to the top of the low wall round the opening. 0 when the opening is flush with the roof.', value: b.kerb || 0, min: 0, max: 2000, presets: [0, 300, 450, 600].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setBlock(b.id, (x) => { x.kerb = v; }) })));
-    cells.push(cell('Cover on the opening', ({ tattar: 'Tattar', tin: 'Tin sheet', open: 'Open' })[b.cover || 'tattar'] || 'Tattar', () => pick({ title: 'Cover on the opening', sub: 'On top of the opening. On a tattar or a tin sheet the legs of the structure may stand. An open duct keeps them off.', options: [['tattar', 'Tattar (grill on top)'], ['tin', 'Tin sheet'], ['open', 'Open, nothing on it']].map(([v, l]) => ({ label: l, value: v, on: (b.cover || 'tattar') === v })), onPick: (v) => setBlock(b.id, (x) => { x.cover = v; }) })));
-    whereCells(w, cells);
-    cells.push(secHead('Shade over the duct', 'dshade'));
-    cells.push(h('div', { class: 'cd wide', data: { row: 'dshade' } }, rowHead('Sheet', S2 ? 'on 4 posts on the duct wall' : null),
+    const sz = [];
+    if (rect) sz.push(lenCell('Opening length', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)), lenCell('Opening width', G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1)));
+    else sz.push(cell('Shape', n + ' sides', () => A.setMode('shape')), cell('Area', h('b', { class: 'num', text: (Math.abs(G.area(pts)) / 1e6).toFixed(2) + ' m²' }), () => A.setMode('shape')));
+    sz.push(cell('Duct height', lnOf(U.mm(b.kerb || 0), b.kerb ? 'its wall, above the roof' : 'flush with the roof'), () => pad({ title: 'Height of the duct', sub: 'Roof surface to the top of the low wall round the opening. 0 when the opening is flush with the roof.', value: b.kerb || 0, min: 0, max: 2000, presets: [0, 300, 450, 600].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setBlock(b.id, (x) => { x.kerb = v; }) })));
+    const cells = [cell('Cover on the opening', ({ tattar: 'Tattar', tin: 'Tin sheet', open: 'Open' })[b.cover || 'tattar'] || 'Tattar', () => pick({ title: 'Cover on the opening', sub: 'On top of the opening. On a tattar or a tin sheet the legs of the structure may stand. An open duct keeps them off.', options: [['tattar', 'Tattar (grill on top)'], ['tin', 'Tin sheet'], ['open', 'Open, nothing on it']].map(([v, l]) => ({ label: l, value: v, on: (b.cover || 'tattar') === v })), onPick: (v) => setBlock(b.id, (x) => { x.cover = v; }) }))];
+    const shade = [];
+    shade.push(h('div', { class: 'cd wide', data: { row: 'dshade' } }, rowHead('Sheet', S2 ? 'on 4 posts on the duct wall' : null),
       choose([['None', 'open to the sky', !S2, () => setBlock(b.id, (x) => { delete x.shade; }), 'none'], ['Tin', 'GI, corrugated', !!S2 && S2.sheet === 'tin', () => setShade((q) => { q.sheet = 'tin'; }), 'tin'], ['Polycarbonate', 'lets light in', !!S2 && S2.sheet === 'poly', () => setShade((q) => { q.sheet = 'poly'; }), 'poly']])));
     if (S2) {
       const pre = [...new Set([Math.ceil(ds.minH / 50) * 50, 1200, 1500, 2000].filter((x) => x >= ds.minH))].sort((a, c) => a - c);
-      cells.push(cell('Shade height', lnOf(U.mm(S2.h), ds.raised ? 'raised to clear the duct' : 'high side, above the roof'), () => pad({ title: 'Height of the shade', sub: 'Roof surface to the sheet at its high side. At least ' + U.mm(ds.minH) + ': its low side stays ' + PL.DCLEAR + ' mm above the duct.', value: S2.h, min: ds.minH, max: 5000, presets: pre.map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setShade((q) => { q.h = v; }) })));
-      cells.push(cell('Shade slope', lnOf(Math.round(S2.slope) + '°', 'low side ' + U.mm(S2.h - ds.drop) + ' high'), () => pick({ title: 'Slope of the shade', options: [0, 5, 10, 15, 20].map((v) => ({ label: v ? v + '°' : 'Flat', value: v, on: Math.round(S2.slope) === v })), onPick: (v) => setShade((q) => { q.slope = v; }) })));
-      if (S2.slope > 0) cells.push(cell('Low side toward', sideOf(lowOf(S2.low)), () => pick({ title: 'Low side of the shade', sub: 'The side of the duct the sheet slopes down to, by the wall of the roof it faces.', options: pts.map((_, i) => ({ label: sideOf(i), value: i, on: i === lowOf(S2.low) })), onPick: (v) => setShade((q) => { q.low = v; }) })));
-      cells.push(cell('Shade overhang', lnOf(U.mm(S2.over), 'past the duct'), () => pad({ title: 'Overhang', sub: 'How far the sheet comes out past the opening, all round.', value: S2.over, min: 0, max: 1500, presets: [0, 100, 150, 300].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setShade((q) => { q.over = v; }) })));
+      shade.push(cell('Shade height', lnOf(U.mm(S2.h), ds.raised ? 'raised to clear the duct' : 'high side, above the roof'), () => pad({ title: 'Height of the shade', sub: 'Roof surface to the sheet at its high side. At least ' + U.mm(ds.minH) + ': its low side stays ' + PL.DCLEAR + ' mm above the duct.', value: S2.h, min: ds.minH, max: 5000, presets: pre.map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setShade((q) => { q.h = v; }) })));
+      shade.push(cell('Shade slope', lnOf(Math.round(S2.slope) + '°', 'low side ' + U.mm(S2.h - ds.drop) + ' high'), () => pick({ title: 'Slope of the shade', options: [0, 5, 10, 15, 20].map((v) => ({ label: v ? v + '°' : 'Flat', value: v, on: Math.round(S2.slope) === v })), onPick: (v) => setShade((q) => { q.slope = v; }) })));
+      if (S2.slope > 0) shade.push(cell('Low side toward', sideOf(lowOf(S2.low)), () => pick({ title: 'Low side of the shade', sub: 'The side of the duct the sheet slopes down to, by the wall of the roof it faces.', options: pts.map((_, i) => ({ label: sideOf(i), value: i, on: i === lowOf(S2.low) })), onPick: (v) => setShade((q) => { q.low = v; }) })));
+      shade.push(cell('Shade overhang', lnOf(U.mm(S2.over), 'past the duct'), () => pad({ title: 'Overhang', sub: 'How far the sheet comes out past the opening, all round.', value: S2.over, min: 0, max: 1500, presets: [0, 100, 150, 300].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setShade((q) => { q.over = v; }) })));
     }
-    t.appendChild(h('div', { class: 'cards' }, cells));
-    t.appendChild(chipRow([['pencil', 'Edit corners', () => A.setMode('shape'), 'corners'], ['rotate', 'Turn', () => turnPad(w)], ['copy', 'Copy', () => copy(w)], ['trash', 'Delete', () => del(w)]]));
-    moveHint(t, w);
+    frame(t, w, { size: [tri('size', sz)], pos: posCells(w), own: [['Duct', 'duct', cells], ['Shade over the duct', 'dshade', shade]],
+      more: [h('div', { class: 'cd wide', data: { row: 'outline' } }, rowHead('Outline', rect ? 'Rectangle' : n + ' sides'), choose([['Edit corners', 'type a side, move a corner', false, () => A.setMode('shape'), 'corners']]))] });
   }
   function moveHint(t, w) {
+    const W = A.state.res.W;
+    if (W.house && w.id === W.house.id && A.S.lockHouse !== false) { t.appendChild(h('p', { class: 'hint', text: 'The house is locked in place, so a finger on it moves the view. To move it: App settings, Defaults for new plans, House position.' })); return; }
     const small = w.round || w.area < 1.5e6;
     t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the ' + RP.plan.low(w.label) + ' and slide to move it.' + (small ? ' Small on the screen, it has a move handle beside it.' : '') }));
   }
@@ -809,43 +835,37 @@
     const level = (b.lift || 0) + (balcony ? w.h : 0);
     const k = Math.round(level / fh), lw = balcony && k >= 1 && Math.abs(level - k * fh) < 1 ? 'G+' + k + ' · ' : '';
     const at = storeyAt(b.lift || 0, fh, n);
+    const size = [lenCell('Length', wo.L, !!m.e0, () => typeSide(w, 0)), lenCell('Projection', wo.P, !!m.e1, () => typeSide(w, 1))];
     const cells = [
-      lenCell('Length', wo.L, !!m.e0, () => typeSide(w, 0)),
-      lenCell('Projection', wo.P, !!m.e1, () => typeSide(w, 1)),
       balcony ? cell('Floor level', h('span', { class: 'ln' }, h('b', { class: 'num', text: lw + U.mm(level) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(level) }) : null), () => levelPad(w, host, fh, n)) : null,
       balcony ? null : cell('Floor', storeyWord(at.i), () => storeyPick(w, host, fh, n)),
       balcony ? null : lenCell('Height above the floor', at.above, true, () => abovePad(w, host, fh, n)),
       balcony ? cell('Railing', b.par && b.par.h > 0 ? A.len(b.par.h) : 'None', () => railPad(w)) : null,
-      lenCell('Slab', w.h, true, () => pad({ title: 'Slab of the ' + RP.plan.low(w.label), sub: 'Its thickness.', value: w.h, min: 50, max: 600, presets: [100, 125, 150].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setBlock(w.id, (x) => { if (balcony) x.lift = Math.max(0, (x.lift || 0) + (x.h || w.h) - v); x.h = v; }) })),
       lenCell('From the corner', gap, true, () => alongPad(w, host, wo)),
     ].filter(Boolean);
-    t.appendChild(h('div', { class: 'cards' }, cells));
-    t.appendChild(h('div', { class: 'row acts2' },
-      h('button', { class: 'chip', onclick: () => copy(w) }, ic('copy', 16), 'Copy'),
-      h('button', { class: 'chip', onclick: () => del(w) }, ic('trash', 16), 'Delete')));
-    t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the ' + RP.plan.low(w.label) + ' and slide: it moves along the walls of ' + PL.theName(host.label) + ', round the corners, and onto the wall of another building. The arrow sets its height.' }));
+    size.push(lenCell('Slab', w.h, true, () => pad({ title: 'Slab of the ' + RP.plan.low(w.label), sub: 'Its thickness.', value: w.h, min: 50, max: 600, presets: [100, 125, 150].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setBlock(w.id, (x) => { if (balcony) x.lift = Math.max(0, (x.lift || 0) + (x.h || w.h) - v); x.h = v; }) })));
+    const rail = cells.find((c) => c && c.firstChild && c.firstChild.textContent === 'Railing');
+    frame(t, w, { size: [tri('size', size)], pos: [cells.find((c) => c.firstChild.textContent === 'From the corner')].concat(cells.filter((c) => c !== rail && c.firstChild.textContent !== 'From the corner')), own: rail ? [['Balcony', 'balcony', [rail]]] : [], turn: false,
+      hint: '<b>Hold</b> the ' + RP.plan.low(w.label) + ' and slide: it moves along the walls of ' + PL.theName(host.label) + ', round the corners, and onto the wall of another building. The arrow sets its height.' });
   }
   /* 6.7: a gate on the outside of a wall, on the ground: double or single, its width, its height, how far it is
      from the corner; moved along the walls with a finger as a balcony is */
   function gateCard(t, w, host, wo) {
     const b = w.b, m = b.m || {}, two = b.leaves !== 1;
     const gap = Math.max(0, Math.round(Math.min(wo.s - wo.L / 2, wo.e.len - wo.s - wo.L / 2)));
-    t.appendChild(h('div', { class: 'cards' },
-      cell('Type', two ? 'Double gate' : 'Single door gate', () => pick({ title: 'Type of gate', options: [
+    const type = cell('Type', two ? 'Double gate' : 'Single door gate', () => pick({ title: 'Type of gate', options: [
         { label: 'Double gate', sub: 'Two leaves, 3,000 wide (10 ft): for a car', icon: 'gate', value: 2, on: two },
         { label: 'Single door gate', sub: 'One leaf, 1,000 wide: for people', icon: 'gate', value: 1, on: !two },
       ], onPick: (v) => setBlock(w.id, (x) => {
         x.leaves = v;
         const host2 = A.block(w.parent), at = PL.wallOf(host2.poly, x.pts), L = v === 1 ? 1000 : 3000;
         x.pts = PL.wallPts(host2.poly, at.i, at.s, Math.min(L, at.e.len - 100), at.P);
-      }) })),
-      lenCell('Width', wo.L, !!m.e0, () => typeSide(w, 0)),
+      }) }));
+    const size = [lenCell('Width', wo.L, !!m.e0, () => typeSide(w, 0)),
       lenCell('Height', w.h, !!m.h, () => pad({ title: 'Height of the gate', sub: 'From the ground to its top. 2,100 is 7 ft.', value: w.h, min: 900, max: 6000, presets: [1800, 2100, 2400, 2700].map((x) => ({ label: U.mm(x), value: x, on: x === w.h })), onDone: (v) => setBlock(w.id, (x) => { x.h = v; x.m = Object.assign({}, x.m, { h: 1 }); }) })),
-      lenCell('From the corner', gap, true, () => alongPad(w, host, wo))));
-    t.appendChild(h('div', { class: 'row acts2' },
-      h('button', { class: 'chip', onclick: () => copy(w) }, ic('copy', 16), 'Copy'),
-      h('button', { class: 'chip', onclick: () => del(w) }, ic('trash', 16), 'Delete')));
-    t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the gate and slide: it moves along the walls of ' + PL.theName(host.label) + ' and round the corners. It is drawn only: it takes no space and throws no shade on the roof.' }));
+    ];
+    frame(t, w, { size: [tri('size', size)], pos: [lenCell('From the corner', gap, true, () => alongPad(w, host, wo))], own: [['Gate', 'gate', [type]]], turn: false,
+      hint: '<b>Hold</b> the gate and slide: it moves along the walls of ' + PL.theName(host.label) + ' and round the corners. It is drawn only: it takes no space and throws no shade on the roof.' });
   }
   /* a balcony's floor: any floor of its building, G+1 and up (6.3.1: up to the top storey) */
   function levelPad(w, host, fh, n) {
@@ -877,20 +897,15 @@
     }) });
   }
   /* 6.3: a hoarding: its board, and the legs it stands on */
-  function hoardingCard(t, w, cells) {
-    const b = w.b, m = b.m || {}, pts = G.ccw(b.pts), legs = PL.legsOf(w);
+  function hoardingCard(t, w) {
+    const b = w.b, m = b.m || {}, pts = G.ccw(b.pts), legs = PL.legsOf(w), cells = [];
     cells.push(lenCell('Board length', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)));
     cells.push(lenCell('Board height', w.h, !!m.h, () => pad({ title: 'Height of the board', sub: 'The board itself, its bottom edge to its top edge.', value: w.h, min: 300, max: 20000, presets: [2400, 3000, 4500, 6000].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setBlock(w.id, (x) => { x.h = v; x.m = Object.assign({}, x.m, { h: 1 }); }) })));
     cells.push(lenCell('Height to the board', b.lift || 0, true, () => pad({ title: 'Height to the board', sub: 'The legs: from the ground, or the roof it stands on, to the bottom of the board.', value: b.lift || 0, min: 0, max: 60000, presets: [2400, 3000, 4500, 6000].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setBlock(w.id, (x) => { x.lift = v; }) })));
     cells.push(cell('Legs', legs.length ? legs.length + ' · ' + U.mm(PL.LEG) + ' square' : 'None', () => pad({ kind: 'int', unit: 'legs', title: 'Legs of the hoarding', sub: 'Steel columns under the board. Usually two up to 7 m, three up to 12 m.', value: legs.length || 2, min: 1, max: 8, onDone: (v) => setBlock(w.id, (x) => { x.legs = v; }) })));
-    cells.push(cell('Top', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(w.z1) }), h('small', { text: 'above the ground' })), () => {}));
-    whereCells(w, cells);
-    t.appendChild(h('div', { class: 'cards' }, cells));
-    t.appendChild(h('div', { class: 'row acts2' },
-      h('button', { class: 'chip', onclick: () => turnPad(w) }, ic('rotate', 16), 'Turn'),
-      h('button', { class: 'chip', onclick: () => copy(w) }, ic('copy', 16), 'Copy'),
-      h('button', { class: 'chip', onclick: () => del(w) }, ic('trash', 16), 'Delete')));
-    moveHint(t, w);
+    const top = cell('Top', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(w.z1) }), h('small', { text: 'above the ground' })), () => {});
+    const legsC = cells.pop();
+    frame(t, w, { size: [tri('size', cells)], pos: posCells(w), own: [['Hoarding', 'hoarding', [legsC, top]]] });
   }
 
   function shapeTray(t, w) {
@@ -1126,7 +1141,8 @@
     };
     const turn = (deg) => {
       const r = tryTurn(deg);
-      if (!r.ok) { toast('Does not fit turned ' + Math.round(deg) + '°: ' + r.why + '.'); return; }
+      // 6.14.2: the refusal is said in the card, not by a message that flashes
+      if (!r.ok) { say(w, 'Does not fit turned ' + Math.round(deg) + '°: ' + r.why + '.', 'turn'); return; }
       A.change((p) => { const ids = [w.id].concat(PL.descendants(p, w.id)); PL.turnBy(p, ids, w.c, (deg * Math.PI) / 180); if (r.d[0] || r.d[1]) PL.moveBy(p, ids, r.d[0], r.d[1]); });
     };
     pad({ kind: 'num', unit: '°', title: 'Turn the ' + RP.plan.low(w.label), sub: 'Degrees, turning left. Or drag the round knob on the view.', value: 0, min: -360, max: 360, check: (v) => { if (!v) return ''; const r = tryTurn(v); return r.ok ? '' : 'Does not fit turned ' + Math.round(v) + '°: ' + r.why; }, presets: [
@@ -1147,7 +1163,7 @@
       const sides = [e0.d, [-e0.d[0], -e0.d[1]], [-e0.d[1], e0.d[0]], [e0.d[1], -e0.d[0]]].map((d) => { const L = span(d) + 300; return [Math.round(d[0] * L), Math.round(d[1] * L)]; });
       let found = sides.find((s) => !PL.clash(W, at(s), w.parent, [], o)) || null;
       if (!found) { const d = PL.freeSpot(W, at(shift0), w.parent, [], o); if (d) found = [shift0[0] + d[0], shift0[1] + d[1]]; }
-      if (!found) { toast('No free place on ' + w.where + ' for a copy of ' + PL.theName(w.label) + '.'); return; }
+      if (!found) { say(w, 'No free place on ' + w.where + ' for a copy of ' + PL.theName(w.label) + '.', 'copy'); return; }
       shift0 = found;
     }
     A.change((p) => {

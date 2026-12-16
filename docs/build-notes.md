@@ -1,7 +1,7 @@
 # SuryaX: build notes, 6.14.1 to 6.17.0
 
 16 Dec 2026. Written on his word: "proper version notes to build and their solution so you can code it quickly and
-accurately". **Built: 6.14.1 (section 1). Nothing else here is built.** Each version starts only on his "build the app". The reasons and the trials
+accurately". **Built: 6.14.1 and 6.14.2 (sections 1 and 2). Nothing else here is built.** Each version starts only on his "build the app". The reasons and the trials
 are in the papers: `docs/fixes-plan-proposal.md` (fifth, 15 Dec), `docs/flow-pdf-proposal.md` (sixth, 16 Dec) and
 `docs/critic-proposal.md` (seventh, 16 Dec, 01:42: it changes sections 2, 4 and 6 here and adds 4a).
 A number marked (C) is Claude's and is listed in `docs/handover/open-3.md`.
@@ -10,8 +10,8 @@ Kept in the STG project as `claude/suryax-build-notes.md`.
 ## 0. Every build
 
 1. `ROOF_VERSION` in `.github/workflows/suryax.yml`. A settings change: the next version in `A.loadSettings`
-   (`app.js`; now 13).
-2. `node --test test/*.test.js` (117 today), then the finger tests: the build's own flow first, then all (about 17
+   (`app.js`; now 14, `TY.upgrade14`).
+2. `node --test test/*.test.js` (125 today), then the finger tests: the build's own flow first, then all (about 17
    minutes; the suite prints only at its end, so run it in the background with a log).
 3. New screens into `tools/screens.txt` for the emulator pictures.
 4. The handover in the same push (`CLAUDE.md`, "With every build"), then the STG project copy.
@@ -27,70 +27,14 @@ Kept in the STG project as `claude/suryax-build-notes.md`.
 
 ## 2. 6.14.2 Cards, structures, settings
 
-**Scope.** Every card in one order (fifth paper, 3.7). Parts and sizes with the drawings, the parts list in front,
-where each number comes from (sixth paper, 2.3). Column distances and a blank type (3.8). App settings in five
-groups (3.9). The terms. The 4-panel table offered, also in ZAM. Galvalume without the note.
+**Built, 16 Dec 2026** (build 136). What it holds: its row in `docs/handover/versions-2.md`, the 6.14.2 parts of
+`app-build.md`, `app-solar.md`, `app-share.md` and `engine-2.md`. Where it differs from the notes that stood here:
+open points 296 to 308 (`open-3.md`). His test list: `next.md`.
 
-**Added on 16 Dec, 01:42 (the seventh paper).** Sizes first on every card and Add kept beside Done (P7); "Add" for
-"Add a block", "Hold a thing to move it" (P11). The samples and guides of that day are 6.14.3 (16 Dec, 14:45).
-
-**From 6.14.1, to take along.**
-
-- Every new way to change an outline asks `PL.misfit` (through `liveBlock` in `edit.js` while a finger drags,
-  `B.fitCheck(w, cur, change)` for a pad: it gives the pad's `check`, the red line and the refusal). `PL.settle` finds
-  where it stops.
-- Left for this version: the mumty's four size cells as two rows ("Roof inside the parapet", "Walls"); the refusal of
-  Copy and of the Turn knob as a line in the card in place of a toast; Stands on not offered on a wall a building
-  stands against, with the reason (open point 276); wall marks by his word (open point 280).
-- `RP.ui.onStack` is called when a sheet opens or closes (the wall marks use it): a card that must redraw then can too.
-- Tests: the blocks of a sample plan by kind, never by id (`traps.md`); the flow `build6141` has the helpers `calm`,
-  `blk(kind)`, `pick(kind)`, `type(keys)`, `note()` (the pad's red line) to copy.
-
-**Data**
-
-| What | Change |
-|---|---|
-| A type's `src` | A map from a number's path to `measured`, `drawing`, `invoice`, `photo` or `assumed`. The two ASK types: `parts.purlin.d.B` photo, `anchors.n` assumed, the rest drawing (his to confirm) |
-| A set's `diag` | Optional: a diagonal measured on a built table, kept beside the one worked out |
-| `TY.blank()` | A type with no numbers. `TY.ready(t)` says what is missing: frame 11, column distances, steel 5 and the base plate, one table. Not offered in Solar until ready |
-| Sets | `2x2` offered in both ASK types |
-| Settings | No new field. A new part `defaults` gathers what five parts hold today |
-
-**Code**
-
-| File | Function | Change |
-|---|---|---|
-| `build.js` | `B.card`, `buildingCard`, `tankCard`, `shedCard`, `ductCard`, `wallCard`, `gateCard`, `hoardingCard` | One frame for all: Head; Size in three cells; Position (From wall a, From wall b, Turned); the kind's own block under its heading; More; Turn, Copy, Delete |
-| `structui.js` | `Q.type` | At the top one row a table: "8-panel table: 22 steel parts, 144 kg, 6 base plates, 24 anchors, 94 bolts". Steel as a table with a small `SA.section`. The block Column distances: front to back (the type's), front to front (each table's), back to back (follows), the diagonal worked out, a drawing of the four columns from above (new `SA.columns`). Under the name: "Complete" or "To measure: ..." from `src` |
-| | `Q.part`, `Q.plate` | The drawing beside the cells: `SA.section(kind, d, { letters })`, `SA.plate`. Redrawn on every number; a letter red where `PF.problems` names it. A source mark on each cell |
-| | `Q.partsList` | Share as a message or a page |
-| | `Q.start` | Blank type first, then Copy of a type, From a file |
-| `solarui.js` | `P.card` | A row Parts list: this plan's tables (`TY.partsList`, `K.bom`, `K.bomSum`), with blocks and concrete (blocks × 0.00875 m³) |
-| `share.js` | `H.settings`, `settingsPart`, `partNow` | What we fit; A new plan starts with; Design rules; Documents; This phone |
-| Text | `sunui.js`, `doc.js`, `video.js`, `solarui.js`, `engine/report.js` (`message`) | `grep -i "sun score"`: all at once |
-
-**Words**
-
-| Was | Is |
-|---|---|
-| Sun score | Solar access |
-| Shade loss in a year, Generation lost to shade | Shading loss |
-| 30° up, SE | 30° high · 144° SE |
-| Where a taller building shades | Shade zone |
-| Units a year* | Generation*, in units a year |
-| (none) | Specific yield*, units per kW a year |
-
-**Numbers.** Front to back 2,732; front to front 2,180 (6-panel), 2,320 and 2,320 (8-panel), 2,250 and 2,250
-(10-panel); diagonals 3,495, 3,584, 3,539; a measured diagonal agrees within 5 (C). His new distances are typed
-into these cells when he sends them. The 8-panel list: columns 3 × 1,800 and 3 × 2,400, rafters 3 × 4,000, purlins
-8 × 2,470, side bracing 3 × 858, rear bracing 2 × 2,575.
-
-**Tests.** Flow `build6142`: the same order of blocks on all twenty kinds; a part's drawing changes with a typed
-number; the 8-panel list's counts; a blank type is "To put right" until complete; the five groups; the words Sun
-score appear on no screen, no PDF mark and no message.
-
-**Done when.** From a type's page every part's sizes are read without a tap and changed with one. He finds nothing
-of the old words.
+**To take along.** A card is made by `frame(t, w, { size, pos, own, more, acts })` in `build.js`: a new kind gives its
+cells to it, never its own layout. A refusal is said in the card by `B.say(w, text)`. A number of a structure type is
+typed through `numPad(t, path, o)` in `structui.js`, which keeps where it comes from (`TY.srcOf`, `TY.setSrc`). The
+parts list of a plan is `RP.solarui.partsOf(plan, res)`; a list as a page is `RP.doc.listPdf`.
 
 ## 2a. 6.14.3 Samples and guides
 

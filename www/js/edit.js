@@ -233,7 +233,7 @@
       if (locked(w)) {
         f.role = 'cam';
         if (!asHandle) CAM.down(f.id, f.x, f.y);
-        if (!lockTold) { lockTold = true; toast('The house is locked in place. To move it: App settings, Buildings, House position.'); }
+        if (!lockTold) { lockTold = true; toast('The house is locked in place. To move it: App settings, Defaults for new plans, House position.'); }
         return;
       }
       // 6.3: a balcony or a chajja keeps to the walls of its building: it slides along them, round the corners
@@ -780,15 +780,17 @@
     // every wall of the building while a sheet is open over the view (Roof edge, Parapet, Chajja, Door, a side to pick,
     // the pad of a size). A building merely picked shows none.
     const W = st.res.W, host = w.k.room && w.shape === 'prism' ? w : w.parent ? W.by.get(w.parent) : null;
-    if (host && host.shape === 'prism' && host.k.room && !onWall) {
+    // 6.14.2 (open point 291): the numbers go on after the handles, so that none lies under a handle
+    const numbers = () => {
+      if (!(host && host.shape === 'prism' && host.k.room && !onWall)) return;
       const open = RP.ui.sheetOpen && RP.ui.sheetOpen();
       const only = open ? null : host !== w ? PL.wallDists(W, w).map((d) => d.i) : [];
       if (!only || only.length) wallNumbers(host, host === w ? cs : null, only);
-    }
+    };
     // 6.14 (Bharat, 11 Dec: "lock the house after it's made coz its getting mistapped easily"): the house, locked in
     // place, has no dots and no arrow on it: a finger near its walls moves the view. Its sizes are typed in its card
     // (or set by Edit corners), never stretched by a stray finger
-    if (locked(w)) return;
+    if (locked(w)) { numbers(); return; }
     // stretch dots on the walls (round: one dot for the size)
     if (w.round) {
       const r = (w.b.d || 1000) / 2, s = scr(w.c[0] + r, w.c[1], z);
@@ -819,6 +821,7 @@
       for (const v of w.poly) { const s = scr(v[0], v[1], z); if (s && (!best || s[0] - s[1] > best[0] - best[1])) best = s; }
       if (best && !w.round) handle('turn', out(best, 38), icon('rotate', 18, 2.4), (start) => turnDrag(w, start));
     }
+    numbers();
   }
 
   /* the number of each wall of the building P, on its top at the middle of the wall, a little in from the edge so the
@@ -832,16 +835,25 @@
     let span = 0;
     for (const v of poly) { const q = scr(v[0], v[1], P.top); if (q) span = Math.max(span, Math.hypot(q[0] - c0[0], q[1] - c0[1])); }
     if (span < 90) return;
+    // the handles on the view now: a number is not put under one (6.14.2, open point 291)
+    const hds = [...layer.querySelectorAll('.hd')].map((x) => [parseFloat(x.style.left), parseFloat(x.style.top)]);
     for (let i = 0; i < n; i++) {
       if (only && !only.includes(i)) continue;
-      const e = G.edge(poly, i), m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
-      const s = scr(m[0], m[1], P.top + ((E && E[i % E.length] && E[i % E.length].h) || 0) + 40);
-      // clear of the buttons on the view: the compass and the time at the top, the round buttons down the right
-      if (!s || s[0] < 34 || s[1] < 70 || s[0] > vw - 84 || s[1] > vh - 30) continue;
-      const v = [c0[0] - s[0], c0[1] - s[1]], l = Math.hypot(v[0], v[1]) || 1, k = Math.min(20, l * 0.3);
-      const nd = label([s[0] + (v[0] / l) * k, s[1] + (v[1] / l) * k], String(i + 1), 'wn');
-      nd.setAttribute('aria-label', 'Wall ' + (i + 1));
-      nd.dataset.wall = String(i);
+      const e = G.edge(poly, i), zt = P.top + ((E && E[i % E.length] && E[i % E.length].h) || 0) + 40;
+      // the middle of the wall first, then a little to either side of it
+      for (const f of [0.5, 0.36, 0.64, 0.24, 0.76]) {
+        const m = [e.a[0] + (e.b[0] - e.a[0]) * f, e.a[1] + (e.b[1] - e.a[1]) * f];
+        const s = scr(m[0], m[1], zt);
+        // clear of the buttons on the view: the compass and the time at the top, the round buttons down the right
+        if (!s || s[0] < 34 || s[1] < 70 || s[0] > vw - 84 || s[1] > vh - 30) continue;
+        const v = [c0[0] - s[0], c0[1] - s[1]], l = Math.hypot(v[0], v[1]) || 1, k = Math.min(20, l * 0.3);
+        const at = [s[0] + (v[0] / l) * k, s[1] + (v[1] / l) * k];
+        if (hds.some((q) => Math.hypot(q[0] - at[0], q[1] - at[1]) < 34)) continue;
+        const nd = label(at, String(i + 1), 'wn');
+        nd.setAttribute('aria-label', 'Wall ' + (i + 1));
+        nd.dataset.wall = String(i);
+        break;
+      }
     }
   }
 
@@ -1097,11 +1109,13 @@
     const P = w.parent ? A.block(w.parent) : A.state.res.W.house && A.state.res.W.house.id !== w.id ? A.state.res.W.house : null;
     const base = G.angDeg(G.edge(w.poly, 0).d);
     const snaps = angleSnaps(P);
-    let last = 0;
+    let last = 0, stopped = '';
     const fit0 = !PL.misfit(A.state.res.W, w);
     drag = { type: 'turn', handle: true, commit: () => {
-      if (!last) { A.rebuild(); A.redraw(); return; }
-      A.change((p) => PL.turnBy(p, ids, c, (last * Math.PI) / 180));
+      if (last) A.change((p) => PL.turnBy(p, ids, c, (last * Math.PI) / 180));
+      else { A.rebuild(); A.redraw(); }
+      // 6.14.2: where the knob was held back, the card says so
+      if (stopped) RP.build.say(w, stopped, 'turn');
     } };
     return { tap: () => toast('Drag the round handle to turn it.'), move: (p) => {
       const q = SC.planeAt(p[0], p[1], z);
@@ -1116,10 +1130,11 @@
         const p2 = PL.clone(A.state.plan);
         PL.turnBy(p2, ids, c, (d * Math.PI) / 180);
         const W2 = PL.world(p2, A.S), bad = PL.misfit(W2, W2.by.get(w.id));
-        if (bad) { drag.at = [c[0], c[1], z]; drag.tag = ['Turned ' + (last > 0 ? '+' : '') + Math.round(last) + '° · ' + Math.round(d) + '° does not fit: ' + PL.misfitText(bad, { short: true })]; place(); return; }
+        if (bad) { stopped = (last ? 'Turned ' + (last > 0 ? '+' : '') + Math.round(last) + '°' : 'Not turned') + ': at ' + (d > 0 ? '+' : '') + Math.round(d) + '° it does not fit, ' + PL.misfitText(bad, { short: true }) + '.'; drag.at = [c[0], c[1], z]; drag.tag = ['Turned ' + (last > 0 ? '+' : '') + Math.round(last) + '° · ' + Math.round(d) + '° does not fit: ' + PL.misfitText(bad, { short: true })]; place(); return; }
       }
       if (snapped && d !== last) buzz(6);
       last = d;
+      stopped = '';
       SC.shift(keys, 0, 0, 0, (d * Math.PI) / 180, c);
       drag.at = [c[0], c[1], z]; drag.tag = ['Turned ' + (d > 0 ? '+' : '') + Math.round(d) + '°' + (snapped ? ', square to a wall' : '')];
       place();

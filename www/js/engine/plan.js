@@ -10,7 +10,7 @@
   const G = RP.geo, K = RP.kit;
 
   const SETTINGS = {
-    version: 12,           // 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2); 10: the 4 kW set in the ZAM kit (6.6.2); 11: structure types (6.13.0); 12: the civil block 240 × 200 × 130 (6.13.0)
+    version: 14,           // 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2); 10: the 4 kW set in the ZAM kit (6.6.2); 11: structure types (6.13.0); 12: the civil block 240 × 200 × 130 (6.13.0); 13: the civil block 250 × 250 × 140 (6.14.1); 14: the 4-panel table offered in both of his types, where each number comes from (6.14.2)
     executive: '', executives: [],
     floorH: 3200,          // one floor, mm (10' 6")
     parapetH: 900, parapetT: 150,
@@ -646,7 +646,7 @@
     for (const w of W.by.values()) place(w, 0);
     for (const w of W.by.values()) { W.list.push(w); if (!w.parent) W.roots.push(w); }
     W.list.sort((a, b) => a.depth - b.depth);
-    // names people read: House, Mumty, Tank 1000 L, Neighbour 2
+    // names people read: House, Mumty, Tank 1,000 L, Neighbour 2
     let nn = 0;
     const counts = {};
     for (const w of W.list) { const key = (w.own ? 'o' : 'n') + w.kind; counts[key] = (counts[key] || 0) + 1; }
@@ -657,7 +657,8 @@
       if (w.kind === 'neighbour' && !w.parent) { w.label = 'Neighbour ' + ++nn; continue; }
       const key = (w.own ? 'o' : 'n') + w.kind;
       seen[key] = (seen[key] || 0) + 1;
-      let l = w.k.label + (w.kind === 'tank' || w.kind === 'stand' ? ' ' + (b.litres || 1000) + ' L' : '');
+      // 6.14.2 (fifth paper, 3.7: "the tank 1,000 L"): the litres as a number is written
+      let l = w.k.label + (w.kind === 'tank' || w.kind === 'stand' ? ' ' + (b.litres || 1000).toLocaleString('en-IN') + ' L' : '');
       if (counts[key] > 1) l += ' ' + seen[key];
       w.label = l;
     }
@@ -705,7 +706,7 @@
      of `poly` nearest to q: { i, s, d, e }. wallOf: where such a block hangs: { i, s, L, P, e }. */
   /* 'the house', 'the mumty', but 'Neighbour 2': a building by its own name in a sentence */
   /* 6.14.1: a label inside a sentence or a title: small letters, but "AC" and the L of litres stay ("Length of the
-     AC", "the tank 1000 L") */
+     AC", "the tank 1,000 L") */
   const low = (label) => String(label).toLowerCase().replace(/\bac\b/g, 'AC').replace(/(\d) l\b/g, '$1 L');
   const theName = (label) => (/\d$/.test(label) ? label : 'the ' + low(label));
   function wallPts(poly, i, s, L, P) {
@@ -1047,6 +1048,16 @@
 
   const HOW_ERR = { tape: 20, laser: 10, typed: 50, floors: 500, phone: 400, traced: 300, finger: 600 };
 
-  RP.plan = { low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  /* 6.14.2 (open point 276): the building that stands against wall i of w all along where its chajja would be (no
+     chajja is left on that wall), its label; null when the wall has room for a chajja. Worked out on the walls below,
+     so that it holds for a parapet on the chajja edge too */
+  function chajjaBlocked(w, W, i) {
+    if (!w || !w.b || !w.b.ch || !(w.b.ch.out > 0)) return null;
+    const w2 = Object.assign({}, w, { pe: null, body: null, poly: w.body || w.poly });
+    chajjas(w2, W);
+    const x = (w2.chCut || []).find((q) => q.i === i);
+    return x && x.none ? x.by : null;
+  }
+  RP.plan = { chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

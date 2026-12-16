@@ -264,10 +264,10 @@
   let marks = {};
   const caption = (ctx, s, y) => wrap(ctx, s, MX, y, PW - 2 * MX, 30, { px: 21, c: C.ink2 });
   /* 6.3.2: what the units rest on, as SolarSquare counts them: a year's units per kW, spread over the
-     months, then this roof's tilt, facing and shade. long: page 10 says the months and the sun score too. */
-  /* the note under every units figure; long: as on page 10, with the months and the sun score;
-     'months': the months without the sun score (the Generation sheet of the app) */
-  const estimate = (S, long) => '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', spread over the months, then corrected for the tilt and facing of the panels and the shade found on this roof.' : ', corrected for the tilt, the facing and the shade on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Sun score: the share of the year\'s direct sun that reaches the panels, 100% with no shade at all.' : '');
+     months, then this roof's tilt, facing and shade. long: page 10 says the months and the solar access too. */
+  /* the note under every units figure; long: as on page 10, with the months and the terms of the trade;
+     'months': the months without them (the Generation sheet of the app) */
+  const estimate = (S, long) => '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', spread over the months, then corrected for the tilt and facing of the panels and the shade found on this roof.' : ', corrected for the tilt, the facing and the shade on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of the year\'s direct sun that reaches the panels, 100% with no shade at all.' : '');
 
   /* ---------- 3D pictures ---------- */
   // Every 3D picture is lit by the sun of 21 December at noon and seen from an angle the app works out
@@ -315,8 +315,8 @@
       [kwText(res.kwp) + ' kWp', 'System size'],
       [res.count + ' × ' + p.solar.watt + ' W', 'Panels'],
       [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + Math.round(g0.facing) + '° ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and facing'],
-      [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Sun score'],
-      [res.units != null ? U.num(Math.round(res.units / 10) * 10) : 'Not counted', 'Units a year*'],
+      [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Solar access'],
+      [res.units != null ? U.num(Math.round(res.units / 10) * 10) : 'Not counted', 'Generation*, units a year'],
       [g0 ? mm(g0.front) + ' to ' + mm(g0.back) + ' mm' : 'Not placed', 'Panel height above roof'],
     ];
     const cw = (PW - 2 * MX - 2 * 22) / 3;
@@ -852,11 +852,12 @@
     // 6.3.2: the units month by month (App settings, Design PDF: Generation month by month)
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
-      ['Sun score, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not counted'],
+      ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not counted'],
       ['Panels with shade on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
     ].concat(year ? [['Days with shade in a year, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), year.days ? year.days + (year.days === 1 ? ' day' : ' days') : 'None']] : [])
-      .concat(sh ? [['Generation lost to shade in a year*', (sh.loss * 100).toFixed(1) + '%']] : [])
-      .concat(months ? [] : [['Estimated generation*', res.units != null ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : 'Not counted']]), { split: 0.6 });
+      .concat(sh ? [['Shading loss, whole year', (sh.loss * 100).toFixed(1) + '%']] : [])
+      .concat(months ? [] : [['Generation*', res.units != null ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : 'Not counted']])
+      .concat(months || !(res.units > 0 && res.kwp > 0) ? [] : [['Specific yield*', U.num(Math.round(res.units / res.kwp)) + ' units per kW a year']]), { split: 0.6 });
     if (months) { y = generation(ctx, res, MX, y + 58, w); marks.months = true; }
     return wrap(ctx, estimate(S, true), MX, y + 44, w, 29, { px: 20, c: C.ink2 });
   }
@@ -985,8 +986,9 @@
     });
     const bm = R.bestMonths(month), d = res.unitsDay;
     return kvTable(ctx, x0, base + 56, w, null, [
-      ['Units a year*', U.num(Math.round(res.units / 10) * 10)],
-      ['Units a day*, lowest month to best month', d ? Math.round(d[0]) + ' to ' + Math.round(d[1]) : 'Not counted'],
+      ['Generation*', U.num(Math.round(res.units / 10) * 10) + ' units a year'],
+      ['Generation a day*, lowest month to best month', d ? Math.round(d[0]) + ' to ' + Math.round(d[1]) + ' units' : 'Not counted'],
+      ['Specific yield*', res.kwp > 0 ? U.num(Math.round(res.units / res.kwp)) + ' units per kW a year' : 'Not counted'],
       ['Best months · lowest months', bm ? bm.best.join(', ') + ' · ' + bm.low.join(', ') : ''],
     ], { split: 0.6 });
   }
@@ -1155,6 +1157,27 @@
 
   /* ---------- the preview: every page before it is sent ---------- */
   let view = null;
+  D.base64 = base64;
+  /* 6.14.2 (sixth paper, 2.3: "A tap opens the list; Share sends it as a message or a page"): a parts list as one A4
+     page in the frame of the design PDF. o: { title, name (at the foot), head, sub, rows: [[part, section, coating,
+     count, length, kg]], totals: [[name, value]], notes: [text] }; gives the bytes of the PDF */
+  D.listPdf = async function (o) {
+    await loadArt();
+    const cv = document.createElement('canvas');
+    cv.width = PW; cv.height = PH;
+    const ctx = cv.getContext('2d');
+    marks = {};
+    frame(ctx, o.title, { site: { customer: o.name || '' }, doc: {} }, 1, 1, true);
+    let y = TOP + 6;
+    text(ctx, o.head, MX, y + 34, { w: 700, px: 32 });
+    y += 52;
+    if (o.sub) y = wrap(ctx, o.sub, MX, y + 24, PW - 2 * MX, 30, { px: 21, c: C.ink2 }) + 6;
+    y = grid(ctx, MX, y + 22, PW - 2 * MX, [{ t: 'Part', w: 0.25 }, { t: 'Section', w: 0.25 }, { t: 'Coating', w: 0.15 }, { t: 'Count', w: 0.1, al: 'right' }, { t: 'Length, mm', w: 0.13, al: 'right' }, { t: 'kg', w: 0.12, al: 'right' }], o.rows, { rh: 50, px: 20, bold: false });
+    if (o.totals && o.totals.length) y = kvTable(ctx, MX, y + 34, PW - 2 * MX, null, o.totals, { split: 0.5 });
+    for (const n of o.notes || []) y = wrap(ctx, n, MX, y + 36, PW - 2 * MX, 29, { px: 20, c: C.ink2 });
+    const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92));
+    return D.pdf([{ blob }], o.title);
+  };
   D.close = function () { if (!view) return; for (const q of view.pages.concat(view.sheet ? [view.sheet] : [])) URL.revokeObjectURL(q.url); view.el.remove(); view = null; };
   D.open = function () {
     D.close();

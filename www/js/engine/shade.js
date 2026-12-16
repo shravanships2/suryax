@@ -234,7 +234,7 @@
   }
 
   /* Every panel of our tables: shade on the check day (21 December, 9 to 3 by default) and the
-     share of the year's sunlight it gets (its Sun score). opts.boost raises blocks whose height is
+     share of the year's sunlight it gets (its Solar access). opts.boost raises blocks whose height is
      not sure, for the doubt check. */
   function panelsShade(W, tables, plan, S, opts) {
     const o = opts || {}, loc = S.location, faces = W.faces;

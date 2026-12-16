@@ -26,6 +26,33 @@ the samples and guides **6.14.3** (open points 292 to 295). **His setup for the 
 
 Waiting for: the address and the setup check green. Then 6.15.2 in its turn, or sooner on his word.
 
+**6.14.2 is built (16 Dec, build 136): his test.** `docs/build-notes.md` section 2 is cut to a line. On the Sample
+site unless said:
+
+| Try | What should happen |
+|---|---|
+| Pick the mumty, then the duct, the tank, the AC, the house | Every card: Size (three cells), Position (two walls, Turned), its own block, More, then Turn, Copy, Delete |
+| With a thing picked | Add is still on the view, beside the card |
+| The mumty with a parapet (Roof edge) | Size in two rows: Roof inside the parapet, and Walls |
+| The tank, Copy, until the mumty is full | A red line in the tank's card: "No free place on Mumty for a copy of the tank 1,000 L." |
+| The house with a chajja, Roof edge, the wall a neighbour stands against | Stands on: only The wall, and the reason |
+| The AC picked near wall 1 | The wall numbers clear of its handles |
+| App settings | Five groups: What we fit, A new plan starts with, Design rules, Documents, This phone |
+| App settings, Defaults for new plans | Structure, civil block, column height, panel, inverters, floor height, parapet, house position, electrical layout |
+| App settings, Structure types, ASK 150 Hot dip | A line "Complete. To measure: ..."; Parts list a row a table; Column distances drawn; Steel as a table with the sections |
+| Its Column distances, Front to back, 2700 | The pad says "Tilt 12.53°, the glass ... mm above the roof" before Done |
+| A Diagonal, a number measured on a built table | "agrees" within 5, else by how much |
+| Steel, Purlin, B | The hat drawn; typing 30 narrows it; Done turns B red with the reason. Type 56 back |
+| Parts list, 8-panel, Share | As a message (WhatsApp) or as a page (a PDF) |
+| Structure types, New structure type | Blank type first; it says "To fill: ..." and is not offered in plans |
+| Solar, the table's card, Parts list | Steel, base plates, anchors, bolts, the blocks and their concrete; Share |
+| Solar, Structure set | 4-panel, 6-panel, 8-panel, 10-panel |
+| Sun tab | Solar access, Shading loss, Generation*, Specific yield*, Shade zone; "30° high · 144° SE" on the slider |
+| The design PDF, pages 1 and 10; the video's last card; the message | The same words; no Sun score anywhere |
+
+**His questions still open** (6.14.1): a house merely picked shows no wall numbers (280); a mumty may stand on the strip
+of a parapet on the chajja edge (274). **Next: 6.14.3** (the samples S1 to S8 and the guides H1 to H6), on his word.
+
 **6.14.1 is built (16 Dec, build 135): his test.** `docs/build-notes.md` section 1 is cut to a line. On the Sample
 site (Home, Sample site) unless said:
 

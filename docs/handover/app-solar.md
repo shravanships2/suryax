@@ -6,7 +6,12 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
 ## 5. The app, feature by feature (continued)
 
 ### Solar
-- System size chips (2 to 10 kW, Maximum, or a number of panels). Numbers: panels, kW, units a year*, sun score.
+- System size chips (2 to 10 kW, Maximum, or a number of panels). Numbers: panels, kW, units a year*, solar access
+  (6.14.2; was sun score). **Parts list** (6.14.2, a row of a kit table's card; `P.partsOf`, `P.partsList` in
+  `solarui.js`, `&sheet=partslist`): every kit table of the plan from the plan's own copy of its type, each with its own
+  column height and civil block; columns by length, rafters, purlins by length, side bracing, rear bracing, base
+  plates, anchors, bolts, civil blocks; the steel's weight and the concrete of the blocks; Share as a message or a page.
+  The Generation sheet: **Generation\*** (units a year), Generation a day\*, **Specific yield\*** (units per kW a year).
 - **Generation** (6.3.2, a tap on the units, which carry a small arrow; `P.generation` in `solarui.js`):
   "Estimate for 3.48 kWp at <address>", the units of each month as bars with the number on each (the
   months under 70% of the best lighter), "with the shade on this roof"; then Units a year*, Units a day*
@@ -241,7 +246,11 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   same sections; open point 285).
 
 ### Sun
-- Day and time slider with play, shadows in the 3D view, sun score colours per panel, the shade zone.
+- Day and time slider with play, shadows in the 3D view, solar access colours per panel, the shade zone.
+- **The trade's terms** (6.14.2, the fifth paper's 4): Solar access on the panels (the switch), Shade zone (was Where a
+  taller building shades), the rows **Solar access**, **Shading loss** (% a year), **Generation\*** (units a year),
+  **Specific yield\*** (units per kW a year); the sun on the slider "25° high · 151° SSE". The same words on page 1 and
+  page 10 of the PDF, on the video's last card and in the message ("Generation: about 4,170 units a year*").
 - **Play** (5.3) first glides the camera to the best view, a little higher (about 53° down), so the
   shadows on the roof show; a finger on the view takes over at any time.
 - **Annual shade analysis** (6.6; Bharat, 8 Dec 22:15: "on which days it's getting the shade coz i saw they

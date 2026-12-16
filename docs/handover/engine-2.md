@@ -318,3 +318,32 @@ chosen, else App settings' make for the kWp, `EQ.pick` with DC to AC up to 1.25)
   wall and the mm; a plan made before says what stands past a wall; the chajja cut at a building against the wall; the
   sheet over a duct at a wall; a mumty and a room inside their parapet, on the chajja edge, and a 6.14.0 plan taken in
   with nothing moved; the civil block of a new plan. The blocks of a sample plan are looked up by kind (`traps.md`).
+
+### 6.14.2: where a number comes from, a blank type, the column distances, the parts lists
+
+- **`types.js`**: a type's **`src`**, a map from a number's path (`parts.purlin.d.B`, `frame.A`, `sets.2x3.J.0`,
+  `plate.t`, `anchors.n`) to `measured`, `drawing`, `invoice`, `photo`, `word` or `assumed`; `srcOf(t, path)` takes the
+  most exact path, then its parents, then `'*'`; `setSrc`. `SRC`, `SRC_SHORT`, `UNSURE` (photo, assumed). `missing(t)`:
+  the frame's numbers not typed (`FRAME_KEYS`, 11), front to back, the parts without every size (and the plate), a table
+  offered. `unsure(t)`: the numbers only read from a photo or assumed, a table all of one kind said once.
+  `sourceLine(t, S)`: `{ state: ok | warn | bad, text }`. `blank(S)`: a type with every size and length empty (null in
+  the frame), not ready until filled; `checks` names the frame first ("Every number of the frame", 0 of 11).
+  `columns(t, key)`: `{ fb, bays: [{ ff, bb, diag, meas, off, agrees }], tilt }`, `DIAG_OK` 5; a set's `diag` holds the
+  diagonals measured on a built table, one a bay. `summary(t, key, P)`: steel pieces, kg, plates, anchors, bolts and
+  the line "22 steel parts, 144 kg, 6 base plates, 24 anchors, 94 bolts". `upgrade14(types)`: settings version 14 (his
+  two types: the 4-panel table offered and not on trial, their `src`). His two types: the 4-panel table offered in both
+  (`alone`), with their `src`.
+- **`plan.js`**: `chajjaBlocked(w, W, i)`, the label of the building that stands against wall i of w all along where its
+  chajja would be (worked out on the walls below, with `chajjas` on a copy), else null. The tank's name writes the
+  litres with the comma ("Tank 1,000 L"). Settings version 14.
+- **`structart.js`**: `A.columns(c, o)` (the columns of a table from above, F1 and B1 named, the dimensions and the
+  diagonals, a measured one beside, gold when it does not agree); `A.section` takes `mini` (the shape alone, for a row of
+  the Steel table) and `bad` (letters in red).
+- **`ui.js`**: the pad's `art` is called with the number as typed and redrawn on every key; `o.live(v)` is a line said
+  as the number is typed, before it is kept (the tilt of a front to back).
+- **`doc.js`**: `D.listPdf({ title, name, head, sub, rows, totals, notes })`, one A4 page of a parts list in the frame of
+  the design PDF, its bytes; `D.base64`.
+- **Tests**: `test/types142.test.js` (8): the column distances and diagonals of his tables; the 8-panel table's list and
+  line; the sources and the line under a type's name; a blank type; the 4-panel table and settings version 14; a wall
+  with a neighbour against it; the tank's name; no old word in a string of the screens, the PDF, the video or the
+  message. Three older tests changed with the 4-panel table offered (`blocks.test.js`).

@@ -62,7 +62,8 @@
     bolts: { frame: 'M10 × 20', panel: 'M8 × 20', grade: 'SS 304', m10: { colTop: 2, braceEnd: 1, purlinOnRafter: 2 }, m8: { panel: 4, purlinJoint: 4 } },
     frame: { colFront: 1800, colBack: 2400, A: 2732, D: 600, seat: 15, rafter: 4000, E: [100, 1500, 2500, 3900], side: { colDown: 700, rafterBack: 700 }, rearTop: 200, rearHole: 25 },
     sets: {
-      '2x2': { label: '4-panel', kw: 2, J: [2320], purlin: [2470], rear: 2575, offered: false, trial: true, alone: true, note: 'One bay of the 8-panel set, one purlin of 2,470 a line on a single span: ASK is to confirm it.' },
+      // 6.14.2 (Bharat, 11 Dec, 18:53: "switch it on we can install 4 panels plant too"): offered, not on trial
+      '2x2': { label: '4-panel', kw: 2, J: [2320], purlin: [2470], rear: 2575, offered: true, alone: true, note: 'One bay of the 8-panel set, one purlin of 2,470 a line on a single span. Not on ASK\'s papers: offered on Bharat\'s word of 11 Dec.' },
       '2x3': { label: '6-panel', kw: 3, J: [2180], purlin: [3630], rear: 2440, offered: true, note: 'Purlin 3,630 and rear bracing 2,440 from the invoice; the bay worked out from them.' },
       '2x4': { label: '8-panel', kw: 4, J: [2320, 2320], purlin: [2470, 2470], rear: 2575, joint: 'lap', offered: true, note: "ASK's 2x4 top view: bays 2,320, purlins 2,470 lapped 150 over the middle frame, 75 past the end frames." },
       '2x5': { label: '10-panel', kw: 5, J: [2250, 2250], purlin: [3050, 3050], rear: 2500, joint: 'lap', offered: true, note: "ASK's 2x5 top view: bays 2,250, purlins 3,050 lapped 150 over the middle frame, 725 past the end frames." },
@@ -72,6 +73,9 @@
     // 6.13.0 (Bharat, 21:41: "in 4kw purlin on the overlapping holes it has the plates holes on both side but for
     // 5kw purlin only one side"): the purlins come punched for the panel fixing bolts, for panels of one width
     holes: { punched: true, panelW: 1134, from: 15, note: "Punched for panels 1,134 wide, as ASK's top views show them. The hole 15 in from the side of a panel is assumed: to be measured on a purlin." },
+    // 6.14.2 (sixth paper, 2.3): where each number comes from, by its path; the most exact path wins, then its
+    // parents, then '*'. From the notes above: his to confirm
+    src: { '*': 'drawing', 'parts.purlin.d.t': 'word', 'parts.purlin.d.B': 'photo', 'parts.purlin.d.lip': 'photo', 'parts.rear': 'invoice', 'sets.2x3': 'invoice', 'sets.2x3.J': 'assumed', 'sets.2x2': 'assumed', 'anchors.n': 'assumed', 'anchors.kind': 'word', 'holes.from': 'assumed' },
   };
   const ASK_ZAM = Object.assign(clone(ASK_HDG), {
     id: 'ask-160-zam', coat: 'zam', name: 'ASK 160 ZAM',
@@ -79,8 +83,10 @@
   });
   ASK_ZAM.parts.column = { kind: 'c', d: { D: 160, B: 60, t: 2 }, coat: 'zam', note: 'The ZAM invoice writes 160x60x2: no lip.' };
   ASK_ZAM.parts.rafter = { kind: 'lipc', d: { D: 75, B: 40, C: 15, t: 1.6 }, coat: 'zam', note: 'The ZAM invoice writes C 75x40x15x1.6 ZAM.' };
-  delete ASK_ZAM.sets['2x2'];
+  // 6.14.2 (Bharat, 11 Dec, 21:40: "2.yes"): the 4-panel table in ZAM too, with the hot dip's numbers
+  ASK_ZAM.sets['2x2'].note = 'As the hot dip set: the 4-panel table in ZAM by Bharat\'s word of 11 Dec. Not on ASK\'s papers.';
   ASK_ZAM.sets['2x4'].note = 'As the hot dip set: the 8-panel set in ZAM by Bharat\'s word of 9 Dec.';
+  Object.assign(ASK_ZAM.src, { 'parts.column': 'invoice', 'parts.rafter': 'invoice', frame: 'word', 'sets.2x4': 'word' });
   const DEFAULTS = [ASK_HDG, ASK_ZAM];
 
   /* ---------- reading a type ---------- */
@@ -217,6 +223,9 @@
   /* [{ id, state: 'ok' | 'warn' | 'bad', title, sub, value, go }]: go names the part of the form to open */
   function checks(type, S) {
     const t = type, out = [], f = t.frame, add = (id, state, title, value, sub, go) => out.push({ id, state, title, value: value || '', sub: sub || '', go: go || null });
+    // 6.14.2: a type started blank, its numbers typed one by one: what is still to fill comes first
+    const miss = missing(t);
+    if (miss.frame || miss.distances) add('frame', 'bad', 'Every number of the frame', (FRAME_KEYS.length - miss.frame) + ' of ' + FRAME_KEYS.length + (miss.distances ? ' · front to back not filled' : ''), '', 'frame');
     // the parts
     const keys = ['column', 'rafter', 'purlin'].concat(t.build.side === 'none' ? [] : ['side'], t.build.rear === 'none' ? [] : ['rear']);
     const bad = [];
@@ -232,7 +241,7 @@
     // a type started from the usual sizes, or a part changed to another profile: its numbers to be checked
     const todo = keys.filter((k) => t.parts[k] && t.parts[k].unconfirmed).map((k) => PARTS[k].label).concat(f.unconfirmed ? ['the frame'] : [], sortSets(t).filter((k) => t.sets[k].unconfirmed).map((k) => 'the ' + t.sets[k].label + ' set'));
     if (todo.length) add('confirm', 'warn', "Every number checked against the supplier's drawing", todo.length + ' to check', 'To check: ' + todo.join(', '), keys.some((k) => t.parts[k] && t.parts[k].unconfirmed) ? 'parts' : f.unconfirmed ? 'frame' : 'sets');
-    if (bad.includes('column') || bad.includes('rafter') || bad.includes('purlin')) return out;
+    if (bad.includes('column') || bad.includes('rafter') || bad.includes('purlin') || miss.frame || miss.distances) return out;
     // the frame
     const th = Math.atan2(f.colBack - f.colFront, f.A), tilt = (th * 180) / Math.PI;
     add('stands', f.colBack > f.colFront && tilt >= 3 && tilt <= 35 && f.A > 300 ? 'ok' : 'bad', 'The frame stands, back column taller', 'Tilt ' + (Math.round(tilt * 10) / 10) + '°', 'Tilt between 3° and 35°', 'frame');
@@ -289,6 +298,114 @@
   }
   const ready = (type, S) => !!type && checks(type, S).every((c) => c.state !== 'bad');
 
+  /* ---------- 6.14.2: where each number comes from, a blank type, the column distances ---------- */
+  /* the sources a number can have (sixth paper, 2.3), with Bharat's own word, which several of ASK's numbers rest on */
+  const SRC = { measured: 'Measured', drawing: "Supplier's drawing", invoice: 'Invoice', photo: 'Read from a photo', word: "Owner's word", assumed: 'Assumed' };
+  const SRC_SHORT = { measured: 'Measured', drawing: 'Drawing', invoice: 'Invoice', photo: 'Photo', word: "Owner's word", assumed: 'Assumed' };
+  const UNSURE = { photo: true, assumed: true };
+  function srcOf(t, path) {
+    const m = (t && t.src) || {};
+    for (let p = path; p; p = p.lastIndexOf('.') < 0 ? '' : p.slice(0, p.lastIndexOf('.'))) if (m[p]) return m[p];
+    return m['*'] || null;
+  }
+  /* a number marked: the parents keep theirs, so the most exact path is set */
+  function setSrc(t, path, k) { t.src = t.src || {}; if (SRC[k]) t.src[path] = k; }
+  /* the frame's numbers, as the type's page lists them (the front to back distance is in Column distances) */
+  const FRAME_KEYS = ['colFront', 'colBack', 'rafter', 'D', 'seat', 'E.0', 'E.1', 'E.2', 'E.3', 'side.colDown', 'side.rafterBack'];
+  const FRAME_NAMES = { colFront: 'front column', colBack: 'back column', rafter: 'rafter length', D: 'rafter before the front column', seat: 'rafter top above the column top', 'E.0': 'purlin line 1', 'E.1': 'purlin line 2', 'E.2': 'purlin line 3', 'E.3': 'purlin line 4', 'side.colDown': 'side bracing, down the column', 'side.rafterBack': 'side bracing, along the rafter' };
+  const getPath = (o, path) => path.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
+  const typed = (v) => v != null && isFinite(v);
+  const steelKeys = (t) => ['column', 'rafter', 'purlin'].concat(t.build.side === 'none' ? [] : ['side'], t.build.rear === 'none' ? [] : ['rear']);
+  /* what a type still lacks: the frame's numbers not typed, the front to back distance, the parts without every size,
+     the tables. All nothing for a type that can be used */
+  function missing(t) {
+    const f = t.frame || {}, frame = FRAME_KEYS.filter((k) => (k.startsWith('side.') && t.build.side === 'none' ? false : !typed(getPath(f, k)))).length;
+    const steel = steelKeys(t).filter((k) => { const p = t.parts[k]; return !p || !PF.KINDS[p.kind] || PF.KINDS[p.kind].dims.some((L) => !(p.d && p.d[L] > 0) && !(p.kind === 'hat' && L === 'L')); }).length
+      + (t.plate && t.plate.l > 0 && t.plate.w > 0 && t.plate.t > 0 ? 0 : 1);
+    return { frame, distances: !(f.A > 0), steel, steelOf: steelKeys(t).length + 1, tables: !TY_offered(t).length };
+  }
+  const TY_offered = (t) => Object.keys(t.sets || {}).filter((k) => t.sets[k].offered);
+  /* the line under a type's name: what is still to fill, else the numbers not from a drawing, an invoice, a
+     measurement or his word, with where they come from */
+  function unsure(t) {
+    const out = [], src = (path) => srcOf(t, path);
+    const add = (path, what) => { const k = src(path); if (UNSURE[k]) out.push({ path, what, src: k }); };
+    for (const key of steelKeys(t)) { const p = t.parts[key]; if (p && PF.KINDS[p.kind]) for (const L of PF.KINDS[p.kind].dims) if (p.d && p.d[L] > 0) add('parts.' + key + '.d.' + L, (PARTS[key] ? PARTS[key].label.toLowerCase() : key) + ' ' + L); }
+    for (const k of ['l', 'w', 't']) add('plate.' + k, 'base plate ' + ({ l: 'length', w: 'width', t: 'thickness' })[k]);
+    add('anchors.n', 'anchors a plate');
+    add('frame.A', 'front to back');
+    for (const k of FRAME_KEYS) if (!(k.startsWith('side.') && t.build.side === 'none')) add('frame.' + k, FRAME_NAMES[k]);
+    for (const k of sortSets(t)) {
+      const z = t.sets[k], name = 'the ' + (z.label || k) + ' table', n0 = out.length;
+      z.J.forEach((_, i) => add('sets.' + k + '.J.' + i, name + ', front to front' + (z.J.length > 1 ? ' ' + (i + 1) : '')));
+      z.purlin.forEach((_, i) => add('sets.' + k + '.purlin.' + i, name + ', purlin' + (z.purlin.length > 1 ? ' ' + (i + 1) : '')));
+      if (t.build.rear !== 'none') add('sets.' + k + '.rear', name + ', rear bracing');
+      // a table all of whose numbers are of one kind is said once
+      const mine = out.slice(n0);
+      if (mine.length > 1 && mine.every((x) => x.src === mine[0].src)) out.splice(n0, mine.length, { path: 'sets.' + k, what: name, src: mine[0].src });
+    }
+    return out;
+  }
+  function sourceLine(t, S) {
+    const m = missing(t);
+    if (m.frame || m.distances || m.steel || m.tables) {
+      const bits = [];
+      if (m.frame) bits.push('frame ' + m.frame + ' of ' + (t.build.side === 'none' ? 9 : FRAME_KEYS.length));
+      if (m.distances) bits.push('column distances');
+      if (m.steel) bits.push('steel ' + m.steel + ' of ' + m.steelOf);
+      if (m.tables) bits.push('a table offered');
+      return { state: 'bad', text: 'To fill: ' + bits.join(', ') + '.' };
+    }
+    const u = unsure(t);
+    if (!u.length) return { state: 'ok', text: 'Complete. Every number from a drawing, an invoice, a measurement or the owner\'s word.' };
+    return { state: 'warn', text: 'Complete. To measure: ' + u.map((x) => x.what + ' (' + SRC[x.src].toLowerCase() + ')').join(', ') + '.' };
+  }
+  /* a type with no numbers, for another kit than ASK's (Bharat, 11 Dec, 21:40: "if i hand out ths app to someone else
+     with their structure"): every size and length empty, its parts of the usual profiles; not offered until filled */
+  function blank(S) {
+    const t = {
+      id: newId(S, 'new type'), cat: 'prefab', supplier: '', short: '', coat: 'hdg', name: 'New structure type', named: true, blank: true,
+      source: { from: 'drawing', date: '', note: '' },
+      build: { seat: 'side', fix: 'bolts', side: 'angle', rear: 'one', foot: 'roof', lines: 'one' },
+      parts: { column: { kind: 'lipc', d: {}, coat: 'hdg' }, rafter: { kind: 'lipc', d: {}, coat: 'hdg' }, purlin: { kind: 'hat', d: { lip: 'up' }, coat: 'galvalume' }, side: { kind: 'angle', d: {}, coat: 'hdg' }, rear: { kind: 'lipc', d: {}, coat: 'hdg' } },
+      lines: null,
+      plate: { l: 0, w: 0, t: 0, coat: 'hdg' },
+      anchors: { n: 4, kind: 'chemical' },
+      bolts: { frame: 'M10 × 20', panel: 'M8 × 20', grade: 'SS 304', m10: { colTop: 2, braceEnd: 1, purlinOnRafter: 2 }, m8: { panel: 4, purlinJoint: 4 } },
+      frame: { colFront: null, colBack: null, A: null, D: null, seat: null, rafter: null, E: [null, null, null, null], side: { colDown: null, rafterBack: null }, rearTop: 200, rearHole: 25 },
+      sets: {}, lap: 150, gap: 25, holes: null, src: {},
+    };
+    return t;
+  }
+  /* settings kept before 6.14.2 (version 14): his two types offer the 4-panel table, not on trial (Bharat, 11 Dec, 18:53:
+     "switch it on we can install 4 panels plant too"; 21:40, "2.yes" for ZAM), and each number says where it comes
+     from. A type of his own or a copy keeps what it has. Changes the list given and gives it back */
+  function upgrade14(types) {
+    for (const t of Array.isArray(types) ? types : []) {
+      const d = DEFAULTS.find((x) => x.id === t.id);
+      if (!d || !t.sets) continue;
+      if (!t.src) t.src = clone(d.src);
+      const z = t.sets['2x2'];
+      if (!z) t.sets['2x2'] = clone(d.sets['2x2']);
+      else if (z.trial) { z.offered = true; delete z.trial; z.note = d.sets['2x2'].note; }
+    }
+    return types;
+  }
+  /* the four columns of each bay of a table seen from above (fifth paper, 3.8): front to back is the type's, front to
+     front each bay's, back to back the same (the frames stand parallel); the diagonal worked out, and a diagonal
+     measured on a built table beside it, agreeing within 5 */
+  const DIAG_OK = 5;
+  function columns(t, key) {
+    const z = t.sets[key];
+    if (!z) return null;
+    const fb = t.frame.A, meas = Array.isArray(z.diag) ? z.diag : [];
+    const bays = z.J.map((j, i) => {
+      const d = typed(fb) && typed(j) ? Math.hypot(fb, j) : null, m = meas[i] > 0 ? meas[i] : null;
+      return { i, ff: j, bb: j, diag: d, meas: m, off: d != null && m != null ? m - d : null, agrees: d != null && m != null ? Math.abs(m - d) <= DIAG_OK : null };
+    });
+    return { fb, bays, tilt: typed(fb) && fb > 0 && typed(t.frame.colBack) && typed(t.frame.colFront) ? (Math.atan2(t.frame.colBack - t.frame.colFront, fb) * 180) / Math.PI : null };
+  }
+
   /* ---------- the parts list and the weight ---------- */
   /* what one set needs, and the weight of its steel worked out from the sizes: [{ key, label, code, n, len, kg }] */
   function partsList(type, key, P) {
@@ -316,6 +433,14 @@
     rows.push({ k: 'bolts', label: 'Bolts ' + (t.bolts.frame || 'M10'), code: t.bolts.grade || '', n: b.m10, len: 0, kg: 0 });
     rows.push({ k: 'bolts', label: 'Bolts ' + (t.bolts.panel || 'M8'), code: t.bolts.grade || '', n: b.m8, len: 0, kg: 0 });
     return { rows, kg: rows.reduce((a, r) => a + r.kg, 0), frames, bays };
+  }
+  /* 6.14.2 (sixth paper, 2.3): a table's parts list in one line, as the top of a type's page and the plan's Parts list
+     show it: { steel (pieces), kg, plates, anchors, bolts, text } */
+  function summary(type, key, P) {
+    const r = partsList(type, key, P), n = (k) => r.rows.filter((x) => x.k === k).reduce((a, x) => a + x.n, 0);
+    const steel = r.rows.filter((x) => x.len > 0).reduce((a, x) => a + x.n, 0), bolts = n('bolts');
+    const z = type.sets[key], name = (z && z.label) || key;
+    return { steel, kg: r.kg, plates: n('plate'), anchors: n('anchors'), bolts, text: steel + ' steel parts, ' + Math.round(r.kg).toLocaleString('en-IN') + ' kg, ' + n('plate') + ' base plates, ' + n('anchors') + ' anchors, ' + bolts + ' bolts', name };
   }
 
   /* ---------- the panel holes of the purlins ---------- */
@@ -368,6 +493,7 @@
     return x;
   }
 
-  RP.types = { COATS, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, holesOf, readHoles, fileOf, fromFile, clone };
+  RP.types = { COATS, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, summary, holesOf, readHoles, fileOf, fromFile, clone,
+    SRC, SRC_SHORT, UNSURE, srcOf, setSrc, FRAME_KEYS, FRAME_NAMES, missing, unsure, sourceLine, blank, columns, DIAG_OK, upgrade14 };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.types;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -77,6 +77,9 @@
   const num = (n, dp) => (n == null || !isFinite(n) ? '' : n.toLocaleString('en-IN', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }));
   const fromFt = (f) => Math.round(f * MM_FT);
 
-  RP.units = { parse, any, mm, mmSigned, ft, m, inUnit, area, num, fromFt, MM_FT, MM_IN };
+  /* 6.14.2: a volume in cubic metres to four places, no zeros at its end (the concrete of 6 blocks of 250 × 250 × 140 is
+     0.0525, of 4 blocks 0.035) */
+  const m3 = (v) => (Math.round((v || 0) * 1e4) / 1e4).toString();
+  RP.units = { parse, any, mm, mmSigned, ft, m, inUnit, area, num, fromFt, m3, MM_FT, MM_IN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.units;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

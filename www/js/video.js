@@ -279,15 +279,15 @@
     y += 40;
     const g0 = res.ours[0], cw = W / 3;
     const facts = [
-      [res.units != null ? U.num(Math.round(res.units / 10) * 10) : 'Not counted', 'Units a year*'],
-      [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Sun score'],
+      [res.units != null ? U.num(Math.round(res.units / 10) * 10) : 'Not counted', 'Generation*, units a year'],
+      [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Solar access'],
       [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and facing'],
     ];
     facts.forEach(([v, k], i) => {
       const x = M + i * cw, tx = i ? x + 24 : x;
       if (i) { ctx.fillStyle = '#E3E5E1'; ctx.fillRect(x, y - 6, 2, 78); }
       ctx.fillStyle = C.ink; fit(ctx, v, 700, 34, cw - 34); ctx.fillText(v, tx, y + 30);
-      ctx.fillStyle = C.ink2; ctx.font = font(500, 17); ctx.fillText(k, tx, y + 60);
+      ctx.fillStyle = C.ink2; fit(ctx, k, 500, 17, cw - 30); ctx.fillText(k, tx, y + 60);
     });
     y += 72 + 38;
     ctx.fillStyle = '#7C7C82'; ctx.font = font(400, 15);

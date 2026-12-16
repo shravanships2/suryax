@@ -366,3 +366,14 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   the same write then passes. A change that only adds at the end, and a new doc, pass at once. The local file must be
   read after its last change: finish every file first, then read and send it; a small late change is made with the
   Edit tool (the file then counts as read), or the changed part is read again with an offset.
+- **6.14.2: a card's cells are in rows of three** (`.tri`): a test that reads `.cards > .cd` misses the sizes and the
+  position; read `.cards > .cd, .cards > .tri > .cd`. The mumty's walls are the row `.tri[data-row="walls"]`, its cells
+  called Length and Width under the row's label Walls.
+- **Page 10 of the worked example with the tower** ends a few px above its frame (about 1,641 of the 1,668 the test
+  allows): one more row or a longer note runs it past. In 6.14.2 the Specific yield row and two more sentences of the
+  note ran it to 1,670; the note was kept as long as before.
+- **A finger run prints only at its end**, and `timeout` kills it with nothing written: give the whole suite 25 minutes,
+  run the changed flows first by name (`node test/ui/fingers.cjs build6142 rest ...`, `FINGERS_RETRY=0` to skip the
+  second try), and a session restart in the middle loses the run (commit the work before a long run).
+- **The 4-panel table offered** (6.14.2) changes what Auto layout picks for 2 to 4 panels and the rows of Fit check:
+  older checks that counted the tables or the sets of a type were made for it to be off.

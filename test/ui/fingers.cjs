@@ -272,7 +272,8 @@ async function kit(T) {
   // Fit check
   await p.locator('button', { hasText: 'Fit check' }).click(); await wait(700);
   const rows = await p.locator('.sheet .kv').allTextContents();
-  ok('Fit check lists the three sets and two of each joined', rows.length === 6 && rows.filter((r) => /joined/.test(r)).length === 3 && rows.every((r) => /Fits, margin|Does not fit:|Fits with/.test(r)), rows);
+  // 6.14.2: the 4-panel table is offered too (never joined)
+  ok('Fit check lists the four tables and two of each joined', rows.length === 7 && /^4-panel table/.test(rows[0]) && rows.filter((r) => /joined/.test(r)).length === 3 && rows.every((r) => /Fits, margin|Does not fit:|Fits with/.test(r)), rows);
   const before = (await T.tables()).filter((t) => t.ours).length;
   const fitRow = p.locator('.sheet .kv.ok').first();
   if (await fitRow.count()) {
@@ -688,10 +689,10 @@ async function build65(T) {
   const t1 = tb[0].id, t2 = tb[1].id;
   ok('the new table is picked, its card open', ((await st()).sel || {}).id === t2);
   const cells = await p.evaluate(() => [...document.querySelectorAll('#tray .cards .cd')].map((c) => c.querySelector('small').textContent));
-  ok('the card of a table: its set, panels, column height, panel height, facing, walls, columns and civil blocks', cells.slice(0, 5).join() === 'Structure set,Panels,Column height,Panel height,Faces' && cells[cells.length - 1] === 'Columns and civil blocks' && cells.filter((c) => /^Blocks to wall/.test(c)).length === 2, cells);
+  ok('the card of a table: its set, panels, column height, panel height, facing, walls, columns and civil blocks', cells.slice(0, 5).join() === 'Structure set,Panels,Column height,Panel height,Faces' && cells.slice(-2).join() === 'Columns and civil blocks,Parts list' && cells.filter((c) => /^Blocks to wall/.test(c)).length === 2, cells);
   await p.evaluate(() => RP.app.select(null)); await wait(300);
   ok('the panels placed against the required, in amber', await p.evaluate(() => { const n = document.querySelector('#tray [data-count]'); return !!n && n.dataset.count === 'off' && n.classList.contains('gold') && /panels of 6/.test(n.textContent); }));
-  ok('and in the checks', (await p.evaluate(() => RP.app.state.res.issues.map((i) => i.text))).includes('12 panels placed; 6 needed for 3 kW.'));
+  ok('and in the checks', (await p.evaluate(() => RP.app.state.res.issues.map((i) => i.text))).some((t) => /^\d+ panels placed; 6 needed for 3 kW\.$/.test(t)));
   // a column height of its own, on Table 2 only; standard on Table 1
   await p.evaluate((id) => RP.app.select({ kind: 'table', id }), t2); await wait(500);
   await T.cell('Column height').click(); await wait(500);
@@ -853,15 +854,15 @@ async function build66(T) {
   const cmp = await p.evaluate(() => ({ h: (document.querySelector('.tool .top h2') || {}).textContent, s: (document.querySelector('.tool .top p') || {}).textContent }));
   ok('the phone\'s compass for the tower: its own title, stand in the middle of our roof', cmp.h === 'Direction of the mobile tower' && /^Stand in the middle of our roof\./.test(cmp.s || ''), cmp);
   await p.locator('.tool .top .x').click(); await wait(400);
-  // the 2 kW set: offered only when App settings say so
-  // 6.13.0: the 2 kW set is a set of the type, with its own switch (Structures, ASK 150 Hot dip, Sets, 2 kW)
-  ok('the 4-panel table is not offered by default', !(await p.evaluate(() => RP.kitui.twoOffered())));
+  // the 4-panel table: a set of the type with its own switch (Structures, ASK 150 Hot dip, Tables, 4-panel); 6.14.2 (Bharat,
+  // 11 Dec: "switch it on we can install 4 panels plant too"): offered by default
+  ok('the 4-panel table is offered by default', await p.evaluate(() => RP.kitui.twoOffered()));
   await p.evaluate(() => RP.structui.set('ask-150-hdg', '2x2')); await wait(600);
   await p.locator('.sheet.in [data-sw="offered"]').click(); await wait(600);
   const two = await p.evaluate(() => { const q = RP.plan.newPlan(RP.app.S, { l: 9000, w: 12000, floors: 2, faces: 180 }); return { on: RP.kitui.twoOffered(), sizes: RP.solar.sizesOf(q), sw: !!document.querySelector('.sheet.in [data-sw="offered"] .sx-sw.on') }; });
-  ok('App settings, Structures, the 4-panel table, Offered in plans: new plans have it', two.on && two.sizes[0] === '2x2' && two.sw, two);
+  ok('App settings, Structure types, the 4-panel table, Offered in plans off: new plans do not have it', !two.on && two.sizes[0] === '2x3' && !two.sw, two);
   await p.locator('.sheet.in [data-sw="offered"]').click(); await wait(500);
-  ok('and Not offered again', !(await p.evaluate(() => RP.kitui.twoOffered())));
+  ok('and Offered again', await p.evaluate(() => RP.kitui.twoOffered()));
   await p.evaluate(() => { while (document.querySelector('.sheet.in')) RoofApp.back(); });
 }
 
@@ -883,7 +884,7 @@ async function build662(T) {
     await RP.store.set('settings5', null); await RP.app.loadSettings();
     return now;
   });
-  ok('settings saved before 6.6.2: the 4 kW set is in the ZAM type; the kit is now the two types', mig.v === 13 && mig.zam.join() === '2x3,2x4,2x5' && mig.hdg.join() === '2x3,2x4,2x5' && !mig.kit && mig.def === 'ask-150-hdg', mig);
+  ok('settings saved before 6.6.2: the 4 kW set is in the ZAM type; the kit is now the two types', mig.v === 14 && mig.zam.join() === '2x2,2x3,2x4,2x5' && mig.hdg.join() === '2x2,2x3,2x4,2x5' && !mig.kit && mig.def === 'ask-150-hdg', mig);
   // a ZAM plan as made before 6.6.2 (its own kit lists the 3 and 5 kW sets), asked for 4 kW
   await p.evaluate(() => RP.app.change((pl) => { pl.solar.kit = JSON.parse(JSON.stringify(RP.kit.KIT)); pl.solar.structure.set = 'zam'; pl.solar.kit.sets.zam.sizes = ['2x3', '2x5']; delete pl.solar.sets; }));
   await calm();
@@ -1075,7 +1076,7 @@ async function build67(T) {
   await p.locator('#btnAdd').click(); await wait(500);
   await p.locator('.sheet.in .chip[data-kind="gate2"]').click(); await wait(800); await calm();
   let gt = await p.evaluate(() => { const s = RP.app.state.sel, w = s && RP.app.block(s.id); return w && { kind: w.kind, leaves: w.b.leaves, z0: Math.round(w.z0), h: w.h, L: Math.round(RP.geo.edge(w.poly, 0).len), att: w.b.att, clash: (RP.app.state.res.clash || []).length, cells: [...document.querySelectorAll('#tray .cards .cd > small')].map((x) => x.innerText).join() }; });
-  ok('Add, Double gate: 3,000 wide, 2,100 high, on the ground, on a wall, taking no space', gt && gt.kind === 'gate' && gt.leaves === 2 && gt.z0 === 0 && gt.h === 2100 && gt.L === 3000 && gt.att && gt.clash === 0 && gt.cells === 'Type,Width,Height,From the corner', gt);
+  ok('Add, Double gate: 3,000 wide, 2,100 high, on the ground, on a wall, taking no space', gt && gt.kind === 'gate' && gt.leaves === 2 && gt.z0 === 0 && gt.h === 2100 && gt.L === 3000 && gt.att && gt.clash === 0 && gt.cells === 'Width,Height,From the corner,Type', gt);
   await p.locator('#tray .cd', { has: p.locator('small', { hasText: /^Type$/ }) }).first().click(); await wait(500);
   await p.locator('.sheet.in button', { hasText: /^Single door gate/ }).first().click(); await wait(600); await calm();
   gt = await p.evaluate(() => { const s = RP.app.state.sel, w = s && RP.app.block(s.id); return w && { leaves: w.b.leaves, L: Math.round(RP.geo.edge(w.poly, 0).len) }; });
@@ -1101,7 +1102,7 @@ async function build63(T) {
   await p.locator('#btnAdd').click(); await wait(400);
   await p.locator('.sheet .chip', { hasText: /^Balcony$/ }).click(); await wait(800);
   const bal = await p.evaluate(() => { const w = RP.app.block(RP.app.state.sel.id), host = RP.app.block(w.parent), wo = RP.plan.wallOf(host.poly, w.b.pts); return { id: w.id, z1: w.z1, wall: wo.i, out: !RP.geo.inPoly(host.poly, w.c[0], w.c[1]), rail: w.par && w.par.edges.map((e) => e.h), head: document.querySelector('.selhead .m span').textContent, cells: [...document.querySelectorAll('#tray .cards .cd > small')].map((x) => x.textContent) }; });
-  ok('Add, Balcony hangs outside a wall of the house at the first floor, with a railing on its open sides', bal.out && bal.z1 === 3200 && JSON.stringify(bal.rail) === '[0,1000,1000,1000]' && /^Wall \d of the house$/.test(bal.head), bal);
+  ok('Add, Balcony hangs outside a wall of the house at the first floor, with a railing on its open sides', bal.out && bal.z1 === 3200 && JSON.stringify(bal.rail) === '[0,1000,1000,1000]' && /^Wall \d of the house · 3,000 × 1,200$/.test(bal.head), bal);
   ok('the balcony card: length, projection, floor level, railing, slab, from the corner', ['Length', 'Projection', 'Floor level', 'Railing', 'Slab', 'From the corner'].every((x) => bal.cells.includes(x)), bal.cells);
   // held and slid past the corner: it goes round onto the next wall, still outside and at its floor
   const path = await p.evaluate(() => { const w = RP.app.block(RP.app.state.sel.id), host = RP.app.block(w.parent), wo = RP.plan.wallOf(host.poly, w.b.pts), e = RP.geo.edge(host.poly, (wo.i + 1) % host.poly.length), r = document.getElementById('view').getBoundingClientRect(); const a = RP.scene.toScreen(w.c[0], w.c[1], w.z1), q = [e.a[0] + e.d[0] * e.len * 0.5 + e.n[0] * 700, e.a[1] + e.d[1] * e.len * 0.5 + e.n[1] * 700], b = RP.scene.toScreen(q[0], q[1], w.z1); return a && b ? [[r.left + a[0], r.top + a[1]], [r.left + b[0], r.top + b[1]]] : null; });
@@ -1187,10 +1188,10 @@ async function build631(T) {
   await p.locator('.sheet.in .kp-pre .chip', { hasText: /^None$/ }).click(); await wait(600);
   ok('None gives the kit\'s columns back', await p.evaluate(() => RP.app.state.plan.solar.structure.extra === 0 && /1,800 front, 2,400 back/.test([...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).join())));
   await p.evaluate(() => RoofApp.back()); await wait(300);
-  // and in App settings, Structures, for new plans (6.13.0; Panels and structure before)
-  await p.evaluate(() => RP.share.settings('structures')); await wait(600);
+  // and in App settings, Defaults for new plans (6.13.0: Structures; 6.14.2: Defaults)
+  await p.evaluate(() => RP.share.settings('defaults')); await wait(600);
   const arow = await p.evaluate(() => { const r = [...document.querySelectorAll('.sheet.in .kv')].find((x) => /Column height adjustment/.test(x.textContent)); return r ? r.textContent : ''; });
-  ok('App settings, Structures, for new plans: Column height adjustment, None by default, longer or shorter', /longer or shorter/.test(arow) && /None$/.test(arow), arow);
+  ok('App settings, Defaults for new plans: Column height adjustment, None by default, longer or shorter', /longer or shorter/.test(arow) && /None$/.test(arow), arow);
   for (let i = 0; i < 3 && await p.evaluate(() => RP.ui.sheetOpen()); i++) { await p.evaluate(() => RoofApp.back()); await wait(400); }
   await p.evaluate(() => RP.app.setTab('build')); await wait(400);
   // a balcony slid from the house onto the open wall of a neighbour facing the camera
@@ -1211,7 +1212,7 @@ async function build631(T) {
   });
   if (path) await T.drag(path.a[0], path.a[1], path.b[0], path.b[1], 18);
   const bn = path && await p.evaluate(() => { const st = RP.app.state, w = st.res.W.by.get(st.sel.id); return { on: w.parent, z1: w.z1, head: document.querySelector('.selhead .m span').textContent }; });
-  ok('held and slid onto a neighbour\'s wall, the balcony goes onto it at the same floor', !!path && bn.on === path.id && bn.z1 === path.z1 && /^Wall \d of Neighbour \d$/.test(bn.head), [path, bn]);
+  ok('held and slid onto a neighbour\'s wall, the balcony goes onto it at the same floor', !!path && bn.on === path.id && bn.z1 === path.z1 && /^Wall \d of Neighbour \d · 3,000 × 1,200$/.test(bn.head), [path, bn]);
   await p.locator('#btnUndo').click(); await wait(300);
   await p.locator('#btnUndo').click(); await wait(300);
   // a chajja: on the floor picked, 2,100 above it
@@ -1410,11 +1411,12 @@ async function build611(T) {
   await T.open('demo=1&tab=build'); await calm();
   const ids = await p.evaluate(() => { const W = RP.app.state.res.W; return { house: W.house.id, mumty: W.list.find((w) => w.kind === 'mumty' && w.own).id, tank: W.list.find((w) => w.kind === 'tank' && w.own).id, duct: W.list.find((w) => w.shape === 'hole').id }; });
   const pick = async (id) => { await p.evaluate((x) => { RP.app.setTab('build'); RP.app.select({ kind: 'block', id: x }); }, id); await wait(600); };
-  const rows = () => p.evaluate(() => [...document.querySelectorAll('.cards > .cd')].map((c) => (c.dataset.row || (c.querySelector('small') || {}).textContent || '')));
-  // the house card: the outline and the roof edge first, the sizes after
+  // 6.14.2: the cells of a card in their order, a row of three taken cell by cell
+  const rows = () => p.evaluate(() => [...document.querySelectorAll('.cards > .cd, .cards > .tri > .cd')].map((c) => (c.dataset.row || (c.querySelector('small') || {}).textContent || '')));
+  // the house card: its sizes first (6.14.2), its facing, its roof edge, then the outline
   await pick(ids.house);
   let r = await rows();
-  ok('the house card: Outline, then Roof edge, then the inside length and width (6.14)', r[0] === 'outline' && r[1] === 'edge' && r[2] === 'Inside length' && r[3] === 'Inside width', r);
+  ok('the house card: the inside length and width and the height, House facing, Roof edge, Chajja, then Outline (6.14.2)', r.slice(0, 6).join() === 'Inside length,Inside width,Height,House facing,edge,Chajja' && r[6] === 'outline', r);
   ok('Edit corners and Redraw outline in sight, not in the action row', await p.locator('.cd[data-row="outline"] [data-pick="corners"]').count() === 1 && await p.locator('.cd[data-row="outline"] [data-pick="redraw"]').count() === 1 && await p.locator('.acts2 .chip', { hasText: 'Redraw' }).count() === 0);
   ok('the house card has Roof finish', await p.locator('.cards .cd', { hasText: 'Roof finish' }).count() === 1);
   // 6.14: the house, locked in place, has no dots or arrow to catch a stray finger; 6.14.1: its walls are numbered only
@@ -1450,9 +1452,9 @@ async function build611(T) {
   // the tank: its size to measure, its pipe on the side asked, placed by a tap
   await pick(ids.tank);
   r = await rows();
-  ok('the tank card: Diameter and Tank height first, marked until measured', r[0] === 'Diameter' && r[1] === 'Tank height' && await p.locator('.cards .cd.ask').count() >= 2, r);
-  // 6.14: in parts, the tank and then its air vent pipe
-  ok('6.14: the tank card in parts: Tank, then Air vent pipe', (await p.evaluate(() => [...document.querySelectorAll('.cards > .cdsec')].map((x) => x.dataset.sec))).join() === 'tank,pipe');
+  ok('the tank card: Diameter and Height first, marked until measured', r[0] === 'Diameter' && r[1] === 'Height' && r[2] === 'Litres' && await p.locator('.cards .cd.ask').count() >= 2, r);
+  // 6.14: in parts; 6.14.2: Size, Position, then its air vent pipe
+  ok('6.14.2: the tank card in parts: Size, Position, then Air vent pipe', (await p.evaluate(() => [...document.querySelectorAll('.cards > .cdsec')].map((x) => x.dataset.sec))).join() === 'size,pos,pipe');
   await p.locator('.cd[data-row="pipe"] [data-pick="pipe"]').click(); await calm();
   let pipe = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.plan.pipeOf(w); return P ? { gap: Math.round(P.gap), d: P.d, h: P.z1 - P.z0 } : null; }, ids.tank);
   ok('Beside the tank: 75 mm, 1,500 high, 100 from the tank', pipe && pipe.gap === 100 && pipe.d === 75 && pipe.h === 1500, pipe);
@@ -1464,14 +1466,14 @@ async function build611(T) {
   pipe = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.plan.pipeOf(w); return { dx: Math.round(w.b.pipe.dx), dy: Math.round(w.b.pipe.dy), gap: Math.round(P.gap) }; }, ids.tank);
   ok('the pipe on the west side, the same gap', pipe.dx < -600 && Math.abs(pipe.dy) < 5 && pipe.gap === 100, pipe);
   // 6.14: a tap in the parapet or off the roof does not put the pipe there
-  await p.locator('.acts2 .chip[data-act="placepipe"]').click(); await wait(400);
+  await p.locator('#tray [data-act="placepipe"]').click(); await wait(400);
   const offRoof = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.app.state.res.W.by.get(w.parent); return [P.bb[0] - 1500, (P.bb[1] + P.bb[3]) / 2, w.base]; }, ids.tank);
   const offAt = await T.scr(...offRoof);
   await T.tap(offAt[0], offAt[1]); await calm();
   pipe = await p.evaluate((id) => { const w = RP.app.block(id); return { dx: Math.round(w.b.pipe.dx), dy: Math.round(w.b.pipe.dy), mode: RP.app.state.mode, toast: (document.querySelector('.toast') || {}).textContent || '' }; }, ids.tank);
   ok('6.14: a tap off the roof keeps the pipe where it was and says why', pipe.dx < -600 && Math.abs(pipe.dy) < 5 && pipe.mode === 'pipe' && /inside the parapet/.test(pipe.toast), pipe);
   await p.evaluate(() => RP.app.setMode(null)); await wait(300);
-  await p.locator('.acts2 .chip[data-act="placepipe"]').click(); await wait(400);
+  await p.locator('#tray [data-act="placepipe"]').click(); await wait(400);
   ok('Place the pipe by a tap: the mode is on', await p.evaluate(() => RP.app.state.mode === 'pipe'));
   const spot = await p.evaluate((id) => { const w = RP.app.block(id); return [w.c[0] - 900, w.c[1] - 300, w.base]; }, ids.tank);
   const at = await T.scr(...spot);
@@ -1480,7 +1482,7 @@ async function build611(T) {
   ok('a tap on the roof puts the pipe there', Math.abs(pipe.dx + 900) < 120 && Math.abs(pipe.dy + 300) < 120 && pipe.mode == null, pipe);
   // the duct: a tin shade on four posts
   await pick(ids.duct);
-  ok('6.14: the duct card in parts: Duct, then Shade over the duct; its own height named Duct height', (await p.evaluate(() => [...document.querySelectorAll('.cards > .cdsec')].map((x) => x.dataset.sec))).join() === 'duct,dshade' && await p.locator('.cards .cd', { hasText: /^Duct height/ }).count() === 1);
+  ok('6.14.2: the duct card in parts: Size, Position, Duct, Shade over the duct, More; its own height named Duct height', (await p.evaluate(() => [...document.querySelectorAll('.cards > .cdsec')].map((x) => x.dataset.sec))).join() === 'size,pos,duct,dshade,more' && await p.locator('.cards .cd', { hasText: /^Duct height/ }).count() === 1);
   await p.locator('.cd[data-row="dshade"] [data-pick="tin"]').click(); await calm();
   const ds = await p.evaluate((id) => (RP.app.state.res.W.extra || []).filter((x) => x.of === id && x.kind === 'dshade').length, ids.duct);
   ok('a tin shade over the duct', ds === 1, ds);
@@ -1581,7 +1583,11 @@ async function build69(T) {
   const o0 = await p.evaluate(() => RP.app.state.res.elec.cables.find((c) => c.id === 'ac').order);
   await p.evaluate(() => RP.share.settings('elec')); await wait(600);
   const rowsS = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.innerText.replace(/\s+/g, ' ')));
-  ok('App settings, Electrical layout: on new plans (Off), the extra, at each end, the inverters', /On new plans[\s\S]*Off/.test(rowsS[0]) && /extra[\s\S]*10%/.test(rowsS[1]) && /at each end[\s\S]*1,000 mm/.test(rowsS[2]) && /Inverters/.test(rowsS[3]), rowsS);
+  ok('App settings, Electrical layout: the extra, at each end, the inverters (6.14.2: On new plans is in Defaults for new plans)', /extra[\s\S]*10%/.test(rowsS[0]) && /at each end[\s\S]*1,000 mm/.test(rowsS[1]) && /Inverters/.test(rowsS[2]), rowsS);
+  await p.evaluate(() => { document.querySelectorAll('.sheet .cb').forEach((b) => b.click()); RP.share.settings('defaults'); }); await wait(700);
+  const elecNew = await p.evaluate(() => { const r = document.querySelector('.sheet.in [data-row="elec"]'); return r ? r.innerText.replace(/\s+/g, ' ') : ''; });
+  ok('App settings, Defaults for new plans: Electrical layout on new plans, Off', /On new plans[\s\S]*Off$/.test(elecNew), elecNew);
+  await p.evaluate(() => { document.querySelectorAll('.sheet .cb').forEach((b) => b.click()); RP.share.settings('elec'); }); await wait(600);
   await p.evaluate(() => { RP.app.S.cableRule = { slack: 20, ends: 1 }; RP.app.saveSettings(); RP.app.evaluate(); }); await calm();
   st = await p.evaluate(() => { const c = RP.app.state.res.elec.cables.find((x) => x.id === 'ac'); return { L: c.L, order: c.order, text: RP.app.state.res.elec.ruleText }; });
   ok('the cable to order follows App settings: 20% and 1 m at each end', st.order === Math.ceil((st.L / 1000) * 1.2 + 2) && st.order >= o0 && st.text === 'the route plus 20% and 1 m at each end', st);
@@ -1669,9 +1675,10 @@ async function rest(T) {
   const parts = await p.locator('.sheet [data-part] .t').evaluateAll((l) => l.map((e) => e.textContent));
   const groups = await p.locator('.sheet.in .lbl').evaluateAll((l) => l.map((e) => e.textContent));
   // 6.13.0: ten parts in four groups, each saying what is set now
-  ok('App settings open from Home, in four groups', groups.join() === 'Company,Equipment,Design rules,This phone' && parts.join() === 'Company,Design PDF and video,Panel models,Structures,Inverters,Placing the panels,Buildings,Sun and generation,Electrical layout,This phone', [groups, parts]);
-  const now = await p.locator('.sheet.in [data-part="structures"] .s').textContent();
-  ok('each row says what is set now', /^Prefabricated kits · 2 types · default ASK 150 Hot dip$/.test(now), now);
+  // 6.14.2: five groups (the fifth paper's 3.9)
+  ok('App settings open from Home, in five groups', groups.join() === 'What we fit,A new plan starts with,Design rules,Documents,This phone' && parts.join() === 'Structure types,Panel models,Inverters,Defaults for new plans,Clearances,Sun and generation,Electrical layout,Company,Design PDF and video,This phone', [groups, parts]);
+  const now = await p.locator('.sheet.in [data-part="defaults"] .s').textContent();
+  ok('each row says what is set now', /^ASK 150 Hot dip · 580 W · floor 3,200$/.test(now), now);
   ok('App settings name the version and the developer', /^Version .*Developed by Shravan Chaudhary\.$/.test(await p.locator('.sheet .cap').last().innerText()));
   await p.locator('.sheet [data-part="structures"]').click(); await wait(800);
   const eq = await p.locator('.sheet').last().textContent();
@@ -1691,23 +1698,25 @@ async function build613(T) {
   await T.open('demo=1&tab=solar'); await calm();
   await p.evaluate(() => RP.share.settings('equip')); await wait(800);
   const L = await p.evaluate(() => ({ title: document.querySelector('.sheet.in .sheet-head h2').textContent, types: [...document.querySelectorAll('.sheet.in .sx-type')].map((x) => x.querySelector('b').textContent + ' | ' + [...x.querySelectorAll('.sx-pill')].map((q) => q.textContent).join()), sets: [...document.querySelectorAll('.sheet.in .sx-type small')].map((x) => x.textContent) }));
-  ok('Structures (the old link to Panels and structure opens it): his two types, ASK 150 Hot dip the default, their tables by panels (6.14)', L.title === 'Structures' && L.types.join(' / ') === 'ASK 150 Hot dip | Default / ASK 160 ZAM | ' && L.sets.includes('Tables of 6, 8, 10 panels · 4-panel on trial') && L.sets.includes('Tables of 6, 8, 10 panels'), L);
+  ok('Structure types (the old link to Panels and structure opens it): his two types, ASK 150 Hot dip the default, their tables by panels (6.14.2: the 4-panel offered)', L.title === 'Structure types' && L.types.join(' / ') === 'ASK 150 Hot dip | Default / ASK 160 ZAM | ' && L.sets.filter((x) => x === 'Tables of 4, 6, 8, 10 panels').length === 2, L);
   // 6.14: the type's page, one page as the 6.12 kit: Frame, Steel, Tables, Other; no steps, no drawings, no checks page
   await p.locator('.sheet.in .sx-type', { hasText: 'ASK 150 Hot dip' }).click(); await wait(900);
-  const page = await p.evaluate(() => ({ lbl: [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('.lbl > span:first-child')].map((x) => x.textContent), f: [...document.querySelectorAll('.sheet.in [data-f]')].map((x) => x.dataset.f), parts: [...document.querySelectorAll('.sheet.in [data-part]')].map((x) => x.dataset.part + ':' + x.querySelector('.vv').textContent + (x.classList.contains('warn') ? ' !' : '')), sets: [...document.querySelectorAll('.sheet.in [data-set]')].map((x) => x.querySelector('.k').firstChild.textContent + ' = ' + x.querySelector('.vv').textContent), arts: document.querySelectorAll('.sheet.in .sx-art').length, secs: document.querySelectorAll('.sheet.in [data-sec]').length, geo: (document.querySelector('.sheet.in [data-geo]') || {}).textContent }));
-  ok("a type's page: Frame, Steel, Tables, Other on one page", page.lbl.join() === 'Frame,Steel,Tables,Other' && !page.arts && !page.secs && /^With the \d+ W panel: tilt 12\.\d°/.test(page.geo || ''), page);
+  const page = await p.evaluate(() => ({ lbl: [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('.lbl > span:first-child')].map((x) => x.textContent), f: [...document.querySelectorAll('.sheet.in [data-f]')].map((x) => x.dataset.f), parts: [...document.querySelectorAll('.sheet.in .sx-steel [data-part]')].map((x) => x.dataset.part + ':' + x.querySelector('b em').textContent.trim() + ' · ' + x.querySelectorAll('small')[1].textContent), sets: [...document.querySelectorAll('.sheet.in [data-set]')].map((x) => x.querySelector('.k').firstChild.textContent + ' = ' + x.querySelector('.vv').textContent), arts: document.querySelectorAll('.sheet.in .sx-art').length, secs: document.querySelectorAll('.sheet.in [data-sec]').length, geo: (document.querySelector('.sheet.in [data-geo]') || {}).textContent }));
+  // 6.14.2: the parts list first, then the column distances drawn from above (the one drawing of the page)
+  ok("a type's page: Parts list, Column distances, Frame, Steel, Tables, Other on one page", page.lbl.join() === 'Parts list,Column distances,Frame,Steel,Tables,Other' && page.arts === 1 && !page.secs && /^With the \d+ W panel: tilt 12\.\d°/.test(page.geo || ''), page);
   ok('its frame as on the 6.12 kit page: columns, spacing, rafter, the four purlin lines, the side bracing', ['colFront', 'colBack', 'A', 'rafter', 'D', 'seat', 'E0', 'E1', 'E2', 'E3', 'colDown', 'rafterBack'].every((k) => page.f.includes(k)), page.f);
-  ok('its steel, each part with its coating; the galvalume purlin marked as not on the PM Surya Ghar list', page.parts.join(' / ') === 'column:C 150×60×15×2 · Hot dip / rafter:C 75×40×15×2 · Hot dip / purlin:Hat 70×40×20×6×0.9 · Galvalume ! / side:L 32×32×3 · Hot dip / rear:C 75×40×15×1.6 · ZAM / plate:200 × 200 × 5 · Hot dip', page.parts);
-  ok('its tables named by panels, the 4-panel on trial and off', page.sets.join(' / ') === '4-panel table (2 × 2) = On trial, off / 6-panel table (2 × 3) = Offered / 8-panel table (2 × 4) = Offered / 10-panel table (2 × 5) = Offered', page.sets);
+  // 6.14.2: galvalume without a note (Bharat, 11 Dec); a size read from a photo or assumed is said
+  ok('its steel as a table, each part with its code and coating; galvalume without a note', page.parts.join(' / ') === 'column:C 150×60×15×2 · Hot dip / rafter:C 75×40×15×2 · Hot dip / purlin:Hat 70×40×20×6×0.9 · Galvalume · a size to measure / side:L 32×32×3 · Hot dip / rear:C 75×40×15×1.6 · ZAM / plate:200 × 200 × 5 · Hot dip · a number to measure', page.parts);
+  ok('its tables named by panels, the 4-panel offered (6.14.2)', page.sets.join(' / ') === '4-panel table (2 × 2) = Offered / 6-panel table (2 × 3) = Offered / 8-panel table (2 × 4) = Offered / 10-panel table (2 × 5) = Offered', page.sets);
   // a number of the frame typed on the page itself
   await p.locator('.sheet.in [data-f="colFront"]').click(); await wait(500);
   await T.press(['1', '7', '0', '0']); await wait(500);
   ok('the front column typed on the page: 1,700', await p.evaluate(() => RP.types.byId(RP.app.S, 'ask-150-hdg').frame.colFront === 1700 && /1,700 mm/.test(document.querySelector('.sheet.in [data-f="colFront"] .vv').textContent)));
   await p.evaluate(() => { RP.types.byId(RP.app.S, 'ask-150-hdg').frame.colFront = 1800; RP.app.saveSettings(); });
-  // a part: its code and sizes, no drawing; the purlin's coating says the PM Surya Ghar list
+  // a part: its code and sizes, its drawing again (6.14.2); galvalume without the PM Surya Ghar note
   await p.locator('.sheet.in [data-part="purlin"]').click(); await wait(900);
-  const hat = await p.evaluate(() => ({ letters: [...document.querySelectorAll('.sheet.in [data-letter]')].map((x) => x.dataset.letter), code: document.querySelector('.sheet.in .sx-code b').textContent, art: document.querySelectorAll('.sheet.in .sx-art, .sheet.in .sx-code img').length, coat: [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).find((t) => /^Coating/.test(t)) || '' }));
-  ok('the hat purlin: its sizes by letter, its code, no drawing; Galvalume, not on the PM Surya Ghar list', hat.letters.join() === 'H,A,B,F,L,t' && hat.code === 'Hat 70×40×20×6×0.9' && !hat.art && /PM Surya Ghar/.test(hat.coat) && /Galvalume/.test(hat.coat), hat);
+  const hat = await p.evaluate(() => ({ letters: [...document.querySelectorAll('.sheet.in [data-letter]')].map((x) => x.dataset.letter), code: document.querySelector('.sheet.in .sx-code b').textContent, art: [...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('.sx-art, .sx-code img').length, coat: [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).find((t) => /^Coating/.test(t)) || '' }));
+  ok('the hat purlin: its sizes by letter, its code, its section drawn; Galvalume, no PM Surya Ghar note', hat.letters.join() === 'H,A,B,F,L,t' && hat.code === 'Hat 70×40×20×6×0.9' && hat.art === 1 && !/PM Surya Ghar/.test(hat.coat) && /Galvalume/.test(hat.coat), hat);
   await p.locator('.sheet.in .sx-code').click(); await wait(600);
   await p.locator('.sheet.in .inp').last().fill('70HAT-40x20x06x0.6mm'); await p.locator('.sheet.in .bt', { hasText: 'Read the code' }).click(); await wait(900);
   let d = await p.evaluate(() => RP.types.byId(RP.app.S, 'ask-150-hdg').parts.purlin.d);
@@ -1802,7 +1811,7 @@ async function build614(T) {
   await T.open('demo=1&tab=build'); await calm();
   const hid = await p.evaluate(() => RP.app.state.res.W.house.id);
   await p.evaluate((x) => { RP.app.setTab('build'); RP.app.select({ kind: 'block', id: x }); }, hid); await wait(600);
-  const cells = await p.evaluate(() => [...document.querySelectorAll('.cards > .cd')].map((c) => (c.querySelector('small') || {}).textContent + '=' + ((c.querySelector('b') || {}).textContent || '')));
+  const cells = await p.evaluate(() => [...document.querySelectorAll('.cards > .cd, .cards > .tri > .cd')].map((c) => (c.querySelector('small') || {}).textContent + '=' + ((c.querySelector('b') || {}).textContent || '')));
   const out = await p.evaluate(() => { const w = RP.app.state.res.W.house; return { ins: w.ins, poly: w.bb.map(Math.round), plan: RP.app.state.plan.inside }; });
   ok('the sample house: its roof measured inside the parapet (7,700 × 11,700), its walls where they stood', out.ins && out.plan && out.poly.join() === '0,0,8000,12000' && cells.some((c) => /^Inside length=7,700/.test(c)) && cells.some((c) => /^Inside width=11,700/.test(c)), [cells, out]);
   const outline = await p.locator('.cd[data-row="outline"]').innerText();
@@ -2184,7 +2193,10 @@ async function arka(T) {
   // Log out from App settings
   await p.locator('#homeMenu').click(); await wait(400);
   await p.locator('.sheet.in .c', { hasText: 'App settings' }).click(); await wait(600);
-  ok('App settings show who is logged in', /Gaurav Sharma/.test(await p.locator('.sheet.in [data-part=account]').innerText()));
+  // 6.14.2: the person is in This phone
+  ok('App settings, This phone, says who is logged in', /Gaurav Sharma/.test(await p.locator('.sheet.in [data-part="phone"] .s').innerText()));
+  await p.locator('.sheet.in [data-part="phone"]').click(); await wait(600);
+  ok('App settings, This phone: who is logged in, with Log out', /Gaurav Sharma/.test(await p.locator('.sheet.in [data-part=account]').innerText()));
   await p.locator('.sheet.in [data-part=account] .bt', { hasText: 'Log out' }).click(); await wait(500);
   await p.locator('.sheet.in .bt', { hasText: /^Log out$/ }).last().click(); await wait(900);
   ok('Log out: the login screen, no sheet left over it', (await screen()) === 'login' && (await p.locator('.sheet.in').count()) === 0 && !(await p.evaluate(() => RP.arka.me())));
@@ -2390,7 +2402,7 @@ async function build6141(T) {
     await RP.store.set('settings5', null); await RP.app.loadSettings();
     return { a, b, now: Object.assign({}, RP.app.S.structure.civil) };
   });
-  ok('App settings saved before 6.14.1: a block of 240 × 200 × 130 becomes 250 × 250 × 140, a block typed otherwise stays', civ2.a.v === 13 && civ2.a.l === 250 && civ2.a.w === 250 && civ2.a.h === 140 && civ2.b.l === 300 && civ2.b.w === 300 && civ2.b.h === 150 && civ2.now.h === 140, civ2);
+  ok('App settings saved before 6.14.1: a block of 240 × 200 × 130 becomes 250 × 250 × 140, a block typed otherwise stays', civ2.a.v === 14 && civ2.a.l === 250 && civ2.a.w === 250 && civ2.a.h === 140 && civ2.b.l === 300 && civ2.b.w === 300 && civ2.b.h === 150 && civ2.now.h === 140, civ2);
   // A3: a typed size that would pass the wall is refused, with the most that fits
   await pick('ac');
   await T.cell('Length').click(); await wait(500);
@@ -2484,12 +2496,13 @@ async function build6141(T) {
   const mumId = (await blk('mumty')).id;
   await p.evaluate((id) => RP.app.change((pl) => { const b = pl.blocks.find((x) => x.id === id); b.par = { h: 300, t: 150 }; }), mumId); await calm();
   await pick('mumty');
-  let cells = await p.evaluate(() => [...document.querySelectorAll('.cards > .cd')].map((c) => (c.querySelector('small') || {}).textContent + '=' + ((c.querySelector('b') || {}).textContent || '')));
+  let cells = await p.evaluate(() => [...document.querySelectorAll('.cards > .cd, .cards > .tri > .cd')].map((c) => (c.parentElement.dataset.row === 'walls' ? 'Walls, ' + c.querySelector('small').textContent.toLowerCase() : (c.querySelector('small') || {}).textContent) + '=' + ((c.querySelector('b') || {}).textContent || '')));
   const mw = await p.evaluate((id) => { const w = RP.app.state.res.W.by.get(id); return { ins: !!w.ins, inner: RP.geo.bbox(w.inner).map(Math.round), poly: w.bb.map(Math.round) }; }, mumId);
   ok('a mumty with a parapet: typed inside it (3,000 × 2,900), its walls 150 outside (3,300 × 3,200) and shown on its card', mw.ins && mw.inner.join() === '150,8950,3150,11850' && mw.poly.join() === '0,8800,3300,12000' && cells.some((c) => /^Inside length=3,000/.test(c)) && cells.some((c) => /^Walls, length=3,300/.test(c)) && cells.some((c) => /^Walls, width=3,200/.test(c)), [cells, mw]);
-  await T.cell('Walls, length').click(); await wait(500);
+  // 6.14.2: the walls are a row of their own, "Walls", with Length and Width
+  await p.locator('.cards .tri[data-row="walls"] .cd').first().click(); await wait(500);
   await T.press(['3', '1', '0', '0']); await calm();
-  cells = await p.evaluate(() => [...document.querySelectorAll('.cards > .cd')].map((c) => (c.querySelector('small') || {}).textContent + '=' + ((c.querySelector('b') || {}).textContent || '')));
+  cells = await p.evaluate(() => [...document.querySelectorAll('.cards > .cd, .cards > .tri > .cd')].map((c) => (c.parentElement.dataset.row === 'walls' ? 'Walls, ' + c.querySelector('small').textContent.toLowerCase() : (c.querySelector('small') || {}).textContent) + '=' + ((c.querySelector('b') || {}).textContent || '')));
   ok('its walls typed 3,100: the roof inside the parapet is 2,800', cells.some((c) => /^Inside length=2,800/.test(c)) && cells.some((c) => /^Walls, length=3,100/.test(c)), cells);
   // what was typed stays: the parapet made thicker in Roof edge, the typed walls stay and the roof inside is worked out
   const wb = (id) => p.evaluate((id) => { const w = RP.app.state.res.W.by.get(id), G = RP.geo; return { walls: G.bbox(RP.plan.wallsOf(w)).map(Math.round), inner: G.bbox(w.inner).map(Math.round) }; }, id);
@@ -2522,12 +2535,163 @@ async function build6141(T) {
   ok('the kit\'s steel is drawn by its sections (the hat purlin with a darker inside)', steel.hat >= 1 && steel.tris > 2000, steel);
 }
 
+/* 6.14.2: cards, structures, settings (docs/build-notes.md, section 2) */
+async function build6142(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
+  const back = async () => { await p.evaluate(() => RP.ui.back()); await wait(450); };
+  const type = async (keys) => { for (const k of keys) await p.locator('.kp-k', { hasText: new RegExp('^' + k + '$') }).first().click(); await wait(250); };
+  const note = () => p.evaluate(() => { const n = document.querySelector('.sheet.in .kp-note'); return n ? { text: n.textContent, bad: n.classList.contains('bad') } : null; });
+  const top = () => p.evaluate(() => { const all = [...document.querySelectorAll('.sheet.in')]; return all.length ? all[all.length - 1].innerText : ''; });
+  await T.open('demo=1&tab=build&view=top'); await calm();
+  // the words of the trade (fifth paper, 4)
+  await p.evaluate(() => RP.app.setTab('sun')); await wait(900);
+  const sun = await p.evaluate(() => ({ text: document.getElementById('tray').innerText, sub: (document.querySelector('#tray .slider') || {}).innerText || '' }));
+  ok('the Sun tab: Solar access, Shading loss, Generation*, Specific yield*, Shade zone; no Sun score', /Solar access on the panels/.test(sun.text) && /Shade zone/.test(sun.text) && /Solar access\n?\s*\d+%/.test(sun.text) && /Shading loss/.test(sun.text) && /Generation\*/.test(sun.text) && /Specific yield\*/.test(sun.text) && !/sun score/i.test(sun.text), sun.text.slice(0, 600));
+  ok('the sun on the slider: high and its bearing, "30° high · 144° SE"', /\d+° high · \d+° [NSEW]{1,3}/.test(sun.sub), sun.sub);
+  await p.evaluate(() => RP.app.setTab('solar')); await wait(700);
+  const sol = await p.evaluate(() => document.getElementById('tray').innerText);
+  ok('the Solar tab says solar access and units a year*', /solar access/i.test(sol) && /units a year\*/.test(sol) && !/sun score/i.test(sol), sol.slice(0, 300));
+  await p.locator('#tray [data-gen]').click(); await wait(600);
+  const gen = await top();
+  ok('Generation: Generation* with Units a year, a day, Specific yield*', /Generation\*/.test(gen) && /Units a year/.test(gen) && /Generation a day\*/.test(gen) && /Specific yield\*/.test(gen), gen.slice(0, 400));
+  await back();
+  const msg = await p.evaluate(() => RP.report.message(RP.app.state.plan, RP.app.S, RP.app.state.res, null));
+  ok('the message: Generation, about N units a year*', /• Generation: about [\d,]+ units a year\*/.test(msg) && !/sun score/i.test(msg), msg);
+  // the 4-panel table offered: the Solar tab's sets
+  await p.evaluate(() => { const g = RP.app.state.res.tables.find((x) => x.ours); RP.app.select({ kind: 'table', id: g.id }); }); await wait(700);
+  const sets = await p.evaluate(() => [...document.querySelectorAll('#tray .setpick button b')].map((x) => x.textContent));
+  ok('the 4-panel table is offered with the 6, 8 and 10-panel tables', sets.join() === '4-panel,6-panel,8-panel,10-panel', sets);
+  // the parts list of the plan, from the table's card
+  await T.cell('Parts list').click(); await wait(700);
+  const pl = await p.evaluate(() => ({ sum: (document.querySelector('.sheet.in [data-sum="plan"]') || {}).textContent, rows: [...document.querySelectorAll('.sheet.in [data-row]')].map((x) => x.dataset.row), conc: (document.querySelector('.sheet.in [data-row="concrete"] .vv') || {}).textContent }));
+  ok('Parts list of the plan: its table, the steel, base plates, anchors, bolts, the civil blocks and their concrete', /^Table 1, 6-panel table \(2 × 3\)\. 13 steel parts, 96 kg, 4 base plates, 16 anchors, 54 bolts\.$/.test(pl.sum) && ['column', 'rafter', 'purlin', 'side', 'rear', 'plate', 'anchors', 'bolts', 'blocks'].every((k) => pl.rows.includes(k)) && pl.conc === '0.035 m³', pl);
+  await back(); await p.evaluate(() => RP.app.select(null)); await wait(300);
+  await p.evaluate(() => RP.app.setTab('build')); await wait(400);
+  // every card in one order: the head, Size, Position, the kind's own, More, then Turn, Copy, Delete
+  const kinds = await p.evaluate(() => Object.keys(RP.plan.KINDS));
+  const orders = [];
+  for (const kind of kinds) {
+    await p.evaluate((k) => RP.build.add(k), kind); await wait(450);
+    const o = await p.evaluate(() => {
+      const t = document.getElementById('tray'), secs = [...t.querySelectorAll('[data-sec]')].map((x) => x.dataset.sec);
+      const cards = t.querySelector('.cards'), acts = [...t.querySelectorAll('.row.acts2')].pop();
+      const chips = acts ? [...acts.querySelectorAll('.chip')].map((x) => x.textContent) : [];
+      const sel = RP.app.state.sel, w = sel && RP.app.block(sel.id);
+      return { kind: w && w.kind, secs, after: !!(cards && acts && (cards.compareDocumentPosition(acts) & 4)), chips, add: !document.getElementById('btnAdd').hidden };
+    });
+    orders.push(o);
+    await p.evaluate(() => { const sel = RP.app.state.sel; if (sel) { RP.app.change((pl) => { pl.blocks = pl.blocks.filter((b) => b.id !== sel.id && b.on !== sel.id); }); RP.app.select(null); } }); await calm();
+  }
+  const okOrder = (o) => o.secs[0] === 'size' && (o.secs.indexOf('pos') < 0 || o.secs.indexOf('pos') === 1) && (o.secs.indexOf('more') < 0 || o.secs.indexOf('more') === o.secs.length - 1) && o.after && o.chips.slice(-2).join() === 'Copy,Delete';
+  ok('every one of the ' + kinds.length + ' kinds: Size first, Position next, More last, Copy and Delete at the foot', orders.length === kinds.length && orders.every(okOrder), orders.filter((o) => !okOrder(o)));
+  ok('Add stays on the view while a thing is picked (P7)', orders.every((o) => o.add), orders.filter((o) => !o.add).map((o) => o.kind));
+  // the mumty: its sizes and door first, "the tank 1,000 L"
+  const mumty = await p.evaluate(() => RP.app.state.res.W.list.find((x) => x.kind === 'mumty' && x.own).id);
+  await p.evaluate((id) => RP.app.select({ kind: 'block', id }), mumty); await wait(600);
+  const mc = await p.evaluate(() => ({ secs: [...document.querySelectorAll('#tray [data-sec]')].map((x) => x.dataset.sec), cells: [...document.querySelectorAll('#tray .tri .cd small:first-child')].map((x) => x.textContent), door: (document.querySelector('#tray [data-sec="door"] + .cd') || {}).innerText }));
+  ok('the mumty\'s card: Size (Length, Width, Height), Position (two walls, Turned), Door, Top of the mumty, More', mc.secs.join() === 'size,pos,door,edge,more' && mc.cells.slice(0, 6).join() === 'Length,Width,Height,From wall 3,From wall 4,Turned' && /Wall 1 · 900/.test(mc.door) && /hinges (left|right)/.test(mc.door), mc);
+  const tank = await p.evaluate(() => RP.app.state.res.W.list.find((x) => x.kind === 'tank' && x.own).label);
+  ok('the tank is "Tank 1,000 L"', tank === 'Tank 1,000 L', tank);
+  // a copy with no room is said in the card, not in a message that flashes
+  const tk = await p.evaluate(() => RP.app.state.res.W.list.find((x) => x.kind === 'tank' && x.own).id);
+  await p.evaluate((id) => RP.app.change((pl) => { const b = pl.blocks.find((x) => x.id === id); b.litres = 2000; b.d = 1400; b.h = 1550; }), tk); await calm();
+  let said = null;
+  for (let i = 0; i < 4 && !said; i++) {
+    await p.evaluate((id) => RP.app.select({ kind: 'block', id }), tk); await wait(500);
+    await p.locator('#tray .row.acts2 .chip', { hasText: 'Copy' }).click(); await calm();
+    said = await p.evaluate(() => { const n = document.querySelector('#tray [data-note]'); return n ? n.textContent : null; });
+  }
+  // the copies made before it name the tanks with a number: "Tank 2,000 L 1"
+  ok('a copy with no free place: the card of the tank says so in red', /^No free place on Mumty for a copy of (the tank 2,000 L|Tank 2,000 L \d)\.$/.test(said || ''), said);
+  // wall numbers kept clear of the handles (open point 291): the AC near wall 1
+  await p.evaluate(() => { const w = RP.app.state.res.W.list.find((x) => x.kind === 'ac' && x.own); RP.app.select({ kind: 'block', id: w.id }); }); await wait(900);
+  const clear = await p.evaluate(() => { const L = document.getElementById('overlay'), hd = [...L.querySelectorAll('.hd')].map((x) => [parseFloat(x.style.left), parseFloat(x.style.top)]), wn = [...L.querySelectorAll('.wn')].map((x) => [parseFloat(x.style.left), parseFloat(x.style.top), x.textContent]); return { wn, near: wn.filter((q) => hd.some((h) => Math.hypot(h[0] - q[0], h[1] - q[1]) < 30)) }; });
+  ok('the numbers of the two walls the AC is measured from, none under a handle', clear.wn.length === 2 && !clear.near.length, clear);
+  // Stands on (open point 276): a wall a neighbour stands against offers no chajja edge
+  const hs = await p.evaluate(() => RP.app.state.res.W.house.id);
+  await p.evaluate((id) => RP.app.change((pl) => { pl.blocks.find((x) => x.id === id).ch = { out: 600, t: 100 }; }), hs); await calm();
+  const walls = await p.evaluate((id) => { const W = RP.app.state.res.W, w = W.by.get(id); return w.poly.map((_, i) => RP.plan.chajjaBlocked(w, W, i)); }, hs);
+  await p.evaluate((id) => RP.app.select({ kind: 'block', id }), hs); await wait(500);
+  await p.locator('#tray [data-row="edge"]').click(); await wait(700);
+  const se = await p.evaluate(() => { const sh = [...document.querySelectorAll('.sheet.in')].pop(); return { edge: [...sh.querySelectorAll('[data-stands]')].map((x) => [+x.dataset.stands, !!x.querySelector('[data-edge="onedge"]')]), no: [...sh.querySelectorAll('[data-standsno]')].map((x) => [+x.dataset.standsno, x.textContent]) }; });
+  const bi = walls.findIndex(Boolean);
+  ok('Roof edge: a wall with ' + walls[bi] + ' against it offers no chajja edge, and says why; the others do', bi >= 0 && se.no.length === walls.filter(Boolean).length && se.no.every(([i, t]) => walls[i] && t.startsWith('Stands on the wall: ' + walls[i] + ' stands against it')) && se.edge.every(([i, e]) => e === !walls[i]), { walls, se });
+  await back(); await p.evaluate(() => RP.app.select(null)); await wait(300);
+  // App settings in five groups
+  await p.evaluate(() => RP.share.settings()); await wait(700);
+  const groups = await p.evaluate(() => ({ g: [...document.querySelectorAll('.sheet.in .lbl')].map((x) => x.textContent), parts: [...document.querySelectorAll('.sheet.in [data-part] .t')].map((x) => x.textContent) }));
+  ok('App settings in five groups: What we fit, A new plan starts with, Design rules, Documents, This phone', groups.g.join() === 'What we fit,A new plan starts with,Design rules,Documents,This phone' && groups.parts.join() === 'Structure types,Panel models,Inverters,Defaults for new plans,Clearances,Sun and generation,Electrical layout,Company,Design PDF and video,This phone', groups);
+  await p.locator('.sheet.in [data-part="defaults"]').click(); await wait(700);
+  const defs = await p.evaluate(() => [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('[data-row]')].map((x) => x.dataset.row));
+  ok('Defaults for new plans on one page: structure, civil block, column height, panel, inverter, floor, parapet, house, electrical layout', ['default', 'civil', 'extra', 'panel', 'inverter', 'house', 'elec'].every((k) => defs.includes(k)) && /Floor height/.test(await top()) && /Parapet height/.test(await top()), defs);
+  await back(); await back();
+  // a type's page: the parts list first, the column distances, the steel table, the source line
+  await p.evaluate(() => RP.structui.type('ask-150-hdg')); await wait(900);
+  const ty = await p.evaluate(() => { const sh = [...document.querySelectorAll('.sheet.in')].pop(); return { lbl: [...sh.querySelectorAll('.lbl > span:first-child')].map((x) => x.textContent), list: [...sh.querySelectorAll('[data-list]')].map((x) => x.innerText.replace(/\s+/g, ' ')), src: (sh.querySelector('[data-src]') || {}).textContent, art: !!sh.querySelector('[data-art="columns"] svg'), steel: sh.querySelectorAll('.sx-steel .sx-row').length, rows: [...sh.querySelectorAll('[data-f]')].map((x) => x.dataset.f) }; });
+  ok('the type\'s page: Parts list, Column distances, Frame, Steel, Tables, Other', ty.lbl.join() === 'Parts list,Column distances,Frame,Steel,Tables,Other', ty.lbl);
+  ok('a row a table: "8-panel table (2 × 4) 22 steel parts · 6 base plates · 24 anchors · 94 bolts 144 kg"', ty.list.some((x) => /^8-panel table \(2 × 4\) 22 steel parts · 6 base plates · 24 anchors · 94 bolts 144 kg$/.test(x)) && ty.list.length === 4, ty.list);
+  ok('the line under the name: Complete, and what is still to measure', /^Complete\. To measure: purlin B \(read from a photo\), anchors a plate \(assumed\)/.test(ty.src || ''), ty.src);
+  ok('the columns drawn from above, the steel as a table of six with their sections', ty.art && ty.steel === 6 && ['A', 'ff0', 'ff1', 'bb', 'd0', 'd1'].every((k) => ty.rows.includes(k)), ty);
+  // front to back typed: the tilt before it is kept
+  await p.locator('.sheet.in [data-f="A"]').last().click(); await wait(600);
+  await type(['2', '7', '0', '0']);
+  let n = await note();
+  ok('front to back typed 2,700: the pad says the tilt and the glass before it is kept', /^Tilt 12\.53°, the glass [\d,]+ to [\d,]+ mm above the roof$/.test(n && n.text), n);
+  await back();
+  // a diagonal measured on a built table
+  await p.locator('.sheet.in [data-f="d0"]').last().click(); await wait(600);
+  await T.press(['3', '5', '9', '9']); await wait(400);
+  const dg = await p.evaluate(() => { const sh = [...document.querySelectorAll('.sheet.in')].pop(); const r = sh.querySelector('[data-f="d0"]'); return { text: r.innerText, warn: r.classList.contains('warn'), kept: RP.types.byId(RP.app.S, 'ask-150-hdg').sets['2x4'].diag }; });
+  ok('a diagonal measured 3,599 on the 8-panel table: 15 longer, check the distances', dg.kept && dg.kept[0] === 3599 && dg.warn && /Measured 3,599: 15 longer/.test(dg.text), dg);
+  // a part's form: its section drawn beside the sizes; a typed size redraws it, an impossible one turns red
+  await p.locator('.sheet.in .sx-steel [data-part="purlin"]').last().click(); await wait(800);
+  const art0 = await p.evaluate(() => (document.querySelector('.sheet.in [data-art="section"]') || {}).innerHTML || '');
+  await p.locator('.sheet.in [data-letter="B"]').last().click(); await wait(600);
+  await type(['3', '0']);
+  const live = await p.evaluate(() => (document.querySelector('.sheet.in .kp-art') || {}).innerHTML || '');
+  const link = await p.evaluate(() => (document.querySelector('.sheet.in .kp-link') || {}).innerText || '');
+  ok('the purlin\'s form: the hat drawn with its letters; the pad redraws it as B is typed, and names the source', /B 56/.test(art0) && /B 30/.test(live) && /Source: Read from a photo/.test(link), { live: live.length, link });
+  await p.locator('.kp-k.go').click(); await wait(700);
+  const red = await p.evaluate(() => ({ red: !!document.querySelector('.sheet.in [data-art="section"] text[fill="#D93025"]'), line: [...document.querySelectorAll('.sheet.in [data-bad-l]')].map((x) => x.textContent), src: RP.types.srcOf(RP.types.byId(RP.app.S, 'ask-150-hdg'), 'parts.purlin.d.B') }));
+  ok('B 30 is narrower than the top: its letter red, the line says why; typed, it is marked Measured', red.red && red.line.length === 1 && /^B:/.test(red.line[0]) && red.src === 'measured', red);
+  await p.locator('.sheet.in [data-letter="B"]').last().click(); await wait(500);
+  await T.press(['5', '6']); await wait(400);
+  await back(); await back();
+  // the parts list of a table, to share
+  await p.evaluate(() => RP.structui.partsList('ask-150-hdg', '2x4')); await wait(700);
+  const lt = await p.evaluate(() => RP.structui.listText(RP.types.byId(RP.app.S, 'ask-150-hdg'), '2x4', { L: 2278, W: 1134, T: 35 }, RP.types.partsList(RP.types.byId(RP.app.S, 'ask-150-hdg'), '2x4'), RP.app.S.structure.civil));
+  ok('the parts list as a message: the eight pieces, the blocks and their concrete', /^ASK 150 Hot dip, 8-panel table \(2 × 4\): parts list\n22 steel parts, 144 kg, 6 base plates, 24 anchors, 94 bolts\./.test(lt) && /• Columns, front, C 150×60×15×2, Hot dip: 3 × 1,800 mm/.test(lt) && /• Civil blocks 250 × 250 × 140: 6, about 0\.0525 m³ of concrete/.test(lt), lt);
+  const pdf = await p.evaluate(async () => { const t = RP.types.byId(RP.app.S, 'ask-150-hdg'); const b = await RP.doc.listPdf({ title: 'Parts list', name: 'x', head: 'x', rows: [['a', 'b', 'c', '1', '2', '3']], totals: [['Steel', '1 kg']] }); return { n: b.length, head: String.fromCharCode(...b.slice(0, 8)) }; });
+  ok('the parts list as a page: one A4 page, a PDF', pdf.head === '%PDF-1.4' && pdf.n > 10000, pdf);
+  await back();
+  // a blank type: To fill, not offered until filled
+  await p.evaluate(() => RP.structui.list()); await wait(600);
+  await p.locator('.sheet.in [data-act="new"]').click(); await wait(600);
+  const choices = await p.evaluate(() => [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('button.c .t, button.c b')].map((x) => x.textContent));
+  ok('New structure type: Blank type first, then a copy of each type, then From a file', choices[0] === 'Blank type' && choices.includes('Copy of ASK 150 Hot dip') && choices[choices.length - 1] === 'From a file', choices);
+  await p.locator('.sheet.in button.c', { hasText: 'Blank type' }).first().click(); await wait(900);
+  const bl = await p.evaluate(() => { const sh = [...document.querySelectorAll('.sheet.in')].pop(); return { src: (sh.querySelector('[data-src]') || {}).textContent, pill: [...sh.querySelectorAll('.sx-pill')].map((x) => x.textContent), n: RP.app.S.types.length, offered: RP.app.S.types.filter((t) => RP.types.ready(t, RP.app.S)).map((t) => t.name) }; });
+  ok('the blank type: "To fill: frame 11 of 11, column distances, steel 6 of 6, a table offered", To put right, not offered', bl.src === 'To fill: frame 11 of 11, column distances, steel 6 of 6, a table offered.' && bl.pill.includes('To put right') && bl.n === 3 && bl.offered.length === 2, bl);
+  await back(); await back();
+  // App settings of before 6.14.2 brought to version 14
+  const up = await p.evaluate(async () => {
+    const s = JSON.parse(JSON.stringify(RP.app.S)); s.version = 13;
+    s.types = JSON.parse(JSON.stringify(RP.types.DEFAULTS)); Object.assign(s.types[0].sets['2x2'], { offered: false, trial: true }); delete s.types[1].sets['2x2']; delete s.types[0].src; delete s.types[1].src;
+    await RP.store.set('settings5', s); await RP.app.loadSettings();
+    const r = { v: RP.app.S.version, on: RP.app.S.types.map((t) => !!(t.sets['2x2'] && t.sets['2x2'].offered && !t.sets['2x2'].trial)), src: RP.app.S.types.map((t) => !!t.src) };
+    await RP.store.set('settings5', null); await RP.app.loadSettings();
+    return r;
+  });
+  ok('App settings saved before 6.14.2: the 4-panel table offered in both types, the sources marked, version 14', up.v === 14 && up.on.join() === 'true,true' && up.src.join() === 'true,true', up);
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

@@ -261,3 +261,48 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
 295. "yes now starting working on next version in the list" is read as yes to the proposal at the end of 6.14.1: 6.14.2
     is the cards, structures and settings; the samples S1 to S8 and the guides H1 to H6 are 6.14.3 (272 changed). The
     versions now: 6.14.2, 6.14.3, 6.15.0, 6.15.1, 6.15.2 (the design page, automatic), 6.16.0, 6.16.1, 6.17.0.
+
+**6.14.2, built 16 Dec 2026: what was assumed or left.**
+
+296. Where the numbers of his two types come from, read from the notes in the types (his to confirm): ASK's drawing for
+    every number by default; the purlin's thickness 0.9 his word (the drawing prints 0.6); the purlin's width at the
+    foot of the sides (56) and its lips read from the photo of 10 Dec; the rear bracing and the 6-panel table's purlin
+    and rear bracing from the invoice; the 6-panel table's front to front (2,180, worked out from the invoice) and the
+    whole 4-panel table assumed; four anchors a plate assumed, chemical anchors his word. ASK 160 ZAM: its column and
+    rafter from the ZAM invoice, its frame and its 8-panel table his word. "Owner's word" is a sixth source beside the
+    paper's five, because several numbers rest on it. A copy of his type made before 6.14.2 has no marks ("Source not
+    marked") until they are set.
+297. A number typed on a type's page is marked Measured unless the pad's Change picks another source (C): a number read
+    from a photo or assumed and typed again is almost always the one measured. Change alone, with nothing typed, sets the
+    source. A section code read on the part's form leaves the marks as they were.
+298. A blank type: its parts are of the usual profiles (lipped C column, rafter and rear bracing, hat purlin with lips up,
+    angle side bracing), hot dip with a galvalume purlin, four chemical anchors, M10 and M8 bolts in SS 304, a lap of
+    150 and a panel gap of 25 (ASK's), every size and length empty (C). It is offered in plans once its frame (11
+    numbers), its front to back, its steel (five parts and the base plate) and one table are filled and every check
+    passes (the fifth paper's 3.8). Its numbers have no source until one is given.
+299. A diagonal measured on a built table agrees within 5 (C, the fifth paper); more and its row says by how much and to
+    check front to back and front to front. It changes nothing else. One measured diagonal a bay, F1 to B2.
+300. The parts list of a plan is worked out from the plan's own copy of its type: each table by its sets with its own
+    column height adjustment and civil block, the side bracing as long as that table's frame makes it, the concrete as
+    the blocks' volume. The weight counts the steel and the base plates, not the anchors and bolts.
+301. App settings in five groups (the fifth paper's 3.9): Panel models and Inverters no longer say the default on the
+    list (it is in Defaults for new plans); House position is in Defaults with the buildings; Your name is in This
+    phone; Placing the panels is called Clearances. The links `settings-build` and `settings-equip` open Defaults and
+    Structure types.
+302. The cards: a duct's sizes are Opening length, Opening width and Duct height (his word of 11 Dec, 6.13.1; the paper
+    said Kerb height). Turned is the angle to the walls of what the thing stands on, as the Turn pad's Square to the
+    walls counts it, taken to the nearest of ±45° (a thing at 90° is square); a round thing has none. A thing around our
+    house has its distance and direction and no Turned. The pipe's Place by a tap is a row of its block.
+303. A refusal said in the card (Copy with no room, Turn by a chip of the pad, the knob held back) stays until the plan
+    changes or another thing is picked (C). An angle typed on the pad is still refused in the pad, as in 6.14.1.
+304. A wall number that would lie within 34 px of a handle is moved along its wall (to 36%, 64%, 24% or 76% of it) or not
+    drawn (C).
+305. Stands on (276 built): where a building of another stands against the walls below all along (no chajja left there
+    by the rule of 6.14.1, `PL.chajjaBlocked`), only The wall is offered, with the reason. A plan made before with the
+    parapet on the chajja edge there keeps it, says so in red and offers The wall.
+306. Draw (290 built): an outline drawn on a roof that would stand past a wall or in another's place says so in red
+    before it is used. It can still be used (the measuring would be lost); its card then has Move inside.
+307. "Generation lost to shade in a year*" is now "Shading loss, whole year" without the asterisk: it is a share worked
+    out from the geometry, not a number of units (the Sun tab never had the asterisk). Specific yield is shown with the
+    asterisk, as the units it comes from.
+308. The parts list as a page is one A4 page in the frame of the design PDF (one picture a page, as the design PDF).

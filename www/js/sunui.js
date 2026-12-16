@@ -1,9 +1,10 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
-/* The Sun tab: the day and the time of the sun on the view, playing the day, the Sun score on the
-   panels, where a taller building can throw shade, and the shade numbers. */
+/* The Sun tab: the day and the time of the sun on the view, playing the day, the Solar access on the
+   panels, the Shade zone of a taller building, and the shade numbers. 6.14.2: the trade's terms. */
 (function (root) {
+  const G360 = (a) => ((a % 360) + 360) % 360;
   const RP = root.RP, A = RP.app, SH = RP.shade, U = RP.units, R = RP.report;
   const { h, icon, ic, sheet, toast } = RP.ui;
   const N = (RP.sunui = {});
@@ -20,8 +21,8 @@
     N.slider();
     const sw = (on, label, sub, fn) => h('button', { class: 'kv', onclick: fn }, h('span', { class: 'k' }, label, h('small', { text: sub })), h('span', { class: 'sw' + (on ? ' on' : '') }));
     t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } },
-      sw(st.score, 'Sun score on the panels', 'Green 95% and up, amber 85, orange 75, red below', () => { st.score = !st.score; A.rebuild(); A.redraw(); }),
-      sw(st.zone, 'Where a taller building shades', 'For a building 3 m taller than our roof, 9 to 3, all year', () => { st.zone = !st.zone; A.rebuild(); A.redraw(); })));
+      sw(st.score, 'Solar access on the panels', 'Green 95% and up, amber 85, orange 75, red below', () => { st.score = !st.score; A.rebuild(); A.redraw(); }),
+      sw(st.zone, 'Shade zone', 'Where a building 3 m taller than our roof would shade, 9 to 3, all year', () => { st.zone = !st.zone; A.rebuild(); A.redraw(); })));
     const sh = res && res.shade;
     const rows = [];
     if (!res || !res.count) rows.push(['Panels', 'None yet']);
@@ -31,9 +32,11 @@
       const times = all.flatMap((x) => x.decAt);
       const from = times.length ? Math.min(...times) : null, to = times.length ? Math.max(...times) : null;
       rows.push(['21 Dec, ' + R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo), sh.decPanels ? sh.decPanels + ' of ' + sh.n + ' panels get shade, ' + R.hourText(from) + ' to ' + R.hourText(to) : sh.decThin ? 'No shade on any panel · the LA\'s thin line crosses ' + (sh.decThin === 1 ? 'one panel' : sh.decThin + ' panels') : 'No shade on any panel']);
-      rows.push(['Sun score', Math.round(sh.score * 100) + '% of the sun a panel with nothing round it gets']);
-      rows.push(['Shade loss in a year', (sh.loss * 100).toFixed(1) + '%']);
-      if (res.units != null) rows.push(['Units a year*', U.num(Math.round(res.units / 10) * 10) + ' (' + R.kwText(res.kwp) + ')']);
+      // 6.14.2 (the fifth paper, 4): the trade's terms
+      rows.push(['Solar access', Math.round(sh.score * 100) + '% of the sun a panel with nothing round it gets']);
+      rows.push(['Shading loss', (sh.loss * 100).toFixed(1) + '% a year']);
+      if (res.units != null) rows.push(['Generation*', U.num(Math.round(res.units / 10) * 10) + ' units a year (' + R.kwText(res.kwp) + ')']);
+      if (res.units != null && res.kwp > 0) rows.push(['Specific yield*', U.num(Math.round(res.units / res.kwp)) + ' units per kW a year']);
       if (res.doubtPanels) rows.push(['Not sure', res.doubtPanels + ' panels may get shade if a neighbour is taller than set']);
     }
     t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } }, rows.map(([k, v]) => h('div', { class: 'kv' }, h('span', { class: 'k', text: k }), h('span', { class: 'vv dark', text: v })))));
@@ -136,7 +139,7 @@
     parts.input.max = String(Math.floor(d.set * 12) / 12);
     if (document.activeElement !== parts.input || st.play) parts.input.value = String(v);
     parts.when.textContent = R.hourText(Math.round(v * 12) / 12);
-    parts.sub.textContent = Math.round(sun.el) + '° up, ' + RP.sun.compass(sun.az);
+    parts.sub.textContent = Math.round(sun.el) + '° high · ' + Math.round(G360(sun.az)) + '° ' + RP.sun.compass(sun.az);
     parts.when.appendChild(parts.sub);
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

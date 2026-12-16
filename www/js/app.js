@@ -73,6 +73,10 @@
       if (c && c.l === 240 && c.w === 200 && c.h === 130) s.structure.civil = { l: 250, w: 250, h: 140 };
       s.version = 13;
     }
+    // 6.14.2 (Bharat, 11 Dec: "switch it on we can install 4 panels plant too"; "2.yes" to the 4-panel table in ZAM): his
+    // two types offer the 4-panel table, not on trial; each number of theirs says where it comes from. A type of his
+    // own or a copy keeps what it has
+    if (s && (s.version | 0) < 14) { RP.types.upgrade14(s.types); s.version = 14; }
     A.S = PL.mergeDeep(PL.SETTINGS, s || {});
     RP.ui.lastUnit = A.S.unit || 'mm';
   };
@@ -479,7 +483,7 @@
     try { R.shadeOf(state.plan, A.S, res); } catch (e) { console.log('ROOFAPP error shade ' + (e && e.stack)); return; }
     if (state.score) SC.build(res, state.plan, sceneOpts(res));
     A.redraw();
-    // the units a year and the sun score are in the summary Arka keeps
+    // the units a year and the solar access are in the summary Arka keeps
     if (state.plan.lead) A.save();
   };
   A.rebuild = function () { if (state.res) SC.build(state.res, state.plan, sceneOpts(state.res)); RP.edit.refresh(); };
@@ -560,6 +564,8 @@
     if (state.mode === 'trace') return;
     const same = (a, b) => a && b && a.kind === b.kind && a.id === b.id;
     if (!same(sel, state.sel) && state.mode && state.mode !== 'trace') { const was = state.mode; state.mode = null; if (was === 'panels') A.rebuild(); }
+    // 6.14.2: a refusal said in a card is for the thing picked then
+    if (!same(sel, state.sel)) state.note = null;
     // 6.9: a cable picked is drawn bold and the others faint: the scene again when that changes
     const cab = (x) => (x && x.kind === 'cable' ? x.id : null), again = cab(sel) !== cab(state.sel);
     state.sel = sel || null;
@@ -618,7 +624,8 @@
     // 6.3: with nothing to say (the shade still being counted, no panels yet) the pill is not shown: an
     // empty white pill read as a button that does nothing
     pill.hidden = !pill.childNodes.length;
-    $('btnAdd').hidden = state.tab !== 'build' || !!state.sel || state.mode === 'trace';
+    // 6.14.2 (P7 of the seventh paper): Add stays while a thing is picked, beside its Done
+    $('btnAdd').hidden = state.tab !== 'build' || !!state.mode || (state.sel && state.sel.kind !== 'block');
     $('btnSteel').hidden = !(res && res.tables.some((g) => g.kg));
     $('btnSteel').classList.toggle('on', !!state.steel);
     // 6.8: the Electrical tab only when the plan's Electrical layout is on

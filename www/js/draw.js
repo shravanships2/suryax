@@ -185,6 +185,10 @@
     const say = !r.ok ? r.issues[0] : !r.exact ? 'One more tape measurement is needed for an exact shape.' : r.walls.every((w) => w.typed) ? 'Shape closed. Every wall is as typed.' : 'Shape closed. Values in gold are calculated: verify one with the tape.';
     t.appendChild(h('div', { class: 'selhead' }, h('span', { class: 'it soft', html: icon('ruler', 18) }), h('div', { class: 'm' }, h('b', { text: 'Draw · ' + s.label }), h('span', { text: n + ' walls' })), h('button', { class: 'cb gray', 'aria-label': 'Leave Draw', html: icon('x', 18, 2.4), onclick: D.stop })));
     t.appendChild(h('div', { class: 'nt ' + (r.ok ? (r.exact ? 'mint' : 'gold') : 'red'), text: say }));
+    // 6.14.2 (open point 290): an outline drawn on a roof that would stand past its walls or in the place of another
+    // thing is said before it is used
+    const bad = r.ok ? misfitOf(r) : null;
+    if (bad) t.appendChild(h('div', { class: 'nt red', data: { drawbad: 1 } }, h('span', { text: 'This outline is ' + RP.plan.misfitText(bad) + '. Check the walls, or use it and tap Move inside on its card.' })));
     const rows = r.walls.map((w, i) => h('button', { class: 'chip' + (w.typed ? ' gy' : ' sel'), onclick: () => typeWall(i) }, 'Wall ' + (i + 1) + ' · ' + U.mm(w.L)));
     if (r.diag) rows.push(h('button', { class: 'chip sel', onclick: () => typeDiag(0, 2) }, 'Diagonal 1 to 3 · ' + U.mm(r.diag)));
     t.appendChild(h('div', { class: 'row' }, rows));
@@ -214,6 +218,19 @@
   function typeDiag(a, b) {
     const r = s.result, cur = r ? Math.round(Math.hypot(r.pts[b][0] - r.pts[a][0], r.pts[b][1] - r.pts[a][1])) : null;
     pad({ title: 'Diagonal, corner ' + (a + 1) + ' to corner ' + (b + 1), sub: 'Tape measurement across the shape. It fixes the corner angles.', value: cur, min: 20, max: 300000, onDone: (v) => setLen(a, b, Math.round(v), true) });
+  }
+  /* the outline as it would be saved, counter-clockwise, in the plan's millimetres */
+  function ptsOf(r) {
+    let pts = r.pts.map((q) => world(q).map(Math.round));
+    if (G.area(pts) < 0) pts = pts.slice().reverse();
+    return pts;
+  }
+  /* what is wrong with the outline where it stands, on a copy of the plan (PL.misfit); nothing for a building on the
+     ground */
+  function misfitOf(r) {
+    const PL = RP.plan, P = PL.clone(A.state.plan), b = s && P.blocks.find((x) => x.id === s.id);
+    if (!b || !b.on) return null;
+    try { b.pts = ptsOf(r); const W2 = PL.world(P, A.S), w2 = W2.by.get(b.id); return w2 ? PL.misfit(W2, w2) : null; } catch (e) { return null; }
   }
   function finish() {
     const r = s.result, id = s.id;

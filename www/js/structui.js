@@ -24,11 +24,25 @@
   const lbl = (t, a) => h('div', { class: 'lbl' }, h('span', { text: t }), a ? h('span', { class: 'a', text: a }) : null);
   const cap = (t) => h('p', { class: 'cap', text: t });
   const hint = (t) => h('p', { class: 'hint', text: t });
+  /* 6.14.2 (sixth paper, 2.3): where a number comes from, a mark under its name: gold when it is only read from a
+     photo or assumed */
+  const mark = (t, path) => { const k = path ? TY.srcOf(t, path) : null; return path ? h('span', { class: 'sx-mk' + (TY.UNSURE[k] || !k ? ' gold' : ''), data: { src: k || 'none' }, text: k ? TY.SRC_SHORT[k] : 'Source not marked' }) : null; };
   const kv = (name, sub, value, fn, o) => h(fn ? 'button' : 'div', { class: 'kv' + (o && o.cls ? ' ' + o.cls : ''), data: o && o.data, onclick: fn || null },
-    h('span', { class: 'k' }, name, sub ? h('small', { text: sub }) : null), h('span', { class: 'vv' + (o && o.vc ? ' ' + o.vc : ''), text: value == null ? '' : String(value) }));
-  const lrow = (L, name, sub, value, on, miss, fn) => h('button', { class: 'kv' + (on ? ' sx-on' : '') + (miss ? ' sx-miss' : ''), data: { letter: L }, onclick: fn },
-    h('span', { class: 'sx-badge', text: L }), h('span', { class: 'k' }, name, sub ? h('small', { text: sub }) : null), h('span', { class: 'vv' + (miss ? ' gold' : ''), text: value }));
+    h('span', { class: 'k' }, name, sub ? h('small', { text: sub }) : null, o && o.mark ? o.mark : null), h('span', { class: 'vv' + (o && o.vc ? ' ' + o.vc : ''), text: value == null ? '' : String(value) }));
+  const lrow = (L, name, sub, value, on, miss, fn, mk) => h('button', { class: 'kv' + (on ? ' sx-on' : '') + (miss ? ' sx-miss' : ''), data: { letter: L }, onclick: fn },
+    h('span', { class: 'sx-badge', text: L }), h('span', { class: 'k' }, name, sub ? h('small', { text: sub }) : null, mk || null), h('span', { class: 'vv' + (miss ? ' gold' : ''), text: value }));
   const swRow = (name, sub, on, fn, data) => h('button', { class: 'kv', data, onclick: fn }, h('span', { class: 'k' }, name, sub ? h('small', { text: sub }) : null), h('span', { class: 'sx-sw' + (on ? ' on' : '') }));
+  /* a number of a type on the pad, with where it comes from: the pad's last line names the source and Change picks
+     another. A number typed is kept as Measured unless another source is picked (6.14.2) */
+  function numPad(t, path, o) {
+    const was = TY.srcOf(t, path);
+    let src = was, chosen = false;
+    return pad(Object.assign({}, o, {
+      hint: o.hint || 'A number typed here is marked Measured. Change says where else it comes from.',
+      link: () => ({ text: 'Source: ' + (TY.SRC[chosen ? src : was] || 'not marked'), label: 'Change', run: (api) => pick({ back: api, title: 'Where this number comes from', options: Object.keys(TY.SRC).map((k) => ({ label: TY.SRC[k], value: k, on: k === (chosen ? src : was) })), onPick: (k) => { src = k; chosen = true; } }) }),
+      onDone: (v, info) => { if (chosen) TY.setSrc(t, path, src); else if (info && info.typed && v != null) TY.setSrc(t, path, 'measured'); o.onDone(v, info); },
+    }));
+  }
   /* a line of text typed on a sheet of its own */
   function textSheet(o) {
     let val = o.value || '';
@@ -45,7 +59,7 @@
 
   /* ---------- Structures: the list ---------- */
   Q.list = function () {
-    return sheet({ title: 'Structures', sub: 'The structures we fit, part by part. A plan keeps a copy of the type it was made with.', tall: true, content: (api) => {
+    return sheet({ title: 'Structure types', sub: 'The structures we fit, part by part. A plan keeps a copy of the type it was made with.', tall: true, content: (api) => {
       const S = A.S, all = TY.list(S), def = TY.defaultType(S), out = [];
       out.push(h('div', { class: 'chips' }, h('button', { class: 'chip on', text: 'Prefabricated kits' }),
         h('button', { class: 'chip gy', text: 'Site-cut', onclick: () => toast('Site-cut structures (raised, low) are cut on site to the roof: set them in a plan, Solar, Structure.') })));
@@ -58,92 +72,137 @@
       const want = typeOf(S.typeId);
       if (want && !TY.ready(want, S)) out.push(h('div', { class: 'nt gold' }, h('span', { html: '<b>' + nameOf(want) + '</b> cannot be used as it is: its page says why. New plans take ' + nameOf(def) + ' until then.' })));
       out.push(h('div', { class: 'acts pad', style: { marginTop: '12px' } },
-        h('button', { class: 'bt f bl', data: { act: 'new' }, onclick: () => Q.start(api) }, ic('plus', 18), 'New structure type'),
-        h('button', { class: 'bt tn bl', data: { act: 'file' }, onclick: () => Q.fromFile(api) }, ic('download', 18), 'Add a type from a file')));
-      out.push(lbl('For new plans'));
-      const civ = S.structure.civil;
-      out.push(h('div', { class: 'g' },
-        kv('Structure', 'The type a new plan starts with', S.structure.kind === 'prefab' ? nameOf(def) : 'Site-cut, raised', () => pick({ back: api, title: 'Structure of new plans', sub: 'Only types that can be used are offered.', options: all.filter((t) => TY.ready(t, S)).map((t) => ({ label: nameOf(t), sub: 'Prefabricated · ' + TY.setText(t), value: t.id, on: S.structure.kind === 'prefab' && def.id === t.id })).concat([{ label: 'Site-cut, raised', sub: 'Cut on site to the roof · front 1,829, back 2,438', value: 'raised', on: S.structure.kind !== 'prefab' }]),
-          onPick: (v) => { if (v === 'raised') { S.structure.kind = 'raised'; S.structure.front = 1829; S.structure.back = 2438; } else { const t = typeOf(v); S.typeId = v; S.structure.kind = 'prefab'; S.structure.set = t.coat; } save(); } }), { data: { row: 'default' } }),
-        kv('Civil block', 'Cast round the foot of each column, or under its plate on a pedestal', U.mm(civ.l) + ' × ' + U.mm(civ.w) + ' × ' + U.mm(civ.h), () => pick({ back: api, title: 'Civil block of new plans', options: [['l', 'Length', 'Along the table'], ['w', 'Width', 'Front to back, along the frame'], ['h', 'Height', 'On the roof']].map(([k, l, sub]) => ({ label: l + ' ' + U.mm(civ[k]) + ' mm', sub, value: k })), onPick: (k) => pad({ back: api, title: 'Civil block: ' + ({ l: 'length', w: 'width', h: 'height' })[k], sub: ({ l: 'Along the table', w: 'Front to back, along the frame', h: 'Height on the roof' })[k], value: civ[k], min: k === 'h' ? 0 : 200, max: 1200, presets: (k === 'h' ? [130, 140, 150, 300, 450] : [200, 240, 250, 300, 400]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => { civ[k] = v; save(); } }) })),
-        kv('Column height adjustment', 'Both columns longer or shorter than the type\'s. A plan keeps its own: Solar, Structure', RP.kitui.adjustText(S.structure.extra), () => RP.kitui.columnPad({ back: api, sub: 'For new plans. None: the columns of the type, ' + U.mm(def.frame.colFront) + ' and ' + U.mm(def.frame.colBack) + '.', value: S.structure.extra || 0, onDone: (v) => { S.structure.extra = v; save(); } }))));
+        h('button', { class: 'bt f bl', data: { act: 'new' }, onclick: () => Q.start(api) }, ic('plus', 18), 'New structure type')));
+      // 6.14.2 (fifth paper, 3.9): the structure of new plans, the civil block and the column height adjustment are on
+      // one page with the other defaults
+      out.push(h('div', { class: 'g', style: { marginTop: '12px' } }, kv('Defaults for new plans', 'Structure, civil block, column height adjustment and the rest', S.structure.kind === 'prefab' ? nameOf(def) : 'Site-cut, raised', () => RP.share.settingsPart('defaults'), { data: { row: 'defaults' } })));
       out.push(cap('Site-cut structures (raised, low) are cut on site to the roof and are set in a plan: Solar, Structure.'));
       return out;
     } });
   };
   function typeCard(t, def, api) {
-    const S = A.S, ok = TY.ready(t, S), col = t.parts.column, raf = t.parts.rafter;
-    const pic = SA.picture(col.kind, col.d, col.coat, { w: 192, h: 132 });
+    const S = A.S, ok = TY.ready(t, S), col = t.parts.column, raf = t.parts.rafter, filled = !TY.missing(t).steel;
+    const pic = filled ? SA.picture(col.kind, col.d, col.coat, { w: 192, h: 132 }) : null;
     return h('button', { class: 'sx-type', data: { type: t.id }, onclick: () => Q.type(t.id, api) },
       pic ? h('img', { src: pic }) : h('div', { class: 'ph' }),
-      h('div', { class: 'm' }, h('b', { text: nameOf(t) }), h('small', { text: 'Column ' + PF.code(col.kind, col.d) + ' · rafter ' + PF.code(raf.kind, raf.d) }), h('small', { text: TY.setText(t) }),
+      h('div', { class: 'm' }, h('b', { text: nameOf(t) }), h('small', { text: filled ? 'Column ' + PF.code(col.kind, col.d) + ' · rafter ' + PF.code(raf.kind, raf.d) : TY.sourceLine(t, S).text }), h('small', { text: TY.setText(t) }),
         h('div', {}, ok ? null : h('span', { class: 'sx-pill gold', text: 'To put right' }), S.structure.kind === 'prefab' && def.id === t.id ? h('span', { class: 'sx-pill gy', text: 'Default' }) : null)),
       h('span', { class: 'chv', html: icon('chev', 18) }));
   }
 
   /* ---------- a type's page ---------- */
-  /* 6.14 (Bharat, 11 Dec): one simple page a type, as the Structure kit page of 6.12: Frame, Steel, Tables, Other.
-     The steps with questions, the drawings of a part, the holes and the checks page of 6.13.0 are gone. */
+  /* 6.14 (Bharat, 11 Dec): one simple page a type, as the Structure kit page of 6.12. 6.14.2 (sixth paper, 2.3; fifth
+     paper, 3.8): the parts list of each table first, the column distances seen from above, the frame, the steel as a
+     table with its sections, the tables, the rest; a mark of where each number comes from, and one line under the
+     name: complete, what is still to measure, or what is still to fill */
   const firstKey = (t) => { const on = TY.offered(t); return on.includes('2x4') ? '2x4' : on[0] || TY.sortSets(t)[0]; };
   const panelOf = (t) => { const S = A.S; return { L: S.panel.L, W: S.panel.W, T: S.panel.T || 35 }; };
-  /* PM Surya Ghar's list of materials for the mounting structure (MNRE): hot dip galvanised, ZAM and aluminium */
-  const PMSG = { hdg: true, zam: true, alu: true };
+  /* PM Surya Ghar's list of materials for the mounting structure (MNRE): hot dip galvanised, ZAM and aluminium. 6.14.2
+     (Bharat, 11 Dec, 18:53: "galvulume purlins are allowed so yeah don't disable it"): galvalume without a note */
+  const PMSG = { hdg: true, zam: true, alu: true, galvalume: true };
   const coatNote = (k) => (PMSG[k] ? '' : 'Not on the PM Surya Ghar list of structure materials (hot dip galvanised, ZAM, aluminium). For information.');
+  const sizesText = (p) => (PF.KINDS[p.kind] ? PF.KINDS[p.kind].dims.filter((L) => p.d && p.d[L] > 0).map((L) => L + ' ' + (L === 't' ? f1(p.d[L]) : n0(p.d[L]))).join(' · ') : '') || 'Sizes not filled';
+  /* a row of the Steel table: the section small, its code and coating, its sizes, its weight a metre */
   const steelRow = (t, key, api, id) => {
-    const p = t.parts[key], c = TY.COATS[p.coat] ? TY.COATS[p.coat].short : 'Coating not given';
-    return kv(TY.PARTS[key].label, coatNote(p.coat) || TY.PARTS[key].what, PF.code(p.kind, p.d) + ' · ' + c, () => Q.part(id, key, null, api), { data: { part: key }, cls: PMSG[p.coat] ? '' : 'warn' });
+    const p = t.parts[key], c = TY.COATS[p.coat] ? TY.COATS[p.coat].short : 'Coating not given', full = filledPart(p), bad = full ? PF.problems(p.kind, p.d) : [];
+    const unsure = PF.KINDS[p.kind] && PF.KINDS[p.kind].dims.some((L) => TY.UNSURE[TY.srcOf(t, 'parts.' + key + '.d.' + L)]);
+    return h('button', { class: 'sx-row' + (full && !bad.length ? '' : ' miss'), data: { part: key }, onclick: () => Q.part(id, key, null, api) },
+      h('span', { class: 'sec', html: SA.section(p.kind, p.d, { mini: true, w: 46, h: 46, fill: p.coat }) }),
+      h('span', { class: 'm' }, h('b', {}, TY.PARTS[key].label, h('em', { text: ' ' + (full ? PF.code(p.kind, p.d) : PF.KINDS[p.kind] ? PF.KINDS[p.kind].label : '') })), h('small', { text: sizesText(p) }), h('small', { class: unsure ? 'gold' : '', text: c + (coatNote(p.coat) ? ' · not on the PM Surya Ghar list' : '') + (unsure ? ' · a size to measure' : '') })),
+      h('span', { class: 'kg num', text: full && !bad.length ? PF.kgm(p.kind, p.d).toFixed(2) : '' }, full && !bad.length ? h('small', { text: 'kg/m' }) : null));
   };
+  const plateRow = (t, api, id) => {
+    const pl = t.plate, an = t.anchors, full = pl.l > 0 && pl.w > 0 && pl.t > 0, unsure = TY.UNSURE[TY.srcOf(t, 'anchors.n')] || ['l', 'w', 't'].some((k) => TY.UNSURE[TY.srcOf(t, 'plate.' + k)]);
+    return h('button', { class: 'sx-row' + (full ? '' : ' miss'), data: { part: 'plate' }, onclick: () => Q.plate(id, api) },
+      h('span', { class: 'sec', html: '<svg xmlns="http://www.w3.org/2000/svg" width="46" height="46" viewBox="0 0 46 46"><rect x="5" y="5" width="36" height="36" rx="2" fill="#D8DDE2" stroke="#4E555C"/>' + (an.n >= 4 ? [[12, 12], [34, 12], [34, 34], [12, 34]] : [[12, 23], [34, 23]]).map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="3" fill="#fff" stroke="#4E555C"/>').join('') + '</svg>' }),
+      h('span', { class: 'm' }, h('b', {}, 'Base plate', h('em', { text: full ? ' ' + n0(pl.l) + ' × ' + n0(pl.w) + ' × ' + f1(pl.t) : '' })), h('small', { text: an.n + ' ' + (TY.ANCHOR[an.kind] || 'anchors').toLowerCase() + ' a plate' }), h('small', { class: unsure ? 'gold' : '', text: (TY.COATS[pl.coat] || TY.COATS.hdg).short + (unsure ? ' · a number to measure' : '') })),
+      h('span', { class: 'kg num', text: full ? f1((pl.l * pl.w * pl.t * PF.STEEL) / 1e9) : '' }, full ? h('small', { text: 'kg each' }) : null));
+  };
+  const filledPart = (p) => !!(p && PF.KINDS[p.kind] && PF.KINDS[p.kind].dims.every((L) => (p.d && p.d[L] > 0) || (p.kind === 'hat' && L === 'L')));
   const jointWord = (t, z) => { const j = K.jointOf(z); return j === 'lap' ? 'lapped ' + n0(t.lap) + ' over a frame' : j === 'splice' ? 'spliced end to end' : 'one piece'; };
   const setSub = (t, k) => { const z = t.sets[k]; return (z.J.length + 1) + ' frames · bays ' + z.J.map(n0).join(' + ') + ' · purlin ' + z.purlin.map(n0).join(' + ') + ', ' + jointWord(t, z) + (t.build.rear === 'none' ? '' : ' · rear bracing ' + n0(z.rear)); };
+  const lenOr = (v) => (v != null && isFinite(v) ? mm(v) : 'Not filled');
+  /* what a front to back distance would make, before it is kept: the tilt and the height of the glass */
+  function tiltWith(t, A0) {
+    const f = t.frame;
+    if (!(A0 > 0) || !(f.colBack > f.colFront)) return '';
+    const tilt = (Math.atan2(f.colBack - f.colFront, A0) * 180) / Math.PI;
+    let more = '';
+    try { const x = TY.clone(t); x.frame.A = A0; const k = firstKey(x), g = k ? K.geom(TY.toKit(x), k, panelOf(x), A.S.structure.civil, 0) : null; if (g) more = ', the glass ' + n0(g.lowEdge) + ' to ' + n0(g.topEdge) + ' mm above the roof'; } catch (e) { /* the tilt alone */ }
+    return 'Tilt ' + tilt.toFixed(2) + '°' + more;
+  }
   Q.type = function (id, back) {
+    let show = null;
     return sheet({ title: nameOf(typeOf(id) || TY.ASK_HDG), sub: () => { const t = typeOf(id); return t ? (t.supplier || 'Supplier not named') + ' · prefabricated kit' : ''; }, tall: true, onClose: back && back.refresh ? () => back.refresh() : null, content: (api) => {
       const t = typeOf(id);
       if (!t) return [cap('This type is no longer in App settings.')];
       const h2 = api.el.querySelector('.sheet-head h2');
       if (h2) h2.textContent = nameOf(t);
-      const S = A.S, f = t.frame, def = TY.defaultType(S), isDef = S.structure.kind === 'prefab' && def.id === t.id;
-      const kit = TY.toKit(t), key = firstKey(t), P = panelOf(t), g = key ? K.geom(kit, key, P, S.structure.civil, 0) : null;
-      const bad = TY.checks(t, S).filter((c) => c.state === 'bad');
-      const num = (name, sub, get, put, min, max, data) => kv(name, sub, mm(get()), () => pad({ back: api, title: name, sub, value: get(), min, max, onDone: (v) => { put(Math.round(v)); delete f.unconfirmed; save(); } }), { data: { f: data } });
+      const S = A.S, f = t.frame, def = TY.defaultType(S), isDef = S.structure.kind === 'prefab' && def.id === t.id, ok = TY.ready(t, S);
+      const miss = TY.missing(t), filled = !miss.frame && !miss.distances && !miss.steel, line = TY.sourceLine(t, S);
+      const key = firstKey(t), P = panelOf(t);
+      let g = null;
+      try { g = filled && key ? K.geom(TY.toKit(t), key, P, S.structure.civil, 0) : null; } catch (e) { g = null; }
+      const done = () => { delete f.unconfirmed; save(); api.refresh(); };
+      const num = (name, sub, path, get, put, min, max, data, o) => kv(name, sub, lenOr(get()), () => numPad(t, path, Object.assign({ back: api, title: name, sub, value: get(), min, max, onDone: (v) => { put(Math.round(v)); done(); } }, o || {})), { data: { f: data }, mark: mark(t, path), vc: get() != null && isFinite(get()) ? '' : 'gold' });
       const out = [h('div', { class: 'sx-pills' },
         isDef ? h('span', { class: 'sx-pill gold', text: 'Default for new plans' }) : null,
+        ok ? null : h('span', { class: 'sx-pill gold', text: 'To put right' }),
         h('span', { class: 'sx-pill gy', text: (TY.FROM[t.source && t.source.from] || 'Source not given') + (t.source && t.source.date ? ', ' + t.source.date : '') }))];
+      out.push(h('div', { class: 'nt ' + (line.state === 'ok' ? 'mint' : line.state === 'bad' ? 'red' : 'gold'), data: { src: line.state } }, h('span', { text: line.text })));
       if (g) out.push(h('div', { class: 'nt mint', data: { geo: 1 } }, h('span', { text: 'With the ' + (S.panel.watt || '') + ' W panel: tilt ' + g.tiltDeg.toFixed(1) + '°, the glass ' + n0(g.lowEdge) + ' to ' + n0(g.topEdge) + ' mm above the roof, ' + n0(g.pastFront) + ' mm past the front columns.' + (g.bad ? ' ' + g.bad + '.' : '') })));
-      // what keeps the type from being used, in a line each
+      // what keeps the type from being used, a line each; what is still to fill is said once, above
+      const bad = TY.checks(t, S).filter((c) => c.state === 'bad' && !(line.state === 'bad' && ['frame', 'parts', 'sets'].includes(c.id)));
       for (const c of bad) out.push(h('div', { class: 'nt red', data: { bad: c.id } }, h('span', { html: '<b>' + c.title + ':</b> ' + (c.sub || c.value) })));
-      if (bad.length) out.push(cap('New plans take ' + nameOf(def) + ' until this is put right.'));
+      if (!ok) out.push(cap('New plans take ' + nameOf(def) + ' until this is put right.'));
+      // the parts list, a table a row
+      if (filled && TY.offered(t).length) {
+        out.push(lbl('Parts list', 'a table, with the bolts'));
+        out.push(h('div', { class: 'g' }, TY.offered(t).map((k) => { const m = TY.summary(t, k, P); return kv(K.setName(k), m.steel + ' steel parts · ' + m.plates + ' base plates · ' + m.anchors + ' anchors · ' + m.bolts + ' bolts', n0(m.kg) + ' kg', () => Q.partsList(id, k), { data: { list: k } }); })));
+      }
+      // the column distances, seen from above
+      const keys = TY.sortSets(t);
+      if (!show || !t.sets[show]) show = key;
+      const c = show ? TY.columns(t, show) : null, z = show ? t.sets[show] : null;
+      out.push(lbl('Column distances', 'seen from above'));
+      if (keys.length > 1) out.push(h('div', { class: 'chips' }, keys.map((k) => h('button', { class: 'chip' + (k === show ? ' on' : ''), data: { cols: k }, text: K.setName(k, { short: true }), onclick: () => { show = k; api.refresh(); } }))));
+      out.push(h('div', { class: 'sx-art', data: { art: 'columns' } }, h('div', { html: SA.columns(c, { w: 340, h: 214 }) })));
+      const rows = [num('Front to back', 'F1 to B1. The type\'s: with the columns ' + lenOr(f.colFront) + ' and ' + lenOr(f.colBack) + ' it sets the tilt' + (c && c.tilt != null ? ', ' + c.tilt.toFixed(2) + '°' : ''), 'frame.A', () => f.A, (v) => { f.A = v; }, 300, 8000, 'A', { live: (v) => tiltWith(t, v) })];
+      if (z) {
+        z.J.forEach((j, i) => rows.push(kv('Front to front' + (z.J.length > 1 ? ', bay ' + (i + 1) : ''), 'F' + (i + 1) + ' to F' + (i + 2) + '. The ' + (z.label || show) + ' table\'s', lenOr(j), () => numPad(t, 'sets.' + show + '.J.' + i, { back: api, title: 'Front to front' + (z.J.length > 1 ? ', bay ' + (i + 1) : ''), sub: 'The ' + K.setName(show, { short: true }) + ' table: column F' + (i + 1) + ' to F' + (i + 2) + ', centre to centre', value: j, min: 300, max: 6000, onDone: (v) => { z.J[i] = Math.round(v); delete z.unconfirmed; save(); api.refresh(); } }), { data: { f: 'ff' + i }, mark: mark(t, 'sets.' + show + '.J.' + i) })));
+        rows.push(kv('Back to back', 'B1 to B2. The same as front to front: the frames stand parallel', 'Follows', null, { data: { f: 'bb' } }));
+        c.bays.forEach((b, i) => rows.push(kv('Diagonal' + (z.J.length > 1 ? ', bay ' + (i + 1) : ''), 'F' + (i + 1) + ' to B' + (i + 2) + (b.meas ? '. Measured ' + n0(b.meas) + (b.agrees ? ': agrees' : ': ' + n0(Math.abs(b.off)) + (b.off > 0 ? ' longer' : ' shorter') + '. Check front to back and front to front') : '. Worked out. Type one measured on a built table to check'), b.diag != null ? mm(b.diag) : 'Not filled', () => pad({ back: api, title: 'Diagonal measured' + (z.J.length > 1 ? ', bay ' + (i + 1) : ''), sub: 'F' + (i + 1) + ' to B' + (i + 2) + ' on a built table, centre to centre. Worked out: ' + (b.diag != null ? n0(b.diag) : '?') + '. Within ' + TY.DIAG_OK + ' it agrees.', value: b.meas, min: 300, max: 12000, allowEmpty: true, onDone: (v) => { z.diag = Array.isArray(z.diag) ? z.diag : []; if (v == null) delete z.diag[i]; else z.diag[i] = Math.round(v); if (!z.diag.some((x) => x > 0)) delete z.diag; save(); api.refresh(); } }), { data: { f: 'd' + i }, cls: b.agrees === false ? 'warn' : '' })));
+      }
+      out.push(h('div', { class: 'g' }, rows));
       out.push(lbl('Frame', 'one frame from the side'));
       out.push(h('div', { class: 'g' },
-        num('Front column', 'Its length, standing on its plate', () => f.colFront, (v) => { f.colFront = v; }, 300, 6000, 'colFront'),
-        num('Back column', 'Its length, standing on its plate', () => f.colBack, (v) => { f.colBack = v; }, 300, 8000, 'colBack'),
-        num('Column spacing, front to back', 'Centre to centre, at the base', () => f.A, (v) => { f.A = v; }, 300, 8000, 'A'),
-        num('Rafter length', null, () => f.rafter, (v) => { f.rafter = v; }, 500, 12000, 'rafter'),
-        num('Rafter before the front column', 'Its low end to the front column, along the rafter', () => f.D, (v) => { f.D = v; }, 0, 4000, 'D'),
-        num('Rafter top above the column top', null, () => f.seat, (v) => { f.seat = v; }, 0, 400, 'seat'),
-        f.E.map((e, i) => num('Purlin line ' + (i + 1), i === 0 ? 'From the low end of the rafter, along it. Row 1 on lines 1 and 2, row 2 on 3 and 4' : null, () => f.E[i], (v) => { f.E[i] = v; }, 0, f.rafter, 'E' + i)),
-        t.build.side === 'none' ? null : num('Side bracing, down the back column', 'From the column top to its lower bolt', () => f.side.colDown, (v) => { f.side.colDown = v; }, 0, f.colBack, 'colDown'),
-        t.build.side === 'none' ? null : num('Side bracing, along the rafter', 'Back from the back column to its upper bolt', () => f.side.rafterBack, (v) => { f.side.rafterBack = v; }, 0, f.rafter, 'rafterBack')));
-      out.push(lbl('Steel', 'section · coating'));
-      out.push(h('div', { class: 'g' }, ['column', 'rafter', 'purlin'].concat(t.build.side === 'none' ? [] : ['side'], t.build.rear === 'none' ? [] : ['rear']).map((k) => steelRow(t, k, api, id)),
-        kv('Base plate', [t.anchors.n + ' ' + (TY.ANCHOR[t.anchors.kind] || 'anchors').toLowerCase() + ' each', coatNote(t.plate.coat)].filter(Boolean).join('. '), n0(t.plate.l) + ' × ' + n0(t.plate.w) + ' × ' + t.plate.t + ' · ' + (TY.COATS[t.plate.coat] || TY.COATS.hdg).short, () => Q.plate(id, api), { data: { part: 'plate' } })));
+        num('Front column', 'Its length, standing on its plate', 'frame.colFront', () => f.colFront, (v) => { f.colFront = v; }, 300, 6000, 'colFront'),
+        num('Back column', 'Its length, standing on its plate', 'frame.colBack', () => f.colBack, (v) => { f.colBack = v; }, 300, 8000, 'colBack'),
+        num('Rafter length', null, 'frame.rafter', () => f.rafter, (v) => { f.rafter = v; }, 500, 12000, 'rafter'),
+        num('Rafter before the front column', 'Its low end to the front column, along the rafter', 'frame.D', () => f.D, (v) => { f.D = v; }, 0, 4000, 'D'),
+        num('Rafter top above the column top', null, 'frame.seat', () => f.seat, (v) => { f.seat = v; }, 0, 400, 'seat'),
+        f.E.map((e, i) => num('Purlin line ' + (i + 1), i === 0 ? 'From the low end of the rafter, along it. Row 1 on lines 1 and 2, row 2 on 3 and 4' : null, 'frame.E.' + i, () => f.E[i], (v) => { f.E[i] = v; }, 0, f.rafter || 12000, 'E' + i)),
+        t.build.side === 'none' ? null : num('Side bracing, down the back column', 'From the column top to its lower bolt', 'frame.side.colDown', () => f.side.colDown, (v) => { f.side.colDown = v; }, 0, f.colBack || 8000, 'colDown'),
+        t.build.side === 'none' ? null : num('Side bracing, along the rafter', 'Back from the back column to its upper bolt', 'frame.side.rafterBack', () => f.side.rafterBack, (v) => { f.side.rafterBack = v; }, 0, f.rafter || 12000, 'rafterBack')));
+      out.push(lbl('Steel', 'section · sizes · coating · kg/m'));
+      out.push(h('div', { class: 'g sx-steel' }, ['column', 'rafter', 'purlin'].concat(t.build.side === 'none' ? [] : ['side'], t.build.rear === 'none' ? [] : ['rear']).map((k) => steelRow(t, k, api, id)), plateRow(t, api, id)));
       out.push(lbl('Tables', 'named by their panels'));
-      out.push(h('div', { class: 'g' }, TY.sortSets(t).map((k) => kv(K.setName(k), setSub(t, k), t.sets[k].offered ? (t.sets[k].trial ? 'On trial' : 'Offered') : t.sets[k].trial ? 'On trial, off' : 'Off', () => Q.set(id, k, api), { data: { set: k }, cls: t.sets[k].offered ? '' : 'off' }))),
+      out.push(h('div', { class: 'g' }, keys.map((k) => kv(K.setName(k), setSub(t, k), t.sets[k].offered ? (t.sets[k].trial ? 'On trial' : 'Offered') : t.sets[k].trial ? 'On trial, off' : 'Off', () => Q.set(id, k, api), { data: { set: k }, cls: t.sets[k].offered ? '' : 'off', mark: mark(t, 'sets.' + k) }))),
         h('div', { class: 'acts pad' }, h('button', { class: 'bt tn bl', data: { act: 'addset' }, onclick: () => addSet(t, id, api) }, ic('plus', 18), 'Add a table')));
       out.push(lbl('Other'));
       out.push(h('div', { class: 'g' },
-        kv('Panel gap, side by side', null, mm(t.gap), () => pad({ back: api, title: 'Panel gap, side by side', value: t.gap, min: 0, max: 200, onDone: (v) => { t.gap = Math.round(v); save(); } }), { data: { f: 'gap' } }),
-        kv('Lap of two purlins', 'Over a frame where a line is lapped, and where two sets are joined into one table', mm(t.lap), () => pad({ back: api, title: 'Lap of two purlins', value: t.lap, min: 0, max: 1200, onDone: (v) => { t.lap = Math.round(v); save(); } }), { data: { f: 'lap' } }),
+        kv('Panel gap, side by side', null, mm(t.gap), () => numPad(t, 'gap', { back: api, title: 'Panel gap, side by side', value: t.gap, min: 0, max: 200, onDone: (v) => { t.gap = Math.round(v); save(); api.refresh(); } }), { data: { f: 'gap' }, mark: mark(t, 'gap') }),
+        kv('Lap of two purlins', 'Over a frame where a line is lapped, and where two sets are joined into one table', mm(t.lap), () => numPad(t, 'lap', { back: api, title: 'Lap of two purlins', value: t.lap, min: 0, max: 1200, onDone: (v) => { t.lap = Math.round(v); save(); api.refresh(); } }), { data: { f: 'lap' }, mark: mark(t, 'lap') }),
         kv('Panels fixed by', null, TY.FIX[t.build.fix], () => pick({ back: api, title: 'Panels fixed by', options: Object.keys(TY.FIX).map((k) => ({ label: TY.FIX[k], value: k, on: t.build.fix === k })), onPick: (k) => { t.build.fix = k; save(); } }), { data: { f: 'fix' } }),
         kv('Foot of a column', null, TY.FOOT[t.build.foot], () => pick({ back: api, title: 'Foot of a column', options: Object.keys(TY.FOOT).map((k) => ({ label: TY.FOOT[k], value: k, on: t.build.foot === k })), onPick: (k) => { t.build.foot = k; save(); } }), { data: { f: 'foot' } }),
         kv('Bolts', t.bolts.grade || '', (t.bolts.frame || 'M10') + ' and ' + (t.bolts.panel || 'M8'), () => Q.bolts(id, api), { data: { f: 'bolts' } }),
-        kv('Supplier and name', null, (t.supplier || 'Not named') + ' · ' + nameOf(t), () => Q.basics(id), { data: { f: 'basics' } }),
-        key ? kv('Parts list and weight', K.setName(key), 'About ' + n0(TY.partsList(t, key, P).kg) + ' kg', () => Q.partsList(id), { data: { f: 'list' } }) : null));
+        kv('Supplier and name', null, (t.supplier || 'Not named') + ' · ' + nameOf(t), () => Q.basics(id), { data: { f: 'basics' } })));
       out.push(h('div', { class: 'acts pad', style: { marginTop: '14px' } },
-        !bad.length && !isDef ? h('button', { class: 'bt f bl', data: { act: 'default' }, text: 'Make it the default for new plans', onclick: () => { S.typeId = t.id; S.structure.kind = 'prefab'; S.structure.set = t.coat; save(); api.refresh(); toast('New plans start with ' + nameOf(t) + '.'); } }) : null,
-        A.state.plan && A.state.plan.solar.structure.kind === 'prefab' ? h('button', { class: 'bt tn bl', data: { act: 'apply' }, onclick: () => applyToPlan(t, api) }, ic('check', 18), 'Apply to this plan') : null,
+        ok && !isDef ? h('button', { class: 'bt f bl', data: { act: 'default' }, text: 'Make it the default for new plans', onclick: () => { S.typeId = t.id; S.structure.kind = 'prefab'; S.structure.set = t.coat; save(); api.refresh(); toast('New plans start with ' + nameOf(t) + '.'); } }) : null,
+        ok && A.state.plan && A.state.plan.solar.structure.kind === 'prefab' ? h('button', { class: 'bt tn bl', data: { act: 'apply' }, onclick: () => applyToPlan(t, api) }, ic('check', 18), 'Apply to this plan') : null,
         h('div', { class: 'sx-two', style: { padding: 0 } },
-          h('button', { class: 'bt tn', data: { act: 'copy' }, onclick: () => { const c = copyOf(t); api.close(); setTimeout(() => Q.type(c.id, back), 220); toast('Copied. Change what differs.'); } }, ic('copy', 18), 'Copy as new'),
-          h('button', { class: 'bt gy', data: { act: 'share' }, onclick: () => RP.share.file('SuryaX structure ' + nameOf(t).replace(/[^A-Za-z0-9 ._-]/g, '') + '.json', 'application/json', TY.fileOf(t), 'SuryaX structure type: ' + nameOf(t) + '. Open it in SuryaX: App settings, Structures, Add a type from a file.') }, ic('share', 18), 'Share')),
+          h('button', { class: 'bt tn', data: { act: 'copy' }, onclick: () => { const c2 = copyOf(t); api.close(); setTimeout(() => Q.type(c2.id, back), 220); toast('Copied. Change what differs.'); } }, ic('copy', 18), 'Copy as new'),
+          h('button', { class: 'bt gy', data: { act: 'share' }, onclick: () => RP.share.file('SuryaX structure ' + nameOf(t).replace(/[^A-Za-z0-9 ._-]/g, '') + '.json', 'application/json', TY.fileOf(t), 'SuryaX structure type: ' + nameOf(t) + '. Open it in SuryaX: App settings, Structure types, New structure type, From a file.') }, ic('share', 18), 'Share')),
         TY.list(S).length > 1 ? h('button', { class: 'bt rf bl', data: { act: 'delete' }, text: 'Delete this type', onclick: async () => {
           if (!(await confirm({ title: 'Delete ' + nameOf(t) + '?', text: 'Plans made with it keep their copy of it. It is no longer offered for new plans.', yes: 'Delete', danger: true }))) return;
           S.types = TY.list(S).filter((x) => x.id !== t.id);
@@ -221,12 +280,14 @@
     return sheet({ title: partName(key, line), sub: () => { const t = typeOf(id); return t ? nameOf(t) + ' · ' + TY.PARTS[key].what : ''; }, tall: true, onClose: back ? () => back.refresh() : null, content: (api) => {
       const t = typeOf(id);
       if (!t) return [];
-      const p = partOfType(t, key, line), kind = p.kind, d = p.d, NM = PF.NAMES[kind], bad = PF.problems(kind, d);
+      const p = partOfType(t, key, line), kind = p.kind, d = p.d, NM = PF.NAMES[kind], bad = filledPart(p) ? PF.problems(kind, d) : [];
       const missing = PF.KINDS[kind].dims.filter((L) => !(d[L] > 0) && !(kind === 'hat' && L === 'L'));
-
+      const base = 'parts.' + key + (line != null && t.lines ? '.line' + line : '') + '.d.';
+      // 6.14.2 (sixth paper, 2.3): the section to scale with its letters, beside the cells; a size that cannot be in red
+      const art = (dd, L) => SA.section(kind, dd, { w: 340, h: 214, active: L, fill: p.coat, missing: PF.KINDS[kind].dims.filter((x) => !(dd[x] > 0) && !(kind === 'hat' && x === 'L')), bad: filledPart({ kind, d: dd }) ? PF.problems(kind, dd).map((b) => b.L) : [] });
       const change = (fn) => { fn(); touched(p); save(); };
       const out = [
-        h('button', { class: 'sx-code', data: { code: 1 }, onclick: () => textSheet({ back: api, title: 'Section code', sub: 'As the invoice or the drawing writes it, such as C 150×60×15×2, 70HAT-40x20x06x0.9 or A-32x32x3mm. The sizes fill in.', value: PF.code(kind, d), yes: 'Read the code', onDone: (text) => {
+        h('button', { class: 'sx-code', data: { code: 1 }, onclick: () => textSheet({ back: api, title: 'Section code', sub: 'As the invoice or the drawing writes it, such as C 150×60×15×2, 70HAT-40x20x06x0.9 or A-32x32x3mm. The sizes fill in.', value: filledPart(p) ? PF.code(kind, d) : '', yes: 'Read the code', onDone: (text) => {
           const r = PF.parse(text, kind);
           if (!r) { toast('That code does not read. Type the sizes one by one below.'); return; }
           if (!TY.PARTS[key].kinds.includes(r.kind)) { toast('A ' + PF.KINDS[r.kind].label.toLowerCase() + ' is not offered for the ' + TY.PARTS[key].label.toLowerCase() + '.'); return; }
@@ -236,7 +297,8 @@
           change(() => { p.kind = r.kind; p.d = nd; });
           toast('Read as ' + PF.KINDS[r.kind].label.toLowerCase() + ' ' + PF.code(r.kind, nd) + (r.kind === 'hat' && !(r.d.B > 0) ? '. Check the width at the foot of the sides (B).' : '.'));
         } }) },
-          h('div', { class: 'm' }, h('small', { text: 'Section code, as on the invoice' }), h('b', { text: PF.code(kind, d) }), h('span', { class: 'sx-pill gy', text: PF.KINDS[kind].label }))),
+          h('div', { class: 'm' }, h('small', { text: 'Section code, as on the invoice' }), h('b', { text: filledPart(p) ? PF.code(kind, d) : 'Type the code or the sizes' }), h('span', { class: 'sx-pill gy', text: PF.KINDS[kind].label }))),
+        h('div', { class: 'sx-art', data: { art: 'section' }, style: { marginTop: '10px' } }, h('div', { html: art(d, active) })),
         h('div', { class: 'g', style: { marginTop: '10px' } }, kv('Profile', null, PF.KINDS[kind].label, () => pick({ back: api, title: 'Profile of the ' + partName(key, line).toLowerCase(), options: TY.PARTS[key].kinds.map((k) => ({ label: PF.KINDS[k].label, sub: 'Such as ' + PF.code(k, PF.SAMPLE[k]), value: k, on: k === kind })), onPick: (k) => {
           if (k === kind) return;
           const tmp = { parts: { x: p } };
@@ -250,21 +312,22 @@
         const val = v > 0 ? (isT ? f1(v) + ' mm' : mm(v)) : kind === 'hat' && L === 'L' ? 'None' : 'Not filled';
         return lrow(L, nm, sub, val, active === L, missing.includes(L) || bad.some((b) => b.L === L), () => {
           active = L; api.refresh();
-          pad({ back: api, kind: 'num', unit: 'mm', title: nm + ' (' + L + ')', sub: partName(key, line) + ', ' + PF.KINDS[kind].label.toLowerCase(), value: v > 0 ? v : null, min: isT ? 0.4 : L === 'L' || L === 'C' ? 0 : 5, max: isT ? 12 : 600,
+          numPad(t, base + L, { back: api, kind: 'num', unit: 'mm', title: nm + ' (' + L + ')', sub: partName(key, line) + ', ' + PF.KINDS[kind].label.toLowerCase(), value: v > 0 ? v : null, min: isT ? 0.4 : L === 'L' || L === 'C' ? 0 : 5, max: isT ? 12 : 600,
+            art: (x) => art(Object.assign({}, d, x != null && isFinite(x) ? { [L]: x } : {}), L),
             onDone: (x) => { active = null; change(() => { d[L] = Math.round(x * 100) / 100; if (kind === 'hat' && L === 'L' && x > 0 && !d.lip) d.lip = 'up'; }); } });
-        });
+        }, mark(t, base + L));
       });
       out.push(h('div', { class: 'g' }, rows,
-        kind === 'hat' ? kv('Lips turned', 'At the ends of the flanges', d.L > 0 ? (d.lip === 'down' ? 'Down' : 'Up') : 'No lips', () => pick({ back: api, title: 'Lips of the hat', options: [['up', 'Up', 'From the ends of the flanges, away from the rafter'], ['down', 'Down', 'Below the flanges'], ['none', 'No lips', 'Plain flanges']].map(([v, l, s]) => ({ label: l, sub: s, value: v, on: v === 'none' ? !(d.L > 0) : d.L > 0 && (d.lip || 'up') === v })), onPick: (v) => change(() => { if (v === 'none') d.L = 0; else { d.lip = v; if (!(d.L > 0)) d.L = 6; } }) }), { data: { row: 'lip' } }) : null,
-        kind === 'shs' || kind === 'rhs' ? null : kv('Inside bend radius', d.r != null ? 'Typed' : '1.5 times the thickness, as cold-rolled sections are bent', f1(PF.rIn(d)) + ' mm', () => pad({ back: api, kind: 'num', unit: 'mm', title: 'Inside bend radius (r)', sub: 'Clear gives back 1.5 times the thickness.', value: d.r != null ? d.r : null, min: 0, max: 20, allowEmpty: true, onDone: (x) => change(() => { if (x == null) delete d.r; else d.r = x; }) }), { data: { row: 'r' } })));
+        kind === 'hat' ? kv('Lips turned', 'At the ends of the flanges', d.L > 0 ? (d.lip === 'down' ? 'Down' : 'Up') : 'No lips', () => pick({ back: api, title: 'Lips of the hat', options: [['up', 'Up', 'From the ends of the flanges, away from the rafter'], ['down', 'Down', 'Below the flanges'], ['none', 'No lips', 'Plain flanges']].map(([v, l, s2]) => ({ label: l, sub: s2, value: v, on: v === 'none' ? !(d.L > 0) : d.L > 0 && (d.lip || 'up') === v })), onPick: (v) => change(() => { if (v === 'none') d.L = 0; else { d.lip = v; if (!(d.L > 0)) d.L = 6; } }) }), { data: { row: 'lip' }, mark: mark(t, base + 'lip') }) : null,
+        kind === 'shs' || kind === 'rhs' ? null : kv('Inside bend radius', d.r != null ? 'Typed' : '1.5 times the thickness, as cold-rolled sections are bent', d.t > 0 ? f1(PF.rIn(d)) + ' mm' : 'Not filled', () => pad({ back: api, kind: 'num', unit: 'mm', title: 'Inside bend radius (r)', sub: 'Clear gives back 1.5 times the thickness.', value: d.r != null ? d.r : null, min: 0, max: 20, allowEmpty: true, onDone: (x) => change(() => { if (x == null) delete d.r; else d.r = x; }) }), { data: { row: 'r' } })));
       out.push(h('div', { class: 'g', style: { marginTop: '12px' } },
-        kv('Coating', coatNote(p.coat) || null, TY.COATS[p.coat] ? TY.COATS[p.coat].label : 'Not given', () => pick({ back: api, title: 'Coating of the ' + partName(key, line).toLowerCase(), options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: p.coat === k })), onPick: (k) => change(() => { p.coat = k; }) }), { data: { row: 'coat' } }),
-        kv('Weight', 'Worked out from the sizes: the centre line times the thickness, 7,850 kg a cubic metre. Check it against the invoice', bad.length ? '' : PF.kgm(kind, d).toFixed(2) + ' kg/m', null, { vc: 'gold' })));
-      for (const b of bad) out.push(h('div', { class: 'nt red' }, h('span', { html: '<b>' + b.L + ':</b> ' + b.text })));
+        kv('Coating', coatNote(p.coat) || null, TY.COATS[p.coat] ? TY.COATS[p.coat].label : 'Not given', () => pick({ back: api, title: 'Coating of the ' + partName(key, line).toLowerCase(), options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: p.coat === k })), onPick: (k) => change(() => { p.coat = k; }) }), { data: { row: 'coat' }, mark: mark(t, 'parts.' + key + '.coat') }),
+        kv('Weight', 'Worked out from the sizes: the centre line times the thickness, 7,850 kg a cubic metre. Check it against the invoice', bad.length || !filledPart(p) ? '' : PF.kgm(kind, d).toFixed(2) + ' kg/m', null, { vc: 'gold' })));
+      for (const b of bad) out.push(h('div', { class: 'nt red', data: { badL: b.L } }, h('span', { html: '<b>' + b.L + ':</b> ' + b.text })));
       if (p.unconfirmed) out.push(h('div', { class: 'nt gold' }, h('span', { text: 'Usual sizes of a ' + PF.KINDS[kind].label.toLowerCase() + ', not yet checked against the supplier\'s drawing. Type the sizes or the code, or confirm them.' })),
         h('div', { class: 'pad' }, h('button', { class: 'bt tn bl', data: { act: 'confirm' }, text: 'These sizes are right', onclick: () => { change(() => {}); api.refresh(); } })));
       if (p.note) out.push(hint(p.note));
-      if (key === 'column') out.push(hint('Its lengths are in the frame: ' + n0(t.frame.colFront) + ' and ' + n0(t.frame.colBack) + '.'));
+      if (key === 'column') out.push(hint('Its lengths are in the frame: ' + lenOr(t.frame.colFront) + ' and ' + lenOr(t.frame.colBack) + '.'));
       return out;
     } });
   };
@@ -274,14 +337,16 @@
       const t = typeOf(id);
       if (!t) return [];
       const pl = t.plate, an = t.anchors;
-      const len = (k, name, min, max) => lrow(k, name, null, k === 't' ? f1(pl[k]) + ' mm' : mm(pl[k]), active === k, false, () => { active = k; api.refresh(); pad({ back: api, kind: 'num', unit: 'mm', title: 'Base plate: ' + name.toLowerCase(), value: pl[k], min, max, art: () => SA.plate(pl, an, { w: 300, h: 150, active: k }), onDone: (v) => { active = null; pl[k] = v; save(); } }); });
+      const art = (q, k) => SA.plate(q, an, { w: 320, h: 170, active: k });
+      const len = (k, name, min, max) => lrow(k, name, null, pl[k] > 0 ? (k === 't' ? f1(pl[k]) + ' mm' : mm(pl[k])) : 'Not filled', active === k, !(pl[k] > 0), () => { active = k; api.refresh(); numPad(t, 'plate.' + k, { back: api, kind: 'num', unit: 'mm', title: 'Base plate: ' + name.toLowerCase(), value: pl[k] > 0 ? pl[k] : null, min, max, art: (v) => art(Object.assign({}, pl, v != null && isFinite(v) ? { [k]: v } : {}), k), onDone: (v) => { active = null; pl[k] = v; save(); api.refresh(); } }); }, mark(t, 'plate.' + k));
       return [
+        h('div', { class: 'sx-art', data: { art: 'plate' }, style: { marginTop: '6px' } }, h('div', { html: art(pl, active) })),
         h('div', { class: 'g', style: { marginTop: '10px' } }, len('l', 'Length', 50, 1000), len('w', 'Width', 50, 1000), len('t', 'Thickness', 2, 40),
-          kv('Coating', coatNote(pl.coat) || null, TY.COATS[pl.coat] ? TY.COATS[pl.coat].label : 'Not given', () => pick({ back: api, title: 'Coating of the base plate', options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: pl.coat === k })), onPick: (k) => { pl.coat = k; save(); } }))),
+          kv('Coating', coatNote(pl.coat) || null, TY.COATS[pl.coat] ? TY.COATS[pl.coat].label : 'Not given', () => pick({ back: api, title: 'Coating of the base plate', options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: pl.coat === k })), onPick: (k) => { pl.coat = k; save(); } }), { mark: mark(t, 'plate.coat') })),
         lbl('Anchors'),
         h('div', { class: 'g' },
-          kv('Anchors a plate', null, String(an.n), () => pick({ back: api, title: 'Anchors a plate', options: [2, 4, 6].map((n) => ({ label: String(n), value: n, on: an.n === n })), onPick: (n) => { an.n = n; save(); } })),
-          kv('Kind', null, TY.ANCHOR[an.kind] || 'Not given', () => pick({ back: api, title: 'Anchors', options: Object.keys(TY.ANCHOR).map((k) => ({ label: TY.ANCHOR[k], value: k, on: an.kind === k })), onPick: (k) => { an.kind = k; save(); } }))),
+          kv('Anchors a plate', null, String(an.n), () => pick({ back: api, title: 'Anchors a plate', sub: 'Picked here, the number is marked Measured.', options: [2, 4, 6].map((n) => ({ label: String(n), value: n, on: an.n === n })), onPick: (n) => { an.n = n; TY.setSrc(t, 'anchors.n', 'measured'); save(); } }), { data: { f: 'anchors' }, mark: mark(t, 'anchors.n') }),
+          kv('Kind', null, TY.ANCHOR[an.kind] || 'Not given', () => pick({ back: api, title: 'Anchors', options: Object.keys(TY.ANCHOR).map((k) => ({ label: TY.ANCHOR[k], value: k, on: an.kind === k })), onPick: (k) => { an.kind = k; save(); } }), { mark: mark(t, 'anchors.kind') })),
         t.plate.note ? hint(t.plate.note) : null,
         an.note ? hint(an.note) : null,
       ];
@@ -319,21 +384,21 @@
       const t = typeOf(id), z = t && t.sets[key];
       if (!z) return [cap('This table was deleted.')];
       const S = A.S, kit = TY.toKit(t), P = panelOf(t), ch = (fn) => { fn(); delete z.unconfirmed; save(); };
-      const len = (name, sub, get, put, min, max, data) => kv(name, sub, mm(get()), () => pad({ back: api, title: name, sub, value: get(), min, max, onDone: (v) => ch(() => put(Math.round(v))) }), { data: { f: data } });
+      const len = (name, sub, get, put, min, max, data, path) => kv(name, sub, mm(get()), () => numPad(t, path, { back: api, title: name, sub, value: get(), min, max, onDone: (v) => ch(() => put(Math.round(v))) }), { data: { f: data }, mark: mark(t, path) });
       const jt = K.jointOf(z), line = K.lineOf(kit, key), span = z.J.reduce((a, b) => a + b, 0);
       return [
         h('div', { class: 'nt mint', data: { geo: 1 } }, h('span', { text: 'Purlin line ' + n0(line) + ', ' + n0((line - span) / 2) + ' past each end frame. ' + K.slots(kit, key, P.W) + ' places for panels ' + n0(P.W) + ' wide.' })),
         lbl('Frames'),
         h('div', { class: 'g' },
           kv('Frames', 'A front column, a back column and a rafter each', String(z.J.length + 1), () => pick({ back: api, title: 'Frames in the table', options: [2, 3, 4, 5].map((n) => ({ label: n + ' frames', sub: (n - 1) + (n === 2 ? ' bay' : ' bays'), value: n, on: z.J.length + 1 === n })), onPick: (n) => ch(() => { while (z.J.length + 1 < n) z.J.push(z.J[z.J.length - 1]); z.J.length = n - 1; }) }), { data: { f: 'frames' } }),
-          z.J.map((j, i) => len(z.J.length > 1 ? 'Bay ' + (i + 1) : 'Bay', 'Column to column, centre to centre', () => z.J[i], (v) => { z.J[i] = v; }, 300, 6000, 'J' + i))),
+          z.J.map((j, i) => len(z.J.length > 1 ? 'Bay ' + (i + 1) : 'Bay', 'Front to front, column to column, centre to centre', () => z.J[i], (v) => { z.J[i] = v; }, 300, 6000, 'J' + i, 'sets.' + key + '.J.' + i))),
         lbl('Purlins', 'on each of the four lines'),
         h('div', { class: 'g' },
           kv('Pieces on a line', null, String(z.purlin.length), () => pick({ back: api, title: 'Purlin pieces on a line', options: [1, 2, 3, 4].map((n) => ({ label: n === 1 ? 'One piece' : n + ' pieces', value: n, on: z.purlin.length === n })), onPick: (n) => ch(() => { while (z.purlin.length < n) z.purlin.push(z.purlin[z.purlin.length - 1]); z.purlin.length = n; if (n === 1) z.joint = 'one'; else if (K.jointOf(z) === 'one') z.joint = 'lap'; }) }), { data: { f: 'pieces' } }),
-          z.purlin.map((L, i) => len(z.purlin.length > 1 ? 'Piece ' + (i + 1) : 'Purlin', 'Its length', () => z.purlin[i], (v) => { z.purlin[i] = v; }, 300, 12000, 'P' + i)),
+          z.purlin.map((L, i) => len(z.purlin.length > 1 ? 'Piece ' + (i + 1) : 'Purlin', 'Its length', () => z.purlin[i], (v) => { z.purlin[i] = v; }, 300, 12000, 'P' + i, 'sets.' + key + '.purlin.' + i)),
           z.purlin.length > 1 ? kv('Where two pieces meet', jt === 'lap' ? 'Lapped ' + n0(t.lap) + ' over a frame and bolted (the lap is in Other, on the type\'s page)' : 'A splice plate bolted over the joint; the pieces meet end to end', K.JOINTS[jt], () => pick({ back: api, title: 'Where two pieces meet', options: [['lap', 'Lapped over a frame and bolted, as ASK\'s 8 and 10-panel tables'], ['splice', 'End to end, a splice plate bolted over the joint']].map(([k, sub]) => ({ label: K.JOINTS[k], sub, value: k, on: jt === k })), onPick: (k) => ch(() => { z.joint = k; }) }), { data: { f: 'joint' } }) : null),
         t.build.rear === 'none' ? null : lbl('Rear bracing'),
-        t.build.rear === 'none' ? null : h('div', { class: 'g' }, len('Rear bracing', 'Its length, one a bay', () => z.rear, (v) => { z.rear = v; }, 300, 8000, 'rear')),
+        t.build.rear === 'none' ? null : h('div', { class: 'g' }, len('Rear bracing', 'Its length, one a bay', () => z.rear, (v) => { z.rear = v; }, 300, 8000, 'rear', 'sets.' + key + '.rear')),
         h('div', { class: 'g', style: { marginTop: '12px' } },
           swRow('Offered in plans', 'Auto layout and the table cards use it', !!z.offered, () => { ch(() => { z.offered = !z.offered; }); api.refresh(); }, { sw: 'offered' }),
           swRow('On trial', 'To be confirmed by the supplier', !!z.trial, () => { ch(() => { z.trial = !z.trial; }); api.refresh(); }, { sw: 'trial' })),
@@ -344,29 +409,56 @@
   };
 
   /* ---------- the parts list ---------- */
-  Q.partsList = function (id) {
-    let key = null;
+  /* 6.14.2 (sixth paper, 2.3): a table's parts, its weight and its bolts; shared as a message or as a page */
+  const listRows = (r) => r.rows.map((x) => [x.label, x.code || '', x.coat || '', String(x.n), x.len ? n0(x.len) : '', x.kg ? n0(x.kg) : '']);
+  function listText(t, key, P, r, civil) {
+    const m = TY.summary(t, key, P), lines = [nameOf(t) + ', ' + K.setName(key) + ': parts list', m.text + '.', ''];
+    for (const x of r.rows) lines.push('• ' + x.label + (x.code ? ', ' + x.code : '') + (x.coat ? ', ' + x.coat : '') + ': ' + (x.len ? x.n + ' × ' + n0(x.len) + ' mm' : x.n));
+    if (civil) lines.push('• Civil blocks ' + civil.l + ' × ' + civil.w + ' × ' + civil.h + ': ' + m.plates + ', about ' + RP.units.m3((m.plates * civil.l * civil.w * civil.h) / 1e9) + ' m³ of concrete');
+    lines.push('', 'Steel about ' + n0(r.kg) + ' kg, worked out from the sizes. Panel bolts for ' + 2 * K.across(TY.toKit(t), key, P.W) + ' panels ' + n0(P.W) + ' wide.');
+    return lines.join('\n');
+  }
+  Q.listText = listText;
+  Q.partsList = function (id, key0) {
+    let key = key0 || null;
     return sheet({ title: 'Parts list and weight', sub: () => nameOf(typeOf(id)), tall: true, content: (api) => {
       const t = typeOf(id);
       if (!t) return [];
       const keys = TY.offered(t).length ? TY.offered(t) : TY.sortSets(t);
       if (!key || !t.sets[key]) key = firstKey(t);
-      const P = panelOf(t), r = TY.partsList(t, key, P);
+      if (!key) return [cap('This type has no table yet.')];
+      const P = panelOf(t), r = TY.partsList(t, key, P), m = TY.summary(t, key, P), civil = A.S.structure.civil;
       return [
-        h('div', { class: 'chips' }, keys.map((k) => h('button', { class: 'chip' + (k === key ? ' on' : ''), text: K.setName(k, { short: true }), onclick: () => { key = k; api.refresh(); } }))),
-        h('div', { class: 'g', style: { marginTop: '10px' } }, r.rows.map((x) => kv(x.label, [x.code, x.coat].filter(Boolean).join(' · '), x.len ? x.n + ' × ' + n0(x.len) : String(x.n)))),
-        h('div', { class: 'g', style: { marginTop: '12px' } }, kv('Steel', 'Worked out from the sizes, without bolts and anchors', 'About ' + n0(r.kg) + ' kg', null, { vc: 'gold' })),
+        h('div', { class: 'chips' }, keys.map((k) => h('button', { class: 'chip' + (k === key ? ' on' : ''), data: { key: k }, text: K.setName(k, { short: true }), onclick: () => { key = k; api.refresh(); } }))),
+        h('div', { class: 'nt mint', data: { sum: key } }, h('span', { text: K.setName(key) + ': ' + m.text + '.' })),
+        h('div', { class: 'g', style: { marginTop: '10px' } }, r.rows.map((x) => kv(x.label, [x.code, x.coat].filter(Boolean).join(' · '), x.len ? x.n + ' × ' + n0(x.len) : String(x.n), null, { data: { row: x.k } }))),
+        h('div', { class: 'g', style: { marginTop: '12px' } }, kv('Steel', 'Worked out from the sizes, without bolts and anchors', 'About ' + n0(r.kg) + ' kg', null, { vc: 'gold' }),
+          kv('Civil blocks', 'Of new plans, ' + civil.l + ' × ' + civil.w + ' × ' + civil.h + '. A plan keeps its own', m.plates + ' · ' + RP.units.m3((m.plates * civil.l * civil.w * civil.h) / 1e9) + ' m³', null)),
         hint('Panel bolts counted for ' + 2 * K.across(TY.toKit(t), key, P.W) + ' panels ' + n0(P.W) + ' wide.'),
+        h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'sharelist' }, onclick: () => pick({ back: api, title: 'Share the parts list', options: [{ label: 'As a message', sub: 'The parts in lines, for WhatsApp', value: 'text' }, { label: 'As a page', sub: 'One A4 page, a PDF', value: 'page' }], onPick: (v) => shareList(t, key, P, r, civil, v) }) }, ic('share', 18), 'Share')),
       ];
     } });
   };
+  async function shareList(t, key, P, r, civil, how) {
+    const text = listText(t, key, P, r, civil);
+    if (how === 'text') { RP.share.text(text); return; }
+    const m = TY.summary(t, key, P);
+    const bytes = await RP.doc.listPdf({ title: 'Parts list', name: nameOf(t), head: nameOf(t) + ', ' + K.setName(key), sub: m.text + '. Civil blocks ' + civil.l + ' × ' + civil.w + ' × ' + civil.h + ': ' + m.plates + ', about ' + RP.units.m3((m.plates * civil.l * civil.w * civil.h) / 1e9) + ' m³ of concrete.',
+      rows: listRows(r), totals: [['Steel, worked out from the sizes', 'About ' + n0(r.kg) + ' kg']], notes: ['Panel bolts counted for ' + 2 * K.across(TY.toKit(t), key, P.W) + ' panels ' + n0(P.W) + ' wide.', TY.sourceLine(t, A.S).text] });
+    RP.share.file(('SuryaX parts list ' + nameOf(t) + ' ' + K.setName(key, { short: true })).replace(/[^A-Za-z0-9 ._-]/g, '') + '.pdf', 'application/pdf', 'data:application/pdf;base64,' + RP.doc.base64(bytes), nameOf(t) + ', ' + K.setName(key) + ': parts list');
+  }
 
   /* ---------- a new type ---------- */
-  /* 6.14: a new type starts as a copy of a type we have; its page then takes what differs */
+  /* 6.14.2 (Bharat, 11 Dec, 21:40: "option to make new structure from scratch and also to sttart from copy. why would i
+     always start from the ask one"): a blank type first, a copy of a type we have, or a type from a file */
   Q.start = function (list) {
     const all = TY.list(A.S);
-    pick({ back: list, title: 'New structure type', sub: 'It starts as a copy of a type we have. Change what differs on its page.', options: all.map((t) => ({ label: nameOf(t), sub: (t.supplier || '') + ' · ' + TY.setText(t), value: t.id })), onPick: (v) => {
-      const c = copyOf(typeOf(v));
+    pick({ back: list, title: 'New structure type', options: [{ label: 'Blank type', sub: 'Every size and length empty, for another kit. Offered in plans once its frame, column distances, steel and a table are filled', value: 'blank' }]
+      .concat(all.map((t) => ({ label: 'Copy of ' + nameOf(t), sub: (t.supplier || '') + ' · ' + TY.setText(t), value: t.id })), [{ label: 'From a file', sub: 'A type shared from another phone', value: 'file' }]), onPick: (v) => {
+      if (v === 'file') { setTimeout(() => Q.fromFile(list), 220); return; }
+      let c;
+      if (v === 'blank') { c = TY.blank(A.S); A.S.types = TY.list(A.S).concat([c]); save(); }
+      else c = copyOf(typeOf(v));
       if (list && list.refresh) list.refresh();
       setTimeout(() => Q.type(c.id, list), 220);
     } });

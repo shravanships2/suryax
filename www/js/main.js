@@ -88,6 +88,8 @@
     // 6.3.2: the plan's menu, Home's menu, and Generation (once the shade is counted)
     if (sh === 'menu') RP.share.planMenu();
     if (sh === 'homemenu') RP.share.homeMenu();
+    // 6.14.2: the parts list of the plan (Solar, a table's card)
+    if (sh === 'partslist') RP.solarui.partsList();
     if (sh === 'generation') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); RP.solarui.generation(); }
     if (sh === 'panels') RP.kitui.panels();
     if (sh === 'structure' || sh === 'panel' || sh === 'sets') { const c = [...document.querySelectorAll('.tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === ({ panel: 'Panel', structure: 'Structure', sets: 'Sets' })[sh]); if (c) c.click(); }

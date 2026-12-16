@@ -11,8 +11,8 @@ analysis on a page of its own after the shade page (6.6.0 had it on the shade pa
 after it); 6.8: 13 (12) with the Electrical layout:
 
 1. **Design summary**: 3D picture, customer, address, the ST Green ID (6.0: the lead code; else as typed), date, Prepared by
-   (the plan's executive), six tiles (system size, panels, tilt and facing, sun score, units a year*, panel height;
-   6.3.1: the asterisk on the label only),
+   (the plan's executive), six tiles (system size, panels, tilt and facing, solar access, "Generation*, units a year",
+   panel height; 6.3.1: the asterisk on the label only; 6.14.2: the trade's terms),
    structure (6.6: wrapped, with its column heights), the shade over the year in one line with a dot (6.6:
    "Shade between 9 am and 3 pm for about 3 months a year: early November to early February", green "No
    shade between 9 am and 3 pm on any day of the year"; 6.6.1: only when the analysis is printed), the
@@ -94,7 +94,11 @@ after it); 6.8: 13 (12) with the Electrical layout:
     to the Notes and approval page before the approval, "Design checks, continued" when some were printed
     here (`x.carry`, the context the pages of one build share), else to the end of the analysis page when
     the approval page is not in this PDF, else the heading counts them ("Design checks, 1 of 4"). With the
-    months and four rows, no check fits on this page: they are on page 12. 6.3.2: **Generation,
+    months and four rows, no check fits on this page: they are on page 12. **6.14.2**: the rows are
+    Solar access, whole year; Panels with shade on 21 December; Days with shade in a year; Shading loss, whole year (no
+    asterisk: a share worked out from the geometry); under the months Generation* (units a year), Generation a day*,
+    Specific yield* (units per kW a year), Best months · lowest months; the note ends with what Solar access is (one line, as
+    the Sun score's before: a longer note ran past the frame on the worked example with the tower). 6.3.2: **Generation,
     month by month*** (App settings, Design PDF, Generation month by month: shown by default; Bharat, 8 Dec:
     "keep it optional"): the twelve months as bars with their units, then Units a year*, Units a day*
     (lowest month to best month), Best months · lowest months (`generation()`, `marks.months`); not shown,

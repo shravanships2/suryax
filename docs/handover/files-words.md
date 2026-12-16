@@ -29,6 +29,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-files-wor
 | `test/blocks.test.js`, `test/v4.test.js`, `test/ui/fingers.cjs` | Engine tests; old engine; finger tests by flow. |
 | `web/`, `netlify.toml` | 16 Dec 2026: the customer's design page, a Next.js project hosted on Netlify (the base `web` is set in `netlify.toml`); until 6.15.2 the setup check at `/`. The app's GitHub build ignores both. |
 | `test/fit141.test.js` | 6.14.1: the fit check (`misfit`, `settle`), the chajja cut, the duct's sheet at a wall, a mumty inside its parapet, the civil block. The finger flow `build6141` is in `fingers.cjs`. |
+| `test/types142.test.js` | 6.14.2: the column distances, a table's parts list, where each number comes from, a blank type, the 4-panel table and settings version 14, a wall with a neighbour against it, the tank's name, no old word. The finger flow `build6142` is in `fingers.cjs`. |
 | `docs/fixes-plan-proposal.md`, `docs/flow-pdf-proposal.md`, `docs/critic-proposal.md`, `docs/build-notes.md` | 15 and 16 Dec 2026: the fifth, sixth and seventh paper (his test of 6.14.0 traced; the flow, the PDF and the approval; the app walked through as a critic, samples and guides) and the build notes of the versions 6.14.1 to 6.17.0. 6.14.1 is built; the rest waits for his word, version by version. |
 
 ## 9. Words to use on the screen
@@ -180,3 +181,20 @@ parapet: **Inside length**, **Inside width**, **Walls, length**, **Walls, width*
 roof inside the parapet is worked out: 300 less."); a wall mark is its number alone (1, 2, 3), never the word on the
 view. In a title or a sentence a name is in small letters but **AC** and the **L** of litres stay ("Length of the AC").
 Not "goes over the edge", not "in the room of" on the screen, not "theirs" for a thing of ours.
+
+**6.14.2** (cards, structures, settings; the fifth paper's 4): **Solar access** (was Sun score; on the panels, the
+Sun tab's switch), **Shading loss** (was Shade loss in a year and Generation lost to shade in a year*), **Generation\***
+with "units a year" (was Units a year\*), Generation a day\*, **Specific yield\*** ("units per kW a year"), **Shade zone**
+(was Where a taller building shades), "25° high · 151° SSE" (was "25° up, SSE"). Cards: **Size**, **Position**, **More**,
+**Turned** ("Square", "+12°"), **Roof inside the parapet**, **Walls**, **Top of the mumty**, **Roof edge and chajja**,
+"opens onto the roof, hinges left", **Opening length**, **Opening width**, **Place the pipe** ("By a tap"), **Fix to the
+nearest wall**, "the tank 1,000 L"; the Add sheet is **Add**; "Tap a thing to pick it. Hold a thing to move it.". App
+settings: **What we fit**, **A new plan starts with**, **Defaults for new plans**, **Design rules**, **Documents**,
+**This phone**, **Structure types**, **Clearances**. Structures: **Complete. To measure: ...**, **To fill: ...**,
+**Parts list** ("22 steel parts · 6 base plates · 24 anchors · 94 bolts"), **Column distances**, **Front to back**,
+**Front to front**, **Back to back** ("Follows"), **Diagonal** ("Worked out", "Measured 3,599: 15 longer"), "Tilt 12.53°,
+the glass 1,690 to 2,740 mm above the roof", the sources **Measured**, **Supplier's drawing**, **Invoice**, **Read from a
+photo**, **Owner's word**, **Assumed** (on a cell: Drawing, Photo), "Source: Read from a photo · Change", **Blank type**,
+**Copy of ASK 150 Hot dip**, **From a file**, **Share the parts list**, **As a message**, **As a page**, **Concrete for
+the blocks**. Not: Sun score, Units a year\* as a label, "° up", Where a taller building shades, Equipment, Buildings
+(a part of App settings), Add a block, "Hold a block", Tank height (the tank's Height).

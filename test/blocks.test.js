@@ -495,8 +495,14 @@ test('the kit placed by the app: sizes from the count, never past the house line
   // the empty place in the middle of the front row (Bharat, 6 Dec): slot 1 is row 0 (front), column 1
   assert.deepEqual(p5.tables[0].skip, [1]);
   // more than one column of places left empty: 3 panels on the 3 kW set, and 11 on a 4 kW and a 3 kW set
+  // 6.14.2: 3 panels go on the 4-panel table, offered now (Bharat, 11 Dec), with one place empty
+  const p4 = PL.newPlan(SK, { l: 9000, w: 14000, floors: 1, faces: 180 });
+  Object.assign(p4.solar, B, { watt: 620, target: { panels: 3 } });
+  const o4 = await LY.place(p4, SK, {});
+  assert.equal(o4.placed, 3); assert.deepEqual(p4.tables.map((t) => t.size), ['2x2']); assert.equal(p4.tables[0].skip.length, 1);
   const p3 = PL.newPlan(SK, { l: 9000, w: 14000, floors: 1, faces: 180 });
   Object.assign(p3.solar, B, { watt: 620, target: { panels: 3 } });
+  p3.solar.sets = ['2x3'];
   const o3 = await LY.place(p3, SK, {});
   assert.equal(o3.placed, 3); assert.equal(p3.tables[0].skip.length, 3); assert.equal(new Set(p3.tables[0].skip).size, 3);
   const p11 = PL.newPlan(SK, { l: 9000, w: 14000, floors: 1, faces: 180 });
@@ -1379,7 +1385,7 @@ test('6.11: the tank: its air vent pipe, the gap to a civil block, the overhang 
   assert.equal(g.fit.near.length, 1);
   assert.ok(g.fit.near[0].d < 20);
   const warn = res.issues.find((i) => i.ref && i.ref.team);
-  assert.match(warn.text, /^Civil block B\d of Table 1 is \d+ mm from the tank 1000 L; 20 mm is kept to cast it\.$/);
+  assert.match(warn.text, /^Civil block B\d of Table 1 is \d+ mm from the tank 1,000 L; 20 mm is kept to cast it\.$/);
   assert.equal(warn.level, 'warn');
   // the pipe: beside the tank, 100 from it, on the side nearest the edge of the roof, a rod for the shade
   t.pipe = PL.pipeSpot(res.W, res.W.by.get(t.id));
@@ -1489,17 +1495,19 @@ test('6.13.0: structure types: his two filled in, the kit of ASK 150 Hot dip giv
     assert.deepEqual(K.bom(kit, key, { panels: 8 }), K.bom(K.KIT, key, { panels: 8 }));
   }
   for (const [n, kw] of [[6, 3], [7, 4], [10, 6], [11, 6], [14, 8], [17, 10]]) assert.deepEqual(K.options(kit, 'hdg', 1134, n, kw, 6)[0].tables, K.options(K.KIT, 'hdg', 1134, n, kw, 6)[0].tables, kw + ' kW');
-  assert.deepEqual(K.setSizes(kit, 'hdg'), ['2x3', '2x4', '2x5'], 'the 2 kW set on trial is not offered');
+  // 6.14.2 (Bharat, 11 Dec: "switch it on we can install 4 panels plant too"; "2.yes" for ZAM): the 4-panel table offered
+  assert.deepEqual(K.setSizes(kit, 'hdg'), ['2x2', '2x3', '2x4', '2x5'], 'the 4-panel table is offered');
   // ASK 160 ZAM: the same frame and sets; its column 160 deep with no lip
-  assert.deepEqual(K.setSizes(zam, 'zam'), ['2x3', '2x4', '2x5']);
+  assert.deepEqual(K.setSizes(zam, 'zam'), ['2x2', '2x3', '2x4', '2x5']);
   assert.equal(zam.frame.colW, 160); assert.equal(zam.parts.column.kind, 'c');
   near(K.geom(zam, '2x4', { L: 2278, W: 1134, T: 35 }, { h: 300 }).lowEdge, K.geom(K.KIT, '2x4', { L: 2278, W: 1134, T: 35 }, { h: 300 }).lowEdge, 1e-9);
   // settings kept before 6.13.0: the kit's numbers go into both types, the 2 kW set as it was offered
   const old = PL.clone(K.KIT); old.frame.colBack = 2500; old.sets.hdg.sizes = ['2x2', '2x3', '2x4', '2x5'];
-  const two = T.fromKit(old);
+  // 6.14.2: then version 14 of the settings: the 4-panel table offered in both, not on trial
+  const two = T.upgrade14(T.fromKit(old));
   assert.equal(two[0].frame.colBack, 2500); assert.equal(two[1].frame.colBack, 2500);
-  assert.ok(two[0].sets['2x2'].offered && two[0].sets['2x2'].trial); assert.ok(!two[1].sets['2x2']);
-  assert.deepEqual(T.fromKit(PL.clone(K.KIT)).map((t) => T.toKit(t)), T.DEFAULTS.map((t) => T.toKit(t)));
+  assert.ok(two[0].sets['2x2'].offered && !two[0].sets['2x2'].trial); assert.ok(two[1].sets['2x2'].offered && !two[1].sets['2x2'].trial);
+  assert.deepEqual(T.upgrade14(T.fromKit(PL.clone(K.KIT))).map((t) => T.toKit(t)), T.DEFAULTS.map((t) => T.toKit(t)));
   // 6.13.0 (Bharat, 22:40): the civil block of new plans 240 along the table, 200 front to back, 130 high.
   // 6.14.1 (Bharat, 16 Dec: "the new dimensions of our civil is l and b = 250mm and height will be 140mm")
   assert.deepEqual(PL.SETTINGS.structure.civil, { l: 250, w: 250, h: 140 });
@@ -1622,7 +1630,7 @@ test('6.14: tables are named by their panels', () => {
   assert.equal(K.setName('2x3+2x3'), '12-panel table (two 6-panel sets joined)');
   assert.equal(K.setName('2x3+2x5'), '16-panel table (6-panel and 10-panel sets joined)');
   assert.equal(K.sizeOf(K.KIT, '2x3+2x3').label, '12-panel');
-  assert.equal(RP.types.setText(RP.types.ASK_HDG), 'Tables of 6, 8, 10 panels · 4-panel on trial');
+  assert.equal(RP.types.setText(RP.types.ASK_HDG), 'Tables of 4, 6, 8, 10 panels');
   assert.equal(K.sizeOf(K.KIT, '2x3').kw, 3, 'a set keeps its kW for the system');
 });
 

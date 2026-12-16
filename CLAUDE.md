@@ -11,12 +11,23 @@ build with proper handover document that next claude can continue smoothly").
 
 ## Now
 
-Version **6.14.1** (16 Dec 2026), build 135. Repository `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54,
+Version **6.14.2** (16 Dec 2026), build 136. Repository `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54,
 he made the repository **public for a few hours** so that GitHub runs the builds free while his billing is blocked; it
 was still public on 16 Dec (`next.md`: switch it back to **private** once the builds are out).
 
-- **6.14.1** (his test of 6.14.0 of 15 Dec with six screens; his word of 16 Dec, 01:42: "then build the first version
-  from the list"; the fifth paper, `docs/fixes-plan-proposal.md`): **things stay on the roof.** One check for every
+- **6.14.2** (his word of 16 Dec, 14:45: "yes now starting working on next version in the list"; `docs/build-notes.md`
+  section 2): **every card in one order** (the head with the size; Size in three cells; Position: two walls and Turned;
+  the kind's own block; More; Turn, Copy, Delete), Add kept beside the card, refusals said in the card. **Structure
+  types**: a line under the name (Complete, To measure ...; To fill ... for a blank type), the parts list of each table
+  first (shared as a message or a page), **Column distances** drawn from above with the diagonal worked out and one
+  measured, Steel as a table with its sections, every number marked by where it comes from, a part's drawing again,
+  **Blank type**; the 4-panel table offered in both types; galvalume without a note. **Solar**: the plan's **Parts
+  list**. **App settings in five groups** with **Defaults for new plans** on one page. **The trade's terms**: Solar
+  access, Shading loss, Generation\*, Specific yield\*, Shade zone, "25° high · 151° SSE". Stands on, wall numbers and
+  Draw (open points 276, 291, 290). Settings version 14. Where it differs from the build notes: open points 296 to 308.
+  His test list is at the head of `next.md`.
+- **6.14.1** (build 135) before it (his test of 6.14.0 of 15 Dec with six screens; his word of 16 Dec, 01:42: "then
+  build the first version from the list"; the fifth paper, `docs/fixes-plan-proposal.md`): **things stay on the roof.** One check for every
   change of an outline (`PL.misfit`, `PL.settle`): a typed size or distance that does not fit is refused in the pad
   with the most that fits ("At most 975: wall 2"), a stretch dot stops at the wall, Turn and a moved corner refuse what
   does not fit, Copy stands beside the original, a slide keeps a thing of ours on our roofs; a thing of a plan made
@@ -28,12 +39,12 @@ was still public on 16 Dec (`next.md`: switch it back to **private** once the bu
   where a number is needed. **The civil block 250 × 250 × 140** (settings version 13). **The true steel sections are
   back, the hat purlin drawn as a hat.** Where it differs from the build notes: open points 274 to 290. His test list
   is at the head of `next.md`.
-- **6.14.0** (build 134) before it: the roof measured inside the parapet (house, floor, part floor), a parapet or a
+- **6.14.0** (build 134): the roof measured inside the parapet (house, floor, part floor), a parapet or a
   railing on the chajja edge, tables named by panels, Structures one page a type, purlin joints
   (`docs/roof-structure-proposal.md`).
 - **Releases**: the release's title and the APK's name carry the version and the build
-  (`SuryaX-6.14.1-build-135.apk`).
-- **The papers of 11 to 16 Dec** (each proposed; nothing of them is built but 6.14.1; his messages with his own words
+  (`SuryaX-6.14.2-build-136.apk`).
+- **The papers of 11 to 16 Dec** (each proposed; nothing of them is built but 6.14.1 and 6.14.2; his messages with his own words
   are in `decisions-2.md`): `docs/look-accuracy-proposal.md` (11 Dec: the 3D look and the accuracy of measuring and
   shade, as a hard critic), `docs/look-design-proposal.md` (11 Dec, 21:40), `docs/look-real-proposal.md` (12 Dec),
   `docs/best-of-proposal.md` (13 Dec: what Aurora Solar, OpenSolar, ARKA 360 and Reslink say they do, twelve things
@@ -57,14 +68,13 @@ was still public on 16 Dec (`next.md`: switch it back to **private** once the bu
   of his form; **the design page automatic** from its first version (Arka's database as the store, Netlify's free plan
   as the host, the Next.js project in `web/` with `netlify.toml` at the root; a starter page there checks his setup);
   **his word to build 6.14.2** (open points 292 to 295).
-- **The versions now**: 6.14.1 built. **6.14.2** cards, structures, settings; **6.14.3** the samples S1 to S8 and the
-  guides H1 to H6; **6.15.0** the architect's look, the plant real; **6.15.1** the quiet guide; **6.15.2** the design
+- **The versions now**: 6.14.1 and 6.14.2 built. **6.14.3** the samples S1 to S8 and the guides H1 to H6; **6.15.0** the architect's look, the plant real; **6.15.1** the quiet guide; **6.15.2** the design
   page, automatic; **6.16.0** the Sun tab and accuracy; **6.16.1** the design PDF and the approval; **6.17.0**
   Presentation. Later, on his word: approval on the link, the agreement signed in Arka, Hindi, money.
-- **Waiting for Bharat**: his test of 6.14.1; **his setup for the design page** (`next.md`: Netlify, the two
+- **Waiting for Bharat**: his test of 6.14.2 (and of 6.14.1); **his setup for the design page** (`next.md`: Netlify, the two
   environment variables, the address, his word when Arka's code is free, his choice for arka-test's free plan); on
-  6.14.1, open points 274 (may a mumty stand on the strip of a chajja edge), 276 and 280 (where the wall numbers
-  show); on the seventh paper, the list of samples and guides (272); on the sixth paper, its section 10 (open points 241 to 262: the look as board 4 shows it with a
+  6.14.1, open points 274 (may a mumty stand on the strip of a chajja edge) and 280 (where the wall numbers show); on
+  6.14.2, where the numbers of his types come from (296); on the seventh paper, the list of samples and guides (272); on the sixth paper, its section 10 (open points 241 to 262: the look as board 4 shows it with a
   pale sky at eye level; the PDF as two documents; where the agreement is signed, and his lawyer or CA on the finger
   signature; his text for the warranty and What happens next). Also: the sun's path in the video, on or off; his new
   column distances; the generation figures of three of his plants; the repository back to private and GitHub's
@@ -72,7 +82,7 @@ was still public on 16 Dec (`next.md`: switch it back to **private** once the bu
   to 176.
 - **Not to start without his word**: anything in the Electrical layout (10 Dec, 19:13: "don't focus on the electrical
   section or wiring section"), the Roof outline editor, the Order (PO), site-cut structures in the Structures form, and
-  every version after 6.14.1: each version of `docs/build-notes.md` starts on his "build the app" ("note these things
+  every version after 6.14.2: each version of `docs/build-notes.md` starts on his "build the app" ("note these things
   for now don't build"; 13 Dec: "propose these things again"; 15 Dec: "don't code just yet"; 16 Dec: "don't code yet").
 
 ## 1. What it is
@@ -150,9 +160,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (117)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 17 minutes, printed only at its end (463 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 build614 build6141 rest picture late arka
+node --test test/*.test.js      # engine tests (125)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 17 minutes, printed only at its end (494 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 build614 build6141 build6142 rest picture late arka
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests

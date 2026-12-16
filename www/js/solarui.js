@@ -39,8 +39,8 @@
     const wg = h('div', { class: 'wg four' },
       h('div', { class: 'w' + (off ? ' gold' : ''), data: { count: off ? 'off' : 'ok' } }, h('b', { class: 'num', text: String(res.count) }), h('span', { text: off ? 'panels of ' + res.want : 'panels' })),
       h('div', { class: 'w' }, h('b', { class: 'num', text: (Math.round(res.kwp * 100) / 100).toString() }), h('span', { text: 'kW' })),
-      h('button', { class: 'w tap', data: { gen: 1 }, onclick: () => P.generation() }, h('b', { class: 'num', text: res.units != null ? U.num(Math.round(res.units / 10) * 10) : '…' }), h('span', { text: 'units / year*' })),
-      h('div', { class: 'w' + (sh && sh.decPanels ? ' gold' : '') }, h('b', { class: 'num', text: sh ? Math.round(sh.score * 100) + '%' : '…' }), h('span', { text: 'sun score' })));
+      h('button', { class: 'w tap', data: { gen: 1 }, onclick: () => P.generation() }, h('b', { class: 'num', text: res.units != null ? U.num(Math.round(res.units / 10) * 10) : '…' }), h('span', { text: 'units a year*' })),
+      h('div', { class: 'w' + (sh && sh.decPanels ? ' gold' : '') }, h('b', { class: 'num', text: sh ? Math.round(sh.score * 100) + '%' : '…' }), h('span', { text: 'solar access' })));
     t.appendChild(wg);
     // 6.5: the tables of the system, right under its numbers: a tap opens a table's card; Add table puts
     // one more in free space on the roof in view
@@ -169,8 +169,9 @@
         h('div', { class: 'mon' }, M1.map((m) => h('span', { text: m })))),
       h('div', { class: 'lbl', text: 'This system' }),
       h('div', { class: 'g' },
-        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Units a year*' }), h('span', { class: 'vv', data: { gen: 'year' }, text: r10(res.units) })),
-        res.unitsDay ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Units a day*' }, h('small', { text: 'Lowest month to best month' })), h('span', { class: 'vv', text: Math.round(res.unitsDay[0]) + ' to ' + Math.round(res.unitsDay[1]) })) : null,
+        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Generation*' }, h('small', { text: 'Units a year' })), h('span', { class: 'vv', data: { gen: 'year' }, text: r10(res.units) })),
+        res.unitsDay ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Generation a day*' }, h('small', { text: 'Units, lowest month to best month' })), h('span', { class: 'vv', text: Math.round(res.unitsDay[0]) + ' to ' + Math.round(res.unitsDay[1]) })) : null,
+        res.units != null && res.kwp > 0 ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Specific yield*' }, h('small', { text: 'Units per kW a year: it compares roofs of any size' })), h('span', { class: 'vv', data: { gen: 'yield' }, text: U.num(Math.round(res.units / res.kwp)) })) : null,
         bm ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Best months' }), h('span', { class: 'vv dark', text: bm.best.join(', ') })) : null,
         bm ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Lowest months' }), h('span', { class: 'vv dark', text: bm.low.join(', ') })) : null),
       h('p', { class: 'hint', style: { padding: '12px 22px 18px' }, text: RP.doc.estimate(A.S, 'months') }),
@@ -565,6 +566,9 @@
       cell('Faces', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g))];
     if (g.surf) for (const d of PL.distsFrom(blocks, g.surf.inner, true)) cells.push(cell('Blocks to wall ' + (d.i + 1), A.len(d.d), () => typeDist(g, d, true)));
     cells.push(cell('Columns and civil blocks', h('span', { class: 'ln' }, h('b', { text: g.legs.length + ' columns · block ' + U.mm(g.kg.civil.h) + ' high' }), h('small', { text: 'Positions for marking' })), () => columnsSheet(g), 'wide'));
+    // 6.14.2 (sixth paper, 2.3): the parts of this plan's tables, with the blocks and their concrete
+    const pl = P.partsOf(p, st.res);
+    if (pl) cells.push(cell('Parts list', h('span', { class: 'ln' }, h('b', { text: pl.steel + ' steel parts · ' + U.num(Math.round(pl.kg)) + ' kg' }), h('small', { text: (st.res.ours.filter((x) => x.kg).length > 1 ? 'Every table of this plan' : 'This table') + ', with bolts and blocks' })), () => P.partsList(), 'wide'));
     t.appendChild(h('div', { class: 'cards' }, cells));
     const acts = [
       panelsChip(),
@@ -575,6 +579,67 @@
     ];
     t.appendChild(h('div', { class: 'row acts2' }, acts));
     t.appendChild(h('p', { class: 'hint', html: '<b>Hold</b> the table and slide to move it. The round handle turns it.' }));
+  }
+  /* 6.14.2 (sixth paper, 2.3: "The same parts list on the plan"): what this plan's tables need, from the plan's own copy
+     of its type: { rows: [{ k, label, code, coat, n, len, kg }], kg, steel, plates, anchors, bolts, blocks, concrete,
+     civil, tables: [name] }; null with no table of a kit */
+  P.partsOf = function (p, res) {
+    const kit = kitOf(p), gs = ((res && res.ours) || []).filter((g) => g.kg && g.size);
+    if (!gs.length || !kit.parts) return null;
+    const f = kit.frame, parts = kit.parts, rows = [], C = RP.prof;
+    const kgOf = (q, len, n) => (q && C.KINDS[q.kind] ? (C.kgm(q.kind, q.d) * len * n) / 1000 : 0);
+    const coat = (q) => (q ? RP.types.coatShort(q.coat) : '');
+    const add = (k, label, q, n, len) => { if (!n) return; const r = rows.find((x) => x.k === k && x.len === len && x.label === label); if (r) { r.n += n; r.kg += kgOf(q, len, n); } else rows.push({ k, label, code: q && C.KINDS[q.kind] ? C.code(q.kind, q.d) : '', coat: coat(q), n, len, kg: kgOf(q, len, n) }); };
+    const boms = [];
+    for (const g of gs) {
+      const extra = SO.extraOf(p, g.t), b = K.bom(kit, g.size, { panels: g.count, civil: g.kg.civil, extra });
+      boms.push(b);
+      for (const [len, n] of Object.entries(b.columns)) add('column', 'Columns', parts.column, n, Number(len));
+      add('rafter', 'Rafters', parts.rafter, b.rafters, f.rafter);
+      for (const [len, n] of Object.entries(b.purlins)) add('purlin', 'Purlins', parts.purlin, n, Number(len));
+      if (b.side && kit.sideKind !== 'none') {
+        const k = g.kg, q = k.at(f.D + f.A / k.cos - f.side.rafterBack, -f.rafterDeep / 2);
+        add('side', 'Side bracing', parts.side, b.side, Math.round(Math.hypot(q[0] - k.vB, q[1] - (k.colTopB - f.side.colDown))));
+      }
+      for (const [len, n] of Object.entries(b.rear)) add('rear', 'Rear bracing', parts.rear, n, Number(len));
+    }
+    const sum = K.bomSum(boms), pl = parts.plate || { l: f.plate[0], w: f.plate[1], t: f.plate[2], coat: 'hdg' }, B = parts.bolts || {};
+    const steelKg = rows.reduce((a, r) => a + r.kg, 0), plateKg = (pl.l * pl.w * pl.t * C.STEEL) / 1e9;
+    rows.sort((a, b) => ['column', 'rafter', 'purlin', 'side', 'rear'].indexOf(a.k) - ['column', 'rafter', 'purlin', 'side', 'rear'].indexOf(b.k) || a.len - b.len);
+    const steel = rows.reduce((a, r) => a + r.n, 0);
+    rows.push({ k: 'plate', label: 'Base plates', code: pl.l + ' × ' + pl.w + ' × ' + pl.t, coat: coat(pl), n: sum.plates, len: 0, kg: plateKg * sum.plates });
+    rows.push({ k: 'anchors', label: (RP.types.ANCHOR[(parts.anchors || {}).kind] || 'Anchors'), code: (kit.anchors || 0) + ' a plate', coat: '', n: sum.anchors, len: 0, kg: 0 });
+    rows.push({ k: 'bolts', label: 'Bolts ' + (B.frame || 'M10'), code: B.grade || '', coat: '', n: sum.m10, len: 0, kg: 0 });
+    rows.push({ k: 'bolts', label: 'Bolts ' + (B.panel || 'M8'), code: B.grade || '', coat: '', n: sum.m8, len: 0, kg: 0 });
+    const cv = gs[0].kg.civil;
+    rows.push({ k: 'blocks', label: 'Civil blocks', code: cv.l + ' × ' + cv.w + ' × ' + cv.h, coat: 'Concrete', n: sum.blocks, len: 0, kg: 0 });
+    return { rows, kg: steelKg + plateKg * sum.plates, steel, plates: sum.plates, anchors: sum.anchors, bolts: sum.m10 + sum.m8, blocks: sum.blocks, concrete: sum.concrete, civil: cv, tables: gs.map((g) => g.name + ', ' + K.setName(g.size)) };
+  };
+  P.partsList = function () {
+    sheet({ title: 'Parts list', sub: () => { const p = A.state.plan; return p ? (p.site.customer || 'This plan') + ' · ' + ((kitOf(p).type && kitOf(p).type.name) || kitOf(p).label || '') : ''; }, tall: true, content: (api) => {
+      const p = A.state.plan, m = p ? P.partsOf(p, A.state.res) : null;
+      if (!m) return [h('p', { class: 'cap', text: 'No table of a prefabricated kit on this plan.' })];
+      const n0 = (v) => U.num(Math.round(v));
+      return [
+        h('div', { class: 'nt mint', data: { sum: 'plan' } }, h('span', { text: m.tables.join(' · ') + '. ' + m.steel + ' steel parts, ' + n0(m.kg) + ' kg, ' + m.plates + ' base plates, ' + m.anchors + ' anchors, ' + m.bolts + ' bolts.' })),
+        h('div', { class: 'g', style: { marginTop: '10px' } }, m.rows.map((x) => h('div', { class: 'kv', data: { row: x.k } }, h('span', { class: 'k' }, x.label, h('small', { text: [x.code, x.coat].filter(Boolean).join(' · ') })), h('span', { class: 'vv', text: x.len ? x.n + ' × ' + n0(x.len) : String(x.n) })))),
+        h('div', { class: 'g', style: { marginTop: '12px' } },
+          h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Steel', h('small', { text: 'Worked out from the sizes, with the base plates' })), h('span', { class: 'vv gold', text: 'About ' + n0(m.kg) + ' kg' })),
+          h('div', { class: 'kv', data: { row: 'concrete' } }, h('span', { class: 'k' }, 'Concrete for the blocks', h('small', { text: m.blocks + ' blocks of ' + m.civil.l + ' × ' + m.civil.w + ' × ' + m.civil.h })), h('span', { class: 'vv', text: RP.units.m3(m.concrete) + ' m³' }))),
+        h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'sharelist' }, onclick: () => pick({ back: api, title: 'Share the parts list', options: [{ label: 'As a message', sub: 'The parts in lines, for WhatsApp', value: 'text' }, { label: 'As a page', sub: 'One A4 page, a PDF', value: 'page' }], onPick: (v) => sharePlanList(p, m, v) }) }, ic('share', 18), 'Share')),
+      ];
+    } });
+  };
+  async function sharePlanList(p, m, how) {
+    const n0 = (v) => U.num(Math.round(v)), name = (p.site.customer || 'Plan').trim();
+    const lines = [name + ': parts list', m.tables.join(' · '), ''];
+    for (const x of m.rows) lines.push('• ' + x.label + (x.code ? ', ' + x.code : '') + (x.coat ? ', ' + x.coat : '') + ': ' + (x.len ? x.n + ' × ' + n0(x.len) + ' mm' : x.n));
+    lines.push('', 'Steel about ' + n0(m.kg) + ' kg, worked out from the sizes. Concrete for the blocks ' + RP.units.m3(m.concrete) + ' m³.');
+    if (how === 'text') { RP.share.text(lines.join('\n')); return; }
+    const bytes = await RP.doc.listPdf({ title: 'Parts list', name: [name, (p.lead && p.lead.code) || ''].filter(Boolean).join('   ·   '), head: name, sub: m.tables.join(' · '),
+      rows: m.rows.map((x) => [x.label, x.code || '', x.coat || '', String(x.n), x.len ? n0(x.len) : '', x.kg ? n0(x.kg) : '']),
+      totals: [['Steel, worked out from the sizes', 'About ' + n0(m.kg) + ' kg'], ['Concrete for the blocks', RP.units.m3(m.concrete) + ' m³']], notes: [] });
+    RP.share.file(RP.doc.safeName(p, '-parts-list.pdf'), 'application/pdf', 'data:application/pdf;base64,' + RP.doc.base64(bytes), name + ': parts list');
   }
   /* 6.5: two sets of one size joined by their purlins into one table (12 panels as two 6-panel sets) */
   function joinSheet(g) {

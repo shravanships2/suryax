@@ -34,6 +34,7 @@
     if (N && N.shareText) { N.shareText(text); return; }
     sheet({ title: 'The message', sub: 'Copy it and paste it in WhatsApp.', content: () => [h('div', { class: 'card' }, h('pre', { class: 'msg', text: text })), h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt f bl', text: 'Copy', onclick: () => { try { navigator.clipboard.writeText(text); toast('Copied'); } catch (e) { toast('Select the text and copy it'); } } }))] });
   }
+  H.text = shareText;
   const fileName = (p, ext) => ((p.site.customer || 'plan').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'plan') + '-roof' + ext;
 
   H.picture = function () {
@@ -104,22 +105,24 @@
      6.13.0 (Bharat, 10 Dec: "work on the app settings properly categorized and it's ui/ux"): the parts in four
      groups, each row saying in one line what is set now. Panels and structure is gone: Panel models,
      Structures and Inverters are rows of Equipment. */
+  // 6.14.2 (fifth paper, 3.9): App settings in five groups; the defaults of a new plan on one page (they were on five)
   const PARTS = [
+    ['structures', 'Structure types', 'Prefabricated kits, part by part, with their parts lists'],
+    ['panels', 'Panel models', 'Makes, wattages and sizes'],
+    ['inverters', 'Inverters', 'On-grid and hybrid models with their sizes'],
+    ['defaults', 'Defaults for new plans', 'Structure, civil block, panel, inverter, floor height, parapet, electrical layout'],
+    ['place', 'Clearances', 'Empty places on a set, the wall gap, clearances'],
+    ['sun', 'Sun and generation', 'Units per kW per year, the shade check hours'],
+    ['elec', 'Electrical layout', 'The cable to order, the inverters'],
     ['company', 'Company', 'Logo, name, phone numbers, website'],
     ['pdf', 'Design PDF and video', 'Additional notes, the approval page, generation, tolerance, video music'],
-    ['panels', 'Panel models', 'Makes, wattages and sizes. The default panel for new plans'],
-    ['structures', 'Structures', 'Prefabricated kits, part by part. The structure of new plans'],
-    ['inverters', 'Inverters', 'On-grid and hybrid models with their sizes'],
-    ['place', 'Placing the panels', 'Empty places on a set, the wall gap, clearances'],
-    ['build', 'Buildings', 'Floor height, parapet, house position'],
-    ['sun', 'Sun and generation', 'Units per kW per year, the shade check hours'],
-    ['elec', 'Electrical layout', 'On new plans, the cable to order, the inverters'],
-    ['phone', 'This phone', 'Backup folder, feet with mm, eye height, 3D quality, check this phone'],
+    ['phone', 'This phone', 'Your name, feet with mm, eye height, 3D quality, backup folder, check this phone'],
   ];
   const GROUPS = [
-    ['Company', [['company', 'image', 'gn'], ['pdf', 'file', 'bl']]],
-    ['Equipment', [['panels', 'sun', 'yl'], ['structures', 'box3', 'gn'], ['inverters', 'bolt', 'or']]],
-    ['Design rules', [['place', 'target', 'tl'], ['build', 'house', 'gr'], ['sun', 'calendar', 'yl'], ['elec', 'bolt', 'pu']]],
+    ['What we fit', [['structures', 'box3', 'gn'], ['panels', 'sun', 'yl'], ['inverters', 'bolt', 'or']]],
+    ['A new plan starts with', [['defaults', 'plus', 'bl']]],
+    ['Design rules', [['place', 'target', 'tl'], ['sun', 'calendar', 'yl'], ['elec', 'bolt', 'pu']]],
+    ['Documents', [['company', 'image', 'gn'], ['pdf', 'file', 'bl']]],
     ['This phone', [['phone', 'phone', 'gr']]],
   ];
   /* what each part has set now, in one line */
@@ -129,14 +132,15 @@
       switch (key) {
         case 'company': return ((S.company && S.company.name) || 'ST Green Energy') + ' · logo, phone numbers, website';
         case 'pdf': return D.pointsOf().length + ' points · ' + (({ last: 'approval page last', separate: 'approval page apart', none: 'no approval page' })[D.approval()] || '') + ' · ' + (RP.video.musicKey() === 'none' ? 'no music' : 'music on');
-        case 'panels': { const d = K.panelById(S.panels, S.panel.id); return (S.panels || []).length + ' models · default ' + (d ? d.make + ' ' : '') + S.panel.watt + ' W'; }
-        case 'structures': { const n = RP.types.list(S).length; return 'Prefabricated kits · ' + n + (n > 1 ? ' types' : ' type') + ' · default ' + (S.structure.kind === 'prefab' ? RP.types.nameOf(RP.types.defaultType(S)) : 'site-cut, raised'); }
-        case 'inverters': return 'Default ' + RP.kitui.inverterText();
+        case 'panels': return (S.panels || []).length + ' models';
+        case 'structures': { const n = RP.types.list(S).length; return 'Prefabricated kits · ' + n + (n > 1 ? ' types' : ' type'); }
+        case 'defaults': return (S.structure.kind === 'prefab' ? RP.types.nameOf(RP.types.defaultType(S)) : 'Site-cut, raised') + ' · ' + S.panel.watt + ' W · floor ' + U.mm(S.floorH);
+        case 'inverters': return (RP.equip.INVERTERS || []).length + ' models';
         case 'place': return (EMPTY[S.emptyAt] || EMPTY.front) + ' · wall gap ' + U.mm(S.wallGap);
         case 'build': return 'Floor ' + U.mm(S.floorH) + ' · parapet ' + U.mm(S.parapetH) + ' × ' + U.mm(S.parapetT) + ' · house ' + (S.lockHouse !== false ? 'locked' : 'can be moved');
         case 'sun': return U.num(S.unitsPerKwp) + ' units per kW a year · checked ' + R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
-        case 'elec': return (S.elecNew ? 'On' : 'Off') + ' on new plans · ' + RP.elec.ruleText(RP.elec.ruleOf(S));
-        case 'phone': return (S.feet === 'pad' ? 'Feet on the pad only' : 'Feet beside mm') + ' · 3D ' + (({ auto: 'normal', sharp: 'sharp', fast: 'fast' })[S.quality] || 'normal');
+        case 'elec': { const t = RP.elec.ruleText(RP.elec.ruleOf(S)); return 'Cable to order: ' + t; }
+        case 'phone': return (RP.arka.me() ? RP.arka.me().name || '' : S.executive || 'Your name') + ' · ' + (S.feet === 'pad' ? 'feet on the pad only' : 'feet beside mm') + ' · 3D ' + (({ auto: 'normal', sharp: 'sharp', fast: 'fast' })[S.quality] || 'normal');
       }
     } catch (e) { /* a part not ready yet says nothing */ }
     return '';
@@ -159,7 +163,6 @@
   H.settings = function (part) {
     if (typeof part === 'string' && part) return settingsPart(part);
     sheet({ title: 'App settings', sub: 'For every plan on this phone. A customer\'s own details are in the plan, under Project details.', tall: true, content: () => [
-      who(),
       GROUPS.map(([name, rows]) => [h('div', { class: 'lbl', text: name }), h('div', { class: 'g ii' }, rows.map(([key, ico, col]) => {
         const part = PARTS.find((q) => q[0] === key);
         return h('button', { class: 'c', data: { part: key }, onclick: () => settingsPart(key) }, h('span', { class: 'it ' + col, html: icon(ico, 18) }),
@@ -169,15 +172,16 @@
     ] });
   };
   function settingsPart(key) {
-    // 6.13.0: the old part Panels and structure opens Structures
+    // 6.13.0: the old part Panels and structure opens Structures; 6.14.2: Buildings is in Defaults for new plans
     if (key === 'equip') key = 'structures';
+    if (key === 'build') key = 'defaults';
     const S = A.S, part = PARTS.find((q) => q[0] === key);
     if (!part) return;
     if (key === 'company') return RP.doc.companySheet();
     if (key === 'panels') return RP.kitui.panels();
     if (key === 'structures') return RP.structui.list();
     if (key === 'inverters') return RP.kitui.inverters();
-    const row = (label, sub, value, fn) => h('button', { class: 'kv', onclick: fn }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'vv', text: value }));
+    const row = (label, sub, value, fn, key) => h('button', { class: 'kv', data: key ? { row: key } : {}, onclick: fn }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'vv', text: value }));
     const lenRow = (k, label, sub, min, max) => row(label, sub, A.lenText(S[k]), () => pad({ title: label, sub, value: S[k], min, max, onDone: (v) => { S[k] = v; A.saveSettings(); reopen(); A.evaluate(); } }));
     let api = null;
     const reopen = () => { if (api) api.close(); setTimeout(() => settingsPart(key), 220); };
@@ -204,14 +208,43 @@
         const r = RP.elec.ruleOf(S), save = (fn) => { S.cableRule = Object.assign({}, r); fn(S.cableRule); A.saveSettings(); reopen(); A.evaluate(); };
         return [
           h('div', { class: 'g' },
-            row('On new plans', 'The plan\'s menu, This plan, switches it on or off for each plan', S.elecNew ? 'On' : 'Off', () => pick({ title: 'Electrical layout on new plans', options: [
-              { label: 'Off', sub: 'Switched on in a plan when needed: its menu, This plan, Electrical layout.', value: false, on: !S.elecNew },
-              { label: 'On', sub: 'Every new plan has the Electrical tab and its page in the design PDF.', value: true, on: !!S.elecNew },
-            ], onPick: (v) => { S.elecNew = v; A.saveSettings(); reopen(); } })),
             row('Cable to order: extra', 'Added to the route for the bends and the sag of each run', r.slack + '%', () => pad({ kind: 'int', unit: '%', title: 'Extra on the route', sub: 'The cable to order is the route as laid, plus this share, plus a length at each end, for each run.', value: r.slack, min: 0, max: 50, presets: [5, 10, 15, 20].map((v) => ({ label: v + '%', value: v, on: r.slack === v })), onDone: (v) => save((x) => { x.slack = v; }) })),
             row('Cable to order: at each end', 'For the termination in the board, the inverter, the pit', U.num(r.ends * 1000) + ' mm', () => pad({ title: 'At each end', sub: 'Added at both ends of each run.', value: Math.round(r.ends * 1000), min: 0, max: 5000, presets: [500, 1000, 1500, 2000].map((v) => ({ label: U.num(v), value: v, on: Math.round(r.ends * 1000) === v })), onDone: (v) => save((x) => { x.ends = Math.round(v / 100) / 10; }) })),
             row('Inverters', 'On-grid and hybrid models with their sizes. The default of each kind', RP.kitui.inverterText(), () => RP.kitui.inverters(reopen))),
           h('p', { class: 'hint', style: { margin: '10px 16px' }, text: 'Now: ' + RP.elec.ruleText(r) + ', for each run. Conduit: the DC and AC routes off the structure, plus the extra.' }),
+        ];
+      },
+      defaults: (me) => {
+        const TY = RP.types, all = TY.list(S), def = TY.defaultType(S), civ = S.structure.civil, back = me;
+        const panelNow = K.panelById(S.panels, S.panel.id);
+        return [
+          h('div', { class: 'lbl', text: 'Structure' }),
+          h('div', { class: 'g' },
+            row('Structure', 'The type a new plan starts with', S.structure.kind === 'prefab' ? TY.nameOf(def) : 'Site-cut, raised', () => pick({ back, title: 'Structure of new plans', sub: 'Only types that can be used are offered.', options: all.filter((t) => TY.ready(t, S)).map((t) => ({ label: TY.nameOf(t), sub: 'Prefabricated · ' + TY.setText(t), value: t.id, on: S.structure.kind === 'prefab' && def.id === t.id })).concat([{ label: 'Site-cut, raised', sub: 'Cut on site to the roof · front 1,829, back 2,438', value: 'raised', on: S.structure.kind !== 'prefab' }]),
+              onPick: (v) => { if (v === 'raised') { S.structure.kind = 'raised'; S.structure.front = 1829; S.structure.back = 2438; } else { const t = TY.byId(S, v); S.typeId = v; S.structure.kind = 'prefab'; S.structure.set = t.coat; } A.saveSettings(); } }), 'default'),
+            row('Civil block', 'Cast round the foot of each column, or under its plate on a pedestal', U.mm(civ.l) + ' × ' + U.mm(civ.w) + ' × ' + U.mm(civ.h), () => pick({ back, title: 'Civil block of new plans', options: [['l', 'Length', 'Along the table'], ['w', 'Width', 'Front to back, along the frame'], ['h', 'Height', 'On the roof']].map(([k, l, sub]) => ({ label: l + ' ' + U.mm(civ[k]) + ' mm', sub, value: k })), onPick: (k) => pad({ back, title: 'Civil block: ' + ({ l: 'length', w: 'width', h: 'height' })[k], sub: ({ l: 'Along the table', w: 'Front to back, along the frame', h: 'Height on the roof' })[k], value: civ[k], min: k === 'h' ? 0 : 200, max: 1200, presets: (k === 'h' ? [130, 140, 150, 300, 450] : [200, 240, 250, 300, 400]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => { civ[k] = v; A.saveSettings(); } }) }), 'civil'),
+            row('Column height adjustment', 'Both columns longer or shorter than the type\'s. A plan keeps its own: Solar, Structure', RP.kitui.adjustText(S.structure.extra), () => RP.kitui.columnPad({ back, sub: 'For new plans. None: the columns of the type, ' + U.mm(def.frame.colFront) + ' and ' + U.mm(def.frame.colBack) + '.', value: S.structure.extra || 0, onDone: (v) => { S.structure.extra = v; A.saveSettings(); } }), 'extra')),
+          h('div', { class: 'lbl', text: 'Panel and inverter' }),
+          h('div', { class: 'g' },
+            row('Panel', 'The model and the wattage a new plan starts with', (panelNow ? panelNow.make + ' ' + panelNow.name + ', ' : '') + S.panel.watt + ' W', () => pick({ back, title: 'Panel of new plans', options: [].concat(...(S.panels || K.PANELS).map((x) => (x.watts || []).map((w) => ({ label: x.make + ' ' + x.name + ', ' + w + ' W', sub: U.mm(x.L) + ' × ' + U.mm(x.W) + ' mm', value: x.id + '|' + w, on: S.panel.id === x.id && S.panel.watt === w })))),
+              onPick: (v) => { const [pid, w] = v.split('|'), x = (S.panels || K.PANELS).find((q) => q.id === pid); if (!x) return; S.panel = { id: x.id, watt: +w, L: x.L, W: x.W, T: x.T || 35, gap: S.panel.gap || 20 }; A.saveSettings(); } }), 'panel'),
+            row('Inverters', 'The on-grid and the hybrid a new plan starts with', RP.kitui.inverterText(), () => RP.kitui.inverters(() => back.refresh()), 'inverter')),
+          h('div', { class: 'lbl', text: 'Buildings' }),
+          h('div', { class: 'g' },
+            lenRow('floorH', 'Floor height', 'A plan keeps its own: Build, Floor height', 2000, 6000),
+            lenRow('parapetH', 'Parapet height', 'When a parapet is added', 100, 3000),
+            lenRow('parapetT', 'Parapet thickness', null, 50, 600),
+            row('House position', 'Locked: a finger on the house moves the view, not the house', S.lockHouse !== false ? 'Locked' : 'Can be moved', () => pick({ back, title: 'House position', sub: 'Every distance on the plan is measured from the house.', options: [
+              { label: 'Locked', sub: 'A finger on the house moves the view. Its size and height still change.', value: 'locked', on: S.lockHouse !== false },
+              { label: 'Can be moved', sub: 'Hold the house and slide it, as any block.', value: 'free', on: S.lockHouse === false },
+            ], onPick: (v) => { S.lockHouse = v === 'locked'; A.saveSettings(); A.redraw(); } }), 'house')),
+          h('div', { class: 'lbl', text: 'Electrical layout' }),
+          h('div', { class: 'g' },
+            row('On new plans', 'The plan\'s menu, This plan, switches it on or off for each plan', S.elecNew ? 'On' : 'Off', () => pick({ back, title: 'Electrical layout on new plans', options: [
+              { label: 'Off', sub: 'Switched on in a plan when needed: its menu, This plan, Electrical layout.', value: false, on: !S.elecNew },
+              { label: 'On', sub: 'Every new plan has the Electrical tab and its page in the design PDF.', value: true, on: !!S.elecNew },
+            ], onPick: (v) => { S.elecNew = v; A.saveSettings(); } }), 'elec')),
+          h('p', { class: 'cap', text: 'A plan already made keeps what it was made with.' }),
         ];
       },
       place: () => [
@@ -224,25 +257,14 @@
           // 6.11 (Bharat, 10 Dec: "take it like 15-20mm gap from the tank.(then give warning till 0)")
           lenRow('tankGap', 'Civil block to a tank or pipe', 'Room to cast the block. Auto layout keeps it; placed by hand nearer, a warning', 0, 600)),
       ],
-      build: () => [
-        h('div', { class: 'g' },
-          lenRow('floorH', 'Floor height', 'For new plans. A plan keeps its own: Build, Floor height', 2000, 6000),
-          lenRow('parapetH', 'Parapet height', 'Default when a parapet is added', 100, 3000),
-          lenRow('parapetT', 'Parapet thickness', null, 50, 600)),
-        // 6.5: the house stays where it is, unless this says otherwise (Bharat, 9 Dec: "by default house doesn't move")
-        h('div', { class: 'g', style: { marginTop: '12px' } },
-          row('House position', 'Locked: a finger on the house moves the view, not the house', S.lockHouse !== false ? 'Locked' : 'Can be moved', () => pick({ title: 'House position', sub: 'Every distance on the plan is measured from the house.', options: [
-            { label: 'Locked', sub: 'A finger on the house moves the view. Its size and height still change.', value: 'locked', on: S.lockHouse !== false },
-            { label: 'Can be moved', sub: 'Hold the house and slide it, as any block.', value: 'free', on: S.lockHouse === false },
-          ], onPick: (v) => { S.lockHouse = v === 'locked'; A.saveSettings(); reopen(); A.redraw(); } }))),
-      ],
       sun: () => [
         h('div', { class: 'g' },
           row('Units per kW per year', 'Uttar Pradesh average: 1,310. Spread over the months', U.num(S.unitsPerKwp), () => pad({ kind: 'int', unit: 'units', title: 'Units per kW per year', sub: 'Uttar Pradesh average: 1,310 units per kW a year, spread over the months. Then the tilt, the facing and the shade of each roof are counted.', value: S.unitsPerKwp, min: 600, max: 2500, presets: [{ label: 'Uttar Pradesh · 1,310', value: 1310, on: S.unitsPerKwp === 1310 }], onDone: (v) => { S.unitsPerKwp = v; A.saveSettings(); reopen(); A.evaluate(); } })),
           row('Shade check, 21 December', 'Time window', R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo), () => pick({ title: 'Shade check hours', options: [[9, 15], [9.5, 15], [10, 15], [9, 16], [8.5, 15.5]].map(([a, b]) => ({ label: R.hourText(a) + ' to ' + R.hourText(b), value: [a, b], on: S.checkFrom === a && S.checkTo === b })), onPick: (v) => { S.checkFrom = v[0]; S.checkTo = v[1]; A.saveSettings(); reopen(); A.evaluate(); } }))),
       ],
       phone: () => [
-        h('div', { class: 'g' },
+        who(),
+        h('div', { class: 'g', style: { marginTop: '12px' } },
           RP.backup.can() ? h('button', { class: 'kv', data: { part: 'backup' }, onclick: () => { if (api) api.close(); RP.backup.sheet(); } }, h('span', { class: 'k' }, 'Backup folder', h('small', { text: 'Copies of plans, design PDFs and videos in ' + RP.backup.path() + '. They stay when the app is removed.' })), h('span', { class: 'vv', text: RP.backup.rowText() })) : null,
           row('Show feet with mm', 'On cards and the number pad, or the pad only', S.feet === 'pad' ? 'Pad only' : 'Cards and pad', () => { S.feet = S.feet === 'pad' ? 'cards' : 'pad'; A.saveSettings(); reopen(); A.redraw(); }),
           lenRow('eyeH', 'Eye height', 'Used when measuring with the phone', 1000, 2200),

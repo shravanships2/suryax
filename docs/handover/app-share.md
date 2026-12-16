@@ -151,7 +151,15 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
   (5.4: with the 580 W panel, 11 panels on 12 places, the empty place in the middle of the front row; the
   steps say that 600 W and up goes on one 5 kW set).
 
-### App settings (5.4: in parts; 5.5: on Home only, seven parts; 6.9: eight; 6.13.0: ten in four groups)
+### App settings (5.4: in parts; 5.5: on Home only, seven parts; 6.9: eight; 6.13.0: ten in four groups; 6.14.2: five groups)
+
+**Now (6.14.2, the fifth paper's 3.9):** five groups. **What we fit**: Structure types, Panel models, Inverters. **A new
+plan starts with**: **Defaults for new plans**, one page of what five parts held: Structure, Civil block, Column height
+adjustment, Panel (a model and a wattage), Inverters, Floor height, Parapet height and thickness, House position,
+Electrical layout on new plans (`settingsPart('defaults')`; the old links `build` and `equip` open Defaults and
+Structure types). **Design rules**: Clearances (was Placing the panels), Sun and generation, Electrical layout (the
+cable rule and the inverters). **Documents**: Company, Design PDF and video. **This phone**: Your name or the person
+logged in with Log out, then the backup folder, feet, eye height, 3D quality, Check this phone. The table below is 6.13.0.
 One set for every plan on this phone, never part of a customer's plan (Bharat, 7 Dec 03:43: "keep the
 app settings separate from the plan settings"). Opened only from Home, Menu, **App settings**. At the top
 **Your name** ("Printed as Prepared by on the design PDF of your new plans"), then the parts, each opening
@@ -196,7 +204,25 @@ pads offer 130, 140, 150, 300, 450 high and 200, 240, 250, 300, 400 long or wide
 
 ### Structures (6.13.0, made simple in 6.14.0; `structui.js`; the engine `engine/profiles.js`, `engine/types.js`)
 
-**Now (6.14.0)**, Bharat, 11 Dec: "Go back to the previous structure simulation this is too much complicated ... keep it
+**Now (6.14.2)** (the sixth paper's 2.3, the fifth's 3.8): **Structure types** (the list; New structure type: **Blank
+type**, Copy of each type, From a file; a row to Defaults for new plans). **A type's page**, in this order: the pills; one
+line, **Complete. To measure: purlin B (read from a photo), anchors a plate (assumed), the 4-panel table (assumed), the
+6-panel table, front to front (assumed).**, or **To fill: frame 11 of 11, column distances, steel 6 of 6, a table
+offered.** for a blank type (`TY.sourceLine`); the tilt line; what stops it in red; **Parts list**, a row a table offered
+("22 steel parts · 6 base plates · 24 anchors · 94 bolts", 144 kg; `TY.summary`), opened with chips of the tables, the
+civil blocks and their concrete, and **Share**: as a message, or as a page (one A4 PDF, `RP.doc.listPdf`); **Column
+distances** with chips of the tables and the columns drawn from above (`SA.columns`): Front to back (the type's; its pad
+says the tilt and the glass as it is typed, `o.live` of the pad), Front to front of each bay, Back to back (follows),
+the Diagonal of each bay worked out and a measured one typed beside it (`set.diag`, agrees within 5: `TY.columns`);
+**Frame** (eleven numbers); **Steel** as a table, a row a part with its section drawn small, the code, the sizes, the
+coating and kg/m, and the base plate; **Tables**; **Other**. Every number has a mark under its name, where it comes from
+(`t.src`, `TY.srcOf`; Measured, Drawing, Invoice, Photo, Owner's word, Assumed; gold when only a photo or assumed); its
+pad has a last line "Source: ... Change", and a number typed is marked Measured unless Change picks another (`numPad`).
+**A part's form and the base plate's** have their drawing again (`SA.section` with the letters, a size that cannot be
+in red; `SA.plate`), redrawn in the pad as a number is typed (the pad's `art(v)`). Galvalume has no PM Surya Ghar note.
+The 4-panel table is offered in both of his types, not on trial (settings version 14, `TY.upgrade14`).
+
+**6.14.0**, Bharat, 11 Dec: "Go back to the previous structure simulation this is too much complicated ... keep it
 simple the structure setting up process that's the priority while keeping it accurate":
 
 - **Structures** (App settings, Equipment): the types under their supplier, each card with its column picture, name,

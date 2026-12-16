@@ -199,6 +199,9 @@
     const disp = h('div', { class: 'kp-num num' });
     const conv = h('div', { class: 'kp-conv num' });
     const note = h('div', { class: 'kp-note' });
+    // 6.14.2: o.art(v) redrawn as a number is typed (the section of a part with the typed size); o.live(v), a line
+    // that says what the number would make (the tilt of a frame) before it is kept
+    let artNow = null;
     const parse = () => {
       if (!raw) return null;
       let v = len ? U.parse(raw, unit) : Number(raw);
@@ -243,6 +246,8 @@
       // 6.14.1: o.check(v) says why a number cannot be kept ("At most 975: wall 2"), or nothing when it can
       let refused = '';
       if (raw && !bad && o.check) { refused = o.check(v) || ''; if (refused) msg = refused; }
+      if (!refused && !bad && o.live && v != null && isFinite(v)) { const t = o.live(v); if (t) msg = t; }
+      if (artNow && typeof o.art === 'function') artNow.innerHTML = o.art(v != null && isFinite(v) && !bad ? v : o.value);
       note.textContent = msg;
       note.classList.toggle('bad', !!bad || !!refused);
     };
@@ -292,7 +297,8 @@
         const presets = list.length ? h('div', { class: 'kp-pre' + (o.grid ? ' grid' : ''), style: o.grid ? { gridTemplateColumns: 'repeat(' + list.length + ', minmax(0, 1fr))' } : null }, list.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { api.close(); o.onDone(p.value, { unit, preset: true }); } }))) : null;
         const lk = o.link ? o.link() : null;
         // 6.13.0: o.art, a drawing over the number (the section of a part, the size being typed in green)
-        const artEl = o.art ? h('div', { class: 'kp-art', html: typeof o.art === 'function' ? o.art() : o.art }) : null;
+        const artEl = o.art ? h('div', { class: 'kp-art', html: typeof o.art === 'function' ? o.art(fresh ? o.value : parse()) : o.art }) : null;
+        artNow = artEl;
         return [
           segEl,
           artEl,

@@ -13,7 +13,7 @@
   const RP = root.RP || (root.RP = {});
   const PF = RP.prof, K = RP.kit;
   const A = (RP.sart = {});
-  const GREEN = '#2E7D32', GOLD = '#B87A00', INK2 = '#6B6B70', INK3 = '#A3A3A9';
+  const GREEN = '#2E7D32', GOLD = '#B87A00', RED = '#D93025', INK2 = '#6B6B70', INK3 = '#A3A3A9';
   const f1 = (v) => (v == null || !isFinite(v) ? '?' : String(Math.round(v * 10) / 10));
   const n0 = (v) => Math.round(v).toLocaleString('en-IN');
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -22,6 +22,8 @@
 
   const pill = (x, y, txt, on, anchor, gold) => {
     const tw = txt.length * 7.2 + 14, ax = anchor === 'end' ? x - tw : anchor === 'middle' ? x - tw / 2 : x;
+    // 6.14.2: a size that cannot be (PF.problems names it) in red
+    if (gold === 'red' && !on) return '<text x="' + (anchor === 'end' ? x - 4 : anchor === 'middle' ? x : x + 4).toFixed(1) + '" y="' + (y + 2.5).toFixed(1) + '" text-anchor="' + (anchor || 'start') + '" font-size="12.5" font-weight="700" fill="' + RED + '">' + esc(txt) + '</text>';
     if (on) return '<rect x="' + ax.toFixed(1) + '" y="' + (y - 13).toFixed(1) + '" width="' + tw.toFixed(1) + '" height="22" rx="11" fill="' + GREEN + '"/><text x="' + (ax + tw / 2).toFixed(1) + '" y="' + (y + 2.5).toFixed(1) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">' + esc(txt) + '</text>';
     return '<text x="' + (anchor === 'end' ? x - 4 : anchor === 'middle' ? x : x + 4).toFixed(1) + '" y="' + (y + 2.5).toFixed(1) + '" text-anchor="' + (anchor || 'start') + '" font-size="12.5" font-weight="600" fill="' + (gold ? GOLD : INK2) + '">' + esc(txt) + '</text>';
   };
@@ -42,30 +44,35 @@
     strut: (d) => [['W', [-d.W / 2, 0], [d.W / 2, 0], 'bottom'], ['H', [d.W / 2, 0], [d.W / 2, d.H], 'right'], ['C', [-d.W / 2, d.H], [-d.W / 2 + (d.C != null ? d.C : d.W * 0.22), d.H], 'top'], ['t', [-d.W / 2 + d.t / 2, d.H * 0.45], null, 'lead']],
     z: (d) => [['D', [-d.B, -d.D / 2], [-d.B, d.D / 2], 'left'], ['B', [0, d.D / 2], [d.B, d.D / 2], 'top'], ['C', [d.B, d.D / 2 - d.C], [d.B, d.D / 2], 'right'], ['t', [d.t / 2, d.D * 0.18], null, 'in']],
   };
-  /* o: { w, h (px), active (a letter), values (true: the number beside each letter), fill (a coating), missing: [letters] } */
+  /* o: { w, h (px), active (a letter), values (true: the number beside each letter), fill (a coating), missing: [letters],
+     bad: [letters] (6.14.2: a size that cannot be, in red), mini (6.14.2: the shape alone, for a row of the Steel table) } */
   A.section = function (kind, d, o) {
     o = o || {};
     const W = o.w || 340, H = o.h || 210, id = 'sa' + ++uid;
     const dd = Object.assign({}, PF.SAMPLE[kind] || {}, d || {});
     for (const L of Object.keys(dd)) if (!(dd[L] > 0) && L !== 'lip') dd[L] = (PF.SAMPLE[kind] || {})[L];
-    const rings = PF.rings(kind, dd);
+    // a lip typed 0 is no lip (a hat with plain flanges), drawn so
+    if (kind === 'hat' && d && d.L === 0) dd.L = 0;
+    let rings = [];
+    try { rings = PF.rings(kind, dd); } catch (e) { rings = []; }
     if (!rings.length) return head(W, H, id) + '</svg>';
     const xs = rings[0].map((q) => q[0]), ys = rings[0].map((q) => q[1]);
     const bx = [Math.min(...xs), Math.max(...xs)], by = [Math.min(...ys), Math.max(...ys)];
-    const mL = 78, mR = 78, mT = 52, mB = kind === 'hat' ? 66 : 46;
+    const mini = !!o.mini, mL = mini ? 4 : 78, mR = mini ? 4 : 78, mT = mini ? 4 : 52, mB = mini ? 4 : kind === 'hat' ? 66 : 46;
     const k = Math.min((W - mL - mR) / (bx[1] - bx[0] || 1), (H - mT - mB) / (by[1] - by[0] || 1));
     const ox = mL + (W - mL - mR - (bx[1] - bx[0]) * k) / 2 - bx[0] * k, oy = H - mB - (H - mT - mB - (by[1] - by[0]) * k) / 2 + by[0] * k;
     const X = (x) => ox + x * k, Y = (y) => oy - y * k;
     const path = rings.map((r) => 'M' + r.map((q) => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1)).join('L') + 'Z').join(' ');
     const fill = A.FILL[o.fill] || A.FILL.hdg;
     let s = head(W, H, id).replace('</defs>', '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + fill[0] + '"/><stop offset="1" stop-color="' + fill[1] + '"/></linearGradient></defs>');
-    s += '<path d="' + path + '" fill="url(#' + id + 'g)" fill-rule="evenodd" stroke="#4E555C" stroke-width="1.1" stroke-linejoin="round"/>';
-    const miss = new Set(o.missing || []);
+    s += '<path d="' + path + '" fill="url(#' + id + 'g)" fill-rule="evenodd" stroke="#4E555C" stroke-width="' + (mini ? 0.9 : 1.1) + '" stroke-linejoin="round"/>';
+    if (mini) return s + '</svg>';
+    const miss = new Set(o.missing || []), red = new Set(o.bad || []);
     const val = (L) => (o.values === false ? L : L + ' ' + (d && d[L] > 0 ? f1(d[L]) : '?'));
     const ext = (x0, y0, x1, y1) => '<path d="M' + x0.toFixed(1) + ',' + y0.toFixed(1) + 'L' + x1.toFixed(1) + ',' + y1.toFixed(1) + '" stroke="#CFCFD4" stroke-width="0.8" stroke-dasharray="3 2"/>';
     let bottomRow = 0;
     for (const [L, a, b, side] of DIMS[kind](dd)) {
-      const on = o.active === L, gold = miss.has(L), col = on ? GREEN : gold ? GOLD : INK3, sw = on ? 2 : 1.1;
+      const on = o.active === L, gold = red.has(L) ? 'red' : miss.has(L), col = on ? GREEN : gold === 'red' ? RED : gold ? GOLD : INK3, sw = on ? 2 : 1.1;
       if (side === 'lead' || side === 'in' || side === 'top-in') {
         const x0 = X(a[0]), y0 = Y(a[1]);
         const x1 = side === 'in' ? X(bx[1]) + 18 : side === 'top-in' ? x0 + 46 : x0 + 40, y1 = side === 'lead' ? y0 - 34 : side === 'top-in' ? Y(by[1]) - 30 : y0;
@@ -103,6 +110,47 @@
     s += '<path d="M' + x0 + ',' + (y0 - 12) + 'L' + (x0 + l * k) + ',' + (y0 - 12) + '" stroke="' + (o.active === 'l' ? GREEN : INK3) + '" stroke-width="1.1" marker-start="url(#' + id + ')" marker-end="url(#' + id + ')"/>' + pill(x0 + (l * k) / 2, y0 - 24, n0(l), o.active === 'l', 'middle');
     s += '<path d="M' + (x0 + l * k + 14) + ',' + y0 + 'L' + (x0 + l * k + 14) + ',' + (y0 + w * k) + '" stroke="' + (o.active === 'w' ? GREEN : INK3) + '" stroke-width="1.1" marker-start="url(#' + id + ')" marker-end="url(#' + id + ')"/>' + pill(x0 + l * k + 20, y0 + (w * k) / 2, n0(w), o.active === 'w', 'start');
     s += pill(x0 - 8, y0 + (w * k) / 2, 't ' + f1(pl.t), o.active === 't', 'end');
+    return s + '</svg>';
+  };
+
+  /* 6.14.2 (fifth paper, 3.8): the columns of a table seen from above, front row at the foot: front to back (the type's),
+     front to front of each bay, back to back the same, the diagonal of each bay worked out and, when typed, as measured.
+     c: RP.types.columns; o: { w, h, active: 'fb' | 'ff<i>' | 'd<i>' } */
+  A.columns = function (c, o) {
+    o = o || {};
+    const W = o.w || 340, H = o.h || 210, id = 'sc' + ++uid;
+    if (!c || !(c.fb > 0) || !c.bays.length || !c.bays.every((b) => b.ff > 0)) return head(W, H, id) + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" font-size="13" fill="' + INK2 + '">Type front to back and the bays to see the columns</text></svg>';
+    const us = [0];
+    for (const b of c.bays) us.push(us[us.length - 1] + b.ff);
+    const span = us[us.length - 1], mL = 92, mR = 34, mT = 40, mB = 66;
+    const k = Math.min((W - mL - mR) / span, (H - mT - mB) / c.fb);
+    const x0 = mL + (W - mL - mR - span * k) / 2, yF = mT + c.fb * k + (H - mT - mB - c.fb * k) / 2, yB = yF - c.fb * k;
+    const X = (u) => x0 + u * k, act = (x) => o.active === x;
+    let s = head(W, H, id);
+    const lineDim = (xa, ya, xb, yb, on) => '<path d="M' + xa.toFixed(1) + ',' + ya.toFixed(1) + 'L' + xb.toFixed(1) + ',' + yb.toFixed(1) + '" stroke="' + (on ? GREEN : INK3) + '" stroke-width="' + (on ? 2 : 1.1) + '" fill="none" marker-start="url(#' + id + ')" marker-end="url(#' + id + ')"/>';
+    // the rafters, front to back, as thin bars: the frames stand parallel
+    for (const u of us) s += '<rect x="' + (X(u) - 2.5).toFixed(1) + '" y="' + yB.toFixed(1) + '" width="5" height="' + (yF - yB).toFixed(1) + '" fill="#D5DADF"/>';
+    // the diagonals
+    c.bays.forEach((b, i) => {
+      const on = act('d' + i), col = on ? GREEN : b.agrees === false ? GOLD : '#9AA2AA';
+      s += '<path d="M' + X(us[i]).toFixed(1) + ',' + yF.toFixed(1) + 'L' + X(us[i + 1]).toFixed(1) + ',' + yB.toFixed(1) + '" stroke="' + col + '" stroke-width="' + (on ? 2 : 1.2) + '" stroke-dasharray="5 4" fill="none"/>';
+      const mx = (X(us[i]) + X(us[i + 1])) / 2, my = (yF + yB) / 2, txt = n0(b.diag) + (b.meas ? ' · ' + n0(b.meas) : '');
+      s += '<rect x="' + (mx - txt.length * 3.5 - 6).toFixed(1) + '" y="' + (my - 10).toFixed(1) + '" width="' + (txt.length * 7 + 12).toFixed(1) + '" height="19" rx="9.5" fill="' + (on ? GREEN : '#FFFFFF') + '" stroke="' + (on ? GREEN : b.agrees === false ? GOLD : '#E2E4E8') + '"/>';
+      s += '<text x="' + mx.toFixed(1) + '" y="' + (my + 4).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + (on ? '#fff' : b.agrees === false ? GOLD : INK2) + '">' + esc(txt) + '</text>';
+    });
+    // the columns and their names
+    us.forEach((u, i) => {
+      for (const [y, nm, dy] of [[yF, 'F' + (i + 1), 22], [yB, 'B' + (i + 1), -13]]) {
+        s += '<rect x="' + (X(u) - 7).toFixed(1) + '" y="' + (y - 7).toFixed(1) + '" width="14" height="14" rx="2.5" fill="#59616A"/>';
+        s += '<text x="' + X(u).toFixed(1) + '" y="' + (y + dy).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + INK2 + '">' + nm + '</text>';
+      }
+    });
+    // front to back, on the left
+    const xl = X(0) - 34;
+    s += lineDim(xl, yF, xl, yB, act('fb'));
+    s += pill(xl - 6, (yF + yB) / 2, n0(c.fb), act('fb'), 'end');
+    // front to front under each bay
+    c.bays.forEach((b, i) => { const y = yF + 32; s += lineDim(X(us[i]) + 8, y, X(us[i + 1]) - 8, y, act('ff' + i)) + pill((X(us[i]) + X(us[i + 1])) / 2, y + 17, n0(b.ff), act('ff' + i), 'middle'); });
     return s + '</svg>';
   };
 

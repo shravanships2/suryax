@@ -126,8 +126,17 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
 - **Add**: House (Floor, Part floor, Room, Mumty, Wall, Chajja, Balcony), On the roof (Duct, Tank, Tank on
   a stand, AC, Water heater, Dish, Tin shed, Pots, Keep free, Other thing), Around (Neighbour, Neighbour
   with mumty, Tree, Mobile tower, Pole, Overhead tank, Hoarding), Solar (Our panels, Existing panels).
-- A block's card: Length, Width (or Shape for an outline that is not a rectangle), Height (floors G to G+5
-  or mm), distance from two walls, Lift, Parapet, Chajja, Draw, Copy, Delete. Typed values are marked measured.
+- **A thing's card, one order for every kind** (6.14.2, the fifth paper's 3.7; `frame` in `build.js`): the head (name,
+  what it stands on, its size in one line; red with Move inside when its place is wrong); **Size**, three cells (Length,
+  Width, Height; a duct Opening length, Opening width, Duct height; a tank Diameter, Height, Litres; a mumty or room
+  typed inside its parapet two rows, Roof inside the parapet and Walls); **Position** (From wall a, From wall b, Turned;
+  the house its facing; a thing around our house its distance and direction; a thing on a wall From the corner and its
+  floor); its own block under a heading (the mumty's Door with its hinges and Top of the mumty; Roof edge and chajja;
+  the duct and Shade over the duct; the tank's Stand, Air vent pipe, Clearances; the shed; the tree; the tower; the
+  hoarding); **More** (Outline, Lift, Roof finish, Panels on it); then Turn, Copy, Delete. Typed values are marked
+  measured. A refusal of Copy, Turn or the knob is a red line under the head (`B.say`, `state.note`) until the plan
+  changes or another thing is picked. **Add** stays on the view while a thing is picked (P7 of the seventh paper); its
+  sheet is called Add, the tray says "Tap a thing to pick it. Hold a thing to move it." (P11).
 - **One placement rule** (6.5; Bharat, 8 Dec: "if we put something on something it goes above it not inside
   it if it works in real world"): two solid things never share the same space (`PL.clash`). Things on a
   surface take its space: a thing on a roof stays inside the inside face of the parapet (a room, a floor or
@@ -144,9 +153,10 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   overlaps** (an old plan, a typed distance, a block stretched by its dots) is red where it stands (the
   marks of `E.refresh`) and named in the checks: "The AC overlaps the mumty. Move it clear." (`res.clash`).
 - **The house is locked in place** (6.5; Bharat, 9 Dec: "make a switch in the settings for this by default
-  house doesn't move"): App settings, Buildings, **House position**: Locked (default) or Can be moved
+  house doesn't move"): App settings, Buildings, **House position** (6.14.2: Defaults for new plans): Locked (default) or Can be moved
   (`S.lockHouse`). Locked, a hold or a slide on the house moves the view; the first time a message says
-  "The house is locked in place. To move it: App settings, Buildings, House position."; it has no turn
+  "The house is locked in place. To move it: App settings, Defaults for new plans, House position." (6.14.2; its card
+  says the same in place of Hold to move); it has no turn
   handle. Its size, its height and its walls still change by its card. (The message shows once
   a session.) **6.13.1** (11 Dec, 14:25: "lock the house after it's made coz its getting mistapped easily or make some
   mechanism so it does not get mistapped"): locked, it has **no stretch dots and no raise arrow** either, so a finger
@@ -442,6 +452,11 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   ti's needed"): a round number on a wall (`.wl.wn`, `aria-label` "Wall n"), no word. Shown on **all walls of the
   building while a sheet is open** (Roof edge, a pad, Door, Stands on: `RP.ui.sheetOpen()`, redrawn by
   `RP.ui.onStack`), on **the two walls a picked thing's distances are measured from** (`PL.wallDists`), in Edit corners
-  and Redraw outline as before, and **not** on a building that is merely picked (open point 280).
+  and Redraw outline as before, and **not** on a building that is merely picked (open point 280). 6.14.2: drawn after
+  the handles and never under one (moved along the wall, or left out; open point 291, `wallNumbers` in `edit.js`).
 - **Names inside a title or a sentence** (6.14.1): `PL.low(label)` keeps "AC" and the L of litres in capitals
-  ("Length of the AC", "the tank 1000 L").
+  ("Length of the AC", "the tank 1,000 L"; 6.14.2: the litres written with the comma).
+- **Stands on** (6.14.2, open point 276): a wall where another's building stands against the walls below all along has
+  only The wall (`PL.chajjaBlocked`), with the reason in the Roof edge sheet. **Draw** (290): an outline drawn on a
+  roof that would stand past a wall or in another's place says so in red before Use this shape (`misfitOf` in
+  `draw.js`).
