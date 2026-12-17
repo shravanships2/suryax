@@ -2,6 +2,10 @@
 # The page is opened inside the app; "demo=1" loads the sample site (our house, neighbours, a tree).
 02-start index.html 2
 03-site index.html?demo=1 3
+03b-sample-site index.html?demo=1&example=showcase 4
+03c-things index.html?demo=1&example=things 4
+03d-school index.html?demo=1&example=most 8
+03e-under index.html?demo=1&example=free&tab=solar&sel=t%3A1&view=near 4
 04-mumty index.html?demo=1&sel=b%3Amumty&view=near 3
 05-shape index.html?demo=1&sel=b%3Ahouse&shape=1 3
 06-add index.html?demo=1&sheet=add 3
@@ -25,8 +29,8 @@
 22c-purlin index.html?demo=1&sheet=part-purlin 3
 22d-set index.html?demo=1&sheet=sx-set-2x4 3
 23-sets index.html?demo=1&tab=solar&sheet=sets 3
-24-joined index.html?demo=1&example=joined&tab=solar&sel=t:1 3
-25-around index.html?demo=1&example=around&tab=build 3
+24-sixkw index.html?demo=1&example=sixkw&tab=solar&sel=t:1 3
+25-colony index.html?demo=1&example=colony&tab=build 4
 26-guide index.html?demo=1&sheet=guide-tight 3
 27-doc index.html?demo=1&kw=6&sheet=doc 8
 28-settings index.html?demo=1&sheet=settings 3

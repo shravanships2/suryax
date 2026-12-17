@@ -268,7 +268,7 @@
           RP.backup.can() ? h('button', { class: 'kv', data: { part: 'backup' }, onclick: () => { if (api) api.close(); RP.backup.sheet(); } }, h('span', { class: 'k' }, 'Backup folder', h('small', { text: 'Copies of plans, design PDFs and videos in ' + RP.backup.path() + '. They stay when the app is removed.' })), h('span', { class: 'vv', text: RP.backup.rowText() })) : null,
           row('Show feet with mm', 'On cards and the number pad, or the pad only', S.feet === 'pad' ? 'Pad only' : 'Cards and pad', () => { S.feet = S.feet === 'pad' ? 'cards' : 'pad'; A.saveSettings(); reopen(); A.redraw(); }),
           lenRow('eyeH', 'Eye height', 'Used when measuring with the phone', 1000, 2200),
-          row('3D quality', 'Fast suits older phones', ({ auto: 'Normal', sharp: 'Sharp', fast: 'Fast' })[S.quality] || 'Normal', () => pick({ title: '3D quality', options: [['auto', 'Normal'], ['sharp', 'Sharp'], ['fast', 'Fast']].map(([v, l]) => ({ label: l, value: v, on: S.quality === v })), onPick: (v) => { S.quality = v; A.saveSettings(); SC.quality(v); reopen(); } })),
+          row('3D quality', 'Fast suits older phones', ({ auto: 'Normal', sharp: 'Sharp', fast: 'Fast' })[S.quality] || 'Normal', () => pick({ title: '3D quality', options: [['auto', 'Normal'], ['sharp', 'Sharp'], ['fast', 'Fast']].map(([v, l]) => ({ label: l, value: v, on: S.quality === v })), onPick: (v) => { S.quality = v; A.saveSettings(); SC.quality(v); if (A.state.res) A.rebuild(); reopen(); } })),
           // 6.3.2: moved here from Home's menu
           h('button', { class: 'kv', data: { part: 'selftest' }, onclick: () => { location.href = 'selftest.html'; } }, h('span', { class: 'k' }, 'Check this phone', h('small', { text: 'The 3D view, the camera and the compass, for a report' })), h('span', { class: 'vv', html: icon('chev', 18) }))),
       ],
@@ -432,8 +432,10 @@
       ];
     } });
   };
-  /* 6.3.2: the sample site opens without being saved */
-  H.sample = function () { A.openTemp(PL.samplePlan(A.S), { kind: 'sample', title: 'Divesh Gupta' }); };
+  /* 6.3.2: the sample site opens without being saved. 6.15.0 (Bharat, 17 Dec: "and the sample house too"): it is the
+     plan that shows what the app does (RP.examples, showcase); the first plan of the guide stays the plain one */
+  H.sample = function () { const p = RP.examples.build('showcase', A.S); A.openTemp(p, { kind: 'sample', title: p.site.customer }); };
+  H.firstPlan = function () { A.openTemp(PL.samplePlan(A.S), { kind: 'sample', title: 'Divesh Gupta' }); };
   H.importPlan = function () {
     const inp = h('input', { type: 'file', accept: '.json,application/json' });
     inp.onchange = async () => {

@@ -191,3 +191,19 @@ pictures are the true sections again (`kitSteel` of 6.14.1), in the colours of t
 The design checks name a thing that stands past a wall ("The AC stands 425 mm past wall 2 of the house. Move it
 inside."). The pages are otherwise those of 6.14.0: the rework of the document (a customer design and a site sheet) is
 6.16.1 (`docs/build-notes.md`).
+
+### 6.15.0: the pictures with their light gathered
+
+`SC.shot` (`scene.js`) draws a picture of the document over many frames where the phone can draw into half floats
+(`canGather`: WebGL 2 with `EXT_color_buffer_float` or `EXT_color_buffer_half_float`): each frame the sun from another
+point of its disc (0.27° of radius), the sky's light from another point of the sky as a light with shadows of its own (512
+map; the hemisphere keeps 40%), the picture moved by a part of a pixel; the frames added in a half float picture
+(`quads`: an adding pass and a showing pass with the tone mapping) and averaged. The points follow Roberts' R sequence
+(`rq`), so any count of frames covers them evenly and the same picture comes out every time. The shadow boxes are fitted
+to what the picture shows (`seen`: a grid over the site, from the ground to the top of the highest thing, the points
+inside the picture, their box at seven heights) and deep enough for all that can shade them (`fitLight`); the sun's map is
+2,048 while it draws. **Frames**: 20 (Normal), 32 (Sharp), 1 (Fast); a slow phone draws fewer: the second frame is timed
+(one pixel read back) and the frames kept to about 1.2 s a picture, at least 4 (open point 330). With many frames the
+picture is drawn at its own size (the jitter smooths the edges); with one frame at twice the size and made smaller, as
+before. `SC.gathered` (ms) and `SC.gatheredN` (frames) say what the last picture took. `root.SURYAX_GATHER` (a number)
+stands for all: the finger tests draw one frame except where they check this.

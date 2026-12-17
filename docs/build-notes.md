@@ -47,35 +47,13 @@ plan, S)`, put in words in `guide.js` (`words`): a new sample adds the three and
 A picture of a guide is drawn by `pen()` in `guide.js`. The samples S9 to S12 and the guides H7 to H10 come with the
 versions that bring what they show (S10 and S11 with 6.16.0, S12 with 6.15.2 and 6.17.0, H7 with 6.17.0).
 
-## 3. 6.15.0 The architect's look, the plant real
+## 3. 6.15.0 The architect's look, the plant real (built, build 138)
 
-**Scope.** Look A (sixth paper, 6): ours in colour and as made, the rest white with edge lines, a studio floor
-that fades into a pale sky, the worker in colour, no windows on neighbours, shadows that touch.
-
-**Added on 17 Dec, 21:07** (his word: "you haven't changes the how to use list easy medium hard ... so that they shows
-the capabilities of app ... and the sample house too ... plan it somewhere and now build the next version"): **the
-worked examples reworked** so each level shows what the app can do (the easy ones a real roof each, new examples for
-what the app learnt since 6.9), and **a sample site that shows its range** (open points 326, 327).
-
-**Code** (`scene.js`; the trials are `docs/prototypes/look-accuracy/look3-page.js` with the flags `modules`,
-`nowin`, `massing`, `edges`, `air`, `light`, `bounce`, `lift`, and `docs/prototypes/flow-pdf/specs-look.json`, the
-shots `a-above`, `a-eye-sky` and `a-parts` of board 4)
-
-| Function | Change |
-|---|---|
-| `lookMats`, `blockGroup`, `details` | A building that is not ours and what stands on it: one white material, plain. `windows` and the plaster only for ours |
-| `edges` | Edge lines on every building |
-| `makeSky`, `skyTo` | The floor one pale tone that fades into the sky; no horizon line |
-| `tableGroup`, `kitSteel` | Base plate with four anchor heads, the block, the bolts; the sections of 6.14.1 |
-| `panelTex`, `lookMats` | The module: frame, cells with their true gaps, the junction box under it. A neighbour's panels grey |
-| `fitShadow` | The shadow box fitted to the picture |
-| `SC.shot` | For pictures only: the light gathered over 32 to 64 frames |
-| `SC.quality` | A plain form of the steel (6.14's) for a slow phone |
-
-**Tests.** The document's pictures the same twice (exists). A neighbour's material is the white one, ours is not.
-The emulator logs its frame time before and after.
-
-**Done when.** Board 4 of the sixth paper is what the phone shows, and turning the view on his phone is smooth.
+Built on his word of 17 Dec, 21:07, with the worked examples and the sample site he asked for then: `versions-2.md`, row
+6.15.0. **To take along**: the base plate and anchors were already drawn (6.14.1) and needed nothing; the gather is 20 frames
+with a time limit of about 1.2 s a picture, not 32 to 64 (open point 330); the shadow box is fitted to the picture only for
+pictures; the layout's guard (open point 331) helps every plan of two tables or more, so 6.16.0's accuracy checks should
+run on a plan of 25 kW too.
 
 ## 4. 6.15.1 The quiet guide
 

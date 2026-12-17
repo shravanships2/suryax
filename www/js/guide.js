@@ -16,55 +16,102 @@
   const SAMPLES = RP.examples.SAMPLES;
   GD.SAMPLES = SAMPLES;
   const EXAMPLES = [
+    /* 6.15.0 (Bharat, 17 Dec, 21:07: the worked examples "so that they shows the capabilities of app"): each a real
+       kind of roof; its sheet says what the app does there (does), then the taps (steps). The numbers in the words
+       are checked by the engine tests and the finger tests. */
+    /* ---------- easy ---------- */
     {
-      id: 'simple', title: 'A simple roof, 3 kW', about: 'A rectangle with a mumty and a tank: the usual house, a plan in five minutes.',
+      id: 'house', title: 'A usual house: 3 kW in five minutes', about: 'The whole site in 3D from the sketch; the app finds the sunniest place and makes the design PDF.',
+      does: [
+        'Builds the site in 3D from the sketch: the house, the mumty, the tank, the water heater, the AC units, the neighbours and the neem across the road.',
+        'Finds the place where the panels get the most sun. Here that is the front left of the roof: in the middle, the taller neighbour to the east would shade 3 panels on winter mornings.',
+        'Works out the shade of the whole year and the units a year*, and makes the design PDF on the phone.',
+      ],
       steps: [
         'On the roof, measure the four walls inside the parapet (wall to wall, the parapet not counted), the parapet height, and the mumty: its length, width, height and how far it is from two walls.',
-        '**New plan**: enter the roof inside the parapet, 7,600 × 12,200, the floors, and the side the front faces. Tap **Start**.',
+        '**New plan**: enter the roof inside the parapet, 9,000 × 12,000, **G+1**, and the side the front faces. Tap **Start**.',
         '**Build**, tap the house, **Parapet**: 900.',
-        '**Add**, **Mumty**: enter 3,000 × 2,700 × 2,400. Hold it and drag it to its corner, then enter **From wall 3** and **From wall 4**.',
-        'Look at the mumty, **Add**, **Tank**: it is placed on the mumty.',
-        '**Solar**, **3 kW**. The app places the table where the sun is best. **Fit check** lists every table that fits.',
-        'Tap the table. **Blocks to wall** sets exact distances. **Columns and civil blocks** gives every civil block from two walls. **Column height** changes the columns of this table only (standard: 1,800 and 2,400).',
+        '**Add**, **Mumty**: 3,000 × 2,700 × 2,400. Hold it and drag it to its corner, then enter **From wall 3** and **From wall 4**. Look at it, **Add**, **Tank**: it goes on the mumty.',
+        '**Add**, **Water heater**, **AC** and **Dish**, each where it stands.',
+        '**Add**, **Around**, **Neighbour**: one on each side, by their floors: the east one is G+2, a floor taller than ours. **Tree**: the neem across the road, its height and crown, its distance and direction.',
+        '**Solar**, **3 kW**: 6 panels of 580 W on a 6-panel table, at the front left of the roof. **Sun**, 21 December: no panel in shade.',
         '**Share**, **Design PDF**: check the pages, then **Share PDF**.',
       ],
     },
     {
-      id: 'sixone', title: '6 kW on one 10-panel table', about: 'With panels of 600 W and up, 6 kW is 10 panels: one 10-panel table (2 × 5) carries them all, with no place empty.',
-      steps: [
-        '**Solar**, **Panel**: Waaree G12R, **620 W**. Then **6 kW**: 6,000 ÷ 620 is 10 panels.',
-        'The 10-panel table has exactly 10 places for panels 1,134 wide, so the app puts all 10 on it: 3 frames, no place empty, less steel than two 6-panel tables.',
-        'Below 600 W the same 6 kW is 11 panels: then the app joins two 6-panel sets into a 12-panel table (the next example).',
-        'Tap the table: **Structure set** shows the sets this panel can use. **Panels** shows the 10 places, all full.',
-        '**Sun**: the water heater and the mumty stand behind the table, so they shade nothing.',
-        '**Share**, **Design PDF**: page 1 reads 6.2 kWp, 10 panels of 620 W.',
+      id: 'sixkw', title: '6 kW: the app picks the table', about: 'With 580 W panels two 6-panel sets are joined into one table; with 620 W one 10-panel table carries all ten.',
+      does: [
+        'Counts the panels for the size and the panel: 11 of 580 W, or 10 of 620 W.',
+        'Picks the structure set: two 6-panel sets joined by their purlins into a 12-panel table, or one 10-panel table with no place empty.',
+        'Puts the empty place where App settings say, and lets you move it.',
+        'Lists the other ways the sets can stand (Sets), and the parts of each table.',
       ],
-    },
-    {
-      id: 'joined', title: '6 kW: a 12-panel table', about: 'Bigger systems are made from sets. Two 6-panel sets are joined by their purlins into one 12-panel table.',
       steps: [
         '**Solar**, **6 kW** with the **580 W** panel: 11 panels. The app joins two 6-panel sets into one 12-panel table: the purlins are joined as the structure type says (lapped 150 mm over a frame and bolted, for ASK).',
         'The table has 12 places for the 11 panels. The empty place is in the middle of the front row. App settings (on Home), Placing the panels, **Empty places on a set**, changes this.',
-        'With a 600 W or bigger panel, 6 kW is 10 panels: the app puts them on one 10-panel table, with no place empty.',
-        '**Sets** lists the other ways, such as two separate 6-panel tables where the roof has room in two places.',
-        'Tap the table, **Panels**: tap a panel to take it off, tap **+** on an empty place to put a panel there. Off one place and on another moves the empty place, also from one table to another.',
-        '**Columns and civil blocks** shows all eight columns. The two sets stand 1,300 apart at the joint.',
-        'Hold the table to move it. If the joined table does not fit, the app uses separate tables and says so.',
+        'Tap the table, **Panels**: tap a panel to take it off, tap **+** on an empty place to put a panel there.',
+        '**Panel**: Waaree G12R, **620 W**. Now 6,000 ÷ 620 is 10 panels: the app puts them on one 10-panel table (2 × 5), 3 frames, no place empty, less steel than two sets.',
+        '**Sets** lists the other ways, such as two separate tables where the roof has room in two places.',
+        '**Columns and civil blocks** gives every civil block from two walls. **Parts list** gives the steel, the plates and the bolts.',
       ],
     },
     {
-      id: 'shape', title: 'A roof that is not a rectangle', about: 'An L shape, drawn wall by wall. No angle is ever asked.',
+      id: 'free', title: 'Keep the roof usable', about: 'The clothes lines kept free, the pots in their place, the table raised so the family walks under it.',
+      does: [
+        'Keeps an area free that the family uses: no table and no column is put on it, by the app or by hand.',
+        'Raises one table: its columns 2,400 and 3,000 in place of 1,800 and 2,400, so a person walks under it.',
+        'Shows the worker under the table in 3D, at his true height, 1,727 mm.',
+        'Counts the longer columns in the steel and the parts list.',
+      ],
       steps: [
-        'Walk round the roof from the front left corner and note each wall in order: its direction and its length.',
+        'Ask the family what they use the roof for and where: here the clothes lines at the front and the pots along the west wall.',
+        '**Add**, **Keep free**: 8,000 × 3,600 along the front wall. **Add**, **Pots**: 400 × 5,600 along wall 4.',
+        '**Solar**, **3 kW**: the app places the 6-panel table behind the free area. Drag it onto the free area: it turns red and says it is on the keep free area.',
+        'Tap the table, **Column height**: **+600**. The columns become 2,400 and 3,000: the card says **This table: +600 mm**.',
+        'Turn the view to eye height under the table: the worker stands under it with room over his head.',
+        '**Share**, **Design PDF**: the structure page draws this table with its own columns.',
+      ],
+    },
+    /* ---------- medium ---------- */
+    {
+      id: 'lshape', title: 'An L roof with a slanted wall', about: 'Drawn wall by wall; one diagonal fixes the slant. No angle is ever asked.',
+      does: [
+        'Takes any outline wall by wall, with no angle to measure: one diagonal fixes a slanted wall.',
+        'Closes the outline itself and calculates the last wall, to check with the tape.',
+        'Finds the arm of the L where the panels get the most sun, and measures every column from two walls it faces.',
+      ],
+      steps: [
+        'Walk round the roof from the front left corner and note each wall in order: its direction and its length. Note one diagonal across the slanted corner.',
         '**New plan**, **Start with a custom outline**.',
-        'Pick the direction of wall 1, enter its length, then the next wall, and so on: right 9,000, up 6,000, left 4,000, up 5,000, left 5,000.',
-        '**Close**: the app calculates the last wall (11,000). Check that number with the tape.',
-        'For a slanted wall tap **Slanted**, tap roughly where it ends and enter its length. The app then asks for one diagonal to fix the corners.',
-        '**Use this shape**. Any room, mumty or neighbour can be drawn the same way from its card, **Draw**.',
+        'Pick the direction of wall 1, enter its length, then the next wall: right 10,000, up 6,000, left 4,500, up 5,000, left 4,000.',
+        'The slanted wall: tap **Slanted**, tap roughly where it ends and enter its length, 2,121. The app asks for one diagonal to fix the corners.',
+        '**Close**: the app calculates the last wall (9,500). Check that number with the tape. **Use this shape**.',
+        '**Solar**, **5 kW**: 9 panels on a 10-panel table on the wide front arm. **Columns and civil blocks** measures each from two walls, never a minus.',
+      ],
+    },
+    {
+      id: 'things', title: 'A roof full of things', about: 'A railing, a screen wall, a tin shed, a tank on a stand, a duct with its shade, AC units, a dish, pots.',
+      does: [
+        'Models each thing as it is made: a sloped tin shed on posts, a tank on a stand, the duct with its tattar and a tin shade over it, a railing on the front wall.',
+        'Works out the shade of each: the bars of a railing stop only a part of the sun, a polycarbonate sheet lets light through, a bamboo shade does not.',
+        'Keeps every column and civil block off them, with the clearance App settings keep round a tank.',
+      ],
+      steps: [
+        '**Build**, tap the house, **Roof edge**, **Edit walls**: wall 1 **Railing** (1,000 on a base of 150). Under **Sections of another height**, **Add a section**: wall 2, 3,500 long, 1,800 high, where the screen wall stands.',
+        '**Add**, **Tin shed**: 4,000 × 3,000, 2,400 high. Its card: **On posts**, **Tin**, **Slope** 10°, the low side to the front.',
+        '**Add**, **Tank on a stand**: its **Lift** is the stand, 1,200. **Add**, **Duct (tattar)**: 1,200 × 1,200, its wall 300 high; its card, **Sheet**: a tin shade 1,000 over it.',
+        '**Add** the AC units, the dish and the pots where they stand.',
+        '**Solar**, **4 kW**: the app finds room for an 8-panel table (7 panels) clear of all of them. Drag it over the shed: it turns red and says why.',
+        '**Sun**: move the time on 21 December and watch the shadow of each one; **Annual shade analysis** lists what shades the panels and when.',
       ],
     },
     {
       id: 'tight', title: 'A tight roof: what fits', about: 'A narrow roof with two mumties, a duct and AC units. Fit check gives the answer before a size is promised.',
+      does: [
+        'Answers before a size is promised: Fit check lists every table, the one reason one does not fit and the mm it misses by.',
+        'Tries the other facings for you, and never hides glass past the house: an overhang is shown in mm.',
+        'Gives every civil block from two walls, so the marking on a tight roof is exact.',
+      ],
       steps: [
         'Sketch the roof as the team does today: every wall, each mumty with its height, the duct, the AC units, and the parapet.',
         '**New plan**: 4,380 × 12,810. Here the front faces north, so the panels will face the far end.',
@@ -74,31 +121,48 @@
         'If nothing fits facing south, try the other **Facing** chips. An overhang past the house is always shown in mm, never hidden.',
       ],
     },
+    /* ---------- tough and big ---------- */
     {
-      id: 'over', title: 'Over the mumty: longer columns', about: 'The only room for the table is over the stair room. The table says how much longer its columns must be.',
+      id: 'colony', title: 'A crowded colony: shade from every side', about: 'Neighbours of three heights, a hoarding, three kinds of trees, an overhead tank, a mobile tower, a pole.',
+      does: [
+        'Takes everything round the house: neighbours by their floors or a typed height, one with its own panels and a hoarding, a neem, an ashoka and a palm, the colony\'s overhead tank, a mobile tower, a pole.',
+        'Finds the one place on the roof that all of them leave in the sun on 21 December.',
+        'Annual shade analysis then names what still reaches the panels in the year: here only the mobile tower, on spring and autumn mornings, and the thin line of the lightning arrester.',
+      ],
       steps: [
-        'The roof is 6,000 × 9,000 and the mumty (3,200 × 2,100, 2,400 high) stands in its middle. In front of it and behind it there is not enough depth for a set; beside it not enough width.',
-        'Put the 6-panel table over the mumty: its front columns stand in front of the mumty, its back columns behind it. The columns never stand on the mumty.',
-        'At the standard height the table is red: **The mumty is in the way**, with the height of the steel there.',
-        'Tap the table: **Increase column height by 750 mm**. The app works out the least that clears the mumty by 150. Here the columns become 2,550 and 3,150.',
-        'The card says **This table: +750 mm**. Other tables keep the standard columns; page 8 of the PDF draws this table to scale with its columns.',
-        'Taller columns take more wind: tell the customer, and check the steel with the supplier before ordering.',
+        'For every taller thing round the roof note three numbers: its height (or its floors), its distance from our house and its direction. How to use, **Measuring around the house**, shows where to stand and how.',
+        '**New plan**: 9,000 × 12,000, **G+2**. **Add**, **Around**, **Neighbour**: west G+3 with its mumty, east G+2, behind G+4.',
+        'On the east neighbour: **Add**, **Solar**, **Existing panels** (shade only), and **Around**, **Hoarding** on its roof.',
+        '**Tree**: the neem (wide), the ashoka (tall and narrow), the palm, each with its height, crown, distance and direction. **Overhead tank**, **Mobile tower**, **Pole** the same way.',
+        '**Solar**, **5 kW**: 9 panels on a 10-panel table, at the front right of the roof.',
+        '**Sun**, **Annual shade analysis**: every day of the year, every 10 minutes. Each object that shades is listed with its days, its hours and the panels it reaches.',
       ],
     },
     {
-      id: 'around', title: 'Neighbours, a tree and a mobile tower', about: 'What stands around the roof decides the shade. Heights matter more than anything else.',
+      id: 'most', title: '25 kW on a school roof', about: 'Five tables of three sizes on a big roof, none in the shade of another, and the parts to order.',
+      does: [
+        'Lays out 44 panels as five tables of three sizes (three 10-panel, one 8-panel, one 6-panel) round the stair rooms, the ducts and the AC units.',
+        'Keeps each table out of the shade of the others on 21 December, and out of the shade of all else.',
+        'Lists the order for all five: 101 steel parts, about 690 kg, 28 base plates, 112 anchors, 454 bolts, 28 civil blocks.',
+        '**Maximum** fills the same roof with as many tables as fit, none shading another.',
+      ],
       steps: [
-        'For every taller thing around the roof note three numbers: its height (or its floors), its distance from our house and its direction. How to use, **Measuring around the house**, shows where to stand and how.',
-        '**Add**, **Around**, **Neighbour**: drag it to its side, enter its size and floors. A typed height is better than counted floors.',
-        '**Tree**: enter its height and crown width. **Shape**: round, tall and narrow, wide, or palm. **Trunk**: where the leaves begin. **Leaves**: dense or thin. **Distance from our house** and **Direction from our house** put it in its place.',
-        '**Mobile tower**: height, base width, and the type. A lattice casts a thin net of shadow. A single pole casts a full narrow one.',
-        '**Sun**: move the time on 21 December and watch the shadows cross the roof. **Annual shade analysis** shows every day of the year: here the tower shades the panels around noon in spring and autumn, not in December.',
-        '**Solar**: the app keeps the panels out of the winter shade where the roof allows.',
-        'The design PDF lists every object with its height above our roof and its gap.',
+        '**New plan**: 16,000 × 22,000, **Parapet** 1,000, thickness 230.',
+        '**Add** the two stair rooms at the back with their tanks, the two ducts and the AC units of the office on the east wall.',
+        '**Solar**, **25 kW**: 44 panels of 580 W. The app tries the sets that add up to it and places each table where it gets the most sun without shading the ones already placed.',
+        'Tap a table for its card: its set, its columns, its civil blocks from two walls.',
+        'Tap **Parts list**: every part of every table, with its weight, the bolts and the concrete; **Share PDF** sends it to the supplier.',
+        'Tap **Maximum**: the app fills the roof with as many tables as fit, and the count says how many panels that is.',
       ],
     },
     {
       id: 'big', title: '10 kW on two roofs', about: 'A G+2 house with a floor on its back half: a table on each roof, one system, a neighbour with its own panels.',
+      does: [
+        'One system on two roofs: a table on each, each with its own set, columns and card.',
+        'Moves a panel from one table to an empty place of the other.',
+        'Finds when the taller neighbour with its own panels shades ours, day by day through the year.',
+        'Lists the steel, the plates, the anchors and the concrete of both tables for the order.',
+      ],
       steps: [
         'Build the house (10,000 × 16,000, G+2), then **Add**, **Part floor** on the back half (5,500 deep): its roof is one floor higher. Put the mumty and its tank on that roof.',
         '**Solar**, **10 kW** with the 580 W panel: 18 panels. On a roof in two levels the app needs two tables.',
@@ -109,23 +173,11 @@
         'The lightning arrester stands on a **pillar** of its own between the tables: its card, **Mounting**, **On a pillar**, height 2 m.',
       ],
     },
-    {
-      id: 'wiring', title: 'The full electrical layout', tab: 'elec', about: 'The inverter inside on G+1, the DC cable down the duct, the AC cable to the meter board by the gate, three earthing pits.',
-      steps: [
-        'The plan\'s menu, **This plan**, **Electrical layout**: On. The **Electrical** tab opens.',
-        '**Inverter**: Inside face, then tap the back wall at G+1. It hangs 1,500 above the floor, its DCDB and ACDB beside it. **Meter board**: the front wall outside, beside the gate. **Earthing pits**: tap the ground.',
-        '**DC cable**: tap the duct on the roof, then **Finish at the DCDB**. The app takes it across the roof, down the duct, along the ceiling of G+1 and down the inside of the back wall.',
-        '**AC cable**: tap the inside of the side wall near the front, **Through the wall**, then **Finish at the meter board**: along the inside, through the wall, round the corner and down to the board. It keeps clear of the gate.',
-        'Earthing and the LA\'s down conductor: one tap on the outside of a wall, then the pit. The app goes over the parapet and down.',
-        '**Inside view** opens G+1 from above: the inverter on its wall, the cables in the room. **Wall view** draws the back wall to scale with every height and distance.',
-        'Tap a cable: it turns bold and the others go faint. **Show the route** frames it. Its words say every turn and every length; the cable to order follows App settings, Electrical layout.',
-        '**Share**, **Design PDF**: the page **Electrical layout**, and page 2 takes the inverter location and the cable lengths.',
-      ],
-    },
   ];
   GD.EXAMPLES = EXAMPLES;
   GD.LEVELS = RP.examples.LEVELS;
-  GD.plan = (id) => (EXAMPLES.some((x) => x.id === id) ? RP.examples.build(id, A.S) : null);
+  // any plan of engine/examples.js: the worked examples, and those of 6.9 that the links and the tests still open
+  GD.plan = (id) => RP.examples.build(id, A.S);
 
   const FLOW = [
     '**Measure and sketch** on paper as now: walls, parapet, everything on the roof, everything taller around it.',
@@ -267,6 +319,9 @@
     const H = p.blocks[0], bb = RP.geo.bbox(H.pts), tall = Math.max(0.62, Math.min(1.35, (bb[3] - bb[1] + 4000) / (bb[2] - bb[0] + 4000)));
     try { fig = RP.doc.sketch(p, 760, Math.round(760 * tall)).toDataURL('image/png'); } catch (err) { console.log('ROOFAPP error guide sketch ' + (err && err.stack)); }
     sheet({ title: e.title, sub: e.about, tall: true, content: (api) => [
+      // 6.15.0: what the app does on this roof, before the taps
+      e.does ? h('div', { class: 'lbl', text: 'What the app does here' }) : null,
+      e.does ? h('ul', { class: 'gd-steps gd-does' }, e.does.map((s) => h('li', { html: bold(s) }))) : null,
       h('div', { class: 'lbl', text: 'The sketch from the site' }),
       fig ? h('img', { class: 'gd-fig', src: fig, alt: 'Sketch of the roof with its measurements' }) : null,
       h('div', { class: 'lbl', text: 'In the app' }),
@@ -469,7 +524,7 @@
       parts: [
         ['First, on the roof', ['**Sketch and measure** on paper, in the order of the guide Measure once: the walls inside the parapet, the roof edge, each thing on the roof with two distances, the heights, what stands around.', '**The facing**: stand in the middle of the roof, the phone flat, away from steel: the way wall 1, the front, looks out.']],
         ['Then, in the app', ['**New plan**: Select lead (today\'s visits come first). The roof inside the parapet, the floors, the facing. **Start**.', '**Build**: tap the house, **Roof edge**: the parapet on each wall. **Add**, **Mumty**: its size, then **From wall** twice. On it, the tank. Then the duct, the AC units, anything that stands up.', '**Add**, **Around**: each neighbour by its side and its floors (a measured height is better), trees, a tower, with their distance and direction.', '**Solar**: the system size. The app places the tables where the sun is best, and says why when they do not fit (the guide When it does not fit).', '**Sun**: 21 December and the annual shade analysis (the guide Reading the shade result).', '**Share**, **Design PDF**: check every page, then **Share PDF** on WhatsApp.']],
-      ], acts: [['Open the sample site', () => RP.share.sample()]] },
+      ], acts: [['Open this plan', () => RP.share.firstPlan()]] },
     { id: 'order', title: 'Measure once: the order of the tape', about: 'One walk round the roof, in this order, and nothing is measured twice.', fig: figOrder, alt: 'A roof from above with the order of measuring, 1 to 5',
       parts: [
         ['In this order', ['**Walls, inside the parapet**: from the front left corner, each wall in turn, from the face of the parapet to the face of the next (the parapet is not counted). A roof that is not a rectangle: each wall, and one diagonal when Draw asks for it.', '**Roof edge**: on each wall, the parapet\'s height and thickness, a railing, a stretch of another height (a section), and whether it stands on the wall or on the chajja\'s edge.', '**What stands on the roof**: each thing\'s size first, then its distance from two walls (**From wall** twice, to the walls its card names): the mumty and its door, the tank, the duct, the AC units, a shed, a water heater.', '**Heights**: the mumty, the tank, a shed, a section of the parapet: a tape where you can reach, else the phone (the guide Heights without a ladder).', '**Around**: neighbours (their floors; a measured height is better), trees, poles, a tower: the distance from our wall and the direction from the middle of the roof (Measuring around the house).']],

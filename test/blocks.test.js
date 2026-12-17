@@ -1291,11 +1291,11 @@ test('6.9: the Electrical layout: a duct, the cable to order by App settings, th
   assert.equal(EL.onFace(res.elec, res.W, res.W.house, 0, 'in').parts.length, 0);
 });
 
-test('6.9: nine worked examples in three levels, every one a whole plan', async () => {
+test('6.9: nine worked examples in three levels, every one a whole plan (6.15.0: the nine of How to use, and those of 6.9)', async () => {
   const EX = RP.examples;
   assert.deepEqual(EX.LEVELS.map((L) => L[0]), ['easy', 'medium', 'tough']);
-  assert.deepEqual(EX.ids(), ['simple', 'sixone', 'joined', 'shape', 'tight', 'over', 'around', 'big', 'wiring']);
-  for (const id of EX.ids()) {
+  assert.deepEqual(EX.ids(), ['house', 'sixkw', 'free', 'lshape', 'things', 'tight', 'colony', 'most', 'big']);
+  for (const id of EX.ids().concat(['simple', 'sixone', 'joined', 'shape', 'over', 'around', 'wiring'])) {
     const p = EX.build(id, SK);
     assert.equal(p.id, 'example-' + id);
     if (p.solar.mode === 'auto') assert.ok(await RP.layout.place(p, SK, {}), id + ': the layout places the panels');

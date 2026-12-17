@@ -376,3 +376,22 @@ chosen, else App settings' make for the kWp, `EQ.pick` with DC to AC up to 1.25)
   the app laid it out when its settings are the same, else lays out a copy.
 - **Tests**: `test/samples143.test.js` (11): a mumty on the chajja edge; the eight samples open and fit; each sample's
   facts say what its card says; the 4-panel table in a mix.
+
+## 6.15.0: the worked examples, the sample site, a table that never shades another
+
+- **`layout.js`**: `guard(W, S, placed)`, the points of the glass of our tables already placed (each panel's corners and
+  middle), the sun at 9 am to 3 pm on 21 December (`SH.sunAt`, the hours with the sun over 3°), how far a shadow can
+  reach; `shadeOn(gd, ps)`, how many of those points the panels `ps` of a new table would shade at one of the hours (a
+  ray from the point to the sun meets the new table's glass, its rectangle in its own plane; too far by the longest shadow
+  of its top over their lowest glass: none). `search` takes 0.6 a panel (five points) off a place's score for what it
+  would shade, as it does for a panel of its own in shade. Found on the school roof: the second table stood 30 mm in
+  front of the first and kept five of its panels in shade from 9 am to 3 pm. The existing panels of others are not
+  guarded (S7 shows the shade the new table casts on them). 25 kW there: 2.1 s against 2.0 before (node).
+- **`examples.js`**: the nine of How to use (`house`, `sixkw`, `free`, `lshape`, `things`, `colony`, `most`, and `tight`,
+  `big` of 6.9) and `showcase`, the sample site of Home's menu; `LEVELS` lists the nine. The plans of 6.9 stay (`simple`,
+  `sixone`, `joined`, `shape`, `over`, `around`, `wiring`) for the samples, the links and the tests.
+- **Tests**: `test/examples150.test.js` (7): each new example as the app lays it out (the usual house's place and the 3
+  panels the middle would have in shade; 580 W and 620 W; the free area refused and avoided, the raised columns; the L
+  roof's slanted and last walls; the roof full of things; the colony's year, only the tower and the arrester's line; 25
+  kW in five tables with no shade and its parts list, Maximum the same; the second table where it stood before shading
+  five panels; the sample site). `blocks.test.js`: the 6.9 test lists the new ids and opens the old plans too.

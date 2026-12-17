@@ -392,3 +392,17 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   (about 2 minutes a screen; the 3D drew about half the frames a second of the day before), every screen drawn and no
   fault in the app's messages. The screens of 6.14.3 (39 to 41) were not taken. Run workflow with only: emulator
   takes them again on the latest test build; or raise `timeout-minutes`, or put new screens earlier in `screens.txt`.
+
+### 6.15.0
+- **`gl.finish()` does not wait** in Chrome: timing the GPU needs a pixel read back (`readRenderTargetPixels` of one
+  pixel); a time taken after `render()` is only the time to send the work.
+- **`opts.tint` is a function** in `tableGroup` (it returns a colour or nothing): test what it returned (`tint`), not
+  `opts.tint`, or nothing is drawn that waits on it.
+- **A box made with `obox` turned inside out**: its three directions must be right handed (`cross(A, B)` along `n`), or
+  its faces look inward and vanish.
+- **Rendering into a render target applies no tone mapping and no colour space** (three r153 and later): the gathered
+  frames are linear and the showing pass needs `#include <tonemapping_fragment>` and `<colorspace_fragment>`.
+- **Gathering on the build machine** (software drawing) takes about 0.35 s a frame: the finger tests set
+  `window.SURYAX_GATHER = 1` in every session (`session()`); `build615` sets its own number for its check.
+- **The examples of 6.9 are still built** (`GD.plan` builds any id of `examples.js`): links and tests that open
+  `example=around` or `example=wiring` keep working though the list shows other ones.

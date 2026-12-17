@@ -11,11 +11,21 @@ build with proper handover document that next claude can continue smoothly").
 
 ## Now
 
-Version **6.14.3** (17 Dec 2026), build 137. Repository `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54,
+Version **6.15.0** (17 Dec 2026), build 138. Repository `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54,
 he made the repository **public for a few hours** so that GitHub runs the builds free while his billing is blocked; on
 17 Dec: "we'll make it public for sometime and then private" (`next.md`).
 
-- **6.14.3** (his word of 17 Dec, 17:10: "note these things and then work on the next one"; `docs/build-notes.md`
+- **6.15.0** (his word of 17 Dec, 21:07: "you haven't changes the how to use list easy medium hard ... so that they shows
+  the capabilities of app ... and the sample house too ... now build the next version"; `docs/build-notes.md` section 3;
+  the sixth paper, 6; board 4): **look A**, the neighbours and all round in one white with edge lines, no windows, their
+  panels grey, a pale sky and floor with no horizon line; under our panels their junction boxes and the backs of the
+  cells; **the document's pictures with their light gathered** over up to 20 frames, the shadow box fitted to the picture
+  (about 1.2 s a picture at most on a slow phone); **Fast** draws the steel as plain bars. **Nine new worked examples**,
+  each saying What the app does here (a usual house, 6 kW, Keep the roof usable, an L roof with a slanted wall, a roof full
+  of things, a tight roof, a crowded colony, 25 kW on a school roof, 10 kW on two roofs). **A new sample site** on Home's
+  menu (Sanjay Mittal's G+2 house). **A layout fix**: a new table is never put where it shades a table already placed on
+  21 December. Open points 325 to 334. His test list is at the head of `next.md`.
+- **6.14.3** (build 137) before it (his word of 17 Dec, 17:10: "note these things and then work on the next one"; `docs/build-notes.md`
   section 2a; the seventh paper, section 8): **How to use** with **Guides** (six, each one screen with a picture: the
   first plan, the order of the tape, heights, the facing, reading the shade result, when it does not fit) and
   **Samples: questions the app answers** (S1 to S8, each opened unsaved with a card: the question, the answer worked out
@@ -33,8 +43,8 @@ he made the repository **public for a few hours** so that GitHub runs the builds
   railing on the chajja edge, tables named by panels, Structures one page a type, purlin joints
   (`docs/roof-structure-proposal.md`).
 - **Releases**: the release's title and the APK's name carry the version and the build
-  (`SuryaX-6.14.3-build-137.apk`).
-- **The papers of 11 to 16 Dec** (each proposed; nothing of them is built but 6.14.1, 6.14.2 and 6.14.3; his messages with his own words
+  (`SuryaX-6.15.0-build-138.apk`).
+- **The papers of 11 to 16 Dec** (each proposed; nothing of them is built but 6.14.1 to 6.15.0; his messages with his own words
   are in `decisions-2.md`): `docs/look-accuracy-proposal.md` (11 Dec: the 3D look and the accuracy of measuring and
   shade, as a hard critic), `docs/look-design-proposal.md` (11 Dec, 21:40), `docs/look-real-proposal.md` (12 Dec),
   `docs/best-of-proposal.md` (13 Dec: what Aurora Solar, OpenSolar, ARKA 360 and Reslink say they do, twelve things
@@ -63,21 +73,22 @@ he made the repository **public for a few hours** so that GitHub runs the builds
   makes each link; the setup check is a screenshot of the address; Arka's code is free; his types' sources confirmed
   (296); a mumty over the walls below (274, built); no wall numbers on a house merely picked (280); **his word to build
   6.14.3** (open points 309 to 314).
-- **The versions now**: 6.14.1, 6.14.2 and 6.14.3 built. **6.15.0** the architect's look, the plant real; **6.15.1**
-  the quiet guide; **6.15.2** the design page, automatic, with the domain in App settings; **6.16.0** the Sun tab and
+- **17 Dec, 21:07**: the design page needs nothing built by him (`web/` is the Next.js project; Vercel's free plan is for
+  non-commercial use only, Netlify's free plan allows business sites: open point 325); 315 confirmed; the worked examples
+  and the sample house to show what the app does, planned into 6.15.0 and built; **his word to build 6.15.0**.
+- **The versions now**: 6.14.1 to 6.15.0 built. **6.15.1** the quiet guide; **6.15.2** the design page, automatic, with the domain in App settings; **6.16.0** the Sun tab and
   accuracy; **6.16.1** the design PDF and the approval; **6.17.0** Presentation. Later, on his word: approval on the
   link, the agreement signed in Arka, Hindi, money.
-- **Waiting for Bharat**: his test of 6.14.3 (and of 6.14.2, 6.14.1); **his setup for the design page** (`next.md`:
-  Netlify, the two environment variables, a screenshot of the address, the domain); his word for **6.15.0**; on 6.14.3,
-  open point 315 (the 4-panel table beside another) and 318 (a check of the new table's shade on old panels for every
-  plan); on the sixth paper, its section 10 (open points 241 to 262: the look as board 4 shows it with a pale sky at eye
-  level; the PDF as two documents; where the agreement is signed, and his lawyer or CA on the finger signature; his text
+- **Waiting for Bharat**: his test of 6.15.0 (and of 6.14.3, 6.14.2, 6.14.1); **his setup for the design page** (`next.md`:
+  Netlify or Vercel, the root directory `web` on Vercel, the two environment variables, a screenshot of the address the
+  host gives); his word for **6.15.1**; open point 318 (a check of the new table's shade on old panels for every plan);
+  on the sixth paper, its section 10 (open points 241 to 262: the PDF as two documents; where the agreement is signed, and his lawyer or CA on the finger signature; his text
   for the warranty and What happens next). Also: the sun's path in the video, on or off; his new column distances; the
   generation figures of three of his plants; the repository back to private and GitHub's billing put right; his word
   on the fourth paper (open points 211 to 220); the measurements asked in open points 162 to 176.
 - **Not to start without his word**: anything in the Electrical layout (10 Dec, 19:13: "don't focus on the electrical
   section or wiring section"), the Roof outline editor, the Order (PO), site-cut structures in the Structures form, and
-  every version after 6.14.3: each version of `docs/build-notes.md` starts on his "build the app" ("note these things
+  every version after 6.15.0: each version of `docs/build-notes.md` starts on his "build the app" ("note these things
   for now don't build"; 13 Dec: "propose these things again"; 15 Dec: "don't code just yet"; 16 Dec: "don't code yet").
 
 ## 1. What it is
@@ -155,9 +166,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (136)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 22 minutes, printed only at its end (526 checks)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 build614 build6141 build6142 build6143 rest picture late arka
+node --test test/*.test.js      # engine tests (143)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 20 minutes, printed only at its end (545 checks)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 build614 build6141 build6142 build6143 build615 rest picture late arka
 ```
 
 In Claude's cloud session playwright is installed in `/opt/node-tools/node_modules`: run the finger tests

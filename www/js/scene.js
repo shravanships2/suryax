@@ -11,7 +11,7 @@
   if (!T) return;
   const G = RP.geo;
 
-  let renderer, scene, el, sun, hemi, ground, world, overlay, picGroup = null, zoneGroup = null;
+  let renderer, scene, el, sun, hemi, lift = null, ground, world, overlay, picGroup = null, zoneGroup = null;
   let camera = null;
   // the flat plan (the Top button): a camera with no perspective, looking straight down, so a high
   // thing is drawn where it stands. flatV: { half, lift } while it is on (half: half the height of the
@@ -94,6 +94,23 @@
       g.fillStyle = sh; g.fillRect(f, f, w - 2 * f, h - 2 * f);
     });
   }
+  /* 6.15.0: a panel seen from below. Glass at the back (a bifacial module): the backs of the cells, grey with their
+     rear busbars, and the sky's light through the clear glass between them; a backsheet: plain, in its colour */
+  function panelBackTex(L) {
+    return canvasTex(256, 512, (g, w, h) => {
+      g.fillStyle = FRAME[L.frame] || FRAME.silver; g.fillRect(0, 0, w, h);
+      const f = 6;
+      g.fillStyle = '#B9C4D0'; g.fillRect(f, f, w - 2 * f, h - 2 * f);
+      const cols = 6, rows = L.rows || 24, gap = 2, mid = 5;
+      const cw = (w - 2 * f - (cols + 1) * gap) / cols, ch = (h - 2 * f - (rows + 1) * gap - mid) / rows;
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const x = f + gap + i * (cw + gap), y = f + gap + j * (ch + gap) + (j >= rows / 2 ? mid : 0);
+        g.fillStyle = L.cells === 'hjt' ? '#22262D' : '#2B3038'; g.fillRect(x, y, cw, ch);
+        g.fillStyle = 'rgba(190,198,210,.30)';
+        for (let k = 1; k <= 4; k++) g.fillRect(x + (cw * k) / 5 - 0.5, y, 1, ch);
+      }
+    });
+  }
   /* the glass, the frame and the underside of a panel of this look */
   function lookMats(L) {
     const k = lookKey(L);
@@ -101,7 +118,8 @@
       glass: mat('glass:' + k, () => std('#FFFFFF', { map: panelTex(L), roughness: 0.32, metalness: 0.15 })),
       see: mat('glassSee:' + k, () => std('#FFFFFF', { map: panelTex(L), roughness: 0.32, metalness: 0.15, transparent: true, opacity: 0.28, depthWrite: false })),
       frame: mat('frame:' + L.frame, () => std(FRAME[L.frame] || FRAME.silver, { roughness: L.frame === 'black' ? 0.5 : 0.38, metalness: 0.65, side: T.DoubleSide })),
-      back: mat('back:' + L.rear, () => std(L.rear === 'glass' ? '#39424D' : L.rear === 'black' ? '#1B1D21' : '#EDEDEA', { roughness: L.rear === 'glass' ? 0.4 : 0.8 })),
+      back: L.rear === 'glass' && LOOK.arch ? mat('backCells:' + k, () => std('#FFFFFF', { map: panelBackTex(L), roughness: 0.4 }))
+        : mat('back:' + L.rear, () => std(L.rear === 'glass' ? '#39424D' : L.rear === 'black' ? '#1B1D21' : '#EDEDEA', { roughness: L.rear === 'glass' ? 0.4 : 0.8 })),
     };
   }
   /* the same cells on white, for colouring a panel by its sun */
@@ -150,7 +168,10 @@
     }, true);
   }
   /* ---------- the look (proposal of 10 Dec 2026: drawing only, nothing here is counted) ---------- */
-  const LOOK = { roof: 'tiles', ao: true, windows: true };
+  /* 6.15.0 (look A, decided on 16 Dec): arch, the architect's look: our house and all of ours in colour and as made,
+     every other building and what stands on it in one plain white with its edges drawn; windows on the neighbours
+     no more (Bharat, 12 Dec: no windows on the neighbours) */
+  const LOOK = { roof: 'tiles', ao: true, windows: false, arch: true };
   const rep = (t, metres) => { t.repeat.set(1 / metres, 1 / metres); return t; };
   /* plaster that is not one flat colour: soft patches a metre or so across and a fine grain; 4 m to a picture,
      drawn across its own edges so it repeats without a seam */
@@ -783,7 +804,51 @@
       if (ds) { const sh = RP.plan.sheetOf(ds); sheetRoof(ds, sh, add, m, w.poly.map((q) => [q[0], q[1], sh.z(q)]), w.base + (w.h || 0)); }
     }
     contact(w, W, add);
+    finish(w, grp, ours, m);
     return grp;
+  }
+  /* 6.15.0, look A (the sixth paper, 6; board 4): a building that is not ours, and all that stands on it or round the
+     house (a tower, a pole, a hoarding, an overhead tank), in one plain white as in an architect's model, its dark
+     parts (a tank, a door, a gate) a light grey; a tree keeps its green. Every block's edges then become one set of
+     lines: dark on ours, grey on the rest. Drawing only: the engine and the shade do not see any of it. */
+  const ARCH = { white: '#EEF0F1', grey: '#C9CCD0', edge: '#2E3338', nEdge: '#8A9097', module: '#A7ADB4' };
+  const CURVED = new Set(['CylinderGeometry', 'TorusGeometry', 'SphereGeometry', 'LatheGeometry', 'IcosahedronGeometry', 'TubeGeometry', 'PlaneGeometry', 'ShapeGeometry']);
+  const archWhite = () => mat('archWhite', () => std(ARCH.white, { roughness: 0.9 }));
+  const archGrey = () => mat('archGrey', () => std(ARCH.grey, { roughness: 0.6 }));
+  const lumOf = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  SC.ARCH = ARCH;
+  function finish(w, grp, ours, m) {
+    if (!LOOK.arch) return;
+    if (!ours && w.shape !== 'tree') {
+      const white = archWhite(), grey = archGrey();
+      const pick = (mt) => (!mt || !mt.color || mt.visible === false || (mt.transparent && mt.opacity < 0.95) ? mt : lumOf(mt.color) < 0.12 ? grey : white);
+      grp.traverse((x) => { if (x.isMesh && !x.userData.look && x.material) x.material = Array.isArray(x.material) ? x.material.map(pick) : pick(x.material); });
+    }
+    if (w.shape === 'tree' || w.shape === 'round' || w.shape === 'tower' || w.shape === 'zone') return;
+    // the lines drawn piece by piece before go; one set for the whole block takes their place
+    const old = [];
+    grp.traverse((x) => { if (x.isLineSegments && (x.material === m.edge || x.material === m.nEdge)) old.push(x); });
+    for (const x of old) { x.parent.remove(x); x.geometry.dispose(); }
+    const parts = [];
+    let n = 0;
+    grp.traverse((x) => {
+      if (!x.isMesh || x.userData.look || !x.geometry || !x.geometry.attributes.position || CURVED.has(x.geometry.type)) return;
+      const mt = Array.isArray(x.material) ? x.material[0] : x.material;
+      if (!mt || mt.visible === false || (mt.transparent && mt.opacity < 0.95) || x.geometry.attributes.position.count > 60000) return;
+      const e = new T.EdgesGeometry(x.geometry, 30), a = e.attributes.position.array;
+      parts.push(a); n += a.length; e.dispose();
+    });
+    if (!n) return;
+    const pos = new Float32Array(n);
+    let o = 0;
+    for (const a of parts) { pos.set(a, o); o += a.length; }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    const lm = ours ? mat('archEdge', () => new T.LineBasicMaterial({ color: ARCH.edge, transparent: true, opacity: 0.4 })) : mat('archNEdge', () => new T.LineBasicMaterial({ color: ARCH.nEdge, transparent: true, opacity: 0.45 }));
+    const L = new T.LineSegments(g, lm);
+    L.raycast = () => {};
+    L.userData = { kind: 'block', id: w.id, edges: true };
+    grp.add(L);
   }
   function heater(w, add, m) {
     // a solar water heater: tubes or a flat collector sloping up to a tank on a stand
@@ -862,10 +927,13 @@
     const m = M(), grp = new T.Group();
     grp.userData = { kind: 'table', id: g.id };
     // 6.7: our panels look like the model of the plan; existing panels like the usual older panel (a white backsheet)
-    const LM = lookMats(g.ours ? opts.look || { frame: 'silver', rear: 'glass', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 } : { frame: 'silver', rear: 'white', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 });
+    // 6.15.0, look A: the panels of a neighbour in one quiet grey, their steel grey, so ours are the ones the eye finds
+    const quiet = LOOK.arch && !g.ours;
+    const LM = quiet ? { glass: mat('archModule', () => std(ARCH.module, { roughness: 0.6 })), see: mat('archModuleSee', () => std(ARCH.module, { roughness: 0.6, transparent: true, opacity: 0.28, depthWrite: false })), frame: mat('archFrame', () => std(ARCH.grey, { roughness: 0.6, side: T.DoubleSide })), back: archGrey() }
+      : lookMats(g.ours ? opts.look || { frame: 'silver', rear: 'glass', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 } : { frame: 'silver', rear: 'white', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 });
     const add = (o, part) => { o.userData = { kind: 'table', id: g.id, part }; grp.add(o); return o; };
-    const steelM = opts.steel === 'hdg' ? m.hdg : m.steel;
-    const frames = [];
+    const steelM = quiet ? archGrey() : opts.steel === 'hdg' ? m.hdg : m.steel;
+    const frames = [], boxes = [];
     // the glass, one mesh a panel so each can be coloured by its sun or picked
     for (const p of g.panels) {
       if (opts.noGlass) break;
@@ -890,12 +958,30 @@
       const pm = add(mesh(geo, gm), 'panel');
       pm.userData.panel = p.i;
       const off = p.n.map((x) => -x * 35);
+      // 6.15.0: the backsheet where it is, just under the glass, inside the frame; under it the three junction boxes
+      // of a half cut module across its middle (the sixth paper, 6: the plant real)
+      const back = p.n.map((x) => -x * 6);
       const b = new T.BufferGeometry();
       const cb = p.corners.map((q) => V(q[0] + off[0], q[1] + off[1], q[2] + off[2]));
-      b.setAttribute('position', new T.Float32BufferAttribute([...cb[0].toArray(), ...cb[2].toArray(), ...cb[1].toArray(), ...cb[0].toArray(), ...cb[3].toArray(), ...cb[2].toArray()], 3));
+      const cs = (LOOK.arch && g.ours ? back : off), ck = p.corners.map((q) => V(q[0] + cs[0], q[1] + cs[1], q[2] + cs[2]));
+      b.setAttribute('position', new T.Float32BufferAttribute([...ck[0].toArray(), ...ck[2].toArray(), ...ck[1].toArray(), ...ck[0].toArray(), ...ck[3].toArray(), ...ck[2].toArray()], 3));
+      b.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1], 2));
       b.computeVertexNormals();
       if (!opts.see) {
         add(mesh(b, LM.back), 'panel').userData.panel = p.i;
+        if (LOOK.arch && g.ours && !tint) {
+          const c0 = p.corners[0], X = [p.corners[1][0] - c0[0], p.corners[1][1] - c0[1], p.corners[1][2] - c0[2]], Y = [p.corners[3][0] - c0[0], p.corners[3][1] - c0[1], p.corners[3][2] - c0[2]];
+          const wx = Math.hypot(X[0], X[1], X[2]), ly = Math.hypot(Y[0], Y[1], Y[2]), ux = X.map((v) => v / wx), uy = Y.map((v) => v / ly), n = p.n;
+          // across the short side of the panel, at the middle of its length
+          const short = wx <= ly, A = short ? ux : uy, la = short ? wx : ly, lb = short ? ly : wx;
+          let B = short ? uy : ux;
+          const k3 = cross(A, B);
+          if (k3[0] * n[0] + k3[1] * n[1] + k3[2] * n[2] < 0) B = B.map((v) => -v);   // a box turned the right way out
+          for (const f of [0.17, 0.5, 0.83]) {
+            const c = [0, 1, 2].map((k) => c0[k] + A[k] * la * f + B[k] * lb * 0.5 - n[k] * 16);
+            boxes.push(obox(c, A, B, n, 70, 52, 20));
+          }
+        }
         // the aluminium frame: the four sides of the panel, as deep as it is
         for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; frames.push(...c[k].toArray(), ...c[j].toArray(), ...cb[j].toArray(), ...c[k].toArray(), ...cb[j].toArray(), ...cb[k].toArray()); }
       }
@@ -906,6 +992,7 @@
       fg.computeVertexNormals();
       add(mesh(fg, LM.frame), 'panel');
     }
+    if (boxes.length) add(mesh(merge(boxes), mat('jbox', () => std('#16171A', { roughness: 0.62, metalness: 0.05 }))), 'panel');
     if (g.steel) { kitSteel(g, opts, m, add); return grp; }
     // the steel: legs, a rafter over each pair, purlins under each row, braces; civil blocks
     const steel = [], civil = [];
@@ -935,7 +1022,7 @@
       steel.push(beam([a[0], a[1], zAt(sv) - 20], [b[0], b[1], zAt(sv) - 20], 45, 45));
     }
     if (steel.length) add(mesh(merge(steel), steelM), 'steel');
-    if (civil.length) add(mesh(merge(civil), m.civil), 'steel');
+    if (civil.length) add(mesh(merge(civil), quiet ? archWhite() : m.civil), 'steel');
     return grp;
   }
 
@@ -996,11 +1083,19 @@
   const runs = new Map();
   function profileGeo(kind, d, o, X, Y, Z, len) {
     const c = cross(X, Y), flip = c[0] * Z[0] + c[1] * Z[1] + c[2] * Z[2] < 0;
-    const key = kind + JSON.stringify(d) + (flip ? 'm' : '') + Math.round(len * 10);
+    const fast = qualityNow === 'fast', key = kind + JSON.stringify(d) + (flip ? 'm' : '') + Math.round(len * 10) + (fast ? 'f' : '');
     let base = runs.get(key);
     if (!base) {
       if (runs.size > 400) runs.clear();
-      base = new T.ExtrudeGeometry(sectionShape(kind, d, flip), { depth: len / 1000, bevelEnabled: false, steps: 1, curveSegments: 1 });
+      let sh = sectionShape(kind, d, flip);
+      // 6.15.0 (the build notes, SC.quality): on Fast, for an older phone, each member a plain bar as big as its section
+      if (fast) {
+        const pts = sh.getPoints(1);
+        let a = 1e9, b = -1e9, c = 1e9, e = -1e9;
+        for (const q of pts) { a = Math.min(a, q.x); b = Math.max(b, q.x); c = Math.min(c, q.y); e = Math.max(e, q.y); }
+        sh = new T.Shape([new T.Vector2(a, c), new T.Vector2(b, c), new T.Vector2(b, e), new T.Vector2(a, e)]);
+      }
+      base = new T.ExtrudeGeometry(sh, { depth: len / 1000, bevelEnabled: false, steps: 1, curveSegments: 1 });
       runs.set(key, base);
     }
     const g = base.clone();
@@ -1740,11 +1835,13 @@
   }
 
   /* ---------- sun, sky, shadows ---------- */
-  const SKY = new T.Color('#CFE2F2'), DUSK = new T.Color('#E8D6BC'), NIGHT = new T.Color('#8C97A8');
+  /* 6.15.0, look A: a pale sky, deeper blue overhead; the ground one pale tone that runs into the sky at the
+     horizon without a line (the fog is the horizon's colour, the dome below the horizon too) */
+  const SKY = new T.Color('#E6EEF5'), DUSK = new T.Color('#E8D6BC'), NIGHT = new T.Color('#8C97A8'), GROUND = '#D9D8D4';
   /* 6.7: a sky that is deeper blue overhead and pale at the horizon (the proposal of 9 Dec, the 3D look, step 1).
      A dome round everything, its colours following the sun's height; the fog is the horizon's colour. */
   let dome = null, domeEl = null;
-  const ZEN = new T.Color('#4F8FDB'), ZEN_DUSK = new T.Color('#8FA6C8'), ZEN_NIGHT = new T.Color('#3A4558'), LOW = new T.Color('#BFB49E');
+  const ZEN = new T.Color('#7FAEE0'), ZEN_DUSK = new T.Color('#8FA6C8'), ZEN_NIGHT = new T.Color('#3A4558'), LOW = new T.Color(GROUND);
   function skyTo(horizon, el) {
     if (!dome) return;
     const e = Math.round(el * 2) / 2;
@@ -1754,7 +1851,7 @@
     const pos = dome.geometry.attributes.position, col = dome.geometry.attributes.color, c = new T.Color(), R = dome.geometry.parameters.radius;
     for (let i = 0; i < pos.count; i++) {
       const y = pos.getY(i) / R;
-      if (y >= 0) c.copy(horizon).lerp(zen, Math.pow(y, 0.55)); else c.copy(horizon).lerp(LOW, Math.min(1, -y * 5));
+      if (y >= 0) c.copy(horizon).lerp(zen, Math.pow(y, 0.6)); else c.copy(horizon);
       col.setXYZ(i, c.r, c.g, c.b);
     }
     col.needsUpdate = true;
@@ -1772,7 +1869,7 @@
     // the light the glass and the steel reflect: the same sky, made once
     try {
       const env = new T.Scene(), g2 = new T.SphereGeometry(60, 32, 16), p2 = g2.attributes.position, cl = [], c = new T.Color();
-      for (let i = 0; i < p2.count; i++) { const y = p2.getY(i) / 60; if (y >= 0) c.copy(SKY).lerp(ZEN, Math.pow(y, 0.55)); else c.copy(SKY).lerp(LOW, Math.min(1, -y * 5)); cl.push(c.r, c.g, c.b); }
+      for (let i = 0; i < p2.count; i++) { const y = p2.getY(i) / 60; if (y >= 0) c.copy(SKY).lerp(ZEN, Math.pow(y, 0.6)); else c.copy(SKY).lerp(LOW, Math.min(1, -y * 5)); cl.push(c.r, c.g, c.b); }
       g2.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
       env.add(new T.Mesh(g2, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
       const pm = new T.PMREMGenerator(renderer);
@@ -1792,8 +1889,10 @@
     sun.position.copy(C).addScaledVector(dir, 150);
     const k = Math.max(0, Math.min(1, el / 18));
     // 6.7: with the true-colour tone mapping, a little more sun and a little less sky light (tried on the sample site)
-    sun.intensity = el > 0 ? (0.5 + 2.4 * k) * 1.1 : 0;
-    hemi.intensity = (0.55 + 0.65 * Math.max(0, Math.min(1, (el + 6) / 30))) * 0.93;
+    // 6.15.0, look A: the sun 12% stronger and the sky 10% weaker than in 6.7, and a little light thrown up by the floor
+    sun.intensity = el > 0 ? (0.5 + 2.4 * k) * 1.1 * 1.12 : 0;
+    hemi.intensity = (0.55 + 0.65 * Math.max(0, Math.min(1, (el + 6) / 30))) * 0.93 * 0.9;
+    if (lift) lift.intensity = 0.32 * Math.max(0.15, k);
     const sky = el > 18 ? SKY.clone() : el > 0 ? DUSK.clone().lerp(SKY, el / 18) : NIGHT.clone().lerp(DUSK, Math.max(0, (el + 8) / 8));
     scene.background = sky;
     scene.fog.color = sky;
@@ -1971,9 +2070,11 @@
   SC.shot = function (w, h, setup, plan) {
     if (!SC.ok || SC.lost) return null;
     const pr = renderer.getPixelRatio(), aspect = camera.aspect;
-    // drawn at twice the size and made smaller: smooth edges on thin steel and panel lines
+    // drawn at twice the size and made smaller: smooth edges on thin steel and panel lines. 6.15.0: with the light
+    // gathered over many frames each frame is moved by a part of a pixel, which smooths the edges at the true size
+    const many = gatherN() > 1;
     const cap = Math.min(renderer.capabilities.maxTextureSize || 4096, 4096);
-    const k = Math.max(1, Math.min(2, Math.floor(cap / Math.max(w, h))));
+    const k = many ? 1 : Math.max(1, Math.min(2, Math.floor(cap / Math.max(w, h))));
     let out = null;
     shotSize = [w, h];
     try {
@@ -1995,7 +2096,7 @@
         cam.updateProjectionMatrix();
         cam.updateMatrixWorld(true);
       }
-      renderer.render(scene, cam);
+      if (!many || !gather(cam, w, h, gatherN())) renderer.render(scene, cam);
       out = document.createElement('canvas');
       out.width = w; out.height = h;
       const c = out.getContext('2d');
@@ -2009,6 +2110,140 @@
     }
     return out;
   };
+  /* ---------- 6.15.0: the light of a picture gathered over many frames ----------
+     (the sixth paper, 6; the build notes, 6.15.0 SC.shot). Each frame the sun shines from another point of its disc
+     (0.27 degrees of radius: the soft edge every real shadow has), the light of the sky comes from another point of
+     the sky with shadows of its own (the soft dark under a table and where a wall meets the roof), and the picture is
+     moved by a part of a pixel (smooth edges); the frames are added in a picture of half floats and averaged. Only
+     for pictures (the design document): the screen and the video stay one frame. The same picture every time: the
+     points follow a fixed sequence. A phone that cannot draw into half floats gets the one frame, as before 6.15. */
+  // the points: a sequence that covers six numbers at once evenly for any count of frames (Roberts' R sequence)
+  const RSEQ = (() => { let g = 1; for (let i = 0; i < 40; i++) g = Math.pow(1 + g, 1 / 7); return [1, 2, 3, 4, 5, 6].map((k) => Math.pow(1 / g, k)); })();
+  const rq = (i, d) => { const x = 0.5 + RSEQ[d] * (i + 1); return x - Math.floor(x); };
+  let gq = null, gatherOk = null;
+  SC.GATHER = { normal: 20, sharp: 32, fast: 1 };
+  // root.SURYAX_GATHER: a number of frames that stands for all (the finger tests draw one frame, as a phone on Fast)
+  const gatherN = () => (root.SURYAX_GATHER != null ? Number(root.SURYAX_GATHER) || 1 : LOOK.gather === false ? 1 : SC.GATHER[qualityNow === 'auto' ? 'normal' : qualityNow] || SC.GATHER.normal);
+  function canGather() {
+    if (gatherOk != null) return gatherOk;
+    const ex = renderer.extensions;
+    gatherOk = !!(renderer.capabilities.isWebGL2 && (ex.has('EXT_color_buffer_float') || ex.has('EXT_color_buffer_half_float')));
+    return gatherOk;
+  }
+  function quads() {
+    if (gq) return gq;
+    const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    const add = new T.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 1 } }, vertexShader: vs, fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb * k, 1.0); }', blending: T.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false });
+    const show = new T.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 1 } }, vertexShader: vs, fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb * k, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', depthTest: false, depthWrite: false });
+    const one = (m) => { const sc = new T.Scene(), q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q); return sc; };
+    gq = { add, show, sAdd: one(add), sShow: one(show), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+    return gq;
+  }
+  /* what the picture shows: the points of a grid over the site and the ground round it (from the ground to the top of
+     the highest thing) that fall inside the picture; a point behind a wall counts too, so the box is never too small */
+  function seen(cam, W) {
+    const bb = W.bb, pad = 6000, x0 = bb[0] - pad, x1 = bb[2] + pad, y0 = bb[1] - pad, y1 = bb[3] + pad;
+    const step = Math.max(400, Math.max(x1 - x0, y1 - y0) / 70), top = W.zmax + 1500, pts = [], q = new T.Vector3();
+    cam.updateMatrixWorld(true);
+    // at each height the box of the points seen: its four corners
+    for (let k = 0; k <= 6; k++) {
+      const z = (top * k) / 6;
+      let a = 1e12, b = -1e12, c = 1e12, d = -1e12;
+      for (let x = x0; x <= x1 + 1; x += step) for (let y = y0; y <= y1 + 1; y += step) {
+        q.copy(V(x, y, z)).project(cam);
+        if (q.z > -1 && q.z < 1 && Math.abs(q.x) <= 1.08 && Math.abs(q.y) <= 1.08) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+      }
+      if (a > b) continue;
+      a -= step; b += step; c -= step; d += step;
+      pts.push(V(a, c, z), V(b, c, z), V(b, d, z), V(a, d, z));
+    }
+    return pts;
+  }
+  /* a light's shadow box round the points it must cover (focus) and deep enough for all that can shade them */
+  function fitLight(light, dir, focus, depth, map) {
+    const c = new T.Vector3();
+    for (const p of focus) c.add(p);
+    c.multiplyScalar(1 / focus.length);
+    light.target.position.copy(c); light.position.copy(c).addScaledVector(dir, 220);
+    light.updateMatrixWorld(); light.target.updateMatrixWorld();
+    const inv = new T.Matrix4().lookAt(light.position, c, new T.Vector3(0, 1, 0)).invert(), q = new T.Vector3();
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, n0 = 1e9, n1 = -1e9;
+    for (const p of focus) { q.copy(p).sub(light.position).applyMatrix4(inv); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    for (const p of depth) { q.copy(p).sub(light.position).applyMatrix4(inv); n0 = Math.min(n0, -q.z); n1 = Math.max(n1, -q.z); }
+    const cam = light.shadow.camera, pad = 0.4;
+    cam.left = x0 - pad; cam.right = x1 + pad; cam.bottom = y0 - pad; cam.top = y1 + pad; cam.near = Math.max(0.5, n0 - 3); cam.far = n1 + 3;
+    cam.updateProjectionMatrix();
+    return { texel: Math.max(x1 - x0, y1 - y0) / map, range: cam.far - cam.near };
+  }
+  SC.gathered = 0;
+  function gather(cam, w, h, N) {
+    if (!lastW || !canGather()) return false;
+    const W = lastW, focus = seen(cam, W);
+    if (focus.length < 3) return false;
+    const depth = [];
+    for (const x of [W.bb[0] - 4000, W.bb[2] + 4000]) for (const y of [W.bb[1] - 4000, W.bb[3] + 4000]) for (const z of [0, W.zmax + 3000]) depth.push(V(x, y, z));
+    const t0 = performance.now(), Q = quads();
+    const opt = { type: T.HalfFloatType, depthBuffer: true, magFilter: T.NearestFilter, minFilter: T.NearestFilter };
+    const rtF = new T.WebGLRenderTarget(w, h, opt), rtA = new T.WebGLRenderTarget(w, h, Object.assign({}, opt, { depthBuffer: false }));
+    const sky = new T.DirectionalLight(hemi.color.clone(), 1);
+    sky.castShadow = true; sky.shadow.mapSize.set(512, 512);
+    scene.add(sky, sky.target);
+    const keep = { pos: sun.position.clone(), tgt: sun.target.position.clone(), map: sun.shadow.mapSize.x, bias: sun.shadow.bias, nb: sun.shadow.normalBias, hi: hemi.intensity, auto: renderer.autoClear, cc: renderer.getClearColor(new T.Color()), ca: renderer.getClearAlpha() };
+    const sunMap = 2048;
+    if (keep.map !== sunMap) { sun.shadow.mapSize.set(sunMap, sunMap); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    const sunDir = keep.pos.clone().sub(keep.tgt).normalize(), ax = new T.Vector3(0, 1, 0).cross(sunDir), ay = new T.Vector3();
+    if (ax.lengthSq() < 1e-8) ax.set(1, 0, 0);
+    ax.normalize(); ay.copy(sunDir).cross(ax).normalize();
+    const fill = 0.4, skyAll = keep.hi, lit = sun.intensity > 0;
+    hemi.intensity = keep.hi * fill;
+    let ok = true, done = 0;
+    // a slow phone draws fewer frames: the second frame is timed and the frames kept to about 1.2 s a picture, at least
+    // 4 (the tests give their own number, root.SURYAX_GATHER, and it stands)
+    const fixed = root.SURYAX_GATHER != null, gl = renderer.getContext();
+    let tA = 0;
+    try {
+      renderer.setRenderTarget(rtA); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false);
+      Q.add.uniforms.k.value = 1;
+      // waits for the drawing done so far: reading one pixel back is the only sure way (gl.finish may not wait)
+      const px = new Uint16Array(4), sync = () => { try { renderer.readRenderTargetPixels(rtA, 0, 0, 1, 1, px); } catch (e) { gl.finish(); } };
+      for (let i = 0; i < N; i++) {
+        if (!fixed && i === 1) { sync(); tA = performance.now(); }
+        if (!fixed && i === 2) { sync(); const f = performance.now() - tA; N = Math.max(4, Math.min(N, Math.floor(1200 / Math.max(1, f)))); if (i >= N) break; }
+        // the sun from a point of its disc
+        const rr = Math.sqrt(rq(i, 0)) * 0.00465, an = rq(i, 1) * Math.PI * 2;
+        const d = sunDir.clone().addScaledVector(ax, Math.cos(an) * rr).addScaledVector(ay, Math.sin(an) * rr).normalize();
+        if (lit) { const fs = fitLight(sun, d, focus, depth, sunMap); sun.shadow.normalBias = Math.max(0.002, fs.texel * 1.6); sun.shadow.bias = (-fs.texel * 0.7) / fs.range; }
+        // the sky from a point of the dome, every point as bright
+        const ct = 0.02 + 0.96 * rq(i, 2), ph = rq(i, 3) * Math.PI * 2, st = Math.sqrt(1 - ct * ct);
+        const fk = fitLight(sky, new T.Vector3(st * Math.cos(ph), ct, st * Math.sin(ph)), focus, depth, 512);
+        sky.shadow.normalBias = Math.max(0.004, fk.texel * 1.8); sky.shadow.bias = (-fk.texel * 0.8) / fk.range;
+        sky.intensity = 2 * skyAll * (1 - fill);
+        cam.setViewOffset(w, h, rq(i, 4) - 0.5, rq(i, 5) - 0.5, w, h);
+        cam.updateMatrixWorld(true);
+        renderer.autoClear = true;
+        renderer.setRenderTarget(rtF); renderer.render(scene, cam);
+        renderer.autoClear = false;
+        Q.add.uniforms.t.value = rtF.texture;
+        renderer.setRenderTarget(rtA); renderer.render(Q.sAdd, Q.cam);
+        done++;
+      }
+      renderer.autoClear = true;
+      Q.show.uniforms.t.value = rtA.texture; Q.show.uniforms.k.value = 1 / Math.max(1, done);
+      renderer.setRenderTarget(null); renderer.render(Q.sShow, Q.cam);
+    } catch (e) { ok = false; console.log('ROOFAPP error gather ' + (e && e.message)); }
+    finally {
+      cam.clearViewOffset(); cam.updateMatrixWorld(true);
+      renderer.autoClear = keep.auto; renderer.setClearColor(keep.cc, keep.ca); renderer.setRenderTarget(null);
+      scene.remove(sky, sky.target); if (sky.shadow.map) sky.shadow.map.dispose(); sky.dispose();
+      hemi.intensity = keep.hi; sun.shadow.bias = keep.bias; sun.shadow.normalBias = keep.nb;
+      sun.position.copy(keep.pos); sun.target.position.copy(keep.tgt); sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
+      if (keep.map !== sunMap) { sun.shadow.mapSize.set(keep.map, keep.map); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+      fitShadow(W);
+      rtF.dispose(); rtA.dispose();
+    }
+    if (ok) { SC.gathered = Math.round(performance.now() - t0); SC.gatheredN = done; }
+    return ok;
+  }
   /* The frames of a video (6.2): the view is drawn at w by h pixels for as long as the film runs, a frame
      at a time, and the screen view is put back at the end. draw(setup) draws one frame once setup() has
      placed the camera and the sun, and gives the canvas it is on (k times the size, for smooth edges:
@@ -2092,13 +2327,16 @@
     renderer.domElement.addEventListener('webglcontextrestored', () => { SC.lost = false; if (SC.onRestore) SC.onRestore(); SC.request(); }, false);
     scene = new T.Scene();
     scene.background = SKY.clone();
-    scene.fog = new T.Fog(SKY.clone(), 220, 560);
+    scene.fog = new T.Fog(SKY.clone(), 90, 480);
     camera = new T.PerspectiveCamera(45, 1, 0.05, 3000);
     camera.rotation.order = 'YXZ';
     ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0.05, 3000);
     ortho.rotation.order = 'YXZ';
-    hemi = new T.HemisphereLight(0xeef4ff, 0x9a8f7c, 1.1);
+    hemi = new T.HemisphereLight(0xeef4ff, 0xa9a6a1, 1.1);
     scene.add(hemi);
+    // 6.15.0: the light the floor throws up, warm, under the tables and on the undersides
+    lift = new T.HemisphereLight(0x000000, 0xfff0dc, 0.32);
+    scene.add(lift);
     sun = new T.DirectionalLight(0xfff6e8, 2.6);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -2108,7 +2346,7 @@
     scene.add(sun, sun.target);
     const gg = new T.PlaneGeometry(1200, 1200);
     gg.rotateX(-Math.PI / 2);
-    ground = new T.Mesh(gg, std('#D9D2C1', { map: (() => { const t = plaster(3301, 12, 0.15); t.repeat.set(100, 100); return t; })() }));
+    ground = new T.Mesh(gg, std(GROUND, { roughness: 0.95 }));
     ground.receiveShadow = true;
     scene.add(ground);
     world = new T.Group();

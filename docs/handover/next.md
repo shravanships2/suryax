@@ -1,5 +1,18 @@
 # SuryaX handover: section 12, not built yet, in the order planned
 
+## 6.15.0: his test (build 138)
+
+| Where | What to look for |
+|---|---|
+| Any plan, the 3D view | Our house in its colours; the neighbours, their mumties and tanks, a tower, a pole in one white with grey edge lines; no windows on them; their panels grey; trees green; a pale sky and a pale floor with no horizon line. Turning the view as smooth as before (if not: App settings, 3D quality, Fast). |
+| Under a table (turn to eye height) | Under each panel its three junction boxes; under a glass-backed panel the backs of the cells with the sky between them. |
+| Share, Design PDF | The 3D pictures softer: shadows with soft edges, darker where things meet the roof. How long the PDF takes now against 6.14.3 (open point 330). |
+| How to use, Worked examples | Nine new ones; each opens with What the app does here. Open each: Keep the roof usable (the worker under the raised table), A roof full of things, the crowded colony (Sun, Annual shade analysis), 25 kW on a school roof (Parts list). |
+| Home's menu, Sample site | The G+2 house of Sanjay Mittal with its roof full and the street round it; the guide Your first plan opens Divesh Gupta's. |
+| App settings, 3D quality, Fast | The steel as plain bars; Normal brings back the sections. |
+| A plan of 20 kW or more | No table put in the shade of another on 21 December. |
+
+
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 

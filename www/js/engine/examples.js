@@ -24,7 +24,176 @@
   const table = (p, on, at, size, skip, extra) => { const t = RP.solar.makeTable(p, on, at, 0, null, null, size); t.skip = skip || []; if (extra) t.extra = extra; p.tables.push(t); p.solar.mode = 'hand'; return t; };
 
   const B = {
-    /* ---------- easy ---------- */
+    /* ---------- 6.15.0: the worked examples of How to use ----------
+       Bharat, 17 Dec, 21:07: "you haven't changes the how to use list easy medium hard i said to change those too so that
+       they shows the capabilities of app" (and 16 Dec, 01:42: "good examples ... that pushes the apps limits showing that
+       what we can do with this"). Each a real kind of roof, with what stands on it and round it, and what the app works
+       out there. The plans of 6.9 below them stay: the samples and the tests are written on them. */
+
+    // the usual G+1 house of Agra as the executive finds it: the mumty and its tank, a solar water heater, the AC units, a
+    // dish; the neighbour to the west as tall, the one to the east a floor taller; a neem across the road
+    house(S) {
+      const { p, H, box, add } = base(S, { name: 'a usual house', l: 9000, w: 12000 });
+      H.par = { h: 900, t: 150 };
+      const m = box('mumty', 0, 3000, 9300, 12000, 2400);
+      add('tank', [1500, 10650], { on: m.id });
+      box('heater', 6400, 8400, 10500, 11900, 1500);
+      box('ac', 7700, 8550, 0, 330, 650);
+      box('ac', 0, 330, 4200, 5050, 650);
+      add('dish', [8500, 9700], { on: H.id });
+      const wn = add('neighbour', [-4650, 6000], { l: 9000, w: 12300, floors: 2 });
+      wn.pts = [[-9150, -150], [-150, -150], [-150, 12150], [-9150, 12150]]; wn.par = { h: 900, t: 150 }; wn.how = 'floors';
+      const wm = box('mumty', -9000, -6200, 9300, 12000, 2400, wn.id);
+      add('tank', [-7600, 10650], { on: wm.id });
+      const en = add('neighbour', [13650, 6000], { l: 9000, w: 12300, floors: 3 });
+      en.pts = [[9150, -150], [18150, -150], [18150, 12150], [9150, 12150]]; en.par = { h: 900, t: 150 }; en.how = 'floors';
+      const tr = add('tree', [4500, -9800], { d: 7000, h: 9000 }); tr.form = 'wide'; tr.trunk = 2600;
+      usePanel(p, S, 'waaree-144', 580);
+      p.solar.target = { kw: 3 };
+      return p;
+    },
+    // 6 kW: 11 panels of 580 W on two 6-panel sets joined; 10 of 620 W on one 10-panel table (the steps change the panel)
+    sixkw(S) {
+      const { p, H, box, add } = base(S, { name: '6 kW', l: 9000, w: 14000 });
+      H.par = { h: 900, t: 150 };
+      const m = box('mumty', 0, 3000, 11300, 14000, 2400);
+      add('tank', [1500, 12650], { on: m.id });
+      box('heater', 6600, 8700, 12600, 13850, 1300);
+      usePanel(p, S, 'waaree-144', 580);
+      p.solar.target = { kw: 6 };
+      return p;
+    },
+    // the family's roof kept for them: the clothes lines at the front kept free, pots along the west wall, the table
+    // behind them raised 600 so that they walk under it
+    free(S) {
+      const { p, H, box, add } = base(S, { name: 'the roof kept usable', l: 8000, w: 13000 });
+      H.par = { h: 900, t: 150 };
+      const m = box('mumty', 5000, 8000, 10300, 13000, 2400);
+      add('tank', [6500, 11650], { on: m.id });
+      box('free', 0, 8000, 0, 3600, 0);
+      box('pots', 0, 400, 4200, 9800, 700);
+      usePanel(p, S, 'waaree-144', 580);
+      p.solar.target = { kw: 3 };
+      table(p, H.id, [3900, 6100], '2x3', [], 600);
+      return p;
+    },
+
+    // an L shaped roof with one corner cut on a slant: drawn wall by wall, one diagonal fixes the slant
+    lshape(S) {
+      const { p, H, box, add } = base(S, { name: 'an L roof with a slanted wall', l: 10000, w: 11000 });
+      H.pts = [[0, 0], [10000, 0], [10000, 6000], [5500, 6000], [5500, 11000], [1500, 11000], [0, 9500]];
+      H.m = { e0: 1, e1: 1, e2: 1, e3: 1, e4: 1, e5: 1, e6: 1, h: 1 };
+      H.par = { h: 900, t: 150 };
+      const m = box('mumty', 2700, 5500, 8300, 11000, 2400);
+      add('tank', [4100, 9650], { on: m.id });
+      usePanel(p, S, 'waaree-144', 580);
+      p.solar.target = { kw: 5 };
+      return p;
+    },
+    // a roof full of things: a railing on the front wall and a screen wall on the east, a tin shed over the sit out, a
+    // tank on a stand, the duct with its tattar and a tin shade over it, the AC units, a dish, pots
+    things(S) {
+      const { p, H, box, add } = base(S, { name: 'a roof full of things', l: 10000, w: 13000 });
+      H.par = { h: 900, t: 150, ks: ['rail', null, null, null], rail: { h: 1000, base: 150, type: 'bars' }, secs: [{ i: 1, at: 7000, len: 3500, h: 1800 }] };
+      const m = box('mumty', 0, 3000, 10300, 13000, 2400);
+      add('tank', [1500, 11650], { on: m.id });
+      const sh = box('shed', 0, 4000, 0, 3000, 2400); Object.assign(sh, { form: 'posts', sheet: 'tin', slope: 10, low: 0 });
+      add('stand', [8900, 12000], { on: H.id });
+      const d = box('duct', 3600, 4800, 8200, 9400, 0); d.kerb = 300; d.cover = 'tattar'; d.shade = { sheet: 'tin', h: 1000, slope: 10, low: 2, over: 150 };
+      box('ac', 9670, 10000, 4000, 4850, 650); box('ac', 9670, 10000, 5200, 6050, 650);
+      add('dish', [6200, 12500], { on: H.id });
+      box('pots', 4400, 9600, 0, 400, 700);
+      usePanel(p, S, 'waaree-144', 580);
+      p.solar.target = { kw: 4 };
+      return p;
+    },
+
+    // a G+2 house in a crowded colony: a taller neighbour to the west, one to the east with its own panels and a hoarding,
+    // a tall one behind; across the road a neem, an ashoka and a palm; the colony's overhead tank, a mobile tower, a pole
+    colony(S) {
+      const { p, H, box, add } = base(S, { name: 'a crowded colony', l: 9000, w: 12000, floors: 3 });
+      H.par = { h: 900, t: 150 };
+      const m = box('mumty', 0, 3000, 9300, 12000, 2400);
+      add('tank', [1500, 10650], { on: m.id });
+      const wn = add('neighbour', [-4650, 6000], { l: 9000, w: 12300, floors: 4 });
+      wn.pts = [[-9150, -150], [-150, -150], [-150, 12150], [-9150, 12150]]; wn.par = { h: 900, t: 150 }; wn.how = 'floors';
+      const wm = box('mumty', -9000, -6200, 9300, 12000, 2400, wn.id);
+      add('tank', [-7600, 10650], { on: wm.id });
+      const en = add('neighbour', [13650, 6000], { l: 9000, w: 12300, floors: 3 });
+      en.pts = [[9150, -150], [18150, -150], [18150, 12150], [9150, 12150]]; en.par = { h: 900, t: 150 }; en.how = 'floors';
+      p.tables.push({ id: PL.newId(p, 't'), ours: false, on: en.id, cx: 13600, cy: 5500, az: 0, rows: 2, cols: 4, portrait: true, skip: [], front: 900, back: 1500, kind: 'raised' });
+      const ho = PL.makeBlock(p, 'hoarding', [16000, 10500], { on: en.id, l: 4000, w: 200, h: 2400 }); ho.lift = 2000; p.blocks.push(ho);
+      const nn = add('neighbour', [4500, 18300], { l: 9300, w: 12000, floors: 5 });
+      nn.pts = [[-150, 12300], [9150, 12300], [9150, 24300], [-150, 24300]]; nn.par = { h: 900, t: 150 }; nn.how = 'floors';
+      const t1 = add('tree', [2500, -10500], { d: 8000, h: 11000 }); t1.form = 'wide'; t1.trunk = 3000;
+      const t2 = add('tree', [-3500, -7500], { d: 2200, h: 12000 }); t2.form = 'tall'; t2.trunk = 700;
+      const t3 = add('tree', [8500, -8500], { d: 4000, h: 10000 }); t3.form = 'palm';
+      add('ohtank', [26000, -22000], { d: 6000, h: 3500 });
+      add('tower', [30000, -6000], { h: 36000 });
+      add('pole', [6800, -4200], { h: 9000 });
+      usePanel(p, S, 'waaree-144', 580);
+      p.solar.target = { kw: 5 };
+      return p;
+    },
+    // 25 kW on a school's roof: two stair rooms at the back with their tanks, two ducts, the AC units of the office; the
+    // app lays out five tables of three sizes, and lists the steel, the plates, the anchors and the concrete to order
+    most(S) {
+      const { p, H, box, add } = base(S, { name: '25 kW on a school roof', l: 16000, w: 22000 });
+      H.par = { h: 1000, t: 230 };
+      const m1 = box('mumty', 0, 3200, 18800, 22000, 2600);
+      add('tank', [1000, 20400], { on: m1.id }); add('tank', [2300, 20400], { on: m1.id });
+      const m2 = box('mumty', 12800, 16000, 18800, 22000, 2600);
+      add('tank', [14400, 20400], { on: m2.id });
+      box('duct', 7400, 8600, 20400, 21600, 0).kerb = 450;
+      box('duct', 14800, 16000, 16000, 17200, 0).kerb = 450;
+      for (const y of [12000, 13300, 14600]) box('ac', 15670, 16000, y, y + 850, 650);
+      usePanel(p, S, 'waaree-144', 580);
+      p.solar.target = { kw: 25 };
+      return p;
+    },
+
+    /* ---------- 6.15.0: the sample site of Home's menu ----------
+       Bharat, 17 Dec, 21:07: "and the sample house too": the finished plan to look round shows what the app does. A G+2
+       house in Kamla Nagar with what stands on its roof: the mumty and its tank, a water heater, the AC units, a dish, the
+       duct with its tattar and a tin shade, a tin shed over the sit out at the back, pots along the front railing; round
+       it a taller neighbour with its tank, one with its own panels, a lower one behind, a neem and a palm across the road,
+       the colony's overhead tank, a mobile tower and a pole. 6 kW laid out by the app when it opens. A name and a number
+       that belong to nobody. */
+    showcase(S) {
+      const p = PL.newPlan(S, { customer: 'Sanjay Mittal', mobile: '98765 43210', address: 'Kamla Nagar, Agra', faces: 180, l: 10000, w: 15000, floors: 3, measured: true });
+      const H = p.blocks[0];
+      const add = (kind, at, q) => { const b = PL.makeBlock(p, kind, at, q); p.blocks.push(b); return b; };
+      const box = (kind, x0, x1, y0, y1, hh, on) => add(kind, [(x0 + x1) / 2, (y0 + y1) / 2], { on: on || H.id, l: x1 - x0, w: y1 - y0, h: hh });
+      H.par = { h: 900, t: 150, ks: ['rail', null, null, null], rail: { h: 1000, base: 150, type: 'bars' } };
+      const m = box('mumty', 0, 3000, 12300, 15000, 2400);
+      m.m = { e0: 1, e1: 1, h: 1 };
+      add('tank', [1500, 13650], { on: m.id });
+      box('heater', 3600, 5600, 13700, 14950, 1500);
+      const sh = box('shed', 6500, 10000, 11500, 15000, 2400); Object.assign(sh, { form: 'posts', sheet: 'tin', slope: 10, low: 3 });
+      const d = box('duct', 3600, 4800, 10200, 11400, 0); d.kerb = 300; d.cover = 'tattar'; d.shade = { sheet: 'tin', h: 1000, slope: 10, low: 2, over: 150 };
+      box('ac', 9670, 10000, 5200, 6050, 650); box('ac', 9670, 10000, 6500, 7350, 650);
+      add('dish', [9500, 10600], { on: H.id });
+      box('pots', 2500, 7500, 0, 400, 700);
+      const wn = add('neighbour', [-4650, 7500], { l: 9000, w: 15300, floors: 4 });
+      wn.pts = [[-9150, -150], [-150, -150], [-150, 15150], [-9150, 15150]]; wn.par = { h: 900, t: 150 }; wn.how = 'floors';
+      const wm = box('mumty', -9000, -6200, 12300, 15000, 2400, wn.id);
+      add('tank', [-7600, 13650], { on: wm.id });
+      const en = add('neighbour', [14650, 7500], { l: 9000, w: 15300, floors: 3 });
+      en.pts = [[10150, -150], [19150, -150], [19150, 15150], [10150, 15150]]; en.par = { h: 900, t: 150 }; en.how = 'floors';
+      p.tables.push({ id: PL.newId(p, 't'), ours: false, on: en.id, cx: 14600, cy: 7000, az: 0, rows: 2, cols: 4, portrait: true, skip: [], front: 900, back: 1500, kind: 'raised' });
+      const nn = add('neighbour', [5000, 21300], { l: 10300, w: 12000, floors: 2 });
+      nn.pts = [[-150, 15300], [10150, 15300], [10150, 27300], [-150, 27300]]; nn.par = { h: 900, t: 150 }; nn.how = 'floors';
+      const t1 = add('tree', [3000, -11000], { d: 8000, h: 10500 }); t1.form = 'wide'; t1.trunk = 3000;
+      const t2 = add('tree', [9500, -9000], { d: 4000, h: 10000 }); t2.form = 'palm';
+      add('ohtank', [30000, -26000], { d: 6000, h: 3500 });
+      add('tower', [34000, -9000], { h: 36000 });
+      add('pole', [7600, -4300], { h: 9000 });
+      usePanel(p, S, 'waaree-144', 580);
+      p.solar.target = { kw: 6 };
+      return p;
+    },
+
+    /* ---------- the plans of 6.9 (easy) ---------- */
     simple(S) {
       const { p, H, box, add } = base(S, { name: 'simple roof', l: 7600, w: 12200 });
       H.par = { h: 900, t: 150 };
@@ -370,7 +539,9 @@
   }
 
   /* the levels, in the order of How to use */
-  const LEVELS = [['easy', 'Easy', ['simple', 'sixone', 'joined']], ['medium', 'Medium', ['shape', 'tight', 'over']], ['tough', 'Tough and big', ['around', 'big', 'wiring']]];
+  // 6.15.0: the nine of How to use; simple, sixone, joined, shape, over, around and wiring (6.9) stay as plans for the
+  // samples, the links (index.html?example=...) and the tests
+  const LEVELS = [['easy', 'Easy', ['house', 'sixkw', 'free']], ['medium', 'Medium', ['lshape', 'things', 'tight']], ['tough', 'Tough and big', ['colony', 'most', 'big']]];
   const levelOf = (id) => { const L = LEVELS.find((x) => x[2].includes(id)); return L ? L[0] : null; };
   function build(id, S) {
     const f = B[id] || SAMPLE[id];

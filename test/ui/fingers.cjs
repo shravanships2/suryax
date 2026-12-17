@@ -17,6 +17,9 @@ const ok = (name, cond, extra) => { if (!cond) failed++; out.push((cond ? 'PASS 
 
 async function session(browser, fn) {
   const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1, permissions: ['camera'] });
+  // 6.15.0: a picture of the document drawn as one frame (on this software drawing, twenty gathered frames take seconds
+  // a picture); build615 checks the gathered light itself
+  await ctx.addInitScript(() => { if (window.SURYAX_GATHER == null) window.SURYAX_GATHER = 1; });
   const p = await ctx.newPage();
   p.setDefaultTimeout(20000);
   const errs = [];
@@ -399,7 +402,7 @@ async function more(T) {
   // 6.9: nine worked examples, in three levels
   // 6.14.3: with the guides and the samples above the examples
   ok('the guide lists nine worked examples in three levels and Measuring around the house', (await p.locator('.sheet .kv[data-example]').count()) === 9 && (await p.locator('.sheet .gd-level').count()) === 3 && (await p.locator('.sheet .kv[data-guide="measure"]').count()) === 1 && (await p.locator('.sheet .kv[data-sample]').count()) === 8);
-  await p.locator('.sheet .kv', { hasText: '6 kW: a 12-panel table' }).click(); await wait(800);
+  await p.locator('.sheet .kv', { hasText: '6 kW: the app picks the table' }).click(); await wait(800);
   const fig = await p.evaluate(() => { const i = document.querySelector('.gd-fig'); return i ? [i.naturalWidth, i.naturalHeight, i.complete] : null; });
   ok('an example shows the sketch from the site and its steps', fig && fig[0] === 760 && fig[1] > 400 && (await p.locator('.gd-steps li').count()) >= 5, fig);
   await p.locator('.sheet .bt', { hasText: 'Open this example' }).click();
@@ -1314,12 +1317,12 @@ async function build632(T) {
   // a worked example: not saved, Back comes back to its page in How to use; its menu saves it as a plan
   await p.locator('#homeMenu').click(); await wait(400);
   await p.locator('.sheet.in .c[data-m="How to use"]').click(); await wait(500);
-  await p.locator('.sheet.in .kv', { hasText: 'simple roof' }).first().click(); await wait(500);
+  await p.locator('.sheet.in .kv', { hasText: 'A usual house' }).first().click(); await wait(500);
   await p.locator('.sheet.in .bt', { hasText: 'Open this example' }).click();
   await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy); await wait(800);
   ok('the example opens with no sheet over it, as a worked example', !(await sheets()).length && await p.evaluate(() => document.getElementById('ttName').textContent) === 'Worked example');
   await T.leave(1200);
-  ok('Back twice comes back to the example in How to use, and nothing is saved', await p.evaluate(() => RP.app.state.screen) === 'home' && (await sheets()).join() === 'A simple roof, 3 kW' && JSON.stringify(await plans()) === JSON.stringify(before), [await sheets(), await plans()]);
+  ok('Back twice comes back to the example in How to use, and nothing is saved', await p.evaluate(() => RP.app.state.screen) === 'home' && (await sheets()).join() === 'A usual house: 3 kW in five minutes' && JSON.stringify(await plans()) === JSON.stringify(before), [await sheets(), await plans()]);
   await p.locator('.sheet.in .bt', { hasText: 'Open this example' }).click();
   await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy); await wait(800);
   await p.locator('#btnMore').click(); await wait(500);
@@ -1601,12 +1604,13 @@ async function build69(T) {
   // the nine examples, each opening whole
   await p.evaluate(() => RP.guide.open()); await wait(700);
   st = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .gd-level')].map((L) => L.dataset.level + ':' + [...L.querySelectorAll('[data-example]')].map((x) => x.dataset.example).join('/')));
-  ok('How to use: Easy, Medium, Tough and big, three examples each', st.join() === 'easy:simple/sixone/joined,medium:shape/tight/over,tough:around/big/wiring', st);
+  // 6.15.0: the nine that show what the app does
+  ok('How to use: Easy, Medium, Tough and big, three examples each', st.join() === 'easy:house/sixkw/free,medium:lshape/things/tight,tough:colony/most/big', st);
   await p.evaluate(() => document.querySelectorAll('.sheet .cb').forEach((b) => b.click())); await wait(400);
-  for (const id of ['sixone', 'over', 'big']) {
+  for (const id of ['sixone', 'over', 'big', 'free']) {
     await T.open('demo=1&example=' + id); await calm();
     st = await p.evaluate(() => { const r = RP.app.state.res; return { kwp: r.kwp, count: r.count, want: r.want, tables: r.ours.map((g) => g.size + (g.fit.ok ? '' : '!') + (g.t.extra ? '+' + g.t.extra : '')) }; });
-    const want = { sixone: '2x5', over: '2x3+750', big: '2x3+2x3,2x4' }[id];
+    const want = { sixone: '2x5', over: '2x3+750', big: '2x3+2x3,2x4', free: '2x3+600' }[id];
     ok('the example ' + id + ' opens whole: ' + want, st.tables.join() === want && st.count === st.want, st);
   }
 }
@@ -2807,12 +2811,96 @@ async function build6142(T) {
   ok('App settings saved before 6.14.2: the 4-panel table offered in both types, the sources marked, version 14', up.v === 14 && up.on.join() === 'true,true' && up.src.join() === 'true,true', up);
 }
 
+/* 6.15.0 (Bharat, 17 Dec, 21:07: "now build the next version"; the sixth paper, 6): the architect's look, the light of
+   a picture gathered over many frames, plain steel on Fast; the worked examples that show what the app does (his word of
+   21:07), the sample site of Home's menu; a new table never shading one already placed. */
+async function build615(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 60000 }).then(() => wait(300));
+  await T.open('demo=1'); await calm();
+  let st = await p.evaluate(() => {
+    const sc = RP.scene.three.scene, res = RP.app.state.res, W = res.W, hex = (m) => (m && m.color ? '#' + m.color.getHexString().toUpperCase() : null);
+    const theirs = new Set(), ours = new Set(), panels = new Set();
+    let eT = 0, eO = 0, jbox = 0, ground = null;
+    sc.traverse((x) => {
+      const u = x.userData || {};
+      if (x.isMesh && x.geometry && x.geometry.parameters && x.geometry.parameters.width === 1200) ground = hex(x.material);
+      if (u.kind === 'block') {
+        const w = W.by.get(u.id);
+        if (!w || w.shape === 'tree') return;
+        if (x.isLineSegments && u.edges) { if (w.own) eO++; else eT++; return; }
+        if (x.isMesh && !u.look) for (const m of [].concat(x.material)) (w.own ? ours : theirs).add(hex(m));
+      }
+      if (u.kind === 'table' && x.isMesh) {
+        const g = res.tables.find((t) => t.id === u.id);
+        if (g && !g.ours && u.part === 'panel') panels.add(hex(x.material));
+        if (g && g.ours && hex(x.material) === '#16171A') jbox += x.geometry.attributes.position.count;
+      }
+    });
+    return { theirs: [...theirs], ours: ours.size, eT, eO, windows: RP.scene.look.windows, jbox, panels: [...panels], sky: '#' + sc.background.getHexString().toUpperCase(), fog: '#' + sc.fog.color.getHexString().toUpperCase(), ground, n: res.count };
+  });
+  ok('the look: all of a neighbour in the one white, its dark parts a light grey; ours in its colours', st.theirs.length && st.theirs.every((c) => c === '#EEF0F1' || c === '#C9CCD0') && st.theirs.includes('#EEF0F1') && st.ours > 4, st);
+  ok('the look: one set of edge lines on each building; no windows on the neighbours', st.eT >= 4 && st.eO >= 3 && st.windows === false, st);
+  ok('the look: the neighbour\'s panels grey; under each of ours its three junction boxes', st.panels.length && st.panels.every((c) => c === '#A7ADB4' || c === '#C9CCD0') && st.jbox === st.n * 3 * 36, st);
+  ok('the look: a pale sky, the fog its colour, a plain pale floor', st.sky === '#E6EEF5' && st.fog === st.sky && st.ground === '#D9D8D4', st);
+  // the light of a picture gathered over many frames: the frames asked, the same picture twice
+  st = await p.evaluate(() => {
+    const SC = RP.scene, A = RP.app, res = A.state.res;
+    window.SURYAX_GATHER = 6;
+    const shot = () => {
+      const cv = SC.shot(480, 320, () => { SC.setSun(RP.shade.sunAt(A.S.location, res.W.faces, '12-21', 12)); const to = RP.views.best(res, { aspect: 1.5, margin: 0.05 }); if (to) RP.cam.go(to, { now: true, keepOut: false }); });
+      const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+      let h = 7, sum = 0; for (let i = 0; i < d.length; i += 3) { h = (Math.imul(h, 31) + d[i]) >>> 0; sum += d[i]; }
+      return { h, sum };
+    };
+    const a = shot(), n = SC.gatheredN, b = shot();
+    window.SURYAX_GATHER = 1;
+    const c = shot();
+    A.sunNow(); A.rebuild();
+    return { a, b, c, n, ms: SC.gathered };
+  });
+  ok('a picture of the document: its light gathered over the frames asked, the same picture twice', st.n === 6 && st.a.h === st.b.h && st.ms > 0, st);
+  ok('one frame (a phone on Fast) gives another picture of the same view', st.c.h !== st.a.h && Math.abs(st.c.sum - st.a.sum) / st.a.sum < 0.2, st);
+  // Fast: the steel as plain bars, back as made
+  st = await p.evaluate(() => {
+    const n = () => { let k = 0; RP.scene.three.scene.traverse((x) => { if (x.isMesh && x.userData.kind === 'table' && x.userData.part === 'steel') k += x.geometry.attributes.position.count; }); return k; };
+    const a = n(); RP.scene.quality('fast'); RP.app.rebuild(); const b = n(); RP.scene.quality(RP.app.S.quality || 'auto'); RP.app.rebuild(); const c = n();
+    return { a, b, c };
+  });
+  ok('on Fast the steel is drawn as plain bars; back on Normal as made', st.b < st.a * 0.8 && st.c === st.a, st);
+  // the worked examples: the nine, each saying what the app does there
+  await p.evaluate(() => RP.guide.open()); await wait(700);
+  st = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .gd-level')].map((L) => L.dataset.level + ':' + [...L.querySelectorAll('[data-example]')].map((x) => x.dataset.example).join('/')));
+  ok('How to use: the nine worked examples, Easy, Medium, Tough and big', st.join() === 'easy:house/sixkw/free,medium:lshape/things/tight,tough:colony/most/big', st);
+  await p.locator('.sheet.in .kv[data-example="free"]').click(); await wait(800);
+  st = await p.evaluate(() => ({ h: [...document.querySelectorAll('.sheet.in .lbl')].map((x) => x.textContent), does: document.querySelectorAll('.sheet.in .gd-does li').length }));
+  ok('an example says what the app does there, then the sketch and the taps', st.h.join() === 'What the app does here,The sketch from the site,In the app' && st.does === 4, st);
+  await p.locator('.sheet.in .bt', { hasText: 'Open this example' }).click(); await wait(500); await calm();
+  st = await p.evaluate(() => { const r = RP.app.state.res; return { name: document.getElementById('ttName').textContent, t: r.ours.map((g) => g.size + ':' + g.kg.colF + '/' + g.kg.colB), zone: r.W.list.some((w) => w.kind === 'free') }; });
+  ok('Keep the roof usable opens: the table raised to 2,400 and 3,000 behind the free area', st.name === 'Worked example' && st.t.join() === '2x3:2400/3000' && st.zone, st);
+  for (const [id, want] of [['house', '2x3:6'], ['sixkw', '2x3+2x3:11'], ['lshape', '2x5:9'], ['things', '2x4:7'], ['colony', '2x5:9'], ['most', '2x3:6,2x4:8,2x5:10,2x5:10,2x5:10']]) {
+    await T.open('demo=1&example=' + id); await calm();
+    st = await p.evaluate(() => { const r = RP.app.state.res; return { t: r.ours.map((g) => g.size + ':' + g.count).sort(), fit: r.ours.every((g) => g.fit.ok), dec: r.shade ? r.shade.decPanels : null }; });
+    ok('the example ' + id + ' opens whole, no panel in shade on 21 December: ' + want, st.t.join() === want && st.fit && st.dec === 0, st);
+  }
+  // the sample site of Home's menu: the plan that shows the range of the app; the guide's first plan stays the plain one
+  await T.open('');
+  await p.locator('#homeMenu').click(); await wait(400);
+  await p.locator('.sheet.in .c[data-m="Sample site"]').click(); await wait(500); await calm();
+  st = await p.evaluate(() => { const r = RP.app.state.res; return { name: document.getElementById('ttName').textContent, sub: document.getElementById('ttSub').textContent, t: r.ours.map((g) => g.size + ':' + g.count), kinds: [...new Set(r.W.list.map((w) => w.kind))], customer: RP.app.state.plan.site.customer, rail: !!r.W.house.par.edges[0].rail }; });
+  ok('Home, Sample site: a G+2 house with its roof full and a crowded street round it, 6 kW laid out, not saved', st.name === 'Sample site' && /Not saved$/.test(st.sub) && st.t.join() === '2x3+2x3:11' && st.customer === 'Sanjay Mittal' && st.rail && ['shed', 'duct', 'heater', 'pots', 'tower', 'ohtank', 'pole', 'tree'].every((k) => st.kinds.includes(k)), st);
+  await T.leave();
+  await p.evaluate(() => RP.guide.guide('first')); await wait(700);
+  await p.locator('.sheet.in .bt', { hasText: 'Open this plan' }).click(); await wait(500); await calm();
+  ok('the guide Your first plan opens the plain sample it draws', await p.evaluate(() => RP.app.state.plan.site.customer === 'Divesh Gupta' && RP.app.state.temp && RP.app.state.temp.kind === 'sample'));
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

@@ -15,7 +15,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-files-wor
 | `www/js/app.js`, `edit.js` | State, undo, flow, settings and their migration; fingers on the view. |
 | `www/js/build.js`, `solarui.js`, `sunui.js`, `share.js` | The four tabs and the cards; App settings in parts (`share.js`). |
 | `www/js/elecui.js` | 6.8: the Electrical tab: the tray, placing a part, laying a cable (the mode `elec`), the cards of a part and of a cable, the switch of the plan's menu (`X.toggle`), See-through. In `scene.js`: `elecBuild` (the parts, the cables, dashed through walls) and `seeHouse`. 6.9: the View row, Inside view (`X.inside`, `X.storeys`), Wall view (`X.wallView`, `drawWall`), Show the route (`X.follow`), the layout's view for the PDF and the video (`X.pose`). In `scene.js`: `insideBuild`, `SC.storeys`, `SC.CUT`, the tags (`tagSprite`, `SC.elecTags`), the cables side by side and the one picked (`o.elSel`). |
-| `www/js/engine/examples.js` | 6.9: the plans of the nine worked examples, in three levels (`RP.examples`); the words are in `guide.js`. 6.14.3: the samples S1 to S8 (`SAMPLES`, their plans) and what each shows (`facts`); their words, the card and the guides with their pictures are in `guide.js`. |
+| `www/js/engine/examples.js` | 6.9: the plans of the nine worked examples, in three levels (`RP.examples`); the words are in `guide.js`. 6.14.3: the samples S1 to S8 (`SAMPLES`, their plans) and what each shows (`facts`); their words, the card and the guides with their pictures are in `guide.js`. 6.15.0: the nine new worked examples (`house`, `sixkw`, `free`, `lshape`, `things`, `colony`, `most`, with `tight` and `big`) and the sample site of Home's menu (`showcase`); the plans of 6.9 kept for the samples, the links and the tests. |
 | `www/js/draw.js`, `kitui.js`, `doc.js`, `guide.js` | Draw; App settings for panels and inverters (6.4.1: `columnPad` and `adjustText`, the column height adjustment's pad and value for App settings and the Structure sheet; 6.13.0: the kit's screens gone to `structui.js`, `kit()` opens Structures, `twoOffered()` reads the default type); the design document, Project details, the Company sheet with the logo, additional notes; the guide. |
 | `www/js/video.js`, `www/js/backup.js` | 6.2: the video of a plan (the shots, the words over the picture, the last card, the making screen, the Video sheet; 6.4: the music); the SuryaX folder (the copies, the first ask, restore). |
 | `www/audio/brand-new-beginning.mp3` | 6.4: the last 32 seconds of Brand New Beginning by Öman (Epidemic Sound, ST Green's subscription), from 1:52, 44,100 a second, 192 kbps: the music of the video. Not for any other use. |
@@ -31,6 +31,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-files-wor
 | `test/fit141.test.js` | 6.14.1: the fit check (`misfit`, `settle`), the chajja cut, the duct's sheet at a wall, a mumty inside its parapet, the civil block. The finger flow `build6141` is in `fingers.cjs`. |
 | `test/types142.test.js` | 6.14.2: the column distances, a table's parts list, where each number comes from, a blank type, the 4-panel table and settings version 14, a wall with a neighbour against it, the tank's name, no old word. The finger flow `build6142` is in `fingers.cjs`. |
 | `test/samples143.test.js` | 6.14.3: a building over the walls below on a chajja edge, the eight samples and what each shows, the 4-panel table in a mix. The finger flow `build6143` is in `fingers.cjs`. |
+| `test/examples150.test.js` | 6.15.0: the nine worked examples as the app lays them out and what each shows, 25 kW with no table shading another, the sample site of Home's menu. The finger flow `build615` (the look, the gathered pictures, Fast, the examples, the sample site) is in `fingers.cjs`. |
 | `docs/fixes-plan-proposal.md`, `docs/flow-pdf-proposal.md`, `docs/critic-proposal.md`, `docs/build-notes.md` | 15 and 16 Dec 2026: the fifth, sixth and seventh paper (his test of 6.14.0 traced; the flow, the PDF and the approval; the app walked through as a critic, samples and guides) and the build notes of the versions 6.14.1 to 6.17.0. 6.14.1 is built; the rest waits for his word, version by version. |
 
 ## 9. Words to use on the screen
@@ -209,3 +210,10 @@ samples**. The guides by their titles (**Your first plan in ten minutes**, **Mea
 fit**). A building on the chajja: "400 mm on the chajja of wall 1 of the house, past the wall below", "the chajja of wall
 1" in a pad, "a building stands over the walls. Move it first." Not: H1 to H6 on the screen (the guides carry no
 numbers), "case" (the samples' kind in the code only).
+
+**6.15.0** (the look, the examples, the sample site): an example's sheet **What the app does here**, then **The sketch from
+the site** and **In the app**; the titles **A usual house: 3 kW in five minutes**, **6 kW: the app picks the table**,
+**Keep the roof usable**, **An L roof with a slanted wall**, **A roof full of things**, **A crowded colony: shade from every
+side**, **25 kW on a school roof**; the guide Your first plan's button **Open this plan**. Not: a version number in an
+example's words, "Maximum" for a size the app chose (it is the chip's name only), "white model" or "massing" on the screen
+(the look has no name in the app).

@@ -370,3 +370,25 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
 327. The sample site of Home's menu and of the guides is a plan of its own that shows the app's range (`showcase` in
     `examples.js`); `index.html?demo=1` keeps the sample plan the tests and the emulator are written against
     (`PL.samplePlan`, "Divesh Gupta"), so no check of before changes with it.
+328. Look A, colours and light (`scene.js`, `ARCH`; assumptions from the prototype of the sixth paper, not his numbers):
+    white `#EEF0F1`, grey `#C9CCD0`, edges `#2E3338` at 0.4 and `#8A9097` at 0.45, a neighbour's panels `#A7ADB4`; the sky
+    `#E6EEF5` to `#7FAEE0`; the fog 90 m to 480 m (the prototype's 40 to 330 washed the roof from the app's usual
+    distance); the floor `#D9D8D4`; the sun ×1.12, the sky ×0.9, a warm light from below of 0.32. His eye decides; each is
+    one number in `scene.js`.
+329. The junction boxes: three a panel, 70 × 52 × 20 mm, across the short side at the middle of the long side, as on a
+    half cut module of 144 cells; the backsheet 6 mm under the glass. Not measured on his Waaree panels.
+330. The light gathered for a picture: 20 frames on Normal, 32 on Sharp, 1 on Fast; a slow phone keeps to about 1.2 s a
+    picture, at least 4 frames (the build notes said 32 to 64: on a phone a document of twelve pictures would take more
+    than a minute). On the build machine's software drawing one frame takes about 0.35 s, so it draws 4. The time on his
+    phone is not measured yet: the emulator's log (`ROOFAPP`) and his test will tell (`next.md`).
+331. The layout's guard (`layout.js`): a place loses 0.6 a panel of ours it would shade on 21 December, 9 am to 3 pm, as a
+    panel of its own in shade does; existing panels of others are not guarded. A layout that has no clean place left
+    still puts the table there, and the check list says so.
+332. The worked examples' numbers (the usual house's 3 panels in the middle, 6.2 kWp, 2,400 and 3,000, 2,121 and 9,500, 9
+    panels, 7 panels, 44 panels, 101 parts, about 690 kg, 28 plates, 112 anchors, 454 bolts, 28 blocks) are the engine's on
+    those plans and are checked by `examples150.test.js` and the flow `build615`; a change of the engine that moves them
+    fails those tests first.
+333. The sample site's name and number (Sanjay Mittal, 98765 43210) are made up and belong to nobody, as Divesh Gupta's
+    were.
+334. The emulator's time limit went from 55 to 80 minutes (the run of build 137 stopped after 27 of 41 screens); the new
+    screens of 6.15.0 come right after the sample site (03b to 03e).

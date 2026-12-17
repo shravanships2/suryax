@@ -351,3 +351,18 @@ the tab and the PDF page go and what was laid is kept (`plan.elec.on`). The app 
   clear."; **notes** for the team: "Electrical layout: place the inverter and earthing pit 2.", a cable that cannot be
   joined, "2 cables not laid yet." A tap on a check in the Check list opens the Electrical tab with the part or the
   cable picked.
+- **6.15.0: look A, the architect's look** (decided on 16 Dec; the sixth paper, 6; board 4; `LOOK.arch`). `finish(w,
+  grp, ours, m)` at the end of `blockGroup`: a block that is not ours (a neighbour, what stands on it, a tower, a pole, a
+  hoarding, an overhead tank), a tree apart, takes one white (`archWhite`, `#EEF0F1`, roughness 0.9) for every material
+  but its dark ones (luminance under 0.12: `archGrey`, `#C9CCD0`) and the see-through ones; then the edge lines drawn piece
+  by piece are taken off and **one set of lines a block** is made from the edges of all its pieces (`EdgesGeometry`, 30°;
+  curved pieces left out: cylinders, tori, lathes, spheres): `#2E3338` at 0.4 on ours, `#8A9097` at 0.45 on the rest.
+  `LOOK.windows` is off: no windows on the neighbours (Bharat, 12 Dec). `tableGroup`: a table not ours is a matt grey
+  (`ARCH.module`, `#A7ADB4`; frame and steel `#C9CCD0`, its civil blocks white); under each of our panels **three junction
+  boxes** (70 × 52 × 20, across the short side at the middle of the long one, `#16171A`), the backsheet 6 mm under the
+  glass inside the frame, and for a glass-backed panel `panelBackTex`: the backs of the cells, dark, with their rear
+  busbars and the sky between them. **The sky**: `#E6EEF5` at the horizon to `#7FAEE0` overhead, the dome below the
+  horizon the horizon's colour, the fog the same from 90 m to 480 m, **the floor** one plain tone (`#D9D8D4`, no texture):
+  no horizon line. The light: the sun ×1.12, the sky ×0.9, the hemisphere's ground colour `#A9A6A1`, and `lift`, a warm
+  light from below (0.32, less with a low sun). **Fast** (App settings, 3D quality): `profileGeo` draws each member as a
+  bar as big as its section (the choice rebuilds the view).

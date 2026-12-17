@@ -235,10 +235,61 @@
     return best;
   }
 
+  /* 6.15.0: the shade a new table would cast on the glass of our tables already placed, on 21 December from 9 am to
+     3 pm. Found while laying out 25 kW on a school roof: the second table stood 30 mm in front of the first and kept five
+     of its panels in shade all day; the sun map only asked how much sun the new table gets. Five points of each panel
+     (its corners and its middle); a point is shaded when the ray from it to the sun meets the new table's glass. */
+  function guard(W, S, placed) {
+    const own = placed.filter((g) => g && g.ours !== false && g.panels && g.panels.length);
+    if (!own.length) return null;
+    const suns = [];
+    for (let h = 9; h <= 15; h++) { const x = SH.sunAt(S.location, W.faces, '12-21', h); if (x.el > 3) suns.push(x.s); }
+    if (!suns.length) return null;
+    const pts = [];
+    let zLow = Infinity, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const g of own) for (const p of g.panels) {
+      if (p.skip) continue;
+      for (const q of p.corners.concat([p.mid])) { pts.push(q); zLow = Math.min(zLow, q[2]); x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }
+    }
+    const flat = Math.max(...suns.map((v) => Math.hypot(v[0], v[1]) / Math.max(1e-6, v[2])));
+    return { suns, pts, zLow, bb: [x0, y0, x1, y1], flat };
+  }
+  // how many of the guarded points the table with these panels shades at one of the hours at least
+  function shadeOn(gd, ps) {
+    const live = ps.filter((p) => !p.skip);
+    if (!live.length) return 0;
+    const p0 = live[0], n = p0.n, l1 = Math.hypot(...p0.e1) || 1, l2 = Math.hypot(...p0.e2) || 1;
+    const e1 = p0.e1.map((v) => v / l1), e2 = p0.e2.map((v) => v / l2), O = p0.o;
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity, top = -Infinity, fx0 = Infinity, fy0 = Infinity, fx1 = -Infinity, fy1 = -Infinity;
+    for (const p of live) for (const q of p.corners) {
+      const d = [q[0] - O[0], q[1] - O[1], q[2] - O[2]], a = d[0] * e1[0] + d[1] * e1[1] + d[2] * e1[2], b = d[0] * e2[0] + d[1] * e2[1] + d[2] * e2[2];
+      a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); top = Math.max(top, q[2]);
+      fx0 = Math.min(fx0, q[0]); fy0 = Math.min(fy0, q[1]); fx1 = Math.max(fx1, q[0]); fy1 = Math.max(fy1, q[1]);
+    }
+    // too far to reach them: the longest shadow of its top over their lowest glass
+    const reach = Math.max(0, top - gd.zLow) * gd.flat, bb = gd.bb;
+    if (fx0 - reach > bb[2] || fx1 + reach < bb[0] || fy0 - reach > bb[3] || fy1 + reach < bb[1] || top <= gd.zLow) return 0;
+    let hit = 0;
+    for (const X of gd.pts) {
+      if (X[2] >= top) continue;
+      for (const v of gd.suns) {
+        const den = v[0] * n[0] + v[1] * n[1] + v[2] * n[2];
+        if (Math.abs(den) < 1e-9) continue;
+        const t = ((O[0] - X[0]) * n[0] + (O[1] - X[1]) * n[1] + (O[2] - X[2]) * n[2]) / den;
+        if (t <= 1) continue;
+        const d = [X[0] + v[0] * t - O[0], X[1] + v[1] * t - O[1], X[2] + v[2] * t - O[2]];
+        const a = d[0] * e1[0] + d[1] * e1[1] + d[2] * e1[2], b = d[0] * e2[0] + d[1] * e2[1] + d[2] * e2[2];
+        if (a >= a0 && a <= a1 && b >= b0 && b <= b1) { hit++; break; }
+      }
+    }
+    return hit;
+  }
+
   /* the best place for one table (spec: { rows, cols }, or { size } of the kit) holding `count`
      panels, on any roof */
   async function search(plan, S, W, surfs, spec, count, placed, maps, ctx) {
     let best = null, R = spec.rows, C = spec.cols;
+    const gd = ctx.any ? null : guard(W, S, placed);
     for (const surf of surfs) {
       for (const az of directions(plan, surf, W)) {
         const t0 = SO.makeTable(plan, surf.id, surf.c, az, spec.rows, spec.cols, spec.size);
@@ -294,6 +345,8 @@
             const vals = ps.map((p) => map.look(p.mid[0], p.mid[1], p.mid[2] - fit.dz));
             let score = 0;
             for (const v of vals) score += v.sun - (v.dec ? 0.6 : 0);
+            // 6.15.0: as much again for each panel of ours it would put in shade on the check day
+            if (gd) score -= (0.6 * shadeOn(gd, ps)) / 5;
             score -= (fit.dz / 1000) * 0.03 * vals.length;
             if (fit.walls) score -= 0.05 * fit.walls.length;      // glass over a wall only when the roof leaves no other place
             score -= Math.hypot(su - centre[0], sv - centre[1]) / 1e6;
