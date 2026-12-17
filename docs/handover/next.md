@@ -50,6 +50,9 @@ domain when he has it. Arka's code is free (311): no word needed for step 6. ark
 | A house with a chajja, a mumty near wall 1, Roof edge, Stands on: The chajja edge | Refused in red while the mumty would stand on the chajja |
 | The time a card takes on his phone | S4 and S6 lay out first: a few seconds on a computer (open point 324) |
 
+The emulator's pictures of build 137 stopped at screen 27 of 41 (the runner was slow, `traps.md`): the samples and the
+guides were checked in a phone-size Chrome only (the flow `build6143`), not on the emulator. On his phone first.
+
 **Next: 6.15.0** (the architect's look, the plant real), on his word. **The design page, 6.15.2**: waiting for his
 setup screenshot and the domain (open points 309 to 312).
 

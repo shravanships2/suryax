@@ -388,3 +388,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   it with How to use over it, not to Home.
 - **`pen().tag` in `guide.js`** draws a band of paper under its words: the alignment must reach the words too (in the
   first draft the band was centred and the words started at its middle).
+- **The emulator job can run out of time on a slow runner**: build 137's took its 55 minutes to reach screen 27 of 41
+  (about 2 minutes a screen; the 3D drew about half the frames a second of the day before), every screen drawn and no
+  fault in the app's messages. The screens of 6.14.3 (39 to 41) were not taken. Run workflow with only: emulator
+  takes them again on the latest test build; or raise `timeout-minutes`, or put new screens earlier in `screens.txt`.
