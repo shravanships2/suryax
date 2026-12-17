@@ -133,7 +133,7 @@
     if (house && house.b.pts) {
       const n = house.b.pts.length, miss = [];
       for (let i = 0; i < n; i++) if (!(house.b.m && house.b.m['e' + i])) miss.push(i + 1);
-      if (miss.length) add('note', 'Walls of the house not taped yet: ' + miss.join(', ') + '.', { block: house.id });
+      if (miss.length) add('note', 'Walls of the house not measured yet: ' + miss.join(', ') + '.', { block: house.id });
     }
     const est = W.roots.filter((w) => !w.own && w.kind === 'neighbour' && (!w.b.how || w.b.how === 'floors'));
     if (est.length) add('note', est.length + (est.length === 1 ? ' neighbour height is' : ' neighbour heights are') + ' from counted floors.');
@@ -211,12 +211,12 @@
     if ((W.rods || []).some((r) => r.id === id)) return /~p$/.test(String(id)) ? 'Air vent pipe' : 'Lightning arrester';
     const w = W.by.get(id) || (W.extra || []).find((x) => x.id === id);
     if (w) {
-      if (w.own && w.kind === 'house' && !w.parent) return 'Parapet of our house';
+      if (w.own && w.kind === 'house' && !w.parent) return 'Parapet of the house';
       const root = W.by.get(w.root) || w;
       return w === root || w.own ? w.label : w.label + ' of ' + root.label;
     }
     const g = (tables || []).find((x) => x.id === id);
-    return g ? g.name : 'Something on the site';
+    return g ? g.name : 'An object on the site';
   }
   /* the year in one statement and one line under it: { ok, head, sub }. rough: periods as early, mid or
      late in a month (the PDF, the video) */
@@ -267,7 +267,10 @@
     const name = (plan.site.customer || '').replace(/^(mr|mrs|ms|shri|smt)\.?\s+/i, '').trim();
     const lines = [];
     lines.push('Namaste' + (name ? ' ' + name + ' ji' : '') + ',');
-    lines.push('Your rooftop solar plan from ST Green Energy:');
+    lines.push('Your rooftop solar design from ST Green Energy:');
+    // 6.15.1: until every number is measured the message says so, as the design PDF does
+    const draft = draftText(toMeasure(plan, S, res));
+    if (draft) lines.push(draft + ' (to be verified on site before installation)');
     lines.push('• ' + kwText(res.kwp) + ', ' + res.count + ' panels of ' + plan.solar.watt + ' W');
     const g0 = res.ours[0];
     if (g0 && g0.kind === 'prefab') lines.push('• Structure: prefabricated, ' + (({ zam: 'ZAM coated steel', galvalume: 'galvalume steel', pregi: 'pre-galvanised steel', alu: 'aluminium', paint: 'painted mild steel' })[RP.types.ofPlan(plan).coat] || 'hot dip galvanised steel') + ', tilt ' + Math.round(g0.tiltDeg) + '°, panels ' + U.ft(g0.front) + ' to ' + U.ft(g0.back) + ' above the roof');
@@ -284,7 +287,7 @@
       const T0 = E.totals, bits = [['dc', 'DC'], ['ac', 'AC'], ['earth', 'earthing'], ['la', 'LA']].filter(([k]) => T0[k] && T0[k].order).map(([k, l]) => l + ' ' + T0[k].order + ' m');
       if (bits.length) lines.push('• Cable lengths: ' + bits.join(', '));
     }
-    if (plan.site.executive) lines.push('Measured by our expert ' + plan.site.executive + '.');
+    if (plan.site.executive) lines.push('Site survey by ' + plan.site.executive + ', ST Green Energy.');
     lines.push('*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year, corrected for the tilt, the facing and the shade on this roof.');
     lines.push('ST Green Energy, Solar Done Right. 97626 69501');
     return lines.join('\n');
@@ -297,16 +300,153 @@
     const heights = W.ours.filter((w) => w.kind !== 'house' && w.shape !== 'zone' && w.shape !== 'hole').every((w) => w.b.m && w.b.m.h);
     const around = W.roots.filter((w) => !w.own).every((w) => w.b.how && w.b.how !== 'floors' && w.b.how !== 'finger');
     return [
-      { key: 'walls', ok: walls, text: 'Walls of the house taped' },
-      { key: 'heights', ok: heights, text: 'Heights of the things on the roof measured' },
-      { key: 'around', ok: around, text: 'Neighbour and tree heights measured, not guessed' },
-      { key: 'faces', ok: plan.site.faces != null, text: 'Direction the house faces set' },
-      { key: 'fit', ok: res.count > 0 && res.ours.every((g) => g.fit.ok), text: 'Panels placed and they fit' },
+      { key: 'walls', ok: walls, text: 'Walls of the house measured' },
+      { key: 'heights', ok: heights, text: 'Heights of rooftop objects measured' },
+      { key: 'around', ok: around, text: 'Neighbour and tree heights measured' },
+      { key: 'faces', ok: plan.site.faces != null, text: 'Building orientation set' },
+      { key: 'fit', ok: res.count > 0 && res.ours.every((g) => g.fit.ok), text: 'Panels placed within the roof' },
       // 6.14.1: nothing of ours past a wall of the roof it stands on, no two things in one place
-      { key: 'inside', ok: !W.ours.some((w) => { const bad = RP.plan.misfit(W, w); return bad && (bad.wall || bad.block); }), text: 'Everything on the roof stands inside it' },
+      { key: 'inside', ok: !W.ours.some((w) => { const bad = RP.plan.misfit(W, w); return bad && (bad.wall || bad.block); }), text: 'All rooftop objects within the roof outline' },
     ];
   }
 
-  RP.report = { evaluate, shadeOf, issues, message, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays };
+  /* ---------- 6.15.1: the quiet guide (the sixth paper, 3.3, G3 to G8; the seventh, 3.1 and P2 to P4) ----------
+     What is still not measured, the six steps of a plan, and the plan's state. Nothing here changes a plan. */
+
+  /* how far a number that was not measured can be off, mm (the facing from a chip, degrees). The ways a height was
+     taken keep their own (PL.HOW_ERR). Claude's numbers (open point 335): a thing left where Add put it can be a
+     metre off; a default size or height of a thing on the roof 300 and 500; a tank by its litres 150. */
+  const MARGIN = { pos: 1000, size: 300, height: 500, tank: 150, parapet: 150, around: 2000, aroundH: 1500, chip: 22.5 };
+  const RISE = new Set(['mumty', 'room', 'part', 'floor', 'wall', 'tank', 'stand', 'ac', 'heater', 'dish', 'shed', 'tattar', 'pots', 'box', 'duct']);
+  const HOW_WORD = { floors: 'counted floors', phone: 'by phone', finger: 'placed by hand', traced: 'traced on the image' };
+  /* every number of the plan that is a default, counted or traced, each with where to type it:
+     [{ key, id, what ('facing', 'walls', 'parapet', 'size', 'height', 'pos', 'open'), label, how, n (numbers),
+        margin, shade (it can change the shade on the panels), fit (it can change whether a table fits), at }]
+     in the order of a walk round the roof: the facing, the walls, the roof edge, what stands on the roof, around it */
+  function toMeasure(plan, S, res) {
+    const W = res.W, out = [], q = plan.q || 0;   // plan.q: made from 6.15.1 on (a parapet typed is marked there)
+    const add = (o) => out.push(Object.assign({ n: 1, shade: false, fit: false }, o));
+    const nm = (w) => PL.theName(w.label);
+    const f = plan.site.faces;
+    if (f == null) add({ key: 'faces', what: 'facing', label: 'House facing', how: 'not set', margin: null, shade: true, at: { faces: 1 } });
+    else if (plan.site.facesHow === 'chip') add({ key: 'faces', what: 'facing', label: 'House facing', how: 'approximate direction, within ' + MARGIN.chip + '°', margin: MARGIN.chip, shade: true, at: { faces: 1 } });
+    const H = W.house;
+    if (H && H.b.pts) {
+      const miss = H.b.pts.map((_, i) => i).filter((i) => !(H.b.m && H.b.m['e' + i]));
+      if (miss.length) add({ key: 'walls', id: H.id, what: 'walls', label: (miss.length === 1 ? 'Wall ' : 'Walls ') + miss.map((i) => i + 1).join(', ') + ' of the house', how: H.b.how === 'traced' ? HOW_WORD.traced : 'not measured', n: miss.length, margin: H.b.how === 'traced' ? PL.HOW_ERR.traced : MARGIN.size, fit: true, at: { block: H.id, cell: 'size' } });
+      if (q && H.b.par && !(H.b.m && H.b.m.par)) add({ key: 'parapet:' + H.id, id: H.id, what: 'parapet', label: 'Parapet of the house', how: 'not measured', margin: MARGIN.parapet, shade: true, fit: true, at: { block: H.id, cell: 'edge' } });
+    }
+    for (const w of W.list) {
+      if (!w.own || w === H || w.virtual || w.b.att || !RISE.has(w.kind)) continue;
+      const m = w.b.m || {}, round = w.shape === 'round', usual = !!w.b.usual, tank = w.kind === 'tank' || w.kind === 'stand';
+      const sizeMiss = round ? (m.d || usual || (tank && w.b.litresPicked) ? 0 : 1) : w.b.pts ? (m.e0 ? 0 : 1) + (m.e1 ? 0 : 1) : 0;
+      if (sizeMiss) add({ key: 'size:' + w.id, id: w.id, what: 'size', label: 'Size of ' + nm(w), how: tank ? 'standard for its capacity' : 'not measured', n: sizeMiss, margin: tank ? MARGIN.tank : MARGIN.size, fit: true, at: { block: w.id, cell: 'size' } });
+      if (w.shape !== 'hole' && !(m.h || usual || (tank && w.b.litresPicked))) add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: tank ? 'standard for its capacity' : 'not measured', margin: tank ? MARGIN.tank : MARGIN.height, shade: true, fit: true, at: { block: w.id, cell: 'height' } });
+      if (!m.pos && w.parent) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + nm(w), how: 'default position', n: 2, margin: MARGIN.pos, shade: true, fit: true, at: { block: w.id, cell: 'pos' } });
+      if (q && w.b.par && !(m.par)) add({ key: 'parapet:' + w.id, id: w.id, what: 'parapet', label: 'Parapet of ' + nm(w), how: 'not measured', margin: MARGIN.parapet, shade: true, fit: true, at: { block: w.id, cell: 'edge' } });
+    }
+    const around = W.roots.filter((w) => !w.own && w.shape !== 'zone');
+    for (const w of around) {
+      const m = w.b.m || {}, how = w.b.how || (w.b.floors ? 'floors' : m.h ? 'typed' : null);
+      if (w.kind === 'neighbour' || w.kind === 'nmumty') {
+        if (how === 'floors' || how === 'phone' || how === 'finger' || how === 'traced' || !how) add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: HOW_WORD[how] || 'not measured', margin: PL.HOW_ERR[how] || MARGIN.height, shade: true, at: { block: w.id, cell: 'height' } });
+        if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Gap from ' + nm(w) + ' to the house', how: 'not measured', margin: MARGIN.pos, shade: true, at: { block: w.id, cell: 'pos' } });
+      } else {
+        if (!m.h && how !== 'tape' && how !== 'laser' && how !== 'typed') add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: HOW_WORD[how] || 'not measured', margin: PL.HOW_ERR[how] || MARGIN.aroundH, shade: true, at: { block: w.id, cell: 'height' } });
+        if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Distance and direction of ' + nm(w), how: 'not measured', n: 2, margin: MARGIN.around, shade: true, at: { block: w.id, cell: 'pos' } });
+      }
+    }
+    if (!around.length && !plan.site.open) add({ key: 'open', what: 'open', label: 'Surroundings', how: 'not entered', n: 0, margin: null, shade: true, at: { around: 1 } });
+    return out;
+  }
+  /* the numbers still to measure, in one: 'Draft: 4 numbers not measured' (the PDF's page 1, the message); null when none */
+  function draftText(list) {
+    if (!list || !list.length) return null;
+    const n = list.reduce((a, x) => a + (x.n || 0), 0), bits = [];
+    if (n) bits.push(n + (n === 1 ? ' number' : ' numbers') + ' not measured');
+    if (list.some((x) => x.what === 'open')) bits.push('surroundings not entered');
+    if (list.some((x) => x.what === 'facing' && x.margin == null)) bits.push('house facing not set');
+    return bits.length ? 'Draft: ' + bits.join(', ') : null;
+  }
+  /* 6.15.1: how much each number can move the shade on the panels on 21 December (G3: the weight of To measure): the
+     check run again with that one thing as much taller as its height can be off, or as much nearer as its distance can
+     be (a nearer thing throws its shadow as a taller one would: the margin times the tangent of the sun at 10 am on
+     21 December, about 0.55 at Agra). Run when To measure opens: one shade check of 21 December a number, a few
+     hundred ms on a usual plan. { key: extra panels in shade } */
+  function weigh(plan, S, res, list) {
+    const out = {};
+    if (!res.shade) return out;
+    const base = res.shade.decPanels || 0;
+    for (const x of list || []) {
+      if (!x.shade || !x.id || x.what === 'size' || x.what === 'walls') continue;
+      const up = x.what === 'height' || x.what === 'parapet' ? x.margin : x.what === 'pos' ? Math.round(x.margin * 0.55) : 0;
+      if (!up) continue;
+      const it = res.W.by.get(x.id);
+      // the parapet alone; a building around with what stands on it; a thing of ours with what stands on it
+      const boost = x.what === 'parapet' ? (w) => (w.id === x.id ? up : 0) : it && !it.own ? (w) => (w.id === x.id || w.root === x.id ? up : 0) : (w) => (w.id === x.id || w.parent === x.id ? up : 0);
+      try {
+        const sh = SH.panelsShade(res.W, res.tables, plan, S, { decOnly: true, boost });
+        out[x.key] = Math.max(0, (sh.decPanels || 0) - base);
+      } catch (e) { /* a plan the check cannot read: no weight */ }
+    }
+    return out;
+  }
+  /* the list in the order to measure it (G3): a facing not set; what can put panels in shade on 21 December, the most
+     first; the surroundings; then what can change the shading (on other days too), then what can change a fit; then
+     the rest, in the order of the walk. Each with what it can change, in words. */
+  function measureOrder(list, wt) {
+    const w = wt || {};
+    const score = (x) => (x.what === 'facing' && x.margin == null ? 1e6 : 0) + (w[x.key] || 0) * 100 + (x.what === 'open' ? 50 : 0) + (x.shade ? 2 : 0) + (x.fit ? 1 : 0);
+    const can = (x) => (w[x.key] ? 'can put ' + w[x.key] + (w[x.key] === 1 ? ' panel' : ' panels') + ' in shade on 21 December'
+      : x.what === 'open' ? 'buildings, trees and towers nearby cast the shade' : x.what === 'facing' ? 'affects every shadow'
+        : x.shade && x.fit ? 'affects the shading and the fit' : x.fit ? 'affects the fit' : x.shade ? 'affects the shading' : '');
+    return list.map((x, i) => Object.assign({}, x, { i, can: can(x) })).sort((a, b) => score(b) - score(a) || a.i - b.i);
+  }
+
+  /* G1, G2: the six steps of a plan, each 'ok', 'todo' or 'bad', with its lines and where a tap goes; faults first.
+     t: the To measure list (toMeasure). Step 'share' is ok (ready) when every step before it is. */
+  const STEPS = [['roof', 'Roof'], ['on', 'On the roof'], ['around', 'Surroundings'], ['panels', 'Panels'], ['check', 'Check'], ['share', 'Share']];
+  function next(plan, S, res, t) {
+    const list = t || toMeasure(plan, S, res), iss = res.issues || [];
+    const step = (key) => ({ key, name: STEPS.find((s) => s[0] === key)[1], state: 'ok', lines: [], go: null });
+    const st = Object.fromEntries(STEPS.map(([k]) => [k, step(k)]));
+    const put = (s, state, line, go) => { const x = st[s]; if (state === 'bad' || (state === 'todo' && x.state === 'ok')) x.state = state; x.lines.push(line); if (!x.go || state === 'bad') x.go = go || x.go; };
+    const W = res.W, H = W.house;
+    for (const x of list) {
+      const s = x.what === 'facing' || x.what === 'walls' || (x.what === 'parapet' && x.id === (H && H.id)) ? 'roof' : x.what === 'open' ? 'around' : W.by.get(x.id) && !W.by.get(x.id).own ? 'around' : 'on';
+      put(s, x.what === 'facing' && x.margin == null ? 'bad' : 'todo', x.label + ': ' + x.how, x.at);
+    }
+    for (const i of iss) {
+      if (i.level !== 'stop' && !(i.ref && (i.ref.past || i.ref.clash))) continue;
+      const s = i.ref && i.ref.table ? 'panels' : i.ref && i.ref.block ? 'on' : 'roof';
+      put(s, 'bad', i.text, i.ref ? { block: i.ref.block, table: i.ref.table } : null);
+    }
+    if (!res.count) put('panels', 'todo', 'No panels placed: set the system size in Solar', { tab: 'solar' });
+    else if (res.want !== Infinity && res.count < res.want) put('panels', 'todo', res.count + ' of ' + res.want + ' panels placed', { tab: 'solar' });
+    if (!res.shade) put('check', 'todo', 'Shading analysis in progress', null);
+    else {
+      if (res.shade.decPanels) put('check', 'todo', res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' in shade on 21 December', { tab: 'sun' });
+      if (res.doubtPanels) put('check', 'todo', res.doubtPanels + (res.doubtPanels === 1 ? ' panel' : ' panels') + ' may be shaded: a height is not measured', { tab: 'sun' });
+    }
+    const before = STEPS.slice(0, 5).map(([k]) => st[k]);
+    if (before.every((x) => x.state === 'ok')) st.share.lines.push('Ready to share'); else st.share.state = 'todo';
+    const order = STEPS.map(([k]) => st[k]);
+    const first = order.find((x) => x.state === 'bad') || order.find((x) => x.state === 'todo');
+    const left = list.reduce((a, x) => a + (x.n || 0), 0);
+    // the Next line (G1): a fault in red, else the next thing to do in gold, else ready in green
+    const line = !first || first.key === 'share' ? { state: 'ok', text: 'Ready to share', go: { tab: 'share' } }
+      : first.state === 'bad' ? { state: 'bad', text: 'Fix: ' + first.lines.find(Boolean), go: first.go }
+        : { state: 'todo', text: 'Next: ' + first.lines[0].replace(/:.*$/, '').replace(/^./, (c) => c.toLowerCase()) + (left > 1 ? ' · ' + left + ' to measure' : ''), go: first.go };
+    return { steps: order, line, left };
+  }
+  /* G8: the plan's state. Approved and Changed after approval come with the approval (6.16.1): plan.approved holds
+     the design's key when it was approved. */
+  function stateOf(plan, S, res, t, keyNow) {
+    const list = t || toMeasure(plan, S, res);
+    if (plan.approved && plan.approved.key) return keyNow && keyNow !== plan.approved.key ? { key: 'changed', text: 'Changed after approval' } : { key: 'approved', text: 'Approved' };
+    return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
+  }
+
+  RP.report = { evaluate, shadeOf, issues, message, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -78,13 +78,14 @@
   const stack = [];
   function sheet(opts) {
     opts = opts || {};
-    const scrim = h('div', { class: 'scrim' });
+    // 6.15.1: a low sheet leaves the 3D view clear above it (Quick start)
+    const scrim = h('div', { class: 'scrim' + (opts.low ? ' clear' : '') });
     const body = h('div', { class: 'sheet-body' });
     // opts.sub may be a function: worked out again when the sheet is drawn again (refresh)
     const subOf = () => (typeof opts.sub === 'function' ? opts.sub() : opts.sub);
     const sub0 = subOf();
     const subEl = sub0 ? h('div', { class: 'small', text: sub0 }) : null;
-    const el = h('div', { class: 'sheet' + (opts.tall ? ' tall' : '') + (opts.dark ? ' dark' : '') },
+    const el = h('div', { class: 'sheet' + (opts.tall ? ' tall' : '') + (opts.low ? ' low' : '') + (opts.dark ? ' dark' : '') },
       h('div', { class: 'grab' }),
       opts.title ? h('div', { class: 'sheet-head' },
         h('div', { class: 'm' }, h('h2', { text: opts.title }), subEl),
@@ -268,9 +269,21 @@
       if (!fresh && !raw && o.allowEmpty) v = null;
       else if (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max) || (!fresh && o.check && o.check(v))) { disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); return; }
       if (o.kind === 'int' && v != null) v = Math.round(v);
+      // 6.15.1 (the sixth paper, G6): a number far from usual is asked about once before it is kept: Keep, or Change
+      if (o.usual && v != null && !fresh && (v < o.usual[0] || v > o.usual[1]) && unusualOk !== v) { askUnusual(v); return; }
       api.close();
       o.onDone(v, { unit, typed: !fresh || !!o._typed });
     };
+    let unusualOk = null;
+    const askBox = h('div', { class: 'kp-ask', hidden: true });
+    function askUnusual(v) {
+      askBox.innerHTML = '';
+      askBox.hidden = false;
+      const fmt = (x) => (len ? U.mm(x) + ' mm' : String(x));
+      askBox.append(h('p', { text: 'Outside the usual range for ' + (o.usualName || 'this') + ': ' + fmt(o.usual[0]) + ' to ' + fmt(o.usual[1]) + '.' + (len && unit === 'mm' && v < 100 ? ' Entered in feet?' : '') }),
+        h('div', { class: 'row' }, h('button', { class: 'bt f', data: { act: 'keep' }, text: 'Keep ' + fmt(v), onclick: () => { unusualOk = v; askBox.hidden = true; done(); } }),
+          h('button', { class: 'bt gy', data: { act: 'change' }, text: 'Re-enter', onclick: () => { askBox.hidden = true; raw = ''; fresh = false; show(); } })));
+    }
     const keysEl = h('div', { class: 'kp' });
     const key = (label, k, cls) => h('button', { class: 'kp-k ' + (cls || ''), onclick: () => { if (k === 'done') done(); else if (k === 'clr') { api.close(); o.onDone(null, { unit }); } else if (k) press(k); } }, label);
     function drawKeys() {
@@ -280,7 +293,7 @@
         key('7', '7'), key('8', '8'), key('9', '9'), key(ic('bksp', 24), 'del', 'fn'),
         key('4', '4'), key('5', '5'), key('6', '6'), ft ? key("ft '", "'", 'fn') : key('', '', 'off'),
         key('1', '1'), key('2', '2'), key('3', '3'), dec ? key('.', '.', 'fn') : key('', '', 'off'),
-        o.signed ? key('+/−', 'pm', 'fn') : ft ? key('½', '½', 'fn') : o.allowEmpty ? key('Clear', 'clr', 'fn sm') : key('', '', 'off'), key('0', '0'), key('Done', 'done', 'go'),
+        o.signed ? key('+/−', 'pm', 'fn') : ft ? key('½', '½', 'fn') : o.allowEmpty ? key('Clear', 'clr', 'fn sm') : key('', '', 'off'), key('0', '0'), key(o.next ? 'Next' : 'Done', 'done', 'go'),
       ]) keysEl.appendChild(k);
     }
     /* o.presets: chips (a list, or a function giving it, drawn again when the pad comes back); o.grid:
@@ -306,6 +319,9 @@
           presets,
           lk ? h('div', { class: 'kp-link' }, h('span', { text: lk.text }), h('button', { text: lk.label, onclick: () => lk.run(api) })) : null,
           o.extra ? h('div', { class: 'pad' }, h('button', { class: 'bt bl tn', onclick: () => { api.close(); o.extra.run(); } }, ic(o.extra.icon || 'camera', 20), o.extra.label)) : null,
+          // 6.15.1 (G4): in a run of numbers, what comes after this one; Back ends the run
+          o.next ? h('div', { class: 'kp-next', data: { next: 1 }, text: 'Next: ' + o.next }) : null,
+          askBox,
           keysEl,
         ];
       },

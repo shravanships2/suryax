@@ -90,7 +90,11 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .cd{flex:0 0 auto;min-width:92px;background:var(--card);border-radius:14px;padding:8px 12px 9px;text-align:left}
 .cd small{display:block;font-size:12px;line-height:16px;color:var(--ink2);white-space:nowrap}
 .cd b{display:block;font-size:16px;line-height:21px;font-weight:600;white-space:nowrap}
-.cd.ask b{color:var(--cust)}
+.cd.ask b{color:var(--ink3)}
+/* 6.15.1: a number the app put there and nobody measured: grey, and said under it (the seventh paper, P4) */
+.cd.ask .ln small{display:none}
+.cd.unset b{color:var(--late)}
+.cd.ask::after{content:'not measured';display:block;font-size:11.5px;line-height:14px;color:var(--ink3);font-weight:500;white-space:nowrap}
 .cd .ln{display:block}
 .cd .ln small{font-size:11.5px;line-height:14px;color:var(--ink3);font-weight:500}
 .cd:active,.tile:active{background:#F1F1F5}
@@ -541,3 +545,41 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 /* 6.14: the structure type's page: a coating not on the PM Surya Ghar list, a table not offered */
 .kv.warn .vv{color:var(--goldink)}
 .kv.off .k{opacity:.62}
+/* 6.15.1: the quiet guide. Before you share at the head of the Share tab; a count on the Share tab; Guide mode's Next line
+   and its six steps under the top bar; the Checklist as steps */
+.bshare{display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:10px 12px 4px;padding:12px 12px 12px 14px;border-radius:var(--r2);background:var(--card);text-align:left;border-left:4px solid var(--tint)}
+.bshare .it{width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--okbg);color:var(--ok)}
+.bshare .m{flex:1;min-width:0;display:block}
+.bshare .m small{display:block;font-size:11.5px;line-height:15px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
+.bshare .m b{display:block;font-size:16px;line-height:21px;font-weight:600;color:var(--ok)}
+.bshare .m .s{display:block;font-size:12.5px;line-height:16px;color:var(--ink2);margin-top:2px}
+.bshare .chv{color:#C7C7CC;flex-shrink:0}
+.bshare.todo{border-left-color:var(--gold)}.bshare.todo .it{background:var(--goldsoft);color:var(--goldink)}.bshare.todo .m b{color:var(--goldink)}
+.bshare.bad{border-left-color:var(--late)}.bshare.bad .it{background:var(--latebg);color:var(--late)}.bshare.bad .m b{color:var(--late)}
+.tabs button{position:relative}
+.tabs .bdg{position:absolute;top:3px;left:calc(50% + 7px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--gold);color:#3A2500;font-size:10.5px;line-height:17px;font-weight:700;text-align:center;box-sizing:border-box}
+.tabs .bdg.bad{background:var(--late);color:#FFFFFF}
+#ttSub.gd-todo{color:var(--goldink);font-weight:600}
+#ttSub.gd-bad{color:var(--late);font-weight:600}
+#ttSub.gd-ok{color:var(--ok);font-weight:600}
+.topbar{position:relative}
+.gsteps{position:absolute;left:12px;right:12px;bottom:0;height:3px;display:flex;gap:3px;pointer-events:none}
+.gsteps span{flex:1;border-radius:2px;background:var(--gold)}
+.gsteps span.ok{background:var(--tint)}.gsteps span.bad{background:var(--late)}
+.c.step{width:100%;text-align:left}
+.c.step .ck.bad{background:var(--late);border-color:var(--late)}
+.c.step.todo .ck{border-color:var(--gold);background:var(--goldsoft)}
+.c.step .s{white-space:normal}
+.kp-next{margin:0 16px 6px;font-size:12.5px;line-height:16px;font-weight:600;color:var(--tint)}
+.kp-ask{margin:0 12px 8px;padding:10px 12px;border-radius:12px;background:var(--goldsoft)}
+.kp-ask p{margin:0 0 8px;font-size:13.5px;line-height:18px;color:var(--goldink);font-weight:600}
+.kp-ask .row{display:flex;gap:8px}.kp-ask .bt{flex:1}
+/* 6.15.1: Quick start, a low sheet with the 3D view clear above it */
+.scrim.clear{background:transparent}
+.sheet.low{max-height:46%}
+.qs-nav{display:flex;gap:10px}
+.qs-nav .bt{flex:1}
+/* the four outputs of Send in one row */
+.tray .row.send{flex-wrap:nowrap}
+.tray .row.send .tile.wide{flex:1 1 0;width:auto;min-width:0}
+.tray .row.send .tile small{white-space:normal}

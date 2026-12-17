@@ -1,7 +1,10 @@
-# SuryaX handover: section 5 (2 of 3), the app: Solar, moving round the 3D view, the 3D models, Sun, Electrical
+# SuryaX handover: section 5 (2 of 4), the app: Solar, moving round the 3D view, the 3D models, Sun, Electrical
 
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar.md`.
+
+6.15.1 (the module's back as it is made, Surroundings not entered under the system's numbers, the pill's words) is in
+`app-guide.md`.
 
 ## 5. The app, feature by feature (continued)
 

@@ -21,7 +21,7 @@
        are checked by the engine tests and the finger tests. */
     /* ---------- easy ---------- */
     {
-      id: 'house', title: 'A usual house: 3 kW in five minutes', about: 'The whole site in 3D from the sketch; the app finds the sunniest place and makes the design PDF.',
+      id: 'house', title: 'Standard house, 3 kW', about: 'The site in 3D from the paper sketch: the sunniest position found, and the design PDF prepared.',
       does: [
         'Builds the site in 3D from the sketch: the house, the mumty, the tank, the water heater, the AC units, the neighbours and the neem across the road.',
         'Finds the place where the panels get the most sun. Here that is the front left of the roof: in the middle, the taller neighbour to the east would shade 3 panels on winter mornings.',
@@ -33,13 +33,13 @@
         '**Build**, tap the house, **Parapet**: 900.',
         '**Add**, **Mumty**: 3,000 × 2,700 × 2,400. Hold it and drag it to its corner, then enter **From wall 3** and **From wall 4**. Look at it, **Add**, **Tank**: it goes on the mumty.',
         '**Add**, **Water heater**, **AC** and **Dish**, each where it stands.',
-        '**Add**, **Around**, **Neighbour**: one on each side, by their floors: the east one is G+2, a floor taller than ours. **Tree**: the neem across the road, its height and crown, its distance and direction.',
+        '**Add**, **Around**, **Neighbour**: one on each side, by their floors: the east one is G+2, a floor taller than the house. **Tree**: the neem across the road, its height and crown, its distance and direction.',
         '**Solar**, **3 kW**: 6 panels of 580 W on a 6-panel table, at the front left of the roof. **Sun**, 21 December: no panel in shade.',
         '**Share**, **Design PDF**: check the pages, then **Share PDF**.',
       ],
     },
     {
-      id: 'sixkw', title: '6 kW: the app picks the table', about: 'With 580 W panels two 6-panel sets are joined into one table; with 620 W one 10-panel table carries all ten.',
+      id: 'sixkw', title: '6 kW: table chosen by panel wattage', about: 'With 580 W panels two 6-panel sets are joined into one table; with 620 W one 10-panel table carries all ten.',
       does: [
         'Counts the panels for the size and the panel: 11 of 580 W, or 10 of 620 W.',
         'Picks the structure set: two 6-panel sets joined by their purlins into a 12-panel table, or one 10-panel table with no place empty.',
@@ -56,7 +56,7 @@
       ],
     },
     {
-      id: 'free', title: 'Keep the roof usable', about: 'The clothes lines kept free, the pots in their place, the table raised so the family walks under it.',
+      id: 'free', title: 'Elevated table over a usable area', about: 'Clothes lines and pots kept in use: a keep-free area, and the table raised for headroom under it.',
       does: [
         'Keeps an area free that the family uses: no table and no column is put on it, by the app or by hand.',
         'Raises one table: its columns 2,400 and 3,000 in place of 1,800 and 2,400, so a person walks under it.',
@@ -74,7 +74,7 @@
     },
     /* ---------- medium ---------- */
     {
-      id: 'lshape', title: 'An L roof with a slanted wall', about: 'Drawn wall by wall; one diagonal fixes the slant. No angle is ever asked.',
+      id: 'lshape', title: 'L-shaped roof with an angled wall', about: 'Drawn wall by wall; one diagonal fixes the slant. No angle is ever asked.',
       does: [
         'Takes any outline wall by wall, with no angle to measure: one diagonal fixes a slanted wall.',
         'Closes the outline itself and calculates the last wall, to check with the tape.',
@@ -90,9 +90,9 @@
       ],
     },
     {
-      id: 'things', title: 'A roof full of things', about: 'A railing, a screen wall, a tin shed, a tank on a stand, a duct with its shade, AC units, a dish, pots.',
+      id: 'things', title: 'Roof with many obstructions', about: 'A railing, a screen wall, a tin shed, a tank on a stand, a duct with its shade, AC units, a dish, pots.',
       does: [
-        'Models each thing as it is made: a sloped tin shed on posts, a tank on a stand, the duct with its tattar and a tin shade over it, a railing on the front wall.',
+        'Models each object as it is made: a sloped tin shed on posts, a tank on a stand, the duct with its tattar and a tin shade over it, a railing on the front wall.',
         'Works out the shade of each: the bars of a railing stop only a part of the sun, a polycarbonate sheet lets light through, a bamboo shade does not.',
         'Keeps every column and civil block off them, with the clearance App settings keep round a tank.',
       ],
@@ -106,7 +106,7 @@
       ],
     },
     {
-      id: 'tight', title: 'A tight roof: what fits', about: 'A narrow roof with two mumties, a duct and AC units. Fit check gives the answer before a size is promised.',
+      id: 'tight', title: 'Narrow roof: fit check', about: 'A narrow roof with two mumties, a duct and AC units. Fit check gives the answer before a size is promised.',
       does: [
         'Answers before a size is promised: Fit check lists every table, the one reason one does not fit and the mm it misses by.',
         'Tries the other facings for you, and never hides glass past the house: an overhang is shown in mm.',
@@ -123,14 +123,14 @@
     },
     /* ---------- tough and big ---------- */
     {
-      id: 'colony', title: 'A crowded colony: shade from every side', about: 'Neighbours of three heights, a hoarding, three kinds of trees, an overhead tank, a mobile tower, a pole.',
+      id: 'colony', title: 'Dense colony: shading from all sides', about: 'Neighbours of three heights, a hoarding, three kinds of trees, an overhead tank, a mobile tower, a pole.',
       does: [
         'Takes everything round the house: neighbours by their floors or a typed height, one with its own panels and a hoarding, a neem, an ashoka and a palm, the colony\'s overhead tank, a mobile tower, a pole.',
         'Finds the one place on the roof that all of them leave in the sun on 21 December.',
         'Annual shade analysis then names what still reaches the panels in the year: here only the mobile tower, on spring and autumn mornings, and the thin line of the lightning arrester.',
       ],
       steps: [
-        'For every taller thing round the roof note three numbers: its height (or its floors), its distance from our house and its direction. How to use, **Measuring around the house**, shows where to stand and how.',
+        'For every taller object round the roof note three numbers: its height (or its floors), its distance from the house and its direction. How to use, **Measuring the surroundings**, shows where to stand and how.',
         '**New plan**: 9,000 × 12,000, **G+2**. **Add**, **Around**, **Neighbour**: west G+3 with its mumty, east G+2, behind G+4.',
         'On the east neighbour: **Add**, **Solar**, **Existing panels** (shade only), and **Around**, **Hoarding** on its roof.',
         '**Tree**: the neem (wide), the ashoka (tall and narrow), the palm, each with its height, crown, distance and direction. **Overhead tank**, **Mobile tower**, **Pole** the same way.',
@@ -156,11 +156,11 @@
       ],
     },
     {
-      id: 'big', title: '10 kW on two roofs', about: 'A G+2 house with a floor on its back half: a table on each roof, one system, a neighbour with its own panels.',
+      id: 'big', title: '10 kW on two roof levels', about: 'A G+2 house with a floor on its back half: a table on each roof, one system, a neighbour with its own panels.',
       does: [
         'One system on two roofs: a table on each, each with its own set, columns and card.',
         'Moves a panel from one table to an empty place of the other.',
-        'Finds when the taller neighbour with its own panels shades ours, day by day through the year.',
+        'Finds when the taller neighbour with its own panels shades the new panels, day by day through the year.',
         'Lists the steel, the plates, the anchors and the concrete of both tables for the order.',
       ],
       steps: [
@@ -182,7 +182,7 @@
   const FLOW = [
     '**Measure and sketch** on paper as now: walls, parapet, everything on the roof, everything taller around it.',
     '**New plan**: the house size or its outline, the floors, the side the front faces.',
-    '**Build**: add what stands on the roof and around it. Every size is entered in mm. Hold a thing to move it.',
+    '**Build**: add what stands on the roof and around it. Every size is entered in mm. Hold an object to move it.',
     '**Solar**: pick the system size and the panel. The app places the sets. **Fit check** shows what fits.',
     '**Share**: the design PDF with every view, the picture, the message and the plan file.',
   ];
@@ -199,7 +199,7 @@
   GD.open = function (at) {
     // 6.14.3: opened at a part of it (Back from a sample comes back to the samples)
     if (at) setTimeout(() => { const el = document.querySelector('.sheet [data-sec="' + at + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
-    sheet({ title: 'How to use', sub: 'The work in five steps, guides, samples and worked examples you can open.', tall: true, content: (api) => [
+    sheet({ title: 'How to use', sub: 'The workflow in five steps, guides, sample designs and worked examples.', tall: true, content: (api) => [
       h('ol', { class: 'gd-steps' }, FLOW.map((s) => h('li', { html: bold(s) }))),
       h('div', { class: 'lbl', text: 'Moving round the 3D view' }),
       h('ul', { class: 'gd-steps' }, VIEW.map((s) => h('li', { html: bold(s) }))),
@@ -207,9 +207,9 @@
       h('div', { class: 'lbl', data: { sec: 'guides' }, text: 'Guides' }),
       h('div', { class: 'g' },
         GUIDES.map((g) => h('button', { class: 'kv', data: { guide: g.id }, onclick: () => { api.close(); GD.guide(g.id); } }, h('span', { class: 'k' }, g.title, h('small', { text: g.about })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) }))),
-        h('button', { class: 'kv', data: { guide: 'measure' }, onclick: () => { api.close(); GD.measure(); } }, h('span', { class: 'k' }, 'Measuring around the house', h('small', { text: 'The distance and direction of a tower, a tree, a pole, a hoarding' })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) }))),
+        h('button', { class: 'kv', data: { guide: 'measure' }, onclick: () => { api.close(); GD.measure(); } }, h('span', { class: 'k' }, 'Measuring the surroundings', h('small', { text: 'The distance and direction of a tower, a tree, a pole, a hoarding' })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) }))),
       // 6.14.3: the samples, each a question a tape and a guess cannot answer
-      h('div', { class: 'lbl', data: { sec: 'samples' }, text: 'Samples: questions the app answers' }),
+      h('div', { class: 'lbl', data: { sec: 'samples' }, text: 'Sample designs' }),
       h('div', { class: 'g' }, SAMPLES.map((x) => h('button', { class: 'kv', data: { sample: x.id }, onclick: () => { api.close(); GD.sample(x.id); } }, h('span', { class: 'k' }, x.n + ' · ' + x.title, h('small', { text: '“' + x.q + '”' })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) })))),
       // 6.9: nine worked examples, from easy to tough and big
       h('div', { class: 'lbl', text: 'Worked examples' }),
@@ -221,26 +221,26 @@
   };
   /* ---------- 6.6: measuring around the house ---------- */
   /* Bharat, 9 Dec: "put this in the guide properly and also where to stand on the roof ... and to count
-     distance in any direction". Two numbers fix where a thing round the house stands: its distance (the
-     shortest gap from our wall, or from our corner, to its nearest side) and its direction (from the
-     middle of our roof). The app counts them the same way (RP.plan.fromHouse). */
+     distance in any direction". Two numbers fix where an object round the house stands: its distance (the
+     shortest gap from the wall of the house, or from the corner of the house, to its nearest side) and its direction (from the
+     middle of the roof). The app counts them the same way (RP.plan.fromHouse). */
   const MEASURE = {
     distance: [
-      'It is the **shortest gap** from our outer wall to the **nearest side** of the thing: square to the wall it faces, or **from the corner** when it stands off a corner.',
-      '**Near**: a tape on the ground, from the foot of our wall to the trunk, the pole, or the nearest leg of a tower, hoarding or tank. Or a laser meter held level at the edge of our roof.',
-      '**Far, or where you cannot walk**: Google Maps, satellite view. Long-press the corner of our house nearest to the thing so a red pin drops, open the pin\'s card at the bottom, tap **Measure distance**, then slide the map until the circle is on the near side of the thing.',
+      'It is the **shortest gap** from the outer wall of the house to the **nearest side** of the object: square to the wall it faces, or **from the corner** when it stands off a corner.',
+      '**Near**: a tape on the ground, from the foot of the wall of the house to the trunk, the pole, or the nearest leg of a tower, hoarding or tank. Or a laser meter held level at the edge of the roof.',
+      '**Far, or where you cannot walk**: Google Maps, satellite view. Long-press the corner of the house nearest to the object so a red pin drops, open the pin\'s card at the bottom, tap **Measure distance**, then slide the map until the circle is on the near side of the object.',
       'If a lightning bolt shows at the foot of Google Maps, it is in Lite mode and has no measuring tool.',
-      'Type it on the card, **Distance from our house**, in metres: 12.5.',
+      'Type it on the card, **Distance from the house**, in metres: 12.5.',
     ],
     direction: [
-      'Stand **in the middle of our roof**, not at the front edge: the direction is counted from the middle. Every metre you stand off the middle can move the thing about a metre on the plan.',
+      'Stand **in the middle of the roof**, not at the front edge: the direction is counted from the middle. Every metre you stand off the middle can move the object about a metre on the plan.',
       'If a mumty or a tank stands in the middle, stand beside it, as close to the middle as you can.',
       'Hold the phone flat at chest height, an arm\'s length from steel: a tank stand, a railing, the mumty door, an AC unit. Steel turns a phone compass.',
-      'On the card, **Direction from our house**, **Use the phone\'s compass**. Point the **top edge** of the phone at the middle of the thing, wait for the number to settle, then tap **Use**.',
+      'On the card, **Direction from the house**, **Use the phone\'s compass**. Point the **top edge** of the phone at the middle of the object, wait for the number to settle, then tap **Use**.',
       'If the number jumps, move the phone in a figure of eight a few times and point again. A phone with no compass: pick the nearest of the eight directions, or type the degrees.',
     ],
     check: [
-      'Tap **Top**: the flat plan should match Google Maps from above. A thing on the wrong side means a wrong direction.',
+      'Tap **Top**: the flat plan should match Google Maps from above. An object on the wrong side means a wrong direction.',
       'Measure its **height** too, on its card: **Height**, **Measure with the phone**. The height decides the shade more than the place.',
     ],
   };
@@ -263,7 +263,7 @@
     // our house, its roof and the middle of the roof, where one stands
     const hx = 60, hy = 200, hw = 340, hh = 320, mid = [hx + hw / 2, hy + hh / 2];
     c.fillStyle = '#ECEBE4'; c.fillRect(hx, hy, hw, hh); c.strokeStyle = '#3A3A40'; c.lineWidth = 4; c.strokeRect(hx, hy, hw, hh);
-    t('Our house', hx + 20, hy + 34, { w: 700, px: 21 });
+    t('The house', hx + 20, hy + 34, { w: 700, px: 21 });
     // a mobile tower off the far right corner: from the corner to its nearest leg
     const tw = [640, 74], ts = 46, corner = [hx + hw, hy], nearLeg = [tw[0] - ts / 2, tw[1] + ts / 2];
     c.strokeStyle = '#5A5A60'; c.lineWidth = 3; c.strokeRect(tw[0] - ts / 2, tw[1] - ts / 2, ts, ts);
@@ -291,18 +291,18 @@
     t('Stand here:', hx + 18, hy + hh - 46, { w: 700, px: 17, c: '#1B5E20' });
     t('the middle of the roof', hx + 18, hy + hh - 24, { px: 16, c: '#1B5E20' });
     // the key
-    line([34, H - 62], [74, H - 62], { c: RED, lw: 4 }); t('Distance: the shortest gap, from our wall or corner to the nearest side', 86, H - 62, { px: 16, c: '#5A5A60' });
-    line([34, H - 28], [74, H - 28], { c: BLUE, lw: 2.5, dash: [9, 7] }); t('Direction: from the middle of our roof, by the phone\'s compass', 86, H - 28, { px: 16, c: '#5A5A60' });
+    line([34, H - 62], [74, H - 62], { c: RED, lw: 4 }); t('Distance: the shortest gap, from the wall of the house or corner to the nearest side', 86, H - 62, { px: 16, c: '#5A5A60' });
+    line([34, H - 28], [74, H - 28], { c: BLUE, lw: 2.5, dash: [9, 7] }); t('Direction: from the middle of the roof, by the phone\'s compass', 86, H - 28, { px: 16, c: '#5A5A60' });
     return cv;
   }
   GD.measure = function () {
     let fig = null;
     try { fig = measureFig(760, 850).toDataURL('image/png'); } catch (err) { console.log('ROOFAPP error guide measure ' + (err && err.stack)); }
-    sheet({ title: 'Measuring around the house', sub: 'A tower, a tree, a pole, a hoarding or an overhead tank: two numbers fix where it stands.', tall: true, content: (api) => [
-      fig ? h('img', { class: 'gd-fig', src: fig, alt: 'Our house from above: where to stand, a tower measured from the corner, a tree measured square to the wall' }) : null,
-      h('div', { class: 'lbl', text: '1. Distance from our house' }),
+    sheet({ title: 'Measuring the surroundings', sub: 'A tower, a tree, a pole, a hoarding or an overhead tank: two numbers fix where it stands.', tall: true, content: (api) => [
+      fig ? h('img', { class: 'gd-fig', src: fig, alt: 'The house from above: where to stand, a tower measured from the corner, a tree measured square to the wall' }) : null,
+      h('div', { class: 'lbl', text: '1. Distance from the house' }),
       h('ol', { class: 'gd-steps' }, MEASURE.distance.map((s) => h('li', { html: bold(s) }))),
-      h('div', { class: 'lbl', text: '2. Direction from our house' }),
+      h('div', { class: 'lbl', text: '2. Direction from the house' }),
       h('ol', { class: 'gd-steps' }, MEASURE.direction.map((s) => h('li', { html: bold(s) }))),
       h('div', { class: 'lbl', text: '3. Then check' }),
       h('ol', { class: 'gd-steps' }, MEASURE.check.map((s) => h('li', { html: bold(s) }))),
@@ -320,11 +320,11 @@
     try { fig = RP.doc.sketch(p, 760, Math.round(760 * tall)).toDataURL('image/png'); } catch (err) { console.log('ROOFAPP error guide sketch ' + (err && err.stack)); }
     sheet({ title: e.title, sub: e.about, tall: true, content: (api) => [
       // 6.15.0: what the app does on this roof, before the taps
-      e.does ? h('div', { class: 'lbl', text: 'What the app does here' }) : null,
+      e.does ? h('div', { class: 'lbl', text: 'Features shown' }) : null,
       e.does ? h('ul', { class: 'gd-steps gd-does' }, e.does.map((s) => h('li', { html: bold(s) }))) : null,
-      h('div', { class: 'lbl', text: 'The sketch from the site' }),
+      h('div', { class: 'lbl', text: 'Site sketch' }),
       fig ? h('img', { class: 'gd-fig', src: fig, alt: 'Sketch of the roof with its measurements' }) : null,
-      h('div', { class: 'lbl', text: 'In the app' }),
+      h('div', { class: 'lbl', text: 'Steps' }),
       h('ol', { class: 'gd-steps' }, e.steps.map((s) => h('li', { html: bold(s) }))),
       h('div', { class: 'acts pad' },
         h('button', { class: 'bt f bl', onclick: async () => {
@@ -409,7 +409,7 @@
     tag('direction from', X0 + RW + 16, Y0 + RH - 196, { px: 13, c: BLUE, al: 'left' });
     tag('the middle', X0 + RW + 16, Y0 + RH - 178, { px: 13, c: BLUE, al: 'left' });
     // the key
-    const key = ['Walls, inside the parapet: from the front left corner, wall by wall', 'Roof edge: the parapet\'s height and thickness on each wall', 'On the roof: each thing\'s size, then From wall twice', 'Heights: a tape where you can reach, else the phone', 'Around: distance from our wall, direction from the middle'];
+    const key = ['Walls, inside the parapet: from the front left corner, wall by wall', 'Roof edge: the parapet\'s height and thickness on each wall', 'On the roof: each object\'s size, then From wall twice', 'Heights: a tape where you can reach, else the phone', 'Around: distance from the wall of the house, direction from the middle'];
     key.forEach((k, i) => { num(i + 1, 40, 616 + i * 38); t(k, 66, 616 + i * 38, { px: 16, c: INK }); });
     return P.cv;
   }
@@ -423,7 +423,7 @@
     const R0 = G0 - 2 * FO;
     rect(30, R0, 270, 2 * FO, { fill: WALL, c: '#3A3A40', lw: 2.5 });
     rect(286, R0 - 24, 14, 24, { fill: WALL, c: '#3A3A40', lw: 2 });
-    t('Our house', 48, G0 - 26, { w: 700, px: 16 });
+    t('The house', 48, G0 - 26, { w: 700, px: 16 });
     // the person on our roof, the phone at the eyes
     const px = 258, E = [272, R0 - 52];
     line([px - 6, R0], [px, R0 - 26], { c: INK, lw: 3 }); line([px + 6, R0], [px, R0 - 26], { c: INK, lw: 3 });
@@ -448,11 +448,11 @@
     line([NX + NW + 2, T[1]], [628, T[1]], { c: GREEN, lw: 1.4, dash: [4, 5] });
     dim([622, R0], [622, T[1]], '', { c: GREEN });
     t('its top above', 636, (R0 + T[1]) / 2 - 10, { px: 14, w: 600, c: GREEN });
-    t('our roof', 636, (R0 + T[1]) / 2 + 10, { px: 14, w: 600, c: GREEN });
-    t('our roof', 310, R0 + 14, { px: 13, c: GREEN });
+    t('the roof', 636, (R0 + T[1]) / 2 + 10, { px: 14, w: 600, c: GREEN });
+    t('the roof', 310, R0 + 14, { px: 13, c: GREEN });
     // how far floors counted can be off
     t('Floors counted: ±500 mm. The phone: about 1 part in 20. A tape: ±20 mm.', 380, 596, { w: 600, px: 15, al: 'center', c: GOLD });
-    t('Its top above our roof = your eyes + d × tan a', 380, 632, { w: 700, px: 17, al: 'center' });
+    t('Its top above the roof = eye height + d × tan a', 380, 632, { w: 700, px: 17, al: 'center' });
     return P.cv;
   }
 
@@ -520,37 +520,37 @@
   }
 
   const GUIDES = [
-    { id: 'first', title: 'Your first plan in ten minutes', about: 'For a new executive: the order that makes a plan right the first time.', fig: () => RP.doc.sketch(PL.samplePlan(A.S), 760, 900), alt: 'The sketch of the sample site as made on paper',
+    { id: 'first', title: 'First design, step by step', about: 'For a new site executive: the sequence that gives an accurate first design.', fig: () => RP.doc.sketch(PL.samplePlan(A.S), 760, 900), alt: 'The sketch of the sample site as made on paper',
       parts: [
-        ['First, on the roof', ['**Sketch and measure** on paper, in the order of the guide Measure once: the walls inside the parapet, the roof edge, each thing on the roof with two distances, the heights, what stands around.', '**The facing**: stand in the middle of the roof, the phone flat, away from steel: the way wall 1, the front, looks out.']],
-        ['Then, in the app', ['**New plan**: Select lead (today\'s visits come first). The roof inside the parapet, the floors, the facing. **Start**.', '**Build**: tap the house, **Roof edge**: the parapet on each wall. **Add**, **Mumty**: its size, then **From wall** twice. On it, the tank. Then the duct, the AC units, anything that stands up.', '**Add**, **Around**: each neighbour by its side and its floors (a measured height is better), trees, a tower, with their distance and direction.', '**Solar**: the system size. The app places the tables where the sun is best, and says why when they do not fit (the guide When it does not fit).', '**Sun**: 21 December and the annual shade analysis (the guide Reading the shade result).', '**Share**, **Design PDF**: check every page, then **Share PDF** on WhatsApp.']],
-      ], acts: [['Open this plan', () => RP.share.firstPlan()]] },
-    { id: 'order', title: 'Measure once: the order of the tape', about: 'One walk round the roof, in this order, and nothing is measured twice.', fig: figOrder, alt: 'A roof from above with the order of measuring, 1 to 5',
+        ['On site', ['**Sketch and measure** on paper, in the order of the guide Site measurement sequence: the walls inside the parapet, the roof edge, each object on the roof with two distances, the heights, what stands around.', '**The facing**: stand in the middle of the roof, the phone flat, away from steel: the way wall 1, the front, looks out.']],
+        ['In the app', ['**New plan**: Select lead (today\'s visits come first). The roof inside the parapet, the floors, the facing. **Start**.', '**Build**: tap the house, **Roof edge**: the parapet on each wall. **Add**, **Mumty**: its size, then **From wall** twice. On it, the tank. Then the duct, the AC units, anything that stands up.', '**Add**, **Surroundings**: each neighbour by its side and its floors (a measured height is better), trees, a tower, with their distance and direction.', '**Solar**: the system size. The app places the tables where the sun is best, and says why when they do not fit (the guide When the system does not fit).', '**Sun**: 21 December and the annual shade analysis (the guide Reading the shadow analysis).', '**Share**, **Design PDF**: check every page, then **Share PDF** on WhatsApp.']],
+      ], acts: [['Open the sample plan', () => RP.share.firstPlan()]] },
+    { id: 'order', title: 'Site measurement sequence', about: 'One round of the roof in this order, with no number measured twice.', fig: figOrder, alt: 'A roof from above with the order of measuring, 1 to 5',
       parts: [
-        ['In this order', ['**Walls, inside the parapet**: from the front left corner, each wall in turn, from the face of the parapet to the face of the next (the parapet is not counted). A roof that is not a rectangle: each wall, and one diagonal when Draw asks for it.', '**Roof edge**: on each wall, the parapet\'s height and thickness, a railing, a stretch of another height (a section), and whether it stands on the wall or on the chajja\'s edge.', '**What stands on the roof**: each thing\'s size first, then its distance from two walls (**From wall** twice, to the walls its card names): the mumty and its door, the tank, the duct, the AC units, a shed, a water heater.', '**Heights**: the mumty, the tank, a shed, a section of the parapet: a tape where you can reach, else the phone (the guide Heights without a ladder).', '**Around**: neighbours (their floors; a measured height is better), trees, poles, a tower: the distance from our wall and the direction from the middle of the roof (Measuring around the house).']],
+        ['In this order', ['**Walls, inside the parapet**: from the front left corner, each wall in turn, from the face of the parapet to the face of the next (the parapet is not counted). A roof that is not a rectangle: each wall, and one diagonal when Draw asks for it.', '**Roof edge**: on each wall, the parapet\'s height and thickness, a railing, a stretch of another height (a section), and whether it stands on the wall or on the chajja\'s edge.', '**What stands on the roof**: each object\'s size first, then its distance from two walls (**From wall** twice, to the walls its card names): the mumty and its door, the tank, the duct, the AC units, a shed, a water heater.', '**Heights**: the mumty, the tank, a shed, a section of the parapet: a tape where you can reach, else the phone (the guide Measuring heights).', '**Around**: neighbours (their floors; a measured height is better), trees, poles, a tower: the distance from the wall of the house and the direction from the middle of the roof (Measuring the surroundings).']],
         ['Then check', ['**Share**, **Design PDF**, the page **Roof dimensions**: every number typed, on one drawing. Hold it against the paper.']],
       ] },
-    { id: 'heights', title: 'Heights without a ladder', about: 'Floors counted, the phone, a tape: and how far each can be off.', fig: figHeights, alt: 'Our roof, the phone at the eyes, and the sight line to the top of a neighbour',
+    { id: 'heights', title: 'Measuring heights', about: 'Counted floors, the phone or a tape, and the tolerance of each.', fig: figHeights, alt: 'The roof, the phone at the eyes, and the sight line to the top of a neighbour',
       parts: [
-        ['How far each can be off, as the app counts it', ['**Laser meter**: ±10 mm. **Tape**: ±20 mm. **Typed from a drawing**: ±50 mm.', '**Measure with the phone**: about 1 part in 20; the app counts ±400 mm.', '**Floors counted**: ±500 mm. Floors and parapets are not all of one height.']],
-        ['With the phone', ['**A thing on our roof** (the mumty, a tank): its card, **Height**, **Measure with the phone**. Aim the ring at its foot, then at its top. No tape needed.', '**A neighbour or a tree**: stand at the edge of our roof nearest to it. Type the distance first (from the plan or a tape), then aim at its top: the app gives its top above the floor you stand on.', '**Your eyes**: App settings, This phone, Eye height: your own, once (1,520 at first).']],
-        ['Why it matters', ['A height 300 mm more or less moves a period of shade by a few days. The annual shade analysis lists **Possible shade**: what would shade if it were as much taller as its height can be off. Measure those first.']],
+        ['Tolerance used in the calculations', ['**Laser meter**: ±10 mm. **Tape**: ±20 mm. **Typed from a drawing**: ±50 mm.', '**Measure with the phone**: about 1 part in 20; the app counts ±400 mm.', '**Floors counted**: ±500 mm. Floors and parapets are not all of one height.']],
+        ['With the phone', ['**An object on the roof** (the mumty, a tank): its card, **Height**, **Measure with the phone**. Aim the ring at its foot, then at its top. No tape needed.', '**A neighbour or a tree**: stand at the edge of the roof nearest to it. Type the distance first (from the plan or a tape), then aim at its top: the app gives its top above the floor you stand on.', '**Your eyes**: App settings, This phone, Eye height: your own, once (1,520 at first).']],
+        ['Effect on the shadow analysis', ['A height 300 mm more or less moves a period of shade by a few days. The annual shade analysis lists **Possible shade**: what would shade if it were as much taller as its height can be off. Measure those first.']],
       ] },
-    { id: 'facing', title: 'The facing: why five degrees matter', about: 'The facing turns every shadow. The compass away from steel, and the picture from above to check.', fig: figFacing, alt: 'A house turned off south, where to stand with the phone, and the sun of 21 December',
+    { id: 'facing', title: 'Building orientation', about: 'The orientation sets every shadow: a compass reading away from steel, checked against the satellite image.', fig: figFacing, alt: 'A house turned off south, where to stand with the phone, and the sun of 21 December',
       parts: [
-        ['Why', ['The app works out where the sun stands from the facing. The sun moves about 15° of its path an hour, so 5° of facing off moves every shadow by about 20 minutes: a neighbour\'s shade that starts at 9:20 would show at 9:00 or 9:40.', 'The units change little with the facing at the kit\'s tilt: the sample **Along the walls or exact south** works it out for 30°.']],
+        ['Effect on the shadow analysis', ['The sun\'s position is calculated from the facing. The sun moves about 15° of its path an hour, so 5° of facing off moves every shadow by about 20 minutes: a neighbour\'s shade that starts at 9:20 would show at 9:00 or 9:40.', 'The units change little with the facing at the kit\'s tilt: the sample **Parallel to the walls or true south** works it out for 30°.']],
         ['With the phone\'s compass', ['Stand **in the middle of the roof**, not at its edge.', 'Hold the phone **flat** at chest height, an arm\'s length from steel: a tank stand, a railing, the mumty\'s door, an AC unit. Steel turns a phone\'s compass.', 'The house\'s card, **House facing**, **Use the phone\'s compass**: point the top edge of the phone the way wall 1, the front, looks out. Wait for the number to settle.', 'If the number jumps, move the phone in a figure of eight a few times, then point again.']],
-        ['Check it from above', ['Tap **Top**: the flat plan should look like Google Maps in satellite view. A front that looks the wrong way means a wrong facing. A new plan can also start from a map picture.']],
+        ['Check in the top view', ['Tap **Top**: the flat plan should look like Google Maps in satellite view. A front that looks the wrong way means a wrong facing. A new plan can also start from a satellite image.']],
       ] },
-    { id: 'shade', title: 'Reading the shade result', about: 'Solar access, the shortest day, the annual chart: what each says, and what to tell the customer.', fig: null, chart: true, alt: 'The annual shade chart of the sample Clear in December, shaded in March',
+    { id: 'shade', title: 'Reading the shadow analysis', about: 'Solar access, 21 December and the annual chart: what each means, and how to explain it to the customer.', fig: null, chart: true, alt: 'The annual shade chart of the sample Clear in December, shaded in March',
       parts: [
-        ['Three results', ['**Solar access**: the share of the year\'s direct sun that reaches the panels, 100% with no shade at all. The Sun tab colours each panel: green 95% and up.', '**21 December**, the day of the longest shadows: the panels in shade between 9 am and 3 pm. Clear on this day is not clear all year: the sample **Clear in December, shaded in March**.', '**The annual shade analysis**: every day of the year, every 10 minutes. In its chart the months run down, the hours across, the hours checked (9 to 3) are framed. Under it, each thing that shades: its periods, its hours, the most panels.']],
-        ['What to tell the customer', ['The Solar access and the units a year* as the app gives them, with the asterisk: an estimate.', 'The shade in plain words, with its time: "A tower shades the panels on spring and autumn mornings, about an hour, from early March to mid April and late August to early October."', 'A height not measured: say it will be checked, and measure it (Possible shade).', 'Never "no shade at all" from 21 December alone.']],
+        ['The three results', ['**Solar access**: the share of the year\'s direct sun that reaches the panels, 100% with no shade at all. The Sun tab colours each panel: green 95% and up.', '**21 December**, the day of the longest shadows: the panels in shade between 9 am and 3 pm. Clear on this day is not clear all year: the sample **Clear in December, shaded in March**.', '**The annual shade analysis**: every day of the year, every 10 minutes. In its chart the months run down, the hours across, the hours checked (9 to 3) are framed. Under it, each object that shades: its periods, its hours, the most panels.']],
+        ['Explaining it to the customer', ['The Solar access and the units a year* as the app gives them, with the asterisk: an estimate.', 'The shade in plain words, with its time: "A tower shades the panels on spring and autumn mornings, about an hour, from early March to mid April and late August to early October."', 'A height not measured: say it will be checked, and measure it (Possible shade).', 'Never "no shade at all" from 21 December alone.']],
       ] },
-    { id: 'nofit', title: 'When it does not fit', about: 'Before a size is promised: the ways out, in the order to try them.', fig: figFit, alt: 'The tight roof: one 8-panel table does not fit, a 6-panel and a 4-panel table do',
+    { id: 'nofit', title: 'When the system does not fit', about: 'Before a size is promised: the options, in the order to try them.', fig: figFit, alt: 'The tight roof: one 8-panel table does not fit, a 6-panel and a 4-panel table do',
       parts: [
-        ['The ways out', ['**Fit check** (Solar): every table, each way it can face, fits or not, with the mm. One that does not fit says why: "civil blocks need 4,890 across, roof has 4,380".', '**Another place**: the table\'s card, **Move to free space**; **Add table** puts one in free space on the roof in view.', '**Two tables** in place of one: **Sets** lists the ways to make the size; a 6-panel and a 4-panel table where an 8-panel table does not fit (the sample **Six or eight panels**).', '**Longer columns** over the mumty or a thing: the card offers the least that clears it (the sample **Over the mumty**). Taller columns take more wind: tell the customer.', '**Another roof**: a part floor or the mumty\'s roof: its card, **Panels on it**.', '**A smaller size**: Solar, **Maximum** finds the most that fits; offer that, or one size down.']],
-        ['Never hidden', ['Glass past the house is shown in mm, never hidden, and the app never puts it there by itself.']],
+        ['Options, in order', ['**Fit check** (Solar): every table, each way it can face, fits or not, with the mm. One that does not fit says why: "civil blocks need 4,890 across, roof has 4,380".', '**Another place**: the table\'s card, **Move to free space**; **Add table** puts one in free space on the roof in view.', '**Two tables** in place of one: **Sets** lists the ways to make the size; a 6-panel and a 4-panel table where an 8-panel table does not fit (the sample **Six or eight panels**).', '**Longer columns** over the mumty or an object: the card offers the least that clears it (the sample **Elevated over the mumty**). Taller columns take more wind: tell the customer.', '**Another roof**: a part floor or the mumty\'s roof: its card, **Panels on it**.', '**A smaller size**: Solar, **Maximum** finds the most that fits; offer that, or one size down.']],
+        ['Overhang is always shown', ['Glass past the house is shown in mm, never hidden, and the app never puts it there by itself.']],
       ] },
   ];
   GD.GUIDES = GUIDES;
@@ -611,7 +611,7 @@
       const t = F.tower;
       L.push(F.dec ? '**21 December**, 9 am to 3 pm: ' + F.dec + ' panels in shade.' : '**21 December**, 9 am to 3 pm: no shade on the panels.');
       if (t) {
-        L.push('**The year**: the mobile tower, ' + (F.at ? (Math.round(F.at.d / 100) / 10).toFixed(1) + ' m from our house at ' + dirText(F.at.bearing) + ', ' : '') + 'shades up to ' + t.panels + ' panels between ' + hr(t.from) + ' and ' + hr(t.to) + ', ' + low(R.periodsText(t.periods, true)) + ': ' + t.days + ' days, at most ' + R.minText(t.minutes) + ' a day.');
+        L.push('**The year**: the mobile tower, ' + (F.at ? (Math.round(F.at.d / 100) / 10).toFixed(1) + ' m from the house at ' + dirText(F.at.bearing) + ', ' : '') + 'shades up to ' + t.panels + ' panels between ' + hr(t.from) + ' and ' + hr(t.to) + ', ' + low(R.periodsText(t.periods, true)) + ': ' + t.days + ' days, at most ' + R.minText(t.minutes) + ' a day.');
         L.push('In December the morning sun stands further south and misses the tower; in spring and autumn it passes behind it. A check of the shortest day alone would have passed this roof.');
         if (t.worst) looks.push({ label: 'The worst morning: ' + R.dayText(t.worst.doy) + ', ' + hr(t.worst.h), sub: 'The tower\'s shadow on the panels', act: () => RP.sunui.showYear(Object.assign({ name: 'Mobile tower' }, t)) });
       } else L.push('**The year**: no shade on the panels between 9 am and 3 pm.');
@@ -620,11 +620,11 @@
     }
     if (id === 's2') {
       const a = F.a, b = F.b, n = F.nb;
-      L.push('**Here**: Table 1 stands beside ' + (n ? n.label + ', ' + U.mm(n.above) + ' mm taller than our roof' : 'a taller neighbour') + '. Solar access ' + pc(a.access) + ', ' + un(a.units) + ' units a year*.');
+      L.push('**Here**: Table 1 stands beside ' + (n ? n.label + ', ' + U.mm(n.above) + ' mm taller than the roof' : 'a taller neighbour') + '. Solar access ' + pc(a.access) + ', ' + un(a.units) + ' units a year*.');
       L.push('**One metre west**: Solar access ' + pc(b.access) + ', ' + un(b.units) + ' units a year*: **' + un(F.gain) + ' units* more every year** from the same panels.');
       L.push('The neighbour\'s shadow lies on the east end of the table in the mornings. A metre decides how long.');
       looks.push({ label: 'Move the table 1 m west', sub: 'The Solar numbers change with it; Undo puts it back', act: () => { const id = firstOurs(); if (!id) return; A.change((p) => { const t = p.tables.find((x) => x.id === id); t.cx -= 1000; }, { keepPanels: true }); tab('solar')(); A.select({ kind: 'table', id }); } });
-      looks.push({ label: '21 June: play the day', sub: 'The neighbour\'s shadow in the morning', act: () => { sun('jun', 7.5)(); } });
+      looks.push({ label: '21 June: play the shadows', sub: 'Morning shading from the neighbour', act: () => { sun('jun', 7.5)(); } });
     }
     if (id === 's3') {
       L.push('**21 December**: the mumty and its tank shade ' + F.dec + (F.dec === 1 ? ' panel' : ' panels') + ' of the front row' + (F.span ? ', at times between ' + hr(F.span[0]) + ' and ' + hr(F.span[1]) : '') + '.');
@@ -648,7 +648,7 @@
     }
     if (id === 's5') {
       L.push('**Facing south** no free place takes a 6-panel table' + (F.south.out ? ': in front of the mumty its glass would stand ' + U.mm(F.south.out) + ' mm past the house' : '') + '.');
-      L.push('**Over the mumty**: at the kit\'s height ' + F.why0.charAt(0).toLowerCase() + F.why0.slice(1) + '. Columns ' + U.mm(F.need) + ' longer (' + U.mm(F.cols[0]) + ' and ' + U.mm(F.cols[1]) + ') carry it over: Solar access ' + pc(F.access) + ', ' + un(F.units) + ' units a year*.');
+      L.push('**Elevated over the mumty**: at the kit\'s height ' + F.why0.charAt(0).toLowerCase() + F.why0.slice(1) + '. Columns ' + U.mm(F.need) + ' longer (' + U.mm(F.cols[0]) + ' and ' + U.mm(F.cols[1]) + ') carry it over: Solar access ' + pc(F.access) + ', ' + un(F.units) + ' units a year*.');
       if (F.turned) L.push('**Or turned to face ' + faceWord(F.turned.facing) + '**, in front of the mumty, at the kit\'s height: ' + un(F.turned.units) + ' units a year*, ' + un(F.units - F.turned.units) + ' fewer every year.');
       L.push('Longer columns take more wind: check the steel with the supplier before ordering.');
       looks.push({ label: 'Solar, the table: Column height', sub: 'This table: +' + U.mm(F.extra) + ' mm', act: pickTable });
@@ -659,11 +659,11 @@
       // "one 10-panel table with 9 panels", "two 6-panel tables, with 6 and 3 panels"
       const tt = (x) => { const T = x.tables, sets = [...new Set(T.map((t) => short(t.set)))]; return T.length === 1 ? 'one ' + sets[0] + ' with ' + T[0].count + ' panels' : sets.length === 1 ? (T.length === 2 ? 'two ' : T.length + ' ') + sets[0] + 's, with ' + T.map((t) => t.count).join(' and ') + ' panels' : T.map((t) => an(short(t.set)) + ' with ' + t.count).join(' and ') + ' panels'; };
       L.push('The front faces ' + F.faces + '° ' + RP.sun.compass(F.faces) + ': the walls are turned ' + Math.abs(F.faces - 180) + '° from south.');
-      L.push('**Along the walls**: ' + tt(a) + ', facing ' + dirText(a.facing) + ': ' + un(a.units) + ' units a year*, about ' + un(a.kg) + ' kg of steel.');
-      L.push('**Exact south**: ' + tt(b) + ': ' + un(b.units) + ' units a year*, about ' + un(b.kg) + ' kg of steel' + (b.units > a.units ? ': ' + un(b.units - a.units) + ' units* more a year.' : '.'));
+      L.push('**Parallel to the walls**: ' + tt(a) + ', facing ' + dirText(a.facing) + ': ' + un(a.units) + ' units a year*, about ' + un(a.kg) + ' kg of steel.');
+      L.push('**True south**: ' + tt(b) + ': ' + un(b.units) + ' units a year*, about ' + un(b.kg) + ' kg of steel' + (b.units > a.units ? ': ' + un(b.units - a.units) + ' units* more a year.' : '.'));
       L.push('At this tilt the facing changes the units little. One table along the walls is simpler to mark and needs less steel.');
-      looks.push({ label: 'Solar, Facing: Exact south', sub: 'The app lays it out again; Undo puts it back', act: () => { A.change((p) => { p.solar.facing = 'south'; }, { placeAgain: true }); tab('solar')(); } });
-      looks.push({ label: 'Solar, Facing: Along walls', sub: 'As it opened', act: () => { A.change((p) => { p.solar.facing = 'walls'; }, { placeAgain: true }); tab('solar')(); } });
+      looks.push({ label: 'Solar, Facing: True south', sub: 'Auto layout runs again; Undo restores it', act: () => { A.change((p) => { p.solar.facing = 'south'; }, { placeAgain: true }); tab('solar')(); } });
+      looks.push({ label: 'Solar, Facing: Parallel to walls', sub: 'As it opened', act: () => { A.change((p) => { p.solar.facing = 'walls'; }, { placeAgain: true }); tab('solar')(); } });
     }
     if (id === 's7') {
       const o = F.old, n = F.neu, s = F.onOld;
@@ -700,12 +700,12 @@
     let F = null, err = null;
     const api = sheet({ title: x.n + ' · ' + x.title, sub: '“' + x.q + '”', content: (api) => {
       if (err) return [h('p', { class: 'hint red', text: 'This answer could not be worked out: ' + err }), h('div', { class: 'acts pad' }, h('button', { class: 'bt tn bl', onclick: () => { api.close(); GD.open('samples'); } }, 'All samples'))];
-      if (!F) return [h('div', { class: 'nt', data: { working: 1 } }, h('span', { class: 'spin' }), h('span', { text: 'Working it out on this plan…' }))];
+      if (!F) return [h('div', { class: 'nt', data: { working: 1 } }, h('span', { class: 'spin' }), h('span', { text: 'Calculating on this plan…' }))];
       const W = words(id, F);
       return [
-        h('div', { class: 'lbl', text: 'The answer' }),
+        h('div', { class: 'lbl', text: 'Result' }),
         h('div', { class: 'gd-ans', data: { answer: id } }, W.lines.map((s) => h('p', { html: bold(s) }))),
-        W.looks.length ? h('div', { class: 'lbl', text: 'Where to look' }) : null,
+        W.looks.length ? h('div', { class: 'lbl', text: 'Where to check' }) : null,
         h('div', { class: 'g' }, W.looks.map((k, i) => h('button', { class: 'kv', data: { look: i }, onclick: () => { api.close(); k.act(); } }, h('span', { class: 'k' }, k.label, k.sub ? h('small', { text: k.sub }) : null), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) })))),
         W.units ? h('p', { class: 'hint', text: note() }) : null,
         h('p', { class: 'hint', text: 'A sample is not saved: change anything in it. Its menu (the three dots) brings this card back.' }),

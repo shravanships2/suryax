@@ -207,3 +207,12 @@ inside the picture, their box at seven heights) and deep enough for all that can
 picture is drawn at its own size (the jitter smooths the edges); with one frame at twice the size and made smaller, as
 before. `SC.gathered` (ms) and `SC.gatheredN` (frames) say what the last picture took. `root.SURYAX_GATHER` (a number)
 stands for all: the finger tests draw one frame except where they check this.
+
+### 6.15.1: Draft on page 1
+
+While a number of the plan is not measured (`R.toMeasure`), page 1 carries a pale gold box beside its title, the words
+in dark brown (`roundRect`): "Draft: 23 numbers not measured, surroundings not entered, house facing not set" (`R.draftText`);
+under the title when the title leaves no room. Nothing else on the page moves. A plan with every number measured has no
+box. The message carries the same line (`R.message`), the PDF's summary for Home and Arka the state and the count
+(`D.summary`: `state`, `to_measure`). Words changed on the pages: Project roof, Surroundings, Height above the roof
+(mm), Gap to the house (mm), "Not calculated for this design."

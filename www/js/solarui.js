@@ -42,6 +42,8 @@
       h('button', { class: 'w tap', data: { gen: 1 }, onclick: () => P.generation() }, h('b', { class: 'num', text: res.units != null ? U.num(Math.round(res.units / 10) * 10) : '…' }), h('span', { text: 'units a year*' })),
       h('div', { class: 'w' + (sh && sh.decPanels ? ' gold' : '') }, h('b', { class: 'num', text: sh ? Math.round(sh.score * 100) + '%' : '…' }), h('span', { text: 'solar access' })));
     t.appendChild(wg);
+    // 6.15.1 (the seventh paper, P3): with nothing entered round the house, the units and the shade count nothing round it
+    if (A.aroundOpen() && res.count) t.appendChild(h('button', { class: 'nt gold', data: { around: 'open' }, onclick: () => RP.build.aroundAsk() }, h('span', { html: icon('info', 18) }), h('span', { text: 'Surroundings not entered: generation and shading assume an open site. Add the neighbouring buildings, or select No taller structures nearby.' })));
     // 6.5: the tables of the system, right under its numbers: a tap opens a table's card; Add table puts
     // one more in free space on the roof in view
     const ours = res.tables.filter((g) => g.ours);
@@ -56,11 +58,11 @@
       cell('Panel', h('span', { class: 'ln' }, h('b', { text: panelName(s) }), h('small', { class: 'num', text: U.mm(s.L) + ' × ' + U.mm(s.W) })), panelSheet),
       S.kind === 'prefab' ? cell('Structure', 'Prefab kit', structureSheet) : cell('Structure', structName(S) + ', ' + S.rows + (S.rows === 1 ? ' row' : ' rows'), structureSheet),
       S.kind === 'prefab' ? cell('Sets', (() => { const k = p.tables.filter((x) => x.ours !== false && x.size).map((x) => x.size); return k.length ? setsText(p, k) : 'Automatic'; })(), setsSheet) : null,
-      cell('Facing', s.facing === 'south' ? 'Exact south' : 'Along walls', () => setSolar((x) => { x.facing = x.facing === 'south' ? 'walls' : 'south'; }, true)),
+      cell('Facing', s.facing === 'south' ? 'True south' : 'Parallel to walls', () => setSolar((x) => { x.facing = x.facing === 'south' ? 'walls' : 'south'; }, true)),
       S.kind === 'prefab' ? cell('Material', setName(p), structureSheet) : cell('Steel', S.steel === 'hdg' ? 'Hot dip' : 'GI', () => setSolar((x) => { x.structure.steel = x.structure.steel === 'hdg' ? 'gi' : 'hdg'; })),
       cell('Wall gap', A.len(s.wallGap != null ? s.wallGap : A.S.wallGap), wallGap)));
     t.appendChild(h('div', { class: 'btns' },
-      h('button', { class: 'bt f', onclick: autoLayout }, ic('wand', 18), st.busy ? 'Placing…' : 'Auto layout'),
+      h('button', { class: 'bt f', onclick: autoLayout }, ic('wand', 18), st.busy ? 'Placing panels…' : 'Auto layout'),
       S.kind === 'prefab' ? h('button', { class: 'bt tn', onclick: () => P.fitsHere() }, ic('target', 18), 'Fit check') : null));
     // 6.3.2: the existing panels on the site, each by its number and the building it stands on
     const theirs = res.tables.filter((g) => !g.ours);
@@ -215,7 +217,7 @@
     if (p.solar.mode !== 'hand' || !p.tables.some((t) => t.ours !== false)) { again(); return; }
     pick({ title: 'Manual layout', sub: 'The tables on this roof were placed by hand.', options: [
       { label: 'Auto layout', sub: 'The app places the tables again. Undo restores the tables placed by hand.', icon: 'wand', value: 'again' },
-      { label: 'Keep the manual layout', sub: keep ? 'The tables stay as they are. The Solar tab shows the panels placed against the panels required.' : 'Nothing changes.', icon: 'check', value: 'keep' },
+      { label: 'Keep the manual layout', sub: keep ? 'The tables stay as they are. The Solar tab shows the panels placed against the panels required.' : 'The tables stay as they are.', icon: 'check', value: 'keep' },
     ], onPick: (v) => { if (v === 'again') again(); else if (keep) keep(); } });
   }
   function autoLayout() {
@@ -332,6 +334,9 @@
           t.id === now.id ? h('span', { class: 'ck on', html: icon('check', 14, 3.2) }) : null));
         if (!types.some((t) => t.id === now.id)) rows.unshift(h('div', { class: 'c', data: { type: now.id } }, h('div', { class: 'm' }, h('div', { class: 't', text: now.name }), h('div', { class: 's', text: 'This plan\'s copy. Not in App settings now, or a Draft there' })), h('span', { class: 'ck on', html: icon('check', 14, 3.2) })));
         out.push(h('div', { class: 'g' }, rows));
+        // 6.15.1 (the seventh paper, P12): the type's own page, to read its parts, frame and tables from the plan; changes
+        // stay in App settings
+        if (types.some((t) => t.id === now.id)) out.push(h('div', { class: 'g', style: { marginTop: '8px' } }, h('button', { class: 'kv', data: { act: 'typepage' }, onclick: () => RP.structui.type(now.id, api) }, h('span', { class: 'k' }, 'Structure types', h('small', { text: 'The page of ' + now.name + ': parts, frame, tables. Changes are made in App settings.' })), h('span', { class: 'vv', html: icon('chev', 18) }))));
         if (now.changed) out.push(h('div', { class: 'nt gold', data: { changed: 1 } }, h('span', { html: '<b>' + now.name + '</b> was changed in App settings after this plan was made. This plan keeps its copy until it is applied.' })),
           h('div', { class: 'pad' }, h('button', { class: 'bt tn bl', data: { act: 'apply' }, text: 'Apply the type as it is now', onclick: () => useType(now.type) })));
         const set = kit.sets[S.set] || Object.values(kit.sets)[0];
@@ -438,7 +443,8 @@
     A.select({ kind: 'table', id });
     const g = A.table(id);
     if (found && g) toast(g.name + ' placed in free space: ' + tableName(p, key) + ', ' + g.count + (g.count === 1 ? ' panel.' : ' panels.'));
-    else toast('No free space for a table on ' + PL.theName(surf.label) + (why ? ': ' + why : '') + '. It is in the middle of the view: move it, or choose a smaller set.');
+    else if (g) RP.build.say(g, 'No free space for a table on ' + PL.theName(surf.label) + (why ? ': ' + why : '') + '. It is in the middle of the view: move it, or choose a smaller set.');
+    else toast('No free space for a table on ' + PL.theName(surf.label) + (why ? ': ' + why : '') + '.');
   }
 
   /* ---------- the card of a picked table ---------- */
@@ -453,6 +459,8 @@
       h('span', { class: 'it ' + (g.fit.ok ? (warn ? 'yl' : 'soft') : 'rd'), html: icon(g.fit.ok && !warn ? 'panel' : 'alert', 18) }),
       h('div', { class: 'm' }, h('b', { text: g.name + ' · ' + g.count + (g.count === 1 ? ' panel' : ' panels') + (g.ours ? ' · ' + R.kwText(g.kw) : '') }), h('span', { class: g.fit.ok ? (warn ? 'amb' : '') : 'red', text: (g.size ? tableName(p, g.size) + ' · ' : '') + status })),
       h('button', { class: 'cb gray', 'aria-label': 'Done', html: icon('x', 18, 2.4), onclick: () => A.select(null) })));
+    // 6.15.1 (the sixth paper, G7): a refusal is said in the table's card, in red, until the plan changes
+    if (st.note && st.note.id === g.id && st.note.ver === p.updated) t.appendChild(h('div', { class: 'nt red', data: { note: st.note.kind || 1 } }, h('span', { text: st.note.text })));
     if (st.mode === 'panels') {
       // 6.3: a panel taken off one place and put on another: the empty place moved where it is wanted.
       // 6.5: on our tables the count is the system's, and a panel goes from one table to another
@@ -605,11 +613,11 @@
     const n0 = (v) => U.num(Math.round(v)), name = (p.site.customer || 'Plan').trim();
     const lines = [name + ': parts list', m.tables.join(' · '), ''];
     for (const x of m.rows) lines.push('• ' + x.label + (x.code ? ', ' + x.code : '') + (x.coat ? ', ' + x.coat : '') + ': ' + (x.len ? x.n + ' × ' + n0(x.len) + ' mm' : x.n));
-    lines.push('', 'Steel about ' + n0(m.kg) + ' kg, worked out from the sizes. Concrete for the blocks ' + RP.units.m3(m.concrete) + ' m³.');
+    lines.push('', 'Steel about ' + n0(m.kg) + ' kg, calculated from the sizes. Concrete for the blocks ' + RP.units.m3(m.concrete) + ' m³.');
     if (how === 'text') { RP.share.text(lines.join('\n')); return; }
     const bytes = await RP.doc.listPdf({ title: 'Parts list', name: [name, (p.lead && p.lead.code) || ''].filter(Boolean).join('   ·   '), head: name, sub: m.tables.join(' · '),
       rows: m.rows.map((x) => [x.label, x.code || '', x.coat || '', String(x.n), x.len ? n0(x.len) : '', x.kg ? n0(x.kg) : '']),
-      totals: [['Steel, worked out from the sizes', 'About ' + n0(m.kg) + ' kg'], ['Concrete for the blocks', RP.units.m3(m.concrete) + ' m³']], notes: [] });
+      totals: [['Steel, calculated from the sizes', 'About ' + n0(m.kg) + ' kg'], ['Concrete for the blocks', RP.units.m3(m.concrete) + ' m³']], notes: [] });
     RP.share.file(RP.doc.safeName(p, '-parts-list.pdf'), 'application/pdf', 'data:application/pdf;base64,' + RP.doc.base64(bytes), name + ': parts list');
   }
   /* 6.5: two sets of one size joined by their purlins into one table (12 panels as two 6-panel sets) */
@@ -632,11 +640,11 @@
   /* 6.5: a table that does not fit, moved to the middle of the biggest free space for its set on its roof */
   function moveFree(g) {
     const st = A.state, p = st.plan, W = st.res.W, id = g.id;
-    toast('Looking for free space on ' + PL.theName(g.surf.label) + '…');
+    toast('Finding free space on ' + PL.theName(g.surf.label) + '…');
     setTimeout(() => {
       const g1 = A.table(id) || g;
       const r = RP.layout.fitsHere(p, A.S, W, g1.surf, g1.size, g1.t.az || 0, SO.othersOf(st.res.tables, g1), g1.t.extra != null ? g1.t.extra : null);
-      if (!r.ok || r.out) { toast('No free space for the ' + tableName(p, g1.size) + ' on ' + PL.theName(g1.surf.label) + '. Try a smaller set or longer columns.'); return; }
+      if (!r.ok || r.out) { RP.build.say(g1, 'No free space for the ' + tableName(p, g1.size) + ' on ' + PL.theName(g1.surf.label) + '. Try a smaller set or longer columns.'); return; }
       setTable(id, (x) => { x.cx = r.at[0]; x.cy = r.at[1]; });
       toast(g1.name + ' moved to free space.');
     }, 40);
@@ -710,7 +718,7 @@
       h('div', { class: 'acts pad', style: { marginTop: '12px' } },
         h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, title: 'Low edge above the roof', value: g.t.front, min: 100, max: 6000, onDone: (v) => setTable(id, (x) => { x.front = v; x.kind = v < 900 ? 'low' : 'raised'; }) }) }, 'Low edge ' + A.lenText(g.t.front)),
         h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, title: 'High edge above the roof', value: g.t.back, min: 100, max: 8000, onDone: (v) => setTable(id, (x) => { x.back = v; }) }) }, 'High edge ' + A.lenText(g.t.back)),
-        h('button', { class: 'bt gy bl', onclick: () => { setTable(id, (x) => { x.raise = x.raise === false; }); api.refresh(); } }, g.t.raise === false ? 'Auto lift over rooms: off' : 'Auto lift over rooms: on')),
+        h('button', { class: 'bt gy bl', onclick: () => { setTable(id, (x) => { x.raise = x.raise === false; }); api.refresh(); } }, g.t.raise === false ? 'Raise over rooms automatically: off' : 'Raise over rooms automatically: on')),
     ]; } });
   }
   function facingPad(g) {
@@ -718,7 +726,7 @@
     const south = G.norm360(W.faces - 180);
     pad({ kind: 'num', unit: '°', title: 'Panel facing', sub: 'Compass bearing in degrees. 180 is south. The round handle on the view does the same.', value: Math.round(g.facing), min: 0, max: 359.9, presets: [
       { label: 'South', value: 's' }, { label: 'Rotate 90°', value: 't' },
-      ...RP.layout.directions(A.state.plan, g.surf || W.house, W).map((az) => ({ label: 'Along the walls ' + Math.round(G.norm360(W.faces - az)) + '°', value: 'a' + az })),
+      ...RP.layout.directions(A.state.plan, g.surf || W.house, W).map((az) => ({ label: 'Parallel to the walls ' + Math.round(G.norm360(W.faces - az)) + '°', value: 'a' + az })),
     ], onDone: (v) => setTable(g.id, (x) => {
       if (v === 's') x.az = south;
       else if (v === 't') x.az = G.norm360((x.az || 0) + 90);

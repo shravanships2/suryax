@@ -122,12 +122,12 @@
       if (r && r.value > 15) {
         const v = Math.round(r.value / 10) * 10;
         b.append(h('div', { class: 'big', text: fmt(v) }), h('div', { class: 'sub', text: (far ? 'Its top above the floor you stand on. ' : 'Its height. ') + 'You are ' + fmt(r.dist) + ' from it. Good to about 1 part in 20; a tape is better when you can reach.' }), line,
-          h('div', { class: 'acts' }, btn('gh', 'Again', () => { st.base = st.top = null; draw(); }), btn('f', 'Use ' + fmt(v), () => { T.close(); opts.onDone(v); })));
+          h('div', { class: 'acts' }, btn('gh', 'Measure again', () => { st.base = st.top = null; draw(); }), btn('f', 'Use ' + fmt(v), () => { T.close(); opts.onDone(v); })));
         return;
       }
-      if (r) { b.append(h('div', { class: 'step', text: 'That does not work out' }), h('div', { class: 'sub', text: far ? 'The top came out below the floor. Aim again.' : 'The top came out below the bottom. Aim again.' }), line, h('div', { class: 'acts' }, btn('f one', 'Again', () => { st.base = st.top = null; draw(); }))); return; }
+      if (r) { b.append(h('div', { class: 'step', text: 'Reading not valid' }), h('div', { class: 'sub', text: far ? 'The top reading is below the floor. Aim again.' : 'The top reading is below the bottom reading. Aim again.' }), line, h('div', { class: 'acts' }, btn('f one', 'Again', () => { st.base = st.top = null; draw(); }))); return; }
       if (far && st.dist == null) {
-        b.append(h('div', { class: 'step', text: 'First, how far is it?' }), h('div', { class: 'sub', text: 'Stand at the edge of the roof nearest to it. The distance on the level from you to it, from a tape or by eye.' }), line, h('div', { class: 'acts' }, btn('f one', 'Type the distance', typeDist)));
+        b.append(h('div', { class: 'step', text: 'Distance to it' }), h('div', { class: 'sub', text: 'Stand at the edge of the roof nearest to it. The distance on the level from you to it, from a tape or by eye.' }), line, h('div', { class: 'acts' }, btn('f one', 'Type the distance', typeDist)));
         return;
       }
       const needBase = !far && st.base == null;
@@ -141,7 +141,7 @@
       };
       b.append(
         h('div', { class: 'step', text: needBase ? 'Aim ' + sight + ' at its BOTTOM' : 'Aim ' + sight + ' at its TOP' }),
-        h('div', { class: 'sub', text: needBase ? (st.typed ? 'The lowest point of the thing itself, also when it stands up on a room. Hold steady, then press.' : 'Where it meets the floor you stand on. Hold the phone at eye level, then press. For a thing up on a room, type the distance first.') : st.cam ? 'Keep standing in the same place. Hold steady, then press.' : 'Look along the long edge of the phone like a sight, then press.' }),
+        h('div', { class: 'sub', text: needBase ? (st.typed ? 'The lowest point of the object itself, also when it stands up on a room. Hold steady, then press.' : 'Where it meets the floor you stand on. Hold the phone at eye level, then press. For an object up on a room, type the distance first.') : st.cam ? 'Keep standing in the same place. Hold steady, then press.' : 'Look along the long edge of the phone like a sight, then press.' }),
         line, h('div', { class: 'acts' }, btn('f one', needBase ? 'Set the bottom' : 'Set the top', set)));
     }
     draw();

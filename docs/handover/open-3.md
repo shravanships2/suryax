@@ -393,3 +393,43 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
     were.
 334. The emulator's time limit went from 55 to 80 minutes (the run of build 137 stopped after 27 of 41 screens); the new
     screens of 6.15.0 come right after the sample site (03b to 03e).
+335. (6.15.1) The tolerances of To measure (`R.MARGIN`), Claude's: a thing left where Add put it ±1,000 mm, a size not
+    measured ±300, a height ±500, a tank's size and height from its litres ±150, a parapet ±150, a thing round the house
+    ±2,000 for its place and ±1,500 for its height, a facing chip ±22.5°. Counted floors, a phone reading, a thing slid
+    by hand and a traced outline keep `PL.HOW_ERR` (500, 400, 600, 300). His site experience may change any of them.
+336. (6.15.1) The weight of a number in To measure: the 21 December check with that thing raised by its tolerance; a
+    position as its tolerance × 0.55 of height (the tangent of the sun's height at 10 am on 21 December at Agra: a nearer
+    thing shades as a taller one would). Sizes and the walls of the house are not weighed for shade (they change a fit).
+    Worked out when To measure opens (one check a number; a few hundred ms on a usual plan on a computer, his phone not
+    timed), not in the background as the build notes said.
+337. (6.15.1) The standard sizes and the usual ranges, Claude's: an AC's outdoor unit 1.5 ton 780 × 290 × 545, 1.5 ton
+    large 860 × 350 × 550, 2 ton 845 × 320 × 700 (typical of the makers' sheets, not one maker's); a solar water heater
+    100 LPD 1,400 × 1,900 × 1,400, 200 LPD 2,400 × 1,900 × 1,400 (V-Guard's 200 LPD sheet: 16 tubes, 2.4 × 1.9 m to
+    install), 300 LPD 3,200 × 1,900 × 1,400 (scaled by the tubes). The ranges asked about once: a wall of the house 2,000 to
+    40,000; of a room or mumty 1,000 to 30,000; a mumty's or room's height 1,800 to 3,600; a parapet 300 to 1,500; a floor
+    height 2,700 to 4,200. His sizes, or the sizes his team meets most, replace them.
+338. (6.15.1) Quick start's places, Claude's: the mumty at the back corner of the roof on the left of the front, 1,500 in
+    from both walls (the middle of the roof left for the tables); the tank on the mumty when there is one; the rest in
+    free space where the view looks. A neighbouring building by its wall: as long as that wall and 9,000 deep; a gap of 3 m
+    (lane) or 6 m (road) when not measured. Each stays in To measure until measured.
+339. (6.15.1) The module's back: every panel of ours is drawn as a bifacial glass to glass module (his Waaree panels, his
+    message of 17 Dec, 22:46). The cells' colour, the light through the gaps (0.85 of full by day, none at night) and the
+    texture's 1,024 px are Claude's. A panel with a white backsheet (monofacial) is not drawn; it would be a property of a
+    panel model in App settings, on his word.
+340. (6.15.1) The words of every screen, Claude's on his word "proper professional terms" (`files-words.md`, 6.15.1):
+    among them the App settings groups **Equipment, Defaults, Design rules, Documents, Device** (Claude's What we fit, A
+    new plan starts with and This phone of 6.14.2, open point 234), **No taller structures nearby** (the papers' "Nothing
+    taller around"), **Surroundings** for Around, the guides' and examples' titles. He may rename any.
+341. (6.15.1) Design page address (`S.designPage`, not `S.pageUrl` of the build notes): kept as the host alone, lowercase;
+    https assumed; a path he types is dropped. The link of a design: `https://<host>/d/<code>` (build notes 4a); the
+    links themselves come with 6.15.2. Empty: no link is offered (6.15.2).
+342. (6.15.1) The folder `web/` as a zip in every release (`SuryaX-design-page-<version>.zip`, `git archive` of `web` at
+    the build): for a look or a manual upload. His host builds from the repository (Netlify, base `web`), so a deploy
+    needs no zip.
+343. (6.15.1) Where it differs from section 4 of the build notes: Quick start offers fixed sizes (Maximum capacity, 2 to
+    10 kW), not the sizes worked out to fit (`RP.layout.fitsHere` is not used): a size larger than the roof takes what
+    fits, and Solar says "N panels of M" in gold; the line for the surroundings is "Surroundings not entered", not
+    "Nothing round the house yet"; the faults said in the card are those of the block and table cards (B.say); a fault in
+    making a document or a video stays a toast; the state Approved and Changed after approval wait for the approval of
+    6.16.1 (`plan.approved`); Done when ("a person who has not used the app makes a plan by the Next line alone") is his
+    test, not a finger test.

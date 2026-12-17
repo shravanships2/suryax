@@ -409,6 +409,16 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
 - **"toNonIndexed(): BufferGeometry is already non-indexed"** fills the emulator's `app-messages.txt` (1,191 lines in build
   138, 794 on 7 Dec): three's `IcosahedronGeometry` is made without an index, so `.toNonIndexed()` on it (the leaf clumps
   of a tree and the pots in `scene.js`) only warns and returns the same geometry. Harmless; the new examples have more
-  trees and pots. Drop those two calls in the next build that touches `scene.js`.
+  trees and pots. Dropped in 6.15.1 (the leaves and the pots' plants).
 - **The emulator's speed changes from run to run**: build 137's job reached screen 27 of 41 in its 55 minutes; build 138's
   took every picture, 52, in 21 minutes (limit now 80).
+- **A quiet add keeps the tables where they stand** (6.15.1): `addHere` uses `keepPanels`, so a table under a new mumty
+  stays and shows red for the person to move. Quick start adds without a card and places the tables again itself
+  (`refit`), or the first plan opens with a table that does not fit.
+- **`A.placePanels` is async**: a line that says what was placed (Quick start's size step) waits until `state.busy` clears.
+- **A `.chip` inside a `.c` row of a `.g` card is white on white**: the first Quick start drew the walls' chips there and
+  they read as plain text. Chips go on the sheet's own background.
+- **The layout does not know a mumty's door** (6.10's check does): a table laid out over the door's swing shows the
+  warning and the red leaf; Quick start puts the mumty at a corner (on the plans tried, its door stayed clear).
+- **The weights of To measure run the shade check once a number**: on a plan with many numbers not measured (an old
+  plan, a traced colony) the sheet takes longer to open. Not timed on a phone (open point 336).

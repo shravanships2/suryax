@@ -415,7 +415,7 @@
     const m = TY.summary(t, key, P), lines = [nameOf(t) + ', ' + K.setName(key) + ': parts list', m.text + '.', ''];
     for (const x of r.rows) lines.push('• ' + x.label + (x.code ? ', ' + x.code : '') + (x.coat ? ', ' + x.coat : '') + ': ' + (x.len ? x.n + ' × ' + n0(x.len) + ' mm' : x.n));
     if (civil) lines.push('• Civil blocks ' + civil.l + ' × ' + civil.w + ' × ' + civil.h + ': ' + m.plates + ', about ' + RP.units.m3((m.plates * civil.l * civil.w * civil.h) / 1e9) + ' m³ of concrete');
-    lines.push('', 'Steel about ' + n0(r.kg) + ' kg, worked out from the sizes. Panel bolts for ' + 2 * K.across(TY.toKit(t), key, P.W) + ' panels ' + n0(P.W) + ' wide.');
+    lines.push('', 'Steel about ' + n0(r.kg) + ' kg, calculated from the sizes. Panel bolts for ' + 2 * K.across(TY.toKit(t), key, P.W) + ' panels ' + n0(P.W) + ' wide.');
     return lines.join('\n');
   }
   Q.listText = listText;
@@ -444,7 +444,7 @@
     if (how === 'text') { RP.share.text(text); return; }
     const m = TY.summary(t, key, P);
     const bytes = await RP.doc.listPdf({ title: 'Parts list', name: nameOf(t), head: nameOf(t) + ', ' + K.setName(key), sub: m.text + '. Civil blocks ' + civil.l + ' × ' + civil.w + ' × ' + civil.h + ': ' + m.plates + ', about ' + RP.units.m3((m.plates * civil.l * civil.w * civil.h) / 1e9) + ' m³ of concrete.',
-      rows: listRows(r), totals: [['Steel, worked out from the sizes', 'About ' + n0(r.kg) + ' kg']], notes: ['Panel bolts counted for ' + 2 * K.across(TY.toKit(t), key, P.W) + ' panels ' + n0(P.W) + ' wide.', TY.sourceLine(t, A.S).text] });
+      rows: listRows(r), totals: [['Steel, calculated from the sizes', 'About ' + n0(r.kg) + ' kg']], notes: ['Panel bolts counted for ' + 2 * K.across(TY.toKit(t), key, P.W) + ' panels ' + n0(P.W) + ' wide.', TY.sourceLine(t, A.S).text] });
     RP.share.file(('SuryaX parts list ' + nameOf(t) + ' ' + K.setName(key, { short: true })).replace(/[^A-Za-z0-9 ._-]/g, '') + '.pdf', 'application/pdf', 'data:application/pdf;base64,' + RP.doc.base64(bytes), nameOf(t) + ', ' + K.setName(key) + ': parts list');
   }
 

@@ -42,6 +42,8 @@
     checkFrom: 9, checkTo: 15,
     location: { name: 'Agra', lat: 27.18, lon: 78.01, tz: 5.5 },
     quality: 'auto',
+    guideMode: false,      // 6.15.1: the Next line and the six steps in the top bar, for a new executive (App settings, Device)
+    designPage: '',        // 6.15.1: the host of the customer's design page, typed by him (App settings, Documents); its links from 6.15.2
     approval: 'last',      // the Notes and approval page: 'last' page of the PDF, 'separate' PDF, or 'none'
     pdfGen: true,          // 6.3.2: page 10 shows the units month by month (App settings, Design PDF)
     tolerance: 300,        // 6.3.2: the tolerance of the site measurements printed on page 5, mm; 0: not printed
@@ -83,7 +85,7 @@
     // the duct (tattar): an opening in the roof, covered and flush with it; legs may stand on the cover
     duct: { label: 'Duct (tattar)', group: 'roof', shape: 'hole', l: 900, w: 900, kerb: 0, cover: 'tattar', item: true, icon: 'top' },
     free: { label: 'Keep free', group: 'roof', shape: 'zone', l: 2000, w: 2000, icon: 'keep' },
-    box: { label: 'Other thing', group: 'roof', shape: 'prism', l: 1000, w: 1000, h: 1000, item: true, icon: 'cube' },
+    box: { label: 'Other object', group: 'roof', shape: 'prism', l: 1000, w: 1000, h: 1000, item: true, icon: 'cube' },
     neighbour: { label: 'Neighbour', group: 'around', shape: 'prism', l: 9000, w: 12000, floors: 2, room: true, own: false, icon: 'house' },
     tree: { label: 'Tree', group: 'around', shape: 'tree', d: 4000, h: 7000, trunk: 2500, own: false, item: true, icon: 'tree' },
     // a mobile tower: a lattice on four legs, or a single pole, with antennas at its top
@@ -277,6 +279,8 @@
       picture: null, view: { day: '12-21', time: 10 }, verify: { done: false },
       // 6.14: its roofs are typed inside the parapet
       inside: 2,
+      // 6.15.1: made with the quiet guide (a parapet typed is marked, so one not typed is counted as not measured)
+      q: 1,
       // 6.3.2: the floor height of this plan's buildings (ours and the neighbours); a building may have its own
       floorH: s.floorH,
     };

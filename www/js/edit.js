@@ -146,13 +146,16 @@
     return g.ours ? st.res.ours.map((x) => x.id) : [g.id];
   };
   function togglePanel(tid, i) {
+    // 6.15.1: the last panel of a table stays; said in the table's card (checked before the change, so the note holds)
+    const t0 = A.state.plan.tables.find((x) => x.id === tid), tg0 = A.state.res.tables.find((x) => x.id === tid);
+    if (t0) { const s0 = new Set(t0.skip || []); if (!s0.has(i) && s0.size + 1 >= (tg0 ? tg0.panels.length : t0.rows * t0.cols)) { RP.build.say({ id: tid }, 'A table keeps one panel at least. Delete takes the whole table away.'); return; } }
     A.change((p) => {
       const t = p.tables.find((x) => x.id === tid);
       if (!t) return;
       const s = new Set(t.skip || []);
       if (s.has(i)) s.delete(i); else s.add(i);
       const tg = A.state.res.tables.find((x) => x.id === tid);
-      if (s.size >= (tg ? tg.panels.length : t.rows * t.cols)) { toast('A table keeps one panel at least. Delete takes the whole table away.'); return; }
+      if (s.size >= (tg ? tg.panels.length : t.rows * t.cols)) return;
       t.skip = [...s].sort((a, b) => a - b);
       if (t.ours !== false) p.solar.mode = 'hand';
     }, { keepPanels: true });
@@ -390,7 +393,7 @@
         // gap to its nearest side, as measured on site)
         if (!P2 && w.k.group === 'around' && w.kind !== 'neighbour' && W.house) {
           const fh = PL.fromHouse(W, Object.assign({}, w, { c: [w.c[0] + dx, w.c[1] + dy], poly: pts }));
-          drag.tag = [U.m(fh.d, 1) + ' from our house', Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing)];
+          drag.tag = [U.m(fh.d, 1) + ' from the house', Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing)];
         } else {
           const ref = P2 ? P2.inner : W.house && W.house.id !== w.id ? W.house.poly : null;
           const ds = ref ? PL.distsFrom(pts, ref, !!P2) : [];
@@ -517,7 +520,7 @@
     if (d.type === 'table') {
       if (Math.abs(d.dx) < 1 && Math.abs(d.dy) < 1 && d.on === d.g.on) { A.rebuild(); A.redraw(); return; }
       // a table that fitted stays where it was when dropped where it does not fit
-      if (!d.fit.ok && d.g.fit.ok) { toast(d.fit.why + '. It stays where it was.'); A.rebuild(); A.redraw(); return; }
+      if (!d.fit.ok && d.g.fit.ok) { A.rebuild(); RP.build.say({ id: d.g.id }, d.fit.why + '. It stays where it was.'); return; }
       A.change((p) => {
         for (const x of d.list) {
           const t = p.tables.find((y) => y.id === x.id);
@@ -1150,7 +1153,7 @@
     let last = 0, fit = g.fit;
     drag = { type: 'tturn', handle: true, commit: () => {
       if (!last) { A.rebuild(); A.redraw(); return; }
-      if (!fit.ok && g.fit.ok) { toast(fit.why + '. It stays as it was.'); A.rebuild(); A.redraw(); return; }
+      if (!fit.ok && g.fit.ok) { A.rebuild(); RP.build.say({ id: g.id }, fit.why + '. It stays as it was.'); return; }
       A.change((p) => { const t = p.tables.find((x) => x.id === g.id); t.az = Math.round(G.norm360((t.az || 0) + last) * 10) / 10; if (t.ours !== false) p.solar.mode = 'hand'; }, { keepPanels: true });
     } };
     return { tap: () => toast('Drag the round handle to turn the table.'), move: (p) => {

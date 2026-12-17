@@ -217,3 +217,53 @@ the site** and **In the app**; the titles **A usual house: 3 kW in five minutes*
 side**, **25 kW on a school roof**; the guide Your first plan's button **Open this plan**. Not: a version number in an
 example's words, "Maximum" for a size the app chose (it is the chip's name only), "white model" or "massing" on the screen
 (the look has no name in the app).
+
+**6.15.1** (his word of 17 Dec, 22:46: "some terms in some places of app still sounds like ai terms use proper
+professional terms"). Every screen read again; the words now:
+
+| Not | But |
+|---|---|
+| Our house, Our roof, Our panels, our wall | The house, the roof, Proposed panels, the wall of the house |
+| Around, Around the roof, Around: nothing yet | Surroundings, Surroundings: none added, Surroundings: no taller structures nearby |
+| Other thing, Something on the site, a thing, things | Other object, An object on the site, Rooftop objects |
+| Picture, Map picture, Start from a map picture | Satellite image, Start from a satellite image, Image scaled |
+| Exact south, Along the walls | True south, Parallel to the walls |
+| Check list | Checklist |
+| No shade 9 to 3, 21 Dec | Shadow-free 9 am to 3 pm, 21 Dec; "3 panels shaded, 21 Dec" |
+| Working out ..., Counting…, Placing…, Looking for free space on | Calculating ..., Placing panels…, Finding free space on |
+| Steel, worked out from the sizes; Not worked out for this design | Steel, calculated from the sizes; Not calculated for this design |
+| Auto lift over rooms | Raise over rooms automatically |
+| Distance from our house, Direction from our house, Gap to our wall | Distance from the house, Direction from the house, Gap to wall N |
+| Height above our roof (mm), Gap to our house (mm) | Height above the roof (mm), Gap to the house (mm) |
+| Walls of the house taped, not taped yet | Walls of the house measured, not measured yet |
+| What we fit, A new plan starts with, This phone (App settings) | Equipment, Defaults, Device |
+| The model and the wattage a new plan starts with (and the like) | Default panel model and wattage, Default structure type, Default on-grid and hybrid inverters |
+| Your rooftop solar plan from ST Green Energy | Your rooftop solar design from ST Green Energy |
+| Measured by our expert | Site survey by (name), ST Green Energy |
+| How to use: Learn, Five steps and worked examples | Workflow, guides and sample designs |
+| Samples: questions the app answers, The question and the answer, The answer, Where to look, All samples | Sample designs, Question and result, Result, Where to check, All sample designs |
+| What the app does here, The sketch from the site, The sketch and the steps, Then, in the app | Features shown, Site sketch, Site sketch and steps, In the app |
+| Your first plan in ten minutes; Measure once: the order of the tape; Heights without a ladder; The facing: why five degrees matter; Reading the shade result; When it does not fit | First design, step by step; Site measurement sequence; Measuring heights; Building orientation; Reading the shadow analysis; When the system does not fit |
+| The ways out, Why it matters, What to tell the customer, Three results, How far each can be off | Options, in order; Effect on the shadow analysis; Explaining it to the customer; The three results; Tolerance used in the calculations |
+| A usual house: 3 kW in five minutes; 6 kW: the app picks the table; Keep the roof usable; An L roof with a slanted wall; A roof full of things; A tight roof: what fits; A crowded colony: shade from every side; 10 kW on two roofs | Standard house, 3 kW; 6 kW: table chosen by panel wattage; Elevated table over a usable area; L-shaped roof with an angled wall; Roof with many obstructions; Narrow roof: fit check; Dense colony: shading from all sides; 10 kW on two roof levels |
+| Sample S4: will 8 fit; S5: no free roof; S8: two roofs; Raise it or move it; Over the mumty; Beside an old plant | Sample S4: six or eight panels; S5: no free roof area; S8: two roof levels; Raise or move the table; Elevated over the mumty; Beside an existing plant |
+| Open this plan, A finished plan to look round. Not saved. | Open the sample plan, A complete sample design. Not saved. |
+| Show it, Hide it, Take it away, Use it, Close it, Not sure, That does not work out | Show, Hide, Remove, Use, Close outline, Uncertain, Reading not valid |
+| The top came out below the bottom. Aim again. | The top reading is below the bottom reading. Aim again. |
+| Approximate is fine. Set exact degrees later on the house card. | A chip is within 22.5° and stays in To measure until the facing is taken with the compass or typed on the house card. |
+
+New words: **Before you share**, **N numbers not measured**, **Sharing is not blocked**, **Ready to share**, **Draft**,
+**Measured**, **Approved**, **Changed after approval**, **To measure** (rows: Height of, Size of, Position of, Gap from
+... to the house, Distance and direction of, Walls ... of the house, House facing, Surroundings; how: counted floors,
+by phone, placed by hand, traced on the image, approximate direction, within 22.5°, default position, standard for its
+capacity, not measured, not entered; what it changes: can put N panels in shade on 21 December, affects every shadow,
+affects the fit, affects the shading), **To review**, **The six steps of the plan** (Roof, On the roof, Surroundings,
+Panels, Check, Share), **N of 6 done**, **Next: ...**, **Fix: ...**, **Guide mode**, **Quick start: by questions**
+("Step 3 of 7", **Parapet height (mm)**, **Rooftop objects (select all present)**, "Wall 2 · E: adjoining site", **Open
+plot**, **Road**, **Building**, **Maximum capacity**, "placed for the best solar access"), **Neighbouring building**,
+**No taller structures nearby**, **Surroundings not entered**, **Adjoining**, **Not adjoining**, "Lane, approximate",
+"Road, approximate", **Standard size**, "Outside the usual range for ...: ... Entered in feet?", **Keep 2,500 mm**,
+**Re-enter**, "Next: Width" on the pad and **Next** on its key, **Design page address**, **Open the address**, **Send**,
+**This plan**, **Other**. Not: Around, things, our house or our roof on the screen, Nothing taller around, Apart,
+Touching, Change (on the unusual number), Then: (on the pad), Largest that fits, what stands there. Equipment is a group
+of App settings again (6.14.2's Not was about a part of that name); the group names are Claude's (open point 340).

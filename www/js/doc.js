@@ -81,6 +81,11 @@
   const dateText = () => new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
   /* ---------- drawing ---------- */
+  /* a box with round corners as a path (fill or stroke after) */
+  function roundRect(ctx, x, y, w, hh, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r); ctx.lineTo(x + w, y + hh - r); ctx.arcTo(x + w, y + hh, x + w - r, y + hh, r);
+    ctx.lineTo(x + r, y + hh); ctx.arcTo(x, y + hh, x, y + hh - r, r); ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
+  }
   function text(ctx, s, x, y, o) {
     o = o || {};
     ctx.font = font(o.w || 400, o.px || 22); ctx.fillStyle = o.c || C.ink; ctx.textAlign = o.al || 'left'; ctx.textBaseline = o.bl || 'alphabetic';
@@ -303,7 +308,18 @@
     const { p, res, S } = x, sh = res.shade;
     picture(ctx, snap(1100, 700, bestPose(res)), { x: MX, y: TOP, w: PW - 2 * MX, h: 700 });
     let y = TOP + 700 + 70;
-    text(ctx, 'Rooftop solar design', MX, y, { w: 700, px: 52, c: C.greenD });
+    const tw0 = text(ctx, 'Rooftop solar design', MX, y, { w: 700, px: 52, c: C.greenD });
+    // 6.15.1 (the seventh paper, 3.1): a plan with numbers not measured says so beside the title (or under it when it is
+    // long), until they are typed
+    const draft = R.draftText(R.toMeasure(p, S, res));
+    if (draft) {
+      ctx.font = font(600, 22);
+      const tw = ctx.measureText(draft).width, beside = PW - MX - tw - 36 > MX + tw0 + 24;
+      const bx = beside ? PW - MX - tw - 36 : MX, by = beside ? y - 38 : y + 16;
+      ctx.fillStyle = '#FFF4DB'; roundRect(ctx, bx, by, tw + 36, 50, 12); ctx.fill();
+      text(ctx, draft, bx + 18, by + 33, { w: 600, px: 22, c: '#7A4B00' });
+      if (!beside) y += 66;
+    }
     y += 56;
     text(ctx, p.site.customer || 'Customer', MX, y, { w: 600, px: 34 });
     y += 38;
@@ -520,7 +536,7 @@
     ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.strokeRect(box.x, box.y, box.w, box.h);
     const T = fit2d(around.length ? W.bb : H.bb, box, 50);
     shape(ctx, H.poly.map(T.P), { fill: C.mint, stroke: C.green, lw: 3 });
-    const hc = T.P(H.c); text(ctx, 'Our roof', hc[0], hc[1], { px: 18, w: 600, c: C.greenD, al: 'center', bl: 'middle' });
+    const hc = T.P(H.c); text(ctx, 'Project roof', hc[0], hc[1], { px: 18, w: 600, c: C.greenD, al: 'center', bl: 'middle' });
     for (const w of low) drawBlock(ctx, T, w, { fill: '#F3F3F5', stroke: C.ink3, lw: 1.5 });
     things.forEach((w) => drawBlock(ctx, T, w, { fill: '#E3E4E8' }));
     const at = placeTags(T, things, 15);
@@ -529,7 +545,7 @@
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 22);
     let y = box.y + box.h + 34;
     if (!things.length) { caption(ctx, 'Nothing taller than the roof is entered around it.', y + 10); return; }
-    y = grid(ctx, MX, y, w0, [{ t: '', w: 0.08 }, { t: 'Around the roof', w: 0.3 }, { t: 'Height above our roof (mm)', w: 0.26 }, { t: 'Gap to our house (mm)', w: 0.2 }, { t: 'Side', w: 0.16 }],
+    y = grid(ctx, MX, y, w0, [{ t: '', w: 0.08 }, { t: 'Surroundings', w: 0.3 }, { t: 'Height above the roof (mm)', w: 0.26 }, { t: 'Gap to the house (mm)', w: 0.2 }, { t: 'Side', w: 0.16 }],
       things.map((w, i) => {
         // the gap: the nearest the two outlines come to each other
         let gap = Infinity;
@@ -537,7 +553,7 @@
         for (const v of H.poly) gap = Math.min(gap, G.inPoly(w.poly, v[0], v[1]) ? 0 : G.distToPoly(w.poly, v));
         return [{ tag: String.fromCharCode(65 + i), fill: C.ink2 }, w.label, mm(topOf(w) - roof), gap < 30 ? 'Touching' : mm(gap), RP.sun.compass(bearing(W, [w.c[0] - H.c[0], w.c[1] - H.c[1]]))];
       }), { rh: Math.min(44, Math.floor((BOT - y - 30) / (things.length + 1))), px: 19 });
-    if (low.length && y < BOT - 40) caption(ctx, 'Also on the plan, not higher than our roof: ' + low.map((w) => RP.plan.low(w.label)).join(', ') + '.', y + 30);
+    if (low.length && y < BOT - 40) caption(ctx, 'Also on the plan, not higher than the roof: ' + low.map((w) => RP.plan.low(w.label)).join(', ') + '.', y + 30);
   }
   /* the part of a segment a to b inside the rectangle r ([x0, y0, x1, y1]), or null */
   function clipSeg(a, b, r) {
@@ -924,7 +940,7 @@
      title names it, so the block has no heading of its own. */
   function yearBlock(ctx, x, y, room) {
     const { S, year } = x, w = PW - 2 * MX;
-    if (!year) return caption(ctx, 'Not worked out for this design.', y);
+    if (!year) return caption(ctx, 'Not calculated for this design.', y);
     marks.year = true;
     const t = R.yearText(year, S, true);
     ctx.beginPath(); ctx.arc(MX + 9, y - 8, 8, 0, 7); ctx.fillStyle = t.ok ? C.green : C.gold; ctx.fill();
@@ -1362,6 +1378,8 @@
       fits: res.ours.every((g) => !!(g.fit && g.fit.ok)), overhang: over ? overhangText(res) : null,
       units: res.units != null ? Math.round(res.units / 10) * 10 : null, score: sh ? Math.round(sh.score * 100) : null,
       customer: p.site.customer || '', executive: p.site.executive || '',
+      // 6.15.1 (G8): the plan's state for Home and for Arka: draft, measured (approved and changed after approval later)
+      ...(() => { try { const t = R.toMeasure(p, A.S, res), st = R.stateOf(p, A.S, res, t); return { state: st.key, to_measure: t.reduce((a, x) => a + (x.n || 0), 0) }; } catch (e) { return {}; } })(),
       // 6.11: the plan's own name, when a lead has several plans
       ...(p.site.title ? { title: p.site.title } : {}),
       // 6.8: from the Electrical layout, when it is on

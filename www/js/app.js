@@ -133,13 +133,16 @@
     // plan, a lead with several as a group under its code; then the plans not linked to a lead
     const sizeOf = (r) => { const sm = r.summary || {}, kw = sm.kwp != null ? sm.kwp : sm.kw; return sm.panels ? sm.panels + ' panels, ' + R.kwText(kw) : null; };
     const day = (r) => new Date(r.updated).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    // 6.15.1 (G8): the plan's state from its last save: Draft (numbers not measured) or Measured
+    const STATE = { draft: ['wait', 'Draft'], measured: ['mint', 'Measured'], approved: ['ok', 'Approved'], changed: ['late', 'Changed after approval'] };
+    const stateTag = (r) => { const s0 = r.summary && STATE[r.summary.state]; return s0 ? h('span', { class: 'tg ' + s0[0], data: { state: r.summary.state }, text: s0[1] }) : null; };
     const row = (r, inGroup, k) => {
       const t = inGroup ? r.title || 'Plan ' + k : (r.customer || 'No name yet') + (r.title ? ' · ' + r.title : '');
       const sub = (inGroup ? [sizeOf(r)] : [r.lead, r.address || r.city, sizeOf(r)]).filter(Boolean).join(' · ');
       return h('div', { class: 'c plan' + (inGroup ? ' in' : ''), data: { plan: r.id }, onclick: () => A.openPlan(r.id) },
         h('span', { class: 'th', html: icon('house', inGroup ? 18 : 22) }),
         h('div', { class: 'm' }, h('div', { class: 't', text: t }), h('div', { class: 's', text: sub || 'Not finished' })),
-        h('div', { class: 'r' }, h('span', { class: 'small', text: day(r) }), RP.arka.rowTag(r) || (r.verified ? h('span', { class: 'tg ok', text: 'Verified' }) : null)),
+        h('div', { class: 'r' }, h('span', { class: 'small', text: day(r) }), RP.arka.rowTag(r) || (r.verified ? h('span', { class: 'tg ok', text: 'Verified' }) : null), stateTag(r)),
         h('button', { class: 'ib', 'aria-label': 'More', html: icon('more', 20), onclick: (e) => { e.stopPropagation(); planRowMenu(r); } }));
     };
     const groups = new Map(), loose = [];
@@ -207,7 +210,7 @@
       const size = h('div', { class: 'wg two' });
       const drawSize = () => {
         size.innerHTML = '';
-        for (const [key, label] of [['l', 'Front'], ['w', 'Side']]) size.appendChild(h('button', { class: 'w', onclick: () => RP.ui.pad({ title: label + ' of the house', sub: 'The roof inside the parapet, wall to wall. Type it from the tape, or leave it and stretch the block on the site.', value: f[key], min: 1500, max: 200000, onDone: (v) => { f[key] = v; f.m = true; drawSize(); } }) }, A.len(f[key]), h('span', { text: label })));
+        for (const [key, label] of [['l', 'Front'], ['w', 'Side']]) size.appendChild(h('button', { class: 'w', onclick: () => RP.ui.pad({ title: label + ' of the house', sub: 'The roof inside the parapet, wall to wall. Type it from the tape, or leave it and stretch the block on the site.', value: f[key], min: 1500, max: 200000, usual: [3000, 40000], usualName: 'a house', onDone: (v) => { f[key] = v; f.m = true; drawSize(); } }) }, A.len(f[key]), h('span', { text: label })));
       };
       drawSize();
       const fl = h('div', { class: 'chips' });
@@ -227,17 +230,21 @@
         h('div', { class: 'lbl', text: 'House size' }), size,
         h('div', { class: 'lbl', text: 'Floors' }), fl,
         h('div', { class: 'lbl', text: 'House facing (front)' }), fc,
-        h('p', { class: 'hint', text: 'Approximate is fine. Set exact degrees later on the house card.' }),
+        h('p', { class: 'hint', text: 'A chip is within 22.5° and stays in To measure until the facing is taken with the compass or typed on the house card.' }),
         h('div', { class: 'acts pad', style: { marginTop: '16px' } },
           h('button', { class: 'bt f bl', text: 'Start', onclick: () => { api.close(); A.newPlan(f, { lead: L }); } }),
+          // 6.15.1 (the sixth paper, G5): the plan by questions over the 3D view
+          h('button', { class: 'bt tn bl', data: { act: 'quick' }, onclick: () => { api.close(); A.newPlan(f, { quick: true, lead: L }); } }, ic('list', 20), 'Quick start: by questions'),
           h('button', { class: 'bt tn bl', onclick: () => { api.close(); A.newPlan(f, { draw: true, lead: L }); } }, ic('ruler', 20), 'Start with a custom outline'),
-          h('button', { class: 'bt tn bl', onclick: () => { api.close(); A.newPlan(f, { picture: true, lead: L }); } }, ic('image', 20), 'Start from a map picture')),
+          h('button', { class: 'bt tn bl', onclick: () => { api.close(); A.newPlan(f, { picture: true, lead: L }); } }, ic('image', 20), 'Start from a satellite image')),
       ];
     } });
     return s;
   };
   A.newPlan = async function (f, o) {
     const p = PL.newPlan(A.S, { customer: f.customer, mobile: f.mobile, address: f.address, l: f.l, w: f.w, floors: f.floors, measured: !!f.m, faces: f.faces, target: f.kw ? { kw: f.kw } : undefined });
+    // 6.15.1: a facing from the chips of New plan stays to measure
+    if (f.faces != null) p.site.facesHow = f.facesHow || 'chip';
     // Prepared by: the person logged in (6.0), else Your name of App settings
     const me = RP.arka.me();
     p.site.executive = (me && me.name) || A.S.executive || '';
@@ -247,6 +254,7 @@
     await RP.store.savePlan(p);
     await A.openPlan(p.id);
     if (o && o.picture) RP.picture.choose();
+    if (o && o.quick) setTimeout(() => RP.build.quickStart(), 300);
     // a house that is not a rectangle: straight into Draw on its outline
     if (o && o.draw && state.res && state.res.W.house) { state.tab = 'build'; A.select({ kind: 'block', id: state.res.W.house.id }); RP.draw.start(state.res.W.house); }
   };
@@ -600,6 +608,9 @@
     $('ttName').textContent = t ? (t.kind === 'sample' ? 'Sample site' : t.kind === 'case' ? 'Sample' : 'Worked example') : p.site.customer || 'New plan';
     $('ttSub').textContent = t ? (t.title ? t.title + ' · ' : '') + 'Not saved' : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels yet') + (p.site.address ? ' · ' + p.site.address : '') : '';
     $('ttSub').classList.toggle('temp', !!t);
+    // 6.15.1, Guide mode (App settings, Device; off by default): the Next line under the name and the six steps at the
+    // foot of the bar (the sixth paper's G1 and G2). Off, nothing about done and missing is on the working screen.
+    guideBar(res && !t && A.S.guideMode ? A.guideNow() : null);
     $('btnUndo').disabled = !state.undo.length;
     $('btnRedo').disabled = !state.redo.length;
     // the sun's time on the view
@@ -617,9 +628,13 @@
       if (stop) { pill.className = 'pill warn'; pill.append(ic('alert', 16), h('span', { text: stop.text })); pill.onclick = () => A.select({ kind: 'table', id: stop.ref.table }); }
       else if (res.shade && res.count) {
         const d = res.shade.decPanels;
-        pill.className = 'pill ' + (d ? 'need' : 'ok');
-        pill.append(ic(d ? 'alert' : 'sun', 16), h('span', { text: d ? d + ' in shade on 21 Dec' : 'No shade 9 to 3, 21 Dec' }));
-        pill.onclick = () => A.setTab('sun');
+        // 6.15.1 (the seventh paper, P3): with nothing entered round the house, a clear result says nothing yet
+        if (!d && A.aroundOpen()) { pill.className = 'pill need'; pill.append(ic('info', 16), h('span', { text: 'Surroundings not entered' })); pill.onclick = () => RP.build.aroundAsk(); }
+        else {
+          pill.className = 'pill ' + (d ? 'need' : 'ok');
+          pill.append(ic(d ? 'alert' : 'sun', 16), h('span', { text: d ? d + (d === 1 ? ' panel shaded' : ' panels shaded') + ', 21 Dec' : 'Shadow-free 9 am to 3 pm, 21 Dec' }));
+          pill.onclick = () => A.setTab('sun');
+        }
       }
     }
     // 6.3: with nothing to say (the shade still being counted, no panels yet) the pill is not shown: an
@@ -633,9 +648,65 @@
     const elecOn = !!(res && res.elec);
     if (state.tab === 'elec' && !elecOn) state.tab = 'share';
     for (const b of $('tabs').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.tab === state.tab); if (b.dataset.tab === 'elec') b.hidden = !elecOn; }
+    // 6.15.1: a count on the Share tab while numbers are not measured or a fault is open (red with a fault); none when ready
+    const sb = $('tabs').querySelector('[data-tab="share"]'), cnt = res && !t ? A.measureCount() : { n: 0 };
+    let bd = sb.querySelector('.bdg');
+    if (cnt.n) { if (!bd) { bd = h('span', { class: 'bdg' }); sb.appendChild(bd); } bd.textContent = cnt.n > 99 ? '99+' : String(cnt.n); bd.classList.toggle('bad', !!cnt.bad); } else if (bd) bd.remove();
     renderTray();
     RP.edit.refresh();
   };
+  /* ---------- 6.15.1: the quiet guide ---------- */
+  // To measure and the six steps of the plan on the screen, worked out once a result (and again when its shade comes)
+  let gCache = { res: null };
+  A.measureNow = function () {
+    if (!state.res || !state.plan) return [];
+    if (gCache.res !== state.res || gCache.shade !== !!state.res.shade || gCache.plan !== state.plan.updated) gCache = { res: state.res, shade: !!state.res.shade, plan: state.plan.updated, list: R.toMeasure(state.plan, A.S, state.res), next: null };
+    return gCache.list;
+  };
+  A.guideNow = function () { const list = A.measureNow(); if (!state.res) return null; if (!gCache.next) gCache.next = R.next(state.plan, A.S, state.res, list); return gCache.next; };
+  // nothing round the house entered, and "Nothing taller around" not said
+  A.aroundOpen = () => !!(state.res && state.plan && !state.plan.site.open && !state.res.W.roots.some((w) => !w.own && w.shape !== 'zone'));
+  // the count on the Share tab: the numbers not measured and the faults (bad: a fault among them)
+  A.measureCount = function () {
+    const list = A.measureNow(), res = state.res;
+    const faults = (res.issues || []).filter((i) => i.level === 'stop' || (i.ref && (i.ref.past || i.ref.clash))).length;
+    return { n: list.reduce((a, x) => a + (x.n || (x.what === 'open' ? 1 : 0)), 0) + faults, bad: faults > 0 };
+  };
+  /* where a line of To measure, a step or a fault goes: its tab, the thing, and the cell of its number */
+  A.goTo = function (at) {
+    if (!at) return;
+    if (at.faces) { state.sel = null; A.setTab('build'); return RP.build.direction(); }
+    if (at.around) { state.sel = null; A.setTab('build'); return RP.build.aroundAsk(); }
+    if (at.tab && !at.block && !at.table) return A.setTab(at.tab);
+    if (at.table) { A.setTab('solar'); return A.select({ kind: 'table', id: at.table }); }
+    if (at.block) {
+      A.setTab('build'); A.select({ kind: 'block', id: at.block });
+      if (at.cell) setTimeout(() => { const el = cellOf(at.cell); if (el) el.click(); }, 160);
+    }
+  };
+  function cellOf(key) {
+    const tr = $('tray');
+    if (key === 'edge') return tr.querySelector('[data-row="edge"]');
+    const row = tr.querySelector('.tri[data-row="' + (key === 'height' ? 'size' : key) + '"]') || (key === 'height' ? tr.querySelector('.cards') : null);
+    if (!row) return null;
+    const cds = [...row.querySelectorAll('.cd')], lbl = (c) => ((c.querySelector('small') || {}).textContent || '');
+    if (key === 'height') return cds.find((c) => /height/i.test(lbl(c))) || null;
+    return cds.find((c) => c.classList.contains('ask')) || cds[0] || null;
+  }
+  A.cellOf = cellOf;
+  /* Guide mode: the Next line in gold (red for a fault, green when ready) under the name; the six steps as a thin line
+     at the foot of the bar. A tap on the title opens the Checklist. */
+  function guideBar(nx) {
+    const bar = document.querySelector('#edit .topbar'), sub = $('ttSub');
+    let segs = $('ttSteps');
+    sub.classList.remove('gd-todo', 'gd-bad', 'gd-ok');
+    if (!nx) { if (segs) segs.remove(); return; }
+    sub.textContent = nx.line.text;
+    sub.classList.add('gd-' + nx.line.state);
+    if (!segs) { segs = h('div', { class: 'gsteps', id: 'ttSteps' }); bar.appendChild(segs); }
+    segs.innerHTML = '';
+    for (const x of nx.steps) segs.appendChild(h('span', { class: x.state, title: x.name }));
+  }
   function northArrow() {
     const n = $('north');
     if (!n || !state.res) return;
@@ -707,7 +778,7 @@
     $('btnRedo').onclick = A.redo;
     $('btnMore').innerHTML = icon('more', 22);
     $('btnMore').onclick = () => RP.share.planMenu();
-    $('btnTitle').onclick = () => RP.share.customer();
+    $('btnTitle').onclick = () => (A.S.guideMode && state.res && !state.temp ? RP.share.checks() : RP.share.customer());
     $('btnFit').innerHTML = icon('box3', 20);
     $('btnFit').onclick = () => RP.views.go();
     $('btnTop').innerHTML = icon('top', 20);

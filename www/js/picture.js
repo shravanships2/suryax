@@ -65,20 +65,20 @@
   PIC.menu = function () {
     const p = A.state.plan, pc = p.picture;
     if (!pc) {
-      sheet({ title: 'Map picture', sub: 'A screenshot of the house from Google Maps, satellite view, zoomed in. With north at the top if you can.', content: (api) => [
+      sheet({ title: 'Satellite image', sub: 'A Google Maps satellite screenshot of the house, zoomed in, with north at the top.', content: (api) => [
         h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', onclick: () => { api.close(); PIC.choose(); } }, ic('image', 20), 'Choose the picture')),
         h('p', { class: 'cap', text: 'Or share a screenshot to this app from the gallery. Tracing on the Google map itself inside an app is not allowed by Google; a picture you took is fine.' }),
       ] });
       return;
     }
-    pick({ title: 'Map picture', sub: (pc.mpp ? 'About ' + U.mm(pc.mpp) + ' mm a dot. ' : '') + (pc.north ? 'North is up.' : ''), options: [
+    pick({ title: 'Satellite image', sub: (pc.mpp ? 'About ' + U.mm(pc.mpp) + ' mm a dot. ' : '') + (pc.north ? 'North is up.' : ''), options: [
       { label: 'Trace buildings on it', icon: 'pencil', value: 'trace' },
-      { label: pc.show === false ? 'Show it' : 'Hide it', icon: 'eye', value: 'show' },
+      { label: pc.show === false ? 'Show' : 'Hide', icon: 'eye', value: 'show' },
       { label: pc.north ? 'North is up: yes' : 'North is up on the picture', sub: 'Sets which way the house faces from the traced front wall', icon: 'north', value: 'north' },
       { label: 'Scale from a length I know', icon: 'ruler', value: 'scale' },
       { label: 'Turn it 90°', icon: 'rotate', value: 'rot' },
       { label: 'Another picture', icon: 'image', value: 'new' },
-      { label: 'Take it away', icon: 'trash', value: 'del', danger: true },
+      { label: 'Remove', icon: 'trash', value: 'del', danger: true },
     ], onPick: (v) => {
       if (v === 'trace') PIC.startTrace();
       if (v === 'show') { A.change((q) => { q.picture.show = q.picture.show === false; }, { keepPanels: true }); PIC.load(A.state.plan); }
@@ -98,7 +98,7 @@
     const nAng = G.angDeg(e.n) - (p.picture.rot || 0);
     // a plan direction at angle a (from +x, turning left) has the bearing 90 - a when +y is north
     const faces = G.norm360(90 - nAng);
-    A.change((q) => { q.picture.north = true; q.site.faces = Math.round(faces * 10) / 10; }, { placeAgain: p.solar.mode === 'auto' });
+    A.change((q) => { q.picture.north = true; q.site.faces = Math.round(faces * 10) / 10; q.site.facesHow = 'picture'; }, { placeAgain: p.solar.mode === 'auto' });
     toast('The house faces ' + Math.round(faces) + '° ' + RP.sun.compass(faces) + ', from the picture.');
   }
 
@@ -147,10 +147,10 @@
   function whatSheet() {
     const W = A.state.res.W;
     const opts = [
-      { label: 'Our house', sub: W.house ? 'Its outline becomes this; then tap its front wall' : 'Then tap its front wall', icon: 'house', value: 'house' },
-      { label: 'A neighbour', sub: 'Floors next', icon: 'house', value: 'neighbour' },
-      { label: 'A part floor on our house', icon: 'floors', value: 'part' },
-      { label: 'A mumty or room on our house', icon: 'stairs', value: 'mumty' },
+      { label: 'The house', sub: W.house ? 'Its outline becomes this; then tap its front wall' : 'Then tap its front wall', icon: 'house', value: 'house' },
+      { label: 'A neighbour', sub: 'Then its floors', icon: 'house', value: 'neighbour' },
+      { label: 'A part floor on the house', icon: 'floors', value: 'part' },
+      { label: 'A mumty or room on the house', icon: 'stairs', value: 'mumty' },
     ];
     pick({ title: 'What did you trace?', options: opts, onPick: (v) => place(v) });
   }
@@ -237,12 +237,12 @@
     A.redraw();
     if (tr.pts.length < 2) return;
     const [a, b] = tr.pts, d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    pad({ title: 'How long is it?', sub: 'From the tape.', value: Math.round(d), min: 100, max: 500000, onDone: (v) => {
+    pad({ title: 'Known length', sub: 'From the tape.', value: Math.round(d), min: 100, max: 500000, onDone: (v) => {
       const k = v / d;
       A.change((p) => { p.picture.mpp = Math.round(p.picture.mpp * k * 100) / 100; p.picture.ox = Math.round(a[0] + (p.picture.ox - a[0]) * k); p.picture.oy = Math.round(a[1] + (p.picture.oy - a[1]) * k); }, { keepPanels: true });
       PIC.load(A.state.plan);
       PIC.endTrace();
-      toast('Picture scaled.');
+      toast('Image scaled.');
     } });
   }
 
@@ -253,7 +253,7 @@
     t.appendChild(h('div', { class: 'selhead' }, h('span', { class: 'it soft', html: icon('pencil', 18) }), h('div', { class: 'm' }, h('b', { text: tr && tr.step === 'scale' ? 'Scale the picture' : 'Trace buildings' }), h('span', { text: say }))));
     t.appendChild(h('div', { class: 'btns' },
       n ? h('button', { class: 'bt gy', onclick: () => { tr.pts.pop(); A.redraw(); } }, ic('undo', 18), 'Last corner') : null,
-      n >= 3 && tr.step === 'corners' ? h('button', { class: 'bt tn', onclick: closeTrace }, ic('check', 18), 'Close it') : null,
+      n >= 3 && tr.step === 'corners' ? h('button', { class: 'bt tn', onclick: closeTrace }, ic('check', 18), 'Close outline') : null,
       h('button', { class: 'bt f', onclick: () => PIC.endTrace() }, 'Done')));
     t.appendChild(h('p', { class: 'hint', html: 'One finger slides the picture, two fingers zoom. Walls within 6° of square are made square.' }));
   };

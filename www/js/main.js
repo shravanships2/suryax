@@ -18,7 +18,7 @@
   }
   A.offerPicture = async function (blob) {
     A.pendingPic = null;
-    if (await RP.ui.confirm({ title: 'Use the shared picture for this site?', text: 'It is laid under the site, and you trace the buildings on it.', yes: 'Use it' })) RP.picture.add(blob);
+    if (await RP.ui.confirm({ title: 'Use the shared image for this site?', text: 'It is placed under the site as a base to trace the buildings.', yes: 'Use' })) RP.picture.add(blob);
   };
 
   root.RoofApp = {
@@ -69,10 +69,25 @@
     if (q.get('panels')) A.setMode('panels');
     if (q.get('view') === 'top') RP.cam.top(A.topBox());
     if (q.get('view') === 'near') { const s = RP.scene.size(); RP.cam.closer(s[0] / 2, s[1] / 2); }
+    // 6.15.1: under the first table of ours, looking up at the backs of its panels (the emulator's picture of them)
+    if (q.get('view') === 'under') {
+      const g = A.state.res.tables.find((x) => x.ours);
+      if (g && g.v && g.foot) {
+        // behind the high edge and below it, looking forward and up at the backs of the panels
+        const xs = g.foot.map((p) => p[0] * g.v[0] + p[1] * g.v[1]), half = (Math.max(...xs) - Math.min(...xs)) / 2;
+        const c = [g.t.cx, g.t.cy], at = (k, z) => RP.scene.V(c[0] + g.v[0] * k, c[1] + g.v[1] * k, g.base + z);
+        const E = at(half + 1200, 1200), Tg = at(-500, 1900), d = Tg.clone().sub(E).normalize();
+        RP.cam.setState({ yaw: Math.atan2(-d.x, -d.z), pitch: Math.asin(-d.y), pos: E.toArray() });
+        RP.scene.request();
+      }
+    }
     A.redraw();
     const sh = q.get('sheet');
     if (sh === 'add') RP.build.addSheet();
     if (sh === 'checks') RP.share.checks();
+    // 6.15.1: To measure (once the shade is counted, for its weights), and Quick start over the open plan
+    if (sh === 'tomeasure') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); RP.share.toMeasure(); }
+    if (sh === 'quick') RP.build.quickStart();
     if (sh && sh.startsWith('settings')) RP.share.settings(sh.split('-')[1]);
     if (sh === 'direction') RP.build.direction();
     if (sh === 'fits') RP.solarui.fitsHere();

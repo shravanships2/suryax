@@ -33,7 +33,7 @@
     // the usual G+1 house of Agra as the executive finds it: the mumty and its tank, a solar water heater, the AC units, a
     // dish; the neighbour to the west as tall, the one to the east a floor taller; a neem across the road
     house(S) {
-      const { p, H, box, add } = base(S, { name: 'a usual house', l: 9000, w: 12000 });
+      const { p, H, box, add } = base(S, { name: 'standard house', l: 9000, w: 12000 });
       H.par = { h: 900, t: 150 };
       const m = box('mumty', 0, 3000, 9300, 12000, 2400);
       add('tank', [1500, 10650], { on: m.id });
@@ -66,7 +66,7 @@
     // the family's roof kept for them: the clothes lines at the front kept free, pots along the west wall, the table
     // behind them raised 600 so that they walk under it
     free(S) {
-      const { p, H, box, add } = base(S, { name: 'the roof kept usable', l: 8000, w: 13000 });
+      const { p, H, box, add } = base(S, { name: 'elevated table over a usable area', l: 8000, w: 13000 });
       H.par = { h: 900, t: 150 };
       const m = box('mumty', 5000, 8000, 10300, 13000, 2400);
       add('tank', [6500, 11650], { on: m.id });
@@ -80,7 +80,7 @@
 
     // an L shaped roof with one corner cut on a slant: drawn wall by wall, one diagonal fixes the slant
     lshape(S) {
-      const { p, H, box, add } = base(S, { name: 'an L roof with a slanted wall', l: 10000, w: 11000 });
+      const { p, H, box, add } = base(S, { name: 'L-shaped roof with an angled wall', l: 10000, w: 11000 });
       H.pts = [[0, 0], [10000, 0], [10000, 6000], [5500, 6000], [5500, 11000], [1500, 11000], [0, 9500]];
       H.m = { e0: 1, e1: 1, e2: 1, e3: 1, e4: 1, e5: 1, e6: 1, h: 1 };
       H.par = { h: 900, t: 150 };
@@ -93,7 +93,7 @@
     // a roof full of things: a railing on the front wall and a screen wall on the east, a tin shed over the sit out, a
     // tank on a stand, the duct with its tattar and a tin shade over it, the AC units, a dish, pots
     things(S) {
-      const { p, H, box, add } = base(S, { name: 'a roof full of things', l: 10000, w: 13000 });
+      const { p, H, box, add } = base(S, { name: 'roof with many obstructions', l: 10000, w: 13000 });
       H.par = { h: 900, t: 150, ks: ['rail', null, null, null], rail: { h: 1000, base: 150, type: 'bars' }, secs: [{ i: 1, at: 7000, len: 3500, h: 1800 }] };
       const m = box('mumty', 0, 3000, 10300, 13000, 2400);
       add('tank', [1500, 11650], { on: m.id });
@@ -111,7 +111,7 @@
     // a G+2 house in a crowded colony: a taller neighbour to the west, one to the east with its own panels and a hoarding,
     // a tall one behind; across the road a neem, an ashoka and a palm; the colony's overhead tank, a mobile tower, a pole
     colony(S) {
-      const { p, H, box, add } = base(S, { name: 'a crowded colony', l: 9000, w: 12000, floors: 3 });
+      const { p, H, box, add } = base(S, { name: 'dense colony', l: 9000, w: 12000, floors: 3 });
       H.par = { h: 900, t: 150 };
       const m = box('mumty', 0, 3000, 9300, 12000, 2400);
       add('tank', [1500, 10650], { on: m.id });
@@ -224,7 +224,7 @@
 
     /* ---------- medium ---------- */
     shape(S) {
-      const { p, H, box } = base(S, { name: 'L shaped roof', l: 9000, w: 11000 });
+      const { p, H, box } = base(S, { name: 'L-shaped roof', l: 9000, w: 11000 });
       H.pts = [[0, 0], [9000, 0], [9000, 6000], [5000, 6000], [5000, 11000], [0, 11000]];
       H.m = {};
       H.par = { h: 900, t: 150 };
@@ -233,7 +233,7 @@
       return p;
     },
     tight(S) {
-      const { p, H, box } = base(S, { name: 'tight roof', l: 4380, w: 12810, faces: 0, floors: 1 });
+      const { p, H, box } = base(S, { name: 'narrow roof', l: 4380, w: 12810, faces: 0, floors: 1 });
       H.par = { h: 700, t: 130 };
       box('mumty', 2670, 4380, 6320, 12810, 2300); box('mumty', 3130, 4380, 4950, 6320, 2280);
       const d = box('duct', 0, 1200, 2320, 4040, 0); d.kerb = 550;
@@ -244,7 +244,7 @@
     // 6.9: the roof has room for the table only over the stair room: its columns stand in front of and behind the
     // mumty, and are made longer so the steel clears it (Solar, the table's card, Increase column height)
     over(S) {
-      const { p, H, box, add } = base(S, { name: 'over the mumty', l: 6000, w: 9000 });
+      const { p, H, box, add } = base(S, { name: 'elevated over the mumty', l: 6000, w: 9000 });
       H.par = { h: 900, t: 150 };
       box('mumty', 1400, 4600, 3500, 5600, 2400);
       add('tank', [5100, 8300], { on: H.id });
@@ -256,7 +256,7 @@
 
     /* ---------- tough and big ---------- */
     around(S) {
-      const { p, H, add } = base(S, { name: 'shade around the roof', l: 9000, w: 12000 });
+      const { p, H, add } = base(S, { name: 'shading around the roof', l: 9000, w: 12000 });
       H.par = { h: 900, t: 150 };
       const n = add('neighbour', [13500, 6000], { l: 8000, w: 12000, floors: 3 });
       n.pts = [[9500, 0], [17500, 0], [17500, 12000], [9500, 12000]]; n.par = { h: 900, t: 150 }; n.how = 'floors';
@@ -269,7 +269,7 @@
     // 6.9: 10 kW on a G+2 house with a floor on its back half: one table on each roof, one system; a neighbour with
     // panels of its own; the lightning arrester on a pillar of its own
     big(S) {
-      const { p, H, add, box } = base(S, { name: '10 kW on two roofs', l: 10000, w: 16000, floors: 3 });
+      const { p, H, add, box } = base(S, { name: '10 kW on two roof levels', l: 10000, w: 16000, floors: 3 });
       H.par = { h: 900, t: 150 };
       const up = box('part', 0, 10000, 10500, 16000, null);
       up.floors = 1; delete up.h; up.par = { h: 900, t: 150 };
@@ -328,13 +328,13 @@
      they show. */
   const SAMPLES = [
     { id: 's1', n: 'S1', title: 'Clear in December, shaded in March', q: 'The shortest day is clear. Is the year?' },
-    { id: 's2', n: 'S2', title: 'One metre', q: 'Does it matter where on the roof?' },
-    { id: 's3', n: 'S3', title: 'Raise it or move it', q: 'The mumty shades the front row. What now?' },
+    { id: 's2', n: 'S2', title: 'Table position, 1 m', q: 'Does it matter where on the roof?' },
+    { id: 's3', n: 'S3', title: 'Raise or move the table', q: 'The mumty shades the front row. What now?' },
     { id: 's4', n: 'S4', title: 'Six or eight panels', q: 'Will 8 fit?' },
-    { id: 's5', n: 'S5', title: 'Over the mumty', q: 'There is no free roof.' },
-    { id: 's6', n: 'S6', title: 'Along the walls or exact south', q: 'My house does not face south.' },
-    { id: 's7', n: 'S7', title: 'Beside an old plant', q: 'I have 2 kW. Add 3.' },
-    { id: 's8', n: 'S8', title: '10 kW on two roofs', q: 'How large can it be?' },
+    { id: 's5', n: 'S5', title: 'Elevated over the mumty', q: 'There is no free roof.' },
+    { id: 's6', n: 'S6', title: 'Parallel to the walls or true south', q: 'My house does not face south.' },
+    { id: 's7', n: 'S7', title: 'Beside an existing plant', q: 'I have 2 kW. Add 3.' },
+    { id: 's8', n: 'S8', title: '10 kW on two roof levels', q: 'How large can it be?' },
   ];
   // a G+1 house of 9,000 × 12,000 inside its parapet, the mumty and its tank at the back
   const home = (S, n, name, o) => {
@@ -369,7 +369,7 @@
     },
     // the mumty in front, against wall 1, with its tank: between the winter sun and the table
     s3(S) {
-      const { p, H, box, add } = base(S, { sample: 'S3', name: 'raise it or move it', l: 9000, w: 10000 });
+      const { p, H, box, add } = base(S, { sample: 'S3', name: 'raise or move the table', l: 9000, w: 10000 });
       H.par = { h: 900, t: 150 };
       const m = box('mumty', 3000, 6000, 0, 2700, 2400);
       add('tank', [4500, 1350], { on: m.id });
@@ -382,14 +382,14 @@
     // the tight roof of the worked examples, asked for 8 panels: the app lays it out when it opens
     s4(S) {
       const p = B.tight(S);
-      p.site.customer = 'Sample S4: will 8 fit';
+      p.site.customer = 'Sample S4: six or eight panels';
       p.solar.target = { panels: 8 };
       return p;
     },
     // over the mumty: the worked example's plan
     s5(S) {
       const p = B.over(S);
-      p.site.customer = 'Sample S5: no free roof';
+      p.site.customer = 'Sample S5: no free roof area';
       return p;
     },
     // a narrow house turned 30 degrees: its front faces 210 (south-south-west); 5 kW laid out along the walls
@@ -411,7 +411,7 @@
     // the worked example of 10 kW on two roofs
     s8(S) {
       const p = B.big(S);
-      p.site.customer = 'Sample S8: two roofs';
+      p.site.customer = 'Sample S8: two roof levels';
       return p;
     },
   };
@@ -548,6 +548,17 @@
     if (!f) return null;
     const p = f(S);
     p.id = (SAMPLE[id] ? 'sample-' : 'example-') + id;
+    measured(p);
+    return p;
+  }
+  /* 6.15.1: a worked example and a sample are plans of a finished survey: every size, height and place counted as
+     measured, but for the heights it says were counted by floors or taken by phone (so Possible shade still shows) */
+  function measured(p) {
+    for (const b of p.blocks) {
+      const k = PL.KINDS[b.kind] || {}, own = k.group !== 'around';
+      b.m = Object.assign(own ? { e0: 1, e1: 1, h: 1, d: 1, pos: 1, par: 1 } : { e0: 1, e1: 1, d: 1, pos: 1 }, b.m || {});
+      if (!own && !b.how && !b.floors) b.m.h = 1;
+    }
     return p;
   }
 

@@ -26,7 +26,7 @@
     const sh = res && res.shade;
     const rows = [];
     if (!res || !res.count) rows.push(['Panels', 'None yet']);
-    else if (!sh) rows.push(['Shade', 'Counting…']);
+    else if (!sh) rows.push(['Shade', 'Calculating…']);
     else {
       const all = [...sh.panels.values()].flat();
       const times = all.flatMap((x) => x.decAt);
@@ -37,7 +37,7 @@
       rows.push(['Shading loss', (sh.loss * 100).toFixed(1) + '% a year']);
       if (res.units != null) rows.push(['Generation*', U.num(Math.round(res.units / 10) * 10) + ' units a year (' + R.kwText(res.kwp) + ')']);
       if (res.units != null && res.kwp > 0) rows.push(['Specific yield*', U.num(Math.round(res.units / res.kwp)) + ' units per kW a year']);
-      if (res.doubtPanels) rows.push(['Not sure', res.doubtPanels + ' panels may get shade if a neighbour is taller than set']);
+      if (res.doubtPanels) rows.push(['Uncertain', res.doubtPanels + ' panels may be shaded if a neighbour is taller than entered']);
     }
     t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } }, rows.map(([k, v]) => h('div', { class: 'kv' }, h('span', { class: 'k', text: k }), h('span', { class: 'vv dark', text: v })))));
     // 6.6: the annual shade analysis, worked out in the background the first time the tab shows
@@ -45,7 +45,7 @@
       const y = A.yearNow(), yt = y ? R.yearText(y, A.S, false) : null;
       t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } },
         h('button', { class: 'kv', data: { year: 1 }, onclick: () => N.year() },
-          h('span', { class: 'k' }, 'Annual shade analysis', h('small', { class: yt ? (yt.ok ? 'ok' : 'warn') : '', text: yt ? yt.head : 'Working out every day of the year…' })),
+          h('span', { class: 'k' }, 'Annual shade analysis', h('small', { class: yt ? (yt.ok ? 'ok' : 'warn') : '', text: yt ? yt.head : 'Calculating every day of the year…' })),
           h('span', { class: 'vv', html: icon('chev', 18) }))));
       if (!y) watch();
     }
@@ -73,7 +73,7 @@
         // while the panels are being placed there is nothing to work out yet: look again in a moment
         if (A.state.busy) setTimeout(() => { if (api && api.isOpen()) api.refresh(); }, 700);
         else A.year().then((v) => { if (v && api && api.isOpen()) api.refresh(); });
-        return [h('div', { class: 'nt mint', text: A.state.busy ? 'The panels are being placed. The analysis follows.' : 'Working out every day of the year…' })];
+        return [h('div', { class: 'nt mint', text: A.state.busy ? 'The panels are being placed. The analysis follows.' : 'Calculating every day of the year…' })];
       }
       const yt = R.yearText(y, S, false), out = [];
       out.push(h('div', { class: 'yr-st ' + (yt.ok ? 'ok' : 'warn') }, h('i'), h('div', {}, h('b', { text: yt.head }), yt.sub ? h('span', { text: yt.sub }) : null)));

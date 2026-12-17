@@ -94,23 +94,63 @@
       g.fillStyle = sh; g.fillRect(f, f, w - 2 * f, h - 2 * f);
     });
   }
-  /* 6.15.0: a panel seen from below. Glass at the back (a bifacial module): the backs of the cells, grey with their
-     rear busbars, and the sky's light through the clear glass between them; a backsheet: plain, in its colour */
-  function panelBackTex(L) {
-    return canvasTex(256, 512, (g, w, h) => {
-      g.fillStyle = FRAME[L.frame] || FRAME.silver; g.fillRect(0, 0, w, h);
-      const f = 6;
-      g.fillStyle = '#B9C4D0'; g.fillRect(f, f, w - 2 * f, h - 2 * f);
-      const cols = 6, rows = L.rows || 24, gap = 2, mid = 5;
-      const cw = (w - 2 * f - (cols + 1) * gap) / cols, ch = (h - 2 * f - (rows + 1) * gap - mid) / rows;
-      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-        const x = f + gap + i * (cw + gap), y = f + gap + j * (ch + gap) + (j >= rows / 2 ? mid : 0);
-        g.fillStyle = L.cells === 'hjt' ? '#22262D' : '#2B3038'; g.fillRect(x, y, cw, ch);
-        g.fillStyle = 'rgba(190,198,210,.30)';
-        for (let k = 1; k <= 4; k++) g.fillRect(x + (cw * k) / 5 - 0.5, y, 1, ch);
-      }
+  /* 6.15.0: a panel seen from below. 6.15.1 (Bharat, 17 Dec, 22:46: "i don't want this mono panel look from backside"):
+     the back of a bifacial module as the sixth paper's board 4 drew it. The glass at the back over the backs of the
+     cells (slate, with their fine rear busbars and the ribbons across the middle), and the sky's light through the
+     clear glass between them (`panelGapMask`, an emissive map). The texture covers the glass inside the frame's lip,
+     1,112 x 2,256 mm of a 1,134 x 2,278 panel; 1,024 px across, so a gap of 2 mm is two pixels (512 on Fast) */
+  const BACK_MM = { w: 1112, h: 2256, ex: 5, ey: 7, gap: 2, mid: 14 };
+  function backCells(L, W, H, each) {
+    const rows = L.rows || 24, cols = 6, B = BACK_MM, mx = W / B.w, my = H / B.h;
+    const cw = (B.w - 2 * B.ex - (cols - 1) * B.gap) / cols, ch = (B.h - 2 * B.ey - (rows - 2) * B.gap - B.mid) / rows;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) each((B.ex + i * (cw + B.gap)) * mx, (B.ey + j * (ch + B.gap) + (j >= rows / 2 ? B.mid - B.gap : 0)) * my, cw * mx, ch * my, i, j);
+    return { mx, my, ch, rows };
+  }
+  let maxAniso = 4;
+  function panelBackTex(L, W) {
+    const t = canvasTex(W, W * 2, (g, w, h) => {
+      g.fillStyle = '#B9C4CF'; g.fillRect(0, 0, w, h);                          // the clear glass between the cells
+      let n = 77; const rnd = () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 4294967296; };
+      const hjt = L.cells === 'hjt', lines = Math.max(6, Math.round(w / 64));
+      const r = backCells(L, w, h, (x, y, cw, ch) => {
+        const k = (rnd() - 0.5) * 7, col = (a, b, c) => 'rgb(' + Math.round(a + k) + ',' + Math.round(b + k) + ',' + Math.round(c + k * 1.4) + ')';
+        const gr = g.createLinearGradient(x, y, x + cw, y + ch);
+        if (hjt) { gr.addColorStop(0, col(52, 58, 70)); gr.addColorStop(1, col(42, 47, 58)); } else { gr.addColorStop(0, col(66, 76, 92)); gr.addColorStop(1, col(54, 63, 78)); }
+        g.fillStyle = gr; g.fillRect(x, y, cw, ch);
+        g.fillStyle = 'rgba(190,200,214,.30)';                                    // the fine busbars on the cell's back
+        for (let q = 0; q < lines; q++) g.fillRect(x + (cw * (q + 0.5)) / lines - 0.5, y, 1, ch);
+      });
+      // the ribbons that join the two halves, across the middle
+      g.fillStyle = 'rgba(205,212,222,.7)';
+      const B = BACK_MM, ym = (B.ey + (r.rows / 2) * (r.ch + B.gap) - B.gap + B.mid / 2) * r.my;
+      g.fillRect(B.ex * r.mx, ym - 0.9, (B.w - 2 * B.ex) * r.mx, 1.8);
+    });
+    t.anisotropy = maxAniso;
+    return t;
+  }
+  /* white where the sky's light comes through the glass between the cells, black over each cell */
+  function panelGapMask(L, W) {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = W * 2;
+    const g = c.getContext('2d');
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000000';
+    backCells(L, c.width, c.height, (x, y, cw, ch) => g.fillRect(x - 0.2, y - 0.2, cw + 0.4, ch + 0.4));
+    const t = new T.CanvasTexture(c);
+    t.anisotropy = maxAniso;
+    return t;
+  }
+  /* the maker's label on the back of a module, near its junction boxes: a dark band, lines of print, a bar code */
+  function moduleLabelTex() {
+    return canvasTex(256, 160, (g) => {
+      g.fillStyle = '#F4F4F1'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#2B2F36'; g.fillRect(10, 10, 236, 22);
+      g.fillStyle = '#8A9099'; for (let i = 0; i < 7; i++) g.fillRect(10, 44 + i * 13, 150 - (i % 3) * 22, 5);
+      g.fillStyle = '#2B2F36'; for (let i = 0; i < 22; i++) g.fillRect(176 + i * 3, 46, i % 3 ? 1 : 2, 60);
     });
   }
+  // the glow of the glass between the cells follows the sky: full by day, none at night (SC.setSun)
+  const GLOW = 0.85, glowMats = new Set();
+  let glowK = 1;
+  const backW = () => (qualityNow === 'fast' ? 512 : 1024);
   /* the glass, the frame and the underside of a panel of this look */
   function lookMats(L) {
     const k = lookKey(L);
@@ -118,7 +158,12 @@
       glass: mat('glass:' + k, () => std('#FFFFFF', { map: panelTex(L), roughness: 0.32, metalness: 0.15 })),
       see: mat('glassSee:' + k, () => std('#FFFFFF', { map: panelTex(L), roughness: 0.32, metalness: 0.15, transparent: true, opacity: 0.28, depthWrite: false })),
       frame: mat('frame:' + L.frame, () => std(FRAME[L.frame] || FRAME.silver, { roughness: L.frame === 'black' ? 0.5 : 0.38, metalness: 0.65, side: T.DoubleSide })),
-      back: L.rear === 'glass' && LOOK.arch ? mat('backCells:' + k, () => std('#FFFFFF', { map: panelBackTex(L), roughness: 0.4 }))
+      back: L.rear === 'glass' && LOOK.arch ? mat('backCells:' + k + ':' + backW(), () => {
+        const W = backW(), x = std('#FFFFFF', { map: panelBackTex(L, W), roughness: 0.3, emissive: new T.Color('#DCE7F4'), emissiveMap: panelGapMask(L, W / 2), emissiveIntensity: GLOW * glowK });
+        x.envMapIntensity = 0.5;
+        glowMats.add(x);
+        return x;
+      })
         : mat('back:' + L.rear, () => std(L.rear === 'glass' ? '#39424D' : L.rear === 'black' ? '#1B1D21' : '#EDEDEA', { roughness: L.rear === 'glass' ? 0.4 : 0.8 })),
     };
   }
@@ -752,7 +797,7 @@
         for (let k = 0; k < n; k++) {
           const q = 0.14 + 0.72 * rnd(), rr = r * tr.F.r(q), a = rnd() * Math.PI * 2;
           const cr = Math.max(0.22, rr * (0.4 + 0.16 * rnd())), d = Math.max(0, rr - cr * 0.9);
-          const g = new T.IcosahedronGeometry(cr, 1).toNonIndexed();
+          const g = new T.IcosahedronGeometry(cr, 1);   // made without an index already (no toNonIndexed: it only warns)
           g.scale(1, 0.82, 1);
           g.translate(cx + Math.cos(a) * d, base + q * crownH, cz + Math.sin(a) * d);
           g.deleteAttribute('uv');
@@ -914,7 +959,7 @@
       const ph = Math.min(450, w.h * 0.6);
       const c = new T.CylinderGeometry(d / 2000, d / 2600, ph / 1000, 14).toNonIndexed();
       c.translate(x / 1000, (w.z0 + ph / 2) / 1000, -y / 1000); c.deleteAttribute('uv'); list.push(c);
-      const l = new T.IcosahedronGeometry(d / 1800, 1).toNonIndexed();
+      const l = new T.IcosahedronGeometry(d / 1800, 1);
       l.scale(1, Math.max(0.6, (w.h - ph) / d), 1);
       l.translate(x / 1000, (w.z0 + ph + (w.h - ph) / 2) / 1000, -y / 1000); l.deleteAttribute('uv'); leaves.push(l);
     }
@@ -933,7 +978,7 @@
       : lookMats(g.ours ? opts.look || { frame: 'silver', rear: 'glass', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 } : { frame: 'silver', rear: 'white', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 });
     const add = (o, part) => { o.userData = { kind: 'table', id: g.id, part }; grp.add(o); return o; };
     const steelM = quiet ? archGrey() : opts.steel === 'hdg' ? m.hdg : m.steel;
-    const frames = [], boxes = [];
+    const frames = [], boxes = [], labels = [], labelUV = [];
     // the glass, one mesh a panel so each can be coloured by its sun or picked
     for (const p of g.panels) {
       if (opts.noGlass) break;
@@ -958,32 +1003,61 @@
       const pm = add(mesh(geo, gm), 'panel');
       pm.userData.panel = p.i;
       const off = p.n.map((x) => -x * 35);
-      // 6.15.0: the backsheet where it is, just under the glass, inside the frame; under it the three junction boxes
-      // of a half cut module across its middle (the sixth paper, 6: the plant real)
-      const back = p.n.map((x) => -x * 6);
-      const b = new T.BufferGeometry();
       const cb = p.corners.map((q) => V(q[0] + off[0], q[1] + off[1], q[2] + off[2]));
-      const cs = (LOOK.arch && g.ours ? back : off), ck = p.corners.map((q) => V(q[0] + cs[0], q[1] + cs[1], q[2] + cs[2]));
-      b.setAttribute('position', new T.Float32BufferAttribute([...ck[0].toArray(), ...ck[2].toArray(), ...ck[1].toArray(), ...ck[0].toArray(), ...ck[3].toArray(), ...ck[2].toArray()], 3));
-      b.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1], 2));
+      const c0 = p.corners[0], X = [p.corners[1][0] - c0[0], p.corners[1][1] - c0[1], p.corners[1][2] - c0[2]], Y = [p.corners[3][0] - c0[0], p.corners[3][1] - c0[1], p.corners[3][2] - c0[2]];
+      const wx = Math.hypot(X[0], X[1], X[2]), ly = Math.hypot(Y[0], Y[1], Y[2]), ux = X.map((v) => v / wx), uy = Y.map((v) => v / ly), n = p.n;
+      // a point of the panel: x along corner 0 to 1, y along corner 0 to 3, z square to the glass (down is minus), mm
+      const P = (x, y, z) => V(c0[0] + ux[0] * x + uy[0] * y + n[0] * z, c0[1] + ux[1] * x + uy[1] * y + n[1] * z, c0[2] + ux[2] * x + uy[2] * y + n[2] * z);
+      const made = LOOK.arch && g.ours;   // 6.15.0 and 6.15.1: our modules as they are made (the sixth paper, 6: the plant real)
+      const b = new T.BufferGeometry();
+      if (made) {
+        // the glass at the back, 6 mm under the front glass, inside the frame's lip; its texture runs along the short side
+        const e = 11, q = [P(e, e, -6), P(wx - e, e, -6), P(wx - e, ly - e, -6), P(e, ly - e, -6)];
+        const uvAt = (x, y) => (wx <= ly ? [x, y] : [y, x]);
+        b.setAttribute('position', new T.Float32BufferAttribute([...q[0].toArray(), ...q[2].toArray(), ...q[1].toArray(), ...q[0].toArray(), ...q[3].toArray(), ...q[2].toArray()], 3));
+        b.setAttribute('uv', new T.Float32BufferAttribute([...uvAt(0, 0), ...uvAt(1, 1), ...uvAt(1, 0), ...uvAt(0, 0), ...uvAt(0, 1), ...uvAt(1, 1)], 2));
+      } else {
+        b.setAttribute('position', new T.Float32BufferAttribute([...cb[0].toArray(), ...cb[2].toArray(), ...cb[1].toArray(), ...cb[0].toArray(), ...cb[3].toArray(), ...cb[2].toArray()], 3));
+        b.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1], 2));
+      }
       b.computeVertexNormals();
       if (!opts.see) {
         add(mesh(b, LM.back), 'panel').userData.panel = p.i;
-        if (LOOK.arch && g.ours && !tint) {
-          const c0 = p.corners[0], X = [p.corners[1][0] - c0[0], p.corners[1][1] - c0[1], p.corners[1][2] - c0[2]], Y = [p.corners[3][0] - c0[0], p.corners[3][1] - c0[1], p.corners[3][2] - c0[2]];
-          const wx = Math.hypot(X[0], X[1], X[2]), ly = Math.hypot(Y[0], Y[1], Y[2]), ux = X.map((v) => v / wx), uy = Y.map((v) => v / ly), n = p.n;
-          // across the short side of the panel, at the middle of its length
-          const short = wx <= ly, A = short ? ux : uy, la = short ? wx : ly, lb = short ? ly : wx;
-          let B = short ? uy : ux;
+        if (made && !tint) {
+          // three junction boxes across the short side at the middle of the length, as on a half cut module
+          const short = wx <= ly, A = short ? ux : uy, la = short ? wx : ly, lb = short ? ly : wx, Bp = short ? uy : ux;
+          let B = Bp;
           const k3 = cross(A, B);
           if (k3[0] * n[0] + k3[1] * n[1] + k3[2] * n[2] < 0) B = B.map((v) => -v);   // a box turned the right way out
-          for (const f of [0.17, 0.5, 0.83]) {
-            const c = [0, 1, 2].map((k) => c0[k] + A[k] * la * f + B[k] * lb * 0.5 - n[k] * 16);
-            boxes.push(obox(c, A, B, n, 70, 52, 20));
+          const at = (a, bb, z) => [0, 1, 2].map((k) => c0[k] + A[k] * a + Bp[k] * bb + n[k] * z);
+          for (const f of [0.17, 0.5, 0.83]) boxes.push(obox(at(la * f, lb * 0.5, -16), A, B, n, 70, 52, 20));
+          if (qualityNow !== 'fast') {
+            // 6.15.1: the two leads from the outer boxes past the sides of the module, each ending in its connector
+            for (const sgn of [-1, 1]) {
+              const a0 = la * (sgn < 0 ? 0.17 : 0.83) + sgn * 35, a1 = sgn < 0 ? -10 : la + 10, mid = lb / 2;
+              const pts = [at(a0, mid, -17), at(a0 + sgn * 60, mid + 8, -22), at((a0 + a1) / 2, mid + 14, -52), at(a1 - sgn * 40, mid + 6, -58), at(a1, mid, -56)].map((v) => V(v[0], v[1], v[2]));
+              const tube = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 12, 0.0032, 5, false).toNonIndexed();
+              tube.deleteAttribute('uv');
+              boxes.push(tube);
+              boxes.push(obox(at(a1 - sgn * 46, mid + 6, -58), A, B, n, 18, 18, 18));
+            }
+            // the maker's label beside the middle box
+            const lq = [at(la * 0.5 - 80, lb / 2 + 110, -6.4), at(la * 0.5 - 80, lb / 2 + 210, -6.4), at(la * 0.5 + 80, lb / 2 + 210, -6.4), at(la * 0.5 + 80, lb / 2 + 110, -6.4)].map((v) => V(v[0], v[1], v[2]));
+            labels.push(...lq[0].toArray(), ...lq[2].toArray(), ...lq[1].toArray(), ...lq[0].toArray(), ...lq[3].toArray(), ...lq[2].toArray());
+            labelUV.push(0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1);
           }
         }
         // the aluminium frame: the four sides of the panel, as deep as it is
         for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; frames.push(...c[k].toArray(), ...c[j].toArray(), ...cb[j].toArray(), ...c[k].toArray(), ...cb[j].toArray(), ...cb[k].toArray()); }
+        if (made) {
+          // 6.15.1: and its section seen from below, mitred at the corners: the bottom flange 30 mm in, its edge, its top,
+          // and the inner wall 10 mm in up to the glass at the back
+          const Q = [[0, 0], [wx, 0], [wx, ly], [0, ly]], sx = [1, -1, -1, 1], sy = [1, 1, -1, -1];
+          const ring = (d, z) => Q.map((c2, k) => P(c2[0] + sx[k] * d, c2[1] + sy[k] * d, z));
+          const quadRing = (r0, r1) => { for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; frames.push(...r0[k].toArray(), ...r0[j].toArray(), ...r1[j].toArray(), ...r0[k].toArray(), ...r1[j].toArray(), ...r1[k].toArray()); } };
+          const o35 = ring(0, -35), f35 = ring(30, -35), f33 = ring(30, -33), w33 = ring(10, -33), w6 = ring(10, -6);
+          quadRing(o35, f35); quadRing(f35, f33); quadRing(f33, w33); quadRing(w33, w6);
+        }
       }
     }
     if (frames.length) {
@@ -993,6 +1067,13 @@
       add(mesh(fg, LM.frame), 'panel');
     }
     if (boxes.length) add(mesh(merge(boxes), mat('jbox', () => std('#16171A', { roughness: 0.62, metalness: 0.05 }))), 'panel');
+    if (labels.length) {
+      const lg = new T.BufferGeometry();
+      lg.setAttribute('position', new T.Float32BufferAttribute(labels, 3));
+      lg.setAttribute('uv', new T.Float32BufferAttribute(labelUV, 2));
+      lg.computeVertexNormals();
+      add(mesh(lg, mat('moduleLabel', () => std('#FFFFFF', { map: moduleLabelTex(), roughness: 0.85, side: T.DoubleSide })), false), 'panel');
+    }
     if (g.steel) { kitSteel(g, opts, m, add); return grp; }
     // the steel: legs, a rafter over each pair, purlins under each row, braces; civil blocks
     const steel = [], civil = [];
@@ -1893,6 +1974,8 @@
     sun.intensity = el > 0 ? (0.5 + 2.4 * k) * 1.1 * 1.12 : 0;
     hemi.intensity = (0.55 + 0.65 * Math.max(0, Math.min(1, (el + 6) / 30))) * 0.93 * 0.9;
     if (lift) lift.intensity = 0.32 * Math.max(0.15, k);
+    glowK = Math.max(0, Math.min(1, (el + 6) / 30));
+    for (const x of glowMats) x.emissiveIntensity = GLOW * glowK;
     const sky = el > 18 ? SKY.clone() : el > 0 ? DUSK.clone().lerp(SKY, el / 18) : NIGHT.clone().lerp(DUSK, Math.max(0, (el + 8) / 8));
     scene.background = sky;
     scene.fog.color = sky;
@@ -2316,6 +2399,7 @@
       renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
     } catch (e) { SC.ok = false; return false; }
     renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
+    try { maxAniso = Math.max(1, Math.min(16, renderer.capabilities.getMaxAnisotropy() || 4)); } catch (e) { maxAniso = 4; }
     renderer.outputColorSpace = T.SRGBColorSpace;
     // 6.7: tone mapping that keeps colours true and holds the bright sky and the white walls back from glare
     if (T.NeutralToneMapping != null) { renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1; }

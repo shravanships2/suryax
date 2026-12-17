@@ -3,10 +3,33 @@
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
-## 6.15.0: his test (build 138)
+## 6.15.1: his test (build 139)
 
-**Next: 6.15.1** (the quiet guide), on his word. **The design page, 6.15.2**: waiting for his setup screenshot and the
-address the host gives (Netlify, or Vercel Pro: open point 325).
+**Next: 6.15.2** (the design page, automatic), on his word; its address is typed in App settings from 6.15.1, so it
+waits for his host's address and the setup check green (Netlify, or Vercel Pro: open point 325).
+
+| Where | What to look for |
+|---|---|
+| Home, New plan, a name, the chip S, **Quick start: by questions** | A low sheet with the 3D view clear above it, "Step 1 of 7". Parapet height 900: the parapet appears. Rooftop objects, Mumty and Tank: the mumty at a back corner, the tank on it. Each wall in turn: Road, Building G+2 (drawn adjoining that wall), Open plot. System size 5 kW: the tables laid out, and a line with the panels and kW placed ("... placed for the best solar access."). Done. Count the taps. |
+| The Share tab | **Before you share** first, gold: "N numbers not measured"; the same count on the tab's icon. |
+| Before you share, tap | **To measure**: what can shade the panels first ("can put 2 panels in shade on 21 December"), each line with how it was found and its tolerance. A tap opens the thing and its pad. |
+| Type the numbers of the list | Each leaves the list. When none is left: green, Ready to share; no Draft in the PDF or the message; Home tags it Measured. |
+| Share, Design PDF, page 1 | While numbers are open, the Draft box beside the title. |
+| Share, Message | Under the first line: "Draft: N numbers not measured (to be verified on site before installation)". |
+| Share, Checklist | Six steps: Roof, On the roof, Surroundings, Panels, Check, Share; done, to do or a fault; a tap goes to what a step needs. |
+| App settings, Device, Guide mode, On | Under the customer's name "Next: ..." in gold (a fault in red, Ready to share in green); six thin segments under the top bar; a tap on the name opens the Checklist. Off again: nothing of it on the working screen. |
+| Home | Each plan tagged Draft or Measured. |
+| Build, Add, Neighbouring building | Which wall of the house does it adjoin? Its floors, its gap: drawn along that wall. |
+| Build, Add, AC | Length, Width, Height, then the two gaps, one pad after another, each saying "Next: ...". |
+| A parapet typed as 2500 | "Outside the usual range for a parapet height: 300 mm to 1,500 mm." Keep 2,500 mm or Re-enter. |
+| The AC's card, Standard size, 1.5 ton | 780 × 290 × 545, no longer in To measure. |
+| A plan with nothing round the house | The pill "Surroundings not entered" in gold; in Solar a gold line under the numbers; No taller structures nearby clears both. |
+| Under a table (turn to eye height) | The backs of the cells with the light through the glass between them, the frame, three junction boxes with their leads and connectors, the label: a bifacial module, not a plain backsheet. Sun tab, 7 pm: no light through the gaps. |
+| App settings, Documents, Design page address | Type the address your host gave; Save; Open the address shows the setup check. |
+| The words | The trade's words everywhere (`files-words.md`, 6.15.1). Any that still read wrong: tell me. |
+| Releases | Beside the APK, `SuryaX-design-page-6.15.1.zip`: the web folder alone. |
+
+## 6.15.0: his test (build 138)
 
 | Where | What to look for |
 |---|---|

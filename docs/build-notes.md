@@ -1,7 +1,7 @@
 # SuryaX: build notes, 6.14.1 to 6.17.0
 
 16 Dec 2026. Written on his word: "proper version notes to build and their solution so you can code it quickly and
-accurately". **Built: 6.14.1, 6.14.2, 6.14.3 and 6.15.0 (sections 1, 2, 2a and 3). Nothing else here is built.** Each version starts only on his "build the app". The reasons and the trials
+accurately". **Built: 6.14.1, 6.14.2, 6.14.3, 6.15.0 and 6.15.1 (sections 1 to 4). Nothing else here is built.** Each version starts only on his "build the app". The reasons and the trials
 are in the papers: `docs/fixes-plan-proposal.md` (fifth, 15 Dec), `docs/flow-pdf-proposal.md` (sixth, 16 Dec) and
 `docs/critic-proposal.md` (seventh, 16 Dec, 01:42: it changes sections 2, 4 and 6 here and adds 4a).
 A number marked (C) is Claude's and is listed in `docs/handover/open-3.md`.
@@ -11,7 +11,7 @@ Kept in the STG project as `claude/suryax-build-notes.md`.
 
 1. `ROOF_VERSION` in `.github/workflows/suryax.yml`. A settings change: the next version in `A.loadSettings`
    (`app.js`; now 14, `TY.upgrade14`).
-2. `node --test test/*.test.js` (143 today), then the finger tests: the build's own flow first, then all (about 20
+2. `node --test test/*.test.js` (151 today), then the finger tests: the build's own flow first, then all (about 20
    minutes; the suite prints only at its end, so run it in the background with a log).
 3. New screens into `tools/screens.txt` for the emulator pictures.
 4. The handover in the same push (`CLAUDE.md`, "With every build"), then the STG project copy.
@@ -55,38 +55,15 @@ with a time limit of about 1.2 s a picture, not 32 to 64 (open point 330); the s
 pictures; the layout's guard (open point 331) helps every plan of two tables or more, so 6.16.0's accuracy checks should
 run on a plan of 25 kW too.
 
-## 4. 6.15.1 The quiet guide
+## 4. 6.15.1 The quiet guide (built, build 139)
 
-**Changed on 16 Dec, 01:42** ("that ui that this is done and what is don'e will be there always?? that kinda
-annoying"; the seventh paper, 3): **nothing about done and missing stays on the working screen.** The Next line and the
-six segments below are shown only in **Guide mode** (App settings, This phone; off by default). By default: **Before you
-share** (the Share tab opens with the plan's state in one card and the list a tap away; nothing blocked), **"Draft: N
-numbers not measured"** under the title of the PDF's page 1 and in the message until they are typed, a count on the
-Share tab's icon. Added: the facing by a chip stays to measure (measured: degrees typed, the picture from above, the
-sun; the line "Approximate is fine" goes from New plan); "Nothing taller around" as an answer, the units and the shade
-line marked "Nothing round the house yet" in gold until a neighbour is added or that is said; a landed number grey with
-"not measured" until typed; Add, Neighbour asks the side (wall 1 to 4, or apart) and the floors; usual sizes as chips
-(a tank by its litres, an AC, a water heater); Share in three groups (Send, This plan, Other); from Solar, Structure a
-row Structure types that opens the type's page to read.
-
-**Scope.** G3 to G8 of the sixth paper, 3.3, and the above. No change to the plan's data but `site.facesHow` (chip,
-typed, picture, sun) and `site.open` (nothing taller around).
-
-| Part | Where | How |
-|---|---|---|
-| `R.next(plan, S, res)` new | `engine/report.js` | Six steps (roof, on, around, panels, check, share), each `ok`, `todo` or `bad`, with its lines and where a tap goes (tab, thing, cell). Faults first. It replaces `checks` |
-| `R.toMeasure(plan, S, res)` new | `engine/report.js` | Every number that is a default, counted (`b.how`) or traced, with its margin (`PL.HOW_ERR`). Its weight: the 21 Dec check run with the number at both ends of its margin, in the background as `A.year` |
-| The Next line, the six segments | `app.js` (the top bar), CSS | The sub line under the customer's name; a 3 px line at the bar's foot. No new row |
-| The Check list as steps | `share.js`, `H.checks` | |
-| Type in a run, unusual numbers | `ui.js`, `pad` | `next` (the pad stays open and moves on), `usual: [low, high]` with "Unusual for ... Keep, or Change" |
-| Quick start | `app.js`, `A.newPlanSheet`, `A.newPlan`; `build.js`, `B.add`, `freePlace` | Roof, edge, on the roof, each side (a neighbour with `how: 'floors'` and its gap), then the sizes that fit (`RP.layout.fitsHere`) |
-| A fault said one way | every `toast(` that tells a fault | Into the card, the view and the Next line |
-| The state | `R.stateOf` new; Home's rows; Arka's summary | Draft, Measured, Approved, Changed after approval |
-
-**Tests.** Flow `build6151`: a plan of the sample house by Quick start, counted in taps; the Next line's text after
-each number; the order of To measure; the unusual-number prompt; the tags.
-
-**Done when.** A person who has not used the app makes a plan of a usual house by following the Next line alone.
+Built on his word of 17 Dec, 22:46, with the module's back as board 4 drew it, the words of every screen made the
+trade's, and App settings, Documents, Design page address: `versions-2.md`, row 6.15.1; `docs/handover/app-guide.md`.
+Where it differs from the notes that stood here: open point 343. **To take along**: To measure is `R.toMeasure` and
+its order `R.weigh` and `R.measureOrder`; anything new that a person types should set its measured flag (`b.m`) so it
+leaves the list; a new kind that rises from the roof goes into `RISE` in `report.js`; a low sheet over the 3D view is
+`sheet({ low: true })`; a quiet add (no card opened) is `addHere(kind, { quiet: true, at, on })` and must place the
+tables again when one no longer fits (`traps.md`).
 
 ## 4a. 6.15.2 The design page, automatic
 
@@ -116,7 +93,7 @@ page draws what the app draws. `netlify.toml` builds also when `www/` changes.
 
 **SuryaX.** `share.js` (Design link in the tray, the openings), `arka.js` (`design_link_make`, `design_links_of`, the
 outbox when offline), the address of the page in **App settings, Documents, Design page address** (17 Dec: "i'll put
-the domain in the app settings"; `S.pageUrl`, empty until typed, or the domain he gives as the default; Design link is
+the domain in the app settings"; **built in 6.15.1** as `S.designPage`, the host alone, open point 341; Design link is
 not offered while it is empty, with the reason). The design sent: the plan without `site.mobile`, the full address, `lead`, `doc`.
 
 **Tests.** The fake Arka of the finger tests takes the three functions; the bundle opens the sample plan in a

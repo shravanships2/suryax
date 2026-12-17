@@ -46,3 +46,9 @@
 39-samples index.html?demo=1&sheet=samples 3
 40-sample-s1 index.html?demo=1&sheet=sample-s1 12
 41-guide-order index.html?demo=1&sheet=howto-order 3
+42-share index.html?demo=1&tab=share 3
+43-tomeasure index.html?demo=1&tab=share&sheet=tomeasure 6
+44-checklist index.html?demo=1&sheet=checks 4
+45-panel-backs index.html?demo=1&view=under 4
+46-quick-start index.html?demo=1&sheet=quick 3
+47-design-page index.html?demo=1&sheet=settings-designpage 3

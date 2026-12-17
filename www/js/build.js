@@ -17,33 +17,37 @@
     const W = res.W;
     const faces = p.site.faces;
     t.appendChild(h('div', { class: 'row' },
-      h('button', { class: 'cd' + (faces == null ? ' ask' : ''), onclick: B.direction }, h('small', { text: 'House facing' }), h('b', { text: faces == null ? 'Not set' : Math.round(faces) + '° ' + RP.sun.compass(faces) })),
-      h('button', { class: 'cd', onclick: () => RP.picture.menu() }, h('small', { text: 'Map picture' }), h('b', { text: p.picture ? (p.picture.show === false ? 'Hidden' : 'On') : 'Add' })),
+      h('button', { class: 'cd' + (faces == null ? ' unset' : p.site.facesHow === 'chip' ? ' ask' : ''), onclick: B.direction }, h('small', { text: 'House facing' }), h('b', { text: faces == null ? 'Not set' : Math.round(faces) + '° ' + RP.sun.compass(faces) })),
+      h('button', { class: 'cd', onclick: () => RP.picture.menu() }, h('small', { text: 'Satellite image' }), h('b', { text: p.picture ? (p.picture.show === false ? 'Hidden' : 'On') : 'Add' })),
       h('button', { class: 'cd', onclick: () => RP.picture.startTrace() }, h('small', { text: 'Trace' }), h('b', { text: 'Buildings' })),
       h('button', { class: 'cd', onclick: () => B.floorHeight() }, h('small', { text: 'Floor height' }), h('b', { text: U.mm(A.floorH()) }))));
     const tile = (w) => h('button', { class: 'tile', onclick: () => A.select({ kind: 'block', id: w.id }) }, ic(w.k.icon || 'cube', 22), h('span', { text: w.label }), h('small', { class: 'num', text: w.shape === 'zone' || w.shape === 'hole' ? U.mm(Math.round(Math.sqrt(w.area))) : U.mm(w.h) }));
     const ours = W.list.filter((w) => w.own), around = W.list.filter((w) => !w.own);
     // 6.3.2: existing panels are listed with what is around (a tap opens them in the Solar tab)
     const theirs = res.tables.filter((g) => !g.ours);
-    t.appendChild(h('div', { class: 'tlbl', text: 'Our house' }));
+    t.appendChild(h('div', { class: 'tlbl', text: 'Building' }));
     t.appendChild(h('div', { class: 'row tiles' }, ours.map(tile)));
-    t.appendChild(h('div', { class: 'tlbl', text: around.length || theirs.length ? 'Around' : 'Around: nothing yet' }));
+    t.appendChild(h('div', { class: 'tlbl', text: around.length || theirs.length ? 'Surroundings' : p.site.open ? 'Surroundings: no taller structures nearby' : 'Surroundings: none added' }));
     if (around.length || theirs.length) t.appendChild(h('div', { class: 'row tiles' }, around.map(tile), theirs.map(RP.solarui.theirTile)));
-    t.appendChild(h('p', { class: 'hint', html: '<b>Tap</b> a thing to pick it. <b>Hold</b> a thing to move it. <b>Add</b> puts a new thing where you look.' }));
+    // 6.15.1 (the seventh paper, P3 and P5): with nothing round the house, the two answers in one tap each
+    else t.appendChild(h('div', { class: 'row acts2', data: { row: 'around' } },
+      h('button', { class: 'chip', data: { act: 'neighbour' }, onclick: () => B.add('neighbour') }, ic('house', 16), 'Neighbouring building'),
+      h('button', { class: 'chip' + (p.site.open ? ' on' : ''), data: { act: 'open' }, onclick: () => setOpen(!p.site.open) }, ic('check', 16), 'No taller structures nearby')));
+    t.appendChild(h('p', { class: 'hint', html: '<b>Tap</b> an object to select it. <b>Hold</b> it to move it. <b>Add</b> places a new object at the centre of the view.' }));
   };
 
   /* ---------- adding ---------- */
   const GROUPS = [
     ['House', ['floor', 'part', 'room', 'mumty', 'wall', 'chajja', 'balcony', 'gate2', 'gate1']],
     ['On the roof', ['duct', 'tank', 'stand', 'ac', 'heater', 'dish', 'shed', 'pots', 'free', 'box']],
-    ['Around', ['neighbour', 'nmumty', 'tree', 'tower', 'pole', 'ohtank', 'hoarding']],
+    ['Surroundings', ['neighbour', 'nmumty', 'tree', 'tower', 'pole', 'ohtank', 'hoarding']],
     ['Solar', ['table', 'theirs']],
   ];
-  const LABEL = { nmumty: 'Neighbour with mumty', table: 'Our panels', theirs: 'Existing panels', gate2: 'Double gate', gate1: 'Single door gate' };
+  const LABEL = { nmumty: 'Neighbour with mumty', table: 'Proposed panels', theirs: 'Existing panels', gate2: 'Double gate', gate1: 'Single door gate' };
   B.addSheet = function () {
-    sheet({ title: 'Add', sub: 'Put where the middle of the view is. Hold it and slide it anywhere.', content: (api) => GROUPS.map(([name, kinds]) => [
+    sheet({ title: 'Add', sub: 'Placed at the centre of the view. Hold it to move it.', content: (api) => GROUPS.map(([name, kinds]) => [
       h('div', { class: 'lbl', text: name }),
-      h('div', { class: 'chips' }, kinds.map((k) => h('button', { class: 'chip', data: { kind: k }, onclick: () => { api.close(); B.add(k); } }, ic((K[k] && K[k].icon) || (k === 'nmumty' ? 'house' : /^gate/.test(k) ? 'gate' : 'panel'), 16), LABEL[k] || K[k].label))),
+      h('div', { class: 'chips' }, kinds.map((k) => h('button', { class: 'chip', data: { kind: k }, onclick: () => { api.close(); B.add(k, { run: true }); } }, ic((K[k] && K[k].icon) || (k === 'nmumty' ? 'house' : /^gate/.test(k) ? 'gate' : 'panel'), 16), LABEL[k] || K[k].label))),
     ]) });
   };
   /* where to put a new block: on the top under the middle of the screen */
@@ -170,13 +174,171 @@
     if (b.pts) b.pts = b.pts.map((v) => [Math.round(v[0] + d[0]), Math.round(v[1] + d[1])]);
     else { b.cx = Math.round(b.cx + d[0]); b.cy = Math.round(b.cy + d[1]); }
   }
-  B.add = function (kind) {
+  /* 6.15.1 (the seventh paper, P3): "Nothing taller around" is an answer, said once; a building added round the house
+     makes it moot */
+  function setOpen(on) { A.change((q) => { if (on) q.site.open = true; else delete q.site.open; }, { keepPanels: true }); }
+  B.setOpen = setOpen;
+  /* what stands round the house, asked in one sheet: from To measure, the Checklist and the shade pill */
+  B.aroundAsk = function () {
+    const p = A.state.plan;
+    pick({ title: 'Surroundings', sub: 'Buildings, trees and towers taller than the roof near the house. The shade on the panels comes from these.', options: [
+      { label: 'Neighbouring building', sub: 'Adjoining a wall of the house, by its floors', icon: 'house', value: 'neighbour' },
+      { label: 'Tree', icon: 'tree', value: 'tree' },
+      { label: 'Mobile tower', icon: 'tower', value: 'tower' },
+      { label: 'Other structure', sub: 'Pole, overhead tank, hoarding: from Add', icon: 'plus', value: 'add' },
+      { label: 'No taller structures nearby', sub: 'No building, tree or tower near the house is taller than its roof', icon: 'check', value: 'open', on: !!p.site.open },
+    ], onPick: (v) => { if (v === 'open') setOpen(!p.site.open); else if (v === 'add') B.addSheet(); else B.add(v); } });
+  };
+  /* 6.15.1 (the seventh paper, P5): a neighbour by the wall it stands against and its floors, then the gap: no slide
+     round the house on a small screen. Apart: put where the view looks, as before. */
+  function neighbourAsk() {
+    const W = A.state.res.W, H = W.house;
+    if (!H || !H.poly) return false;
+    const poly = H.poly, c = G.centroid(poly);
+    const outN = (e) => { const m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], k = (m[0] + e.n[0] * 10 - c[0]) ** 2 + (m[1] + e.n[1] * 10 - c[1]) ** 2 > (m[0] - c[0]) ** 2 + (m[1] - c[1]) ** 2 ? 1 : -1; return [e.n[0] * k, e.n[1] * k]; };
+    const walls = poly.map((_, i) => { const e = G.edge(poly, i), n = outN(e); return { i, e, n, dir: RP.sun.compass(RP.plan.bearingOf(W, n)) }; });
+    pick({ title: 'Neighbouring building', sub: 'Which wall of the house does it adjoin?', options: walls.map((x) => ({ label: 'Wall ' + (x.i + 1) + ' · ' + x.dir + (x.i === 0 ? ' (front)' : ''), sub: U.mm(Math.round(x.e.len)) + ' mm long', icon: 'house', value: x.i }))
+      .concat([{ label: 'Not adjoining', sub: 'Placed at the centre of the view; drag it into position', icon: 'tap', value: 'apart' }]), onPick: (v) => {
+      if (v === 'apart') return addHere('neighbour');
+      const x = walls[v];
+      pick({ title: 'Building at wall ' + (x.i + 1), sub: 'Number of floors. A measured height is more accurate: enter it on its card.', options: [1, 2, 3, 4, 5, 6, 7].map((f) => ({ label: floorsWord(f), sub: f + (f === 1 ? ' floor' : ' floors') + ', ' + U.mm(f * A.floorH()) + ' mm', value: f })), onPick: (floors) => {
+        pick({ title: 'Gap to wall ' + (x.i + 1), sub: 'From the wall of the house to the building.', options: [{ label: 'Adjoining', sub: 'No gap', value: 0 }, { label: '3 m', sub: 'Lane, approximate', value: 3000 }, { label: '6 m', sub: 'Road, approximate', value: 6000 }, { label: 'Enter the gap', sub: 'Measured with the tape or Google Maps', icon: 'pencil', value: -1 }], onPick: (g) => {
+          const put = (gap, measured) => neighbourAt(x, floors, gap, measured);
+          if (g === -1) pad({ title: 'Gap to wall ' + (x.i + 1), sub: 'From the wall of the house to the building.', value: 0, min: 0, max: 100000, onDone: (v) => put(v, true) });
+          else put(g, g === 0);
+        } });
+      } });
+    } });
+    return true;
+  }
+  /* a neighbour of these floors against wall x of the house, as long as the wall, 9,000 deep, gap mm from it */
+  function neighbourAt(x, floors, gap, measured, quiet) {
+    const e = x.e, n = x.n, deep = 9000, at = (s, d) => [Math.round(e.a[0] + e.d[0] * s + n[0] * d), Math.round(e.a[1] + e.d[1] * s + n[1] * d)];
+    let id = null;
+    A.change((p) => {
+      const pts = G.ccw([at(0, gap), at(e.len, gap), at(e.len, gap + deep), at(0, gap + deep)]), cc = G.centroid(pts);
+      const b = PL.makeBlock(p, 'neighbour', cc, { floors });
+      b.pts = pts; b.floors = floors; b.how = 'floors';
+      if (measured) b.m = Object.assign({}, b.m, { pos: 1 });
+      p.blocks.push(b);
+      id = b.id;
+    }, { keepPanels: true });
+    if (id && !quiet) { A.state.tab = 'build'; A.select({ kind: 'block', id }); RP.edit.buzz(10); }
+  }
+  /* 6.15.1 (the sixth paper, G5; the seventh, P9): Quick start, a new plan by questions in a low sheet, each answer
+     drawn at once in the 3D view above it: the parapet, what stands on the roof, what stands at each wall, then the
+     size. One question a step, one tap an answer; every answer can be changed later on its card. Nothing new in the
+     plan's data: the answers are the blocks and the numbers the cards would make. */
+  B.quickStart = function () {
+    const st = A.state, ans = { step: 0, edge: undefined, on: {}, sides: {}, floorsAt: null, size: undefined };
+    const chip = (label, on, fn, key) => h('button', { class: 'chip' + (on ? ' on' : ''), data: key ? { q: key } : {}, onclick: fn }, label);
+    const wallsOf = () => {
+      const W = st.res.W, H = W.house;
+      if (!H) return [];
+      const c = G.centroid(H.poly);
+      return H.poly.map((_, i) => {
+        const e = G.edge(H.poly, i), m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
+        const k = (m[0] + e.n[0] * 10 - c[0]) ** 2 + (m[1] + e.n[1] * 10 - c[1]) ** 2 > (m[0] - c[0]) ** 2 + (m[1] - c[1]) ** 2 ? 1 : -1, n = [e.n[0] * k, e.n[1] * k];
+        return { i, e, n, dir: RP.sun.compass(PL.bearingOf(W, n)) };
+      }).filter((x) => x.e.len >= 1000);
+    };
+    const walls = wallsOf();
+    const last = 2 + walls.length;
+    const setEdge = (v) => setBlock(st.res.W.house.id, (x) => { if (!v) { x.par = null; } else { x.par = Object.assign({ t: A.S.parapetT }, x.par || {}, { h: v }); delete x.par.hs; } x.m = Object.assign({}, x.m, { par: 1 }); });
+    const kinds = ['mumty', 'tank', 'duct', 'ac', 'heater'];
+    // tables on automatic that an answer put out of place are placed again at once (Add keeps them, red, for the person)
+    const refit = () => { if (st.plan.solar.mode === 'auto' && st.res && st.res.ours.some((g) => !g.fit.ok)) A.placePanels({ quiet: true, noUndo: true }); };
+    const sheetApi = sheet({ title: 'Quick start', low: true, modal: true, sub: () => 'Step ' + (ans.step + 1) + ' of ' + (last + 1) + '. Each answer shows in the 3D view at once and can be changed later on its card.', content: (api) => {
+      const go = (n) => { ans.step = Math.max(0, Math.min(last, n)); ans.floorsAt = null; api.refresh(); };
+      const nav = (next, nextLabel) => h('div', { class: 'acts pad qs-nav', style: { marginTop: '10px' } },
+        ans.step ? h('button', { class: 'bt', data: { act: 'qsback' }, text: 'Back', onclick: () => go(ans.step - 1) }) : null,
+        next ? h('button', { class: 'bt f bl', data: { act: 'qsnext' }, text: nextLabel || 'Next', onclick: next }) : null);
+      if (ans.step === 0) return [
+        h('div', { class: 'lbl', text: 'Parapet height (mm)' }),
+        h('div', { class: 'chips', data: { qs: 'edge' } }, [['None', 0], ['600', 600], ['900', 900], ['1,050', 1050]].map(([l, v]) => chip(l, ans.edge === v, () => { ans.edge = v; setEdge(v); refit(); go(1); }, 'edge' + v)),
+          chip(ans.edge != null && ![0, 600, 900, 1050].includes(ans.edge) ? U.num(ans.edge) : 'Enter', ans.edge != null && ![0, 600, 900, 1050].includes(ans.edge), () => pad({ title: 'Parapet height', sub: 'Roof surface to the top of the parapet.', value: A.S.parapetH, min: 50, max: 3000, usual: [300, 1500], usualName: 'a parapet height', onDone: (v) => { ans.edge = v; setEdge(v); refit(); go(1); } }), 'edgeenter')),
+        nav(() => go(1), ans.edge === undefined ? 'Skip' : 'Next'),
+      ];
+      if (ans.step === 1) return [
+        h('div', { class: 'lbl', text: 'Rooftop objects (select all present)' }),
+        h('div', { class: 'chips', data: { qs: 'on' } }, kinds.map((k) => chip(K[k].label, !!ans.on[k], () => {
+          if (ans.on[k]) { const id = ans.on[k]; delete ans.on[k]; A.change((p) => { p.blocks = p.blocks.filter((b) => b.id !== id && b.on !== id); }, { keepPanels: true }); api.refresh(); return; }
+          const before = new Set(st.plan.blocks.map((b) => b.id));
+          addHere(k, Object.assign({ quiet: true }, spot(k)));
+          const nb = st.plan.blocks.find((b) => !before.has(b.id) && b.kind === k);
+          if (nb) ans.on[k] = nb.id;
+          refit();
+          api.refresh();
+        }, k))),
+        h('p', { class: 'hint', style: { margin: '8px 16px 0' }, text: 'Each object is placed with a standard size. Enter the measured sizes and position on its card.' }),
+        nav(() => go(2)),
+      ];
+      if (ans.step < last) {
+        const x = walls[ans.step - 2], a = ans.sides[x.i];
+        const floors = ans.floorsAt === x.i;
+        return [
+          h('div', { class: 'lbl', text: 'Wall ' + (x.i + 1) + ' · ' + x.dir + (x.i === 0 ? ' (front)' : '') + ': adjoining site' }),
+          h('div', { class: 'chips', data: { qs: 'side' + x.i } }, [['open', 'Open plot'], ['road', 'Road'], ['building', 'Building']].map(([v, l]) => chip(l, a && a.kind === v, () => {
+            if (v === 'building') { ans.floorsAt = x.i; api.refresh(); return; }
+            undo(x.i); ans.sides[x.i] = { kind: v }; settle(); go(ans.step + 1);
+          }, 'side' + v))),
+          floors ? h('div', { class: 'lbl', text: 'Building height in floors (adjoining; enter a gap or a measured height on its card)' }) : null,
+          floors ? h('div', { class: 'chips', data: { qs: 'floors' } }, [1, 2, 3, 4, 5, 6].map((f) => chip(floorsWord(f), a && a.floors === f, () => {
+            undo(x.i);
+            const before = new Set(st.plan.blocks.map((b) => b.id));
+            // the wall as it stands now: a parapet answered in step 1 puts the outer face out by its thickness
+            neighbourAt(wallsOf().find((y) => y.i === x.i) || x, f, 0, true, true);
+            const nb = st.plan.blocks.find((b) => !before.has(b.id));
+            ans.sides[x.i] = { kind: 'building', floors: f, id: nb && nb.id };
+            go(ans.step + 1);
+          }, 'f' + f))) : null,
+          a && a.kind === 'building' && !floors ? h('p', { class: 'hint', style: { margin: '8px 16px 0' }, text: 'Building, ' + floorsWord(a.floors) + ', adjoining the house.' }) : null,
+          nav(() => go(ans.step + 1), a ? 'Next' : 'Skip'),
+        ];
+      }
+      return [
+        h('div', { class: 'lbl', text: 'System size' }),
+        h('div', { class: 'chips', data: { qs: 'size' } }, chip('Maximum capacity', ans.size === null, () => size(null), 'max'), [2, 3, 4, 5, 6, 8, 10].map((kw) => chip(kw + ' kW', ans.size === kw, () => size(kw), 'kw' + kw))),
+        ans.size !== undefined ? h('p', { class: 'hint', style: { margin: '8px 16px 0' }, data: { qs: 'placed' }, text: st.busy ? 'Placing panels…' : st.res ? st.res.count + ' panels, ' + RP.report.kwText(st.res.kwp) + ', placed for the best solar access.' : '' }) : null,
+        nav(() => api.close(), 'Done'),
+      ];
+      // the line under the sizes says what was placed once the placing has finished
+      function size(kw) { ans.size = kw; A.change((q) => { q.solar.target = kw ? { kw } : null; delete q.solar.sets; }, { placeAgain: true }); api.refresh(); const wait = () => (st.busy ? setTimeout(wait, 200) : api.refresh()); setTimeout(wait, 200); }
+    } });
+    /* where a thing goes on a first plan (an assumption, open point 338): the mumty at the back corner of the roof on
+       the left of the front, 1,500 in from both walls, so the middle of the roof stays free for the tables; the tank
+       on the mumty when there is one; the rest where the view looks, in free space */
+    function spot(k) {
+      const W = st.res.W, H = W.house;
+      if (!H) return {};
+      if (k === 'mumty' && H.inner && H.inner.length >= 4) {
+        const q = H.inner, c = q[3], a = q[2], b = q[0];
+        const u = (p, r) => { const d = Math.hypot(p[0] - c[0], p[1] - c[1]) || 1; return [(p[0] - c[0]) / d * r, (p[1] - c[1]) / d * r]; };
+        const x = u(a, 1500), y = u(b, 1500);
+        return { on: H.id, at: [c[0] + x[0] + y[0], c[1] + x[1] + y[1]] };
+      }
+      if (k === 'tank' && ans.on.mumty) { const m = W.by.get(ans.on.mumty); if (m) return { on: m.id, at: m.c.slice() }; }
+      return {};
+    }
+    // a building answered before, at a wall answered again: taken away
+    function undo(i) { const a = ans.sides[i]; if (a && a.id) A.change((p) => { p.blocks = p.blocks.filter((b) => b.id !== a.id); }, { keepPanels: true }); delete ans.sides[i]; }
+    // every wall answered and no building: nothing taller around
+    function settle() { if (walls.every((x) => ans.sides[x.i]) && !walls.some((x) => ans.sides[x.i].kind === 'building') && !st.plan.site.open) setOpen(true); }
+    return sheetApi;
+  };
+  B.add = function (kind, o) {
+    if (kind === 'neighbour' && neighbourAsk()) return;
+    return addHere(kind, o);
+  };
+  B.addHere = addHere;
+  function addHere(kind, o) {
     if (kind === 'table') return RP.solarui.addTable();
     if (kind === 'theirs') return RP.solarui.addTable(true);
     if (kind === 'gate2' || kind === 'gate1') return addOnWall('gate', kind === 'gate1' ? 1 : 2);
     if (K[kind] && K[kind].wall) return addOnWall(kind);
     const W = A.state.res.W;
-    const { on, at } = target(kind === 'nmumty' ? 'neighbour' : kind);
+    // 6.15.1: Quick start says where (a mumty at a back corner of the roof, a tank on the mumty)
+    const { on, at } = o && o.at ? { on: o.on || null, at: o.at } : target(kind === 'nmumty' ? 'neighbour' : kind);
     let id = null;
     A.change((p) => {
       const P = on ? W.by.get(on) : null;
@@ -200,8 +362,31 @@
       }
       id = b.id;
     }, { keepPanels: true });
-    if (id) { A.state.tab = 'build'; A.select({ kind: 'block', id }); RP.edit.buzz(10); }
-  };
+    if (id && !(o && o.quiet)) { A.state.tab = 'build'; A.select({ kind: 'block', id }); RP.edit.buzz(10); }
+    // 6.15.1 (G4, P6): from the Add sheet, a thing on the roof asks its numbers one after the other
+    if (id && o && o.run && RUN.has(kind)) setTimeout(() => measureRun(id), 260);
+  }
+  const RUN = new Set(['mumty', 'room', 'ac', 'heater', 'pots', 'box', 'wall', 'duct']);
+  /* the numbers of a new thing one after the other (the sixth paper, G4): its length and width, its height, then its
+     distance from the two walls its card names. Each pad says what comes next; Back ends the run. */
+  function measureRun(id) {
+    const w0 = A.block(id);
+    if (!w0) return;
+    const steps = [], names = [];
+    if (w0.b.pts && PL.isRect(w0.b.pts)) {
+      steps.push((r) => typeSide(A.block(id), 0, null, r), (r) => typeSide(A.block(id), 1, null, r));
+      names.push(w0.ins ? 'Inside length' : 'Length', w0.ins ? 'Inside width' : 'Width');
+    }
+    if (w0.shape !== 'hole' && w0.shape !== 'zone') { steps.push((r) => typeHeight(A.block(id), r)); names.push('Height'); }
+    const dist = (k) => (r) => { const w = A.block(id), d = w && PL.wallDists(A.state.res.W, w)[k]; if (d) typeDist(w, d, r); };
+    if (w0.parent) {
+      const ds = PL.wallDists(A.state.res.W, w0);
+      ds.slice(0, 2).forEach((d, k) => { steps.push(dist(k)); names.push((d.inside ? 'From wall ' : 'Gap to wall ') + (d.i + 1)); });
+    }
+    const go = (i) => { if (i >= steps.length || !A.block(id)) return; steps[i]({ next: names[i + 1] || null, then: () => go(i + 1) }); };
+    go(0);
+  }
+  B.measureRun = measureRun;
 
   /* ---------- the card of the picked block ---------- */
   function cell(label, value, onclick, cls) {
@@ -228,6 +413,8 @@
       const r = G.insetEdges(keep, d);
       if (r && r.length === q.length) b.pts = G.round(r);
     }, o);
+    // 6.15.1: the next number of a run, once the card shows this one
+    if (o && o.after) setTimeout(o.after, 120);
   }
   /* 6.14.1 (Bharat, 15 Dec: "these things here on the roof when colliding with parapet should stay inside"): the check
      of a pad that changes where a thing stands or how large it is. change(b, plan, v) makes the change on a copy; the
@@ -260,14 +447,14 @@
      is moved in by up to 600, else it is not taken and the reason is said */
   function setLitres(w, v) {
     const r = w.parent ? tryFit(w, (x) => { x.d = PL.LITRES[v][0]; }) : { ok: true, d: [0, 0] };
-    if (!r.ok) { toast('A tank of ' + v + ' litres does not fit here: ' + r.why + '. Move the tank first.'); return; }
+    if (!r.ok) { say(w, 'A tank of ' + v + ' litres does not fit here: ' + r.why + '. Move the tank first.'); return; }
     setBlock(w.id, (x, p) => { x.litres = v; x.d = PL.LITRES[v][0]; x.h = PL.LITRES[v][1]; if (x.m) { delete x.m.d; delete x.m.h; } if (r.d[0] || r.d[1]) PL.moveBy(p, [x.id].concat(PL.descendants(p, x.id)), r.d[0], r.d[1]); });
   }
   /* a thing that stands past a wall or in another's place (a plan made before) is put on the free place nearest to it */
   function moveInside(w) {
     const W = A.state.res.W, ids = [w.id].concat(PL.descendants(A.state.plan, w.id));
     const d = PL.freeSpot(W, PL.wallsOf(w).map((v) => v.slice()), w.parent, ids, { room: !!w.k.room, wallsOnly: PL.soft(w), step: 50 });
-    if (!d) { toast(w.label + ' is too large for a free place here. Make it smaller first.'); return; }
+    if (!d) { say(w, w.label + ' is too large for a free place here. Make it smaller first.'); return; }
     A.change((p) => PL.moveBy(p, ids, d[0], d[1]));
   }
 
@@ -328,8 +515,28 @@
     }
     if (k.lift || b.lift) own.push([w.kind === 'ohtank' ? 'Stand' : 'Lift', 'lift', [lenCell(w.kind === 'ohtank' ? 'Stand height' : 'Lift', b.lift || 0, true, () => pad({ title: 'Lift above what it stands on', sub: 'A chajja over a door, a tank on a stand.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) }))]]);
     if (w.shape === 'prism' && w.kind === 'wall') own.push(['Wall', 'wall', [cell('Parapet', w.par ? (w.par.same ? A.len(w.par.h) : 'Per wall') : 'Off', () => parapet(w))]]);
+    // 6.15.1 (the seventh paper, P8): an AC's outdoor unit or a solar water heater by a usual size, one tap for three numbers
+    if (USUAL[w.kind] && rect) own.push(['Standard size', 'usual', [h('div', { class: 'cd wide', data: { row: 'usual' } }, rowHead('Standard size', b.usual ? 'selected' : 'or enter the measured sizes above'),
+      choose(USUAL[w.kind].map((u) => [u.label, U.mm(u.l) + ' × ' + U.mm(u.w) + ' × ' + U.mm(u.h), b.usual === u.key, () => setUsual(w, u), u.key])))]]);
     frame(t, w, { size: [tri('size', size)], pos: posCells(w), own, more: [b.pts && !rect ? outlineRow(w) : null, b.pts && rect ? outlineRow(w) : null], turn: !!b.pts });
   };
+  /* 6.15.1: usual sizes, length (along the wall it faces) x width x height, mm. The outdoor units from the makers'
+     sheets read on 17 Dec 2026 (Panasonic CU-WU18YKYXF, 1.5 ton: 780 x 288 x 542; Haier Kinouchi 1.6 ton: 860 x 350 x 550;
+     a 2 ton class unit 845 x 320 x 700); the solar water heaters (evacuated tubes, tank on top) from V-Guard's 200 LPD
+     sheet (16 tubes, 2.4 x 1.9 m to install) and scaled by their tubes for 100 and 300 LPD: open point 337 */
+  const USUAL = {
+    ac: [{ key: 'ac15', label: '1.5 ton', l: 780, w: 290, h: 545 }, { key: 'ac16', label: '1.5 ton, large', l: 860, w: 350, h: 550 }, { key: 'ac2', label: '2 ton', l: 845, w: 320, h: 700 }],
+    heater: [{ key: 'swh100', label: '100 LPD', l: 1400, w: 1900, h: 1400 }, { key: 'swh200', label: '200 LPD', l: 2400, w: 1900, h: 1400 }, { key: 'swh300', label: '300 LPD', l: 3200, w: 1900, h: 1400 }],
+  };
+  B.USUAL = USUAL;
+  /* the size of a usual model, about the middle of the thing, its turn kept; the three numbers count as known */
+  function setUsual(w, u) {
+    setBlock(w.id, (x) => {
+      const c = G.centroid(x.pts), e = G.edge(G.ccw(x.pts), 0), a = Math.atan2(e.d[1], e.d[0]);
+      x.pts = G.round(G.rect(c[0], c[1], u.l, u.w, a)); x.h = u.h; x.usual = u.key;
+      x.m = Object.assign({}, x.m, { e0: 'usual', e1: 'usual', h: 'usual' });
+    });
+  }
   /* ---------- 6.14.2 (fifth paper, 3.7; P7 of the seventh paper, 16 Dec): one order on every card. The head; Size, in
      three cells; Position, from two walls and turned; what only this kind has, under its own heading; More; Turn, Copy,
      Delete in their place. The 3D view keeps its size ---------- */
@@ -493,7 +700,7 @@
       if (walls) { const wp = PL.wallsOf(w); size.push(tri('walls', [lenCell('Length', G.edge(wp, 0).len, true, () => typeWalls(w, 0)), lenCell('Width', G.edge(wp, 1).len, true, () => typeWalls(w, 1))], 'Walls')); }
     } else size.push(tri('size', [cell('Shape', w.poly.length + ' walls', () => A.setMode('shape')), cell(w.ins ? 'Area inside' : 'Area', h('b', { class: 'num', text: (areaIn(w) / 1e6).toFixed(1) + ' m²' }), () => A.setMode('shape')), heightCell(w)]));
     const f = st.plan.site.faces;
-    const pos = house ? [cell('House facing', f == null ? 'Not set' : Math.round(f) + '° ' + RP.sun.compass(f), B.direction, f == null ? 'ask' : '')] : posCells(w);
+    const pos = house ? [cell('House facing', f == null ? 'Not set' : Math.round(f) + '° ' + RP.sun.compass(f), B.direction, f == null ? 'unset' : A.state.plan.site.facesHow === 'chip' ? 'ask' : '')] : posCells(w);
     const door = w.kind === 'mumty' ? PL.doorOf(w, W) : null, own = [];
     if (door) own.push(['Door', 'door', [cell('Door', h('span', { class: 'ln' }, h('b', { text: 'Wall ' + (door.wall + 1) + (door.w ? ' · ' + U.mm(door.w) : '') }), h('small', { text: (door.out ? 'opens onto the roof' : 'opens in') + ', hinges ' + (door.hinge === 'r' ? 'right' : 'left') })), () => doorSheet(w), ((st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'ask ' : '') + 'wide')]]);
     own.push([w.kind === 'mumty' ? 'Top of the mumty' : 'Roof edge and chajja', 'edge', [edgeRow(w),
@@ -534,7 +741,7 @@
       }
       return null;
     };
-    const setPar = (fn) => setBlock(id, (y) => { const n = y.pts.length, fresh = !y.par; y.par = Object.assign(low ? { h: 200, t: 115 } : { h: A.S.parapetH, t: A.S.parapetT }, y.par || {}); if (fresh) y.par.hs = new Array(n).fill(0); fn(y.par, n); tidy(y.par, n); });
+    const setPar = (fn) => setBlock(id, (y) => { const n = y.pts.length, fresh = !y.par; y.par = Object.assign(low ? { h: 200, t: 115 } : { h: A.S.parapetH, t: A.S.parapetT }, y.par || {}); if (fresh) y.par.hs = new Array(n).fill(0); fn(y.par, n); tidy(y.par, n); y.m = Object.assign({}, y.m, { par: 1 }); });
     sheet({ title: 'Roof edge, ' + RP.plan.low(w0.label), sub: 'The parapet runs on the walls you choose. Make any wall a railing, or no edge. A section makes a stretch of a wall taller or lower.', content: (api) => {
       const w = A.block(id) || w0, b = w.b, n = w.poly.length, E = w.par ? w.par.edges : null, R = PL.railOf(b.par), W = A.state.res.W;
       const kindOf = (i) => (!E ? 'none' : E[i].rail ? 'rail' : E[i].wall > 0 ? 'par' : 'none');
@@ -548,7 +755,7 @@
         const e = G.edge(w.poly, i), kd = kindOf(i), face = RP.sun.compass(PL.bearingOf(W, e.n));
         const val = kd === 'rail' ? U.mm(R.h) : kd === 'par' ? U.mm(E[i].wall) + (E[i].secs ? ' · section' : '') : E && E[i].secs ? 'section' : 'None';
         out.push(h('div', { class: 'lbl edgel' }, h('span', { text: 'Wall ' + (i + 1) + ' · faces ' + face + ' · ' + U.mm(Math.round(e.len)) + ' long' }),
-          kd === 'par' ? h('button', { class: 'lk', text: val, onclick: () => pad({ back: api, title: 'Parapet on wall ' + (i + 1), sub: 'Roof surface to the top of the parapet on this wall.', value: E[i].wall, min: 50, max: 3000, presets: PAR_H, onDone: (x) => setPar((par, nn) => { par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); par.hs[i] = x === par.h ? null : x; }) }) }) : h('span', { class: 'ev', text: val })));
+          kd === 'par' ? h('button', { class: 'lk', text: val, onclick: () => pad({ back: api, title: 'Parapet on wall ' + (i + 1), usual: [300, 1500], usualName: 'a parapet height', sub: 'Roof surface to the top of the parapet on this wall.', value: E[i].wall, min: 50, max: 3000, presets: PAR_H, onDone: (x) => setPar((par, nn) => { par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); par.hs[i] = x === par.h ? null : x; }) }) }) : h('span', { class: 'ev', text: val })));
         out.push(h('div', { class: 'chips', data: { wall: i } },
           chip('Parapet', kd === 'par', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = null; par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); if (par.hs[i] === 0) par.hs[i] = null; if (!(par.h > 0)) par.h = low ? 200 : A.S.parapetH; }), 'par'),
           chip('Railing', kd === 'rail', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = 'rail'; }), 'rail'),
@@ -713,7 +920,7 @@
     if (!q) return;
     // 6.14: on the roof the tank stands on, inside its parapet, clear of the tank and of anything solid
     const P0 = PL.pipeOf(w), d = (P0 && P0.d) || PL.PIPE.d, r = (w.b.d || 1000) / 2;
-    if (Math.hypot(q[0] - w.c[0], q[1] - w.c[1]) < r + d / 2 || !pipeFree(st.res.W, w, q, d)) { toast('The pipe stands on the roof, inside the parapet and clear of other things. Tap there.'); return; }
+    if (Math.hypot(q[0] - w.c[0], q[1] - w.c[1]) < r + d / 2 || !pipeFree(st.res.W, w, q, d)) { toast('The pipe stands on the roof, inside the parapet and clear of other objects. Tap there.'); return; }
     setBlock(w.id, (x) => { x.pipe = Object.assign({}, PL.PIPE, x.pipe || {}, { dx: Math.round(q[0] - w.c[0]), dy: Math.round(q[1] - w.c[1]) }); });
     st.pipeFor = null;
     A.setMode(null);
@@ -740,7 +947,7 @@
     }
     sz.push(height);
     cells.push(cell('Posts', lnOf(String(sh.posts.length), '75 square'), null));
-    if (wallFix) cells.push(h('button', { class: 'cd wide', data: { act: 'fix' }, onclick: () => fixToWall(w) }, h('small', { text: 'Fix to the nearest wall' }), lnOf(fixed ? 'Fixed to ' + fixed.name : 'Not fixed yet', 'slides it onto the wall')));
+    if (wallFix) cells.push(h('button', { class: 'cd wide', data: { act: 'fix' }, onclick: () => fixToWall(w) }, h('small', { text: 'Fix to the nearest wall' }), lnOf(fixed ? 'Fixed to ' + fixed.name : 'Not fixed', 'slides it onto the wall')));
     frame(t, w, { size: [tri('size', sz)], pos: posCells(w), own: [[w.kind === 'tattar' ? 'Bamboo shade' : 'Shed', 'shed', cells]] });
   }
   /* the wall a shed is fixed to: the inside of the roof's parapet, or the outside of a building standing on the roof
@@ -766,7 +973,7 @@
     const b = w.b, c = G.centroid(w.poly);
     let best = null;
     for (const x of wallsNear(w)) { const d = G.distSeg(c, x.a, x.b); if (!best || d < best.d) best = Object.assign({ d }, x); }
-    if (!best) { toast('No wall near the shed. Slide it to a wall first.'); return; }
+    if (!best) { say(w, 'No wall near the shed. Slide it to a wall first.'); return; }
     const pts0 = G.ccw(b.pts), L = Math.max(G.edge(pts0, 0).len, 500), Pj = Math.max(G.edge(pts0, 1).len, 500);
     const s = Math.max(L / 2, Math.min(best.len - L / 2, (c[0] - best.a[0]) * best.d[0] + (c[1] - best.a[1]) * best.d[1]));
     const m0 = [best.a[0] + best.d[0] * s + best.n[0] * 5, best.a[1] + best.d[1] * s + best.n[1] * 5];
@@ -933,18 +1140,18 @@
   }
 
   /* length (edge 1) or width (edge 2) of a rectangle; both walls that way get the number */
-  function typeSide(w, i, title) {
-    const pts = G.ccw(w.b.pts), e = G.edge(pts, i);
-    pad({ title: (title || (w.ins ? (i === 0 ? 'Inside length' : 'Inside width') : i === 0 ? 'Length' : 'Width')) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'Inside the parapet, from wall to wall. ' : '') + (i === 0 ? 'Along wall 1 (and wall 3).' : 'Along wall 2 (and wall 4).'), value: Math.round(e.len), min: 50, max: 300000,
+  function typeSide(w, i, title, run) {
+    const pts = G.ccw(w.b.pts), e = G.edge(pts, i), house = w.kind === 'house';
+    pad({ next: run && run.next, usual: house ? [2000, 40000] : w.k.room ? [1000, 30000] : null, usualName: house ? 'a wall of the house' : 'a wall of a room or mumty', title: (title || (w.ins ? (i === 0 ? 'Inside length' : 'Inside width') : i === 0 ? 'Length' : 'Width')) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'Inside the parapet, from wall to wall. ' : '') + (i === 0 ? 'Along wall 1 (and wall 3).' : 'Along wall 2 (and wall 4).'), value: Math.round(e.len), min: 50, max: 300000,
       check: fitCheck(w, Math.round(e.len), (x, p, v) => { const old = x.pts.map((q) => q.slice()); x.pts = PL.edgeLenPts(x.pts, i, v); if (w.k.room) PL.followWalls(p, x.id, old); }),
       onDone: (v) => setBlock(w.id, (x, p) => {
       const old = x.pts.map((q) => q.slice());
       x.pts = PL.edgeLenPts(x.pts, i, v);
-      x.m = Object.assign({}, x.m, { ['e' + i]: 1, ['e' + (i + 2)]: 1 });
+      x.m = Object.assign({}, x.m, { ['e' + i]: 1, ['e' + (i + 2)]: 1 }); delete x.usual;
       if (x.m.walls) delete x.m.walls;
       // 6.11: what stands on it keeps its distances from its walls
       if (w.k.room) PL.followWalls(p, x.id, old);
-    }) });
+    }, run && run.then ? { after: run.then } : undefined) });
   }
   /* 6.14.1 (Bharat, 16 Dec: "roof mumty my guy measure the roof without the parapet then he add the parapet thickness"):
      a mumty or a room is typed inside its parapet. Its card shows its walls too, and a person who taped the walls from
@@ -959,7 +1166,7 @@
   /* 6.3.2: the floors as six short chips on one line, and one quiet line for the floor height
      (Bharat, 8 Dec: "the floor heigh ui/ux looks a bit cluttered fix it smartly"): the number is the
      plan's floor height, or this building's own; Change opens it over the pad, which then comes back */
-  function typeHeight(w) {
+  function typeHeight(w, run) {
     const b = w.b, k = w.k, id = w.id;
     const now = () => A.block(id) || w;
     const fh = () => A.fhOf(now().b);
@@ -974,17 +1181,17 @@
       // far: the tool gives how far its top is above the roof the person stands on
       x.h = Math.max(100, Math.round(near ? v : (H ? H.top : 0) + v - w.base - (w.par ? w.par.h : 0)));
       x.how = near ? 'tape' : 'phone';
-      x.m = Object.assign({}, x.m, { h: 1 });
+      x.m = Object.assign({}, x.m, { h: 1 }); delete x.usual;
     }) });
-    pad({ title: 'Height of the ' + RP.plan.low(w.label), value: w.h, min: 50, max: 200000, presets, grid: !!k.floors,
+    pad({ next: run && run.next, usual: w.kind === 'mumty' || w.kind === 'room' ? [1800, 3600] : null, usualName: 'a ' + RP.plan.low(w.label), title: 'Height of the ' + RP.plan.low(w.label), value: w.h, min: 50, max: 200000, presets, grid: !!k.floors,
       sub: k.floors ? () => 'Floors of ' + U.mm(fh()) + ' each, or the height typed by hand.' : 'From what it stands on to its top' + (w.shape === 'prism' && k.room ? ', without the parapet.' : '.'),
       valueOf: k.floors ? () => now().h : null,
       link: k.floors ? () => ({ text: 'Floor height ' + U.mm(fh()) + (now().b.floorH ? ', this building only' : ''), label: 'Change', run: (api) => floorHere(id, api) }) : null,
       extra: { label: 'Measure with the phone', icon: 'camera', run: measure },
       onDone: (v) => setBlock(id, (x) => {
         if (v < 0) { x.floors = -v; delete x.h; x.how = 'floors'; x.m = Object.assign({}, x.m); delete x.m.h; return; }
-        delete x.floors; x.h = v; x.m = Object.assign({}, x.m, { h: 1 }); if (!w.own) x.how = 'typed';
-      }) });
+        delete x.floors; x.h = v; x.m = Object.assign({}, x.m, { h: 1 }); delete x.usual; if (!w.own) x.how = 'typed';
+      }, run && run.then ? { after: run.then } : undefined) });
   }
   /* the floor height of one building: the plan's, or its own (a neighbour built higher, say) */
   function floorHere(id, back) {
@@ -1010,8 +1217,8 @@
     const W = A.state.res.W, m = w.b.m || {};
     if (!w.parent && w.k.group === 'around' && w.kind !== 'neighbour' && W.house) {
       const fh = PL.fromHouse(W, w);
-      cells.push(cell('Distance from our house', lenM(fh.d), () => distancePad(w, fh), m.pos ? '' : 'ask'));
-      cells.push(cell('Direction from our house', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) }), h('small', { text: 'from north' })), () => directionSheet(w, fh), m.pos ? '' : 'ask'));
+      cells.push(cell('Distance from the house', lenM(fh.d), () => distancePad(w, fh), m.pos ? '' : 'ask'));
+      cells.push(cell('Direction from the house', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) }), h('small', { text: 'from north' })), () => directionSheet(w, fh), m.pos ? '' : 'ask'));
       return;
     }
     for (const d of PL.wallDists(W, w)) cells.push(lenCell(d.inside ? 'From wall ' + (d.i + 1) : 'Gap to wall ' + (d.i + 1), Math.max(0, d.d), !!m.pos, () => typeDist(w, d)));
@@ -1033,22 +1240,22 @@
   const howLink = () => ({ text: 'Tape, laser or Google Maps', label: 'How to measure', run: (api) => { api.close(); RP.guide.measure(); } });
   function distancePad(w, fh) {
     const t = RP.plan.low(w.label);
-    pad({ title: 'Distance from our house', sub: 'The shortest gap from our outer wall to the nearest side of the ' + t + ': square to the wall it faces, or from the corner when it stands off a corner.', unit: 'm', value: fh.d, min: 0, max: 500000, link: howLink, onDone: (v) => placeFromHouse(w, v, fh.bearing) });
+    pad({ title: 'Distance from the house', sub: 'The shortest gap from the outer wall of the house to the nearest side of the ' + t + ': square to the wall it faces, or from the corner when it stands off a corner.', unit: 'm', value: fh.d, min: 0, max: 500000, link: howLink, onDone: (v) => placeFromHouse(w, v, fh.bearing) });
   }
   function directionSheet(w, fh) {
     const pts = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
     const t = RP.plan.low(w.label);
-    sheet({ title: 'Direction from our house', sub: 'Compass direction from the middle of our roof to the middle of the ' + t + '. Now ' + Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) + '.', content: (api) => [
+    sheet({ title: 'Direction from the house', sub: 'Compass direction from the middle of the roof to the middle of the ' + t + '. Now ' + Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) + '.', content: (api) => [
       h('div', { class: 'dirs' }, pts.map(([n, b]) => h('button', { class: 'chip' + (Math.abs(G.norm180(fh.bearing - b)) < 1 ? ' on' : ''), text: n, onclick: () => { api.close(); placeFromHouse(w, fh.d, b); } }))),
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
-        h('button', { class: 'bt f bl', onclick: () => { api.close(); RP.tools.compass({ title: 'Direction of the ' + t, sub: 'Stand in the middle of our roof. Hold the phone flat, an arm\'s length from steel. Point its top edge at the middle of the ' + t + '.', onDone: (b) => placeFromHouse(w, fh.d, b) }); } }, ic('compass', 20), 'Use the phone\'s compass'),
+        h('button', { class: 'bt f bl', onclick: () => { api.close(); RP.tools.compass({ title: 'Direction of the ' + t, sub: 'Stand in the middle of the roof. Hold the phone flat, an arm\'s length from steel. Point its top edge at the middle of the ' + t + '.', onDone: (b) => placeFromHouse(w, fh.d, b) }); } }, ic('compass', 20), 'Use the phone\'s compass'),
         h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, kind: 'num', unit: '°', title: 'Direction, degrees from north', sub: 'East is 90, south 180, west 270.', value: Math.round(fh.bearing), min: 0, max: 359.9, onDone: (v) => placeFromHouse(w, fh.d, v) }) }, ic('pencil', 20), 'Type the degrees')),
-      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'Stand in the middle of our roof: the direction is counted from there. Steel near the phone (a tank stand, a railing, a car below) turns a phone compass by 10° or more.' })),
+      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'Stand in the middle of the roof: the direction is measured from there. Steel near the phone (a tank stand, a railing, a car below) turns a phone compass by 10° or more.' })),
       h('div', { class: 'acts pad' }, h('button', { class: 'bt tn bl', onclick: () => { api.close(); RP.guide.measure(); } }, ic('info', 20), 'How to measure')),
     ] });
   }
-  function typeDist(w, d) {
-    pad({ title: (d.inside ? 'From wall ' : 'Gap to our wall ') + (d.i + 1), sub: d.inside ? 'From the inside face of the wall to the nearest side of the ' + RP.plan.low(w.label) + '.' : 'From our wall to the nearest side of the ' + RP.plan.low(w.label) + '.', value: Math.max(0, d.d), min: 0, max: 100000,
+  function typeDist(w, d, run) {
+    pad({ next: run && run.next, title: (d.inside ? 'From wall ' : 'Gap to wall ') + (d.i + 1), sub: d.inside ? 'From the inside face of the wall to the nearest side of the ' + RP.plan.low(w.label) + '.' : 'From the wall of the house to the nearest side of the ' + RP.plan.low(w.label) + '.', value: Math.max(0, d.d), min: 0, max: 100000,
       check: fitCheck(w, Math.max(0, Math.round(d.d)), (x, p, v) => { const mv = v - d.d, nn = d.inside ? [-d.e.n[0], -d.e.n[1]] : d.e.n; PL.moveBy(p, [w.id].concat(PL.descendants(p, w.id)), nn[0] * mv, nn[1] * mv); }),
       onDone: (v) => {
       const move = v - d.d;
@@ -1059,6 +1266,7 @@
         const b = p.blocks.find((x) => x.id === w.id);
         b.m = Object.assign({}, b.m, { pos: 1 });
       });
+      if (run && run.then) setTimeout(run.then, 120);
     } });
   }
   /* the parapet: one height for all walls, and any wall its own (or none). 6.3.1: the sheet stays open
@@ -1069,14 +1277,14 @@
     sheet({ title: 'Parapet, ' + label, sub: 'Set one height for all walls, or a height per wall.', content: (api) => {
       const w = A.block(id) || w0, b = w.b, n = w.poly.length;
       const edges = w.par ? w.par.edges : null, all = (b.par && b.par.h) || 0, tAll = (b.par && b.par.t) || A.S.parapetT;
-      const setAll = (fn) => setBlock(id, (y) => { y.par = Object.assign({ h: A.S.parapetH, t: A.S.parapetT }, y.par || {}); fn(y.par); });
+      const setAll = (fn) => setBlock(id, (y) => { y.par = Object.assign({ h: A.S.parapetH, t: A.S.parapetT }, y.par || {}); fn(y.par); y.m = Object.assign({}, y.m, { par: 1 }); });
       const wallH = (i) => (edges ? edges[i].h : 0);
       const out = [h('div', { class: 'g' },
-        h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Parapet height, all walls', sub: 'Roof surface to the top of the parapet.', value: all || A.S.parapetH, min: 50, max: 3000, presets: [600, 900, 1050].map((x) => ({ label: U.mm(x) + ' · ' + U.ft(x), value: x })), onDone: (x) => setAll((par) => { par.h = x; delete par.hs; }) }) }, h('span', { class: 'k', text: 'All walls' }), h('span', { class: 'vv', text: w.par ? (w.par.same ? A.lenText(w.par.h) : 'Varies') : 'None' })),
+        h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Parapet height, all walls', sub: 'Roof surface to the top of the parapet.', usual: [300, 1500], usualName: 'a parapet height', value: all || A.S.parapetH, min: 50, max: 3000, presets: [600, 900, 1050].map((x) => ({ label: U.mm(x) + ' · ' + U.ft(x), value: x })), onDone: (x) => setAll((par) => { par.h = x; delete par.hs; }) }) }, h('span', { class: 'k', text: 'All walls' }), h('span', { class: 'vv', text: w.par ? (w.par.same ? A.lenText(w.par.h) : 'Varies') : 'None' })),
         h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Parapet thickness', sub: 'Plastered brick: about 150 (half brick) or 250 (full brick).', value: tAll, min: 50, max: 600, presets: [115, 130, 150, 230, 250].map((x) => ({ label: U.mm(x), value: x })), onDone: (x) => setAll((par) => { par.t = x; delete par.ts; }) }) }, h('span', { class: 'k', text: 'Thickness' }), h('span', { class: 'vv', text: U.mm(tAll) + ' mm' })))];
       if (b.pts) {
         out.push(h('div', { class: 'lbl', text: 'Per wall' }));
-        out.push(h('div', { class: 'g' }, w.poly.map((_, i) => h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Parapet on wall ' + (i + 1), sub: 'Wall ' + (i + 1) + ', ' + U.mm(Math.round(G.edge(w.poly, i).len)) + ' mm long. Wall numbers are shown in Shape mode.', value: wallH(i) || all || A.S.parapetH, min: 50, max: 3000, presets: [{ label: 'No parapet', value: 0 }, { label: 'Same as all walls', value: -1 }].concat([600, 700, 900, 1050].map((x) => ({ label: U.mm(x), value: x }))), onDone: (x) => setAll((par) => {
+        out.push(h('div', { class: 'g' }, w.poly.map((_, i) => h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Parapet on wall ' + (i + 1), usual: [300, 1500], usualName: 'a parapet height', sub: 'Wall ' + (i + 1) + ', ' + U.mm(Math.round(G.edge(w.poly, i).len)) + ' mm long. Wall numbers are shown in Shape mode.', value: wallH(i) || all || A.S.parapetH, min: 50, max: 3000, presets: [{ label: 'No parapet', value: 0 }, { label: 'Same as all walls', value: -1 }].concat([600, 700, 900, 1050].map((x) => ({ label: U.mm(x), value: x }))), onDone: (x) => setAll((par) => {
           const hs = Array.isArray(par.hs) && par.hs.length === n ? par.hs.slice() : new Array(n).fill(null);
           hs[i] = x === -1 ? null : x;
           if (hs.every((v) => v == null)) delete par.hs; else par.hs = hs;
@@ -1219,21 +1427,24 @@
     const p = A.state.plan;
     const pts = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
     sheet({ title: 'House facing', sub: 'Direction the front of the house (wall 1, gate side) faces.', content: (api) => [
-      h('div', { class: 'dirs' }, pts.map(([n, b]) => h('button', { class: 'chip' + (p.site.faces === b ? ' on' : ''), text: n, onclick: () => { api.close(); setFaces(b); } }))),
+      h('div', { class: 'dirs' }, pts.map(([n, b]) => h('button', { class: 'chip' + (p.site.faces === b ? ' on' : ''), text: n, onclick: () => { api.close(); setFaces(b, 'chip'); } }))),
+      // 6.15.1 (the seventh paper, P2): a chip is a start, 45° wide; the facing stays to measure until typed or measured
+      h('p', { class: 'hint', style: { margin: '6px 16px 0' }, text: 'A chip is within 22.5° and stays in To measure. Measured: the compass, degrees typed, or the satellite image.' }),
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
-        h('button', { class: 'bt f bl', onclick: () => { api.close(); RP.tools.compass({ onDone: setFaces }); } }, ic('compass', 20), 'Use the phone\'s compass'),
+        h('button', { class: 'bt f bl', onclick: () => { api.close(); RP.tools.compass({ onDone: (v) => setFaces(v, 'compass') }); } }, ic('compass', 20), 'Use the phone\'s compass'),
         // the degrees are the choice made: Done closes both; Back from the pad comes back to the directions
-        h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, kind: 'num', unit: '°', title: 'House facing, degrees from north', sub: 'East is 90, south 180, west 270.', value: p.site.faces == null ? 180 : p.site.faces, min: 0, max: 359.9, onDone: (v) => { api.close(); setFaces(v); } }) }, ic('pencil', 20), 'Enter degrees')),
-      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'A phone compass near steel or a car can be 10° off. A map picture with north at the top is more exact: Map picture, then North is up.' })),
+        h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, kind: 'num', unit: '°', title: 'House facing, degrees from north', sub: 'East is 90, south 180, west 270.', value: p.site.faces == null ? 180 : p.site.faces, min: 0, max: 359.9, onDone: (v) => { api.close(); setFaces(v, 'typed'); } }) }, ic('pencil', 20), 'Enter degrees')),
+      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'A phone compass near steel or a car can be 10° off. A satellite image with north at the top is more exact: Satellite image, then North is up.' })),
     ] });
   };
-  function setFaces(b) { A.change((p) => { p.site.faces = Math.round(G.norm360(b) * 10) / 10; }, { placeAgain: A.state.plan.solar.mode === 'auto' }); }
+  // 6.15.1: how the facing was taken (site.facesHow): 'chip', 'compass', 'typed', 'picture'; a chip stays to measure
+  function setFaces(b, how) { A.change((p) => { p.site.faces = Math.round(G.norm360(b) * 10) / 10; p.site.facesHow = how || 'typed'; }, { placeAgain: A.state.plan.solar.mode === 'auto' }); }
   B.setFaces = setFaces;
   /* 6.3.2: the floor height of this plan, ours and the neighbours (before 6.3.2 this changed App
      settings, and so every plan on the phone); a new plan takes it from App settings, Buildings */
   B.floorHeight = function () {
     const cur = A.floorH();
-    pad({ title: 'Floor height of this plan', sub: 'Every building counted in floors, ours and the neighbours.', value: cur, min: 2000, max: 6000, presets: FLOOR_PRESETS(cur),
+    pad({ title: 'Floor height of this plan', sub: 'Every building counted in floors, ours and the neighbours.', value: cur, min: 2000, max: 6000, usual: [2700, 4200], usualName: 'a floor height', presets: FLOOR_PRESETS(cur),
       onDone: (v) => { if (v !== cur) A.change((p) => { p.floorH = v; }); } });
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -379,7 +379,7 @@ test('things under a kit table need room below the steel', () => {
   let g = mid('box', { l: 600, w: 600, h: 1500 });
   assert.ok(g.fit.ok, g.fit.why); assert.equal(g.fit.over.length, 1);
   g = mid('box', { l: 600, w: 600, h: 2300 });
-  assert.ok(!g.fit.ok); assert.match(g.fit.why, /box|thing/i);
+  assert.ok(!g.fit.ok); assert.match(g.fit.why, /box|object/i);
   // a tall thing right behind a back column, between the back columns: the rear bracing
   g = kitSite(8000, 12000, 700, [4000, 6000], (plan, h) => { plan.blocks.push(PL.makeBlock(plan, 'box', [4000, 6000 + KG.vB + 30], { on: h.id, l: 300, w: 100, h: 1900 })); }).g;
   assert.ok(!g.fit.ok); assert.match(g.fit.why, /rear bracing/);

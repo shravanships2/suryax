@@ -395,3 +395,34 @@ chosen, else App settings' make for the kWp, `EQ.pick` with DC to AC up to 1.25)
   roof's slanted and last walls; the roof full of things; the colony's year, only the tower and the arrester's line; 25
   kW in five tables with no shade and its parts list, Maximum the same; the second table where it stood before shading
   five panels; the sample site). `blocks.test.js`: the 6.9 test lists the new ids and opens the old plans too.
+
+## 6.15.1: what a plan still needs, its order, its state
+
+- **`report.js`**: `MARGIN` (Claude's tolerances, open point 335: a position left where Add put it 1,000; a size 300; a
+  height 500; a tank's size and height from its litres 150; a parapet 150; a thing round the house, its place 2,000 and
+  its height 1,500; a facing chip 22.5°); counted, phoned, slid and traced heights keep `PL.HOW_ERR`. `toMeasure(plan, S,
+  res)`: the list of every number a default, counted, picked by a chip or traced (`{ key, id, what, label, how, n,
+  margin, shade, fit, at }`, `what` one of facing, walls, parapet, size, height, pos, open), in the order of a walk round
+  the roof; things of ours only those that rise from it (`RISE`); a size picked from Standard size (`b.usual`) or a tank
+  by its litres (`b.litresPicked`) counts as measured; a parapet only on a plan made from 6.15.1 (`plan.q`, set by
+  `newPlan`: on an older plan a parapet was never marked typed). `draftText(list)`: "Draft: N numbers not measured,
+  surroundings not entered, house facing not set", or null. `weigh(plan, S, res, list)`: for each height, parapet or
+  position that can shade, the 21 December check (`SH.panelsShade(..., { decOnly: true, boost })`) run again with that
+  thing raised by its tolerance (a position: its tolerance times 0.55, the tangent of the sun at 10 am on 21 December at
+  Agra, as a nearer thing shades as a taller one would; open point 336); what it adds to the panels in shade is its
+  weight. `measureOrder(list, wt)`: a facing not set, then the weight, then the surroundings, then what can change a fit,
+  then the walk; each with `can` in words. `next(plan, S, res, t)`: the six steps (`STEPS`: Roof, On the roof,
+  Surroundings, Panels, Check, Share), each ok, todo or bad, its lines and where a tap goes; the faults of the checks put
+  in their step as bad; the Next line (`line: { state, text, go }`) and `left` (the numbers to measure). `stateOf(plan,
+  S, res, t, keyNow)`: draft, measured, approved, changed (`plan.approved.key` against the design's key now; the approval
+  itself is 6.16.1). `message`: the Draft line under the first line, "(to be verified on site before installation)".
+- **`shade.js`**: unchanged; `weigh` uses `panelsShade`'s `boost(w)` (millimetres added to a block's top, or to its parapet's
+  top when it has one; there since the doubt check) and `decOnly`.
+- **`plan.js`**: `SETTINGS.guideMode` (false) and `designPage` (''); `newPlan` sets `q: 1`; the box's label Other
+  object.
+- **`examples.js`**: `measured(p)` marks the numbers of every worked example and sample as measured (they are finished
+  surveys), so How to use shows no Draft.
+- **Tests**: `test/guide151.test.js` (8): the chips' facing and the surroundings in the list; a plan from before 6.15.1
+  without its parapet; the sample plan's items; a worked example measured; the weights (the house example's table moved
+  to 3,500 × 5,000: the taller neighbour can put 2 panels in shade, first in the order); the six steps and the Next line;
+  Ready to share; the four states.
