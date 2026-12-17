@@ -131,8 +131,9 @@ for WhatsApp, no customer data in the preview); the viewer's files are made from
 page draws what the app draws. `netlify.toml` builds also when `www/` changes.
 
 **SuryaX.** `share.js` (Design link in the tray, the openings), `arka.js` (`design_link_make`, `design_links_of`, the
-outbox when offline), the address of the page from the build (`DESIGN_PAGE_URL`, a repository variable, written into
-`config.js` as Arka's address is). The design sent: the plan without `site.mobile`, the full address, `lead`, `doc`.
+outbox when offline), the address of the page in **App settings, Documents, Design page address** (17 Dec: "i'll put
+the domain in the app settings"; `S.pageUrl`, empty until typed, or the domain he gives as the default; Design link is
+not offered while it is empty, with the reason). The design sent: the plan without `site.mobile`, the full address, `lead`, `doc`.
 
 **Tests.** The fake Arka of the finger tests takes the three functions; the bundle opens the sample plan in a
 phone-size Chrome and draws the same picture as the app. **Done when.** He makes a link on his phone, opens it on

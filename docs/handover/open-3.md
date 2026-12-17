@@ -306,3 +306,26 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
     out from the geometry, not a number of units (the Sun tab never had the asterisk). Specific yield is shown with the
     asterisk, as the units it comes from.
 308. The parts list as a page is one A4 page in the frame of the design PDF (one picture a page, as the design PDF).
+309. The design page as he means it (17 Dec, 17:10): the page's source is `web/`, a Next.js project; Netlify builds it
+    from the repository, so a push of `web/` reaches the site by itself (he may copy the folder into a Next.js project
+    of his own instead: then each update is copied by hand). The domain is typed in **App settings, Documents, Design
+    page address** (a row of 6.15.2), or given to Claude to be the default; the app makes each link,
+    `https://<address>/d/<code>`. The design still lives in Arka's database (the page reads it there), so the two
+    environment variables stay in Netlify. Replaces the repository variable `DESIGN_PAGE_URL` of the build notes.
+310. The setup check (the three pills at `/`) is not a task of its own: after the first deploy he opens the address
+    once and sends a screenshot. Green: the page reaches Arka with the two values; red: it says which is missing.
+311. "no nothing is working yet" is read as: no other thread works on Arka's code, so the request for Arka of 6.15.2
+    (the table of design links and its three functions) can be written when 6.15.2 starts, by Arka's rules (the
+    solution first, his yes, then the migration). If he meant that nothing of the setup works yet, it changes nothing
+    for 6.14.3.
+312. "we'll make it public for sometime and then private" is read as the repository (public while GitHub's billing is
+    held, private after). arka-test's free plan, which pauses after a week without use, was not answered: kept as it
+    is; a paused project stops the design links until it is resumed (his to change).
+313. Open point 274, "idk just fix it": a building of ours on a roof (a mumty, a room, a floor, a part floor) stands
+    over the walls below where the parapet stands on the chajja edge: past their outer face it is refused as at a
+    wall ("At most 2,700: the walls below wall 1"), a stretch dot stops there, a slide stops there, and one that stands
+    on the strip in a plan made before is red with Move inside. Stands on, The chajja edge, is refused with the
+    reason when it would leave a building of ours on the strip ("The mumty would stand 300 mm on the chajja: move it
+    first"). Other things (a tank, an AC, pots) may stand on the strip as before: they are what the customer has (C).
+314. "then work on the next one" is his word to build 6.14.3: the samples S1 to S8 and the guides H1 to H6 of the
+    seventh paper (section 8), and the fix of 313.

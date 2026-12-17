@@ -26,6 +26,11 @@ the samples and guides **6.14.3** (open points 292 to 295). **His setup for the 
 
 Waiting for: the address and the setup check green. Then 6.15.2 in its turn, or sooner on his word.
 
+**17 Dec, 17:10: the design page as he means it** (open points 309 to 312). He sets up the site; the source is `web/`,
+built by Netlify from the repository; he gives the domain or types it in App settings, Documents, Design page address
+(6.15.2); the app makes each link. Left for him: steps 1 to 4 above, then a screenshot of the address (the pills); the
+domain when he has it. Arka's code is free (311): no word needed for step 6. arka-test stays on its free plan (312).
+
 **6.14.2 is built (16 Dec, build 136): his test.** `docs/build-notes.md` section 2 is cut to a line. On the Sample
 site unless said:
 
