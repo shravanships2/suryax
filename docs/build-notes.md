@@ -1,7 +1,7 @@
 # SuryaX: build notes, 6.14.1 to 6.17.0
 
 16 Dec 2026. Written on his word: "proper version notes to build and their solution so you can code it quickly and
-accurately". **Built: 6.14.1, 6.14.2 and 6.14.3 (sections 1, 2 and 2a). Nothing else here is built.** Each version starts only on his "build the app". The reasons and the trials
+accurately". **Built: 6.14.1, 6.14.2, 6.14.3 and 6.15.0 (sections 1, 2, 2a and 3). Nothing else here is built.** Each version starts only on his "build the app". The reasons and the trials
 are in the papers: `docs/fixes-plan-proposal.md` (fifth, 15 Dec), `docs/flow-pdf-proposal.md` (sixth, 16 Dec) and
 `docs/critic-proposal.md` (seventh, 16 Dec, 01:42: it changes sections 2, 4 and 6 here and adds 4a).
 A number marked (C) is Claude's and is listed in `docs/handover/open-3.md`.
@@ -11,7 +11,7 @@ Kept in the STG project as `claude/suryax-build-notes.md`.
 
 1. `ROOF_VERSION` in `.github/workflows/suryax.yml`. A settings change: the next version in `A.loadSettings`
    (`app.js`; now 14, `TY.upgrade14`).
-2. `node --test test/*.test.js` (125 today), then the finger tests: the build's own flow first, then all (about 17
+2. `node --test test/*.test.js` (143 today), then the finger tests: the build's own flow first, then all (about 20
    minutes; the suite prints only at its end, so run it in the background with a log).
 3. New screens into `tools/screens.txt` for the emulator pictures.
 4. The handover in the same push (`CLAUDE.md`, "With every build"), then the STG project copy.

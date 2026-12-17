@@ -185,6 +185,41 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
     **All samples**, Try the outputs. Back twice leaves it for the plan that was open, How to use over it at the
     samples. What each card says on the plans as built: the version row of 6.14.3 and `next.md`.
 
+- **6.15.0: the worked examples that show what the app does** (Bharat, 17 Dec, 21:07: "you haven't changes the how to use
+  list easy medium hard i said to change those too so that they shows the capabilities of app"). Nine, three a level, each
+  a real kind of roof; its sheet opens with **What the app does here** (`does`, a list), then The sketch from the site and
+  In the app. **Easy**: **A usual house: 3 kW in five minutes** (`house`: a G+1 house of 9,000 × 12,000 with its mumty and
+  tank, a water heater, two AC units, a dish; the neighbour to the west as tall, the one to the east a floor taller; a neem
+  across the road; the app puts the 6-panel table at the front left, where no panel is in shade on 21 December: in the
+  middle the taller neighbour would shade 3 panels on winter mornings); **6 kW: the app picks the table** (`sixkw`: 580 W,
+  11 panels on two 6-panel sets joined with the empty place in the middle of the front row; 620 W, 10 panels on one
+  10-panel table); **Keep the roof usable** (`free`: the clothes lines kept free along the front, pots along wall 4, the
+  table behind them raised 600, its columns 2,400 and 3,000, so that the family walks under it). **Medium**: **An L roof
+  with a slanted wall** (`lshape`: drawn wall by wall, a corner cut on a slant of 2,121, the last wall 9,500 closed by the
+  app; 5 kW, 9 panels on a 10-panel table on the front arm); **A roof full of things** (`things`: a railing on wall 1, a
+  screen wall 1,800 on wall 2, a tin shed on posts over the sit out, a tank on a stand, the duct with its tattar and a tin
+  shade, two AC units, a dish, pots; 4 kW, 7 panels on an 8-panel table clear of all of them); **A tight roof: what fits**
+  (as before). **Tough and big**: **A crowded colony: shade from every side** (`colony`: a G+2 house; west G+3 with its
+  mumty and tank, east G+2 with its own panels and a hoarding, behind G+4; a neem, an ashoka and a palm across the road,
+  the colony's overhead tank, a mobile tower, a pole; 5 kW, 9 panels on a 10-panel table where none is in shade on 21
+  December; the annual analysis finds only the tower, on spring and autumn mornings, and the arrester's thin line);
+  **25 kW on a school roof** (`most`: 16,000 × 22,000, two stair rooms at the back with their tanks, two ducts, the AC units
+  of the office; 44 panels as five tables, three 10-panel, an 8-panel and a 6-panel, none in the shade of another; the
+  parts list: 101 steel parts, about 690 kg, 28 base plates, 112 anchors, 454 bolts, 28 civil blocks; Maximum fills the
+  same roof); **10 kW on two roofs** (as before). The words are in `guide.js` (`EXAMPLES`, with `does`), the plans in
+  `engine/examples.js` (`B`, `LEVELS`). The plans of 6.9 that left the list (simple, sixone, joined, shape, over, around,
+  wiring) stay for the samples, the links (`index.html?example=<id>`: `GD.plan` builds any plan of `examples.js`) and the
+  tests. The Electrical layout example left the list (his word of 10 Dec, 19:13: "don't focus on the electrical
+  section"); it still opens by its link.
+- **6.15.0: the sample site** (his "and the sample house too"): Home's menu, Learn, **Sample site** opens `showcase`
+  (`H.sample`): a G+2 house of 10,000 × 15,000 in Kamla Nagar, Agra (Sanjay Mittal, 98765 43210: a name and a number that
+  belong to nobody), a railing on the front wall with pots along it, the mumty and its tank, a water heater, a tin shed
+  over the sit out, the duct with its tattar and a tin shade, two AC units, a dish; a G+3 neighbour to the west with its
+  mumty and tank, a G+2 neighbour to the east with its own panels, a G+1 one behind; a neem and a palm across the road, the
+  colony's overhead tank, a mobile tower, a pole; 6 kW laid out when it opens (11 panels on a 12-panel table). The guide
+  **Your first plan in ten minutes** keeps the plain sample it draws (`PL.samplePlan`, Divesh Gupta) and its button is
+  **Open this plan** (`H.firstPlan`). `index.html?demo=1` is the plain one too: the tests and the emulator are written on it.
+
 ### App settings (5.4: in parts; 5.5: on Home only, seven parts; 6.9: eight; 6.13.0: ten in four groups; 6.14.2: five groups)
 
 **Now (6.14.2, the fifth paper's 3.9):** five groups. **What we fit**: Structure types, Panel models, Inverters. **A new
@@ -389,38 +424,3 @@ the civil block of new plans 130 high). The proposal and its 15 screens: `docs/s
 - **Add a type from a file**: the phone's file picker (`.json`); `TY.fromFile` gives it a free id and, when its name
   is taken, "(from file)"; it opens on its page.
 - In a plan: Solar, Structure (section 5, `app-solar.md`).
-
-- **6.15.0: the worked examples that show what the app does** (Bharat, 17 Dec, 21:07: "you haven't changes the how to use
-  list easy medium hard i said to change those too so that they shows the capabilities of app"). Nine, three a level, each
-  a real kind of roof; its sheet opens with **What the app does here** (`does`, a list), then The sketch from the site and
-  In the app. **Easy**: **A usual house: 3 kW in five minutes** (`house`: a G+1 house of 9,000 × 12,000 with its mumty and
-  tank, a water heater, two AC units, a dish; the neighbour to the west as tall, the one to the east a floor taller; a neem
-  across the road; the app puts the 6-panel table at the front left, where no panel is in shade on 21 December: in the
-  middle the taller neighbour would shade 3 panels on winter mornings); **6 kW: the app picks the table** (`sixkw`: 580 W,
-  11 panels on two 6-panel sets joined with the empty place in the middle of the front row; 620 W, 10 panels on one
-  10-panel table); **Keep the roof usable** (`free`: the clothes lines kept free along the front, pots along wall 4, the
-  table behind them raised 600, its columns 2,400 and 3,000, so that the family walks under it). **Medium**: **An L roof
-  with a slanted wall** (`lshape`: drawn wall by wall, a corner cut on a slant of 2,121, the last wall 9,500 closed by the
-  app; 5 kW, 9 panels on a 10-panel table on the front arm); **A roof full of things** (`things`: a railing on wall 1, a
-  screen wall 1,800 on wall 2, a tin shed on posts over the sit out, a tank on a stand, the duct with its tattar and a tin
-  shade, two AC units, a dish, pots; 4 kW, 7 panels on an 8-panel table clear of all of them); **A tight roof: what fits**
-  (as before). **Tough and big**: **A crowded colony: shade from every side** (`colony`: a G+2 house; west G+3 with its
-  mumty and tank, east G+2 with its own panels and a hoarding, behind G+4; a neem, an ashoka and a palm across the road,
-  the colony's overhead tank, a mobile tower, a pole; 5 kW, 9 panels on a 10-panel table where none is in shade on 21
-  December; the annual analysis finds only the tower, on spring and autumn mornings, and the arrester's thin line);
-  **25 kW on a school roof** (`most`: 16,000 × 22,000, two stair rooms at the back with their tanks, two ducts, the AC units
-  of the office; 44 panels as five tables, three 10-panel, an 8-panel and a 6-panel, none in the shade of another; the
-  parts list: 101 steel parts, about 690 kg, 28 base plates, 112 anchors, 454 bolts, 28 civil blocks; Maximum fills the
-  same roof); **10 kW on two roofs** (as before). The words are in `guide.js` (`EXAMPLES`, with `does`), the plans in
-  `engine/examples.js` (`B`, `LEVELS`). The plans of 6.9 that left the list (simple, sixone, joined, shape, over, around,
-  wiring) stay for the samples, the links (`index.html?example=<id>`: `GD.plan` builds any plan of `examples.js`) and the
-  tests. The Electrical layout example left the list (his word of 10 Dec, 19:13: "don't focus on the electrical
-  section"); it still opens by its link.
-- **6.15.0: the sample site** (his "and the sample house too"): Home's menu, Learn, **Sample site** opens `showcase`
-  (`H.sample`): a G+2 house of 10,000 × 15,000 in Kamla Nagar, Agra (Sanjay Mittal, 98765 43210: a name and a number that
-  belong to nobody), a railing on the front wall with pots along it, the mumty and its tank, a water heater, a tin shed
-  over the sit out, the duct with its tattar and a tin shade, two AC units, a dish; a G+3 neighbour to the west with its
-  mumty and tank, a G+2 neighbour to the east with its own panels, a G+1 one behind; a neem and a palm across the road, the
-  colony's overhead tank, a mobile tower, a pole; 6 kW laid out when it opens (11 panels on a 12-panel table). The guide
-  **Your first plan in ten minutes** keeps the plain sample it draws (`PL.samplePlan`, Divesh Gupta) and its button is
-  **Open this plan** (`H.firstPlan`). `index.html?demo=1` is the plain one too: the tests and the emulator are written on it.

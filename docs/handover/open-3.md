@@ -367,9 +367,9 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
     the app needs only the address.
 326. The worked examples reworked to show what the app can do (his word of 17 Dec, 21:07; of 16 Dec, 01:42 "good
     examples ... that pushes the apps limits"): in 6.15.0, see its row in `versions-2.md`.
-327. The sample site of Home's menu and of the guides is a plan of its own that shows the app's range (`showcase` in
-    `examples.js`); `index.html?demo=1` keeps the sample plan the tests and the emulator are written against
-    (`PL.samplePlan`, "Divesh Gupta"), so no check of before changes with it.
+327. The sample site of Home's menu is a plan of its own that shows the app's range (`showcase` in `examples.js`); the
+    guide Your first plan and `index.html?demo=1` keep the plain sample plan the tests and the emulator are written
+    against (`PL.samplePlan`, "Divesh Gupta"), so no check of before changes with it.
 328. Look A, colours and light (`scene.js`, `ARCH`; assumptions from the prototype of the sixth paper, not his numbers):
     white `#EEF0F1`, grey `#C9CCD0`, edges `#2E3338` at 0.4 and `#8A9097` at 0.45, a neighbour's panels `#A7ADB4`; the sky
     `#E6EEF5` to `#7FAEE0`; the fog 90 m to 480 m (the prototype's 40 to 330 washed the roof from the app's usual
@@ -380,7 +380,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
 330. The light gathered for a picture: 20 frames on Normal, 32 on Sharp, 1 on Fast; a slow phone keeps to about 1.2 s a
     picture, at least 4 frames (the build notes said 32 to 64: on a phone a document of twelve pictures would take more
     than a minute). On the build machine's software drawing one frame takes about 0.35 s, so it draws 4. The time on his
-    phone is not measured yet: the emulator's log (`ROOFAPP`) and his test will tell (`next.md`).
+    phone is not measured yet: his test will tell (`next.md`; `SC.gathered` and `SC.gatheredN` hold the last picture's
+    time and frames, no log line yet).
 331. The layout's guard (`layout.js`): a place loses 0.6 a panel of ours it would shade on 21 December, 9 am to 3 pm, as a
     panel of its own in shade does; existing panels of others are not guarded. A layout that has no clean place left
     still puts the table there, and the check list says so.

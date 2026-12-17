@@ -1,6 +1,12 @@
 # SuryaX handover: section 12, not built yet, in the order planned
 
+Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
+to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
+
 ## 6.15.0: his test (build 138)
+
+**Next: 6.15.1** (the quiet guide), on his word. **The design page, 6.15.2**: waiting for his setup screenshot and the
+address the host gives (Netlify, or Vercel Pro: open point 325).
 
 | Where | What to look for |
 |---|---|
@@ -11,10 +17,6 @@
 | Home's menu, Sample site | The G+2 house of Sanjay Mittal with its roof full and the street round it; the guide Your first plan opens Divesh Gupta's. |
 | App settings, 3D quality, Fast | The steel as plain bars; Normal brings back the sections. |
 | A plan of 20 kW or more | No table put in the shade of another on 21 December. |
-
-
-Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
-to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
 ## 12. Not built yet, in the order planned
 
@@ -66,8 +68,7 @@ domain when he has it. Arka's code is free (311): no word needed for step 6. ark
 The emulator's pictures of build 137 stopped at screen 27 of 41 (the runner was slow, `traps.md`): the samples and the
 guides were checked in a phone-size Chrome only (the flow `build6143`), not on the emulator. On his phone first.
 
-**Next: 6.15.0** (the architect's look, the plant real), on his word. **The design page, 6.15.2**: waiting for his
-setup screenshot and the domain (open points 309 to 312).
+6.15.0 followed on his word of 17 Dec, 21:07 (built, build 138: its test list is at the head of this file).
 
 **6.14.2 is built (16 Dec, build 136): his test.** `docs/build-notes.md` section 2 is cut to a line. On the Sample
 site unless said:
