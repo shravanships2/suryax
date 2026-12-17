@@ -18,6 +18,9 @@ address the host gives (Netlify, or Vercel Pro: open point 325).
 | App settings, 3D quality, Fast | The steel as plain bars; Normal brings back the sections. |
 | A plan of 20 kW or more | No table put in the shade of another on 21 December. |
 
+Released 17 Dec, 22:27 (IST) as `SuryaX-6.15.0-build-138.apk`: every finger check passed on its first try, and the emulator
+took all 49 screens (branch `shots`, the new ones `03b` to `03e`, `24-sixkw`, `25-colony`), its log without a fault.
+
 ## 12. Not built yet, in the order planned
 
 **First: make the repository private again** (GitHub, `shravanships2/suryax`, Settings, General, Danger Zone, Change
@@ -65,8 +68,8 @@ domain when he has it. Arka's code is free (311): no word needed for step 6. ark
 | A house with a chajja, a mumty near wall 1, Roof edge, Stands on: The chajja edge | Refused in red while the mumty would stand on the chajja |
 | The time a card takes on his phone | S4 and S6 lay out first: a few seconds on a computer (open point 324) |
 
-The emulator's pictures of build 137 stopped at screen 27 of 41 (the runner was slow, `traps.md`): the samples and the
-guides were checked in a phone-size Chrome only (the flow `build6143`), not on the emulator. On his phone first.
+The emulator's pictures of build 137 stopped at screen 27 of 41 (the runner was slow, `traps.md`); build 138 took the
+samples and the guides on the emulator too (screens 39 to 41).
 
 6.15.0 followed on his word of 17 Dec, 21:07 (built, build 138: its test list is at the head of this file).
 
