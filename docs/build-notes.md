@@ -52,6 +52,11 @@ versions that bring what they show (S10 and S11 with 6.16.0, S12 with 6.15.2 and
 **Scope.** Look A (sixth paper, 6): ours in colour and as made, the rest white with edge lines, a studio floor
 that fades into a pale sky, the worker in colour, no windows on neighbours, shadows that touch.
 
+**Added on 17 Dec, 21:07** (his word: "you haven't changes the how to use list easy medium hard ... so that they shows
+the capabilities of app ... and the sample house too ... plan it somewhere and now build the next version"): **the
+worked examples reworked** so each level shows what the app can do (the easy ones a real roof each, new examples for
+what the app learnt since 6.9), and **a sample site that shows its range** (open points 326, 327).
+
 **Code** (`scene.js`; the trials are `docs/prototypes/look-accuracy/look3-page.js` with the flags `modules`,
 `nowin`, `massing`, `edges`, `air`, `light`, `bounce`, `lift`, and `docs/prototypes/flow-pdf/specs-look.json`, the
 shots `a-above`, `a-eye-sky` and `a-parts` of board 4)

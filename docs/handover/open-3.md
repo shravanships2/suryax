@@ -360,3 +360,13 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
 323. On the screen the samples carry their numbers (S1 to S8: "open S4" can be said); the guides carry none (C).
 324. A sample's card is worked out when it opens, after the app has laid out the panels: S4 and S6 take a few seconds
     on a computer ("Working it out on this plan…"), more on a phone; the time on his phone is not known.
+325. The host of the design page (17 Dec, 21:07: "putting it on vercel"): Vercel's Hobby plan is restricted to
+    non-commercial personal use, commercial use needs Pro or Enterprise (Vercel's fair use guidelines, read 17 Dec);
+    Netlify's Free plan allows commercial projects (Netlify's page on its Free plan, read 17 Dec). `web/` works on both:
+    on Vercel the Root Directory is set to `web` (a project setting, `netlify.toml` is Netlify's alone). His choice;
+    the app needs only the address.
+326. The worked examples reworked to show what the app can do (his word of 17 Dec, 21:07; of 16 Dec, 01:42 "good
+    examples ... that pushes the apps limits"): in 6.15.0, see its row in `versions-2.md`.
+327. The sample site of Home's menu and of the guides is a plan of its own that shows the app's range (`showcase` in
+    `examples.js`); `index.html?demo=1` keeps the sample plan the tests and the emulator are written against
+    (`PL.samplePlan`, "Divesh Gupta"), so no check of before changes with it.
