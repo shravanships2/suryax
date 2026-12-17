@@ -411,4 +411,4 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   of a tree and the pots in `scene.js`) only warns and returns the same geometry. Harmless; the new examples have more
   trees and pots. Drop those two calls in the next build that touches `scene.js`.
 - **The emulator's speed changes from run to run**: build 137's job reached screen 27 of 41 in its 55 minutes; build 138's
-  took all 49 screens in 21 minutes (limit now 80).
+  took every picture, 52, in 21 minutes (limit now 80).

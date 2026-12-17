@@ -19,7 +19,7 @@ address the host gives (Netlify, or Vercel Pro: open point 325).
 | A plan of 20 kW or more | No table put in the shade of another on 21 December. |
 
 Released 17 Dec, 22:27 (IST) as `SuryaX-6.15.0-build-138.apk`: every finger check passed on its first try, and the emulator
-took all 49 screens (branch `shots`, the new ones `03b` to `03e`, `24-sixkw`, `25-colony`), its log without a fault.
+took every picture, 52 (branch `shots`, the new ones `03b` to `03e`, `24-sixkw`, `25-colony`), its log without a fault.
 
 ## 12. Not built yet, in the order planned
 
