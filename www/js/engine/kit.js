@@ -327,7 +327,21 @@
     };
     if (sizes.length) walk(0, [], 0);
     out.sort((a, b) => a.spare - b.spare || a.sizes.length - b.sizes.length);
-    return out;
+    // 6.14.3: a set taken only alone (the 4-panel table) as one more table of its own, never joined, where the other
+    // tables cannot carry the panels without it; tried after every mix without it, so no system that fits as before
+    // changes (the tight roof of the samples: 8 panels on a 6-panel and a 4-panel table, as Maximum finds them)
+    const late = [];
+    for (const x of every) {
+      if (!x.alone || !sizes.length) continue;
+      const walk2 = (i, list, total) => {
+        if (total + x.n >= n) { if (list.length && total < n && total + x.n - n < small) late.push({ sizes: list.concat([x.k]), slots: total + x.n, spare: total + x.n - n, late: true }); return; }
+        if (list.length + 1 >= cap) return;
+        for (let j = i; j < sizes.length; j++) { list.push(sizes[j].k); walk2(j, list, total + sizes[j].n); list.pop(); }
+      };
+      walk2(0, [], 0);
+    }
+    late.sort((a, b) => a.spare - b.spare || a.sizes.length - b.sizes.length);
+    return out.concat(late);
   }
 
   /* The ways to carry n panels, the one to try first at the top:
@@ -342,13 +356,13 @@
     if (!all.length) return [];
     const small = slots(kit, (keys.length ? keys : all)[(keys.length ? keys : all).length - 1], pw), out = [], seen = new Set();
     const nominal = (sets) => !!kw && Math.abs(sets.reduce((a, k) => a + kwOf(kit.sizes[k]), 0) - kw) < 0.01;
-    const push = (tables, sets, joined) => {
+    const push = (tables, sets, joined, late) => {
       const total = tables.reduce((a, k) => a + slots(kit, k, pw), 0), id = tables.join(',');
       if (total < n || seen.has(id)) return;
       seen.add(id);
-      out.push({ tables, sizes: tables, sets, joined, slots: total, spare: total - n, nominal: nominal(sets) });
+      out.push(Object.assign({ tables, sizes: tables, sets, joined, slots: total, spare: total - n, nominal: nominal(sets) }, late ? { late: true } : {}));
     };
-    for (const m of mixes(kit, setKey, pw, n, maxTables)) push(m.sizes, m.sizes, false);
+    for (const m of mixes(kit, setKey, pw, n, maxTables)) push(m.sizes, m.sizes, false, m.late);
     const walk = (i, list) => {
       if (list.length >= 2) { const k = joinKey(kit, list); if (k && slots(kit, k, pw) - n < small) push([k], list.slice(), true); }
       if (list.length >= 3) return;
@@ -359,7 +373,8 @@
     // one set with exactly the places needed comes first: 6 kW of 600 W panels is 10 panels, and they go
     // on one 5 kW set rather than on two 3 kW sets with two places empty (Bharat, 6 Dec)
     for (const o of out) o.exact = !!kw && o.sets.length === 1 && o.spare === 0;
-    out.sort((a, b) => (b.exact - a.exact) || (b.nominal - a.nominal) || (a.nominal ? a.sets.length - b.sets.length || mixed(a) - mixed(b) || b.joined - a.joined : a.spare - b.spare || a.sets.length - b.sets.length || b.joined - a.joined));
+    // 6.14.3: a mix with a set taken only alone comes after every other
+    out.sort((a, b) => ((a.late ? 1 : 0) - (b.late ? 1 : 0)) || (b.exact - a.exact) || (b.nominal - a.nominal) || (a.nominal ? a.sets.length - b.sets.length || mixed(a) - mixed(b) || b.joined - a.joined : a.spare - b.spare || a.sets.length - b.sets.length || b.joined - a.joined));
     return out;
   }
 

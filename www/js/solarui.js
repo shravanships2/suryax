@@ -276,7 +276,8 @@
   function setsSheet() {
     const p = A.state.plan, s = p.solar, kit = kitOf(p), want = SO.panelsWanted(p);
     const sizes = SO.sizesOf(p), cur = Array.isArray(s.sets) && s.sets.length ? setsText(p, s.sets) : null;
-    const mixes = want === Infinity ? [] : K.options(kit, s.structure.set, s.W, want, s.target && s.target.kw, 6).slice(0, 9);
+    const all = want === Infinity ? [] : K.options(kit, s.structure.set, s.W, want, s.target && s.target.kw, 6);
+    const mixes = all.filter((o) => !o.late).slice(0, 8).concat(all.filter((o) => o.late).slice(0, 2));
     const how = (m) => (m.joined ? 'One table, purlins joined' : m.tables.length > 1 ? m.tables.length + ' separate tables' : 'One table');
     sheet({ title: 'Sets', sub: want === Infinity ? 'Set a system size in kW or panels to choose the sets.' : want + ' panels of ' + s.watt + ' W. Sets: ' + sizes.map((k) => K.slots(kit, k, s.W) === K.panelsOfKey(k) ? K.setName(k, { short: true }) + ' (' + k.replace('x', ' × ') + ')' : K.setName(k, { short: true }) + ', ' + K.slots(kit, k, s.W) + ' places').join(', ') + '.', content: (api) => [
       h('div', { class: 'g' },
@@ -583,38 +584,8 @@
   /* 6.14.2 (sixth paper, 2.3: "The same parts list on the plan"): what this plan's tables need, from the plan's own copy
      of its type: { rows: [{ k, label, code, coat, n, len, kg }], kg, steel, plates, anchors, bolts, blocks, concrete,
      civil, tables: [name] }; null with no table of a kit */
-  P.partsOf = function (p, res) {
-    const kit = kitOf(p), gs = ((res && res.ours) || []).filter((g) => g.kg && g.size);
-    if (!gs.length || !kit.parts) return null;
-    const f = kit.frame, parts = kit.parts, rows = [], C = RP.prof;
-    const kgOf = (q, len, n) => (q && C.KINDS[q.kind] ? (C.kgm(q.kind, q.d) * len * n) / 1000 : 0);
-    const coat = (q) => (q ? RP.types.coatShort(q.coat) : '');
-    const add = (k, label, q, n, len) => { if (!n) return; const r = rows.find((x) => x.k === k && x.len === len && x.label === label); if (r) { r.n += n; r.kg += kgOf(q, len, n); } else rows.push({ k, label, code: q && C.KINDS[q.kind] ? C.code(q.kind, q.d) : '', coat: coat(q), n, len, kg: kgOf(q, len, n) }); };
-    const boms = [];
-    for (const g of gs) {
-      const extra = SO.extraOf(p, g.t), b = K.bom(kit, g.size, { panels: g.count, civil: g.kg.civil, extra });
-      boms.push(b);
-      for (const [len, n] of Object.entries(b.columns)) add('column', 'Columns', parts.column, n, Number(len));
-      add('rafter', 'Rafters', parts.rafter, b.rafters, f.rafter);
-      for (const [len, n] of Object.entries(b.purlins)) add('purlin', 'Purlins', parts.purlin, n, Number(len));
-      if (b.side && kit.sideKind !== 'none') {
-        const k = g.kg, q = k.at(f.D + f.A / k.cos - f.side.rafterBack, -f.rafterDeep / 2);
-        add('side', 'Side bracing', parts.side, b.side, Math.round(Math.hypot(q[0] - k.vB, q[1] - (k.colTopB - f.side.colDown))));
-      }
-      for (const [len, n] of Object.entries(b.rear)) add('rear', 'Rear bracing', parts.rear, n, Number(len));
-    }
-    const sum = K.bomSum(boms), pl = parts.plate || { l: f.plate[0], w: f.plate[1], t: f.plate[2], coat: 'hdg' }, B = parts.bolts || {};
-    const steelKg = rows.reduce((a, r) => a + r.kg, 0), plateKg = (pl.l * pl.w * pl.t * C.STEEL) / 1e9;
-    rows.sort((a, b) => ['column', 'rafter', 'purlin', 'side', 'rear'].indexOf(a.k) - ['column', 'rafter', 'purlin', 'side', 'rear'].indexOf(b.k) || a.len - b.len);
-    const steel = rows.reduce((a, r) => a + r.n, 0);
-    rows.push({ k: 'plate', label: 'Base plates', code: pl.l + ' × ' + pl.w + ' × ' + pl.t, coat: coat(pl), n: sum.plates, len: 0, kg: plateKg * sum.plates });
-    rows.push({ k: 'anchors', label: (RP.types.ANCHOR[(parts.anchors || {}).kind] || 'Anchors'), code: (kit.anchors || 0) + ' a plate', coat: '', n: sum.anchors, len: 0, kg: 0 });
-    rows.push({ k: 'bolts', label: 'Bolts ' + (B.frame || 'M10'), code: B.grade || '', coat: '', n: sum.m10, len: 0, kg: 0 });
-    rows.push({ k: 'bolts', label: 'Bolts ' + (B.panel || 'M8'), code: B.grade || '', coat: '', n: sum.m8, len: 0, kg: 0 });
-    const cv = gs[0].kg.civil;
-    rows.push({ k: 'blocks', label: 'Civil blocks', code: cv.l + ' × ' + cv.w + ' × ' + cv.h, coat: 'Concrete', n: sum.blocks, len: 0, kg: 0 });
-    return { rows, kg: steelKg + plateKg * sum.plates, steel, plates: sum.plates, anchors: sum.anchors, bolts: sum.m10 + sum.m8, blocks: sum.blocks, concrete: sum.concrete, civil: cv, tables: gs.map((g) => g.name + ', ' + K.setName(g.size)) };
-  };
+  // 6.14.3: worked out in the engine (RP.solar.partsOf), so the samples and the tests have it too
+  P.partsOf = (p, res) => SO.partsOf(p, res);
   P.partsList = function () {
     sheet({ title: 'Parts list', sub: () => { const p = A.state.plan; return p ? (p.site.customer || 'This plan') + ' · ' + ((kitOf(p).type && kitOf(p).type.name) || kitOf(p).label || '') : ''; }, tall: true, content: (api) => {
       const p = A.state.plan, m = p ? P.partsOf(p, A.state.res) : null;

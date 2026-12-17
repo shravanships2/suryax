@@ -39,3 +39,6 @@
 36-mumty-card index.html?demo=1&sel=b%3Amumty&view=top 3
 37-defaults index.html?demo=1&sheet=settings-defaults 3
 38-partslist index.html?demo=1&tab=solar&sel=t%3A1&sheet=partslist 6
+39-samples index.html?demo=1&sheet=samples 3
+40-sample-s1 index.html?demo=1&sheet=sample-s1 12
+41-guide-order index.html?demo=1&sheet=howto-order 3

@@ -31,6 +31,28 @@ built by Netlify from the repository; he gives the domain or types it in App set
 (6.15.2); the app makes each link. Left for him: steps 1 to 4 above, then a screenshot of the address (the pills); the
 domain when he has it. Arka's code is free (311): no word needed for step 6. arka-test stays on its free plan (312).
 
+**6.14.3 is built (17 Dec, build 137): his test.** `docs/build-notes.md` section 2a is cut to a line. Home, How to use
+(or any plan's menu, How to use):
+
+| Try | What should happen |
+|---|---|
+| How to use | Guides (six and Measuring around the house), Samples: questions the app answers (S1 to S8), Worked examples |
+| Each guide | One screen: its picture, then its steps; Reading the shade result draws the chart of a sample after a moment |
+| S1 | Opens as "Sample", not saved; its card: no shade on 21 December, the tower on spring and autumn mornings (92 days) |
+| S1, The worst morning | The Sun tab on 22 March at 9:50 am, the tower's shadow on the panels |
+| S2, Move the table 1 m west | Solar access 96% and 4,366 units a year* in the Solar tab, as the card said; Undo puts it back |
+| S3, Raise the columns by 900 | Columns 2,700 and 3,300, no panel in shade on 21 December |
+| S4 | Laid out by the app: a 6-panel and a 4-panel table, 8 panels; the card says why the 8-panel table does not fit |
+| S6, Solar, Facing: Exact south | Two 6-panel tables, 10 units* more a year than one 10-panel table along the walls |
+| S7 | The new table 415 mm clear of the old panels; its shade on them on winter afternoons, about 5.8% a year |
+| S8, Solar, Parts list | 48 steel parts, about 336 kg, for 18 panels on two roofs |
+| A sample's menu | Save as a new plan, The question and the answer, All samples; Back twice: the plan that was open |
+| A house with a chajja, a mumty near wall 1, Roof edge, Stands on: The chajja edge | Refused in red while the mumty would stand on the chajja |
+| The time a card takes on his phone | S4 and S6 lay out first: a few seconds on a computer (open point 324) |
+
+**Next: 6.15.0** (the architect's look, the plant real), on his word. **The design page, 6.15.2**: waiting for his
+setup screenshot and the domain (open points 309 to 312).
+
 **6.14.2 is built (16 Dec, build 136): his test.** `docs/build-notes.md` section 2 is cut to a line. On the Sample
 site unless said:
 
@@ -55,8 +77,8 @@ site unless said:
 | Sun tab | Solar access, Shading loss, Generation*, Specific yield*, Shade zone; "30° high · 144° SE" on the slider |
 | The design PDF, pages 1 and 10; the video's last card; the message | The same words; no Sun score anywhere |
 
-**His questions still open** (6.14.1): a house merely picked shows no wall numbers (280); a mumty may stand on the strip
-of a parapet on the chajja edge (274). **Next: 6.14.3** (the samples S1 to S8 and the guides H1 to H6), on his word.
+His questions of 6.14.1 answered on 17 Dec: no wall numbers on a house merely picked (280, kept); a mumty stands over
+the walls below (274, built in 6.14.3). 6.14.3 followed on his word of 17 Dec.
 
 **6.14.1 is built (16 Dec, build 135): his test.** `docs/build-notes.md` section 1 is cut to a line. On the Sample
 site (Home, Sample site) unless said:

@@ -347,3 +347,32 @@ chosen, else App settings' make for the kWp, `EQ.pick` with DC to AC up to 1.25)
   line; the sources and the line under a type's name; a blank type; the 4-panel table and settings version 14; a wall
   with a neighbour against it; the tank's name; no old word in a string of the screens, the PDF, the video or the
   message. Three older tests changed with the 4-panel table offered (`blocks.test.js`).
+
+## 6.14.3: samples, a building over the walls below, the 4-panel table in a mix
+
+- **`plan.js`**: `limitOf(P, room)`, how far a thing may reach on the roof of P: a room (`k.room`: house, floor, part
+  floor, room, mumty, neighbour) up to `P.body || P.poly` (the walls below where the parapet stands on the chajja edge,
+  else the outer face), a thing up to `P.inner`. `clash`, `misfit` (and its check of what stands on a building) use it.
+  A misfit past the walls below carries `below: true`; `misfitText` says "the chajja of wall 1" (short) or "400 on the
+  chajja of wall 1, past the wall below". Exported.
+- **`kit.js`**: `mixes` adds, after its own, the mixes where a set taken only alone (`alone`: the 4-panel table) is
+  needed to carry the panels, as a table of its own (`late: true`); `options` carries `late` and sorts those after
+  every other. **`layout.js`** `placeKit` tries the first eight options and then up to three late ones; `solarui.js`
+  Sets lists up to eight and two late ones.
+- **`solar.js`**: `partsOf(plan, res)`, the plan's parts list, moved here from `solarui.js` (`P.partsOf` calls it):
+  { rows, kg, steel, plates, anchors, bolts, blocks, concrete, civil, tables }.
+- **`examples.js`**: `SAMPLES` (S1 to S8: id, n, title, q), the plans (`SAMPLE`, built by `build(id, S)` with id
+  `sample-<id>` and the customer "Sample S1: ..."), and `facts(id, plan, S, o)` (async): what each shows, as numbers,
+  on the plan given (o.year: the annual analysis when the app has it). S1: the panels in shade on 21 December, the year
+  (days, periods), the tower's periods, hours, panels, minutes, worst moment, and its distance and direction. S2: Solar
+  access, units, panels in shade on 21 December, here and moved 1,000 west; the neighbour above our roof. S3: the same as
+  placed; the least raise (steps of 150 to 1,500) and the least move back (steps of 250 to 3,000, while it fits) that
+  leave no panel in shade on 21 December. S4: Fit check of the 6-panel and 8-panel tables facing south, of the 8-panel
+  facing a quarter each way, and the layout of 8 panels. S5: the extra the plan has and the least that clears
+  (`raiseToFit` from 0), a 6-panel table facing south anywhere else, and one turned a quarter (east) with its units. S6:
+  the layout along the walls and exact south, each with its tables, units, Solar access and steel. S7: the old panels,
+  the new table, the gap between them, the new table's shade on the old panels (`onTheirs`: those panels taken as the
+  ones that receive) and theirs alone. S8: panels, kWp, units, tables by roof, the parts list. `laid` reuses the plan as
+  the app laid it out when its settings are the same, else lays out a copy.
+- **Tests**: `test/samples143.test.js` (11): a mumty on the chajja edge; the eight samples open and fit; each sample's
+  facts say what its card says; the 4-panel table in a mix.

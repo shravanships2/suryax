@@ -107,7 +107,7 @@
       if (!bad || !bad.wall) continue;
       res.past.push(w.id);
       const nm = RP.plan.theName(w.label), on = RP.plan.theName(P.label);
-      add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' stands ' + (bad.i != null ? U.mm(bad.by) + ' mm past wall ' + (bad.i + 1) + ' of ' + on : 'past the edge of ' + on) + '. Move it inside.', { block: w.id, past: 1 });
+      add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' stands ' + (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm on the chajja of wall ' + (bad.i + 1) + ' of ' + on + ', past the wall below it' : ' mm past wall ' + (bad.i + 1) + ' of ' + on) : 'past the edge of ' + on) + '. Move it inside.', { block: w.id, past: 1 });
     }
     // 6.5: two solid things in the same space (a plan from before, a typed distance): named, and red on the view
     res.clash = res.past.slice();

@@ -377,3 +377,14 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   second try), and a session restart in the middle loses the run (commit the work before a long run).
 - **The 4-panel table offered** (6.14.2) changes what Auto layout picks for 2 to 4 panels and the rows of Fit check:
   older checks that counted the tables or the sets of a type were made for it to be off.
+- **6.14.3: a sample's facts lay the plan out again** unless the plan given is laid out by the app with the same solar
+  settings (`laid` in `examples.js`): a test builds the sample, normalises it and lays it out as the app does on opening
+  (`opened` in `samples143.test.js`), else it measures a different plan. The numbers its card says are the engine's:
+  a change of the engine that moves them breaks the finger checks of `build6143` on purpose.
+- **A late mix must not be cut off**: `K.options` puts the mixes with the 4-panel table as a table of its own last;
+  `placeKit` keeps eight options and then up to three late ones, and Sets eight and two. A `.slice(0, n)` of the whole
+  list loses them.
+- **The demo link's plan is a saved plan** (id `demo`, not a sample site): Back from a sample opened over it returns to
+  it with How to use over it, not to Home.
+- **`pen().tag` in `guide.js`** draws a band of paper under its words: the alignment must reach the words too (in the
+  first draft the band was centred and the words started at its middle).

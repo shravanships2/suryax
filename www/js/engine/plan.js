@@ -888,6 +888,11 @@
   /* the space a block takes on what it stands on: a tree only its trunk (its crown is up high) */
   /* 6.14.1: under a parapet on the chajja edge a building takes the room of its walls (w.body), not of its roof */
   const wallsOf = (w) => w.body || w.poly;
+  /* how far a thing may reach on the roof of P: a thing inside the inside face of the parapet, a room (a mumty, a room, a
+     floor, a part floor) up to the outer face of the walls. 6.14.3 (open point 313; Bharat, 17 Dec: "idk just fix it"):
+     where the parapet stands on the chajja edge, a room stands over the walls below (P.body), never on the chajja: its
+     walls are brick, and a chajja is a cantilever */
+  const limitOf = (P, room) => (room ? P.body || P.poly : P.inner);
   const bodyOf = (w) => (w.shape === 'tree' ? G.circle(w.c[0], w.c[1], Math.max(150, Math.min(400, ((w.b && w.b.d) || 4000) * 0.06)), 12) : wallsOf(w));
   /* what a block with the outline `poly` would clash with if it stood on `on` (a block id, or null for
      the ground): { wall: P } past the walls round the roof (a room may stand up to the outer face, a thing
@@ -897,7 +902,7 @@
     o = o || {};
     const P = on ? W.by.get(on) : null;
     const q = G.ccw(poly.map((v) => v.slice()));
-    if (P && P.shape === 'prism' && !G.inside(q, o.room ? P.poly : P.inner, 5)) return { wall: P };
+    if (P && P.shape === 'prism' && !G.inside(q, limitOf(P, o.room), 5)) return { wall: P };
     const small = G.inset(q, 10) || q, bb = G.bbox(small);
     // 6.14.1: footprints it must keep clear of whatever they are (a copy of a duct and its original: a duct takes no
     // room from other things, but two ducts in one place are one duct)
@@ -931,13 +936,13 @@
     const P = w.parent ? W.by.get(w.parent) : null, foot = wallsOf(w);
     if (!soft(w) || walled(w)) {
       const c = clash(W, foot, w.parent, [w.id].concat(kidsOf(W, w)), { room: !!w.k.room, wallsOnly: soft(w) });
-      if (c && c.wall) { const pw = pastWall(w.k.room ? P.poly : P.inner, foot); return { wall: P, i: pw ? pw.i : null, by: pw ? pw.by : null }; }
+      if (c && c.wall) { const pw = pastWall(limitOf(P, w.k.room), foot); return { wall: P, i: pw ? pw.i : null, by: pw ? pw.by : null, below: !!(pw && w.k.room && P.body && P.pe && P.pe[pw.i]) }; }
       if (c) return c;
     }
     if (w.shape === 'prism' && !w.round) for (const id of w.kids) {
       const K = W.by.get(id);
       if (!K || K.virtual || K.b.att || (soft(K) && !walled(K))) continue;
-      if (!G.inside(G.ccw(wallsOf(K).map((v) => v.slice())), K.k.room ? w.poly : w.inner, 5)) return { kid: K };
+      if (!G.inside(G.ccw(wallsOf(K).map((v) => v.slice())), limitOf(w, K.k.room), 5)) return { kid: K };
     }
     return null;
   }
@@ -945,6 +950,8 @@
      longer stands on it" */
   function misfitText(bad, o) {
     if (!bad) return '';
+    // 6.14.3: a room past the walls below, on the chajja of a wall whose parapet stands on the chajja edge
+    if (bad.wall && bad.below) return o && o.short ? 'the chajja of wall ' + (bad.i + 1) : U2(bad.by) + ' on the chajja of wall ' + (bad.i + 1) + ', past the wall below';
     if (bad.wall) return bad.i != null ? (o && o.short ? 'wall ' + (bad.i + 1) : U2(bad.by) + ' past wall ' + (bad.i + 1)) : 'past the edge of ' + theName(bad.wall.label);
     if (bad.block) return o && o.short ? theName(bad.block.label) : 'in the place of ' + theName(bad.block.label);
     if (bad.kid) return o && o.short ? theName(bad.kid.label) + ' on it' : theName(bad.kid.label) + ' would no longer stand on it';
@@ -1058,6 +1065,6 @@
     const x = (w2.chCut || []).find((q) => q.i === i);
     return x && x.none ? x.by : null;
   }
-  RP.plan = { chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1,7 +1,7 @@
 # SuryaX: build notes, 6.14.1 to 6.17.0
 
 16 Dec 2026. Written on his word: "proper version notes to build and their solution so you can code it quickly and
-accurately". **Built: 6.14.1 and 6.14.2 (sections 1 and 2). Nothing else here is built.** Each version starts only on his "build the app". The reasons and the trials
+accurately". **Built: 6.14.1, 6.14.2 and 6.14.3 (sections 1, 2 and 2a). Nothing else here is built.** Each version starts only on his "build the app". The reasons and the trials
 are in the papers: `docs/fixes-plan-proposal.md` (fifth, 15 Dec), `docs/flow-pdf-proposal.md` (sixth, 16 Dec) and
 `docs/critic-proposal.md` (seventh, 16 Dec, 01:42: it changes sections 2, 4 and 6 here and adds 4a).
 A number marked (C) is Claude's and is listed in `docs/handover/open-3.md`.
@@ -38,13 +38,14 @@ parts list of a plan is `RP.solarui.partsOf(plan, res)`; a list as a page is `RP
 
 ## 2a. 6.14.3 Samples and guides
 
-**Scope** (16 Dec, 01:42: "great samples and guides list"; moved out of 6.14.2 on 14:45, open point 295). The samples
-S1 to S8 of the seventh paper as plans of `engine/examples.js`, each with a card that says its question, its answer and
-where to look (the numbers worked out by the engine when the sample is made, and tested); the guides H1 to H6 in
-`guide.js`. The list is in `docs/critic-proposal.md`, section 8.
+**Built, 17 Dec 2026** (build 137). What it holds: its row in `docs/handover/versions-2.md`, the 6.14.3 parts of
+`app-share.md` (How to use), `app-build.md` (the chajja edge), `app-solar.md` (the 4-panel table in a mix) and
+`engine-2.md`. Where it differs from the paper: open points 313 to 324 (`open-3.md`). His test list: `next.md`.
 
-**Tests.** Each sample opens, its numbers are the engine's, its card's taps lead where they say. **Done when.** Each
-sample shows something a tape and a paper sketch cannot.
+**To take along.** A sample is a plan of `engine/examples.js` (`SAMPLE`) and what it shows is `RP.examples.facts(id,
+plan, S)`, put in words in `guide.js` (`words`): a new sample adds the three and a test in `test/samples143.test.js`.
+A picture of a guide is drawn by `pen()` in `guide.js`. The samples S9 to S12 and the guides H7 to H10 come with the
+versions that bring what they show (S10 and S11 with 6.16.0, S12 with 6.15.2 and 6.17.0, H7 with 6.17.0).
 
 ## 3. 6.15.0 The architect's look, the plant real
 

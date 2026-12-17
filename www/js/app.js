@@ -259,7 +259,8 @@
     return show(p, o);
   };
   /* 6.3.2: a worked example or the sample site opens without being saved: not in the list of plans, not
-     synced, not copied to the SuryaX folder. info: { kind: 'example' | 'sample', id, title, back } where
+     synced, not copied to the SuryaX folder. info: { kind: 'example' | 'sample' | 'case' (6.14.3: a sample of How to
+     use; 'sample' is the sample site), id, title, back } where
      back is what Back returns to (the example's page in How to use). Its menu saves a copy as a plan. */
   A.openTemp = async function (p, info) {
     if (state.plan && !state.temp) await A.save(true);
@@ -596,7 +597,7 @@
     const p = state.plan, res = state.res;
     // 6.3.2: a worked example or the sample site says it is not saved
     const t = state.temp;
-    $('ttName').textContent = t ? (t.kind === 'sample' ? 'Sample site' : 'Worked example') : p.site.customer || 'New plan';
+    $('ttName').textContent = t ? (t.kind === 'sample' ? 'Sample site' : t.kind === 'case' ? 'Sample' : 'Worked example') : p.site.customer || 'New plan';
     $('ttSub').textContent = t ? (t.title ? t.title + ' · ' : '') + 'Not saved' : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels yet') + (p.site.address ? ' · ' + p.site.address : '') : '';
     $('ttSub').classList.toggle('temp', !!t);
     $('btnUndo').disabled = !state.undo.length;
@@ -685,7 +686,7 @@
       // 6.3: the plan is left on the second Back only. The phone's Back gesture is a swipe in from the edge
       // of the screen, easily made by mistake while the view is moved with a finger.
       const now = Date.now();
-      if (now - (state.backAt || 0) > 2500) { state.backAt = now; toast(state.temp ? 'Press Back again to close the ' + (state.temp.kind === 'sample' ? 'sample site.' : 'example.') : 'Press Back again to close the plan.'); return true; }
+      if (now - (state.backAt || 0) > 2500) { state.backAt = now; toast(state.temp ? 'Press Back again to close the ' + (state.temp.kind === 'sample' ? 'sample site.' : state.temp.kind === 'case' ? 'sample.' : 'example.') : 'Press Back again to close the plan.'); return true; }
       state.backAt = 0;
       A.leave();
       return true;

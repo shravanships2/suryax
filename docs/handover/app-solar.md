@@ -145,6 +145,10 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   from the side the panels face, turned about 35° to the side that shows more of the house front, about
   45° down (the document's pictures about 50°). A building, tree or tower in the line of sight moves it to
   the next angle, then higher. The roof with a storey of wall and the panels fill the screen (`CAM.frame`).
+- **The 4-panel table as a table of its own** (6.14.3, open point 315): where no mix without it carries the panels, the
+  4-panel table is one more table of its own (never joined), tried after every other mix: 8 panels on the tight roof are
+  a 6-panel table and a 4-panel table (2 panels on it), as Maximum already found. Sets lists such a mix at its end. No
+  system that fitted before is laid out otherwise.
 - **Tables named by panels** (6.14; Bharat, 11 Dec: "Instead of ... 3k.w table we should name it like Panel numbers like
   6 Panel table or 8 or 10 or 12 panels"): `K.setName(key)` from the key's rows × columns: **6-panel table (2 × 3)**,
   **8-panel table (2 × 4)**, **10-panel table (2 × 5)**, the 4-panel table (2 × 2) on trial; sets joined: **12-panel table

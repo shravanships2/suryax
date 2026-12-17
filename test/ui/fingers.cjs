@@ -397,7 +397,8 @@ async function more(T) {
   await p.locator('.sheet button', { hasText: 'How to use' }).click(); await wait(500);
   // 6.6: under On site, Measuring around the house; then the five examples
   // 6.9: nine worked examples, in three levels
-  ok('the guide lists nine worked examples in three levels and Measuring around the house', (await p.locator('.sheet .kv:not([data-guide])').count()) === 9 && (await p.locator('.sheet .gd-level').count()) === 3 && (await p.locator('.sheet .kv[data-guide="measure"]').count()) === 1);
+  // 6.14.3: with the guides and the samples above the examples
+  ok('the guide lists nine worked examples in three levels and Measuring around the house', (await p.locator('.sheet .kv[data-example]').count()) === 9 && (await p.locator('.sheet .gd-level').count()) === 3 && (await p.locator('.sheet .kv[data-guide="measure"]').count()) === 1 && (await p.locator('.sheet .kv[data-sample]').count()) === 8);
   await p.locator('.sheet .kv', { hasText: '6 kW: a 12-panel table' }).click(); await wait(800);
   const fig = await p.evaluate(() => { const i = document.querySelector('.gd-fig'); return i ? [i.naturalWidth, i.naturalHeight, i.complete] : null; });
   ok('an example shows the sketch from the site and its steps', fig && fig[0] === 760 && fig[1] > 400 && (await p.locator('.gd-steps li').count()) >= 5, fig);
@@ -2536,6 +2537,126 @@ async function build6141(T) {
 }
 
 /* 6.14.2: cards, structures, settings (docs/build-notes.md, section 2) */
+/* 6.14.3: the samples and the guides of How to use; a building stands over the walls below on a chajja edge */
+async function build6143(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
+  const top = () => p.evaluate(() => { const all = [...document.querySelectorAll('.sheet.in')]; return all.length ? all[all.length - 1].innerText : ''; });
+  const answered = (id) => p.waitForFunction((id) => document.querySelector('.sheet.in [data-answer="' + id + '"]'), id, { timeout: 60000 }).then(() => wait(300));
+  const look = async (re) => { const ks = await p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-look] .k')].map((x) => x.firstChild.textContent)); const i = ks.findIndex((k) => re.test(k)); if (i < 0) return false; await p.locator('.sheet.in [data-look="' + i + '"]').click(); await wait(900); return true; };
+  const shut = async () => { await p.evaluate(() => { while (RP.ui.back()) {} }); await wait(300); };
+  await T.open('demo=1&tab=build'); await calm();
+  // How to use: guides, samples, worked examples
+  await p.evaluate(() => RP.guide.open()); await wait(600);
+  const how = await p.evaluate(() => ({ g: [...document.querySelectorAll('.sheet.in [data-guide]')].map((x) => x.dataset.guide), s: [...document.querySelectorAll('.sheet.in [data-sample]')].map((x) => x.dataset.sample), e: document.querySelectorAll('.sheet.in [data-example]').length, heads: [...document.querySelectorAll('.sheet.in .lbl')].map((x) => x.textContent) }));
+  ok('How to use: six guides and Measuring around the house, eight samples, nine worked examples', how.g.join() === 'first,order,heights,facing,shade,nofit,measure' && how.s.join() === 's1,s2,s3,s4,s5,s6,s7,s8' && how.e === 9 && how.heads.includes('Guides') && how.heads.includes('Samples: questions the app answers'), how);
+  // each guide: one screen with its picture
+  for (const g of ['first', 'order', 'heights', 'facing', 'shade', 'nofit']) {
+    await shut(); await p.evaluate(() => RP.guide.open()); await wait(500);
+    await p.locator('.sheet.in [data-guide="' + g + '"]').click(); await wait(g === 'shade' ? 400 : 700);
+    if (g === 'shade') await p.waitForFunction(() => document.querySelector('.sheet.in .gd-chart canvas'), null, { timeout: 30000 });
+    const r = await p.evaluate(() => { const f = document.querySelector('.sheet.in [data-fig]'), img = f && f.tagName === 'IMG' ? f : f && f.querySelector('canvas'); return { fig: !!img, w: img ? img.naturalWidth || img.width : 0, steps: document.querySelectorAll('.sheet.in .gd-steps li').length, title: document.querySelector('.sheet.in h2').textContent }; });
+    ok('guide ' + g + ': its picture and its steps (' + r.title + ')', r.fig && r.w >= 700 && r.steps >= 4, r);
+  }
+  await shut();
+  // S1 from How to use: a sample opens unsaved, with its card worked out on it
+  await p.evaluate(() => RP.guide.open()); await wait(500);
+  await p.locator('.sheet.in [data-sample="s1"]').click();
+  await answered('s1');
+  const s1 = await p.evaluate(() => ({ name: document.getElementById('ttName').textContent, sub: document.getElementById('ttSub').textContent, ans: document.querySelector('.sheet.in [data-answer]').innerText, temp: RP.app.state.temp && RP.app.state.temp.kind, id: RP.app.state.plan.id }));
+  ok('S1 opens as a sample, not saved', s1.name === 'Sample' && /^S1 · Clear in December, shaded in March · Not saved$/.test(s1.sub) && s1.temp === 'case' && s1.id === 'sample-s1', s1);
+  ok('S1: no shade on 21 December, the tower shades in spring and autumn mornings', /21 December, 9 am to 3 pm: no shade on the panels\./.test(s1.ans) && /The year: the mobile tower, [\d.]+ m from our house at 120° ESE, shades up to 6 panels between 9:20 am and 10:40 am, early March to mid April and late August to early October: 92 days/.test(s1.ans), s1.ans);
+  ok('the worst morning, from its card: the Sun tab at that day and hour', await look(/^The worst morning/), 'no row');
+  const sun1 = await p.evaluate(() => ({ tab: RP.app.state.tab, day: RP.app.state.plan.view.day, time: RP.app.state.plan.view.time }));
+  ok('the Sun tab on 22 March at 9:50 am', sun1.tab === 'sun' && sun1.day === '3-22' && Math.abs(sun1.time - 9.833) < 0.1, sun1);
+  // its menu brings the card back
+  await p.evaluate(() => RP.share.planMenu()); await wait(500);
+  const menu = await top();
+  ok('the sample\'s menu: Save as a new plan, The question and the answer, All samples', /Save as a new plan/.test(menu) && /The question and the answer/.test(menu) && /All samples/.test(menu), menu.slice(0, 300));
+  await p.locator('.sheet.in [data-m="card"]').click(); await answered('s1');
+  ok('the card again from the menu', await p.evaluate(() => !!document.querySelector('.sheet.in [data-answer="s1"]')));
+  await shut();
+  // Back twice leaves the sample for How to use, at its samples
+  await p.evaluate(() => RoofApp.back()); await wait(250); await p.evaluate(() => RoofApp.back()); await wait(1500);
+  const bk = await p.evaluate(() => ({ screen: RP.app.state.screen, temp: !!RP.app.state.temp, how: !!document.querySelector('.sheet.in [data-sample]'), plan: RP.app.state.plan && RP.app.state.plan.site.customer }));
+  ok('Back from a sample: the plan that was open, with How to use over it', bk.screen === 'edit' && !bk.temp && bk.how && bk.plan === 'Divesh Gupta', bk);
+  await shut();
+  // S2: move the table a metre: the Solar numbers change with it, Undo puts it back
+  await p.evaluate(() => RP.guide.sample('s2')); await answered('s2');
+  const s2 = await p.evaluate(() => document.querySelector('.sheet.in [data-answer]').innerText);
+  ok('S2: here and one metre west, the units of each', /Here: Table 1 stands beside Neighbour 1, 3,200 mm taller than our roof\. Solar access 92%, 4,195 units a year\*\./.test(s2) && /One metre west: Solar access 96%, 4,366 units a year\*: 170 units\* more every year/.test(s2), s2);
+  const cx0 = await p.evaluate(() => RP.app.state.plan.tables.find((t) => t.ours !== false).cx);
+  await look(/^Move the table 1 m west/); await calm();
+  const cx1 = await p.evaluate(() => ({ cx: RP.app.state.plan.tables.find((t) => t.ours !== false).cx, units: Math.round(RP.app.state.res.units), sel: RP.app.state.sel && RP.app.state.sel.kind }));
+  ok('Move the table 1 m west: 1,000 mm, picked, the units as the card says', cx1.cx === cx0 - 1000 && cx1.sel === 'table' && cx1.units === 4366, { cx0, cx1 });
+  await p.evaluate(() => RP.app.undo()); await calm();
+  ok('Undo puts it back', (await p.evaluate(() => RP.app.state.plan.tables.find((t) => t.ours !== false).cx)) === cx0);
+  // S3: raise the columns as the card says
+  await p.evaluate(() => RP.guide.sample('s3')); await answered('s3');
+  const s3 = await p.evaluate(() => document.querySelector('.sheet.in [data-answer]').innerText);
+  ok('S3: raise it 900, or move it back 1,000', /Raise it: columns 900 longer \(2,700 and 3,300\): no shade on 21 December/.test(s3) && /Or move it: 1,000 further back/.test(s3), s3);
+  await look(/^Raise the columns by 900/); await calm();
+  const s3r = await p.evaluate(() => { const g = RP.app.state.res.ours[0]; return { extra: g.t.extra, cols: [g.kg.colF, g.kg.colB], dec: RP.app.state.res.shade.decPanels }; });
+  ok('raised: columns 2,700 and 3,300, no panel in shade on 21 December', s3r.extra === 900 && s3r.cols.join() === '2700,3300' && s3r.dec === 0, s3r);
+  // S4: laid out by the app when it opens, 8 panels on two tables; Fit check from the card
+  await p.evaluate(() => RP.guide.sample('s4')); await answered('s4');
+  const s4 = await p.evaluate(() => ({ ans: document.querySelector('.sheet.in [data-answer]').innerText, tables: RP.app.state.res.ours.map((g) => g.size + ':' + g.count) }));
+  ok('S4: the 8-panel table does not fit; the app lays 8 panels on a 6-panel and a 4-panel table', /The 8-panel table does not: civil blocks need 4,890 across, roof has 4,380\./.test(s4.ans) && /8 panels, the app's answer: 2 tables: Table 1, a 6-panel table with 6 panels; Table 2, a 4-panel table with 2 panels\./.test(s4.ans) && s4.tables.join() === '2x3:6,2x2:2', s4);
+  await look(/^Solar, Fit check/);
+  ok('Fit check from the card', /Fit check/.test(await top()));
+  await shut();
+  // S5 and S6
+  await p.evaluate(() => RP.guide.sample('s5')); await answered('s5');
+  const s5 = await p.evaluate(() => document.querySelector('.sheet.in [data-answer]').innerText);
+  ok('S5: over the mumty, +750, or turned to face east, 249 fewer units', /Columns 750 longer \(2,550 and 3,150\) carry it over/.test(s5) && /Or turned to face east, in front of the mumty, at the kit's height: 4,234 units a year\*, 249 fewer every year\./.test(s5), s5);
+  await shut();
+  await p.evaluate(() => RP.guide.sample('s6')); await answered('s6');
+  const s6 = await p.evaluate(() => document.querySelector('.sheet.in [data-answer]').innerText);
+  ok('S6: one 10-panel table along the walls, two 6-panel tables facing exact south', /Along the walls: one 10-panel table with 9 panels, facing 210° SSW: 6,769 units a year\*, about 151 kg of steel\./.test(s6) && /Exact south: two 6-panel tables, with 6 and 3 panels: 6,780 units a year\*, about 192 kg of steel: 10 units\* more a year\./.test(s6), s6);
+  await look(/^Solar, Facing: Exact south/); await calm();
+  const s6b = await p.evaluate(() => ({ facing: RP.app.state.plan.solar.facing, tables: RP.app.state.res.ours.map((g) => g.size + ':' + g.count), units: Math.round(RP.app.state.res.units) }));
+  ok('Exact south from the card: laid out again as the card says', s6b.facing === 'south' && s6b.tables.join() === '2x3:6,2x3:3' && s6b.units === 6780, s6b);
+  // S7 and S8
+  await p.evaluate(() => RP.guide.sample('s7')); await answered('s7');
+  const s7 = await p.evaluate(() => document.querySelector('.sheet.in [data-answer]').innerText);
+  ok('S7: the new table clear of the old plant, and its shade on the old panels said', /3 kW more: the app placed Table 1, a 6-panel table, 415 mm clear of the old panels/.test(s7) && /Its shade on the old panels: 2 of 4 in shade on 21 December, between 1:40 pm and 3 pm; about 5\.8% of their sun over the year/.test(s7), s7);
+  await look(/^Solar: Existing 1/);
+  ok('Existing 1 from the card: the old panels picked', await p.evaluate(() => { const s = RP.app.state.sel; return !!s && s.kind === 'table' && RP.app.state.res.tables.find((g) => g.id === s.id).ours === false; }));
+  await p.evaluate(() => RP.guide.sample('s8')); await answered('s8');
+  const s8 = await p.evaluate(() => document.querySelector('.sheet.in [data-answer]').innerText);
+  ok('S8: 18 panels on two roofs and the parts list', /18 panels, 10\.44 kWp on two roofs, one system/.test(s8) && /Parts list: 48 steel parts, about 336 kg, 14 base plates, 56 anchors, 210 bolts, 14 civil blocks \(0\.1225 m³ of concrete\)\./.test(s8), s8);
+  await look(/^Solar, Parts list/);
+  ok('the parts list from the card', /^Table 1, 12-panel table/.test(await p.evaluate(() => (document.querySelector('.sheet.in [data-sum="plan"]') || {}).textContent || '')));
+  await shut();
+  // 6.14.3 (open point 313): on a chajja edge a mumty stands over the walls below; Stands on is refused while it would not
+  await T.open('demo=1&tab=build'); await calm();
+  await p.evaluate(() => { RP.app.change((pp) => { const H = pp.blocks.find((b) => b.kind === 'house'), m = pp.blocks.find((b) => b.kind === 'mumty' && b.on === H.id); pp.blocks = pp.blocks.filter((b) => b.on !== m.id); m.pts = [[1000, 200], [4000, 200], [4000, 3100], [1000, 3100]]; H.ch = { out: 600, t: 100 }; pp.tables = []; }); });
+  await calm();
+  const hid = await p.evaluate(() => RP.app.state.res.W.house.id);
+  await p.evaluate((id) => { RP.app.select({ kind: 'block', id }); }, hid); await wait(600);
+  await p.locator('#tray [data-row="edge"]').first().click(); await wait(700);
+  await p.locator('.sheet.in [data-stands="0"] [data-edge="onedge"]').click(); await wait(600);
+  const ref = await p.evaluate(() => ({ line: (document.querySelector('.sheet.in [data-standsrefuse="0"]') || {}).textContent || '', pe: (RP.app.state.plan.blocks.find((b) => b.kind === 'house').ch || {}).pe || null }));
+  ok('Stands on, The chajja edge: refused while the mumty would stand on the chajja', /^The mumty would stand 400 mm on the chajja of wall 1, past the wall below: a building stands over the walls\. Move it first\.$/.test(ref.line) && !ref.pe, ref);
+  await shut();
+  // the mumty moved back over the walls below: then the chajja edge is taken
+  await p.evaluate(() => { RP.app.change((pp) => { const m = pp.blocks.find((b) => b.kind === 'mumty'); m.pts = m.pts.map((q) => [q[0], q[1] + 500]); }); }); await calm();
+  await p.evaluate((id) => { RP.app.select({ kind: 'block', id }); }, hid); await wait(600);
+  await p.locator('#tray [data-row="edge"]').first().click(); await wait(700);
+  await p.locator('.sheet.in [data-stands="0"] [data-edge="onedge"]').click(); await wait(900);
+  const pe = await p.evaluate(() => (RP.app.state.plan.blocks.find((b) => b.kind === 'house').ch || {}).pe || null);
+  ok('with the mumty over the walls below, the parapet goes onto the chajja edge', Array.isArray(pe) && pe[0] === true, pe);
+  await shut();
+  // a mumty slid toward the front stops at the walls below; past them in a plan made before: red with Move inside
+  await p.evaluate(() => { RP.app.change((pp) => { const m = pp.blocks.find((b) => b.kind === 'mumty'); m.pts = m.pts.map((q) => [q[0], q[1] - 500]); }); }); await calm();
+  const mid = await p.evaluate(() => RP.app.state.plan.blocks.find((b) => b.kind === 'mumty').id);
+  await p.evaluate((id) => RP.app.select({ kind: 'block', id }), mid); await wait(700);
+  const red = await p.evaluate(() => ({ head: (document.querySelector('#tray .selhead .m span') || {}).textContent || '', inside: !!document.querySelector('#tray [data-fix="inside"]'), check: RP.report.issues(RP.app.state.plan, RP.app.S, RP.app.state.res).filter((x) => x.ref && x.ref.past).map((x) => x.text) }));
+  ok('a mumty on the chajja: red in its card with Move inside, and in the checks', /^400 mm on the chajja of wall 1 of the house, past the wall below$/.test(red.head) && red.inside && red.check.some((x) => /^The mumty stands 400 mm on the chajja of wall 1 of the house, past the wall below it\. Move it inside\.$/.test(x)), red);
+  await p.locator('#tray [data-fix="inside"] button').click(); await calm();
+  ok('Move inside: over the walls below', await p.evaluate(() => { const W = RP.app.state.res.W, m = W.list.find((w) => w.kind === 'mumty'); return !RP.plan.misfit(W, m); }));
+}
+
 async function build6142(T) {
   const { p, wait } = T;
   const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
@@ -2691,7 +2812,7 @@ async function build6142(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

@@ -151,6 +151,40 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
   (5.4: with the 580 W panel, 11 panels on 12 places, the empty place in the middle of the front row; the
   steps say that 600 W and up goes on one 5 kW set).
 
+- **6.14.3: How to use in four parts** (his messages of 16 Dec, 01:42: "good examples and the good guides and samples plans
+  like really that pushes the apps limits"; 17 Dec, 17:10: "then work on the next one"; the seventh paper, section 8):
+  the five steps and Moving round the 3D view as before; **Guides** (`data-sec="guides"`); **Samples: questions the app
+  answers** (`data-sec="samples"`); the worked examples. `GD.open(at)` opens it at a part (Back from a sample opens it
+  at the samples).
+  - **Guides** (`GUIDES`, `GD.guide(id)`, rows `data-guide`), each one screen: its picture (`data-fig`), its parts as
+    numbered lists, How to use. **Your first plan in ten minutes** (`first`: the sample site's paper sketch; First, on
+    the roof; Then, in the app; Open the sample site), **Measure once: the order of the tape** (`order`: a roof from
+    above, the order 1 to 5 drawn and keyed: walls inside the parapet from the front left corner, the roof edge, each
+    thing's size then From wall twice, heights, around; then check on the Roof dimensions page), **Heights without a
+    ladder** (`heights`: our roof, the phone at the eyes, the sight line to a neighbour's top, "Its top above our roof
+    = your eyes + d × tan a"; how far each way can be off as the app counts it; with the phone; why it matters),
+    **The facing: why five degrees matter** (`facing`: the house turned, Facing 200° SSW, where to stand, steel kept
+    away, the sky from above with the sun of 21 December at Agra and 5° drawn; why, with the phone's compass, check it
+    from above), **Reading the shade result** (`shade`: the annual chart of S1 worked out when it opens, "Drawing the
+    chart of a sample…" meanwhile; three results; what to tell the customer), **When it does not fit** (`nofit`: the
+    tight roof to scale, one 8-panel table against a 6-panel and a 4-panel table, by their civil blocks; the ways out
+    in order: Fit check, another place, two tables, longer columns, another roof, a smaller size; never hidden), and
+    **Measuring around the house** (`measure`, as since 6.6). The pictures are drawn by `pen()` in `guide.js`.
+  - **Samples** (`SAMPLES` of `engine/examples.js`, rows `data-sample`): **S1 Clear in December, shaded in March**
+    ("The shortest day is clear. Is the year?"), **S2 One metre** ("Does it matter where on the roof?"), **S3 Raise it or
+    move it** ("The mumty shades the front row. What now?"), **S4 Six or eight panels** ("Will 8 fit?"), **S5 Over the
+    mumty** ("There is no free roof."), **S6 Along the walls or exact south** ("My house does not face south."), **S7
+    Beside an old plant** ("I have 2 kW. Add 3."), **S8 10 kW on two roofs** ("How large can it be?"). A tap opens the
+    sample unsaved (`GD.sample`, `A.openTemp` with kind `case`, id `sample-<id>`; the top bar "Sample" and "S1 · Clear in
+    December, shaded in March · Not saved"), then its card (`GD.card`): the question, **The answer** (`data-answer`),
+    worked out by the engine on the plan as it is (`RP.examples.facts`, after the app has laid out the panels; "Working
+    it out on this plan…" meanwhile), **Where to look** (`data-look` rows: the Sun tab at a day and hour, the annual
+    analysis, Move the table 1 m west, Raise the columns by 900, Move it back by 1,000, Solar Fit check, Facing Exact
+    south or Along walls, Existing 1, Parts list; each a change Undo takes back), the estimate note when units are said.
+    Its menu (the three dots): Save as a new plan, **The question and the answer** (the card again, worked out again),
+    **All samples**, Try the outputs. Back twice leaves it for the plan that was open, How to use over it at the
+    samples. What each card says on the plans as built: the version row of 6.14.3 and `next.md`.
+
 ### App settings (5.4: in parts; 5.5: on Home only, seven parts; 6.9: eight; 6.13.0: ten in four groups; 6.14.2: five groups)
 
 **Now (6.14.2, the fifth paper's 3.9):** five groups. **What we fit**: Structure types, Panel models, Inverters. **A new

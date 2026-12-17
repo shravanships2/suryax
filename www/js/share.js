@@ -334,8 +334,8 @@
   };
   /* a worked example or the sample site (not saved): keep it as a plan, or go back to its steps */
   function tempMenu() {
-    const t = A.state.temp, ex = t.kind === 'example';
-    sheet({ title: ex ? 'Worked example' : 'Sample site', sub: (t.title ? t.title + '. ' : '') + 'Changes to it are not kept.', content: (api) => {
+    const t = A.state.temp, ex = t.kind === 'example', cs = t.kind === 'case';
+    sheet({ title: ex ? 'Worked example' : cs ? 'Sample' : 'Sample site', sub: (t.title ? t.title + '. ' : '') + 'Changes to it are not kept.', content: (api) => {
       const go = (fn) => () => { api.close(); fn(); };
       return [
         h('div', { class: 'msave' }, h('button', { class: 'bt f bl', data: { m: 'save' }, onclick: go(() => A.saveTemp()) }, ic('plus', 18), 'Save as a new plan'),
@@ -344,6 +344,11 @@
         ex ? h('div', { class: 'g ii' },
           mrow('list', 'The sketch and the steps', 'Back to this example in How to use', null, go(() => RP.guide.example(t.id))),
           mrow('info', 'All worked examples', null, null, go(() => RP.guide.open()))) : null,
+        // 6.14.3: a sample of How to use: its question and answer again
+        cs ? h('div', { class: 'lbl', text: 'This sample' }) : null,
+        cs ? h('div', { class: 'g ii' },
+          mrow('info', 'The question and the answer', 'Worked out again on the plan as it is now', null, go(() => RP.guide.card(t.id)), { key: 'card' }),
+          mrow('list', 'All samples', null, null, go(() => RP.guide.open('samples')))) : null,
         h('div', { class: 'lbl', text: 'Try the outputs' }),
         quick([['file', 'Design PDF', go(() => RP.doc.open())], RP.video.can() ? ['video', 'Video', go(() => RP.video.open())] : null, ['image', 'Picture', go(H.picture)], ['wa', 'Message', go(H.message)]]),
         h('div', { class: 'gap' }),

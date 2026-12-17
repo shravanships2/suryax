@@ -12,7 +12,7 @@
 
   function base(S, o) {
     const p = PL.newPlan(S, Object.assign({ floors: 2, faces: 180, measured: true }, o));
-    p.site.customer = 'Example: ' + o.name;
+    p.site.customer = (o.sample ? 'Sample ' + o.sample + ': ' : 'Example: ') + o.name;
     p.site.address = 'Agra';
     const H = p.blocks[0];
     const add = (kind, at, q) => { const b = PL.makeBlock(p, kind, at, q); p.blocks.push(b); return b; };
@@ -151,17 +151,235 @@
     },
   };
 
+  /* ---------- 6.14.3: the samples (the seventh paper, section 8) ---------- */
+  /* Bharat, 16 Dec 01:42: "good examples and the good guides and samples plans like really that pushes the apps limits
+     showing that what we can do with this". Each sample answers a question a tape and a guess cannot. Its plan is
+     built here; what it shows is worked out by the engine when it opens (facts), never written down: How to use puts
+     it in words (guide.js). Shade samples have no lightning arrester, so the line of its shadow does not cover what
+     they show. */
+  const SAMPLES = [
+    { id: 's1', n: 'S1', title: 'Clear in December, shaded in March', q: 'The shortest day is clear. Is the year?' },
+    { id: 's2', n: 'S2', title: 'One metre', q: 'Does it matter where on the roof?' },
+    { id: 's3', n: 'S3', title: 'Raise it or move it', q: 'The mumty shades the front row. What now?' },
+    { id: 's4', n: 'S4', title: 'Six or eight panels', q: 'Will 8 fit?' },
+    { id: 's5', n: 'S5', title: 'Over the mumty', q: 'There is no free roof.' },
+    { id: 's6', n: 'S6', title: 'Along the walls or exact south', q: 'My house does not face south.' },
+    { id: 's7', n: 'S7', title: 'Beside an old plant', q: 'I have 2 kW. Add 3.' },
+    { id: 's8', n: 'S8', title: '10 kW on two roofs', q: 'How large can it be?' },
+  ];
+  // a G+1 house of 9,000 × 12,000 inside its parapet, the mumty and its tank at the back
+  const home = (S, n, name, o) => {
+    const r = base(S, Object.assign({ sample: n, name, l: 9000, w: 12000 }, o || {}));
+    r.H.par = { h: 900, t: 150 };
+    const w = (o && o.w) || 12000, m = r.box('mumty', 0, 3000, w - 2700, w, 2400);
+    r.add('tank', [1500, w - 1350], { on: m.id });
+    usePanel(r.p, S, 'waaree-144', 580);
+    return r;
+  };
+  const SAMPLE = {
+    // a mobile tower to the east-south-east: in December the morning sun stands further south and misses it
+    s1(S) {
+      const { p, H, add } = home(S, 'S1', 'clear in December');
+      p.solar.target = { kw: 3 };
+      table(p, H.id, [5200, 5200], '2x3', []);
+      const W = PL.world(p, S), u = PL.vecOf(W, 120), c = W.house.c;
+      const T = add('tower', [Math.round(c[0] + u[0] * 18000), Math.round(c[1] + u[1] * 18000)], { h: 30000 });
+      T.how = 'typed';
+      p.la = [];
+      return p;
+    },
+    // a neighbour one floor taller against wall 2, the east; the table close to it
+    s2(S) {
+      const { p, H, add } = home(S, 'S2', 'one metre');
+      const n = add('neighbour', [13650, 6000], { l: 9000, w: 12300, floors: 3 });
+      n.pts = [[9150, -150], [18150, -150], [18150, 12150], [9150, 12150]]; n.par = { h: 900, t: 150 }; n.how = 'floors';
+      p.solar.target = { kw: 3 };
+      table(p, H.id, [6900, 5500], '2x3', []);
+      p.la = [];
+      return p;
+    },
+    // the mumty in front, against wall 1, with its tank: between the winter sun and the table
+    s3(S) {
+      const { p, H, box, add } = base(S, { sample: 'S3', name: 'raise it or move it', l: 9000, w: 10000 });
+      H.par = { h: 900, t: 150 };
+      const m = box('mumty', 3000, 6000, 0, 2700, 2400);
+      add('tank', [4500, 1350], { on: m.id });
+      usePanel(p, S, 'waaree-144', 580);
+      p.solar.target = { kw: 3 };
+      table(p, H.id, [4500, 5200], '2x3', []);
+      p.la = [];
+      return p;
+    },
+    // the tight roof of the worked examples, asked for 8 panels: the app lays it out when it opens
+    s4(S) {
+      const p = B.tight(S);
+      p.site.customer = 'Sample S4: will 8 fit';
+      p.solar.target = { panels: 8 };
+      return p;
+    },
+    // over the mumty: the worked example's plan
+    s5(S) {
+      const p = B.over(S);
+      p.site.customer = 'Sample S5: no free roof';
+      return p;
+    },
+    // a narrow house turned 30 degrees: its front faces 210 (south-south-west); 5 kW laid out along the walls
+    s6(S) {
+      const { p } = home(S, 'S6', 'a house that does not face south', { l: 7000, faces: 210 });
+      p.solar.target = { kw: 5 };
+      p.solar.facing = 'walls';
+      p.la = [];
+      return p;
+    },
+    // an old plant of 4 panels on the east half, on a low structure; 3 kW more laid out by the app
+    s7(S) {
+      const { p, H } = home(S, 'S7', 'beside an old plant');
+      p.tables.push({ id: PL.newId(p, 't'), ours: false, on: H.id, cx: 6500, cy: 7000, az: 0, rows: 2, cols: 2, portrait: true, skip: [], front: 600, back: 1400, kind: 'raised' });
+      p.solar.target = { kw: 3 };
+      p.la = [];
+      return p;
+    },
+    // the worked example of 10 kW on two roofs
+    s8(S) {
+      const p = B.big(S);
+      p.site.customer = 'Sample S8: two roofs';
+      return p;
+    },
+  };
+
+  /* ---------- what each sample shows, worked out by the engine ---------- */
+  const R = () => RP.report, SH = () => RP.shade, SO = () => RP.solar, LY = () => RP.layout, G = () => RP.geo;
+  // the plan worked out with its shade: res with units, the panels' shade on 21 December and their Solar access
+  const run = (p, S) => { const res = R().evaluate(p, S); R().shadeOf(p, S, res); return res; };
+  const access = (res) => (res.shade ? 1 - res.shade.loss : 1);
+  // the hours of 21 December, 9 to 3, when panels of our tables are in shade: [first, last] or null
+  const decSpan = (res) => { const hs = []; for (const list of res.shade.panels.values()) for (const x of list) hs.push(...x.decAt); return hs.length ? [Math.min(...hs), Math.max(...hs)] : null; };
+  const decCount = (res) => res.shade.decPanels;
+  const moved = (p, id, dx, dy) => { const q = PL.clone(p), t = q.tables.find((x) => x.id === id); t.cx = Math.round(t.cx + dx); t.cy = Math.round(t.cy + dy); return q; };
+  const ourFirst = (p) => p.tables.find((t) => t.ours !== false);
+  // laid out again by the app, from no tables of ours
+  async function laid(p, S, o) {
+    // the plan as the app laid it out when it opened (the same settings): nothing to do again
+    const same = !o || Object.keys(o).every((k) => JSON.stringify(p.solar[k]) === JSON.stringify(o[k]));
+    if (same && p.solar.mode === 'auto' && p.tables.some((t) => t.ours !== false)) { const r = R().evaluate(p, S); return { p, r: { placed: r.count, want: r.want } }; }
+    const q = PL.clone(p);
+    q.tables = q.tables.filter((t) => t.ours === false);
+    q.solar.mode = 'auto';
+    Object.assign(q.solar, o || {});
+    const r = await LY().place(q, S);
+    return { p: q, r };
+  }
+  const tablesOf = (res) => res.ours.map((g) => ({ name: g.name, set: RP.kit.setName(g.size || ''), count: g.count, on: g.surf ? g.surf.label : '' }));
+  // the shade our tables cast on existing panels: those panels as the ones that receive, ours as things that cast
+  function onTheirs(p, S, res) {
+    const flip = res.tables.map((g) => Object.assign(Object.create(Object.getPrototypeOf(g)), g, { ours: !g.ours }));
+    const alone = res.tables.filter((g) => !g.ours).map((g) => Object.assign(Object.create(Object.getPrototypeOf(g)), g, { ours: true }));
+    const w = SH().panelsShade(res.W, flip, p, S), a = SH().panelsShade(res.W, alone, p, S);
+    const hs = []; for (const list of w.panels.values()) for (const x of list) hs.push(...x.decAt);
+    return { n: w.n, dec: w.decPanels, span: hs.length ? [Math.min(...hs), Math.max(...hs)] : null, loss: w.loss, alone: a.loss };
+  }
+  // the shortest gap between two footprints, in mm
+  function gapOf(a, b) {
+    let d = Infinity;
+    const seg = (p, q, x) => { const vx = q[0] - p[0], vy = q[1] - p[1], l = vx * vx + vy * vy, t = l ? Math.max(0, Math.min(1, ((x[0] - p[0]) * vx + (x[1] - p[1]) * vy) / l)) : 0; return Math.hypot(p[0] + vx * t - x[0], p[1] + vy * t - x[1]); };
+    for (const [P, Q] of [[a, b], [b, a]]) for (let i = 0; i < P.length; i++) for (const x of Q) d = Math.min(d, seg(P[i], P[(i + 1) % P.length], x));
+    return Math.round(d);
+  }
+
+  /* facts(id, plan, S, o): what the sample shows, as numbers (o.year: the annual analysis of the plan as it is,
+     if the app already has it). Each is checked by the engine tests. */
+  async function facts(id, plan, S, o) {
+    o = o || {};
+    const res = run(plan, S);
+    if (id === 's1') {
+      const y = o.year || (await SH().yearShade(res.W, res.tables, S, {}));
+      const tower = res.W.list.find((w) => w.kind === 'tower');
+      const t = y && tower ? y.objects.find((x) => x.id === tower.id) : null;
+      return { dec: decCount(res), decThin: res.shade.decThin, days: y ? y.days : 0, periods: y ? y.periods : [], tower: t ? { days: t.days, periods: t.periods, from: t.from, to: t.to, panels: t.panels, minutes: t.minutes, worst: t.worst } : null, at: tower ? PL.fromHouse(res.W, tower) : null, n: res.count };
+    }
+    if (id === 's2') {
+      const t = ourFirst(plan), b = run(moved(plan, t.id, -1000, 0), S);
+      const one = (r) => ({ access: access(r), units: r.units, dec: decCount(r), fits: r.ours.every((g) => g.fit.ok) });
+      const n = res.W.list.find((w) => w.kind === 'neighbour');
+      return { a: one(res), b: one(b), gain: b.units - res.units, nb: n ? { label: n.label, floors: n.b.floors, above: Math.round(n.z1 - res.W.house.z1) } : null };
+    }
+    if (id === 's3') {
+      const t = ourFirst(plan), g = res.ours[0];
+      const base0 = SO().extraOf(plan, t);
+      let raise = null, move = null;
+      for (let add = 150; add <= 1500; add += 150) {
+        const q = PL.clone(plan); q.tables.find((x) => x.id === t.id).extra = base0 + add;
+        const r = run(q, S);
+        if (r.ours.every((x) => x.fit.ok) && !decCount(r)) { raise = { by: add, cols: [r.ours[0].kg.colF, r.ours[0].kg.colB], access: access(r), units: r.units }; break; }
+      }
+      for (let d = 250; d <= 3000; d += 250) {
+        const r = run(moved(plan, t.id, 0, d), S);
+        if (!r.ours.every((x) => x.fit.ok)) break;
+        if (!decCount(r)) { move = { by: d, access: access(r), units: r.units }; break; }
+      }
+      return { dec: decCount(res), span: decSpan(res), access: access(res), units: res.units, cols: g && g.kg ? [g.kg.colF, g.kg.colB] : null, raise, move };
+    }
+    if (id === 's4') {
+      const W = res.W, surf = W.house, others = res.tables.filter((x) => !x.ours);
+      const south = G().norm360(W.faces - 180), dirs = LY().directions(plan, surf, W);
+      const fit = (k, az) => { const r = LY().fitsHere(plan, S, W, surf, k, az, others); return { ok: r.ok, why: r.ok ? '' : r.why, playU: r.playU, playV: r.playV, out: r.out || 0 }; };
+      const east = G().norm360(dirs[0] + 90), west = G().norm360(dirs[0] - 90);
+      const facing = (az) => Math.round(G().norm360(W.faces - az));
+      const eight = await laid(plan, S, { target: { panels: 8 } }), r8 = run(eight.p, S);
+      return { south: { six: fit('2x3', south), eight: fit('2x4', south) }, east: { at: facing(east), eight: fit('2x4', east) }, west: { at: facing(west), eight: fit('2x4', west) }, laid: { placed: eight.r.placed, want: eight.r.want, tables: tablesOf(r8) } };
+    }
+    if (id === 's5') {
+      const g = res.ours[0], t = g.t, ex = SO().extraOf(plan, t);
+      const q = PL.clone(plan); q.tables.find((x) => x.id === t.id).extra = 0;
+      const r0 = R().evaluate(q, S), g0 = r0.ours[0];
+      const need = SO().raiseToFit(q, g0, r0.W, S, SO().othersOf(r0.tables, g0));
+      // a 6-panel table anywhere else on the roof at the kit's own height: facing as this one (south), and turned a
+      // quarter (it then faces east)
+      const e = PL.clone(plan); e.tables = e.tables.filter((x) => x.id !== t.id);
+      const rE = R().evaluate(e, S), W = rE.W, az = g.t.az || 0, east = G().norm360(az + 90);
+      const south = LY().fitsHere(e, S, W, W.house, '2x3', az, [], 0), side = LY().fitsHere(e, S, W, W.house, '2x3', east, [], 0);
+      let turned = null;
+      if (side.ok && !side.out) {
+        e.tables.push(SO().makeTable(e, W.house.id, side.at, east, null, null, '2x3')); e.solar.mode = 'hand';
+        const r = run(e, S), gt = r.ours[0];
+        turned = { facing: Math.round(gt.facing), units: r.units, access: access(r), cols: [gt.kg.colF, gt.kg.colB], fits: gt.fit.ok };
+      }
+      return { extra: ex, need, cols: [g.kg.colF, g.kg.colB], std: [g0.kg.colF, g0.kg.colB], why0: g0.fit.ok ? '' : g0.fit.why, fits: g.fit.ok, units: res.units, access: access(res), facing: Math.round(g.facing),
+        south: { ok: south.ok && !south.out, out: south.out || 0, why: south.ok ? '' : south.why }, turned };
+    }
+    if (id === 's6') {
+      const out = {};
+      for (const f of ['walls', 'south']) {
+        const l = await laid(plan, S, { facing: f }), r = run(l.p, S);
+        const m = SO().partsOf(l.p, r);
+        out[f] = { placed: l.r.placed, want: l.r.want, kwp: r.kwp, units: r.units, access: access(r), tables: tablesOf(r), facing: r.ours.length ? Math.round(r.ours[0].facing) : null, kg: m ? m.kg : 0, steel: m ? m.steel : 0 };
+      }
+      out.faces = Math.round(res.W.faces);
+      return out;
+    }
+    if (id === 's7') {
+      const l = await laid(plan, S), r = run(l.p, S), old = r.tables.find((x) => !x.ours), neu = r.ours[0];
+      const sh = onTheirs(l.p, S, r);
+      return { old: old ? { n: old.count, front: old.t.front, back: old.t.back } : null, neu: neu ? { name: neu.name, set: RP.kit.setName(neu.size || ''), count: neu.count, access: access(r), glass: [Math.round(neu.kg.lowEdge), Math.round(neu.kg.topEdge)] } : null, gap: old && neu ? gapOf(old.foot, neu.foot) : null, onOld: sh, units: r.units };
+    }
+    if (id === 's8') {
+      const m = SO().partsOf(plan, res);
+      return { count: res.count, want: res.want, kwp: res.kwp, units: res.units, tables: tablesOf(res), parts: m ? { steel: m.steel, kg: m.kg, plates: m.plates, anchors: m.anchors, bolts: m.bolts, blocks: m.blocks, concrete: m.concrete } : null };
+    }
+    return null;
+  }
+
   /* the levels, in the order of How to use */
   const LEVELS = [['easy', 'Easy', ['simple', 'sixone', 'joined']], ['medium', 'Medium', ['shape', 'tight', 'over']], ['tough', 'Tough and big', ['around', 'big', 'wiring']]];
   const levelOf = (id) => { const L = LEVELS.find((x) => x[2].includes(id)); return L ? L[0] : null; };
   function build(id, S) {
-    const f = B[id];
+    const f = B[id] || SAMPLE[id];
     if (!f) return null;
     const p = f(S);
-    p.id = 'example-' + id;
+    p.id = (SAMPLE[id] ? 'sample-' : 'example-') + id;
     return p;
   }
 
-  RP.examples = { LEVELS, ids: () => LEVELS.flatMap((L) => L[2]), levelOf, build };
+  RP.examples = { LEVELS, ids: () => LEVELS.flatMap((L) => L[2]), levelOf, build, SAMPLES, facts };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.examples;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

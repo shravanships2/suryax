@@ -80,6 +80,10 @@
     if (sh === 'details') RP.doc.details();
     if (sh === 'guide') RP.guide.open();
     if (sh && sh.indexOf('guide-') === 0) RP.guide.example(sh.slice(6));
+    // 6.14.3: How to use at its samples (sheet=samples), a sample with its card (sample-s1), a guide (howto-order)
+    if (sh === 'samples') RP.guide.open('samples');
+    if (sh && sh.indexOf('sample-') === 0) await RP.guide.sample(sh.slice(7));
+    if (sh && sh.indexOf('howto-') === 0) RP.guide.guide(sh.slice(6));
     if (sh === 'kit' || sh === 'structures') RP.structui.list();
     // 6.13.0: a structure type's page (sheet=type, the default; type-<id>), a part of it (part-<part>)
     if (sh === 'type' || (sh && sh.indexOf('type-') === 0)) RP.structui.type(sh === 'type' ? RP.types.defaultType(A.S).id : sh.slice(5));

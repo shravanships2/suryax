@@ -288,7 +288,7 @@
     if (bad && (bad.wall || bad.block)) {
       const sp = head.querySelector('.m span');
       sp.classList.add('red');
-      sp.textContent = bad.wall ? (bad.i != null ? U.mm(bad.by) + ' mm past wall ' + (bad.i + 1) + ' of ' + PL.theName(bad.wall.label) : 'Past the edge of ' + PL.theName(bad.wall.label)) : 'In the place of ' + PL.theName(bad.block.label);
+      sp.textContent = bad.wall ? (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm on the chajja of wall ' + (bad.i + 1) + ' of ' + PL.theName(bad.wall.label) + ', past the wall below' : ' mm past wall ' + (bad.i + 1) + ' of ' + PL.theName(bad.wall.label)) : 'Past the edge of ' + PL.theName(bad.wall.label)) : 'In the place of ' + PL.theName(bad.block.label);
       t.appendChild(h('div', { class: 'acts pad', data: { fix: 'inside' } }, h('button', { class: 'bt f bl', onclick: () => moveInside(w) }, 'Move inside')));
     }
     if (st.mode === 'shape') { shapeTray(t, w); return; }
@@ -519,6 +519,21 @@
     // a parapet started on a mumty or a room is low and thin (Bharat, 10 Dec: "small 1,2 layers of bricks in height or maybe
     // more"): two courses, half a brick; on the house and a floor, App settings' parapet
     const low = w0.kind === 'mumty' || w0.kind === 'room';
+    // 6.14.3 (open point 313): a refusal of Stands on, The chajja edge, said under its wall until another chip is tapped
+    let refused = null;
+    // a building of ours on this roof that fits now and would stand on the chajja if wall i's parapet stood on its edge
+    const onStrip = (i) => {
+      const W0 = A.state.res.W, q = PL.clone(A.state.plan), y = q.blocks.find((x) => x.id === id);
+      const nn = y.pts.length, c = Object.assign({}, y.ch), pe = Array.isArray(c.pe) && c.pe.length === nn ? c.pe.slice() : new Array(nn).fill(false);
+      pe[i] = true; c.pe = pe; c.down = 0; y.ch = c;
+      const W2 = PL.world(q, A.S);
+      for (const x of W2.list) {
+        if (x.parent !== id || !x.k.room || x.b.att) continue;
+        const bad = PL.misfit(W2, x), was = W0.by.get(x.id);
+        if (bad && bad.wall && bad.below && !(was && PL.misfit(W0, was))) return PL.theName(x.label).replace(/^./, (m) => m.toUpperCase()) + ' would stand ' + U.mm(bad.by) + ' mm on the chajja of wall ' + (bad.i + 1) + ', past the wall below: a building stands over the walls. Move it first.';
+      }
+      return null;
+    };
     const setPar = (fn) => setBlock(id, (y) => { const n = y.pts.length, fresh = !y.par; y.par = Object.assign(low ? { h: 200, t: 115 } : { h: A.S.parapetH, t: A.S.parapetT }, y.par || {}); if (fresh) y.par.hs = new Array(n).fill(0); fn(y.par, n); tidy(y.par, n); });
     sheet({ title: 'Roof edge, ' + RP.plan.low(w0.label), sub: 'The parapet runs on the walls you choose. Make any wall a railing, or no edge. A section makes a stretch of a wall taller or lower.', content: (api) => {
       const w = A.block(id) || w0, b = w.b, n = w.poly.length, E = w.par ? w.par.edges : null, R = PL.railOf(b.par), W = A.state.res.W;
@@ -526,7 +541,7 @@
       const ch = b.ch || {}, hasCh = (i) => ch.out > 0 && (!Array.isArray(ch.es) || ch.es.length !== n || !!ch.es[i]);
       const peAt = (i) => Array.isArray(ch.pe) && ch.pe.length === n && !!ch.pe[i];
       const setPe = (i, v) => setBlock(id, (y) => { const nn = y.pts.length, c = Object.assign({}, y.ch), pe = Array.isArray(c.pe) && c.pe.length === nn ? c.pe.slice() : new Array(nn).fill(false); pe[i] = v; c.pe = pe; if (v) c.down = 0; if (!pe.some(Boolean)) delete c.pe; y.ch = c; });
-      const chip = (label, on, fn, key) => h('button', { class: 'chip' + (on ? ' on' : ''), data: { edge: key }, text: label, onclick: () => { fn(); setTimeout(() => api.refresh(), 0); } });
+      const chip = (label, on, fn, key) => h('button', { class: 'chip' + (on ? ' on' : ''), data: { edge: key }, text: label, onclick: () => { refused = null; fn(); setTimeout(() => api.refresh(), 0); } });
       const out = [h('div', { class: 'edgeart' }, h('span', { html: B.edgeSvg(w, 300, 178, { nums: true, pad: 30, th: 6, tick: 7, front: w.kind === 'house', things: true }) }),
         h('div', { class: 'edgekey', html: '<i class="k1"></i>Parapet <i class="k2"></i>Railing <i class="k3"></i>Section <i class="k4"></i>None' }))];
       for (let i = 0; i < n; i++) {
@@ -543,7 +558,8 @@
         const by = kd !== 'none' && hasCh(i) ? PL.chajjaBlocked(w, W, i) : null;
         if (kd !== 'none' && hasCh(i) && (!by || peAt(i))) out.push(h('div', { class: 'chips', data: { stands: i } }, h('span', { class: 'chipl', text: 'Stands on' }),
           chip('The wall', !peAt(i), () => setPe(i, false), 'onwall'),
-          by ? null : chip('The chajja edge', peAt(i), () => setPe(i, true), 'onedge')));
+          by ? null : chip('The chajja edge', peAt(i), () => { if (peAt(i)) return; const why = onStrip(i); if (why) refused = { i, text: why }; else setPe(i, true); }, 'onedge')));
+        if (refused && refused.i === i) out.push(h('p', { class: 'hint red', data: { standsrefuse: i } }, refused.text));
         if (by) out.push(h('p', { class: 'hint' + (peAt(i) ? ' red' : ''), data: { standsno: i } }, 'Stands on the wall: ' + PL.theName(by) + ' stands against it, so there is no chajja here.' + (peAt(i) ? ' Tap The wall to put it right.' : '')));
       }
       const kv = (k, v, fn, key) => h('button', { class: 'kv', data: key ? { kv: key } : {}, onclick: fn }, h('span', { class: 'k', text: k }), h('span', { class: 'vv', text: v }));

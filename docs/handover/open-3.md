@@ -321,11 +321,42 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
 312. "we'll make it public for sometime and then private" is read as the repository (public while GitHub's billing is
     held, private after). arka-test's free plan, which pauses after a week without use, was not answered: kept as it
     is; a paused project stops the design links until it is resumed (his to change).
-313. Open point 274, "idk just fix it": a building of ours on a roof (a mumty, a room, a floor, a part floor) stands
-    over the walls below where the parapet stands on the chajja edge: past their outer face it is refused as at a
-    wall ("At most 2,700: the walls below wall 1"), a stretch dot stops there, a slide stops there, and one that stands
-    on the strip in a plan made before is red with Move inside. Stands on, The chajja edge, is refused with the
-    reason when it would leave a building of ours on the strip ("The mumty would stand 300 mm on the chajja: move it
-    first"). Other things (a tank, an AC, pots) may stand on the strip as before: they are what the customer has (C).
+313. Open point 274, "idk just fix it" (built in 6.14.3): a building of ours on a roof (a mumty, a room, a floor, a part
+    floor) stands over the walls below where the parapet stands on the chajja edge: past their outer face it is refused
+    as at a wall (the pad: "At most ...: the chajja of wall 1"; `PL.limitOf`, a misfit with `below`), a stretch dot and
+    a slide stop there, and one that stands on the strip in a plan made before is red ("400 mm on the chajja of wall 1 of
+    the house, past the wall below") with Move inside, and in the checks. Stands on, The chajja edge, is refused with
+    the reason while it would leave a building of ours on the strip ("The mumty would stand 400 mm on the chajja of wall
+    1, past the wall below: a building stands over the walls. Move it first."). Other things (a tank, an AC, pots) may
+    stand on the strip as before: they are what the customer has (C).
 314. "then work on the next one" is his word to build 6.14.3: the samples S1 to S8 and the guides H1 to H6 of the
     seventh paper (section 8), and the fix of 313.
+315. The 4-panel table as a table of its own in a mix (6.14.3, C): `K.mixes` adds the mixes where the set taken only
+    alone (the 4-panel table, `alone`) is needed to carry the panels, as a separate table, never joined; `K.options`
+    sorts them after every other mix (`late`) and Auto layout keeps up to three of them after its eight. So no system
+    that fitted before changes (the test of 6.6 still passes), and 8 panels on the tight roof are a 6-panel and a
+    4-panel table, as Maximum already found. His "we can install 4 panels plant too" (11 Dec) was about a plant of 4
+    panels; a 4-panel table beside another is read as allowed. His word if not.
+316. S3 asks "The mumty shades the front row. What now?" in place of the paper's "The parapet shades the front row": a
+    parapet of 900 to 1,050 never reaches the kit's glass (1,687 above the roof at its low edge), so the sample has
+    what does, the mumty with its tank in front of the table. The least raise and the least move are found in steps of
+    150 and 250 that leave no panel in shade on 21 December.
+317. S5 shows a second way out the worked example "Over the mumty" does not say: a 6-panel table turned to face east
+    fits in front of the mumty at the kit's height (4,234 units a year*, 249 fewer than over the mumty facing south).
+    The worked example's "beside it not enough width" is true facing south only; its steps are not changed.
+318. S7 works out the shade of the new table on the existing panels (the old panels taken as the ones that receive,
+    `onTheirs` in `examples.js`): 2 of 4 in shade on 21 December afternoons, about 5.8% of their sun a year. The app
+    shows this nowhere else: a check of every plan with existing panels on our roof would be a later step, on his word.
+    Auto layout keeps 300 from existing panels and does not weigh its shade on them.
+319. S8 does not work out Maximum (6 s on a computer for these two roofs, several times that on a phone): its card
+    points to Solar, Maximum (42 panels on five tables, on a computer).
+320. S1, S2, S3, S6 and S7 have no lightning arrester (`p.la = []`), so its thin line does not mix into what they show;
+    S4, S5 and S8 keep the worked examples' plans as they are.
+321. The guides' pictures are drawn by the app: the first guide is the sample site's sketch; the shade guide the annual
+    chart of S1, worked out when it opens; the others drawings of their own. "The sun moves about 15° of its path an
+    hour, so 5° of facing off moves every shadow by about 20 minutes" is the hour angle (C).
+322. The guide Heights without a ladder gives the margins the app counts (`PL.HOW_ERR`): laser ±10, tape ±20, typed
+    ±50, phone ±400 (its tool says about 1 part in 20), floors counted ±500.
+323. On the screen the samples carry their numbers (S1 to S8: "open S4" can be said); the guides carry none (C).
+324. A sample's card is worked out when it opens, after the app has laid out the panels: S4 and S6 take a few seconds
+    on a computer ("Working it out on this plan…"), more on a phone; the time on his phone is not known.

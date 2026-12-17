@@ -533,6 +533,42 @@
     return Infinity;
   };
 
-  RP.solar = { STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf };
+  /* 6.14.2, in the engine since 6.14.3: the parts list of a plan, worked out from its own copy of its type: each table of
+     the kit by its sets with its own column height adjustment and civil block, the side bracing as long as that table's
+     frame makes it, the concrete as the blocks' volume. The weight counts the steel and the base plates. */
+  function partsOf(p, res) {
+    const kit = (p.solar.kit || K.KIT), gs = ((res && res.ours) || []).filter((g) => g.kg && g.size);
+    if (!gs.length || !kit.parts) return null;
+    const f = kit.frame, parts = kit.parts, rows = [], C = RP.prof;
+    const kgOf = (q, len, n) => (q && C.KINDS[q.kind] ? (C.kgm(q.kind, q.d) * len * n) / 1000 : 0);
+    const coat = (q) => (q ? RP.types.coatShort(q.coat) : '');
+    const add = (k, label, q, n, len) => { if (!n) return; const r = rows.find((x) => x.k === k && x.len === len && x.label === label); if (r) { r.n += n; r.kg += kgOf(q, len, n); } else rows.push({ k, label, code: q && C.KINDS[q.kind] ? C.code(q.kind, q.d) : '', coat: coat(q), n, len, kg: kgOf(q, len, n) }); };
+    const boms = [];
+    for (const g of gs) {
+      const extra = extraOf(p, g.t), b = K.bom(kit, g.size, { panels: g.count, civil: g.kg.civil, extra });
+      boms.push(b);
+      for (const [len, n] of Object.entries(b.columns)) add('column', 'Columns', parts.column, n, Number(len));
+      add('rafter', 'Rafters', parts.rafter, b.rafters, f.rafter);
+      for (const [len, n] of Object.entries(b.purlins)) add('purlin', 'Purlins', parts.purlin, n, Number(len));
+      if (b.side && kit.sideKind !== 'none') {
+        const k = g.kg, q = k.at(f.D + f.A / k.cos - f.side.rafterBack, -f.rafterDeep / 2);
+        add('side', 'Side bracing', parts.side, b.side, Math.round(Math.hypot(q[0] - k.vB, q[1] - (k.colTopB - f.side.colDown))));
+      }
+      for (const [len, n] of Object.entries(b.rear)) add('rear', 'Rear bracing', parts.rear, n, Number(len));
+    }
+    const sum = K.bomSum(boms), pl = parts.plate || { l: f.plate[0], w: f.plate[1], t: f.plate[2], coat: 'hdg' }, B = parts.bolts || {};
+    const steelKg = rows.reduce((a, r) => a + r.kg, 0), plateKg = (pl.l * pl.w * pl.t * C.STEEL) / 1e9;
+    rows.sort((a, b) => ['column', 'rafter', 'purlin', 'side', 'rear'].indexOf(a.k) - ['column', 'rafter', 'purlin', 'side', 'rear'].indexOf(b.k) || a.len - b.len);
+    const steel = rows.reduce((a, r) => a + r.n, 0);
+    rows.push({ k: 'plate', label: 'Base plates', code: pl.l + ' × ' + pl.w + ' × ' + pl.t, coat: coat(pl), n: sum.plates, len: 0, kg: plateKg * sum.plates });
+    rows.push({ k: 'anchors', label: (RP.types.ANCHOR[(parts.anchors || {}).kind] || 'Anchors'), code: (kit.anchors || 0) + ' a plate', coat: '', n: sum.anchors, len: 0, kg: 0 });
+    rows.push({ k: 'bolts', label: 'Bolts ' + (B.frame || 'M10'), code: B.grade || '', coat: '', n: sum.m10, len: 0, kg: 0 });
+    rows.push({ k: 'bolts', label: 'Bolts ' + (B.panel || 'M8'), code: B.grade || '', coat: '', n: sum.m8, len: 0, kg: 0 });
+    const cv = gs[0].kg.civil;
+    rows.push({ k: 'blocks', label: 'Civil blocks', code: cv.l + ' × ' + cv.w + ' × ' + cv.h, coat: 'Concrete', n: sum.blocks, len: 0, kg: 0 });
+    return { rows, kg: steelKg + plateKg * sum.plates, steel, plates: sum.plates, anchors: sum.anchors, bolts: sum.m10 + sum.m8, blocks: sum.blocks, concrete: sum.concrete, civil: cv, tables: gs.map((g) => g.name + ', ' + K.setName(g.size)) };
+  }
+
+  RP.solar = { partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.solar;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

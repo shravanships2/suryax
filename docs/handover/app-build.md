@@ -454,6 +454,17 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   `RP.ui.onStack`), on **the two walls a picked thing's distances are measured from** (`PL.wallDists`), in Edit corners
   and Redraw outline as before, and **not** on a building that is merely picked (open point 280). 6.14.2: drawn after
   the handles and never under one (moved along the wall, or left out; open point 291, `wallNumbers` in `edit.js`).
+- **A building stands over the walls below** (6.14.3, open point 313; Bharat, 17 Dec: "idk just fix it", of open point
+  274): where the parapet of a roof stands on its chajja edge, a building of ours on that roof (a mumty, a room, a floor,
+  a part floor) may reach the outer face of the walls below, not the chajja (`PL.limitOf(P, room)`: `P.body` for a
+  room, the inside face of the parapet for a thing). Past it: the pad "At most ...: the chajja of wall 1", a stretch dot
+  and a slide stop there, Move inside puts it over the walls; one that stands on the chajja in a plan made before has
+  its card red ("400 mm on the chajja of wall 1 of the house, past the wall below") with **Move inside**, and the check
+  "The mumty stands 400 mm on the chajja of wall 1 of the house, past the wall below it. Move it inside.". In **Roof
+  edge**, **Stands on: The chajja edge** is refused with a red line under its wall (`[data-standsrefuse]`) while it
+  would leave a building of ours on the chajja: "The mumty would stand 400 mm on the chajja of wall 1, past the wall
+  below: a building stands over the walls. Move it first." A tank, an AC, pots and the like may stand on the chajja
+  inside the parapet, as before.
 - **Names inside a title or a sentence** (6.14.1): `PL.low(label)` keeps "AC" and the L of litres in capitals
   ("Length of the AC", "the tank 1,000 L"; 6.14.2: the litres written with the comma).
 - **Stands on** (6.14.2, open point 276): a wall where another's building stands against the walls below all along has
