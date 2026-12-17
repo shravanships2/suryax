@@ -26,7 +26,8 @@ he made the repository **public for a few hours** so that GitHub runs the builds
   Standard size for an AC and a water heater; Surroundings not entered said in gold. **The module's back as board 4
   drew it** (bifacial: the cells with light through the gaps, the frame, the junction boxes with leads). **The trade's
   words on every screen** (`files-words.md`). **App settings, Documents, Design page address**. **A zip of `web/`** in
-  every release. Open points 335 to 343. His test list is at the head of `next.md`.
+  every release. Open points 335 to 343. Released 18 Dec, 00:37: 576 finger checks passed on the first try, 58 emulator
+  pictures. His test list is at the head of `next.md`.
 - **6.15.0** (build 138) before it: **look A** (the rest in one white with edge lines, no windows, a pale sky and floor),
   the document's pictures with their light gathered, Fast draws plain bars, nine worked examples that show what the app
   does, the sample site on Home's menu, a new table never put where it shades one already placed (open points 325 to 334).
@@ -175,7 +176,7 @@ English only, plain and short.
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
 node --test test/*.test.js      # engine tests (151)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 20 minutes, printed only at its end (545 checks)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 25 minutes, printed only at its end (576 checks)
 node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 build614 build6141 build6142 build6143 build615 build6151 rest picture late arka
 ```
 

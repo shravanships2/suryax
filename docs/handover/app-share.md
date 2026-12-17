@@ -1,11 +1,7 @@
-# SuryaX handover: section 5 (3 of 4), the app: Share, the trays, Video, the SuryaX folder, How to use, App settings, Structures
+# SuryaX handover: section 5 (3 of 3), the app: Share, the trays, Video, the SuryaX folder, How to use, App settings, Structures
 
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-app-share.md`.
-
-6.15.1 changed the Share tab (Before you share, then Send, This plan, Other), the Checklist (six steps), App
-settings (the groups Equipment, Defaults, Design rules, Documents, Device; Design page address; Guide mode) and the
-words of How to use: see `app-guide.md` and `files-words.md`, 6.15.1. What is below is as it was before.
 
 ## 5. The app, feature by feature (continued)
 
@@ -428,3 +424,9 @@ the civil block of new plans 130 high). The proposal and its 15 screens: `docs/s
 - **Add a type from a file**: the phone's file picker (`.json`); `TY.fromFile` gives it a free id and, when its name
   is taken, "(from file)"; it opens on its page.
 - In a plan: Solar, Structure (section 5, `app-solar.md`).
+
+### 6.15.1 (in `app-guide.md`)
+
+6.15.1 changed the Share tab (Before you share, then Send, This plan, Other), the Checklist (six steps), App
+settings (the groups Equipment, Defaults, Design rules, Documents, Device; Design page address; Guide mode) and the
+words of How to use: see `app-guide.md` and `files-words.md`, 6.15.1. What is above is as it was before.

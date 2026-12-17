@@ -1,11 +1,7 @@
-# SuryaX handover: section 5 (1 of 4), the app: sheets of options, Arka, Home and New plan, Build
+# SuryaX handover: section 5 (1 of 3), the app: sheets of options, Arka, Home and New plan, Build
 
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-app-build.md`.
-
-**This file is at its limit (50 KB).** What 6.15.1 brought to Home, New plan and Build (Quick start, the surroundings, a
-neighbouring building by its wall, numbers after Add, Standard size, an unusual number asked once) is in
-`app-guide.md`, section 5 (4 of 4); a later version's Build features go there too.
 
 ## 5. The app, feature by feature
 
@@ -475,3 +471,9 @@ changed from such a sheet closed it and the app landed on the card: "it goes bac
   only The wall (`PL.chajjaBlocked`), with the reason in the Roof edge sheet. **Draw** (290): an outline drawn on a
   roof that would stand past a wall or in another's place says so in red before Use this shape (`misfitOf` in
   `draw.js`).
+
+### 6.15.1 (in `app-guide.md`)
+
+This file is at its limit (50 KB). What 6.15.1 brought to Home, New plan and Build (Quick start, the surroundings, a
+neighbouring building by its wall, numbers after Add, Standard size, an unusual number asked once) is in
+`app-guide.md`, section 5 (4 of 4); a later version's Build features go there too.

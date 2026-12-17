@@ -29,6 +29,10 @@ waits for his host's address and the setup check green (Netlify, or Vercel Pro: 
 | The words | The trade's words everywhere (`files-words.md`, 6.15.1). Any that still read wrong: tell me. |
 | Releases | Beside the APK, `SuryaX-design-page-6.15.1.zip`: the web folder alone. |
 
+Released 18 Dec, 00:37 (IST) as `SuryaX-6.15.1-build-139.apk` with `SuryaX-design-page-6.15.1.zip`: every finger check
+passed on its first try (576), and the emulator took every picture, 58 (branch `shots`, the new ones `42-share` to
+`47-design-page`; on Android the panels' backs show the cells with the light between them, as in the session).
+
 ## 6.15.0: his test (build 138)
 
 | Where | What to look for |
