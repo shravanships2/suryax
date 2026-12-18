@@ -2,10 +2,19 @@
 # The customer's design page (a Next.js project in web/), hosted on Netlify. A base directory set here overrides the
 # one in Netlify's settings, and the publish directory is relative to it. The phone app's own build (GitHub Actions)
 # ignores web/ and this file.
+# The page is a static export (web/next.config.mjs): the build writes plain files into web/out and the host serves them
+# as they are, so it needs no Next.js runtime. A push that changes nothing in web/ is not built (Netlify's own check of
+# the base directory), so the app's pushes use none of the host's deploys.
 [build]
   base = "web"
   command = "npm run build"
-  publish = ".next"
+  publish = "out"
 
 [build.environment]
   NODE_VERSION = "22"
+
+# No page is listed in a search engine.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

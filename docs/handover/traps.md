@@ -422,3 +422,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   warning and the red leaf; Quick start puts the mumty at a corner (on the plans tried, its door stayed clear).
 - **The weights of To measure run the shade check once a number**: on a plan with many numbers not measured (an old
   plan, a traced colony) the sheet takes longer to open. Not timed on a phone (open point 336).
+- **Netlify (19 Dec)**: a Next.js build published as `.next` without the Next.js runtime is "Page not found"; the page is
+  a static export now (`publish = "out"`). New projects are **private** until Make public. On the free plan a production
+  deploy costs 15 of 300 credits a month (previews free): try a change of `web/` in a pull request first (its Deploy
+  Preview costs nothing), and keep one Netlify project linked to the repository (two linked projects build twice).
+  Netlify builds only when `web/` changed: a change of `netlify.toml` alone (at the root) is not built.
