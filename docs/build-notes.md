@@ -86,10 +86,15 @@ same code); `design_links_of(plan_id)` (the openings); `design_page(code)` for `
 lines, and counts one opening; nothing for an unknown or switched off code). Tested in Arka's `supabase/tests/run.mjs`,
 described in its `SCHEMA.md`.
 
-**The page.** `web/app/d/[code]/page.js`: the server reads `design_page` with the publishable key (title and preview
-for WhatsApp, no customer data in the preview); the viewer's files are made from the app's own code at build time
-(`tools/web-bundle.mjs`: the engine, `scene.js`, `camera.js`, `views.js`, three.js, a small page of its own), so the
-page draws what the app draws. `netlify.toml` builds also when `www/` changes.
+**The page.** Changed on 19 Dec (open point 344): the site is a static export (`web/out`, no server), so the design
+is read **in the browser**: one page for every link (`/d/*` served by `/d/index.html`, a rewrite in `netlify.toml`)
+reads the code from its address and calls `design_page(code)` with the publishable key (a key made to be used in a
+browser; it reaches the page at build time from Netlify's environment variables, never from the repository). The
+WhatsApp preview is the same for every link (ST Green's title and picture, no customer data). The viewer's files are
+made from the app's own code at build time (`tools/web-bundle.mjs`: the engine, `scene.js`, `camera.js`, `views.js`,
+three.js, a small page of its own), so the page draws what the app draws. A push builds the site only when `web/`
+changes (Netlify's check of the base directory): 6.15.2 makes the bundle part of `web/`, so a change of the 3D code
+reaches the page with the next page build.
 
 **SuryaX.** `share.js` (Design link in the tray, the openings), `arka.js` (`design_link_make`, `design_links_of`, the
 outbox when offline), the address of the page in **App settings, Documents, Design page address** (17 Dec: "i'll put
