@@ -2,9 +2,9 @@
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
 /* The address of the design page, before any design is on it: a check of its setup. It says whether the two values
-   it needs are set (never what they are) and whether Arka's database answers with them. Each customer's design opens
-   on its own address under /d/ from SuryaX 6.15.2. */
-export const dynamic = 'force-dynamic';
+   it needs are set (never what they are) and whether Arka's database answers with them. The page is made when the
+   site is built (a static export), so the check is of the last build: a value changed in Netlify shows after the next
+   deploy. Each customer's design opens on its own address under /d/ from SuryaX 6.15.2. */
 
 async function databaseAnswers(url, key) {
   try {
@@ -55,7 +55,7 @@ export default async function SetupPage() {
           <h2>Setup</h2>
           <Row title="Arka's database address" sub="Environment variable SUPABASE_URL" state={set(url)} />
           <Row title="Arka's publishable key" sub="Environment variable SUPABASE_PUBLISHABLE_KEY" state={set(key)} />
-          <Row title="Arka's database answers" sub="Checked now, with the two values above" state={answer} />
+          <Row title="Arka's database answers" sub="Checked when the site was built, with the two values above" state={answer} />
         </section>
         <p className="note">
           {done

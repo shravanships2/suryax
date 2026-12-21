@@ -433,3 +433,10 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
     making a document or a video stays a toast; the state Approved and Changed after approval wait for the approval of
     6.16.1 (`plan.approved`); Done when ("a person who has not used the app makes a plan by the Next line alone") is his
     test, not a finger test.
+344. (19 Dec) The design page is a **static export** (`output: 'export'`, `web/out`), not a Next.js server: Netlify's
+    builds from the repository (the first project, and a second made to try again) served "Page not found" while the
+    agent's deploy of the uploaded folder worked; a build here takes 6 s, so Netlify's 16 s build was a real build of
+    `.next` published without the Next.js runtime. Plain files need no runtime and any host serves them. So: the setup
+    check is worked out when the site is built; from 6.15.2 the design is read in the browser with the publishable key
+    (made for browsers), and the WhatsApp preview is the same for every link. Netlify on its free plan: 300 credits a
+    month, 15 for each production deploy, previews free; a new project is private until Make public (his "private").
