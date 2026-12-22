@@ -43,7 +43,9 @@ the ten options of 6 kW on the standard house 0.2 to 1.2 s each, about 5 s in al
 
 ## 2. The standard
 
-Both parts hold for every screen that is built or changed from now on.
+He has asked for proper terms eleven times between 6 and 22 Dec (the decisions files). A pass over the words has not
+held: 6.15.1 made them the trade's, and 6.16.0 brought plain sentences back the same week. So the cure is a written
+standard and a test, not one more pass. Both parts hold for every screen that is built or changed from now on.
 
 **Words**
 
@@ -102,9 +104,12 @@ change to the roof, the size or the panel. That is today's automatic layout. Wha
 | The Sun map's mark | Stays, on its toggle, as he asked on 22 Dec. |
 
 **The Solar tray.** Results first (a strip of four figures, the same four as today's tiles), the sizes, the Layout
-cell, the tables with Add table and the lightning arrester in one row that slides, then Panel, Structure type and Wall
-gap. Structure and Structure type open the same sheet today: one of them goes. Sets and Facing move into Layout
-options. Content on the standard house: 401 px against 707 px.
+cell, the tables with Add table and the lightning arrester in one row that slides. The cells under them stay as they
+are, because he said on 10 Dec "im very satisfied with solar system setting and the tables setting": Panel, Structure
+type, Facing, Wall gap. Two changes only: Structure and Structure type open the same sheet today and become one cell;
+Sets becomes Layout options. Content on the standard house: 463 px against 707 px. The note "shadow-free alternative"
+is one grey line in the cell, not a list of what is missing (his word of 16 Dec on a screen that always says what is
+done and what is not: "that kinda annoying").
 
 **Considered and not proposed:** the two buttons kept under clearer names (two commands for one job remain); a switch
 Auto or Manual for the whole plan (it is today's mode with a handle on it: one moved table still makes every table
@@ -127,10 +132,11 @@ year*, the difference to the current one, its columns and its steel. 6 kW on the
 On a house that does not face south the two facings (Parallel to walls, True south) are the first choice of the
 sheet, each with its units*; on a south facing house the choice is not shown.
 
-**The app's rule today** (`placeKit`): the fewest empty places, then the fewest tables; another option only when the
-first loses 3% or more to shade and the other makes 1.5% more a year. A shadow-free 21 December is not weighed. The
-rule should not change silently, because more tables cost steel: question Q2. Whatever the rule, the Layout cell says
-when a shadow-free alternative exists.
+**The app's rule today** (`placeKit`, open points 349 and 351): the fewest empty places, then the fewest tables;
+another option only when the first loses 3% or more to shade and the other scores 1.5% more, a panel shaded on 21
+December counting as 2% of its year. At 6 kW that weight is too small to take the shadow-free option: the app keeps
+the one table. The three numbers are Claude's, not his. The rule should not change silently, because more tables cost
+steel: question Q2. Whatever the rule, the Layout cell says when a shadow-free alternative exists.
 
 **Size comparison** takes the place of the chip Other: one table of every size on this roof (panels, panels shaded on
 21 Dec, solar access, units a year*), a size that does not fit marked with the space there is, Custom size (kW or
@@ -246,7 +252,7 @@ the build notes before his word.
 | | Question | Recommended |
 |---|---|---|
 | Q1 | The redesign before the design PDF and the approval, starting with stage 1? | Yes |
-| Q2 | When an option is shadow-free on 21 Dec but needs more steel: (a) keep the fewest tables and show the alternative, (b) take the shadow-free option, (c) always the most units a year? | (a) |
+| Q2 | When an option is shadow-free on 21 Dec but needs more steel: (a) keep today's rule (the fewest tables unless another scores 1.5% more) and show the alternative, (b) take the shadow-free option, (c) always the most units a year? | (a) |
 | Q3 | The terms marked "Your call" in section 6: Optimise, slots, Irradiance map, Keep-out area. And the rest of the table? | As proposed |
 | Q4 | Company settings synced with Arka and edited by the Owner only? | Yes |
 | Q5 | Which two or three screens look machine made to him? Screenshots set the standard better than a rule. | |
@@ -266,7 +272,7 @@ the build notes before his word.
 
 Checked on the boards against the engine's output: the five options of 6 kW (units, shaded panels, columns, steel);
 the eight sizes on the standard house and on the narrow roof; 310 units a year* lost by the manual move; the tray's
-content of 707 px and 401 px; the view's 396 px and 638 px; the pad's 603 px and 380 px; 17 rows and 23 numbers.
+content of 707 px and 463 px; the view's 396 px and 638 px; the pad's 603 px and 380 px; 17 rows and 23 numbers.
 
 **On the pictures, invented for the board:** the visits, names, lead codes and statuses on Home; "Synced with Arka
 today, 9:12 am". On the measurement board the dimension is drawn at a corner partly behind the house; built, it

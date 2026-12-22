@@ -20,8 +20,8 @@ const SCREENS = [
   ['now-solar-a', 'demo=1&example=house&tab=solar', [six, 'calm', top]],
   ['now-solar-b', 'demo=1&example=house&tab=solar', [six, 'calm', `document.querySelector('#tray .btns.three').scrollIntoView({ block: 'start' }); document.getElementById('tray').scrollTop -= 96`]],
   ['now-solar-c', 'demo=1&example=house&tab=solar', [six, 'calm', `document.getElementById('tray').scrollTop = 9999`]],
-  ['new-solar', 'demo=1&example=house&tab=solar', [six, 'calm', `UX.solar({ lay: { tone: 'gold', value: 'Auto', note: 'shadow-free alternative', link: 'Options' } })`]],
-  ['new-layout', 'demo=1&example=house&tab=solar', [six, 'calm', `UX.solar({ lay: { tone: 'gold', value: 'Auto', note: 'shadow-free alternative', link: 'Options' } })`, `UX.layoutSheet({ show: 4 }).then((r) => console.log('LAYOUT ' + JSON.stringify(r)))`, 700]],
+  ['new-solar', 'demo=1&example=house&tab=solar', [six, 'calm', `window.__t = UX.solar({ lay: { value: 'Auto', note: 'shadow-free alternative', link: 'Options' } }); console.log('UX tray ' + JSON.stringify(window.__t))`]],
+  ['new-layout', 'demo=1&example=house&tab=solar', [six, 'calm', `UX.solar({ lay: { value: 'Auto', note: 'shadow-free alternative', link: 'Options' } })`, `UX.layoutSheet({ show: 4 }).then((r) => console.log('LAYOUT ' + JSON.stringify(r)))`, 700]],
   ['new-solar-split', 'demo=1&example=house&tab=solar', [split, 'calm', `UX.solar({ lay: { value: '2 tables · 8 + 4 panels', note: 'selected', link: 'Options' } })`]],
   ['now-sets', 'demo=1&example=house&tab=solar', [six, 'calm', `[...document.querySelectorAll('#tray .cd')].find((x) => /^Sets/.test(x.textContent)).click()`, 800]],
   // the layout states, 3 kW on the standard house

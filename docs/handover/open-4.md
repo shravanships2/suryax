@@ -73,11 +73,11 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
 367. **Assumption.** Optimise is offered for a locked table when the optimised position makes 10 units a year* or more
     above the locked one, or has fewer panels shaded on 21 December, or the table does not fit. 10 units is Claude's
     number.
-368. **His to decide (Q2).** Auto layout today takes the fewest empty places, then the fewest tables, and another option
-    only when the first loses 3% or more to shade and the other makes 1.5% more a year (`placeKit`). A shadow-free 21
-    December is not weighed: at 6 kW on the standard house the choice has 2 panels shaded where two tables of 8 + 4
-    panels have none, for 2 more columns and 41 kg more steel. Proposed: the rule stays, the Layout cell says that a
-    shadow-free alternative exists, and a setting can put shadow-free first.
+368. **His to decide (Q2).** Auto layout today (open points 349 and 351) takes the fewest empty places, then the fewest
+    tables, and another option only when the first loses 3% or more to shade and the other scores 1.5% more, a panel
+    shaded on 21 December counting as 2% of its year. That weight is too small at 6 kW on the standard house: the choice
+    has 2 panels shaded where two tables of 8 + 4 panels have none, for 2 more columns and 41 kg more steel. Proposed:
+    the rule stays, the Layout cell says that a shadow-free alternative exists, and a setting can put shadow-free first.
 369. **Assumption.** A locked table stays through a change of size, panel, option or facing when the new layout has a
     table of its size. When it has none, one question names the table. Every other question on a manual layout goes.
 370. **Not measured.** The times of the paper are the engine's in node on a two-core computer (a layout 0.1 to 2.3 s, the

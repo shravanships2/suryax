@@ -17,7 +17,7 @@ BOARDS = [
     ('1-solar', 'Solar: one Layout cell in place of three buttons', '6 kW on the standard house. Every number is the app\'s own.', [
         ('now-solar-a', 'Now', 'Size, results, tables. Whether the layout is automatic or manual is a grey label.'),
         ('now-solar-b', 'Now', 'One scroll down: Best position, Auto layout, Fit check. Three commands for one job. Tray content: 707 px in a 322 px window.'),
-        ('new-solar', 'Proposed', 'Results first, then one Layout cell: its state, and an action only when there is a gain. Tray content: 401 px.'),
+        ('new-solar', 'Proposed', 'Results first, then one Layout cell: its state, and an action only when there is a gain. Tray content: 463 px.'),
     ]),
     ('2-manual', 'A table in a manual position', '3 kW on the standard house. Table 1 moved towards the mumty.', [
         ('now-hand-ask', 'Now', 'After one manual move the whole layout is "manual". Every change of size, panel or facing asks this question.'),

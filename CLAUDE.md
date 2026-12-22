@@ -146,7 +146,7 @@ admin: he makes the accounts, nobody else.
 - **App headings and labels are professional terms** (he rejected "Panels we fit"). No cute or filler lines.
   7 Dec, 14:52: "use proper terms professionals terms all across the apps": Synced, Sync pending, Sync
   failed, Linked lead, Select lead; not "Send to Arka", "Pick the lead", "Not sent" (section 9). He has asked
-  four times (7 Dec, 17 Dec, 22 Dec twice); 22 Dec, 22:32: "no ai slop terms proper terms professional all over
+  eleven times between 6 and 22 Dec (the decisions files: 6, 7, 9, 10 three times, 11, 15, 17, 22 twice); 22 Dec, 22:32: "no ai slop terms proper terms professional all over
   the ui and no ai slop ui too professional ui". **The plain sentences of these notes are for the notes only.
   A screen takes terms of the trade** and data, never a sentence in this register ("Undo brings it back", "what
   it stands on", "placed by hand"): the standard proposed in `docs/ui-redesign-proposal.md`, section 2, and its

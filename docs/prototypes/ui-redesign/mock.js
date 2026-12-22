@@ -232,7 +232,10 @@
     for (const L of res.la || []) tiles.push(h('button', { class: 'tile' }, ic('bolt', 22), h('span', { text: 'Lightning arrester' }), h('small', { text: (L.h || 1000) / 1000 + ' m' })));
     t.appendChild(h('div', { class: 'row tiles sys' }, tiles));
     const x = K.panelById(A.S.panels, s.panel), kit = s.kit || K.KIT, set = kit.sets[s.structure.set], cd = (l, v, sub) => h('button', { class: 'cd' }, h('small', { text: l }), h('span', { class: 'ln' }, h('b', { text: v }), sub ? h('small', { class: 'num', text: sub }) : null));
-    t.appendChild(h('div', { class: 'tri3' }, cd('Panel', (x ? x.make + ' ' : '') + s.watt + ' W', U.mm(s.L) + ' × ' + U.mm(s.W)), cd('Structure type', set ? set.label : 'Hot dip', 'Prefabricated kit'), cd('Wall gap', U.mm(s.wallGap != null ? s.wallGap : A.S.wallGap) + ' mm')));
+    // the cells stay as they are (10 Dec: "im very satisfied with solar system setting and the tables setting"), but for
+    // two: Structure and Structure type open the same sheet and become one; Sets is Layout options now
+    t.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } }, cd('Panel', (x ? x.make + ' ' : '') + s.watt + ' W', U.mm(s.L) + ' × ' + U.mm(s.W)), cd('Structure type', set ? set.label : 'Hot dip', 'Prefabricated kit'),
+      cd('Facing', s.facing === 'south' ? 'True south' : 'Parallel to walls'), cd('Wall gap', A.len(s.wallGap != null ? s.wallGap : A.S.wallGap))));
     return { content: t.scrollHeight, window: t.clientHeight };
   }
 
