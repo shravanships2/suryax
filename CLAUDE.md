@@ -11,7 +11,7 @@ build with proper handover document that next claude can continue smoothly").
 
 ## Now
 
-Version **6.16.0** (22 Dec 2026), build 140. Repository `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54,
+Version **6.16.0** (22 Dec 2026), build 141. Repository `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54,
 he made the repository **public for a few hours** so that GitHub runs the builds free while his billing is blocked; on
 17 Dec: "we'll make it public for sometime and then private" (`next.md`).
 
@@ -36,7 +36,7 @@ he made the repository **public for a few hours** so that GitHub runs the builds
   App settings in five groups (296 to 308). **6.14.1** (135) things stay on the roof, true steel sections (274 to 290).
   **6.14.0** (134) the roof measured inside the parapet, tables named by panels. Each version's row: `versions-2.md`.
 - **Releases**: the release's title and the APK's name carry the version and the build
-  (`SuryaX-6.16.0-build-140.apk`), and from 6.15.1 the folder `web/` as `SuryaX-design-page-6.16.0.zip`.
+  (`SuryaX-6.16.0-build-141.apk`), and from 6.15.1 the folder `web/` as `SuryaX-design-page-6.16.0.zip`.
 - **The papers of 11 to 16 Dec** (each proposed; nothing of them is built but 6.14.1 to 6.16.0; his messages with his own words
   are in `decisions-2.md`): `docs/look-accuracy-proposal.md` (11 Dec: the 3D look and the accuracy of measuring and
   shade, as a hard critic), `docs/look-design-proposal.md` (11 Dec, 21:40), `docs/look-real-proposal.md` (12 Dec),

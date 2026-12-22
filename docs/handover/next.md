@@ -3,7 +3,7 @@
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
-## 6.16.0: his test (build 140)
+## 6.16.0: his test (build 141)
 
 **Next: 6.15.2** (the design link) when his Cloudflare setup answers and pull request 1 has his yes, or **6.16.1** (the
 design PDF and the approval), on his word.

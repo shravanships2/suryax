@@ -442,3 +442,6 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   two cores; alone it takes under 3. The session now reports "ROOFAPP video failed" as a fault, so the reason shows.
 - **`git archive` and `package.json`**: the repository has none; a copy for a second run of the finger tests needs `www`,
   `test` and `tools` only.
+- **A text that fills its last line takes one more on the build machine**: its Chrome measures a hair wider than this
+  session's, so the note under the Sun and shade page ran to a fourth line there and past the page's foot (run 40, both
+  tries; not released). Leave a third of a caption's last line free, and try it at 2% less width.

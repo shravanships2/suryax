@@ -276,7 +276,7 @@
      months, then this roof's tilt, facing and shade. long: page 10 says the months and the solar access too. */
   /* the note under every units figure; long: as on page 10, with the months and the terms of the trade;
      'months': the months without them (the Generation sheet of the app) */
-  const estimate = (S, long) => '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', spread over the months, then corrected for the tilt and facing of the panels and the shade found on this roof.' : ', corrected for the tilt, the facing and the shade on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of the year\'s units the panels keep with the shade on this roof, 100% with no shade at all.' : '');
+  const estimate = (S, long) => '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', spread over the months, then corrected for the tilt and facing of the panels and the shade found on this roof.' : ', corrected for the tilt, the facing and the shade on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of the year\'s units kept with this shade.' : '');
 
   /* ---------- 3D pictures ---------- */
   // Every 3D picture is lit by the sun of 21 December at noon and seen from an angle the app works out

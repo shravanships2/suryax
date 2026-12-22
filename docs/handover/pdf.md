@@ -227,6 +227,6 @@ box. The message carries the same line (`R.message`), the PDF's summary for Home
   1,300 where two sets join) has the number a row further out (`dim`, `o.step`). Frame span on the right, bays along the front.
 - **Top view**: every table in the list (it was the first five), with a short size: "20-panel (10 + 10)", "8-panel (2 x 4)"
   (`setShort`); with more than nine, the last line says how many more.
-- **Sun and shade**: Solar access is explained as the share of the year's units the panels keep; "None (the arrester's thin
+- **Sun and shade**: Solar access is explained as the share of the year's units kept with this shade; "None (the arrester's thin
   line only)". The units by the formula of 6.16.0 (`engine-3.md`).
 - Words: rear columns, R1; "2,470, 3,630, lapped 150 at the joint". The Sun map and the sun's path are never on a page.
