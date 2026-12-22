@@ -430,3 +430,8 @@ the civil block of new plans 130 high). The proposal and its 15 screens: `docs/s
 6.15.1 changed the Share tab (Before you share, then Send, This plan, Other), the Checklist (six steps), App
 settings (the groups Equipment, Defaults, Design rules, Documents, Device; Design page address; Guide mode) and the
 words of How to use: see `app-guide.md` and `files-words.md`, 6.15.1. What is above is as it was before.
+
+### 6.16.0 (in `app-guide.md`)
+
+App settings, Equipment, Column spacing; the sun's path in the video and its switch; the seventh guide; the parts list's line
+on a frame left over. The structures' words: frame span, bay spacing, diagonal, rear columns.

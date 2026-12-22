@@ -303,7 +303,7 @@
     let side = -1;
     if (toward) { const lu = g.local(toward); side = lu[0] >= 0 ? 1 : -1; }
     if (g.kg) {
-      const kg = g.kg, f = kg.kit.frame, top = kg.at(f.E[f.E.length - 1], f.hat.h / 2), uE = side * Math.max(...kg.us.map(Math.abs));
+      const kg = g.kg, f = kg.kit.frame, top = kg.at(f.E[f.E.length - 1], f.hat.h / 2), uE = side > 0 ? Math.max(...kg.us) : Math.min(...kg.us);
       const foot = g.at(uE, kg.vB), rise = dc ? Math.abs(uE) + hyp(top[0] - kg.vB, top[1] - kg.colTopB) + kg.colTopB : 0;
       return { p: { on: g.on, at: foot.map(Math.round) }, rise: Math.round(rise), side };
     }

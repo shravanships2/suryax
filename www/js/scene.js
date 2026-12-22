@@ -450,6 +450,7 @@
       leafLineBad: mat('leafLineBad', () => new T.LineBasicMaterial({ color: 0xc4261d })),
       okFill: mat('okFill', () => new T.MeshBasicMaterial({ color: 0x2e7d32, transparent: true, opacity: 0.16, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })),
       badFill: mat('badFill', () => new T.MeshBasicMaterial({ color: 0xc4261d, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })),
+      bestLine: mat('bestLine', () => new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 })),
       zoneLine: mat('zoneLine', () => new T.MeshBasicMaterial({ color: 0xf9b233, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })),
       alu: mat('alu', () => std('#AEB6BE', { roughness: 0.38, metalness: 0.65 })),
       band: mat('band', () => std('#DCCCAE', { map: noiseTex('#FFFFFF', 10) })),
@@ -1439,6 +1440,9 @@
     lastW = res.W;
     fitShadow(res.W);
     if (o.zone) drawZone(res.W, o.zone); else if (zoneGroup) { clearGroup(zoneGroup); zoneGroup = null; }
+    // 6.16.0: the Sun map and the sun's path only where the caller asks for them: no picture of the PDF has them
+    if (mapGroup) mapGroup.visible = !!o.map;
+    if (pathGroup) pathGroup.visible = !!o.path;
     SC.setPerson(o.person || null);
     SC.request();
   };
@@ -1883,7 +1887,7 @@
     for (const k of list) {
       const z = k.z + 12;
       const g = strip(k.poly, z, k.w || 90);
-      if (g) { const x = new T.Mesh(g, k.color === 'bad' ? m.bad : k.color === 'ok' ? m.ok : m.gold); x.renderOrder = 5; marks.add(x); }
+      if (g) { const x = new T.Mesh(g, k.color === 'bad' ? m.bad : k.color === 'ok' ? m.ok : k.color === 'best' ? m.bestLine : m.gold); x.renderOrder = 5; marks.add(x); }
       if (k.fill) { const f = new T.Mesh(flat(k.poly, z - 4), k.color === 'bad' ? m.badFill : m.okFill); marks.add(f); }
       // 6.10: a door leaf standing open (the mumty's door): seen against what is in its way
       if (k.leaf) {
@@ -1914,6 +1918,72 @@
     zoneGroup.add(new T.Mesh(flat(G.ccw(pts), 30), M().zoneLine));
     world.add(zoneGroup);
   }
+
+  /* ---------- 6.16.0: the Sun map and the sun's path ---------- */
+  /* The Sun map (Bharat, 22 Dec 2026: "we can see the best place to put the panel by some shade ... only when the button
+     is toggles"): the roof coloured by the share of the year's light at the height of the panels.
+     list: [{ poly, holes, z, bb, step, nx, ny, sun (one number a spot, 0 to 1), on (which spots are on the roof) }];
+     color(v) gives [r, g, b]. It is drawn only on the working view (SC.build's o.map), never in a picture of the PDF. */
+  let mapGroup = null, pathGroup = null, pathSun = null;
+  SC.setSunMap = function (list, color) {
+    if (mapGroup) { mapGroup.traverse((o) => { if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); clearGroup(mapGroup); mapGroup = null; }
+    if (!SC.ok) return;
+    if (list && list.length) {
+      mapGroup = new T.Group();
+      for (const r of list) {
+        const cv = document.createElement('canvas');
+        cv.width = r.nx; cv.height = r.ny;
+        const c = cv.getContext('2d'), im = c.createImageData(r.nx, r.ny);
+        for (let j = 0; j < r.ny; j++) for (let i = 0; i < r.nx; i++) {
+          const q = j * r.nx + i, k = ((r.ny - 1 - j) * r.nx + i) * 4, v = color(r.sun[q]);
+          im.data[k] = v[0]; im.data[k + 1] = v[1]; im.data[k + 2] = v[2]; im.data[k + 3] = 255;
+        }
+        c.putImageData(im, 0, 0);
+        const t = new T.CanvasTexture(cv);
+        t.colorSpace = T.SRGBColorSpace; t.magFilter = T.LinearFilter; t.minFilter = T.LinearFilter; t.generateMipmaps = false;
+        const g = flat(r.poly, r.z + 14, r.holes), uv = g.attributes.uv, pos = g.attributes.position;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, ((pos.getX(i) * 1000 - r.bb[0]) / r.step + 0.5) / r.nx, ((-pos.getZ(i) * 1000 - r.bb[1]) / r.step + 0.5) / r.ny);
+        const x = new T.Mesh(g, new T.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.86, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+        x.renderOrder = -1;      // before the glass of the panels, which is see-through over it
+        mapGroup.add(x);
+      }
+      world.add(mapGroup);
+    }
+    SC.request();
+  };
+  SC.hasSunMap = () => !!(mapGroup && mapGroup.visible);
+  /* The sun's path over the roof (Bharat, 12 and 15 Dec: "show the sun path too"): o: { c: [x, y, z] (mm, the middle of the
+     roof), r (mm), days: [{ pts: [[x, y, z]], hours: [[x, y, z]], color, main }], } or null. The sun itself: SC.setPathSun */
+  SC.setSunPath = function (o) {
+    if (pathGroup) { clearGroup(pathGroup); pathGroup = null; pathSun = null; }
+    if (!SC.ok) return;
+    if (o) {
+      pathGroup = new T.Group();
+      const R = o.r / 1000, line = (pts, wd, m) => { const c = new T.CatmullRomCurve3(pts.map((q) => V(q[0], q[1], q[2]))); const x = new T.Mesh(new T.TubeGeometry(c, Math.max(24, pts.length), wd, 6, false), m); x.renderOrder = 3; pathGroup.add(x); };
+      const basic = (key, color, op) => mat('path:' + key, () => new T.MeshBasicMaterial({ color, transparent: op < 1, opacity: op, toneMapped: false, fog: false }));
+      // the ring of the horizon round the roof
+      const ring = [];
+      for (let i = 0; i <= 72; i++) ring.push([o.c[0] + Math.cos((i * Math.PI) / 36) * o.r, o.c[1] + Math.sin((i * Math.PI) / 36) * o.r, o.c[2]]);
+      line(ring, R * 0.0022, basic('ring', 0x8a9098, 0.55));
+      for (const d of o.days) {
+        const m = basic(d.color + (d.main ? '' : ':f'), d.color, d.main ? 1 : 0.6);
+        if (d.pts.length > 1) line(d.pts, R * (d.main ? 0.0065 : 0.0032), m);
+        const dot = new T.SphereGeometry(R * (d.main ? 0.014 : 0.008), 10, 8);
+        for (const q of d.hours) { const x = new T.Mesh(dot, d.main ? basic('dot', 0xffffff, 1) : m); x.position.copy(V(q[0], q[1], q[2])); x.renderOrder = 3; pathGroup.add(x); }
+      }
+      pathSun = new T.Group();
+      pathSun.add(new T.Mesh(new T.SphereGeometry(R * 0.036, 24, 16), basic('sun', 0xffc93c, 1)));
+      const halo = new T.Mesh(new T.SphereGeometry(R * 0.062, 24, 16), mat('path:halo', () => new T.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.32, depthWrite: false, toneMapped: false, fog: false })));
+      halo.renderOrder = 4;
+      pathSun.add(halo);
+      pathGroup.add(pathSun);
+      pathGroup.traverse((x) => { x.raycast = () => {}; });
+      world.add(pathGroup);
+    }
+    SC.request();
+  };
+  SC.setPathSun = function (q) { if (!pathSun) return; pathSun.visible = !!q; if (q) pathSun.position.copy(V(q[0], q[1], q[2])); SC.request(); };
+  SC.hasSunPath = () => !!(pathGroup && pathGroup.visible);
 
   /* ---------- sun, sky, shadows ---------- */
   /* 6.15.0, look A: a pale sky, deeper blue overhead; the ground one pale tone that runs into the sky at the

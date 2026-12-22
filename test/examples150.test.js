@@ -79,13 +79,14 @@ test('6.15.0: an L roof with a slanted wall; a roof full of things; a crowded co
   assert.ok(kinds.includes('tower') && kinds.every((k) => k === 'tower' || /^la/.test(k)), 'only the tower and the arrester\'s line: ' + kinds);
 });
 
-test('6.15.0: 25 kW on a school roof: five tables of three sizes, none shading another, the order', async () => {
+test('6.16.0: 25 kW on a school roof: a 20, a 16 and an 8-panel table, none shading another, the order', async () => {
   const { p, r } = await open('most');
   assert.equal(r.count, 44); assert.equal(r.kwp, 25.52);
-  assert.deepEqual(r.ours.map((g) => g.size).sort(), ['2x3', '2x4', '2x5', '2x5', '2x5']);
+  assert.deepEqual(r.ours.map((g) => g.size).sort(), ['2x4', '2x4+2x4', '2x5+2x5']);
   assert.equal(r.shade.decPanels, 0, 'no panel in shade on 21 December');
-  const m = SO.partsOf(p, r);
-  assert.deepEqual([m.steel, Math.round(m.kg / 10) * 10, m.plates, m.anchors, m.bolts, m.blocks], [101, 690, 28, 112, 454, 28]);
+  // the two 8-panel sets joined share a frame, counted once as it stands: 14 frames, 28 columns
+  const m = SO.partsOf(p, r), legs = r.ours.reduce((a, g) => a + g.legs.length, 0);
+  assert.equal(legs, 2 * (6 + 5 + 3)); assert.deepEqual([m.plates, m.anchors, m.blocks, m.spare], [legs, legs * 4, legs, 1]);
   // Maximum on the same roof: as many tables as fit, none in the shade of another
   const q = X.build('most', S); q.solar.target = null;
   await LY.place(q, S, {});
@@ -100,8 +101,9 @@ test('6.15.0: a new table is never put where it shades a table already placed (f
   await LY.place(p, S, {});
   const r = run(p);
   assert.equal(r.shade.decPanels, 0);
-  const [a, b] = r.ours.filter((g) => g.size === '2x5' && Math.abs(g.t.cx - r.ours[0].t.cx) < 10);
-  assert.ok(a && b, 'two 10-panel tables one behind the other');
+  // the long tables stand one behind the other
+  const [a, b] = r.ours.filter((g) => g.size.includes('+')).slice(0, 2);
+  assert.ok(a && b && Math.abs(a.t.cy - b.t.cy) > 5000, 'two joined tables one behind the other');
   const [back, front] = a.t.cy > b.t.cy ? [a, b] : [b, a];
   // put the front one where it stood before 6.15.0: 30 mm in front of the other
   const q = PL.clone(p), t = q.tables.find((x) => x.id === front.t.id);

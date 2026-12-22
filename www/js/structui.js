@@ -122,7 +122,7 @@
   const jointWord = (t, z) => { const j = K.jointOf(z); return j === 'lap' ? 'lapped ' + n0(t.lap) + ' over a frame' : j === 'splice' ? 'spliced end to end' : 'one piece'; };
   const setSub = (t, k) => { const z = t.sets[k]; return (z.J.length + 1) + ' frames · bays ' + z.J.map(n0).join(' + ') + ' · purlin ' + z.purlin.map(n0).join(' + ') + ', ' + jointWord(t, z) + (t.build.rear === 'none' ? '' : ' · rear bracing ' + n0(z.rear)); };
   const lenOr = (v) => (v != null && isFinite(v) ? mm(v) : 'Not filled');
-  /* what a front to back distance would make, before it is kept: the tilt and the height of the glass */
+  /* what a frame span would make, before it is kept: the tilt and the height of the glass */
   function tiltWith(t, A0) {
     const f = t.frame;
     if (!(A0 > 0) || !(f.colBack > f.colFront)) return '';
@@ -131,8 +131,87 @@
     try { const x = TY.clone(t); x.frame.A = A0; const k = firstKey(x), g = k ? K.geom(TY.toKit(x), k, panelOf(x), A.S.structure.civil, 0) : null; if (g) more = ', the glass ' + n0(g.lowEdge) + ' to ' + n0(g.topEdge) + ' mm above the roof'; } catch (e) { /* the tilt alone */ }
     return 'Tilt ' + tilt.toFixed(2) + '°' + more;
   }
+  /* ---------- 6.16.0: the column spacing, typed on a drawing ---------- */
+  /* Bharat, 22 Dec 2026: "i have to update the measurements of the structure like don't use my terms use proper terms ...
+     when there are 6 pillars then we have a pair more so yeah with same distance ... for now keep the ask one ... in
+     settings i can change them easily and with picture in settings to pu the values and these tables are for both zam and
+     hot dip". The trade's terms: frame span (front column to rear column), bay spacing (frame to frame; the same on the
+     front and on the rear columns, the frames stand parallel), diagonal (worked out: it shows the marking is square).
+     sp: { show (the table), each (every bay a number of its own), link (the other types with the same numbers change too) } */
+  const evenBays = (J) => J.every((j) => Math.abs(j - J[0]) < 0.5);
+  const columnsOf = (z) => 2 * (z.J.length + 1);
+  const others = (t, key) => TY.list(A.S).filter((x) => x.id !== t.id && x.sets && x.sets[key] && x.sets[key].J.length === t.sets[key].J.length);
+  const sameSpacing = (a, b, key) => a.frame.A === b.frame.A && JSON.stringify(a.sets[key].J) === JSON.stringify(b.sets[key].J);
+  const pastOf = (t, z) => (z.purlin.reduce((a, b) => a + b, 0) - (K.jointOf(z) === 'lap' ? (z.purlin.length - 1) * t.lap : 0) - z.J.reduce((a, b) => a + b, 0)) / 2;
+  function spacing(t, sp, api) {
+    const key = sp.show, z = key ? t.sets[key] : null, f = t.frame, keys = TY.sortSets(t), out = [];
+    if (keys.length > 1) out.push(h('div', { class: 'chips' }, keys.map((k) => h('button', { class: 'chip' + (k === key ? ' on' : ''), data: { cols: k }, text: K.setName(k, { short: true }), onclick: () => { sp.show = k; api.refresh(); } }))));
+    if (!z) return out.concat([cap('This type has no table yet.')]);
+    const c = TY.columns(t, key), many = z.J.length > 1, both = many && !sp.each && evenBays(z.J), twins = others(t, key).filter((x) => sameSpacing(t, x, key));
+    // the types that take a change with this one
+    const group = () => [t].concat(sp.link ? twins : []);
+    const keep = (path) => { for (const x of group()) if (x !== t) TY.setSrc(x, path, TY.srcOf(t, path)); delete f.unconfirmed; delete z.unconfirmed; save(); api.refresh(); };
+    const draw = (o) => SA.columns(o && o.c ? o.c : c, Object.assign({ w: 340, h: 262, both }, o || {}));
+    const trial = (fn) => { const x = TY.clone(t); fn(x); return TY.columns(x, key); };
+    const edit = {
+      fb: () => numPad(t, 'frame.A', { back: api, title: 'Frame span', sub: 'Front column to rear column, centre to centre. Every table of the type.', value: f.A, min: 300, max: 8000, live: (v) => tiltWith(t, v), art: (v) => draw({ small: true, h: 196, active: 'fb', c: v >= 300 ? trial((x) => { x.frame.A = v; }) : c }), onDone: (v) => { const g = group(); for (const x of g) x.frame.A = Math.round(v); keep('frame.A'); } }),
+    };
+    z.J.forEach((j, i) => { edit['ff' + i] = () => numPad(t, 'sets.' + key + '.J.' + i, { back: api, title: both ? 'Bay spacing' : 'Bay spacing, bay ' + (i + 1), sub: 'Frame to frame, centre to centre. ' + K.setName(key, { short: true }) + ' table' + (both ? ', every bay' : '') + '.', value: j, min: 300, max: 8000,
+      art: (v) => draw({ small: true, h: 196, active: 'ff' + i, c: v >= 300 ? trial((x) => { x.sets[key].J = x.sets[key].J.map((q, n) => (both || n === i ? v : q)); }) : c }),
+      onDone: (v) => { const g = group(); for (const x of g) x.sets[key].J = x.sets[key].J.map((q, n) => (both || n === i ? Math.round(v) : q)); if (both) z.J.forEach((q, n) => TY.setSrc(t, 'sets.' + key + '.J.' + n, TY.srcOf(t, 'sets.' + key + '.J.' + i))); keep('sets.' + key + '.J.' + i); } }); });
+    c.bays.forEach((b, i) => { edit['d' + i] = () => pad({ back: api, title: 'Diagonal' + (many ? ', bay ' + (i + 1) : ''), sub: 'F' + (i + 1) + ' to R' + (i + 2) + ', as measured on a built table. Worked out: ' + n0(b.diag) + '.', value: b.meas || b.diag, min: 300, max: 12000, clear: b.meas ? { label: 'No measured diagonal', run: () => { z.diag = (z.diag || []).slice(); z.diag[i] = 0; save(); api.refresh(); } } : null, onDone: (v) => { z.diag = (z.diag || []).slice(); z.diag[i] = Math.round(v); save(); api.refresh(); } }); });
+    const art = h('div', { class: 'sx-art', data: { art: 'columns' } }, h('div', { html: draw({ edit: true }) }));
+    art.addEventListener('click', (e) => { const q = e.target.closest && e.target.closest('[data-edit]'); if (q && edit[q.dataset.edit]) edit[q.dataset.edit](); });
+    out.push(art);
+    out.push(hint(columnsOf(z) + ' columns in ' + (z.J.length + 1) + ' frames. Tap a number to change it.'));
+    // what a new bay asks of the purlins and the rear bracing, with the length that keeps the set as it was
+    const d0 = TY.DEFAULTS.find((x) => x.id === t.id), r = d0 && d0.sets[key], past = pastOf(t, z), nz = (text, bad, label, fn, k) => h('div', { class: 'nt ' + (bad ? 'red' : 'gold'), data: { note: k } }, h('span', { text }), label ? h('button', { class: 'bt sm tn', data: { fix: k }, text: label, onclick: () => { for (const x of group()) fn(x.sets[key]); save(); api.refresh(); } }) : null);
+    if (r) {
+      const was = pastOf(d0, r), n = z.purlin.length, L = Math.round((z.J.reduce((a, b) => a + b, 0) + 2 * was + (K.jointOf(z) === 'lap' ? (n - 1) * t.lap : 0)) / n);
+      if (Math.abs(past - was) > 10) out.push(nz(past < 40 ? 'The purlins ' + (past < 0 ? 'end ' + n0(-past) + ' mm short of' : 'pass only ' + n0(past) + ' mm over') + ' the end columns with these bays.' : 'The purlins now pass the end columns by ' + n0(past) + ' mm (' + n0(was) + ' on the supplier\'s set).', past < 40, 'Set the purlins to ' + n0(L) + ' mm', (q) => { q.purlin = q.purlin.map(() => L); }, 'purlin'));
+      const hole = 2 * (f.rearHole || 0), fall = Math.sqrt(Math.max(0, (r.rear - hole) ** 2 - r.J[0] ** 2)), wide = Math.max(...z.J), R2 = Math.round(Math.sqrt(wide * wide + fall * fall) + hole);
+      if (t.build.rear !== 'none' && Math.abs(R2 - z.rear) > 15) out.push(nz(z.rear - hole < wide ? 'The rear bracing, ' + n0(z.rear) + ' mm, is shorter than the bay.' : 'The rear bracing of ' + n0(z.rear) + ' mm was cut for a bay of ' + n0(r.J[0]) + '.', z.rear - hole < wide, 'Set it to ' + n0(R2) + ' mm', (q) => { q.rear = R2; }, 'rear'));
+    }
+    const rows = [kv('Frame span', 'Front to rear column, F1 to R1. ' + (c.tilt != null ? 'Tilt ' + c.tilt.toFixed(2) + '\u00b0. ' : '') + 'Every table of the type', lenOr(f.A), edit.fb, { data: { f: 'A' }, mark: mark(t, 'frame.A'), vc: f.A > 0 ? '' : 'gold' })];
+    if (both || !many) rows.push(kv('Bay spacing', both ? 'Frame to frame, F1 to F2 and F2 to F3. The same between the rear columns' : 'Frame to frame, F1 to F2. The same between the rear columns', lenOr(z.J[0]), edit.ff0, { data: { f: 'J0' }, mark: mark(t, 'sets.' + key + '.J.0') }));
+    else z.J.forEach((j, i) => rows.push(kv('Bay spacing, bay ' + (i + 1), 'F' + (i + 1) + ' to F' + (i + 2) + ', and R' + (i + 1) + ' to R' + (i + 2), lenOr(j), edit['ff' + i], { data: { f: 'J' + i }, mark: mark(t, 'sets.' + key + '.J.' + i) })));
+    c.bays.forEach((b, i) => { if (both && i && !b.meas && !c.bays[0].meas) return; rows.push(kv('Diagonal' + (many && !both ? ', bay ' + (i + 1) : ''), 'F' + (i + 1) + ' to R' + (i + 2) + (b.meas ? '. Measured ' + n0(b.meas) + (b.agrees ? ': agrees' : ': ' + n0(Math.abs(b.off)) + (b.off > 0 ? ' longer' : ' shorter') + '. Check the frame span and the bay spacing') : '. Worked out: shows that the marking is square'), b.diag != null ? mm(b.diag) : 'Not filled', edit['d' + i], { data: { f: 'd' + i }, cls: b.agrees === false ? 'warn' : '', vc: b.agrees === false ? 'gold' : 'k' })); });
+    if (many && (evenBays(z.J) || sp.each)) rows.push(swRow('Each bay on its own', both ? 'Every bay has the same spacing now' : 'One number a bay', !both, () => { if (sp.each && !evenBays(z.J)) { toast('The bays have different numbers. Make them equal first.'); return; } sp.each = !sp.each; api.refresh(); }, { f: 'each' }));
+    out.push(h('div', { class: 'g' }, rows));
+    // the other types (hot dip and ZAM) with this table: the same numbers, or a copy
+    const rest = others(t, key).filter((x) => !twins.includes(x));
+    if (twins.length || rest.length) out.push(h('div', { class: 'g', style: { marginTop: '10px' } },
+      twins.length ? swRow('Same in ' + twins.map(nameOf).join(' and '), sp.link ? 'A change here goes into ' + (twins.length > 1 ? 'each of them' : 'both types') : 'A change here stays in ' + nameOf(t), sp.link, () => { sp.link = !sp.link; api.refresh(); }, { f: 'link' }) : null,
+      rest.map((x) => kv('Copy to ' + nameOf(x), 'There: frame span ' + n0(x.frame.A) + ', bays ' + x.sets[key].J.map(n0).join(' + '), 'Copy', () => { x.frame.A = f.A; Object.assign(x.sets[key], { J: z.J.slice(), purlin: z.purlin.slice(), rear: z.rear }); save(); api.refresh(); toast('Copied to ' + nameOf(x) + '.'); }, { data: { copyto: x.id } }))));
+    return out;
+  }
+  /* App settings, Column spacing: the same drawing by itself, for hot dip and ZAM together */
+  Q.spacing = function (typeId) {
+    let id = typeId || TY.defaultType(A.S).id;
+    const sp = { show: null, each: false, link: true };
+    return sheet({ title: 'Column spacing', sub: 'The columns of each table, centre to centre, seen from above.', tall: true, content: (api) => {
+      const all = TY.list(A.S).filter((x) => TY.sortSets(x).length), t = all.find((x) => x.id === id) || all[0];
+      if (!t) return [cap('No structure type has a table yet.')];
+      id = t.id;
+      if (!sp.show || !t.sets[sp.show]) sp.show = t.sets['2x4'] ? '2x4' : TY.sortSets(t)[0];
+      const bad = TY.checks(t, A.S).filter((q) => q.state === 'bad'), d0 = TY.DEFAULTS.find((x) => x.id === t.id), key = sp.show;
+      const changed = d0 && d0.sets[key] && (d0.frame.A !== t.frame.A || JSON.stringify([d0.sets[key].J, d0.sets[key].purlin, d0.sets[key].rear]) !== JSON.stringify([t.sets[key].J, t.sets[key].purlin, t.sets[key].rear]));
+      return [
+        all.length > 1 ? h('div', { class: 'chips' }, all.map((x) => h('button', { class: 'chip' + (x.id === id ? ' on' : ''), data: { coat: x.id }, text: nameOf(x), onclick: () => { id = x.id; api.refresh(); } }))) : null,
+        spacing(t, sp, api),
+        bad.map((q) => h('div', { class: 'nt red', data: { bad: q.id } }, h('span', { html: '<b>' + q.title + ':</b> ' + (q.sub || q.value) }))),
+        changed ? h('div', { class: 'pad', style: { marginTop: '10px' } }, h('button', { class: 'bt gy bl', data: { act: 'supplier' }, text: 'Back to ' + (t.short || 'the supplier') + '\'s numbers', onclick: async () => {
+          if (!(await confirm({ title: 'Back to ' + (t.short || 'the supplier') + '\'s numbers?', text: 'The frame span, and the bays, the purlins and the rear bracing of the ' + K.setName(key, { short: true }) + ' table' + (sp.link ? ', in every type with the same numbers' : '') + '.', yes: 'Yes, put them back' }))) return;
+          for (const x of [t].concat(sp.link ? others(t, key).filter((q) => sameSpacing(t, q, key)) : [])) { const d = TY.DEFAULTS.find((q) => q.id === x.id); if (!d || !d.sets[key]) continue; x.frame.A = d.frame.A; Object.assign(x.sets[key], { J: d.sets[key].J.slice(), purlin: d.sets[key].purlin.slice(), rear: d.sets[key].rear }); for (const p of Object.keys(x.src || {})) if (p === 'frame.A' || p.startsWith('sets.' + key + '.J')) delete x.src[p]; Object.assign(x.src, d.src['frame.A'] ? { 'frame.A': d.src['frame.A'] } : {}, d.src['sets.' + key + '.J'] ? { ['sets.' + key + '.J']: d.src['sets.' + key + '.J'] } : {}); }
+          save(); api.refresh();
+        } })) : null,
+        h('div', { class: 'g', style: { marginTop: '12px' } }, kv('Structure type', 'Its frame, steel, tables and parts lists', nameOf(t), () => Q.type(t.id, api), { data: { row: 'type' } })),
+        cap('New plans take these numbers. A plan already made keeps its own copy: Solar, Structure, Apply the type as it is now.'),
+      ];
+    } });
+  };
   Q.type = function (id, back) {
-    let show = null;
+    const sp = { show: null, each: false, link: false };
     return sheet({ title: nameOf(typeOf(id) || TY.ASK_HDG), sub: () => { const t = typeOf(id); return t ? (t.supplier || 'Supplier not named') + ' · prefabricated kit' : ''; }, tall: true, onClose: back && back.refresh ? () => back.refresh() : null, content: (api) => {
       const t = typeOf(id);
       if (!t) return [cap('This type is no longer in App settings.')];
@@ -160,30 +239,21 @@
         out.push(lbl('Parts list', 'a table, with the bolts'));
         out.push(h('div', { class: 'g' }, TY.offered(t).map((k) => { const m = TY.summary(t, k, P); return kv(K.setName(k), m.steel + ' steel parts · ' + m.plates + ' base plates · ' + m.anchors + ' anchors · ' + m.bolts + ' bolts', n0(m.kg) + ' kg', () => Q.partsList(id, k), { data: { list: k } }); })));
       }
-      // the column distances, seen from above
+      // the column spacing, seen from above, typed on the drawing (6.16.0)
       const keys = TY.sortSets(t);
-      if (!show || !t.sets[show]) show = key;
-      const c = show ? TY.columns(t, show) : null, z = show ? t.sets[show] : null;
-      out.push(lbl('Column distances', 'seen from above'));
-      if (keys.length > 1) out.push(h('div', { class: 'chips' }, keys.map((k) => h('button', { class: 'chip' + (k === show ? ' on' : ''), data: { cols: k }, text: K.setName(k, { short: true }), onclick: () => { show = k; api.refresh(); } }))));
-      out.push(h('div', { class: 'sx-art', data: { art: 'columns' } }, h('div', { html: SA.columns(c, { w: 340, h: 214 }) })));
-      const rows = [num('Front to back', 'F1 to B1. The type\'s: with the columns ' + lenOr(f.colFront) + ' and ' + lenOr(f.colBack) + ' it sets the tilt' + (c && c.tilt != null ? ', ' + c.tilt.toFixed(2) + '°' : ''), 'frame.A', () => f.A, (v) => { f.A = v; }, 300, 8000, 'A', { live: (v) => tiltWith(t, v) })];
-      if (z) {
-        z.J.forEach((j, i) => rows.push(kv('Front to front' + (z.J.length > 1 ? ', bay ' + (i + 1) : ''), 'F' + (i + 1) + ' to F' + (i + 2) + '. The ' + (z.label || show) + ' table\'s', lenOr(j), () => numPad(t, 'sets.' + show + '.J.' + i, { back: api, title: 'Front to front' + (z.J.length > 1 ? ', bay ' + (i + 1) : ''), sub: 'The ' + K.setName(show, { short: true }) + ' table: column F' + (i + 1) + ' to F' + (i + 2) + ', centre to centre', value: j, min: 300, max: 6000, onDone: (v) => { z.J[i] = Math.round(v); delete z.unconfirmed; save(); api.refresh(); } }), { data: { f: 'ff' + i }, mark: mark(t, 'sets.' + show + '.J.' + i) })));
-        rows.push(kv('Back to back', 'B1 to B2. The same as front to front: the frames stand parallel', 'Follows', null, { data: { f: 'bb' } }));
-        c.bays.forEach((b, i) => rows.push(kv('Diagonal' + (z.J.length > 1 ? ', bay ' + (i + 1) : ''), 'F' + (i + 1) + ' to B' + (i + 2) + (b.meas ? '. Measured ' + n0(b.meas) + (b.agrees ? ': agrees' : ': ' + n0(Math.abs(b.off)) + (b.off > 0 ? ' longer' : ' shorter') + '. Check front to back and front to front') : '. Worked out. Type one measured on a built table to check'), b.diag != null ? mm(b.diag) : 'Not filled', () => pad({ back: api, title: 'Diagonal measured' + (z.J.length > 1 ? ', bay ' + (i + 1) : ''), sub: 'F' + (i + 1) + ' to B' + (i + 2) + ' on a built table, centre to centre. Worked out: ' + (b.diag != null ? n0(b.diag) : '?') + '. Within ' + TY.DIAG_OK + ' it agrees.', value: b.meas, min: 300, max: 12000, allowEmpty: true, onDone: (v) => { z.diag = Array.isArray(z.diag) ? z.diag : []; if (v == null) delete z.diag[i]; else z.diag[i] = Math.round(v); if (!z.diag.some((x) => x > 0)) delete z.diag; save(); api.refresh(); } }), { data: { f: 'd' + i }, cls: b.agrees === false ? 'warn' : '' })));
-      }
-      out.push(h('div', { class: 'g' }, rows));
+      if (!sp.show || !t.sets[sp.show]) sp.show = key;
+      out.push(lbl('Column spacing', 'seen from above'));
+      out.push(...spacing(t, sp, api));
       out.push(lbl('Frame', 'one frame from the side'));
       out.push(h('div', { class: 'g' },
         num('Front column', 'Its length, standing on its plate', 'frame.colFront', () => f.colFront, (v) => { f.colFront = v; }, 300, 6000, 'colFront'),
-        num('Back column', 'Its length, standing on its plate', 'frame.colBack', () => f.colBack, (v) => { f.colBack = v; }, 300, 8000, 'colBack'),
+        num('Rear column', 'Its length, standing on its plate', 'frame.colBack', () => f.colBack, (v) => { f.colBack = v; }, 300, 8000, 'colBack'),
         num('Rafter length', null, 'frame.rafter', () => f.rafter, (v) => { f.rafter = v; }, 500, 12000, 'rafter'),
         num('Rafter before the front column', 'Its low end to the front column, along the rafter', 'frame.D', () => f.D, (v) => { f.D = v; }, 0, 4000, 'D'),
         num('Rafter top above the column top', null, 'frame.seat', () => f.seat, (v) => { f.seat = v; }, 0, 400, 'seat'),
         f.E.map((e, i) => num('Purlin line ' + (i + 1), i === 0 ? 'From the low end of the rafter, along it. Row 1 on lines 1 and 2, row 2 on 3 and 4' : null, 'frame.E.' + i, () => f.E[i], (v) => { f.E[i] = v; }, 0, f.rafter || 12000, 'E' + i)),
-        t.build.side === 'none' ? null : num('Side bracing, down the back column', 'From the column top to its lower bolt', 'frame.side.colDown', () => f.side.colDown, (v) => { f.side.colDown = v; }, 0, f.colBack || 8000, 'colDown'),
-        t.build.side === 'none' ? null : num('Side bracing, along the rafter', 'Back from the back column to its upper bolt', 'frame.side.rafterBack', () => f.side.rafterBack, (v) => { f.side.rafterBack = v; }, 0, f.rafter || 12000, 'rafterBack')));
+        t.build.side === 'none' ? null : num('Side bracing, down the rear column', 'From the column top to its lower bolt', 'frame.side.colDown', () => f.side.colDown, (v) => { f.side.colDown = v; }, 0, f.colBack || 8000, 'colDown'),
+        t.build.side === 'none' ? null : num('Side bracing, along the rafter', 'From the rear column to its upper bolt', 'frame.side.rafterBack', () => f.side.rafterBack, (v) => { f.side.rafterBack = v; }, 0, f.rafter || 12000, 'rafterBack')));
       out.push(lbl('Steel', 'section · sizes · coating · kg/m'));
       out.push(h('div', { class: 'g sx-steel' }, ['column', 'rafter', 'purlin'].concat(t.build.side === 'none' ? [] : ['side'], t.build.rear === 'none' ? [] : ['rear']).map((k) => steelRow(t, k, api, id)), plateRow(t, api, id)));
       out.push(lbl('Tables', 'named by their panels'));
@@ -390,8 +460,8 @@
         h('div', { class: 'nt mint', data: { geo: 1 } }, h('span', { text: 'Purlin line ' + n0(line) + ', ' + n0((line - span) / 2) + ' past each end frame. ' + K.slots(kit, key, P.W) + ' places for panels ' + n0(P.W) + ' wide.' })),
         lbl('Frames'),
         h('div', { class: 'g' },
-          kv('Frames', 'A front column, a back column and a rafter each', String(z.J.length + 1), () => pick({ back: api, title: 'Frames in the table', options: [2, 3, 4, 5].map((n) => ({ label: n + ' frames', sub: (n - 1) + (n === 2 ? ' bay' : ' bays'), value: n, on: z.J.length + 1 === n })), onPick: (n) => ch(() => { while (z.J.length + 1 < n) z.J.push(z.J[z.J.length - 1]); z.J.length = n - 1; }) }), { data: { f: 'frames' } }),
-          z.J.map((j, i) => len(z.J.length > 1 ? 'Bay ' + (i + 1) : 'Bay', 'Front to front, column to column, centre to centre', () => z.J[i], (v) => { z.J[i] = v; }, 300, 6000, 'J' + i, 'sets.' + key + '.J.' + i))),
+          kv('Frames', 'A front column, a rear column and a rafter each', String(z.J.length + 1), () => pick({ back: api, title: 'Frames in the table', options: [2, 3, 4, 5].map((n) => ({ label: n + ' frames', sub: (n - 1) + (n === 2 ? ' bay' : ' bays'), value: n, on: z.J.length + 1 === n })), onPick: (n) => ch(() => { while (z.J.length + 1 < n) z.J.push(z.J[z.J.length - 1]); z.J.length = n - 1; }) }), { data: { f: 'frames' } }),
+          z.J.map((j, i) => len(z.J.length > 1 ? 'Bay ' + (i + 1) : 'Bay', 'Bay spacing: frame to frame, centre to centre', () => z.J[i], (v) => { z.J[i] = v; }, 300, 6000, 'J' + i, 'sets.' + key + '.J.' + i))),
         lbl('Purlins', 'on each of the four lines'),
         h('div', { class: 'g' },
           kv('Pieces on a line', null, String(z.purlin.length), () => pick({ back: api, title: 'Purlin pieces on a line', options: [1, 2, 3, 4].map((n) => ({ label: n === 1 ? 'One piece' : n + ' pieces', value: n, on: z.purlin.length === n })), onPick: (n) => ch(() => { while (z.purlin.length < n) z.purlin.push(z.purlin[z.purlin.length - 1]); z.purlin.length = n; if (n === 1) z.joint = 'one'; else if (K.jointOf(z) === 'one') z.joint = 'lap'; }) }), { data: { f: 'pieces' } }),
@@ -453,7 +523,7 @@
      always start from the ask one"): a blank type first, a copy of a type we have, or a type from a file */
   Q.start = function (list) {
     const all = TY.list(A.S);
-    pick({ back: list, title: 'New structure type', options: [{ label: 'Blank type', sub: 'Every size and length empty, for another kit. Offered in plans once its frame, column distances, steel and a table are filled', value: 'blank' }]
+    pick({ back: list, title: 'New structure type', options: [{ label: 'Blank type', sub: 'Every size and length empty, for another kit. Offered in plans once its frame, column spacing, steel and a table are filled', value: 'blank' }]
       .concat(all.map((t) => ({ label: 'Copy of ' + nameOf(t), sub: (t.supplier || '') + ' · ' + TY.setText(t), value: t.id })), [{ label: 'From a file', sub: 'A type shared from another phone', value: 'file' }]), onPick: (v) => {
       if (v === 'file') { setTimeout(() => Q.fromFile(list), 220); return; }
       let c;

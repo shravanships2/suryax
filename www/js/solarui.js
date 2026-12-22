@@ -49,7 +49,15 @@
     const ours = res.tables.filter((g) => g.ours);
     t.appendChild(h('div', { class: 'tlbl', text: 'This system: ' + (ours.length ? ours.length + (ours.length === 1 ? ' table · ' : ' tables · ') + (s.mode === 'hand' ? 'manual layout' : 'auto layout') : 'no tables yet') }));
     t.appendChild(h('div', { class: 'row tiles sys' }, ours.map((g) => h('button', { class: 'tile' + (g.fit.ok ? '' : ' bad'), data: { table: g.id }, onclick: () => A.select({ kind: 'table', id: g.id }) }, ic('panel', 22), h('span', { text: g.name }), h('small', { text: (g.size ? K.setName(g.size, { short: true }) + ' table' : g.rows + ' × ' + g.cols) + ' · ' + g.count + (g.count === 1 ? ' panel' : ' panels') })))
-      .concat([h('button', { class: 'tile add', data: { add: 'table' }, onclick: () => P.addTable() }, ic('plus', 22), h('span', { text: 'Add table' }), h('small', { text: 'In free space' }))])));
+      .concat([h('button', { class: 'tile add', data: { add: 'table' }, onclick: () => P.addTable() }, ic('plus', 22), h('span', { text: 'Add table' }), h('small', { text: 'In the best free place' }))])));
+    // 6.16.0 (Bharat, 22 Dec: "can we have button to put the panels in the best position where they generate the most"):
+    // right under the tables it moves; Auto layout (which also chooses the sets) and Fit check beside it
+    const some = ours.length > 0;
+    t.appendChild(h('div', { class: 'btns three' },
+      some ? h('button', { class: 'bt f', data: { act: 'best' }, onclick: () => P.best() }, ic('best', 18), 'Best position') : null,
+      h('button', { class: 'bt ' + (some ? 'tn' : 'f'), data: { act: 'auto' }, onclick: autoLayout }, some ? null : ic('wand', 18), st.busy && !some ? 'Placing panels…' : 'Auto layout'),
+      s.structure.kind === 'prefab' ? h('button', { class: 'bt tn', data: { act: 'fit' }, onclick: () => P.fitsHere() }, 'Fit check') : null));
+    bestNote(t);
     // 6.7: the lightning arrester, part of the system: on a purlin end by default
     laTiles(t);
     // panel, structure, facing, steel, wall gap
@@ -61,9 +69,6 @@
       cell('Facing', s.facing === 'south' ? 'True south' : 'Parallel to walls', () => setSolar((x) => { x.facing = x.facing === 'south' ? 'walls' : 'south'; }, true)),
       S.kind === 'prefab' ? cell('Material', setName(p), structureSheet) : cell('Steel', S.steel === 'hdg' ? 'Hot dip' : 'GI', () => setSolar((x) => { x.structure.steel = x.structure.steel === 'hdg' ? 'gi' : 'hdg'; })),
       cell('Wall gap', A.len(s.wallGap != null ? s.wallGap : A.S.wallGap), wallGap)));
-    t.appendChild(h('div', { class: 'btns' },
-      h('button', { class: 'bt f', onclick: autoLayout }, ic('wand', 18), st.busy ? 'Placing panels…' : 'Auto layout'),
-      S.kind === 'prefab' ? h('button', { class: 'bt tn', onclick: () => P.fitsHere() }, ic('target', 18), 'Fit check') : null));
     // 6.3.2: the existing panels on the site, each by its number and the building it stands on
     const theirs = res.tables.filter((g) => !g.ours);
     if (theirs.length) {
@@ -161,7 +166,7 @@
     if (!res || !res.count) { toast('Add the panels first.'); return; }
     if (!res.unitsMonth) { toast('The shade is being counted. Try again in a moment.'); return; }
     const month = res.unitsMonth, mx = Math.max(...month), bm = R.bestMonths(month);
-    const r10 = (v) => U.num(Math.round(v / 10) * 10);
+    const r10 = (v) => U.num(Math.round(v / 10) * 10), pct = (v) => (Math.abs(v) < 0.0005 ? 'No change' : Math.abs(v * 100).toFixed(1) + '% ' + (v > 0 ? 'more' : 'less'));
     const M1 = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
     const where = [R.kwText(res.kwp).replace(' kW', ' kWp'), p.site.address].filter(Boolean).join(' at ');
     sheet({ title: 'Generation', sub: 'Estimate for ' + where, tall: true, content: () => [
@@ -169,9 +174,16 @@
         h('div', { class: 'head' }, h('b', { text: 'Units a month*' }), h('span', { text: res.ours.some((g) => g.loss > 0.001) ? 'with the shade on this roof' : 'no shade on this roof' })),
         h('div', { class: 'bars' }, month.map((v, i) => h('div', { class: 'bar' + (v < mx * 0.7 ? ' lo' : ''), data: { m: i } }, h('b', { text: String(Math.round(v)) }), h('i', { style: { height: Math.max(3, Math.round((v / mx) * 130)) + 'px' } })))),
         h('div', { class: 'mon' }, M1.map((m) => h('span', { text: m })))),
+      // 6.16.0 (Bharat, 22 Dec: "use the solar square generation formula all over everywhere"): the working, a line each:
+      // system size x units per kW a year for the state, then what this roof changes
+      res.gen ? h('div', { class: 'lbl', text: 'Calculation' }) : null,
+      res.gen ? h('div', { class: 'g', data: { gen: 'work' } },
+        h('div', { class: 'kv', data: { work: 'base' } }, h('span', { class: 'k' }, R.kwText(res.kwp) + ' \u00d7 ' + U.num(res.gen.per) + ' units', h('small', { text: 'System size \u00d7 units per kW a year (' + (res.gen.per === 1310 ? 'Uttar Pradesh average' : 'App settings') + ')' })), h('span', { class: 'vv dark', text: r10(res.gen.base) })),
+        h('div', { class: 'kv', data: { work: 'dir' } }, h('span', { class: 'k' }, 'Tilt and facing', h('small', { text: res.ours.map((g) => 'Tilt ' + g.tiltDeg.toFixed(1) + '\u00b0, facing ' + Math.round(g.facing) + '\u00b0 ' + RP.sun.compass(g.facing)).filter((x, i, a) => a.indexOf(x) === i).join(' \u00b7 ') })), h('span', { class: 'vv dark', text: pct(res.gen.dir / res.gen.base - 1) })),
+        h('div', { class: 'kv', data: { work: 'shade' } }, h('span', { class: 'k' }, 'Shading loss', h('small', { text: 'Found on this roof, by the cells of each panel' })), h('span', { class: 'vv' + (res.shade && res.shade.loss > 0.05 ? ' gold' : ' dark'), text: pct(res.gen.units / res.gen.dir - 1) })),
+        h('div', { class: 'kv ok' }, h('span', { class: 'k' }, 'Generation*', h('small', { text: 'Units a year' })), h('span', { class: 'vv', data: { gen: 'year' }, text: r10(res.units) }))) : null,
       h('div', { class: 'lbl', text: 'This system' }),
       h('div', { class: 'g' },
-        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Generation*' }, h('small', { text: 'Units a year' })), h('span', { class: 'vv', data: { gen: 'year' }, text: r10(res.units) })),
         res.unitsDay ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Generation a day*' }, h('small', { text: 'Units, lowest month to best month' })), h('span', { class: 'vv', text: Math.round(res.unitsDay[0]) + ' to ' + Math.round(res.unitsDay[1]) })) : null,
         res.units != null && res.kwp > 0 ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Specific yield*' }, h('small', { text: 'Units per kW a year: it compares roofs of any size' })), h('span', { class: 'vv', data: { gen: 'yield' }, text: U.num(Math.round(res.units / res.kwp)) })) : null,
         bm ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Best months' }), h('span', { class: 'vv dark', text: bm.best.join(', ') })) : null,
@@ -219,6 +231,39 @@
       { label: 'Auto layout', sub: 'The app places the tables again. Undo restores the tables placed by hand.', icon: 'wand', value: 'again' },
       { label: 'Keep the manual layout', sub: keep ? 'The tables stay as they are. The Solar tab shows the panels placed against the panels required.' : 'The tables stay as they are.', icon: 'check', value: 'keep' },
     ], onPick: (v) => { if (v === 'again') again(); else if (keep) keep(); } });
+  }
+  /* ---------- 6.16.0: Best position ---------- */
+  /* Our tables as they are (their sets, panels and column height), moved to where the system makes the most units a year
+     (RP.layout.best). ids: only these (a table's card), else all of ours. What it did is said with the units before and
+     after, in the tray until the plan changes. */
+  const unitsText = (v) => U.num(Math.round(v / 10) * 10);
+  P.unitsWord = (a, b) => (Math.round(a / 10) === Math.round(b / 10) ? unitsText(b) + ' units a year*, as before' : 'from ' + unitsText(a) + ' to ' + unitsText(b) + ' units a year*');
+  P.best = async function (ids) {
+    const st = A.state;
+    if (!st.res || !st.res.ours.length) { toast('Add the panels first.'); return; }
+    if (st.busy) return;
+    if (!st.res.shade) A.shadeNow();
+    const before = st.res.units, fit0 = st.res.ours.every((g) => g.fit.ok), out0 = st.res.ours.some((g) => g.fit.ok && g.fit.out && g.fit.out.length), dec0 = st.res.shade ? st.res.shade.decPanels : null, names = (ids || st.res.ours.map((g) => g.id)).map((id) => (A.table(id) || {}).name).filter(Boolean), one = names.length === 1;
+    const r = await A.job(one ? 'Finding the best position' : 'Finding the best positions', ({ plan, pause, cancelled }) => RP.layout.best(plan, A.S, { ids: ids || null, pause, cancelled }));
+    if (!r) return;
+    const say = (text, bad) => { st.bestNote = { ver: st.plan.updated, ids: ids || null, text, bad: !!bad }; A.redraw(); };
+    if (r.why) { say(r.why, true); return; }
+    const was = new Map(st.res.ours.map((g) => [g.id, { cx: g.t.cx, cy: g.t.cy, on: g.on, az: g.t.az || 0, name: g.name }]));
+    if (!r.moved) { say((one ? names[0] + ' is' : 'The tables are') + ' in the best position: ' + unitsText(before) + ' units a year*.'); return; }
+    A.change((p) => { for (const x of r.tables) { const t = p.tables.find((y) => y.id === x.id); if (t) Object.assign(t, { on: x.on, cx: x.cx, cy: x.cy, az: x.az, skip: x.skip }, x.size ? { size: x.size } : {}); } }, { keepPanels: true });
+    A.shadeNow();
+    const how = r.tables.map((x) => { const a = was.get(x.id), W = st.res.W, S = W.by.get(x.on); return a.name + (a.on !== x.on ? ' moved to ' + (S === W.house ? 'the roof of the house' : 'the roof of ' + PL.theName(S.label)) : Math.hypot(a.cx - x.cx, a.cy - x.cy) > 60 ? ' moved ' + U.mm(Math.round(Math.hypot(a.cx - x.cx, a.cy - x.cy) / 10) * 10) + ' mm' : ' turned to face ' + RP.sun.compass(A.table(x.id).facing)); });
+    // the panels the customer already has on this house: what they keep of their sun, when it changed
+    const pc = (v) => (Math.round(v * 1000) / 10).toFixed(1) + '%', old = r.old && Math.abs(r.old[1] - r.old[0]) > 0.003 ? ' The existing panels keep ' + pc(r.old[1]) + ' of their sun over the year (' + pc(r.old[0]) + ' before).' : '';
+    // fewer panels in shade on the shortest day is said too: between places that make about the same it decides
+    const dec1 = st.res.shade ? st.res.shade.decPanels : null, dec = dec0 != null && dec1 != null && dec1 < dec0 ? (dec1 ? ' ' + dec1 + (dec1 === 1 ? ' panel' : ' panels') : ' No panel') + ' shaded on 21 December (' + dec0 + ' before).' : '';
+    say(how.join('. ') + '. ' + (out0 ? 'No glass past the house now. ' : '') + (fit0 && !out0 ? 'Generation ' + P.unitsWord(before, st.res.units) : 'Generation ' + unitsText(st.res.units) + ' units a year*') + '.' + dec + old);
+  };
+  // what the last search did, until the plan changes
+  function bestNote(t, id) {
+    const st = A.state, n = st.bestNote;
+    if (!n || n.ver !== st.plan.updated || (id && n.ids && !n.ids.includes(id))) return;
+    t.appendChild(h('div', { class: 'nt ' + (n.bad ? 'gold' : 'mint'), data: { best: n.bad ? 'no' : 'ok' } }, h('span', { text: n.text })));
   }
   function autoLayout() {
     const p = A.state.plan;
@@ -278,12 +323,13 @@
   function setsSheet() {
     const p = A.state.plan, s = p.solar, kit = kitOf(p), want = SO.panelsWanted(p);
     const sizes = SO.sizesOf(p), cur = Array.isArray(s.sets) && s.sets.length ? setsText(p, s.sets) : null;
-    const all = want === Infinity ? [] : K.options(kit, s.structure.set, s.W, want, s.target && s.target.kw, 6);
-    const mixes = all.filter((o) => !o.late).slice(0, 8).concat(all.filter((o) => o.late).slice(0, 2));
+    const mixes = want === Infinity ? [] : K.options(kit, s.structure.set, s.W, want, s.target && s.target.kw, 6).slice(0, 12);
+    // what the app has placed, when the layout is its own (6.16.0: not always the first of the list)
+    const here = !cur && s.mode !== 'hand' ? A.state.res.ours.filter((g) => g.size).map((g) => g.size) : [];
     const how = (m) => (m.joined ? 'One table, purlins joined' : m.tables.length > 1 ? m.tables.length + ' separate tables' : 'One table');
     sheet({ title: 'Sets', sub: want === Infinity ? 'Set a system size in kW or panels to choose the sets.' : want + ' panels of ' + s.watt + ' W. Sets: ' + sizes.map((k) => K.slots(kit, k, s.W) === K.panelsOfKey(k) ? K.setName(k, { short: true }) + ' (' + k.replace('x', ' × ') + ')' : K.setName(k, { short: true }) + ', ' + K.slots(kit, k, s.W) + ' places').join(', ') + '.', content: (api) => [
       h('div', { class: 'g' },
-        h('button', { class: 'kv' + (cur ? '' : ' ok'), onclick: () => { api.close(); setSolar((x) => { delete x.sets; }, true, { keep: 'none' }); } }, h('span', { class: 'k' }, 'Automatic' + (cur ? '' : ' ✓'), h('small', { text: 'Sets that add up to the system, joined if the roof allows' })), h('span', { class: 'vv', text: mixes.length ? setsText(p, mixes[0].tables) : '' })),
+        h('button', { class: 'kv' + (cur ? '' : ' ok'), onclick: () => { api.close(); setSolar((x) => { delete x.sets; }, true, { keep: 'none' }); } }, h('span', { class: 'k' }, 'Automatic' + (cur ? '' : ' ✓'), h('small', { text: 'The fewest empty places, joined or as separate tables, whichever generates more on this roof' })), h('span', { class: 'vv', text: here.length ? setsText(p, here) : mixes.length ? setsText(p, mixes[0].tables) : '' })),
         mixes.map((m) => { const name = setsText(p, m.tables); return h('button', { class: 'kv' + (cur === name ? ' ok' : ''), onclick: () => { api.close(); setSolar((x) => { x.sets = m.tables.slice(); }, true, { keep: 'none' }); } }, h('span', { class: 'k' }, name + (cur === name ? ' ✓' : ''), h('small', { text: how(m) })), h('span', { class: 'vv', text: m.slots + ' places' + (m.spare ? ', ' + m.spare + ' empty' : '') })); })),
       h('p', { class: 'hint', text: 'Joined: the purlins of the sets are lapped ' + U.mm(kit.lap) + ' mm and bolted, so the sets stand as one table. If the chosen sets do not fit on the roof, the app uses another combination and says so.' }),
     ] });
@@ -360,14 +406,14 @@
         out.push(h('div', { class: 'g' },
           h('button', { class: 'kv', data: { extra: 1 }, onclick: () => RP.kitui.columnPad({ back: api, value: ext, sub: 'Both columns of every table of this plan without a height of its own, longer or shorter than the kit\'s ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + '. None: as the kit.', onDone: (v) => setSolar((x) => { x.structure.extra = v; }) }) },
             h('span', { class: 'k', text: 'Column height adjustment' }), h('span', { class: 'vv', text: RP.kitui.adjustText(ext) })),
-          h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Column lengths' }), h('span', { class: 'vv', text: U.mm(g0.colF) + ' front, ' + U.mm(g0.colB) + ' back' }))));
+          h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Column lengths' }), h('span', { class: 'vv', text: U.mm(g0.colF) + ' front, ' + U.mm(g0.colB) + ' rear' }))));
         out.push(h('p', { class: 'hint', text: (foot === 'pedestal' ? 'The base plates are anchored on top of the pedestals: the columns and the panels stand ' + U.mm(S.civil.h) + ' mm higher.' : 'The base plates are anchored on the roof and the civil block is cast round them: it does not raise the columns.') + ' One table can have its own column height: tap the table, Column height.' }));
         out.push(h('div', { class: 'lbl', text: 'With the selected panel' }));
         out.push(h('div', { class: 'g' },
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panels a table' }), h('span', { class: 'vv', text: sizes.length ? sizes.map((k) => K.slots(kit, k, P0.W)).join(', ') : 'None' })),
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Tilt' }), h('span', { class: 'vv', text: g0.tiltDeg.toFixed(1) + '°' })),
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel height above the roof' }), h('span', { class: 'vv', text: U.mm(Math.round(g0.lowEdge)) + ' to ' + U.mm(Math.round(g0.topEdge)) + ' mm' })),
-          h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel overhang past the columns' }), h('span', { class: 'vv', text: U.mm(Math.round(g0.pastFront)) + ' front, ' + U.mm(Math.round(g0.pastBack)) + ' back' }))));
+          h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel overhang past the columns' }), h('span', { class: 'vv', text: U.mm(Math.round(g0.pastFront)) + ' front, ' + U.mm(Math.round(g0.pastBack)) + ' rear' }))));
         if (g0.bad) out.push(h('p', { class: 'hint red', text: g0.bad + '.' }));
         out.push(h('p', { class: 'hint', text: 'The types, part by part: App settings (on Home), Structures.' }));
         return out;
@@ -379,19 +425,18 @@
         h('div', { class: 'chips' }, [['Portrait', true], ['Landscape', false]].map(([l, v]) => h('button', { class: 'chip' + (S.portrait === v ? ' on' : ''), text: l, onclick: () => keep((x) => { x.structure.portrait = v; }) }))),
         h('div', { class: 'g', style: { marginTop: '12px' } },
           h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'Low edge above the roof', sub: 'The front legs.', value: S.front, min: 100, max: 6000, onDone: (v) => setSolar((x) => { x.structure.front = v; x.structure.kind = v < 900 ? 'low' : 'raised'; }) }); } }, h('span', { class: 'k', text: 'Low edge (front legs)' }), h('span', { class: 'vv', text: A.lenText(S.front) })),
-          h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'High edge above the roof', sub: 'The back legs.', value: S.back, min: 100, max: 8000, onDone: (v) => setSolar((x) => { x.structure.back = v; }) }); } }, h('span', { class: 'k', text: 'High edge (back legs)' }), h('span', { class: 'vv', text: A.lenText(S.back) }))),
+          h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'High edge above the roof', sub: 'The rear legs.', value: S.back, min: 100, max: 8000, onDone: (v) => setSolar((x) => { x.structure.back = v; }) }); } }, h('span', { class: 'k', text: 'High edge (rear legs)' }), h('span', { class: 'vv', text: A.lenText(S.back) }))),
       ]);
     } });
   }
   function wallGap() {
     const s = A.state.plan.solar;
-    pad({ title: 'Wall gap', sub: 'Inside face of the parapet to the panel edge. Applies to this plan. Default: App settings, Placing the panels.', value: s.wallGap != null ? s.wallGap : A.S.wallGap, min: 0, max: 3000, presets: [200, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.wallGap = v; }) });
+    pad({ title: 'Wall gap', sub: 'Inside face of the parapet to the panel edge. Applies to this plan. Default: App settings, Clearances.', value: s.wallGap != null ? s.wallGap : A.S.wallGap, min: 0, max: 3000, presets: [200, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.wallGap = v; }) });
   }
 
-  /* a new table where the person is looking, on our roof under the middle of the screen. 6.5: a table of
-     the kit goes in free space on that roof: the set that covers the panels still missing (else the
-     smallest), facing as the other tables there; when no set fits, in the middle of the view, red, with
-     the reason */
+  /* a new table on our roof under the middle of the screen. 6.5: a table of the kit that covers the panels still missing
+     (else the smallest); 6.16.0: in the best free place of that roof, else of another of ours; when none fits, in the
+     middle of the view, red, with the reason */
   P.addTable = function (theirs) {
     const st = A.state, W = st.res.W, s = SC.size();
     const hit = SC.pick(s[0] / 2, s[1] / 2, { skip: (u) => u.kind === 'table' });
@@ -414,26 +459,36 @@
     if (id) { A.state.tab = 'solar'; A.select({ kind: 'table', id }); }
   };
 
-  function addKitTable(surf, at) {
-    const st = A.state, p = st.plan, res = st.res, W = res.W, kit = kitOf(p), sizes = SO.sizesOf(p), pw = p.solar.W;
-    if (!sizes.length) { toast('No set of the kit carries this panel. Choose another panel.'); return; }
-    const missing = res.want === Infinity ? 0 : res.want - res.count;
-    const first = missing > 0 ? sizes.find((k) => K.slots(kit, k, pw) >= missing) || sizes[sizes.length - 1] : sizes[0];
-    const order = [first].concat(sizes.filter((k) => K.slots(kit, k, pw) < K.slots(kit, first, pw)).reverse());
-    const mates = res.ours.filter((g) => g.on === surf.id);
-    const az = mates.length ? mates[0].t.az || 0 : RP.layout.directions(p, surf, W)[0] || 0;
-    let found = null, why = null;
-    for (const k of order) {
-      const r = RP.layout.fitsHere(p, A.S, W, surf, k, az, res.tables);
-      if (r.ok && !r.out) { found = { k, r }; break; }
-      if (!why) why = r.ok ? 'only with the panels past the house' : r.why;
-    }
-    let id = null, key = found ? found.k : first;
+  /* 6.16.0: the sizes to try for the next table, the first that covers the panels still missing, then the smaller ones; each
+     with the panels it is to hold */
+  P.nextSizes = function () {
+    const p = A.state.plan, res = A.state.res, kit = kitOf(p), pw = p.solar.W, T = K.tablesOf(kit, p.solar.structure.set, pw);
+    if (p.solar.structure.kind !== 'prefab' || !T.length) return [];
+    const missing = res.want === Infinity ? 0 : Math.max(0, res.want - res.count);
+    // with nothing missing: the smallest set; else one table for all of them, up to 20 panels
+    const at = missing > 0 ? T.findIndex((x) => x.slots >= missing) : 0, first = at < 0 ? T.length - 1 : at;
+    return T.slice(0, first + 1).reverse().map((x) => ({ key: x.key, count: missing > 0 ? Math.min(x.slots, missing) : x.slots }));
+  };
+  /* 6.16.0 (Bharat, 22 Dec: "when the structure is spawned it spawns in the best place"): a new table goes to where it makes
+     the most units a year, on the roof in view first, then on any other roof of ours; when nothing fits, in the middle of
+     the view, red, with the reason (as since 6.5) */
+  async function addKitTable(surf, at) {
+    const st = A.state, p = st.plan, kit = kitOf(p), pw = p.solar.W;
+    if (!SO.sizesOf(p).length) { toast('No set of the kit carries this panel. Choose another panel.'); return; }
+    const order = P.nextSizes(), others = RP.layout.roofs(st.res.W).map((w) => w.id).filter((id) => id !== surf.id), mates = st.res.ours.filter((g) => g.on === surf.id);
+    const az = mates.length ? mates[0].t.az || 0 : RP.layout.directions(p, surf, st.res.W)[0] || 0;
+    const r = await A.job('Finding the best position', async ({ plan, pause, cancelled }) => {
+      const W = PL.world(plan, A.S), o = { pause, cancelled };
+      return (await RP.layout.spot(plan, A.S, W, order, Object.assign({ surfs: [surf.id] }, o))) || (others.length ? await RP.layout.spot(plan, A.S, W, order, Object.assign({ surfs: others }, o)) : null) || { none: true };
+    });
+    if (!r) return;
+    let id = null, why = null;
+    const key = r.none ? order[0].key : r.key;
+    if (r.none) { const f = RP.layout.fitsHere(p, A.S, st.res.W, surf, key, az, st.res.tables); why = f.ok ? (f.out ? 'only with the panels past the house' : null) : f.why; }
     A.change((pp) => {
-      const t = SO.makeTable(pp, surf.id, found ? found.r.at : at, az, null, null, key);
-      const places = K.slots(kit, key, pw);
-      // only the panels still missing: the places left over stay empty, where App settings say
-      if (missing > 0 && places > missing) t.skip = RP.layout.emptyPlaces(SO.shape(pp, t, W), places - missing, () => 1, () => 0, A.S.emptyAt);
+      const t = r.none ? SO.makeTable(pp, surf.id, at, az, null, null, key) : Object.assign({}, r.t, { id: PL.newId(pp, 't') });
+      const places = K.slots(kit, key, pw), want = order[0].count;
+      if (r.none && places > want) t.skip = RP.layout.emptyPlaces(SO.shape(pp, t, st.res.W), places - want, () => 1, () => 0, A.S.emptyAt);
       pp.tables.push(t);
       pp.solar.mode = 'hand';
       id = t.id;
@@ -442,7 +497,7 @@
     A.state.tab = 'solar';
     A.select({ kind: 'table', id });
     const g = A.table(id);
-    if (found && g) toast(g.name + ' placed in free space: ' + tableName(p, key) + ', ' + g.count + (g.count === 1 ? ' panel.' : ' panels.'));
+    if (!r.none && g) toast(g.name + ' placed in the best free position' + (g.surf && g.surf.id !== surf.id ? ', on ' + PL.theName(g.surf.label) : '') + ': ' + tableName(p, key) + ', ' + g.count + (g.count === 1 ? ' panel.' : ' panels.'));
     else if (g) RP.build.say(g, 'No free space for a table on ' + PL.theName(surf.label) + (why ? ': ' + why : '') + '. It is in the middle of the view: move it, or choose a smaller set.');
     else toast('No free space for a table on ' + PL.theName(surf.label) + (why ? ': ' + why : '') + '.');
   }
@@ -460,6 +515,7 @@
       h('div', { class: 'm' }, h('b', { text: g.name + ' · ' + g.count + (g.count === 1 ? ' panel' : ' panels') + (g.ours ? ' · ' + R.kwText(g.kw) : '') }), h('span', { class: g.fit.ok ? (warn ? 'amb' : '') : 'red', text: (g.size ? tableName(p, g.size) + ' · ' : '') + status })),
       h('button', { class: 'cb gray', 'aria-label': 'Done', html: icon('x', 18, 2.4), onclick: () => A.select(null) })));
     // 6.15.1 (the sixth paper, G7): a refusal is said in the table's card, in red, until the plan changes
+    if (g.ours && st.mode !== 'panels') bestNote(t, g.id);
     if (st.note && st.note.id === g.id && st.note.ver === p.updated) t.appendChild(h('div', { class: 'nt red', data: { note: st.note.kind || 1 } }, h('span', { text: st.note.text })));
     if (st.mode === 'panels') {
       // 6.3: a panel taken off one place and put on another: the empty place moved where it is wanted.
@@ -559,12 +615,19 @@
       const up = SO.raiseToFit(p, g, W, A.S, SO.othersOf(st.res.tables, g));
       t.appendChild(h('div', { class: 'btns fix' },
         up ? h('button', { class: 'bt tn', data: { fix: 'raise' }, onclick: () => setTable(g.id, (x) => { x.extra = SO.extraOf(p, g.t) + up; }) }, ic('height', 18), 'Increase column height by ' + U.mm(up) + ' mm') : null,
-        g.surf ? h('button', { class: 'bt tn', data: { fix: 'move' }, onclick: () => moveFree(g) }, ic('move', 18), 'Move to free space') : null));
+        g.surf ? h('button', { class: 'bt tn', data: { fix: 'move' }, onclick: () => P.best([g.id]) }, ic('best', 18), 'Move to the best position') : null));
     }
-    const joined = isJoined(g.size);
+    // 6.16.0 (Bharat, 22 Dec: "we can join or combine this to make upto 20 panels one so yeah also in zam too"): the four
+    // sets in one row, the tables made of them joined in the next, each with what it is made of; the link shows the other
+    // sets the same table can be made of
+    const T = K.tablesOf(kit, p.solar.structure.set, p.solar.W), pn = (k) => K.partsOf(k).map((x) => K.panelsOfKey(x)), here = T.find((x) => x.ways.some((k) => same(k, g.size)));
+    const sizeBtn = (x) => { const on = here === x, own = on ? g.size : x.key, joined = isJoined(own); return h('button', { class: on ? 'on' : '', data: { size: x.key }, 'aria-label': K.setName(own) + ', ' + x.slots + ' places', onclick: () => { if (!on) setSize(g, x.key); } },
+      h('b', { text: K.setName(x.key, { short: true }) }), h('small', { text: x.slots !== K.panelsOfKey(x.key) ? x.slots + ' places' : joined ? pn(own).join(' + ') : own.replace('x', ' × ') })); };
     const setCell = h('div', { class: 'cd wide' },
-      h('div', { class: 'cdh' }, h('small', { text: 'Structure set' }), h('button', { class: 'lk', data: { join: 1 }, onclick: () => joinSheet(g) }, joined ? K.setName(g.size).replace(' table', '') + ' ›' : 'Join two sets ›')),
-      RP.ui.fitLabels(h('div', { class: 'setpick' }, sizes.map((k) => h('button', { class: g.size === k ? 'on' : '', 'aria-label': sizeName(p, k) + ', ' + K.slots(kit, k, p.solar.W) + ' places', onclick: () => setTable(g.id, (x) => { x.size = k; x.skip = []; }) }, h('b', { text: K.setName(k, { short: true }) }), h('small', { text: K.slots(kit, k, p.solar.W) === K.panelsOfKey(k) ? k.replace('x', ' × ') : K.slots(kit, k, p.solar.W) + ' places' }))))));
+      h('div', { class: 'cdh' }, h('small', { text: 'Table size' }), here && here.ways.length > 1 ? h('button', { class: 'lk', data: { ways: 1 }, onclick: () => waysSheet(g, here) }, (isJoined(g.size) ? cap1(K.setsWords(g.size)) : 'One set') + ' ›') : null),
+      RP.ui.fitLabels(h('div', { class: 'setpick' }, T.filter((x) => !isJoined(x.key)).map(sizeBtn))),
+      T.some((x) => isJoined(x.key)) ? h('small', { class: 'sub2', text: 'Sets joined by their purlins' }) : null,
+      T.some((x) => isJoined(x.key)) ? RP.ui.fitLabels(h('div', { class: 'setpick two' }, T.filter((x) => isJoined(x.key)).map(sizeBtn))) : null);
     const own = g.t.extra != null, sys = K.adjust(p.solar.structure.extra);
     // 6.6: as a setting reads, its scope first: this table's own, the system's, or the kit's standard
     const colWord = own ? 'This table: ' + RP.kitui.adjustText(g.t.extra) : sys ? 'System: ' + RP.kitui.adjustText(sys) : 'Standard';
@@ -582,6 +645,7 @@
     const acts = [
       panelsChip(),
       st.res.ours.length > 1 ? h('button', { class: 'chip' + (st.moveAll ? ' sel' : ''), onclick: () => { st.moveAll = !st.moveAll; A.redraw(); } }, ic('move', 16), st.moveAll ? 'Moving all' : 'Move all') : null,
+      h('button', { class: 'chip', data: { act: 'best' }, onclick: () => P.best([g.id]) }, ic('best', 16), 'Best position'),
       h('button', { class: 'chip', onclick: () => setTable(g.id, (x) => { x.az = G.norm360((x.az || 0) + 180); }) }, ic('rotate', 16), 'Rotate 180°'),
       h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Copy'),
       h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete'),
@@ -594,6 +658,8 @@
      civil, tables: [name] }; null with no table of a kit */
   // 6.14.3: worked out in the engine (RP.solar.partsOf), so the samples and the tests have it too
   P.partsOf = (p, res) => SO.partsOf(p, res);
+  // 6.16.0: joined sets whose end frames would stand almost on each other stand on one frame: the list counts what stands
+  const spareWords = (m) => (m.spare ? 'Joined sets share the frame where they meet. If the supplier sends complete sets, ' + m.spare + (m.spare === 1 ? ' frame is' : ' frames are') + ' left over.' : '');
   P.partsList = function () {
     sheet({ title: 'Parts list', sub: () => { const p = A.state.plan; return p ? (p.site.customer || 'This plan') + ' · ' + ((kitOf(p).type && kitOf(p).type.name) || kitOf(p).label || '') : ''; }, tall: true, content: (api) => {
       const p = A.state.plan, m = p ? P.partsOf(p, A.state.res) : null;
@@ -605,6 +671,7 @@
         h('div', { class: 'g', style: { marginTop: '12px' } },
           h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Steel', h('small', { text: 'Worked out from the sizes, with the base plates' })), h('span', { class: 'vv gold', text: 'About ' + n0(m.kg) + ' kg' })),
           h('div', { class: 'kv', data: { row: 'concrete' } }, h('span', { class: 'k' }, 'Concrete for the blocks', h('small', { text: m.blocks + ' blocks of ' + m.civil.l + ' × ' + m.civil.w + ' × ' + m.civil.h })), h('span', { class: 'vv', text: RP.units.m3(m.concrete) + ' m³' }))),
+        m.spare ? h('p', { class: 'hint', data: { spare: m.spare }, text: spareWords(m) }) : null,
         h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'sharelist' }, onclick: () => pick({ back: api, title: 'Share the parts list', options: [{ label: 'As a message', sub: 'The parts in lines, for WhatsApp', value: 'text' }, { label: 'As a page', sub: 'One A4 page, a PDF', value: 'page' }], onPick: (v) => sharePlanList(p, m, v) }) }, ic('share', 18), 'Share')),
       ];
     } });
@@ -614,16 +681,34 @@
     const lines = [name + ': parts list', m.tables.join(' · '), ''];
     for (const x of m.rows) lines.push('• ' + x.label + (x.code ? ', ' + x.code : '') + (x.coat ? ', ' + x.coat : '') + ': ' + (x.len ? x.n + ' × ' + n0(x.len) + ' mm' : x.n));
     lines.push('', 'Steel about ' + n0(m.kg) + ' kg, calculated from the sizes. Concrete for the blocks ' + RP.units.m3(m.concrete) + ' m³.');
+    if (m.spare) lines.push(spareWords(m));
     if (how === 'text') { RP.share.text(lines.join('\n')); return; }
     const bytes = await RP.doc.listPdf({ title: 'Parts list', name: [name, (p.lead && p.lead.code) || ''].filter(Boolean).join('   ·   '), head: name, sub: m.tables.join(' · '),
       rows: m.rows.map((x) => [x.label, x.code || '', x.coat || '', String(x.n), x.len ? n0(x.len) : '', x.kg ? n0(x.kg) : '']),
-      totals: [['Steel, calculated from the sizes', 'About ' + n0(m.kg) + ' kg'], ['Concrete for the blocks', RP.units.m3(m.concrete) + ' m³']], notes: [] });
+      totals: [['Steel, calculated from the sizes', 'About ' + n0(m.kg) + ' kg'], ['Concrete for the blocks', RP.units.m3(m.concrete) + ' m³']], notes: [spareWords(m)].filter(Boolean) });
     RP.share.file(RP.doc.safeName(p, '-parts-list.pdf'), 'application/pdf', 'data:application/pdf;base64,' + RP.doc.base64(bytes), name + ': parts list');
   }
-  /* 6.5: two sets of one size joined by their purlins into one table (12 panels as two 6-panel sets) */
-  function joinSheet(g) {
-    const p = A.state.plan, kit = kitOf(p), keys = SO.sizesOf(p).map((k) => K.joinKey(kit, [k, k])).filter(Boolean);
-    pick({ title: 'Join two sets', sub: 'The purlins of the two sets are lapped ' + U.mm(kit.lap) + ' mm and bolted: they stand as one table.', options: keys.map((k) => ({ label: sizeName(p, k), sub: K.slots(kit, k, p.solar.W) + ' places', value: k, on: g.size === k })), onPick: (k) => setTable(g.id, (x) => { x.size = k; x.skip = []; }) });
+  /* a table takes another size where it stands; every place filled */
+  /* another size for a table: where it stands when it fits there, else (6.16.0) at the best position for it, in one step
+     that Undo takes back; where there is none it stays, red, with the reason */
+  async function setSize(g, key) {
+    const id = g.id, set = (x) => { x.size = key; x.skip = []; }, st = A.state, p = st.plan;
+    if (st.busy) return;
+    const trial = SO.shape(p, Object.assign({}, g.t, { size: key, skip: [] }), st.res.W), fit = trial && trial.kg && !trial.kg.bad ? SO.fits(p, trial, st.res.W, A.S, st.res.tables.filter((x) => x.id !== id)) : null;
+    if (!fit || fit.ok) { setTable(id, set); return; }
+    const from = [g.t.cx, g.t.cy], was = K.setName(g.size, { short: true });
+    const r = await A.job('Finding the best position', ({ plan, pause, cancelled }) => { set(plan.tables.find((x) => x.id === id)); return RP.layout.best(plan, A.S, { ids: [id], pause, cancelled }); });
+    if (!r) return;
+    const at = r.why ? null : r.tables.find((x) => x.id === id);
+    setTable(id, (x) => { set(x); if (at) Object.assign(x, { on: at.on, cx: at.cx, cy: at.cy, az: at.az, skip: at.skip || [] }, at.size ? { size: at.size } : {}); });
+    if (at) { st.bestNote = { ver: st.plan.updated, ids: [id], text: g.name + ' moved ' + U.mm(Math.round(Math.hypot(at.cx - from[0], at.cy - from[1]) / 10) * 10) + ' mm to its best position: the ' + K.setName(key, { short: true }) + ' table does not fit where the ' + was + ' table stood.' }; A.redraw(); }
+  }
+  const same = (a, b) => K.partsOf(a).sort().join('+') === K.partsOf(b).sort().join('+');
+  const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  /* 6.16.0: the sets one table can be made of (6.5: two sets of one size): the frames each way takes */
+  function waysSheet(g, x) {
+    const p = A.state.plan, kit = kitOf(p), frames = (k) => K.framesOf(K.sizeOf(kit, k));
+    pick({ title: K.panelsOfKey(x.key) + '-panel table', sub: 'The purlins of the sets are lapped ' + U.mm(kit.lap) + ' mm and bolted: they stand as one table.', options: x.ways.map((k) => ({ label: isJoined(k) ? cap1(K.setsWords(k)) : 'One ' + K.setName(k, { short: true }) + ' set', sub: frames(k) + ' frames, ' + 2 * frames(k) + ' columns' + (k === x.key ? ' · standard' : ''), value: k, on: same(k, g.size) })), onPick: (k) => { if (!same(k, g.size)) setTable(g.id, (t) => { t.size = k; }); } });
   }
   /* 6.5: the column height of one table: its own adjustment, else the system's (Solar, Structure).
      Standard: the kit's own columns, 1,800 and 2,400. */
@@ -637,23 +722,11 @@
       onDone: (v) => setTable(id, (x) => { if (K.adjust(v) === sys) delete x.extra; else x.extra = K.adjust(v); }),
     });
   }
-  /* 6.5: a table that does not fit, moved to the middle of the biggest free space for its set on its roof */
-  function moveFree(g) {
-    const st = A.state, p = st.plan, W = st.res.W, id = g.id;
-    toast('Finding free space on ' + PL.theName(g.surf.label) + '…');
-    setTimeout(() => {
-      const g1 = A.table(id) || g;
-      const r = RP.layout.fitsHere(p, A.S, W, g1.surf, g1.size, g1.t.az || 0, SO.othersOf(st.res.tables, g1), g1.t.extra != null ? g1.t.extra : null);
-      if (!r.ok || r.out) { RP.build.say(g1, 'No free space for the ' + tableName(p, g1.size) + ' on ' + PL.theName(g1.surf.label) + '. Try a smaller set or longer columns.'); return; }
-      setTable(id, (x) => { x.cx = r.at[0]; x.cy = r.at[1]; });
-      toast(g1.name + ' moved to free space.');
-    }, 40);
-  }
   /* the columns of a kit table for the mason: every civil block by its name, its middle from two
      walls, and the diagonal that proves the marking square */
   function columnsSheet(g0) {
     const now = () => A.table(g0.id) || g0;
-    sheet({ title: 'Columns and civil blocks, ' + g0.name.toLowerCase(), sub: 'F: front (low) columns. B: back columns. Numbered left to right, seen from the front.', content: (api) => columnsRows(now(), api) });
+    sheet({ title: 'Columns and civil blocks, ' + g0.name.toLowerCase(), sub: 'F: front (low) columns. R: rear columns. Numbered left to right, seen from the front.', content: (api) => columnsRows(now(), api) });
   }
   function columnsRows(g, api) {
     const kg = g.kg, S = g.surf, f = kg.kit.frame;
@@ -670,17 +743,21 @@
       h('div', { class: 'g' }, rows),
       h('div', { class: 'lbl', text: 'Marking checks' }),
       h('div', { class: 'g' },
-        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Column spacing, front to back' }), h('span', { class: 'vv num', text: U.mm(f.A) + ' mm' })),
-        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Column spacing along the table' }), h('span', { class: 'vv num', text: kg.Js.map((j) => U.mm(Math.round(j))).join(' + ') + ' mm' })),
-        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Diagonal F1 to B2' }), h('span', { class: 'vv num', text: U.mm(Math.round(kg.diagBay)) + ' mm' })),
+        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Frame span, front to rear column' }), h('span', { class: 'vv num', text: U.mm(f.A) + ' mm' })),
+        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Bay spacing, frame to frame' }), h('span', { class: 'vv num', text: kg.Js.map((j) => U.mm(Math.round(j))).join(' + ') + ' mm' })),
+        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Diagonal F1 to R2' }), h('span', { class: 'vv num', text: U.mm(Math.round(kg.diagBay)) + ' mm' })),
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Civil block' }), h('span', { class: 'vv num', text: U.mm(kg.civil.l) + ' × ' + U.mm(kg.civil.w) + ' × ' + U.mm(kg.civil.h) + ' mm' })),
-        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel overhang past the columns' }), h('span', { class: 'vv num', text: U.mm(Math.round(kg.pastFront)) + ' front, ' + U.mm(Math.round(kg.pastBack)) + ' back' }))),
+        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel overhang past the columns' }), h('span', { class: 'vv num', text: U.mm(Math.round(kg.pastFront)) + ' front, ' + U.mm(Math.round(kg.pastBack)) + ' rear' }))),
     ];
   }
 
-  /* Fit check: every set of the kit on the roof the person is looking at, the way the tables face
-     now: fits or not, the margin in mm, and the one reason when it does not */
-  P.fitsHere = function (azPick) {
+  // the sets of a joined table in few words, for a narrow row: "two sets of 8 joined", "sets of 8 + 6 joined"
+  const joinedWords = (k) => { const n = K.partsOf(k).map(K.panelsOfKey), same = n.every((v) => v === n[0]); return (same ? ['', 'one set', 'two sets', 'three sets', 'four sets', 'five sets'][n.length] + ' of ' + n[0] : 'sets of ' + n.join(' + ')) + ' joined'; };
+
+  /* Fit check: every table of the kit on the roof the person is looking at, the way the tables face now: fits or not, the
+     margin in mm, and the one reason when it does not. 6.16.0: on the empty roof (Auto layout has already put its tables
+     there, and the question is what this roof takes) or beside the tables that stand on it */
+  P.fitsHere = function (azPick, besidePick) {
     const st = A.state, p = st.plan, W = st.res.W, kit = kitOf(p);
     const sz = SC.size(), hit = SC.pick(sz[0] / 2, sz[1] / 2, { skip: (u) => u.kind === 'table' });
     let surf = hit && hit.kind === 'block' ? W.by.get(hit.id) : null;
@@ -691,21 +768,37 @@
     // the ways the walls allow, exact south, and a quarter turn each way (east and west)
     const azs = [...new Set(dirs.concat([south, G.norm360(dirs[0] + 90), G.norm360(dirs[0] - 90)]).map((a) => Math.round(a * 10) / 10))];
     const az = azPick != null ? azPick : azs[0];
-    // our tables, and existing panels (6.3.2: they take their space on our roof)
-    const others = st.res.tables;
-    // every set, and two of each joined into one table
-    const keys = SO.sizesOf(p), pairs = keys.map((k) => K.joinKey(kit, [k, k])).filter(Boolean);
-    const list = keys.concat(pairs).map((k) => ({ k, r: RP.layout.fitsHere(p, A.S, W, surf, k, az, others) }));
+    // existing panels always take their space on our roof (6.3.2); our own tables here only when asked
+    const here = st.res.ours.filter((g) => g.surf && g.surf.id === surf.id), beside = here.length ? (besidePick != null ? besidePick : p.solar.mode === 'hand') : false;
+    const others = beside ? st.res.tables : st.res.tables.filter((g) => !here.includes(g));
+    // every table of the kit, 4 to 20 panels (6.16.0; before, the sets and two of each joined); a table with two different
+    // ends either way round
+    const list = K.tablesOf(kit, p.solar.structure.set, p.solar.W).map(({ key }) => {
+      let k = key, r = RP.layout.fitsHere(p, A.S, W, surf, k, az, others);
+      if ((!r.ok || r.out) && K.mixedKey(key)) { const k2 = K.partsOf(key).reverse().join('+'), r2 = RP.layout.fitsHere(p, A.S, W, surf, k2, az, others); if (r2.ok && (!r.ok || !r2.out)) { k = k2; r = r2; } }
+      return { k, r };
+    });
     sheet({ title: 'Fit check', sub: 'Roof: ' + surf.label + '. Margin: how far the table can still move, along × across, in mm.', content: (api) => [
-      h('div', { class: 'chips' }, azs.map((a) => { const f = G.norm360(W.faces - a); return h('button', { class: 'chip' + (Math.abs(a - az) < 0.06 ? ' on' : ''), text: 'Facing ' + Math.round(f) + '° ' + RP.sun.compass(f), onclick: () => { api.close(); P.fitsHere(a); } }); })),
+      h('div', { class: 'chips' }, azs.map((a) => { const f = G.norm360(W.faces - a); return h('button', { class: 'chip' + (Math.abs(a - az) < 0.06 ? ' on' : ''), text: 'Facing ' + Math.round(f) + '° ' + RP.sun.compass(f), onclick: () => { api.close(); P.fitsHere(a, beside); } }); })),
+      here.length ? h('div', { class: 'chips' }, [[false, 'Empty roof'], [true, 'Beside the ' + (here.length === 1 ? 'table' : 'tables') + ' placed']].map(([v, l]) => h('button', { class: 'chip' + (beside === v ? ' on' : ''), data: { roof: v ? 'beside' : 'empty' }, text: l, onclick: () => { if (v !== beside) { api.close(); P.fitsHere(az, v); } } }))) : null,
       h('div', { class: 'g', style: { marginTop: '10px' } }, list.map(({ k, r }) => h('button', { class: 'kv' + (r.ok ? ' ok' : ' no'), disabled: r.ok ? null : true, onclick: () => {
         api.close();
-        let id = null;
-        A.change((pp) => { const t = SO.makeTable(pp, surf.id, r.at, az, null, null, k); pp.tables.push(t); pp.solar.mode = 'hand'; id = t.id; }, { keepPanels: true });
-        if (id) { A.state.tab = 'solar'; A.select({ kind: 'table', id }); toast(tableName(p, k) + ' placed. Margin ' + U.mm(r.playU) + ' × ' + U.mm(r.playV) + ' mm.'); }
-      } }, h('span', { class: 'k', text: tableName(p, k) + (K.slots(kit, k, p.solar.W) === K.panelsOfKey(k) ? '' : ' · ' + K.slots(kit, k, p.solar.W) + ' places') }), h('span', { class: 'vv', text: r.ok ? (r.out ? 'Fits with ' + U.mm(r.out) + ' mm overhang past the house' : 'Fits, margin ' + U.mm(r.playU) + ' × ' + U.mm(r.playV)) : 'Does not fit: ' + r.why })))),
-      h('p', { class: 'hint', text: 'Tap a table that fits to place it.' }),
+        P.placeHere(surf, k, az, r, beside ? null : here.map((g) => g.id));
+      } }, h('span', { class: 'k' }, K.setName(k, { short: true }) + ' table', h('small', { text: (K.partsOf(k).length < 2 ? k.replace('x', ' × ') : joinedWords(k)) + (K.slots(kit, k, p.solar.W) === K.panelsOfKey(k) ? '' : ' · ' + K.slots(kit, k, p.solar.W) + ' places') })), h('span', { class: 'vv', text: r.ok ? (r.out ? 'Fits with ' + U.mm(r.out) + ' mm overhang past the house' : 'Fits, margin ' + U.mm(r.playU) + ' × ' + U.mm(r.playV)) : 'Does not fit: ' + r.why })))),
+      h('p', { class: 'hint', text: here.length && !beside ? 'Tap a table that fits to put it in place of ' + (here.length === 1 ? here[0].name : 'the tables on this roof') + '. Undo restores it.' : 'Tap a table that fits to place it.' }),
     ] });
+  };
+
+  /* a table of Fit check put on this roof facing this way, where it makes the most (6.16.0); in the middle of its space when
+     it fits only with its glass past the house */
+  P.placeHere = async function (surf, k, az, r, instead) {
+    // 6.16.0: in place of our tables on this roof (Fit check on the empty roof)
+    const without = (pl) => { if (instead && instead.length) pl.tables = pl.tables.filter((t) => !instead.includes(t.id)); return pl; };
+    const spot = r.out ? null : await A.job('Finding the best position', ({ plan, pause, cancelled }) => RP.layout.spot(without(plan), A.S, PL.world(plan, A.S), [k], { surfs: [surf.id], azs: () => [az], pause, cancelled }));
+    if (!r.out && !spot && A.state.busy) return;
+    let id = null;
+    A.change((pp) => { without(pp); const t = spot ? Object.assign({}, spot.t, { id: PL.newId(pp, 't') }) : SO.makeTable(pp, surf.id, r.at, az, null, null, k); pp.tables.push(t); pp.solar.mode = 'hand'; id = t.id; }, { keepPanels: true });
+    if (id) { A.state.tab = 'solar'; A.select({ kind: 'table', id }); toast(tableName(A.state.plan, k) + ' placed. Margin ' + U.mm(r.playU) + ' × ' + U.mm(r.playV) + ' mm.'); }
   };
 
   function legsSheet(g0) {
@@ -714,7 +807,7 @@
     sheet({ title: 'Legs of ' + g0.name.toLowerCase(), sub: () => { const g = now(); return g.legs.length + ' legs in ' + g.legs.filter((l) => l.front).length + ' pairs, at most ' + U.mm(SO.MAX_SPAN) + ' apart.'; }, content: (api) => { const g = now(), front = g.legs.filter((l) => l.front), back = g.legs.filter((l) => !l.front); return [
       h('div', { class: 'g' },
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Front legs' }), h('span', { class: 'vv', text: [...new Set(front.map(desc))].join(', ') })),
-        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Back legs' }), h('span', { class: 'vv', text: [...new Set(back.map(desc))].join(', ') }))),
+        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Rear legs' }), h('span', { class: 'vv', text: [...new Set(back.map(desc))].join(', ') }))),
       h('div', { class: 'acts pad', style: { marginTop: '12px' } },
         h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, title: 'Low edge above the roof', value: g.t.front, min: 100, max: 6000, onDone: (v) => setTable(id, (x) => { x.front = v; x.kind = v < 900 ? 'low' : 'raised'; }) }) }, 'Low edge ' + A.lenText(g.t.front)),
         h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, title: 'High edge above the roof', value: g.t.back, min: 100, max: 8000, onDone: (v) => setTable(id, (x) => { x.back = v; }) }) }, 'High edge ' + A.lenText(g.t.back)),
@@ -737,14 +830,23 @@
   function typeDist(g, d, block) {
     pad({ title: (block ? 'Civil block from wall ' : 'From wall ') + (d.i + 1), sub: block ? 'Inside face of the wall to the nearest edge of the civil blocks.' : 'Inside face of the wall to the panel edge.', value: d.d, min: 0, max: 100000, onDone: (v) => setTable(g.id, (x) => { const m = v - d.d; x.cx = Math.round(x.cx - d.e.n[0] * m); x.cy = Math.round(x.cy - d.e.n[1] * m); }) });
   }
-  function copy(g) {
-    let id = null;
+  /* 6.16.0 (Bharat, 22 Dec: "even when the structure is spawned it spawns in the best place"): the copy of a table of the
+     kit goes to the best free place, with the same panels and column height; where there is none it stands beside the
+     first, as before */
+  async function copy(g) {
+    let id = null, spot = null;
+    if (g.ours && g.size && g.surf) {
+      const r = await A.job('Finding the best position', async ({ plan, pause, cancelled }) => (await RP.layout.spot(plan, A.S, PL.world(plan, A.S), [{ key: g.size, count: g.count }], { like: g.t, pause, cancelled })) || { none: true });
+      if (!r) return;
+      if (!r.none) spot = r.t;
+    }
     A.change((p) => {
       const t = p.tables.find((x) => x.id === g.id);
       const c = PL.clone(t);
       c.id = PL.newId(p, 't');
       const shift = (g.kg ? Math.max(g.Wu, g.kg.line) : g.Wu) + 600;
       c.cx = Math.round(t.cx + g.u[0] * shift); c.cy = Math.round(t.cy + g.u[1] * shift);
+      if (spot) Object.assign(c, { on: spot.on, cx: spot.cx, cy: spot.cy, az: spot.az, skip: spot.skip || [] }, spot.size ? { size: spot.size } : {});
       p.tables.push(c);
       if (c.ours !== false) p.solar.mode = 'hand';
       id = c.id;

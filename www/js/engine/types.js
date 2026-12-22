@@ -29,11 +29,11 @@
   };
   /* the parts of a frame and a set: what each is, the profiles it may be */
   const PARTS = {
-    column: { label: 'Column', what: 'The legs of a frame, front and back', kinds: ['lipc', 'c', 'shs', 'rhs', 'strut', 'angle'] },
+    column: { label: 'Column', what: 'The legs of a frame, front and rear', kinds: ['lipc', 'c', 'shs', 'rhs', 'strut', 'angle'] },
     rafter: { label: 'Rafter', what: 'On the two columns, up the slope', kinds: ['lipc', 'c', 'rhs', 'shs', 'strut'] },
     purlin: { label: 'Purlin', what: 'Along the table, on the rafters. The panels are fixed on it', kinds: ['hat', 'lipc', 'c', 'strut', 'z', 'rhs'] },
-    side: { label: 'Side bracing', what: 'In each frame, from the back column to the rafter', kinds: ['angle', 'lipc', 'c'] },
-    rear: { label: 'Rear bracing', what: 'Between the back columns, in each bay', kinds: ['lipc', 'c', 'angle'] },
+    side: { label: 'Side bracing', what: 'In each frame, from the rear column to the rafter', kinds: ['angle', 'lipc', 'c'] },
+    rear: { label: 'Rear bracing', what: 'Between the rear columns, in each bay', kinds: ['lipc', 'c', 'angle'] },
   };
   const FROM = { drawing: "Supplier's drawing", invoice: 'Purchase invoice', measured: 'Measured on the parts', datasheet: "Supplier's datasheet" };
   const SEAT = { side: 'Bolted to the side of the column tops', cap: 'On a cap plate on the column tops' };
@@ -63,7 +63,7 @@
     frame: { colFront: 1800, colBack: 2400, A: 2732, D: 600, seat: 15, rafter: 4000, E: [100, 1500, 2500, 3900], side: { colDown: 700, rafterBack: 700 }, rearTop: 200, rearHole: 25 },
     sets: {
       // 6.14.2 (Bharat, 11 Dec, 18:53: "switch it on we can install 4 panels plant too"): offered, not on trial
-      '2x2': { label: '4-panel', kw: 2, J: [2320], purlin: [2470], rear: 2575, offered: true, alone: true, note: 'One bay of the 8-panel set, one purlin of 2,470 a line on a single span. Not on ASK\'s papers: offered on Bharat\'s word of 11 Dec.' },
+      '2x2': { label: '4-panel', kw: 2, J: [2320], purlin: [2470], rear: 2575, offered: true, note: 'One bay of the 8-panel set, one purlin of 2,470 a line on a single span. Not on ASK\'s papers: offered on Bharat\'s word of 11 Dec.' },
       '2x3': { label: '6-panel', kw: 3, J: [2180], purlin: [3630], rear: 2440, offered: true, note: 'Purlin 3,630 and rear bracing 2,440 from the invoice; the bay worked out from them.' },
       '2x4': { label: '8-panel', kw: 4, J: [2320, 2320], purlin: [2470, 2470], rear: 2575, joint: 'lap', offered: true, note: "ASK's 2x4 top view: bays 2,320, purlins 2,470 lapped 150 over the middle frame, 75 past the end frames." },
       '2x5': { label: '10-panel', kw: 5, J: [2250, 2250], purlin: [3050, 3050], rear: 2500, joint: 'lap', offered: true, note: "ASK's 2x5 top view: bays 2,250, purlins 3,050 lapped 150 over the middle frame, 725 past the end frames." },
@@ -112,7 +112,6 @@
       const z = t.sets[k], jt = K.jointOf(z), line = z.purlin.reduce((a, b) => a + b, 0) - (jt === 'lap' ? (z.purlin.length - 1) * t.lap : 0), span = z.J.reduce((a, b) => a + b, 0);
       sizes[k] = { label: z.label, kw: z.kw, J: z.J.slice(), K: Math.round((line - span) / 2), purlin: z.purlin.slice(), rear: z.rear, joint: jt };
       if (z.trial) sizes[k].ask = true;
-      if (z.alone) sizes[k].alone = true;
     }
     const set = { label: nameOf(t), sizes: offered(t), column: PF.code(col.kind, col.d) + ' ' + coatShort(col.coat).toLowerCase(), rafter: PF.code(raf.kind, raf.d) + ' ' + coatShort(raf.coat).toLowerCase(),
       side: t.build.side === 'none' ? 'none' : coatShort(t.parts.side.coat).toLowerCase(), rear: t.build.rear === 'none' ? 'none' : PF.code(t.parts.rear.kind, t.parts.rear.d) + ' ' + coatShort(t.parts.rear.coat), purlin: PF.code(pur.kind, pur.d) + ', ' + coatShort(pur.coat).toLowerCase() };
@@ -162,7 +161,6 @@
         if (!on && !had.label && !(setKey === 'hdg' && z.ask)) continue;
         sets[k] = { label: z.label || had.label || k, kw: z.kw || had.kw || RP.kit.kwOf(z) || 0, J: z.J.slice(), purlin: z.purlin.slice(), rear: z.rear, offered: !!on };
         if (z.ask) sets[k].trial = true;
-        if (z.alone) sets[k].alone = true;
         if (had.note) sets[k].note = had.note;
       }
       if (Object.keys(sets).length) t.sets = sets;
@@ -214,7 +212,8 @@
     return { prefab: true, id, name, coat, supplier, old, type, changed };
   }
   /* two kits the same in every number that counts */
-  const strip = (k) => { const x = clone(k || {}); delete x.source; return JSON.stringify(x); };
+  // (a kit kept before 6.16.0 marks its 4-panel set `alone`, never joined: no number of it changed)
+  const strip = (k) => { const x = clone(k || {}); delete x.source; for (const z of Object.values(x.sizes || {})) delete z.alone; return JSON.stringify(x); };
   const sameKit = (a, b) => strip(a) === strip(b);
   /* the foot of a plan's columns: its own (Solar, Structure), else its type's */
   const footOf = (plan) => { const so = (plan && plan.solar) || {}; return (so.structure && so.structure.foot) || (so.kit && so.kit.foot) || 'roof'; };
@@ -225,7 +224,7 @@
     const t = type, out = [], f = t.frame, add = (id, state, title, value, sub, go) => out.push({ id, state, title, value: value || '', sub: sub || '', go: go || null });
     // 6.14.2: a type started blank, its numbers typed one by one: what is still to fill comes first
     const miss = missing(t);
-    if (miss.frame || miss.distances) add('frame', 'bad', 'Every number of the frame', (FRAME_KEYS.length - miss.frame) + ' of ' + FRAME_KEYS.length + (miss.distances ? ' · front to back not filled' : ''), '', 'frame');
+    if (miss.frame || miss.distances) add('frame', 'bad', 'Every number of the frame', (FRAME_KEYS.length - miss.frame) + ' of ' + FRAME_KEYS.length + (miss.distances ? ' · frame span not filled' : ''), '', 'frame');
     // the parts
     const keys = ['column', 'rafter', 'purlin'].concat(t.build.side === 'none' ? [] : ['side'], t.build.rear === 'none' ? [] : ['rear']);
     const bad = [];
@@ -244,9 +243,9 @@
     if (bad.includes('column') || bad.includes('rafter') || bad.includes('purlin') || miss.frame || miss.distances) return out;
     // the frame
     const th = Math.atan2(f.colBack - f.colFront, f.A), tilt = (th * 180) / Math.PI;
-    add('stands', f.colBack > f.colFront && tilt >= 3 && tilt <= 35 && f.A > 300 ? 'ok' : 'bad', 'The frame stands, back column taller', 'Tilt ' + (Math.round(tilt * 10) / 10) + '°', 'Tilt between 3° and 35°', 'frame');
+    add('stands', f.colBack > f.colFront && tilt >= 3 && tilt <= 35 && f.A > 300 ? 'ok' : 'bad', 'The frame stands, rear column taller', 'Tilt ' + (Math.round(tilt * 10) / 10) + '°', 'Tilt between 3° and 35°', 'frame');
     const past = f.rafter - (f.D + f.A / Math.cos(th));
-    add('rafter', past >= 50 ? 'ok' : 'bad', 'The rafter reaches past the back column', Math.round(past) + ' mm past it', past < 50 ? 'At least 50 mm past it, for its bolts' : '', 'frame');
+    add('rafter', past >= 50 ? 'ok' : 'bad', 'The rafter reaches past the rear column', Math.round(past) + ' mm past it', past < 50 ? 'At least 50 mm past it, for its bolts' : '', 'frame');
     const ordered = f.E.length === 4 && f.E.every((e, i) => e >= 0 && e <= f.rafter && (!i || e > f.E[i - 1]));
     add('lines', ordered ? 'ok' : 'bad', 'Four purlin lines on the rafter, low to high', f.E.map((e) => Math.round(e)).join(', '), 'Two rows of panels in portrait, each on two lines', 'frame');
     if (t.build.side !== 'none') {
@@ -277,12 +276,11 @@
       const lens = sortSets(t).map((k) => t.sets[k].rear);
       add('rear', short.length ? 'bad' : 'ok', 'The rear bracing spans each bay', lens.length ? Math.min(...lens).toLocaleString('en-IN') + ' to ' + Math.max(...lens).toLocaleString('en-IN') : '', short.length ? 'Shorter than its bay: ' + short.join(', ') : '', 'sets');
     }
-    // sets joined into one table: their ends match
-    const lead = (k) => { const z = t.sets[k]; return (z.purlin.reduce((a, b) => a + b, 0) - (K.jointOf(z) === 'lap' ? (z.purlin.length - 1) * t.lap : 0) - z.J.reduce((a, b) => a + b, 0)) / 2; };
-    const join = on.filter((k) => !t.sets[k].alone), groups = {};
-    for (const k of join) { const L = Math.round(lead(k)); (groups[L] = groups[L] || []).push(t.sets[k].label); }
-    const g2 = Object.values(groups).filter((x) => x.length > 1 || join.length);
-    if (join.length > 1) add('join', 'ok', 'Sets with the same ends can be joined into one table', g2.map((x) => x.join(' and ')).join(' · '), 'Their purlins lap ' + t.lap + ' at the joint; a set also joins one of its own size', 'sets');
+    // 6.16.0: the tables made of its sets joined by their purlins, up to 20 panels
+    if (on.length) {
+      const more = K.tablesOf(kit, t.coat, w).filter((x) => K.partsOf(x.key).length > 1).map((x) => K.panelsOfKey(x.key));
+      if (more.length) add('join', 'ok', 'Tables of its sets joined, up to 20 panels', more.join(', ') + ' panels', 'Their purlins lap ' + t.lap + ' mm at the joint and are bolted', 'sets');
+    }
     for (const k of sortSets(t)) if (t.sets[k].trial) add('trial-' + k, 'warn', t.sets[k].label + ' set on trial', t.sets[k].offered ? 'Offered' : 'Not offered', t.sets[k].note || 'To be confirmed by the supplier', 'sets');
     if (t.holes && t.holes.punched) {
       add('holes', 'ok', 'Purlins punched for the panel bolts', 'Panels ' + t.holes.panelW.toLocaleString('en-IN') + ' wide', 'Other panel widths need holes drilled on site', 'fixing');
@@ -312,7 +310,7 @@
   function setSrc(t, path, k) { t.src = t.src || {}; if (SRC[k]) t.src[path] = k; }
   /* the frame's numbers, as the type's page lists them (the front to back distance is in Column distances) */
   const FRAME_KEYS = ['colFront', 'colBack', 'rafter', 'D', 'seat', 'E.0', 'E.1', 'E.2', 'E.3', 'side.colDown', 'side.rafterBack'];
-  const FRAME_NAMES = { colFront: 'front column', colBack: 'back column', rafter: 'rafter length', D: 'rafter before the front column', seat: 'rafter top above the column top', 'E.0': 'purlin line 1', 'E.1': 'purlin line 2', 'E.2': 'purlin line 3', 'E.3': 'purlin line 4', 'side.colDown': 'side bracing, down the column', 'side.rafterBack': 'side bracing, along the rafter' };
+  const FRAME_NAMES = { colFront: 'front column', colBack: 'rear column', rafter: 'rafter length', D: 'rafter before the front column', seat: 'rafter top above the column top', 'E.0': 'purlin line 1', 'E.1': 'purlin line 2', 'E.2': 'purlin line 3', 'E.3': 'purlin line 4', 'side.colDown': 'side bracing, down the column', 'side.rafterBack': 'side bracing, along the rafter' };
   const getPath = (o, path) => path.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
   const typed = (v) => v != null && isFinite(v);
   const steelKeys = (t) => ['column', 'rafter', 'purlin'].concat(t.build.side === 'none' ? [] : ['side'], t.build.rear === 'none' ? [] : ['rear']);
@@ -333,11 +331,11 @@
     for (const key of steelKeys(t)) { const p = t.parts[key]; if (p && PF.KINDS[p.kind]) for (const L of PF.KINDS[p.kind].dims) if (p.d && p.d[L] > 0) add('parts.' + key + '.d.' + L, (PARTS[key] ? PARTS[key].label.toLowerCase() : key) + ' ' + L); }
     for (const k of ['l', 'w', 't']) add('plate.' + k, 'base plate ' + ({ l: 'length', w: 'width', t: 'thickness' })[k]);
     add('anchors.n', 'anchors a plate');
-    add('frame.A', 'front to back');
+    add('frame.A', 'frame span');
     for (const k of FRAME_KEYS) if (!(k.startsWith('side.') && t.build.side === 'none')) add('frame.' + k, FRAME_NAMES[k]);
     for (const k of sortSets(t)) {
       const z = t.sets[k], name = 'the ' + (z.label || k) + ' table', n0 = out.length;
-      z.J.forEach((_, i) => add('sets.' + k + '.J.' + i, name + ', front to front' + (z.J.length > 1 ? ' ' + (i + 1) : '')));
+      z.J.forEach((_, i) => add('sets.' + k + '.J.' + i, name + ', bay spacing' + (z.J.length > 1 ? ' ' + (i + 1) : '')));
       z.purlin.forEach((_, i) => add('sets.' + k + '.purlin.' + i, name + ', purlin' + (z.purlin.length > 1 ? ' ' + (i + 1) : '')));
       if (t.build.rear !== 'none') add('sets.' + k + '.rear', name + ', rear bracing');
       // a table all of whose numbers are of one kind is said once
@@ -351,7 +349,7 @@
     if (m.frame || m.distances || m.steel || m.tables) {
       const bits = [];
       if (m.frame) bits.push('frame ' + m.frame + ' of ' + (t.build.side === 'none' ? 9 : FRAME_KEYS.length));
-      if (m.distances) bits.push('column distances');
+      if (m.distances) bits.push('column spacing');
       if (m.steel) bits.push('steel ' + m.steel + ' of ' + m.steelOf);
       if (m.tables) bits.push('a table offered');
       return { state: 'bad', text: 'To fill: ' + bits.join(', ') + '.' };
@@ -391,6 +389,21 @@
     }
     return types;
   }
+  /* settings kept before 6.16.0 (version 15; Bharat, 22 Dec: "we have 4,6 and 10 panels tables ... the most commong is 2x4
+     ... these tables are for both zam and hot dip"): his two types offer the four sets, and any of them can be joined with
+     the others. The numbers he typed stay as they are; a set deleted comes back with ASK's numbers */
+  function upgrade15(types) {
+    for (const t of Array.isArray(types) ? types : []) {
+      for (const z of Object.values(t.sets || {})) delete z.alone;
+      const d = DEFAULTS.find((x) => x.id === t.id);
+      if (!d || !t.sets) continue;
+      for (const k of Object.keys(d.sets)) {
+        if (!t.sets[k]) t.sets[k] = clone(d.sets[k]);
+        else { t.sets[k].offered = true; delete t.sets[k].trial; }
+      }
+    }
+    return types;
+  }
   /* the four columns of each bay of a table seen from above (fifth paper, 3.8): front to back is the type's, front to
      front each bay's, back to back the same (the frames stand parallel); the diagonal worked out, and a diagonal
      measured on a built table beside it, agreeing within 5 */
@@ -416,7 +429,7 @@
     const kgOf = (p, len, n) => (PF.kgm(p.kind, p.d) * len * n) / 1000;
     const row = (k, label, p, n, len) => rows.push({ k, label, code: p ? PF.code(p.kind, p.d) : '', coat: p ? coatShort(p.coat) : '', n, len, kg: p ? kgOf(p, len, n) : 0 });
     row('column', 'Columns, front', t.parts.column, frames, f.colFront);
-    row('column', 'Columns, back', t.parts.column, frames, f.colBack);
+    row('column', 'Columns, rear', t.parts.column, frames, f.colBack);
     row('rafter', 'Rafters', t.parts.rafter, frames, f.rafter);
     const pieces = {};
     for (const len of z.purlin) pieces[len] = (pieces[len] || 0) + f.E.length;
@@ -494,6 +507,6 @@
   }
 
   RP.types = { COATS, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, summary, holesOf, readHoles, fileOf, fromFile, clone,
-    SRC, SRC_SHORT, UNSURE, srcOf, setSrc, FRAME_KEYS, FRAME_NAMES, missing, unsure, sourceLine, blank, columns, DIAG_OK, upgrade14 };
+    SRC, SRC_SHORT, UNSURE, srcOf, setSrc, FRAME_KEYS, FRAME_NAMES, missing, unsure, sourceLine, blank, columns, DIAG_OK, upgrade14, upgrade15 };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.types;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

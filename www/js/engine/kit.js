@@ -81,10 +81,9 @@
     sizes: {
       // 6.6 (Bharat, 8 Dec: "can we use that single purlin for 2 kw structure"): one bay of the 4 kW set, two
       // frames 2,320 apart and one purlin of 2,470 a line, a single span with no lap. ask: ASK is to confirm
-      // that purlin before it is installed, so the set is offered only once App settings say so (Panels and
-      // structure, 2 kW set). alone: the app picks it by itself only for a system it carries whole, and it
-      // is never joined (two of them joined are the 4 kW set).
-      '2x2': { label: '4-panel', kw: 2, J: [2320], K: 75, purlin: [2470], rear: 2575, ask: true, alone: true },
+      // that purlin before it is installed, so the set is offered only once App settings say so. 6.16.0 (Bharat,
+      // 22 Dec: "we can join or combine this to make upto 20 panels one"): joined with the other sets like any of them.
+      '2x2': { label: '4-panel', kw: 2, J: [2320], K: 75, purlin: [2470], rear: 2575, ask: true },
       '2x3': { label: '6-panel', kw: 3, J: [2180], K: 725, purlin: [3630], rear: 2440, derived: true },
       '2x4': { label: '8-panel', kw: 4, J: [2320, 2320], K: 75, purlin: [2470, 2470], rear: 2575, joint: 'lap' },
       '2x5': { label: '10-panel', kw: 5, J: [2250, 2250], K: 725, purlin: [3050, 3050], rear: 2500, joint: 'lap' },
@@ -98,27 +97,41 @@
   const CIVIL = { l: 300, w: 300, h: 300 };
   const sum = (a) => a.reduce((x, y) => x + y, 0);
 
-  /* A set by its key, or sets joined by their purlins into one table: '2x3+2x3' (6 kW as two 3 kW
+  /* A set by its key, or sets joined by their purlins into one table: '2x3+2x3' (12 panels as two 6-panel
      sets). The purlins of two sets lap by kit.lap at the joint (the three holes at each purlin end), so
      the columns on the two sides of a joint stand lead + lead - lap apart, where lead is the purlin past
-     the end column of a set. Where that comes to nothing (the 4 kW set, lead 75) the two sets share a
-     frame. Only sets whose two ends match are joined, so the table stays even about its middle. */
+     the end column of a set: 1,300 between two sets with 725 of lead (6 and 10 panels), 650 between one of
+     them and an 8-panel set (lead 75). Where that leaves no room for two frames (under SHARE: two 8-panel
+     sets, or an 8 and a 4-panel set, 0) the sets share one frame, their purlins lapped over it.
+     6.16.0 (Bharat, 22 Dec 2026: "we can join or combine this to make upto 20 panels one so yeah also in zam
+     too"): any of the sets one after the other, up to 20 panels (MAX_COLS columns of panels); before, two to
+     four sets whose two ends matched, never the 4-panel one. A table whose ends differ has its frames off its
+     middle: us and umid of geom. */
+  const MAX_COLS = 10, MAX_SETS = 5, SHARE = 300, MIN_LAP = 100;
   const partsOf = (key) => String(key || '').split('+');
   const kwOf = (z) => (z && (z.kw || (/kW\s*$/.test(z.label || '') ? parseFloat(z.label) : 0))) || 0;
   /* 6.14 (Bharat, 11 Dec): a table is named by the panels it carries, not by kW. A set's key is its rows x columns
      of panels: "6-panel table (2 × 3)"; sets joined by their purlins: "12-panel table (two 6-panel sets joined)".
      The system keeps its kW. */
   const panelsOfKey = (key) => partsOf(key).reduce((a, k) => { const m = /^(\d+)x(\d+)$/.exec(k); return a + (m ? +m[1] * +m[2] : 0); }, 0);
-  const COUNT = ['', 'one', 'two', 'three', 'four'];
+  const COUNT = ['', 'one', 'two', 'three', 'four', 'five'];
+  const listOf = (a) => (a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+  /* 6.16.0: the sets a joined table is made of, in words: "two 6-panel sets", "10-panel and 8-panel sets", "two
+     8-panel sets and one 4-panel set" */
+  function setsWords(key) {
+    const n = {}, order = [];
+    for (const v of partsOf(key).map(panelsOfKey)) { if (!n[v]) order.push(v); n[v] = (n[v] || 0) + 1; }
+    if (order.length < 2) return COUNT[n[order[0]]] + ' ' + order[0] + '-panel sets';
+    if (order.every((v) => n[v] === 1)) return listOf(order.map((v) => v + '-panel')) + ' sets';
+    return listOf(order.map((v) => COUNT[n[v]] + ' ' + v + '-panel ' + (n[v] > 1 ? 'sets' : 'set')));
+  }
   function setName(key, o) {
     const ks = partsOf(key), n = panelsOfKey(key);
     if (!n) return String(key || '');
     const short = n + '-panel';
     if (o && o.short) return short;
     if (ks.length < 2) { const m = /^(\d+)x(\d+)$/.exec(ks[0]); return short + ' table (' + m[1] + ' × ' + m[2] + ')'; }
-    const each = ks.map(panelsOfKey), same = each.every((v) => v === each[0]);
-    const list = (a) => (a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
-    return short + ' table (' + (same ? COUNT[ks.length] + ' ' + each[0] + '-panel sets' : list(each.map((v) => v + '-panel')) + ' sets') + ' joined)';
+    return short + ' table (' + setsWords(key) + ' joined)';
   }
   /* The sets a steel (hot dip, ZAM) is sold in: the kit's own list, and any set this app gives that steel
      which a kit saved earlier does not list. 6.6.2 (Bharat, 9 Dec: "where is the 4k.w set in the table
@@ -139,22 +152,31 @@
   const jointOf = (z) => (z && JOINTS[z.joint] ? z.joint : z && z.purlin && z.purlin.length > 1 ? 'lap' : 'one');
   const lineOfSet = (kit, z) => (z.line != null ? z.line : sum(z.purlin) - (jointOf(z) === 'lap' ? (z.purlin.length - 1) * kit.lap : 0));
   const leadOf = (kit, z) => (lineOfSet(kit, z) - sum(z.J)) / 2;
+  const colsOfKey = (key) => panelsOfKey(key) / 2;
   function sizeOf(kit, key) {
     const one = kit.sizes[key];
     if (one) return one;
     const keys = partsOf(key);
-    if (keys.length < 2 || keys.length > 4 || !keys.every((k) => kit.sizes[k] && !kit.sizes[k].alone)) return null;
+    if (keys.length < 2 || keys.length > MAX_SETS || !keys.every((k) => kit.sizes[k]) || colsOfKey(key) > MAX_COLS) return null;
     const zs = keys.map((k) => kit.sizes[k]);
-    if (Math.abs(leadOf(kit, zs[0]) - leadOf(kit, zs[zs.length - 1])) > 1) return null;
-    const J = [], purlin = [], bays = [];
-    zs.forEach((z, i) => {
-      if (i) { const gap = leadOf(kit, zs[i - 1]) + leadOf(kit, z) - kit.lap; if (gap > 1) { J.push(gap); bays.push({ rear: 0, joint: true }); } }
+    const J = [], purlin = [], bays = [], joints = [];
+    let line = lineOfSet(kit, zs[0]);
+    for (let i = 0; i < zs.length; i++) {
+      const z = zs[i];
+      if (i) {
+        const over = leadOf(kit, zs[i - 1]) + leadOf(kit, z), gap = over - kit.lap;
+        // no room for two frames side by side: the two sets share one, their purlins lapped over it
+        const shared = gap < SHARE, lap = shared ? over : kit.lap;
+        if (lap < Math.min(MIN_LAP, kit.lap)) return null;        // purlins too short to meet over the frame
+        if (!shared) { J.push(gap); bays.push({ rear: 0, joint: true }); }
+        joints.push({ shared, lap, after: J.length });
+        line += lineOfSet(kit, z) - lap;
+      }
       z.J.forEach((j, b) => { J.push(j); bays.push({ rear: z.rear, at: b, of: z.J.length }); });
       purlin.push(...z.purlin);
-    });
-    // the line: each set's own (its pieces lapped or spliced), the sets lapped kit.lap at each joint between them
-    const line = zs.reduce((a, z) => a + lineOfSet(kit, z), 0) - (zs.length - 1) * kit.lap;
-    return { label: setName(key, { short: true }), kw: zs.reduce((a, z) => a + kwOf(z), 0), J, purlin, rear: zs[0].rear, bays, joined: keys, line };
+    }
+    return { label: setName(key, { short: true }), kw: zs.reduce((a, z) => a + kwOf(z), 0), J, purlin, rear: zs[0].rear, bays, joined: keys, joints, line, lead: leadOf(kit, zs[0]),
+      spareFrames: joints.filter((x) => x.shared).length };
   }
   /* the bays of a set, one between each two frames: { rear (length of its rear bracing, 0: none), at, of } */
   const baysOf = (z) => z.bays || z.J.map((j, b) => ({ rear: z.rear, at: b, of: z.J.length }));
@@ -164,6 +186,37 @@
   /* panels side by side on a table size: as many as the purlin line carries */
   const across = (kit, key, pw) => Math.max(0, Math.floor((lineOf(kit, key) + kit.panelGapX) / (pw + kit.panelGapX)));
   const slots = (kit, key, pw) => 2 * across(kit, key, pw);
+  const framesOf = (z) => z.J.length + 1;
+
+  /* 6.16.0 (Bharat, 22 Dec: "we have 4,6 and 10 panels tables like 2x2, 2x3, 2x5 and we can make anything from this the
+     most commong is 2x4 ... and we can join or combine this to make upto 20 panels one so yeah also in zam too"): every
+     table the sets of a type make, 4 to 20 panels, smallest first: [{ key, cols, slots, ways: [keys] }]. ways: the sets it
+     can be made of, the one to take first at the front: the fewest sets, then sets of one size, then the fewest frames,
+     then the one with more of the 8-panel set (the commonest). Two 4-panel sets side by side are the 8-panel set, so they
+     are not listed where that one is offered. */
+  const mixedKey = (key) => new Set(partsOf(key)).size > 1;
+  function tablesOf(kit, setKey, pw) {
+    const base = setSizes(kit, setKey).filter((k) => across(kit, k, pw) > 0).sort((a, b) => colsOfKey(b) - colsOfKey(a));
+    const by = new Map(), put = (key) => { const c = colsOfKey(key); if (!by.has(c)) by.set(c, []); by.get(c).push(key); };
+    for (const k of base) put(k);
+    const twin = base.includes('2x4');
+    const walk = (i, list, cols) => {
+      if (list.length >= 2 && !(twin && list.filter((k) => k === '2x2').length > 1)) { const key = list.join('+'); if (sizeOf(kit, key)) put(key); }
+      if (list.length >= MAX_SETS) return;
+      for (let j = i; j < base.length; j++) { const c = cols + colsOfKey(base[j]); if (c <= MAX_COLS) { list.push(base[j]); walk(j, list, c); list.pop(); } }
+    };
+    walk(0, [], 0);
+    const eights = (key) => partsOf(key).filter((k) => k === '2x4').length;
+    const out = [];
+    for (const [cols, ways] of [...by.entries()].sort((a, b) => a[0] - b[0])) {
+      ways.sort((a, b) => partsOf(a).length - partsOf(b).length || (mixedKey(a) ? 1 : 0) - (mixedKey(b) ? 1 : 0) || framesOf(sizeOf(kit, a)) - framesOf(sizeOf(kit, b)) || eights(b) - eights(a));
+      const n = slots(kit, ways[0], pw);
+      // wide panels: a longer table that carries no more of them is not listed
+      if (out.length && n <= out[out.length - 1].slots) continue;
+      out.push({ key: ways[0], cols, slots: n, ways });
+    }
+    return out;
+  }
 
   /* 6.4.1 (Bharat, 8 Dec, 13:37: "let us decrease a little bit height also if we wanna ... by default no
      increase no decrease"): the column height adjustment, both columns longer or shorter than the kit's,
@@ -202,13 +255,16 @@
     const cols = across(kit, key, P.W), gx = kit.panelGapX;
     const glassW = cols * P.W + Math.max(0, cols - 1) * gx;
     const line = lineOf(kit, key), span = sum(z.J), frames = z.J.length + 1;
-    const us = [-span / 2];
+    // the frames along the purlin line, which lies even about the middle of the glass; sets with different ends joined
+    // into one table (6.16.0) put them off that middle by umid
+    const us = [z.lead != null ? z.lead - line / 2 : -span / 2];
     for (const j of z.J) us.push(us[us.length - 1] + j);
+    const umid = (us[0] + us[us.length - 1]) / 2;
     // the rear bracing of a bay falls from one column to the next: the biggest fall of the table
     const rise = Math.max(0, ...baysOf(z).map((b, i) => (b.rear ? Math.sqrt(Math.max(0, (b.rear - 2 * (kit.rearHole || 0)) ** 2 - z.J[i] * z.J[i])) : 0)));
     const g = {
       key, label: setName(key, { short: true }), joined: z.joined || null, Js: z.J.slice(), kit, civil: cv, panel: P, th, tilt: th, tiltDeg: (th * 180) / Math.PI, cos: c, sin: s, foot: ft, lift,
-      rows: 2, cols, count: 2 * cols, glassW, line, span, frames, us,
+      rows: 2, cols, count: 2 * cols, glassW, line, span, frames, us, umid,
       Ls: hi - lo, Dv: xh - xl, rowGap, lo, hi,
       vF: -xm, vB: f.A - xm,
       at: (a, m) => [X(a, m) - xm, Z(a, m)],       // [v, z] of a point of the frame
@@ -274,36 +330,34 @@
   }
 
   /* what one table needs from the store: { columns: {1800: n, 2400: n}, rafters, purlins: {len: n},
-     side, rear: {len: n}, plates, blocks, anchors, m10, m8, panels, concrete (cubic metres) } */
+     side, rear: {len: n}, plates, blocks, anchors, m10, m8, panels, concrete (cubic metres), spare }.
+     6.16.0: sets joined into one table are counted as they stand: a frame two sets share is counted once (before,
+     twice, so the list held two columns, a rafter and two blocks more than the 3D and the marking), and spare says
+     how many frames of the sets are left over. */
   function bom(kit, key, opts) {
     const o = opts || {}, f = kit.frame, z = sizeOf(kit, key);
-    if (z.joined) {
-      // sets joined into one table: what the sets hold, and the bolts of the purlin joints between them
-      const all = bomSum(z.joined.map((k) => bom(kit, k, { civil: o.civil, extra: o.extra })));
-      all.panels = o.panels || 0;
-      all.m8 += all.panels * kit.bolts.m8.panel + (z.joined.length - 1) * f.E.length * kit.bolts.m8.purlinJoint;
-      return all;
-    }
-    const frames = z.J.length + 1, bays = z.J.length, lines = f.E.length;
+    const frames = framesOf(z), braced = baysOf(z).filter((b) => b.rear), lines = f.E.length;
     const cv = Object.assign({}, CIVIL, o.civil || {});
     const panels = o.panels != null ? o.panels : 0;
     const B = kit.bolts, ext = adjust(o.extra);
     // 6.13.0: a type without side or rear bracing, or with a cross in each bay
-    const sides = kit.sideKind === 'none' ? 0 : frames, rears = kit.rearKind === 'none' ? 0 : kit.rearKind === 'cross' ? 2 * bays : bays;
+    const sides = kit.sideKind === 'none' ? 0 : frames, each = kit.rearKind === 'none' ? 0 : kit.rearKind === 'cross' ? 2 : 1, rears = braced.length * each;
     const out = {
       columns: { [f.colFront + ext]: frames, [f.colBack + ext]: frames }, rafters: frames,
-      purlins: {}, side: sides, rear: rears ? { [z.rear]: rears } : {},
+      purlins: {}, side: sides, rear: {},
       plates: 2 * frames, blocks: cv.h > 0 ? 2 * frames : 0, anchors: 2 * frames * (kit.anchors || 0),
       panels,
       m10: frames * 2 * B.m10.colTop + sides * 2 * B.m10.braceEnd + rears * 2 * B.m10.braceEnd + lines * frames * B.m10.purlinOnRafter,
       m8: panels * B.m8.panel + (z.purlin.length - 1) * lines * B.m8.purlinJoint,
       concrete: cv.h > 0 ? (2 * frames * cv.l * cv.w * cv.h) / 1e9 : 0,
+      spare: z.spareFrames || 0,
     };
+    if (each) for (const b of braced) out.rear[b.rear] = (out.rear[b.rear] || 0) + each;
     for (const len of z.purlin) out.purlins[len] = (out.purlins[len] || 0) + lines;
     return out;
   }
   function bomSum(list) {
-    const out = { columns: {}, rafters: 0, purlins: {}, side: 0, rear: {}, plates: 0, blocks: 0, anchors: 0, panels: 0, m10: 0, m8: 0, concrete: 0 };
+    const out = { columns: {}, rafters: 0, purlins: {}, side: 0, rear: {}, plates: 0, blocks: 0, anchors: 0, panels: 0, m10: 0, m8: 0, concrete: 0, spare: 0 };
     for (const b of list) for (const k of Object.keys(out)) {
       if (typeof out[k] === 'number') out[k] += b[k] || 0;
       else for (const [len, n] of Object.entries(b[k] || {})) out[k][len] = (out[k][len] || 0) + n;
@@ -311,73 +365,40 @@
     return out;
   }
 
-  /* the tables for n panels: every mix of the sizes a steel set has, fewest spare places first,
-     then fewest tables; each mix biggest table first: [{ sizes: ['2x5', '2x3'], slots, spare }] */
-  function mixes(kit, setKey, pw, n, maxTables) {
-    const every = setSizes(kit, setKey).map((k) => ({ k, n: slots(kit, k, pw), alone: !!kit.sizes[k].alone })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
-    // 6.6: a set the app takes by itself only alone (the 2 kW set) is the one table or none
-    const sizes = every.filter((x) => !x.alone);
-    if (!every.length) return [];
-    const small = (sizes.length ? sizes : every)[(sizes.length ? sizes : every).length - 1].n, out = [], cap = maxTables || 6;
-    for (const x of every) if (x.alone && x.n >= n && x.n - n < small) out.push({ sizes: [x.k], slots: x.n, spare: x.n - n });
-    const walk = (i, list, total) => {
-      if (total >= n) { if (total - n < small) out.push({ sizes: list.slice(), slots: total, spare: total - n }); return; }
-      if (list.length >= cap) return;
-      for (let j = i; j < sizes.length; j++) { list.push(sizes[j].k); walk(j, list, total + sizes[j].n); list.pop(); }
-    };
-    if (sizes.length) walk(0, [], 0);
-    out.sort((a, b) => a.spare - b.spare || a.sizes.length - b.sizes.length);
-    // 6.14.3: a set taken only alone (the 4-panel table) as one more table of its own, never joined, where the other
-    // tables cannot carry the panels without it; tried after every mix without it, so no system that fits as before
-    // changes (the tight roof of the samples: 8 panels on a 6-panel and a 4-panel table, as Maximum finds them)
-    const late = [];
-    for (const x of every) {
-      if (!x.alone || !sizes.length) continue;
-      const walk2 = (i, list, total) => {
-        if (total + x.n >= n) { if (list.length && total < n && total + x.n - n < small) late.push({ sizes: list.concat([x.k]), slots: total + x.n, spare: total + x.n - n, late: true }); return; }
-        if (list.length + 1 >= cap) return;
-        for (let j = i; j < sizes.length; j++) { list.push(sizes[j].k); walk2(j, list, total + sizes[j].n); list.pop(); }
-      };
-      walk2(0, [], 0);
-    }
-    late.sort((a, b) => a.spare - b.spare || a.sizes.length - b.sizes.length);
-    return out.concat(late);
-  }
-
   /* The ways to carry n panels, the one to try first at the top:
-     [{ tables: [keys of the tables], sets: [the sets they are made of], joined, slots, spare, nominal }].
-     Sets whose names add up to the system come first (6 kW: 3 kW + 3 kW, as the dealer sells them and
-     the team fits them), joined into one table before separate tables; after them the fewest empty
-     places, then the fewest sets. kw: the size asked in kW, when it was asked in kW. */
+     [{ tables: [keys of the tables], sets: [the sets they are made of], joined, slots, spare }].
+     6.16.0: the fewest empty places first, then the fewest tables (the sets joined into one, up to 20 panels), then the
+     fewest sets, sets of one size, the fewest frames. Until then the sets whose names added up to the kW came first: 8 kW
+     of 620 W stood on two 4 kW sets with three places empty; now its 13 panels go on a 14-panel table, an 8 and a 6-panel
+     set joined. As he had it for 6 kW on 6 Dec: ten panels on the 10-panel set, not on two 6-panel ones. */
   function options(kit, setKey, pw, n, kw, maxTables) {
-    const all = setSizes(kit, setKey).filter((k) => slots(kit, k, pw) > 0).sort((a, b) => slots(kit, b, pw) - slots(kit, a, pw));
-    // 6.6: the 2 kW set (alone) only as the one set of a system; never joined
-    const keys = all.filter((k) => !kit.sizes[k].alone);
-    if (!all.length) return [];
-    const small = slots(kit, (keys.length ? keys : all)[(keys.length ? keys : all).length - 1], pw), out = [], seen = new Set();
-    const nominal = (sets) => !!kw && Math.abs(sets.reduce((a, k) => a + kwOf(kit.sizes[k]), 0) - kw) < 0.01;
-    const push = (tables, sets, joined, late) => {
-      const total = tables.reduce((a, k) => a + slots(kit, k, pw), 0), id = tables.join(',');
-      if (total < n || seen.has(id)) return;
+    const T = tablesOf(kit, setKey, pw);
+    if (!T.length || !(n > 0) || n === Infinity) return [];
+    const small = T[0].slots, big = T.slice().reverse(), out = [], seen = new Set();
+    const cap = Math.min(maxTables || 6, Math.ceil(n / big[0].slots) + 3);
+    const push = (tables, total) => {
+      const id = tables.join(',');
+      if (seen.has(id)) return;
       seen.add(id);
-      out.push(Object.assign({ tables, sizes: tables, sets, joined, slots: total, spare: total - n, nominal: nominal(sets) }, late ? { late: true } : {}));
+      const sets = [].concat(...tables.map(partsOf));
+      out.push({ tables, sizes: tables, sets, joined: tables.length === 1 && sets.length > 1, slots: total, spare: total - n, frames: tables.reduce((a, k) => a + framesOf(sizeOf(kit, k)), 0) });
     };
-    for (const m of mixes(kit, setKey, pw, n, maxTables)) push(m.sizes, m.sizes, false, m.late);
-    const walk = (i, list) => {
-      if (list.length >= 2) { const k = joinKey(kit, list); if (k && slots(kit, k, pw) - n < small) push([k], list.slice(), true); }
-      if (list.length >= 3) return;
-      for (let j = i; j < keys.length; j++) { list.push(keys[j]); walk(j, list); list.pop(); }
+    // one table, by each of the sets it can be made of
+    for (const t of big) if (t.slots >= n && t.slots - n < small) for (const k of t.ways) push([k], slots(kit, k, pw));
+    // two tables and more, each by the sets it is made of first
+    const walk = (i, list, total) => {
+      if (total >= n) { if (total - n < small && list.length > 1) push(list.slice(), total); return; }
+      if (list.length >= cap) return;
+      for (let j = i; j < big.length; j++) { list.push(big[j].key); walk(j, list, total + big[j].slots); list.pop(); }
     };
-    walk(0, []);
-    const mixed = (o) => (new Set(o.sets).size === 1 ? 0 : 1);
-    // one set with exactly the places needed comes first: 6 kW of 600 W panels is 10 panels, and they go
-    // on one 5 kW set rather than on two 3 kW sets with two places empty (Bharat, 6 Dec)
-    for (const o of out) o.exact = !!kw && o.sets.length === 1 && o.spare === 0;
-    // 6.14.3: a mix with a set taken only alone comes after every other
-    out.sort((a, b) => ((a.late ? 1 : 0) - (b.late ? 1 : 0)) || (b.exact - a.exact) || (b.nominal - a.nominal) || (a.nominal ? a.sets.length - b.sets.length || mixed(a) - mixed(b) || b.joined - a.joined : a.spare - b.spare || a.sets.length - b.sets.length || b.joined - a.joined));
+    walk(0, [], 0);
+    const kinds = (o) => new Set(o.sets).size, eights = (o) => o.sets.filter((k) => k === '2x4').length;
+    out.sort((a, b) => a.spare - b.spare || a.tables.length - b.tables.length || a.sets.length - b.sets.length || kinds(a) - kinds(b) || a.frames - b.frames || eights(b) - eights(a));
     return out;
   }
+  /* the same ways as separate sets, no table joined: [{ sizes, slots, spare }] */
+  const mixes = (kit, setKey, pw, n, maxTables) => options(kit, setKey, pw, n, null, maxTables).filter((o) => o.tables.every((k) => partsOf(k).length === 1)).map((o) => ({ sizes: o.tables, slots: o.slots, spare: o.spare }));
 
-  RP.kit = { PANELS, LOOKS, lookOf, KIT, CIVIL, ADJUST, adjust, groups, panelById, lineOf, across, slots, geom, members, bom, bomSum, mixes, options, sizeOf, partsOf, baysOf, joinKey, kwOf, setSizes, setName, panelsOfKey, JOINTS, jointOf };
+  RP.kit = { PANELS, LOOKS, lookOf, KIT, CIVIL, ADJUST, adjust, groups, panelById, lineOf, across, slots, geom, members, bom, bomSum, mixes, options, tablesOf, sizeOf, partsOf, baysOf, joinKey, kwOf, setSizes, setName, setsWords, panelsOfKey, leadOf, framesOf, mixedKey, JOINTS, jointOf, MAX_COLS, SHARE };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.kit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

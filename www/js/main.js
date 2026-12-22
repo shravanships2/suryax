@@ -42,7 +42,7 @@
   root.addEventListener('offline', () => RP.arka.changed());
 
   /* for checks and pictures of the screens:
-     index.html?demo=1&tab=solar&sel=t:1&view=top&time=15&sheet=add&shape=1&panels=1&score=1&zone=1 */
+     index.html?demo=1&tab=solar&sel=t:1&view=top&time=15&sheet=add&shape=1&panels=1&score=1&zone=1&map=1&path=1 */
   async function demo(q) {
     // example=tight: a worked example of the guide in place of the sample site; kw=6: its system size
     const p = (q.get('example') && RP.guide.plan(q.get('example'))) || RP.plan.samplePlan(A.S);
@@ -58,6 +58,9 @@
     if (q.get('score')) { A.state.score = true; A.rebuild(); }
     if (q.get('zone')) { A.state.zone = true; A.rebuild(); }
     if (q.get('steel')) { A.state.steel = true; A.rebuild(); }
+    // 6.16.0: the Sun map (map=1), once it is worked out, and the sun's path (path=1)
+    if (q.get('map')) { RP.sunmap.toggle(true); for (let i = 0; i < 300 && !RP.sunmap.ready(); i++) await new Promise((r) => setTimeout(r, 100)); }
+    if (q.get('path')) RP.sunmap.togglePath(true);
     const sel = q.get('sel');
     if (sel) {
       const [k, v] = sel.split(':');
@@ -110,6 +113,9 @@
     // 6.14.2: the parts list of the plan (Solar, a table's card)
     if (sh === 'partslist') RP.solarui.partsList();
     if (sh === 'generation') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); RP.solarui.generation(); }
+    // 6.16.0: What if a neighbour builds a floor; the best position of the tables taken (best=1)
+    if (sh === 'whatif') RP.sunui.whatIf();
+    if (q.get('best')) await RP.solarui.best();
     if (sh === 'panels') RP.kitui.panels();
     if (sh === 'structure' || sh === 'panel' || sh === 'sets') { const c = [...document.querySelectorAll('.tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === ({ panel: 'Panel', structure: 'Structure', sets: 'Sets' })[sh]); if (c) c.click(); }
     if (q.get('draw') && A.state.sel && A.state.sel.kind === 'block') RP.draw.start(A.block(A.state.sel.id));
@@ -117,6 +123,8 @@
     if (sh === 'height') { const c = [...document.querySelectorAll('.cards .cd')].find((x) => x.querySelector('small') && /^Height/.test(x.querySelector('small').textContent)) || document.querySelector('.cards .cd:nth-child(3)'); if (c) c.click(); }
     if (q.get('tool') === 'height') RP.tools.height({ kind: 'on', title: 'Height of the tank', onDone: () => {} });
     if (q.get('tool') === 'compass') RP.tools.compass({ onDone: () => {} });
+    // 6.16.0: the facing from a shadow, at 11 am of 21 December (so the picture is the same at any hour)
+    if (q.get('tool') === 'sun') RP.tools.sunFacing({ poly: A.state.res.W.house.poly, faces: A.state.plan.site.faces, location: A.S.location, now: Date.UTC(2026, 11, 21, 5, 30), onDone: () => {} });
     if (q.get('trace')) RP.picture.startTrace();
     // video=quick: a few frames of each shot through the phone's encoder (the emulator check); video=1: the whole video
     if (q.get('video')) {

@@ -80,10 +80,21 @@
     const steelFoot = kg ? [at(-hw, -Dv / 2), at(hw, -Dv / 2), at(hw, Dv / 2), at(-hw, Dv / 2)] : foot;
     // the rectangle round its civil blocks
     const bu = kg ? kg.blocksU / 2 : 0, bw = kg ? kg.civil.w / 2 : 0;
-    const blockFoot = kg ? [at(-bu, kg.vF - bw), at(bu, kg.vF - bw), at(bu, kg.vB + bw), at(-bu, kg.vB + bw)] : null;
+    const bm = kg ? kg.umid : 0;      // 6.16.0: the frames of a joined table with two different ends stand off its middle
+    const blockFoot = kg ? [at(bm - bu, kg.vF - bw), at(bm + bu, kg.vF - bw), at(bm + bu, kg.vB + bw), at(bm - bu, kg.vB + bw)] : null;
     // facing: the compass bearing the panels look to (the low edge's side)
     const facing = G.norm360(W.faces - (t.az || 0));
     return { t, id: t.id, blockFoot, ours: t.ours !== false, on: t.on, surf: S, base, rows, cols, pl, pw, gap, gapU: gap, gapS, Ls, Wu, Dv, rise, tilt, tiltDeg: deg(tilt), front0, back0, drop, a, u, v, at, local, foot, steelFoot, facing, kg, size: kg ? kg.key : null, kind: kg ? 'prefab' : t.kind || 'raised' };
+  }
+
+  /* 6.16.0: the same table with its middle at another point of the same roof, facing the same way: only its place is
+     worked out again (the layout tries thousands of places) */
+  function movedTo(g, cx, cy) {
+    const t = Object.assign({}, g.t, { cx, cy }), dx = cx - g.t.cx, dy = cy - g.t.cy, mv = (q) => q && q.map((p) => [p[0] + dx, p[1] + dy]);
+    const u = g.u, v = g.v;
+    return Object.assign({}, g, { t, foot: mv(g.foot), steelFoot: g.steelFoot === g.foot ? mv(g.foot) : mv(g.steelFoot), blockFoot: mv(g.blockFoot),
+      at: (su, sv) => [cx + u[0] * su + v[0] * sv, cy + u[1] * su + v[1] * sv],
+      local: (p) => [(p[0] - cx) * u[0] + (p[1] - cy) * u[1], (p[0] - cx) * v[0] + (p[1] - cy) * v[1]] });
   }
 
   /* the glass of each panel at a lift dz: corners in 3D, its plane, its footprint */
@@ -300,19 +311,19 @@
 
   /* ---------- a table of the prefabricated kit ---------- */
   /* its columns: fixed by the kit, a civil block under each; F1, F2.. the front ones from the left
-     seen from the low edge, B1, B2.. the back ones */
+     seen from the low edge, R1, R2.. the rear ones (B1, B2.. until 6.16.0) */
   function kitLegs(g) {
     const kg = g.kg, cv = kg.civil, f = kg.kit.frame, out = [];
     kg.us.forEach((su, i) => {
       for (const [v, top, len, front] of [[kg.vF, kg.colTopF, kg.colF, true], [kg.vB, kg.colTopB, kg.colB, false]]) {
         const xy = g.at(su, v);
-        out.push({ x: xy[0], y: xy[1], su, v, z0: g.base + kg.base, z1: g.base + top, len, on: null, onLabel: null, civil: cv.h > 0, front, name: (front ? 'F' : 'B') + (i + 1), blockL: cv.l, blockW: cv.w, blockH: cv.h, sq: G.rect(xy[0], xy[1], cv.l, cv.w, g.a) });
+        out.push({ x: xy[0], y: xy[1], su, v, z0: g.base + kg.base, z1: g.base + top, len, on: null, onLabel: null, civil: cv.h > 0, front, name: (front ? 'F' : 'R') + (i + 1), blockL: cv.l, blockW: cv.w, blockH: cv.h, sq: G.rect(xy[0], xy[1], cv.l, cv.w, g.a) });
       }
     });
     return { ok: true, list: out, pairs: kg.us.length };
   }
   const lower = (t) => t.toLowerCase().replace(/\bac\b/g, 'AC');
-  const legWord = (l) => (l.front ? 'Front' : 'Back') + ' block ' + l.name.slice(1);
+  const legWord = (l) => (l.front ? 'Front' : 'Rear') + ' block ' + l.name.slice(1);
 
   /* 6.11: a tank (or a tank on a stand) and the air vent pipe: round things measured by their true circles */
   const roundThing = (w) => w.kind === 'tank' || w.kind === 'stand' || w.kind === 'pipe';
@@ -566,9 +577,9 @@
     rows.push({ k: 'bolts', label: 'Bolts ' + (B.panel || 'M8'), code: B.grade || '', coat: '', n: sum.m8, len: 0, kg: 0 });
     const cv = gs[0].kg.civil;
     rows.push({ k: 'blocks', label: 'Civil blocks', code: cv.l + ' × ' + cv.w + ' × ' + cv.h, coat: 'Concrete', n: sum.blocks, len: 0, kg: 0 });
-    return { rows, kg: steelKg + plateKg * sum.plates, steel, plates: sum.plates, anchors: sum.anchors, bolts: sum.m10 + sum.m8, blocks: sum.blocks, concrete: sum.concrete, civil: cv, tables: gs.map((g) => g.name + ', ' + K.setName(g.size)) };
+    return { rows, kg: steelKg + plateKg * sum.plates, steel, plates: sum.plates, anchors: sum.anchors, bolts: sum.m10 + sum.m8, blocks: sum.blocks, concrete: sum.concrete, spare: sum.spare, civil: cv, tables: gs.map((g) => g.name + ', ' + K.setName(g.size)) };
   }
 
-  RP.solar = { partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf };
+  RP.solar = { partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.solar;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

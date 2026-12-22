@@ -31,6 +31,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-files-wor
 | `test/fit141.test.js` | 6.14.1: the fit check (`misfit`, `settle`), the chajja cut, the duct's sheet at a wall, a mumty inside its parapet, the civil block. The finger flow `build6141` is in `fingers.cjs`. |
 | `test/types142.test.js` | 6.14.2: the column distances, a table's parts list, where each number comes from, a blank type, the 4-panel table and settings version 14, a wall with a neighbour against it, the tank's name, no old word. The finger flow `build6142` is in `fingers.cjs`. |
 | `test/samples143.test.js` | 6.14.3: a building over the walls below on a chajja edge, the eight samples and what each shows, the 4-panel table in a mix. The finger flow `build6143` is in `fingers.cjs`. |
+| `www/js/sunmap.js` | 6.16.0: the Sun map (colours, key, the best position marked, `take`), the sun's path on the view and in the video (`RP.sunmap`; the drawing itself is in `scene.js`: `setSunMap`, `setSunPath`, `setPathSun`). |
+| `test/engine160.test.js` | 6.16.0: the sun against the Almanac, the half cells and the wiring, the units and their range, What if, the tables of 4 to 20 panels, the best position. The finger flow `build6160` is in `fingers.cjs`. |
 | `test/examples150.test.js` | 6.15.0: the nine worked examples as the app lays them out and what each shows, 25 kW with no table shading another, the sample site of Home's menu. The finger flow `build615` (the look, the gathered pictures, Fast, the examples, the sample site) is in `fingers.cjs`. |
 | `docs/fixes-plan-proposal.md`, `docs/flow-pdf-proposal.md`, `docs/critic-proposal.md`, `docs/build-notes.md` | 15 and 16 Dec 2026: the fifth, sixth and seventh paper (his test of 6.14.0 traced; the flow, the PDF and the approval; the app walked through as a critic, samples and guides) and the build notes of the versions 6.14.1 to 6.17.0. 6.14.1 is built; the rest waits for his word, version by version. |
 
@@ -267,3 +269,23 @@ plot**, **Road**, **Building**, **Maximum capacity**, "placed for the best solar
 **This plan**, **Other**. Not: Around, things, our house or our roof on the screen, Nothing taller around, Apart,
 Touching, Change (on the unusual number), Then: (on the pad), Largest that fits, what stands there. Equipment is a group
 of App settings again (6.14.2's Not was about a part of that name); the group names are Claude's (open point 340).
+
+### 6.16.0 (his word of 22 Dec: "don't use my terms use proper terms 'front to back and front to front or back to back and diagonal'")
+
+| Before | Now |
+|---|---|
+| Front to back (of a structure) | **Frame span** (front column to rear column, centre to centre) |
+| Front to front; back to back | **Bay spacing** (frame to frame; the same between the rear columns). One number a bay: "Bay spacing, bay 2", **Each bay on its own** |
+| Column distances | **Column spacing** |
+| Back column, back row, B1, B2 | **Rear column**, rear row, **R1, R2** (F1, F2 stay for the front); **Rear block** |
+| Structure set (on a table's card), Join two sets | **Table size**: 4-panel to 20-panel; **Sets joined by their purlins**; "One set", "Two 8-panel sets" |
+| Move to free space; In free space | **Move to the best position**; **In the best free place** |
+| Auto layout, Fit check | with **Best position** before them; in Fit check **Empty roof**, **Beside the table placed** |
+
+New words: **Best position**, "Table 1 is in the best position", "Generation from ... to ... units a year*"; **Sun map**, "Solar
+access at panel height", "Tap Best position to move the table"; **Sun path**; **Calculation**, **Tilt and facing**; **Date**,
+**Solar noon**, **Daylight**, **On the view**, **This day**, **Shade free**, **Panels that get shade**, **Average day in
+December***; "The ranges: 2 heights are not measured yet"; **What if a neighbour builds a floor**, "One floor more"; **By the
+sun, from a shadow**; **Civil block positions** (a page of the PDF); **Sun path in the video**, Shown, Not shown. "Table size"
+is on the screen again: since 6.14 a table is named by its panels, which it was not when the word was dropped (5.1.1).
+Not: front to back, front to front, back to back, back column, Column distances, free space.

@@ -709,6 +709,8 @@
     if (drag) return;
     if (st.mode === 'trace') { RP.picture.placeMarks(layer, nodes); return; }
     if (st.mode === 'draw') { RP.draw.labels(label, scr); return; }
+    // 6.16.0: the best position of the Sun map, the names on the sun's path
+    if (RP.sunmap) RP.sunmap.place(label, scr);
     const sel = st.sel;
     if (!sel) return;
     // 6.11: placing the air vent pipe by a tap: no handles in the way of the tap
@@ -736,6 +738,7 @@
       else if (st.sel.kind === 'la') { const L = A.la(st.sel.id); if (L) marks.push({ poly: G.circle(L.foot[0], L.foot[1], 260, 20), z: L.on === 'pillar' ? L.base : L.foot[2] + RP.la.FOOT + 60, w: 50 }); }
       else { const g = A.table(st.sel.id); if (g) marks.push({ poly: g.foot, z: g.base, color: !g.fit.ok ? 'bad' : g.fit.out && g.fit.out.length ? 'warn' : 'ok', fill: true }); }
     }
+    if (st.res && RP.sunmap) marks.push(...RP.sunmap.marks());
     // 6.5: blocks that share space (a plan from before, a typed distance) are red where they stand
     if (st.res && st.res.clash && st.res.clash.length) for (const id of new Set(st.res.clash)) { const w = A.block(id); if (w) marks.push({ poly: w.poly, z: w.base, color: 'bad', w: 70, fill: true }); }
     if (!drag) SC.mark(marks);

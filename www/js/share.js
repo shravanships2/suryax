@@ -139,7 +139,7 @@
     ] });
   };
 
-  const EMPTY = { front: 'Middle of the front row', back: 'Middle of the back row', end: 'End with less sun' };
+  const EMPTY = { front: 'Middle of the front row', back: 'Middle of the rear row', end: 'End with less sun' };
   /* App settings, on Home only: one set for every plan on this phone, never part of a customer's
      plan (Bharat, 7 Dec 2026: "keep the app settings separate from the plan settings"). A plan's own
      details are its Project details. Your name, then the settings in parts, in the order of the work.
@@ -150,6 +150,8 @@
   // 6.14.2 (fifth paper, 3.9): App settings in five groups; the defaults of a new plan on one page (they were on five)
   const PARTS = [
     ['structures', 'Structure types', 'Prefabricated kits, part by part, with their parts lists'],
+    // 6.16.0 (Bharat, 22 Dec: "in settings i can change them easily and with picture in settings to pu the values")
+    ['spacing', 'Column spacing', 'Frame span, bay spacing and diagonal, on a drawing'],
     ['panels', 'Panel models', 'Makes, wattages and sizes'],
     ['inverters', 'Inverters', 'On-grid and hybrid models with their sizes'],
     ['defaults', 'Defaults for new plans', 'Structure, civil block, panel, inverter, floor height, parapet, electrical layout'],
@@ -163,7 +165,7 @@
     ['phone', 'Device', 'Your name, feet with mm, eye height, 3D quality, guide mode, backup folder, device check'],
   ];
   const GROUPS = [
-    ['Equipment', [['structures', 'box3', 'gn'], ['panels', 'sun', 'yl'], ['inverters', 'bolt', 'or']]],
+    ['Equipment', [['structures', 'box3', 'gn'], ['spacing', 'width', 'tl'], ['panels', 'sun', 'yl'], ['inverters', 'bolt', 'or']]],
     ['Defaults', [['defaults', 'plus', 'bl']]],
     ['Design rules', [['place', 'target', 'tl'], ['sun', 'calendar', 'yl'], ['elec', 'bolt', 'pu']]],
     ['Documents', [['company', 'image', 'gn'], ['pdf', 'file', 'bl'], ['designpage', 'link', 'tl']]],
@@ -178,6 +180,7 @@
         case 'pdf': return D.pointsOf().length + ' points · ' + (({ last: 'approval page last', separate: 'approval page apart', none: 'no approval page' })[D.approval()] || '') + ' · ' + (RP.video.musicKey() === 'none' ? 'no music' : 'music on');
         case 'panels': return (S.panels || []).length + ' models';
         case 'structures': { const n = RP.types.list(S).length; return 'Prefabricated kits · ' + n + (n > 1 ? ' types' : ' type'); }
+        case 'spacing': { const t = RP.types.defaultType(S), js = [...new Set([].concat(...RP.types.sortSets(t).map((k) => t.sets[k].J)))].sort((a, b) => a - b); return 'Frame span ' + U.mm(t.frame.A) + ' · bays ' + U.mm(js[0]) + (js.length > 1 ? ' to ' + U.mm(js[js.length - 1]) : ''); }
         case 'defaults': return (S.structure.kind === 'prefab' ? RP.types.nameOf(RP.types.defaultType(S)) : 'Site-cut, raised') + ' · ' + S.panel.watt + ' W · floor ' + U.mm(S.floorH);
         case 'inverters': return (RP.equip.INVERTERS || []).length + ' models';
         case 'place': return (EMPTY[S.emptyAt] || EMPTY.front) + ' · wall gap ' + U.mm(S.wallGap);
@@ -225,6 +228,7 @@
     if (key === 'company') return RP.doc.companySheet();
     if (key === 'panels') return RP.kitui.panels();
     if (key === 'structures') return RP.structui.list();
+    if (key === 'spacing') return RP.structui.spacing();
     if (key === 'inverters') return RP.kitui.inverters();
     const row = (label, sub, value, fn, key) => h('button', { class: 'kv', data: key ? { row: key } : {}, onclick: fn }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'vv', text: value }));
     const lenRow = (k, label, sub, min, max) => row(label, sub, A.lenText(S[k]), () => pad({ title: label, sub, value: S[k], min, max, onDone: (v) => { S[k] = v; A.saveSettings(); reopen(); A.evaluate(); } }));
@@ -245,7 +249,9 @@
           // 6.3.2: how near the site measurements are, printed under the roof dimensions on page 5
           row('Measurement tolerance', 'Printed on page 5, under the roof dimensions', S.tolerance ? '±' + U.mm(S.tolerance) + ' mm' : 'Not printed', () => pick({ title: 'Measurement tolerance', sub: 'Page 5: "All dimensions are from the site survey (tolerance ±300 mm) and are verified on site before installation."', options: [200, 300, 400, 500, 0].map((v) => ({ label: v ? '±' + U.mm(v) + ' mm' : 'Not printed', value: v, on: (S.tolerance || 0) === v })), onPick: (v) => { S.tolerance = v; A.saveSettings(); reopen(); } })),
           // 6.4: the music under the video of every plan (Bharat, 8 Dec: "use the audio i've attached in the video")
-          row('Video music', 'Under the video of every plan. Its ending falls on the last card', V().musicKey() === 'none' ? 'No music' : V().MUSIC[V().musicKey()].name, () => pick({ title: 'Video music', sub: 'Brand New Beginning by Öman, from Epidemic Sound. Its beat stops as the last card comes in.', options: [['bnb', V().MUSIC.bnb.name, 'Epidemic Sound'], ['none', 'No music', 'A silent video']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: V().musicKey() === v })), onPick: (v) => { S.videoMusic = v; A.saveSettings(); reopen(); } }))),
+          row('Video music', 'Under the video of every plan. Its ending falls on the last card', V().musicKey() === 'none' ? 'No music' : V().MUSIC[V().musicKey()].name, () => pick({ title: 'Video music', sub: 'Brand New Beginning by Öman, from Epidemic Sound. Its beat stops as the last card comes in.', options: [['bnb', V().MUSIC.bnb.name, 'Epidemic Sound'], ['none', 'No music', 'A silent video']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: V().musicKey() === v })), onPick: (v) => { S.videoMusic = v; A.saveSettings(); reopen(); } })),
+          // 6.16.0 (Bharat, 15 Dec: "put option to show the sun path too while playing the day")
+          row('Sun path in the video', 'The arc of the sun over the roof while the day plays', S.videoPath === false ? 'Not shown' : 'Shown', () => pick({ title: 'Sun path in the video', sub: 'The part of the video that plays 21 December.', options: [[true, 'Shown', 'The arc of the day with its hours and the sun on it'], [false, 'Not shown', 'The roof from closer, the shadows alone']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: (S.videoPath !== false) === v })), onPick: (v) => { S.videoPath = v; A.saveSettings(); reopen(); } }), 'videopath')),
       ],
       // 6.9: the Electrical layout of new plans and the rule for the cable to order (Bharat, 10 Dec: "do it by your
       // assumptions you took"; his own rule changes these two numbers)
@@ -265,9 +271,9 @@
         return [
           h('div', { class: 'lbl', text: 'Structure' }),
           h('div', { class: 'g' },
-            row('Structure', 'Default structure type', S.structure.kind === 'prefab' ? TY.nameOf(def) : 'Site-cut, raised', () => pick({ back, title: 'Structure of new plans', sub: 'Only types that can be used are offered.', options: all.filter((t) => TY.ready(t, S)).map((t) => ({ label: TY.nameOf(t), sub: 'Prefabricated · ' + TY.setText(t), value: t.id, on: S.structure.kind === 'prefab' && def.id === t.id })).concat([{ label: 'Site-cut, raised', sub: 'Cut on site to the roof · front 1,829, back 2,438', value: 'raised', on: S.structure.kind !== 'prefab' }]),
+            row('Structure', 'Default structure type', S.structure.kind === 'prefab' ? TY.nameOf(def) : 'Site-cut, raised', () => pick({ back, title: 'Structure of new plans', sub: 'Only types that can be used are offered.', options: all.filter((t) => TY.ready(t, S)).map((t) => ({ label: TY.nameOf(t), sub: 'Prefabricated · ' + TY.setText(t), value: t.id, on: S.structure.kind === 'prefab' && def.id === t.id })).concat([{ label: 'Site-cut, raised', sub: 'Cut on site to the roof · front 1,829, rear 2,438', value: 'raised', on: S.structure.kind !== 'prefab' }]),
               onPick: (v) => { if (v === 'raised') { S.structure.kind = 'raised'; S.structure.front = 1829; S.structure.back = 2438; } else { const t = TY.byId(S, v); S.typeId = v; S.structure.kind = 'prefab'; S.structure.set = t.coat; } A.saveSettings(); } }), 'default'),
-            row('Civil block', 'Cast round the foot of each column, or under its plate on a pedestal', U.mm(civ.l) + ' × ' + U.mm(civ.w) + ' × ' + U.mm(civ.h), () => pick({ back, title: 'Civil block of new plans', options: [['l', 'Length', 'Along the table'], ['w', 'Width', 'Front to back, along the frame'], ['h', 'Height', 'On the roof']].map(([k, l, sub]) => ({ label: l + ' ' + U.mm(civ[k]) + ' mm', sub, value: k })), onPick: (k) => pad({ back, title: 'Civil block: ' + ({ l: 'length', w: 'width', h: 'height' })[k], sub: ({ l: 'Along the table', w: 'Front to back, along the frame', h: 'Height on the roof' })[k], value: civ[k], min: k === 'h' ? 0 : 200, max: 1200, presets: (k === 'h' ? [130, 140, 150, 300, 450] : [200, 240, 250, 300, 400]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => { civ[k] = v; A.saveSettings(); } }) }), 'civil'),
+            row('Civil block', 'Cast round the foot of each column, or under its plate on a pedestal', U.mm(civ.l) + ' × ' + U.mm(civ.w) + ' × ' + U.mm(civ.h), () => pick({ back, title: 'Civil block of new plans', options: [['l', 'Length', 'Along the table'], ['w', 'Width', 'Front to rear, along the frame'], ['h', 'Height', 'On the roof']].map(([k, l, sub]) => ({ label: l + ' ' + U.mm(civ[k]) + ' mm', sub, value: k })), onPick: (k) => pad({ back, title: 'Civil block: ' + ({ l: 'length', w: 'width', h: 'height' })[k], sub: ({ l: 'Along the table', w: 'Front to back, along the frame', h: 'Height on the roof' })[k], value: civ[k], min: k === 'h' ? 0 : 200, max: 1200, presets: (k === 'h' ? [130, 140, 150, 300, 450] : [200, 240, 250, 300, 400]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => { civ[k] = v; A.saveSettings(); } }) }), 'civil'),
             row('Column height adjustment', 'Both columns longer or shorter than the type\'s. A plan keeps its own: Solar, Structure', RP.kitui.adjustText(S.structure.extra), () => RP.kitui.columnPad({ back, sub: 'For new plans. None: the columns of the type, ' + U.mm(def.frame.colFront) + ' and ' + U.mm(def.frame.colBack) + '.', value: S.structure.extra || 0, onDone: (v) => { S.structure.extra = v; A.saveSettings(); } }), 'extra')),
           h('div', { class: 'lbl', text: 'Panel and inverter' }),
           h('div', { class: 'g' },

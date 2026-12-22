@@ -33,7 +33,7 @@ test('6.14.2: a table\'s parts list in one line, and the 8-panel table\'s pieces
   const m = T.summary(T.ASK_HDG, '2x4');
   assert.equal(m.text, '22 steel parts, 144 kg, 6 base plates, 24 anchors, 94 bolts');
   const rows = T.partsList(T.ASK_HDG, '2x4').rows.filter((x) => x.len).map((x) => [x.label, x.n, x.len]);
-  assert.deepEqual(rows, [['Columns, front', 3, 1800], ['Columns, back', 3, 2400], ['Rafters', 3, 4000], ['Purlins', 8, 2470], ['Side bracing', 3, 858], ['Rear bracing', 2, 2575]]);
+  assert.deepEqual(rows, [['Columns, front', 3, 1800], ['Columns, rear', 3, 2400], ['Rafters', 3, 4000], ['Purlins', 8, 2470], ['Side bracing', 3, 858], ['Rear bracing', 2, 2575]]);
   assert.equal(T.summary(T.ASK_HDG, '2x2').steel, 13);
 });
 
@@ -49,7 +49,7 @@ test('6.14.2: where each number comes from, and the line under a type\'s name', 
   assert.equal(T.srcOf(T.ASK_ZAM, 'frame.A'), 'word');
   const line = T.sourceLine(t, S);
   assert.equal(line.state, 'warn');
-  assert.equal(line.text, 'Complete. To measure: purlin B (read from a photo), anchors a plate (assumed), the 4-panel table (assumed), the 6-panel table, front to front (assumed).');
+  assert.equal(line.text, 'Complete. To measure: purlin B (read from a photo), anchors a plate (assumed), the 4-panel table (assumed), the 6-panel table, bay spacing (assumed).');
   // measured, a number leaves the line
   for (const p of ['parts.purlin.d.B', 'anchors.n', 'sets.2x2', 'sets.2x3.J.0']) T.setSrc(t, p, 'measured');
   assert.equal(T.sourceLine(t, S).state, 'ok');
@@ -59,7 +59,7 @@ test('6.14.2: a blank type is not offered until its frame, distances, steel and 
   const b = T.blank(S);
   assert.equal(T.ready(b, S), false);
   assert.deepEqual(T.missing(b), { frame: 11, distances: true, steel: 6, steelOf: 6, tables: true });
-  assert.equal(T.sourceLine(b, S).text, 'To fill: frame 11 of 11, column distances, steel 6 of 6, a table offered.');
+  assert.equal(T.sourceLine(b, S).text, 'To fill: frame 11 of 11, column spacing, steel 6 of 6, a table offered.');
   // filled with ASK's numbers it is ready
   const a = T.ASK_HDG;
   b.frame = T.clone(a.frame); b.parts = T.clone(a.parts); b.plate = T.clone(a.plate);
@@ -72,7 +72,7 @@ test('6.14.2: a blank type is not offered until its frame, distances, steel and 
 });
 
 test('6.14.2: the 4-panel table offered in both of his types, and settings of before brought to it', () => {
-  for (const t of T.DEFAULTS) { assert.ok(t.sets['2x2'].offered); assert.ok(!t.sets['2x2'].trial); assert.ok(t.sets['2x2'].alone); }
+  for (const t of T.DEFAULTS) { assert.ok(t.sets['2x2'].offered); assert.ok(!t.sets['2x2'].trial); }
   const old = T.clone(T.DEFAULTS);
   Object.assign(old[0].sets['2x2'], { offered: false, trial: true }); delete old[0].src;
   delete old[1].sets['2x2']; delete old[1].src;

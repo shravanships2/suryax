@@ -1,9 +1,9 @@
-# SuryaX handover: section 6 (2 of 2), the engine: from 6.7 (the door, the arrester, inverters, the Electrical layout, the roof edge)
+# SuryaX handover: section 6 (2 of 3), the engine: from 6.7 (the door, the arrester, inverters, the Electrical layout, the roof edge)
 
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-engine-2.md`.
 
-## 6. The engine (continued; a new build adds its section at the end)
+## 6. The engine (continued; 6.7 to 6.15.1; from 6.16.0 in `engine-3.md`)
 
 ### 6.10: closing a drawing (`shapefit.js`), the door of a mumty (`plan.js`, `report.js`)
 `SF.walk(walls, extra, opts)` takes a copy of the walls; a last slanted wall with no length whose tap is within

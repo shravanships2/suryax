@@ -1429,15 +1429,17 @@
     sheet({ title: 'House facing', sub: 'Direction the front of the house (wall 1, gate side) faces.', content: (api) => [
       h('div', { class: 'dirs' }, pts.map(([n, b]) => h('button', { class: 'chip' + (p.site.faces === b ? ' on' : ''), text: n, onclick: () => { api.close(); setFaces(b, 'chip'); } }))),
       // 6.15.1 (the seventh paper, P2): a chip is a start, 45° wide; the facing stays to measure until typed or measured
-      h('p', { class: 'hint', style: { margin: '6px 16px 0' }, text: 'A chip is within 22.5° and stays in To measure. Measured: the compass, degrees typed, or the satellite image.' }),
+      h('p', { class: 'hint', style: { margin: '6px 16px 0' }, text: 'A chip is within 22.5° and stays in To measure. Measured: a shadow on the roof, the compass, degrees typed, or the satellite image.' }),
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
-        h('button', { class: 'bt f bl', onclick: () => { api.close(); RP.tools.compass({ onDone: (v) => setFaces(v, 'compass') }); } }, ic('compass', 20), 'Use the phone\'s compass'),
+        // 6.16.0: by the sun, from a shadow on the roof: no sensor, and steel does not disturb it
+        h('button', { class: 'bt f bl', data: { act: 'sunface' }, onclick: () => { const H = A.state.res && A.state.res.W.house; if (!H) return; api.close(); RP.tools.sunFacing({ poly: H.poly, faces: p.site.faces, location: A.S.location, onDone: (v) => setFaces(v, 'sun') }); } }, ic('sun', 20), 'By the sun, from a shadow'),
+        h('button', { class: 'bt tn bl', onclick: () => { api.close(); RP.tools.compass({ onDone: (v) => setFaces(v, 'compass') }); } }, ic('compass', 20), 'Use the phone\'s compass'),
         // the degrees are the choice made: Done closes both; Back from the pad comes back to the directions
         h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, kind: 'num', unit: '°', title: 'House facing, degrees from north', sub: 'East is 90, south 180, west 270.', value: p.site.faces == null ? 180 : p.site.faces, min: 0, max: 359.9, onDone: (v) => { api.close(); setFaces(v, 'typed'); } }) }, ic('pencil', 20), 'Enter degrees')),
-      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'A phone compass near steel or a car can be 10° off. A satellite image with north at the top is more exact: Satellite image, then North is up.' })),
+      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'A phone compass near steel or a car can be 10° off. A shadow matched on the roof is within about 2°; so is a satellite image with north at the top: Satellite image, then North is up.' })),
     ] });
   };
-  // 6.15.1: how the facing was taken (site.facesHow): 'chip', 'compass', 'typed', 'picture'; a chip stays to measure
+  // 6.15.1: how the facing was taken (site.facesHow): 'chip', 'compass', 'typed', 'picture', 'sun' (6.16.0); a chip stays to measure
   function setFaces(b, how) { A.change((p) => { p.site.faces = Math.round(G.norm360(b) * 10) / 10; p.site.facesHow = how || 'typed'; }, { placeAgain: A.state.plan.solar.mode === 'auto' }); }
   B.setFaces = setFaces;
   /* 6.3.2: the floor height of this plan, ours and the neighbours (before 6.3.2 this changed App

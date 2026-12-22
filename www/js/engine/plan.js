@@ -10,7 +10,7 @@
   const G = RP.geo, K = RP.kit;
 
   const SETTINGS = {
-    version: 14,           // 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2); 10: the 4 kW set in the ZAM kit (6.6.2); 11: structure types (6.13.0); 12: the civil block 240 × 200 × 130 (6.13.0); 13: the civil block 250 × 250 × 140 (6.14.1); 14: the 4-panel table offered in both of his types, where each number comes from (6.14.2)
+    version: 15,           // 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2); 10: the 4 kW set in the ZAM kit (6.6.2); 11: structure types (6.13.0); 12: the civil block 240 × 200 × 130 (6.13.0); 13: the civil block 250 × 250 × 140 (6.14.1); 14: the 4-panel table offered in both of his types, where each number comes from (6.14.2); 15: the four sets offered in both, joined into tables of up to 20 panels (6.16.0)
     executive: '', executives: [],
     floorH: 3200,          // one floor, mm (10' 6")
     parapetH: 900, parapetT: 150,
@@ -47,6 +47,7 @@
     approval: 'last',      // the Notes and approval page: 'last' page of the PDF, 'separate' PDF, or 'none'
     pdfGen: true,          // 6.3.2: page 10 shows the units month by month (App settings, Design PDF)
     tolerance: 300,        // 6.3.2: the tolerance of the site measurements printed on page 5, mm; 0: not printed
+    videoPath: true,       // 6.16.0: the sun's path over the roof while the day plays in the video
     videoMusic: 'bnb',     // 6.4: the music under the video: 'bnb' (Brand New Beginning, Öman) or 'none'
     lockHouse: true,       // 6.5: a finger on our house moves the view, not the house (App settings, Buildings)
     pdfYear: true,         // 6.6: the annual shade analysis on the shade page, then a Generation page (App settings, Design PDF)

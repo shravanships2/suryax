@@ -99,16 +99,16 @@ test('6.14.3: S4, will 8 fit: the 8-panel table does not, two tables do', async 
   assert.equal(F.south.eight.ok, false); assert.match(F.south.eight.why, /civil blocks need 4,890 across, roof has 4,380/);
   assert.ok(F.east.eight.ok && F.east.eight.out > 0 && F.west.eight.ok && F.west.eight.out > 0, 'east and west only past the house');
   assert.equal(F.laid.placed, 8);
-  assert.deepEqual(F.laid.tables.map((t) => [t.set, t.count]), [['6-panel table (2 × 3)', 6], ['4-panel table (2 × 2)', 2]]);
+  // 6.16.0: with no place empty first: two 4-panel tables (before, a 6-panel one and two panels on a 4-panel one)
+  assert.deepEqual(F.laid.tables.map((t) => [t.set, t.count]), [['4-panel table (2 × 2)', 4], ['4-panel table (2 × 2)', 4]]);
 });
 
-test('6.14.3: the 4-panel table is a table of its own only where nothing else carries the panels', () => {
+test('6.16.0: the ways to carry 8 panels: no place empty first, one table before two, the 4-panel table like any other', () => {
   const K = globalThis.RP.kit, p = X.build('tight', S), kit = p.solar.kit || K.KIT;
   const o8 = K.options(kit, p.solar.structure.set, 1134, 8, null);
-  assert.deepEqual(o8.map((o) => o.tables.join('+')), ['2x4', '2x5', '2x3+2x3', '2x3,2x3', '2x3,2x2'].map((x) => x.replace(',', '+')));
-  assert.ok(o8[o8.length - 1].late, 'last');
-  // five panels: a 6-panel table carries them alone, so no mix with the 4-panel table
-  assert.ok(K.options(kit, p.solar.structure.set, 1134, 5, null).every((o) => !o.tables.includes('2x2')));
+  assert.deepEqual(o8.map((o) => [o.tables.join(','), o.spare]), [['2x4', 0], ['2x2,2x2', 0], ['2x5', 2], ['2x3+2x2', 2], ['2x3,2x2', 2]]);
+  // five panels: a 6-panel table carries them alone, with one place empty
+  assert.deepEqual(K.options(kit, p.solar.structure.set, 1134, 5, null)[0].tables, ['2x3']);
 });
 
 test('6.14.3: S5, over the mumty or turned to the east', async () => {
@@ -134,7 +134,9 @@ test('6.14.3: S7, beside an old plant: clear of it, and its shade on the old pan
   assert.equal(F.old.n, 4); assert.equal(F.neu.count, 6);
   assert.ok(F.gap >= 300, 'kept clear: ' + F.gap);
   assert.ok(F.neu.access > 0.99, 'the old panels do not shade it');
-  assert.ok(F.onOld.dec >= 1 && F.onOld.loss > F.onOld.alone, 'the new table shades the old panels');
+  // 6.16.0: the best position counts the old panels too: none of them in shade on 21 December (4 of 4 without it)
+  assert.equal(F.onOld.dec, 0, 'the old panels stay clear on 21 December');
+  assert.ok(F.onOld.loss > F.onOld.alone && F.onOld.loss < 0.06, 'and what they lose over the year is said: ' + F.onOld.loss);
 });
 
 test('6.14.3: S8, 10 kW on two roofs with its parts list', async () => {

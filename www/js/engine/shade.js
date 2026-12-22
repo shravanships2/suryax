@@ -15,6 +15,10 @@
   const MONTH_KWH = [118, 128, 160, 166, 166, 146, 121, 116, 126, 140, 126, 114];
   const BEAM_SHARE = [0.55, 0.62, 0.65, 0.65, 0.62, 0.55, 0.4, 0.4, 0.5, 0.62, 0.58, 0.52];
   const YEAR = 2026;
+  // 6.16.0: on a clear moment this share of the light on the glass comes straight from the sun (assumed for the hazy
+  // sky of Agra: a clear day there has about a quarter from the sky); so a month with BEAM_SHARE of its units from the
+  // sun makes BEAM_SHARE / CLEAR of them in clear moments, and the rest under cloud
+  const CLEAR = 0.75;
 
   /* the sun's direction in the plan frame, for a front facing `faces` (compass degrees) */
   function vec(az, el, faces) {
@@ -30,10 +34,11 @@
     const out = [];
     if (kind === 'dec') for (let h = from; h <= to + 1e-9; h += 1 / 6) out.push({ h, p: at(loc, 12, 21, h) });
     else if (kind === 'decCoarse') for (let h = from; h <= to + 1e-9; h += 0.5) out.push({ h, p: at(loc, 12, 21, h) });
-    else if (kind === 'year') {
+    // 6.16.0: the 21st of each month every half hour, for the units; every hour ('year') for the map of a roof
+    else if (kind === 'yearHalf') {
+      for (let m = 1; m <= 12; m++) for (let h = 5.25; h <= 19.5; h += 0.5) { const p = at(loc, m, 21, h); if (p.el > 3) out.push({ m: m - 1, h, p, dni: SUN.dni(p.el) }); }
+    } else if (kind === 'year') {
       for (let m = 1; m <= 12; m++) for (let h = 5.5; h <= 19.5; h += 1) { const p = at(loc, m, 21, h); if (p.el > 3) out.push({ m: m - 1, h, p, dni: SUN.dni(p.el) }); }
-    } else if (kind === 'yearCoarse') {
-      for (const m of [12, 2, 4, 6, 8, 10]) for (let h = 6.5; h <= 17.5; h += 1) { const p = at(loc, m, 21, h); if (p.el > 3) out.push({ m: m - 1, h, p, dni: SUN.dni(p.el) }); }
     }
     for (const t of out) t.s = null;
     cache.set(key, out);
@@ -140,6 +145,21 @@
   const blocked = (P, s, cs) => shadeAt(P, s, cs) >= 0.5;
   /* casters that can reach a point at height z at all */
   const above = (cs, z) => cs.filter((c) => c.z1 > z);
+  /* 6.16.0: the casters whose shadow at the sun s can fall anywhere on a box of points (bb, from z0 to z1): the rest are
+     not asked about each point. skip: a table whose own panels lie in one plane and never shade each other */
+  function reaching(cs, bb, z0, z1, s, skip) {
+    const out = [];
+    for (let i = 0; i < cs.length; i++) {
+      const c = cs[i];
+      if (c.z1 <= z0 || (skip != null && c.quad && c.id === skip)) continue;
+      const t0 = Math.max(0, (c.z0 - z1) / s[2]), t1 = (c.z1 - z0) / s[2];
+      if (t1 < t0) continue;
+      const x0 = s[0] * t0, x1 = s[0] * t1, y0 = s[1] * t0, y1 = s[1] * t1, b = c.bb;
+      if (bb[2] + Math.max(x0, x1) < b[0] || bb[0] + Math.min(x0, x1) > b[2] || bb[3] + Math.max(y0, y1) < b[1] || bb[1] + Math.min(y0, y1) > b[3]) continue;
+      out.push(c);
+    }
+    return out;
+  }
 
   /* ---------- 6.7: thin rods (the lightning arrester) ----------
      A rod of 25 mm is far thinner than the gaps between the six points of a panel, so its shadow is worked out
@@ -224,103 +244,238 @@
   }
 
   /* points spread over one panel, a hair above the glass */
+  const onGlass = (p, a, b) => [p.o[0] + p.e1[0] * a + p.e2[0] * b + p.n[0] * 5, p.o[1] + p.e1[1] * a + p.e2[1] * b + p.n[1] * 5, p.o[2] + p.e1[2] * a + p.e2[2] * b + p.n[2] * 5];
   function samples(p, nu, ns) {
     const out = [];
-    for (let i = 0; i < nu; i++) for (let j = 0; j < ns; j++) {
-      const a = (i + 0.5) / nu, b = (j + 0.5) / ns;
-      out.push([p.o[0] + p.e1[0] * a + p.e2[0] * b + p.n[0] * 5, p.o[1] + p.e1[1] * a + p.e2[1] * b + p.n[1] * 5, p.o[2] + p.e1[2] * a + p.e2[2] * b + p.n[2] * 5]);
-    }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < ns; j++) out.push(onGlass(p, (i + 0.5) / nu, (j + 0.5) / ns));
     return out;
+  }
+  /* 6.16.0 (docs/look-accuracy-proposal.md, section 4): the points that say whether a panel is in shade: the middle of
+     the half cells at its corners, along its edges and in its middle. Before, six points well inside it: the edge of a
+     shadow lay on a panel for up to half an hour before one of them saw it */
+  const EDGE_A = [1 / 12, 0.5, 11 / 12], EDGE_B = [1 / 48, 0.25, 0.5, 0.75, 47 / 48];
+  function edgePoints(p) {
+    const out = [], long = Math.hypot(p.e2[0], p.e2[1], p.e2[2]) >= Math.hypot(p.e1[0], p.e1[1], p.e1[2]);
+    for (const b of [EDGE_B[0], EDGE_B[4], EDGE_B[2], EDGE_B[1], EDGE_B[3]]) for (const a of EDGE_A) out.push(long ? onGlass(p, a, b) : onGlass(p, b, a));
+    return out;
+  }
+  /* 6.16.0: the half cells of a panel as they are wired. A half-cut panel (every model listed) has 6 columns of cells and
+     24 or 22 rows of half cells; its lower and its upper half are two circuits side by side, and each pair of columns is
+     one string of cells with a bypass diode over the two halves. Six groups of half cells, then: [the lower half's three
+     strings, the upper half's three], each a flat list of points, the cells farthest from the middle first (the edge of a
+     shadow meets them first). In landscape the panel's length runs along the table, and its halves lie side by side */
+  function cellGroups(p) {
+    const w1 = Math.hypot(p.e1[0], p.e1[1], p.e1[2]), w2 = Math.hypot(p.e2[0], p.e2[1], p.e2[2]), long = w2 >= w1, nr = Math.max(w1, w2) < 2330 ? 24 : 22, groups = [];
+    for (let half = 0; half < 2; half++) for (let k = 0; k < 3; k++) {
+      const list = [];
+      for (let r = 0; r < nr / 2; r++) for (let c = 0; c < 2; c++) {
+        const x = (2 * k + c + 0.5) / 6, y = (half * (nr / 2) + r + 0.5) / nr;
+        list.push({ P: long ? onGlass(p, x, y) : onGlass(p, y, x), d: Math.abs(y - 0.5) + Math.abs(x - 0.5) * 0.5 });
+      }
+      list.sort((a, b) => b.d - a.d);
+      groups.push(list.map((q) => q.P));
+    }
+    return groups;
+  }
+  /* the sky over a roof in patches of equal area, for the light that comes from the sky and not from the sun */
+  const SKY = [];
+  for (let i = 0; i < 24; i++) for (let j = 0; j < 8; j++) {
+    const az = ((i + 0.5) / 24) * 2 * Math.PI, sn = (j + 0.5) / 8, cs = Math.sqrt(1 - sn * sn);
+    SKY.push([cs * Math.sin(az), cs * Math.cos(az), sn]);
+  }
+  /* the share of the sky's light on a panel that things round it stop */
+  function skyLost(p, cs, bb, z0, z1, gid) {
+    let open = 0, lost = 0;
+    const pts = [onGlass(p, 0.25, 0.25), onGlass(p, 0.75, 0.25), onGlass(p, 0.25, 0.75), onGlass(p, 0.75, 0.75)];
+    for (const d of SKY) {
+      const c = p.n[0] * d[0] + p.n[1] * d[1] + p.n[2] * d[2];
+      if (c <= 0) continue;
+      open += c;
+      const near = reaching(cs, bb, z0, z1, d, gid);
+      if (!near.length) continue;
+      let k = 0;
+      for (const P of pts) k += shadeAt(P, d, near);
+      lost += (c * k) / pts.length;
+    }
+    return open > 0 ? lost / open : 0;
   }
 
   /* Every panel of our tables: shade on the check day (21 December, 9 to 3 by default) and the
-     share of the year's sunlight it gets (its Solar access). opts.boost raises blocks whose height is
-     not sure, for the doubt check. */
+     share of the year's units it keeps (its Solar access). opts.boost raises blocks whose height is
+     not sure, for the doubt check.
+     6.16.0: the year by the half cells and the wiring. The current of a string of cells is that of its darkest cell; the
+     three strings of a panel, each its lower and upper half side by side, sit in one line with those of every other
+     panel; the inverter holds the current that gives the most (string by string of cells: at full current a shaded one is
+     passed by its bypass diode and gives nothing; where most of the panels are in the same shade it takes the lower
+     current). The light from the sky that things round the roof stop is counted too. Before, the shaded area alone, by
+     six points, of the direct sun only. */
   function panelsShade(W, tables, plan, S, opts) {
     const o = opts || {}, loc = S.location, faces = W.faces;
     const dec = withVec(times(loc, 'dec', S.checkFrom, S.checkTo), faces);
-    const year = o.decOnly ? [] : withVec(times(loc, 'year'), faces);
+    const year = o.decOnly ? [] : withVec(times(loc, 'yearHalf'), faces);
     const all = casters(W, tables, { boost: o.boost });
-    const out = new Map();
-    let n = 0, loss = 0, decPanels = 0, decThin = 0;
+    const out = new Map(), every = [];
+    let decPanels = 0, decThin = 0;
     for (const g of tables) {
       if (!g.ours) continue;
-      const list = [];
+      const list = [], only = o.only && !o.only.has(g.id);
       for (const p of g.panels) {
         if (p.skip) continue;
-        const zLow = p.corners.reduce((a, c) => Math.min(a, c[2]), Infinity);
-        const pts = samples(p, 3, 2), cs = above(all, zLow), rods = rodsOver(W, zLow);
-        const decAt = [], thinAt = [];
+        let zLow = Infinity, zTop = -Infinity;
+        for (const c of p.corners) { zLow = Math.min(zLow, c[2]); zTop = Math.max(zTop, c[2]); }
+        const bb = G.bbox(p.foot), cs = above(all, zLow), rods = rodsOver(W, zLow), decAt = [], thinAt = [];
+        const row = { i: p.i, dec: 0, decAt, thinAt, loss: 0, lossM: new Array(12).fill(0), score: 1 };
+        list.push(row);
+        if (only) continue;
+        const pts = edgePoints(p);
         let decHits = 0;
         for (const t of dec) {
+          const near = reaching(cs, bb, zLow, zTop, t.s, g.id);
           let k = 0;
-          for (const P of pts) if (blocked(P, t.s, cs)) k++;
+          if (near.length) for (const P of pts) if (blocked(P, t.s, near)) k++;
           if (k) { decAt.push(t.h); decHits += k; }
           // 6.7: the line of a rod's shadow across the glass, counted apart: a thin line is not the shade of a
           // building or a tree, and it must not make every plan read "in shade" (its loss is in the units)
           else if (rods.length && rodsAt(p, t.s, rods).id != null) thinAt.push(t.h);
         }
-        let tot = new Float64Array(12), lit = new Float64Array(12);
-        for (const t of year) {
-          const cosI = p.n[0] * t.s[0] + p.n[1] * t.s[1] + p.n[2] * t.s[2];
-          if (cosI <= 0) continue;
-          const w = t.dni * cosI, keep = rods.length ? 1 - rodsAt(p, t.s, rods).loss : 1;
-          for (const P of pts) { tot[t.m] += w; lit[t.m] += w * (1 - shadeAt(P, t.s, cs)) * keep; }
-        }
-        let el = 0, den = 0;
-        // 6.3.2: the share of each month's units the shade takes (the units are counted month by month)
-        const lossM = new Array(12).fill(0);
-        for (let m = 0; m < 12; m++) { const lb = tot[m] > 0 ? 1 - lit[m] / tot[m] : 0; lossM[m] = o.decOnly ? 0 : BEAM_SHARE[m] * lb; el += MONTH_KWH[m] * BEAM_SHARE[m] * lb; den += MONTH_KWH[m]; }
-        const pl = o.decOnly ? 0 : el / den;
-        list.push({ i: p.i, dec: decAt.length ? decHits / (dec.length * pts.length) : 0, decAt, thinAt, loss: pl, lossM, score: 1 - pl });
-        n++; loss += pl; if (decAt.length) decPanels++; else if (thinAt.length) decThin++;
+        row.dec = decAt.length ? decHits / (dec.length * pts.length) : 0;
+        if (decAt.length) decPanels++; else if (thinAt.length) decThin++;
+        if (o.decOnly) continue;
+        // the year: what each of its three strings of cells can carry at every step, where not everything
+        const cap = new Map();
+        let groups = null;
+        year.forEach((t, q) => {
+          if (p.n[0] * t.s[0] + p.n[1] * t.s[1] + p.n[2] * t.s[2] <= 0) return;
+          const near = reaching(cs, bb, zLow, zTop, t.s, g.id);
+          if (!near.length) return;
+          groups = groups || cellGroups(p);
+          const low = [1, 1, 1, 1, 1, 1];
+          for (let k = 0; k < 6; k++) for (const P of groups[k]) { const c = 1 - shadeAt(P, t.s, near); if (c < low[k]) { low[k] = c; if (c <= 0) break; } }
+          const v = [(low[0] + low[3]) / 2, (low[1] + low[4]) / 2, (low[2] + low[5]) / 2];
+          if (v[0] < 0.995 || v[1] < 0.995 || v[2] < 0.995) cap.set(q, v.map((x) => 1 - CLEAR + CLEAR * x));
+        });
+        every.push({ p, row, cap, rods, sky: skyLost(p, cs, bb, zLow, zTop, g.id) });
       }
       out.set(g.id, list);
+    }
+    // the current the inverter holds at each step, all our panels in one line
+    const amps = new Float64Array(year.length).fill(1);
+    if (every.length) year.forEach((t, q) => {
+      const low = [];
+      for (const x of every) { const v = x.cap.get(q); if (v) for (const c of v) if (c < 0.995) low.push(c); }
+      if (!low.length) return;
+      low.sort((a, b) => b - a);
+      const total = every.length * 3;
+      let best = total - low.length, at1 = 1;
+      low.forEach((c, k) => { const w = c * (total - low.length + k + 1); if (w > best + 1e-9) { best = w; at1 = c; } });
+      amps[q] = at1;
+    });
+    let n = 0, loss = 0;
+    for (const x of every) {
+      const tot = new Float64Array(12), got = new Float64Array(12), p = x.p;
+      year.forEach((t, q) => {
+        const cosI = p.n[0] * t.s[0] + p.n[1] * t.s[1] + p.n[2] * t.s[2];
+        if (cosI <= 0) return;
+        const w = t.dni * cosI, v = x.cap.get(q), keep = x.rods.length ? 1 - rodsAt(p, t.s, x.rods).loss : 1, I = amps[q];
+        let k = 3;
+        if (v) { k = 0; for (const c of v) if (c >= I - 1e-9) k++; }
+        tot[t.m] += w; got[t.m] += w * ((I * k) / 3) * keep;
+      });
+      let el = 0, den = 0;
+      // 6.3.2: the share of each month's units the shade takes (the units are counted month by month)
+      for (let m = 0; m < 12; m++) {
+        const clear = Math.min(1, BEAM_SHARE[m] / CLEAR), lb = tot[m] > 0 ? 1 - got[m] / tot[m] : 0;
+        x.row.lossM[m] = clear * lb + (1 - clear) * x.sky;
+        // the sky's part of the clear moments, for a string that is not passed by
+        x.row.lossM[m] += clear * (1 - CLEAR) * x.sky * (1 - lb);
+        el += MONTH_KWH[m] * x.row.lossM[m]; den += MONTH_KWH[m];
+      }
+      x.row.loss = el / den; x.row.score = 1 - x.row.loss; x.row.sky = x.sky;
+      n++; loss += x.row.loss;
     }
     return { panels: out, loss: n ? loss / n : 0, score: n ? 1 - loss / n : 1, decPanels, decThin, n };
   }
 
-  /* how much sun a spot of a roof gets, on a grid, at the height of the low and the high edge of
-     the panels: for choosing where the panels go. Returns a grid in the table's own frame. */
+  /* How much of the year's light a spot of a roof gets, on a grid, at the height of the low and the high edge of
+     the panels: for choosing where the panels go, and (6.16.0) for the Sun map on the 3D view. Returns
+     { look(x, y, z) -> { sun (0 to 1, the share of the open sky's light), dec (shade on the check day) },
+       nx, ny, step, bb, sun: [low, high], dec: [low, high], in (which spots lie on the roof) }.
+     6.16.0: the 21st of all twelve months hour by hour (before, six months), the light from the sky with it, and the
+     work turned round: the shadow of each thing is laid on the grid for each position of the sun, so only the spots it
+     falls on are looked at. A roof takes a tenth of the time it took. */
   async function roofMap(W, tables, surf, opts) {
-    const o = opts || {}, S = o.S, loc = S.location, faces = W.faces;
-    const dec = withVec(times(loc, 'decCoarse', S.checkFrom, S.checkTo), faces);
-    const year = withVec(times(loc, 'yearCoarse'), faces);
+    const o = opts || {}, S = o.S, loc = S.location, faces = W.faces, n = o.normal, step = o.step;
     const all = casters(W, tables, { skipTables: o.skipTables });
-    const n = o.normal;
-    const step = o.step;
     const bb = G.bbox(surf.inner);
-    const nx = Math.max(1, Math.ceil((bb[2] - bb[0]) / step) + 1), ny = Math.max(1, Math.ceil((bb[3] - bb[1]) / step) + 1);
-    const lv = [o.zLo, o.zHi];
-    const sun = [new Float32Array(nx * ny), new Float32Array(nx * ny)], decS = [new Uint8Array(nx * ny), new Uint8Array(nx * ny)];
-    const cs = [above(all, o.zLo), above(all, o.zHi)];
-    let tw = 0;
-    const wts = year.map((t) => { const c = Math.max(0, n[0] * t.s[0] + n[1] * t.s[1] + n[2] * t.s[2]); tw += t.dni * c; return t.dni * c; });
-    let tick = Date.now();
-    for (let j = 0; j < ny; j++) {
-      for (let i = 0; i < nx; i++) {
-        const x = bb[0] + i * step, y = bb[1] + j * step;
-        if (!G.inPoly(surf.inner, x, y) && G.distToPoly(surf.inner, [x, y]) > step) continue;
-        for (let k = 0; k < 2; k++) {
-          const P = [x, y, lv[k]];
-          let lit = 0;
-          for (let q = 0; q < year.length; q++) if (wts[q] > 0) lit += wts[q] * (1 - shadeAt(P, year[q].s, cs[k]));
-          sun[k][j * nx + i] = tw > 0 ? lit / tw : 1;
-          let d = 0;
-          for (const t of dec) if (blocked(P, t.s, cs[k])) { d = 1; break; }
-          decS[k][j * nx + i] = d;
-        }
-      }
-      if (o.pause && Date.now() - tick > 40) { await o.pause(); tick = Date.now(); if (o.cancelled && o.cancelled()) return null; }
+    const nx = Math.max(1, Math.ceil((bb[2] - bb[0]) / step) + 1), ny = Math.max(1, Math.ceil((bb[3] - bb[1]) / step) + 1), N = nx * ny;
+    const on = new Uint8Array(N);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const x = bb[0] + i * step, y = bb[1] + j * step;
+      if (G.inPoly(surf.inner, x, y) || G.distToPoly(surf.inner, [x, y]) <= step) on[j * nx + i] = 1;
     }
-    const look = (x, y, z) => {
-      const fi = (x - bb[0]) / step, fj = (y - bb[1]) / step;
-      const i = Math.max(0, Math.min(nx - 1, Math.round(fi))), j = Math.max(0, Math.min(ny - 1, Math.round(fj)));
-      const f = Math.max(0, Math.min(1, (z - o.zLo) / Math.max(1, o.zHi - o.zLo)));
-      const idx = j * nx + i;
-      return { sun: sun[0][idx] * (1 - f) + sun[1][idx] * f, dec: f < 0.5 ? decS[0][idx] : decS[1][idx] };
+    // every ray, with the share of the year's units that comes along it: the sun's hours, then the patches of the sky
+    const rays = [], months = MONTH_KWH.reduce((x, y) => x + y, 0), tot = new Float64Array(12), sunList = withVec(times(loc, 'year'), faces);
+    const cosOf = (d) => n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
+    for (const t of sunList) { const c = cosOf(t.s); if (c > 0) tot[t.m] += t.dni * c; }
+    for (const t of sunList) { const c = cosOf(t.s); if (c > 0) rays.push({ s: t.s, w: ((MONTH_KWH[t.m] * BEAM_SHARE[t.m]) / months) * ((t.dni * c) / tot[t.m]) }); }
+    let open = 0, sky = 0;
+    for (let m = 0; m < 12; m++) sky += (MONTH_KWH[m] * (1 - BEAM_SHARE[m])) / months;
+    // half of the patches of the sky are enough on a grid
+    const patches = SKY.filter((d, i) => (Math.floor(i / 8) + i) % 2 === 0 && cosOf(d) > 0);
+    for (const d of patches) open += cosOf(d);
+    for (const d of patches) rays.push({ s: d, w: (sky * cosOf(d)) / open });
+    for (const t of withVec(times(loc, 'decCoarse', S.checkFrom, S.checkTo), faces)) rays.push({ s: t.s, w: 0, dec: true });
+    const lv = [o.zLo, o.zHi], lost = [new Float32Array(N), new Float32Array(N)], dec = [new Uint8Array(N), new Uint8Array(N)];
+    const clear = new Float32Array(N).fill(1), seen = new Int32Array(N).fill(-1), touched = new Int32Array(N), mark = new Int32Array(N).fill(-1);
+    const ids = new Map();
+    for (const c of all) if (!ids.has(c.id)) ids.set(c.id, ids.size);
+    let tick = Date.now(), stamp = 0;
+    for (let k = 0; k < 2; k++) {
+      const z = lv[k], cs = above(all, z);
+      if (!cs.length) continue;
+      for (const r of rays) {
+        const s = r.s;
+        let nt = 0;
+        stamp++;
+        for (const c of cs) {
+          const t0 = Math.max(0, (c.z0 - z) / s[2]), t1 = (c.z1 - z) / s[2];
+          if (t1 <= t0) continue;
+          const i0 = Math.max(0, Math.ceil((c.bb[0] - Math.max(s[0] * t0, s[0] * t1) - bb[0]) / step)), i1 = Math.min(nx - 1, Math.floor((c.bb[2] - Math.min(s[0] * t0, s[0] * t1) - bb[0]) / step));
+          if (i0 > i1) continue;
+          const j0 = Math.max(0, Math.ceil((c.bb[1] - Math.max(s[1] * t0, s[1] * t1) - bb[1]) / step)), j1 = Math.min(ny - 1, Math.floor((c.bb[3] - Math.min(s[1] * t0, s[1] * t1) - bb[1]) / step));
+          const thin = c.op < 1, id = thin ? ids.get(c.id) : 0;
+          for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+            const q = j * nx + i;
+            if (!on[q]) continue;
+            const had = mark[q] === stamp;
+            if (had && clear[q] <= 0) continue;
+            // one tree or tower counts once, by its densest part (first in the list), as in shadeAt
+            if (thin && had && seen[q] === id) continue;
+            if (!hits([bb[0] + i * step, bb[1] + j * step, z], s, c)) continue;
+            if (!had) { mark[q] = stamp; clear[q] = 1; seen[q] = -1; touched[nt++] = q; }
+            if (thin) { clear[q] *= 1 - c.op; seen[q] = id; } else clear[q] = 0;
+          }
+        }
+        for (let q = 0; q < nt; q++) { const g = touched[q]; if (r.dec) { if (clear[g] <= 0.5) dec[k][g] = 1; } else lost[k][g] += r.w * (1 - clear[g]); }
+        if (o.pause && Date.now() - tick > 40) { await o.pause(); tick = Date.now(); if (o.cancelled && o.cancelled()) return null; }
+      }
+    }
+    const sun = lost.map((a) => a.map((v) => 1 - v));
+    const dz = Math.max(1, o.zHi - o.zLo);
+    // the share of the year's light at a point, between the two heights and the spots round it; and the check day there
+    const sunAt1 = (x, y, z) => {
+      const fi = Math.max(0, Math.min(nx - 1, (x - bb[0]) / step)), fj = Math.max(0, Math.min(ny - 1, (y - bb[1]) / step));
+      const i = Math.min(nx - 1, Math.floor(fi)), j = Math.min(ny - 1, Math.floor(fj)), i2 = Math.min(nx - 1, i + 1), j2 = Math.min(ny - 1, j + 1), u = fi - i, v = fj - j;
+      const f = Math.max(0, Math.min(1, (z - o.zLo) / dz)), a = j * nx + i, b = j * nx + i2, c = j2 * nx + i, d = j2 * nx + i2;
+      const wa = (1 - u) * (1 - v), wb = u * (1 - v), wc = (1 - u) * v, wd = u * v, m = sun[0], h = sun[1];
+      return (m[a] * wa + m[b] * wb + m[c] * wc + m[d] * wd) * (1 - f) + (h[a] * wa + h[b] * wb + h[c] * wc + h[d] * wd) * f;
     };
-    return { look, nx, ny, step, bb };
+    const decAt1 = (x, y, z) => {
+      const i = Math.max(0, Math.min(nx - 1, Math.round((x - bb[0]) / step))), j = Math.max(0, Math.min(ny - 1, Math.round((y - bb[1]) / step)));
+      return dec[(z - o.zLo) / dz < 0.5 ? 0 : 1][j * nx + i];
+    };
+    const look = (x, y, z) => ({ sun: sunAt1(x, y, z), dec: decAt1(x, y, z) });
+    return { look, sunAt: sunAt1, decAt: decAt1, nx, ny, step, bb, sun, dec, in: on };
   }
 
   /* How a panel's facing and tilt change a year's units against the usual 15 degrees to the south;
@@ -440,7 +595,8 @@
         const zLow = p.corners.reduce((a, c) => Math.min(a, c[2]), Infinity);
         let cs = above(all, zLow), rods = rodsOver(W, zLow);
         if (only) { cs = cs.filter((c) => only.has(c.id)); rods = rods.filter((r) => only.has(r.id)); }
-        panels.push({ key: g.id + ':' + p.i, p, n: p.n, pts: samples(p, 3, 2), cs, rods });
+        const zs = p.corners.map((c) => c[2]);
+        panels.push({ key: g.id + ':' + p.i, gid: g.id, bb: G.bbox(p.foot), z0: Math.min(...zs), z1: Math.max(...zs), p, n: p.n, pts: edgePoints(p), cs, rods });
       }
     }
     const N = panels.length;
@@ -458,7 +614,8 @@
       for (const pn of panels) {
         if (pn.n[0] * s[0] + pn.n[1] * s[1] + pn.n[2] * s[2] <= 0.02) continue;   // the sun behind the glass
         let id = null, thin = false;
-        for (const P of pn.pts) { id = blockerAt(P, s, pn.cs); if (id != null) break; }
+        const near = reaching(pn.cs, pn.bb, pn.z0, pn.z1, s, pn.gid);
+        if (near.length) for (const P of pn.pts) { id = blockerAt(P, s, near); if (id != null) break; }
         // 6.7: the thin line of a rod: an object of its own, kept out of the days, the periods and the chart
         if (id == null && pn.rods.length) { id = rodsAt(pn.p, s, pn.rods).id; thin = id != null; }
         if (id == null) continue;
@@ -499,6 +656,44 @@
     };
   }
 
+  /* 6.16.0 (the fifth paper, 3.10): one day of our panels, every 10 minutes from `from` to `to` (hours), by the same points
+     and the same rule as the year: { n (panels), steps: [{ h, k (panels in shade), by: [{ id, k }] }], panels (that get
+     shade at any time), free: [from, to] | null (the longest time with no panel in shade), thin (panels a rod's thin line
+     crosses while nothing else shades them) } */
+  function dayShade(W, tables, S, dayKey, from, to, step) {
+    const all = casters(W, tables, {}), list = [], hit = new Set(), thin = new Set(), steps = [], ds = step || 1 / 6;
+    let thinId = null;
+    for (const g of tables) if (g.ours) for (const p of g.panels) {
+      if (p.skip) continue;
+      const zs = p.corners.map((c) => c[2]), z0 = Math.min(...zs);
+      list.push({ key: g.id + ':' + p.i, gid: g.id, p, z0, z1: Math.max(...zs), bb: G.bbox(p.foot), pts: edgePoints(p), cs: above(all, z0), rods: rodsOver(W, z0) });
+    }
+    for (let h = from; h <= to + 1e-9; h += ds) {
+      const u = sunAt(S.location, W.faces, dayKey, h), by = new Map();
+      let k = 0;
+      if (u.el > 1) for (const x of list) {
+        if (x.p.n[0] * u.s[0] + x.p.n[1] * u.s[1] + x.p.n[2] * u.s[2] <= 0.02) continue;
+        const near = reaching(x.cs, x.bb, x.z0, x.z1, u.s, x.gid);
+        let id = null;
+        if (near.length) for (const P of x.pts) { id = blockerAt(P, u.s, near); if (id != null) break; }
+        if (id != null) { k++; hit.add(x.key); by.set(id, (by.get(id) || 0) + 1); } else if (x.rods.length) { const r = rodsAt(x.p, u.s, x.rods).id; if (r != null) { thin.add(x.key); if (thinId == null) thinId = r; } }
+      }
+      steps.push({ h, k, el: u.el, by: [...by.entries()].map(([id, c]) => ({ id, k: c })).sort((a, b) => b.k - a.k) });
+    }
+    // the longest run of steps with no panel in shade; a step stands for the 10 minutes from it
+    let best = null, cur = null;
+    for (const s of steps) { if (!s.k && s.el > 1) { cur = cur || { a: s.h, b: s.h }; cur.b = s.h; if (!best || cur.b - cur.a > best.b - best.a) best = cur; } else cur = null; }
+    const last = steps.length ? steps[steps.length - 1].h : to;
+    return { n: list.length, steps, panels: hit.size, thin: thin.size, thinId, free: best && best.b > best.a ? [best.a, Math.min(last, best.b + (best.b < last - 1e-6 ? ds : 0))] : null };
+  }
+  /* 6.16.0: the highest the sun gets on a day, and when: { h, el } */
+  function noon(loc, dayKey) {
+    const D = dayOf(dayKey);
+    let best = { h: 12, el: -90 };
+    for (let h = 11; h <= 14; h += 1 / 60) { const e = at(loc, D.m, D.d, h).el; if (e > best.el) best = { h, el: e }; }
+    return best;
+  }
+
   /* how far a building can throw shade, as a multiple of how much taller it is, by direction
      (between the check hours, all year): [[bearing, multiple], ...] */
   function reach(loc, from, to) {
@@ -516,6 +711,6 @@
     return out;
   }
 
-  RP.shade = { MONTH_KWH, BEAM_SHARE, YEAR, MDAYS, SUN_R, C50, vec, times, casters, hits, blocked, blockerAt, samples, panelsShade, roofMap, yearShade, runsOf, directionFactor, directionMonths, dayOf, sunAt, daylight, reach, cover, rodOnPlane, rodBand, rodsAt };
+  RP.shade = { MONTH_KWH, BEAM_SHARE, CLEAR, YEAR, MDAYS, SUN_R, C50, vec, times, casters, hits, blocked, blockerAt, shadeAt, above, reaching, samples, edgePoints, cellGroups, skyLost, panelsShade, roofMap, yearShade, runsOf, directionFactor, directionMonths, dayOf, sunAt, daylight, noon, dayShade, reach, cover, rodOnPlane, rodBand, rodsAt };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.shade;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

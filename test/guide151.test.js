@@ -79,7 +79,7 @@ test('6.15.1: To measure in order: what can put panels in shade first', async ()
   // the table at the front left of the roof, clear on 21 December: the taller neighbour, 500 mm taller than counted,
   // would put 2 panels in shade, and To measure says so first
   const q = PL.clone(p), tb = q.tables.find((x) => x.ours !== false);
-  tb.cx = 3500; tb.cy = 5000; q.solar.mode = 'hand';
+  tb.cx = 3500; tb.cy = 4600; q.solar.mode = 'hand';
   const r2 = run(q), t2 = R.toMeasure(q, S, r2), w2 = R.weigh(q, S, r2, t2), o2 = R.measureOrder(t2, w2);
   assert.equal(r2.shade.decPanels, 0);
   const nb = r2.W.list.find((w) => w.kind === 'neighbour' && w.b.floors === 3);

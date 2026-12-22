@@ -3,10 +3,36 @@
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
-## 6.15.1: his test (build 139)
+## 6.16.0: his test (build 140)
 
-**Next: 6.15.2** (the design page, automatic), on his word; its address is typed in App settings from 6.15.1, so it
-waits for his host's address and the setup check green (Netlify, or Vercel Pro: open point 325).
+**Next: 6.15.2** (the design link) when his Cloudflare setup answers and pull request 1 has his yes, or **6.16.1** (the
+design PDF and the approval), on his word.
+
+| Where | What to look for |
+|---|---|
+| Any plan of his, Solar | Under the tables one row: **Best position**, Auto layout, Fit check. The units may differ from 6.15.1: the shade is counted by the cells of the panel now, and the sky's light with it. |
+| Hold a table, slide it beside a taller neighbour, then **Best position** | "Table 1 moved ... mm. Generation from ... to ... units a year*." Undo puts it back. How long it takes on his phone (open point 352). |
+| The last round button on the view (**Sun map**), under Steel | The roof in colours, green the most sun, red the least; the panels see-through; the mark **Best position** with what the move brings; a tap on it puts the table there. The button again: all gone. |
+| Sun map on, then Build: a neighbour one floor taller | The colours follow a moment later. |
+| **Add table** | It asks nothing: the table stands in the best free place. |
+| A table's card, **Table size** | 4, 6, 8, 10 panels; Sets joined: 12, 14, 16, 18, 20. A size that does not fit where the table stands moves it to its best position. |
+| Solar, Structure, ASK 160 ZAM | The same sizes, the 8-panel (2 x 4) too. |
+| 8 kW with the 620 W panel on a wide roof | One 14-panel table with one place empty (two 8-panel tables before). |
+| **Fit check** | Empty roof: every table of 4 to 20 panels, its margin or the mm missing. Beside the table placed: what still fits. |
+| App settings, Equipment, **Column spacing** | ASK 150 Hot dip or ASK 160 ZAM; 4, 6, 8, 10 panels; the columns from above. Tap a number on the drawing and type his own: frame span, bay spacing. The diagonal follows. Gold notes for the purlins and the rear bracing, each set with one tap. Back to ASK's numbers. |
+| A plan made before, Solar, Structure | "Apply the type as it is now" takes the new spacing; without it the plan keeps its own. |
+| Solar, the units, tap | **Calculation**: 3.48 kW x 1,310 units, tilt and facing, shading loss, Generation*. |
+| The **Sun** tab | Sunrise, solar noon, sunset, daylight; **Sun path** (the arc with its hours); Date; this day from 9 to 3; the year with a range while heights are not measured; What if a neighbour builds a floor. |
+| Build, the house, House facing, **By the sun, from a shadow** | In sunshine, on a real roof: turn the shadow on the screen until it lies as a pole's shadow lies; compare with the compass and the map (open point 358). |
+| Share, Video | The day of 21 December with the sun's path over the roof; App settings, Design PDF and video, Sun path in the video, Not shown: as before. |
+| Share, Design PDF, a plan of 15 kW or more | Structure layout plan, then **Civil block positions** with every block. |
+| How to use, Guides, **Best position for the panels** | The seventh guide with its picture. |
+| How to use, 25 kW on a school roof | Three long tables: 20, 16 and 8 panels. |
+
+To hear from him: his own column spacing; whether the mark and the colours read at a glance; the sun's path in the video, on
+or off by default (359); ASK's word on two sets that share a frame (345).
+
+## 6.15.1: his test (build 139)
 
 | Where | What to look for |
 |---|---|

@@ -46,7 +46,8 @@
   // 2: the music (6.4); 3: the last card's shade line for the whole year (6.6); 4: the lightning arrester and its
   // shadow, the gate, the sky and the panels and steel in their own colours (6.7)
   // 5: the wiring, when the Electrical layout is on and in the PDF (6.9)
-  const MAKE = 5;
+  // 6: the sun's path over the roof while the day plays, and the shade by the cells (6.16.0)
+  const MAKE = 6;
   V.MUSIC = MUSIC;
   V.musicKey = () => (A.S.videoMusic === 'none' ? 'none' : MUSIC[A.S.videoMusic] ? A.S.videoMusic : 'bnb');
   const s16 = (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
@@ -96,7 +97,7 @@
     if (!p || !V.can()) return null;
     const v = await RP.store.get('video.' + p.id);
     // made again when made before 6.4, or with other music asked for (not when the phone could not add it)
-    if (!v || !v.name || v.key !== keyOf(p) || v.make !== MAKE || (v.want || 'none') !== V.musicKey()) return null;
+    if (!v || !v.name || v.key !== keyOf(p) || v.make !== MAKE || (v.path !== undefined && v.path !== (A.S.videoPath !== false)) || (v.want || 'none') !== V.musicKey()) return null;
     // two plans of one customer share a file name: the file is the video of the plan it was last made for
     let size = (await RP.store.get('video.file.' + v.name)) === p.id ? sharedSize(v.name) : 0;
     if (!size && v.kept && RP.backup.toShared('Videos', v.kept, v.name)) { size = sharedSize(v.name); if (size) await RP.store.set('video.file.' + v.name, p.id); }
@@ -156,9 +157,13 @@
     }
     // 3. the sun of the shortest day, from its rise to its set, seen from where the day is played
     const day = SH.daylight(A.S.location, '12-21'), from = day.rise + 0.4, to = day.set - 0.4;
-    const stay = VW.best(res, { aspect, pitch: 0.92, pad: 2200, walls: 3000, margin: 0.1 });
-    if (stay) out.push({ name: 'sun', secs: 7.5 * q, enter: () => { SC.setPerson(person); go(stay); },
-      at: (t) => { const hour = from + (to - from) * glide(t, 0.08); sunOn(res, hour); return { kicker: who, head: 'Sun and shade, 21 December', sub: 'The shortest day of the year', clock: R.hourText(Math.round(hour * 12) / 12), day: (hour - from) / (to - from) }; } });
+    // 6.16.0 (Bharat, 12 and 15 Dec: "show the sun path too in the picture or in the playing video put option to show the
+    // sun path too while playing the day"): the sun's path of the day over the roof, seen from where the arc shows; App
+    // settings, Design PDF and video, Sun path in the video
+    const sp = A.S.videoPath !== false && RP.sunmap ? RP.sunmap.film('12-21') : null;
+    const stay = sp ? VW.best(res, { aspect, pitch: 0.52, points: sp.points, margin: 0.12 }) : VW.best(res, { aspect, pitch: 0.92, pad: 2200, walls: 3000, margin: 0.1 });
+    if (stay) out.push({ name: 'sun', path: !!sp, secs: 7.5 * q, enter: () => { SC.setPerson(person); if (sp) sp.draw(); go(stay); }, leave: () => { if (sp) sp.hide(); },
+      at: (t) => { const hour = from + (to - from) * glide(t, 0.08); sunOn(res, hour); if (sp) sp.sun(hour); return { kicker: who, head: 'Sun and shade, 21 December', sub: 'The shortest day of the year', clock: R.hourText(Math.round(hour * 12) / 12), day: (hour - from) / (to - from) }; } });
     // 6.9: the wiring, when the Electrical layout is on, in the design PDF and laid: the house as glass with every
     // part and every run, the camera drifting past the wall of the inverter
     const E = res.elec;
@@ -403,6 +408,7 @@
           await sleep(0);
         }
         kctx.drawImage(cv, 0, 0);
+        if (s.leave) s.leave();
         first = false;
       }
       // 6.4: the music, cut to the film: the song's beat stops as the last card comes in
@@ -414,12 +420,13 @@
       const made = N.videoEnd();
       if (!made) throw new Error('end');
       const sound = music && (!N.sharedHasSound || N.sharedHasSound(made));
-      out = { name: made, seconds: Math.round((total / FPS) * 10) / 10, frames: total, size: sharedSize(made), key: keyOf(p), at: Date.now(), make: MAKE, want: V.musicKey(), music: sound ? V.musicKey() : 'none' };
+      out = { name: made, seconds: Math.round((total / FPS) * 10) / 10, frames: total, size: sharedSize(made), key: keyOf(p), at: Date.now(), make: MAKE, path: A.S.videoPath !== false, want: V.musicKey(), music: sound ? V.musicKey() : 'none' };
     } catch (e) {
       why = String((e && e.message) || e);
       try { N.videoCancel(); } catch (e2) { /* nothing was started */ }
     } finally {
       if (film) film.end();
+      if (RP.sunmap) RP.sunmap.film(null);
       CAM.setState(cam); A.sunNow(); A.rebuild(); SC.request();
       try { if (N.keepAwake) N.keepAwake(false); } catch (e) { /* as it was */ }
       el.remove();

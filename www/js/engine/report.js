@@ -40,6 +40,31 @@
     return res;
   }
 
+  /* The units a year, by SolarSquare's formula (Bharat, 8 Dec: "keep solar square one for up"; 22 Dec, 6.16.0: "use the
+     solar square generation formula all over everywhere"): the system's kW times what 1 kW makes in a year where it stands
+     (S.unitsPerKwp, 1,310 in Uttar Pradesh), spread over the months by their table; then what this roof changes, month by
+     month: the tilt and the facing of each table, and the shade found on its panels. The one place the app counts units:
+     the Solar and the Sun tab, the PDF, the video, the message and Arka's summary all read it.
+     sh: a shade count (RP.shade.panelsShade); marks: write each table's share on it. Gives { units, month, base (the
+     formula alone), dir (with the tilt and the facing) } */
+  function unitsOf(plan, S, res, sh, marks) {
+    const yieldM = GEN_SHARE.map((f) => S.unitsPerKwp * f), month = new Array(12).fill(0);
+    let base = 0, dir = 0;
+    for (const g of res.ours) {
+      const list = sh.panels.get(g.id) || [];
+      const tilt = Math.round(g.tiltDeg * 10) / 10, fm = SH.directionMonths(tilt, g.facing, S.location);
+      const kwp = (g.count * (plan.solar.watt || 580)) / 1000;
+      let units = 0;
+      for (let m = 0; m < 12; m++) {
+        const lm = list.length ? list.reduce((a, p) => a + (p.lossM ? p.lossM[m] : p.loss), 0) / list.length : 0;
+        const full = kwp * yieldM[m], turned = full * fm[m], u = turned * (1 - lm);
+        base += full; dir += turned; month[m] += u; units += u;
+      }
+      if (marks) { g.units = units; g.loss = list.length ? list.reduce((a, p) => a + p.loss, 0) / list.length : 0; g.factor = SH.directionFactor(tilt, g.facing, S.location); }
+    }
+    return { units: month.reduce((a, v) => a + v, 0), month, base, dir };
+  }
+
   /* the slow part, done after a change settles: shade on every panel, the units a year */
   function shadeOf(plan, S, res) {
     const sh = SH.panelsShade(res.W, res.tables, plan, S);
@@ -50,35 +75,59 @@
       return PL.HOW_ERR[how] || 0;
     };
     const dbl = SH.panelsShade(res.W, res.tables, plan, S, { decOnly: true, boost });
-    // 6.3.2, as SolarSquare works it out: the kW times what 1 kW makes in each month where it stands,
-    // then this roof's own tilt and facing and the shade found on it, month by month
-    const yieldM = GEN_SHARE.map((f) => S.unitsPerKwp * f), month = new Array(12).fill(0);
     for (const g of res.ours) {
-      const list = sh.panels.get(g.id) || [];
-      const d = dbl.panels.get(g.id) || [];
+      const list = sh.panels.get(g.id) || [], d = dbl.panels.get(g.id) || [];
       list.forEach((p, k) => { p.doubt = !p.decAt.length && d[k] && d[k].decAt.length > 0; });
-      const loss = list.length ? list.reduce((a, p) => a + p.loss, 0) / list.length : 0;
-      g.loss = loss;
-      const tilt = Math.round(g.tiltDeg * 10) / 10, fm = SH.directionMonths(tilt, g.facing, S.location);
-      g.factor = SH.directionFactor(tilt, g.facing, S.location);
-      const kwp = (g.count * (plan.solar.watt || 580)) / 1000;
-      g.units = 0;
-      for (let m = 0; m < 12; m++) {
-        const lm = list.length ? list.reduce((a, p) => a + (p.lossM ? p.lossM[m] : p.loss), 0) / list.length : 0;
-        const u = kwp * yieldM[m] * fm[m] * (1 - lm);
-        month[m] += u; g.units += u;
-      }
     }
-    const units = month.reduce((a, v) => a + v, 0);
+    const u = unitsOf(plan, S, res, sh, true);
     res.shade = sh;
-    res.units = units;
-    res.unitsMonth = month;
+    res.units = u.units;
+    res.unitsMonth = u.month;
+    // 6.16.0: the working of the units, a line each: the formula alone, with the tilt and the facing, with the shade
+    res.gen = { kwp: res.kwp, per: S.unitsPerKwp, base: u.base, dir: u.dir, units: u.units };
     // units a day: the lowest month to the best month
-    const day = month.map((v, m) => v / DAYS[m]);
-    res.unitsDay = units > 0 ? [Math.min(...day), Math.max(...day)] : null;
+    const day = u.month.map((v, m) => v / DAYS[m]);
+    res.unitsDay = u.units > 0 ? [Math.min(...day), Math.max(...day)] : null;
     res.doubtPanels = [...sh.panels.values()].flat().filter((p) => p.doubt).length;
+    res.range = undefined;
     res.issues = issues(plan, S, res);
     return res;
+  }
+
+  /* 6.16.0 (docs/build-notes.md, 6.16.0: the margin said): the results with every height not measured as much taller, then
+     as much lower, as it can be off (toMeasure's margins: a counted floor 500, a default height more): { access: [low,
+     high], units: [low, high], n (heights not measured) }; null when every height is measured, or nothing would change.
+     What stands on a building goes up and down with it. Kept on the result until the plan changes */
+  function rangeOf(plan, S, res) {
+    if (!res || !res.shade || !res.count) return null;
+    if (res.range !== undefined) return res.range;
+    const err = new Map();
+    for (const x of toMeasure(plan, S, res)) if (x.id && x.margin && (x.what === 'height' || x.what === 'parapet')) err.set(x.what === 'height' ? x.id : 'p' + x.id, x.margin);
+    const n = [...err.keys()].length;
+    let out = null;
+    if (n) {
+      const up = (sign) => (w) => sign * (err.get(w.id) || (w.parent ? err.get(w.parent) : 0) || (w.root ? err.get(w.root) : 0) || (w.par ? err.get('p' + w.id) : 0) || 0);
+      const lo = SH.panelsShade(res.W, res.tables, plan, S, { boost: up(1) }), hi = SH.panelsShade(res.W, res.tables, plan, S, { boost: up(-1) });
+      const ul = unitsOf(plan, S, res, lo).units, uh = unitsOf(plan, S, res, hi).units;
+      out = { access: [Math.min(lo.score, res.shade.score), Math.max(hi.score, res.shade.score)], units: [Math.min(ul, res.units), Math.max(uh, res.units)], n };
+      if (out.units[1] - out.units[0] < res.units * 0.002) out = null;
+    }
+    return (res.range = out);
+  }
+
+  /* 6.16.0: What if a neighbour builds a floor (the look and accuracy paper, 4.6): the shade and the units with each
+     neighbour one floor taller than it is now, then all of them: { now: { units, dec }, list: [{ id, label, floorH, units,
+     dec }], all: { units, dec } | null }. Nothing in the plan changes */
+  function whatIf(plan, S, res) {
+    if (!res || !res.shade || !res.count) return null;
+    const W = res.W, homes = W.roots.filter((w) => !w.own && w.kind === 'neighbour'), fh = (w) => w.b.floorH || plan.floorH || S.floorH;
+    const run = (ids) => {
+      const boost = (w) => { const r = ids.find((x) => x.id === w.id || x.id === w.root); return r ? fh(r) : 0; };
+      const sh = SH.panelsShade(W, res.tables, plan, S, { boost });
+      return { units: unitsOf(plan, S, res, sh).units, dec: sh.decPanels, access: sh.score };
+    };
+    const list = homes.map((w) => Object.assign({ id: w.id, label: w.label, floorH: fh(w), floors: w.b.floors || null }, run([w])));
+    return { now: { units: res.units, dec: res.shade.decPanels, access: res.shade.score }, list, all: homes.length > 1 ? run(homes) : null };
   }
 
   function issues(plan, S, res) {
@@ -447,6 +496,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { evaluate, shadeOf, issues, message, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { evaluate, shadeOf, unitsOf, rangeOf, whatIf, issues, message, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

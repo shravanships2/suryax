@@ -1,7 +1,7 @@
 # SuryaX: build notes, 6.14.1 to 6.17.0
 
 16 Dec 2026. Written on his word: "proper version notes to build and their solution so you can code it quickly and
-accurately". **Built: 6.14.1, 6.14.2, 6.14.3, 6.15.0 and 6.15.1 (sections 1 to 4). Nothing else here is built.** Each version starts only on his "build the app". The reasons and the trials
+accurately". **Built: 6.14.1, 6.14.2, 6.14.3, 6.15.0, 6.15.1 (sections 1 to 4) and 6.16.0 (section 5). Nothing else here is built.** Each version starts only on his "build the app". The reasons and the trials
 are in the papers: `docs/fixes-plan-proposal.md` (fifth, 15 Dec), `docs/flow-pdf-proposal.md` (sixth, 16 Dec) and
 `docs/critic-proposal.md` (seventh, 16 Dec, 01:42: it changes sections 2, 4 and 6 here and adds 4a).
 A number marked (C) is Claude's and is listed in `docs/handover/open-3.md`.
@@ -10,8 +10,8 @@ Kept in the STG project as `claude/suryax-build-notes.md`.
 ## 0. Every build
 
 1. `ROOF_VERSION` in `.github/workflows/suryax.yml`. A settings change: the next version in `A.loadSettings`
-   (`app.js`; now 14, `TY.upgrade14`).
-2. `node --test test/*.test.js` (151 today), then the finger tests: the build's own flow first, then all (about 20
+   (`app.js`; now 15, `TY.upgrade15`).
+2. `node --test test/*.test.js` (168 today), then the finger tests: the build's own flow first, then all (about 20
    minutes; the suite prints only at its end, so run it in the background with a log).
 3. New screens into `tools/screens.txt` for the emulator pictures.
 4. The handover in the same push (`CLAUDE.md`, "With every build"), then the STG project copy.
@@ -100,29 +100,16 @@ not offered while it is empty, with the reason). The design sent: the plan witho
 phone-size Chrome and draws the same picture as the app. **Done when.** He makes a link on his phone, opens it on
 another phone, and sees it counted as opened.
 
-## 5. 6.16.0 The Sun tab and accuracy
+## 5. 6.16.0 The Sun tab and accuracy, the best position (built, build 140)
 
-**Scope.** The Sun tab of the fifth paper (3.10), with the sun's path and the roof's sun map. The margin said. The
-model: shade by half cell with the panel's wiring, the sky's light, the units from an hourly year, the facing from
-the picture or the sun, What if a neighbour builds a floor.
-
-| Part | Where |
-|---|---|
-| The day's facts, the four chips, At the time shown, This day, The year, By object, Months | `sunui.js` (`N.tray`, `N.slider`), `SH.daylight`, `SH.sunAt`, `SH.blocked`, `SH.blockerAt` |
-| The sun's path, the sun map | `scene.js`; `SH.roofMap`; `video.js` (an option); Picture |
-| Half cells and wiring | `engine/shade.js`: `samples`, `panelsShade`, `yearShade` |
-| The margin | `R.toMeasure` of 6.15.1: the result at both ends, printed as a range |
-| The units | A setting: 1,310 a kW as today, or the months from weather data. The data's source is open: PVGIS refused a request from this session |
-
-**Numbers** of the sample to test against: 21 Dec sunrise 7:10, solar noon 12:16 (39.4°), sunset 17:25; solar
-access 92%, lowest panel 86%; shading loss 8.2%; generation 4,160 units*, 1,195 a kW; shade free on 21 Dec 10:00 am
-to 2:40 pm.
-
-**Tests.** `accuracy2.js` as an engine test (the sun within 0.02°, the edge within 1 mm). The half-cell count beside
-the six-point count on the nine examples. The Sun tab's numbers.
-
-**Done when.** Three of his plants drawn in SuryaX give their inverter's yearly units within a margin he accepts.
-Needs his data.
+Built on his word of 22 Dec, 14:39, with Best position, the Sun map, the tables of 4 to 20 panels and Column spacing he asked
+for then: `versions-2.md`, row 6.16.0; `docs/handover/app-guide.md`; `docs/handover/engine-3.md`. Where it differs from the
+notes that stood here: the units are SolarSquare's formula (1,310 a kW a year and their months), no weather data (open point
+356); the check against three of his plants still needs his data (363). **To take along**: the units are counted in one place,
+`R.unitsOf` (`res.gen` holds the steps); the Sun map of one roof is `RP.sunmap.roofOf`, its colours `RP.sunmap.color`, ready
+for the sun page of 6.16.1; the sun's path for a picture is `RP.sunmap.film(day)`; `R.rangeOf` gives the margin of a result;
+`doc.js` lists a frame a row (`blockRows`), so the marking page of the site sheet can take it as it is; a search on a copy of
+the plan runs through `A.job`.
 
 ## 6. 6.16.1 The design PDF and the approval
 

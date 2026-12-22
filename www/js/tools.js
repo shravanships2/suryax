@@ -8,7 +8,9 @@
      A neighbour's house or a tree: its bottom is out of sight, so the distance to it is typed
      (from the plan or a tape) and one aim at its top gives how far that top is above our roof.
    Lengths are in mm.
-   Compass: the phone held flat, its top edge pointing the way the house faces. */
+   Compass: the phone held flat, its top edge pointing the way the house faces.
+   Sun (6.16.0): the facing from a shadow on the roof, with no sensor: the app knows where the sun stands this minute, so
+     the way a shadow lies against the walls gives the way the house faces. */
 (function (root) {
   const RP = root.RP, A = RP.app;
   const { h, icon, pad } = RP.ui;
@@ -184,6 +186,48 @@
     T.onStop(() => { root.removeEventListener('deviceorientationabsolute', onTurn); root.removeEventListener('deviceorientation', onTurn); });
     const none = setTimeout(() => { if (head == null && open === T) { word.textContent = 'No compass'; T.bot.insertBefore(h('div', { class: 'sub', text: 'This phone gives no compass reading. Close this and pick the direction by hand.' }), T.bot.firstChild); } }, 2500);
     T.onStop(() => clearTimeout(none));
+    return T;
+  };
+
+  /* 6.16.0 (the look and accuracy paper, north by the sun): the roof from above with wall 1 at the foot and an upright pole
+     in its middle; the person turns the pole's shadow until it lies as a real one does on the roof (a pole, the edge of the
+     mumty, a corner of the parapet). A shadow points away from the sun, whose compass bearing is known to a hundredth of a
+     degree from the time and the place, so the bearing of wall 1 follows. Matched by eye against the walls and the tiles it
+     is good to about 2 degrees, and steel does not disturb it as it does a compass. opts: { poly (the roof, mm), faces (as
+     set now), location, now (ms, the tests), onDone(degrees) } */
+  TL.sunFacing = function (opts) {
+    const at = () => RP.sun.position(opts.now || Date.now(), opts.location.lat, opts.location.lon), norm = (v) => ((v % 360) + 360) % 360;
+    const T = shell('House facing by the sun', 'Hold the phone with wall 1, the gate side, towards you, as on the drawing. Turn the shadow until it lies as the shadow of a pole or an upright edge lies on the roof.');
+    const S = 300, bb = RP.geo.bbox(opts.poly), k = (S - 84) / Math.max(bb[2] - bb[0], bb[3] - bb[1]), cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2;
+    const X = (p) => [S / 2 + (p[0] - cx) * k, S / 2 - (p[1] - cy) * k], pts = opts.poly.map(X), n = pts.length;
+    // the shadow's angle on the drawing, from straight up, clockwise: the sun's bearing less the house's facing
+    let sun = at(), ang = opts.faces == null ? 0 : norm(sun.az - opts.faces);
+    const nums = pts.map((p, i) => { const q = pts[(i + 1) % n], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = [q[1] - p[1], p[0] - q[0]], L = Math.hypot(d[0], d[1]) || 1; let o = [m[0] + (d[0] / L) * 16, m[1] + (d[1] / L) * 16]; if (Math.hypot(o[0] - S / 2, o[1] - S / 2) < Math.hypot(m[0] - S / 2, m[1] - S / 2)) o = [m[0] - (d[0] / L) * 16, m[1] - (d[1] / L) * 16]; return n > 8 && i ? '' : '<text x="' + o[0].toFixed(1) + '" y="' + (o[1] + 4).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#C9D3DC">' + (i + 1) + '</text>'; }).join('');
+    const pic = h('div', { class: 'sunface', html: '<svg viewBox="0 0 ' + S + ' ' + S + '"><polygon points="' + pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ') + '" fill="#EAE6DE" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>' + nums
+      + '<g data-shadow="1"><path d="M0,0V-104" stroke="#3B434C" stroke-width="11" stroke-linecap="round" opacity=".62"/><path d="M-13,-98L0,-122L13,-98z" fill="#3B434C" opacity=".62"/></g><circle cx="' + S / 2 + '" cy="' + S / 2 + '" r="9" fill="#F9B233" stroke="#FFFFFF" stroke-width="3"/></svg>' });
+    T.mid.style.display = 'flex';
+    T.mid.appendChild(pic);
+    const arm = pic.querySelector('[data-shadow]'), read = h('b', { class: 'num' }), when = h('span'), use = h('button', { class: 'bt f one', data: { act: 'sunuse' }, onclick: () => { const v = faces(); T.close(); opts.onDone(v); } });
+    const faces = () => norm(Math.round((sun.az - ang) * 2) / 2);
+    function draw() {
+      sun = at();
+      const low = sun.el < 5, high = sun.el > 80, f = faces();
+      arm.setAttribute('transform', 'translate(' + S / 2 + ',' + S / 2 + ') rotate(' + ang.toFixed(1) + ')');
+      read.textContent = f + '\u00b0 ' + RP.sun.compass(f);
+      when.textContent = low ? 'The sun is too low for a clear shadow. Use the satellite image or the compass.' : high ? 'The sun is almost overhead: a shadow is too short to read. Try an hour earlier or later.' : 'Sun now: ' + Math.round(sun.az) + '\u00b0 ' + RP.sun.compass(sun.az) + ', ' + Math.round(sun.el) + '\u00b0 high';
+      use.disabled = low || high;
+      use.textContent = 'Use ' + f + '\u00b0 ' + RP.sun.compass(f);
+    }
+    const turn = (e) => { const r = pic.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); if (Math.hypot(dx, dy) < 14) return; ang = norm(deg(Math.atan2(dx, -dy))); draw(); };
+    let held = false;
+    pic.addEventListener('pointerdown', (e) => { e.preventDefault(); held = true; try { pic.setPointerCapture(e.pointerId); } catch (x) { /* old WebView */ } turn(e); });
+    pic.addEventListener('pointermove', (e) => { if (held) turn(e); });
+    for (const ev of ['pointerup', 'pointercancel']) pic.addEventListener(ev, () => { held = false; });
+    const step = (d) => h('button', { class: 'bt gh', 'aria-label': (d > 0 ? 'Clockwise ' : 'Anticlockwise ') + '1 degree', text: (d > 0 ? '+' : '\u2212') + '1\u00b0', data: { step: d }, onclick: () => { ang = norm(ang + d); draw(); } });
+    T.bot.append(h('div', { class: 'sunread' }, step(-1), h('div', {}, h('small', { text: 'The house faces' }), read, when), step(1)), h('div', { class: 'acts' }, use));
+    const tm = setInterval(draw, 20000);
+    T.onStop(() => clearInterval(tm));
+    draw();
     return T;
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

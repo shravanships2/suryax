@@ -77,6 +77,8 @@
     // two types offer the 4-panel table, not on trial; each number of theirs says where it comes from. A type of his
     // own or a copy keeps what it has
     if (s && (s.version | 0) < 14) { RP.types.upgrade14(s.types); s.version = 14; }
+    // 15 (6.16.0): the four sets of his two types offered, and joined into tables of up to 20 panels
+    if (s && (s.version | 0) < 15) { RP.types.upgrade15(s.types); s.version = 15; }
     A.S = PL.mergeDeep(PL.SETTINGS, s || {});
     RP.ui.lastUnit = A.S.unit || 'mm';
   };
@@ -329,7 +331,7 @@
       try { const q = await RP.v4.convert(p, A.S); q.id = p.id; p = q; } catch (e) { toast('This old plan could not be read.'); return A.showHome(); }
     }
     PL.normalise(p, A.S);
-    state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.seeHouse = false; state.el = null; state.inside = null;
+    state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.map = false; state.path = false; state.bestNote = null; RP.sunmap.reset(); state.seeHouse = false; state.el = null; state.inside = null;
     state.screen = 'edit'; state.backAt = 0;
     // 6.3: the plan open now, so that it opens again if the phone closes the app while it is behind another
     if (!state.temp) RP.store.set('open.plan', p.id);
@@ -360,6 +362,7 @@
     if (state.undo.length > 60) state.undo.shift();
     state.redo = [];
     state.plan.updated = new Date().toISOString();
+    state.bestNote = null;
     if (o.placeAgain) { state.plan.solar.mode = 'auto'; A.evaluate(); A.placePanels({ noUndo: true }); }
     else {
       A.evaluate();
@@ -429,6 +432,23 @@
     if (r.why && !o.quiet) toast(r.why);
   };
 
+  /* 6.16.0: a search on a copy of the plan (Best position, a new table), with what it does on the pill of the view; null
+     when the plan changed meanwhile or another began. fn({ plan, pause, cancelled }) */
+  A.job = async function (text, fn) {
+    const job = ++state.job, keyOf = () => layoutKey(state.plan) + JSON.stringify(state.plan.tables), key = keyOf();
+    state.busy = text || true;
+    A.redraw();
+    await new Promise((r) => setTimeout(r, 30));
+    if (job !== state.job) return null;
+    let r = null;
+    try { r = await fn({ plan: PL.clone(state.plan), pause: () => new Promise((ok) => setTimeout(ok, 0)), cancelled: () => job !== state.job }); } catch (e) { console.log('ROOFAPP error search ' + (e && e.stack)); }
+    if (job !== state.job) return null;
+    state.busy = false;
+    if (!state.plan || keyOf() !== key) { A.redraw(); return null; }
+    A.redraw();
+    return r;
+  };
+
   /* ---------- working out and drawing ---------- */
   const SCORE = (s) => (s >= 0.95 ? '#43A047' : s >= 0.85 ? '#F2B530' : s >= 0.75 ? '#EF8D2F' : '#E5484D');
   A.scoreColor = SCORE;
@@ -446,7 +466,7 @@
     // 6.5: Add or remove panels shows the empty places of all our tables (a panel goes from one to another)
     // 6.9: Inside view (a storey cut open), the cable picked (bold, the others faint)
     const elec = !!(res && res.elec), elSel = elec && state.sel && state.sel.kind === 'cable' ? state.sel.id : null;
-    return { see: state.steel, elec, elSel, inside: elec && state.inside ? state.inside : null, floorH: A.floorH(), seeHouse: !!(state.seeHouse && res && res.elec), tint, showEmpty: state.mode === 'panels' && state.sel && state.sel.kind === 'table' ? RP.edit.panelTables() : null, zone: state.zone ? { extra: 3000 } : null, person: state.steel && res ? RP.views.personSpot(res, 'under') : null };
+    return { see: state.steel || state.map, map: state.map, path: state.path, elec, elSel, inside: elec && state.inside ? state.inside : null, floorH: A.floorH(), seeHouse: !!(state.seeHouse && res && res.elec), tint, showEmpty: state.mode === 'panels' && state.sel && state.sel.kind === 'table' ? RP.edit.panelTables() : null, zone: state.zone ? { extra: 3000 } : null, person: state.steel && res ? RP.views.personSpot(res, 'under') : null };
   }
   A.evaluate = function (o) {
     o = o || {};
@@ -464,6 +484,7 @@
     if (o.fit) RP.views.go({ now: true });
     A.redraw();
     A.scheduleShade();
+    if (RP.sunmap) RP.sunmap.update();
   };
   /* our house and what is close to it. o.around: that much ground all round the house, whatever stands
      there. The flat plan (Top, Trace) needs it: a 3D view shows the ground past the box by itself, a
@@ -542,6 +563,7 @@
     if (!state.plan || !state.res) return;
     const v = state.plan.view;
     SC.setSun(SH.sunAt(A.S.location, state.res.W.faces, v.day, v.time));
+    if (RP.sunmap) RP.sunmap.sun();
   };
   A.setTime = function (hours) { state.plan.view.time = hours; A.sunNow(); A.redraw('sun'); A.save(); };
   A.setDay = function (key) { state.plan.view.day = key; const d = SH.daylight(A.S.location, key); state.plan.view.time = Math.max(d.rise + 0.25, Math.min(d.set - 0.25, state.plan.view.time)); A.sunNow(); A.redraw(); A.save(); };
@@ -551,7 +573,8 @@
     if (!on || !state.plan) { A.redraw('sun'); return; }
     state.play = true;
     // the day is watched from the best angle, a little higher, whatever the screen showed before
-    RP.views.go({ play: true });
+    // 6.16.0: with the sun's path on, from where the arc is seen
+    if (state.path && RP.sunmap.path()) RP.sunmap.pathView(); else RP.views.go({ play: true });
     const d = SH.daylight(A.S.location, state.plan.view.day);
     if (state.plan.view.time >= d.set - 0.3) state.plan.view.time = d.rise + 0.1;
     let last = performance.now();
@@ -580,6 +603,8 @@
     state.sel = sel || null;
     if (again) A.rebuild();
     A.redraw();
+    // 6.16.0: the best position on the Sun map is that of the table picked
+    if (state.map) RP.sunmap.update(true);
   };
   A.block = (id) => state.res && state.res.W.by.get(id);
   A.table = (id) => state.res && state.res.tables.find((g) => g.id === id);
@@ -622,7 +647,7 @@
     const pill = $('statePill');
     pill.innerHTML = '';
     pill.className = 'pill';
-    if (state.busy) { pill.className = 'pill sum'; pill.append(h('span', { class: 'spin' }), h('span', { text: 'Placing the panels' })); }
+    if (state.busy) { pill.className = 'pill sum'; pill.append(h('span', { class: 'spin' }), h('span', { text: typeof state.busy === 'string' ? state.busy : 'Placing the panels' })); }
     else if (res) {
       const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table);
       if (stop) { pill.className = 'pill warn'; pill.append(ic('alert', 16), h('span', { text: stop.text })); pill.onclick = () => A.select({ kind: 'table', id: stop.ref.table }); }
@@ -644,6 +669,7 @@
     $('btnAdd').hidden = state.tab !== 'build' || !!state.mode || (state.sel && state.sel.kind !== 'block');
     $('btnSteel').hidden = !(res && res.tables.some((g) => g.kg));
     $('btnSteel').classList.toggle('on', !!state.steel);
+    $('btnMap').classList.toggle('on', !!state.map);
     // 6.8: the Electrical tab only when the plan's Electrical layout is on
     const elecOn = !!(res && res.elec);
     if (state.tab === 'elec' && !elecOn) state.tab = 'share';
@@ -786,6 +812,9 @@
     // Steel view: the glass see-through, so the columns, rafters and civil blocks show
     $('btnSteel').innerHTML = icon('floors', 20);
     $('btnSteel').onclick = () => { state.steel = !state.steel; A.rebuild(); A.redraw(); };
+    // 6.16.0: the Sun map (Bharat, 22 Dec: "only when the button is toggles")
+    $('btnMap').innerHTML = icon('sunmap', 21);
+    $('btnMap').onclick = () => RP.sunmap.toggle();
     $('north').onclick = () => RP.build.direction();
     $('turnPad').innerHTML = icon('rotate', 22);
     CAM.bindPad($('turnPad'));

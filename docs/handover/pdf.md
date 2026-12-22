@@ -216,3 +216,17 @@ under the title when the title leaves no room. Nothing else on the page moves. A
 box. The message carries the same line (`R.message`), the PDF's summary for Home and Arka the state and the count
 (`D.summary`: `state`, `to_measure`). Words changed on the pages: Project roof, Surroundings, Height above the roof
 (mm), Gap to the house (mm), "Not calculated for this design."
+
+### 6.16.0: every civil block, the long tables, the words
+
+- **Structure layout plan**: the list under the plan has a frame a row (front and rear column, each with its length and its
+  block's distance from two walls: `FRAMES`, `blockRows`). Until 6.15.1 it stopped after 16 columns and left the rest out: a
+  plan of two tables could be missing blocks. With more than 13 frames the list goes to pages of its own after it, **Civil
+  block positions** (44 rows a page, `blockPages`, put in by `pagesFor`), and the plan takes the room (`box.h` 1,280).
+- Its dimensions: the distance to a wall stands on the side away from the table; a bay too short for its number (650 or
+  1,300 where two sets join) has the number a row further out (`dim`, `o.step`). Frame span on the right, bays along the front.
+- **Top view**: every table in the list (it was the first five), with a short size: "20-panel (10 + 10)", "8-panel (2 x 4)"
+  (`setShort`); with more than nine, the last line says how many more.
+- **Sun and shade**: Solar access is explained as the share of the year's units the panels keep; "None (the arrester's thin
+  line only)". The units by the formula of 6.16.0 (`engine-3.md`).
+- Words: rear columns, R1; "2,470, 3,630, lapped 150 at the joint". The Sun map and the sun's path are never on a page.

@@ -422,3 +422,23 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   warning and the red leaf; Quick start puts the mumty at a corner (on the plans tried, its door stayed clear).
 - **The weights of To measure run the shade check once a number**: on a plan with many numbers not measured (an old
   plan, a traced colony) the sheet takes longer to open. Not timed on a phone (open point 336).
+
+### 6.16.0
+
+- **A best place needs the whole count of the shade, not the map alone**: the map gives the light at a spot; the strings of a
+  panel and the panels in one line lose more. `search` takes the best few places of the map, `yearOf` decides.
+- **The Sun map lies under see-through glass**: transparent things are drawn after opaque ones and the map covered them; its
+  `renderOrder` is -1.
+- **A job that waits must check its plan**: `A.job` gives null when the plan changed or another job began; every caller stops
+  there and says nothing.
+- **The clock of `RP.sunmap.update`**: worked out again 350 ms after a change, never while a finger drags or a job runs.
+- **`K.mixedKey(key)`**: a joined table of two different sets has two ways round (8 + 6 and 6 + 8); a search or a fit check
+  that tries one only misses half of the places. `P.fitsHere` and `spot` try both.
+- **The frames of a joined table can stand off its middle** (`kg.umid`): anything that takes the middle of the glass for the
+  middle of the frames is wrong for 14 and 18 panels.
+- **A list cut short without a word** (the PDF's columns, the tables under the top view): a list on a page is counted against
+  its room, and what does not fit goes to a page of its own or is said.
+- **The finger tests under load**: the video of the `phone` flow waited 15 minutes once while other browsers ran on the same
+  two cores; alone it takes under 3. The session now reports "ROOFAPP video failed" as a fault, so the reason shows.
+- **`git archive` and `package.json`**: the repository has none; a copy for a second run of the finger tests needs `www`,
+  `test` and `tools` only.

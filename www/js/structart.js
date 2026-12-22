@@ -113,44 +113,58 @@
     return s + '</svg>';
   };
 
-  /* 6.14.2 (fifth paper, 3.8): the columns of a table seen from above, front row at the foot: front to back (the type's),
-     front to front of each bay, back to back the same, the diagonal of each bay worked out and, when typed, as measured.
-     c: RP.types.columns; o: { w, h, active: 'fb' | 'ff<i>' | 'd<i>' } */
+  /* 6.14.2 (fifth paper, 3.8), 6.16.0 (Bharat, 22 Dec 2026: "use proper terms ... with picture in settings to pu the
+     values"): the columns of a table seen from above, the front (low) row at the foot, to scale: the frame span (front to
+     rear column), the bay spacing (frame to frame), the diagonal of each bay worked out and, when typed, as measured.
+     c: RP.types.columns; o: { w, h, active: 'fb' | 'ff<i>' | 'd<i>', edit: each number is a button (data-edit) }. `both`:
+     the bays share one number: typed on one, it shows on all */
   A.columns = function (c, o) {
     o = o || {};
-    const W = o.w || 340, H = o.h || 210, id = 'sc' + ++uid;
-    if (!c || !(c.fb > 0) || !c.bays.length || !c.bays.every((b) => b.ff > 0)) return head(W, H, id) + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" font-size="13" fill="' + INK2 + '">Type front to back and the bays to see the columns</text></svg>';
+    const W = o.w || 340, H = o.h || 262, id = 'sc' + ++uid;
+    if (!c || !(c.fb > 0) || !c.bays.length || !c.bays.every((b) => b.ff > 0)) return head(W, H, id) + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" font-size="13" fill="' + INK2 + '">Type the frame span and the bay spacing to see the columns</text></svg>';
     const us = [0];
     for (const b of c.bays) us.push(us[us.length - 1] + b.ff);
-    const span = us[us.length - 1], mL = 92, mR = 34, mT = 40, mB = 66;
+    // o.small: over the number pad, without the names of the sides
+    const span = us[us.length - 1], mL = 100, mR = 26, mT = o.small ? 28 : 46, mB = o.small ? 62 : 82;
     const k = Math.min((W - mL - mR) / span, (H - mT - mB) / c.fb);
     const x0 = mL + (W - mL - mR - span * k) / 2, yF = mT + c.fb * k + (H - mT - mB - c.fb * k) / 2, yB = yF - c.fb * k;
-    const X = (u) => x0 + u * k, act = (x) => o.active === x;
+    const X = (u) => x0 + u * k, act = (x) => o.active === x || (o.both && /^ff/.test(x) && /^ff/.test(o.active || ''));
     let s = head(W, H, id);
     const lineDim = (xa, ya, xb, yb, on) => '<path d="M' + xa.toFixed(1) + ',' + ya.toFixed(1) + 'L' + xb.toFixed(1) + ',' + yb.toFixed(1) + '" stroke="' + (on ? GREEN : INK3) + '" stroke-width="' + (on ? 2 : 1.1) + '" fill="none" marker-start="url(#' + id + ')" marker-end="url(#' + id + ')"/>';
-    // the rafters, front to back, as thin bars: the frames stand parallel
+    const small = (x, y, t, anchor) => '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (anchor || 'middle') + '" font-size="10.5" font-weight="500" fill="' + INK2 + '">' + esc(t) + '</text>';
+    // a number: a box to tap where it is typed here (6.16.0), plain where it is worked out
+    const box = (x, y, t, key, on, own) => {
+      const w = t.length * 7.9 + 20, col = on ? GREEN : own ? GREEN : own === false ? GOLD : '#C9CDD3';
+      return '<g' + (o.edit ? ' data-edit="' + key + '" style="cursor:pointer"' : '') + '><rect x="' + (x - w / 2 - 6).toFixed(1) + '" y="' + (y - 20).toFixed(1) + '" width="' + (w + 12).toFixed(1) + '" height="40" fill="transparent"/><rect x="' + (x - w / 2).toFixed(1) + '" y="' + (y - 13).toFixed(1) + '" width="' + w.toFixed(1) + '" height="26" rx="8" fill="' + (on ? GREEN : '#FFFFFF') + '" stroke="' + col + '" stroke-width="' + (own ? 1.6 : 1.1) + '"/>'
+        + '<text x="' + x.toFixed(1) + '" y="' + (y + 4.8).toFixed(1) + '" text-anchor="middle" font-size="13.5" font-weight="700" fill="' + (on ? '#FFFFFF' : own ? GREEN : own === false ? GOLD : INK2) + '">' + esc(t) + '</text></g>';
+    };
+    if (!o.small) s += small(X(span / 2), 15, 'REAR \u00b7 high side') + small(X(span / 2), H - 7, 'FRONT \u00b7 low side');
+    // the rafters, front to rear, as thin bars: the frames stand parallel
     for (const u of us) s += '<rect x="' + (X(u) - 2.5).toFixed(1) + '" y="' + yB.toFixed(1) + '" width="5" height="' + (yF - yB).toFixed(1) + '" fill="#D5DADF"/>';
     // the diagonals
     c.bays.forEach((b, i) => {
       const on = act('d' + i), col = on ? GREEN : b.agrees === false ? GOLD : '#9AA2AA';
       s += '<path d="M' + X(us[i]).toFixed(1) + ',' + yF.toFixed(1) + 'L' + X(us[i + 1]).toFixed(1) + ',' + yB.toFixed(1) + '" stroke="' + col + '" stroke-width="' + (on ? 2 : 1.2) + '" stroke-dasharray="5 4" fill="none"/>';
-      const mx = (X(us[i]) + X(us[i + 1])) / 2, my = (yF + yB) / 2, txt = n0(b.diag) + (b.meas ? ' · ' + n0(b.meas) : '');
-      s += '<rect x="' + (mx - txt.length * 3.5 - 6).toFixed(1) + '" y="' + (my - 10).toFixed(1) + '" width="' + (txt.length * 7 + 12).toFixed(1) + '" height="19" rx="9.5" fill="' + (on ? GREEN : '#FFFFFF') + '" stroke="' + (on ? GREEN : b.agrees === false ? GOLD : '#E2E4E8') + '"/>';
-      s += '<text x="' + mx.toFixed(1) + '" y="' + (my + 4).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + (on ? '#fff' : b.agrees === false ? GOLD : INK2) + '">' + esc(txt) + '</text>';
     });
     // the columns and their names
     us.forEach((u, i) => {
-      for (const [y, nm, dy] of [[yF, 'F' + (i + 1), 22], [yB, 'B' + (i + 1), -13]]) {
+      for (const [y, nm, dy] of [[yF, 'F' + (i + 1), 21], [yB, 'R' + (i + 1), -12]]) {
         s += '<rect x="' + (X(u) - 7).toFixed(1) + '" y="' + (y - 7).toFixed(1) + '" width="14" height="14" rx="2.5" fill="#59616A"/>';
         s += '<text x="' + X(u).toFixed(1) + '" y="' + (y + dy).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + INK2 + '">' + nm + '</text>';
       }
     });
-    // front to back, on the left
-    const xl = X(0) - 34;
+    c.bays.forEach((b, i) => {
+      const mx = (X(us[i]) + X(us[i + 1])) / 2, my = (yF + yB) / 2, wide = (X(us[i + 1]) - X(us[i])) > 74;
+      if (wide) s += small(mx, my - 18, 'Diagonal');
+      s += box(mx, my, n0(b.diag), 'd' + i, act('d' + i), b.agrees === false ? false : null);
+      if (b.meas) s += small(mx, my + 25, 'measured ' + n0(b.meas));
+    });
+    // the frame span, on the left
+    const xl = X(0) - 24;
     s += lineDim(xl, yF, xl, yB, act('fb'));
-    s += pill(xl - 6, (yF + yB) / 2, n0(c.fb), act('fb'), 'end');
-    // front to front under each bay
-    c.bays.forEach((b, i) => { const y = yF + 32; s += lineDim(X(us[i]) + 8, y, X(us[i + 1]) - 8, y, act('ff' + i)) + pill((X(us[i]) + X(us[i + 1])) / 2, y + 17, n0(b.ff), act('ff' + i), 'middle'); });
+    s += small(xl - 38, (yF + yB) / 2 - 19, 'Frame span') + box(xl - 38, (yF + yB) / 2, n0(c.fb), 'fb', act('fb'), true);
+    // the bay spacing under each bay
+    c.bays.forEach((b, i) => { const y = yF + 32, mx = (X(us[i]) + X(us[i + 1])) / 2; s += lineDim(X(us[i]) + 3, y, X(us[i + 1]) - 3, y, act('ff' + i)) + box(mx, y, n0(b.ff), 'ff' + i, act('ff' + i), true) + small(mx, y + 25, c.bays.length > 3 ? 'Bay ' + (i + 1) : 'Bay spacing'); });
     return s + '</svg>';
   };
 

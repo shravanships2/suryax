@@ -125,77 +125,127 @@
     if (st.kind === 'prefab') return placeKit(plan, S, W, surfs, want, maps, { pause, cancelled, st, theirs });
     let left = want, got = 0;
     for (let round = 0; round < 6 && left > 0; round++) {
-      const best = await bestTable(plan, S, W, surfs, left, placed, maps, { pause, cancelled, st, theirs });
+      const best = await bestTable(plan, S, W, surfs, left, placed.map((x) => x.g), maps, { pause, cancelled, st, theirs });
       if (cancelled()) return null;
       if (!best) break;
-      plan.tables.push(best.t);
-      placed.push(best.g);
+      placed.push(best);
       left -= best.count; got += best.count;
       if (want === Infinity && best.count <= 1) break;
     }
+    const list = await refine(plan, S, W, surfs, placed, maps, { pause, cancelled, st, theirs });
+    if (!list) return null;
+    for (const b of list) plan.tables.push(b.t);
     return { placed: got, want, why: got < want && want !== Infinity ? (got ? 'Only ' + got + ' of ' + want + ' panels fit.' : 'The panels do not fit on the roof.') : '' };
   }
 
-  /* The prefabricated kit: its tables come in fixed sizes. For a number of panels every mix of
-     sizes is tried, fewest spare places first, then fewest tables, each table at its sunniest
-     place; the first mix that fits whole is kept. "All that fit": the biggest table that fits, again
-     and again. Glass is never put past the outside of the house by the app itself. */
+  /* The prefabricated kit: its tables come in fixed sizes, and joined ones up to 20 panels. For a number of panels
+     every way of making it is tried in the order of K.options (the fewest empty places, then the fewest tables), each
+     table at its best place; the first that fits whole is kept, and then moved to where the system makes the most units
+     a year (refine). "All that fit": the biggest table that fits, again and again. Glass is never put past the outside
+     of the house by the app itself.
+     6.16.0: where that way loses much to shade, the next ones with no more empty places are tried too, and one that
+     makes 1.5% more in a year is taken: two tables on two sides of a mumty where one long table stood in its shade. */
   async function placeKit(plan, S, W, surfs, want, maps, ctx) {
     const so = plan.solar, kit = so.kit || K.KIT, sizes = SO.sizesOf(plan).slice().reverse();   // biggest first
     if (!sizes.length) return { placed: 0, want, why: 'This panel does not fit the kit. Choose another panel or structure.' };
     const cap = (k) => K.slots(kit, k, so.W);
-    const memo = new Map();
+    const memo = new Map(), room = new Map();
     const one = async (size, count, placed, pull) => {
       const key = size + ':' + count + ':' + (pull || '') + '|' + sig(placed);
-      if (!memo.has(key)) memo.set(key, await search(plan, S, W, surfs, { size }, count, placed, maps, Object.assign({}, ctx, { pull })));
-      return memo.get(key);
+      if (memo.has(key)) return memo.get(key);
+      let best = null;
+      // a joined table with two different ends stands either way round
+      for (const k of K.mixedKey(size) ? [size, K.partsOf(size).reverse().join('+')] : [size]) {
+        const b = await search(plan, S, W, surfs, { size: k }, count, placed, maps, Object.assign({}, ctx, { pull }));
+        if (ctx.cancelled()) return null;
+        if (b && (!best || b.score > best.score + 1e-4)) best = b;
+      }
+      memo.set(key, best);
+      return best;
+    };
+    // a size with no room of its own anywhere is not tried again with others
+    const hasRoom = async (size) => {
+      if (!room.has(size)) {
+        let ok = false;
+        for (const k of K.mixedKey(size) ? [size, K.partsOf(size).reverse().join('+')] : [size]) if (!ok) ok = !!(await search(plan, S, W, surfs, { size: k }, cap(k), [], maps, Object.assign({ any: true }, ctx)));
+        room.set(size, ok);
+      }
+      return room.get(size);
     };
     // a table alone goes to the middle of the best place; several are packed towards one side or
     // corner so that the next one finds room: each way is tried until all of them fit
     const PULLS = [null, [0, 0.5], [1, 0.5], [0.5, 0], [0.5, 1], [0, 0], [1, 0], [0, 1], [1, 1]];
-    const keep = (list) => { for (const b of list) plan.tables.push(b.t); return list.reduce((a, b) => a + b.count, 0); };
+    const keep = async (list) => {
+      const done = await refine(plan, S, W, surfs, list, maps, ctx);
+      if (!done) return null;
+      for (const b of done) plan.tables.push(b.t);
+      return done.reduce((a, b) => a + b.count, 0);
+    };
     if (want === Infinity) {
-      const placed = [], got = [];
+      const placed = [];
       for (let round = 0; round < 8; round++) {
         let b = null;
-        for (const k of sizes) { b = await one(k, cap(k), placed); if (ctx.cancelled()) return null; if (b) break; }
+        for (const k of sizes) { b = await one(k, cap(k), placed.map((x) => x.g)); if (ctx.cancelled()) return null; if (b) break; }
         if (!b) break;
-        got.push(b); placed.push(b.g);
+        placed.push(b);
       }
-      const n = keep(got);
+      const n = await keep(placed);
+      if (n == null) return null;
       return { placed: n, want, why: n ? '' : 'No kit table fits on this roof.' };
     }
-    let best = null;
-    // the sets picked by hand (Solar, Sets) are tried first; the app's own choice follows if they do not fit
-    // the app's own choice: the sets that add up to the system joined into one table, then as separate tables, then the rest
-    // 6.14.3: the mixes with the 4-panel table as a table of its own come last, and are never cut off by the others
-    const opts = K.options(kit, so.structure.set, so.W, want, so.target && so.target.kw, 6);
-    const auto = opts.filter((o) => !o.late).slice(0, 8).concat(opts.filter((o) => o.late).slice(0, 3));
-    const pick = Array.isArray(so.sets) && so.sets.length && so.sets.every((k) => K.sizeOf(kit, k) && K.partsOf(k).every((x) => sizes.includes(x))) ? so.sets.slice().sort((a, b) => cap(b) - cap(a)) : null;
-    const picked = pick && pick.reduce((a, k) => a + cap(k), 0) >= want ? { sizes: pick, slots: pick.reduce((a, k) => a + cap(k), 0), spare: pick.reduce((a, k) => a + cap(k), 0) - want, picked: true } : null;
-    for (const mix of (picked ? [picked] : []).concat(auto)) {
+    const tryMix = async (mix) => {
+      let part = null;
+      for (const k of new Set(mix.sizes)) { const ok = await hasRoom(k); if (ctx.cancelled()) return null; if (!ok) return { got: [], n: 0 }; }
       for (const pull of mix.sizes.length > 1 ? PULLS : PULLS.slice(0, 1)) {
-        const placed = [], got = [];
+        const got = [];
         for (let i = 0; i < mix.sizes.length; i++) {
           const k = mix.sizes[i], last = i === mix.sizes.length - 1;
-          const b = await one(k, cap(k) - (last ? mix.spare : 0), placed, pull);
+          const b = await one(k, cap(k) - (last ? mix.spare : 0), got.map((x) => x.g), pull);
           if (ctx.cancelled()) return null;
           if (!b) break;
-          got.push(b); placed.push(b.g);
+          got.push(b);
         }
         const n = got.reduce((a, b) => a + b.count, 0);
-        if (got.length === mix.sizes.length) { best = { got, n, whole: true, note: picked && !mix.picked ? 'The chosen sets do not fit on this roof. Another combination was used.' : '' }; break; }
-        if (n && (!best || n > best.n)) best = { got, n };
+        if (got.length === mix.sizes.length) return { got, n, whole: true, score: got.reduce((a, b) => a + b.score, 0) };
+        if (n && (!part || n > part.n)) part = { got, n };
         if (!got.length) break;          // not even the first table: no other way of packing helps
       }
-      if (best && best.whole) break;
+      return part || { got: [], n: 0 };
+    };
+    let best = null;
+    // the sets picked by hand (Solar, Sets) are tried first; the app's own choice follows if they do not fit
+    const opts = K.options(kit, so.structure.set, so.W, want, so.target && so.target.kw, 6);
+    const pick = Array.isArray(so.sets) && so.sets.length && so.sets.every((k) => K.sizeOf(kit, k) && K.partsOf(k).every((x) => sizes.includes(x))) ? so.sets.slice().sort((a, b) => cap(b) - cap(a)) : null;
+    const total = pick ? pick.reduce((a, k) => a + cap(k), 0) : 0;
+    if (pick && total >= want) { const r = await tryMix({ sizes: pick, spare: total - want }); if (!r) return null; if (r.whole) best = r; else if (r.n) best = r; }
+    let tried = 0;
+    if (!best || !best.whole) for (const mix of opts) {
+      // enough ways tried on the roof itself; those with a table there is no room for cost nothing
+      if (tried >= 14) break;
+      const r = await tryMix(mix);
+      if (!r) return null;
+      if (r.got.length) tried++;
+      if (r.whole) { best = Object.assign(r, { mix, note: pick ? 'The chosen sets do not fit on this roof. Another combination was used.' : '' }); break; }
+      if (r.n && (!best || r.n > best.n)) best = r;
+    }
+    if (best && best.whole && best.mix && best.score < want * 0.97) {
+      // much of the year lost to shade: the other ways with no more empty places
+      let more = 0;
+      for (const mix of opts) {
+        if (mix === best.mix || mix.spare > best.mix.spare || more >= 4) continue;
+        const r = await tryMix(mix);
+        if (!r) return null;
+        if (r.got.length) more++;
+        if (r.whole && r.score > best.score * 1.015) best = Object.assign(r, { mix, note: best.note });
+      }
     }
     if (!best) {
       // not even one table of a mix fits: the biggest single table that does
       for (const k of sizes) { const b = await one(k, Math.min(cap(k), want), []); if (ctx.cancelled()) return null; if (b) { best = { got: [b], n: b.count }; break; } }
     }
     if (!best) return { placed: 0, want, why: 'No kit table fits on this roof. See Fit check.' };
-    const n = keep(best.got);
+    const n = await keep(best.got);
+    if (n == null) return null;
     return { placed: n, want, why: n < want ? 'Only ' + n + ' of ' + want + ' panels fit with the kit tables.' : best.note || '' };
   }
 
@@ -239,8 +289,9 @@
      3 pm. Found while laying out 25 kW on a school roof: the second table stood 30 mm in front of the first and kept five
      of its panels in shade all day; the sun map only asked how much sun the new table gets. Five points of each panel
      (its corners and its middle); a point is shaded when the ray from it to the sun meets the new table's glass. */
-  function guard(W, S, placed) {
-    const own = placed.filter((g) => g && g.ours !== false && g.panels && g.panels.length);
+  function guard(W, S, placed, old) {
+    // 6.16.0: and the panels the customer already has on this house
+    const own = placed.filter((g) => g && g.ours !== false && g.panels && g.panels.length).concat((old || []).filter((g) => g.panels && g.panels.length));
     if (!own.length) return null;
     const suns = [];
     for (let h = 9; h <= 15; h++) { const x = SH.sunAt(S.location, W.faces, '12-21', h); if (x.el > 3) suns.push(x.s); }
@@ -285,16 +336,49 @@
     return hit;
   }
 
-  /* the best place for one table (spec: { rows, cols }, or { size } of the kit) holding `count`
-     panels, on any roof */
+  /* the points of a panel that say how much of the year it would keep at a place: the middle of each of its three
+     strings of cells at the low and at the high edge (a string gives what its darkest cell passes) */
+  function probes(ps, t0) {
+    const out = [];
+    for (const p of ps) {
+      const long = Math.hypot(...p.e2) >= Math.hypot(...p.e1);
+      for (const c of [1 / 6, 0.5, 5 / 6]) for (const e of [1 / 48, 47 / 48]) {
+        const a = long ? c : e, b = long ? e : c;
+        out.push([p.o[0] + p.e1[0] * a + p.e2[0] * b - t0.cx, p.o[1] + p.e1[1] * a + p.e2[1] * b - t0.cy, p.o[2] + p.e1[2] * a + p.e2[2] * b]);
+      }
+    }
+    return out;
+  }
+  /* the Sun map of a roof at the height of a table that faces `az`, once per roof, facing and tables round it */
+  async function mapOf(plan, S, W, surf, g0, others, maps, ctx) {
+    const key = surf.id + ':' + Math.round((g0.t.az || 0) * 10) + ':' + Math.round(g0.front0) + ':' + Math.round(g0.back0) + ':' + sig(others);
+    if (!maps.has(key)) {
+      const tilt = g0.tilt, a = g0.a, normal = [Math.sin(tilt) * Math.sin(a), -Math.sin(tilt) * Math.cos(a), Math.cos(tilt)];
+      const map = await SH.roofMap(W, others, surf, { S, normal, zLo: g0.base + g0.front0, zHi: g0.base + g0.back0, step: Math.max(150, Math.round(Math.sqrt(surf.area / 3000))), pause: ctx.pause, cancelled: ctx.cancelled });
+      if (!map) return null;
+      maps.set(key, map);
+    }
+    return maps.get(key);
+  }
+
+  /* the best place for one table (spec: { rows, cols }, or { size } of the kit; like: a table of the plan whose column
+     height, block and empty places it keeps; azs: the ways it may face) holding `count` panels, on any of the roofs.
+     6.16.0 (Bharat, 22 Dec 2026: "put the panels in the best position where they generate the most"): best is the most
+     units a year: the light each place of the roof gets over the year, on the strings of cells of every panel, with the
+     tilt and the facing. Before, no shade on 21 December came before everything; now it decides between places that make
+     nearly the same (DEC). ctx.top: the best places at least 400 mm apart, as a list */
+  const DEC = 0.02;      // a panel in shade on 21 December, 9 to 3, weighs as much as 2% of its year,
+  const DEC_MOST = 0.01; // but all of them together never more than 1% of what the system makes: between places that make
+  // about the same, the one free of shade on the shortest day is taken; a place that makes clearly more wins
   async function search(plan, S, W, surfs, spec, count, placed, maps, ctx) {
-    let best = null, R = spec.rows, C = spec.cols;
-    const gd = ctx.any ? null : guard(W, S, placed);
+    const found = [], like = spec.like || null, gd = ctx.any ? null : guard(W, S, placed, oldOn(W, ctx.theirs));
+    const others = placed.concat(ctx.theirs || []);
     for (const surf of surfs) {
-      for (const az of directions(plan, surf, W)) {
+      const azs = spec.azs ? spec.azs(surf) : directions(plan, surf, W);
+      for (const az of azs) {
         const t0 = SO.makeTable(plan, surf.id, surf.c, az, spec.rows, spec.cols, spec.size);
+        if (like) for (const k of ['extra', 'civil', 'raise', 'front', 'back', 'kind', 'portrait']) if (like[k] !== undefined) t0[k] = like[k];
         const g0 = SO.shape(plan, t0, W), kg = g0.kg;
-        R = g0.rows; C = g0.cols;
         if (kg && kg.bad) continue;
         const gapW = plan.solar.wallGap != null ? plan.solar.wallGap : S.wallGap;
         // a cut table keeps the wall gap all round; a kit table may come near a low wall, so its
@@ -305,74 +389,255 @@
         const loc = usable.map((q) => g0.local(q));
         const bb = G.bbox(loc);
         const hu = kg ? kg.blocksU / 2 : g0.Wu / 2, hv = kg ? kg.blocksV / 2 : g0.Dv / 2;
-        if (kg) { const mid = (kg.vF + kg.vB) / 2; bb[1] -= mid; bb[3] -= mid; }
+        // the middle of its civil blocks, front to rear and (joined sets with different ends) along the table
+        if (kg) { const mid = (kg.vF + kg.vB) / 2; bb[1] -= mid; bb[3] -= mid; bb[0] -= kg.umid; bb[2] -= kg.umid; }
         if (bb[2] - bb[0] < 2 * hu - 1 || bb[3] - bb[1] < 2 * hv - 1) continue;
         const span = Math.max(bb[2] - bb[0], bb[3] - bb[1]);
-        // a kit table often has one small pocket to stand in: a finer grid finds it
-        const step = kg ? (span > 20000 ? 100 : 50) : span > 20000 ? 250 : span > 10000 ? 150 : 100;
-        // the sun on this roof, once per roof and direction
-        let map = null;
-        if (!ctx.any) {
-          const key = surf.id + ':' + Math.round(az) + ':' + sig(placed);
-          map = maps.get(key);
-          if (!map) {
-            const tilt = g0.tilt, a = g0.a;
-            const normal = [Math.sin(tilt) * Math.sin(a), -Math.sin(tilt) * Math.cos(a), Math.cos(tilt)];
-            const area = surf.area;
-            map = await SH.roofMap(W, ctx.theirs.concat(placed), surf, { S, normal, zLo: g0.base + g0.front0, zHi: g0.base + g0.back0, step: Math.max(250, Math.round(Math.sqrt(area / 1600))), pause: ctx.pause, cancelled: ctx.cancelled });
-            if (!map) return null;
-            maps.set(key, map);
+        const map = ctx.any ? null : await mapOf(plan, S, W, surf, g0, others, maps, ctx);
+        if (!ctx.any && !map) return null;
+        const ps0 = SO.panels(g0, 0), pts = probes(ps0, t0), n = ps0.length;
+        const factor = ctx.any ? 1 : SH.directionFactor(Math.round(g0.tiltDeg * 10) / 10, g0.facing, S.location);
+        // where a table is drawn to when places are equally good: the middle of the roof, or a side of it
+        const centre = ctx.pull ? [bb[0] + hu + (bb[2] - bb[0] - 2 * hu) * ctx.pull[0], bb[1] + hv + (bb[3] - bb[1] - 2 * hv) * ctx.pull[1]] : g0.local(surf.c);
+        // the corners of its frames, round the middle of the table: outside the walls, no need to look further
+        const feet = kg ? [kg.us[0], kg.us[kg.us.length - 1]].reduce((a, u) => a.concat([kg.vF, kg.vB].map((v) => { const q = g0.at(u, v); return [q[0] - t0.cx, q[1] - t0.cy]; })), []) : g0.foot.map((q) => [q[0] - t0.cx, q[1] - t0.cy]);
+        // one place looked at: null where the table does not fit, else { t, score, fit, surf, su, sv }
+        const look = (su, sv) => {
+          const xy = g0.at(su, sv), cx = Math.round(xy[0]), cy = Math.round(xy[1]);
+          for (const q of feet) if (!G.inPoly(usable, cx + q[0], cy + q[1])) return null;
+          const g = SO.movedTo(g0, cx, cy), fit = SO.fits(plan, g, W, S, others);
+          // 6.11: nor a civil block nearer a tank than App settings keep (it is allowed by hand, with a warning)
+          if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length)) return null;
+          if (ctx.any) return { t: g.t, g, count, score: 0 };
+          // how good: the year's light on each string of cells, no shade on the check day, not lifted, near the middle
+          const dz = fit.dz || 0;
+          let score = 0;
+          for (let i = 0; i < n; i++) {
+            let lost = 0, dec = 0;
+            for (let k = 0; k < 3; k++) {
+              const a = pts[i * 6 + k * 2], b = pts[i * 6 + k * 2 + 1];
+              const la = 1 - map.sunAt(cx + a[0], cy + a[1], a[2]), lb = 1 - map.sunAt(cx + b[0], cy + b[1], b[2]);
+              lost += la > lb ? la : lb;
+              if (!dec) dec = map.decAt(cx + a[0], cy + a[1], a[2]) || map.decAt(cx + b[0], cy + b[1], b[2]);
+            }
+            score += (1 - lost / 3) * factor - (dec ? DEC : 0);
+          }
+          // 6.15.0: less for each panel of ours it would put in shade
+          if (gd) score -= (0.25 * shadeOn(gd, ps0.map((p) => moved(p, cx - t0.cx, cy - t0.cy, dz)))) / 5;
+          score -= (dz / 1000) * 0.03 * n;
+          if (fit.walls) score -= 0.05 * fit.walls.length;      // glass over a wall only when the roof leaves no other place
+          score -= Math.hypot(su - centre[0], sv - centre[1]) / 1e6;
+          return { t: g.t, score, fit, surf, su, sv, look, step: grid };
+        };
+        // every 100 mm of a house's roof (150 or 200 of a bigger one); a kit table often has one small pocket to stand in,
+        // so where that finds nothing every 50 is tried
+        let grid = 0;
+        const steps = kg ? (span > 24000 ? [200, 100] : span > 14000 ? [150, 50] : [100, 50]) : [span > 20000 ? 250 : span > 10000 ? 150 : 100];
+        const had = found.length;
+        let tick = Date.now();
+        for (grid of steps) {
+          for (let sv = bb[1] + hv; sv <= bb[3] - hv + 0.5; sv += grid) {
+            for (let su = bb[0] + hu; su <= bb[2] - hu + 0.5; su += grid) {
+              const f = look(su, sv);
+              if (!f) continue;
+              if (ctx.any) return f;
+              found.push(f);
+            }
+            if (ctx.pause && Date.now() - tick > 40) { await ctx.pause(); tick = Date.now(); if (ctx.cancelled()) return null; }
+          }
+          if (found.length > had) break;
+        }
+      }
+    }
+    if (!found.length) return ctx.top ? [] : null;
+    found.sort((a, b) => b.score - a.score);
+    // round the best places, between the points of the grid
+    const close = (f) => {
+      let b = f;
+      for (let d = f.step / 2; d >= 12; d /= 2) {
+        let c = b;
+        for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const x = f.look(b.su + i * d, b.sv + j * d); if (x && x.score > c.score + 1e-7) c = x; }
+        b = c;
+      }
+      return b;
+    };
+    if (!ctx.top) return finish(plan, S, W, close(found[0]), count, others, maps, ctx);
+    const out = [];
+    for (const f of found) {
+      if (out.length >= ctx.top) break;
+      if (out.some((x) => x.t.on === f.t.on && x.t.az === f.t.az && Math.hypot(x.t.cx - f.t.cx, x.t.cy - f.t.cy) < 400)) continue;
+      out.push(await finish(plan, S, W, close(f), count, others, maps, ctx));
+    }
+    return out;
+  }
+  // a panel's corners moved with its table, for the shade it throws
+  const moved = (p, dx, dy, dz) => ({ skip: p.skip, n: p.n, e1: p.e1, e2: p.e2, o: [p.o[0] + dx, p.o[1] + dy, p.o[2] + dz], corners: p.corners.map((c) => [c[0] + dx, c[1] + dy, c[2] + dz]) });
+
+  /* a place found, as a table: which of its places stay empty when it has more than panels (App settings, or as they are
+     on the table it is made like), its panels in 3D */
+  async function finish(plan, S, W, f, count, others, maps, ctx) {
+    const t = Object.assign({}, f.t);
+    let g = SO.shape(plan, t, W);
+    const R = g.rows, C = g.cols, extra = R * C - count;
+    if (extra > 0) {
+      const map = await mapOf(plan, S, W, f.surf, g, others, maps, ctx), ps = SO.panels(g, f.fit.dz || 0);
+      const v = ps.map((p) => (map ? map.look(p.mid[0], p.mid[1], p.mid[2] - (f.fit.dz || 0)) : { sun: 1, dec: 0 }));
+      t.skip = emptyPlaces(g, extra, (i) => (v[i] ? v[i].sun - (v[i].dec ? 1 : 0) : 0), (i) => (v[i] && v[i].dec ? 1 : 0), S.emptyAt);
+    }
+    g = SO.shape(plan, t, W);
+    g.fit = SO.fits(plan, g, W, S, others);
+    g.dz = (g.fit && g.fit.dz) || 0;
+    g.panels = SO.panels(g, g.dz);
+    return { t, g, count: R * C - (t.skip || []).length, score: f.score };
+  }
+
+  /* 6.16.0: what our tables make together in a year where they stand, as panels in full sun facing the usual way: the
+     same count as the units (RP.shade.panelsShade), with each table's tilt and facing. kept: what the panels the customer
+     already has on this house still make beside them (a place that shades the old plant is worth less); full: both with
+     no shade at all */
+  const oldOn = (W, theirs) => (theirs || []).filter((g) => { const w = g.surf || W.by.get(g.on); return !!(w && w.own); });
+  const factorOf = (g, S) => SH.directionFactor(Math.round(g.tiltDeg * 10) / 10, g.facing, S.location);
+  function yearOf(plan, S, W, gs, theirs) {
+    const sh = SH.panelsShade(W, (theirs || []).concat(gs), plan, S, {}), old = oldOn(W, theirs);
+    let sum = 0, dec = 0, kept = 0, full = 0, all = 0;
+    for (const g of gs) {
+      const f = factorOf(g, S);
+      for (const x of sh.panels.get(g.id) || []) { sum += (1 - x.loss) * f; full += f; if (x.decAt.length) dec++; }
+    }
+    if (old.length) {
+      const flip = old.map((g) => Object.assign({}, g, { ours: true }));
+      const so = SH.panelsShade(W, theirs.filter((g) => !old.includes(g)).concat(gs.map((g) => Object.assign({}, g, { ours: false })), flip), plan, S, {});
+      for (const g of flip) { const f = factorOf(g, S); for (const x of so.panels.get(g.id) || []) { kept += (1 - x.loss) * f; all += f; } }
+    }
+    return { sum, dec, kept, old: all, full: full + all, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) };
+  }
+
+  /* 6.16.0: each table in turn moved to the place where the system makes the most in a year, the others where they are.
+     The Sun map finds the places, the full count of the shade decides between the best few of them. Twice round when a
+     table moved. `list`: [{ t, g, count }]; gives a new list, or null when cancelled */
+  async function refine(plan, S, W, surfs, list, maps, ctx, o) {
+    const out = list.slice(), opt = o || {};
+    if (!out.length) return out;
+    const each = (x) => (x.t.size ? (K.mixedKey(x.t.size) ? [x.t.size, K.partsOf(x.t.size).reverse().join('+')] : [x.t.size]).map((size) => ({ size })) : [{ rows: x.t.rows, cols: x.t.cols }]);
+    let now = yearOf(plan, S, W, out.map((x) => x.g), ctx.theirs);
+    // nothing round the roof takes any of the year: every place is as good, and the middle was chosen
+    if (!opt.always && now.worth >= now.full * 0.9995) return out;
+    for (let round = 0; round < 2; round++) {
+      let moves = 0;
+      for (let i = 0; i < out.length; i++) {
+        const rest = out.filter((_, k) => k !== i), x = out[i];
+        for (const spec of each(x)) {
+          if (opt.like) Object.assign(spec, { like: x.t });
+          if (opt.azs) spec.azs = (surf) => opt.azs(surf, x.t);
+          const spots = await search(plan, S, W, surfs, spec, x.count, rest.map((q) => q.g), maps, Object.assign({}, ctx, { top: 5 }));
+          if (!spots || (ctx.cancelled && ctx.cancelled())) return null;
+          for (const c of spots) {
+            c.t.id = x.t.id; c.g.id = x.t.id;
+            const y = yearOf(plan, S, W, rest.map((q) => q.g).concat([c.g]), ctx.theirs);
+            if (y.worth > now.worth + Math.max(0.004, now.worth * 0.0005)) { now = y; out[i] = c; moves++; }
+            if (ctx.pause) { await ctx.pause(); if (ctx.cancelled()) return null; }
           }
         }
-        // where a table is drawn to when places are equally sunny: the middle of the roof, or a side of it
-        const centre = ctx.pull ? [bb[0] + hu + (bb[2] - bb[0] - 2 * hu) * ctx.pull[0], bb[1] + hv + (bb[3] - bb[1] - 2 * hv) * ctx.pull[1]] : g0.local(surf.c);
-        let tick = Date.now();
-        for (let sv = bb[1] + hv; sv <= bb[3] - hv + 0.5; sv += step) {
-          for (let su = bb[0] + hu; su <= bb[2] - hu + 0.5; su += step) {
-            const xy = g0.at(su, sv);
-            const t = Object.assign({}, t0, { cx: Math.round(xy[0]), cy: Math.round(xy[1]) });
-            const g = SO.shape(plan, t, W);
-            let inside = true;
-            if (kg) { for (const sx of [kg.us[0], kg.us[kg.us.length - 1]]) for (const vx of [kg.vF, kg.vB]) { const q = g.at(sx, vx); if (!G.inPoly(usable, q[0], q[1])) inside = false; } }
-            else for (const q of g.foot) if (!G.inPoly(usable, q[0], q[1])) { inside = false; break; }
-            if (!inside) continue;
-            const fit = SO.fits(plan, g, W, S, placed.concat(ctx.theirs || []));
-            // 6.11: nor a civil block nearer a tank than App settings keep (it is allowed by hand, with a warning)
-            if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length)) continue;
-            if (ctx.any) return { t, g, count, score: 0 };
-            // how good: the sun on the panels, no shade on the check day, not lifted, near the middle
-            const ps = SO.panels(g, fit.dz);
-            const vals = ps.map((p) => map.look(p.mid[0], p.mid[1], p.mid[2] - fit.dz));
-            let score = 0;
-            for (const v of vals) score += v.sun - (v.dec ? 0.6 : 0);
-            // 6.15.0: as much again for each panel of ours it would put in shade on the check day
-            if (gd) score -= (0.6 * shadeOn(gd, ps)) / 5;
-            score -= (fit.dz / 1000) * 0.03 * vals.length;
-            if (fit.walls) score -= 0.05 * fit.walls.length;      // glass over a wall only when the roof leaves no other place
-            score -= Math.hypot(su - centre[0], sv - centre[1]) / 1e6;
-            if (!best || score > best.score) {
-              g.fit = fit; g.dz = fit.dz;
-              best = { t, g, count, score, vals };
+      }
+      if (!moves || out.length < 2) break;
+    }
+    return out;
+  }
+
+  /* 6.16.0 (Bharat, 22 Dec 2026: "can we have button to put the panels in the best position where they generate the
+     most"): our tables as they are (their sets, their column height, their panels), each moved to its best place on our
+     roofs. ids: only these tables, the others stay. A table that does not fit where it stands is placed first.
+     Gives { tables: [{ id, on, cx, cy, az, size, skip }], moved (how many), before, after (in panels in full sun),
+     why } or null when cancelled */
+  async function best(plan, S, o) {
+    const opt = o || {}, W = PL.world(plan, S), all = SO.build(plan, W, S), theirs = all.filter((g) => !g.ours), ours = all.filter((g) => g.ours), maps = new Map();
+    const surfs = opt.surfs ? opt.surfs.map((id) => W.by.get(id)).filter(Boolean) : roofs(W), ids = opt.ids ? new Set(opt.ids) : null;
+    const ctx = { pause: opt.pause || null, cancelled: opt.cancelled || (() => false), st: plan.solar.structure };
+    const move = ours.filter((g) => !ids || ids.has(g.id)), stay = ours.filter((g) => ids && !ids.has(g.id));
+    if (!move.length || !surfs.length) return { tables: [], moved: 0, before: 0, after: 0, why: surfs.length ? 'No table to move.' : 'No roof of the house takes panels. Pick a roof and turn on Panels on it.' };
+    ctx.theirs = theirs;
+    const row = (g) => ({ t: g.t, g, count: g.count });
+    const azs = (surf, t) => { const d = directions(plan, surf, W); return t.on === surf.id && !d.some((a) => Math.abs(G.norm180(a - (t.az || 0))) < 0.6) ? d.concat([t.az || 0]) : d; };
+    // the tables that stay are part of what the system makes, and are never moved
+    const fixed = stay.map(row);
+    const total = (list) => yearOf(plan, S, W, fixed.concat(list).map((x) => x.g), theirs);
+    const okNow = move.every((g) => g.fit.ok && !(g.fit.out && g.fit.out.length)), before = total(move.map(row));
+    // what shade still takes from the system: with next to nothing left to gain there is nothing to look for
+    const little = (y) => y.full - y.worth < y.full * 0.002, many = move.length > 2;
+    const run = async (start) => {
+      const list = start.slice();
+      let now = total(list);
+      for (let round = 0; round < 2 && !little(now); round++) {
+        let moves = 0;
+        for (let i = 0; i < list.length; i++) {
+          const rest = fixed.concat(list.filter((_, k) => k !== i)), x = list[i], keys = x.t.size && K.mixedKey(x.t.size) ? [x.t.size, K.partsOf(x.t.size).reverse().join('+')] : [x.t.size];
+          for (const size of keys) {
+            const spec = Object.assign(size ? { size } : { rows: x.t.rows, cols: x.t.cols }, { like: x.t, azs: (surf) => azs(surf, x.t) });
+            const spots = await search(plan, S, W, surfs, spec, x.count, rest.map((q) => q.g), maps, Object.assign({}, ctx, { top: many ? 4 : 6 }));
+            if (!spots || ctx.cancelled()) return null;
+            for (const c of spots) {
+              c.t.id = x.t.id; c.g.id = x.t.id; c.g.name = x.g.name;
+              const y = total(list.map((q, k) => (k === i ? c : q)));
+              if (y.worth > now.worth + Math.max(0.004, now.worth * 0.0005)) { now = y; list[i] = c; moves++; }
+              if (ctx.pause) { await ctx.pause(); if (ctx.cancelled()) return null; }
             }
           }
-          if (ctx.pause && Date.now() - tick > 40) { await ctx.pause(); tick = Date.now(); if (ctx.cancelled()) return null; }
+        }
+        if (!moves || list.length < 2) break;
+      }
+      return { list, now };
+    };
+    // where they stand, one after the other to a better place
+    let res = okNow ? await run(move.map(row)) : null;
+    if (ctx.cancelled()) return null;
+    // and from an empty roof, the biggest first: two tables can stand in each other's way
+    if (!okNow || (move.length > 1 && !little(res.now) && (!many || res.now.full - res.now.worth > res.now.full * 0.01))) {
+      const big = move.slice().sort((a, b) => b.panels.length - a.panels.length), list = [];
+      let whole = true;
+      for (const g of big) {
+        const spec = Object.assign(g.t.size ? { size: g.t.size } : { rows: g.t.rows, cols: g.t.cols }, { like: g.t, azs: (surf) => azs(surf, g.t) });
+        const b = await search(plan, S, W, surfs, spec, g.count, fixed.concat(list).map((q) => q.g), maps, ctx);
+        if (ctx.cancelled()) return null;
+        if (!b) { whole = false; break; }
+        b.t.id = g.id; b.g.id = g.id; b.g.name = g.name; list.push(b);
+      }
+      if (whole) {
+        const r2 = await run(list);
+        if (!r2) return null;
+        if (!res || r2.now.worth > res.now.worth + Math.max(0.004, res.now.worth * 0.0005)) res = r2;
+      }
+    }
+    if (!res) return { tables: [], moved: 0, before: before.sum, after: before.sum, why: move.length > 1 ? 'The tables do not all fit on the roofs. See Fit check, or choose smaller sets.' : 'No free space for this table. See Fit check, or choose a smaller set or longer columns.' };
+    const was = new Map(move.map((g) => [g.id, g.t]));
+    const far = (t) => { const a = was.get(t.id); return a.on !== t.on || Math.hypot(a.cx - t.cx, a.cy - t.cy) > 60 || Math.abs(G.norm180((a.az || 0) - (t.az || 0))) > 0.6 || a.size !== t.size; };
+    const list = res.list.filter((x) => far(x.t));
+    return { tables: list.map((x) => ({ id: x.t.id, on: x.t.on, cx: x.t.cx, cy: x.t.cy, az: x.t.az, size: x.t.size, skip: x.t.skip || [] })), moved: list.length, before: before.sum, after: res.now.sum, dec: res.now.dec, decBefore: before.dec, old: before.old ? [before.kept / before.old, res.now.kept / res.now.old] : null, why: '' };
+  }
+
+  /* 6.16.0: the best place for a new table on these roofs, beside the tables there: its middle, its facing, the share of
+     the year it would keep; null when there is no room. keys: the sizes to try, the first that fits is taken; each a key, or
+     { key, count } when it is to hold fewer panels than its places */
+  async function spot(plan, S, W, keys, o) {
+    const opt = o || {}, all = opt.tables || SO.build(plan, W, S), theirs = all.filter((g) => !g.ours), ours = all.filter((g) => g.ours && !(opt.without && opt.without.has(g.id)));
+    const surfs = opt.surfs ? opt.surfs.map((id) => W.by.get(id)).filter(Boolean) : roofs(W), maps = opt.maps || new Map();
+    const ctx = { pause: opt.pause || null, cancelled: opt.cancelled || (() => false), st: plan.solar.structure, theirs };
+    const kit = plan.solar.kit || K.KIT;
+    for (const x of keys) {
+      const key = typeof x === 'string' ? x : x.key, places = K.slots(kit, key, plan.solar.W), n = Math.max(1, typeof x === 'string' ? places : Math.min(places, x.count || places)), base = ours.length ? yearOf(plan, S, W, ours, theirs) : { worth: 0, sum: 0 };
+      let bestOne = null;
+      for (const size of K.mixedKey(key) ? [key, K.partsOf(key).reverse().join('+')] : [key]) {
+        const spots = await search(plan, S, W, surfs, { size, like: opt.like || null, azs: opt.azs || null }, n, ours, maps, Object.assign({}, ctx, { top: opt.top || 4 }));
+        if (!spots || ctx.cancelled()) return null;
+        for (const c of spots) {
+          c.g.id = c.t.id = '_new';
+          const y = yearOf(plan, S, W, ours.concat([c.g]), theirs);
+          if (!bestOne || y.worth > bestOne.worth + 0.004) bestOne = { t: c.t, g: c.g, key: size, count: c.count, worth: y.worth, access: (y.sum - base.sum) / (c.count * SH.directionFactor(Math.round(c.g.tiltDeg * 10) / 10, c.g.facing, S.location)) };
+          if (ctx.pause) { await ctx.pause(); if (ctx.cancelled()) return null; }
         }
       }
+      if (bestOne) return bestOne;
     }
-    if (best && !ctx.any) {
-      // a table with more places than panels: which places stay empty, as Settings say
-      const extra = R * C - count;
-      if (extra > 0) {
-        const sunOf = (i) => (best.vals[i] ? best.vals[i].sun - (best.vals[i].dec ? 1 : 0) : 0);
-        const shadeOf = (i) => (best.vals[i] && best.vals[i].dec ? 1 : 0);
-        best.t.skip = emptyPlaces(best.g, extra, sunOf, shadeOf, S.emptyAt);
-      }
-      best.g = SO.shape(plan, best.t, W);
-      best.g.fit = SO.fits(plan, best.g, W, S, placed.concat(ctx.theirs || []));
-      best.count = R * C - (best.t.skip || []).length;
-    }
-    if (best) { best.g.dz = (best.g.fit && best.g.fit.dz) || 0; best.g.panels = SO.panels(best.g, best.g.dz); }
-    return best;
+    return null;
   }
 
   /* What fits here: one table size of the kit on one roof, facing one way, beside the tables already
@@ -390,9 +655,9 @@
     const bb = G.bbox(surf.inner.map((q) => g0.local(q)));
     const hu = kg.blocksU / 2, hv = kg.blocksV / 2, mid = (kg.vF + kg.vB) / 2;
     if (bb[2] - bb[0] < 2 * hu) return { ok: false, why: 'civil blocks need ' + mm(2 * hu) + ' across, roof has ' + mm(bb[2] - bb[0]) };
-    if (bb[3] - bb[1] < 2 * hv) return { ok: false, why: 'civil blocks need ' + mm(2 * hv) + ' front to back, roof has ' + mm(bb[3] - bb[1]) };
-    const step = 50, u0 = bb[0] + hu, v0 = bb[1] - mid + hv;
-    const nu = Math.floor((bb[2] - hu - u0) / step) + 1, nv = Math.floor((bb[3] - mid - hv - v0) / step) + 1;
+    if (bb[3] - bb[1] < 2 * hv) return { ok: false, why: 'civil blocks need ' + mm(2 * hv) + ' front to rear, roof has ' + mm(bb[3] - bb[1]) };
+    const step = 50, u0 = bb[0] - kg.umid + hu, v0 = bb[1] - mid + hv;
+    const nu = Math.floor((bb[2] - kg.umid - hu - u0) / step) + 1, nv = Math.floor((bb[3] - mid - hv - v0) / step) + 1;
     const cell = new Int8Array(nu * nv), outMm = new Float32Array(nu * nv);
     let near = null, any = 0;
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
@@ -425,6 +690,6 @@
     return { ok: true, at: [Math.round(at[0]), Math.round(at[1])], playU: (best.i1 - best.i0) * step, playV: (best.j1 - best.j0) * step, out: Math.round(out), pockets: best.n };
   }
 
-  RP.layout = { place, directions, roofs, fitsHere, setsOf, emptyPlaces };
+  RP.layout = { place, best, spot, yearOf, directions, roofs, fitsHere, setsOf, emptyPlaces };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.layout;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

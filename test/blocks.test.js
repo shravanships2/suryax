@@ -166,7 +166,8 @@ test('the panels are placed by themselves, with the sun and no winter shade', as
   R.shadeOf(p, S, res);
   // 3.48 kW: about 5,200 units with no shade; the tall neighbours take some of it
   assert.ok(res.units > 3500 && res.units < 5300, 'units a year ' + res.units);
-  assert.ok(res.shade.score > 0.8 && res.shade.score <= 1);
+  // 6.16.0: with the wiring of the cells and the light from the sky, in a crowded street
+  assert.ok(res.shade.score > 0.72 && res.shade.score <= 1, String(res.shade.score));
   const msg = R.message(p, S, res);
   assert.match(msg, /3\.48 kW, 6 panels of 580 W/);
   // all that fit on a plain roof makes more
@@ -459,8 +460,11 @@ test('sets joined by their purlins: frames, bracing, places, what the store give
   // the 4 kW set has its end columns 75 from the purlin ends: two of them share the frame at the joint
   assert.deepEqual(K.sizeOf(kit, '2x4+2x4').J, [2320, 2320, 2320, 2320]);
   assert.deepEqual(K.sizeOf(kit, '2x5+2x5').J, [2250, 2250, 1300, 2250, 2250]);
-  // ends that do not match are not joined: the table would sit off its middle
-  assert.equal(K.sizeOf(kit, '2x3+2x4'), null); assert.equal(K.joinKey(kit, ['2x3', '2x4']), null);
+  // 6.16.0 (Bharat, 22 Dec): sets with different ends too: an 8 and a 6-panel set stand 75 + 725 - 150 apart at the
+  // joint, the frames 325 off the middle of the table
+  const mx = K.geom(kit, '2x4+2x3', B, { h: 300 });
+  assert.deepEqual(K.sizeOf(kit, '2x4+2x3').J, [2320, 2320, 650, 2180]); assert.equal(mx.line, 4790 + 3630 - 150); assert.equal(mx.count, 14);
+  assert.deepEqual(mx.us, [-4060, -1740, 580, 1230, 3410]); assert.equal(mx.umid, -325); assert.equal(K.joinKey(kit, ['2x3', '2x4']), '2x3+2x4');
   // what the store gives is the two sets, with the bolts of the four purlin joints
   const b2 = K.bom(kit, '2x3+2x3', { panels: 10 }), b1 = K.bom(kit, '2x3', { panels: 0 });
   assert.equal(b2.rafters, 2 * b1.rafters); assert.deepEqual(b2.purlins, { 3630: 8 }); assert.equal(b2.m8, 10 * 4 + 4 * 4);
@@ -469,11 +473,12 @@ test('sets joined by their purlins: frames, bracing, places, what the store give
   assert.deepEqual(first(620, 3), ['2x3']); assert.deepEqual(first(620, 5), ['2x5']);
   // 6 kW (Bharat, 6 Dec): with 600 W and up, 10 panels on one 5 kW set; below 600 W, 11 panels on two 3 kW sets joined
   assert.deepEqual(first(620, 6), ['2x5']); assert.deepEqual(first(600, 6), ['2x5']); assert.deepEqual(first(580, 6), ['2x3+2x3']);
-  assert.deepEqual(K.options(kit, 'hdg', 1134, 10, 6, 6).slice(1, 3).map((o) => o.tables), [['2x3+2x3'], ['2x3', '2x3']], 'then two 3 kW sets joined, then two tables');
+  assert.deepEqual(K.options(kit, 'hdg', 1134, 10, 6, 6).slice(1, 3).map((o) => o.tables), [['2x3+2x3'], ['2x3', '2x3']], 'then two 6-panel sets joined, then two tables');
   assert.deepEqual(K.options(kit, 'zam', 1134, 10, 6, 6)[0].tables, ['2x5'], 'ZAM has the 5 kW set too');
-  assert.deepEqual(first(620, 8), ['2x4+2x4']); assert.deepEqual(first(620, 10), ['2x5+2x5']);
-  // 6.6.2: 8 kW on ZAM as on hot dip, two 4 kW sets joined (before, with no 4 kW set: 5 + 3)
-  assert.deepEqual(K.options(kit, 'zam', 1134, 13, 8, 6)[0].tables, ['2x4+2x4']);
+  // 6.16.0: the fewest empty places: 13 panels on a 14-panel table and 17 on an 18-panel one (before, two 8-panel sets
+  // with three places empty, two 10-panel sets with three)
+  assert.deepEqual(first(620, 8), ['2x4+2x3']); assert.deepEqual(first(620, 10), ['2x5+2x4']);
+  assert.deepEqual(K.options(kit, 'zam', 1134, 13, 8, 6)[0].tables, ['2x4+2x3']);
   // asked in panels, not kW: fewest empty places as before
   assert.deepEqual(K.options(kit, 'hdg', 1134, 10, null, 6)[0].tables, ['2x5']);
 });
@@ -484,7 +489,8 @@ test('the kit placed by the app: sizes from the count, never past the house line
   plan.blocks[0].par = { h: 900, t: 150 };
   const out = await LY.place(plan, SK, {});
   assert.equal(out.placed, 14);
-  assert.deepEqual(plan.tables.map((t) => t.size).sort(), ['2x3', '2x4']);
+  // 6.16.0: one 14-panel table, an 8 and a 6-panel set joined (either way round)
+  assert.deepEqual(plan.tables.map((t) => K.partsOf(t.size).sort().join('+')), ['2x3+2x4']);
   const res = R.evaluate(plan, SK);
   for (const g of res.ours) { assert.ok(g.fit.ok, g.fit.why); assert.equal(g.fit.out.length, 0); }
   // 600 W and up: a 3 kW system is 5 panels, on the 3 kW set with one place left empty
@@ -703,7 +709,7 @@ test('6.10: the door of the mumty, where it is set, and what stands where it ope
   assert.match(doorIssues()[0].text, /Table 1 is 1,615 mm above the roof over its swing; the door is 2,100 mm high/);
   Object.assign(t, { cx: 2400, cy: 6800, az: 0 });
   res = R.evaluate(plan, SK);
-  assert.match(doorIssues()[0].text, /column B1 of Table 1 stands in its swing/);
+  assert.match(doorIssues()[0].text, /column R1 of Table 1 stands in its swing/);
   Object.assign(t, { cx: 4790, cy: 2445, az: 0 });
   const house = plan.blocks.find((x) => x.kind === 'house').id;
   plan.blocks.push({ id: 'bt', kind: 'tank', on: house, cx: 1700, cy: 8500, d: 700, h: 900, litres: 500, m: {}, lift: 0 });
@@ -999,13 +1005,14 @@ test('6.6: the annual shade analysis: every day of the year, by object, and the 
   assert.equal(R.dayKey(7), '1-8');
 });
 
-test('6.6: the 2 kW set: one bay of the 4 kW set, offered only by a setting, alone, never joined', async () => {
+test('6.6: the 2 kW set: one bay of the 4 kW set, offered only by a setting; 6.16.0: joined like the others', async () => {
   const K = RP.kit, kit = PL.clone(K.KIT);
   assert.ok(!kit.sets.hdg.sizes.includes('2x2'), 'not offered until App settings say so');
   assert.equal(K.slots(kit, '2x2', 1134), 4);
   assert.equal(K.slots(kit, '2x2', 1303), 2);
-  assert.equal(K.sizeOf(kit, '2x2+2x2'), null);
-  assert.equal(K.joinKey(kit, ['2x4', '2x2']), null);
+  // 6.16.0: beside an 8-panel set they share a frame: twelve panels on four frames 2,320 apart
+  assert.deepEqual(K.sizeOf(kit, '2x4+2x2').J, [2320, 2320, 2320]); assert.equal(K.lineOf(kit, '2x4+2x2'), 7110);
+  assert.equal(K.joinKey(kit, ['2x4', '2x2']), '2x4+2x2');
   const b = K.bom(kit, '2x2', { panels: 4 });
   assert.deepEqual(b.columns, { 1800: 2, 2400: 2 });
   assert.equal(b.rafters, 2); assert.deepEqual(b.purlins, { 2470: 4 }); assert.deepEqual(b.rear, { 2575: 1 });
@@ -1021,7 +1028,7 @@ test('6.6: the 2 kW set: one bay of the 4 kW set, offered only by a setting, alo
     const a = K.options(kit, 'hdg', 1134, n, kw)[0], c = K.options(on, 'hdg', 1134, n, kw)[0];
     assert.deepEqual(c.tables, a.tables, n + ' panels, ' + kw + ' kW');
   }
-  assert.ok(K.options(on, 'hdg', 1134, 5, null).every((o) => !o.tables.includes('2x2')), 'five panels do not fit it');
+  assert.deepEqual(K.options(on, 'hdg', 1134, 5, null)[0].tables, ['2x3'], 'five panels do not fit it');
   // a plan made with it offered: 2 kW of 580 W, four panels on one 2 kW set
   // 6.13.0: offered on the set of his hot dip type in App settings, Structures
   const S2 = PL.mergeDeep(PL.SETTINGS, {});
@@ -1385,7 +1392,7 @@ test('6.11: the tank: its air vent pipe, the gap to a civil block, the overhang 
   assert.equal(g.fit.near.length, 1);
   assert.ok(g.fit.near[0].d < 20);
   const warn = res.issues.find((i) => i.ref && i.ref.team);
-  assert.match(warn.text, /^Civil block B\d of Table 1 is \d+ mm from the tank 1,000 L; 20 mm is kept to cast it\.$/);
+  assert.match(warn.text, /^Civil block R\d of Table 1 is \d+ mm from the tank 1,000 L; 20 mm is kept to cast it\.$/);
   assert.equal(warn.level, 'warn');
   // the pipe: beside the tank, 100 from it, on the side nearest the edge of the roof, a rod for the shade
   t.pipe = PL.pipeSpot(res.W, res.W.by.get(t.id));

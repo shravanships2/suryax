@@ -1,10 +1,10 @@
-# SuryaX handover: section 11 (3 of 3), open points and assumptions from 221
+# SuryaX handover: section 11 (3 of 4), open points and assumptions from 221
 
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md`. It goes on from `open-2.md`
 (points 100 to 220), which had reached 49 KB.
 
-## 11. Open points and assumptions (from 221; a new point takes the next number, at the end)
+## 11. Open points and assumptions (221 to 343; it goes on in `open-4.md` from 345)
 
 221. (15 Dec, 22:38; the fifth paper, `docs/fixes-plan-proposal.md`, question 1) "and yes work on the 3d models the
     architect one" is not clear. Read as: the look decided on 13 Dec (C, our house real and the rest quiet) in the
