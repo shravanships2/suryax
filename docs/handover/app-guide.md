@@ -109,7 +109,7 @@ Five groups: **Equipment**, **Defaults**, **Design rules**, **Documents**, **Dev
 plan starts with, This phone). New parts:
 
 - **Documents, Design page address** (`S.designPage`, the part `designpage`): the address of the customer's design page
-  (the Next.js project in `web/`, deployed on his host). Typed as the host gives it (`suryax-design.netlify.app`) or his
+  (the Next.js project in `web/`, deployed on his host). Typed as the host gives it (`suryax-design.pages.dev`) or his
   own domain; kept as the host alone, lowercase (`H.designHost`: a scheme, a path and spaces taken off; not a web address:
   "Not a web address..." in red; empty clears it). **Open the address** opens it in the browser (`H.openLink`,
   `RoofNative.openUrl`): the setup check with its three green pills. The line under it: "Each customer's design link is
