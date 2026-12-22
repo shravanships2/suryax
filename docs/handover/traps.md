@@ -453,3 +453,20 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
 - **Small pictures side by side hide what is wrong on a screen** (an arrow over a number, a line cut short): look at the new screens
   one by one at full size, the large systems too, with the whole tray and every sheet in one tall picture (a page 412 x 1,900
   with `.tray{height:1400px!important}`), and at 393 and 360 wide.
+
+**A proposal's screens drawn over the app's page (22 Dec, `docs/prototypes/ui-redesign/`)**
+
+- **A class name of a mock can be the app's.** `.hd` (a handle on the view: absolute, margin -22 px), `.c`, `.m` and
+  `.seg` are the app's own: a table's head row drawn with `.hd` stood 22 px up and to the left, a pad's head was hidden.
+  Every class of a mock takes a prefix of its own (`ux-`, and inside it names the app does not have).
+- **`?demo=1&example=...` saves its plan** under the id `demo` (the emulator's pictures need it), so Home in the same
+  browser lists it. A screen of Home is taken in a browser of its own. A person's worked example (`A.openTemp`) saves
+  nothing: checked.
+- **Like with like.** The Solar tray's content is 707 px on the standard house and 815 px on the sample site (its
+  existing panels add a row). A number on a board is taken on the plan the board shows.
+- **The canvas check shows 20 uploads at most.** A blank picture whose address is a saved file is not a fault:
+  `list_assets` says whether the file is there.
+- **The notes' register is not a screen's.** The plain sentences this handover is written in reached screens in 6.16.0
+  ("Undo brings it back", "Panels that get shade", "What if a neighbour builds a floor") and he called them out the
+  same evening. A screen's text is written as a term and a number, then read once more against the table of
+  `docs/ui-redesign-proposal.md`, section 6.

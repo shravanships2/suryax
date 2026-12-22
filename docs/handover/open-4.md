@@ -67,3 +67,42 @@ static export, pull request 1, not merged).
 366. (22 Dec) The design link, 6.15.2, waits for his Cloudflare setup and his yes to pull request 1 (`web-static`); the
     address then goes in App settings, Documents, Design page address. His word: "we'll do design link after setting up
     cloudflare workers".
+
+The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
+
+367. **Assumption.** Optimise is offered for a locked table when the optimised position makes 10 units a year* or more
+    above the locked one, or has fewer panels shaded on 21 December, or the table does not fit. 10 units is Claude's
+    number.
+368. **His to decide (Q2).** Auto layout today takes the fewest empty places, then the fewest tables, and another option
+    only when the first loses 3% or more to shade and the other makes 1.5% more a year (`placeKit`). A shadow-free 21
+    December is not weighed: at 6 kW on the standard house the choice has 2 panels shaded where two tables of 8 + 4
+    panels have none, for 2 more columns and 41 kg more steel. Proposed: the rule stays, the Layout cell says that a
+    shadow-free alternative exists, and a setting can put shadow-free first.
+369. **Assumption.** A locked table stays through a change of size, panel, option or facing when the new layout has a
+    table of its size. When it has none, one question names the table. Every other question on a manual layout goes.
+370. **Not measured.** The times of the paper are the engine's in node on a two-core computer (a layout 0.1 to 2.3 s, the
+    search for the optimised position 0 to 2.2 s, ten options about 5 s). On a phone they are longer: Layout options and
+    Size comparison are calculated when their sheet opens, row after row, and kept until the plan changes; the loss of
+    a locked table is searched after the finger lifts, with "Optimising" in the cell meanwhile.
+371. **A fault found, not corrected** (no code before his word): on the narrow roof 12 kW places 10 panels and 15 kW
+    places 6. Proposed with stage 1: a size that does not fit whole is laid out as Maximum, and one button sets the size
+    to what fits ("Set 5.8 kW": a custom size by the panels placed).
+372. **Invented for the board:** the visits, names, lead codes, times and statuses on Home. To settle: what makes a plan
+    Ready (no number pending and no fault, as Before you share) and Shared (its PDF sent at least once).
+373. **Needs Arka.** Company settings from Arka: a table and two functions there, by Arka's rules, in the Arka thread.
+    Assumed: every page of App settings but Device is the company's; a phone without network uses its last copy; only
+    the Owner edits. "Synced with Arka today, 9:12 am" on the board is an invented line.
+374. **His to decide (Q3).** The terms marked "Your call": Optimise for Best position, slots for places, Irradiance map
+    for Sun map, Keep-out area for Keep free; the tabs stay Build, Solar, Sun, Share unless he asks.
+375. The pass over the words reads all 3,008 texts of the code, the guides and the PDF with them (`words.py` marks 266
+    outside those two, and undercounts: 5 on the Sun tab, where the board changes 20). The list of every change comes
+    with that stage's build notes, for his reading. Two tests are proposed: the phrases of the "not" list, and every
+    label on a 360 px phone.
+376. **Assumption.** With the tray lowered, the results strip shows "units a year*" and the handle's line carries
+    "*Estimate". Taken as meeting his rule that the units always carry an asterisk and a clear estimate note.
+377. On the measurement board the dimension is drawn at a corner of the neighbour partly behind the house. Built, it is
+    drawn on an edge in view, and the camera turns to the object.
+378. **His to decide (Q1).** The order and the numbers: the redesign first, as "propse me the ui/ux redesign first"
+    reads, would take 6.17.0 (Layout), 6.17.1 (the words), 6.17.2 (the view and the measurement run), 6.17.3 (Home and
+    company settings); the design PDF and the approval (planned as 6.16.1) would be 6.18.0, Presentation 6.19.0, the
+    design link the next number after his Cloudflare setup. Nothing is renumbered in `docs/build-notes.md` before his word.

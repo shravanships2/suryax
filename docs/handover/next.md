@@ -3,10 +3,32 @@
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
+## The UI redesign: proposed on 22 Dec, waiting for his answers
+
+The eighth paper, `docs/ui-redesign-proposal.md`, on his messages of 22 Dec, 21:44 ("propse me the ui/ux redesign first")
+and 22:32 ("no ai slop terms proper terms professional all over the ui and no ai slop ui too professional ui"). Boards:
+the canvas "SuryaX UI redesign proposal" (https://claude.ai/artifact/URovDbnJSNmReFJ2keNoHA) and `docs/ui-redesign/`.
+**No stage starts before his answers.** A stage's build notes are written into `docs/build-notes.md` on his yes, then coded.
+
+| Stage | What | Proposed number |
+|---|---|---|
+| 1 | **Layout**: a table moved by hand is locked; one Layout cell in place of Best position, Auto layout and Fit check; Layout options and Size comparison by result; a size that does not fit sets the largest that does (and the fault of open point 371); the words of the Solar and Sun tabs | 6.17.0 |
+| 2 | **The words of the whole app** by the standard of the paper's section 2, the guides and the PDF with them; two tests | 6.17.1 |
+| 3 | **The view and the measurement run**: the tray with a handle and two positions, the pad as high as the tray, Start, Skip, Next, the dimension on the model | 6.17.2 |
+| 4 | **Home and company settings**: today's visits first, a plan's status, Pending setup, company settings from Arka (the Arka thread) | 6.17.3 |
+
+| | His answer needed | Recommended |
+|---|---|---|
+| Q1 | The redesign before the design PDF and the approval, starting with stage 1? (378) | Yes |
+| Q2 | An option that is shadow-free on 21 Dec but needs more steel: keep the fewest tables and show it, take it, or always the most units? (368) | Keep and show |
+| Q3 | The terms of the paper's section 6, those marked "Your call" above all (374) | As proposed |
+| Q4 | Company settings synced with Arka, edited by the Owner only? (373) | Yes |
+| Q5 | Two or three screens that look machine made to him, as screenshots | |
+
 ## 6.16.0: his test (build 143)
 
-**Next: 6.15.2** (the design link) when his Cloudflare setup answers and pull request 1 has his yes, or **6.16.1** (the
-design PDF and the approval), on his word.
+**Next**, on his word: stage 1 of the redesign above; or **6.15.2** (the design link) when his Cloudflare setup answers and
+pull request 1 has his yes; or **6.16.1** (the design PDF and the approval).
 
 | Where | What to look for |
 |---|---|
