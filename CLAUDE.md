@@ -22,7 +22,10 @@ private" (`next.md`). It is public now.
   the Solar tab (built); **6.17.1** the words and the icons; **6.17.2** Models 1; **6.17.3** Training; **6.17.4** the
   larger 3D view and the measurement run; **6.17.5** Home by today's visits. **No question is asked on the way**: where
   a paper left a choice to him, Claude's pick is taken and written down as an open point (`open-4.md`, from 401), his to
-  change. Not built in this run: company settings from Arka (the Arka thread), Practice mode, Models 2.
+  change. Not built in this run: company settings from Arka (the Arka thread), Practice mode, Models 2. **While the run
+  lasts, the repository is the current copy of the handover**: after each build the STG project gets this file,
+  `versions-3.md`, `app-redesign.md` and `next-2.md`; the other files of the map are copied to the project once, at the
+  end of the run (copying a file costs its whole text twice in the session).
 - **6.17.0** (`docs/handover/app-redesign.md`, `engine-3.md`): **the layout is automatic and has no commands.** A table
   moved or turned by hand is **locked** where it was put (`t.locked`), only that table; one **Layout** cell states the
   layout (Auto, Selected, Manual with the units a year* it costs, "10 of 11 panels placed") and offers the one command
