@@ -112,30 +112,48 @@
   async function place(plan, S, opts) {
     const o = opts || {};
     const pause = o.pause || null, cancelled = o.cancelled || (() => false);
-    plan.tables = plan.tables.filter((t) => t.ours === false);
-    plan.solar.mode = 'auto';
-    const want = SO.panelsWanted(plan);
+    // 6.17.0: a table the person locked stays where it is; the rest is laid out round it, for the panels still wanted.
+    // o.all: every table of ours is laid out again (Layout options, Auto)
+    plan.tables = plan.tables.filter((t) => t.ours === false || (!o.all && t.locked));
+    const held = plan.tables.some((t) => t.ours !== false);
+    plan.solar.mode = held ? 'hand' : 'auto';
+    const want0 = SO.panelsWanted(plan);
     const W = PL.world(plan, S);
     const surfs = roofs(W);
-    if (!surfs.length) return { placed: 0, want, why: 'No roof of the house takes panels. Pick a roof and turn on Panels on it.' };
+    if (!surfs.length) return { placed: 0, want: want0, why: 'No roof of the house takes panels. Pick a roof and turn on Panels on it.' };
     const st = plan.solar.structure;
-    const theirs = SO.build(plan, W, S).filter((g) => !g.ours);
+    const built = SO.build(plan, W, S), theirs = built.filter((g) => !g.ours), fixed = built.filter((g) => g.ours);
+    const have = fixed.reduce((a, g) => a + g.count, 0), want = want0 === Infinity ? Infinity : Math.max(0, want0 - have);
+    if (!want) return { placed: have, want: want0, why: '' };
     const maps = new Map();
     const placed = [];
-    if (st.kind === 'prefab') return placeKit(plan, S, W, surfs, want, maps, { pause, cancelled, st, theirs });
+    const ctx = { pause, cancelled, st, theirs, fixed, have, want0, trace: o.trace || null, weigh: !!o.weigh };
+    if (st.kind === 'prefab') return placeKit(plan, S, W, surfs, want, maps, ctx);
     let left = want, got = 0;
     for (let round = 0; round < 6 && left > 0; round++) {
-      const best = await bestTable(plan, S, W, surfs, left, placed.map((x) => x.g), maps, { pause, cancelled, st, theirs });
+      const best = await bestTable(plan, S, W, surfs, left, fixed.concat(placed.map((x) => x.g)), maps, ctx);
       if (cancelled()) return null;
       if (!best) break;
       placed.push(best);
       left -= best.count; got += best.count;
       if (want === Infinity && best.count <= 1) break;
     }
-    const list = await refine(plan, S, W, surfs, placed, maps, { pause, cancelled, st, theirs });
+    const list = await refine(plan, S, W, surfs, placed, maps, ctx);
     if (!list) return null;
     for (const b of list) plan.tables.push(b.t);
-    return { placed: got, want, why: got < want && want !== Infinity ? (got ? 'Only ' + got + ' of ' + want + ' panels fit.' : 'The panels do not fit on the roof.') : '' };
+    return { placed: got + have, want: want0, why: got < want && want !== Infinity ? (got + have ? 'Only ' + (got + have) + ' of ' + want0 + ' panels fit.' : 'The panels do not fit on the roof.') : '' };
+  }
+
+  /* 6.17.0: the locked tables that cannot stay when the plan's size is laid out: their panels are more than the size
+     takes. The last locked first. [{ id, count }], and the panels the size takes */
+  function lockedOver(plan, S) {
+    const want = SO.panelsWanted(plan);
+    if (want === Infinity) return { over: [], want };
+    const W = PL.world(plan, S), gs = SO.build(plan, W, S).filter((g) => g.ours && g.t.locked);
+    let have = gs.reduce((a, g) => a + g.count, 0);
+    const over = [];
+    for (let i = gs.length - 1; i >= 0 && have > want; i--) { over.push({ id: gs[i].id, count: gs[i].count }); have -= gs[i].count; }
+    return { over, want };
   }
 
   /* The prefabricated kit: its tables come in fixed sizes, and joined ones up to 20 panels. For a number of panels
@@ -149,7 +167,7 @@
     const so = plan.solar, kit = so.kit || K.KIT, sizes = SO.sizesOf(plan).slice().reverse();   // biggest first
     if (!sizes.length) return { placed: 0, want, why: 'This panel does not fit the kit. Choose another panel or structure.' };
     const cap = (k) => K.slots(kit, k, so.W);
-    const memo = new Map(), room = new Map();
+    const memo = new Map(), room = new Map(), fx = ctx.fixed || [], have = ctx.have || 0, want0 = ctx.want0 == null ? want : ctx.want0;
     const one = async (size, count, placed, pull) => {
       const key = size + ':' + count + ':' + (pull || '') + '|' + sig(placed);
       if (memo.has(key)) return memo.get(key);
@@ -167,7 +185,7 @@
     const hasRoom = async (size) => {
       if (!room.has(size)) {
         let ok = false;
-        for (const k of K.mixedKey(size) ? [size, K.partsOf(size).reverse().join('+')] : [size]) if (!ok) ok = !!(await search(plan, S, W, surfs, { size: k }, cap(k), [], maps, Object.assign({ any: true }, ctx)));
+        for (const k of K.mixedKey(size) ? [size, K.partsOf(size).reverse().join('+')] : [size]) if (!ok) ok = !!(await search(plan, S, W, surfs, { size: k }, cap(k), fx, maps, Object.assign({ any: true }, ctx)));
         room.set(size, ok);
       }
       return room.get(size);
@@ -175,23 +193,29 @@
     // a table alone goes to the middle of the best place; several are packed towards one side or
     // corner so that the next one finds room: each way is tried until all of them fit
     const PULLS = [null, [0, 0.5], [1, 0.5], [0.5, 0], [0.5, 1], [0, 0], [1, 0], [0, 1], [1, 1]];
-    const keep = async (list) => {
-      const done = await refine(plan, S, W, surfs, list, maps, ctx);
+    const keep = async (list, ready) => {
+      const done = ready ? list : await refine(plan, S, W, surfs, list, maps, ctx);
       if (!done) return null;
       for (const b of done) plan.tables.push(b.t);
       return done.reduce((a, b) => a + b.count, 0);
     };
-    if (want === Infinity) {
+    // all that fit: the biggest table that fits, again and again
+    const fill = async () => {
       const placed = [];
       for (let round = 0; round < 8; round++) {
         let b = null;
-        for (const k of sizes) { b = await one(k, cap(k), placed.map((x) => x.g)); if (ctx.cancelled()) return null; if (b) break; }
+        for (const k of sizes) { b = await one(k, cap(k), fx.concat(placed.map((x) => x.g))); if (ctx.cancelled()) return null; if (b) break; }
         if (!b) break;
         placed.push(b);
       }
+      return placed;
+    };
+    if (want === Infinity) {
+      const placed = await fill();
+      if (!placed) return null;
       const n = await keep(placed);
       if (n == null) return null;
-      return { placed: n, want, why: n ? '' : 'No kit table fits on this roof.' };
+      return { placed: n + have, want: want0, why: n + have ? '' : 'No kit table fits on this roof.' };
     }
     const tryMix = async (mix) => {
       let part = null;
@@ -200,7 +224,7 @@
         const got = [];
         for (let i = 0; i < mix.sizes.length; i++) {
           const k = mix.sizes[i], last = i === mix.sizes.length - 1;
-          const b = await one(k, cap(k) - (last ? mix.spare : 0), got.map((x) => x.g), pull);
+          const b = await one(k, cap(k) - (last ? mix.spare : 0), fx.concat(got.map((x) => x.g)), pull);
           if (ctx.cancelled()) return null;
           if (!b) break;
           got.push(b);
@@ -212,42 +236,94 @@
       }
       return part || { got: [], n: 0 };
     };
-    let best = null;
-    // the sets picked by hand (Solar, Sets) are tried first; the app's own choice follows if they do not fit
-    const opts = K.options(kit, so.structure.set, so.W, want, so.target && so.target.kw, 6);
-    const pick = Array.isArray(so.sets) && so.sets.length && so.sets.every((k) => K.sizeOf(kit, k) && K.partsOf(k).every((x) => sizes.includes(x))) ? so.sets.slice().sort((a, b) => cap(b) - cap(a)) : null;
+    let best = null, part = null;
+    // the sets chosen in Layout options are tried first; the app's own choice follows if they do not fit.
+    // With locked tables on the roof, the chosen sets less theirs are what is still to place
+    const opts = K.options(kit, so.structure.set, so.W, want, so.target && so.target.kw && !have ? so.target.kw : null, 6);
+    const canon = (k) => K.partsOf(k).slice().sort().join('+');
+    let pick = Array.isArray(so.sets) && so.sets.length && so.sets.every((k) => K.sizeOf(kit, k) && K.partsOf(k).every((x) => sizes.includes(x))) ? so.sets.slice() : null;
+    if (pick) for (const g of fx) { const i = pick.findIndex((k) => canon(k) === canon(g.t.size)); if (i < 0) { pick = null; break; } pick.splice(i, 1); }
+    if (pick && pick.length) pick.sort((a, b) => cap(b) - cap(a)); else pick = null;
     const total = pick ? pick.reduce((a, k) => a + cap(k), 0) : 0;
-    if (pick && total >= want) { const r = await tryMix({ sizes: pick, spare: total - want }); if (!r) return null; if (r.whole) best = r; else if (r.n) best = r; }
-    let tried = 0;
-    if (!best || !best.whole) for (const mix of opts) {
-      // enough ways tried on the roof itself; those with a table there is no room for cost nothing
-      if (tried >= 14) break;
-      const r = await tryMix(mix);
-      if (!r) return null;
-      if (r.got.length) tried++;
-      if (r.whole) { best = Object.assign(r, { mix, note: pick ? 'The chosen sets do not fit on this roof. Another combination was used.' : '' }); break; }
-      if (r.n && (!best || r.n > best.n)) best = r;
-    }
-    if (best && best.whole && best.mix && best.score < want * 0.97) {
-      // much of the year lost to shade: the other ways with no more empty places
-      let more = 0;
-      for (const mix of opts) {
-        if (mix === best.mix || mix.spare > best.mix.spare || more >= 4) continue;
+    // the chosen sets stand only while they are what the size needs: a smaller size is not put on their frames
+    const small = Math.min(...sizes.map(cap));
+    if (pick && total >= want && total - want < small) { const r = await tryMix({ sizes: pick, spare: total - want }); if (!r) return null; if (r.whole) best = r; else if (r.n) part = r; }
+    /* 6.17.0 (Bharat, 22 Dec, 23:39: "about more steel for now is coz it's prefab structure so we don't need to worry
+       more about that for now"): the option that makes the most units a year. Options within 0.5% of the most count
+       as equal, and among them: no panel shaded on 21 December, then the fewest empty places, then the fewest tables,
+       then the order of the trade (K.options). Bharat asked on 6 Dec for the fewest empty places (8 kW of 620 W on
+       two 8-panel sets with three places empty), so an empty slot counts against an option: 5% of one panel's year,
+       about 40 units (open point 402). Up to MOST options that fit whole are weighed, each at its optimised
+       position (a quick pass of refine: a first raw place can lose 5% that one move wins back), with the year counted
+       by the shade (yearOf). The search ends as soon as the option the rule would take is shadow-free and within 0.5%
+       of the full sun: no option after it can be more than 0.5% better, and it is ahead of them in every tie-break.
+       An option that leaves a table less than half full (one panel on a 4-panel table) is weighed only when no
+       other fits whole (open point 401). The options weighed are given back for the Layout options sheet. */
+    const halfFull = (mix) => { const k = mix.sizes[mix.sizes.length - 1]; return (cap(k) - mix.spare) * 2 >= cap(k); };
+    // an empty slot counts as SLOT of a panel's year (about 40 units): a bigger table is not put up for a few units
+    const worth = (c) => made(c.y) - SLOT * c.mix.spare;
+    const rule = (cands) => {
+      const top = Math.max(...cands.map(worth));
+      return cands.filter((c) => worth(c) >= top * (1 - NEAR)).sort(order)[0];
+    };
+    const cands = [];
+    let early = false;
+    if (!best) {
+      let tried = 0, at = 0;
+      const quick = Object.assign({}, ctx, { coarse: true });
+      for (const mix of opts.filter(halfFull).concat(opts.filter((m) => !halfFull(m)))) {
+        // enough options tried on the roof itself; those with a table there is no room for cost nothing
+        if (tried >= 14 || cands.length >= MOST) break;
+        if (!halfFull(mix) && cands.length) break;
         const r = await tryMix(mix);
         if (!r) return null;
-        if (r.got.length) more++;
-        if (r.whole && r.score > best.score * 1.015) best = Object.assign(r, { mix, note: best.note });
+        if (r.got.length) tried++;
+        if (r.whole) {
+          const got = await refine(plan, S, W, surfs, r.got, maps, quick, { rounds: 1 });
+          if (!got) return null;
+          cands.push({ raw: r.got, got, n: r.n, whole: true, mix, y: got.year, at: at++, note: so.sets && so.sets.length ? 'The chosen layout option does not fit on this roof. Another option is used.' : '' });
+          if (ctx.trace) ctx.trace.push({ sizes: mix.sizes.join(','), spare: mix.spare, sum: Math.round(made(got.year) * 1000) / 1000, full: Math.round(got.year.full * 1000) / 1000, dec: got.year.dec });
+          // ctx.weigh (the Layout options sheet): every option is weighed, to be shown
+          const w = rule(cands);
+          if (!ctx.weigh && !w.y.dec && made(w.y) >= w.y.full * (1 - NEAR)) { early = true; break; }
+        } else if (r.n && (!part || r.n > part.n)) part = r;
+        if (ctx.pause) { await ctx.pause(); if (ctx.cancelled()) return null; }
       }
+      // the option taken is laid out as it is when chosen by hand: from its first places, with the full search
+      if (cands.length) { const w = rule(cands); best = { got: w.raw, n: w.n, whole: true, note: w.note, cand: w }; }
     }
     if (!best) {
-      // not even one table of a mix fits: the biggest single table that does
-      for (const k of sizes) { const b = await one(k, Math.min(cap(k), want), []); if (ctx.cancelled()) return null; if (b) { best = { got: [b], n: b.count }; break; } }
+      // 6.17.0 (the eighth paper, A5): no way fits whole. All that fit is laid out too, so that a bigger size asked never
+      // places fewer panels than a smaller one; never more than asked
+      let mx = await fill();
+      if (!mx) return null;
+      let n = mx.reduce((a, b) => a + b.count, 0);
+      while (mx.length && n > want) {
+        const last = mx[mx.length - 1], over = n - want;
+        mx = mx.slice(0, -1); n -= last.count;
+        if (over < last.count) { const b = await one(last.t.size, last.count - over, fx.concat(mx.map((x) => x.g))); if (ctx.cancelled()) return null; if (b) { mx.push(b); n += b.count; } break; }
+      }
+      if (n && (!part || n > part.n)) part = { got: mx, n };
+      best = part;
     }
-    if (!best) return { placed: 0, want, why: 'No kit table fits on this roof. See Fit check.' };
+    if (!best) {
+      // not even one table of a way fits: the biggest single table that does
+      for (const k of sizes) { const b = await one(k, Math.min(cap(k), want), fx); if (ctx.cancelled()) return null; if (b) { best = { got: [b], n: b.count }; break; } }
+    }
+    if (!best) return { placed: have, want: want0, why: have ? 'Only ' + have + ' of ' + want0 + ' panels fit with the kit tables.' : 'No kit table fits on this roof.' };
+    const before = plan.tables.length;
     const n = await keep(best.got);
     if (n == null) return null;
-    return { placed: n, want, why: n < want ? 'Only ' + n + ' of ' + want + ' panels fit with the kit tables.' : best.note || '' };
+    // the options weighed, the one taken first and as it stands now: [{ sizes, spare, tables, chosen }]; null when the
+    // search ended at the first good one (there may be more: the sheet weighs them all)
+    const mine = plan.tables.slice(before).map((t) => JSON.parse(JSON.stringify(t)));
+    const options = cands.length && !early ? cands.slice().sort((a, b) => (a === best.cand ? -1 : b === best.cand ? 1 : worth(b) - worth(a) || order(a, b))).map((c) => ({ sizes: c.mix.sizes.slice(), spare: c.mix.spare, chosen: c === best.cand, tables: c === best.cand ? mine : c.got.map((x) => JSON.parse(JSON.stringify(x.t))) })) : null;
+    return { placed: n + have, want: want0, options, why: n < want ? 'Only ' + (n + have) + ' of ' + want0 + ' panels fit with the kit tables.' : best.note || '' };
   }
+  const NEAR = 0.005, MOST = 6, SLOT = 0.05;   // the ninth paper, open points 379 and 402: Claude's numbers
+  // the units of the house: ours and what the customer's old panels keep
+  const made = (y) => y.sum + y.kept;
+  const order = (a, b) => (a.y.dec ? 1 : 0) - (b.y.dec ? 1 : 0) || a.mix.spare - b.mix.spare || a.mix.sizes.length - b.mix.sizes.length || a.at - b.at;
 
   const sig = (placed) => placed.map((g) => (g.size || g.rows + 'x' + g.cols) + '@' + g.t.on + ',' + g.t.cx + ',' + g.t.cy + ',' + g.t.az).join(';');
 
@@ -432,7 +508,9 @@
         // every 100 mm of a house's roof (150 or 200 of a bigger one); a kit table often has one small pocket to stand in,
         // so where that finds nothing every 50 is tried
         let grid = 0;
-        const steps = kg ? (span > 24000 ? [200, 100] : span > 14000 ? [150, 50] : [100, 50]) : [span > 20000 ? 250 : span > 10000 ? 150 : 100];
+        // 6.17.0, ctx.coarse (the options weighed against each other): twice the step first, the usual ones where that finds nothing
+        const usual = kg ? (span > 24000 ? [200, 100] : span > 14000 ? [150, 50] : [100, 50]) : [span > 20000 ? 250 : span > 10000 ? 150 : 100];
+        const steps = ctx.coarse ? [usual[0] * 2].concat(usual) : usual;
         const had = found.length;
         let tick = Date.now();
         for (grid of steps) {
@@ -516,25 +594,26 @@
      The Sun map finds the places, the full count of the shade decides between the best few of them. Twice round when a
      table moved. `list`: [{ t, g, count }]; gives a new list, or null when cancelled */
   async function refine(plan, S, W, surfs, list, maps, ctx, o) {
-    const out = list.slice(), opt = o || {};
+    const out = list.slice(), opt = o || {}, fx = ctx.fixed || [];
     if (!out.length) return out;
     const each = (x) => (x.t.size ? (K.mixedKey(x.t.size) ? [x.t.size, K.partsOf(x.t.size).reverse().join('+')] : [x.t.size]).map((size) => ({ size })) : [{ rows: x.t.rows, cols: x.t.cols }]);
-    let now = yearOf(plan, S, W, out.map((x) => x.g), ctx.theirs);
+    let now = yearOf(plan, S, W, fx.concat(out.map((x) => x.g)), ctx.theirs);
+    out.year = now;      // 6.17.0: the year of the list as it is given back
     // nothing round the roof takes any of the year: every place is as good, and the middle was chosen
     if (!opt.always && now.worth >= now.full * 0.9995) return out;
-    for (let round = 0; round < 2; round++) {
+    for (let round = 0; round < (opt.rounds || 2); round++) {
       let moves = 0;
       for (let i = 0; i < out.length; i++) {
         const rest = out.filter((_, k) => k !== i), x = out[i];
         for (const spec of each(x)) {
           if (opt.like) Object.assign(spec, { like: x.t });
           if (opt.azs) spec.azs = (surf) => opt.azs(surf, x.t);
-          const spots = await search(plan, S, W, surfs, spec, x.count, rest.map((q) => q.g), maps, Object.assign({}, ctx, { top: 5 }));
+          const spots = await search(plan, S, W, surfs, spec, x.count, fx.concat(rest.map((q) => q.g)), maps, Object.assign({}, ctx, { top: 5 }));
           if (!spots || (ctx.cancelled && ctx.cancelled())) return null;
           for (const c of spots) {
             c.t.id = x.t.id; c.g.id = x.t.id;
-            const y = yearOf(plan, S, W, rest.map((q) => q.g).concat([c.g]), ctx.theirs);
-            if (y.worth > now.worth + Math.max(0.004, now.worth * 0.0005)) { now = y; out[i] = c; moves++; }
+            const y = yearOf(plan, S, W, fx.concat(rest.map((q) => q.g)).concat([c.g]), ctx.theirs);
+            if (y.worth > now.worth + Math.max(0.004, now.worth * 0.0005)) { now = y; out.year = y; out[i] = c; moves++; }
             if (ctx.pause) { await ctx.pause(); if (ctx.cancelled()) return null; }
           }
         }
@@ -690,6 +769,6 @@
     return { ok: true, at: [Math.round(at[0]), Math.round(at[1])], playU: (best.i1 - best.i0) * step, playV: (best.j1 - best.j0) * step, out: Math.round(out), pockets: best.n };
   }
 
-  RP.layout = { place, best, spot, yearOf, directions, roofs, fitsHere, setsOf, emptyPlaces };
+  RP.layout = { place, best, spot, yearOf, directions, roofs, fitsHere, setsOf, emptyPlaces, lockedOver, NEAR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.layout;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

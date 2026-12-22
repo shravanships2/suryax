@@ -38,6 +38,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-files-wor
 | `docs/ui-redesign-proposal.md`, `docs/ui-redesign/`, `docs/prototypes/ui-redesign/` | 22 Dec 2026, the eighth paper, proposed, not built: the UI and UX redesign (a standard for words and screens, Layout without commands, Layout options and Size comparison by result, the tray that lowers, the measurement run, Home and company settings, a table of terms), its eight boards, and the trials that drew them over the app's own page (`numbers.js`, `measure.cjs`, `mock.js`, `run.cjs`, `boards.py`, `words.py`). The same boards are the canvas "SuryaX UI redesign proposal". |
 | `docs/solar-training-proposal.md`, `docs/ui-redesign/board-9` to `board-13`, `docs/prototypes/solar-library/` | 23 Dec 2026, the ninth paper, proposed, not built: the rule of Auto layout without steel, the Solar tab whole, the icons, Training with nine sample plans and six guides. Trials: `rule.js`, `plans.js` with `plans-run.js` and `plans.json`, `lineup.js`, `icons.js`, `icons-now.cjs`, `icons-try.cjs`, `mock.js`, `run.cjs`, `sheets.cjs`, `boards.py`, `symbols.txt`. |
 | `docs/models-proposal.md`, `docs/models/`, `docs/prototypes/models/` | 23 Dec 2026, the tenth paper, proposed, not built: every model as build 143 draws it, the new tree, palm, water heater, dish, AC guard, pole and road tried on the app's scene, what more can be done. Trials: `models.js`, `run.cjs`, `boards.py`. |
+| `test/layout170.test.js`, `docs/handover/app-redesign.md` | 6.17.0: the tests of the layout rule, the locked tables, a size that does not fit, the size that follows the tables. The finger flow `build6170` is in `fingers.cjs`. `app-redesign.md`: the screens of the redesign as built, 6.17.0 to 6.17.5. |
 
 ## 9. Words to use on the screen
 
@@ -294,3 +295,48 @@ December***; "The ranges: 2 heights are not measured yet"; **What if a neighbour
 sun, from a shadow**; **Civil block positions** (a page of the PDF); **Sun path in the video**, Shown, Not shown. "Table size"
 is on the screen again: since 6.14 a table is named by its panels, which it was not when the word was dropped (5.1.1).
 Not: front to back, front to front, back to back, back column, Column distances, free space.
+
+### 6.17.0 (the eighth paper, section 6; the ninth paper, section 3; his word of 22 Dec, 22:32: "no ai slop terms proper terms professional all over the ui")
+
+The standard (the eighth paper, section 2): a label is a noun of the trade; a status is a number with its unit, not a
+sentence; no paragraph in a tray; a message that leaves after 2.6 s states no condition.
+
+| Was | Now |
+|---|---|
+| Best position (button, chip, the Sun map's mark) | **Optimise** (the command, only with a gain); **Optimised position** (the mark); "Auto · optimised" (the state) |
+| Auto layout (button); This system: 1 table · auto layout, manual layout | The **Layout** cell: **Auto**, **Selected**, **Manual** (with a lock), "10 of 11 panels placed", "Table 2 does not fit", "No table placed"; **Options** |
+| Manual layout? Auto layout, Keep the manual layout | None. Only: "Release Table 1?", "Table 1 is locked with 8 panels. This size takes 4 panels.", **Release and lay out**, Cancel |
+| Sets (cell and sheet); Automatic | **Layout options**: Current, Alternatives, Auto, "2 tables · 8 + 4 panels", "1 table · 12 panels (8 + 4)", "Shadow-free, 21 Dec", "2 panels shaded, 21 Dec", "1 empty slot · 10 columns · 233 kg steel" |
+| Other (chip), System size (a list of In kW, Number of panels) | **Compare**: **Size comparison**, "Does not fit · space for 10 of 14 panels", **Custom size**: kW, Number of panels |
+| 2 kW ... 10 kW, Maximum (chips) | **System size, kW**: 2 3 4 5 6 8 10 **Max**; "System size · 5.8 kW · 10 panels" for a custom size |
+| Fit check; Empty roof, Beside the table placed; Facing 180° S | **Sizes that fit** (the link), **Table sizes that fit** (the sheet); With the tables placed, Empty roof; **Azimuth 180° S**; "Fits · margin 650 × 1,800" |
+| Add table, In the best free place | **Add table** (the last row of the tables) |
+| places | **slots**: "3 of 4", "8 of 8 slots", "1 empty slot" |
+| Structure and Structure type (two cells); Steel | **Structure** (one cell: the type, "Prefabricated kit" under it) |
+| Facing (cell) | **Orientation**: Parallel to walls, True south, "Azimuth 180°" |
+| Wall gap | **Parapet clearance**: "This plan", "Default" |
+| kW (the result) | **kWp**, two decimals |
+| Units a year* (a table's head, on the boards) | **Generation\*** as a head; "units a year*" under a number |
+| Finding the best position; Placing the panels | **Optimising position**; **Calculating layout**; "Calculating layout options", "Calculating size comparison", "Calculating alternatives" |
+| Only 10 of 14 panels fit with the kit tables. (a message) | "10 of 14 panels placed" (the Layout cell) |
+| Surroundings not entered: ... (a gold note) | The row **Surroundings**: "Not entered · open site assumed", **Enter** |
+| Tap a panel to take it off. Tap + on an empty place to put a panel there. | "Tap a panel to remove it. Tap + on an empty slot to add one." |
+| Hold the table and slide to move it. The round handle turns it. | "Press and hold to move. Drag the handle to rotate." |
+| Undo brings it back; Use Undo to restore | "Undo to restore." |
+| Units, lowest month to best month; Best months; Lowest months | Monthly generation, minimum to maximum; **Peak months**; **Minimum months** |
+| On the view; Sun map; Shade zone | **View layers**; **Irradiance map**; **Shadow area** |
+| 30° high · 144° SE | "30° elevation · azimuth 144° SE" |
+| This day · 21 Dec, 9 am to 3 pm | "21 Dec, 9 am to 3 pm" |
+| Shade free; Panels that get shade; No panel in shade | **Shadow-free period**; **Panels shaded**; "No panels shaded" |
+| Average day in December* | "Average daily generation, December*" |
+| The year; Month by month*; Lowest ..., best ... | **Annual**; **Monthly generation\***; "Minimum ..., maximum ..." |
+| Shade by object; Nothing shades the panels; A thin shadow line | **Shading by obstruction**; "No shading"; "Thin shadow line" |
+| What if a neighbour builds a floor | **Scenario: neighbouring building one floor higher** |
+| The shade is being counted. Try again in a moment. | "Shadow analysis in progress." |
+| of the year's units | "of annual generation" |
+
+New words: **Position** (a table's card: "Auto · optimised", "Manual · placed manually", "Locked · own settings",
+"Does not fit"), **Unlock**, **Set 5.8 kW**, "shadow-free alternative", "1 table locked", "1 more shaded, 21 Dec",
+**Design parameters**, "*Estimate".
+Not on a screen: Auto layout, Best position, Fit check, Sets, Other, Wall gap, Facing (as a label), places, manual
+layout, best free place, Sun map, Shade zone, What if.

@@ -9,7 +9,7 @@
   const { h, icon, ic, sheet, toast, confirm, pick } = RP.ui;
   const U = RP.units, PL = RP.plan, R = RP.report, SC = RP.scene, CAM = RP.cam, SH = RP.shade;
   const A = (RP.app = {});
-  const state = (A.state = { screen: 'home', plan: null, res: null, sel: null, tab: 'build', undo: [], redo: [], mode: null, moveAll: false, score: false, zone: false, play: false, busy: false, job: 0, shadeBusy: false });
+  const state = (A.state = { screen: 'home', plan: null, res: null, sel: null, tab: 'build', undo: [], redo: [], mode: null, moveAll: false, score: false, zone: false, play: false, busy: false, job: 0, shadeBusy: false, gainJob: 0, gain: null, options: null, sizes: null });
   A.S = PL.mergeDeep(PL.SETTINGS, {});
   const $ = (id) => document.getElementById(id);
 
@@ -331,7 +331,7 @@
       try { const q = await RP.v4.convert(p, A.S); q.id = p.id; p = q; } catch (e) { toast('This old plan could not be read.'); return A.showHome(); }
     }
     PL.normalise(p, A.S);
-    state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.map = false; state.path = false; state.bestNote = null; RP.sunmap.reset(); state.seeHouse = false; state.el = null; state.inside = null;
+    state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.map = false; state.path = false; state.bestNote = null; state.gain = null; state.options = null; state.sizes = null; state.layoutNote = null; RP.sunmap.reset(); state.seeHouse = false; state.el = null; state.inside = null;
     state.screen = 'edit'; state.backAt = 0;
     // 6.3: the plan open now, so that it opens again if the phone closes the app while it is behind another
     if (!state.temp) RP.store.set('open.plan', p.id);
@@ -346,7 +346,8 @@
     // a phone that is slow to lay out the screen the first time: draw again once it has
     setTimeout(() => { if (state.screen === 'edit') { SC.resize(); SC.request(); A.edges(); } }, 400);
     RP.picture.load(p);
-    if (p.solar.mode === 'auto' && !p.tables.some((t) => t.ours) && p.solar.target !== undefined) A.placePanels({ quiet: true, noUndo: true });
+    if (!p.tables.some((t) => t.ours) && p.solar.target !== undefined) A.placePanels({ quiet: true, noUndo: true });
+    else A.gainLater();
     if (A.pendingPic) A.offerPicture(A.pendingPic);
   };
 
@@ -356,6 +357,8 @@
     if (!state.plan) return;
     const before = JSON.stringify(state.plan);
     fn(state.plan);
+    // 6.17.0: the mode kept in the plan is a copy of what its tables say (a table of ours locked: 'hand')
+    RP.solar.syncMode(state.plan);
     const after = JSON.stringify(state.plan);
     if (before === after) { A.redraw(); return; }
     state.undo.push(before);
@@ -363,13 +366,15 @@
     state.redo = [];
     state.plan.updated = new Date().toISOString();
     state.bestNote = null;
-    if (o.placeAgain) { state.plan.solar.mode = 'auto'; A.evaluate(); A.placePanels({ noUndo: true }); }
+    // 6.17.0: the layout is automatic. Laid out again: the tables that are not locked; a locked table stays
+    if (o.placeAgain) { A.evaluate(); A.placePanels({ noUndo: true }); }
     else {
       A.evaluate();
-      // panels on automatic that no longer fit are placed again
-      if (state.plan.solar.mode === 'auto' && !o.keepPanels && state.res.ours.some((g) => !g.fit.ok)) A.placePanels({ quiet: true, noUndo: true });
+      // tables the app placed that no longer fit are laid out again, round the locked ones
+      if (!o.keepPanels && state.res.ours.some((g) => !g.fit.ok && !g.t.locked)) A.placePanels({ quiet: true, noUndo: true });
     }
     A.save();
+    A.gainLater();
   };
   A.undo = function () {
     if (!state.undo.length) return;
@@ -377,12 +382,14 @@
     state.plan = JSON.parse(state.undo.pop());
     state.job++; state.busy = false;
     A.evaluate(); A.save();
+    A.gainLater();
   };
   A.redo = function () {
     if (!state.redo.length) return;
     state.undo.push(JSON.stringify(state.plan));
     state.plan = JSON.parse(state.redo.pop());
     A.evaluate(); A.save();
+    A.gainLater();
   };
   A.save = function (now) {
     clearTimeout(state.saveTimer);
@@ -405,7 +412,13 @@
 
   /* ---------- the panels placed by themselves ---------- */
   /* what the placing depends on: the blocks, the direction, the solar settings, existing panels */
-  const layoutKey = (p) => JSON.stringify([p.blocks, p.site.faces, p.solar.target, p.solar.watt, p.solar.L, p.solar.W, p.solar.gap, p.solar.structure, p.solar.sets || null, p.solar.kit || null, p.solar.facing, p.solar.wallGap, p.tables.filter((t) => t.ours === false)]);
+  /* 6.17.0: siteKey: the roof and the system without its size and its tables (what Size comparison depends on);
+     sizeKey: with the size (the options of Layout options); layoutKey: with the chosen sets and the locked tables */
+  const siteKey = (p) => JSON.stringify([p.blocks, p.site.faces, p.solar.watt, p.solar.L, p.solar.W, p.solar.gap, p.solar.structure, p.solar.kit || null, p.solar.facing, p.solar.wallGap, p.tables.filter((t) => t.ours === false)]);
+  const sizeKey = (p) => siteKey(p) + JSON.stringify(p.solar.target === undefined ? 0 : p.solar.target);
+  const layoutKey = (p) => sizeKey(p) + JSON.stringify([p.solar.sets || null, p.tables.filter((t) => t.ours !== false && t.locked)]);
+  A.siteKey = () => (state.plan ? siteKey(state.plan) : '');
+  A.sizeKey = () => (state.plan ? sizeKey(state.plan) : '');
   A.placePanels = async function (o) {
     o = o || {};
     const job = ++state.job;
@@ -423,13 +436,65 @@
     // the site changed while the panels were being placed: place them again for the site as it is now
     if (layoutKey(state.plan) !== key) { A.placePanels(o); return; }
     if (!o.noUndo) { state.undo.push(before); state.redo = []; }
+    // 6.17.0: the card of a table stays open when its table is laid out again (a new size on its card): the new table
+    // of the same size, else the one in its place in the list
+    const selT = state.sel && state.sel.kind === 'table' ? state.plan.tables.find((t) => t.id === state.sel.id) : null, selAt = selT ? state.plan.tables.filter((t) => t.ours !== false).indexOf(selT) : -1;
     state.plan.tables = state.plan.tables.filter((t) => t.ours === false).concat(p.tables.filter((t) => t.ours !== false));
-    state.plan.solar.mode = 'auto';
+    if (selT && selT.ours !== false && !state.plan.tables.some((t) => t.id === selT.id)) { const ours = state.plan.tables.filter((t) => t.ours !== false), nt = ours.find((t) => t.size && t.size === selT.size) || ours[selAt] || null; state.sel = nt ? { kind: 'table', id: nt.id } : null; }
+    RP.solar.syncMode(state.plan);
+    state.plan.updated = new Date().toISOString();
+    // 6.17.0: the options the layout weighed, for Layout options (kept for this roof and size)
+    if (r.options && !state.plan.solar.sets && !state.plan.tables.some((t) => t.ours !== false && t.locked)) { state.options = { key: sizeKey(state.plan), list: r.options, done: false }; if (RP.solarui.optionsLater) RP.solarui.optionsLater(); }
     // 6.7: an LA on a table that is gone goes to the first table, at the same purlin end
     if (Array.isArray(state.plan.la)) { const first = state.plan.tables.find((t) => t.ours !== false); for (const L of state.plan.la) if (L.on !== 'pillar' && first && !state.plan.tables.some((t) => t.id === L.t)) L.t = first.id; }
     if (state.sel && state.sel.kind === 'table' && !state.plan.tables.some((t) => t.id === state.sel.id)) state.sel = null;
     A.evaluate(); A.save();
-    if (r.why && !o.quiet) toast(r.why);
+    // 6.17.0: what the layout could not do is said in the Layout cell of the Solar tab, not in a message that leaves
+    state.layoutNote = r.why ? { ver: state.plan.updated, text: r.why } : null;
+    if (r.why && !o.quiet && state.tab !== 'solar') toast(r.why);
+    A.redraw();
+    A.gainLater();
+  };
+
+  /* 6.17.0 (the eighth paper, A3): what Optimise would gain, worked out in the background whenever a table of ours is
+     locked or does not fit: the locked tables at their optimised positions (RP.layout.best on a copy), counted with the
+     shade. state.gain = { ver, ids, tables, units (a year, more), dec (fewer panels shaded on 21 December), fit (a table
+     that does not fit would) }. Nothing on the pill of the view; a change to the plan ends it. */
+  A.gainLater = function () {
+    clearTimeout(state.gainTimer);
+    const run = ++state.gainJob;
+    if (!state.plan || !state.res) { state.gain = null; return; }
+    const ids = state.res.ours.filter((g) => g.t.locked || !g.fit.ok).map((g) => g.id);
+    if (!ids.length) { state.gain = null; return; }
+    if (state.gain && state.gain.ver === state.plan.updated) return;
+    state.gain = null;
+    state.gainTimer = setTimeout(async () => {
+      if (run !== state.gainJob || !state.plan || state.busy || RP.edit.dragging()) { if (run === state.gainJob && state.plan) A.gainLater(); return; }
+      const ver = state.plan.updated, plan = PL.clone(state.plan), stop = () => run !== state.gainJob || !state.plan || state.plan.updated !== ver;
+      state.gainBusy = true;
+      let g = null;
+      try {
+        const r = await RP.layout.best(plan, A.S, { ids, pause: () => new Promise((ok) => setTimeout(ok, 0)), cancelled: stop });
+        if (r && !stop()) {
+          const r0 = R.evaluate(plan, A.S); R.shadeOf(plan, A.S, r0);
+          for (const x of r.tables) { const t = plan.tables.find((y) => y.id === x.id); if (t) Object.assign(t, { on: x.on, cx: x.cx, cy: x.cy, az: x.az, skip: x.skip }, x.size ? { size: x.size } : {}); }
+          const r1 = R.evaluate(plan, A.S); R.shadeOf(plan, A.S, r1);
+          const bad0 = r0.ours.filter((q) => !q.fit.ok).length, bad1 = r1.ours.filter((q) => !q.fit.ok).length;
+          g = { ver, ids, tables: r.moved ? r.tables : [], units: r.moved ? Math.round(r1.units - r0.units) : 0, dec: r.moved ? r0.shade.decPanels - r1.shade.decPanels : 0, fit: r.moved ? bad0 > bad1 : false, bad: bad0, why: r.why || '' };
+        }
+      } catch (e) { console.log('ROOFAPP error gain ' + (e && e.stack)); }
+      if (run !== state.gainJob) return;
+      state.gainBusy = false;
+      if (stop()) return;
+      state.gain = g;
+      A.redraw();
+    }, 500);
+  };
+  /* is there a gain worth a command (the eighth paper, A3; open point 367: 10 units a year) */
+  A.gainOf = function () {
+    const g = state.gain;
+    if (!g || !state.plan || g.ver !== state.plan.updated || !g.tables.length) return null;
+    return g.fit || g.units >= 10 || g.dec > 0 ? g : null;
   };
 
   /* 6.16.0: a search on a copy of the plan (Best position, a new table), with what it does on the pill of the view; null
@@ -647,7 +712,7 @@
     const pill = $('statePill');
     pill.innerHTML = '';
     pill.className = 'pill';
-    if (state.busy) { pill.className = 'pill sum'; pill.append(h('span', { class: 'spin' }), h('span', { text: typeof state.busy === 'string' ? state.busy : 'Placing the panels' })); }
+    if (state.busy) { pill.className = 'pill sum'; pill.append(h('span', { class: 'spin' }), h('span', { text: typeof state.busy === 'string' ? state.busy : 'Calculating layout' })); }
     else if (res) {
       const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table);
       if (stop) { pill.className = 'pill warn'; pill.append(ic('alert', 16), h('span', { text: stop.text })); pill.onclick = () => A.select({ kind: 'table', id: stop.ref.table }); }

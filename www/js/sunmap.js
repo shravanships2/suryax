@@ -123,7 +123,7 @@
     if (A.state.map && spot && spot.foot && !A.state.mode) {
       const c = [0, 1].map((i) => spot.foot.reduce((a, q) => a + q[i], 0) / spot.foot.length), xy = scr(c[0], c[1], spot.z + (spot.here ? 2600 : 60));
       if (xy) {
-        const n = label(xy, spot.here ? 'Best position' : 'Best position' + (spot.gain > 0.001 ? ' <small>+' + (spot.gain * 100).toFixed(spot.gain < 0.1 ? 1 : 0) + '%</small>' : ''), 'bst' + (spot.here ? ' here' : ''), spot.here ? null : () => M.take());
+        const n = label(xy, spot.here ? 'Optimised position' : 'Optimised position' + (spot.gain > 0.001 ? ' <small>+' + (spot.gain * 100).toFixed(spot.gain < 0.1 ? 1 : 0) + '%</small>' : ''), 'bst' + (spot.here ? ' here' : ''), spot.here ? null : () => M.take());
         n.setAttribute('data-best', spot.here ? 'here' : spot.add ? 'add' : 'move');
       }
     }
@@ -136,15 +136,14 @@
   M.take = function () {
     const s = spot, st = A.state;
     if (!s || !s.t) return;
-    const was = st.res.shade ? st.res.units : null;
     let id = s.id;
     A.change((p) => {
-      if (s.add) { const t = Object.assign({}, s.t, { id: PL.newId(p, 't') }); id = t.id; p.tables.push(t); p.solar.mode = 'hand'; } else { const t = p.tables.find((x) => x.id === s.id); if (t) { Object.assign(t, s.t, { id: t.id }); p.solar.mode = 'hand'; } }
+      // 6.17.0: the optimised position is the app's own: the table moved there is automatic again (a position lock is
+      // released), a table added there is automatic, and the system size follows the tables
+      if (s.add) { const t = Object.assign({}, s.t, { id: PL.newId(p, 't') }); id = t.id; p.tables.push(t); RP.solar.sizeFromTables(p); } else { const t = p.tables.find((x) => x.id === s.id); if (t) { Object.assign(t, s.t, { id: t.id }); if (t.locked === 'pos') delete t.locked; } }
     }, { keepPanels: true });
     if (id) { st.tab = 'solar'; A.select({ kind: 'table', id }); }
     A.shadeNow();
-    const g = A.table(id);
-    if (g) toast(g.name + (s.add ? ' placed' : ' moved') + ' to the best position' + (was != null && !s.add ? ': ' + RP.solarui.unitsWord(was, st.res.units) : '') + '.');
   };
 
   /* ---------- the key of the map, on the view ---------- */
@@ -155,7 +154,7 @@
     if (el.hidden) { el.innerHTML = ''; return; }
     const grad = STOPS.map(([v, c]) => 'rgb(' + c.join(',') + ') ' + Math.round((v - 0.5) * 200) + '%').join(',');
     const many = st.res.ours.length > 1 && !pickedTable() && st.res.count >= st.res.want;
-    const line = !data ? 'Calculating…' : !data.roofs.length ? 'No roof of the house takes panels.' : finding ? 'Finding the best position…' : spot && spot.none ? (many ? 'Select a table for its best position' : st.res.ours.length ? '' : 'Set a system size in Solar') : spot && spot.foot && !spot.here ? 'Tap Best position to ' + (spot.add ? 'place the table' : 'move the table') : '';
+    const line = !data ? 'Calculating…' : !data.roofs.length ? 'No roof of the house takes panels.' : finding ? 'Optimising position…' : spot && spot.none ? (many ? 'Select a table for its optimised position' : st.res.ours.length ? '' : 'Set a system size in Solar') : spot && spot.foot && !spot.here ? 'Tap the mark to ' + (spot.add ? 'add the table' : 'move the table') : '';
     el.innerHTML = '';
     el.append(h('span', { class: 'hd1' }, h('b', { text: 'Solar access' }), h('small', { text: 'at panel height' })), h('i', { style: { background: 'linear-gradient(90deg,' + grad + ')' } }), h('span', { class: 'tk' }, ['50%', '75%', '100%'].map((t) => h('small', { text: t }))), ...(line ? [h('small', { class: 'ln', text: line })] : []));
   }

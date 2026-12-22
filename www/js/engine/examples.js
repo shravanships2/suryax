@@ -21,7 +21,7 @@
   }
   const usePanel = (p, S, id, watt) => { const x = K.panelById(S.panels, id); if (x) Object.assign(p.solar, { panel: x.id, watt, L: x.L, W: x.W, T: x.T }); };
   /* a table of ours placed by hand (the layout becomes manual), its empty places given */
-  const table = (p, on, at, size, skip, extra) => { const t = RP.solar.makeTable(p, on, at, 0, null, null, size); t.skip = skip || []; if (extra) t.extra = extra; p.tables.push(t); p.solar.mode = 'hand'; return t; };
+  const table = (p, on, at, size, skip, extra) => { const t = RP.solar.makeTable(p, on, at, 0, null, null, size); t.skip = skip || []; if (extra) t.extra = extra; t.locked = 'pos'; p.tables.push(t); p.solar.mode = 'hand'; return t; };
 
   const B = {
     /* ---------- 6.15.0: the worked examples of How to use ----------

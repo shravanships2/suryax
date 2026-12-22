@@ -157,7 +157,8 @@
       const tg = A.state.res.tables.find((x) => x.id === tid);
       if (s.size >= (tg ? tg.panels.length : t.rows * t.cols)) return;
       t.skip = [...s].sort((a, b) => a - b);
-      if (t.ours !== false) p.solar.mode = 'hand';
+      // 6.17.0: the panels a table carries are the person's choice: it is kept as built, and the system size follows
+      if (t.ours !== false) { RP.solar.lock(p, t, 'set'); RP.solar.sizeFromTables(p); }
     }, { keepPanels: true });
     buzz(10);
   }
@@ -526,9 +527,10 @@
           const t = p.tables.find((y) => y.id === x.id);
           t.cx = Math.round(t.cx + d.dx); t.cy = Math.round(t.cy + d.dy);
           if (x === d.g) t.on = d.on;
+          // 6.17.0 (A1): a table moved by hand is locked where it was put; the others stay automatic
+          if (t.ours !== false) RP.solar.lock(p, t, 'pos');
         }
-        if (d.g.ours) p.solar.mode = 'hand';
-      }, { keepPanels: true });
+      });
       return;
     }
     if (d.type === 'stretch' || d.type === 'corner' || d.type === 'raise' || d.type === 'turn' || d.type === 'tturn' || d.type === 'la') d.commit();
@@ -1157,7 +1159,7 @@
     drag = { type: 'tturn', handle: true, commit: () => {
       if (!last) { A.rebuild(); A.redraw(); return; }
       if (!fit.ok && g.fit.ok) { A.rebuild(); RP.build.say({ id: g.id }, fit.why + '. It stays as it was.'); return; }
-      A.change((p) => { const t = p.tables.find((x) => x.id === g.id); t.az = Math.round(G.norm360((t.az || 0) + last) * 10) / 10; if (t.ours !== false) p.solar.mode = 'hand'; }, { keepPanels: true });
+      A.change((p) => { const t = p.tables.find((x) => x.id === g.id); t.az = Math.round(G.norm360((t.az || 0) + last) * 10) / 10; if (t.ours !== false) RP.solar.lock(p, t, 'pos'); });
     } };
     return { tap: () => toast('Drag the round handle to turn the table.'), move: (p) => {
       const q = SC.planeAt(p[0], p[1], z);

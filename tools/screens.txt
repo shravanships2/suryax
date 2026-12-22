@@ -11,6 +11,10 @@
 06-add index.html?demo=1&sheet=add 3
 07-pad index.html?demo=1&sel=b%3Amumty&sheet=height 3
 08-solar index.html?demo=1&tab=solar 3
+08b-solar-6kw index.html?demo=1&example=house&tab=solar&kw=6 6
+08c-solar-manual index.html?demo=1&example=house&tab=solar&kw=6&lock=1 9
+08d-solar-short index.html?demo=1&example=tight&tab=solar&kw=6 6
+08e-size-comparison index.html?demo=1&example=tight&tab=solar&kw=6&sheet=compare 25
 09-table index.html?demo=1&tab=solar&sel=t%3A1&view=near 3
 10-sun-score index.html?demo=1&tab=sun&score=1&time=9.5 3
 11-top index.html?demo=1&view=top&zone=1&tab=sun 3
@@ -28,7 +32,7 @@
 22b-type index.html?demo=1&sheet=type 3
 22c-purlin index.html?demo=1&sheet=part-purlin 3
 22d-set index.html?demo=1&sheet=sx-set-2x4 3
-23-sets index.html?demo=1&tab=solar&sheet=sets 3
+23-sets index.html?demo=1&example=house&tab=solar&kw=6&sheet=options 12
 24-sixkw index.html?demo=1&example=sixkw&tab=solar&sel=t%3A1 3
 25-colony index.html?demo=1&example=colony&tab=build 4
 26-guide index.html?demo=1&sheet=guide-tight 3

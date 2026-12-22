@@ -152,11 +152,69 @@ approval turns the tag; the fake Arka takes the fields.
 **Done when.** A customer signs on his phone in under a minute and has the signed design on WhatsApp. No page of
 the customer design needs explaining.
 
-## 7. 6.17.0 Presentation
+## 7. Presentation (planned as 6.17.0; after the redesign of section 9, its number to be given then)
 
 The plan as a story at the visit (B1 of 13 Dec): before and after, the sun map, the day by a slider in the
 customer's hand, standing on the roof, two or three sizes side by side (B4: the plan holds up to three layouts),
 then Approve the design. Its steps switched on or off in App settings. Needs 6.15.0's pictures and 6.16.0's numbers.
+
+## 9. The redesign, built in one run on his word of 23 Dec, 03:25 ("build")
+
+His question of 03:23: "can you build all of tht in one go without me interfereing doing it one by one??"; the answer
+gave the order, two exceptions (company settings from Arka: not built; the leafy tree behind 3D quality, for his phone
+to judge) and Claude's picks for the open questions (Training, Sample plans, Guides; Material Symbols Rounded; nine
+plans; no Practice yet). Each build is released on its own and also kept under a tag of its own
+(`v<version>-build-<n>`), so that any of them can be installed later. The papers are the eighth, ninth and tenth.
+
+| Build | Version | Holds |
+|---|---|---|
+| 1 | 6.17.0 | Layout and the Solar tab (9.1) |
+| 2 | 6.17.1 | The words and the icons |
+| 3 | 6.17.2 | Models 1 |
+| 4 | 6.17.3 | Training |
+| 5 | 6.17.4 | The larger 3D view, the measurement run |
+| 6 | 6.17.5 | Home by today's visits |
+
+### 9.1 6.17.0 Layout and the Solar tab
+
+**Built** (23 Dec; `docs/handover/app-redesign.md`, `engine-3.md`, open points 401 to 416). What was learnt, for the
+builds after it:
+
+- An option must be compared at its optimised position, not at its first places (`traps.md`).
+- The layout weighs up to six options now: a size takes 1 to 3 s on the build machine. Anything that lays out many
+  times (Size comparison: eight sizes) shows its rows as they come and keeps them.
+- A new part of a screen takes a prefix for its classes (`sv-`): `.hd`, `.w`, `.v` are global in `app.css`.
+- A term already settled wins over a board: the boards said "Units a year*" as a table head; the terms of 6.14.2 say
+  "Generation*". 6.17.1 reads every board against `files-words.md` before it changes a word.
+- A state is said in a cell that stays (the Layout cell, `state.layoutNote`), not in a message that leaves.
+- The finger flows read the Solar tab by `data-` hooks (`data-lay`, `data-kw`, `data-act`, `data-table`, `data-cell`,
+  `data-opt`, `data-size`): 6.17.1 changes words and icons and must leave the hooks alone.
+
+### 9.2 6.17.1 The words and the icons
+
+**Scope** (the eighth paper, sections 2 and 6; the ninth, section 4; boards 8 and 11).
+
+1. **The words.** Every text of the app read against the standard (a label is a term of the trade; a status is a number
+   with its unit; no paragraph in a tray; no sentence in the register of these notes: "Undo brings it back", "what it
+   stands on", "placed by hand"). The rows of the table of terms not done in 6.17.0: Build (Mounted on, Height above
+   base, Keep-out area), Plans (Duplicate, Plan format not supported by this version), Share (Pending measurements, in
+   survey order; the activity log), Settings (Structure types and their parts; Existing plans keep their settings;
+   Issues to resolve; Restore defaults), Tools (Horizontal distance to the object; Compass not available on this
+   device. Select the direction manually.). The design PDF, the video's cards and the share message with them. The
+   guides of How to use are left: Training (6.17.3) writes them new.
+2. **A test for the words**: a list of phrases that must not be on a screen (`test/words171.test.js`, read from the
+   source strings as `types142.test.js` does), and a finger check that no label of the working screen is cut at 360 px.
+3. **The icons.** Material Symbols Rounded, weight 500 (Apache 2.0): the paths of the icons used are copied into
+   `www/js/icons.js` by a script (`tools/icons.mjs`, from the npm package `@material-symbols/svg-500`), so the app
+   carries no font and no network call; the licence text in App settings, About. The 16 icons that did not read are
+   replaced first; no wand, no sparkle. Seven trade icons drawn on the same 24 grid (`docs/prototypes/solar-library/
+   icons.js`): Plan view, Structure view, Irradiance map, Sun path, Table, Keep-out area, Lightning arrester.
+4. **Objects by their picture**: the Add sheet shows each kind by a picture of its own 3D model, made by the app from
+   its scene the first time it is needed and kept (`RP.thumbs`); no picture file in the repository.
+5. **The view's tools as one bar with names**: 3D, Plan, Structure, Irradiance (58 px wide).
+
+**Done when**: the words test passes; every screen of `tools/screens.txt` looked at at full size; the finger flows pass
+with their hooks unchanged; the list of every changed text is in the handover for his reading.
 
 ## 8. Later, and on hold
 

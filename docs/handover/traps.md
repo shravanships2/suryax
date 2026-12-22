@@ -489,3 +489,19 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
 - **A new model in a trial hides the old meshes of the block's group** (`userData.kind === 'block'`, `userData.id`) and
   adds its own to the same group; `THREE` is a global of the page, `RP.scene.three` gives the renderer and the scene.
 
+### 6.17.0: the layout rule and the Solar tab
+
+- **Options compared at their first places mislead.** `tryMix` puts each table at its best place by the map; `refine`
+  can then win back 5 to 8% of the year. The rule must compare options after `refine`, or it takes more tables for a
+  gain that is not there (the narrow roof of the kit test: two 6-panel tables).
+- **The engine tests take about 70 s.** A foreground command with the usual limit is cut: run `node --test test/*.test.js`
+  in the background or with a limit of 3 minutes.
+- **Short class names collide.** The app has global rules for `.hd` (the handle dots of the view, `position:absolute`),
+  `.w` (a result tile) and `.v`. New parts take a prefix (`sv-` for the Solar tab) and no bare `.hd`, `.w`, `.v`.
+- **`state.plan.updated` is the version of a result kept for the plan** (`state.gain`, `state.layoutNote`). `A.placePanels`
+  now stamps it too: a result counted before the tables were laid out again is then dropped.
+- **A change that locks a table must not pass `keepPanels`** when the tables the app placed should make room: a hand
+  move and a turn call `A.change` without it; the others keep it.
+- **`p.solar.mode` is written by `SO.syncMode` only.** Code that sets `'hand'` by itself is undone at the next
+  `A.change`; lock the table (`SO.lock`) instead. `test/ui/fingers.cjs` still reads `solar` from it.
+- **The minus of a loss is U+2212**, as on the steppers: not a hyphen and not a dash.

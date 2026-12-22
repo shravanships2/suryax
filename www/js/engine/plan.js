@@ -344,6 +344,10 @@
     for (const b of p.blocks) { if (!b.m) b.m = {}; if (b.lift == null) b.lift = 0; if (b.pts) b.pts = G.ccw(b.pts); if (b.kind === 'duct' && b.cover === 'grill') b.cover = 'tattar'; }
     toInside(p, s);
     for (const t of p.tables) { if (!t.skip) t.skip = []; if (t.ours == null) t.ours = true; }
+    // 6.17.0: a plan saved with the manual layout of 6.16 and before: its tables stand where the person put them
+    const ours = p.tables.filter((t) => t.ours !== false);
+    if (p.solar.mode === 'hand' && !ours.some((t) => t.locked)) for (const t of ours) t.locked = 'pos';
+    p.solar.mode = ours.some((t) => t.locked) ? 'hand' : 'auto';
     return p;
   }
 

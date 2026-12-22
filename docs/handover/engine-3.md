@@ -106,6 +106,57 @@ when the structure is spawned it spawns in the best place".
   label, floorH, units, dec, access }], all }`. The plan is not changed.
 - The parts list, the checks and the message use the new names (rear, frame span, bay spacing).
 
+### 6.17.0: the layout rule, locked tables, the size that follows (`layout.js`, `solar.js`, `plan.js`)
+
+**The rule of Auto layout** (`placeKit`; the ninth paper, section 2; his word of 22 Dec, 23:39: steel is not weighed for
+now). The option that makes the most units a year. `K.options` still lists the options (the fewest empty slots, then
+the fewest tables); up to `MOST` (6) that fit whole are weighed, each laid out (`tryMix`) and moved to its optimised
+position by a quick pass of `refine` (`ctx.coarse`: twice the grid step first; one round), and counted by `yearOf`
+(the shade by the cells, the customer's old panels with it). An option's worth is `sum + kept - SLOT x spare`: an empty
+slot counts as 5% of one panel's year, about 40 units (open point 402; he asked for the fewest empty places on 6 Dec).
+Options within `NEAR` (0.5%) of the most are equal; among them: no panel shaded on 21 Dec, then the fewest empty
+slots, then the fewest tables, then the order of the trade (`K.options`). The option taken is then laid out again from
+its first places with the full `refine`: the same path as an option selected by hand (`solar.sets`), so both give the
+same layout. An option whose last table would stand less than half full is weighed only when no other fits whole
+(open point 401).
+
+Why each option is moved to its optimised position before it is compared: on the narrow roof of 6,400 mm the first
+places of two 6-panel tables lose 8.6% of the year and the refined ones nearly nothing; compared raw, three 4-panel
+tables won, with fewer units than the two tables give once placed well.
+
+The search ends at once when the option the rule would take is shadow-free and within 0.5% of the full sun: nothing
+after it can be more than 0.5% better and it is ahead in every tie-break (`place` then gives `options: null`).
+`o.weigh` (the Layout options sheet) weighs all six. `place` gives back `options: [{ sizes, spare, chosen, tables }]`,
+the one taken first with the tables as they stand, the rest in order of worth.
+
+| On the build machine | 6.16.0 | 6.17.0 |
+|---|---|---|
+| Standard house, 3 kW | 2x3, 4,425 units, 0.34 s | the same, 0.8 s (3 weighed) |
+| Standard house, 6 kW | 2x3+2x3, 7,993 units, 2 shaded, 0.16 s | 2x4 and 2x2, 8,047, shadow-free, 1.9 s (6 weighed) |
+| Standard house, 8 kW | 2x4 and 2x3, 10,117, 3 shaded, 1.6 s | 2x5 and 2x2, 10,177, 1 shaded, 2.0 s |
+| Standard house, 10 kW | 2x5 and 2x4, 12,781, 1.3 s | 2x3+2x3 and 2x3, 12,908, 3.0 s |
+| Narrow roof, 3 kW | 2x3, 4,345, 2 shaded | 2x2 and 2x2, 4,432, shadow-free, 0.2 s |
+| School roof, 25 kW | 20 + 16 + 8 panels, 1.8 s | the same, 6.9 s (6 weighed) |
+| Sample site, 6 kW | 6,453, 7 shaded | 2x4 and 2x2, 6,533, 7 shaded |
+
+The time on a phone is not measured (open point 403).
+
+**Locked tables** (`place`). A table of ours with `t.locked` stays in `plan.tables`; `o.all` lays every table out
+again. The locked ones are built (`fixed`), their panels counted (`have`), and the rest of the plan is laid out for
+`want - have` round them: they are passed as placed to every `search`, counted in every `yearOf`, and never moved by
+`refine` (`ctx.fixed`). The selected sets less the locked tables' sizes are what is still to place; a set chosen for a
+bigger size is not put on a smaller one (`total - want < small`). `place` gives `placed` and `want` of the whole system.
+`lockedOver(plan, S)`: the locked tables whose panels the size cannot take, the last first.
+
+**A size that does not fit whole** (the eighth paper, A5): when no option fits whole, all that fits is laid out too
+(`fill`, the biggest table again and again, cut to the size asked) and the one with more panels is kept.
+
+**`solar.js`**: `syncMode(plan)` (the mode as a copy of the locks), `lock(plan, t, 'pos' | 'set')` (a position lock is
+not weakened to `'set'`), `unlock(plan, ids)`, `carried(plan, t)` and `panelsOn(plan)` (panels without building the
+tables), `sizeFromTables(plan)` (the size and `solar.sets` from the tables on the roof; a size in kW stays while the
+tables carry its panels; a site-cut system: its tables locked). **`plan.js`**, `normalise`: a plan saved with the
+manual layout gets every table of ours locked `'pos'`; the mode is set from the locks.
+
 ### Tests
 
 `test/engine160.test.js` (20): the sun against the Astronomical Almanac (within 0.02 degrees all year at Agra), the edge of a
@@ -116,5 +167,11 @@ shared frame in the parts list, a table whose frames stand off its middle, setti
 other place of a 500 mm grid makes more), a table by hand, the customer's old panels, a new table beside others. The
 examples' and the samples' tests hold the new numbers. How many panels the tables carry by the width of the panel
 (`K.carried`, the headings of the Panel sheet and of Panel models). Two tests of the words: every "App settings, ..." on a
-screen names a page that is there, and every link of `tools/screens.txt` is one the phone app takes. **171 engine tests in
-all.**
+screen names a page that is there, and every link of `tools/screens.txt` is one the phone app takes. 171 engine tests to 6.16.0.
+
+**6.17.0**, `test/layout170.test.js` (8): the rule on the standard house at 6, 8 and 10 kW and on the narrow roof at
+3 kW; one table where one is as good, and no empty slot for a few units (the sample site at 3 kW); the options given
+back and a selected option; a locked table through a change of size; `lockedOver`; a size that does not fit laid out as
+Maximum, more asked never fewer; the size that follows the tables; a plan saved by 6.16 with the manual layout.
+**179 engine tests in all.** They take about 70 s now (the layouts weigh six options): run them in the background or
+with a long limit.

@@ -50,7 +50,8 @@
     if (q.get('kw')) p.solar.target = { kw: Number(q.get('kw')) };
     await RP.store.savePlan(p);
     await A.openPlan('demo');
-    for (let i = 0; i < 400 && (A.state.busy || !A.state.plan.tables.some((t) => t.ours)); i++) await new Promise((r) => setTimeout(r, 50));
+    // 6.17.0: a layout weighs up to six options; on the emulator a big roof takes a minute
+    for (let i = 0; i < 2400 && (A.state.busy || !A.state.plan.tables.some((t) => t.ours)); i++) await new Promise((r) => setTimeout(r, 50));
     A.shadeNow();
     if (q.get('time')) A.setTime(Number(q.get('time')));
     if (q.get('day')) A.setDay(q.get('day'));
@@ -117,7 +118,14 @@
     if (sh === 'whatif') RP.sunui.whatIf();
     if (q.get('best')) await RP.solarui.best();
     if (sh === 'panels') RP.kitui.panels();
-    if (sh === 'structure' || sh === 'panel' || sh === 'sets') { const c = [...document.querySelectorAll('.tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === ({ panel: 'Panel', structure: 'Structure', sets: 'Sets' })[sh]); if (c) c.click(); }
+    // 6.17.0: the cells of the Solar tab (panel, structure); Layout options (options; sets as before 6.17.0), Size
+    // comparison (compare); lock=1: the first table moved 1.6 m to the rear by hand, for the picture of the manual state
+    if (sh === 'structure' || sh === 'panel') { const c = document.querySelector('#tray .sv-cell[data-cell="' + sh + '"]'); if (c) c.click(); }
+    // (the layout of a size asked in the link runs first)
+    if (sh === 'options' || sh === 'sets' || sh === 'compare' || q.get('lock')) for (let i = 0; i < 600 && (A.state.busy || !A.state.res || !A.state.res.ours.length); i++) await new Promise((r) => setTimeout(r, 100));
+    if (sh === 'options' || sh === 'sets') RP.solarui.layoutOptions();
+    if (sh === 'compare') RP.solarui.sizeComparison();
+    if (q.get('lock') && A.state.res && A.state.res.ours[0]) { const id = A.state.res.ours[0].id; A.change((pl) => { const t = pl.tables.find((x) => x.id === id); t.cy += 1600; RP.solar.lock(pl, t, 'pos'); }, { keepPanels: true }); }
     if (q.get('draw') && A.state.sel && A.state.sel.kind === 'block') RP.draw.start(A.block(A.state.sel.id));
     // the Height cell of the picked block (6.3.2: by its label; the house's third cell is its Width)
     if (sh === 'height') { const c = [...document.querySelectorAll('.cards .cd')].find((x) => x.querySelector('small') && /^Height/.test(x.querySelector('small').textContent)) || document.querySelector('.cards .cd:nth-child(3)'); if (c) c.click(); }

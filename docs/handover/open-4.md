@@ -70,7 +70,7 @@ static export, pull request 1, not merged).
 
 The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
 
-367. **Assumption.** Optimise is offered for a locked table when the optimised position makes 10 units a year* or more
+367. **Built in 6.17.0 as written.** Optimise is offered for a locked table when the optimised position makes 10 units a year* or more
     above the locked one, or has fewer panels shaded on 21 December, or the table does not fit. 10 units is Claude's
     number.
 368. **Closed on 22 Dec, 23:39: steel is not weighed for now; the rule is open point 379.** It was his to decide (Q2): Auto layout today (open points 349 and 351) takes the fewest empty places, then the fewest
@@ -78,13 +78,13 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
     shaded on 21 December counting as 2% of its year. That weight is too small at 6 kW on the standard house: the choice
     has 2 panels shaded where two tables of 8 + 4 panels have none, for 2 more columns and 41 kg more steel. Proposed:
     the rule stays, the Layout cell says that a shadow-free alternative exists, and a setting can put shadow-free first.
-369. **Assumption.** A locked table stays through a change of size, panel, option or facing when the new layout has a
+369. **Built otherwise in 6.17.0, see 405.** A locked table stays through a change of size, panel, option or facing when the new layout has a
     table of its size. When it has none, one question names the table. Every other question on a manual layout goes.
 370. **Not measured.** The times of the paper are the engine's in node on a two-core computer (a layout 0.1 to 2.3 s, the
     search for the optimised position 0 to 2.2 s, ten options about 5 s). On a phone they are longer: Layout options and
     Size comparison are calculated when their sheet opens, row after row, and kept until the plan changes; the loss of
     a locked table is searched after the finger lifts, with "Optimising" in the cell meanwhile.
-371. **A fault found, not corrected** (no code before his word): on the narrow roof 12 kW places 10 panels and 15 kW
+371. **Corrected in 6.17.0** (12, 15 and 20 kW on the narrow roof place 10 panels now; `test/layout170.test.js`). It was: a fault found, not corrected (no code before his word): on the narrow roof 12 kW places 10 panels and 15 kW
     places 6. Proposed with stage 1: a size that does not fit whole is laid out as Maximum, and one button sets the size
     to what fits ("Set 5.8 kW": a custom size by the panels placed).
 372. **Invented for the board:** the visits, names, lead codes, times and statuses on Home. To settle: what makes a plan
@@ -155,3 +155,50 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
     counted from the object's volume as before.
 399. **His call (tenth, Q4).** Kinds the app lacks that stand on roofs in Agra (a desert cooler, others).
 400. **His call (tenth, Q5).** Models 1 before Training (so the team trains on pictures that stay), or after the five stages.
+
+### 6.17.0 (23 Dec): Layout and the Solar tab, built in the run of six
+
+401. **Assumption (Claude's rule).** An option that would leave a table less than half full (one panel on a 4-panel
+    table) is weighed only when no other option fits whole. Tried on a 6.4 m wide roof, 11 panels of 580 W: a 10-panel
+    table and one panel on a 4-panel table made 1.3% more than three 4-panel tables before the positions were optimised.
+402. **Assumption (Claude's number).** An empty slot counts against an option as 5% of one panel's year, about 40
+    units (`SLOT` in `layout.js`). Without it the sample site at 3 kW took an 8-panel table with two slots empty for
+    0.8% more units than the 6-panel table. He asked for the fewest empty places on 6 Dec; on 22 Dec he said steel is
+    not weighed for now. The four cases of the ninth paper are unchanged by it.
+403. **Not measured.** The time of a layout on a phone. Up to six options are weighed, each at its optimised position:
+    the standard house at 3 kW takes 0.8 s on the build machine (0.34 s before), at 6 kW 1.9 s (0.16 s), the school roof at
+    25 kW 6.9 s (1.8 s). A phone may be two to three times slower. If it is too slow for him: fewer options weighed
+    (`MOST`), or the first option shown at once and the others weighed behind it.
+404. **Built beyond the boards.** A second kind of lock: a table with its own column height, civil block, legs or its own
+    empty slots is locked as built (`'set'`), shown with the lock and "Locked · own settings", released by Unlock.
+    Without it a new layout would drop those settings without a word. Optimise moves such a table and keeps its lock.
+405. **Built otherwise than written.** A4 of the eighth paper: "A locked table stays if the new layout has a table of
+    its size." Built: a locked table stays whenever its panels fit the size, and the rest is laid out round it; the
+    question comes only when its panels are more than the size takes.
+406. **Built beyond the boards.** A fifth state of the Layout cell: "Selected · 8 + 4 panels", when the sets are the
+    person's (an option taken in Layout options; tables added or deleted by hand). Auto, in Layout options, returns to
+    the app's choice.
+407. **To know.** The loss in "Manual · −390 units a year*" is counted by moving the locked tables only, the others
+    where they are (`RP.layout.best`). A whole new layout could gain more; it is never less.
+408. **Built otherwise than drawn.** The table headers say "Generation*" (the terms of 6.14.2: Units a year* is not a
+    label); boards 3, 4, 9 and 10 said "Units a year*". Under a number the unit stays "units a year*".
+409. **Not measured on a phone.** Size comparison lays out eight sizes with the whole rule: 21 s on the build machine
+    for the standard house, row after row, kept until the roof or the system changes. A row taken is laid out again
+    (it is not copied from the kept row).
+410. **Built as the boards drew it.** Add table adds at once (one tap), at the optimised position; "Sizes that fit"
+    stands beside it and at the foot of Layout options. There is no Add table sheet.
+411. **Kept.** One line under a table's card: "Press and hold to move. Drag the handle to rotate." (the table of terms
+    of the eighth paper). The ninth paper's "no help on the tray" is kept for the Solar tray.
+412. **For 6.17.4.** "*Estimate" stands at the top right of the Solar tray; the handle of the lowered tray takes it.
+413. **Not understood, asked, not answered.** 23 Dec, 03:23: "other objects like wall which can be added on a wall or
+    anywhere". The wall, chajja, balcony, gates, room, floor and part floor exist. Nothing is built for it.
+414. **Told otherwise.** He was told five versions (6.17.0 to 6.17.4) and Models 1 without a number. Built as six:
+    Models 1 is 6.17.2, Training 6.17.3, the view and the measurement run 6.17.4, Home 6.17.5.
+415. **Built.** Each build stays as a release of its own, `v<version>-build-<n>`, beside `test-latest`. Android installs
+    an older build only after the app is removed from the phone (the plans stay in Documents/SuryaX and in Arka).
+416. **For 6.17.3.** The guides and worked examples of How to use were only renamed where they named a command that
+    is gone (Best position, Auto layout, Fit check, Sets, Sun map). Their steps were written for 6.16 and are written
+    new with Training.
+417. **Built otherwise than written.** A6: the Position cell opens a table's card only when the table is locked or does
+    not fit. On a table the app placed it would push "Add or remove panels" below the fold of the card, which he asked
+    to see without a scroll (9 Dec; the check of 6.6.2). The Layout cell of the Solar tab says Auto for the system.

@@ -34,8 +34,8 @@
         '**Add**, **Mumty**: 3,000 × 2,700 × 2,400. Hold it and drag it to its corner, then enter **From wall 3** and **From wall 4**. Look at it, **Add**, **Tank**: it goes on the mumty.',
         '**Add**, **Water heater**, **AC** and **Dish**, each where it stands.',
         '**Add**, **Around**, **Neighbour**: one on each side, by their floors: the east one is G+2, a floor taller than the house. **Tree**: the neem across the road, its height and crown, its distance and direction.',
-        'Tap **Sun map** on the view: the roof coloured by the sun it gets over the year, at the height of the panels.',
-        '**Solar**, **3 kW**: 6 panels of 580 W on a 6-panel table, at the front left of the roof, the best position. **Sun**, 21 December: no panel in shade.',
+        'Tap **Irradiance map** on the view: the roof coloured by the sun it gets over the year, at the height of the panels.',
+        '**Solar**, **3 kW**: 6 panels of 580 W on a 6-panel table, at the front left of the roof, its optimised position. **Sun**, 21 December: no panels shaded.',
         '**Share**, **Design PDF**: check the pages, then **Share PDF**.',
       ],
     },
@@ -107,9 +107,9 @@
       ],
     },
     {
-      id: 'tight', title: 'Narrow roof: fit check', about: 'A narrow roof with two mumties, a duct and AC units. Fit check gives the answer before a size is promised.',
+      id: 'tight', title: 'Narrow roof: table sizes that fit', about: 'A narrow roof with two mumties, a duct and AC units. Sizes that fit gives the answer before a size is promised.',
       does: [
-        'Answers before a size is promised: Fit check lists every table, the one reason one does not fit and the mm it misses by.',
+        'Answers before a size is promised: Sizes that fit lists every table size, the one reason one does not fit and the mm it misses by.',
         'Tries the other facings for you, and never hides glass past the house: an overhang is shown in mm.',
         'Gives every civil block from two walls, so the marking on a tight roof is exact.',
       ],
@@ -117,7 +117,7 @@
         'Sketch the roof as the team does today: every wall, each mumty with its height, the duct, the AC units, and the parapet.',
         '**New plan**: 4,380 × 12,810. Here the front faces north, so the panels will face the far end.',
         '**Build**: **Parapet** 700, thickness 130. Add both mumties, the duct and the AC units with their sizes. Drag each to its place and enter its distance from two walls.',
-        '**Solar**, **Fit check**, **Empty roof**. Facing south, the 4-panel and the 6-panel table fit, the 6-panel with a small margin. The 8-panel table and larger do not: the reason and the missing mm are shown.',
+        '**Solar**, **Sizes that fit**, **Empty roof**. At azimuth 180°, the 4-panel and the 6-panel table fit, the 6-panel with a small margin. The 8-panel table and larger do not: the reason and the missing mm are shown.',
         'Tap the 6-panel row to place it. A small margin means the marking on the roof must be exact.',
         'If nothing fits facing south, try the other **Facing** chips. An overhang past the house is always shown in mm, never hidden.',
       ],
@@ -161,17 +161,17 @@
       does: [
         'One system on two roofs: a table on each, each with its own set, columns and card.',
         'Moves a panel from one table to an empty place of the other.',
-        'Finds when the taller neighbour with its own panels shades the new panels, day by day through the year, and with one tap the best position for both tables.',
+        'Finds when the taller neighbour with its own panels shades the new panels, day by day through the year, and with one tap the optimised position for both tables.',
         'Lists the steel, the plates, the anchors and the concrete of both tables for the order.',
       ],
       steps: [
         'Build the house (10,000 × 16,000, G+2), then **Add**, **Part floor** on the back half (5,500 deep): its roof is one floor higher. Put the mumty and its tank on that roof.',
         '**Solar**, **10 kW** with the 580 W panel: 18 panels. On a roof in two levels the app needs two tables.',
-        '**Add table**: pick its size, 4 to 20 panels; the app puts it in the best free position. Table 1: a 12-panel table, two 6-panel sets joined (11 panels), on the G+2 roof. Table 2: an 8-panel table (7 panels) on the G+3 roof.',
-        'Under the numbers: **This system: 2 tables · manual layout**. The count reads 18 of 18 panels; each table has its own card, set and column height.',
+        '**Add table**, then its size, 4 to 20 panels: the app adds it at its optimised position. Table 1: a 12-panel table, two 6-panel sets joined (11 panels), on the G+2 roof. Table 2: an 8-panel table (7 panels) on the G+3 roof.',
+        '**Layout** reads **Manual**: both tables are locked where they were placed. The table lists each with its panels, its panels shaded on 21 December and its generation; each has its own card, table size and column height.',
         '**Add or remove panels** works on both tables at once: a panel taken off one can go on an empty place of the other.',
         'The neighbour to the east is G+3 with panels of its own (**Existing panels**, shade only). **Sun**, **Annual shade analysis**: it shades up to 4 panels of Table 1 between 9 am and 10 am, late August to mid April.',
-        '**Best position**: the app moves both tables, the 12-panel table to the higher roof and the 8-panel table to the front left of the lower one. No panel is shaded on 21 December, and the plant makes about 275 units* more a year. **Undo** puts them back.',
+        '**Optimise**, in the Layout cell: the app moves both tables, the 12-panel table to the higher roof and the 8-panel table to the front left of the lower one. No panel is shaded on 21 December, and the plant makes about 275 units* more a year. **Undo** puts them back.',
         'The lightning arrester stands on a **pillar** of its own between the tables: its card, **Mounting**, **On a pillar**, height 2 m.',
       ],
     },
@@ -185,7 +185,7 @@
     '**Measure and sketch** on paper as now: walls, parapet, everything on the roof, everything taller around it.',
     '**New plan**: the house size or its outline, the floors, the side the front faces.',
     '**Build**: add what stands on the roof and around it. Every size is entered in mm. Hold an object to move it.',
-    '**Solar**: pick the system size and the panel. The app places the tables where they generate the most. **Best position** does it again after a change; **Fit check** shows what fits.',
+    '**Solar**: pick the system size and the panel. The app places the tables where they generate the most, and again after every change. A table moved manually is locked; **Optimise** shows when it would generate more elsewhere. **Sizes that fit** lists the table sizes for a roof.',
     '**Share**: the design PDF with every view, the picture, the message and the plan file.',
   ];
 
@@ -196,7 +196,7 @@
     '**The round button** at the foot of the view: a tap turns the view a quarter; slide on it to turn and tilt.',
     '**Double tap** comes closer. The **cube** button brings back the best view of the roof, **Top** a flat plan.',
     '**Hold** a block or a table to move it. A small one also has a move handle beside it.',
-    '**Sun map**, the last button at the top right: the roof coloured by the sun it gets over the year, and the best place for the panels marked. Tap the mark to put the panels there. Tap the button again to hide it.',
+    '**Irradiance map**, the last button at the top right: the roof coloured by the sun it gets over the year, and the optimised position marked. Tap the mark to move the table there. Tap the button again to hide it.',
   ];
 
   GD.open = function (at) {
@@ -599,21 +599,21 @@
         ['By the sun, from a shadow', ['With the sun out this reads better than a compass, and no steel turns it: the house\'s card, **House facing**, **By the sun, from a shadow**.', 'Hold the phone with wall 1 towards you, as on the drawing. Turn the shadow on the screen until it lies as the shadow of a pole, a tank\'s leg or the mumty\'s edge lies on the roof, then tap **Use**.', 'Best when the sun is neither low nor overhead: before 11 am or after 2 pm.']],
         ['Check in the top view', ['Tap **Top**: the flat plan should look like Google Maps in satellite view. A front that looks the wrong way means a wrong facing. A new plan can also start from a satellite image.']],
       ] },
-    { id: 'best', title: 'Best position for the panels', about: 'The Sun map and the Best position button: what they show, and what they do not weigh.', fig: null, work: figBest, working: 'Working out the sun map of a sample…', alt: 'The roof of the standard house from above, coloured by the sun it gets over the year, the table in the best position',
+    { id: 'best', title: 'Optimised position', about: 'The Irradiance map and Optimise: what they show, and what they do not weigh.', fig: null, work: figBest, working: 'Calculating the irradiance map of a sample…', alt: 'The roof of the standard house from above, coloured by the sun it gets over the year, the table at its optimised position',
       parts: [
-        ['The Sun map', ['**Sun map**, the last button at the top right of the view, colours each roof by the share of the year\'s sun that reaches it at the height of the panels: green the most, red the least. The buildings, the trees and what stands on the roof count; the plan\'s own tables do not, as they can move.', 'The outline marked **Best position** is where the table generates the most. Tap the mark to put the panels there.', 'Change the site and the colours follow a moment later: add a neighbour and see what it takes from the roof. Tap the button again to hide the map.']],
-        ['The Best position button', ['**Solar**, **Best position**: the app tries every place where the tables fit, on each roof, and puts them where they generate the most units over the year, with the shade of this site. From the card of one table it moves that table alone.', '**Auto layout** and **Add table** place a table by the same search.', 'Of two places that generate about the same, the one with no shade on 21 December is taken.', 'When it moves nothing, the tables already stand in the best position.']],
-        ['What it does not weigh', ['What the family uses the roof for: clothes lines, a sitting place, the way to the tank. Mark it first: **Add**, **Keep free**.', 'Heights not measured: a neighbour taller than typed moves the best position. Measure the tall ones first.']],
+        ['The Irradiance map', ['**Irradiance map**, the last button at the top right of the view, colours each roof by the share of the year\'s sun that reaches it at the height of the panels: green the most, red the least. The buildings, the trees and what stands on the roof count; the plan\'s own tables do not, as they can move.', 'The outline marked **Optimised position** is where the table generates the most. Tap the mark to move the table there.', 'Change the site and the colours follow a moment later: add a neighbour and see what it takes from the roof. Tap the button again to hide the map.']],
+        ['Layout and Optimise', ['**Solar**, **Layout**: the app tries every position where the tables fit, on each roof, and places them where they generate the most units over the year, with the shade of this site. It does so again after every change.', 'A table moved manually is locked where it was placed. **Optimise** shows when it would generate more elsewhere, with the units a year*; it moves the table and releases the lock. From the card of one table it moves that table alone.', '**Add table** adds a table by the same search.', 'Of two positions that generate about the same, the one with no shade on 21 December is taken.']],
+        ['What it does not weigh', ['What the family uses the roof for: clothes lines, a sitting place, the way to the tank. Mark it first: **Add**, **Keep free**.', 'Heights not measured: a neighbour taller than typed moves the optimised position. Measure the tall ones first.']],
       ] },
     { id: 'shade', title: 'Reading the shadow analysis', about: 'Solar access, 21 December and the annual chart: what each means, and how to explain it to the customer.', fig: null, work: figYear, working: 'Drawing the chart of a sample…', alt: 'The annual shade chart of the sample Clear in December, shaded in March',
       parts: [
         ['The three results', ['**Solar access**: the share of the year\'s units the panels keep with the shade on this roof, 100% with no shade at all. A shadow on one cell holds back a third of its panel, so the edge of a shadow counts for more than its area. The Sun tab colours each panel: green 95% and up.', '**21 December**, the day of the longest shadows: the panels in shade between 9 am and 3 pm. Clear on this day is not clear all year: the sample **Clear in December, shaded in March**.', '**The annual shade analysis**: every day of the year, every 10 minutes. In its chart the months run down, the hours across, the hours checked (9 to 3) are framed. Under it, each object that shades: its periods, its hours, the most panels.']],
-        ['More on the Sun tab', ['**The range** beside a number: the least and the most it can be while some heights are not measured. Measure them and the range closes.', '**What if a neighbour builds a floor**: the units and the shade with one more floor on each neighbour. Nothing in the plan changes.', '**Sun path**: the arc of the day over the roof with the hour marks, and the sun on it. **Sun map**: the guide Best position for the panels.']],
+        ['More on the Sun tab', ['**The range** beside a number: the least and the most it can be while some heights are not measured. Measure them and the range closes.', '**Scenario: neighbouring building one floor higher**: the generation and the shading with one more floor on each neighbour. Nothing in the plan changes.', '**Sun path**: the arc of the day over the roof with the hour marks, and the sun on it. **Irradiance map**: the guide Optimised position.']],
         ['Explaining it to the customer', ['The Solar access and the units a year* as the app gives them, with the asterisk: an estimate.', 'The shade in plain words, with its time: "A tower shades the panels on spring and autumn mornings, about an hour, from early March to late April and mid August to early October."', 'A height not measured: say it will be checked, and measure it (Possible shade).', 'Never "no shade at all" from 21 December alone.']],
       ] },
     { id: 'nofit', title: 'When the system does not fit', about: 'Before a size is promised: the options, in the order to try them.', fig: figFit, alt: 'The tight roof: one 8-panel table does not fit, two 4-panel tables do',
       parts: [
-        ['Options, in order', ['**Fit check** (Solar): every table, each way it can face, fits or not, with the mm. One that does not fit says why: "civil blocks need 4,890 across, roof has 4,380".', '**Another place**: **Best position**, for all the tables or from the card of one; **Add table** puts one more in the best free position.', '**Two tables** in place of one: **Sets** lists the ways to make the size; two 4-panel tables where an 8-panel table does not fit (the sample **Six or eight panels**).', '**Longer columns** over the mumty or an object: the card offers the least that clears it (the sample **Elevated over the mumty**). Taller columns take more wind: tell the customer.', '**Another roof**: a part floor or the mumty\'s roof: its card, **Panels on it**.', '**A smaller size**: Solar, **Maximum** finds the most that fits; offer that, or one size down.']],
+        ['Options, in order', ['**Sizes that fit** (Solar): every table size, each azimuth, fits or not, with the mm. One that does not fit says why: "civil blocks need 4,890 across, roof has 4,380".', '**Another position**: the app optimises the positions itself; **Add table** adds one more at its optimised position.', '**Two tables** in place of one: **Layout options** lists the options of the size; two 4-panel tables where an 8-panel table does not fit (the sample **Six or eight panels**).', '**Longer columns** over the mumty or an object: the card offers the least that clears it (the sample **Elevated over the mumty**). Taller columns take more wind: tell the customer.', '**Another roof**: a part floor or the mumty\'s roof: its card, **Panels on it**.', '**A smaller size**: Solar, **Max** finds the most that fits; offer that, or one size down.']],
         ['Overhang is always shown', ['Glass past the house is shown in mm, never hidden, and the app never puts it there by itself.']],
       ] },
   ];
@@ -697,7 +697,7 @@
       if (e.ok && w.ok && e.out && w.out) L.push('**Facing east or west** the 8-panel table fits only with the glass ' + U.mm(Math.min(e.out, w.out)) + ' to ' + U.mm(Math.max(e.out, w.out)) + ' mm past the house. The app never puts glass past the house by itself.');
       const tl = F.laid.tables;
       L.push('**8 panels, the app\'s answer**: ' + (F.laid.placed >= 8 ? tl.length + ' tables: ' + tl.map((x) => x.name + ', ' + an(short(x.set)) + ' with ' + x.count + ' panels').join('; ') + '.' : 'only ' + F.laid.placed + ' of 8 fit.'));
-      looks.push({ label: 'Solar, Fit check', sub: 'Every table, each way it can face, with the mm', act: () => { tab('solar')(); RP.solarui.fitsHere(); } });
+      looks.push({ label: 'Solar, Sizes that fit', sub: 'Every table size, each azimuth, with the mm', act: () => { tab('solar')(); RP.solarui.fitsHere(); } });
       looks.push({ label: 'Solar: the two tables', sub: 'Their cards say where each stands', act: pickTable });
     }
     if (id === 's5') {
@@ -716,14 +716,14 @@
       L.push('**Parallel to the walls**: ' + tt(a) + ', facing ' + dirText(a.facing) + ': ' + un(a.units) + ' units a year*, about ' + un(a.kg) + ' kg of steel.');
       L.push('**True south**: ' + tt(b) + ': ' + un(b.units) + ' units a year*, about ' + un(b.kg) + ' kg of steel' + (b.units > a.units ? ': ' + un(b.units - a.units) + ' units* more a year.' : '.'));
       L.push('At this tilt the facing changes the units little. One table along the walls is simpler to mark and needs less steel.');
-      looks.push({ label: 'Solar, Facing: True south', sub: 'Auto layout runs again; Undo restores it', act: () => { A.change((p) => { p.solar.facing = 'south'; }, { placeAgain: true }); tab('solar')(); } });
+      looks.push({ label: 'Solar, Orientation: True south', sub: 'The layout is calculated again; Undo restores it', act: () => { A.change((p) => { p.solar.facing = 'south'; }, { placeAgain: true }); tab('solar')(); } });
       looks.push({ label: 'Solar, Facing: Parallel to walls', sub: 'As it opened', act: () => { A.change((p) => { p.solar.facing = 'walls'; }, { placeAgain: true }); tab('solar')(); } });
     }
     if (id === 's7') {
       const o = F.old, n = F.neu, s = F.onOld;
       if (o) L.push('**The old plant**: ' + o.n + ' panels on a low structure, ' + U.mm(o.front) + ' to ' + U.mm(o.back) + ' mm above the roof (Existing panels, shade only).');
       if (n) L.push('**3 kW more**: the app placed ' + n.name + ', ' + an(short(n.set)) + ', ' + U.mm(F.gap) + ' mm clear of the old panels, its glass ' + U.mm(n.glass[0]) + ' to ' + U.mm(n.glass[1]) + ' mm above the roof. Solar access ' + pc(n.access) + ': the old panels do not shade it.');
-      if (s) L.push(s.dec ? '**Its shade on the old panels**: ' + s.dec + ' of ' + s.n + ' in shade on 21 December' + (s.span ? ', between ' + hr(s.span[0]) + ' and ' + hr(s.span[1]) : '') + '; about ' + (Math.round(s.loss * 1000) / 10) + '% of their sun over the year (' + (Math.round(s.alone * 1000) / 10) + '% without the new table). Say it to the customer before the booking.' : '**Its shade on the old panels**: none on 21 December, 9 am to 3 pm' + (s.loss - s.alone > 0.005 ? '; about ' + (Math.round(s.loss * 1000) / 10) + '% of their sun over the year (' + (Math.round(s.alone * 1000) / 10) + '% without the new table)' : '') + '. The app counts the old panels when it looks for the best position.');
+      if (s) L.push(s.dec ? '**Its shade on the old panels**: ' + s.dec + ' of ' + s.n + ' in shade on 21 December' + (s.span ? ', between ' + hr(s.span[0]) + ' and ' + hr(s.span[1]) : '') + '; about ' + (Math.round(s.loss * 1000) / 10) + '% of their sun over the year (' + (Math.round(s.alone * 1000) / 10) + '% without the new table). Say it to the customer before the booking.' : '**Its shade on the old panels**: none on 21 December, 9 am to 3 pm' + (s.loss - s.alone > 0.005 ? '; about ' + (Math.round(s.loss * 1000) / 10) + '% of their sun over the year (' + (Math.round(s.alone * 1000) / 10) + '% without the new table)' : '') + '. The app counts the old panels when it optimises the position.');
       if (s && s.span) looks.push({ label: '21 December, ' + hr((s.span[0] + s.span[1]) / 2), sub: 'The new table\'s shadow on the old panels', act: sun('dec', (s.span[0] + s.span[1]) / 2) });
       looks.push({ label: 'Solar: Existing 1', sub: 'The old panels, shade only', act: () => { const id = theirsId(); tab('solar')(); if (id) RP.solarui.showTheirs(id); } });
     }

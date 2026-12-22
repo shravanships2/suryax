@@ -98,7 +98,7 @@
     const nAng = G.angDeg(e.n) - (p.picture.rot || 0);
     // a plan direction at angle a (from +x, turning left) has the bearing 90 - a when +y is north
     const faces = G.norm360(90 - nAng);
-    A.change((q) => { q.picture.north = true; q.site.faces = Math.round(faces * 10) / 10; q.site.facesHow = 'picture'; }, { placeAgain: p.solar.mode === 'auto' });
+    A.change((q) => { q.picture.north = true; q.site.faces = Math.round(faces * 10) / 10; q.site.facesHow = 'picture'; }, { placeAgain: true });
     toast('The house faces ' + Math.round(faces) + '° ' + RP.sun.compass(faces) + ', from the picture.');
   }
 

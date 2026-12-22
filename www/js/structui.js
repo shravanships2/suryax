@@ -283,12 +283,11 @@
       return out;
     } });
   };
-  /* the open plan takes this type's numbers (its tables placed again, or kept where they are by hand) */
+  /* the open plan takes this type's numbers: the tables the app placed are laid out again, a locked table stays */
   function applyToPlan(t, api) {
-    const hand = A.state.plan.solar.mode === 'hand';
     api.close();
-    A.change((p) => { p.solar.kit = TY.toKit(t); p.solar.structure.set = t.coat; }, { placeAgain: !hand, keepPanels: hand });
-    toast(nameOf(t) + ' applied to this plan.');
+    A.change((p) => { p.solar.kit = TY.toKit(t); p.solar.structure.set = t.coat; delete p.solar.sets; }, { placeAgain: true });
+    toast(nameOf(t) + ' applied to this plan');
   }
   /* a new table: rows x columns of panels; its numbers start as the nearest table's */
   function addSet(t, id, api) {

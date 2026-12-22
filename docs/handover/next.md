@@ -3,121 +3,52 @@
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
-## The UI redesign: agreed on 22 Dec, 23:39; two more papers on 23 Dec, waiting for his word to build
+## The redesign: built in one run on his word of 23 Dec, 03:25 ("build")
 
-**His answers (22 Dec, 23:39 and 23:42; `decisions-3.md`):** "yes to all the proposed ui till yet": boards 1 to 8 of the
-eighth paper are agreed, with its terms (Optimise, slots, Irradiance map, Keep-out area) and company settings from Arka.
-"more steel ... we don't need to worry more about that for now": Auto layout does not weigh steel (368 closed). "do the
-solar tab and all coz my team is not trained yet": the Solar tab is redesigned whole. The samples and How to use: new,
-clean, by level. "the icons of the app they look like ai slop icons". The 3D models as a proposal of their own.
+Six builds in order, each tested and released by itself (`decisions-3.md`, 23 Dec; `docs/build-notes.md`, section 9).
+No question is asked on the way: an open choice is taken from the papers and noted in `open-4.md`. The papers: the
+eighth (`docs/ui-redesign-proposal.md`, boards 1 to 8, agreed on 22 Dec, 23:39), the ninth
+(`docs/solar-training-proposal.md`, boards 9 to 13) and the tenth (`docs/models-proposal.md`, boards M1 to M3). The
+boards: the canvas "SuryaX UI redesign proposal" (https://claude.ai/artifact/URovDbnJSNmReFJ2keNoHA), `docs/ui-redesign/`,
+`docs/models/`.
 
-| Paper | Holds | Boards |
+| Build | What | State |
 |---|---|---|
-| Eighth, `docs/ui-redesign-proposal.md` | A standard for words and screens, Layout without commands, Layout options, Size comparison, the larger view, the measurement run, Home and company settings, the terms. **Agreed.** | 1 to 8 |
-| Ninth, `docs/solar-training-proposal.md` | The rule of Auto layout without steel; the Solar tab whole; the icons (Material Symbols Rounded, seven trade icons, objects by their picture); Training with nine sample plans in three levels and six guides. **Proposed.** | 9 to 13 |
-| Tenth, `docs/models-proposal.md` | Every model as build 143 draws it; trees, palm, water heater, dish, AC, pole and the road tried on the app's scene; what more can be done. **Proposed.** | M1 to M3, `docs/models/` |
+| **6.17.0** | **Layout and the Solar tab**: a table moved manually is locked; one Layout cell; the rule without steel; the tables as a table; Layout options and Size comparison by result; the words of the Solar and Sun tabs | **Built** (`app-redesign.md`, `engine-3.md`) |
+| 6.17.1 | **The words and the icons** of the whole app: the standard, Material Symbols Rounded with its licence in App settings, seven trade icons, objects by their picture, the view's tools as one bar with names; a test for the words | Next |
+| 6.17.2 | **Models 1**: trees with leaves (Normal; the plain crown for Fast), palm, water heater, dish, AC guard, pole, the road with each side's kind kept in the plan, wall colour | |
+| 6.17.3 | **Training**: nine sample plans in three levels, six guides, in place of How to use, Sample designs, Worked examples and Sample site; the tests moved to the new plans. No Practice mode | |
+| 6.17.4 | **The larger 3D view and the measurement run**: the tray with a handle and two positions, the pad as high as the tray, Start, Skip, Next, the dimension on the model | |
+| 6.17.5 | **Home by today's visits**. Company settings from Arka are not built here: the Arka thread | |
 
-All boards: the canvas "SuryaX UI redesign proposal" (https://claude.ai/artifact/URovDbnJSNmReFJ2keNoHA), `docs/ui-redesign/`.
-**No stage starts before his word.** A stage's build notes go into `docs/build-notes.md` on his yes, then the code.
+**Claude's picks where the papers asked him** (each an open point, his to change): the rule and its numbers (379, 401,
+402); the names Training, Sample plans, Guides, System size, Orientation, Parapet clearance (382, 387); Material
+Symbols Rounded (384); nine sample plans (388); no Practice yet (389); the leafy tree as Normal with the plain one for
+Fast (395); Models 1 before Training (400).
 
-| Stage | What | Proposed number |
-|---|---|---|
-| 1 | **Layout and the Solar tab**: a table moved manually is locked; one Layout cell; the rule without steel; the tables as a table; Layout options and Size comparison by result; the fault of open point 371; the words of the Solar and Sun tabs | 6.17.0 |
-| 2 | **The words and the icons** of the whole app, each with its test | 6.17.1 |
-| 3 | **Training**: nine sample plans, six guides, in place of How to use, Sample designs, Worked examples and Sample site; the tests moved to the new plans | 6.17.2 |
-| 4 | **The view and the measurement run** | 6.17.3 |
-| 5 | **Home and company settings** (the Arka thread) | 6.17.4 |
-| | **Models 1** (trees, palm, water heater, dish, AC, pole, the road, wall colour): before Training or after stage 5, his word; Models 2 later | |
+**After the six**, on his word: 6.15.2 (the design link, after his Cloudflare setup and his yes to pull request 1),
+6.16.1 (the design PDF and the approval), Presentation, Models 2.
 
-| | His answer needed | Recommended |
-|---|---|---|
-| Ninth Q1 | The rule: most units, 0.5% as equal, then shadow-free, empty slots, tables (379) | Yes |
-| Ninth Q2 | The names: Training, Sample plans, Guides; System size, Orientation, Parapet clearance (382, 387) | As proposed |
-| Ninth Q3 | The icon family: Material Symbols Rounded, or the lighter Phosphor (384) | Material Symbols Rounded |
-| Ninth Q4 | The nine households: one missing? A tenth, 25 kW (388) | Nine |
-| Ninth Q5 | Practice (rebuild a sample from its site data, compared with the reference) as a later stage (389) | Yes |
-| Tenth Q1 to Q5 | The trees with the plain crown kept for Fast; the road; wall colour now, door and window with Presentation; kinds the app lacks; Models 1 before Training | Yes; his word on the kinds |
-| | **Build stage 1, 6.17.0?** | His word |
-
-## 6.16.0: his test (build 143)
-
-**Next**, on his word: stage 1 of the redesign above (6.17.0, Layout and the Solar tab); or **6.15.2** (the design link) when his Cloudflare setup answers and
-pull request 1 has his yes; or **6.16.1** (the design PDF and the approval).
+## 6.17.0: his test
 
 | Where | What to look for |
 |---|---|
-| Any plan of his, Solar | Under the tables one row: **Best position**, Auto layout, Fit check. The units may differ from 6.15.1: the shade is counted by the cells of the panel now, and the sky's light with it. |
-| Hold a table, slide it beside a taller neighbour, then **Best position** | "Table 1 moved ... mm. Generation from ... to ... units a year*." Undo puts it back. How long it takes on his phone (open point 352). |
-| The last round button on the view (**Sun map**), under Steel | The roof in colours, green the most sun, red the least; the panels see-through; the mark **Best position** with what the move brings; a tap on it puts the table there. The button again: all gone. |
-| Sun map on, then Build: a neighbour one floor taller | The colours follow a moment later. |
-| **Add table** | It asks nothing: the table stands in the best free place. |
-| A table's card, **Table size** | 4, 6, 8, 10 panels; Sets joined: 12, 14, 16, 18, 20. A size that does not fit where the table stands moves it to its best position. |
-| Solar, Structure, ASK 160 ZAM | The same sizes, the 8-panel (2 x 4) too. |
-| 8 kW with the 620 W panel on a wide roof | One 14-panel table with one place empty (two 8-panel tables before). |
-| **Fit check** | Empty roof: every table of 4 to 20 panels, its margin or the mm missing. Beside the table placed: what still fits. |
-| App settings, Equipment, **Column spacing** | ASK 150 Hot dip or ASK 160 ZAM; 4, 6, 8, 10 panels; the columns from above. Tap a number on the drawing and type his own: frame span, bay spacing. The diagonal follows. Gold notes for the purlins and the rear bracing, each set with one tap. Back to ASK's numbers. |
-| A plan made before, Solar, Structure | "Apply the type as it is now" takes the new spacing; without it the plan keeps its own. |
-| Solar, the units, tap | **Calculation**: 3.48 kW x 1,310 units, tilt and facing, shading loss, Generation*. |
-| The **Sun** tab | Sunrise, solar noon, sunset, daylight; **Sun path** (the arc with its hours); Date; this day from 9 to 3; the year with a range while heights are not measured; What if a neighbour builds a floor. |
-| Build, the house, House facing, **By the sun, from a shadow** | In sunshine, on a real roof: turn the shadow on the screen until it lies as a pole's shadow lies; compare with the compass and the map (open point 358). |
-| Share, Video | The day of 21 December with the sun's path over the roof; App settings, Design PDF and video, Sun path in the video, Not shown: as before. |
-| Share, Design PDF, a plan of 15 kW or more | Structure layout plan, then **Civil block positions** with every block. |
-| How to use, Guides, **Best position for the panels** | The seventh guide with its picture. |
-| How to use, 25 kW on a school roof | Three long tables: 20, 16 and 8 panels. |
+| Any plan, Solar | One strip of four figures at the top; **System size, kW** as one row of eight; **Layout**; the tables as a table with Panels, Shaded 21 Dec and Generation*; the lightning arrester as one row; four cells under Design parameters. No Auto layout, Best position or Fit check. |
+| A size, one tap | The layout follows without a question. How long it takes on his phone: the app weighs up to six options now (open point 403). Tell Claude if it feels slow. |
+| 6 kW on a roof with a mumty | The app may take two tables where 6.16 took one: the option with the most units a year (the ninth paper, section 2). **Options** shows the others, each with its plan, its shade on 21 Dec, its columns and steel. |
+| Hold a table and slide it | That table gets a lock, the others stay automatic. Layout: "Manual · −... units a year*" and **Optimise** a moment later. Optimise moves it back; Undo restores. |
+| With a table locked, another size | The locked table stays, the rest is laid out round it. Only when its panels are more than the size takes: "Release Table 1?". |
+| A size too big for the roof | "10 of 14 panels placed", **Set 5.8 kW**, the sizes that do not fit struck out. No message that leaves. |
+| **Compare** | Every size on this roof, row after row; a size that does not fit says the space there is; Custom size. How long the eight rows take on his phone (open point 409). |
+| **Add table**, then Delete | One tap adds a table at its optimised position; the system size follows the tables. **Sizes that fit** beside it. |
+| A table's card | It opens with **Position**. A table with its own column height reads "Locked · own settings", with Unlock. |
+| Add or remove panels | A panel removed: the system size follows, the table is kept as built. |
+| Sun | The terms: View layers, Irradiance map, Shadow area, Shadow-free period, Panels shaded, Annual, Shading by obstruction, Monthly generation*, Scenario. |
+| A plan made with 6.16 with tables placed by hand | Every table carries a lock; nothing moved. |
 
-Released 22 Dec, 19:52 (IST) as `SuryaX-6.16.0-build-143.apk` with `SuryaX-design-page-6.16.0.zip` (141 at 17:47 and 142 at 18:54
-before it): 616 finger checks passed on the first try. Every emulator picture of build 140 was looked at one by one (branch
-`shots`, the new ones `48-sun-map` to `55-school-tables`), then every changed screen at full size; what was wrong on them is
-corrected in 142 and 143 (`versions-2.md`).
+## The tests of 6.16.0, 6.15.1 and 6.15.0
 
-**Told him: the units against 6.15.1**, the same plans laid out by each version: open roofs 0 to 3% less (standard house 4,466 and
-4,425; 6 kW 8,270 and 8,252; the school roof 33,240 and 33,078), between taller buildings more (Divesh Gupta's sample 4,172 and
-3,682, 12% less): a shadow on a few cells takes its whole string, and taller buildings take part of the sky's light.
-
-To hear from him: his own column spacing; whether the mark and the colours read at a glance; the sun's path in the video, on
-or off by default (359); ASK's word on two sets that share a frame (345).
-
-## 6.15.1: his test (build 139)
-
-| Where | What to look for |
-|---|---|
-| Home, New plan, a name, the chip S, **Quick start: by questions** | A low sheet with the 3D view clear above it, "Step 1 of 7". Parapet height 900: the parapet appears. Rooftop objects, Mumty and Tank: the mumty at a back corner, the tank on it. Each wall in turn: Road, Building G+2 (drawn adjoining that wall), Open plot. System size 5 kW: the tables laid out, and a line with the panels and kW placed ("... placed for the best solar access."). Done. Count the taps. |
-| The Share tab | **Before you share** first, gold: "N numbers not measured"; the same count on the tab's icon. |
-| Before you share, tap | **To measure**: what can shade the panels first ("can put 2 panels in shade on 21 December"), each line with how it was found and its tolerance. A tap opens the thing and its pad. |
-| Type the numbers of the list | Each leaves the list. When none is left: green, Ready to share; no Draft in the PDF or the message; Home tags it Measured. |
-| Share, Design PDF, page 1 | While numbers are open, the Draft box beside the title. |
-| Share, Message | Under the first line: "Draft: N numbers not measured (to be verified on site before installation)". |
-| Share, Checklist | Six steps: Roof, On the roof, Surroundings, Panels, Check, Share; done, to do or a fault; a tap goes to what a step needs. |
-| App settings, Device, Guide mode, On | Under the customer's name "Next: ..." in gold (a fault in red, Ready to share in green); six thin segments under the top bar; a tap on the name opens the Checklist. Off again: nothing of it on the working screen. |
-| Home | Each plan tagged Draft or Measured. |
-| Build, Add, Neighbouring building | Which wall of the house does it adjoin? Its floors, its gap: drawn along that wall. |
-| Build, Add, AC | Length, Width, Height, then the two gaps, one pad after another, each saying "Next: ...". |
-| A parapet typed as 2500 | "Outside the usual range for a parapet height: 300 mm to 1,500 mm." Keep 2,500 mm or Re-enter. |
-| The AC's card, Standard size, 1.5 ton | 780 × 290 × 545, no longer in To measure. |
-| A plan with nothing round the house | The pill "Surroundings not entered" in gold; in Solar a gold line under the numbers; No taller structures nearby clears both. |
-| Under a table (turn to eye height) | The backs of the cells with the light through the glass between them, the frame, three junction boxes with their leads and connectors, the label: a bifacial module, not a plain backsheet. Sun tab, 7 pm: no light through the gaps. |
-| App settings, Documents, Design page address | Type the address your host gave; Save; Open the address shows the setup check. |
-| The words | The trade's words everywhere (`files-words.md`, 6.15.1). Any that still read wrong: tell me. |
-| Releases | Beside the APK, `SuryaX-design-page-6.15.1.zip`: the web folder alone. |
-
-Released 18 Dec, 00:37 (IST) as `SuryaX-6.15.1-build-139.apk` with `SuryaX-design-page-6.15.1.zip`: every finger check
-passed on its first try (576), and the emulator took every picture, 58 (branch `shots`, the new ones `42-share` to
-`47-design-page`; on Android the panels' backs show the cells with the light between them, as in the session).
-
-## 6.15.0: his test (build 138)
-
-| Where | What to look for |
-|---|---|
-| Any plan, the 3D view | Our house in its colours; the neighbours, their mumties and tanks, a tower, a pole in one white with grey edge lines; no windows on them; their panels grey; trees green; a pale sky and a pale floor with no horizon line. Turning the view as smooth as before (if not: App settings, 3D quality, Fast). |
-| Under a table (turn to eye height) | Under each panel its three junction boxes; under a glass-backed panel the backs of the cells with the sky between them. |
-| Share, Design PDF | The 3D pictures softer: shadows with soft edges, darker where things meet the roof. How long the PDF takes now against 6.14.3 (open point 330). |
-| How to use, Worked examples | Nine new ones; each opens with What the app does here. Open each: Keep the roof usable (the worker under the raised table), A roof full of things, the crowded colony (Sun, Annual shade analysis), 25 kW on a school roof (Parts list). |
-| Home's menu, Sample site | The G+2 house of Sanjay Mittal with its roof full and the street round it; the guide Your first plan opens Divesh Gupta's. |
-| App settings, 3D quality, Fast | The steel as plain bars; Normal brings back the sections. |
-| A plan of 20 kW or more | No table put in the shade of another on 21 December. |
-
-Released 17 Dec, 22:27 (IST) as `SuryaX-6.15.0-build-138.apk`: every finger check passed on its first try, and the emulator
-took every picture, 52 (branch `shots`, the new ones `03b` to `03e`, `24-sixkw`, `25-colony`), its log without a fault.
+Not gone through by him yet. Their lists are in `next-2.md`.
 
 ## 12. Not built yet, in the order planned
 

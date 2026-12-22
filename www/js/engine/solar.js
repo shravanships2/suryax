@@ -580,6 +580,38 @@
     return { rows, kg: steelKg + plateKg * sum.plates, steel, plates: sum.plates, anchors: sum.anchors, bolts: sum.m10 + sum.m8, blocks: sum.blocks, concrete: sum.concrete, spare: sum.spare, civil: cv, tables: gs.map((g) => g.name + ', ' + K.setName(g.size)) };
   }
 
-  RP.solar = { partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf };
+  /* 6.17.0 (the eighth paper, rules A1 to A6): the layout is automatic and follows the person. A table the person
+     placed (moved, turned, a typed distance) or set (its column height, the panels it carries) is locked: t.locked
+     'pos' or 'set'. Every layout keeps a locked table and lays the rest out round it. solar.mode stays in the plan as
+     a copy for saved plans and Arka: 'hand' while a table of ours is locked. */
+  const syncMode = (plan) => { plan.solar.mode = (plan.tables || []).some((t) => t.ours !== false && t.locked) ? 'hand' : 'auto'; return plan.solar.mode; };
+  const lock = (plan, t, how) => {
+    if (t && t.ours !== false) t.locked = how === 'set' && t.locked === 'pos' ? 'pos' : how || 'pos';
+    syncMode(plan);
+  };
+  const unlock = (plan, ids) => { for (const t of plan.tables || []) if (t.ours !== false && (!ids || ids.includes(t.id))) delete t.locked; syncMode(plan); };
+  /* the panels a table of ours carries, without building it */
+  const carried = (plan, t) => {
+    const kit = plan.solar.kit || K.KIT;
+    const n = t.size ? K.slots(kit, t.size, plan.solar.W) : Math.max(1, t.rows | 0) * Math.max(1, t.cols | 0);
+    return n - new Set((t.skip || []).filter((i) => i >= 0 && i < n)).size;
+  };
+  const panelsOn = (plan) => (plan.tables || []).filter((t) => t.ours !== false).reduce((a, t) => a + carried(plan, t), 0);
+  /* what the person does to the tables sets the size: a table added, copied, deleted, its size changed, a panel added
+     or removed. The size becomes the panels on the roof, and the sets those of the tables, so that the next layout
+     makes the same tables. A site-cut system has no sets: its tables are locked as they stand. */
+  function sizeFromTables(plan) {
+    const ours = (plan.tables || []).filter((t) => t.ours !== false), n = panelsOn(plan), so = plan.solar;
+    if (!ours.length) { delete so.sets; syncMode(plan); return n; }
+    const kw = so.target && so.target.kw ? panelsWanted(plan) : 0;
+    // a size in kW stays as it is while the tables carry its panels: 6 kW of 580 W is 11 panels
+    if (!(so.target && so.target.kw && kw === n)) so.target = { panels: n };
+    if (so.structure.kind === 'prefab' && ours.every((t) => t.size)) so.sets = ours.map((t) => t.size);
+    else { delete so.sets; for (const t of ours) if (!t.locked) t.locked = 'pos'; }
+    syncMode(plan);
+    return n;
+  }
+
+  RP.solar = { partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.solar;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

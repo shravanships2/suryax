@@ -7,6 +7,12 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
 
 ### Solar
 
+**Changed in 6.17.0** (`app-redesign.md`, "Solar (6.17.0)"): the layout is automatic and has no commands; a table moved by
+hand is locked; the Solar tab is one screen (a strip of four figures, System size as one control, the Layout cell, the
+tables as a table, four design parameters); Layout options in place of Sets, Size comparison in place of the chip
+Other, Sizes that fit in place of Fit check; Optimise in place of Best position. What follows describes the tab and the
+manual layout as they were to 6.16.0: read `app-redesign.md` first.
+
 **Changed in 6.16.0** (`app-guide.md`, "Solar (6.16.0)"): Best position, Auto layout and Fit check in one row under the
 tables; a new table goes to the best place, not the middle of the biggest free pocket; the card's Structure set is Table
 size, 4 to 20 panels (Join two sets is gone); Move to free space is Move to the best position; rear for back, R1 for B1; the
@@ -271,6 +277,9 @@ Sun map button on the view. Where a line below says otherwise, that part holds.
   bar as big as its section (the choice rebuilds the view).
 
 ### Sun
+
+**6.17.0 changed its terms** (`files-words.md`, "6.17.0"): View layers, Irradiance map, Shadow area, Shadow-free period,
+Panels shaded, Annual, Shading by obstruction, Monthly generation*, Scenario: neighbouring building one floor higher.
 
 **The tab was made new in 6.16.0** (`app-guide.md`, "The Sun tab (6.16.0)"): the day's facts, the sun's path, this day, the
 year with its range, What if, any date. Below: what it grew from; Play and the annual shade analysis are as described.

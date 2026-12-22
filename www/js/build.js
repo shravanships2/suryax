@@ -247,7 +247,7 @@
     const setEdge = (v) => setBlock(st.res.W.house.id, (x) => { if (!v) { x.par = null; } else { x.par = Object.assign({ t: A.S.parapetT }, x.par || {}, { h: v }); delete x.par.hs; } x.m = Object.assign({}, x.m, { par: 1 }); });
     const kinds = ['mumty', 'tank', 'duct', 'ac', 'heater'];
     // tables on automatic that an answer put out of place are placed again at once (Add keeps them, red, for the person)
-    const refit = () => { if (st.plan.solar.mode === 'auto' && st.res && st.res.ours.some((g) => !g.fit.ok)) A.placePanels({ quiet: true, noUndo: true }); };
+    const refit = () => { if (st.res && st.res.ours.some((g) => !g.fit.ok && !g.t.locked)) A.placePanels({ quiet: true, noUndo: true }); };
     const sheetApi = sheet({ title: 'Quick start', low: true, modal: true, sub: () => 'Step ' + (ans.step + 1) + ' of ' + (last + 1) + '. Each answer shows in the 3D view at once and can be changed later on its card.', content: (api) => {
       const go = (n) => { ans.step = Math.max(0, Math.min(last, n)); ans.floorsAt = null; api.refresh(); };
       const nav = (next, nextLabel) => h('div', { class: 'acts pad qs-nav', style: { marginTop: '10px' } },
@@ -1440,7 +1440,7 @@
     ] });
   };
   // 6.15.1: how the facing was taken (site.facesHow): 'chip', 'compass', 'typed', 'picture', 'sun' (6.16.0); a chip stays to measure
-  function setFaces(b, how) { A.change((p) => { p.site.faces = Math.round(G.norm360(b) * 10) / 10; p.site.facesHow = how || 'typed'; }, { placeAgain: A.state.plan.solar.mode === 'auto' }); }
+  function setFaces(b, how) { A.change((p) => { p.site.faces = Math.round(G.norm360(b) * 10) / 10; p.site.facesHow = how || 'typed'; }, { placeAgain: true }); }
   B.setFaces = setFaces;
   /* 6.3.2: the floor height of this plan, ours and the neighbours (before 6.3.2 this changed App
      settings, and so every plan on the phone); a new plan takes it from App settings, Buildings */
