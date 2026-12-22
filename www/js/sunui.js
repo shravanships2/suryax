@@ -96,7 +96,7 @@
       const mx = Math.max(...months), mn = Math.min(...months);
       t.appendChild(lbl('Month by month*', 'Generation', () => RP.solarui.generation(), { gen: 'sheet' }));
       t.appendChild(h('div', { class: 'gen mini' }, h('div', { class: 'bars' }, months.map((v, i) => h('div', { class: 'bar' + (v < mx * 0.7 ? ' lo' : ''), data: { m: i } }, h('b', { text: String(Math.round(v)) }), h('i', { style: { height: Math.max(3, Math.round((v / mx) * 62)) + 'px' } })))), h('div', { class: 'mon' }, MON.map((m) => h('span', { text: m[0] })))));
-      t.appendChild(h('p', { class: 'hint', text: 'Lowest ' + MON[months.indexOf(mn)] + ' ' + Math.round(mn) + ', best ' + MON[months.indexOf(mx)] + ' ' + Math.round(mx) + ' units.' }));
+      t.appendChild(h('p', { class: 'hint', text: 'Lowest ' + MON[months.indexOf(mn)] + ' ' + U.num(Math.round(mn)) + ', best ' + MON[months.indexOf(mx)] + ' ' + U.num(Math.round(mx)) + ' units.' }));
     }
     t.appendChild(h('p', { class: 'hint', text: RP.doc.estimate(A.S) }));
     N.slider();

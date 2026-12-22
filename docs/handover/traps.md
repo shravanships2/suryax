@@ -450,3 +450,6 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   it in the count of pictures. Write `t%3A1`; a test reads every line now. Look at the pictures, do not count them.
 - **A list of tables written by hand on a screen goes stale** (the Panel sheet said 6, 8, 10 panels a table after the 4-panel
   table was offered): ask `K.setSizes`, `K.carried` or `SO.sizesOf`.
+- **Small pictures side by side hide what is wrong on a screen** (an arrow over a number, a line cut short): look at the new screens
+  one by one at full size, the large systems too, with the whole tray and every sheet in one tall picture (a page 412 x 1,900
+  with `.tray{height:1400px!important}`), and at 393 and 360 wide.

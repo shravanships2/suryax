@@ -100,7 +100,7 @@ not offered while it is empty, with the reason). The design sent: the plan witho
 phone-size Chrome and draws the same picture as the app. **Done when.** He makes a link on his phone, opens it on
 another phone, and sees it counted as opened.
 
-## 5. 6.16.0 The Sun tab and accuracy, the best position (built, build 142)
+## 5. 6.16.0 The Sun tab and accuracy, the best position (built, build 143)
 
 Built on his word of 22 Dec, 14:39, with Best position, the Sun map, the tables of 4 to 20 panels and Column spacing he asked
 for then: `versions-2.md`, row 6.16.0; `docs/handover/app-guide.md`; `docs/handover/engine-3.md`. Where it differs from the

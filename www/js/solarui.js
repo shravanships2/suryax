@@ -14,15 +14,14 @@
   const cell = (label, value, onclick, cls) => h('button', { class: 'cd' + (cls ? ' ' + cls : ''), onclick }, h('small', { text: label }), typeof value === 'string' ? h('b', { text: value }) : value);
   const kitOf = (p) => p.solar.kit || K.KIT;
   const isJoined = (key) => String(key).includes('+');
-  /* 6.14: tables named by their panels. Sets counted by name: "2 × 6-panel", "8-panel + 6-panel" */
-  const partsText = (p, keys) => { const kit = kitOf(p), n = {}; for (const k of keys) n[k] = (n[k] || 0) + 1; return Object.keys(n).sort((a, b) => K.slots(kit, b, p.solar.W) - K.slots(kit, a, p.solar.W)).map((k) => (n[k] > 1 ? n[k] + ' × ' : '') + K.setName(k, { short: true })).join(' + '); };
   /* a table by its sets: "6-panel table (2 × 3)", or "12-panel table (two 6-panel sets joined)" */
   const sizeName = (p, key) => K.setName(key);
   const tableName = (p, key) => K.setName(key);
   const setName = (p) => { const x = kitOf(p).sets[p.solar.structure.set]; return x ? x.label : 'Hot dip'; };
   const panelName = (s) => { const x = K.panelById(A.S.panels, s.panel); return (x ? x.make + ' ' : '') + s.watt + ' W'; };
-  /* the tables of a system: "10-panel", "12-panel (two 6-panel sets joined)", "8-panel + 6-panel" (separate tables) */
-  const setsText = (p, tables) => { const j = tables.filter(isJoined), s = tables.filter((k) => !isJoined(k)); return j.map((k) => K.setName(k).replace(' table', '')).concat(s.length ? [partsText(p, s)] : []).join(' + '); };
+  /* the tables of a system in short words, for a cell and a list: "12-panel" (one table, joined or not), "20 + 16 + 8
+     panels" (three tables) */
+  const setsShort = (tables) => { const n = tables.map(K.panelsOfKey).sort((a, b) => b - a); return n.length === 1 ? n[0] + '-panel' : n.length > 4 ? n.length + ' tables' : n.join(' + ') + ' panels'; };
   const structName = (st) => { const k = SO.STRUCTURES.find((x) => x.kind === st.kind && Math.abs(x.front - st.front) < 30 && Math.abs(x.back - st.back) < 30); return k ? k.label : (st.kind === 'low' ? 'Low ' : 'Raised ') + U.ft(st.front) + ' × ' + U.ft(st.back); };
 
   P.tray = function (t) {
@@ -65,9 +64,9 @@
     t.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } },
       cell('Panel', h('span', { class: 'ln' }, h('b', { text: panelName(s) }), h('small', { class: 'num', text: U.mm(s.L) + ' × ' + U.mm(s.W) })), panelSheet),
       S.kind === 'prefab' ? cell('Structure', 'Prefab kit', structureSheet) : cell('Structure', structName(S) + ', ' + S.rows + (S.rows === 1 ? ' row' : ' rows'), structureSheet),
-      S.kind === 'prefab' ? cell('Sets', (() => { const k = p.tables.filter((x) => x.ours !== false && x.size).map((x) => x.size); return k.length ? setsText(p, k) : 'Automatic'; })(), setsSheet) : null,
+      S.kind === 'prefab' ? cell('Sets', (() => { const k = p.tables.filter((x) => x.ours !== false && x.size).map((x) => x.size); return k.length ? setsShort(k) : 'Automatic'; })(), setsSheet) : null,
       cell('Facing', s.facing === 'south' ? 'True south' : 'Parallel to walls', () => setSolar((x) => { x.facing = x.facing === 'south' ? 'walls' : 'south'; }, true)),
-      S.kind === 'prefab' ? cell('Material', setName(p), structureSheet) : cell('Steel', S.steel === 'hdg' ? 'Hot dip' : 'GI', () => setSolar((x) => { x.structure.steel = x.structure.steel === 'hdg' ? 'gi' : 'hdg'; })),
+      S.kind === 'prefab' ? cell('Structure type', setName(p), structureSheet) : cell('Steel', S.steel === 'hdg' ? 'Hot dip' : 'GI', () => setSolar((x) => { x.structure.steel = x.structure.steel === 'hdg' ? 'gi' : 'hdg'; })),
       cell('Wall gap', A.len(s.wallGap != null ? s.wallGap : A.S.wallGap), wallGap)));
     // 6.3.2: the existing panels on the site, each by its number and the building it stands on
     const theirs = res.tables.filter((g) => !g.ours);
@@ -322,15 +321,21 @@
      tables. A set is named as the dealer names it; its places depend on the width of the panel. */
   function setsSheet() {
     const p = A.state.plan, s = p.solar, kit = kitOf(p), want = SO.panelsWanted(p);
-    const sizes = SO.sizesOf(p), cur = Array.isArray(s.sets) && s.sets.length ? setsText(p, s.sets) : null;
+    const sizes = SO.sizesOf(p), keyOf = (a) => a.slice().sort().join('|'), cur = Array.isArray(s.sets) && s.sets.length ? keyOf(s.sets) : null;
     const mixes = want === Infinity ? [] : K.options(kit, s.structure.set, s.W, want, s.target && s.target.kw, 6).slice(0, 12);
     // what the app has placed, when the layout is its own (6.16.0: not always the first of the list)
     const here = !cur && s.mode !== 'hand' ? A.state.res.ours.filter((g) => g.size).map((g) => g.size) : [];
-    const how = (m) => (m.joined ? 'One table, purlins joined' : m.tables.length > 1 ? m.tables.length + ' separate tables' : 'One table');
-    sheet({ title: 'Sets', sub: want === Infinity ? 'Set a system size in kW or panels to choose the sets.' : want + ' panels of ' + s.watt + ' W. Sets: ' + sizes.map((k) => K.slots(kit, k, s.W) === K.panelsOfKey(k) ? K.setName(k, { short: true }) + ' (' + k.replace('x', ' × ') + ')' : K.setName(k, { short: true }) + ', ' + K.slots(kit, k, s.W) + ' places').join(', ') + '.', content: (api) => [
+    // how a way is made: "One table, two 6-panel sets joined"; "3 separate tables, joined from sets of 10 + 10 and 8 + 8"
+    const how = (m) => {
+      const j = m.tables.filter(isJoined);
+      if (m.tables.length === 1) return j.length ? 'One table, ' + K.setsWords(j[0]) + ' joined' : 'One table';
+      const w = [...new Set(j.map((k) => K.partsOf(k).map(K.panelsOfKey).join(' + ')))];
+      return m.tables.length + ' separate tables' + (w.length ? ', joined from sets of ' + (w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1] : w[0]) : '');
+    };
+    sheet({ title: 'Sets', sub: want === Infinity ? 'Set a system size in kW or panels to choose the sets.' : want + ' panels of ' + s.watt + ' W. Sets: ' + sizes.map((k) => K.slots(kit, k, s.W) === K.panelsOfKey(k) ? K.setName(k, { short: true }) + '\u00a0(' + k.replace('x', '\u00a0×\u00a0') + ')' : K.setName(k, { short: true }) + ', ' + K.slots(kit, k, s.W) + ' places').join(', ') + '.', content: (api) => [
       h('div', { class: 'g' },
-        h('button', { class: 'kv' + (cur ? '' : ' ok'), onclick: () => { api.close(); setSolar((x) => { delete x.sets; }, true, { keep: 'none' }); } }, h('span', { class: 'k' }, 'Automatic' + (cur ? '' : ' ✓'), h('small', { text: 'The fewest empty places, joined or as separate tables, whichever generates more on this roof' })), h('span', { class: 'vv', text: here.length ? setsText(p, here) : mixes.length ? setsText(p, mixes[0].tables) : '' })),
-        mixes.map((m) => { const name = setsText(p, m.tables); return h('button', { class: 'kv' + (cur === name ? ' ok' : ''), onclick: () => { api.close(); setSolar((x) => { x.sets = m.tables.slice(); }, true, { keep: 'none' }); } }, h('span', { class: 'k' }, name + (cur === name ? ' ✓' : ''), h('small', { text: how(m) })), h('span', { class: 'vv', text: m.slots + ' places' + (m.spare ? ', ' + m.spare + ' empty' : '') })); })),
+        h('button', { class: 'kv' + (cur ? '' : ' ok'), onclick: () => { api.close(); setSolar((x) => { delete x.sets; }, true, { keep: 'none' }); } }, h('span', { class: 'k' }, 'Automatic' + (cur ? '' : ' ✓'), h('small', { text: 'The fewest empty places, joined or as separate tables, whichever generates more on this roof' })), h('span', { class: 'vv', text: here.length ? setsShort(here) : mixes.length ? setsShort(mixes[0].tables) : '' })),
+        mixes.map((m) => { const on = cur === keyOf(m.tables); return h('button', { class: 'kv' + (on ? ' ok' : ''), onclick: () => { api.close(); setSolar((x) => { x.sets = m.tables.slice(); }, true, { keep: 'none' }); } }, h('span', { class: 'k' }, setsShort(m.tables) + (on ? ' ✓' : ''), h('small', { text: how(m) })), h('span', { class: 'vv', text: m.slots + ' places' + (m.spare ? ', ' + m.spare + ' empty' : '') })); })),
       h('p', { class: 'hint', text: 'Joined: the purlins of the sets are lapped ' + U.mm(kit.lap) + ' mm and bolted, so the sets stand as one table. If the chosen sets do not fit on the roof, the app uses another combination and says so.' }),
     ] });
   }

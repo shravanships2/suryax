@@ -281,6 +281,8 @@ of App settings again (6.14.2's Not was about a part of that name); the group na
 | Structure set (on a table's card), Join two sets | **Table size**: 4-panel to 20-panel; **Sets joined by their purlins**; "One set", "Two 8-panel sets" |
 | Move to free space; In free space | **Move to the best position**; **In the best free place** |
 | Auto layout, Fit check | with **Best position** before them; in Fit check **Empty roof**, **Beside the table placed** |
+| Sets: "12-panel (two 6-panel sets joined) + 8-panel"; "2 × 6-panel" | "12 + 8 panels"; "6 + 6 panels", and under it "2 separate tables, joined from sets of 6 + 6" |
+| Material (a cell of Solar) | **Structure type** |
 
 New words: **Best position**, "Table 1 is in the best position", "Generation from ... to ... units a year*"; **Sun map**, "Solar
 access at panel height", "Tap Best position to move the table"; **Sun path**; **Calculation**, **Tilt and facing**; **Date**,

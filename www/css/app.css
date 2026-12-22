@@ -402,7 +402,10 @@ ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px
 .gen .mon span{font-size:11px;text-align:center;color:var(--ink2);font-weight:500}
 /* the units tile opens the Generation sheet: a small arrow in its corner says so */
 .tray .w.tap{position:relative;cursor:pointer;width:100%}
-.tray .w.tap:after{content:'›';position:absolute;top:7px;right:11px;color:var(--tint);font-weight:700;font-size:19px;line-height:20px}
+/* beside the label, not the number: 33,080 units of a large system reach the edge of the cell */
+.tray .w.tap:after{content:'›';position:absolute;bottom:10px;right:5px;color:var(--tint);font-weight:700;font-size:15px;line-height:14px}
+@media (max-width:400px){.tray .w.tap:after{content:none}.tray .w{padding-left:9px;padding-right:5px}.tray .w span{letter-spacing:-.1px}}
+@media (max-width:375px){.tray .w span{font-size:11px;letter-spacing:-.15px}.gen .bar b{letter-spacing:-.4px}}
 
 /* 6.5: the system and its tables. The tables under the numbers, three to a line, Add table last; the
    card's structure set with the link to join two sets; a table that does not fit, what solves it. */

@@ -163,7 +163,7 @@
     const art = h('div', { class: 'sx-art', data: { art: 'columns' } }, h('div', { html: draw({ edit: true }) }));
     art.addEventListener('click', (e) => { const q = e.target.closest && e.target.closest('[data-edit]'); if (q && edit[q.dataset.edit]) edit[q.dataset.edit](); });
     out.push(art);
-    out.push(hint(columnsOf(z) + ' columns in ' + (z.J.length + 1) + ' frames. Tap a number to change it.'));
+    out.push(h('p', { class: 'hint', style: { marginBottom: '8px' }, text: columnsOf(z) + ' columns in ' + (z.J.length + 1) + ' frames. Tap a number to change it.' }));
     // what a new bay asks of the purlins and the rear bracing, with the length that keeps the set as it was
     const d0 = TY.DEFAULTS.find((x) => x.id === t.id), r = d0 && d0.sets[key], past = pastOf(t, z), nz = (text, bad, label, fn, k) => h('div', { class: 'nt ' + (bad ? 'red' : 'gold'), data: { note: k } }, h('span', { text }), label ? h('button', { class: 'bt sm tn', data: { fix: k }, text: label, onclick: () => { for (const x of group()) fn(x.sets[key]); save(); api.refresh(); } }) : null);
     if (r) {

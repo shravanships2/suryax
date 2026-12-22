@@ -29,7 +29,7 @@ Sun map button on the view. Where a line below says otherwise, that part holds.
   nothing) or a site-cut structure (raised, low). The adjustment is the plan's own
   (`solar.structure.extra`): a new plan takes it from App settings, a plan made before 6.4 has none (0).
   6.6.2: under Material the sheet names the sets that steel is sold in ("Sets: 3 kW, 4 kW, 5 kW.").
-  6.13.0, **Structure type** in place of Material: the Ready types of App settings, Structures (name, column code,
+  6.13.0, **Structure type** in place of Material (6.16.0: on the cell of the tray too): the Ready types of App settings, Structures (name, column code,
   sets), the plan's own ticked; a tap gives the plan a copy of that type (`TY.toKit`, `structure.set` its coating; a
   hand layout is asked about first). A plan whose type is not in App settings (or a Draft there) shows its own copy
   first. When the type in App settings differs from the plan's copy (`TY.ofPlan(...).changed`), a gold note says so

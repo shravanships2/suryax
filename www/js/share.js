@@ -317,10 +317,10 @@
       // app checks it is a web address and opens it to see the setup check. Each design's link is made on it (6.15.2).
       designpage: () => {
         let val = S.designPage || '';
-        const note = h('p', { class: 'hint', data: { note: 'designpage' }, text: 'The address your host gives after the deploy, for example suryax-design.netlify.app, or your own domain once it points there.' });
+        const note = h('p', { class: 'hint', data: { note: 'designpage' }, text: 'The address your host gives after the deploy, for example suryax-design.pages.dev, or your own domain once it points there.' });
         const save = () => {
           const host = H.designHost(val);
-          if (host === null) { note.className = 'hint red'; note.textContent = 'Not a web address. Type it as suryax-design.netlify.app or design.stgreenenergy.in.'; return; }
+          if (host === null) { note.className = 'hint red'; note.textContent = 'Not a web address. Type it as suryax-design.pages.dev or design.stgreenenergy.in.'; return; }
           S.designPage = host; A.saveSettings(); reopen();
         };
         return [
@@ -353,7 +353,7 @@
     api = sheet({ title: part[1], sub: part[2], tall: true, content: parts[key] });
   }
   H.settingsPart = settingsPart;
-  /* 6.15.1: the host of an address as typed ("https://Design.stgreenenergy.in/", "suryax-design.netlify.app"):
+  /* 6.15.1: the host of an address as typed ("https://Design.stgreenenergy.in/", "suryax-design.pages.dev"):
      "design.stgreenenergy.in"; '' to clear it; null when it is not a web address */
   H.designHost = function (v) {
     let t = String(v || '').trim().toLowerCase();

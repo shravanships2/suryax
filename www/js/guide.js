@@ -152,7 +152,7 @@
         '**Add** the two stair rooms at the back with their tanks, the two ducts and the AC units of the office on the east wall.',
         '**Solar**, **25 kW**: 44 panels of 580 W. The app tries the tables that add up to it, 4 to 20 panels each, and places each where it generates the most without shading the ones already placed.',
         'Tap a table for its card: its set, its columns, its civil blocks from two walls.',
-        'Tap **Parts list**: every part of every table, with its weight, the bolts and the concrete; **Share PDF** sends it to the supplier.',
+        'Tap **Parts list**: every part of every table, with its weight, the bolts and the concrete; **Share** sends it to the supplier, as a message or a page.',
         'Tap **Maximum**: the app fills the roof with as many tables as fit, and the count says how many panels that is.',
       ],
     },

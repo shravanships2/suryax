@@ -298,15 +298,15 @@ async function kit(T) {
   const auto = tb.map((t) => t.size).join('+'), unitsAuto = await p.evaluate(() => RP.app.state.res.units);
   await cell('Sets').click(); await wait(400);
   const autoRow = await p.locator('.sheet .kv').first().innerText();
-  ok('Sets says what Automatic placed', auto === '2x3+2x3' && tb.length === 2 ? /2 × 6-panel/.test(autoRow) : /12-panel/.test(autoRow), autoRow);
-  await p.locator('.sheet .kv', { hasText: /^12-panel \(two 6-panel sets joined\)/ }).click(); await T.idle(); await wait(600);
+  ok('Sets says what Automatic placed', auto === '2x3+2x3' && tb.length === 2 ? /6 \+ 6 panels/.test(autoRow) : /12-panel/.test(autoRow), autoRow);
+  await p.locator('.sheet .kv', { hasText: /^12-panelOne table, two 6-panel sets joined/ }).click(); await T.idle(); await wait(600);
   tb = (await T.tables()).filter((t) => t.ours);
   ok('picked there: one 12-panel table, two 6-panel sets joined, 11 panels', tb.length === 1 && tb[0].size === '2x3+2x3' && tb[0].count === 11 && tb[0].ok && (await p.evaluate(() => RP.app.state.res.units)) <= unitsAuto, tb.map((t) => [t.size, t.count, t.ok, t.why]));
   await p.evaluate(() => RP.app.select({ kind: 'table', id: RP.app.state.res.ours[0].id })); await wait(400);
   ok('the card of a joined table names it by its panels and its sets (6.14)', /12-panel table \(two 6-panel sets joined\)/.test(await p.locator('.selhead').innerText()) && /Two 6-panel sets/.test(await p.locator('#tray [data-ways]').innerText()), await p.locator('.selhead').innerText());
   await p.evaluate(() => RP.app.select(null)); await wait(300);
   await cell('Sets').click(); await wait(400);
-  await p.locator('.sheet .kv', { hasText: '8-panel + 6-panel' }).click(); await T.idle(); await wait(600);
+  await p.locator('.sheet .kv', { hasText: /^8 \+ 6 panels2 separate tables/ }).click(); await T.idle(); await wait(600);
   tb = (await T.tables()).filter((t) => t.ours);
   ok('picked as an 8-panel and a 6-panel table: 8 and 3 panels', tb.map((t) => t.size + ':' + t.count).sort().join() === '2x3:3,2x4:8' && tb.every((t) => t.ok), tb.map((t) => [t.size, t.count, t.ok, t.why]));
   await p.locator('.tray .chip', { hasText: /^3 kW$/ }).click(); await T.idle(); await wait(500);
@@ -3085,6 +3085,9 @@ async function build6160(T) {
   ok('two tables on two roofs: Best position moves both, no panel shaded on 21 December, more units', g0.dec === 3 && a.dec === 0 && a.units - g0.units > 200 && a.t.every((t) => t.ok) && /Table 1 moved to the roof of the part floor\. Table 2 moved to the roof of the house\. Generation from [\d,]+ to [\d,]+ units/.test(a.note), a);
   await T.open('demo=1&example=most&tab=solar'); await calm();
   a = await now();
+  const cut = () => p.evaluate(() => [...document.querySelectorAll('#tray .cd b, #tray .w b, #tray .w span, #tray .tile small')].filter((x) => x.offsetParent && x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map((x) => x.textContent));
+  s = await cut();
+  ok('no cell of the Solar tab is cut short, with three long tables: Sets says 20 + 16 + 8 panels', !s.length && /Sets\s*20 \+ 16 \+ 8 panels/.test(await p.locator('#tray').innerText()), s);
   ok('25 kW on a big roof: a 20, a 16 and an 8-panel table, none in shade', a.t.map((t) => t.size + ':' + t.count).join() === '2x5+2x5:20,2x4+2x4:16,2x4:8' && a.dec === 0, a.t);
   await p.evaluate(() => RP.solarui.partsList()); await wait(600);
   s = await p.evaluate(() => ({ sum: document.querySelector('.sheet.in [data-sum="plan"]').textContent, spare: (document.querySelector('.sheet.in [data-spare]') || {}).textContent }));

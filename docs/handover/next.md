@@ -3,7 +3,7 @@
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
-## 6.16.0: his test (build 142)
+## 6.16.0: his test (build 143)
 
 **Next: 6.15.2** (the design link) when his Cloudflare setup answers and pull request 1 has his yes, or **6.16.1** (the
 design PDF and the approval), on his word.
@@ -29,9 +29,13 @@ design PDF and the approval), on his word.
 | How to use, Guides, **Best position for the panels** | The seventh guide with its picture. |
 | How to use, 25 kW on a school roof | Three long tables: 20, 16 and 8 panels. |
 
-Released 22 Dec, 17:47 (IST) as `SuryaX-6.16.0-build-141.apk` with `SuryaX-design-page-6.16.0.zip`: 614 finger checks
-passed; the emulator's pictures of build 140, the same app but for one note of the PDF, are all there, the new ones
-`48-sun-map` to `55-school-tables` (branch `shots`).
+Released 22 Dec, 18:54 (IST) as `SuryaX-6.16.0-build-142.apk` with `SuryaX-design-page-6.16.0.zip` (build 141, 17:47, before it):
+615 finger checks passed on the first try. Every emulator picture of build 140 was looked at one by one (branch `shots`, the new
+ones `48-sun-map` to `55-school-tables`); what was wrong on them is corrected in 142.
+
+**Told him: the units against 6.15.1**, the same plans laid out by each version: open roofs 0 to 3% less (standard house 4,466 and
+4,425; 6 kW 8,270 and 8,252; the school roof 33,240 and 33,078), between taller buildings more (Divesh Gupta's sample 4,172 and
+3,682, 12% less): a shadow on a few cells takes its whole string, and taller buildings take part of the sky's light.
 
 To hear from him: his own column spacing; whether the mark and the colours read at a glance; the sun's path in the video, on
 or off by default (359); ASK's word on two sets that share a frame (345).

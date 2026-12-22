@@ -152,7 +152,12 @@ when the button is toggles and put that button smarlty in the ui where it belong
 - **Fit check** (`P.fitsHere(az, beside)`): every table of 4 to 20 panels with its margin or the reason it does not fit.
   **Empty roof** or **Beside the table placed**: on the empty roof (the default while the layout is the app's own) a tap puts
   the table in place of ours on that roof, else it adds one.
-- **Sets**: Automatic says what stands on the roof now, joined or as separate tables, whichever generates more.
+- **Sets**: Automatic says what stands on the roof now, joined or as separate tables, whichever generates more. In short words
+  (`setsShort`): "12-panel", "20 + 16 + 8 panels", and under a way how it is made: "One table, two 6-panel sets joined", "3
+  separate tables, joined from sets of 10 + 10 and 8 + 8". The cell of the tray says the same and is never cut.
+- **The cells of the tray**: the arrow of the units stands by its label, not its number (a system of 8 kW makes five digits); on
+  a phone narrower than 400 px it is left out and the four labels keep one line. **Structure type** names the type (it was
+  Material). **Panel**: each size says how many panels the tables carry (`K.carried`).
 - **Generation**: under the months the **Calculation**, a line each: "3.48 kW x 1,310 units", Tilt and facing, Shading loss,
   Generation*.
 - **Parts list**: with sets joined over one frame, "If the supplier sends complete sets, 1 frame is left over."

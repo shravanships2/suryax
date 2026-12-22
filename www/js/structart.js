@@ -155,7 +155,8 @@
     });
     c.bays.forEach((b, i) => {
       const mx = (X(us[i]) + X(us[i + 1])) / 2, my = (yF + yB) / 2, wide = (X(us[i + 1]) - X(us[i])) > 74;
-      if (wide) s += small(mx, my - 18, 'Diagonal');
+      // its line passes behind the word: a white edge round the letters keeps it readable
+      if (wide) s += small(mx, my - 18, 'Diagonal').replace('<text ', '<text stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke" ');
       s += box(mx, my, n0(b.diag), 'd' + i, act('d' + i), b.agrees === false ? false : null);
       if (b.meas) s += small(mx, my + 25, 'measured ' + n0(b.meas));
     });

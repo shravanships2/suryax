@@ -116,7 +116,7 @@ h2{font-size:20px;line-height:25px;font-weight:700;letter-spacing:-0.022em}
 .ck.warn{background:var(--custbg);border-color:#E5A11A;color:var(--cust)}
 
 /* notes */
-.nt{margin:12px 16px 0;border-radius:14px;padding:12px 14px;font-size:13px;line-height:19px;display:flex;gap:10px;align-items:flex-start;background:var(--card);color:var(--ink2)}
+.nt{text-align:left;margin:12px 16px 0;border-radius:14px;padding:12px 14px;font-size:13px;line-height:19px;display:flex;gap:10px;align-items:flex-start;background:var(--card);color:var(--ink2)}
 .nt.gold{background:var(--goldsoft);color:#5C3B00}.nt.mint{background:var(--mint);color:#1E4D22}.nt.blue{background:var(--outbg);color:#123F78}.nt.red{background:var(--latebg);color:#8E1F18}
 .nt b{font-weight:600;color:inherit}
 
