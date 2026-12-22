@@ -29,6 +29,10 @@ design PDF and the approval), on his word.
 | How to use, Guides, **Best position for the panels** | The seventh guide with its picture. |
 | How to use, 25 kW on a school roof | Three long tables: 20, 16 and 8 panels. |
 
+Released 22 Dec, 17:47 (IST) as `SuryaX-6.16.0-build-141.apk` with `SuryaX-design-page-6.16.0.zip`: 614 finger checks
+passed; the emulator's pictures of build 140, the same app but for one note of the PDF, are all there, the new ones
+`48-sun-map` to `55-school-tables` (branch `shots`).
+
 To hear from him: his own column spacing; whether the mark and the colours read at a glance; the sun's path in the video, on
 or off by default (359); ASK's word on two sets that share a frame (345).
 
