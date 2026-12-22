@@ -3093,6 +3093,10 @@ async function build6160(T) {
   await p.evaluate(() => { const g = RP.app.state.res.ours.find((x) => x.size === '2x4'); RP.app.select({ kind: 'table', id: g.id }); }); await wait(600);
   s = await p.evaluate(() => [...document.querySelectorAll('#tray [data-size]')].map((b) => b.dataset.size + (b.classList.contains('on') ? '*' : '')));
   ok('Table size on the card: 4, 6, 8 and 10 panels, and sets joined to 12, 14, 16, 18 and 20', s.join() === '2x2,2x3,2x4*,2x5,2x3+2x3,2x4+2x3,2x4+2x4,2x5+2x4,2x5+2x5', s);
+  await T.open('demo=1&tab=solar&sheet=panel'); await calm();
+  s = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .lbl')].map((x) => x.textContent));
+  ok('Panel: how many panels the tables carry, by the width of the panel', s.includes('2,382 × 1,134 mm · 4, 6, 8, 10 panels a table') && s.includes('2,384 × 1,303 mm · 2, 4, 6, 8 panels a table'), s);
+  await shut();
 
   // ---- the same tables in ZAM
   await T.open('demo=1&example=sixkw&tab=solar'); await calm();

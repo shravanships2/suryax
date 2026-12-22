@@ -11,7 +11,7 @@ build with proper handover document that next claude can continue smoothly").
 
 ## Now
 
-Version **6.16.0** (22 Dec 2026), build 141. Repository `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54,
+Version **6.16.0** (22 Dec 2026), build 142. Repository `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54,
 he made the repository **public for a few hours** so that GitHub runs the builds free while his billing is blocked; on
 17 Dec: "we'll make it public for sometime and then private" (`next.md`).
 
@@ -27,8 +27,9 @@ he made the repository **public for a few hours** so that GitHub runs the builds
   tilt, facing and shade; no weather data. **The shade by the half cells and their wiring**, with the sky's light. **The Sun
   tab** made new (the sun's path, any date, this day, the year with its range, What if a neighbour builds a floor). **House
   facing by the sun, from a shadow.** The sun's path in the video (a switch). The PDF lists every civil block. Rear, not
-  back; R1, not B1. Open points 345 to 366 (`open-4.md`). Released 22 Dec, 17:47 (IST); build 140 was not released (a note on
-  one PDF page ran a line long on the build machine: `traps.md`). His test list is at the head of `next.md`.
+  back; R1, not B1. Open points 345 to 366 (`open-4.md`). Build 141 released 22 Dec, 17:47 (IST);
+  build 142 the same evening corrects small things seen on its pictures (the Panel sheet's table counts, three old names of
+  App settings pages, the examples' bullets). His test list is at the head of `next.md`.
 - **Before it**: **6.15.1** (build 139) the quiet guide (Before you share, To measure, Draft, the Checklist as six steps, Guide
   mode, Quick start), the module's back as board 4 drew it, the trade's words, Design page address in App settings, a zip
   of `web/` in every release (335 to 343). **6.15.0** (138) look A, the document's pictures with their light gathered, nine
@@ -37,7 +38,7 @@ he made the repository **public for a few hours** so that GitHub runs the builds
   App settings in five groups (296 to 308). **6.14.1** (135) things stay on the roof, true steel sections (274 to 290).
   **6.14.0** (134) the roof measured inside the parapet, tables named by panels. Each version's row: `versions-2.md`.
 - **Releases**: the release's title and the APK's name carry the version and the build
-  (`SuryaX-6.16.0-build-141.apk`), and from 6.15.1 the folder `web/` as `SuryaX-design-page-6.16.0.zip`.
+  (`SuryaX-6.16.0-build-142.apk`), and from 6.15.1 the folder `web/` as `SuryaX-design-page-6.16.0.zip`.
 - **The papers of 11 to 16 Dec** (each proposed; nothing of them is built but 6.14.1 to 6.16.0; his messages with his own words
   are in `decisions-2.md`): `docs/look-accuracy-proposal.md` (11 Dec: the 3D look and the accuracy of measuring and
   shade, as a hard critic), `docs/look-design-proposal.md` (11 Dec, 21:40), `docs/look-real-proposal.md` (12 Dec),
@@ -168,8 +169,8 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (168)
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 25 minutes, printed only at its end (614 checks)
+node --test test/*.test.js      # engine tests (171)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 25 minutes, printed only at its end (615 checks)
 node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 build614 build6141 build6142 build6143 build615 build6151 build6160 rest picture late arka
 ```
 

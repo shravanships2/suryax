@@ -445,3 +445,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
 - **A text that fills its last line takes one more on the build machine**: its Chrome measures a hair wider than this
   session's, so the note under the Sun and shade page ran to a fourth line there and past the page's foot (run 40, both
   tries; not released). Leave a third of a caption's last line free, and try it at 2% less width.
+- **A link the phone app does not take opens the login page without a word** (`MainActivity.onCreate`: letters, digits and
+  `_.?=&%-` only): `sel=t:1` with a raw colon in `tools/screens.txt` made picture 24 the login page since 6.15.0, and nobody saw
+  it in the count of pictures. Write `t%3A1`; a test reads every line now. Look at the pictures, do not count them.
+- **A list of tables written by hand on a screen goes stale** (the Panel sheet said 6, 8, 10 panels a table after the 4-panel
+  table was offered): ask `K.setSizes`, `K.carried` or `SO.sizesOf`.

@@ -343,7 +343,7 @@
       const p = A.state.plan, s = p.solar, kit = kitOf(p);
       const out = [];
       for (const g of K.groups(lib)) {
-        const n = ['2x3', '2x4', '2x5'].filter((k) => kit.sizes[k]).map((k) => K.slots(kit, k, g.W));
+        const n = K.carried(kit, s.structure.set, g.W);
         out.push(h('div', { class: 'lbl', text: U.mm(g.L) + ' × ' + U.mm(g.W) + ' mm' + (s.structure.kind === 'prefab' ? ' · ' + n.join(', ') + ' panels a table' : '') }));
         for (const x of g.panels) out.push(h('div', { class: 'chips' }, [h('span', { class: 'chipl', text: x.make + ' ' + x.name })].concat((x.watts || [x.watt]).map((w) => h('button', { class: 'chip' + (s.panel === x.id && s.watt === w ? ' on' : ''), text: String(w), onclick: () => pickPanel(x, w, api) })))));
       }
@@ -353,7 +353,7 @@
         h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Panel length', value: s.L, min: 500, max: 3000, onDone: (v) => setSolar((x) => { x.L = v; x.panel = null; }, true) }) }, h('span', { class: 'k', text: 'Length' }), h('span', { class: 'vv', text: U.mm(s.L) + ' mm' })),
         h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Panel width', value: s.W, min: 300, max: 2000, onDone: (v) => setSolar((x) => { x.W = v; x.panel = null; delete x.sets; }, true) }) }, h('span', { class: 'k', text: 'Width' }), h('span', { class: 'vv', text: U.mm(s.W) + ' mm' })),
         s.structure.kind === 'prefab' ? null : h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Gap between panels', value: s.gap, min: 0, max: 200, onDone: (v) => setSolar((x) => { x.gap = v; }) }) }, h('span', { class: 'k', text: 'Gap between panels' }), h('span', { class: 'vv', text: U.mm(s.gap) + ' mm' }))));
-      out.push(h('p', { class: 'hint', text: 'Add or edit models in App settings (on Home), Panels and structure, Panel models.' }));
+      out.push(h('p', { class: 'hint', text: 'Add or edit models in App settings (on Home), Panel models.' }));
       return out;
     } });
   }
@@ -415,7 +415,7 @@
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel height above the roof' }), h('span', { class: 'vv', text: U.mm(Math.round(g0.lowEdge)) + ' to ' + U.mm(Math.round(g0.topEdge)) + ' mm' })),
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel overhang past the columns' }), h('span', { class: 'vv', text: U.mm(Math.round(g0.pastFront)) + ' front, ' + U.mm(Math.round(g0.pastBack)) + ' rear' }))));
         if (g0.bad) out.push(h('p', { class: 'hint red', text: g0.bad + '.' }));
-        out.push(h('p', { class: 'hint', text: 'The types, part by part: App settings (on Home), Structures.' }));
+        out.push(h('p', { class: 'hint', text: 'The types, part by part: App settings (on Home), Structure types.' }));
         return out;
       }
       return out.concat([

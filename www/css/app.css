@@ -41,7 +41,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .addb[hidden]{display:none}
 .turnpad{width:54px;height:54px;border-radius:27px;background:rgba(255,255,255,.94);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.2);touch-action:none;margin-left:auto;flex-shrink:0}
 .turnpad.on{background:var(--tint);color:#FFFFFF;transform:scale(1.08)}
-.pill{max-width:58%;min-height:34px;background:rgba(255,255,255,.95);border-radius:17px;padding:7px 11px;font-size:12.5px;line-height:16px;font-weight:600;color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.16);display:flex;gap:6px;align-items:center;text-align:left}
+.pill{max-width:66%;min-height:34px;background:rgba(255,255,255,.95);border-radius:17px;padding:7px 11px;font-size:12.5px;line-height:16px;font-weight:600;color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.16);display:flex;gap:6px;align-items:center;text-align:left}
 .pill[hidden]{display:none}
 .pill.need{background:var(--goldsoft);color:#5C3B00}
 .pill.warn{background:var(--latebg);color:#8E1F18}
@@ -364,7 +364,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .tray .row.sizes .chip{padding:0 4px;justify-content:center;font-size:13.5px;min-width:0}
 .tray .row.sizes .chip.wide{grid-column:span 2}
 /* the gestures of the 3D view in How to use: dots, not numbers */
-ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px;left:9px}
+ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px;left:9px;background:var(--tint)}
 
 /* 6.3.2: the menus. The outputs of a plan as tiles, the lead and its sync at the head, groups apart. */
 .qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 16px 4px}

@@ -186,6 +186,8 @@
   /* panels side by side on a table size: as many as the purlin line carries */
   const across = (kit, key, pw) => Math.max(0, Math.floor((lineOf(kit, key) + kit.panelGapX) / (pw + kit.panelGapX)));
   const slots = (kit, key, pw) => 2 * across(kit, key, pw);
+  /* how many panels of a width the tables of a set carry, each number once, smallest first: [4, 6, 8, 10] */
+  const carried = (kit, setKey, pw) => [...new Set(setSizes(kit, setKey).map((k) => slots(kit, k, pw)).filter((n) => n > 0))].sort((a, b) => a - b);
   const framesOf = (z) => z.J.length + 1;
 
   /* 6.16.0 (Bharat, 22 Dec: "we have 4,6 and 10 panels tables like 2x2, 2x3, 2x5 and we can make anything from this the
@@ -399,6 +401,6 @@
   /* the same ways as separate sets, no table joined: [{ sizes, slots, spare }] */
   const mixes = (kit, setKey, pw, n, maxTables) => options(kit, setKey, pw, n, null, maxTables).filter((o) => o.tables.every((k) => partsOf(k).length === 1)).map((o) => ({ sizes: o.tables, slots: o.slots, spare: o.spare }));
 
-  RP.kit = { PANELS, LOOKS, lookOf, KIT, CIVIL, ADJUST, adjust, groups, panelById, lineOf, across, slots, geom, members, bom, bomSum, mixes, options, tablesOf, sizeOf, partsOf, baysOf, joinKey, kwOf, setSizes, setName, setsWords, panelsOfKey, leadOf, framesOf, mixedKey, JOINTS, jointOf, MAX_COLS, SHARE };
+  RP.kit = { PANELS, LOOKS, lookOf, KIT, CIVIL, ADJUST, adjust, groups, panelById, lineOf, across, slots, carried, geom, members, bom, bomSum, mixes, options, tablesOf, sizeOf, partsOf, baysOf, joinKey, kwOf, setSizes, setName, setsWords, panelsOfKey, leadOf, framesOf, mixedKey, JOINTS, jointOf, MAX_COLS, SHARE };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.kit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

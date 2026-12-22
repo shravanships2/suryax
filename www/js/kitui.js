@@ -39,7 +39,7 @@
       const out = [];
       for (const g of K.groups(list)) {
         const kit = RP.types.kitFor(S);
-        out.push(h('div', { class: 'lbl', text: U.mm(g.L) + ' × ' + U.mm(g.W) + ' mm · ' + K.setSizes(kit, kit.type.coat).map((k) => K.slots(kit, k, g.W)).join(', ') + ' panels a table' }));
+        out.push(h('div', { class: 'lbl', text: U.mm(g.L) + ' × ' + U.mm(g.W) + ' mm · ' + K.carried(kit, kit.type.coat, g.W).join(', ') + ' panels a table' }));
         out.push(h('div', { class: 'g' }, g.panels.map((x) => row(x.make + ' ' + x.name + (S.panel.id === x.id ? ' ✓' : ''), (x.watts || []).join(', ') + ' W' + (x.check ? ' · size not confirmed' : '') + ' · ' + Q.lookText(x), U.mm(x.T || 35) + ' mm thick', () => again(api, Q.panel, x.id)))));
       }
       out.push(h('div', { class: 'acts pad', style: { marginTop: '12px' } },

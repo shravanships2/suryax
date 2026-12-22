@@ -108,10 +108,13 @@ when the structure is spawned it spawns in the best place".
 
 ### Tests
 
-`test/engine160.test.js` (17): the sun against the Astronomical Almanac (within 0.02 degrees all year at Agra), the edge of a
+`test/engine160.test.js` (20): the sun against the Astronomical Almanac (within 0.02 degrees all year at Agra), the edge of a
 wall's shadow (within 1 mm), the day's facts of 21 December; the six groups of half cells, what a strip of shade takes by the
 wiring, the new count beside the six points of before on the nine examples; a spot of the Sun map against the sun and the
 sky one by one; the units by the formula, their range, What if; every table of 4 to 20 panels in hot dip and in ZAM, the
 shared frame in the parts list, a table whose frames stand off its middle, settings kept before; the best position (no
 other place of a 500 mm grid makes more), a table by hand, the customer's old panels, a new table beside others. The
-examples' and the samples' tests hold the new numbers. **168 engine tests in all.**
+examples' and the samples' tests hold the new numbers. How many panels the tables carry by the width of the panel
+(`K.carried`, the headings of the Panel sheet and of Panel models). Two tests of the words: every "App settings, ..." on a
+screen names a page that is there, and every link of `tools/screens.txt` is one the phone app takes. **171 engine tests in
+all.**

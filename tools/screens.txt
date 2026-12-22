@@ -29,7 +29,7 @@
 22c-purlin index.html?demo=1&sheet=part-purlin 3
 22d-set index.html?demo=1&sheet=sx-set-2x4 3
 23-sets index.html?demo=1&tab=solar&sheet=sets 3
-24-sixkw index.html?demo=1&example=sixkw&tab=solar&sel=t:1 3
+24-sixkw index.html?demo=1&example=sixkw&tab=solar&sel=t%3A1 3
 25-colony index.html?demo=1&example=colony&tab=build 4
 26-guide index.html?demo=1&sheet=guide-tight 3
 27-doc index.html?demo=1&kw=6&sheet=doc 8

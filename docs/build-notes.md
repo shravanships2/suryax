@@ -11,7 +11,7 @@ Kept in the STG project as `claude/suryax-build-notes.md`.
 
 1. `ROOF_VERSION` in `.github/workflows/suryax.yml`. A settings change: the next version in `A.loadSettings`
    (`app.js`; now 15, `TY.upgrade15`).
-2. `node --test test/*.test.js` (168 today), then the finger tests: the build's own flow first, then all (about 20
+2. `node --test test/*.test.js` (171 today), then the finger tests: the build's own flow first, then all (about 20
    minutes; the suite prints only at its end, so run it in the background with a log).
 3. New screens into `tools/screens.txt` for the emulator pictures.
 4. The handover in the same push (`CLAUDE.md`, "With every build"), then the STG project copy.
@@ -100,7 +100,7 @@ not offered while it is empty, with the reason). The design sent: the plan witho
 phone-size Chrome and draws the same picture as the app. **Done when.** He makes a link on his phone, opens it on
 another phone, and sees it counted as opened.
 
-## 5. 6.16.0 The Sun tab and accuracy, the best position (built, build 141)
+## 5. 6.16.0 The Sun tab and accuracy, the best position (built, build 142)
 
 Built on his word of 22 Dec, 14:39, with Best position, the Sun map, the tables of 4 to 20 panels and Column spacing he asked
 for then: `versions-2.md`, row 6.16.0; `docs/handover/app-guide.md`; `docs/handover/engine-3.md`. Where it differs from the

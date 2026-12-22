@@ -243,3 +243,33 @@ test('6.16.0: a new table goes to the best free place, beside the ones there', a
   const r2 = run(q);
   assert.ok(r2.ours.every((g) => g.fit.ok)); assert.equal(r2.shade.decPanels, 0);
 });
+test('6.16.0: how many panels the tables of a type carry, by the width of the panel', () => {
+  for (const t of S.types) {
+    const kit = T.toKit(t);
+    assert.deepEqual(K.carried(kit, kit.type.coat, 1134), [4, 6, 8, 10], t.id);
+    assert.deepEqual(K.carried(kit, kit.type.coat, 1303), [2, 4, 6, 8], t.id);
+  }
+  assert.deepEqual(K.carried(K.KIT, 'hdg', 1134), [6, 8, 10], 'a plan of before keeps the sets of its own kit');
+});
+
+/* ---------- the words and the links that name something elsewhere ---------- */
+const fs = require('node:fs'), path = require('node:path'), at = (f) => path.join(__dirname, '..', f);
+test('every sentence on the screen that names a page of App settings names one that is there', () => {
+  const pages = [...fs.readFileSync(at('www/js/share.js'), 'utf8').matchAll(/^ {4}\['[a-z]+', '([^']+)', '/gm)].map((m) => m[1]);
+  assert.ok(pages.includes('Structure types') && pages.includes('Device') && pages.length >= 12, pages.join());
+  const bad = [];
+  for (const f of fs.readdirSync(at('www/js')).filter((x) => x.endsWith('.js'))) {
+    const code = fs.readFileSync(at('www/js/' + f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ''));
+    code.split('\n').forEach((l, i) => {
+      if (/^\s*\/\//.test(l)) return;
+      for (const m of l.matchAll(/App settings(?: \(on Home\))?, ([A-Z][A-Za-z ]+)/g)) if (!pages.some((n) => m[1].startsWith(n))) bad.push(f + ' ' + (i + 1) + ': ' + m[1]);
+    });
+  }
+  assert.deepEqual(bad, []);
+});
+test('every page of tools/screens.txt is one the phone app takes (MainActivity refuses other signs and opens the login)', () => {
+  const rule = /path\.matches\("(.+?)"\)/.exec(fs.readFileSync(at('android/app/src/main/java/in/stgreenenergy/roofplanner/MainActivity.java'), 'utf8'))[1];
+  const lines = fs.readFileSync(at('tools/screens.txt'), 'utf8').split('\n').filter((l) => l.trim() && l[0] !== '#').map((l) => l.trim().split(/\s+/));
+  assert.ok(lines.length > 50);
+  assert.deepEqual(lines.filter((l) => l.length !== 3 || !new RegExp('^' + rule + '$').test(l[1]) || !(Number(l[2]) > 0)).map((l) => l[0]), []);
+});

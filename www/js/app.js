@@ -657,7 +657,7 @@
         if (!d && A.aroundOpen()) { pill.className = 'pill need'; pill.append(ic('info', 16), h('span', { text: 'Surroundings not entered' })); pill.onclick = () => RP.build.aroundAsk(); }
         else {
           pill.className = 'pill ' + (d ? 'need' : 'ok');
-          pill.append(ic(d ? 'alert' : 'sun', 16), h('span', { text: d ? d + (d === 1 ? ' panel shaded' : ' panels shaded') + ', 21 Dec' : 'Shadow-free 9 am to 3 pm, 21 Dec' }));
+          pill.append(ic(d ? 'alert' : 'sun', 16), h('span', { text: d ? d + (d === 1 ? ' panel shaded' : ' panels shaded') + ', 21 Dec' : 'Shadow-free 9\u00a0am to 3\u00a0pm, 21\u00a0Dec' }));
           pill.onclick = () => A.setTab('sun');
         }
       }
