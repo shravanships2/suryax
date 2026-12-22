@@ -29,9 +29,10 @@ design PDF and the approval), on his word.
 | How to use, Guides, **Best position for the panels** | The seventh guide with its picture. |
 | How to use, 25 kW on a school roof | Three long tables: 20, 16 and 8 panels. |
 
-Released 22 Dec, 18:54 (IST) as `SuryaX-6.16.0-build-142.apk` with `SuryaX-design-page-6.16.0.zip` (build 141, 17:47, before it):
-615 finger checks passed on the first try. Every emulator picture of build 140 was looked at one by one (branch `shots`, the new
-ones `48-sun-map` to `55-school-tables`); what was wrong on them is corrected in 142.
+Released 22 Dec, 19:52 (IST) as `SuryaX-6.16.0-build-143.apk` with `SuryaX-design-page-6.16.0.zip` (141 at 17:47 and 142 at 18:54
+before it): 616 finger checks passed on the first try. Every emulator picture of build 140 was looked at one by one (branch
+`shots`, the new ones `48-sun-map` to `55-school-tables`), then every changed screen at full size; what was wrong on them is
+corrected in 142 and 143 (`versions-2.md`).
 
 **Told him: the units against 6.15.1**, the same plans laid out by each version: open roofs 0 to 3% less (standard house 4,466 and
 4,425; 6 kW 8,270 and 8,252; the school roof 33,240 and 33,078), between taller buildings more (Divesh Gupta's sample 4,172 and

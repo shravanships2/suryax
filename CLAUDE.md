@@ -27,8 +27,8 @@ he made the repository **public for a few hours** so that GitHub runs the builds
   tilt, facing and shade; no weather data. **The shade by the half cells and their wiring**, with the sky's light. **The Sun
   tab** made new (the sun's path, any date, this day, the year with its range, What if a neighbour builds a floor). **House
   facing by the sun, from a shadow.** The sun's path in the video (a switch). The PDF lists every civil block. Rear, not
-  back; R1, not B1. Open points 345 to 366 (`open-4.md`). Builds 141 (17:47) and 142 (18:54) were
-  released on 22 Dec; 143, the same evening, holds the corrections found by looking at every screen at full size
+  back; R1, not B1. Open points 345 to 366 (`open-4.md`). Released 22 Dec: build 141 at 17:47,
+  142 at 18:54, **143 at 19:52** (IST), the last two with the corrections found by looking at every screen at full size
   (`versions-2.md`). His test list is at the head of `next.md`.
 - **Before it**: **6.15.1** (build 139) the quiet guide (Before you share, To measure, Draft, the Checklist as six steps, Guide
   mode, Quick start), the module's back as board 4 drew it, the trade's words, Design page address in App settings, a zip
