@@ -48,6 +48,17 @@
       p.tables.push({ id: PL.newId(p, 't'), ours: false, on: n.id, cx: 13200, cy: 7500, az: 0, rows: 2, cols: 3, portrait: true, skip: [], front: 900, back: 1500, kind: 'raised' });
       return p;
     },
+    // our house from the front: a railing, a room and a wall on the roof, a gate (a balcony and a chajja need a wall to sit on
+    // and are not in this picture)
+    house(S) {
+      const { p, H, add, box } = start(S, { l: 11000, w: 8000, floors: 2 });
+      H.par = { h: 900, t: 150, ks: ['rail', null, null, null], rail: { h: 1000, base: 150, type: 'bars' } };
+      const m = box('mumty', 0, 2400, 5300, 8000, 2400); add('tank', [1200, 6650], { on: m.id });
+      box('room', 7600, 11000, 4600, 8000, 2700);
+      box('wall', 3300, 6300, 7700, 7930, 1800);
+      add('gate', [9200, -700], {});
+      return p;
+    },
     // the tall things, far off
     tall(S) {
       const { p, H, add } = start(S, { l: 6000, w: 8000, floors: 2 });

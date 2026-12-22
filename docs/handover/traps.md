@@ -470,3 +470,22 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   ("Undo brings it back", "Panels that get shade", "What if a neighbour builds a floor") and he called them out the
   same evening. A screen's text is written as a term and a number, then read once more against the table of
   `docs/ui-redesign-proposal.md`, section 6.
+
+### The trials of the ninth and tenth papers (23 Dec)
+
+- **`span{flex:1}` in a mock's list also stretched the icon**, which is a span: the arrow sat in the middle of the row.
+  Write `>div>span:first-child`.
+- **A rename of class names by a pattern also renamed `lay.att` in the code.** Check the script still parses
+  (`node -e "new Function(src)"`) after any such pass.
+- **`LY.place` with `solar.sets` that do not fit lays out its own choice**: in `rule.js` every option of the narrow roof
+  from 4 kW up came back as the same layout. Read the tables of the result, not the key that was asked.
+- **A picture of one object**: `RP.scene.toScreen(x, y, z)` of the eight corners of a block's box (`w.bb`, `w.z0`,
+  `w.z1`) gives its box on the screen; `RP.cam.setState({ yaw, pitch, pos })` fixes the camera (yaw 0 looks north, a
+  negative yaw turns east; `pos` in metres, x east, y up, z south).
+- **A block placed by code without its wall** (a balcony, a chajja) is drawn with red marks: it is the trial's fault,
+  not a model. The line-up of the house's front leaves them out.
+- **The top bar's buttons hold a bare `svg`**, the tabs a `span.i`: to swap an icon in a mock, remove both kinds.
+- **`list_files` of a Design canvas returns every file of its type** (about 6,000 tokens). Call it once.
+- **A new model in a trial hides the old meshes of the block's group** (`userData.kind === 'block'`, `userData.id`) and
+  adds its own to the same group; `THREE` is a global of the page, `RP.scene.three` gives the renderer and the scene.
+

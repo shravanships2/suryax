@@ -73,7 +73,7 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
 367. **Assumption.** Optimise is offered for a locked table when the optimised position makes 10 units a year* or more
     above the locked one, or has fewer panels shaded on 21 December, or the table does not fit. 10 units is Claude's
     number.
-368. **His to decide (Q2).** Auto layout today (open points 349 and 351) takes the fewest empty places, then the fewest
+368. **Closed on 22 Dec, 23:39: steel is not weighed for now; the rule is open point 379.** It was his to decide (Q2): Auto layout today (open points 349 and 351) takes the fewest empty places, then the fewest
     tables, and another option only when the first loses 3% or more to shade and the other scores 1.5% more, a panel
     shaded on 21 December counting as 2% of its year. That weight is too small at 6 kW on the standard house: the choice
     has 2 panels shaded where two tables of 8 + 4 panels have none, for 2 more columns and 41 kg more steel. Proposed:
@@ -106,3 +106,52 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
     reads, would take 6.17.0 (Layout), 6.17.1 (the words), 6.17.2 (the view and the measurement run), 6.17.3 (Home and
     company settings); the design PDF and the approval (planned as 6.16.1) would be 6.18.0, Presentation 6.19.0, the
     design link the next number after his Cloudflare setup. Nothing is renumbered in `docs/build-notes.md` before his word.
+
+### The ninth paper (23 Dec): the Solar tab, the icons, Training
+
+379. **His to confirm (ninth, Q1).** The rule of Auto layout without steel: the most units a year; options within 0.5% of
+    the most count as equal, and among them shadow-free on 21 Dec, then the fewest empty slots, then the fewest tables.
+    The 0.5% and the order of the tie-breaks are mine. Tried on two roofs (`rule.js`): 4 of 14 cases change.
+380. **Assumption.** "For now" (his word on steel): when steel counts again it enters the rule as one more tie-break.
+    Steel, columns and civil blocks stay shown in Layout options and the parts list.
+381. **My choice.** The Solar tray as a table of tables is 607 px of content against 707 px now; the first proposal
+    (tiles) measured 463 px. If he wants the shorter tray, the tiles of board 1 stay.
+382. **His call.** New terms of the Solar tab: System size; Orientation with the azimuth (Facing); Parapet clearance
+    (Wall gap); Structure (Structure and Structure type as one cell).
+383. **Not solved.** A size is struck out only once the roof's capacity is known: today after a layout that came short.
+    To know it before the first tap, Maximum must be laid out in the background; its time on a phone is not measured.
+384. **His call (ninth, Q3).** The icon family: Material Symbols Rounded, weight 500 (Apache 2.0): its licence text in
+    App settings, About; about 45 symbols kept in the app as files, no network. Phosphor (MIT) is the lighter alternative.
+385. **To build.** The object pictures (28 kinds) and the sample plans' pictures are made by a script at build time from
+    the 3D view, as one sprite; made again when a model changes.
+386. **My choice.** The view's four tools as one bar with names: 3D, Plan, Structure, Irradiance: 58 px wide where the
+    round buttons were 44 px. One tap each, as today.
+387. **His call (ninth, Q2).** The name Training (for How to use), Sample plans, Guides; the levels Basic, Intermediate,
+    Advanced.
+388. **Assumption, his to check (ninth, Q4).** The nine households: plot sizes (55, 100, 150, 200, 250, 300 sq yd) and
+    roof sizes are the common ones of Agra's colonies as I know them, not measured; the localities are names only, with
+    no customer. Left out: the Electrical layout; a 25 kW roof (a tenth plan if he wants the upper limit).
+389. **Not designed.** What ticks an exercise as done; and Practice (a sample rebuilt from its site data and compared
+    with the reference): suggested as a later stage (ninth, Q5).
+390. **To build.** The old examples, the samples S1 to S8 and the sample site go; the engine tests and the finger tests
+    written on them (`examples.js`, `guide.js`, `fingers.cjs`, `tools/screens.txt`) move to the new plans in the same build.
+391. **Not written.** The six guides: the texts of the eight guides and the two blocks merged, in the terms of the standard.
+392. **Order.** Five stages now (6.17.0 to 6.17.4) and Models 1; the design PDF and the approval, Presentation and the
+    design link after them (378 extended). Nothing is renumbered in `docs/build-notes.md` before his word.
+393. **To build.** A card's numbers come from the engine at build time (as `plans.json` in the trial), never typed.
+394. **Fact.** The tower plan (Seasonal shade): shadow-free on 21 Dec, shaded by the tower on 135 days (14 Mar to 19 May,
+    24 Jul to 29 Sep, 9:00 to 10:20 am); the taller neighbour plan: shaded every morning, 9 to 11 am
+    (`RP.shade.yearShade` on build 143). A change of the engine changes these; the brief reads them when the plan opens.
+
+### The tenth paper (23 Dec): the 3D models
+
+395. **Not measured.** The new models on a phone: the leaves are see-through cards that throw shadows. In the trial the
+    sample site goes from 26,600 to 33,300 triangles. To try on his phone and the team's oldest before the leafy tree is
+    the default; in 3D quality Fast the plain crown stays.
+396. **To build.** Quick start's answer for each side (Road, Building, Open plot) is used and dropped today; kept in the
+    plan (a new field), the road is drawn where it is. Its width (6 m) and its distance from the front (1.5 m) are assumed.
+397. **Not looked into.** A satellite picture as the ground: the map services' terms and price for pictures kept offline.
+398. **Assumption.** The dish is aimed for the eye (150°, 38° up), not from the satellite's true position. The shade is
+    counted from the object's volume as before.
+399. **His call (tenth, Q4).** Kinds the app lacks that stand on roofs in Agra (a desert cooler, others).
+400. **His call (tenth, Q5).** Models 1 before Training (so the team trains on pictures that stay), or after the five stages.

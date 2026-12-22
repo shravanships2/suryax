@@ -3,31 +3,45 @@
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
-## The UI redesign: proposed on 22 Dec, waiting for his answers
+## The UI redesign: agreed on 22 Dec, 23:39; two more papers on 23 Dec, waiting for his word to build
 
-The eighth paper, `docs/ui-redesign-proposal.md`, on his messages of 22 Dec, 21:44 ("propse me the ui/ux redesign first")
-and 22:32 ("no ai slop terms proper terms professional all over the ui and no ai slop ui too professional ui"). Boards:
-the canvas "SuryaX UI redesign proposal" (https://claude.ai/artifact/URovDbnJSNmReFJ2keNoHA) and `docs/ui-redesign/`.
-**No stage starts before his answers.** A stage's build notes are written into `docs/build-notes.md` on his yes, then coded.
+**His answers (22 Dec, 23:39 and 23:42; `decisions-3.md`):** "yes to all the proposed ui till yet": boards 1 to 8 of the
+eighth paper are agreed, with its terms (Optimise, slots, Irradiance map, Keep-out area) and company settings from Arka.
+"more steel ... we don't need to worry more about that for now": Auto layout does not weigh steel (368 closed). "do the
+solar tab and all coz my team is not trained yet": the Solar tab is redesigned whole. The samples and How to use: new,
+clean, by level. "the icons of the app they look like ai slop icons". The 3D models as a proposal of their own.
+
+| Paper | Holds | Boards |
+|---|---|---|
+| Eighth, `docs/ui-redesign-proposal.md` | A standard for words and screens, Layout without commands, Layout options, Size comparison, the larger view, the measurement run, Home and company settings, the terms. **Agreed.** | 1 to 8 |
+| Ninth, `docs/solar-training-proposal.md` | The rule of Auto layout without steel; the Solar tab whole; the icons (Material Symbols Rounded, seven trade icons, objects by their picture); Training with nine sample plans in three levels and six guides. **Proposed.** | 9 to 13 |
+| Tenth, `docs/models-proposal.md` | Every model as build 143 draws it; trees, palm, water heater, dish, AC, pole and the road tried on the app's scene; what more can be done. **Proposed.** | M1 to M3, `docs/models/` |
+
+All boards: the canvas "SuryaX UI redesign proposal" (https://claude.ai/artifact/URovDbnJSNmReFJ2keNoHA), `docs/ui-redesign/`.
+**No stage starts before his word.** A stage's build notes go into `docs/build-notes.md` on his yes, then the code.
 
 | Stage | What | Proposed number |
 |---|---|---|
-| 1 | **Layout**: a table moved by hand is locked; one Layout cell in place of Best position, Auto layout and Fit check; Layout options and Size comparison by result; a size that does not fit sets the largest that does (and the fault of open point 371); the words of the Solar and Sun tabs | 6.17.0 |
-| 2 | **The words of the whole app** by the standard of the paper's section 2, the guides and the PDF with them; two tests | 6.17.1 |
-| 3 | **The view and the measurement run**: the tray with a handle and two positions, the pad as high as the tray, Start, Skip, Next, the dimension on the model | 6.17.2 |
-| 4 | **Home and company settings**: today's visits first, a plan's status, Pending setup, company settings from Arka (the Arka thread) | 6.17.3 |
+| 1 | **Layout and the Solar tab**: a table moved manually is locked; one Layout cell; the rule without steel; the tables as a table; Layout options and Size comparison by result; the fault of open point 371; the words of the Solar and Sun tabs | 6.17.0 |
+| 2 | **The words and the icons** of the whole app, each with its test | 6.17.1 |
+| 3 | **Training**: nine sample plans, six guides, in place of How to use, Sample designs, Worked examples and Sample site; the tests moved to the new plans | 6.17.2 |
+| 4 | **The view and the measurement run** | 6.17.3 |
+| 5 | **Home and company settings** (the Arka thread) | 6.17.4 |
+| | **Models 1** (trees, palm, water heater, dish, AC, pole, the road, wall colour): before Training or after stage 5, his word; Models 2 later | |
 
 | | His answer needed | Recommended |
 |---|---|---|
-| Q1 | The redesign before the design PDF and the approval, starting with stage 1? (378) | Yes |
-| Q2 | An option that is shadow-free on 21 Dec but needs more steel: keep the fewest tables and show it, take it, or always the most units? (368) | Keep and show |
-| Q3 | The terms of the paper's section 6, those marked "Your call" above all (374) | As proposed |
-| Q4 | Company settings synced with Arka, edited by the Owner only? (373) | Yes |
-| Q5 | Two or three screens that look machine made to him, as screenshots | |
+| Ninth Q1 | The rule: most units, 0.5% as equal, then shadow-free, empty slots, tables (379) | Yes |
+| Ninth Q2 | The names: Training, Sample plans, Guides; System size, Orientation, Parapet clearance (382, 387) | As proposed |
+| Ninth Q3 | The icon family: Material Symbols Rounded, or the lighter Phosphor (384) | Material Symbols Rounded |
+| Ninth Q4 | The nine households: one missing? A tenth, 25 kW (388) | Nine |
+| Ninth Q5 | Practice (rebuild a sample from its site data, compared with the reference) as a later stage (389) | Yes |
+| Tenth Q1 to Q5 | The trees with the plain crown kept for Fast; the road; wall colour now, door and window with Presentation; kinds the app lacks; Models 1 before Training | Yes; his word on the kinds |
+| | **Build stage 1, 6.17.0?** | His word |
 
 ## 6.16.0: his test (build 143)
 
-**Next**, on his word: stage 1 of the redesign above; or **6.15.2** (the design link) when his Cloudflare setup answers and
+**Next**, on his word: stage 1 of the redesign above (6.17.0, Layout and the Solar tab); or **6.15.2** (the design link) when his Cloudflare setup answers and
 pull request 1 has his yes; or **6.16.1** (the design PDF and the approval).
 
 | Where | What to look for |
