@@ -186,3 +186,68 @@ update, and when 3D quality changes.
 
 **Link parameters**: `road=1` or `road=1%2C2` (the walls with a road; a comma is written `%2C`), `wall=peach`, `view=street` (from the street at
 the front left), `sheet=wallcolour`, `sheet=road`.
+
+### Training (6.17.3)
+
+The ninth paper, section 5 (boards 12 and 13). **Training** is in Home's menu and in a plan's menu, in place of How to
+use and Sample site. How to use, its eight guides, the eight sample designs S1 to S8, the nine worked examples and the
+sample site are gone as screens and as names (`www/js/guide.js` is removed).
+
+**One sheet, two lists** (`www/js/trainui.js`, `RP.trainui.open(at)`; at: `plans`, `guides`, or a level):
+
+| | |
+|---|---|
+| **Sample plans** | Nine, in three levels of three (**Basic**, **Intermediate**, **Advanced**; a chip for each with its count, one level on the screen at a time). A card: the picture of the plan's 3D model, its name and size, the plot and the floors, the site in a line, panels and units a year*, and what the plan shows. Under the list the estimate note with the units per kW the numbers were counted with. |
+| **Guides** | Six: First design, step by step; Site measurement; Building orientation; Layout and fit; Shadow analysis; 3D view. Each one screen: its drawings, then numbered points under a few heads, **All guides** at its foot. |
+
+**The nine plans** (`www/js/engine/training.js`, `RP.training`: `LEVELS`, `PLANS`, `ids`, `info`, `build`, `facts`): each a
+household of Agra built as plan data, with a road at its front and a wall colour. Basic: Independent house 3 kW, Row
+house 2 kW, Corner house 5 kW. Intermediate: Obstructed roof 4 kW, Roof in daily use 5 kW, Taller neighbour 3 kW.
+Advanced: Seasonal shade 6 kW, Extension of an existing plant 3 + 2 kW, Two roof levels 10 kW. A sample plan is a
+finished survey: every size, height and position counts as measured, so its design PDF is no draft; on Obstructed
+roof alone the heights of the two neighbours were counted by floors (its exercise is Pending measurements).
+
+**No number on a card is typed.** `node tools/training.mjs` lays every plan out with the engine and the default
+settings and writes `www/js/engine/training-data.js` (`RP.trainingData`: `unitsPerKwp`, and for each plan its tables
+and `panels`, `kwp`, `units`, `access`, `dec`, `sizes`, `roofs`, `fit`). A sample plan opens with those tables in
+place (no layout runs on opening). `test/training173.test.js` lays every plan out again and fails when the file
+differs: after a change of the engine, of the default panel or structure, or of a plan, run the tool again. `node
+tools/training.mjs md` writes `docs/handover/training-6.17.3.md`, the plans and the guides word for word, for reading.
+
+**The picture of a plan** is drawn by the app when its card is first shown (`RP.scene.thumbOf` with `tables`, `plan`
+and `fromY`: the whole site, fitted to the roof of the house and what stands on it, 28° from the front left, 42°
+down, 320 px), one after another, and kept for the build in memory and on the phone (`localStorage`,
+`suryax.trainpics`, about 120 KB for the nine; drawn again when 3D quality changes). No picture file.
+
+**A plan opened** (`RP.trainui.plan(id)`): unsaved, as a plan of its own (`A.openTemp`, `state.temp.kind` is
+`training`; the other kinds are gone). The top bar carries its name ("Taller neighbour, 3 kW") and "Sample plan · Not
+saved". Its **brief** opens over the tray (`RP.trainui.brief()`):
+
+| | |
+|---|---|
+| **Site** | Read from the plan, as an executive notes it: Roof (size inside the parapet, floors), a part floor, Roof edge, House facing with the road, Rooftop objects, Existing panels, Surroundings (each kind once, with its floors or height and its number). |
+| **Design** | The result of the plan as it is now, not the card's: System, Generation*, Solar access, Panels shaded on 21 Dec, and the estimate note with this phone's units per kW. |
+| **Exercises** | Two a plan. Each opens the one screen it needs (Size comparison, the design document, Table sizes that fit, Orientation, Layout options, the card of the water heater, To measure, Structure at Column height, Parts list, the Irradiance map, Scenario, the Sun tab, the card of a table) and is ticked from then on, for the session ("1 of 2 done"). |
+| Foot | **Duplicate as a new plan** (a copy in the plan list, named "Sample plan: Row house, 2 kW") and **View the plan**. |
+
+The name at the top reopens the brief; the plan's menu has **Duplicate as a new plan**, **Brief**, **Training** and the
+outputs. Back twice leaves the plan for what was open before, with Training over it at the plan's level. A sample
+plan is never saved, synced or copied to the SuryaX folder.
+
+**The guides** are written new in the standard for words, each name in bold being the name its screen carries
+(`GUIDES` in `trainui.js`). Their drawings are those of How to use with their labels put into the standard: the site
+sketch of the sample plan Independent house (`RP.doc.sketch`, which now writes a rectangle by its front wall and one
+side wall), the measuring sequence, the sight line of a height, distance and direction, the house facing and the sun
+path. Two are calculated when the guide opens: **Layout and fit** shows the Irradiance map of the sample plan Taller
+neighbour with the table at its optimised position, **Shadow analysis** the annual chart of the sample plan Seasonal
+shade. The cards of a tree, a pole and a tower link to Site measurement at its part on the surroundings
+(`RP.trainui.measure()`).
+
+**The plans of the checks.** `www/js/engine/examples.js` stays in the app: the engine tests and the finger tests are
+written on the numbers of its plans, and the emulator's pictures open them by link (`example=`). No screen lists
+them (open point 442).
+
+**Link parameters**: `sheet=training` (the sample plans; `training-guides`, `training-intermediate`,
+`training-advanced`), `sheet=train-<id>` (a sample plan with its brief: b1 to b3, i1 to i3, a1 to a3),
+`sheet=howto-<id>` (a guide: first, measure, facing, layout, shade, view). Gone: `sheet=guide`, `guide-<id>`,
+`samples`, `sample-<id>`.

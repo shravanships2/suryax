@@ -368,7 +368,7 @@
             { label: 'On', sub: 'The next step and the six steps under the top bar, for training a new executive', value: true, on: !!S.guideMode },
           ], onPick: (v) => { S.guideMode = v; A.saveSettings(); reopen(); A.redraw(); } }), 'guide'),
           lenRow('eyeH', 'Eye height', 'Used when measuring with the phone', 1000, 2200),
-          row('3D quality', 'Fast: for older phones', ({ auto: 'Normal', sharp: 'Sharp', fast: 'Fast' })[S.quality] || 'Normal', () => pick({ title: '3D quality', options: [['auto', 'Normal'], ['sharp', 'Sharp'], ['fast', 'Fast']].map(([v, l]) => ({ label: l, value: v, on: S.quality === v })), onPick: (v) => { S.quality = v; A.saveSettings(); SC.quality(v); if (A.state.res) A.rebuild(); if (RP.thumbs) { RP.thumbs.reset(); if (A.state.res) RP.thumbs.warm(); } reopen(); } })),
+          row('3D quality', 'Fast: for older phones', ({ auto: 'Normal', sharp: 'Sharp', fast: 'Fast' })[S.quality] || 'Normal', () => pick({ title: '3D quality', options: [['auto', 'Normal'], ['sharp', 'Sharp'], ['fast', 'Fast']].map(([v, l]) => ({ label: l, value: v, on: S.quality === v })), onPick: (v) => { S.quality = v; A.saveSettings(); SC.quality(v); if (A.state.res) A.rebuild(); if (RP.thumbs) { RP.thumbs.reset(); if (A.state.res) RP.thumbs.warm(); } if (RP.trainui) RP.trainui.picsReset(); reopen(); } })),
           // 6.3.2: moved here from Home's menu
           h('button', { class: 'kv', data: { part: 'selftest' }, onclick: () => { location.href = 'selftest.html'; } }, h('span', { class: 'k' }, 'Device check', h('small', { text: 'The 3D view, the camera and the compass, for a report' })), h('span', { class: 'vv', html: icon('chev', 18) }))),
       ],
@@ -410,7 +410,7 @@
   const quick = (list) => h('div', { class: 'qa' }, list.filter(Boolean).map(([ico, label, fn]) => h('button', { data: { q: label }, onclick: fn }, h('span', { class: 'it soft', html: icon(ico, 22) }), h('span', { text: label }))));
 
   /* The plan's menu (the dots in the top bar): the lead and its sync at the top, the outputs as tiles,
-     the plan's own rows with where each stands, then Make a copy, How to use, and Delete apart. */
+     the plan's own rows with where each stands, then Duplicate, Start over, Training, and Delete apart. */
   H.planMenu = async function () {
     const st = A.state, p = st.plan;
     if (!p) return;
@@ -438,30 +438,25 @@
           mrow('copy', 'Duplicate', 'Another option for the same customer', null, go(H.copyPlan)),
           // 6.11 (Bharat, 10 Dec: "if we wanna start over everything is gone")
           mrow('undo', 'Start over', 'Redraw the house, clear the roof, or clear the whole site', null, go(H.startOver), { key: 'over' }),
-          mrow('info', 'How to use', null, null, go(() => RP.guide.open()))),
+          mrow('training', 'Training', 'Sample plans and guides', null, go(() => RP.trainui.open()))),
         h('div', { class: 'gap' }),
         h('div', { class: 'g ii' }, mrow('trash', 'Delete this plan', null, null, go(H.deletePlan), { red: true, chev: false, key: 'delete' })),
         h('div', { class: 'gap' }),
       ];
     } });
   };
-  /* a worked example or the sample site (not saved): keep it as a plan, or go back to its steps */
+  /* 6.17.3: a sample plan of Training (not saved): keep a copy as a plan, its brief again, back to Training */
   function tempMenu() {
-    const t = A.state.temp, ex = t.kind === 'example', cs = t.kind === 'case';
-    sheet({ title: ex ? 'Worked example' : cs ? 'Sample' : 'Sample site', sub: (t.title ? t.title + '. ' : '') + 'Changes are not saved.', content: (api) => {
+    const t = A.state.temp;
+    sheet({ title: 'Sample plan', sub: (t.title ? t.title + '. ' : '') + 'Changes are not saved.', content: (api) => {
       const go = (fn) => () => { api.close(); fn(); };
       return [
-        h('div', { class: 'msave' }, h('button', { class: 'bt f bl', data: { m: 'save' }, onclick: go(() => A.saveTemp()) }, ic('plus', 18), 'Save as a new plan'),
-          h('div', { class: 'cap', text: 'Saves a copy to the plans on this phone under a new name. The ' + (ex ? 'example' : 'sample') + ' is unchanged.' })),
-        ex ? h('div', { class: 'lbl', text: 'This example' }) : null,
-        ex ? h('div', { class: 'g ii' },
-          mrow('list', 'Site sketch and steps', 'Back to this example in How to use', null, go(() => RP.guide.example(t.id))),
-          mrow('info', 'All worked examples', null, null, go(() => RP.guide.open()))) : null,
-        // 6.14.3: a sample of How to use: its question and answer again
-        cs ? h('div', { class: 'lbl', text: 'This sample' }) : null,
-        cs ? h('div', { class: 'g ii' },
-          mrow('info', 'Question and result', 'Recalculated for the design as it is now', null, go(() => RP.guide.card(t.id)), { key: 'card' }),
-          mrow('list', 'All sample designs', null, null, go(() => RP.guide.open('samples')))) : null,
+        h('div', { class: 'msave' }, h('button', { class: 'bt f bl', data: { m: 'save' }, onclick: go(() => A.saveTemp()) }, ic('copy', 18), 'Duplicate as a new plan'),
+          h('div', { class: 'cap', text: 'Saves a copy to the plans on this phone. The sample plan is unchanged.' })),
+        h('div', { class: 'lbl', text: 'This sample plan' }),
+        h('div', { class: 'g ii' },
+          mrow('list', 'Brief', 'Site, design and exercises', null, go(() => RP.trainui.brief()), { key: 'brief' }),
+          mrow('training', 'Training', 'Sample plans and guides', null, go(() => RP.trainui.open()), { key: 'training' })),
         h('div', { class: 'lbl', text: 'Outputs' }),
         quick([['file', 'Design PDF', go(() => RP.doc.open())], RP.video.can() ? ['video', 'Video', go(() => RP.video.open())] : null, ['image', 'Image', go(H.picture)], ['wa', 'Message', go(H.message)]]),
         h('div', { class: 'gap' }),
@@ -537,18 +532,13 @@
           mrow('download', 'Import a plan file', 'A plan file sent from another phone', null, go(H.importPlan))),
         h('div', { class: 'lbl', text: 'Help' }),
         h('div', { class: 'g ii' },
-          mrow('info', 'How to use', 'Workflow, guides and sample designs', null, go(() => RP.guide.open())),
-          mrow('house', 'Sample site', 'A complete sample design. Not saved.', null, go(H.sample))),
+          mrow('training', 'Training', 'Sample plans and guides', null, go(() => RP.trainui.open()))),
         h('div', { class: 'gap' }),
         h('div', { class: 'g ii' }, mrow('gear', 'App settings', 'Company, documents, equipment, device', null, go(() => H.settings()))),
         h('div', { class: 'gap' }),
       ];
     } });
   };
-  /* 6.3.2: the sample site opens without being saved. 6.15.0 (Bharat, 17 Dec: "and the sample house too"): it is the
-     plan that shows what the app does (RP.examples, showcase); the first plan of the guide stays the plain one */
-  H.sample = function () { const p = RP.examples.build('showcase', A.S); A.openTemp(p, { kind: 'sample', title: p.site.customer }); };
-  H.firstPlan = function () { A.openTemp(PL.samplePlan(A.S), { kind: 'sample', title: 'Divesh Gupta' }); };
   H.importPlan = function () {
     const inp = h('input', { type: 'file', accept: '.json,application/json' });
     inp.onchange = async () => {

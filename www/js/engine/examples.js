@@ -1,11 +1,16 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
-/* The worked examples of How to use, as plans built by code (no screen code: the engine tests open every one).
+/* 6.17.3: the plans of the checks. Until 6.17.2 these were the worked examples, the samples and the sample site of
+   How to use. Training (engine/training.js, trainui.js) has nine sample plans of its own in their place, and no
+   screen lists a plan of this file any more: the engine tests and the finger tests are written on their numbers, and
+   the emulator's pictures open them by link (index.html?demo=1&example=<id>). A text of this file reaches no screen
+   but the name of such a plan.
+   As it was: the worked examples of How to use, as plans built by code (the engine tests open every one).
    6.9 (Bharat, 10 Dec: "create good examples and situations typical hard and simple medium ... in order of
    difficulties ... 3 examples in easy medium and tough situation or big ... so we can show right away to
    someone"): nine examples in three levels. The five of 5.2 keep their ids and their plans; four are new.
-   The words of each (the steps in the app) are in guide.js. */
+   The words of each (the steps in the app) were in guide.js, which 6.17.3 removed. */
 (function (root) {
   const RP = root.RP || (root.RP = {});
   const PL = RP.plan, K = RP.kit;
@@ -323,8 +328,8 @@
   /* ---------- 6.14.3: the samples (the seventh paper, section 8) ---------- */
   /* Bharat, 16 Dec 01:42: "good examples and the good guides and samples plans like really that pushes the apps limits
      showing that what we can do with this". Each sample answers a question a tape and a guess cannot. Its plan is
-     built here; what it shows is worked out by the engine when it opens (facts), never written down: How to use puts
-     it in words (guide.js). Shade samples have no lightning arrester, so the line of its shadow does not cover what
+     built here; what it shows is worked out by the engine when it opens (facts), never written down: How to use put
+     it in words (guide.js, to 6.17.2). Shade samples have no lightning arrester, so the line of its shadow does not cover what
      they show. */
   const SAMPLES = [
     { id: 's1', n: 'S1', title: 'Clear in December, shaded in March', q: 'The shortest day is clear. Is the year?' },

@@ -3,8 +3,9 @@
    from its strings, and none may carry a phrase of the list below: the register of the notes ("the app", "you",
    "stands on", "brings it back", "by hand"), a name the redesign replaced ("Best position", "Sun map", "Wall gap",
    "empty places"), or a plain verb where the trade has a term ("typed", "pick", "turn the", "worked out").
-   Not read: How to use and the sample plans (guide.js, engine/examples.js), which Training writes new in 6.17.3 and
-   which this test takes in then; the Electrical layout (elecui.js, engine/elec.js), which waits for his word.
+   6.17.3: Training is read (trainui.js, engine/training.js): its guides and sample plans were written new in the
+   standard. Not read: engine/examples.js, the plans of the checks (no screen lists them since 6.17.3; a link of a check
+   opens one); the Electrical layout (elecui.js, engine/elec.js), which waits for his word.
    WORDS=1 node test/words171.test.js prints every text that fails, with its file and line, and fails nothing. */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -12,7 +13,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DIR = path.join(__dirname, '..', 'www', 'js');
-const SKIP = new Set(['config.js', 'guide.js', 'elecui.js', 'engine/elec.js', 'engine/examples.js']);
+const SKIP = new Set(['config.js', 'elecui.js', 'engine/elec.js', 'engine/examples.js']);
 
 // Texts that are not the app's to change: the company's standing points on page 2 of the PDF (his words, taken from
 // his form on 7 Dec 2026 and edited in App settings), and the first line of the message, which speaks to the customer.
@@ -22,7 +23,7 @@ const NOT = [
   // the register of the notes
   [/\bthe app\b/i, 'the app'], [/\b[Ww]e\b/, 'we'], [/\bours?\b/i, 'our'], [/\byou(r|rs)?\b/i, 'you'],
   [/\bby hand\b/i, 'by hand'], [/\bby itself\b/i, 'by itself'], [/\bbrings?\b/i, 'brings'], [/\bstands? (on|in|against|over|up)\b/i, 'stands on'],
-  [/\bwhat (it )?stands\b/i, 'what stands'], [/\bput (it |them )?right\b/i, 'put right'], [/\bfingers?\b/i, 'finger'], [/\bwhat if\b/i, 'what if'],
+  [/\bwhat (it )?stands\b/i, 'what stands'], [/\bput (it |them )?right\b/i, 'put right'], [/(?<!one-|two-)\bfingers?\b/i, 'finger'], [/\bwhat if\b/i, 'what if'],
   [/\bthings?\b/i, 'thing'], [/\b(any|every|some|no)thing\b/i, 'anything, everything, nothing'], [/\bgoes\b/i, 'goes'], [/\bcomes?\b/i, 'comes'],
   [/\bstays?\b/i, 'stays'], [/\bgets?\b|\bgot\b/i, 'gets'], [/\bmade\b|\bmak(e|es|ing) (a|an|the|it|its|them|this|any|again|sure)\b/i, 'made, make (create, render, set)'], [/\byet\b/i, 'yet'], [/\bstill\b/i, 'still'],
   [/\beither way\b/i, 'either way'], [/\bwhichever\b/i, 'whichever'], [/\bone more\b/i, 'one more'], [/\bas (it|they) (was|were)\b/i, 'as it was'],

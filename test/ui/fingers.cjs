@@ -414,18 +414,19 @@ async function kit(T) {
    the Settings for its approval page and its additional notes. */
 async function more(T) {
   const { p, wait } = T;
-  // the guide from the home screen: an example with its sketch and steps, opened as a plan
+  // 6.17.3: Training from the home screen (in place of How to use): the sample plans of the first level, the six
+  // guides, a guide with its sketch and its steps
   await T.open('');
   await p.locator('#homeMenu').click(); await wait(400);
-  await p.locator('.sheet button', { hasText: 'How to use' }).click(); await wait(500);
-  // 6.6: under On site, Measuring around the house; then the five examples
-  // 6.9: nine worked examples, in three levels
-  // 6.14.3: with the guides and the samples above the examples
-  ok('the guide lists nine worked examples in three levels and Measuring around the house', (await p.locator('.sheet .kv[data-example]').count()) === 9 && (await p.locator('.sheet .gd-level').count()) === 3 && (await p.locator('.sheet .kv[data-guide="measure"]').count()) === 1 && (await p.locator('.sheet .kv[data-sample]').count()) === 8);
-  await p.locator('.sheet .kv', { hasText: '6 kW: table chosen by panel wattage' }).click(); await wait(800);
-  const fig = await p.evaluate(() => { const i = document.querySelector('.gd-fig'); return i ? [i.naturalWidth, i.naturalHeight, i.complete] : null; });
-  ok('an example shows the sketch from the site and its steps', fig && fig[0] === 760 && fig[1] > 400 && (await p.locator('.gd-steps li').count()) >= 5, fig);
-  await p.locator('.sheet .bt', { hasText: 'Open this example' }).click();
+  await p.locator('.sheet button', { hasText: 'Training' }).click(); await wait(700);
+  const tr0 = await p.evaluate(() => ({ plans: [...document.querySelectorAll('.sheet.in .tr-card')].map((x) => x.dataset.plan).join(), levels: document.querySelectorAll('.sheet.in [data-level]').length }));
+  await p.locator('.sheet.in [data-tab="guides"]').click(); await wait(400);
+  ok('Training lists the three sample plans of the Basic level, and six guides', tr0.plans === 'b1,b2,b3' && tr0.levels === 3 && (await p.locator('.sheet.in .kv[data-guide]').count()) === 6, tr0);
+  await p.locator('.sheet.in .kv[data-guide="first"]').click(); await wait(900);
+  const fig = await p.evaluate(() => { const i = document.querySelector('.sheet.in .gd-fig'); return i ? [i.naturalWidth, i.naturalHeight, i.complete] : null; });
+  ok('the guide First design shows the site sketch and its steps', fig && fig[0] === 760 && fig[1] > 400 && (await p.locator('.sheet.in .gd-steps li').count()) >= 5, fig);
+  // the 6 kW plan of the checks, by its link
+  await T.open('demo=1&example=sixkw');
   await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy && RP.app.state.res.ours.length > 0, null, { timeout: 30000 }); await wait(600);
   let tb = (await T.tables()).filter((t) => t.ours);
   ok('the 6 kW example opens with a 12-panel table, 11 panels of 580 W', tb.length === 1 && tb[0].size === '2x3+2x3' && tb[0].count === 11 && tb[0].ok, tb.map((t) => [t.size, t.count, t.ok, t.why]));
@@ -863,11 +864,11 @@ async function build66(T) {
   await p.evaluate(() => { RP.app.S.pdfYear = true; RP.app.saveSettings(); RoofApp.back(); }); await wait(400);
   const msg = await p.evaluate(() => RP.report.message(RP.app.state.plan, RP.app.S, RP.app.state.res, RP.app.yearNow()));
   ok('the message for the customer says the shade over the year', /\n• Some shade 9 am to 3 pm, about 5 months a year\n/.test(msg), msg);
-  // How to use: measuring around the house
-  await p.evaluate(() => RP.guide.open()); await wait(500);
-  await p.locator('.sheet.in .kv[data-guide=measure]').click(); await wait(800);
-  const g = await p.evaluate(() => ({ title: (document.querySelector('.sheet.in h2') || {}).textContent, fig: !!document.querySelector('.sheet.in img.gd-fig'), text: document.querySelector('.sheet.in').innerText }));
-  ok('How to use, Measuring around the house: the drawing, where to stand, the distance in any direction', g.title === 'Measuring the surroundings' && g.fig && /Stand in the middle of the roof/.test(g.text) && /from the corner when it stands off a corner/.test(g.text) && /Measure distance/.test(g.text), g.title);
+  // 6.17.3: Training, the guide Site measurement (in place of Measuring the surroundings of How to use)
+  await p.evaluate(() => RP.trainui.open('guides')); await wait(500);
+  await p.locator('.sheet.in .kv[data-guide=measure]').click(); await wait(900);
+  const g = await p.evaluate(() => ({ title: (document.querySelector('.sheet.in h2') || {}).textContent, figs: document.querySelectorAll('.sheet.in img.gd-fig').length, text: document.querySelector('.sheet.in').innerText }));
+  ok('Training, Site measurement: its three drawings, the measuring position, the distance in any direction', g.title === 'Site measurement' && g.figs === 3 && /at the centre of the roof/.test(g.text) && /from the corner when the object is beyond a corner/.test(g.text) && /Measure distance/.test(g.text), [g.title, g.figs]);
   await p.evaluate(() => RoofApp.back()); await wait(400);
   // a mobile tower: its distance is the gap from our house to its nearest side
   const tw = await p.evaluate(() => { const W = RP.app.state.res.W, w = W.list.find((x) => x.kind === 'tower'), f = RP.plan.fromHouse(W, w); return { id: w.id, d: f.d, b: f.bearing, gap: Math.round(RP.geo.polyDist(W.house.poly, w.poly)) }; });
@@ -1326,32 +1327,32 @@ async function build632(T) {
   const menu = await p.evaluate(() => ({ q: [...document.querySelectorAll('.sheet.in .qa button')].map((x) => x.textContent), rows: [...document.querySelectorAll('.sheet.in .c')].map((x) => x.dataset.m), v: [...document.querySelectorAll('.sheet.in .c .v')].map((x) => x.textContent) }));
   ok('the plan\'s menu: tiles for the outputs, rows with their state, Delete last', menu.q.join() === 'Design PDF,Image,Plan file' && menu.rows[0] === 'Customer' && menu.rows[menu.rows.length - 1] === 'delete' && menu.v.some((v) => /^\d+ empty$|^Complete$/.test(v)) && menu.rows.includes('Duplicate') && menu.v.some((v) => /of 6 done/.test(v)), menu);
   await p.evaluate(() => RoofApp.back()); await wait(300);
-  // the sample site from Home's menu: not saved; Back twice goes home
+  // 6.17.3: a sample plan of Training from Home's menu (in place of the sample site and a worked example): not saved;
+  // Back twice comes back to Training; its menu keeps a copy as a plan
   await T.leave();
   const before = await plans();
+  const openB1 = async () => {
+    await p.locator('.sheet.in .tr-card[data-plan="b1"]').click();
+    await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy && RP.app.state.temp); await wait(900);
+  };
   await p.locator('#homeMenu').click(); await wait(400);
-  await p.locator('.sheet.in .c[data-m="Sample site"]').click();
-  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy); await wait(800);
-  const tb = await p.evaluate(() => [document.getElementById('ttName').textContent, document.getElementById('ttSub').textContent]);
-  ok('the sample site says it is not saved', tb[0] === 'Sample site' && / · Not saved$/.test(tb[1]), tb);
+  await p.locator('.sheet.in .c[data-m="Training"]').click(); await wait(700);
+  await openB1();
+  const tb = await p.evaluate(() => [document.getElementById('ttName').textContent, document.getElementById('ttSub').textContent, RP.app.state.temp.kind, RP.app.state.plan.id]);
+  ok('a sample plan says it is not saved, under its own name', tb[0] === 'Independent house, 3 kW' && tb[1] === 'Sample plan · Not saved' && tb[2] === 'training' && tb[3] === 'training-b1', tb);
+  ok('it opens with its brief over it', (await sheets()).join() === 'Independent house, 3 kW', await sheets());
+  await p.evaluate(() => RoofApp.back()); await wait(400);
   await p.evaluate(() => RP.app.change((pp) => { pp.site.customer = 'Changed'; })); await wait(900);
-  await T.leave();
-  ok('Back twice goes home, and the sample is not in the list', await p.evaluate(() => RP.app.state.screen) === 'home' && JSON.stringify(await plans()) === JSON.stringify(before), [before, await plans()]);
-  // a worked example: not saved, Back comes back to its page in How to use; its menu saves it as a plan
-  await p.locator('#homeMenu').click(); await wait(400);
-  await p.locator('.sheet.in .c[data-m="How to use"]').click(); await wait(500);
-  await p.locator('.sheet.in .kv', { hasText: 'Standard house' }).first().click(); await wait(500);
-  await p.locator('.sheet.in .bt', { hasText: 'Open this example' }).click();
-  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy); await wait(800);
-  ok('the example opens with no sheet over it, as a worked example', !(await sheets()).length && await p.evaluate(() => document.getElementById('ttName').textContent) === 'Worked example');
   await T.leave(1200);
-  ok('Back twice comes back to the example in How to use, and nothing is saved', await p.evaluate(() => RP.app.state.screen) === 'home' && (await sheets()).join() === 'Standard house, 3 kW' && JSON.stringify(await plans()) === JSON.stringify(before), [await sheets(), await plans()]);
-  await p.locator('.sheet.in .bt', { hasText: 'Open this example' }).click();
-  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy); await wait(800);
+  ok('Back twice comes back to Training, and the sample plan is not in the list', await p.evaluate(() => RP.app.state.screen) === 'home' && (await sheets()).join() === 'Training' && JSON.stringify(await plans()) === JSON.stringify(before), [await sheets(), await plans()]);
+  await openB1();
+  await p.evaluate(() => RoofApp.back()); await wait(400);
   await p.locator('#btnMore').click(); await wait(500);
+  const tm = await p.evaluate(() => ({ title: document.querySelector('.sheet.in h2').textContent, rows: [...document.querySelectorAll('.sheet.in [data-m]')].map((x) => x.dataset.m).join(), save: document.querySelector('.sheet.in [data-m="save"]').textContent }));
+  ok('the menu of a sample plan: Duplicate as a new plan, Brief, Training', tm.title === 'Sample plan' && tm.rows === 'save,brief,training' && tm.save === 'Duplicate as a new plan', tm);
   await p.locator('.sheet.in [data-m="save"]').click(); await wait(1500);
   const saved = await p.evaluate(() => ({ temp: !!RP.app.state.temp, id: RP.app.state.plan.id, name: document.getElementById('ttName').textContent }));
-  ok('Save as a new plan keeps it in the list, as a plan of its own', !saved.temp && !/^example-/.test(saved.id) && (await plans()).includes(saved.id) && (await plans()).length === before.length + 1, saved);
+  ok('Duplicate as a new plan keeps it in the list, as a plan of its own', !saved.temp && !/^training-/.test(saved.id) && saved.name === 'Sample plan: Independent house, 3 kW' && (await plans()).includes(saved.id) && (await plans()).length === before.length + 1, saved);
   // once after the update: the examples and sample copies saved before leave the list, a linked one stays
   const clean = await p.evaluate(async () => {
     const PL = RP.plan, S = RP.app.S, put = async (id, o) => { const q = PL.samplePlan(S); q.id = id; Object.assign(q, o || {}); await RP.store.savePlan(q); };
@@ -1624,12 +1625,12 @@ async function build69(T) {
   ok('the message: where the inverter hangs, the cable lengths; the video has a shot of the wiring', /• Inverter: G\+1, wall 3 of the house, inside\n• Cable lengths: DC \d+ m, AC \d+ m/.test(st.msg) && st.shots.join() === 'round,structure,sun,wiring,card', st);
   // the design PDF: its page, with no check of the layout when it is not in the PDF
   ok('the design PDF has the page Electrical layout', await p.evaluate(() => RP.doc.pageNames().includes('Electrical layout')));
-  // the nine examples, each opening whole
-  await p.evaluate(() => RP.guide.open()); await wait(700);
-  st = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .gd-level')].map((L) => L.dataset.level + ':' + [...L.querySelectorAll('[data-example]')].map((x) => x.dataset.example).join('/')));
-  // 6.15.0: the nine that show what the app does
-  ok('How to use: Easy, Medium, Tough and big, three examples each', st.join() === 'easy:house/sixkw/free,medium:lshape/things/tight,tough:colony/most/big', st);
+  // 6.17.3: Training lists nine sample plans in three levels of three (in place of the nine worked examples)
+  st = [];
+  for (const lv of ['basic', 'intermediate', 'advanced']) { await p.evaluate((lv) => { while (RP.ui.back()) { /* shut */ } RP.trainui.open(lv); }, lv); await wait(500); st.push(lv + ':' + await p.evaluate(() => [...document.querySelectorAll('.sheet.in .tr-card')].map((x) => x.dataset.plan).join('/'))); }
+  ok('Training: Basic, Intermediate, Advanced, three sample plans each', st.join() === 'basic:b1/b2/b3,intermediate:i1/i2/i3,advanced:a1/a2/a3', st);
   await p.evaluate(() => document.querySelectorAll('.sheet .cb').forEach((b) => b.click())); await wait(400);
+  // the plans of the checks, each opening whole
   for (const id of ['sixone', 'over', 'big', 'free']) {
     await T.open('demo=1&example=' + id); await calm();
     st = await p.evaluate(() => { const r = RP.app.state.res; return { kwp: r.kwp, count: r.count, want: r.want, tables: r.ours.map((g) => g.size + (g.fit.ok ? '' : '!') + (g.t.extra ? '+' + g.t.extra : '')) }; });
@@ -2568,97 +2569,16 @@ async function build6141(T) {
 }
 
 /* 6.14.2: cards, structures, settings (docs/build-notes.md, section 2) */
-/* 6.14.3: the samples and the guides of How to use; a building stands over the walls below on a chajja edge */
+/* 6.14.3: a building stands over the walls below on a chajja edge (its checks of the samples and the guides of How to
+   use left with How to use in 6.17.3) */
 async function build6143(T) {
   const { p, wait } = T;
   const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
   const top = () => p.evaluate(() => { const all = [...document.querySelectorAll('.sheet.in')]; return all.length ? all[all.length - 1].innerText : ''; });
-  const answered = (id) => p.waitForFunction((id) => document.querySelector('.sheet.in [data-answer="' + id + '"]'), id, { timeout: 60000 }).then(() => wait(300));
-  const look = async (re) => { const ks = await p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-look] .k')].map((x) => x.firstChild.textContent)); const i = ks.findIndex((k) => re.test(k)); if (i < 0) return false; await p.locator('.sheet.in [data-look="' + i + '"]').click(); await wait(900); return true; };
   const shut = async () => { await p.evaluate(() => { while (RP.ui.back()) {} }); await wait(300); };
   await T.open('demo=1&tab=build'); await calm();
-  // How to use: guides, samples, worked examples
-  await p.evaluate(() => RP.guide.open()); await wait(600);
-  const how = await p.evaluate(() => ({ g: [...document.querySelectorAll('.sheet.in [data-guide]')].map((x) => x.dataset.guide), s: [...document.querySelectorAll('.sheet.in [data-sample]')].map((x) => x.dataset.sample), e: document.querySelectorAll('.sheet.in [data-example]').length, heads: [...document.querySelectorAll('.sheet.in .lbl')].map((x) => x.textContent) }));
-  ok('How to use: seven guides and Measuring around the house, eight samples, nine worked examples', how.g.join() === 'first,order,heights,facing,best,shade,nofit,measure' && how.s.join() === 's1,s2,s3,s4,s5,s6,s7,s8' && how.e === 9 && how.heads.includes('Guides') && how.heads.includes('Sample designs'), how);
-  // each guide: one screen with its picture
-  for (const g of ['first', 'order', 'heights', 'facing', 'shade', 'nofit']) {
-    await shut(); await p.evaluate(() => RP.guide.open()); await wait(500);
-    await p.locator('.sheet.in [data-guide="' + g + '"]').click(); await wait(g === 'shade' ? 400 : 700);
-    if (g === 'shade') await p.waitForFunction(() => document.querySelector('.sheet.in .gd-chart canvas'), null, { timeout: 30000 });
-    const r = await p.evaluate(() => { const f = document.querySelector('.sheet.in [data-fig]'), img = f && f.tagName === 'IMG' ? f : f && f.querySelector('canvas'); return { fig: !!img, w: img ? img.naturalWidth || img.width : 0, steps: document.querySelectorAll('.sheet.in .gd-steps li').length, title: document.querySelector('.sheet.in h2').textContent }; });
-    ok('guide ' + g + ': its picture and its steps (' + r.title + ')', r.fig && r.w >= 700 && r.steps >= 4, r);
-  }
-  await shut();
-  // S1 from How to use: a sample opens unsaved, with its card worked out on it
-  await p.evaluate(() => RP.guide.open()); await wait(500);
-  await p.locator('.sheet.in [data-sample="s1"]').click();
-  await answered('s1');
-  const s1 = await p.evaluate(() => ({ name: document.getElementById('ttName').textContent, sub: document.getElementById('ttSub').textContent, ans: document.querySelector('.sheet.in [data-answer]').innerText, temp: RP.app.state.temp && RP.app.state.temp.kind, id: RP.app.state.plan.id }));
-  ok('S1 opens as a sample, not saved', s1.name === 'Sample' && /^S1 · Clear in December, shaded in March · Not saved$/.test(s1.sub) && s1.temp === 'case' && s1.id === 'sample-s1', s1);
-  ok('S1: no shade on 21 December, the tower shades in spring and autumn mornings', /21 December, 9 am to 3 pm: no shade on the panels\./.test(s1.ans) && /The year: the mobile tower, [\d.]+ m from the house at 120° ESE, shades up to 6 panels between 9:20 am and 10:40 am, early March to late April and mid August to early October: 105 days/.test(s1.ans), s1.ans);
-  ok('the worst morning, from its card: the Sun tab at that day and hour', await look(/^The worst morning/), 'no row');
-  const sun1 = await p.evaluate(() => ({ tab: RP.app.state.tab, day: RP.app.state.plan.view.day, time: RP.app.state.plan.view.time }));
-  ok('the Sun tab on 19 March at 10 am', sun1.tab === 'sun' && sun1.day === '3-19' && Math.abs(sun1.time - 10) < 0.1, sun1);
-  // its menu brings the card back
-  await p.evaluate(() => RP.share.planMenu()); await wait(500);
-  const menu = await top();
-  ok('the sample\'s menu: Save as a new plan, The question and the answer, All samples', /Save as a new plan/.test(menu) && /Question and result/.test(menu) && /All sample designs/.test(menu), menu.slice(0, 300));
-  await p.locator('.sheet.in [data-m="card"]').click(); await answered('s1');
-  ok('the card again from the menu', await p.evaluate(() => !!document.querySelector('.sheet.in [data-answer="s1"]')));
-  await shut();
-  // Back twice leaves the sample for How to use, at its samples
-  await p.evaluate(() => RoofApp.back()); await wait(250); await p.evaluate(() => RoofApp.back()); await wait(1500);
-  const bk = await p.evaluate(() => ({ screen: RP.app.state.screen, temp: !!RP.app.state.temp, how: !!document.querySelector('.sheet.in [data-sample]'), plan: RP.app.state.plan && RP.app.state.plan.site.customer }));
-  ok('Back from a sample: the plan that was open, with How to use over it', bk.screen === 'edit' && !bk.temp && bk.how && bk.plan === 'Divesh Gupta', bk);
-  await shut();
-  // S2: move the table a metre: the Solar numbers change with it, Undo puts it back
-  await p.evaluate(() => RP.guide.sample('s2')); await answered('s2');
-  const s2 = await p.evaluate(() => document.querySelector('.sheet.in [data-answer]').innerText);
-  ok('S2: here and one metre west, the units of each', /Here: Table 1 stands beside Neighbour 1, 3,200 mm taller than the roof\. Solar access 83%, 3,779 units a year\*\./.test(s2) && /One metre west: Solar access 91%, 4,123 units a year\*: 343 units\* more every year/.test(s2), s2);
-  const cx0 = await p.evaluate(() => RP.app.state.plan.tables.find((t) => t.ours !== false).cx);
-  await look(/^Move the table 1 m west/); await calm();
-  const cx1 = await p.evaluate(() => ({ cx: RP.app.state.plan.tables.find((t) => t.ours !== false).cx, units: Math.round(RP.app.state.res.units), sel: RP.app.state.sel && RP.app.state.sel.kind }));
-  ok('Move the table 1 m west: 1,000 mm, picked, the units as the card says', cx1.cx === cx0 - 1000 && cx1.sel === 'table' && cx1.units === 4123, { cx0, cx1 });
-  await p.evaluate(() => RP.app.undo()); await calm();
-  ok('Undo puts it back', (await p.evaluate(() => RP.app.state.plan.tables.find((t) => t.ours !== false).cx)) === cx0);
-  // S3: raise the columns as the card says
-  await p.evaluate(() => RP.guide.sample('s3')); await answered('s3');
-  const s3 = await p.evaluate(() => document.querySelector('.sheet.in [data-answer]').innerText);
-  ok('S3: raise it 1,350, or move it back 1,750', /Raise it: columns 1,350 longer \(3,150 and 3,750\): no shade on 21 December/.test(s3) && /Or move it: 1,750 further back/.test(s3), s3);
-  await look(/^Raise the columns by 1,350/); await calm();
-  const s3r = await p.evaluate(() => { const g = RP.app.state.res.ours[0]; return { extra: g.t.extra, cols: [g.kg.colF, g.kg.colB], dec: RP.app.state.res.shade.decPanels }; });
-  ok('raised: columns 3,150 and 3,750, no panel in shade on 21 December', s3r.extra === 1350 && s3r.cols.join() === '3150,3750' && s3r.dec === 0, s3r);
-  // S4: laid out by the app when it opens, 8 panels on two tables; Fit check from the card
-  await p.evaluate(() => RP.guide.sample('s4')); await answered('s4');
-  const s4 = await p.evaluate(() => ({ ans: document.querySelector('.sheet.in [data-answer]').innerText, tables: RP.app.state.res.ours.map((g) => g.size + ':' + g.count) }));
-  ok('S4: the 8-panel table does not fit; the app lays 8 panels on two 4-panel tables', /The 8-panel table does not: civil blocks need 4,890 across, roof has 4,380\./.test(s4.ans) && /8 panels, the app's answer: 2 tables: Table 1, a 4-panel table with 4 panels; Table 2, a 4-panel table with 4 panels\./.test(s4.ans) && s4.tables.join() === '2x2:4,2x2:4', s4);
-  await look(/^Solar, Sizes that fit/);
-  ok('Sizes that fit from the card', /Table sizes that fit/.test(await top()));
-  await shut();
-  // S5 and S6
-  await p.evaluate(() => RP.guide.sample('s5')); await answered('s5');
-  const s5 = await p.evaluate(() => document.querySelector('.sheet.in [data-answer]').innerText);
-  ok('S5: over the mumty, +750, or turned to face east, 278 fewer units', /Columns 750 longer \(2,550 and 3,150\) carry it over/.test(s5) && /Or turned to face east, in front of the mumty, at the kit's height: 4,188 units a year\*, 278 fewer every year\./.test(s5), s5);
-  await shut();
-  await p.evaluate(() => RP.guide.sample('s6')); await answered('s6');
-  const s6 = await p.evaluate(() => document.querySelector('.sheet.in [data-answer]').innerText);
-  ok('S6: one 10-panel table along the walls, a 6-panel and a 4-panel table facing true south', /Parallel to the walls: one 10-panel table with 9 panels, facing 210° SSW: 6,769 units a year\*, about 151 kg of steel\./.test(s6) && /True south: a 6-panel table with 6 and a 4-panel table with 3 panels: 6,807 units a year\*, about 185 kg of steel: 38 units\* more a year\./.test(s6), s6);
-  await look(/^Solar, Orientation: True south/); await calm();
-  const s6b = await p.evaluate(() => ({ facing: RP.app.state.plan.solar.facing, tables: RP.app.state.res.ours.map((g) => g.size + ':' + g.count), units: Math.round(RP.app.state.res.units) }));
-  ok('Exact south from the card: laid out again as the card says', s6b.facing === 'south' && s6b.tables.join() === '2x3:6,2x2:3' && s6b.units === 6807, s6b);
-  // S7 and S8
-  await p.evaluate(() => RP.guide.sample('s7')); await answered('s7');
-  const s7 = await p.evaluate(() => document.querySelector('.sheet.in [data-answer]').innerText);
-  ok('S7: the new table clear of the old plant, and its shade on the old panels said', /3 kW more: the app placed Table 1, a 6-panel table, 1,802 mm clear of the old panels/.test(s7) && /Its shade on the old panels: none on 21 December, 9 am to 3 pm; about 4\.1% of their sun over the year \(0\.6% without the new table\)\. The app counts the old panels/.test(s7), s7);
-  await look(/^Solar: Existing 1/);
-  ok('Existing 1 from the card: the old panels picked', await p.evaluate(() => { const s = RP.app.state.sel; return !!s && s.kind === 'table' && RP.app.state.res.tables.find((g) => g.id === s.id).ours === false; }));
-  await p.evaluate(() => RP.guide.sample('s8')); await answered('s8');
-  const s8 = await p.evaluate(() => document.querySelector('.sheet.in [data-answer]').innerText);
-  ok('S8: 18 panels on two roofs and the parts list', /18 panels, 10\.44 kWp on two roofs, one system/.test(s8) && /Parts list: 48 steel parts, about 336 kg, 14 base plates, 56 anchors, 210 bolts, 14 civil blocks \(0\.1225 m³ of concrete\)\./.test(s8), s8);
-  await look(/^Solar, Parts list/);
-  ok('the parts list from the card', /^Table 1, 12-panel table/.test(await p.evaluate(() => (document.querySelector('.sheet.in [data-sum="plan"]') || {}).textContent || '')));
-  await shut();
+  // 6.17.3: the guides, the samples and the worked examples of How to use are gone with it; Training has its own flow
+  // (build6173), and what the samples S1 to S8 showed is checked on the engine (test/samples143.test.js)
   // 6.14.3 (open point 313): on a chajja edge a mumty stands over the walls below; Stands on is refused while it would not
   await T.open('demo=1&tab=build'); await calm();
   await p.evaluate(() => { RP.app.change((pp) => { const H = pp.blocks.find((b) => b.kind === 'house'), m = pp.blocks.find((b) => b.kind === 'mumty' && b.on === H.id); pp.blocks = pp.blocks.filter((b) => b.on !== m.id); m.pts = [[1000, 200], [4000, 200], [4000, 3100], [1000, 3100]]; H.ch = { out: 600, t: 100 }; pp.tables = []; }); });
@@ -2897,31 +2817,19 @@ async function build615(T) {
     return { a, b, c };
   });
   ok('on Fast the steel is drawn as plain bars; back on Normal as made', st.b < st.a * 0.8 && st.c === st.a, st);
-  // the worked examples: the nine, each saying what the app does there
-  await p.evaluate(() => RP.guide.open()); await wait(700);
-  st = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .gd-level')].map((L) => L.dataset.level + ':' + [...L.querySelectorAll('[data-example]')].map((x) => x.dataset.example).join('/')));
-  ok('How to use: the nine worked examples, Easy, Medium, Tough and big', st.join() === 'easy:house/sixkw/free,medium:lshape/things/tight,tough:colony/most/big', st);
-  await p.locator('.sheet.in .kv[data-example="free"]').click(); await wait(800);
-  st = await p.evaluate(() => ({ h: [...document.querySelectorAll('.sheet.in .lbl')].map((x) => x.textContent), does: document.querySelectorAll('.sheet.in .gd-does li').length }));
-  ok('an example says what the app does there, then the sketch and the taps', st.h.join() === 'Features shown,Site sketch,Steps' && st.does === 4, st);
-  await p.locator('.sheet.in .bt', { hasText: 'Open this example' }).click(); await wait(500); await calm();
-  st = await p.evaluate(() => { const r = RP.app.state.res; return { name: document.getElementById('ttName').textContent, t: r.ours.map((g) => g.size + ':' + g.kg.colF + '/' + g.kg.colB), zone: r.W.list.some((w) => w.kind === 'free') }; });
-  ok('Keep the roof usable opens: the table raised to 2,400 and 3,000 behind the free area', st.name === 'Worked example' && st.t.join() === '2x3:2400/3000' && st.zone, st);
+  // the plans of 6.15.0 (until 6.17.2 the worked examples of How to use; since 6.17.3 no screen lists them): each by its link
+  await T.open('demo=1&example=free'); await calm();
+  st = await p.evaluate(() => { const r = RP.app.state.res; return { t: r.ours.map((g) => g.size + ':' + g.kg.colF + '/' + g.kg.colB), zone: r.W.list.some((w) => w.kind === 'free') }; });
+  ok('Keep the roof usable opens: the table raised to 2,400 and 3,000 behind the free area', st.t.join() === '2x3:2400/3000' && st.zone, st);
   for (const [id, want] of [['house', '2x3:6'], ['sixkw', '2x3+2x3:11'], ['lshape', '2x5:9'], ['things', '2x4:7'], ['colony', '2x5:9'], ['most', '2x4+2x4:16,2x4:8,2x5+2x5:20']]) {
     await T.open('demo=1&example=' + id); await calm();
     st = await p.evaluate(() => { const r = RP.app.state.res; return { t: r.ours.map((g) => g.size + ':' + g.count).sort(), fit: r.ours.every((g) => g.fit.ok), dec: r.shade ? r.shade.decPanels : null }; });
     ok('the example ' + id + ' opens whole, no panel in shade on 21 December: ' + want, st.t.join() === want && st.fit && st.dec === 0, st);
   }
-  // the sample site of Home's menu: the plan that shows the range of the app; the guide's first plan stays the plain one
-  await T.open('');
-  await p.locator('#homeMenu').click(); await wait(400);
-  await p.locator('.sheet.in .c[data-m="Sample site"]').click(); await wait(500); await calm();
-  st = await p.evaluate(() => { const r = RP.app.state.res; return { name: document.getElementById('ttName').textContent, sub: document.getElementById('ttSub').textContent, t: r.ours.map((g) => g.size + ':' + g.count), kinds: [...new Set(r.W.list.map((w) => w.kind))], customer: RP.app.state.plan.site.customer, rail: !!r.W.house.par.edges[0].rail }; });
-  ok('Home, Sample site: a G+2 house with its roof full and a crowded street round it, 6 kW laid out, not saved', st.name === 'Sample site' && /Not saved$/.test(st.sub) && st.t.join() === '2x3+2x3:11' && st.customer === 'Sanjay Mittal' && st.rail && ['shed', 'duct', 'heater', 'pots', 'tower', 'ohtank', 'pole', 'tree'].every((k) => st.kinds.includes(k)), st);
-  await T.leave();
-  await p.evaluate(() => RP.guide.guide('first')); await wait(700);
-  await p.locator('.sheet.in .bt', { hasText: 'Open the sample plan' }).click(); await wait(500); await calm();
-  ok('the guide Your first plan opens the plain sample it draws', await p.evaluate(() => RP.app.state.plan.site.customer === 'Divesh Gupta' && RP.app.state.temp && RP.app.state.temp.kind === 'sample'));
+  // the plan that shows the range of the app (until 6.17.2 the sample site of Home's menu), by its link
+  await T.open('demo=1&example=showcase'); await calm();
+  st = await p.evaluate(() => { const r = RP.app.state.res; return { t: r.ours.map((g) => g.size + ':' + g.count), kinds: [...new Set(r.W.list.map((w) => w.kind))], customer: RP.app.state.plan.site.customer, rail: !!r.W.house.par.edges[0].rail }; });
+  ok('the showcase plan: a G+2 house with its roof full and a crowded street round it, 6 kW laid out', st.t.join() === '2x3+2x3:11' && st.customer === 'Sanjay Mittal' && st.rail && ['shed', 'duct', 'heater', 'pots', 'tower', 'ohtank', 'pole', 'tree'].every((k) => st.kinds.includes(k)), st);
 }
 
 /* 6.15.1: the quiet guide (the sixth paper, G1 to G7; the seventh, P1 to P9): Quick start, To measure with its order,
@@ -3216,10 +3124,10 @@ async function build6160(T) {
   ok('14 frames: the civil blocks on a page of their own, every one listed', s.names.includes('Civil block positions') && s.got['Civil block positions'] === 14 && s.frames === 14, s);
   ok('the video plays the day', s.shots.includes('sun') && s.secs === 7.5 && !s.off, s.shots);
 
-  // ---- the guide of it
-  await p.evaluate(() => RP.guide.guide('best')); await p.waitForSelector('.sheet.in .gd-chart canvas', { timeout: 60000 }); await wait(300);
-  s = await p.evaluate(() => ({ t: document.querySelector('.sheet.in h2').textContent, w: document.querySelector('.sheet.in .gd-chart canvas').width }));
-  ok('the guide Optimised position, its picture worked out by the app', s.t === 'Optimised position' && s.w === 760, s);
+  // ---- the guide of it (6.17.3: Layout and fit, in Training)
+  await p.evaluate(() => RP.trainui.guide('layout')); await p.waitForSelector('.sheet.in .gd-chart canvas', { timeout: 60000 }); await wait(300);
+  s = await p.evaluate(() => ({ t: document.querySelector('.sheet.in h2').textContent, w: document.querySelector('.sheet.in .gd-chart canvas').width, cap: document.querySelector('.sheet.in .gd-chart .hint').textContent }));
+  ok('the guide Layout and fit, its irradiance map calculated by the app', s.t === 'Layout and fit' && s.w === 760 && /^Sample plan Taller neighbour/.test(s.cap), s);
   await shut();
 }
 
@@ -3456,7 +3364,7 @@ async function build6171(T) {
   for (const tab of ['solar', 'sun', 'share', 'build']) { await p.locator('#tabs [data-tab="' + tab + '"]').click(); await wait(600); }
   await p.evaluate(() => RP.app.select({ kind: 'table', id: RP.app.state.res.ours[0].id })); await wait(500);
   await p.evaluate(() => RP.app.select(null)); await wait(200);
-  for (const open of ['RP.share.planMenu()', 'RP.share.settings()', 'RP.share.settings("defaults")', 'RP.structui.list()', 'RP.solarui.layoutOptions()', 'RP.share.checks()', 'RP.share.toMeasure()', 'RP.guide.open()']) { await p.evaluate(open); await wait(700); await shut(); }
+  for (const open of ['RP.share.planMenu()', 'RP.share.settings()', 'RP.share.settings("defaults")', 'RP.structui.list()', 'RP.solarui.layoutOptions()', 'RP.share.checks()', 'RP.share.toMeasure()', 'RP.trainui.open("plans")', 'RP.trainui.open("guides")']) { await p.evaluate(open); await wait(700); await shut(); }
   s = await p.evaluate(() => ({ miss: [...RP.ui.iconMiss], ms: document.querySelectorAll('svg.ic.ms').length, tr: document.querySelectorAll('svg.ic.tr').length, old: [...document.querySelectorAll('svg.ic')].filter((x) => !x.classList.contains('ms') && !x.classList.contains('tr')).length, empty: [...document.querySelectorAll('svg.ic')].filter((x) => !x.querySelector('path, circle')).length }));
   ok('every icon on these screens is a symbol of the family or a trade icon; no name without an icon', s.miss.length === 0 && s.ms > 8 && s.tr >= 3 && s.old === 0 && s.empty === 0, s);
   s = await p.evaluate(() => { const I = RP.icons; return { ms: Object.keys(I.ms).length, fill: Object.keys(I.ms).filter((k) => I.ms[k].length === 2).length, tr: Object.keys(I.tr).sort().join(), as: Object.keys(I.as).every((k) => I.ms[I.as[k]] || I.tr[I.as[k]]), wand: I.as.wand, paths: Object.values(I.ms).every((v) => v.every((d) => /^[Mm][\d.-]/.test(d) && !/[^\d\sMmLlHhVvCcSsQqTtAaZz.,-]/.test(d))) }; });
@@ -3634,12 +3542,170 @@ async function build6172(T) {
   ok('the sample site stays light to draw (under 60,000 triangles)', cost.triangles > 15000 && cost.triangles < 60000, cost);
 }
 
+/* 6.17.3: Training (the ninth paper, docs/solar-training-proposal.md, section 5; boards 12 and 13), in place of How to
+   use, Sample designs, Worked examples and Sample site. Nine sample plans in three levels; a card with the picture of
+   the plan's own 3D model and the numbers the engine gives; a plan opened unsaved with its brief (Site, Design,
+   Exercises); six guides, each one screen. */
+async function build6173(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue && RP.app.state.res.shade, null, { timeout: 60000 }).then(() => wait(300));
+  const shut = async () => { await p.evaluate(() => { while (RP.ui.back()) { /* every sheet */ } RP.doc.close(); }); await wait(300); };
+  const sheets = () => p.evaluate(() => [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent));
+  const plans = () => p.evaluate(async () => (await RP.store.listPlans()).map((r) => r.id).sort());
+  const seen = [];   // every text of the Training screens, read at the end for the names that are gone
+  const read = async () => { seen.push(await p.evaluate(() => [...document.querySelectorAll('.sheet.in')].map((x) => x.innerText).join('\n'))); };
+  let s;
+  await T.open('demo=1'); await calm();
+
+  // ---- the menus: Training in place of How to use and Sample site
+  await T.leave();
+  await p.locator('#homeMenu').click(); await wait(500);
+  s = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .c')].map((x) => x.dataset.m));
+  ok('Home\'s menu: Training, and neither How to use nor Sample site', s.includes('Training') && !s.includes('How to use') && !s.includes('Sample site'), s);
+  await read(); await shut();
+  await T.open('demo=1'); await calm();
+  await p.evaluate(() => RP.share.planMenu()); await wait(500);
+  s = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .c')].map((x) => x.dataset.m));
+  ok('the plan\'s menu: Training, and no How to use', s.includes('Training') && !s.includes('How to use'), s);
+  await read();
+  await p.locator('.sheet.in .c[data-m="Training"]').click(); await wait(700);
+
+  // ---- Training: one screen, two lists
+  await p.waitForFunction(() => !RP.trainui.picsPending(), null, { timeout: 90000 }); await wait(400);
+  s = await p.evaluate(() => ({ title: document.querySelector('.sheet.in h2').textContent, tabs: [...document.querySelectorAll('.sheet.in .tr-seg button')].map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')), levels: [...document.querySelectorAll('.sheet.in [data-level]')].map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')), plans: [...document.querySelectorAll('.sheet.in .tr-card')].map((x) => x.dataset.plan).join() }));
+  ok('Training: Sample plans and Guides; Basic, Intermediate and Advanced, three plans a level, one level at a time', s.title === 'Training' && s.tabs.join() === 'Sample plans*,Guides' && s.levels.join() === 'Basic3*,Intermediate3,Advanced3' && s.plans === 'b1,b2,b3', s);
+  s = await p.evaluate(() => { const c = document.querySelector('.sheet.in .tr-card[data-plan="b1"]'), d = RP.trainingData.plans.b1, img = c.querySelector('.tr-pic img'); return { text: c.innerText, res: c.querySelector('.tr-res').textContent, shows: [...c.querySelectorAll('.tr-shows i')].map((x) => x.textContent), img: img ? [img.naturalWidth, img.naturalHeight, img.src.slice(0, 15)] : null, d: [d.panels, d.units], note: document.querySelector('.sheet.in .hint').textContent }; });
+  ok('a card: name and size, plot, site, the numbers of the engine with the asterisk and its note, what the plan shows', /Independent house/.test(s.text) && /3 kW/.test(s.text) && /100 sq yd · G\+1/.test(s.text) && /mumty with tank/.test(s.text) && s.res === '6 panels · 4,470 units a year*' && s.d.join() === '6,4470' && s.shows.join() === 'Complete workflow,Auto layout,Design PDF' && /^\*Estimate: 1,310 units per kW a year/.test(s.note) && /opens unsaved/.test(s.note), s);
+  ok('its picture is the plan\'s own 3D model, drawn by the app (no picture file)', s.img && s.img[0] === 320 && s.img[1] === 320 && /^data:image\/(webp|jpeg)/.test(s.img[2]), s.img);
+  await read();
+  s = await p.evaluate(async () => {
+    const out = [];
+    for (const lv of ['intermediate', 'advanced', 'basic']) {
+      document.querySelector('.sheet.in [data-level="' + lv + '"]').click(); await new Promise((r) => setTimeout(r, 200));
+      for (const c of document.querySelectorAll('.sheet.in .tr-card')) { const d = RP.trainingData.plans[c.dataset.plan]; out.push(c.dataset.plan + ':' + (c.querySelector('.tr-res').textContent === d.panels + ' panels · ' + RP.units.num(d.units) + ' units a year*')); }
+    }
+    return out;
+  });
+  ok('every card carries the numbers of the data file the engine test keeps current', s.length === 9 && s.map((x) => x.split(':')[0]).join() === 'i1,i2,i3,a1,a2,a3,b1,b2,b3' && s.every((x) => /:true$/.test(x)), s);
+  await p.waitForFunction(() => !RP.trainui.picsPending(), null, { timeout: 120000 }); await wait(1900);
+  s = await p.evaluate(() => { const k = localStorage.getItem('suryax.trainpics'); let q = null; try { q = JSON.parse(k); } catch (e) { /* none */ } return { kept: q ? Object.keys(q.pics).length : 0, kb: k ? Math.round(k.length / 1024) : 0, shown: document.querySelectorAll('.sheet.in .tr-pic.pic img').length }; });
+  ok('the nine pictures are kept on the phone for the next start (under 400 KB)', s.kept === 9 && s.kb > 20 && s.kb < 400 && s.shown === 3, s);
+
+  // ---- Guides: six, each one screen
+  await p.locator('.sheet.in [data-tab="guides"]').click(); await wait(400);
+  s = await p.evaluate(() => ({ ids: [...document.querySelectorAll('.sheet.in .kv[data-guide]')].map((x) => x.dataset.guide).join(), names: [...document.querySelectorAll('.sheet.in .kv[data-guide] .k')].map((x) => x.firstChild.textContent), cards: document.querySelectorAll('.sheet.in .tr-card').length }));
+  ok('Guides: First design, Site measurement, Building orientation, Layout and fit, Shadow analysis, 3D view', s.ids === 'first,measure,facing,layout,shade,view' && s.names.join('|') === 'First design, step by step|Site measurement|Building orientation|Layout and fit|Shadow analysis|3D view' && s.cards === 0, s);
+  await read();
+  for (const [g, figs, chart] of [['first', 1, 0], ['measure', 3, 0], ['facing', 1, 0], ['layout', 1, 1], ['shade', 0, 1], ['view', 0, 0]]) {
+    await shut(); await p.evaluate(() => RP.trainui.open('guides')); await wait(500);
+    await p.locator('.sheet.in .kv[data-guide="' + g + '"]').click(); await wait(700);
+    if (chart) await p.waitForFunction(() => document.querySelector('.sheet.in .gd-chart canvas'), null, { timeout: 90000 });
+    await wait(300);
+    const r = await p.evaluate(() => ({ title: document.querySelector('.sheet.in h2').textContent, figs: [...document.querySelectorAll('.sheet.in img.gd-fig')].map((i) => i.naturalWidth), chart: [...document.querySelectorAll('.sheet.in .gd-chart canvas')].map((c) => c.width), heads: document.querySelectorAll('.sheet.in .lbl').length, steps: document.querySelectorAll('.sheet.in .gd-steps li').length, back: !!document.querySelector('.sheet.in [data-act="training"]') }));
+    ok('guide ' + g + ' (' + r.title + '): its drawings, its parts and its steps on one screen', r.figs.length === figs && r.figs.every((w) => w >= 700) && r.chart.length === chart && r.chart.every((w) => w >= 700) && r.heads >= 3 && r.steps >= 8 && r.back, r);
+    await read();
+  }
+  // All guides goes back to the list; the first guide opens the sample plan it draws
+  await p.locator('.sheet.in [data-act="training"]').click(); await wait(500);
+  ok('All guides goes back to Training at its guides', (await sheets()).join() === 'Training' && (await p.locator('.sheet.in .kv[data-guide]').count()) === 6, await sheets());
+  await p.locator('.sheet.in .kv[data-guide="first"]').click(); await wait(700);
+  await p.locator('.sheet.in [data-act="guideact"]').click();
+  await p.waitForFunction(() => RP.app.state.temp && RP.app.state.temp.id === 'b1' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 60000 }); await wait(600);
+  ok('the guide First design opens the sample plan Independent house', (await sheets()).join() === 'Independent house, 3 kW', await sheets());
+  await shut();
+
+  // ---- a sample plan opened: unsaved, as a plan of its own, its brief over the tray
+  await p.evaluate(() => RP.trainui.plan('i3')); await calm(); await wait(600);
+  const brief = () => p.evaluate(() => { const sh = document.querySelector('.sheet.in'); if (!sh) return null; const rows = {}; for (const r of sh.querySelectorAll('.kv[data-row]')) rows[r.dataset.row] = r.querySelector('.vv').textContent; return { title: sh.querySelector('h2').textContent, sub: (sh.querySelector('.small') || {}).textContent, heads: [...sh.querySelectorAll('.lbl')].map((x) => x.firstChild.textContent), rows, tasks: [...sh.querySelectorAll('[data-task]')].map((x) => x.dataset.task + ':' + x.querySelector('.k').textContent), ticked: [...sh.querySelectorAll('[data-ticked]')].map((x) => x.dataset.ticked).join(), done: (sh.querySelector('.tr-done') || {}).textContent, acts: [...sh.querySelectorAll('.tr-acts .bt')].map((x) => x.textContent), hints: [...sh.querySelectorAll('.hint')].map((x) => x.textContent) }; });
+  s = await brief();
+  const bar = await p.evaluate(() => ({ name: document.getElementById('ttName').textContent, sub: document.getElementById('ttSub').textContent, temp: RP.app.state.temp && RP.app.state.temp.kind, id: RP.app.state.plan.id, tables: RP.app.state.plan.tables.filter((t) => t.ours !== false).map((t) => t.id + ':' + t.size).join() }));
+  ok('Taller neighbour opens unsaved, under its own name, with the tables of the data file', bar.name === 'Taller neighbour, 3 kW' && bar.sub === 'Sample plan · Not saved' && bar.temp === 'training' && bar.id === 'training-i3' && bar.tables === 'st1:2x3', bar);
+  ok('its brief: Site, as noted on a survey, read from the plan', s && s.title === 'Taller neighbour, 3 kW' && s.sub === 'Sample plan · Intermediate · 100 sq yd · G+1' && s.heads.join() === 'Site,Design,Exercises' && s.rows.roof === '6,100 × 12,200 mm · G+1' && s.rows.edge === 'Parapet 900 mm' && s.rows.facing === '180° S · road at wall 1' && s.rows.on === 'Mumty, Tank' && s.rows.around === 'Neighbour G+3, Neighbour G+1 × 2', s);
+  const live = await p.evaluate(() => { const r = RP.app.state.res, d = RP.trainingData.plans.i3; return { now: [r.count, Math.round(r.units / 10) * 10, Math.round(r.shade.score * 100), r.shade.decPanels].join(), card: [d.panels, d.units, d.access, d.dec].join() }; });
+  ok('Design: the result of the plan as it is now, the same as its card, with the estimate note', s.rows.system === '6 panels · 3.48 kW' && s.rows.units === '3,830 units a year' && s.rows.access === '85%' && s.rows.dec === '3' && live.now === live.card && live.now === '6,3830,85,3' && /^\*Estimate: 1,310 units per kW a year/.test(s.hints[0]), [s.rows, live, s.hints]);
+  ok('Exercises: two, none done; Duplicate as a new plan and View the plan', s.tasks.join('|') === 'map:Irradiance map|scenario:Scenario: neighbouring building one floor higher' && s.done === '0 of 2 done' && s.ticked === '' && s.acts.join() === 'Duplicate as a new plan,View the plan', s);
+  await read();
+  // an exercise opens the screen it needs
+  await p.locator('.sheet.in [data-task="map"]').click(); await wait(1500);
+  s = await p.evaluate(() => ({ tab: RP.app.state.tab, map: !!RP.app.state.map, sheets: document.querySelectorAll('.sheet.in').length }));
+  ok('the exercise Irradiance map: the map on the Solar tab, the brief closed', s.tab === 'solar' && s.map && s.sheets === 0, s);
+  // the plan's name at the top reopens the brief; the exercise is ticked
+  await p.locator('#btnTitle').click(); await wait(600);
+  s = await brief();
+  ok('the name at the top reopens the brief: the exercise is ticked, 1 of 2 done', s && s.title === 'Taller neighbour, 3 kW' && s.ticked === 'map' && s.done === '1 of 2 done', s);
+  await p.locator('.sheet.in [data-task="scenario"]').click(); await wait(1800);
+  s = await p.evaluate(() => ({ tab: RP.app.state.tab, sheets: [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent) }));
+  ok('the exercise Scenario: the Sun tab with its sheet', s.tab === 'sun' && s.sheets.join() === 'Scenario: neighbouring building one floor higher', s);
+  await shut(); await p.evaluate(() => RP.sunmap.toggle(false)); await wait(300);
+  // the menu of the plan: Brief
+  await p.locator('#btnMore').click(); await wait(500);
+  await read();
+  await p.locator('.sheet.in [data-m="brief"]').click(); await wait(600);
+  s = await brief();
+  ok('Brief in the menu of the plan: both exercises ticked, 2 of 2 done', s && s.ticked === 'map,scenario' && s.done === '2 of 2 done', s);
+  await p.locator('.sheet.in [data-act="view"]').click(); await wait(400);
+  ok('View the plan closes the brief', (await sheets()).length === 0);
+  // Back twice: the plan that was open, with Training over it at the level of the sample plan
+  await T.leave(1500);
+  s = await p.evaluate(() => ({ screen: RP.app.state.screen, temp: !!RP.app.state.temp, plan: RP.app.state.plan && RP.app.state.plan.site.customer, sheet: (document.querySelector('.sheet.in h2') || {}).textContent, level: (document.querySelector('.sheet.in [data-level].on') || { dataset: {} }).dataset.level }));
+  ok('Back twice: the plan that was open, with Training over it at Intermediate', s.screen === 'edit' && !s.temp && s.plan === 'Divesh Gupta' && s.sheet === 'Training' && s.level === 'intermediate', s);
+  await shut();
+
+  // ---- every sample plan opens with the numbers of its card; every exercise opens a screen
+  const all = await p.evaluate(() => RP.training.PLANS.map((x) => [x.id, x.tasks.map((t) => t[0])]));
+  const bad = [], opened = [];
+  for (const [id, tasks] of all) {
+    await p.evaluate((id) => RP.trainui.plan(id), id); await calm(); await wait(300);
+    const r = await p.evaluate((id) => { const r = RP.app.state.res, d = RP.trainingData.plans[id]; return { now: [r.count, Math.round(r.kwp * 100) / 100, Math.round(r.units / 10) * 10, Math.round(r.shade.score * 100), r.shade.decPanels].join(), card: [d.panels, d.kwp, d.units, d.access, d.dec].join(), fit: r.ours.every((g) => g.fit.ok), draft: /Draft/.test(document.getElementById('ttSub').textContent), pending: RP.report.toMeasure(RP.app.state.plan, RP.app.S, r).length }; }, id);
+    if (r.now !== r.card || !r.fit || (id === 'i1') !== (r.pending > 0)) bad.push(id + ' ' + JSON.stringify(r));
+    for (const t of tasks) {
+      if (!(await p.locator('.sheet.in [data-task="' + t + '"]').count())) { await p.evaluate(() => RP.trainui.brief()); await wait(500); }
+      await p.locator('.sheet.in [data-task="' + t + '"]').click(); await wait(1300);
+      const st = await p.evaluate(() => ({ tab: RP.app.state.tab, sel: RP.app.state.sel ? RP.app.state.sel.kind : '', sheets: [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent).join('+'), map: !!RP.app.state.map, doc: !!document.querySelector('.docv') }));
+      opened.push(id + '.' + t + '=' + (st.doc ? 'Design document' : st.sheets || (st.map ? 'map' : st.sel ? st.sel + ' card' : st.tab + ' tab')));
+      await shut(); if (st.map) { await p.evaluate(() => RP.sunmap.toggle(false)); await wait(200); }
+    }
+    await shut();
+  }
+  ok('every sample plan opens with the numbers of its card, every table fitting; only Obstructed roof has pending measurements', bad.length === 0, bad);
+  ok('every exercise opens the screen it names', opened.join() === 'b1.compare=Size comparison,b1.pdf=Design document,b2.fits=Table sizes that fit,b2.compare=Size comparison,b3.orientation=Orientation,b3.options=Layout options,i1.heater=block card,i1.tomeasure=To measure,i2.structure=Structure,i2.parts=Parts list,i3.map=map,i3.scenario=Scenario: neighbouring building one floor higher,a1.sun=sun tab,a1.structure=Structure,a2.sun=sun tab,a2.table=table card,a3.compare=Size comparison,a3.parts=Parts list', opened);
+
+  // ---- Duplicate as a new plan keeps a copy; the sample plan itself is never saved
+  const before = await plans();
+  await p.evaluate(() => RP.trainui.plan('b2')); await calm(); await wait(400);
+  await read();
+  await p.locator('.sheet.in [data-act="duplicate"]').click(); await wait(1600);
+  s = await p.evaluate(() => ({ temp: !!RP.app.state.temp, id: RP.app.state.plan.id, name: document.getElementById('ttName').textContent, sub: document.getElementById('ttSub').textContent }));
+  ok('Duplicate as a new plan: a plan of its own in the list, no longer a sample plan', !s.temp && !/^training-/.test(s.id) && s.name === 'Sample plan: Row house, 2 kW' && !/Not saved/.test(s.sub) && (await plans()).length === before.length + 1 && !(await plans()).some((x) => /^training-/.test(x)), s);
+
+  // ---- the names that are gone are on none of these screens
+  const gone = seen.join('\n').match(/How to use|Sample site|Sample designs?|Worked examples?|Best position|Fit check|Sun map/g);
+  ok('no screen of Training names How to use, Sample site, Sample designs or Worked examples', seen.length >= 12 && !gone, gone);
+
+  // ---- no label cut on a phone of 360 px: the cards, the levels, the guides, the brief
+  await p.setViewportSize({ width: 360, height: 740 }); await wait(400);
+  const cut = () => p.evaluate(() => {
+    const out = [];
+    for (const n of document.querySelectorAll('.sheet.in')) for (const x of n.querySelectorAll('small, .k, .vv, .lbl, .chip, .bt, .tr-h b, .tr-res, .tr-shows i, .tr-seg button, h2')) {
+      if (!x.textContent.trim() || !x.getClientRects().length) continue;
+      const r = x.getBoundingClientRect(), cs = getComputedStyle(x);
+      if (r.width < 2) continue;
+      if (((cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis') && x.scrollWidth > x.clientWidth + 1) || r.right > innerWidth + 1 || r.left < -1) out.push(x.textContent.trim().slice(0, 40));
+    }
+    return out;
+  });
+  const narrow = [];
+  for (const lv of ['basic', 'intermediate', 'advanced', 'guides']) { await shut(); await p.evaluate((lv) => RP.trainui.open(lv), lv); await wait(600); const c = await cut(); if (c.length) narrow.push(lv + ': ' + c.join(' | ')); }
+  for (const id of ['i1', 'a2', 'a3']) { await shut(); await p.evaluate((id) => RP.trainui.plan(id), id); await calm(); await wait(500); const c = await cut(); if (c.length) narrow.push(id + ': ' + c.join(' | ')); }
+  ok('no label is cut on a phone of 360 px: the three levels, the guides, three briefs', narrow.length === 0, narrow);
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

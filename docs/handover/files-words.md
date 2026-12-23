@@ -15,8 +15,12 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-files-wor
 | `www/js/app.js`, `edit.js` | State, undo, flow, settings and their migration; fingers on the view. |
 | `www/js/build.js`, `solarui.js`, `sunui.js`, `share.js` | The four tabs and the cards; App settings in parts (`share.js`). |
 | `www/js/elecui.js` | 6.8: the Electrical tab: the tray, placing a part, laying a cable (the mode `elec`), the cards of a part and of a cable, the switch of the plan's menu (`X.toggle`), See-through. In `scene.js`: `elecBuild` (the parts, the cables, dashed through walls) and `seeHouse`. 6.9: the View row, Inside view (`X.inside`, `X.storeys`), Wall view (`X.wallView`, `drawWall`), Show the route (`X.follow`), the layout's view for the PDF and the video (`X.pose`). In `scene.js`: `insideBuild`, `SC.storeys`, `SC.CUT`, the tags (`tagSprite`, `SC.elecTags`), the cables side by side and the one picked (`o.elSel`). |
-| `www/js/engine/examples.js` | 6.9: the plans of the nine worked examples, in three levels (`RP.examples`); the words are in `guide.js`. 6.14.3: the samples S1 to S8 (`SAMPLES`, their plans) and what each shows (`facts`); their words, the card and the guides with their pictures are in `guide.js`. 6.15.0: the nine new worked examples (`house`, `sixkw`, `free`, `lshape`, `things`, `colony`, `most`, with `tight` and `big`) and the sample site of Home's menu (`showcase`); the plans of 6.9 kept for the samples, the links and the tests. |
-| `www/js/draw.js`, `kitui.js`, `doc.js`, `guide.js` | Draw; App settings for panels and inverters (6.4.1: `columnPad` and `adjustText`, the column height adjustment's pad and value for App settings and the Structure sheet; 6.13.0: the kit's screens gone to `structui.js`, `kit()` opens Structures, `twoOffered()` reads the default type); the design document, Project details, the Company sheet with the logo, additional notes; the guide. |
+| `www/js/engine/examples.js` | 6.9: the plans of the nine worked examples, in three levels (`RP.examples`); the words are in `guide.js`. 6.14.3: the samples S1 to S8 (`SAMPLES`, their plans) and what each shows (`facts`); their words, the card and the guides with their pictures are in `guide.js`. 6.15.0: the nine new worked examples (`house`, `sixkw`, `free`, `lshape`, `things`, `colony`, `most`, with `tight` and `big`) and the sample site of Home's menu (`showcase`); the plans of 6.9 kept for the samples, the links and the tests. **6.17.3: the plans of the checks.** How to use is gone and no screen lists a plan of this file: the engine tests, the finger tests and the emulator's links (`example=<id>`) open them. The words test does not read it. |
+| `www/js/engine/training.js`, `training-data.js` | 6.17.3: the nine sample plans of Training as plan data (`RP.training`: `LEVELS`, `PLANS` with each card's texts and its two exercises, `ids`, `info`, `build(id, S, { bare })`, `facts`); and what the engine gives for each with the default settings (`RP.trainingData`: `unitsPerKwp`, and a plan's tables and numbers). The second is made by `tools/training.mjs`, never edited by hand. |
+| `www/js/trainui.js` | 6.17.3: the Training screens (`RP.trainui`: `open`, `plan`, `brief`, `guide`, `measure`, `pic`, `picsPending`, `picsReset`, `GUIDES`, `tasks`): the sheet with its two lists, a sample plan's card and its picture, the brief with its exercises, the six guides and their drawings (taken over from `guide.js`, which is removed). |
+| `tools/training.mjs` | 6.17.3: `node tools/training.mjs` lays the nine sample plans out and writes `training-data.js`; `check` says whether the file is current; `md` writes `docs/handover/training-6.17.3.md`, the plans and the guides for reading. |
+| `test/training173.test.js` | 6.17.3: the nine sample plans: three levels of three with two exercises each; every plan opens whole with its tables fitting and nothing misplaced; the data file is what the engine gives now; each plan shows what its card says. The finger flow `build6173` is in `fingers.cjs`. |
+| `www/js/draw.js`, `kitui.js`, `doc.js` (`guide.js` to 6.17.2) | Draw; App settings for panels and inverters (6.4.1: `columnPad` and `adjustText`, the column height adjustment's pad and value for App settings and the Structure sheet; 6.13.0: the kit's screens gone to `structui.js`, `kit()` opens Structures, `twoOffered()` reads the default type); the design document, Project details, the Company sheet with the logo, additional notes; the guide (How to use, removed in 6.17.3: `trainui.js`). 6.17.3: `RP.doc.sketch` writes a rectangle by two wall lengths. |
 | `www/js/video.js`, `www/js/backup.js` | 6.2: the video of a plan (the shots, the words over the picture, the last card, the making screen, the Video sheet; 6.4: the music); the SuryaX folder (the copies, the first ask, restore). |
 | `www/audio/brand-new-beginning.mp3` | 6.4: the last 32 seconds of Brand New Beginning by Öman (Epidemic Sound, ST Green's subscription), from 1:52, 44,100 a second, 192 kbps: the music of the video. Not for any other use. |
 | `docs/arka-link-solution.md` | The plan for SuryaX on Arka's database and the Order (PO); steps A, B and C and his step 3 built (6.0 to 6.2); step D, the Order, is not. |
@@ -302,82 +306,5 @@ sun, from a shadow**; **Civil block positions** (a page of the PDF); **Sun path 
 is on the screen again: since 6.14 a table is named by its panels, which it was not when the word was dropped (5.1.1).
 Not: front to back, front to front, back to back, back column, Column distances, free space.
 
-### 6.17.0 (the eighth paper, section 6; the ninth paper, section 3; his word of 22 Dec, 22:32: "no ai slop terms proper terms professional all over the ui")
-
-The standard (the eighth paper, section 2): a label is a noun of the trade; a status is a number with its unit, not a
-sentence; no paragraph in a tray; a message that leaves after 2.6 s states no condition.
-
-| Was | Now |
-|---|---|
-| Best position (button, chip, the Sun map's mark) | **Optimise** (the command, only with a gain); **Optimised position** (the mark); "Auto · optimised" (the state) |
-| Auto layout (button); This system: 1 table · auto layout, manual layout | The **Layout** cell: **Auto**, **Selected**, **Manual** (with a lock), "10 of 11 panels placed", "Table 2 does not fit", "No table placed"; **Options** |
-| Manual layout? Auto layout, Keep the manual layout | None. Only: "Release Table 1?", "Table 1 is locked with 8 panels. This size takes 4 panels.", **Release and lay out**, Cancel |
-| Sets (cell and sheet); Automatic | **Layout options**: Current, Alternatives, Auto, "2 tables · 8 + 4 panels", "1 table · 12 panels (8 + 4)", "Shadow-free, 21 Dec", "2 panels shaded, 21 Dec", "1 empty slot · 10 columns · 233 kg steel" |
-| Other (chip), System size (a list of In kW, Number of panels) | **Compare**: **Size comparison**, "Does not fit · space for 10 of 14 panels", **Custom size**: kW, Number of panels |
-| 2 kW ... 10 kW, Maximum (chips) | **System size, kW**: 2 3 4 5 6 8 10 **Max**; "System size · 5.8 kW · 10 panels" for a custom size |
-| Fit check; Empty roof, Beside the table placed; Facing 180° S | **Sizes that fit** (the link), **Table sizes that fit** (the sheet); With the tables placed, Empty roof; **Azimuth 180° S**; "Fits · margin 650 × 1,800" |
-| Add table, In the best free place | **Add table** (the last row of the tables) |
-| places | **slots**: "3 of 4", "8 of 8 slots", "1 empty slot" |
-| Structure and Structure type (two cells); Steel | **Structure** (one cell: the type, "Prefabricated kit" under it) |
-| Facing (cell) | **Orientation**: Parallel to walls, True south, "Azimuth 180°" |
-| Wall gap | **Parapet clearance**: "This plan", "Default" |
-| kW (the result) | **kWp**, two decimals |
-| Units a year* (a table's head, on the boards) | **Generation\*** as a head; "units a year*" under a number |
-| Finding the best position; Placing the panels | **Optimising position**; **Calculating layout**; "Calculating layout options", "Calculating size comparison", "Calculating alternatives" |
-| Only 10 of 14 panels fit with the kit tables. (a message) | "10 of 14 panels placed" (the Layout cell) |
-| Surroundings not entered: ... (a gold note) | The row **Surroundings**: "Not entered · open site assumed", **Enter** |
-| Tap a panel to take it off. Tap + on an empty place to put a panel there. | "Tap a panel to remove it. Tap + on an empty slot to add one." |
-| Hold the table and slide to move it. The round handle turns it. | "Press and hold to move. Drag the handle to rotate." |
-| Undo brings it back; Use Undo to restore | "Undo to restore." |
-| Units, lowest month to best month; Best months; Lowest months | Monthly generation, minimum to maximum; **Peak months**; **Minimum months** |
-| On the view; Sun map; Shade zone | **View layers**; **Irradiance map**; **Shadow area** |
-| 30° high · 144° SE | "30° elevation · azimuth 144° SE" |
-| This day · 21 Dec, 9 am to 3 pm | "21 Dec, 9 am to 3 pm" |
-| Shade free; Panels that get shade; No panel in shade | **Shadow-free period**; **Panels shaded**; "No panels shaded" |
-| Average day in December* | "Average daily generation, December*" |
-| The year; Month by month*; Lowest ..., best ... | **Annual**; **Monthly generation\***; "Minimum ..., maximum ..." |
-| Shade by object; Nothing shades the panels; A thin shadow line | **Shading by obstruction**; "No shading"; "Thin shadow line" |
-| What if a neighbour builds a floor | **Scenario: neighbouring building one floor higher** |
-| The shade is being counted. Try again in a moment. | "Shadow analysis in progress." |
-| of the year's units | "of annual generation" |
-
-New words: **Position** (a table's card: "Auto · optimised", "Manual · placed manually", "Locked · own settings",
-"Does not fit"), **Unlock**, **Set 5.8 kW**, "shadow-free alternative", "1 table locked", "1 more shaded, 21 Dec",
-**Design parameters**, "*Estimate".
-Not on a screen: Auto layout, Best position, Fit check, Sets, Other, Wall gap, Facing (as a label), places, manual
-layout, best free place, Sun map, Shade zone, What if.
-
-### 6.17.1 (the eighth paper, sections 2 and 6: every text of the app against the standard)
-
-The whole list, text by text: `words-6.17.1.md` and `words-6.17.1-2.md` (494 texts). The terms that changed:
-
-| Was | Now |
-|---|---|
-| Stands on; Lift; Lift above what it stands on | **Mounted on**; **Mounting** (the section); **Height above base** |
-| Keep free (the kind and its area) | **Keep-out area** |
-| Make a copy; Copy | **Duplicate** (a plan, an object, a table) |
-| Turn; Turned; the round knob | **Rotate**; **Rotation**; the rotation handle |
-| Faces, Facing, Tilt and facing, Panel facing (a table) | **Azimuth**, **Tilt and azimuth** |
-| Before you share; numbers not measured | **Pre-share check**; **measurements pending** |
-| To put right; Yes, put them back | **Issues to resolve**; **Restore defaults** |
-| Empty places on a set; Wall gap | **Empty slots on a table**; **Parapet clearance** |
-| Hold it to move it | "Press and hold to move" |
-| is in the way; stands N mm past wall; where it opens | "obstructs"; "extends N mm beyond wall"; "swing area" |
-| can put N panels in shade on 21 December | "may shade N panels on 21 December" |
-| From the front; From the front, at an angle; From the side; From the back (the PDF's views) | Front view; Front view, oblique; Side view; Rear view |
-| Making the video; Make again | Rendering video; Render again |
-| The view's round buttons (no names) | **3D**, **Plan**, **Structure**, **Irradiance**; the pad: Rotate view |
-
-Verbs on a screen: **enter** (not type), **select** (not pick), **calculated** (not worked out), **rotate** (not turn),
-**move** (not slide), **restore** (not bring back). No "the app", "we", "you", "by hand", "by itself" on a screen.
-Kept: **Make** as the trade's noun (Makes, wattages and sizes), **House facing**, "Sets joined by their purlins",
-"Wall 1 · faces S". The words test (`test/words171.test.js`) holds the list of what is not for a screen: a phrase he
-finds wrong is added there, and the test then finds every place.
-Not in this pass: the Electrical layout; How to use, the worked examples and the sample designs (6.17.3).
-
-### 6.17.2 (Models 1)
-
-New on the house's card: **Wall colour** (Cream, White, Light yellow, Peach, Grey: "Appearance in the 3D view, the
-PDF and the video. Display only.") and **Adjoining road** ("Wall 1", "Walls 1, 2", "None"; the sheet: "Walls with a
-road alongside. Shown in the 3D view; no effect on shading."). Quick start's question is as it was: "Wall 1 · S
-(front): adjoining site", Open plot, Road, Building.
+**From 6.17.0** the words of each build are in `files-words-2.md` (this file reached its 50 KB): the redesign's
+terms (6.17.0), the pass over every text (6.17.1), Models 1 (6.17.2), Training (6.17.3).

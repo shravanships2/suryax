@@ -1,0 +1,195 @@
+# SuryaX handover: Training as built in 6.17.3, for reading
+
+Part of the handover in `docs/handover/`. Made by `node tools/training.mjs md` from the app's own files
+(`www/js/engine/training.js`, `www/js/engine/training-data.js`, `www/js/trainui.js`), not edited by hand: every
+word below is on a screen of Training as it stands here. A word in **bold** is the name the screen carries.
+Kept in the STG project as `claude/roof-planner-handover-training-6.17.3.md`.
+
+## Sample plans
+
+The numbers are what the engine gives with the default settings (1,310 units per kW a year*);
+`test/training173.test.js` fails when they differ. *Estimate.
+
+| Level | Sample plan | Plot | Site | Design | Shows | Exercises |
+|---|---|---|---|---|---|---|
+| Basic | **Independent house**, 3 kW | 100 sq yd · G+1 | Open roof, mumty with tank at the rear | 6 panels, 3.48 kWp, 4,470 units a year*, solar access 98%, shadow-free on 21 Dec | Complete workflow; Auto layout; Design PDF | Size comparison: 2, 3 and 4 kW; Design PDF: review every page |
+| Basic | **Row house**, 2 kW | 55 sq yd · G+1 | Narrow roof, wall to wall on both sides | 4 panels, 2.32 kWp, 2,950 units a year*, solar access 98%, shadow-free on 21 Dec | Table sizes that fit; Maximum capacity | Table sizes that fit: the 6-panel table; Maximum capacity of this roof |
+| Basic | **Corner house**, 5 kW | 200 sq yd · G+1 | Azimuth 205°, two tanks, trees along the side road | 9 panels, 5.22 kWp, 6,730 units a year*, solar access 99%, shadow-free on 21 Dec | Orientation; Layout options | Orientation: true south; Layout options: compare the alternatives |
+| Intermediate | **Obstructed roof**, 4 kW | 150 sq yd · G+1 | Two tanks, water heater, AC units, dish, shaft | 7 panels, 4.06 kWp, 5,120 units a year*, solar access 97%, shadow-free on 21 Dec | Obstructions and clearances; Shading by obstruction; Pending measurements | Delete the water heater: panels gained; Pending measurements, in survey order |
+| Intermediate | **Roof in daily use**, 5 kW | 150 sq yd · G+2 | Front third kept clear, columns raised 900 mm | 9 panels, 5.22 kWp, 6,740 units a year*, solar access 99%, shadow-free on 21 Dec | Keep-out area; Elevated structure; Parts list | Column height: standard and raised; Parts list of the table |
+| Intermediate | **Taller neighbour**, 3 kW | 100 sq yd · G+1 | G+3 building adjoining the east wall | 6 panels, 3.48 kWp, 3,830 units a year*, solar access 85%, 3 panels shaded on 21 Dec | Shadow analysis; Irradiance map; Scenario | Irradiance map; Scenario: neighbouring building one floor higher |
+| Advanced | **Seasonal shade**, 6 kW | 250 sq yd · G+2 | Mobile tower at 18 m, neem across the road | 11 panels, 6.38 kWp, 8,110 units a year*, solar access 97%, shadow-free on 21 Dec | Annual shade analysis; Shading by obstruction | 21 December and 21 March, 9 to 11 am; Column height: raise by 900 mm |
+| Advanced | **Extension of an existing plant**, 3 + 2 kW | 150 sq yd · G+1 | 6 existing panels on the front of the roof | 4 panels, 2.32 kWp, 2,950 units a year*, solar access 98%, shadow-free on 21 Dec | Existing panels; Clearance; Shading of the existing plant | Shading of the existing panels by the new table; Move the new table 1 m to the rear |
+| Advanced | **Two roof levels**, 10 kW | 300 sq yd · G+1, part G+2 | Second floor on the rear half, neighbour with panels | 18 panels (10 + 8), 10.44 kWp, 13,500 units a year*, solar access 99%, shadow-free on 21 Dec | Tables on two roofs; Civil block positions; Parts list | Maximum capacity of both roofs; Parts list for both roofs |
+
+## Guides
+
+### First design, step by step
+
+The workflow from site measurement to the design PDF.
+
+**On site**
+
+1. **Site sketch** on paper, in the sequence of the guide Site measurement: walls inside the parapet, roof edge, rooftop objects, heights, surroundings.
+2. **House facing**: measured at the centre of the roof, phone held flat, away from steel. In sunshine, **By the sun, from a shadow** is more accurate.
+
+**New plan**
+
+1. **New plan**, **Select lead**: roof size inside the parapet, floors, house facing. **Start**.
+2. **Quick start**: parapet height, rooftop objects, the adjoining site of each wall, the system size. Every answer remains editable on its card.
+
+**Build**
+
+1. **Roof edge** on the house card: parapet, railing or no edge, per wall.
+2. **Add**: mumty, tanks, duct, AC units and every other rooftop object, each with its measured size and two wall distances (**From wall**).
+3. **Add**, Surroundings: each neighbouring building by the wall it adjoins and its floors; trees, poles and towers by distance and direction from the house.
+
+**Solar and Sun**
+
+1. **Solar**, **System size**: Auto layout places the tables for maximum annual generation, and again after every change.
+2. **Options** lists the alternative layouts. **Compare** lists every system size on this roof.
+3. **Sun**: panels shaded on 21 December between 9 am and 3 pm, and the **Annual shade analysis**.
+
+**Share**
+
+1. **Pre-share check**: pending measurements, in survey order. A design with pending measurements is marked Draft.
+2. **Design PDF**, **Video**, **Message**, **Image**.
+
+### Site measurement
+
+Roof, heights and surroundings in survey order, with the tolerance of each.
+
+**Sequence**
+
+1. **Walls, inside the parapet**: from the front left corner, each wall in turn, parapet face to parapet face. A roof that is not a rectangle: each wall, and one diagonal when Draw requests it.
+2. **Roof edge**: per wall, the height and thickness of the parapet, a railing, a section of different height.
+3. **Rooftop objects**: the size of each, then its distance from two walls (**From wall**).
+4. **Heights**: by tape where reachable, otherwise **Measure with the phone**.
+5. **Surroundings**: distance from the wall of the house, direction from the centre of the roof.
+
+**Height tolerances**
+
+1. **Laser meter**: ±10 mm. **Tape**: ±20 mm. **Entered from a drawing**: ±50 mm.
+2. **Measure with the phone**: about 1 part in 20, calculated with ±400 mm.
+3. **Counted floors**: ±500 mm. Floor and parapet heights vary.
+4. A height off by 300 mm shifts a period of shading by a few days. **Pending measurements** lists first the heights that may shade panels.
+
+**Surroundings: distance and direction**
+
+1. **Distance**: the shortest gap from the outer wall of the house to the nearest side of the object: square to the facing wall, or from the corner when the object is beyond a corner.
+2. **Near objects**: tape at ground level, or a laser meter held level at the roof edge. **Far objects**: Google Maps, satellite view, Measure distance.
+3. **Direction**: at the centre of the roof, phone held flat at chest height, at arm's length from steel. On the card: **Direction from the house**, **Use the phone's compass**, the top edge of the phone towards the centre of the object.
+4. **Height** of the object on its card: the height determines the shading more than the position.
+
+**Check**
+
+1. **Plan** view: the layout matches the satellite image. An object on the wrong side indicates a wrong direction.
+2. **Design PDF**, page **Roof dimensions**: every entered dimension on one drawing, for comparison with the site sketch.
+
+### Building orientation
+
+Compass, satellite image, or the shadow of the sun.
+
+**Effect on the shadow analysis**
+
+1. The sun position is calculated from the house facing. The sun moves about 15° an hour: an error of 5° shifts every shadow by about 20 minutes.
+2. Generation changes little with the azimuth at the tilt of the kit.
+
+**By compass**
+
+1. At the **centre of the roof**, not at its edge.
+2. Phone held **flat** at chest height, at arm's length from steel: tank stand, railing, mumty door, AC unit. Steel deflects a phone compass.
+3. House card, **House facing**, **Use the phone's compass**: the top edge of the phone in the direction wall 1 (front) faces. **Use this direction** once the reading is steady.
+
+**By the sun, from a shadow**
+
+1. In sunshine this is more accurate than a compass and unaffected by steel: house card, **House facing**, **By the sun, from a shadow**.
+2. Phone held with wall 1 nearest, as shown on the screen. Rotate the shadow on the screen to match the shadow of a pole or an upright edge on the roof.
+
+**Check against the satellite image**
+
+1. **Plan** view: the layout matches the satellite image. A front on the wrong side indicates a wrong house facing.
+
+### Layout and fit
+
+Auto layout, layout options, sizes that fit, and the steps when a size does not fit.
+
+Under its drawing: Sample plan Taller neighbour, 3 kW: annual solar access at panel height, and the table at its optimised position.
+
+**Auto layout**
+
+1. **Solar**, **System size**: tables are placed on each roof at the positions of maximum annual generation with the shading of this site, and again after every change.
+2. Of two positions with about the same generation, the one without shading on 21 December is selected.
+3. **Irradiance** in the view bar colours each roof by annual solar access at panel height: green the highest, red the lowest. Buildings, trees and rooftop objects count; the tables of the plan do not.
+4. **Add table** adds a table at its optimised position.
+
+**Locked tables**
+
+1. A table moved or rotated manually is **locked** at that position. Auto layout continues to place the other tables.
+2. **Optimise** is shown when a locked table would generate more elsewhere, with the units a year*. It moves the table and releases the lock.
+
+**Options and sizes**
+
+1. **Options**: the alternative layouts of the size, each with its plan, shading on 21 December, columns, steel and units a year*.
+2. **Compare**: every system size on this roof. A size that does not fit states the space available. **Max** is the largest that fits.
+3. **Sizes that fit**: every table size per azimuth, with its margin or the reason, for example "civil blocks need 4,890 across, roof has 4,380".
+
+**When a size does not fit, in this order**
+
+1. **Two tables** in place of one: two 4-panel tables fit where one 8-panel table does not.
+2. **Increase column height** above the mumty or another object: the table card offers the minimum that clears it. Taller columns take more wind load: to be stated to the customer.
+3. **Another roof**: a part floor or the roof of the mumty: its card, **Panels on top**.
+4. **A smaller size**: Max, or one size down.
+
+**Not considered by the layout**
+
+1. The use of the roof by the family: clothes lines, a sitting area, access to the tank. To be marked first: **Add**, **Keep-out area**.
+2. Pending heights: a neighbour taller than entered changes the optimised position.
+3. Panel overhang beyond the house is always shown in mm and is never placed automatically.
+
+### Shadow analysis
+
+Solar access, 21 December and the annual chart, and how to explain them.
+
+Under its drawing: Sample plan Seasonal shade, 6 kW: a mobile tower shades the panels on spring and autumn mornings.
+
+**The three results**
+
+1. **Solar access**: the share of annual generation retained with the shading on this roof, 100% without shading. Shade on one cell blocks a third of its panel, so the edge of a shadow counts for more than its area. The Sun tab colours each panel: green from 95%.
+2. **21 December**, the day of the longest shadows: panels shaded between 9 am and 3 pm. Shadow-free on 21 December is not shadow-free all year: the sample plan **Seasonal shade**.
+3. **Annual shade analysis**: every day of the year, every 10 minutes. In the chart the months run down and the hours across; the hours checked, 9 to 3, are framed. Below it: each obstruction with its periods, its hours and the maximum panels shaded.
+
+**More on the Sun tab**
+
+1. **Range** beside a value: its minimum and maximum while heights are pending. The range closes once they are measured.
+2. **Scenario: neighbouring building one floor higher**: generation and shading with an added floor on each neighbour. The plan is not changed.
+3. **Sun path**: the arc of the day over the roof with its hour marks. **Irradiance map**: annual solar access across the roof at panel height.
+
+**Explanation to the customer**
+
+1. Solar access and units a year* as calculated, with the asterisk: an estimate.
+2. The shading in plain terms, with its time: "A tower shades the panels on spring and autumn mornings for about an hour."
+3. A pending height: state that it will be verified, and measure it.
+4. Never "no shading at all" on the basis of 21 December alone.
+
+### 3D view
+
+Gestures, views and view layers.
+
+**Gestures**
+
+1. **One-finger drag**: pan. A quick flick continues, a touch stops it.
+2. **Two-finger pinch**: zoom. **Two-finger twist**: rotate. **Two-finger drag** up: tilt to a side view; down: tilt back.
+3. **Rotate view**, the round control at the foot of the view: tap to rotate by a quarter, drag on it to rotate and tilt.
+4. **Double tap**: closer.
+
+**Views and view layers**
+
+1. **3D**: returns to the standard view of the roof. **Plan**: straight down.
+2. **Structure**: the panels transparent, the steel visible.
+3. **Irradiance**: the Irradiance map with the optimised position. Tap the mark to move the table there. Tap Irradiance again to hide the map.
+
+**Objects and tables**
+
+1. **Tap** selects an object or a table. **Press and hold** moves it. A small object has a move handle beside it.
+2. Handles on a selected object: move, rotate, height, and a dot on each side to resize.

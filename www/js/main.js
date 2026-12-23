@@ -44,8 +44,8 @@
   /* for checks and pictures of the screens:
      index.html?demo=1&tab=solar&sel=t:1&view=top&time=15&sheet=add&shape=1&panels=1&score=1&zone=1&map=1&path=1 */
   async function demo(q) {
-    // example=tight: a worked example of the guide in place of the sample site; kw=6: its system size
-    const p = (q.get('example') && RP.guide.plan(q.get('example'))) || RP.plan.samplePlan(A.S);
+    // example=tight: a plan of the checks (engine/examples.js) in place of the sample site; kw=6: its system size
+    const p = (q.get('example') && RP.examples.build(q.get('example'), A.S)) || RP.plan.samplePlan(A.S);
     p.id = 'demo';
     if (q.get('kw')) p.solar.target = { kw: Number(q.get('kw')) };
     await RP.store.savePlan(p);
@@ -106,12 +106,11 @@
     if (sh === 'fits') RP.solarui.fitsHere();
     if (sh === 'doc') RP.doc.open();
     if (sh === 'details') RP.doc.details();
-    if (sh === 'guide') RP.guide.open();
-    if (sh && sh.indexOf('guide-') === 0) RP.guide.example(sh.slice(6));
-    // 6.14.3: How to use at its samples (sheet=samples), a sample with its card (sample-s1), a guide (howto-order)
-    if (sh === 'samples') RP.guide.open('samples');
-    if (sh && sh.indexOf('sample-') === 0) await RP.guide.sample(sh.slice(7));
-    if (sh && sh.indexOf('howto-') === 0) RP.guide.guide(sh.slice(6));
+    // 6.17.3: Training (sheet=training; training-guides its guides; training-advanced a level), a sample plan with
+    // its brief (train-b1, the brief once the shade is counted), a guide (howto-first, measure, facing, layout, shade, view)
+    if (sh === 'training' || (sh && sh.indexOf('training-') === 0)) RP.trainui.open(sh === 'training' ? 'plans' : sh.slice(9));
+    if (sh && sh.indexOf('train-') === 0) { const b = await RP.trainui.plan(sh.slice(6)); for (let i = 0; i < 300 && (A.state.busy || A.state.shadeDue || !(A.state.res && A.state.res.shade)); i++) await new Promise((r) => setTimeout(r, 100)); if (b && b.isOpen()) b.refresh(); }
+    if (sh && sh.indexOf('howto-') === 0) RP.trainui.guide(sh.slice(6));
     if (sh === 'kit' || sh === 'structures') RP.structui.list();
     // 6.13.0: a structure type's page (sheet=type, the default; type-<id>), a part of it (part-<part>)
     if (sh === 'type' || (sh && sh.indexOf('type-') === 0)) RP.structui.type(sh === 'type' ? RP.types.defaultType(A.S).id : sh.slice(5));

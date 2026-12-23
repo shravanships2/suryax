@@ -231,46 +231,50 @@ builds after it:
 
 ### 9.4 6.17.3 Training
 
-**Scope** (the ninth paper, `docs/solar-training-proposal.md`, section 5; boards 12 and 13; open points 387 to 394;
-the trials `docs/prototypes/solar-library/plans.js` (the nine plans as data), `plans-run.js`, `plans.json` (their
-results on build 143: the rule of 6.17.0 has changed some), `mock.js`).
+**Built** (23 Dec; `docs/handover/app-redesign.md`, `training-6.17.3.md`, open points 442 to 452, `traps-2.md`). What
+was learnt, for the builds after it:
 
-1. **Training** in Home's menu and in a plan's menu, in place of How to use and Sample site. One sheet, two lists:
-   **Sample plans** (nine: Basic, Intermediate, Advanced, three each, one level on the screen at a time) and **Guides**
-   (six). Sample designs, Worked examples and Sample site are gone as lists and as names.
-2. **The nine plans** (the paper's table): Independent house 3 kW; Row house 2 kW; Corner house 5 kW; Obstructed roof
-   4 kW; Roof in daily use 5 kW; Taller neighbour 3 kW; Seasonal shade 6 kW; Extension of an existing plant 3 + 2 kW;
-   Two roof levels 10 kW. Built as plan data in the engine (a new module beside `examples.js`), laid out by the
-   engine. With 6.17.2 they take the road where the household has one, and a wall colour.
-3. **A plan's card**: the picture of its 3D model (drawn by the app as the pictures of the kinds are, kept for the
-   build), its name and size, the plot and the floors, what is on the roof or beside it, panels and units a year*, and
-   what it shows. **The numbers are never typed**: a script (`tools/`) runs the engine on the nine plans and writes
-   them to a data file of the app; an engine test fails when the file and the engine differ (393).
-4. **A plan opened**: unsaved, as a worked example is today (`A.openTemp`), with its **brief** over the tray: Site,
-   Design (the engine's numbers, read when it opens), Exercises. An exercise is one action with a result to read: it
-   opens the screen it needs and is ticked when that screen was opened (Claude's pick for 389: a tick for opening,
-   kept for the session, not a test of the result). **Duplicate** keeps a copy as a plan. No Practice mode.
-5. **Six guides**, written new in the standard for words: First design, step by step; Site measurement; Building
-   orientation; Layout and fit; Shadow analysis; 3D view. Each as the guides are today (a picture and numbered
-   steps), with the words of 6.17.0 to 6.17.2 (Optimise, Layout options, Size comparison, Pre-share check).
-6. **The words test takes in `guide.js`** (its `SKIP` loses it). The texts of the new plans and guides pass it.
+- **A screen that replaces another takes its checks along in the same build**: nine old checks were moved to
+  Training by hand, about twenty that tested the old screens themselves left with them, and what those showed stays
+  tested on the engine. The plans of the old examples stay as the plans of the checks (442).
+- **A number a screen shows without counting it comes from a file a tool makes and a test keeps current**
+  (`training-data.js`, `tools/training.mjs`, `test/training173.test.js`). The same tool writes the reading copy of
+  the texts, so that he can read them without opening each screen.
+- **A sheet's foot that must stay in sight is `position: sticky; bottom: 0`** inside the sheet's body (the brief's two
+  buttons), and what explains a number stands right under the number, not at the foot (the estimate note).
+- **A name on a card must be true of the plan as it opens** ("Joined tables" was not; "Annual shade analysis" is the
+  screen's title, not "shadow"). Each claim of a card has a line in the engine test.
 
-**Claude's pick, to write down as an open point when built** (390 says the old examples go and their tests move):
-the old examples stay in the code as **fixtures of the tests** (`engine/examples.js`: about 380 finger checks and 60
-engine tests are written on their numbers; the emulator's pictures open them by link). No screen lists them, no
-name of theirs is on a screen but in a link opened by a check. The nine plans get tests of their own. Moving every
-old check to a new plan would change hundreds of expected numbers in one unattended build for no difference on the
-phone.
+### 9.5 6.17.4 The larger 3D view and the measurement run
 
-**Tests**: an engine test for the nine plans (each lays out, fits, gives the paper's kind of result: the row house
-4 panels, the seasonal plan shadow-free on 21 Dec and shaded by the tower in spring; the data file current); a finger
-flow `build6173` (Training opens from both menus, three levels of three, a card's picture and numbers, a plan opens
-with its brief, an exercise opens its screen and is ticked, Duplicate, the six guides, no How to use, Sample site,
-Sample designs or Worked examples on any screen); the old flows that open How to use moved to Training.
+**Scope** (the eighth paper, `docs/ui-redesign-proposal.md`, section 5, C and D; boards 5 and 6; findings F8, F9, F10;
+open points 371, 372 and what the paper left open there).
 
-**Done when**: the nine plans looked at in 3D one by one and their numbers read against the paper's table (what
-differs is the rule of 6.17.0, said in the version's row); every guide read on the phone's size; the words test
-passes with `guide.js` in it; the finger suite passes; the emulator's pictures looked at.
+1. **C. The tray with a handle and two positions**: as now (the view keeps its height) and **lowered to one line, the
+   results strip** (panels, kW, units a year*, solar access), with "*Estimate" on the handle's line. The same line
+   in every tab: the results are no longer on Solar only. A tap or a drag on the handle changes the position; the
+   position is kept for the session and per tab is not needed. **The camera eases to the new window after the tray
+   has moved, never while a finger is on the roof.** The tray never lowers by itself while something is moved (the
+   paper says why). A selection's card (an object, a table) opens the tray again.
+2. **D. The measurement run**: To measure gets **Start**. Then for each pending number its pad, with its place in
+   the run ("1 of 23") and how the number stands now ("from floor count, ±500 mm"); **Skip**, **Next** with the name
+   of the number that follows, **Done**. A key **00**. The pad is as high as the tray and the tabs together, so the
+   3D view keeps its whole window while a number is entered, and **the dimension being entered is drawn on the
+   model**. The numbers asked for after Add (6.15.1) run through the same mechanism.
+3. The pad in its new, lower form for every number of the app, not only in a run (F9: 603 px of 826 today).
+
+**To read first**: `www/js/ui.js` (`pad`), `www/js/share.js` (`toMeasure`, `checks`), `www/js/engine/report.js`
+(`toMeasure`: the list and its order), `www/js/build.js` (the numbers after Add: `askAfterAdd` or its name there),
+`www/js/app.js` (the tray, `A.redraw`, the camera's window: `RP.cam` and the view's insets), `www/css/app.css`
+(`.tray`, `.sheet`, `.pad`).
+
+**Tests**: a finger flow `build6174` (the handle lowers and raises the tray; the view's height in both positions;
+the strip on every tab; the camera's window follows; a card raises it; Start, the count, Skip, Next naming the next,
+Done; a number entered in the run is in the plan and leaves the list; the pad's height against the tray's; the
+dimension on the model; 00), the old checks of To measure and of the pad kept passing.
+
+**Done when**: both positions looked at on every tab; a run through the sample site's pending numbers from Start to
+its end; the words test and the finger suite pass; the emulator's pictures looked at.
 
 ## 8. Later, and on hold
 

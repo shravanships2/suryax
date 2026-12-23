@@ -1,0 +1,107 @@
+# SuryaX handover: section 9 (2 of 2), the words to use on the screen, from 6.17.0
+
+Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
+to keep them. Kept in the STG project as `claude/roof-planner-handover-files-words-2.md`. Started with 6.17.3, when
+`files-words.md` reached its 50 KB: that file keeps section 8 (the files of the repository, a new file is a row
+there) and the words to 6.16.0; the words of a new build go here, at the end. The standard itself is
+`docs/ui-redesign-proposal.md`, section 2, its table of terms section 6, and `test/words171.test.js` holds both as a
+test.
+
+### 6.17.0 (the eighth paper, section 6; the ninth paper, section 3; his word of 22 Dec, 22:32: "no ai slop terms proper terms professional all over the ui")
+
+The standard (the eighth paper, section 2): a label is a noun of the trade; a status is a number with its unit, not a
+sentence; no paragraph in a tray; a message that leaves after 2.6 s states no condition.
+
+| Was | Now |
+|---|---|
+| Best position (button, chip, the Sun map's mark) | **Optimise** (the command, only with a gain); **Optimised position** (the mark); "Auto · optimised" (the state) |
+| Auto layout (button); This system: 1 table · auto layout, manual layout | The **Layout** cell: **Auto**, **Selected**, **Manual** (with a lock), "10 of 11 panels placed", "Table 2 does not fit", "No table placed"; **Options** |
+| Manual layout? Auto layout, Keep the manual layout | None. Only: "Release Table 1?", "Table 1 is locked with 8 panels. This size takes 4 panels.", **Release and lay out**, Cancel |
+| Sets (cell and sheet); Automatic | **Layout options**: Current, Alternatives, Auto, "2 tables · 8 + 4 panels", "1 table · 12 panels (8 + 4)", "Shadow-free, 21 Dec", "2 panels shaded, 21 Dec", "1 empty slot · 10 columns · 233 kg steel" |
+| Other (chip), System size (a list of In kW, Number of panels) | **Compare**: **Size comparison**, "Does not fit · space for 10 of 14 panels", **Custom size**: kW, Number of panels |
+| 2 kW ... 10 kW, Maximum (chips) | **System size, kW**: 2 3 4 5 6 8 10 **Max**; "System size · 5.8 kW · 10 panels" for a custom size |
+| Fit check; Empty roof, Beside the table placed; Facing 180° S | **Sizes that fit** (the link), **Table sizes that fit** (the sheet); With the tables placed, Empty roof; **Azimuth 180° S**; "Fits · margin 650 × 1,800" |
+| Add table, In the best free place | **Add table** (the last row of the tables) |
+| places | **slots**: "3 of 4", "8 of 8 slots", "1 empty slot" |
+| Structure and Structure type (two cells); Steel | **Structure** (one cell: the type, "Prefabricated kit" under it) |
+| Facing (cell) | **Orientation**: Parallel to walls, True south, "Azimuth 180°" |
+| Wall gap | **Parapet clearance**: "This plan", "Default" |
+| kW (the result) | **kWp**, two decimals |
+| Units a year* (a table's head, on the boards) | **Generation\*** as a head; "units a year*" under a number |
+| Finding the best position; Placing the panels | **Optimising position**; **Calculating layout**; "Calculating layout options", "Calculating size comparison", "Calculating alternatives" |
+| Only 10 of 14 panels fit with the kit tables. (a message) | "10 of 14 panels placed" (the Layout cell) |
+| Surroundings not entered: ... (a gold note) | The row **Surroundings**: "Not entered · open site assumed", **Enter** |
+| Tap a panel to take it off. Tap + on an empty place to put a panel there. | "Tap a panel to remove it. Tap + on an empty slot to add one." |
+| Hold the table and slide to move it. The round handle turns it. | "Press and hold to move. Drag the handle to rotate." |
+| Undo brings it back; Use Undo to restore | "Undo to restore." |
+| Units, lowest month to best month; Best months; Lowest months | Monthly generation, minimum to maximum; **Peak months**; **Minimum months** |
+| On the view; Sun map; Shade zone | **View layers**; **Irradiance map**; **Shadow area** |
+| 30° high · 144° SE | "30° elevation · azimuth 144° SE" |
+| This day · 21 Dec, 9 am to 3 pm | "21 Dec, 9 am to 3 pm" |
+| Shade free; Panels that get shade; No panel in shade | **Shadow-free period**; **Panels shaded**; "No panels shaded" |
+| Average day in December* | "Average daily generation, December*" |
+| The year; Month by month*; Lowest ..., best ... | **Annual**; **Monthly generation\***; "Minimum ..., maximum ..." |
+| Shade by object; Nothing shades the panels; A thin shadow line | **Shading by obstruction**; "No shading"; "Thin shadow line" |
+| What if a neighbour builds a floor | **Scenario: neighbouring building one floor higher** |
+| The shade is being counted. Try again in a moment. | "Shadow analysis in progress." |
+| of the year's units | "of annual generation" |
+
+New words: **Position** (a table's card: "Auto · optimised", "Manual · placed manually", "Locked · own settings",
+"Does not fit"), **Unlock**, **Set 5.8 kW**, "shadow-free alternative", "1 table locked", "1 more shaded, 21 Dec",
+**Design parameters**, "*Estimate".
+Not on a screen: Auto layout, Best position, Fit check, Sets, Other, Wall gap, Facing (as a label), places, manual
+layout, best free place, Sun map, Shade zone, What if.
+
+### 6.17.1 (the eighth paper, sections 2 and 6: every text of the app against the standard)
+
+The whole list, text by text: `words-6.17.1.md` and `words-6.17.1-2.md` (494 texts). The terms that changed:
+
+| Was | Now |
+|---|---|
+| Stands on; Lift; Lift above what it stands on | **Mounted on**; **Mounting** (the section); **Height above base** |
+| Keep free (the kind and its area) | **Keep-out area** |
+| Make a copy; Copy | **Duplicate** (a plan, an object, a table) |
+| Turn; Turned; the round knob | **Rotate**; **Rotation**; the rotation handle |
+| Faces, Facing, Tilt and facing, Panel facing (a table) | **Azimuth**, **Tilt and azimuth** |
+| Before you share; numbers not measured | **Pre-share check**; **measurements pending** |
+| To put right; Yes, put them back | **Issues to resolve**; **Restore defaults** |
+| Empty places on a set; Wall gap | **Empty slots on a table**; **Parapet clearance** |
+| Hold it to move it | "Press and hold to move" |
+| is in the way; stands N mm past wall; where it opens | "obstructs"; "extends N mm beyond wall"; "swing area" |
+| can put N panels in shade on 21 December | "may shade N panels on 21 December" |
+| From the front; From the front, at an angle; From the side; From the back (the PDF's views) | Front view; Front view, oblique; Side view; Rear view |
+| Making the video; Make again | Rendering video; Render again |
+| The view's round buttons (no names) | **3D**, **Plan**, **Structure**, **Irradiance**; the pad: Rotate view |
+
+Verbs on a screen: **enter** (not type), **select** (not pick), **calculated** (not worked out), **rotate** (not turn),
+**move** (not slide), **restore** (not bring back). No "the app", "we", "you", "by hand", "by itself" on a screen.
+Kept: **Make** as the trade's noun (Makes, wattages and sizes), **House facing**, "Sets joined by their purlins",
+"Wall 1 · faces S". The words test (`test/words171.test.js`) holds the list of what is not for a screen: a phrase he
+finds wrong is added there, and the test then finds every place.
+Not in this pass: the Electrical layout; How to use, the worked examples and the sample designs (6.17.3).
+
+### 6.17.2 (Models 1)
+
+New on the house's card: **Wall colour** (Cream, White, Light yellow, Peach, Grey: "Appearance in the 3D view, the
+PDF and the video. Display only.") and **Adjoining road** ("Wall 1", "Walls 1, 2", "None"; the sheet: "Walls with a
+road alongside. Shown in the 3D view; no effect on shading."). Quick start's question is as it was: "Wall 1 · S
+(front): adjoining site", Open plot, Road, Building.
+
+### 6.17.3 (Training; the ninth paper, section 5)
+
+**Training** (Home's menu and a plan's menu: "Sample plans and guides"), **Sample plans**, **Guides**; the levels
+**Basic**, **Intermediate**, **Advanced**. A plan opened: the top bar "Sample plan · Not saved"; its sheet the
+**brief** with **Site**, **Design**, **Exercises** ("1 of 2 done"), **Duplicate as a new plan**, **View the plan**; in
+its menu **Brief** ("Site, design and exercises"). Back: "Press Back again to close the sample plan."
+
+Rows of the brief: Roof, Part floor, Roof edge, House facing ("180° S · road at wall 1"), Rooftop objects, Existing
+panels, Surroundings ("Neighbour G+3, Neighbour G+1 × 2"), System ("6 panels · 3.48 kW"), Generation*, Solar access,
+Panels shaded, 21 Dec ("None").
+
+The guides: First design, step by step; Site measurement; Building orientation; Layout and fit; Shadow analysis; 3D
+view; at the foot of each **All guides**. A guide names a screen by the name the screen carries, in bold: **Auto
+layout**, **Options**, **Compare**, **Sizes that fit**, **Optimise**, **Increase column height**, **Panels on top**,
+**Keep-out area**, **Pre-share check**, **Pending measurements**, **Annual shade analysis**, **Irradiance**.
+
+Not on a screen any more: How to use, Sample site, Sample designs, Sample, Worked example, "Open this example", "Save
+as a new plan" (it is Duplicate as a new plan), "Question and result".

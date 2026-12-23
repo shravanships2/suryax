@@ -82,3 +82,31 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   a pause of 120 ms after each. Its log is `phone-log.txt` on the branch `shots`.
 - **The links of `tools/screens.txt` take only the signs the phone app lets through** (`[A-Za-z0-9_.?=&%-]`, an
   engine test checks it): a comma is written `%2C`, a colon `%3A`.
+
+## 6.17.3: Training
+
+- **`git rm` stages the removal at once.** While the build before is not committed yet, a commit by explicit paths
+  still takes it along: `git reset -q HEAD <file>` first (6.17.2 was committed while `guide.js` was already removed
+  for 6.17.3; with it, the page of 6.17.2 would have loaded a file that was not there).
+- **The design document is not a sheet.** `RP.ui.back()` closes sheets only; a check or a script that opens the
+  document closes it with `RP.doc.close()`, or every picture after it shows the document.
+- **A plan built by code gets its ids from a counter that runs through the session** (`PL.newId`). The tables kept
+  in `training-data.js` name their roof by its id, so `training.js` numbers the blocks again from one (`sb1`...) on
+  every build of a plan.
+- **A plan's picture fitted to its blocks is mostly wall.** `SC.thumbOf` fits the camera to the box of what it is
+  asked to fit; with the house from the ground up the roof is a third of the picture. `fromY` (mm) cuts the box off
+  below the roof.
+- **`.kv .k` takes the row's width (`flex: 1`)**, so a long value wraps early. In the brief the label of a row that
+  is not a button gives it up (`.tr-brief div.kv .k`); a button row keeps it, or its arrow moves beside the text.
+- **A drawing's label is a text of the app.** The words test reads every string with a space in `trainui.js`, the
+  labels of the drawings too ("stand in the middle", "distance d, typed" failed it).
+- **The cards' numbers depend on the engine and on the defaults.** After a change to the layout, the shade, the
+  default panel, the structure types or the column spacing: `node tools/training.mjs`, then `node tools/training.mjs
+  md` if a number of the reading copy changed. The engine test says so when it is forgotten.
+- **A flow that opened How to use by a menu row** (`data-m="How to use"`, `"Sample site"`) is moved to Training; a
+  flow that only needed the plan of an example opens it by its link (`demo=1&example=<id>`), saved as the plan
+  `demo`, not unsaved as before.
+- **A foreground command of this session is moved to the background after 120 s** (a `sleep 240` at its end did
+  it). The run goes on; a second copy must not be started beside it. Long runs are started in the background with
+  their output in a file, and read later.
+

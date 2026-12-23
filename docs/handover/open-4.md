@@ -275,3 +275,43 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
     The pictures of the kinds are drawn again after the update and when 3D quality changes.
 441. **Drawn a little small.** A card of leaves has its middle inside the engine's outline by 0.6 of its half size,
     so the crown drawn is slightly inside the volume that shades. The engine's shade is the one that counts.
+
+**6.17.3, Training** (the ninth paper, section 5; Claude's picks and assumptions, his to change):
+
+442. **Claude's pick (390 said: the old examples go and their tests move).** The old examples, the samples and the
+    sample site are gone from every screen, and `guide.js` is removed. Their plans stay in the code as **the plans of
+    the checks** (`www/js/engine/examples.js`): about 380 finger checks and 60 engine tests are written on their
+    numbers and the emulator's pictures open them by link. Moving every one to a new plan would have changed hundreds
+    of expected numbers in one unattended build for no difference on the phone. The nine sample plans have tests of
+    their own. The words test does not read `examples.js` (no text of it is on a screen). The checks of the old
+    screens themselves (a sample's card, an example's page) are removed; what S1 to S8 showed stays tested on the
+    engine (`test/samples143.test.js`).
+443. **Fact.** A card's numbers are counted with the default settings (1,310 units per kW a year, Waaree 580 W, the
+    default structure type and column spacing). The brief of an opened plan shows the result on this phone: with
+    other App settings the two differ. The card's note names the units per kW it was counted with.
+444. **Assumption (388 stays open).** The nine households carry colony names of Agra as their address (Shastripuram,
+    Tajganj, Kamla Nagar, Dayal Bagh, Sikandra, Balkeshwar, Khandari, Avas Vikas, Jaipur House), chosen by Claude
+    for the kind of house, not from a survey. The customer of a sample plan is "Sample plan: <name>, <size>".
+445. **Claude's pick (389).** An exercise is ticked once its screen was opened from the brief, for the session: not a
+    test of the result, and not kept when the plan is closed. No Practice mode.
+446. **Claude's pick.** A sample plan is a finished survey, every height measured by laser meter, so its design PDF
+    carries no Draft mark. Obstructed roof alone has the heights of its two neighbours counted by floors, for its
+    exercise Pending measurements. (The paper's trial had every neighbour counted by floors.)
+447. **Written, for his reading (391).** The six guides are Claude's texts in the standard for words, with the facts
+    of the eight old guides kept (tolerances, the order when a size does not fit, what the layout does not
+    consider). `docs/handover/training-6.17.3.md` holds them word for word. The exercises are named after the
+    screens as built, not as the paper named them ("Table sizes that fit", "Scenario: neighbouring building one
+    floor higher", "Delete the water heater").
+448. **Changed with it.** The site sketch (`RP.doc.sketch`, used by the guide First design only) writes a rectangular
+    roof by its front wall and one side wall: the length across the rear ran through the mumty.
+449. **Not measured on a phone.** A card's picture is drawn by the phone when the card is first shown: nine pictures
+    in about 5 s on the build machine, kept afterwards (about 120 KB). The picture has no ground, no road and no
+    shadows; a tower or a tree away from the house is outside it. The first drawings of the guides Layout and fit
+    and Shadow analysis are calculated when the guide opens (some seconds here).
+450. **Claude's pick.** The words of the brief: Brief, Site, Design, Exercises, "1 of 2 done", Duplicate as a new plan,
+    View the plan (board 13's), and its rows Roof, Part floor, Roof edge, House facing, Rooftop objects, Existing
+    panels, Surroundings, System, Generation*, Solar access, Panels shaded, 21 Dec.
+451. **Corrected against the paper.** Two roof levels shows "Tables on two roofs, Civil block positions, Parts list":
+    the engine lays a 10-panel and an 8-panel table there, no joined table, so "Joined tables" is not said. Shadow
+    analysis in the guides and on the cards names the screen as it is titled: **Annual shade analysis**.
+452. **Not built.** A tenth plan for the upper limit (25 kW) and Practice (388, 389): his word.

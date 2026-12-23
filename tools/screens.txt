@@ -35,7 +35,7 @@
 23-sets index.html?demo=1&example=house&tab=solar&kw=6&sheet=options 12
 24-sixkw index.html?demo=1&example=sixkw&tab=solar&sel=t%3A1 3
 25-colony index.html?demo=1&example=colony&tab=build 4
-26-guide index.html?demo=1&sheet=guide-tight 3
+26-training index.html?demo=1&sheet=training 14
 27-doc index.html?demo=1&kw=6&sheet=doc 8
 28-settings index.html?demo=1&sheet=settings 3
 29-settings-pdf index.html?demo=1&sheet=settings-pdf 3
@@ -47,9 +47,9 @@
 36-mumty-card index.html?demo=1&sel=b%3Amumty&view=top 3
 37-defaults index.html?demo=1&sheet=settings-defaults 3
 38-partslist index.html?demo=1&tab=solar&sel=t%3A1&sheet=partslist 6
-39-samples index.html?demo=1&sheet=samples 3
-40-sample-s1 index.html?demo=1&sheet=sample-s1 12
-41-guide-order index.html?demo=1&sheet=howto-order 3
+39-training-advanced index.html?demo=1&sheet=training-advanced 14
+40-sample-plan index.html?demo=1&sheet=train-a1 14
+41-guide-measure index.html?demo=1&sheet=howto-measure 4
 42-share index.html?demo=1&tab=share 3
 43-tomeasure index.html?demo=1&tab=share&sheet=tomeasure 6
 44-checklist index.html?demo=1&sheet=checks 4
@@ -62,7 +62,7 @@
 51-what-if index.html?demo=1&example=house&tab=sun&sheet=whatif 6
 52-column-spacing index.html?demo=1&sheet=settings-spacing 3
 53-facing-by-sun index.html?demo=1&tool=sun 3
-54-guide-best index.html?demo=1&sheet=howto-best 8
+54-guide-layout index.html?demo=1&sheet=howto-layout 10
 55-school-tables index.html?demo=1&example=most&tab=solar&sel=t%3A1 6
 56-licences index.html?demo=1&sheet=licences 3
 57-plan-view index.html?demo=1&view=top 3
@@ -71,3 +71,6 @@
 60-street index.html?demo=1&example=showcase&road=1%2C2&wall=peach&view=street 5
 61-wall-colour index.html?demo=1&example=showcase&sheet=wallcolour 4
 62-road index.html?demo=1&example=showcase&road=1&sheet=road 4
+63-training-guides index.html?demo=1&sheet=training-guides 3
+64-sample-plan-brief index.html?demo=1&sheet=train-i1 14
+65-guide-shade index.html?demo=1&sheet=howto-shade 16

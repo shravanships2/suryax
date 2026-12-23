@@ -268,19 +268,19 @@
     state.temp = null;
     return show(p, o);
   };
-  /* 6.3.2: a worked example or the sample site opens without being saved: not in the list of plans, not
-     synced, not copied to the SuryaX folder. info: { kind: 'example' | 'sample' | 'case' (6.14.3: a sample of How to
-     use; 'sample' is the sample site), id, title, back } where
-     back is what Back returns to (the example's page in How to use). Its menu saves a copy as a plan. */
+  /* 6.3.2: a plan opened without being saved (6.17.3: a sample plan of Training): not in the list of plans, not
+     synced, not copied to the SuryaX folder. info: { kind: 'training', id, title, from, back, done } where from is
+     the plan that was open, back is what Back returns to (Training at the plan's level) and done holds the exercises
+     opened in this session. Its menu and its brief keep a copy as a plan (Duplicate as a new plan). */
   A.openTemp = async function (p, info) {
     if (state.plan && !state.temp) await A.save(true);
     let n = 0;
-    while (n++ < 12 && RP.ui.back());   // the guide's sheets
-    state.temp = Object.assign({ kind: 'example' }, info || {});
+    while (n++ < 12 && RP.ui.back());   // the sheets of Training
+    state.temp = Object.assign({ kind: 'training' }, info || {});
     return show(p, {});
   };
   A.isTemp = () => !!state.temp;
-  /* leaving the plan: a worked example goes back to where it was opened from */
+  /* leaving the plan: a sample plan goes back to where it was opened from */
   A.leave = async function () {
     const t = state.temp;
     if (!t) return A.showHome();
@@ -293,7 +293,7 @@
     else await A.showHome();
     if (t.back) t.back();
   };
-  /* the example or sample on the screen kept as a plan of its own */
+  /* the sample plan on the screen kept as a plan of its own */
   A.saveTemp = async function () {
     const t = state.temp, p0 = state.plan;
     if (!t || !p0) return;
@@ -695,10 +695,10 @@
   A.redraw = function (part) {
     if (state.screen !== 'edit' || !state.plan) return;
     const p = state.plan, res = state.res;
-    // 6.3.2: a worked example or the sample site says it is not saved
+    // 6.3.2: a plan that is not saved says so (6.17.3: a sample plan of Training, named by its title)
     const t = state.temp;
-    $('ttName').textContent = t ? (t.kind === 'sample' ? 'Sample site' : t.kind === 'case' ? 'Sample' : 'Worked example') : p.site.customer || 'New plan';
-    $('ttSub').textContent = t ? (t.title ? t.title + ' · ' : '') + 'Not saved' : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels') + (p.site.address ? ' · ' + p.site.address : '') : '';
+    $('ttName').textContent = t ? t.title || 'Sample plan' : p.site.customer || 'New plan';
+    $('ttSub').textContent = t ? 'Sample plan · Not saved' : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels') + (p.site.address ? ' · ' + p.site.address : '') : '';
     $('ttSub').classList.toggle('temp', !!t);
     // 6.15.1, Guide mode (App settings, Device; off by default): the Next line under the name and the six steps at the
     // foot of the bar (the sixth paper's G1 and G2). Off, nothing about done and missing is on the working screen.
@@ -857,7 +857,7 @@
       // 6.3: the plan is left on the second Back only. The phone's Back gesture is a swipe in from the edge
       // of the screen, easily made by mistake while the view is moved with a finger.
       const now = Date.now();
-      if (now - (state.backAt || 0) > 2500) { state.backAt = now; toast(state.temp ? 'Press Back again to close the ' + (state.temp.kind === 'sample' ? 'sample site.' : state.temp.kind === 'case' ? 'sample.' : 'example.') : 'Press Back again to close the plan.'); return true; }
+      if (now - (state.backAt || 0) > 2500) { state.backAt = now; toast(state.temp ? 'Press Back again to close the sample plan.' : 'Press Back again to close the plan.'); return true; }
       state.backAt = 0;
       A.leave();
       return true;
@@ -878,7 +878,8 @@
     $('btnRedo').onclick = A.redo;
     $('btnMore').innerHTML = icon('more', 22);
     $('btnMore').onclick = () => RP.share.planMenu();
-    $('btnTitle').onclick = () => (A.S.guideMode && state.res && !state.temp ? RP.share.checks() : RP.share.customer());
+    // 6.17.3: on a sample plan of Training the name opens its brief
+    $('btnTitle').onclick = () => (state.temp ? RP.trainui.brief() : A.S.guideMode && state.res ? RP.share.checks() : RP.share.customer());
     // 6.17.1: the view's tools as one bar, each with its name (the ninth paper, 4): 3D and Plan are the two views,
     // Structure and Irradiance are layers of the view
     $('btnFit').append(ic('cube', 22), h('span', { text: '3D' }));

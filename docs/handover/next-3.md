@@ -19,17 +19,34 @@ boards: the canvas "SuryaX UI redesign proposal" (https://claude.ai/artifact/URo
 | **6.17.0** | **Layout and the Solar tab**: a table moved manually is locked; one Layout cell; the rule without steel; the tables as a table; Layout options and Size comparison by result; the words of the Solar and Sun tabs | **Built**, build 144 (`app-redesign.md`, `engine-3.md`) |
 | **6.17.1** | **The words and the icons** of the whole app: 494 texts against the standard, with a test; Material Symbols Rounded with its licence in App settings, eight trade icons; objects by a picture of their own model; the view's tools as one bar with names | **Built** (`app-redesign.md`; the texts: `words-6.17.1.md`, `words-6.17.1-2.md`) |
 | **6.17.2** | **Models 1**: trees with leaves (Normal and Sharp; the plain crown for Fast), palm, water heater, dish, AC guard, street light on a pole, the road with each side's kind kept in the plan, wall colour | **Built**, build 147 (`app-redesign.md`) |
-| 6.17.3 | **Training** (next; `docs/build-notes.md`, 9.4): nine sample plans in three levels, six guides, in place of How to use, Sample designs, Worked examples and Sample site; the tests moved to the new plans. No Practice mode | |
-| 6.17.4 | **The larger 3D view and the measurement run**: the tray with a handle and two positions, the pad as high as the tray, Start, Skip, Next, the dimension on the model | |
+| **6.17.3** | **Training**: nine sample plans in three levels, each opening with its brief and two exercises; six guides; in place of How to use, Sample designs, Worked examples and Sample site. The old examples stay as the plans of the checks. No Practice mode | **Built**, build 148 (`app-redesign.md`, `training-6.17.3.md`) |
+| 6.17.4 | **The larger 3D view and the measurement run** (next; `docs/build-notes.md`, 9.5): the tray with a handle and two positions, the pad as high as the tray, Start, Skip, Next, the dimension on the model | |
 | 6.17.5 | **Home by today's visits**. Company settings from Arka are not built here: the Arka thread | |
 
 **Claude's picks where the papers asked him** (each an open point, his to change): the rule and its numbers (379, 401,
 402); the names Training, Sample plans, Guides, System size, Orientation, Parapet clearance (382, 387); Material
 Symbols Rounded (384); nine sample plans (388); no Practice yet (389); the leafy tree as Normal with the plain one for
-Fast (395); Models 1 before Training (400).
+Fast (395); Models 1 before Training (400); the old examples kept as the plans of the checks (442); an exercise
+ticked when its screen was opened (445); a sample plan as a finished survey (446).
 
 **After the six**, on his word: 6.15.2 (the design link, after his Cloudflare setup and his yes to pull request 1),
 6.16.1 (the design PDF and the approval), Presentation, Models 2.
+
+## 6.17.3: his test (build 148)
+
+Training, in place of How to use and Sample site. Nothing else works differently.
+
+| Where | What to look for |
+|---|---|
+| Home's menu and a plan's menu | **Training**. How to use and Sample site are gone. |
+| Training, **Sample plans** | Basic, Intermediate, Advanced: three plans each. Each card has a picture of its own 3D model: **how long the pictures take to appear on his phone** the first time (open point 449). |
+| A sample plan | It opens unsaved with its **brief**: Site, Design, Exercises. The numbers under Design equal the card's (unless his App settings differ from the defaults: open point 443). |
+| An exercise | It opens its screen; back on the brief (the plan name at the top) it is ticked. |
+| **Duplicate as a new plan** | A copy in the plan list, named "Sample plan: ...". |
+| The nine households | Whether each is a house his team meets in Agra, and what is missing (open points 388, 444). The colony names are Claude's. |
+| Training, **Guides** | Six. **Read each**: the texts are Claude's, in the standard for words (`training-6.17.3.md` has them all for reading). Any term his team does not use, say which. |
+| Guide Layout and fit, guide Shadow analysis | Their first drawing is calculated when the guide opens: how long it takes on his phone. |
+| The card of a tree, a pole or a tower | **How to measure** opens the guide Site measurement at Surroundings. |
 
 ## 6.17.2: his test (build 147)
 

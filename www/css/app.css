@@ -774,3 +774,33 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .bt.tx{background:none;color:var(--tint);height:40px;font-size:14px;font-weight:600;padding:0 8px}
 /* 6.17.2: a colour shown as itself in a list (the wall colours of the house) */
 .it.swatch{border:1px solid rgba(0,0,0,.16)}
+/* 6.17.3, Training (js/trainui.js): Sample plans and Guides as two lists of one sheet; a sample plan's card with the
+   picture of its 3D model; the brief of an opened plan */
+.tr-seg{margin:2px 16px 12px}
+.tr-seg button{height:36px;font-size:14px}
+.tr-levels{padding-bottom:12px}
+.tr-levels .chip i{font-style:normal;font-weight:500;opacity:.62;margin-left:1px}
+.tr-list{display:grid;gap:10px;padding:0 16px}
+.tr-card{display:flex;gap:12px;align-items:flex-start;width:100%;padding:10px;border:none;border-radius:16px;background:var(--card);text-align:left;color:var(--ink)}
+.tr-card:active{background:#F1F1F5}
+.tr-pic{width:112px;height:112px;border-radius:12px;background:#E9ECEF;flex:none;display:flex;align-items:center;justify-content:center;color:var(--ink3);overflow:hidden}
+.tr-pic img{display:block;width:100%;height:100%;object-fit:cover}
+.tr-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding-top:1px}
+.tr-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tr-h b{font-size:15.5px;line-height:20px;font-weight:650}
+.tr-h b.num{white-space:nowrap;flex:none}
+.tr-m small{font-size:12.5px;line-height:17px;color:var(--ink2)}
+.tr-res{font-size:13.5px;line-height:19px;font-weight:600;margin-top:3px}
+.tr-shows{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tr-shows i{font-style:normal;font-size:11.5px;line-height:16px;padding:2px 8px;border-radius:8px;border:1px solid var(--sep);color:var(--ink2);white-space:nowrap}
+.tr-done{font-size:12.5px;color:var(--ink2);text-transform:none;letter-spacing:0;font-weight:500}
+.tr-acts{grid-template-columns:1fr 1fr;margin-top:12px;padding-bottom:6px}
+.tr-acts .bt{padding:0 8px;font-size:14.5px}
+.gd-chart .gd-fig{background:#FFFFFF}
+.tr-brief .kv{min-height:40px;padding:5px 16px}
+.tr-brief .kv .k{font-size:14.5px}
+.tr-brief div.kv .k{flex:0 1 auto;color:var(--ink2)}
+.tr-brief .kv .vv.dark{flex:1;max-width:none;font-size:14.5px;font-weight:600}
+.tr-acts.foot{position:sticky;bottom:0;background:var(--bg);padding-top:10px;padding-bottom:2px;margin-top:6px;z-index:1}
+.gd-chart .hint{padding:0 20px 6px}
+.sheet-body .lbl+.gd-fig{margin-top:0}

@@ -2776,6 +2776,9 @@
     // o.focus: the blocks the picture is fitted to (a chajja on its wall); the others are drawn as far as they are in it
     const grp = new T.Group(), fit = new T.Group();
     for (const id of ids) { const w = W.by.get(id); if (w) (opt.focus && !opt.focus.includes(id) ? grp : fit).add(blockGroup(w, W)); }
+    // 6.17.3: a whole plan (a sample plan's card): its tables too, ours with their structure (o.tables: the tables of
+    // the plan's result, o.plan: the plan)
+    if (opt.tables && opt.plan) for (const g of opt.tables) (g.ours ? fit : grp).add(tableGroup(g, { steel: opt.plan.solar.structure.steel, set: opt.plan.solar.structure.set, look: lookFor(opt.plan) }));
     if (!fit.children.length) return null;
     grp.add(fit);
     thumbScene.add(grp);
@@ -2783,7 +2786,11 @@
     const keep = { rt: renderer.getRenderTarget(), cc: renderer.getClearColor(new T.Color()), ca: renderer.getClearAlpha(), auto: renderer.shadowMap.autoUpdate };
     try {
       grp.updateMatrixWorld(true);
-      const box = new T.Box3().setFromObject(fit), c = box.getCenter(new T.Vector3());
+      const box = new T.Box3().setFromObject(fit);
+      // 6.17.3, o.fromY (mm above the ground): the picture is fitted to what is above it (a plan by its roof, not by
+      // its walls down to the ground)
+      if (opt.fromY != null) box.min.y = Math.min(Math.max(box.min.y, opt.fromY / 1000), box.max.y - 0.2);
+      const c = box.getCenter(new T.Vector3());
       // the camera: from the front left, a little above (the yaw and pitch of the app's opening view), far enough
       const yaw = ((opt.yaw != null ? opt.yaw : -32) * Math.PI) / 180, pitch = ((opt.pitch != null ? opt.pitch : 26) * Math.PI) / 180;
       const dir = new T.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
