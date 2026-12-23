@@ -28,11 +28,12 @@
   const MAX_LIFT = 3500;
 
   const STRUCTURES = [
-    { key: '4x6', label: 'Raised 4 × 6', kind: 'raised', front: 1219, back: 1829 },
-    { key: '6x8', label: 'Raised 6 × 8', kind: 'raised', front: 1829, back: 2438 },
-    { key: '6x10', label: 'Raised 6 × 10', kind: 'raised', front: 1829, back: 3048 },
-    { key: '8x10', label: 'Raised 8 × 10', kind: 'raised', front: 2438, back: 3048 },
-    { key: '1x3', label: 'Low 1 × 3', kind: 'low', front: 305, back: 914 },
+    // 6.18.0: named by their height, as every structure (to 6.17.5: Raised 4 × 6 ... Low 1 × 3)
+    { key: '4x6', label: 'Site-cut 4 × 6 ft', kind: 'raised', front: 1219, back: 1829 },
+    { key: '6x8', label: 'Site-cut 6 × 8 ft', kind: 'raised', front: 1829, back: 2438 },
+    { key: '6x10', label: 'Site-cut 6 × 10 ft', kind: 'raised', front: 1829, back: 3048 },
+    { key: '8x10', label: 'Site-cut 8 × 10 ft', kind: 'raised', front: 2438, back: 3048 },
+    { key: '1x3', label: 'Site-cut 1 × 3 ft', kind: 'low', front: 305, back: 914 },
   ];
 
   function dims(plan, t) {

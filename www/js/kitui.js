@@ -19,7 +19,7 @@
   Q.columnPad = function (o) {
     const now = K.adjust(o.value);
     return pad(Object.assign({
-      title: 'Column height adjustment', min: K.ADJUST.min, max: K.ADJUST.max, signed: true, grid: true,
+      title: 'Column extension', min: K.ADJUST.min, max: K.ADJUST.max, signed: true, grid: true,
       hint: 'For shorter columns, tap +/− and then the value.',
       presets: [-300, -150, 0, 150, 300, 600].map((v) => ({ label: v ? U.mmSigned(v) : 'None', value: v, on: v === now })),
     }, o, { value: now }));

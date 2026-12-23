@@ -280,6 +280,34 @@ complete. What was learnt, for whatever comes next:
 request 1); 6.16.1 the design PDF and the approval; company settings from Arka (the Arka thread); Presentation;
 Practice mode; Models 2; and whatever his tests of the six builds bring.
 
+## 10. The eleventh paper, built in one run on his word of 23 Dec, 14:40
+
+`docs/home-structures-proposal.md`; his words in `decisions-3.md`. D · Two-tone for the tab icons. As the run of
+section 9: each build tested and released by itself, the next pushed only after the release of the one before; no
+question on the way, Claude's pick where the paper left a choice, as an open point (`open-4.md`, from 487). As built:
+`docs/handover/app-home.md`.
+
+### 10.1 6.18.0 Structures by their height, existing panels, the tab icons (built, build 152)
+
+What was learnt:
+
+- **The name of a type is copied into every plan** (`kit.label`, `kit.type.name`, each set's label). A new rule of
+  naming is therefore read from the copy (`kitInfo`), never written into it, and `sameKit` must not compare names.
+- **One product, two coatings is a matter of the list, not of the data**: the two types stay two types (their
+  column sections differ); `products()` puts them on one row.
+- **Not offered must never take a structure away from a plan that has it**: every list adds the plan's own.
+- **A tag of the 3D view** needs its own list of textures (`exRes`) and its own size under the plan's camera.
+
+### 10.2 6.18.1 Home and motion
+
+### 10.3 6.18.2 Objects and Mounting
+
+### 10.4 6.18.3 Owner and Staff, the company settings kept in Arka
+
+Not in this thread. Arka first (one right, Manage SuryaX settings; `suryax_me` saying it; a table and two functions
+for the company settings), planned in the Arka thread by Arka's rules, on his word (477). Then here: App settings in
+two parts, Company (the Owner edits, Staff reads) and This phone.
+
 ## 8. Later, and on hold
 
 | What | Waits for |

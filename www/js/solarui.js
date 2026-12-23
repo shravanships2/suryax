@@ -17,12 +17,13 @@
   /* a table by its sets: "6-panel table (2 × 3)", or "12-panel table (two 6-panel sets joined)" */
   const sizeName = (p, key) => K.setName(key);
   const tableName = (p, key) => K.setName(key);
-  const setName = (p) => { const x = kitOf(p).sets[p.solar.structure.set]; return x ? x.label : 'Hot dip'; };
+  // 6.18.0: a plan's structure by its height, as the trade asks for it: "ASK 6 × 8 ft · HDG" (RP.types.kitName)
+  const setName = (p) => RP.types.ofPlan(p, A.S).name;
   const panelName = (s) => { const x = K.panelById(A.S.panels, s.panel); return (x ? x.make + ' ' : '') + s.watt + ' W'; };
   /* the tables of a system in short words, for a cell and a list: "12-panel" (one table, joined or not), "20 + 16 + 8
      panels" (three tables) */
   const setsShort = (tables) => { const n = tables.map(K.panelsOfKey).sort((a, b) => b - a); return n.length === 1 ? n[0] + '-panel' : n.length > 4 ? n.length + ' tables' : n.join(' + ') + ' panels'; };
-  const structName = (st) => { const k = SO.STRUCTURES.find((x) => x.kind === st.kind && Math.abs(x.front - st.front) < 30 && Math.abs(x.back - st.back) < 30); return k ? k.label : (st.kind === 'low' ? 'Low ' : 'Raised ') + U.ft(st.front) + ' × ' + U.ft(st.back); };
+  const structName = (st) => RP.types.siteName(st);
 
   /* ---------- 6.17.0: the Solar tab (the eighth paper, A; the ninth paper, section 3) ----------
      The result first; the system size as one control; one Layout cell that states what the layout is and offers the one
@@ -604,21 +605,45 @@
       const p = A.state.plan, S = p.solar.structure, kit = kitOf(p);
       const prefab = S.kind === 'prefab';
       const keep = (fn, again) => setSolar(fn, again, { after: () => api.refresh() });
-      const out = [h('div', { class: 'chips' },
-        [h('button', { class: 'chip' + (prefab ? ' on' : ''), text: 'Prefab kit', onclick: () => keep((x) => { x.structure.kind = 'prefab'; if (!x.kit) { x.kit = RP.types.kitFor(A.S); x.structure.set = x.kit.type.coat; } }, prefab ? undefined : 'swap') })].concat(
-          SO.STRUCTURES.map((k) => h('button', { class: 'chip' + (k.kind === S.kind && Math.abs(k.front - S.front) < 30 && Math.abs(k.back - S.back) < 30 ? ' on' : ''), text: k.label, onclick: () => keep((x) => { x.structure.kind = k.kind; x.structure.front = k.front; x.structure.back = k.back; }, prefab ? 'swap' : undefined) }))))];
+      // 6.18.0 (the eleventh paper, section 2): the structures by height, in the groups Elevated, Low and Site-cut. One
+      // product in its coatings is one row with the coating as a choice on it; what is In stock is offered, what is To
+      // order stands under it with its tag, what is Not offered is not listed (the plan's own always is)
+      const TY = RP.types, now = TY.ofPlan(p, A.S);
+      const stockPill = (k) => h('span', { class: 'sx-pill ' + (k === 'stock' ? 'ok' : k === 'order' ? 'gold' : 'gy'), data: { stock: k }, text: TY.STOCK[k] });
+      const useType = (t) => keep((x) => { x.structure.kind = 'prefab'; x.kit = TY.toKit(t); x.structure.set = t.coat; delete x.sets; }, prefab ? true : 'swap');
+      const can = (t) => TY.ready(t, A.S) && (TY.stockOf(t) !== 'none' || (prefab && t.id === now.id));
+      const prods = TY.products(A.S, can);
+      prods.sort((a, b) => (Math.min(...a.types.map((t) => (TY.stockOf(t) === 'stock' ? 0 : 1))) - Math.min(...b.types.map((t) => (TY.stockOf(t) === 'stock' ? 0 : 1)))));
+      const out = [];
+      const mine = prefab && !prods.some((x) => x.types.some((t) => t.id === now.id));
+      if (mine) out.push(h('div', { class: 'lbl', text: 'Structure of this plan' }), h('div', { class: 'g' }, h('div', { class: 'c st-prod on', data: { product: 'own', type: now.id } }, h('div', { class: 'm' }, h('div', { class: 't', text: now.name }), h('div', { class: 's', text: TY.columnsText(now.front, now.back) + ' · this plan\'s copy' }), h('div', { class: 's', text: 'Not in App settings now, or not offered there' })), h('span', { class: 'ck on', html: icon('check', 14, 3.2) }))));
+      for (const grp of Object.keys(TY.GROUPS)) {
+        const list = prods.filter((x) => x.group === grp);
+        if (!list.length) continue;
+        out.push(h('div', { class: 'lbl', data: { group: grp }, text: TY.GROUPS[grp] }));
+        out.push(h('div', { class: 'g' }, list.map((x) => {
+          const cur = prefab ? x.types.find((t) => t.id === now.id) : null, shown = cur || x.types.find((t) => TY.stockOf(t) === 'stock') || x.types[0];
+          const col = shown.parts.column, twice = (t) => x.types.filter((y) => y.coat === t.coat).length > 1;
+          const pick1 = () => { if (!cur || now.changed || now.old) useType(cur || x.types.find((t) => t.coat === now.coat && TY.stockOf(t) !== 'none') || shown); };
+          return h('div', { class: 'c st-prod' + (cur ? ' on' : ''), data: { product: x.name }, onclick: pick1 },
+            h('div', { class: 'm' }, h('div', { class: 't', text: x.name }), h('div', { class: 's', text: TY.columnsText(x.front, x.back) }), h('div', { class: 's', text: 'Column section ' + RP.prof.code(col.kind, col.d) }), h('div', { class: 's', text: TY.setText(shown) })),
+            h('div', { class: 'st-side' },
+              h('div', { class: 'st-seg', data: { coats: x.types.length } }, x.types.map((t) => h('button', { class: 'st-coat' + (cur && cur.id === t.id ? ' on' : ''), data: { type: t.id }, text: t.named && t.name ? TY.coatAbbr(t.coat) : TY.coatAbbr(t.coat) + (twice(t) ? ' ' + Math.round(TY.depthOf(t.parts.column)) : ''), onclick: (e) => { e.stopPropagation(); if (!cur || cur.id !== t.id || now.changed || now.old) useType(t); } }))),
+              stockPill(TY.stockOf(cur || shown))));
+        })));
+      }
+      // the site-cut sizes that are offered, and this plan's own
+      const cuts = SO.STRUCTURES.filter((k) => TY.siteStock(A.S, k.key) !== 'none' || (!prefab && k.kind === S.kind && Math.abs(k.front - S.front) < 30 && Math.abs(k.back - S.back) < 30));
+      if (cuts.length || !prefab) {
+        out.push(h('div', { class: 'lbl', data: { group: 'sitecut' }, text: TY.GROUPS.sitecut }));
+        const isCut = (k) => !prefab && k.kind === S.kind && Math.abs(k.front - S.front) < 30 && Math.abs(k.back - S.back) < 30;
+        const chips = cuts.map((k) => h('button', { class: 'chip' + (isCut(k) ? ' on' : ''), data: { cut: k.key }, text: k.label + (TY.siteStock(A.S, k.key) === 'order' ? ' · to order' : ''), onclick: () => keep((x) => { x.structure.kind = k.kind; x.structure.front = k.front; x.structure.back = k.back; }, prefab ? 'swap' : undefined) }));
+        if (!prefab && !cuts.some(isCut)) chips.unshift(h('button', { class: 'chip on', data: { cut: 'own' }, text: structName(S) }));
+        out.push(h('div', { class: 'chips' }, chips));
+      }
       if (prefab) {
         const P0 = { L: p.solar.L, W: p.solar.W, T: p.solar.T || 35 }, sizes = SO.sizesOf(p), g0 = K.geom(kit, sizes[0] || Object.keys(kit.sizes)[0], P0, S.civil, S.extra, RP.types.footOf(p));
-        // 6.13.0: the structure type (App settings, Structures) in place of the material hot dip or ZAM; a plan keeps a
-        // copy of its type, and is told when the type was changed since
-        const TY = RP.types, now = TY.ofPlan(p, A.S), types = TY.list(A.S).filter((t) => TY.ready(t, A.S));
-        const useType = (t) => keep((x) => { x.kit = TY.toKit(t); x.structure.set = t.coat; delete x.sets; }, true);
-        out.push(h('div', { class: 'lbl', text: 'Structure type' }));
-        const rows = types.map((t) => h('button', { class: 'c', data: { type: t.id }, onclick: () => { if (t.id !== now.id || now.changed || now.old) useType(t); } },
-          h('div', { class: 'm' }, h('div', { class: 't', text: TY.nameOf(t) }), h('div', { class: 's', text: 'Column ' + RP.prof.code(t.parts.column.kind, t.parts.column.d) + ' · ' + TY.setText(t) })),
-          t.id === now.id ? h('span', { class: 'ck on', html: icon('check', 14, 3.2) }) : null));
-        if (!types.some((t) => t.id === now.id)) rows.unshift(h('div', { class: 'c', data: { type: now.id } }, h('div', { class: 'm' }, h('div', { class: 't', text: now.name }), h('div', { class: 's', text: 'This plan\'s copy. Not in App settings now, or a Draft there' })), h('span', { class: 'ck on', html: icon('check', 14, 3.2) })));
-        out.push(h('div', { class: 'g' }, rows));
+        const types = TY.list(A.S).filter((t) => TY.ready(t, A.S));
         // 6.15.1 (the seventh paper, P12): the type's own page, to read its parts, frame and tables from the plan; changes
         // stay in App settings
         if (types.some((t) => t.id === now.id)) out.push(h('div', { class: 'g', style: { marginTop: '8px' } }, h('button', { class: 'kv', data: { act: 'typepage' }, onclick: () => RP.structui.type(now.id, api) }, h('span', { class: 'k' }, 'Structure types', h('small', { text: 'The page of ' + now.name + ': parts, frame, tables. Edited in App settings.' })), h('span', { class: 'vv', html: icon('chev', 18) }))));
@@ -642,11 +667,14 @@
         // Panels and structure)
         const ext = K.adjust(S.extra);
         out.push(h('div', { class: 'lbl', text: 'Columns' }));
+        // 6.18.0: longer columns than the kit's are a column extension, with its availability (App settings, Structure
+        // types); where it is Not offered the row shows only on a plan that has one
+        const extK = TY.extStock(A.S);
         out.push(h('div', { class: 'g' },
-          h('button', { class: 'kv', data: { extra: 1 }, onclick: () => RP.kitui.columnPad({ back: api, value: ext, sub: 'Both columns of every table of this plan without a height of its own, longer or shorter than the kit\'s ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + '. None: as the kit.', onDone: (v) => setSolar((x) => { x.structure.extra = v; }) }) },
-            h('span', { class: 'k', text: 'Column height adjustment' }), h('span', { class: 'vv', text: RP.kitui.adjustText(ext) })),
+          extK === 'none' && !ext ? null : h('button', { class: 'kv', data: { extra: 1 }, onclick: () => RP.kitui.columnPad({ back: api, value: ext, sub: 'Both columns of every table of this plan without a height of its own. Kit columns: ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + ' mm. None: as the kit.', onDone: (v) => setSolar((x) => { x.structure.extra = v; }) }) },
+            h('span', { class: 'k' }, 'Column extension', h('small', { data: { stock: extK }, text: TY.STOCK[extK] })), h('span', { class: 'vv', text: RP.kitui.adjustText(ext) })),
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Column lengths' }), h('span', { class: 'vv', text: U.mm(g0.colF) + ' front, ' + U.mm(g0.colB) + ' rear' }))));
-        out.push(h('p', { class: 'hint', text: (foot === 'pedestal' ? 'The base plates are anchored on top of the pedestals: the columns and the panels stand ' + U.mm(S.civil.h) + ' mm higher.' : 'The base plates are anchored on the roof and the civil block is cast round them: it does not raise the columns.') + ' One table can have its own column height: tap the table, Column height.' }));
+        out.push(h('p', { class: 'hint', text: (foot === 'pedestal' ? 'The base plates are anchored on top of the pedestals: the columns and the panels stand ' + U.mm(S.civil.h) + ' mm higher.' : 'The base plates are anchored on the roof and the civil block is cast round them: the column height is unchanged.') + (extK === 'none' && !ext ? '' : ' One table can have its own column extension: tap the table, Column height.') }));
         out.push(h('div', { class: 'lbl', text: 'With the selected panel' }));
         out.push(h('div', { class: 'g' },
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panels a table' }), h('span', { class: 'vv', text: sizes.length ? sizes.map((k) => K.slots(kit, k, P0.W)).join(', ') : 'None' })),
@@ -868,8 +896,9 @@
     const st = A.state, p = st.plan, kit = kitOf(p), sizes = SO.sizesOf(p), W = st.res.W;
     if (!g.fit.ok && g.fit.kind !== 'kit') {
       const up = SO.raiseToFit(p, g, W, A.S, SO.othersOf(st.res.tables, g));
-      if (up) t.appendChild(h('div', { class: 'btns fix' },
-        h('button', { class: 'bt tn', data: { fix: 'raise' }, onclick: () => setTable(g.id, (x) => { x.extra = SO.extraOf(p, g.t) + up; }) }, ic('height', 18), 'Increase column height by ' + U.mm(up) + ' mm')));
+      // 6.18.0: offered where a column extension is (App settings, Structure types)
+      if (up && RP.types.extStock(A.S) !== 'none') t.appendChild(h('div', { class: 'btns fix' },
+        h('button', { class: 'bt tn', data: { fix: 'raise' }, onclick: () => setTable(g.id, (x) => { x.extra = SO.extraOf(p, g.t) + up; }) }, ic('height', 18), 'Column extension +' + U.mm(up) + ' mm')));
     }
     // 6.16.0 (Bharat, 22 Dec: "we can join or combine this to make upto 20 panels one so yeah also in zam too"): the four
     // sets in one row, the tables made of them joined in the next, each with what it is made of; the link shows the other
@@ -884,7 +913,7 @@
       T.some((x) => isJoined(x.key)) ? RP.ui.fitLabels(h('div', { class: 'setpick two' }, T.filter((x) => isJoined(x.key)).map(sizeBtn))) : null);
     const own = g.t.extra != null, sys = K.adjust(p.solar.structure.extra);
     // 6.6: as a setting reads, its scope first: this table's own, the system's, or the kit's standard
-    const colWord = own ? 'This table: ' + RP.kitui.adjustText(g.t.extra) : sys ? 'System: ' + RP.kitui.adjustText(sys) : 'Standard';
+    const colWord = own ? 'This table: ' + RP.kitui.adjustText(g.t.extra) : sys ? 'System: ' + RP.kitui.adjustText(sys) : 'Kit columns';
     const blocks = [].concat(...g.legs.map((l) => l.sq));
     const cells = [setCell, panelsCell(g),
       cell('Column height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(g.kg.colF) + ' · ' + U.mm(g.kg.colB) }), h('small', { text: colWord })), () => columnPadFor(g), own ? 'own' : ''),
@@ -914,7 +943,7 @@
   // 6.16.0: joined sets whose end frames would stand almost on each other stand on one frame: the list counts what stands
   const spareWords = (m) => (m.spare ? 'Joined sets share the frame where they meet. If the supplier sends complete sets, ' + m.spare + (m.spare === 1 ? ' frame is' : ' frames are') + ' left over.' : '');
   P.partsList = function () {
-    sheet({ title: 'Parts list', sub: () => { const p = A.state.plan; return p ? (p.site.customer || 'This plan') + ' · ' + ((kitOf(p).type && kitOf(p).type.name) || kitOf(p).label || '') : ''; }, tall: true, content: (api) => {
+    sheet({ title: 'Parts list', sub: () => { const p = A.state.plan; return p ? (p.site.customer || 'This plan') + ' · ' + (p.solar.structure.kind === 'prefab' ? RP.types.ofPlan(p, A.S).name : structName(p.solar.structure)) : ''; }, tall: true, content: (api) => {
       const p = A.state.plan, m = p ? P.partsOf(p, A.state.res) : null;
       if (!m) return [h('p', { class: 'cap', text: 'No table of a prefabricated kit on this plan.' })];
       const n0 = (v) => U.num(Math.round(v));
@@ -958,9 +987,11 @@
      Standard: the kit's own columns, 1,800 and 2,400. */
   function columnPadFor(g) {
     const p = A.state.plan, id = g.id, kit = kitOf(p), sys = K.adjust(p.solar.structure.extra);
+    // 6.18.0: where a column extension is Not offered, a table without one keeps the kit's columns
+    if (RP.types.extStock(A.S) === 'none' && !SO.extraOf(p, g.t)) { toast('Column extension is not offered. App settings, Structure types.'); return; }
     RP.kitui.columnPad({
-      title: 'Column height, ' + g.name.toLowerCase(),
-      sub: 'This table only. Standard columns: ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + '. The system: ' + RP.kitui.adjustText(sys) + '.',
+      title: 'Column extension, ' + g.name.toLowerCase(),
+      sub: 'This table only. Kit columns: ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + ' mm. The system: ' + RP.kitui.adjustText(sys) + '.',
       value: SO.extraOf(p, g.t),
       link: g.t.extra != null ? () => ({ text: 'This table: ' + RP.kitui.adjustText(g.t.extra), label: 'Same as the system', run: (api) => { api.close(); setTable(id, (x) => { delete x.extra; }); } }) : null,
       onDone: (v) => setTable(id, (x) => { if (K.adjust(v) === sys) delete x.extra; else x.extra = K.adjust(v); }),

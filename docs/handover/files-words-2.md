@@ -139,3 +139,20 @@ tree", "Direction of the tree". The pad of a height that stands alone is named t
 | "Not set. Required for the design link." | Pending setup, Design page address | Missing |
 | **Confirm ASK's values**, "Column spacing confirmed." | The Column spacing page | Accept, OK |
 
+
+## 6.18.0: structures by their height
+
+| Use | Not | Where |
+|---|---|---|
+| ASK 6 × 8 ft · HDG, ASK 6 × 8 ft · ZAM | ASK 150 Hot dip, ASK 160 ZAM | The name of a type: the supplier, the height (front × rear column, in feet), the coating |
+| HDG | HDGI, Hot dip (in a name) | The coating in a type's name. A part's coating stays "Hot dip" |
+| Site-cut 6 × 8 ft | Raised 6 × 8, Low 1 × 3, Site-cut, raised | A site-cut structure, by its height |
+| Elevated, Low, Site-cut | Raised, Prefabricated kits | The groups of structures (Elevated: the front column 1,500 mm and more) |
+| In stock, To order, Not offered | Available, Enabled, Off | Availability of a type, a site-cut size, the column extension |
+| Availability | Stock status | The row and the sheet's title |
+| Column extension | Column height adjustment, raised columns, raise by 900 mm | Columns longer than the kit's, for a plan or one table: "Column extension +900 mm" |
+| Kit columns | Standard, Standard columns | The columns as the kit has them |
+| Column section C 150×60×15×2 | Column C 150... | On a structure's row |
+| Columns 1,800 / 2,400 mm | 1,800 front, 2,400 rear (on a structure's row) | The two column lengths of a structure |
+| Existing · 6 panels | Existing panels (as a tag) | The tag of an existing table in the Plan view and its row on the PDF's roof page. "Existing panels" stays the name of the object |
+| ASK prefabricated kit, elevated, 6 × 8 ft, hot-dip galvanised | Prefab kit, ASK 150 Hot dip | The structure in a document |

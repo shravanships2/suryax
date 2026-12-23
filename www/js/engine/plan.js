@@ -10,7 +10,7 @@
   const G = RP.geo, K = RP.kit;
 
   const SETTINGS = {
-    version: 15,           // 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2); 10: the 4 kW set in the ZAM kit (6.6.2); 11: structure types (6.13.0); 12: the civil block 240 × 200 × 130 (6.13.0); 13: the civil block 250 × 250 × 140 (6.14.1); 14: the 4-panel table offered in both of his types, where each number comes from (6.14.2); 15: the four sets offered in both, joined into tables of up to 20 panels (6.16.0)
+    version: 16,           // 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2); 10: the 4 kW set in the ZAM kit (6.6.2); 11: structure types (6.13.0); 12: the civil block 240 × 200 × 130 (6.13.0); 13: the civil block 250 × 250 × 140 (6.14.1); 14: the 4-panel table offered in both of his types, where each number comes from (6.14.2); 15: the four sets offered in both, joined into tables of up to 20 panels (6.16.0); 16: the availability of the site-cut sizes and of the column extension (6.18.0)
     executive: '', executives: [],
     floorH: 3200,          // one floor, mm (10' 6")
     parapetH: 900, parapetT: 150,
@@ -38,6 +38,11 @@
     // its type as its kit (RP.types.toKit)
     types: JSON.parse(JSON.stringify(RP.types.DEFAULTS)),
     typeId: 'ask-150-hdg',
+    // 6.18.0 (the eleventh paper, section 2): what is offered in a plan. Each structure type carries its own (stock);
+    // the five site-cut sizes here, all Not offered ("we only have 6x8 height for now in our inventory"); a column
+    // extension (longer columns than the kit's) is To order. 'stock' In stock, 'order' To order, 'none' Not offered
+    siteCut: { '4x6': 'none', '6x8': 'none', '6x10': 'none', '8x10': 'none', '1x3': 'none' },
+    colExt: 'order',
     facing: 'walls',
     checkFrom: 9, checkTo: 15,
     location: { name: 'Agra', lat: 27.18, lon: 78.01, tz: 5.5 },

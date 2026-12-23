@@ -79,6 +79,12 @@
     if (s && (s.version | 0) < 14) { RP.types.upgrade14(s.types); s.version = 14; }
     // 15 (6.16.0): the four sets of his two types offered, and joined into tables of up to 20 panels
     if (s && (s.version | 0) < 15) { RP.types.upgrade15(s.types); s.version = 15; }
+    // 16 (6.18.0): the site-cut sizes are Not offered, but the one that is the structure of new plans on this phone
+    if (s && (s.version | 0) < 16) {
+      const st = s.structure;
+      if (st && st.kind && st.kind !== 'prefab') { const k = RP.solar.STRUCTURES.find((x) => Math.abs(x.front - st.front) < 30 && Math.abs(x.back - st.back) < 30); if (k) s.siteCut = Object.assign({}, s.siteCut, { [k.key]: 'stock' }); }
+      s.version = 16;
+    }
     A.S = PL.mergeDeep(PL.SETTINGS, s || {});
     RP.ui.lastUnit = A.S.unit || 'mm';
   };
@@ -1008,11 +1014,11 @@
     CAM.onMove = () => { northArrow(); viewBar(); };
     SC.onRestore = () => { if (state.res) A.rebuild(); };
     const tabs = $('tabs');
-    // 6.17.1: a tab's icon in outline, and filled when the tab is selected (the styles show one of the two)
-    for (const [key, label, ico] of [['build', 'Build', 'site'], ['solar', 'Solar', 'panel'], ['sun', 'Sun', 'sun'], ['elec', 'Electrical', 'bolt'], ['share', 'Share', 'share']]) {
-      const o = ic(ico, 24), f = ic(ico, 24, null, true);
-      o.classList.add('o'); f.classList.add('f');
-      tabs.appendChild(h('button', { data: { tab: key }, onclick: () => A.setTab(key) }, o, f, label));
+    // 6.18.0 (the eleventh paper, section 7, style D): a tab's icon two-tone, an outline with a light fill of the same
+    // colour: one drawing, grey while the tab is off and green while it is on (6.17.1 to 6.17.5: the family's outline,
+    // filled when selected)
+    for (const [key, label] of [['build', 'Build'], ['solar', 'Solar'], ['sun', 'Sun'], ['elec', 'Electrical'], ['share', 'Share']]) {
+      tabs.appendChild(h('button', { data: { tab: key }, onclick: () => A.setTab(key) }, h('span', { class: 'i', html: RP.ui.tabIcon(key, 26) }), label));
     }
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

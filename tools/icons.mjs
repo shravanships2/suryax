@@ -78,6 +78,24 @@ for (const [key, v] of Object.entries(SET)) {
 for (const [a, b] of Object.entries(ALIAS)) if (!ms[b] && !TRADE[b]) throw new Error('Alias ' + a + ' points to nothing: ' + b);
 for (const k of Object.keys(TRADE)) if (ms[k]) throw new Error('One name, two icons: ' + k);
 
+// 6.18.0 (the eleventh paper, section 7, style D; Bharat, 23 Dec, 14:40: "do the d-two tone coz it's going with the
+// theme"): the icons of the five tabs, two-tone: an outline with a light fill of the same colour, grey while the tab is
+// off and green while it is on. Drawn on the 24 grid. Build: a flat-roofed house with its mumty; Solar: a module at its
+// tilt, with its cells; Sun: the sun; Electrical and Share drawn the same way so that the bar is one family.
+const LIGHT = 'fill="currentColor" fill-opacity=".26"', LINE = 'stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
+const T_HOUSE = 'M5 10.5h14a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 5 10.5z';
+const T_MUMTY = 'M13.7 4.5h3.6a1.2 1.2 0 0 1 1.2 1.2v2.6a1.2 1.2 0 0 1-1.2 1.2h-3.6a1.2 1.2 0 0 1-1.2-1.2V5.7a1.2 1.2 0 0 1 1.2-1.2z';
+const T_DOOR = 'M10 20.5v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5z';
+const T_MOD = 'M8.2 5.5H21L15.8 18.5H3z', T_CELLS = 'M14.6 5.5L9.4 18.5M6.48 9.8h12.8M4.72 14.2h12.8';
+const T_RAYS = 'M12 2.7v2.4M12 18.9v2.4M2.7 12h2.4M18.9 12h2.4M7.12 7.12L5.42 5.42M16.88 16.88l1.7 1.7M7.12 16.88l-1.7 1.7M16.88 7.12l1.7-1.7';
+const TABS = {
+  build: `<path d="${T_HOUSE}" ${LIGHT}/><path d="M2.6 10.6h18.8" ${LINE} stroke-width="2"/><path d="${T_MUMTY}${T_DOOR}" fill="currentColor"/>`,
+  solar: `<path d="${T_MOD}" ${LIGHT} ${LINE} stroke-width="1.8"/><path d="${T_CELLS}" ${LINE} stroke-width="1.4" fill="none"/>`,
+  sun: `<circle cx="12" cy="12" r="4.4" ${LIGHT} stroke="currentColor" stroke-width="1.8"/><path d="${T_RAYS}" ${LINE} stroke-width="1.9" fill="none"/>`,
+  elec: `<path d="M13.4 2.9L5.6 13.3h5.5l-1 7.8 8.3-11.2h-5.9z" ${LIGHT} ${LINE} stroke-width="1.8"/>`,
+  share: `<path d="M8.7 10.7l6.6-3.8M8.7 13.3l6.6 3.8" ${LINE} stroke-width="1.8" fill="none"/>` + [[17.6, 5.6], [6.4, 12], [17.6, 18.4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.7" ${LIGHT} stroke="currentColor" stroke-width="1.8"/>`).join(''),
+};
+
 const q = (s) => "'" + s + "'";
 const out = `// SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
 /* The icons of the app. Made by tools/icons.mjs: not edited by hand.
@@ -86,6 +104,8 @@ const out = `// SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary.
    settings, Open-source licences). Each: the outline path, then the filled path where the app uses it; drawn in a
    box of 0 -960 960 960.
    tr: the trade icons the family does not have, drawn for this app on the same grid (24 by 24, 2 px stroke).
+   tt: the icons of the tabs, two-tone (an outline with a light fill of the same colour), drawn for this app on that
+   grid: the inner markup of each (6.18.0).
    as: names from before 6.17.1 that point to one of these. */
 (function (root) {
   const RP = (root.RP = root.RP || {});
@@ -96,9 +116,12 @@ ${Object.entries(ms).map(([k, v]) => '      ' + k + ': [' + v.map(q).join(', ') 
     tr: {
 ${Object.entries(TRADE).map(([k, v]) => '      ' + k + ': { ' + [v.s ? 's: ' + q(v.s) : '', v.c ? 'c: ' + JSON.stringify(v.c) : ''].filter(Boolean).join(', ') + ' },').join('\n')}
     },
+    tt: {
+${Object.entries(TABS).map(([k, v]) => '      ' + k + ': ' + q(v) + ',').join('\n')}
+    },
     as: { ${Object.entries(ALIAS).map(([a, b]) => a + ': ' + q(b)).join(', ')} },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 `;
 writeFileSync(join(root, 'www', 'js', 'icons.js'), out);
-console.log(Object.keys(ms).length + ' symbols (' + Object.values(ms).filter((v) => v.length > 1).length + ' with a filled form), ' + Object.keys(TRADE).length + ' trade icons, ' + Object.keys(ALIAS).length + ' old names; ' + Math.round(out.length / 1024) + ' KB');
+console.log(Object.keys(ms).length + ' symbols (' + Object.values(ms).filter((v) => v.length > 1).length + ' with a filled form), ' + Object.keys(TRADE).length + ' trade icons, ' + Object.keys(TABS).length + ' tab icons, ' + Object.keys(ALIAS).length + ' old names; ' + Math.round(out.length / 1024) + ' KB');

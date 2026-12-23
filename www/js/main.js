@@ -113,7 +113,9 @@
     // 6.17.3: Training (sheet=training; training-guides its guides; training-advanced a level), a sample plan with
     // its brief (train-b1, the brief once the shade is counted), a guide (howto-first, measure, facing, layout, shade, view)
     if (sh === 'training' || (sh && sh.indexOf('training-') === 0)) RP.trainui.open(sh === 'training' ? 'plans' : sh.slice(9));
-    if (sh && sh.indexOf('train-') === 0) { const b = await RP.trainui.plan(sh.slice(6)); for (let i = 0; i < 300 && (A.state.busy || A.state.shadeDue || !(A.state.res && A.state.res.shade)); i++) await new Promise((r) => setTimeout(r, 100)); if (b && b.isOpen()) b.refresh(); }
+    if (sh && sh.indexOf('train-') === 0) { const b = await RP.trainui.plan(sh.slice(6)); for (let i = 0; i < 300 && (A.state.busy || A.state.shadeDue || !(A.state.res && A.state.res.shade)); i++) await new Promise((r) => setTimeout(r, 100)); if (b && b.isOpen()) b.refresh();
+      // 6.18.0: brief=0 shows the sample plan itself, the brief closed (the emulator's pictures of the existing panels)
+      if (q.get('brief') === '0' && b && b.isOpen()) { b.close(); if (q.get('view') === 'top') setTimeout(() => RP.cam.top(A.topBox()), 400); } }
     if (sh && sh.indexOf('howto-') === 0) RP.trainui.guide(sh.slice(6));
     if (sh === 'kit' || sh === 'structures') RP.structui.list();
     // 6.13.0: a structure type's page (sheet=type, the default; type-<id>), a part of it (part-<part>)

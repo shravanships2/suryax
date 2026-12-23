@@ -406,3 +406,29 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
     (483), the opening on a cold start only (485), the Arka change planned in the Arka thread (477). The three tab
     icons are proposed again in three styles (C solid, D two-tone, E Sunlit in colour); Claude's pick is D. **The
     build of the paper starts on his pick.**
+487. **23 Dec, 14:40: D · Two-tone, "for now", and his word to build.** Read as: the whole eleventh paper and the icon
+    round, in one run (6.18.0, 6.18.1, 6.18.2; 6.18.3 waits for the Arka thread). Claude's pick: **Electrical and
+    Share are drawn two-tone too**, so that the bar is one family (he was shown the three of the board with Share in
+    its outline). "For now": the style or a subject may still change.
+488. **6.18.0, the name of a structure.** "ASK 6 × 8 ft · HDG": the multiplication sign and "ft" as the app writes
+    sizes; a height to the half foot (475). Elevated from a front column of 1,500 mm (the paper's number). A type with
+    an entered name keeps it and is a row of its own; a copy made before 6.18.0 is so named ("ASK 150 Hot dip
+    (copy)"): its Name row offers the generated name. "Hot dip" stays as the coating of a part ("C 150×60×15×2 · Hot
+    dip"); only the name of a type says HDG.
+489. **6.18.0, availability.** His two types In stock, the five site-cut sizes Not offered, the column extension To
+    order: as the paper, on his "yes to all". A plan on a type or a size that is Not offered keeps it. **Anyone can
+    change availability in App settings** until Owner and Staff are built (6.18.3). **To order changes nothing but
+    the mark**: no document and no parts list says that a column extension or a type is to be ordered; whether the
+    site sheet should, is his to say.
+490. **6.18.0, Column extension is also the name of a shorter column** (a minus value, as since 6.4.1): "Column
+    extension −150 mm". The trade's word for a column cut short was not looked up.
+491. **6.18.0, the look of existing panels.** Blue polycrystalline cells, 6 by 12, on a white backsheet, whatever the
+    customer's plant really is, at the size of the plan's own panel (an existing table has no panel size of its own);
+    grey steel; a dark-blue outline; the tag only in the Plan view. Nothing of it was seen on a phone.
+492. **6.18.0, the structure in a document.** "ASK prefabricated kit, elevated, 6 × 8 ft, hot-dip galvanised ·
+    8-panel table (2 × 4) · Column height 1,800 mm (front) and 2,400 mm (rear)": the mm stand in the column heights
+    of the same line, where the paper's example had them in brackets after the feet. A named type: "Prefabricated
+    kit, <name>".
+493. **6.18.0, the groups on a phone with one product.** With his two types the lists show one group, Elevated, and
+    one row: the grouping costs a heading and tells nothing yet. Kept, as the paper has it; it earns its place with
+    a second height.

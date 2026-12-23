@@ -57,11 +57,12 @@
   const setShort = (key) => K.setName(key, { short: true }) + ' (' + (K.partsOf(key).length > 1 ? K.partsOf(key).map(K.panelsOfKey).join(' + ') : String(key).replace('x', ' × ')) + ')';
   function structureText(p, res) {
     const st = p.solar.structure, kit = p.solar.kit || K.KIT;
-    if (st.kind !== 'prefab') return 'Site-cut structure, ' + (st.steel === 'hdg' ? 'hot dip galvanised' : 'GI');
+    // 6.18.0: by its height, as the trade asks for it; the mm in the column heights of the same line
+    if (st.kind !== 'prefab') return RP.types.docText(p, A.S);
     const t = res.ours.filter((g) => g.size).map((g) => setLabel(kit, g.size));
     // the column heights are part of what is offered, so they are named with the structure: 6.6, in mm,
     // front and back, per table when the tables differ. 6.13.0: the structure type by its name
-    return 'Prefab kit, ' + RP.types.ofPlan(p, A.S).name + (RP.types.footOf(p) === 'pedestal' ? ' on civil pedestals' : '') + (t.length ? ' · ' + t.join(', ') : '') + columnsText(res);
+    return RP.types.docText(p, A.S) + (RP.types.footOf(p) === 'pedestal' ? ' on civil pedestals' : '') + (t.length ? ' · ' + t.join(', ') : '') + columnsText(res);
   }
   /* 6.6 (Bharat, 9 Dec: "use proper terms", of "columns 300 mm longer than standard"): the column heights
      as a specification, in mm, front and back; per table when the tables differ */
@@ -521,7 +522,9 @@
     const rowOf = (w, i) => {
       if (w.g) {
         const g = w.g, on = W.by.get(g.on), ds = on && on.id === H.id ? PL.distsFrom(g.foot, on.inner, true).slice(0, 2) : [];
-        return [{ tag: String(i + 1) }, 'Existing panels', mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On the ' + RP.plan.low(on.label) : ds.map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+        // 6.18.0: by their number, as the Plan view tags them
+        const n = g.panels.filter((q) => !q.skip).length;
+        return [{ tag: String(i + 1) }, 'Existing · ' + n + (n === 1 ? ' panel' : ' panels'), mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On the ' + RP.plan.low(on.label) : ds.map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
       }
       return [{ tag: String(i + 1) }, w.label, sizeText(w), w.parent && w.parent !== H.id ? 'On the ' + W.by.get(w.parent).label.toLowerCase() : PL.wallDists(W, w).slice(0, 2).map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
     };

@@ -193,7 +193,7 @@ test('6.16.0: settings kept before: his two types offer the four sets, joined or
   assert.equal(old[0].frame.A, 2700, 'a number he typed stays');
   const kit = T.toKit(T.ASK_HDG), was = T.clone(kit); was.sizes['2x2'].alone = true;
   assert.ok(T.sameKit(kit, was));
-  assert.equal(S.version, 15);
+  assert.equal(S.version, 16);   // 6.18.0: the availability of the site-cut sizes and of the column extension
 });
 
 /* ---------- the best position ---------- */

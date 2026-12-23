@@ -29,6 +29,8 @@ img,svg{display:block}
 /* 6.17.1: a symbol of the family is a filled shape; a trade icon is stroked, its dots filled */
 .ic.ms{fill:currentColor;stroke:none}
 .ic.tr circle{fill:currentColor;stroke:none}
+/* 6.18.0: a two-tone icon carries its fills and strokes on its own shapes */
+.ic.tt{fill:none;stroke:none}
 .num{font-variant-numeric:tabular-nums}
 ::-webkit-scrollbar{display:none}*{scrollbar-width:none}
 

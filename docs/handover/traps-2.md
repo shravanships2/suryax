@@ -158,3 +158,20 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   two flows (`build6142`, `rest`); the second was found only by the whole suite. After a change to a screen, search
   the checks for its selectors (`grep -n "sheet.in .lbl" test/ui/fingers.cjs`), then run the whole suite.
 
+
+## 6.18.0
+
+- **A name is part of a plan's copy of its type.** `toKit` writes the type's name into `kit.label`, `kit.type.name`
+  and each `kit.sets[...].label`, and `sameKit` compared the whole copy: a new rule of naming would have told every
+  plan that its type was changed in App settings. `strip` leaves the names out. A new field of `kit.type` needs the
+  same care.
+- **A plan's copy is never rewritten for a new rule**: the name is read from the copy (`kitInfo`), which knows the
+  old generated name by its tail (the column's depth and the coating's short).
+- **A test that changes a column of a type changes its name** since 6.18.0: `fromFile` gave no "(from file)" name
+  because the changed type no longer had the name of the type in the file.
+- **`tagSprite` keeps its texture and material in `elTagRes`, and `elecBuild` disposes that list** on every build,
+  after the tables are built: a tag made for a table must go into a list of its own (`exRes`).
+- **A sprite with `sizeAttenuation: false` keeps its size on the screen only under a perspective camera.** Under the
+  plan's camera its scale is in metres: `draw()` sets it from the height of the view (`flatV.half`).
+- **The finger suite prints nothing until it ends**, and a flow that opens App settings sheets from a plan needs
+  `shut()` before the next sheet is opened from the tray.

@@ -5,8 +5,9 @@
    working with only prefab ... names for these structure like for now we have 150mm hot dip and 160mm zam";
    "build this one now").
    Category: prefabricated kits, bought in sets from a supplier, every piece cut and punched at the factory.
-   A structure type is one product of one supplier in one coating, named by the supplier, the depth of its
-   columns and the coating: ASK 150 Hot dip, ASK 160 ZAM. It holds its parts (each a profile with its sizes
+   A structure type is one product of one supplier in one coating, named (6.18.0) by the supplier, the height of
+   its columns in feet and the coating: ASK 6 × 8 ft · HDG, ASK 6 × 8 ft · ZAM (to 6.17.5 by the depth of its
+   column section: ASK 150 Hot dip, ASK 160 ZAM). It holds its parts (each a profile with its sizes
    and its coating), how it is built, its frame, its sets and how the panels are fixed. A type is Ready when
    every check passes; a Draft is not offered in plans. The types live in App settings (S.types); a plan keeps
    a copy of its type as its kit (plan.solar.kit, made by toKit), as it kept the kit before, so a type changed
@@ -20,13 +21,21 @@
   const clone = (x) => JSON.parse(JSON.stringify(x));
 
   const COATS = {
-    hdg: { label: 'Hot dip galvanised', short: 'Hot dip' },
-    zam: { label: 'ZAM (zinc, aluminium, magnesium)', short: 'ZAM' },
-    galvalume: { label: 'Galvalume', short: 'Galvalume' },
-    pregi: { label: 'Pre-galvanised', short: 'Pre-GI' },
-    alu: { label: 'Aluminium', short: 'Aluminium' },
-    paint: { label: 'Painted mild steel', short: 'Painted' },
+    hdg: { label: 'Hot dip galvanised', short: 'Hot dip', abbr: 'HDG', doc: 'hot-dip galvanised' },
+    zam: { label: 'ZAM (zinc, aluminium, magnesium)', short: 'ZAM', abbr: 'ZAM', doc: 'ZAM coated' },
+    galvalume: { label: 'Galvalume', short: 'Galvalume', abbr: 'Galvalume', doc: 'galvalume' },
+    pregi: { label: 'Pre-galvanised', short: 'Pre-GI', abbr: 'Pre-GI', doc: 'pre-galvanised' },
+    alu: { label: 'Aluminium', short: 'Aluminium', abbr: 'Aluminium', doc: 'aluminium' },
+    paint: { label: 'Painted mild steel', short: 'Painted', abbr: 'Painted', doc: 'painted mild steel' },
   };
+  /* 6.18.0 (the eleventh paper, section 2; Bharat, 23 Dec: "the ask structure is already raised we only have 6x8
+     height ... why isn't the ask 6x8??"): a structure is named as the trade asks for it, its height first: the front
+     column by the rear column in feet, then the coating: ASK 6 × 8 ft · HDG. Three groups: Elevated (the front column
+     1.5 m and more), Low, Site-cut. Availability on each type, on each site-cut size and on the column extension:
+     In stock, To order, Not offered. A plan offers what is in stock and, tagged, what is to order */
+  const GROUPS = { elevated: 'Elevated', low: 'Low', sitecut: 'Site-cut' };
+  const ELEVATED = 1500;
+  const STOCK = { stock: 'In stock', order: 'To order', none: 'Not offered' };
   /* the parts of a frame and a set: what each is, the profiles it may be */
   const PARTS = {
     column: { label: 'Column', what: 'The legs of a frame, front and rear', kinds: ['lipc', 'c', 'shs', 'rhs', 'strut', 'angle'] },
@@ -46,7 +55,7 @@
   /* his hot dip type. Letters of the notes: P printed on the drawing, M measured on the drawing, PI the
      invoice, B his word, D worked out, A assumed */
   const ASK_HDG = {
-    id: 'ask-150-hdg', cat: 'prefab', supplier: 'ASK Solar Structures', short: 'ASK', coat: 'hdg', name: 'ASK 150 Hot dip', named: false,
+    id: 'ask-150-hdg', cat: 'prefab', supplier: 'ASK Solar Structures', short: 'ASK', coat: 'hdg', name: 'ASK 6 × 8 ft · HDG', named: false, stock: 'stock',
     source: { from: 'drawing', date: '2026-12-05', note: "ASK's drawings: 2P side view 1800-2400, 2x4 and 2x5 top views; the hot dip and ZAM invoices" },
     build: { seat: 'side', fix: 'bolts', side: 'angle', rear: 'one', foot: 'roof', lines: 'one' },
     parts: {
@@ -78,7 +87,7 @@
     src: { '*': 'drawing', 'parts.purlin.d.t': 'word', 'parts.purlin.d.B': 'photo', 'parts.purlin.d.lip': 'photo', 'parts.rear': 'invoice', 'sets.2x3': 'invoice', 'sets.2x3.J': 'assumed', 'sets.2x2': 'assumed', 'anchors.n': 'assumed', 'anchors.kind': 'word', 'holes.from': 'assumed' },
   };
   const ASK_ZAM = Object.assign(clone(ASK_HDG), {
-    id: 'ask-160-zam', coat: 'zam', name: 'ASK 160 ZAM',
+    id: 'ask-160-zam', coat: 'zam', name: 'ASK 6 × 8 ft · ZAM',
     source: { from: 'invoice', date: '2026-12-05', note: 'The ZAM invoice; the frame as the hot dip, on the same holes, by Bharat\'s word.' },
   });
   ASK_ZAM.parts.column = { kind: 'c', d: { D: 160, B: 60, t: 2 }, coat: 'zam', note: 'The ZAM invoice writes 160x60x2: no lip.' };
@@ -96,8 +105,39 @@
   const depthOf = (p) => (!p ? 0 : p.kind === 'rhs' ? p.d.H : p.kind === 'shs' ? p.d.A : p.kind === 'strut' ? p.d.W : p.kind === 'angle' ? p.d.A : p.d.D);
   const widthOf = (p) => (!p ? 0 : p.kind === 'rhs' ? p.d.W : p.kind === 'shs' ? p.d.A : p.kind === 'strut' ? p.d.H : p.d.B);
   const coatShort = (k) => (COATS[k] || COATS.hdg).short;
-  const madeName = (t) => [t.short || (t.supplier || '').split(/\s+/)[0] || 'Kit', Math.round(depthOf(t.parts.column) || 0), coatShort(t.coat)].filter(Boolean).join(' ');
+  const coatAbbr = (k) => (COATS[k] || COATS.hdg).abbr;
+  /* a column height as the trade says it: to the half foot (1,800 is 6, 2,400 is 8, 2,286 is 7½) */
+  const ftHalf = (mm) => { const v = Math.round((mm / 304.8) * 2) / 2; return v % 1 ? Math.floor(v) + '½' : String(v); };
+  const heightText = (front, back) => (front > 0 && back > 0 ? ftHalf(front) + ' × ' + ftHalf(back) + ' ft' : '');
+  const shortOf = (t) => t.short || (t.supplier || '').split(/\s+/)[0] || 'Kit';
+  /* the product a type is one coating of: the supplier and the height, "ASK 6 × 8 ft" */
+  const productOf = (t) => [shortOf(t), heightText(t.frame && t.frame.colFront, t.frame && t.frame.colBack)].filter(Boolean).join(' ');
+  const madeName = (t) => productOf(t) + ' · ' + coatAbbr(t.coat);
   const nameOf = (t) => (t.named && t.name ? t.name : madeName(t));
+  /* the name a type had before 6.18.0: the supplier, the depth of its column section, the coating */
+  const oldName = (short, colW, coat) => [short, Math.round(colW || 0), coatShort(coat)].filter(Boolean).join(' ');
+  const groupOf = (front) => (front >= ELEVATED ? 'elevated' : 'low');
+  const stockOf = (t) => (t && STOCK[t.stock] ? t.stock : 'stock');
+  const columnsText = (front, back) => 'Columns ' + Math.round(front).toLocaleString('en-IN') + ' / ' + Math.round(back).toLocaleString('en-IN') + ' mm';
+  /* a site-cut structure by its two heights, and the five sizes with their availability (App settings, S.siteCut) */
+  const siteName = (st) => ['Site-cut', heightText(st && st.front, st && st.back)].filter(Boolean).join(' ');
+  const siteStock = (S, key) => { const v = S && S.siteCut && S.siteCut[key]; return STOCK[v] ? v : 'none'; };
+  const extStock = (S) => (S && STOCK[S.colExt] ? S.colExt : 'order');
+  /* the types as a list shows them: by group, then by height, then by product, the coatings of one product together.
+     [{ group, key, name, front, back, types: [type] }] */
+  function products(S, only) {
+    const out = [];
+    for (const t of list(S)) {
+      if (only && !only(t)) continue;
+      // a type with a name of its own is a row of its own
+      const f = t.frame || {}, named = !!(t.named && t.name), name = named ? t.name : productOf(t), group = groupOf(f.colFront || 0);
+      let p = named ? null : out.find((x) => !x.named && x.name === name && x.group === group);
+      if (!p) out.push((p = { group, key: named ? 'type:' + t.id : group + ':' + name, name, named, front: f.colFront || 0, back: f.colBack || 0, types: [] }));
+      p.types.push(t);
+    }
+    const go = Object.keys(GROUPS);
+    return out.sort((a, b) => go.indexOf(a.group) - go.indexOf(b.group) || a.front - b.front || a.back - b.back || a.name.localeCompare(b.name));
+  }
   const sortSets = (t) => Object.keys(t.sets || {}).sort((a, b) => (t.sets[a].kw || 0) - (t.sets[b].kw || 0) || a.localeCompare(b));
   const offered = (t) => sortSets(t).filter((k) => t.sets[k].offered);
   const setText = (t) => { const on = offered(t), trial = sortSets(t).filter((k) => !t.sets[k].offered && t.sets[k].trial); return (on.length ? 'Tables of ' + on.map((k) => String(K.panelsOfKey(k) || t.sets[k].label)).join(', ') + ' panels' : 'No table offered') + (trial.length ? ' · ' + trial.map((k) => K.setName(k, { short: true })).join(', ') + ' on trial' : ''); };
@@ -117,7 +157,7 @@
       side: t.build.side === 'none' ? 'none' : coatShort(t.parts.side.coat).toLowerCase(), rear: t.build.rear === 'none' ? 'none' : PF.code(t.parts.rear.kind, t.parts.rear.d) + ' ' + coatShort(t.parts.rear.coat), purlin: PF.code(pur.kind, pur.d) + ', ' + coatShort(pur.coat).toLowerCase() };
     return {
       id: t.id, label: nameOf(t), source: t.supplier + (t.source && t.source.date ? ', ' + t.source.date : ''),
-      type: { id: t.id, name: nameOf(t), supplier: t.supplier, coat: t.coat, cat: t.cat || 'prefab' },
+      type: { id: t.id, name: nameOf(t), supplier: t.supplier, coat: t.coat, cat: t.cat || 'prefab', named: !!t.named, short: shortOf(t) },
       frame: {
         colFront: f.colFront, colBack: f.colBack, colW: depthOf(col), colD: widthOf(col),
         rafter: f.rafter, rafterDeep: depthOf(raf), rafterW: widthOf(raf),
@@ -174,8 +214,10 @@
   /* the type of new plans: the default when Ready, else the first Ready one, else his hot dip type */
   function defaultType(S) {
     const all = list(S), d = byId(S, S && S.typeId);
-    if (d && ready(d, S)) return d;
-    return all.find((t) => ready(t, S)) || ASK_HDG;
+    // 6.18.0: a type that is Not offered is not the type of a new plan
+    const can = (t) => ready(t, S) && stockOf(t) !== 'none';
+    if (d && can(d)) return d;
+    return all.find(can) || (d && ready(d, S) ? d : all.find((t) => ready(t, S))) || ASK_HDG;
   }
   const kitFor = (S, id) => toKit((id && byId(S, id)) || defaultType(S));
   /* a free id for a new type */
@@ -203,17 +245,43 @@
      (the type in App settings differs from the plan's copy) } */
   function ofPlan(plan, S) {
     const so = (plan && plan.solar) || {}, st = so.structure || {}, kit = so.kit;
-    if (st.kind && st.kind !== 'prefab') return { prefab: false, name: st.kind === 'low' ? 'Site-cut, low' : 'Site-cut, raised' };
+    if (st.kind && st.kind !== 'prefab') return { prefab: false, name: siteName(st), group: groupOf(st.front || 0) };
     let id, name, coat, supplier, old = false;
-    if (kit && kit.type) ({ id, name, coat, supplier } = kit.type);
-    else { old = true; id = st.set === 'zam' ? 'ask-160-zam' : 'ask-150-hdg'; name = st.set === 'zam' ? 'ASK 160 ZAM' : 'ASK 150 Hot dip'; coat = st.set === 'zam' ? 'zam' : 'hdg'; supplier = 'ASK Solar Structures'; }
+    if (kit && kit.type) ({ id, coat, supplier } = kit.type);
+    else { old = true; id = st.set === 'zam' ? 'ask-160-zam' : 'ask-150-hdg'; coat = st.set === 'zam' ? 'zam' : 'hdg'; supplier = 'ASK Solar Structures'; }
+    const info = kitInfo(kit && kit.frame ? kit : K.KIT, st.set);
+    name = info.name;
     const type = byId(S, id);
     const changed = !!(type && kit && kit.type && !sameKit(toKit(type), kit));
-    return { prefab: true, id, name, coat, supplier, old, type, changed };
+    const f = (kit && kit.frame) || K.KIT.frame;
+    return { prefab: true, id, name, coat, supplier, old, type, changed, group: groupOf(f.colFront || 0), front: f.colFront, back: f.colBack, short: info.short, named: info.named };
   }
+  /* a plan's structure as a document writes it, the mm beside it in the column heights of the same line (his rule):
+     "ASK prefabricated kit, elevated, 6 × 8 ft, hot-dip galvanised"; a type with a name of its own by that name */
+  function docText(plan, S) {
+    const o = ofPlan(plan, S), st = (plan && plan.solar && plan.solar.structure) || {};
+    if (!o.prefab) return 'Site-cut structure, ' + GROUPS[o.group].toLowerCase() + ', ' + heightText(st.front, st.back) + ', ' + (st.steel === 'hdg' ? 'hot-dip galvanised' : 'GI');
+    if (o.named) return 'Prefabricated kit, ' + o.name;
+    return [o.short + ' prefabricated kit', GROUPS[o.group].toLowerCase(), heightText(o.front, o.back), (COATS[o.coat] || COATS.hdg).doc].filter(Boolean).join(', ');
+  }
+  /* the name of a plan's copy of its type (its kit), by today's rule. A copy made before 6.18.0 carries the name of
+     that day ("ASK 150 Hot dip"): where that name is the generated one it is made again from the copy's own columns;
+     a name someone entered stays. A plan made before 6.13.0 has no type: it is his kit in its steel */
+  function kitInfo(kit, set) {
+    if (!kit) return { name: '', short: '', named: false };
+    const ty = kit.type, f = kit.frame || {}, ht = heightText(f.colFront, f.colBack);
+    const made = (short, coat) => ({ name: [short, ht].filter(Boolean).join(' ') + ' · ' + coatAbbr(coat), short, named: false });
+    if (!ty) return made('ASK', set === 'zam' ? 'zam' : 'hdg');
+    if (ty.named === true) return { name: ty.name, short: ty.short || '', named: true };
+    if (ty.named === false) return made(ty.short || (ty.supplier || '').split(/\s+/)[0] || 'Kit', ty.coat);
+    const tail = ' ' + oldName('', f.colW, ty.coat), nm = String(ty.name || '');
+    return nm.endsWith(tail) ? made(nm.slice(0, -tail.length), ty.coat) : { name: nm, short: '', named: true };
+  }
+  const kitName = (kit, set) => kitInfo(kit, set).name;
   /* two kits the same in every number that counts */
   // (a kit kept before 6.16.0 marks its 4-panel set `alone`, never joined: no number of it changed)
-  const strip = (k) => { const x = clone(k || {}); delete x.source; for (const z of Object.values(x.sizes || {})) delete z.alone; return JSON.stringify(x); };
+  // (6.18.0: nor is a name a number: a kit copied before carries the name of that day)
+  const strip = (k) => { const x = clone(k || {}); delete x.source; delete x.label; if (x.type) { delete x.type.name; delete x.type.named; delete x.type.short; } for (const z of Object.values(x.sets || {})) delete z.label; for (const z of Object.values(x.sizes || {})) delete z.alone; return JSON.stringify(x); };
   const sameKit = (a, b) => strip(a) === strip(b);
   /* the foot of a plan's columns: its own (Solar, Structure), else its type's */
   const footOf = (plan) => { const so = (plan && plan.solar) || {}; return (so.structure && so.structure.foot) || (so.kit && so.kit.foot) || 'roof'; };
@@ -506,7 +574,7 @@
     return x;
   }
 
-  RP.types = { COATS, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, summary, holesOf, readHoles, fileOf, fromFile, clone,
+  RP.types = { COATS, GROUPS, STOCK, ELEVATED, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, coatAbbr, heightText, shortOf, productOf, oldName, groupOf, stockOf, columnsText, siteName, siteStock, extStock, products, kitName, kitInfo, docText, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, summary, holesOf, readHoles, fileOf, fromFile, clone,
     SRC, SRC_SHORT, UNSURE, srcOf, setSrc, FRAME_KEYS, FRAME_NAMES, missing, unsure, sourceLine, blank, columns, DIAG_OK, upgrade14, upgrade15 };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.types;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

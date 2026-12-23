@@ -175,3 +175,30 @@ back and a selected option; a locked table through a change of size; `lockedOver
 Maximum, more asked never fewer; the size that follows the tables; a plan saved by 6.16 with the manual layout.
 **179 engine tests in all.** They take about 70 s now (the layouts weigh six options): run them in the background or
 with a long limit.
+
+## 6.18.0: a structure's name, group and availability (`engine/types.js`)
+
+Nothing of the geometry changed. Added, all in `RP.types` (the table of `app-home.md` lists them with their
+results): `COATS[k].abbr` and `.doc`; `GROUPS`, `ELEVATED` (1,500), `STOCK`; `heightText`, `shortOf`, `productOf`,
+`madeName` (now the product and the coating's `abbr`), `oldName` (the name of 6.13.0 to 6.17.5: the supplier, the
+column's depth, the coating's short), `groupOf`, `stockOf`, `columnsText`, `siteName`, `siteStock`, `extStock`,
+`products(S, only)`, `kitInfo(kit, set)` and `kitName`, `docText(plan, S)`.
+
+- **`toKit`** writes `type.named` and `type.short` into the copy, so a copy made from now on says whether its name
+  was entered.
+- **`kitInfo`**: no `kit.type` (a plan made before 6.13.0): "ASK", the copy's columns, the coating of
+  `structure.set`. `named === true`: the name as it is. `named === false`: made from `short` and the copy's columns.
+  Neither (a copy of 6.13.0 to 6.17.5): where `type.name` ends in " <column depth> <coating short>" the words before
+  it are the short and the name is made again; else the name was entered and stays.
+- **`sameKit`** (`strip`) leaves out `label`, `type.name`, `type.named`, `type.short` and each set's `label`.
+- **`ofPlan`** of a site-cut plan: `{ prefab: false, name: siteName(structure), group }`.
+- **`defaultType`**: the default when it is complete and offered, else the first type that is; with none offered,
+  the default as before.
+- **Settings** (`plan.js`, `SETTINGS`, version 16): `siteCut` (the five keys of `SO.STRUCTURES`, each 'none') and
+  `colExt` ('order'). `app.js` `loadSettings`, step 16: a phone whose structure of new plans is site-cut keeps that
+  size 'stock'.
+- **`SO.STRUCTURES`** labels: "Site-cut 4 × 6 ft" ... "Site-cut 1 × 3 ft"; `report.js` `structureText` and the
+  message use `siteName` and "elevated".
+
+`test/names180.test.js` (5): the rule and its rounding; a copy made before and `sameKit`; the groups and a named
+type; the defaults of availability and `defaultType`; `docText`. **192 engine tests in all**, about 130 s.

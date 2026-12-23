@@ -58,35 +58,48 @@
   const touched = (p) => { if (p) delete p.unconfirmed; };
 
   /* ---------- Structures: the list ---------- */
+  /* 6.18.0 (the eleventh paper, section 2): the availability of a type, of a site-cut size and of the column
+     extension: In stock and To order are offered in a plan, Not offered is not listed there */
+  const STOCK_SUB = { stock: 'Offered in every plan', order: 'Offered in a plan, marked To order', none: 'Not listed in a plan' };
+  const stockPill = (k) => h('span', { class: 'sx-pill ' + (k === 'stock' ? 'ok' : k === 'order' ? 'gold' : 'gy'), data: { stock: k }, text: TY.STOCK[k] });
+  const stockPick = (back, title, now, onPick) => pick({ back, title, sub: 'A plan offers what is in stock, and what is to order with its mark.', options: Object.keys(TY.STOCK).map((k) => ({ label: TY.STOCK[k], sub: STOCK_SUB[k], value: k, on: now === k })), onPick });
+  /* the list: the types by height in the groups Elevated and Low, each product with its coatings together; then the
+     site-cut sizes and the column extension with their availability */
   Q.list = function () {
-    return sheet({ title: 'Structure types', sub: 'Structure types and their parts. Each plan keeps a copy of its structure type.', tall: true, content: (api) => {
-      const S = A.S, all = TY.list(S), def = TY.defaultType(S), out = [];
-      out.push(h('div', { class: 'chips' }, h('button', { class: 'chip on', text: 'Prefabricated kits' }),
-        h('button', { class: 'chip gy', text: 'Site-cut', onclick: () => toast('Site-cut structures (raised, low) are cut on site to suit the roof. Set per plan: Solar, Structure.') })));
-      const bySup = new Map();
-      for (const t of all) { const k = t.supplier || 'Supplier not named'; if (!bySup.has(k)) bySup.set(k, []); bySup.get(k).push(t); }
-      for (const [sup, list] of bySup) {
-        out.push(lbl(sup, list.length + (list.length > 1 ? ' types' : ' type')));
-        out.push(h('div', { class: 'g' }, list.map((t) => typeCard(t, def, api))));
+    return sheet({ title: 'Structure types', sub: 'By column height, front × rear. Each plan keeps a copy of its structure type.', tall: true, content: (api) => {
+      const S = A.S, def = TY.defaultType(S), out = [];
+      const prods = TY.products(S);
+      for (const grp of ['elevated', 'low']) {
+        const list = prods.filter((x) => x.group === grp);
+        if (!list.length) continue;
+        const n = list.reduce((a, x) => a + x.types.length, 0);
+        out.push(h('div', { class: 'lbl', data: { group: grp } }, h('span', { text: TY.GROUPS[grp] }), h('span', { class: 'a', text: n + (n > 1 ? ' types' : ' type') })));
+        out.push(h('div', { class: 'g' }, [].concat(...list.map((x) => x.types.map((t) => typeCard(t, def, api))))));
       }
       const want = typeOf(S.typeId);
       if (want && !TY.ready(want, S)) out.push(h('div', { class: 'nt gold' }, h('span', { html: '<b>' + nameOf(want) + '</b> is incomplete: see its page. New plans use ' + nameOf(def) + ' until it is complete.' })));
+      else if (want && TY.stockOf(want) === 'none' && def.id !== want.id) out.push(h('div', { class: 'nt gold' }, h('span', { html: '<b>' + nameOf(want) + '</b> is not offered. New plans use ' + nameOf(def) + '.' })));
       out.push(h('div', { class: 'acts pad', style: { marginTop: '12px' } },
         h('button', { class: 'bt f bl', data: { act: 'new' }, onclick: () => Q.start(api) }, ic('plus', 18), 'New structure type')));
-      // 6.14.2 (fifth paper, 3.9): the structure of new plans, the civil block and the column height adjustment are on
-      // one page with the other defaults
-      out.push(h('div', { class: 'g', style: { marginTop: '12px' } }, kv('Defaults for new plans', 'Structure, civil block, column height adjustment and other defaults', S.structure.kind === 'prefab' ? nameOf(def) : 'Site-cut, raised', () => RP.share.settingsPart('defaults'), { data: { row: 'defaults' } })));
-      out.push(cap('Site-cut structures (raised, low) are cut on site to suit the roof. Set per plan: Solar, Structure.'));
+      // the site-cut sizes: cut on site to suit the roof, each with its availability
+      out.push(h('div', { class: 'lbl', data: { group: 'sitecut' } }, h('span', { text: TY.GROUPS.sitecut }), h('span', { class: 'a', text: 'Cut on site' })));
+      out.push(h('div', { class: 'g' }, RP.solar.STRUCTURES.map((k) => { const now = TY.siteStock(S, k.key); return kv(k.label, TY.columnsText(k.front, k.back), TY.STOCK[now], () => stockPick(api, k.label, now, (v) => { S.siteCut = Object.assign({}, S.siteCut, { [k.key]: v }); save(); }), { data: { cut: k.key, stock: now }, vc: now === 'none' ? 'gy' : '' }); })));
+      out.push(lbl('Columns'));
+      const ext = TY.extStock(S);
+      out.push(h('div', { class: 'g' }, kv('Column extension', 'Columns longer than the kit\'s, for a plan or for one table', TY.STOCK[ext], () => stockPick(api, 'Column extension', ext, (v) => { S.colExt = v; save(); }), { data: { row: 'colext', stock: ext } })));
+      // 6.14.2 (fifth paper, 3.9): the structure of new plans, the civil block and the column extension are on one page
+      // with the other defaults
+      out.push(h('div', { class: 'g', style: { marginTop: '12px' } }, kv('Defaults for new plans', 'Structure, civil block, column extension and other defaults', S.structure.kind === 'prefab' ? nameOf(def) : TY.siteName(S.structure), () => RP.share.settingsPart('defaults'), { data: { row: 'defaults' } })));
       return out;
     } });
   };
   function typeCard(t, def, api) {
-    const S = A.S, ok = TY.ready(t, S), col = t.parts.column, raf = t.parts.rafter, filled = !TY.missing(t).steel;
+    const S = A.S, ok = TY.ready(t, S), col = t.parts.column, f = t.frame || {}, filled = !TY.missing(t).steel, st = TY.stockOf(t);
     const pic = filled ? SA.picture(col.kind, col.d, col.coat, { w: 192, h: 132 }) : null;
     return h('button', { class: 'sx-type', data: { type: t.id }, onclick: () => Q.type(t.id, api) },
       pic ? h('img', { src: pic }) : h('div', { class: 'ph' }),
-      h('div', { class: 'm' }, h('b', { text: nameOf(t) }), h('small', { text: filled ? 'Column ' + PF.code(col.kind, col.d) + ' · rafter ' + PF.code(raf.kind, raf.d) : TY.sourceLine(t, S).text }), h('small', { text: TY.setText(t) }),
-        h('div', {}, ok ? null : h('span', { class: 'sx-pill gold', text: 'Issues to resolve' }), S.structure.kind === 'prefab' && def.id === t.id ? h('span', { class: 'sx-pill gy', text: 'Default' }) : null)),
+      h('div', { class: 'm' }, h('b', { text: nameOf(t) }), f.colFront > 0 && f.colBack > 0 ? h('small', { text: TY.columnsText(f.colFront, f.colBack) }) : null, h('small', { text: filled ? 'Column section ' + PF.code(col.kind, col.d) : TY.sourceLine(t, S).text }), h('small', { text: TY.setText(t) }),
+        h('div', {}, stockPill(st), ok ? null : h('span', { class: 'sx-pill gold', text: 'Issues to resolve' }), S.structure.kind === 'prefab' && def.id === t.id ? h('span', { class: 'sx-pill gy', text: 'Default' }) : null)),
       h('span', { class: 'chv', html: icon('chev', 18) }));
   }
 
@@ -215,7 +228,7 @@
   };
   Q.type = function (id, back) {
     const sp = { show: null, each: false, link: false };
-    return sheet({ title: nameOf(typeOf(id) || TY.ASK_HDG), sub: () => { const t = typeOf(id); return t ? (t.supplier || 'Supplier not named') + ' · prefabricated kit' : ''; }, tall: true, onClose: back && back.refresh ? () => back.refresh() : null, content: (api) => {
+    return sheet({ title: nameOf(typeOf(id) || TY.ASK_HDG), sub: () => { const t = typeOf(id); return t ? (t.supplier || 'Supplier not named') + ' · prefabricated kit' + (t.frame && t.frame.colFront > 0 ? ' · ' + TY.GROUPS[TY.groupOf(t.frame.colFront)].toLowerCase() : '') : ''; }, tall: true, onClose: back && back.refresh ? () => back.refresh() : null, content: (api) => {
       const t = typeOf(id);
       if (!t) return [cap('This type has been removed from App settings.')];
       const h2 = api.el.querySelector('.sheet-head h2');
@@ -228,6 +241,7 @@
       const done = () => { delete f.unconfirmed; save(); api.refresh(); };
       const num = (name, sub, path, get, put, min, max, data, o) => kv(name, sub, lenOr(get()), () => numPad(t, path, Object.assign({ back: api, title: name, sub, value: get(), min, max, onDone: (v) => { put(Math.round(v)); done(); } }, o || {})), { data: { f: data }, mark: mark(t, path), vc: get() != null && isFinite(get()) ? '' : 'gold' });
       const out = [h('div', { class: 'sx-pills' },
+        stockPill(TY.stockOf(t)),
         isDef ? h('span', { class: 'sx-pill gold', text: 'Default for new plans' }) : null,
         ok ? null : h('span', { class: 'sx-pill gold', text: 'Issues to resolve' }),
         h('span', { class: 'sx-pill gy', text: (TY.FROM[t.source && t.source.from] || 'Source not given') + (t.source && t.source.date ? ', ' + t.source.date : '') }))];
@@ -263,7 +277,9 @@
       out.push(h('div', { class: 'g' }, keys.map((k) => kv(K.setName(k), setSub(t, k), t.sets[k].offered ? (t.sets[k].trial ? 'On trial' : 'Offered') : t.sets[k].trial ? 'On trial, off' : 'Off', () => Q.set(id, k, api), { data: { set: k }, cls: t.sets[k].offered ? '' : 'off', mark: mark(t, 'sets.' + k) }))),
         h('div', { class: 'acts pad' }, h('button', { class: 'bt tn bl', data: { act: 'addset' }, onclick: () => addSet(t, id, api) }, ic('plus', 18), 'Add a table')));
       out.push(lbl('Other'));
+      const stk = TY.stockOf(t);
       out.push(h('div', { class: 'g' },
+        kv('Availability', STOCK_SUB[stk], TY.STOCK[stk], () => stockPick(api, 'Availability', stk, (v) => { t.stock = v; save(); }), { data: { f: 'stock', stock: stk } }),
         kv('Panel gap, side by side', null, mm(t.gap), () => numPad(t, 'gap', { back: api, title: 'Panel gap, side by side', value: t.gap, min: 0, max: 200, onDone: (v) => { t.gap = Math.round(v); save(); api.refresh(); } }), { data: { f: 'gap' }, mark: mark(t, 'gap') }),
         kv('Lap of two purlins', 'Over a frame where a line is lapped, and where two sets are joined into one table', mm(t.lap), () => numPad(t, 'lap', { back: api, title: 'Lap of two purlins', value: t.lap, min: 0, max: 1200, onDone: (v) => { t.lap = Math.round(v); save(); api.refresh(); } }), { data: { f: 'lap' }, mark: mark(t, 'lap') }),
         kv('Panels fixed by', null, TY.FIX[t.build.fix], () => pick({ back: api, title: 'Panels fixed by', options: Object.keys(TY.FIX).map((k) => ({ label: TY.FIX[k], value: k, on: t.build.fix === k })), onPick: (k) => { t.build.fix = k; save(); } }), { data: { f: 'fix' } }),
@@ -271,11 +287,11 @@
         kv('Bolts', t.bolts.grade || '', (t.bolts.frame || 'M10') + ' and ' + (t.bolts.panel || 'M8'), () => Q.bolts(id, api), { data: { f: 'bolts' } }),
         kv('Supplier and name', null, (t.supplier || 'Not named') + ' · ' + nameOf(t), () => Q.basics(id), { data: { f: 'basics' } })));
       out.push(h('div', { class: 'acts pad', style: { marginTop: '14px' } },
-        ok && !isDef ? h('button', { class: 'bt f bl', data: { act: 'default' }, text: 'Set as default for new plans', onclick: () => { S.typeId = t.id; S.structure.kind = 'prefab'; S.structure.set = t.coat; save(); api.refresh(); toast('Default for new plans: ' + nameOf(t) + '.'); } }) : null,
+        ok && !isDef && stk !== 'none' ? h('button', { class: 'bt f bl', data: { act: 'default' }, text: 'Set as default for new plans', onclick: () => { S.typeId = t.id; S.structure.kind = 'prefab'; S.structure.set = t.coat; save(); api.refresh(); toast('Default for new plans: ' + nameOf(t) + '.'); } }) : null,
         ok && A.state.plan && A.state.plan.solar.structure.kind === 'prefab' ? h('button', { class: 'bt tn bl', data: { act: 'apply' }, onclick: () => applyToPlan(t, api) }, ic('check', 18), 'Apply to this plan') : null,
         h('div', { class: 'sx-two', style: { padding: 0 } },
           h('button', { class: 'bt tn', data: { act: 'copy' }, onclick: () => { const c2 = copyOf(t); api.close(); setTimeout(() => Q.type(c2.id, back), 220); toast('Copied. Edit the values that differ.'); } }, ic('copy', 18), 'Copy as new'),
-          h('button', { class: 'bt gy', data: { act: 'share' }, onclick: () => RP.share.file('SuryaX structure ' + nameOf(t).replace(/[^A-Za-z0-9 ._-]/g, '') + '.json', 'application/json', TY.fileOf(t), 'SuryaX structure type: ' + nameOf(t) + '. Open it in SuryaX: App settings, Structure types, New structure type, From a file.') }, ic('share', 18), 'Share')),
+          h('button', { class: 'bt gy', data: { act: 'share' }, onclick: () => RP.share.file('SuryaX structure ' + nameOf(t).replace(/×/g, 'x').replace(/[^A-Za-z0-9 ._-]/g, '').replace(/\s+/g, ' ').trim() + '.json', 'application/json', TY.fileOf(t), 'SuryaX structure type: ' + nameOf(t) + '. Open it in SuryaX: App settings, Structure types, New structure type, From a file.') }, ic('share', 18), 'Share')),
         TY.list(S).length > 1 ? h('button', { class: 'bt rf bl', data: { act: 'delete' }, text: 'Delete this type', onclick: async () => {
           if (!(await confirm({ title: 'Delete ' + nameOf(t) + '?', text: 'Existing plans keep their copy of it. It is no longer available for new plans.', yes: 'Delete', danger: true }))) return;
           S.types = TY.list(S).filter((x) => x.id !== t.id);
@@ -325,7 +341,7 @@
         h('div', { class: 'g' },
           kv('Category', null, 'Prefabricated kit'),
           kv('Coating of the columns and rafters', null, TY.COATS[t.coat].label, () => pick({ back: api, title: 'Coating of the columns and rafters', options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: t.coat === k })), onPick: (k) => { t.coat = k; t.parts.column.coat = k; t.parts.rafter.coat = k; save(); } })),
-          kv('Name', t.named ? 'Entered' : 'Generated from the supplier, the column depth and the coating', nameOf(t), () => textSheet({ back: api, title: 'Name of the type', sub: 'As used with the supplier. Generated name: ' + TY.madeName(t) + '.', value: nameOf(t), alt: t.named ? { label: 'Use the generated name: ' + TY.madeName(t), run: () => { t.named = false; t.name = TY.madeName(t); save(); api.refresh(); } } : null, onDone: (v) => { if (!v) return; t.name = v; t.named = v !== TY.madeName(t); save(); } }))),
+          kv('Name', t.named ? 'Entered' : 'Generated from the supplier, the column heights and the coating', nameOf(t), () => textSheet({ back: api, title: 'Name of the type', sub: 'As used with the supplier. Generated name: ' + TY.madeName(t) + '.', value: nameOf(t), alt: t.named ? { label: 'Use the generated name: ' + TY.madeName(t), run: () => { t.named = false; t.name = TY.madeName(t); save(); api.refresh(); } } : null, onDone: (v) => { if (!v) return; t.name = v; t.named = v !== TY.madeName(t); save(); } }))),
         lbl('Source of the values'),
         h('div', { class: 'g' }, kv('Values taken from', null, TY.FROM[t.source && t.source.from] || 'Not given', () => pick({ back: api, title: 'Values taken from', options: Object.keys(TY.FROM).map((k) => ({ label: TY.FROM[k], value: k, on: (t.source || {}).from === k })), onPick: (k) => { t.source = Object.assign({}, t.source, { from: k }); save(); } }))),
         field('Date', (t.source || {}).date, (v) => { t.source = Object.assign({}, t.source, { date: v }); }, { type: 'date' }),

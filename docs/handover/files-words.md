@@ -47,6 +47,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-files-wor
 | `www/js/thumbs.js` | 6.17.1: the picture of each kind of object, drawn by the app from its own 3D models and kept (`RP.thumbs`; the drawing is `SC.thumbOf` in `scene.js`). |
 | `www/licences/` | 6.17.1: `apache-2.0.txt` (Material Symbols) and `mit-three.txt` (three.js), shown in App settings, Open-source licences. |
 | `test/words171.test.js` | 6.17.1: the standard for words as a test: every text of `www/js` against 56 rules; the named terms on the screens. `WORDS=1` prints what fails. |
+| `test/names180.test.js`, `docs/handover/app-home.md` | 6.18.0: the tests of a structure's name by its height, of a plan's copy made before, of the groups, the availability and a document's line. `app-home.md`: the builds of the eleventh paper as built (6.18.0 to 6.18.2). The finger flow `build6180` is in `fingers.cjs`. |
 | `docs/prototypes/words/` | 6.17.1: `changes-6.17.1.txt`, every changed text as it was and as it is (464 entries); `apply.cjs` applies them, checks them (`check`), finds a text a test still holds (`tests`) and writes the tables for his reading (`md`: `docs/handover/words-6.17.1.md`, `words-6.17.1-2.md`). |
 | `test/models172.test.js` | 6.17.2: what the plan keeps for the models (the wall colour, what adjoins each wall) and that neither changes the plan's result. The finger flow `build6172` is in `fingers.cjs`. The models themselves are in `scene.js` (`leafy`, `palmFronds`, `heater`, `dishModel`, `acGuard`, `roadGroup`, `wallsOf`). |
 

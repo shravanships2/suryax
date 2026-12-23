@@ -93,7 +93,7 @@
       return p;
     },
     // 150 sq yd, G+2, a joint family that uses its roof: the front third is kept for sitting out and drying, the tables
-    // stand on columns raised by 900 so that the family walks under them.
+    // stand on columns extended by 900 so that the family walks under them.
     i2(S) {
       const { p, H, box, add, nb } = base(S, { name: 'Roof in daily use, 5 kW', area: 'Sikandra, Agra', l: 8200, w: 13700, floors: 3, roads: [0] });
       H.par = { h: 900, t: 150, ks: ['rail', null, null, null], rail: { h: 1000, base: 150, type: 'bars' } };
@@ -172,12 +172,12 @@
       shows: ['Orientation', 'Layout options'], tasks: [['orientation', 'Orientation: true south'], ['options', 'Layout options: compare the alternatives']] },
     { level: 'intermediate', id: 'i1', title: 'Obstructed roof', size: '4 kW', plot: '150 sq yd · G+1', site: 'Two tanks, water heater, AC units, dish, shaft',
       shows: ['Obstructions and clearances', 'Shading by obstruction', 'Pending measurements'], tasks: [['heater', 'Delete the water heater: panels gained'], ['tomeasure', 'Pending measurements, in survey order']] },
-    { level: 'intermediate', id: 'i2', title: 'Roof in daily use', size: '5 kW', plot: '150 sq yd · G+2', site: 'Front third kept clear, columns raised 900 mm',
-      shows: ['Keep-out area', 'Elevated structure', 'Parts list'], tasks: [['structure', 'Column height: standard and raised'], ['parts', 'Parts list of the table']] },
+    { level: 'intermediate', id: 'i2', title: 'Roof in daily use', size: '5 kW', plot: '150 sq yd · G+2', site: 'Front third kept clear, column extension +900 mm',
+      shows: ['Keep-out area', 'Column extension', 'Parts list'], tasks: [['structure', 'Column extension: none and +900 mm'], ['parts', 'Parts list of the table']] },
     { level: 'intermediate', id: 'i3', title: 'Taller neighbour', size: '3 kW', plot: '100 sq yd · G+1', site: 'G+3 building adjoining the east wall',
       shows: ['Shadow analysis', 'Irradiance map', 'Scenario'], tasks: [['map', 'Irradiance map'], ['scenario', 'Scenario: neighbouring building one floor higher']] },
     { level: 'advanced', id: 'a1', title: 'Seasonal shade', size: '6 kW', plot: '250 sq yd · G+2', site: 'Mobile tower at 18 m, neem across the road',
-      shows: ['Annual shade analysis', 'Shading by obstruction'], tasks: [['sun', '21 December and 21 March, 9 to 11 am'], ['structure', 'Column height: raise by 900 mm']] },
+      shows: ['Annual shade analysis', 'Shading by obstruction'], tasks: [['sun', '21 December and 21 March, 9 to 11 am'], ['structure', 'Column extension: +900 mm']] },
     { level: 'advanced', id: 'a2', title: 'Extension of an existing plant', size: '3 + 2 kW', plot: '150 sq yd · G+1', site: '6 existing panels on the front of the roof',
       shows: ['Existing panels', 'Clearance', 'Shading of the existing plant'], tasks: [['sun', 'Shading of the existing panels by the new table'], ['table', 'Move the new table 1 m to the rear']] },
     { level: 'advanced', id: 'a3', title: 'Two roof levels', size: '10 kW', plot: '300 sq yd · G+1, part G+2', site: 'Second floor on the rear half, neighbour with panels',

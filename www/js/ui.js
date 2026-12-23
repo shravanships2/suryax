@@ -44,6 +44,8 @@
     return '<svg class="ic ms" width="' + s + '" height="' + s + '" viewBox="0 -960 960 960"><path d="' + (fill && d[1] ? d[1] : d[0]) + '"/></svg>';
   }
   const ic = (name, size, sw, fill) => { const t = document.createElement('span'); t.className = 'i'; t.innerHTML = icon(name, size, sw, fill); return t; };
+  /* 6.18.0: the icon of a tab, two-tone (RP.icons.tt): one drawing, grey while the tab is off and green while it is on */
+  const tabIcon = (key, size) => { const d = RP.icons.tt && RP.icons.tt[key], s = size || 26; return d ? '<svg class="ic tt" width="' + s + '" height="' + s + '" viewBox="0 0 24 24">' + d + '</svg>' : icon(key, s); };
 
   /* ---------- bottom sheets ---------- */
   const stack = [];
@@ -402,5 +404,5 @@
     return el;
   }
 
-  RP.ui = { h, add, icon, ic, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, fitLabels, lastUnit: 'mm' };
+  RP.ui = { h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, fitLabels, lastUnit: 'mm' };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1,9 +1,38 @@
-# SuryaX handover: section 12 (3 of 3), the six builds of the redesign: where the run stands, and his test of each
+# SuryaX handover: section 12 (3 of 3), the two runs of builds (6.17.x, 6.18.x): where each stands, and his test of each build
 
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md`. Started with 6.17.1, taken out of
 `next.md`: this file changes with every build of the run and is copied to the STG project after each; `next.md`
 (what is not built yet, in the order planned) is copied once, at the end of the run.
+
+## The eleventh paper: built in one run on his word of 23 Dec, 14:40
+
+**The run stands at 6.18.0, build 152.** Next: 6.18.1, then 6.18.2; 6.18.3 is not built in this thread.
+
+Three builds in order, each tested and released by itself (`decisions-3.md`, 23 Dec, 14:40; `docs/build-notes.md`,
+section 10; `docs/home-structures-proposal.md`). No question is asked on the way: an open choice is taken from the
+paper and noted in `open-4.md` (from 487). As built: `app-home.md`.
+
+| Build | What | State |
+|---|---|---|
+| **6.18.0** | **Structures by their height, existing panels, the tab icons**: "ASK 6 × 8 ft · HDG" and "· ZAM"; Elevated, Low, Site-cut; In stock, To order, Not offered; Solar, Structure as one row a product with its coatings; Column extension; existing panels on the customer's own house as panels, tagged in the Plan view; the icons of the five tabs two-tone | **Built**, build 152 (`app-home.md`) |
+| **6.18.1** | **Home and motion**: the greeting, Sun today, Today, Plans with a search and filters and a picture of each plan; the opening on a cold start; the mark of work in progress | Next |
+| **6.18.2** | **Objects and Mounting**: vent pipe or chimney, antenna mast, pipe run, rainwater outlet, column stub, overhead power line, desert cooler, walkway; Lift room and Masonry tank as presets; Mounting on the roof, on the parapet or on a wall face; five groups | After it |
+| **6.18.3** | **Owner and Staff**, the company settings kept in Arka | Not in this thread: the Arka thread first (477) |
+
+### His test of 6.18.0 (build 152)
+
+1. **The bottom bar**: the icons of Build, Solar, Sun and Share, two-tone. Do they sit right beside the 3D view and
+   the green of the selected tab? Share and Electrical were drawn the same way (487).
+2. **Solar, Structure**: the row "ASK 6 × 8 ft" with HDG and ZAM on it, In stock; the column extension, To order.
+   Is the name right as he says it on site, and "HDG" (476, 488)?
+3. **App settings, Structure types**: Elevated with his two types, Site-cut with the five sizes, each Not offered.
+   Tap a site-cut size and set it To order: it is then offered in a plan. Is that how he wants to switch a structure
+   on (489)?
+4. **A plan made before**: its Structure cell reads the new name; nothing says its type was changed.
+5. **Training, sample plan Extension of an existing plant** (Advanced): the six existing panels in blue, as panels;
+   in Plan they carry "Existing · 6 panels". Is this the difference he meant (491)?
+6. **The design PDF** of any plan: the Structure line (492).
 
 ## The redesign: built in one run on his word of 23 Dec, 03:25 ("build")
 

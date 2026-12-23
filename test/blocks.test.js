@@ -1487,10 +1487,10 @@ test('6.13.0: the profiles: codes as the invoices write them, read back; weights
   assert.equal(PF.problems('angle', { A: 32, t: 3 })[0].L, 'B');
 });
 
-test('6.13.0: structure types: his two filled in, the kit of ASK 150 Hot dip gives the numbers of before to the mm', async () => {
+test('6.13.0: structure types: his two filled in, the kit of the hot dip type gives the numbers of before to the mm', async () => {
   const T = RP.types, kit = T.toKit(T.ASK_HDG), zam = T.toKit(T.ASK_ZAM);
-  assert.equal(T.nameOf(T.ASK_HDG), 'ASK 150 Hot dip'); assert.equal(T.nameOf(T.ASK_ZAM), 'ASK 160 ZAM');
-  assert.equal(T.madeName(Object.assign(T.clone(T.ASK_HDG), { parts: Object.assign(T.clone(T.ASK_HDG.parts), { column: { kind: 'lipc', d: { D: 140, B: 60, C: 15, t: 2 }, coat: 'hdg' } }) })), 'ASK 140 Hot dip');
+  assert.equal(T.nameOf(T.ASK_HDG), 'ASK 6 × 8 ft · HDG'); assert.equal(T.nameOf(T.ASK_ZAM), 'ASK 6 × 8 ft · ZAM');   // 6.18.0: by the height
+  assert.equal(T.madeName(Object.assign(T.clone(T.ASK_HDG), { frame: Object.assign(T.clone(T.ASK_HDG.frame), { colFront: 2700, colBack: 3300 }) })), 'ASK 9 × 11 ft · HDG');
   for (const t of T.DEFAULTS) assert.ok(T.ready(t), T.nameOf(t) + ' is Ready');
   // every number of the engine as it was with the kit of 5 Dec
   for (const key of ['2x2', '2x3', '2x4', '2x5']) for (const P of [{ L: 2278, W: 1134, T: 35 }, { L: 2384, W: 1303, T: 35 }]) for (const extra of [0, 300, -150]) {
@@ -1521,22 +1521,23 @@ test('6.13.0: structure types: his two filled in, the kit of ASK 150 Hot dip giv
   assert.deepEqual(PL.newPlan(PL.SETTINGS, { l: 9000, w: 12000 }).solar.structure.civil, { l: 250, w: 250, h: 140 });
   // new plans take the default type: its kit, its steel; old plans are read by their steel and not changed
   const S = PL.mergeDeep(PL.SETTINGS, { typeId: 'ask-160-zam' }), p = PL.newPlan(S, { l: 9000, w: 12000 });
-  assert.equal(p.solar.kit.type.name, 'ASK 160 ZAM'); assert.equal(p.solar.structure.set, 'zam');
-  assert.equal(T.ofPlan(p, S).name, 'ASK 160 ZAM'); assert.ok(!T.ofPlan(p, S).changed);
+  assert.equal(p.solar.kit.type.name, 'ASK 6 × 8 ft · ZAM'); assert.equal(p.solar.structure.set, 'zam');
+  assert.equal(T.ofPlan(p, S).name, 'ASK 6 × 8 ft · ZAM'); assert.ok(!T.ofPlan(p, S).changed);
   const before = PL.newPlan(SK, { l: 9000, w: 12000 });
   before.solar.kit = PL.clone(K.KIT); before.solar.structure.set = 'zam';
   const canon = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((x) => [x, v[x]])) : v));
   const json = canon(before);
   PL.normalise(before, S);
   assert.equal(canon(before), json, 'a plan made before 6.13.0 is not changed by being read');
-  assert.equal(T.ofPlan(before, S).name, 'ASK 160 ZAM'); assert.ok(T.ofPlan(before, S).old);
+  assert.equal(T.ofPlan(before, S).name, 'ASK 6 × 8 ft · ZAM'); assert.ok(T.ofPlan(before, S).old);
   // a type changed in App settings: the plan keeps its copy and is told
   const S2 = PL.mergeDeep(PL.SETTINGS, {}); T.byId(S2, 'ask-150-hdg').frame.colFront = 1500;
   const q = PL.newPlan(SK, { l: 9000, w: 12000 });
   assert.ok(T.ofPlan(q, S2).changed); assert.equal(q.solar.kit.frame.colFront, 1800);
   // a type as a file, read on another phone: a free id and name
-  const back = T.fromFile(T.fileOf(T.ASK_HDG), S2);
-  assert.equal(back.id, 'ask-150-hdg-2'); assert.equal(T.nameOf(back), 'ASK 150 Hot dip (from file)');
+  // (6.18.0: a name is made from the column heights, so the type is read into settings that hold his type as it is)
+  const back = T.fromFile(T.fileOf(T.ASK_HDG), PL.mergeDeep(PL.SETTINGS, {}));
+  assert.equal(back.id, 'ask-150-hdg-2'); assert.equal(T.nameOf(back), 'ASK 6 × 8 ft · HDG (from file)');
   assert.equal(T.fromFile('{"a":1}', S2), null);
 });
 

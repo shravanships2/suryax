@@ -77,3 +77,5 @@
 66-tray-lowered index.html?demo=1&example=house&tab=solar&kw=6&tray=low 6
 67-tray-lowered-sun index.html?demo=1&tab=sun&tray=low 4
 68-measure-run index.html?demo=1&sheet=run 6
+69-existing-panels index.html?demo=1&sheet=train-a2&brief=0 14
+70-existing-panels-plan index.html?demo=1&sheet=train-a2&brief=0&view=top 14

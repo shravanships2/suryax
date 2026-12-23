@@ -230,3 +230,13 @@ box. The message carries the same line (`R.message`), the PDF's summary for Home
 - **Sun and shade**: Solar access is explained as the share of the year's units kept with this shade; "None (the arrester's thin
   line only)". The units by the formula of 6.16.0 (`engine-3.md`).
 - Words: rear columns, R1; "2,470, 3,630, lapped 150 at the joint". The Sun map and the sun's path are never on a page.
+
+## 6.18.0
+
+- **The Structure line** (page 1, Project details' Structure Type, the design page's data): `RP.types.docText`,
+  then as before the pedestals, the tables and the column heights in mm: "ASK prefabricated kit, elevated, 6 × 8 ft,
+  hot-dip galvanised · 8-panel table (2 × 4) · Column height 1,800 mm (front) and 2,400 mm (rear)". A site-cut
+  plan: "Site-cut structure, elevated, 6 × 8 ft, GI". A type with a name of its own: "Prefabricated kit, <name>".
+- **The roof page**: an existing table's row reads "Existing · 6 panels" (it read "Existing panels").
+- **The pictures**: existing panels on the customer's own house are drawn as panels with their outline; the tag of
+  the Plan view is never in a picture (`SC.shot` hides it).

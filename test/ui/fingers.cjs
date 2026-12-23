@@ -739,7 +739,7 @@ async function build65(T) {
   await calm();
   await p.evaluate((id) => RP.app.select({ kind: 'table', id }), t2); await wait(600);
   let fx = await p.evaluate(() => ({ head: document.querySelector('.selhead').innerText, fixes: [...document.querySelectorAll('.btns.fix .bt')].map((b) => b.textContent) }));
-  ok('a 5 kW set too low over the mumty: the reason in mm, longer columns offered, Position says it does not fit', /Too low over the mumty: \d+ mm short/.test(fx.head) && /^Increase column height by \d+ mm$/.test(fx.fixes[0]) && fx.fixes.length === 1 && (await p.evaluate(() => document.querySelector('#tray > .sv-row[data-lay]').dataset.lay)) === 'unfit', fx);
+  ok('a 5 kW set too low over the mumty: the reason in mm, longer columns offered, Position says it does not fit', /Too low over the mumty: \d+ mm short/.test(fx.head) && /^Column extension \+[\d,]+ mm$/.test(fx.fixes[0]) && fx.fixes.length === 1 && (await p.evaluate(() => document.querySelector('#tray > .sv-row[data-lay]').dataset.lay)) === 'unfit', fx);
   await p.locator('.btns.fix [data-fix="raise"]').click(); await wait(600); await calm();
   ok('a tap on it: this table\'s columns longer, and it fits', await p.evaluate((id) => { const g = RP.app.table(id); return g.fit.ok && g.t.extra > 0 && g.t.extra <= 300; }, t2), await p.evaluate((id) => [RP.app.table(id).t.extra, RP.app.table(id).fit.why], t2));
   // 6.17.0: a new size with a locked table: it stays, the rest is laid out round it, without a question (6.5 asked)
@@ -886,7 +886,7 @@ async function build66(T) {
   const cmp = await p.evaluate(() => ({ h: (document.querySelector('.tool .top h2') || {}).textContent, s: (document.querySelector('.tool .top p') || {}).textContent }));
   ok('the phone\'s compass for the tower: its own title, stand in the middle of our roof', cmp.h === 'Direction of the mobile tower' && /^Stand at the centre of the roof\./.test(cmp.s || ''), cmp);
   await p.locator('.tool .top .x').click(); await wait(400);
-  // the 4-panel table: a set of the type with its own switch (Structures, ASK 150 Hot dip, Tables, 4-panel); 6.14.2 (Bharat,
+  // the 4-panel table: a set of the type with its own switch (Structures, ASK 6 × 8 ft · HDG, Tables, 4-panel); 6.14.2 (Bharat,
   // 11 Dec: "switch it on we can install 4 panels plant too"): offered by default
   ok('the 4-panel table is offered by default', await p.evaluate(() => RP.kitui.twoOffered()));
   await p.evaluate(() => RP.structui.set('ask-150-hdg', '2x2')); await wait(600);
@@ -908,7 +908,7 @@ async function build662(T) {
   const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
   // settings saved before 6.6.2 keep the ZAM kit of that day: the 4 kW set is put into it
   await T.open('demo=1&tab=solar'); await calm();
-  // (6.13.0: and their kit becomes the two structure types, ASK 150 Hot dip and ASK 160 ZAM)
+  // (6.13.0: and their kit becomes the two structure types, named ASK 6 × 8 ft · HDG and · ZAM since 6.18.0)
   const mig = await p.evaluate(async () => {
     const s = JSON.parse(JSON.stringify(RP.app.S)); s.version = 9; delete s.types; delete s.typeId; s.kit = JSON.parse(JSON.stringify(RP.kit.KIT)); s.kit.sets.zam.sizes = ['2x3', '2x5'];
     await RP.store.set('settings5', s); await RP.app.loadSettings();
@@ -916,7 +916,7 @@ async function build662(T) {
     await RP.store.set('settings5', null); await RP.app.loadSettings();
     return now;
   });
-  ok('settings saved before 6.6.2: the 4 kW set is in the ZAM type; the kit is now the two types', mig.v === 15 && mig.zam.join() === '2x2,2x3,2x4,2x5' && mig.hdg.join() === '2x2,2x3,2x4,2x5' && !mig.kit && mig.def === 'ask-150-hdg', mig);
+  ok('settings saved before 6.6.2: the 4 kW set is in the ZAM type; the kit is now the two types', mig.v === 16 && mig.zam.join() === '2x2,2x3,2x4,2x5' && mig.hdg.join() === '2x2,2x3,2x4,2x5' && !mig.kit && mig.def === 'ask-150-hdg', mig);
   // a ZAM plan as made before 6.6.2 (its own kit lists the 3 and 5 kW sets), asked for 4 kW
   await p.evaluate(() => RP.app.change((pl) => { pl.solar.kit = JSON.parse(JSON.stringify(RP.kit.KIT)); pl.solar.structure.set = 'zam'; pl.solar.kit.sets.zam.sizes = ['2x3', '2x5']; delete pl.solar.sets; }));
   await calm();
@@ -1207,20 +1207,20 @@ async function build631(T) {
   // 6.4.1 (Bharat, 8 Dec, 13:37: "let us decrease a little bit height also"): the column height
   // adjustment goes below zero; six chips on one line, None marked; +/- and 150 make both columns shorter
   const low0 = await p.evaluate(() => RP.app.state.res.ours[0].kg.lowEdge);
-  await p.locator('.sheet.in .kv', { hasText: 'Column height adjustment' }).click(); await wait(500);
+  await p.locator('.sheet.in .kv', { hasText: 'Column extension' }).click(); await wait(500);
   const pre = await p.evaluate(() => { const r = document.querySelector('.sheet.in .kp-pre'); return r && { chips: [...r.querySelectorAll('.chip')].map((x) => x.textContent), sel: [...r.querySelectorAll('.chip.sel')].map((x) => x.textContent), grid: r.classList.contains('grid'), fits: r.scrollWidth <= r.clientWidth + 1 }; });
-  ok('the column height adjustment: six chips on one line, 300 shorter to 600 longer, None marked', !!pre && pre.chips.join() === '−300,−150,None,+150,+300,+600' && pre.sel.join() === 'None' && pre.grid && pre.fits, pre);
+  ok('the column extension (6.18.0; the column height adjustment before): six chips on one line, 300 shorter to 600 longer, None marked', !!pre && pre.chips.join() === '−300,−150,None,+150,+300,+600' && pre.sel.join() === 'None' && pre.grid && pre.fits, pre);
   await T.press(['+/−', '1', '5', '0']); await wait(600);
   const adj = await p.evaluate(() => ({ sheets: [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent), extra: RP.app.state.plan.solar.structure.extra, text: [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).join(' | '), low: RP.app.state.res.ours[0].kg.lowEdge }));
   ok('+/− then 150: both columns 150 shorter, the panels 150 lower, back on the Structure sheet', adj.sheets.join() === 'Structure' && adj.extra === -150 && /−150 mm/.test(adj.text) && /1,650 front, 2,250 rear/.test(adj.text) && Math.abs(adj.low - (low0 - 150)) < 1, [adj, low0]);
-  await p.locator('.sheet.in .kv', { hasText: 'Column height adjustment' }).click(); await wait(500);
+  await p.locator('.sheet.in .kv', { hasText: 'Column extension' }).click(); await wait(500);
   await p.locator('.sheet.in .kp-pre .chip', { hasText: /^None$/ }).click(); await wait(600);
   ok('None gives the kit\'s columns back', await p.evaluate(() => RP.app.state.plan.solar.structure.extra === 0 && /1,800 front, 2,400 rear/.test([...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).join())));
   await p.evaluate(() => RoofApp.back()); await wait(300);
   // and in App settings, Defaults for new plans (6.13.0: Structures; 6.14.2: Defaults)
   await p.evaluate(() => RP.share.settings('defaults')); await wait(600);
-  const arow = await p.evaluate(() => { const r = [...document.querySelectorAll('.sheet.in .kv')].find((x) => /Column height adjustment/.test(x.textContent)); return r ? r.textContent : ''; });
-  ok('App settings, Defaults for new plans: Column height adjustment, None by default, longer or shorter', /longer or shorter/.test(arow) && /None$/.test(arow), arow);
+  const arow = await p.evaluate(() => { const r = [...document.querySelectorAll('.sheet.in .kv')].find((x) => /Column extension/.test(x.textContent)); return r ? r.textContent : ''; });
+  ok('App settings, Defaults for new plans: Column extension, None by default, longer than the kit\'s or, with a minus value, shorter', /longer than the kit/.test(arow) && /minus value/.test(arow) && /None$/.test(arow), arow);
   for (let i = 0; i < 3 && await p.evaluate(() => RP.ui.sheetOpen()); i++) { await p.evaluate(() => RoofApp.back()); await wait(400); }
   await p.evaluate(() => RP.app.setTab('build')); await wait(400);
   // a balcony slid from the house onto the open wall of a neighbour facing the camera
@@ -1710,11 +1710,11 @@ async function rest(T) {
   // 6.14.2: five groups (the fifth paper's 3.9)
   ok('App settings open from Home, in five groups', groups.join() === 'Equipment,Defaults,Design rules,Documents,Device' && parts.join() === 'Structure types,Column spacing,Panel models,Inverters,Defaults for new plans,Clearances,Sun and generation,Electrical layout,Company,Design PDF and video,Design page address,Device', [groups, parts]);
   const now = await p.locator('.sheet.in [data-part="defaults"] .s').textContent();
-  ok('each row says what is set now', /^ASK 150 Hot dip · 580 W · floor 3,200$/.test(now), now);
+  ok('each row says what is set now', /^ASK 6 × 8 ft · HDG · 580 W · floor 3,200$/.test(now), now);
   ok('App settings name the version and the developer', /^Version .*Developed by Shravan Chaudhary\.$/.test(await p.locator('.sheet .cap').last().innerText()));
   await p.locator('.sheet [data-part="structures"]').click(); await wait(800);
   const eq = await p.locator('.sheet').last().textContent();
-  ok('a part opens on its own sheet', /Prefabricated kits/.test(eq) && /ASK 150 Hot dip/.test(eq) && /ASK 160 ZAM/.test(eq) && !/Empty slots/.test(eq), eq.slice(0, 200));
+  ok('a part opens on its own sheet', /Elevated/.test(eq) && /Site-cut 6 × 8 ft/.test(eq) && /ASK 6 × 8 ft · HDG/.test(eq) && /ASK 6 × 8 ft · ZAM/.test(eq) && !/Empty slots/.test(eq), eq.slice(0, 200));
   await p.evaluate(() => RoofApp.back()); await wait(300);
   ok('Back goes to the list of parts', (await p.locator('.sheet.in [data-part]').count()) === 12);
 }
@@ -1730,9 +1730,9 @@ async function build613(T) {
   await T.open('demo=1&tab=solar'); await calm();
   await p.evaluate(() => RP.share.settings('equip')); await wait(800);
   const L = await p.evaluate(() => ({ title: document.querySelector('.sheet.in .sheet-head h2').textContent, types: [...document.querySelectorAll('.sheet.in .sx-type')].map((x) => x.querySelector('b').textContent + ' | ' + [...x.querySelectorAll('.sx-pill')].map((q) => q.textContent).join()), sets: [...document.querySelectorAll('.sheet.in .sx-type small')].map((x) => x.textContent) }));
-  ok('Structure types (the old link to Panels and structure opens it): his two types, ASK 150 Hot dip the default, their tables by panels (6.14.2: the 4-panel offered)', L.title === 'Structure types' && L.types.join(' / ') === 'ASK 150 Hot dip | Default / ASK 160 ZAM | ' && L.sets.filter((x) => x === 'Tables of 4, 6, 8, 10 panels').length === 2, L);
+  ok('Structure types (the old link to Panels and structure opens it): his two types by their height (6.18.0), each In stock, the hot dip one the default, their tables by panels (6.14.2: the 4-panel offered)', L.title === 'Structure types' && L.types.join(' / ') === 'ASK 6 × 8 ft · HDG | In stock,Default / ASK 6 × 8 ft · ZAM | In stock' && L.sets.filter((x) => x === 'Tables of 4, 6, 8, 10 panels').length === 2, L);
   // 6.14: the type's page, one page as the 6.12 kit: Frame, Steel, Tables, Other; no steps, no drawings, no checks page
-  await p.locator('.sheet.in .sx-type', { hasText: 'ASK 150 Hot dip' }).click(); await wait(900);
+  await p.locator('.sheet.in .sx-type', { hasText: 'ASK 6 × 8 ft · HDG' }).click(); await wait(900);
   const page = await p.evaluate(() => ({ lbl: [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('.lbl > span:first-child')].map((x) => x.textContent), f: [...document.querySelectorAll('.sheet.in [data-f]')].map((x) => x.dataset.f), parts: [...document.querySelectorAll('.sheet.in .sx-steel [data-part]')].map((x) => x.dataset.part + ':' + x.querySelector('b em').textContent.trim() + ' · ' + x.querySelectorAll('small')[1].textContent), sets: [...document.querySelectorAll('.sheet.in [data-set]')].map((x) => x.querySelector('.k').firstChild.textContent + ' = ' + x.querySelector('.vv').textContent), arts: document.querySelectorAll('.sheet.in .sx-art').length, secs: document.querySelectorAll('.sheet.in [data-sec]').length, geo: (document.querySelector('.sheet.in [data-geo]') || {}).textContent }));
   // 6.14.2: the parts list first, then the column distances drawn from above (the one drawing of the page)
   ok("a type's page: Parts list, Column spacing, Frame, Steel, Tables, Other on one page", page.lbl.join() === 'Parts list,Column spacing,Frame,Steel,Tables,Other' && page.arts === 1 && !page.secs && /^With the \d+ W panel: tilt 12\.\d°/.test(page.geo || ''), page);
@@ -1765,7 +1765,7 @@ async function build613(T) {
   await shut();
   await p.evaluate(() => RP.structui.type('ask-150-hdg')); await wait(800);
   let st = await p.evaluate(() => ({ red: [...document.querySelectorAll('.sheet.in .nt.red')].map((x) => x.textContent), ready: RP.types.ready(RP.types.byId(RP.app.S, 'ask-150-hdg'), RP.app.S), def: RP.types.defaultType(RP.app.S).id }));
-  ok("a lip longer than its flange is said on the type's page; new plans take ASK 160 ZAM meanwhile", st.red.some((x) => /Every part has its sizes and coating/.test(x)) && !st.ready && st.def === 'ask-160-zam', st);
+  ok("a lip longer than its flange is said on the type's page; new plans take the ZAM type meanwhile", st.red.some((x) => /Every part has its sizes and coating/.test(x)) && !st.ready && st.def === 'ask-160-zam', st);
   await shut();
   await p.evaluate(() => RP.structui.part('ask-150-hdg', 'column')); await wait(800);
   await p.locator('.sheet.in [data-letter="C"]').click(); await wait(600);
@@ -1785,18 +1785,19 @@ async function build613(T) {
   await shut();
   await p.evaluate(() => RP.structui.list()); await wait(700);
   await p.locator('.sheet.in [data-act="new"]').click(); await wait(700);
-  await p.locator('.sheet.in .c', { hasText: 'ASK 150 Hot dip' }).last().click(); await wait(1200);
-  const nt = await p.evaluate(() => { const S = RP.app.S, t = RP.types.list(S).find((x) => RP.types.nameOf(x) === 'ASK 150 Hot dip (copy)'); return t ? { id: t.id, ready: RP.types.ready(t, S), title: ([...document.querySelectorAll('.sheet.in .sheet-head h2')].pop() || {}).textContent } : null; });
-  ok('New structure type: a copy of ASK 150 Hot dip, its page open to change what differs', nt && nt.ready && nt.title === 'ASK 150 Hot dip (copy)', nt);
+  await p.locator('.sheet.in .c', { hasText: 'ASK 6 × 8 ft · HDG' }).last().click(); await wait(1200);
+  const nt = await p.evaluate(() => { const S = RP.app.S, t = RP.types.list(S).find((x) => RP.types.nameOf(x) === 'ASK 6 × 8 ft · HDG (copy)'); return t ? { id: t.id, ready: RP.types.ready(t, S), title: ([...document.querySelectorAll('.sheet.in .sheet-head h2')].pop() || {}).textContent } : null; });
+  ok('New structure type: a copy of ASK 6 × 8 ft · HDG, its page open to change what differs', nt && nt.ready && nt.title === 'ASK 6 × 8 ft · HDG (copy)', nt);
   // a plan picks a structure type: Solar, Structure lists the Ready types
   await shut();
   const openStructure = async () => { await p.evaluate(() => { const c = document.querySelector('#tray .sv-cell[data-cell="structure"]'); if (c) c.click(); }); await wait(900); };
   await openStructure();
-  const types = await p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-type]')].map((x) => x.querySelector('.t').textContent + (x.querySelector('.ck.on') ? ' *' : '')));
-  ok('Solar, Structure: the types that can be used, the plan\'s own ticked', types.join() === 'ASK 150 Hot dip *,ASK 160 ZAM,ASK 150 Hot dip (copy)', types);
+  // 6.18.0: one product in its coatings is one row, the coating a choice on it; a type with a name of its own a row of its own
+  const types = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .st-prod')].map((x) => x.querySelector('.t').textContent + ': ' + [...x.querySelectorAll('.st-coat')].map((b) => b.textContent + (x.classList.contains('on') && b.classList.contains('on') ? ' *' : '')).join('|') + ' (' + x.querySelector('.sx-pill').textContent + ')'));
+  ok('Solar, Structure: the structures by height under Elevated, the coatings a choice on the row, the plan\'s own marked, each with its availability', types.join(' / ') === 'ASK 6 × 8 ft: HDG *|ZAM (In stock) / ASK 6 × 8 ft · HDG (copy): HDG (In stock)' && (await p.evaluate(() => [...document.querySelectorAll('.sheet.in .lbl[data-group]')].map((x) => x.dataset.group).join())) === 'elevated', types);
   await p.locator('.sheet.in [data-type="ask-160-zam"]').click(); await calm(); await wait(400);
-  let pl = await p.evaluate(() => { const s = RP.app.state.plan.solar, g = RP.app.state.res.ours[0]; return { type: s.kit.type && s.kit.type.id, set: s.structure.set, col: g.kg.kit.parts.column.kind, ok: g.fit.ok, tick: !!document.querySelector('.sheet.in [data-type="ask-160-zam"] .ck.on') }; });
-  ok('ASK 160 ZAM picked: the plan keeps its kit, its steel, its plain C columns', pl.type === 'ask-160-zam' && pl.set === 'zam' && pl.col === 'c' && pl.tick, pl);
+  let pl = await p.evaluate(() => { const s = RP.app.state.plan.solar, g = RP.app.state.res.ours[0]; return { type: s.kit.type && s.kit.type.id, set: s.structure.set, col: g.kg.kit.parts.column.kind, ok: g.fit.ok, tick: !!document.querySelector('.sheet.in .st-prod.on [data-type="ask-160-zam"].on') }; });
+  ok('ZAM picked on the row of ASK 6 × 8 ft: the plan keeps its kit, its steel, its plain C columns', pl.type === 'ask-160-zam' && pl.set === 'zam' && pl.col === 'c' && pl.tick, pl);
   // the foot: on a pedestal the plates stand on the blocks, all of it the block's height higher (Bharat, 21:41; the
   // block 130 high by default for new plans, 22:40; 6.14.1: 250 × 250 × 140, his word of 16 Dec)
   const low0 = await p.evaluate(() => RP.app.state.res.ours[0].kg.lowEdge);
@@ -1820,13 +1821,13 @@ async function build613(T) {
   await openStructure();
   const holes = await p.evaluate(() => (document.querySelector('.sheet.in [data-holes]') || {}).textContent || '');
   ok('panels 1,303 wide on purlins punched for 1,134: order them punched, or drill on site', /punched for panels 1,134 wide/.test(holes) && /1,303 wide/.test(holes), holes);
-  // a plan made before 6.13.0: its kit has the two steels; ZAM reads as ASK 160 ZAM
+  // a plan made before 6.13.0: its kit has the two steels; ZAM reads as the ZAM type, ASK 6 × 8 ft · ZAM
   await shut();
   await p.evaluate(() => RP.app.change((x) => { x.solar.kit = JSON.parse(JSON.stringify(RP.kit.KIT)); x.solar.structure.set = 'zam'; delete x.solar.sets; }));
   await calm();
   await openStructure();
-  const old = await p.evaluate(() => ({ tick: [...document.querySelectorAll('.sheet.in [data-type] .ck.on')].map((x) => x.closest('[data-type]').dataset.type), changed: !!document.querySelector('.sheet.in [data-changed]') }));
-  ok('a plan made before: its ZAM is ASK 160 ZAM, nothing to apply', old.tick.join() === 'ask-160-zam' && !old.changed, old);
+  const old = await p.evaluate(() => ({ tick: [...document.querySelectorAll('.sheet.in .st-prod.on .st-coat.on')].map((x) => x.dataset.type), changed: !!document.querySelector('.sheet.in [data-changed]'), name: document.querySelector('#tray .sv-cell[data-cell="structure"] b').textContent }));
+  ok('a plan made before: its ZAM is ASK 6 × 8 ft · ZAM, by its own columns (6.18.0), nothing to apply', old.tick.join() === 'ask-160-zam' && !old.changed && old.name === 'ASK 6 × 8 ft · ZAM', old);
   // the new type deleted
   await shut();
   await p.evaluate((id) => RP.structui.type(id), nt && nt.id); await wait(800);
@@ -2438,7 +2439,7 @@ async function build6141(T) {
     await RP.store.set('settings5', null); await RP.app.loadSettings();
     return { a, b, now: Object.assign({}, RP.app.S.structure.civil) };
   });
-  ok('App settings saved before 6.14.1: a block of 240 × 200 × 130 becomes 250 × 250 × 140, a block typed otherwise stays', civ2.a.v === 15 && civ2.a.l === 250 && civ2.a.w === 250 && civ2.a.h === 140 && civ2.b.l === 300 && civ2.b.w === 300 && civ2.b.h === 150 && civ2.now.h === 140, civ2);
+  ok('App settings saved before 6.14.1: a block of 240 × 200 × 130 becomes 250 × 250 × 140, a block typed otherwise stays', civ2.a.v === 16 && civ2.a.l === 250 && civ2.a.w === 250 && civ2.a.h === 140 && civ2.b.l === 300 && civ2.b.w === 300 && civ2.b.h === 150 && civ2.now.h === 140, civ2);
   // A3: a typed size that would pass the wall is refused, with the most that fits
   await pick('ac');
   await T.cell('Length').click(); await wait(500);
@@ -2736,7 +2737,7 @@ async function build6142(T) {
   // the parts list of a table, to share
   await p.evaluate(() => RP.structui.partsList('ask-150-hdg', '2x4')); await wait(700);
   const lt = await p.evaluate(() => RP.structui.listText(RP.types.byId(RP.app.S, 'ask-150-hdg'), '2x4', { L: 2278, W: 1134, T: 35 }, RP.types.partsList(RP.types.byId(RP.app.S, 'ask-150-hdg'), '2x4'), RP.app.S.structure.civil));
-  ok('the parts list as a message: the eight pieces, the blocks and their concrete', /^ASK 150 Hot dip, 8-panel table \(2 × 4\): parts list\n22 steel parts, 144 kg, 6 base plates, 24 anchors, 94 bolts\./.test(lt) && /• Columns, front, C 150×60×15×2, Hot dip: 3 × 1,800 mm/.test(lt) && /• Civil blocks 250 × 250 × 140: 6, about 0\.0525 m³ of concrete/.test(lt), lt);
+  ok('the parts list as a message: the eight pieces, the blocks and their concrete', /^ASK 6 × 8 ft · HDG, 8-panel table \(2 × 4\): parts list\n22 steel parts, 144 kg, 6 base plates, 24 anchors, 94 bolts\./.test(lt) && /• Columns, front, C 150×60×15×2, Hot dip: 3 × 1,800 mm/.test(lt) && /• Civil blocks 250 × 250 × 140: 6, about 0\.0525 m³ of concrete/.test(lt), lt);
   const pdf = await p.evaluate(async () => { const t = RP.types.byId(RP.app.S, 'ask-150-hdg'); const b = await RP.doc.listPdf({ title: 'Parts list', name: 'x', head: 'x', rows: [['a', 'b', 'c', '1', '2', '3']], totals: [['Steel', '1 kg']] }); return { n: b.length, head: String.fromCharCode(...b.slice(0, 8)) }; });
   ok('the parts list as a page: one A4 page, a PDF', pdf.head === '%PDF-1.4' && pdf.n > 10000, pdf);
   await back();
@@ -2744,7 +2745,7 @@ async function build6142(T) {
   await p.evaluate(() => RP.structui.list()); await wait(600);
   await p.locator('.sheet.in [data-act="new"]').click(); await wait(600);
   const choices = await p.evaluate(() => [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('button.c .t, button.c b')].map((x) => x.textContent));
-  ok('New structure type: Blank type first, then a copy of each type, then From a file', choices[0] === 'Blank type' && choices.includes('Copy of ASK 150 Hot dip') && choices[choices.length - 1] === 'From a file', choices);
+  ok('New structure type: Blank type first, then a copy of each type, then From a file', choices[0] === 'Blank type' && choices.includes('Copy of ASK 6 × 8 ft · HDG') && choices[choices.length - 1] === 'From a file', choices);
   await p.locator('.sheet.in button.c', { hasText: 'Blank type' }).first().click(); await wait(900);
   const bl = await p.evaluate(() => { const sh = [...document.querySelectorAll('.sheet.in')].pop(); return { src: (sh.querySelector('[data-src]') || {}).textContent, pill: [...sh.querySelectorAll('.sx-pill')].map((x) => x.textContent), n: RP.app.S.types.length, offered: RP.app.S.types.filter((t) => RP.types.ready(t, RP.app.S)).map((t) => t.name) }; });
   ok('the blank type: "To fill: frame 11 of 11, column spacing, steel 6 of 6, a table offered", To put right, not offered', bl.src === 'To fill: frame 11 of 11, column spacing, steel 6 of 6, a table offered.' && bl.pill.includes('Issues to resolve') && bl.n === 3 && bl.offered.length === 2, bl);
@@ -2758,7 +2759,7 @@ async function build6142(T) {
     await RP.store.set('settings5', null); await RP.app.loadSettings();
     return r;
   });
-  ok('App settings saved before 6.14.2: the 4-panel table offered in both types, the sources marked, version 15', up.v === 15 && up.on.join() === 'true,true' && up.src.join() === 'true,true', up);
+  ok('App settings saved before 6.14.2: the 4-panel table offered in both types, the sources marked, and the settings at today\'s version (16 since 6.18.0)', up.v === 16 && up.on.join() === 'true,true' && up.src.join() === 'true,true', up);
 }
 
 /* 6.15.0 (Bharat, 17 Dec, 21:07: "now build the next version"; the sixth paper, 6): the architect's look, the light of
@@ -3061,7 +3062,7 @@ async function build6160(T) {
   await p.locator('.sheet.in .kv, .sheet.in .c', { hasText: 'Column spacing' }).first().click(); await wait(800);
   const sp = () => p.evaluate(() => { const sh = [...document.querySelectorAll('.sheet.in')].pop(); return { title: sh.querySelector('h2').textContent, coats: [...sh.querySelectorAll('[data-coat]')].map((x) => x.textContent), cols: [...sh.querySelectorAll('[data-cols]')].map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')), rows: [...sh.querySelectorAll('[data-f]')].map((x) => x.dataset.f + ' ' + (x.querySelector('.vv') || {}).textContent), edit: [...sh.querySelectorAll('[data-art="columns"] [data-edit]')].map((x) => x.dataset.edit), words: sh.querySelector('[data-art="columns"]').textContent, notes: [...sh.querySelectorAll('[data-note]')].map((x) => x.dataset.note), text: sh.innerText }; });
   s = await sp();
-  ok('Column spacing: hot dip and ZAM, each table size, a drawing with the trade\'s terms', s.title === 'Column spacing' && s.coats.length === 2 && /Hot dip/.test(s.coats[0]) && /ZAM/.test(s.coats[1]) && s.cols.join() === '4-panel,6-panel,8-panel*,10-panel' && /Frame span/.test(s.words) && /Bay spacing/.test(s.words) && /Diagonal/.test(s.words) && /FRONT/.test(s.words) && /REAR/.test(s.words) && !/back to back|front to front|front to back/i.test(s.text), s);
+  ok('Column spacing: the HDG and the ZAM type (by their names of 6.18.0), each table size, a drawing with the trade\'s terms', s.title === 'Column spacing' && s.coats.length === 2 && /HDG$/.test(s.coats[0]) && /ZAM$/.test(s.coats[1]) && s.cols.join() === '4-panel,6-panel,8-panel*,10-panel' && /Frame span/.test(s.words) && /Bay spacing/.test(s.words) && /Diagonal/.test(s.words) && /FRONT/.test(s.words) && /REAR/.test(s.words) && !/back to back|front to front|front to back/i.test(s.text), s);
   ok('ASK\'s numbers to begin with: frame span 2,732, bay spacing 2,320, diagonal 3,584', s.rows.includes('A 2,732 mm') && s.rows.includes('J0 2,320 mm') && s.rows.some((x) => /^d0 3,584 mm/.test(x)) && ['fb', 'ff0', 'd0'].every((k) => s.edit.includes(k)), s.rows);
   await p.locator('.sheet.in [data-art="columns"] [data-edit="ff0"]').last().click(); await wait(500);
   ok('a tap on the number in the drawing opens its pad, the drawing small above it', await p.evaluate(() => { const a = document.querySelector('.sheet.in .kp-art'); return !!a && !!a.querySelector('svg') && /^Bay spacing/.test([...document.querySelectorAll('.sheet.in h2')].pop().textContent); }));
@@ -3338,11 +3339,13 @@ async function build6171(T) {
   await p.locator('#btnSteel').click(); await wait(400);
 
   // ---- the tabs: the selected one filled
-  s = await p.evaluate(() => [...document.querySelectorAll('#tabs button')].filter((b) => !b.hidden).map((b) => { const vis = (q) => { const x = b.querySelector(q); return !!x && getComputedStyle(x).display !== 'none'; }; return b.dataset.tab + ':' + (vis('.i.o') ? 'o' : '') + (vis('.i.f') ? 'f' : ''); }));
-  ok('the selected tab shows its icon filled, the others in outline', s.join() === 'build:f,solar:o,sun:o,share:o', s);
+  // 6.18.0: the icons of the tabs two-tone, one drawing each: green on the selected tab, grey on the others
+  const tabLook = () => p.evaluate(() => [...document.querySelectorAll('#tabs button')].filter((b) => !b.hidden).map((b) => { const sv = b.querySelectorAll('svg'), c = getComputedStyle(b).color; return b.dataset.tab + ':' + (sv.length === 1 && sv[0].classList.contains('tt') && sv[0].querySelector('[fill-opacity]') ? (c === 'rgb(46, 125, 50)' ? 'on' : 'off') : 'bad'); }));
+  s = await tabLook();
+  ok('the icons of the tabs are two-tone: the selected tab green, the others grey', s.join() === 'build:on,solar:off,sun:off,share:off', s);
   await p.locator('#tabs [data-tab="solar"]').click(); await wait(500);
-  s = await p.evaluate(() => [...document.querySelectorAll('#tabs button')].filter((b) => !b.hidden).map((b) => b.dataset.tab + ':' + (getComputedStyle(b.querySelector('.i.f')).display !== 'none' ? 'f' : 'o')));
-  ok('and it follows the tab', s.join() === 'build:o,solar:f,sun:o,share:o', s);
+  s = await tabLook();
+  ok('and it follows the tab', s.join() === 'build:off,solar:on,sun:off,share:off', s);
   await p.locator('#tabs [data-tab="build"]').click(); await wait(400);
 
   // ---- the pictures of the kinds: made by the app from its own models, in the background
@@ -3371,8 +3374,8 @@ async function build6171(T) {
   await p.evaluate(() => RP.app.select({ kind: 'table', id: RP.app.state.res.ours[0].id })); await wait(500);
   await p.evaluate(() => RP.app.select(null)); await wait(200);
   for (const open of ['RP.share.planMenu()', 'RP.share.settings()', 'RP.share.settings("defaults")', 'RP.structui.list()', 'RP.solarui.layoutOptions()', 'RP.share.checks()', 'RP.share.toMeasure()', 'RP.trainui.open("plans")', 'RP.trainui.open("guides")']) { await p.evaluate(open); await wait(700); await shut(); }
-  s = await p.evaluate(() => ({ miss: [...RP.ui.iconMiss], ms: document.querySelectorAll('svg.ic.ms').length, tr: document.querySelectorAll('svg.ic.tr').length, old: [...document.querySelectorAll('svg.ic')].filter((x) => !x.classList.contains('ms') && !x.classList.contains('tr')).length, empty: [...document.querySelectorAll('svg.ic')].filter((x) => !x.querySelector('path, circle')).length }));
-  ok('every icon on these screens is a symbol of the family or a trade icon; no name without an icon', s.miss.length === 0 && s.ms > 8 && s.tr >= 3 && s.old === 0 && s.empty === 0, s);
+  s = await p.evaluate(() => ({ miss: [...RP.ui.iconMiss], ms: document.querySelectorAll('svg.ic.ms').length, tr: document.querySelectorAll('svg.ic.tr').length, tt: document.querySelectorAll('#tabs svg.ic.tt').length, old: [...document.querySelectorAll('svg.ic')].filter((x) => !x.classList.contains('ms') && !x.classList.contains('tr') && !x.classList.contains('tt')).length, empty: [...document.querySelectorAll('svg.ic')].filter((x) => !x.querySelector('path, circle')).length }));
+  ok('every icon on these screens is a symbol of the family, a trade icon or (6.18.0) a two-tone icon of a tab; no name without an icon', s.miss.length === 0 && s.ms > 8 && s.tr >= 3 && s.tt === 5 && s.old === 0 && s.empty === 0, s);
   s = await p.evaluate(() => { const I = RP.icons; return { ms: Object.keys(I.ms).length, fill: Object.keys(I.ms).filter((k) => I.ms[k].length === 2).length, tr: Object.keys(I.tr).sort().join(), as: Object.keys(I.as).every((k) => I.ms[I.as[k]] || I.tr[I.as[k]]), wand: I.as.wand, paths: Object.values(I.ms).every((v) => v.every((d) => /^[Mm][\d.-]/.test(d) && !/[^\d\sMmLlHhVvCcSsQqTtAaZz.,-]/.test(d))) }; });
   ok('the set: the family\'s symbols, eight trade icons, no wand', s.ms >= 60 && s.fill >= 8 && s.tr === 'arrester,irradiance,keepout,plan,structure,sunpath,table,wall' && s.as && s.wand === 'route' && s.paths, s);
 
@@ -4085,12 +4088,142 @@ async function build6175(T) {
   ok('on a phone of 360 px the time, the button, the status and the count of each row are whole', s.length === 0, s);
 }
 
+/* 6.18.0 (the eleventh paper, sections 2, 5 and 7): structures named by their height with their availability, the
+   existing panels of the customer's own house drawn as panels, the icons of the tabs two-tone (the last in build6171) */
+async function build6180(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 60000 }).then(() => wait(300));
+  const shut = async () => { for (let i = 0; i < 8 && await p.evaluate(() => RP.ui.sheetOpen()); i++) { await p.evaluate(() => RP.ui.back()); await wait(260); } };
+  await T.open('demo=1&tab=solar'); await calm();
+  const cell = () => p.evaluate(() => { const c = document.querySelector('#tray .sv-cell[data-cell="structure"]'); return c ? c.querySelector('b').textContent + ' | ' + c.querySelector('i').textContent : null; });
+  const openStructure = async () => { await shut(); await p.evaluate(() => document.querySelector('#tray .sv-cell[data-cell="structure"]').click()); await wait(900); };
+  const read = () => p.evaluate(() => {
+    const s = [...document.querySelectorAll('.sheet.in')].pop(), ex = s.querySelector('[data-extra]');
+    return { groups: [...s.querySelectorAll('.lbl[data-group]')].map((x) => x.dataset.group).join(),
+      prods: [...s.querySelectorAll('.st-prod')].map((x) => x.querySelector('.t').textContent + (x.classList.contains('on') ? ' *' : '') + ': ' + [...x.querySelectorAll('.st-coat')].map((b) => b.textContent + (x.classList.contains('on') && b.classList.contains('on') ? '*' : '')).join('|') + ' (' + x.querySelector('.sx-pill').textContent + ')'),
+      lines: [...s.querySelectorAll('.st-prod .s')].map((x) => x.textContent), cuts: [...s.querySelectorAll('[data-cut]')].map((x) => x.textContent + (x.classList.contains('on') ? ' *' : '')),
+      ext: ex ? ex.querySelector('small').textContent + ' | ' + ex.querySelector('.vv').textContent : null, text: s.textContent };
+  });
+  let c = await cell();
+  ok('Solar: the structure by its height and its coating, ASK 6 × 8 ft · HDG', c === 'ASK 6 × 8 ft · HDG | Prefabricated kit', c);
+  await openStructure();
+  let st = await read();
+  ok('Structure: one group, Elevated; the product ASK 6 × 8 ft is one row with HDG and ZAM as a choice on it, In stock; no site-cut size is listed', st.groups === 'elevated' && st.prods.join(' / ') === 'ASK 6 × 8 ft *: HDG*|ZAM (In stock)' && !st.cuts.length, st);
+  ok('the row says the columns in mm, the column section and the tables', st.lines.join(' / ') === 'Columns 1,800 / 2,400 mm / Column section C 150×60×15×2 / Tables of 4, 6, 8, 10 panels', st.lines);
+  ok('the column extension stands with its availability, To order; no "raised", no "standard", no "Prefab kit"', st.ext === 'To order | None' && !/[Rr]aised|[Ss]tandard|Prefab kit|Column height adjustment/.test(st.text), { ext: st.ext, bad: (st.text.match(/[Rr]aised|[Ss]tandard|Prefab kit|Column height adjustment/) || [])[0] });
+  // the other coating: a tap on it
+  await p.locator('.sheet.in .st-coat[data-type="ask-160-zam"]').click(); await calm(); await wait(400);
+  st = await read(); c = await cell();
+  ok('ZAM tapped: the plan takes ASK 6 × 8 ft · ZAM, its row says the plain C section of 160', c === 'ASK 6 × 8 ft · ZAM | Prefabricated kit' && st.prods[0] === 'ASK 6 × 8 ft *: HDG|ZAM* (In stock)' && st.lines[1] === 'Column section C 160×60×2' && (await p.evaluate(() => RP.app.state.plan.solar.kit.type.id)) === 'ask-160-zam', { c, st: st.prods, line: st.lines[1] });
+  await p.locator('.sheet.in .st-coat[data-type="ask-150-hdg"]').click(); await calm(); await wait(400);
+
+  // ---- App settings, Structure types: by height, with the availability of each type, each site-cut size and the extension
+  await shut();
+  await p.evaluate(() => RP.structui.list()); await wait(800);
+  const list = () => p.evaluate(() => { const s = [...document.querySelectorAll('.sheet.in')].pop(); return { title: s.querySelector('.sheet-head h2').textContent, groups: [...s.querySelectorAll('.lbl[data-group]')].map((x) => x.dataset.group + ':' + x.textContent).join(' / '), types: [...s.querySelectorAll('.sx-type')].map((x) => x.querySelector('b').textContent + ' | ' + [...x.querySelectorAll('small')].map((q) => q.textContent).join(' ; ') + ' | ' + [...x.querySelectorAll('.sx-pill')].map((q) => q.textContent).join()), cuts: [...s.querySelectorAll('[data-cut]')].map((x) => x.querySelector('.k').childNodes[0].textContent + ' | ' + x.querySelector('small').textContent + ' | ' + x.querySelector('.vv').textContent), ext: (s.querySelector('[data-row="colext"] .vv') || {}).textContent, old: (s.textContent.match(/[Rr]aised|Prefabricated kits/) || [])[0] || '' }; });
+  let L = await list();
+  ok('Structure types: the groups Elevated and Site-cut; his two types by their height, each with its columns, its section, its tables and In stock', L.title === 'Structure types' && L.groups === 'elevated:Elevated2 types / sitecut:Site-cutCut on site' && L.types.join(' / ') === 'ASK 6 × 8 ft · HDG | Columns 1,800 / 2,400 mm ; Column section C 150×60×15×2 ; Tables of 4, 6, 8, 10 panels | In stock,Default / ASK 6 × 8 ft · ZAM | Columns 1,800 / 2,400 mm ; Column section C 160×60×2 ; Tables of 4, 6, 8, 10 panels | In stock' && !L.old, L);
+  ok('the five site-cut sizes by their height, each Not offered; the column extension To order', L.cuts.join(' / ') === 'Site-cut 4 × 6 ft | Columns 1,219 / 1,829 mm | Not offered / Site-cut 6 × 8 ft | Columns 1,829 / 2,438 mm | Not offered / Site-cut 6 × 10 ft | Columns 1,829 / 3,048 mm | Not offered / Site-cut 8 × 10 ft | Columns 2,438 / 3,048 mm | Not offered / Site-cut 1 × 3 ft | Columns 305 / 914 mm | Not offered' && L.ext === 'To order', L);
+  // a site-cut size made available: In stock, To order, Not offered
+  await p.locator('.sheet.in [data-cut="6x8"]').click(); await wait(700);
+  const opts = await p.evaluate(() => [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('button.c')].map((x) => x.querySelector('.t').textContent + ': ' + x.querySelector('.s').textContent + (x.querySelector('.ck.on') ? ' *' : '')));
+  ok('Availability: In stock, To order, Not offered, each said in a line', opts.join(' / ') === 'In stock: Offered in every plan / To order: Offered in a plan, marked To order / Not offered: Not listed in a plan *', opts);
+  await p.locator('.sheet.in button.c', { hasText: 'To order' }).last().click(); await wait(900);
+  L = await list();
+  ok('Site-cut 6 × 8 ft set To order: the list says so and App settings keep it', /^Site-cut 6 × 8 ft \| Columns 1,829 \/ 2,438 mm \| To order$/.test(L.cuts[1]) && (await p.evaluate(() => RP.app.S.siteCut['6x8'])) === 'order', L.cuts);
+  await openStructure();
+  st = await read();
+  ok('the plan now offers it, under Site-cut, marked to order', st.groups === 'elevated,sitecut' && st.cuts.join() === 'Site-cut 6 × 8 ft · to order', st);
+  await p.locator('.sheet.in [data-cut="6x8"]').click(); await calm(); await wait(500);
+  st = await read(); c = await cell();
+  ok('taken: the plan is site-cut, named by its height; the kit\'s row is no longer marked', /^Site-cut 6 × 8 ft \| Site-cut/.test(c) && st.cuts.join() === 'Site-cut 6 × 8 ft · to order *' && st.prods.join() === 'ASK 6 × 8 ft: HDG|ZAM (In stock)' && (await p.evaluate(() => RP.app.state.plan.solar.structure.kind)) === 'raised', { c, st });
+  // back to the kit by a tap on its row
+  await p.locator('.sheet.in .st-prod').first().click(); await calm(); await wait(500);
+  st = await read(); c = await cell();
+  ok('a tap on the row of ASK 6 × 8 ft: the kit again, in the coating it had', c === 'ASK 6 × 8 ft · HDG | Prefabricated kit' && st.prods[0] === 'ASK 6 × 8 ft *: HDG*|ZAM (In stock)', { c, st: st.prods });
+
+  // ---- the availability of a type: To order shows its mark, Not offered is not listed; the plan's own always is
+  await shut();
+  await p.evaluate(() => { const S = RP.app.S; RP.types.byId(S, 'ask-160-zam').stock = 'order'; S.siteCut['6x8'] = 'none'; RP.app.saveSettings(); });
+  await openStructure();
+  await p.locator('.sheet.in .st-coat[data-type="ask-160-zam"]').click(); await calm(); await wait(400);
+  st = await read();
+  ok('ZAM set To order: still a choice on the row, and taken the row says To order', st.prods[0] === 'ASK 6 × 8 ft *: HDG|ZAM* (To order)' && st.groups === 'elevated', st.prods);
+  await p.evaluate(() => { RP.types.byId(RP.app.S, 'ask-150-hdg').stock = 'none'; RP.app.saveSettings(); });
+  await openStructure();
+  st = await read();
+  const def = await p.evaluate(() => RP.types.defaultType(RP.app.S).id);
+  ok('HDG set Not offered: it is no longer a choice, and new plans take the ZAM type', st.prods.join() === 'ASK 6 × 8 ft *: ZAM* (To order)' && def === 'ask-160-zam', { st: st.prods, def });
+  await p.evaluate(() => { RP.types.byId(RP.app.S, 'ask-160-zam').stock = 'none'; RP.app.saveSettings(); });
+  await openStructure();
+  st = await read();
+  ok('a type that is Not offered stays on the plan that has it', st.prods.join() === 'ASK 6 × 8 ft *: ZAM* (Not offered)', st.prods);
+  await p.evaluate(() => { const S = RP.app.S; RP.types.byId(S, 'ask-150-hdg').stock = 'stock'; RP.types.byId(S, 'ask-160-zam').stock = 'stock'; RP.app.saveSettings(); });
+  await openStructure();
+  await p.locator('.sheet.in .st-coat[data-type="ask-150-hdg"]').click(); await calm(); await wait(400);
+
+  // ---- the column extension: To order by default; Not offered hides it where a plan has none
+  await p.evaluate(() => { RP.app.S.colExt = 'none'; RP.app.saveSettings(); });
+  await openStructure();
+  st = await read();
+  ok('Column extension set Not offered: the row is gone from a plan without one', st.ext === null && !/own column extension/.test(st.text), st.ext);
+  await shut();
+  await p.evaluate(() => RP.app.change((x) => { x.solar.structure.extra = 600; })); await calm();
+  await openStructure();
+  st = await read();
+  ok('a plan that has one keeps its row', st.ext === 'Not offered | +600 mm', st.ext);
+  await shut();
+  await p.evaluate(() => { RP.app.S.colExt = 'order'; RP.app.saveSettings(); RP.app.change((x) => { x.solar.structure.extra = 0; }); }); await calm();
+
+  // ---- a plan whose copy of its type was made before 6.18.0 carries the name of that day
+  await p.evaluate(() => RP.app.change((x) => { const k = x.solar.kit; k.label = 'ASK 150 Hot dip'; k.type = { id: 'ask-150-hdg', name: 'ASK 150 Hot dip', supplier: 'ASK Solar Structures', coat: 'hdg', cat: 'prefab' }; for (const z of Object.values(k.sets)) z.label = 'ASK 150 Hot dip'; })); await calm();
+  c = await cell();
+  await openStructure();
+  st = await read();
+  ok('a copy made before: named again by its own columns, and not told that its type has changed', c === 'ASK 6 × 8 ft · HDG | Prefabricated kit' && st.prods[0] === 'ASK 6 × 8 ft *: HDG*|ZAM (In stock)' && !(await p.evaluate(() => !!document.querySelector('.sheet.in [data-changed]'))) && !/ASK 150/.test(st.text), { c, st: st.prods });
+  // Training says the same words
+  await shut();
+  const tr = await p.evaluate(() => JSON.stringify(RP.training.PLANS));
+  ok('Training: a column extension, no "raised" and no "standard" column', /column extension \+900 mm/.test(tr) && /Column extension: none and \+900 mm/.test(tr) && !/raised|standard/i.test(tr), tr.length);
+
+  // ---- existing panels on the customer's own house: drawn as panels, with an outline, and in the Plan view a tag
+  await T.open('demo=1&sheet=train-a2'); await wait(1200);
+  await p.locator('.sheet.in button', { hasText: 'View the plan' }).click(); await calm(); await wait(600);
+  // a neighbour's existing panels beside them, for the difference
+  await p.evaluate(() => { const W = RP.app.state.res.W, nb = W.list.find((w) => w.kind === 'neighbour'), cc = RP.geo.centroid(nb.poly); RP.app.change((x) => { x.tables.push({ id: 'tnb', ours: false, on: nb.id, cx: Math.round(cc[0]), cy: Math.round(cc[1]), az: 0, rows: 2, cols: 3, portrait: true, skip: [], front: 600, back: 1400, kind: 'raised' }); }); });
+  await calm(); await wait(600);
+  const marks = () => p.evaluate(() => {
+    const res = RP.app.state.res, out = {};
+    for (const g of res.tables.filter((x) => !x.ours)) {
+      const o = { own: !!(g.surf && g.surf.own), panels: 0, map: 0, loop: 0, tag: null, shown: null };
+      RP.scene.three.scene.traverse((x) => {
+        if (!x.userData || x.userData.id !== g.id) { if (x.isSprite && x.parent && x.parent.userData && x.parent.userData.id === g.id) { o.tag = x.userData.text; o.shown = x.visible; } return; }
+        if (x.isMesh && x.userData.part === 'panel') { o.panels++; if (x.material && x.material.map) o.map++; }
+        if (x.isLineLoop && x.userData.part === 'mark') o.loop++;
+      });
+      out[g.id === 'tnb' ? 'neighbour' : 'own'] = o;
+    }
+    return out;
+  });
+  let m = await marks();
+  ok('the existing panels of the customer\'s own house are drawn as panels (cells on their glass), with an outline; a neighbour\'s stay one quiet grey', m.own && m.own.own && m.own.map >= 6 && m.own.loop === 1 && m.neighbour && !m.neighbour.own && m.neighbour.map === 0 && m.neighbour.loop === 0 && m.neighbour.tag === null, m);
+  ok('in 3D the tag is not shown', m.own.tag === 'Existing · 6 panels' && m.own.shown === false, m.own);
+  await p.locator('#btnTop').click(); await wait(1600);
+  m = await marks();
+  ok('in the Plan view the table carries its tag, Existing · 6 panels', m.own.shown === true && (await p.evaluate(() => RP.scene.isFlat())), m.own);
+  if (process.env.FINGERS_SHOTS) await p.screenshot({ path: path.join(process.env.FINGERS_SHOTS, '6180-existing-plan.png') });
+  await p.locator('#btnFit').click(); await wait(1600);
+  m = await marks();
+  ok('and back in 3D it is gone again', m.own.shown === false && !(await p.evaluate(() => RP.scene.isFlat())), m.own);
+  if (process.env.FINGERS_SHOTS) await p.screenshot({ path: path.join(process.env.FINGERS_SHOTS, '6180-existing-3d.png') });
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

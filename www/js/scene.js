@@ -70,8 +70,9 @@
         rg.addColorStop(0, 'rgba(40,44,50,.32)'); rg.addColorStop(1, 'rgba(40,44,50,0)');
         g.fillStyle = rg; g.fillRect(f, f, w - 2 * f, h - 2 * f);
       }
-      const hjt = L.cells === 'hjt', cols = 6, rows = L.rows || 24, gap = 3, mid = 9;
-      const c0 = hjt ? '#131B2E' : '#1A2944', c1 = hjt ? '#0A1020' : '#101B2E', bus = hjt ? 'rgba(150,162,182,.16)' : 'rgba(165,182,205,.30)';
+      // 6.18.0: 'poly', an older module: full cells of blue polycrystalline silicon, wider gaps, three busbars a cell
+      const hjt = L.cells === 'hjt', poly = L.cells === 'poly', cols = 6, rows = L.rows || 24, gap = poly ? 7 : 3, mid = poly ? 0 : 9;
+      const c0 = poly ? '#2E5AA6' : hjt ? '#131B2E' : '#1A2944', c1 = poly ? '#1D3F7C' : hjt ? '#0A1020' : '#101B2E', bus = poly ? 'rgba(226,233,244,.70)' : hjt ? 'rgba(150,162,182,.16)' : 'rgba(165,182,205,.30)';
       const cw = (w - 2 * f - (cols + 1) * gap) / cols, ch = (h - 2 * f - (rows + 1) * gap - mid) / rows;
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
         const x = f + gap + i * (cw + gap), y = f + gap + j * (ch + gap) + (j >= rows / 2 ? mid : 0);
@@ -87,7 +88,8 @@
           g.closePath(); g.fill();
         } else g.fillRect(x, y, cw, ch);
         g.fillStyle = bus;
-        for (let k = 1; k <= 4; k++) g.fillRect(x + (cw * k) / 5 - 0.5, y, 1, ch);
+        if (poly) for (let k = 1; k <= 3; k++) g.fillRect(x + (cw * k) / 4 - 1, y, 2, ch);
+        else for (let k = 1; k <= 4; k++) g.fillRect(x + (cw * k) / 5 - 0.5, y, 1, ch);
       }
       const sh = g.createLinearGradient(0, 0, w, h);
       sh.addColorStop(0, 'rgba(255,255,255,.12)'); sh.addColorStop(0.42, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,.06)');
@@ -1178,16 +1180,48 @@
   }
 
   /* ---------- tables of panels ---------- */
+  /* 6.18.0: an existing table on the customer's own house carries a thin outline round its glass, and in the Plan view
+     a tag, "Existing · 6 panels". The tag keeps its size on the screen (draw() sets it from the height of the view) */
+  let exTags = [], exRes = [];
+  function existingMark(grp, g) {
+    const pts = [];
+    for (const p of g.panels) if (!p.skip) for (const c of p.corners) pts.push([c[0] + p.n[0] * 14, c[1] + p.n[1] * 14, c[2] + p.n[2] * 14]);
+    if (pts.length < 3) return;
+    // the corners of the table: the hull of its glass in plan
+    const srt = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const q of srt) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 1) lo.pop(); lo.push(q); }
+    for (const q of srt.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 1) up.pop(); up.push(q); }
+    const hull = lo.slice(0, -1).concat(up.slice(0, -1));
+    if (hull.length < 3) return;
+    const lm = mat('existingLine', () => new T.LineBasicMaterial({ color: '#1F3A5F' }));
+    const loop = new T.LineLoop(new T.BufferGeometry().setFromPoints(hull.map((q) => V(q[0], q[1], q[2]))), lm);
+    loop.userData = { kind: 'table', id: g.id, part: 'mark' };
+    grp.add(loop);
+    const n = g.panels.filter((p) => !p.skip).length, text = 'Existing · ' + n + (n === 1 ? ' panel' : ' panels');
+    const sp = tagSprite(text, '#1F3A5F', exRes);
+    const cx = hull.reduce((a, q) => a + q[0], 0) / hull.length, cy = hull.reduce((a, q) => a + q[1], 0) / hull.length, top = Math.max(...hull.map((q) => q[2]));
+    sp.position.copy(V(cx, cy, top + 400));
+    sp.userData = { ratio: sp.scale.x / sp.scale.y, text };
+    sp.visible = false;
+    grp.add(sp);
+    exTags.push(sp);
+  }
   function tableGroup(g, opts) {
     const m = M(), grp = new T.Group();
     grp.userData = { kind: 'table', id: g.id };
     // 6.7: our panels look like the model of the plan; existing panels like the usual older panel (a white backsheet)
     // 6.15.0, look A: the panels of a neighbour in one quiet grey, their steel grey, so ours are the ones the eye finds
-    const quiet = LOOK.arch && !g.ours;
+    // 6.18.0 (the eleventh paper, section 5; Bharat, 23 Dec: "if there are existing panels on our roof already don't
+    // make them just white like we should distinguish them"): the customer's own existing plant is part of the design.
+    // On his own house an existing table is drawn as panels, in the look of an older module (blue cells on a white
+    // backsheet, a silver frame) on plain grey steel, so it reads as a plant and not as ours. A neighbour's stay quiet
+    const own = !g.ours && !!(g.surf && g.surf.own);
+    const quiet = LOOK.arch && !g.ours && !own;
     const LM = quiet ? { glass: mat('archModule', () => std(ARCH.module, { roughness: 0.6 })), see: mat('archModuleSee', () => std(ARCH.module, { roughness: 0.6, transparent: true, opacity: 0.28, depthWrite: false })), frame: mat('archFrame', () => std(ARCH.grey, { roughness: 0.6, side: T.DoubleSide })), back: archGrey() }
-      : lookMats(g.ours ? opts.look || { frame: 'silver', rear: 'glass', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 } : { frame: 'silver', rear: 'white', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 });
+      : lookMats(g.ours ? opts.look || { frame: 'silver', rear: 'glass', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 } : own ? { frame: 'silver', rear: 'white', cells: 'poly', rows: 12 } : { frame: 'silver', rear: 'white', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 });
     const add = (o, part) => { o.userData = { kind: 'table', id: g.id, part }; grp.add(o); return o; };
-    const steelM = quiet ? archGrey() : opts.steel === 'hdg' ? m.hdg : m.steel;
+    const steelM = quiet || (own && LOOK.arch) ? archGrey() : opts.steel === 'hdg' ? m.hdg : m.steel;
     const frames = [], boxes = [], labels = [], labelUV = [];
     // the glass, one mesh a panel so each can be coloured by its sun or picked
     for (const p of g.panels) {
@@ -1313,7 +1347,8 @@
       steel.push(beam([a[0], a[1], zAt(sv) - 20], [b[0], b[1], zAt(sv) - 20], 45, 45));
     }
     if (steel.length) add(mesh(merge(steel), steelM), 'steel');
-    if (civil.length) add(mesh(merge(civil), quiet ? archWhite() : m.civil), 'steel');
+    if (civil.length) add(mesh(merge(civil), quiet || (own && LOOK.arch) ? archWhite() : m.civil), 'steel');
+    if (own && !opts.noGlass && !opts.noMark) existingMark(grp, g);
     return grp;
   }
 
@@ -1700,6 +1735,8 @@
     const o = opts || {};
     for (const grp of groups.values()) clearGroup(grp);
     groups.clear();
+    for (const r of exRes) r.dispose();
+    exRes = []; exTags = [];
     for (const w of res.W.list) {
       const grp = blockGroup(w, res.W);
       groups.set('b:' + w.id, grp);
@@ -1749,7 +1786,8 @@
   SC.rebuildTable = function (g, plan, opts) {
     const key = 't:' + g.id, old = groups.get(key);
     if (old) clearGroup(old);
-    const grp = tableGroup(g, Object.assign({ steel: plan.solar.structure.steel, set: plan.solar.structure.set, look: lookFor(plan) }, opts || {}));
+    // (a table rebuilt while a finger moves it: without its outline and tag, which come back with the next full build)
+    const grp = tableGroup(g, Object.assign({ steel: plan.solar.structure.steel, set: plan.solar.structure.set, look: lookFor(plan), noMark: true }, opts || {}));
     groups.set(key, grp);
     world.add(grp);
     pickables = pickables.filter((x) => !(x.userData.kind === 'table' && x.userData.id === g.id));
@@ -1783,7 +1821,7 @@
   const EL_TAG = { dc: 'DC', ac: 'AC', earth: 'Earth', la: 'LA' };
   let elTags = [], elTagRes = [];
   /* 6.9: a length tag on the view ("DC 12.2 m"): the same size on the screen however far it is */
-  function tagSprite(text, col) {
+  function tagSprite(text, col, store) {
     const k = 3, f = 15 * k, cv = document.createElement('canvas'), cx = cv.getContext('2d');
     cx.font = '700 ' + f + 'px Inter, Roboto, sans-serif';
     const w = Math.ceil(cx.measureText(text).width + 18 * k), hh = Math.ceil(f + 12 * k);
@@ -1800,7 +1838,7 @@
     const sp = new T.Sprite(mt);
     sp.scale.set(0.034 * (w / hh), 0.034, 1);
     sp.renderOrder = 9;
-    elTagRes.push(mt, tex);
+    (store || elTagRes).push(mt, tex);
     return sp;
   }
   function elecBuild(res, o) {
@@ -2489,6 +2527,8 @@
     for (const f of listeners) f();
     // 6.9: the length tags keep their size on the screen in 3D; the flat plan has none
     for (const t of elTags) t.visible = !flatV;
+    // 6.18.0: the tag of an existing table shows in the Plan view, the same size on the screen at every zoom
+    if (exTags.length) { const hh = flatV ? flatV.half * 2 * 0.034 : 0; for (const t of exTags) { t.visible = !!flatV; if (flatV) t.scale.set(hh * t.userData.ratio, hh, 1); } }
     renderer.render(scene, view());
     frames++;
   }
@@ -2516,6 +2556,7 @@
     const k = many ? 1 : Math.max(1, Math.min(2, Math.floor(cap / Math.max(w, h))));
     let out = null;
     shotSize = [w, h];
+    for (const t of exTags) t.visible = false;   // 6.18.0: a picture of the document carries no tag of the screen
     try {
       renderer.setPixelRatio(1);
       renderer.setSize(w * k, h * k, false);
@@ -2704,6 +2745,7 @@
       draw(setup) {
         if (!open || SC.lost) return null;
         if (setup) setup();
+        for (const t of exTags) t.visible = false;
         renderer.render(scene, camera);
         return renderer.domElement;
       },
@@ -2778,7 +2820,7 @@
     for (const id of ids) { const w = W.by.get(id); if (w) (opt.focus && !opt.focus.includes(id) ? grp : fit).add(blockGroup(w, W)); }
     // 6.17.3: a whole plan (a sample plan's card): its tables too, ours with their structure (o.tables: the tables of
     // the plan's result, o.plan: the plan)
-    if (opt.tables && opt.plan) for (const g of opt.tables) (g.ours ? fit : grp).add(tableGroup(g, { steel: opt.plan.solar.structure.steel, set: opt.plan.solar.structure.set, look: lookFor(opt.plan) }));
+    if (opt.tables && opt.plan) for (const g of opt.tables) (g.ours ? fit : grp).add(tableGroup(g, { steel: opt.plan.solar.structure.steel, set: opt.plan.solar.structure.set, look: lookFor(opt.plan), noMark: true }));
     if (!fit.children.length) return null;
     grp.add(fit);
     thumbScene.add(grp);
