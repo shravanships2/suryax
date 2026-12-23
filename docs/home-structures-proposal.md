@@ -133,6 +133,18 @@ prototype's tab bars, beside the present ones:
 
 My pick: A for all three; they say what each tab does, and no other solar app has them (484).
 
+**Second round, 23 Dec, 14:28.** He turned A and B down ("im still not liking those 3"). The same three subjects (a
+flat-roofed house with its mumty, a module at its tilt, the sun) in three styles, in the prototype's section 2 and on
+the canvas board 2 (`docs/home-structures/boards/icons-round2.png`):
+
+| Style | What it is | For and against |
+|---|---|---|
+| **C · Solid** | Filled shapes in one colour, grey when off and green when on; Share in its filled form | The strongest at a glance; the least detail |
+| **D · Two-tone** | An outline with a light fill of the same colour | Keeps one colour system and has more body than a line; Claude's pick (486) |
+| **E · Sunlit, in colour** | Small pictures with depth: the logo's own sun, a blue module, a cream house block; faded when off | The most its own, and his liking for depth; colour at the foot of every screen, beside the 3D view and the status colours |
+
+The subject of a tab can still be changed once the style is chosen (a block for Build, the sun with a shadow for Sun).
+
 ## 8. Motion
 
 One set of rules: 150 to 300 ms for a change on a screen, one easing, nothing loops unless work is running, a tap

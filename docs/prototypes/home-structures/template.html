@@ -73,6 +73,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:#8E8E93}
 .tabs button.on{color:var(--tint);font-weight:600}
 .tabs svg{width:24px;height:24px;display:block}
+.bar-l.big{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 8px}
+.bar-l .lg{display:flex;gap:14px;color:var(--tint)}
 .work{padding:26px 16px 20px;text-align:center}
 .work svg{width:84px;height:84px;color:var(--tint)}
 .work .w1{font-weight:600;margin-top:8px;min-height:21px;font-variant-numeric:tabular-nums}
@@ -124,7 +126,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 </div>
 <div class="row"><button class="btn" id="replay">Replay opening</button><span class="note">0.9 s, on a cold start only</span></div></section>
 <section id="part2"><h2>2 · The three tab icons</h2>
-<p>Build, Solar and Sun drawn like the trade icons you like. Tap a tab to see it selected. A says what the tab does. B is the present idea in the trade's line.</p>
+<p>Second round. The same three subjects in three styles: a flat-roofed house with its mumty, a module at its tilt, the sun. Tap a tab to see it selected. The larger ones beside each name show the drawing.</p>
 <div class="card bars" id="bars"></div></section>
 <section id="part3"><h2>3 · Work in progress</h2>
 <p>One mark that takes the outline of what is being made, with the stage and a count. It holds the shape of the stage that runs.</p>
@@ -262,21 +264,34 @@ function opening() {
 $('#replay').onclick = opening;
 new IntersectionObserver((en, ob) => { if (en[0].isIntersecting) { ob.disconnect(); opening(); } }, { threshold: 0.3 }).observe($('.phone'));
 
-/* ---- the three tab icons ---- */
-const TR = {
-  buildA: { s: 'M3 10h18M4.5 10v10h15V10M13 10V5.5h5V10M10.5 20v-4.5h3V20', f: 'M4.5 10h15v10h-15zM13 5.5h5V10h-5z' },
-  buildB: { s: 'M12 3.5l7.5 4.2v8.6L12 20.5l-7.5-4.2V7.7zM4.5 7.7L12 12l7.5-4.3M12 12v8.5', f: 'M12 3.5l7.5 4.2v8.6L12 20.5l-7.5-4.2V7.7z' },
-  solarA: { s: 'M8 6.5h12.5l-2.5 12H3.5zM14.25 6.5l-3.5 12M6.5 10.5h13.2M5 14.5h13.9', f: 'M8 6.5h12.5l-2.5 12H3.5z' },
-  solarB: { s: 'M9.5 9.5H21l-2 9.5H5.5zM15.2 9.5l-3 9.5M7.6 14.2h12.4M5.4 1.3v1.1M1.3 5.4h1.1M2.5 2.5l.8.8', c: [[5.4, 5.4, 2.1]], f: 'M9.5 9.5H21l-2 9.5H5.5z' },
-  sunA: { s: 'M3 20h18M12.5 20v-8.5H17V20M17 11.5l4 8.5M7.6 1.7v1.5M1.7 7.6h1.5M3.4 3.4l1.05 1.05', c: [[7.6, 7.6, 3.1]], f: 'M17 11.5l4 8.5h-4z', fa: 1 },
-  sunB: { s: 'M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.64 5.64l1.55 1.55M16.8 16.8l1.56 1.56M5.64 18.36l1.55-1.55M16.8 7.2l1.56-1.56', c: [[12, 12, 4]] },
-};
-const tr = (t, on) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + ((on || t.fa) && t.f ? '<path d="' + t.f + '" fill="currentColor" fill-opacity=".22" stroke="none"/>' : '') + '<path d="' + t.s + '"/>' + (t.c || []).map((c) => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '"' + (on ? ' fill="currentColor"' : '') + '/>').join('') + '</svg>';
+/* ---- the three tab icons, second round (23 Dec, 14:28: options A and B turned down): three styles, one subject each ---- */
+const BARBG = '#F9F9FB';
+const HOUSE = 'M5 10.5h14a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 5 10.5z', MUMTY = 'M13.7 4.5h3.6a1.2 1.2 0 0 1 1.2 1.2v2.6a1.2 1.2 0 0 1-1.2 1.2h-3.6a1.2 1.2 0 0 1-1.2-1.2V5.7a1.2 1.2 0 0 1 1.2-1.2z', DOOR = 'M10 20.5v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5z';
+const MOD = 'M8.2 5.5H21L15.8 18.5H3z', CELLS = 'M14.6 5.5L9.4 18.5M6.48 9.8h12.8M4.72 14.2h12.8';
+const RAYS = 'M12 2.7v2.4M12 18.9v2.4M2.7 12h2.4M18.9 12h2.4M7.12 7.12L5.42 5.42M16.88 16.88l1.7 1.7M7.12 16.88l-1.7 1.7M16.88 7.12l1.7-1.7';
+let gid = 0;
+const SETS = [
+  ['C · Solid', 26, {
+    build: () => '<path d="' + HOUSE + MUMTY + '" fill="currentColor"/><path d="' + DOOR + '" fill="' + BARBG + '"/>',
+    solar: () => '<path d="' + MOD + '" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="' + CELLS + '" stroke="' + BARBG + '" stroke-width="1.3" fill="none"/>',
+    sun: () => '<circle cx="12" cy="12" r="4.3" fill="currentColor"/><path d="' + RAYS + '" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" fill="none"/>' }],
+  ['D · Two-tone', 26, {
+    build: () => '<path d="' + HOUSE + '" fill="currentColor" fill-opacity=".26"/><path d="M2.6 10.6h18.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="' + MUMTY + DOOR + '" fill="currentColor"/>',
+    solar: () => '<path d="' + MOD + '" fill="currentColor" fill-opacity=".26" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="' + CELLS + '" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/>',
+    sun: () => '<circle cx="12" cy="12" r="4.4" fill="currentColor" fill-opacity=".26" stroke="currentColor" stroke-width="1.8"/><path d="' + RAYS + '" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/>' }],
+  ['E · Sunlit, in colour', 28, {
+    build: () => '<g stroke="#B9A77C" stroke-width=".35" stroke-linejoin="round"><path d="M12 5.3L19.4 9 12 12.7 4.6 9z" fill="#F5EFE1"/><path d="M4.6 9L12 12.7V18.7L4.6 15z" fill="#E2D3B4"/><path d="M12 12.7L19.4 9V15L12 18.7z" fill="#C9B68C"/><path d="M14.96 4.12L17.92 5.6 14.96 7.08 12 5.6z" fill="#F5EFE1"/><path d="M12 5.6L14.96 7.08V10.48L12 9z" fill="#E2D3B4"/><path d="M14.96 7.08L17.92 5.6V9L14.96 10.48z" fill="#C9B68C"/></g><path d="M7.19 16.3L8.89 17.15V13.75L7.19 12.9z" fill="#8A7650"/>',
+    solar: () => { const g = 'm' + (++gid); return '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A6DB8"/><stop offset="1" stop-color="#13305E"/></linearGradient></defs><path d="' + MOD + '" fill="url(#' + g + ')" stroke="#C7CDD6" stroke-width="1.1" stroke-linejoin="round"/><path d="' + CELLS + '" stroke="#fff" stroke-opacity=".55" stroke-width=".9" fill="none"/><path d="M8.2 5.5H15.4L5.8 11.5z" fill="#fff" opacity=".16"/>'; },
+    sun: () => { const g = 's' + (++gid); return '<defs><radialGradient id="' + g + 'a" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#FFE89A"/><stop offset=".55" stop-color="#F9B233"/><stop offset="1" stop-color="#E98A0C"/></radialGradient><radialGradient id="' + g + 'b"><stop offset=".5" stop-color="#F9B233" stop-opacity=".4"/><stop offset="1" stop-color="#F9B233" stop-opacity="0"/></radialGradient></defs><circle cx="12" cy="12" r="11.4" fill="url(#' + g + 'b)"/><circle cx="12" cy="12" r="6.5" fill="url(#' + g + 'a)"/><ellipse cx="9.9" cy="9.3" rx="2.4" ry="1.45" fill="#fff" opacity=".5" transform="rotate(-30 9.9 9.3)"/>'; } }],
+];
+const sv = (inner, s, dim) => '<svg viewBox="0 0 24 24" style="width:' + s + 'px;height:' + s + 'px' + (dim ? ';filter:saturate(.45);opacity:.5' : '') + '">' + inner + '</svg>';
 const ms = (k, on) => '<svg viewBox="0 -960 960 960" fill="currentColor"><path d="' + MS[k][on ? 1 : 0] + '"/></svg>';
-const ROWS = [['Build 151', (k, on) => ms({ build: 'site', solar: 'panel', sun: 'sun' }[k], on)], ['Option A', (k, on) => tr(TR[k + 'A'], on)], ['Option B', (k, on) => tr(TR[k + 'B'], on)]];
+const TABS = [['build', 'Build'], ['solar', 'Solar'], ['sun', 'Sun'], ['share', 'Share']];
 let tab = 'build';
 function bars() {
-  $('#bars').innerHTML = ROWS.map(([name, draw]) => '<div class="bar-l">' + name + '</div><div class="tabs">' + [['build', 'Build'], ['solar', 'Solar'], ['sun', 'Sun'], ['share', 'Share']].map(([k, t]) => '<button data-t="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + (k === 'share' ? ms('share', k === tab) : draw(k, k === tab)) + t + '</button>').join('') + '</div>').join('');
+  const bar = (draw, solid) => '<div class="tabs">' + TABS.map(([k, t]) => '<button data-t="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + (k === 'share' ? ms('share', solid || k === tab) : draw(k, k === tab)) + t + '</button>').join('') + '</div>';
+  $('#bars').innerHTML = '<div class="bar-l">Build 151</div>' + bar((k, on) => ms({ build: 'site', solar: 'panel', sun: 'sun' }[k], on))
+    + SETS.map(([name, size, d], i) => '<div class="bar-l big"><span>' + name + '</span><span class="lg">' + ['build', 'solar', 'sun'].map((k) => sv(d[k](), 38)).join('') + '</span></div>' + bar((k, on) => sv(d[k](), size, i === 2 && !on), i === 0)).join('');
 }
 $('#bars').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; bars(); } });
 bars();

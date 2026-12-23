@@ -16,6 +16,12 @@ Version **6.17.5** (23 Dec 2026), build 151: the last of the six builds of the r
 GitHub runs the builds free while his billing is blocked; on 17 Dec: "we'll make it public for sometime and then
 private" (`next.md`). It is public now.
 
+- **23 Dec, 14:28: he said yes to the whole eleventh paper, to be built next, but not to the tab icons** ("im still
+  not liking those 3 ... again prpose the icons first then we'll build"): options A and B are turned down and the
+  three are proposed again in three styles (the paper's section 7: C solid, D two-tone, E Sunlit in colour; in the
+  prototype and on the canvas board 2). **The build starts on his pick of the icons.** Taken as proposed on his
+  "yes to all": HDG, Column extension as To order, site-cut Not offered, Mounting, the opening on a cold start only,
+  the Arka change planned in the Arka thread.
 - **23 Dec, 14:03: the eleventh paper, proposed, not built** (`docs/home-structures-proposal.md`; his words in
   `decisions-3.md`; open points 475 to 485): structures named by their height ("ASK 6 x 8 ft · HDG" and "· ZAM": one
   product, two coatings; availability In stock, To order, Not offered; the kit an elevated structure, a taller column
@@ -25,8 +31,7 @@ private" (`next.md`). It is public now.
   motion (the opening, a mark for work in progress that takes the shape of its stage). **It runs**: Claude artifact
   "SuryaX proposal 11: live prototype", https://claude.ai/artifact/7mZ6kB9XYJCP1iZ274vmfV (made by
   `docs/prototypes/home-structures/build.cjs`); its screens as boards: the canvas "SuryaX proposal 11: Home,
-  structures, icons, motion", https://claude.ai/artifact/H5JTRtuV2JApjXvsqPKh9f. **Waiting for his answers to its
-  seven questions: nothing of it is coded before his word.** After it, as he said: Cloudflare, then 6.15.2. Its
+  structures, icons, motion", https://claude.ai/artifact/H5JTRtuV2JApjXvsqPKh9f. After it, as he said: Cloudflare, then 6.15.2. Its
   order: 6.18.0 names, existing panels, tab icons; 6.18.1 Home and motion; 6.18.2 objects; 6.18.3 roles (the Arka
   thread first).
 - **The emulator's pictures of build 151 were looked at** (the lowered tray, the measurement run with its dimension

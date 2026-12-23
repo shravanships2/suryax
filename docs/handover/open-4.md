@@ -401,3 +401,8 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
 484. **Claude's pick.** Option A for the three tab icons. At 24 px the sun with the shadow of a block is the busiest.
 485. **Not measured.** The opening is 0.9 s on a cold start only; the prototype runs in a browser, not in the app, and
     its sun times come from a short formula of its own (7:05, 12:18 and 5:31 on 23 Dec), where the app has its engine.
+486. **23 Dec, 14:28: yes to the whole paper, not to the tab icons.** Taken as proposed on his "yes to all" (not
+    answered one by one): HDG (476), Column extension as To order, every site-cut size Not offered, Mounting as read
+    (483), the opening on a cold start only (485), the Arka change planned in the Arka thread (477). The three tab
+    icons are proposed again in three styles (C solid, D two-tone, E Sunlit in colour); Claude's pick is D. **The
+    build of the paper starts on his pick.**
