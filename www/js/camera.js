@@ -187,6 +187,8 @@
   /* a finger put on the view stops a glide (after a flick, Fit, a turn) where it is, as on a map */
   CAM.stop = () => stopAnim();
   CAM.busy = () => ptr.size > 0;
+  // 6.18.2: the view is moving by itself (a glide after a flick, a move to a new place): nothing else is drawn meanwhile
+  CAM.gliding = () => !!anim;
 
   function cen() { let x = 0, y = 0; for (const p of ptr.values()) { x += p.x; y += p.y; } return [x / ptr.size, y / ptr.size]; }
   function begin() {

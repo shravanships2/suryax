@@ -15,8 +15,30 @@ const out = [];
 let failed = 0;
 const ok = (name, cond, extra) => { if (!cond) failed++; out.push((cond ? 'PASS ' : 'FAIL ') + name + (cond || extra === undefined ? '' : '  ' + JSON.stringify(extra))); };
 
-async function session(browser, fn) {
+/* 6.18.2 (builds 154 and 155, not released): the pictures of the kinds are made once, before the flows, and every
+   session starts with them in its store, as a phone does from its second start. Made anew in each session, they were
+   drawn in the background of every flow (39 pictures, up to a second each on the build machine) and met its timed
+   checks: a tap that read as a hold, a sheet not yet open, a camera not yet back. The flow that checks the making of
+   the pictures (build6171) starts without them. */
+let THUMBS = null;
+const UNSEEDED = new Set(['build6171']);
+async function warmThumbs(browser) {
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 });
+  try {
+    const p = await ctx.newPage();
+    await p.goto(BASE + '?demo=1');
+    await p.waitForFunction(() => window.RP && RP.app && RP.thumbs && RP.app.state.screen === 'edit' && RP.app.state.res && RP.scene && RP.scene.ok, null, { timeout: 60000 });
+    await p.evaluate(() => RP.thumbs.warm());
+    await p.waitForFunction(() => RP.thumbs.pending() === 0 && RP.thumbs.kinds().every((k) => k === 'table' || k === 'theirs' || RP.thumbs.has(k)), null, { timeout: 300000 });
+    await p.waitForTimeout(1800);   // kept 1.5 s after the last one
+    const v = await p.evaluate(() => localStorage.getItem('suryax.thumbs'));
+    if (v && v.length > 20000) THUMBS = v;
+  } catch (e) { THUMBS = null; }
+  await ctx.close();
+}
+async function session(browser, fn, name) {
   const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1, permissions: ['camera'] });
+  if (THUMBS && !UNSEEDED.has(name)) await ctx.addInitScript((v) => { try { if (!localStorage.getItem('suryax.thumbs')) localStorage.setItem('suryax.thumbs', v); } catch (e) { /* closed */ } }, THUMBS);
   // 6.15.0: a picture of the document drawn as one frame (on this software drawing, twenty gathered frames take seconds
   // a picture); build615 checks the gathered light itself
   await ctx.addInitScript(() => { if (window.SURYAX_GATHER == null) window.SURYAX_GATHER = 1; });
@@ -4535,11 +4557,13 @@ async function build6182(T) {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
+    await warmThumbs(browser);
+    out.push(THUMBS ? '== the pictures of the kinds made once: ' + Math.round(THUMBS.length / 1024) + ' KB' : '== the pictures of the kinds could not be made first: each flow makes its own');
     for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();
-      await session(browser, fn);
+      await session(browser, fn, name);
       out[h0] += ' (' + Math.round((Date.now() - t0) / 1000) + ' s)';
       // FINGERS_FAIL_ONCE=<flow>: a failure made up on the first try of that flow, to try the run again below
       if (process.env.FINGERS_FAIL_ONCE === name) { failed++; out.push('FAIL made up for FINGERS_FAIL_ONCE'); }
@@ -4551,7 +4575,7 @@ async function build6182(T) {
         failed = f0;
         out.push(...first, '== ' + name + ', second try');
         const h1 = out.length - 1, t1 = Date.now();
-        await session(browser, fn);
+        await session(browser, fn, name);
         out[h1] += ' (' + Math.round((Date.now() - t1) / 1000) + ' s)';
       }
     }

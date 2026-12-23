@@ -213,7 +213,7 @@ outlet) is drawn in red lines in the 3D and the Plan view and is no part of a pi
 pictures, in the video and in the pictures of the kinds, as the tags of existing panels are.
 
 **The pictures of the kinds wait for the person** (`thumbs.js`, `TH.quiet`): none is begun while a finger is on the
-screen, nor within 1.2 s of a touch. Drawing one holds the app for up to a second on a slow phone; begun between a
+screen, nor within 1.2 s of a touch, nor while the view moves by itself (`RP.cam.gliding()`, new). Drawing one holds the app for up to a second on a slow phone; begun between a
 finger's touch and its lift it turned a tap into a hold (build 154, on the build machine: a tap on a + of Add or
 remove panels did nothing). The picture of the antenna mast is of a short, stout one (2,000 high, ⌀ 90), so that it
 reads at 36 px; the aerial's boom and elements are as thick as the mast makes them.

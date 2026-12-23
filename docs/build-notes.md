@@ -312,7 +312,7 @@ What was learnt:
   pages; a stage with no count needs something that moves, or it looks stopped.
 - **The logo as shapes** is made from the logo's file by a tool, and a test fails when the file changes.
 
-### 10.3 6.18.2 Objects and Mounting (built, build 155; 154 was not released)
+### 10.3 6.18.2 Objects and Mounting (built, build 156; 154 and 155 were not released)
 
 What was learnt:
 
@@ -329,8 +329,12 @@ What was learnt:
   no code in the layout.
 - **Work in the background that draws must stay out of a touch.** Ten more pictures of kinds made the queue of
   pictures run about a third longer; on the build machine it then met a tap, and a picture begun between a finger's
-  touch and its lift turned the tap into a hold (build 154). The queue now waits while a finger is down and for
-  1.2 s after a touch. The same holds for anything else drawn in the background.
+  touch and its lift turned the tap into a hold (build 154). The queue now waits while a finger is down, for
+  1.2 s after a touch and while the view moves by itself. The same holds for anything else drawn in the background.
+- **The finger tests start each flow as a phone that was used before.** Each flow is a fresh session, so each drew
+  all the pictures of the kinds again, in the background of its checks. They are made once now, before the flows,
+  and given to each session's store (`warmThumbs`, `THUMBS` in `fingers.cjs`); only the flow that checks their
+  making (`build6171`) starts without them. Here the suite takes 1,652 s in place of 1,727.
 - **What is not in this build** is in `open-5.md`, 507: a tank lying, the inside face of a wall, a pipe run with
   bends as one object.
 

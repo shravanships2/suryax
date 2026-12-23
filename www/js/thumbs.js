@@ -133,8 +133,8 @@
     const SC = RP.scene;
     // not while the 3D view is busy with a picture of its own, a film or a layout
     if (!SC.ok || SC.lost || (RP.app.state && RP.app.state.busy) || (RP.video && RP.video.busy && RP.video.busy())) { setTimeout(step, 400); return; }
-    // nor while the person is at work on the screen
-    if (TH.quiet()) { setTimeout(step, 300); return; }
+    // nor while the person is at work on the screen, nor while the view moves by itself
+    if (TH.quiet() || (RP.cam && RP.cam.gliding && RP.cam.gliding())) { setTimeout(step, 300); return; }
     const kind = queue.shift();
     if (!cache.has(kind)) { const url = draw(kind); cache.set(kind, url); if (url) saveSoon(); }
     const url = cache.get(kind);

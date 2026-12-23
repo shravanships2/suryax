@@ -220,3 +220,11 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   the build machine's browser** (Chromium 141 there, a newer one here): the mast's picture had 4.5% drawn here and
   1% there, where the check wants 2%; a pole has 2.6% and 2%. A new kind's picture should have 6% or more here
   (measured as the check does: a 42 px copy, the points with more than 40 of 255).
+- **Build 155 was not released either: with the pictures waiting for touches, they were drawn later in each flow and
+  met other timed checks on the build machine** (Training's sheet read 500 ms after it was opened; the camera read
+  after the tray was raised). Neither showed here, not even with the page slowed three times (`FINGERS_SLOW=3`
+  slows the script, not the drawing). **The cause was in the tests: each flow is a fresh session and drew all 39
+  pictures again.** Since build 156 `fingers.cjs` makes them once before the flows (`warmThumbs`) and puts them into
+  each session's store with an init script; `build6171`, which checks their making, starts without them
+  (`UNSEEDED`). A new store the app fills in the background (a plan's pictures on Home, the sample plans' pictures)
+  may need the same.
