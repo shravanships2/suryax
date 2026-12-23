@@ -230,7 +230,8 @@ drawing. Where a clear works the picture is the same as before, point for point 
 **`RP.thumbs.probe()`**, and `&thumbprobe=1` on the link: two pictures drawn one after the other and thrown away, and
 the points left of the first when the second begins, by a clear, by a clear with a plain state and by the quad; said
 to the log as `ROOFAPP thumbprobe {"points":28224,"before":15297,"clear":0,"plain":0,"quad":0}` (here). Emulator
-screen 73 asks for it.
+screen 73 asks for it: the emulator of build 158 says `"before":15114,"clear":15087,"plain":15087,"quad":0`, and its
+Add sheet shows each object alone.
 
 ### A rainwater outlet (`solar.js`, `checkKit`, step 2)
 

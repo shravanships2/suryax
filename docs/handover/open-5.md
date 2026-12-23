@@ -65,3 +65,6 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     a drawing, which does not rest on the clear. The pictures of the sample plans and of the plans on Home are drawn
     the same way; they fill their frame, so little of it showed there. `RP.thumbs.probe()` and `&thumbprobe=1` stay
     in the app as the check of it.
+    **Checked on the emulator in build 158**: its own check reads 15,087 points left by a clear and none by the
+    quad, and its picture of the Add sheet shows each object alone. What is still open is only whether a real phone
+    ever showed it.

@@ -267,3 +267,9 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   plaster and tiles are made with random numbers. To compare the pictures of two versions, compare the alpha of
   each (`docs/prototypes/pictures/pics.cjs` and `compare.cjs`: the count of points drawn and a hash of the alpha,
   with the mean colour within 2 of 255). A tree's leaves depend on what was drawn before it in the session.
+- **Build 158 on the emulator, as its own check says it** (`app-messages.txt` on the branch `shots`):
+  `ROOFAPP thumbprobe {"points":28224,"before":15114,"clear":15087,"plain":15087,"quad":0}`. A clear leaves 15,087
+  of the 15,114 points of the picture before, with the state as it was left and with a plain state alike; the quad
+  leaves none. Here and in the build machine's browser: clear 0, plain 0, quad 0. The emulator's Add sheet shows each
+  object alone (`06-add.png`), the tiles of `71-objects.png` too. Build 158 passed the build machine with 863 checks,
+  every flow at its first try (2,037 s of flows).
