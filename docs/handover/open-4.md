@@ -359,3 +359,24 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
     pictures of 6.17.2 were made to number 50 only (the next push ended the job); those of 6.17.3 hold every screen
     of 6.17.1 to 6.17.3.
 
+**6.17.5, Home by today's visits** (the eighth paper, 5 E; board 7):
+
+468. **What a site visit of today is**: a lead of the person with `visit_today` (Arka's own mark for a visit today), or
+    a technical survey asked of this person (`survey_at`) on today's date. Both in one list, by time; a survey says
+    "Survey". If his team plans visits in Arka in another way (a follow-up with a time, say), Home does not
+    see them: his word, and then Arka's function.
+469. **Claude's pick: Open plan opens the newest plan of the lead** when the lead has several on the phone; the others
+    are in the list below.
+470. **Claude's pick: the statuses.** Draft while measurements are pending, also when a draft PDF was shared; Ready
+    when measured whole (the tag said Measured since 6.15.1; board 7 says Ready); Shared when the design PDF went out
+    as the plan stands. A plan changed after sharing is Ready again: what was shared is no longer the plan.
+471. **Shared means handed to the phone's share sheet.** The app cannot know whether the message was sent. A plan
+    restored from Arka or opened on another phone is not marked Shared there (the mark stays on the phone).
+472. **Pending setup lists the Design page address although nothing uses it before 6.15.2.** The paper names it; the
+    row says what it is for. And Column spacing stays pending until he changes a value or presses Confirm ASK's
+    values: the app cannot know by itself that the supplier's values are his.
+473. **Not built: the company's settings from Arka** (open point 373): a table and two functions in Arka, by Arka's
+    rules, in the Arka thread. The board's "Company" marks and the sync row are left out until then.
+474. **The emulator cannot picture Home with visits** (its build has Arka's address and nobody logged in: the login
+    screen). The finger flow `build6175` draws it against the fake Arka; the pictures of it are from this session.
+

@@ -7,6 +7,9 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 
 ## The redesign: built in one run on his word of 23 Dec, 03:25 ("build")
 
+**The run is complete: six builds, 6.17.0 to 6.17.5, builds 144 to 151 (145 and 149 each failed one check on the build machine and were not released).** What follows waits
+for his tests and his word.
+
 Six builds in order, each tested and released by itself (`decisions-3.md`, 23 Dec; `docs/build-notes.md`, section 9).
 No question is asked on the way: an open choice is taken from the papers and noted in `open-4.md`. The papers: the
 eighth (`docs/ui-redesign-proposal.md`, boards 1 to 8, agreed on 22 Dec, 23:39), the ninth
@@ -21,17 +24,32 @@ boards: the canvas "SuryaX UI redesign proposal" (https://claude.ai/artifact/URo
 | **6.17.2** | **Models 1**: trees with leaves (Normal and Sharp; the plain crown for Fast), palm, water heater, dish, AC guard, street light on a pole, the road with each side's kind kept in the plan, wall colour | **Built**, build 147 (`app-redesign.md`) |
 | **6.17.3** | **Training**: nine sample plans in three levels, each opening with its brief and two exercises; six guides; in place of How to use, Sample designs, Worked examples and Sample site. The old examples stay as the plans of the checks. No Practice mode | **Built**, build 148 (`app-redesign.md`, `training-6.17.3.md`) |
 | **6.17.4** | **The larger 3D view and the measurement run**: the tray with a handle and two positions (lowered: one line of results in every tab, the view 639 px of 826); the number pad as high as the tray and the tabs, with the dimension drawn on the model; To measure with Start, each number with its place, Skip, Next, Done, a key 00 | **Built**, build 150 (149 was not released; `app-redesign.md`) |
-| 6.17.5 | **Home by today's visits** (next; `docs/build-notes.md`, 9.6): today's site visits from Arka first with Start plan, every plan with its status, Pending setup in App settings. Company settings from Arka are not built here: the Arka thread | |
+| **6.17.5** | **Home by today's visits**: today's site visits from Arka first, each with Start plan or Open plan; every plan with its status (Draft with its measurements pending, Ready, Shared); App settings with Pending setup first. Company settings from Arka are not built here: the Arka thread | **Built**, build 151 (`app-redesign.md`) |
 
 **Claude's picks where the papers asked him** (each an open point, his to change): the rule and its numbers (379, 401,
 402); the names Training, Sample plans, Guides, System size, Orientation, Parapet clearance (382, 387); Material
 Symbols Rounded (384); nine sample plans (388); no Practice yet (389); the leafy tree as Normal with the plain one for
 Fast (395); Models 1 before Training (400); the old examples kept as the plans of the checks (442); an exercise
 ticked when its screen was opened (445); a sample plan as a finished survey (446); what raises a lowered tray (453);
-the pad where it differs from board 6 (459, 460); Next keeps the number shown (461).
+the pad where it differs from board 6 (459, 460); Next keeps the number shown (461); what a site visit of today is
+and the three statuses (468, 470).
 
 **After the six**, on his word: 6.15.2 (the design link, after his Cloudflare setup and his yes to pull request 1),
 6.16.1 (the design PDF and the approval), Presentation, Models 2.
+
+## 6.17.5: his test (build 151)
+
+Home and the head of App settings. Nothing in a plan works differently.
+
+| Where | What to look for |
+|---|---|
+| Home, logged in to Arka | **Site visits today** first, with the day: each lead with a visit today and each technical survey asked of him for today, by time. **Whether these are the visits his team means** (open point 468): if a visit is planned in Arka in another way, it is not here. |
+| A visit, **Start plan** | The New plan form of that lead, filled from Arka: one tap from Home. |
+| A visit of a lead with a plan on the phone | **Open plan**, and the plan's status beside the lead. |
+| Home with the network off | The visits still stand, with "Offline. Site visits as of ...". |
+| The plans | A count at the head; each plan **Draft** with "9 pending", **Ready**, or **Shared** with the day. Share a design PDF of a plan with nothing pending: it turns Shared; change the plan: Ready again. |
+| App settings | **Pending setup** first: Column spacing (the supplier's values, not confirmed) and Design page address (not set). Column spacing has **Confirm ASK's values**: pressed, or a value changed, the row goes. |
+| Not there | Company settings from Arka, the same on every phone: the Arka thread (open point 473). |
 
 ## 6.17.4: his test (build 150)
 

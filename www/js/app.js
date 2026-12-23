@@ -125,6 +125,10 @@
     body.innerHTML = '';
     const note = RP.arka.homeNote();
     if (note) body.appendChild(note);
+    // 6.17.5 (the eighth paper, 5 E; board 7): today's site visits, from Arka, stand first
+    const vis = h('div', { class: 'hv', data: { home: 'visits' }, hidden: true });
+    body.appendChild(vis);
+    if (on) drawVisits(vis, list);
     if (!list.length) {
       body.appendChild(h('div', { class: 'empty' }, h('b', { text: 'No plans on this phone' }), on ? 'Select a lead, then build the plan at the site. Every plan is saved on this phone and synced to its lead in Arka automatically.' : 'Build a plan on site: the house, its surroundings and the panels. Plans are stored on this phone until shared.'));
       if (on) body.appendChild(h('div', { class: 'pad', style: { marginTop: '18px' } }, h('button', { class: 'bt tn bl', onclick: () => RP.arka.plansSheet() }, ic('clouddown', 20), 'Restore plans from Arka')));
@@ -135,16 +139,19 @@
     // plan, a lead with several as a group under its code; then the plans not linked to a lead
     const sizeOf = (r) => { const sm = r.summary || {}, kw = sm.kwp != null ? sm.kwp : sm.kw; return sm.panels ? sm.panels + ' panels, ' + R.kwText(kw) : null; };
     const day = (r) => new Date(r.updated).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-    // 6.15.1 (G8): the plan's state from its last save: Draft (numbers not measured) or Measured
-    const STATE = { draft: ['wait', 'Draft'], measured: ['mint', 'Measured'], approved: ['ok', 'Approved'], changed: ['late', 'Changed after approval'] };
-    const stateTag = (r) => { const s0 = r.summary && STATE[r.summary.state]; return s0 ? h('span', { class: 'tg ' + s0[0], data: { state: r.summary.state }, text: s0[1] }) : null; };
-    const row = (r, inGroup, k) => {
+    // 6.15.1 (G8): the plan's state from its last save. 6.17.5 (board 7): Draft with the measurements pending, Ready
+    // (measured, nothing pending), Shared (its design PDF went out as the plan stands), each with its day
+    const stateTag = (r) => { const s0 = planStatus(r); return s0 ? h('span', { class: 'tg ' + s0.cls, data: { state: r.summary.state, status: s0.key }, text: s0.text }) : null; };
+    const under = (r) => { const s0 = planStatus(r); return s0 && s0.sub ? s0.sub : day(r); };
+    const head = (text) => h('div', { class: 'lbl hv-h' }, h('span', { text }), h('span', { class: 'hv-d', data: { count: list.length }, text: list.length + ' on this phone' }));
+    // apart: a row under the head Plans not linked to a lead: the tag Not linked would say it a second time
+    const row = (r, inGroup, k, apart) => {
       const t = inGroup ? r.title || 'Plan ' + k : (r.customer || 'Unnamed') + (r.title ? ' · ' + r.title : '');
       const sub = (inGroup ? [sizeOf(r)] : [r.lead, r.address || r.city, sizeOf(r)]).filter(Boolean).join(' · ');
       return h('div', { class: 'c plan' + (inGroup ? ' in' : ''), data: { plan: r.id }, onclick: () => A.openPlan(r.id) },
         h('span', { class: 'th', html: icon('house', inGroup ? 18 : 22) }),
         h('div', { class: 'm' }, h('div', { class: 't', text: t }), h('div', { class: 's', text: sub || 'Not finished' })),
-        h('div', { class: 'r' }, h('span', { class: 'small', text: day(r) }), RP.arka.rowTag(r) || (r.verified ? h('span', { class: 'tg ok', text: 'Verified' }) : null), stateTag(r)),
+        h('div', { class: 'r' }, stateTag(r), h('span', { class: 'small', data: { under: 1 }, text: under(r) }), (apart && !r.lead ? null : RP.arka.rowTag(r)) || (r.verified ? h('span', { class: 'tg ok', text: 'Verified' }) : null)),
         h('button', { class: 'ib', 'aria-label': 'More', html: icon('more', 20), onclick: (e) => { e.stopPropagation(); planRowMenu(r); } }));
     };
     const groups = new Map(), loose = [];
@@ -155,11 +162,11 @@
       groups.get(key).push(r);
     }
     if (!groups.size) {
-      body.appendChild(h('div', { class: 'lbl', text: 'Plans on this phone' }));
+      body.appendChild(head('Plans'));
       body.appendChild(h('div', { class: 'g ii' }, loose.map((r) => row(r))));
       return;
     }
-    body.appendChild(h('div', { class: 'lbl', text: 'Plans by lead' }));
+    body.appendChild(head('Plans by lead'));
     const g = h('div', { class: 'g ii', data: { list: 'leads' } });
     for (const [key, rs] of groups) {
       if (rs.length === 1) { g.appendChild(row(rs[0])); continue; }
@@ -174,9 +181,56 @@
     body.appendChild(g);
     if (loose.length) {
       body.appendChild(h('div', { class: 'lbl', text: 'Plans not linked to a lead' }));
-      body.appendChild(h('div', { class: 'g ii', data: { list: 'loose' } }, loose.map((r) => row(r))));
+      body.appendChild(h('div', { class: 'g ii', data: { list: 'loose' } }, loose.map((r) => row(r, false, 0, true))));
     }
   };
+  /* 6.17.5: a plan's status on Home, from its last save: { key, cls, text, sub } or null (a plan saved before 6.15.1).
+     Draft while measurements are pending (with their count), also when a draft was shared; Ready when measured;
+     Shared when its design PDF went out as the plan stands, with that day. */
+  const dayOf = (t) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  function planStatus(r) {
+    const sm = r.summary || {};
+    if (sm.state === 'approved') return { key: 'approved', cls: 'ok', text: 'Approved' };
+    if (sm.state === 'changed') return { key: 'changed', cls: 'late', text: 'Changed after approval' };
+    if (sm.state === 'draft') return { key: 'draft', cls: 'wait', text: 'Draft', sub: sm.to_measure ? sm.to_measure + ' pending' : null };
+    if (sm.state === 'measured') return r.shared ? { key: 'shared', cls: 'ok', text: 'Shared', sub: dayOf(r.shared) } : { key: 'ready', cls: 'mint', text: 'Ready' };
+    return null;
+  }
+  A.planStatus = planStatus;
+  /* 6.17.5: Site visits today, first on Home. The list kept on the phone is shown at once; Arka's answer takes its
+     place when it comes. A row: the time, the name, the lead's code and place, and Start plan (no plan of this lead
+     on the phone: as New plan, Select lead, this lead) or Open plan (the newest plan of the lead, with its status).
+     No visit today: the group is not shown. Arka not reached and the list kept from an earlier day: said so. */
+  let visitSeq = 0, visitsGot = { at: 0, by: null, r: null };
+  async function drawVisits(el, plans) {
+    const my = ++visitSeq, X = RP.arka;
+    const stamp = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    // quiet: the list kept, drawn while Arka is being asked: it does not say Offline
+    const draw = (r, quiet) => {
+      if (my !== visitSeq || state.screen !== 'home' || !el.isConnected) return;
+      el.innerHTML = '';
+      el.hidden = !(r.list.length || (r.stale && !quiet));
+      if (el.hidden) return;
+      el.appendChild(h('div', { class: 'lbl hv-h' }, h('span', { text: 'Site visits today' }), h('span', { class: 'hv-d', text: new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) })));
+      if (r.list.length) el.appendChild(h('div', { class: 'g ii', data: { list: 'visits' } }, r.list.map((v) => {
+        const l = v.lead, mine = plans.filter((q) => q.leadId === l.id), newest = mine[0] || null, st = newest ? planStatus(newest) : null;
+        const tm = new Date(v.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }), m = /^(\d+[:.]\d+)\s*(.*)$/.exec(tm);
+        return h('div', { class: 'c hv-c', data: { visit: l.code || '' } },
+          h('div', { class: 'hv-t num' }, h('b', { text: m ? m[1] : tm }), h('small', { text: m ? m[2] : '' })),
+          h('div', { class: 'm' }, h('div', { class: 't', text: l.name || 'No name' }),
+            h('div', { class: 's', text: [l.code, l.area || l.address, v.survey ? 'Survey' : null, st ? st.text : null].filter(Boolean).join(' · ') })),
+          newest ? h('button', { class: 'hv-b open', data: { act: 'openplan' }, text: 'Open plan', onclick: () => A.openPlan(newest.id) })
+            : h('button', { class: 'hv-b', data: { act: 'startplan' }, text: 'Start plan', onclick: () => X.startFor(l) }));
+      })));
+      if (r.offline && r.at && !quiet) el.appendChild(h('p', { class: 'cap', data: { visits: r.stale ? 'stale' : 'kept' }, text: 'Offline. Site visits as of ' + stamp(r.at) + '.' }));
+    };
+    // Home is drawn again with every sync: Arka is asked for the visits once a minute at most
+    const me = X.me() && X.me().staff_id;
+    if (visitsGot.r && visitsGot.by === me && Date.now() - visitsGot.at < 60000 && navigator.onLine) return draw(visitsGot.r);
+    try { draw(await X.visitsToday(true), navigator.onLine); } catch (e) { /* nothing kept */ }
+    if (!navigator.onLine) return;
+    try { const r = await X.visitsToday(false); if (!r.offline) visitsGot = { at: Date.now(), by: me, r }; draw(r); } catch (e) { /* Arka did not answer: the kept list stays */ }
+  }
   function planRowMenu(r) {
     const on = RP.arka.on(), why = RP.arka.rowErr(r.id);
     pick({ title: r.customer || 'This plan', sub: why ? 'Sync failed: ' + why + '.' : null, options: [

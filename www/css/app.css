@@ -859,3 +859,20 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .dimv .wn text{font:700 12px/1 Inter,system-ui,sans-serif;fill:var(--tintd)}
 .dimt{position:absolute;transform:translate(-50%,-50%);z-index:4;pointer-events:none;background:var(--tint);color:#FFFFFF;border-radius:11px;padding:2px 9px;font-size:13px;line-height:18px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .dimt.bad{background:var(--late)}
+/* 6.17.5: Home (board 7): Site visits today, and the head of a group with a figure at its right */
+.lbl.hv-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.hv-h .hv-d{font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--ink2)}
+.hv-c{align-items:center;gap:12px;min-height:64px}
+.hv-t{width:50px;flex:none;text-align:center;line-height:1}
+.hv-t b{display:block;font-size:17px;line-height:21px;font-weight:700}
+.hv-t small{display:block;font-size:11.5px;line-height:14px;color:var(--ink2)}
+.hv-c .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hv-c .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hv-b{flex:none;height:36px;padding:0 14px;border-radius:999px;border:none;background:var(--tint);color:#FFFFFF;font-size:14px;font-weight:600;white-space:nowrap}
+.hv-b.open{background:var(--mint);color:var(--tintd)}
+.hv-b:active{opacity:.82}
+.hv .cap{margin-top:6px}
+/* App settings, Pending setup: what is not set yet, in the amber of a thing that needs a look */
+.hv-h .hv-d.att{color:var(--goldink);font-weight:600}
+.c .s.att{color:var(--goldink)}
+

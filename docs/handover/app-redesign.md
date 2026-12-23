@@ -298,3 +298,39 @@ the list:
 **Link parameters**: `tray=low` (the tray lowered), `sheet=run` (the measurement run started). Emulator screens 66 to
 68.
 
+### Home by today's visits (6.17.5)
+
+The eighth paper, section 5 E (board 7: its first two phones, and the group Pending setup of its third). The last
+build of the run.
+
+**Site visits today**, first on Home (`app.js`: `drawVisits`; `arka.js`: `K.visitsToday(cached)`, `K.startFor(l)`).
+The leads of the person whose visit is today (`visit_today` of `suryax_leads`) and the technical surveys asked of
+this person for today (`survey_at`), by time. The day stands at the head of the group.
+
+| | |
+|---|---|
+| A row | The time, the name, "AG1042 · Kamla Nagar" (a survey adds "· Survey"; a lead with a plan on the phone adds that plan's status) and one button. |
+| **Start plan** | No plan of this lead on the phone: the New plan form of that lead, filled from Arka, as New plan, Select lead and the lead did in two more taps. A lead with plans in Arka made on another phone offers them first, as before. |
+| **Open plan** | The newest plan of the lead on this phone. |
+| Without a network | The list of leads the app keeps (`arka.leads`, since 6.0) is shown at once, with "Offline. Site visits as of 23 Dec, 9:12 am." With a network the kept list shows while Arka is asked, then Arka's answer. Arka is asked once a minute at most (Home is drawn again with every sync). |
+| No visit today | The group is not shown. Without Arka's address in the build (a computer) it never is. |
+
+**Plans, each with its status** (`A.planStatus(r)`, from the plan's last save): **Draft** with "9 pending" (the count of
+To measure), **Ready** (measured whole, with its day), **Shared** (its design PDF went out as the plan stands, with
+that day); Approved and Changed after approval wait for 6.16.1. The head of the list carries the count ("Plans by lead
+· 4 on this phone"; "Plans" when no plan is on a lead). The grouping by lead of 6.11 is as it was; a row under
+"Plans not linked to a lead" no longer repeats the tag Not linked. On a narrow phone a visit's second line takes two
+lines, so that the button keeps its width.
+
+**The mark Shared** (`doc.js`, `sharePdf`): `plan.shared = { at, of }`, `of` being the plan's own stamp (`updated`) when
+the PDF went to the phone's share sheet. A row is Shared while `shared.of` is the plan's stamp: any change of the plan
+makes it Ready (or Draft) again. The mark is the phone's own: it is left out of what goes to Arka (`bodyOf`), so
+sharing makes no new version of the plan there.
+
+**App settings, Pending setup** (`share.js`: `H.pendingSetup()`), first on the sheet while something is not set, with
+the count ("2 items"); a row opens its page. **Column spacing**: "Supplier values in use. Company values not
+confirmed.", while the default structure type carries its supplier's values and nobody confirmed them; the Column
+spacing page has **Confirm ASK's values** then (`S.spacingOk`), and a changed value ends it as well. **Design page
+address**: "Not set. Required for the design link." Not built (open point 373, the Arka thread): the company's
+settings from Arka, the row "Company settings · Synced with Arka", the mark Company on a group.
+

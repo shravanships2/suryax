@@ -141,3 +141,20 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   (`letter-spacing` of 0.3 to 1.2 px on it in a scratch script): a text that only just fits here does not fit there.
   A check on a cut names the text and what was measured in its detail, so the build machine's log says which.
 
+## 6.17.5: Home by today's visits
+
+- **Home is drawn again with every sync** (`K.changed`): what it asks Arka for is asked once a minute at most and kept
+  in memory between (`visitsGot` in `app.js`), or every saved plan would cost a call.
+- **A list drawn from the phone's copy while the network is asked must not say Offline**: the kept list is drawn
+  quiet when the phone is online, and Arka's answer takes its place.
+- **A mark the phone keeps on a plan must stay out of what Arka gets** (`bodyOf` in `arka.js`), or it is a change of
+  the plan: a new version there with every share. The check counts the saves the fake Arka received.
+- **"Changed since" is told by the plan's own stamp, not by a clock**: `shared.of` is the plan's `updated` at the
+  share; a save does not touch `updated`, a change does, and Undo back to the shared state has the old stamp again.
+- **The head of a group on Home carries a count in a second span**: a check that reads a head reads its first span.
+- **The emulator's build opens on the login screen**: Home with visits is pictured by the finger flow on the fake
+  Arka (`FINGERS_SHOTS=<folder>`), not by the emulator.
+- **A check of an older flow that reads a whole list reads a new group with it**: App settings' groups were read in
+  two flows (`build6142`, `rest`); the second was found only by the whole suite. After a change to a screen, search
+  the checks for its selectors (`grep -n "sheet.in .lbl" test/ui/fingers.cjs`), then run the whole suite.
+

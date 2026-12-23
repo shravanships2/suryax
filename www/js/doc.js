@@ -1291,6 +1291,8 @@
     else RP.share.file(name, 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), words);
     // 6.3.2: a worked example or the sample site is not saved anywhere
     if (A.state.temp) return;
+    // 6.17.5: Home says Shared for a plan whose design PDF went out as the plan stands (of: the plan's own stamp then)
+    p.shared = { at: new Date().toISOString(), of: p.updated };
     // a copy in the SuryaX folder of the phone, which stays when the app is removed
     try { RP.backup.keepPdf(Object.assign({}, p, { summary: D.summary(p, A.state.res) }), bytes); } catch (e) { /* the share went */ }
     // 6.1: the shared PDF also goes to the plan's lead in Arka as a link (Google Drive, through Arka)

@@ -35,8 +35,9 @@ The workflow from site measurement to the design PDF.
 
 **New plan**
 
-1. **New plan**, **Select lead**: roof size inside the parapet, floors, house facing. **Start**.
-2. **Quick start**: parapet height, rooftop objects, the adjoining site of each wall, the system size. Every answer remains editable on its card.
+1. Home, **Site visits today**: **Start plan** on the visit. For any other lead: **New plan**, **Select lead**.
+2. Roof size inside the parapet, floors, house facing. **Start**.
+3. **Quick start**: parapet height, rooftop objects, the adjoining site of each wall, the system size. Every answer remains editable on its card.
 
 **Build**
 
@@ -52,8 +53,8 @@ The workflow from site measurement to the design PDF.
 
 **Share**
 
-1. **Pre-share check**: pending measurements, in survey order. A design with pending measurements is marked Draft.
-2. **Design PDF**, **Video**, **Message**, **Image**.
+1. **Pre-share check**: pending measurements, in survey order. **Start** opens each in turn. A design with pending measurements is marked Draft.
+2. **Design PDF**, **Video**, **Message**, **Image**. Home then lists the plan as **Shared**.
 
 ### Site measurement
 

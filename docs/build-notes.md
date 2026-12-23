@@ -265,37 +265,20 @@ builds after it:
 
 ### 9.6 6.17.5 Home by today's visits
 
-**Scope** (the eighth paper, `docs/ui-redesign-proposal.md`, section 5 E; board 7, its first two phones and the
-"Pending setup" group of its third; open point 373).
+**Built** (23 Dec; `docs/handover/app-redesign.md`, open points 468 to 474, `traps-2.md`). The run of six builds is
+complete. What was learnt, for whatever comes next:
 
-1. **Site visits today**, first on Home, from Arka: the leads whose site visit (`survey_at`, R95) is today, by time.
-   A row: the time, the name, the lead's code and its place, and one button: **Start plan** (no plan of this lead on
-   the phone: a new plan linked to the lead, as New plan, Select lead does today in two more taps) or **Open plan**
-   (the plan there is, with its status). The day stands at the head of the group. With no visit today the group is
-   not shown. The answer is kept on the phone and shown at once the next time (the app works with no network); an
-   answer older than today is not shown.
-2. **Plans**, every plan with its status: **Draft** (measurements pending, with their count), **Ready** (measured,
-   nothing pending) and **Shared** (its design PDF was shared), and the day. The count of plans at the head of the
-   group. The grouping by lead of 6.11 stays.
-3. **App settings, Pending setup**: what is not set yet stands first (Column spacing still on the supplier's numbers;
-   Design page address not set), each row opening its page. Shown only while something is pending.
-4. **Not built** (the Arka thread, open point 373): the company's settings from Arka, "Company settings · Synced with
-   Arka", the mark Company on a group, editing by the Owner only.
+- **What Arka already gives is used before Arka is changed**: the visits are the two marks `suryax_leads` has had since
+  R95 (`visit_today`, `survey_at`) and the list the app has kept since 6.0. No migration was needed.
+- **A status on Home is worked out from the plan's last save** (`summary.state`, `summary.to_measure`, `shared`):
+  Home never opens a plan to say what it is.
+- **A thing that is "not set" needs a way to say "it is set as it is"** (Confirm ASK's values), or it stays pending
+  for ever for a person who agrees with the default.
+- **The emulator cannot show what needs a login**: such a screen is pictured by its finger flow.
 
-**To read first**: `www/js/app.js` (`A.showHome`, `A.drawHome`, `planRowMenu`, the plan's `summary` on a save),
-`www/js/arka.js` (`K.leads`, `suryax_leads` and its `survey_at`, `pickLead`, `newFor`, `rowTag`, `homeNote`), the fake
-Arka of the finger tests (`fingers.cjs`, flow `arka`: keep it in step with the migration, `survey_at` is there since
-R95), `www/js/engine/report.js` (the plan's state: Draft, Measured, Approved), `www/js/share.js` (where a PDF is
-shared, to mark Shared), `www/js/kitui.js` or `structui.js` (App settings and its groups).
-
-**Tests**: a finger flow `build6175` on the fake Arka (two visits today, one with a plan and one without, one visit
-tomorrow that is not listed; Start plan opens a new plan linked to the lead; Open plan opens the plan; the list kept
-and shown with Arka not answering; the statuses with their counts; Pending setup with two rows, then none), the flow
-`arka` kept passing.
-
-**Done when**: Home looked at with visits and without, with and without Arka's address in the build; the words test
-and the finger suite pass; the emulator's pictures looked at (the emulator's build has Arka's address: its Home is
-the login screen, so the picture of Home with visits comes from the finger flow's page, not from the emulator).
+**After the run**, each on his word (`next.md`, `next-3.md`): 6.15.2 the design link (his Cloudflare setup, pull
+request 1); 6.16.1 the design PDF and the approval; company settings from Arka (the Arka thread); Presentation;
+Practice mode; Models 2; and whatever his tests of the six builds bring.
 
 ## 8. Later, and on hold
 

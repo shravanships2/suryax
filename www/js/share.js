@@ -211,9 +211,33 @@
       h('input', { class: 'inp', value: S.executive || '', placeholder: 'Name', oninput: (e) => { S.executive = e.target.value; A.saveSettings(); } }),
       h('p', { class: 'hint', text: 'Printed as Prepared by on the design PDF of new plans.' })));
   }
+  /* 6.17.5 (the eighth paper, 5 E; board 7): what is not set yet, first on App settings. Column spacing: the default
+     structure type still carries its supplier's values and nobody has confirmed them for the company. Design page
+     address: not set. [[part, line]] */
+  const spacingOfSupplier = () => {
+    const TY = RP.types, t = TY.defaultType(A.S), d = (TY.DEFAULTS || []).find((x) => x.id === t.id);
+    if (!d || d.frame.A !== t.frame.A) return false;
+    return TY.sortSets(t).every((k) => !d.sets[k] || JSON.stringify([d.sets[k].J, d.sets[k].purlin, d.sets[k].rear]) === JSON.stringify([t.sets[k].J, t.sets[k].purlin, t.sets[k].rear]));
+  };
+  H.pendingSetup = function () {
+    const S = A.S, out = [];
+    try { if (S.structure.kind === 'prefab' && !S.spacingOk && spacingOfSupplier()) out.push(['spacing', 'Supplier values in use. Company values not confirmed.']); } catch (e) { /* types not ready */ }
+    if (!S.designPage) out.push(['designpage', 'Not set. Required for the design link.']);
+    return out;
+  };
   H.settings = function (part) {
     if (typeof part === 'string' && part) return settingsPart(part);
     sheet({ title: 'App settings', sub: 'Applies to every plan on this phone. Customer details are in each plan, under Project details.', tall: true, content: () => [
+      (() => {
+        const pend = H.pendingSetup();
+        if (!pend.length) return null;
+        return [h('div', { class: 'lbl hv-h', data: { group: 'pending' } }, h('span', { text: 'Pending setup' }), h('span', { class: 'hv-d att', text: pend.length === 1 ? '1 item' : pend.length + ' items' })),
+          h('div', { class: 'g ii', data: { list: 'pending' } }, pend.map(([key, line]) => {
+            const part = PARTS.find((q) => q[0] === key), row = [].concat(...GROUPS.map((g) => g[1])).find((q) => q[0] === key);
+            return h('button', { class: 'c', data: { pending: key }, onclick: () => settingsPart(key) }, h('span', { class: 'it yl', html: icon(row[1], 18) }),
+              h('div', { class: 'm' }, h('div', { class: 't', text: part[1] }), h('div', { class: 's att', text: line })), h('span', { class: 'chv', html: icon('chev', 18) }));
+          }))];
+      })(),
       GROUPS.map(([name, rows]) => [h('div', { class: 'lbl', text: name }), h('div', { class: 'g ii' }, rows.map(([key, ico, col]) => {
         const part = PARTS.find((q) => q[0] === key);
         return h('button', { class: 'c', data: { part: key }, onclick: () => settingsPart(key) }, h('span', { class: 'it ' + col, html: icon(ico, 18) }),

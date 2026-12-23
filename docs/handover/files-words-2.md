@@ -124,3 +124,18 @@ height of the house", "From wall 3 to the mumty", "Length of AC 2", "Diameter of
 tree", "Direction of the tree". The pad of a height that stands alone is named the same way now ("Height of Neighbour
 2", not "Height of the neighbour 2").
 
+### 6.17.5 (Home by today's visits; the eighth paper, 5 E)
+
+| On the screen | Where | Not |
+|---|---|---|
+| **Site visits today** | Home, the first group, with the day at its right ("Wed, 23 Dec") | Today's leads, Your visits |
+| **Start plan**, **Open plan** | A visit's button | New plan, Continue, Resume |
+| "AG1050 · Sikandra · Survey" | A visit asked of this person as a survey | Survey lead |
+| "Offline. Site visits as of 23 Dec, 9:12 am." | Under the visits, with no network | No internet, Could not load |
+| **Plans by lead**, **Plans** with "4 on this phone" | The head of the plans | Plans on this phone (as a head) |
+| **Draft** "9 pending", **Ready**, **Shared** "21 Dec" | A plan's status on Home | Measured (6.15.1 to 6.17.4), Incomplete, Done, Sent |
+| **Pending setup** "2 items" | App settings, first group | To do, Setup incomplete |
+| "Supplier values in use. Company values not confirmed." | Pending setup, Column spacing | Default values, Please confirm |
+| "Not set. Required for the design link." | Pending setup, Design page address | Missing |
+| **Confirm ASK's values**, "Column spacing confirmed." | The Column spacing page | Accept, OK |
+

@@ -1551,7 +1551,7 @@ async function build611(T) {
     await RP.store.savePlan(mk('plan-611-c', null, ''));
   });
   await p.evaluate(() => RP.app.showHome()); await wait(900);
-  const home = await p.evaluate(() => ({ labels: [...document.querySelectorAll('#homeBody .lbl')].map((x) => x.textContent), head: (document.querySelector('#homeBody .c.leadh') || {}).innerText || '', ins: [...document.querySelectorAll('#homeBody .c.plan.in .t')].map((x) => x.textContent), loose: !!document.querySelector('#homeBody [data-list="loose"] [data-plan="plan-611-c"]') }));
+  const home = await p.evaluate(() => ({ labels: [...document.querySelectorAll('#homeBody .lbl')].map((x) => (x.querySelector('span') || x).textContent), head: (document.querySelector('#homeBody .c.leadh') || {}).innerText || '', ins: [...document.querySelectorAll('#homeBody .c.plan.in .t')].map((x) => x.textContent), loose: !!document.querySelector('#homeBody [data-list="loose"] [data-plan="plan-611-c"]') }));
   ok('Home: Plans by lead, the lead\'s two plans under its code, by name', home.labels.includes('Plans by lead') && /AG1611 · Ramesh Kumar/.test(home.head) && /2 plans/.test(home.head) && home.ins.join() === 'Option 1,Option 2', home);
   ok('Home: a plan without a lead under Plans not linked to a lead', home.labels.includes('Plans not linked to a lead') && home.loose, home);
 }
@@ -1704,7 +1704,8 @@ async function rest(T) {
   await p.locator('#homeMenu').click(); await wait(400);
   await p.locator('.sheet button', { hasText: 'App settings' }).click(); await wait(500);
   const parts = await p.locator('.sheet [data-part] .t').evaluateAll((l) => l.map((e) => e.textContent));
-  const groups = await p.locator('.sheet.in .lbl').evaluateAll((l) => l.map((e) => e.textContent));
+  // 6.17.5: Pending setup stands before the groups while something is not set (its own flow, build6175)
+  const groups = await p.locator('.sheet.in .lbl:not([data-group])').evaluateAll((l) => l.map((e) => e.textContent));
   // 6.13.0: ten parts in four groups, each saying what is set now
   // 6.14.2: five groups (the fifth paper's 3.9)
   ok('App settings open from Home, in five groups', groups.join() === 'Equipment,Defaults,Design rules,Documents,Device' && parts.join() === 'Structure types,Column spacing,Panel models,Inverters,Defaults for new plans,Clearances,Sun and generation,Electrical layout,Company,Design PDF and video,Design page address,Device', [groups, parts]);
@@ -2694,7 +2695,7 @@ async function build6142(T) {
   await back(); await p.evaluate(() => RP.app.select(null)); await wait(300);
   // App settings in five groups
   await p.evaluate(() => RP.share.settings()); await wait(700);
-  const groups = await p.evaluate(() => ({ g: [...document.querySelectorAll('.sheet.in .lbl')].map((x) => x.textContent), parts: [...document.querySelectorAll('.sheet.in [data-part] .t')].map((x) => x.textContent) }));
+  const groups = await p.evaluate(() => ({ g: [...document.querySelectorAll('.sheet.in .lbl:not([data-group])')].map((x) => x.textContent), parts: [...document.querySelectorAll('.sheet.in [data-part] .t')].map((x) => x.textContent) }));
   ok('App settings in five groups: What we fit, A new plan starts with, Design rules, Documents, This phone', groups.g.join() === 'Equipment,Defaults,Design rules,Documents,Device' && groups.parts.join() === 'Structure types,Column spacing,Panel models,Inverters,Defaults for new plans,Clearances,Sun and generation,Electrical layout,Company,Design PDF and video,Design page address,Device', groups);
   await p.locator('.sheet.in [data-part="defaults"]').click(); await wait(700);
   const defs = await p.evaluate(() => [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('[data-row]')].map((x) => x.dataset.row));
@@ -2945,7 +2946,9 @@ async function build6151(T) {
   // Home: the state of each plan
   await T.leave(); await wait(600);
   s = await p.evaluate(() => [...document.querySelectorAll('.c.plan')].map((r) => (r.querySelector('.t') || {}).textContent + '|' + ((r.querySelector('.tg[data-state]') || {}).dataset || {}).state));
-  ok('Home shows each plan as Draft, Measured, Approved or Changed', s.some((r) => /^Quick Test\|draft$/.test(r)), s);
+  ok('Home shows each plan with its status (Draft here)', s.some((r) => /^Quick Test\|draft$/.test(r)), s);
+  // 6.17.5: without Arka's address in the build there is no group of visits on Home
+  ok('without Arka, Home has no Site visits today', await p.evaluate(() => { const v = document.querySelector('#homeBody [data-home="visits"]'); return !!v && v.hidden; }));
   // App settings, Documents, Design page address
   await p.evaluate(() => RP.share.settings('designpage')); await wait(600);
   await p.locator('.sheet.in [data-field="designpage"]').fill('not a host'); await p.locator('.sheet.in [data-act="savepage"]').click(); await wait(300);
@@ -3952,12 +3955,142 @@ async function build6174(T) {
   await shut();
 }
 
+/* 6.17.5, Home by today's visits (the eighth paper, 5 E; board 7), on the fake Arka. Home lists today's site visits
+   first: a visit of a lead today and a technical survey asked of this person today, by time, each with Start plan
+   (no plan of the lead on the phone) or Open plan. Every plan carries its status: Draft with the measurements
+   pending, Ready, Shared. The list of visits is kept on the phone and shown without a network. App settings opens
+   with Pending setup while something is not set. */
+async function build6175(T) {
+  const { p, wait } = T;
+  const S = fakeArka();
+  // a survey asked for tomorrow: not a visit of today
+  const lead4 = { id: '0b8c6a52-4444-4c3e-9d1a-000000000004', code: 'AG1061', name: 'Anil Verma', phone: '9811199904', area: 'Shastripuram', address: 'Shastripuram, Agra', stage: 'visit', status: 'open' };
+  S.leads.push(Object.assign({}, lead4, { visit_today: null, survey_at: new Date(Date.now() + 26 * 3600 * 1000).toISOString() }));
+  S.facts[lead4.id] = Object.assign({}, lead4, { phones: ['9811199904'], floors: 2, works: true, requirement: null });
+  await p.addInitScript(() => { window.SURYAX_ARKA = { url: 'https://arka.test/', key: 'sb_publishable_test' }; });
+  await p.route('https://arka.test/**', (route) => arkaRoute(route, S));
+  const visits = () => p.evaluate(() => { const v = document.querySelector('#homeBody [data-home="visits"]'); if (!v || v.hidden) return null; return { head: [...v.querySelectorAll('.lbl span')].map((x) => x.textContent), rows: [...v.querySelectorAll('.hv-c')].map((r) => ({ code: r.dataset.visit, time: r.querySelector('.hv-t').innerText.replace(/\s+/g, ' ').trim(), name: r.querySelector('.t').textContent, sub: r.querySelector('.s').textContent, act: r.querySelector('.hv-b').textContent, how: r.querySelector('.hv-b').dataset.act })), cap: (v.querySelector('.cap') || {}).textContent || '', first: v === document.querySelector('#homeBody').firstElementChild || v.previousElementSibling === null || (v.previousElementSibling && v.previousElementSibling.classList.contains('nt')) }; });
+  const plansNow = () => p.evaluate(() => ({ heads: [...document.querySelectorAll('#homeBody > .lbl')].map((x) => (x.querySelector('span') ? [...x.querySelectorAll('span')].map((y) => y.textContent).join(' | ') : x.textContent)), rows: [...document.querySelectorAll('#homeBody .c.plan')].map((r) => ({ id: r.dataset.plan, t: r.querySelector('.t').textContent, s: r.querySelector('.s').textContent, status: (r.querySelector('.tg[data-status]') || { dataset: {} }).dataset.status || '', text: (r.querySelector('.tg[data-status]') || {}).textContent || '', under: (r.querySelector('[data-under]') || {}).textContent || '' })) }));
+  let s, a;
+  // FINGERS_SHOTS=<folder>: a picture of Home and of App settings at each stage (the emulator's build opens on the
+  // login screen, so Home with visits is looked at from here)
+  const snap = async (name) => { if (process.env.FINGERS_SHOTS) await p.screenshot({ path: path.join(process.env.FINGERS_SHOTS, 'home-' + name + '.png') }); };
+  await p.goto(BASE);
+  await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'login');
+  await wait(300);
+  await p.locator('#login input[type=tel]').fill('9811100001');
+  await p.locator('#login .lg-pw input').fill('arka123456');
+  await p.locator('#login [data-go=login]').click();
+  await p.waitForFunction(() => RP.app.state.screen === 'home', null, { timeout: 15000 });
+  await p.waitForFunction(() => { const v = document.querySelector('#homeBody [data-home="visits"]'); return v && !v.hidden && v.querySelectorAll('.hv-c').length > 0; }, null, { timeout: 15000 }).catch(() => null);
+  await wait(400);
+
+  // ---- Site visits today, first on Home
+  s = await visits();
+  const today = await p.evaluate(() => new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }));
+  ok('Home opens with Site visits today and the day, before the plans', s && s.head[0] === 'Site visits today' && s.head[1] === today && s.first, s);
+  ok('today\'s visit and the technical survey asked for today, by time; a survey of tomorrow is not listed', s && s.rows.length === 2 && s.rows[0].code === 'AG1042' && /^11[:.]30 am$/i.test(s.rows[0].time) && s.rows[0].name === 'Surya Prakash' && s.rows[0].sub === 'AG1042 · Kamla Nagar' && s.rows[1].code === 'AG1050' && /^2[:.]30 pm$/i.test(s.rows[1].time) && s.rows[1].sub === 'AG1050 · Sikandra · Survey', s && s.rows);
+  ok('a lead with no plan on the phone: Start plan; nothing said about being offline', s && s.rows.every((r) => r.act === 'Start plan' && r.how === 'startplan') && !s.cap, s && s.rows);
+  await snap('1-visits');
+  // Start plan: the New plan form of that lead, one tap from Home
+  await p.locator('#homeBody .hv-c[data-visit="AG1042"] .hv-b').click(); await wait(900);
+  a = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'); return sh ? { title: sh.querySelector('h2').textContent, sub: sh.querySelector('.sheet-head .small').textContent, name: sh.querySelector('input').value } : null; });
+  ok('Start plan opens New plan for that lead, filled from Arka', a && a.title === 'New plan' && /AG1042/.test(a.sub) && a.name === 'Surya Prakash', a);
+  await p.locator('.sheet.in .bt', { hasText: /^Start$/ }).click();
+  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy && RP.app.state.res.count > 0, null, { timeout: 30000 });
+  await p.waitForFunction(() => !RP.app.state.busy && !RP.app.state.shadeDue && RP.app.state.res.shade, null, { timeout: 60000 }); await wait(500);
+  const made = await p.evaluate(() => ({ id: RP.app.state.plan.id, lead: RP.app.state.plan.lead && RP.app.state.plan.lead.code, low: RP.app.trayLow() }));
+  ok('the plan is on the lead and opens with its tray raised', made.lead === 'AG1042' && made.low === false, made);
+  // Quick start may be over the plan: closed, then Home
+  await p.evaluate(() => { while (RP.ui.back()) { /* every sheet */ } }); await wait(300);
+  await p.evaluate(() => RP.app.save(true)); await wait(300);
+  await p.evaluate(() => RP.app.showHome());
+  await p.waitForFunction(() => RP.app.state.screen === 'home' && document.querySelectorAll('#homeBody .hv-c').length > 0, null, { timeout: 15000 }); await wait(700);
+  s = await visits();
+  ok('the visit of a lead with a plan on the phone: Open plan, and the plan\'s status', s && s.rows[0].act === 'Open plan' && s.rows[0].how === 'openplan' && s.rows[0].sub === 'AG1042 · Kamla Nagar · Draft' && s.rows[1].act === 'Start plan', s && s.rows);
+  a = await plansNow();
+  ok('the plans: a head with their count, each plan with its status; a Draft with its measurements pending', a.heads.join(';') === 'Plans by lead | 1 on this phone' && a.rows.length === 1 && a.rows[0].status === 'draft' && a.rows[0].text === 'Draft' && /^\d+ pending$/.test(a.rows[0].under), a);
+  await p.locator('#homeBody .hv-c[data-visit="AG1042"] .hv-b').click();
+  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 30000 }); await wait(600);
+  ok('Open plan opens that plan', (await p.evaluate(() => RP.app.state.plan.id)) === made.id);
+
+  // ---- Ready and Shared: plans as their last save left them
+  await p.evaluate(async (id) => {
+    const base = await RP.store.loadPlan(id), now = new Date().toISOString();
+    const mk = (pid, name, sum, shared) => Object.assign(JSON.parse(JSON.stringify(base)), { id: pid, lead: null, updated: now, summary: Object.assign({ kwp: 3.48, panels: 6 }, sum), shared: shared || undefined, site: Object.assign({}, base.site, { customer: name, title: '' }) });
+    await RP.store.savePlan(mk('p-ready', 'Anita Ready', { state: 'measured', to_measure: 0 }));
+    await RP.store.savePlan(mk('p-shared', 'Mohit Shared', { state: 'measured', to_measure: 0 }, { at: '2026-12-21T10:00:00.000Z', of: now }));
+    // shared, then changed: its stamp is no longer the one the PDF went out with
+    await RP.store.savePlan(mk('p-changed', 'Rita Changed', { state: 'measured', to_measure: 0 }, { at: '2026-12-21T10:00:00.000Z', of: '2026-12-20T08:00:00.000Z' }));
+  }, made.id);
+  await p.evaluate(() => RP.app.showHome());
+  await p.waitForFunction(() => RP.app.state.screen === 'home' && document.querySelectorAll('#homeBody .c.plan').length >= 4, null, { timeout: 15000 }); await wait(500);
+  a = await plansNow();
+  const by = (id) => a.rows.find((r) => r.id === id) || {};
+  ok('a plan measured whole is Ready, with its day', by('p-ready').status === 'ready' && by('p-ready').text === 'Ready' && /^\d+ \w+$/.test(by('p-ready').under), by('p-ready'));
+  ok('a plan whose design PDF went out as it stands is Shared, with the day it was shared', by('p-shared').status === 'shared' && by('p-shared').text === 'Shared' && by('p-shared').under === '21 Dec', by('p-shared'));
+  ok('changed since it was shared, it is Ready again', by('p-changed').status === 'ready', by('p-changed'));
+  ok('the count of the plans stands at the head', a.heads.some((x) => /^Plans by lead \| 4 on this phone$/.test(x)) && a.heads.includes('Plans not linked to a lead'), a.heads);
+  ok('under the head Plans not linked to a lead a row does not say Not linked again', await p.evaluate(() => { const g = document.querySelector('#homeBody [data-list="loose"]'); return !!g && g.querySelectorAll('.c.plan').length === 3 && !/Not linked/.test(g.innerText); }));
+  await snap('2-plans');
+  // the mark is set when the design PDF is shared, and is the phone's own: no new version for Arka
+  await p.evaluate(() => RP.arka.flush()); await wait(500);
+  const saves0 = S.saves.length;
+  await p.evaluate((id) => RP.app.openPlan(id), made.id);
+  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 30000 }); await wait(400);
+  s = await p.evaluate(async () => { const pl = RP.app.state.plan; pl.shared = { at: new Date().toISOString(), of: pl.updated }; await RP.app.save(true); await RP.arka.flush(); const r = (await RP.store.listPlans()).find((x) => x.id === pl.id); return { shared: !!r.shared }; });
+  await wait(600);
+  ok('the mark that a PDF was shared is kept on the phone and is no change of the plan for Arka', s.shared && S.saves.length === saves0, { s, saves: S.saves.length, saves0 });
+  await p.evaluate(() => RP.app.change((pl) => { pl.site.title = 'Option 2'; })); await wait(300);
+  await p.evaluate(() => RP.app.save(true)); await wait(300);
+  ok('a change of the plan after it: no longer shared', (await p.evaluate(async () => { const pl = RP.app.state.plan; return !!(await RP.store.listPlans()).find((x) => x.id === pl.id).shared; })) === false);
+
+  // ---- with no network: the visits kept on the phone, said to be so
+  await p.context().setOffline(true);
+  await p.evaluate(() => RP.app.showHome());
+  await p.waitForFunction(() => RP.app.state.screen === 'home' && document.querySelectorAll('#homeBody .hv-c').length > 0, null, { timeout: 15000 }).catch(() => null); await wait(600);
+  s = await visits();
+  ok('with no network Home still lists today\'s visits, from the list kept on the phone, and says as of when', s && s.rows.length === 2 && /^Offline\. Site visits as of \d+ \w+, \d+[:.]\d+ [ap]m\.$/i.test(s.cap), s);
+  await snap('3-offline');
+  await p.context().setOffline(false);
+
+  // ---- App settings: Pending setup first, while something is not set
+  await p.evaluate(() => RP.share.settings()); await wait(600);
+  const pend = () => p.evaluate(() => { const sh = document.querySelector('.sheet.in'), l = sh.querySelector('.lbl[data-group="pending"]'); return { first: !!l && sh.querySelector('.sheet-body').firstElementChild === l, head: l ? [...l.querySelectorAll('span')].map((x) => x.textContent) : [], rows: [...sh.querySelectorAll('[data-pending]')].map((r) => r.dataset.pending + ': ' + r.querySelector('.t').textContent + ' / ' + r.querySelector('.s').textContent), groups: [...sh.querySelectorAll('.lbl:not([data-group])')].map((x) => x.textContent) }; });
+  s = await pend();
+  await snap('4-pending');
+  ok('App settings opens with Pending setup: Column spacing on the supplier\'s values, Design page address not set', s.first && s.head.join('|') === 'Pending setup|2 items' && s.rows.join(';') === 'spacing: Column spacing / Supplier values in use. Company values not confirmed.;designpage: Design page address / Not set. Required for the design link.' && s.groups.join() === 'Equipment,Defaults,Design rules,Documents,Device', s);
+  await p.locator('.sheet.in [data-pending="spacing"]').click(); await wait(700);
+  a = await p.evaluate(() => { const b = document.querySelector('.sheet.in [data-act="confirm"]'); if (b) b.scrollIntoView({ block: 'center' }); return b ? b.textContent : ''; });
+  await wait(200); await snap('4b-confirm');
+  await p.locator('.sheet.in [data-act="confirm"]').click(); await wait(500);
+  ok('Column spacing: the supplier\'s values are confirmed for the company with one button, which then goes', /^Confirm .+'s values$/.test(a) && (await p.evaluate(() => !document.querySelector('.sheet.in [data-act="confirm"]') && RP.app.S.spacingOk === true)), a);
+  await p.evaluate(() => { RP.ui.back(); }); await wait(500);
+  await p.evaluate(() => { while (RP.ui.back()) { /* every sheet */ } }); await wait(300);
+  await p.evaluate(() => RP.share.settings()); await wait(600);
+  s = await pend();
+  ok('one item left', s.head.join('|') === 'Pending setup|1 item' && s.rows.length === 1 && /^designpage/.test(s.rows[0]), s);
+  await p.evaluate(() => { RP.app.S.designPage = 'design.example.in'; RP.app.saveSettings(); while (RP.ui.back()) { /* every sheet */ } }); await wait(300);
+  await p.evaluate(() => RP.share.settings()); await wait(600);
+  s = await pend();
+  ok('with everything set there is no Pending setup', !s.first && s.rows.length === 0 && s.groups.join() === 'Equipment,Defaults,Design rules,Documents,Device', s);
+  await p.evaluate(() => { while (RP.ui.back()) { /* every sheet */ } }); await wait(300);
+
+  // ---- a narrow phone: no name, place or button of a visit is cut off the screen
+  await p.setViewportSize({ width: 360, height: 740 }); await wait(300);
+  await p.evaluate(() => RP.app.showHome());
+  await p.waitForFunction(() => RP.app.state.screen === 'home' && document.querySelectorAll('#homeBody .hv-c').length > 0, null, { timeout: 15000 }).catch(() => null); await wait(600);
+  s = await p.evaluate(() => { const out = []; for (const x of document.querySelectorAll('#homeBody .hv-b, #homeBody .hv-t, #homeBody .tg, #homeBody [data-under], #homeBody .hv-d')) { const r = x.getBoundingClientRect(); if (r.right > innerWidth + 1 || r.left < -1 || r.width < 8) out.push(x.textContent.trim().slice(0, 30)); } return out; });
+  await snap('5-narrow');
+  ok('on a phone of 360 px the time, the button, the status and the count of each row are whole', s.length === 0, s);
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

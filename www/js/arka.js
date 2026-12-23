@@ -311,6 +311,21 @@
     return { list, offline: true, at: c.at };
   };
   K.refreshLeads = () => { if (K.on() && navigator.onLine) K.leads('').catch(() => {}); };
+  /* 6.17.5 (the eighth paper, 5 E; board 7): today's site visits of the person, for Home: a visit of the lead today,
+     or a technical survey asked of this person today, by time. cached: from the list kept on the phone, without
+     asking Arka (Home shows it at once, then Arka's answer). { list: [{ lead, at, survey }], at, offline, stale };
+     stale: the list kept is from an earlier day and Arka could not be asked, so a visit of today may be missing. */
+  K.visitsToday = async function (cached) {
+    const me = K.me();
+    if (!me) return { list: [] };
+    let r;
+    if (cached) { const c = await RP.store.get('arka.leads'); r = c && c.by === me.staff_id ? { list: c.list, at: c.at, offline: true } : { list: [], offline: true }; }
+    else r = await K.leads('');
+    const today = new Date().toDateString(), on = (t) => !!t && new Date(t).toDateString() === today;
+    const list = (r.list || []).map((l) => { const at = on(l.visit_today) ? l.visit_today : on(l.survey_at) ? l.survey_at : null; return at ? { lead: l, at, survey: !on(l.visit_today) } : null; })
+      .filter(Boolean).sort((a, b) => new Date(a.at) - new Date(b.at));
+    return { list, at: r.at || null, offline: !!r.offline, stale: !!(r.offline && r.at && new Date(r.at).toDateString() !== today) };
+  };
   /* one lead's facts: phones, address, floors, the newest requirement, its plans */
   K.lead = async function (id) {
     const key = 'arka.lead.' + id;
@@ -413,6 +428,8 @@
         .concat([{ label: 'Create new plan', icon: 'plus', value: '' }]),
       onPick: (v) => (v ? K.bring(v) : app().newPlanSheet({ lead })) });
   }
+  /* 6.17.5: Start plan on a visit of today (Home): as New plan, Select lead, this lead */
+  K.startFor = (l) => chosen(l);
   /* 6.11: a new plan for a lead whose plans are on Home ("New plan" on its group): New plan with its details filled in */
   K.newFor = async function (l) {
     let f = null;
@@ -461,7 +478,8 @@
     return t === undefined ? 'null' : t;
   }
   function hashText(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36) + '.' + s.length.toString(36); }
-  const bodyOf = (p) => { const b = Object.assign({}, p); delete b.summary; return b; };
+  // 6.17.5: the mark that the design PDF was shared (p.shared) is the phone's own: it is no change of the plan for Arka
+  const bodyOf = (p) => { const b = Object.assign({}, p); delete b.summary; delete b.shared; return b; };
   // What makes a new version in Arka: a change to the plan. Not the sun's hour on the screen, nor the
   // time of the save, nor the summary alone (it is worked out from the plan, and goes with it): only
   // opening a plan makes no new version.

@@ -3,10 +3,12 @@
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
-## The redesign: built in one run on his word of 23 Dec, 03:25 ("build")
+## The redesign: built in one run on his word of 23 Dec, 03:25 ("build"), and complete
 
-Six builds, 6.17.0 to 6.17.5. Where the run stands, Claude's picks and **his test of each build** are in `next-3.md`
-(started with 6.17.1: it is copied to the STG project after each build of the run, this file once at its end).
+Six builds, 6.17.0 to 6.17.5 (builds 144 to 151; 145 and 149 were not released). Claude's picks and **his test of each build**
+are in `next-3.md`. **Next is his test of the six builds**, and then, each on his word: 6.15.2 the design link (after
+his Cloudflare setup and his yes to pull request 1), 6.16.1 the design PDF and the approval, the company's settings
+from Arka (the Arka thread, open points 373 and 473), Presentation, Practice mode, Models 2.
 
 ## The tests of 6.16.0, 6.15.1 and 6.15.0
 
