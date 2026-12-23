@@ -103,3 +103,65 @@ green while on (the outline and filled pair of 6.17.1 is gone from the bar).
 `index.html?demo=1&sheet=train-a2&brief=0` opens a sample plan without its brief (`&view=top` after it: the Plan
 view). Emulator screens 69 and 70. Engine: `test/names180.test.js` (5 tests). Fingers: flow `build6180` (23 checks;
 `FINGERS_SHOTS` saves the existing panels in the Plan view and in 3D); the tab icons in `build6171`.
+
+## 6.18.1: Home and motion
+
+### Home (`www/js/home.js`, `RP.home`; the paper's section 3)
+
+`A.drawHome()` is `RP.home.draw()`. One screen, top to bottom:
+
+| Part | What | Code |
+|---|---|---|
+| Head | The logo (`#homeLogo`). With an Arka login: the sync state as one icon (`#homeSync`: Synced, Sync pending, Sync failed; a tap says it in a line) and the person's initials (`#homeMenu`, `.hm-me`), which open the menu. Without a login: the menu's three dots as before | `head()`, `RP.arka.homeSync()` |
+| The menu | Under the person's name: Plans in Arka, Import a plan file, Training, App settings, and **Log out** (it stays in App settings, Device, too) | `share.js`, `H.homeMenu` |
+| Greeting | "Good afternoon, Rajkumar" (morning to 12, afternoon to 5, then evening; the first name from Arka, else the name of App settings, else none) and under it the day and the count: "Wed, 23 Dec · 2 site visits today". By the phone's own clock, as today's visits are | `greeting()`, `HM.visits(n)` called from `drawVisits` |
+| **Sun today** | "Sun today · Agra" and "Altitude now 31°" (at night "Below the horizon"); the sun's path as an arc, sunrise and sunset at its ends, solar noon marked, the sun where it stands; "Sunrise 7:04 am · Solar noon 12:17 pm · Sunset 5:30 pm". The place is that of App settings, by its own clock | `HM.sunNow()`, `RP.sun.day(loc, y, m, d)` (new in the engine), `arcSvg`, `sunCard` |
+| Today | The site visits of 6.17.5, under the head "Today" with their count ("Site visits today" before) | `app.js`, `drawVisits` |
+| **Plans** | The head with "7 of 7" (shown of all); **Search plans** (`#homeSearch`: the customer, the plan's own name, the lead's code and name, the address, the phone; every word typed must be found); **filters with their counts**: All, Draft, Ready, Shared, and Not linked where the build has Arka's address; one list, the newest change first | `plans()`, `matcher`, `FILTERS` |
+| A plan's row | **The picture of its own 3D model**, the customer's name, "AG1042 · Kamla Nagar · 5.22 kWp" (a plan's own name first where it has one; the line takes a second line on a narrow phone), the status with its day or "5 pending", the sync tag where one is due, the menu | `row()`, `pic()` |
+| A lead with several plans | With All and no search: **one row** (the newest plan's picture, the lead's name, "AG1031 · Dayal Bagh · 2 plans") that opens to its plans, the first made first, and to "New plan for this lead". Under a filter or a search every plan is a row of its own | `.c.leadh`, `open` |
+| Foot | New plan, as before | |
+
+What the person set (the words searched, the filter, the leads opened) is kept while the app runs; Home is drawn
+again with every sync and the search field keeps its focus and its caret. A filter changes the list with a 150 ms
+fade. Nothing found: "No matching plans".
+
+**The pictures** are made one at a time while Home is shown and nothing else works (`picStep`): the plan is loaded,
+`R.evaluate`d and drawn by `RP.scene.thumbOf` as the cards of Training are (from the front left, 42° down, 132 px),
+and kept in `localStorage` (`suryax.home.pics`: `[updated, url]` a plan), so a plan that changed gets a new picture
+and a plan that is gone loses its own. **The 3D drawing is started on Home for the first picture**
+(`A.sceneStart()`, which a plan's opening calls too): before, it began with the first plan opened.
+
+### Motion (`www/js/motion.js`, `RP.motion`; the paper's section 8)
+
+One set of rules: 150 to 300 ms for a change on a screen, one easing (`M.EASE`), nothing loops unless work is
+running, a tap interrupts, and the phone's Reduce motion setting switches all of it off (`M.calm()`).
+
+- **The opening**, on a cold start only. `#splash` (in `index.html`) covers the app from the first paint.
+  `M.opening.start({ skip, logo })` is called in `boot` once the settings are read: the ST Green logo with its sun
+  and its two words each a shape (`RP.logo`, `www/js/logo.js`, made from `www/img/stg-logo.svg` by `tools/logo.mjs`):
+  the sun rises into its place while "ST" and "GREEN" come up (0.72 s); a company logo of its own comes up as one
+  picture. `M.opening.reveal()`, when the first screen stands and 0.9 s have passed: the logo moves to the logo in
+  the head of Home (or of the login) and the screen comes in under it (0.46 s); then the sun of Sun today moves from
+  sunrise to where it stands (`HM.arcPlay()`, 0.7 s). Another first screen (a plan left open): the cover fades. A tap
+  ends it at once; the cover takes no tap from the screen under it. Not played for `demo=1`, `opening=0`, or with
+  Reduce motion on.
+- **Work in progress**: `M.work({ size, stage, text, share })` gives `{ el, set(stage, text, share), done(text) }`.
+  The mark is the outline of what is being made: **roof** (the model, a layout), **sun** (shade), **page** (a
+  document), **film** (a video); each 72 points on rays from the middle, so one becomes the next point by point
+  (0.3 s). While work runs a short stroke runs round the outline; inside it the stage's detail; `done()` puts a tick
+  there. A bar under the words where the share done is known. `M.mark(stage, text)` is the small mark for a line.
+
+| Where | Stages and words |
+|---|---|
+| The design document's viewer (`.docv-work`; `D.build` tells its stage through `o.stage`) | sun "Calculating annual shade"; roof "Rendering the model"; page "Composing pages · 3 of 12" with the bar; "Design document ready" with the tick, then the line gives its place to the pages |
+| The video | roof beside "Rendering video" and its percent; film while "Adding music" or "Encoding video" |
+| The pill on the 3D view, Layout options, Training | The small mark with the words ("Calculating layout", "Calculating layout options", "Calculating alternatives") in place of the spinner |
+
+### For checks and pictures
+
+`index.html?opening=0`: no opening. Engine: `test/home181.test.js` (3: the sun's day over Agra, a polar place, the
+logo's parts against the logo file and the page's script order). Fingers: flow `build6181` (Home without Arka, the
+pictures, the mark, the viewer's stages, the opening and a tap, Reduce motion; `FINGERS_SHOTS` saves Home), and in
+`build6175` the head with the person, the greeting with the count, Today, the menu with Log out, Not linked as a
+filter.

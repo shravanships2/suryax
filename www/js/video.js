@@ -349,9 +349,12 @@
     const cv = document.createElement('canvas');
     cv.width = FW; cv.height = FH;
     const ctx = cv.getContext('2d'), bar = h('i'), pct = h('b', { text: '0%' }), what = h('span', { text: 'Rendering video' });
+    // 6.18.1: the mark of work in progress beside the words: the roof while the frames are drawn, the film while the
+    // video is put together
+    const wk = RP.motion.work({ size: 34, stage: 'roof' });
     const el = h('div', { class: 'vidv', data: { video: 'making' } },
       h('div', { class: 'vidv-pic' }, cv),
-      h('div', { class: 'vidv-tt' }, what, pct),
+      h('div', { class: 'vidv-tt' }, h('span', { class: 'vidv-w' }, wk.el, what), pct),
       h('div', { class: 'vidv-bar' }, bar),
       h('p', { text: 'Keep this screen open. About one minute.' }),
       h('button', { class: 'bt gy', text: 'Cancel', onclick: () => { job.stop = true; } }));
@@ -414,7 +417,9 @@
       // 6.4: the music, cut to the film: the song's beat stops as the last card comes in
       if (job.stop) throw new Error('stopped');
       const last = shots[shots.length - 1], card = last && last.card ? last.n : 0;
-      if (V.musicKey() !== 'none') what.textContent = 'Adding music';
+      wk.set('film');
+      what.textContent = V.musicKey() !== 'none' ? 'Adding music' : 'Encoding video';
+      await sleep(0);
       const music = await addMusic(N, total / FPS, (total - card) / FPS);
       if (job.stop) throw new Error('stopped');
       const made = N.videoEnd();

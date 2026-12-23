@@ -61,6 +61,19 @@
     return position(utcMs(year, month, day, hours, loc.tz == null ? 5.5 : loc.tz), loc.lat, loc.lon);
   }
 
+  /* 6.18.1 (Home, Sun today): a day at a place, in local clock hours: { rise, noon, set, up } (up: false in a polar
+     night, never at our latitudes). Sunrise and sunset are the upper edge of the sun on the horizon with the usual
+     refraction (the centre 0.833° below it). The declination and the equation of time are those of the local noon:
+     over a day they move by less than a minute of time. */
+  function day(loc, year, month, dd) {
+    const tz = loc.tz == null ? 5.5 : loc.tz, q = position(utcMs(year, month, dd, 12, tz), loc.lat, loc.lon);
+    const noon = 12 - (4 * loc.lon + q.eqTime) / 60 + tz;
+    const c = (Math.sin(rad(-0.833)) - Math.sin(rad(loc.lat)) * Math.sin(rad(q.decl))) / (Math.cos(rad(loc.lat)) * Math.cos(rad(q.decl)));
+    if (c >= 1) return { rise: noon, noon, set: noon, up: false };
+    const w = c <= -1 ? 12 : deg(Math.acos(c)) / 15;
+    return { rise: noon - w, noon, set: noon + w, up: true };
+  }
+
   /* Clear-sky direct normal irradiance (W/m2), Meinel model with Kasten-Young air mass. */
   function dni(el) {
     if (el <= 0) return 0;
@@ -72,6 +85,6 @@
   const POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
   const compass = (b) => POINTS[Math.round((((b % 360) + 360) % 360) / 22.5) % 16];
 
-  RP.sun = { position, utcMs, at, dni, compass, rad, deg };
+  RP.sun = { position, utcMs, at, day, dni, compass, rad, deg };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.sun;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

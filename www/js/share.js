@@ -565,6 +565,9 @@
           mrow('training', 'Training', 'Sample plans and guides', null, go(() => RP.trainui.open()))),
         h('div', { class: 'gap' }),
         h('div', { class: 'g ii' }, mrow('gear', 'App settings', 'Company, documents, equipment, device', null, go(() => H.settings()))),
+        // 6.18.1: Log out stands with the person (it is in App settings, Device, too)
+        me ? h('div', { class: 'gap' }) : null,
+        me ? h('div', { class: 'g ii' }, mrow('logout', 'Log out', 'Plans remain on this phone', null, async () => { if (await confirm({ title: 'Log out?', text: 'Plans remain on this phone. Unsynced changes sync at the next login.', yes: 'Log out' })) { api.close(); RP.arka.logout(); } }, { key: 'logout' })) : null,
         h('div', { class: 'gap' }),
       ];
     } });

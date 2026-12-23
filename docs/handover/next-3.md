@@ -7,7 +7,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 
 ## The eleventh paper: built in one run on his word of 23 Dec, 14:40
 
-**The run stands at 6.18.0, build 152.** Next: 6.18.1, then 6.18.2; 6.18.3 is not built in this thread.
+**The run stands at 6.18.1, build 153.** Next: 6.18.2; 6.18.3 is not built in this thread.
 
 Three builds in order, each tested and released by itself (`decisions-3.md`, 23 Dec, 14:40; `docs/build-notes.md`,
 section 10; `docs/home-structures-proposal.md`). No question is asked on the way: an open choice is taken from the
@@ -16,8 +16,8 @@ paper and noted in `open-4.md` (from 487). As built: `app-home.md`.
 | Build | What | State |
 |---|---|---|
 | **6.18.0** | **Structures by their height, existing panels, the tab icons**: "ASK 6 × 8 ft · HDG" and "· ZAM"; Elevated, Low, Site-cut; In stock, To order, Not offered; Solar, Structure as one row a product with its coatings; Column extension; existing panels on the customer's own house as panels, tagged in the Plan view; the icons of the five tabs two-tone | **Built**, build 152 (`app-home.md`) |
-| **6.18.1** | **Home and motion**: the greeting, Sun today, Today, Plans with a search and filters and a picture of each plan; the opening on a cold start; the mark of work in progress | Next |
-| **6.18.2** | **Objects and Mounting**: vent pipe or chimney, antenna mast, pipe run, rainwater outlet, column stub, overhead power line, desert cooler, walkway; Lift room and Masonry tank as presets; Mounting on the roof, on the parapet or on a wall face; five groups | After it |
+| **6.18.1** | **Home and motion**: the greeting, Sun today, Today, Plans with a search and filters and a picture of each plan; the opening on a cold start; the mark of work in progress | **Built**, build 153 (`app-home.md`) |
+| **6.18.2** | **Objects and Mounting**: vent pipe or chimney, antenna mast, pipe run, rainwater outlet, column stub, overhead power line, desert cooler, walkway; Lift room and Masonry tank as presets; Mounting on the roof, on the parapet or on a wall face; five groups | Next |
 | **6.18.3** | **Owner and Staff**, the company settings kept in Arka | Not in this thread: the Arka thread first (477) |
 
 ### His test of 6.18.0 (build 152)
@@ -33,6 +33,22 @@ paper and noted in `open-4.md` (from 487). As built: `app-home.md`.
 5. **Training, sample plan Extension of an existing plant** (Advanced): the six existing panels in blue, as panels;
    in Plan they carry "Existing · 6 panels". Is this the difference he meant (491)?
 6. **The design PDF** of any plan: the Structure line (492).
+
+### His test of 6.18.1 (build 153)
+
+1. **Open the app from closed**: the logo's sun rises, the logo moves into the head, Home comes in. Is it short
+   enough when the app is opened many times a day (498)? A tap ends it.
+2. **Home**: the greeting with his name and the day; Sun today (are sunrise and sunset right for Agra today?); Today
+   with the visits; Plans.
+3. **Plans**: type a name, a lead's code or a phone number in Search plans; tap Draft, Ready, Shared, Not linked.
+   A lead with two plans is one row: tap it. Are the filters the right ones, and is one list better than the two
+   groups it had (496)?
+4. **The pictures of the plans**: they come one by one after Home opens. How long do they take on his phone and on
+   the team's oldest, and does Home still move well meanwhile (497)?
+5. **The initials at the top right**: the menu, with Log out. The check beside them: Synced.
+6. **Share, Design PDF**: the mark while the pages are made (its shape changes with the stage). **Video**: the mark
+   beside Rendering video. Does it read as the app working, not as decoration (499)?
+7. **Phone settings, Remove animations on**: the app opens at once and nothing moves.
 
 ## The redesign: built in one run on his word of 23 Dec, 03:25 ("build")
 

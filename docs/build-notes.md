@@ -298,9 +298,48 @@ What was learnt:
 - **Not offered must never take a structure away from a plan that has it**: every list adds the plan's own.
 - **A tag of the 3D view** needs its own list of textures (`exRes`) and its own size under the plan's camera.
 
-### 10.2 6.18.1 Home and motion
+### 10.2 6.18.1 Home and motion (built, build 153)
+
+What was learnt:
+
+- **Home needs the 3D drawing for its pictures**, and that began with the first plan opened: `A.sceneStart()` starts
+  it for either. Pictures are made one at a time, only while Home is shown and nothing works.
+- **Home is drawn again with every sync**: whatever the person set there (the words searched, the filter, the leads
+  opened, the focus of the search field) is kept outside the drawing and put back.
+- **A cover over the app must take no tap** and must end at a tap: a check that taps right after the page loads, and
+  a person in a hurry, both reach what is under it.
+- **The stages of a long job must be the job's own**: the document draws its views page by page, so the count is of
+  pages; a stage with no count needs something that moves, or it looks stopped.
+- **The logo as shapes** is made from the logo's file by a tool, and a test fails when the file changes.
 
 ### 10.3 6.18.2 Objects and Mounting
+
+**Scope** (the paper's section 6). The kinds are `PL.KINDS` (`engine/plan.js`): `{ label, group, shape, sizes, item, own, wall, lift, icon }`,
+shapes prism, round, sheet, hole, zone, tree, tower. The Add sheet's groups are `GROUPS` in `build.js`; the models
+`blockGroup` in `scene.js`; the pictures `thumbs.js`.
+
+| New | Key | As | Engine |
+|---|---|---|---|
+| Vent pipe or chimney | `vent` | round, d 110, h 1,500; presets vent pipe 110, chimney 300 | An item: thin shade, blocks keep off it |
+| Antenna mast | `mast` | round, d 50, h 3,000; on the roof or on the mumty | An item: a thin shade line |
+| Pipe run | `pipe` | prism 3,000 x 150 x 150, turned and stretched; several for a bend | An item 150 high: no shade that counts, no civil block on it |
+| Rainwater outlet | `outlet` | a grate d 150 flush with the roof, a ring 300 round it | Civil blocks keep 300 clear (480) |
+| Column stub | `stub` | prism 300 x 300, h 900, its bars above | An item; a floor may come (the Scenario of 6.16.0) |
+| Overhead power line | `line` | Surroundings: a wire by its height and its distance, with its clearance zone | A table inside the zone is flagged; **the clearances only from the current CEA regulations (482)** |
+| Desert cooler | `cooler` | prism 900 x 900 x 1,000, a size preset | An item |
+| Walkway | `walk` | zone, a strip 600 wide | A keep-out area |
+| Lift room, Masonry tank | presets | a Room and an Other object with these names and usual sizes | No new model |
+
+**Mounting** on the card of an AC unit, a dish, a cooler, a mast: On the roof, On the parapet (on top of the nearest
+parapet), On a wall face (the wall, the height, inside or outside). **Orientation**: a tank lying; the water heater's
+tubes by a rotation. **Pots** renamed Planters. **Five groups** in the Add sheet: House; Rooftop structures (mumty,
+room, shed, duct, column stub); Rooftop services (tank, tank on a stand, water heater, AC, cooler, dish, vent pipe,
+antenna mast, pipe run, rainwater outlet); Use of the roof (keep-out area, walkway, planters, other object);
+Surroundings; Solar.
+
+**Tests**: an engine test of each new kind (its shade or none, the fit beside it, the outlet's 300, the line's zone);
+a finger flow `build6182` (each added from the Add sheet in its group, its card, Mounting's three states); the
+training data unchanged (`node tools/training.mjs check`).
 
 ### 10.4 6.18.3 Owner and Staff, the company settings kept in Arka
 

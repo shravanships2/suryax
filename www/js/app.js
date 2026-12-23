@@ -122,74 +122,10 @@
     // 6.2: the SuryaX folder of the phone is brought up to date; the first time, it is asked for
     RP.backup.home();
   };
-  /* the list of plans on this phone; with the Arka login, each with its lead and a tag when it is
-     not in Arka yet */
-  A.drawHome = async function () {
-    const list = await RP.store.listPlans();
-    if (state.screen !== 'home') return;
-    const body = $('homeBody'), on = RP.arka.on();
-    body.innerHTML = '';
-    const note = RP.arka.homeNote();
-    if (note) body.appendChild(note);
-    // 6.17.5 (the eighth paper, 5 E; board 7): today's site visits, from Arka, stand first
-    const vis = h('div', { class: 'hv', data: { home: 'visits' }, hidden: true });
-    body.appendChild(vis);
-    if (on) drawVisits(vis, list);
-    if (!list.length) {
-      body.appendChild(h('div', { class: 'empty' }, h('b', { text: 'No plans on this phone' }), on ? 'Select a lead, then build the plan at the site. Every plan is saved on this phone and synced to its lead in Arka automatically.' : 'Build a plan on site: the house, its surroundings and the panels. Plans are stored on this phone until shared.'));
-      if (on) body.appendChild(h('div', { class: 'pad', style: { marginTop: '18px' } }, h('button', { class: 'bt tn bl', onclick: () => RP.arka.plansSheet() }, ic('clouddown', 20), 'Restore plans from Arka')));
-      return;
-    }
-    // 6.11 (Bharat, 10 Dec: "for a lead we can have single plan that opens directly or we can make mulitple plans for a
-    // lead categorized properly and we can have plans of a non lead"): the plans by lead, a lead with one plan as that
-    // plan, a lead with several as a group under its code; then the plans not linked to a lead
-    const sizeOf = (r) => { const sm = r.summary || {}, kw = sm.kwp != null ? sm.kwp : sm.kw; return sm.panels ? sm.panels + ' panels, ' + R.kwText(kw) : null; };
-    const day = (r) => new Date(r.updated).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-    // 6.15.1 (G8): the plan's state from its last save. 6.17.5 (board 7): Draft with the measurements pending, Ready
-    // (measured, nothing pending), Shared (its design PDF went out as the plan stands), each with its day
-    const stateTag = (r) => { const s0 = planStatus(r); return s0 ? h('span', { class: 'tg ' + s0.cls, data: { state: r.summary.state, status: s0.key }, text: s0.text }) : null; };
-    const under = (r) => { const s0 = planStatus(r); return s0 && s0.sub ? s0.sub : day(r); };
-    const head = (text) => h('div', { class: 'lbl hv-h' }, h('span', { text }), h('span', { class: 'hv-d', data: { count: list.length }, text: list.length + ' on this phone' }));
-    // apart: a row under the head Plans not linked to a lead: the tag Not linked would say it a second time
-    const row = (r, inGroup, k, apart) => {
-      const t = inGroup ? r.title || 'Plan ' + k : (r.customer || 'Unnamed') + (r.title ? ' · ' + r.title : '');
-      const sub = (inGroup ? [sizeOf(r)] : [r.lead, r.address || r.city, sizeOf(r)]).filter(Boolean).join(' · ');
-      return h('div', { class: 'c plan' + (inGroup ? ' in' : ''), data: { plan: r.id }, onclick: () => A.openPlan(r.id) },
-        h('span', { class: 'th', html: icon('house', inGroup ? 18 : 22) }),
-        h('div', { class: 'm' }, h('div', { class: 't', text: t }), h('div', { class: 's', text: sub || 'Not finished' })),
-        h('div', { class: 'r' }, stateTag(r), h('span', { class: 'small', data: { under: 1 }, text: under(r) }), (apart && !r.lead ? null : RP.arka.rowTag(r)) || (r.verified ? h('span', { class: 'tg ok', text: 'Verified' }) : null)),
-        h('button', { class: 'ib', 'aria-label': 'More', html: icon('more', 20), onclick: (e) => { e.stopPropagation(); planRowMenu(r); } }));
-    };
-    const groups = new Map(), loose = [];
-    for (const r of list) {
-      const key = r.leadId || r.lead;
-      if (!key) { loose.push(r); continue; }
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(r);
-    }
-    if (!groups.size) {
-      body.appendChild(head('Plans'));
-      body.appendChild(h('div', { class: 'g ii' }, loose.map((r) => row(r))));
-      return;
-    }
-    body.appendChild(head('Plans by lead'));
-    const g = h('div', { class: 'g ii', data: { list: 'leads' } });
-    for (const [key, rs] of groups) {
-      if (rs.length === 1) { g.appendChild(row(rs[0])); continue; }
-      const r0 = rs[0], name = r0.leadName || r0.customer || '';
-      g.appendChild(h('div', { class: 'c leadh', data: { lead: key } },
-        h('span', { class: 'it soft', html: icon('user', 18) }),
-        h('div', { class: 'm' }, h('div', { class: 't', text: [r0.lead, name].filter(Boolean).join(' · ') || 'Lead' }), h('div', { class: 's', text: rs.length + ' plans' })),
-        on && r0.leadId ? h('button', { class: 'nb', data: { act: 'newfor' }, onclick: (e) => { e.stopPropagation(); RP.arka.newFor({ id: r0.leadId, code: r0.lead, name }); } }, ic('plus', 16), 'New plan') : null));
-      // oldest first, so Plan 1 is the first plan made for the lead
-      rs.slice().reverse().forEach((r, i) => g.appendChild(row(r, true, i + 1)));
-    }
-    body.appendChild(g);
-    if (loose.length) {
-      body.appendChild(h('div', { class: 'lbl', text: 'Plans not linked to a lead' }));
-      body.appendChild(h('div', { class: 'g ii', data: { list: 'loose' } }, loose.map((r) => row(r, false, 0, true))));
-    }
-  };
+  /* 6.18.1: Home is drawn by home.js (RP.home): the greeting, the sun today, today's site visits, the plans as one
+     list with a search and filters. To 6.17.5 this function drew the list: Site visits today, Plans by lead, Plans
+     not linked to a lead */
+  A.drawHome = function () { return RP.home.draw(); };
   /* 6.17.5: a plan's status on Home, from its last save: { key, cls, text, sub } or null (a plan saved before 6.15.1).
      Draft while measurements are pending (with their count), also when a draft was shared; Ready when measured;
      Shared when its design PDF went out as the plan stands, with that day. */
@@ -216,8 +152,10 @@
       if (my !== visitSeq || state.screen !== 'home' || !el.isConnected) return;
       el.innerHTML = '';
       el.hidden = !(r.list.length || (r.stale && !quiet));
+      // 6.18.1: the greeting says the day and the count; the group's head is Today, with the count
+      RP.home.visits(r.list.length);
       if (el.hidden) return;
-      el.appendChild(h('div', { class: 'lbl hv-h' }, h('span', { text: 'Site visits today' }), h('span', { class: 'hv-d', text: new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) })));
+      el.appendChild(h('div', { class: 'lbl hv-h' }, h('span', { text: 'Today' }), h('span', { class: 'hv-d', text: r.list.length + (r.list.length === 1 ? ' site visit' : ' site visits') })));
       if (r.list.length) el.appendChild(h('div', { class: 'g ii', data: { list: 'visits' } }, r.list.map((v) => {
         const l = v.lead, mine = plans.filter((q) => q.leadId === l.id), newest = mine[0] || null, st = newest ? planStatus(newest) : null;
         const tm = new Date(v.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }), m = /^(\d+[:.]\d+)\s*(.*)$/.exec(tm);
@@ -237,6 +175,8 @@
     if (!navigator.onLine) return;
     try { const r = await X.visitsToday(false); if (!r.offline) visitsGot = { at: Date.now(), by: me, r }; draw(r); } catch (e) { /* Arka did not answer: the kept list stays */ }
   }
+  A.drawVisits = (el, plans) => drawVisits(el, plans);
+  A.planRowMenu = (r) => planRowMenu(r);
   function planRowMenu(r) {
     const on = RP.arka.on(), why = RP.arka.rowErr(r.id);
     pick({ title: r.customer || 'This plan', sub: why ? 'Sync failed: ' + why + '.' : null, options: [
@@ -322,6 +262,16 @@
   };
 
   /* ---------- one plan ---------- */
+  /* the 3D drawing, started once: when the first plan opens, or (6.18.1) on Home when a plan's picture is to be made */
+  A.sceneStart = function () {
+    if (SC.ok) return true;
+    SC.init($('view'));
+    if (!SC.ok) return false;
+    SC.quality(A.S.quality);
+    CAM.init();
+    RP.edit.init($('view'));
+    return true;
+  };
   A.openPlan = async function (id, o) {
     let p = await RP.store.loadPlan(id);
     if (!p) { toast('Plan not found on this phone.'); return A.showHome(); }
@@ -398,12 +348,7 @@
     // 6.3: the plan open now, so that it opens again if the phone closes the app while it is behind another
     if (!state.temp) RP.store.set('open.plan', p.id);
     $('home').hidden = true; $('edit').hidden = false; $('login').hidden = true;
-    if (!SC.ok) {
-      SC.init($('view'));
-      SC.quality(A.S.quality);
-      CAM.init();
-      RP.edit.init($('view'));
-    }
+    A.sceneStart();
     A.evaluate({ fit: true });
     // a phone that is slow to lay out the screen the first time: draw again once it has
     setTimeout(() => { if (state.screen === 'edit') { SC.resize(); SC.request(); A.edges(); } }, 400);
@@ -813,7 +758,8 @@
     const pill = $('statePill');
     pill.innerHTML = '';
     pill.className = 'pill';
-    if (state.busy) { pill.className = 'pill sum'; pill.append(h('span', { class: 'spin' }), h('span', { text: typeof state.busy === 'string' ? state.busy : 'Calculating layout' })); }
+    // 6.18.1: work in progress is one mark, the outline of what is being made (the roof: a layout), with its words
+    if (state.busy) { pill.className = 'pill sum'; pill.dataset.busy = '1'; pill.append(RP.motion.mark('roof', typeof state.busy === 'string' ? state.busy : 'Calculating layout')); }
     else if (res) {
       const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table);
       if (stop) { pill.className = 'pill warn'; pill.append(ic('alert', 17, null, true), h('span', { text: stop.text })); pill.onclick = () => A.select({ kind: 'table', id: stop.ref.table }); }

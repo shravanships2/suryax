@@ -162,6 +162,10 @@
     await RP.store.ready();
     await A.loadSettings();
     A.init();
+    // 6.18.1: the opening, on a cold start: not for a page opened for a check (demo=1, opening=0), not with Reduce
+    // motion on. The company's own logo, when App settings have one, comes up in place of the ST Green logo
+    const q0 = new URLSearchParams(location.search);
+    RP.motion.opening.start({ skip: !!q0.get('demo') || q0.get('opening') === '0', logo: (A.S.company && A.S.company.logo) || null });
     try { A.state.version = await (await fetch('version.json')).json(); } catch (e) { /* opened as a plain file */ }
     // 6.0: the Arka login kept on this phone, if any (Home shows the login screen without one)
     await RP.arka.init();
@@ -177,6 +181,7 @@
       if (last && (await RP.store.loadPlan(last))) await A.openPlan(last);
       else { await A.showHome(); if (q.get('newplan') && A.state.screen === 'home') A.newPlanSheet(); }
     }
+    RP.motion.opening.reveal();
     RP.arka.start();
     takeLink();
     takeShared();

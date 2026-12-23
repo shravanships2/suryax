@@ -156,3 +156,22 @@ tree", "Direction of the tree". The pad of a height that stands alone is named t
 | Columns 1,800 / 2,400 mm | 1,800 front, 2,400 rear (on a structure's row) | The two column lengths of a structure |
 | Existing · 6 panels | Existing panels (as a tag) | The tag of an existing table in the Plan view and its row on the PDF's roof page. "Existing panels" stays the name of the object |
 | ASK prefabricated kit, elevated, 6 × 8 ft, hot-dip galvanised | Prefab kit, ASK 150 Hot dip | The structure in a document |
+
+## 6.18.1: Home and motion
+
+| Use | Not | Where |
+|---|---|---|
+| Good morning, Good afternoon, Good evening, with the first name | Welcome, Welcome back, Hello | The greeting |
+| Today | Site visits today (as a head) | The head of today's visits; the count beside it: "2 site visits" |
+| Plans | Plans by lead, Plans not linked to a lead, My plans, Your plans | The one list |
+| All, Draft, Ready, Shared, Not linked | Pending, Done, Unlinked | The filters, each with its count |
+| Search plans | Search, Find a plan | The search field |
+| No matching plans | Nothing here, No results | The search or the filter finds none |
+| 2 plans | 2 designs | A lead's row |
+| New plan for this lead | Add plan | Under a lead's plans |
+| Sun today · Agra; Altitude now 31°; Below the horizon | Sun position, Elevation | The sun's card |
+| Sunrise, Solar noon, Sunset | Dawn, Midday, Dusk | Its three times |
+| Synced, Sync pending, Sync failed | Saved to cloud, Uploading | The sync state in the head |
+| Log out | Sign out | The menu |
+| Rendering the model; Calculating annual shade; Composing pages · 3 of 12; Design document ready | Preparing, Loading, Please wait, Almost there | The stages of the design document |
+| Rendering video; Adding music; Encoding video | Making your video | The stages of the video |

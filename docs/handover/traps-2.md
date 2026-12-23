@@ -175,3 +175,18 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   plan's camera its scale is in metres: `draw()` sets it from the height of the view (`flatV.half`).
 - **The finger suite prints nothing until it ends**, and a flow that opens App settings sheets from a plan needs
   `shut()` before the next sheet is opened from the tray.
+
+## 6.18.1
+
+- **The 3D drawing does not exist on Home until a plan has been opened**: `RP.scene.ok` is false and `thumbOf` gives
+  nothing. A picture wanted on Home starts it (`A.sceneStart()`).
+- **A plan opened and left is saved with the summary of that day**: a check that counts Draft and Ready on Home
+  after opening a plan made up for it finds other counts.
+- **A style read back is not the string that was set**: `width = '25.0%'` reads `25%`.
+- **The greeting's day goes by the phone's clock, Sun today by the place's**: a check run in another time zone
+  compares each with its own.
+- **The cover of the opening takes no tap** (`pointer-events: none`) and a tap anywhere ends the opening: a check
+  that taps right after the page loads still reaches its button.
+- **Work on the next version must not begin in the tree a release is made from.** 6.18.1 was begun while 6.18.0's
+  suite ran; the release was then made from the tested copy in a worktree of its own (`git worktree add --detach`,
+  the copy laid over it, the commit pushed as `HEAD:main`), and the working tree moved onto it with a mixed reset.

@@ -15,8 +15,12 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .home-foot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px calc(16px + var(--safe-b));background:linear-gradient(180deg,rgba(242,242,247,0) 0,var(--bg) 28%)}
 .empty{margin:28px 28px 0;text-align:center;color:var(--ink2);font-size:14px;line-height:20px}
 .empty b{display:block;color:var(--ink);font-size:17px;line-height:22px;margin-bottom:6px}
-.plan .th{width:46px;height:46px;border-radius:12px;background:var(--mint);color:var(--tintd);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.plan .t,.plan .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan .th,.leadh .th{width:52px;height:52px;border-radius:12px;background:var(--mint);color:var(--tintd);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.plan .t,.leadh .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 6.18.1: the line under a plan's name keeps all it says: on a narrow phone it takes a second line */
+.plan .s,.leadh .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c.plan,.c.leadh{gap:12px}
+.c.plan .ib{width:32px;margin-right:-8px;color:var(--ink3)}
 .plan .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
 
 /* ===== the editor ===== */
@@ -278,6 +282,8 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .docv-tt{min-width:0;flex:1}
 .docv-tt b{display:block;font-size:17px;line-height:21px}
 .docv-note{display:block;font-size:12.5px;line-height:16px;color:var(--ink2)}
+.docv-work{padding:12px 18px;background:var(--card);border-top:1px solid var(--sep);max-height:80px;overflow:hidden;transition:max-height .25s ease-out,padding .25s ease-out,opacity .2s}
+.docv-work.gone{max-height:0;padding-top:0;padding-bottom:0;opacity:0;border-top-color:transparent}
 .docv-pages{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 4px}
 .docv-page{margin:0 auto 14px;max-width:620px}
 .docv-page img{display:block;width:100%;background:#FFFFFF;box-shadow:0 2px 10px rgba(0,0,0,.35)}
@@ -294,6 +300,10 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .vidv-pic canvas{display:block;height:100%;max-height:56vh;width:auto;max-width:100%;border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.5);background:#1C2420}
 .vidv-tt{width:100%;max-width:340px;display:flex;justify-content:space-between;align-items:baseline;font-size:17px;line-height:22px;font-weight:600;margin-top:6px}
 .vidv-tt b{font-variant-numeric:tabular-nums;color:var(--gold,#F9B233)}
+.vidv-tt{align-items:center}
+.vidv-w{display:flex;align-items:center;gap:10px;min-width:0}
+.vidv .wk{color:#F9B233;gap:0}
+.vidv .wk .wk-m{display:none}
 .vidv-bar{width:100%;max-width:340px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
 .vidv-bar i{display:block;height:100%;width:0;background:#F9B233;border-radius:3px}
 .vidv p{margin:0;font-size:13px;line-height:18px;color:rgba(255,255,255,.72);text-align:center}
@@ -487,10 +497,9 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .cd.clr .cl.bad .clt b{color:var(--late)}
 .cd.clr .clt small{white-space:normal;font-size:12px;line-height:16px}
 /* 6.11: Home, the plans by lead */
-.g .c.leadh{min-height:48px;background:#F4F6F3}
-.g .c.leadh .t{font-size:14.5px;font-weight:600}
-.g .c.leadh .s{margin-top:0}
-.g .c.leadh .nb{height:32px;padding:0 12px;border-radius:999px;background:var(--mint);color:var(--tintd);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+/* 6.18.1: a lead with several plans is a row like a plan's, that opens; New plan for this lead stands under its plans */
+.g .c.leadh.open{background:#F7F9F6}
+.g .c.hm-new .nb{height:32px;padding:0 12px;border-radius:999px;background:var(--mint);color:var(--tintd);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .g .c.plan.in{padding-left:28px}
 .g .c.plan.in .th{width:36px;height:36px;border-radius:10px}
 /* 6.13.0: Structures, its forms and drawings */
@@ -886,3 +895,67 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .kv .vv.gy{color:var(--ink3)}
 .kv .k small[data-stock="order"]{color:var(--goldink);font-weight:600}
 .kv .k small[data-stock="stock"]{color:var(--ok);font-weight:600}
+/* 6.18.1: the opening. The cover is there from the first paint; motion.js puts the logo on it and takes it away */
+#splash{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:var(--bg);pointer-events:none}
+#splash .lg{display:block;width:200px;height:auto;max-height:140px;overflow:visible}
+#splash img.lg{object-fit:contain}
+#splash .lg-sun,#splash .lg-st,#splash .lg-green{transform-box:fill-box}
+/* 6.18.1: Home. The head: the sync state and the person */
+.home-top{align-items:center}
+.hm-sync{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--ok);background:transparent}
+.hm-sync.wait{color:var(--goldink)}.hm-sync.err{color:var(--late)}
+.hm-me{width:40px;height:40px;border-radius:20px;flex:none;background:var(--mint);color:var(--tintd);font-size:14.5px;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;justify-content:center}
+.hm-me:active{opacity:.8}
+/* the greeting */
+.hm-hi{padding:2px 20px 14px}
+.hm-hi h1{margin:0;font-size:24px;line-height:30px;font-weight:700;letter-spacing:-0.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-hi p{margin:3px 0 0;font-size:15px;line-height:20px;color:var(--ink2)}
+/* Sun today */
+.hm-sun{margin:0 16px;padding:13px 14px 12px;border-radius:var(--r);background:var(--card)}
+.hm-sun-h,.hm-sun-f{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;line-height:17px;color:var(--ink2)}
+.hm-sun b{color:var(--ink);font-weight:600}
+.hm-arc{margin:2px 0 4px}
+.hm-arc svg{display:block;width:100%;height:auto}
+.hm-sun-f span{white-space:nowrap}
+/* Plans: the search, the filters, the list */
+.hm-search{display:flex;align-items:center;gap:8px;height:44px;margin:0 16px;padding:0 6px 0 12px;border-radius:12px;background:#E4E4EA;color:var(--ink2)}
+.hm-search .i{display:flex;flex:none}
+.hm-search input{flex:1;min-width:0;height:100%;border:none;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
+.hm-search input::placeholder{color:var(--ink2)}
+.hm-search input::-webkit-search-cancel-button{display:none}
+.hm-x{width:32px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--ink2);background:transparent}
+.hm-x[hidden]{display:none}
+.chips.hm-f{padding-top:10px;padding-bottom:10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips.hm-f::-webkit-scrollbar{display:none}
+.hm-f .chip small{font-size:13px;font-weight:500;color:var(--ink3);margin-left:1px}
+.hm-f .chip.on small{color:rgba(255,255,255,.78)}
+.plan .th.pic,.leadh .th.pic{background:#E9ECEF;overflow:hidden}
+.plan .th img,.leadh .th img{display:block;width:100%;height:100%;object-fit:cover}
+.c.leadh{cursor:pointer}
+.hm-chev{display:flex;flex:none;color:var(--ink3);transition:transform .18s ease-out}
+.c.leadh.open .hm-chev{transform:rotate(90deg)}
+.c.hm-new{min-height:48px;padding-left:28px}
+.hm-list .empty{margin-top:18px}
+/* 6.18.1: the mark of work in progress: the outline of what is being made, a short stroke running round it while
+   work runs, the stage in words, a thin bar where the share done is known */
+.wk{display:flex;align-items:center;gap:12px;color:var(--tint)}
+.wk-i{display:flex;flex:none}
+.wk-s{display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.wk-o{stroke-width:2.2;stroke-opacity:.3;fill:currentColor;fill-opacity:.09}
+.wk-r{stroke-width:2.6;stroke-dasharray:22 78;animation:wk-run 1.5s linear infinite}
+.wk.done .wk-r{animation:none;stroke-dasharray:none}
+.wk-d{opacity:0;transition:opacity .2s;fill:none}
+.wk-d.on{opacity:1}
+.wk-m{flex:1;min-width:0}
+.wk-t{display:block;font-size:14.5px;line-height:19px;font-weight:600;color:var(--ink)}
+.wk-b{height:3px;border-radius:2px;background:var(--sep);margin-top:7px;overflow:hidden}
+.wk-b[hidden]{display:none}
+.wk-b i{display:block;height:100%;width:0;border-radius:2px;background:var(--tint);transition:width .2s linear}
+.wk.sm{gap:8px;color:inherit}
+.wk.sm .wk-i{color:var(--tint)}
+.pill.sum .wk.sm .wk-i{color:#FFFFFF}
+.wk.sm .wk-t{font:inherit;color:inherit}
+.wk.sm .wk-o{stroke-width:4;fill-opacity:.16}
+.wk.sm .wk-r{stroke-width:4.4}
+@keyframes wk-run{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion: reduce){.wk-r{animation:none;stroke-dasharray:none;stroke-opacity:.9}.hm-chev{transition:none}}

@@ -1145,6 +1145,10 @@
     const list = o.sheet ? PAGES.filter((q) => q[1] === notesPage) : pagesFor(), with3d = !o.sheet;
     if (with3d) { A.select(null); A.setMode(null); }
     if (with3d && !st.res.shade) { try { R.shadeOf(p, A.S, st.res); } catch (e) { /* the pages say "not counted" */ } }
+    // 6.18.1: o.stage(name, words, share) is told what is being made: the shade of the year (sun), the model for the
+    // pictures (roof), the pages (page)
+    const say = o.stage || (() => {});
+    if (with3d && yearOn() && !A.yearNow()) say('sun', 'Calculating annual shade');
     // 6.6: the annual shade analysis (page 1, the shade page, the analysis page)
     let year = with3d && yearOn() ? await A.year() : null;
     // while the panels are still being placed there is nothing to work out yet: wait for them (10 s at most)
@@ -1153,7 +1157,7 @@
     await loadArt();
     const cam = CAM.state(), x = { p, res: st.res, S: A.S, year, person: VW.personSpot(st.res) }, out = [];
     // the pictures show the site as built: no colours by sun, no see-through panels, no marks
-    if (with3d) { SC.shotMode(true); SC.build(st.res, p, { person: x.person }); }
+    if (with3d) { say('roof', 'Rendering the model'); await new Promise((ok) => setTimeout(ok, 0)); SC.shotMode(true); SC.build(st.res, p, { person: x.person }); }
     personAt = with3d ? x.person : null;
     const cv = document.createElement('canvas');
     cv.width = PW; cv.height = PH;
@@ -1161,6 +1165,7 @@
     try {
       for (let i = 0; i < list.length; i++) {
         const [title, draw] = list[i];
+        say('page', 'Composing pages · ' + (i + 1) + ' of ' + list.length, i / list.length);
         marks = { logo: false, credit: false };
         frame(ctx, title, p, i + 1, list.length, o.sheet);
         try { draw(ctx, x); } catch (e) { console.log('ROOFAPP error doc page ' + title + ' ' + (e && e.stack)); text(ctx, 'This page could not be drawn.', MX, TOP + 60, { c: C.red }); }
@@ -1238,8 +1243,13 @@
     const sep = approval() === 'separate';
     const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: yearOn() && !A.yearNow() ? 'Calculating shading for every day of the year…' : 'Preparing the pages…' });
     const send = h('button', { class: 'bt f', disabled: true, onclick: () => D.share() }, ic('file', 18), RP.video.can() ? 'Share' : 'Share PDF');
+    // 6.18.1: while the pages are made, the mark of work in progress: the outline of what is being made, its stage in
+    // words and the share done
+    const wk = RP.motion.work({ size: 40, stage: yearOn() && !A.yearNow() ? 'sun' : 'roof', text: yearOn() && !A.yearNow() ? 'Calculating annual shade' : 'Rendering the model' });
+    const work = h('div', { class: 'docv-work', data: { work: 'doc' } }, wk.el);
     const el = h('div', { class: 'docv' },
       h('div', { class: 'docv-bar' }, h('button', { class: 'ib', 'aria-label': 'Close the document', onclick: D.close }, ic('x', 22)), h('div', { class: 'docv-tt' }, h('b', { text: 'Design document' }), note)),
+      work,
       list,
       h('div', { class: 'docv-foot' }, h('button', { class: 'bt tn', onclick: () => D.details(() => D.open()) }, ic('pencil', 18), 'Project details'), send));
     document.body.appendChild(el);
@@ -1250,7 +1260,7 @@
       mine.pages.push(q);
       list.appendChild(h('div', { class: 'docv-page' }, h('img', { src: q.url, alt: q.title }), h('small', { text: q.n + '. ' + q.title })));
       note.textContent = 'Page ' + q.n + ' of ' + q.N;
-    }).then(async () => {
+    }, { stage: (k, words, share) => { if (view === mine) wk.set(k, words, share); } }).then(async () => {
       if (view !== mine) return;
       // App settings, Design PDF, Notes and approval page: Separate PDF. It comes after the pages, with its own button
       if (sep) {
@@ -1263,6 +1273,9 @@
       }
       mine.done = true; send.disabled = false;
       note.textContent = mine.pages.length + ' pages' + (sep ? ' and the approval sheet' : '') + '. Review, then share.';
+      // done: a tick in the outline, then the line gives its place to the pages
+      wk.set('page', null, 1).done('Design document ready');
+      setTimeout(() => { if (work.isConnected) work.classList.add('gone'); }, 1300);
     });
   };
   const safeName = (p, end) => ((p.site.customer || 'design').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design') + end;

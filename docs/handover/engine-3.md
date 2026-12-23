@@ -202,3 +202,12 @@ column's depth, the coating's short), `groupOf`, `stockOf`, `columnsText`, `site
 
 `test/names180.test.js` (5): the rule and its rounding; a copy made before and `sameKit`; the groups and a named
 type; the defaults of availability and `defaultType`; `docText`. **192 engine tests in all**, about 130 s.
+
+## 6.18.1: a day of the sun (`engine/sun.js`)
+
+`RP.sun.day(loc, year, month, day)` gives `{ rise, noon, set, up }` in the place's own clock hours (`loc.tz`, 5.5
+where none): solar noon from the longitude and the equation of time, sunrise and sunset where the sun's centre is
+0.833° under the horizon (its upper edge on it, with the usual refraction), the declination and the equation of
+time taken at the local noon. `up` is false where the sun does not rise that day; where it does not set, the day is
+24 hours. Agra: 23 December 7:04, 12:17 and 5:30 pm; 21 June 5:24 and 7:15 pm. Home's Sun today reads it.
+`test/home181.test.js` (3). **195 engine tests in all.**

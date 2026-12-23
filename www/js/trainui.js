@@ -358,7 +358,7 @@
     const fig = (i) => (figs[i] && figs[i].src ? h('img', { class: 'gd-fig', src: figs[i].src, alt: figs[i].alt, data: { fig: id + (i ? '-' + i : '') } }) : null);
     const api = sheet({ title: g.title, sub: g.about, tall: true, content: (api) => [
       fig(0),
-      g.work ? (chart ? h('div', { class: 'gd-chart', data: { fig: id } }, chart, h('p', { class: 'hint', text: g.cap })) : h('div', { class: 'nt', data: { working: 1 } }, h('span', { class: 'spin' }), h('span', { text: g.working }))) : null,
+      g.work ? (chart ? h('div', { class: 'gd-chart', data: { fig: id } }, chart, h('p', { class: 'hint', text: g.cap })) : h('div', { class: 'nt', data: { working: 1 } }, RP.motion.mark(/shad|sun/i.test(g.working || '') ? 'sun' : 'roof', g.working))) : null,
       // a part may carry a drawing of its own under its head (its third item: the number of the drawing)
       g.parts.map(([head, list, at], i) => [h('div', { class: 'lbl', data: { part: i }, text: head }), at ? fig(at) : null, h('ol', { class: 'gd-steps' }, list.map((x) => h('li', { html: bold(x) })))]),
       g.parts.some((q) => q[1].some((x) => /units a year\*/.test(x))) ? h('p', { class: 'hint', text: note() }) : null,
@@ -523,7 +523,7 @@
     const api = sheet({ title: titleOf(x), sub: 'Sample plan · ' + levelWord(x.level) + ' · ' + x.plot, onClose: () => clearTimeout(timer), content: (api) => {
       const p = A.state.plan, res = A.state.res;
       if (!p || !A.state.temp) return [];
-      if (!res || A.state.busy) { again(api, 300); return [h('div', { class: 'nt', data: { working: 1 } }, h('span', { class: 'spin' }), h('span', { text: 'Calculating layout…' }))]; }
+      if (!res || A.state.busy) { again(api, 300); return [h('div', { class: 'nt', data: { working: 1 } }, RP.motion.mark('roof', 'Calculating layout…'))]; }
       const W = res.W, H = W.house, sh = !A.state.shadeDue && res.shade ? res.shade : null;
       if (!sh) again(api, 400);
       const kv = (k, v, key) => h('div', { class: 'kv', data: key ? { row: key } : {} }, h('span', { class: 'k', text: k }), h('span', { class: 'vv dark num', text: v }));

@@ -432,3 +432,22 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
 493. **6.18.0, the groups on a phone with one product.** With his two types the lists show one group, Elevated, and
     one row: the grouping costs a heading and tells nothing yet. Kept, as the paper has it; it earns its place with
     a second height.
+494. **6.18.1, the greeting.** Morning to 12, afternoon to 5, then evening, by the phone's clock; the first name from
+    Arka; with no visit today only the day stands. No "Welcome", no "My plans".
+495. **6.18.1, Sun today.** The place of App settings (Agra), not where the phone is; the numbers as Home is drawn
+    (they do not tick). **The card does not say why it is there** (a shadow is measured best between 10 and 2; the
+    facing by the sun needs the sun 5 to 80° high): one line under it would, his to say.
+496. **6.18.1, the plans.** A lead's several plans are one row only under All with no search; a filter's count is
+    of all plans, not of the search; Not linked only where the build has Arka's address; Approved and Changed after
+    approval (not made yet) have no filter. **A row keeps its menu button** (the prototype's row had none): Link to
+    lead, Duplicate, Share the plan file and Delete need a way in.
+497. **6.18.1, the pictures of the plans.** Made on Home, one at a time, which starts the 3D drawing on Home; kept in
+    the phone's small store (about 4 KB a plan). How long a phone takes for twenty plans, and what the 3D drawing
+    started at the opening costs an old phone, is not measured.
+498. **6.18.1, the opening.** 0.9 s and 0.46 s; the company's own logo as one picture where App settings carry one;
+    on the login as on Home; a plan left open is shown by a fade. The sun of Sun today moves once, after it.
+499. **6.18.1, the mark of work in progress.** The paper's "Rendering views · 4 of 11" is not a stage of the app:
+    each page of the document draws its own views, so the count is of pages ("Composing pages · 3 of 12"). **A
+    stroke runs round the outline while work runs** (the paper: the mark "does not loop for show"): without it a
+    long stage with no count would look stopped. With Reduce motion on nothing runs.
+500. **6.18.1, the person in the head.** Initials and the menu; the role (Owner, Staff) stands there from 6.18.3.

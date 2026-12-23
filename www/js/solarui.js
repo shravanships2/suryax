@@ -506,7 +506,7 @@
         out.push(h('div', { class: 'lbl', text: 'Orientation' }));
         out.push(h('div', { class: 'sv-opts' }, row(f.res, lab(f.how), 'Azimuth ' + Math.round(f.res.r.ours[0] ? f.res.r.ours[0].facing : 180) + '° · ' + (f.res.count ? optionName(p, f.res.keys) : 'no table placed'), false, () => apply((x) => { x.solar.facing = f.how; delete x.solar.sets; }), 'facing')));
       }
-      if (M.list == null) out.push(h('div', { class: 'sv-wait', data: { wait: 1 } }, h('span', { class: 'spin' }), h('span', { text: 'Calculating alternatives' })));
+      if (M.list == null) out.push(h('div', { class: 'sv-wait', data: { wait: 1 } }, RP.motion.mark('roof', 'Calculating alternatives')));
       else {
         const alts = M.list.filter((x) => !(!manual && sameKeys(x.sizes, cur.keys)));
         if (alts.length) {

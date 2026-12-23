@@ -1552,8 +1552,11 @@ async function build611(T) {
   });
   await p.evaluate(() => RP.app.showHome()); await wait(900);
   const home = await p.evaluate(() => ({ labels: [...document.querySelectorAll('#homeBody .lbl')].map((x) => (x.querySelector('span') || x).textContent), head: (document.querySelector('#homeBody .c.leadh') || {}).innerText || '', ins: [...document.querySelectorAll('#homeBody .c.plan.in .t')].map((x) => x.textContent), loose: !!document.querySelector('#homeBody [data-list="loose"] [data-plan="plan-611-c"]') }));
-  ok('Home: Plans by lead, the lead\'s two plans under its code, by name', home.labels.includes('Plans by lead') && /AG1611 · Ramesh Kumar/.test(home.head) && /2 plans/.test(home.head) && home.ins.join() === 'Option 1,Option 2', home);
-  ok('Home: a plan without a lead under Plans not linked to a lead', home.labels.includes('Plans not linked to a lead') && home.loose, home);
+  // 6.18.1: one list. A lead with several plans is one row that opens to its plans, by name; a plan without a lead is a row of the same list
+  await p.locator('#homeBody .c.leadh').click(); await wait(400);
+  home.ins = await p.evaluate(() => [...document.querySelectorAll('#homeBody .c.plan.in .t')].map((x) => x.textContent));
+  ok('Home: one list, Plans; the lead\'s two plans are one row with its code, that opens to them by name', home.labels.join() === 'Plans' && /^Ramesh Kumar\nAG1611 · .*2 plans$/.test(home.head) && home.ins.join() === 'Option 1,Option 2', home);
+  ok('Home: a plan without a lead is a row of the same list', await p.evaluate(() => !!document.querySelector('#homeBody [data-list="plans"] [data-plan="plan-611-c"]')), home);
 }
 
 async function build69(T) {
@@ -2189,7 +2192,7 @@ async function arka(T) {
   ok('and the plans stay on the phone', off.plans === 3, off.plans);
   S.staff.s1.use = true;
   await login('9811100001', 'arka123456');
-  ok('logged in again, the plans are there', (await screen()) === 'home' && (await p.locator('#homeBody .plan').count()) === 3);
+  ok('logged in again, the plans are there (6.18.1: a lead\'s several plans under its one row)', (await screen()) === 'home' && (await p.evaluate(() => document.querySelectorAll('#homeBody .c.plan').length + [...document.querySelectorAll('#homeBody .c.leadh:not(.open)')].reduce((a, x) => a + Number(x.dataset.n), 0))) === 3);
   // Arka opens SuryaX on a lead (the technical survey, the lead page): its details are filled in
   await p.evaluate(() => RP.arka.open('suryax://lead/0b8c6a52-3333-4c3e-9d1a-000000000003')); await wait(1200);
   const viaArka = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'); return sh ? { title: sh.querySelector('h2').textContent, name: sh.querySelector('input').value, lead: (sh.querySelector('[data-lead]') || {}).textContent, floors: (sh.querySelector('.chip.on') || {}).textContent } : null; });
@@ -3972,7 +3975,7 @@ async function build6175(T) {
   S.facts[lead4.id] = Object.assign({}, lead4, { phones: ['9811199904'], floors: 2, works: true, requirement: null });
   await p.addInitScript(() => { window.SURYAX_ARKA = { url: 'https://arka.test/', key: 'sb_publishable_test' }; });
   await p.route('https://arka.test/**', (route) => arkaRoute(route, S));
-  const visits = () => p.evaluate(() => { const v = document.querySelector('#homeBody [data-home="visits"]'); if (!v || v.hidden) return null; return { head: [...v.querySelectorAll('.lbl span')].map((x) => x.textContent), rows: [...v.querySelectorAll('.hv-c')].map((r) => ({ code: r.dataset.visit, time: r.querySelector('.hv-t').innerText.replace(/\s+/g, ' ').trim(), name: r.querySelector('.t').textContent, sub: r.querySelector('.s').textContent, act: r.querySelector('.hv-b').textContent, how: r.querySelector('.hv-b').dataset.act })), cap: (v.querySelector('.cap') || {}).textContent || '', first: v === document.querySelector('#homeBody').firstElementChild || v.previousElementSibling === null || (v.previousElementSibling && v.previousElementSibling.classList.contains('nt')) }; });
+  const visits = () => p.evaluate(() => { const v = document.querySelector('#homeBody [data-home="visits"]'); if (!v || v.hidden) return null; return { head: [...v.querySelectorAll('.lbl span')].map((x) => x.textContent), rows: [...v.querySelectorAll('.hv-c')].map((r) => ({ code: r.dataset.visit, time: r.querySelector('.hv-t').innerText.replace(/\s+/g, ' ').trim(), name: r.querySelector('.t').textContent, sub: r.querySelector('.s').textContent, act: r.querySelector('.hv-b').textContent, how: r.querySelector('.hv-b').dataset.act })), cap: (v.querySelector('.cap') || {}).textContent || '', first: (() => { const pl = document.querySelector('#homeBody [data-home="plans"]'), su = document.querySelector('#homeBody [data-home="sun"]'); return (!pl || !!(v.compareDocumentPosition(pl) & 4)) && !!su && !!(su.compareDocumentPosition(v) & 4); })(), day: (document.getElementById('homeDay') || {}).textContent || '', hi: (document.querySelector('#homeBody .hm-hi h1') || {}).textContent || '', me: document.getElementById('homeMenu').textContent, sync: document.getElementById('homeSync').hidden ? '' : document.getElementById('homeSync').dataset.sync }; });
   const plansNow = () => p.evaluate(() => ({ heads: [...document.querySelectorAll('#homeBody > .lbl')].map((x) => (x.querySelector('span') ? [...x.querySelectorAll('span')].map((y) => y.textContent).join(' | ') : x.textContent)), rows: [...document.querySelectorAll('#homeBody .c.plan')].map((r) => ({ id: r.dataset.plan, t: r.querySelector('.t').textContent, s: r.querySelector('.s').textContent, status: (r.querySelector('.tg[data-status]') || { dataset: {} }).dataset.status || '', text: (r.querySelector('.tg[data-status]') || {}).textContent || '', under: (r.querySelector('[data-under]') || {}).textContent || '' })) }));
   let s, a;
   // FINGERS_SHOTS=<folder>: a picture of Home and of App settings at each stage (the emulator's build opens on the
@@ -3991,7 +3994,14 @@ async function build6175(T) {
   // ---- Site visits today, first on Home
   s = await visits();
   const today = await p.evaluate(() => new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }));
-  ok('Home opens with Site visits today and the day, before the plans', s && s.head[0] === 'Site visits today' && s.head[1] === today && s.first, s);
+  ok('Home: Today with the count of the site visits, after the sun and before the plans (6.18.1; to 6.17.5 the head was Site visits today)', s && s.head[0] === 'Today' && s.head[1] === '2 site visits' && s.first, s);
+  // 6.18.1: the greeting by the first name, the day and the count; the person's initials and the sync state in the head
+  ok('the greeting says the part of the day, the first name, the day and the count of today\'s site visits', s && /^Good (morning|afternoon|evening), [A-Z][a-z]+$/.test(s.hi) && s.day === today + ' · 2 site visits today', s && { hi: s.hi, day: s.day, today });
+  ok('the head carries the person\'s initials and the sync state, Synced', s && /^[A-Z]{1,2}$/.test(s.me) && s.sync === 'ok', s && { me: s.me, sync: s.sync });
+  await p.locator('#homeMenu').click(); await wait(600);
+  const menu = await p.evaluate(() => { const sh = [...document.querySelectorAll('.sheet.in')].pop(); return sh ? { title: sh.querySelector('.sheet-head h2').textContent, rows: [...sh.querySelectorAll('button.c .t')].map((x) => x.textContent) } : null; });
+  ok('a tap on the initials: the menu under the person\'s name, with Training, App settings and Log out', menu && /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(menu.title) && ['Plans in Arka', 'Training', 'App settings', 'Log out'].every((x) => menu.rows.includes(x)) && menu.rows[menu.rows.length - 1] === 'Log out', menu);
+  await p.evaluate(() => RP.ui.back()); await wait(400);
   ok('today\'s visit and the technical survey asked for today, by time; a survey of tomorrow is not listed', s && s.rows.length === 2 && s.rows[0].code === 'AG1042' && /^11[:.]30 am$/i.test(s.rows[0].time) && s.rows[0].name === 'Surya Prakash' && s.rows[0].sub === 'AG1042 · Kamla Nagar' && s.rows[1].code === 'AG1050' && /^2[:.]30 pm$/i.test(s.rows[1].time) && s.rows[1].sub === 'AG1050 · Sikandra · Survey', s && s.rows);
   ok('a lead with no plan on the phone: Start plan; nothing said about being offline', s && s.rows.every((r) => r.act === 'Start plan' && r.how === 'startplan') && !s.cap, s && s.rows);
   await snap('1-visits');
@@ -4012,7 +4022,7 @@ async function build6175(T) {
   s = await visits();
   ok('the visit of a lead with a plan on the phone: Open plan, and the plan\'s status', s && s.rows[0].act === 'Open plan' && s.rows[0].how === 'openplan' && s.rows[0].sub === 'AG1042 · Kamla Nagar · Draft' && s.rows[1].act === 'Start plan', s && s.rows);
   a = await plansNow();
-  ok('the plans: a head with their count, each plan with its status; a Draft with its measurements pending', a.heads.join(';') === 'Plans by lead | 1 on this phone' && a.rows.length === 1 && a.rows[0].status === 'draft' && a.rows[0].text === 'Draft' && /^\d+ pending$/.test(a.rows[0].under), a);
+  ok('the plans: a head with their count, each plan with its status; a Draft with its measurements pending', a.heads.join(';') === 'Plans | 1 of 1' && a.rows.length === 1 && a.rows[0].status === 'draft' && a.rows[0].text === 'Draft' && /^\d+ pending$/.test(a.rows[0].under), a);
   await p.locator('#homeBody .hv-c[data-visit="AG1042"] .hv-b').click();
   await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 30000 }); await wait(600);
   ok('Open plan opens that plan', (await p.evaluate(() => RP.app.state.plan.id)) === made.id);
@@ -4033,8 +4043,14 @@ async function build6175(T) {
   ok('a plan measured whole is Ready, with its day', by('p-ready').status === 'ready' && by('p-ready').text === 'Ready' && /^\d+ \w+$/.test(by('p-ready').under), by('p-ready'));
   ok('a plan whose design PDF went out as it stands is Shared, with the day it was shared', by('p-shared').status === 'shared' && by('p-shared').text === 'Shared' && by('p-shared').under === '21 Dec', by('p-shared'));
   ok('changed since it was shared, it is Ready again', by('p-changed').status === 'ready', by('p-changed'));
-  ok('the count of the plans stands at the head', a.heads.some((x) => /^Plans by lead \| 4 on this phone$/.test(x)) && a.heads.includes('Plans not linked to a lead'), a.heads);
-  ok('under the head Plans not linked to a lead a row does not say Not linked again', await p.evaluate(() => { const g = document.querySelector('#homeBody [data-list="loose"]'); return !!g && g.querySelectorAll('.c.plan').length === 3 && !/Not linked/.test(g.innerText); }));
+  ok('the count of the plans stands at the head, and each filter says its own', a.heads.join(';') === 'Plans | 4 of 4' && (await p.evaluate(() => [...document.querySelectorAll('#homeBody .hm-f .chip')].map((x) => x.dataset.filter + ':' + x.dataset.n).join())) === 'all:4,draft:' + a.rows.filter((r) => r.status === 'draft').length + ',ready:' + a.rows.filter((r) => r.status === 'ready').length + ',shared:' + a.rows.filter((r) => r.status === 'shared').length + ',loose:3', a.heads);
+  // 6.18.1: Not linked is a filter with its count (to 6.17.5 a group of its own under a head)
+  const tagsOf = () => p.evaluate(() => [...document.querySelectorAll('#homeBody .c.plan')].map((r) => [...r.querySelectorAll('.tg')].map((t) => t.textContent).join('+')));
+  const allTags = await tagsOf();
+  await p.locator('#homeBody .hm-f .chip[data-filter="loose"]').click(); await wait(400);
+  const looseTags = await tagsOf();
+  ok('in the list a plan without a lead says Not linked; under the filter Not linked the three rows do not say it again', allTags.filter((x) => /Not linked/.test(x)).length === 3 && looseTags.length === 3 && !looseTags.some((x) => /Not linked/.test(x)) && (await p.evaluate(() => document.querySelector('#homeBody [data-home="plans"] .hv-d').textContent)) === '3 of 4', { allTags, looseTags });
+  await p.locator('#homeBody .hm-f .chip[data-filter="all"]').click(); await wait(300);
   await snap('2-plans');
   // the mark is set when the design PDF is shared, and is the phone's own: no new version for Arka
   await p.evaluate(() => RP.arka.flush()); await wait(500);
@@ -4218,12 +4234,172 @@ async function build6180(T) {
   if (process.env.FINGERS_SHOTS) await p.screenshot({ path: path.join(process.env.FINGERS_SHOTS, '6180-existing-3d.png') });
 }
 
+/* 6.18.1 (the eleventh paper, sections 3 and 8): Home (the greeting, Sun today, the plans as one list with a search,
+   filters and a picture of each plan), the opening on a cold start, the mark of work in progress. Without Arka; the
+   head with the person and Today are in build6175, on the fake Arka */
+async function build6181(T) {
+  const { p, wait } = T;
+  await T.open('opening=0');
+  ok('opening=0: the app opens without the opening, the cover gone', await p.evaluate(() => !document.getElementById('splash') && !RP.motion.opening.running() && RP.app.state.screen === 'home'));
+  // seven plans: three leads (one with two plans), two plans without a lead
+  await p.evaluate(async () => {
+    const S = RP.app.S, now = Date.now(), iso = (hh) => new Date(now - hh * 3600e3).toISOString();
+    const mk = async (id, ex, cust, o) => { const pl = RP.examples.build(ex, S); pl.id = id; pl.site.customer = cust; pl.site.address = o.addr || ''; pl.site.mobile = o.mobile || ''; if (o.title) pl.site.title = o.title; if (o.lead) pl.lead = o.lead; pl.summary = o.summary; pl.updated = iso(o.h); if (o.shared) pl.shared = { at: iso(o.h), of: pl.updated }; await RP.store.savePlan(pl); };
+    const L = (code, name) => ({ id: 'lead-' + code, code, name });
+    await mk('p1', 'house', 'Surya Prakash', { addr: 'Kamla Nagar', lead: L('AG1042', 'Surya Prakash'), summary: { state: 'draft', to_measure: 5, panels: 9, kwp: 5.22 }, h: 1, mobile: '98111 00001' });
+    await mk('p2', 'tight', 'Ritu Agrawal', { addr: 'Sikandra', lead: L('AG1050', 'Ritu Agrawal'), summary: { state: 'measured', panels: 6, kwp: 3.48 }, h: 5 });
+    await mk('p3', 'house', 'Mahesh Gupta', { addr: 'Dayal Bagh', lead: L('AG1031', 'Mahesh Gupta'), summary: { state: 'draft', to_measure: 2, panels: 12, kwp: 6.96 }, h: 26, title: 'Option 2' });
+    await mk('p4', 'tight', 'Mahesh Gupta', { addr: 'Dayal Bagh', lead: L('AG1031', 'Mahesh Gupta'), summary: { state: 'measured', panels: 10, kwp: 5.8 }, h: 30, shared: true, title: 'Option 1' });
+    await mk('p5', 'tight', 'Anita Sharma', { addr: 'Shastripuram', summary: { state: 'measured', panels: 5, kwp: 2.9 }, h: 50 });
+    await mk('p6', 'house', 'Vikram Singh', { addr: 'Trans Yamuna', lead: L('AG1017', 'Vikram Singh'), summary: { state: 'measured', panels: 14, kwp: 8.12 }, h: 75, shared: true });
+    await mk('p7', 'tight', 'Deepak Jain', { addr: 'Belanganj', summary: { state: 'draft', to_measure: 11, panels: 8, kwp: 4.64 }, h: 100 });
+    RP.home.picsReset();
+    await RP.app.showHome();
+  });
+  await wait(500);
+  const home = () => p.evaluate(() => {
+    const b = document.getElementById('homeBody'), q = (s0) => b.querySelector(s0), t = (s0) => (q(s0) || {}).textContent || '';
+    return { order: [...b.children].map((x) => x.dataset.home || (x.classList.contains('lbl') ? 'lbl' : x.className.split(' ')[0])).join(), hi: t('.hm-hi h1'), day: t('#homeDay'),
+      sun: { head: t('.hm-sun-h span'), alt: t('[data-sun="alt"]'), rise: t('[data-sun="rise"]'), noon: t('[data-sun="noon"]'), set: t('[data-sun="set"]'), up: q('.hm-sun').dataset.up, dot: b.querySelectorAll('.hm-arc circle').length },
+      count: t('[data-home="plans"] .hv-d'), chips: [...b.querySelectorAll('.hm-f .chip')].map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')).join(),
+      rows: [...b.querySelectorAll('.hm-list .c')].map((r) => (r.classList.contains('leadh') ? 'L:' : r.classList.contains('in') ? '  ' : '') + (r.querySelector('.t') || r).textContent + ' | ' + ((r.querySelector('.s') || {}).textContent || '').replace(/\u00a0/g, ' ') + ' | ' + [...r.querySelectorAll('.tg, [data-under]')].map((x) => x.textContent).join(' ')),
+      none: t('[data-home="none"]'), q: document.getElementById('homeSearch').value, x: !document.querySelector('.hm-x').hidden, focus: document.activeElement && document.activeElement.id === 'homeSearch', old: (b.innerText.match(/Plans by lead|not linked to a lead|on this phone|Welcome|My plans|Your plans/) || [])[0] || '' };
+  });
+  let H = await home();
+  ok('Home, top to bottom: the greeting, Sun today, Plans with the search, the filters and the list', H.order === 'greeting,sun,visits,plans,search,filters,list' && !H.old, { order: H.order, old: H.old });
+  ok('the greeting: the part of the day by the phone\'s clock, and the day; no name and no count without Arka', /^Good (morning|afternoon|evening)$/.test(H.hi) && H.hi === (await p.evaluate(() => RP.home.partOfDay(new Date().getHours() + new Date().getMinutes() / 60))) && H.day === (await p.evaluate(() => new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }))), { hi: H.hi, day: H.day });
+  // Sun today: the numbers of the engine for the place of App settings, today
+  const sn = await p.evaluate(() => { const s0 = RP.home.sunNow(), loc = RP.app.S.location, d = new Date(Date.now() + 5.5 * 3600e3), D = RP.sun.day(loc, d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); return { s: s0, same: Math.abs(D.rise - s0.rise) < 1e-9 && Math.abs(D.set - s0.set) < 1e-9, rise: RP.home.clock(s0.rise), noon: RP.home.clock(s0.noon), set: RP.home.clock(s0.set), c: [RP.home.clock(7.07), RP.home.clock(12.283), RP.home.clock(17.5), RP.home.clock(0.5)] }; });
+  ok('Sun today: Agra; sunrise, solar noon and sunset from the sun engine, as clock times', H.sun.head === 'Sun today · Agra' && sn.same && H.sun.rise === sn.rise && H.sun.noon === sn.noon && H.sun.set === sn.set && sn.s.rise > 5 && sn.s.rise < 7.5 && sn.s.noon > 12 && sn.s.noon < 12.6 && sn.s.set > 17 && sn.s.set < 19.5 && sn.c.join() === '7:04 am,12:17 pm,5:30 pm,12:30 am', { sun: H.sun, sn });
+  ok('where the sun stands now: its altitude and its place on the path by day, Below the horizon by night', sn.s.up ? (H.sun.up === '1' && H.sun.alt === 'Altitude now ' + Math.round(sn.s.el) + '°' && H.sun.dot === 2 && sn.s.el > 0) : (H.sun.up === '0' && H.sun.alt === 'Below the horizon' && H.sun.dot === 0), { sun: H.sun, up: sn.s.up, el: sn.s.el });
+  ok('Plans: the count, the filters with their counts (no Not linked without Arka), All on', H.count === '7 of 7' && H.chips === 'All7*,Draft3,Ready2,Shared2', { count: H.count, chips: H.chips });
+  ok('one list, the newest change first; a lead with two plans is one row; each plan by its customer, its lead, its place and its size, with its status', H.rows.join(' / ') === 'Surya Prakash | AG1042 · Kamla Nagar · 5.22 kWp | Draft 5 pending / Ritu Agrawal | AG1050 · Sikandra · 3.48 kWp | Ready ' + (await p.evaluate(() => new Date(Date.now() - 5 * 3600e3).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))) + ' / L:Mahesh Gupta | AG1031 · Dayal Bagh · 2 plans |  / Anita Sharma | Shastripuram · 2.9 kWp | Ready ' + (await p.evaluate(() => new Date(Date.now() - 50 * 3600e3).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))) + ' / Vikram Singh | AG1017 · Trans Yamuna · 8.12 kWp | Shared ' + (await p.evaluate(() => new Date(Date.now() - 75 * 3600e3).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))) + ' / Deepak Jain | Belanganj · 4.64 kWp | Draft 11 pending', H.rows);
+  // a lead's row opens to its plans, the first made first, and closes again
+  await p.locator('#homeBody .c.leadh').click(); await wait(350);
+  H = await home();
+  ok('the lead\'s row opens: its plans by their own names, the first made first', H.rows.slice(2, 5).join(' / ') === 'L:Mahesh Gupta | AG1031 · Dayal Bagh · 2 plans |  /   Option 1 | 5.8 kWp | Shared ' + (await p.evaluate(() => new Date(Date.now() - 30 * 3600e3).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))) + ' /   Option 2 | 6.96 kWp | Draft 2 pending' && H.rows.length === 8, H.rows.slice(2, 5));
+  await p.locator('#homeBody .c.leadh').click(); await wait(350);
+  H = await home();
+  ok('and closes again', H.rows.length === 6, H.rows.length);
+  // a filter narrows the one list: every plan a row of its own
+  await p.locator('#homeBody .hm-f .chip[data-filter="draft"]').click(); await wait(400);
+  H = await home();
+  ok('Draft: the three drafts, each a row (a lead\'s plan by its own name first in its line), the count 3 of 7', H.count === '3 of 7' && H.chips === 'All7,Draft3*,Ready2,Shared2' && H.rows.map((r) => r.split(' | ').slice(0, 2).join(' | ')).join(' / ') === 'Surya Prakash | AG1042 · Kamla Nagar · 5.22 kWp / Mahesh Gupta | Option 2 · AG1031 · Dayal Bagh · 6.96 kWp / Deepak Jain | Belanganj · 4.64 kWp', H);
+  await p.locator('#homeBody .hm-f .chip[data-filter="shared"]').click(); await wait(400);
+  H = await home();
+  ok('Shared: the two whose design PDF went out', H.count === '2 of 7' && H.rows.map((r) => r.split(' | ')[0]).join() === 'Mahesh Gupta,Vikram Singh', H.rows);
+  // the search: the name, the lead's code, the place, the phone; with the filter
+  await p.locator('#homeSearch').fill('dayal'); await wait(300);
+  H = await home();
+  ok('a search in a filter: Dayal Bagh among the shared, one plan; the cross to clear stands in the field', H.count === '1 of 7' && H.rows.length === 1 && /^Mahesh Gupta \| Option 1 · AG1031/.test(H.rows[0]) && H.x && H.q === 'dayal', H);
+  await p.locator('#homeBody .hm-f .chip[data-filter="all"]').click(); await wait(400);
+  H = await home();
+  ok('All with the search: both plans of Dayal Bagh', H.count === '2 of 7' && H.rows.length === 2, H.rows);
+  // Home is drawn again with every sync: the words typed, the focus and the list stay
+  await p.locator('#homeSearch').focus(); await p.evaluate(() => RP.app.drawHome()); await wait(400);
+  H = await home();
+  ok('Home drawn again: the search keeps its words and its focus', H.q === 'dayal' && H.focus && H.count === '2 of 7', { q: H.q, focus: H.focus, count: H.count });
+  for (const [words, who] of [['98111', 'Surya Prakash'], ['ag1050', 'Ritu Agrawal'], ['vikram trans', 'Vikram Singh'], ['option 2', 'Mahesh Gupta']]) {
+    await p.locator('#homeSearch').fill(words); await wait(250);
+    H = await home();
+    ok('search "' + words + '": ' + who, H.rows.length === 1 && H.rows[0].startsWith(who + ' | '), H.rows);
+  }
+  await p.locator('#homeSearch').fill('zzz'); await wait(250);
+  H = await home();
+  ok('nothing found is said, with the words typed', H.count === '0 of 7' && H.rows.length === 0 && /^No matching plansNo plan matches "zzz"\.$/.test(H.none), H.none);
+  await p.locator('.hm-x').click(); await wait(300);
+  H = await home();
+  ok('the cross clears the search: the seven plans again', H.q === '' && !H.x && H.count === '7 of 7' && H.rows.length === 6, H);
+
+  // ---- the picture of each plan: its own 3D model, made one at a time and kept
+  await p.waitForFunction(() => RP.home.picsPending() === 0, null, { timeout: 90000 }).catch(() => null);
+  let pics = await p.evaluate(() => { let kept = {}; try { kept = JSON.parse(localStorage.getItem('suryax.home.pics') || '{}').pics || {}; } catch (e) { kept = {}; } return { pending: RP.home.picsPending(), shown: [...document.querySelectorAll('#homeBody .th.pic img')].filter((x) => /^data:image\/(webp|jpeg)/.test(x.src) && x.src.length > 800).length, ths: document.querySelectorAll('#homeBody .th').length, kept: Object.keys(kept).sort().join(), ok: RP.scene.ok }; });
+  ok('every row carries the picture of its plan (the 3D drawing started on Home for them)', pics.pending === 0 && pics.ok && pics.ths === 6 && pics.shown === 6, pics);
+  await wait(1800);
+  pics = await p.evaluate(() => { let kept = {}; try { kept = JSON.parse(localStorage.getItem('suryax.home.pics') || '{}').pics || {}; } catch (e) { kept = {}; } return Object.keys(kept).sort().join(); });
+  ok('the pictures are kept on the phone, by plan', /p1,p2,p3/.test(pics) && /p5,p6,p7/.test(pics), pics);
+  await p.evaluate(() => RP.app.drawHome()); await wait(300);
+  ok('drawn again, the pictures are there at once and none is made again', await p.evaluate(() => document.querySelectorAll('#homeBody .th.pic img').length === 6 && RP.home.picsPending() === 0));
+  if (process.env.FINGERS_SHOTS) await p.screenshot({ path: path.join(process.env.FINGERS_SHOTS, '6181-home.png') });
+  // a row's menu, and a row opens its plan; back on Home the list is as it was left
+  await p.locator('#homeBody .c.plan .ib').first().click(); await wait(500);
+  ok('a row\'s menu opens as before', (await p.evaluate(() => ([...document.querySelectorAll('.sheet.in .sheet-head h2')].pop() || {}).textContent)) === 'Surya Prakash');
+  await p.evaluate(() => RP.ui.back()); await wait(350);
+  await p.locator('#homeBody .hm-f .chip[data-filter="ready"]').click(); await wait(300);
+  await p.locator('#homeBody .c.plan').first().click();
+  await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 60000 }); await wait(500);
+  ok('a tap on a row opens its plan', (await p.evaluate(() => RP.app.state.plan.id)) === 'p2');
+  await p.evaluate(() => RP.app.showHome()); await wait(900);
+  H = await home();
+  // (the plan opened was saved with its own state of today: the counts may differ, the filter stays)
+  ok('back on Home the filter is as it was left', /^All7,Draft\d,Ready\d\*,Shared\d$/.test(H.chips) && / of 7$/.test(H.count), H.chips);
+
+  // ---- the mark of work in progress
+  const mk = await p.evaluate(async () => {
+    const M = RP.motion, w = M.work({ size: 44, stage: 'roof', text: 'Rendering the model' });
+    document.body.appendChild(w.el);
+    const d = () => w.el.querySelector('.wk-o').getAttribute('d'), on = () => [...w.el.querySelectorAll('.wk-d.on')].map((x) => x.dataset.s).join();
+    const out = { stages: M.STAGES.join(), pts: d().split('L').length, roof: d(), det0: on(), run: getComputedStyle(w.el.querySelector('.wk-r')).animationName, bar0: w.el.querySelector('.wk-b').hidden };
+    w.set('sun', 'Calculating annual shade');
+    await new Promise((r) => setTimeout(r, 150));
+    out.mid = d();
+    await new Promise((r) => setTimeout(r, 450));
+    out.sun = d(); out.det1 = on(); out.stage = w.stage(); out.text = w.el.querySelector('.wk-t').textContent;
+    w.set('page', 'Composing pages · 3 of 12', 0.25);
+    await new Promise((r) => setTimeout(r, 500));
+    out.bar = w.el.querySelector('.wk-b i').style.width; out.barShown = !w.el.querySelector('.wk-b').hidden; out.det2 = on();
+    w.done('Design document ready');
+    out.done = w.el.classList.contains('done') && on() === 'done'; out.runDone = getComputedStyle(w.el.querySelector('.wk-r')).animationName; out.same = d() === w.el.querySelector('.wk-r').getAttribute('d');
+    const sm = M.mark('roof', 'Calculating layout');
+    out.small = sm.classList.contains('sm') && sm.textContent === 'Calculating layout' && !sm.querySelector('.wk-d') && !!sm.querySelector('.wk-o').getAttribute('d');
+    w.el.remove();
+    return out;
+  });
+  ok('the mark: four outlines of 72 points each (roof, sun, page, film); one becomes the next point by point, then its detail shows', mk.stages === 'roof,sun,page,film' && mk.pts === 72 && mk.det0 === 'roof' && mk.mid !== mk.roof && mk.mid !== mk.sun && mk.sun !== mk.roof && mk.det1 === 'sun' && mk.stage === 'sun' && mk.text === 'Calculating annual shade', { pts: mk.pts, det0: mk.det0, det1: mk.det1 });
+  ok('while work runs a stroke runs round the outline; a bar where the share done is known; done: a tick, nothing runs', mk.run === 'wk-run' && mk.bar0 && mk.barShown && /^25(\.0)?%$/.test(mk.bar) && mk.det2 === 'page' && mk.done && mk.runDone === 'none' && mk.same && mk.small, mk);
+  // in the design document's viewer: the stages as the pages are made
+  await T.open('demo=1');
+  await p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 60000 }); await wait(400);
+  await p.evaluate(() => { window.__wk = []; RP.doc.open(); const t = setInterval(() => { const w = document.querySelector('.docv-work .wk'); if (!w) { clearInterval(t); return; } const k = w.dataset.work + '|' + w.querySelector('.wk-t').textContent.replace(/\d+/g, 'N') + '|' + (w.classList.contains('done') ? 'done' : 'run'); if (window.__wk[window.__wk.length - 1] !== k) window.__wk.push(k); }, 30); });
+  await p.waitForFunction(() => /Review, then share/.test((document.querySelector('.docv-note') || {}).textContent || ''), null, { timeout: 180000 });
+  await wait(300);
+  const seen = await p.evaluate(() => ({ list: window.__wk, gone: document.querySelector('.docv-work').classList.contains('gone') }));
+  ok('the viewer says what is being made: the model or the year\'s shade first, then the pages by their number, then ready', seen.list.length >= 3 && /^(roof\|Rendering the model|sun\|Calculating annual shade)\|run$/.test(seen.list[0]) && seen.list.includes('page|Composing pages · N of N|run') && seen.list[seen.list.length - 1] === 'page|Design document ready|done' && !seen.gone, seen);
+  await wait(1900);
+  ok('and then gives its place to the pages', await p.evaluate(() => document.querySelector('.docv-work').classList.contains('gone') && document.querySelector('.docv-work').getBoundingClientRect().height < 2));
+  await p.evaluate(() => RP.doc.close());
+
+  // ---- the opening: on a cold start, ended by a tap, never with Reduce motion on
+  await p.goto(BASE);
+  await p.waitForFunction(() => window.RP && RP.motion && RP.motion.opening.running(), null, { timeout: 20000 }).catch(() => null);
+  let o = await p.evaluate(() => { const sp = document.getElementById('splash'); return { running: RP.motion.opening.running(), logo: !!(sp && sp.querySelector('svg.lg .lg-sun') && sp.querySelector('svg.lg .lg-st') && sp.querySelector('svg.lg .lg-green')), cover: sp ? getComputedStyle(sp).pointerEvents : '', body: document.body.classList.contains('opening') }; });
+  ok('a cold start: the cover with the logo as its three shapes, the opening running; it takes no tap from the screen under it', o.running && o.logo && o.cover === 'none' && o.body, o);
+  await p.waitForFunction(() => !RP.motion.opening.running(), null, { timeout: 8000 }).catch(() => null);
+  await wait(200);
+  o = await p.evaluate(() => { const hm = document.getElementById('home'), lg = document.getElementById('homeLogo'); return { running: RP.motion.opening.running(), splash: !!document.getElementById('splash'), screen: RP.app.state.screen, op: getComputedStyle(hm).opacity, tr: getComputedStyle(hm).transform, logo: lg.style.visibility, body: document.body.classList.contains('opening'), took: Math.round(RP.motion.opening.took()) }; });
+  // (0.9 s and 0.46 s on a phone; a busy build machine stretches the wait for the first screen)
+  ok('it ends by itself: the cover gone, Home whole, its logo in the head', !o.running && !o.splash && o.screen === 'home' && o.op === '1' && (o.tr === 'none' || o.tr === 'matrix(1, 0, 0, 1, 0, 0)') && o.logo === '' && !o.body && o.took > 800 && o.took < 5200, o);
+  await p.goto(BASE);
+  await p.waitForFunction(() => window.RP && RP.motion && RP.motion.opening.running(), null, { timeout: 20000 }).catch(() => null);
+  const t0 = Date.now();
+  await p.mouse.click(200, 500);
+  await p.waitForFunction(() => !RP.motion.opening.running() && !document.getElementById('splash'), null, { timeout: 3000 }).catch(() => null);
+  o = await p.evaluate(() => ({ running: RP.motion.opening.running(), splash: !!document.getElementById('splash'), op: getComputedStyle(document.getElementById('home')).opacity }));
+  ok('a tap ends the opening at once', !o.running && !o.splash && o.op === '1' && Date.now() - t0 < 2500, Object.assign(o, { ms: Date.now() - t0 }));
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.goto(BASE);
+  await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'home', null, { timeout: 30000 });
+  o = await p.evaluate(() => { const w = RP.motion.work({ stage: 'sun' }); document.body.appendChild(w.el); const run = getComputedStyle(w.el.querySelector('.wk-r')).animationName; w.el.remove(); return { calm: RP.motion.calm(), splash: !!document.getElementById('splash'), running: RP.motion.opening.running(), run }; });
+  ok('with Reduce motion on: no opening, and no stroke runs round the mark', o.calm && !o.splash && !o.running && o.run === 'none', o);
+  await p.emulateMedia({ reducedMotion: null });
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

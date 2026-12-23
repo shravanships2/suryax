@@ -810,6 +810,14 @@
     if (n && !navigator.onLine) return h('div', { class: 'nt gold', data: { arka: 'wait' } }, ic('cloud', 18), h('span', { text: n === 1 ? '1 plan pending sync. It syncs automatically when the phone is online.' : n + ' plans pending sync. They sync automatically when the phone is online.' }));
     return null;
   };
+  /* 6.18.1: the sync state in Home's head, in one word: { key: 'ok' | 'wait' | 'err', text, say } */
+  K.homeSync = function () {
+    if (!K.on() || !sync) return null;
+    const me = K.me().staff_id, n = Object.values(sync.out).filter((o) => o.by === me).length, bad = Object.keys(sync.err).length;
+    if (bad) return { key: 'err', text: 'Sync failed', say: bad === 1 ? 'Sync failed for 1 plan. Open its menu for the reason.' : 'Sync failed for ' + bad + ' plans. Open each menu for the reason.' };
+    if (n) return { key: 'wait', text: 'Sync pending', say: n === 1 ? 'Sync pending: 1 plan. It syncs automatically when the phone is online.' : 'Sync pending: ' + n + ' plans. They sync automatically when the phone is online.' };
+    return { key: 'ok', text: 'Synced', say: 'Synced. Every plan of a lead is saved in Arka.' };
+  };
   /* Home drawn again when the outbox changes */
   let redrawTimer = 0;
   K.changed = function () {
