@@ -48,6 +48,20 @@ async function session(browser, fn, name) {
   p.on('console', (m) => { const t = m.text(); if (/ROOFAPP (error|failed|rejection|video failed (?!stopped))/.test(t)) errs.push(t.slice(0, 400)); });
   p.on('pageerror', (e) => errs.push('page error: ' + e.message + ' ' + ((e.stack || '').split('\n')[1] || '')));
   const cdp = await ctx.newCDPSession(p);
+  // FINGERS_FRAME=800: while the view moves by itself, every frame of the page takes 800 ms more after its scripts
+  // have run, as the build machine's software drawing does (FINGERS_SLOW slows the script, not the drawing): an ease
+  // of 420 ms then has its first step at once and its last 800 ms later
+  if (process.env.FINGERS_FRAME) await ctx.addInitScript((ms) => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let held = -1;
+    window.requestAnimationFrame = (cb) => raf((t) => { cb(t); if (held !== t && window.RP && RP.cam && RP.cam.gliding && RP.cam.gliding()) { held = t; const t0 = performance.now(); while (performance.now() - t0 < ms) { /* the drawing of this frame */ } } });
+  }, Number(process.env.FINGERS_FRAME) || 0);
+  // FINGERS_RESIZE=900: after the 3D view changed its size the page is held for 900 ms, right after the first frame, as
+  // on the build machine, where the first pictures at a new size are the dear ones: a glide that began with the change
+  // stands still meanwhile, and a check that reads the camera a fixed time after the tap reads it too early
+  if (process.env.FINGERS_RESIZE) await ctx.addInitScript((ms) => {
+    addEventListener('DOMContentLoaded', () => { const v = document.getElementById('view'); if (v && window.ResizeObserver) new ResizeObserver(() => setTimeout(() => { const t0 = performance.now(); while (performance.now() - t0 < ms) { /* held */ } }, 0)).observe(v); });
+  }, Number(process.env.FINGERS_RESIZE) || 0);
   // FINGERS_SLOW=4: the page runs four times slower, like a cheap phone or a busy build machine
   if (process.env.FINGERS_SLOW) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FINGERS_SLOW) || 1 });
   // ts (ms since 1970, optional): the time the touch happened, as a phone stamps it; a busy page handles
@@ -897,7 +911,7 @@ async function build66(T) {
   const tw = await p.evaluate(() => { const W = RP.app.state.res.W, w = W.list.find((x) => x.kind === 'tower'), f = RP.plan.fromHouse(W, w); return { id: w.id, d: f.d, b: f.bearing, gap: Math.round(RP.geo.polyDist(W.house.poly, w.poly)) }; });
   ok('a mobile tower: its distance from our house is the gap to its nearest side', Math.abs(tw.d - tw.gap) <= 1 && tw.d > 1000, tw);
   await p.evaluate((id) => { RP.app.setTab('build'); RP.app.select({ kind: 'block', id }); }, tw.id); await wait(600);
-  await T.cell('Distance from the house').click(); await wait(500);
+  await T.cell('Distance from the house').click(); await p.waitForSelector('.sheet.in .sheet-head .small', { timeout: 15000 }).catch(() => {}); await wait(300);
   const pad = await p.evaluate(() => ({ sub: (document.querySelector('.sheet.in .sheet-head .small') || {}).textContent, link: (document.querySelector('.sheet.in .kp-link button') || {}).textContent }));
   ok('its pad says what is measured, with How to measure', pad.sub === 'The shortest gap from the outer wall of the house to the nearest side of the mobile tower: perpendicular to the facing wall, or from the corner when it is beyond a corner.' && pad.link === 'How to measure', pad);
   await T.press(['2', '0']); await calm();
@@ -3758,7 +3772,20 @@ async function build6174(T) {
   const { p, wait } = T;
   const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue && RP.app.state.res.shade, null, { timeout: 60000 }).then(() => wait(300));
   const shut = async () => { await p.evaluate(() => { while (RP.ui.back()) { /* every sheet */ } }); await wait(300); };
-  const still = () => wait(750);   // the camera's ease to a new window takes 420 ms
+  // the camera's ease to a new window takes 420 ms. A check that read the camera 750 ms after the tap passed on the
+  // build machine only while the pictures of the kinds, drawn in the background, held the check up too: without them
+  // it read the camera near the start of its ease (builds 155 and 156; not reproduced here, even with the page held
+  // for 900 ms after the view changed its size). So the view is waited for until it has settled, not for a time:
+  // not gliding, no finger on it, and the camera, the view and the tray the same three times running, 150 ms apart.
+  const rest = () => p.waitForFunction(() => !RP.cam.gliding() && !RP.cam.busy(), null, { timeout: 15000 }).catch(() => {});
+  const still = async () => {
+    let last = '', same = 0;
+    for (let i = 0; i < 80 && same < 3; i++) {
+      await wait(150);
+      const cur = await p.evaluate(() => { const c = RP.cam.state(), g = (id) => document.getElementById(id); return JSON.stringify([RP.cam.gliding() || RP.cam.busy(), c.pos.map((x) => Math.round(x * 1000)), Math.round(c.yaw * 1000), Math.round(c.pitch * 1000), g('view').offsetHeight, g('tray').offsetHeight]); });
+      if (cur === last && !/^\[true/.test(cur)) same++; else { same = 0; last = cur; }
+    }
+  };
   const lay = () => p.evaluate(() => { const g = (id) => document.getElementById(id), r = (e) => e.getBoundingClientRect(); const c = RP.cam.state(); return { view: Math.round(r(g('view')).height), viewBottom: Math.round(r(g('view')).bottom), tray: g('tray').offsetHeight, handle: g('trayHandle').offsetHeight, strip: g('trayStrip').offsetHeight, tabsTop: Math.round(r(g('tabs')).top), low: RP.app.trayLow(), fit: RP.cam.atFit(), note: !g('trayNote').hidden, yaw: c.yaw, pitch: c.pitch, pos: c.pos, win: innerHeight }; });
   const near = (a, b, d) => Math.abs(a - b) <= (d == null ? 0.02 : d);
   const samePos = (a, b) => Math.hypot(a.pos[0] - b.pos[0], a.pos[1] - b.pos[1], a.pos[2] - b.pos[2]) < 0.05 && near(a.yaw, b.yaw) && near(a.pitch, b.pitch);
@@ -3791,7 +3818,7 @@ async function build6174(T) {
   ok('every corner of the roof is in the larger view', s === true, s);
   await p.locator('#trayHandle').click(); await still();
   c = await lay();
-  ok('a tap raises it again: the view and the camera are where they were', !c.low && c.view === a.view && c.tray === a.tray && samePos(a, c), { a: a.pos, c: c.pos });
+  ok('a tap raises it again: the view and the camera are where they were', !c.low && c.view === a.view && c.tray === a.tray && samePos(a, c), { a: a.pos, c: c.pos, view: [a.view, c.view], tray: [a.tray, c.tray], fit: c.fit, moving: await p.evaluate(() => [RP.cam.gliding(), RP.cam.busy()]) });
   ok('the handle says what a tap does', (await p.evaluate(() => document.getElementById('trayHandle').getAttribute('aria-label'))) === 'Collapse');
 
   // the instant the window changes the picture stays where it was (the ease is held back to see it)
@@ -3841,15 +3868,15 @@ async function build6174(T) {
 
   // the view the person set: lowered and raised it comes back to the same place, and never turns
   const vb = await p.locator('#view').boundingBox();
-  await T.drag(vb.x + 150, vb.y + 200, vb.x + 235, vb.y + 228, 8); await wait(400);
+  await T.drag(vb.x + 150, vb.y + 200, vb.x + 235, vb.y + 228, 8); await wait(400); await rest();
   a = await lay();
   await p.locator('#trayHandle').click(); await still();
   b = await lay();
   await p.locator('#trayHandle').click(); await still();
   c = await lay();
-  ok('a view the person set: no longer a fit, it keeps its direction when the tray is lowered and comes back to the same place', !a.fit && near(b.yaw, a.yaw) && near(b.pitch, a.pitch) && !samePos(a, b) && samePos(a, c), { a: a.pos, b: b.pos, c: c.pos });
+  ok('a view the person set: no longer a fit, it keeps its direction when the tray is lowered and comes back to the same place', !a.fit && near(b.yaw, a.yaw) && near(b.pitch, a.pitch) && !samePos(a, b) && samePos(a, c), { a: a.pos, b: b.pos, c: c.pos, fit: [a.fit, b.fit, c.fit], moving: await p.evaluate(() => [RP.cam.gliding(), RP.cam.busy()]) });
   // Plan: fitted from above in both windows
-  await p.evaluate(() => { const bt = [...document.querySelectorAll('#viewBar button')].find((x) => /Plan/.test(x.textContent)); if (bt) bt.click(); }); await wait(900);
+  await p.evaluate(() => { const bt = [...document.querySelectorAll('#viewBar button')].find((x) => /Plan/.test(x.textContent)); if (bt) bt.click(); }); await wait(900); await rest(); await wait(200);
   a = await lay();
   await p.locator('#trayHandle').click(); await still();
   b = await lay();
@@ -4260,7 +4287,9 @@ async function build6180(T) {
   let m = await marks();
   ok('the existing panels of the customer\'s own house are drawn as panels (cells on their glass), with an outline; a neighbour\'s stay one quiet grey', m.own && m.own.own && m.own.map >= 6 && m.own.loop === 1 && m.neighbour && !m.neighbour.own && m.neighbour.map === 0 && m.neighbour.loop === 0 && m.neighbour.tag === null, m);
   ok('in 3D the tag is not shown', m.own.tag === 'Existing · 6 panels' && m.own.shown === false, m.own);
-  await p.locator('#btnTop').click(); await wait(1600);
+  // (the view is flat when its glide to the Plan view has ended: waited for, not timed; with FINGERS_FRAME=800 1.6 s
+  // was not enough)
+  await p.locator('#btnTop').click(); await p.waitForFunction(() => RP.scene.isFlat() && !RP.cam.gliding(), null, { timeout: 20000 }).catch(() => {}); await wait(400);
   m = await marks();
   ok('in the Plan view the table carries its tag, Existing · 6 panels', m.own.shown === true && (await p.evaluate(() => RP.scene.isFlat())), m.own);
   if (process.env.FINGERS_SHOTS) await p.screenshot({ path: path.join(process.env.FINGERS_SHOTS, '6180-existing-plan.png') });

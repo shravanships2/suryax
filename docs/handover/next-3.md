@@ -7,7 +7,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 
 ## The eleventh paper: built in one run on his word of 23 Dec, 14:40
 
-**The run is complete: 6.18.2, build 156, is its last build (154 and 155 failed checks on the build machine and were not released).** 6.18.3 is not built in this thread.
+**The run is complete: 6.18.2, build 157, is its last build (154, 155 and 156 failed checks on the build machine and were not released).** 6.18.3 is not built in this thread.
 
 Three builds in order, each tested and released by itself (`decisions-3.md`, 23 Dec, 14:40; `docs/build-notes.md`,
 section 10; `docs/home-structures-proposal.md`). No question is asked on the way: an open choice is taken from the
@@ -17,7 +17,7 @@ paper and noted in `open-4.md` (from 487) and `open-5.md` (from 501). As built: 
 |---|---|---|
 | **6.18.0** | **Structures by their height, existing panels, the tab icons**: "ASK 6 × 8 ft · HDG" and "· ZAM"; Elevated, Low, Site-cut; In stock, To order, Not offered; Solar, Structure as one row a product with its coatings; Column extension; existing panels on the customer's own house as panels, tagged in the Plan view; the icons of the five tabs two-tone | **Built**, build 152 (`app-home.md`) |
 | **6.18.1** | **Home and motion**: the greeting, Sun today, Today, Plans with a search and filters and a picture of each plan; the opening on a cold start; the mark of work in progress | **Built**, build 153 (`app-home.md`) |
-| **6.18.2** | **Objects and Mounting**: vent pipe or chimney, antenna mast, pipe run, rainwater outlet, column stub, overhead power line, desert cooler, walkway; Lift room and Masonry tank as presets; Mounting on the roof, on the parapet or on a wall face; five groups | **Built**, build 156 (154 and 155 were not released; `app-home.md`) |
+| **6.18.2** | **Objects and Mounting**: vent pipe or chimney, antenna mast, pipe run, rainwater outlet, column stub, overhead power line, desert cooler, walkway; Lift room and Masonry tank as presets; Mounting on the roof, on the parapet or on a wall face; five groups | **Built**, build 157 (154 to 156 were not released; `app-home.md`) |
 | **6.18.3** | **Owner and Staff**, the company settings kept in Arka | Not in this thread: the Arka thread first (477) |
 
 ### His test of 6.18.0 (build 152)
@@ -50,7 +50,7 @@ paper and noted in `open-4.md` (from 487) and `open-5.md` (from 501). As built: 
    beside Rendering video. Does it read as the app working, not as decoration (499)?
 7. **Phone settings, Remove animations on**: the app opens at once and nothing moves.
 
-### His test of 6.18.2 (build 156)
+### His test of 6.18.2 (build 157)
 
 1. **Add**: the heads House, Rooftop structures, Rooftop services, Use of the roof, Surroundings, Solar. Is each
    object where he would look for it (508)? Planters in place of Pots.

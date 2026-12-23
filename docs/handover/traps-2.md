@@ -228,3 +228,16 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   each session's store with an init script; `build6171`, which checks their making, starts without them
   (`UNSEEDED`). A new store the app fills in the background (a plan's pictures on Home, the sample plans' pictures)
   may need the same.
+- **Build 156 was not released either, and this time the cause was found and shown here.** With the pictures out of
+  the flows only the flow of the tray (`build6174`) failed on the build machine: "a tap raises it again: the view
+  and the camera are where they were" read the camera 750 ms after the tap and found it at the start of its ease.
+  **On the build machine a frame of a gliding view takes most of a second**, so an ease of 420 ms has its first
+  step at once and its last one after the read. Until 6.18.1 the pictures of the kinds, drawn in the background,
+  held the check itself up, and it passed. **`FINGERS_FRAME=800 node test/ui/fingers.cjs build6174`** (every frame
+  of a glide takes 800 ms more) fails here with the same numbers as there; with `still()` waiting for the view to
+  settle (not gliding, no finger, the camera, the view and the tray the same three times running) it passes.
+  `FINGERS_RESIZE=900` (the page held after the view changed its size) and `FINGERS_SLOW=3` did not show it. A new
+  check that reads the camera after a move waits the same way, never for a time.
+  The whole suite run with `FINGERS_FRAME=800` showed two more checks of the same kind, which the build machine had
+  not failed yet: the tag of existing panels read 1.6 s after Plan was tapped (`build6180`), and a pad read 500 ms
+  after its cell was tapped (`build66`). Both wait for their state now. Everything else passed under it.

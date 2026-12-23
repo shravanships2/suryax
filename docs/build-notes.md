@@ -312,7 +312,7 @@ What was learnt:
   pages; a stage with no count needs something that moves, or it looks stopped.
 - **The logo as shapes** is made from the logo's file by a tool, and a test fails when the file changes.
 
-### 10.3 6.18.2 Objects and Mounting (built, build 156; 154 and 155 were not released)
+### 10.3 6.18.2 Objects and Mounting (built, build 157; 154 to 156 were not released)
 
 What was learnt:
 
@@ -334,7 +334,13 @@ What was learnt:
 - **The finger tests start each flow as a phone that was used before.** Each flow is a fresh session, so each drew
   all the pictures of the kinds again, in the background of its checks. They are made once now, before the flows,
   and given to each session's store (`warmThumbs`, `THUMBS` in `fingers.cjs`); only the flow that checks their
-  making (`build6171`) starts without them. Here the suite takes 1,652 s in place of 1,727.
+  making (`build6171`) starts without them. Here the suite takes 1,652 s in place of 1,727; on the build machine
+  2,156 s in place of 2,811.
+- **A check waits for a state, not for a time.** With the pictures out of the flows, the flow of the tray failed on
+  the build machine (build 156): it read the camera 750 ms after a tap, and a glide of 420 ms takes longer there
+  (a frame of a moving view takes most of a second). The pictures in the background had held the check up long
+  enough before. `still()` of that flow now waits until the view has settled. `FINGERS_FRAME=800` shows such a
+  check here.
 - **What is not in this build** is in `open-5.md`, 507: a tank lying, the inside face of a wall, a pipe run with
   bends as one object.
 
