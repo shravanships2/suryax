@@ -314,6 +314,13 @@
         let fs = parseFloat(getComputedStyle(b).fontSize) || 15;
         for (let i = 0; i < 16 && b.scrollWidth > room && fs > 10.5; i++) { fs -= 0.5; b.style.fontSize = fs + 'px'; }
       }
+      // 6.17.1: the small line under a choice (the three sizes of Standard size on a phone of 360 px) is made smaller
+      // until it fits, to 9.5 px, in place of being cut with dots
+      for (const sm of el.querySelectorAll('button > small')) {
+        sm.style.fontSize = '';
+        let fs = parseFloat(getComputedStyle(sm).fontSize) || 11.5;
+        for (let i = 0; i < 6 && sm.scrollWidth > sm.clientWidth && fs > 9.5; i++) { fs -= 0.5; sm.style.fontSize = fs + 'px'; }
+      }
     };
     requestAnimationFrame(go);
     return el;

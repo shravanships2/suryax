@@ -11,7 +11,7 @@ build with proper handover document that next claude can continue smoothly").
 
 ## Now
 
-Version **6.17.1** (23 Dec 2026), build 145: the second of the six builds of the redesign. Repository
+Version **6.17.1** (23 Dec 2026), build 146: the second of the six builds of the redesign. Repository
 `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54, he made the repository **public for a few hours** so that
 GitHub runs the builds free while his billing is blocked; on 17 Dec: "we'll make it public for sometime and then
 private" (`next.md`). It is public now.
@@ -20,13 +20,14 @@ private" (`next.md`). It is public now.
   holds the state of the run and his test of each build**; `docs/build-notes.md`, section 9, the notes of the build
   that comes next). Six builds in order, each tested and released by itself, each kept as a release of its own
   (`v<version>-build-<n>`): **6.17.0** Layout and the Solar tab (built, build 144); **6.17.1** the words and the icons
-  (built, build 145); **6.17.2** Models 1 (next, build notes 9.3); **6.17.3** Training; **6.17.4** the larger 3D view
+  (built, build 146); **6.17.2** Models 1 (next, build notes 9.3); **6.17.3** Training; **6.17.4** the larger 3D view
   and the measurement run; **6.17.5** Home by today's visits. **No question is asked on the way**: where a paper left
   a choice to him, Claude's pick is taken and written down as an open point (`open-4.md`, from 401), his to change.
   Not built in this run: company settings from Arka (the Arka thread), Practice mode, Models 2. **While the run
-  lasts, the repository is the current copy of the handover**: after each build the STG project gets this file,
-  `versions-3.md`, `app-redesign.md` and `next-3.md`; the other files of the map are copied to the project once, at the
-  end of the run (copying a file costs its whole text twice in the session).
+  lasts, the repository is the current copy of the handover.** The STG project got this file, `versions-3.md`,
+  `app-redesign.md` and `next-3.md` as of 6.17.1; from 6.17.2 it gets `next-3.md` alone after each build (the state of
+  the run and his tests), and every other file of the map once, at the end of the run (copying a file costs its
+  whole text twice in the session, and this file alone is 11,000 tokens).
 - **6.17.1** (`docs/handover/app-redesign.md`, its second heading): **the words and the icons; nothing works
   differently.** Every text of the app against the standard of the eighth paper: 494 texts changed, listed for
   his reading in `docs/handover/words-6.17.1.md` and `words-6.17.1-2.md` (Mounted on, Height above base, Keep-out area,
@@ -53,9 +54,10 @@ private" (`next.md`). It is public now.
   **6.14.1** (135) things stay on the roof, true steel sections (274 to 290). **6.14.0** (134) the roof measured inside
   the parapet, tables named by panels. Each version's row: `versions-2.md`; from 6.17.0: `versions-3.md`.
 - **Releases**: the release's title and the APK's name carry the version and the build
-  (`SuryaX-6.17.1-build-145.apk`), and from 6.15.1 the folder `web/` as `SuryaX-design-page-6.17.1.zip`. `test-latest`
+  (`SuryaX-6.17.1-build-146.apk`), and from 6.15.1 the folder `web/` as `SuryaX-design-page-6.17.1.zip`. `test-latest`
   is the newest build; from 6.17.0 each build also stays under its own tag (`v6.17.0-build-144`,
-  `v6.17.1-build-145`). Android installs an older build only after the app is removed from the phone.
+  `v6.17.1-build-146`; build 145 failed one check on the build machine and was not released). Android installs an
+  older build only after the app is removed from the phone.
 - **The papers of 11 to 16 Dec** (each proposed; nothing of them is built but 6.14.1 to 6.16.0; his messages with his own words
   are in `decisions-2.md`): `docs/look-accuracy-proposal.md` (11 Dec: the 3D look and the accuracy of measuring and
   shade, as a hard critic), `docs/look-design-proposal.md` (11 Dec, 21:40), `docs/look-real-proposal.md` (12 Dec),

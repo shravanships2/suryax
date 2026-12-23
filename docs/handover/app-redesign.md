@@ -146,6 +146,7 @@ after a plan opens. No picture file is in the repository. Where: **the Add sheet
 icon), **the tiles of Build** (36 px), **a card's head** (38 px).
 
 **Also**: the Height cell of a building says its floors beside the label ("Height · G+1") and the mm alone as its
-value (both did not fit a cell at 360 px); **Open-source licences** at the foot of App settings (`H.licences`:
+value (both did not fit a cell at 360 px); the small line under a choice in a card (the three sizes of Standard
+size) shrinks until it fits, to 9.5 px, in place of being cut (`fitLabels` in `ui.js`); **Open-source licences** at the foot of App settings (`H.licences`:
 Material Symbols with the Apache licence, three.js with the MIT licence, both texts in `www/licences/`; Inter by its
 licence's name). **Link parameters**: `sheet=licences`; `sheet=add` asks for the pictures at once.

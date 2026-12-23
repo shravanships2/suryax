@@ -31,7 +31,7 @@ Fast (395); Models 1 before Training (400).
 **After the six**, on his word: 6.15.2 (the design link, after his Cloudflare setup and his yes to pull request 1),
 6.16.1 (the design PDF and the approval), Presentation, Models 2.
 
-## 6.17.1: his test (build 145)
+## 6.17.1: his test (build 146)
 
 Nothing works differently: the words, the icons and how an object is shown.
 
