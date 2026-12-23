@@ -243,3 +243,27 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   after its cell was tapped (`build66`). Both wait for their state now. Everything else passed under it.
   **Build 157 passed on the build machine and was released**: 862 checks, every flow at its first try, 2,028 s of
   flows (here 862 at the first try, 1,674 s).
+- **The emulator's pictures are looked at for every build, each of them, not only the new screens.** Since 6.17.1
+  (objects by their picture) the emulator's picture of the Add sheet (`06-add.png` on the branch `shots`) showed
+  objects with other objects behind them: a tank on a stand over a balcony, a dish over a tin shed. It was first seen
+  on 23 Dec, in the pictures of 6.18.2 (a vent pipe and an antenna mast over a desert cooler), eight builds later.
+  The finger tests could not see it: "every picture is drawn" counts the points drawn, and the browsers here and on
+  the build machine draw the pictures right.
+- **On the emulator a clear empties one sample of four of a multisampled half-float picture** (Android 14 image,
+  WebView Chrome 113, "Android Emulator OpenGL ES Translator (Google SwiftShader)"). Measured in the emulator's
+  picture: the dark slats of the cooler are 49 of 255 in its own picture and 101 where they are left behind a vent
+  pipe, on a white tile: (255 - 101) / (255 - 49) = 0.75, three samples of four kept, and the same two pictures
+  later. The depth is emptied whole (the new object is drawn whole over what is left). A drawn quad writes every
+  sample: `SC.thumbOf` empties the picture with one (build 158). **A picture that must start empty is emptied by a
+  drawing wherever it is multisampled**; the light gathered over many frames uses plain pictures (not multisampled)
+  and showed nothing of the kind.
+- **After `renderer.readRenderTargetPixels` of the picture that is being drawn into, three.js leaves the picture's
+  resolved copy as the place drawn into, not its multisampled one** (it "restores" `__webglFramebuffer`). What is
+  drawn next goes into the copy and is then overwritten by the resolve of the multisampled picture, which still
+  holds the old drawing: a clear or a drawing after a read seems to do nothing. `renderer.setRenderTarget(rt)` again
+  after the read puts it right (`left()` in `SC.thumbOf`'s check; the first version of that check read 15,297 points
+  left after every step, here, for this reason).
+- **Two drawings of the same code give the same outline of a picture but not the same picture**: the textures of
+  plaster and tiles are made with random numbers. To compare the pictures of two versions, compare the alpha of
+  each (`docs/prototypes/pictures/pics.cjs` and `compare.cjs`: the count of points drawn and a hash of the alpha,
+  with the mean colour within 2 of 255). A tree's leaves depend on what was drawn before it in the session.

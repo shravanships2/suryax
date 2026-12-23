@@ -73,6 +73,8 @@
       B.add('powerline');
       A.select(null);
     }
+    // 6.18.2, build 158: thumbprobe=1: what a clear leaves of an object's picture on this phone, said to the log
+    if (q.get('thumbprobe')) RP.thumbs.probe();
     // 6.16.0: the Sun map (map=1), once it is worked out, and the sun's path (path=1)
     if (q.get('map')) { RP.sunmap.toggle(true); for (let i = 0; i < 300 && !RP.sunmap.ready(); i++) await new Promise((r) => setTimeout(r, 100)); }
     // 6.17.4: tray=low, the tray lowered to the line of the results (after the tab is set: a tab raises it)

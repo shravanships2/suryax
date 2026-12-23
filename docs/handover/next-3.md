@@ -7,7 +7,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 
 ## The eleventh paper: built in one run on his word of 23 Dec, 14:40
 
-**The run is complete: 6.18.2, build 157, is its last build (154, 155 and 156 failed checks on the build machine and were not released).** 6.18.3 is not built in this thread.
+**The run is complete: 6.18.2, build 158, is its last build (157 was released an hour before it and differs only in how the pictures of the objects are drawn; 154, 155 and 156 failed checks on the build machine and were not released).** 6.18.3 is not built in this thread.
 
 Three builds in order, each tested and released by itself (`decisions-3.md`, 23 Dec, 14:40; `docs/build-notes.md`,
 section 10; `docs/home-structures-proposal.md`). No question is asked on the way: an open choice is taken from the
@@ -17,7 +17,7 @@ paper and noted in `open-4.md` (from 487) and `open-5.md` (from 501). As built: 
 |---|---|---|
 | **6.18.0** | **Structures by their height, existing panels, the tab icons**: "ASK 6 × 8 ft · HDG" and "· ZAM"; Elevated, Low, Site-cut; In stock, To order, Not offered; Solar, Structure as one row a product with its coatings; Column extension; existing panels on the customer's own house as panels, tagged in the Plan view; the icons of the five tabs two-tone | **Built**, build 152 (`app-home.md`) |
 | **6.18.1** | **Home and motion**: the greeting, Sun today, Today, Plans with a search and filters and a picture of each plan; the opening on a cold start; the mark of work in progress | **Built**, build 153 (`app-home.md`) |
-| **6.18.2** | **Objects and Mounting**: vent pipe or chimney, antenna mast, pipe run, rainwater outlet, column stub, overhead power line, desert cooler, walkway; Lift room and Masonry tank as presets; Mounting on the roof, on the parapet or on a wall face; five groups | **Built**, build 157 (154 to 156 were not released; `app-home.md`) |
+| **6.18.2** | **Objects and Mounting**: vent pipe or chimney, antenna mast, pipe run, rainwater outlet, column stub, overhead power line, desert cooler, walkway; Lift room and Masonry tank as presets; Mounting on the roof, on the parapet or on a wall face; five groups | **Built**, builds 157 and 158 (154 to 156 were not released; `app-home.md`) |
 | **6.18.3** | **Owner and Staff**, the company settings kept in Arka | Not in this thread: the Arka thread first (477) |
 
 ### His test of 6.18.0 (build 152)
@@ -50,7 +50,7 @@ paper and noted in `open-4.md` (from 487) and `open-5.md` (from 501). As built: 
    beside Rendering video. Does it read as the app working, not as decoration (499)?
 7. **Phone settings, Remove animations on**: the app opens at once and nothing moves.
 
-### His test of 6.18.2 (build 157)
+### His test of 6.18.2 (build 158; 157 is the same but for point 9)
 
 1. **Add**: the heads House, Rooftop structures, Rooftop services, Use of the roof, Surroundings, Solar. Is each
    object where he would look for it (508)? Planters in place of Pots.
@@ -70,6 +70,9 @@ paper and noted in `open-4.md` (from 487) and `open-5.md` (from 501). As built: 
 7. **A plan made before**: nothing changed but the name Planters.
 8. **Right after the update, the first plan opened**: the pictures of the Add sheet are made in the first seconds.
    They now wait while a finger is on the screen: does the 3D view answer every tap in that first minute (424)?
+9. **The pictures of the Add sheet and of the tiles of Build** (build 158): each shows its object alone. On the build
+   machine's emulator a picture carried the ones drawn before it (a vent pipe with a desert cooler behind it). Did
+   his phone ever show that, on 6.17.1 to 6.18.2 build 157 (512)?
 
 ## The redesign: built in one run on his word of 23 Dec, 03:25 ("build")
 

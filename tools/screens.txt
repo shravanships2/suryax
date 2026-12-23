@@ -81,3 +81,4 @@
 70-existing-panels-plan index.html?demo=1&sheet=train-a2&brief=0&view=top 14
 71-objects index.html?demo=1&objects=1 8
 72-objects-plan index.html?demo=1&objects=1&view=top 8
+73-thumb-probe index.html?demo=1&thumbprobe=1 3

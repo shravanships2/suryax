@@ -2751,7 +2751,13 @@
     const add = new T.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 1 } }, vertexShader: vs, fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb * k, 1.0); }', blending: T.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false });
     const show = new T.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 1 } }, vertexShader: vs, fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb * k, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', depthTest: false, depthWrite: false });
     const one = (m) => { const sc = new T.Scene(), q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q); return sc; };
-    gq = { add, show, sAdd: one(add), sShow: one(show), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+    // 6.18.2, build 158: a quad that writes nothing (no colour, no cover) and the far depth into every point of a
+    // picture: a picture emptied by a drawing, where a clear alone does not empty it (SC.thumbOf). For the check of
+    // that (SC.thumbProbe): a quad that sets a plain state and draws nothing, and a scene with nothing in it
+    const fs0 = 'void main(){ gl_FragColor = vec4(0.0); }';
+    const zero = new T.ShaderMaterial({ vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.999, 1.0); }', fragmentShader: fs0, blending: T.NoBlending, depthTest: true, depthFunc: T.AlwaysDepth, depthWrite: true, toneMapped: false });
+    const none = new T.ShaderMaterial({ vertexShader: 'void main(){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }', fragmentShader: fs0, blending: T.NoBlending, depthTest: false, depthWrite: false, toneMapped: false });
+    gq = { add, show, zero, sAdd: one(add), sShow: one(show), sZero: one(zero), sNone: one(none), sEmpty: new T.Scene(), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
     return gq;
   }
   /* what the picture shows: the points of a grid over the site and the ground round it (from the ground to the top of
@@ -2946,6 +2952,11 @@
       thumbScene.add(key, key.target);
       thumbCam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 2000);
       thumbHalf = canGather();
+      // 6.18.2, build 158: the first thing drawn in every picture is a quad over the whole of it that writes nothing
+      // (no colour, no cover, the far depth) into every sample: see below
+      const z = new T.Mesh(new T.PlaneGeometry(2, 2), quads().zero);
+      z.frustumCulled = false; z.renderOrder = -1e9;
+      thumbScene.add(z);
     }
     if (!thumbRT || thumbRT.width !== n) {
       if (thumbRT) thumbRT.dispose();
@@ -2966,7 +2977,7 @@
     grp.add(fit);
     thumbScene.add(grp);
     let out = null;
-    const keep = { rt: renderer.getRenderTarget(), cc: renderer.getClearColor(new T.Color()), ca: renderer.getClearAlpha(), auto: renderer.shadowMap.autoUpdate };
+    const keep = { rt: renderer.getRenderTarget(), cc: renderer.getClearColor(new T.Color()), ca: renderer.getClearAlpha(), auto: renderer.shadowMap.autoUpdate, clear: renderer.autoClear };
     try {
       grp.updateMatrixWorld(true);
       const box = new T.Box3().setFromObject(fit);
@@ -2995,9 +3006,29 @@
       renderer.shadowMap.autoUpdate = false;
       renderer.setRenderTarget(thumbRT);
       renderer.setClearColor(0x000000, 0);
-      renderer.clear(true, true, true);
+      /* 6.18.2, build 158: the picture is emptied by a drawing, not by a clear alone. On the build machine's emulator
+         (the phone's own browser of 2023, Chrome 113, on the emulator's software 3D) the clear emptied one sample of
+         the four of this multisampled picture: a picture kept three quarters of what the pictures before it had
+         drawn (a vent pipe with a desert cooler behind it, a tank on a stand with a balcony behind it); in the
+         emulator's pictures of the Add sheet since 6.17.1, never in a browser here. So the picture's scene holds a
+         quad over the whole picture that is drawn first, after the clear, and writes nothing into every sample
+         (quads().zero); the objects are drawn over it in the same drawing. Where a clear works the picture is the
+         same as before, point for point. */
+      const Q = quads(), N = n * n * 4, raw = thumbHalf ? new Uint16Array(N) : new Uint8Array(N);
+      renderer.autoClear = true;
+      if (SC.thumbProbe === true) {
+        // asked for by RP.thumbs.probe (the emulator's check): how many points of the picture before are left by a
+        // clear with the state as that picture left it, by a clear with a plain state, and by the quad.
+        // (After a picture is read, three.js leaves its resolved copy as the place drawn into, not the multisampled
+        // one: the picture is set again before anything more is drawn into it.)
+        const left = () => { renderer.readRenderTargetPixels(thumbRT, 0, 0, n, n, raw); renderer.setRenderTarget(thumbRT); let c = 0; for (let i = 3; i < N; i += 4) if (raw[i] !== 0 && raw[i] !== 0x8000) c++; return c; };
+        const r = { points: n * n, before: left() };
+        renderer.render(Q.sEmpty, Q.cam); r.clear = left();
+        renderer.render(Q.sNone, Q.cam); r.plain = left();
+        renderer.render(Q.sZero, Q.cam); r.quad = left();
+        SC.thumbProbe = r;
+      }
       renderer.render(thumbScene, thumbCam);
-      const N = n * n * 4, raw = thumbHalf ? new Uint16Array(N) : new Uint8Array(N);
       renderer.readRenderTargetPixels(thumbRT, 0, 0, n, n, raw);
       // to a canvas: the rows the other way up, the colour taken out of its alpha, linear light to the screen's curve
       const cv = document.createElement('canvas');
@@ -3014,6 +3045,7 @@
     } catch (e) {
       console.log('ROOFAPP error thumb ' + (e && e.stack));
     } finally {
+      renderer.autoClear = keep.clear;
       renderer.setRenderTarget(keep.rt);
       renderer.setClearColor(keep.cc, keep.ca);
       renderer.shadowMap.autoUpdate = keep.auto;

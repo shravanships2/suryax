@@ -218,6 +218,20 @@ finger's touch and its lift it turned a tap into a hold (build 154, on the build
 remove panels did nothing). The picture of the antenna mast is of a short, stout one (2,000 high, ⌀ 90), so that it
 reads at 36 px; the aerial's boom and elements are as thick as the mast makes them.
 
+**A picture starts from an emptied picture, build 158** (`scene.js`, `SC.thumbOf`; the pictures of the kinds, of the
+sample plans and of the plans on Home). The picture is multisampled (four samples a point) and was emptied by a clear
+before each drawing. On the build machine's emulator that clear emptied one sample of the four: every picture kept
+three quarters of what the pictures before it had drawn (a vent pipe with a desert cooler behind it, a tank on a
+stand with a balcony behind it), since 6.17.1; never seen in a browser here (`traps-2.md`). Now the picture's own
+scene holds a quad over the whole picture (`quads().zero`, `renderOrder` -1e9: drawn first, after the clear) that
+writes nothing (no colour, no cover, the far depth) into every sample; the objects are drawn over it in the same
+drawing. Where a clear works the picture is the same as before, point for point (tried with
+`docs/prototypes/pictures/`: the outline of all 39 pictures of the kinds is the same, their mean colour within 2 of 255).
+**`RP.thumbs.probe()`**, and `&thumbprobe=1` on the link: two pictures drawn one after the other and thrown away, and
+the points left of the first when the second begins, by a clear, by a clear with a plain state and by the quad; said
+to the log as `ROOFAPP thumbprobe {"points":28224,"before":15297,"clear":0,"plain":0,"quad":0}` (here). Emulator
+screen 73 asks for it.
+
 ### A rainwater outlet (`solar.js`, `checkKit`, step 2)
 
 A civil block of a kit table nearer than 300 mm to the outlet's rim: the table does not fit, "Front block 1 is 100 mm
@@ -297,5 +311,5 @@ roof. An AC unit on a wall face has its fan away from the wall.
 `index.html?demo=1&objects=1`: the sample site with a desert cooler, a vent pipe, an antenna mast, a rainwater
 outlet, a column stub and a pipe run on the roof, a dish on the parapet, an AC unit on the front wall's face and a
 power line along the front (`main.js`); `&view=top` with it for the Plan view. `RP.scene.workMarks()`: how many
-marks of the working view the scene carries. Emulator screens 71 and 72. Engine tests: `test/objects182.test.js`
-(9); finger flow `build6182` (32 checks).
+marks of the working view the scene carries. Emulator screens 71 and 72, and 73 for the pictures' check
+(`&thumbprobe=1`). Engine tests: `test/objects182.test.js` (9); finger flow `build6182` (33 checks).

@@ -57,3 +57,11 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
 511. **6.18.2, the pictures of the kinds kept on the phone.** 39 pictures are about 640 KB in the phone's small
     store (26 were under 600 KB, the limit a check held; the limit is 800 KB now). Where the store is full the
     pictures are kept only while the app runs. Saving them as WebP would take about a third of the room: not done.
+512. **6.18.2, build 158: the pictures of the objects on a real phone.** On the build machine's emulator (Android 14,
+    its own browser Chrome 113 of 2023, the emulator's software 3D) every picture of an object kept three quarters
+    of the pictures drawn before it in the same session, since 6.17.1 (the clear emptied one sample of four of the
+    multisampled picture); it was seen only on 23 Dec, in the emulator's pictures of 6.18.2. Whether any real phone
+    showed it is not known: nothing was measured on a phone, and he has not said so. Build 158 empties the picture by
+    a drawing, which does not rest on the clear. The pictures of the sample plans and of the plans on Home are drawn
+    the same way; they fill their frame, so little of it showed there. `RP.thumbs.probe()` and `&thumbprobe=1` stay
+    in the app as the check of it.

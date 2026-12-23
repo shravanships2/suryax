@@ -342,6 +342,12 @@ What was learnt:
   enough before. `still()` of that flow now waits until the view has settled. `FINGERS_FRAME=800` shows such a
   check here; the whole suite run with it showed two more (`build6180`, `build66`), mended the same way. Build 157
   then passed on the build machine with every flow at its first try.
+- **A fault the tests cannot see is found by looking.** The pictures of the objects carried the pictures before
+  them on the emulator since 6.17.1; no check counts that, and the emulator's picture of the Add sheet was not
+  looked at again after it was first made. From build 158 the picture is emptied by a drawing, the flow `build6182`
+  checks that nothing is left of the picture before (`RP.thumbs.probe`), and the emulator says the same of itself
+  (screen 73, `ROOFAPP thumbprobe` in `app-messages.txt`). **After every build: `06-add.png` and the new screens
+  of the branch `shots` are opened and looked at.**
 - **What is not in this build** is in `open-5.md`, 507: a tank lying, the inside face of a wall, a pipe run with
   bends as one object.
 

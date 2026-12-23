@@ -178,6 +178,20 @@
     for (const k of TH.kinds()) if (!cache.has(k) && k !== 'table' && k !== 'theirs') want(k, null);
   };
   TH.has = (kind) => { load(); return !!cache.get(kind); };
+  /* 6.18.2, build 158, for the checks (thumbprobe=1 on the link: the emulator's check): two pictures drawn one after
+     the other and thrown away, and what is left of the first when the second begins (SC.thumbProbe), said to the log.
+     On a browser that empties a picture by a clear: before more than 0, clear 0, plain 0, quad 0. */
+  TH.probe = function () {
+    const SC = RP.scene;
+    if (!SC || !SC.ok || SC.lost) return null;
+    draw('cooler');
+    SC.thumbProbe = true;
+    draw('vent');
+    const r = SC.thumbProbe === true ? null : SC.thumbProbe;
+    SC.thumbProbe = null;
+    console.log('ROOFAPP thumbprobe ' + JSON.stringify(r));
+    return r;
+  };
   TH.pending = () => queue.length;
   // for the checks: made again from nothing
   TH.reset = function () { cache.clear(); queue = []; asked.clear(); try { root.localStorage.removeItem(STORE); } catch (e) { /* closed */ } };

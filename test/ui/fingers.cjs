@@ -4579,6 +4579,14 @@ async function build6182(T) {
   ok('Lift room and Masonry tank: a room and an object with their names and usual sizes', s.liftroom === 'room|Lift room|2400x2400|2700|House' && s.mtank === 'box|Masonry tank|1800x1200|1200|House', s);
   ok('vent pipe, antenna mast, pipe run, column stub and walkway, each on the roof at its usual size', s.vent === 'vent|Vent pipe|d110|1500|House' && s.mast === 'mast|Antenna mast|d50|3000|House' && /^piperun\|Pipe run\|3000x150\|150\|House$/.test(s.piperun) && s.stub === 'stub|Column stub|300x300|900|House' && /^walk\|Walkway\|4000x600\|0\|House$/.test(s.walk), s);
   ok('each is on its tile in the Build tray by the picture of its kind', await p.evaluate(async () => { await new Promise((r) => setTimeout(r, 300)); const kinds = [...document.querySelectorAll('#tray .tile .th')].map((x) => x.dataset.kind); return ['vent', 'mast', 'piperun', 'stub', 'walk', 'cooler', 'dish'].every((k) => kinds.includes(k)); }));
+  // ---- build 158: a picture of an object starts from an emptied picture
+  // (on the build machine's emulator a clear left the picture before in it: the picture is now emptied by a quad that
+  // writes nothing into every point; RP.thumbs.probe draws two pictures one after the other and counts what is left of
+  // the first when the second begins: by a clear, by a clear with a plain state, by the quad)
+  const pr = await p.evaluate(() => RP.thumbs.probe());
+  ok('a picture of an object starts empty: the quad leaves nothing of the picture drawn before it', !!pr && pr.before > 1000 && pr.quad === 0, pr);
+  // (what a clear alone leaves in this browser is said, not checked: the app does not rest on it any more)
+  out.push('     (two pictures one after the other, the points left of the first: ' + JSON.stringify(pr) + ')');
 }
 
 (async () => {
