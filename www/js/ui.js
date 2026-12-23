@@ -50,13 +50,14 @@
   function sheet(opts) {
     opts = opts || {};
     // 6.15.1: a low sheet leaves the 3D view clear above it (Quick start)
-    const scrim = h('div', { class: 'scrim' + (opts.low ? ' clear' : '') });
+    // 6.17.4: opts.clear, a sheet no higher than the tray that leaves the view in sight too (the number pad)
+    const scrim = h('div', { class: 'scrim' + (opts.low || opts.clear ? ' clear' : '') });
     const body = h('div', { class: 'sheet-body' });
     // opts.sub may be a function: worked out again when the sheet is drawn again (refresh)
     const subOf = () => (typeof opts.sub === 'function' ? opts.sub() : opts.sub);
     const sub0 = subOf();
     const subEl = sub0 ? h('div', { class: 'small', text: sub0 }) : null;
-    const el = h('div', { class: 'sheet' + (opts.tall ? ' tall' : '') + (opts.low ? ' low' : '') + (opts.dark ? ' dark' : '') },
+    const el = h('div', { class: 'sheet' + (opts.tall ? ' tall' : '') + (opts.low ? ' low' : '') + (opts.dark ? ' dark' : '') + (opts.cls ? ' ' + opts.cls : '') },
       h('div', { class: 'grab' }),
       opts.title ? h('div', { class: 'sheet-head' },
         h('div', { class: 'm' }, h('h2', { text: opts.title }), subEl),
@@ -158,7 +159,14 @@
   /* ---------- the number pad ----------
      kind 'len': a length, typed in mm, in feet and inches as on the tape (12'6 is 12 ft 6 in, ½
        for half an inch) or in metres; always given back in mm. The unit last used is kept.
-     kind 'num' / 'int': a plain number (kW, panels, floors, degrees) with o.unit after it. */
+     kind 'num' / 'int': a plain number (kW, panels, floors, degrees) with o.unit after it.
+     6.17.4 (the eighth paper, 5 D; board 6): the pad is as high as the tray and the tabs, so the 3D view keeps its
+     window while a number is entered, and the view is not dimmed. The number and its conversion stand at the left,
+     the units and Measure with the phone at the right; a key 00 for mm and whole numbers.
+     o.dim: { a, b } (mm, [x, y, z]), or a function giving it: the dimension being entered, drawn on the model.
+     o.run: the number is one of a run (To measure, Start; the numbers after Add): { at, of, how, next, skip, stop }.
+       The head says its place ("3 of 23") and how the number stands now; the keys are Skip (this number stays as it
+       is, the next opens), Next (kept, the next opens) and Done (kept, the run ends). Closing the pad ends the run. */
   let lastUnit = 'mm';
   const UNITS = [['mm', 'mm'], ['ft', 'ft in'], ['m', 'm']];
   function pad(o) {
@@ -223,12 +231,19 @@
       if (artNow && typeof o.art === 'function') artNow.innerHTML = o.art(v != null && isFinite(v) && !bad ? v : o.value);
       note.textContent = msg;
       note.classList.toggle('bad', !!bad || !!refused);
+      const fk = keysEl.querySelector('[data-key="ft"]');
+      if (fk) fk.textContent = ftMark() === '½' ? '½' : "ft '";
+      // the dimension on the model carries the number as it stands on the pad
+      if (o.dim && RP.edit && RP.edit.dim) { const d = typeof o.dim === 'function' ? o.dim() : o.dim; RP.edit.dim(d ? Object.assign({}, d, { text: len && v != null && isFinite(v) ? U.mm(Math.abs(v)) : disp.textContent, bad: !!bad || !!refused }) : null); }
     };
     const press = (k) => {
       // +/-: the number shown, or the one being typed, changes its sign
       if (k === 'pm') { neg = !neg; if (fresh && o.value) o.value = -o.value; show(); return; }
+      // 00 after nothing is nothing
+      if (k === '00' && (fresh || !raw)) return;
       if (fresh) { raw = ''; fresh = false; }
       if (k === 'del') raw = raw.slice(0, -1);
+      else if (k === '00') { if (raw.length < 8 && !/[½'.]/.test(raw)) raw += '00'; }
       else if (k === "'") { if (raw && raw.indexOf("'") < 0 && raw.indexOf('.') < 0) raw += "'"; }
       else if (k === '½') { if (raw.indexOf("'") >= 0 && !/[.½]/.test(raw.slice(raw.indexOf("'")))) raw += '½'; }
       else if (k === '.') { const seg = raw.slice(raw.indexOf("'") + 1); if (seg.indexOf('.') < 0) raw += seg ? '.' : '0.'; }
@@ -239,13 +254,21 @@
     const done = () => {
       let v = fresh ? (o.value != null ? o.value : null) : parse();
       if (!fresh && !raw && o.allowEmpty) v = null;
-      else if (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max) || (!fresh && o.check && o.check(v))) { disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); return; }
+      else if (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max) || (!fresh && o.check && o.check(v))) { disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); stopping = false; return; }
       if (o.kind === 'int' && v != null) v = Math.round(v);
       // 6.15.1 (the sixth paper, G6): a number far from usual is asked about once before it is kept: Keep, or Change
       if (o.usual && v != null && !fresh && (v < o.usual[0] || v > o.usual[1]) && unusualOk !== v) { askUnusual(v); return; }
+      kept = true;
+      // Done in a run: the number is kept and the run ends with it
+      if (stopping && run && run.stop) run.stop();
       api.close();
       o.onDone(v, { unit, typed: !fresh || !!o._typed });
     };
+    // 6.17.4, in a run: Skip leaves this number as it is and opens the next; Done keeps it and ends the run
+    let kept = false, stopping = false;
+    const run = o.run || null;
+    const skip = () => { kept = true; api.close(); if (run.skip) run.skip(); };
+    const stop = () => { stopping = true; done(); };
     let unusualOk = null;
     const askBox = h('div', { class: 'kp-ask', hidden: true });
     function askUnusual(v) {
@@ -254,50 +277,88 @@
       const fmt = (x) => (len ? U.mm(x) + ' mm' : String(x));
       askBox.append(h('p', { text: 'Outside the usual range for ' + (o.usualName || 'this') + ': ' + fmt(o.usual[0]) + ' to ' + fmt(o.usual[1]) + '.' + (len && unit === 'mm' && v < 100 ? ' Entered in feet?' : '') }),
         h('div', { class: 'row' }, h('button', { class: 'bt f', data: { act: 'keep' }, text: 'Keep ' + fmt(v), onclick: () => { unusualOk = v; askBox.hidden = true; done(); } }),
-          h('button', { class: 'bt gy', data: { act: 'change' }, text: 'Re-enter', onclick: () => { askBox.hidden = true; raw = ''; fresh = false; show(); } })));
+          h('button', { class: 'bt gy', data: { act: 'change' }, text: 'Re-enter', onclick: () => { askBox.hidden = true; stopping = false; raw = ''; fresh = false; show(); } })));
     }
     const keysEl = h('div', { class: 'kp' });
-    const key = (label, k, cls) => h('button', { class: 'kp-k ' + (cls || ''), onclick: () => { if (k === 'done') done(); else if (k === 'clr') { api.close(); o.onDone(null, { unit }); } else if (k) press(k); } }, label);
+    const key = (label, k, cls) => h('button', { class: 'kp-k ' + (cls || ''), data: k ? { key: k } : {}, onclick: () => { if (k === 'done') done(); else if (k === 'skip') skip(); else if (k === 'stop') stop(); else if (k === 'clr') { kept = true; api.close(); o.onDone(null, { unit }); } else if (k) press(k); } }, label);
+    // ft in, in a run: one key for both marks, the feet mark first and the half inch once the feet are marked
+    const ftMark = () => (!fresh && raw.indexOf("'") >= 0 ? '½' : "'");
     function drawKeys() {
       keysEl.innerHTML = '';
-      const ft = len && unit === 'ft', dec = (len && unit !== 'mm') || o.kind === 'num';
-      for (const k of [
+      const ft = len && unit === 'ft', dec = (len && unit !== 'mm') || o.kind === 'num', off = () => key('', '', 'off');
+      // 00: for mm and whole numbers, where a number is long and has no point
+      const zz = !dec && !ft ? key('00', '00', 'fn') : null;
+      let rows;
+      if (run) {
+        // board 6: Skip beside the middle row, Next two rows high with the name of the number that follows, and 0, 00
+        // and Done in the last row. On the last number the tall key is Done and there is no second one
+        const fn = o.signed ? key('+/−', 'pm', 'fn') : ft ? h('button', { class: 'kp-k fn', data: { key: 'ft' }, text: ftMark() === '½' ? '½' : "ft '", onclick: () => press(ftMark()) }) : dec ? key('.', '.', 'fn') : zz;
+        const go = h('button', { class: 'kp-k go tall', data: { key: 'done' }, onclick: () => done() }, h('b', { text: run.next ? 'Next' : 'Done' }), run.next ? h('small', { text: run.next }) : null);
+        rows = [
+          key('7', '7'), key('8', '8'), key('9', '9'), key(ic('bksp', 24), 'del', 'fn'),
+          key('4', '4'), key('5', '5'), key('6', '6'), key('Skip', 'skip', 'fn sm'),
+          key('1', '1'), key('2', '2'), key('3', '3'), go,
+          key('0', '0'), fn, run.next ? key('Done', 'stop', 'fn sm') : off(),
+        ];
+      } else rows = [
         key('7', '7'), key('8', '8'), key('9', '9'), key(ic('bksp', 24), 'del', 'fn'),
-        key('4', '4'), key('5', '5'), key('6', '6'), ft ? key("ft '", "'", 'fn') : key('', '', 'off'),
-        key('1', '1'), key('2', '2'), key('3', '3'), dec ? key('.', '.', 'fn') : key('', '', 'off'),
-        o.signed ? key('+/−', 'pm', 'fn') : ft ? key('½', '½', 'fn') : o.allowEmpty ? key('Clear', 'clr', 'fn sm') : key('', '', 'off'), key('0', '0'), key(o.next ? 'Next' : 'Done', 'done', 'go'),
-      ]) keysEl.appendChild(k);
+        key('4', '4'), key('5', '5'), key('6', '6'), ft ? key("ft '", "'", 'fn') : zz || off(),
+        key('1', '1'), key('2', '2'), key('3', '3'), dec ? key('.', '.', 'fn') : off(),
+        o.signed ? key('+/−', 'pm', 'fn') : ft ? key('½', '½', 'fn') : o.allowEmpty ? key('Clear', 'clr', 'fn sm') : off(), key('0', '0'), key(o.next ? 'Next' : 'Done', 'done', 'go'),
+      ];
+      for (const k of rows) keysEl.appendChild(k);
     }
     /* o.presets: chips (a list, or a function giving it, drawn again when the pad comes back); o.grid:
        short chips side by side on one line (6.3.2: G to G+5), not a row that runs off the screen;
        o.link: a function giving { text, label, run }, one quiet line under the chips with a link that
        opens a step over the pad (6.3.2: the floor height); o.valueOf: the number shown when the pad
        comes back from such a step */
-    const top = h('div', { class: 'kp-top' }, disp, conv, note);
+    // the number and its conversion at the left; at the right Measure with the phone (o.extra) and the units
+    const extraEl = o.extra ? h('button', { class: 'kp-x', 'aria-label': o.extra.label, title: o.extra.label, data: { act: 'extra' }, onclick: () => { kept = true; api.close(); o.extra.run(); } }, ic(o.extra.icon || 'camera', 22)) : null;
+    const top = h('div', { class: 'kp-top' }, h('div', { class: 'kp-val' }, disp, conv), extraEl, segEl);
+    // in a run the head is the number's name in the run, its place and how it stands now. What to measure is drawn on
+    // the model (o.dim); the pad's own line of words shows only for a number that has no dimension to draw
+    const own = () => (typeof o.sub === 'function' ? o.sub() : o.sub) || '';
+    const runSub = () => [run.of > 1 ? run.at + ' of ' + run.of : '', run.how || ''].filter(Boolean).join(' · ');
+    const back = backTo(o);
+    // the pad stands where the tray and the tabs are: with the tray lowered the view would run on under it, so the
+    // tray is raised first and the view is the window the pad leaves
+    if (RP.app && RP.app.trayLow && RP.app.trayLow()) RP.app.trayLow(false);
     api = sheet({
-      title: o.title, sub: o.sub, onClose: backTo(o),
+      title: (run && run.name) || o.title, sub: run ? () => runSub() || own() : o.sub, clear: true, cls: 'kpad' + (run ? ' run' : ''),
+      // in a run a touch on the model does not close the pad (that would end the run): the cross, Back or Done do
+      modal: !!run,
+      onClose: (r) => { if (RP.edit && RP.edit.dim) RP.edit.dim(null); if (run && !kept && run.stop) run.stop(); if (back) back(r); },
       content: () => {
         if (o.valueOf && fresh) { const v = o.valueOf(); if (v != null && isFinite(v)) o.value = v; show(); }
         const list = (typeof o.presets === 'function' ? o.presets() : o.presets) || [];
-        const presets = list.length ? h('div', { class: 'kp-pre' + (o.grid ? ' grid' : ''), style: o.grid ? { gridTemplateColumns: 'repeat(' + list.length + ', minmax(0, 1fr))' } : null }, list.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { api.close(); o.onDone(p.value, { unit, preset: true }); } }))) : null;
         const lk = o.link ? o.link() : null;
+        // chips side by side (o.grid) take the link as their last cell, in its short form: one line less (board 6)
+        const inRow = !!(lk && o.grid && list.length && lk.short);
+        const linkEl = inRow ? h('button', { class: 'kp-lk', data: { act: 'link' }, text: lk.short, onclick: () => lk.run(api) }) : null;
+        const presets = list.length ? h('div', { class: 'kp-pre' + (o.grid ? ' grid' : ''), style: o.grid ? { gridTemplateColumns: 'repeat(' + list.length + ', minmax(0, 1fr))' + (inRow ? ' auto' : '') } : null }, list.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { kept = true; api.close(); o.onDone(p.value, { unit, preset: true }); } })), linkEl) : null;
         // 6.13.0: o.art, a drawing over the number (the section of a part, the size being typed in green)
         const artEl = o.art ? h('div', { class: 'kp-art', html: typeof o.art === 'function' ? o.art(fresh ? o.value : parse()) : o.art }) : null;
         artNow = artEl;
         return [
-          segEl,
           artEl,
           top,
+          note,
+          run && !o.dim && runSub() && own() ? h('div', { class: 'kp-what', text: own() }) : null,
           presets,
-          lk ? h('div', { class: 'kp-link' }, h('span', { text: lk.text }), h('button', { text: lk.label, onclick: () => lk.run(api) })) : null,
-          o.extra ? h('div', { class: 'pad' }, h('button', { class: 'bt bl tn', onclick: () => { api.close(); o.extra.run(); } }, ic(o.extra.icon || 'camera', 20), o.extra.label)) : null,
-          // 6.15.1 (G4): in a run of numbers, what comes after this one; Back ends the run
-          o.next ? h('div', { class: 'kp-next', data: { next: 1 }, text: 'Next: ' + o.next }) : null,
+          lk && !inRow ? h('div', { class: 'kp-link' }, h('span', { text: lk.text }), h('button', { text: lk.label, onclick: () => lk.run(api) })) : null,
+          // 6.15.1 (G4): in a run of numbers, what comes after this one; Back ends the run. 6.17.4: in a run the name
+          // stands on the Next key itself
+          o.next && !run ? h('div', { class: 'kp-next', data: { next: 1 }, text: 'Next: ' + o.next }) : null,
           askBox,
           keysEl,
         ];
       },
     });
+    // as high as the tray and the tabs together, never less: the tray's own handle does not show above the pad, and
+    // the keys take the room there is
+    const vw = document.getElementById('view');
+    if (vw && vw.clientHeight > 1) { const room = Math.round(window.innerHeight - vw.getBoundingClientRect().bottom); if (room > 200) api.el.style.minHeight = room + 'px'; }
     drawSeg(); drawKeys(); show();
     return api;
   }

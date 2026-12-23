@@ -142,7 +142,7 @@
       // released), a table added there is automatic, and the system size follows the tables
       if (s.add) { const t = Object.assign({}, s.t, { id: PL.newId(p, 't') }); id = t.id; p.tables.push(t); RP.solar.sizeFromTables(p); } else { const t = p.tables.find((x) => x.id === s.id); if (t) { Object.assign(t, s.t, { id: t.id }); if (t.locked === 'pos') delete t.locked; } }
     }, { keepPanels: true });
-    if (id) { st.tab = 'solar'; A.select({ kind: 'table', id }); }
+    if (id) { st.tab = 'solar'; A.select({ kind: 'table', id }, { view: true }); }
     A.shadeNow();
   };
 
@@ -219,7 +219,8 @@
   M.pathPoints = () => (path ? pointsOf(path) : []);
   M.pathView = function (o) {
     if (!path) return;
-    const pts = M.pathPoints(), make = () => RP.views.best(A.state.res, { pitch: 0.5, points: pts, margin: 0.15 });
+    const pts = M.pathPoints(), how = { pitch: 0.5, points: pts, margin: 0.15 };
+    const make = (keep) => (keep ? RP.views.kept(A.state.res, how, keep) : RP.views.best(A.state.res, how));
     RP.cam.go(make(), { now: o && o.now, make, ms: 700, keepOut: false });
   };
   function pathLabels(label, scr) {

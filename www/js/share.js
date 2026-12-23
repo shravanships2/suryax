@@ -99,7 +99,10 @@
     const st = A.state, p = st.plan, res = st.res;
     if (!res.shade) R.shadeOf(p, A.S, res);
     const list = A.measureNow(), wt = R.weigh(p, A.S, res, list), o = R.measureOrder(list, wt);
+    // 6.17.4 (the eighth paper, 5 D): Start runs through the numbers one after the other, each on its pad
+    const steps = o.length ? RP.build.measureSteps(o) : [];
     sheet({ title: 'To measure', sub: o.length ? 'Pending measurements, in survey order.' : 'All measurements of this plan are complete.', tall: true, content: (api) => [
+      steps.length ? h('div', { class: 'acts pad', style: { marginBottom: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'run' }, onclick: () => { api.close(); RP.build.runMeasure(o); } }, ic('play', 18), 'Start · ' + steps.length + (steps.length === 1 ? ' measurement' : ' measurements'))) : null,
       o.length ? h('div', { class: 'g' }, o.map((x) => h('button', { class: 'c', data: { measure: x.key }, onclick: () => { api.close(); A.goTo(x.at); } },
         h('span', { class: 'it ' + (wt[x.key] ? 'yl' : 'soft'), html: icon(x.what === 'facing' ? 'compass' : x.what === 'open' ? 'house' : x.what === 'height' ? 'height' : 'ruler', 18) }),
         h('div', { class: 'm' }, h('div', { class: 't', text: x.label }), h('div', { class: 's', text: x.how + (x.margin ? ' · ±' + (x.what === 'facing' ? x.margin + '°' : U.mm(x.margin) + ' mm') : '') + (x.can ? ' · ' + x.can : '') })),

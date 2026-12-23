@@ -162,6 +162,7 @@
 
   /* ---------- gestures: the editor hands camera fingers over here ---------- */
   CAM.down = function (id, x, y) {
+    fitNow = false;
     stopAnim();
     ptr.set(id, { x, y });
     begin();
@@ -314,6 +315,7 @@
     let id = null, last = null, pivot = null, start = null, trail = [], told = false;
     pad.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
+      fitNow = false;
       stopAnim();
       id = e.pointerId; last = [e.clientX, e.clientY]; start = [e.clientX, e.clientY, e.timeStamp]; trail = [[e.timeStamp, e.clientX]];
       const s = SC.size();
@@ -381,6 +383,7 @@
 
   /* mouse on a computer: the wheel zooms where the pointer is, the right button turns */
   CAM.wheel = function (x, y, dy) {
+    fitNow = false;
     stopAnim();
     const P = pivotAt(x, y);
     const off = new T.Vector3().subVectors(st.pos, P);
@@ -389,6 +392,7 @@
     keepOut(); apply();
   };
   CAM.mouseOrbit = function (x, y, dx, dy, start) {
+    fitNow = false;
     if (start) g = { n: 1, orbit: true, grab: pivotAt(x, y), last: [x, y] };
     else if (g && g.orbit) orbitBy(dx, dy, g.grab);
   };
@@ -412,10 +416,13 @@
       apply();
       if (t < 1) anim.raf = requestAnimationFrame(tick); else { anim = null; keepOut(); apply(); }
     };
-    anim = { raf: requestAnimationFrame(tick) };
+    // to: where it is going (6.17.4: a window that changes while the view glides keeps that direction)
+    anim = { raf: requestAnimationFrame(tick), to };
   }
   /* the whole site (or a box, mm) at an easy three-quarter view */
   let lastFit = { bb: null, o: {} };
+  // 6.17.4: the view stands where a fit put it (3D, Plan, a plan opened): no finger has moved it since
+  let fitNow = false;
   function fitPose(bb, o) {
     const b = bb || (W ? W.bb : [0, 0, 10000, 10000]);
     // o.z: a close look at one thing at that height (Draw), not at the whole site with its tall neighbours
@@ -440,6 +447,7 @@
   CAM.fit = function (bb, opts) {
     const o = opts || {};
     lastFit = { bb, o };
+    fitNow = true;
     const to = fitPose(bb, o);
     if (o.now) { st.yaw = to.yaw; st.pitch = to.pitch; st.pos.copy(to.pos); keepOut(); apply(); }
     else animate(to);
@@ -477,6 +485,7 @@
     o = o || {};
     if (!to) return;
     if (o.make) lastFit = { make: o.make };
+    fitNow = !!o.make;
     const s = SC.size();
     CAM.blind = !(s[0] > 1 && s[1] > 1);
     if (o.now) { stopAnim(); st.yaw = to.yaw; st.pitch = to.pitch; st.pos.copy(to.pos); if (o.keepOut !== false) keepOut(); apply(); }
@@ -493,8 +502,43 @@
     st.yaw = to.yaw; st.pitch = to.pitch; st.pos.copy(to.pos); keepOut(); apply();
   };
   CAM.top = function (bb) { CAM.fit(bb, { top: true }); };
+  /* 6.17.4 (the eighth paper, 5 C): the window of the view changed its height: the tray was lowered or raised. a0: the
+     window's width by its height before; h0: its height before, px. The view never turns. In the instant the window
+     changes, the camera stands where the picture stays as it was: what it looks at keeps its size and its place from
+     the top of the window, and the new part of the window shows more of the site. From there it eases: a view that
+     stands where a fit put it (3D, Plan, a plan opened) to that fit in the new window, in the direction it has; a view
+     the person set to the middle of the new window, the same width of the site across. Never while a finger is on
+     the view. */
+  CAM.atFit = () => fitNow;
+  CAM.window = function (a0, h0) {
+    const s = SC.size();
+    if (!(s[0] > 1 && s[1] > 1) || !(a0 > 0) || ptr.size || !finite(st)) return;
+    const a1 = s[0] / s[1];
+    if (Math.abs(a1 - a0) < 0.01) return;
+    const was = fitNow;
+    // the direction the view has, or is gliding to
+    const keep = anim && anim.to ? { yaw: anim.to.yaw, pitch: anim.to.pitch } : { yaw: st.yaw, pitch: st.pitch };
+    stopAnim();
+    const P = pivotAt(s[0] / 2, s[1] / 2), off = new T.Vector3().subVectors(st.pos, P), d = off.length();
+    let same = null;
+    if (d > 0.01) {
+      const d1 = Math.max(MIN_D, Math.min(maxD(), d * (a0 / a1)));
+      same = P.clone().add(off.multiplyScalar(d1 / d));
+      if (h0 > 1) {
+        const vf = ((cam ? cam.fov : 45) * Math.PI) / 180, up = new T.Vector3().crossVectors(rightV(), fwd());
+        st.pos.copy(same).addScaledVector(up, -((s[1] - h0) / 2) * ((2 * d1 * Math.tan(vf / 2)) / s[1]));
+        apply();
+      }
+    }
+    let to = null;
+    if (was) to = lastFit.make ? lastFit.make(keep) : fitPose(lastFit.bb, lastFit.o && lastFit.o.top ? lastFit.o : Object.assign({}, lastFit.o, keep));
+    else if (same) to = { yaw: st.yaw, pitch: st.pitch, pos: same };
+    if (to) animate(to, 420);
+    fitNow = was;
+  };
   /* a double tap: halfway closer to that spot, the view kept */
   CAM.closer = function (x, y) {
+    fitNow = false;
     const P = pivotAt(x, y);
     const off = new T.Vector3().subVectors(st.pos, P);
     const pos = P.clone().add(off.multiplyScalar(0.45));

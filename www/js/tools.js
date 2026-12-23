@@ -57,6 +57,9 @@
     const far = opts.kind === 'far';
     const T = shell(opts.title || 'Measure a height', far ? 'Height of its top above the floor at the measuring position.' : 'With the camera and the tilt of the phone.');
     const st = { aim: null, base: null, top: null, dist: far && isFinite(opts.distance) && opts.distance > 0 ? opts.distance : null, typed: false, cam: false, sensor: false, buf: [] };
+    // 6.17.4: opts.onCancel, told when the tool is closed without a height (in a measurement run the number's pad comes back)
+    let used = false;
+    T.onStop(() => { if (!used && opts.onCancel) setTimeout(opts.onCancel, 0); });
     const video = h('video', { playsinline: true, autoplay: true });
     video.muted = true;
     video.hidden = true; // shown once the camera gives a picture; without a camera the screen stays plain dark
@@ -124,7 +127,7 @@
       if (r && r.value > 15) {
         const v = Math.round(r.value / 10) * 10;
         b.append(h('div', { class: 'big', text: fmt(v) }), h('div', { class: 'sub', text: (far ? 'Top above the floor at the measuring position. ' : 'Object height. ') + 'Distance ' + fmt(r.dist) + '. Accuracy about 1 in 20; use a tape where the object can be reached.' }), line,
-          h('div', { class: 'acts' }, btn('gh', 'Measure again', () => { st.base = st.top = null; draw(); }), btn('f', 'Use ' + fmt(v), () => { T.close(); opts.onDone(v); })));
+          h('div', { class: 'acts' }, btn('gh', 'Measure again', () => { st.base = st.top = null; draw(); }), btn('f', 'Use ' + fmt(v), () => { used = true; T.close(); opts.onDone(v); })));
         return;
       }
       if (r) { b.append(h('div', { class: 'step', text: 'Reading not valid' }), h('div', { class: 'sub', text: far ? 'The top reading is below the floor. Aim again.' : 'The top reading is below the bottom reading. Aim again.' }), line, h('div', { class: 'acts' }, btn('f one', 'Again', () => { st.base = st.top = null; draw(); }))); return; }
@@ -160,7 +163,10 @@
       rose.appendChild(h('b', { class: name === 'N' ? 'n' : '', text: name, style: { transform: 'rotate(' + a + 'deg) translateY(-104px) rotate(' + -a + 'deg)' } }));
     T.mid.appendChild(h('div', { class: 'dial' }, rose, h('div', { class: 'ptr' }), h('div', { class: 'read' }, read, word)));
     let head = null;
-    const use = h('button', { class: 'bt f one', text: 'Use this direction', disabled: true, onclick: () => { if (head == null) return; T.close(); opts.onDone(Math.round(head) % 360); } });
+    // 6.17.4: opts.onCancel, told when the tool is closed without a direction (in a measurement run its sheet comes back)
+    let used = false;
+    T.onStop(() => { if (!used && opts.onCancel) setTimeout(opts.onCancel, 0); });
+    const use = h('button', { class: 'bt f one', text: 'Use this direction', disabled: true, onclick: () => { if (head == null) return; used = true; T.close(); opts.onDone(Math.round(head) % 360); } });
     T.bot.append(h('div', { class: 'acts' }, use));
     const buf = [];
     const onTurn = (e) => {
@@ -207,7 +213,10 @@
       + '<g data-shadow="1"><path d="M0,0V-104" stroke="#3B434C" stroke-width="11" stroke-linecap="round" opacity=".62"/><path d="M-13,-98L0,-122L13,-98z" fill="#3B434C" opacity=".62"/></g><circle cx="' + S / 2 + '" cy="' + S / 2 + '" r="9" fill="#F9B233" stroke="#FFFFFF" stroke-width="3"/></svg>' });
     T.mid.style.display = 'flex';
     T.mid.appendChild(pic);
-    const arm = pic.querySelector('[data-shadow]'), read = h('b', { class: 'num' }), when = h('span'), use = h('button', { class: 'bt f one', data: { act: 'sunuse' }, onclick: () => { const v = faces(); T.close(); opts.onDone(v); } });
+    const arm = pic.querySelector('[data-shadow]'), read = h('b', { class: 'num' }), when = h('span'), use = h('button', { class: 'bt f one', data: { act: 'sunuse' }, onclick: () => { const v = faces(); used = true; T.close(); opts.onDone(v); } });
+    // 6.17.4: opts.onCancel, told when the tool is closed without a facing
+    let used = false;
+    T.onStop(() => { if (!used && opts.onCancel) setTimeout(opts.onCancel, 0); });
     const faces = () => norm(Math.round((sun.az - ang) * 2) / 2);
     function draw() {
       sun = at();

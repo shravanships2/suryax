@@ -315,3 +315,47 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
     the engine lays a 10-panel and an 8-panel table there, no joined table, so "Joined tables" is not said. Shadow
     analysis in the guides and on the cards names the screen as it is titled: **Annual shade analysis**.
 452. **Not built.** A tenth plan for the upper limit (25 kW) and Practice (388, 389): his word.
+
+**6.17.4, the larger 3D view and the measurement run** (the eighth paper, 5 C and D; boards 5 and 6):
+
+453. **Claude's pick: what raises a lowered tray.** Board 5 shows a table selected on the model with the tray lowered,
+    so a tap on the model keeps it. The rest is not on a board: a tab (also the open one), a mode (Trace, Draw), a
+    card asked for from a list or a pill, the number pad and a plan opened raise it. His to change.
+454. **Claude's pick: one position for all tabs**, kept while the plan is open, not kept for the next plan or the next
+    start of the app (the build notes said: per tab is not needed).
+455. **The tray does not follow the finger.** The handle changes the position when the finger lifts (a tap, or a drag
+    of 10 px or more). A tray that slides with the finger needs the 3D view sized on every frame; not built.
+456. **At a fit the roof is about 11% larger in the lowered view on the standard house, not as much larger as board 5
+    drew it.** The view never turns, and the fit of 6.17 is already as wide as the window, so the taller window shows
+    more round the roof rather than a much larger roof. A person who zooms in gets the whole window. To make the
+    lowered fit tighter the view would have to turn to the long side of the roof: not done (a view that turns when a
+    tray moves reads as a fault).
+457. **In the instant the window changes, what is nearer or farther than the roof shifts by 16 to 32 px** (the picture
+    is held at the roof's depth; the camera's angle of view is fixed at 45°). The ease that follows is 420 ms. Not
+    measured on a phone: his test.
+458. **Not measured on a phone: the lowered view draws 61% more pixels.** On a slow phone the 3D view may drag while
+    lowered; 3D quality Fast is the same setting as for the trees (432).
+459. **The pad differs from board 6 in two places.** The units stand beside the number, not in the head (a long name
+    keeps its line: "Gap from Neighbour 2 to the house"). Six floor chips are kept (G to G+5; the board drew five),
+    with the floor height as the seventh cell, "Floor 3,200".
+460. **The pad's own line of words is not shown in a run** ("From the inside face of the wall to the nearest side of
+    the mumty."): the dimension drawn on the model says it, and the pad would stand over the view with it. It shows
+    for a number with no dimension. A pad that stands alone keeps its line.
+461. **Next keeps the number shown, typed or not, and it counts as measured** (as Done on a pad always did: a default
+    confirmed is measured). Skip is the key for "not measured yet".
+462. **A position counts as measured with the first of its two distances** (6.15.1). In a run both are asked; when the
+    second is skipped the row still leaves the list. So "entered" and the count before do not always add up, and the
+    closing message says what was entered and skipped, and "None pending." only when nothing is and nothing was
+    skipped. Two marks a position would need a change of the plan's data: not in this build.
+463. **In a run a touch on the model does not close the pad**; the view cannot be turned while a pad is open (its
+    backdrop takes the touches, as every sheet's does). The view goes to the dimension by itself.
+464. **At the end of a whole run nothing stays selected and the view returns to the whole roof.** Ended on the way
+    (Done, the cross), the thing in hand stays selected and the view stays.
+465. **The dimension of a gap of 0** (a neighbour against the house, a mumty in a corner) is its number at the place
+    of contact, with the wall drawn; there is no line to draw.
+466. **Feet and inches in a run: one key for the feet mark and the half inch.** The grid of board 6 has one free key.
+    A pad that stands alone keeps its two keys.
+467. **The emulator's pictures take about 53 s each since 6.17.2** (35 s in 6.17.0): 77 screens are over an hour. The
+    pictures of 6.17.2 were made to number 50 only (the next push ended the job); those of 6.17.3 hold every screen
+    of 6.17.1 to 6.17.3.
+

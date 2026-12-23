@@ -247,34 +247,55 @@ was learnt, for the builds after it:
 
 ### 9.5 6.17.4 The larger 3D view and the measurement run
 
-**Scope** (the eighth paper, `docs/ui-redesign-proposal.md`, section 5, C and D; boards 5 and 6; findings F8, F9, F10;
-open points 371, 372 and what the paper left open there).
+**Built** (23 Dec; `docs/handover/app-redesign.md`, open points 453 to 467, `traps-2.md`). What was learnt, for the
+builds after it:
 
-1. **C. The tray with a handle and two positions**: as now (the view keeps its height) and **lowered to one line, the
-   results strip** (panels, kW, units a year*, solar access), with "*Estimate" on the handle's line. The same line
-   in every tab: the results are no longer on Solar only. A tap or a drag on the handle changes the position; the
-   position is kept for the session and per tab is not needed. **The camera eases to the new window after the tray
-   has moved, never while a finger is on the roof.** The tray never lowers by itself while something is moved (the
-   paper says why). A selection's card (an object, a table) opens the tray again.
-2. **D. The measurement run**: To measure gets **Start**. Then for each pending number its pad, with its place in
-   the run ("1 of 23") and how the number stands now ("from floor count, ±500 mm"); **Skip**, **Next** with the name
-   of the number that follows, **Done**. A key **00**. The pad is as high as the tray and the tabs together, so the
-   3D view keeps its whole window while a number is entered, and **the dimension being entered is drawn on the
-   model**. The numbers asked for after Add (6.15.1) run through the same mechanism.
-3. The pad in its new, lower form for every number of the app, not only in a run (F9: 603 px of 826 today).
+- **A board decides what a line of these notes got wrong**: the notes said a selection raises the tray; board 5 shows
+  a table selected with the tray lowered. Each scope line is read against its board before it is built.
+- **A view that is fitted again for another window keeps its direction** (`make(keep)`); a fit function that picks the
+  best side must not be asked again as if for the first time.
+- **A change of the window is made in two steps**: in the same instant the picture is held where it was, then the
+  camera eases. A check sees the first step by holding the animation frame back for one call.
+- **A sheet that leaves the view in sight needs its rules for a touch outside** (a pad of a run is `modal`), and
+  everything that closes it on purpose sets `kept` first.
+- **What a run asks for is named as the list names it** (`PL.theName`), and a number shown without a count of its own
+  (the message at the end) says only what the run itself did.
+- **The emulator's pictures need about 70 minutes without a push after the build** (open point 467): the next build
+  is pushed after the pictures of the one before it are on the branch `shots`, when the work allows it.
 
-**To read first**: `www/js/ui.js` (`pad`), `www/js/share.js` (`toMeasure`, `checks`), `www/js/engine/report.js`
-(`toMeasure`: the list and its order), `www/js/build.js` (the numbers after Add: `askAfterAdd` or its name there),
-`www/js/app.js` (the tray, `A.redraw`, the camera's window: `RP.cam` and the view's insets), `www/css/app.css`
-(`.tray`, `.sheet`, `.pad`).
+### 9.6 6.17.5 Home by today's visits
 
-**Tests**: a finger flow `build6174` (the handle lowers and raises the tray; the view's height in both positions;
-the strip on every tab; the camera's window follows; a card raises it; Start, the count, Skip, Next naming the next,
-Done; a number entered in the run is in the plan and leaves the list; the pad's height against the tray's; the
-dimension on the model; 00), the old checks of To measure and of the pad kept passing.
+**Scope** (the eighth paper, `docs/ui-redesign-proposal.md`, section 5 E; board 7, its first two phones and the
+"Pending setup" group of its third; open point 373).
 
-**Done when**: both positions looked at on every tab; a run through the sample site's pending numbers from Start to
-its end; the words test and the finger suite pass; the emulator's pictures looked at.
+1. **Site visits today**, first on Home, from Arka: the leads whose site visit (`survey_at`, R95) is today, by time.
+   A row: the time, the name, the lead's code and its place, and one button: **Start plan** (no plan of this lead on
+   the phone: a new plan linked to the lead, as New plan, Select lead does today in two more taps) or **Open plan**
+   (the plan there is, with its status). The day stands at the head of the group. With no visit today the group is
+   not shown. The answer is kept on the phone and shown at once the next time (the app works with no network); an
+   answer older than today is not shown.
+2. **Plans**, every plan with its status: **Draft** (measurements pending, with their count), **Ready** (measured,
+   nothing pending) and **Shared** (its design PDF was shared), and the day. The count of plans at the head of the
+   group. The grouping by lead of 6.11 stays.
+3. **App settings, Pending setup**: what is not set yet stands first (Column spacing still on the supplier's numbers;
+   Design page address not set), each row opening its page. Shown only while something is pending.
+4. **Not built** (the Arka thread, open point 373): the company's settings from Arka, "Company settings · Synced with
+   Arka", the mark Company on a group, editing by the Owner only.
+
+**To read first**: `www/js/app.js` (`A.showHome`, `A.drawHome`, `planRowMenu`, the plan's `summary` on a save),
+`www/js/arka.js` (`K.leads`, `suryax_leads` and its `survey_at`, `pickLead`, `newFor`, `rowTag`, `homeNote`), the fake
+Arka of the finger tests (`fingers.cjs`, flow `arka`: keep it in step with the migration, `survey_at` is there since
+R95), `www/js/engine/report.js` (the plan's state: Draft, Measured, Approved), `www/js/share.js` (where a PDF is
+shared, to mark Shared), `www/js/kitui.js` or `structui.js` (App settings and its groups).
+
+**Tests**: a finger flow `build6175` on the fake Arka (two visits today, one with a plan and one without, one visit
+tomorrow that is not listed; Start plan opens a new plan linked to the lead; Open plan opens the plan; the list kept
+and shown with Arka not answering; the statuses with their counts; Pending setup with two rows, then none), the flow
+`arka` kept passing.
+
+**Done when**: Home looked at with visits and without, with and without Arka's address in the build; the words test
+and the finger suite pass; the emulator's pictures looked at (the emulator's build has Arka's address: its Home is
+the login screen, so the picture of Home with visits comes from the finger flow's page, not from the emulator).
 
 ## 8. Later, and on hold
 

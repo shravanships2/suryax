@@ -333,6 +333,8 @@
     PL.normalise(p, A.S);
     state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.map = false; state.path = false; state.bestNote = null; state.gain = null; state.options = null; state.sizes = null; state.layoutNote = null; RP.sunmap.reset(); state.seeHouse = false; state.el = null; state.inside = null;
     state.screen = 'edit'; state.backAt = 0;
+    // 6.17.4: a plan opens with its tray raised, whatever the position was on the plan before it
+    state.trayLow = false; trayDraw();
     // 6.3: the plan open now, so that it opens again if the phone closes the app while it is behind another
     if (!state.temp) RP.store.set('open.plan', p.id);
     $('home').hidden = true; $('edit').hidden = false; $('login').hidden = true;
@@ -659,7 +661,7 @@
   };
 
   /* ---------- picking ---------- */
-  A.select = function (sel) {
+  A.select = function (sel, o) {
     if (state.mode === 'trace') return;
     const same = (a, b) => a && b && a.kind === b.kind && a.id === b.id;
     if (!same(sel, state.sel) && state.mode && state.mode !== 'trace') { const was = state.mode; state.mode = null; if (was === 'panels') A.rebuild(); }
@@ -668,6 +670,9 @@
     // 6.9: a cable picked is drawn bold and the others faint: the scene again when that changes
     const cab = (x) => (x && x.kind === 'cable' ? x.id : null), again = cab(sel) !== cab(state.sel);
     state.sel = sel || null;
+    // 6.17.4: selected from a list, a pill or a step: its card is what was asked for, so a lowered tray is raised.
+    // Selected on the model (o.view): the tray stays where the person put it
+    if (sel && state.trayLow && !(o && o.view)) trayTo(false, true);
     if (again) A.rebuild();
     A.redraw();
     // 6.16.0: the best position on the Sun map is that of the table picked
@@ -678,6 +683,8 @@
   // 6.7: the lightning arrester, where it stands
   A.la = (id) => state.res && (state.res.la || []).find((L) => L.id === id && !L.none);
   A.setTab = function (t) {
+    // 6.17.4: a tab asked for shows its tray: a lowered tray is raised
+    if (state.trayLow) trayTo(false, true);
     state.tab = t;
     if (state.sel && t !== 'build' && state.sel.kind === 'block') state.sel = null;
     if (state.sel && t === 'build' && (state.sel.kind === 'table' || state.sel.kind === 'la')) state.sel = null;
@@ -689,7 +696,39 @@
     state.mode = state.mode === 'trace' ? 'trace' : null;
     A.redraw();
   };
-  A.setMode = function (m) { const was = state.mode; state.mode = m; if (was === 'panels' || m === 'panels') A.rebuild(); A.redraw(); };
+  A.setMode = function (m) { const was = state.mode; state.mode = m; if (m && state.trayLow) trayTo(false, true); if (was === 'panels' || m === 'panels') A.rebuild(); A.redraw(); };
+
+  /* ---------- 6.17.4: the tray's two positions (the eighth paper, 5 C; board 5) ----------
+     The tray has a handle. Raised, it is the tray of the tab or the card of what is selected, as before, and the 3D
+     view keeps the height it had. Lowered, it is one line, the results (panels, kWp, units a year*, solar access),
+     the same in every tab, and the view has the rest of the screen. A tap on the handle or a drag of it changes the
+     position. Raised by: a tab, a mode that works in the tray (Trace, Draw), a card asked for from a list, a pill or
+     a step, and the number pad (it stands where the tray and the tabs are, so the view is the window it leaves).
+     Not by a tap on the model: board 5, a table is selected and moved with the whole roof in view. It never moves
+     while a finger is on the roof. The camera eases to the new window after the tray has moved. */
+  function trayTo(low, quiet) {
+    low = !!low;
+    if (!!state.trayLow === low) return;
+    const s0 = SC.size(), a0 = s0[1] > 1 ? s0[0] / s0[1] : 0;
+    state.trayLow = low;
+    trayDraw();
+    if (state.screen !== 'edit') return;
+    SC.resize();
+    CAM.window(a0, s0[1]);
+    A.edges();
+    if (!quiet) { RP.edit.refresh(); }
+  }
+  function trayDraw() {
+    const low = !!state.trayLow, el = $('edit'), hd = $('trayHandle'), strip = $('trayStrip');
+    el.classList.toggle('low', low);
+    hd.setAttribute('aria-label', low ? 'Expand' : 'Collapse');
+    strip.hidden = !low;
+    strip.innerHTML = '';
+    if (low && state.res) strip.appendChild(RP.solarui.strip());
+    // "*Estimate" on the handle's line while the results stand right under it: lowered, or on the Solar tab itself
+    $('trayNote').hidden = !(state.res && (low || (state.tab === 'solar' && !state.sel && !state.mode)));
+  }
+  A.trayLow = (v) => (v == null ? !!state.trayLow : trayTo(v));
 
   /* ---------- the screen ---------- */
   A.redraw = function (part) {
@@ -709,7 +748,7 @@
     const v = p.view, D = SH.dayOf(v.day);
     $('sunChip').textContent = R.hourText(Math.round(v.time * 12) / 12) + ' · ' + (D.key === 'today' ? 'today' : D.d + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][D.m - 1]);
     northArrow();
-    if (part === 'sun') { if (state.tab === 'sun' && !state.sel) RP.sunui.slider(); return; }
+    if (part === 'sun') { if (state.tab === 'sun' && !state.sel) RP.sunui.slider(); if (state.trayLow) trayDraw(); return; }
     // the pill at the bottom of the view: what matters now
     const pill = $('statePill');
     pill.innerHTML = '';
@@ -747,6 +786,7 @@
     let bd = sb.querySelector('.bdg');
     if (cnt.n) { if (!bd) { bd = h('span', { class: 'bdg' }); sb.appendChild(bd); } bd.textContent = cnt.n > 99 ? '99+' : String(cnt.n); bd.classList.toggle('bad', !!cnt.bad); } else if (bd) bd.remove();
     renderTray();
+    trayDraw();
     RP.edit.refresh();
   };
   /* ---------- 6.15.1: the quiet guide ---------- */
@@ -898,6 +938,19 @@
     $('btnAdd').append(ic('plus', 20), 'Add');
     $('btnAdd').onclick = () => RP.build.addSheet();
     $('sunChip').onclick = () => A.setTab('sun');
+    // 6.17.4: the tray's handle: a tap changes the position, a drag down lowers it, a drag up raises it
+    const hd = $('trayHandle');
+    let hy = null;
+    hd.addEventListener('pointerdown', (e) => { hy = e.clientY; try { hd.setPointerCapture(e.pointerId); } catch (x) { /* old WebView */ } });
+    hd.addEventListener('pointerup', (e) => {
+      if (hy == null) return;
+      const dy = e.clientY - hy;
+      hy = null;
+      if (state.mode) return;
+      trayTo(Math.abs(dy) < 10 ? !state.trayLow : dy > 0);
+    });
+    hd.addEventListener('pointercancel', () => { hy = null; });
+    hd.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!state.mode) trayTo(!state.trayLow); } });
     CAM.onMove = () => { northArrow(); viewBar(); };
     SC.onRestore = () => { if (state.res) A.rebuild(); };
     const tabs = $('tabs');

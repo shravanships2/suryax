@@ -75,7 +75,7 @@
         requestAnimationFrame(() => {
           if (f.role !== 'pending' || fingers.size !== 1 || fingers.get(f.id) !== f) return;
           buzz(22);
-          A.select({ kind: hit.kind, id: hit.id });
+          A.select({ kind: hit.kind, id: hit.id }, { view: true });
           startMove(f, hit);
         });
       }, LONG);
@@ -136,7 +136,8 @@
     if (st.mode === 'pipe') { RP.build.pipeTap(f); return; }
     if (st.mode === 'shape' || st.mode === 'la') return;
     if (!hit || hit.kind === 'ground' || hit.kind === 'picture') { A.select(null); return; }
-    A.select({ kind: hit.kind, id: hit.id });
+    // 6.17.4: selected on the model: a lowered tray stays lowered (a table is moved with the whole roof in view)
+    A.select({ kind: hit.kind, id: hit.id }, { view: true });
   }
   /* 6.5: the tables Add or remove panels works on: all our tables when one of ours is picked, else the
      existing panels picked */
@@ -710,9 +711,71 @@
     tagNode.innerHTML = '';
     for (const l of drag.tag) tagNode.appendChild(h('div', { text: l }));
   }
+  /* ---------- 6.17.4: the dimension being entered, on the model (the eighth paper, 5 D; board 6) ----------
+     The number pad says which two points its number lies between (mm, [x, y, z]); a line with a tick at each end is
+     drawn between them over the 3D view, the number on it, as long as the pad is open. When an end is out of sight
+     the view glides, at the angle it has, to where both ends and the thing measured are in the window. */
+  let dimNow = null, dimSvg = null, dimTag = null;
+  E.dim = function (d) {
+    const key = (q) => (q ? q.a.join() + '|' + q.b.join() : '');
+    const moved = key(d) !== key(dimNow), had = !!dimNow;
+    dimNow = d && d.a && d.b ? d : null;
+    if (dimNow && moved) dimFrame();
+    // the handles of the thing go while its dimension is drawn, and come back with the pad closed
+    if (had !== !!dimNow) place(); else dimDraw();
+    if (moved) SC.request();
+  };
+  function dimFrame(again) {
+    if (!view || !dimNow) return;
+    // the view may be gliding (the tray was raised for the pad, or to the number before this one): looked at again
+    // once it stands
+    if (!again) setTimeout(() => dimFrame(true), 480);
+    if (CAM.busy()) return;
+    // in sight: clear of the edges, of the time at the top, of the buttons at the foot (Add, the pill, Rotate view) and
+    // of the view's bar at the top right
+    const vw = view.clientWidth, vh = view.clientHeight;
+    const inView = (q) => { const s = scr(q[0], q[1], q[2]); return !!s && s[0] > 26 && s[0] < vw - 26 && s[1] > 62 && s[1] < vh - 74 && !(s[0] > vw - 80 && s[1] < 224); };
+    if (inView(dimNow.a) && inView(dimNow.b)) return;
+    const pts = [dimNow.a, dimNow.b].concat(dimNow.frame || []), s = CAM.state();
+    CAM.go(CAM.frame(null, { points: pts, yaw: s.yaw, pitch: Math.max(0.5, Math.min(1.15, s.pitch)), margin: 0.36 }), { ms: 420 });
+  }
+  function dimDraw() {
+    if (!layer) return;
+    const a = dimNow ? scr(dimNow.a[0], dimNow.a[1], dimNow.a[2]) : null, b = dimNow ? scr(dimNow.b[0], dimNow.b[1], dimNow.b[2]) : null;
+    if (!a || !b) { if (dimSvg) { dimSvg.remove(); dimSvg = null; } if (dimTag) { dimTag.remove(); dimTag = null; } return; }
+    if (!dimSvg) { dimSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); dimSvg.setAttribute('class', 'dimv'); layer.appendChild(dimSvg); }
+    if (!dimTag) { dimTag = h('div', { class: 'dimt num' }); layer.appendChild(dimTag); }
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = (-dy / L) * 7, ny = (dx / L) * 7;
+    const f = (v) => Math.round(v * 10) / 10, seg = (p, q) => 'M' + f(p[0]) + ' ' + f(p[1]) + 'L' + f(q[0]) + ' ' + f(q[1]);
+    const d = seg(a, b) + seg([a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]) + seg([b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]);
+    // the wall a distance is taken from (From wall 3): its line and its number, so the wall is known at a distance of 0 too
+    let wall = '';
+    if (dimNow.wall) {
+      const p = scr(dimNow.wall.a[0], dimNow.wall.a[1], dimNow.wall.a[2]), q = scr(dimNow.wall.b[0], dimNow.wall.b[1], dimNow.wall.b[2]);
+      if (p && q) {
+        // the number at the wall's middle, moved along the wall clear of the dimension's own number
+        let t = 0.5;
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], at = (k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+        if (Math.hypot(at(t)[0] - mid[0], at(t)[1] - mid[1]) < 46) t = Math.hypot(at(0.25)[0] - mid[0], at(0.25)[1] - mid[1]) > Math.hypot(at(0.75)[0] - mid[0], at(0.75)[1] - mid[1]) ? 0.25 : 0.75;
+        const m = at(t);
+        wall = '<path class="w" d="' + seg(p, q) + '"/>' + (dimNow.wall.n ? '<g class="wn" transform="translate(' + f(m[0]) + ' ' + f(m[1]) + ')"><circle r="10.5"/><text y="4" text-anchor="middle">' + dimNow.wall.n + '</text></g>' : '');
+      }
+    }
+    dimSvg.innerHTML = wall + '<path class="o" d="' + d + '"/><path class="' + (dimNow.bad ? 'bad' : '') + '" d="' + d + '"/>';
+    dimTag.textContent = dimNow.text || '';
+    dimTag.className = 'dimt num' + (dimNow.bad ? ' bad' : '');
+    // the number beside the middle of the line: above a line that runs across, beside one that runs up; on the side
+    // where it is clear of the edges, of the view's bar at the top right and of the buttons at the foot
+    const vw = view.clientWidth, vh = view.clientHeight, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    const clear = (q) => q[0] > 30 && q[0] < vw - 30 && q[1] > 58 && q[1] < vh - 66 && !(q[0] > vw - 92 && q[1] < 232);
+    const sides = Math.abs(dx) > Math.abs(dy) ? [[0, -16], [0, 18]] : nx > 0 ? [[34, 0], [-34, 0]] : [[-34, 0], [34, 0]];
+    const at = sides.map((o) => [mx + o[0], my + o[1]]).find(clear) || [mx + sides[0][0], my + sides[0][1]];
+    dimTag.style.left = Math.max(34, Math.min(vw - 34, at[0])) + 'px';
+    dimTag.style.top = Math.max(16, Math.min(vh - 16, at[1])) + 'px';
+  }
   function place() {
     const st = A.state;
-    if (layer) showTag();
+    if (layer) { showTag(); dimDraw(); }
     // the handle under a finger stays where it is until the finger lifts
     if ((drag && drag.handle) || (held && held.isConnected)) return;
     clear();
@@ -807,6 +870,10 @@
     // 6.14 (Bharat, 11 Dec: "lock the house after it's made coz its getting mistapped easily"): the house, locked in
     // place, has no dots and no arrow on it: a finger near its walls moves the view. Its sizes are typed in its card
     // (or set by Edit corners), never stretched by a stray finger
+    // 6.17.4: a number of this thing is on the pad and its dimension is drawn on the model: no handle (the pad is over
+    // the view, a handle could not be used and would lie over the dimension) and no wall numbers (the dimension names
+    // the wall it is taken from itself)
+    if (dimNow) return;
     if (locked(w)) { numbers(); return; }
     // stretch dots on the walls (round: one dot for the size)
     if (w.round) {
@@ -1267,9 +1334,9 @@
     });
     corner = null;
   };
-  function typeEdge(w, i) {
-    const e = G.edge(G.ccw(w.b.pts), i);
-    RP.ui.pad({ title: 'Wall ' + (i + 1) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'Taped length, inside the parapet.' : 'Taped length.') + ' The adjoining wall is adjusted to match.', value: Math.round(e.len), min: 50, max: 300000,
+  function typeEdge(w, i, run) {
+    const e = G.edge(G.ccw(w.b.pts), i), z = w.z1 != null ? w.z1 : w.base + (w.h || 0);
+    RP.ui.pad({ run: run && run.then ? run : null, dim: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, title: 'Wall ' + (i + 1) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'Taped length, inside the parapet.' : 'Taped length.') + ' The adjoining wall is adjusted to match.', value: Math.round(e.len), min: 50, max: 300000,
       check: RP.build.fitCheck(w, Math.round(e.len), (b, p, v) => { const old = b.pts.map((q) => q.slice()); b.pts = PL.edgeLenPts(b.pts, i, v); if (w.k.room) PL.followWalls(p, b.id, old); }),
       onDone: (v, how) => {
       A.change((p) => {
@@ -1278,6 +1345,7 @@
         b.m = Object.assign({}, b.m || {}, { ['e' + i]: 1 });
         if (w.k.room) PL.followWalls(p, b.id, old);
       });
+      if (run && run.then) setTimeout(run.then, 120);
     } });
   }
   E.typeEdge = typeEdge;

@@ -74,3 +74,6 @@
 63-training-guides index.html?demo=1&sheet=training-guides 3
 64-sample-plan-brief index.html?demo=1&sheet=train-i1 14
 65-guide-shade index.html?demo=1&sheet=howto-shade 16
+66-tray-lowered index.html?demo=1&example=house&tab=solar&kw=6&tray=low 6
+67-tray-lowered-sun index.html?demo=1&tab=sun&tray=low 4
+68-measure-run index.html?demo=1&sheet=run 6

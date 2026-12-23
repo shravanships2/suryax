@@ -81,6 +81,12 @@ Roof, heights and surroundings in survey order, with the tolerance of each.
 3. **Direction**: at the centre of the roof, phone held flat at chest height, at arm's length from steel. On the card: **Direction from the house**, **Use the phone's compass**, the top edge of the phone towards the centre of the object.
 4. **Height** of the object on its card: the height determines the shading more than the position.
 
+**Entering the measurements**
+
+1. **Share**, **Pre-share check**, **Start**: each pending measurement opens in survey order, with its position in the sequence and its present source.
+2. **Next** records the value shown and opens the following measurement. **Skip** leaves it pending. **Done** records it and ends the sequence.
+3. The dimension being entered is drawn on the 3D view, with the wall a distance is taken from.
+
 **Check**
 
 1. **Plan** view: the layout matches the satellite image. An object on the wrong side indicates a wrong direction.
@@ -193,3 +199,8 @@ Gestures, views and view layers.
 
 1. **Tap** selects an object or a table. **Press and hold** moves it. A small object has a move handle beside it.
 2. Handles on a selected object: move, rotate, height, and a dot on each side to resize.
+
+**View size**
+
+1. The handle above the tray: tap, or drag down, to collapse the tray to the results line. The 3D view uses the space. Tap again to expand it.
+2. With the tray collapsed a table selected on the 3D view is moved and rotated with the whole roof in view. The results update on release.

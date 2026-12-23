@@ -20,17 +20,35 @@ boards: the canvas "SuryaX UI redesign proposal" (https://claude.ai/artifact/URo
 | **6.17.1** | **The words and the icons** of the whole app: 494 texts against the standard, with a test; Material Symbols Rounded with its licence in App settings, eight trade icons; objects by a picture of their own model; the view's tools as one bar with names | **Built** (`app-redesign.md`; the texts: `words-6.17.1.md`, `words-6.17.1-2.md`) |
 | **6.17.2** | **Models 1**: trees with leaves (Normal and Sharp; the plain crown for Fast), palm, water heater, dish, AC guard, street light on a pole, the road with each side's kind kept in the plan, wall colour | **Built**, build 147 (`app-redesign.md`) |
 | **6.17.3** | **Training**: nine sample plans in three levels, each opening with its brief and two exercises; six guides; in place of How to use, Sample designs, Worked examples and Sample site. The old examples stay as the plans of the checks. No Practice mode | **Built**, build 148 (`app-redesign.md`, `training-6.17.3.md`) |
-| 6.17.4 | **The larger 3D view and the measurement run** (next; `docs/build-notes.md`, 9.5): the tray with a handle and two positions, the pad as high as the tray, Start, Skip, Next, the dimension on the model | |
-| 6.17.5 | **Home by today's visits**. Company settings from Arka are not built here: the Arka thread | |
+| **6.17.4** | **The larger 3D view and the measurement run**: the tray with a handle and two positions (lowered: one line of results in every tab, the view 639 px of 826); the number pad as high as the tray and the tabs, with the dimension drawn on the model; To measure with Start, each number with its place, Skip, Next, Done, a key 00 | **Built**, build 149 (`app-redesign.md`) |
+| 6.17.5 | **Home by today's visits** (next; `docs/build-notes.md`, 9.6): today's site visits from Arka first with Start plan, every plan with its status, Pending setup in App settings. Company settings from Arka are not built here: the Arka thread | |
 
 **Claude's picks where the papers asked him** (each an open point, his to change): the rule and its numbers (379, 401,
 402); the names Training, Sample plans, Guides, System size, Orientation, Parapet clearance (382, 387); Material
 Symbols Rounded (384); nine sample plans (388); no Practice yet (389); the leafy tree as Normal with the plain one for
 Fast (395); Models 1 before Training (400); the old examples kept as the plans of the checks (442); an exercise
-ticked when its screen was opened (445); a sample plan as a finished survey (446).
+ticked when its screen was opened (445); a sample plan as a finished survey (446); what raises a lowered tray (453);
+the pad where it differs from board 6 (459, 460); Next keeps the number shown (461).
 
 **After the six**, on his word: 6.15.2 (the design link, after his Cloudflare setup and his yes to pull request 1),
 6.16.1 (the design PDF and the approval), Presentation, Models 2.
+
+## 6.17.4: his test (build 149)
+
+The tray can be lowered, the number pad is lower, and To measure runs through its numbers. Nothing is counted
+differently.
+
+| Where | What to look for |
+|---|---|
+| Any plan, the small bar over the tray | A tap lowers the tray to one line (panels, kWp, units a year*, solar access) and the 3D view takes the room; a tap raises it. A drag down or up does the same. The view does not turn: it stays on the roof and settles in the new window. **How this moves on his phone** (open points 457, 458). |
+| Lowered, a tap on a table | It is selected and can be moved and rotated with the whole roof in view; the line of results follows when the finger lifts. The bar raised: its card. |
+| Lowered, a tab | The tab's tray comes up. Lowered again: the same line in Build, Sun and Share. |
+| Any number (a height, a size, a distance) | The pad covers the tray and the tabs only: the model stays in view, with **the dimension being entered drawn on it** and its number as it is typed. A distance from a wall shows that wall with its number. A key **00**. |
+| Share, the Pre-share check card, **Start · 23 measurements** | Each pending number opens in turn: its name, "2 of 23 · not measured, ±1,000 mm", **Skip**, **Next** (with the name of the number that follows), **Done**. The view goes to each thing by itself. |
+| In a run | Next with nothing typed keeps the number shown as measured (open point 461): if his team should have to type each one, say so. The cross ends the run. At the end: "22 measurements entered, 1 skipped." |
+| Build, **Add**, a thing | Its numbers run the same way: "1 of 5", "Length of AC 2". |
+| Feet and inches in a run | One key: the feet mark first, then the half inch. |
+| Whether the pad's line of words is missed | In a run the pad no longer says "From the inside face of the wall to the nearest side of the mumty."; the drawing on the model says it (open point 460). |
 
 ## 6.17.3: his test (build 148)
 

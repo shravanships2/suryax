@@ -110,3 +110,28 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   it). The run goes on; a second copy must not be started beside it. Long runs are started in the background with
   their output in a file, and read later.
 
+## 6.17.4: the larger 3D view and the measurement run
+
+- **A fit function may turn the view.** `VW.best` picks the angle from which the roof is seen best for the window it
+  is given: asked again for a taller window it chose another side, and the view turned when the tray was lowered.
+  A fit that is made again for a new window takes the direction the view has (`make(keep)`, `VW.kept`, `fitPose` with
+  `yaw` and `pitch`). Any new fit function given to `CAM.go(..., { make })` must take `keep` the same way.
+- **`CAM.busy()` means a finger is on the view, not that the view is gliding.** What must act on the place where a
+  glide ends looks again after it (`dimFrame` looks once more after 480 ms).
+- **A sheet's backdrop closes the sheet on a touch outside** (`sheet()`, unless `modal`). The pad now leaves the whole
+  3D view in sight, so a touch on the model would have ended a run: a pad of a run is `modal`.
+- **Whatever closes a pad of a run without keeping its number must say so** (`kept = true` before `api.close()`), or
+  closing ends the run: a chip of the pad (G+3) ended it until the chip set it. The same for a tool opened from the
+  pad: the height tool, the compass and the facing by the sun now take `onCancel`.
+- **`blockHandles` returns early for a locked house**, before what comes after it: the check for a dimension on the
+  model stands above that line.
+- **A check script that presses "the main button" of a sheet pressed "Use the phone's compass"** on the direction
+  sheet and the run seemed to stop there. In a run the key to pass a sheet that is no pad is `[data-act="skip"]`.
+- **The picture cannot be held still at every depth when the window changes**: the camera's angle of view is fixed
+  (45° up and down), so a taller window either enlarges everything (the camera left alone) or changes the
+  perspective (the camera moved back). It is held at the depth of what the view looks at (open point 457).
+- **A newer push ends the emulator job of the build before it, and the job still pushes the pictures it has**
+  (6.17.2: 50 of 67). A build's pictures are whole only when no push follows within about 70 minutes.
+- **To see the instant before an ease in a check**, `requestAnimationFrame` is replaced by a function that does
+  nothing for that one call (`build6174`); the page is slow enough here that 30 ms after a tap the ease is far along.
+

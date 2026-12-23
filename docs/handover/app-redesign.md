@@ -251,3 +251,50 @@ them (open point 442).
 `training-advanced`), `sheet=train-<id>` (a sample plan with its brief: b1 to b3, i1 to i3, a1 to a3),
 `sheet=howto-<id>` (a guide: first, measure, facing, layout, shade, view). Gone: `sheet=guide`, `guide-<id>`,
 `samples`, `sample-<id>`.
+
+### The larger 3D view and the measurement run (6.17.4)
+
+The eighth paper, section 5, C and D (boards 5 and 6; findings F8 to F10).
+
+**The tray has a handle and two positions** (`app.js`: `trayTo`, `trayDraw`, `A.trayLow(v)`; `index.html`:
+`#trayHandle`, `#trayStrip`, `#trayNote`; `app.css`: `.tray-h`, `.tray-strip`, `#edit.low`).
+
+| | |
+|---|---|
+| Raised | The tray of the tab, or the card of what is selected, as before. The handle (16 px) is taken out of the tray's own height: the 3D view keeps the height it had (396 px of 826). |
+| Lowered | One line, the results (`RP.solarui.strip()`: panels, kWp, units a year*, solar access), the same in every tab, with "*Estimate" on the handle's line. The view has the rest (639 px of 826). The line is drawn again with every result, so it follows a table that was moved when the finger lifts. |
+| The handle | A tap changes the position; a drag down lowers, a drag up raises (the position changes when the finger lifts: the tray does not follow the finger, open point 455). Nothing while a mode works in the tray (Trace, Draw). Its name for a screen reader: Collapse, Expand. |
+| Raised by | A tab (also the tab that is open); a mode; a card asked for from a list, a pill or a step (`A.select(sel)`); the number pad; a plan opened. **Not by a tap on the model** (`A.select(sel, { view: true })`: `edit.js`, the mark of the Irradiance map): board 5, a table is selected and moved with the whole roof in view. |
+| The camera | `CAM.window(a0, h0)` (`camera.js`), called after the view was sized again. **It never turns.** In the instant the window changes, the camera stands where the picture stays as it was: what it looks at keeps its size and its place from the top of the window. From there it eases, 420 ms: a view that stands where a fit put it (`CAM.atFit()`: 3D, Plan, a plan opened, no finger since) to that fit in the new window in the direction it has (the fit function takes it: `make(keep)`, `VW.kept` in `views.js`); a view the person set to the middle of the new window, the same width of the site across. Lowered and raised again, the view is back where it was. Never while a finger is on the view. |
+
+**The number pad** (`ui.js`, `pad(o)`; the sheet's class `kpad`, and `run` in a run). As high as the tray and the tabs
+together (its least height is set from the view's foot, so the tray's handle never shows above it) with a clear
+backdrop: **the 3D view keeps its whole window while a number is entered** (the pad covered 603 px of 826; now 380).
+Its head is the title and one line. Then the number with its conversion and, at its right, Measure with the phone (a
+button with the camera) and the units. Chips; the chips of the floors take the floor height as their last cell
+("Floor 3,200", `link.short`). Keys: the digits, backspace, **00** (for mm and whole numbers), Done two keys wide.
+With a lowered tray the pad raises it first.
+
+**The dimension on the model** (`o.dim`: a function giving `{ a, b, frame, wall }` in mm; `RP.edit.dim(d)` in
+`edit.js`): a line with end ticks between the two ends of what is being entered, the number on it as it stands on the
+pad (red when the pad refuses it). A distance from a wall also draws that wall with its number (From wall 3), so the
+wall is known at a distance of 0 too. When an end is out of sight, under the view's bar or under the buttons at the
+foot, the view glides to it at the angle it has (and looks again once it stands). While a dimension is drawn the
+thing's handles and wall numbers are off the model. The dimensions (`build.js`): `dimSide`, `dimHeight`, `dimDia`,
+`dimDist` (on a roof just over the roof; a building beside the house at the top of the lower of the two), `dimGap`.
+
+**The measurement run** (`build.js`: `runOf(steps, o)`, `measureSteps(list)`, `B.runMeasure(list)`). To measure has
+**Start · 23 measurements** (the count of the Share tab). Every pending number then opens on its pad, in the order of
+the list:
+
+| | |
+|---|---|
+| Head | The number's name as To measure names it ("Gap from Neighbour 2 to the house", "From wall 3 to the mumty") and "2 of 23 · not measured, ±1,000 mm". The pad's own line of words shows only for a number that has no dimension to draw. |
+| Keys (board 6) | **Skip** (the number stays as it is, the next opens); **Next**, two rows high, with the name of the number that follows (the number on the pad is kept, typed or as shown, and counts as measured); **Done** (kept, the run ends); 0 and 00. On the last number the tall key is Done and there is no second one. Feet and inches: one key, the feet mark first and the half inch once the feet are marked. A chip (G+3, Usual 650) is kept and the run goes on. |
+| Not on a pad | House facing and the direction of a thing around the house open their own sheets, with Skip. A phone tool opened from a step (height, compass, the facing by the sun) goes on to the next number with its result, and brings the step back when it is closed without one (`onCancel` in `tools.js`). Not in a run: the surroundings not entered (a question, no number), a roof edge that differs wall by wall (its card). |
+| Ending | The cross or Back ends the run and keeps nothing of the number on the pad. A touch on the model does not close a pad of a run (it closes a pad that stands alone). A message says what was done: "3 measurements entered, 1 skipped." ("None pending." when nothing is left and nothing was skipped). Gone through to its end, nothing stays selected and the view goes back to the whole roof; ended on the way, the thing in hand stays selected with its card. |
+| After Add | The numbers of a new thing (6.15.1) run through the same mechanism: "1 of 5", "Length of AC 2", Skip, Next, Done. |
+
+**Link parameters**: `tray=low` (the tray lowered), `sheet=run` (the measurement run started). Emulator screens 66 to
+68.
+

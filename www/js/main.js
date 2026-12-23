@@ -63,6 +63,8 @@
     if (q.get('road') || q.get('wall')) A.change((p) => { for (const n of String(q.get('road') || '').split(',').filter(Boolean)) RP.plan.setSide(p, Number(n) - 1, 'road'); if (q.get('wall') && p.blocks[0]) p.blocks[0].wall = q.get('wall'); }, { keepPanels: true });
     // 6.16.0: the Sun map (map=1), once it is worked out, and the sun's path (path=1)
     if (q.get('map')) { RP.sunmap.toggle(true); for (let i = 0; i < 300 && !RP.sunmap.ready(); i++) await new Promise((r) => setTimeout(r, 100)); }
+    // 6.17.4: tray=low, the tray lowered to the line of the results (after the tab is set: a tab raises it)
+    if (q.get('tray') === 'low') A.trayLow(true);
     if (q.get('path')) RP.sunmap.togglePath(true);
     const sel = q.get('sel');
     if (sel) {
@@ -100,6 +102,8 @@
     if (sh === 'checks') RP.share.checks();
     // 6.15.1: To measure (once the shade is counted, for its weights), and Quick start over the open plan
     if (sh === 'tomeasure') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); RP.share.toMeasure(); }
+    // 6.17.4: the measurement run started (sheet=run: the pad of its first number, the dimension on the model)
+    if (sh === 'run') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); const R = RP.report, st = A.state; if (!st.res.shade) R.shadeOf(st.plan, A.S, st.res); const list = A.measureNow(); RP.build.runMeasure(R.measureOrder(list, R.weigh(st.plan, A.S, st.res, list))); }
     if (sh === 'quick') RP.build.quickStart();
     if (sh && sh.startsWith('settings')) RP.share.settings(sh.split('-')[1]);
     if (sh === 'direction') RP.build.direction();

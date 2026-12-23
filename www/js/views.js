@@ -213,12 +213,21 @@
     return best;
   };
 
+  /* 6.17.4: what VW.best shows, in the direction given (keep: { yaw, pitch }): the pose for a window that changed
+     its size (the tray lowered or raised). The view keeps its direction; only how near it stands changes. */
+  VW.kept = function (res, o, keep) {
+    o = o || {};
+    const box = o.box || VW.box(res, { walls: o.walls != null ? o.walls : 2200, pad: o.pad != null ? o.pad : 400 });
+    return CAM.frame(box, { yaw: keep.yaw, pitch: keep.pitch, aspect: o.aspect, margin: o.margin, points: o.points });
+  };
+
   /* the best view on the screen now: o.now (no glide), o.play (higher, for the shadows of the day) */
   VW.go = function (o) {
     o = o || {};
     const st = RP.app.state;
     if (!st.res) return;
-    const make = () => VW.best(st.res, o.play ? { pitch: 0.92, pad: 2200, walls: 3000 } : { pitch: 0.8, pad: 1800, margin: 0.06 });
+    const how = o.play ? { pitch: 0.92, pad: 2200, walls: 3000 } : { pitch: 0.8, pad: 1800, margin: 0.06 };
+    const make = (keep) => (keep ? VW.kept(st.res, how, keep) : VW.best(st.res, how));
     CAM.go(make(), { now: o.now, make, ms: o.play ? 700 : 520 });
   };
 

@@ -82,6 +82,16 @@
     return layoutCell(o, 'Position');
   }
 
+  /* 6.17.4: the result in one line: panels, kWp, units a year (a tap: the months), solar access; amber only for what
+     needs a look. At the head of the Solar tab, and the one line the lowered tray keeps in every tab. */
+  P.strip = function () {
+    const res = A.state.res, sh = res.shade, off = res.want !== Infinity && res.count !== res.want;
+    return h('div', { class: 'sv-strip' },
+      h('div', { class: off ? 'att' : '', data: { count: off ? 'off' : 'ok' } }, h('b', { class: 'num', text: off ? res.count + ' of ' + res.want : String(res.count) }), h('span', { text: 'panels' })),
+      h('div', {}, h('b', { class: 'num', text: (Math.round(res.kwp * 100) / 100).toFixed(2) }), h('span', { text: 'kWp' })),
+      h('button', { data: { gen: 1 }, onclick: () => P.generation() }, h('b', { class: 'num' }, res.units != null ? r10(res.units) : '…', chev(14)), h('span', { text: 'units a year*' })),
+      h('div', { class: sh && sh.decPanels ? 'att' : '' }, h('b', { class: 'num', text: sh ? Math.round(sh.score * 100) + '%' : '…' }), h('span', { text: 'solar access' })));
+  };
   P.tray = function (t) {
     const st = A.state, p = st.plan, res = st.res, s = p.solar, sh = res.shade, tg = s.target, ours = res.tables.filter((g) => g.ours);
     const off = res.want !== Infinity && res.count !== res.want;
@@ -89,13 +99,8 @@
     const tray = t;
     t = h('div', { class: 'sv' });
     tray.appendChild(t);
-    t.appendChild(h('div', { class: 'sv-top' }, h('i', { text: '*Estimate' })));
-    // the result: panels, kWp, units a year (a tap: the months), solar access; amber only for what needs a look
-    t.appendChild(h('div', { class: 'sv-strip' },
-      h('div', { class: off ? 'att' : '', data: { count: off ? 'off' : 'ok' } }, h('b', { class: 'num', text: off ? res.count + ' of ' + res.want : String(res.count) }), h('span', { text: 'panels' })),
-      h('div', {}, h('b', { class: 'num', text: (Math.round(res.kwp * 100) / 100).toFixed(2) }), h('span', { text: 'kWp' })),
-      h('button', { data: { gen: 1 }, onclick: () => P.generation() }, h('b', { class: 'num' }, res.units != null ? r10(res.units) : '…', chev(14)), h('span', { text: 'units a year*' })),
-      h('div', { class: sh && sh.decPanels ? 'att' : '' }, h('b', { class: 'num', text: sh ? Math.round(sh.score * 100) + '%' : '…' }), h('span', { text: 'solar access' }))));
+    // 6.17.4: "*Estimate" stands on the tray's handle, right above the strip (app.js); the strip is P.strip()
+    t.appendChild(P.strip());
     // 6.15.1 (the seventh paper, P3): with nothing entered round the house, the units and the shade count an open site
     if (A.aroundOpen() && res.count) t.appendChild(h('div', { class: 'sv-row att', data: { around: 'open' } },
       h('button', { class: 'sv-tx', onclick: () => RP.build.aroundAsk() }, h('small', { text: 'Surroundings' }), h('b', {}, 'Not entered', h('em', { text: '· open site assumed' }))),

@@ -159,7 +159,8 @@ async function blocks(T) {
   ok('Add, Duct puts a new duct on a roof', ducts.length === 2 && ducts.every((d) => d.on), ducts.map((d) => d.on));
   ok('the new duct is picked', ((await st()).sel || {}).id === ducts[1].id);
   // 6.15.1: Add opens the run of the new thing's numbers; Back ends it
-  ok('Add, Duct asks its numbers one after the other', await p.evaluate(() => !!document.querySelector('.sheet.in .kp-next')));
+  // 6.17.4: as a run, the name of the number that follows on its Next key
+  ok('Add, Duct asks its numbers one after the other', await p.evaluate(() => { const g = document.querySelector('.sheet.in.kpad .kp-k.go.tall small'); return !!g && /^Width of /.test(g.textContent); }));
   await p.evaluate(() => { while (document.querySelector('.sheet.in')) RoofApp.back(); }); await wait(400);
   await p.locator('.acts2 .chip', { hasText: 'Delete' }).click(); await wait(500);
   ok('Delete takes it away', (await T.blocks()).filter((b) => b.kind === 'duct').length === 1);
@@ -1308,13 +1309,14 @@ async function build632(T) {
   await p.evaluate((id) => RP.app.select({ kind: 'block', id }), house); await wait(400);
   await T.cell('Height').click(); await wait(500);
   await p.waitForSelector('.sheet.in .kp-pre .chip', { timeout: 15000 }).catch(() => null); await wait(200);
-  const pad = await p.evaluate(() => { const c = [...document.querySelectorAll('.sheet.in .kp-pre .chip')]; return { n: c.map((x) => x.textContent), tops: [...new Set(c.map((x) => Math.round(x.getBoundingClientRect().top)))].length, right: Math.max(...c.map((x) => x.getBoundingClientRect().right)), w: window.innerWidth, link: (document.querySelector('.sheet.in .kp-link') || {}).textContent }; });
+  const pad = await p.evaluate(() => { const c = [...document.querySelectorAll('.sheet.in .kp-pre .chip')]; return { n: c.map((x) => x.textContent), tops: [...new Set(c.map((x) => Math.round(x.getBoundingClientRect().top)))].length, right: Math.max(...c.map((x) => x.getBoundingClientRect().right)), w: window.innerWidth, link: (document.querySelector('.sheet.in .kp-pre .kp-lk') || {}).textContent, linkRight: (document.querySelector('.sheet.in .kp-pre .kp-lk') || { getBoundingClientRect: () => ({ right: 0, top: 0 }) }).getBoundingClientRect().right }; });
   ok('the floors are six short chips on one line, inside the screen', pad.n.join() === 'G,G+1,G+2,G+3,G+4,G+5' && pad.tops === 1 && pad.right <= pad.w, pad);
-  ok('one line under them: the floor height and Change', pad.link === 'Floor height 3,353Change', pad.link);
-  await p.locator('.sheet.in .kp-link button').click(); await wait(500);
+  // 6.17.4: the floor height stands beside the chips (one line less on the pad); a tap changes it
+  ok('beside them, inside the screen: the floor height, a tap changes it', pad.link === 'Floor 3,353' && pad.linkRight <= pad.w && pad.linkRight > pad.right, pad);
+  await p.locator('.sheet.in .kp-pre .kp-lk').click(); await wait(500);
   await p.locator('.sheet.in .kp-pre .chip', { hasText: "10' · " }).click(); await wait(600);
-  const own = await p.evaluate((id) => ({ fh: RP.app.block(id).b.floorH, link: (document.querySelector('.sheet.in .kp-link') || {}).textContent, h2: [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent) }), house);
-  ok('a floor height for this building only, and the Height pad comes back with it', own.fh === 3048 && own.link === 'Floor height 3,048, this building onlyChange' && own.h2.join() === 'Height of the house', own);
+  const own = await p.evaluate((id) => ({ fh: RP.app.block(id).b.floorH, link: (document.querySelector('.sheet.in .kp-pre .kp-lk') || {}).textContent, h2: [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent) }), house);
+  ok('a floor height for this building only, and the Height pad comes back with it', own.fh === 3048 && own.link === 'Floor 3,048' && own.h2.join() === 'Height of the house', own);
   await p.evaluate(() => RoofApp.back()); await wait(300);
   await p.evaluate(() => RP.app.select(null)); await wait(200);
   // the PDF: the tolerance line on page 5, the months on the shade page (and not when App settings says so)
@@ -2916,8 +2918,9 @@ async function build6151(T) {
   // a run of numbers after Add, the usual sizes
   await p.locator('[data-tab="build"]').click(); await wait(400);
   await p.evaluate(() => RP.build.add('ac', { run: true })); await wait(900);
-  s = await p.evaluate(() => ({ title: (document.querySelector('.sheet.in h2') || {}).textContent, next: (document.querySelector('.sheet.in .kp-next') || {}).textContent, go: (document.querySelector('.sheet.in .kp-k.go') || {}).textContent }));
-  ok('Add, then an AC: its numbers one after the other, the pad says what comes next', /Length/.test(s.title || '') && /^Next: Width$/.test(s.next || '') && s.go === 'Next', s);
+  s = await p.evaluate(() => ({ title: (document.querySelector('.sheet.in h2') || {}).textContent, sub: (document.querySelector('.sheet.in .sheet-head .small') || {}).textContent, next: (document.querySelector('.sheet.in .kp-k.go small') || {}).textContent, go: (document.querySelector('.sheet.in .kp-k.go b') || {}).textContent }));
+  // 6.17.4: as a run: its place, and the name of the number that follows on the Next key
+  ok('Add, then an AC: its numbers one after the other, the pad says what comes next', /^Length of /.test(s.title || '') && /^1 of \d$/.test(s.sub || '') && /^Width of /.test(s.next || '') && s.go === 'Next', s);
   await p.evaluate(() => { while (document.querySelector('.sheet.in')) RoofApp.back(); }); await wait(400);
   const acId = await p.evaluate(() => { const st = RP.app.state; return st.sel && st.sel.id; });
   await p.locator('[data-row="usual"] [data-pick="ac15"]').click(); await wait(600);
@@ -3156,7 +3159,7 @@ async function build6170(T) {
   let s = await p.evaluate(() => {
     const t = document.getElementById('tray'), all = t.innerText;
     return { h: t.scrollHeight, strip: [...t.querySelectorAll('.sv-strip > *')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), seg: t.querySelectorAll('.sv-seg button').length, th: [...t.querySelectorAll('.sv-th span')].map((x) => x.textContent).filter(Boolean),
-      cells: [...t.querySelectorAll('.sv-cell')].map((x) => x.querySelector('small').textContent + ': ' + x.querySelector('b').textContent + ' / ' + x.querySelector('i').textContent), la: (t.querySelector('.sv-kv') || {}).innerText, est: (t.querySelector('.sv-top') || {}).innerText,
+      cells: [...t.querySelectorAll('.sv-cell')].map((x) => x.querySelector('small').textContent + ': ' + x.querySelector('b').textContent + ' / ' + x.querySelector('i').textContent), la: (t.querySelector('.sv-kv') || {}).innerText, est: (() => { const n = document.getElementById('trayNote'); return n && !n.hidden ? n.textContent : ''; })(),
       old: /Auto layout|Best position|Fit check|manual layout|This system|Wall gap|Facing/.test(all), para: t.querySelectorAll('p.hint').length, btns: t.querySelectorAll('.btns .bt').length };
   });
   ok('the result first: panels, kWp, units a year*, solar access', s.strip.length === 4 && s.strip[0] === '11 panels' && s.strip[1] === '6.38 kWp' && /^8,0\d0 units a year\*$/.test(s.strip[2]) && /^9\d% solar access$/.test(s.strip[3]) && s.est === '*Estimate', s);
@@ -3700,12 +3703,261 @@ async function build6173(T) {
   ok('no label is cut on a phone of 360 px: the three levels, the guides, three briefs', narrow.length === 0, narrow);
 }
 
+/* 6.17.4, the larger 3D view and the measurement run (the eighth paper, 5 C and D; boards 5 and 6). The tray has a
+   handle and two positions: raised it is the tray as before and the view keeps its height; lowered it is one line,
+   the results, the same in every tab, and the view has the rest. The camera keeps its direction and eases to the new
+   window. A tab, a card asked for from a list and the number pad raise it; a tap on the model does not. The number
+   pad is as high as the tray and the tabs, so the view keeps its whole window, and the dimension being entered is
+   drawn on the model. To measure has Start: every pending number on its pad, with its place, Skip, Next and Done. */
+async function build6174(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue && RP.app.state.res.shade, null, { timeout: 60000 }).then(() => wait(300));
+  const shut = async () => { await p.evaluate(() => { while (RP.ui.back()) { /* every sheet */ } }); await wait(300); };
+  const still = () => wait(750);   // the camera's ease to a new window takes 420 ms
+  const lay = () => p.evaluate(() => { const g = (id) => document.getElementById(id), r = (e) => e.getBoundingClientRect(); const c = RP.cam.state(); return { view: Math.round(r(g('view')).height), viewBottom: Math.round(r(g('view')).bottom), tray: g('tray').offsetHeight, handle: g('trayHandle').offsetHeight, strip: g('trayStrip').offsetHeight, tabsTop: Math.round(r(g('tabs')).top), low: RP.app.trayLow(), fit: RP.cam.atFit(), note: !g('trayNote').hidden, yaw: c.yaw, pitch: c.pitch, pos: c.pos, win: innerHeight }; });
+  const near = (a, b, d) => Math.abs(a - b) <= (d == null ? 0.02 : d);
+  const samePos = (a, b) => Math.hypot(a.pos[0] - b.pos[0], a.pos[1] - b.pos[1], a.pos[2] - b.pos[2]) < 0.05 && near(a.yaw, b.yaw) && near(a.pitch, b.pitch);
+  const strip = () => p.evaluate(() => [...document.querySelectorAll('#trayStrip .sv-strip > *')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+  const padNow = () => p.evaluate(() => {
+    const sh = document.querySelector('.sheet.in.kpad'); if (!sh) return null;
+    const r = sh.getBoundingClientRect(), v = document.getElementById('view').getBoundingClientRect(), t = (q) => { const e = sh.querySelector(q); return e ? e.textContent.trim().replace(/\s+/g, ' ') : ''; };
+    const dim = document.querySelector('.overlay svg.dimv'), tag = document.querySelector('.overlay .dimt'), tr = tag ? tag.getBoundingClientRect() : null;
+    return { title: t('h2'), sub: t('.sheet-head .small'), num: t('.kp-num'), over: Math.round(v.bottom - r.top), h: Math.round(r.height), keys: [...sh.querySelectorAll('.kp-k')].map((k) => k.dataset.key || '-').join(' '), go: t('.kp-k.go b') || t('.kp-k.go'), next: t('.kp-k.go small'), tall: (() => { const g = sh.querySelector('.kp-k.go.tall'), k = sh.querySelector('.kp-k[data-key="7"]'); return g && k ? Math.round(g.getBoundingClientRect().height / k.getBoundingClientRect().height * 10) / 10 : 0; })(), nextFits: (() => { const sm = sh.querySelector('.kp-k.go small'); return !sm || sm.scrollHeight <= sm.clientHeight + 1; })(), dim: !!dim, tag: tag ? tag.textContent : '', tagIn: tr ? tr.left >= v.left && tr.right <= v.right && tr.top >= v.top && tr.bottom <= v.bottom : false, wall: !!(dim && dim.querySelector('.w')), wn: dim && dim.querySelector('.wn text') ? dim.querySelector('.wn text').textContent : '', handles: document.querySelectorAll('.overlay .hd').length, low: RP.app.trayLow() };
+  });
+  const keyTap = (k) => p.evaluate((k) => { const b = document.querySelector('.sheet.in.kpad .kp-k[data-key="' + k + '"]'); if (!b) return false; b.click(); return true; }, k);
+  const padOpen = () => p.waitForFunction(() => !!document.querySelector('.sheet.in.kpad .kp-k'), null, { timeout: 15000 }).then(() => wait(700));
+  const pending = () => p.evaluate(() => ({ n: RP.app.measureNow().reduce((a, x) => a + (x.n || 0), 0), keys: RP.app.measureNow().map((x) => x.key) }));
+  let s, a, b, c;
+
+  // ---- the tray: a handle and two positions
+  await T.open('demo=1&example=house&kw=6&tab=solar'); await calm();
+  await p.evaluate(() => RP.views.go({ now: true })); await wait(500);
+  a = await lay();
+  ok('raised: the tray with its handle is as high as the tray was, and the 3D view keeps its height', !a.low && a.handle === 16 && Math.abs(a.tray + a.handle - Math.max(270, Math.min(360, a.win * 0.39))) <= 1 && Math.abs(a.viewBottom + a.handle + a.tray - a.tabsTop) <= 1 && a.strip === 0, a);
+  ok('on the Solar tab "*Estimate" stands on the handle\'s line, over the results', a.note && await p.evaluate(() => document.getElementById('trayNote').textContent === '*Estimate' && !document.querySelector('#tray .sv-top')), a.note);
+  const solarStrip = await p.evaluate(() => [...document.querySelectorAll('#tray .sv-strip > *')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+  await p.locator('#trayHandle').click(); await still();
+  b = await lay();
+  ok('a tap on the handle lowers the tray to one line: the 3D view gets the room', b.low && b.tray === 0 && b.strip > 40 && b.strip < 80 && Math.abs(b.view - (a.view + a.tray - b.strip)) <= 2 && b.view > a.view + 180, { raised: a.view, lowered: b.view, strip: b.strip });
+  s = await strip();
+  ok('the line is the results: panels, kWp, units a year*, solar access, as on the Solar tab', s.length === 4 && s.join('|') === solarStrip.join('|') && /panels$/.test(s[0]) && /kWp$/.test(s[1]) && /units a year\*$/.test(s[2]) && /solar access$/.test(s[3]) && b.note, { s, solarStrip });
+  ok('the camera keeps its direction and stays fitted to the roof in the new window', near(b.yaw, a.yaw) && near(b.pitch, a.pitch) && b.fit && !samePos(a, b), { a: [a.yaw, a.pitch, a.pos], b: [b.yaw, b.pitch, b.pos] });
+  s = await p.evaluate(() => { const H = RP.app.state.res.W.house, v = document.getElementById('view'); return H.poly.map((q) => RP.scene.toScreen(q[0], q[1], H.top)).every((q) => q && q[0] > 0 && q[0] < v.clientWidth && q[1] > 0 && q[1] < v.clientHeight); });
+  ok('every corner of the roof is in the larger view', s === true, s);
+  await p.locator('#trayHandle').click(); await still();
+  c = await lay();
+  ok('a tap raises it again: the view and the camera are where they were', !c.low && c.view === a.view && c.tray === a.tray && samePos(a, c), { a: a.pos, c: c.pos });
+  ok('the handle says what a tap does', (await p.evaluate(() => document.getElementById('trayHandle').getAttribute('aria-label'))) === 'Collapse');
+
+  // the instant the window changes the picture stays where it was (the ease is held back to see it)
+  s = await p.evaluate(() => {
+    const H = RP.app.state.res.W.house, at = () => RP.scene.toScreen(H.c[0], H.c[1], H.top);
+    const before = at(), raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = () => 0;
+    RP.app.trayLow(true);
+    const then = at();
+    window.requestAnimationFrame = raf;
+    RP.app.trayLow(false); RP.app.trayLow(true);
+    return { before, then };
+  });
+  ok('in the instant the tray moves the roof stays where it was on the screen, then the view eases', s.before && s.then && Math.hypot(s.before[0] - s.then[0], s.before[1] - s.then[1]) < 12, s);
+  await still();
+
+  // ---- lowered: the same line in every tab; what raises the tray and what does not
+  for (const tab of ['build', 'sun', 'share']) {
+    await p.locator('#tabs [data-tab="' + tab + '"]').click(); await still();
+    a = await lay();
+    await p.locator('#trayHandle').click(); await still();
+    b = await lay(); s = await strip();
+    ok(tab + ': a tab raises a lowered tray; lowered again it shows the same line of results', !a.low && b.low && s.join('|') === solarStrip.join('|') && b.note, { raised: a.low, lowered: b.low, s });
+  }
+  await p.locator('#tabs [data-tab="share"]').click(); await still();
+  ok('a tap on the tab that is open raises it too', !(await lay()).low);
+  await p.locator('#tabs [data-tab="solar"]').click(); await still();
+  await p.locator('#trayHandle').click(); await still();
+  a = await lay();
+  const tb = await p.evaluate(() => { const g = RP.app.state.res.ours[0], n = g.foot.length; return { id: g.id, at: [g.foot.reduce((x, v) => x + v[0], 0) / n, g.foot.reduce((x, v) => x + v[1], 0) / n, g.base + 1200] }; });
+  const tp = await T.scr(tb.at[0], tb.at[1], tb.at[2]);
+  await T.tap(tp[0], tp[1]); await wait(500);
+  b = await lay(); s = await T.st();
+  ok('a table tapped on the model is selected and the tray stays lowered: it is moved with the whole roof in view', b.low && s.sel && s.sel.kind === 'table' && b.view === a.view && (await strip()).length === 4, { low: b.low, sel: s.sel });
+  // a drag of the handle up raises it: the card of the table
+  const hb = await p.locator('#trayHandle').boundingBox();
+  await T.drag(hb.x + hb.width / 2, hb.y + 8, hb.x + hb.width / 2, hb.y - 140, 8); await still();
+  b = await lay();
+  ok('a drag of the handle up raises the tray: the card of the table selected', !b.low && /^Table 1/.test(await p.evaluate(() => document.querySelector('#tray').innerText.trim())), b.low);
+  const hb2 = await p.locator('#trayHandle').boundingBox();
+  await T.drag(hb2.x + hb2.width / 2, hb2.y + 8, hb2.x + hb2.width / 2, hb2.y + 150, 8); await still();
+  ok('and a drag down lowers it', (await lay()).low);
+  await p.evaluate(() => RP.app.select(null)); await wait(300);
+  await p.evaluate((id) => RP.app.select({ kind: 'table', id }), tb.id); await still();
+  ok('a card asked for from a list raises the tray', !(await lay()).low && (await T.st()).sel.kind === 'table');
+  await p.evaluate(() => RP.app.select(null)); await wait(300);
+
+  // the view the person set: lowered and raised it comes back to the same place, and never turns
+  const vb = await p.locator('#view').boundingBox();
+  await T.drag(vb.x + 150, vb.y + 200, vb.x + 235, vb.y + 228, 8); await wait(400);
+  a = await lay();
+  await p.locator('#trayHandle').click(); await still();
+  b = await lay();
+  await p.locator('#trayHandle').click(); await still();
+  c = await lay();
+  ok('a view the person set: no longer a fit, it keeps its direction when the tray is lowered and comes back to the same place', !a.fit && near(b.yaw, a.yaw) && near(b.pitch, a.pitch) && !samePos(a, b) && samePos(a, c), { a: a.pos, b: b.pos, c: c.pos });
+  // Plan: fitted from above in both windows
+  await p.evaluate(() => { const bt = [...document.querySelectorAll('#viewBar button')].find((x) => /Plan/.test(x.textContent)); if (bt) bt.click(); }); await wait(900);
+  a = await lay();
+  await p.locator('#trayHandle').click(); await still();
+  b = await lay();
+  ok('Plan: looking straight down in both windows, nearer in the short one', a.fit && b.fit && near(a.yaw, 0) && near(b.yaw, 0) && near(a.pitch, b.pitch) && b.pos[1] > a.pos[1] + 1, { a: a.pos, b: b.pos, bar: await p.evaluate(() => !!document.querySelector('#viewBar')) });
+  await p.locator('#trayHandle').click(); await still();
+
+  // ---- the number pad: as high as the tray and the tabs, the dimension on the model
+  await T.open('demo=1&sel=b:mumty'); await calm();
+  a = await lay();
+  s = await p.evaluate(() => document.querySelectorAll('.overlay .hd').length);
+  await T.cell('Height').click(); await padOpen();
+  b = await padNow();
+  ok('the pad of a number alone: over the tray and the tabs only, the 3D view keeps its whole window', b && b.title === 'Height of the mumty' && b.over <= 2 && b.over >= 0 && b.h >= a.tray + a.handle + 40, b);
+  ok('its keys: the digits, 00 for a number in mm, Done two keys wide', b.keys === '7 8 9 del 4 5 6 00 1 2 3 - - 0 done' && b.go === 'Done' && (await p.evaluate(() => { const g = document.querySelector('.sheet.in .kp-k.go'), k = document.querySelector('.sheet.in .kp-k[data-key="0"]'); return g.getBoundingClientRect().width > k.getBoundingClientRect().width * 1.8; })), b.keys);
+  ok('the dimension being entered is drawn on the model with its number, inside the view', b.dim && b.tag === '2,400' && b.tagIn, b);
+  ok('while it is drawn the handles of the thing are off the model', s > 0 && b.handles === 0, { before: s, now: b.handles });
+  for (const k of ['2', '7', '00']) await keyTap(k);
+  await wait(300);
+  b = await padNow();
+  ok('00 enters two noughts; the dimension on the model carries the number as it stands on the pad', b.num === '2700 mm' && b.tag === '2,700', b);
+  await keyTap('done'); await calm();
+  s = await T.blocks();
+  ok('Done keeps it, and the handles come back', s.find((w) => w.kind === 'mumty').h === 2700 && !(await padNow()) && (await p.evaluate(() => document.querySelectorAll('.overlay .hd').length)) > 0 && !(await p.evaluate(() => !!document.querySelector('.overlay svg.dimv'))));
+  // a distance from a wall: the wall's line and its number
+  await T.cell('From wall 3').click(); await padOpen();
+  b = await padNow();
+  ok('a distance from a wall: the wall it is taken from is drawn with its number', b.dim && b.wall && b.wn === '3' && b.over <= 2, b);
+  // a touch on the model closes a pad that stands alone
+  await p.mouse.click(vb.x + 120, vb.y + 150); await wait(500);
+  ok('a touch on the model closes a pad that stands alone', !(await padNow()));
+  // with the tray lowered the pad raises it first
+  await p.evaluate(() => RP.app.select(null)); await wait(200);
+  await p.locator('#trayHandle').click(); await still();
+  a = await lay();
+  await p.evaluate(() => RP.ui.pad({ title: 'Height', value: 500, min: 0, max: 9000, onDone: () => {} })); await padOpen(); await still();
+  b = await padNow();
+  ok('the pad never stands over a lowered tray: the tray is raised first, the view is the window the pad leaves', a.low && b && !b.low && b.over <= 2 && b.over >= 0, { was: a.low, b });
+  await shut();
+
+  // ---- To measure: Start, the run
+  await T.open('demo=1'); await calm();
+  const p0 = await pending();
+  const nb2 = await p.evaluate(() => RP.app.state.res.W.list.find((x) => x.label === 'Neighbour 2').id);
+  await p.evaluate(() => RP.share.toMeasure()); await wait(700);
+  s = await p.evaluate(() => { const bt = document.querySelector('.sheet.in [data-act="run"]'); return { text: bt ? bt.textContent.trim() : '', rows: document.querySelectorAll('.sheet.in [data-measure]').length, first: (document.querySelector('.sheet.in [data-measure] .t') || {}).textContent }; });
+  ok('To measure has Start with the count of the Share tab', s.text === 'Start · ' + p0.n + ' measurements' && s.rows > 5 && p0.n > s.rows, { s, n: p0.n });
+  const firstRow = s.first;
+  await p.locator('.sheet.in [data-act="run"]').click(); await padOpen();
+  a = await padNow();
+  ok('Start opens the first number of the list on its pad, with its place in the run and how it stands now', a.title === firstRow && new RegExp('^1 of ' + p0.n + ' · counted floors, ±500 mm$').test(a.sub) && a.over <= 2, { a, firstRow });
+  ok('the run\'s keys: Skip, Next two rows high with the name of the number that follows, 0, 00 and Done', a.keys === '7 8 9 del 4 5 6 skip 1 2 3 done 0 00 stop' && a.go === 'Next' && a.next.length > 8 && a.tall >= 1.9 && a.nextFits, a);
+  ok('the dimension of the first number is on the model', a.dim && a.tag === a.num.replace(/ mm$/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',') && a.tagIn && a.handles === 0, a);
+  // a touch on the model does not end a run
+  const vb2 = await p.locator('#view').boundingBox();
+  await p.mouse.click(vb2.x + 60, vb2.y + 120); await wait(500);
+  ok('in a run a touch on the model does not close the pad', !!(await padNow()));
+  const nextName = a.next;
+  await keyTap('skip'); await wait(400); await padOpen();
+  b = await padNow();
+  s = await pending();
+  ok('Skip leaves the number as it is and opens the next: the one the Next key named', b.title === nextName && /^2 of /.test(b.sub) && s.n === p0.n && s.keys.join() === p0.keys.join(), { b, n: s.n });
+  ok('a gap from the house: drawn from the wall it is taken from, with that wall\'s number', b.dim && b.wall && /^[1-9]$/.test(b.wn), b);
+  for (const k of ['2', '5', '00']) await keyTap(k);
+  await wait(250);
+  const third = (await padNow()).next;
+  await keyTap('done'); await wait(400); await padOpen();
+  c = await padNow();
+  s = await pending();
+  const gap = await p.evaluate(() => { const W = RP.app.state.res.W, w = W.list.find((x) => x.label === 'Neighbour 2'); return w ? RP.plan.wallDists(W, w).map((d) => Math.round(d.d)) : null; });
+  ok('Next keeps the number: it is in the plan, its row has left the list, and the next number is open', gap.includes(2500) && s.n === p0.n - 1 && p0.keys.includes('pos:' + nb2) && !s.keys.includes('pos:' + nb2) && c.title === third && /^3 of /.test(c.sub), { gap, n: s.n, c });
+  // feet and inches in a run: one key, the feet mark and then the half inch
+  await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kp-seg button')].find((x) => /ft/.test(x.textContent)).click()); await wait(300);
+  a = await p.evaluate(() => document.querySelector('.sheet.in .kp-k[data-key="ft"]').textContent);
+  for (const k of ['3', 'ft', '6', 'ft']) await keyTap(k);
+  await wait(250);
+  b = await padNow();
+  ok('feet and inches in a run: one key, the feet mark first and the half inch after it', a === "ft '" && b.num === '3\' 6½"' && (await p.evaluate(() => document.querySelector('.sheet.in .kp-k[data-key="ft"]').textContent)) === '½', { a, num: b.num });
+  await keyTap('del'); await wait(200);
+  // Done: this number is kept and the run ends
+  await keyTap('stop'); await wait(1300);
+  await p.evaluate(() => { RP.ui.lastUnit = 'mm'; });
+  s = await p.evaluate(() => ({ pad: !!document.querySelector('.sheet.in.kpad'), toast: (document.querySelector('.toast') || {}).textContent, sel: RP.app.state.sel, par: RP.app.state.res.W.house.b.par ? RP.app.state.res.W.house.b.par.h : null, m: !!(RP.app.state.res.W.house.b.m && RP.app.state.res.W.house.b.m.par) }));
+  ok('Done keeps the number on the pad (3 ft 6 in, 1,067 mm) and ends the run, with what was entered and skipped', !s.pad && s.toast === '2 measurements entered, 1 skipped.' && s.par === 1067 && s.m && s.sel && s.sel.kind === 'block', s);
+
+  // closing a pad ends the run and keeps nothing; a chip of the pad goes on to the next number
+  await wait(2600);
+  const p1 = await pending();
+  await p.evaluate(() => RP.share.toMeasure()); await wait(700);
+  await p.locator('.sheet.in [data-act="run"]').click(); await padOpen();
+  // on to the first height counted in floors (the order of the list follows what was entered)
+  let skips = 0;
+  for (; skips < 12; skips++) { a = await padNow(); if (await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kp-pre .chip')].some((x) => x.textContent.trim() === 'G+3'))) break; await keyTap('skip'); await wait(400); await padOpen(); }
+  s = await p.evaluate(() => { const k = document.querySelector('.sheet.in .kp-pre.grid .kp-lk'), l = document.querySelector('.sheet.in .kp-link'); return { short: k ? k.textContent : '', line: !!l }; });
+  ok('the floor height stands beside the chips of the floors, one line less', /^Height of /.test(a.title) && s.short === 'Floor 3,200' && !s.line, { s, title: a.title });
+  const tall = a.title.replace(/^Height of /, '');
+  await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kp-pre .chip')].find((x) => x.textContent.trim() === 'G+3').click()); await wait(500); await padOpen();
+  b = await padNow();
+  const place = (x) => Number((/^(\d+) of /.exec(x.sub) || [])[1]);
+  ok('a chip of the pad (G+3) is kept and the run goes on', place(b) === place(a) + 1 && (await p.evaluate((label) => (RP.app.state.res.W.list.find((x) => x.label === label) || { b: {} }).b.floors, tall)) === 4, { a: a.sub, b: b.sub, tall });
+  for (const k of ['9', '9']) await keyTap(k);
+  await p.locator('.sheet.in.kpad .cb').click(); await wait(1200);
+  s = await p.evaluate(() => ({ pad: !!document.querySelector('.sheet.in.kpad'), toast: (document.querySelector('.toast') || {}).textContent }));
+  ok('the cross ends the run and keeps nothing of the number on the pad', !s.pad && /^1 measurement entered(, \d+ skipped)?\.$/.test(s.toast || '') && (await pending()).n === p1.n, { s, n: (await pending()).n, was: p1.n });
+  await wait(700);
+
+  // ---- the whole run, on a plan with few numbers: to its end nothing stays selected, the view back on the roof
+  await T.open('demo=1&example=house'); await calm();
+  const q0 = await pending();
+  await p.evaluate(() => RP.share.toMeasure()); await wait(700);
+  s = await p.evaluate(() => (document.querySelector('.sheet.in [data-act="run"]') || {}).textContent || '');
+  let steps = 0, last = null, overMax = 0, ends = [];
+  const noDim = [];
+  if (s) {
+    await p.locator('.sheet.in [data-act="run"]').click();
+    for (; steps < 40; steps++) {
+      await wait(350);
+      const open = await p.waitForFunction(() => !!document.querySelector('.sheet.in'), null, { timeout: 6000 }).then(() => true, () => false);
+      if (!open) break;
+      await wait(500);
+      const x = await padNow();
+      if (x) { last = x; overMax = Math.max(overMax, x.over); if (!x.dim) noDim.push(x.title); const m = /^(\d+) of (\d+)/.exec(x.sub); if (m && m[1] === m[2]) ends.push(x.go + ' ' + x.keys.split(' ').pop()); await keyTap('done'); }
+      else await p.evaluate(() => { const k = document.querySelector('.sheet.in [data-act="skip"]'); if (k) k.click(); });
+    }
+  }
+  await wait(1200);
+  a = await p.evaluate(() => ({ toast: (document.querySelector('.toast') || {}).textContent, sel: RP.app.state.sel, fit: RP.cam.atFit(), sheet: !!document.querySelector('.sheet.in') }));
+  ok('a run gone through to its end: on the last number the tall key is Done and there is no second one; no pad stood over the view, every number had its dimension', steps >= 2 && last && ends.length === 1 && ends[0] === 'Done -' && overMax <= 6 && noDim.length === 0, { start: s, steps, ends, overMax, noDim });
+  ok('at its end nothing stays selected and the view is back on the whole roof', !a.sheet && !a.sel && a.fit && /^\d+ measurements? entered/.test(a.toast || ''), a);
+
+  // ---- the numbers after Add run the same way, named as To measure names them
+  await T.open('demo=1'); await calm();
+  await p.locator('#btnAdd').click(); await wait(800);
+  await p.evaluate(() => { const bt = [...document.querySelectorAll('.sheet.in button')].find((x) => /^AC$/.test(x.textContent.trim())); bt.click(); });
+  await padOpen();
+  a = await padNow();
+  ok('after Add the numbers of the new thing run the same way: its place, the name with the thing, Skip, Next', /^Length of AC \d$/.test(a.title) && a.sub === '1 of 5' && /^Width of AC \d$/.test(a.next) && a.keys === '7 8 9 del 4 5 6 skip 1 2 3 done 0 00 stop' && a.dim && a.over <= 2, a);
+  await shut(); await wait(800);
+
+  // ---- a narrow phone: the pad of a run with its chips is not cut
+  await p.setViewportSize({ width: 360, height: 740 }); await wait(400);
+  await T.open('demo=1&sheet=run'); await calm(); await padOpen();
+  a = await padNow();
+  s = await p.evaluate(() => { const out = []; for (const x of document.querySelectorAll('.sheet.in.kpad h2, .sheet.in.kpad .kp-k, .sheet.in.kpad .chip, .sheet.in.kpad .kp-lk, .sheet.in.kpad .kp-seg button, .sheet.in.kpad .kp-num, .sheet.in.kpad .kp-conv')) { const r = x.getBoundingClientRect(); if (r.right > innerWidth + 1 || r.left < -1 || x.scrollWidth > x.clientWidth + 1) out.push(x.textContent.trim().slice(0, 30)); } return out; });
+  ok('on a phone of 360 px the pad of a run is whole: no key, chip or number cut, the pad within a few px of the tray', s.length === 0 && a.over <= 8 && a.nextFits, { cut: s, over: a.over });
+  await shut();
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

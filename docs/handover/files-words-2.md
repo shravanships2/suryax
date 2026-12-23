@@ -105,3 +105,22 @@ layout**, **Options**, **Compare**, **Sizes that fit**, **Optimise**, **Increase
 
 Not on a screen any more: How to use, Sample site, Sample designs, Sample, Worked example, "Open this example", "Save
 as a new plan" (it is Duplicate as a new plan), "Question and result".
+
+### 6.17.4 (the larger 3D view and the measurement run; the eighth paper, 5 C and D)
+
+| On the screen | Where | Not |
+|---|---|---|
+| **Start · 23 measurements** | To measure | Begin, Go, Measure all |
+| **Skip**, **Next**, **Done** | The pad of a run. Next carries the name of the number that follows | Continue, Later, Finish |
+| "2 of 23 · not measured, ±1,000 mm" | The pad's line in a run: its place, how the number stands now | Step 2, Question 2 |
+| "3 measurements entered, 1 skipped." "None pending." | The message at the end of a run | Saved, All done |
+| **Floor 3,200** | Beside the chips of the floors: the floor height, a tap changes it | Floor height 3,200 Change (the line of a pad that has no chips in a row) |
+| **00** | A key of the pad, for mm and whole numbers | |
+| Collapse, Expand | The name of the tray's handle for a screen reader | Lower the panel, Raise the panel (the notes' words) |
+| "*Estimate" | On the handle's line, over the results | |
+
+The names of a run's numbers are To measure's: "Height of Neighbour 2", "Gap from Neighbour 2 to the house", "Parapet
+height of the house", "From wall 3 to the mumty", "Length of AC 2", "Diameter of the tank 1,000 L", "Distance of the
+tree", "Direction of the tree". The pad of a height that stands alone is named the same way now ("Height of Neighbour
+2", not "Height of the neighbour 2").
+

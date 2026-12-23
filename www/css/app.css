@@ -92,7 +92,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 
 /* the tray under the view: what the tab offers, or the card of the picked block or table */
 /* one fixed height, whatever it shows: the 3D view never changes size when something is picked */
-.tray{flex-shrink:0;background:var(--bg);padding:10px 0 12px;height:clamp(270px,39vh,360px);overflow-y:auto;border-top:1px solid rgba(0,0,0,.06)}
+.tray{flex-shrink:0;background:var(--bg);padding:0 0 12px;height:calc(clamp(270px,39vh,360px) - 16px);overflow-y:auto}
 .tray .hint{font-size:12.5px;line-height:17px;color:var(--ink2);padding:8px 16px 0}
 .tray .hint b{color:var(--ink);font-weight:600}
 .tlbl{font-size:12px;line-height:16px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;padding:10px 16px 6px}
@@ -661,7 +661,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 @media (max-width:380px){.tray .w.tap:after{top:auto;bottom:8px;right:9px}}
 /* 6.17.0: the Solar tab (the eighth paper, A; the ninth paper, section 3): the result as one strip, the system size as
    one control, the Layout cell, the tables as a table, the lightning arrester as a row, four design parameters */
-.sv{margin-top:-10px}
+.sv{margin-top:0}
 .sv *,.sv-opt *,.sv-sz *{font-variant-numeric:tabular-nums}
 .sv-top{height:16px;position:relative}
 .sv-top i{position:absolute;right:16px;top:1px;font-style:normal;font-size:10.5px;line-height:14px;color:var(--ink3)}
@@ -804,3 +804,58 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .tr-acts.foot{position:sticky;bottom:0;background:var(--bg);padding-top:10px;padding-bottom:2px;margin-top:6px;z-index:1}
 .gd-chart .hint{padding:0 20px 6px}
 .sheet-body .lbl+.gd-fig{margin-top:0}
+/* 6.17.4: the tray's handle and its two positions (app.js, trayTo). The handle takes the 16 px the tray gave up, so
+   the 3D view is as high as it was; lowered, the tray is the one line of the results */
+.tray-h{flex-shrink:0;height:16px;position:relative;background:var(--bg);border-top:1px solid rgba(0,0,0,.06);touch-action:none;z-index:3;-webkit-user-select:none;user-select:none}
+.tray-h::before{content:"";position:absolute;left:26%;right:26%;top:-12px;bottom:-12px}
+.tray-grab{position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#C7C7CC}
+.tray-h:active .tray-grab{background:#9A9AA0}
+.tray-h i{position:absolute;right:16px;top:2px;font-style:normal;font-size:10.5px;line-height:13px;color:var(--ink3)}
+.tray-strip{flex-shrink:0;background:var(--bg);padding:0 0 8px}
+#edit.low .tray{display:none}
+/* 6.17.4: the number pad in its lower form (ui.js, pad): as high as the tray and the tabs, the view above it not
+   dimmed; the number and its conversion at the left, Measure with the phone and the units at the right */
+.sheet.kpad{padding-bottom:calc(10px + var(--safe-b));max-height:88%}
+.sheet.kpad .grab{margin-bottom:6px}
+.sheet.kpad .sheet-head{padding:0 12px 6px 20px}
+.sheet.kpad .sheet-head h2{font-size:17px;line-height:22px}
+.sheet.kpad .sheet-head .small{margin-top:1px;font-size:12.5px;line-height:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kpad .kp-top{display:flex;align-items:center;gap:8px;padding:0 16px 2px 20px;text-align:left}
+.kp-val{flex:1;min-width:0}
+.kpad .kp-num{font-size:30px;line-height:34px;white-space:nowrap}
+.kpad .kp-conv{font-size:13.5px;line-height:17px;min-height:17px;white-space:nowrap}
+.kpad .kp-seg{margin:0;flex:none}
+.kpad .kp-seg button{height:32px;font-size:13px;padding:0 9px;flex:none}
+.kp-x{width:40px;height:36px;border-radius:10px;background:var(--mint);color:var(--tintd);display:flex;align-items:center;justify-content:center;border:none;flex:none}
+.kp-x:active{background:#D6EAD8}
+.kpad .kp-note{padding:0 20px;min-height:0;font-size:12.5px;line-height:16px}
+.kpad .kp-note:empty{display:none}
+.kp-what{padding:0 20px 2px;font-size:12.5px;line-height:16px;color:var(--ink2)}
+.kpad .kp-pre{padding:6px 16px 2px}
+.kpad .kp-pre .chip{height:32px}
+.kpad .kp-link{padding:0 16px;font-size:12.5px;line-height:16px}
+.kpad .kp-link button{padding:4px 6px;font-size:12.5px}
+.kpad .kp-next{margin:2px 20px 0;font-size:12px}
+.kpad .kp-art{margin-bottom:4px}
+.sheet.kpad .sheet-body{flex:1;display:flex;flex-direction:column}
+.kpad .kp{gap:6px;padding:6px 16px 0;flex:1;grid-auto-rows:minmax(clamp(40px,5.4vh,50px),1fr)}
+.kpad .kp-k{height:auto;border-radius:12px;font-size:21px}
+.kpad .kp-k.fn{font-size:16px}
+.kpad .kp-k.sm{font-size:14.5px}
+/* in a run (board 6): Next two rows high, with the name of the number that follows */
+.kp-k.go.tall{grid-column:auto;grid-row:span 2;flex-direction:column;gap:3px;padding:4px 5px}
+.kp-k.go.tall b{font-size:17px;line-height:21px;font-weight:700}
+.kp-k.go.tall small{font-size:10.5px;line-height:12.5px;font-weight:600;opacity:.92;text-align:center;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+/* the link beside the chips: Floor 3,200 */
+.kp-pre.grid .kp-lk{background:none;border:none;color:var(--tint);font-weight:600;font-size:12.5px;line-height:15px;padding:0 2px 0 6px;white-space:nowrap}
+.kpad .kp-ask{margin:4px 12px 0}
+/* 6.17.4: the dimension being entered on the number pad, drawn on the model (edit.js, E.dim) */
+.overlay svg.dimv{z-index:3;pointer-events:none}
+.dimv path{fill:none;stroke:var(--tint);stroke-width:2.4;stroke-linecap:round}
+.dimv path.o{stroke:#FFFFFF;stroke-width:5;opacity:.9}
+.dimv path.bad{stroke:var(--late)}
+.dimv path.w{stroke:var(--tint);stroke-width:4;opacity:.55}
+.dimv .wn circle{fill:#FFFFFF;stroke:var(--tint);stroke-width:1.6}
+.dimv .wn text{font:700 12px/1 Inter,system-ui,sans-serif;fill:var(--tintd)}
+.dimt{position:absolute;transform:translate(-50%,-50%);z-index:4;pointer-events:none;background:var(--tint);color:#FFFFFF;border-radius:11px;padding:2px 9px;font-size:13px;line-height:18px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.dimt.bad{background:var(--late)}
