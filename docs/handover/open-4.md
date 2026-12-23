@@ -380,3 +380,24 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
 474. **The emulator cannot picture Home with visits** (its build has Arka's address and nobody logged in: the login
     screen). The finger flow `build6175` draws it against the fake Arka; the pictures of it are from this session.
 
+**The eleventh paper, 23 Dec** (`docs/home-structures-proposal.md`; proposed, not built):
+
+475. **His to confirm.** 6 x 8 is read as the front column 6 ft and the rear 8 ft: the kit's 1,800 and 2,400 mm (5 ft
+    11 in and 7 ft 10 in; the site-cut presets use 1,829 and 2,438).
+476. **His call.** HDG or HDGI on the screens (he wrote "hdgi"); the paper uses HDG.
+477. **Needs Arka.** Owner and Staff: one migration there (a right Manage SuryaX settings, `suryax_me` saying it, the
+    company settings as a table and two functions), in the Arka thread, on his word (373 and 473 with it).
+478. **Not looked up.** Whether Arka has a role with Use SuryaX and nothing else, for a person who uses only SuryaX.
+479. **Assumption.** The proposed look of existing panels is the app's own older module (white backsheet), made for
+    the two pictures by one changed line in a scratch copy. "On the customer's own house" is to be told by the block
+    the table stands on; a neighbour's panels stay quiet.
+480. **Claude's number.** A civil block keeps 300 mm clear of a rainwater outlet.
+481. **No source.** Column stubs, the desert cooler and pipes on blocks are from site knowledge; his to confirm.
+482. **To read before building.** The clearances of an overhead line: the text found is the Indian Electricity Rules
+    (2.5 m above and 1.2 m beside a flat roof, low and medium voltage); the current CEA safety regulations, and the
+    higher voltages, were not read.
+483. **His to confirm (413 with it).** "On a wall or anywhere" is read as Mounting: on the roof, on the parapet, on a
+    wall face.
+484. **Claude's pick.** Option A for the three tab icons. At 24 px the sun with the shadow of a block is the busiest.
+485. **Not measured.** The opening is 0.9 s on a cold start only; the prototype runs in a browser, not in the app, and
+    its sun times come from a short formula of its own (7:05, 12:18 and 5:31 on 23 Dec), where the app has its engine.

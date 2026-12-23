@@ -16,6 +16,21 @@ Version **6.17.5** (23 Dec 2026), build 151: the last of the six builds of the r
 GitHub runs the builds free while his billing is blocked; on 17 Dec: "we'll make it public for sometime and then
 private" (`next.md`). It is public now.
 
+- **23 Dec, 14:03: the eleventh paper, proposed, not built** (`docs/home-structures-proposal.md`; his words in
+  `decisions-3.md`; open points 475 to 485): structures named by their height ("ASK 6 x 8 ft · HDG" and "· ZAM": one
+  product, two coatings; availability In stock, To order, Not offered; the kit an elevated structure, a taller column
+  a column extension); Home with a greeting, the sun over Agra now, and one list of plans with a search and filters;
+  Owner and Staff by a right in Arka, the company settings kept in Arka; existing panels on the customer's roof drawn
+  as panels; eight objects more and Mounting on the parapet or a wall face; the three tab icons in two options;
+  motion (the opening, a mark for work in progress that takes the shape of its stage). **It runs**: Claude artifact
+  "SuryaX proposal 11: live prototype", https://claude.ai/artifact/7mZ6kB9XYJCP1iZ274vmfV (made by
+  `docs/prototypes/home-structures/build.cjs`); its screens as boards: the canvas "SuryaX proposal 11: Home,
+  structures, icons, motion", https://claude.ai/artifact/H5JTRtuV2JApjXvsqPKh9f. **Waiting for his answers to its
+  seven questions: nothing of it is coded before his word.** After it, as he said: Cloudflare, then 6.15.2. Its
+  order: 6.18.0 names, existing panels, tab icons; 6.18.1 Home and motion; 6.18.2 objects; 6.18.3 roles (the Arka
+  thread first).
+- **The emulator's pictures of build 151 were looked at** (the lowered tray, the measurement run with its dimension
+  on the model, To measure with Start, Pending setup): right.
 - **The redesign was built in one run, on his word of 23 Dec, 03:25: "build"** (`decisions-3.md`), from the eighth,
   ninth and tenth papers. **The run is complete.** Six builds, each tested and released by itself and kept as a
   release of its own (`v<version>-build-<n>`). No question was asked on the way: where a paper left a choice to him,
@@ -280,12 +295,14 @@ the right place. Each file is kept in the STG project (claude.ai) under the name
 
 `...` is `claude/roof-planner-handover`. Older design papers are in `docs/` (section 3, "Design docs").
 
-**The project's copies on 23 Dec 2026, after the run of six builds.** As of 6.17.5: this file, `next-3.md`,
-`versions-3.md`, `app-redesign.md`, `open-4.md`, `decisions-3.md`, `engine-3.md`, `traps-2.md`, `files-words-2.md`,
-`training-6.17.3.md`. Older than the repository (as of 22 Dec, before 6.17.0): `files-words.md` (it lacks the files
-new since 6.17.0), `traps.md` (the traps of 6.17.0), `next.md`, `docs/build-notes.md` (its section 9). Not in the
-project: `words-6.17.1.md`, `words-6.17.1-2.md` (his reading copy of the changed texts: read them in the repository).
-Every other file of the map was not changed by the run.
+**The project's copies on 23 Dec 2026.** As of 6.17.5 and the eleventh paper: `next-3.md`, `versions-3.md`,
+`app-redesign.md`, `open-4.md`, `decisions-3.md`, `engine-3.md`, `traps-2.md`, `files-words-2.md`,
+`training-6.17.3.md`, and the paper as `claude/suryax-home-structures-proposal.md`. **This file's copy is made last
+in a session: a copy whose Now does not name the eleventh paper is older than the repository's, and is replaced
+first.** Older than the repository (as of 22 Dec, before 6.17.0): `files-words.md` (it lacks the files new since
+6.17.0), `traps.md` (the traps of 6.17.0), `next.md`, `docs/build-notes.md` (its section 9). Not in the project:
+`words-6.17.1.md`, `words-6.17.1-2.md` (his reading copy of the changed texts: read them in the repository). Every
+other file of the map was not changed by the run.
 
 ## With every build
 

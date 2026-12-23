@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SuryaX proposal 11: Home, structures, icons, motion</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/latin-700.css">
+<style>
+@font-face{font-family:Inter;font-weight:400;src:local('Inter'),url(../../www/fonts/Inter-Regular.ttf) format('truetype')}
+@font-face{font-family:Inter;font-weight:500;src:local('Inter Medium'),url(../../www/fonts/Inter-Medium.ttf) format('truetype')}
+@font-face{font-family:Inter;font-weight:600;src:local('Inter SemiBold'),url(../../www/fonts/Inter-SemiBold.ttf) format('truetype')}
+@font-face{font-family:Inter;font-weight:700;src:local('Inter Bold'),url(../../www/fonts/Inter-Bold.ttf) format('truetype')}
+:root{--bg:#F2F2F7;--card:#fff;--ink:#1C1C1E;--ink2:#6B6B70;--ink3:#9A9AA0;--sep:#E6E6EB;--sep2:#F0F0F3;--tint:#2E7D32;--tintd:#1B5E20;--mint:#E7F3E8;--gold:#F9B233;--goldsoft:#FFF4DB;--goldink:#7A4B00;--waitbg:#ECECF0;--wait:#55585E;--e:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#E4E4EA;color:var(--ink);font:400 15px/1.4 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:430px;margin:0 auto;padding:22px 14px 60px}
+.kick{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--tint)}
+h1{font-size:24px;line-height:1.2;margin:6px 0 8px;font-weight:700}
+h2{font-size:17px;margin:34px 0 4px;font-weight:700}
+p{margin:0 0 12px;color:var(--ink2)}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.phone{position:relative;height:760px;border-radius:30px;background:var(--bg);overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 18px 40px rgba(0,0,0,.14)}
+.screen{position:absolute;inset:0;overflow-y:auto;padding:14px 14px 96px}
+.head{display:flex;align-items:center;justify-content:space-between;height:44px}
+.head svg.logo{height:36px;width:auto;display:block}
+.who{display:flex;align-items:center;gap:10px;color:var(--tint)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--mint);color:var(--tintd);font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center}
+.hello{margin:14px 2px 0;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.sub{margin:2px 2px 0;color:var(--ink2);font-size:14px}
+.card{background:var(--card);border-radius:16px;overflow:hidden}
+.sun{margin-top:14px;padding:12px 12px 10px}
+.sun .t{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);font-weight:500}
+.sun .t b{color:var(--ink);font-weight:600}
+.sun svg{display:block;width:100%;height:auto;margin:2px 0}
+.lbl{display:flex;justify-content:space-between;align-items:baseline;margin:20px 4px 8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.lbl span+span{font-weight:500;letter-spacing:0;text-transform:none;color:var(--ink3)}
+.c{display:flex;align-items:center;gap:12px;padding:11px 12px;border-bottom:1px solid var(--sep2);width:100%;text-align:left}
+.c:last-child{border-bottom:0}
+.c .m{flex:1;min-width:0}
+.c .n{font-weight:600;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .s{font-size:13px;color:var(--ink2);line-height:1.3}
+.tm{width:46px;text-align:center;font-weight:700;font-size:16px;line-height:1.1}
+.tm small{display:block;font-weight:500;font-size:11px;color:var(--ink2)}
+.pill{flex-shrink:0;height:36px;padding:0 14px;border-radius:18px;background:var(--tint);color:#fff;font-weight:600;font-size:14px}
+.pill.o{background:var(--mint);color:var(--tintd)}
+.find{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:12px;background:#E4E4EA;color:var(--ink2)}
+.find input{flex:1;border:0;background:none;font:inherit;color:var(--ink);outline:0;min-width:0}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:10px -14px 10px;padding:0 14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;height:32px;padding:0 12px;border-radius:16px;background:#fff;color:var(--ink);font-weight:500;font-size:13.5px;display:flex;align-items:center;gap:6px;transition:background .15s,color .15s}
+.chip i{font-style:normal;color:var(--ink3);font-weight:500}
+.chip.on{background:var(--tint);color:#fff}.chip.on i{color:rgba(255,255,255,.8)}
+.th{width:52px;height:42px;border-radius:10px;background:#EEF0F3;flex-shrink:0;overflow:hidden}
+.st{flex-shrink:0;text-align:right}
+.tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600}
+.tag.draft{background:var(--waitbg);color:var(--wait)}.tag.ready{background:var(--mint);color:var(--tintd)}.tag.shared{background:var(--tint);color:#fff}
+.tag.stock{background:var(--mint);color:var(--tintd)}.tag.order{background:var(--goldsoft);color:var(--goldink)}.tag.off{background:var(--waitbg);color:var(--wait)}
+.st small{display:block;font-size:12px;color:var(--ink2);margin-top:3px}
+#list{transition:opacity .15s}
+.fab{position:absolute;left:14px;right:14px;bottom:16px;height:52px;border-radius:26px;background:var(--tint);color:#fff;font-weight:600;font-size:16px;box-shadow:0 6px 16px rgba(46,125,50,.28)}
+.splash{position:absolute;inset:0;background:#fff;display:none;align-items:center;justify-content:center;z-index:5}
+.splash svg{width:190px;height:auto;overflow:visible}
+.row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.btn{height:40px;padding:0 16px;border-radius:20px;background:#fff;font-weight:600;font-size:14px;color:var(--tintd);box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.btn.on{background:var(--tint);color:#fff}
+.note{font-size:13px;color:var(--ink2)}
+.bars{padding:6px 0}
+.bar-l{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:12px 14px 4px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);height:58px;border-top:1px solid rgba(0,0,0,.08);background:rgba(249,249,251,.97)}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:#8E8E93}
+.tabs button.on{color:var(--tint);font-weight:600}
+.tabs svg{width:24px;height:24px;display:block}
+.work{padding:26px 16px 20px;text-align:center}
+.work svg{width:84px;height:84px;color:var(--tint)}
+.work .w1{font-weight:600;margin-top:8px;min-height:21px;font-variant-numeric:tabular-nums}
+.work .w2{height:4px;border-radius:2px;background:var(--sep);margin:12px auto 0;max-width:220px;overflow:hidden}
+.work .w2 div{height:100%;width:0;background:var(--tint);border-radius:2px}
+.dt{opacity:0;transition:opacity .25s}.dt.on{opacity:1}
+.seg{display:inline-flex;background:#E4E4EA;border-radius:9px;padding:2px}
+.seg button{height:28px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:600;color:var(--ink2)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.two{display:grid;gap:12px}
+.was{opacity:.92}
+.lock{color:var(--ink3);display:flex;align-items:center;gap:6px;font-size:12.5px}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pics figure{margin:0}.pics img{width:100%;display:block;border-radius:14px}
+.pics figcaption{font-size:12.5px;color:var(--ink2);margin-top:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="kick">SuryaX · Proposal 11 · 23 Dec 2026</div>
+<h1>Home, structures, icons, motion</h1>
+<p>Proposed, not built. Everything on this page runs: tap it. The names and the plans are invented for the proposal.</p>
+
+<section id="part1"><h2>1 · Opening and Home</h2>
+<p>The sun of the logo rises into its place while the app loads, then the logo moves to Home's head. Home: a greeting, the sun over Agra now, today's site visits, and one list of plans with a search and filters.</p>
+<div class="phone">
+  <div class="screen" id="home">
+    <div class="head"><span id="headLogo"></span><span class="who"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.4 12.3l2.4 2.4 4.8-5"/></svg><span class="av">RC</span></span></div>
+    <div class="hello" id="hello"></div>
+    <div class="sub" id="day"></div>
+    <div class="card sun">
+      <div class="t"><span>Sun today · Agra</span><span id="alt"></span></div>
+      <svg viewBox="0 0 320 104" id="arc"></svg>
+      <div class="t"><span>Sunrise <b id="rise"></b></span><span>Solar noon <b id="noon"></b></span><span>Sunset <b id="set"></b></span></div>
+    </div>
+    <div class="lbl"><span>Today</span><span>2 site visits</span></div>
+    <div class="card">
+      <div class="c"><div class="tm">11:30<small>am</small></div><div class="m"><div class="n">Surya Prakash</div><div class="s">AG1042 · Kamla Nagar · Draft</div></div><button class="pill o">Open plan</button></div>
+      <div class="c"><div class="tm">2:30<small>pm</small></div><div class="m"><div class="n">Ritu Agrawal</div><div class="s">AG1050 · Sikandra · Survey</div></div><button class="pill">Start plan</button></div>
+    </div>
+    <div class="lbl"><span>Plans</span><span id="count"></span></div>
+    <label class="find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" placeholder="Search plans" autocomplete="off"></label>
+    <div class="chips" id="chips"></div>
+    <div class="card" id="list"></div>
+  </div>
+  <button class="fab">+&nbsp; New plan</button>
+  <div class="splash" id="splash"></div>
+</div>
+<div class="row"><button class="btn" id="replay">Replay opening</button><span class="note">0.9 s, on a cold start only</span></div></section>
+<section id="part2"><h2>2 · The three tab icons</h2>
+<p>Build, Solar and Sun drawn like the trade icons you like. Tap a tab to see it selected. A says what the tab does. B is the present idea in the trade's line.</p>
+<div class="card bars" id="bars"></div></section>
+<section id="part3"><h2>3 · Work in progress</h2>
+<p>One mark that takes the outline of what is being made, with the stage and a count. It holds the shape of the stage that runs.</p>
+<div class="card work">
+  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path id="mo" d=""/>
+    <g class="dt" data-s="roof"><path d="M18.7 12v24M29.3 12v24M8 24h32" stroke-width="1.6"/></g>
+    <g class="dt" data-s="sun"><path d="M24 4.5v3.2M24 40.3v3.2M4.5 24h3.2M40.3 24h3.2M10.2 10.2l2.3 2.3M35.5 35.5l2.3 2.3M10.2 37.8l2.3-2.3M35.5 12.5l2.3-2.3" stroke-width="1.8"/></g>
+    <g class="dt" data-s="page"><path d="M17 20h9M17 26h14M17 32h14" stroke-width="1.6"/></g>
+    <g class="dt" data-s="film"><path d="M21 19.5v9l7.5-4.5z" fill="currentColor" stroke="none"/></g>
+    <g class="dt" data-s="done"><path d="M18 25l4.2 4.2 7.8-8.6" stroke-width="2.6"/></g>
+  </svg>
+  <div class="w1" id="w1">Design PDF</div>
+  <div class="w2"><div id="w2"></div></div>
+  <div class="row" style="justify-content:center"><button class="btn" data-job="pdf">Design PDF</button><button class="btn" data-job="video">Video</button></div>
+</div></section>
+<section id="part4"><h2>4 · Structure names</h2>
+<p>The height first, as the trade asks for it. One product with two coatings. Only what is in stock is offered.</p>
+<div class="two">
+  <div><div class="lbl"><span>Build 151</span></div>
+    <div class="card was">
+      <div class="c"><div class="m"><div class="n">ASK 150 Hot dip</div><div class="s">Prefabricated kit</div></div></div>
+      <div class="c"><div class="m"><div class="n">ASK 160 ZAM</div><div class="s">Prefabricated kit</div></div></div>
+      <div class="c"><div class="m"><div class="n">Raised 4 × 6 · Raised 6 × 8 · Raised 6 × 10</div><div class="s">Site-cut, with Raised 8 × 10 and Low 1 × 3</div></div></div>
+    </div></div>
+  <div><div class="lbl"><span>Proposed · Elevated</span></div>
+    <div class="card">
+      <div class="c"><div class="m"><div class="n">ASK 6 × 8 ft</div><div class="s" id="colsub">Columns 1,800 / 2,400 mm · C 150 section</div></div><span class="seg" id="coat"><button class="on">HDG</button><button>ZAM</button></span></div>
+      <div class="c"><div class="m"><div class="n">Prefabricated kit</div><div class="s">Tables of 4, 6, 8 and 10 panels, joined to 20</div></div><span class="tag stock">In stock</span></div>
+      <div class="c"><div class="m"><div class="n">Column extension +900 mm</div><div class="s">Columns 2,700 / 3,300 mm</div></div><span class="tag order">To order</span></div>
+    </div>
+    <div class="lbl"><span>Site-cut</span><span>Owner only</span></div>
+    <div class="card"><div class="c"><div class="m"><div class="n">5 sizes</div><div class="s">4 × 6, 6 × 8, 6 × 10, 8 × 10, 1 × 3 ft</div></div><span class="tag off">Not offered</span></div></div>
+  </div>
+</div></section>
+<section id="part5"><h2>5 · Owner and Staff</h2>
+<p>The login is the Arka login, as today. The Owner sets the company; everyone else reads it.</p>
+<div class="row" style="margin:0 0 10px"><span class="seg" id="role"><button class="on">Owner</button><button>Staff</button></span><span class="note" id="rolewho"></span></div>
+<div class="lbl" style="margin-top:6px"><span>Company</span><span id="roletag"></span></div>
+<div class="card" id="company"></div>
+<div class="lbl"><span>This phone</span></div>
+<div class="card"><div class="c"><div class="m"><div class="n">3D quality</div><div class="s">Normal</div></div></div><div class="c"><div class="m"><div class="n">Log out</div></div></div></div></section>
+<section id="part6"><h2>6 · Existing panels on the customer's roof</h2>
+<p>The app itself, on the sample plan Extension of an existing plant. Left as build 151 draws the existing plant, right as proposed.</p>
+<div class="pics"><figure><img src="%%IMG_NOW%%" alt="The existing plant drawn as a grey slab"><figcaption>Build 151</figcaption></figure><figure><img src="%%IMG_NEW%%" alt="The existing plant drawn as panels"><figcaption>Proposed</figcaption></figure></div>
+</section></main>
+<script>
+const $ = (s) => document.querySelector(s), MS = %%MS%%;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, E = 'cubic-bezier(.2,.8,.2,1)';
+let logoN = 0;
+const logo = () => { const i = ++logoN; return '<svg class="logo" viewBox="-2 -190 334 196"><defs><radialGradient id="a' + i + '" cx=".5" cy=".5" r=".5"><stop offset=".45" stop-color="#F9B233" stop-opacity=".34"/><stop offset="1" stop-color="#F9B233" stop-opacity="0"/></radialGradient><radialGradient id="b' + i + '" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#FFE89A"/><stop offset=".55" stop-color="#F9B233"/><stop offset="1" stop-color="#E98A0C"/></radialGradient></defs><g class="lg-sun"><circle cx="231.35" cy="-118" r="66.4" fill="url(#a' + i + ')"/><circle cx="231.35" cy="-118" r="40" fill="url(#b' + i + ')"/><ellipse cx="218.15" cy="-134.8" rx="15" ry="9.2" fill="#fff" opacity=".45" transform="rotate(-30 218.15 -134.8)"/></g><path class="lg-st" d="%%LOGO_ST%%" fill="#1B5E20" transform="translate(-3.5 0)"/><path class="lg-green" d="%%LOGO_GREEN%%" fill="#2E7D32"/></svg>'; };
+$('#headLogo').innerHTML = logo(); $('#splash').innerHTML = logo();
+
+/* ---- the sun over Agra now (27.18 N, 78.02 E, Indian time) ---- */
+const R = Math.PI / 180;
+function sunOf(d) {
+  const ist = new Date(d.getTime() + 5.5 * 3600e3), n = Math.floor((Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - Date.UTC(ist.getUTCFullYear(), 0, 0)) / 864e5);
+  const h = ist.getUTCHours() + ist.getUTCMinutes() / 60, B = 2 * Math.PI * (n - 81) / 364, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  const dec = 23.44 * Math.sin(2 * Math.PI * (284 + n) / 365) * R, lat = 27.18 * R, noon = 12 + (82.5 - 78.02) * 4 / 60 - eot / 60;
+  const w0 = Math.acos((Math.sin(-0.833 * R) - Math.sin(lat) * Math.sin(dec)) / (Math.cos(lat) * Math.cos(dec))) / R / 15;
+  const alt = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos((h - noon) * 15 * R)) / R;
+  return { ist, h, noon, rise: noon - w0, set: noon + w0, alt };
+}
+const clock = (t) => { let m = Math.round(t * 60), hh = Math.floor(m / 60), mm = m % 60; return (hh % 12 || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' am' : ' pm'); };
+const S = sunOf(new Date());
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+$('#hello').textContent = (S.h < 12 ? 'Good morning' : S.h < 17 ? 'Good afternoon' : 'Good evening') + ', Rajkumar';
+$('#day').textContent = DAYS[S.ist.getUTCDay()] + ', ' + S.ist.getUTCDate() + ' ' + MON[S.ist.getUTCMonth()] + ' · 2 site visits today';
+$('#rise').textContent = clock(S.rise); $('#set').textContent = clock(S.set); $('#noon').textContent = clock(S.noon);
+const up = S.h > S.rise && S.h < S.set;
+$('#alt').innerHTML = up ? 'Altitude now <b>' + Math.round(S.alt) + '°</b>' : 'Below the horizon';
+const at = (f) => [160 - 138 * Math.cos(Math.PI * f), 88 - 70 * Math.sin(Math.PI * f)];
+function arcDraw(f) {
+  let past = '', i;
+  for (i = 0; i <= 40; i++) { const p = at(f * i / 40); past += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
+  const p = at(f), top = at((S.noon - S.rise) / (S.set - S.rise));
+  $('#arc').innerHTML = '<path d="M10 88h300" stroke="#D9D9DF" stroke-width="1.5" stroke-linecap="round"/><path d="M22 88A138 70 0 0 1 298 88" fill="none" stroke="#D9D9DF" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"/>'
+    + '<path d="M' + top[0] + ' ' + (top[1] - 5) + 'v-6" stroke="#9A9AA0" stroke-width="1.5" stroke-linecap="round"/>'
+    + (up ? '<path d="' + past + '" fill="none" stroke="#F9B233" stroke-width="2.5" stroke-linecap="round"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="13" fill="#F9B233" opacity=".22"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="7.5" fill="#F9B233"/>' : '');
+}
+function sunArc() {
+  const f1 = Math.min(1, Math.max(0, (S.h - S.rise) / (S.set - S.rise))), t0 = performance.now();
+  if (calm) return arcDraw(f1);
+  (function step(t) { const k = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - k, 3); arcDraw(f1 * e); if (k < 1) requestAnimationFrame(step); })(t0);
+}
+
+/* ---- the plans: one list, a search and filters ---- */
+const PLANS = [
+  { n: 'Surya Prakash', c: 'AG1042', a: 'Kamla Nagar', k: '5.22 kWp', s: 'draft', u: '5 pending' },
+  { n: 'Ritu Agrawal', c: 'AG1050', a: 'Sikandra', k: '3.48 kWp', s: 'ready', u: '22 Dec' },
+  { n: 'Mohit Bansal', c: 'AG1037', a: 'Dayal Bagh', k: '6.38 kWp', s: 'shared', u: '21 Dec', more: 3 },
+  { n: 'Anita Sharma', c: 'AG1029', a: 'Shastripuram', k: '4.06 kWp', s: 'shared', u: '20 Dec' },
+  { n: 'Deepak Verma', c: '', a: 'Khandari', k: '2.32 kWp', s: 'draft', u: '9 pending' },
+  { n: 'Kavita Singh', c: 'AG1018', a: 'Balkeshwar', k: '10.44 kWp', s: 'ready', u: '18 Dec' },
+  { n: 'Site at Tajganj', c: '', a: 'Tajganj', k: '3.48 kWp', s: 'ready', u: '17 Dec' },
+];
+const FILTERS = [['all', 'All', () => true], ['draft', 'Draft', (p) => p.s === 'draft'], ['ready', 'Ready', (p) => p.s === 'ready'], ['shared', 'Shared', (p) => p.s === 'shared'], ['loose', 'Not linked', (p) => !p.c]];
+const NAME = { draft: 'Draft', ready: 'Ready', shared: 'Shared' };
+let filter = 'all';
+function thumb(i) {
+  const w = 20 + (i * 7) % 12, d = 26 - (i * 5) % 9, hh = 12 + (i * 3) % 8, P = (x, y, z) => [(26 + (x - y) * 0.72).toFixed(1), (27 + (x + y) * 0.36 - z).toFixed(1)].join(',');
+  const poly = (pts, fill) => '<polygon points="' + pts.map((q) => P(q[0], q[1], q[2])).join(' ') + '" fill="' + fill + '"/>', a = -w / 2, b = w / 2, c = -d / 2, e = d / 2;
+  return '<svg viewBox="0 0 52 42" width="52" height="42">' + poly([[a, e, 0], [b, e, 0], [b, e, hh], [a, e, hh]], '#E9DDC3') + poly([[b, c, 0], [b, e, 0], [b, e, hh], [b, c, hh]], '#D9CBAC') + poly([[a, c, hh], [b, c, hh], [b, e, hh], [a, e, hh]], '#CFCBC3')
+    + poly([[a + 3, c + 4, hh + 5], [b - 4, c + 4, hh + 5], [b - 4, e - 8, hh + 2], [a + 3, e - 8, hh + 2]], '#1F3A6B') + '</svg>';
+}
+function plans() {
+  const q = $('#q').value.trim().toLowerCase(), f = FILTERS.find((x) => x[0] === filter)[2];
+  const rows = PLANS.map((p, i) => [p, i]).filter(([p]) => f(p) && (!q || (p.n + ' ' + p.c + ' ' + p.a).toLowerCase().includes(q)));
+  $('#chips').innerHTML = FILTERS.map(([k, t, fn]) => '<button class="chip' + (k === filter ? ' on' : '') + '" data-f="' + k + '">' + t + ' <i>' + PLANS.filter(fn).length + '</i></button>').join('');
+  $('#count').textContent = rows.length + ' of ' + PLANS.length;
+  $('#list').innerHTML = rows.map(([p, i]) => '<button class="c"><span class="th">' + thumb(i) + '</span><span class="m"><span class="n" style="display:block">' + p.n + '</span><span class="s" style="display:block">' + [p.c || 'Not linked', p.a, p.more ? p.more + ' plans' : p.k].join(' · ') + '</span></span><span class="st"><span class="tag ' + p.s + '">' + NAME[p.s] + '</span><small>' + p.u + '</small></span></button>').join('') || '<div class="c"><div class="m"><div class="s">No plan matches.</div></div></div>';
+}
+$('#chips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; const l = $('#list'); l.style.opacity = 0; setTimeout(() => { plans(); l.style.opacity = 1; }, calm ? 0 : 150); });
+$('#q').addEventListener('input', plans);
+plans();
+
+/* ---- the opening ---- */
+function opening() {
+  const sp = $('#splash'), home = $('#home'), hl = $('#headLogo'), lg = sp.querySelector('svg');
+  if (calm) { sp.style.display = 'none'; hl.style.visibility = 'visible'; home.style.opacity = 1; return sunArc(); }
+  sp.style.display = 'flex'; sp.style.backgroundColor = '#fff'; home.style.opacity = 0; hl.style.visibility = 'hidden'; home.scrollTop = 0; arcDraw(0);
+  lg.getAnimations().forEach((a) => a.cancel());
+  lg.querySelector('.lg-sun').animate([{ transform: 'translate(-34px,96px)', opacity: 0 }, { transform: 'translate(-9px,22px)', opacity: 1, offset: 0.6 }, { transform: 'translate(0,0)', opacity: 1 }], { duration: 720, easing: E, fill: 'both' });
+  lg.querySelector('.lg-st').animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 420, delay: 140, easing: E, fill: 'both' });
+  lg.querySelector('.lg-green').animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 420, delay: 240, easing: E, fill: 'both' });
+  setTimeout(() => {
+    const a = lg.getBoundingClientRect(), b = hl.firstChild.getBoundingClientRect();
+    lg.style.transformOrigin = '0 0';
+    const fly = lg.animate([{ transform: 'none' }, { transform: 'translate(' + (b.left - a.left) + 'px,' + (b.top - a.top) + 'px) scale(' + b.width / a.width + ')' }], { duration: 460, easing: E, fill: 'forwards' });
+    sp.animate([{ backgroundColor: 'rgba(255,255,255,1)' }, { backgroundColor: 'rgba(255,255,255,0)' }], { duration: 380, fill: 'forwards' });
+    home.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 460, delay: 100, easing: E, fill: 'both' });
+    fly.onfinish = () => { hl.style.visibility = 'visible'; sp.style.display = 'none'; sp.getAnimations().forEach((x) => x.cancel()); fly.cancel(); home.style.opacity = 1; sunArc(); };
+  }, 900);
+}
+$('#replay').onclick = opening;
+new IntersectionObserver((en, ob) => { if (en[0].isIntersecting) { ob.disconnect(); opening(); } }, { threshold: 0.3 }).observe($('.phone'));
+
+/* ---- the three tab icons ---- */
+const TR = {
+  buildA: { s: 'M3 10h18M4.5 10v10h15V10M13 10V5.5h5V10M10.5 20v-4.5h3V20', f: 'M4.5 10h15v10h-15zM13 5.5h5V10h-5z' },
+  buildB: { s: 'M12 3.5l7.5 4.2v8.6L12 20.5l-7.5-4.2V7.7zM4.5 7.7L12 12l7.5-4.3M12 12v8.5', f: 'M12 3.5l7.5 4.2v8.6L12 20.5l-7.5-4.2V7.7z' },
+  solarA: { s: 'M8 6.5h12.5l-2.5 12H3.5zM14.25 6.5l-3.5 12M6.5 10.5h13.2M5 14.5h13.9', f: 'M8 6.5h12.5l-2.5 12H3.5z' },
+  solarB: { s: 'M9.5 9.5H21l-2 9.5H5.5zM15.2 9.5l-3 9.5M7.6 14.2h12.4M5.4 1.3v1.1M1.3 5.4h1.1M2.5 2.5l.8.8', c: [[5.4, 5.4, 2.1]], f: 'M9.5 9.5H21l-2 9.5H5.5z' },
+  sunA: { s: 'M3 20h18M12.5 20v-8.5H17V20M17 11.5l4 8.5M7.6 1.7v1.5M1.7 7.6h1.5M3.4 3.4l1.05 1.05', c: [[7.6, 7.6, 3.1]], f: 'M17 11.5l4 8.5h-4z', fa: 1 },
+  sunB: { s: 'M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.64 5.64l1.55 1.55M16.8 16.8l1.56 1.56M5.64 18.36l1.55-1.55M16.8 7.2l1.56-1.56', c: [[12, 12, 4]] },
+};
+const tr = (t, on) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + ((on || t.fa) && t.f ? '<path d="' + t.f + '" fill="currentColor" fill-opacity=".22" stroke="none"/>' : '') + '<path d="' + t.s + '"/>' + (t.c || []).map((c) => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '"' + (on ? ' fill="currentColor"' : '') + '/>').join('') + '</svg>';
+const ms = (k, on) => '<svg viewBox="0 -960 960 960" fill="currentColor"><path d="' + MS[k][on ? 1 : 0] + '"/></svg>';
+const ROWS = [['Build 151', (k, on) => ms({ build: 'site', solar: 'panel', sun: 'sun' }[k], on)], ['Option A', (k, on) => tr(TR[k + 'A'], on)], ['Option B', (k, on) => tr(TR[k + 'B'], on)]];
+let tab = 'build';
+function bars() {
+  $('#bars').innerHTML = ROWS.map(([name, draw]) => '<div class="bar-l">' + name + '</div><div class="tabs">' + [['build', 'Build'], ['solar', 'Solar'], ['sun', 'Sun'], ['share', 'Share']].map(([k, t]) => '<button data-t="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + (k === 'share' ? ms('share', k === tab) : draw(k, k === tab)) + t + '</button>').join('') + '</div>').join('');
+}
+$('#bars').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; bars(); } });
+bars();
+
+/* ---- work in progress: one outline that takes the shape of the stage ---- */
+const N = 72;
+function byAngle(poly) {
+  const out = [];
+  for (let i = 0; i < N; i++) {
+    const a = -Math.PI / 2 + i / N * 2 * Math.PI, dx = Math.cos(a), dy = Math.sin(a); let best = null;
+    for (let j = 0; j < poly.length; j++) {
+      const [x1, y1] = poly[j], [x2, y2] = poly[(j + 1) % poly.length], ex = x2 - x1, ey = y2 - y1, den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-9) continue;
+      const t = (x1 * ey - y1 * ex) / den, u = (x1 * dy - y1 * dx) / den;
+      if (t > 0 && u >= -1e-9 && u <= 1 + 1e-9 && (best === null || t < best)) best = t;
+    }
+    out.push([24 + dx * best, 24 + dy * best]);
+  }
+  return out;
+}
+const box = (w, h, cut) => byAngle(cut ? [[-w / 2, -h / 2], [w / 2 - cut, -h / 2], [w / 2, -h / 2 + cut], [w / 2, h / 2], [-w / 2, h / 2]] : [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]);
+const SHAPES = { roof: box(32, 24), sun: byAngle(Array.from({ length: 48 }, (_, i) => [12 * Math.cos(i / 48 * 2 * Math.PI), 12 * Math.sin(i / 48 * 2 * Math.PI)])), page: box(24, 32, 8), film: box(34, 22) };
+let shapeNow = SHAPES.roof.map((p) => p.slice()), shapeName = 'roof', morphId = 0;
+const pathOf = (pts) => 'M' + pts.map((p) => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + 'Z';
+function detail(name) { document.querySelectorAll('.dt').forEach((g) => g.classList.toggle('on', g.dataset.s === name)); }
+function morph(name) {
+  if (name === shapeName) return; shapeName = name; const from = shapeNow.map((p) => p.slice()), to = SHAPES[name], id = ++morphId, t0 = performance.now(), D = calm ? 1 : 560;
+  detail('');
+  (function step(t) {
+    if (id !== morphId) return;
+    const k = Math.min(1, (t - t0) / D), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    shapeNow = from.map((p, i) => [p[0] + (to[i][0] - p[0]) * e, p[1] + (to[i][1] - p[1]) * e]);
+    $('#mo').setAttribute('d', pathOf(shapeNow));
+    if (k < 1) requestAnimationFrame(step); else detail(name);
+  })(t0);
+}
+$('#mo').setAttribute('d', pathOf(shapeNow)); detail('roof');
+const JOBS = {
+  pdf: [['roof', (i) => 'Rendering views · ' + i + ' of 11', 11, 240], ['sun', () => 'Calculating shade', 1, 1300], ['page', (i) => 'Composing pages · ' + i + ' of 11', 11, 190], ['done', () => 'Design PDF ready', 0, 0]],
+  video: [['roof', (i) => 'Rendering frames · ' + i + '%', 100, 26], ['film', (i) => 'Encoding video · ' + i + '%', 100, 20], ['done', () => 'Video ready', 0, 0]],
+};
+let jobId = 0;
+async function run(kind) {
+  const id = ++jobId, steps = JOBS[kind], total = steps.reduce((s, x) => s + x[2] * x[3], 0); let done = 0;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (const [shape, text, n, per] of steps) {
+    if (!n) { $('#w1').textContent = text(); $('#w2').style.width = '100%'; detail('done'); break; }
+    morph(shape);
+    for (let i = 1; i <= n; i++) { if (id !== jobId) return; $('#w1').textContent = text(i); await wait(per); done += per; $('#w2').style.width = (100 * done / total).toFixed(1) + '%'; }
+  }
+}
+document.querySelectorAll('[data-job]').forEach((b) => (b.onclick = () => { $('#w2').style.width = '0'; shapeName = ''; run(b.dataset.job); }));
+
+/* ---- structure names, and the two roles ---- */
+$('#coat').addEventListener('click', (e) => { if (e.target.tagName !== 'BUTTON') return; [...$('#coat').children].forEach((b) => b.classList.toggle('on', b === e.target)); $('#colsub').textContent = 'Columns 1,800 / 2,400 mm · C ' + (e.target.textContent === 'ZAM' ? '160' : '150') + ' section'; });
+const COMPANY = [['Company profile and logo', 'ST Green Energy'], ['Structure types', 'ASK 6 × 8 ft · HDG, ZAM'], ['Column spacing', 'Company values'], ['Panel models', 'Waaree 580 W'], ['Design PDF and video', 'Standard'], ['Design page address', 'Not set']];
+function role(owner) {
+  $('#rolewho').textContent = owner ? 'Shravan Chaudhary' : 'Rajkumar Chahar';
+  $('#roletag').textContent = owner ? 'Editable' : 'Set by the company';
+  $('#company').innerHTML = COMPANY.map(([n, s]) => '<div class="c"><div class="m"><div class="n">' + n + '</div><div class="s">' + s + '</div></div>' + (owner ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9A9AA0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' : '<span class="lock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></span>') + '</div>').join('');
+}
+$('#role').addEventListener('click', (e) => { if (e.target.tagName !== 'BUTTON') return; [...$('#role').children].forEach((b) => b.classList.toggle('on', b === e.target)); role(e.target.textContent === 'Owner'); });
+role(true);
+</script>
+</body>
+</html>
