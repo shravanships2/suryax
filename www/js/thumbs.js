@@ -13,7 +13,7 @@
   const PX = 168;                       // drawn at this size; shown at 64 px or less, on a screen up to 2.6 times as fine
   const STORE = 'suryax.thumbs';
   // the kinds of the Add sheet that are not a kind of block: each named with the blocks it is made of
-  const ALSO = ['nmumty', 'gate1', 'gate2'];
+  const ALSO = ['nmumty', 'gate1', 'gate2'].concat(Object.keys(PL.PRESETS));   // 6.18.2: a preset by its own picture
   const ICON = { nmumty: 'house', gate1: 'gate', gate2: 'gate', table: 'table', theirs: 'panel' };
   const cache = new Map();              // kind: a data URL, or null where it cannot be drawn
   const asked = new Map();              // kind: the elements waiting for it
@@ -51,7 +51,8 @@
      of the blocks to draw, with the camera's angle where the usual one hides the object. */
   function sceneOf(kind) {
     const K = PL.KINDS, st = S();
-    const k = K[kind === 'nmumty' ? 'neighbour' : /^gate[12]$/.test(kind) ? 'gate' : kind];
+    const pre = PL.PRESETS[kind];
+    const k = K[pre ? pre.kind : kind === 'nmumty' ? 'neighbour' : /^gate[12]$/.test(kind) ? 'gate' : kind];
     if (!k) return null;
     const small = k.wall || kind === 'floor' || kind === 'part';
     const p = PL.newPlan(st, small ? { l: 4200, w: 3600, floors: 1, faces: 180, measured: true } : { l: 14000, w: 14000, floors: 1, faces: 180, measured: true });
@@ -86,11 +87,11 @@
         const bc = G.centroid(b.pts), m = push(PL.makeBlock(p, 'mumty', [bc[0] - 1800, bc[1] + 2600], { on: b.id }));
         push(PL.makeBlock(p, 'tank', G.centroid(m.pts), { on: m.id }));
       }
-      if (real === 'tower' || real === 'pole' || real === 'ohtank') opt = { pitch: 12 };
+      if (real === 'tower' || real === 'pole' || real === 'ohtank' || real === 'powerline') opt = { pitch: 12 };
     } else {
       // on the roof, alone
-      push(PL.makeBlock(p, kind, c, { on: H.id }));
-      if (k.shape === 'zone' || k.shape === 'hole') opt = { pitch: 42 };
+      push(PL.makeBlock(p, pre ? pre.kind : kind, c, Object.assign({ on: H.id }, pre ? { l: pre.l, w: pre.w, h: pre.h } : {})));
+      if (k.shape === 'zone' || k.shape === 'hole' || kind === 'outlet') opt = { pitch: 42 };
     }
     const W = PL.world(p, st);
     return { W, ids: ids.filter((id) => W.by.get(id)), opt };

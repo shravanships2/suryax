@@ -165,3 +165,131 @@ logo's parts against the logo file and the page's script order). Fingers: flow `
 pictures, the mark, the viewer's stages, the opening and a tap, Reduce motion; `FINGERS_SHOTS` saves Home), and in
 `build6175` the head with the person, the greeting with the count, Today, the menu with Log out, Not linked as a
 filter.
+
+## 6.18.2: objects and Mounting
+
+The paper's section 6 (his word of 23 Dec, 14:03: "go through the list of objects ... what could be there commonly on
+indian roofs that could be important and can come in use"). Nothing of a plan made before changes but one name:
+**Pots is Planters**.
+
+### The Add sheet (`build.js`, `GROUPS`, `B.GROUPS`)
+
+Six heads in place of four. What stands on a roof is in three groups, by what it is there for:
+
+| Group | Tiles |
+|---|---|
+| House | Floor, Part floor, Wall, Chajja, Balcony, Double gate, Single door gate |
+| **Rooftop structures** | Mumty, Room, **Lift room**, Tin shed, Duct (tattar), **Column stub** |
+| **Rooftop services** | Tank, Tank on a stand, **Masonry tank**, Water heater, AC, **Desert cooler**, Dish, **Vent pipe**, **Antenna mast**, **Pipe run**, **Rainwater outlet** |
+| **Use of the roof** | Keep-out area, **Walkway**, Planters, Other object |
+| Surroundings | Neighbour, Neighbour with mumty, Tree, Mobile tower, Pole, **Overhead power line**, Overhead tank, Hoarding |
+| Solar | Proposed panels, Existing panels |
+
+38 tiles, 36 by the picture of their own model (`thumbs.js`). Mumty and Room moved from House to Rooftop structures.
+
+### The new kinds (`engine/plan.js`, `KINDS`)
+
+| Kind | Key | Shape and usual size, mm | What the engine does with it | Model (`scene.js`) |
+|---|---|---|---|---|
+| Desert cooler | `cooler` | prism 900 × 900 × 1,000 | An object: shade, room, the fit | `coolerModel`: the body on a stand, louvred pads on three sides, the fan's outlet on the fourth |
+| Vent pipe | `vent` | round, ⌀ 110, 1,500 high | An object: a thin shadow, no civil block on it | `ventModel`: a galvanised pipe with a cowl; from ⌀ 200 a masonry chimney with a cap |
+| Antenna mast | `mast` | round, ⌀ 50, 3,000 high | An object: a thin shadow | `mastModel`: a pole on its foot, an aerial at its top |
+| Pipe run | `piperun` | prism 3,000 × 150 × 150 | An object 150 high: an elevated table passes over it, no civil block stands on it | `pipeRunModel`: the pipe on a support every 1.5 m or so |
+| Rainwater outlet | `outlet` | round, ⌀ 150, 20 high, `keep: 300` | **A civil block keeps 300 mm from its rim** (below) | `outletModel`: a grating flush with the roof; in the working view a red ring at 300 |
+| Column stub | `stub` | prism 300 × 300 × 900 | An object | `stubModel`: concrete to 62% of its height, four bars above |
+| Walkway | `walk` | zone 4,000 × 600 | A keep-out area with a name of its own: no table over it | as a keep-out area |
+| Overhead power line | `powerline` | prism 12,000 × 1,000 × 100, `lift: 6000`, around | **No table under it or inside its clearance** (below). Takes no room (`soft`), throws no shade (`shade.js`, `casters`), is nothing a block stands on (`solar.js`, `obstacles`) | `powerLineModel`: the conductors (4 up to 650 V, 3 above) between a pole at each end, at the height of the lowest; in the working view the space no structure is built in, as red lines |
+| Lift room | preset `liftroom` | a Room named "Lift room", 2,400 × 2,400 × 2,700 | as a room | as a room |
+| Masonry tank | preset `mtank` | an Other object named "Masonry tank", 1,800 × 1,200 × 1,200 | as an object | as an object |
+
+A preset (`PL.PRESETS`) is an entry of the Add sheet that makes a kind with a name (`b.name`) and a usual size of its
+own; `thumbs.js` draws its picture from that size. The names `pipe` and `line` of the build notes were taken (`pipe`
+is a tank's air vent pipe in the world): the kinds are `piperun` and `powerline`. Each kind has `short` ("Cooler",
+"Vent", "Mast", "Pipe", "Outlet", "Stub") for the roof drawing of the document, where a small object is named by one
+word. A cooler, a column stub and a pipe run ask their numbers one after the other after Add (`RUN`).
+
+**A mark of the working view** (`workMarks`, `workMark` in `scene.js`: the clearance of a power line, the ring of an
+outlet) is drawn in red lines in the 3D and the Plan view and is no part of a picture: hidden in a document's
+pictures, in the video and in the pictures of the kinds, as the tags of existing panels are.
+
+### A rainwater outlet (`solar.js`, `checkKit`, step 2)
+
+A civil block of a kit table nearer than 300 mm to the outlet's rim: the table does not fit, "Front block 1 is 100 mm
+from the rainwater outlet: 300 mm needed"; on it: "... is on the rainwater outlet". Under the glass and clear of the
+blocks the table stands over it. Its card: "Civil block clearance 300 mm". Auto layout keeps clear by itself (a table
+that is not locked is laid out again). The legs of a site-cut structure are not checked (their places are not exact).
+
+### An overhead power line (`plan.js`, `LINES`, `lineOf`; `solar.js`, `lineCheck`)
+
+Added from Surroundings: put along the road side of the house (the first wall with a road, else wall 1), its
+conductors 3 m from that wall, as long as the wall and 2 m past each end, at least 12 m (`lineAlong`). Its card:
+Length and Width (the spread of the conductors), Distance and Direction from the house, and the section **Line**:
+
+| Row | What |
+|---|---|
+| Voltage | Up to 650 V, 11 kV, 33 kV, 66 kV, 132 kV (`b.kv`; none is up to 650 V), each with its horizontal clearance |
+| Conductor height | The height of the lowest conductor above the ground (`b.lift`, 6,000 until entered). For the drawing: no check uses it |
+| Statutory clearance | "1,200 mm horizontal", and under it: "CEA (Measures relating to Safety and Electric Supply) Regulations, 2023, regulation 62: no structure under an overhead line; 1,200 mm horizontal clearance from the nearest conductor at maximum wind deflection. Measured here from the conductors as drawn. A table under the line or inside the clearance does not fit." Above 650 V: regulation 63 |
+
+**What the regulations say** (read on 23 Dec 2026, twice: open point 501). Regulation 62 (lines and service lines
+not exceeding 650 V) and regulation 63 (exceeding 650 V), each in its sub-regulation (1): no building is built
+under an existing overhead line, and "building" includes any structure, permanent or temporary. Beside a building:
+a horizontal clearance from the nearest point at the conductors' greatest swing in the wind. Above a building
+that stands already: a vertical clearance from its highest point at the greatest sag.
+
+| Voltage | Beside (h, used by the check) | Above an existing building (v, kept in `LINES`, used by nothing) | Regulation |
+|---|---|---|---|
+| Up to 650 V | 1,200 | 2,500 | 62 |
+| 11 kV | 1,200 | 3,700 | 63 |
+| 33 kV | 2,000 | 3,700 | 63 |
+| 66 kV | 2,300 | 4,000 | 63 |
+| 132 kV | 2,900 | 4,600 | 63 |
+
+(Regulation 63: beside 1.2 m up to 11 kV, 2.0 m up to 33 kV and 0.3 m for every further 33 kV or part of it; above
+3.7 m up to 33 kV and 0.3 m for every further 33 kV or part of it.)
+
+**The check** (`lineCheck`, the last step of `check` and `checkKit`, `fit.kind` 'line'), from the table's steel
+outline to the conductors' run as drawn, at any height of the conductors:
+
+| Case | The table |
+|---|---|
+| Under the conductors' run, a line of any voltage | "Under the LT line: no structure under an overhead line" |
+| Beside it, nearer than the horizontal clearance | "800 mm beside the LT line: 1,200 mm needed" |
+| Else | fits |
+
+**The first code of this build let a table stand under a line up to 650 V with 2.5 m above it. That was a wrong
+reading** (the 2.5 m are for a line over a building that stands already; a new structure is not built under a line
+at all), found when the source was read again for its address, and corrected before the build was pushed.
+
+The 3D and the Plan view show the space no structure is built in as red lines (under the conductors and the
+clearance beside them, from the ground up to the conductors). Auto layout keeps the tables clear by itself. A
+fault in the 3D view's pill is now read whole: three lines (two before cut "1,200 mm needed" after "1,200 m"). To
+measure lists "Distance of the overhead power line from the house" until it is entered; a power line is not what
+the question about the surroundings asks, so it does not count as the surroundings entered.
+
+### Mounting (`build.js`, `MOUNT`, `mountRow`, `mountTo`, `parCell`, `faceCard`)
+
+On the card of an AC unit and a desert cooler (three ways) and of a dish and an antenna mast (the first two), where
+they stand on a building with walls:
+
+| Mounting | In the plan | In the world |
+|---|---|---|
+| On the roof | nothing | on the slab, as before |
+| **On the parapet** | `b.mount = 'par'` | On the centre line of the parapet of the wall nearest to its place (`PL.parSpot`), at the height of that wall there (a section of another height by its own, a railing by the wall it stands on): `w.onPar` the wall, `w.parS` along it. It takes no room on the roof and is no fault past the inside face. A wall without a parapet: not offered, and a thing left so stays on the roof |
+| **On a wall face** | `b.att = 1`, as a chajja hangs | Outside the wall on brackets, its underside `b.lift` above the ground (300 mm below the top of the wall until entered). Offered only where no other building stands against that wall there |
+
+The row says the wall with each choice ("Wall 2 · 900 mm", "Wall 2 · outside face"). The card of a thing on the
+parapet: its head "Parapet of wall 2 of the house", Position as one number, **From the corner** (to the nearer
+corner; typed, the thing is set on the centre line there), no Turn. The card of a thing on a wall face (`faceCard`):
+Length, Depth, Height; From the corner, **Height above ground**; Mounting. Back On the roof it is put 300 mm inside
+the parapet at the same place along the wall, at the free place nearest to that. A thing on the parapet throws its
+shade from there; a thing on a wall face is below the roof and is not in the document's list of what stands on the
+roof. An AC unit on a wall face has its fan away from the wall.
+
+### For checks and pictures
+
+`index.html?demo=1&objects=1`: the sample site with a desert cooler, a vent pipe, an antenna mast, a rainwater
+outlet, a column stub and a pipe run on the roof, a dish on the parapet, an AC unit on the front wall's face and a
+power line along the front (`main.js`); `&view=top` with it for the Plan view. `RP.scene.workMarks()`: how many
+marks of the working view the scene carries. Emulator screens 71 and 72. Engine tests: `test/objects182.test.js`
+(9); finger flow `build6182` (32 checks).

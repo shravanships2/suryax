@@ -61,6 +61,18 @@
     if (q.get('steel')) { A.state.steel = true; A.rebuild(); }
     // 6.17.2: road=1 or road=1,2: the walls of the house with a road alongside; wall=peach: the wall colour
     if (q.get('road') || q.get('wall')) A.change((p) => { for (const n of String(q.get('road') || '').split(',').filter(Boolean)) RP.plan.setSide(p, Number(n) - 1, 'road'); if (q.get('wall') && p.blocks[0]) p.blocks[0].wall = q.get('wall'); }, { keepPanels: true });
+    // 6.18.2: objects=1: the sample site with the objects of the eleventh paper: a desert cooler, a vent pipe, an antenna
+    // mast, a rainwater outlet, a column stub and a pipe run on the roof, a dish on the parapet, an AC unit on the
+    // front wall's face, a power line along the front
+    if (q.get('objects') && A.state.res && A.state.res.W.house) {
+      const B = RP.build, H = A.state.res.W.house, last = () => A.state.res.W.by.get(A.state.sel.id);
+      const put = (k, at) => { B.add(k, { at, on: H.id }); RP.ui.back(); return last(); };
+      put('cooler', [1300, 10800]); put('vent', [7300, 6200]); put('mast', [700, 7200]); put('outlet', [7400, 5000]); put('stub', [700, 5600]); put('piperun', [4000, 6400]);
+      B.mountTo(put('dish', [600, 3000]), 'par');
+      B.mountTo(put('ac', [2200, 900]), 'wall');
+      B.add('powerline');
+      A.select(null);
+    }
     // 6.16.0: the Sun map (map=1), once it is worked out, and the sun's path (path=1)
     if (q.get('map')) { RP.sunmap.toggle(true); for (let i = 0; i < 300 && !RP.sunmap.ready(); i++) await new Promise((r) => setTimeout(r, 100)); }
     // 6.17.4: tray=low, the tray lowered to the line of the results (after the tab is set: a tab raises it)

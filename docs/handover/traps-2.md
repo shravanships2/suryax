@@ -190,3 +190,23 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
 - **Work on the next version must not begin in the tree a release is made from.** 6.18.1 was begun while 6.18.0's
   suite ran; the release was then made from the tested copy in a worktree of its own (`git worktree add --detach`,
   the copy laid over it, the commit pushed as `HEAD:main`), and the working tree moved onto it with a mixed reset.
+- **A regulation is read to its first sub-regulation before a rule is coded from it (6.18.2).** The first code let
+  a table stand under a low voltage line with 2.5 m above it: the 2.5 m of regulation 62 (2) are for a line over
+  a building that stands already, and 62 (1) says no building is built under an existing line. Found only because
+  the source was fetched again for its address. A number from a law goes into the app with its sentence read whole,
+  and into the handover with the address it was read at (never an address written from memory).
+- **A comment after a statement in the middle of a one-line loop cuts the rest of the line off** (`doc.js`, 6.18.2:
+  `note(...);   // ...` inside `for (...) { ...; note(...); if (big) note(...) }`): the file no longer parsed, and
+  no engine test loads `doc.js`. `for f in www/js/*.js www/js/engine/*.js; do node --check "$f"; done` after edits
+  made by a script; the finger tests would have found it 25 minutes later.
+- **A table that is not locked is laid out again when it stops fitting** (`A.change`, since 6.17.0): a check that
+  wants to see a refusal ("does not fit") locks the tables first (`t.locked = true`), or it sees the table moved
+  away and "ok".
+- **`B.add(kind)` puts a thing on what is under the middle of the view**: after a room is added, the next things
+  land on that room, shrunk to fit it. A check gives `{ at, on }`.
+- **An object with keys that look like whole numbers lists them first** (`PL.LINES`: '11', '33', '66', '132', then
+  'lt'): an order that is shown is an array of its own (`PL.LINE_KEYS`).
+- **A mark of the working view is made by `blockGroup`, which the pictures of the kinds call too**: `thumbOf` takes
+  the marks its own blocks made out of the list and out of the picture.
+- **The sample site has a building against each side wall**: a thing in the middle of its roof is nearest to a wall
+  where On a wall face is not offered; a check moves the thing to the front wall first.

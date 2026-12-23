@@ -37,15 +37,20 @@
   };
 
   /* ---------- adding ---------- */
+  // 6.18.2 (the eleventh paper, section 6): what stands on a roof in three groups, by what it is there for
   const GROUPS = [
-    ['House', ['floor', 'part', 'room', 'mumty', 'wall', 'chajja', 'balcony', 'gate2', 'gate1']],
-    ['On the roof', ['duct', 'tank', 'stand', 'ac', 'heater', 'dish', 'shed', 'pots', 'free', 'box']],
-    ['Surroundings', ['neighbour', 'nmumty', 'tree', 'tower', 'pole', 'ohtank', 'hoarding']],
+    ['House', ['floor', 'part', 'wall', 'chajja', 'balcony', 'gate2', 'gate1']],
+    ['Rooftop structures', ['mumty', 'room', 'liftroom', 'shed', 'duct', 'stub']],
+    ['Rooftop services', ['tank', 'stand', 'mtank', 'heater', 'ac', 'cooler', 'dish', 'vent', 'mast', 'piperun', 'outlet']],
+    ['Use of the roof', ['free', 'walk', 'pots', 'box']],
+    ['Surroundings', ['neighbour', 'nmumty', 'tree', 'tower', 'pole', 'powerline', 'ohtank', 'hoarding']],
     ['Solar', ['table', 'theirs']],
   ];
+  B.GROUPS = GROUPS;
   // the picture of a block's kind (RP.thumbs): a gate by its leaves
   const thumbKind = (w) => (w.kind === 'gate' ? (w.b.leaves === 1 ? 'gate1' : 'gate2') : w.kind);
   const LABEL = { nmumty: 'Neighbour with mumty', table: 'Proposed panels', theirs: 'Existing panels', gate2: 'Double gate', gate1: 'Single door gate' };
+  for (const k of Object.keys(PL.PRESETS)) LABEL[k] = PL.PRESETS[k].label;
   B.addSheet = function () {
     sheet({ title: 'Add', sub: 'Placed at the centre of the view. Press and hold to move.', content: (api) => GROUPS.map(([name, kinds]) => [
       h('div', { class: 'lbl', text: name }),
@@ -343,6 +348,9 @@
     if (kind === 'theirs') return RP.solarui.addTable(true);
     if (kind === 'gate2' || kind === 'gate1') return addOnWall('gate', kind === 'gate1' ? 1 : 2);
     if (K[kind] && K[kind].wall) return addOnWall(kind);
+    // 6.18.2: a preset is a kind with a name and a usual size of its own
+    const pre = PL.PRESETS[kind];
+    if (pre) return addHere(pre.kind, Object.assign({}, o, { preset: pre }));
     const W = A.state.res.W;
     // 6.15.1: Quick start says where (a mumty at a back corner of the roof, a tank on the mumty)
     const { on, at } = o && o.at ? { on: o.on || null, at: o.at } : target(kind === 'nmumty' ? 'neighbour' : kind);
@@ -351,13 +359,17 @@
       const P = on ? W.by.get(on) : null;
       const a = P ? Math.atan2(G.edge(P.inner, 0).d[1], G.edge(P.inner, 0).d[0]) : 0;
       const real = kind === 'nmumty' ? 'neighbour' : kind;
-      const b = PL.makeBlock(p, real, at, { on, a });
+      const ps = o && o.preset;
+      const b = PL.makeBlock(p, real, at, Object.assign({ on, a }, ps ? { l: ps.l, w: ps.w, h: ps.h } : {}));
+      if (ps) b.name = ps.label;
       if (kind === 'floor' && P && P.b.pts) { b.pts = G.round(P.inner.map((v) => v.slice())); }
       else if (P) fitIn(p, b, P);
-      if (!P && K[real] && K[real].group === 'around' && real !== 'neighbour') clearOf(W, b);
+      // 6.18.2: a power line along the road side of the house (its first wall with a road, else wall 1), 3 m out
+      if (real === 'powerline') lineAlong(p, W, b);
+      else if (!P && K[real] && K[real].group === 'around' && real !== 'neighbour') clearOf(W, b);
       else if (!P && b.pts) clearSpot(W, b);
       // 6.5: never in the space of another solid thing on the same surface: the free place nearest to it
-      if (kind !== 'floor') freePlace(W, b, P, kind === 'nmumty');
+      if (kind !== 'floor' && real !== 'powerline') freePlace(W, b, P, kind === 'nmumty');
       if (real === 'neighbour') { b.how = 'floors'; if (kind === 'nmumty') b.par = { h: A.S.parapetH, t: A.S.parapetT }; }
       p.blocks.push(b);
       if (kind === 'nmumty') {
@@ -373,7 +385,18 @@
     // 6.15.1 (G4, P6): from the Add sheet, a thing on the roof asks its numbers one after the other
     if (id && o && o.run && RUN.has(kind)) setTimeout(() => measureRun(id), 260);
   }
-  const RUN = new Set(['mumty', 'room', 'ac', 'heater', 'pots', 'box', 'wall', 'duct']);
+  const RUN = new Set(['mumty', 'room', 'ac', 'heater', 'pots', 'box', 'wall', 'duct', 'cooler', 'stub', 'piperun']);
+  /* 6.18.2: a new power line: beside the house along its road (the first wall with a road, else wall 1), its
+     conductors 3 m from that wall, as long as the wall and 2 m past each end */
+  function lineAlong(p, W, b) {
+    const H = W.house;
+    if (!H) return;
+    let i = 0;
+    for (let k = 0; k < H.poly.length; k++) { const sd = PL.sideOf(p, k); if (sd && sd.kind === 'road') { i = k; break; } }
+    const e = G.edge(H.poly, i), k = K.powerline, L = Math.max(k.l, Math.round(e.len + 4000));
+    const mid = [(e.a[0] + e.b[0]) / 2 + e.n[0] * (3000 + k.w / 2), (e.a[1] + e.b[1]) / 2 + e.n[1] * (3000 + k.w / 2)];
+    b.pts = G.round(G.rect(mid[0], mid[1], L, k.w, Math.atan2(e.d[1], e.d[0])));
+  }
   /* the numbers of a new thing one after the other (the sixth paper, G4): its length and width, its height, then its
      distance from the two walls its card names. Each pad says what comes next; Back ends the run. */
   function measureRun(id) {
@@ -608,7 +631,7 @@
     // 6.14.2 (fifth paper, 3.7): the head says the name, what it stands on and its size in one line
     const head = h('div', { class: 'selhead' },
       RP.thumbs.el(thumbKind(w), 38),
-      h('div', { class: 'm' }, h('b', { text: w.label }), h('span', { text: (wo ? 'Wall ' + (wo.i + 1) + ' of ' + PL.theName(host.label) : 'on ' + w.where + (w.own ? '' : ' · neighbour')) + sizeLine(w, wo) })),
+      h('div', { class: 'm' }, h('b', { text: w.label }), h('span', { text: (wo ? 'Wall ' + (wo.i + 1) + ' of ' + PL.theName(host.label) : w.onPar != null ? 'Parapet of wall ' + (w.onPar + 1) + ' of ' + PL.theName(w.where) : 'on ' + w.where + (w.own || w.kind === 'powerline' ? '' : ' · neighbour')) + sizeLine(w, wo) })),
       h('button', { class: 'cb gray', 'aria-label': 'Done', html: icon('x', 18, 2.4), onclick: () => A.select(null) }));
     t.appendChild(head);
     // 6.14.2: a refusal (Copy, Turn) is said in the card, until the plan changes
@@ -623,6 +646,7 @@
     }
     if (st.mode === 'shape') { shapeTray(t, w); return; }
     if (wo && w.kind === 'gate') { gateCard(t, w, host, wo); return; }
+    if (wo && MOUNT[w.kind]) { faceCard(t, w, host, wo); return; }
     if (wo) { wallCard(t, w, host, wo); return; }
     // 6.11: the tank (its pipe, its clearances), a shed, the duct, a building: each in its own sections
     if (st.mode === 'pipe') { pipeTray(t, w); return; }
@@ -641,8 +665,13 @@
     } else size.push(lenCell(w.shape === 'tree' ? 'Crown' : w.shape === 'tower' ? 'Base' : 'Diameter', b.d, !!m.d, () => pad({ title: (w.shape === 'tree' ? 'Crown width, ' : w.shape === 'tower' ? 'Base width, ' : 'Diameter of the ') + RP.plan.low(w.label), sub: w.shape === 'tower' ? 'Leg to leg at the ground, or the width of the pole.' : 'Across, outside to outside.', value: b.d, min: 20, max: 60000,
       // 6.14.1: a diameter that would put it past a wall or into another thing is refused (it grows on both sides)
       check: w.parent ? fitCheck(w, b.d, (x, p, v) => { x.d = v; }, 2) : null, onDone: (v) => setBlock(b.id, (x) => { x.d = v; x.m = Object.assign({}, x.m, { d: 1 }); }) })));
-    if (w.shape !== 'zone' && w.shape !== 'hole') size.push(heightCell(w));
+    if (w.shape !== 'zone' && w.shape !== 'hole' && w.kind !== 'powerline') size.push(heightCell(w));
     const own = [];
+    // 6.18.2: Mounting (an AC unit, a cooler, a dish, a mast); a power line by its voltage; an outlet's surround
+    const mr = mountRow(w);
+    if (mr) own.push(['Mounting', 'mount', [mr]]);
+    if (w.kind === 'powerline') own.push(['Line', 'line', lineCells(w)]);
+    if (w.k.keep) own.push(['Clearance', 'keep', [h('div', { class: 'cd wide', data: { row: 'keep' } }, rowHead('Civil block clearance', U.mm(w.k.keep) + ' mm'), h('p', { class: 'hint', text: 'Measured from the rim of the outlet. A table with a civil block inside it does not fit.' }))]]);
     if (w.shape === 'tree') {
       const T0 = PL.TREES, form = T0[b.form] ? b.form : 'round', leaves = PL.LEAVES[b.leaves] ? b.leaves : 'dense';
       own.push(['Tree', 'tree', [
@@ -656,13 +685,99 @@
         cell('Type', form === 'lattice' ? 'Lattice' : 'Single pole', () => pick({ title: 'Tower type', sub: 'A lattice tower casts a light, net-like shadow, counted as 25% shade. A single pole casts a full, narrow shadow.', options: Object.keys(PL.TOWERS).map((kk) => ({ label: PL.TOWERS[kk].label, value: kk, on: kk === form })), onPick: (v) => setBlock(b.id, (x) => { x.form = v; if (v === 'mono') { x.d = Math.min(x.d || 3000, 900); x.top = Math.round(x.d * 0.5); } else { x.d = Math.max(x.d || 0, 2000); x.top = 900; } }) })),
         lenCell('Top', tw.top, true, () => pad({ title: 'Width at the top', value: tw.top, min: 100, max: 10000, onDone: (v) => setBlock(b.id, (x) => { x.top = v; }) }))]]);
     }
-    if (k.lift || b.lift) own.push([w.kind === 'ohtank' ? 'Stand' : 'Mounting', 'lift', [lenCell(w.kind === 'ohtank' ? 'Stand height' : 'Height above base', b.lift || 0, true, () => pad({ title: 'Height above base', sub: 'For example a chajja above a door, or a tank on a stand.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) }))]]);
+    if ((k.lift || b.lift) && w.kind !== 'powerline') own.push([w.kind === 'ohtank' ? 'Stand' : mr ? 'Height' : 'Mounting', 'lift', [lenCell(w.kind === 'ohtank' ? 'Stand height' : 'Height above base', b.lift || 0, true, () => pad({ title: 'Height above base', sub: 'For example a chajja above a door, or a tank on a stand.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) }))]]);
     if (w.shape === 'prism' && w.kind === 'wall') own.push(['Wall', 'wall', [cell('Parapet', w.par ? (w.par.same ? A.len(w.par.h) : 'Per wall') : 'Off', () => parapet(w))]]);
     // 6.15.1 (the seventh paper, P8): an AC's outdoor unit or a solar water heater by a usual size, one tap for three numbers
     if (USUAL[w.kind] && rect) own.push(['Standard size', 'usual', [h('div', { class: 'cd wide', data: { row: 'usual' } }, rowHead('Standard size', b.usual ? 'selected' : 'or enter the measured sizes above'),
       choose(USUAL[w.kind].map((u) => [u.label, U.mm(u.l) + ' × ' + U.mm(u.w) + ' × ' + U.mm(u.h), b.usual === u.key, () => setUsual(w, u), u.key])))]]);
-    frame(t, w, { size: [tri('size', size)], pos: posCells(w), own, more: [b.pts && !rect ? outlineRow(w) : null, b.pts && rect ? outlineRow(w) : null], turn: !!b.pts });
+    frame(t, w, { size: [tri('size', size)], pos: w.onPar != null ? [parCell(w)] : posCells(w), own, more: [b.pts && !rect ? outlineRow(w) : null, b.pts && rect ? outlineRow(w) : null], turn: !!b.pts && w.onPar == null });
   };
+  /* ---------- 6.18.2: Mounting (the eleventh paper, section 6) ----------
+     An AC unit, a desert cooler, a dish and an antenna mast stand on the roof, on the parapet (b.mount 'par': the world
+     sets them on the parapet of the wall nearest to them) or, the first two, on the outside face of a wall on brackets
+     (b.att, as a chajja hangs). */
+  const MOUNT = { ac: ['roof', 'par', 'wall'], cooler: ['roof', 'par', 'wall'], dish: ['roof', 'par'], mast: ['roof', 'par'] };
+  const MOUNT_WORD = { roof: 'On the roof', par: 'On the parapet', wall: 'On a wall face' };
+  B.MOUNT = MOUNT;
+  const mountOf = (w) => (w.b.att ? 'wall' : w.onPar != null ? 'par' : 'roof');
+  /* the roof a thing is mounted on: what it stands on, when that is a building with walls */
+  const mountHost = (w) => { const P = w.parent ? A.state.res.W.by.get(w.parent) : null; return P && P.shape === 'prism' && !P.round && !P.k.item ? P : null; };
+  function mountRow(w) {
+    const how = MOUNT[w.kind], P = how ? mountHost(w) : null;
+    if (!P) return null;
+    const cur = mountOf(w), sp = P.par ? PL.parSpot(P, w.c) : null, opts = [];
+    opts.push([MOUNT_WORD.roof, 'On the slab', cur === 'roof', () => mountTo(w, 'roof'), 'roof']);
+    const wall = sp ? sp.i : PL.onWall(P.poly, w.c).i;
+    if (how.includes('par') && sp && sp.h > 0) opts.push([MOUNT_WORD.par, 'Wall ' + (wall + 1) + ' · ' + U.mm(sp.h) + ' mm', cur === 'par', () => mountTo(w, 'par'), 'par']);
+    // a wall face is offered where no other building stands against that wall there
+    if (how.includes('wall') && w.b.pts && (cur === 'wall' || !faceBlocked(w, P, wall))) opts.push([MOUNT_WORD.wall, 'Wall ' + (wall + 1) + ' · outside face', cur === 'wall', () => mountTo(w, 'wall'), 'wall']);
+    return h('div', { class: 'cd wide', data: { row: 'mount', mount: cur } }, rowHead('Mounting', MOUNT_WORD[cur]), choose(opts));
+  }
+  function faceBlocked(w, P, i) {
+    const W = A.state.res.W, e = G.edge(P.poly, i), q0 = G.ccw(w.b.pts), L = Math.min(Math.max(G.edge(q0, 0).len, G.edge(q0, 1).len), e.len), D = Math.min(G.edge(q0, 0).len, G.edge(q0, 1).len);
+    const s = Math.max(L / 2, Math.min(e.len - L / 2, PL.onWall(P.poly, w.c).s)), q = G.ccw(PL.wallPts(P.poly, i, s, L, D)), small = G.inset(q, 20) || q;
+    return W.roots.some((x) => x.id !== P.root && x.shape === 'prism' && !x.k.item && x.kind !== 'powerline' && G.overlap(x.poly, small));
+  }
+  B.mountTo = mountTo;
+  function mountTo(w, how) {
+    const P = mountHost(w);
+    if (!P || mountOf(w) === how) return;
+    const W = A.state.res.W, sp = PL.parSpot(P, w.c), e = G.edge(P.poly, sp.i), ang = Math.atan2(e.d[1], e.d[0]);
+    setBlock(w.id, (x) => {
+      // its length along the wall and its depth across it (a thing on a wall face is kept so: its first side lies on the wall)
+      let L = 0, D = 0;
+      if (x.pts) { const q = G.ccw(x.pts), a = G.edge(q, 0).len, c = G.edge(q, 1).len; if (x.att) { L = a; D = c; } else { L = Math.max(a, c); D = Math.min(a, c); } }
+      const half = x.pts ? L / 2 : (x.d || 0) / 2, s = Math.max(Math.min(half, e.len / 2), Math.min(e.len - Math.min(half, e.len / 2), sp.s));
+      const on = (off) => [e.a[0] + e.d[0] * s - e.n[0] * off, e.a[1] + e.d[1] * s - e.n[1] * off];
+      const put = (c) => { if (x.pts) x.pts = G.round(G.rect(c[0], c[1], L, D, ang)); else { x.cx = Math.round(c[0]); x.cy = Math.round(c[1]); } };
+      delete x.att; delete x.mount;
+      if (how === 'par') { x.mount = 'par'; x.lift = 0; put(on(sp.t / 2)); }
+      else if (how === 'wall') {
+        x.att = 1;
+        x.pts = PL.wallPts(P.poly, sp.i, s, Math.min(L, e.len), D);
+        // 300 mm below the top of the wall, until its height is entered
+        x.lift = Math.max(0, Math.round(P.top - P.base - (x.h || 0) - 300));
+      } else {
+        x.lift = 0;
+        put(on(sp.t + (x.pts ? D / 2 : half) + 300));
+        freePlace(W, x, P);
+      }
+      x.m = Object.assign({}, x.m, { pos: 0 });
+    });
+  }
+  /* a thing on the parapet: how far it is from the nearer corner of its wall */
+  function parCell(w) {
+    const P = mountHost(w), e = G.edge(P.poly, w.onPar);
+    let half = (w.b.d || 0) / 2;
+    if (w.b.pts) { let a = Infinity, b = -Infinity; for (const q of w.poly) { const sv = (q[0] - e.a[0]) * e.d[0] + (q[1] - e.a[1]) * e.d[1]; a = Math.min(a, sv); b = Math.max(b, sv); } half = (b - a) / 2; }
+    const s = w.parS, a0 = s - half, z0 = e.len - s - half, fromStart = a0 <= z0, t = P.par.edges[w.onPar].t;
+    return lenCell('From the corner', Math.max(0, Math.round(Math.min(a0, z0))), !!(w.b.m && w.b.m.pos), () => pad({ title: 'From the corner, ' + RP.plan.low(w.label), sub: 'From the nearer corner of wall ' + (w.onPar + 1) + ' to the ' + RP.plan.low(w.label) + '.', value: Math.max(0, Math.round(Math.min(a0, z0))), min: 0, max: Math.max(0, Math.round(e.len - 2 * half)),
+      onDone: (v) => setBlock(w.id, (x) => {
+        const s2 = fromStart ? v + half : e.len - v - half, c = [e.a[0] + e.d[0] * s2 - e.n[0] * (t / 2), e.a[1] + e.d[1] * s2 - e.n[1] * (t / 2)];
+        if (x.pts) { const c0 = G.centroid(x.pts), dx = c[0] - c0[0], dy = c[1] - c0[1]; x.pts = x.pts.map((q) => [Math.round(q[0] + dx), Math.round(q[1] + dy)]); } else { x.cx = Math.round(c[0]); x.cy = Math.round(c[1]); }
+        x.m = Object.assign({}, x.m, { pos: 1 });
+      }) }));
+  }
+  /* an AC unit or a cooler on the outside face of a wall: its size, where it is along the wall, how high its underside is */
+  function faceCard(t, w, host, wo) {
+    const b = w.b, m = b.m || {};
+    const gap = Math.max(0, Math.round(Math.min(wo.s - wo.L / 2, wo.e.len - wo.s - wo.L / 2)));
+    const size = [lenCell('Length', wo.L, !!m.e0, () => typeSide(w, 0)), lenCell('Depth', wo.P, !!m.e1, () => typeSide(w, 1)), heightCell(w)];
+    const pos = [lenCell('From the corner', gap, !!m.pos, () => alongPad(w, host, wo)),
+      lenCell('Height above ground', b.lift || 0, !!m.lift, () => pad({ title: 'Height above ground, ' + RP.plan.low(w.label), sub: 'From the ground to its underside.', value: b.lift || 0, min: 0, max: Math.max(0, Math.round(host.top - host.base)), onDone: (v) => setBlock(w.id, (x) => { x.lift = v; x.m = Object.assign({}, x.m, { lift: 1 }); }) }))];
+    frame(t, w, { size: [tri('size', size)], pos, own: [['Mounting', 'mount', [mountRow(w)]]], turn: false });
+  }
+  /* a power line: its voltage, the height of its lowest conductor (for the drawing), and the clearance the regulations
+     ask of a structure beside it */
+  function lineCells(w) {
+    const b = w.b, L = PL.lineOf(b);
+    return [
+      cell('Voltage', L.label, () => pick({ title: 'Line voltage', sub: 'As marked on the pole or stated by the distribution company.', options: PL.LINE_KEYS.map((kk) => ({ label: PL.LINES[kk].label, sub: 'Horizontal clearance ' + U.mm(PL.LINES[kk].h) + ' mm', value: kk, on: kk === L.key })), onPick: (v) => setBlock(b.id, (x) => { if (v === 'lt') delete x.kv; else x.kv = Number(v); }) })),
+      lenCell('Conductor height', b.lift || 0, !!(b.m && b.m.lift), () => pad({ title: 'Height of the lowest conductor', sub: 'Above the ground, at the lowest point of the span beside the house.', value: b.lift || 0, min: 2000, max: 40000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; x.m = Object.assign({}, x.m, { lift: 1 }); }) })),
+      h('div', { class: 'cd wide', data: { row: 'clearance' } }, rowHead('Statutory clearance', U.mm(L.h) + ' mm horizontal'),
+        h('p', { class: 'hint', text: 'CEA (Measures relating to Safety and Electric Supply) Regulations, 2023, regulation ' + L.reg + ': no structure under an overhead line; ' + U.mm(L.h) + ' mm horizontal clearance from the nearest conductor at maximum wind deflection. Measured here from the conductors as drawn. A table under the line or inside the clearance does not fit.' })),
+    ];
+  }
   /* 6.15.1: usual sizes, length (along the wall it faces) x width x height, mm. The outdoor units from the makers'
      sheets read on 17 Dec 2026 (Panasonic CU-WU18YKYXF, 1.5 ton: 780 x 288 x 542; Haier Kinouchi 1.6 ton: 860 x 350 x 550;
      a 2 ton class unit 845 x 320 x 700); the solar water heaters (evacuated tubes, tank on top) from V-Guard's 200 LPD

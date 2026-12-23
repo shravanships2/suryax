@@ -175,3 +175,22 @@ tree", "Direction of the tree". The pad of a height that stands alone is named t
 | Log out | Sign out | The menu |
 | Rendering the model; Calculating annual shade; Composing pages · 3 of 12; Design document ready | Preparing, Loading, Please wait, Almost there | The stages of the design document |
 | Rendering video; Adding music; Encoding video | Making your video | The stages of the video |
+
+## 6.18.2: objects and Mounting
+
+| On the screen | Not | Where |
+|---|---|---|
+| Rooftop structures; Rooftop services; Use of the roof | On the roof, Roof items, Stuff on the roof | The heads of the Add sheet |
+| Desert cooler; Vent pipe; Antenna mast; Pipe run; Rainwater outlet; Column stub; Walkway; Lift room; Masonry tank; Overhead power line | Cooler box, Chimney pipe, TV antenna, Water pipe, Drain, Pillar stub, Path, Lift machine room, Cement tank, Electric wire | The kinds |
+| Planters | Pots, Flower pots | The kind named Pots before |
+| Mounting: On the roof, On the parapet, On a wall face | Placement, Sits on, Fixed to | The row on the card of an AC unit, a cooler, a dish, a mast |
+| On the slab; Wall 2 · 900 mm; Wall 2 · outside face | On the floor, On top of the wall, Hanging | Under each choice |
+| Parapet of wall 2 of the house | on House (parapet) | The card's head |
+| From the corner; Height above ground; Depth | Offset, Height from floor, Thickness | The cells of a thing on the parapet or on a wall face |
+| Civil block clearance 300 mm | Keep away, Safe gap | A rainwater outlet's card |
+| Line: Voltage, Conductor height, Statutory clearance | Wire height, Safe distance, Legal gap | A power line's card |
+| Up to 650 V; 11 kV; 33 kV; 66 kV; 132 kV; Horizontal clearance 1,200 mm | LT, HT, Low tension | The voltages to choose (the short "LT" is used only inside a fit's reason) |
+| 1,200 mm horizontal | 1.2 m gap | The clearance on the card |
+| Under the 11 kV line: no structure under an overhead line; 800 mm beside the LT line: 1,200 mm needed | Too close to the wire, Danger | Why a table does not fit |
+| Front block 1 is 100 mm from the rainwater outlet: 300 mm needed | Block near drain | Why a table does not fit |
+| Distance of the overhead power line from the house | Wire distance | To measure |

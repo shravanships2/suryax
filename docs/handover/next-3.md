@@ -7,17 +7,17 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 
 ## The eleventh paper: built in one run on his word of 23 Dec, 14:40
 
-**The run stands at 6.18.1, build 153.** Next: 6.18.2; 6.18.3 is not built in this thread.
+**The run is complete: 6.18.2, build 154, is its last build.** 6.18.3 is not built in this thread.
 
 Three builds in order, each tested and released by itself (`decisions-3.md`, 23 Dec, 14:40; `docs/build-notes.md`,
 section 10; `docs/home-structures-proposal.md`). No question is asked on the way: an open choice is taken from the
-paper and noted in `open-4.md` (from 487). As built: `app-home.md`.
+paper and noted in `open-4.md` (from 487) and `open-5.md` (from 501). As built: `app-home.md`.
 
 | Build | What | State |
 |---|---|---|
 | **6.18.0** | **Structures by their height, existing panels, the tab icons**: "ASK 6 × 8 ft · HDG" and "· ZAM"; Elevated, Low, Site-cut; In stock, To order, Not offered; Solar, Structure as one row a product with its coatings; Column extension; existing panels on the customer's own house as panels, tagged in the Plan view; the icons of the five tabs two-tone | **Built**, build 152 (`app-home.md`) |
 | **6.18.1** | **Home and motion**: the greeting, Sun today, Today, Plans with a search and filters and a picture of each plan; the opening on a cold start; the mark of work in progress | **Built**, build 153 (`app-home.md`) |
-| **6.18.2** | **Objects and Mounting**: vent pipe or chimney, antenna mast, pipe run, rainwater outlet, column stub, overhead power line, desert cooler, walkway; Lift room and Masonry tank as presets; Mounting on the roof, on the parapet or on a wall face; five groups | Next |
+| **6.18.2** | **Objects and Mounting**: vent pipe or chimney, antenna mast, pipe run, rainwater outlet, column stub, overhead power line, desert cooler, walkway; Lift room and Masonry tank as presets; Mounting on the roof, on the parapet or on a wall face; five groups | **Built**, build 154 (`app-home.md`) |
 | **6.18.3** | **Owner and Staff**, the company settings kept in Arka | Not in this thread: the Arka thread first (477) |
 
 ### His test of 6.18.0 (build 152)
@@ -49,6 +49,25 @@ paper and noted in `open-4.md` (from 487). As built: `app-home.md`.
 6. **Share, Design PDF**: the mark while the pages are made (its shape changes with the stage). **Video**: the mark
    beside Rendering video. Does it read as the app working, not as decoration (499)?
 7. **Phone settings, Remove animations on**: the app opens at once and nothing moves.
+
+### His test of 6.18.2 (build 154)
+
+1. **Add**: the heads House, Rooftop structures, Rooftop services, Use of the roof, Surroundings, Solar. Is each
+   object where he would look for it (508)? Planters in place of Pots.
+2. **The new objects**, each added once and looked at in 3D: Desert cooler, Vent pipe, Antenna mast, Pipe run,
+   Rainwater outlet, Column stub, Walkway, Lift room, Masonry tank. Are the usual sizes near what he sees on roofs
+   in Agra (505), and is anything common still missing?
+3. **Mounting**, on the card of an AC unit, a cooler, a dish or a mast: On the roof, On the parapet, On a wall
+   face. On the parapet: From the corner. On a wall face: Height above ground. Is this what he meant by "wall which
+   can be added on a wall or anywhere" (506, 413)?
+4. **Rainwater outlet** beside a civil block: the table does not fit within 300 mm of it, and Auto layout moves
+   the table by itself. Is 300 mm his number (504)?
+5. **Overhead power line** (Surroundings): it comes along the front of the house, 3 m out. Set its voltage and
+   move it to where the line runs on a real site. A table under it, or nearer beside it than 1,200 mm (11 kV:
+   1,200; 33 kV: 2,000), does not fit. **The rule and the numbers are from the CEA safety regulations of 2023:
+   his electrical contractor to confirm them before the team relies on this (501, 502).**
+6. **A long fault** in the 3D view ("... 1,200 mm needed") is read whole now, in three lines.
+7. **A plan made before**: nothing changed but the name Planters.
 
 ## The redesign: built in one run on his word of 23 Dec, 03:25 ("build")
 

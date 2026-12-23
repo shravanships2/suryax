@@ -805,7 +805,7 @@
   };
   A.guideNow = function () { const list = A.measureNow(); if (!state.res) return null; if (!gCache.next) gCache.next = R.next(state.plan, A.S, state.res, list); return gCache.next; };
   // nothing round the house entered, and "Nothing taller around" not said
-  A.aroundOpen = () => !!(state.res && state.plan && !state.plan.site.open && !state.res.W.roots.some((w) => !w.own && w.shape !== 'zone'));
+  A.aroundOpen = () => !!(state.res && state.plan && !state.plan.site.open && !state.res.W.roots.some((w) => !w.own && w.shape !== 'zone' && w.kind !== 'powerline'));
   // the count on the Share tab: the numbers not measured and the faults (bad: a fault among them)
   A.measureCount = function () {
     const list = A.measureNow(), res = state.res;

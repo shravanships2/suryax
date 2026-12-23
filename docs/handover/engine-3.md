@@ -211,3 +211,27 @@ where none): solar noon from the longitude and the equation of time, sunrise and
 time taken at the local noon. `up` is false where the sun does not rise that day; where it does not set, the day is
 24 hours. Agra: 23 December 7:04, 12:17 and 5:30 pm; 21 June 5:24 and 7:15 pm. Home's Sun today reads it.
 `test/home181.test.js` (3). **195 engine tests in all.**
+
+## 6.18.2: objects, a power line, Mounting (`engine/plan.js`, `solar.js`, `shade.js`, `report.js`)
+
+- **Kinds** (`PL.KINDS`): `cooler`, `piperun`, `stub` (prisms), `vent`, `mast`, `outlet` (round), `walk` (a zone),
+  `powerline` (a prism around, `lift` the height of its lowest conductor, `b.kv` its voltage). `short` on a kind:
+  its one word in a drawing. `keep` on a kind (the outlet's 300): the room a civil block leaves round it.
+  `PL.PRESETS` (`liftroom`, `mtank`): `{ kind, label, l, w, h }`.
+- **`PL.LINES`, `PL.LINE_KEYS`, `PL.lineOf(b)`**: the clearances by voltage (`h` beside, `v` above an existing
+  building, `reg` the regulation), in the order they are offered, and a block's own (`lt` where no `kv`).
+  **`lineCheck(g, W)`** in `solar.js`, the last step of `check` and `checkKit`: under the conductors' run, or
+  beside it nearer than `h`, the table does not fit (`fit.kind` 'line'); the distance is `G.polyDist` of the
+  table's steel outline and the line's outline. A power line is left out of `obstacles`, of the overhang check and
+  of `SH.casters`, and is `soft` (it takes no room, `misfit` passes it).
+- **The outlet** in `checkKit`, step 2: `circleGap(leg.sq, w)` under 0: on it; under `k.keep`: too near.
+- **Mounting.** `b.mount === 'par'`: in `world()` the block is set on the parapet of the wall nearest to its own
+  place (`PL.parSpot(P, c)`: `{ i, s, len, at, h, t }`; `h` from `parPieces`, the solid wall there; 0 where the wall
+  has no parapet, and then the block stays on the roof): `w.poly`, `w.bb`, `w.c` moved to the centre line,
+  `w.base = P.top + h`, `w.onPar`, `w.parS`. Such a block is `soft` and passes `misfit` (its own and its roof's).
+  On a wall face: `b.att = 1` with `PL.wallPts`, as a chajja or a balcony (`w.base = P.base`, `b.lift` from the
+  ground).
+- **To measure** (`report.js`): the new roof kinds in `RISE`; an outlet only by its position (for the fit); a power
+  line by its distance from the house (for the fit); a power line is not the surroundings entered; `checks()`
+  counts an outlet as needing no height.
+- `test/objects182.test.js` (9). **204 engine tests in all.**

@@ -840,6 +840,8 @@
         // the fan behind its grille, on the long face
         let e = G.edge(w.poly, 0);
         for (let i = 1; i < w.poly.length; i++) { const x = G.edge(w.poly, i); if (x.len > e.len + 1) e = x; }
+        // 6.18.2: on a wall face the fan looks away from the wall (the unit's first side lies on the wall)
+        if (w.b.att && w.poly.length === 4) e = G.edge(w.poly, 2);
         const fd = Math.min(e.len * 0.5, w.h * 0.72), b = Math.atan2(e.n[0], -e.n[1]);
         const c = [e.a[0] + e.d[0] * e.len * 0.38 + e.n[0] * 6, e.a[1] + e.d[1] * e.len * 0.38 + e.n[1] * 6], zc = (w.z0 + w.h * 0.5) / 1000;
         const disk = new T.CylinderGeometry(fd / 2000, fd / 2000, 0.01, 24);
@@ -853,6 +855,10 @@
       } else if (k === 'gate') gate(w, add, m, W);
       else if (k === 'heater') heater(w, add, m, W);
       else if (k === 'pots') pots(w, add, m);
+      else if (k === 'cooler') coolerModel(w, add, m, edgeM);
+      else if (k === 'piperun') pipeRunModel(w, add, m);
+      else if (k === 'stub') stubModel(w, add, m, edgeM);
+      else if (k === 'powerline') powerLineModel(w, add, m);
       else if (k === 'hoarding') {
         const g = extrude(w.poly, w.z0, w.z1); add(mesh(g, [m.white, m.white])); add(edges(g, edgeM));
         // 6.3: the steel legs it stands on, each on a base plate, as the engine counts them for the shade
@@ -926,6 +932,9 @@
           add(mesh(merge(l), m.steel));
         }
       } else if (w.kind === 'dish') dishModel(w, W, add, m);
+      else if (w.kind === 'vent') ventModel(w, add, m);
+      else if (w.kind === 'mast') mastModel(w, add, m);
+      else if (w.kind === 'outlet') outletModel(w, add, m);
       else if (w.kind === 'pole') {
         // a concrete pole, thinner at the top, with a cross arm and three insulators
         const c = new T.CylinderGeometry(r * 0.6, r, h, 12);
@@ -1160,6 +1169,127 @@
     }
     add(mesh(merge(parts), m.gate));
     if (sheet.length) add(mesh(merge(sheet), m.gateSheet));
+  }
+  /* ---------- 6.18.2: the objects of the eleventh paper (section 6) ----------
+     Each inside the size the plan gives it: the engine counts the shade and the fit from that size. A mark of the
+     working view (the clearance of a power line, the surround of a rainwater outlet) is no part of a document's
+     picture: workMarks, hidden as the tags of existing panels are. */
+  let workMarks = [];
+  const workLine = () => mat('workline', () => new T.LineBasicMaterial({ color: '#C8392B', transparent: true, opacity: 0.85 }));
+  // a galvanised pipe: darker than the white of a tank's air vent, so that a thin pipe reads on a light roof
+  const gi = () => mat('gipipe', () => std('#A3AAB1', { roughness: 0.5, metalness: 0.35 }));
+  function workMark(add, obj) { obj.userData.work = true; obj.raycast = () => {}; workMarks.push(obj); add(obj); return obj; }
+  /* the frame of a rectangle: its middle, the direction of its length (edge 0) and of its width, both lengths, its turn */
+  function frameOf(poly) {
+    const e = G.edge(poly, 0), f = G.edge(poly, 1), c = G.centroid(poly);
+    return { c, L: e.len, W: f.len, a: Math.atan2(e.d[1], e.d[0]), at: (u, v) => [c[0] + e.d[0] * u + f.d[0] * v, c[1] + e.d[1] * u + f.d[1] * v], n: f.d };
+  }
+  /* a desert cooler: the body on its stand, a pad of louvres on three sides, the fan's outlet on the fourth */
+  function coolerModel(w, add, m, edgeM) {
+    const F = frameOf(w.poly), legH = Math.min(300, w.h * 0.22), z = w.z0 + legH, bh = w.h - legH;
+    const body = boxAt(F.c[0], F.c[1], z, F.L, F.W, bh, F.a);
+    add(mesh(body, m.ac)); add(edges(body, edgeM));
+    const legs = [];
+    for (const u of [-1, 1]) for (const v of [-1, 1]) { const q = F.at(u * (F.L / 2 - 30), v * (F.W / 2 - 30)); legs.push(boxAt(q[0], q[1], w.z0, 40, 40, legH, F.a)); }
+    add(mesh(merge(legs), m.steel));
+    const pads = [], pz = z + bh * 0.14, ph = bh * 0.68;
+    { const q = F.at(0, -(F.W / 2 + 4)); pads.push(boxAt(q[0], q[1], pz, F.L * 0.8, 8, ph, F.a)); }
+    for (const u of [-1, 1]) { const q = F.at(u * (F.L / 2 + 4), 0); pads.push(boxAt(q[0], q[1], pz, 8, F.W * 0.8, ph, F.a)); }
+    // the slats of the louvres, as thin light bars over each pad
+    const slats = [];
+    for (let i = 1; i < 6; i++) {
+      const zz = pz + (ph * i) / 6;
+      { const q = F.at(0, -(F.W / 2 + 9)); slats.push(boxAt(q[0], q[1], zz, F.L * 0.8, 4, 10, F.a)); }
+      for (const u of [-1, 1]) { const q = F.at(u * (F.L / 2 + 9), 0); slats.push(boxAt(q[0], q[1], zz, 4, F.W * 0.8, 10, F.a)); }
+    }
+    add(mesh(merge(pads), m.grille, false)); add(mesh(merge(slats), m.ac, false));
+    const fd = Math.min(F.L, bh) * 0.56, b = Math.atan2(F.n[0], -F.n[1]), q = F.at(0, F.W / 2 + 5), zc = (z + bh * 0.52) / 1000;
+    const disk = new T.CylinderGeometry(fd / 2000, fd / 2000, 0.01, 24);
+    disk.rotateX(Math.PI / 2); disk.rotateY(b); disk.translate(q[0] / 1000, zc, -q[1] / 1000);
+    add(mesh(disk, m.grille, false));
+    const rim = new T.TorusGeometry(fd / 2000, 0.014, 6, 24);
+    rim.rotateY(b); rim.translate(q[0] / 1000, zc, -q[1] / 1000);
+    add(mesh(rim, m.white, false));
+  }
+  /* a pipe run: the pipe along its length, on a support every 1.5 m or so */
+  function pipeRunModel(w, add, m) {
+    const F = frameOf(w.poly), long = F.L >= F.W, len = long ? F.L : F.W, wid = long ? F.W : F.L;
+    const r = Math.min(wid, w.h) * 0.36, zc = w.z1 - r, pt = (t) => (long ? F.at(t, 0) : F.at(0, t));
+    const a = pt(-len / 2), b = pt(len / 2);
+    add(mesh(rod(V(a[0], a[1], zc), V(b[0], b[1], zc), r / 1000, 14), gi()));
+    const n = Math.max(2, Math.round(len / 1500) + 1), sup = [];
+    for (let i = 0; i < n; i++) { const q = pt(-len / 2 + 150 + ((len - 300) * i) / (n - 1)); sup.push(boxAt(q[0], q[1], w.z0, long ? 120 : wid, long ? wid : 120, Math.max(10, w.h - 2 * r + r * 0.3), F.a)); }
+    add(mesh(merge(sup), m.pole));
+  }
+  /* a column stub left for a floor to come: concrete, its bars standing out of it */
+  function stubModel(w, add, m, edgeM) {
+    const F = frameOf(w.poly), ch = w.h * 0.62;
+    const col = boxAt(F.c[0], F.c[1], w.z0, F.L, F.W, ch, F.a);
+    add(mesh(col, m.pole)); add(edges(col, edgeM));
+    const bars = [];
+    for (const u of [-1, 1]) for (const v of [-1, 1]) { const q = F.at(u * Math.max(20, F.L / 2 - 50), v * Math.max(20, F.W / 2 - 50)); bars.push(rod(V(q[0], q[1], w.z0 + ch), V(q[0], q[1], w.z1), 0.008, 6)); }
+    add(mesh(merge(bars), mat('rebar', () => std('#7A4A32', { roughness: 0.8 }))));
+  }
+  /* an overhead power line: its conductors between a pole at each end, at the height of the lowest one; and, in the
+     working view, the space no structure is built in (RP.plan.LINES): under the conductors and the horizontal
+     clearance beside them, down to the ground */
+  function powerLineModel(w, add, m) {
+    const F = frameOf(w.poly), long = F.L >= F.W, len = long ? F.L : F.W, spread = long ? F.W : F.L;
+    const pt = (t, sgn) => (long ? F.at(t, sgn) : F.at(sgn, t)), L = RP.plan.lineOf(w.b), nW = L.reg === 62 ? 4 : 3;
+    const zw = w.z0 + 40, wires = [], poles = [], arms = [], ins = [];
+    for (let i = 0; i < nW; i++) {
+      const o = nW > 1 ? -spread / 2 + (spread * i) / (nW - 1) : 0, a = pt(-len / 2, o), b = pt(len / 2, o);
+      wires.push(rod(V(a[0], a[1], zw), V(b[0], b[1], zw), 0.011, 6));
+      for (const q of [a, b]) { const k = new T.CylinderGeometry(0.035, 0.045, 0.12, 8).toNonIndexed(); k.translate(q[0] / 1000, (zw - 70) / 1000, -q[1] / 1000); k.deleteAttribute('uv'); ins.push(k); }
+    }
+    for (const t of [-len / 2, len / 2]) {
+      const c = pt(t, 0), top = w.z0 + 500;
+      poles.push(rod(V(c[0], c[1], w.base), V(c[0], c[1], top), 0.14, 10, 0.09));
+      const a = pt(t, -spread / 2 - 120), b = pt(t, spread / 2 + 120);
+      arms.push(beam([a[0], a[1], zw - 175], [b[0], b[1], zw - 175], 90, 90));
+    }
+    add(mesh(merge(wires), m.grille)); add(mesh(merge(poles), m.pole)); add(mesh(merge(arms), m.steel)); add(mesh(merge(ins), m.insul));
+    // the space no structure is built in: under the conductors and h beside the outer ones, from the ground up
+    const side = G.inset(w.poly, -L.h);
+    if (side) { const g = extrude(side, w.base, w.z0 + 400); workMark(add, new T.LineSegments(new T.EdgesGeometry(g, 25), workLine())); g.dispose(); }
+  }
+  /* a vent pipe with its cowl; wider than 200 mm it is a chimney of masonry with a cap */
+  function ventModel(w, add, m) {
+    const r = (w.b.d || 110) / 2, x = w.c[0] / 1000, y = -w.c[1] / 1000, wide = r >= 100;
+    const cyl = (z0, z1, r0, r1, seg) => { const g = new T.CylinderGeometry((r1 == null ? r0 : r1) / 1000, r0 / 1000, Math.max(1, z1 - z0) / 1000, seg || 16); g.translate(x, (z0 + z1) / 2000, y); return g; };
+    const cap = Math.min(140, w.h * 0.12);
+    const body = wide ? m.pole : gi(), top = wide ? m.steel : gi();
+    add(mesh(cyl(w.z0, w.z1 - cap, r), body));
+    add(mesh(cyl(w.z0, w.z0 + 40, r + 14), body));
+    // the cowl: a short neck and a cone over it, with a gap for the air
+    add(mesh(cyl(w.z1 - cap, w.z1 - cap * 0.45, r * 0.55), top));
+    add(mesh(cyl(w.z1 - cap * 0.45, w.z1, r + 55, r * 0.3, 14), top));
+  }
+  /* an antenna mast: a thin pole on its foot, an aerial at its top (a boom with its elements) */
+  function mastModel(w, add, m) {
+    const r = Math.max(12, (w.b.d || 50) / 2), c = w.c, parts = [];
+    parts.push(rod(V(c[0], c[1], w.z0), V(c[0], c[1], w.z1), r / 1000, 8));
+    parts.push(plainGeo(new T.CylinderGeometry((r + 50) / 1000, (r + 50) / 1000, 0.012, 12).translate(c[0] / 1000, (w.z0 + 6) / 1000, -c[1] / 1000)));
+    if (w.h > 1200) {
+      const zb = w.z1 - 160, half = Math.min(650, w.h * 0.22);
+      parts.push(rod(V(c[0] - half, c[1], zb), V(c[0] + half, c[1], zb), 0.009, 6));
+      for (let i = 0; i < 6; i++) { const u = -half + (2 * half * i) / 5, el = 300 - i * 28; parts.push(rod(V(c[0] + u, c[1] - el, zb), V(c[0] + u, c[1] + el, zb), 0.005, 5)); }
+    }
+    add(mesh(merge(parts), m.steel));
+  }
+  /* a rainwater outlet: its grating flush with the roof, and, in the working view, the surround no civil block is cast in */
+  function outletModel(w, add, m) {
+    const r = (w.b.d || 150) / 2000, x = w.c[0] / 1000, y = -w.c[1] / 1000, z = w.z0 / 1000;
+    const g = new T.CylinderGeometry(r, r, 0.014, 20); g.translate(x, z + 0.007, y);
+    add(mesh(g, m.grille, false));
+    const rim = new T.TorusGeometry(r, 0.006, 5, 24); rim.rotateX(Math.PI / 2); rim.translate(x, z + 0.014, y);
+    add(mesh(rim, m.steel, false));
+    const keep = (w.k.keep || 0) / 1000;
+    if (keep) {
+      const pts = [];
+      for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; pts.push(new T.Vector3(x + Math.cos(a) * (r + keep), z + 0.012, y + Math.sin(a) * (r + keep))); }
+      workMark(add, new T.LineLoop(new T.BufferGeometry().setFromPoints(pts), workLine()));
+    }
   }
   function pots(w, add, m) {
     const e = G.edge(w.poly, 0), f = G.edge(w.poly, 1);
@@ -1736,7 +1866,7 @@
     for (const grp of groups.values()) clearGroup(grp);
     groups.clear();
     for (const r of exRes) r.dispose();
-    exRes = []; exTags = [];
+    exRes = []; exTags = []; workMarks = [];
     for (const w of res.W.list) {
       const grp = blockGroup(w, res.W);
       groups.set('b:' + w.id, grp);
@@ -2507,6 +2637,8 @@
     if (v.z > 1) return null;
     return [(v.x + 1) * 0.5 * r.width, (1 - v.y) * 0.5 * r.height];
   };
+  // 6.18.2: how many marks of the working view the scene carries (the clearance of a power line, an outlet's surround)
+  SC.workMarks = () => workMarks.filter((t) => t.parent).length;
   SC.size = () => { if (shotSize) return shotSize; const r = el.getBoundingClientRect(); return [r.width, r.height]; };
   /* metres on the screen at a point: pixels per mm, for snapping by screen distance */
   SC.pxPerMm = function (x, y, z) {
@@ -2528,6 +2660,7 @@
     // 6.9: the length tags keep their size on the screen in 3D; the flat plan has none
     for (const t of elTags) t.visible = !flatV;
     // 6.18.0: the tag of an existing table shows in the Plan view, the same size on the screen at every zoom
+    for (const t of workMarks) t.visible = true;
     if (exTags.length) { const hh = flatV ? flatV.half * 2 * 0.034 : 0; for (const t of exTags) { t.visible = !!flatV; if (flatV) t.scale.set(hh * t.userData.ratio, hh, 1); } }
     renderer.render(scene, view());
     frames++;
@@ -2557,6 +2690,7 @@
     let out = null;
     shotSize = [w, h];
     for (const t of exTags) t.visible = false;   // 6.18.0: a picture of the document carries no tag of the screen
+    for (const t of workMarks) t.visible = false;   // 6.18.2: nor a mark of the working view
     try {
       renderer.setPixelRatio(1);
       renderer.setSize(w * k, h * k, false);
@@ -2746,6 +2880,7 @@
         if (!open || SC.lost) return null;
         if (setup) setup();
         for (const t of exTags) t.visible = false;
+        for (const t of workMarks) t.visible = false;
         renderer.render(scene, camera);
         return renderer.domElement;
       },
@@ -2817,7 +2952,12 @@
     }
     // o.focus: the blocks the picture is fitted to (a chajja on its wall); the others are drawn as far as they are in it
     const grp = new T.Group(), fit = new T.Group();
+    // (6.18.2: a mark of the working view is no part of a picture, and is not kept with the marks of the plan's own scene)
+    const marks0 = workMarks;
+    workMarks = [];
     for (const id of ids) { const w = W.by.get(id); if (w) (opt.focus && !opt.focus.includes(id) ? grp : fit).add(blockGroup(w, W)); }
+    for (const t of workMarks) { if (t.parent) t.parent.remove(t); if (t.geometry) t.geometry.dispose(); }
+    workMarks = marks0;
     // 6.17.3: a whole plan (a sample plan's card): its tables too, ours with their structure (o.tables: the tables of
     // the plan's result, o.plan: the plan)
     if (opt.tables && opt.plan) for (const g of opt.tables) (g.ours ? fit : grp).add(tableGroup(g, { steel: opt.plan.solar.structure.steel, set: opt.plan.solar.structure.set, look: lookFor(opt.plan), noMark: true }));

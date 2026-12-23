@@ -312,34 +312,23 @@ What was learnt:
   pages; a stage with no count needs something that moves, or it looks stopped.
 - **The logo as shapes** is made from the logo's file by a tool, and a test fails when the file changes.
 
-### 10.3 6.18.2 Objects and Mounting
+### 10.3 6.18.2 Objects and Mounting (built, build 154)
 
-**Scope** (the paper's section 6). The kinds are `PL.KINDS` (`engine/plan.js`): `{ label, group, shape, sizes, item, own, wall, lift, icon }`,
-shapes prism, round, sheet, hole, zone, tree, tower. The Add sheet's groups are `GROUPS` in `build.js`; the models
-`blockGroup` in `scene.js`; the pictures `thumbs.js`.
+What was learnt:
 
-| New | Key | As | Engine |
-|---|---|---|---|
-| Vent pipe or chimney | `vent` | round, d 110, h 1,500; presets vent pipe 110, chimney 300 | An item: thin shade, blocks keep off it |
-| Antenna mast | `mast` | round, d 50, h 3,000; on the roof or on the mumty | An item: a thin shade line |
-| Pipe run | `pipe` | prism 3,000 x 150 x 150, turned and stretched; several for a bend | An item 150 high: no shade that counts, no civil block on it |
-| Rainwater outlet | `outlet` | a grate d 150 flush with the roof, a ring 300 round it | Civil blocks keep 300 clear (480) |
-| Column stub | `stub` | prism 300 x 300, h 900, its bars above | An item; a floor may come (the Scenario of 6.16.0) |
-| Overhead power line | `line` | Surroundings: a wire by its height and its distance, with its clearance zone | A table inside the zone is flagged; **the clearances only from the current CEA regulations (482)** |
-| Desert cooler | `cooler` | prism 900 x 900 x 1,000, a size preset | An item |
-| Walkway | `walk` | zone, a strip 600 wide | A keep-out area |
-| Lift room, Masonry tank | presets | a Room and an Other object with these names and usual sizes | No new model |
-
-**Mounting** on the card of an AC unit, a dish, a cooler, a mast: On the roof, On the parapet (on top of the nearest
-parapet), On a wall face (the wall, the height, inside or outside). **Orientation**: a tank lying; the water heater's
-tubes by a rotation. **Pots** renamed Planters. **Five groups** in the Add sheet: House; Rooftop structures (mumty,
-room, shed, duct, column stub); Rooftop services (tank, tank on a stand, water heater, AC, cooler, dish, vent pipe,
-antenna mast, pipe run, rainwater outlet); Use of the roof (keep-out area, walkway, planters, other object);
-Surroundings; Solar.
-
-**Tests**: an engine test of each new kind (its shade or none, the fit beside it, the outlet's 300, the line's zone);
-a finger flow `build6182` (each added from the Add sheet in its group, its card, Mounting's three states); the
-training data unchanged (`node tools/training.mjs check`).
+- **A rule from a law is read whole before it is coded.** The clearance of a power line was first coded from two
+  numbers (2.5 m above, 1.2 m beside); the regulation's first sentence (no building under an existing line) makes
+  the first of them irrelevant to a new structure. The source's address is fetched, never remembered.
+- **A new kind costs little where the engine is generic** (a kind is a row of `PL.KINDS`, its shade, its room and its
+  card follow from its shape) and something in each place that names kinds one by one: the Add sheet's groups, the
+  numbers asked after Add (`RUN`), To measure (`RISE`), the checklist, the document's short names, the pictures.
+  A search for an older kind's name (`'dish'`, `'pots'`) finds them all.
+- **Mounting is two old things**: on a wall face a thing hangs as a chajja does (`b.att`), on the parapet it is a
+  block whose place the world moves to the wall (`b.mount`). No new shape was needed.
+- **What the engine refuses, Auto layout avoids by itself**: the outlet's surround and the line's clearance needed
+  no code in the layout.
+- **What is not in this build** is in `open-5.md`, 507: a tank lying, the inside face of a wall, a pipe run with
+  bends as one object.
 
 ### 10.4 6.18.3 Owner and Staff, the company settings kept in Arka
 

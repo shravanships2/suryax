@@ -141,7 +141,23 @@
     for (let x = S; x; x = x.parent ? W.by.get(x.parent) : null) below.add(x.id);
     const area = margin ? G.inset(g.foot, -margin) || g.foot : g.foot;
     const bb = G.bbox(area);
-    return (W.all || W.list).filter((w) => !below.has(w.id) && !below.has(w.of) && w.top >= g.base - 1 && G.bbOverlap(w.bb, bb) && G.overlap(w.poly, area));
+    // (6.18.2: a power line is no thing on the roof: lineCheck judges it by its clearance)
+    return (W.all || W.list).filter((w) => !below.has(w.id) && !below.has(w.of) && w.kind !== 'powerline' && w.top >= g.base - 1 && G.bbOverlap(w.bb, bb) && G.overlap(w.poly, area));
+  }
+  /* 6.18.2: a table and the overhead power lines of the site (RP.plan.LINES: the CEA safety regulations of 2023,
+     regulations 62 and 63). No structure is built under an existing overhead line, of any voltage and at any height;
+     beside a line it keeps the horizontal clearance h from the nearest conductor, at any height. Counted from the
+     table's steel outline to the conductors' run as it is entered (the regulation counts the conductors at their
+     greatest swing in the wind: open point 502). null, or { why, mm, w } */
+  function lineCheck(g, W) {
+    const foot = g.steelFoot || g.foot;
+    for (const w of W.list) {
+      if (w.kind !== 'powerline') continue;
+      const L = RP.plan.lineOf(w.b), dH = G.polyDist(foot, w.poly), name = 'the ' + L.short + ' line';
+      if (dH < 0.5) return { why: 'Under ' + name + ': no structure under an overhead line', mm: L.h, w };
+      if (dH < L.h - 0.5) return { why: mmT(dH) + ' mm beside ' + name + ': ' + mmT(L.h) + ' mm needed', mm: L.h - dH, w };
+    }
+    return null;
   }
 
   /* inward distance of point q from edge e (negative: outside the wall) */
@@ -306,6 +322,9 @@
       if (o.ours === false) { if (G.overlap(theirSpace(o, S), g.foot)) return no('Over the existing panels', 0, 'table'); continue; }
       if (G.overlap(G.inset(o.foot, -100) || o.foot, g.foot)) return no('On ' + (o.name || 'another table'), 0, 'table');
     }
+    // 5. 6.18.2: the clearance of an overhead power line
+    const ln = lineCheck(g, W);
+    if (ln) return no(ln.why, ln.mm, 'line');
     res.ok = true;
     return res;
   }
@@ -367,6 +386,13 @@
     for (const leg of L.list) for (const w of obs) {
       // 6.11: a tank and its pipe by their true circles, to the mm (their outlines have 24 and 12 sides)
       if (roundThing(w)) { if (circleGap(leg.sq, w) < -0.5) return no(legWord(leg) + ' is on the ' + lower(w.label), 0, 'leg'); continue; }
+      // 6.18.2: a rainwater outlet keeps its surround clear of civil blocks (k.keep, to its rim)
+      if (w.k.keep && w.round) {
+        const d = circleGap(leg.sq, w);
+        if (d < -0.5) return no(legWord(leg) + ' is on the ' + lower(w.label), 0, 'leg');
+        if (d < w.k.keep - 0.5) return no(legWord(leg) + ' is ' + mmT(Math.max(0, d)) + ' mm from the ' + lower(w.label) + ': ' + mmT(w.k.keep) + ' mm needed', w.k.keep - d, 'leg');
+        continue;
+      }
       if (!G.overlap(w.poly, leg.sq)) continue;
       return no(legWord(leg) + ' is on the ' + lower(w.label), 0, 'leg');
     }
@@ -452,7 +478,7 @@
     if (outMax > 1) {
       const bb = G.bbox(g.steelFoot);
       for (const w of W.all || W.list) {
-        if (w.own || w.shape === 'zone' || w.shape === 'tree' || !G.bbOverlap(w.bb, bb) || !G.overlap(w.poly, g.steelFoot)) continue;
+        if (w.own || w.shape === 'zone' || w.shape === 'tree' || w.kind === 'powerline' || !G.bbOverlap(w.bb, bb) || !G.overlap(w.poly, g.steelFoot)) continue;
         return no('Overhangs ' + (w.kind === 'neighbour' ? w.label : 'the ' + lower(w.label)), outMax, 'neighbour');
       }
       const wl = rootW === Sf ? res.walls.find((x) => x.i === outAt) : null;
@@ -465,6 +491,9 @@
       if (o.ours === false) { if (G.overlap(theirSpace(o, S), g.steelFoot)) return no('Over the existing panels', 0, 'table'); continue; }
       if (G.overlap(o.steelFoot || o.foot, g.steelFoot)) return no('On ' + (o.name || 'another table'), 0, 'table');
     }
+    // 7. 6.18.2: the clearance of an overhead power line
+    const ln = lineCheck(g, W);
+    if (ln) return no(ln.why, ln.mm, 'line');
     res.ok = true;
     return res;
   }

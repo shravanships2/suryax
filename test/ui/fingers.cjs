@@ -3359,10 +3359,10 @@ async function build6171(T) {
   const frames0 = await p.evaluate(() => RP.scene.frames());
   await p.locator('#btnAdd').click(); await wait(700);
   s = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'); return { groups: [...sh.querySelectorAll('.lbl')].map((x) => x.textContent), n: sh.querySelectorAll('.adt').length, pics: sh.querySelectorAll('.adt .th.pic img').length, icons: [...sh.querySelectorAll('.adt .th:not(.pic)')].map((x) => x.dataset.kind), chips: sh.querySelectorAll('.chip').length, cols: getComputedStyle(sh.querySelector('.adds')).gridTemplateColumns.split(' ').length }; });
-  ok('Add: 28 kinds as tiles, four in a row, 26 by their picture; proposed and existing panels by an icon', s.groups.join() === 'House,On the roof,Surroundings,Solar' && s.n === 28 && s.pics === 26 && s.icons.join() === 'table,theirs' && s.chips === 0 && s.cols === 4, s);
+  ok('Add: 38 kinds as tiles, four in a row, 36 by their picture; proposed and existing panels by an icon', s.groups.join() === 'House,Rooftop structures,Rooftop services,Use of the roof,Surroundings,Solar' && s.n === 38 && s.pics === 36 && s.icons.join() === 'table,theirs' && s.chips === 0 && s.cols === 4, s);
   const ink = await inked();
   const thin = Object.keys(ink).filter((k) => ink[k][0] !== 168 || ink[k][1] < 2 || !ink[k][2]);
-  ok('every picture is drawn: 168 px, the object in it', Object.keys(ink).length >= 26 && thin.length === 0, [thin, ink]);
+  ok('every picture is drawn: 168 px, the object in it', Object.keys(ink).length >= 36 && thin.length === 0, [thin, ink]);
   await p.locator('.sheet.in .adt[data-kind="heater"]').click(); await wait(900); await shut(); await calm();
   s = await p.evaluate(() => { const st = RP.app.state, w = st.sel && RP.app.block(st.sel.id); const h = document.querySelector('#tray .selhead'); return { kind: w && w.kind, pic: !!h.querySelector('.th.pic img'), k: (h.querySelector('.th') || { dataset: {} }).dataset.kind, it: h.querySelectorAll('.it').length }; });
   ok('a tile adds its kind; the card\'s head shows the picture', s.kind === 'heater' && s.pic && s.k === 'heater' && s.it === 0, s);
@@ -3370,7 +3370,8 @@ async function build6171(T) {
   ok('the 3D view goes on as it was: drawn again, at the size of the screen', s.ok && s.frames > 0 && s.size.join() === s.view.join(), s);
   await p.evaluate(() => RP.app.undo()); await calm();
   s = await p.evaluate(() => { const k = localStorage.getItem('suryax.thumbs'); let q = null; try { q = JSON.parse(k); } catch (e) { /* none */ } return { kept: q ? Object.keys(q.pics).length : 0, kb: k ? Math.round(k.length / 1024) : 0 }; });
-  ok('the pictures are kept on the phone for the next start (under 600 KB)', s.kept >= 26 && s.kb > 20 && s.kb < 600, s);
+  // (6.18.2: ten more kinds; 39 pictures are about 640 KB)
+  ok('the pictures are kept on the phone for the next start (under 800 KB)', s.kept >= 36 && s.kb > 20 && s.kb < 800, s);
 
   // ---- every icon is of the family or a trade icon: no name is asked for that is not in the set
   for (const tab of ['solar', 'sun', 'share', 'build']) { await p.locator('#tabs [data-tab="' + tab + '"]').click(); await wait(600); }
@@ -4394,12 +4395,134 @@ async function build6181(T) {
   await p.emulateMedia({ reducedMotion: null });
 }
 
+/* 6.18.2: the objects of the eleventh paper (section 6) and Mounting: the Add sheet in its groups, each new kind added,
+   an AC unit, a cooler and a dish on the roof, on the parapet and on a wall face, a rainwater outlet's surround, an
+   overhead power line with its clearance. */
+async function build6182(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 40000 }).then(() => wait(300));
+  const shut = async () => { for (let i = 0; i < 8 && await p.evaluate(() => RP.ui.sheetOpen()); i++) { await p.evaluate(() => RP.ui.back()); await wait(260); } };
+  await T.open('demo=1'); await calm();
+  // ---- the Add sheet: what stands on a roof in three groups
+  await p.locator('#btnAdd').click(); await wait(700);
+  let s = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'), out = {}; let g = null; for (const el of sh.querySelectorAll('.lbl, .adt')) { if (el.classList.contains('lbl')) { g = el.textContent; out[g] = []; } else out[g].push(el.dataset.kind + ':' + [...el.querySelectorAll('span')].pop().textContent); } return out; });
+  ok('Add: Rooftop structures, Rooftop services and Use of the roof in place of On the roof', Object.keys(s).join() === 'House,Rooftop structures,Rooftop services,Use of the roof,Surroundings,Solar' && !s['On the roof'], Object.keys(s));
+  ok('Rooftop structures: mumty, room, lift room, tin shed, duct, column stub', s['Rooftop structures'].join() === 'mumty:Mumty,room:Room,liftroom:Lift room,shed:Tin shed,duct:Duct (tattar),stub:Column stub', s['Rooftop structures']);
+  ok('Rooftop services: the tanks, the water heater, AC, desert cooler, dish, vent pipe, antenna mast, pipe run, rainwater outlet', s['Rooftop services'].map((x) => x.split(':')[0]).join() === 'tank,stand,mtank,heater,ac,cooler,dish,vent,mast,piperun,outlet' && s['Rooftop services'].includes('mtank:Masonry tank') && s['Rooftop services'].includes('outlet:Rainwater outlet'), s['Rooftop services']);
+  ok('Use of the roof: keep-out area, walkway, planters (Pots before), other object', s['Use of the roof'].join() === 'free:Keep-out area,walk:Walkway,pots:Planters,box:Other object', s['Use of the roof']);
+  ok('Surroundings: an overhead power line among them', s.Surroundings.includes('powerline:Overhead power line'), s.Surroundings);
+  // ---- a desert cooler from its tile: its numbers asked one after the other, then its card with Mounting
+  await p.locator('.sheet.in .adt[data-kind="cooler"]').click(); await wait(900);
+  ok('a tile of a new kind adds it and asks its numbers', await p.evaluate(() => { const st = RP.app.state, w = st.sel && RP.app.block(st.sel.id); return !!w && w.kind === 'cooler' && RP.ui.sheetOpen(); }));
+  await shut(); await calm();
+  const card = () => p.evaluate(() => {
+    const st = RP.app.state, w = st.sel && st.res.W.by.get(st.sel.id), t = document.getElementById('tray'), mr = t.querySelector('[data-row="mount"]');
+    return { kind: w && w.kind, label: w && w.label, head: (t.querySelector('.selhead .m span') || {}).textContent, mount: mr && mr.dataset.mount, right: mr && (mr.querySelector('.cdh span') || {}).textContent,
+      picks: mr ? [...mr.querySelectorAll('[data-pick]')].map((b) => b.dataset.pick + (b.classList.contains('on') ? '*' : '')) : null, cells: [...t.querySelectorAll('.cd small')].map((x) => x.textContent),
+      par: w && w.onPar, att: w && w.b.att, mnt: w && w.b.mount, z0: w && Math.round(w.z0), lift: w && (w.b.lift || 0), bad: w && !!RP.plan.misfit(st.res.W, w), c: w && w.c.map(Math.round) };
+  });
+  s = await card();
+  // in the middle of the sample's roof the nearest wall is one the neighbouring building stands against
+  ok('the cooler\'s card: Mounting, On the roof; no wall face where another building adjoins the wall', s.label === 'Desert cooler' && s.mount === 'roof' && s.right === 'On the roof' && s.picks.join() === 'roof*,par' && /^on House/.test(s.head), s);
+  await p.evaluate(() => { const A = RP.app, id = A.state.sel.id, G = RP.geo; A.change((pl) => { const b = pl.blocks.find((x) => x.id === id), c = G.centroid(b.pts), dx = 4000 - c[0], dy = 1500 - c[1]; b.pts = b.pts.map((v) => [Math.round(v[0] + dx), Math.round(v[1] + dy)]); }); }); await calm();
+  s = await card();
+  ok('near the front wall: the roof, the parapet of wall 1 or its outside face', s.picks.join() === 'roof*,par,wall' && s.cells.includes('Wall 1 · 900 mm') && s.cells.includes('Wall 1 · outside face'), s);
+  const roofTop = await p.evaluate(() => RP.app.state.res.W.house.top), parH = await p.evaluate(() => { const H = RP.app.state.res.W.house; return H.par.edges.map((e) => e.h); });
+  // ---- On the parapet
+  await p.locator('#tray [data-row="mount"] [data-pick="par"]').click(); await calm();
+  s = await card();
+  ok('On the parapet: it stands on the top of the parapet of the wall nearest to it', s.mount === 'par' && s.picks.join() === 'roof,par*,wall' && s.par != null && s.mnt === 'par' && !s.att && s.z0 === Math.round(roofTop + parH[s.par]) && !s.bad, [s, roofTop, parH]);
+  ok('its card says the wall, and where it is by one number, From the corner', new RegExp('^Parapet of wall ' + (s.par + 1) + ' of the house').test(s.head) && s.cells.includes('From the corner') && !s.cells.some((x) => /^Distance from|^From wall/.test(x)), [s.head, s.cells]);
+  await T.cell('From the corner').click(); await wait(500);
+  await T.press(['1', '2', '0', '0']); await calm();
+  let q = await p.evaluate(() => { const st = RP.app.state, w = st.res.W.by.get(st.sel.id), P = st.res.W.by.get(w.parent), G = RP.geo, e = G.edge(P.poly, w.onPar); let a = Infinity, b = -Infinity; for (const v of w.poly) { const sv = (v[0] - e.a[0]) * e.d[0] + (v[1] - e.a[1]) * e.d[1]; a = Math.min(a, sv); b = Math.max(b, sv); } return { gap: Math.round(Math.min(a, e.len - b)), off: Math.round(G.distSeg(w.c, e.a, e.b)), t: P.par.edges[w.onPar].t, measured: !!(w.b.m && w.b.m.pos) }; });
+  ok('From the corner typed: 1,200 mm from the nearer corner, on the centre line of the parapet', Math.abs(q.gap - 1200) <= 2 && Math.abs(q.off - q.t / 2) <= 2 && q.measured, q);
+  // ---- On a wall face
+  await p.locator('#tray [data-row="mount"] [data-pick="wall"]').click(); await calm();
+  s = await card();
+  q = await p.evaluate(() => { const st = RP.app.state, w = st.res.W.by.get(st.sel.id), P = st.res.W.by.get(w.parent); return { out: !RP.geo.inPoly(P.poly, w.c[0], w.c[1]), base: P.base, top: P.top, z1: Math.round(w.z1) }; });
+  ok('On a wall face: outside the wall on brackets, its underside by its height above ground', s.mount === 'wall' && s.att === 1 && !s.mnt && q.out && s.z0 === Math.round(q.base + s.lift) && q.z1 <= q.top && /^Wall \d of the house/.test(s.head), [s, q]);
+  ok('its card: Length, Depth and Height; From the corner and Height above ground', ['Length', 'Depth', 'Height', 'From the corner', 'Height above ground', 'Mounting'].every((x) => s.cells.includes(x)), s.cells);
+  await T.cell('Height above ground').click(); await wait(500);
+  await T.press(['2', '4', '0', '0']); await calm();
+  s = await card();
+  ok('Height above ground typed: 2,400', s.lift === 2400 && s.z0 === Math.round(q.base + 2400), s);
+  // ---- back On the roof
+  await p.locator('#tray [data-row="mount"] [data-pick="roof"]').click(); await calm();
+  s = await card();
+  ok('On the roof again: on the slab, inside the parapet, clear of the other objects', s.mount === 'roof' && !s.att && !s.mnt && s.lift === 0 && s.z0 === Math.round(roofTop) && !s.bad && s.par == null, s);
+  // ---- a dish: the roof or the parapet; a thing with nothing to mount on has no Mounting
+  await p.evaluate(() => { const H = RP.app.state.res.W.house; RP.build.add('dish', { at: [H.c[0] - 2600, H.c[1] - 3000], on: H.id }); }); await calm();
+  s = await card();
+  ok('a dish: On the roof or On the parapet', s.kind === 'dish' && s.picks.join() === 'roof*,par', s);
+  await p.locator('#tray [data-row="mount"] [data-pick="par"]').click(); await calm();
+  s = await card();
+  ok('the dish on the parapet stands at the parapet\'s height', s.mount === 'par' && s.z0 === Math.round(roofTop + parH[s.par]), s);
+  await p.evaluate(() => { const st = RP.app.state, tank = st.res.W.list.find((w) => w.kind === 'tank'); RP.app.select({ kind: 'block', id: tank.id }); }); await wait(400);
+  ok('a tank has no Mounting', await p.evaluate(() => !document.querySelector('#tray [data-row="mount"]')));
+  // ---- a rainwater outlet: its surround kept clear of civil blocks
+  await p.evaluate(() => { const st = RP.app.state, g = st.res.tables.find((x) => x.ours && x.fit.ok), leg = g.fit.legs.list[0], H = st.res.W.house; RP.build.add('outlet', { at: [leg.x - leg.blockL / 2 - 180, leg.y], on: H.id }); }); await calm();
+  s = await p.evaluate(() => { const st = RP.app.state, w = st.res.W.by.get(st.sel.id), t = document.getElementById('tray'), row = t.querySelector('[data-row="keep"]'); return { kind: w.kind, row: row && row.textContent, mount: !!t.querySelector('[data-row="mount"]'), fits: st.res.tables.filter((g) => g.ours).map((g) => (g.fit.ok ? 'ok' : g.fit.why)) }; });
+  ok('a rainwater outlet: its card says the clearance of civil blocks, 300 mm', s.kind === 'outlet' && /Civil block clearance\s*300 mm/.test(s.row) && !s.mount, s);
+  // where Add put it (the free place nearest to the point asked): set it 100 mm from the first block, the tables locked
+  // where they are (a table that is not locked is laid out again, clear of it)
+  await p.evaluate(() => { const A = RP.app, st = A.state, g = st.res.tables.find((x) => x.ours), leg = g.fit.legs.list[0], id = st.sel.id; A.change((pl) => { for (const t of pl.tables) if (t.ours !== false) t.locked = true; const b = pl.blocks.find((x) => x.id === id); b.cx = Math.round(leg.x - leg.blockL / 2 - 100 - 75); b.cy = Math.round(leg.y); }); }); await calm();
+  s = await p.evaluate(() => RP.app.state.res.tables.filter((g) => g.ours).map((g) => (g.fit.ok ? 'ok' : g.fit.why)));
+  ok('a civil block 100 mm from the outlet: the table does not fit, 300 mm needed', s.some((x) => /block 1 is 100 mm from the rainwater outlet: 300 mm needed$/.test(x)), s);
+  await p.evaluate(() => { const A = RP.app, id = A.state.sel.id; A.change((pl) => { pl.blocks = pl.blocks.filter((x) => x.id !== id); }); A.select(null); }); await calm();
+  ok('without the outlet the tables fit again', await p.evaluate(() => RP.app.state.res.tables.filter((g) => g.ours).every((g) => g.fit.ok)));
+  // ---- an overhead power line
+  await p.evaluate(() => RP.build.add('powerline')); await calm();
+  s = await p.evaluate(() => {
+    const st = RP.app.state, w = st.res.W.by.get(st.sel.id), H = st.res.W.house, G = RP.geo, t = document.getElementById('tray'), row = t.querySelector('[data-row="clearance"]');
+    return { kind: w.kind, d: Math.round(G.polyDist(H.poly, w.poly)), z0: Math.round(w.z0), head: t.querySelector('.selhead .m span').textContent, cells: [...t.querySelectorAll('.cd small')].map((x) => x.textContent), volt: t.querySelector('.cards .cd b') && [...t.querySelectorAll('.cards .cd')].find((c) => c.querySelector('small') && c.querySelector('small').textContent === 'Voltage').querySelector('b').textContent,
+      clear: row.querySelector('.cdh span').textContent, text: row.querySelector('.hint').textContent, soft: RP.plan.soft(w), fits: st.res.tables.filter((g) => g.ours).every((g) => g.fit.ok), marks: RP.scene.workMarks() };
+  });
+  ok('a power line is put 3 m from the house, its lowest conductor 6 m above the ground, taking no room', s.kind === 'powerline' && s.d === 3000 && s.z0 === 6000 && s.soft && s.fits && /^on the ground · 1[0-9],[05]00 × 1,000$/.test(s.head), s);
+  ok('its card: the voltage, the conductor height, and the statutory clearance with its regulation', s.volt === 'Up to 650 V' && s.cells.includes('Conductor height') && s.clear === '1,200 mm horizontal' && /Regulations, 2023, regulation 62: no structure under an overhead line; 1,200 mm horizontal clearance/.test(s.text) && !s.cells.includes('Height above base') && !s.cells.includes('Height'), s);
+  ok('the clearance is drawn in the working view', s.marks >= 1, s.marks);
+  await T.cell('Voltage').click(); await wait(500);
+  s = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .opt, .sheet.in [data-value], .sheet.in button')].map((b) => b.textContent).filter((x) => /kV|650 V/.test(x)));
+  ok('the voltages to choose, each with its horizontal clearance', s.length === 5 && /^Up to 650 V.*1,200 mm/.test(s[0]) && /^11 kV.*Horizontal clearance 1,200 mm/.test(s[1]) && /^33 kV.*2,000 mm/.test(s[2]) && /^66 kV.*2,300 mm/.test(s[3]) && /^132 kV.*2,900 mm/.test(s[4]), s);
+  await p.locator('.sheet.in button', { hasText: /^11 kV/ }).first().click(); await calm();
+  s = await p.evaluate(() => { const st = RP.app.state, w = st.res.W.by.get(st.sel.id), row = document.querySelector('#tray [data-row="clearance"]'); return { kv: w.b.kv, clear: row.querySelector('.cdh span').textContent, text: row.querySelector('.hint').textContent, marks: RP.scene.workMarks() }; });
+  ok('11 kV: 1,200 mm horizontal, regulation 63, nothing under the line', s.kv === 11 && s.clear === '1,200 mm horizontal' && /regulation 63: no structure under an overhead line/.test(s.text) && s.marks >= 1, s);
+  // the line over a table: it does not fit, and the view says so
+  await p.evaluate(() => { const A = RP.app, st = A.state, id = st.sel.id, g = st.res.tables.find((x) => x.ours), G = RP.geo; A.change((pl) => { const b = pl.blocks.find((x) => x.id === id), c = G.centroid(b.pts), dx = g.t.cx - c[0], dy = g.t.cy - c[1]; b.pts = b.pts.map((v) => [Math.round(v[0] + dx), Math.round(v[1] + dy)]); }); A.select(null); }); await calm();
+  s = await p.evaluate(() => ({ fits: RP.app.state.res.tables.filter((g) => g.ours).map((g) => (g.fit.ok ? 'ok' : g.fit.why)), note: (document.querySelector('#view .warn, #view .alert, .vnote, #note') || {}).textContent || document.getElementById('view').textContent }));
+  ok('a table under the 11 kV line does not fit: no structure under an overhead line', s.fits.some((x) => x === 'Under the 11 kV line: no structure under an overhead line') && /does not fit: Under the 11 kV line/.test(s.note), s);
+  // the tables free again: the layout puts them clear of the line by itself
+  await p.evaluate(() => { const A = RP.app; A.change((pl) => { for (const t of pl.tables) delete t.locked; }); }); await calm();
+  s = await p.evaluate(() => { const st = RP.app.state, G = RP.geo, ln = st.res.W.list.find((w) => w.kind === 'powerline'); return st.res.tables.filter((g) => g.ours).map((g) => [g.fit.ok, Math.round(G.polyDist(g.steelFoot || g.foot, ln.poly))]); });
+  ok('a table that is not locked is laid out clear of the line: 1,200 mm or more beside it', s.length >= 1 && s.every((x) => x[0] && x[1] >= 1200), s);
+  // To measure: where the line runs (what decides a fit); the height of its conductors is for the drawing
+  s = await p.evaluate(() => RP.app.measureNow().map((x) => x.label));
+  ok('To measure: the distance of the power line from the house', s.includes('Distance of the overhead power line from the house') && !s.some((x) => /eight of the overhead power line/.test(x)), s);
+  await p.evaluate(() => { const A = RP.app; A.change((pl) => { pl.blocks = pl.blocks.filter((x) => x.kind !== 'powerline'); }); }); await calm();
+  // ---- the presets and the rest of the new kinds
+  s = await p.evaluate(() => {
+    const A = RP.app, B = RP.build, G = RP.geo, out = {};
+    const H = A.state.res.W.house, at = { liftroom: [1800, 10200], mtank: [6500, 10800], vent: [600, 8000], mast: [7400, 8200], piperun: [4000, 7600], stub: [600, 6000], walk: [4000, 6500] };
+    for (const k of ['liftroom', 'mtank', 'vent', 'mast', 'piperun', 'stub', 'walk']) {
+      B.add(k, { at: at[k], on: H.id }); RP.ui.back();
+      const w = A.state.res.W.by.get(A.state.sel.id);
+      out[k] = [w.kind, w.label, w.b.pts ? Math.round(G.edge(w.b.pts, 0).len) + 'x' + Math.round(G.edge(w.b.pts, 1).len) : 'd' + w.b.d, w.shape === 'zone' ? 0 : w.b.h, w.where].join('|');
+    }
+    A.select(null);
+    return out;
+  });
+  await calm();
+  ok('Lift room and Masonry tank: a room and an object with their names and usual sizes', s.liftroom === 'room|Lift room|2400x2400|2700|House' && s.mtank === 'box|Masonry tank|1800x1200|1200|House', s);
+  ok('vent pipe, antenna mast, pipe run, column stub and walkway, each on the roof at its usual size', s.vent === 'vent|Vent pipe|d110|1500|House' && s.mast === 'mast|Antenna mast|d50|3000|House' && /^piperun\|Pipe run\|3000x150\|150\|House$/.test(s.piperun) && s.stub === 'stub|Column stub|300x300|900|House' && /^walk\|Walkway\|4000x600\|0\|House$/.test(s.walk), s);
+  ok('each is on its tile in the Build tray by the picture of its kind', await p.evaluate(async () => { await new Promise((r) => setTimeout(r, 300)); const kinds = [...document.querySelectorAll('#tray .tile .th')].map((x) => x.dataset.kind); return ['vent', 'mast', 'piperun', 'stub', 'walk', 'cooler', 'dish'].every((k) => kinds.includes(k)); }));
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

@@ -346,8 +346,9 @@
   function checks(plan, S, res) {
     const W = res.W, house = W.house;
     const walls = house && house.b.pts ? house.b.pts.every((_, i) => house.b.m && house.b.m['e' + i]) : false;
-    const heights = W.ours.filter((w) => w.kind !== 'house' && w.shape !== 'zone' && w.shape !== 'hole').every((w) => w.b.m && w.b.m.h);
-    const around = W.roots.filter((w) => !w.own).every((w) => w.b.how && w.b.how !== 'floors' && w.b.how !== 'finger');
+    // (6.18.2: a rainwater outlet has no height to measure; a power line is measured by where it runs)
+    const heights = W.ours.filter((w) => w.kind !== 'house' && w.shape !== 'zone' && w.shape !== 'hole' && w.kind !== 'outlet').every((w) => w.b.m && w.b.m.h);
+    const around = W.roots.filter((w) => !w.own).every((w) => (w.kind === 'powerline' ? !!(w.b.m && w.b.m.pos) : w.b.how && w.b.how !== 'floors' && w.b.how !== 'finger'));
     return [
       { key: 'walls', ok: walls, text: 'Walls of the house measured' },
       { key: 'heights', ok: heights, text: 'Heights of rooftop objects measured' },
@@ -366,7 +367,8 @@
      taken keep their own (PL.HOW_ERR). Claude's numbers (open point 335): a thing left where Add put it can be a
      metre off; a default size or height of a thing on the roof 300 and 500; a tank by its litres 150. */
   const MARGIN = { pos: 1000, size: 300, height: 500, tank: 150, parapet: 150, around: 2000, aroundH: 1500, chip: 22.5 };
-  const RISE = new Set(['mumty', 'room', 'part', 'floor', 'wall', 'tank', 'stand', 'ac', 'heater', 'dish', 'shed', 'tattar', 'pots', 'box', 'duct']);
+  const RISE = new Set(['mumty', 'room', 'part', 'floor', 'wall', 'tank', 'stand', 'ac', 'heater', 'dish', 'shed', 'tattar', 'pots', 'box', 'duct',
+    'cooler', 'vent', 'mast', 'piperun', 'outlet', 'stub']);   // 6.18.2
   const HOW_WORD = { floors: 'counted floors', phone: 'by phone', finger: 'placed manually', traced: 'traced on the image' };
   /* every number of the plan that is a default, counted or traced, each with where to type it:
      [{ key, id, what ('facing', 'walls', 'parapet', 'size', 'height', 'pos', 'open'), label, how, n (numbers),
@@ -388,6 +390,8 @@
     for (const w of W.list) {
       if (!w.own || w === H || w.virtual || w.b.att || !RISE.has(w.kind)) continue;
       const m = w.b.m || {}, round = w.shape === 'round', usual = !!w.b.usual, tank = w.kind === 'tank' || w.kind === 'stand';
+      // 6.18.2: a rainwater outlet is flush with the roof: only where it is counts, and only for the fit
+      if (w.kind === 'outlet') { if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + nm(w), how: 'default position', n: 2, margin: MARGIN.pos, fit: true, at: { block: w.id, cell: 'pos' } }); continue; }
       const sizeMiss = round ? (m.d || usual || (tank && w.b.litresPicked) ? 0 : 1) : w.b.pts ? (m.e0 ? 0 : 1) + (m.e1 ? 0 : 1) : 0;
       if (sizeMiss) add({ key: 'size:' + w.id, id: w.id, what: 'size', label: 'Size of ' + nm(w), how: tank ? 'standard for its capacity' : 'not measured', n: sizeMiss, margin: tank ? MARGIN.tank : MARGIN.size, fit: true, at: { block: w.id, cell: 'size' } });
       if (w.shape !== 'hole' && !(m.h || usual || (tank && w.b.litresPicked))) add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: tank ? 'standard for its capacity' : 'not measured', margin: tank ? MARGIN.tank : MARGIN.height, shade: true, fit: true, at: { block: w.id, cell: 'height' } });
@@ -397,6 +401,11 @@
     const around = W.roots.filter((w) => !w.own && w.shape !== 'zone');
     for (const w of around) {
       const m = w.b.m || {}, how = w.b.how || (w.b.floors ? 'floors' : m.h ? 'typed' : null);
+      // 6.18.2: a power line throws no shade: where its conductors run decides a fit (their height is for the drawing)
+      if (w.kind === 'powerline') {
+        if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Distance of ' + nm(w) + ' from the house', how: 'not measured', margin: MARGIN.around, fit: true, at: { block: w.id, cell: 'pos' } });
+        continue;
+      }
       if (w.kind === 'neighbour' || w.kind === 'nmumty') {
         if (how === 'floors' || how === 'phone' || how === 'finger' || how === 'traced' || !how) add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: HOW_WORD[how] || 'not measured', margin: PL.HOW_ERR[how] || MARGIN.height, shade: true, at: { block: w.id, cell: 'height' } });
         if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Gap from ' + nm(w) + ' to the house', how: 'not measured', margin: MARGIN.pos, shade: true, at: { block: w.id, cell: 'pos' } });
@@ -405,7 +414,8 @@
         if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Distance and direction of ' + nm(w), how: 'not measured', n: 2, margin: MARGIN.around, shade: true, at: { block: w.id, cell: 'pos' } });
       }
     }
-    if (!around.length && !plan.site.open) add({ key: 'open', what: 'open', label: 'Surroundings', how: 'not entered', n: 0, margin: null, shade: true, at: { around: 1 } });
+    // (a power line is not what the question about the surroundings asks: buildings, trees and towers that shade)
+    if (!around.some((w) => w.kind !== 'powerline') && !plan.site.open) add({ key: 'open', what: 'open', label: 'Surroundings', how: 'not entered', n: 0, margin: null, shade: true, at: { around: 1 } });
     return out;
   }
   /* the numbers still to measure, in one: 'Draft: 4 numbers not measured' (the PDF's page 1, the message); null when none */

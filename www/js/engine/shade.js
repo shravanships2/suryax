@@ -52,7 +52,8 @@
     const o = opts || {}, out = [];
     for (const w of W.all || W.list) {
       const up = o.boost ? o.boost(w) || 0 : 0;
-      if (w.shape === 'zone' || w.kind === 'gate') continue;   // 6.7: a gate stands on the ground, under every roof
+      // 6.7: a gate stands on the ground, under every roof. 6.18.2: the conductors of a power line throw no shade that counts
+      if (w.shape === 'zone' || w.kind === 'gate' || w.kind === 'powerline') continue;
       if (w.shape === 'hole') {
         if (w.h > 0) { const inn = G.inset(w.poly, -120) || w.poly; out.push(prism(inn, w.z0, w.z1, w.id)); }
         continue;

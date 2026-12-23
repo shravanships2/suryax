@@ -87,11 +87,25 @@
     dish: { label: 'Dish', group: 'roof', shape: 'round', d: 700, h: 1300, item: true, icon: 'target' },
     shed: { label: 'Tin shed', group: 'roof', shape: 'sheet', l: 4000, w: 3000, h: 2400, item: true, icon: 'shed' },
     tattar: { label: 'Bamboo shade', group: 'roof', shape: 'sheet', l: 3000, w: 2500, h: 2100, item: true, icon: 'shed' },
-    pots: { label: 'Pots', group: 'roof', shape: 'prism', l: 1600, w: 400, h: 700, item: true, icon: 'pot' },
+    // 6.18.2: named Planters (Pots before)
+    pots: { label: 'Planters', group: 'roof', shape: 'prism', l: 1600, w: 400, h: 700, item: true, icon: 'pot' },
     // the duct (tattar): an opening in the roof, covered and flush with it; legs may stand on the cover
     duct: { label: 'Duct (tattar)', group: 'roof', shape: 'hole', l: 900, w: 900, kerb: 0, cover: 'tattar', item: true, icon: 'top' },
     free: { label: 'Keep-out area', group: 'roof', shape: 'zone', l: 2000, w: 2000, icon: 'keep' },
     box: { label: 'Other object', group: 'roof', shape: 'prism', l: 1000, w: 1000, h: 1000, item: true, icon: 'cube' },
+    // 6.18.2 (the eleventh paper, section 6; Bharat, 23 Dec: "go through the list of objects ... what could be there
+    // commonly on indian roofs that could be important and can come in use"): what the survey lists for Indian roofs
+    // name and the app lacked. A vent pipe or a chimney and an antenna mast: thin, but a thin shadow line on a panel
+    // costs a third of it. A pipe run on its blocks and a rainwater outlet: no shade, but no civil block stands there
+    // (keep: the room a civil block leaves round it). A column stub left for a future floor. A desert cooler.
+    cooler: { label: 'Desert cooler', short: 'Cooler', group: 'roof', shape: 'prism', l: 900, w: 900, h: 1000, item: true, icon: 'ac' },
+    vent: { label: 'Vent pipe', short: 'Vent', group: 'roof', shape: 'round', d: 110, h: 1500, item: true, icon: 'height' },
+    mast: { label: 'Antenna mast', short: 'Mast', group: 'roof', shape: 'round', d: 50, h: 3000, item: true, icon: 'tower' },
+    piperun: { label: 'Pipe run', short: 'Pipe', group: 'roof', shape: 'prism', l: 3000, w: 150, h: 150, item: true, icon: 'width' },
+    outlet: { label: 'Rainwater outlet', short: 'Outlet', group: 'roof', shape: 'round', d: 150, h: 20, item: true, keep: 300, icon: 'target' },
+    stub: { label: 'Column stub', short: 'Stub', group: 'roof', shape: 'prism', l: 300, w: 300, h: 900, item: true, icon: 'cube' },
+    // a walkway: a keep-out area as a strip (to the tank, round the plant)
+    walk: { label: 'Walkway', group: 'roof', shape: 'zone', l: 4000, w: 600, icon: 'keep' },
     neighbour: { label: 'Neighbour', group: 'around', shape: 'prism', l: 9000, w: 12000, floors: 2, room: true, own: false, icon: 'house' },
     tree: { label: 'Tree', group: 'around', shape: 'tree', d: 4000, h: 7000, trunk: 2500, own: false, item: true, icon: 'tree' },
     // a mobile tower: a lattice on four legs, or a single pole, with antennas at its top
@@ -100,7 +114,38 @@
     pole: { label: 'Pole', group: 'around', shape: 'round', d: 250, h: 9000, own: false, item: true, icon: 'height' },
     // a hoarding: the board (l long, h high) up on steel legs; lift is the height of the legs, to the board
     hoarding: { label: 'Hoarding', group: 'around', shape: 'prism', l: 6000, w: 200, h: 3000, lift: 3000, own: false, item: true, icon: 'image', legs: true },
+    // 6.18.2: an overhead power line beside or over the site: its conductors as one run, by its length, its height
+    // above the ground (lift) and its voltage (b.kv). A matter of safety before shade: nothing is built under it or
+    // into its clearance (LINES, lineOf). It throws no shade that counts and takes no room on a roof.
+    powerline: { label: 'Overhead power line', group: 'around', shape: 'prism', l: 12000, w: 1000, h: 100, lift: 6000, own: false, item: true, icon: 'bolt' },
   };
+  /* 6.18.2: an overhead line and a building: the Central Electricity Authority (Measures relating to Safety and
+     Electric Supply) Regulations, 2023 (read on 23 Dec 2026: open point 501). Regulation 62 (lines and service lines
+     not exceeding 650 V) and regulation 63 (exceeding 650 V), each in its sub-regulation (1): no building is built
+     under an existing overhead line; "building" includes any structure, permanent or temporary. Where a line passes
+     beside a building, the horizontal clearance from the nearest point, at the conductors' greatest swing in the
+     wind (h): 1.2 m up to 11 kV, 2.0 m up to 33 kV, and 0.3 m more for every further 33 kV or part of it. Where a
+     line passes above an existing building, the vertical clearance from its highest point, at the greatest sag (v):
+     2.5 m up to 650 V, 3.7 m up to 33 kV, and 0.3 m more for every further 33 kV or part of it. A new structure is
+     never under a line, so the check of a table (solar.js, lineCheck) uses h alone; v is kept as the regulation
+     gives it. v, h: mm. */
+  /* 6.18.2: an entry of the Add sheet that is a kind with a name and a usual size of its own (Claude's sizes: open
+     point 505) */
+  const PRESETS = {
+    liftroom: { kind: 'room', label: 'Lift room', l: 2400, w: 2400, h: 2700 },
+    mtank: { kind: 'box', label: 'Masonry tank', l: 1800, w: 1200, h: 1200 },
+  };
+  const more33 = (kv) => (kv > 33 ? Math.ceil((kv - 33) / 33) * 300 : 0);
+  const LINES = {
+    lt: { label: 'Up to 650 V', short: 'LT', kv: 0.65, v: 2500, h: 1200, reg: 62 },
+    11: { label: '11 kV', short: '11 kV', kv: 11, v: 3700, h: 1200, reg: 63 },
+    33: { label: '33 kV', short: '33 kV', kv: 33, v: 3700, h: 2000, reg: 63 },
+    66: { label: '66 kV', short: '66 kV', kv: 66, v: 3700 + more33(66), h: 2000 + more33(66), reg: 63 },
+    132: { label: '132 kV', short: '132 kV', kv: 132, v: 3700 + more33(132), h: 2000 + more33(132), reg: 63 },
+  };
+  const LINE_KEYS = ['lt', '11', '33', '66', '132'];   // in the order they are offered
+  /* a power line block: { key, label, v, h, reg } of its voltage (the low voltage line where none is set) */
+  const lineOf = (b) => { const key = b && LINES[b.kv] ? String(b.kv) : 'lt'; return Object.assign({ key }, LINES[key]); };
   const LITRES = { 500: [820, 1050], 1000: [1100, 1250], 1500: [1250, 1450], 2000: [1400, 1550] };
 
   /* Trees. The crown runs from the top of the trunk to the top of the tree. r(t): its half width at t
@@ -521,6 +566,18 @@
     const out = c.pe.map((x, i) => !!x && has(i));
     return par && out.some(Boolean) ? out : null;
   }
+  /* 6.18.2: where a thing mounted on the parapet of P stands when its own place is c: on the centre line of the
+     parapet of the wall nearest to c. { i (the wall), s (along it from its first corner), at, h (the parapet's
+     height there), t } */
+  function parSpot(P, c) {
+    const at = onWall(P.poly, c), e = P.par && P.par.edges[at.i], t = e && e.h > 0 ? e.t : 0, ed = at.e;
+    const s = Math.max(0, Math.min(ed.len, at.s));
+    // the wall itself there: a section of another height by its own, a railing by the wall it stands on
+    let hh = 0;
+    if (e && e.h > 0) for (const pc of parPieces(P, at.i)) if (pc.s1 >= s - 1 && pc.s0 <= s + 1) hh = Math.max(hh, pc.solid != null ? pc.solid : pc.h);
+    return { i: at.i, s, len: ed.len, at: [ed.a[0] + ed.d[0] * s - ed.n[0] * (t / 2), ed.a[1] + ed.d[1] * s - ed.n[1] * (t / 2)], h: hh, t };
+  }
+
   /* 6.14.1 (Bharat, 15 Dec: "if the neighbour house is touching our house we shoudn't have chajja on those sides"): a
      chajja stops at what stands in its way: where another building stands within its projection and is as high as its
      underside there is none; where the gap to it is CH_GAP or more, the chajja is as deep as the gap; a free length
@@ -653,6 +710,18 @@
         const L = Math.min(wo.L, eb.len), s = Math.max(L / 2, Math.min(eb.len - L / 2, (mid[0] - eb.a[0]) * eb.d[0] + (mid[1] - eb.a[1]) * eb.d[1]));
         const q = G.ccw(wallPts(P.body, wo.i, s, L, wo.P));
         w.poly = q; w.bb = G.bbox(q); w.c = G.centroid(q); w.area = Math.abs(G.area(q)); w.hung = wo.i;
+      }
+      // 6.18.2, Mounting, On the parapet (b.mount 'par'): the thing stands on the top of the parapet of the wall nearest
+      // to it (w.onPar: that wall), its height above base counted from there
+      if (b.mount === 'par' && P && P.par && P.shape === 'prism') {
+        // (a wall without a parapet there: the thing stays on the roof where it is)
+        const sp = parSpot(P, w.c), dx = sp.at[0] - w.c[0], dy = sp.at[1] - w.c[1];
+        if (sp.h > 0) {
+          w.onPar = sp.i; w.parS = sp.s;
+          w.poly = w.poly.map((v) => [v[0] + dx, v[1] + dy]); w.bb = G.bbox(w.poly); w.c = sp.at;
+          w.base = P.top + sp.h;
+          w.z0 = w.base + (b.lift || 0); w.z1 = w.z0 + w.h; w.top = w.z1;
+        }
       }
       w.own = P ? W.by.get(w.root).own : b.own != null ? b.own : w.k.own != null ? w.k.own : w.k.group !== 'around';
       if (P) P.kids.push(w.id);
@@ -895,7 +964,8 @@
   /* ---------- 6.5: two solid things never share the same space ---------- */
   /* what stands on a surface without taking its space from others: a keep free area, a duct, a shed or a
      bamboo shade over things, a balcony or a chajja on a wall */
-  const soft = (w) => w.shape === 'zone' || w.shape === 'hole' || w.shape === 'sheet' || !!(w.b && w.b.att);
+  // (6.18.2: a thing mounted on the parapet stands on the wall, not on the roof: it takes no room there)
+  const soft = (w) => w.shape === 'zone' || w.shape === 'hole' || w.shape === 'sheet' || w.kind === 'powerline' || !!(w.b && (w.b.att || w.b.mount === 'par'));
   /* 6.14 (Bharat, 11 Dec: "duct tank an other object s are passig through walls"): a duct takes no space from other
      things (legs may stand on its cover) but is an opening in the slab, so it stays inside the walls round the roof */
   const walled = (w) => w.shape === 'hole';
@@ -946,7 +1016,7 @@
   }
   const kidsOf = (W, w) => { const out = []; const go = (x) => { for (const id of x.kids || []) { const k = W.by.get(id); if (k) { out.push(id); go(k); } } }; go(w); return out; };
   function misfit(W, w) {
-    if (!w || w.virtual || !w.b || w.b.att) return null;
+    if (!w || w.virtual || !w.b || w.b.att || w.b.mount === 'par') return null;
     const P = w.parent ? W.by.get(w.parent) : null, foot = wallsOf(w);
     if (!soft(w) || walled(w)) {
       const c = clash(W, foot, w.parent, [w.id].concat(kidsOf(W, w)), { room: !!w.k.room, wallsOnly: soft(w) });
@@ -955,7 +1025,7 @@
     }
     if (w.shape === 'prism' && !w.round) for (const id of w.kids) {
       const K = W.by.get(id);
-      if (!K || K.virtual || K.b.att || (soft(K) && !walled(K))) continue;
+      if (!K || K.virtual || K.b.att || K.b.mount === 'par' || (soft(K) && !walled(K))) continue;
       if (!G.inside(G.ccw(wallsOf(K).map((v) => v.slice())), limitOf(w, K.k.room), 5)) return { kid: K };
     }
     return null;
@@ -1090,6 +1160,6 @@
     p.site.sides = rest.sort((a, b) => a.wall - b.wall);
     return p;
   }
-  RP.plan = { WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

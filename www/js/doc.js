@@ -1344,7 +1344,8 @@
     for (let i = 0; i < walls; i++) { const e = G.edge(H.poly, i), d = H.ins ? G.edge(H.inner, i) : e; dim(ctx, T.P(d.a), T.P(d.b), T.N(e.n), (out.length ? -24 : 30) * k + (H.ins && !out.length && H.par.edges[i].h > 0 ? H.par.edges[i].t * T.s : 0), mm(d.len), { px: Math.round(17 * k), c: INK, tc: INK }); }
     const items = W.list.filter((k) => k.own && k.id !== H.id);
     for (const k of items) shape(ctx, k.poly.map(T.P), { fill: 'rgba(29,62,138,0.10)', stroke: INK, lw: 2, dash: k.shape === 'hole' || k.shape === 'zone' ? [6, 4] : [] });
-    for (const k of items) { if (k.parent !== H.id && k.area < 4e6) continue; const big = k.area > 2.5e6 && Math.min(k.bb[2] - k.bb[0], k.bb[3] - k.bb[1]) * T.s > 100 * (w / 520); note(big ? k.label : k.label.split(' ')[0], T.P(k.c), { px: 15 }); if (big) note(sizeText(k), [T.P(k.c)[0], T.P(k.c)[1] + 20 * (w / 520)], { px: 13, w: 500 }); }
+    // (6.18.2: a small object by its kind's short name, a preset by its own)
+    for (const k of items) { if (k.parent !== H.id && k.area < 4e6) continue; const big = k.area > 2.5e6 && Math.min(k.bb[2] - k.bb[0], k.bb[3] - k.bb[1]) * T.s > 100 * (w / 520); note(big ? k.label : k.b.name || k.k.short || k.label.split(' ')[0], T.P(k.c), { px: 15 }); if (big) note(sizeText(k), [T.P(k.c)[0], T.P(k.c)[1] + 20 * (w / 520)], { px: 13, w: 500 }); }
     const e0 = G.edge(H.poly, 0), f = T.P([(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2]), n0 = T.N(e0.n);
     note('FRONT', [f[0] + n0[0] * (out.length ? 16 : 58) * k, f[1] + n0[1] * (out.length ? 16 : 58) * k], { px: 14, w: 700 });
     if (H.par) note('Parapet ' + (H.par.same ? mm(H.par.h) : 'by wall'), [T.P(H.c)[0], T.P([0, H.bb[1]])[1] - (out.length ? 50 : 22) * k], { px: 14, w: 500 });
