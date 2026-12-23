@@ -47,7 +47,7 @@ test('6.15.0: the roof kept usable: the free area takes no table, the table rais
   // moved onto the free area: refused, and the app's own layout keeps off it
   const q = PL.clone(p); q.tables.find((t) => t.ours !== false).cy = 2600;
   const bad = R.evaluate(q, S).ours[0];
-  assert.ok(!bad.fit.ok && /keep free/i.test(bad.fit.why), bad.fit.why);
+  assert.ok(!bad.fit.ok && /keep-out area/i.test(bad.fit.why), bad.fit.why);
   const a = PL.clone(p); a.tables = []; a.solar.mode = 'auto';
   await LY.place(a, S, {});
   const ra = R.evaluate(a, S), zone = ra.W.list.find((w) => w.kind === 'free');

@@ -237,7 +237,7 @@
     const Sf = g.surf;
     const no = (why, mm, kind) => { res.why = why; res.mm = Math.round(mm || 0); res.kind = kind || 'wall'; return res; };
     if (!Sf) return no('Not on a roof');
-    if (Sf.shape !== 'prism') return no('Panels go on a flat roof');
+    if (Sf.shape !== 'prism') return no('Panels are placed on flat roofs only');
     const gapW = plan.solar.wallGap != null ? plan.solar.wallGap : S.wallGap;
     const inner = Sf.inner, ni = inner.length;
     // 1. inside the walls, the wall gap from their inside face
@@ -272,7 +272,7 @@
       return vmin;
     };
     for (const w of obs) {
-      if (w.shape === 'zone') { if (G.overlap(w.poly, g.foot)) return no('On the ' + w.label.toLowerCase() + ' area', 0, 'item'); continue; }
+      if (w.shape === 'zone') { if (G.overlap(w.poly, g.foot)) return no('On the ' + w.label.toLowerCase(), 0, 'item'); continue; }
       if (w.shape === 'hole') { if (low && (w.b.cover || 'tattar') === 'open' && G.overlap(w.poly, g.foot)) return no('Over the open duct', 0, 'item'); continue; }
       if (low) { if (G.overlap(w.poly, G.inset(g.foot, -margin) || g.foot)) return no((G.overlap(w.poly, g.foot) ? 'On the ' : 'Too close to the ') + w.label.toLowerCase(), 0, 'item'); continue; }
       if (!w.k.room || g.t.raise === false) continue;
@@ -294,11 +294,11 @@
     }
     // 3. the legs
     const L = legs(g, obs, res.dz);
-    if (!L.ok) return no('A leg lands on the ' + (L.bad ? L.bad.label.toLowerCase() : 'edge of something'), 0, 'leg');
+    if (!L.ok) return no('A leg lands on the ' + (L.bad ? L.bad.label.toLowerCase() : 'edge of an object'), 0, 'leg');
     res.legs = L;
     // 6.14: no leg on a chajja under a parapet on its edge (a cantilever)
     const cant = onChajja(Sf, L.list.filter((x) => !x.on).map((x) => ({ pts: [[x.x, x.y]], name: 'A leg' })));
-    if (cant) return no(cant.name + ' is on the chajja of wall ' + (cant.i + 1) + ', ' + Math.round(cant.d) + ' mm past the wall below it: a cantilever', cant.d, 'leg');
+    if (cant) return no(cant.name + ' is on the chajja of wall ' + (cant.i + 1) + ', ' + Math.round(cant.d) + ' mm beyond the wall below it: a cantilever', cant.d, 'leg');
     // 4. our other tables on the same roof; existing panels there (6.3.2) with the clearance round objects
     for (const o of ourOthers || []) {
       if (o.on !== g.on) continue;
@@ -339,7 +339,7 @@
     const no = (why, mm, kind) => { res.why = why; res.mm = Math.round(mm || 0); res.kind = kind || 'wall'; return res; };
     const Sf = g.surf, kg = g.kg;
     if (!Sf) return no('Not on a roof');
-    if (Sf.shape !== 'prism') return no('Panels go on a flat roof');
+    if (Sf.shape !== 'prism') return no('Panels are placed on flat roofs only');
     const L = kitLegs(g);
     res.legs = L;
     if (kg.bad) return no(kg.bad, 0, 'kit');
@@ -360,14 +360,14 @@
     }
     // 1b. 6.14: where the parapet stands on the chajja edge, the strip past the wall below is a cantilever: no block on it
     const cant = onChajja(Sf, L.list.map((leg) => ({ pts: leg.sq, name: legWord(leg) })));
-    if (cant) return no(cant.name + ' is on the chajja of wall ' + (cant.i + 1) + ', ' + mmT(cant.d) + ' mm past the wall below it: a cantilever', cant.d, 'leg');
+    if (cant) return no(cant.name + ' is on the chajja of wall ' + (cant.i + 1) + ', ' + mmT(cant.d) + ' mm beyond the wall below it: a cantilever', cant.d, 'leg');
     // 2. no block on a thing, a duct or a kept free area
     const obs = obstacles(g, W, 320);
     for (const leg of L.list) for (const w of obs) {
       // 6.11: a tank and its pipe by their true circles, to the mm (their outlines have 24 and 12 sides)
       if (roundThing(w)) { if (circleGap(leg.sq, w) < -0.5) return no(legWord(leg) + ' is on the ' + lower(w.label), 0, 'leg'); continue; }
       if (!G.overlap(w.poly, leg.sq)) continue;
-      return no(legWord(leg) + ' is on the ' + lower(w.label) + (w.shape === 'zone' ? ' area' : ''), 0, 'leg');
+      return no(legWord(leg) + ' is on the ' + lower(w.label), 0, 'leg');
     }
     // 6.11: room to cast a block beside a tank or its air vent pipe (Bharat, 10 Dec: "15-20mm gap from the tank ...
     // then give warning till 0"): nearer than S.tankGap the table still fits, with a warning; Auto layout keeps it
@@ -386,7 +386,7 @@
     const sideLow = kg.kit.sideKind === 'none' ? Infinity : g.base + kg.colTopB - f.side.colDown, sideV = kg.at(f.D + f.A / kg.cos - f.side.rafterBack, 0)[0];
     for (const w of obs) {
       if (w.shape === 'hole') continue;
-      if (w.shape === 'zone') { if (G.overlap(w.poly, g.foot)) return no('Over the ' + lower(w.label) + ' area', 0, 'item'); continue; }
+      if (w.shape === 'zone') { if (G.overlap(w.poly, g.foot)) return no('Over the ' + lower(w.label), 0, 'item'); continue; }
       const top = w.z1 + (w.par ? w.par.h : 0), name = lower(w.label);
       const part = G.clipConvex(G.ccw(w.poly), g.steelFoot);
       if (part.length >= 3 && Math.abs(G.area(part)) > 100) {
@@ -396,12 +396,12 @@
         if (top + clear <= lowSteel + 0.5) res.over.push(w);
         else if (w.z0 > g.base + 1 && w.z0 >= highGlass + clear - 0.5) res.under = (res.under || []).concat([w]);
         else if (top < lowSteel) return no('Too low over the ' + name + ': ' + mmT(top + clear - lowSteel) + ' mm short', top + clear - lowSteel, 'item');
-        else return no('The ' + name + ' is in the way: it is ' + mmT(top - g.base) + ' mm high and the steel there is at ' + mmT(lowSteel - g.base), top + clear - lowSteel, 'item');
+        else return no('The ' + name + ' obstructs the structure: it is ' + mmT(top - g.base) + ' mm high and the steel there is at ' + mmT(lowSteel - g.base), top + clear - lowSteel, 'item');
       }
-      if (rearStrip && top + steelClear > rearLow && w.z0 < g.base + kg.colTopB && G.overlap(w.poly, rearStrip)) return no('The ' + name + ' is in the way of the rear bracing', 0, 'item');
+      if (rearStrip && top + steelClear > rearLow && w.z0 < g.base + kg.colTopB && G.overlap(w.poly, rearStrip)) return no('The ' + name + ' obstructs the rear bracing', 0, 'item');
       if (top + steelClear > sideLow && w.z0 < g.base + kg.colTopB) for (const su of kg.us) {
         const strip = [g.at(su - 40, sideV), g.at(su + 40, sideV), g.at(su + 40, kg.vB), g.at(su - 40, kg.vB)];
-        if (G.overlap(w.poly, strip)) return no('The ' + name + ' is in the way of a side bracing', 0, 'item');
+        if (G.overlap(w.poly, strip)) return no('The ' + name + ' obstructs a side bracing', 0, 'item');
       }
     }
     // 4. the walls, each with its own height: over a wall only with room above it, else the wall gap

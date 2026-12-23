@@ -20,7 +20,7 @@
     const now = K.adjust(o.value);
     return pad(Object.assign({
       title: 'Column height adjustment', min: K.ADJUST.min, max: K.ADJUST.max, signed: true, grid: true,
-      hint: 'For shorter columns, tap +/− and then the number.',
+      hint: 'For shorter columns, tap +/− and then the value.',
       presets: [-300, -150, 0, 150, 300, 600].map((v) => ({ label: v ? U.mmSigned(v) : 'None', value: v, on: v === now })),
     }, o, { value: now }));
   };
@@ -44,7 +44,7 @@
       }
       out.push(h('div', { class: 'acts pad', style: { marginTop: '12px' } },
         h('button', { class: 'bt tn bl', onclick: () => { const x = { id: 'p' + Date.now().toString(36), make: 'New', name: 'model', watts: [600], L: 2382, W: 1134, T: 35 }; list.push(x); save(); again(api, Q.panel, x.id); } }, ic('plus', 18), 'Add a model'),
-        h('button', { class: 'bt gy bl', onclick: () => confirm({ title: 'Reset the panel list?', text: 'Models you added or changed will be removed.', yes: 'Reset' }).then((yes) => { if (yes) { S.panels = PL.clone(K.PANELS); save(); again(api, Q.panels); } }) }, 'Reset to defaults')));
+        h('button', { class: 'bt gy bl', onclick: () => confirm({ title: 'Reset the panel list?', text: 'Added and edited models will be removed.', yes: 'Reset' }).then((yes) => { if (yes) { S.panels = PL.clone(K.PANELS); save(); again(api, Q.panels); } }) }, 'Reset to defaults')));
       return out;
     } });
   };
@@ -82,13 +82,13 @@
   Q.inverters = function (done) {
     const S = A.S;
     let api = null;
-    api = sheet({ title: 'Inverters', sub: 'Sizes from the makers\' datasheets and sellers\' pages, read on 9 Dec 2026: width × height × depth as it hangs on a wall. Tap a make to use it by default.', tall: true, onClose: () => { if (done) done(); }, content: () => {
+    api = sheet({ title: 'Inverters', sub: 'Sizes from manufacturer datasheets and seller listings, as of 9 Dec 2026: width × height × depth as mounted on a wall. Tap a make to set it as the default.', tall: true, onClose: () => { if (done) done(); }, content: () => {
       const d = Object.assign({}, EQ().DEFAULT, S.inverter || {}), out = [];
       for (const type of Object.keys(EQ().TYPES)) {
         out.push(h('div', { class: 'lbl', text: EQ().TYPES[type] + ' · default ' + d[type] }));
         out.push(h('div', { class: 'g' }, EQ().INVERTERS.filter((x) => x.type === type).map((x) => row(x.make + ' ' + x.model + (String(d[type]).toLowerCase() === x.make.toLowerCase() ? ' ✓' : ''), x.kw + ' kW' + (x.kg ? ' · ' + x.kg + ' kg' : '') + (x.ip ? ' · ' + x.ip : '') + ' · ' + x.src, EQ().sizeText(x), () => { S.inverter = Object.assign({}, S.inverter || {}, { [type]: x.make }); save(); toast('Default ' + EQ().TYPES[type].toLowerCase() + ' inverter: ' + x.make); again(api, Q.inverters, done); }))));
       }
-      out.push(h('p', { class: 'cap', text: 'A size not found is measured on site. The defaults follow the Quote Maker\'s order until you choose.' }));
+      out.push(h('p', { class: 'cap', text: 'A size not found is measured on site. Defaults follow the Quote Maker\'s order until one is selected.' }));
       return out;
     } });
   };

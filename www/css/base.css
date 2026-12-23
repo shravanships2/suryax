@@ -26,6 +26,9 @@ ul,ol{list-style:none}
 img,svg{display:block}
 [hidden]{display:none!important}
 .ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+/* 6.17.1: a symbol of the family is a filled shape; a trade icon is stroked, its dots filled */
+.ic.ms{fill:currentColor;stroke:none}
+.ic.tr circle{fill:currentColor;stroke:none}
 .num{font-variant-numeric:tabular-nums}
 ::-webkit-scrollbar{display:none}*{scrollbar-width:none}
 

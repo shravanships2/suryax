@@ -126,8 +126,8 @@
     const note = RP.arka.homeNote();
     if (note) body.appendChild(note);
     if (!list.length) {
-      body.appendChild(h('div', { class: 'empty' }, h('b', { text: 'No plans on this phone yet' }), on ? 'Select a lead, then build the plan at the site. Every plan is saved on this phone and synced to its lead in Arka automatically.' : 'Make a plan at the site: the house as blocks, the neighbours around it, the panels on top. Everything stays on this phone until you share it.'));
-      if (on) body.appendChild(h('div', { class: 'pad', style: { marginTop: '18px' } }, h('button', { class: 'bt tn bl', onclick: () => RP.arka.plansSheet() }, ic('cloud', 20), 'Restore plans from Arka')));
+      body.appendChild(h('div', { class: 'empty' }, h('b', { text: 'No plans on this phone' }), on ? 'Select a lead, then build the plan at the site. Every plan is saved on this phone and synced to its lead in Arka automatically.' : 'Build a plan on site: the house, its surroundings and the panels. Plans are stored on this phone until shared.'));
+      if (on) body.appendChild(h('div', { class: 'pad', style: { marginTop: '18px' } }, h('button', { class: 'bt tn bl', onclick: () => RP.arka.plansSheet() }, ic('clouddown', 20), 'Restore plans from Arka')));
       return;
     }
     // 6.11 (Bharat, 10 Dec: "for a lead we can have single plan that opens directly or we can make mulitple plans for a
@@ -139,7 +139,7 @@
     const STATE = { draft: ['wait', 'Draft'], measured: ['mint', 'Measured'], approved: ['ok', 'Approved'], changed: ['late', 'Changed after approval'] };
     const stateTag = (r) => { const s0 = r.summary && STATE[r.summary.state]; return s0 ? h('span', { class: 'tg ' + s0[0], data: { state: r.summary.state }, text: s0[1] }) : null; };
     const row = (r, inGroup, k) => {
-      const t = inGroup ? r.title || 'Plan ' + k : (r.customer || 'No name yet') + (r.title ? ' · ' + r.title : '');
+      const t = inGroup ? r.title || 'Plan ' + k : (r.customer || 'Unnamed') + (r.title ? ' · ' + r.title : '');
       const sub = (inGroup ? [sizeOf(r)] : [r.lead, r.address || r.city, sizeOf(r)]).filter(Boolean).join(' · ');
       return h('div', { class: 'c plan' + (inGroup ? ' in' : ''), data: { plan: r.id }, onclick: () => A.openPlan(r.id) },
         h('span', { class: 'th', html: icon('house', inGroup ? 18 : 22) }),
@@ -182,7 +182,7 @@
     pick({ title: r.customer || 'This plan', sub: why ? 'Sync failed: ' + why + '.' : null, options: [
       on && !r.lead ? { label: 'Link to lead', icon: 'link', value: 'link' } : null,
       on && why ? { label: 'Retry sync', icon: 'cloud', value: 'retry' } : null,
-      { label: 'Make a copy', icon: 'copy', value: 'copy' },
+      { label: 'Duplicate', icon: 'copy', value: 'copy' },
       { label: 'Share the plan file', icon: 'file', value: 'file' },
       { label: 'Delete', icon: 'trash', value: 'del', danger: true },
     ].filter(Boolean), onPick: async (v) => {
@@ -193,7 +193,7 @@
       if (v === 'copy') { const p = await RP.store.loadPlan(r.id); const mates = (await RP.store.listPlans()).filter((x) => (r.leadId ? x.leadId === r.leadId : !x.leadId && x.customer === r.customer)); p.id = PL.newPlan(A.S).id; p.site.title = 'Option ' + (mates.length + 1); p.created = p.updated = new Date().toISOString(); await RP.store.savePlan(p); await RP.arka.saved(p); A.showHome(); }
       if (v === 'file') { const p = await RP.store.loadPlan(r.id); RP.share.planFile(p); }
       if (v === 'del') {
-        const text = (await RP.arka.deleteText(r.id)) || (r.customer || 'This plan') + ' goes from this phone. Share its file first if it is needed.';
+        const text = (await RP.arka.deleteText(r.id)) || (r.customer || 'This plan') + ' will be removed from this phone. Share its plan file first if a copy is needed.';
         if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { await RP.store.deletePlan(r.id); await RP.arka.forget(r.id); await RP.backup.forget(r.id); await RP.video.forget(r.id); A.showHome(); }
       }
     } });
@@ -207,12 +207,12 @@
     if (RP.arka.on() && !o.lead && !o.free) return RP.arka.newPlan();
     const L = o.lead || null, pre = L ? RP.arka.form(L) : {};
     const f = { customer: pre.customer || '', mobile: pre.mobile || '', address: pre.address || '', l: 9000, w: 12000, floors: pre.floors || 2, faces: null, kw: pre.kw || null };
-    const s = sheet({ title: 'New plan', sub: L ? 'For lead ' + (L.code || '') + '. The house starts as one block.' : 'The house starts as one block. Shape it and add the rest on the site.', tall: true, content: (api) => {
+    const s = sheet({ title: 'New plan', sub: L ? 'For lead ' + (L.code || '') + '. The house starts as a single block.' : 'The house starts as a single block. Edit its shape and add the other objects on site.', tall: true, content: (api) => {
       const inp = (key, label, type, ph) => h('div', { class: 'field' }, h('label', { text: label }), h('input', { class: 'inp', type: type || 'text', placeholder: ph || '', value: f[key], oninput: (e) => { f[key] = e.target.value; } }));
       const size = h('div', { class: 'wg two' });
       const drawSize = () => {
         size.innerHTML = '';
-        for (const [key, label] of [['l', 'Front'], ['w', 'Side']]) size.appendChild(h('button', { class: 'w', onclick: () => RP.ui.pad({ title: label + ' of the house', sub: 'The roof inside the parapet, wall to wall. Type it from the tape, or leave it and stretch the block on the site.', value: f[key], min: 1500, max: 200000, usual: [3000, 40000], usualName: 'a house', onDone: (v) => { f[key] = v; f.m = true; drawSize(); } }) }, A.len(f[key]), h('span', { text: label })));
+        for (const [key, label] of [['l', 'Front'], ['w', 'Side']]) size.appendChild(h('button', { class: 'w', onclick: () => RP.ui.pad({ title: label + ' of the house', sub: 'Roof inside the parapet, wall to wall. Enter the taped length, or adjust the block on site.', value: f[key], min: 1500, max: 200000, usual: [3000, 40000], usualName: 'a house', onDone: (v) => { f[key] = v; f.m = true; drawSize(); } }) }, A.len(f[key]), h('span', { text: label })));
       };
       drawSize();
       const fl = h('div', { class: 'chips' });
@@ -232,7 +232,7 @@
         h('div', { class: 'lbl', text: 'House size' }), size,
         h('div', { class: 'lbl', text: 'Floors' }), fl,
         h('div', { class: 'lbl', text: 'House facing (front)' }), fc,
-        h('p', { class: 'hint', text: 'A chip is within 22.5° and stays in To measure until the facing is taken with the compass or typed on the house card.' }),
+        h('p', { class: 'hint', text: 'A direction chip is accurate to 22.5° and remains under To measure until the facing is measured with the compass or entered on the house card.' }),
         h('div', { class: 'acts pad', style: { marginTop: '16px' } },
           h('button', { class: 'bt f bl', text: 'Start', onclick: () => { api.close(); A.newPlan(f, { lead: L }); } }),
           // 6.15.1 (the sixth paper, G5): the plan by questions over the 3D view
@@ -264,7 +264,7 @@
   /* ---------- one plan ---------- */
   A.openPlan = async function (id, o) {
     let p = await RP.store.loadPlan(id);
-    if (!p) { toast('That plan is not on this phone.'); return A.showHome(); }
+    if (!p) { toast('Plan not found on this phone.'); return A.showHome(); }
     state.temp = null;
     return show(p, o);
   };
@@ -306,7 +306,7 @@
     await RP.store.savePlan(p);
     state.temp = null;
     await A.openPlan(p.id);
-    toast('Saved as a new plan. It is in the list of plans.');
+    toast('Saved as a new plan in the plan list.');
   };
   /* 6.3.2, once after the update: the examples and sample sites the app saved before (each Open the sample
      site made another copy) leave the list, unless one was linked to a lead (Bharat, 8 Dec: "yes") */
@@ -327,8 +327,8 @@
   async function show(p, o) {
     // a plan from the app before the blocks (version 4): read into blocks, the old one kept
     if (p.v !== 5) {
-      if (!RP.v4 || !p.roof) { toast('This plan was made with the old app and cannot be opened here.'); return A.showHome(); }
-      try { const q = await RP.v4.convert(p, A.S); q.id = p.id; p = q; } catch (e) { toast('This old plan could not be read.'); return A.showHome(); }
+      if (!RP.v4 || !p.roof) { toast('Plan format not supported by this version.'); return A.showHome(); }
+      try { const q = await RP.v4.convert(p, A.S); q.id = p.id; p = q; } catch (e) { toast('The plan file could not be read.'); return A.showHome(); }
     }
     PL.normalise(p, A.S);
     state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.map = false; state.path = false; state.bestNote = null; state.gain = null; state.options = null; state.sizes = null; state.layoutNote = null; RP.sunmap.reset(); state.seeHouse = false; state.el = null; state.inside = null;
@@ -349,6 +349,8 @@
     if (!p.tables.some((t) => t.ours) && p.solar.target !== undefined) A.placePanels({ quiet: true, noUndo: true });
     else A.gainLater();
     if (A.pendingPic) A.offerPicture(A.pendingPic);
+    // 6.17.1: the pictures of the kinds of object, made in the background once the plan is on the screen
+    setTimeout(() => { if (state.screen === 'edit' && RP.thumbs) RP.thumbs.warm(); }, 3000);
   };
 
   /* every change goes through here: a copy for undo, the site worked out again, saved */
@@ -696,7 +698,7 @@
     // 6.3.2: a worked example or the sample site says it is not saved
     const t = state.temp;
     $('ttName').textContent = t ? (t.kind === 'sample' ? 'Sample site' : t.kind === 'case' ? 'Sample' : 'Worked example') : p.site.customer || 'New plan';
-    $('ttSub').textContent = t ? (t.title ? t.title + ' · ' : '') + 'Not saved' : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels yet') + (p.site.address ? ' · ' + p.site.address : '') : '';
+    $('ttSub').textContent = t ? (t.title ? t.title + ' · ' : '') + 'Not saved' : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels') + (p.site.address ? ' · ' + p.site.address : '') : '';
     $('ttSub').classList.toggle('temp', !!t);
     // 6.15.1, Guide mode (App settings, Device; off by default): the Next line under the name and the six steps at the
     // foot of the bar (the sixth paper's G1 and G2). Off, nothing about done and missing is on the working screen.
@@ -715,14 +717,14 @@
     if (state.busy) { pill.className = 'pill sum'; pill.append(h('span', { class: 'spin' }), h('span', { text: typeof state.busy === 'string' ? state.busy : 'Calculating layout' })); }
     else if (res) {
       const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table);
-      if (stop) { pill.className = 'pill warn'; pill.append(ic('alert', 16), h('span', { text: stop.text })); pill.onclick = () => A.select({ kind: 'table', id: stop.ref.table }); }
+      if (stop) { pill.className = 'pill warn'; pill.append(ic('alert', 17, null, true), h('span', { text: stop.text })); pill.onclick = () => A.select({ kind: 'table', id: stop.ref.table }); }
       else if (res.shade && res.count) {
         const d = res.shade.decPanels;
         // 6.15.1 (the seventh paper, P3): with nothing entered round the house, a clear result says nothing yet
-        if (!d && A.aroundOpen()) { pill.className = 'pill need'; pill.append(ic('info', 16), h('span', { text: 'Surroundings not entered' })); pill.onclick = () => RP.build.aroundAsk(); }
+        if (!d && A.aroundOpen()) { pill.className = 'pill need'; pill.append(ic('info', 17, null, true), h('span', { text: 'Surroundings not entered' })); pill.onclick = () => RP.build.aroundAsk(); }
         else {
           pill.className = 'pill ' + (d ? 'need' : 'ok');
-          pill.append(ic(d ? 'alert' : 'sun', 16), h('span', { text: d ? d + (d === 1 ? ' panel shaded' : ' panels shaded') + ', 21 Dec' : 'Shadow-free 9\u00a0am to 3\u00a0pm, 21\u00a0Dec' }));
+          pill.append(ic(d ? 'alert' : 'done', 17, null, true), h('span', { text: d ? d + (d === 1 ? ' panel shaded' : ' panels shaded') + ', 21 Dec' : 'Shadow-free 9\u00a0am to 3\u00a0pm, 21\u00a0Dec' }));
           pill.onclick = () => A.setTab('sun');
         }
       }
@@ -735,6 +737,7 @@
     $('btnSteel').hidden = !(res && res.tables.some((g) => g.kg));
     $('btnSteel').classList.toggle('on', !!state.steel);
     $('btnMap').classList.toggle('on', !!state.map);
+    viewBar();
     // 6.8: the Electrical tab only when the plan's Electrical layout is on
     const elecOn = !!(res && res.elec);
     if (state.tab === 'elec' && !elecOn) state.tab = 'share';
@@ -805,6 +808,12 @@
     n.classList.toggle('unset', state.plan.site.faces == null);
   }
   A.northArrow = northArrow;
+  /* 6.17.1: which of the two views the bar shows as selected: Plan while the camera looks straight down, else 3D */
+  function viewBar() {
+    const flat = !!(SC.isFlat && SC.isFlat());
+    $('btnTop').classList.toggle('on', flat);
+    $('btnFit').classList.toggle('on', !flat);
+  }
   function renderTray() {
     const t = $('tray');
     const keep = t.scrollTop;
@@ -870,27 +879,32 @@
     $('btnMore').innerHTML = icon('more', 22);
     $('btnMore').onclick = () => RP.share.planMenu();
     $('btnTitle').onclick = () => (A.S.guideMode && state.res && !state.temp ? RP.share.checks() : RP.share.customer());
-    $('btnFit').innerHTML = icon('box3', 20);
+    // 6.17.1: the view's tools as one bar, each with its name (the ninth paper, 4): 3D and Plan are the two views,
+    // Structure and Irradiance are layers of the view
+    $('btnFit').append(ic('cube', 22), h('span', { text: '3D' }));
     $('btnFit').onclick = () => RP.views.go();
-    $('btnTop').innerHTML = icon('top', 20);
+    $('btnTop').append(ic('plan', 22), h('span', { text: 'Plan' }));
     $('btnTop').onclick = () => CAM.top(A.topBox());
     // Steel view: the glass see-through, so the columns, rafters and civil blocks show
-    $('btnSteel').innerHTML = icon('floors', 20);
+    $('btnSteel').append(ic('structure', 22), h('span', { text: 'Structure' }));
     $('btnSteel').onclick = () => { state.steel = !state.steel; A.rebuild(); A.redraw(); };
     // 6.16.0: the Sun map (Bharat, 22 Dec: "only when the button is toggles")
-    $('btnMap').innerHTML = icon('sunmap', 21);
+    $('btnMap').append(ic('irradiance', 22), h('span', { text: 'Irradiance' }));
     $('btnMap').onclick = () => RP.sunmap.toggle();
     $('north').onclick = () => RP.build.direction();
-    $('turnPad').innerHTML = icon('rotate', 22);
+    $('turnPad').innerHTML = icon('orbit', 24);
     CAM.bindPad($('turnPad'));
     $('btnAdd').append(ic('plus', 20), 'Add');
     $('btnAdd').onclick = () => RP.build.addSheet();
     $('sunChip').onclick = () => A.setTab('sun');
-    CAM.onMove = () => { northArrow(); };
+    CAM.onMove = () => { northArrow(); viewBar(); };
     SC.onRestore = () => { if (state.res) A.rebuild(); };
     const tabs = $('tabs');
-    for (const [key, label, ico] of [['build', 'Build', 'cube'], ['solar', 'Solar', 'panel'], ['sun', 'Sun', 'sun'], ['elec', 'Electrical', 'bolt'], ['share', 'Share', 'share']]) {
-      tabs.appendChild(h('button', { data: { tab: key }, onclick: () => A.setTab(key) }, ic(ico, 24), label));
+    // 6.17.1: a tab's icon in outline, and filled when the tab is selected (the styles show one of the two)
+    for (const [key, label, ico] of [['build', 'Build', 'site'], ['solar', 'Solar', 'panel'], ['sun', 'Sun', 'sun'], ['elec', 'Electrical', 'bolt'], ['share', 'Share', 'share']]) {
+      const o = ic(ico, 24), f = ic(ico, 24, null, true);
+      o.classList.add('o'); f.classList.add('f');
+      tabs.appendChild(h('button', { data: { tab: key }, onclick: () => A.setTab(key) }, o, f, label));
     }
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

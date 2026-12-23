@@ -120,7 +120,7 @@
     const want0 = SO.panelsWanted(plan);
     const W = PL.world(plan, S);
     const surfs = roofs(W);
-    if (!surfs.length) return { placed: 0, want: want0, why: 'No roof of the house takes panels. Pick a roof and turn on Panels on it.' };
+    if (!surfs.length) return { placed: 0, want: want0, why: 'No roof of the house is set for panels. Select a roof and enable Panels on top.' };
     const st = plan.solar.structure;
     const built = SO.build(plan, W, S), theirs = built.filter((g) => !g.ours), fixed = built.filter((g) => g.ours);
     const have = fixed.reduce((a, g) => a + g.count, 0), want = want0 === Infinity ? Infinity : Math.max(0, want0 - have);
@@ -165,7 +165,7 @@
      makes 1.5% more in a year is taken: two tables on two sides of a mumty where one long table stood in its shade. */
   async function placeKit(plan, S, W, surfs, want, maps, ctx) {
     const so = plan.solar, kit = so.kit || K.KIT, sizes = SO.sizesOf(plan).slice().reverse();   // biggest first
-    if (!sizes.length) return { placed: 0, want, why: 'This panel does not fit the kit. Choose another panel or structure.' };
+    if (!sizes.length) return { placed: 0, want, why: 'This panel does not fit the kit. Select another panel or structure.' };
     const cap = (k) => K.slots(kit, k, so.W);
     const memo = new Map(), room = new Map(), fx = ctx.fixed || [], have = ctx.have || 0, want0 = ctx.want0 == null ? want : ctx.want0;
     const one = async (size, count, placed, pull) => {
@@ -281,7 +281,7 @@
         if (r.whole) {
           const got = await refine(plan, S, W, surfs, r.got, maps, quick, { rounds: 1 });
           if (!got) return null;
-          cands.push({ raw: r.got, got, n: r.n, whole: true, mix, y: got.year, at: at++, note: so.sets && so.sets.length ? 'The chosen layout option does not fit on this roof. Another option is used.' : '' });
+          cands.push({ raw: r.got, got, n: r.n, whole: true, mix, y: got.year, at: at++, note: so.sets && so.sets.length ? 'The selected layout option does not fit on this roof. Another option is used.' : '' });
           if (ctx.trace) ctx.trace.push({ sizes: mix.sizes.join(','), spare: mix.spare, sum: Math.round(made(got.year) * 1000) / 1000, full: Math.round(got.year.full * 1000) / 1000, dec: got.year.dec });
           // ctx.weigh (the Layout options sheet): every option is weighed, to be shown
           const w = rule(cands);
@@ -310,7 +310,7 @@
       // not even one table of a way fits: the biggest single table that does
       for (const k of sizes) { const b = await one(k, Math.min(cap(k), want), fx); if (ctx.cancelled()) return null; if (b) { best = { got: [b], n: b.count }; break; } }
     }
-    if (!best) return { placed: have, want: want0, why: have ? 'Only ' + have + ' of ' + want0 + ' panels fit with the kit tables.' : 'No kit table fits on this roof.' };
+    if (!best) return { placed: have, want: want0, why: have ? have + ' of ' + want0 + ' panels placed with the kit tables.' : 'No kit table fits on this roof.' };
     const before = plan.tables.length;
     const n = await keep(best.got);
     if (n == null) return null;
@@ -318,7 +318,7 @@
     // search ended at the first good one (there may be more: the sheet weighs them all)
     const mine = plan.tables.slice(before).map((t) => JSON.parse(JSON.stringify(t)));
     const options = cands.length && !early ? cands.slice().sort((a, b) => (a === best.cand ? -1 : b === best.cand ? 1 : worth(b) - worth(a) || order(a, b))).map((c) => ({ sizes: c.mix.sizes.slice(), spare: c.mix.spare, chosen: c === best.cand, tables: c === best.cand ? mine : c.got.map((x) => JSON.parse(JSON.stringify(x.t))) })) : null;
-    return { placed: n + have, want: want0, options, why: n < want ? 'Only ' + (n + have) + ' of ' + want0 + ' panels fit with the kit tables.' : best.note || '' };
+    return { placed: n + have, want: want0, options, why: n < want ? (n + have) + ' of ' + want0 + ' panels placed with the kit tables.' : best.note || '' };
   }
   const NEAR = 0.005, MOST = 6, SLOT = 0.05;   // the ninth paper, open points 379 and 402: Claude's numbers
   // the units of the house: ours and what the customer's old panels keep
@@ -633,7 +633,7 @@
     const surfs = opt.surfs ? opt.surfs.map((id) => W.by.get(id)).filter(Boolean) : roofs(W), ids = opt.ids ? new Set(opt.ids) : null;
     const ctx = { pause: opt.pause || null, cancelled: opt.cancelled || (() => false), st: plan.solar.structure };
     const move = ours.filter((g) => !ids || ids.has(g.id)), stay = ours.filter((g) => ids && !ids.has(g.id));
-    if (!move.length || !surfs.length) return { tables: [], moved: 0, before: 0, after: 0, why: surfs.length ? 'No table to move.' : 'No roof of the house takes panels. Pick a roof and turn on Panels on it.' };
+    if (!move.length || !surfs.length) return { tables: [], moved: 0, before: 0, after: 0, why: surfs.length ? 'No table to move.' : 'No roof of the house is set for panels. Select a roof and enable Panels on top.' };
     ctx.theirs = theirs;
     const row = (g) => ({ t: g.t, g, count: g.count });
     const azs = (surf, t) => { const d = directions(plan, surf, W); return t.on === surf.id && !d.some((a) => Math.abs(G.norm180(a - (t.az || 0))) < 0.6) ? d.concat([t.az || 0]) : d; };
@@ -686,7 +686,7 @@
         if (!res || r2.now.worth > res.now.worth + Math.max(0.004, res.now.worth * 0.0005)) res = r2;
       }
     }
-    if (!res) return { tables: [], moved: 0, before: before.sum, after: before.sum, why: move.length > 1 ? 'The tables do not all fit on the roofs. See Fit check, or choose smaller sets.' : 'No free space for this table. See Fit check, or choose a smaller set or longer columns.' };
+    if (!res) return { tables: [], moved: 0, before: before.sum, after: before.sum, why: move.length > 1 ? 'Not all tables fit on the roofs. See Sizes that fit, or select smaller tables.' : 'No free space for this table. See Sizes that fit, or select a smaller table or longer columns.' };
     const was = new Map(move.map((g) => [g.id, g.t]));
     const far = (t) => { const a = was.get(t.id); return a.on !== t.on || Math.hypot(a.cx - t.cx, a.cy - t.cy) > 60 || Math.abs(G.norm180((a.az || 0) - (t.az || 0))) > 0.6 || a.size !== t.size; };
     const list = res.list.filter((x) => far(x.t));

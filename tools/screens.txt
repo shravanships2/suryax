@@ -8,7 +8,7 @@
 03e-under index.html?demo=1&example=free&tab=solar&sel=t%3A1&view=near 4
 04-mumty index.html?demo=1&sel=b%3Amumty&view=near 3
 05-shape index.html?demo=1&sel=b%3Ahouse&shape=1 3
-06-add index.html?demo=1&sheet=add 3
+06-add index.html?demo=1&sheet=add 25
 07-pad index.html?demo=1&sel=b%3Amumty&sheet=height 3
 08-solar index.html?demo=1&tab=solar 3
 08b-solar-6kw index.html?demo=1&example=house&tab=solar&kw=6 6
@@ -64,3 +64,6 @@
 53-facing-by-sun index.html?demo=1&tool=sun 3
 54-guide-best index.html?demo=1&sheet=howto-best 8
 55-school-tables index.html?demo=1&example=most&tab=solar&sel=t%3A1 6
+56-licences index.html?demo=1&sheet=licences 3
+57-plan-view index.html?demo=1&view=top 3
+58-table-card index.html?demo=1&example=house&tab=solar&kw=6&sel=t%3A1 6

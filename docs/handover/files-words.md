@@ -39,6 +39,11 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-files-wor
 | `docs/solar-training-proposal.md`, `docs/ui-redesign/board-9` to `board-13`, `docs/prototypes/solar-library/` | 23 Dec 2026, the ninth paper, proposed, not built: the rule of Auto layout without steel, the Solar tab whole, the icons, Training with nine sample plans and six guides. Trials: `rule.js`, `plans.js` with `plans-run.js` and `plans.json`, `lineup.js`, `icons.js`, `icons-now.cjs`, `icons-try.cjs`, `mock.js`, `run.cjs`, `sheets.cjs`, `boards.py`, `symbols.txt`. |
 | `docs/models-proposal.md`, `docs/models/`, `docs/prototypes/models/` | 23 Dec 2026, the tenth paper, proposed, not built: every model as build 143 draws it, the new tree, palm, water heater, dish, AC guard, pole and road tried on the app's scene, what more can be done. Trials: `models.js`, `run.cjs`, `boards.py`. |
 | `test/layout170.test.js`, `docs/handover/app-redesign.md` | 6.17.0: the tests of the layout rule, the locked tables, a size that does not fit, the size that follows the tables. The finger flow `build6170` is in `fingers.cjs`. `app-redesign.md`: the screens of the redesign as built, 6.17.0 to 6.17.5. |
+| `www/js/icons.js`, `tools/icons.mjs` | 6.17.1: the icons (`RP.icons`), made by the script from Material Symbols Rounded, weight 500 (the npm package `@material-symbols/svg-500`), with eight trade icons drawn in the script. Not edited by hand: an icon is added in `SET` or `TRADE` of the script. |
+| `www/js/thumbs.js` | 6.17.1: the picture of each kind of object, drawn by the app from its own 3D models and kept (`RP.thumbs`; the drawing is `SC.thumbOf` in `scene.js`). |
+| `www/licences/` | 6.17.1: `apache-2.0.txt` (Material Symbols) and `mit-three.txt` (three.js), shown in App settings, Open-source licences. |
+| `test/words171.test.js` | 6.17.1: the standard for words as a test: every text of `www/js` against 56 rules; the named terms on the screens. `WORDS=1` prints what fails. |
+| `docs/prototypes/words/` | 6.17.1: `changes-6.17.1.txt`, every changed text as it was and as it is (464 entries); `apply.cjs` applies them, checks them (`check`), finds a text a test still holds (`tests`) and writes the tables for his reading (`md`: `docs/handover/words-6.17.1.md`, `words-6.17.1-2.md`). |
 
 ## 9. Words to use on the screen
 
@@ -340,3 +345,31 @@ New words: **Position** (a table's card: "Auto · optimised", "Manual · placed 
 **Design parameters**, "*Estimate".
 Not on a screen: Auto layout, Best position, Fit check, Sets, Other, Wall gap, Facing (as a label), places, manual
 layout, best free place, Sun map, Shade zone, What if.
+
+### 6.17.1 (the eighth paper, sections 2 and 6: every text of the app against the standard)
+
+The whole list, text by text: `words-6.17.1.md` and `words-6.17.1-2.md` (494 texts). The terms that changed:
+
+| Was | Now |
+|---|---|
+| Stands on; Lift; Lift above what it stands on | **Mounted on**; **Mounting** (the section); **Height above base** |
+| Keep free (the kind and its area) | **Keep-out area** |
+| Make a copy; Copy | **Duplicate** (a plan, an object, a table) |
+| Turn; Turned; the round knob | **Rotate**; **Rotation**; the rotation handle |
+| Faces, Facing, Tilt and facing, Panel facing (a table) | **Azimuth**, **Tilt and azimuth** |
+| Before you share; numbers not measured | **Pre-share check**; **measurements pending** |
+| To put right; Yes, put them back | **Issues to resolve**; **Restore defaults** |
+| Empty places on a set; Wall gap | **Empty slots on a table**; **Parapet clearance** |
+| Hold it to move it | "Press and hold to move" |
+| is in the way; stands N mm past wall; where it opens | "obstructs"; "extends N mm beyond wall"; "swing area" |
+| can put N panels in shade on 21 December | "may shade N panels on 21 December" |
+| From the front; From the front, at an angle; From the side; From the back (the PDF's views) | Front view; Front view, oblique; Side view; Rear view |
+| Making the video; Make again | Rendering video; Render again |
+| The view's round buttons (no names) | **3D**, **Plan**, **Structure**, **Irradiance**; the pad: Rotate view |
+
+Verbs on a screen: **enter** (not type), **select** (not pick), **calculated** (not worked out), **rotate** (not turn),
+**move** (not slide), **restore** (not bring back). No "the app", "we", "you", "by hand", "by itself" on a screen.
+Kept: **Make** as the trade's noun (Makes, wattages and sizes), **House facing**, "Sets joined by their purlins",
+"Wall 1 · faces S". The words test (`test/words171.test.js`) holds the list of what is not for a screen: a phrase he
+finds wrong is added there, and the test then finds every place.
+Not in this pass: the Electrical layout; How to use, the worked examples and the sample designs (6.17.3).

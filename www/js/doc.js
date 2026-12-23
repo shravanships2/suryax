@@ -276,7 +276,7 @@
      months, then this roof's tilt, facing and shade. long: page 10 says the months and the solar access too. */
   /* the note under every units figure; long: as on page 10, with the months and the terms of the trade;
      'months': the months without them (the Generation sheet of the app) */
-  const estimate = (S, long) => '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', spread over the months, then corrected for the tilt and facing of the panels and the shade found on this roof.' : ', corrected for the tilt, the facing and the shade on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of the year\'s units kept with this shade.' : '');
+  const estimate = (S, long) => '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', distributed over the months, then adjusted for the tilt and azimuth of the panels and the shading on this roof.' : ', adjusted for the tilt, azimuth and shading on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of annual generation retained after shading.' : '');
 
   /* ---------- 3D pictures ---------- */
   // Every 3D picture is lit by the sun of 21 December at noon and seen from an angle the app works out
@@ -334,7 +334,7 @@
     const facts = [
       [kwText(res.kwp) + ' kWp', 'System size'],
       [res.count + ' × ' + p.solar.watt + ' W', 'Panels'],
-      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + Math.round(g0.facing) + '° ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and facing'],
+      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + Math.round(g0.facing) + '° ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and azimuth'],
       [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Solar access'],
       [res.units != null ? U.num(Math.round(res.units / 10) * 10) : 'Not counted', 'Generation*, units a year'],
       [g0 ? mm(g0.front) + ' to ' + mm(g0.back) + ' mm' : 'Not placed', 'Panel height above roof'],
@@ -414,9 +414,9 @@
     scaleBar(ctx, { s }, box.x + 36, box.y + box.h - 34);
     let y = box.y + box.h + 44;
     const room = Math.floor((BOT - y) / 25) - 1, all = res.ours.length > room ? res.ours.slice(0, room - 1) : res.ours;
-    if (many) y = grid(ctx, MX, y, PW - 2 * MX, [{ t: 'Table', w: 0.16 }, { t: 'Size', w: 0.26 }, { t: 'Panels', w: 0.12 }, { t: 'Tilt', w: 0.12 }, { t: 'Facing', w: 0.14 }, { t: 'Height (mm)', w: 0.2 }],
+    if (many) y = grid(ctx, MX, y, PW - 2 * MX, [{ t: 'Table', w: 0.16 }, { t: 'Size', w: 0.26 }, { t: 'Panels', w: 0.12 }, { t: 'Tilt', w: 0.12 }, { t: 'Azimuth', w: 0.14 }, { t: 'Height (mm)', w: 0.2 }],
       all.map((g) => [g.name, g.size ? setShort(g.size) : g.rows + ' × ' + g.cols, String(g.count), Math.round(g.tiltDeg * 10) / 10 + '°', Math.round(g.facing) + '° ' + RP.sun.compass(g.facing), mm(g.front) + ' to ' + mm(g.back)]).concat(all.length < res.ours.length ? [['+ ' + (res.ours.length - all.length) + ' tables', '', String(res.ours.slice(all.length).reduce((a, g) => a + g.count, 0)), '', '', '']] : []), { px: res.ours.length > 6 ? 17 : 19, rh: Math.min(44, Math.floor((BOT - y) / (Math.min(res.ours.length, room) + 1))) });
-    if (!res.ours.length) caption(ctx, 'No panels are placed yet.', y + 40);
+    if (!res.ours.length) caption(ctx, 'No panels placed.', y + 40);
   }
   /* two more sides of the roof: the picture of page 1 is not shown again */
   function isoViews(ctx, x) {
@@ -426,7 +426,7 @@
     const three = VW.best(res, { aspect: asp, margin: 0.05, pitch: 0.72, avoid: [one.yaw, two.yaw], yaws: [one.yaw + Math.PI, two.yaw + Math.PI, one.yaw + 2.3, one.yaw - 2.3, two.yaw + 2.3, two.yaw - 2.3] });
     picture(ctx, snap(1100, hh, () => two), { x: MX, y: TOP, w, h: hh });
     picture(ctx, snap(1100, hh, () => three), { x: MX, y: TOP + hh + 30, w, h: hh });
-    caption(ctx, 'The roof from two more sides, with the shadows of 21 December at noon.', TOP + 2 * hh + 76);
+    caption(ctx, 'Two further views of the roof, with the shadows at noon on 21 December.', TOP + 2 * hh + 76);
   }
 
   /* the roof and what stands on it: outlines, wall lengths, a mark on every item */
@@ -498,7 +498,7 @@
     if (rails.length) out.push((out.length ? 'r' : 'R') + 'ailing ' + mm(E[rails[0] - 1].h) + ' high on ' + list(rails));
     if (none.length) out.push((out.length ? 'n' : 'N') + 'o parapet on ' + list(none));
     if (H.pe) out.push('on the chajja edge on ' + list(H.pe.map((x, i) => (x ? i + 1 : 0)).filter(Boolean)));
-    return out.join('; ') + ' (mm).' + (secs.length ? ' Parts of another height (from the inside corner): ' + secs.join('; ') + '.' : '');
+    return out.join('; ') + ' (mm).' + (secs.length ? ' Sections at a different height (from the inside corner): ' + secs.join('; ') + '.' : '');
   }
   function roofDims(ctx, x) {
     const { res, S } = x, W = res.W, H = W.house, box = { x: MX, y: TOP, w: PW - 2 * MX, h: 900 };
@@ -512,7 +512,7 @@
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 24);
     let y = box.y + box.h + 30;
     const par = edgeText(H);
-    if (H.body) y = caption(ctx, 'Dashed: the walls below, where the parapet stands on the chajja edge. The chajja past them is a cantilever: no column or civil block on it.', y + 8) - 6;
+    if (H.body) y = caption(ctx, 'Dashed: the walls below, where the parapet is on the chajja edge. The chajja beyond them is a cantilever: no column or civil block on it.', y + 8) - 6;
     y = caption(ctx, H.ins ? 'Roof area inside the parapet ' + (Math.abs(G.area(H.inner)) / 1e6).toFixed(1) + ' m² (' + (H.area / 1e6).toFixed(1) + ' m² to the outside of the walls). ' + par + ' Lengths in mm, inside the parapet.'
       : 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8);
     // 6.3.2: how near the site measurements are (Bharat, 8 Dec: "error margin upto 300 or 400mm")
@@ -549,7 +549,7 @@
     northArrow(ctx, W, box.x + box.w - 60, box.y + 70);
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 22);
     let y = box.y + box.h + 34;
-    if (!things.length) { caption(ctx, 'Nothing taller than the roof is entered around it.', y + 10); return; }
+    if (!things.length) { caption(ctx, 'No structure taller than the roof is recorded around it.', y + 10); return; }
     y = grid(ctx, MX, y, w0, [{ t: '', w: 0.08 }, { t: 'Surroundings', w: 0.3 }, { t: 'Height above the roof (mm)', w: 0.26 }, { t: 'Gap to the house (mm)', w: 0.2 }, { t: 'Side', w: 0.16 }],
       things.map((w, i) => {
         // the gap: the nearest the two outlines come to each other
@@ -605,7 +605,7 @@
   }
   function blocksPage(ctx, x, k) {
     const rows = blockRows(columnPlans(x.res)).slice(k * A_PAGE, (k + 1) * A_PAGE);
-    const y = caption(ctx, 'Every column by the centre of its civil block, from the inside face of two walls. F: front (low) columns, R: rear columns, numbered left to right as seen from the front, as on the structure layout plan. Lengths in mm.', TOP + 24) + 10;
+    const y = caption(ctx, 'Each column is located by the centre of its civil block, measured from the inside face of two walls. F: front (low) columns, R: rear columns, numbered left to right as seen from the front, as on the structure layout plan. Lengths in mm.', TOP + 24) + 10;
     grid(ctx, MX, y, PW - 2 * MX, FRAMES, rows, { rh: Math.min(34, Math.floor((BOT - y - 6) / (rows.length + 1))), px: 17 });
     marks.blocks = rows.length;
   }
@@ -708,11 +708,11 @@
     let kx = MX;
     for (const [k, t] of key) { ctx.fillStyle = SC.CODE[k]; ctx.fillRect(kx, y, 26, 12); kx += 36; kx += text(ctx, t, kx, y + 12, { px: 18, c: C.ink2 }) + 28; }
     y += 40;
-    if (g0) y = caption(ctx, 'F: front (low) columns. R: rear columns. Numbered left to right, seen from the front. Block centres are measured from the inside face of the walls. Check diagonal F1 to R2: ' + mm(g0.kg.diagBay) + ' mm. Civil block ' + mm(g0.kg.civil.l) + ' × ' + mm(g0.kg.civil.w) + ' × ' + mm(g0.kg.civil.h) + ' mm.' + (rows.length > UNDER_PLAN ? ' The position of every civil block: the next page.' : ''), y + 6) + 6;
+    if (g0) y = caption(ctx, 'F: front (low) columns. R: rear columns. Numbered left to right, seen from the front. Block centres are measured from the inside face of the walls. Check diagonal F1 to R2: ' + mm(g0.kg.diagBay) + ' mm. Civil block ' + mm(g0.kg.civil.l) + ' × ' + mm(g0.kg.civil.w) + ' × ' + mm(g0.kg.civil.h) + ' mm.' + (rows.length > UNDER_PLAN ? ' Civil block positions: next page.' : ''), y + 6) + 6;
     marks.blocks = rows.length > UNDER_PLAN ? 0 : rows.length;
     if (rows.length > UNDER_PLAN) return;
     if (rows.length) grid(ctx, MX, y, PW - 2 * MX, FRAMES, rows, { rh: Math.min(38, Math.floor((BOT - y - 10) / (rows.length + 1))), px: 17 });
-    else if (!res.ours.length) caption(ctx, 'No panels are placed yet.', y + 10);
+    else if (!res.ours.length) caption(ctx, 'No panels placed.', y + 10);
   }
   /* a site worker drawn to scale, facing us: 1,727 mm (5 ft 8 in) to the top of the helmet, as in 3D
      (SC.PERSON_H). Drawn from a figure 1,700 tall, made smaller. v: where the person stands (mm along
@@ -790,12 +790,12 @@
   }
   function sideViews(ctx, x) {
     const { res } = x, g = firstTable(res), w = PW - 2 * MX;
-    if (!g) { caption(ctx, 'No panels are placed yet.', TOP + 60); return; }
+    if (!g) { caption(ctx, 'No panels placed.', TOP + 60); return; }
     const hw = (w - 24) / 2, near = VW.box(res, { table: g, pad: 600 });
     const y0 = yawTo(g.v), ys = yawTo(g.u), yb = yawTo([-g.u[0], -g.u[1]]);
     // the worker stands under the panels here: the room below them shows
     SC.setPerson(VW.personSpot(res, 'under') || x.person);
-    const name = (yaw) => { const d = Math.abs(Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0))); return d < 0.45 ? 'From the front' : d < 1.15 ? 'From the front, at an angle' : d < 2.0 ? 'From the side' : 'From the back'; };
+    const name = (yaw) => { const d = Math.abs(Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0))); return d < 0.45 ? 'Front view' : d < 1.15 ? 'Front view, oblique' : d < 2.0 ? 'Side view' : 'Rear view'; };
     const views = [{ yaws: [y0, y0 + 0.4, y0 - 0.4, y0 + 0.8, y0 - 0.8] }, { yaws: [ys, yb, ys - 0.4, yb + 0.4, ys + 0.4, yb - 0.4, y0 + 0.9, y0 - 0.9] }];
     try {
       views.forEach((v, i) => {
@@ -811,7 +811,7 @@
       const kc = g.kg.civil.h, ext = g.kg.extra;
       // 6.5: the other tables, when their columns differ from this one's
       const diff = res.ours.filter((o) => o !== g && o.kg && K.adjust(o.kg.extra) !== K.adjust(ext)).map((o) => o.name + ': column height ' + colHeights(o) + ', panels ' + mm(Math.round(o.front)) + ' to ' + mm(Math.round(o.back)) + ' mm above the roof');
-      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on. ' + (g.kg.foot === 'pedestal' && kc > 0 ? 'The base plates are anchored on top of civil pedestals ' + mm(kc) + ' high: the columns stand on them' : 'The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast round the foot of each column' : '')) + (ext ? '. Column height ' + colHeights(g) : '') + '. Lengths in mm.' + (diff.length ? ' ' + diff.join('. ') + '.' : ''), box.y + box.h + 40);
+      caption(ctx, g.name + ', one frame in side view, to scale. Heights are above the roof surface below the table. ' + (g.kg.foot === 'pedestal' && kc > 0 ? 'The base plates are anchored on top of civil pedestals ' + mm(kc) + ' high: the columns are fixed on them' : 'The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast around the foot of each column' : '')) + (ext ? '. Column height ' + colHeights(g) : '') + '. Lengths in mm.' + (diff.length ? ' ' + diff.join('. ') + '.' : ''), box.y + box.h + 40);
     } else caption(ctx, g.name + ': low edge ' + mm(g.front) + ' mm and high edge ' + mm(g.back) + ' mm above the roof, tilt ' + Math.round(g.tiltDeg * 10) / 10 + '°.', box.y + 60);
   }
   function colourCoding(ctx, x) {
@@ -830,7 +830,7 @@
       ['column', 'Columns', set.column, (() => { const kt = res.ours.filter((o) => o.kg), L = (o) => mm(o.kg.colF) + ' front, ' + mm(o.kg.colB) + ' rear'; return kt.every((o) => o.kg.colF === g.kg.colF && o.kg.colB === g.kg.colB) ? L(g) : kt.map((o) => o.name + ': ' + L(o)).join('; '); })()],
       ['rafter', 'Rafters', set.rafter, mm(f.rafter)],
       // 6.14: how the pieces of a line meet, as the structure type says
-      ['purlin', 'Purlins', set.purlin, [...new Set(z.purlin)].map(mm).join(', ') + (z.purlin.length < 2 ? ', one piece a line' : z.joined ? ', lapped ' + mm(kit.lap) + ' at the joint' : K.jointOf(z) === 'splice' ? ', spliced end to end' : ', lapped ' + mm(kit.lap) + ' over a frame')],
+      ['purlin', 'Purlins', set.purlin, [...new Set(z.purlin)].map(mm).join(', ') + (z.purlin.length < 2 ? ', one piece per line' : z.joined ? ', lapped ' + mm(kit.lap) + ' at the joint' : K.jointOf(z) === 'splice' ? ', spliced end to end' : ', lapped ' + mm(kit.lap) + ' over a frame')],
       build.side === 'none' ? null : ['side', 'Side bracing', f.side.sec + ', ' + set.side, 'One per frame'],
       build.rear === 'none' ? null : ['rear', 'Rear bracing', set.rear + (build.rear === 'cross' ? ', a cross in each bay' : ''), [...new Set(K.baysOf(z).filter((b) => b.rear).map((b) => b.rear))].map(mm).join(', ')],
       ['plate', 'Base plates', mm(f.plate[0]) + ' × ' + mm(f.plate[1]) + ' × ' + f.plate[2], (parts.anchors.n || 4) + ' ' + (RP.types.ANCHOR[parts.anchors.kind] || 'anchors').toLowerCase() + ' each' + (g.kg.foot === 'pedestal' ? ', on the pedestal' : '')],
@@ -857,7 +857,7 @@
       text(ctx, '21 December, ' + hourText(hr), bx, TOP + ph + 32, { px: 20, w: 600 });
     });
     let y = TOP + ph + 44;
-    y = caption(ctx, '21 December has the longest shadows of the year: the shade of this day is checked on every plan.', y + 26);
+    y = caption(ctx, '21 December has the longest shadows of the year: shading on that date is checked on every plan.', y + 26);
     y = shadeNumbers(ctx, x, y + 10);
     // the design checks that fit under the numbers; the rest go to the Notes and approval page, before the
     // approval (or to the end of the analysis page when the approval page is not in this PDF); else they
@@ -900,8 +900,8 @@
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
       ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not counted'],
-      ['Panels with shade on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
-    ].concat(year ? [['Days with shade in a year, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), year.days ? year.days + (year.days === 1 ? ' day' : ' days') : 'None']] : [])
+      ['Panels shaded on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
+    ].concat(year ? [['Days with shading per year, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), year.days ? year.days + (year.days === 1 ? ' day' : ' days') : 'None']] : [])
       .concat(sh ? [['Shading loss, whole year', (sh.loss * 100).toFixed(1) + '%']] : [])
       .concat(months ? [] : [['Generation*', res.units != null ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : 'Not counted']])
       .concat(months || !(res.units > 0 && res.kwp > 0) ? [] : [['Specific yield*', U.num(Math.round(res.units / res.kwp)) + ' units per kW a year']]), { split: 0.6 });
@@ -955,7 +955,7 @@
     // the key, onto a second line where it does not fit
     let lx = gx;
     const sw = px * 1.2, kpx = px - 2;
-    for (const [v, t] of [[-1, 'Sun below 10°'], [0, 'No shade'], [0.3, 'Part of the panels in shade'], [1, 'All panels in shade']]) {
+    for (const [v, t] of [[-1, 'Sun below 10°'], [0, 'No shade'], [0.3, 'Some panels shaded'], [1, 'All panels shaded']]) {
       ctx.font = font(400, kpx);
       const tw = ctx.measureText(t).width;
       if (lx > gx && lx + sw + 8 + tw > x0 + w) { lx = gx; yy += px * 1.6; }
@@ -988,14 +988,14 @@
     }
     for (const o of year.may || []) {
       if (y > lim - 60) break;
-      y = wrap(ctx, 'Possible shade: ' + o.name + ', if it is ' + mm(o.up) + ' mm taller than set, ' + low(R.periodsText(o.periods, true)) + ', ' + hourText(o.from) + ' to ' + hourText(o.to) + '. Its height is to be measured.', MX, y + 30, w, 27, { px: 19, c: '#7A4B00', w: 600 });
+      y = wrap(ctx, 'Possible shade: ' + o.name + ', if it is ' + mm(o.up) + ' mm taller than entered, ' + low(R.periodsText(o.periods, true)) + ', ' + hourText(o.from) + ' to ' + hourText(o.to) + '. Its height is to be measured.', MX, y + 30, w, 27, { px: 19, c: '#7A4B00', w: 600 });
     }
-    return wrap(ctx, 'Worked out from the site model for every day of the year, every 10 minutes. A panel is counted in shade when half or more of the direct sun is stopped on any part of it. A height 300 mm more or less moves a period by a few days.', MX, y + 30, w, 26, { px: 18, c: C.ink2 });
+    return wrap(ctx, 'Calculated from the site model for every day of the year, at 10-minute intervals. A panel is counted as shaded when half or more of the direct sunlight is blocked on any part of it. A height difference of 300 mm shifts a period by a few days.', MX, y + 30, w, 26, { px: 18, c: C.ink2 });
   }
   /* the table by object: the periods one under the other, so a row is as tall as its periods; rows that
      would pass maxY are left out. Returns { y, n (rows drawn) }. */
   function yearTable(ctx, x, y, w, rows, maxY) {
-    const cols = [{ t: 'Object', w: 0.22 }, { t: 'Period of the year', w: 0.35 }, { t: 'Time of day', w: 0.2 }, { t: 'Panels', w: 0.1 }, { t: 'Longest a day', w: 0.13 }], px = 18, lh = 26, xs = [];
+    const cols = [{ t: 'Object', w: 0.22 }, { t: 'Period of the year', w: 0.35 }, { t: 'Time of day', w: 0.2 }, { t: 'Panels', w: 0.1 }, { t: 'Longest per day', w: 0.13 }], px = 18, lh = 26, xs = [];
     let cx = x;
     for (const c of cols) { xs.push(cx); cx += w * c.w; }
     ctx.fillStyle = C.soft; ctx.fillRect(x, y, w, 38);
@@ -1020,7 +1020,7 @@
   function generation(ctx, res, x0, y, w) {
     const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const month = res.unitsMonth, mx = Math.max(...month), gap = 16, bw = (w - 11 * gap) / 12, bh = 210;
-    text(ctx, 'Generation, month by month*', x0, y, { w: 700, px: 24, c: C.greenD });
+    text(ctx, 'Monthly generation*', x0, y, { w: 700, px: 24, c: C.greenD });
     text(ctx, 'units a month', x0 + w, y, { px: 19, c: C.ink2, al: 'right' });
     const base = y + 64 + bh;
     ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; seg(ctx, [x0, base], [x0 + w, base]);
@@ -1034,9 +1034,9 @@
     const bm = R.bestMonths(month), d = res.unitsDay;
     return kvTable(ctx, x0, base + 56, w, null, [
       ['Generation*', U.num(Math.round(res.units / 10) * 10) + ' units a year'],
-      ['Generation a day*, lowest month to best month', d ? Math.round(d[0]) + ' to ' + Math.round(d[1]) + ' units' : 'Not counted'],
+      ['Daily generation*, minimum to maximum month', d ? Math.round(d[0]) + ' to ' + Math.round(d[1]) + ' units' : 'Not counted'],
       ['Specific yield*', res.kwp > 0 ? U.num(Math.round(res.units / res.kwp)) + ' units per kW a year' : 'Not counted'],
-      ['Best months · lowest months', bm ? bm.best.join(', ') + ' · ' + bm.low.join(', ') : ''],
+      ['Peak months · minimum months', bm ? bm.best.join(', ') + ' · ' + bm.low.join(', ') : ''],
     ], { split: 0.6 });
   }
   function notesPage(ctx, x) {
@@ -1047,7 +1047,7 @@
       y = wrap(ctx, s && s.trim() ? s : empty, MX, y + 42, w, 32, { px: 22, c: s && s.trim() ? C.ink : C.ink3 }) + 36;
     };
     block('Notes', [p.site.notes, d.notes].filter((s) => s && s.trim()).join('\n'), 'No notes.');
-    block('Before installation, the customer will arrange', d.must, 'Nothing listed.');
+    block('Before installation, the customer will arrange', d.must, 'None listed.');
     // 6.6.1: the design checks that did not fit on the shade page, before the approval
     const carry = carried(x, notesPage);
     if (carry.length) {
@@ -1057,7 +1057,7 @@
     }
     y = Math.max(y + 40, BOT - 430);
     text(ctx, 'Approval', MX, y, { w: 700, px: 24, c: C.greenD });
-    y = wrap(ctx, 'I have seen this design: the place of the panels, their height and the structure. Work will be done as shown here.', MX, y + 42, w, 32, { px: 22 }) + 22;
+    y = wrap(ctx, 'I have reviewed this design: the position of the panels, their height and the structure. The work will be carried out as shown here.', MX, y + 42, w, 32, { px: 22 }) + 22;
     // two plain boxes to sign with the name under each, as on SolarSquare's site form
     const bw = 400, bh = 104;
     y += 26;
@@ -1105,7 +1105,7 @@
       y = c.state === 'laid' ? wrap(ctx, c.way, MX, y + 32, w, 28, { px: 19, c: C.ink2 }) + 12 : y + 44;
       shown++;
     }
-    if (shown < E.cables.length) { wrap(ctx, 'And ' + (E.cables.length - shown) + ' more cables, in the app.', MX, y, w, 28, { px: 19, c: C.ink2 }); y += 40; }
+    if (shown < E.cables.length) { wrap(ctx, 'And ' + (E.cables.length - shown) + ' more cables: see the plan.', MX, y, w, 28, { px: 19, c: C.ink2 }); y += 40; }
     // the parts
     const inv = E.parts.find((q) => q.kind === 'inverter'), meter = E.parts.find((q) => q.kind === 'meter'), pits = E.parts.filter((q) => q.kind === 'pit' && q.at && !q.gone);
     const lines = [];
@@ -1233,7 +1233,7 @@
     const p = A.state.plan;
     if (!p) return;
     const sep = approval() === 'separate';
-    const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: yearOn() && !A.yearNow() ? 'Working out the shade for every day of the year…' : 'Preparing the pages…' });
+    const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: yearOn() && !A.yearNow() ? 'Calculating shading for every day of the year…' : 'Preparing the pages…' });
     const send = h('button', { class: 'bt f', disabled: true, onclick: () => D.share() }, ic('file', 18), RP.video.can() ? 'Share' : 'Share PDF');
     const el = h('div', { class: 'docv' },
       h('div', { class: 'docv-bar' }, h('button', { class: 'ib', 'aria-label': 'Close the document', onclick: D.close }, ic('x', 22)), h('div', { class: 'docv-tt' }, h('b', { text: 'Design document' }), note)),
@@ -1254,12 +1254,12 @@
         const [q] = await D.build(null, { sheet: true });
         if (view !== mine) { if (q) URL.revokeObjectURL(q.url); return; }
         mine.sheet = q;
-        list.appendChild(h('div', { class: 'docv-sep' }, h('b', { text: 'Separate sheet' }), h('span', { text: 'Notes and approval, its own PDF to print and sign.' })));
+        list.appendChild(h('div', { class: 'docv-sep' }, h('b', { text: 'Separate sheet' }), h('span', { text: 'Notes and approval, as a separate PDF for printing and signature.' })));
         list.appendChild(h('div', { class: 'docv-page' }, h('img', { src: q.url, alt: q.title }), h('small', { text: 'Notes and approval' })));
         list.appendChild(h('div', { class: 'docv-sheet' }, h('button', { class: 'bt tn bl', onclick: () => D.shareSheet() }, ic('file', 18), 'Share the approval sheet')));
       }
       mine.done = true; send.disabled = false;
-      note.textContent = mine.pages.length + ' pages' + (sep ? ' and the approval sheet' : '') + '. Check them, then share.';
+      note.textContent = mine.pages.length + ' pages' + (sep ? ' and the approval sheet' : '') + '. Review, then share.';
     });
   };
   const safeName = (p, end) => ((p.site.customer || 'design').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design') + end;
@@ -1274,7 +1274,7 @@
     if (!RP.video.can()) return sharePdf(false);
     pick({ title: 'Share', options: [
       { label: 'Design PDF', icon: 'file', value: 'pdf' },
-      { label: 'Design PDF and video', sub: 'Both in one message. The video is made first when the plan has changed.', icon: 'video', value: 'both' },
+      { label: 'Design PDF and video', sub: 'Both in one message. The video is rendered first when the plan has changed.', icon: 'video', value: 'both' },
     ], onPick: (v) => sharePdf(v === 'both') });
   };
   async function sharePdf(withVideo) {
@@ -1286,7 +1286,7 @@
       if (!film || view !== mine) return;   // stopped, or it could not be made: a line has said so
     }
     const bytes = await D.pdf(mine.pages, 'Solar design ' + (p.site.customer || ''));
-    const name = safeName(p, '-solar-design.pdf'), words = 'Solar design for ' + (p.site.customer || 'your roof') + ' from ' + company().name + '.';
+    const name = safeName(p, '-solar-design.pdf'), words = (p.site.customer ? 'Solar design for ' + p.site.customer : 'Rooftop solar design') + ' from ' + company().name + '.';
     if (film) { if (!RP.share.files([{ name, mime: 'application/pdf', data: base64(bytes) }, { name: film.name, mime: 'video/mp4' }], words)) toast('The two files could not be shared together. Share the PDF, then the video.'); }
     else RP.share.file(name, 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), words);
     // 6.3.2: a worked example or the sample site is not saved anywhere
@@ -1300,7 +1300,7 @@
     if (!view || !view.sheet) return;
     const p = A.state.plan;
     const bytes = await D.pdf([view.sheet], 'Notes and approval ' + (p.site.customer || ''));
-    RP.share.file(safeName(p, '-approval-sheet.pdf'), 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), 'Notes and approval sheet for ' + (p.site.customer || 'your roof') + ', to sign.');
+    RP.share.file(safeName(p, '-approval-sheet.pdf'), 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), 'Notes and approval sheet' + (p.site.customer ? ' for ' + p.site.customer : '') + ', for signature.');
   };
 
   /* ---------- the roof as it is sketched on paper at the site (the examples of the guide) ---------- */
@@ -1338,7 +1338,7 @@
   D.estimate = (S, long) => estimate(S, long);
   D.details = function (after) {
     const p = A.state.plan, f = docOf(p);
-    sheet({ title: 'Project details', sub: 'This customer only, printed on page 2 of the design PDF. Capacity, structure and overhang come from the design.', tall: true, content: (api) => {
+    sheet({ title: 'Project details', sub: 'For this customer only, printed on page 2 of the design PDF. Capacity, structure and overhang are taken from the design.', tall: true, content: (api) => {
       const inp = (key, label, o) => {
         o = o || {};
         const input = h(o.area ? 'textarea' : 'input', { class: 'inp' + (o.area ? ' area' : ''), type: o.num ? 'number' : 'text', inputmode: o.num ? 'decimal' : null, placeholder: o.ph || '', value: f[key] || (o.num ? '' : ''), oninput: (e) => { f[key] = o.num ? +e.target.value || 0 : e.target.value; } });
@@ -1360,7 +1360,7 @@
         inp('chFee', 'Convenience fees', { num: true }),
         h('div', { class: 'lbl', text: 'Cable and conduit lengths (m)' }),
         // 6.8: the Electrical layout gives them when it is in the PDF; a length typed here comes first
-        elecIn(A.state.res) ? h('p', { class: 'hint', data: { elecfill: 1 }, text: 'Left empty, page 2 takes them from the Electrical layout: ' + [['DC', 'dc'], ['AC', 'ac'], ['LA', 'la'], ['Earthing', 'earth'], ['Conduit', 'conduit']].map(([t, k]) => t + ' ' + (A.state.res.elec.totals[k].order ? A.state.res.elec.totals[k].order + ' m' : 'not laid')).join(', ') + '. Inverter location too, when empty.' }) : null,
+        elecIn(A.state.res) ? h('p', { class: 'hint', data: { elecfill: 1 }, text: 'When left empty, page 2 uses the values of the Electrical layout: ' + [['DC', 'dc'], ['AC', 'ac'], ['LA', 'la'], ['Earthing', 'earth'], ['Conduit', 'conduit']].map(([t, k]) => t + ' ' + (A.state.res.elec.totals[k].order ? A.state.res.elec.totals[k].order + ' m' : 'not laid')).join(', ') + '. The same applies to the inverter location.' }) : null,
         two(inp('dc', 'DC', { num: true }), inp('ac', 'AC', { num: true })),
         two(inp('la', 'LA', { num: true }), inp('earth', 'Earthing', { num: true })),
         inp('conduit', 'Conduit', { num: true }),
@@ -1429,7 +1429,7 @@
           h('div', { class: 'chips', style: { marginTop: '8px' } },
             h('button', { class: 'chip', text: 'Change logo', onclick: () => pickLogo((url) => { f.logo = url; img.src = url; }) }),
             h('button', { class: 'chip', text: 'Use the ST Green logo', onclick: () => { f.logo = ''; img.src = ART.logo; } })),
-          h('p', { class: 'hint', text: 'A PNG or JPG of the logo, wider than it is tall, on white.' })),
+          h('p', { class: 'hint', text: 'PNG or JPG, landscape format, on a white background.' })),
         inp('name', 'Company name'), inp('phone', 'Phone numbers'), inp('web', 'Website'),
         h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', text: 'Save', onclick: () => {
           api.close();

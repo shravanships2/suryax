@@ -272,7 +272,7 @@
     y += 28;
     if (yl || sh) {
       const ok = yl ? yl.ok : !sh.decPanels, hours = R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo);
-      const st = yl ? yl.text : ok ? 'No shade on the panels on 21 December, ' + hours : sh.decPanels + ' of ' + res.count + ' panels get some shade on 21 December, ' + hours;
+      const st = yl ? yl.text : ok ? 'No shade on the panels on 21 December, ' + hours : sh.decPanels + ' of ' + res.count + ' panels partly shaded on 21 December, ' + hours;
       const px = fit(ctx, st, 600, 17.5, W - 56);
       const pw = Math.min(W, ctx.measureText(st).width + 56);
       ctx.fillStyle = ok ? '#E7F3E8' : '#FFF4DB'; rounded(ctx, M, y, pw, 40, 20); ctx.fill();
@@ -286,7 +286,7 @@
     const facts = [
       [res.units != null ? U.num(Math.round(res.units / 10) * 10) : 'Not counted', 'Generation*, units a year'],
       [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Solar access'],
-      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and facing'],
+      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and azimuth'],
     ];
     facts.forEach(([v, k], i) => {
       const x = M + i * cw, tx = i ? x + 24 : x;
@@ -332,7 +332,7 @@
     o = Object.assign({ quick: V.quick }, o || {});
     const st = A.state, p = st.plan, N = native();
     if (!p || !st.res || making) return null;
-    if (!V.can()) { toast('The video is made in the phone app.'); return null; }
+    if (!V.can()) { toast('Video export is available in the Android app only.'); return null; }
     if (!st.res.count) { toast('Add the panels first. The video shows the system on the roof.'); return null; }
     if (!SC.ok || SC.lost) { toast('The 3D view is not ready. Open the plan again.'); return null; }
     A.select(null); A.setMode(null);
@@ -348,12 +348,12 @@
     // what the person sees meanwhile: the frames as they are made, how far it is, a way to stop
     const cv = document.createElement('canvas');
     cv.width = FW; cv.height = FH;
-    const ctx = cv.getContext('2d'), bar = h('i'), pct = h('b', { text: '0%' }), what = h('span', { text: 'Making the video' });
+    const ctx = cv.getContext('2d'), bar = h('i'), pct = h('b', { text: '0%' }), what = h('span', { text: 'Rendering video' });
     const el = h('div', { class: 'vidv', data: { video: 'making' } },
       h('div', { class: 'vidv-pic' }, cv),
       h('div', { class: 'vidv-tt' }, what, pct),
       h('div', { class: 'vidv-bar' }, bar),
-      h('p', { text: 'Keep the app open. It takes about a minute.' }),
+      h('p', { text: 'Keep this screen open. About one minute.' }),
       h('button', { class: 'bt gy', text: 'Cancel', onclick: () => { job.stop = true; } }));
     document.body.appendChild(el);
     const cam = CAM.state();
@@ -414,7 +414,7 @@
       // 6.4: the music, cut to the film: the song's beat stops as the last card comes in
       if (job.stop) throw new Error('stopped');
       const last = shots[shots.length - 1], card = last && last.card ? last.n : 0;
-      if (V.musicKey() !== 'none') what.textContent = 'Adding the music';
+      if (V.musicKey() !== 'none') what.textContent = 'Adding music';
       const music = await addMusic(N, total / FPS, (total - card) / FPS);
       if (job.stop) throw new Error('stopped');
       const made = N.videoEnd();
@@ -434,7 +434,7 @@
     }
     if (!out) {
       console.log('ROOFAPP video failed ' + why);
-      if (why !== 'stopped' && !o.quiet) toast(/^start/.test(why) ? 'This phone could not start its video encoder. Close other apps and try again.' : why === '3d lost' ? 'The phone closed the 3D view. Open the plan and make the video again.' : 'The video could not be made. Try again.', 5000);
+      if (why !== 'stopped' && !o.quiet) toast(/^start/.test(why) ? 'Video encoder failed to start. Close other applications and try again.' : why === '3d lost' ? '3D view closed by the system. Open the plan and render the video again.' : 'Video rendering failed. Try again.', 5000);
       return null;
     }
     // a copy in the SuryaX folder, which stays when the app is removed
@@ -453,16 +453,16 @@
 
   /* ---------- the Video tile of the Share tab ---------- */
   const sizeText = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
-  const shareText = (p) => 'Solar design for ' + (p.site.customer || 'your roof') + ' from ' + RP.doc.company().name + '.';
+  const shareText = (p) => (p.site.customer ? 'Solar design for ' + p.site.customer : 'Rooftop solar design') + ' from ' + RP.doc.company().name + '.';
   V.share = function (v) {
     const p = A.state.plan;
-    if (!RP.share.files([{ name: v.name, mime: 'video/mp4' }], shareText(p))) toast('The video could not be shared. Make it again.');
+    if (!RP.share.files([{ name: v.name, mime: 'video/mp4' }], shareText(p))) toast('The video could not be shared. Render it again.');
   };
   V.open = async function (o) {
     o = o || {};
     const p = A.state.plan;
     if (!p) return;
-    if (!V.can()) { toast('The video is made in the phone app.'); return; }
+    if (!V.can()) { toast('Video export is available in the Android app only.'); return; }
     const v = o.again ? await V.make() : await V.ensure();
     if (!v) return;
     const where = RP.backup.on() ? ' A copy is in ' + RP.backup.path() + ', Videos.' : '';
@@ -472,8 +472,8 @@
         h('button', { class: 'bt f bl', onclick: () => { api.close(); V.share(v); } }, ic('share', 18), 'Share video'),
         h('button', { class: 'bt tn bl', style: { marginTop: '10px' }, onclick: () => { api.close(); RP.doc.open(); } }, ic('file', 18), 'Share with the design PDF')),
       h('div', { class: 'chips', style: { margin: '14px 16px 0' } },
-        h('button', { class: 'chip', text: 'Play', onclick: () => { const n = native(); try { if (!(n.openShared && n.openShared(v.name))) toast('No app on this phone plays the video.'); } catch (e) { toast('No app on this phone plays the video.'); } } }),
-        h('button', { class: 'chip', text: 'Make again', onclick: () => { api.close(); V.open({ again: true }); } })),
+        h('button', { class: 'chip', text: 'Play', onclick: () => { const n = native(); try { if (!(n.openShared && n.openShared(v.name))) toast('No video player available on this device.'); } catch (e) { toast('No video player available on this device.'); } } }),
+        h('button', { class: 'chip', text: 'Render again', onclick: () => { api.close(); V.open({ again: true }); } })),
     ] });
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

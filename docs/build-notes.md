@@ -192,29 +192,60 @@ builds after it:
 
 ### 9.2 6.17.1 The words and the icons
 
-**Scope** (the eighth paper, sections 2 and 6; the ninth, section 4; boards 8 and 11).
+**Built** (23 Dec; `docs/handover/app-redesign.md`, `files-words.md`, `words-6.17.1.md`, `words-6.17.1-2.md`, open
+points 418 to 431, `traps-2.md`). What was learnt, for the builds after it:
 
-1. **The words.** Every text of the app read against the standard (a label is a term of the trade; a status is a number
-   with its unit; no paragraph in a tray; no sentence in the register of these notes: "Undo brings it back", "what it
-   stands on", "placed by hand"). The rows of the table of terms not done in 6.17.0: Build (Mounted on, Height above
-   base, Keep-out area), Plans (Duplicate, Plan format not supported by this version), Share (Pending measurements, in
-   survey order; the activity log), Settings (Structure types and their parts; Existing plans keep their settings;
-   Issues to resolve; Restore defaults), Tools (Horizontal distance to the object; Compass not available on this
-   device. Select the direction manually.). The design PDF, the video's cards and the share message with them. The
-   guides of How to use are left: Training (6.17.3) writes them new.
-2. **A test for the words**: a list of phrases that must not be on a screen (`test/words171.test.js`, read from the
-   source strings as `types142.test.js` does), and a finger check that no label of the working screen is cut at 360 px.
-3. **The icons.** Material Symbols Rounded, weight 500 (Apache 2.0): the paths of the icons used are copied into
-   `www/js/icons.js` by a script (`tools/icons.mjs`, from the npm package `@material-symbols/svg-500`), so the app
-   carries no font and no network call; the licence text in App settings, About. The 16 icons that did not read are
-   replaced first; no wand, no sparkle. Seven trade icons drawn on the same 24 grid (`docs/prototypes/solar-library/
-   icons.js`): Plan view, Structure view, Irradiance map, Sun path, Table, Keep-out area, Lightning arrester.
-4. **Objects by their picture**: the Add sheet shows each kind by a picture of its own 3D model, made by the app from
-   its scene the first time it is needed and kept (`RP.thumbs`); no picture file in the repository.
-5. **The view's tools as one bar with names**: 3D, Plan, Structure, Irradiance (58 px wide).
+- **A new text is written in the standard from the start**, and `node --test test/words171.test.js` says at once when
+  it is not (`WORDS=1 node test/words171.test.js` lists the texts). A label of one word is not read by the test:
+  check it against `files-words.md`.
+- **A new icon** is a name in `SET` of `tools/icons.mjs` (a Material Symbol) or a drawing in `TRADE` there; then
+  `node tools/icons.mjs /tmp/icons/node_modules` writes `www/js/icons.js`. `RP.ui.iconMiss` must stay empty.
+- **A new kind of object** needs: its row in `PL.KINDS`, its place in `GROUPS` of the Add sheet (`build.js`), and, where
+  it does not stand alone on the roof, its small plan in `sceneOf` of `thumbs.js`. Its picture then draws by itself.
+- **The pictures follow the models**: they are kept for the version and build that made them, so 6.17.2 needs no step
+  for them. Look at them after the models change (`/tmp/b171/thumbs.cjs` drew them all on one sheet: write it again
+  from `RP.thumbs.kinds()`, `RP.thumbs.el(kind, 96)`).
+- **Anything new on the view's edge**: `handle()` in `edit.js` must know its rectangle.
+- **The finger suite on a copy**, the engine tests with a limit of 3 minutes, and after a restart of the workspace
+  everything that ran is started again (`traps-2.md`).
+- **Every screen of `tools/screens.txt` is looked at before the release**: `/tmp/b171/screens.cjs` opened each at
+  412 by 915 against the local server and wrote a picture a screen; four pictures side by side read well. It took
+  8 minutes for the 67 screens. Write it again if `/tmp` is empty (a loop over the list with playwright).
 
-**Done when**: the words test passes; every screen of `tools/screens.txt` looked at at full size; the finger flows pass
-with their hooks unchanged; the list of every changed text is in the handover for his reading.
+### 9.3 6.17.2 Models 1
+
+**Scope** (the tenth paper, `docs/models-proposal.md`, sections 3, 4 and 6; boards M1 to M3; its picks Q1 to Q3 and
+Q5 taken, Q4 is his word; the trials in `docs/prototypes/models/models.js`, written on build 143).
+
+1. **M1 Trees**: round, tall (Ashoka), wide (Neem, Peepal) as leaf cards on the engine's outline (`RP.plan.treeOf`),
+   a dark core inside, five branches. The shade is counted from the same volume as before: no unit changes. In 3D
+   quality **Fast** the tree keeps its plain crown; in Normal the leaves throw shade and take none (the note of
+   5.3.0: a crown shading itself showed stripes on a phone).
+2. **M2 Palm** (18 fronds with leaflets), **M3 Water heater** (an insulated tank, evacuated tubes at 115 mm, a stand
+   of angle; the tube count follows the typed length), **M4 Dish** (an offset dish on its mast with arm and LNB, aimed
+   at 150 degrees and 38 degrees for the eye, open point 398), **M5 AC** (a wire guard over the fan), **M6 Pole** (a
+   cross arm with three insulators, a street light on its arm).
+3. **M7 The road**: Quick start asks of each side Road, Building or Open plot; the answer is kept in the plan and the
+   road is drawn where it is (two edges and a centre line). A plan made before has no answer: nothing is drawn.
+4. **M15 Wall colour**: five (cream as now, white, light yellow, peach, grey) on the house's card.
+5. The parts of an object are merged into one mesh, as the app does today, so the draw calls stay about where they
+   are (the trial added a mesh a part: 203 to 286 calls on the sample site).
+
+**Rule kept** (the paper's section 3): a new model keeps the size the plan gives the object; look A stays (ours in
+colour, the surroundings white, a tree keeps its green); nothing that was not measured is drawn as if it were.
+
+**Tests**: the engine's shade of a tree unchanged (an engine test on the standard example before and after); a
+finger flow `build6172`: each new model builds without an error and is drawn (triangles of each kind within a
+range, the tree plain in Fast), the road where a side says Road and none on an old plan, wall colour kept in the
+plan and in the PDF's pictures, the frame's cost on the sample site (calls and triangles, logged). The words test
+for the new labels. The pictures of Add looked at.
+
+**Not measured on a phone**: the leaves (open point 395). His test list asks for it, on his phone and the oldest of
+the team.
+
+**Done when**: every model of M1 to M7 looked at on the sample site and in the line-up
+(`docs/prototypes/solar-library/lineup.js`) from near and far; the shade and the units of the examples are the same
+as in 6.17.1; the finger flows pass; the emulator's pictures looked at.
 
 ## 8. Later, and on hold
 

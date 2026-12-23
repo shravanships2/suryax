@@ -1,0 +1,69 @@
+# SuryaX handover: section 12 (3 of 3), the six builds of the redesign: where the run stands, and his test of each
+
+Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
+to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md`. Started with 6.17.1, taken out of
+`next.md`: this file changes with every build of the run and is copied to the STG project after each; `next.md`
+(what is not built yet, in the order planned) is copied once, at the end of the run.
+
+## The redesign: built in one run on his word of 23 Dec, 03:25 ("build")
+
+Six builds in order, each tested and released by itself (`decisions-3.md`, 23 Dec; `docs/build-notes.md`, section 9).
+No question is asked on the way: an open choice is taken from the papers and noted in `open-4.md`. The papers: the
+eighth (`docs/ui-redesign-proposal.md`, boards 1 to 8, agreed on 22 Dec, 23:39), the ninth
+(`docs/solar-training-proposal.md`, boards 9 to 13) and the tenth (`docs/models-proposal.md`, boards M1 to M3). The
+boards: the canvas "SuryaX UI redesign proposal" (https://claude.ai/artifact/URovDbnJSNmReFJ2keNoHA), `docs/ui-redesign/`,
+`docs/models/`.
+
+| Build | What | State |
+|---|---|---|
+| **6.17.0** | **Layout and the Solar tab**: a table moved manually is locked; one Layout cell; the rule without steel; the tables as a table; Layout options and Size comparison by result; the words of the Solar and Sun tabs | **Built**, build 144 (`app-redesign.md`, `engine-3.md`) |
+| **6.17.1** | **The words and the icons** of the whole app: 494 texts against the standard, with a test; Material Symbols Rounded with its licence in App settings, eight trade icons; objects by a picture of their own model; the view's tools as one bar with names | **Built** (`app-redesign.md`; the texts: `words-6.17.1.md`, `words-6.17.1-2.md`) |
+| 6.17.2 | **Models 1** (next; `docs/build-notes.md`, 9.3): trees with leaves (Normal; the plain crown for Fast), palm, water heater, dish, AC guard, pole, the road with each side's kind kept in the plan, wall colour | |
+| 6.17.3 | **Training**: nine sample plans in three levels, six guides, in place of How to use, Sample designs, Worked examples and Sample site; the tests moved to the new plans. No Practice mode | |
+| 6.17.4 | **The larger 3D view and the measurement run**: the tray with a handle and two positions, the pad as high as the tray, Start, Skip, Next, the dimension on the model | |
+| 6.17.5 | **Home by today's visits**. Company settings from Arka are not built here: the Arka thread | |
+
+**Claude's picks where the papers asked him** (each an open point, his to change): the rule and its numbers (379, 401,
+402); the names Training, Sample plans, Guides, System size, Orientation, Parapet clearance (382, 387); Material
+Symbols Rounded (384); nine sample plans (388); no Practice yet (389); the leafy tree as Normal with the plain one for
+Fast (395); Models 1 before Training (400).
+
+**After the six**, on his word: 6.15.2 (the design link, after his Cloudflare setup and his yes to pull request 1),
+6.16.1 (the design PDF and the approval), Presentation, Models 2.
+
+## 6.17.1: his test (build 145)
+
+Nothing works differently: the words, the icons and how an object is shown.
+
+| Where | What to look for |
+|---|---|
+| The 3D view, top right | One bar in place of the round buttons: **3D**, **Plan**, **Structure**, **Irradiance**, each with its name. Plan looks straight down, 3D comes back. A table's rotate handle stands beside the bar, not under it. |
+| The tabs | The selected tab shows its icon filled. |
+| Every screen | One family of icons (Material Symbols Rounded), and eight drawn for the trade: plan view, structure, irradiance map, sun path, table, keep-out area, lightning arrester, wall. An icon that still reads wrong: tell Claude the screen. |
+| Build, **Add** | Each kind by a picture of its own 3D model, four in a row. After an update the pictures are drawn once, in the first seconds a plan is open: how long that takes on his phone, and whether the view stutters meanwhile (open point 424). |
+| Build, the tiles; a card's head | The same pictures. |
+| A card | Mounted on, Height above base, **Rotate**, **Duplicate**, Delete; "Height · G+1" with the mm as the value. |
+| Share | **Pre-share check**, "23 measurements pending"; To measure: "Pending measurements, in survey order." |
+| The plan's menu | **Duplicate**. |
+| The design PDF and the video | Front view; Front view, oblique; Side view; Rear view; Tilt and azimuth; "Draft: N measurements pending"; Rendering video. |
+| App settings, at its foot | **Open-source licences**: Material Symbols (Apache License 2.0, its text opens), three.js (MIT), Inter. |
+| The texts | `docs/handover/words-6.17.1.md` and `words-6.17.1-2.md`: every changed text, as it was and as it is (494). A term he wants otherwise: one word to Claude, the words test then finds every place it stands. |
+| Not changed | The Electrical layout; How to use, its examples and samples (6.17.3 writes them new as Training). |
+
+## 6.17.0: his test (build 144)
+
+| Where | What to look for |
+|---|---|
+| Any plan, Solar | One strip of four figures at the top; **System size, kW** as one row of eight; **Layout**; the tables as a table with Panels, Shaded 21 Dec and Generation*; the lightning arrester as one row; four cells under Design parameters. No Auto layout, Best position or Fit check. |
+| A size, one tap | The layout follows without a question. How long it takes on his phone: the app weighs up to six options now (open point 403). Tell Claude if it feels slow. |
+| 6 kW on a roof with a mumty | The app may take two tables where 6.16 took one: the option with the most units a year (the ninth paper, section 2). **Options** shows the others, each with its plan, its shade on 21 Dec, its columns and steel. |
+| Hold a table and slide it | That table gets a lock, the others stay automatic. Layout: "Manual · −... units a year*" and **Optimise** a moment later. Optimise moves it back; Undo restores. |
+| With a table locked, another size | The locked table stays, the rest is laid out round it. Only when its panels are more than the size takes: "Release Table 1?". |
+| A size too big for the roof | "10 of 14 panels placed", **Set 5.8 kW**, the sizes that do not fit struck out. No message that leaves. |
+| **Compare** | Every size on this roof, row after row; a size that does not fit says the space there is; Custom size. How long the eight rows take on his phone (open point 409). |
+| **Add table**, then Delete | One tap adds a table at its optimised position; the system size follows the tables. **Sizes that fit** beside it. |
+| A table's card | It opens with **Position**. A table with its own column height reads "Locked · own settings", with Unlock. |
+| Add or remove panels | A panel removed: the system size follows, the table is kept as built. |
+| Sun | The terms: View layers, Irradiance map, Shadow area, Shadow-free period, Panels shaded, Annual, Shading by obstruction, Monthly generation*, Scenario. |
+| A plan made with 6.16 with tables placed by hand | Every table carries a lock; nothing moved. |
+

@@ -202,3 +202,47 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
 417. **Built otherwise than written.** A6: the Position cell opens a table's card only when the table is locked or does
     not fit. On a table the app placed it would push "Add or remove panels" below the fold of the card, which he asked
     to see without a scroll (9 Dec; the check of 6.6.2). The Layout cell of the Solar tab says Auto for the system.
+
+**6.17.1, the words and the icons** (Claude's picks where the papers left a choice, and what was not done; his to change):
+
+418. **Not in the pass.** The Electrical layout (`elecui.js`, `engine/elec.js`) keeps its texts as they were ("Laid by
+    hand: you place every part ..."): it is not to be started without his word. How to use, the worked examples and
+    the sample designs (`guide.js`, `engine/examples.js`) are written new by Training in 6.17.3; the words test takes
+    those two files in then.
+419. **An eighth trade icon.** The ninth paper named seven (plan view, structure, irradiance map, sun path, table,
+    keep-out area, lightning arrester). A wall is drawn as an eighth: the family has no symbol that reads as a wall.
+420. **Built otherwise than written.** The ninth paper, section 4, rule 4: "A brand's mark (WhatsApp) as its owner gives
+    it." The Message tile carries the family's chat symbol, not WhatsApp's mark: a brand's logo is not drawn into the
+    app by Claude. His own choice: the mark as a file from WhatsApp's brand page, placed by him.
+421. **Built otherwise than drawn.** Share is Android's share symbol and the menu is three dots upright (`share`,
+    `more_vert`): the app is an Android app. Board 11 drew the other platform's share symbol.
+422. **Inter's licence by its name.** Open-source licences shows the texts of the Apache License 2.0 (Material
+    Symbols) and of the MIT License (three.js). Inter is listed with "SIL Open Font License 1.1" and where its text is
+    read; the text itself is not in the app (it holds a dash, which the repository's rule on dashes does not allow;
+    the font files carry their notice). His word if the text should be in the app as its authors wrote it.
+423. **Terms beyond the paper's table: Claude's picks.** "Pre-share check" (was Before you share); "Rotate" and
+    "Rotation" (was Turn, Turned); "Azimuth" for a table on its card, in the PDF and the video (was Faces, Facing);
+    "Mounting" as the section's name; "obstructs"; "may shade 2 panels on 21 December"; "measurements pending";
+    "Front view, oblique"; "Rendering video". All 494 are in `words-6.17.1.md` and `words-6.17.1-2.md`.
+424. **Not measured on a phone.** The pictures of the kinds are drawn once after an update, one a frame, from 3 s
+    after a plan opens: 6.6 s for the 29 of them on the build machine (software 3D). They are kept in the phone's
+    local storage for that build (about 0.5 MB), so the next start has them at once. On a slow phone the view may
+    stutter in those seconds.
+425. **Built otherwise than drawn.** Board 11 drew each object on a roof. The pictures show the object alone on a
+    clear ground (a chajja and a balcony on a piece of wall), so that it reads at 36 px. Proposed panels and Existing panels keep an icon: their picture would be the same blue table twice.
+426. **Icons kept and removed.** App settings, the menus and the Share tiles keep an icon a row (board 7). The icon
+    was removed from the options of a list that are of one kind (the positions of the lightning arrester, single or
+    double gate, the walls a neighbour adjoins): there it said nothing the label did not.
+427. **Kept.** "Make" as the trade's noun (Makes, wattages and sizes); "House facing" and "Wall 1 · faces S" (a
+    house and a wall face a direction; a table has an azimuth); "this phone" for where a plan is stored (Plans on this
+    phone), "device" in the two messages about a sensor.
+428. **Changed, not in a paper.** The Height cell of a building: "Height · G+1" as its label and the mm as its value.
+    "G+1 · 6,400" in the value was cut on a phone of 360 px.
+429. **The words test is Claude's reading of his standard**: 56 rules (`NOT` in `test/words171.test.js`), two texts
+    exempt as his own (a standing point of the PDF, the first line of the message to the customer). It reads texts
+    in the code; a text made from his data (a structure type's name, a panel model, a note he typed) is not read.
+430. **The Android part** has three messages of its own, changed by hand and not read by the test: "Restarted. All
+    plans are saved.", "No application available to open this file.", "Select a file".
+431. **"About" is not a screen.** The ninth paper put the licence text into "App settings, About". It opens from the
+    row Open-source licences at the foot of App settings, under the version line. No screen shows the app's name
+    (7 Dec).

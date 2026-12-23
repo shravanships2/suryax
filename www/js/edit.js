@@ -148,7 +148,7 @@
   function togglePanel(tid, i) {
     // 6.15.1: the last panel of a table stays; said in the table's card (checked before the change, so the note holds)
     const t0 = A.state.plan.tables.find((x) => x.id === tid), tg0 = A.state.res.tables.find((x) => x.id === tid);
-    if (t0) { const s0 = new Set(t0.skip || []); if (!s0.has(i) && s0.size + 1 >= (tg0 ? tg0.panels.length : t0.rows * t0.cols)) { RP.build.say({ id: tid }, 'A table keeps one panel at least. Delete takes the whole table away.'); return; } }
+    if (t0) { const s0 = new Set(t0.skip || []); if (!s0.has(i) && s0.size + 1 >= (tg0 ? tg0.panels.length : t0.rows * t0.cols)) { RP.build.say({ id: tid }, 'A table has at least one panel. Use Delete to remove the table.'); return; } }
     A.change((p) => {
       const t = p.tables.find((x) => x.id === tid);
       if (!t) return;
@@ -237,7 +237,7 @@
       if (locked(w)) {
         f.role = 'cam';
         if (!asHandle) CAM.down(f.id, f.x, f.y);
-        if (!lockTold) { lockTold = true; toast('The house is locked in place. To move it: App settings, Defaults for new plans, House position.'); }
+        if (!lockTold) { lockTold = true; toast('House position is locked. To unlock: App settings, Defaults for new plans, House position.'); }
         return;
       }
       // 6.3: a balcony or a chajja keeps to the walls of its building: it slides along them, round the corners
@@ -521,7 +521,7 @@
     if (d.type === 'table') {
       if (Math.abs(d.dx) < 1 && Math.abs(d.dy) < 1 && d.on === d.g.on) { A.rebuild(); A.redraw(); return; }
       // a table that fitted stays where it was when dropped where it does not fit
-      if (!d.fit.ok && d.g.fit.ok) { A.rebuild(); RP.build.say({ id: d.g.id }, d.fit.why + '. It stays where it was.'); return; }
+      if (!d.fit.ok && d.g.fit.ok) { A.rebuild(); RP.build.say({ id: d.g.id }, d.fit.why + '. Position unchanged.'); return; }
       A.change((p) => {
         for (const x of d.list) {
           const t = p.tables.find((y) => y.id === x.id);
@@ -643,7 +643,16 @@
     // the right, Add, the message and the Turn pad at the foot
     const vw = view.clientWidth, vh = view.clientHeight;
     if (o.inside) { if (xy[0] < 8 || xy[1] < 8 || xy[0] > vw - 8 || xy[1] > vh - 8) return null; }
-    else if (vw > 200 && vh > 200) xy = [Math.max(26, Math.min(vw - 74, xy[0])), Math.max(66, Math.min(vh - 80, xy[1]))];
+    else if (vw > 200 && vh > 200) {
+      xy = [Math.max(26, Math.min(vw - 74, xy[0])), Math.max(66, Math.min(vh - 80, xy[1]))];
+      // 6.17.1: the view's tools are one bar at the top right, wider than the round buttons were: a handle goes
+      // beside the bar, never under it (a handle under it could not be touched)
+      const bar = document.getElementById('viewBar');
+      if (bar && bar.offsetWidth) {
+        const r = bar.getBoundingClientRect(), v = view.getBoundingClientRect();
+        if (xy[1] < r.bottom - v.top + 26 && xy[0] > r.left - v.left - 26) xy[0] = r.left - v.left - 26;
+      }
+    }
     const n = h('div', { class: 'hd ' + cls, html: html || '<i></i>', style: { left: xy[0] + 'px', top: xy[1] + 'px' } });
     n.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -1125,7 +1134,7 @@
       // 6.14.2: where the knob was held back, the card says so
       if (stopped) RP.build.say(w, stopped, 'turn');
     } };
-    return { tap: () => toast('Drag the round handle to turn it.'), move: (p) => {
+    return { tap: () => toast('Drag the handle to rotate.'), move: (p) => {
       const q = SC.planeAt(p[0], p[1], z);
       if (!q) return;
       let d = ((Math.atan2(q[1] - c[1], q[0] - c[0]) - a0) * 180) / Math.PI;
@@ -1138,13 +1147,13 @@
         const p2 = PL.clone(A.state.plan);
         PL.turnBy(p2, ids, c, (d * Math.PI) / 180);
         const W2 = PL.world(p2, A.S), bad = PL.misfit(W2, W2.by.get(w.id));
-        if (bad) { stopped = (last ? 'Turned ' + (last > 0 ? '+' : '') + Math.round(last) + '°' : 'Not turned') + ': at ' + (d > 0 ? '+' : '') + Math.round(d) + '° it does not fit, ' + PL.misfitText(bad, { short: true }) + '.'; drag.at = [c[0], c[1], z]; drag.tag = ['Turned ' + (last > 0 ? '+' : '') + Math.round(last) + '° · ' + Math.round(d) + '° does not fit: ' + PL.misfitText(bad, { short: true })]; place(); return; }
+        if (bad) { stopped = (last ? 'Rotated ' + (last > 0 ? '+' : '') + Math.round(last) + '°' : 'Not rotated') + ': at ' + (d > 0 ? '+' : '') + Math.round(d) + '° it does not fit, ' + PL.misfitText(bad, { short: true }) + '.'; drag.at = [c[0], c[1], z]; drag.tag = ['Rotated ' + (last > 0 ? '+' : '') + Math.round(last) + '° · ' + Math.round(d) + '° does not fit: ' + PL.misfitText(bad, { short: true })]; place(); return; }
       }
       if (snapped && d !== last) buzz(6);
       last = d;
       stopped = '';
       SC.shift(keys, 0, 0, 0, (d * Math.PI) / 180, c);
-      drag.at = [c[0], c[1], z]; drag.tag = ['Turned ' + (d > 0 ? '+' : '') + Math.round(d) + '°' + (snapped ? ', square to a wall' : '')];
+      drag.at = [c[0], c[1], z]; drag.tag = ['Rotated ' + (d > 0 ? '+' : '') + Math.round(d) + '°' + (snapped ? ', square to a wall' : '')];
       place();
     } };
   }
@@ -1158,10 +1167,10 @@
     let last = 0, fit = g.fit;
     drag = { type: 'tturn', handle: true, commit: () => {
       if (!last) { A.rebuild(); A.redraw(); return; }
-      if (!fit.ok && g.fit.ok) { A.rebuild(); RP.build.say({ id: g.id }, fit.why + '. It stays as it was.'); return; }
+      if (!fit.ok && g.fit.ok) { A.rebuild(); RP.build.say({ id: g.id }, fit.why + '. Rotation unchanged.'); return; }
       A.change((p) => { const t = p.tables.find((x) => x.id === g.id); t.az = Math.round(G.norm360((t.az || 0) + last) * 10) / 10; if (t.ours !== false) RP.solar.lock(p, t, 'pos'); });
     } };
-    return { tap: () => toast('Drag the round handle to turn the table.'), move: (p) => {
+    return { tap: () => toast('Drag the handle to rotate the table.'), move: (p) => {
       const q = SC.planeAt(p[0], p[1], z);
       if (!q) return;
       let d = G.norm180(((Math.atan2(q[1] - c[1], q[0] - c[0]) - a0) * 180) / Math.PI);
@@ -1176,7 +1185,7 @@
       SC.mark([{ poly: g2.foot, z: g2.base, color: fit.ok ? 'ok' : 'bad', fill: true }]);
       SC.shift(['t:' + g.id], 0, 0, (fit.dz || 0) - (g.dz || 0), (d * Math.PI) / 180, c);
       drag.at = [c[0], c[1], z]; drag.bad = !fit.ok;
-      drag.tag = fit.ok ? ['Faces ' + Math.round(g2.facing) + '° ' + RP.sun.compass(g2.facing)] : [fit.why];
+      drag.tag = fit.ok ? ['Azimuth ' + Math.round(g2.facing) + '° ' + RP.sun.compass(g2.facing)] : [fit.why];
       place();
     } };
   }
@@ -1245,7 +1254,7 @@
     buzz(10);
   }
   E.removeCorner = function (w, i) {
-    if (!w.b.pts || w.b.pts.length <= 3) { toast('A shape needs three corners at least.'); return; }
+    if (!w.b.pts || w.b.pts.length <= 3) { toast('A shape requires at least three corners.'); return; }
     A.change((p) => {
       const b = p.blocks.find((x) => x.id === w.id);
       const pts = G.ccw(b.pts), n0 = pts.length;
@@ -1260,7 +1269,7 @@
   };
   function typeEdge(w, i) {
     const e = G.edge(G.ccw(w.b.pts), i);
-    RP.ui.pad({ title: 'Wall ' + (i + 1) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'From the tape, inside the parapet.' : 'From the tape.') + ' The wall at its end moves to match.', value: Math.round(e.len), min: 50, max: 300000,
+    RP.ui.pad({ title: 'Wall ' + (i + 1) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'Taped length, inside the parapet.' : 'Taped length.') + ' The adjoining wall is adjusted to match.', value: Math.round(e.len), min: 50, max: 300000,
       check: RP.build.fitCheck(w, Math.round(e.len), (b, p, v) => { const old = b.pts.map((q) => q.slice()); b.pts = PL.edgeLenPts(b.pts, i, v); if (w.k.room) PL.followWalls(p, b.id, old); }),
       onDone: (v, how) => {
       A.change((p) => {

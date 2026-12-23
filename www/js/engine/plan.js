@@ -85,7 +85,7 @@
     pots: { label: 'Pots', group: 'roof', shape: 'prism', l: 1600, w: 400, h: 700, item: true, icon: 'pot' },
     // the duct (tattar): an opening in the roof, covered and flush with it; legs may stand on the cover
     duct: { label: 'Duct (tattar)', group: 'roof', shape: 'hole', l: 900, w: 900, kerb: 0, cover: 'tattar', item: true, icon: 'top' },
-    free: { label: 'Keep free', group: 'roof', shape: 'zone', l: 2000, w: 2000, icon: 'keep' },
+    free: { label: 'Keep-out area', group: 'roof', shape: 'zone', l: 2000, w: 2000, icon: 'keep' },
     box: { label: 'Other object', group: 'roof', shape: 'prism', l: 1000, w: 1000, h: 1000, item: true, icon: 'cube' },
     neighbour: { label: 'Neighbour', group: 'around', shape: 'prism', l: 9000, w: 12000, floors: 2, room: true, own: false, icon: 'house' },
     tree: { label: 'Tree', group: 'around', shape: 'tree', d: 4000, h: 7000, trunk: 2500, own: false, item: true, icon: 'tree' },
@@ -960,10 +960,10 @@
   function misfitText(bad, o) {
     if (!bad) return '';
     // 6.14.3: a room past the walls below, on the chajja of a wall whose parapet stands on the chajja edge
-    if (bad.wall && bad.below) return o && o.short ? 'the chajja of wall ' + (bad.i + 1) : U2(bad.by) + ' on the chajja of wall ' + (bad.i + 1) + ', past the wall below';
-    if (bad.wall) return bad.i != null ? (o && o.short ? 'wall ' + (bad.i + 1) : U2(bad.by) + ' past wall ' + (bad.i + 1)) : 'past the edge of ' + theName(bad.wall.label);
-    if (bad.block) return o && o.short ? theName(bad.block.label) : 'in the place of ' + theName(bad.block.label);
-    if (bad.kid) return o && o.short ? theName(bad.kid.label) + ' on it' : theName(bad.kid.label) + ' would no longer stand on it';
+    if (bad.wall && bad.below) return o && o.short ? 'the chajja of wall ' + (bad.i + 1) : U2(bad.by) + ' on the chajja of wall ' + (bad.i + 1) + ', beyond the wall below';
+    if (bad.wall) return bad.i != null ? (o && o.short ? 'wall ' + (bad.i + 1) : U2(bad.by) + ' beyond wall ' + (bad.i + 1)) : 'beyond the edge of ' + theName(bad.wall.label);
+    if (bad.block) return o && o.short ? theName(bad.block.label) : 'overlapping ' + theName(bad.block.label);
+    if (bad.kid) return o && o.short ? theName(bad.kid.label) + ' on it' : theName(bad.kid.label) + ' would no longer be on it';
     return '';
   }
   const U2 = (mm) => String(Math.round(mm)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');

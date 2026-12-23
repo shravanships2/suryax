@@ -372,7 +372,7 @@ test('a civil block may not stand on a wall, a tank, a duct or a kept free area'
   const put = (kind, o) => kitSite(8000, 12000, 700, [4000, 6000], (plan, h) => { plan.blocks.push(PL.makeBlock(plan, kind, [4000 - 1090, 6000 + KG.vF], Object.assign({ on: h.id }, o || {}))); }).g;
   g = put('tank'); assert.ok(!g.fit.ok); assert.match(g.fit.why, /Front block 1 is on the tank/);
   g = put('duct'); assert.ok(!g.fit.ok); assert.match(g.fit.why, /is on the duct/);
-  g = put('free'); assert.ok(!g.fit.ok); assert.match(g.fit.why, /keep free area/);
+  g = put('free'); assert.ok(!g.fit.ok); assert.match(g.fit.why, /keep-out area$/);
 });
 
 test('things under a kit table need room below the steel', () => {
@@ -610,7 +610,7 @@ test('the coordinator\'s paper roof: one small pocket for a 2x3 facing south, no
   // facing east the steel meets the lower mumty (6.4: the civil block raises nothing); on columns 300
   // longer it passes over it, with glass outside the house, and that is said
   const e = LY.fitsHere(plan, SK, W, W.house, '2x3', G.norm360(W.faces - 90), []);
-  assert.ok(!e.ok); assert.match(e.why, /mumty 2 is in the way: it is 2,280 mm high/);
+  assert.ok(!e.ok); assert.match(e.why, /mumty 2 obstructs the structure: it is 2,280 mm high/);
   plan.solar.structure.extra = 300;
   const e2 = LY.fitsHere(plan, SK, PL.world(plan, SK), W.house, '2x3', G.norm360(W.faces - 90), []);
   assert.ok(e2.ok && e2.out > 0, JSON.stringify(e2));
@@ -665,7 +665,7 @@ test('6.10, Draw: walls back at corner 1 close there, a tap on corner 1 is no wa
   assert.ok(s.ok); assert.equal(s.walls.length, 4); assert.deepEqual(s.pts[3], [0, 9000]);
   // 100 mm off is not a wall of 100: the sides that differ are named
   s = SF.walk([{ dir: 'r', L: 6000 }, { dir: 'u', L: 9000 }, { dir: 'l', L: 6100 }, { dir: 'd', L: 9000 }]);
-  assert.ok(!s.ok); assert.match(s.issues[0], /^Walls 1 and 3 differ by 100 mm, so the outline does not come back to corner 1/);
+  assert.ok(!s.ok); assert.match(s.issues[0], /^Walls 1 and 3 differ by 100 mm, so the outline does not close at corner 1/);
   s = SF.walk([{ dir: 'r', L: 6000 }, { dir: 'u', L: 9000 }, { dir: 'l', L: 6000 }, { dir: 'd', L: 8900 }]);
   assert.ok(!s.ok); assert.match(s.issues[0], /^Walls 2 and 4 differ by 100 mm/);
   // a slanted last wall tapped on corner 1 with its length typed: it is the closing wall, as measured
@@ -709,16 +709,16 @@ test('6.10: the door of the mumty, where it is set, and what stands where it ope
   assert.match(doorIssues()[0].text, /Table 1 is 1,615 mm above the roof over its swing; the door is 2,100 mm high/);
   Object.assign(t, { cx: 2400, cy: 6800, az: 0 });
   res = R.evaluate(plan, SK);
-  assert.match(doorIssues()[0].text, /column R1 of Table 1 stands in its swing/);
+  assert.match(doorIssues()[0].text, /column R1 of Table 1 is in its swing area/);
   Object.assign(t, { cx: 4790, cy: 2445, az: 0 });
   const house = plan.blocks.find((x) => x.kind === 'house').id;
   plan.blocks.push({ id: 'bt', kind: 'tank', on: house, cx: 1700, cy: 8500, d: 700, h: 900, litres: 500, m: {}, lift: 0 });
   res = R.evaluate(plan, SK);
-  assert.match(doorIssues()[0].text, /Tank 500 L 1 stands in its swing/);
+  assert.match(doorIssues()[0].text, /Tank 500 L 1 is in its swing area/);
   plan.blocks.pop();
   plan.la = [{ id: 'la1', on: 'pillar', at: [1500, 8400], s: house, h: 1000 }];
   res = R.evaluate(plan, SK);
-  assert.match(doorIssues()[0].text, /the pillar of the lightning arrester stands in its swing/);
+  assert.match(doorIssues()[0].text, /the lightning arrester pillar is in its swing area/);
   plan.la = [];
   res = R.evaluate(plan, SK);
   assert.equal(doorIssues().length, 0);
@@ -1114,7 +1114,7 @@ test('6.7: the lightning arrester: on a purlin end by default, its rod and its t
   assert.ok(!R.issues(plan, SK, res).some((i) => /21 December/.test(i.text)), 'no check for the line alone');
   const yt = R.yearText(y, SK, true);
   assert.ok(yt.ok && yt.line); assert.match(yt.head, /^Only the thin shadow line of the lightning arrester between 9 am and 3 pm, every day$/);
-  assert.match(yt.sub, /^The lightning arrester's thin shadow line crosses one panel, .* every day\. Nothing else shades/);
+  assert.match(yt.sub, /^The lightning arrester's thin shadow line crosses one panel, .* every day\. No other shading on the panels/);
   assert.match(R.yearLine(y, SK).text, /^Only the lightning arrester's thin shadow line, /);
   const none = make([]), r0 = R.evaluate(none, SK);
   R.shadeOf(none, SK, r0);
@@ -1392,7 +1392,7 @@ test('6.11: the tank: its air vent pipe, the gap to a civil block, the overhang 
   assert.equal(g.fit.near.length, 1);
   assert.ok(g.fit.near[0].d < 20);
   const warn = res.issues.find((i) => i.ref && i.ref.team);
-  assert.match(warn.text, /^Civil block R\d of Table 1 is \d+ mm from the tank 1,000 L; 20 mm is kept to cast it\.$/);
+  assert.match(warn.text, /^Civil block R\d of Table 1 is \d+ mm from the tank 1,000 L; 20 mm clearance is required for casting\.$/);
   assert.equal(warn.level, 'warn');
   // the pipe: beside the tank, 100 from it, on the side nearest the edge of the roof, a rod for the shade
   t.pipe = PL.pipeSpot(res.W, res.W.by.get(t.id));
@@ -1676,7 +1676,7 @@ test('6.14: a parapet on the chajja edge: the chajja is roof, the wall below sta
   const t = SO.makeTable(p, H.id, [4000, cyFor(200)], 0, null, null, '2x3');
   p.tables.push(t);
   let g = R.evaluate(p, SK).tables[0];
-  assert.ok(!g.fit.ok); assert.match(g.fit.why, /on the chajja of wall 1, .* mm past the wall below it: a cantilever/);
+  assert.ok(!g.fit.ok); assert.match(g.fit.why, /on the chajja of wall 1, .* mm beyond the wall below it: a cantilever/);
   t.cy = cyFor(200 + 600);
   g = R.evaluate(p, SK).tables[0];
   assert.ok(g.fit.ok, g.fit.why);

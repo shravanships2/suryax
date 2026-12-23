@@ -78,3 +78,74 @@ elevation · azimuth 144° SE", the day without "This day", Shadow-free period, 
 Annual, Shading by obstruction, No shading, Thin shadow line, Monthly generation*, Minimum and maximum, Scenario:
 neighbouring building one floor higher, Shadow analysis in progress, of annual generation. The guides of How to use
 were renamed where they named a command that is gone; Training (6.17.3) writes them new.
+
+### The words and the icons (6.17.1)
+
+The eighth paper, sections 2 and 6 (the standard for words and the table of terms); the ninth, section 4 (the icons);
+boards 8 and 11. No function of the app changed: its words, its icons and how an object is shown.
+
+**The words.** Every text of the app was read against the standard: a label is a term of the trade, a status is a
+number with its unit, and no screen holds a sentence in the plain register of these notes. 464 entries, each the text
+as it was and as it is, are in `docs/prototypes/words/changes-6.17.1.txt`; `docs/prototypes/words/apply.cjs` applied
+them to the source, so the list and the code cannot differ (`check` says what is not applied; an entry holds the
+final text, never a step towards it). **For his reading**: `docs/handover/words-6.17.1.md` and `words-6.17.1-2.md`
+(494 texts in 19 groups, Was and Now; made by `apply.cjs md`, not edited by hand).
+
+| Was | Now |
+|---|---|
+| Stands on; Lift above what it stands on | **Mounted on**; **Height above base** (section Mounting) |
+| Keep free | **Keep-out area** |
+| Make a copy (a plan); Copy (an object, a table) | **Duplicate** |
+| Turn, Turned | **Rotate**, **Rotation** |
+| Faces, Facing, Tilt and facing (a table, the PDF, the video) | **Azimuth**, **Tilt and azimuth** (House facing stays: it is the house's) |
+| Before you share; "N numbers not measured" | **Pre-share check**; "N measurements pending" (the PDF's draft line and the message too) |
+| "Not measured yet, in the order to take them" | "Pending measurements, in survey order." |
+| To put right; Yes, put them back | **Issues to resolve**; **Restore defaults** |
+| Empty places on a set; Wall gap | **Empty slots on a table**; **Parapet clearance** |
+| Hold; type; pick; worked out; is in the way | Press and hold; enter; select; calculated; obstructs |
+| "can put 2 panels in shade on 21 December" | "may shade 2 panels on 21 December" |
+| The PDF's views: From the front; From the front, at an angle; From the side; From the back | Front view; Front view, oblique; Side view; Rear view |
+| The video: Making the video; Make again | Rendering video; Render again |
+
+Kept as they were: "Make" as the trade's noun (Makes, wattages and sizes); "House facing"; "Sets joined by their
+purlins" (the term of 6.16.0); his standing points on page 2 of the PDF. **Not in this pass**: the Electrical layout
+(`elecui.js`, `engine/elec.js`: not to start without his word), and `guide.js` and `engine/examples.js` (How to use,
+the worked examples, the sample designs: 6.17.3 writes them new as Training).
+
+**The test for the words**, `test/words171.test.js`: it reads every text in `www/js` (a string with a space in it;
+comments and the app's log lines left out) against a list of phrases that are not for a screen (the app, we, you, by
+hand, by itself, put, pick, typed, worked out, stands on, what if, and so on: 56 rules) and fails with the file and the
+text. `WORDS=1 node test/words171.test.js` prints them. Two texts are exempt as his own (`OWN`). A second test
+checks that the named terms are on the screens. A new text that fails is reworded, not exempted.
+
+**The icons.** One family: Material Symbols Rounded, weight 500 (Google, Apache License 2.0). `tools/icons.mjs` copies
+the paths of the icons the app uses from the npm package `@material-symbols/svg-500` (0.51.0) into `www/js/icons.js`:
+no font in the app, no network call. `RP.icons = { ms, tr, as }`: `ms` 69 symbols (11 with their filled form), `tr`
+eight trade icons drawn on the family's grid (plan, structure, irradiance, sunpath, table, keepout, arrester, wall),
+`as` the old names that point to one of them (wand is route now; no wand, no sparkle in the app). `icon(name, size,
+strokeWidth, fill)` and `ic(...)` in `ui.js` as before, with `fill` for the filled form; a name that is no icon draws
+the info symbol and is kept in `RP.ui.iconMiss` (the finger flow checks that it is empty). A new icon: add its name
+to `SET` in `tools/icons.mjs` and run the script (its head says how). Filled forms mark a state: the selected tab,
+the status on the pill (alert, info, done), a locked table. Icons were removed from choices among like things (the
+options of a list all had the same icon); App settings and the menus keep theirs.
+
+**The view's tools are one bar** (`#viewBar.vbar`, top right, 58 px wide, 50 px a tool): **3D** (`#btnFit`), **Plan**
+(`#btnTop`), **Structure** (`#btnSteel`), **Irradiance** (`#btnMap`), each with its name. 3D and Plan are the two
+views (`viewBar()` in `app.js` marks the one shown); Structure and Irradiance are layers and are marked with either.
+The pad at the foot is **Rotate view**. A move or rotate handle is placed beside the bar, never under it (`handle()`
+in `edit.js`). **The tabs** show the selected one with its icon filled.
+
+**Objects by their picture.** Each kind of object is shown by a picture of its own 3D model, made by the app:
+`SC.thumbOf(W, ids, px, opt)` in `scene.js` draws the named blocks of a small plan of their own into a picture (its
+own scene and lights, a clear ground, 168 px), and `www/js/thumbs.js` (`RP.thumbs`) keeps them: in memory and in
+`localStorage['suryax.thumbs']`, for the version and build that made them, so a new build draws them again and the
+pictures follow the models. `RP.thumbs.el(kind, size)` gives the element: the picture, or the kind's icon until the
+picture is drawn (one a frame, never while the app lays out or films). `RP.thumbs.warm()` asks for all of them 3 s
+after a plan opens. No picture file is in the repository. Where: **the Add sheet** (`.adds`, four tiles in a row,
+`button.adt[data-kind]`, 28 kinds in House, On the roof, Surroundings, Solar; proposed and existing panels by an
+icon), **the tiles of Build** (36 px), **a card's head** (38 px).
+
+**Also**: the Height cell of a building says its floors beside the label ("Height · G+1") and the mm alone as its
+value (both did not fit a cell at 360 px); **Open-source licences** at the foot of App settings (`H.licences`:
+Material Symbols with the Apache licence, three.js with the MIT licence, both texts in `www/licences/`; Inter by its
+licence's name). **Link parameters**: `sheet=licences`; `sheet=add` asks for the pictures at once.

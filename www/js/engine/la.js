@@ -98,7 +98,7 @@
       out.push({ id, i, on: 'purlin', h, t: g.id, k, side, n, moved, table: g.name, base: g.base, at: [e.p[0], e.p[1]], foot: e.p, tip: [e.p[0], e.p[1], e.p[2] + h], top: e.top, end: dirWord(W, [g.u[0] * side, g.u[1] * side]) || (side < 0 ? 'left' : 'right') });
     });
     for (const L of out) {
-      if (L.none) { L.rods = []; L.where = 'No table to stand on'; continue; }
+      if (L.none) { L.rods = []; L.where = 'No table for mounting'; continue; }
       const hz = L.tip[2] - HEAD;
       L.rods = [{ id: L.id, a: L.foot, b: [L.tip[0], L.tip[1], hz], d: ROD }, { id: L.id, a: [L.tip[0], L.tip[1], hz], b: L.tip, d: HEAD_D }];
       if (L.pillar) L.rods.push({ id: L.id, a: L.pillar.a, b: L.pillar.b, d: PIPE });

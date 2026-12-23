@@ -1,0 +1,1030 @@
+# SuryaX 6.17.1: every text changed by the pass over the words (docs/ui-redesign-proposal.md, sections 2 and 6).
+# Applied to the source by apply.cjs, which also makes the table for the handover. "- " as it was, "+ " as it is.
+
+## Build
+@ build.js
+- <b>Tap</b> an object to select it. <b>Hold</b> it to move it. <b>Add</b> places a new object at the centre of the view.
++ <b>Tap</b> an object to select it. <b>Press and hold</b> to move it. <b>Add</b> places a new object at the centre of the view.
+- Placed at the centre of the view. Hold it to move it.
++ Placed at the centre of the view. Press and hold to move.
+- Buildings, trees and towers taller than the roof near the house. The shade on the panels comes from these.
++ Buildings, trees and towers near the house that are taller than its roof: the sources of shading on the panels.
+-  is too large for a free place here. Make it smaller first.
++  does not fit in the free area here. Reduce its size first.
+- own.push([w.kind === 'ohtank' ? 'Stand' : 'Lift', 'lift', [lenCell(w.kind === 'ohtank' ? 'Stand height' : 'Lift',
++ own.push([w.kind === 'ohtank' ? 'Stand' : 'Mounting', 'lift', [lenCell(w.kind === 'ohtank' ? 'Stand height' : 'Height above base',
+- pad({ title: 'Lift above what it stands on', sub: 'A chajja over a door, a tank on a stand.',
++ pad({ title: 'Height above base', sub: 'For example a chajja above a door, or a tank on a stand.',
+- lenCell('Lift', b.lift || 0, true, () => pad({ title: 'Lift above what it stands on',
++ lenCell('Height above base', b.lift || 0, true, () => pad({ title: 'Height above base',
+- ' would stand ' + U.mm(bad.by) + ' mm on the chajja of wall ' + (bad.i + 1) + ', past the wall below: a building stands over the walls. Move it first.'
++ ' would project ' + U.mm(bad.by) + ' mm onto the chajja of wall ' + (bad.i + 1) + ', beyond the wall below. A building must be within the walls. Move it first.'
+- The parapet runs on the walls you choose. Make any wall a railing, or no edge. A section makes a stretch of a wall taller or lower.
++ Parapet, railing or no edge, set per wall. A section sets a different height on part of a wall.
+- text: 'Stands on' }
++ text: 'Mounted on' }
+- 'Stands on the wall: ' + PL.theName(by) + ' stands against it, so there is no chajja here.' + (peAt(i) ? ' Tap The wall to put it right.' : '')
++ 'Mounted on the wall: ' + PL.theName(by) + ' adjoins this wall, so there is no chajja here.' + (peAt(i) ? ' Select The wall to correct it.' : '')
+- Roof surface to the top of the parapet, on the walls that have no height of their own. One course of brick is about 100.
++ Roof surface to the top of the parapet, for walls without an individual height. One brick course is about 100 mm.
+- The panels\' civil blocks stand inside it.
++ Civil blocks are placed inside the parapet.
+- kv('Base wall under it',
++ kv('Base wall',
+- The low wall the railing stands on. 0 when it stands on the roof.
++ The low wall below the railing. 0 when the railing is fixed to the roof surface.
+-  kept to cast it (App settings)
++  clearance for casting (App settings)
+- lenCell('On a stand', b.lift || 0, true, () => pad({ title: 'Height of the stand', sub: 'From what the tank stands on to its foot.',
++ lenCell('Stand height', b.lift || 0, true, () => pad({ title: 'Stand height', sub: 'Base surface to the underside of the tank.',
+- No room there: the pipe would stand in a wall or in something on the roof.
++ No space there: the pipe would intersect a wall or a rooftop object.
+- From the side of the tank to the side of the pipe. The pipe keeps its side.
++ Tank side to pipe side. The pipe remains on the same side of the tank.
+- The pipe stands on the side of the tank that faces this wall of the roof. It keeps its gap. Anywhere else: Place the pipe by a tap.
++ The pipe is placed on the side of the tank facing this wall, at the same gap. For any other position: Place the pipe, Tap on the roof.
+- <b>Tap the roof</b> where the air vent pipe stands: beside the tank or away from it, inside the parapet.
++ <b>Tap the roof</b> at the position of the air vent pipe: beside the tank or away from it, inside the parapet.
+- The pipe stands on the roof, inside the parapet and clear of other objects. Tap there.
++ The pipe must be on the roof, inside the parapet and clear of other objects.
+- The side of the shed that is low. Its sides are numbered as its corners go round.
++ The low side of the shed. Sides are numbered in the order of its corners.
+- 'slides it onto the wall'
++ 'moves it onto the wall'
+- No wall near the shed. Slide it to a wall first.
++ No wall near the shed. Move it to a wall first.
+- Roof surface to the top of the low wall round the opening. 0 when the opening is flush with the roof.
++ Roof surface to the top of the low wall around the opening. 0 when the opening is flush with the roof.
+- On top of the opening. On a tattar or a tin sheet the legs of the structure may stand. An open duct keeps them off.
++ The cover on the opening. Structure columns may be placed on a tattar or a tin sheet, not on an open duct.
+- Open, nothing on it
++ Open, no cover
+- How far the sheet comes out past the opening, all round.
++ Projection of the sheet beyond the opening, on all sides.
+- The house is locked in place, so a finger on it moves the view. To move it: App settings, Defaults for new plans, House position.
++ House position is locked: a drag on the house moves the view. To unlock: App settings, Defaults for new plans, House position.
+- <b>Hold</b> the ' + RP.plan.low(w.label) + ' and slide to move it.'
++ <b>Press and hold</b> the ' + RP.plan.low(w.label) + ' to move it.'
+-  Small on the screen, it has a move handle beside it.
++  A move handle is shown beside a small object.
+- <b>Hold</b> the ' + RP.plan.low(w.label) + ' and slide: it moves along the walls of '
++ <b>Press and hold</b> the ' + RP.plan.low(w.label) + ' to move it along the walls of '
+- , round the corners, and onto the wall of another building.
++ , around the corners, and onto the wall of another building.
+- <b>Hold</b> the gate and slide: it moves along the walls of '
++ <b>Press and hold</b> the gate to move it along the walls of '
+-  and round the corners. It is drawn only: it takes no space and throws no shade on the roof.
++  and around the corners. Display only: it occupies no roof space and casts no shade on the roof.
+- Its height above that floor stays 
++ Height above that floor remains 
+- The legs: from the ground, or the roof it stands on, to the bottom of the board.
++ Ground or roof surface to the bottom edge of the board.
+- From what it stands on to its top
++ Base to top
+- Stand in the middle of the roof. Hold the phone flat, an arm\'s length from steel. Point its top edge at the middle of the 
++ Stand at the centre of the roof. Hold the phone flat, at arm\'s length from steel. Point its top edge at the centre of the 
+- Stand in the middle of the roof: the direction is measured from there. Steel near the phone (a tank stand, a railing, a car below) turns a phone compass by 10° or more.
++ Measured from the centre of the roof. Steel near the phone (a tank stand, a railing, a car below) deflects a phone compass by 10° or more.
+- Compass direction from the middle of the roof to the middle of the 
++ Compass direction from the centre of the roof to the centre of the 
+- Where it opens is kept clear of the structure, the panels and what stands on the roof.
++ Its swing area is kept clear of the structure, the panels and rooftop objects.
+- The door opens clear of everything on the roof.
++ Door swing area clear.
+- Hinges, as you face the door from the roof
++ Hinge side, facing the door from the roof
+- While this sheet is open, the floor the door sweeps is drawn on the roof: green when it is clear, red when something is in the way. Closed, it shows only when something is in the way.
++ The door swing area is shown on the roof while this sheet is open: green when clear, red when obstructed. Afterwards it is shown only when obstructed.
+- A door that opens into the mumty needs no space on the roof.
++ A door opening into the mumty needs no roof space.
+- 'Does not fit turned '
++ 'Does not fit when rotated '
+- title: 'Turn the ' + RP.plan.low(w.label), sub: 'Degrees, turning left. Or drag the round knob on the view.'
++ title: 'Rotate the ' + RP.plan.low(w.label), sub: 'Degrees, anticlockwise. Or drag the rotation handle in the view.'
+-  deleted. Undo brings it back.
++  deleted. Undo to restore.
+- A chip is within 22.5° and stays in To measure. Measured: a shadow on the roof, the compass, degrees typed, or the satellite image.
++ A direction chip is accurate to 22.5° and remains under To measure. Counted as measured: a shadow on the roof, the compass, degrees entered, or the satellite image.
+- A phone compass near steel or a car can be 10° off. A shadow matched on the roof is within about 2°; so is a satellite image with north at the top: Satellite image, then North is up.
++ A phone compass near steel or a car can deviate by 10°. A shadow matched on the roof is accurate to about 2°, as is a satellite image with north at the top: Satellite image, then North is up.
+- Every building counted in floors, ours and the neighbours.
++ Applies to every building entered in floors: the house and the neighbouring buildings.
+-  · theirs
++  · neighbour
+- 'Past the edge of '
++ 'Beyond the edge of '
+- 'In the place of '
++ 'Overlaps '
+- , past the wall below' : ' mm past wall '
++ , beyond the wall below' : ' mm beyond wall '
+- cell('Panels on it',
++ cell('Panels on top',
+- Trunk to the first branches', sub: 'Height where the leaves begin. 0 if they begin at the ground.
++ Clear trunk height', sub: 'Ground to the lowest foliage. 0 when the foliage begins at the ground.
+- The shape decides the shadow. Height, crown width and trunk can be typed after.
++ The shape determines the shadow. Height, crown width and trunk height can be entered afterwards.
+- A dense crown stops about 85% of the direct sun, a thin or bare one about 45%.
++ A dense crown blocks about 85% of direct sunlight; a thin or bare crown about 45%.
+- A lattice casts a thin net of shadow, counted as a quarter shade. A single pole casts a full, narrow shadow.
++ A lattice tower casts a light, net-like shadow, counted as 25% shade. A single pole casts a full, narrow shadow.
+- How the roof looks in the 3D view, the PDF and the video. Drawing only: the sizes do not change.
++ Appearance in the 3D view, the PDF and the video. Display only: dimensions do not change.
+- A stretch of one wall at another height: taller (a raised part) or lower (a step down). 0 high leaves a gap.
++ Part of a wall at a different height: higher (a raised part) or lower (a step down). Height 0 leaves a gap.
+- Roof surface to its top. Taller or lower than the rest of the wall; 0: a gap.
++ Roof surface to the top of the section. Higher or lower than the rest of the wall; 0 for a gap.
+- About 450 lets the lid open for cleaning
++ About 450 mm allows the lid to open for cleaning
+- A typical size for the litres. Measure the tank and type its Diameter and Height for a tight roof.
++ Typical size for this capacity. On a tight roof, measure the tank and enter its Diameter and Height.
+- Fixed to a wall it may be lower than the wall\'s top.
++ When fixed to a wall, it may be below the top of the wall.
+- The side of the duct the sheet slopes down to, by the wall of the roof it faces.
++ The side of the duct towards which the sheet slopes, named by the roof wall it faces.
+- to type its length from the tape. Corners click square to the walls.
++ to enter its taped length. Corners snap square to the walls.
+- From the tape, outside the walls. The roof inside the parapet is worked out: 
++ Taped length, outside the walls. Roof inside the parapet, calculated: 
+- Everything on it will also be deleted: 
++ All objects on it will also be deleted: 
+- 'By a tap'
++ 'Tap on the roof'
+- 'Type the degrees'
++ 'Enter degrees'
+
+## Home, plans and New plan
+@ app.js
+- 'No plans on this phone yet'
++ 'No plans on this phone'
+- Make a plan at the site: the house as blocks, the neighbours around it, the panels on top. Everything stays on this phone until you share it.
++ Build a plan on site: the house, its surroundings and the panels. Plans are stored on this phone until shared.
+- 'No name yet'
++ 'Unnamed'
+- { label: 'Make a copy', icon: 'copy', value: 'copy' }
++ { label: 'Duplicate', icon: 'copy', value: 'copy' }
+-  goes from this phone. Share its file first if it is needed.
++  will be removed from this phone. Share its plan file first if a copy is needed.
+- The roof inside the parapet, wall to wall. Type it from the tape, or leave it and stretch the block on the site.
++ Roof inside the parapet, wall to wall. Enter the taped length, or adjust the block on site.
+- A chip is within 22.5° and stays in To measure until the facing is taken with the compass or typed on the house card.
++ A direction chip is accurate to 22.5° and remains under To measure until the facing is measured with the compass or entered on the house card.
+- This plan was made with the old app and cannot be opened here.
++ Plan format not supported by this version.
+- 'No panels yet'
++ 'No panels'
+@ main.js
+- Picture received. Open or make a plan and it goes under the site.
++ Image received. Open or create a plan to place it under the site.
+
+## Arka: login, leads, sync
+@ arka.js
+- Your session has expired. Log in again.
++ Session expired. Log in again.
+- This app is not enabled for your login. Ask Shravan to enable Use SuryaX on your page in Arka.
++ SuryaX access is not enabled for this login. Shravan enables it in Arka: People, Use SuryaX.
+- 'this lead is not assigned to you in Arka'
++ 'this lead is not assigned to this login in Arka'
+- Enter your 10-digit phone number and your password.
++ Enter the 10-digit phone number and the password.
+- Enter your 10-digit phone number.
++ Enter the 10-digit phone number.
+- Shravan has been notified. He will set a new password and share it with you.
++ Shravan has been notified and will issue a new password.
+- Enter your phone number. A password reset request goes to Shravan. Only he sets passwords.
++ Enter the registered phone number. The reset request is sent to Shravan, who sets all passwords.
+- Use your Arka phone number and password.
++ Log in with the Arka phone number and password.
+- This lead is not assigned to you in Arka.
++ This lead is not assigned to this login in Arka.
+- Your leads from Arka. Today\'s visits and surveys are listed first.
++ Assigned leads from Arka. Today\'s visits and surveys are listed first.
+- Offline. Showing your leads as of 
++ Offline. Leads as of 
+- Offline. No leads are saved on this phone yet.
++ Offline. No leads saved on this phone.
+- No open leads are assigned to you in Arka.
++ No open leads assigned to this login in Arka.
+- Both versions are kept: your changes are saved as a separate plan on the lead.
++ Both versions are kept: the changes from this phone are saved as a separate plan on the lead.
+- Google Drive is not connected in Arka yet (Arka, Settings, Google Drive)
++ Google Drive is not connected in Arka (Arka, Settings, Google Drive)
+- Not shared yet. Share PDF adds its link to the lead in Arka.
++ Not shared. Share PDF adds its link to the lead in Arka.
+- Roof plans of your leads, saved in Arka. Tap a plan to open it on this phone.
++ Roof plans of the assigned leads, saved in Arka. Tap a plan to open it on this phone.
+- 'No plans in Arka yet.'
++ 'No plans in Arka.'
+
+## Backup folder
+@ backup.js
+-  not in the app. They were kept when the app was removed.
++  not in the plan list. Retained from an earlier installation.
+- 'Nothing to restore'
++ 'No plans to restore'
+- Off. Allow it once and the app keeps copies by itself.
++ Off. Allow folder access once to enable automatic backup.
+- SuryaX keeps a copy of every plan, shared design PDF and video in 
++ A copy of every plan, shared design PDF and video is saved in 
+- . The folder stays when the app is removed, and the plans come back after a reinstall. Nothing in it is uploaded.
++ . The folder is retained after an uninstall, and plans are restored after a reinstall. No file in it is uploaded.
+- The phone opens its own screen. Switch on the access for SuryaX there and come back.
++ The system settings open. Enable access for SuryaX, then return.
+- Every plan of the folder is in the app.
++ All plans in the folder are already in the plan list.
+
+## The 3D view, drawing an outline, moving and rotating
+@ camera.js
+- A tap turns the view a quarter. Slide on the button to turn and tilt it freely.
++ Tap to rotate the view by 90°. Drag on the button to rotate and tilt freely.
+@ draw.js
+- Pick a direction first, or use Slanted and tap the view.
++ Select a direction first, or use Slanted and tap the view.
+- 'Pick a direction first.'
++ 'Select a direction first.'
+- Close, or a tap on corner 1 (ringed in gold), works out the last wall. Tap a wall above to edit its length.
++ Close, or tap corner 1 (ringed in gold), to calculate the last wall. Tap a wall above to edit its length.
+- , starting at corner 1. Pick a direction, then enter the length.
++ , starting at corner 1. Select a direction, then enter the length.
+- One more tape measurement is needed for an exact shape.
++ One additional tape measurement is required for an exact shape.
+- Shape closed. Every wall is as typed.
++ Shape closed. All walls as entered.
+@ edit.js
+- A table keeps one panel at least. Delete takes the whole table away.
++ A table has at least one panel. Use Delete to remove the table.
+- '. It stays where it was.'
++ '. Position unchanged.'
+- Drag the round handle to turn it.
++ Drag the handle to rotate.
+- '. It stays as it was.'
++ '. Rotation unchanged.'
+- Drag the round handle to turn the table.
++ Drag the handle to rotate the table.
+
+## Share, the checklist, the plan's menu
+@ share.js
+- title: 'The message', sub: 'Copy it and paste it in WhatsApp.'
++ title: 'Message', sub: 'Copy and paste into WhatsApp.'
+- tile('wa', 'Message', 'with the numbers', H.message)
++ tile('wa', 'Message', 'with the figures', H.message)
+- 'The six steps of the plan, and what each still needs'
++ 'Six steps of the plan, with pending items'
+- Sends the plan and what the app did to the office
++ Sends the plan and the activity log to the office
+- ' fault to fix' : ' faults to fix'
++ ' issue to resolve' : ' issues to resolve'
+- Every number is measured. The design PDF and the message carry no Draft line.
++ All measurements complete. The design PDF and the message carry no Draft line.
+- text: 'Before you share' }
++ text: 'Pre-share check' }
+- Not measured yet, in the order to take them. A tap opens the number.
++ Pending measurements, in survey order.
+- 'Every number of this plan is measured.'
++ 'All measurements of this plan are complete.'
+- A number typed from the tape, the laser or the phone is measured. A size picked from the usual sizes counts as measured.
++ A value entered from the tape, the laser or the phone counts as measured, as does a standard size selected from the list.
+- 'Every step is done. Ready to share.'
++ 'All steps complete. Ready to share.'
+- The six steps of the plan. A tap goes to what a step still needs.
++ Six steps of the plan. Tap a step to open its pending item.
+- Keeps a copy in the plans on this phone, with its own name. The ' + (ex ? 'example' : 'sample') + ' stays as it is.'
++ Saves a copy to the plans on this phone under a new name. The ' + (ex ? 'example' : 'sample') + ' is unchanged.'
+- 'Changes to it are not kept.'
++ 'Changes are not saved.'
+- 'Inverter, meter board, earthing, cables, laid by hand'
++ 'Inverter, meter board, earthing, cables, placed manually'
+- 'Make a copy'
++ 'Duplicate'
+- Roof cleared. The house stays with its floors and roof edge. Undo brings it all back.
++ Roof cleared. The house, its floors and roof edge are kept. Undo to restore.
+- Site cleared. Type the house\'s size on its card, or Redraw outline. Undo brings it all back.
++ Site cleared. Enter the house size on its card, or use Redraw outline. Undo to restore.
+- Each is one change: Undo brings it back. The customer, the lead and Project details stay.
++ Each is a single change: Undo to restore. Customer, lead and Project details are kept.
+- Wall by wall, from corner 1. What stands on the roof keeps its distances from its walls
++ Wall by wall, from corner 1. Rooftop objects keep their distances from the walls
+- The house stays with its floors and roof edge. The mumty, tanks, ducts, sheds, keep free areas, our panels and the lightning arrester go
++ The house, its floors and roof edge are kept. Mumty, tanks, ducts, sheds, keep-out areas, proposed panels and the lightning arrester are removed
+- Every building, object and table is removed. A house of 9,000 × 12,000 to start from
++ All buildings, objects and tables are removed. A 9,000 × 12,000 house is placed as the starting point
+- Clear the roof and Clear the whole site also take the parts of the Electrical layout off their walls.
++ Clear the roof and Clear the whole site also remove the Electrical layout parts from their walls.
+- Copy made and opened. The first plan is in the list as it was.
++ Duplicate created and opened. The original plan is unchanged.
+- 'Plans of your leads in Arka'
++ 'Plans of the assigned leads in Arka'
+- That is a plan from the old app. It cannot be opened here yet.
++ Plan format not supported by this version.
+- That file is not a plan the app can open.
++ Not a valid plan file.
+- SuryaX problem report. Say in a line what went wrong.
++ SuryaX problem report. Describe the problem in one line.
+
+## App settings
+@ share.js
+- 'Empty places on a set, the wall gap, clearances'
++ 'Empty slots on a table, parapet clearance, clearances'
+- 'Your name, feet with mm, eye height, 3D quality, guide mode, backup folder, device check'
++ 'User name, feet with mm, eye height, 3D quality, guide mode, backup folder, device check'
+- ' · wall gap '
++ ' · parapet clearance '
+- 'Your name'
++ 'User name'
+- Plans stay on this phone. Unsynced changes sync when you log in again.
++ Plans remain on this phone. Unsynced changes sync at the next login.
+- Printed as Prepared by on the design PDF of your new plans.
++ Printed as Prepared by on the design PDF of new plans.
+- For every plan on this phone. A customer\'s own details are in the plan, under Project details.
++ Applies to every plan on this phone. Customer details are in each plan, under Project details.
+- 'Its own PDF, to print and sign'
++ 'A separate PDF, for printing and signature'
+- 'Not in the PDF. The notes go on page 2.'
++ 'Not in the PDF. Notes are printed on page 2.'
+- 'The shade of every day of the year, by month, hour and object'
++ 'Shading for every day of the year, by month, hour and obstruction'
+- A page of its own in the design PDF, after Sun and shade. The app shows it either way: Sun, Annual shade analysis.
++ A separate page of the design PDF, after Sun and shade. Always available on screen: Sun, Annual shade analysis.
+- 'The statement, the chart and the table by object, on the page after Sun and shade'
++ 'Statement, chart and table by obstruction, on the page after Sun and shade'
+- 'The shade of 21 December only'
++ 'Shading on 21 December only'
+- 'Generation month by month'
++ 'Monthly generation'
+- 'Bars of the 12 months in the design PDF, with units a day'
++ 'Bars for the 12 months in the design PDF, with units a day'
+- 'Units a year are printed either way.'
++ 'Units a year are always printed.'
+- 'Bars of the 12 months, units a day, best and lowest months'
++ 'Bars for the 12 months, units a day, peak and minimum months'
+- 'Under the video of every plan. Its ending falls on the last card'
++ 'On the video of every plan. The track ends on the final card'
+- Brand New Beginning by Öman, from Epidemic Sound. Its beat stops as the last card comes in.
++ Brand New Beginning by Öman, from Epidemic Sound. The track ends on the final card.
+- 'The arc of the sun over the roof while the day plays'
++ 'Arc of the sun over the roof during the day sequence'
+- 'The part of the video that plays 21 December.'
++ 'The 21 December sequence of the video.'
+- 'The arc of the day with its hours and the sun on it'
++ 'Arc of the day with hour marks and the sun'
+- 'The roof from closer, the shadows alone'
++ 'Closer view of the roof, shadows only'
+- 'Only types that can be used are offered.'
++ 'Only complete types are listed.'
+- 'Cast round the foot of each column, or under its plate on a pedestal'
++ 'Cast around the foot of each column, or below its base plate on a pedestal'
+- 'Both columns longer or shorter than the type\'s. A plan keeps its own: Solar, Structure'
++ 'Both columns longer or shorter than the type. Set per plan: Solar, Structure'
+- 'A plan keeps its own: Build, Floor height'
++ 'Set per plan: Build, Floor height'
+- 'Locked: a finger on the house moves the view, not the house'
++ 'Locked: a drag on the house moves the view'
+- 'A finger on the house moves the view. Its size and height still change.'
++ 'A drag on the house moves the view. Its size and height can be edited.'
+- 'Hold the house to move it.'
++ 'Press and hold the house to move it.'
+- A plan already made keeps what it was made with.
++ Existing plans keep their settings.
+- 'Empty places on a set'
++ 'Empty slots on a table'
+- 'When a set has more places than panels. A place in winter shade stays empty first.'
++ 'When a table has more slots than panels. A slot shaded in winter is left empty first.'
+- 'Wall gap'
++ 'Parapet clearance'
+- 'Minimum gap between the steel and anything below it'
++ 'Minimum gap between the steel and any object below it'
+- 'Room to cast the block. Auto layout keeps it; placed by hand nearer, a warning'
++ 'Clearance for casting the block. Kept by the automatic layout; a manual position inside it shows a warning'
+- 'Uttar Pradesh average: 1,310. Spread over the months'
++ 'Uttar Pradesh average: 1,310, distributed by month'
+- Uttar Pradesh average: 1,310 units per kW a year, spread over the months. Then the tilt, the facing and the shade of each roof are counted.
++ Uttar Pradesh average: 1,310 units per kW a year, distributed over the months, then adjusted for the tilt, orientation and shading of each roof.
+- The address your host gives after the deploy, for example suryax-design.pages.dev, or your own domain once it points there.
++ The address assigned by the host after deployment, for example suryax-design.pages.dev, or a custom domain pointing to it.
+- Not a web address. Type it as suryax-design.pages.dev or design.stgreenenergy.in.
++ Not a web address. Format: suryax-design.pages.dev or design.stgreenenergy.in.
+- 'The setup check: three green pills when the host is ready'
++ 'Setup check: three green indicators when the host is ready'
+- Each customer\'s design link is made on this address: https://
++ Each customer\'s design link uses this address: https://
+- Each customer\'s design link is made on this address, with the design\'s code.
++ Each customer\'s design link uses this address, with the design code.
+- '. They stay when the app is removed.'
++ '. Retained after an uninstall.'
+- 'Before you share and the count on the Share tab stay either way.'
++ 'The Pre-share check and the count on the Share tab are always shown.'
+- end: 'End with less sun' }
++ end: 'End with lower solar access' }
+
+## Measuring with the phone, the compass, the shadow
+@ tools.js
+- far ? 'How far its top is above the floor you stand on.' :
++ far ? 'Height of its top above the floor at the measuring position.' :
+- title: 'How far is it from you?', sub: 'On the level, from where you stand to it.'
++ title: 'Horizontal distance to the object', sub: 'Measured on the level, from the measuring position.'
+- title: 'Height of your eyes', sub: 'From the floor you stand on to the phone held at eye level.'
++ title: 'Eye height', sub: 'Floor to the phone held at eye level.'
+- If nothing happens this phone has no tilt sensor. Type the height from a tape instead.
++ No reading: this device has no tilt sensor. Enter the taped height instead.
+- chip('Eyes ' + fmt(eye()) + ' up', typeEye)
++ chip('Eye height ' + fmt(eye()), typeEye)
+- far ? 'Type the distance' : 'I know the distance'
++ far ? 'Enter the distance' : 'Distance known'
+- (far ? 'Its top above the floor you stand on. ' : 'Its height. ') + 'You are ' + fmt(r.dist) + ' from it. Good to about 1 part in 20; a tape is better when you can reach.'
++ (far ? 'Top above the floor at the measuring position. ' : 'Object height. ') + 'Distance ' + fmt(r.dist) + '. Accuracy about 1 in 20; use a tape where the object can be reached.'
+- text: 'Distance to it' }
++ text: 'Distance to the object' }
+- Stand at the edge of the roof nearest to it. The distance on the level from you to it, from a tape or by eye.
++ Stand at the roof edge nearest to the object. Horizontal distance to it, taped or estimated.
+- btn('f one', 'Type the distance', typeDist)
++ btn('f one', 'Enter the distance', typeDist)
+- Point lower: the bottom must be below your eyes. Stand a little back and hold the phone upright.
++ Point lower: the base must be below eye level. Step back and hold the phone upright.
+- The lowest point of the object itself, also when it stands up on a room. Hold steady, then press.
++ The lowest point of the object itself, also when it is on top of a room. Hold steady, then press.
+- Where it meets the floor you stand on. Hold the phone at eye level, then press. For an object up on a room, type the distance first.
++ The point where it meets the floor at the measuring position. Hold the phone at eye level, then press. For an object on top of a room, enter the distance first.
+- Keep standing in the same place. Hold steady, then press.
++ Remain at the same position. Hold steady, then press.
+- opts.title || 'Which way the house faces'
++ opts.title || 'House facing'
+- Point its top edge at the gate side of the house. Stay away from steel and cars.
++ Point its top edge at the gate side of the house. Keep clear of steel and cars.
+- This phone gives no compass reading. Close this and pick the direction by hand.
++ Compass not available on this device. Select the direction manually.
+- Hold the phone with wall 1, the gate side, towards you, as on the drawing. Turn the shadow until it lies as the shadow of a pole or an upright edge lies on the roof.
++ Hold the phone with wall 1, the gate side, nearest, as on the drawing. Rotate the shadow to match the shadow of a pole or an upright edge on the roof.
+
+## Video
+@ video.js
+-  panels get some shade on 21 December, 
++  panels partly shaded on 21 December, 
+- 'The video is made in the phone app.'
++ 'Video export is available in the Android app only.'
+- 'Keep the app open. It takes about a minute.'
++ 'Keep this screen open. About one minute.'
+- 'Making the video'
++ 'Rendering video'
+- The phone closed the 3D view. Open the plan and make the video again.
++ 3D view closed by the system. Open the plan and render the video again.
+- 'The video could not be made. Try again.'
++ 'Video rendering failed. Try again.'
+- 'The video could not be shared. Make it again.'
++ 'The video could not be shared. Render it again.'
+- text: 'Make again'
++ text: 'Render again'
+- 'Tilt and facing'
++ 'Tilt and azimuth'
+- 'Adding the music'
++ 'Adding music'
+
+## Panel models and inverters
+@ kitui.js
+- 'Models you added or changed will be removed.'
++ 'Added and edited models will be removed.'
+- Sizes from the makers\' datasheets and sellers\' pages, read on 9 Dec 2026: width × height × depth as it hangs on a wall. Tap a make to use it by default.
++ Sizes from manufacturer datasheets and seller listings, as of 9 Dec 2026: width × height × depth as mounted on a wall. Tap a make to set it as the default.
+- A size not found is measured on site. The defaults follow the Quote Maker\'s order until you choose.
++ A size not found is measured on site. Defaults follow the Quote Maker\'s order until one is selected.
+- 'For shorter columns, tap +/− and then the number.'
++ 'For shorter columns, tap +/− and then the value.'
+
+## Satellite image
+@ picture.js
+- That outline crosses itself or is too small. Tap the corners again.
++ Outline not valid: it crosses itself or is too small. Tap the corners again.
+- 'Its outline becomes this; then tap its front wall'
++ 'Replaces its outline; then tap its front wall'
+- title: 'What did you trace?'
++ title: 'Traced object'
+- 'Traced. Trace the next one, or tap Done.'
++ 'Traced. Trace the next object, or tap Done.'
+- title: 'How many floors?', sub: 'Count them from the road. Type the height later if you measure it.'
++ title: 'Number of floors', sub: 'Counted from the road. A measured height can be entered later on its card.'
+- Its length from the tape, outside to outside. The picture and everything traced take this scale. Skip to keep the picture\'s own.
++ Taped length, outside to outside. The image and all traced outlines are scaled to it. Skip to keep the image scale.
+- 'Tap the two ends of a length you know.'
++ 'Tap both ends of a known length.'
+- 'Tap the two ends of a length you know ('
++ 'Tap both ends of a known length ('
+- 'Tap each corner of a building, going round it. '
++ 'Tap each corner of a building, in order. '
+- One finger slides the picture, two fingers zoom. Walls within 6° of square are made square.
++ Drag to move the image, pinch to zoom. Walls within 6° of square are squared.
+- 'House traced and the picture scaled. Trace the neighbours next.'
++ 'House traced and image scaled. Trace the neighbouring buildings next.'
+- 'House traced. Trace the neighbours next.'
++ 'House traced. Trace the neighbouring buildings next.'
+- 'Scale the picture'
++ 'Scale the image'
+
+## Solar and Sun, after 6.17.0
+@ solarui.js
+- '<b>Hold</b> the LA and slide to move the pillar on the roof. A copper LA on a GI pipe on a base plate.'
++ '<b>Press and hold</b> the LA to move the pillar on the roof. A copper LA on a GI pipe on a base plate.'
+- '<b>Hold</b> the LA and slide it to the end of any purlin, or tap Position. A copper LA clamped at the end of the purlin.'
++ '<b>Press and hold</b> the LA to move it to the end of any purlin, or tap Position. A copper LA clamped at the end of the purlin.'
+- return 'On our roof';
++ return 'On the house roof';
+- 'Our roof'
++ 'House roof'
+- : parts, frame, tables. Changes are made in App settings.
++ : parts, frame, tables. Edited in App settings.
+-  was changed in App settings after this plan was made. This plan keeps its copy until it is applied.
++  was changed in App settings after this plan was created. This plan keeps its copy until the type is applied.
+- 'Civil block round the foot of each column'
++ 'Civil block around the foot of each column'
+- Its slot stays empty with a +. Every slot has a panel now.
++ Its slot is left empty with a +. All slots have a panel.
+- 'Worked out from the sizes, with the base plates'
++ 'Calculated from the sizes, with the base plates'
+- The block is cast round the foot of each column and does not raise it.
++ The block is cast around the foot of each column and does not raise it.
+- cell('Faces',
++ cell('Azimuth',
+- 'Tilt and facing'
++ 'Tilt and azimuth'
+@ sunui.js
+- where a building 3 m taller than our roof would shade it, 
++ where a building 3 m taller than the house roof would shade it, 
+- text: 'None yet' }
++ text: 'None' }
+- Nothing in the plan changes. For the customer: today\'s units hold while the buildings round the roof stay as they are.
++ The plan is not changed. For the customer: the stated generation holds while the buildings around the roof remain as they are.
+@ ui.js
+- 'Not a length yet. Inches go up to 11.' : 'Not a number yet.'
++ 'Not a valid length. Inches: 0 to 11.' : 'Not a valid number.'
+
+## Structure types
+@ structui.js
+- 'A number typed here is marked Measured. Change says where else it comes from.'
++ 'A value entered here is marked Measured. Change sets another source.'
+- title: 'Where this number comes from'
++ title: 'Source of this value'
+- 'The structures we fit, part by part. A plan keeps a copy of the type it was made with.'
++ 'Structure types and their parts. Each plan keeps a copy of its structure type.'
+- Site-cut structures (raised, low) are cut on site to the roof: set them in a plan, Solar, Structure.
++ Site-cut structures (raised, low) are cut on site to suit the roof. Set per plan: Solar, Structure.
+- Site-cut structures (raised, low) are cut on site to the roof and are set in a plan: Solar, Structure.
++ Site-cut structures (raised, low) are cut on site to suit the roof. Set per plan: Solar, Structure.
+- </b> cannot be used as it is: its page says why. New plans take ' + nameOf(def) + ' until then.'
++ </b> is incomplete: see its page. New plans use ' + nameOf(def) + ' until it is complete.'
+- 'Structure, civil block, column height adjustment and the rest'
++ 'Structure, civil block, column height adjustment and other defaults'
+- text: 'To put right' }
++ text: 'Issues to resolve' }
+- (hot dip galvanised, ZAM, aluminium). For information.'
++ (hot dip galvanised, ZAM, aluminium). For information only.'
+- ' · a size to measure'
++ ' · size to be measured'
+- ' · a number to measure'
++ ' · value to be measured'
+- cap('This type has no table yet.')
++ cap('This type has no table.')
+- , as measured on a built table. Worked out: '
++ , as measured on a built table. Calculated: '
+- ' frames. Tap a number to change it.'
++ ' frames. Tap a value to edit it.'
+- 'The purlins now pass the end columns by '
++ 'The purlins now extend past the end columns by '
+- 'pass only '
++ 'extend only '
+- '. Worked out: shows that the marking is square'
++ '. Calculated: confirms that the marking is square'
+- swRow('Each bay on its own', both ? 'Every bay has the same spacing now' : 'One number a bay',
++ swRow('Individual bay spacing', both ? 'All bays have the same spacing' : 'One value per bay',
+- 'The bays have different numbers. Make them equal first.'
++ 'The bays have different spacings. Set them equal first.'
+- 'A change here goes into ' + (twins.length > 1 ? 'each of them' : 'both types') : 'A change here stays in '
++ 'A change here applies to ' + (twins.length > 1 ? 'each of them' : 'both types') : 'A change here applies only to '
+- sub: 'The columns of each table, centre to centre, seen from above.'
++ sub: 'Columns of each table, centre to centre, in plan view.'
+- lbl('Column spacing', 'seen from above')
++ lbl('Column spacing', 'plan view')
+- text: 'Back to ' + (t.short || 'the supplier') + '\'s numbers',
++ text: 'Restore ' + (t.short || 'the supplier') + '\'s values',
+- title: 'Back to ' + (t.short || 'the supplier') + '\'s numbers?', text: 'The frame span, and the bays, the purlins and the rear bracing of the '
++ title: 'Restore ' + (t.short || 'the supplier') + '\'s values?', text: 'Frame span, bay spacing, purlins and rear bracing of the '
+- ', in every type with the same numbers'
++ ', in every type with the same values'
+- yes: 'Yes, put them back'
++ yes: 'Restore defaults'
+- 'Its frame, steel, tables and parts lists'
++ 'Frame, steel, tables and parts lists'
+- cap('New plans take these numbers. A plan already made keeps its own copy: Solar, Structure, Apply the type as it is now.')
++ cap('New plans use these values. Existing plans keep their settings: Solar, Structure, Apply the current type.')
+- 'Its length, standing on its plate'
++ 'Length, from its base plate'
+- 'Its low end to the front column, along the rafter'
++ 'Low end to the front column, along the rafter'
+- text: 'Make it the default for new plans'
++ text: 'Set as default for new plans'
+- toast('New plans start with ' + nameOf(t) + '.')
++ toast('Default for new plans: ' + nameOf(t) + '.')
+- toast('Copied. Change what differs.')
++ toast('Copied. Edit the values that differ.')
+- text: 'Plans made with it keep their copy of it. It is no longer offered for new plans.'
++ text: 'Existing plans keep their copy of it. It is no longer available for new plans.'
+- '. Plans made before keep their own copy of the type.'
++ '. Existing plans keep their copy of the type.'
+- sub: 'Two rows of panels in portrait. Its numbers start as the nearest table\'s: change what differs.'
++ sub: 'Two rows of panels in portrait. Starts with the values of the nearest table: edit those that differ.'
+- kv('Name', t.named ? 'Typed' : 'Made from the supplier, the column depth and the coating',
++ kv('Name', t.named ? 'Entered' : 'Generated from the supplier, the column depth and the coating',
+- sub: 'As you and the supplier call it. Made by the app: ' + TY.madeName(t) + '.'
++ sub: 'As used with the supplier. Generated name: ' + TY.madeName(t) + '.'
+- label: 'Use the made name: '
++ label: 'Use the generated name: '
+- lbl('Where the numbers come from')
++ lbl('Source of the values')
+- kv('Numbers taken from', null,
++ kv('Values taken from', null,
+- title: 'Numbers taken from',
++ title: 'Values taken from',
+- or A-32x32x3mm. The sizes fill in.'
++ or A-32x32x3mm. The sizes are filled in from it.'
+- 'That code does not read. Type the sizes one by one below.'
++ 'Code not recognised. Enter the sizes individually below.'
+- 'Type the code or the sizes'
++ 'Enter the code or the sizes'
+- d.r != null ? 'Typed' : '1.5 times the thickness
++ d.r != null ? 'Entered' : '1.5 times the thickness
+- sub: 'Clear gives back 1.5 times the thickness.'
++ sub: 'Clear restores 1.5 times the thickness.'
+- 'Worked out from the sizes: the centre line times the thickness, 7,850 kg a cubic metre. Check it against the invoice'
++ 'Calculated from the sizes: centre line length times thickness, at 7,850 kg per cubic metre. Verify against the invoice'
+- , not yet checked against the supplier\'s drawing. Type the sizes or the code, or confirm them.'
++ , not verified against the supplier\'s drawing. Enter the sizes or the code, or confirm them.'
+- text: 'These sizes are right'
++ text: 'Confirm these sizes'
+- hint('Its lengths are in the frame: '
++ hint('Column lengths are set in the frame: '
+- sub: 'Picked here, the number is marked Measured.'
++ sub: 'A value selected here is marked Measured.'
+- label: 'Another size', value: ''
++ label: 'Other size', value: ''
+- hint('These counts make the parts list of a plan. Bolts and nuts are drawn in the 3D at each joint.')
++ hint('These counts form the parts list of a plan. Bolts and nuts are shown in the 3D view at each joint.')
+- : 'Purlin', 'Its length',
++ : 'Purlin', 'Length',
+- len('Rear bracing', 'Its length, one a bay',
++ len('Rear bracing', 'Length, one per bay',
+- kv('Where two pieces meet',
++ kv('Purlin joint',
+- title: 'Where two pieces meet',
++ title: 'Purlin joint',
+- 'A splice plate bolted over the joint; the pieces meet end to end'
++ 'Splice plate bolted over the joint; pieces butted end to end'
+- swRow('Offered in plans', 'Auto layout and the table cards use it',
++ swRow('Available in plans', 'Used by the automatic layout and the table cards',
+- text: 'Plans made with it keep it.'
++ text: 'Existing plans keep it.'
+- 'Worked out from the sizes, without bolts and anchors'
++ 'Calculated from the sizes, without bolts and anchors'
+- '. A plan keeps its own'
++ '. Set per plan'
+- sub: 'Every size and length empty, for another kit. Offered in plans once its frame, column spacing, steel and a table are filled'
++ sub: 'All sizes and lengths empty, for another kit. Available in plans once its frame, column spacing, steel and a table are filled'
+- 'That file is not a structure type the app can read.'
++ 'Not a valid structure type file.'
+- cap('No structure type has a table yet.')
++ cap('No structure type has a table.')
+- cap('This type is no longer in App settings.')
++ cap('This type has been removed from App settings.')
+@ structart.js
+- >Type the frame span and the bay spacing to see the columns</text>
++ >Enter the frame span and the bay spacing to show the columns</text>
+
+## The design PDF
+@ doc.js
+- ', spread over the months, then corrected for the tilt and facing of the panels and the shade found on this roof.' : ', corrected for the tilt, the facing and the shade on this roof.'
++ ', distributed over the months, then adjusted for the tilt and azimuth of the panels and the shading on this roof.' : ', adjusted for the tilt, azimuth and shading on this roof.'
+-  Solar access: the share of the year\'s units kept with this shade.
++  Solar access: the share of annual generation retained after shading.
+- 'Tilt and facing'
++ 'Tilt and azimuth'
+- { t: 'Facing', w: 0.14 }
++ { t: 'Azimuth', w: 0.14 }
+- 'No panels are placed yet.'
++ 'No panels placed.'
+- 'The roof from two more sides, with the shadows of 21 December at noon.'
++ 'Two further views of the roof, with the shadows at noon on 21 December.'
+- ' Parts of another height (from the inside corner): '
++ ' Sections at a different height (from the inside corner): '
+- Dashed: the walls below, where the parapet stands on the chajja edge. The chajja past them is a cantilever: no column or civil block on it.
++ Dashed: the walls below, where the parapet is on the chajja edge. The chajja beyond them is a cantilever: no column or civil block on it.
+- 'Nothing taller than the roof is entered around it.'
++ 'No structure taller than the roof is recorded around it.'
+- 'Every column by the centre of its civil block, from the inside face of two walls.
++ 'Each column is located by the centre of its civil block, measured from the inside face of two walls.
+- ' The position of every civil block: the next page.'
++ ' Civil block positions: next page.'
+- d < 0.45 ? 'From the front' : d < 1.15 ? 'From the front, at an angle' : d < 2.0 ? 'From the side' : 'From the back'
++ d < 0.45 ? 'Front view' : d < 1.15 ? 'Front view, oblique' : d < 2.0 ? 'Side view' : 'Rear view'
+- ', one frame from the side, to scale. Heights are above the roof the table stands on. '
++ ', one frame in side view, to scale. Heights are above the roof surface below the table. '
+-  high: the columns stand on them'
++  high: the columns are fixed on them'
+-  is cast round the foot of each column'
++  is cast around the foot of each column'
+- 21 December has the longest shadows of the year: the shade of this day is checked on every plan.
++ 21 December has the longest shadows of the year: shading on that date is checked on every plan.
+- ['Panels with shade on 21 December, '
++ ['Panels shaded on 21 December, '
+- [['Days with shade in a year, '
++ [['Days with shading per year, '
+- [0.3, 'Part of the panels in shade'], [1, 'All panels in shade']
++ [0.3, 'Some panels shaded'], [1, 'All panels shaded']
+- Worked out from the site model for every day of the year, every 10 minutes. A panel is counted in shade when half or more of the direct sun is stopped on any part of it. A height 300 mm more or less moves a period by a few days.
++ Calculated from the site model for every day of the year, at 10-minute intervals. A panel is counted as shaded when half or more of the direct sunlight is blocked on any part of it. A height difference of 300 mm shifts a period by a few days.
+- { t: 'Longest a day', w: 0.13 }
++ { t: 'Longest per day', w: 0.13 }
+- 'Generation, month by month*'
++ 'Monthly generation*'
+- ['Generation a day*, lowest month to best month',
++ ['Daily generation*, minimum to maximum month',
+- ['Best months · lowest months',
++ ['Peak months · minimum months',
+- 'Nothing listed.'
++ 'None listed.'
+- I have seen this design: the place of the panels, their height and the structure. Work will be done as shown here.
++ I have reviewed this design: the position of the panels, their height and the structure. The work will be carried out as shown here.
+- 'Working out the shade for every day of the year…'
++ 'Calculating shading for every day of the year…'
+- 'Notes and approval, its own PDF to print and sign.'
++ 'Notes and approval, as a separate PDF for printing and signature.'
+- '. Check them, then share.'
++ '. Review, then share.'
+- 'Both in one message. The video is made first when the plan has changed.'
++ 'Both in one message. The video is rendered first when the plan has changed.'
+- 'This customer only, printed on page 2 of the design PDF. Capacity, structure and overhang come from the design.'
++ 'For this customer only, printed on page 2 of the design PDF. Capacity, structure and overhang are taken from the design.'
+- 'Left empty, page 2 takes them from the Electrical layout: '
++ 'When left empty, page 2 uses the values of the Electrical layout: '
+- '. Inverter location too, when empty.'
++ '. The same applies to the inverter location.'
+- 'A PNG or JPG of the logo, wider than it is tall, on white.'
++ 'PNG or JPG, landscape format, on a white background.'
+
+## Messages of the checks and the layout
+@ engine/report.js
+- 'Set which way the house faces: Build, Direction. The sun and the shade use it.'
++ 'House facing not set: Build, House facing. Required for the sun position and the shading analysis.'
+- ) or what is in the way.'
++ ) or the obstructing object.'
+- 'No panels on the roof yet: Solar, pick the size.'
++ 'No panels on the roof: Solar, select the system size.'
+- (res.shade.decPanels === 1 ? ' panel gets' : ' panels get') + ' shade on 21 December between '
++ (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' shaded on 21 December between '
+- (res.doubtPanels === 1 ? ' panel may get' : ' panels may get') + ' shade if a neighbour is taller than set. Measure that height.'
++ (res.doubtPanels === 1 ? ' panel' : ' panels') + ' may be shaded if a neighbouring building is taller than entered. Measure that height.'
+- 'Walls of the house not measured yet: '
++ 'Walls of the house not measured: '
+- 'No customer name yet.'
++ 'Customer name not entered.'
+-  Nothing else shades the panels on any day of the year.
++  No other shading on the panels on any day of the year.
+- 'Worked out for every day of the year, every 10 minutes.'
++ 'Calculated for every day of the year, at 10-minute intervals.'
+-  panels get some shade on 21 December'
++  panels partly shaded on 21 December'
+-  units per kW a year, corrected for the tilt, the facing and the shade on this roof.'
++  units per kW a year, adjusted for the tilt, azimuth and shading on this roof.'
+@ engine/la.js
+- 'No table to stand on'
++ 'No table for mounting'
+@ engine/layout.js
+- 'No roof of the house takes panels. Pick a roof and turn on Panels on it.'
++ 'No roof of the house is set for panels. Select a roof and enable Panels on top.'
+- 'The tables do not all fit on the roofs. See Fit check, or choose smaller sets.'
++ 'Not all tables fit on the roofs. See Sizes that fit, or select smaller tables.'
+- 'No free space for this table. See Fit check, or choose a smaller set or longer columns.'
++ 'No free space for this table. See Sizes that fit, or select a smaller table or longer columns.'
+@ engine/solar.js
+- 'Panels go on a flat roof'
++ 'Panels are placed on flat roofs only'
+@ engine/plan.js
+- 'Keep free'
++ 'Keep-out area'
+@ engine/shapefit.js
+- 'The walls do not enclose an area yet.'
++ 'The walls do not enclose an area.'
+- 'The outline does not come back to corner 1: off by '
++ 'The outline does not close at corner 1: off by '
+-  mm, so the outline does not come back to corner 1. Check the lengths.
++  mm, so the outline does not close at corner 1. Check the lengths.
+@ engine/types.js
+- 'Plate anchored to the roof, the civil block cast round it'
++ 'Plate anchored to the roof, the civil block cast around it'
+- from the invoice; the bay worked out from them.
++ from the invoice; the bay calculated from them.
+
+## Short texts, read in a second pass
+@ build.js
+- ', placed for the best solar access.'
++ ', placed for maximum solar access.'
+- sub: U.mm(gap) + ' kept to cast it'
++ sub: U.mm(gap) + ' clearance for casting'
+- ' needed, as for anything under it'
++ ' required, as for any object below it'
+- 'on the roof, round the tank'
++ 'on the roof, around the tank'
+- 'stands on its own'
++ 'free-standing'
+- 'lets light in'
++ 'translucent'
+- : its low side stays '
++ : its low side remains '
+- 'past the duct'
++ 'beyond the duct'
+- ' each, or the height typed by hand.'
++ ' each, or the height entered manually.'
+- : square to the wall it faces, or from the corner when it stands off a corner.'
++ : perpendicular to the facing wall, or from the corner when it is beyond a corner.'
+- 'type a wall, move a corner'
++ 'wall lengths and corners'
+- 'type a side, move a corner'
++ 'side lengths and corners'
+@ app.js
+- 'The house starts as one block. Shape it and add the rest on the site.'
++ 'The house starts as a single block. Edit its shape and add the other objects on site.'
+- '. The house starts as one block.'
++ '. The house starts as a single block.'
+- 'That plan is not on this phone.'
++ 'Plan not found on this phone.'
+- 'Saved as a new plan. It is in the list of plans.'
++ 'Saved as a new plan in the plan list.'
+- 'This old plan could not be read.'
++ 'The plan file could not be read.'
+@ edit.js
+- 'The house is locked in place. To move it: App settings, Defaults for new plans, House position.'
++ 'House position is locked. To unlock: App settings, Defaults for new plans, House position.'
+- 'Turned ' + (last > 0 ? '+' : '') + Math.round(last) + '°' : 'Not turned')
++ 'Rotated ' + (last > 0 ? '+' : '') + Math.round(last) + '°' : 'Not rotated')
+- drag.tag = ['Turned ' +
++ drag.tag = ['Rotated ' +
+- 'A shape needs three corners at least.'
++ 'A shape requires at least three corners.'
+- (w.ins ? 'From the tape, inside the parapet.' : 'From the tape.') + ' The wall at its end moves to match.'
++ (w.ins ? 'Taped length, inside the parapet.' : 'Taped length.') + ' The adjoining wall is adjusted to match.'
+@ draw.js
+- : pick a direction, then enter the length'
++ : select a direction, then enter the length'
+@ main.js
+- 'Could not open the shared picture.'
++ 'The shared image could not be opened.'
+- 'It is placed under the site as a base to trace the buildings.'
++ 'Placed under the site as a base for tracing the buildings.'
+@ sunmap.js
+- 'No roof of the house takes panels.'
++ 'No roof of the house is set for panels.'
+@ solarui.js
+- (root === W.house ? 'our house' : PL.theName(root.label))
++ (root === W.house ? 'the house' : PL.theName(root.label))
+- ' units a year*, as before'
++ ' units a year*, unchanged'
+- 'only with the panels past the house'
++ 'only with the panels overhanging the house'
+- 'aria-label': label + ': one more'
++ 'aria-label': label + ': increase'
+- ' mm and bolted: they stand as one table.'
++ ' mm and bolted: they form one table.'
+@ structui.js
+- ' until this is put right.'
++ ' until this is resolved.'
+- lbl('Frame', 'one frame from the side')
++ lbl('Frame', 'one frame, side view')
+- ' is not offered for the '
++ ' is not available for the '
+- ' places for panels '
++ ' slots for panels '
+- ': its page says what to put right.'
++ ': see its page for the issues to resolve.'
+@ sunui.js
+- ' mm taller than set: '
++ ' mm taller than entered: '
+- ' mm taller than set.'
++ ' mm taller than entered.'
+@ doc.js
+- ' mm taller than set, '
++ ' mm taller than entered, '
+- ' more cables, in the app.'
++ ' more cables: see the plan.'
+- words = 'Solar design for ' + (p.site.customer || 'your roof') + ' from ' + company().name + '.'
++ words = (p.site.customer ? 'Solar design for ' + p.site.customer : 'Rooftop solar design') + ' from ' + company().name + '.'
+- 'Notes and approval sheet for ' + (p.site.customer || 'your roof') + ', to sign.'
++ 'Notes and approval sheet' + (p.site.customer ? ' for ' + p.site.customer : '') + ', for signature.'
+- ', one piece a line'
++ ', one piece per line'
+@ video.js
+- 'Solar design for ' + (p.site.customer || 'your roof') + ' from ' + RP.doc.company().name + '.'
++ (p.site.customer ? 'Solar design for ' + p.site.customer : 'Rooftop solar design') + ' from ' + RP.doc.company().name + '.'
+@ engine/layout.js
+- 'Only ' + have + ' of ' + want0 + ' panels fit with the kit tables.'
++ have + ' of ' + want0 + ' panels placed with the kit tables.'
+- 'Only ' + (n + have) + ' of ' + want0 + ' panels fit with the kit tables.'
++ (n + have) + ' of ' + want0 + ' panels placed with the kit tables.'
+@ engine/plan.js
+- ' would no longer stand on it'
++ ' would no longer be on it'
+- ', past the wall below'
++ ', beyond the wall below'
+- 'past the edge of '
++ 'beyond the edge of '
+- 'in the place of '
++ 'overlapping '
+@ engine/report.js
+- ' mm is kept to cast it.'
++ ' mm clearance is required for casting.'
+- ', past the wall below it'
++ ', beyond the wall below it'
+- ' stands in its swing'
++ ' is in its swing area'
+- 'the pillar of the lightning arrester stands in its swing'
++ 'the lightning arrester pillar is in its swing area'
+- finger: 'placed by hand'
++ finger: 'placed manually'
+@ engine/solar.js
+- 'edge of something'
++ 'edge of an object'
+- ' is in the way: it is '
++ ' obstructs the structure: it is '
+- ' is in the way of the rear bracing'
++ ' obstructs the rear bracing'
+- ' is in the way of a side bracing'
++ ' obstructs a side bracing'
+@ engine/report.js
+- nm.slice(1) + ' stands ' + (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm on the chajja of wall ' + (bad.i + 1) + ' of ' + on + ', beyond the wall below it' : ' mm past wall ' + (bad.i + 1) + ' of ' + on) : 'past the edge of ' + on)
++ nm.slice(1) + ' extends ' + (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm onto the chajja of wall ' + (bad.i + 1) + ' of ' + on + ', beyond the wall below it' : ' mm beyond wall ' + (bad.i + 1) + ' of ' + on) : 'beyond the edge of ' + on)
+@ engine/solar.js
+-  mm past the wall below it: a cantilever
++  mm beyond the wall below it: a cantilever
+@ build.js
+- ' mm on the chajja of wall ' + (bad.i + 1) + ' of ' + PL.theName(bad.wall.label) + ', beyond the wall below'
++ ' mm onto the chajja of wall ' + (bad.i + 1) + ' of ' + PL.theName(bad.wall.label) + ', beyond the wall below'
+@ engine/plan.js
+- U2(bad.by) + ' past wall '
++ U2(bad.by) + ' beyond wall '
+
+## Actions on an object or a table
+@ build.js
+- cell('Turned', Math.abs(d) < 1 ? 'Square'
++ cell('Rotation', Math.abs(d) < 1 ? 'Square'
+- ['rotate', 'Turn', () => turnPad(w), 'turn'], ['copy', 'Copy', () => copy(w), 'copy']
++ ['rotate', 'Rotate', () => turnPad(w), 'turn'], ['copy', 'Duplicate', () => copy(w), 'copy']
+@ solarui.js
+- ic('copy', 16), 'Copy')
++ ic('copy', 16), 'Duplicate')
+@ build.js
+- 'No free place on ' + w.where + ' for a copy of '
++ 'No free space on ' + w.where + ' for a duplicate of '
+@ engine/types.js
+- places.join(' · ') + ' places'
++ places.join(' · ') + ' slots'
+
+## The draft line and small counts
+@ engine/report.js
+- (n === 1 ? ' number' : ' numbers') + ' not measured'
++ (n === 1 ? ' measurement' : ' measurements') + ' pending'
+@ edit.js
+- drag.tag = fit.ok ? ['Faces ' +
++ drag.tag = fit.ok ? ['Azimuth ' +
+@ share.js
+- left ? left + ' to fill' : 'Filled'
++ left ? left + ' empty' : 'Complete'
+
+## Read again on the screens of the emulator's list
+@ engine/report.js
+- 'can put ' + w[x.key] + (w[x.key] === 1 ? ' panel' : ' panels') + ' in shade on 21 December'
++ 'may shade ' + w[x.key] + (w[x.key] === 1 ? ' panel' : ' panels') + ' on 21 December'
+- 'buildings, trees and towers nearby cast the shade'
++ 'nearby buildings, trees and towers determine the shading'
+- (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' in shade on 21 December', { tab: 'sun' }
++ (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' shaded on 21 December', { tab: 'sun' }
+@ solarui.js
+- '\u00b0, facing ' + Math.round(g.facing)
++ '\u00b0, azimuth ' + Math.round(g.facing)
+- title: 'Panel facing', sub: 'Compass bearing in degrees. 180 is south. The round handle on the view does the same.'
++ title: 'Azimuth', sub: 'Compass bearing in degrees: 180 is south. The rotation handle in the view sets the same value.'
+@ build.js
+- 'Wall, and the way it faces'
++ 'Wall and orientation'
+@ backup.js
+- none: 'Phone app only'
++ none: 'Android app only'
+@ solarui.js
+- 'No set of the kit carries this panel. Choose another panel.'
++ 'No table of the kit carries this panel. Select another panel.'
+@ video.js
+- 'This phone could not start its video encoder. Close other apps and try again.'
++ 'Video encoder failed to start. Close other applications and try again.'
+- 'No app on this phone plays the video.'
++ 'No video player available on this device.'
+@ engine/layout.js
+- 'This panel does not fit the kit. Choose another panel or structure.'
++ 'This panel does not fit the kit. Select another panel or structure.'
+- 'The chosen layout option does not fit on this roof. Another option is used.'
++ 'The selected layout option does not fit on this roof. Another option is used.'
+@ engine/profiles.js
+- 'Choose the profile'
++ 'Select the profile'
+= The Android part (MainActivity.java), not read by this list: "Restarted. All plans are saved.", "No application available to open this file.", "Select a file".

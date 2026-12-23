@@ -338,7 +338,7 @@
       if (moved < 8 && upAt - start[2] < 450) {
         // a tap: a quarter turn round the middle of the screen (6.12: where the camera is, over the sky)
         turnAnim(farOf(pivot) ? st.pos.clone() : pivot, Math.PI / 2, 460);
-        if (!told) { told = true; if (RP.ui && RP.ui.toast) RP.ui.toast('A tap turns the view a quarter. Slide on the button to turn and tilt it freely.', 3800); }
+        if (!told) { told = true; if (RP.ui && RP.ui.toast) RP.ui.toast('Tap to rotate the view by 90°. Drag on the button to rotate and tilt freely.', 3800); }
         return;
       }
       // a flick sideways: the turn goes on for a moment

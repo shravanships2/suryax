@@ -13,12 +13,12 @@
     try {
       const blob = await (await fetch(url)).blob();
       if (A.state.screen === 'edit' && A.state.plan) A.offerPicture(blob);
-      else { A.pendingPic = blob; RP.ui.toast('Picture received. Open or make a plan and it goes under the site.', 6000); }
-    } catch (e) { RP.ui.toast('Could not open the shared picture.'); }
+      else { A.pendingPic = blob; RP.ui.toast('Image received. Open or create a plan to place it under the site.', 6000); }
+    } catch (e) { RP.ui.toast('The shared image could not be opened.'); }
   }
   A.offerPicture = async function (blob) {
     A.pendingPic = null;
-    if (await RP.ui.confirm({ title: 'Use the shared image for this site?', text: 'It is placed under the site as a base to trace the buildings.', yes: 'Use' })) RP.picture.add(blob);
+    if (await RP.ui.confirm({ title: 'Use the shared image for this site?', text: 'Placed under the site as a base for tracing the buildings.', yes: 'Use' })) RP.picture.add(blob);
   };
 
   root.RoofApp = {
@@ -87,7 +87,9 @@
     }
     A.redraw();
     const sh = q.get('sheet');
-    if (sh === 'add') RP.build.addSheet();
+    // 6.17.1: the Add sheet, its pictures asked for at once (the emulator's picture shows them); the list of licences
+    if (sh === 'add') { RP.thumbs.warm(); RP.build.addSheet(); }
+    if (sh === 'licences') RP.share.licences();
     if (sh === 'checks') RP.share.checks();
     // 6.15.1: To measure (once the shade is counted, for its weights), and Quick start over the open plan
     if (sh === 'tomeasure') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); RP.share.toMeasure(); }

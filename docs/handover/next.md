@@ -5,46 +5,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next.md`.
 
 ## The redesign: built in one run on his word of 23 Dec, 03:25 ("build")
 
-Six builds in order, each tested and released by itself (`decisions-3.md`, 23 Dec; `docs/build-notes.md`, section 9).
-No question is asked on the way: an open choice is taken from the papers and noted in `open-4.md`. The papers: the
-eighth (`docs/ui-redesign-proposal.md`, boards 1 to 8, agreed on 22 Dec, 23:39), the ninth
-(`docs/solar-training-proposal.md`, boards 9 to 13) and the tenth (`docs/models-proposal.md`, boards M1 to M3). The
-boards: the canvas "SuryaX UI redesign proposal" (https://claude.ai/artifact/URovDbnJSNmReFJ2keNoHA), `docs/ui-redesign/`,
-`docs/models/`.
-
-| Build | What | State |
-|---|---|---|
-| **6.17.0** | **Layout and the Solar tab**: a table moved manually is locked; one Layout cell; the rule without steel; the tables as a table; Layout options and Size comparison by result; the words of the Solar and Sun tabs | **Built** (`app-redesign.md`, `engine-3.md`) |
-| 6.17.1 | **The words and the icons** of the whole app: the standard, Material Symbols Rounded with its licence in App settings, seven trade icons, objects by their picture, the view's tools as one bar with names; a test for the words | Next |
-| 6.17.2 | **Models 1**: trees with leaves (Normal; the plain crown for Fast), palm, water heater, dish, AC guard, pole, the road with each side's kind kept in the plan, wall colour | |
-| 6.17.3 | **Training**: nine sample plans in three levels, six guides, in place of How to use, Sample designs, Worked examples and Sample site; the tests moved to the new plans. No Practice mode | |
-| 6.17.4 | **The larger 3D view and the measurement run**: the tray with a handle and two positions, the pad as high as the tray, Start, Skip, Next, the dimension on the model | |
-| 6.17.5 | **Home by today's visits**. Company settings from Arka are not built here: the Arka thread | |
-
-**Claude's picks where the papers asked him** (each an open point, his to change): the rule and its numbers (379, 401,
-402); the names Training, Sample plans, Guides, System size, Orientation, Parapet clearance (382, 387); Material
-Symbols Rounded (384); nine sample plans (388); no Practice yet (389); the leafy tree as Normal with the plain one for
-Fast (395); Models 1 before Training (400).
-
-**After the six**, on his word: 6.15.2 (the design link, after his Cloudflare setup and his yes to pull request 1),
-6.16.1 (the design PDF and the approval), Presentation, Models 2.
-
-## 6.17.0: his test
-
-| Where | What to look for |
-|---|---|
-| Any plan, Solar | One strip of four figures at the top; **System size, kW** as one row of eight; **Layout**; the tables as a table with Panels, Shaded 21 Dec and Generation*; the lightning arrester as one row; four cells under Design parameters. No Auto layout, Best position or Fit check. |
-| A size, one tap | The layout follows without a question. How long it takes on his phone: the app weighs up to six options now (open point 403). Tell Claude if it feels slow. |
-| 6 kW on a roof with a mumty | The app may take two tables where 6.16 took one: the option with the most units a year (the ninth paper, section 2). **Options** shows the others, each with its plan, its shade on 21 Dec, its columns and steel. |
-| Hold a table and slide it | That table gets a lock, the others stay automatic. Layout: "Manual · −... units a year*" and **Optimise** a moment later. Optimise moves it back; Undo restores. |
-| With a table locked, another size | The locked table stays, the rest is laid out round it. Only when its panels are more than the size takes: "Release Table 1?". |
-| A size too big for the roof | "10 of 14 panels placed", **Set 5.8 kW**, the sizes that do not fit struck out. No message that leaves. |
-| **Compare** | Every size on this roof, row after row; a size that does not fit says the space there is; Custom size. How long the eight rows take on his phone (open point 409). |
-| **Add table**, then Delete | One tap adds a table at its optimised position; the system size follows the tables. **Sizes that fit** beside it. |
-| A table's card | It opens with **Position**. A table with its own column height reads "Locked · own settings", with Unlock. |
-| Add or remove panels | A panel removed: the system size follows, the table is kept as built. |
-| Sun | The terms: View layers, Irradiance map, Shadow area, Shadow-free period, Panels shaded, Annual, Shading by obstruction, Monthly generation*, Scenario. |
-| A plan made with 6.16 with tables placed by hand | Every table carries a lock; nothing moved. |
+Six builds, 6.17.0 to 6.17.5. Where the run stands, Claude's picks and **his test of each build** are in `next-3.md`
+(started with 6.17.1: it is copied to the STG project after each build of the run, this file once at its end).
 
 ## The tests of 6.16.0, 6.15.1 and 6.15.0
 

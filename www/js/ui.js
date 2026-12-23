@@ -31,48 +31,19 @@
     el.appendChild(typeof kid === 'string' || typeof kid === 'number' ? document.createTextNode(String(kid)) : kid);
   }
 
-  const ICONS = {
-    back: 'M15 5l-7 7 7 7', chev: 'M9 5l7 7-7 7',
-    gate: 'M3 20V7h8v13M13 20V7h8v13M5.5 10v8M8.5 10v8M15.5 10v8M18.5 10v8', bolt: 'M13 2L5 13h6l-1 9 8-12h-6z', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', check: 'M5 12.5l4.5 4.5L19 7.5',
-    undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
-    more: 'M5 12h.01M12 12h.01M19 12h.01', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
-    copy: 'M9 9h11v11H9zM5 15H4V4h11v1', rotate: 'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5',
-    ruler: 'M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2',
-    compass: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z',
-    camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
-    image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01',
-    sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5',
-    video: 'M3 6h12v12H3zM15 10.5l6-3.5v10l-6-3.5', folder: 'M3 6h7l2 2.5h9V19H3z',
-    play: 'M7 5l12 7-12 7z', pause: 'M8 5v14M16 5v14', share: 'M12 3v13M7 8l5-5 5 5M5 14v6h14v-6',
-    roof: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
-    tree: 'M12 22v-7M12 15a6 6 0 0 0 6-6c0-3-2.5-6-6-6S6 6 6 9a6 6 0 0 0 6 6z', tower: 'M12 2v3M8 22l4-17 4 17M6 22h12M9.3 16.5h5.4M10.3 12h3.4M10.2 8.5l3.9 3.5M13.8 8.5l-3.9 3.5', panel: 'M6 4h12l3 16H3zM12 4v16M4.5 12h15',
-    eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
-    top: 'M4 4h16v16H4zM4 12h16M12 4v16', move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
-    target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8', sunmap: 'M3 20.5l3.6-7.5h10.8l3.6 7.5zM9.8 13l-1.2 7.5M14.2 13l1.2 7.5M12 9.6a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6zM12 1.8v1M6.7 7.3h1M16.3 7.3h1M8.2 3.6l.7.7M15.8 3.6l-.7.7', best: 'M12 21s6.5-5.6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.4 12 21 12 21zM9.3 10l1.9 1.9 3.6-3.7', alert: 'M12 4l9 16H3zM12 10v4M12 17h.01',
-    info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
-    gear: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.3-1.3L14 3h-4l-.3 2.5a7 7 0 0 0-2.3 1.3l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.3 1.3L10 21h4l.3-2.5a7 7 0 0 0 2.3-1.3l2.3 1 2-3.4-2-1.5c.07-.4.1-.85.1-1.3z',
-    height: 'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4', width: 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4',
-    floors: 'M4 20h16M6 20V9l6-5 6 5v11M6 14h12', wall: 'M3 20h18M5 20v-8h14v8M9 12v8M15 12v8',
-    phone: 'M8 3h8v18H8zM11 18h2', file: 'M6 3h8l4 4v14H6zM14 3v4h4',
-    link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
-    wand: 'M5 19L16 8M14 4v3M12.5 5.5h3M19 9v3M17.5 10.5h3M17 3h.01',
-    tap: 'M12 13V5.5a1.5 1.5 0 0 1 3 0V12l3.6.9a2 2 0 0 1 1.4 2.4L19 20H11l-3.8-5a1.5 1.5 0 0 1 2.3-1.9L12 15',
-    list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4',
-    tank: 'M6 6c0-1.7 2.7-3 6-3s6 1.3 6 3v12c0 1.7-2.7 3-6 3s-6-1.3-6-3zM6 6c0 1.7 2.7 3 6 3s6-1.3 6-3', ac: 'M3 7h18v8H3zM7 15v3M17 15v3M7 11h10',
-    shed: 'M3 9l9-4 9 4M5 9v10M19 9v10M3 9h18', pot: 'M7 11h10l-1.5 9h-7zM6 11h12M12 11c0-3 1-5 3-6M12 11c0-3-1-4-3-5',
-    keep: 'M4 4h16v16H4zM4 20L20 4', stairs: 'M4 20h4v-4h4v-4h4V8h4', heater: 'M4 14l10-8 6 4-10 8zM6 19h12',
-    house: 'M4 20V9h9v11M13 13h7v7M3 20h18M7 12h3M7 16h3M16 16h1', download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
-    box3: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', wa: 'M4 20l1.3-4A8 8 0 1 1 8 18.7zM9 9.5c0 3 2.5 5.5 5.5 5.5',
-    north: 'M12 3l5 16-5-4-5 4z', bksp: 'M9 6h11v12H9l-6-6zM13 10l4 4M17 10l-4 4', calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
-    // 6.0, the Arka link: find, the database, the login, logging out
-    search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4', cloud: 'M7 19h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.6 4.7 4.7 0 0 0 7 19zM12 11v6M9.5 14.5L12 17l2.5-2.5',
-    lock: 'M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
-  };
-  function icon(name, size, sw) {
-    const s = size || 22;
-    return '<svg class="ic" width="' + s + '" height="' + s + '" viewBox="0 0 24 24"' + (sw ? ' stroke-width="' + sw + '"' : '') + '><path d="' + (ICONS[name] || ICONS.info) + '"/></svg>';
+  /* 6.17.1: the icons are Material Symbols Rounded, weight 500 (js/icons.js, made by tools/icons.mjs; Apache License 2.0),
+     and a few trade icons drawn on the same grid (the ninth paper, section 4). Until 6.17.0 each icon was one path
+     typed by hand. fill: the filled form of a symbol, for a selected tab or a status. sw is taken and not used: a
+     symbol has one weight. A name that is not known draws the info symbol, so a wrong name shows on the screen. */
+  const MISS = new Set();   // names asked for that are no icon: the checks read it (RP.ui.iconMiss)
+  function icon(name, size, sw, fill) {
+    const s = size || 22, I = RP.icons, key = I.as[name] || name, t = I.tr[key];
+    if (t) return '<svg class="ic tr" width="' + s + '" height="' + s + '" viewBox="0 0 24 24">' + (t.s ? '<path d="' + t.s + '"/>' : '') + (t.c || []).map((q) => '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + q[2] + '"/>').join('') + '</svg>';
+    if (!I.ms[key]) MISS.add(String(name));
+    const d = I.ms[key] || I.ms.info;
+    return '<svg class="ic ms" width="' + s + '" height="' + s + '" viewBox="0 -960 960 960"><path d="' + (fill && d[1] ? d[1] : d[0]) + '"/></svg>';
   }
-  const ic = (name, size, sw) => { const t = document.createElement('span'); t.className = 'i'; t.innerHTML = icon(name, size, sw); return t; };
+  const ic = (name, size, sw, fill) => { const t = document.createElement('span'); t.className = 'i'; t.innerHTML = icon(name, size, sw, fill); return t; };
 
   /* ---------- bottom sheets ---------- */
   const stack = [];
@@ -241,7 +212,7 @@
       let msg = o.hint || (len && unit === 'ft' ? "Feet, then ' and inches: 12'6 is 12 ft 6 in" : '');
       const bad = raw && (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max));
       const range = 'From ' + U.mmSigned(o.min) + ' to ' + U.mmSigned(o.max) + ' mm';
-      if (raw && v == null) msg = len && unit === 'ft' ? 'Not a length yet. Inches go up to 11.' : 'Not a number yet.';
+      if (raw && v == null) msg = len && unit === 'ft' ? 'Not a valid length. Inches: 0 to 11.' : 'Not a valid number.';
       else if (raw && o.min != null && v < o.min) msg = o.signed ? range : 'At least ' + (len ? U.mm(o.min) + ' mm' : o.min + (o.unit ? ' ' + o.unit : ''));
       else if (raw && o.max != null && v > o.max) msg = o.signed ? range : 'At most ' + (len ? U.mm(o.max) + ' mm' : o.max + (o.unit ? ' ' + o.unit : ''));
       // 6.14.1: o.check(v) says why a number cannot be kept ("At most 975: wall 2"), or nothing when it can
@@ -348,5 +319,5 @@
     return el;
   }
 
-  RP.ui = { h, add, icon, ic, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, fitLabels, lastUnit: 'mm' };
+  RP.ui = { h, add, icon, ic, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, fitLabels, lastUnit: 'mm' };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

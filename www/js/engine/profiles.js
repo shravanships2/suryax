@@ -219,7 +219,7 @@
   /* what is wrong with the sizes of a part: [{ L (letter or ''), text }], empty when right */
   function problems(kind, d) {
     const out = [], K = KINDS[kind];
-    if (!K) return [{ L: '', text: 'Choose the profile' }];
+    if (!K) return [{ L: '', text: 'Select the profile' }];
     for (const L of K.dims) {
       if (kind === 'hat' && L === 'L') continue;
       if (!(d && d[L] > 0)) out.push({ L, text: NAMES[kind][L][0] + ' is not filled' });

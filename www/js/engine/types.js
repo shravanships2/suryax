@@ -40,7 +40,7 @@
   const FIX = { bolts: 'Bolts through the panel frame', clamps: 'Mid and end clamps' };
   const SIDE = { angle: 'Angle', lipc: 'Lipped C channel', c: 'Plain C channel', none: 'None' };
   const REAR = { one: 'One diagonal a bay', cross: 'Cross (X) in each bay', none: 'None' };
-  const FOOT = { roof: 'Plate anchored to the roof, the civil block cast round it', pedestal: 'Plate anchored on top of a civil pedestal' };
+  const FOOT = { roof: 'Plate anchored to the roof, the civil block cast around it', pedestal: 'Plate anchored on top of a civil pedestal' };
   const ANCHOR = { chemical: 'Chemical anchors', expansion: 'Expansion anchors', jbolt: 'J bolts cast in the block' };
 
   /* his hot dip type. Letters of the notes: P printed on the drawing, M measured on the drawing, PI the
@@ -64,7 +64,7 @@
     sets: {
       // 6.14.2 (Bharat, 11 Dec, 18:53: "switch it on we can install 4 panels plant too"): offered, not on trial
       '2x2': { label: '4-panel', kw: 2, J: [2320], purlin: [2470], rear: 2575, offered: true, note: 'One bay of the 8-panel set, one purlin of 2,470 a line on a single span. Not on ASK\'s papers: offered on Bharat\'s word of 11 Dec.' },
-      '2x3': { label: '6-panel', kw: 3, J: [2180], purlin: [3630], rear: 2440, offered: true, note: 'Purlin 3,630 and rear bracing 2,440 from the invoice; the bay worked out from them.' },
+      '2x3': { label: '6-panel', kw: 3, J: [2180], purlin: [3630], rear: 2440, offered: true, note: 'Purlin 3,630 and rear bracing 2,440 from the invoice; the bay calculated from them.' },
       '2x4': { label: '8-panel', kw: 4, J: [2320, 2320], purlin: [2470, 2470], rear: 2575, joint: 'lap', offered: true, note: "ASK's 2x4 top view: bays 2,320, purlins 2,470 lapped 150 over the middle frame, 75 past the end frames." },
       '2x5': { label: '10-panel', kw: 5, J: [2250, 2250], purlin: [3050, 3050], rear: 2500, joint: 'lap', offered: true, note: "ASK's 2x5 top view: bays 2,250, purlins 3,050 lapped 150 over the middle frame, 725 past the end frames." },
     },
@@ -269,7 +269,7 @@
     const on = offered(t), w = (S && S.panel && S.panel.W) || 1134;
     const places = on.map((k) => K.slots(kit, k, w));
     if (!sortSets(t).length) add('sets', 'bad', 'At least one set', 'None', '', 'sets');
-    else add('sets', on.length && places.every((x) => x > 0) ? 'ok' : 'bad', "Each set's purlins carry its panels", on.length ? places.join(' · ') + ' places' : 'No set offered', 'Panels ' + w.toLocaleString('en-IN') + ' wide', 'sets');
+    else add('sets', on.length && places.every((x) => x > 0) ? 'ok' : 'bad', "Each set's purlins carry its panels", on.length ? places.join(' · ') + ' slots' : 'No set offered', 'Panels ' + w.toLocaleString('en-IN') + ' wide', 'sets');
     if (t.build.rear !== 'none') {
       const short = [];
       for (const k of sortSets(t)) { const z = t.sets[k], hole = z.rear - 2 * (f.rearHole || 0); z.J.forEach((j) => { if (hole < j) short.push(z.label); }); }

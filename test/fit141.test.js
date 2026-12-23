@@ -24,13 +24,13 @@ test('6.14.1: a typed size, a stretch and a turn are stopped at the wall, with t
   const acLong = (L) => tried(p, ac.id, (b) => { b.pts = PL.edgeLenPts(b.pts, 0, L); });
   const m = acLong(4000);
   assert.ok(m.wall && m.i === 1 && m.by === 3025, 'past wall 2 by 3,025');
-  assert.equal(PL.misfitText(m), '3,025 past wall 2');
+  assert.equal(PL.misfitText(m), '3,025 beyond wall 2');
   assert.equal(PL.settle(850, 4000, acLong).x, 975, 'the most that fits: to the inside face of wall 2');
   assert.equal(PL.settle(850, 900, acLong).why, null, 'a length that fits is kept');
   // the duct stretched north by 2,700: through wall 3 onto Neighbour 3
   const di = G.ccw(duct.pts).findIndex((_, i) => G.edge(G.ccw(duct.pts), i).n[1] > 0.9);
   const ductUp = (d) => tried(p, duct.id, (b) => { b.pts = PL.stretchPts(b.pts, di, d); });
-  assert.equal(PL.misfitText(ductUp(2700)), '1,050 past wall 3');
+  assert.equal(PL.misfitText(ductUp(2700)), '1,050 beyond wall 3');
   assert.equal(PL.settle(0, 2700, ductUp).x, 1650);
   // the mumty turned 45 degrees: a corner past the wall; turned square it fits
   const mid = who(p).mum.id, turned = (deg) => { const q = PL.clone(p), W0 = world(p); PL.turnBy(q, [mid].concat(PL.descendants(q, mid)), W0.by.get(mid).c, (deg * Math.PI) / 180); const W = world(q); return PL.misfit(W, W.by.get(mid)); };
@@ -45,7 +45,7 @@ test('6.14.1: a plan made before says what stands past a wall', () => {
   const p = PL.samplePlan(S), ac = p.blocks.find((b) => b.kind === 'ac');
   ac.pts = PL.edgeLenPts(ac.pts, 0, 1400);
   const res = R.evaluate(p, S), line = R.issues(p, S, res).find((x) => x.ref && x.ref.past);
-  assert.equal(line.text, 'The AC stands 425 mm past wall 2 of the house. Move it inside.');
+  assert.equal(line.text, 'The AC extends 425 mm beyond wall 2 of the house. Move it inside.');
   assert.ok(res.clash.includes(ac.id), 'red on the view');
   assert.equal(R.checks(p, S, res).find((c) => c.key === 'inside').ok, false);
 });

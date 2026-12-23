@@ -159,7 +159,7 @@ public class MainActivity extends Activity {
                 if (types != null && types.length > 0 && types[0] != null && types[0].contains("/")) type = types[0];
                 pick.setType(type);
                 try {
-                    startActivityForResult(Intent.createChooser(pick, "Choose a file"), REQ_FILE);
+                    startActivityForResult(Intent.createChooser(pick, "Select a file"), REQ_FILE);
                 } catch (ActivityNotFoundException e) {
                     fileCallback = null;
                     callback.onReceiveValue(null);
@@ -187,7 +187,7 @@ public class MainActivity extends Activity {
         pendingPermission = null;
         buildWeb();
         web.loadUrl(BASE + "www/index.html");
-        Toast.makeText(this, "The app started again. Your plans are saved.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "Restarted. All plans are saved.", Toast.LENGTH_LONG).show();
     }
 
     /* ---- the pages, served from inside the app ---- */
@@ -798,7 +798,7 @@ public class MainActivity extends Activity {
                             view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             startActivity(view);
                         } catch (Exception e) {
-                            Toast.makeText(MainActivity.this, "No app on this phone opens this file.", Toast.LENGTH_LONG).show();
+                            Toast.makeText(MainActivity.this, "No application available to open this file.", Toast.LENGTH_LONG).show();
                         }
                     }
                 });

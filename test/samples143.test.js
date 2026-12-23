@@ -21,9 +21,9 @@ test('6.14.3: on a chajja edge a mumty stands over the walls below, a thing may 
   assert.ok(bad && bad.wall && bad.below, 'on the chajja');
   assert.equal(bad.i, 0); assert.equal(bad.by, 400);
   assert.equal(PL.misfitText(bad, { short: true }), 'the chajja of wall 1');
-  assert.equal(PL.misfitText(bad), '400 on the chajja of wall 1, past the wall below');
+  assert.equal(PL.misfitText(bad), '400 on the chajja of wall 1, beyond the wall below');
   const line = R.issues(p, S, R.evaluate(p, S)).find((x) => x.ref && x.ref.past && x.ref.block === m.id);
-  assert.equal(line.text, 'The mumty stands 400 mm on the chajja of wall 1 of the house, past the wall below it. Move it inside.');
+  assert.equal(line.text, 'The mumty extends 400 mm onto the chajja of wall 1 of the house, beyond the wall below it. Move it inside.');
   // Move inside: the free place nearest to it, over the walls below
   const d = PL.freeSpot(W, PL.wallsOf(W.by.get(m.id)).map((v) => v.slice()), H.id, [m.id], { room: true, step: 50 });
   assert.ok(d && d[1] >= 395 && d[1] <= 450 && Math.abs(d[0]) <= 50, 'moved back by about 400: ' + d);

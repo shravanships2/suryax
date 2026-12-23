@@ -121,7 +121,7 @@
   A.columns = function (c, o) {
     o = o || {};
     const W = o.w || 340, H = o.h || 262, id = 'sc' + ++uid;
-    if (!c || !(c.fb > 0) || !c.bays.length || !c.bays.every((b) => b.ff > 0)) return head(W, H, id) + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" font-size="13" fill="' + INK2 + '">Type the frame span and the bay spacing to see the columns</text></svg>';
+    if (!c || !(c.fb > 0) || !c.bays.length || !c.bays.every((b) => b.ff > 0)) return head(W, H, id) + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" font-size="13" fill="' + INK2 + '">Enter the frame span and the bay spacing to show the columns</text></svg>';
     const us = [0];
     for (const b of c.bays) us.push(us[us.length - 1] + b.ff);
     // o.small: over the number pad, without the names of the sides

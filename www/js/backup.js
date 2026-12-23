@@ -137,7 +137,7 @@
     const files = await B.missing();
     if (!files.length || A.state.screen !== 'home' || document.querySelector('.sheet')) return;
     offered = true;
-    sheet({ title: 'Plans found on this phone', sub: files.length + (files.length === 1 ? ' plan' : ' plans') + ' in ' + B.path() + (files.length === 1 ? ' is' : ' are') + ' not in the app. They were kept when the app was removed.', content: (api) => [
+    sheet({ title: 'Plans found on this phone', sub: files.length + (files.length === 1 ? ' plan' : ' plans') + ' in ' + B.path() + (files.length === 1 ? ' is' : ' are') + ' not in the plan list. Retained from an earlier installation.', content: (api) => [
       h('div', { class: 'acts pad', data: { backup: 'offer' } },
         h('button', { class: 'bt f bl', onclick: async () => { api.close(); await B.restoreAll(files); } }, ic('download', 18), files.length === 1 ? 'Restore the plan' : 'Restore ' + files.length + ' plans'),
         h('button', { class: 'bt gy bl', style: { marginTop: '10px' }, text: 'Not now', onclick: () => api.close() })),
@@ -145,7 +145,7 @@
   };
   B.restoreAll = async function (files) {
     const r = await B.restore(files || (await B.missing()));
-    toast(r.n ? (r.n === 1 ? '1 plan restored' : r.n + ' plans restored') + (r.bad ? '. ' + r.bad + ' could not be read.' : '') : r.bad ? 'The files could not be read.' : 'Nothing to restore', 4500);
+    toast(r.n ? (r.n === 1 ? '1 plan restored' : r.n + ' plans restored') + (r.bad ? '. ' + r.bad + ' could not be read.' : '') : r.bad ? 'The files could not be read.' : 'No plans to restore', 4500);
     if (A.state.screen === 'home') A.drawHome();
     RP.arka.flush();
     return r;
@@ -167,16 +167,16 @@
   B.sheet = function () {
     const st = B.state(), on = st === 'ok';
     const count = (part) => list(part).length;
-    sheet({ title: 'Backup folder', sub: on ? 'On. Copies are kept in ' + B.path() + ' on this phone.' : 'Off. Allow it once and the app keeps copies by itself.', content: (api) => [
-      h('p', { class: 'cap', style: { margin: '0 18px 12px' }, text: 'SuryaX keeps a copy of every plan, shared design PDF and video in ' + B.path() + '. The folder stays when the app is removed, and the plans come back after a reinstall. Nothing in it is uploaded.' }),
+    sheet({ title: 'Backup folder', sub: on ? 'On. Copies are kept in ' + B.path() + ' on this phone.' : 'Off. Allow folder access once to enable automatic backup.', content: (api) => [
+      h('p', { class: 'cap', style: { margin: '0 18px 12px' }, text: 'A copy of every plan, shared design PDF and video is saved in ' + B.path() + '. The folder is retained after an uninstall, and plans are restored after a reinstall. No file in it is uploaded.' }),
       on ? h('div', { class: 'g', data: { backup: 'on' } },
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Plans' }), h('span', { class: 'vv dark', text: String(count('Plans')) })),
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Design PDFs' }), h('span', { class: 'vv dark', text: String(count('PDF')) })),
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Videos' }), h('span', { class: 'vv dark', text: String(count('Videos')) })))
         : h('div', { class: 'acts pad', data: { backup: 'ask' } },
           h('button', { class: 'bt f bl', onclick: () => { api.close(); B.ask(); } }, ic('shield', 18), 'Allow file access'),
-          h('p', { class: 'hint', style: { marginTop: '10px' }, text: 'The phone opens its own screen. Switch on the access for SuryaX there and come back.' })),
-      on ? h('div', { class: 'acts pad', style: { marginTop: '14px' } }, h('button', { class: 'bt tn bl', onclick: async () => { api.close(); const f = await B.missing(); if (f.length) B.restoreAll(f); else toast('Every plan of the folder is in the app.'); } }, ic('download', 18), 'Restore plans from the folder')) : null,
+          h('p', { class: 'hint', style: { marginTop: '10px' }, text: 'The system settings open. Enable access for SuryaX, then return.' })),
+      on ? h('div', { class: 'acts pad', style: { marginTop: '14px' } }, h('button', { class: 'bt tn bl', onclick: async () => { api.close(); const f = await B.missing(); if (f.length) B.restoreAll(f); else toast('All plans in the folder are already in the plan list.'); } }, ic('download', 18), 'Restore plans from the folder')) : null,
     ] });
   };
   /* the app comes back to the front (main.js): the folder may have been allowed meanwhile */
@@ -198,5 +198,5 @@
     } catch (e) { console.log('ROOFAPP backup ' + (e && e.message)); }
   };
   /* the row in App settings, This phone */
-  B.rowText = () => ({ ok: 'On', ask: 'Off', none: 'Phone app only' })[B.state()];
+  B.rowText = () => ({ ok: 'On', ask: 'Off', none: 'Android app only' })[B.state()];
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -4,7 +4,7 @@ Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds th
 to keep them. Kept in the STG project as `claude/roof-planner-handover-next-2.md`. Started with 6.17.0 because
 `next.md` had reached its 50 KB limit: the test lists of 6.16.0, 6.15.1 and 6.15.0, which he had not gone through when
 the redesign was built, are here as they were written. Where a list names a screen that 6.17.x changed, the screen as
-it is now is in `app-redesign.md`. The tests of 6.17.x are in `next.md`.
+it is now is in `app-redesign.md`. The tests of 6.17.x are in `next-3.md`.
 
 ## 6.16.0: his test (build 143)
 

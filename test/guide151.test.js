@@ -16,7 +16,7 @@ test('6.15.1: a new plan by chips: the facing and the surroundings are still to 
   const t = R.toMeasure(p, S, r);
   assert.equal(keys(t), 'faces:facing open:open');
   assert.equal(t[0].how, 'approximate direction, within 22.5°');
-  assert.equal(R.draftText(t), 'Draft: 1 number not measured, surroundings not entered');
+  assert.equal(R.draftText(t), 'Draft: 1 measurement pending, surroundings not entered');
   // the facing typed, nothing taller around said: nothing left, the plan is Measured
   p.site.facesHow = 'typed'; p.site.open = true;
   const t2 = R.toMeasure(p, S, run(p));
@@ -47,7 +47,7 @@ test('6.15.1: the sample plan: every number not measured, by what it is', () => 
   assert.ok(!t.some((x) => x.id === mum.id && (x.what === 'size' || x.what === 'height')));
   assert.ok(t.some((x) => x.id === mum.id && x.what === 'pos'));
   const d = R.draftText(t);
-  assert.match(d, /^Draft: \d+ numbers not measured$/);
+  assert.match(d, /^Draft: \d+ measurements pending$/);
   // typing a number takes it off
   p.blocks.find((b) => b.id === mum.id).m.pos = 1;
   assert.ok(!R.toMeasure(p, S, run(p)).some((x) => x.id === mum.id));
@@ -74,7 +74,7 @@ test('6.15.1: To measure in order: what can put panels in shade first', async ()
   const w = o.map((x) => wt[x.key] || 0);
   assert.deepEqual(w, w.slice().sort((a, b) => b - a), 'heaviest first: ' + w);
   const top = o[0];
-  if (wt[top.key]) assert.match(top.can, /^can put \d+ panels? in shade on 21 December$/);
+  if (wt[top.key]) assert.match(top.can, /^may shade \d+ panels? on 21 December$/);
   // a taller neighbour right in front of the panels: the weight says how many it shades
   // the table at the front left of the roof, clear on 21 December: the taller neighbour, 500 mm taller than counted,
   // would put 2 panels in shade, and To measure says so first
@@ -85,7 +85,7 @@ test('6.15.1: To measure in order: what can put panels in shade first', async ()
   const nb = r2.W.list.find((w) => w.kind === 'neighbour' && w.b.floors === 3);
   assert.equal(w2['height:' + nb.id], 2);
   assert.equal(o2[0].id, nb.id);
-  assert.equal(o2[0].can, 'can put 2 panels in shade on 21 December');
+  assert.equal(o2[0].can, 'may shade 2 panels on 21 December');
 });
 
 test('6.15.1: the six steps and the Next line', () => {
@@ -129,7 +129,7 @@ test('6.15.1: the plan\'s state: Draft, Measured, Approved, Changed after approv
   p.site.facesHow = 'chip';
   const d = R.stateOf(p, S, run(p));
   assert.equal(d.key, 'draft');
-  assert.equal(d.sub, 'Draft: 1 number not measured');
+  assert.equal(d.sub, 'Draft: 1 measurement pending');
   p.approved = { key: 'k1', at: '2026-12-18' };
   assert.equal(R.stateOf(p, S, run(p), null, 'k1').text, 'Approved');
   assert.equal(R.stateOf(p, S, run(p), null, 'k2').text, 'Changed after approval');

@@ -50,11 +50,11 @@
       chip(st.score, 'Solar access', 'score', () => { st.score = !st.score; A.rebuild(); A.redraw(); }),
       chip(st.map, 'Irradiance map', 'map', () => RP.sunmap.toggle()),
       chip(st.zone, 'Shadow area', 'zone', () => { st.zone = !st.zone; A.rebuild(); A.redraw(); })));
-    const said = [st.score ? '<b>Solar access</b>: each panel by its share of the year. Green 95% and up, amber 85, orange 75, red below.' : '', st.zone ? '<b>Shadow area</b>: where a building 3 m taller than our roof would shade it, ' + R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo) + ', all year.' : ''].filter(Boolean);
+    const said = [st.score ? '<b>Solar access</b>: each panel by its share of the year. Green 95% and up, amber 85, orange 75, red below.' : '', st.zone ? '<b>Shadow area</b>: where a building 3 m taller than the house roof would shade it, ' + R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo) + ', all year.' : ''].filter(Boolean);
     if (said.length) t.appendChild(h('p', { class: 'hint', html: said.join(' ') }));
 
     const sh = res && res.shade;
-    if (!res || !res.count) { t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } }, h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panels' }), h('span', { class: 'vv dark', text: 'None yet' })))); N.slider(); return; }
+    if (!res || !res.count) { t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } }, h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panels' }), h('span', { class: 'vv dark', text: 'None' })))); N.slider(); return; }
     const kv = (label, value, sub, o) => h(o && o.onclick ? 'button' : 'div', Object.assign({ class: 'kv', data: (o && o.data) || {} }, o && o.onclick ? { onclick: o.onclick } : {}), h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'vv dark', text: value }));
 
     // the time shown: it follows the slider
@@ -135,7 +135,7 @@
     const row = (label, sub, x, data) => { const cut = w.now.units > 0 ? 1 - x.units / w.now.units : 0; return h('div', { class: 'kv', data }, h('span', { class: 'k' }, label, h('small', { text: sub + ' · ' + (x.dec ? x.dec + ' of ' + res.count + ' panels shaded on 21 Dec' : 'no shade on 21 Dec') })), h('span', { class: 'vv' + (cut > 0.05 ? ' red' : cut > 0.005 ? ' gold' : ' dark'), text: r10(x.units) + (cut > 0.0005 ? ' (' + (cut * 100).toFixed(cut < 0.1 ? 1 : 0) + '% less)' : '') })); };
     sheet({ title: 'Scenario: neighbouring building one floor higher', sub: 'Generation* now ' + r10(w.now.units) + ' units a year, ' + (w.now.dec ? w.now.dec + ' panels shaded on 21 Dec.' : 'no shade on 21 Dec.'), tall: true, content: () => [
       h('div', { class: 'g' }, w.list.map((x) => row(x.label, 'One floor more, ' + U.mm(x.floorH) + ' mm', x, { what: x.id })), w.all ? row('All of them', 'One floor more each', w.all, { what: 'all' }) : null),
-      h('p', { class: 'hint', text: 'Nothing in the plan changes. For the customer: today\'s units hold while the buildings round the roof stay as they are.' }),
+      h('p', { class: 'hint', text: 'The plan is not changed. For the customer: the stated generation holds while the buildings around the roof remain as they are.' }),
       h('p', { class: 'hint', text: RP.doc.estimate(A.S) }),
     ] });
   };
@@ -175,7 +175,7 @@
       if (y.may && y.may.length) {
         out.push(h('div', { class: 'lbl', text: 'Possible shade: heights not measured' }));
         out.push(h('div', { class: 'g' }, y.may.map((o) => h('button', { class: 'kv', data: { may: o.id }, onclick: () => { api.close(); N.showYear(o, true); } },
-          h('span', { class: 'k' }, o.name, h('small', { text: 'If ' + U.mm(o.up) + ' mm taller than set: ' + R.periodsText(o.periods) + ', ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) })),
+          h('span', { class: 'k' }, o.name, h('small', { text: 'If ' + U.mm(o.up) + ' mm taller than entered: ' + R.periodsText(o.periods) + ', ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) })),
           h('span', { class: 'vv gold', text: 'Measure its height' })))));
       }
       out.push(h('p', { class: 'hint', text: 'A panel is counted in shade when half or more of the direct sun is stopped on any part of it. A height 300 mm more or less moves a period by a few days: measure heights, do not count floors. Tap a row to see its shadow on its worst day.' }));
@@ -202,7 +202,7 @@
     A.setDay(R.dayKey(w.doy));
     A.setTime(w.h);
     RP.views.go({ play: true });
-    toast(o.name + ', ' + R.dayText(w.doy) + ', ' + R.hourText(w.h) + ': ' + (may ? 'shade if ' + U.mm(o.up) + ' mm taller than set.' : w.n + (w.n === 1 ? ' panel' : ' panels') + ' in its shade.'));
+    toast(o.name + ', ' + R.dayText(w.doy) + ', ' + R.hourText(w.h) + ': ' + (may ? 'shade if ' + U.mm(o.up) + ' mm taller than entered.' : w.n + (w.n === 1 ? ' panel' : ' panels') + ' in its shade.'));
   };
 
   let parts = null;

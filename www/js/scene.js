@@ -2463,6 +2463,91 @@
     SC.request();
   }
 
+  /* ---------- 6.17.1: a picture of an object's own model (the ninth paper, 4: objects by their picture) ----------
+     The blocks named (ids of the site W) are built as the 3D view builds them and drawn alone, off the screen, at px
+     by px, from the front left and a little above, on a clear ground: the Add sheet and the tiles of Build show a
+     kind by this picture where they showed an icon typed by hand. Drawn into a picture of its own with lights of its
+     own, so the view on the screen, its size and its shadows are not touched. Returns a canvas, or null where the
+     3D view is not there. The colours are the materials' own, in plain light: no tone curve, no shadow. */
+  let thumbScene = null, thumbCam = null, thumbRT = null, thumbHalf = false;
+  const toSRGB = (v) => { const x = v <= 0 ? 0 : v >= 1 ? 1 : v; return x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055; };
+  SC.thumbOf = function (W, ids, px, o) {
+    if (!SC.ok || SC.lost) return null;
+    const n = Math.max(32, Math.round(px || 128)), opt = o || {};
+    if (!thumbScene) {
+      thumbScene = new T.Scene();
+      thumbScene.add(new T.HemisphereLight(0xffffff, 0xb4aea6, 1.35));
+      const key = new T.DirectionalLight(0xfff6e8, 2.1);
+      key.position.set(-4, 7, 6);
+      thumbScene.add(key, key.target);
+      thumbCam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 2000);
+      thumbHalf = canGather();
+    }
+    if (!thumbRT || thumbRT.width !== n) {
+      if (thumbRT) thumbRT.dispose();
+      thumbRT = new T.WebGLRenderTarget(n, n, { samples: renderer.capabilities.isWebGL2 ? 4 : 0, depthBuffer: true, type: thumbHalf ? T.HalfFloatType : T.UnsignedByteType });
+    }
+    // o.focus: the blocks the picture is fitted to (a chajja on its wall); the others are drawn as far as they are in it
+    const grp = new T.Group(), fit = new T.Group();
+    for (const id of ids) { const w = W.by.get(id); if (w) (opt.focus && !opt.focus.includes(id) ? grp : fit).add(blockGroup(w, W)); }
+    if (!fit.children.length) return null;
+    grp.add(fit);
+    thumbScene.add(grp);
+    let out = null;
+    const keep = { rt: renderer.getRenderTarget(), cc: renderer.getClearColor(new T.Color()), ca: renderer.getClearAlpha(), auto: renderer.shadowMap.autoUpdate };
+    try {
+      grp.updateMatrixWorld(true);
+      const box = new T.Box3().setFromObject(fit), c = box.getCenter(new T.Vector3());
+      // the camera: from the front left, a little above (the yaw and pitch of the app's opening view), far enough
+      const yaw = ((opt.yaw != null ? opt.yaw : -32) * Math.PI) / 180, pitch = ((opt.pitch != null ? opt.pitch : 26) * Math.PI) / 180;
+      const dir = new T.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      thumbCam.position.copy(c).addScaledVector(dir, 600);
+      thumbCam.up.set(0, 1, 0);
+      thumbCam.lookAt(c);
+      thumbCam.updateMatrixWorld(true);
+      // the box as the camera sees it: the picture is fitted to it, with a margin
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      const inv = thumbCam.matrixWorldInverse.copy(thumbCam.matrixWorld).invert(), q = new T.Vector3();
+      for (let i = 0; i < 8; i++) {
+        q.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(inv);
+        x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
+      }
+      const half = (Math.max(x1 - x0, y1 - y0, 0.2) / 2) * (1 + 2 * (opt.margin != null ? opt.margin : 0.03)), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      thumbCam.left = mx - half; thumbCam.right = mx + half; thumbCam.bottom = my - half; thumbCam.top = my + half;
+      thumbCam.near = 1; thumbCam.far = 1400;
+      thumbCam.updateProjectionMatrix();
+      renderer.shadowMap.autoUpdate = false;
+      renderer.setRenderTarget(thumbRT);
+      renderer.setClearColor(0x000000, 0);
+      renderer.clear(true, true, true);
+      renderer.render(thumbScene, thumbCam);
+      const N = n * n * 4, raw = thumbHalf ? new Uint16Array(N) : new Uint8Array(N);
+      renderer.readRenderTargetPixels(thumbRT, 0, 0, n, n, raw);
+      // to a canvas: the rows the other way up, the colour taken out of its alpha, linear light to the screen's curve
+      const cv = document.createElement('canvas');
+      cv.width = n; cv.height = n;
+      const ctx = cv.getContext('2d'), img = ctx.createImageData(n, n), d = img.data;
+      const val = thumbHalf ? (i) => T.DataUtils.fromHalfFloat(raw[i]) : (i) => raw[i] / 255;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const i = ((n - 1 - y) * n + x) * 4, j = (y * n + x) * 4, al = Math.min(1, Math.max(0, val(i + 3)));
+        if (al <= 0.003) { d[j] = d[j + 1] = d[j + 2] = d[j + 3] = 0; continue; }
+        d[j] = Math.round(toSRGB(val(i) / al) * 255); d[j + 1] = Math.round(toSRGB(val(i + 1) / al) * 255); d[j + 2] = Math.round(toSRGB(val(i + 2) / al) * 255); d[j + 3] = Math.round(al * 255);
+      }
+      ctx.putImageData(img, 0, 0);
+      out = cv;
+    } catch (e) {
+      console.log('ROOFAPP error thumb ' + (e && e.stack));
+    } finally {
+      renderer.setRenderTarget(keep.rt);
+      renderer.setClearColor(keep.cc, keep.ca);
+      renderer.shadowMap.autoUpdate = keep.auto;
+      thumbScene.remove(grp);
+      grp.traverse((x) => { if (x.geometry) x.geometry.dispose(); });
+      SC.request();
+    }
+    return out;
+  };
+
   SC.init = function (viewEl) {
     el = viewEl;
     try {

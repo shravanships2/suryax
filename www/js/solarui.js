@@ -35,7 +35,7 @@
   const panelsWord = (n) => n + (n === 1 ? ' panel' : ' panels');
   const kwWord = (kwp) => Math.round(kwp * 10) / 10 + ' kW';
   const chev = (s) => h('span', { class: 'sv-go', html: icon('chev', s || 16) });
-  const lockIc = (s) => h('span', { class: 'sv-lock', html: icon('lock', s || 15) });
+  const lockIc = (s) => h('span', { class: 'sv-lock', html: icon('lock', s || 15, null, true) });
   const lockedIds = () => A.state.res.ours.filter((g) => g.t.locked).map((g) => g.id);
   /* the panels this roof takes, when the app knows: the size asked did not fit whole (it is laid out as Maximum then),
      or Size comparison has counted Maximum for this roof */
@@ -171,7 +171,7 @@
   P.laCard = function (t, L) {
     const st = A.state, res = st.res;
     t.appendChild(h('div', { class: 'selhead' },
-      h('span', { class: 'it soft', html: icon('bolt', 18) }),
+      h('span', { class: 'it soft', html: icon('arrester', 18) }),
       h('div', { class: 'm' }, h('b', { text: 'Lightning arrester · ' + mWord(L.h) }), h('span', { text: L.where + (L.moved ? ' (its table was placed again)' : '') })),
       h('button', { class: 'cb gray', 'aria-label': 'Done', html: icon('x', 18, 2.4), onclick: () => A.select(null) })));
     if (st.mode === 'la') {
@@ -199,12 +199,12 @@
     t.appendChild(h('p', { class: 'hint', data: { lashade: o ? 'yes' : y ? 'no' : 'wait' }, html: o
       ? 'Its thin shadow line crosses ' + (o.panels === 1 ? 'one panel' : 'up to ' + o.panels + ' panels') + ' between ' + R.hourText(o.from) + ' and ' + R.hourText(o.to) + ', ' + R.lengthText(o.days).replace(/^for /, '') + '. Sun tab, Annual shade analysis.'
       : y ? 'Its shadow does not reach the panels between ' + R.hourText(A.S.checkFrom) + ' and ' + R.hourText(A.S.checkTo) + ' on any day.' : 'Its shadow is in the Sun tab, Annual shade analysis.' }));
-    t.appendChild(h('p', { class: 'hint', html: L.on === 'pillar' ? '<b>Hold</b> the LA and slide to move the pillar on the roof. A copper LA on a GI pipe on a base plate.' : '<b>Hold</b> the LA and slide it to the end of any purlin, or tap Position. A copper LA clamped at the end of the purlin.' }));
+    t.appendChild(h('p', { class: 'hint', html: L.on === 'pillar' ? '<b>Press and hold</b> the LA to move the pillar on the roof. A copper LA on a GI pipe on a base plate.' : '<b>Press and hold</b> the LA to move it to the end of any purlin, or tap Position. A copper LA clamped at the end of the purlin.' }));
   };
   function mountPick(L) {
     pick({ title: 'Mounting of the lightning arrester', options: [
-      { label: 'On a purlin end', sub: 'Clamped at the end of a purlin of a table. The usual way.', icon: 'panel', value: 'purlin', on: L.on === 'purlin' },
-      { label: 'On a pillar', sub: 'On a GI pipe of its own, anywhere on the roof.', icon: 'height', value: 'pillar', on: L.on === 'pillar' },
+      { label: 'On a purlin end', sub: 'Clamped at the end of a purlin of a table. The usual way.', value: 'purlin', on: L.on === 'purlin' },
+      { label: 'On a pillar', sub: 'On a GI pipe of its own, anywhere on the roof.', value: 'pillar', on: L.on === 'pillar' },
     ], onPick: (v) => {
       if (v === L.on) return;
       const res = A.state.res;
@@ -247,7 +247,7 @@
       res.gen ? h('div', { class: 'lbl', text: 'Calculation' }) : null,
       res.gen ? h('div', { class: 'g', data: { gen: 'work' } },
         h('div', { class: 'kv', data: { work: 'base' } }, h('span', { class: 'k' }, R.kwText(res.kwp) + ' \u00d7 ' + U.num(res.gen.per) + ' units', h('small', { text: 'System size \u00d7 units per kW a year (' + (res.gen.per === 1310 ? 'Uttar Pradesh average' : 'App settings') + ')' })), h('span', { class: 'vv dark', text: r10(res.gen.base) })),
-        h('div', { class: 'kv', data: { work: 'dir' } }, h('span', { class: 'k' }, 'Tilt and facing', h('small', { text: res.ours.map((g) => 'Tilt ' + g.tiltDeg.toFixed(1) + '\u00b0, facing ' + Math.round(g.facing) + '\u00b0 ' + RP.sun.compass(g.facing)).filter((x, i, a) => a.indexOf(x) === i).join(' \u00b7 ') })), h('span', { class: 'vv dark', text: pct(res.gen.dir / res.gen.base - 1) })),
+        h('div', { class: 'kv', data: { work: 'dir' } }, h('span', { class: 'k' }, 'Tilt and azimuth', h('small', { text: res.ours.map((g) => 'Tilt ' + g.tiltDeg.toFixed(1) + '\u00b0, azimuth ' + Math.round(g.facing) + '\u00b0 ' + RP.sun.compass(g.facing)).filter((x, i, a) => a.indexOf(x) === i).join(' \u00b7 ') })), h('span', { class: 'vv dark', text: pct(res.gen.dir / res.gen.base - 1) })),
         h('div', { class: 'kv', data: { work: 'shade' } }, h('span', { class: 'k' }, 'Shading loss', h('small', { text: 'Found on this roof, by the cells of each panel' })), h('span', { class: 'vv' + (res.shade && res.shade.loss > 0.05 ? ' gold' : ' dark'), text: pct(res.gen.units / res.gen.dir - 1) })),
         h('div', { class: 'kv ok' }, h('span', { class: 'k' }, 'Generation*', h('small', { text: 'Units a year' })), h('span', { class: 'vv', data: { gen: 'year' }, text: r10(res.units) }))) : null,
       h('div', { class: 'lbl', text: 'This system' }),
@@ -264,17 +264,17 @@
   P.where = function (g) {
     const W = A.state.res.W, w = g.surf || W.by.get(g.on);
     if (!w) return 'On the ground';
-    if (w === W.house) return 'On our roof';
+    if (w === W.house) return 'On the house roof';
     const root = W.by.get(w.root) || w;
     if (w === root) return 'On the roof of ' + PL.theName(w.label);
-    return 'On ' + PL.theName(w.label) + ' of ' + (root === W.house ? 'our house' : PL.theName(root.label));
+    return 'On ' + PL.theName(w.label) + ' of ' + (root === W.house ? 'the house' : PL.theName(root.label));
   };
   /* a tile of existing panels (the Solar tab and Build, Around): "Existing 1", its building, its count */
   P.theirTile = function (g) {
     const W = A.state.res.W, w = g.surf || W.by.get(g.on), root = w ? W.by.get(w.root) || w : null;
     const n = g.name.replace('Existing panels ', '');
-    return h('button', { class: 'tile', data: { theirs: g.id }, onclick: () => P.showTheirs(g.id) }, ic('panel', 22), h('span', { text: 'Existing ' + n }),
-      h('small', { text: g.count + ' · ' + (!root ? 'Ground' : root === W.house ? 'Our roof' : root.label) }));
+    return h('button', { class: 'tile', data: { theirs: g.id }, onclick: () => P.showTheirs(g.id) }, RP.thumbs.el('theirs', 36), h('span', { text: 'Existing ' + n }),
+      h('small', { text: g.count + ' · ' + (!root ? 'Ground' : root === W.house ? 'House roof' : root.label) }));
   };
   /* picks existing panels and turns the view to them, with the roof they stand on */
   P.showTheirs = function (id) {
@@ -295,7 +295,7 @@
      A4: a change of size, panel, layout option or orientation lays the unlocked tables out again, without a question.
      A locked table stays; only when its panels are more than the new size takes, one question names it. */
   const unitsText = (v) => U.num(Math.round(v / 10) * 10);
-  P.unitsWord = (a, b) => (Math.round(a / 10) === Math.round(b / 10) ? unitsText(b) + ' units a year*, as before' : 'from ' + unitsText(a) + ' to ' + unitsText(b) + ' units a year*');
+  P.unitsWord = (a, b) => (Math.round(a / 10) === Math.round(b / 10) ? unitsText(b) + ' units a year*, unchanged' : 'from ' + unitsText(a) + ' to ' + unitsText(b) + ' units a year*');
   /* a table changed by hand: its position ('pos') or its build ('set') is the person's from now on */
   const lockTable = (p, t, how) => SO.lock(p, t, how);
   /* the size and the sets follow the tables: after Add table, Copy, Delete, a table's size, a panel added or removed */
@@ -616,8 +616,8 @@
         out.push(h('div', { class: 'g' }, rows));
         // 6.15.1 (the seventh paper, P12): the type's own page, to read its parts, frame and tables from the plan; changes
         // stay in App settings
-        if (types.some((t) => t.id === now.id)) out.push(h('div', { class: 'g', style: { marginTop: '8px' } }, h('button', { class: 'kv', data: { act: 'typepage' }, onclick: () => RP.structui.type(now.id, api) }, h('span', { class: 'k' }, 'Structure types', h('small', { text: 'The page of ' + now.name + ': parts, frame, tables. Changes are made in App settings.' })), h('span', { class: 'vv', html: icon('chev', 18) }))));
-        if (now.changed) out.push(h('div', { class: 'nt gold', data: { changed: 1 } }, h('span', { html: '<b>' + now.name + '</b> was changed in App settings after this plan was made. This plan keeps its copy until it is applied.' })),
+        if (types.some((t) => t.id === now.id)) out.push(h('div', { class: 'g', style: { marginTop: '8px' } }, h('button', { class: 'kv', data: { act: 'typepage' }, onclick: () => RP.structui.type(now.id, api) }, h('span', { class: 'k' }, 'Structure types', h('small', { text: 'The page of ' + now.name + ': parts, frame, tables. Edited in App settings.' })), h('span', { class: 'vv', html: icon('chev', 18) }))));
+        if (now.changed) out.push(h('div', { class: 'nt gold', data: { changed: 1 } }, h('span', { html: '<b>' + now.name + '</b> was changed in App settings after this plan was created. This plan keeps its copy until the type is applied.' })),
           h('div', { class: 'pad' }, h('button', { class: 'bt tn bl', data: { act: 'apply' }, text: 'Apply the type as it is now', onclick: () => useType(now.type) })));
         const set = kit.sets[S.set] || Object.values(kit.sets)[0];
         // 6.6.2: the sets this steel is sold in, said here (the ZAM kit had no 4 kW set and nothing said so)
@@ -629,7 +629,7 @@
         const foot = TY.footOf(p);
         out.push(h('div', { class: 'lbl', text: 'Foot of the columns' }));
         out.push(h('div', { class: 'chips', data: { foot: foot } }, [['roof', 'Anchored to the roof'], ['pedestal', 'On a pedestal']].map(([k, l]) => h('button', { class: 'chip' + (foot === k ? ' on' : ''), text: l, onclick: () => { if (foot !== k) keep((x) => { x.structure.foot = k; }); } }))));
-        out.push(h('div', { class: 'lbl', text: foot === 'pedestal' ? 'Civil pedestal under each column' : 'Civil block round the foot of each column' }));
+        out.push(h('div', { class: 'lbl', text: foot === 'pedestal' ? 'Civil pedestal under each column' : 'Civil block around the foot of each column' }));
         const cv = (key, title) => h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'Civil block: ' + title.toLowerCase(), value: S.civil[key], min: key === 'h' ? 0 : 200, max: key === 'h' ? 1200 : 1000, presets: (key === 'h' ? [130, 140, 150, 300, 450] : [200, 240, 250, 300, 400]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.structure.civil[key] = v; for (const t of A.state.plan.tables) if (t.civil) delete t.civil[key]; }) }); } }, h('span', { class: 'k', text: title }), h('span', { class: 'vv', text: U.mm(S.civil[key]) + ' mm' }));
         out.push(h('div', { class: 'g' }, cv('l', 'Length'), cv('w', 'Width'), cv('h', 'Height')));
         // 6.4: the base plates are anchored on the roof, so the block raises nothing; longer or (6.4.1)
@@ -709,7 +709,7 @@
      the view, red, with the reason (as since 6.5) */
   async function addKitTable(surf, at) {
     const st = A.state, p = st.plan, kit = kitOf(p), pw = p.solar.W;
-    if (!SO.sizesOf(p).length) { toast('No set of the kit carries this panel. Choose another panel.'); return; }
+    if (!SO.sizesOf(p).length) { toast('No table of the kit carries this panel. Select another panel.'); return; }
     const order = P.nextSizes(), others = RP.layout.roofs(st.res.W).map((w) => w.id).filter((id) => id !== surf.id), mates = st.res.ours.filter((g) => g.on === surf.id);
     const az = mates.length ? mates[0].t.az || 0 : RP.layout.directions(p, surf, st.res.W)[0] || 0;
     const r = await A.job('Optimising position', async ({ plan, pause, cancelled }) => {
@@ -719,7 +719,7 @@
     if (!r) return;
     let id = null, why = null;
     const key = r.none ? order[0].key : r.key;
-    if (r.none) { const f = RP.layout.fitsHere(p, A.S, st.res.W, surf, key, az, st.res.tables); why = f.ok ? (f.out ? 'only with the panels past the house' : null) : f.why; }
+    if (r.none) { const f = RP.layout.fitsHere(p, A.S, st.res.W, surf, key, az, st.res.tables); why = f.ok ? (f.out ? 'only with the panels overhanging the house' : null) : f.why; }
     A.change((pp) => {
       const t = r.none ? SO.makeTable(pp, surf.id, at, az, null, null, key) : Object.assign({}, r.t, { id: PL.newId(pp, 't') });
       const places = K.slots(kit, key, pw), want = order[0].count;
@@ -758,7 +758,7 @@
     const status = !g.ours ? P.where(g) + ' · shade only' : g.kg ? SO.fitText(g) : g.fit.ok ? (g.dz ? 'Lifted ' + U.mm(g.dz) + ' to pass over the ' + g.fit.over.map((w) => RP.plan.low(w.label)).join(' and ') : 'Fits') : g.fit.why;
     const warn = g.fit.ok && g.fit.out && g.fit.out.length;
     t.appendChild(h('div', { class: 'selhead' },
-      h('span', { class: 'it ' + (g.fit.ok ? (warn ? 'yl' : 'soft') : 'rd'), html: icon(g.fit.ok && !warn ? 'panel' : 'alert', 18) }),
+      h('span', { class: 'it ' + (g.fit.ok ? (warn ? 'yl' : 'soft') : 'rd'), html: g.fit.ok && !warn ? icon('table', 18) : icon('alert', 18, null, true) }),
       h('div', { class: 'm' }, h('b', { text: g.name + ' · ' + g.count + (g.count === 1 ? ' panel' : ' panels') + (g.ours ? ' · ' + R.kwText(g.kw) : '') }), h('span', { class: g.fit.ok ? (warn ? 'amb' : '') : 'red', text: (g.size ? tableName(p, g.size) + ' · ' : '') + status })),
       h('button', { class: 'cb gray', 'aria-label': 'Done', html: icon('x', 18, 2.4), onclick: () => A.select(null) })));
     // 6.15.1 (the sixth paper, G7): a refusal is said in the table's card, in red, until the plan changes
@@ -775,7 +775,7 @@
       const pool = g.ours ? res.ours : [g], free = pool.reduce((n, x) => n + x.panels.filter((q) => q.skip).length, 0);
       t.appendChild(h('p', { class: 'hint', html: free
         ? '<b>Tap a panel</b> to remove it. <b>Tap +</b> on an empty slot' + (many ? ' of any table' : '') + ' to add one.'
-        : '<b>Tap a panel</b> to remove it. Its slot stays empty with a +. Every slot has a panel now.' }));
+        : '<b>Tap a panel</b> to remove it. Its slot is left empty with a +. All slots have a panel.' }));
       // 6.6.2: fewer or more panels than the size asked for: one tap makes the panels placed the system size
       // (5 panels on a 3 kW set), so the Solar tab, the checks and the design PDF agree with the roof
       const off = g.ours && res.want !== Infinity && res.count !== res.want && res.count > 0;
@@ -798,7 +798,7 @@
     const rowsCell = h('div', { class: 'cd stepper' }, h('small', { text: 'Rows' }), h('div', { class: 'stp' }, [1, 2, 3].map((n) => h('button', { class: g.rows === n ? 'on' : '', text: String(n), onclick: () => setTable(g.id, (x) => { x.rows = n; x.skip = (x.skip || []).filter((i) => i < x.rows * x.cols); }, 'size') }))));
     const cells = [cols, rowsCell,
       cell('Legs', h('span', { class: 'ln' }, h('b', { class: 'num sm', text: U.mm(g.front) + '×' + U.mm(g.back) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' × ' + U.ft(g.back) }) : null), () => legsSheet(g)),
-      cell('Faces', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g))];
+      cell('Azimuth', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g))];
     if (g.surf) for (const d of PL.distsFrom(g.foot, g.surf.inner, true)) cells.push(cell('From wall ' + (d.i + 1), A.len(d.d), () => typeDist(g, d)));
     cells.push(cell('Portrait', g.t.portrait === false ? 'No, landscape' : 'Yes', () => setTable(g.id, (x) => { x.portrait = x.portrait === false; })));
     if (g.legs.length) {
@@ -810,7 +810,7 @@
     const acts = [
       panelsChip(),
       st.res.ours.length > 1 ? h('button', { class: 'chip' + (st.moveAll ? ' sel' : ''), onclick: () => { st.moveAll = !st.moveAll; A.redraw(); } }, ic('move', 16), st.moveAll ? 'Moving all' : 'Move all') : null,
-      h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Copy'),
+      h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Duplicate'),
       h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete'),
     ];
     t.appendChild(h('div', { class: 'row acts2' }, acts));
@@ -828,16 +828,16 @@
     const step = (label, n, max, set) => h('div', { class: 'cd stepper' }, h('small', { text: label }), h('div', { class: 'stp' },
       h('button', { 'aria-label': label + ': one less', text: '−', onclick: () => { if (n > 1) setTable(g.id, (x) => set(x, n - 1)); } }),
       h('b', { class: 'num', text: String(n) }),
-      h('button', { 'aria-label': label + ': one more', text: '+', onclick: () => { if (n < max) setTable(g.id, (x) => set(x, n + 1)); } })));
+      h('button', { 'aria-label': label + ': increase', text: '+', onclick: () => { if (n < max) setTable(g.id, (x) => set(x, n + 1)); } })));
     const edge = (label, key, min, max) => cell(label, A.len(g.t[key]), () => pad({ title: label + ' above the roof', sub: 'Approximate is fine. It is used for shade only.', value: g.t[key], min, max, onDone: (v) => setTable(g.id, (x) => { x[key] = v; if (x.back < x.front) x.back = x.front; x.kind = x.front < 900 ? 'low' : 'raised'; }) }));
     t.appendChild(h('div', { class: 'cards' }, [
       step('Columns', g.cols, 40, (x, n) => resize(x, n, x.rows)),
       step('Rows', g.rows, 12, (x, n) => resize(x, x.cols, n)),
       edge('Low edge', 'front', 100, 6000), edge('High edge', 'back', 100, 8000),
-      cell('Faces', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g)),
+      cell('Azimuth', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g)),
       panelsCell(g)]));
     t.appendChild(h('div', { class: 'row acts2' },
-      h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Copy'),
+      h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Duplicate'),
       h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete')));
     t.appendChild(h('p', { class: 'hint', text: 'Press and hold to move.' }));
   }
@@ -884,7 +884,7 @@
     const cells = [setCell, panelsCell(g),
       cell('Column height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(g.kg.colF) + ' · ' + U.mm(g.kg.colB) }), h('small', { text: colWord })), () => columnPadFor(g), own ? 'own' : ''),
       cell('Panel height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(Math.round(g.front)) + ' · ' + U.mm(Math.round(g.back)) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' · ' + U.ft(g.back) }) : h('small', { text: 'low · high edge' })), () => columnPadFor(g)),
-      cell('Faces', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g))];
+      cell('Azimuth', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g))];
     if (g.surf) for (const d of PL.distsFrom(blocks, g.surf.inner, true)) cells.push(cell('Blocks to wall ' + (d.i + 1), A.len(d.d), () => typeDist(g, d, true)));
     cells.push(cell('Columns and civil blocks', h('span', { class: 'ln' }, h('b', { text: g.legs.length + ' columns · block ' + U.mm(g.kg.civil.h) + ' high' }), h('small', { text: 'Positions for marking' })), () => columnsSheet(g), 'wide'));
     // 6.14.2 (sixth paper, 2.3): the parts of this plan's tables, with the blocks and their concrete
@@ -895,7 +895,7 @@
       panelsChip(),
       st.res.ours.length > 1 ? h('button', { class: 'chip' + (st.moveAll ? ' sel' : ''), onclick: () => { st.moveAll = !st.moveAll; A.redraw(); } }, ic('move', 16), st.moveAll ? 'Moving all' : 'Move all') : null,
       h('button', { class: 'chip', onclick: () => setTable(g.id, (x) => { x.az = G.norm360((x.az || 0) + 180); }, 'pos') }, ic('rotate', 16), 'Rotate 180°'),
-      h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Copy'),
+      h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Duplicate'),
       h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete'),
     ];
     t.appendChild(h('div', { class: 'row acts2' }, acts));
@@ -917,7 +917,7 @@
         h('div', { class: 'nt mint', data: { sum: 'plan' } }, h('span', { text: m.tables.join(' · ') + '. ' + m.steel + ' steel parts, ' + n0(m.kg) + ' kg, ' + m.plates + ' base plates, ' + m.anchors + ' anchors, ' + m.bolts + ' bolts.' })),
         h('div', { class: 'g', style: { marginTop: '10px' } }, m.rows.map((x) => h('div', { class: 'kv', data: { row: x.k } }, h('span', { class: 'k' }, x.label, h('small', { text: [x.code, x.coat].filter(Boolean).join(' · ') })), h('span', { class: 'vv', text: x.len ? x.n + ' × ' + n0(x.len) : String(x.n) })))),
         h('div', { class: 'g', style: { marginTop: '12px' } },
-          h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Steel', h('small', { text: 'Worked out from the sizes, with the base plates' })), h('span', { class: 'vv gold', text: 'About ' + n0(m.kg) + ' kg' })),
+          h('div', { class: 'kv' }, h('span', { class: 'k' }, 'Steel', h('small', { text: 'Calculated from the sizes, with the base plates' })), h('span', { class: 'vv gold', text: 'About ' + n0(m.kg) + ' kg' })),
           h('div', { class: 'kv', data: { row: 'concrete' } }, h('span', { class: 'k' }, 'Concrete for the blocks', h('small', { text: m.blocks + ' blocks of ' + m.civil.l + ' × ' + m.civil.w + ' × ' + m.civil.h })), h('span', { class: 'vv', text: RP.units.m3(m.concrete) + ' m³' }))),
         m.spare ? h('p', { class: 'hint', data: { spare: m.spare }, text: spareWords(m) }) : null,
         h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'sharelist' }, onclick: () => pick({ back: api, title: 'Share the parts list', options: [{ label: 'As a message', sub: 'The parts in lines, for WhatsApp', value: 'text' }, { label: 'As a page', sub: 'One A4 page, a PDF', value: 'page' }], onPick: (v) => sharePlanList(p, m, v) }) }, ic('share', 18), 'Share')),
@@ -947,7 +947,7 @@
   /* 6.16.0: the sets one table can be made of (6.5: two sets of one size): the frames each way takes */
   function waysSheet(g, x) {
     const p = A.state.plan, kit = kitOf(p), frames = (k) => K.framesOf(K.sizeOf(kit, k));
-    pick({ title: K.panelsOfKey(x.key) + '-panel table', sub: 'The purlins of the sets are lapped ' + U.mm(kit.lap) + ' mm and bolted: they stand as one table.', options: x.ways.map((k) => ({ label: isJoined(k) ? cap1(K.setsWords(k)) : 'One ' + K.setName(k, { short: true }) + ' set', sub: frames(k) + ' frames, ' + 2 * frames(k) + ' columns' + (k === x.key ? ' · standard' : ''), value: k, on: same(k, g.size) })), onPick: (k) => { if (!same(k, g.size)) setTable(g.id, (t) => { t.size = k; }, 'size'); } });
+    pick({ title: K.panelsOfKey(x.key) + '-panel table', sub: 'The purlins of the sets are lapped ' + U.mm(kit.lap) + ' mm and bolted: they form one table.', options: x.ways.map((k) => ({ label: isJoined(k) ? cap1(K.setsWords(k)) : 'One ' + K.setName(k, { short: true }) + ' set', sub: frames(k) + ' frames, ' + 2 * frames(k) + ' columns' + (k === x.key ? ' · standard' : ''), value: k, on: same(k, g.size) })), onPick: (k) => { if (!same(k, g.size)) setTable(g.id, (t) => { t.size = k; }, 'size'); } });
   }
   /* 6.5: the column height of one table: its own adjustment, else the system's (Solar, Structure).
      Standard: the kit's own columns, 1,800 and 2,400. */
@@ -976,7 +976,7 @@
       h('div', { class: 'kv' }, h('span', { class: 'k', text: l.name + ' · ' + U.mm(l.len) }), h('span', { class: 'vv num', text: refs.map((d) => U.mm(from(l, d))).join(' · ') || 'On the roof' })));
     return [
       // 6.5: the civil block's height of this table, here with its columns
-      h('div', { class: 'g' }, h('button', { class: 'kv', data: { civil: 1 }, onclick: () => pad({ back: api, title: 'Civil block height, ' + g.name.toLowerCase(), sub: 'This table only. Default: Solar, Structure. The block is cast round the foot of each column and does not raise it.', value: kg.civil.h, min: 0, max: 1200, presets: [130, 140, 150, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setTable(g.id, (x) => { x.civil = { h: v }; }) }) },
+      h('div', { class: 'g' }, h('button', { class: 'kv', data: { civil: 1 }, onclick: () => pad({ back: api, title: 'Civil block height, ' + g.name.toLowerCase(), sub: 'This table only. Default: Solar, Structure. The block is cast around the foot of each column and does not raise it.', value: kg.civil.h, min: 0, max: 1200, presets: [130, 140, 150, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setTable(g.id, (x) => { x.civil = { h: v }; }) }) },
         h('span', { class: 'k', text: 'Civil block height' }), h('span', { class: 'vv', text: U.mm(kg.civil.h) + ' mm' }))),
       h('div', { class: 'lbl', text: refs.length ? 'Block centres from ' + refs.map((d) => 'wall ' + (d.i + 1)).join(' · ') + ' (inside face)' : 'Blocks' }),
       h('div', { class: 'g' }, rows),
@@ -1057,7 +1057,7 @@
   function facingPad(g) {
     const W = A.state.res.W;
     const south = G.norm360(W.faces - 180);
-    pad({ kind: 'num', unit: '°', title: 'Panel facing', sub: 'Compass bearing in degrees. 180 is south. The round handle on the view does the same.', value: Math.round(g.facing), min: 0, max: 359.9, presets: [
+    pad({ kind: 'num', unit: '°', title: 'Azimuth', sub: 'Compass bearing in degrees: 180 is south. The rotation handle in the view sets the same value.', value: Math.round(g.facing), min: 0, max: 359.9, presets: [
       { label: 'South', value: 's' }, { label: 'Rotate 90°', value: 't' },
       ...RP.layout.directions(A.state.plan, g.surf || W.house, W).map((az) => ({ label: 'Parallel to the walls ' + Math.round(G.norm360(W.faces - az)) + '°', value: 'a' + az })),
     ], onDone: (v) => setTable(g.id, (x) => {

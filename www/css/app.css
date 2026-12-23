@@ -32,6 +32,18 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .view-tl,.view-tr,.view-bl{z-index:3}
 .view-tl{position:absolute;left:10px;top:10px;display:flex;gap:8px;align-items:center}
 .view-tr{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:8px}
+/* 6.17.1: the view's tools as one bar, each an icon with its name: 3D and Plan (the two views), Structure and
+   Irradiance (layers). 58 px wide where the round buttons were 40 (the ninth paper, section 4; open point 386) */
+.vbar{gap:0;width:58px;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.96);box-shadow:0 1px 6px rgba(0,0,0,.18)}
+.vbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:58px;height:50px;color:var(--ink);font-size:9.5px;line-height:12px;font-weight:600;letter-spacing:.1px;border-top:1px solid rgba(0,0,0,.08)}
+.vbar button[hidden]{display:none}
+.vbar button:first-child{border-top:0}
+.vbar button .i{display:flex;height:22px}
+.vbar button.on{color:var(--tint);background:var(--mint)}
+/* a tab: its icon in outline, filled when the tab is selected */
+.tabs button .i{display:flex;height:24px}
+.tabs button .i.f,.tabs button.on .i.o{display:none}
+.tabs button.on .i.f{display:flex}
 .view-bl{position:absolute;left:10px;bottom:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none}
 .view-bl>*{pointer-events:auto}
 .north{width:38px;height:38px;border-radius:19px;background:rgba(255,255,255,.94);box-shadow:0 1px 5px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;transition:transform .08s linear}
@@ -745,3 +757,18 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sv-sz.cur{background:var(--mint)}
 .sv-sz:not(.head):not(.wait):active{background:#F1F1F5}
 @media (max-width:380px){.sv-strip b{font-size:16.5px}.sv-tb .sv-tr{font-size:14px}.sv-row b{font-size:14.5px}.sv-sz{font-size:14px;padding:0 10px}.sv-opt{grid-template-columns:64px 1fr auto;gap:9px}}
+
+/* 6.17.1: an object by a picture of its own 3D model (js/thumbs.js): in the Add sheet, on the tiles of Build, in a
+   card's head. Until the picture is made, and for a kind that has none, the icon of the kind */
+.th{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--tint)}
+.th img{display:block;width:100%;height:100%;object-fit:contain}
+.adds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 16px}
+.adt{background:var(--card);border-radius:14px;padding:8px 3px 9px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:104px;font-size:12px;line-height:15px;font-weight:500;color:var(--ink);text-align:center}
+.adt:active{background:#F1F1F5}
+.adt span:last-child{display:block;max-width:100%;overflow-wrap:anywhere}
+.sheet .adds+.lbl{padding-top:16px}
+.tile .th{margin-bottom:1px}
+.selhead .th{background:var(--card);border-radius:10px}
+/* 6.17.1: a licence text, and the plain button that opens the list of licences */
+.msg.lic{font-size:12px;line-height:17px;overflow-wrap:anywhere}
+.bt.tx{background:none;color:var(--tint);height:40px;font-size:14px;font-weight:600;padding:0 8px}

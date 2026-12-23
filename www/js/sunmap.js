@@ -154,7 +154,7 @@
     if (el.hidden) { el.innerHTML = ''; return; }
     const grad = STOPS.map(([v, c]) => 'rgb(' + c.join(',') + ') ' + Math.round((v - 0.5) * 200) + '%').join(',');
     const many = st.res.ours.length > 1 && !pickedTable() && st.res.count >= st.res.want;
-    const line = !data ? 'Calculating…' : !data.roofs.length ? 'No roof of the house takes panels.' : finding ? 'Optimising position…' : spot && spot.none ? (many ? 'Select a table for its optimised position' : st.res.ours.length ? '' : 'Set a system size in Solar') : spot && spot.foot && !spot.here ? 'Tap the mark to ' + (spot.add ? 'add the table' : 'move the table') : '';
+    const line = !data ? 'Calculating…' : !data.roofs.length ? 'No roof of the house is set for panels.' : finding ? 'Optimising position…' : spot && spot.none ? (many ? 'Select a table for its optimised position' : st.res.ours.length ? '' : 'Set a system size in Solar') : spot && spot.foot && !spot.here ? 'Tap the mark to ' + (spot.add ? 'add the table' : 'move the table') : '';
     el.innerHTML = '';
     el.append(h('span', { class: 'hd1' }, h('b', { text: 'Solar access' }), h('small', { text: 'at panel height' })), h('i', { style: { background: 'linear-gradient(90deg,' + grad + ')' } }), h('span', { class: 'tk' }, ['50%', '75%', '100%'].map((t) => h('small', { text: t }))), ...(line ? [h('small', { class: 'ln', text: line })] : []));
   }

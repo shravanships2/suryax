@@ -148,7 +148,7 @@
     }
     let area = 0;
     for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; }
-    if (Math.abs(area) < 1e4) issues.push('The walls do not enclose an area yet.');
+    if (Math.abs(area) < 1e4) issues.push('The walls do not enclose an area.');
     if (crosses(pts)) issues.push('Walls cross each other.');
     return { ok: !issues.length, slip, back, pts, walls: out, exact, need, issues, diag: n >= 4 ? Math.round(Math.hypot(pts[2][0] - pts[0][0], pts[2][1] - pts[0][1])) : null };
   }
@@ -161,8 +161,8 @@
     walls.forEach((w, i) => nums[w.dir].push(i + 1));
     const [a, b] = axis(cd) === 'h' ? [nums.r, nums.l] : [nums.u, nums.d];
     const side = (x) => (x.length === 1 ? 'wall ' + x[0] : 'walls ' + x.join(' + '));
-    if (!a.length || !b.length) return 'The outline does not come back to corner 1: off by ' + gap + ' mm. Check the lengths.';
-    return (a.length === 1 && b.length === 1 ? 'Walls ' + a[0] + ' and ' + b[0] : 'Opposite sides (' + side(a) + ' and ' + side(b) + ')') + ' differ by ' + gap + ' mm, so the outline does not come back to corner 1. Check the lengths.';
+    if (!a.length || !b.length) return 'The outline does not close at corner 1: off by ' + gap + ' mm. Check the lengths.';
+    return (a.length === 1 && b.length === 1 ? 'Walls ' + a[0] + ' and ' + b[0] : 'Opposite sides (' + side(a) + ' and ' + side(b) + ')') + ' differ by ' + gap + ' mm, so the outline does not close at corner 1. Check the lengths.';
   }
   /* why square walls do not close: which two sides differ, in mm */
   function squareMiss(walls, dx, dy) {
