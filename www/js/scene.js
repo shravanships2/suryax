@@ -1271,9 +1271,10 @@
     parts.push(rod(V(c[0], c[1], w.z0), V(c[0], c[1], w.z1), r / 1000, 8));
     parts.push(plainGeo(new T.CylinderGeometry((r + 50) / 1000, (r + 50) / 1000, 0.012, 12).translate(c[0] / 1000, (w.z0 + 6) / 1000, -c[1] / 1000)));
     if (w.h > 1200) {
-      const zb = w.z1 - 160, half = Math.min(650, w.h * 0.22);
-      parts.push(rod(V(c[0] - half, c[1], zb), V(c[0] + half, c[1], zb), 0.009, 6));
-      for (let i = 0; i < 6; i++) { const u = -half + (2 * half * i) / 5, el = 300 - i * 28; parts.push(rod(V(c[0] + u, c[1] - el, zb), V(c[0] + u, c[1] + el, zb), 0.005, 5)); }
+      // the boom and its elements as thick as the mast makes them (a mast of 50 mm: 22 and 14 mm)
+      const zb = w.z1 - 160, half = Math.min(650, w.h * 0.22), rb = Math.max(9, r * 0.45) / 1000, re = Math.max(5, r * 0.28) / 1000;
+      parts.push(rod(V(c[0] - half, c[1], zb), V(c[0] + half, c[1], zb), rb, 6));
+      for (let i = 0; i < 6; i++) { const u = -half + (2 * half * i) / 5, el = 300 - i * 28; parts.push(rod(V(c[0] + u, c[1] - el, zb), V(c[0] + u, c[1] + el, zb), re, 5)); }
     }
     add(mesh(merge(parts), m.steel));
   }

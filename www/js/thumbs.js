@@ -18,6 +18,19 @@
   const cache = new Map();              // kind: a data URL, or null where it cannot be drawn
   const asked = new Map();              // kind: the elements waiting for it
   let queue = [], running = false, loaded = false, stamp = '';
+  /* 6.18.2: no picture while a finger is on the screen, nor within 1.2 s of a touch. Drawing one holds the app for
+     up to a second on a slow phone: begun between a finger's touch and its lift, it turns a tap into a hold (build
+     154: a tap on a + of Add or remove panels did nothing while the pictures were still being made). */
+  let fingers = 0, touched = 0;
+  const QUIET = 1200;
+  if (root.addEventListener) {
+    const opt = { capture: true, passive: true };
+    const count = (e) => { fingers = e.touches ? e.touches.length : 0; touched = Date.now(); };
+    for (const ev of ['touchstart', 'touchend', 'touchcancel']) root.addEventListener(ev, count, opt);
+    root.addEventListener('pointerdown', () => { touched = Date.now(); }, opt);
+    root.addEventListener('pointerup', () => { touched = Date.now(); }, opt);
+  }
+  TH.quiet = () => fingers > 0 || Date.now() - touched < QUIET;
   const S = () => RP.app.S;
 
   TH.kinds = () => Object.keys(PL.KINDS).concat(ALSO);
@@ -90,7 +103,8 @@
       if (real === 'tower' || real === 'pole' || real === 'ohtank' || real === 'powerline') opt = { pitch: 12 };
     } else {
       // on the roof, alone
-      push(PL.makeBlock(p, pre ? pre.kind : kind, c, Object.assign({ on: H.id }, pre ? { l: pre.l, w: pre.w, h: pre.h } : {})));
+      // (an antenna mast is a thin thing: its picture is of a short, stout one, so that it reads at 36 px)
+      push(PL.makeBlock(p, pre ? pre.kind : kind, c, Object.assign({ on: H.id }, pre ? { l: pre.l, w: pre.w, h: pre.h } : kind === 'mast' ? { d: 90, h: 2000 } : {})));
       if (k.shape === 'zone' || k.shape === 'hole' || kind === 'outlet') opt = { pitch: 42 };
     }
     const W = PL.world(p, st);
@@ -119,6 +133,8 @@
     const SC = RP.scene;
     // not while the 3D view is busy with a picture of its own, a film or a layout
     if (!SC.ok || SC.lost || (RP.app.state && RP.app.state.busy) || (RP.video && RP.video.busy && RP.video.busy())) { setTimeout(step, 400); return; }
+    // nor while the person is at work on the screen
+    if (TH.quiet()) { setTimeout(step, 300); return; }
     const kind = queue.shift();
     if (!cache.has(kind)) { const url = draw(kind); cache.set(kind, url); if (url) saveSoon(); }
     const url = cache.get(kind);

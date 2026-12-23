@@ -312,7 +312,7 @@ What was learnt:
   pages; a stage with no count needs something that moves, or it looks stopped.
 - **The logo as shapes** is made from the logo's file by a tool, and a test fails when the file changes.
 
-### 10.3 6.18.2 Objects and Mounting (built, build 154)
+### 10.3 6.18.2 Objects and Mounting (built, build 155; 154 was not released)
 
 What was learnt:
 
@@ -327,6 +327,10 @@ What was learnt:
   block whose place the world moves to the wall (`b.mount`). No new shape was needed.
 - **What the engine refuses, Auto layout avoids by itself**: the outlet's surround and the line's clearance needed
   no code in the layout.
+- **Work in the background that draws must stay out of a touch.** Ten more pictures of kinds made the queue of
+  pictures run about a third longer; on the build machine it then met a tap, and a picture begun between a finger's
+  touch and its lift turned the tap into a hold (build 154). The queue now waits while a finger is down and for
+  1.2 s after a touch. The same holds for anything else drawn in the background.
 - **What is not in this build** is in `open-5.md`, 507: a tank lying, the inside face of a wall, a pipe run with
   bends as one object.
 

@@ -3372,6 +3372,19 @@ async function build6171(T) {
   s = await p.evaluate(() => { const k = localStorage.getItem('suryax.thumbs'); let q = null; try { q = JSON.parse(k); } catch (e) { /* none */ } return { kept: q ? Object.keys(q.pics).length : 0, kb: k ? Math.round(k.length / 1024) : 0 }; });
   // (6.18.2: ten more kinds; 39 pictures are about 640 KB)
   ok('the pictures are kept on the phone for the next start (under 800 KB)', s.kept >= 36 && s.kb > 20 && s.kb < 800, s);
+  // 6.18.2 (build 154): a picture is not begun while a finger is on the screen, nor within 1.2 s of a touch: drawing one
+  // holds the app, and begun between a finger's touch and its lift it turned a tap into a hold
+  s = await p.evaluate(async () => {
+    const tc = () => new Touch({ identifier: 7, target: document.body, clientX: 4, clientY: 4 });
+    const send = (type, down) => window.dispatchEvent(new TouchEvent(type, { touches: down ? [tc()] : [], changedTouches: [tc()], bubbles: true }));
+    const out = { before: RP.thumbs.quiet() };
+    send('touchstart', true); out.down = RP.thumbs.quiet();
+    await new Promise((r) => setTimeout(r, 1500)); out.held = RP.thumbs.quiet();
+    send('touchend', false); out.lifted = RP.thumbs.quiet();
+    await new Promise((r) => setTimeout(r, 1400)); out.after = RP.thumbs.quiet();
+    return out;
+  });
+  ok('the pictures wait while a finger is on the screen and for 1.2 s after a touch', s.down && s.held && s.lifted && !s.after, s);
 
   // ---- every icon is of the family or a trade icon: no name is asked for that is not in the set
   for (const tab of ['solar', 'sun', 'share', 'build']) { await p.locator('#tabs [data-tab="' + tab + '"]').click(); await wait(600); }

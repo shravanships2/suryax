@@ -210,3 +210,13 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   the marks its own blocks made out of the list and out of the picture.
 - **The sample site has a building against each side wall**: a thing in the middle of its roof is nearest to a wall
   where On a wall face is not offered; a check moves the thing to the front wall first.
+- **Build 154 was not released: two checks failed on the build machine only.** (1) A tap on a handle did nothing
+  while the pictures of the kinds were still being made: the check asks for a handle's place, which returns when a
+  picture has just been drawn; the next picture begins 136 ms later, and on the build machine the finger's lift
+  came after that, so the touch lasted a whole picture and read as a hold. Here the pictures are done long before
+  that check; with ten more kinds they were not, there. Not reproduced here, even with every picture slowed down:
+  **what the build machine's log says is all there is to go by, so read which check, of which flow, at what point
+  of the session.** The fix is in the app (`TH.quiet`), not in the check. (2) **A thin thing's picture is fainter in
+  the build machine's browser** (Chromium 141 there, a newer one here): the mast's picture had 4.5% drawn here and
+  1% there, where the check wants 2%; a pole has 2.6% and 2%. A new kind's picture should have 6% or more here
+  (measured as the check does: a 42 px copy, the points with more than 40 of 255).
