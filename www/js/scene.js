@@ -358,7 +358,7 @@
     const prism = w.shape === 'prism' && !w.round;
     const lifted = (w.b.lift || 0) > 150 || w.kind === 'stand';
     if (prism && w.k.room) put(aoBand(w.body || w.poly, P ? 480 : 900, w.base + 3, false, clip), P ? 0.32 : 0.38);
-    else if (!lifted && (w.kind === 'tank' || w.kind === 'ac' || w.kind === 'heater' || w.kind === 'box' || w.kind === 'pots' || w.kind === 'wall')) put(aoBand(w.poly, w.kind === 'tank' ? 300 : 220, w.base + 3, false, clip), 0.36);
+    else if (!lifted && (w.kind === 'tank' || w.kind === 'ac' || w.kind === 'box' || w.kind === 'pots' || w.kind === 'wall')) put(aoBand(w.poly, w.kind === 'tank' ? 300 : 220, w.base + 3, false, clip), 0.36);
     // the foot of the parapet, inside
     if (prism && w.par && w.inner && w.inner.length === w.poly.length) put(aoBand(w.inner, 420, w.z1 + 3, true, null, (i) => !(w.par.edges[i] && w.par.edges[i].h > 0)), 0.26);
   }
@@ -465,6 +465,20 @@
       crown2: mat('crown2', () => std('#4F7F3E', { roughness: 1 })),
       crown2Thin: mat('crown2Thin', () => std('#6F9A58', { roughness: 1, transparent: true, opacity: 0.72 })),
       frond: mat('frond', () => std('#5C8A3C', { roughness: 1, side: T.DoubleSide })),
+      // 6.17.2 (Models 1): leaves and fronds as cut-out cards, the dark core behind the leaves; the water heater's
+      // tank, end caps and tubes; the dish; the guard of an AC's fan; the road
+      leaves: mat('leaves', () => std('#FFFFFF', { map: leafTex(), alphaTest: 0.45, side: T.DoubleSide, roughness: 0.85 })),
+      leavesDepth: mat('leavesDepth', () => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: leafTex(), alphaTest: 0.45, side: T.DoubleSide })),
+      fronds: mat('fronds', () => std('#FFFFFF', { map: frondTex(), alphaTest: 0.4, side: T.DoubleSide, roughness: 0.8 })),
+      frondsDepth: mat('frondsDepth', () => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frondTex(), alphaTest: 0.4, side: T.DoubleSide })),
+      core: mat('core', () => std('#1F3B19', { roughness: 1 })),
+      heaterTank: mat('heaterTank', () => std('#E9E9E4', { roughness: 0.45, metalness: 0.25 })),
+      heaterCap: mat('heaterCap', () => std('#55657A', { roughness: 0.5, metalness: 0.2 })),
+      heaterTube: mat('heaterTube', () => std('#101C36', { roughness: 0.22, metalness: 0.35 })),
+      dish: mat('dish', () => std('#D9DCDF', { roughness: 0.55, metalness: 0.1, side: T.DoubleSide })),
+      wire: mat('wire', () => std('#D5D8DB', { roughness: 0.5, metalness: 0.4 })),
+      road: mat('road', () => std('#B9B7B1', { roughness: 0.95 })),
+      roadEdge: mat('roadEdge', () => std('#E6E3DC', { roughness: 0.9 })),
       // the worker
       skin: mat('skin', () => std('#B47C58', { roughness: 0.75 })),
       helmet: mat('helmet', () => std('#F4C21B', { roughness: 0.35 })),
@@ -569,13 +583,13 @@
      Drawing only: the engine and the shade do not see these. */
   function details(w, W, add, m, ours) {
     if (!w.k.room || w.round || w.h < 1800) return;
-    const bandM = ours ? m.band : m.nBand, out = (d) => G.inset(w.poly, -d);
+    const wc = ours ? wallsOf(W, m) : null, bandM = ours ? wc.band : m.nBand, out = (d) => G.inset(w.poly, -d);
     // 6.14.1: the plinth and the floor bands go round the walls. Under a parapet on the chajja edge the walls stand in
     // (w.body); bands left on the line of the parapet looked like a chajja on every floor (Bharat, 15 Dec)
     const walls = w.body || w.poly, outW = (d) => G.inset(walls, -d);
     const put = (g, mt) => { if (g) add(mesh(g, mt)); };
     const mumty = w.kind === 'mumty';
-    if (w.z0 < 1) { const p = outW(18); if (p) put(extrude(p, w.z0, w.z0 + 450), ours ? m.plinth : bandM); }
+    if (w.z0 < 1) { const p = outW(18); if (p) put(extrude(p, w.z0, w.z0 + 450), ours ? wc.plinth : bandM); }
     const floors = w.b.floors || Math.round(w.h / 3200);
     for (let i = 1; i < floors; i++) { const z = w.z0 + (w.h * i) / floors, p = outW(30); if (p) put(extrude(p, z - 70, z + 80), bandM); }
     const chajja = ((W && W.extra) || []).some((c) => c.of === w.id);
@@ -634,11 +648,187 @@
     for (const q of posts) parts.push(beam([q[0], q[1], z0], [q[0], q[1], q[2] - 60], 75, 75));
     add(mesh(merge(parts), m.gate));
   }
+  /* ---------- 6.17.2, Models 1 (the tenth paper, docs/models-proposal.md) ----------
+     Trees with leaves, the palm with its fronds, the water heater with its tubes, the dish, the guard of an AC's fan,
+     the light on a pole, the road. Each keeps the size the plan gives the object: the engine counts the shade from
+     the same volume as before, and a tree's leaves lie inside the outline it shades with (RP.plan.treeOf). Drawing
+     only. In 3D quality Fast a tree keeps its plain crown and a palm its plain strips (leaves are cut-out cards, the
+     dearest thing to draw, and they throw shade). */
+  /* a round bar from a to b (points of the scene, metres), r its radius: without an index and without uv, as merge()
+     takes it */
+  function rod(a, b, r, sides, rTop) {
+    const d = new T.Vector3().subVectors(b, a), L = d.length() || 0.001;
+    const g = new T.CylinderGeometry(rTop == null ? r : rTop, r, L, sides || 8, 1).toNonIndexed();
+    g.translate(0, L / 2, 0);
+    g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.multiplyScalar(1 / L)));
+    g.translate(a.x, a.y, a.z);
+    g.deleteAttribute('uv');
+    return g;
+  }
+  // any geometry as merge() takes it: no index, no uv
+  function plainGeo(g) { const x = g.index ? g.toNonIndexed() : g; if (x !== g) g.dispose(); x.deleteAttribute('uv'); return x; }
+  let leafMap = null, frondMap = null;
+  // a card of leaves: seventy small leaves of six greens inside a round patch, clear between them
+  function leafTex() {
+    if (leafMap) return leafMap;
+    leafMap = canvasTex(256, 256, (g) => {
+      const r = seeded(4242), cols = ['#2F5524', '#3C6A2B', '#4A7C33', '#5A8C3C', '#6B9A46', '#7DA851'];
+      for (let i = 0; i < 70; i++) {
+        const x = 30 + r() * 196, y = 30 + r() * 196, a = r() * Math.PI, L = 16 + r() * 18, wd = 6 + r() * 6;
+        if (Math.hypot(x - 128, y - 128) > 112) continue;
+        g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = cols[Math.floor(r() * cols.length)];
+        g.beginPath(); g.ellipse(0, 0, L, wd, 0, 0, Math.PI * 2); g.fill(); g.restore();
+      }
+    });
+    return leafMap;
+  }
+  // a palm frond: its rib and the leaflets off it, longest in the middle
+  function frondTex() {
+    if (frondMap) return frondMap;
+    frondMap = canvasTex(256, 96, (g) => {
+      g.lineCap = 'round';
+      g.strokeStyle = '#56803A'; g.lineWidth = 4; g.beginPath(); g.moveTo(2, 48); g.lineTo(252, 48); g.stroke();
+      for (let x = 14; x < 250; x += 7) {
+        const t = x / 256, len = 44 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)) + 4;
+        for (const sd of [-1, 1]) { g.strokeStyle = ['#3F6E2A', '#4C7D31', '#5E9140'][(x + (sd > 0 ? 1 : 0)) % 3]; g.lineWidth = 3.2; g.beginPath(); g.moveTo(x, 48); g.lineTo(x + 16, 48 + sd * len); g.stroke(); }
+      }
+    });
+    return frondMap;
+  }
+  /* the crown of a tree in leaves: a dark core well inside the outline, cards of leaves on the outline, each lit as
+     the outside of the crown is, and five branches into it. Leaves throw shade and take none (a crown shading itself
+     showed stripes on a phone, 5.3.0). o: cx, cz, base (the foot of the crown), r, crownH (metres), thin. */
+  function leafy(w, tr, add, m, o) {
+    const cx = o.cx, cz = o.cz, base = o.base, R = o.r, H = o.crownH, thin = o.thin, rnd = seeded(hash(w.id) + 9001);
+    const k = thin ? 0.42 : 0.6, pts = [];
+    for (let i = 0; i <= 12; i++) { const q = i / 12; pts.push(new T.Vector2(Math.max(0.001, R * k * tr.F.r(q)), (0.12 + 0.74 * q) * H)); }
+    pts[0].x = 0.001; pts[12].x = 0.001;
+    const core = new T.LatheGeometry(pts, 12);
+    core.translate(cx, base, cz);
+    add(mesh(core, m.core)).receiveShadow = false;
+    // as many cards as cover the crown's surface about four deep: a tall thin crown as well as a wide one
+    const scale = Math.max(0.8, Math.min(1.4, R / 2.2));
+    const n = Math.round(Math.max(260, Math.min(1500, (2 * Math.PI * R * H * 0.7 * 17) / (scale * scale))) * (thin ? 0.55 : 1)), midY = base + H * 0.5;
+    const pos = new Float32Array(n * 18), nor = new Float32Array(n * 18), uv = new Float32Array(n * 12);
+    const u = new T.Vector3(), v = new T.Vector3(), UV = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], C = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+    for (let i = 0; i < n; i++) {
+      const q = 0.06 + 0.88 * rnd(), rr = R * tr.F.r(q), a = rnd() * Math.PI * 2;
+      const sz = ((0.42 + rnd() * 0.36) * scale) / 2;
+      // the middle of a card stays inside the outline by most of its half size: the leaves do not stand out past it
+      const d = Math.max(0, rr * Math.pow(rnd(), 0.35) - sz * 0.6);
+      const px = cx + Math.cos(a) * d, py = base + q * H + (rnd() - 0.5) * 0.25, pz = cz + Math.sin(a) * d;
+      let ox = px - cx, oy = (py - midY) * (R / Math.max(0.3, H / 2)) + 0.35 * R, oz = pz - cz;
+      const ol = Math.hypot(ox, oy, oz) || 1;
+      ox /= ol; oy /= ol; oz /= ol;
+      u.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
+      v.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5);
+      v.addScaledVector(u, -v.dot(u)).normalize();
+      for (let j = 0; j < 6; j++) {
+        const at = i * 18 + j * 3, e = C[j][0] * sz, f = C[j][1] * sz;
+        pos[at] = px + u.x * e + v.x * f; pos[at + 1] = py + u.y * e + v.y * f; pos[at + 2] = pz + u.z * e + v.z * f;
+        nor[at] = ox; nor[at + 1] = oy; nor[at + 2] = oz;
+      }
+      uv.set(UV, i * 12);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    const lv = add(mesh(g, m.leaves));
+    lv.receiveShadow = false; lv.customDepthMaterial = m.leavesDepth; lv.userData.leaves = n;
+    const br = [], fork = new T.Vector3(cx, base + H * 0.05, cz);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + rnd(), L = R * (0.55 + 0.3 * rnd()), up = H * (0.25 + 0.3 * rnd());
+      br.push(rod(fork, new T.Vector3(cx + Math.cos(a) * L, fork.y + up, cz + Math.sin(a) * L), Math.max(0.03, tr.trunkR / 1000 * 0.4), 6, 0.02));
+    }
+    add(mesh(merge(br), m.trunk)).receiveShadow = false;
+  }
+  /* a palm: eighteen fronds with their leaflets from the top of the trunk, every third one upright */
+  function palmFronds(w, tr, add, m, o) {
+    const cx = o.cx, cz = o.cz, R = o.r, top = o.base + o.crownH * 0.45, rnd = seeded(hash(w.id) + 77), parts = [];
+    for (let k = 0; k < 18; k++) {
+      const a = (k / 18) * Math.PI * 2 + rnd() * 0.25, up = k % 3 === 0, L = R * (up ? 0.8 : 0.98 + 0.12 * rnd()), wd = Math.max(0.55, R * 0.5), droop = up ? 0.2 : 0.55 + 0.4 * rnd(), rise = up ? 0.75 : 0.28;
+      const g = new T.PlaneGeometry(L, wd, 8, 1);
+      g.translate(L / 2, 0, 0);
+      g.rotateX(-Math.PI / 2);
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); pos.setY(i, (-droop * (x * x)) / L + rise * x); }
+      g.computeVertexNormals();
+      g.rotateY(a);
+      g.translate(cx, top, cz);
+      parts.push(g.toNonIndexed());
+      g.dispose();
+    }
+    const f = add(mesh(mergeUV(parts), m.fronds));
+    f.receiveShadow = false; f.customDepthMaterial = m.frondsDepth; f.userData.fronds = 18;
+    const knob = new T.IcosahedronGeometry(Math.max(0.18, R * 0.16), 1);
+    knob.translate(cx, top, cz);
+    add(mesh(knob, m.core)).receiveShadow = false;
+  }
+  /* a dish as fitted for television: an offset dish on its mast, the arm and the LNB at its focus. Aimed for the eye at
+     azimuth 150 and 38 up (open point 398), not from a satellite's place. Within the object's height and diameter. */
+  function dishModel(w, W, add, m) {
+    const R = Math.max(0.25, Math.min(0.6, (w.b.d || 1000) / 2000)), top = Math.min(w.h / 1000, 1.0);
+    const foot = V(w.c[0], w.c[1], w.z0), head = foot.clone().add(new T.Vector3(0, top * 0.72, 0));
+    const steel = [rod(foot, head, 0.022, 10)];
+    const plate = new T.CylinderGeometry(0.09, 0.09, 0.012, 12);
+    plate.translate(foot.x, foot.y + 0.006, foot.z);
+    steel.push(plainGeo(plate));
+    const d2 = W ? RP.plan.vecOf(W, 150) : [0.5, -0.866], dir = new T.Vector3(d2[0], 0, -d2[1]).normalize(), el = (38 * Math.PI) / 180;
+    const axis = dir.clone().multiplyScalar(Math.cos(el)).add(new T.Vector3(0, Math.sin(el), 0)).normalize();
+    const upv = new T.Vector3(0, 1, 0).sub(axis.clone().multiplyScalar(axis.y)).normalize();
+    const f = (R * R) / (4 * R * 0.2), pts = [];
+    for (let i = 0; i <= 10; i++) { const r = (R * i) / 10; pts.push(new T.Vector2(Math.max(0.001, r), (r * r) / (4 * f))); }
+    const dish = new T.LatheGeometry(pts, 28);
+    dish.scale(0.93, 1, 1);
+    const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), axis);
+    const vtx = head.clone().add(axis.clone().multiplyScalar(0.06)).add(upv.clone().multiplyScalar(R * 0.35));
+    dish.applyQuaternion(q);
+    dish.translate(vtx.x, vtx.y, vtx.z);
+    add(mesh(dish, m.dish)).userData.dish = true;
+    const rim = new T.TorusGeometry(R * 0.965, 0.008, 6, 28);
+    rim.rotateX(Math.PI / 2); rim.scale(0.93, 1, 1); rim.applyQuaternion(q);
+    const rc = vtx.clone().add(axis.clone().multiplyScalar((R * R) / (4 * f)));
+    rim.translate(rc.x, rc.y, rc.z);
+    steel.push(plainGeo(rim), rod(head, vtx, 0.03, 8));
+    const low = rc.clone().add(upv.clone().multiplyScalar(-R * 0.96)), lnb = vtx.clone().add(axis.clone().multiplyScalar(f * 0.92)).add(upv.clone().multiplyScalar(-R * 0.55));
+    steel.push(rod(low, lnb, 0.011, 6));
+    add(mesh(merge(steel), m.steel));
+    add(mesh(rod(lnb.clone().add(axis.clone().multiplyScalar(0.05)), lnb.clone().add(axis.clone().multiplyScalar(-0.07)), 0.03, 10), m.grille));
+  }
+  /* the guard over an AC's fan: three rings, four wires across and the hub, on the face the fan is on. c: the middle
+     of the fan (mm), zc its height (metres), r its radius (mm), n the face's outward direction. */
+  function acGuard(add, m, c, zc, r, n) {
+    const R = r / 1000, at = new T.Vector3((c[0] + n[0] * 14) / 1000, zc, -(c[1] + n[1] * 14) / 1000);
+    const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(n[0], 0, -n[1]).normalize()), parts = [];
+    for (const k of [1, 0.72, 0.44]) { const t = new T.TorusGeometry(R * k, 0.006, 5, 28); t.applyQuaternion(q); t.translate(at.x, at.y, at.z); parts.push(plainGeo(t)); }
+    for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4, d = new T.Vector3(Math.cos(a), Math.sin(a), 0).applyQuaternion(q).multiplyScalar(R); parts.push(rod(at.clone().sub(d), at.clone().add(d), 0.005, 4)); }
+    const hub = new T.CylinderGeometry(R * 0.2, R * 0.2, 0.012, 14);
+    hub.rotateX(Math.PI / 2); hub.applyQuaternion(q); hub.translate(at.x, at.y, at.z);
+    parts.push(plainGeo(hub));
+    const g = add(mesh(merge(parts), m.wire, false));
+    g.receiveShadow = false; g.userData.soft = true; g.userData.guard = true;
+  }
+  /* 6.17.2 (the tenth paper, M15): the wall colour of our house, one of five (RP.plan.WALL_COLOURS), chosen on the
+     house's card and kept on the house (b.wall). Every building of ours takes it; the band, the plinth and the coping
+     are tones of it. Cream is the colour of every plan made before. Display only. */
+  const tone = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
+  function wallsOf(W, m) {
+    const key = (W && W.house && W.house.b.wall) || 'cream', c = (RP.plan.WALL_COLOURS || []).find((x) => x[0] === key);
+    if (!c || key === 'cream') return { wall: m.wall, band: m.band, plinth: m.plinth, coping: m.coping };
+    return {
+      wall: mat('wall-' + key, () => std(c[2], { map: rep(plaster(4021, 14, 0.45), 4) })),
+      band: mat('band-' + key, () => std(tone(c[2], 0.93), { map: noiseTex('#FFFFFF', 10) })),
+      plinth: mat('plinth-' + key, () => std(tone(c[2], 0.78), { map: noiseTex('#FFFFFF', 16) })),
+      coping: mat('coping-' + key, () => std(tone(c[2], 0.885))),
+    };
+  }
   function blockGroup(w, W) {
     const m = M(), grp = new T.Group();
     grp.userData = { kind: 'block', id: w.id };
     const ours = w.own;
-    const wallM = ours ? m.wall : nWallOf(w), slabM = ours ? slabFor(w, W) : m.nSlab, copeM = ours ? m.coping : m.nCoping, edgeM = ours ? m.edge : m.nEdge;
+    const wc = ours ? wallsOf(W, m) : null;
+    const wallM = ours ? wc.wall : nWallOf(w), slabM = ours ? slabFor(w, W) : m.nSlab, copeM = ours ? wc.coping : m.nCoping, edgeM = ours ? m.edge : m.nEdge;
     const add = (o) => { o.userData = { kind: 'block', id: w.id }; grp.add(o); return o; };
     const holes = (w.holes || []).map((h) => G.ccw(h.poly));
     if (w.shape === 'prism') {
@@ -656,8 +846,10 @@
         const rim = new T.TorusGeometry(fd / 2000, 0.012, 6, 24);
         rim.rotateY(b); rim.translate((c[0] + e.n[0] * 6) / 1000, zc, -(c[1] + e.n[1] * 6) / 1000);
         add(mesh(rim, m.white, false));
+        // 6.17.2: the wire guard over the fan
+        acGuard(add, m, c, zc, fd / 2, e.n);
       } else if (k === 'gate') gate(w, add, m, W);
-      else if (k === 'heater') heater(w, add, m);
+      else if (k === 'heater') heater(w, add, m, W);
       else if (k === 'pots') pots(w, add, m);
       else if (k === 'hoarding') {
         const g = extrude(w.poly, w.z0, w.z1); add(mesh(g, [m.white, m.white])); add(edges(g, edgeM));
@@ -731,14 +923,8 @@
           l.push(boxAt(w.c[0], w.c[1], w.z0 - 60, r * 2200, r * 2200, 60));
           add(mesh(merge(l), m.steel));
         }
-      } else if (w.kind === 'dish') {
-        const pole = beam([w.c[0], w.c[1], w.z0], [w.c[0], w.c[1], w.z1 - 200], 50, 50);
-        add(mesh(pole, m.steel));
-        const d = new T.SphereGeometry(r, 20, 8, 0, Math.PI * 2, 0, 0.9);
-        d.rotateX(Math.PI / 2.4);
-        d.translate(w.c[0] / 1000, (w.z1 - r * 600) / 1000, -w.c[1] / 1000);
-        add(mesh(d, m.white));
-      } else if (w.kind === 'pole') {
+      } else if (w.kind === 'dish') dishModel(w, W, add, m);
+      else if (w.kind === 'pole') {
         // a concrete pole, thinner at the top, with a cross arm and three insulators
         const c = new T.CylinderGeometry(r * 0.6, r, h, 12);
         c.translate(w.c[0] / 1000, (w.z0 + w.h / 2) / 1000, -w.c[1] / 1000);
@@ -747,6 +933,12 @@
           const zA = w.z1 - 450, arm = [boxAt(w.c[0], w.c[1], zA, 1300, 90, 90, 0)];
           add(mesh(merge(arm), m.steel));
           for (const dx of [-560, 0, 560]) { const k = new T.CylinderGeometry(0.035, 0.045, 0.13, 10); k.translate((w.c[0] + dx) / 1000, (zA + 90 + 65) / 1000, -w.c[1] / 1000); add(mesh(k, m.insul)); }
+          // 6.17.2: a street light on its arm, 1.6 m below the top, across the line of the wires
+          const sd = W && W.house && w.c[1] > W.house.c[1] ? 1 : -1;   // on the side away from our house
+          const a0 = V(w.c[0], w.c[1], w.z1 - 1600), a1 = V(w.c[0], w.c[1] + sd * 1100, w.z1 - 1250);
+          const lamp = new T.BoxGeometry(0.16, 0.07, 0.42);
+          lamp.translate(a1.x, a1.y - 0.02, a1.z - sd * 0.15);
+          add(mesh(merge([rod(a0, a1, 0.025, 6), plainGeo(lamp)]), m.steel)).userData.lamp = true;
         }
       } else {
         const c = new T.CylinderGeometry(r, r, h, 16);
@@ -764,7 +956,9 @@
       t.translate(w.c[0] / 1000, w.z0 / 1000 + (trunkH + crownH * 0.35) / 2, -w.c[1] / 1000);
       add(mesh(t, m.trunk));
       const cx = w.c[0] / 1000, cz = -w.c[1] / 1000, base = w.z0 / 1000 + trunkH, thin = tr.op < 0.6, rnd = seeded(hash(w.id));
-      if (tr.form === 'palm') {
+      const fast = qualityNow === 'fast';
+      if (tr.form === 'palm' && !fast) palmFronds(w, tr, add, m, { cx, cz, base, r, crownH });
+      else if (tr.form === 'palm') {
         // fronds from the top of the trunk, bending down
         const top = base + crownH * 0.45, parts = [];
         for (let k = 0; k < 11; k++) {
@@ -786,7 +980,8 @@
         const knob = new T.IcosahedronGeometry(Math.max(0.18, r * 0.18), 1);
         knob.translate(cx, top, cz);
         add(mesh(knob, m.crown)).receiveShadow = false;
-      } else {
+      } else if (!fast) leafy(w, tr, add, m, { cx, cz, base, r, crownH, thin });
+      else {
         // the crown turned from the outline of its form, a little inside it, with clumps of leaves on it
         const pts = [];
         for (let i = 0; i <= 14; i++) { const q = i / 14; pts.push(new T.Vector2(Math.max(0.001, r * 0.88 * tr.F.r(q)), q * crownH)); }
@@ -839,7 +1034,7 @@
       if (P) add(mesh(flat(w.poly, w.base + 9, [P]), m.okFill, false));
     } else if (w.shape === 'hole') {
       const inner = w.poly, outer = G.inset(w.poly, -115) || w.poly;
-      if (w.h > 0) { const k = ring(outer, inner, w.base, w.base + w.h); add(mesh(k, [ours ? m.coping : m.nCoping, ours ? m.wall : m.nWall])); add(edges(k, edgeM)); }
+      if (w.h > 0) { const k = ring(outer, inner, w.base, w.base + w.h); add(mesh(k, [copeM, ours ? wallM : m.nWall])); add(edges(k, edgeM)); }
       const cv = w.b.cover || 'tattar';
       if (cv !== 'open') {
         const top = flat(inner, w.base + w.h + 10);
@@ -878,7 +1073,8 @@
     const parts = [];
     let n = 0;
     grp.traverse((x) => {
-      if (!x.isMesh || x.userData.look || !x.geometry || !x.geometry.attributes.position || CURVED.has(x.geometry.type)) return;
+      // 6.17.2: a part made of thin round bars (soft) takes no lines: each bar would be outlined
+      if (!x.isMesh || x.userData.look || x.userData.soft || !x.geometry || !x.geometry.attributes.position || CURVED.has(x.geometry.type)) return;
       const mt = Array.isArray(x.material) ? x.material[0] : x.material;
       if (!mt || mt.visible === false || (mt.transparent && mt.opacity < 0.95) || x.geometry.attributes.position.count > 60000) return;
       const e = new T.EdgesGeometry(x.geometry, 30), a = e.attributes.position.array;
@@ -896,22 +1092,35 @@
     L.userData = { kind: 'block', id: w.id, edges: true };
     grp.add(L);
   }
-  function heater(w, add, m) {
-    // a solar water heater: tubes or a flat collector sloping up to a tank on a stand
-    const e = G.edge(w.poly, 0), f = G.edge(w.poly, 1);
-    const p0 = w.poly[0], L = e.len, D = f.len;
-    const at = (s, t, z) => [p0[0] + e.d[0] * s + f.d[0] * t, p0[1] + e.d[1] * s + f.d[1] * t, z];
-    const z0 = w.z0, z1 = w.z1;
-    const A = at(0, 0, z0 + 200), B = at(L, 0, z0 + 200), C = at(L, D * 0.7, z1 - 400), Dd = at(0, D * 0.7, z1 - 400);
-    const g = new T.BufferGeometry();
-    const pts = [A, B, C, A, C, Dd].map((q) => V(q[0], q[1], q[2]));
-    g.setFromPoints(pts); g.computeVertexNormals();
-    const glass = std('#25313B', { roughness: 0.25, metalness: 0.4, side: T.DoubleSide });
-    add(mesh(g, glass));
-    const tank = beam(at(0, D * 0.82, z1 - 220), at(L, D * 0.82, z1 - 220), 380, 380);
-    add(mesh(tank, m.white));
-    const legs = [beam(at(80, D * 0.7, z0), at(80, D * 0.7, z1 - 400), 40, 40), beam(at(L - 80, D * 0.7, z0), at(L - 80, D * 0.7, z1 - 400), 40, 40)];
-    add(mesh(merge(legs), m.steel));
+  /* 6.17.2: a solar water heater as fitted in Agra: an insulated tank along the high side, evacuated tubes down from
+     it at 115 mm, a stand of angle. The tubes face south; their number follows the typed length. Inside the object's
+     outline and height, from which the shade is counted as before. */
+  function heater(w, add, m, W) {
+    const p = w.poly;
+    if (!p || p.length !== 4) { const g = extrude(w.poly, w.z0, w.z1); add(mesh(g, m.white)); return; }
+    const first = G.edge(p, 0).len >= G.edge(p, 1).len, a0 = first ? [p[0], p[1], p[3]] : [p[1], p[2], p[0]];
+    let o = a0[0];
+    const lx = [a0[1][0] - o[0], a0[1][1] - o[1]];
+    let ly = [a0[2][0] - o[0], a0[2][1] - o[1]];
+    // ly runs from the foot of the tubes to the tank: away from the south
+    const south = W ? RP.plan.vecOf(W, 180) : [0, -1];
+    if (ly[0] * south[0] + ly[1] * south[1] > 0) { o = [o[0] + ly[0], o[1] + ly[1]]; ly = [-ly[0], -ly[1]]; }
+    const L = Math.hypot(lx[0], lx[1]), D = Math.hypot(ly[0], ly[1]), ux = [lx[0] / L, lx[1] / L], uy = [ly[0] / D, ly[1] / D];
+    const at = (sv, t, z) => V(o[0] + ux[0] * sv + uy[0] * t, o[1] + ux[1] * sv + uy[1] * t, w.z0 + z);
+    const r = Math.min(230, w.h * 0.17, D * 0.3), zc = w.h - r - 20, tb = D - r - 60, end = Math.min(40, L * 0.1);
+    add(mesh(rod(at(end, tb, zc), at(L - end, tb, zc), r / 1000, 20), m.heaterTank)).userData.tank = true;
+    add(mesh(merge([end, L - end].map((sv) => rod(at(sv - 12, tb, zc), at(sv + 12, tb, zc), (r + 6) / 1000, 20))), m.heaterCap));
+    const nT = Math.max(2, Math.min(Math.max(6, Math.round((L - 260) / 115)), Math.floor((L - 120) / 115) + 1)), s0 = (L - (nT - 1) * 115) / 2, tubes = [];
+    for (let i = 0; i < nT; i++) tubes.push(rod(at(s0 + i * 115, tb - r * 0.55, zc - r * 0.75), at(s0 + i * 115, 90, 150), 0.029, 8));
+    const tm = add(mesh(merge(tubes), m.heaterTube));
+    tm.userData.soft = true; tm.userData.tubes = nT;
+    const fr = [rod(at(60, 80, 130), at(L - 60, 80, 130), 0.022, 4)], in0 = Math.min(90, L * 0.2);
+    for (const sv of [in0, L - in0]) {
+      fr.push(rod(at(sv, tb, 0), at(sv, tb, zc - r), 0.016, 4), rod(at(sv, 80, 0), at(sv, 80, 130), 0.016, 4));
+      fr.push(rod(at(sv, 80, 130), at(sv, tb, zc - r), 0.016, 4), rod(at(sv, 80, 20), at(sv, tb, 20), 0.014, 4));
+    }
+    fr.push(rod(at(in0, tb, zc * 0.45), at(L - in0, tb, zc - r), 0.012, 4));
+    add(mesh(merge(fr), m.alu)).userData.soft = true;
   }
   /* 6.7: a gate on the outside of a wall (Bharat, 9 Dec: "double gate setup or likr single door gate setup only
      for now"): mild steel, painted, each leaf a frame of square tube, a sheet below its middle rail and bars
@@ -924,7 +1133,7 @@
     if (P && P.poly && w.b.pts) {
       const at = RP.plan.wallOf(P.body || P.poly, w.poly), f = at.e, fa = Math.atan2(f.d[1], f.d[0]), Lg = at.L, Hg = w.h;
       const q = (s, o) => [f.a[0] + f.d[0] * s + f.n[0] * o, f.a[1] + f.d[1] * s + f.n[1] * o];
-      const band = w.own ? m.band : m.nBand, dark = mat('gateIn', () => std('#3A342E', { roughness: 1 })), floor = mat('gateFloor', () => std('#6E665C', { roughness: 1 }));
+      const band = w.own ? wallsOf(W, m).band : m.nBand, dark = mat('gateIn', () => std('#3A342E', { roughness: 1 })), floor = mat('gateFloor', () => std('#6E665C', { roughness: 1 }));
       let o = q(at.s, 3); add(mesh(boxAt(o[0], o[1], w.z0, Lg, 6, Hg, fa), dark, false));
       o = q(at.s, 4); add(mesh(boxAt(o[0], o[1], w.z0, Lg, 8, 40, fa), floor, false));
       o = q(at.s, 22); add(mesh(boxAt(o[0], o[1], w.z0 + Hg, Lg + 240, 44, 160, fa), band));
@@ -1412,6 +1621,80 @@
     grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     if (grp.parent) grp.parent.remove(grp);
   }
+  /* 6.17.2 (the tenth paper, M7): the road along each wall of the house that the plan says has one (plan.site.sides,
+     from Quick start or the house's card). For the eye: a strip 6 m wide, 1.5 m off the buildings on that side (both
+     assumed, open point 396), with its two edges and a broken centre line; where two roads meet, the lines stop.
+     Nothing is cast by it and the engine does not know it. */
+  function roadGroup(res, plan) {
+    const W = res.W, H = W.house, sides = (plan && plan.site && plan.site.sides) || [];
+    if (!H || !sides.some((x) => x && x.kind === 'road')) return null;
+    const c = G.centroid(H.poly), roads = [];
+    for (const sd of sides) {
+      if (!sd || sd.kind !== 'road' || !(sd.wall >= 0 && sd.wall < H.poly.length)) continue;
+      const e = G.edge(H.poly, sd.wall), mid = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
+      const k = (mid[0] + e.n[0] * 10 - c[0]) ** 2 + (mid[1] + e.n[1] * 10 - c[1]) ** 2 > (mid[0] - c[0]) ** 2 + (mid[1] - c[1]) ** 2 ? 1 : -1;
+      const n = [e.n[0] * k, e.n[1] * k], d = e.d, o = e.a;
+      // along the wall: past everything on the site by 9 m; out from the wall: past what stands on this side
+      let s0 = Infinity, s1 = -Infinity, front = 0, across = Infinity;
+      const corners = (w) => (w.poly || (w.bb ? [[w.bb[0], w.bb[1]], [w.bb[2], w.bb[1]], [w.bb[2], w.bb[3]], [w.bb[0], w.bb[3]]] : []));
+      for (const w of W.list) {
+        const big = w.own ? !w.parent : w.kind === 'neighbour';
+        const pts = corners(w);
+        if (!pts.length) continue;
+        let t0 = Infinity, t1 = -Infinity;
+        for (const q of pts) {
+          const sv = (q[0] - o[0]) * d[0] + (q[1] - o[1]) * d[1], t = (q[0] - o[0]) * n[0] + (q[1] - o[1]) * n[1];
+          if (big) { s0 = Math.min(s0, sv); s1 = Math.max(s1, sv); }
+          t0 = Math.min(t0, t); t1 = Math.max(t1, t);
+        }
+        if (!big) continue;
+        if (t0 > 1500) across = Math.min(across, t0); else front = Math.max(front, t1);
+      }
+      if (!isFinite(s0)) { s0 = 0; s1 = e.len; }
+      const near = front + 1500;
+      let far = near + 6000;
+      if (across < far + 1500) far = Math.max(near + 3000, across - 1500);
+      roads.push({ o, d, n, s0: s0 - 9000, s1: s1 + 9000, t0: near, t1: far });
+    }
+    if (!roads.length) return null;
+    const m = M(), grp = new T.Group(), surf = [], lines = [];
+    const quad = (r, sa, sb, ta, tb, z) => {
+      const P = (sv, t) => V(r.o[0] + r.d[0] * sv + r.n[0] * t, r.o[1] + r.d[1] * sv + r.n[1] * t, z);
+      const g = new T.BufferGeometry().setFromPoints([P(sa, ta), P(sb, ta), P(sb, tb), P(sa, ta), P(sb, tb), P(sa, tb)]);
+      g.computeVertexNormals();
+      // the upper side of a road on the ground: a face that looks down is turned round
+      if (g.attributes.normal.getY(0) < 0) { const a = g.attributes.position.array; for (const i of [0, 9]) for (let j = 0; j < 3; j++) { const x = a[i + 3 + j]; a[i + 3 + j] = a[i + 6 + j]; a[i + 6 + j] = x; } g.computeVertexNormals(); }
+      return g;
+    };
+    // the stretch [sa, sb] of a line of road r at t, less what lies on another road
+    const clear = (r, sa, sb, t) => {
+      let parts = [[sa, sb]];
+      for (const x of roads) {
+        if (x === r) continue;
+        // where the point o + d*s + n*t is inside the rectangle of x: two pairs of linear bounds in s
+        let lo = -Infinity, hi = Infinity;
+        for (const [ax, a0, a1] of [[x.d, x.s0, x.s1], [x.n, x.t0, x.t1]]) {
+          const base = (r.o[0] + r.n[0] * t - x.o[0]) * ax[0] + (r.o[1] + r.n[1] * t - x.o[1]) * ax[1], kk = r.d[0] * ax[0] + r.d[1] * ax[1];
+          if (Math.abs(kk) < 1e-6) { if (base < a0 || base > a1) { lo = Infinity; hi = -Infinity; } continue; }
+          const u0 = (a0 - base) / kk, u1 = (a1 - base) / kk;
+          lo = Math.max(lo, Math.min(u0, u1)); hi = Math.min(hi, Math.max(u0, u1));
+        }
+        if (lo >= hi) continue;
+        parts = parts.flatMap(([p0, p1]) => (hi <= p0 || lo >= p1 ? [[p0, p1]] : [[p0, Math.min(p1, lo)], [Math.max(p0, hi), p1]].filter((q) => q[1] - q[0] > 50)));
+      }
+      return parts;
+    };
+    for (const r of roads) {
+      surf.push(quad(r, r.s0, r.s1, r.t0, r.t1, 12));
+      for (const t of [r.t0, r.t1]) for (const [a, b] of clear(r, r.s0, r.s1, t)) lines.push(quad(r, a, b, t - 90, t + 90, 16));
+      const tm = (r.t0 + r.t1) / 2;
+      for (let sv = r.s0 + 800; sv < r.s1 - 2400; sv += 4500) for (const [a, b] of clear(r, sv, sv + 2200, tm)) if (b - a > 600) lines.push(quad(r, a, b, tm - 55, tm + 55, 15));
+    }
+    const sm = new T.Mesh(merge(surf), m.road), lm = new T.Mesh(merge(lines), m.roadEdge);
+    for (const x of [sm, lm]) { x.receiveShadow = true; x.castShadow = false; x.raycast = () => {}; grp.add(x); }
+    grp.userData = { road: roads.length };
+    return grp;
+  }
   SC.build = function (res, plan, opts) {
     if (!SC.ok) return;
     const o = opts || {};
@@ -1422,6 +1705,9 @@
       groups.set('b:' + w.id, grp);
       world.add(grp);
     }
+    // 6.17.2: the road, where the plan says one runs along a wall of the house
+    const road = roadGroup(res, plan);
+    if (road) { groups.set('road', road); world.add(road); }
     const look = lookFor(plan);
     for (const g of res.tables) {
       const grp = tableGroup(g, { steel: plan.solar.structure.steel, set: plan.solar.structure.set, look, see: o.see, code: o.code, noGlass: o.noGlass, tint: o.tint, showEmpty: !!o.showEmpty && (Array.isArray(o.showEmpty) ? o.showEmpty.includes(g.id) : o.showEmpty === g.id) });

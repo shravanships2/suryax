@@ -234,7 +234,7 @@
         p.blocks = p.blocks.filter((b) => !ours.has(b.id) || keep.has(b.id));
         p.tables = (p.tables || []).filter((t) => !ours.has(t.on));
       }
-    } else { p.blocks = []; p.tables = []; }
+    } else { p.blocks = []; p.tables = []; if (p.site) delete p.site.sides; }   // 6.17.2: a new site has no roads yet
     delete p.la;
     if (p.elec) { const e = RP.elec && RP.elec.make ? RP.elec.make() : null; if (e) { e.on = p.elec.on; if (p.elec.show != null) e.show = p.elec.show; p.elec = e; } }
     p.solar.mode = 'auto';
@@ -1074,6 +1074,17 @@
     const x = (w2.chCut || []).find((q) => q.i === i);
     return x && x.none ? x.by : null;
   }
-  RP.plan = { chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  /* 6.17.2 (the tenth paper, M15 and M7). The wall colours of our house, for the 3D view only: key, name, colour;
+     cream is the colour of every plan made before. And what adjoins each wall of the house, as Quick start asks it:
+     site.sides = [{ wall, kind: 'road' | 'open' | 'building' }]; only a road is drawn. */
+  const WALL_COLOURS = [['cream', 'Cream', '#EBDDC2'], ['white', 'White', '#F1EFEA'], ['yellow', 'Light yellow', '#F1E6B6'], ['peach', 'Peach', '#F1D6C0'], ['grey', 'Grey', '#CFD0D2']];
+  const sideOf = (p, wall) => ((p.site && p.site.sides) || []).find((x) => x && x.wall === wall) || null;
+  function setSide(p, wall, kind) {
+    const rest = ((p.site && p.site.sides) || []).filter((x) => x && x.wall !== wall);
+    if (kind) rest.push({ wall, kind });
+    p.site.sides = rest.sort((a, b) => a.wall - b.wall);
+    return p;
+  }
+  RP.plan = { WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

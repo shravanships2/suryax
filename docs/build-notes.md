@@ -214,38 +214,63 @@ points 418 to 431, `traps-2.md`). What was learnt, for the builds after it:
 
 ### 9.3 6.17.2 Models 1
 
-**Scope** (the tenth paper, `docs/models-proposal.md`, sections 3, 4 and 6; boards M1 to M3; its picks Q1 to Q3 and
-Q5 taken, Q4 is his word; the trials in `docs/prototypes/models/models.js`, written on build 143).
+**Built** (23 Dec; `docs/handover/app-redesign.md`, open points 432 to 441, `traps-2.md`). What was learnt, for the
+builds after it:
 
-1. **M1 Trees**: round, tall (Ashoka), wide (Neem, Peepal) as leaf cards on the engine's outline (`RP.plan.treeOf`),
-   a dark core inside, five branches. The shade is counted from the same volume as before: no unit changes. In 3D
-   quality **Fast** the tree keeps its plain crown; in Normal the leaves throw shade and take none (the note of
-   5.3.0: a crown shading itself showed stripes on a phone).
-2. **M2 Palm** (18 fronds with leaflets), **M3 Water heater** (an insulated tank, evacuated tubes at 115 mm, a stand
-   of angle; the tube count follows the typed length), **M4 Dish** (an offset dish on its mast with arm and LNB, aimed
-   at 150 degrees and 38 degrees for the eye, open point 398), **M5 AC** (a wire guard over the fan), **M6 Pole** (a
-   cross arm with three insulators, a street light on its arm).
-3. **M7 The road**: Quick start asks of each side Road, Building or Open plot; the answer is kept in the plan and the
-   road is drawn where it is (two edges and a centre line). A plan made before has no answer: nothing is drawn.
-4. **M15 Wall colour**: five (cream as now, white, light yellow, peach, grey) on the house's card.
-5. The parts of an object are merged into one mesh, as the app does today, so the draw calls stay about where they
-   are (the trial added a mesh a part: 203 to 286 calls on the sample site).
+- **A model is built from `rod()`, `plainGeo()`, `merge()` and the materials of `M()`**, its parts merged by material:
+  the sample site went from 26,600 to 33,254 triangles and stayed at 179 meshes. A part of thin round bars is marked
+  `soft`. The pictures of Add follow by themselves.
+- **What a plan keeps for the eye lives beside the data it belongs to** (`b.wall` on the house, `site.sides`), is
+  optional, and an old plan without it draws as before. An engine test says that the result does not change with it.
+- **A link parameter for each new thing** (`road=`, `wall=`, `view=street`, `sheet=wallcolour`, `sheet=road`): the
+  emulator's pictures and the checks open it without taps.
+- **Not measured on a phone**: his test list asks for it (the leaves). Every build of the run that draws more says so.
+- **A build takes 30 minutes on GitHub and its emulator job up to an hour.** The next push ends the emulator job of
+  the build before it (from 6.17.2). A check that fails only there costs a build number and half an hour: what can
+  differ there (the width of a text, timing) is made safe in the code, not measured once here (`traps-2.md`).
 
-**Rule kept** (the paper's section 3): a new model keeps the size the plan gives the object; look A stays (ours in
-colour, the surroundings white, a tree keeps its green); nothing that was not measured is drawn as if it were.
+### 9.4 6.17.3 Training
 
-**Tests**: the engine's shade of a tree unchanged (an engine test on the standard example before and after); a
-finger flow `build6172`: each new model builds without an error and is drawn (triangles of each kind within a
-range, the tree plain in Fast), the road where a side says Road and none on an old plan, wall colour kept in the
-plan and in the PDF's pictures, the frame's cost on the sample site (calls and triangles, logged). The words test
-for the new labels. The pictures of Add looked at.
+**Scope** (the ninth paper, `docs/solar-training-proposal.md`, section 5; boards 12 and 13; open points 387 to 394;
+the trials `docs/prototypes/solar-library/plans.js` (the nine plans as data), `plans-run.js`, `plans.json` (their
+results on build 143: the rule of 6.17.0 has changed some), `mock.js`).
 
-**Not measured on a phone**: the leaves (open point 395). His test list asks for it, on his phone and the oldest of
-the team.
+1. **Training** in Home's menu and in a plan's menu, in place of How to use and Sample site. One sheet, two lists:
+   **Sample plans** (nine: Basic, Intermediate, Advanced, three each, one level on the screen at a time) and **Guides**
+   (six). Sample designs, Worked examples and Sample site are gone as lists and as names.
+2. **The nine plans** (the paper's table): Independent house 3 kW; Row house 2 kW; Corner house 5 kW; Obstructed roof
+   4 kW; Roof in daily use 5 kW; Taller neighbour 3 kW; Seasonal shade 6 kW; Extension of an existing plant 3 + 2 kW;
+   Two roof levels 10 kW. Built as plan data in the engine (a new module beside `examples.js`), laid out by the
+   engine. With 6.17.2 they take the road where the household has one, and a wall colour.
+3. **A plan's card**: the picture of its 3D model (drawn by the app as the pictures of the kinds are, kept for the
+   build), its name and size, the plot and the floors, what is on the roof or beside it, panels and units a year*, and
+   what it shows. **The numbers are never typed**: a script (`tools/`) runs the engine on the nine plans and writes
+   them to a data file of the app; an engine test fails when the file and the engine differ (393).
+4. **A plan opened**: unsaved, as a worked example is today (`A.openTemp`), with its **brief** over the tray: Site,
+   Design (the engine's numbers, read when it opens), Exercises. An exercise is one action with a result to read: it
+   opens the screen it needs and is ticked when that screen was opened (Claude's pick for 389: a tick for opening,
+   kept for the session, not a test of the result). **Duplicate** keeps a copy as a plan. No Practice mode.
+5. **Six guides**, written new in the standard for words: First design, step by step; Site measurement; Building
+   orientation; Layout and fit; Shadow analysis; 3D view. Each as the guides are today (a picture and numbered
+   steps), with the words of 6.17.0 to 6.17.2 (Optimise, Layout options, Size comparison, Pre-share check).
+6. **The words test takes in `guide.js`** (its `SKIP` loses it). The texts of the new plans and guides pass it.
 
-**Done when**: every model of M1 to M7 looked at on the sample site and in the line-up
-(`docs/prototypes/solar-library/lineup.js`) from near and far; the shade and the units of the examples are the same
-as in 6.17.1; the finger flows pass; the emulator's pictures looked at.
+**Claude's pick, to write down as an open point when built** (390 says the old examples go and their tests move):
+the old examples stay in the code as **fixtures of the tests** (`engine/examples.js`: about 380 finger checks and 60
+engine tests are written on their numbers; the emulator's pictures open them by link). No screen lists them, no
+name of theirs is on a screen but in a link opened by a check. The nine plans get tests of their own. Moving every
+old check to a new plan would change hundreds of expected numbers in one unattended build for no difference on the
+phone.
+
+**Tests**: an engine test for the nine plans (each lays out, fits, gives the paper's kind of result: the row house
+4 panels, the seasonal plan shadow-free on 21 Dec and shaded by the tower in spring; the data file current); a finger
+flow `build6173` (Training opens from both menus, three levels of three, a card's picture and numbers, a plan opens
+with its brief, an exercise opens its screen and is ticked, Duplicate, the six guides, no How to use, Sample site,
+Sample designs or Worked examples on any screen); the old flows that open How to use moved to Training.
+
+**Done when**: the nine plans looked at in 3D one by one and their numbers read against the paper's table (what
+differs is the rule of 6.17.0, said in the version's row); every guide read on the phone's size; the words test
+passes with `guide.js` in it; the finger suite passes; the emulator's pictures looked at.
 
 ## 8. Later, and on hold
 

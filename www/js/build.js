@@ -283,7 +283,10 @@
           h('div', { class: 'lbl', text: 'Wall ' + (x.i + 1) + ' · ' + x.dir + (x.i === 0 ? ' (front)' : '') + ': adjoining site' }),
           h('div', { class: 'chips', data: { qs: 'side' + x.i } }, [['open', 'Open plot'], ['road', 'Road'], ['building', 'Building']].map(([v, l]) => chip(l, a && a.kind === v, () => {
             if (v === 'building') { ans.floorsAt = x.i; api.refresh(); return; }
-            undo(x.i); ans.sides[x.i] = { kind: v }; settle(); go(ans.step + 1);
+            undo(x.i); ans.sides[x.i] = { kind: v };
+            // 6.17.2: kept in the plan (site.sides); a road is drawn along its wall at once
+            A.change((p) => { PL.setSide(p, x.i, v); }, { keepPanels: true });
+            settle(); go(ans.step + 1);
           }, 'side' + v))),
           floors ? h('div', { class: 'lbl', text: 'Building height in floors (adjoining; enter a gap or a measured height on its card)' }) : null,
           floors ? h('div', { class: 'chips', data: { qs: 'floors' } }, [1, 2, 3, 4, 5, 6].map((f) => chip(floorsWord(f), a && a.floors === f, () => {
@@ -293,6 +296,7 @@
             neighbourAt(wallsOf().find((y) => y.i === x.i) || x, f, 0, true, true);
             const nb = st.plan.blocks.find((b) => !before.has(b.id));
             ans.sides[x.i] = { kind: 'building', floors: f, id: nb && nb.id };
+            A.change((p) => { PL.setSide(p, x.i, 'building'); }, { keepPanels: true });
             go(ans.step + 1);
           }, 'f' + f))) : null,
           a && a.kind === 'building' && !floors ? h('p', { class: 'hint', style: { margin: '8px 16px 0' }, text: 'Building, ' + floorsWord(a.floors) + ', adjoining the house.' }) : null,
@@ -688,6 +692,30 @@
     const f = w.b.finish || (w.kind === 'mumty' ? 'plain' : root && root.b.finish) || 'tiles';
     return FINISHES.find((x) => x[0] === f) || FINISHES[0];
   }
+  /* 6.17.2 (the tenth paper, M15 and M7): the wall colour of our house, and the walls with a road alongside. Both
+     for the 3D view, the PDF's pictures and the video only: no dimension and no shade follows from them. */
+  const wallColour = (b) => PL.WALL_COLOURS.find((x) => x[0] === b.wall) || PL.WALL_COLOURS[0];
+  function wallColourSheet(w) {
+    const cur = wallColour(w.b)[0];
+    pick({ title: 'Wall colour', sub: 'Appearance in the 3D view, the PDF and the video. Display only.', options: PL.WALL_COLOURS.map(([v, l, hex]) => ({ label: l, value: v, swatch: hex, on: v === cur })), onPick: (v) => setBlock(w.id, (x) => { if (v === 'cream') delete x.wall; else x.wall = v; }) });
+  }
+  const roadWalls = (w) => ((A.state.plan.site.sides || []).filter((x) => x && x.kind === 'road' && x.wall < w.poly.length).map((x) => x.wall));
+  const roadText = (w) => { const r = roadWalls(w); return r.length ? (r.length === 1 ? 'Wall ' : 'Walls ') + r.map((i) => i + 1).join(', ') : 'None'; };
+  function roadSheet(w) {
+    sheet({ title: 'Adjoining road', sub: 'Walls with a road alongside. Shown in the 3D view; no effect on shading.', content: (api) => {
+      const W = A.state.res.W, H = W.house, on = roadWalls(H);
+      return [h('div', { class: 'chips', data: { road: 'walls' } }, H.poly.map((_, i) => {
+        const e = G.edge(H.poly, i);
+        if (e.len < 1000) return null;
+        const c = G.centroid(H.poly), mid = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
+        const k = (mid[0] + e.n[0] * 10 - c[0]) ** 2 + (mid[1] + e.n[1] * 10 - c[1]) ** 2 > (mid[0] - c[0]) ** 2 + (mid[1] - c[1]) ** 2 ? 1 : -1;
+        return h('button', { class: 'chip' + (on.includes(i) ? ' on' : ''), data: { wall: i }, text: 'Wall ' + (i + 1) + ' · ' + RP.sun.compass(PL.bearingOf(W, [e.n[0] * k, e.n[1] * k])) + (i === 0 ? ' (front)' : ''), onclick: () => { A.change((p) => { PL.setSide(p, i, on.includes(i) ? null : 'road'); }, { keepPanels: true }); api.refresh(); } });
+      }))];
+    } });
+  }
+  // for the links of the checks and the emulator's pictures
+  B.wallColour = () => { const H = A.state.res && A.state.res.W.house; if (H) wallColourSheet(H); };
+  B.road = () => { const H = A.state.res && A.state.res.W.house; if (H) roadSheet(H); };
   function finishSheet(w) {
     const cur = finishOf(w)[0];
     pick({ title: 'Roof finish, ' + RP.plan.low(w.label), sub: 'Appearance in the 3D view, the PDF and the video. Display only: dimensions do not change.', options: FINISHES.map(([v, l, sm]) => ({ label: l, sub: sm, value: v, on: v === cur })), onPick: (v) => setBlock(w.id, (x) => { x.finish = v; }) });
@@ -713,6 +741,8 @@
     frame(t, w, { size, pos, own, more: [outlineRow(w),
       k.lift || b.lift ? lenCell('Height above base', b.lift || 0, true, () => pad({ title: 'Height above base', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })) : null,
       fin ? cell('Roof finish', lnOf(fin[1], fin[2]), () => finishSheet(w)) : null,
+      house ? cell('Wall colour', wallColour(b)[1], () => wallColourSheet(w)) : null,
+      house ? cell('Adjoining road', roadText(w), () => roadSheet(w)) : null,
       w.own ? cell('Panels on top', (b.solar != null ? b.solar : k.solar) ? 'Yes' : 'No', () => setBlock(b.id, (x) => { x.solar = !(x.solar != null ? x.solar : k.solar); })) : null] });
   }
 

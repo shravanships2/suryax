@@ -772,3 +772,5 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 /* 6.17.1: a licence text, and the plain button that opens the list of licences */
 .msg.lic{font-size:12px;line-height:17px;overflow-wrap:anywhere}
 .bt.tx{background:none;color:var(--tint);height:40px;font-size:14px;font-weight:600;padding:0 8px}
+/* 6.17.2: a colour shown as itself in a list (the wall colours of the house) */
+.it.swatch{border:1px solid rgba(0,0,0,.16)}

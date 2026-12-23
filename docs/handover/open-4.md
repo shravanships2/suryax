@@ -246,3 +246,32 @@ The eighth paper (`docs/ui-redesign-proposal.md`, 22 Dec, proposed, not built):
 431. **"About" is not a screen.** The ninth paper put the licence text into "App settings, About". It opens from the
     row Open-source licences at the foot of App settings, under the version line. No screen shows the app's name
     (7 Dec).
+
+**6.17.2, Models 1** (the tenth paper; Claude's picks and assumptions, his to change):
+
+432. **Not measured on a phone** (395 stays open). Trees in leaves are what Normal and Sharp draw; Fast keeps the
+    plain crown and the palm's plain strips. The sample site is 179 meshes and 33,254 triangles (26,600 before, by
+    the paper's count). His phone and the team's oldest are to judge: if the view drags, 3D quality Fast; his word if
+    the plain crown should be the default instead.
+433. **Assumption (396, built).** The road is 6 m wide and starts 1.5 m off the buildings on its side; it runs 9 m past
+    the outermost building both ways; where a building stands across it nearer than that, it narrows to no less than
+    3 m. Trees and poles are drawn where the plan has them, also when that is on the road.
+434. **Built beyond the paper.** The house's card has **Adjoining road**: a chip for each wall. The paper kept the
+    road to Quick start's answer; without the card a wrong answer could not be corrected, and a plan made without
+    Quick start could have no road.
+435. **Kept, not drawn.** Quick start's answers Open plot and Building are kept in the plan too (`site.sides`); only
+    a road is drawn (the open plot is M13, Models 2). A building answered adds the neighbour as before.
+436. **Assumption.** The wall colours: Cream #EBDDC2 (as every plan before), White #F1EFEA, Light yellow #F1E6B6,
+    Peach #F1D6C0, Grey #CFD0D2; the band, the plinth and the coping are tones of the colour (0.93, 0.78, 0.885).
+    One colour for the whole house: its floors, rooms and mumty take it. For the 3D view, the PDF's pictures and the
+    video; the measured drawings of the PDF are not coloured by it.
+437. **Assumption.** The water heater's tubes face true south (the tank along the long side away from it). The
+    engine shades from the object's whole volume as before, a little more than open tubes cast: on the safe side.
+438. **Built as assumed (398).** The dish is aimed at azimuth 150 and 38 up, for the eye.
+439. **His call.** Every pole taller than 4 m carries a street light on an arm, on the side away from our house
+    (the paper drew it so). A pole that has none on site is drawn with one. A choice on the pole's card, if he
+    wants it.
+440. **Changed with it.** The contact shade round the foot of the water heater is gone (it is open underneath now).
+    The pictures of the kinds are drawn again after the update and when 3D quality changes.
+441. **Drawn a little small.** A card of leaves has its middle inside the engine's outline by 0.6 of its half size,
+    so the crown drawn is slightly inside the volume that shades. The engine's shade is the one that counts.

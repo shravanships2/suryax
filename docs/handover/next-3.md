@@ -18,8 +18,8 @@ boards: the canvas "SuryaX UI redesign proposal" (https://claude.ai/artifact/URo
 |---|---|---|
 | **6.17.0** | **Layout and the Solar tab**: a table moved manually is locked; one Layout cell; the rule without steel; the tables as a table; Layout options and Size comparison by result; the words of the Solar and Sun tabs | **Built**, build 144 (`app-redesign.md`, `engine-3.md`) |
 | **6.17.1** | **The words and the icons** of the whole app: 494 texts against the standard, with a test; Material Symbols Rounded with its licence in App settings, eight trade icons; objects by a picture of their own model; the view's tools as one bar with names | **Built** (`app-redesign.md`; the texts: `words-6.17.1.md`, `words-6.17.1-2.md`) |
-| 6.17.2 | **Models 1** (next; `docs/build-notes.md`, 9.3): trees with leaves (Normal; the plain crown for Fast), palm, water heater, dish, AC guard, pole, the road with each side's kind kept in the plan, wall colour | |
-| 6.17.3 | **Training**: nine sample plans in three levels, six guides, in place of How to use, Sample designs, Worked examples and Sample site; the tests moved to the new plans. No Practice mode | |
+| **6.17.2** | **Models 1**: trees with leaves (Normal and Sharp; the plain crown for Fast), palm, water heater, dish, AC guard, street light on a pole, the road with each side's kind kept in the plan, wall colour | **Built**, build 147 (`app-redesign.md`) |
+| 6.17.3 | **Training** (next; `docs/build-notes.md`, 9.4): nine sample plans in three levels, six guides, in place of How to use, Sample designs, Worked examples and Sample site; the tests moved to the new plans. No Practice mode | |
 | 6.17.4 | **The larger 3D view and the measurement run**: the tray with a handle and two positions, the pad as high as the tray, Start, Skip, Next, the dimension on the model | |
 | 6.17.5 | **Home by today's visits**. Company settings from Arka are not built here: the Arka thread | |
 
@@ -30,6 +30,22 @@ Fast (395); Models 1 before Training (400).
 
 **After the six**, on his word: 6.15.2 (the design link, after his Cloudflare setup and his yes to pull request 1),
 6.16.1 (the design PDF and the approval), Presentation, Models 2.
+
+## 6.17.2: his test (build 147)
+
+Nothing is counted differently: the 3D models, a road and a wall colour.
+
+| Where | What to look for |
+|---|---|
+| A plan with a tree | Leaves in place of the smooth crown; its shadow has light in it. **How the 3D view moves on his phone, and on the oldest phone of the team** (open point 432). If it drags: App settings, Device, 3D quality, Fast, which keeps the plain crown. |
+| A tree, its form Palm | Fronds with their leaflets. |
+| A water heater | A tank, tubes and a stand, the tubes to the south. A longer heater has more tubes. |
+| A dish, an AC, a pole | An offset dish on its mast; a wire guard over the AC's fan; a street light on the pole. |
+| Quick start, the question for each wall | **Road**: a road is drawn along that wall at once. |
+| The house's card | **Adjoining road** (a chip for each wall) and **Wall colour** (Cream, White, Light yellow, Peach, Grey). The colours are Claude's (open point 436): any that is wrong for Agra, say which. |
+| Build, **Add** | The pictures of the tree, the water heater, the dish and the AC are the new models. |
+| The design PDF and the video | The same models, the road and the colour in their pictures. |
+| The numbers | No unit and no shadow differs from 6.17.1. |
 
 ## 6.17.1: his test (build 146)
 

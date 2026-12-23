@@ -150,3 +150,39 @@ value (both did not fit a cell at 360 px); the small line under a choice in a ca
 size) shrinks until it fits, to 9.5 px, in place of being cut (`fitLabels` in `ui.js`); **Open-source licences** at the foot of App settings (`H.licences`:
 Material Symbols with the Apache licence, three.js with the MIT licence, both texts in `www/licences/`; Inter by its
 licence's name). **Link parameters**: `sheet=licences`; `sheet=add` asks for the pictures at once.
+
+
+### Models 1 (6.17.2)
+
+The tenth paper (`docs/models-proposal.md`): M1 to M7 and M15. Drawing only: no size, no shade and no unit changes
+with any of it (`test/models172.test.js` says so for what the plan keeps; the flow `build6172` for the result).
+
+| Model | As built (`scene.js`) |
+|---|---|
+| Tree: round, tall, wide | `leafy()`: cards of leaves (one cut-out picture of six greens, `leafTex`) on the outline the engine shades with, the middle of each card inside it; a dark core inside (0.6 of the outline, 0.42 for a thin crown); five branches. As many cards as cover the crown's surface about four deep (260 to 1,500). The leaves throw shade through their gaps and take none. **3D quality Fast: the plain crown of before.** |
+| Palm | `palmFronds()`: eighteen fronds with their leaflets (`frondTex`), every third one upright. Fast: the eleven plain strips of before. |
+| Water heater | `heater()`: an insulated tank along the long side away from the south, evacuated tubes at 115 mm down from it (their number follows the typed length: 15 on 2,000 mm), a stand of angle. Four meshes. |
+| Dish | `dishModel()`: an offset dish on its mast, the arm and the LNB, aimed at azimuth 150 and 38 up (for the eye). |
+| AC | `acGuard()`: three rings, four wires and the hub over the fan. |
+| Pole | A street light on an arm 1.6 m below the top, on the side away from our house (a pole over 4 m, which had its cross arm and insulators already). |
+| Road | `roadGroup()`: along each wall of the house that the plan says has a road: 6 m wide, 1.5 m off the buildings on that side, its two edges and a broken centre line; where two roads meet, the lines stop. The scene's group `road`; nothing casts from it and the engine does not know it. |
+| Wall colour | `wallsOf()`: Cream (as every plan before), White, Light yellow, Peach, Grey (`PL.WALL_COLOURS`), one for the whole house; the band, the plinth and the coping are tones of it. |
+
+**In the plan.** `site.sides = [{ wall, kind }]`, kind road, open or building (`PL.setSide`, `PL.sideOf`): written by
+Quick start's question for each wall ("adjoining site": Open plot, Road, Building) and by the house's card. Only a
+road is drawn. `b.wall` on the house block (absent: cream). A cleared site loses its sides. A plan made before has
+neither and draws as before.
+
+**On the screens.** The house's card, after Roof finish: **Wall colour** (a list of five, each shown as itself:
+`pick` takes `swatch` on an option) and **Adjoining road** ("None", "Wall 1", "Walls 1, 2"; its sheet has a chip
+for each wall, "Wall 1 · S (front)"). Quick start's question reads as before; its answer is kept now.
+
+**Look A holds**: on a neighbour the new models are white as the rest; a tree keeps its green. A part made of thin
+round bars carries no edge lines (`userData.soft`). The contact shade round the heater's foot is gone.
+
+**Cost**: the sample site is 179 meshes and 33,254 triangles (the parts of an object are merged by material). Not
+measured on a phone (open points 395, 432). **The pictures of the kinds** follow the models: drawn again after the
+update, and when 3D quality changes.
+
+**Link parameters**: `road=1` or `road=1%2C2` (the walls with a road; a comma is written `%2C`), `wall=peach`, `view=street` (from the street at
+the front left), `sheet=wallcolour`, `sheet=road`.

@@ -67,3 +67,7 @@
 56-licences index.html?demo=1&sheet=licences 3
 57-plan-view index.html?demo=1&view=top 3
 58-table-card index.html?demo=1&example=house&tab=solar&kw=6&sel=t%3A1 6
+59-models index.html?demo=1&example=showcase&road=1 5
+60-street index.html?demo=1&example=showcase&road=1%2C2&wall=peach&view=street 5
+61-wall-colour index.html?demo=1&example=showcase&sheet=wallcolour 4
+62-road index.html?demo=1&example=showcase&road=1&sheet=road 4

@@ -368,7 +368,7 @@
             { label: 'On', sub: 'The next step and the six steps under the top bar, for training a new executive', value: true, on: !!S.guideMode },
           ], onPick: (v) => { S.guideMode = v; A.saveSettings(); reopen(); A.redraw(); } }), 'guide'),
           lenRow('eyeH', 'Eye height', 'Used when measuring with the phone', 1000, 2200),
-          row('3D quality', 'Fast: for older phones', ({ auto: 'Normal', sharp: 'Sharp', fast: 'Fast' })[S.quality] || 'Normal', () => pick({ title: '3D quality', options: [['auto', 'Normal'], ['sharp', 'Sharp'], ['fast', 'Fast']].map(([v, l]) => ({ label: l, value: v, on: S.quality === v })), onPick: (v) => { S.quality = v; A.saveSettings(); SC.quality(v); if (A.state.res) A.rebuild(); reopen(); } })),
+          row('3D quality', 'Fast: for older phones', ({ auto: 'Normal', sharp: 'Sharp', fast: 'Fast' })[S.quality] || 'Normal', () => pick({ title: '3D quality', options: [['auto', 'Normal'], ['sharp', 'Sharp'], ['fast', 'Fast']].map(([v, l]) => ({ label: l, value: v, on: S.quality === v })), onPick: (v) => { S.quality = v; A.saveSettings(); SC.quality(v); if (A.state.res) A.rebuild(); if (RP.thumbs) { RP.thumbs.reset(); if (A.state.res) RP.thumbs.warm(); } reopen(); } })),
           // 6.3.2: moved here from Home's menu
           h('button', { class: 'kv', data: { part: 'selftest' }, onclick: () => { location.href = 'selftest.html'; } }, h('span', { class: 'k' }, 'Device check', h('small', { text: 'The 3D view, the camera and the compass, for a report' })), h('span', { class: 'vv', html: icon('chev', 18) }))),
       ],

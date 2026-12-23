@@ -59,6 +59,8 @@
     if (q.get('score')) { A.state.score = true; A.rebuild(); }
     if (q.get('zone')) { A.state.zone = true; A.rebuild(); }
     if (q.get('steel')) { A.state.steel = true; A.rebuild(); }
+    // 6.17.2: road=1 or road=1,2: the walls of the house with a road alongside; wall=peach: the wall colour
+    if (q.get('road') || q.get('wall')) A.change((p) => { for (const n of String(q.get('road') || '').split(',').filter(Boolean)) RP.plan.setSide(p, Number(n) - 1, 'road'); if (q.get('wall') && p.blocks[0]) p.blocks[0].wall = q.get('wall'); }, { keepPanels: true });
     // 6.16.0: the Sun map (map=1), once it is worked out, and the sun's path (path=1)
     if (q.get('map')) { RP.sunmap.toggle(true); for (let i = 0; i < 300 && !RP.sunmap.ready(); i++) await new Promise((r) => setTimeout(r, 100)); }
     if (q.get('path')) RP.sunmap.togglePath(true);
@@ -73,6 +75,8 @@
     if (q.get('panels')) A.setMode('panels');
     if (q.get('view') === 'top') RP.cam.top(A.topBox());
     if (q.get('view') === 'near') { const s = RP.scene.size(); RP.cam.closer(s[0] / 2, s[1] / 2); }
+    // 6.17.2: from the street at the front left of the house, a little above head height (the road, the trees, the pole)
+    if (q.get('view') === 'street' && A.state.res.W.house) { const bb = A.state.res.W.house.bb; RP.cam.setState({ yaw: -0.62, pitch: 0.1, pos: [bb[0] / 1000 - 10, 6, -bb[1] / 1000 + 20] }); RP.scene.request(); }
     // 6.15.1: under the first table of ours, looking up at the backs of its panels (the emulator's picture of them)
     if (q.get('view') === 'under') {
       const g = A.state.res.tables.find((x) => x.ours);
@@ -90,6 +94,9 @@
     // 6.17.1: the Add sheet, its pictures asked for at once (the emulator's picture shows them); the list of licences
     if (sh === 'add') { RP.thumbs.warm(); RP.build.addSheet(); }
     if (sh === 'licences') RP.share.licences();
+    // 6.17.2: the wall colours of the house; the walls with a road alongside
+    if (sh === 'wallcolour') RP.build.wallColour();
+    if (sh === 'road') RP.build.road();
     if (sh === 'checks') RP.share.checks();
     // 6.15.1: To measure (once the shade is counted, for its weights), and Quick start over the open plan
     if (sh === 'tomeasure') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); RP.share.toMeasure(); }

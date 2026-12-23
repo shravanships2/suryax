@@ -19,7 +19,7 @@ concurrency:   # a newer push replaces an older build
   cancel-in-progress: true
 
 env:
-  ROOF_VERSION: '6.17.1'   # the version people see; the build number counts up by itself
+  ROOF_VERSION: '6.17.2'   # the version people see; the build number counts up by itself
 
 jobs:
   test:
@@ -173,7 +173,9 @@ jobs:
   emulator:
     needs: android
     # after a build; or by itself (Run workflow, only: emulator) on the app of the latest test build
-    if: always() && (needs.android.result == 'success' || github.event.inputs.only == 'emulator')
+    # 6.17.2: not always(): a job with always() is not ended by a newer push, and the new build then waited for the
+    # emulator of the old one (up to 80 minutes; build 145 had to be ended by hand)
+    if: ${{ !cancelled() && (needs.android.result == 'success' || github.event.inputs.only == 'emulator') }}
     runs-on: ubuntu-latest
     timeout-minutes: 80
     permissions:

@@ -38,5 +38,47 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
 - **The workspace can restart in the middle of a run**: the files stay, every background process ends (the local
   server on port 8771, a finger suite). After a restart: `git status`, start the server again, and run again what
   was running.
+- **A text that fits here by a hair is cut on the build machine.** Chrome there draws the same font 1 to 2 px wider
+  on a line of fifteen characters: build 145 failed on the three sizes under Standard size and was not released. A
+  text that must not be cut is made to fit by the code (`fitLabels` shrinks a choice's label and its small line),
+  not measured once to fit. To find such a place before the build machine does: `/tmp/b171/narrow.cjs` opened the
+  card at 360, 340 and 320 px and printed which lines are cut.
+- **The release waits for the finger job.** A failed check there means no release and no build number used up for
+  him: the next push builds with the next number (146 for 6.17.1), and the handover's build number is corrected in
+  that push.
 - **`apply.cjs md` writes both tables together and splits them by size**: when the list grows, a group may move from
   one file to the other. Both files are committed together.
+
+### 6.17.2: Models 1
+
+- **`add()` in `blockGroup` replaces a mesh's `userData`** with the block's kind and id. A flag on a mesh
+  (`soft`, `leaves`, `tubes`) is set on what `add()` returns, never before it.
+- **`merge()` takes geometries without an index and without uv.** `rod(a, b, r, sides)` (a round bar between two
+  points of the scene) and `plainGeo(g)` make them. `mergeUV()` keeps the uv, but counts wrong for a geometry with
+  an index: give it `g.toNonIndexed()`.
+- **`finish()` draws edge lines on every mesh whose geometry is not of a curved type**, and a merged geometry is a
+  plain one: a bundle of thin round bars would get a line along every facet. Such a mesh carries
+  `userData.soft = true`. (`userData.look` also leaves a mesh out of look A's white: not for an object's parts.)
+- **`renderer.info` after a frame may be another render's** (a picture of `RP.thumbs`, the gathered light): the
+  cost of a scene is counted from its meshes, as the flow `build6172` does.
+- **`.sw` is the switch.** A new class name is searched in `base.css` and `app.css` before it is used (the colour
+  swatch is `.it.swatch`).
+- **The line-up plans of `docs/prototypes/solar-library/lineup.js` were written for 6.16**: the layout of 6.17.0
+  lays tables over them. Take the tables off after opening (`q.tables = q.tables.filter((t) => t.ours === false);
+  q.solar.sets = []`, with `keepPanels`).
+- **`/tmp/b172/run.cjs`** took the pictures of the models from fixed cameras (the line-up roof, the four trees, the
+  street of the sample site), with `FAST=1` for 3D quality Fast and `PRE=` for a change to the plan first. Write it
+  again from `docs/prototypes/models/run.cjs` if `/tmp` is empty.
+- **A road's quad may look down.** The corners are set along the wall and out from it; whether that winds upward
+  depends on the wall. `roadGroup` turns a face round when its normal points down.
+- **A job with `if: always()` is not ended by a newer push.** The emulator job had it: build 145's ran on for an
+  hour after its finger job had failed, and the next build waited in the queue behind it until the run was ended
+  by hand (`gh api -X POST repos/shravanships2/suryax/actions/runs/<id>/force-cancel`; a plain `cancel` does not end
+  such a job). The job's condition is `!cancelled() && ...` now.
+- **The emulator's check closes the app after each picture.** What the app does in the background after a plan
+  opens runs again on every one of its 71 screens. The pictures of the kinds were kept only after the last one was
+  drawn, so on the emulator (no graphics chip, the app closed after a few seconds) they were drawn again on every
+  screen and the job took an hour in place of 37 minutes. They are kept every 1.5 s while they are drawn now, with
+  a pause of 120 ms after each. Its log is `phone-log.txt` on the branch `shots`.
+- **The links of `tools/screens.txt` take only the signs the phone app lets through** (`[A-Za-z0-9_.?=&%-]`, an
+  engine test checks it): a comma is written `%2C`, a colon `%3A`.

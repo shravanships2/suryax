@@ -3522,12 +3522,124 @@ async function build6171(T) {
   ok('no label is cut on a phone of 360 px: the four tabs, seven cards, Add, the menus and settings', bad.length === 0, bad);
 }
 
+/* 6.17.2: Models 1 (the tenth paper, docs/models-proposal.md). Trees in leaves in Normal and with the plain crown in
+   Fast, the palm's fronds, the water heater's tubes by its length, the dish, the guard of the AC's fan, the light on a
+   pole; the road where a side of the house has one, kept in the plan; the wall colour of our house. The shade and
+   the units are the engine's: they do not change with any of it. */
+async function build6172(T) {
+  const { p, wait } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 60000 }).then(() => wait(300));
+  const shut = async () => { for (let i = 0; i < 8 && await p.evaluate(() => RP.ui.sheetOpen()); i++) { await p.evaluate(() => RP.ui.back()); await wait(260); } };
+  await T.open('demo=1&example=showcase'); await calm();
+  // the meshes of the first block of a kind (or a tree of a form), as the 3D view holds them
+  const parts = (kind, form) => p.evaluate(([kind, form]) => {
+    const W = RP.app.state.res.W, w = W.list.find((x) => x.kind === kind && (!form || RP.plan.treeOf(x.b, x.h).form === form));
+    if (!w) return null;
+    const out = { id: w.id, h: w.h, L: w.poly && w.poly.length === 4 ? Math.max(RP.geo.edge(w.poly, 0).len, RP.geo.edge(w.poly, 1).len) : 0, n: 0, tri: 0, lines: 0, m: [] };
+    RP.scene.three.scene.traverse((x) => {
+      if (!x.userData || x.userData.kind !== 'block' || x.userData.id !== w.id) return;
+      if (x.isLineSegments) { out.lines += x.geometry.attributes.position.count / 2; return; }
+      if (!x.isMesh || !x.visible) return;
+      const g = x.geometry, tri = (g.index ? g.index.count : g.attributes.position.count) / 3, mt = Array.isArray(x.material) ? x.material[0] : x.material;
+      out.n++; out.tri += tri;
+      out.m.push({ tri: Math.round(tri), map: !!mt.map, alpha: mt.alphaTest || 0, cast: x.castShadow, recv: x.receiveShadow, depth: !!x.customDepthMaterial, leaves: x.userData.leaves || 0, fronds: x.userData.fronds || 0, tubes: x.userData.tubes || 0, dish: !!x.userData.dish, guard: !!x.userData.guard, lamp: !!x.userData.lamp, tank: !!x.userData.tank, col: mt.color ? '#' + mt.color.getHexString() : '' });
+    });
+    out.tri = Math.round(out.tri);
+    return out;
+  }, [kind, form || '']);
+  const before = await p.evaluate(() => { const r = RP.app.state.res; return { units: Math.round(r.units), dec: r.shade.decPanels, count: r.count }; });
+
+  // ---- a tree in leaves: cards with a cut-out picture, throwing shade and taking none
+  let t = await parts('tree');
+  let lv = t.m.find((x) => x.leaves);
+  ok('a tree in leaves: cut-out cards on its outline, a dark core, branches', !!lv && lv.leaves >= 260 && lv.leaves <= 1500 && lv.tri === lv.leaves * 2 && lv.map && lv.alpha > 0.3 && t.n === 4 && t.tri > 900 && t.tri < 5200, t);
+  ok('its leaves throw shade through their gaps and take none', lv && lv.cast && !lv.recv && lv.depth, lv);
+  // ---- Fast: the plain crown, as before
+  await p.evaluate(() => { RP.app.S.quality = 'fast'; RP.scene.quality('fast'); RP.app.rebuild(); }); await wait(700);
+  let f = await parts('tree');
+  ok('3D quality Fast: the plain crown, no cut-out leaves', f.m.every((x) => !x.leaves && !x.map) && f.n === 3 && f.tri < t.tri, f);
+  await p.evaluate(() => { RP.app.S.quality = 'auto'; RP.scene.quality('auto'); RP.app.rebuild(); }); await wait(700);
+  // ---- a palm: eighteen fronds
+  await p.evaluate((id) => RP.app.change((q) => { q.blocks.find((b) => b.id === id).form = 'palm'; }, { keepPanels: true }), t.id); await calm();
+  let pm = await parts('tree', 'palm');
+  ok('a palm: eighteen fronds with their leaflets', !!pm && pm.m.some((x) => x.fronds === 18 && x.map && x.alpha > 0.3 && !x.recv), pm);
+  await p.evaluate(() => RP.app.undo()); await calm();
+
+  // ---- the water heater: its tank, and tubes that follow its length
+  let hw = await parts('heater');
+  let tb = hw.m.find((x) => x.tubes);
+  const want = (L) => Math.max(2, Math.min(Math.max(6, Math.round((L - 260) / 115)), Math.floor((L - 120) / 115) + 1));
+  ok('the water heater: an insulated tank, tubes at 115 mm for its length, a stand', !!tb && tb.tubes === want(hw.L) && hw.m.some((x) => x.tank) && hw.n === 4 && hw.tri > 400 && hw.tri < 1600, [hw, want(hw.L)]);
+  await p.evaluate((id) => RP.app.change((q) => { const b = q.blocks.find((x) => x.id === id), c = RP.geo.centroid(b.pts), e = RP.geo.edge(b.pts, 0), long = e.len >= RP.geo.edge(b.pts, 1).len; b.pts = b.pts.map((v) => { const d = long ? e.d : [-e.d[1], e.d[0]], k = (v[0] - c[0]) * d[0] + (v[1] - c[1]) * d[1]; return [v[0] + d[0] * k * 0.3, v[1] + d[1] * k * 0.3]; }); }, { keepPanels: true }), hw.id); await calm();
+  let hw2 = await parts('heater');
+  tb = hw2.m.find((x) => x.tubes);
+  ok('a longer heater has more tubes', hw2.L > hw.L + 300 && !!tb && tb.tubes === want(hw2.L) && tb.tubes > want(hw.L), [hw2.L, tb, want(hw2.L)]);
+  await p.evaluate(() => RP.app.undo()); await calm();
+  // ---- the dish, the AC's guard, the pole's light
+  const dish = await parts('dish');
+  ok('the dish: an offset dish on its mast with its arm', !!dish && dish.m.some((x) => x.dish) && dish.n === 3 && dish.tri > 400 && dish.tri < 1500, dish);
+  const ac = await parts('ac');
+  ok('the AC: a wire guard over its fan', !!ac && ac.m.some((x) => x.guard && !x.cast), ac);
+  const pole = await parts('pole');
+  ok('the pole: a street light on its arm', !!pole && pole.h > 4000 && pole.m.some((x) => x.lamp), pole);
+
+  // ---- the road: none until a wall is said to have one; then drawn along it and kept in the plan
+  const road = () => p.evaluate(() => { let g = null; RP.scene.three.scene.traverse((x) => { if (x.isGroup && x.userData && x.userData.road) g = x; }); return { n: g ? g.userData.road : 0, meshes: g ? g.children.length : 0, sides: JSON.stringify(RP.app.state.plan.site.sides || null) }; });
+  let rd = await road();
+  ok('a plan without the answer has no road', rd.n === 0 && rd.sides === 'null', rd);
+  await p.evaluate(() => { const w = RP.app.state.res.W.house; RP.app.state.tab = 'build'; RP.app.select({ kind: 'block', id: w.id }); }); await wait(600);
+  const cellOf = (name) => p.evaluate((name) => { const c = [...document.querySelectorAll('#tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === name); return c ? c.querySelector('b').textContent : null; }, name);
+  ok('the house card: Wall colour and Adjoining road', (await cellOf('Wall colour')) === 'Cream' && (await cellOf('Adjoining road')) === 'None');
+  await p.evaluate(() => [...document.querySelectorAll('#tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === 'Adjoining road').click()); await wait(600);
+  let s = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'); return { title: sh.querySelector('h2').textContent, chips: [...sh.querySelectorAll('[data-wall]')].map((x) => x.textContent) }; });
+  ok('Adjoining road: a chip for each wall with its direction', s.title === 'Adjoining road' && s.chips.length === 4 && /^Wall 1 · [NSEW]+ \(front\)$/.test(s.chips[0]), s);
+  await p.locator('.sheet.in [data-wall="0"]').click(); await calm();
+  rd = await road();
+  ok('a tap on Wall 1: the road is drawn along it and kept in the plan', rd.n === 1 && rd.meshes === 2 && rd.sides === '[{"wall":0,"kind":"road"}]' && await p.evaluate(() => document.querySelector('.sheet.in [data-wall="0"]').classList.contains('on')), rd);
+  await p.locator('.sheet.in [data-wall="1"]').click(); await calm();
+  rd = await road();
+  ok('a second road at the next wall', rd.n === 2 && rd.sides === '[{"wall":0,"kind":"road"},{"wall":1,"kind":"road"}]', rd);
+  await p.locator('.sheet.in [data-wall="1"]').click(); await calm(); await shut();
+  rd = await road();
+  ok('a tap again takes it away; the card says Wall 1', rd.n === 1 && (await cellOf('Adjoining road')) === 'Wall 1', rd);
+  // ---- Quick start keeps what adjoins each wall
+  await p.evaluate(() => RP.app.select(null)); await wait(200);
+  await p.evaluate(() => RP.build.quickStart()); await wait(600);
+  await p.locator('.sheet [data-act="qsnext"]').click(); await wait(300);
+  await p.locator('.sheet [data-act="qsnext"]').click(); await wait(300);
+  await p.locator('.sheet [data-qs="side0"] [data-q="sideopen"]').click(); await calm();
+  await p.locator('.sheet [data-qs="side1"] [data-q="sideroad"]').click(); await calm();
+  rd = await road();
+  ok('Quick start: Open plot at wall 1 and Road at wall 2 are kept; the road moves to wall 2', rd.n === 1 && rd.sides === '[{"wall":0,"kind":"open"},{"wall":1,"kind":"road"}]', rd);
+  await shut();
+
+  // ---- the wall colour of our house
+  await p.evaluate(() => { const w = RP.app.state.res.W.house; RP.app.select({ kind: 'block', id: w.id }); }); await wait(500);
+  const wallCol = () => p.evaluate(() => { const H = RP.app.state.res.W.house; let c = null; RP.scene.three.scene.traverse((x) => { if (!c && x.isMesh && x.userData && x.userData.kind === 'block' && x.userData.id === H.id && Array.isArray(x.material) && x.material[1] && x.material[1].map) c = '#' + x.material[1].color.getHexString().toUpperCase(); }); return { c, plan: RP.app.state.plan.blocks.find((b) => b.id === H.id).wall || null }; });
+  const cream = await wallCol();
+  await p.evaluate(() => [...document.querySelectorAll('#tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === 'Wall colour').click()); await wait(600);
+  s = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'); return { rows: [...sh.querySelectorAll('.c .t')].map((x) => x.textContent), sw: sh.querySelectorAll('.c .it.swatch').length, on: sh.querySelector('.c .ck.on').closest('.c').querySelector('.t').textContent }; });
+  ok('Wall colour: five colours, each shown as itself; Cream is the one of every plan made before', s.rows.join() === 'Cream,White,Light yellow,Peach,Grey' && s.sw === 5 && s.on === 'Cream' && cream.c === '#EBDDC2' && cream.plan === null, [s, cream]);
+  await p.evaluate(() => [...document.querySelectorAll('.sheet.in .c')].find((x) => x.querySelector('.t').textContent === 'Peach').click()); await calm();
+  const peach = await wallCol();
+  ok('Peach: kept on the house, the walls of the 3D view follow', peach.plan === 'peach' && peach.c === '#F1D6C0' && (await cellOf('Wall colour')) === 'Peach', peach);
+  await p.evaluate(() => RP.app.undo()); await calm();
+
+  // ---- none of it changes a unit or a shadow
+  const after = await p.evaluate(() => { const r = RP.app.state.res; return { units: Math.round(r.units), dec: r.shade.decPanels, count: r.count }; });
+  ok('the units a year and the panels shaded are as before: the models are drawing only', after.units === before.units && after.dec === before.dec && after.count === before.count, [before, after]);
+  // ---- what the sample site costs to draw
+  const cost = await p.evaluate(() => { let n = 0, tri = 0; RP.scene.three.scene.traverse((x) => { if (x.isMesh && x.visible && x.geometry && x.geometry.attributes.position) { n++; tri += (x.geometry.index ? x.geometry.index.count : x.geometry.attributes.position.count) / 3; } }); return { meshes: n, triangles: Math.round(tri) }; });
+  out.push('  the sample site: ' + cost.meshes + ' meshes, ' + cost.triangles + ' triangles');
+  ok('the sample site stays light to draw (under 60,000 triangles)', cost.triangles > 15000 && cost.triangles < 60000, cost);
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

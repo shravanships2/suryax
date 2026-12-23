@@ -44,6 +44,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-files-wor
 | `www/licences/` | 6.17.1: `apache-2.0.txt` (Material Symbols) and `mit-three.txt` (three.js), shown in App settings, Open-source licences. |
 | `test/words171.test.js` | 6.17.1: the standard for words as a test: every text of `www/js` against 56 rules; the named terms on the screens. `WORDS=1` prints what fails. |
 | `docs/prototypes/words/` | 6.17.1: `changes-6.17.1.txt`, every changed text as it was and as it is (464 entries); `apply.cjs` applies them, checks them (`check`), finds a text a test still holds (`tests`) and writes the tables for his reading (`md`: `docs/handover/words-6.17.1.md`, `words-6.17.1-2.md`). |
+| `test/models172.test.js` | 6.17.2: what the plan keeps for the models (the wall colour, what adjoins each wall) and that neither changes the plan's result. The finger flow `build6172` is in `fingers.cjs`. The models themselves are in `scene.js` (`leafy`, `palmFronds`, `heater`, `dishModel`, `acGuard`, `roadGroup`, `wallsOf`). |
 
 ## 9. Words to use on the screen
 
@@ -373,3 +374,10 @@ Kept: **Make** as the trade's noun (Makes, wattages and sizes), **House facing**
 "Wall 1 · faces S". The words test (`test/words171.test.js`) holds the list of what is not for a screen: a phrase he
 finds wrong is added there, and the test then finds every place.
 Not in this pass: the Electrical layout; How to use, the worked examples and the sample designs (6.17.3).
+
+### 6.17.2 (Models 1)
+
+New on the house's card: **Wall colour** (Cream, White, Light yellow, Peach, Grey: "Appearance in the 3D view, the
+PDF and the video. Display only.") and **Adjoining road** ("Wall 1", "Walls 1, 2", "None"; the sheet: "Walls with a
+road alongside. Shown in the 3D view; no effect on shading."). Quick start's question is as it was: "Wall 1 · S
+(front): adjoining site", Open plot, Road, Building.

@@ -23,7 +23,8 @@
   TH.kinds = () => Object.keys(PL.KINDS).concat(ALSO);
   TH.iconOf = (kind) => ICON[kind] || (PL.KINDS[kind] && PL.KINDS[kind].icon) || 'cube';
   // what is kept belongs to the models that made it: the version of the app, the look and the quality of the 3D view
-  const stampNow = () => { const v = (RP.app.state && RP.app.state.version) || {}; return [v.version || 'dev', v.build || 0, PX].join('|'); };
+  // (6.17.2: Fast draws a tree with its plain crown)
+  const stampNow = () => { const v = (RP.app.state && RP.app.state.version) || {}; return [v.version || 'dev', v.build || 0, PX, S().quality === 'fast' ? 'fast' : 'leaves'].join('|'); };
   function load() {
     if (loaded) return;
     loaded = true;
@@ -33,14 +34,17 @@
       if (q && q.stamp === stamp && q.pics) for (const k of Object.keys(q.pics)) cache.set(k, q.pics[k]);
     } catch (e) { /* nothing kept, or storage closed: the pictures are made again */ }
   }
+  // 6.17.2: kept every 1.5 s while they are drawn, not only after the last one: the app may be closed in between
+  // (the emulator's check closes it after each picture, and drew all of them again on every screen)
   let saveT = null;
   function saveSoon() {
-    clearTimeout(saveT);
+    if (saveT) return;
     saveT = setTimeout(() => {
+      saveT = null;
       const pics = {};
       for (const [k, v] of cache) if (v) pics[k] = v;
       try { root.localStorage.setItem(STORE, JSON.stringify({ stamp, pics })); } catch (e) { /* storage full or closed: kept while the app runs */ }
-    }, 1200);
+    }, 1500);
   }
 
   /* the small plan of a kind: a house, the object on its roof, beside it or on its wall. Returns the site and the ids
@@ -119,7 +123,8 @@
     const url = cache.get(kind);
     for (const el of asked.get(kind) || []) fill(el, url);
     asked.delete(kind);
-    (root.requestAnimationFrame || setTimeout)(() => setTimeout(step, 30));
+    // 6.17.2: a pause after each picture, so that the screen answers a touch in between on a slow phone
+    (root.requestAnimationFrame || setTimeout)(() => setTimeout(step, 120));
   }
   function want(kind, el) {
     if (el) { if (!asked.has(kind)) asked.set(kind, []); asked.get(kind).push(el); }
