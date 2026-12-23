@@ -340,7 +340,8 @@ What was learnt:
   the build machine (build 156): it read the camera 750 ms after a tap, and a glide of 420 ms takes longer there
   (a frame of a moving view takes most of a second). The pictures in the background had held the check up long
   enough before. `still()` of that flow now waits until the view has settled. `FINGERS_FRAME=800` shows such a
-  check here.
+  check here; the whole suite run with it showed two more (`build6180`, `build66`), mended the same way. Build 157
+  then passed on the build machine with every flow at its first try.
 - **What is not in this build** is in `open-5.md`, 507: a tank lying, the inside face of a wall, a pipe run with
   bends as one object.
 

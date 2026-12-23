@@ -241,3 +241,5 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   The whole suite run with `FINGERS_FRAME=800` showed two more checks of the same kind, which the build machine had
   not failed yet: the tag of existing panels read 1.6 s after Plan was tapped (`build6180`), and a pad read 500 ms
   after its cell was tapped (`build66`). Both wait for their state now. Everything else passed under it.
+  **Build 157 passed on the build machine and was released**: 862 checks, every flow at its first try, 2,028 s of
+  flows (here 862 at the first try, 1,674 s).
