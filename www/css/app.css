@@ -679,7 +679,8 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sv-go{display:inline-flex;flex-shrink:0;color:#C7C7CC}
 .sv-lock{display:inline-flex;flex-shrink:0;color:var(--goldink)}
 /* 6.18.2, build 159: more of the width for the last figure ("solar access" stood 4 px from the edge at 360 px) */
-.sv-strip{margin:0 12px;background:var(--card);border-radius:14px;display:grid;grid-template-columns:.82fr .82fr 1.22fr 1.14fr;overflow:hidden}
+/* build 160: the build machine draws text with full hinting, wider than a phone does ("solar access" by 6 px at 11.5 px): the fourth column takes 5 px from the first and the third */
+.sv-strip{margin:0 12px;background:var(--card);border-radius:14px;display:grid;grid-template-columns:.785fr .82fr 1.195fr 1.2fr;overflow:hidden}
 .sv-strip>*{padding:8px 8px 9px 11px;border-left:1px solid var(--sep);min-width:0;text-align:left;background:none}
 .sv-strip>*:first-child{border-left:0}
 .sv-strip b{display:flex;align-items:center;gap:2px;font-size:18px;line-height:23px;font-weight:600;white-space:nowrap}

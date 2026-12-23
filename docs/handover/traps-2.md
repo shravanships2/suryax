@@ -296,4 +296,17 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
 - **A test that lists the parts of App settings fails on a part more** (`build6142`, `rest`): a new part is three
   failed checks in a run of 28 minutes. The contact of the message was such a part for an hour; it is now three
   fields of Company.
+- **The build machine draws text wider than this session and than a phone: full hinting.** Build 159 failed there
+  on one check and was not released: the room of the label "solar access" in the Solar tab's strip at 360 px, 9.2 px
+  here and 2.8 px there (the words 66.6 px wide here, 72.9 there, at 11.5 px; "panels" 35.1 and 38.5). The same
+  numbers come here with the browser started with `--font-render-hinting=full`: **`FINGERS_HINT=full` in front of
+  the finger tests** (and in a script of one's own, the same argument). A new check of the room of words, and any
+  screen changed at 360 px, is run here both ways before the push. Build 160: the strip's fourth column takes 5 px
+  from the first and the third, and the check measures to the edge of the cell (what the eye sees), with 12 px
+  asked where 15.9 is the least on the build machine. The gap between the heads of the Solar tab's table cannot
+  fall under its `column-gap` of 6 px: a column of a grid grows to its words.
+- **A build that fails on the build machine keeps its number**: the next push is the next number (159 was written,
+  160 is released). Notes copied to the STG project before the release name the work by the number it was written
+  as: copy the files that name the build (this file, `next-3.md`, `versions-3.md`, `CLAUDE.md`) only after the
+  release.
 
