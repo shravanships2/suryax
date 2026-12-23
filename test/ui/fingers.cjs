@@ -3948,7 +3948,7 @@ async function build6174(T) {
   await T.open('demo=1&sheet=run'); await calm(); await padOpen();
   a = await padNow();
   s = await p.evaluate(() => { const out = []; for (const x of document.querySelectorAll('.sheet.in.kpad h2, .sheet.in.kpad .kp-k, .sheet.in.kpad .chip, .sheet.in.kpad .kp-lk, .sheet.in.kpad .kp-seg button, .sheet.in.kpad .kp-num, .sheet.in.kpad .kp-conv')) { const r = x.getBoundingClientRect(); if (r.right > innerWidth + 1 || r.left < -1 || x.scrollWidth > x.clientWidth + 1) out.push(x.textContent.trim().slice(0, 30)); } return out; });
-  ok('on a phone of 360 px the pad of a run is whole: no key, chip or number cut, the pad within a few px of the tray', s.length === 0 && a.over <= 8 && a.nextFits, { cut: s, over: a.over });
+  ok('on a phone of 360 px the pad of a run is whole: no key, chip or number cut, the pad within a few px of the tray', s.length === 0 && a.over <= 8 && a.nextFits, { cut: s, over: a.over, nextFits: a.nextFits, next: a.next });
   await shut();
 }
 

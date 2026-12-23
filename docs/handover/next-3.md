@@ -20,7 +20,7 @@ boards: the canvas "SuryaX UI redesign proposal" (https://claude.ai/artifact/URo
 | **6.17.1** | **The words and the icons** of the whole app: 494 texts against the standard, with a test; Material Symbols Rounded with its licence in App settings, eight trade icons; objects by a picture of their own model; the view's tools as one bar with names | **Built** (`app-redesign.md`; the texts: `words-6.17.1.md`, `words-6.17.1-2.md`) |
 | **6.17.2** | **Models 1**: trees with leaves (Normal and Sharp; the plain crown for Fast), palm, water heater, dish, AC guard, street light on a pole, the road with each side's kind kept in the plan, wall colour | **Built**, build 147 (`app-redesign.md`) |
 | **6.17.3** | **Training**: nine sample plans in three levels, each opening with its brief and two exercises; six guides; in place of How to use, Sample designs, Worked examples and Sample site. The old examples stay as the plans of the checks. No Practice mode | **Built**, build 148 (`app-redesign.md`, `training-6.17.3.md`) |
-| **6.17.4** | **The larger 3D view and the measurement run**: the tray with a handle and two positions (lowered: one line of results in every tab, the view 639 px of 826); the number pad as high as the tray and the tabs, with the dimension drawn on the model; To measure with Start, each number with its place, Skip, Next, Done, a key 00 | **Built**, build 149 (`app-redesign.md`) |
+| **6.17.4** | **The larger 3D view and the measurement run**: the tray with a handle and two positions (lowered: one line of results in every tab, the view 639 px of 826); the number pad as high as the tray and the tabs, with the dimension drawn on the model; To measure with Start, each number with its place, Skip, Next, Done, a key 00 | **Built**, build 150 (149 was not released; `app-redesign.md`) |
 | 6.17.5 | **Home by today's visits** (next; `docs/build-notes.md`, 9.6): today's site visits from Arka first with Start plan, every plan with its status, Pending setup in App settings. Company settings from Arka are not built here: the Arka thread | |
 
 **Claude's picks where the papers asked him** (each an open point, his to change): the rule and its numbers (379, 401,
@@ -33,7 +33,7 @@ the pad where it differs from board 6 (459, 460); Next keeps the number shown (4
 **After the six**, on his word: 6.15.2 (the design link, after his Cloudflare setup and his yes to pull request 1),
 6.16.1 (the design PDF and the approval), Presentation, Models 2.
 
-## 6.17.4: his test (build 149)
+## 6.17.4: his test (build 150)
 
 The tray can be lowered, the number pad is lower, and To measure runs through its numbers. Nothing is counted
 differently.

@@ -11,7 +11,7 @@ build with proper handover document that next claude can continue smoothly").
 
 ## Now
 
-Version **6.17.4** (23 Dec 2026), build 149: the fifth of the six builds of the redesign. Repository
+Version **6.17.4** (23 Dec 2026), build 150 (build 149 failed one check on the build machine and was not released): the fifth of the six builds of the redesign. Repository
 `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54, he made the repository **public for a few hours** so that
 GitHub runs the builds free while his billing is blocked; on 17 Dec: "we'll make it public for sometime and then
 private" (`next.md`). It is public now.
@@ -21,7 +21,7 @@ private" (`next.md`). It is public now.
   that comes next). Six builds in order, each tested and released by itself, each kept as a release of its own
   (`v<version>-build-<n>`): **6.17.0** Layout and the Solar tab (built, build 144); **6.17.1** the words and the icons
   (built, build 146); **6.17.2** Models 1 (built, build 147); **6.17.3** Training (built, build 148); **6.17.4** the
-  larger 3D view and the measurement run (built, build 149); **6.17.5** Home by today's visits (next, build notes
+  larger 3D view and the measurement run (built, build 150); **6.17.5** Home by today's visits (next, build notes
   9.6). **No question is asked on the way**: where a paper left
   a choice to him, Claude's pick is taken and written down as an open point (`open-4.md`, from 401), his to change.
   Not built in this run: company settings from Arka (the Arka thread), Practice mode, Models 2. **While the run
@@ -78,9 +78,9 @@ private" (`next.md`). It is public now.
   **6.14.1** (135) things stay on the roof, true steel sections (274 to 290). **6.14.0** (134) the roof measured inside
   the parapet, tables named by panels. Each version's row: `versions-2.md`; from 6.17.0: `versions-3.md`.
 - **Releases**: the release's title and the APK's name carry the version and the build
-  (`SuryaX-6.17.4-build-149.apk`), and from 6.15.1 the folder `web/` as `SuryaX-design-page-6.17.4.zip`. `test-latest`
+  (`SuryaX-6.17.4-build-150.apk`), and from 6.15.1 the folder `web/` as `SuryaX-design-page-6.17.4.zip`. `test-latest`
   is the newest build; from 6.17.0 each build also stays under its own tag (`v6.17.0-build-144`,
-  `v6.17.1-build-146`, `v6.17.2-build-147`, `v6.17.3-build-148`, `v6.17.4-build-149`; build 145 failed one check on the
+  `v6.17.1-build-146`, `v6.17.2-build-147`, `v6.17.3-build-148`, `v6.17.4-build-150`; builds 145 and 149 each failed one check on the
   build machine and was not released). Android installs an
   older build only after the app is removed from the phone.
 - **The papers of 11 to 16 Dec** (each proposed; nothing of them is built but 6.14.1 to 6.16.0; his messages with his own words

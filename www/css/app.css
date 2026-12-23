@@ -845,7 +845,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 /* in a run (board 6): Next two rows high, with the name of the number that follows */
 .kp-k.go.tall{grid-column:auto;grid-row:span 2;flex-direction:column;gap:3px;padding:4px 5px}
 .kp-k.go.tall b{font-size:17px;line-height:21px;font-weight:700}
-.kp-k.go.tall small{font-size:10.5px;line-height:12.5px;font-weight:600;opacity:.92;text-align:center;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.kp-k.go.tall small{font-size:10.5px;line-height:12.5px;font-weight:600;opacity:.92;text-align:center;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 /* the link beside the chips: Floor 3,200 */
 .kp-pre.grid .kp-lk{background:none;border:none;color:var(--tint);font-weight:600;font-size:12.5px;line-height:15px;padding:0 2px 0 6px;white-space:nowrap}
 .kpad .kp-ask{margin:4px 12px 0}

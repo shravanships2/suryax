@@ -307,6 +307,20 @@
         o.signed ? key('+/−', 'pm', 'fn') : ft ? key('½', '½', 'fn') : o.allowEmpty ? key('Clear', 'clr', 'fn sm') : off(), key('0', '0'), key(o.next ? 'Next' : 'Done', 'done', 'go'),
       ];
       for (const k of rows) keysEl.appendChild(k);
+      if (run) fitNext();
+    }
+    /* 6.17.4 (build 150): the name on the Next key has four lines and is made smaller until it fits them, never cut.
+       Build 149 was not released: on the build machine the same font is drawn a little wider, the name took one line
+       more than here and was cut at the third. Looked at again once the pad stands (its keys have their size then) */
+    function fitNext(again) {
+      const sm = keysEl.querySelector('.kp-k.go.tall small');
+      if (!sm) return;
+      if (sm.isConnected && sm.clientHeight > 0) {
+        sm.style.fontSize = ''; sm.style.lineHeight = '';
+        let fs = parseFloat(getComputedStyle(sm).fontSize) || 10.5;
+        for (let i = 0; i < 6 && sm.scrollHeight > sm.clientHeight + 1 && fs > 8; i++) { fs -= 0.5; sm.style.fontSize = fs + 'px'; sm.style.lineHeight = (fs + 2) + 'px'; }
+      }
+      if (!again) { requestAnimationFrame(() => fitNext(true)); setTimeout(() => fitNext(true), 320); }
     }
     /* o.presets: chips (a list, or a function giving it, drawn again when the pad comes back); o.grid:
        short chips side by side on one line (6.3.2: G to G+5), not a row that runs off the screen;

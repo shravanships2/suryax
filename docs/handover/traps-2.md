@@ -134,4 +134,10 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   (6.17.2: 50 of 67). A build's pictures are whole only when no push follows within about 70 minutes.
 - **To see the instant before an ease in a check**, `requestAnimationFrame` is replaced by a function that does
   nothing for that one call (`build6174`); the page is slow enough here that 30 ms after a tap the ease is far along.
+- **Build 149 was not released: the second text that fitted here and was cut on the build machine** (after build
+  145). The name on the Next key of a run ("Gap from Neighbour 2 to the house") took exactly its three lines on a
+  phone of 360 px here and a fourth there. It has four lines now and `fitNext` in `ui.js` makes it smaller until it
+  fits. **Before a push, every text a check measures for a cut is tried with its letters drawn wider**
+  (`letter-spacing` of 0.3 to 1.2 px on it in a scratch script): a text that only just fits here does not fit there.
+  A check on a cut names the text and what was measured in its detail, so the build machine's log says which.
 
