@@ -273,3 +273,27 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   leaves none. Here and in the build machine's browser: clear 0, plain 0, quad 0. The emulator's Add sheet shows each
   object alone (`06-add.png`), the tiles of `71-objects.png` too. Build 158 passed the build machine with 863 checks,
   every flow at its first try (2,037 s of flows).
+- **WhatsApp sends several files in one share only without a text.** `ACTION_SEND_MULTIPLE` with the PDF and the
+  video (type `*/*`) and `EXTRA_TEXT`: WhatsApp sent the text alone (his report of 24 Dec; the same is reported for
+  several audio files shared with a caption from another app). One file with a text goes with it as its caption.
+  The app never shares several files with a text any more: the PDF with the message, then the video.
+- **The share cannot be tried here or on the build machine**: no WhatsApp on the emulator, and the fake phone of the
+  finger tests only records what the page asks for. What `MainActivity` does with it is read, not run. The Java is
+  at least parsed here: `javac` (JDK 21 is installed) on the changed files gives only "package android... does not
+  exist" and "cannot find symbol"; any other kind of error is a mistake in the file (the Android classes cannot be
+  fetched: the Java registry is not allowed in this session).
+- **Words that touch are not words that are cut.** The check "no label is cut at 360 px" passed while the chips of
+  View layers had less than no room and two heads of the Solar tab's table met. Room is measured as the eye sees it:
+  from the rectangle of the words (a `Range` over the element's content) to the element's edge, and from the words
+  of one cell to the words of the next (`words()` in the flow `build6171`). **His phone is 360 px wide** (his
+  picture of 24 Dec, by the height of a chip): pictures of a screen for him are taken at 360.
+- **`A.change` with the value a field has already changes nothing** (no new stamp): a test that needs a changed
+  plan must change something (the sample site's address is "Kamla Nagar, Agra" already).
+- **`node --check` passes a name that is not in scope.** `doc.js` and `video.js` take `h, ic, sheet, toast` (and
+  `pick`) from `RP.ui`, not `icon`: a row written with `icon(...)` there stops the sheet when it opens, and no
+  check of the syntax says so. A new sheet is opened once in the browser before the tests are run (the Share sheet
+  needs a video: `RP.video.can = () => true` in the page, the Video sheet also `RP.video.ensure` giving a video).
+- **A test that lists the parts of App settings fails on a part more** (`build6142`, `rest`): a new part is three
+  failed checks in a run of 28 minutes. The contact of the message was such a part for an hour; it is now three
+  fields of Company.
+

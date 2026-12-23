@@ -29,6 +29,63 @@
     const N = native();
     try { return !!(N && N.shareFiles && N.shareFiles(JSON.stringify(list), text || '')); } catch (e) { return false; }
   };
+  /* 6.18.2, build 159: the message that goes with the design PDF, the video or both (R.shareText), and what it needs.
+     The contact of the message is the company's: App settings, Company, Design queries (name, role, phone; his
+     words, 24 Dec: "call this (role) raj: phone number or office number"); without a contact phone, the first of the
+     company's phone numbers. Not the person who shares (24 Dec, 03:28: "don't let the employee set company settings
+     and all"). */
+  H.contact = function () {
+    const co = RP.doc.company();
+    return { name: String(co.askName || '').trim(), role: String(co.askRole || '').trim(), phone: R.phoneText(String(co.askPhone || '').trim() || co.phone) };
+  };
+  /* the switch Send message of the two share sheets (the design PDF's and the video's): on each time a sheet opens
+     (Bharat, 24 Dec, 03:28: "while sharing we have switch to send message. by default it's on"); off, the files go
+     without a text */
+  H.msg = true;
+  H.words = (kind) => (H.msg === false ? '' : H.caption(kind));
+  H.msgRow = function () {
+    const sw = h('span', { class: 'sw' + (H.msg ? ' on' : '') });
+    const bt = h('button', { class: 'c', role: 'switch', 'aria-checked': H.msg ? 'true' : 'false', data: { act: 'sendmsg' }, onclick: () => { H.msg = !H.msg; sw.classList.toggle('on', H.msg); bt.setAttribute('aria-checked', H.msg ? 'true' : 'false'); } },
+      h('span', { class: 'it soft', html: icon('wa', 18) }), h('div', { class: 'm' }, h('div', { class: 't', text: 'Send message' }), h('div', { class: 's', text: 'Sent with the design' })), sw);
+    return bt;
+  };
+  /* which design of this plan the client is about to get: 1 the first, more a revised one. p.sent: how many designs
+     went, and the plan's own stamp when the last went (kept on the phone, as p.shared: no change of the plan) */
+  H.revision = function (p) {
+    const s = p.sent || (p.shared ? { n: 1, of: p.shared.of } : null);
+    return s ? (s.of === p.updated ? s.n : s.n + 1) : 1;
+  };
+  H.sent = function (p) { p.sent = { n: H.revision(p), of: p.updated, at: new Date().toISOString() }; };
+  H.caption = function (kind) {
+    const st = A.state;
+    return R.shareText(st.plan, A.S, st.res, A.yearNow(), { kind, revised: H.revision(st.plan) > 1, contact: H.contact(), company: RP.doc.company() });
+  };
+  /* The design PDF and the video go as two messages: WhatsApp takes several files in one share only without a text
+     (with a text it sends the text alone: his report of 24 Dec), and one file with its text. So the PDF goes first
+     with the message, and the video follows: this sheet stands when the person is back in the app, and the phone
+     app shares the video by itself, to the app the PDF went to, as soon as the person is back from it
+     (RoofApp.shareDone, called by the phone app). The button is there for when that does not happen. */
+  let nextStep = null;
+  H.next = function (step) {
+    nextStep = Object.assign({ at: Date.now() }, step);
+    sheet({ title: 'Share video', sub: 'Step 2 of 2. The video is sent as a second message, after the design PDF.', content: (api) => {
+      nextStep.close = api.close;
+      return [h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'sharenext' }, onclick: () => H.nextGo() }, ic('video', 18), 'Share video'))];
+    }, onClose: () => { nextStep = null; } });
+  };
+  H.nextGo = function (pkg) {
+    const s = nextStep, N = native();
+    if (!s) return false;
+    nextStep = null;
+    if (s.close) s.close();
+    let ok = false;
+    try { ok = pkg && N && N.shareFilesTo ? !!N.shareFilesTo(JSON.stringify(s.files), s.text || '', pkg) : H.files(s.files, s.text); } catch (e) { ok = false; }
+    if (!ok) toast('The video could not be shared. Render it again.');
+    return ok;
+  };
+  H.nextDue = () => !!nextStep;
+  // the phone app: the person is back from the app the first file went to (its package name)
+  H.shareDone = (pkg) => (nextStep && Date.now() - nextStep.at < 900000 ? H.nextGo(pkg) : false);
   function shareText(text) {
     const N = native();
     if (N && N.shareText) { N.shareText(text); return; }
@@ -161,7 +218,7 @@
     ['place', 'Clearances', 'Empty slots on a table, parapet clearance, clearances'],
     ['sun', 'Sun and generation', 'Units per kW per year, the shade check hours'],
     ['elec', 'Electrical layout', 'The cable to order, the inverters'],
-    ['company', 'Company', 'Logo, name, phone numbers, website'],
+    ['company', 'Company', 'Logo, name, phone numbers, website, contact for design queries'],
     ['pdf', 'Design PDF and video', 'Additional notes, the approval page, generation, tolerance, video music'],
     // 6.15.1 (Bharat, 17 Dec, 22:46: "just let me put the domain from settings")
     ['designpage', 'Design page address', 'The web address of the customer\'s design page'],

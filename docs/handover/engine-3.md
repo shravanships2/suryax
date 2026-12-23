@@ -235,3 +235,18 @@ time taken at the local noon. `up` is false where the sun does not rise that day
   line by its distance from the house (for the fit); a power line is not the surroundings entered; `checks()`
   counts an outlet as needing no height.
 - `test/objects182.test.js` (9). **204 engine tests in all.**
+
+## 6.18.2, build 159: the message that goes with a shared design (`engine/report.js`)
+
+- `shareText(plan, S, res, year, o)`: `o.kind` 'pdf', 'video', 'both' or 'video2'; `o.revised`; `o.contact { name,
+  role, phone }`; `o.company { name, web }`. The lines, in order: the greeting ("Hi <name> ji,"; no name on a sample
+  plan), the headline, the shade line (`shadeLine`: `yearLine` of the year when it is given, else the check of 21
+  December; "✅" without shade, "⛅" with, then "Details in the document." unless the kind is 'video'), for 'both'
+  "🎥 3D video in the next message", the contact line (left out without a phone), "Team <company>", the website.
+  Revised: one line, the shade only when there is some, "Questions? <name>: <phone>", the team. Nothing of a draft
+  or of a measurement to come (his word of 24 Dec, 03:28); a plan with measurements pending
+  (`draftText(toMeasure(...))`) only takes the headline "Here is your rooftop solar design." in place of "... is
+  ready!".
+- `phoneText(t)`: the first number of a field; ten digits for an Indian mobile (a leading 91 dropped), any other
+  number as it was entered. `webText(t)`: no scheme, "www." before a plain domain.
+- `test/share159.test.js` (5). **209 engine tests in all.**

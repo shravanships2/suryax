@@ -69,5 +69,10 @@
             android:authorities="in.stgreenenergy.roofplanner.files"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <!-- 6.18.2, build 159: the share sheet says here which app the person chose (the video then follows the PDF) -->
+        <receiver
+            android:name=".ShareChosen"
+            android:exported="false" />
     </application>
 </manifest>

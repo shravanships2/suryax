@@ -637,8 +637,10 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .wg.four.facts .w{align-items:center;text-align:center;padding:7px 4px 8px}
 .wg.four.facts .w span{font-size:11.5px;line-height:14px;color:var(--ink2)}
 .wg.four.facts .w b{font-size:15px;line-height:19px}
-.tray .row.onview{flex-wrap:nowrap;gap:7px}
-.tray .row.onview .chip{flex:1 1 auto;padding:0 8px;min-width:0;font-size:13.5px}
+/* 6.18.2, build 159 (his picture of 24 Dec: the four chips of View layers touched their edges on a phone of 360 px,
+   their words 308 px wide in a row of 315): two rows of two, each word with room */
+.tray .row.onview{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tray .row.onview .chip{padding:0 10px;min-width:0;font-size:14px}
 .tlbl.two{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .tlbl.two .lk{text-transform:none;letter-spacing:0;font-size:13px;line-height:17px;color:var(--tint);font-weight:600;background:none;padding:4px 0;white-space:nowrap}
 .cards.yr .cd{padding:9px 12px 10px}
@@ -676,7 +678,8 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sv-top i{position:absolute;right:16px;top:1px;font-style:normal;font-size:10.5px;line-height:14px;color:var(--ink3)}
 .sv-go{display:inline-flex;flex-shrink:0;color:#C7C7CC}
 .sv-lock{display:inline-flex;flex-shrink:0;color:var(--goldink)}
-.sv-strip{margin:0 12px;background:var(--card);border-radius:14px;display:grid;grid-template-columns:.9fr .9fr 1.25fr 1fr;overflow:hidden}
+/* 6.18.2, build 159: more of the width for the last figure ("solar access" stood 4 px from the edge at 360 px) */
+.sv-strip{margin:0 12px;background:var(--card);border-radius:14px;display:grid;grid-template-columns:.82fr .82fr 1.22fr 1.14fr;overflow:hidden}
 .sv-strip>*{padding:8px 8px 9px 11px;border-left:1px solid var(--sep);min-width:0;text-align:left;background:none}
 .sv-strip>*:first-child{border-left:0}
 .sv-strip b{display:flex;align-items:center;gap:2px;font-size:18px;line-height:23px;font-weight:600;white-space:nowrap}
@@ -703,7 +706,9 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sv-row .sv-act:active{background:var(--mint)}
 .sv-row .sv-lk{margin:0;min-height:36px;padding-left:6px}
 .sv-tb{margin:6px 12px 0;background:var(--card);border-radius:14px;overflow:hidden}
-.sv-tb .sv-th,.sv-tb .sv-tr{display:grid;grid-template-columns:1.15fr .8fr 1.15fr 1.05fr 20px;align-items:center;padding:0 6px 0 13px;width:100%;background:none;text-align:left}
+/* 6.18.2, build 159: a gap between the columns and more of the width for "Shaded, 21 Dec" (on a phone of 360 px that
+   head filled its column and touched "Panels") */
+.sv-tb .sv-th,.sv-tb .sv-tr{display:grid;grid-template-columns:1.1fr .62fr 1.33fr 1fr 20px;column-gap:6px;align-items:center;padding:0 6px 0 13px;width:100%;background:none;text-align:left}
 .sv-tb .sv-th{height:26px;font-size:11.5px;color:var(--ink2);border-bottom:1px solid var(--sep);white-space:nowrap}
 .sv-tb .sv-tr{height:44px;border-bottom:1px solid var(--sep2,#EDEDF0);font-size:15px;color:var(--ink)}
 .sv-tb .sv-tr:active{background:#F1F1F5}
@@ -756,7 +761,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sv-wait{display:flex;align-items:center;gap:10px;margin:14px 20px 4px;font-size:13.5px;color:var(--ink2)}
 /* Size comparison: a row a size */
 .sv-szs{margin:0 16px;background:var(--card);border-radius:16px;overflow:hidden}
-.sv-sz{display:grid;grid-template-columns:1.25fr .8fr 1.1fr 1fr 1.1fr;align-items:center;width:100%;min-height:46px;padding:0 14px;background:none;text-align:left;border-top:1px solid var(--sep2,#EDEDF0);font-size:15px;color:var(--ink)}
+.sv-sz{display:grid;grid-template-columns:1.1fr .7fr 1fr .95fr 1.2fr;column-gap:6px;align-items:center;width:100%;min-height:46px;padding:0 14px;background:none;text-align:left;border-top:1px solid var(--sep2,#EDEDF0);font-size:15px;color:var(--ink)}
 .sv-sz.head{min-height:40px;border-top:0;font-size:11.5px;line-height:13.5px;color:var(--ink2);align-items:end;padding-bottom:6px}
 .sv-sz.head span:nth-child(n+2),.sv-sz>span.num{text-align:right}
 .sv-sz b{font-weight:600;white-space:nowrap}
@@ -961,3 +966,9 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .wk.sm .wk-r{stroke-width:4.4}
 @keyframes wk-run{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion: reduce){.wk-r{animation:none;stroke-dasharray:none;stroke-opacity:.9}.hm-chev{transition:none}}
+/* 6.18.2, build 159: a switch at the right of a row (Send message, on the Share sheet and the video's) */
+.c .sw{flex:none;margin-left:auto;width:50px;height:30px;border-radius:15px;background:#D1D1D6;position:relative;transition:background .18s}
+.c .sw::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:12px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .18s}
+.c .sw.on{background:var(--tint)}
+.c .sw.on::after{transform:translateX(20px)}
+@media (prefers-reduced-motion:reduce){.c .sw,.c .sw::after{transition:none}}

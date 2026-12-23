@@ -314,3 +314,86 @@ outlet, a column stub and a pipe run on the roof, a dish on the parapet, an AC u
 power line along the front (`main.js`); `&view=top` with it for the Plan view. `RP.scene.workMarks()`: how many
 marks of the working view the scene carries. Emulator screens 71 and 72, and 73 for the pictures' check
 (`&thumbprobe=1`). Engine tests: `test/objects182.test.js` (9); finger flow `build6182` (33 checks).
+
+## 6.18.2, build 159: the share of the design, its message, room at 360 px
+
+His first feedback on the run (24 Dec, 02:28 and 03:28, `decisions-3.md`), built at once. Open points 513 to 524.
+
+### The design PDF and the video go as two messages (`doc.js`, `sharePdf`; `share.js`, `H.next`)
+
+Shared together, WhatsApp sent the message alone: it takes several files in one share only without a text
+(`traps-2.md`). Now:
+
+| Step | What goes | How |
+|---|---|---|
+| 1 | The design PDF with the message (kind `both`: "... 3D video in the next message") | One file with its text, as the PDF alone goes (`RP.share.file`) |
+| 2 | The video with one line ("🎥 3D video of your rooftop solar design") | `RP.share.next`: a sheet **Share video**, "Step 2 of 2", stands in the app. Back from the app the PDF went to, the video is shared **by itself, straight to that app** (`RoofApp.shareDone(pkg)` from the phone app, `shareFilesTo`). The sheet's button shares it through the phone's share sheet, for when that does not happen |
+
+The phone side (`MainActivity.java`, `ShareChosen.java`): the share sheet is opened with an answer
+(`Intent.createChooser` with an `IntentSender`), a receiver keeps the package of the app chosen
+(`ShareChosen.chosen`); when the app was stopped after that (`onStop`: behind the chosen app; the share sheet alone
+only pauses it) and is resumed, the page is told once. `shareFilesTo(json, text, pkg)` starts the share with that
+package set, and falls back to the share sheet. A share that was cancelled tells nothing.
+
+### Send message, a switch (`share.js`, `H.msg`, `H.msgRow`, `H.words`)
+
+His word of 24 Dec, 03:28: "while sharing we have switch to send message. by default it's on". The first row of
+the **Share** sheet of the design document (`D.share`: Send message; Design PDF; Design PDF and video, "Sent one
+after the other: the PDF, then the video. The video is rendered first when the plan has changed.") and of the
+**Video** sheet (`V.open`): **Send message**, "Sent with the design", a switch (`.c .sw`, `role="switch"`,
+`data-act="sendmsg"`). **On each time a sheet opens** (`RP.share.msg = true`); off, the files go without a text
+(`H.words(kind)` gives '' and the video's own line with it). Where the phone app cannot make a video the Share
+sheet does not show (one choice): the PDF goes with its message.
+
+### The message (`engine/report.js`, `R.shareText(plan, S, res, year, o)`; `share.js`, `H.caption(kind)`)
+
+In the style of the messages he pasted: a greeting, one headline with one emoji, the shade in one line, the
+contact, the team. No number of the system (they are in the document), no dash.
+
+| Kind | Text (no shade) |
+|---|---|
+| `pdf` | Hi Shravan Chaudhary ji, / Your rooftop solar design is ready! ☀️ / ✅ No shade on the panels, 9 am to 3 pm, all year / Questions about the design? Rajkumar Chahar (Project Coordinator): 9811100001 / Team ST Green Energy / www.stgreenenergy.in |
+| `both` | the same, with "🎥 3D video in the next message" after the shade line |
+| `video` | the headline "Here is the 3D video of your rooftop solar design. 🎥" |
+| `video2` | one line: "🎥 3D video of your rooftop solar design" |
+| revised | Hi ... ji, / Your revised solar design is attached. ✅ / Questions? Rajkumar Chahar: 9811100001 / Team ST Green Energy (for the video: "The 3D video of your revised solar design is attached. 🎥"; for both: "... ✅ The 3D video is in the next message."); its shade line only when there is shade |
+
+The shade line is the year's own (`yearLine`) when the annual shade is worked out, else the check of 21 December;
+with shade it starts "⛅" and ends "Details in the document." (not on the video alone). **No message speaks of a
+draft or of a measurement to come** (24 Dec, 03:28: "the design is made after the site measurement not before");
+a plan with measurements pending only takes the headline "Here is your rooftop solar design. ☀️" in place of
+"... is ready!" (its PDF still carries its Draft mark: that is the document's, not the message's). A title typed
+with the name (Mr, Mrs, Shri) is left out and "ji" stands after it. **Revised** (`H.revision`,
+`plan.sent { n, of, at }`): a design sent after a change of the plan since the last one sent; kept on the phone,
+left out of what Arka compares (`bodyOf`).
+
+**The contact** (`H.contact`) is the company's, not the person's who shares: **App settings, Company, Design
+queries**: Contact name, Role, Contact phone (`S.company.askName`, `askRole`, `askPhone`). Without a contact phone
+the first of the company's phone numbers stands; with nothing set the line reads "Questions about the design? Call
+9762669501". (A part of its own, Message contact, with the logged-in person as the fallback, was written first and
+taken out before the build was pushed: 24 Dec, 03:28, "don't let the employee set company settings and all".) A
+mobile number is written as ten digits (`R.phoneText`), a plain domain with "www." (`R.webText`).
+
+### Room on a phone of 360 px (`app.css`)
+
+His picture: the four chips of View layers touched their edges (their words 308 px wide in a row of 315). **View
+layers is two rows of two** (`.tray .row.onview`, a grid). The Solar tab: a gap of 6 px between the columns of the
+table and more width for "Shaded, 21 Dec" (it touched "Panels"); the same for Size comparison; more of the strip's
+width for "solar access". The check that no label is cut did not see any of it (nothing was cut): the flow
+`build6171` now measures the room of these words at 360 px.
+
+### For checks and pictures
+
+`test/share159.test.js` (5 tests: the texts, with the sample plans b1 and i3). The flow `phone`: the switch on both
+sheets, the PDF alone with its message, the sheet Share video, `RoofApp.shareDone('com.whatsapp')`, the sheet's
+button, a revised design, the switch off (no text) and on again. Nothing of the phone side runs in a test: WhatsApp
+is not on the emulator.
+
+### Asked on 24 Dec, 03:28, and not built: the Owner's account
+
+"don't let the employee set company settings and all, but let the ceo do that only and also from ceo account he can
+make a new account and activate and deactivate it and also settings to like how many plans they can make." The app
+cannot tell the Owner from anyone else: `suryax_me` answers `staff_id`, `name`, `phone`, `active`, `use` and nothing
+of a role. It is 6.18.3 with two things more (accounts from the Owner's login, a plan limit): `docs/build-notes.md`,
+10.4; open points 520 to 524. Until then anyone can open App settings, Company on their own phone, and what they
+change stays on that phone.

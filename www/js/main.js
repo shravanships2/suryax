@@ -29,6 +29,8 @@
     sharedImage: () => { takeShared(); },
     // 6.1: Arka opened a lead or a plan here (suryax://lead/<id>, suryax://plan/<id>)
     openLink: () => { takeLink(); },
+    // 6.18.2, build 159: back from the app a shared file went to (its package name): the video follows the PDF
+    shareDone: (pkg) => RP.share.shareDone(pkg),
   };
   function takeLink() {
     const n = root.RoofNative;

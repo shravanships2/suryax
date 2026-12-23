@@ -194,3 +194,15 @@ tree", "Direction of the tree". The pad of a height that stands alone is named t
 | Under the 11 kV line: no structure under an overhead line; 800 mm beside the LT line: 1,200 mm needed | Too close to the wire, Danger | Why a table does not fit |
 | Front block 1 is 100 mm from the rainwater outlet: 300 mm needed | Block near drain | Why a table does not fit |
 | Distance of the overhead power line from the house | Wire distance | To measure |
+
+### Build 159 of 6.18.2: the share and its message
+
+| On the screen | Not | Where |
+|---|---|---|
+| Send message · Sent with the design | Add text, Caption, Include message | The switch on the Share sheet and the Video sheet |
+| Design queries · Contact name, Role, Contact phone | Message contact, Sender details, Who to call | App settings, Company |
+| Share video · Step 2 of 2. The video is sent as a second message, after the design PDF. | Now send the video | The sheet after the PDF went |
+| Sent one after the other: the PDF, then the video. | Both in one message, Two messages | Share, Design PDF and video |
+
+The message to the client itself is not a screen: it addresses the client ("your"), carries emoji and one
+exclamation mark, as the messages he pasted do. The words test leaves its lines out by name (`OWN`).

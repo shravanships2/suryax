@@ -351,11 +351,69 @@ What was learnt:
 - **What is not in this build** is in `open-5.md`, 507: a tank lying, the inside face of a wall, a pipe run with
   bends as one object.
 
-### 10.4 6.18.3 Owner and Staff, the company settings kept in Arka
+### 10.3a 6.18.2, build 159: his first feedback (built, 24 Dec)
 
-Not in this thread. Arka first (one right, Manage SuryaX settings; `suryax_me` saying it; a table and two functions
-for the company settings), planned in the Arka thread by Arka's rules, on his word (477). Then here: App settings in
-two parts, Company (the Owner edits, Staff reads) and This phone.
+The share of the PDF and the video as two messages, the short message (`R.shareText`), the switch Send message,
+the contact for design queries in Company, room at 360 px: as built in `app-home.md`. What was learnt:
+
+- **A share is only as good as the app that takes it.** The one share of two files with a text was right by
+  Android's rules and was tried against the fake phone; WhatsApp dropped the files. What an outside app does with a
+  share is asked of him on the day it is built, in his test list, as a point of its own.
+- **A message to a client is his voice, not the app's**: it is written from examples he gives, shown to him word for
+  word, and every choice in it is an open point. He corrected two things within the hour (no word of a measurement
+  to come; no setting of the company typed by an employee): **what a message says about his process, and who may
+  set what, are asked before they are built, not picked.**
+- **Pictures for him at 360 px**, and room measured, not only cut words (`traps-2.md`).
+
+### 10.4 6.18.3 The Owner's account: company settings, team, plan limit (proposed; Arka first)
+
+Not built. His words: 23 Dec, 14:03 ("only the ceo (shravan) can ... change logo and all ... option to make new
+account both") and 24 Dec, 03:28 ("don't let the employee set company settings and all, but let the ceo do that
+only and also from ceo account he can make a new account and activate and deactivate it and also settings to like
+how many plans they can make"). The eleventh paper, section 4 (agreed on 23 Dec), with two things more: accounts
+from the Owner's login, a plan limit.
+
+**Today**: `suryax_me` answers `staff_id`, `name`, `phone`, `active`, `use`. The app cannot tell the Owner from
+anyone else. A login that is not active, or without Use SuryaX, is locked out at the next check with a network
+(`lockOut`); accounts and passwords are made in Arka's People.
+
+**A. Asked of Arka** (one migration and one change of the server function `staff-admin`; by Arka's rules: the
+solution, his yes, then the code; one thread on Arka's code at a time: 523). The names are proposals.
+
+| # | What | For |
+|---|---|---|
+| 1 | A right `suryax.manage` (Manage SuryaX settings), given to the Owner role | The Owner told from Staff |
+| 2 | `suryax_me` also answers `manage`, `plan_limit`, `plans_used` | The lock in the app, the count on Home |
+| 3 | A table for SuryaX's company settings (one row: a body, a version, changed by, changed at); `suryax_settings_get()` for everyone with Use SuryaX, `suryax_settings_set(body, version)` with the right only | The same settings on every phone (373, 473) |
+| 4 | `suryax_team()` for the Owner: each person's name, phone, active, Use SuryaX, plan limit, plans counted, last plan | The Team list |
+| 5 | `suryax_team_set(staff, use, plan_limit)` for the Owner; a new person and Active on or off through `staff-admin` (it holds the service key and makes a login with a standing password) | New account, Activate, Deactivate, the limit |
+| 6 | The plan limit of a person (empty: none); `roof_plan_save` refuses a **new** plan past it, never a change of an existing one | The limit kept by the server, not by a phone alone |
+
+**B. SuryaX, after A**
+
+1. **App settings in two parts.** Company (the Owner edits; Staff reads, each row locked, "Set by the company"):
+   Company with Design queries, Design PDF and video, Design page address, Structure types with availability,
+   Column spacing, Panel models, Inverters, Clearances, Sun and generation, Defaults for new plans. This phone (3D
+   quality, the SuryaX folder, Log out): everyone.
+2. **The settings from Arka**: read at login and when online, the last copy used without a network; saved by the
+   Owner's phone with the version it read (a newer one on the server: the Owner is shown it before saving).
+3. **Team** (the Owner only): the list of people with their plans counted; **New account** (name, phone, a password
+   set by the Owner: nobody changes their own); **Active**, a switch; **SuryaX access**, a switch; **Plan limit**.
+   A person deactivated is logged out at the next check with a network; their plans stay with their leads.
+4. **For Staff**: the role in Home's head (500); with a limit, the count on Home ("Plans this month: 12 of 30");
+   at the limit New plan is refused with the reason (521).
+5. **A list for the Owner**: plans by person in the month, linked to a lead or not (521).
+
+**To be said to him plainly**: a phone without a network can be neither locked out nor limited until it is online
+again (the app works without a network by its first goal); the lock on a phone is the app's, the truth is Arka's
+copy.
+
+**His answers first**: 521 (what the limit counts, what happens at it, without a network), 522 (a new account:
+SuryaX alone or Arka too), 523 (where Arka's change is planned). **Tests**: the fake Arka of the finger tests with
+an Owner and a Staff login, the refusals as the migration words them. **Done when**: on a Staff login no company
+setting can be changed and each says who sets it; a setting saved by the Owner is on a second phone after its next
+start with a network; a person made in Team logs in; a person deactivated is logged out; a new plan past the limit
+is refused by the phone and by the server.
 
 ## 8. Later, and on hold
 

@@ -2317,6 +2317,7 @@ function fakePhone() {
     folderReadText(part, name) { return ok() ? F.folder[part][name] || '' : ''; },
     folderDelete(part, name) { if (!ok()) return false; delete F.folder[part][name]; keep(); return true; },
     shareFiles(json, text) { F.sent.push({ list: JSON.parse(json).map((f) => ({ name: f.name, mime: f.mime, data: f.data ? f.data.length : 0 })), text }); return true; },
+    shareFilesTo(json, text, pkg) { F.sent.push({ list: JSON.parse(json).map((f) => ({ name: f.name, mime: f.mime, data: f.data ? f.data.length : 0 })), text, to: pkg }); return true; },
     shareFile(name, mime, b64, text) { F.sentOne.push({ name, mime, n: b64.length, text }); return true; },
   };
 }
@@ -2347,9 +2348,15 @@ async function phone(T) {
   ok('the screen is as it was: the camera, the hour, the size of the view', JSON.stringify(after) === JSON.stringify(before) && (await p.locator('.vidv').count()) === 0, [before, after]);
   const head = await p.locator('.sheet.in .sheet-head').innerText();
   ok('the sheet says the video stays on the phone, and where its copy is', /never uploaded/.test(head) && /Documents\/SuryaX/.test(head) && f.folder.Videos.join() === 'Divesh-Gupta 3.48kWp.mp4', [head, f.folder.Videos]);
+  // build 159 (his word of 24 Dec, 03:28: "while sharing we have switch to send message. by default it's on")
+  const swv = await p.evaluate(() => { const b = document.querySelector('.sheet.in [data-act="sendmsg"]'); return b ? [b.getAttribute('role'), b.getAttribute('aria-checked'), b.querySelector('.t').textContent, !!b.querySelector('.sw.on')] : null; });
+  ok('the video\'s sheet has the switch Send message, on', !!swv && swv.join() === 'switch,true,Send message,true', swv);
   await p.locator('.sheet.in .bt', { hasText: 'Share video' }).click(); await wait(500);
   f = await F();
   ok('Share video sends the file the phone holds', f.sent.length === 1 && f.sent[0].list.length === 1 && f.sent[0].list[0].name === 'Divesh-Gupta-solar-design.mp4' && f.sent[0].list[0].mime === 'video/mp4' && f.sent[0].list[0].data === 0, f.sent);
+  // build 159: the video alone goes with a short message of its own: the greeting, one headline, the shade, the team
+  const vt = f.sent[0].text.split('\n');
+  ok('the video goes with its own short message', vt[0] === 'Hi Divesh Gupta ji,' && vt[2] === 'Here is the 3D video of your rooftop solar design. \uD83C\uDFA5' && vt.some((l) => /^(\u2705|\u26C5) /.test(l)) && vt.includes('Team ST Green Energy') && vt.length <= 10 && !/[\u2013\u2014]|units|kWp/.test(f.sent[0].text), f.sent[0].text);
   // nothing changed: the same video, not made again
   await tile(); await p.waitForSelector('[data-video=ready]'); await wait(400);
   await p.locator('.sheet.in .chip', { hasText: 'Play' }).click(); await wait(300);
@@ -2396,17 +2403,57 @@ async function phone(T) {
   ok('on the phone the preview\'s button is Share', (await p.locator('.docv-foot .bt.f').innerText()).trim() === 'Share');
   await p.locator('.docv-foot .bt.f').click(); await wait(600);
   const opts = await p.locator('.sheet.in .c .t').allInnerTexts();
-  ok('Share asks: the PDF, or the PDF and the video', opts.join('|') === 'Design PDF|Design PDF and video', opts);
+  ok('Share: the switch Send message, on, then the PDF, or the PDF and the video', opts.join('|') === 'Send message|Design PDF|Design PDF and video' && (await p.locator('.sheet.in [data-act="sendmsg"]').getAttribute('aria-checked')) === 'true', opts);
   await p.locator('.sheet.in .c', { hasText: 'Design PDF and video' }).click();
-  await p.waitForFunction(() => window.__phone.sent.length === 2, null, { timeout: 180000 }); await wait(500);
+  /* build 159 (his report of 24 Dec: with both, WhatsApp sent the message alone): the PDF goes with its message as
+     one share, a sheet stands for the video, and the video follows as a share of its own: by itself, to the app the
+     PDF went to, when the phone app says the person is back from it (RoofApp.shareDone) */
+  await p.waitForFunction(() => window.__phone.sentOne.length === 1 && RP.share.nextDue(), null, { timeout: 180000 }); await wait(500);
   f = await F();
-  const both = f.sent[1].list;
-  ok('PDF and video: the video is made for the plan as it is, then both go together', f.starts.length === 5 && both.length === 2 && both[0].name === 'Divesh-K-Gupta-solar-design.pdf' && both[0].mime === 'application/pdf' && both[0].data > 60000 && both[1].name === 'Divesh-K-Gupta-solar-design.mp4' && both[1].data === 0, [f.starts.length, both]);
+  const one = f.sentOne[0], ot = one.text.split('\n');
+  ok('PDF and video: the video is made for the plan as it is, then the PDF goes with its message, alone', f.starts.length === 5 && f.sent.length === 1 && one.name === 'Divesh-K-Gupta-solar-design.pdf' && one.mime === 'application/pdf' && one.n > 60000, [f.starts.length, f.sent.length, one.name, one.n]);
+  // (the video alone went above, and the plan was changed after it: this is the second design the client gets)
+  ok('its message is the short one of a revised design, and says that the video follows', ot[0] === 'Hi Divesh K Gupta ji,' && ot[2] === 'Your revised solar design is attached. \u2705 The 3D video is in the next message.' && ot[ot.length - 1] === 'Team ST Green Energy' && ot.length <= 9 && !/[\u2013\u2014]|units|kWp/.test(one.text) && (await p.evaluate(() => RP.app.state.plan.sent.n)) === 2, one.text);
+  const nx = await p.evaluate(() => ({ title: (document.querySelector('.sheet.in .sheet-head h3, .sheet.in .sheet-head .t') || {}).textContent, head: document.querySelector('.sheet.in .sheet-head').innerText, bt: (document.querySelector('.sheet.in [data-act="sharenext"]') || {}).innerText }));
+  ok('a sheet stands for the video: Share video, step 2 of 2', /Share video/.test(nx.head) && /Step 2 of 2/.test(nx.head) && /Share video/.test(nx.bt || ''), nx);
+  await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp')); await wait(600);
+  f = await F();
+  const two = f.sent[1];
+  ok('back from the app the PDF went to, the video follows by itself, to that app, with a line of its own', f.sent.length === 2 && two.to === 'com.whatsapp' && two.list.length === 1 && two.list[0].name === 'Divesh-K-Gupta-solar-design.mp4' && two.list[0].mime === 'video/mp4' && two.list[0].data === 0 && two.text === '\uD83C\uDFA5 3D video of your revised rooftop solar design' && !(await p.evaluate(() => RP.share.nextDue() || !!document.querySelector('.sheet.in [data-act="sharenext"]'))), two);
   ok('the shared PDF is copied to the folder too', f.folder.PDF.join() === 'Divesh-K-Gupta 3.48kWp.pdf', f.folder.PDF);
+  ok('a second word that the person is back shares nothing more', (await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp'))) === false && (await F()).sent.length === 2);
+  // again, with the sheet's own button (the share sheet of the phone, no app named); the video is not made again
+  await p.locator('.docv-foot .bt.f').click(); await wait(600);
+  await p.locator('.sheet.in .c', { hasText: 'Design PDF and video' }).click();
+  await p.waitForFunction(() => window.__phone.sentOne.length === 2 && RP.share.nextDue(), null, { timeout: 240000 }); await wait(500);
+  await p.locator('.sheet.in [data-act="sharenext"]').click(); await wait(600);
+  f = await F();
+  ok('the sheet\'s button shares the video through the share sheet', f.starts.length === 5 && f.sent.length === 3 && f.sent[2].to === undefined && f.sent[2].list.length === 1 && /\.mp4$/.test(f.sent[2].list[0].name) && f.sent[2].text === '\uD83C\uDFA5 3D video of your revised rooftop solar design' && f.sentOne[1].text === f.sentOne[0].text && !(await p.evaluate(() => RP.share.nextDue())), [f.starts.length, f.sent[2], f.sentOne[1] && f.sentOne[1].text]);
   await p.locator('.docv-foot .bt.f').click(); await wait(600);
   await p.locator('.sheet.in .c', { hasText: /^Design PDF$/ }).first().click(); await wait(1500);
   f = await F();
-  ok('Design PDF alone goes as before', f.sentOne.length === 1 && f.sentOne[0].name === 'Divesh-K-Gupta-solar-design.pdf' && f.sent.length === 2, [f.sentOne, f.sent.length]);
+  ok('Design PDF alone goes with its message, and no second step', f.sentOne.length === 3 && f.sentOne[2].name === 'Divesh-K-Gupta-solar-design.pdf' && f.sent.length === 3 && f.sentOne[2].text.startsWith('Hi Divesh K Gupta ji,\n\nYour revised solar design is attached. \u2705\n') && !/next message/.test(f.sentOne[2].text) && !(await p.evaluate(() => RP.share.nextDue())), [f.sentOne.map((x) => x.text), f.sent.length]);
+  // the same design sent again counts as the same; after a change of the plan it is one design more
+  await p.evaluate(() => RP.doc.close()); await wait(300);
+  const sentA = await p.evaluate(() => RP.app.state.plan.sent);
+  await p.evaluate(() => RP.app.change((q) => { q.site.address = 'Dayal Bagh, Agra'; })); await wait(400);
+  await p.evaluate(() => { RP.video.quick = true; RP.doc.open(); });
+  await p.waitForFunction(() => { const b = document.querySelector('.docv-foot .bt.f'); return b && !b.disabled; }, null, { timeout: 240000 }); await wait(400);
+  await p.locator('.docv-foot .bt.f').click(); await wait(600);
+  await p.locator('.sheet.in .c', { hasText: /^Design PDF$/ }).first().click(); await wait(1500);
+  f = await F();
+  const rv = f.sentOne[3] ? f.sentOne[3].text : '', sentB = await p.evaluate(() => RP.app.state.plan.sent);
+  ok('the same design sent three times is one design; sent after a change of the plan it is the next, and goes as revised', !!sentA && sentA.n === 2 && !!sentB && sentB.n === 3 && sentB.of !== sentA.of && /\nYour revised solar design is attached\. \u2705\n/.test(rv) && rv.split('\n').pop() === 'Team ST Green Energy', [sentA, sentB, rv]);
+  // the switch Send message: off, the file goes without a text (and so would the video after it); on again the next time
+  await p.locator('.docv-foot .bt.f').click(); await wait(600);
+  await p.locator('.sheet.in [data-act="sendmsg"]').click(); await wait(250);
+  const swOff = await p.evaluate(() => { const b = document.querySelector('.sheet.in [data-act="sendmsg"]'); return [b.getAttribute('aria-checked'), !!b.querySelector('.sw.on'), ['pdf', 'both', 'video', 'video2'].map((k) => RP.share.words(k)).join('')]; });
+  await p.locator('.sheet.in .c', { hasText: /^Design PDF$/ }).first().click(); await wait(1500);
+  f = await F();
+  await p.locator('.docv-foot .bt.f').click(); await wait(600);
+  const swOn = await p.evaluate(() => { const b = document.querySelector('.sheet.in [data-act="sendmsg"]'); return [b.getAttribute('aria-checked'), !!b.querySelector('.sw.on'), RP.share.words('video2')]; });
+  ok('Send message switched off: the PDF goes without a text; the switch is on again when the sheet opens next', swOff.join() === 'false,false,' && f.sentOne.length === 5 && f.sentOne[4].text === '' && f.sentOne[4].name === 'Divesh-K-Gupta-solar-design.pdf' && swOn[0] === 'true' && swOn[1] === true && /3D video/.test(swOn[2]) && (await p.evaluate(() => RP.app.state.plan.sent.n)) === 3, [swOff, f.sentOne.length, f.sentOne[4], swOn]);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
   await p.evaluate(() => RP.doc.close()); await wait(300);
   // 6.4: App settings, Design PDF and video, Video music: No music; the video is made again, silent
   await p.evaluate(() => RP.share.settings('pdf')); await wait(600);
@@ -3490,6 +3537,19 @@ async function build6171(T) {
   await p.locator('#tabs [data-tab="share"]').click(); await wait(700); await look('Share');
   for (const [name, open] of [['the plan\'s menu', 'RP.share.planMenu()'], ['App settings', 'RP.share.settings()'], ['Defaults for new plans', 'RP.share.settings("defaults")'], ['Clearances', 'RP.share.settings("place")'], ['Structure types', 'RP.structui.list()'], ['Project details', 'RP.doc.details()']]) { await p.evaluate(open); await wait(800); await look(name, '.sheet.in'); await shut(); }
   ok('no label is cut on a phone of 360 px: the four tabs, seven cards, Add, the menus and settings', bad.length === 0, bad);
+  /* build 159 (his picture of 24 Dec, a phone of 360 px: the chips of View layers touched their edges; the heads of
+     the Solar tab's table touched each other): words have room. Measured as the eye sees it: from the words of a
+     chip to its edge, and from the words of one head to the words of the next. */
+  const words = (sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].filter((x) => x.textContent.trim() && x.getClientRects().length).map((x) => { const g = document.createRange(); g.selectNodeContents(x); const t = g.getBoundingClientRect(), r = x.getBoundingClientRect(); return { text: x.textContent.trim().slice(0, 24), left: Math.round((t.left - r.left) * 10) / 10, right: Math.round((r.right - t.right) * 10) / 10, x0: t.left, x1: t.right }; }), sel);
+  await shut();
+  await p.locator('#tabs [data-tab="solar"]').click(); await wait(700);
+  const th = await words('.sv-tb .sv-th span'), gaps = th.slice(1).filter((x) => x.text).map((x, i) => Math.round((x.x0 - th[i].x1) * 10) / 10);
+  ok('at 360 px the heads of the Solar tab\'s table stand apart: 5 px and more between the words of one and the next', th.filter((x) => x.text).length === 4 && gaps.slice(0, 3).every((g) => g >= 5), [th.map((x) => x.text), gaps]);
+  const st = (await words('.sv-strip span')).map((x) => [x.text, x.right]);
+  ok('and the four figures over it each keep 8 px and more from their right edge', st.length === 4 && st.every((x) => x[1] >= 8), st);
+  await p.locator('#tabs [data-tab="sun"]').click(); await wait(1200);
+  const vl = await words('.tray .row.onview .chip');
+  ok('at 360 px each chip of View layers has 8 px and more of room at each side of its words', vl.length === 4 && vl.every((x) => Math.min(x.left, x.right) >= 8), vl.map((x) => [x.text, x.left, x.right]));
 }
 
 /* 6.17.2: Models 1 (the tenth paper, docs/models-proposal.md). Trees in leaves in Normal and with the plain crown in

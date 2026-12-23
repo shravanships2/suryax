@@ -31,7 +31,9 @@
     'We have assumed the shortest possible cable routing. Any extra cable consumed due to extra cable routing as per customer\u2019s request will be charged separately and must be settled with payment milestone following Design Approval',
   ].join('\n');
   // logo: a picture chosen in App settings, Company (a PNG data URL); empty means the ST Green logo
-  const COMPANY = { name: 'ST Green Energy', phone: '97626 69501 · 97626 69702', web: 'stgreenenergy.in', points: POINTS, logo: '' };
+  // askName, askRole, askPhone (6.18.2, build 159): whom a client calls about a design, on the message that goes with
+  // it; empty: the first of the phone numbers
+  const COMPANY = { name: 'ST Green Energy', phone: '97626 69501 · 97626 69702', web: 'stgreenenergy.in', points: POINTS, logo: '', askName: '', askRole: '', askPhone: '' };
   const company = () => Object.assign({}, COMPANY, A.S.company || {});
   const pointsOf = (co) => String(co.points || '').split('\n').map((t) => t.trim()).filter(Boolean);
   /* the Notes and approval page: the last page of the PDF, a separate PDF to print and sign, or none */
@@ -1287,11 +1289,17 @@
      video can be made (a browser) the PDF goes at once. */
   D.share = function () {
     if (!view || !view.done) return;
+    RP.share.msg = true;
     if (!RP.video.can()) return sharePdf(false);
-    pick({ title: 'Share', options: [
-      { label: 'Design PDF', icon: 'file', value: 'pdf' },
-      { label: 'Design PDF and video', sub: 'Both in one message. The video is rendered first when the plan has changed.', icon: 'video', value: 'both' },
-    ], onPick: (v) => sharePdf(v === 'both') });
+    // 6.18.2, build 159 (Bharat, 24 Dec, 03:28: "while sharing we have switch to send message. by default it's on"):
+    // the sheet's first row is that switch; it is on each time the sheet opens
+    sheet({ title: 'Share', content: (api) => {
+      const row = (label, sub, ico, value) => h('button', { class: 'c', onclick: () => { api.close(); sharePdf(value === 'both'); } },
+        h('span', { class: 'it soft', html: RP.ui.icon(ico, 18) }), h('div', { class: 'm' }, h('div', { class: 't', text: label }), sub ? h('div', { class: 's', text: sub }) : null));
+      return [h('div', { class: 'g' }, RP.share.msgRow()), h('div', { class: 'g', style: { marginTop: '10px' } },
+        row('Design PDF', null, 'file', 'pdf'),
+        row('Design PDF and video', 'Sent one after the other: the PDF, then the video. The video is rendered first when the plan has changed.', 'video', 'both'))];
+    } });
   };
   async function sharePdf(withVideo) {
     if (!view || !view.done) return;
@@ -1302,11 +1310,14 @@
       if (!film || view !== mine) return;   // stopped, or it could not be made: a line has said so
     }
     const bytes = await D.pdf(mine.pages, 'Solar design ' + (p.site.customer || ''));
-    const name = safeName(p, '-solar-design.pdf'), words = (p.site.customer ? 'Solar design for ' + p.site.customer : 'Rooftop solar design') + ' from ' + company().name + '.';
-    if (film) { if (!RP.share.files([{ name, mime: 'application/pdf', data: base64(bytes) }, { name: film.name, mime: 'video/mp4' }], words)) toast('The two files could not be shared together. Share the PDF, then the video.'); }
-    else RP.share.file(name, 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), words);
+    /* 6.18.2, build 159 (his report of 24 Dec: with both, only the message went): the PDF goes with its message,
+       as it does alone; the video follows as a second message (RP.share.next). The message: RP.share.caption. */
+    const name = safeName(p, '-solar-design.pdf');
+    RP.share.file(name, 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), RP.share.words(film ? 'both' : 'pdf'));
+    if (film) RP.share.next({ files: [{ name: film.name, mime: 'video/mp4' }], text: RP.share.words('video2') });
     // 6.3.2: a worked example or the sample site is not saved anywhere
     if (A.state.temp) return;
+    RP.share.sent(p);
     // 6.17.5: Home says Shared for a plan whose design PDF went out as the plan stands (of: the plan's own stamp then)
     p.shared = { at: new Date().toISOString(), of: p.updated };
     // a copy in the SuryaX folder of the phone, which stays when the app is removed
@@ -1452,10 +1463,15 @@
             h('button', { class: 'chip', text: 'Use the ST Green logo', onclick: () => { f.logo = ''; img.src = ART.logo; } })),
           h('p', { class: 'hint', text: 'PNG or JPG, landscape format, on a white background.' })),
         inp('name', 'Company name'), inp('phone', 'Phone numbers'), inp('web', 'Website'),
+        // 6.18.2, build 159 (Bharat, 24 Dec: "any queries regarding design call this (role) raj: phone number or
+        // office number"; 03:28: "don't let the employee set company settings"): a setting of the company
+        h('div', { class: 'lbl', text: 'Design queries' }),
+        inp('askName', 'Contact name'), inp('askRole', 'Role'), inp('askPhone', 'Contact phone', 'tel'),
+        h('p', { class: 'hint', text: 'On the message sent with the design PDF and the video: Questions about the design? Name (Role): Phone. Without a contact phone: the first company phone number.' }),
         h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', text: 'Save', onclick: () => {
           api.close();
           S.company = Object.assign({}, S.company || {});
-          for (const k of ['name', 'phone', 'web']) S.company[k] = String(f[k] || '').trim();
+          for (const k of ['name', 'phone', 'web', 'askName', 'askRole', 'askPhone']) S.company[k] = String(f[k] || '').trim();
           S.company.logo = f.logo || '';
           A.saveSettings(); A.homeLogo(); toast('Saved'); if (after) after();
         } })),

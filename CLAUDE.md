@@ -11,7 +11,7 @@ build with proper handover document that next claude can continue smoothly").
 
 ## Now
 
-Version **6.18.2** (23 Dec 2026), build 158 (157 was released an hour before it and differs only in how the pictures of the objects are drawn; 154, 155 and 156 failed checks on the build machine and were not released: `traps-2.md`): the last of the three builds of the eleventh paper. **The run is complete.** Repository
+Version **6.18.2**, build 159 (24 Dec 2026): **his first feedback on the run, built at once** (24 Dec, 02:28 and 03:28, `decisions-3.md`): the design PDF and the video shared together go as two messages (WhatsApp had sent the message alone), a short message goes with the PDF, the video or both (`R.shareText`), behind a switch **Send message** that is on each time, its contact a company setting (App settings, Company, Design queries), View layers and the Solar tab's table have room on a phone of 360 px (`app-home.md`; open points 513 to 524). **Asked with it and not built: the Owner's account** (company settings for the CEO alone, accounts from his login, a plan limit): 6.18.3, Arka first, his answers to 521 to 523 (`docs/build-notes.md`, 10.4). Builds 157 and 158 (23 Dec) were the last of the eleventh paper's three (154 to 156 were not released: `traps-2.md`). **The run is complete.** Repository
 `shravanships2/suryax`, branch `main`. On 11 Dec, about 16:54, he made the repository **public for a few hours** so that
 GitHub runs the builds free while his billing is blocked; on 17 Dec: "we'll make it public for sometime and then
 private" (`next.md`). It is public now.
@@ -31,8 +31,8 @@ private" (`next.md`). It is public now.
   |---|---|---|---|
   | 152 | 6.18.0 | **Structures by their height**: "ASK 6 × 8 ft · HDG" and "· ZAM"; the groups Elevated, Low, Site-cut; availability In stock, To order, Not offered on each type, each site-cut size and the column extension; Solar, Structure as one row a product with its coatings as a choice; Column extension in place of Column height adjustment. **Existing panels on the customer's own house drawn as panels**, with the tag "Existing · 6 panels" in the Plan view. **The icons of the tabs two-tone** | 487 to 493 |
   | 153 | 6.18.1 | **Home**: the greeting, Sun today (sunrise, solar noon, sunset and the sun now, over the place of App settings), Today, Plans as one list with a search, the filters All, Draft, Ready, Shared, Not linked and the picture of each plan's own model; a lead with several plans one row that opens; the person's initials and the sync state in the head. **Motion**: the opening on a cold start; the mark of work in progress (roof, sun, page, film) in place of every spinner | 494 to 500 |
-  | 157, 158 | 6.18.2 | **Objects**: the Add sheet in six heads (Rooftop structures, Rooftop services, Use of the roof); Desert cooler, Vent pipe, Antenna mast, Pipe run, Rainwater outlet (a civil block keeps 300 mm from it), Column stub, Walkway, Lift room, Masonry tank; Pots is Planters. **Overhead power line**: no table under it or nearer beside it than the horizontal clearance of the CEA safety regulations of 2023 (**his electrical contractor to confirm: 501**). **Mounting** of an AC unit, a cooler, a dish, a mast: On the roof, On the parapet, On a wall face. **Build 158**: the picture of an object starts from a picture emptied by a drawing (on the build machine's emulator each picture kept three quarters of the ones drawn before it, since 6.17.1: 512) | 501 to 512 |
-  | not here | 6.18.3 | Owner and Staff, the company settings kept in Arka: the Arka thread first (477) | |
+  | 157 to 159 | 6.18.2 | **Objects**: the Add sheet in six heads (Rooftop structures, Rooftop services, Use of the roof); Desert cooler, Vent pipe, Antenna mast, Pipe run, Rainwater outlet (a civil block keeps 300 mm from it), Column stub, Walkway, Lift room, Masonry tank; Pots is Planters. **Overhead power line**: no table under it or nearer beside it than the horizontal clearance of the CEA safety regulations of 2023 (**his electrical contractor to confirm: 501**). **Mounting** of an AC unit, a cooler, a dish, a mast: On the roof, On the parapet, On a wall face. **Build 158**: the picture of an object starts from a picture emptied by a drawing (on the build machine's emulator each picture kept three quarters of the ones drawn before it, since 6.17.1: 512). **Build 159**: the share of the PDF and the video, its short message, the switch Send message, room at 360 px | 501 to 524 |
+  | not here | 6.18.3 | The Owner's account: company settings for the Owner alone and kept in Arka, Team (new account, Active, SuryaX access), a plan limit (24 Dec, 03:28). Arka first (477, 520 to 523) | |
 
 - **Before it, the redesign in six builds, 6.17.0 to 6.17.5** (builds 144 to 151; 145 and 149 each failed one check
   on the build machine and were not released), on his word of 23 Dec, 03:25 ("build"), from the eighth, ninth and
@@ -51,9 +51,9 @@ private" (`next.md`). It is public now.
   **6.14.1** (135) things stay on the roof, true steel sections (274 to 290). **6.14.0** (134) the roof measured inside
   the parapet, tables named by panels. Each version's row: `versions-2.md`; from 6.17.0: `versions-3.md`.
 - **Releases**: the release's title and the APK's name carry the version and the build
-  (`SuryaX-6.18.2-build-158.apk`), and from 6.15.1 the folder `web/` as `SuryaX-design-page-6.18.2.zip`. `test-latest`
+  (`SuryaX-6.18.2-build-159.apk`), and from 6.15.1 the folder `web/` as `SuryaX-design-page-6.18.2.zip`. `test-latest`
   is the newest build; from 6.17.0 each build also stays under its own tag (`v6.17.0-build-144`,
-  `v6.17.1-build-146`, `v6.17.2-build-147`, `v6.17.3-build-148`, `v6.17.4-build-150`, `v6.17.5-build-151`, `v6.18.0-build-152`, `v6.18.1-build-153`, `v6.18.2-build-157`, `v6.18.2-build-158`). Android
+  `v6.17.1-build-146`, `v6.17.2-build-147`, `v6.17.3-build-148`, `v6.17.4-build-150`, `v6.17.5-build-151`, `v6.18.0-build-152`, `v6.18.1-build-153`, `v6.18.2-build-157`, `v6.18.2-build-158`, `v6.18.2-build-159`). Android
   installs an older build only after the app is removed from the phone.
 - **The papers of 11 to 16 Dec** (each proposed; nothing of them is built but 6.14.1 to 6.16.0; his messages with his own words
   are in `decisions-2.md`): `docs/look-accuracy-proposal.md` (11 Dec: the 3D look and the accuracy of measuring and
@@ -110,7 +110,7 @@ private" (`next.md`). It is public now.
 - **After this run**, on his word: **6.15.2** the design link, after his Cloudflare setup ("we'll do design link
   after setting up cloudflare workers") and his yes to pull request 1; **6.16.1** the design PDF and the approval;
   Presentation; Models 2; approval on the link, the agreement signed in Arka, Hindi, money.
-- **Waiting for Bharat**: his tests of 6.18.2, 6.18.1 and 6.18.0 (`next-3.md`: the new objects and their sizes,
+- **Waiting for Bharat**: **his test of build 159** (`next-3.md`: the PDF with its message and the video after it in WhatsApp, whether the video follows by itself, the words of the messages, the switch, Design queries; 513 to 524) and **his answers on the Owner's account (521 to 523)**; his tests of 6.18.2, 6.18.1 and 6.18.0 (`next-3.md`: the new objects and their sizes,
   Mounting, the outlet's 300 mm, **the power line's rule read by his electrical contractor (501, 502)**; the opening,
   Home, the search and the filters,
   the pictures of the plans on his phone, the mark of work in progress; the names of the structures, the availability,
@@ -129,7 +129,7 @@ private" (`next.md`). It is public now.
   private and GitHub's billing put right; the fourth paper (211 to 220); the measurements of 162 to 176.
 - **Not to start without his word**: anything in the Electrical layout (10 Dec, 19:13: "don't focus on the electrical
   section or wiring section"), the Roof outline editor, the Order (PO), site-cut structures in the Structures form,
-  6.15.2, 6.18.3, and every version after the three of this run: each starts on his "build the app" ("note these things for now
+  6.15.2, 6.18.3 (asked for on 24 Dec, 03:28: Arka's change and his answers 521 to 523 come first), and every version after the three of this run: each starts on his "build the app" ("note these things for now
   don't build"; 13 Dec: "propose these things again"; 15 Dec: "don't code just yet"; 22 Dec: "propse me the ui/ux
   redesign first"). **Pull request 1 (`web-static`) is not approved for merging.**
 
@@ -213,9 +213,9 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (204, the words test with them); about 135 s: in the background, or with a limit of 3 minutes
+node --test test/*.test.js      # engine tests (209, the words test with them); about 135 s: in the background, or with a limit of 3 minutes
 WORDS=1 node test/words171.test.js   # every text that is not in the standard for words, with its file and line
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 25 minutes alone (two runs at once make the phone flow time out), printed only at its end (863 checks); on a copy of the folder, never while files are edited (`traps-2.md`); the pictures of the kinds are made once before the flows and given to each session; `FINGERS_FRAME=800` in front makes every frame of a glide take 800 ms, as the build machine's drawing does (a check that fails only there shows here with it)
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 25 minutes alone (two runs at once make the phone flow time out), printed only at its end (875 checks); on a copy of the folder, never while files are edited (`traps-2.md`); the pictures of the kinds are made once before the flows and given to each session; `FINGERS_FRAME=800` in front makes every frame of a glide take 800 ms, as the build machine's drawing does (a check that fails only there shows here with it)
 node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 build614 build6141 build6142 build6143 build615 build6151 build6160 build6170 build6171 build6172 build6173 build6174 build6175 build6180 build6181 build6182 rest picture late arka
 ```
 
@@ -291,16 +291,13 @@ the right place. Each file is kept in the STG project (claude.ai) under the name
 
 `...` is `claude/roof-planner-handover`. Older design papers are in `docs/` (section 3, "Design docs").
 
-**The project's copies on 23 Dec 2026.** As of 6.18.2, build 158: this file, `next-3.md`, `versions-3.md`,
-`app-home.md`, `open-5.md` (new), `traps-2.md`. As of 6.18.2, build 154 (nothing of theirs changed since but what
-is named): `engine-3.md`, `files-words-2.md`, `files-words.md` (the repository's has one row more, for
-`docs/prototypes/pictures/`), `docs/build-notes.md` (the repository's section 10.3 has two lessons more). As of
-6.18.1: `open-4.md`, `decisions-3.md`, `pdf.md`, `training-6.17.3.md`. As of 6.17.5: `app-redesign.md`, and the
-eleventh paper as `claude/suryax-home-structures-proposal.md`. **This file's copy is made last in a session: a copy
-whose Now does not name the build of the repository's is older, and is replaced first.** Older than the repository
-(as of 22 Dec, before 6.17.0): `traps.md` (the traps of 6.17.0), `next.md`. Not in the project: `words-6.17.1.md`,
-`words-6.17.1-2.md` (his reading copy of the changed texts: read them in the repository). Every other file of the
-map was not changed by the two runs.
+**The project's copies on 24 Dec 2026.** As of 6.18.2, build 159: this file, `next-3.md`, `versions-3.md`,
+`app-home.md`, `open-5.md`, `traps-2.md`, `decisions-3.md`, `engine-3.md`, `files-words.md`, `files-words-2.md`,
+`docs/build-notes.md`. As of 6.18.1: `open-4.md`, `pdf.md`, `training-6.17.3.md`. As of 6.17.5: `app-redesign.md`,
+and the eleventh paper as `claude/suryax-home-structures-proposal.md`. **This file's copy is made last in a
+session: a copy whose Now does not name the build of the repository's is older, and is replaced first.** Older than
+the repository (as of 22 Dec, before 6.17.0): `traps.md`, `next.md`. Not in the project: `words-6.17.1.md`,
+`words-6.17.1-2.md` (read them in the repository). Every other file of the map was not changed since.
 
 ## With every build
 

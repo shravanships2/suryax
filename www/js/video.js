@@ -458,10 +458,13 @@
 
   /* ---------- the Video tile of the Share tab ---------- */
   const sizeText = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
-  const shareText = (p) => (p.site.customer ? 'Solar design for ' + p.site.customer : 'Rooftop solar design') + ' from ' + RP.doc.company().name + '.';
+  // 6.18.2, build 159: the video alone goes with a message of its own (RP.share.caption), and counts as a design sent
   V.share = function (v) {
     const p = A.state.plan;
-    if (!RP.share.files([{ name: v.name, mime: 'video/mp4' }], shareText(p))) toast('The video could not be shared. Render it again.');
+    if (!RP.share.files([{ name: v.name, mime: 'video/mp4' }], RP.share.words('video'))) { toast('The video could not be shared. Render it again.'); return; }
+    if (A.state.temp) return;
+    RP.share.sent(p);
+    A.save(true);
   };
   V.open = async function (o) {
     o = o || {};
@@ -472,7 +475,10 @@
     if (!v) return;
     const where = RP.backup.on() ? ' A copy is in ' + RP.backup.path() + ', Videos.' : '';
     const music = MUSIC[v.music] ? ' Music: ' + MUSIC[v.music].name + '.' : '';
+    RP.share.msg = true;
     sheet({ title: 'Video', sub: Math.round(v.seconds) + ' seconds, ' + sizeText(v.size) + '.' + music + ' On this phone only, never uploaded.' + where, content: (api) => [
+      // 6.18.2, build 159: the switch Send message, on each time the sheet opens
+      h('div', { class: 'g', style: { marginBottom: '12px' } }, RP.share.msgRow()),
       h('div', { class: 'acts pad', data: { video: 'ready' } },
         h('button', { class: 'bt f bl', onclick: () => { api.close(); V.share(v); } }, ic('share', 18), 'Share video'),
         h('button', { class: 'bt tn bl', style: { marginTop: '10px' }, onclick: () => { api.close(); RP.doc.open(); } }, ic('file', 18), 'Share with the design PDF')),

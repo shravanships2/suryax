@@ -479,7 +479,8 @@
   }
   function hashText(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36) + '.' + s.length.toString(36); }
   // 6.17.5: the mark that the design PDF was shared (p.shared) is the phone's own: it is no change of the plan for Arka
-  const bodyOf = (p) => { const b = Object.assign({}, p); delete b.summary; delete b.shared; return b; };
+  // (6.18.2, build 159: p.sent, which design of the plan the client has, the same)
+  const bodyOf = (p) => { const b = Object.assign({}, p); delete b.summary; delete b.shared; delete b.sent; return b; };
   // What makes a new version in Arka: a change to the plan. Not the sun's hour on the screen, nor the
   // time of the save, nor the summary alone (it is worked out from the plan, and goes with it): only
   // opening a plan makes no new version.

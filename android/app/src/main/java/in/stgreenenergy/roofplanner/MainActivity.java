@@ -5,6 +5,7 @@ package in.stgreenenergy.roofplanner;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
@@ -364,9 +365,27 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* 6.18.2, build 159: the app was stopped since the last share began. With an app chosen in the share sheet
+       (ShareChosen) that is: the person went to that app; when this app is in front again the page is told
+       (RoofApp.shareDone), and the video follows the design PDF. The share sheet alone only pauses this app, and
+       its word of the app chosen may come a moment after the stop: both are read when the app is resumed. */
+    private volatile boolean shareLeft = false;
+
     private void startChooser(Intent send) {
+        ShareChosen.chosen = "";
+        shareLeft = false;
+        Intent chooser = null;
         try {
-            startActivity(Intent.createChooser(send, "Send with"));
+            // the share sheet tells ShareChosen which app was chosen; without that it works as before
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            PendingIntent told = PendingIntent.getBroadcast(this, 7, new Intent(this, ShareChosen.class), flags);
+            chooser = Intent.createChooser(send, "Send with", told.getIntentSender());
+        } catch (Exception e) {
+            Log.e(TAG, "the share sheet does not tell the app chosen", e);
+            chooser = null;
+        }
+        try {
+            startActivity(chooser != null ? chooser : Intent.createChooser(send, "Send with"));
         } catch (Exception e) {
             Log.e(TAG, "cannot share", e);
         }
@@ -400,12 +419,34 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        shareLeft = true;
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (web != null) {
             web.onResume();
             web.evaluateJavascript("window.RoofApp&&RoofApp.resume&&RoofApp.resume()", null);
+            // back from the app chosen in the share sheet: told once; a choice that did not take the person
+            // away from this app (it was never stopped) tells nothing
+            String pkg = ShareChosen.chosen;
+            if (!pkg.isEmpty()) {
+                long age = android.os.SystemClock.elapsedRealtime() - ShareChosen.at;
+                if (shareLeft && age > 3000) {
+                    ShareChosen.chosen = "";
+                    web.evaluateJavascript("window.RoofApp&&RoofApp.shareDone&&RoofApp.shareDone(" + JSONObject.quote(pkg) + ")", null);
+                } else if (!shareLeft && age > 5000) {
+                    ShareChosen.chosen = "";
+                }
+                // (a choice of the last seconds is kept, stopped or not: where the share sheet covers this app,
+                // the app is in front for a moment between the sheet and the chosen app, and that is not the
+                // person coming back)
+            }
         }
+        shareLeft = false;
     }
 
     @Override
@@ -815,6 +856,17 @@ public class MainActivity extends Activity {
          */
         @JavascriptInterface
         public boolean shareFiles(String json, final String text) {
+            return shareFilesTo(json, text, "");
+        }
+
+        /**
+         * 6.18.2, build 159: the same, straight to one app (its package name) without the share sheet: the video
+         * that follows the design PDF to the app the PDF went to. Where that app does not take it, the share sheet.
+         * WhatsApp sends several files of unlike kinds in one share only without a text (with a text, the text
+         * alone): the page sends the PDF with its message first and the video after it, each as one file.
+         */
+        @JavascriptInterface
+        public boolean shareFilesTo(String json, final String text, final String pkg) {
             try {
                 File dir = ShareProvider.folder(MainActivity.this);
                 if (!dir.isDirectory() && !dir.mkdirs()) return false;
@@ -853,6 +905,18 @@ public class MainActivity extends Activity {
                         for (int i = 1; i < uris.size(); i++) clip.addItem(new ClipData.Item(uris.get(i)));
                         send.setClipData(clip);
                         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        if (pkg != null && !pkg.isEmpty() && !"?".equals(pkg) && !"android".equals(pkg)) {
+                            try {
+                                Intent direct = new Intent(send);
+                                direct.setPackage(pkg);
+                                ShareChosen.chosen = "";
+                                shareLeft = false;
+                                startActivity(direct);
+                                return;
+                            } catch (Exception e) {
+                                Log.e(TAG, "not straight to " + pkg + ": the share sheet", e);
+                            }
+                        }
                         startChooser(send);
                     }
                 });

@@ -7,7 +7,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 
 ## The eleventh paper: built in one run on his word of 23 Dec, 14:40
 
-**The run is complete: 6.18.2, build 158, is its last build (157 was released an hour before it and differs only in how the pictures of the objects are drawn; 154, 155 and 156 failed checks on the build machine and were not released).** 6.18.3 is not built in this thread.
+**The run is complete: 6.18.2, build 158, is its last build (157 was released an hour before it and differs only in how the pictures of the objects are drawn; 154, 155 and 156 failed checks on the build machine and were not released).** **Build 159 (24 Dec) is his first feedback on it, built at once**: the share of the PDF and the video, the message, the switch Send message, room at 360 px (his test of it below). 6.18.3 is not built in this thread: on 24 Dec, 03:28, he asked for it with two things more (accounts from the Owner's login, a plan limit); it waits for Arka's change and his answers (520 to 523).
 
 Three builds in order, each tested and released by itself (`decisions-3.md`, 23 Dec, 14:40; `docs/build-notes.md`,
 section 10; `docs/home-structures-proposal.md`). No question is asked on the way: an open choice is taken from the
@@ -18,7 +18,7 @@ paper and noted in `open-4.md` (from 487) and `open-5.md` (from 501). As built: 
 | **6.18.0** | **Structures by their height, existing panels, the tab icons**: "ASK 6 × 8 ft · HDG" and "· ZAM"; Elevated, Low, Site-cut; In stock, To order, Not offered; Solar, Structure as one row a product with its coatings; Column extension; existing panels on the customer's own house as panels, tagged in the Plan view; the icons of the five tabs two-tone | **Built**, build 152 (`app-home.md`) |
 | **6.18.1** | **Home and motion**: the greeting, Sun today, Today, Plans with a search and filters and a picture of each plan; the opening on a cold start; the mark of work in progress | **Built**, build 153 (`app-home.md`) |
 | **6.18.2** | **Objects and Mounting**: vent pipe or chimney, antenna mast, pipe run, rainwater outlet, column stub, overhead power line, desert cooler, walkway; Lift room and Masonry tank as presets; Mounting on the roof, on the parapet or on a wall face; five groups | **Built**, builds 157 and 158 (154 to 156 were not released; `app-home.md`) |
-| **6.18.3** | **Owner and Staff**, the company settings kept in Arka | Not in this thread: the Arka thread first (477) |
+| **6.18.3** | **The Owner's account**: company settings for the Owner alone, kept in Arka; Team (new account, Active, SuryaX access); a plan limit | Not built: Arka first (477, 520 to 523; `docs/build-notes.md`, 10.4) |
 
 ### His test of 6.18.0 (build 152)
 
@@ -73,6 +73,26 @@ paper and noted in `open-4.md` (from 487) and `open-5.md` (from 501). As built: 
 9. **The pictures of the Add sheet and of the tiles of Build** (build 158): each shows its object alone. On the build
    machine's emulator a picture carried the ones drawn before it (a vent pipe with a desert cooler behind it). Did
    his phone ever show that, on 6.17.1 to 6.18.2 build 157 (512)?
+
+### His test of build 159 (6.18.2; his feedback of 24 Dec, 02:28 and 03:28)
+
+1. **Share, Design PDF** to a WhatsApp chat: the PDF arrives with the short message under it. Are the words right
+   (519), the greeting with "ji" (513)?
+2. **App settings, Company, Design queries**: type the contact name, the role (Project Coordinator) and the phone a
+   client should call. Until then the message gives the first company phone number (515).
+3. **Share, Design PDF and video**: the PDF goes first, with the message. **Back in the app, does the video open in
+   WhatsApp by itself?** If the sheet Share video stands instead, its button sends it: tell Claude which happened
+   (517). The video arrives as a second message with one line.
+4. **Share video** alone (Share, Video): its own message.
+5. **The switch Send message** on both sheets: on each time; switched off, the files arrive without a text.
+6. **Change the plan and share again**: the message says revised and is shorter (516).
+7. **Sun tab, View layers**: two rows of two. **Solar tab**: the heads of the table and the four figures no longer
+   touch.
+
+**Asked on 24 Dec, 03:28, not built** (it needs Arka first: `docs/build-notes.md`, 10.4; open points 520 to 524):
+company settings for the Owner alone, accounts made, activated and deactivated from the Owner's login, a plan
+limit for each person. His answers wanted: 521 (the limit counts what, and what happens at it), 522 (a new account:
+SuryaX alone or Arka too), 523 (where Arka's change is planned).
 
 ## The redesign: built in one run on his word of 23 Dec, 03:25 ("build")
 

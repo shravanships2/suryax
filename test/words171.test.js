@@ -17,7 +17,10 @@ const SKIP = new Set(['config.js', 'elecui.js', 'engine/elec.js', 'engine/exampl
 
 // Texts that are not the app's to change: the company's standing points on page 2 of the PDF (his words, taken from
 // his form on 7 Dec 2026 and edited in App settings), and the first line of the message, which speaks to the customer.
-const OWN = ['We have assumed the shortest possible cable routing.', 'Your rooftop solar design from ST Green Energy:'];
+// (6.18.2, build 159: the short message that goes with the design PDF and the video, R.shareText: addressed to the
+// client, in the style of the messages he pasted on 24 Dec, one of them with an exclamation mark)
+const OWN = ['We have assumed the shortest possible cable routing.', 'Your rooftop solar design from ST Green Energy:',
+  'Your rooftop solar design is ready', 'Here is your rooftop solar design', 'Here is the 3D video of your', 'Your revised solar design', 'The 3D video of your revised', '\\uD83C\\uDFA5 3D video of your'];
 
 const NOT = [
   // the register of the notes

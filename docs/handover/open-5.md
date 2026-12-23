@@ -68,3 +68,61 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     **Checked on the emulator in build 158**: its own check reads 15,087 points left by a clear and none by the
     quad, and its picture of the Add sheet shows each object alone. What is still open is only whether a real phone
     ever showed it.
+513. **Build 159: the greeting of the message.** His examples say "Hi Mr Shravan,". The app does not know whether a
+    client is Mr or Mrs, so it writes "Hi Shravan Chaudhary ji," (a title typed with the name is left out, as the
+    older message does; a sample plan is greeted "Hi,"). His word if he wants "Mr" (it would then stand for every
+    client) or the first name alone.
+514. **Build 159: no dash before the team's name.** His examples end with a long dash before "Team Suryahub"; his rule is no dash anywhere,
+    so the message ends "Team ST Green Energy" and, under it, the website of App settings, Company (with "www." in
+    front of a plain domain). A revised design's message has no website line.
+515. **Build 159: whom the message names.** "(role) raj: phone number or office number": **one contact of the
+    company for every design**, set in App settings, Company, Design queries (Contact name, Role, Contact phone);
+    without a contact phone the first of the company's phone numbers; with nothing set the line reads "Questions
+    about the design? Call 9762669501". Not the person who made the plan: a login's phone is not always the number
+    a client should call, the app knows no role (Arka's `suryax_me` gives none), and a setting typed by each
+    person is what he ruled out (24 Dec, 03:28). His word if each design should name its own executive.
+516. **Build 159: what a revised design is.** A design sent (PDF, video or both) after any change of the plan since
+    the last one sent, a corrected name too; a duplicate of a plan that was sent counts as the next design of the
+    same client. `plan.sent { n, of, at }`, kept on the phone and no change of the plan for Arka. A plan shared
+    before this build counts as sent once.
+517. **Build 159: two messages where the app said one.** WhatsApp takes several files in one share only without a
+    text; with a text it sent the text alone (his report; the same is written of other apps' shares). So the PDF
+    goes with the message and the video follows as a second share. **That the video follows by itself was not seen
+    on a phone**: it rests on Android's share sheet telling the app which app was chosen (`ShareChosen`) and on the
+    app being stopped and resumed; where that does not happen the sheet Share video stands with its button. The
+    video's own line is "🎥 3D video of your rooftop solar design".
+518. **Not built, proposed: straight to the client's own chat.** With the client's mobile number of the plan the
+    share could open that client's WhatsApp chat (no contact to select, twice). It uses an entry of WhatsApp that is
+    not documented, and the number must be the client's WhatsApp number: his word first.
+519. **Build 159: the words of the message, his to change**: the headlines ("Your rooftop solar design is ready! ☀️",
+    "Here is the 3D video of your rooftop solar design. 🎥", "Your revised solar design is attached. ✅"); the shade
+    line as the video's last card says it, with "Details in the document." where there is shade; "Questions about
+    the design?" **Nothing of a draft or of a measurement to come** (24 Dec, 03:28: "the design is made after the
+    site measurement not before"); a plan with measurements pending takes "Here is your rooftop solar design. ☀️"
+    in place of "... is ready!" (Claude's pick: its PDF carries a Draft mark, and "ready" over it would not agree).
+    The message without files (Share, Message, with the figures) is as it was: his word whether it takes the same
+    short form.
+520. **Asked on 24 Dec, 03:28; needs Arka (477).** "don't let the employee set company settings and all, but let the
+    ceo do that only and also from ceo account he can make a new account and activate and deactivate it and also
+    settings to like how many plans they can make." The app cannot tell the Owner from anyone else (`suryax_me`:
+    `staff_id`, `name`, `phone`, `active`, `use`). No lock was built in its place: a name or a number in the code
+    is a lock anyone can read, a PIN is a password, and nobody sets their own. Until 6.18.3 anyone can open App
+    settings, Company on their own phone; what they change stays on that phone. The plan: `docs/build-notes.md`,
+    10.4.
+521. **His answer wanted: the plan limit.** What it counts: new plans a month (Claude's pick), a day, or in all. At
+    the limit: New plan refused, "Plan limit reached" (pick), or a warning only. Without a network the count
+    cannot be checked: the plan is allowed and counted at the next sync (pick; a refusal on a roof costs the
+    visit). A change of an existing plan is never limited. **And what the limit is for**: against plans made for
+    work outside the company a limit stops little; a list for the Owner, plans by person in the month, linked to a
+    lead or not, shows it. Proposed with the limit, not in its place.
+522. **His answer wanted: a new account made in SuryaX.** The login is Arka's: a person made from SuryaX is a row
+    of Arka's People, made by Arka's own function (`staff-admin`), so there is one list behind two doors (the
+    paper of 23 Dec advised against accounts in two places: with one list that objection falls). Is such a person
+    an Arka user too, or SuryaX alone (a role with Use SuryaX and nothing else: 478, not looked up)? The password
+    is set by the Owner in the form, as in Arka's People.
+523. **His word: where Arka's change is planned.** By Arka's rules one thread works on its code at a time, the
+    solution first. The Arka thread (it reads `docs/build-notes.md`, 10.4), or this one on his word, with the
+    `ark` repository attached.
+524. **Build 159: the switch Send message is not remembered.** On each time a sheet opens ("by default it's on"):
+    a choice kept from the last share would leave the next client without a message, unnoticed. Its caption,
+    "Sent with the design", is the same on the Video sheet.
