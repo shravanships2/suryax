@@ -291,8 +291,10 @@ the right place. Each file is kept in the STG project (claude.ai) under the name
 
 `...` is `claude/roof-planner-handover`. Older design papers are in `docs/` (section 3, "Design docs").
 
-**The project's copies on 23 Dec 2026.** As of 6.18.2: this file, `next-3.md`, `versions-3.md`, `app-home.md`,
-`open-5.md` (new), `engine-3.md`, `traps-2.md`, `files-words.md`, `files-words-2.md`, `docs/build-notes.md`. As of
+**The project's copies on 23 Dec 2026.** As of 6.18.2, build 158: this file, `next-3.md`, `versions-3.md`,
+`app-home.md`, `open-5.md` (new), `traps-2.md`. As of 6.18.2, build 154 (nothing of theirs changed since but what
+is named): `engine-3.md`, `files-words-2.md`, `files-words.md` (the repository's has one row more, for
+`docs/prototypes/pictures/`), `docs/build-notes.md` (the repository's section 10.3 has two lessons more). As of
 6.18.1: `open-4.md`, `decisions-3.md`, `pdf.md`, `training-6.17.3.md`. As of 6.17.5: `app-redesign.md`, and the
 eleventh paper as `claude/suryax-home-structures-proposal.md`. **This file's copy is made last in a session: a copy
 whose Now does not name the build of the repository's is older, and is replaced first.** Older than the repository
