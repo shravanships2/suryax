@@ -335,3 +335,6 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
 - **The app does not know whether a message was sent**: it knows how long the person was away. Under 2.5 seconds nothing
   can have been sent; a run of shares that goes on then would throw a person who came back with a second thought into
   WhatsApp again.
+- **`process.exit` cuts a list longer than a pipe holds** (64 KB): the finger job's log of build 162 stops 17 checks before
+  its end, in the middle of a line, while its result (the exit code) was right. Since then the list is written out whole
+  first, and its last line says how many checks passed. A count read from a log is held against the count here.

@@ -5011,7 +5011,9 @@ async function build6190(T) {
       }
     }
   } finally { await browser.close(); srv.kill(); }
-  console.log(out.join('\n'));
-  console.log(failed ? failed + ' failed' : 'all passed');
+  // written out whole before the end: process.exit cut the last lines of a list longer than a pipe holds (64 KB: the
+  // build machine's log of build 162 stops 17 checks before its end; its result was right)
+  const n = out.filter((l) => /^PASS/.test(l)).length;
+  await new Promise((done) => process.stdout.write(out.join('\n') + '\n' + (failed ? failed + ' failed, ' + n + ' passed' : 'all passed, ' + n + ' checks') + '\n', done));
   process.exit(failed ? 1 : 0);
 })();

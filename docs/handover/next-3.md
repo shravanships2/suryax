@@ -31,6 +31,16 @@ stands.
    (537). **Message** alone (the figures) has the same form.
 9. **Send to**: WhatsApp Business where it is on the phone, Another contact, Change mobile number.
 
+**What was checked for build 162, and what was not** (24 and 25 Dec). On the build machine (run 62 of the workflow): the 212
+engine tests, the 930 finger checks at the first try, the phone app's Java compiled, the release made. The emulator's
+pictures of that run were read: no error in `app-messages.txt`, no crash in `phone-log.txt`, the self test passes, the
+video check made a video with the phone's own encoder; the tab of the view bar in the full view (66, 67), the shading mark
+in every tab of the half view, the row of Share (75). The chat's functions of the phone app answer there
+(`ROOFAPP chatprobe {"apps":"","write":true,"text":false,"file":false}`): no WhatsApp on it, so nothing opens. The gestures
+were measured here with touches sent to the page (`app-view.md`, the table), not with fingers. **Not tried on any phone**:
+WhatsApp itself: the chat of a number by the link, a file straight to that chat (534), the next step by itself on the
+return; and how the gestures feel.
+
 ## The eleventh paper: built in one run on his word of 23 Dec, 14:40
 
 **The run is complete: 6.18.2, build 158, is its last build (157 was released an hour before it and differs only in how the pictures of the objects are drawn; 154, 155 and 156 failed checks on the build machine and were not released).** **Build 161 (24 Dec) is his test of build 160, built at once** (the message as a share of its own, the kept design document, files deleted with their plan: his test of it below). **Build 160 (24 Dec) is his first feedback on the run, built at once**: the share of the PDF and the video, the message, the switch Send message, room at 360 px (his test of it below). It was written as build 159, which failed one check on the build machine and was not released (the room of one label, drawn wider there: `traps-2.md`); 160 differs by the width of the columns of the Solar tab's strip and by that check. 6.18.3 is not built in this thread: on 24 Dec, 03:28, he asked for it with two things more (accounts from the Owner's login, a plan limit); it waits for Arka's change and his answers (520 to 523).
