@@ -2098,6 +2098,8 @@ async function arka(T) {
     await p.locator('#login input[type=tel]').fill(phone);
     await p.locator('#login .lg-pw input').fill(pw);
     await p.locator('#login [data-go=login]').click();
+    // (the answer, then Home behind the login, which gives way within a second)
+    await p.waitForFunction(() => RP.app.state.screen !== 'login' || document.querySelector('#login .lg-msg').textContent, null, { timeout: 15000 }).catch(() => null);
     await wait(700);
   };
   // the plan on the screen saved once the shade is counted, and the outbox sent now
@@ -2108,7 +2110,7 @@ async function arka(T) {
   await p.goto(BASE);
   await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'login');
   await wait(300);
-  ok('a build with Arka opens on the login screen, not on the plans', (await p.locator('#login h1').innerText()) === 'Log in' && (await p.locator('#home').isHidden()));
+  ok('a build with Arka opens on the login screen, not on the plans', /^(Good (morning|afternoon|evening)|Happy .+|Merry Christmas)$/.test((await p.locator('#login h1').innerText()).trim()) && (await p.locator('#login [data-go=login]').innerText()) === 'Log in' && (await p.locator('#home').isHidden()));
   await login('98111 00001', 'wrong');
   ok('a wrong password is said plainly', /Incorrect phone number or password/.test(await p.locator('#login .lg-msg').innerText()), await p.locator('#login .lg-msg').innerText());
   await login('9811100002', 'secret999');
@@ -3648,7 +3650,7 @@ async function build6171(T) {
   ok('App settings: parapet clearance and slots in its rows, the list of licences at its foot', /parapet clearance \d/.test(s.text) && !/wall gap|Your name|Empty places/i.test(s.text) && s.lic, s.text.slice(0, 400));
   await p.locator('.sheet.in [data-act="licences"]').click(); await wait(600);
   s = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
-  ok('Open-source licences: the icons, the 3D library and the typeface, each with its licence', s.length === 3 && /^Material Symbols.*Apache License 2\.0$/.test(s[0]) && /^three\.js.*MIT License$/.test(s[1]) && /^Inter.*SIL Open Font License 1\.1$/.test(s[2]), s);
+  ok('Open-source licences: the icons, the 3D library and the two typefaces, each with its licence', s.length === 4 && /^Marcellus.*SIL Open Font License 1\.1$/.test(s[3]) && /^Material Symbols.*Apache License 2\.0$/.test(s[0]) && /^three\.js.*MIT License$/.test(s[1]) && /^Inter.*SIL Open Font License 1\.1$/.test(s[2]), s);
   await p.locator('.sheet.in .kv[data-lic="Material Symbols"]').click(); await wait(900);
   s = await p.evaluate(() => { const sh = [...document.querySelectorAll('.sheet.in')].pop(), t = sh.querySelector('pre').textContent; return { title: sh.querySelector('h2').textContent, n: t.length, head: t.slice(0, 14), end: /limitations under the License\.$/.test(t.trim()) }; });
   ok('the licence of the icons is in the app, whole: the Apache License, Version 2.0', s.title === 'Material Symbols' && s.n > 9000 && s.head === 'Apache License' && s.end, s);
@@ -4246,7 +4248,7 @@ async function build6175(T) {
   S.facts[lead4.id] = Object.assign({}, lead4, { phones: ['9811199904'], floors: 2, works: true, requirement: null });
   await p.addInitScript(() => { window.SURYAX_ARKA = { url: 'https://arka.test/', key: 'sb_publishable_test' }; });
   await p.route('https://arka.test/**', (route) => arkaRoute(route, S));
-  const visits = () => p.evaluate(() => { const v = document.querySelector('#homeBody [data-home="visits"]'); if (!v || v.hidden) return null; return { head: [...v.querySelectorAll('.lbl span')].map((x) => x.textContent), rows: [...v.querySelectorAll('.hv-c')].map((r) => ({ code: r.dataset.visit, time: r.querySelector('.hv-t').innerText.replace(/\s+/g, ' ').trim(), name: r.querySelector('.t').textContent, sub: r.querySelector('.s').textContent, act: r.querySelector('.hv-b').textContent, how: r.querySelector('.hv-b').dataset.act })), cap: (v.querySelector('.cap') || {}).textContent || '', first: (() => { const pl = document.querySelector('#homeBody [data-home="plans"]'), su = document.querySelector('#homeBody [data-home="sun"]'); return (!pl || !!(v.compareDocumentPosition(pl) & 4)) && !!su && !!(su.compareDocumentPosition(v) & 4); })(), day: (document.getElementById('homeDay') || {}).textContent || '', hi: (document.querySelector('#homeBody .hm-hi h1') || {}).textContent || '', me: document.getElementById('homeMenu').textContent, sync: document.getElementById('homeSync').hidden ? '' : document.getElementById('homeSync').dataset.sync }; });
+  const visits = () => p.evaluate(() => { const v = document.querySelector('#homeBody [data-home="visits"]'); if (!v || v.hidden) return null; return { head: [...v.querySelectorAll('.lbl span')].map((x) => x.textContent), rows: [...v.querySelectorAll('.hv-c')].map((r) => ({ code: r.dataset.visit, time: r.querySelector('.hv-t').innerText.replace(/\s+/g, ' ').trim(), name: r.querySelector('.t').textContent, sub: r.querySelector('.s').textContent, act: r.querySelector('.hv-b').textContent, how: r.querySelector('.hv-b').dataset.act })), cap: (v.querySelector('.cap') || {}).textContent || '', first: (() => { const pl = document.querySelector('#homeBody [data-home="plans"]'), su = document.querySelector('#homeBody [data-home="sun"]'); return (!pl || !!(v.compareDocumentPosition(pl) & 4)) && !!su && !!(su.compareDocumentPosition(v) & 4); })(), day: (document.getElementById('homeDay') || {}).textContent || '', hi: [...document.querySelectorAll('#homeBody .hero h1 b')].map((x) => x.textContent).join(' '), date: (document.getElementById('homeDate') || {}).textContent || '', me: document.getElementById('homeMenu').textContent, sync: document.getElementById('homeSync').hidden ? '' : document.getElementById('homeSync').dataset.sync }; });
   const plansNow = () => p.evaluate(() => ({ heads: [...document.querySelectorAll('#homeBody > .lbl')].map((x) => (x.querySelector('span') ? [...x.querySelectorAll('span')].map((y) => y.textContent).join(' | ') : x.textContent)), rows: [...document.querySelectorAll('#homeBody .c.plan')].map((r) => ({ id: r.dataset.plan, t: r.querySelector('.t').textContent, s: r.querySelector('.s').textContent, status: (r.querySelector('.tg[data-status]') || { dataset: {} }).dataset.status || '', text: (r.querySelector('.tg[data-status]') || {}).textContent || '', under: (r.querySelector('[data-under]') || {}).textContent || '' })) }));
   let s, a;
   // FINGERS_SHOTS=<folder>: a picture of Home and of App settings at each stage (the emulator's build opens on the
@@ -4264,10 +4266,13 @@ async function build6175(T) {
 
   // ---- Site visits today, first on Home
   s = await visits();
-  const today = await p.evaluate(() => new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }));
   ok('Home: Today with the count of the site visits, after the sun and before the plans (6.18.1; to 6.17.5 the head was Site visits today)', s && s.head[0] === 'Today' && s.head[1] === '2 site visits' && s.first, s);
-  // 6.18.1: the greeting by the first name, the day and the count; the person's initials and the sync state in the head
-  ok('the greeting says the part of the day, the first name, the day and the count of today\'s site visits', s && /^Good (morning|afternoon|evening), [A-Z][a-z]+$/.test(s.hi) && s.day === today + ' · 2 site visits today', s && { hi: s.hi, day: s.day, today });
+  // 6.19.1: the greeting by the first name, the date, and the next site visit by the phone's clock (a full hour without
+  // its minutes); the person's initials and the sync state in the head
+  const short = (t) => t.replace(':00 ', ' '), nowMin = await p.evaluate(() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); });
+  const minOf = (t) => { const m = /^(\d+):(\d+) (am|pm)$/.exec(t); return ((Number(m[1]) % 12) + (m[3] === 'pm' ? 12 : 0)) * 60 + Number(m[2]); };
+  const left = s ? s.rows.filter((r) => minOf(r.time) > nowMin) : [], line = left.length === 2 ? 'First site visit at ' + short(left[0].time) : left.length === 1 ? 'Next site visit at ' + short(left[0].time) : 'No more site visits today';
+  ok('the greeting by the first name, the date with the place, and the next site visit of the day', s && /^(Good (morning|afternoon|evening)|Happy [A-Z].+|Merry Christmas), [A-Z][a-z]+$/.test(s.hi) && / \u00b7 Agra$/.test(s.date) && s.day === line, s && { hi: s.hi, date: s.date, day: s.day, line });
   ok('the head carries the person\'s initials and the sync state, Synced', s && /^[A-Z]{1,2}$/.test(s.me) && s.sync === 'ok', s && { me: s.me, sync: s.sync });
   await p.locator('#homeMenu').click(); await wait(600);
   const menu = await p.evaluate(() => { const sh = [...document.querySelectorAll('.sheet.in')].pop(); return sh ? { title: sh.querySelector('.sheet-head h2').textContent, rows: [...sh.querySelectorAll('button.c .t')].map((x) => x.textContent) } : null; });
@@ -4532,19 +4537,19 @@ async function build6181(T) {
   await wait(500);
   const home = () => p.evaluate(() => {
     const b = document.getElementById('homeBody'), q = (s0) => b.querySelector(s0), t = (s0) => (q(s0) || {}).textContent || '';
-    return { order: [...b.children].map((x) => x.dataset.home || (x.classList.contains('lbl') ? 'lbl' : x.className.split(' ')[0])).join(), hi: t('.hm-hi h1'), day: t('#homeDay'),
-      sun: { head: t('.hm-sun-h span'), alt: t('[data-sun="alt"]'), rise: t('[data-sun="rise"]'), noon: t('[data-sun="noon"]'), set: t('[data-sun="set"]'), up: q('.hm-sun').dataset.up, dot: b.querySelectorAll('.hm-arc circle').length },
+    return { order: [...b.children].map((x) => x.dataset.home || (x.classList.contains('lbl') ? 'lbl' : x.className.split(' ')[0])).join(), hi: [...b.querySelectorAll('.hero h1 b')].map((x) => x.textContent).join(' '), date: t('#homeDate'), day: t('#homeDay'),
+      sun: { alt: t('[data-sun="alt"]'), rise: t('[data-sun="rise"]'), noon: t('[data-sun="noon"]'), set: t('[data-sun="set"]'), up: q('.hero').dataset.up, dark: q('.hero').dataset.dark, sun: b.querySelectorAll('.hero-arm:not([hidden]) .hero-sun').length, past: [...b.querySelectorAll('.hero-past')].filter((x) => x.style.visibility !== 'hidden').length },
       count: t('[data-home="plans"] .hv-d'), chips: [...b.querySelectorAll('.hm-f .chip')].map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')).join(),
       rows: [...b.querySelectorAll('.hm-list .c')].map((r) => (r.classList.contains('leadh') ? 'L:' : r.classList.contains('in') ? '  ' : '') + (r.querySelector('.t') || r).textContent + ' | ' + ((r.querySelector('.s') || {}).textContent || '').replace(/\u00a0/g, ' ') + ' | ' + [...r.querySelectorAll('.tg, [data-under]')].map((x) => x.textContent).join(' ')),
       none: t('[data-home="none"]'), q: document.getElementById('homeSearch').value, x: !document.querySelector('.hm-x').hidden, focus: document.activeElement && document.activeElement.id === 'homeSearch', old: (b.innerText.match(/Plans by lead|not linked to a lead|on this phone|Welcome|My plans|Your plans/) || [])[0] || '' };
   });
   let H = await home();
-  ok('Home, top to bottom: the greeting, Sun today, Plans with the search, the filters and the list', H.order === 'greeting,sun,visits,plans,search,filters,list' && !H.old, { order: H.order, old: H.old });
-  ok('the greeting: the part of the day by the phone\'s clock, and the day; no name and no count without Arka', /^Good (morning|afternoon|evening)$/.test(H.hi) && H.hi === (await p.evaluate(() => RP.home.partOfDay(new Date().getHours() + new Date().getMinutes() / 60))) && H.day === (await p.evaluate(() => new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }))), { hi: H.hi, day: H.day });
+  ok('Home, top to bottom: the greeting in the sky of the hour with the sun\'s path, Plans with the search, the filters and the list', H.order === 'hero,visits,plans,search,filters,list' && !H.old, { order: H.order, old: H.old });
+  ok('the greeting: the part of the day by the phone\'s clock (or the day\'s own), the date and the place; no name without Arka; under it the designs ready to share', H.hi === (await p.evaluate(() => RP.greet.hello(new Date()))) && H.date === (await p.evaluate(() => { const d = new Date(); return d.toLocaleDateString('en-GB', { weekday: 'long' }) + ', ' + d.getDate() + ' ' + d.toLocaleDateString('en-GB', { month: 'long' }) + ' \u00b7 Agra'; })) && H.day === '2 designs ready to share', { hi: H.hi, date: H.date, day: H.day });
   // Sun today: the numbers of the engine for the place of App settings, today
   const sn = await p.evaluate(() => { const s0 = RP.home.sunNow(), loc = RP.app.S.location, d = new Date(Date.now() + 5.5 * 3600e3), D = RP.sun.day(loc, d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); return { s: s0, same: Math.abs(D.rise - s0.rise) < 1e-9 && Math.abs(D.set - s0.set) < 1e-9, rise: RP.home.clock(s0.rise), noon: RP.home.clock(s0.noon), set: RP.home.clock(s0.set), c: [RP.home.clock(7.07), RP.home.clock(12.283), RP.home.clock(17.5), RP.home.clock(0.5)] }; });
-  ok('Sun today: Agra; sunrise, solar noon and sunset from the sun engine, as clock times', H.sun.head === 'Sun today · Agra' && sn.same && H.sun.rise === sn.rise && H.sun.noon === sn.noon && H.sun.set === sn.set && sn.s.rise > 5 && sn.s.rise < 7.5 && sn.s.noon > 12 && sn.s.noon < 12.6 && sn.s.set > 17 && sn.s.set < 19.5 && sn.c.join() === '7:04 am,12:17 pm,5:30 pm,12:30 am', { sun: H.sun, sn });
-  ok('where the sun stands now: its altitude and its place on the path by day, Below the horizon by night', sn.s.up ? (H.sun.up === '1' && H.sun.alt === 'Altitude now ' + Math.round(sn.s.el) + '°' && H.sun.dot === 2 && sn.s.el > 0) : (H.sun.up === '0' && H.sun.alt === 'Below the horizon' && H.sun.dot === 0), { sun: H.sun, up: sn.s.up, el: sn.s.el });
+  ok('under the horizon sunrise, solar noon and sunset from the sun engine for the place of App settings, as clock times', sn.same && H.sun.rise === sn.rise && H.sun.noon === sn.noon && H.sun.set === sn.set && sn.s.rise > 5 && sn.s.rise < 7.5 && sn.s.noon > 12 && sn.s.noon < 12.6 && sn.s.set > 17 && sn.s.set < 19.5 && sn.c.join() === '7:04 am,12:17 pm,5:30 pm,12:30 am', { sun: H.sun, sn });
+  ok('where the sun stands now: on its path with its altitude by day; no sun by night (at sunrise and sunset it is half seen)', sn.s.up ? (H.sun.up === '1' && H.sun.alt === Math.round(sn.s.el) + '°' && H.sun.sun === 1 && H.sun.past === 1 && sn.s.el > 0) : (H.sun.up === '0' && H.sun.alt === '' && H.sun.past === 0 && H.sun.sun === (sn.s.f > -0.05 && sn.s.f < 1.05 ? 1 : 0)), { sun: H.sun, up: sn.s.up, el: sn.s.el });
   ok('Plans: the count, the filters with their counts (no Not linked without Arka), All on', H.count === '7 of 7' && H.chips === 'All7*,Draft3,Ready2,Shared2', { count: H.count, chips: H.chips });
   ok('one list, the newest change first; a lead with two plans is one row; each plan by its customer, its lead, its place and its size, with its status', H.rows.join(' / ') === 'Surya Prakash | AG1042 · Kamla Nagar · 5.22 kWp | Draft 5 pending / Ritu Agrawal | AG1050 · Sikandra · 3.48 kWp | Ready ' + (await p.evaluate(() => new Date(Date.now() - 5 * 3600e3).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))) + ' / L:Mahesh Gupta | AG1031 · Dayal Bagh · 2 plans |  / Anita Sharma | Shastripuram · 2.9 kWp | Ready ' + (await p.evaluate(() => new Date(Date.now() - 50 * 3600e3).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))) + ' / Vikram Singh | AG1017 · Trans Yamuna · 8.12 kWp | Shared ' + (await p.evaluate(() => new Date(Date.now() - 75 * 3600e3).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))) + ' / Deepak Jain | Belanganj · 4.64 kWp | Draft 11 pending', H.rows);
   // a lead's row opens to its plans, the first made first, and closes again
@@ -4607,29 +4612,39 @@ async function build6181(T) {
   // (the plan opened was saved with its own state of today: the counts may differ, the filter stays)
   ok('back on Home the filter is as it was left', /^All7,Draft\d,Ready\d\*,Shared\d$/.test(H.chips) && / of 7$/.test(H.count), H.chips);
 
-  // ---- the mark of work in progress
+  // ---- work in progress (6.19.1): the miniature with a scene for each kind of work, the small ones, a button, a cover
   const mk = await p.evaluate(async () => {
-    const M = RP.motion, w = M.work({ size: 44, stage: 'roof', text: 'Rendering the model' });
+    const M = RP.motion, w = M.work({ size: 84, stage: 'sun', text: 'Calculating annual shade' });
     document.body.appendChild(w.el);
-    const d = () => w.el.querySelector('.wk-o').getAttribute('d'), on = () => [...w.el.querySelectorAll('.wk-d.on')].map((x) => x.dataset.s).join();
-    const out = { stages: M.STAGES.join(), pts: d().split('L').length, roof: d(), det0: on(), run: getComputedStyle(w.el.querySelector('.wk-r')).animationName, bar0: w.el.querySelector('.wk-b').hidden };
-    w.set('sun', 'Calculating annual shade');
-    await new Promise((r) => setTimeout(r, 150));
-    out.mid = d();
-    await new Promise((r) => setTimeout(r, 450));
-    out.sun = d(); out.det1 = on(); out.stage = w.stage(); out.text = w.el.querySelector('.wk-t').textContent;
+    const mn = w.el.querySelector('.mn'), loops = () => mn.getAnimations({ subtree: true }).filter((a) => a.effect.getComputedTiming().iterations === Infinity).length, bar = () => w.el.querySelector('.wk-b i').style.transform, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const out = { scene0: mn.dataset.scene, loops0: loops(), bar0: w.el.querySelector('.wk-b').hidden, stage0: w.stage() };
     w.set('page', 'Composing pages · 3 of 12', 0.25);
-    await new Promise((r) => setTimeout(r, 500));
-    out.bar = w.el.querySelector('.wk-b i').style.width; out.barShown = !w.el.querySelector('.wk-b').hidden; out.det2 = on();
-    w.done('Design document ready');
-    out.done = w.el.classList.contains('done') && on() === 'done'; out.runDone = getComputedStyle(w.el.querySelector('.wk-r')).animationName; out.same = d() === w.el.querySelector('.wk-r').getAttribute('d');
+    out.same = w.el.querySelector('.mn') === mn; out.scene = mn.dataset.scene; out.loops = loops();
+    out.stage = w.stage(); out.text = w.el.querySelector('.wk-t').textContent; out.bar = bar(); out.barShown = !w.el.querySelector('.wk-b').hidden;
+    w.done('Design document ready'); await wait(1000);
+    out.done = w.el.classList.contains('done') && mn.classList.contains('done') && mn.dataset.scene === 'still' && getComputedStyle(mn.querySelector('.mi-ok')).opacity === '1'; out.after = loops(); out.full = bar();
+    // each kind of work with a small one of its own, each scene with movements of its own
+    const kinds = ['roof', 'sun', 'seek', 'net', 'chat', 'down', 'film'].map((k) => { const x = document.createElement('div'); x.innerHTML = M.glyph(k, 18); return x.firstChild.className.replace('gly ', ''); });
+    out.kinds = new Set(kinds).size; out.scenes = ['open', 'sun', 'layout', 'lead', 'page'].map((k) => Object.keys(RP.mini.SCENE[k].part).length); out.parts = mn.querySelectorAll('*').length;
     const sm = M.mark('roof', 'Calculating layout');
-    out.small = sm.classList.contains('sm') && sm.textContent === 'Calculating layout' && !sm.querySelector('.wk-d') && !!sm.querySelector('.wk-o').getAttribute('d');
+    out.small = sm.classList.contains('sm') && sm.textContent === 'Calculating layout' && !!sm.querySelector('.gly-tiles');
+    // a button whose work runs, and as it was after it
+    const bt = RP.ui.h('button', { class: 'bt f' }, 'Restore'); document.body.appendChild(bt);
+    const k = M.btn(bt, 'Restoring'); out.btn = bt.disabled && bt.textContent === 'Restoring' && !!bt.querySelector('.gly.inv'); k.set('Still on it'); out.btn2 = bt.textContent; k.end(); out.btn3 = !bt.disabled && bt.textContent === 'Restore' && !bt.querySelector('.gly'); bt.remove();
+    // work that ends at once shows nothing; longer work brings its scene over the app, and it goes
+    let shown = 0; const see = () => { shown = Math.max(shown, document.querySelectorAll('body > .ld.all').length); };
+    out.quick = await M.during(Promise.resolve(7), 'Loading lead', 'lead'); see(); out.quickShown = shown;
+    const long = M.during(new Promise((r) => setTimeout(r, 700, 9)), 'Loading lead', 'lead'); await wait(450); see(); out.words = (document.querySelector('.ld.all .ld-t') || {}).textContent + '|' + (document.querySelector('.ld.all .mn') || { dataset: {} }).dataset.scene; out.long = await long; out.longShown = shown;
+    await wait(500); out.left = document.querySelectorAll('.ld.all').length;
+    try { await M.during(Promise.reject(new Error('no')), 'x'); out.thrown = false; } catch (e) { out.thrown = e.message === 'no'; }
     w.el.remove();
     return out;
   });
-  ok('the mark: four outlines of 72 points each (roof, sun, page, film); one becomes the next point by point, then its detail shows', mk.stages === 'roof,sun,page,film' && mk.pts === 72 && mk.det0 === 'roof' && mk.mid !== mk.roof && mk.mid !== mk.sun && mk.sun !== mk.roof && mk.det1 === 'sun' && mk.stage === 'sun' && mk.text === 'Calculating annual shade', { pts: mk.pts, det0: mk.det0, det1: mk.det1 });
-  ok('while work runs a stroke runs round the outline; a bar where the share done is known; done: a tick, nothing runs', mk.run === 'wk-run' && mk.bar0 && mk.barShown && /^25(\.0)?%$/.test(mk.bar) && mk.det2 === 'page' && mk.done && mk.runDone === 'none' && mk.same && mk.small, mk);
+  ok('work in progress: the small house plays the scene of its kind of work and goes over into the next one, itself the same house; the words, the share done as a bar', mk.scene0 === 'sun' && mk.loops0 > 4 && mk.bar0 && mk.stage0 === 'sun' && mk.same && mk.scene === 'page' && mk.loops > 4 && mk.stage === 'page' && mk.text === 'Composing pages · 3 of 12' && mk.barShown && mk.bar === 'translateX(-75%)', mk);
+  ok('done: the house stands with a tick, nothing runs on, the bar full', mk.done && mk.after === 0 && mk.full === 'none', mk);
+  ok('no loader for everything: seven small ones, five scenes', mk.kinds === 7 && mk.scenes.every((n) => n >= 4) && mk.small && mk.parts < 110, mk);
+  ok('in a button: the small loader and the words, the button off; then as it was', mk.btn && mk.btn2 === 'Still on it' && mk.btn3, mk);
+  ok('a quick answer shows no loader; a longer one shows its scene over the app with its words, and it goes; an error comes through', mk.quick === 7 && mk.quickShown === 0 && mk.long === 9 && mk.longShown === 1 && mk.words === 'Loading lead|lead' && mk.left === 0 && mk.thrown, mk);
   // in the design document's viewer: the stages as the pages are made
   await T.open('demo=1');
   await p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 60000 }); await wait(400);
@@ -4645,13 +4660,13 @@ async function build6181(T) {
   // ---- the opening: on a cold start, ended by a tap, never with Reduce motion on
   await p.goto(BASE);
   await p.waitForFunction(() => window.RP && RP.motion && RP.motion.opening.running(), null, { timeout: 20000 }).catch(() => null);
-  let o = await p.evaluate(() => { const sp = document.getElementById('splash'); return { running: RP.motion.opening.running(), logo: !!(sp && sp.querySelector('svg.lg .lg-sun') && sp.querySelector('svg.lg .lg-st') && sp.querySelector('svg.lg .lg-green')), cover: sp ? getComputedStyle(sp).pointerEvents : '', body: document.body.classList.contains('opening') }; });
-  ok('a cold start: the cover with the logo as its three shapes, the opening running; it takes no tap from the screen under it', o.running && o.logo && o.cover === 'none' && o.body, o);
-  await p.waitForFunction(() => !RP.motion.opening.running(), null, { timeout: 8000 }).catch(() => null);
+  let o = await p.evaluate(() => { const sp = document.getElementById('splash'); return { running: RP.motion.opening.running(), logo: !!(sp && sp.querySelector('.op-sun.sunb') && sp.querySelector('.op-st svg path') && sp.querySelector('.op-gr svg path')), sky: !!(sp && sp.querySelector('.op-sky .op-dawn')), go: !!sp && sp.classList.contains('go'), cover: sp ? getComputedStyle(sp).pointerEvents : '', body: document.body.classList.contains('opening') }; });
+  ok('a cold start: the sun and the two words of the logo over a morning sky, the opening running; it takes no tap from the screen under it', o.running && o.logo && o.sky && o.go && o.cover === 'none' && o.body, o);
+  await p.waitForFunction(() => !RP.motion.opening.running(), null, { timeout: 12000 }).catch(() => null);
   await wait(200);
   o = await p.evaluate(() => { const hm = document.getElementById('home'), lg = document.getElementById('homeLogo'); return { running: RP.motion.opening.running(), splash: !!document.getElementById('splash'), screen: RP.app.state.screen, op: getComputedStyle(hm).opacity, tr: getComputedStyle(hm).transform, logo: lg.style.visibility, body: document.body.classList.contains('opening'), took: Math.round(RP.motion.opening.took()) }; });
-  // (0.9 s and 0.46 s on a phone; a busy build machine stretches the wait for the first screen)
-  ok('it ends by itself: the cover gone, Home whole, its logo in the head', !o.running && !o.splash && o.screen === 'home' && o.op === '1' && (o.tr === 'none' || o.tr === 'matrix(1, 0, 0, 1, 0, 0)') && o.logo === '' && !o.body && o.took > 800 && o.took < 5200, o);
+  // (about 1 s, then up to 1.8 s while the sun runs over the card; a busy build machine stretches the wait for the first screen)
+  ok('it ends by itself: the cover gone, Home whole, its logo in the head', !o.running && !o.splash && o.screen === 'home' && o.op === '1' && (o.tr === 'none' || o.tr === 'matrix(1, 0, 0, 1, 0, 0)') && o.logo === '' && !o.body && o.took > 800 && o.took < 9000, o);
   await p.goto(BASE);
   await p.waitForFunction(() => window.RP && RP.motion && RP.motion.opening.running(), null, { timeout: 20000 }).catch(() => null);
   const t0 = Date.now();
@@ -4662,8 +4677,8 @@ async function build6181(T) {
   await p.emulateMedia({ reducedMotion: 'reduce' });
   await p.goto(BASE);
   await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'home', null, { timeout: 30000 });
-  o = await p.evaluate(() => { const w = RP.motion.work({ stage: 'sun' }); document.body.appendChild(w.el); const run = getComputedStyle(w.el.querySelector('.wk-r')).animationName; w.el.remove(); return { calm: RP.motion.calm(), splash: !!document.getElementById('splash'), running: RP.motion.opening.running(), run }; });
-  ok('with Reduce motion on: no opening, and no stroke runs round the mark', o.calm && !o.splash && !o.running && o.run === 'none', o);
+  o = await p.evaluate(() => { const w = RP.motion.work({ stage: 'sun' }), m = RP.motion.mark('roof', 'x'); document.body.append(w.el, m); const run = w.el.getAnimations({ subtree: true }).length + m.getAnimations({ subtree: true }).length, house = w.el.querySelector('.mi-hz').style.transform; w.el.remove(); m.remove(); return { calm: RP.motion.calm(), splash: !!document.getElementById('splash'), running: RP.motion.opening.running(), run, house }; });
+  ok('with Reduce motion on: no opening; the small house stands still, whole', o.calm && !o.splash && !o.running && o.run === 0 && /scale3d\(1, 1, 1\)/.test(o.house), o);
   await p.emulateMedia({ reducedMotion: null });
 }
 
@@ -4981,6 +4996,195 @@ async function build6190(T) {
   ok('a sample plan is sent to nobody\'s chat', (await row()) === null && (await p.evaluate(() => RP.share.to())) === null, await row());
 }
 
+/* 6.19.1 (Bharat, 25 Dec 2026, 01:26: "more work on the opening animation and greeting text preimum font and should feel
+   like better greeting and smooth buttery animation and all the loading screen should have loader matching the
+   aesthetics of the app"): the opening lands on Home to the pixel, the greeting's words are read on every sky, no
+   waiting state is left without the loader or the shape of what comes. On the fake Arka, in the time of India */
+async function build6191(T) {
+  const { wait } = T, SHOT = process.env.FINGERS_SHOTS;
+  const ctx = await T.p.context().browser().newContext({ ...devices['Pixel 7'], viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, timezoneId: 'Asia/Kolkata', locale: 'en-IN' });
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  const S = fakeArka();
+  let hold = 0;
+  try {
+    await p.addInitScript(() => { window.SURYAX_ARKA = { url: 'https://arka.test/', key: 'sb_publishable_test' }; });
+    await p.route('https://arka.test/**', async (route) => { if (hold) await wait(hold); return arkaRoute(route, S); });
+
+    // ---- the login: the greeting's card, and the button while it works
+    await p.goto(BASE + '?opening=0');
+    await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'login'); await wait(500);
+    let s = await p.evaluate(() => { const e = document.querySelector('#login .hero'), c = getComputedStyle(e.querySelector('h1')); return { hi: e.querySelector('h1').textContent, want: RP.greet.hello(new Date()), face: c.fontFamily.split(',')[0].replace(/['"]/g, ''), there: document.fonts.check('33px Marcellus'), sub: e.querySelector('.hero-l').textContent, times: e.querySelectorAll('.hero-f').length, roofs: e.querySelectorAll('.hero-land svg').length }; });
+    ok('the login greets in the typeface of the greeting, Marcellus, with what to do under it', s.hi === s.want && s.face === 'Marcellus' && s.there && s.sub === 'Log in with the Arka phone number and password.' && s.times === 0 && s.roofs === 3, s);
+    if (SHOT) await p.screenshot({ path: path.join(SHOT, '6191-login.png') });
+    const btn = () => p.evaluate(() => { const b = document.querySelector('#login [data-go=login]'), m = document.querySelector('#login .li-t'), r = b.getBoundingClientRect(), c = /inset\(0px ([\d.]+)px/.exec(getComputedStyle(b).clipPath); return { wide: Math.round(r.width - (c ? 2 * Number(c[1]) : 0)), high: Math.round(r.height), drops: !!b.querySelector('.gly-dots.inv'), off: b.disabled, bg: getComputedStyle(b).backgroundColor, say: m ? m.textContent : '', words: b.textContent, msg: document.querySelector('#login .lg-msg').textContent }; });
+    await p.locator('#login input[type=tel]').fill('9811100001'); await p.locator('#login .lg-pw input').fill('not the password');
+    hold = 700;
+    await p.locator('#login [data-go=login]').click(); await wait(640);
+    s = await btn();
+    ok('Log in pressed: the button has drawn together into a round one with the drops in it, still green, the words under it', s.wide === s.high && s.drops && s.off && s.bg === 'rgb(46, 125, 50)' && s.say === 'Logging in', s);
+    await p.waitForFunction(() => /Incorrect/.test(document.querySelector('#login .lg-msg').textContent), null, { timeout: 20000 }); await wait(700);
+    s = await btn();
+    ok('refused: it opens again with its own word, and the reason is said', s.wide > 300 && !s.drops && !s.off && s.words === 'Log in' && s.say === '' && /Incorrect phone number or password/.test(s.msg), s);
+    await p.locator('#login .lg-pw input').fill('arka123456');
+    await p.evaluate(() => { window.__li = []; const t = setInterval(() => { const b = document.querySelector('.li-sun .sunb'), o = document.querySelector('.hero.over'); if (b) { const r = b.getBoundingClientRect(); window.__li.push([Math.round(r.top + r.height / 2), Math.round(r.width), o ? 1 : 0, document.querySelector('.li-was') ? 1 : 0]); } else if (window.__li.length) clearInterval(t); }, 30); });
+    await p.locator('#login [data-go=login]').click();
+    await p.waitForFunction(() => RP.app.state.screen === 'home', null, { timeout: 20000 });
+    await p.waitForFunction(() => !RP.motion.opening.running() && !document.querySelector('.li-sun, .li-was'), null, { timeout: 12000 }).catch(() => null); await wait(120);
+    s = await p.evaluate(() => { const L = window.__li, h = document.querySelector('#homeBody .hero'); return { n: L.length, from: L[0], to: L[L.length - 1], over: L.some((x) => x[2]), rose: L.length > 2 && L[0][0] - L[L.length - 1][0], small: L.length > 2 && L[L.length - 1][1] < L[L.length - 1 >> 1][1] + 1, left: document.querySelectorAll('.li-sun, .li-was, .hero.over, .hero-tx.was').length, first: h === document.getElementById('homeBody').firstElementChild, at: h.style.left, login: document.getElementById('login').hidden, op: getComputedStyle(document.getElementById('home')).opacity }; });
+    ok('let in: the round button has become the sun, which goes up to its place over Home while the login\'s card grows into the greeting; nothing of it is left', s.n > 6 && s.over && s.rose > 150 && s.left === 0 && s.first && !s.at && s.login && s.op === '1', s);
+    hold = 0;
+    await p.evaluate(async () => {
+      const A = RP.app, now = Date.now(), mk = async (id, ex, cust, o) => { const pl = RP.examples.build(ex, A.S); pl.id = id; pl.site.customer = cust; pl.site.address = o.addr; if (o.lead) pl.lead = o.lead; pl.summary = o.summary; pl.updated = new Date(now - o.h * 3600e3).toISOString(); await RP.store.savePlan(pl); };
+      await mk('q1', 'house', 'Surya Prakash Gupta', { addr: 'Kamla Nagar', lead: { id: 'x1', code: 'AG2001', name: 'Surya Prakash Gupta' }, summary: { state: 'draft', to_measure: 5, panels: 9, kwp: 5.22 }, h: 1 });
+      await mk('q2', 'tight', 'Mahendra Agrawal', { addr: 'Sikandra', summary: { state: 'measured', panels: 6, kwp: 3.48 }, h: 3 });
+      await A.showHome();
+    });
+    await wait(900);
+
+    // ---- a phone of 360 px: the name of a plan is whole, with its tag under it
+    s = await p.evaluate(() => [...document.querySelectorAll('#homeBody .c.plan')].map((r) => { const t = r.querySelector('.t'); return { t: t.textContent, whole: t.scrollWidth <= t.clientWidth + 1, tags: [...r.querySelectorAll('.tl .tg, .tl [data-under]')].map((x) => x.textContent), in: [...r.querySelectorAll('.tl > *')].every((x) => x.getBoundingClientRect().right <= r.querySelector('.ib').getBoundingClientRect().left + 2) }; }));
+    ok('on 360 px a plan\'s name has the whole line; its status, the day and where it stands with Arka are on a line under it', s.length === 2 && s.every((x) => x.whole && x.in && x.tags.length === 3 && /^(Draft|Ready)$/.test(x.tags[0]) && /^(Sync pending|Sync failed|Not linked)$/.test(x.tags[2])), s);
+
+    // ---- the greeting through a day: the sky of the hour, the words read on it, the sun on its path
+    const words = await p.evaluate(async () => {
+      const A = RP.app, G = RP.greet, H = RP.home, out = [], sun0 = H.sunNow;
+      const lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      for (const el of [-40, -9, -4, -0.8, 0.5, 4, 12, 30, 45]) for (const pm of [false, true]) {
+        const s0 = sun0(), f = el > 0 ? (pm ? 0.5 + 0.45 * (1 - el / 45) : 0.05 + 0.45 * (el / 45)) : pm ? 1.02 : -0.02;
+        H.sunNow = () => Object.assign({}, s0, { el, pm, up: el > 0, f });
+        await A.drawHome();
+        const sky = document.querySelector('#homeBody .hero-sky'), r = sky.getBoundingClientRect(), q = G.sky(el, pm);
+        for (const [k, sel] of [['date', '#homeDate'], ['hello', '.hero h1 b'], ['day', '#homeDay']]) {
+          const e = document.querySelector('#homeBody ' + sel), b = e.getBoundingClientRect(), col = getComputedStyle(e).color;
+          let low = 99;
+          for (const y of [b.top, b.bottom]) { const bg = G.skyAt(q, (y - r.top) / 230), rgb = bg[0] === '#' ? 'rgb(' + [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16)).join(',') + ')' : bg, a = lum(col), c = lum(rgb); low = Math.min(low, (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05)); }
+          if (low < 4.5) out.push([el, pm, k, Math.round(low * 100) / 100, col]);
+        }
+        if (document.querySelector('#homeBody .hero-arm').hidden === (f > -0.05 && f < 1.05)) out.push([el, pm, 'sun']);
+        const ground = getComputedStyle(sky).getPropertyValue('--near').trim(), a1 = lum('rgb(255,255,255)'), a2 = lum('rgb(' + [1, 3, 5].map((i) => parseInt(ground.slice(i, i + 2), 16)).join(',') + ')'); if ((a1 + 0.05) / (a2 + 0.05) < 4.5) out.push([el, pm, 'ground', ground]);
+      }
+      H.sunNow = sun0; await A.drawHome();
+      return out;
+    });
+    ok('at every height of the sun, morning and evening, the date, the greeting and the line under it stand out from the sky behind them, the times of the day from the ground (4.5 to 1)', words.length === 0, words);
+    s = await p.evaluate(async () => {
+      const A = RP.app, G = RP.greet, h0 = G.hello, m0 = RP.arka.me, out = [];
+      for (const [hi, name] of [['Happy Independence Day', 'Shivendrapratap Singh'], ['Good afternoon', 'Venkatasubramanian Iyer'], ['Good morning', 'Raj']]) {
+        G.hello = () => hi; RP.arka.me = () => ({ staff_id: 's1', name });
+        await A.drawHome(); await new Promise((r) => setTimeout(r, 60));
+        const b = [...document.querySelectorAll('#homeBody .hero h1 b')];
+        out.push({ t: b.map((x) => x.textContent).join(' '), whole: b.every((x) => x.scrollWidth <= x.parentNode.clientWidth + 0.5), px: parseFloat(getComputedStyle(b[0]).fontSize) });
+      }
+      G.hello = h0; RP.arka.me = m0; await A.drawHome();
+      return out;
+    });
+    ok('a long greeting and a long name are set smaller, never cut; a short one keeps its size', s.every((x) => x.whole && x.px >= 21) && s[0].t === 'Happy Independence Day, Shivendrapratap' && s[2].px === 33, s);
+
+    // ---- the scene of the greeting: the roofs, today's site visits on the path, and a finger that moves the sun
+    s = await p.evaluate(async () => {
+      const A = RP.app, H = RP.home, day = new Date(), at = (hh) => { const d = new Date(day); d.setHours(hh, 0, 0, 0); return d.getTime(); }, h0 = H.sunNow, s0 = h0();
+      // noon of this day, whatever the hour of the machine: the sun near the middle of its path
+      H.sunNow = () => Object.assign({}, s0, { el: 39, pm: false, up: true, f: 0.5 });
+      await A.drawHome(); await new Promise((r) => setTimeout(r, 500));
+      H.visits([at(9), at(11), at(15)]);
+      const box = document.querySelector('#homeBody .hero'), P = document.querySelector('#homeBody .hero-arc').getBoundingClientRect(), v = [...box.querySelectorAll('.hero-v')].map((x) => { const r = x.querySelector('.dt').getBoundingClientRect(); return Math.round((r.left + r.width / 2 - P.left) * 10) / 10; }), W = P.width;
+      const r = box.querySelector('.hero-sun').getBoundingClientRect();
+      window.__sun0 = h0;
+      return { roofs: [...box.querySelectorAll('.hero-land svg')].map((x) => x.getAttribute('class').split(' ')[0]).join(), v, W, next: box.querySelectorAll('.hero-v.next').length, left: new Date().getHours() < 15 ? 1 : 0, x: r.left + r.width / 2, y: r.top + r.height / 2, l: P.left };
+    });
+    ok('the greeting stands over the rooftops of Agra in three layers, today\'s site visits on the sun\'s path from the morning to the afternoon, the next one with a ring', s.roofs === 'ag-far,ag-mid,ag-near' && s.v.length === 3 && s.v[0] < s.v[1] && s.v[1] < s.v[2] && s.v[0] > 26 && s.v[2] < s.W - 26 && s.next === s.left, s);
+    const see = () => p.evaluate(() => { const h = document.querySelector('#homeBody .hero'), a = h.querySelector('.hero-al'), u = h.querySelector('.hero-sun').getBoundingClientRect(); return { x: Math.round(u.left + u.width / 2), said: a.textContent, on: a.classList.contains('on'), held: !!RP.home.held, line: getComputedStyle(h.querySelector('.hero-l')).opacity, far: getComputedStyle(h.querySelector('.hero-sky')).getPropertyValue('--far').trim() }; });
+    const s1 = await see();
+    await p.mouse.move(s.x, s.y); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(s.x + ((s.l + s.W - 34 - s.x) * i) / 8, s.y + 2); await wait(320);
+    const s2 = await see(), kept = await p.evaluate(async () => { const h = document.querySelector('#homeBody .hero'); await RP.home.draw(); return document.querySelector('#homeBody .hero') === h && RP.home.held; });
+    await p.mouse.up(); await wait(1300);
+    const s3 = await see();
+    ok('a finger moves the sun through the day: the hour and its altitude over it, the sky and the roofs of that hour; let go, it is now again', !s1.on && s2.on && s2.held && s2.x > s1.x + 90 && /^\d+:\d\d pm \u00b7 -?\d+\u00b0$/.test(s2.said) && s2.far !== s1.far && s2.line === '0' && !s3.on && !s3.held && Math.abs(s3.x - s1.x) < 1 && s3.far === s1.far && s3.line === '1', { s1, s2, s3 });
+    ok('Home is not drawn anew under that finger', kept);
+    s = await p.evaluate(async () => { const h = document.querySelector('#homeBody .hero'), cl = () => { const a = h.querySelector('.hero-cl').getAnimations()[0]; return a ? a.currentTime : -1; }, a = cl(); await RP.home.draw(); await new Promise((r) => setTimeout(r, 60)); const out = { same: document.querySelector('#homeBody .hero') === h, a, b: cl() }; RP.home.sunNow = window.__sun0; await RP.app.drawHome(); return out; });
+    ok('drawn again with a sync, the greeting\'s card stays and its clouds move on', s.same && s.b >= s.a, s);
+
+    // ---- the opening
+    await p.goto(BASE, { waitUntil: 'commit' });
+    await p.waitForFunction(() => window.RP && RP.motion && RP.motion.opening.moving(), null, { timeout: 30000 });
+    s = await p.evaluate(async () => {
+      const M = RP.motion.opening, hero = document.querySelector('.hero'), an = document.getAnimations(), props = new Set();
+      for (const a of an) for (const k of a.effect.getKeyframes()) for (const x of Object.keys(k)) if (!['offset', 'computedOffset', 'easing', 'composite'].includes(x)) props.add(x);
+      // drawn anew under its feet? not now
+      await RP.home.draw();
+      const same = document.querySelector('.hero') === hero && hero.classList.contains('fly');
+      // each of its movements at its end: where the sky and the logo have landed
+      for (const a of an) if (a.effect.getComputedTiming().iterations === 1) { a.onfinish = null; try { a.finish(); } catch (e) { /* a loop */ } }
+      const r = (x) => { const q = x.getBoundingClientRect(); return [q.left, q.top, q.width, q.height].map((v) => Math.round(v * 100) / 100); };
+      const off = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+      const sky = r(document.querySelector('.op-sky')), card = r(hero), logo = r(document.querySelector('.op-logo')), head = r(document.querySelector('.home-top img'));
+      M.end();
+      await new Promise((ok) => setTimeout(ok, 80));
+      const now = document.querySelector('#homeBody > .hero');
+      return { props: [...props].sort().join(), same, sky: off(sky, card), logo: off(logo, head), back: !!now && now === document.getElementById('homeBody').firstElementChild && !now.classList.contains('fly') && !now.style.left, card: now && off(r(now), card), head: document.querySelector('.home-top img').style.visibility, left: !!document.getElementById('splash') || document.body.classList.contains('opening') };
+    });
+    ok('the opening moves by transform and opacity alone (and the stroke of the sun\'s path): the phone\'s graphics run it', s.props.split(',').every((x) => ['opacity', 'strokeDashoffset', 'transform', 'translate'].includes(x)) && /opacity/.test(s.props) && /transform/.test(s.props), s.props);
+    ok('its sky lands on the greeting\'s card and its logo on the logo of the head, within half a pixel', s.sky < 0.5 && s.logo < 0.5, s);
+    ok('Home is not drawn anew while it comes in; at the end the card is back in its place, not a pixel off', s.same && s.back && s.card < 0.5 && s.head === '' && !s.left, s);
+    s = await p.evaluate(() => { const first = (performance.getEntriesByType('paint')[0] || {}).startTime, app = performance.getEntriesByType('resource').filter((r) => /\/js\//.test(r.name) && !/\/(logo|skyline|open)\.js/.test(r.name)).map((r) => r.startTime); return { first: Math.round(first), app: Math.round(Math.min(...app)), n: app.length, tpl: !!document.getElementById('later') }; });
+    ok('the scripts of the app are read after the first frame is on the screen', s.n > 45 && s.first > 0 && s.app >= s.first && !s.tpl, s);
+
+    // ---- a plan opens: the loader over the view, the cards of the tray in their places, the customer's name at once
+    await wait(500);
+    s = await p.evaluate(async () => {
+      const P0 = RP.motion.painted, seen = [];
+      RP.motion.painted = () => P0().then(() => { const l = document.querySelector('#view .ld'); seen.push({ t: l && l.querySelector('.ld-t').textContent, ob: !!l && (l.querySelector('.mn') || { dataset: {} }).dataset.scene === 'open', cards: document.querySelectorAll('#tray .sk-c').length, name: document.getElementById('ttName').textContent, drawn: !!RP.app.state.res }); });
+      await RP.app.openPlan('q1');
+      RP.motion.painted = P0;
+      return seen;
+    });
+    ok('a plan opens: the house rising from its plan, with the words, is on the screen before the work begins, the customer\'s name in the head, the tray\'s cards in their places', s.length === 1 && s[0].t === 'Opening plan' && s[0].ob && s[0].cards === 6 && s[0].name === 'Surya Prakash Gupta' && !s[0].drawn, s);
+    await p.waitForFunction(() => !document.querySelector('#view .ld') && RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 60000 }).catch(() => null);
+    ok('and goes when the model is drawn', await p.evaluate(() => !document.querySelector('#view .ld') && RP.scene.frames() > 1 && !document.querySelector('#tray .sk-c')));
+
+    // ---- a value that is not there yet has its place, no dots
+    s = await p.evaluate(() => {
+      const st = RP.app.state, res = st.res, keep = { shade: res.shade, units: res.units, g: res.tables.map((g) => g.units), due: st.shadeDue };
+      RP.app.setTab('solar');
+      res.shade = null; res.units = null; for (const g of res.tables) g.units = null; st.shadeDue = true; RP.app.redraw();
+      const a = { n: document.querySelectorAll('#tray [data-wait="value"]').length, dots: /\u2026/.test(document.getElementById('tray').innerText) };
+      RP.app.setTab('sun');
+      const b = { rows: [...document.querySelectorAll('#tray .wk-row')].map((x) => x.textContent), ob: document.querySelectorAll('#tray .wk-row .gly').length };
+      res.shade = keep.shade; res.units = keep.units; res.tables.forEach((g, i) => { g.units = keep.g[i]; }); st.shadeDue = keep.due; RP.app.setTab('solar');
+      return { a, b, after: document.querySelectorAll('#tray [data-wait="value"]').length };
+    });
+    ok('while the shade is worked out: the figures of Solar have their places, the lines of Sun their small loader; afterwards the figures', s.a.n >= 2 && !s.a.dots && s.b.rows.includes('Calculating shade') && s.b.ob === s.b.rows.length && s.after === 0, s);
+
+    // ---- the lists of Arka: the rows to come, then the rows
+    hold = 900;
+    await p.evaluate(() => RP.arka.pickLead({ onPick: () => {} })); await wait(450);
+    s = await p.evaluate(() => { const q = document.querySelector('.sheet.in'); return { sk: q.querySelectorAll('.sk-r').length, said: /Loading/.test(q.textContent) }; });
+    await p.waitForFunction(() => document.querySelectorAll('.sheet.in .c.lead').length > 0, null, { timeout: 15000 }).catch(() => null);
+    const after = await p.evaluate(() => ({ sk: document.querySelectorAll('.sheet.in .sk-r').length, rows: document.querySelectorAll('.sheet.in .c.lead').length }));
+    ok('the leads while they load: five rows in the shape of the list, then the list', s.sk === 5 && !s.said && after.sk === 0 && after.rows >= 2, { s, after });
+    await p.evaluate(() => RP.ui.back()); await wait(400);
+    hold = 0;
+
+    // ---- the design document while it is made: the loader on its sky, the pages to come in their shape
+    await p.evaluate(() => { window.__d = { blank: 0, sky: false }; RP.doc.open({ again: true }); const t = setInterval(() => { const v = document.querySelector('.docv'); if (!v) { clearInterval(t); return; } window.__d.blank = Math.max(window.__d.blank, v.querySelectorAll('.docv-blank').length); window.__d.sky = window.__d.sky || !!v.querySelector('.docv-work:not(.gone) .docv-sky .mn'); }, 20); });
+    await p.waitForFunction(() => document.querySelectorAll('.docv-page img').length >= 1, null, { timeout: 180000 }).catch(() => null);
+    if (SHOT) await p.screenshot({ path: path.join(SHOT, '6191-doc.png') });
+    await p.waitForFunction(() => /Review, then share/.test((document.querySelector('.docv-note') || {}).textContent || ''), null, { timeout: 240000 }).catch(() => null);
+    s = await p.evaluate(() => ({ d: window.__d, left: document.querySelectorAll('.docv-blank').length, order: [...document.querySelectorAll('.docv-pages > *')].map((x) => x.className.split(' ')[0]).filter((x, i, a) => !i || x !== a[i - 1]).join(), n: [...document.querySelectorAll('.docv-page small')].map((x) => parseInt(x.textContent, 10)).join() }));
+    ok('the design document: two pages to come in their shape under the small house at work, none left at the end, the pages in their order', s.d.blank === 2 && s.d.sky && s.left === 0 && s.order === 'docv-work,docv-page' && s.n === s.n.split(',').map((x, i) => i + 1).join(), s);
+    await p.evaluate(() => RP.doc.close());
+
+    // ---- the video's share done as the sun's way over the day
+    s = await p.evaluate(async () => { const d = RP.motion.day(292, 150), at = () => { const b = d.el.getBoundingClientRect(), r = d.el.querySelector('.hero-sun').getBoundingClientRect(); return [Math.round(r.left + r.width / 2 - b.left), Math.round(r.top + r.height / 2 - b.top)]; }; document.body.appendChild(d.el); d.el.querySelectorAll('*').forEach((x) => { x.style.transition = 'none'; }); const out = {}; for (const f of [0, 0.5, 1]) { d.set(f); await new Promise((r) => requestAnimationFrame(r)); out[f] = at(); } d.el.remove(); return out; });
+    ok('the video: the sun from the left end of its path over the top to the right end', s[0][0] === 16 && s[0][1] === 124 && s[0.5][0] === 146 && s[0.5][1] === 16 && s[1][0] === 276 && s[1][1] === 124, s);
+    // a small house whose place on the screen is gone does not run on unseen
+    s = await p.evaluate(async () => { const a = RP.motion.screen(document.body, 'x', 'sun', 'fig'), b = RP.motion.screen(document.body, 'y', 'layout', 'fig'), n0 = RP.mini.live(); a.el.remove(); await new Promise((r) => setTimeout(r, 4600)); const n1 = RP.mini.live(), left = a.el.getAnimations({ subtree: true }).length; b.gone(true); await new Promise((r) => setTimeout(r, 4600)); return { n0, n1, left, n2: RP.mini.live() }; });
+    ok('a small house taken off the screen stops', s.n0 >= 2 && s.n1 === 1 && s.left === 0 && s.n2 === 0, s);
+    ok('no error on any of these screens', errs.length === 0, errs);
+  } finally { await ctx.close(); }
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
@@ -4990,7 +5194,7 @@ async function build6190(T) {
   try {
     await warmThumbs(browser);
     out.push(THUMBS ? '== the pictures of the kinds made once: ' + Math.round(THUMBS.length / 1024) + ' KB' : '== the pictures of the kinds could not be made first: each flow makes its own');
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['build6190', build6190], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['build6190', build6190], ['build6191', build6191], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

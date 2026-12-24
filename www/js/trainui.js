@@ -326,7 +326,7 @@
       ] },
     { id: 'layout', title: 'Layout and fit', about: 'Auto layout, layout options, sizes that fit, and the steps when a size does not fit.',
       figs: [null, [figFit, 'A narrow roof: one 8-panel table does not fit, two 4-panel tables do']],
-      work: figBest, working: 'Calculating the irradiance map of a sample plan…', alt: 'Roof of the sample plan Taller neighbour from above, coloured by annual solar access, the table at its optimised position', cap: 'Sample plan Taller neighbour, 3 kW: annual solar access at panel height, and the table at its optimised position.',
+      work: figBest, working: 'Calculating the irradiance map of a sample plan', alt: 'Roof of the sample plan Taller neighbour from above, coloured by annual solar access, the table at its optimised position', cap: 'Sample plan Taller neighbour, 3 kW: annual solar access at panel height, and the table at its optimised position.',
       parts: [
         ['Auto layout', ['**Solar**, **System size**: tables are placed on each roof at the positions of maximum annual generation with the shading of this site, and again after every change.', 'Of two positions with about the same generation, the one without shading on 21 December is selected.', '**Irradiance** in the view bar colours each roof by annual solar access at panel height: green the highest, red the lowest. Buildings, trees and rooftop objects count; the tables of the plan do not.', '**Add table** adds a table at its optimised position.']],
         ['Locked tables', ['A table moved or rotated manually is **locked** at that position. Auto layout continues to place the other tables.', '**Optimise** is shown when a locked table would generate more elsewhere, with the units a year*. It moves the table and releases the lock.']],
@@ -335,7 +335,7 @@
         ['Not considered by the layout', ['The use of the roof by the family: clothes lines, a sitting area, access to the tank. To be marked first: **Add**, **Keep-out area**.', 'Pending heights: a neighbour taller than entered changes the optimised position.', 'Panel overhang beyond the house is always shown in mm and is never placed automatically.']],
       ] },
     { id: 'shade', title: 'Shadow analysis', about: 'Solar access, 21 December and the annual chart, and how to explain them.',
-      work: figYear, working: 'Calculating the annual chart of a sample plan…', alt: 'Annual shading chart of the sample plan Seasonal shade', cap: 'Sample plan Seasonal shade, 6 kW: a mobile tower shades the panels on spring and autumn mornings.',
+      work: figYear, working: 'Calculating the annual chart of a sample plan', alt: 'Annual shading chart of the sample plan Seasonal shade', cap: 'Sample plan Seasonal shade, 6 kW: a mobile tower shades the panels on spring and autumn mornings.',
       parts: [
         ['The three results', ['**Solar access**: the share of annual generation retained with the shading on this roof, 100% without shading. Shade on one cell blocks a third of its panel, so the edge of a shadow counts for more than its area. The Sun tab colours each panel: green from 95%.', '**21 December**, the day of the longest shadows: panels shaded between 9 am and 3 pm. Shadow-free on 21 December is not shadow-free all year: the sample plan **Seasonal shade**.', '**Annual shade analysis**: every day of the year, every 10 minutes. In the chart the months run down and the hours across; the hours checked, 9 to 3, are framed. Below it: each obstruction with its periods, its hours and the maximum panels shaded.']],
         ['More on the Sun tab', ['**Range** beside a value: its minimum and maximum while heights are pending. The range closes once they are measured.', '**Scenario: neighbouring building one floor higher**: generation and shading with an added floor on each neighbour. The plan is not changed.', '**Sun path**: the arc of the day over the roof with its hour marks. **Irradiance map**: annual solar access across the roof at panel height.']],
@@ -358,7 +358,7 @@
     const fig = (i) => (figs[i] && figs[i].src ? h('img', { class: 'gd-fig', src: figs[i].src, alt: figs[i].alt, data: { fig: id + (i ? '-' + i : '') } }) : null);
     const api = sheet({ title: g.title, sub: g.about, tall: true, content: (api) => [
       fig(0),
-      g.work ? (chart ? h('div', { class: 'gd-chart', data: { fig: id } }, chart, h('p', { class: 'hint', text: g.cap })) : h('div', { class: 'nt', data: { working: 1 } }, RP.motion.mark(/shad|sun/i.test(g.working || '') ? 'sun' : 'roof', g.working))) : null,
+      g.work ? (chart ? h('div', { class: 'gd-chart', data: { fig: id } }, chart, h('p', { class: 'hint', text: g.cap })) : h('div', { data: { working: 1 } }, RP.motion.screen(null, g.working, 'sun', 'fig').el)) : null,
       // a part may carry a drawing of its own under its head (its third item: the number of the drawing)
       g.parts.map(([head, list, at], i) => [h('div', { class: 'lbl', data: { part: i }, text: head }), at ? fig(at) : null, h('ol', { class: 'gd-steps' }, list.map((x) => h('li', { html: bold(x) })))]),
       g.parts.some((q) => q[1].some((x) => /units a year\*/.test(x))) ? h('p', { class: 'hint', text: note() }) : null,
@@ -523,10 +523,10 @@
     const api = sheet({ title: titleOf(x), sub: 'Sample plan · ' + levelWord(x.level) + ' · ' + x.plot, onClose: () => clearTimeout(timer), content: (api) => {
       const p = A.state.plan, res = A.state.res;
       if (!p || !A.state.temp) return [];
-      if (!res || A.state.busy) { again(api, 300); return [h('div', { class: 'nt', data: { working: 1 } }, RP.motion.mark('roof', 'Calculating layout…'))]; }
+      if (!res || A.state.busy) { again(api, 300); return [h('div', { data: { working: 1 } }, RP.motion.screen(null, 'Calculating layout', 'layout', 'fig').el)]; }
       const W = res.W, H = W.house, sh = !A.state.shadeDue && res.shade ? res.shade : null;
       if (!sh) again(api, 400);
-      const kv = (k, v, key) => h('div', { class: 'kv', data: key ? { row: key } : {} }, h('span', { class: 'k', text: k }), h('span', { class: 'vv dark num', text: v }));
+      const kv = (k, v, key) => h('div', { class: 'kv', data: key ? { row: key } : {} }, h('span', { class: 'k', text: k }), h('span', { class: 'vv dark num' }, v == null ? RP.motion.blank() : v));
       const on = W.list.filter((w) => w.own && w.id !== H.id && w.kind !== 'part' && w.kind !== 'floor');
       // a floor over a part of the roof is a roof of its own
       const upper = W.list.filter((w) => w.own && (w.kind === 'part' || w.kind === 'floor'));
@@ -549,9 +549,9 @@
         h('div', { class: 'lbl', text: 'Design' }),
         h('div', { class: 'g tr-brief', data: { brief: 'design' } },
           kv('System', res.count + ' panels · ' + R.kwText(res.kwp), 'system'),
-          kv('Generation*', sh ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : '…', 'units'),
-          kv('Solar access', sh ? Math.round(sh.score * 100) + '%' : '…', 'access'),
-          kv('Panels shaded, 21 Dec', sh ? (sh.decPanels ? String(sh.decPanels) : 'None') : '…', 'dec')),
+          kv('Generation*', sh ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : null, 'units'),
+          kv('Solar access', sh ? Math.round(sh.score * 100) + '%' : null, 'access'),
+          kv('Panels shaded, 21 Dec', sh ? (sh.decPanels ? String(sh.decPanels) : 'None') : null, 'dec')),
         h('p', { class: 'hint', text: note() }),
         h('div', { class: 'lbl' }, h('span', { text: 'Exercises' }), h('span', { class: 'tr-done num', data: { done: done }, text: done + ' of ' + x.tasks.length + ' done' })),
         h('div', { class: 'g tr-brief', data: { brief: 'tasks' } }, x.tasks.map(([key, text]) => h('button', { class: 'kv', data: { task: key }, onclick: () => { t.done[key] = true; api.close(); DO[key](); } },

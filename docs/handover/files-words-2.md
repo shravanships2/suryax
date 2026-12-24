@@ -242,3 +242,18 @@ The message to the client (exempt from the standard, `OWN` in the words test): "
 "Your rooftop solar design in 3D is ready! 🎥", "Your revised solar design is ready! 📐", "Your rooftop solar design in
 brief: 📐", "Please review it and share your confirmation."; one sign for a kind of line, always the same: ☀️ no shade,
 ⛅ shade, 📄 document, 🎥 video, ⚡ system, 🏗️ structure, 📏 a measurement, 💡 generation, 🔌 inverter, 👷 survey.
+
+**6.19.1** (build 163):
+
+| On the screen | Not | Where |
+|---|---|---|
+| Good morning, Shravan · Happy New Year · Happy Republic Day · Happy Independence Day · Happy Diwali · Merry Christmas | Welcome back, Hi | The greeting |
+| First site visit at 11:30 am · Next site visit at 2 pm · No more site visits today · No site visits today | You have 2 visits | The line under it |
+| 2 designs ready to share · 1 draft with measurements pending | To do | The same line without visits |
+| 3:13 pm · 24° | | The hour and the sun's altitude under a finger |
+| Opening plan · Opening sample plan · Loading plan · Loading lead · Restoring plans | Please wait, Hang on | A scene over a screen |
+| Calculating layout · Optimising position · Calculating annual shade · Calculating shade · Calculating | Working on it, "…" | The small loader before a line |
+| Logging in · Opening WhatsApp · Downloading 2 of 5 | | A button whose work runs |
+| Rendering · Page 3 of 12 · Rendering video · Adding music | Preparing the pages… | The design document, the video |
+
+No dots after a line of work: the loader says that it runs.

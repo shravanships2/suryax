@@ -113,10 +113,12 @@
     A.edges();
     // 6.0: with Arka's address in the build, nobody gets past the login screen without an Arka login
     if (RP.arka.gate()) return RP.arka.showLogin();
+    const from = state.screen;
     state.screen = 'home';
     $('home').hidden = false; $('edit').hidden = true; $('login').hidden = true;
     A.homeLogo();
     await A.drawHome();
+    if (from !== 'home' && state.screen === 'home') RP.motion.enter($('homeBody'));
     // the plan just left goes to Arka now, not in a minute
     RP.arka.flush();
     // 6.2: the SuryaX folder of the phone is brought up to date; the first time, it is asked for
@@ -150,11 +152,14 @@
     // quiet: the list kept, drawn while Arka is being asked: it does not say Offline
     const draw = (r, quiet) => {
       if (my !== visitSeq || state.screen !== 'home' || !el.isConnected) return;
+      // 6.19.1: not under the parts of Home that are still on their way in
+      if (RP.motion.opening.moving()) { setTimeout(() => draw(r, quiet), 150); return; }
+      const was = el.hidden ? 0 : el.offsetHeight;
       el.innerHTML = '';
       el.hidden = !(r.list.length || (r.stale && !quiet));
-      // 6.18.1: the greeting says the day and the count; the group's head is Today, with the count
-      RP.home.visits(r.list.length);
-      if (el.hidden) return;
+      // the greeting says the next site visit (6.19.1); the group's head is Today, with the count
+      RP.home.visits(r.list.map((v) => v.at));
+      if (el.hidden) { RP.motion.slide(el, was); return; }
       el.appendChild(h('div', { class: 'lbl hv-h' }, h('span', { text: 'Today' }), h('span', { class: 'hv-d', text: r.list.length + (r.list.length === 1 ? ' site visit' : ' site visits') })));
       if (r.list.length) el.appendChild(h('div', { class: 'g ii', data: { list: 'visits' } }, r.list.map((v) => {
         const l = v.lead, mine = plans.filter((q) => q.leadId === l.id), newest = mine[0] || null, st = newest ? planStatus(newest) : null;
@@ -167,13 +172,14 @@
             : h('button', { class: 'hv-b', data: { act: 'startplan' }, text: 'Start plan', onclick: () => X.startFor(l) }));
       })));
       if (r.offline && r.at && !quiet) el.appendChild(h('p', { class: 'cap', data: { visits: r.stale ? 'stale' : 'kept' }, text: 'Offline. Site visits as of ' + stamp(r.at) + '.' }));
+      RP.motion.slide(el, was);
     };
     // Home is drawn again with every sync: Arka is asked for the visits once a minute at most
     const me = X.me() && X.me().staff_id;
     if (visitsGot.r && visitsGot.by === me && Date.now() - visitsGot.at < 60000 && navigator.onLine) return draw(visitsGot.r);
     try { draw(await X.visitsToday(true), navigator.onLine); } catch (e) { /* nothing kept */ }
-    if (!navigator.onLine) return;
-    try { const r = await X.visitsToday(false); if (!r.offline) visitsGot = { at: Date.now(), by: me, r }; draw(r); } catch (e) { /* Arka did not answer: the kept list stays */ }
+    if (!navigator.onLine) { if (my === visitSeq) RP.home.noVisits(); return; }
+    try { const r = await X.visitsToday(false); if (!r.offline) visitsGot = { at: Date.now(), by: me, r }; draw(r); } catch (e) { /* Arka did not answer: the kept list stays */ if (my === visitSeq && state.screen === 'home') RP.home.noVisits(); }
   }
   A.drawVisits = (el, plans) => drawVisits(el, plans);
   A.planRowMenu = (r) => planRowMenu(r);
@@ -263,6 +269,12 @@
 
   /* ---------- one plan ---------- */
   /* the 3D drawing, started once: when the first plan opens, or (6.18.1) on Home when a plan's picture is to be made */
+  /* the loader goes when the 3D view has drawn the plan (two frames), or after 4 s where nothing is drawn */
+  A.shown = function (wait) {
+    const n0 = SC.ok ? SC.frames() : 0, t0 = Date.now();
+    const look = () => { if (!SC.ok || SC.frames() >= n0 + 2 || Date.now() - t0 > 4000) { wait.gone(); return; } SC.request(); requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  };
   A.sceneStart = function () {
     if (SC.ok) return true;
     SC.init($('view'));
@@ -347,9 +359,21 @@
     state.trayLow = false; trayDraw();
     // 6.3: the plan open now, so that it opens again if the phone closes the app while it is behind another
     if (!state.temp) RP.store.set('open.plan', p.id);
+    // asked for while Home is still on its way in (a lead opened from Arka): the opening ends there
+    if (RP.motion.opening.moving()) RP.motion.opening.end();
     $('home').hidden = true; $('edit').hidden = false; $('login').hidden = true;
+    // 6.19.1: the loader over the view until the model is drawn. It is on the screen before the work that follows, which
+    // holds the page: the 3D drawing started, the site built, the result worked out
+    const wait = RP.motion.calm() ? null : RP.motion.screen($('view'), state.temp ? 'Opening sample plan' : 'Opening plan', 'open');
+    if (wait) {
+      $('ttName').textContent = p.site.customer || p.title || 'Plan'; $('ttSub').textContent = '';
+      $('tray').replaceChildren(RP.motion.cards());
+      await RP.motion.painted();
+      if (state.plan !== p || state.screen !== 'edit') { wait.gone(true); return; }
+    }
     A.sceneStart();
     A.evaluate({ fit: true });
+    if (wait) A.shown(wait);
     // a phone that is slow to lay out the screen the first time: draw again once it has
     setTimeout(() => { if (state.screen === 'edit') { SC.resize(); SC.request(); A.edges(); } }, 400);
     RP.picture.load(p);
@@ -779,8 +803,8 @@
     pill.removeAttribute('data-busy');
     pill.onclick = null;
     let kind = '', icon1 = '', text = '', go = null, n = '';
-    // 6.18.1: work in progress is one mark, the outline of what is being made (the roof: a layout), with its words
-    if (state.busy) { pill.className = 'pill sum'; pill.dataset.busy = '1'; pill.append(RP.motion.mark('roof', typeof state.busy === 'string' ? state.busy : 'Calculating layout')); }
+    // work in progress: its small loader, panels changing places for a layout, a table looking for its place for a position
+    if (state.busy) { pill.className = 'pill sum'; pill.dataset.busy = '1'; pill.append(RP.motion.mark(/position/.test(state.busy) ? 'seek' : 'roof', typeof state.busy === 'string' ? state.busy : 'Calculating layout')); }
     else if (res) {
       const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table);
       if (stop) { kind = 'warn'; icon1 = 'alert'; text = stop.text; go = () => A.select({ kind: 'table', id: stop.ref.table }); }

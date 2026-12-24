@@ -55,7 +55,7 @@
 
     const sh = res && res.shade;
     if (!res || !res.count) { t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } }, h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panels' }), h('span', { class: 'vv dark', text: 'None' })))); N.slider(); return; }
-    const kv = (label, value, sub, o) => h(o && o.onclick ? 'button' : 'div', Object.assign({ class: 'kv', data: (o && o.data) || {} }, o && o.onclick ? { onclick: o.onclick } : {}), h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'vv dark', text: value }));
+    const kv = (label, value, sub, o) => h(o && o.onclick ? 'button' : 'div', Object.assign({ class: 'kv', data: (o && o.data) || {} }, o && o.onclick ? { onclick: o.onclick } : {}), h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'vv dark' }, value));
 
     // the time shown: it follows the slider
     nowRow = h('div', { class: 'kv', data: { sun: 'now' } });
@@ -73,7 +73,7 @@
 
     // the year
     t.appendChild(lbl('Annual', 'Annual shade analysis', () => N.year(), { year: 1 }));
-    if (!sh) t.appendChild(h('div', { class: 'g' }, kv('Shade', 'Calculating…')));
+    if (!sh) t.appendChild(h('div', { class: 'g' }, RP.motion.row('sun', 'Calculating shade')));
     else {
       const all = [...sh.panels.values()].flat(), low = Math.min(...all.map((x) => x.score)), g = R.rangeOf(p, A.S, res);
       t.appendChild(h('div', { class: 'cards yr' },
@@ -86,7 +86,7 @@
     // what shades the panels, over the year
     const y = A.yearNow();
     t.appendChild(lbl('Shading by obstruction, ' + hours));
-    if (!y) { t.appendChild(h('div', { class: 'g', data: { objects: 'wait' } }, kv('Calculating every day of the year…', ''))); watch(); }
+    if (!y) { t.appendChild(h('div', { class: 'g', data: { objects: 'wait' } }, RP.motion.row('sun', 'Calculating annual shade'))); watch(); }
     else if (!y.objects.length) t.appendChild(h('div', { class: 'g', data: { objects: 0 } }, kv('No shading', 'All year')));
     else t.appendChild(h('div', { class: 'g', data: { objects: y.objects.length } }, y.objects.map((o) => kv(o.name, (o.thin ? '' : o.panels + (o.panels === 1 ? ' panel' : ' panels') + ' · up to ' + R.minText(o.minutes)) || o.panels + (o.panels === 1 ? ' panel' : ' panels'), (o.thin ? 'Thin shadow line · ' : '') + R.periodsText(o.periods) + ' · ' + R.hourText(o.from) + ' to ' + R.hourText(o.to), { data: { obj: o.id }, onclick: () => N.showYear(o) }))));
     // what a neighbour may build
@@ -161,7 +161,7 @@
         // while the panels are being placed there is nothing to work out yet: look again in a moment
         if (A.state.busy) setTimeout(() => { if (api && api.isOpen()) api.refresh(); }, 700);
         else A.year().then((v) => { if (v && api && api.isOpen()) api.refresh(); });
-        return [h('div', { class: 'nt mint', text: A.state.busy ? 'The panels are being placed. The analysis follows.' : 'Calculating every day of the year…' })];
+        return [RP.motion.screen(null, A.state.busy ? 'Calculating layout' : 'Calculating annual shade', A.state.busy ? 'layout' : 'sun', 'fig').el];
       }
       const yt = R.yearText(y, S, false), out = [];
       out.push(h('div', { class: 'yr-st ' + (yt.ok ? 'ok' : 'warn') }, h('i'), h('div', {}, h('b', { text: yt.head }), yt.sub ? h('span', { text: yt.sub }) : null)));

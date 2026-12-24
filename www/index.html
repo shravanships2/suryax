@@ -8,13 +8,73 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#F2F2F7">
 <title>SuryaX</title>
+<link rel="preload" href="fonts/Marcellus-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/motion.css">
 </head>
 <body>
 
-<!-- 6.18.1, the opening: this covers the app while it loads; motion.js puts the logo on it and takes it away -->
+<!-- The opening: it covers the app while it loads. 6.19.1: logo.js and open.js draw its first frame; only when that is on
+     the screen does open.js start the scripts of the app, those of the template, one after the other in this order -->
 <div id="splash"></div>
+<template id="later">
+<script src="js/vendor/vendor.js"></script>
+<script src="js/config.js"></script>
+<script src="js/engine/units.js"></script>
+<script src="js/engine/geo.js"></script>
+<script src="js/engine/sun.js"></script>
+<script src="js/engine/kit.js"></script>
+<script src="js/engine/profiles.js"></script>
+<script src="js/engine/types.js"></script>
+<script src="js/engine/shapefit.js"></script>
+<script src="js/engine/plan.js"></script>
+<script src="js/engine/solar.js"></script>
+<script src="js/engine/la.js"></script>
+<script src="js/engine/equip.js"></script>
+<script src="js/engine/shade.js"></script>
+<script src="js/engine/layout.js"></script>
+<script src="js/engine/report.js"></script>
+<script src="js/engine/greet.js"></script>
+<script src="js/engine/elec.js"></script>
+<script src="js/engine/examples.js"></script>
+<script src="js/engine/training.js"></script>
+<script src="js/engine/training-data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/mini.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/views.js"></script>
+<script src="js/thumbs.js"></script>
+<script src="js/app.js"></script>
+<script src="js/home.js"></script>
+<script src="js/edit.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/build.js"></script>
+<script src="js/solarui.js"></script>
+<script src="js/sunmap.js"></script>
+<script src="js/sunui.js"></script>
+<script src="js/elecui.js"></script>
+<script src="js/share.js"></script>
+<script src="js/kitui.js"></script>
+<script src="js/structart.js"></script>
+<script src="js/structui.js"></script>
+<script src="js/doc.js"></script>
+<script src="js/video.js"></script>
+<script src="js/backup.js"></script>
+<script src="js/trainui.js"></script>
+<script src="js/picture.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/v4/convert.js"></script>
+<script src="js/arka.js"></script>
+<script src="js/main.js"></script>
+</template>
+<script src="js/logo.js"></script>
+<script src="js/skyline.js"></script>
+<script src="js/open.js"></script>
 
 <!-- the plans on this phone -->
 <div class="screen" id="home">
@@ -66,57 +126,5 @@
   <div class="tray" id="tray"></div>
   <div class="tabs" id="tabs"></div>
 </div>
-
-<script src="js/vendor/vendor.js"></script>
-<script src="js/config.js"></script>
-<script src="js/engine/units.js"></script>
-<script src="js/engine/geo.js"></script>
-<script src="js/engine/sun.js"></script>
-<script src="js/engine/kit.js"></script>
-<script src="js/engine/profiles.js"></script>
-<script src="js/engine/types.js"></script>
-<script src="js/engine/shapefit.js"></script>
-<script src="js/engine/plan.js"></script>
-<script src="js/engine/solar.js"></script>
-<script src="js/engine/la.js"></script>
-<script src="js/engine/equip.js"></script>
-<script src="js/engine/shade.js"></script>
-<script src="js/engine/layout.js"></script>
-<script src="js/engine/report.js"></script>
-<script src="js/engine/elec.js"></script>
-<script src="js/engine/examples.js"></script>
-<script src="js/engine/training.js"></script>
-<script src="js/engine/training-data.js"></script>
-<script src="js/store.js"></script>
-<script src="js/icons.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/logo.js"></script>
-<script src="js/motion.js"></script>
-<script src="js/scene.js"></script>
-<script src="js/camera.js"></script>
-<script src="js/views.js"></script>
-<script src="js/thumbs.js"></script>
-<script src="js/app.js"></script>
-<script src="js/home.js"></script>
-<script src="js/edit.js"></script>
-<script src="js/draw.js"></script>
-<script src="js/build.js"></script>
-<script src="js/solarui.js"></script>
-<script src="js/sunmap.js"></script>
-<script src="js/sunui.js"></script>
-<script src="js/elecui.js"></script>
-<script src="js/share.js"></script>
-<script src="js/kitui.js"></script>
-<script src="js/structart.js"></script>
-<script src="js/structui.js"></script>
-<script src="js/doc.js"></script>
-<script src="js/video.js"></script>
-<script src="js/backup.js"></script>
-<script src="js/trainui.js"></script>
-<script src="js/picture.js"></script>
-<script src="js/tools.js"></script>
-<script src="js/v4/convert.js"></script>
-<script src="js/arka.js"></script>
-<script src="js/main.js"></script>
 </body>
 </html>

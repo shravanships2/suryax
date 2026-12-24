@@ -58,6 +58,27 @@ shot() {
   echo "picture $1"
 }
 
+# 6.19.1: a cold start filmed: the phone's own start screen, the opening, the first screen. The one place where the
+# hand-over from the phone's screen to the page can be seen. The phone's animations are on for it (off, the app has no
+# opening); the film is taken before the other screens, while nothing of the app is kept
+film() {
+  for k in window_animation_scale transition_animation_scale animator_duration_scale; do sh settings put global $k 1; done
+  sh am force-stop "$pkg"; sh input keyevent 3; sleep 6
+  adb logcat -c < /dev/null || true
+  adb shell "screenrecord --time-limit 16 --bit-rate 6000000 /sdcard/$1.mp4" < /dev/null &
+  local rec=$!
+  sleep 2
+  sh "am start -n $pkg/.MainActivity --es path '$2'" > /dev/null
+  wait $rec || true
+  sleep 2
+  adb pull "/sdcard/$1.mp4" "$out/$1.mp4" < /dev/null > /dev/null 2>&1 && echo "film $1" || echo "no film $1"
+  sh rm -f "/sdcard/$1.mp4"
+  messages >> "$out/app-messages.txt"
+  for k in window_animation_scale transition_animation_scale animator_duration_scale; do sh settings put global $k 0; done
+}
+film 00-start-cold 'index.html'
+film 00-start-again 'index.html'
+
 shot 01-check 'selftest.html?auto=1' 3
 # one screen per line: name, page, seconds
 while read -r name page wait; do

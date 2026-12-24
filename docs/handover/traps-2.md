@@ -338,3 +338,43 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
 - **`process.exit` cuts a list longer than a pipe holds** (64 KB): the finger job's log of build 162 stops 17 checks before
   its end, in the middle of a line, while its result (the exit code) was right. Since then the list is written out whole
   first, and its last line says how many checks passed. A count read from a log is held against the count here.
+
+**6.19.1** (build 163):
+
+- **A script in `index.html` stands in the template `later`**, not beside it: one outside runs before `ui.js` and the engine.
+  `open.js` starts them after the first picture; a page that waits for the app waits for `window.RP && RP.app`, never for the
+  page's `load`, which may come first.
+- **`opacity` under 1 on an element with `transform-style: preserve-3d` presses it flat** (and so do `overflow`, `filter`, a
+  clip), also while an animation of its opacity is only waiting. In the small house only flat pieces fade; a group goes
+  away by `scale3d(.001, .001, .001)`.
+- **Short class names meet each other**: `sk-n` was a figure not there yet and a roof, `tp` the top of a box and a rule of
+  app.css, `i` inside a key a dot; `gy`, first the name of the small loaders, is the grey of every chip and button, and
+  made all of them 18 px wide (the whole suite found it, one flow of its own did not). A new drawing takes a prefix of its
+  own (`ag-` the roofs, `mi-` the small house, `gly-` the small loaders, `li-` the login), looked for in `www` before.
+  `tools/compare.cjs` lays every page of the last build over the new one: with it only the three pages meant to change did.
+- **A drawing in an element that is stretched on its way** is counted against that movement at every step
+  (`scale(k / w, k / h)`): two easings that look alike drift apart between their ends.
+- **An element put to another place in the page begins its CSS animations anew**: the clouds jumped back when the card went
+  home. Their times are kept and set again (`putBack`). The same by `innerHTML = ''` and drawing again: Home now leaves its
+  card and today's visits standing.
+- **Two pictures of one thing fading into each other show it twice** unless they stand at the same place: the login's card
+  is taken away in the moment Home's stands over it, looking the same.
+- **A Web Animation without an end runs on when its element has left the page**, unseen and served at every frame. CSS
+  animations end with their element. `mini.js` looks every four seconds.
+- **`getComputedStyle` and `animate` in turns** make the browser work the page out once for each: read all, then move all.
+- **`radial-gradient(circle, ...)` ends at the far corner of its box, 1.41 times its half**: a glow that should fade out at the
+  edge of a round element was cut there with a hard rim. `closest-side` ends it at the edge.
+- **`offsetLeft`, `offsetWidth` are whole numbers**: a full-screen element at -8% and 116% landed 0.4 px beside its target.
+  Where something flies to a place: `getBoundingClientRect` for both.
+- **A dark layer under a light one shows as a line along a round corner** (each layer's edge is smoothed by itself). In a
+  stack that is cut round, the later, darker layer goes on top and fades in; what is no longer needed behind it goes.
+- **An animation must end at the value the element has in the style sheet**: the date ended at opacity 1 and fell to its .92
+  when the animation was taken away.
+- **A film of an animation**: the page's clock slowed (`Animation.setPlaybackRate`, `setTimeout` and `performance.now` scaled
+  with it), a picture each 30 to 90 ms of its own time, laid out as a strip. The faults above were seen in the strips, in
+  the last frame laid over the first one after it, and at no other place.
+- **`Animation.finish()` on every running animation throws for a loop**: only those with one iteration.
+- **The build machine's text is wider** (`FINGERS_HINT=full`): the line under a plan's name ran under its menu there, as it
+  would on a phone with larger letters. It wraps now.
+- **The emulator runs with the phone's animations off**: the app has no opening there. The two films switch them on and off
+  again.

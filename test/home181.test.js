@@ -48,9 +48,12 @@ test('6.18.1: the parts of the logo the opening moves are those of the logo file
   assert.equal(fs.readFileSync(at('www/js/logo.js'), 'utf8'), file(svg), 'run node tools/logo.mjs');
   const p = parts(svg);
   assert.equal(p.ids.length, 2); assert.ok(/^<path d="M/.test(p.st) && /^<path d="M/.test(p.green) && /<circle/.test(p.sun));
-  // the page loads them before the code that uses them
-  const html = fs.readFileSync(at('www/index.html'), 'utf8');
-  const order = ['js/ui.js', 'js/logo.js', 'js/motion.js', 'js/app.js', 'js/home.js', 'js/main.js'].map((f) => html.indexOf('src="' + f + '"'));
+  // the page loads them before the code that uses them. 6.19.1: logo.js, skyline.js and open.js draw the first frame and run by
+  // themselves, right after the cover; every other script waits in the template, in its order
+  const html = fs.readFileSync(at('www/index.html'), 'utf8'), tpl = html.slice(html.indexOf('<template id="later">'), html.indexOf('</template>')), rest = html.replace(tpl, '');
+  const order = ['js/engine/greet.js', 'js/ui.js', 'js/mini.js', 'js/motion.js', 'js/app.js', 'js/home.js', 'js/main.js'].map((f) => tpl.indexOf('src="' + f + '"'));
   assert.ok(order.every((x, i) => x > 0 && (!i || x > order[i - 1])), order.join());
+  assert.deepEqual([...rest.matchAll(/<script src="([^"]+)"/g)].map((x) => x[1]), ['js/logo.js', 'js/skyline.js', 'js/open.js']);
+  assert.ok(rest.indexOf('js/open.js') > rest.indexOf('id="splash"') && [...tpl.matchAll(/src="([^"]+)"/g)].every((x) => fs.existsSync(at('www/' + x[1]))));
   assert.ok(html.indexOf('id="splash"') > 0 && html.indexOf('id="splash"') < html.indexOf('id="home"'));
 });

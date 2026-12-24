@@ -171,3 +171,114 @@ create page; the large GitHub button makes a Worker), repository `suryax`, proje
 `npx next build`, output `out`, root `web`, variables `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; then Settings, Builds,
 Branch control, Preview branch None. The page must say Set, Set, Yes; its address goes into App settings, Documents,
 Design page address. `web/README.md` on that branch has the same.
+
+## 6.19.1, build 163: the opening, the greeting as a scene, work in progress
+
+His messages of 25 Dec (`decisions-3.md`). 01:26: "everything is working great just more work on the opening animation and
+greeting text preimum font and should feel like better greeting and smooth buttery animation and all the loading screen
+should have loader matching the aesthetics of the app to finish this off do this". 02:19, on the first design of it (one
+loader, a white strip under the greeting): "dont put the same loader everywhere see fix like different morphing something
+new and the greeting part both part take it as far you can take it should go well with the app aesthetics". What stands
+here is the second design. Open points 544 to 555 (`open-5.md`); his test: `next-3.md`. Where `app-home.md` (6.18.1)
+describes the greeting, Sun today, the opening or the mark of work in progress, this section wins.
+
+### The opening (`open.js`, `skyline.js`, `motion.js`, `css/motion.css`, the phone app)
+
+One scene from the tap on the icon to the greeting: the view stands before the house with the panels at sunrise, then
+draws back until the whole row of roofs stands in the greeting's card.
+
+| When (ms after the page's first picture) | What is seen |
+|---|---|
+| Before it | The phone's own start screen: the ground of the app and the sun, 84 dp, in the middle of the screen (`drawable/splash_sun.xml`; Android 12 and later by its start screen, Android 7 to 11 as the window's ground `drawable/start.xml`). It stays until the page has painted the same sun at the same place |
+| 0 to 1100 | The morning sky comes up, the sun's light spreads over it once, the roofs come up from the foot of the screen, the near ones the furthest; GREEN and ST come up from behind their own lower edge, the sun goes to its place in the logo, 84 to 48 px |
+| 960 | Home comes in, when it stands (it is waited for; after 1.7 s three small drops show under the logo) |
+| 960 to 1960 | **The view draws back into the greeting's card**: the near house shrinks faster than the Taj behind it, the sky of the morning turns into the sky of the hour (in the dark by way of dusk). The logo goes to its place in the head. The rest of Home comes up one part after the other |
+| 1330 to 2900 | The greeting comes up line by line; the card's own roofs take over in the colours of the hour; the times on the ground; the sun comes up over the horizon at the left and goes to where it stands now, its path behind it, last its altitude |
+
+- **A tap ends it at any moment**; the tap also does what it was meant for. Not with the phone's Remove animations on, not
+  on a page opened for a check (`demo`, `opening=0`), not when the app comes back from the background.
+- **On the login screen** the view draws back into the same card there. **A plan left open** (the phone closed the app): the
+  sky gives way to the plan. **The company's own logo** (App settings) comes up in place of the two words, the sun over it.
+- **Why it is smooth.** Only `transform` and `opacity` move (and the stroke of the sun's path in the card): the phone's
+  graphics run those by themselves, also while the page works. The animations of the first second are CSS, begun by
+  `open.js` with the first picture; the scripts of the app (52 files) wait in a `<template id="later">` in `index.html` until
+  that picture is on the screen, then run one by one, each a task of its own. One movement throughout: a spring that starts
+  from rest and comes to rest without swinging over (`M.SPRING`, as points of `linear()`; an old WebView takes the nearest
+  curve).
+- **How the view draws back** (`reveal` in `motion.js`): the sky goes by one transform and is stretched on its way, the roofs
+  must not be. Each layer is counted against the sky's own movement at 37 steps, so what is seen is a plain drawing back.
+  `SURYAX_OPEN.land` says where each layer stands at the start.
+- **The hand-over at the end changes nothing on the screen**: the card itself stands on the opening's scene while it flies
+  (`.hero.fly`, its own ground off); when its own roofs have taken over it has its ground again and the scene behind it goes
+  (`.own`); at the end it goes back into Home, and what moves in it moves on from where it was (`putBack`). While it runs
+  Home is not drawn anew under it (`opening.moving()`, `later()`).
+- The bars of the phone at the top and the foot take the sky's colours for that second and go back to the ground
+  (`RoofNative.bars`).
+
+### The greeting (`home.js`, `engine/greet.js`, `skyline.js`)
+
+One card in place of the greeting's two lines and the card Sun today:
+
+- **the sky of the hour**, by the height of the sun over the place of App settings: night with stars, dawn, day, evening;
+  clouds, birds near sunrise and sunset; by night **the moon in its real phase, only when it is up**;
+- **the rooftops of Agra** in three layers, their colours those of the hour: the Taj far behind, houses with tanks and
+  trees, in front the house with two raised tables of panels. Its windows are lit in the dark;
+- the date and the place: "Monday, 28 December · Agra";
+- **the greeting in Marcellus, 33 px, in two lines**: "Good morning," and the first name of the person logged in. Its own on
+  a few days: Happy New Year, Happy Republic Day, Happy Independence Day, Happy Diwali, Merry Christmas; on those days the
+  roofs carry something: fireworks, the flag, kites, diyas, lights and a star. A long one is set smaller, never cut;
+- **the one thing this day asks for**: "First site visit at 11:30 am", "Next site visit at 2:30 pm", "No more site visits
+  today"; without visits "2 designs ready to share", else "1 draft with measurements pending", else "No site visits today".
+  While Arka is being asked a light passes over its place;
+- the path of the sun, the part it has gone in gold, the sun with its altitude, **today's site visits on it as marks at
+  their time**, the next one with a ring; on the ground sunrise, solar noon and sunset.
+
+**A finger on the lower part of the sky, moved sideways, takes the sun through the day**: the hour and the altitude over it,
+the sky, the roofs and the windows of that hour; let go, it goes back to now. Up and down still scrolls Home.
+
+The words are white in the dark, ink by day: 4.5 to 1 or more against the sky behind them, the times against the ground,
+at every height of the sun (tested). The card is brought up to now every four minutes and when the app comes back; a sync
+draws the list under it anew, **the card itself stays**, and so do today's visits (until 6.19.0 both were made new).
+**The login** has the same scene with the greeting and what to do there.
+
+**The plans' rows**: the name has the whole line; the status, the day or the measurements pending, and where the plan stands
+with Arka are a line of their own under it. At the right they cut "Surya Prakash Gupta" short on a phone of 360 px.
+
+### Logging in (`M.logIn` in `motion.js`)
+
+Log in pressed: the button draws together into a round one with three drops in it, "Logging in" under it. **Refused**: it
+opens again, the reason is said. **Let in**: the round button turns into the sun, the sun goes up to its place on the path
+(by night into the logo), and the card of the login grows into the greeting of Home: one sky, one row of roofs all the
+way. The login that gives way is a picture of itself (`.li-was`); the app is on Home from the first moment.
+
+### Work in progress (`mini.js`, `M.screen`, `M.work`, `M.during`, `M.glyph`, `M.btn`)
+
+No loader stands for all of it. **Where there is room, a small house in 3D** (`RP.mini`), one model with a scene for each kind
+of work; from one scene to the next it goes over, it does not start anew:
+
+| Scene | What it does | Where |
+|---|---|---|
+| `open` | A roof plan with its two measures rises to the house; the stair room, the tank, the table of panels; it turns a little and lies down to the plan again | Opening plan (over the view, the tray's cards in their places, the client's name in the head at once), Loading plan, Rendering the model |
+| `sun` | The sun goes over the house, the shadows of house, stair room and panels go round with it: the model's own shadows | Calculating annual shade (before a message or a video, in the design document, in Training) |
+| `layout` | The eight panels part, close up in other groups and settle | Calculating layout in the place of a picture |
+| `lead` | A pin comes down on the plot, the house stands up there | Loading lead |
+| `page` | The house goes into the picture on a sheet, lines are written, a second sheet with the plan drawn on it comes over it, the house comes out again | The design document, Restoring plans |
+| `still`, `done` | The house, and a tick at its foot | Design document ready |
+
+The design document goes through them in one house: sun, model, pages, tick. **The 3D video**: the frames as they are made;
+under them the small house, the sun going over it with the share done, its shadows with it, the percentage in Marcellus.
+
+**Before a line or in a button, seven small ones** (`M.glyph`), each with a movement of its own: `tiles` four panels close up,
+turn a quarter and part (Calculating layout, Layout options, Size comparison); `shade` a shadow over the sun (Calculating
+shade, the Sun tab); `seek` a table looks for its place on the roof (Optimising position); `dots` three drops run into one,
+draw out into a line and part (the network); `chat` (Opening WhatsApp); `down` (Download all); `eq` (Adding music).
+
+What is not there yet stands in its shape with a light passing over it: the rows of Plans in Arka and Select lead, the
+cards of the tray, the pages of the document, the figures of Solar and Size comparison (in place of "..."), the pictures of
+the plans on Home. `M.during` shows a scene only when the work takes longer than a quarter of a second. A screen that
+takes the place of another comes in with a short way up (`M.enter`).
+
+- **The small house is made of plain page elements in 3D** (`transform-style: preserve-3d`, about 80), no canvas: every
+  movement is a transform or an opacity, begun once, so it runs on while the page itself is busy, which is when it is
+  needed. The 3D view (WebGL) of the app stands still in those moments. A small house whose place on the screen has gone
+  is stopped within four seconds (`RP.mini.live()`).

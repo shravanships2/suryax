@@ -5,10 +5,34 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 `next.md`: this file changes with every build of the run and is copied to the STG project after each; `next.md`
 (what is not built yet, in the order planned) is copied once, at the end of the run.
 
+## 6.19.1, build 163: his messages of 25 Dec, 01:26 and 02:19, built at once
+
+As built: `app-view.md`, the section 6.19.1. Open points 544 to 555. After it, on his word of 25 Dec, 02:02: **the music of the
+video** (6.19.2). Then, on his word: the design link (6.15.2), once his Cloudflare page stands.
+
+### His test of build 163
+
+1. **Close the app fully, then tap its icon.** The sun stands in the middle of the screen from the tap on, rises into the
+   logo over the roofs, the view draws back into the card of the greeting. Is there a jump or an empty moment between the
+   phone's own start screen and the app (548)? Does anything stutter, on his phone and on the team's oldest (549)? Too long
+   for every day (550)?
+2. **The greeting** in the morning, at noon, in the evening, at night: the sky, the roofs and the sun of the hour, the
+   typeface (544), the line under it and the marks on the path: today's site visits (545).
+3. **A finger on the sun, moved sideways** (553).
+4. **Which days should have a greeting of their own?** Now: New Year, 26 January, 15 August, Diwali, Christmas, each with
+   something on the roofs (547).
+5. **Log out and in again**: the button, the sun, the card that grows (554). Once with a wrong password.
+6. **Open a plan, share a design document, make a video, open Size comparison**, Select lead and Plans in Arka on a slow
+   network: a movement of its own for each kind of work, does the small house run smoothly while the phone works (555)?
+7. **The plans on Home**: names whole, the status on the line under them (552).
+8. **The design document** on its light ground and **the video's screen** with the sun going over the small house (551).
+
 ## 6.19.0, build 162: his message of 24 Dec, 22:08, built at once
 
-As built: `app-view.md`. Open points 534 to 543. After it, on his word: the design link (6.15.2), once his Cloudflare page
-stands.
+**His word on it, 25 Dec, 01:26: "everything is working great".** Not answered yet: two presses of Send or three (535), whether
+the client's PDF drops the name ASK (532).
+
+As built: `app-view.md`. Open points 534 to 543.
 
 ### His test of build 162
 

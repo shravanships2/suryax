@@ -1308,17 +1308,18 @@
     const p = A.state.plan;
     if (!p) return;
     const sep = approval() === 'separate';
-    const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: 'Preparing the pages…' });
+    const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: 'Rendering' });
     const send = h('button', { class: 'bt f', disabled: true, onclick: () => D.share() }, ic('file', 18), RP.video.can() ? 'Share' : 'Share PDF');
     // build 161: the document as it was made last stands when nothing changed since; this makes it new
     const again = h('button', { class: 'docv-again', disabled: true, data: { act: 'docagain' }, text: 'Render again', onclick: () => D.open({ again: true }) });
-    // 6.18.1: while the pages are made, the mark of work in progress: the outline of what is being made, its stage in
-    // words and the share done
-    const wk = RP.motion.work({ size: 40, stage: yearOn() && !A.yearNow() ? 'sun' : 'roof', text: yearOn() && !A.yearNow() ? 'Calculating annual shade' : 'Rendering the model' });
-    const work = h('div', { class: 'docv-work gone', data: { work: 'doc' } }, wk.el);
+    // while the pages are made: the loader, what is being made and the share done, on a card of the greeting's sky over
+    // the pages; under it the pages to come, in their shape (6.19.1)
+    const wk = RP.motion.work({ size: 96, stage: yearOn() && !A.yearNow() ? 'sun' : 'roof', text: yearOn() && !A.yearNow() ? 'Calculating annual shade' : 'Rendering the model' });
+    const work = h('div', { class: 'docv-work gone', data: { work: 'doc' } }, h('div', { class: 'docv-sky' }, wk.el));
+    const blank = [0, 1].map(() => h('div', { class: 'docv-blank sk', 'aria-hidden': 'true', html: '<i style="width:38%"></i><i style="width:62%"></i><i class="p"></i><i style="width:86%"></i><i style="width:74%"></i><i style="width:80%"></i>' }));
+    list.append(work);
     const el = h('div', { class: 'docv' },
       h('div', { class: 'docv-bar' }, h('button', { class: 'ib', 'aria-label': 'Close the document', onclick: D.close }, ic('x', 22)), h('div', { class: 'docv-tt' }, h('b', { text: 'Design document' }), note), again),
-      work,
       list,
       h('div', { class: 'docv-foot' }, h('button', { class: 'bt tn', onclick: () => D.details(() => D.open()) }, ic('pencil', 18), 'Project details'), send));
     document.body.appendChild(el);
@@ -1345,14 +1346,19 @@
         return;
       }
       work.classList.remove('gone');
-      note.textContent = yearOn() && !A.yearNow() ? 'Calculating shading for every day of the year…' : 'Preparing the pages…';
+      list.append(...blank);
       await D.build((q) => {
         if (view !== mine) { URL.revokeObjectURL(q.url); return; }
         mine.pages.push(q);
-        list.appendChild(pageEl(q));
+        const x = pageEl(q);
+        list.insertBefore(x, blank[0].isConnected ? blank[0] : blank[1].isConnected ? blank[1] : null);
+        RP.motion.enter(x, 18);
+        if (q.n >= q.N - 1) blank[0].remove();
+        if (q.n >= q.N) blank[1].remove();
         note.textContent = 'Page ' + q.n + ' of ' + q.N;
       }, { stage: (k2, words, share) => { if (view === mine) wk.set(k2, words, share); } });
       if (view !== mine) return;
+      for (const x of blank) x.remove();
       // App settings, Design PDF, Notes and approval page: Separate PDF. It comes after the pages, with its own button
       if (sep) {
         const [q] = await D.build(null, { sheet: true });

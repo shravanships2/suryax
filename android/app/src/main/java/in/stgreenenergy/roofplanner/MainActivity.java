@@ -4,6 +4,9 @@
 package in.stgreenenergy.roofplanner;
 
 import android.Manifest;
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
@@ -12,6 +15,7 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.net.Uri;
@@ -20,8 +24,11 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.util.Base64;
 import android.util.Log;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.window.SplashScreen;
+import android.window.SplashScreenView;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -65,7 +72,17 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 11;
     private static final int REQ_CAMERA = 12;
 
+    private static final int GROUND = Color.rgb(242, 242, 247);
+
     private WebView web;
+    // 6.19.1, the start: the phone's own start screen (the sun in the middle) stays until the page has painted the same
+    // sun at the same place (the bridge's painted()), so one goes over into the other
+    private boolean painted = false;
+    private StartView startView;
+    // how far the middle of the whole screen is from the middle of the page, in dp (the bars at the top and the foot
+    // differ in height); measured whenever the page is laid out, read by the page from its own thread
+    private volatile double middle = 0;
+    private ValueAnimator barsRun;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingPermission;
     private volatile String sharedImage = "";
@@ -80,7 +97,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (Build.VERSION.SDK_INT >= 31) startView = new StartView(this);
         buildWeb();
+        // a page that never says it has painted (a check page, a fault) does not leave the start screen standing
+        web.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                firstFrame();
+            }
+        }, 2500);
         takeIntent(getIntent());
         takeLink(getIntent());
         // a check run can open a page by name: adb shell am start ... --es path "index.html?demo=1"
@@ -89,11 +114,81 @@ public class MainActivity extends Activity {
         web.loadUrl(BASE + "www/" + path);
     }
 
+    /* The page has painted its first frame: the start screen goes. The window keeps its sun behind the page for a
+       moment more, so nothing empty is seen between the two; then the plain ground. */
+    private void firstFrame() {
+        if (painted) return;
+        painted = true;
+        if (startView != null) startView.go();
+        web.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                web.setBackgroundColor(GROUND);
+                getWindow().setBackgroundDrawable(new ColorDrawable(GROUND));
+            }
+        }, 700);
+    }
+
+    /* Android 12 and later: the system's start screen is handed to the app when the app has drawn, and stays until the
+       app takes it away. A class of its own, so that an older phone never looks for these names. */
+    @TargetApi(31)
+    private static final class StartView {
+        private SplashScreenView view;
+        private boolean done = false;
+
+        StartView(Activity a) {
+            a.getSplashScreen().setOnExitAnimationListener(new SplashScreen.OnExitAnimationListener() {
+                @Override
+                public void onSplashScreenExit(SplashScreenView v) {
+                    if (done) v.remove();
+                    else view = v;
+                }
+            });
+        }
+
+        void go() {
+            done = true;
+            if (view != null) view.remove();
+            view = null;
+        }
+    }
+
+    /* The colours of the bar at the top and of the one at the foot, going over in ms (the opening: the sky reaches
+       to the edges of the screen, then the ground of the app). Before Android 8.1 the foot bar stays as it is. */
+    private void paintBars(final int top, final int foot, int ms) {
+        if (barsRun != null) barsRun.cancel();
+        final int top0 = getWindow().getStatusBarColor();
+        final int foot0 = getWindow().getNavigationBarColor();
+        final ArgbEvaluator mix = new ArgbEvaluator();
+        barsRun = ValueAnimator.ofFloat(0f, 1f);
+        barsRun.setDuration(Math.max(0, Math.min(2000, ms)));
+        barsRun.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator a) {
+                float f = a.getAnimatedFraction();
+                getWindow().setStatusBarColor((Integer) mix.evaluate(f, top0, top));
+                if (Build.VERSION.SDK_INT >= 27) getWindow().setNavigationBarColor((Integer) mix.evaluate(f, foot0, foot));
+            }
+        });
+        barsRun.start();
+    }
+
     /* The screen that shows the pages. Made again if the phone ever closes the page's own process. */
     private void buildWeb() {
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(242, 242, 247));
+        // until its first frame the page is clear: the sun of the window behind it shows through
+        web.setBackgroundColor(painted ? GROUND : Color.TRANSPARENT);
         setContentView(web);
+        web.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                int[] at = new int[2];
+                v.getLocationInWindow(at);
+                int whole = getWindow().getDecorView().getHeight();
+                float d = getResources().getDisplayMetrics().density;
+                if (whole > 0 && v.getHeight() > 0 && d > 0) middle = (whole / 2.0 - (at[1] + v.getHeight() / 2.0)) / d;
+            }
+        });
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -505,6 +600,49 @@ public class MainActivity extends Activity {
     /* ---- what the pages can ask the phone for: window.RoofNative ---- */
 
     private class Bridge {
+        /** 6.19.1: the page has painted its first frame. The start screen goes when that frame is the one drawn next. */
+        @JavascriptInterface
+        public void painted() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (painted) return;
+                    web.postVisualStateCallback(1, new WebView.VisualStateCallback() {
+                        @Override
+                        public void onComplete(long id) {
+                            web.postOnAnimation(new Runnable() {
+                                @Override
+                                public void run() {
+                                    firstFrame();
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        /** How far the middle of the whole screen is from the middle of the page, in dp: down is more than 0. */
+        @JavascriptInterface
+        public double centre() {
+            return middle;
+        }
+
+        /** The colours of the phone's bars, "#RRGGBB"; an empty one is the ground of the app. */
+        @JavascriptInterface
+        public void bars(final String top, final String foot, final int ms) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    paintBars(colour(top), colour(foot), ms);
+                }
+            });
+        }
+
+        private int colour(String c) {
+            return c != null && c.matches("#[0-9A-Fa-f]{6}") ? Color.parseColor(c) : GROUND;
+        }
+
         /** "5.0.0 (12)": the version and the build number. */
         @JavascriptInterface
         public String version() {

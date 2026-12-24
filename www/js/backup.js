@@ -148,7 +148,7 @@
     ] });
   };
   B.restoreAll = async function (files) {
-    const r = await B.restore(files || (await B.missing()));
+    const r = await RP.motion.during((async () => B.restore(files || (await B.missing())))(), 'Restoring plans', 'page');
     toast(r.n ? (r.n === 1 ? '1 plan restored' : r.n + ' plans restored') + (r.bad ? '. ' + r.bad + ' could not be read.' : '') : r.bad ? 'The files could not be read.' : 'No plans to restore', 4500);
     if (A.state.screen === 'home') A.drawHome();
     RP.arka.flush();

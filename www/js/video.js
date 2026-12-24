@@ -370,8 +370,8 @@
     if (st.play) A.play(false);
     if (!st.res.shade) { try { R.shadeOf(p, A.S, st.res); } catch (e) { /* the card says "not counted" */ } }
     // 6.6: the last card says the shade over the whole year
-    o.year = await A.year();
-    for (let i = 0; !o.year && st.busy && i < 40; i++) { await new Promise((ok) => setTimeout(ok, 250)); o.year = await A.year(); }
+    const yearOf = async () => { let y = await A.year(); for (let i = 0; !y && st.busy && i < 40; i++) { await new Promise((ok) => setTimeout(ok, 250)); y = await A.year(); } return y; };
+    o.year = await RP.motion.during(yearOf(), 'Calculating annual shade', 'sun');
     if (A.state.plan !== p || !A.state.res) return null;
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* the system font then */ }
     const art = await RP.doc.art();
@@ -379,17 +379,17 @@
     // what the person sees meanwhile: the frames as they are made, how far it is, a way to stop
     const cv = document.createElement('canvas');
     cv.width = FW; cv.height = FH;
-    const ctx = cv.getContext('2d'), bar = h('i'), pct = h('b', { text: '0%' }), what = h('span', { text: 'Rendering video' });
-    // 6.18.1: the mark of work in progress beside the words: the roof while the frames are drawn, the film while the
-    // video is put together
-    const wk = RP.motion.work({ size: 34, stage: 'roof' });
+    const ctx = cv.getContext('2d'), pct = h('b', { text: '0%' }), what = h('span', { text: 'Rendering video' });
+    // 6.19.1: the share done is the sun's way over the day, on the greeting's sky; the percentage under it
+    const day = RP.motion.day(292, 150);
     const el = h('div', { class: 'vidv', data: { video: 'making' } },
       h('div', { class: 'vidv-pic' }, cv),
-      h('div', { class: 'vidv-tt' }, h('span', { class: 'vidv-w' }, wk.el, what), pct),
-      h('div', { class: 'vidv-bar' }, bar),
+      h('div', { class: 'vidv-day' }, day.el),
+      h('div', { class: 'vidv-tt' }, pct, what),
       h('p', { data: { why: o.why || '' }, text: (WHY[o.why] ? WHY[o.why] + '. ' : '') + 'Keep this screen open. About one minute.' }),
-      h('button', { class: 'bt gy', text: 'Cancel', onclick: () => { job.stop = true; } }));
+      h('button', { class: 'bt', text: 'Cancel', onclick: () => { job.stop = true; } }));
     document.body.appendChild(el);
+    RP.motion.enter(el, 0);
     const cam = CAM.state();
     let film = null, out = null, why = '';
     try { if (N.keepAwake) N.keepAwake(true); } catch (e) { /* the screen may sleep */ }
@@ -438,7 +438,7 @@
           if (!N.videoFrame(url.slice(url.indexOf(',') + 1), times)) throw new Error('frame');
           i += times; done += times;
           const share = Math.min(1, done / total);
-          bar.style.width = (share * 100).toFixed(1) + '%'; pct.textContent = Math.round(share * 100) + '%';
+          day.set(share); pct.textContent = Math.round(share * 100) + '%';
           await sleep(0);
         }
         kctx.drawImage(cv, 0, 0);
@@ -448,8 +448,7 @@
       // 6.4: the music, cut to the film: the song's beat stops as the last card comes in
       if (job.stop) throw new Error('stopped');
       const last = shots[shots.length - 1], card = last && last.card ? last.n : 0;
-      wk.set('film');
-      what.textContent = V.musicKey() !== 'none' ? 'Adding music' : 'Encoding video';
+      what.replaceChildren(RP.motion.mark(V.musicKey() !== 'none' ? 'film' : 'net', V.musicKey() !== 'none' ? 'Adding music' : 'Encoding video', 18));
       await sleep(0);
       const music = await addMusic(N, total / FPS, (total - card) / FPS);
       if (job.stop) throw new Error('stopped');

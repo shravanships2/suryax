@@ -289,7 +289,7 @@
           h('span', { class: 'ck' + (i < r.i ? ' on' : ''), html: i < r.i ? icon('check', 14, 3.2) : '' }),
           h('div', { class: 'm' }, h('div', { class: 't', text: STEPS[x.kind][0] })),
           h('span', { class: 'v ' + (i === r.i ? 'gn' : 'k'), text: i < r.i ? 'Opened in WhatsApp' : i === r.i ? 'Next' : '' })))),
-        h('div', { class: 'acts pad', style: { marginTop: '14px' } }, h('button', { class: 'bt f bl', data: { act: 'runnext' }, onclick: () => fire() }, ic(k[1], 18), r.going ? 'Opening WhatsApp\u2026' : k[2])),
+        h('div', { class: 'acts pad', style: { marginTop: '14px' } }, h('button', { class: 'bt f bl', data: { act: 'runnext' }, onclick: () => fire() }, r.going ? RP.motion.mark('chat', 'Opening WhatsApp', 20, true) : [ic(k[1], 18), k[2]])),
         h('p', { class: 'cap', text: 'Press Send in WhatsApp, then return to this screen for the next item. If WhatsApp asks for a contact, select the customer under Recent chats.' }),
       ];
     }, onClose: () => { if (run === r) { r.sheet = null; endRun(); } } });
@@ -357,7 +357,7 @@
     if (!st.res.shade) R.shadeOf(st.plan, A.S, st.res);
     // 6.6: the shade over the year, worked out first if it is not yet
     let y = A.yearNow();
-    if (!y) { toast('Calculating the annual shade…'); y = await A.year(); }
+    if (!y) y = await RP.motion.during(A.year(), 'Calculating annual shade', 'sun');
     if (!st.plan || !st.res) return;
     const words = figures(y), to = H.to();
     if (to) H.chat([{ kind: 'text', text: words }], to); else shareText(words);
@@ -568,6 +568,7 @@
     { name: 'Material Symbols', use: 'Icons', by: 'Google', licence: 'Apache License 2.0', file: 'apache-2.0.txt' },
     { name: 'three.js', use: '3D view', by: 'three.js authors', licence: 'MIT License', file: 'mit-three.txt' },
     { name: 'Inter', use: 'Typeface', by: 'The Inter Project Authors', licence: 'SIL Open Font License 1.1' },
+    { name: 'Marcellus', use: 'Typeface of the greeting', by: 'Brian J. Bonislawsky, Astigmatic', licence: 'SIL Open Font License 1.1', file: 'ofl-marcellus.txt' },
   ];
   H.licences = function () {
     sheet({ title: 'Open-source licences', sub: 'Third-party software included in this app.', tall: true, content: (api) => [

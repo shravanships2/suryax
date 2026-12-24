@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the phone shows from the tap on the icon until the app has drawn its first frame (Android 7 to 11; from
+     Android 12 on values-v31/styles.xml says the same in its own words): the ground of the app and the sun in the middle
+     of the screen. It stays behind the page until that has painted its own (MainActivity). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/ground" />
+    <item
+        android:width="288dp"
+        android:height="288dp"
+        android:drawable="@drawable/splash_sun"
+        android:gravity="center" />
+</layer-list>

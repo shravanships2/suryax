@@ -22,6 +22,10 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .c.plan,.c.leadh{gap:12px}
 .c.plan .ib{width:32px;margin-right:-8px;color:var(--ink3)}
 .plan .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.plan .m .s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c.plan{gap:12px;padding-right:6px}
+/* (a phone with large letters: what has no room on the line goes under it, nothing is cut) */
+.plan .tl{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;margin-top:5px;white-space:nowrap}
 
 /* ===== the editor ===== */
 .topbar{height:calc(50px + var(--safe-t));padding:var(--safe-t) 4px 0;display:flex;align-items:center;gap:2px;background:var(--bg);flex-shrink:0}
@@ -75,7 +79,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .pill.need{background:var(--goldsoft);color:#5C3B00}
 .pill.warn{background:var(--latebg);color:#8E1F18}
 .pill.ok{background:var(--okbg);color:var(--ok)}
-.pill.sum{background:rgba(28,28,30,.82);color:#FFFFFF}
+.pill.sum{color:var(--ink);padding-left:9px}
 .pill .i{flex-shrink:0}
 .pill span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* 6.18.2: a fault is read whole (a clearance cut short after "1,200 m" reads as metres): three lines */
@@ -299,37 +303,41 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .dw-nums{grid-auto-rows:40px}.dk{min-height:40px}
 
 /* the design document: its pages before they are sent */
-.docv{position:fixed;inset:0;z-index:60;background:#5B5F66;display:flex;flex-direction:column}
+.docv{position:fixed;inset:0;z-index:60;background:#E1E4EA;display:flex;flex-direction:column}
 .docv-bar{display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:var(--card)}
 .docv-tt{min-width:0;flex:1}
 .docv-tt b{display:block;font-size:17px;line-height:21px}
 .docv-note{display:block;font-size:12.5px;line-height:16px;color:var(--ink2)}
-.docv-work{padding:12px 18px;background:var(--card);border-top:1px solid var(--sep);max-height:80px;overflow:hidden;transition:max-height .25s ease-out,padding .25s ease-out,opacity .2s}
-.docv-work.gone{max-height:0;padding-top:0;padding-bottom:0;opacity:0;border-top-color:transparent}
+/* 6.19.1: what is being made, over the pages, on the greeting's sky; the pages to come under it */
+.docv-work{max-width:620px;margin:0 auto;max-height:150px;overflow:hidden;border-radius:18px;transition:max-height .5s cubic-bezier(.22,.8,.18,1),opacity .28s ease-out}
+.docv-work.gone{max-height:0;opacity:0}
+.docv-sky{padding:20px 20px;margin-bottom:14px;border-radius:18px;background:linear-gradient(180deg,#B9D7F5 0,#E1ECF6 62%,#FBF0DD 100%)}
+.docv-sky .wk{gap:16px}
+.docv-blank{margin:0 auto 14px;max-width:620px;aspect-ratio:210/297;background:#FFFFFF;border-radius:3px;box-shadow:0 1px 3px rgba(20,34,54,.12),0 8px 22px rgba(20,34,54,.08);padding:7% 7%}
+.docv-blank i{display:block;height:10px;border-radius:5px;background:#EDEEF2;margin-bottom:10px}
+.docv-blank i.p{height:46%;border-radius:10px;margin:18px 0 20px}
 .docv-pages{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 4px}
 .docv-page{margin:0 auto 14px;max-width:620px}
-.docv-page img{display:block;width:100%;background:#FFFFFF;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-.docv-page small{display:block;color:#E6E6EB;font-size:12px;line-height:16px;padding:5px 2px 0}
+.docv-page img{display:block;width:100%;background:#FFFFFF;box-shadow:0 1px 3px rgba(20,34,54,.14),0 8px 22px rgba(20,34,54,.1)}
+.docv-page small{display:block;color:var(--ink2);font-size:12px;line-height:16px;padding:5px 2px 0}
 .docv-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card)}
 /* the approval sheet as its own PDF (Settings, Design PDF) */
-.docv-sep{margin:8px auto 10px;max-width:620px;color:#FFFFFF;padding-top:12px;border-top:1px solid rgba(255,255,255,.28)}
+.docv-sep{margin:8px auto 10px;max-width:620px;color:var(--ink);padding-top:12px;border-top:1px solid rgba(20,34,54,.16)}
 .docv-sep b{display:block;font-size:15px;line-height:20px}
-.docv-sep span{display:block;font-size:12.5px;line-height:17px;color:#E6E6EB}
+.docv-sep span{display:block;font-size:12.5px;line-height:17px;color:var(--ink2)}
 .docv-sheet{margin:-4px auto 18px;max-width:620px}
 /* the video being made (6.2): its frames as they are drawn, how far it is, a way to stop */
-.vidv{position:fixed;inset:0;z-index:76;background:#0F1410;color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom));gap:12px}
+.vidv{position:fixed;inset:0;z-index:76;background:linear-gradient(180deg,#B9D7F5 0,#E1ECF6 58%,#FBF0DD 100%);color:#10273A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(18px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom))}
 .vidv-pic{flex:0 1 auto;min-height:0;display:flex;justify-content:center}
-.vidv-pic canvas{display:block;height:100%;max-height:56vh;width:auto;max-width:100%;border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.5);background:#1C2420}
-.vidv-tt{width:100%;max-width:340px;display:flex;justify-content:space-between;align-items:baseline;font-size:17px;line-height:22px;font-weight:600;margin-top:6px}
-.vidv-tt b{font-variant-numeric:tabular-nums;color:var(--gold,#F9B233)}
-.vidv-tt{align-items:center}
-.vidv-w{display:flex;align-items:center;gap:10px;min-width:0}
-.vidv .wk{color:#F9B233;gap:0}
-.vidv .wk .wk-m{display:none}
-.vidv-bar{width:100%;max-width:340px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
-.vidv-bar i{display:block;height:100%;width:0;background:#F9B233;border-radius:3px}
-.vidv p{margin:0;font-size:13px;line-height:18px;color:rgba(255,255,255,.72);text-align:center}
-.vidv .bt{margin-top:6px;min-width:140px}
+.vidv-pic canvas{display:block;height:100%;max-height:46vh;width:auto;max-width:100%;border-radius:18px;box-shadow:0 2px 6px rgba(20,34,54,.14),0 16px 40px rgba(20,34,54,.2);background:#FFFFFF}
+/* 6.19.1: the share done: the sun going over the miniature, the percentage in the greeting's typeface under it */
+.vidv-day{flex:none;margin-top:-2px}
+.vidv-tt{flex:none;text-align:center;margin-top:-16px}
+.vidv-tt b{display:block;font-family:var(--serif);font-weight:400;font-size:31px;line-height:35px;font-variant-numeric:tabular-nums}
+.vidv-tt span{font-size:13.5px;line-height:18px;font-weight:500}
+.vidv-tt>span{display:flex;justify-content:center}
+.vidv p{margin:0;font-size:13px;line-height:18px;color:#3F5264;text-align:center}
+.vidv .bt{margin-top:4px;min-width:140px;background:rgba(255,255,255,.72);color:#10273A}
 .inp.area{height:96px;padding:12px 14px;line-height:21px;resize:none;font-family:inherit;display:block}
 .inp.area.tall{height:300px}
 /* Settings, Additional notes: one box a point, numbered */
@@ -362,7 +370,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 
 /* 6.0: the login with the Arka login, and the lead of a plan */
 .lg-logo{display:block;height:52px;max-width:100%;object-fit:contain;object-position:left;margin:2px 0 0 -1px}
-.lg-body{flex:1;overflow-y:auto;padding:8px 0 24px}
+.lg-body{flex:1;overflow-y:auto;padding:0 0 24px}
 .lg-body h1{padding:20px 20px 6px}
 .lg-sub{font-size:15px;line-height:21px;color:var(--ink2);padding:0 20px 20px}
 .lg-pw,.lg-find{padding:0 6px 0 14px}
@@ -374,7 +382,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .lg-foot{padding:8px 20px calc(14px + var(--safe-b));text-align:center}
 .lg-ro{color:var(--ink2);font-weight:600}
 .c.lead .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
-.home-body .nt{margin-top:4px}
+.home-body .nt{margin-top:12px}
 
 /* 6.3: nothing in the tray is cut at the edge of the screen. Rows wrap onto the next line in place of
    scrolling sideways (a half-shown chip read as an empty button, and a sideways swipe from the edge of
@@ -634,7 +642,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sunlegend[hidden]{display:none}
 .sunlegend b{font-size:11.5px;line-height:14px;font-weight:600;color:var(--ink)}
 .sunlegend .hd1{display:flex;align-items:baseline;gap:5px}
-.sunlegend i{height:8px;border-radius:4px;display:block}
+.sunlegend>i{height:8px;border-radius:4px;display:block}
 .sunlegend .tk{display:flex;justify-content:space-between}
 .sunlegend small{font-size:10.5px;line-height:13px;color:var(--ink2)}
 .sunlegend small.ln{color:var(--ink);font-weight:600;font-size:11px;line-height:14px;padding-top:2px}
@@ -765,6 +773,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sv-opt:active{background:#F1F1F5}
 .sv-opt:disabled{opacity:1}
 .sv-thumb{display:block;border-radius:8px;background:#E6E3DC}
+.sv-opt .sv-thumb{width:100%;height:auto}
 .sv-opt .m{min-width:0;display:block}
 .sv-opt .m b{display:block;font-size:15px;line-height:20px;font-weight:600}
 .sv-opt .m span{display:block;font-size:13px;line-height:17px;font-weight:600;margin-top:1px}
@@ -899,13 +908,13 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 /* 6.17.5: Home (board 7): Site visits today, and the head of a group with a figure at its right */
 .lbl.hv-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .hv-h .hv-d{font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--ink2)}
-.hv-c{align-items:center;gap:12px;min-height:64px}
+.hv-c{align-items:center;gap:11px;min-height:62px}
 .hv-t{width:50px;flex:none;text-align:center;line-height:1}
 .hv-t b{display:block;font-size:17px;line-height:21px;font-weight:700}
 .hv-t small{display:block;font-size:11.5px;line-height:14px;color:var(--ink2)}
 .hv-c .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hv-c .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.hv-b{flex:none;height:36px;padding:0 14px;border-radius:999px;border:none;background:var(--tint);color:#FFFFFF;font-size:14px;font-weight:600;white-space:nowrap}
+.hv-b{flex:none;height:36px;padding:0 13px;border-radius:999px;border:none;background:var(--tint);color:#FFFFFF;font-size:13.5px;font-weight:600;white-space:nowrap}
 .hv-b.open{background:var(--mint);color:var(--tintd)}
 .hv-b:active{opacity:.82}
 .hv .cap{margin-top:6px}
@@ -925,28 +934,13 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .kv .vv.gy{color:var(--ink3)}
 .kv .k small[data-stock="order"]{color:var(--goldink);font-weight:600}
 .kv .k small[data-stock="stock"]{color:var(--ok);font-weight:600}
-/* 6.18.1: the opening. The cover is there from the first paint; motion.js puts the logo on it and takes it away */
-#splash{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:var(--bg);pointer-events:none}
-#splash .lg{display:block;width:200px;height:auto;max-height:140px;overflow:visible}
-#splash img.lg{object-fit:contain}
-#splash .lg-sun,#splash .lg-st,#splash .lg-green{transform-box:fill-box}
+/* 6.19.1: the opening, the greeting's card and work in progress: css/motion.css */
 /* 6.18.1: Home. The head: the sync state and the person */
 .home-top{align-items:center}
 .hm-sync{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--ok);background:transparent}
 .hm-sync.wait{color:var(--goldink)}.hm-sync.err{color:var(--late)}
 .hm-me{width:40px;height:40px;border-radius:20px;flex:none;background:var(--mint);color:var(--tintd);font-size:14.5px;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;justify-content:center}
 .hm-me:active{opacity:.8}
-/* the greeting */
-.hm-hi{padding:2px 20px 14px}
-.hm-hi h1{margin:0;font-size:24px;line-height:30px;font-weight:700;letter-spacing:-0.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hm-hi p{margin:3px 0 0;font-size:15px;line-height:20px;color:var(--ink2)}
-/* Sun today */
-.hm-sun{margin:0 16px;padding:13px 14px 12px;border-radius:var(--r);background:var(--card)}
-.hm-sun-h,.hm-sun-f{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;line-height:17px;color:var(--ink2)}
-.hm-sun b{color:var(--ink);font-weight:600}
-.hm-arc{margin:2px 0 4px}
-.hm-arc svg{display:block;width:100%;height:auto}
-.hm-sun-f span{white-space:nowrap}
 /* Plans: the search, the filters, the list */
 .hm-search{display:flex;align-items:center;gap:8px;height:44px;margin:0 16px;padding:0 6px 0 12px;border-radius:12px;background:#E4E4EA;color:var(--ink2)}
 .hm-search .i{display:flex;flex:none}
@@ -961,34 +955,14 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .hm-f .chip.on small{color:rgba(255,255,255,.78)}
 .plan .th.pic,.leadh .th.pic{background:#E9ECEF;overflow:hidden}
 .plan .th img,.leadh .th img{display:block;width:100%;height:100%;object-fit:cover}
+/* 6.19.1: a picture on its way: the light passes over its place */
+.plan .th.wait,.leadh .th.wait{background:#E9E9EF;color:#C4C5CE}
 .c.leadh{cursor:pointer}
 .hm-chev{display:flex;flex:none;color:var(--ink3);transition:transform .18s ease-out}
 .c.leadh.open .hm-chev{transform:rotate(90deg)}
 .c.hm-new{min-height:48px;padding-left:28px}
 .hm-list .empty{margin-top:18px}
-/* 6.18.1: the mark of work in progress: the outline of what is being made, a short stroke running round it while
-   work runs, the stage in words, a thin bar where the share done is known */
-.wk{display:flex;align-items:center;gap:12px;color:var(--tint)}
-.wk-i{display:flex;flex:none}
-.wk-s{display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
-.wk-o{stroke-width:2.2;stroke-opacity:.3;fill:currentColor;fill-opacity:.09}
-.wk-r{stroke-width:2.6;stroke-dasharray:22 78;animation:wk-run 1.5s linear infinite}
-.wk.done .wk-r{animation:none;stroke-dasharray:none}
-.wk-d{opacity:0;transition:opacity .2s;fill:none}
-.wk-d.on{opacity:1}
-.wk-m{flex:1;min-width:0}
-.wk-t{display:block;font-size:14.5px;line-height:19px;font-weight:600;color:var(--ink)}
-.wk-b{height:3px;border-radius:2px;background:var(--sep);margin-top:7px;overflow:hidden}
-.wk-b[hidden]{display:none}
-.wk-b i{display:block;height:100%;width:0;border-radius:2px;background:var(--tint);transition:width .2s linear}
-.wk.sm{gap:8px;color:inherit}
-.wk.sm .wk-i{color:var(--tint)}
-.pill.sum .wk.sm .wk-i{color:#FFFFFF}
-.wk.sm .wk-t{font:inherit;color:inherit}
-.wk.sm .wk-o{stroke-width:4;fill-opacity:.16}
-.wk.sm .wk-r{stroke-width:4.4}
-@keyframes wk-run{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
-@media (prefers-reduced-motion: reduce){.wk-r{animation:none;stroke-dasharray:none;stroke-opacity:.9}.hm-chev{transition:none}}
+@media (prefers-reduced-motion: reduce){.hm-chev{transition:none}}
 /* 6.18.2, build 159: a switch at the right of a row (Send message, on the Share sheet and the video's) */
 .c .sw{flex:none;margin-left:auto;width:50px;height:30px;border-radius:15px;background:#D1D1D6;position:relative;transition:background .18s}
 .c .sw::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:12px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .18s}

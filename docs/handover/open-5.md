@@ -217,3 +217,33 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
 542. **The number is the plan's mobile**, taken from the lead's first number in Arka. A client whose WhatsApp is on another
     number: Send to, Change mobile number. That changes the plan, not the lead in Arka.
 543. **Another number in the plan starts the count of designs anew**: its first message is "ready", not "revised".
+544. **The typeface of the greeting is Marcellus** (free, SIL Open Font License; its licence is in App settings, About,
+    Open-source licences). Chosen among 24 for its wide capitals, and because it reads at 33 px on a sky. It stands in the
+    greeting, the line of a scene over a whole screen and the video's percentage, nowhere else: the app's working text
+    stays Inter. His word if he sees another; Hedvig Letters Serif and Newsreader were the next two.
+545. **What the line under the greeting says, in this order**: the next site visit, then designs ready to share, then drafts
+    with measurements pending. One thing at a time. Taken as what a person on site needs first.
+546. **The greeting goes by the phone's clock**: morning from 4 to 12, afternoon to 17, evening to the next 4 am (so the small
+    hours say Good evening). The sky and the sun go by the place of App settings, Agra time.
+547. **Days with a greeting of their own**: 1 January, 26 January, 15 August, 25 December and Diwali (2027 to 2030 are in the
+    app, Lakshmi Puja as the calendars give it alike); on them the roofs carry fireworks, the flag, the flag and kites,
+    diyas, lights and a star. **Holi is left out**: for 2027 the calendars name two different days. His word: which days he
+    wants, Holi and Eid among them.
+548. **The phone's start screen was not seen on a phone.** Android 12 and later draw it by the app's rules; makers change it
+    (Xiaomi, Realme, Oppo). On such a phone the sun may stand a little off, or the start screen may show the app's icon:
+    then there is a small jump at the first picture, nothing worse.
+549. **How smooth it is on his phone and on the team's oldest is not measured.** The measure here is a computer slowed six
+    times. If it stutters: the soft light over the sky and the three layers of roofs are the largest surfaces, to be left
+    out first.
+550. **It takes 2.9 seconds to its last movement, Home can be used from about 1.7**, and a tap ends it. For a person who
+    opens the app twenty times a day that may be long: an opening only on the first start of the day would be one line.
+551. **The ground behind the design document's pages and the video's screen are light now** (they were dark grey and black).
+552. **The sync state stands on a line under the plan's name**; "Sync pending" as a tag at the right had cut the name. With
+    large letters set on the phone the line takes two rows.
+553. **The sun of the greeting under a finger** is for show: it changes nothing in a plan. Nobody is told on the screen that
+    it can be moved. If a person moves it by mistake while scrolling, it goes back by itself; a movement up or down is
+    always the scroll.
+554. **The roofs are drawn, not the city as it is**: the Taj, houses and trees placed for the picture. The house with the
+    panels has the raised tables of the company; it is nobody's house.
+555. **The small house on an old phone**: about 80 small layers in 3D. On this computer they run on while the page works; on a
+    phone with a weak graphics chip they may drop frames. The seven small loaders cost nearly nothing.

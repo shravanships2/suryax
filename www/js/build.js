@@ -318,7 +318,7 @@
       return [
         h('div', { class: 'lbl', text: 'System size' }),
         h('div', { class: 'chips', data: { qs: 'size' } }, chip('Maximum capacity', ans.size === null, () => size(null), 'max'), [2, 3, 4, 5, 6, 8, 10].map((kw) => chip(kw + ' kW', ans.size === kw, () => size(kw), 'kw' + kw))),
-        ans.size !== undefined ? h('p', { class: 'hint', style: { margin: '8px 16px 0' }, data: { qs: 'placed' }, text: st.busy ? 'Placing panels…' : st.res ? st.res.count + ' panels, ' + RP.report.kwText(st.res.kwp) + ', placed for maximum solar access.' : '' }) : null,
+        ans.size !== undefined ? h('p', { class: 'hint', style: { margin: '8px 16px 0' }, data: { qs: 'placed' } }, st.busy ? RP.motion.mark('roof', 'Calculating layout', 18) : st.res ? st.res.count + ' panels, ' + RP.report.kwText(st.res.kwp) + ', placed for maximum solar access.' : '') : null,
         nav(() => api.close(), 'Done'),
       ];
       // the line under the sizes says what was placed once the placing has finished

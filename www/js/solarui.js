@@ -90,8 +90,8 @@
     return h('div', { class: 'sv-strip' },
       h('div', { class: off ? 'att' : '', data: { count: off ? 'off' : 'ok' } }, h('b', { class: 'num', text: off ? res.count + ' of ' + res.want : String(res.count) }), h('span', { text: 'panels' })),
       h('div', {}, h('b', { class: 'num', text: (Math.round(res.kwp * 100) / 100).toFixed(2) }), h('span', { text: 'kWp' })),
-      h('button', { data: { gen: 1 }, onclick: () => P.generation() }, h('b', { class: 'num' }, res.units != null ? r10(res.units) : '…', chev(14)), h('span', { text: 'units a year*' })),
-      h('div', { class: sh && sh.decPanels ? 'att' : '' }, h('b', { class: 'num', text: sh ? Math.round(sh.score * 100) + '%' : '…' }), h('span', { text: 'solar access' })));
+      h('button', { data: { gen: 1 }, onclick: () => P.generation() }, h('b', { class: 'num' }, res.units != null ? r10(res.units) : RP.motion.blank(2.9), chev(14)), h('span', { text: 'units a year*' })),
+      h('div', { class: sh && sh.decPanels ? 'att' : '' }, h('b', { class: 'num' }, sh ? Math.round(sh.score * 100) + '%' : RP.motion.blank(2.2)), h('span', { text: 'solar access' })));
   };
   P.tray = function (t) {
     const st = A.state, p = st.plan, res = st.res, s = p.solar, sh = res.shade, tg = s.target, ours = res.tables.filter((g) => g.ours);
@@ -123,8 +123,8 @@
       return h('button', { class: 'sv-tr' + (g.fit.ok ? '' : ' bad'), data: { table: g.id, locked: g.t.locked || '' }, onclick: () => A.select({ kind: 'table', id: g.id }) },
         h('b', {}, g.t.locked ? lockIc() : null, g.name),
         h('span', { class: 'num', text: g.count === slots ? String(g.count) : g.count + ' of ' + slots }),
-        h('span', { class: 'num' + (d ? ' amb' : ''), text: !g.fit.ok ? 'Does not fit' : d == null ? '…' : String(d) }),
-        h('span', { class: 'num', text: g.units != null ? r10(g.units) : '…' }),
+        h('span', { class: 'num' + (d ? ' amb' : '') }, !g.fit.ok ? 'Does not fit' : d == null ? RP.motion.blank(1.2) : String(d)),
+        h('span', { class: 'num' }, g.units != null ? r10(g.units) : RP.motion.blank(2.6)),
         chev());
     });
     t.appendChild(h('div', { class: 'sv-tb', data: { tables: ours.length } },
@@ -506,7 +506,7 @@
         out.push(h('div', { class: 'lbl', text: 'Orientation' }));
         out.push(h('div', { class: 'sv-opts' }, row(f.res, lab(f.how), 'Azimuth ' + Math.round(f.res.r.ours[0] ? f.res.r.ours[0].facing : 180) + '° · ' + (f.res.count ? optionName(p, f.res.keys) : 'no table placed'), false, () => apply((x) => { x.solar.facing = f.how; delete x.solar.sets; }), 'facing')));
       }
-      if (M.list == null) out.push(h('div', { class: 'sv-wait', data: { wait: 1 } }, RP.motion.mark('roof', 'Calculating alternatives')));
+      if (M.list == null) out.push(h('div', { class: 'sv-wait', data: { wait: 1 } }, RP.motion.mark('roof', 'Calculating alternatives', 22)));
       else {
         const alts = M.list.filter((x) => !(!manual && sameKeys(x.sizes, cur.keys)));
         if (alts.length) {
@@ -556,7 +556,8 @@
       const tg = st.plan.solar.target, cur = (kw) => (kw ? tg && tg.kw === kw : !tg);
       const rows = order.map((kw) => {
         const x = C.rows[kw], name = kw ? kw + ' kW' : 'Maximum';
-        if (!x) return h('div', { class: 'sv-sz wait', data: { size: String(kw || 'max') } }, h('b', { text: name }), h('span', { class: 'why', text: '…' }));
+        // 6.19.1: the size being worked out has the loader, the ones after it their places
+        if (!x) { const now = order.find((k) => !C.rows[k]) === kw; return h('div', { class: 'sv-sz wait', data: { size: String(kw || 'max'), now: now ? '1' : '' } }, h('b', { text: name }), now ? h('span', { class: 'why' }, RP.motion.mark('roof', 'Calculating', 18)) : [1.3, 0.9, 2, 2.6].map((w) => h('span', { class: 'num' }, RP.motion.blank(w)))); }
         if (x.short) return h('button', { class: 'sv-sz no' + (cur(kw) ? ' cur' : ''), data: { size: String(kw), fits: 'no' }, onclick: () => take(kw) }, h('b', { text: name }), h('span', { class: 'why', text: 'Does not fit · space for ' + x.count + ' of ' + x.want + ' panels' }));
         return h('button', { class: 'sv-sz' + (cur(kw) ? ' cur' : ''), data: { size: String(kw || 'max'), fits: 'yes' }, onclick: () => take(kw) },
           h('b', { text: name }), h('span', { class: 'num', text: String(x.count) }), h('span', { class: 'num' + (x.dec ? ' amb' : ''), text: String(x.dec) }), h('span', { class: 'num', text: Math.round(x.access * 100) + '%' }), h('span', { class: 'num', text: r10(x.units) }));

@@ -274,3 +274,28 @@ time taken at the local noon. `up` is false where the sun does not rise that day
   "098765 43210" and "0091 ..." give 919876543210; a number with another country's + as it is; of several, the first that is
   one; '' for none). `waShow(n)`: the same for the screen.
 - `test/share159.test.js` (8). **212 engine tests in all.**
+
+## 6.19.1: `greet.js` (`RP.greet`), the greeting's words, its sky, its roofs, the moon
+
+Pure, no page needed; `test/greet191.test.js` (8 tests; **220 engine tests in all**).
+
+- `sky(el, pm)`: the colours of the sky for a height of the sun in degrees, before or after noon: `{ top, mid, low, ink, line,
+  dark, stars }`, mixed between fixed heights (-16, -9, -4, -0.6, -0.5, 6, 14, 27, 45; the evening warmer than the morning;
+  the two heights beside each other are the sunrise itself: a dark sky below, a light one above).
+  Under -0.55 degrees the words on it are white. `css(s)`: the gradient, its middle at 58%. `skyAt(s, y)`: the colour at a
+  share y of its height. `contrast(a, b)`: as the accessibility rules count it. The test holds 4.5 to 1 where the words
+  stand, for every tenth of a degree from -40 to 88.
+- `land(el, pm)`: the colours of the roofs under it `{ far, mid, near, edge, pv, pvl, lit }`; the times of the day stand on
+  `near` in white: 4.5 to 1 or more at every height (tested). `landVars(l)`: the same as the CSS variables the layers of
+  `skyline.js` read. A lamp is lit from 3 degrees down.
+- `moon(loc, t)`: `{ el, lit, waxing, age }` by the short series of the Astronomical Almanac, right to about half a degree:
+  enough for whether it is up and for its shape. Tested against two new and two full moons. `moonPath(m, r)`: the lit part
+  as an SVG path, the lit edge at the right while it waxes (as seen from the north; near the horizon in Agra it lies more
+  on its back: not drawn).
+- `hello(date)`: the greeting by the phone's clock, the days with one of their own first (the table of Diwali by year has to
+  be carried on after 2030). `special(date)`: the key of such a day, for what the roofs carry.
+- `day({ visits, now, arka, ready, drafts })`: the one line under it; null while the visits are not known; '' without a login
+  and without plans. `clock(date)`: "11:30 am", "2 pm".
+- The path of the sun as drawn is `M.arc` in `motion.js`: an arc of a circle through the two ends of the horizon; the sun
+  hangs on an arm that turns about the middle of that circle, so its way is one rotation. `RP.mini.cast(t)`: the shadows of
+  the small house for a sun at a share t of its day, as a shear.
