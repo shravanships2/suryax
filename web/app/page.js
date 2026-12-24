@@ -3,8 +3,8 @@
    not for copying or redistribution without his written permission. */
 /* The address of the design page, before any design is on it: a check of its setup. It says whether the two values
    it needs are set (never what they are) and whether Arka's database answers with them. The page is made when the
-   site is built (a static export), so the check is of the last build: a value changed in Netlify shows after the next
-   deploy. Each customer's design opens on its own address under /d/ from SuryaX 6.15.2. */
+   site is built (a static export), so the check is of the last build: a value changed on the host (Cloudflare Pages)
+   shows after the next deployment. Each customer's design opens on its own address under /d/ from SuryaX 6.15.2. */
 
 async function databaseAnswers(url, key) {
   try {
@@ -60,7 +60,7 @@ export default async function SetupPage() {
         <p className="note">
           {done
             ? 'Setup complete. Designs open here from SuryaX 6.15.2.'
-            : 'Set the two values in Netlify, under Environment variables, then deploy again.'}
+            : 'Set both values in Cloudflare (Settings, Variables and Secrets), then retry the deployment.'}
           {' '}This page is not listed in search engines.
         </p>
       </main>
