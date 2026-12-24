@@ -114,6 +114,15 @@ outside the company; that part of 6.18.3 waits, and 521 and 522 with it.
 7. **The video's structure card**: "Hot-dip galvanised, elevated, 6 × 8 ft" or "ZAM coated, ...". Should the design
    PDF leave ASK out as well (532)?
 
+**What was checked for build 161, and what was not** (24 Dec). On the build machine (run 61 of the workflow): the
+209 engine tests, the 884 finger checks at the first try, the phone app's Java compiled, the release made. The
+emulator's pictures of that run were read: no error in `app-messages.txt`, no crash in `phone-log.txt`, the self
+test passes, the video check made a video with the phone's own encoder (`ROOFAPP videocheck`, 47 frames), the
+pictures' check says `"quad":0`, and screen 74 opens Videos and design PDFs with the phone app's own list of files
+(`sharedList`; the Backup folder row shows only where the folder is in use). **Not tried on any phone**: WhatsApp
+itself, the second share starting by itself (`RoofApp.shareDone`), a text straight to the chosen app
+(`shareTextTo`), the deletes on a real folder. His test above is the first.
+
 ## The redesign: built in one run on his word of 23 Dec, 03:25 ("build")
 
 **The run is complete: six builds, 6.17.0 to 6.17.5, builds 144 to 151 (145 and 149 each failed one check on the build machine and were not released).** What follows waits
