@@ -7,7 +7,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 
 ## The eleventh paper: built in one run on his word of 23 Dec, 14:40
 
-**The run is complete: 6.18.2, build 158, is its last build (157 was released an hour before it and differs only in how the pictures of the objects are drawn; 154, 155 and 156 failed checks on the build machine and were not released).** **Build 160 (24 Dec) is his first feedback on it, built at once**: the share of the PDF and the video, the message, the switch Send message, room at 360 px (his test of it below). It was written as build 159, which failed one check on the build machine and was not released (the room of one label, drawn wider there: `traps-2.md`); 160 differs by the width of the columns of the Solar tab's strip and by that check. 6.18.3 is not built in this thread: on 24 Dec, 03:28, he asked for it with two things more (accounts from the Owner's login, a plan limit); it waits for Arka's change and his answers (520 to 523).
+**The run is complete: 6.18.2, build 158, is its last build (157 was released an hour before it and differs only in how the pictures of the objects are drawn; 154, 155 and 156 failed checks on the build machine and were not released).** **Build 161 (24 Dec) is his test of build 160, built at once** (the message as a share of its own, the kept design document, files deleted with their plan: his test of it below). **Build 160 (24 Dec) is his first feedback on the run, built at once**: the share of the PDF and the video, the message, the switch Send message, room at 360 px (his test of it below). It was written as build 159, which failed one check on the build machine and was not released (the room of one label, drawn wider there: `traps-2.md`); 160 differs by the width of the columns of the Solar tab's strip and by that check. 6.18.3 is not built in this thread: on 24 Dec, 03:28, he asked for it with two things more (accounts from the Owner's login, a plan limit); it waits for Arka's change and his answers (520 to 523).
 
 Three builds in order, each tested and released by itself (`decisions-3.md`, 23 Dec, 14:40; `docs/build-notes.md`,
 section 10; `docs/home-structures-proposal.md`). No question is asked on the way: an open choice is taken from the
@@ -93,6 +93,26 @@ paper and noted in `open-4.md` (from 487) and `open-5.md` (from 501). As built: 
 company settings for the Owner alone, accounts made, activated and deactivated from the Owner's login, a plan
 limit for each person. His answers wanted: 521 (the limit counts what, and what happens at it), 522 (a new account:
 SuryaX alone or Arka too), 523 (where Arka's change is planned).
+
+**24 Dec, 10:26: SuryaX Editions** (`open-5.md`, 525): the accounts and the plan limit were for trials of people
+outside the company; that part of 6.18.3 waits, and 521 and 522 with it.
+
+### His test of build 161 (6.18.2; his test of build 160 of 24 Dec, 10:41)
+
+1. **Share, Design PDF** to a WhatsApp chat: the PDF arrives alone. Back in the app, **does WhatsApp open again by
+   itself for the message?** Pick the client again and send: the text arrives under the PDF. If the sheet Send
+   message stands instead, its button sends it: tell Claude which happened (527).
+2. **Share, Design PDF and video**: the PDF, then the video with the message under it. Did the video follow by
+   itself (527)?
+3. **Open the design document again** with nothing changed: it stands at once, with the time it was rendered.
+   **Render again** at the top right makes it new. Change the plan: it is rendered again by itself.
+4. **Share the video twice** with nothing changed: rendered once. Add a note or tick a measurement: still not
+   rendered again. **If a video is rendered again, the screen says why: tell Claude the words** (528).
+5. **Delete a plan** that has a video and a PDF: both are gone from Documents/SuryaX too (530).
+6. **App settings, Device, Videos and design PDFs**: what the phone holds, and Delete videos and design PDFs. The
+   plans stay; the folder's copies go too (531).
+7. **The video's structure card**: "Hot-dip galvanised, elevated, 6 × 8 ft" or "ZAM coated, ...". Should the design
+   PDF leave ASK out as well (532)?
 
 ## The redesign: built in one run on his word of 23 Dec, 03:25 ("build")
 

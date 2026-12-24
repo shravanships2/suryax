@@ -99,6 +99,10 @@
       mem.pics.delete(key);
       await tx('pics', 'readwrite', (s) => (s ? s.delete(key) : null));
     },
+    // build 161: a blob kept on the phone only, not held in memory (the pages of a design document: about 3 MB a plan)
+    async putBlob(key, blob) { await tx('pics', 'readwrite', (s) => (s ? s.put(blob, key) : null)); return key; },
+    async getBlob(key) { return (await tx('pics', 'readonly', (s) => (s ? s.get(key) : null))) || null; },
+    async deleteBlob(key) { await tx('pics', 'readwrite', (s) => (s ? s.delete(key) : null)); },
     async get(key) {
       const v = await tx('kv', 'readonly', (s) => (s ? s.get(key) : null));
       return v !== undefined && v !== null ? v : mem.kv.has(key) ? mem.kv.get(key) : null;

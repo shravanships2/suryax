@@ -82,3 +82,4 @@
 71-objects index.html?demo=1&objects=1 8
 72-objects-plan index.html?demo=1&objects=1&view=top 8
 73-thumb-probe index.html?demo=1&thumbprobe=1 3
+74-rendered-files index.html?demo=1&sheet=rendered 4

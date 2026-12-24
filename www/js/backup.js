@@ -31,6 +31,10 @@
   const idOf = (name) => { const m = /(?:^| )([A-Za-z0-9_-]+)\.json$/.exec(name); return m ? m[1] : ''; };
   const list = (part) => { try { const v = JSON.parse(call('folderList', [part], '[]') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
   B.list = list;
+  // build 161: the name a plan's design PDF or video goes by in the folder, from a plan or from its row in the list
+  // of plans; a file of one part deleted (a plan deleted with its files, the files deleted in App settings)
+  B.nameOf = (r, ext) => exportName(r && r.site ? r : { site: { customer: r && r.customer }, lead: { code: r && r.lead }, summary: r && r.summary }, ext);
+  B.remove = (part, name) => !!(name && B.on() && call('folderDelete', [part, name], false));
 
   /* ---------- the plans, after every save ---------- */
   // what is in the folder: per plan id the file's name and the plan's time of change when it was written

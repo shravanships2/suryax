@@ -365,6 +365,20 @@ the contact for design queries in Company, room at 360 px: as built in `app-home
   set what, are asked before they are built, not picked.**
 - **Pictures for him at 360 px**, and room measured, not only cut words (`traps-2.md`).
 
+### 10.3b 6.18.2, build 161: his test of build 160 (built, 24 Dec)
+
+The message as a share of its own, the kept document with Render again, the video's key, files deleted with their
+plan and from App settings, the structure by its coating in the video: as built in `app-home.md`. What was learnt:
+
+- **What an outside app does with a share is found by his test only**, and it differs by the kind of file: the next
+  change of a share is written as "one file a share, a text only with media" from the start (`traps-2.md`).
+- **A key says when a thing must be made again, so it holds what the thing shows and nothing else.** The video was
+  keyed by the whole plan; anything typed anywhere made it again.
+- **What takes a minute is kept and says when it was made**; what is kept has a way to be made again and a way to
+  be deleted, and goes with the plan it belongs to.
+- **When the cause of a fault on his phone is not found here, the screen is made to say it** (the reason a video is
+  made again), so that his next test names it.
+
 ### 10.4 6.18.3 The Owner's account: company settings, team, plan limit (proposed; Arka first)
 
 **On hold in part since 24 Dec, 10:26** (`open-5.md`, 525, "SuryaX Editions"): the accounts made from the Owner's

@@ -148,3 +148,38 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     **What it changes now**: the accounts made from the Owner's login and the plan limit (520 to 522) were for
     trials of outsiders, who do not belong in ST Green's Arka: that part of 6.18.3 waits for his word. For a trial
     the limit would count plans in all, not a month (his to say). Company settings for the Owner alone stand.
+526. **Build 161: the message is a share of its own.** His test of build 160: a PDF arrives without its text, a
+    video with it. So the PDF goes alone and the message follows: as a text after the PDF alone, on the video after
+    the PDF with the video. **With the PDF alone the contact is picked twice in WhatsApp** (the PDF, then the
+    text), as it already was with the video. The way round it is 518 (the client's own chat opened by the plan's
+    mobile number): not built, his word. Other apps (an e-mail) get the PDF without a text and the text as a second
+    share: accepted for WhatsApp's sake (533).
+527. **Build 161: the second share by itself, and what is not known of his test.** "its only sharing pdf when shared
+    both" may also mean that the video did not follow on his phone. Build 160 started the second share only when
+    the share sheet named the chosen app; 161 starts it on every return after a share (through the share sheet when
+    no app is named) and keeps the step across a restart of the app (15 minutes). On a phone whose share sheet
+    covers the app, a share cancelled after 3 seconds brings the second share up once unasked. **His word on what
+    he saw**: did the video open in WhatsApp by itself, did the sheet Share video stand, or neither.
+528. **Build 161: why his phone rendered the video every time is not known.** Here, two shares in a row render once
+    (tried on the test phone). What could differ on a phone: a change the film does not show (a note, a measured
+    mark, the project details, the lead) changed the key of the whole plan: now the key is what the film shows; the
+    phone clearing the app's cache, where the videos are held, with the Backup folder off: not changed, **the files
+    are still in the cache**. The screen now says why a video is made again: **his word on what it says** when it
+    happens again. "Video file no longer on this phone" means the files must move out of the cache (the phone
+    app's `ShareProvider.folder`; not done without a phone to try it on).
+529. **Build 161: the kept design document.** The pages of the 40 plans opened last, about 3 MB a plan (Claude's
+    numbers). The key is the plan, every setting, the person and the build: any change of App settings renders
+    every document again once. A sample plan's pages are not kept. The date on a kept document is the day it was
+    rendered. The PDF itself is put together from the kept pages at each share (a second or two).
+530. **Build 161: what a deleted plan takes along.** Its video and design PDF in the app and in the SuryaX folder,
+    and its kept pages. Left: a file another plan of the same customer goes by too; files under an earlier name of
+    the customer or an earlier size (the folder names a file by customer, lead and kWp): App settings deletes
+    those. **Not touched: the plan in Arka and the PDF link on its lead.**
+531. **Build 161: Videos and design PDFs deletes the folder's copies too** (the Backup folder, retained after an
+    uninstall): his words were "from phone". His word if the folder should keep them.
+532. **Build 161: the design PDF still names the kit** ("ASK prefabricated kit, elevated, 6 × 8 ft, hot-dip
+    galvanised"); the video says "Hot-dip galvanised, elevated, 6 × 8 ft". He asked for the video only. His word
+    whether the PDF's structure line should leave the supplier out as well (Claude's advice: yes, the client need
+    not know the supplier).
+533. **Build 161: a text is no longer sent with any PDF** (the approval sheet, a parts list): the file's name says
+    what it is.

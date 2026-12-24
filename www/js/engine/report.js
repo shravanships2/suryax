@@ -346,8 +346,9 @@
      ... and if it's revised then the text is different and even shorter", in the style of the messages he pasted): the
      message that goes with the design PDF, with the video, or with both. A greeting, one headline, the shade in one
      line, whom to call, the team. Nothing of the numbers: they are in the document.
-     o.kind: 'pdf', 'video', 'both' (with the PDF, the video follows as a message of its own), 'video2' (that second
-     message); o.revised: a design sent again after a change; o.contact { name, role, phone }; o.company { name, web }.
+     o.kind: 'pdf' (the design document, alone or with the video after it: build 161, the message then goes on the
+     video, or as a text after the PDF, never with the PDF: `share.js`) or 'video' (the video alone);
+     o.revised: a design sent again after a change; o.contact { name, role, phone }; o.company { name, web }.
      The contact is the company's (App settings, Company, Design queries), not the person who shares.
      No dash before the team's name, as his examples have one: no dash anywhere is his rule. */
   const phoneText = (t) => {
@@ -368,7 +369,6 @@
   function shareText(plan, S, res, year, o) {
     o = o || {};
     const kind = o.kind || 'pdf', co = o.company || {}, c = o.contact || {}, rev = !!o.revised;
-    if (kind === 'video2') return '\uD83C\uDFA5 3D video of your ' + (rev ? 'revised ' : '') + 'rooftop solar design';
     // (a sample plan of Training carries its title where a client's name stands)
     const name = /^sample plan\b/i.test(plan.site.customer || '') ? '' : (plan.site.customer || '').replace(/^(mr|mrs|ms|shri|smt)\.?\s+/i, '').trim();
     const shade = shadeLine(plan, S, res, year, kind !== 'video');
@@ -377,14 +377,13 @@
     const draft = !!draftText(toMeasure(plan, S, res));
     const L = ['Hi' + (name ? ' ' + name + ' ji' : '') + ',', ''];
     if (rev) {
-      L.push(kind === 'video' ? 'The 3D video of your revised solar design is attached. \uD83C\uDFA5' : 'Your revised solar design is attached. \u2705' + (kind === 'both' ? ' The 3D video is in the next message.' : ''));
+      L.push(kind === 'video' ? 'The 3D video of your revised solar design is attached. \uD83C\uDFA5' : 'Your revised solar design is attached. \u2705');
       // a revision says its shade only when there is some
       if (shade && !shade.ok) L.push('', shade.text);
     } else {
       L.push(kind === 'video' ? 'Here is the 3D video of your rooftop solar design. \uD83C\uDFA5' : draft ? 'Here is your rooftop solar design. \u2600\uFE0F' : 'Your rooftop solar design is ready! \u2600\uFE0F');
       const more = [];
       if (shade) more.push(shade.text);
-      if (kind === 'both') more.push('\uD83C\uDFA5 3D video in the next message');
       if (more.length) L.push('', ...more);
     }
     const phone = phoneText(c.phone), who = String(c.name || '').trim(), role = String(c.role || '').trim();

@@ -486,6 +486,8 @@
   // opening a plan makes no new version.
   const keyOf = (p) => { const b = bodyOf(p); b.view = null; b.updated = null; return hashText(stable(b)); };
   K.keyOf = keyOf;
+  // build 161: the same hash for any value (the key of what a video shows, of the settings a document is made with)
+  K.hash = (v) => hashText(stable(v));
 
   /* After every save on the phone (app.js): a plan on a lead goes into the outbox, and to Arka a
      little later, so a run of changes makes one version, not twenty. */

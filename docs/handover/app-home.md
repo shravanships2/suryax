@@ -397,3 +397,66 @@ cannot tell the Owner from anyone else: `suryax_me` answers `staff_id`, `name`, 
 of a role. It is 6.18.3 with two things more (accounts from the Owner's login, a plan limit): `docs/build-notes.md`,
 10.4; open points 520 to 524. Until then anyone can open App settings, Company on their own phone, and what they
 change stays on that phone.
+
+## 6.18.2, build 161: his test of build 160
+
+His message of 24 Dec, 10:41 (`decisions-3.md`), built at once. Open points 526 to 533. Where the section of build
+159 above says how the message travels, this section wins.
+
+### The message never goes with the PDF (`share.js`, `doc.js` `sharePdf`)
+
+His test: the PDF arrived without its text, alone and with the video; the video alone arrived with it. WhatsApp
+keeps the text of a share on a video and drops it on a document. So a PDF is shared without a text (`shareFile`
+drops it for every PDF), and the message is the second share:
+
+| Chosen | First share | Second share |
+|---|---|---|
+| Design PDF | the PDF | the message, as a text (`{ kind: 'text' }`; the sheet **Send message**, "Step 2 of 2. The message is sent after the design PDF.") |
+| Design PDF and video | the PDF | the video with the message on it (`{ kind: 'video' }`; the sheet **Share video**) |
+| Video (Share, Video) | the video with its message | none |
+| Send message off | the files alone | for the PDF alone: none |
+
+The message of the document is one text, alone or with the video after it (`R.shareText`, kind `pdf`; the kinds
+`both` and `video2` and the line "3D video in the next message" are gone).
+
+**The second share starts by itself** when the person is back in the app: the phone app calls
+`RoofApp.shareDone(pkg)` on its resume after a share took the person away (`shareAt`, `shareLeft`, 3 s at the
+least), with the package of the app chosen in the share sheet, **or '' when the share sheet did not say which**
+(build 160 told nothing then). With a package the share goes straight to that app (`shareFilesTo`, `shareTextTo`),
+else through the share sheet. The sheet with its button stands meanwhile. **The step is kept** (`share.next` in the
+store, 15 minutes): when the phone closed the app while the person was in WhatsApp, it stands again at the next
+start (`RP.share.restoreNext`, `main.js`).
+
+### Rendered once, until something changes
+
+**The design document** (`doc.js`): its pages are kept on the phone (`doc.<plan>` and a blob a page,
+`RP.store.putBlob`: not held in memory) with the key of what they were made from: the plan (`RP.arka.keyOf`: a
+share does not change it), every setting, the person and the build. Opened again with nothing changed it stands at
+once: "12 pages · rendered 24 Dec, 10:12 am. Review, then share." **Render again**, at the right of its bar, makes
+it new. The pages of the 40 plans opened last are kept (about 3 MB a plan); a sample plan's are not.
+
+**The video** (`video.js`): its key is now what the film shows (the model, the system, the customer's name:
+`keyOf`), not the whole plan: a note, a mark of what was measured, the lead or the project details no longer make a
+new video. A video made before stays good while the whole plan is unchanged. **While a video is made again the
+screen says why**: "Plan changed since the last video", "Video settings changed" or "Video file no longer on this
+phone" (`V.why`). Render again was and is a chip of the Video sheet. Why his phone rendered every time is not
+known (528).
+
+### Files go with their plan; all of them from App settings
+
+**Delete plan** (`RP.share.dropPlan`, the three places a plan is deleted): with the plan go its video and its
+design PDF in the app's share folder (`sharedDelete`, new in the phone app), their copies in the SuryaX folder and
+the kept pages of its document. The names come from the records (`video.<plan>`, `pdf.<plan>`, written at each
+share) or, for a plan brought back from the folder, from the plan's row. A file a plan that stays goes by too is
+left.
+
+**App settings, Device, Videos and design PDFs** (`H.rendered`, `H.purge`; `index.html?demo=1&sheet=rendered`):
+Shared files, Backup folder and Design documents with what each holds, and **Delete videos and design PDFs**, which
+asks first. It deletes every video and PDF in the app's share folder and in the SuryaX folder and every kept
+document. Plans stay.
+
+### The video names the structure by its coating
+
+"in video don't say ask structure say zam or hot dip na with it's height and all": the structure card reads
+"Hot-dip galvanised, elevated, 6 × 8 ft" or "ZAM coated, elevated, 6 × 8 ft" (`RP.types.clientText`), never the
+supplier or a type's own name. The design PDF still names the kit (532).

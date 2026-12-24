@@ -264,6 +264,15 @@
     if (o.named) return 'Prefabricated kit, ' + o.name;
     return [o.short + ' prefabricated kit', GROUPS[o.group].toLowerCase(), heightText(o.front, o.back), (COATS[o.coat] || COATS.hdg).doc].filter(Boolean).join(', ');
   }
+  /* 6.18.2, build 161 (Bharat, 24 Dec: "in video don't say ask structure say zam or hot dip na with it's height and
+     all"): a plan's structure as a client is told it, by its coating and its height, without the supplier:
+     "Hot-dip galvanised, elevated, 6 × 8 ft", "ZAM coated, elevated, 6 × 8 ft" */
+  function clientText(plan, S) {
+    const o = ofPlan(plan, S), st = (plan && plan.solar && plan.solar.structure) || {};
+    const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1), grp = (GROUPS[o.group] || '').toLowerCase();
+    if (!o.prefab) return [st.steel === 'hdg' ? 'Hot-dip galvanised' : 'GI', grp, heightText(st.front, st.back)].filter(Boolean).join(', ');
+    return [cap((COATS[o.coat] || COATS.hdg).doc), grp, heightText(o.front, o.back)].filter(Boolean).join(', ');
+  }
   /* the name of a plan's copy of its type (its kit), by today's rule. A copy made before 6.18.0 carries the name of
      that day ("ASK 150 Hot dip"): where that name is the generated one it is made again from the copy's own columns;
      a name someone entered stays. A plan made before 6.13.0 has no type: it is his kit in its steel */
@@ -574,7 +583,7 @@
     return x;
   }
 
-  RP.types = { COATS, GROUPS, STOCK, ELEVATED, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, coatAbbr, heightText, shortOf, productOf, oldName, groupOf, stockOf, columnsText, siteName, siteStock, extStock, products, kitName, kitInfo, docText, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, summary, holesOf, readHoles, fileOf, fromFile, clone,
+  RP.types = { COATS, GROUPS, STOCK, ELEVATED, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, coatAbbr, heightText, shortOf, productOf, oldName, groupOf, stockOf, columnsText, siteName, siteStock, extStock, products, kitName, kitInfo, docText, clientText, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, summary, holesOf, readHoles, fileOf, fromFile, clone,
     SRC, SRC_SHORT, UNSURE, srcOf, setSrc, FRAME_KEYS, FRAME_NAMES, missing, unsure, sourceLine, blank, columns, DIAG_OK, upgrade14, upgrade15 };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.types;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

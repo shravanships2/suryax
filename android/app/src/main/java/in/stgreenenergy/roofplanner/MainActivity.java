@@ -370,10 +370,16 @@ public class MainActivity extends Activity {
        (RoofApp.shareDone), and the video follows the design PDF. The share sheet alone only pauses this app, and
        its word of the app chosen may come a moment after the stop: both are read when the app is resumed. */
     private volatile boolean shareLeft = false;
+    /** when the last share through the share sheet began (elapsedRealtime); 0 when no share waits for the person's return */
+    private volatile long shareAt = 0;
+    /** the word to the page that the person is back from a share, held for 0.7 s (onResume, onPause) */
+    private final android.os.Handler shareHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable shareTell = null;
 
     private void startChooser(Intent send) {
         ShareChosen.chosen = "";
         shareLeft = false;
+        shareAt = android.os.SystemClock.elapsedRealtime();
         Intent chooser = null;
         try {
             // the share sheet tells ShareChosen which app was chosen; without that it works as before
@@ -412,6 +418,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (shareTell != null) {
+            shareHandler.removeCallbacks(shareTell);
+            shareTell = null;
+        }
         if (web != null) {
             web.evaluateJavascript("window.RoofApp&&RoofApp.pause&&RoofApp.pause()", null);
             web.onPause();
@@ -430,20 +440,34 @@ public class MainActivity extends Activity {
         if (web != null) {
             web.onResume();
             web.evaluateJavascript("window.RoofApp&&RoofApp.resume&&RoofApp.resume()", null);
-            // back from the app chosen in the share sheet: told once; a choice that did not take the person
-            // away from this app (it was never stopped) tells nothing
-            String pkg = ShareChosen.chosen;
-            if (!pkg.isEmpty()) {
-                long age = android.os.SystemClock.elapsedRealtime() - ShareChosen.at;
+            // back from the app a share went to: the page is told once, with the package of the app chosen in the
+            // share sheet, or "" when the phone did not say which (build 161: some share sheets do not). A share
+            // that did not take the person away from this app (it was never stopped) tells nothing.
+            if (shareAt > 0) {
+                long now = android.os.SystemClock.elapsedRealtime();
+                String pkg = ShareChosen.chosen;
+                long age = now - (pkg.isEmpty() ? shareAt : ShareChosen.at);
                 if (shareLeft && age > 3000) {
+                    // told 0.7 s later, and only when this app is still in front then (onPause takes the word
+                    // back): where the share sheet covers this app, the app is in front for an instant between
+                    // the sheet and the chosen app, and that is not the person coming back
+                    final String chosen = pkg;
+                    if (shareTell != null) shareHandler.removeCallbacks(shareTell);
+                    shareTell = new Runnable() {
+                        @Override
+                        public void run() {
+                            shareTell = null;
+                            ShareChosen.chosen = "";
+                            shareAt = 0;
+                            if (web != null) web.evaluateJavascript("window.RoofApp&&RoofApp.shareDone&&RoofApp.shareDone(" + JSONObject.quote(chosen) + ")", null);
+                        }
+                    };
+                    shareHandler.postDelayed(shareTell, 700);
+                } else if (!shareLeft && now - shareAt > 600000) {
                     ShareChosen.chosen = "";
-                    web.evaluateJavascript("window.RoofApp&&RoofApp.shareDone&&RoofApp.shareDone(" + JSONObject.quote(pkg) + ")", null);
-                } else if (!shareLeft && age > 5000) {
-                    ShareChosen.chosen = "";
+                    shareAt = 0;
                 }
-                // (a choice of the last seconds is kept, stopped or not: where the share sheet covers this app,
-                // the app is in front for a moment between the sheet and the chosen app, and that is not the
-                // person coming back)
+                // (a share of the last seconds is kept, stopped or not)
             }
         }
         shareLeft = false;
@@ -524,6 +548,35 @@ public class MainActivity extends Activity {
                 Log.e(TAG, "shareFile", e);
                 return false;
             }
+        }
+
+        /** Build 161: a text straight to the app named by its package (the message after the design PDF, to the
+         *  app the PDF went to); through the share sheet when that app does not take it. */
+        @JavascriptInterface
+        public boolean shareTextTo(final String text, final String pkg) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(Intent.EXTRA_TEXT, text == null ? "" : text);
+                    if (pkg != null && !pkg.isEmpty() && !"?".equals(pkg) && !"android".equals(pkg)) {
+                        try {
+                            Intent direct = new Intent(send);
+                            direct.setPackage(pkg);
+                            ShareChosen.chosen = "";
+                            shareLeft = false;
+                            shareAt = 0;
+                            startActivity(direct);
+                            return;
+                        } catch (Exception e) {
+                            Log.e(TAG, "no text straight to " + pkg + ": the share sheet", e);
+                        }
+                    }
+                    startChooser(send);
+                }
+            });
+            return true;
         }
 
         /** Opens a link in the app that handles it: WhatsApp (wa.me), Maps (geo:), the browser. */
@@ -822,6 +875,35 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Build 161: the files the app holds for sharing, as JSON [{ name, size }]: the videos and the design PDFs
+         *  among them are deleted with their plan, or all at once from App settings. */
+        @JavascriptInterface
+        public String sharedList() {
+            JSONArray out = new JSONArray();
+            try {
+                File[] files = ShareProvider.folder(MainActivity.this).listFiles();
+                if (files != null) {
+                    for (File f : files) {
+                        if (f.isFile()) out.put(new JSONObject().put("name", f.getName()).put("size", f.length()));
+                    }
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "sharedList", e);
+            }
+            return out.toString();
+        }
+
+        /** Build 161: deletes a file the app holds for sharing; true when it is gone. */
+        @JavascriptInterface
+        public boolean sharedDelete(String name) {
+            try {
+                File file = new File(ShareProvider.folder(MainActivity.this), BackupFolder.clean(name));
+                return !file.exists() || file.delete();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
         /** Opens a file the app made (the video) in the phone's own player. */
         @JavascriptInterface
         public boolean openShared(String name) {
@@ -911,6 +993,7 @@ public class MainActivity extends Activity {
                                 direct.setPackage(pkg);
                                 ShareChosen.chosen = "";
                                 shareLeft = false;
+                                shareAt = 0;
                                 startActivity(direct);
                                 return;
                             } catch (Exception e) {

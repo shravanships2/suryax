@@ -2318,14 +2318,21 @@ function fakePhone() {
     folderDelete(part, name) { if (!ok()) return false; delete F.folder[part][name]; keep(); return true; },
     shareFiles(json, text) { F.sent.push({ list: JSON.parse(json).map((f) => ({ name: f.name, mime: f.mime, data: f.data ? f.data.length : 0 })), text }); return true; },
     shareFilesTo(json, text, pkg) { F.sent.push({ list: JSON.parse(json).map((f) => ({ name: f.name, mime: f.mime, data: f.data ? f.data.length : 0 })), text, to: pkg }); return true; },
-    shareFile(name, mime, b64, text) { F.sentOne.push({ name, mime, n: b64.length, text }); return true; },
+    // (the phone writes the file into its share folder before it shares it)
+    shareFile(name, mime, b64, text) { F.sentOne.push({ name, mime, n: b64.length, text }); F.shared[name] = b64.length; return true; },
+    // build 161: the message as a share of its own (to an app, or through the share sheet); the share folder's list
+    shareText(text) { F.texts.push({ text }); },
+    shareTextTo(text, pkg) { F.texts.push({ text, to: pkg }); return true; },
+    sharedList() { return JSON.stringify(Object.keys(F.shared).map((name) => ({ name, size: F.shared[name] }))); },
+    sharedDelete(name) { delete F.shared[name]; return true; },
   };
+  F.texts = [];
 }
 async function phone(T) {
   const { p, wait } = T;
   await p.addInitScript(fakePhone);
   await T.open('demo=1');
-  const F = () => p.evaluate(() => { const f = window.__phone; return { starts: f.starts, n: f.frames.length, total: f.frames.reduce((a, x) => a + x[2], 0), jpeg: f.frames.every((x) => x[0] === '/9j/' && x[1] > 4000), ended: f.ended, cancelled: f.cancelled, sent: f.sent, sentOne: f.sentOne, opened: f.opened, folder: Object.fromEntries(Object.entries(f.folder).map(([k, v]) => [k, Object.keys(v)])), asked: f.asked }; });
+  const F = () => p.evaluate(() => { const f = window.__phone; return { starts: f.starts, n: f.frames.length, total: f.frames.reduce((a, x) => a + x[2], 0), jpeg: f.frames.every((x) => x[0] === '/9j/' && x[1] > 4000), ended: f.ended, cancelled: f.cancelled, sent: f.sent, sentOne: f.sentOne, texts: f.texts || [], shared: Object.keys(f.shared), opened: f.opened, folder: Object.fromEntries(Object.entries(f.folder).map(([k, v]) => [k, Object.keys(v)])), asked: f.asked }; });
   const view = () => p.evaluate(() => { const c = document.querySelector('#view canvas'), r = document.getElementById('view').getBoundingClientRect(); return { cam: RP.cam.state(), time: RP.app.state.plan.view.time, size: RP.scene.size().map(Math.round), box: [Math.round(r.width), Math.round(r.height)], buf: [c.width, c.height] }; });
   const tile = () => p.locator('.tray .tile', { hasText: 'Video' }).click();
   ok('on the phone the app can make a video and keep its folder', await p.evaluate(() => RP.video.can() && RP.backup.on()));
@@ -2363,6 +2370,12 @@ async function phone(T) {
   f = await F();
   ok('with no change to the plan the video is not made again; Play opens it', f.starts.length === 1 && f.opened.join() === 'Divesh-Gupta-solar-design.mp4', [f.starts.length, f.opened]);
   await p.evaluate(() => RoofApp.back()); await wait(400);
+  // build 161 (his test of build 160: "it's rendering video everytime when sharing"): a change the video does not
+  // show (a note, a mark of what was measured) makes no new video
+  await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'For the team'; const hb = q.blocks.find((b) => b.kind === 'house'); hb.m = Object.assign({}, hb.m, { par: 1 }); }, { keepPanels: true })); await wait(500);
+  await tile(); await p.waitForSelector('[data-video=ready]'); await wait(400);
+  ok('a change the video does not show (a note, a measured mark) makes no new video', (await F()).starts.length === 1 && (await p.evaluate(() => RP.video.why(RP.app.state.plan))) === '', (await F()).starts.length);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
   // the plan's copy in the folder, by itself
   await p.evaluate(() => RP.app.save(true)); await wait(3200);
   f = await F();
@@ -2376,10 +2389,13 @@ async function phone(T) {
   ok('and the copy of the plan follows its new name, one file a plan', f.folder.Plans.join() === 'Divesh-K-Gupta demo.json', f.folder.Plans);
   await p.evaluate(() => RoofApp.back()); await wait(400);
   // Cancel while it is made
-  await p.evaluate(() => { RP.video.quick = false; RP.app.change((q) => { q.site.notes = 'Again'; }, { keepPanels: true }); }); await wait(600);
+  // (build 161: the wall colour with the note: the note alone is no change of what the video shows)
+  await p.evaluate(() => { RP.video.quick = false; RP.app.change((q) => { q.site.notes = 'Again'; q.blocks.find((b) => b.kind === 'house').wall = 'peach'; }, { keepPanels: true }); }); await wait(600);
   const n0 = f.n;
   await tile();
   await p.waitForFunction((n) => window.__phone.frames.length >= n + 3, n0, { timeout: 120000 });
+  const whyNow = await p.evaluate(() => { const e = document.querySelector('.vidv p[data-why]'); return e ? [e.dataset.why, e.textContent] : null; });
+  ok('while it is made again the screen says why: the plan changed since the last video', !!whyNow && whyNow[0] === 'plan' && /^Plan changed since the last video\. Keep this screen open\./.test(whyNow[1]), whyNow);
   // (a tap on Cancel as the page gets it: on the build machine, while every frame of the film is drawn, the
   // locator's wait for the button to stand still took more than 20 s, build 128)
   await p.waitForFunction(() => [...document.querySelectorAll('.vidv .bt')].some((b) => /Cancel/.test(b.textContent)), null, { timeout: 60000 });
@@ -2389,7 +2405,7 @@ async function phone(T) {
   const stopped = await view();
   ok('Cancel stops it: no video, the screen as it was', f.cancelled === 1 && f.ended === 2 && (await p.locator('[data-video=ready]').count()) === 0 && JSON.stringify(stopped) === JSON.stringify(before), [f.cancelled, f.ended, stopped]);
   // the phone's Back button stops it as well
-  await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'Once more'; }, { keepPanels: true })); await wait(600);
+  await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'Once more'; q.blocks.find((b) => b.kind === 'house').wall = 'grey'; }, { keepPanels: true })); await wait(600);
   const n1 = (await F()).n;
   await tile();
   await p.waitForFunction((n) => window.__phone.frames.length >= n + 2, n1, { timeout: 120000 });
@@ -2410,50 +2426,79 @@ async function phone(T) {
      PDF went to, when the phone app says the person is back from it (RoofApp.shareDone) */
   await p.waitForFunction(() => window.__phone.sentOne.length === 1 && RP.share.nextDue(), null, { timeout: 180000 }); await wait(500);
   f = await F();
-  const one = f.sentOne[0], ot = one.text.split('\n');
-  ok('PDF and video: the video is made for the plan as it is, then the PDF goes with its message, alone', f.starts.length === 5 && f.sent.length === 1 && one.name === 'Divesh-K-Gupta-solar-design.pdf' && one.mime === 'application/pdf' && one.n > 60000, [f.starts.length, f.sent.length, one.name, one.n]);
-  // (the video alone went above, and the plan was changed after it: this is the second design the client gets)
-  ok('its message is the short one of a revised design, and says that the video follows', ot[0] === 'Hi Divesh K Gupta ji,' && ot[2] === 'Your revised solar design is attached. \u2705 The 3D video is in the next message.' && ot[ot.length - 1] === 'Team ST Green Energy' && ot.length <= 9 && !/[\u2013\u2014]|units|kWp/.test(one.text) && (await p.evaluate(() => RP.app.state.plan.sent.n)) === 2, one.text);
-  const nx = await p.evaluate(() => ({ title: (document.querySelector('.sheet.in .sheet-head h3, .sheet.in .sheet-head .t') || {}).textContent, head: document.querySelector('.sheet.in .sheet-head').innerText, bt: (document.querySelector('.sheet.in [data-act="sharenext"]') || {}).innerText }));
-  ok('a sheet stands for the video: Share video, step 2 of 2', /Share video/.test(nx.head) && /Step 2 of 2/.test(nx.head) && /Share video/.test(nx.bt || ''), nx);
+  /* build 161 (his test of build 160: the PDF arrived without its text, the video with it): the PDF goes alone, and
+     the message goes as the second share: on the video here, as a text when the PDF goes alone */
+  const one = f.sentOne[0];
+  ok('PDF and video: the video is made for the plan as it is, then the PDF goes alone, without a text', f.starts.length === 5 && f.sent.length === 1 && one.name === 'Divesh-K-Gupta-solar-design.pdf' && one.mime === 'application/pdf' && one.n > 60000 && one.text === '' && (await p.evaluate(() => RP.app.state.plan.sent.n)) === 2, [f.starts.length, f.sent.length, one.name, one.n, one.text]);
+  const nx = await p.evaluate(() => ({ head: document.querySelector('.sheet.in .sheet-head').innerText, bt: (document.querySelector('.sheet.in [data-act="sharenext"]') || {}).innerText, due: RP.share.nextDue() }));
+  ok('a sheet stands for the video: Share video, step 2 of 2', /Share video/.test(nx.head) && /Step 2 of 2/.test(nx.head) && /Share video/.test(nx.bt || '') && nx.due === 'video', nx);
   await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp')); await wait(600);
   f = await F();
-  const two = f.sent[1];
-  ok('back from the app the PDF went to, the video follows by itself, to that app, with a line of its own', f.sent.length === 2 && two.to === 'com.whatsapp' && two.list.length === 1 && two.list[0].name === 'Divesh-K-Gupta-solar-design.mp4' && two.list[0].mime === 'video/mp4' && two.list[0].data === 0 && two.text === '\uD83C\uDFA5 3D video of your revised rooftop solar design' && !(await p.evaluate(() => RP.share.nextDue() || !!document.querySelector('.sheet.in [data-act="sharenext"]'))), two);
+  const two = f.sent[1], tt = (two.text || '').split('\n');
+  // (the video alone went above, and the plan was changed after it: this is the second design the client gets)
+  ok('back from the app the PDF went to, the video follows by itself, to that app, with the message on it', f.sent.length === 2 && two.to === 'com.whatsapp' && two.list.length === 1 && two.list[0].name === 'Divesh-K-Gupta-solar-design.mp4' && two.list[0].mime === 'video/mp4' && two.list[0].data === 0 && tt[0] === 'Hi Divesh K Gupta ji,' && tt[2] === 'Your revised solar design is attached. \u2705' && tt[tt.length - 1] === 'Team ST Green Energy' && tt.length <= 9 && !/[\u2013\u2014]|units|kWp|next message/.test(two.text) && !(await p.evaluate(() => RP.share.nextDue() || !!document.querySelector('.sheet.in [data-act="sharenext"]'))), two);
   ok('the shared PDF is copied to the folder too', f.folder.PDF.join() === 'Divesh-K-Gupta 3.48kWp.pdf', f.folder.PDF);
   ok('a second word that the person is back shares nothing more', (await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp'))) === false && (await F()).sent.length === 2);
-  // again, with the sheet's own button (the share sheet of the phone, no app named); the video is not made again
+  // again; the phone does not say which app the PDF went to: the video follows through the share sheet, not made again
   await p.locator('.docv-foot .bt.f').click(); await wait(600);
   await p.locator('.sheet.in .c', { hasText: 'Design PDF and video' }).click();
   await p.waitForFunction(() => window.__phone.sentOne.length === 2 && RP.share.nextDue(), null, { timeout: 240000 }); await wait(500);
-  await p.locator('.sheet.in [data-act="sharenext"]').click(); await wait(600);
+  await p.evaluate(() => window.RoofApp.shareDone('')); await wait(600);
   f = await F();
-  ok('the sheet\'s button shares the video through the share sheet', f.starts.length === 5 && f.sent.length === 3 && f.sent[2].to === undefined && f.sent[2].list.length === 1 && /\.mp4$/.test(f.sent[2].list[0].name) && f.sent[2].text === '\uD83C\uDFA5 3D video of your revised rooftop solar design' && f.sentOne[1].text === f.sentOne[0].text && !(await p.evaluate(() => RP.share.nextDue())), [f.starts.length, f.sent[2], f.sentOne[1] && f.sentOne[1].text]);
+  ok('with no app named by the phone the video follows through the share sheet', f.starts.length === 5 && f.sent.length === 3 && f.sent[2].to === undefined && f.sent[2].list.length === 1 && /\.mp4$/.test(f.sent[2].list[0].name) && f.sent[2].text === two.text && f.sentOne[1].text === '' && !(await p.evaluate(() => RP.share.nextDue())), [f.starts.length, f.sent[2], f.sentOne[1] && f.sentOne[1].text]);
+  // the PDF alone: the PDF, then the message as a text, to the app the PDF went to
   await p.locator('.docv-foot .bt.f').click(); await wait(600);
   await p.locator('.sheet.in .c', { hasText: /^Design PDF$/ }).first().click(); await wait(1500);
   f = await F();
-  ok('Design PDF alone goes with its message, and no second step', f.sentOne.length === 3 && f.sentOne[2].name === 'Divesh-K-Gupta-solar-design.pdf' && f.sent.length === 3 && f.sentOne[2].text.startsWith('Hi Divesh K Gupta ji,\n\nYour revised solar design is attached. \u2705\n') && !/next message/.test(f.sentOne[2].text) && !(await p.evaluate(() => RP.share.nextDue())), [f.sentOne.map((x) => x.text), f.sent.length]);
+  const tx = await p.evaluate(() => ({ head: document.querySelector('.sheet.in .sheet-head').innerText, bt: (document.querySelector('.sheet.in [data-act="sharenext"]') || {}).innerText, due: RP.share.nextDue() }));
+  ok('Design PDF alone: the PDF without a text, and a sheet for the message: Send message, step 2 of 2', f.sentOne.length === 3 && f.sentOne[2].name === 'Divesh-K-Gupta-solar-design.pdf' && f.sentOne[2].text === '' && f.sent.length === 3 && tx.due === 'text' && /Send message/.test(tx.head) && /Step 2 of 2/.test(tx.head) && /Send message/.test(tx.bt || ''), [f.sentOne.map((x) => x.text), tx]);
+  await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp')); await wait(500);
+  f = await F();
+  ok('back from that app the message follows by itself, as a text to it', f.texts.length === 1 && f.texts[0].to === 'com.whatsapp' && f.texts[0].text === two.text && !(await p.evaluate(() => RP.share.nextDue())), f.texts);
   // the same design sent again counts as the same; after a change of the plan it is one design more
   await p.evaluate(() => RP.doc.close()); await wait(300);
   const sentA = await p.evaluate(() => RP.app.state.plan.sent);
+  // build 161: the document of the plan as it stands is kept: opened again it stands at once, a share does not end it
+  const t0 = Date.now();
+  await p.evaluate(() => RP.doc.open());
+  await p.waitForFunction(() => { const b = document.querySelector('.docv-foot .bt.f'); return b && !b.disabled; }, null, { timeout: 240000 });
+  const keptDoc = await p.evaluate(() => ({ kept: document.querySelector('.docv').dataset.kept || '', note: document.querySelector('.docv-note').textContent, pages: document.querySelectorAll('.docv-page img').length, again: document.querySelector('[data-act="docagain"]').disabled, work: document.querySelector('.docv-work').className }));
+  ok('the design document opens at once from the pages kept, with the time they were rendered and Render again', keptDoc.kept === '1' && /^\d+ pages · rendered \d+ [A-Z][a-z]{2}, \d+:\d\d [ap]m\. Review, then share\.$/.test(keptDoc.note) && keptDoc.pages >= 8 && keptDoc.again === false && /gone/.test(keptDoc.work), [keptDoc, Date.now() - t0]);
+  await p.evaluate(() => RP.doc.close()); await wait(300);
   await p.evaluate(() => RP.app.change((q) => { q.site.address = 'Dayal Bagh, Agra'; })); await wait(400);
   await p.evaluate(() => { RP.video.quick = true; RP.doc.open(); });
   await p.waitForFunction(() => { const b = document.querySelector('.docv-foot .bt.f'); return b && !b.disabled; }, null, { timeout: 240000 }); await wait(400);
+  ok('after a change of the plan the document is rendered again', (await p.evaluate(() => document.querySelector('.docv').dataset.kept || '')) === '' && /^\d+ pages\. Review, then share\.$/.test(await p.evaluate(() => document.querySelector('.docv-note').textContent)));
   await p.locator('.docv-foot .bt.f').click(); await wait(600);
   await p.locator('.sheet.in .c', { hasText: /^Design PDF$/ }).first().click(); await wait(1500);
+  // the sheet's own button: the message through the share sheet of the phone
+  await p.locator('.sheet.in [data-act="sharenext"]').click(); await wait(500);
   f = await F();
-  const rv = f.sentOne[3] ? f.sentOne[3].text : '', sentB = await p.evaluate(() => RP.app.state.plan.sent);
-  ok('the same design sent three times is one design; sent after a change of the plan it is the next, and goes as revised', !!sentA && sentA.n === 2 && !!sentB && sentB.n === 3 && sentB.of !== sentA.of && /\nYour revised solar design is attached\. \u2705\n/.test(rv) && rv.split('\n').pop() === 'Team ST Green Energy', [sentA, sentB, rv]);
-  // the switch Send message: off, the file goes without a text (and so would the video after it); on again the next time
+  const rv = f.texts[1] ? f.texts[1].text : '', sentB = await p.evaluate(() => RP.app.state.plan.sent);
+  ok('the same design sent three times is one design; sent after a change of the plan it is the next, and its message goes as revised, by the sheet\'s button', !!sentA && sentA.n === 2 && !!sentB && sentB.n === 3 && sentB.of !== sentA.of && f.sentOne.length === 4 && f.sentOne[3].text === '' && f.texts.length === 2 && f.texts[1].to === undefined && /\nYour revised solar design is attached\. \u2705\n/.test(rv) && rv.split('\n').pop() === 'Team ST Green Energy', [sentA, sentB, f.texts]);
+  // the switch Send message: off, the PDF goes alone and no message follows; on again the next time
   await p.locator('.docv-foot .bt.f').click(); await wait(600);
   await p.locator('.sheet.in [data-act="sendmsg"]').click(); await wait(250);
-  const swOff = await p.evaluate(() => { const b = document.querySelector('.sheet.in [data-act="sendmsg"]'); return [b.getAttribute('aria-checked'), !!b.querySelector('.sw.on'), ['pdf', 'both', 'video', 'video2'].map((k) => RP.share.words(k)).join('')]; });
+  const swOff = await p.evaluate(() => { const b = document.querySelector('.sheet.in [data-act="sendmsg"]'); return [b.getAttribute('aria-checked'), !!b.querySelector('.sw.on'), ['pdf', 'video'].map((k) => RP.share.words(k)).join('')]; });
   await p.locator('.sheet.in .c', { hasText: /^Design PDF$/ }).first().click(); await wait(1500);
   f = await F();
+  const noStep = await p.evaluate(() => RP.share.nextDue());
   await p.locator('.docv-foot .bt.f').click(); await wait(600);
-  const swOn = await p.evaluate(() => { const b = document.querySelector('.sheet.in [data-act="sendmsg"]'); return [b.getAttribute('aria-checked'), !!b.querySelector('.sw.on'), RP.share.words('video2')]; });
-  ok('Send message switched off: the PDF goes without a text; the switch is on again when the sheet opens next', swOff.join() === 'false,false,' && f.sentOne.length === 5 && f.sentOne[4].text === '' && f.sentOne[4].name === 'Divesh-K-Gupta-solar-design.pdf' && swOn[0] === 'true' && swOn[1] === true && /3D video/.test(swOn[2]) && (await p.evaluate(() => RP.app.state.plan.sent.n)) === 3, [swOff, f.sentOne.length, f.sentOne[4], swOn]);
+  const swOn = await p.evaluate(() => { const b = document.querySelector('.sheet.in [data-act="sendmsg"]'); return [b.getAttribute('aria-checked'), !!b.querySelector('.sw.on'), RP.share.words('pdf')]; });
+  ok('Send message switched off: the PDF goes alone and no message follows; the switch is on again when the sheet opens next', swOff.join() === 'false,false,' && f.sentOne.length === 5 && f.sentOne[4].text === '' && f.sentOne[4].name === 'Divesh-K-Gupta-solar-design.pdf' && noStep === '' && f.texts.length === 2 && swOn[0] === 'true' && swOn[1] === true && /solar design/.test(swOn[2]) && (await p.evaluate(() => RP.app.state.plan.sent.n)) === 3, [swOff, f.sentOne.length, f.sentOne[4], noStep, swOn]);
   await p.evaluate(() => RoofApp.back()); await wait(400);
+  // a second step the phone closed the app on stands again at the next start, for 15 minutes
+  const stepBack = await p.evaluate(async () => {
+    await RP.store.set('share.next', { kind: 'text', at: Date.now() - 16 * 60000, files: null, text: 'old' });
+    const old = await RP.share.restoreNext();
+    await RP.store.set('share.next', { kind: 'text', at: Date.now() - 60000, files: null, text: 'kept message' });
+    const now = await RP.share.restoreNext();
+    await new Promise((ok2) => setTimeout(ok2, 500));
+    return { old, now, due: RP.share.nextDue(), head: (document.querySelector('.sheet.in .sheet-head') || {}).innerText || '' };
+  });
+  await p.locator('.sheet.in [data-act="sharenext"]').click(); await wait(500);
+  f = await F();
+  ok('a second step kept from before the app was closed stands again, and sends its message; one older than 15 minutes does not', stepBack.old === false && stepBack.now === true && stepBack.due === 'text' && /Send message/.test(stepBack.head) && f.texts.length === 3 && f.texts[2].text === 'kept message' && (await p.evaluate(async () => (await RP.store.get('share.next')) || null)) === null, [stepBack, f.texts.length]);
   await p.evaluate(() => RP.doc.close()); await wait(300);
   // 6.4: App settings, Design PDF and video, Video music: No music; the video is made again, silent
   await p.evaluate(() => RP.share.settings('pdf')); await wait(600);
@@ -2495,12 +2540,46 @@ async function phone(T) {
   ok('Restore brings the plan back as it was last saved', back.n === 1 && back.customer === 'Divesh K Gupta' && back.notes === 'Once more' && back.tables > 0 && back.row === 'Divesh K Gupta', back);
   await p.reload(); await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'home'); await wait(1800);
   ok('it is not asked or offered again', (await p.locator('.sheet.in').count()) === 0);
-  // a plan deleted from the phone: its copy goes from the folder, the PDFs and videos stay
+  // a plan deleted from the phone (build 161: "when we delete plan it gets deleted from the phone please with it's
+  // video and pdf"): its copy goes from the folder, and with it its video, its design PDF and the kept pages of its
+  // document, in the app and in the folder. A video made under the customer's earlier name is not the plan's any more
+  // (the flow has read the folder as after a new install: the app holds no files of the plan and no record of them.
+  // The files it would hold are put back, with the pages of a document)
+  await p.evaluate(async () => { const F2 = window.__phone; F2.shared['Divesh-K-Gupta-solar-design.mp4'] = 2400000; F2.shared['Divesh-K-Gupta-solar-design.pdf'] = 400000; await RP.store.putBlob('doc.demo.1', new Blob(['page'])); await RP.store.set('doc.demo', { key: 'k', at: 1, n: 1, pages: [{ n: 1, N: 1, title: 'Page' }], sheet: null }); await RP.store.set('doc.index', ['demo']); });
+  const pre = await F(), preDocs = await p.evaluate(() => RP.doc.keptCount());
   await p.locator('#homeBody .plan .ib').first().click(); await wait(500);
   await p.locator('.sheet.in .c', { hasText: 'Delete' }).click(); await wait(500);
+  await p.locator('.sheet.in .bt', { hasText: /^Delete$/ }).last().click(); await wait(1500);
+  f = await F();
+  const gone = await p.evaluate(async () => ({ video: await RP.store.get('video.demo'), pdf: await RP.store.get('pdf.demo'), doc: await RP.store.get('doc.demo'), docs: await RP.doc.keptCount(), page: await RP.store.getBlob('doc.demo.1') }));
+  ok('a deleted plan leaves the folder with its design PDF and its video', f.folder.Plans.length === 0 && pre.folder.PDF.length === 1 && f.folder.PDF.length === 0 && pre.folder.Videos.length === 2 && f.folder.Videos.join() === 'Divesh-Gupta 3.48kWp.mp4', [pre.folder, f.folder]);
+  ok('and the app no longer holds its video, its PDF or the pages of its document', pre.shared.includes('Divesh-K-Gupta-solar-design.mp4') && pre.shared.includes('Divesh-K-Gupta-solar-design.pdf') && !f.shared.includes('Divesh-K-Gupta-solar-design.mp4') && !f.shared.includes('Divesh-K-Gupta-solar-design.pdf') && !gone.video && !gone.pdf && !gone.doc && preDocs === 1 && gone.docs === 0 && !gone.page, [pre.shared, f.shared, gone, preDocs]);
+  // App settings, Device, Videos and design PDFs ("in settings to purge the videos and pdfs from phone only the plan
+  // stays"): what the app and the folder still hold, and all of it deleted
+  await p.evaluate(async () => { const q = RP.plan.newPlan(RP.app.S); q.id = 'keepme'; q.site.customer = 'Stays Here'; await RP.store.savePlan(q); window.__phone.shared['Earlier-Name-solar-design.mp4'] = 2400000; });
+  await p.evaluate(() => RP.share.settings('phone')); await wait(600);
+  await p.locator('.sheet.in [data-part="rendered"]').click(); await wait(800);
+  const rhead = await p.locator('.sheet.in .sheet-head').innerText(), rrows = await p.locator('.sheet.in .kv').allInnerTexts(), rleft = (await F()).shared;
+  ok('App settings, Device: Videos and design PDFs says what the app and the folder hold', /Videos and design PDFs/.test(rhead) && /Plans are not deleted/.test(rhead) && rrows.length === 3 && /Shared files/.test(rrows[0]) && /1 video/.test(rrows[0]) && /2\.3 MB/.test(rrows[0]) && /Backup folder/.test(rrows[1]) && /Documents\/SuryaX · 1 video/.test(rrows[1]) && /Design documents/.test(rrows[2]) && /None/.test(rrows[2]), [rhead, rrows, rleft]);
+  await p.locator('.sheet.in [data-act="purge"]').click(); await wait(500);
+  const ask = await p.locator('.sheet.in').last().innerText();
   await p.locator('.sheet.in .bt', { hasText: /^Delete$/ }).last().click(); await wait(1200);
   f = await F();
-  ok('a deleted plan leaves the folder; its PDF and videos stay', f.folder.Plans.length === 0 && f.folder.PDF.length === 1 && f.folder.Videos.length === 2, f.folder);
+  ok('Delete videos and design PDFs asks first, then deletes them in the app and in the folder; the plans stay', /Delete videos and design PDFs\?/.test(ask) && /2 files/.test(ask) && /Plans are not deleted/.test(ask) && f.folder.Videos.length === 0 && f.folder.PDF.length === 0 && !f.shared.some((n) => /\.(mp4|pdf)$/.test(n)) && (await p.evaluate(async () => (await RP.store.listPlans()).map((r) => r.id).join())) === 'keepme' && (await p.evaluate(() => RP.share.renderedState().then((x) => x.n))) === 0, [ask, f.folder, f.shared]);
+  // a plan deleted takes only its own files: a file a plan that stays goes by too is left
+  const own = await p.evaluate(async () => {
+    const F2 = window.__phone, mk = async (id) => { const q = RP.plan.newPlan(RP.app.S); q.id = id; q.site.customer = 'Asha Jain'; await RP.store.savePlan(q); };
+    await mk('x1'); await mk('x2');
+    F2.shared['Asha-Jain-solar-design.mp4'] = 9; F2.shared['Asha-Jain-solar-design.pdf'] = 9;
+    F2.folder.Videos['Asha-Jain.mp4'] = 'v'; F2.folder.PDF['Asha-Jain.pdf'] = 'p';
+    await RP.store.set('video.x1', { name: 'Asha-Jain-solar-design.mp4', kept: 'Asha-Jain.mp4', key: 'k' }); await RP.store.set('video.file.Asha-Jain-solar-design.mp4', 'x1');
+    await RP.store.set('pdf.x1', { name: 'Asha-Jain-solar-design.pdf', kept: 'Asha-Jain.pdf' });
+    await RP.share.dropPlan('x1');
+    const one = { shared: Object.keys(F2.shared).filter((n) => /Asha/.test(n)), videos: Object.keys(F2.folder.Videos), pdfs: Object.keys(F2.folder.PDF), plans: (await RP.store.listPlans()).map((r) => r.id).join() };
+    await RP.share.dropPlan('x2');
+    return { one, two: { shared: Object.keys(F2.shared).filter((n) => /Asha/.test(n)), videos: Object.keys(F2.folder.Videos), pdfs: Object.keys(F2.folder.PDF), plans: (await RP.store.listPlans()).map((r) => r.id).join() } };
+  });
+  ok('of two plans of one customer the first deleted leaves the files both go by; the app\'s video was its own and goes', own.one.plans === 'keepme,x2' || own.one.plans === 'x2,keepme' ? own.one.shared.join() === 'Asha-Jain-solar-design.pdf' && own.one.videos.join() === 'Asha-Jain.mp4' && own.one.pdfs.join() === 'Asha-Jain.pdf' : false, own);
 }
 
 /* 6.14.1 (his test of 6.14.0, 15 Dec): things stay on the roof. Each way a thing left it is tried with fingers and is

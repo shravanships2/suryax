@@ -194,7 +194,7 @@
       if (v === 'file') { const p = await RP.store.loadPlan(r.id); RP.share.planFile(p); }
       if (v === 'del') {
         const text = (await RP.arka.deleteText(r.id)) || (r.customer || 'This plan') + ' will be removed from this phone. Share its plan file first if a copy is needed.';
-        if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { await RP.store.deletePlan(r.id); await RP.arka.forget(r.id); await RP.backup.forget(r.id); await RP.video.forget(r.id); A.showHome(); }
+        if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { await RP.share.dropPlan(r.id); A.showHome(); }
       }
     } });
   }
@@ -329,7 +329,7 @@
         if (!p || p.lead) continue;
         const sample = p.site && p.site.customer === 'Divesh Gupta' && p.site.mobile === '98765 43210';
         if (r.id !== 'demo' && !/^example-/.test(r.id) && !sample) continue;
-        await RP.store.deletePlan(r.id); await RP.arka.forget(r.id); await RP.backup.forget(r.id); await RP.video.forget(r.id);
+        await RP.share.dropPlan(r.id);
       }
     } catch (e) { console.log('ROOFAPP error clean ' + (e && e.message)); }
     await RP.store.set('clean.632', true);

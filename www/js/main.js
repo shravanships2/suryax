@@ -112,6 +112,8 @@
     // 6.17.1: the Add sheet, its pictures asked for at once (the emulator's picture shows them); the list of licences
     if (sh === 'add') { RP.thumbs.warm(); RP.build.addSheet(); }
     if (sh === 'licences') RP.share.licences();
+    // build 161: the rendered files on this phone (App settings, Device, Videos and design PDFs)
+    if (sh === 'rendered') RP.share.rendered();
     // 6.17.2: the wall colours of the house; the walls with a road alongside
     if (sh === 'wallcolour') RP.build.wallColour();
     if (sh === 'road') RP.build.road();
@@ -201,6 +203,9 @@
     RP.arka.start();
     takeLink();
     takeShared();
+    // build 161: the second step of a share (the message or the video after the design PDF) stands again when the
+    // phone closed the app while the person was in the other app
+    if (!q.get('demo')) RP.share.restoreNext().catch(() => {});
     console.log('ROOFAPP ready ' + JSON.stringify(A.state.version || {}));
     // "drawn": the screen is up (for a plan, the 3D view has drawn a few times and nothing is being worked
     // out any more, for half a second); the emulator check waits for it before it takes a picture

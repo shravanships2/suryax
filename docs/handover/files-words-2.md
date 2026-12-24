@@ -206,3 +206,18 @@ tree", "Direction of the tree". The pad of a height that stands alone is named t
 
 The message to the client itself is not a screen: it addresses the client ("your"), carries emoji and one
 exclamation mark, as the messages he pasted do. The words test leaves its lines out by name (`OWN`).
+
+### 6.18.2, build 161
+
+| Say | Not | Where |
+|---|---|---|
+| Send message · Step 2 of 2. The message is sent after the design PDF. | Now send the text, Caption | The sheet after the PDF went alone |
+| Share video · Step 2 of 2. The video is sent after the design PDF. | (as before, shorter) | The sheet after the PDF went, with the video to follow |
+| Render again | Refresh, Rebuild, Regenerate | The design document's bar; the Video sheet |
+| 12 pages · rendered 24 Dec, 10:12 am. Review, then share. | Cached, Saved copy | The note of a document opened from its kept pages |
+| Plan changed since the last video · Video settings changed · Video file no longer on this phone | Outdated, Stale | While a video is made again |
+| Videos and design PDFs · Rendered files on this phone, and their deletion | Clear cache, Purge, Clean up | App settings, Device |
+| Shared files · Held on this phone for sharing | In the app, App storage | That sheet |
+| Backup folder · Design documents · Pages kept for reopening | Cache | That sheet |
+| Delete videos and design PDFs · Plans are not deleted. | Purge, Plans stay | The button and its question |
+| Hot-dip galvanised, elevated, 6 × 8 ft · ZAM coated, elevated, 6 × 8 ft | ASK, the supplier's name | The video's structure card |

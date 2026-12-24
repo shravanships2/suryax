@@ -250,3 +250,13 @@ time taken at the local noon. `up` is false where the sun does not rise that day
 - `phoneText(t)`: the first number of a field; ten digits for an Indian mobile (a leading 91 dropped), any other
   number as it was entered. `webText(t)`: no scheme, "www." before a plain domain.
 - `test/share159.test.js` (5). **209 engine tests in all.**
+
+### 6.18.2, build 161
+
+- `types.js`, `clientText(plan, S)`: a plan's structure as a client is told it, the coating, the group and the
+  height: "Hot-dip galvanised, elevated, 6 × 8 ft", "ZAM coated, elevated, 6 × 8 ft", a site-cut one "GI, ...".
+  Never the supplier or a type's own name. Used by the video's structure card; `docText` (the design PDF) is as it
+  was.
+- `report.js`, `shareText`: two kinds only, `pdf` (the document, alone or with the video after it) and `video`.
+  The kinds `both` and `video2` and the line about the next message are gone: the message never travels with the
+  PDF (`app-home.md`).

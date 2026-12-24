@@ -16,6 +16,9 @@
   function shareFile(name, mime, data, text) {
     const b64 = typeof data === 'string' && data.startsWith('data:') ? data.split(',')[1] : btoa(unescape(encodeURIComponent(data)));
     const N = native();
+    // build 161: a document never travels with a text. WhatsApp keeps the text of a share on a picture or a video and
+    // drops it on a document (his test of build 160), and in other versions it kept the text and dropped the document
+    if (/pdf$/i.test(mime || '')) text = '';
     if (N && N.shareFile) { try { if (N.shareFile(name, mime, b64, text || '')) return; } catch (e) { /* the browser way below */ } }
     const a = document.createElement('a');
     a.href = 'data:' + mime + ';base64,' + b64; a.download = name;
@@ -60,32 +63,120 @@
     const st = A.state;
     return R.shareText(st.plan, A.S, st.res, A.yearNow(), { kind, revised: H.revision(st.plan) > 1, contact: H.contact(), company: RP.doc.company() });
   };
-  /* The design PDF and the video go as two messages: WhatsApp takes several files in one share only without a text
-     (with a text it sends the text alone: his report of 24 Dec), and one file with its text. So the PDF goes first
-     with the message, and the video follows: this sheet stands when the person is back in the app, and the phone
-     app shares the video by itself, to the app the PDF went to, as soon as the person is back from it
-     (RoofApp.shareDone, called by the phone app). The button is there for when that does not happen. */
+  /* Build 161 (Bharat, 24 Dec, 10:41: "when we delete plan it gets deleted from the phone please with it's video and
+     pdf"): a plan deleted on this phone takes its files with it: the video and the design PDF the app holds for
+     sharing, the kept pages of its design document, and their copies in the SuryaX folder. A file a plan that stays
+     goes by too is left (two plans of one customer share a file name). */
+  H.dropPlan = async function (id) {
+    let rows = [];
+    try { rows = await RP.store.listPlans(); } catch (e) { rows = []; }
+    const mine = rows.find((r) => r.id === id) || null, others = rows.filter((r) => r.id !== id);
+    await RP.store.deletePlan(id); await RP.arka.forget(id); await RP.backup.forget(id);
+    try { await RP.video.forget(id, mine, others); await RP.doc.forget(id, mine, others); } catch (e) { console.log('ROOFAPP error drop files ' + (e && e.message)); }
+  };
+  /* Build 161 ("in settings to purge the videos and pdfs from phone only the plan stays"): the rendered files on this
+     phone: the videos and design PDFs the app holds for sharing, their copies in the SuryaX folder, and the kept
+     pages of the design documents. App settings, Device, Videos and design PDFs: what there is, and one button that
+     deletes it all. Plans stay; a file is rendered again when it is next opened or shared. */
+  const mbText = (b) => (b >= 1048576 ? (b / 1048576).toFixed(b >= 104857600 ? 0 : 1) + ' MB' : b > 0 ? Math.max(1, Math.round(b / 1024)) + ' KB' : '0 KB');
+  H.renderedState = async function () {
+    const N = native();
+    let files = [];
+    try { files = N && N.sharedList ? JSON.parse(N.sharedList() || '[]') : []; } catch (e) { files = []; }
+    const is = (re) => (f) => re.test(f.name || ''), size = (l) => l.reduce((a, f) => a + (Number(f.size) || 0), 0);
+    const app = files.filter(is(/\.(mp4|pdf)$/i)), on = RP.backup.on();
+    const fv = on ? RP.backup.list('Videos').filter(is(/\.mp4$/i)) : [], fp = on ? RP.backup.list('PDF').filter(is(/\.pdf$/i)) : [];
+    const words = (v, d) => [v ? v + (v === 1 ? ' video' : ' videos') : '', d ? d + (d === 1 ? ' design PDF' : ' design PDFs') : ''].filter(Boolean).join(', ');
+    const av = app.filter(is(/\.mp4$/i)).length, ad = app.length - av, docs = await RP.doc.keptCount();
+    return { app, fv, fp, docs, n: app.length + fv.length + fp.length, bytes: size(app) + size(fv) + size(fp),
+      // (the count under the name, the size at the right: one line each on a phone of 360 px)
+      appWords: app.length ? words(av, ad) : 'None', appSize: app.length ? mbText(size(app)) : '', folderWords: fv.length + fp.length ? words(fv.length, fp.length) : 'None', folderSize: fv.length + fp.length ? mbText(size(fv) + size(fp)) : '' };
+  };
+  H.purge = async function () {
+    const N = native(), st = await H.renderedState();
+    for (const f of st.app) { try { if (N && N.sharedDelete) N.sharedDelete(f.name); } catch (e) { /* the next one */ } }
+    for (const f of st.fv) RP.backup.remove('Videos', f.name);
+    for (const f of st.fp) RP.backup.remove('PDF', f.name);
+    let rows = [];
+    try { rows = await RP.store.listPlans(); } catch (e) { rows = []; }
+    for (const r of rows) { await RP.store.set('video.' + r.id, null); await RP.store.set('pdf.' + r.id, null); }
+    await RP.doc.forgetAll();
+    return st;
+  };
+  H.rendered = async function () {
+    const st = await H.renderedState(), any = st.n > 0 || st.docs > 0;
+    const kv = (k, small, v) => h('div', { class: 'kv' }, h('span', { class: 'k' }, k, small ? h('small', { text: small }) : null), h('span', { class: 'vv', text: v }));
+    let api = null;
+    api = sheet({ title: 'Videos and design PDFs', sub: 'Rendered files on this phone. Plans are not deleted with them.', content: () => [
+      h('div', { class: 'g', data: { rendered: String(st.n) } },
+        kv('Shared files', st.appWords, st.appSize),
+        RP.backup.on() ? kv('Backup folder', RP.backup.path() + ' · ' + st.folderWords, st.folderSize) : null,
+        kv('Design documents', 'Pages kept for reopening', st.docs ? st.docs + (st.docs === 1 ? ' plan' : ' plans') : 'None')),
+      h('div', { class: 'acts pad', style: { marginTop: '14px' } }, h('button', { class: 'bt bl rf', disabled: !any, data: { act: 'purge' }, onclick: async () => {
+        if (!(await confirm({ title: 'Delete videos and design PDFs?', text: (st.n ? st.n + (st.n === 1 ? ' file, ' : ' files, ') + mbText(st.bytes) + '. ' : '') + 'Plans are not deleted. A video or a design document is rendered again when next opened or shared.', yes: 'Delete', danger: true }))) return;
+        await H.purge();
+        if (api) api.close();
+        toast(st.n ? 'Deleted · ' + mbText(st.bytes) + ' freed' : 'Deleted');
+      } }, ic('trash', 18), 'Delete videos and design PDFs')),
+    ] });
+  };
+  /* Build 161 (his test of build 160, 24 Dec, 10:41: "it not sending text with the pdf ... it work fine when sending
+     video only it shares the video with the text"): WhatsApp keeps the text of a share on a video and drops it on a
+     document; several files in one share go only without a text (his report of 02:28). So the message never goes
+     with the PDF, it goes as a second share:
+       the design PDF alone: the PDF, then the message as a text;
+       the PDF and the video: the PDF, then the video with the message on it.
+     The second share starts by itself when the person is back in the app (RoofApp.shareDone, called by the phone app
+     with the package of the app the PDF went to, or '' when the phone did not say which): straight to that app when
+     it is known, else through the share sheet. This sheet stands meanwhile, its button for when that does not
+     happen. The step is kept (share.next) for 15 minutes: it stands again when the phone closed the app meanwhile. */
   let nextStep = null;
-  H.next = function (step) {
-    nextStep = Object.assign({ at: Date.now() }, step);
-    sheet({ title: 'Share video', sub: 'Step 2 of 2. The video is sent as a second message, after the design PDF.', content: (api) => {
+  const NEXT_MS = 900000;
+  const STEP = {
+    video: { title: 'Share video', sub: 'Step 2 of 2. The video is sent after the design PDF.', label: 'Share video', icon: 'video', fail: 'The video could not be shared. Render it again.' },
+    text: { title: 'Send message', sub: 'Step 2 of 2. The message is sent after the design PDF.', label: 'Send message', icon: 'wa', fail: 'The message could not be sent.' },
+  };
+  H.onPhone = () => { const N = native(); return !!(N && N.shareFile); };
+  function showNext() {
+    const k = STEP[nextStep.kind] || STEP.video;
+    sheet({ title: k.title, sub: k.sub, content: (api) => {
       nextStep.close = api.close;
-      return [h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'sharenext' }, onclick: () => H.nextGo() }, ic('video', 18), 'Share video'))];
-    }, onClose: () => { nextStep = null; } });
+      return [h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'sharenext' }, onclick: () => H.nextGo() }, ic(k.icon, 18), k.label))];
+    }, onClose: () => { nextStep = null; RP.store.set('share.next', null); } });
+  }
+  // step: { kind: 'video', files, text } or { kind: 'text', text }
+  H.next = function (step) {
+    nextStep = Object.assign({ kind: 'video', at: Date.now() }, step);
+    RP.store.set('share.next', { kind: nextStep.kind, at: nextStep.at, files: nextStep.files || null, text: nextStep.text || '' });
+    showNext();
   };
   H.nextGo = function (pkg) {
     const s = nextStep, N = native();
     if (!s) return false;
     nextStep = null;
     if (s.close) s.close();
+    RP.store.set('share.next', null);
+    const k = STEP[s.kind] || STEP.video, to = pkg && pkg !== '?' && pkg !== 'android' ? pkg : '';
     let ok = false;
-    try { ok = pkg && N && N.shareFilesTo ? !!N.shareFilesTo(JSON.stringify(s.files), s.text || '', pkg) : H.files(s.files, s.text); } catch (e) { ok = false; }
-    if (!ok) toast('The video could not be shared. Render it again.');
+    try {
+      if (s.kind === 'text') { if (to && N && N.shareTextTo) ok = !!N.shareTextTo(s.text, to); else { shareText(s.text); ok = true; } }
+      else ok = to && N && N.shareFilesTo ? !!N.shareFilesTo(JSON.stringify(s.files), s.text || '', to) : H.files(s.files, s.text);
+    } catch (e) { ok = false; }
+    if (!ok) toast(k.fail);
     return ok;
   };
-  H.nextDue = () => !!nextStep;
-  // the phone app: the person is back from the app the first file went to (its package name)
-  H.shareDone = (pkg) => (nextStep && Date.now() - nextStep.at < 900000 ? H.nextGo(pkg) : false);
+  H.nextDue = () => (nextStep ? nextStep.kind : '');
+  // the phone app: the person is back from the app the PDF went to (its package name; '' when the phone did not say)
+  H.shareDone = (pkg) => (nextStep && Date.now() - nextStep.at < NEXT_MS ? H.nextGo(pkg) : false);
+  // at the start of the app: a second step the phone closed the app on stands again
+  H.restoreNext = async function () {
+    if (nextStep || !H.onPhone()) return false;
+    const s = await RP.store.get('share.next');
+    if (!s || !s.at || Date.now() - s.at > NEXT_MS) { if (s) RP.store.set('share.next', null); return false; }
+    nextStep = s;
+    showNext();
+    return true;
+  };
   function shareText(text) {
     const N = native();
     if (N && N.shareText) { N.shareText(text); return; }
@@ -448,6 +539,8 @@
         who(),
         h('div', { class: 'g', style: { marginTop: '12px' } },
           RP.backup.can() ? h('button', { class: 'kv', data: { part: 'backup' }, onclick: () => { if (api) api.close(); RP.backup.sheet(); } }, h('span', { class: 'k' }, 'Backup folder', h('small', { text: 'Copies of plans, design PDFs and videos in ' + RP.backup.path() + '. Retained after an uninstall.' })), h('span', { class: 'vv', text: RP.backup.rowText() })) : null,
+          // build 161: the rendered files on this phone, and one button to delete them all
+          H.onPhone() ? h('button', { class: 'kv', data: { part: 'rendered' }, onclick: () => { if (api) api.close(); H.rendered(); } }, h('span', { class: 'k' }, 'Videos and design PDFs', h('small', { text: 'Rendered files on this phone, and their deletion' })), h('span', { class: 'vv', html: icon('chev', 18) })) : null,
           row('Show feet with mm', 'On cards and the number pad, or the pad only', S.feet === 'pad' ? 'Pad only' : 'Cards and pad', () => { S.feet = S.feet === 'pad' ? 'cards' : 'pad'; A.saveSettings(); reopen(); A.redraw(); }),
           // 6.15.1 (the seventh paper, 3.1, 4): for a new executive's first plans; off, the working screen says nothing of done and missing
           row('Guide mode', 'For a new executive: the next step under the customer\'s name, the six steps of the plan under the top bar', S.guideMode ? 'On' : 'Off', () => pick({ title: 'Guide mode', sub: 'The Pre-share check and the count on the Share tab are always shown.', options: [
@@ -604,7 +697,7 @@
     const id = A.state.plan.id;
     await A.save(true);
     const text = (await RP.arka.deleteText(id)) || 'It will be removed from this phone.';
-    if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { A.state.plan = null; await RP.store.deletePlan(id); await RP.arka.forget(id); await RP.backup.forget(id); await RP.video.forget(id); A.showHome(); }
+    if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { A.state.plan = null; await H.dropPlan(id); A.showHome(); }
   };
 
   /* Home's menu: who is logged in, then Plans, Learn and App settings, each row saying what it does */

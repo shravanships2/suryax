@@ -309,4 +309,15 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   160 is released). Notes copied to the STG project before the release name the work by the number it was written
   as: copy the files that name the build (this file, `next-3.md`, `versions-3.md`, `CLAUDE.md`) only after the
   release.
-
+- **WhatsApp and a share (his tests of builds 158 to 160).** Several files with a text: the text alone arrives.
+  One PDF with a text: the PDF alone arrives. One video (or picture) with a text: both arrive. So: one file a
+  share, a text only with media, the message of a document as a share of its own. None of it can be tried here.
+- **A file is never cut between two `index()` calls** when the end mark can also stand elsewhere: build 161's first
+  change of `MainActivity.java` took the text from a comment to the next `shareLeft = false;`, which was 460 lines
+  further down than meant, and the file was 541 lines of 1,000. `git checkout` brought it back. A change replaces
+  the exact old text (asserted to stand once), and the file's line count is read after it.
+- **A check that forces a new video by changing a note fails since build 161**: the video's key is what the film
+  shows. The flow `phone` changes the house's wall colour with the note where it needs a new video.
+- **The test phone writes a shared file into its share folder** (`F.shared`) since build 161, as the phone does:
+  the list and the delete of shared files are tried against it. The page is loaded anew in the flow `phone` (a new
+  install): at its end the test phone holds no files, and what a check needs there is put back first.

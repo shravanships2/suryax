@@ -88,22 +88,52 @@
   }
 
   /* ---------- the last video made of each plan ---------- */
-  const keyOf = (p) => RP.arka.keyOf(p);
+  /* build 161 (his test of build 160: "it's rendering video everytime when sharing"): the key of what the film
+     shows, the model, the system and the customer's name. Not the lead, the project details, the marks of what was
+     measured, nor who was sent what: none of them is in the video, and each changed the key of the whole plan. A
+     video made before carries the key of the whole plan (planKey): it stays good while that plan is unchanged. */
+  const planKey = (p) => RP.arka.keyOf(p);
+  const keyOf = (p) => { const s = p.site || {}; return RP.arka.hash({ v: p.v, customer: s.customer || '', lat: s.lat, lon: s.lon, faces: s.faces, sides: s.sides || null, blocks: (p.blocks || []).map((b) => { const c = Object.assign({}, b); delete c.m; return c; }), tables: p.tables, solar: p.solar, picture: p.picture || null, inside: p.inside, floorH: p.floorH }); };
+  // why a video is made again, said while it is made (o.why of V.make)
+  const WHY = { plan: 'Plan changed since the last video', settings: 'Video settings changed', file: 'Video file no longer on this phone' };
   const fileName = (p) => RP.doc.safeName(p, '-solar-design.mp4');
   const sharedSize = (name) => { const n = native(); try { return n && n.sharedSize ? Number(n.sharedSize(name)) || 0 : 0; } catch (e) { return 0; } };
   /* the video of this plan as it is now, when it has been made and its file is still on the phone (in the
      app's own share folder, or brought back from the SuryaX folder); else null */
-  V.current = async function (p) {
-    if (!p || !V.can()) return null;
+  async function kept(p) {
+    if (!p || !V.can()) return { v: null, why: '' };
     const v = await RP.store.get('video.' + p.id);
+    if (!v || !v.name) return { v: null, why: '' };
+    if (v.key !== keyOf(p) && v.key !== planKey(p)) return { v: null, why: 'plan' };
     // made again when made before 6.4, or with other music asked for (not when the phone could not add it)
-    if (!v || !v.name || v.key !== keyOf(p) || v.make !== MAKE || (v.path !== undefined && v.path !== (A.S.videoPath !== false)) || (v.want || 'none') !== V.musicKey()) return null;
+    if (v.make !== MAKE || (v.path !== undefined && v.path !== (A.S.videoPath !== false)) || (v.want || 'none') !== V.musicKey()) return { v: null, why: 'settings' };
     // two plans of one customer share a file name: the file is the video of the plan it was last made for
     let size = (await RP.store.get('video.file.' + v.name)) === p.id ? sharedSize(v.name) : 0;
     if (!size && v.kept && RP.backup.toShared('Videos', v.kept, v.name)) { size = sharedSize(v.name); if (size) await RP.store.set('video.file.' + v.name, p.id); }
-    return size ? Object.assign({}, v, { size }) : null;
+    return size ? { v: Object.assign({}, v, { size }), why: '' } : { v: null, why: 'file' };
+  }
+  V.current = async (p) => (await kept(p)).v;
+  V.why = async (p) => (await kept(p)).why;
+  /* build 161 (Bharat, 24 Dec, 10:41: "when we delete plan it gets deleted from the phone please with it's video and
+     pdf"): a plan deleted takes its video with it: the file the app shares from, when it is this plan's, and its copy
+     in the SuryaX folder, unless a plan that stays (others: the rows of the plans left) keeps its video under the
+     same name there */
+  V.forget = async function (id, mine, others) {
+    const v = await RP.store.get('video.' + id), N = native(), rest = others || [];
+    await RP.store.set('video.' + id, null);
+    // the names its files go by: as the video's record has them; without one (a plan brought back from the folder
+    // after the app was installed again) as the plan's row gives them
+    const nameOf = (r) => RP.doc.safeName({ site: { customer: r.customer } }, '-solar-design.mp4');
+    const name = (v && v.name) || (mine ? nameOf(mine) : ''), kept = (v && v.kept) || (mine ? RP.backup.nameOf(mine, '.mp4') : '');
+    if (name) {
+      const owner = await RP.store.get('video.file.' + name);
+      if (owner === id || (!owner && !rest.some((r) => nameOf(r) === name))) {
+        try { if (N && N.sharedDelete) N.sharedDelete(name); } catch (e) { /* it stays until the files are deleted in App settings */ }
+        await RP.store.set('video.file.' + name, null);
+      }
+    }
+    if (kept && !rest.some((r) => RP.backup.nameOf(r, '.mp4') === kept)) RP.backup.remove('Videos', kept);
   };
-  V.forget = (id) => RP.store.set('video.' + id, null);
 
   /* ---------- where the camera goes ---------- */
   const dirs = (yaw, pitch) => {
@@ -151,7 +181,8 @@
     if (g && g.panels && g.panels.length) {
       const near = VW.box(res, { table: g, pad: 600 }), y0 = VW.yawTo(g.v);
       const base = VW.best(res, { aspect, box: near, table: g, yaws: [y0 + 0.55, y0 - 0.55, y0 + 0.9, y0 - 0.9, y0], pitch: 0.2, margin: 0.1 });
-      const words = { kicker: who, head: 'Structure', sub: String(sm.structure || '').split(' · ')[0], sub2: sm.low_mm != null && sm.high_mm != null ? 'Panels ' + U.mm(sm.low_mm) + ' to ' + U.mm(sm.high_mm) + ' mm above the roof' : '' };
+      // build 161: the structure by its coating and its height, without the supplier's name (RP.types.clientText)
+      const words = { kicker: who, head: 'Structure', sub: RP.types.clientText(p, A.S), sub2: sm.low_mm != null && sm.high_mm != null ? 'Panels ' + U.mm(sm.low_mm) + ' to ' + U.mm(sm.high_mm) + ' mm above the roof' : '' };
       if (base) out.push({ name: 'structure', secs: 3.2 * q, enter: () => { SC.setPerson(VW.personSpot(res, 'under') || person); sunOn(res, 12); },
         at: (t) => { go(CAM.frame(near, { yaw: base.yaw + 0.28 * (glide(t, 0.2) - 0.5), pitch: 0.2, aspect, margin: 0.12 })); return words; } });
     }
@@ -356,7 +387,7 @@
       h('div', { class: 'vidv-pic' }, cv),
       h('div', { class: 'vidv-tt' }, h('span', { class: 'vidv-w' }, wk.el, what), pct),
       h('div', { class: 'vidv-bar' }, bar),
-      h('p', { text: 'Keep this screen open. About one minute.' }),
+      h('p', { data: { why: o.why || '' }, text: (WHY[o.why] ? WHY[o.why] + '. ' : '') + 'Keep this screen open. About one minute.' }),
       h('button', { class: 'bt gy', text: 'Cancel', onclick: () => { job.stop = true; } }));
     document.body.appendChild(el);
     const cam = CAM.state();
@@ -453,7 +484,8 @@
   V.ensure = async function (o) {
     const p = A.state.plan;
     await A.save(true);
-    return (await V.current(p)) || V.make(o);
+    const k = await kept(p);
+    return k.v || V.make(Object.assign({}, o, { why: k.why }));
   };
 
   /* ---------- the Video tile of the Share tab ---------- */

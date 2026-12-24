@@ -973,3 +973,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .c .sw.on{background:var(--tint)}
 .c .sw.on::after{transform:translateX(20px)}
 @media (prefers-reduced-motion:reduce){.c .sw,.c .sw::after{transition:none}}
+/* 6.18.2, build 161: Render again, at the right of the design document's bar */
+.docv-again{flex:none;height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--mint);color:var(--tintd);font-weight:600;font-size:13.5px;white-space:nowrap}
+.docv-again[disabled]{opacity:.4}
+

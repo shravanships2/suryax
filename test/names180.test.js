@@ -95,6 +95,13 @@ test('6.18.0: a document writes the structure by its group and height, the coati
   const own = Object.assign(T.clone(T.ASK_HDG), { name: 'Rooftop 150', named: true });
   assert.equal(T.docText(p(own), st), 'Prefabricated kit, Rooftop 150');
   assert.equal(T.docText({ solar: { structure: { kind: 'raised', front: 1829, back: 2438, steel: 'gi' } } }, st), 'Site-cut structure, elevated, 6 × 8 ft, GI');
+  // build 161 (his word of 24 Dec: "in video don't say ask structure say zam or hot dip na with it's height"): for
+  // a client, the coating and the height, never the supplier or a type's own name
+  assert.equal(T.clientText(p(T.ASK_HDG), st), 'Hot-dip galvanised, elevated, 6 × 8 ft');
+  assert.equal(T.clientText(p(T.ASK_ZAM), st), 'ZAM coated, elevated, 6 × 8 ft');
+  assert.ok(!/Rooftop|ASK|kit/i.test(T.clientText(p(own), st)) && / ft$/.test(T.clientText(p(own), st)), T.clientText(p(own), st));
+  assert.equal(T.clientText({ solar: { structure: { kind: 'raised', front: 1829, back: 2438, steel: 'hdg' } } }, st), 'Hot-dip galvanised, elevated, 6 × 8 ft');
+  assert.equal(T.clientText({ solar: { structure: { kind: 'raised', front: 1829, back: 2438, steel: 'gi' } } }, st), 'GI, elevated, 6 × 8 ft');
   assert.equal(T.docText({ solar: { structure: { kind: 'low', front: 305, back: 914, steel: 'hdg' } } }, st), 'Site-cut structure, low, 1 × 3 ft, hot-dip galvanised');
   assert.equal(T.ofPlan({ solar: { structure: { kind: 'raised', front: 1829, back: 2438 } } }, st).name, 'Site-cut 6 × 8 ft');
 });

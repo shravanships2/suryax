@@ -1238,47 +1238,132 @@
     return D.pdf([{ blob }], o.title);
   };
   D.close = function () { if (!view) return; for (const q of view.pages.concat(view.sheet ? [view.sheet] : [])) URL.revokeObjectURL(q.url); view.el.remove(); view = null; };
-  D.open = function () {
+  /* ---------- the document kept (build 161) ---------- */
+  /* Bharat, 24 Dec, 10:41: "the pdf everytime it should render only if some changes are made right?? and also we can
+     re render on our choice too right??". The pages of a plan's document are kept on the phone with the key of what
+     they were made from: the plan, the settings, the person and the build. Opened again with nothing changed, the
+     document stands at once; Render again makes it new. The pages of the 40 plans opened last are kept (about 3 MB a
+     plan); a plan deleted takes its pages with it (D.forget), App settings deletes them all (D.forgetAll). A sample
+     plan's are not kept. */
+  const KEEP = 40;
+  const docKey = (p) => RP.arka.keyOf(p) + '.' + RP.arka.hash([A.S, RP.arka.on() ? (RP.arka.me() || {}).name || '' : '', A.state.version || null]);
+  const whenText = (t) => { const d = new Date(t), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], hh = d.getHours(); return d.getDate() + ' ' + M[d.getMonth()] + ', ' + (hh % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (hh >= 12 ? ' pm' : ' am'); };
+  async function dropKept(id) {
+    const m = await RP.store.get('doc.' + id);
+    if (!m) return;
+    for (let i = 1; i <= (m.n || 0); i++) await RP.store.deleteBlob('doc.' + id + '.' + i);
+    if (m.sheet) await RP.store.deleteBlob('doc.' + id + '.sheet');
+    await RP.store.set('doc.' + id, null);
+  }
+  async function keepDoc(p, pages, sheet) {
+    try {
+      await dropKept(p.id);
+      for (const q of pages) await RP.store.putBlob('doc.' + p.id + '.' + q.n, q.blob);
+      if (sheet) await RP.store.putBlob('doc.' + p.id + '.sheet', sheet.blob);
+      const meta = (q) => ({ n: q.n, N: q.N, title: q.title, marks: q.marks });
+      await RP.store.set('doc.' + p.id, { key: docKey(p), at: Date.now(), n: pages.length, pages: pages.map(meta), sheet: sheet ? meta(sheet) : null });
+      // the plans whose pages are kept, the newest first; past KEEP the oldest go
+      const ix = ((await RP.store.get('doc.index')) || []).filter((x) => x !== p.id);
+      ix.unshift(p.id);
+      for (const old of ix.splice(KEEP)) await dropKept(old);
+      await RP.store.set('doc.index', ix);
+    } catch (e) { console.log('ROOFAPP error doc keep ' + (e && e.message)); }
+  }
+  async function keptDoc(p) {
+    const made = [];
+    try {
+      const m = await RP.store.get('doc.' + p.id);
+      if (!m || m.key !== docKey(p) || !m.n || !m.pages) return null;
+      const load = async (q, key) => { const blob = await RP.store.getBlob(key); if (!blob) throw new Error('page'); const x = Object.assign({}, q, { blob, url: URL.createObjectURL(blob) }); made.push(x); return x; };
+      const pages = [];
+      for (const q of m.pages) pages.push(await load(q, 'doc.' + p.id + '.' + q.n));
+      return { at: m.at, pages, sheet: m.sheet ? await load(m.sheet, 'doc.' + p.id + '.sheet') : null };
+    } catch (e) {
+      for (const x of made) URL.revokeObjectURL(x.url);
+      return null;
+    }
+  }
+  D.keptCount = async () => ((await RP.store.get('doc.index')) || []).length;
+  D.forgetAll = async function () {
+    for (const id of (await RP.store.get('doc.index')) || []) await dropKept(id);
+    await RP.store.set('doc.index', []);
+  };
+  /* a plan deleted (build 161): its kept pages, the design PDF the app holds for sharing and its copy in the SuryaX
+     folder; a file a plan that stays goes by too (two plans of one customer share a name) is left. mine: the plan's
+     row in the list of plans, others: the rows of the plans that stay */
+  D.forget = async function (id, mine, others) {
+    await dropKept(id);
+    await RP.store.set('doc.index', ((await RP.store.get('doc.index')) || []).filter((x) => x !== id));
+    const rec = await RP.store.get('pdf.' + id), N = globalThis.RoofNative;
+    await RP.store.set('pdf.' + id, null);
+    const sharedOf = (r) => safeName({ site: { customer: r.customer } }, '-solar-design.pdf');
+    const shared = (rec && rec.name) || (mine ? sharedOf(mine) : ''), kept = (rec && rec.kept) || (mine ? RP.backup.nameOf(mine, '.pdf') : '');
+    if (shared && !(others || []).some((r) => sharedOf(r) === shared)) { try { if (N && N.sharedDelete) N.sharedDelete(shared); } catch (e) { /* it stays until the files are deleted in App settings */ } }
+    if (kept && !(others || []).some((r) => RP.backup.nameOf(r, '.pdf') === kept)) RP.backup.remove('PDF', kept);
+  };
+  D.open = function (o) {
+    o = o || {};
     D.close();
     const p = A.state.plan;
     if (!p) return;
     const sep = approval() === 'separate';
-    const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: yearOn() && !A.yearNow() ? 'Calculating shading for every day of the year…' : 'Preparing the pages…' });
+    const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: 'Preparing the pages…' });
     const send = h('button', { class: 'bt f', disabled: true, onclick: () => D.share() }, ic('file', 18), RP.video.can() ? 'Share' : 'Share PDF');
+    // build 161: the document as it was made last stands when nothing changed since; this makes it new
+    const again = h('button', { class: 'docv-again', disabled: true, data: { act: 'docagain' }, text: 'Render again', onclick: () => D.open({ again: true }) });
     // 6.18.1: while the pages are made, the mark of work in progress: the outline of what is being made, its stage in
     // words and the share done
     const wk = RP.motion.work({ size: 40, stage: yearOn() && !A.yearNow() ? 'sun' : 'roof', text: yearOn() && !A.yearNow() ? 'Calculating annual shade' : 'Rendering the model' });
-    const work = h('div', { class: 'docv-work', data: { work: 'doc' } }, wk.el);
+    const work = h('div', { class: 'docv-work gone', data: { work: 'doc' } }, wk.el);
     const el = h('div', { class: 'docv' },
-      h('div', { class: 'docv-bar' }, h('button', { class: 'ib', 'aria-label': 'Close the document', onclick: D.close }, ic('x', 22)), h('div', { class: 'docv-tt' }, h('b', { text: 'Design document' }), note)),
+      h('div', { class: 'docv-bar' }, h('button', { class: 'ib', 'aria-label': 'Close the document', onclick: D.close }, ic('x', 22)), h('div', { class: 'docv-tt' }, h('b', { text: 'Design document' }), note), again),
       work,
       list,
       h('div', { class: 'docv-foot' }, h('button', { class: 'bt tn', onclick: () => D.details(() => D.open()) }, ic('pencil', 18), 'Project details'), send));
     document.body.appendChild(el);
-    view = { el, pages: [], sheet: null, done: false };
+    view = { el, pages: [], sheet: null, done: false, kept: 0 };
     const mine = view;
-    D.build((q) => {
-      if (view !== mine) { URL.revokeObjectURL(q.url); return; }
-      mine.pages.push(q);
-      list.appendChild(h('div', { class: 'docv-page' }, h('img', { src: q.url, alt: q.title }), h('small', { text: q.n + '. ' + q.title })));
-      note.textContent = 'Page ' + q.n + ' of ' + q.N;
-    }, { stage: (k, words, share) => { if (view === mine) wk.set(k, words, share); } }).then(async () => {
+    const pageEl = (q, name) => h('div', { class: 'docv-page' }, h('img', { src: q.url, alt: q.title }), h('small', { text: name || q.n + '. ' + q.title }));
+    const sheetEls = (q) => {
+      mine.sheet = q;
+      list.appendChild(h('div', { class: 'docv-sep' }, h('b', { text: 'Separate sheet' }), h('span', { text: 'Notes and approval, as a separate PDF for printing and signature.' })));
+      list.appendChild(pageEl(q, 'Notes and approval'));
+      list.appendChild(h('div', { class: 'docv-sheet' }, h('button', { class: 'bt tn bl', onclick: () => D.shareSheet() }, ic('file', 18), 'Share the approval sheet')));
+    };
+    const ready = (words) => { mine.done = true; send.disabled = false; again.disabled = false; note.textContent = words; };
+    const count = () => mine.pages.length + ' pages' + (mine.sheet ? ' and the approval sheet' : '');
+    (async () => {
+      const k = o.again || A.state.temp ? null : await keptDoc(p);
+      if (view !== mine) { if (k) for (const q of k.pages.concat(k.sheet ? [k.sheet] : [])) URL.revokeObjectURL(q.url); return; }
+      if (k) {
+        for (const q of k.pages) { mine.pages.push(q); list.appendChild(pageEl(q)); }
+        if (k.sheet) sheetEls(k.sheet);
+        mine.kept = k.at;
+        el.dataset.kept = '1';
+        ready(count() + ' · rendered ' + whenText(k.at) + '. Review, then share.');
+        return;
+      }
+      work.classList.remove('gone');
+      note.textContent = yearOn() && !A.yearNow() ? 'Calculating shading for every day of the year…' : 'Preparing the pages…';
+      await D.build((q) => {
+        if (view !== mine) { URL.revokeObjectURL(q.url); return; }
+        mine.pages.push(q);
+        list.appendChild(pageEl(q));
+        note.textContent = 'Page ' + q.n + ' of ' + q.N;
+      }, { stage: (k2, words, share) => { if (view === mine) wk.set(k2, words, share); } });
       if (view !== mine) return;
       // App settings, Design PDF, Notes and approval page: Separate PDF. It comes after the pages, with its own button
       if (sep) {
         const [q] = await D.build(null, { sheet: true });
         if (view !== mine) { if (q) URL.revokeObjectURL(q.url); return; }
-        mine.sheet = q;
-        list.appendChild(h('div', { class: 'docv-sep' }, h('b', { text: 'Separate sheet' }), h('span', { text: 'Notes and approval, as a separate PDF for printing and signature.' })));
-        list.appendChild(h('div', { class: 'docv-page' }, h('img', { src: q.url, alt: q.title }), h('small', { text: 'Notes and approval' })));
-        list.appendChild(h('div', { class: 'docv-sheet' }, h('button', { class: 'bt tn bl', onclick: () => D.shareSheet() }, ic('file', 18), 'Share the approval sheet')));
+        sheetEls(q);
       }
-      mine.done = true; send.disabled = false;
-      note.textContent = mine.pages.length + ' pages' + (sep ? ' and the approval sheet' : '') + '. Review, then share.';
+      ready(count() + '. Review, then share.');
       // done: a tick in the outline, then the line gives its place to the pages
       wk.set('page', null, 1).done('Design document ready');
       setTimeout(() => { if (work.isConnected) work.classList.add('gone'); }, 1300);
-    });
+      if (!A.state.temp && mine.pages.length) keepDoc(p, mine.pages, mine.sheet);
+    })().catch((e) => console.log('ROOFAPP error doc open ' + (e && e.stack)));
   };
   const safeName = (p, end) => ((p.site.customer || 'design').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design') + end;
   D.safeName = safeName;
@@ -1310,18 +1395,23 @@
       if (!film || view !== mine) return;   // stopped, or it could not be made: a line has said so
     }
     const bytes = await D.pdf(mine.pages, 'Solar design ' + (p.site.customer || ''));
-    /* 6.18.2, build 159 (his report of 24 Dec: with both, only the message went): the PDF goes with its message,
-       as it does alone; the video follows as a second message (RP.share.next). The message: RP.share.caption. */
-    const name = safeName(p, '-solar-design.pdf');
-    RP.share.file(name, 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), RP.share.words(film ? 'both' : 'pdf'));
-    if (film) RP.share.next({ files: [{ name: film.name, mime: 'video/mp4' }], text: RP.share.words('video2') });
+    /* Build 161 (his test of build 160: the PDF arrived without its text, the video with it): the PDF goes alone;
+       the message (RP.share.caption) follows as a second share, on the video when there is one, else as a text
+       (RP.share.next). */
+    const name = safeName(p, '-solar-design.pdf'), words = RP.share.words('pdf');
+    RP.share.file(name, 'application/pdf', 'data:application/pdf;base64,' + base64(bytes));
+    if (RP.share.onPhone()) {
+      if (film) RP.share.next({ kind: 'video', files: [{ name: film.name, mime: 'video/mp4' }], text: words });
+      else if (words) RP.share.next({ kind: 'text', text: words });
+    }
     // 6.3.2: a worked example or the sample site is not saved anywhere
     if (A.state.temp) return;
     RP.share.sent(p);
     // 6.17.5: Home says Shared for a plan whose design PDF went out as the plan stands (of: the plan's own stamp then)
     p.shared = { at: new Date().toISOString(), of: p.updated };
     // a copy in the SuryaX folder of the phone, which stays when the app is removed
-    try { RP.backup.keepPdf(Object.assign({}, p, { summary: D.summary(p, A.state.res) }), bytes); } catch (e) { /* the share went */ }
+    // (build 161: the names both go by are kept, so that the plan takes them along when it is deleted)
+    try { const kept = RP.backup.keepPdf(Object.assign({}, p, { summary: D.summary(p, A.state.res) }), bytes); RP.store.set('pdf.' + p.id, { name, kept: kept || '' }); } catch (e) { /* the share went */ }
     // 6.1: the shared PDF also goes to the plan's lead in Arka as a link (Google Drive, through Arka)
     A.save(true).then(() => RP.arka.pdfShared(p, bytes)).catch(() => {});
   }

@@ -30,7 +30,7 @@ test('the message with the design PDF: a greeting, one headline, the shade, the 
   // draft or of a measurement to come; a plan with measurements pending only does not say "ready"
   const d = text(site(), 'pdf');
   assert.match(d, /\nHere is your rooftop solar design\. \u2600\uFE0F\n/);
-  for (const k of ['pdf', 'both', 'video']) for (const rev of [false, true]) assert.ok(!/draft|measure|final sizes/i.test(text(site(), k, { revised: rev })), k);
+  for (const k of ['pdf', 'video']) for (const rev of [false, true]) assert.ok(!/draft|measure|final sizes/i.test(text(site(), k, { revised: rev })), k);
   assert.ok(L.includes('Questions about the design? Rajkumar Chahar (Project Coordinator): 9811100001'), t);
   assert.deepStrictEqual(L.slice(-3), ['', 'Team ST Green Energy', 'www.stgreenenergy.in']);
   assert.ok(L.length <= 10 && t.length < 260, 'short: ' + L.length + ' lines, ' + t.length + ' characters');
@@ -38,12 +38,14 @@ test('the message with the design PDF: a greeting, one headline, the shade, the 
   assert.ok(!/units|kWp|kW\b|panels of/.test(t), 'no numbers of the system: they are in the document');
 });
 
-test('another text for the video, for both, and for the video that follows', () => {
-  const o = site('b1'), pdf = text(o, 'pdf'), video = text(o, 'video'), both = text(o, 'both'), second = text(o, 'video2');
+test('another text for the video alone; one message for the document, alone or with the video after it', () => {
+  // build 161: the message never goes with the PDF (WhatsApp drops it there): it follows as a text, or on the video
+  // that follows the PDF, so it names no "next message" and there is no line for a video of its own
+  const o = site('b1'), pdf = text(o, 'pdf'), video = text(o, 'video');
   assert.match(video, /\nHere is the 3D video of your rooftop solar design\. \uD83C\uDFA5\n/);
-  assert.ok(both.includes('\uD83C\uDFA5 3D video in the next message') && !pdf.includes('next message') && !video.includes('next message'));
-  assert.strictEqual(second, '\uD83C\uDFA5 3D video of your rooftop solar design');
-  assert.strictEqual(new Set([pdf, video, both, second]).size, 4);
+  assert.ok(!pdf.includes('next message') && !video.includes('next message'));
+  assert.notStrictEqual(pdf, video);
+  assert.strictEqual(text(o, 'both'), pdf, 'any kind but the video alone is the document\'s message');
 });
 
 test('a revised design: another text, shorter', () => {
@@ -51,8 +53,7 @@ test('a revised design: another text, shorter', () => {
   assert.strictEqual(rev, ['Hi Shravan Chaudhary ji,', '', 'Your revised solar design is attached. \u2705', '', 'Questions? Rajkumar Chahar: 9811100001', '', 'Team ST Green Energy'].join('\n'));
   assert.ok(rev.length < pdf.length - 60, rev.length + ' against ' + pdf.length);
   assert.match(text(o, 'video', { revised: true }), /\nThe 3D video of your revised solar design is attached\. \uD83C\uDFA5\n/);
-  assert.match(text(o, 'both', { revised: true }), /attached\. \u2705 The 3D video is in the next message\.\n/);
-  assert.strictEqual(text(o, 'video2', { revised: true }), '\uD83C\uDFA5 3D video of your revised rooftop solar design');
+  assert.strictEqual(text(o, 'both', { revised: true }), rev);
 });
 
 test('the shade in one line: none, or some with where to read more', () => {
