@@ -93,7 +93,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     video's own line is "🎥 3D video of your rooftop solar design".
 518. **Not built, proposed: straight to the client's own chat.** With the client's mobile number of the plan the
     share could open that client's WhatsApp chat (no contact to select, twice). It uses an entry of WhatsApp that is
-    not documented, and the number must be the client's WhatsApp number: his word first.
+    not documented, and the number must be the client's WhatsApp number: his word first. **His word came on 24 Dec,
+    22:08: built in 6.19.0 (534, 535, 542).**
 519. **Build 159: the words of the message, his to change**: the headlines ("Your rooftop solar design is ready! ☀️",
     "Here is the 3D video of your rooftop solar design. 🎥", "Your revised solar design is attached. ✅"); the shade
     line as the video's last card says it, with "Details in the document." where there is shade; "Questions about
@@ -183,3 +184,36 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     not know the supplier).
 533. **Build 161: a text is no longer sent with any PDF** (the approval sheet, a parts list): the file's name says
     what it is.
+
+## 6.19.0, build 162 (24 Dec, his message of 22:08)
+
+534. **A file straight to a number's chat rests on something WhatsApp does not document.** The text goes by
+    WhatsApp's own link (`https://wa.me/<number>?text=...`), which opens any number. A file carries the number in the
+    entry `jid` of the share. As far as is known it opens the chat of a number WhatsApp knows (a contact, a chat that is
+    there) and shows its contact list for any other. That is why the message goes first: the chat is then there and
+    stands first among the recent chats of that list. Not tried: there is no WhatsApp here and none on the emulator. **His word**: does the PDF
+    open in the client's chat, for a number in his contacts and for one that is not? If never: the files go back to
+    the share sheet and the message keeps the direct chat.
+535. **PDF and video are three presses of Send** (message, PDF, video), the PDF alone two. WhatsApp drops a text on a
+    document and mixed files with a text, so one share for all of it does not exist. The other order, the PDF and then
+    the video with the message on it, is two presses and puts the greeting last: one line in `H.design`. His word.
+536. **The next step by itself**: 0.9 seconds after the person is back; back within 2.5 seconds counts as nothing sent and
+    the step waits for its button. Both numbers are Claude's. The app cannot see whether Send was pressed: the sheet
+    says "Opened in WhatsApp", not "Sent".
+537. **The arrester's shadow is left out of the message and of the video's last card while it takes under 5% of the
+    year** (0.5 to 2.5% on the nine sample plans). 5% is Claude's reading of "very small". Those two then say "No shade
+    from buildings or trees", which stays true. **The design PDF still names it** (its annual shade page is the measured
+    record): his word if it should not.
+538. **The figures (the Message tile) no longer say Draft.** Taken from 24 Dec, 03:28 ("the design is made after the site
+    measurement"). A plan with measurements pending can so be sent as plain figures; the Pre-share check stands over
+    the tiles, and the design PDF keeps its Draft mark.
+539. **Two fingers left or right rotate the view now**; before they moved it, as one finger does. With the whole house in
+    view the tilt ends at level; zoomed in, a longer drag looks up (his wish of 10 Dec). His word after a day with it,
+    first of all on the oldest phone of the team.
+540. **The bar of the view**: folded at each lowering of the tray; in the half view open until it is folded by hand, and
+    then kept so on that phone. "By default it pushes down to side" was read as said of the full view.
+541. **The shading mark** stands on every tab of the half view, Sun and Share too. The line opens for 4 seconds by a tap,
+    for 3.5 by itself when the result turns, and at once for a table that does not fit.
+542. **The number is the plan's mobile**, taken from the lead's first number in Arka. A client whose WhatsApp is on another
+    number: Send to, Change mobile number. That changes the plan, not the lead in Arka.
+543. **Another number in the plan starts the count of designs anew**: its first message is "ready", not "revised".

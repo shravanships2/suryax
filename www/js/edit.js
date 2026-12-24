@@ -6,7 +6,11 @@
    first; every other finger moves the camera. While a thing moves only the picture moves, so it
    stays under the finger; the numbers are worked out when it is let go. It clicks to walls, to the
    edges of other blocks and to the wall gap, on a grid that follows the zoom. Dots stretch a
-   block, the arrow raises it, the round knob turns it. */
+   block, the arrow raises it, the round knob turns it.
+   6.19.0: from a low view a thing goes along the roof as far as the finger went on the screen (`under`, CAM.lowMove): the
+   roof is seen so flat there that the spot under a finger is metres away a few pixels higher. A finger that comes down on
+   a button of the view and then moves, or is one of two, is a finger on the view (a look round with two fingers near the
+   foot of the view had one of them on the shade line, and slid the view instead). */
 (function (root) {
   const RP = root.RP, A = RP.app, SC = RP.scene, CAM = RP.cam, PL = RP.plan, G = RP.geo, SO = RP.solar, U = RP.units;
   const { h, icon, toast } = RP.ui;
@@ -17,6 +21,8 @@
   // a handle a finger is on: the handles are not drawn again until it lifts (a redraw in between, as when
   // the shade is counted again, took the handle away from under a finger and its tap was lost)
   let held = null;
+  // 6.19.0: until when a click on the view is not one (the finger that made it moved the view)
+  let noClick = 0;
   // 6.5: the house is locked in place (App settings, Buildings, House position): said once a session
   let lockTold = false;
   const locked = (w) => !!(w && A.S.lockHouse !== false && A.state.res && A.state.res.W.house && w.id === A.state.res.W.house.id);
@@ -40,12 +46,26 @@
     el.addEventListener('pointercancel', cancel);
     el.addEventListener('wheel', (e) => { e.preventDefault(); const p = rel(e); CAM.wheel(p[0], p[1], e.deltaY); }, { passive: false });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('click', (e) => { if (performance.now() < noClick) { e.stopPropagation(); e.preventDefault(); } }, true);
     SC.onDraw(place);
   };
 
   /* ---------- fingers on the view ---------- */
+  /* a finger that came down on a button of the view is a finger on the view from here on: the button is not pressed */
+  function fromButton(f) {
+    noClick = performance.now() + 1500;
+    try { view.setPointerCapture(f.id); } catch (x) { /* old WebView */ }
+  }
   function down(e) {
-    if (e.target.closest && e.target.closest('button, .hd, .wl')) return;
+    if (e.target.closest && e.target.closest('.hd, .wl')) return;
+    if (e.target.closest && e.target.closest('button, .north')) {
+      if (e.pointerType === 'mouse') return;
+      const q = rel(e), f = { id: e.pointerId, x0: q[0], y0: q[1], x: q[0], y: q[1], t0: performance.now(), role: 'button' };
+      fingers.set(e.pointerId, f);
+      noClick = 0;
+      if (fingers.size > 1) { if (drag) abortDrag(); clearTimeout(lpTimer); for (const g of fingers.values()) if (g.role !== 'cam') { if (g.role === 'button') fromButton(g); g.role = 'cam'; CAM.down(g.id, g.x, g.y); } }
+      return;
+    }
     e.preventDefault();
     // the view gliding on (a flick, Fit, a turn) stops under the finger, even one that stays still
     CAM.stop();
@@ -57,7 +77,7 @@
     if (fingers.size > 1) {
       if (drag) abortDrag();
       clearTimeout(lpTimer);
-      for (const g of fingers.values()) if (g.role !== 'cam') { g.role = 'cam'; CAM.down(g.id, g.x, g.y); }
+      for (const g of fingers.values()) if (g.role !== 'cam') { if (g.role === 'button') fromButton(g); g.role = 'cam'; CAM.down(g.id, g.x, g.y); }
       return;
     }
     if (A.state.mode === 'trace') { f.role = 'trace'; return; }
@@ -88,6 +108,13 @@
     const p = rel(e);
     const mx = e.movementX, my = e.movementY;
     f.x = p[0]; f.y = p[1];
+    if (f.role === 'button') {
+      // (a little more than a finger's wobble on a button)
+      if (Math.hypot(p[0] - f.x0, p[1] - f.y0) <= SLOP + 7) return;
+      CAM.stop(); fromButton(f);
+      f.role = 'cam'; CAM.down(f.id, f.x0, f.y0); CAM.move(f.id, p[0], p[1], e.timeStamp);
+      return;
+    }
     if (f.role === 'orbit') { CAM.mouseOrbit(p[0], p[1], mx, my); return; }
     if (f.role === 'cam') { CAM.move(f.id, p[0], p[1], e.timeStamp); return; }
     if (f.role === 'drag') { dragMove(f); return; }
@@ -102,6 +129,8 @@
     if (!f) return;
     fingers.delete(e.pointerId);
     clearTimeout(lpTimer);
+    if (noClick) noClick = performance.now() + 350;
+    if (f.role === 'button') return;
     if (f.role === 'cam') { CAM.up(f.id, e.timeStamp); return; }
     if (f.role === 'orbit') { CAM.cancel(); return; }
     if (f.role === 'drag') { endDrag(); return; }
@@ -227,6 +256,12 @@
   }
 
   /* ---------- moving a block or a table ---------- */
+  /* 6.19.0: the point of the level at height z (mm) a finger at (x, y) has taken a thing to. R: where the finger took hold,
+     on the screen (s) and on the thing (p, mm) */
+  function under(x, y, z, R) {
+    const m = R && CAM.lowMove(R.s, [x, y], R.p);
+    return m ? [R.p[0] + m[0], R.p[1] + m[1]] : SC.planeAt(x, y, z);
+  }
   function startMove(f, hit, asHandle) {
     f.role = 'drag';
     const st = A.state, plan = st.plan, res = st.res;
@@ -244,9 +279,9 @@
       // 6.3: a balcony or a chajja keeps to the walls of its building: it slides along them, round the corners
       if (w.b.att && w.parent && w.b.pts) {
         const host = res.W.by.get(w.parent), wo = PL.wallOf(host.poly, w.b.pts), p0 = G.ccw(w.b.pts), e0 = G.edge(p0, 0);
-        const q0 = SC.planeAt(f.x0, f.y0, w.z1);
         const mid = [wo.e.a[0] + wo.e.d[0] * wo.s, wo.e.a[1] + wo.e.d[1] * wo.s];
-        drag = { type: 'wall', w, host, host0: host, wo, keys: ['b:' + w.id], m0: [(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2], a0: Math.atan2(e0.d[1], e0.d[0]), along: q0 ? (q0[0] - mid[0]) * wo.e.d[0] + (q0[1] - mid[1]) * wo.e.d[1] : 0, dx: 0, dy: 0, handle: !!asHandle };
+        const R = { s: [f.x0, f.y0], p: hit.p || [mid[0], mid[1], w.z1] }, q0 = under(f.x0, f.y0, w.z1, R);
+        drag = { type: 'wall', R, w, host, host0: host, wo, keys: ['b:' + w.id], m0: [(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2], a0: Math.atan2(e0.d[1], e0.d[0]), along: q0 ? (q0[0] - mid[0]) * wo.e.d[0] + (q0[1] - mid[1]) * wo.e.d[1] : 0, dx: 0, dy: 0, handle: !!asHandle };
         buzz(8);
         place();
         return;
@@ -254,7 +289,7 @@
       const ids = [w.id].concat(PL.descendants(plan, w.id));
       const keys = ids.map((id) => 'b:' + id).concat(plan.tables.filter((t) => ids.includes(t.on)).map((t) => 't:' + t.id));
       const at = hit.p ? hit.p : [w.c[0], w.c[1], w.top];
-      drag = { type: 'block', w, ids, keys, z: w.base, gz: at[2], grab: [at[0], at[1]], off: [at[0] - w.c[0], at[1] - w.c[1]], dx: 0, dy: 0, parent: w.parent, rooted: !w.parent && (w.k.group === 'around' || w.kind === 'house' || w.kind === 'neighbour') };
+      drag = { type: 'block', R: { s: [f.x0, f.y0], p: at }, w, ids, keys, z: w.base, gz: at[2], grab: [at[0], at[1]], off: [at[0] - w.c[0], at[1] - w.c[1]], dx: 0, dy: 0, parent: w.parent, rooted: !w.parent && (w.k.group === 'around' || w.kind === 'house' || w.kind === 'neighbour') };
       // 6.5: the last place it could stand during this slide (none when it starts in another's space: an
       // old plan, a typed distance; then it moves freely until it is clear)
       if ((!PL.soft(w) || PL.walled(w)) && !PL.clash(res.W, PL.wallsOf(w), w.parent, ids, { room: !!w.k.room, wallsOnly: PL.soft(w) })) drag.ok = { dx: 0, dy: 0, on: w.parent };
@@ -262,8 +297,8 @@
       const g = res.tables.find((x) => x.id === hit.id);
       if (!g) { f.role = 'cam'; return; }
       const list = st.moveAll && g.ours ? res.tables.filter((x) => x.ours) : [g];
-      const z = hit.p ? hit.p[2] : g.base;
-      drag = { type: 'table', g, list, keys: list.map((x) => 't:' + x.id), z, grab: SC.planeAt(f.x0, f.y0, z), dx: 0, dy: 0, on: g.on, fit: g.fit };
+      const z = hit.p ? hit.p[2] : g.base, R = hit.p ? { s: [f.x0, f.y0], p: hit.p } : null;
+      drag = { type: 'table', R, g, list, keys: list.map((x) => 't:' + x.id), z, grab: under(f.x0, f.y0, z, R), dx: 0, dy: 0, on: g.on, fit: g.fit };
     }
     if (!drag.grab) { drag = null; f.role = 'cam'; if (!asHandle) CAM.down(f.id, f.x0, f.y0); return; }
     // started from a handle: the handles stay on the screen while it moves (the one under the finger keeps it)
@@ -294,7 +329,7 @@
           if (up) on = up.id;
           else {
             // along or down: what is under the block where the finger has taken it at this height
-            const q0 = SC.planeAt(f.x, f.y, cur + (drag.gz - w.base));
+            const q0 = under(f.x, f.y, cur + (drag.gz - w.base), drag.R);
             if (q0) {
               const c0 = [q0[0] - drag.off[0], q0[1] - drag.off[1]];
               let best = null;
@@ -305,7 +340,7 @@
         }
         // the finger keeps hold of the same point of the block, at the height it would have there
         const base = on ? W.by.get(on).top : 0;
-        q = SC.planeAt(f.x, f.y, base + (drag.gz - w.base));
+        q = under(f.x, f.y, base + (drag.gz - w.base), drag.R);
         if (!q) return;
         // 6.5: taken up onto a top, it goes where the finger points on that top (held at the height it was
         // grabbed at, it first went past the top and then dropped to the roof beside it)
@@ -323,7 +358,7 @@
           }
         }
         const S0 = W.by.get(drag.g.on), S1 = W.by.get(drag.on);
-        q = SC.planeAt(f.x, f.y, drag.z + (S0 && S1 ? S1.top - S0.top : 0));
+        q = under(f.x, f.y, drag.z + (S0 && S1 ? S1.top - S0.top : 0), drag.R);
         if (!q) return;
       }
       let dx = drag.type === 'block' ? q[0] - drag.off[0] - drag.w.c[0] : q[0] - drag.grab[0], dy = drag.type === 'block' ? q[1] - drag.off[1] - drag.w.c[1] : q[1] - drag.grab[1];
@@ -457,7 +492,7 @@
      the middle of the wall; round a corner it turns to the next wall */
   function wallMove(f) {
     const { w, wo } = drag;
-    const q = SC.planeAt(f.x, f.y, w.z1);
+    const q = under(f.x, f.y, w.z1, drag.R);
     if (!q) return;
     // 6.3.1: slid near the wall of another building that stands at this height (a neighbour, a floor on
     // the house), it goes onto that wall; the nearer wall wins by 400, so it does not flicker between two
@@ -567,12 +602,12 @@
       };
       drag = d;
     } else {
-      const W = st.res.W, S = W.by.get(L.s), z = L.base, g0 = SC.planeAt(f.x0, f.y0, z);
+      const W = st.res.W, S = W.by.get(L.s), z = L.base, R = { s: [f.x0, f.y0], p: [L.at[0], L.at[1], z] }, g0 = under(f.x0, f.y0, z, R);
       if (!g0) { f.role = 'cam'; if (!asHandle) CAM.down(f.id, f.x0, f.y0); return; }
       const inn = S ? G.inset(S.inner, RP.la.PLATE / 2 + 10) || S.inner : null;
       const d = { type: 'la', handle: !!asHandle, keys, dx: 0, dy: 0, ok: L.at.slice() };
       d.move = (ff) => {
-        const q = SC.planeAt(ff.x, ff.y, z);
+        const q = under(ff.x, ff.y, z, R);
         if (!q) return;
         const nx = L.at[0] + q[0] - g0[0], ny = L.at[1] + q[1] - g0[1], plate = G.rect(nx, ny, RP.la.PLATE, RP.la.PLATE, 0);
         // where it cannot stand (past the parapet, on a thing) it stays at the last place it could
@@ -901,9 +936,9 @@
     }
     // turn: off the corner that is furthest up and right on the screen
     if ((!w.round || w.shape === 'tree') && !onWall && !locked(w)) {
-      let best = null;
-      for (const v of w.poly) { const s = scr(v[0], v[1], z); if (s && (!best || s[0] - s[1] > best[0] - best[1])) best = s; }
-      if (best && !w.round) handle('turn', out(best, 38), icon('rotate', 18, 2.4), (start) => turnDrag(w, start));
+      let best = null, bv = null;
+      for (const v of w.poly) { const s = scr(v[0], v[1], z); if (s && (!best || s[0] - s[1] > best[0] - best[1])) { best = s; bv = v; } }
+      if (best && !w.round) handle('turn', out(best, 38), icon('rotate', 18, 2.4), (start) => turnDrag(w, start, bv));
     }
     numbers();
   }
@@ -955,12 +990,12 @@
       return;
     }
     const top = g.base + (g.back0 || 0) + (g.dz || 0);
-    let best = null;
-    for (const v of g.foot) { const s = scr(v[0], v[1], top); if (s && (!best || s[0] - s[1] > best[0] - best[1])) best = s; }
+    let best = null, bv = null;
+    for (const v of g.foot) { const s = scr(v[0], v[1], top); if (s && (!best || s[0] - s[1] > best[0] - best[1])) { best = s; bv = v; } }
     const cs = scr(g.t.cx, g.t.cy, top);
     if (best && cs) {
       const v = [best[0] - cs[0], best[1] - cs[1]], l = Math.hypot(v[0], v[1]) || 1;
-      handle('turn', [best[0] + (v[0] / l) * 34, best[1] + (v[1] / l) * 34], icon('rotate', 18, 2.4), (start) => tableTurn(g, start));
+      handle('turn', [best[0] + (v[0] / l) * 34, best[1] + (v[1] / l) * 34], icon('rotate', 18, 2.4), (start) => tableTurn(g, start, bv));
     }
     // 6.3.2: existing panels: an arrow raises or lowers the whole set
     if (!g.ours && cs) {
@@ -1011,10 +1046,10 @@
     return { W, w2: W.by.get(w.id), b };
   }
   function stretchDrag(w, i, start) {
-    const z = topZ(w);
-    const g0 = SC.planeAt(start[0], start[1], z);
+    const z = topZ(w), e = i >= 0 ? G.edge(w.poly, i) : null;
+    const R = { s: start, p: e ? [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2, z] : [w.c[0] + (w.b.d || 1000) / 2, w.c[1], z] };
+    const g0 = under(start[0], start[1], z, R);
     if (!g0) return {};
-    const e = i >= 0 ? G.edge(w.poly, i) : null;
     const tg = siblingsTargets(w);
     let last = null;
     // 6.14.1: a wall or a size stops where the thing would no longer fit (the walls round the roof, another thing, what
@@ -1036,7 +1071,7 @@
       });
     } };
     return { tap: () => toast('Drag a dot to move that wall in or out.'), move: (p) => {
-      const q = SC.planeAt(p[0], p[1], z);
+      const q = under(p[0], p[1], z, R);
       if (!q) return;
       const k = SC.pxPerMm(q[0], q[1], z), thr = Math.min(600, 10 / Math.max(1e-4, k)), step = gridStep(k);
       if (i < 0) {
@@ -1183,9 +1218,10 @@
     if (P) for (const e of edgesOf(P.inner || P.poly)) { const a = G.angDeg(e.d); for (let k = 0; k < 4; k++) out.push(a + 90 * k); }
     return out.concat(extra || []);
   }
-  function turnDrag(w, start) {
-    const z = topZ(w), c = w.c;
-    const g0 = SC.planeAt(start[0], start[1], z);
+  // corner: the corner the handle stands off (from a low view the thing turns as that corner goes with the finger)
+  function turnDrag(w, start, corner) {
+    const z = topZ(w), c = w.c, R = corner ? { s: start, p: [corner[0], corner[1], z] } : null;
+    const g0 = under(start[0], start[1], z, R);
     if (!g0) return {};
     const ids = [w.id].concat(PL.descendants(A.state.plan, w.id));
     const keys = ids.map((id) => 'b:' + id).concat(A.state.plan.tables.filter((t) => ids.includes(t.on)).map((t) => 't:' + t.id));
@@ -1202,7 +1238,7 @@
       if (stopped) RP.build.say(w, stopped, 'turn');
     } };
     return { tap: () => toast('Drag the handle to rotate.'), move: (p) => {
-      const q = SC.planeAt(p[0], p[1], z);
+      const q = under(p[0], p[1], z, R);
       if (!q) return;
       let d = ((Math.atan2(q[1] - c[1], q[0] - c[0]) - a0) * 180) / Math.PI;
       d = G.norm180(d);
@@ -1224,9 +1260,9 @@
       place();
     } };
   }
-  function tableTurn(g, start) {
-    const z = g.base + (g.back0 || 0), c = [g.t.cx, g.t.cy];
-    const g0 = SC.planeAt(start[0], start[1], z);
+  function tableTurn(g, start, corner) {
+    const z = g.base + (g.back0 || 0), c = [g.t.cx, g.t.cy], R = corner ? { s: start, p: [corner[0], corner[1], z] } : null;
+    const g0 = under(start[0], start[1], z, R);
     if (!g0) return {};
     const st = A.state, W = st.res.W;
     const a0 = Math.atan2(g0[1] - c[1], g0[0] - c[0]);
@@ -1238,7 +1274,7 @@
       A.change((p) => { const t = p.tables.find((x) => x.id === g.id); t.az = Math.round(G.norm360((t.az || 0) + last) * 10) / 10; if (t.ours !== false) RP.solar.lock(p, t, 'pos'); });
     } };
     return { tap: () => toast('Drag the handle to rotate the table.'), move: (p) => {
-      const q = SC.planeAt(p[0], p[1], z);
+      const q = under(p[0], p[1], z, R);
       if (!q) return;
       let d = G.norm180(((Math.atan2(q[1] - c[1], q[0] - c[0]) - a0) * 180) / Math.PI);
       let snapped = false;
@@ -1257,7 +1293,7 @@
     } };
   }
   function cornerDrag(w, i, start) {
-    const z = topZ(w);
+    const z = topZ(w), v0 = G.ccw(w.b.pts)[i], R = v0 ? { s: start, p: [v0[0], v0[1], z] } : null;
     const P = w.parent ? A.block(w.parent) : null;
     const axis = P ? G.edge(P.inner, 0).d : [1, 0];
     let last = null;
@@ -1276,7 +1312,7 @@
     return {
       tap: () => { corner = corner === i ? i : i; A.redraw(); },
       move: (p) => {
-        const q = SC.planeAt(p[0], p[1], z);
+        const q = under(p[0], p[1], z, R);
         if (!q) return;
         const k = SC.pxPerMm(q[0], q[1], z), step = gridStep(k);
         const pts = G.ccw(w.b.pts).map((v) => v.slice());

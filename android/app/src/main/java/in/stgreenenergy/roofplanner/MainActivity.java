@@ -372,6 +372,9 @@ public class MainActivity extends Activity {
     private volatile boolean shareLeft = false;
     /** when the last share through the share sheet began (elapsedRealtime); 0 when no share waits for the person's return */
     private volatile long shareAt = 0;
+    /** 6.19.0: the share went straight to an app (the customer's chat), with no share sheet over this one: a return after
+     *  a second is a return, a quick Send and Back too. */
+    private volatile boolean shareDirect = false;
     /** the word to the page that the person is back from a share, held for 0.7 s (onResume, onPause) */
     private final android.os.Handler shareHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private Runnable shareTell = null;
@@ -379,6 +382,7 @@ public class MainActivity extends Activity {
     private void startChooser(Intent send) {
         ShareChosen.chosen = "";
         shareLeft = false;
+        shareDirect = false;
         shareAt = android.os.SystemClock.elapsedRealtime();
         Intent chooser = null;
         try {
@@ -395,6 +399,16 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Log.e(TAG, "cannot share", e);
         }
+    }
+
+    /** 6.19.0: a share that names its app itself (the customer's chat): the person's return is told to the page as
+     *  after the share sheet, with that app. */
+    private void leaveFor(String pkg) {
+        ShareChosen.chosen = pkg == null ? "" : pkg;
+        ShareChosen.at = android.os.SystemClock.elapsedRealtime();
+        shareAt = ShareChosen.at;
+        shareLeft = false;
+        shareDirect = true;
     }
 
     /* ---- Back: the page decides (close a sheet, leave a tool); at its first screen the app steps back ---- */
@@ -447,7 +461,7 @@ public class MainActivity extends Activity {
                 long now = android.os.SystemClock.elapsedRealtime();
                 String pkg = ShareChosen.chosen;
                 long age = now - (pkg.isEmpty() ? shareAt : ShareChosen.at);
-                if (shareLeft && age > 3000) {
+                if (shareLeft && age > (shareDirect ? 1000 : 3000)) {
                     // told 0.7 s later, and only when this app is still in front then (onPause takes the word
                     // back): where the share sheet covers this app, the app is in front for an instant between
                     // the sheet and the chosen app, and that is not the person coming back
@@ -577,6 +591,107 @@ public class MainActivity extends Activity {
                 }
             });
             return true;
+        }
+
+        /* ---- 6.19.0: straight to the customer's chat (Bharat, 24 Dec: "it's not opening the chat of the number put
+           in for the plan") ---- */
+
+        /** The WhatsApp apps on this phone, by package name, comma separated; "" when there is none. */
+        @JavascriptInterface
+        public String chatApps() {
+            StringBuilder out = new StringBuilder();
+            for (String pkg : new String[] { "com.whatsapp", "com.whatsapp.w4b" }) {
+                try {
+                    getPackageManager().getPackageInfo(pkg, 0);
+                    if (out.length() > 0) out.append(',');
+                    out.append(pkg);
+                } catch (Exception e) {
+                    // that one is not on this phone
+                }
+            }
+            return out.toString();
+        }
+
+        /** Opens the chat of a number with a text in its box, ready to send, by WhatsApp's own link (wa.me), which
+         *  opens a number that is not among the contacts too. phone: digits, the country code first. */
+        @JavascriptInterface
+        public boolean chatText(final String pkg, final String phone, final String text) {
+            try {
+                String words = Uri.encode(text == null ? "" : text);
+                Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + phone + (words.isEmpty() ? "" : "?text=" + words)));
+                link.setPackage(pkg);
+                if (link.resolveActivity(getPackageManager()) == null) {
+                    // the same by WhatsApp's own scheme, where the web link is not given to it
+                    link = new Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send?phone=" + phone + (words.isEmpty() ? "" : "&text=" + words)));
+                    link.setPackage(pkg);
+                    if (link.resolveActivity(getPackageManager()) == null) return false;
+                }
+                openChat(link, pkg);
+                return true;
+            } catch (Exception e) {
+                Log.e(TAG, "chatText", e);
+                return false;
+            }
+        }
+
+        /** Sends a file the app holds (sharedWrite, the video) to the chat of a number. WhatsApp reads the number
+         *  from an entry it does not document ("jid"): a number it does not know, it asks the contact for. */
+        @JavascriptInterface
+        public boolean chatFile(final String pkg, final String phone, String name, String mime, String text) {
+            try {
+                File file = new File(ShareProvider.folder(MainActivity.this), BackupFolder.clean(name));
+                if (!file.isFile()) return false;
+                Uri uri = ShareProvider.uriFor(MainActivity.this, file);
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType(mime == null || mime.isEmpty() ? ShareProvider.typeOf(file.getName()) : mime);
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                if (text != null && !text.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, text);
+                send.putExtra("jid", phone + "@s.whatsapp.net");
+                send.setClipData(ClipData.newRawUri("", uri));
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setPackage(pkg);
+                if (send.resolveActivity(getPackageManager()) == null) return false;
+                openChat(send, pkg);
+                return true;
+            } catch (Exception e) {
+                Log.e(TAG, "chatFile", e);
+                return false;
+            }
+        }
+
+        private void openChat(final Intent intent, final String pkg) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        leaveFor(pkg);
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        shareAt = 0;
+                        Log.e(TAG, "cannot open the chat in " + pkg, e);
+                        Toast.makeText(MainActivity.this, "WhatsApp did not open.", Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
+
+        /** Writes a file (base64) where the app shares from; a later step sends it (chatFile). */
+        @JavascriptInterface
+        public boolean sharedWrite(String name, String base64) {
+            try {
+                File dir = ShareProvider.folder(MainActivity.this);
+                if (!dir.isDirectory() && !dir.mkdirs()) return false;
+                FileOutputStream out = new FileOutputStream(new File(dir, BackupFolder.clean(name)));
+                try {
+                    out.write(Base64.decode(base64, Base64.DEFAULT));
+                } finally {
+                    out.close();
+                }
+                return true;
+            } catch (Exception e) {
+                Log.e(TAG, "sharedWrite", e);
+                return false;
+            }
         }
 
         /** Opens a link in the app that handles it: WhatsApp (wa.me), Maps (geo:), the browser. */

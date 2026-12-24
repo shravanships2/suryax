@@ -54,7 +54,7 @@ The workflow from site measurement to the design PDF.
 **Share**
 
 1. **Pre-share check**: pending measurements, in survey order. **Start** opens each in turn. A design with pending measurements is marked Draft.
-2. **Design PDF**, **Video**, **Message**, **Image**. Home then lists the plan as **Shared**.
+2. **Design PDF**, **Video**, **Message**, **Image**: sent to the WhatsApp chat of the customer's mobile number, the message first, then each file. Home then lists the plan as **Shared**.
 
 ### Site measurement
 
@@ -185,16 +185,18 @@ Gestures, views and view layers.
 
 **Gestures**
 
-1. **One-finger drag**: pan. A quick flick continues, a touch stops it.
-2. **Two-finger pinch**: zoom. **Two-finger twist**: rotate. **Two-finger drag** up: tilt to a side view; down: tilt back.
-3. **Rotate view**, the round control at the foot of the view: tap to rotate by a quarter, drag on it to rotate and tilt.
-4. **Double tap**: closer.
+1. **One-finger drag**: pan, at every tilt. A quick flick continues, a touch stops it.
+2. **Two-finger drag**: up to tilt to a side view, down to tilt back, left or right to rotate. The house keeps its position on the screen.
+3. **Two-finger pinch**: zoom at that point. **Two-finger twist**: rotate at that point.
+4. **Rotate view**, the round control at the foot of the view, for one hand: tap to rotate by a quarter, drag on it to rotate and tilt.
+5. **Double tap**: closer.
 
 **Views and view layers**
 
 1. **3D**: returns to the standard view of the roof. **Plan**: straight down.
 2. **Structure**: the panels transparent, the steel visible.
 3. **Irradiance**: the Irradiance map with the optimised position. Tap the mark to move the table there. Tap Irradiance again to hide the map.
+4. The arrow at the foot of the view bar collapses it to a tab at the edge of the screen. Tap the tab to expand it.
 
 **Objects and tables**
 
@@ -205,3 +207,4 @@ Gestures, views and view layers.
 
 1. The handle above the tray: tap, or drag down, to collapse the tray to the results line. The 3D view uses the space. Tap again to expand it.
 2. With the tray collapsed a table selected on the 3D view is moved and rotated with the whole roof in view. The results update on release.
+3. With the tray expanded the shading result is a round mark at the foot of the view: green shadow-free, amber with the number of panels shaded on 21 December. Tap it for the result in words.

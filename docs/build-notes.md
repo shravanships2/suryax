@@ -379,6 +379,19 @@ plan and from App settings, the structure by its coating in the video: as built 
 - **When the cause of a fault on his phone is not found here, the screen is made to say it** (the reason a video is
   made again), so that his next test names it.
 
+### 10.3c 6.19.0, build 162: his message of 24 Dec, 22:08 (built, 24 Dec)
+
+One rule for the gestures at every tilt, the folding bar, the shading mark, the customer's chat, the message with a sign for
+each line: as built in `app-view.md`. What was learnt:
+
+- **A gesture is measured before it is changed and after**: the size of the house after 110 px of a finger, at five tilts,
+  in the build he has and in the new one. "It zooms" was a number (1.84 and 0.16) within the hour, and so was the cure.
+- **One fault, looked for in its cousins**: the camera's plane also moved the things on the roof from a low view, and
+  placed new ones hundreds of metres away. He had not met those yet.
+- **What is written over the 3D view earns its place each time**: a mark that opens, not a line that stands.
+- **The way he asked for first (his own examples, the client's own chat) was in open point 518 for a day** as "not
+  built, his word first". Said plainly in the report of build 161 it would have saved him a message.
+
 ### 10.4 6.18.3 The Owner's account: company settings, team, plan limit (proposed; Arka first)
 
 **On hold in part since 24 Dec, 10:26** (`open-5.md`, 525, "SuryaX Editions"): the accounts made from the Owner's

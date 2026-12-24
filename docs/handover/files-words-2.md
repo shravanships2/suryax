@@ -221,3 +221,24 @@ exclamation mark, as the messages he pasted do. The words test leaves its lines 
 | Backup folder · Design documents · Pages kept for reopening | Cache | That sheet |
 | Delete videos and design PDFs · Plans are not deleted. | Purge, Plans stay | The button and its question |
 | Hot-dip galvanised, elevated, 6 × 8 ft · ZAM coated, elevated, 6 × 8 ft | ASK, the supplier's name | The video's structure card |
+
+### 6.19.0, build 162: the view, the customer's chat
+
+| Say | Not | Where |
+|---|---|---|
+| Send to Divesh Gupta · WhatsApp · 98765 43210 | Chat with, WhatsApp this person | Share, over the four outputs; the two share sheets |
+| Mobile number not entered · Required for the WhatsApp chat | Add a number to send | The same row without a number |
+| Mobile number not valid | Wrong number | The same row with a number that is none |
+| Send from the share sheet · WhatsApp is not installed on this phone | No WhatsApp | The same row on a phone without WhatsApp |
+| Send to · Another contact · Share sheet of this phone: any contact, email, Drive | Other app, More | The choice behind the row |
+| Change mobile number · Customer's mobile · WhatsApp number of the customer. Saved in this plan. | Edit phone | The number's sheet |
+| Message, Design PDF, 3D video: Opened in WhatsApp, Next | Sent, Done (the app does not know it) | The steps of a share |
+| Send design PDF · Send video · Send image · Opening WhatsApp… | Continue, Go on | The button of the next step |
+| Collapse view options · Expand view options | Hide, Show | The bar of the view, for a screen reader; on the screen an arrow |
+| 2 panels shaded, 21 Dec · Shadow-free 9 am to 3 pm, 21 Dec · Surroundings not entered | (as before) | The line the shading mark opens |
+| All measurements complete. The design PDF carries no Draft mark. | ... and the message carry no Draft line | Pre-share check |
+
+The message to the client (exempt from the standard, `OWN` in the words test): "Your rooftop solar design is ready! 📐",
+"Your rooftop solar design in 3D is ready! 🎥", "Your revised solar design is ready! 📐", "Your rooftop solar design in
+brief: 📐", "Please review it and share your confirmation."; one sign for a kind of line, always the same: ☀️ no shade,
+⛅ shade, 📄 document, 🎥 video, ⚡ system, 🏗️ structure, 📏 a measurement, 💡 generation, 🔌 inverter, 👷 survey.

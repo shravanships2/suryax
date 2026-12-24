@@ -22,6 +22,9 @@
 
     <!-- Android 11 and later only let an app open other apps it names: WhatsApp, Maps and web links. -->
     <queries>
+        <!-- 6.19.0: which WhatsApp is on the phone, for the customer's chat -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="geo" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="whatsapp" /></intent>

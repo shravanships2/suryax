@@ -321,3 +321,17 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
 - **The test phone writes a shared file into its share folder** (`F.shared`) since build 161, as the phone does:
   the list and the delete of shared files are tried against it. The page is loaded anew in the flow `phone` (a new
   install): at its end the test phone holds no files, and what a check needs there is put back first.
+- **A slide along the ground is a zoom from the side** (6.19.0). One finger moved the camera over the plane of the ground
+  at every tilt. At 15 degrees 110 px of a finger made the house 1.84 times as big, or 0.16. The same plane stands behind
+  every "point under the finger" (`SC.planeAt`): the things moved by a finger had the fault too, and a new object
+  placed from a low view. Anything new that turns a finger into millimetres asks `CAM.lowMove` first (`edit.js` `under`).
+- **What a rotation goes round is not what stands in the middle of the screen.** Round the thing hit there, the house
+  drifted off the screen from the side, and each neighbour's roof the camera passed ratcheted the tilt up. Round the
+  house, and on from the last look (`looked`), both are gone.
+- **A finger that lands on a button of the view is lost to the view** unless `edit.js` takes it: a tilt with two fingers, one
+  on the shading line, became a slide of one. A new button over the 3D view needs no handling of its own; a new
+  layer over it that is not a `button` does.
+- **A line that turned into a mark has no text**: a check reads `aria-label` of `#statePill`, and waits for `.mini`.
+- **The app does not know whether a message was sent**: it knows how long the person was away. Under 2.5 seconds nothing
+  can have been sent; a run of shares that goes on then would throw a person who came back with a second thought into
+  WhatsApp again.

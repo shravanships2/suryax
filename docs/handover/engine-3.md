@@ -260,3 +260,17 @@ time taken at the local noon. `up` is false where the sun does not rise that day
 - `report.js`, `shareText`: two kinds only, `pdf` (the document, alone or with the video after it) and `video`.
   The kinds `both` and `video2` and the line about the next message are gone: the message never travels with the
   PDF (`app-home.md`).
+
+## 6.19.0, build 162 (`engine/report.js`)
+
+- `shareText`: three kinds again, `pdf`, `both`, `video`: what is attached is a line each with its sign. A revised design
+  names what is attached only when there are two files.
+- `message(plan, S, res, year, o)`: the figures in the same form, with `o.contact` and `o.company`; no Draft line.
+- `greeting`, `shadeLine`, `askLine`, `teamLine`: the lines both messages share.
+- `yearLine(y, S, client)`: with `client` a very small line of the arrester is not named: "No shade from buildings or
+  trees, 9 am to 3 pm, all year". `thinShare(y, S)`: how much of the year it takes at the most: the share of the panels it
+  crosses, of the check hours and of the days, each for a third of a panel's output; `THIN_SMALL` 0.05.
+- `waNumber(t)`: a mobile number as WhatsApp's links take it, the country code first ("98765 43210", "+91 98765-43210",
+  "098765 43210" and "0091 ..." give 919876543210; a number with another country's + as it is; of several, the first that is
+  one; '' for none). `waShow(n)`: the same for the screen.
+- `test/share159.test.js` (8). **212 engine tests in all.**

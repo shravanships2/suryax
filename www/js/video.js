@@ -299,7 +299,7 @@
     ctx.fillStyle = C.ink2; ctx.font = font(500, 21); ctx.fillText('of ' + p.solar.watt + ' W', kx + 6, y);
     // the shade in the check hours, green or amber (designed on 7 Dec): 6.6, over the whole year when the
     // annual shade analysis is worked out, else on 21 December
-    const sh = res.shade, yl = R.yearLine(year, A.S);
+    const sh = res.shade, yl = R.yearLine(year, A.S, true);
     y += 28;
     if (yl || sh) {
       const ok = yl ? yl.ok : !sh.decPanels, hours = R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo);
@@ -493,7 +493,7 @@
   // 6.18.2, build 159: the video alone goes with a message of its own (RP.share.caption), and counts as a design sent
   V.share = function (v) {
     const p = A.state.plan;
-    if (!RP.share.files([{ name: v.name, mime: 'video/mp4' }], RP.share.words('video'))) { toast('The video could not be shared. Render it again.'); return; }
+    if (!RP.share.film(v)) { toast('The video could not be shared. Render it again.'); return; }
     if (A.state.temp) return;
     RP.share.sent(p);
     A.save(true);
@@ -510,7 +510,7 @@
     RP.share.msg = true;
     sheet({ title: 'Video', sub: Math.round(v.seconds) + ' seconds, ' + sizeText(v.size) + '.' + music + ' On this phone only, never uploaded.' + where, content: (api) => [
       // 6.18.2, build 159: the switch Send message, on each time the sheet opens
-      h('div', { class: 'g', style: { marginBottom: '12px' } }, RP.share.msgRow()),
+      h('div', { class: 'g ii', style: { marginBottom: '12px' } }, RP.share.toRow(() => api.refresh()), RP.share.msgRow()),
       h('div', { class: 'acts pad', data: { video: 'ready' } },
         h('button', { class: 'bt f bl', onclick: () => { api.close(); V.share(v); } }, ic('share', 18), 'Share video'),
         h('button', { class: 'bt tn bl', style: { marginTop: '10px' }, onclick: () => { api.close(); RP.doc.open(); } }, ic('file', 18), 'Share with the design PDF')),

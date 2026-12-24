@@ -167,16 +167,171 @@
   };
   H.nextDue = () => (nextStep ? nextStep.kind : '');
   // the phone app: the person is back from the app the PDF went to (its package name; '' when the phone did not say)
-  H.shareDone = (pkg) => (nextStep && Date.now() - nextStep.at < NEXT_MS ? H.nextGo(pkg) : false);
+  H.shareDone = (pkg) => (run ? runOn() : nextStep && Date.now() - nextStep.at < NEXT_MS ? H.nextGo(pkg) : false);
   // at the start of the app: a second step the phone closed the app on stands again
   H.restoreNext = async function () {
-    if (nextStep || !H.onPhone()) return false;
+    if (nextStep || run || !H.onPhone()) return false;
+    const c = await RP.store.get('share.run');
+    if (c && c.at && c.steps && c.i < c.steps.length && Date.now() - c.at < NEXT_MS) { run = Object.assign({}, c); runSheet(); return true; }
+    if (c) RP.store.set('share.run', null);
     const s = await RP.store.get('share.next');
     if (!s || !s.at || Date.now() - s.at > NEXT_MS) { if (s) RP.store.set('share.next', null); return false; }
     nextStep = s;
     showNext();
     return true;
   };
+
+  /* ---------- 6.19.0: straight to the customer's own chat ----------
+     Bharat, 24 Dec, 22:08: "it opens the chat of whatever phone number is put ... it's not opening the chat of the number
+     put in for the plan". With a mobile number in the plan and WhatsApp on the phone, everything of the Share tab goes to
+     the WhatsApp chat of that number: no contact to look for, once a share.
+     The message goes first, by WhatsApp's own link (wa.me/<number>?text=...), which opens the chat of any number, one that
+     is not among the contacts too, with the text in its box. The files follow, each as a share of its own (WhatsApp drops
+     a text on a document, and mixed files with one), with the number in an entry that WhatsApp reads but does not document
+     ("jid"): it opens the chat of a number it knows, and asks for the contact for one it does not. The message sent first
+     makes the chat, so the customer is then known, or stands first among its recent chats.
+     A step begins when the person is back in the app (shareDone). Sample plans have no customer: the share sheet. */
+  const APPS = { 'com.whatsapp': 'WhatsApp', 'com.whatsapp.w4b': 'WhatsApp Business' };
+  const local = {
+    get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* not kept */ } },
+  };
+  H.apps = function () { const N = native(); try { return N && N.chatApps ? String(N.chatApps() || '').split(',').filter((x) => APPS[x]) : []; } catch (e) { return []; } };
+  // the plan the person sends elsewhere (the share sheet) though it has a number: until another plan is opened
+  let elsewhere = null;
+  /* where a share of the plan goes: { num, pkg } the chat, or null: the phone's share sheet */
+  H.to = function () {
+    const p = A.state.plan, num = p && !A.state.temp ? R.waNumber(p.site.mobile) : '', apps = num ? H.apps() : [];
+    if (!num || !apps.length || elsewhere === p.id) return null;
+    const last = local.get('suryax.chatapp');
+    return { num, pkg: apps.includes(last) ? last : apps[0] };
+  };
+  // the numbers a message was opened for from this phone: their chat is there, so a video goes with its message on it
+  const MET = 'suryax.chats';
+  const met = (num) => (local.get(MET) || '').split(',').includes(num);
+  const meet = (num) => { const l = (local.get(MET) || '').split(',').filter((x) => x && x !== num); l.unshift(num); local.set(MET, l.slice(0, 300).join(',')); };
+  /* the row that says where a design goes: on the Share tab and on both share sheets. again: draws its place again */
+  H.toRow = function (again) {
+    const p = A.state.plan;
+    if (!p || A.state.temp || !H.onPhone()) return null;
+    const to = H.to(), num = R.waNumber(p.site.mobile), apps = H.apps();
+    const t = to ? 'Send to ' + (p.site.customer || R.waShow(to.num)) : !num ? (p.site.mobile ? 'Mobile number not valid' : 'Mobile number not entered') : !apps.length ? 'Send from the share sheet' : 'Send to another contact';
+    const sub = to ? APPS[to.pkg] + ' \u00b7 ' + R.waShow(to.num) : !num ? 'Required for the WhatsApp chat' : !apps.length ? 'WhatsApp is not installed on this phone' : 'Share sheet of this phone';
+    return h('button', { class: 'c', data: { act: 'sendto', to: to ? to.num : '' }, onclick: () => (num ? toPick(again) : numberSheet(again)) },
+      h('span', { class: 'it ' + (to ? 'gn' : num ? 'soft' : 'yl'), html: icon(to ? 'wa' : num ? 'share' : 'phone', 18) }),
+      h('div', { class: 'm' }, h('div', { class: 't', text: t }), h('div', { class: 's' + (num ? '' : ' att'), text: sub })),
+      h('span', { class: 'chv', html: icon('chev', 16) }));
+  };
+  function toPick(again) {
+    const p = A.state.plan, num = R.waNumber(p.site.mobile), to = H.to(), apps = H.apps();
+    pick({ title: 'Send to', sub: 'Customer\'s mobile: ' + R.waShow(num), options: apps.map((a) => ({ label: APPS[a], sub: 'Chat with ' + R.waShow(num), value: a, icon: 'wa', on: !!to && to.pkg === a }))
+      .concat([{ label: 'Another contact', sub: 'Share sheet of this phone: any contact, email, Drive', value: '', icon: 'share', on: !to }, { label: 'Change mobile number', sub: 'Saved in this plan, under Customer', value: 'edit', icon: 'pencil' }]),
+    onPick: (v) => {
+      if (v === 'edit') { setTimeout(() => numberSheet(again), 200); return; }
+      if (v) { elsewhere = null; local.set('suryax.chatapp', v); } else elsewhere = p.id;
+      if (again) again();
+    } });
+  }
+  function numberSheet(again) {
+    const p = A.state.plan;
+    let val = p.site.mobile || '';
+    sheet({ title: 'Customer\'s mobile', sub: 'WhatsApp number of the customer. Saved in this plan.', content: (api) => {
+      const note = h('p', { class: 'hint', data: { note: 'mobile' }, text: 'Format: 98765 43210. Outside India: + and the country code first.' });
+      const save = () => {
+        if (!R.waNumber(val)) { note.className = 'hint red'; note.textContent = 'Not a mobile number. Format: 98765 43210.'; return; }
+        api.close(); elsewhere = null;
+        // (another number: that customer has had no design yet, so the next message is a first one, not a revised one)
+        A.change((pp) => { if (R.waNumber(pp.site.mobile) !== R.waNumber(val)) pp.sent = { n: 0, of: '' }; pp.site.mobile = val.trim(); }, { keepPanels: true });
+        if (again) setTimeout(again, 0);
+      };
+      return [h('div', { class: 'g' }, h('div', { class: 'field', style: { margin: '10px 12px' } }, h('label', { text: 'Mobile (WhatsApp)' }),
+        h('input', { class: 'inp', type: 'tel', data: { field: 'mobile' }, value: val, placeholder: '98765 43210', autocomplete: 'off', oninput: (e) => { val = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') save(); } }), note)),
+      h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'savemobile' }, text: 'Save', onclick: save }))];
+    } });
+  }
+
+  /* the steps to a chat, one opening of WhatsApp each: { kind: 'text', text } or { kind: 'pdf' | 'video' | 'image', name,
+     mime, text (on a video or an image only) }. The sheet lists them; the next one begins GO_MS after the person is back,
+     so that there is time to close the sheet, which ends the run. A person back within AWAY_MS sent nothing (a wrong
+     number, a second thought): the next one then waits for its button. Kept for 15 minutes across a restart of the app. */
+  const STEPS = { text: ['Message', 'wa', 'Send message'], pdf: ['Design PDF', 'file', 'Send design PDF'], video: ['3D video', 'video', 'Send video'], image: ['Image of the view', 'image', 'Send image'] };
+  const GO_MS = 900, AWAY_MS = 2500;
+  let run = null;
+  const runKept = () => RP.store.set('share.run', run ? { to: run.to, name: run.name, steps: run.steps, i: run.i, at: run.at } : null);
+  H.chat = function (steps, to) {
+    const p = A.state.plan;
+    endRun();
+    run = { to, name: (p && p.site.customer) || '', steps: steps.filter(Boolean), i: 0, at: Date.now() };
+    return fire();
+  };
+  function endRun() { const r = run; run = null; if (r) { clearTimeout(r.timer); if (r.sheet) r.sheet.close(); runKept(); } }
+  /* opens WhatsApp for the step that is due */
+  function fire() {
+    const r = run, N = native(), st = r && r.steps[r.i];
+    if (!st) { endRun(); return false; }
+    clearTimeout(r.timer); r.going = false;
+    let ok = false;
+    try { ok = st.kind === 'text' ? !!N.chatText(r.to.pkg, r.to.num, st.text) : !!N.chatFile(r.to.pkg, r.to.num, st.name, st.mime, st.text || ''); } catch (e) { ok = false; }
+    if (!ok) { endRun(); toast(st.kind === 'text' ? 'WhatsApp did not open.' : st.kind === 'video' ? 'The video could not be shared. Render it again.' : 'The file could not be shared.'); return false; }
+    if (st.kind === 'text' || st.text) meet(r.to.num);
+    r.i++; r.at = Date.now();
+    if (r.i >= r.steps.length) { endRun(); return true; }
+    runKept();
+    if (r.sheet && r.sheet.isOpen()) r.sheet.refresh(); else runSheet();
+    return true;
+  }
+  function runSheet() {
+    const r = run;
+    r.sheet = sheet({ title: 'Send to ' + (r.name || R.waShow(r.to.num)), sub: APPS[r.to.pkg] + ' \u00b7 ' + R.waShow(r.to.num), content: () => {
+      const due = r.steps[r.i] || r.steps[r.steps.length - 1], k = STEPS[due.kind];
+      return [
+        h('div', { class: 'g ii', data: { run: String(r.i) + ' of ' + r.steps.length } }, r.steps.map((x, i) => h('div', { class: 'c step ' + (i < r.i ? 'ok' : '') },
+          h('span', { class: 'ck' + (i < r.i ? ' on' : ''), html: i < r.i ? icon('check', 14, 3.2) : '' }),
+          h('div', { class: 'm' }, h('div', { class: 't', text: STEPS[x.kind][0] })),
+          h('span', { class: 'v ' + (i === r.i ? 'gn' : 'k'), text: i < r.i ? 'Opened in WhatsApp' : i === r.i ? 'Next' : '' })))),
+        h('div', { class: 'acts pad', style: { marginTop: '14px' } }, h('button', { class: 'bt f bl', data: { act: 'runnext' }, onclick: () => fire() }, ic(k[1], 18), r.going ? 'Opening WhatsApp\u2026' : k[2])),
+        h('p', { class: 'cap', text: 'Press Send in WhatsApp, then return to this screen for the next item. If WhatsApp asks for a contact, select the customer under Recent chats.' }),
+      ];
+    }, onClose: () => { if (run === r) { r.sheet = null; endRun(); } } });
+  }
+  /* the person is back from WhatsApp: the next step, after a moment */
+  function runOn() {
+    const r = run;
+    if (!r || Date.now() - r.at > NEXT_MS) return false;
+    r.going = Date.now() - r.at > AWAY_MS;
+    if (r.sheet && r.sheet.isOpen()) r.sheet.refresh(); else runSheet();
+    clearTimeout(r.timer);
+    if (r.going) r.timer = setTimeout(() => { if (run === r) fire(); }, GO_MS);
+    return true;
+  }
+  /* for the checks (chatprobe=1 on the link): the phone app's functions of the chat, asked on a phone without WhatsApp */
+  H.probe = function () {
+    const N = native();
+    let r = null;
+    try { r = { apps: N.chatApps(), write: N.sharedWrite('probe.txt', btoa('probe')) }; if (!r.apps) { r.text = N.chatText('com.whatsapp', '919876543210', 'probe'); r.file = N.chatFile('com.whatsapp', '919876543210', 'probe.txt', 'text/plain', ''); } N.sharedDelete('probe.txt'); } catch (e) { r = { failed: String(e && e.message) }; }
+    console.log('ROOFAPP chatprobe ' + JSON.stringify(r));
+  };
+  H.running = () => (run ? { i: run.i, n: run.steps.length, kind: (run.steps[run.i] || {}).kind, going: !!run.going } : null);
+  /* The design to the customer: the PDF (its bytes as base64), with the video or alone. To the chat: the message, the PDF,
+     the video. By the share sheet, as in build 161: the PDF, then the video with the message on it, or the message. */
+  H.design = function (pdf, film) {
+    const N = native(), to = H.to(), kind = film ? 'both' : 'pdf', words = H.words(kind);
+    if (to && N.sharedWrite && N.sharedWrite(pdf.name, pdf.data)) {
+      H.chat([words ? { kind: 'text', text: words } : null, { kind: 'pdf', name: pdf.name, mime: 'application/pdf' }, film ? { kind: 'video', name: film.name, mime: 'video/mp4' } : null], to);
+      return;
+    }
+    shareFile(pdf.name, 'application/pdf', 'data:application/pdf;base64,' + pdf.data);
+    if (!H.onPhone()) return;
+    if (film) H.next({ kind: 'video', files: [{ name: film.name, mime: 'video/mp4' }], text: words });
+    else if (words) H.next({ kind: 'text', text: words });
+  };
+  /* the video alone: to a chat that is there with its message on it, to a new one after the message; true when it went */
+  H.film = function (v) {
+    const to = H.to(), words = H.words('video'), it = { kind: 'video', name: v.name, mime: 'video/mp4' };
+    if (!to) return H.files([{ name: v.name, mime: 'video/mp4' }], words);
+    return H.chat(!words ? [it] : met(to.num) ? [Object.assign(it, { text: words })] : [{ kind: 'text', text: words }, it], to);
+  };
+
   function shareText(text) {
     const N = native();
     if (N && N.shareText) { N.shareText(text); return; }
@@ -186,10 +341,17 @@
   const fileName = (p, ext) => ((p.site.customer || 'plan').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'plan') + '-roof' + ext;
 
   H.picture = function () {
-    const p = A.state.plan;
-    const url = SC.snapshot();
-    shareFile(fileName(p, '.png'), 'image/png', url, R.message(p, A.S, A.state.res, A.yearNow()));
+    const p = A.state.plan, N = native(), to = H.to();
+    const url = SC.snapshot(), name = fileName(p, '.png'), words = figures(A.yearNow());
+    // 6.19.0: to the customer's chat
+    if (to && N.sharedWrite && N.sharedWrite(name, url.split(',')[1])) {
+      const it = { kind: 'image', name, mime: 'image/png' };
+      H.chat(met(to.num) ? [Object.assign(it, { text: words })] : [{ kind: 'text', text: words }, it], to);
+      return;
+    }
+    shareFile(name, 'image/png', url, words);
   };
+  const figures = (year) => R.message(A.state.plan, A.S, A.state.res, year, { contact: H.contact(), company: RP.doc.company() });
   H.message = async function () {
     const st = A.state;
     if (!st.res.shade) R.shadeOf(st.plan, A.S, st.res);
@@ -197,7 +359,8 @@
     let y = A.yearNow();
     if (!y) { toast('Calculating the annual shade…'); y = await A.year(); }
     if (!st.plan || !st.res) return;
-    shareText(R.message(st.plan, A.S, st.res, y));
+    const words = figures(y), to = H.to();
+    if (to) H.chat([{ kind: 'text', text: words }], to); else shareText(words);
   };
   H.planFile = function (p) {
     const plan = p || A.state.plan;
@@ -212,7 +375,10 @@
     t.appendChild(beforeShare());
     const tile = (ico, label, sub, fn) => h('button', { class: 'tile wide', onclick: fn }, ic(ico, 24), h('span', { text: label }), h('small', { text: sub }));
     const kv = (label, sub, val, fn, key) => h('button', { class: 'kv', data: key ? { row: key } : {}, onclick: fn }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), val == null ? h('span', { class: 'vv', html: icon('chev', 18) }) : h('span', { class: 'vv', text: val }));
-    t.appendChild(h('div', { class: 'tlbl', text: 'Send' }));
+    // 6.19.0: where it goes, the WhatsApp chat of the customer's number, in place of the head of the group: the four
+    // outputs stay in sight under it on a small phone
+    const row = H.toRow(() => A.redraw());
+    t.appendChild(row ? h('div', { class: 'g sendto' }, row) : h('div', { class: 'tlbl', text: 'Send' }));
     t.appendChild(h('div', { class: 'row send' },
       tile('file', 'Design PDF', 'all views', () => RP.doc.open()),
       tile('video', 'Video', 'for the customer', () => RP.video.open()),
@@ -235,7 +401,7 @@
     const draft = R.draftText(list);
     const state = faults.length ? 'bad' : draft ? 'todo' : 'ok';
     const head = faults.length ? faults.length + (faults.length === 1 ? ' issue to resolve' : ' issues to resolve') : draft ? draft.replace(/^Draft: /, '').replace(/^./, (c) => c.toUpperCase()) : 'Ready to share';
-    const sub = faults.length ? faults[0].text : draft ? 'The design PDF and the message are marked Draft until these are measured. Sharing is not blocked.' : 'All measurements complete. The design PDF and the message carry no Draft line.';
+    const sub = faults.length ? faults[0].text : draft ? 'The design PDF is marked Draft until these are measured. Sharing is not blocked.' : 'All measurements complete. The design PDF carries no Draft mark.';
     return h('button', { class: 'bshare ' + state, data: { state }, onclick: () => (faults.length ? H.checks() : draft ? H.toMeasure() : H.checks()) },
       h('span', { class: 'it', html: icon(state === 'ok' ? 'check' : 'alert', 18, state === 'ok' ? 3 : 2) }),
       h('span', { class: 'm' }, h('small', { text: 'Pre-share check' }), h('b', { text: head }), h('span', { class: 's', text: sub })),

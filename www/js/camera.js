@@ -1,25 +1,35 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
-/* The camera, like a map or a photo: no fixed middle. One finger slides the view (the spot under
-   the finger stays under it); a pinch zooms on the spot between the fingers; a twist turns the
-   view round that spot; two fingers moved up or down together tilt it; a double tap comes closer.
-   The Turn pad turns and tilts round the middle of the screen with one thumb. The camera never
-   moves by itself, and never goes inside a block or under the ground.
-   Looking straight down (the Top button, or tilted right up) the view is a flat plan: no
-   perspective, so a high thing is drawn where it stands and the plan matches the drawings. The
-   first tilt away from straight down brings the 3D view back.
-   6.3: a twist turns the view only once the fingers have turned a little (a pinch no longer wobbles
-   it); a quick flick of one finger glides on for a moment and any touch stops it; zooming in stops a
-   metre from what is under the fingers and zooming out stops a few times the size of the site away;
-   a finger above the horizon still slides the view; a tap on the Turn pad turns the view a quarter.
+/* The camera, like a map or a photo: no fixed middle. The camera never moves by itself, and never goes inside a block
+   or under the ground.
+
+   6.19.0, one rule for every tilt (Bharat, 24 Dec, 22:08: "when it's titled like the angle is low ... when i use my one
+   finger to move camera it zooms in and out instead of behaving like before from the default angle ... find proper
+   solution for like tilting angle too and moving and all like gestures"):
+     one finger             moves the view: the spot under it stays under it. From the standard tilt that is a slide
+                            along the ground, as on a map; the lower the view, the more the slide stands up, until near
+                            level it runs square to the view: the picture moves with the finger and nothing in it grows
+                            or shrinks (`slidePlane`). A quick flick glides on, any touch stops it.
+     two fingers together   look round the house, or the part of it zoomed in on: up and down tilts, left and right
+                            turns (`focus`, `look`); the house keeps its place in the picture. The tilt goes down to a
+                            side view, level; zoomed in, a longer drag, or a second one, looks up from there.
+     a pinch, a twist       zoom on the spot between the fingers, and turn the view round it
+     a double tap           comes closer to that spot
+     the Turn pad           looks round with one thumb; a tap turns the view a quarter
+   What a finger holds is never taken much farther off than our house is (`hold`): from a low view the ground behind the
+   house is hundreds of metres away, and a slide or a pinch that held it threw the house off the screen.
+   Before (5.0 to 6.18.2) one finger slid along the ground at every tilt: measured at 15 degrees, 110 px of a finger made
+   the house 1.8 times as big or a sixth of its size.
+
+   Looking straight down (the Plan button, or tilted right up) the view is a flat plan: no perspective, so a high thing
+   is drawn where it stands and the plan matches the drawings. The first tilt away from straight down brings the 3D
+   view back.
+   6.3: a twist turns the view only once the fingers have turned a little; zooming in stops a metre from what is under the
+   fingers and zooming out stops a few times the size of the site away.
    6.12 (Bharat, 10 Dec, with a video: "if i wanan zoom in and change the axis to look like looking from side view that
-   view can't do that although i can change the zoom position"): a tilt swings the camera round the point under the
-   fingers down to eye height over what it is above (our roof, a mumty, a neighbour's roof, the ground), and from there
-   turns where it is: to a side view, level, and on up, to look up at a tower. Tilting back it turns where it is until it
-   looks down again, then swings up. Two fingers moved up or down together are taken as a tilt more readily (the
-   fingers side by side, their spread kept roughly); a pinch, a twist or a two finger slide as before. Over the sky or
-   the far ground a twist and the Turn pad turn the camera where it is, not round a point on the horizon. */
+   view can't do that although i can change the zoom position"): the tilt goes down to a side view, level, and on up, to
+   look up at a tower. */
 (function (root) {
   const RP = root.RP, T = root.THREE, SC = RP.scene;
   const CAM = (RP.cam = {});
@@ -30,9 +40,15 @@
   const ptr = new Map();
   let g = null; // the gesture going on
   const PMIN = 0.09, PMAX = Math.PI / 2 - 0.0015;
-  // 6.12: looking up as far as PLOOK; a tilt swings the camera down to EYE metres over what it is above, and never past
-  // LEVEL round a point, then turns it where it is
+  // 6.12: looking up as far as PLOOK; a tilt keeps the camera EYE metres over what it is above, and goes no lower than
+  // LEVEL round a point; past it the camera turns where it is
   const PLOOK = -1.0, EYE = 1.5, LEVEL = 0.03;
+  // 6.19.0: REF the tilt of the standard view (views.js), from which a slide runs along the ground; LOW the tilt from
+  // which it runs square to the view; HOLD how much more of a tilt (radians, about 60 px of the fingers) is asked for at
+  // level before the view looks up; DEAD how far (px) two fingers go across a tilt before it also turns, or along a turn
+  // before it also tilts
+  const REF = 0.8, LOW = 0.2, HOLD = 0.36, DEAD = 34;
+  const TURN = 0.008, TILT = 0.006;   // radians a pixel
   const finite = (s) => Number.isFinite(s.yaw) && Number.isFinite(s.pitch) && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && Number.isFinite(s.pos.z);
 
   function apply() {
@@ -63,11 +79,12 @@
   const TWIST0 = 0.12;
   CAM.setWorld = (w) => { W = w; };
 
-  /* keep out of the blocks and above the ground */
+  /* keep out of the blocks and above the ground. true: the camera was moved */
   function keepOut() {
     const p = st.pos;
-    if (p.y < 0.25) p.y = 0.25;
-    if (!W) return;
+    let any = false;
+    if (p.y < 0.25) { p.y = 0.25; any = true; }
+    if (!W) return any;
     for (let k = 0; k < 3; k++) {
       let moved = false;
       for (const w of W.list) {
@@ -80,7 +97,10 @@
         const dEdge = G.distToPoly(w.poly, [x, y]);
         if (!inside && dEdge > 250) continue;
         if (inside && w.par && z > w.z1 && G.inPoly(w.inner, x, y) && G.distToPoly(w.inner, [x, y]) > 250) continue; // on the roof inside the parapet
-        // out the shorter way: up over it, or out through the nearest wall
+        // out the shorter way: up over it, or out through the nearest wall (6.19.0: from just under the floor of a roof,
+        // inside its parapet, up onto that floor, not over the parapet)
+        const onFloor = inside && w.par && w.z1 - z < 600 && z <= w.z1 && G.inPoly(w.inner, x, y) && G.distToPoly(w.inner, [x, y]) > 250;
+        if (onFloor) { p.y = (w.z1 + 300) / 1000; moved = true; continue; }
         const up = top + 300 - z;
         if (!inside || dEdge + 300 < up) {
           let best = null;
@@ -91,7 +111,9 @@
         } else { p.y = (top + 300) / 1000; moved = true; }
       }
       if (!moved) break;
+      any = true;
     }
+    return any;
   }
 
   /* 6.12: metres: the top of the building under a point (our house, a floor on it, the mumty, a neighbour), else the
@@ -111,59 +133,167 @@
   const refY = () => (W && W.house ? W.house.top : 0) / 1000;
   const fwd = () => new T.Vector3(-Math.sin(st.yaw) * Math.cos(st.pitch), -Math.sin(st.pitch), -Math.cos(st.yaw) * Math.cos(st.pitch));
   const rightV = () => new T.Vector3(Math.cos(st.yaw), 0, -Math.sin(st.yaw));
-  /* the 3D point under a screen point (view pixels): what is there, else the ground, else a point
-     straight ahead */
-  function pivotAt(x, y) {
-    apply();
-    const h = SC.pick(x, y);
-    if (h && h.p) { const v = SC.V(h.p[0], h.p[1], h.p[2]); v.hit = true; v.kind = h.kind; return v; }
-    // 6.12: nothing there (the sky): looking about level, a point ahead at the camera's own height (a pinch walks on)
-    if (st.pitch < 0.15) return st.pos.clone().add(new T.Vector3(-Math.sin(st.yaw), 0, -Math.cos(st.yaw)).multiplyScalar(30));
-    return st.pos.clone().addScaledVector(fwd(), 30);
-  }
-  /* 6.12: a point to turn round that is not there (the sky) or far out on the ground (the horizon): turn in place */
-  const farOf = (P) => !P || !P.hit || (P.kind === 'ground' && Math.hypot(P.x - st.pos.x, P.z - st.pos.z) > 80);
-  /* 6.12: a tilt of dp radians (more: looking further down). While P, the point under the fingers, is below the
-     camera, the camera swings round it (P stays under the fingers), down to eye height over what it is above and never
-     past level; from there it turns where it is, to a side view and on up, as far as PLOOK. Tilting back it turns where
-     it is until it looks down again, then swings up round P. */
-  function tiltBy(dp, P) {
-    const np = Math.max(PLOOK, Math.min(PMAX, st.pitch + dp));
-    let rest = np - st.pitch;
-    if (Math.abs(rest) < 1e-9) return;
-    const below = !!P && P.y < st.pos.y - 0.05;
-    const swing = (a) => P.clone().add(new T.Vector3().subVectors(st.pos, P).applyAxisAngle(rightV(), -a));
-    const ok = (q) => q.y >= floorAt(q) + EYE - 1e-6;
-    if (rest < 0) {
-      let a = 0;
-      if (below && st.pitch > LEVEL && ok(st.pos)) {
-        const aMax = Math.min(0, Math.max(rest, LEVEL - st.pitch));
-        if (ok(swing(aMax))) a = aMax;
-        else { let lo = 0, hi = aMax; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (ok(swing(m))) lo = m; else hi = m; } a = lo; }
-      }
-      if (a) { st.pos.copy(swing(a)); st.pitch += a; rest -= a; }
-      st.pitch += rest;
-    } else {
-      const b = st.pitch < LEVEL ? Math.min(rest, LEVEL - st.pitch) : 0;
-      st.pitch += b; rest -= b;
-      if (rest > 0) { if (below) st.pos.copy(swing(rest)); st.pitch += rest; }
-    }
-  }
-  function rayHitY(x, y, yPlane) {
-    const r = SC.size();
-    const v = new T.Vector2((x / r[0]) * 2 - 1, -(y / r[1]) * 2 + 1);
-    const rc = new T.Raycaster(), vc = SC.view ? SC.view() : cam;
+  const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  const isFlat = () => !!(SC.isFlat && SC.isFlat());
+  /* the way ahead on the level */
+  const ahead = () => new T.Vector3(-Math.sin(st.yaw), 0, -Math.cos(st.yaw));
+  /* metres along the view to a point */
+  const depthOf = (P) => new T.Vector3().subVectors(P, st.pos).dot(fwd());
+  const caster = new T.Raycaster();
+  /* the line of sight at a screen point (view pixels) */
+  function rayAt(x, y) {
+    const r = SC.size(), vc = SC.view ? SC.view() : cam;
     vc.updateMatrixWorld();
-    rc.setFromCamera(v, vc);
-    const t = (yPlane - rc.ray.origin.y) / rc.ray.direction.y;
-    if (!isFinite(t) || t <= 0 || t > 2500) return null;
-    return rc.ray.origin.clone().addScaledVector(rc.ray.direction, t);
+    caster.setFromCamera(new T.Vector2((x / r[0]) * 2 - 1, -(y / r[1]) * 2 + 1), vc);
+    return caster.ray;
+  }
+  /* where the line of sight at (x, y) meets the plane through P square to n; from: the place the camera is taken to stand
+     at (a gesture's own), else where it stands */
+  function meet(x, y, P, n, from) {
+    const r = rayAt(x, y), o = from || r.origin, dn = r.direction.dot(n);
+    if (Math.abs(dn) < 1e-4) return null;
+    const t = (P.dot(n) - o.dot(n)) / dn;
+    return t > 0 && t < 2500 ? o.clone().addScaledVector(r.direction, t) : null;
+  }
+
+  /* 6.19.0: the plane a slide runs on, by its normal. At the standard tilt and steeper it is the level one, as on a map.
+     Below that it leans back towards the camera, so that the view never meets it at a flatter angle than at the
+     standard tilt, and from LOW on it is square to the view. (Along the level plane a finger near the horizon stood for
+     tens of metres, straight ahead: that is the zoom he met.) */
+  function leanOf(ref, low) {
+    const p = st.pitch;
+    return p >= ref ? 0 : ref + (Math.PI / 2 - ref) * smooth((ref - p) / (ref - low)) - p;
+  }
+  const leaning = (b) => new T.Vector3(Math.sin(st.yaw) * Math.sin(b), Math.cos(b), Math.cos(st.yaw) * Math.sin(b));
+  const slidePlane = () => leaning(leanOf(REF, LOW));
+
+  /* how far off our house is, metres along the view, where some of it is in the picture; else null */
+  function houseDepth() {
+    const H = W && W.house;
+    if (!H || !cam) return null;
+    const at = (q, z) => {
+      const P = SC.V(q[0], q[1], z), d = depthOf(P);
+      if (d < 0.3) return null;
+      P.project(cam);
+      return Math.abs(P.x) <= 1 && Math.abs(P.y) <= 1 ? d : null;
+    };
+    const c = at(H.c, H.top);
+    if (c != null) return c;
+    const ds = [].concat(...H.poly.map((q) => [at(q, H.top), at(q, H.z0 || 0)])).filter((d) => d != null);
+    return ds.length ? ds.reduce((a, d) => a + d, 0) / ds.length : null;
+  }
+  const farGround = (h, v) => h.kind === 'ground' && Math.hypot(v.x - st.pos.x, v.z - st.pos.z) > 80;
+  const picked = (x, y) => { const h = SC.pick(x, y); if (!h || !h.p) return null; const v = SC.V(h.p[0], h.p[1], h.p[2]); v.kind = h.kind; v.far = farGround(h, v); return v; };
+  /* how far off what the view is of stands: our house, or a thing nearer than it in the middle of the screen; null when
+     neither is there (the sky, the far ground) */
+  function subject() {
+    const s = SC.size(), m = picked(s[0] / 2, s[1] / 2), hd = houseDepth(), md = m && !m.far ? depthOf(m) : null;
+    return hd == null ? md : md == null ? hd : Math.min(hd, md);
+  }
+  /* 6.19.0: the point a finger takes hold of: what is under it; the sky, the far ground and a thing far behind our house
+     are held at about the distance of the house, on the same line of sight, so the house never runs ahead of the finger.
+     none: nothing near at all */
+  function hold(x, y) {
+    apply();
+    const v = picked(x, y);
+    if (isFlat()) return v || meet(x, y, new T.Vector3(0, refY(), 0), new T.Vector3(0, 1, 0)) || st.pos.clone().setY(0);
+    const s = subject(), k = 2 - 0.9 * smooth((REF - st.pitch) / (REF - LOW)), lim = s == null ? 80 : s * k;
+    if (v && depthOf(v) <= lim) return v;
+    const P = under(x, y, s == null ? (v ? 60 : 30) : v ? lim : s);
+    P.none = s == null;
+    return P;
+  }
+  /* the point on the line of sight at (x, y), d metres along the view */
+  function under(x, y, d) { const r = rayAt(x, y).direction; return st.pos.clone().addScaledVector(r, d / Math.max(0.2, r.dot(fwd()))); }
+  /* 6.19.0: the point a turn or a tilt goes round. A view of the whole house: the house, the middle of its roof, wherever
+     it stands in the picture: it keeps its place there, however far the view is turned. A view of a part of it (zoomed
+     in on a table): what stands in the middle of the view. Where the middle looks past the house (low, the view runs over
+     the roof to what is behind it, or into the sky): straight ahead, as far as the house is, at the level of its roof.
+     null: nothing near: the camera turns where it stands */
+  function focus() {
+    apply();
+    const s = SC.size(), H = W && W.house, v = picked(s[0] / 2, s[1] / 2), hd = isFlat() ? null : houseDepth();
+    if (hd != null) {
+      const C = SC.V(H.c[0], H.c[1], H.top), d = depthOf(C), q = C.clone().project(cam);
+      const wide = 2 * d * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect, size = Math.hypot(H.bb[2] - H.bb[0], H.bb[3] - H.bb[1]) / 1000;
+      if (d > 0.3 && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95 && wide > size * 0.7) { C.whole = true; return C; }
+      if (v && !v.far && depthOf(v) <= hd * 1.3) return v;
+      const f = ahead();
+      let a = new T.Vector3().subVectors(C, st.pos).dot(f);
+      if (a < 1) a = hd;
+      return st.pos.clone().addScaledVector(f, a).setY(refY());
+    }
+    return v && !v.far ? v : null;
+  }
+  /* 6.19.0: the least height for the camera at q (metres) while it slides or looks round: eye height over the ground or
+     the roof it is above, rising on the last metres to a building it would run into, so that it goes over it and down
+     again behind it, never by a jump */
+  function need(q) {
+    let n = Math.max(q.y, EYE);
+    if (!W) return n;
+    const x = q.x * 1000, y = -q.z * 1000, z = q.y * 1000;
+    for (const w of W.list) {
+      if (w.shape !== 'prism' || !w.k || !w.k.room) continue;
+      const top = w.z1 + EYE * 1000, ramp = w.own ? 800 : 3500;
+      if (z >= top || !G.bbOverlap(w.bb, [x, y, x, y], ramp)) continue;
+      const s = G.inPoly(w.poly, x, y) ? 0 : G.distToPoly(w.poly, [x, y]);
+      if (s < ramp) n = Math.max(n, (z + (top - z) * (1 - smooth(s / ramp))) / 1000);
+    }
+    return n;
+  }
+
+  /* 6.19.0: a look round P (focus()), from where the camera stands now. The camera keeps its distance from P and P its
+     place in the picture; the tilt goes down to level. There it ends when the whole house is in view; on a part of it, it
+     holds for HOLD of the fingers' way, then the camera looks up where it stands. Over a neighbour's building it is
+     raised (need) and the tilt gives way, so P stays in sight. What the fingers asked for is kept apart from what is
+     shown (L.yaw, L.v), so the way back is the way there. */
+  let looked = null;   // the last look, and the camera as it left it
+  function lookFrom() {
+    // on from the last look, when nothing moved the camera since: the tilt and the distance it was asked for, not the
+    // ones a neighbour's roof had it raised to, so the view comes down again behind a tall building
+    if (looked && looked.L.P && Math.abs(st.yaw - looked.yaw) < 1e-6 && Math.abs(st.pitch - looked.pitch) < 1e-6 && st.pos.distanceTo(looked.pos) < 1e-4) {
+      const L = looked.L;
+      if (L.v < LEVEL && L.hold) { L.v = Math.min(LEVEL, L.v + L.hold); L.hold = 0; }
+      else if (L.v > LEVEL + 0.02) L.hold = HOLD;
+      L.told = L.v <= LEVEL;
+      return L;
+    }
+    const P = focus();
+    // (the whole house in view: the tilt ends at level, a side view; past it the house would leave the picture)
+    const L = { P, yaw: st.yaw, v: st.pitch, hold: st.pitch > LEVEL + 0.02 ? HOLD : 0, told: st.pitch <= LEVEL, low: P && P.whole && st.pitch >= LEVEL - 1e-6 ? LEVEL : null };
+    if (!P) return L;
+    const o = new T.Vector3().subVectors(st.pos, P);
+    L.R = Math.max(0.05, o.length());
+    L.d = Math.max(st.pitch, LEVEL) - Math.asin(Math.max(-1, Math.min(1, o.y / L.R)));
+    // (straight above P it stands on no side of it: it goes down on the side the view looks from)
+    L.az = Math.hypot(o.x, o.z) < 0.01 * L.R ? 0 : Math.atan2(o.x, o.z) - st.yaw;
+    L.lift = Math.max(0, need(st.pos) - st.pos.y);
+    return L;
+  }
+  function look(L, da, dp) {
+    L.yaw += da;
+    L.v = Math.max(L.low != null ? L.low : PLOOK - L.hold, Math.min(PMAX, L.v + dp));
+    const base = Math.max(LEVEL, L.v), up = L.v < LEVEL ? Math.min(0, L.v - LEVEL + L.hold) : 0;
+    st.yaw = L.yaw;
+    if (!L.P) st.pitch = base + up;
+    else {
+      const el = Math.min(Math.PI / 2 - 1e-3, base - L.d), a = L.yaw + L.az, c = Math.cos(el) * L.R;
+      st.pos.set(L.P.x + Math.sin(a) * c, L.P.y + Math.sin(el) * L.R, L.P.z + Math.cos(a) * c);
+      st.pos.y += Math.max(0, need(st.pos) - st.pos.y - L.lift);
+      const o = new T.Vector3().subVectors(st.pos, L.P), e2 = Math.asin(Math.max(-1, Math.min(1, o.y / Math.max(0.05, o.length()))));
+      st.pitch = Math.min(PMAX, Math.max(base, e2 + L.d - 0.3 * ((cam ? cam.fov : 45) * Math.PI) / 180)) + up;
+    }
+    // level: a short buzz, once a gesture
+    if (L.hold && !L.told && L.v <= LEVEL) { L.told = true; if (RP.edit && RP.edit.buzz) RP.edit.buzz(8); }
+    keepOut(); apply();
+    looked = { L, yaw: st.yaw, pitch: st.pitch, pos: st.pos.clone() };
   }
 
   /* ---------- gestures: the editor hands camera fingers over here ---------- */
   CAM.down = function (id, x, y) {
     fitNow = false;
     stopAnim();
+    if (CAM.onTouch) CAM.onTouch();
     ptr.set(id, { x, y });
     begin();
   };
@@ -172,14 +302,14 @@
     const p = ptr.get(id);
     if (!p) return;
     p.x = x; p.y = y;
-    if (g && g.n === 1 && !g.orbit) { const tt = t > 0 ? t : performance.now(); g.trail.push([tt, x, y]); while (g.trail.length > 2 && tt - g.trail[0][0] > 100) g.trail.shift(); }
+    if (g && g.n === 1 && g.trail && !g.wait) { const tt = t > 0 ? t : performance.now(); g.trail.push([tt, x, y]); while (g.trail.length > 2 && tt - g.trail[0][0] > 100) g.trail.shift(); }
     step();
   };
   CAM.up = function (id, t) {
     if (!ptr.has(id)) return;
-    const one = g && g.n === 1 && !g.orbit && ptr.size === 1 ? g : null;
+    const one = g && g.n === 1 && g.trail && !g.wait && ptr.size === 1 ? g : null, was = ptr.size;
     ptr.delete(id);
-    begin();
+    begin(was);
     // a quick flick of one finger: the view glides on the way it went, slowing, for a moment
     if (one && !ptr.size) flingSlide(one, t > 0 ? t : performance.now());
   };
@@ -191,94 +321,115 @@
   CAM.gliding = () => !!anim;
 
   function cen() { let x = 0, y = 0; for (const p of ptr.values()) { x += p.x; y += p.y; } return [x / ptr.size, y / ptr.size]; }
-  function begin() {
+  /* a slide takes hold: the point, and where the camera stands (I: the slide's own; the screen may show it raised over a
+     building it passes) */
+  function take(x, y) { g.grab = hold(x, y); g.I = st.pos.clone(); g.lift = Math.max(0, need(st.pos) - st.pos.y); g.last = [x, y]; g.trail = []; }
+  /* was: how many fingers were down before this one came or went */
+  function begin(was) {
     if (!ptr.size) { g = null; return; }
     const [a, b] = [...ptr.values()];
     if (ptr.size === 1) {
-      const P = pivotAt(a.x, a.y);
-      g = { n: 1, grab: P, last: [a.x, a.y], trail: [] };
+      g = { n: 1, trail: [] };
+      // 6.19.0: two fingers never leave the screen together: the one that stays moves nothing until it has gone 10 px
+      if (was > 1) g.wait = [a.x, a.y]; else take(a.x, a.y);
     } else {
-      const c = cen(), P = pivotAt(c[0], c[1]), an = Math.atan2(b.y - a.y, b.x - a.x);
-      g = { n: 2, pivot: P, far: farOf(P), c, c0: c.slice(), d: Math.hypot(b.x - a.x, b.y - a.y), d0: Math.hypot(b.x - a.x, b.y - a.y), a: an, a0: an, moved: 0, mode: null, s0: [a.y, b.y], twist: 0, turning: false };
+      const c = cen(), d = Math.hypot(b.x - a.x, b.y - a.y), an = Math.atan2(b.y - a.y, b.x - a.x);
+      g = { n: 2, c, c0: c.slice(), d, d0: d, a: an, a0: an, mode: null, s0: [[a.x, a.y], [b.x, b.y]], twist: 0, turning: false };
     }
   }
+  const turned = (x) => (x > Math.PI ? x - 2 * Math.PI : x < -Math.PI ? x + 2 * Math.PI : x);
+  /* what two fingers are doing, told from how far each has gone since they came down (6.12), not from the first few
+     pixels; nothing moves until then. Both the same way, about as far, their spread and their angle kept: a look round.
+     The fingers apart or together, or turning, or going opposite ways: a pinch or a twist. On the flat plan two fingers
+     across move the plan (a plan is not turned by a slip), up or down they tilt it back to 3D. */
+  function decide(a, b, c, d, an) {
+    const [A, B] = g.s0, ax = a.x - A[0], ay = a.y - A[1], bx = b.x - B[0], by = b.y - B[1];
+    const ma = Math.hypot(ax, ay), mb = Math.hypot(bx, by), tx = c[0] - g.c0[0], ty = c[1] - g.c0[1], t = Math.hypot(tx, ty);
+    const dd = Math.abs(d - g.d0), tw = turned(an - g.a0), dot = ax * bx + ay * by;
+    const same = Math.min(ma, mb) > 9 && dot > 0.72 * ma * mb && Math.min(ma, mb) > 0.45 * Math.max(ma, mb);
+    if (same && t > 11 && dd < t * 0.5 + 12 && Math.abs(tw) < TWIST0 && !(isFlat() && Math.abs(tx) > Math.abs(ty))) {
+      g.mode = 'look';
+      g.axis = Math.abs(ty) >= Math.abs(tx) ? 'y' : 'x';
+      g.L = lookFrom();
+      g.X = g.axis === 'x' ? tx : 0; g.Y = g.axis === 'y' ? ty : 0;
+    } else if (dd > 22 || Math.abs(tw) > TWIST0 || t > 40 || (dot < 0 && Math.min(ma, mb) > 10)) pinchFrom(c, tw);
+  }
+  function pinchFrom(c, tw) { g.mode = 'move'; g.twist = tw; g.pivot = hold(c[0], c[1]); g.I = st.pos.clone(); }
   function step() {
     if (!g) return;
     if (g.n === 1) {
       const p = [...ptr.values()][0];
-      if (g.orbit) { orbitBy(p.x - g.last[0], p.y - g.last[1], g.grab); g.last = [p.x, p.y]; return; }
+      if (!p) return;
+      if (g.wait) { if (Math.hypot(p.x - g.wait[0], p.y - g.wait[1]) < 10) return; g.wait = null; take(p.x, p.y); return; }
       slideTo(g, p.x, p.y);
       return;
     }
     const [a, b] = [...ptr.values()];
     const c = cen(), d = Math.hypot(b.x - a.x, b.y - a.y), an = Math.atan2(b.y - a.y, b.x - a.x);
-    const dy = c[1] - g.c[1];
-    g.moved += Math.abs(c[0] - g.c[0]) + Math.abs(dy) + Math.abs(d - g.d);
-    if (!g.mode) {
-      // 6.12: decided from how far each finger has gone since they came down, not from the first few pixels: both up or
-      // down together, the fingers side by side, their spread and their angle kept roughly, is a tilt; a spread, a turn,
-      // a slide across or the fingers going apart up and down is a pinch, a twist or a slide. Nothing moves until then.
-      const ay = a.y - g.s0[0], by = b.y - g.s0[1], ty = c[1] - g.c0[1], tx = c[0] - g.c0[0], dd = d - g.d0;
-      let tw = an - g.a0;
-      if (tw > Math.PI) tw -= 2 * Math.PI;
-      if (tw < -Math.PI) tw += 2 * Math.PI;
-      const side = Math.abs(Math.cos(g.a0)) > 0.64, together = Math.sign(ay) === Math.sign(by) && Math.min(Math.abs(ay), Math.abs(by)) > 10;
-      if (side && together && Math.abs(ty) > 1.3 * Math.abs(tx) && Math.abs(dd) < Math.abs(ty) * 0.5 + 12 && Math.abs(tw) < TWIST0) g.mode = 'tilt';
-      else if (Math.abs(dd) > 22 || Math.abs(tx) > 26 || Math.abs(tw) > TWIST0 || Math.abs(ty) > 40 || (Math.sign(ay) !== Math.sign(by) && Math.min(Math.abs(ay), Math.abs(by)) > 10)) { g.mode = 'move'; g.twist = tw; }
-    }
-    if (g.mode === 'tilt') {
-      tiltBy(dy * 0.006, g.pivot);
+    if (!g.mode) decide(a, b, c, d, an);
+    if (g.mode === 'look') {
+      // the fingers now spread, close or turn: a pinch after all
+      if (Math.abs(d - g.d0) > Math.max(44, 0.3 * g.d0) || Math.abs(turned(an - g.a0)) > 0.45) { begin(2); pinchFrom(c, 0); return; }
+      // the way the look began counts from its start; the other way only past DEAD, so a tilt does not wobble the heading
+      const cut = (v) => (Math.abs(v) <= DEAD ? 0 : v - Math.sign(v) * DEAD), tx = c[0] - g.c0[0], ty = c[1] - g.c0[1];
+      const X = isFlat() ? g.X : g.axis === 'x' ? tx : cut(tx), Y = g.axis === 'y' ? ty : cut(ty);
+      look(g.L, -(X - g.X) * TURN, (Y - g.Y) * TILT);
+      g.X = X; g.Y = Y;
     } else if (g.mode === 'move') {
-      // zoom on the pivot
-      const k = g.d / Math.max(10, d);
-      const off = new T.Vector3().subVectors(st.pos, g.pivot);
-      let dist = off.length() * k;
-      dist = Math.max(Math.min(MIN_D, off.length()), Math.min(maxD(), dist));
-      off.setLength(dist);
-      // twist: the view turns with the fingers round the pivot, once they have turned a little
-      let da = an - g.a;
-      if (da > Math.PI) da -= 2 * Math.PI;
-      if (da < -Math.PI) da += 2 * Math.PI;
+      const flat = isFlat(), P = g.pivot;
+      // zoom on the spot between the fingers
+      const off = new T.Vector3().subVectors(g.I, P), len = off.length();
+      off.setLength(Math.max(Math.min(MIN_D, len), Math.min(maxD(), len * (g.d / Math.max(10, d)))));
+      // twist: the view turns with the fingers round that spot, once they have turned a little
+      let da = turned(an - g.a);
       if (!g.turning) {
         g.twist += da;
         if (Math.abs(g.twist) > TWIST0) { g.turning = true; da = g.twist - Math.sign(g.twist) * TWIST0; } else da = 0;
       }
-      // 6.12: round the point under the fingers; over the sky or the far ground, where the camera is
-      if (!g.far) off.applyAxisAngle(new T.Vector3(0, 1, 0), da);
+      // 6.12: over the sky and the far ground, with nothing near, the camera turns where it is
+      if (!P.none) off.applyAxisAngle(new T.Vector3(0, 1, 0), da);
       st.yaw += da;
-      st.pos.copy(g.pivot).add(off);
+      g.I.copy(P).add(off);
+      st.pos.copy(g.I); apply();
+      // slide: the spot back under the middle of the fingers
+      const hit = meet(c[0], c[1], P, slidePlane(), flat ? null : g.I);
+      if (hit) { const m = new T.Vector3().subVectors(P, hit); if (m.length() < 60) g.I.add(m); }
+      st.pos.copy(g.I);
+      const dp = depthOf(P);
+      if (keepOut() && !flat) { g.I.copy(st.pos); apply(); if (dp > 0.3) { const none = P.none; g.pivot = under(c[0], c[1], dp); g.pivot.none = none; } }
       apply();
-      // slide: the pivot back under the middle of the fingers
-      const hit = rayHitY(c[0], c[1], g.pivot.y);
-      if (hit) { const m = new T.Vector3().subVectors(g.pivot, hit); m.y = 0; if (m.length() < 60) st.pos.add(m); }
     }
     g.c = c; g.d = d; g.a = an;
-    keepOut(); apply();
   }
-  /* one finger: the point it took hold of stays under it. Above the horizon (nothing under the finger at
-     that height) the view slides by the screen distance, and takes hold again once the finger is back. */
+  /* one finger: the point it took hold of stays under it (slidePlane). The camera rises over a building it would run
+     into and comes down behind it; kept out of a thing it cannot pass, the finger takes hold again there, so the way
+     back answers at once. */
   function slideTo(gs, x, y) {
-    const hit = gs.regrab ? null : rayHitY(x, y, gs.grab.y);
-    if (!hit) {
-      const dx = x - gs.last[0], dy = y - gs.last[1], s = SC.size();
-      const mPx = (2 * Math.max(2, st.pos.distanceTo(gs.grab)) * Math.tan(((cam ? cam.fov : 45) * Math.PI) / 360)) / Math.max(1, s[1]);
-      st.pos.addScaledVector(rightV(), -dx * mPx).addScaledVector(new T.Vector3(-Math.sin(st.yaw), 0, -Math.cos(st.yaw)), dy * mPx);
-      gs.last = [x, y];
-      keepOut(); apply();
-      const back = rayHitY(x, y, gs.grab.y);
-      if (back) { gs.regrab = false; gs.grab = pivotAt(x, y); } else gs.regrab = true;
-      return;
-    }
+    const flat = isFlat(), hit = meet(x, y, gs.grab, slidePlane(), flat ? null : gs.I);
     gs.last = [x, y];
-    const d = new T.Vector3().subVectors(gs.grab, hit);
-    d.y = 0;
-    // a point near the horizon moves the view a long way for a small move of the finger: not more than
-    // a third of the way to it at a time
-    const lim = Math.max(3, st.pos.distanceTo(gs.grab) * 0.35);
+    if (!hit) return;
+    const d = new T.Vector3().subVectors(gs.grab, hit), lim = Math.max(3, 2 * gs.I.distanceTo(gs.grab));
     if (d.length() > lim) d.setLength(lim);
-    st.pos.add(d);
-    keepOut(); apply();
+    gs.I.add(d);
+    gs.I.y = Math.min(gs.I.y, Math.max(st.pos.y, maxD()));
+    st.pos.copy(gs.I);
+    if (!flat) st.pos.y += Math.max(0, need(st.pos) - st.pos.y - gs.lift);
+    const dp = depthOf(gs.grab);
+    if (keepOut() && !flat) { gs.I.copy(st.pos); apply(); if (dp > 0.3) gs.grab = under(x, y, dp); }
+    apply();
   }
+  /* 6.19.0: how a thing is moved under a finger from a low view. While the view looks down on the roof the thing stays
+     under the finger (SC.planeAt). Lower, a finger's breadth is metres of roof: there it goes along the roof as far as
+     the finger went on the screen, on a plane that leans as a slide's does. a, b: the finger's start and now (view
+     pixels); R: the point it was held at, mm [x, y, z]. Returns the way on the level, mm [dx, dy]; null: not so low */
+  const THING = 0.5, THING_LOW = 0.12;
+  CAM.lowMove = function (a, b, R) {
+    if (!cam || !R || isFlat() || st.pitch >= THING) return null;
+    const n = leaning(leanOf(THING, THING_LOW)), P = SC.V(R[0], R[1], R[2]), A = meet(a[0], a[1], P, n), B = meet(b[0], b[1], P, n);
+    if (!A || !B) return [0, 0];
+    const d = B.sub(A), r = rightV(), along = d.dot(r), out = d.dot(new T.Vector3().crossVectors(n, r)), f = ahead();
+    return [(r.x * along + f.x * out) * 1000, -(r.z * along + f.z * out) * 1000];
+  };
   /* the glide after a flick: the finger's speed over its last tenth of a second, slowing by half in about
      a seventh of a second; slower than about a third of a pixel a millisecond, no glide */
   function flingSlide(gs, upAt) {
@@ -303,32 +454,23 @@
     stopAnim();
     anim = { raf: requestAnimationFrame(tick) };
   }
-  function orbitBy(dx, dy, pivot) {
-    const da = -dx * 0.008;
-    // 6.12: round the point; over the sky or the far ground, where the camera is; the tilt as two fingers tilt
-    if (!farOf(pivot)) { const off = new T.Vector3().subVectors(st.pos, pivot).applyAxisAngle(new T.Vector3(0, 1, 0), da); st.pos.copy(pivot).add(off); }
-    st.yaw += da;
-    tiltBy(dy * 0.006, pivot);
-    keepOut(); apply();
-  }
 
-  /* the Turn pad: a thumb held on it turns the view round the middle of the screen */
+  /* the Turn pad: a thumb held on it looks round the middle of the view, as two fingers together do */
   CAM.bindPad = function (pad) {
-    let id = null, last = null, pivot = null, start = null, trail = [], told = false;
+    let id = null, last = null, L = null, start = null, trail = [], told = false;
     pad.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
       fitNow = false;
       stopAnim();
       id = e.pointerId; last = [e.clientX, e.clientY]; start = [e.clientX, e.clientY, e.timeStamp]; trail = [[e.timeStamp, e.clientX]];
-      const s = SC.size();
-      pivot = pivotAt(s[0] / 2, s[1] / 2);
+      L = lookFrom();
       try { pad.setPointerCapture(id); } catch (x) { /* old WebView */ }
       pad.classList.add('on');
     });
     pad.addEventListener('pointermove', (e) => {
       if (e.pointerId !== id) return;
       e.preventDefault();
-      orbitBy(e.clientX - last[0], e.clientY - last[1], pivot);
+      look(L, -(e.clientX - last[0]) * TURN, (e.clientY - last[1]) * TILT);
       last = [e.clientX, e.clientY];
       const t = e.timeStamp;
       trail.push([t, e.clientX]);
@@ -340,8 +482,8 @@
       if (e.type === 'pointercancel' || !start) return;
       const moved = Math.hypot(e.clientX - start[0], e.clientY - start[1]), upAt = e.timeStamp, now = performance.now();
       if (moved < 8 && upAt - start[2] < 450) {
-        // a tap: a quarter turn round the middle of the screen (6.12: where the camera is, over the sky)
-        turnAnim(farOf(pivot) ? st.pos.clone() : pivot, Math.PI / 2, 460);
+        // a tap: a quarter turn round the middle of the view (6.12: where the camera is, over the sky)
+        turnAnim(L, Math.PI / 2, 460);
         if (!told) { told = true; if (RP.ui && RP.ui.toast) RP.ui.toast('Tap to rotate the view by 90°. Drag on the button to rotate and tilt freely.', 3800); }
         return;
       }
@@ -357,7 +499,7 @@
             lt = t;
             v *= Math.exp(-dt / 220);
             if (Math.abs(v) < 0.03 || t - now > 1200) { anim = null; return; }
-            orbitBy(v * dt, 0, pivot);
+            look(L, -v * dt * TURN, 0);
             anim.raf = requestAnimationFrame(tick);
           };
           stopAnim();
@@ -368,16 +510,16 @@
     pad.addEventListener('pointerup', end);
     pad.addEventListener('pointercancel', end);
   };
-  /* a turn of da (radians) round the upright through P, gliding along the circle */
-  function turnAnim(P, da, ms) {
+  /* a turn of da (radians) of the look L, gliding along the circle */
+  function turnAnim(L, da, ms) {
     stopAnim();
-    if (!P || !finite(st)) return;
-    const off0 = new T.Vector3().subVectors(st.pos, P), yaw0 = st.yaw, t0 = performance.now(), dur = ms || 420;
+    if (!L || !finite(st)) return;
+    const t0 = performance.now(), dur = ms || 420;
+    let done = 0;
     const tick = () => {
       const t = Math.min(1, (performance.now() - t0) / dur), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      st.yaw = yaw0 + da * e;
-      st.pos.copy(P).add(off0.clone().applyAxisAngle(new T.Vector3(0, 1, 0), da * e));
-      keepOut(); apply();
+      look(L, da * e - done, 0);
+      done = da * e;
       if (t < 1) anim.raf = requestAnimationFrame(tick); else anim = null;
     };
     anim = { raf: requestAnimationFrame(tick) };
@@ -387,7 +529,7 @@
   CAM.wheel = function (x, y, dy) {
     fitNow = false;
     stopAnim();
-    const P = pivotAt(x, y);
+    const P = hold(x, y);
     const off = new T.Vector3().subVectors(st.pos, P);
     off.setLength(Math.max(Math.min(MIN_D, off.length()), Math.min(maxD(), off.length() * Math.exp(dy * 0.0015))));
     st.pos.copy(P).add(off);
@@ -395,8 +537,8 @@
   };
   CAM.mouseOrbit = function (x, y, dx, dy, start) {
     fitNow = false;
-    if (start) g = { n: 1, orbit: true, grab: pivotAt(x, y), last: [x, y] };
-    else if (g && g.orbit) orbitBy(dx, dy, g.grab);
+    if (start) g = { n: 1, orbit: lookFrom() };
+    else if (g && g.orbit) look(g.orbit, -dx * TURN, dy * TILT);
   };
 
   /* ---------- moves the person asks for ---------- */
@@ -521,7 +663,7 @@
     // the direction the view has, or is gliding to
     const keep = anim && anim.to ? { yaw: anim.to.yaw, pitch: anim.to.pitch } : { yaw: st.yaw, pitch: st.pitch };
     stopAnim();
-    const P = pivotAt(s[0] / 2, s[1] / 2), off = new T.Vector3().subVectors(st.pos, P), d = off.length();
+    const P = hold(s[0] / 2, s[1] / 2), off = new T.Vector3().subVectors(st.pos, P), d = off.length();
     let same = null;
     if (d > 0.01) {
       const d1 = Math.max(MIN_D, Math.min(maxD(), d * (a0 / a1)));
@@ -541,7 +683,7 @@
   /* a double tap: halfway closer to that spot, the view kept */
   CAM.closer = function (x, y) {
     fitNow = false;
-    const P = pivotAt(x, y);
+    const P = hold(x, y);
     const off = new T.Vector3().subVectors(st.pos, P);
     const pos = P.clone().add(off.multiplyScalar(0.45));
     if (pos.distanceTo(P) < 0.6) return;

@@ -1246,7 +1246,8 @@
      plan); a plan deleted takes its pages with it (D.forget), App settings deletes them all (D.forgetAll). A sample
      plan's are not kept. */
   const KEEP = 40;
-  const docKey = (p) => RP.arka.keyOf(p) + '.' + RP.arka.hash([A.S, RP.arka.on() ? (RP.arka.me() || {}).name || '' : '', A.state.version || null]);
+  // (6.19.0: without the customer's mobile, which no page prints: a number entered to send it does not render it again)
+  const docKey = (p) => RP.arka.keyOf(Object.assign({}, p, { site: Object.assign({}, p.site, { mobile: '' }) })) + '.' + RP.arka.hash([A.S, RP.arka.on() ? (RP.arka.me() || {}).name || '' : '', A.state.version || null]);
   const whenText = (t) => { const d = new Date(t), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], hh = d.getHours(); return d.getDate() + ' ' + M[d.getMonth()] + ', ' + (hh % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (hh >= 12 ? ' pm' : ' am'); };
   async function dropKept(id) {
     const m = await RP.store.get('doc.' + id);
@@ -1381,9 +1382,10 @@
     sheet({ title: 'Share', content: (api) => {
       const row = (label, sub, ico, value) => h('button', { class: 'c', onclick: () => { api.close(); sharePdf(value === 'both'); } },
         h('span', { class: 'it soft', html: RP.ui.icon(ico, 18) }), h('div', { class: 'm' }, h('div', { class: 't', text: label }), sub ? h('div', { class: 's', text: sub }) : null));
-      return [h('div', { class: 'g' }, RP.share.msgRow()), h('div', { class: 'g', style: { marginTop: '10px' } },
+      // 6.19.0: where it goes, over the switch
+      return [h('div', { class: 'g ii' }, RP.share.toRow(() => api.refresh()), RP.share.msgRow()), h('div', { class: 'g ii', style: { marginTop: '10px' } },
         row('Design PDF', null, 'file', 'pdf'),
-        row('Design PDF and video', 'Sent one after the other: the PDF, then the video. The video is rendered first when the plan has changed.', 'video', 'both'))];
+        row('Design PDF and video', 'Sent one after the other. The video is rendered first when the plan has changed.', 'video', 'both'))];
     } });
   };
   async function sharePdf(withVideo) {
@@ -1395,15 +1397,9 @@
       if (!film || view !== mine) return;   // stopped, or it could not be made: a line has said so
     }
     const bytes = await D.pdf(mine.pages, 'Solar design ' + (p.site.customer || ''));
-    /* Build 161 (his test of build 160: the PDF arrived without its text, the video with it): the PDF goes alone;
-       the message (RP.share.caption) follows as a second share, on the video when there is one, else as a text
-       (RP.share.next). */
-    const name = safeName(p, '-solar-design.pdf'), words = RP.share.words('pdf');
-    RP.share.file(name, 'application/pdf', 'data:application/pdf;base64,' + base64(bytes));
-    if (RP.share.onPhone()) {
-      if (film) RP.share.next({ kind: 'video', files: [{ name: film.name, mime: 'video/mp4' }], text: words });
-      else if (words) RP.share.next({ kind: 'text', text: words });
-    }
+    // build 161: the PDF and the message are shares of their own; 6.19.0: to the customer's chat (RP.share.design)
+    const name = safeName(p, '-solar-design.pdf');
+    RP.share.design({ name, data: base64(bytes) }, film);
     // 6.3.2: a worked example or the sample site is not saved anywhere
     if (A.state.temp) return;
     RP.share.sent(p);

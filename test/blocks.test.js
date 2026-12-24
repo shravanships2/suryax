@@ -1333,7 +1333,7 @@ test('6.9: nine worked examples in three levels, every one a whole plan (6.15.0:
   assert.ok(E.cables.find((c) => c.kind === 'dc').legs.some((g) => g.kind === 'duct'));
   assert.ok(E.cables.find((c) => c.id === 'ac').legs.some((g) => g.kind === 'thru'));
   assert.ok(!res.issues.some((q) => q.ref && q.ref.elec && q.level === 'warn'), 'no check: nothing in the way');
-  assert.match(R.message(wr, SK, res), /• Inverter: G\+1, wall 3 of the house, inside\n• Cable lengths: DC \d+ m, AC \d+ m, earthing \d+ m, LA \d+ m/);
+  assert.match(R.message(wr, SK, res), /\uD83D\uDD0C Inverter: G\+1, wall 3 of the house, inside\n\uD83D\uDCCF Cable lengths: DC \d+ m, AC \d+ m, earthing \d+ m, LA \d+ m/);
 });
 
 test('6.11: the roof edge: a railing on a wall, sections taller and lower, the steel and the shade read them', () => {

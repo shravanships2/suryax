@@ -900,7 +900,7 @@ async function build66(T) {
   ok('App settings, Design PDF and video, Annual shade analysis, Not shown: 11 pages, no analysis page', off.S === false && off.titles.length === 11 && !off.titles.includes('Annual shade analysis') && off.months, off);
   await p.evaluate(() => { RP.app.S.pdfYear = true; RP.app.saveSettings(); RoofApp.back(); }); await wait(400);
   const msg = await p.evaluate(() => RP.report.message(RP.app.state.plan, RP.app.S, RP.app.state.res, RP.app.yearNow()));
-  ok('the message for the customer says the shade over the year', /\n• Some shade 9 am to 3 pm, about 5 months a year\n/.test(msg), msg);
+  ok('the message for the customer says the shade over the year', /\n\u26C5 Some shade 9 am to 3 pm, about 5 months a year\n/.test(msg), msg);
   // 6.17.3: Training, the guide Site measurement (in place of Measuring the surroundings of How to use)
   await p.evaluate(() => RP.trainui.open('guides')); await wait(500);
   await p.locator('.sheet.in .kv[data-guide=measure]').click(); await wait(900);
@@ -1663,7 +1663,7 @@ async function build69(T) {
   await p.evaluate(() => { RP.app.S.cableRule = { slack: 10, ends: 1 }; RP.app.saveSettings(); RP.app.evaluate(); document.querySelectorAll('.sheet .cb').forEach((b) => b.click()); }); await calm();
   // the message and the video
   st = await p.evaluate(() => ({ msg: RP.report.message(RP.app.state.plan, RP.app.S, RP.app.state.res), shots: RP.video.shots({ quick: true }).map((s) => s.name) }));
-  ok('the message: where the inverter hangs, the cable lengths; the video has a shot of the wiring', /• Inverter: G\+1, wall 3 of the house, inside\n• Cable lengths: DC \d+ m, AC \d+ m/.test(st.msg) && st.shots.join() === 'round,structure,sun,wiring,card', st);
+  ok('the message: where the inverter hangs, the cable lengths; the video has a shot of the wiring', /\uD83D\uDD0C Inverter: G\+1, wall 3 of the house, inside\n\uD83D\uDCCF Cable lengths: DC \d+ m, AC \d+ m/.test(st.msg) && st.shots.join() === 'round,structure,sun,wiring,card', st);
   // the design PDF: its page, with no check of the layout when it is not in the PDF
   ok('the design PDF has the page Electrical layout', await p.evaluate(() => RP.doc.pageNames().includes('Electrical layout')));
   // 6.17.3: Training lists nine sample plans in three levels of three (in place of the nine worked examples)
@@ -2325,14 +2325,21 @@ function fakePhone() {
     shareTextTo(text, pkg) { F.texts.push({ text, to: pkg }); return true; },
     sharedList() { return JSON.stringify(Object.keys(F.shared).map((name) => ({ name, size: F.shared[name] }))); },
     sharedDelete(name) { delete F.shared[name]; return true; },
+    // 6.19.0: the WhatsApp apps on the phone, and what was opened in a chat of theirs
+    chatApps() { return F.apps; },
+    chatText(pkg, phone, text) { if (!F.apps.split(',').includes(pkg)) return false; F.chats.push({ pkg, phone, text }); return true; },
+    chatFile(pkg, phone, name, mime, text) { if (!F.apps.split(',').includes(pkg) || !F.shared[name]) return false; F.chats.push({ pkg, phone, name, mime, text }); return true; },
+    sharedWrite(name, b64) { F.shared[name] = b64.length; return true; },
   };
-  F.texts = [];
+  F.texts = []; F.chats = []; F.apps = localStorage.getItem('fakeApps') == null ? 'com.whatsapp' : localStorage.getItem('fakeApps');
 }
 async function phone(T) {
   const { p, wait } = T;
+  // 6.19.0: first a phone without WhatsApp: everything goes by the share sheet, as in 6.18.2; the chat follows below
+  await p.addInitScript(() => { if (localStorage.getItem('fakeApps') == null) localStorage.setItem('fakeApps', ''); });
   await p.addInitScript(fakePhone);
   await T.open('demo=1');
-  const F = () => p.evaluate(() => { const f = window.__phone; return { starts: f.starts, n: f.frames.length, total: f.frames.reduce((a, x) => a + x[2], 0), jpeg: f.frames.every((x) => x[0] === '/9j/' && x[1] > 4000), ended: f.ended, cancelled: f.cancelled, sent: f.sent, sentOne: f.sentOne, texts: f.texts || [], shared: Object.keys(f.shared), opened: f.opened, folder: Object.fromEntries(Object.entries(f.folder).map(([k, v]) => [k, Object.keys(v)])), asked: f.asked }; });
+  const F = () => p.evaluate(() => { const f = window.__phone; return { starts: f.starts, n: f.frames.length, total: f.frames.reduce((a, x) => a + x[2], 0), jpeg: f.frames.every((x) => x[0] === '/9j/' && x[1] > 4000), ended: f.ended, cancelled: f.cancelled, sent: f.sent, sentOne: f.sentOne, texts: f.texts || [], chats: f.chats || [], shared: Object.keys(f.shared), opened: f.opened, folder: Object.fromEntries(Object.entries(f.folder).map(([k, v]) => [k, Object.keys(v)])), asked: f.asked }; });
   const view = () => p.evaluate(() => { const c = document.querySelector('#view canvas'), r = document.getElementById('view').getBoundingClientRect(); return { cam: RP.cam.state(), time: RP.app.state.plan.view.time, size: RP.scene.size().map(Math.round), box: [Math.round(r.width), Math.round(r.height)], buf: [c.width, c.height] }; });
   const tile = () => p.locator('.tray .tile', { hasText: 'Video' }).click();
   ok('on the phone the app can make a video and keep its folder', await p.evaluate(() => RP.video.can() && RP.backup.on()));
@@ -2363,7 +2370,7 @@ async function phone(T) {
   ok('Share video sends the file the phone holds', f.sent.length === 1 && f.sent[0].list.length === 1 && f.sent[0].list[0].name === 'Divesh-Gupta-solar-design.mp4' && f.sent[0].list[0].mime === 'video/mp4' && f.sent[0].list[0].data === 0, f.sent);
   // build 159: the video alone goes with a short message of its own: the greeting, one headline, the shade, the team
   const vt = f.sent[0].text.split('\n');
-  ok('the video goes with its own short message', vt[0] === 'Hi Divesh Gupta ji,' && vt[2] === 'Here is the 3D video of your rooftop solar design. \uD83C\uDFA5' && vt.some((l) => /^(\u2705|\u26C5) /.test(l)) && vt.includes('Team ST Green Energy') && vt.length <= 10 && !/[\u2013\u2014]|units|kWp/.test(f.sent[0].text), f.sent[0].text);
+  ok('the video goes with its own short message', vt[0] === 'Hi Divesh Gupta ji,' && vt[2] === 'Your rooftop solar design in 3D is ready! \uD83C\uDFA5' && vt.some((l) => /^(\u2600\uFE0F|\u26C5) /.test(l)) && vt.includes('Team ST Green Energy') && vt.length <= 10 && !/[\u2013\u2014]|units|kWp/.test(f.sent[0].text), f.sent[0].text);
   // nothing changed: the same video, not made again
   await tile(); await p.waitForSelector('[data-video=ready]'); await wait(400);
   await p.locator('.sheet.in .chip', { hasText: 'Play' }).click(); await wait(300);
@@ -2419,7 +2426,7 @@ async function phone(T) {
   ok('on the phone the preview\'s button is Share', (await p.locator('.docv-foot .bt.f').innerText()).trim() === 'Share');
   await p.locator('.docv-foot .bt.f').click(); await wait(600);
   const opts = await p.locator('.sheet.in .c .t').allInnerTexts();
-  ok('Share: the switch Send message, on, then the PDF, or the PDF and the video', opts.join('|') === 'Send message|Design PDF|Design PDF and video' && (await p.locator('.sheet.in [data-act="sendmsg"]').getAttribute('aria-checked')) === 'true', opts);
+  ok('Share: where it goes, the switch Send message, on, then the PDF, or the PDF and the video', opts.join('|') === 'Send from the share sheet|Send message|Design PDF|Design PDF and video' && (await p.locator('.sheet.in [data-act="sendmsg"]').getAttribute('aria-checked')) === 'true', opts);
   await p.locator('.sheet.in .c', { hasText: 'Design PDF and video' }).click();
   /* build 159 (his report of 24 Dec: with both, WhatsApp sent the message alone): the PDF goes with its message as
      one share, a sheet stands for the video, and the video follows as a share of its own: by itself, to the app the
@@ -2436,7 +2443,7 @@ async function phone(T) {
   f = await F();
   const two = f.sent[1], tt = (two.text || '').split('\n');
   // (the video alone went above, and the plan was changed after it: this is the second design the client gets)
-  ok('back from the app the PDF went to, the video follows by itself, to that app, with the message on it', f.sent.length === 2 && two.to === 'com.whatsapp' && two.list.length === 1 && two.list[0].name === 'Divesh-K-Gupta-solar-design.mp4' && two.list[0].mime === 'video/mp4' && two.list[0].data === 0 && tt[0] === 'Hi Divesh K Gupta ji,' && tt[2] === 'Your revised solar design is attached. \u2705' && tt[tt.length - 1] === 'Team ST Green Energy' && tt.length <= 9 && !/[\u2013\u2014]|units|kWp|next message/.test(two.text) && !(await p.evaluate(() => RP.share.nextDue() || !!document.querySelector('.sheet.in [data-act="sharenext"]'))), two);
+  ok('back from the app the PDF went to, the video follows by itself, to that app, with the message on it', f.sent.length === 2 && two.to === 'com.whatsapp' && two.list.length === 1 && two.list[0].name === 'Divesh-K-Gupta-solar-design.mp4' && two.list[0].mime === 'video/mp4' && two.list[0].data === 0 && tt[0] === 'Hi Divesh K Gupta ji,' && tt[2] === 'Your revised solar design is ready! \uD83D\uDCD0' && tt.includes('\uD83D\uDCC4 Design document attached') && tt.includes('\uD83C\uDFA5 3D video attached') && tt[tt.length - 1] === 'Team ST Green Energy' && tt.length <= 12 && !/[\u2013\u2014]|units|kWp|next message/.test(two.text) && !(await p.evaluate(() => RP.share.nextDue() || !!document.querySelector('.sheet.in [data-act="sharenext"]'))), two);
   ok('the shared PDF is copied to the folder too', f.folder.PDF.join() === 'Divesh-K-Gupta 3.48kWp.pdf', f.folder.PDF);
   ok('a second word that the person is back shares nothing more', (await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp'))) === false && (await F()).sent.length === 2);
   // again; the phone does not say which app the PDF went to: the video follows through the share sheet, not made again
@@ -2454,7 +2461,7 @@ async function phone(T) {
   ok('Design PDF alone: the PDF without a text, and a sheet for the message: Send message, step 2 of 2', f.sentOne.length === 3 && f.sentOne[2].name === 'Divesh-K-Gupta-solar-design.pdf' && f.sentOne[2].text === '' && f.sent.length === 3 && tx.due === 'text' && /Send message/.test(tx.head) && /Step 2 of 2/.test(tx.head) && /Send message/.test(tx.bt || ''), [f.sentOne.map((x) => x.text), tx]);
   await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp')); await wait(500);
   f = await F();
-  ok('back from that app the message follows by itself, as a text to it', f.texts.length === 1 && f.texts[0].to === 'com.whatsapp' && f.texts[0].text === two.text && !(await p.evaluate(() => RP.share.nextDue())), f.texts);
+  ok('back from that app the message follows by itself, as a text to it', f.texts.length === 1 && f.texts[0].to === 'com.whatsapp' && f.texts[0].text === two.text.replace(/\n\uD83D\uDCC4 Design document attached\n\uD83C\uDFA5 3D video attached/, '').replace(/\n\n\n/, '\n\n') && !(await p.evaluate(() => RP.share.nextDue())), f.texts);
   // the same design sent again counts as the same; after a change of the plan it is one design more
   await p.evaluate(() => RP.doc.close()); await wait(300);
   const sentA = await p.evaluate(() => RP.app.state.plan.sent);
@@ -2475,7 +2482,7 @@ async function phone(T) {
   await p.locator('.sheet.in [data-act="sharenext"]').click(); await wait(500);
   f = await F();
   const rv = f.texts[1] ? f.texts[1].text : '', sentB = await p.evaluate(() => RP.app.state.plan.sent);
-  ok('the same design sent three times is one design; sent after a change of the plan it is the next, and its message goes as revised, by the sheet\'s button', !!sentA && sentA.n === 2 && !!sentB && sentB.n === 3 && sentB.of !== sentA.of && f.sentOne.length === 4 && f.sentOne[3].text === '' && f.texts.length === 2 && f.texts[1].to === undefined && /\nYour revised solar design is attached\. \u2705\n/.test(rv) && rv.split('\n').pop() === 'Team ST Green Energy', [sentA, sentB, f.texts]);
+  ok('the same design sent three times is one design; sent after a change of the plan it is the next, and its message goes as revised, by the sheet\'s button', !!sentA && sentA.n === 2 && !!sentB && sentB.n === 3 && sentB.of !== sentA.of && f.sentOne.length === 4 && f.sentOne[3].text === '' && f.texts.length === 2 && f.texts[1].to === undefined && /\nYour revised solar design is ready! \uD83D\uDCD0\n/.test(rv) && rv.split('\n').pop() === 'Team ST Green Energy', [sentA, sentB, f.texts]);
   // the switch Send message: off, the PDF goes alone and no message follows; on again the next time
   await p.locator('.docv-foot .bt.f').click(); await wait(600);
   await p.locator('.sheet.in [data-act="sendmsg"]').click(); await wait(250);
@@ -2499,7 +2506,66 @@ async function phone(T) {
   await p.locator('.sheet.in [data-act="sharenext"]').click(); await wait(500);
   f = await F();
   ok('a second step kept from before the app was closed stands again, and sends its message; one older than 15 minutes does not', stepBack.old === false && stepBack.now === true && stepBack.due === 'text' && /Send message/.test(stepBack.head) && f.texts.length === 3 && f.texts[2].text === 'kept message' && (await p.evaluate(async () => (await RP.store.get('share.next')) || null)) === null, [stepBack, f.texts.length]);
-  await p.evaluate(() => RP.doc.close()); await wait(300);
+  /* 6.19.0 (Bharat, 24 Dec, 22:08: "it's not opening the chat of the number put in for the plan"): with WhatsApp on the
+     phone and a mobile number in the plan everything goes to the chat of that number: the message, the PDF, the video,
+     each its own opening of WhatsApp, the next one when the person is back */
+  await p.evaluate(() => { window.__phone.apps = 'com.whatsapp,com.whatsapp.w4b'; });
+  const before3 = await F();
+  await p.locator('.docv-foot .bt.f').click(); await wait(600);
+  const toRow = await p.evaluate(() => { const b = document.querySelector('.sheet.in [data-act="sendto"]'); return [b.querySelector('.t').textContent, b.querySelector('.s').textContent, b.dataset.to]; });
+  ok('with WhatsApp on the phone the sheet says whose chat it goes to: the customer, the number of the plan', toRow.join('|') === 'Send to Divesh K Gupta|WhatsApp \u00b7 98765 43210|919876543210', toRow);
+  await p.locator('.sheet.in .c', { hasText: 'Design PDF and video' }).click();
+  await p.waitForFunction(() => window.__phone.chats.length === 1 && RP.share.running(), null, { timeout: 240000 }); await wait(400);
+  f = await F();
+  const stepsOf = () => p.evaluate(() => ({ head: document.querySelector('.sheet.in .sheet-head').innerText, rows: [...document.querySelectorAll('.sheet.in .step')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()), bt: (document.querySelector('.sheet.in [data-act="runnext"]') || {}).innerText, run: RP.share.running() }));
+  let sp = await stepsOf();
+  const m1 = f.chats[0];
+  ok('PDF and video to the chat: the message first, typed in the chat of the customer\'s number', m1.pkg === 'com.whatsapp' && m1.phone === '919876543210' && /^Hi Divesh K Gupta ji,\n\nYour revised solar design is ready! \uD83D\uDCD0\n/.test(m1.text) && /\uD83D\uDCC4 Design document attached\n\uD83C\uDFA5 3D video attached/.test(m1.text), m1);
+  ok('a sheet lists the steps: Message opened, Design PDF next, 3D video after it', /Send to Divesh K Gupta/.test(sp.head) && sp.rows.join('|') === 'Message Opened in WhatsApp|Design PDF Next|3D video' && /Send design PDF/.test(sp.bt || '') && sp.run.i === 1 && sp.run.n === 3, sp);
+  // back at once: nothing was sent, so nothing follows by itself; back after a while: the next step
+  const soon = await p.evaluate(() => { const r = window.RoofApp.shareDone('com.whatsapp'); return [r, RP.share.running().going]; }); await wait(1300);
+  const still = (await F()).chats.length; await wait(1500);
+  ok('back from WhatsApp within two seconds: the next step waits for its button', soon.join() === 'true,false' && still === 1, [soon, still]);
+  await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp')); await wait(1500);
+  f = await F(); sp = await stepsOf();
+  ok('back from WhatsApp the PDF follows by itself, to the same chat, without a text', f.chats.length === 2 && f.chats[1].phone === '919876543210' && f.chats[1].name === 'Divesh-K-Gupta-solar-design.pdf' && f.chats[1].mime === 'application/pdf' && f.chats[1].text === '' && sp.rows.join('|') === 'Message Opened in WhatsApp|Design PDF Opened in WhatsApp|3D video Next', [f.chats[1], sp.rows]);
+  await wait(2600); await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp')); await wait(1500);
+  f = await F();
+  ok('then the video, and the sheet is gone; nothing went by the share sheet, the video was not made again', f.chats.length === 3 && f.chats[2].phone === '919876543210' && f.chats[2].name === 'Divesh-K-Gupta-solar-design.mp4' && f.chats[2].mime === 'video/mp4' && f.chats[2].text === '' && (await p.evaluate(() => RP.share.running())) === null && !(await p.evaluate(() => !!document.querySelector('.sheet.in [data-act="runnext"]'))) && f.sentOne.length === before3.sentOne.length && f.sent.length === before3.sent.length && f.starts.length === before3.starts.length, [f.chats.slice(2), f.starts.length]);
+  ok('a further word that the person is back sends nothing more', (await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp'))) === false && (await F()).chats.length === 3);
+  // the message switched off: the file alone; another WhatsApp chosen stays chosen
+  await p.locator('.docv-foot .bt.f').click(); await wait(600);
+  await p.locator('.sheet.in [data-act="sendto"]').click(); await wait(500);
+  const wopts = await p.locator('.sheet.in').last().locator('.c .t').allInnerTexts();
+  await p.locator('.sheet.in').last().locator('.c', { hasText: 'WhatsApp Business' }).click(); await wait(700);
+  await p.locator('.sheet.in [data-act="sendmsg"]').click(); await wait(250);
+  const wrow = await p.evaluate(() => document.querySelector('.sheet.in [data-act="sendto"] .s').textContent);
+  await p.locator('.sheet.in .c', { hasText: /^Design PDF$/ }).first().click();
+  await p.waitForFunction(() => window.__phone.chats.length === 4, null, { timeout: 60000 }); await wait(400);
+  f = await F();
+  ok('Send to: WhatsApp, WhatsApp Business, another contact, the number; with Send message off the PDF goes alone, one step', wopts.join('|') === 'WhatsApp|WhatsApp Business|Another contact|Change mobile number' && wrow === 'WhatsApp Business \u00b7 98765 43210' && f.chats[3].pkg === 'com.whatsapp.w4b' && f.chats[3].name === 'Divesh-K-Gupta-solar-design.pdf' && (await p.evaluate(() => RP.share.running())) === null, [wopts, wrow, f.chats[3]]);
+  // the sheet closed (Back): the run ends there
+  await p.locator('.docv-foot .bt.f').click(); await wait(600);
+  await p.locator('.sheet.in .c', { hasText: /^Design PDF$/ }).first().click();
+  await p.waitForFunction(() => window.__phone.chats.length === 5 && RP.share.running(), null, { timeout: 60000 }); await wait(400);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp')); await wait(1300);
+  f = await F();
+  ok('the sheet closed ends the run: the PDF does not follow the message', f.chats.length === 5 && !!f.chats[4].text && (await p.evaluate(() => RP.share.running())) === null, f.chats.slice(4));
+  // a run the phone closed the app on stands again, at its step
+  const again = await p.evaluate(async () => {
+    const step = { to: { num: '919876543210', pkg: 'com.whatsapp' }, name: 'Divesh K Gupta', steps: [{ kind: 'text', text: 'x' }, { kind: 'pdf', name: 'Divesh-K-Gupta-solar-design.pdf', mime: 'application/pdf' }], i: 1 };
+    await RP.store.set('share.run', Object.assign({ at: Date.now() - 16 * 60000 }, step));
+    const old = await RP.share.restoreNext();
+    await RP.store.set('share.run', Object.assign({ at: Date.now() - 60000 }, step));
+    const now = await RP.share.restoreNext();
+    await new Promise((r) => setTimeout(r, 500));
+    return { old, now, run: RP.share.running(), rows: [...document.querySelectorAll('.sheet.in .step')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()) };
+  });
+  await p.locator('.sheet.in [data-act="runnext"]').click(); await wait(500);
+  f = await F();
+  ok('a run kept from before the app was closed stands again at its step; one older than 15 minutes does not', again.old === false && again.now === true && again.rows.join('|') === 'Message Opened in WhatsApp|Design PDF Next' && f.chats.length === 6 && f.chats[5].mime === 'application/pdf' && (await p.evaluate(async () => (await RP.store.get('share.run')) || null)) === null, [again, f.chats.length]);
+  await p.evaluate(() => { window.__phone.apps = ''; RP.doc.close(); }); await wait(300);
   // 6.4: App settings, Design PDF and video, Video music: No music; the video is made again, silent
   await p.evaluate(() => RP.share.settings('pdf')); await wait(600);
   const mrow = p.locator('.sheet.in .kv', { hasText: 'Video music' });
@@ -2798,7 +2864,7 @@ async function build6142(T) {
   ok('Generation: Generation* with Units a year, a day, Specific yield*', /Generation\*/.test(gen) && /Units a year/.test(gen) && /Generation a day\*/.test(gen) && /Specific yield\*/.test(gen), gen.slice(0, 400));
   await back();
   const msg = await p.evaluate(() => RP.report.message(RP.app.state.plan, RP.app.S, RP.app.state.res, null));
-  ok('the message: Generation, about N units a year*', /• Generation: about [\d,]+ units a year\*/.test(msg) && !/sun score/i.test(msg), msg);
+  ok('the message: Generation, about N units a year*', /\n\uD83D\uDCA1 Generation: about [\d,]+ units a year\*\n/.test(msg) && !/sun score/i.test(msg), msg);
   // the 4-panel table offered: the table's card (6.16.0: with the joined tables of 12 to 20)
   await p.evaluate(() => { const g = RP.app.state.res.tables.find((x) => x.ours); RP.app.select({ kind: 'table', id: g.id }); }); await wait(700);
   const sets = await p.evaluate(() => [...document.querySelectorAll('#tray .setpick button b')].map((x) => x.textContent));
@@ -3078,9 +3144,9 @@ async function build6151(T) {
   s = await p.evaluate(() => ({ mode: RP.app.S.guideMode, sub: document.getElementById('ttSub').textContent, cls: document.getElementById('ttSub').className, steps: document.querySelectorAll('#ttSteps span').length }));
   ok('Guide mode: the Next line under the name and the six steps under the bar', s.mode === true && /^(Next|Fix): /.test(s.sub) && /gd-(todo|bad)/.test(s.cls) && s.steps === 6, s);
   await p.evaluate(() => { RP.app.S.guideMode = false; RP.app.saveSettings(); RP.app.redraw(); });
-  // the message and the PDF's summary say Draft
+  // the PDF's summary says Draft; the message says nothing of it (24 Dec, 03:28; 6.19.0 for the message with the figures)
   s = await p.evaluate(() => { const st = RP.app.state; return { msg: RP.report.message(st.plan, RP.app.S, st.res), sum: RP.doc.summary(st.plan, st.res) }; });
-  ok('the message says Draft and how many numbers are not measured', /Draft: \d+ measurements? pending.*\(to be verified on site before installation\)/.test(s.msg), s.msg.slice(0, 300));
+  ok('the message with the figures says nothing of a draft or of measurements pending', /Your rooftop solar design in brief/.test(s.msg) && !/draft|pending|verified on site/i.test(s.msg), s.msg.slice(0, 300));
   ok('the summary for Home and Arka carries the state and the count to measure', s.sum && s.sum.state === 'draft' && s.sum.to_measure > 0, s.sum && { state: s.sum.state, n: s.sum.to_measure });
   // a run of numbers after Add, the usual sizes
   await p.locator('[data-tab="build"]').click(); await wait(400);
@@ -3490,7 +3556,7 @@ async function build6171(T) {
   await T.open('demo=1'); await calm();
 
   // ---- the view's tools: one bar, each with its name; 3D and Plan are the two views
-  let s = await p.evaluate(() => { const b = document.getElementById('viewBar'); return { names: [...b.querySelectorAll('button')].filter((x) => !x.hidden).map((x) => x.textContent.trim()), on: [...b.querySelectorAll('button.on')].map((x) => x.id), w: Math.round(b.getBoundingClientRect().width), svg: b.querySelectorAll('button svg.ic').length, round: document.querySelectorAll('.view-tr .cb').length }; });
+  let s = await p.evaluate(() => { const b = document.getElementById('viewBar'); return { names: [...b.querySelectorAll('button:not(.fold)')].filter((x) => !x.hidden).map((x) => x.textContent.trim()), on: [...b.querySelectorAll('button.on')].map((x) => x.id), w: Math.round(b.getBoundingClientRect().width), svg: b.querySelectorAll('button:not(.fold) svg.ic').length, round: document.querySelectorAll('.view-tr .cb').length }; });
   ok('the view\'s tools are one bar with names: 3D, Plan, Structure, Irradiance; 3D is the view shown', s.names.join() === '3D,Plan,Structure,Irradiance' && s.on.join() === 'btnFit' && s.w === 58 && s.svg === 4 && s.round === 0, s);
   await p.locator('#btnTop').click(); await wait(1200);
   s = await p.evaluate(() => ({ on: [...document.querySelectorAll('#viewBar button.on')].map((x) => x.id), flat: RP.scene.isFlat() }));
@@ -4731,6 +4797,190 @@ async function build6182(T) {
   out.push('     (two pictures one after the other, the points left of the first: ' + JSON.stringify(pr) + ')');
 }
 
+/* 6.19.0 (Bharat, 24 Dec, 22:08). One finger moves the view at every tilt ("it zooms in and out instead of behaving
+   like before from the default angle"), two fingers together tilt and turn round the house; a thing moved from a low view
+   stays near; a finger that comes down on a button of the view; the view's bar folded to a tab, by itself in the full view;
+   the shading line a round mark while the tray is raised; where a design goes: the chat of the plan's number. */
+async function build6190(T) {
+  const { p, wait, touch } = T;
+  await p.addInitScript(fakePhone);
+  const calm = () => p.waitForFunction(() => RP.app.state.res && RP.app.state.res.shade && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 60000 }).then(() => wait(300));
+  const shut = async () => { for (let i = 0; i < 8 && await p.evaluate(() => RP.ui.sheetOpen()); i++) { await p.evaluate(() => RP.ui.back()); await wait(260); } };
+  await T.open('demo=1'); await calm();
+  const vr = await p.locator('#view').boundingBox(), mid = [vr.x + vr.width / 2, vr.y + vr.height / 2];
+  const start = await p.evaluate(() => RP.cam.state()), plan0 = JSON.stringify(await p.evaluate(() => RP.app.state.plan.blocks));
+  // the camera round our house at a tilt (degrees), as far off as in the standard view
+  const at = async (deg) => { await p.evaluate(([deg, s0]) => { const H = RP.app.state.res.W.house, C = RP.scene.V(H.c[0], H.c[1], H.top), R = RP.scene.V(0, 0, 0).fromArray(s0.pos).distanceTo(C), t = (deg * Math.PI) / 180, y = s0.yaw; RP.cam.setState({ yaw: y, pitch: t, pos: [C.x + Math.sin(y) * Math.cos(t) * R, C.y + Math.sin(t) * R, C.z + Math.cos(y) * Math.cos(t) * R] }); }, [deg, start]); await wait(120); };
+  // the middle of the roof of our house: where it is on the screen, how far off
+  const see = () => p.evaluate(() => { const H = RP.app.state.res.W.house, c = RP.cam.state(), v = RP.scene.V(H.c[0], H.c[1], H.top).applyMatrix4(RP.scene.camera.matrixWorldInverse); return { s: RP.scene.toScreen(H.c[0], H.c[1], H.top), depth: -v.z, pitch: c.pitch, yaw: c.yaw, pos: c.pos }; });
+  // a finger that stops before it lifts, so that nothing glides on
+  const slide = async (dx, dy) => { const y0 = mid[1] - dy / 2, x0 = mid[0] - dx / 2; await touch('touchStart', [[x0, y0]]); await wait(30); for (let i = 1; i <= 12; i++) { await touch('touchMove', [[x0 + (dx * i) / 12, y0 + (dy * i) / 12]]); await wait(14); } await wait(150); await touch('touchEnd', []); await wait(200); };
+  const pair = (dx, dy, x = 60) => T.two([mid[0] - x - dx / 2, mid[1] - dy / 2], [mid[0] + x - dx / 2, mid[1] - dy / 2], [mid[0] - x + dx / 2, mid[1] + dy / 2], [mid[0] + x + dx / 2, mid[1] + dy / 2], 14);
+  await p.evaluate(() => RP.app.select(null));
+
+  // ---- one finger: the picture moves with it, at every tilt; the house does not grow or shrink
+  const grown = [];
+  for (const deg of [15, 8, 3]) for (const dy of [110, -110]) { await at(deg); const a = await see(); await slide(0, dy); const z = await see(); grown.push([deg, dy, Math.round((a.depth / z.depth) * 100) / 100, Math.round(z.s ? z.s[1] - a.s[1] : 999), z.pitch === a.pitch && z.yaw === a.yaw]); }
+  ok('one finger up or down from a low view moves the view with it: the house stays as big (6.18.2 made it 1.8 times or a sixth of its size)', grown.every((g) => g[2] > 0.93 && g[2] < 1.08 && Math.sign(g[3]) === Math.sign(g[1]) && Math.abs(g[3] - g[1]) < 30 && g[4]), grown);
+  const side = [];
+  for (const deg of [46, 15, 3]) { await at(deg); const a = await see(); await slide(100, 0); const z = await see(); side.push([deg, Math.round((a.depth / z.depth) * 100) / 100, Math.round(z.s[0] - a.s[0]), Math.round(z.s[1] - a.s[1])]); }
+  ok('one finger across moves it across, at the standard tilt and from the side', side.every((g) => Math.abs(g[1] - 1) < 0.06 && g[2] > 60 && g[2] < 125 && Math.abs(g[3]) < 8), side);   // (from the side the finger holds the front wall: the middle of the house, farther off, goes a little less)
+  await at(46); let a0 = await see(); await slide(0, 90); let z0 = await see();
+  ok('at the standard tilt it slides along the ground as before', z0.depth < a0.depth && a0.depth / z0.depth < 1.3 && z0.pitch === a0.pitch, [a0.depth, z0.depth]);
+
+  // ---- two fingers together: tilt, and turn, round the house: it keeps its place in the picture
+  await at(20); a0 = await see(); await pair(-150, 0); z0 = await see();
+  ok('two fingers across turn the view round the house, which stays where it is in the picture, as far off', Math.abs(z0.yaw - a0.yaw) > 0.6 && Math.hypot(z0.s[0] - a0.s[0], z0.s[1] - a0.s[1]) < 4 && Math.abs(z0.depth / a0.depth - 1) < 0.03, [a0, z0]);
+  await at(46); a0 = await see(); await pair(0, -150); z0 = await see();
+  ok('two fingers up tilt it down to the side, the house in its place, the heading kept', a0.pitch - z0.pitch > 0.5 && Math.abs(z0.yaw - a0.yaw) < 0.02 && Math.hypot(z0.s[0] - a0.s[0], z0.s[1] - a0.s[1]) < 4, [a0, z0]);
+  await pair(0, -150); await pair(0, -150); z0 = await see();
+  ok('with the whole house in view the tilt ends at a level side view', z0.pitch > 0.02 && z0.pitch < 0.05 && Math.hypot(z0.s[0] - a0.s[0], z0.s[1] - a0.s[1]) < 4, z0);
+  await pair(0, 170); await pair(0, 170); z0 = await see();
+  ok('two fingers down bring it up again, the house still in its place', z0.pitch > 1 && Math.hypot(z0.s[0] - a0.s[0], z0.s[1] - a0.s[1]) < 4, z0);
+  // a pinch over the sky keeps the house in the picture
+  await at(15); a0 = await see();
+  await T.two([mid[0] - 40, vr.y + 90], [mid[0] + 40, vr.y + 90], [mid[0] - 80, vr.y + 90], [mid[0] + 80, vr.y + 90]); z0 = await see();
+  ok('a pinch over the sky comes nearer to the house', a0.depth / z0.depth > 1.3 && a0.depth / z0.depth < 2.3 && !!z0.s && z0.s[0] > 0 && z0.s[0] < vr.width && z0.s[1] > 0 && z0.s[1] < vr.height, [a0, z0]);
+  // two fingers never lift together: the one that stays moves nothing
+  await at(46);
+  await touch('touchStart', [[mid[0] - 50, mid[1]], [mid[0] + 50, mid[1]]]); await wait(40);
+  for (let i = 1; i <= 8; i++) { await touch('touchMove', [[mid[0] - 50 - i * 4, mid[1]], [mid[0] + 50 + i * 4, mid[1]]]); await wait(16); }
+  await touch('touchEnd', [[mid[0] - 82, mid[1]]]); await wait(60);
+  a0 = await see();
+  for (let i = 1; i <= 3; i++) { await touch('touchMove', [[mid[0] - 82 + i * 2, mid[1] + i * 2]]); await wait(16); }
+  z0 = await see(); await touch('touchEnd', []); await wait(300);
+  ok('after a pinch the finger that lifts last does not shift the view', JSON.stringify(a0.pos) === JSON.stringify(z0.pos), [a0.pos, z0.pos]);
+
+  // ---- a finger that comes down on a button of the view and moves is a finger on the view; a tap is still a tap
+  await at(30);
+  const chip = await p.locator('#sunChip').boundingBox(), tab0 = (await T.st()).tab;
+  a0 = await see();
+  await touch('touchStart', [[chip.x + 30, chip.y + 12]]); await wait(30);
+  for (let i = 1; i <= 10; i++) { await touch('touchMove', [[chip.x + 30 + i * 9, chip.y + 12 + i * 6]]); await wait(16); }
+  await wait(150); await touch('touchEnd', []); await wait(500);
+  z0 = await see();
+  ok('a slide that begins on the time of the view moves the view and opens nothing', Math.hypot(z0.pos[0] - a0.pos[0], z0.pos[2] - a0.pos[2]) > 0.5 && (await T.st()).tab === tab0 && !(await p.evaluate(() => RP.ui.sheetOpen())), [a0.pos, z0.pos, (await T.st()).tab]);
+  await at(46); a0 = await see();
+  const mark0 = await p.locator('#statePill').boundingBox();
+  await T.two([mark0.x + 20, mark0.y + 20], [mark0.x + 170, mark0.y + 20], [mark0.x + 20, mark0.y - 110], [mark0.x + 170, mark0.y - 110], 14); z0 = await see();
+  ok('two fingers up tilt the view with one of them on the shading mark', a0.pitch - z0.pitch > 0.4 && (await T.st()).tab === tab0 && !(await p.evaluate(() => RP.ui.sheetOpen())), [a0.pitch, z0.pitch]);
+  await T.tap(chip.x + 30, chip.y + 12); await wait(300);
+  ok('a tap on the time still opens it', (await T.st()).tab !== tab0 || (await p.evaluate(() => RP.ui.sheetOpen())), await T.st());
+  await shut(); await p.evaluate(() => { RP.app.setTab('build'); RP.app.select(null); }); await wait(300);
+
+  // ---- a thing moved from a low view goes as far as the finger, not to the horizon
+  await at(12);
+  const mum = await p.evaluate(() => { const w = RP.app.state.res.W.list.find((x) => x.kind === 'mumty' && x.own); RP.app.select({ kind: 'block', id: w.id }); return { id: w.id, c: w.c, z: w.z1 - 300 }; });
+  await wait(400);
+  const grip = await p.evaluate((o) => { const v = document.getElementById('view').getBoundingClientRect(); for (let dy = 0; dy <= 60; dy += 3) for (const sy of [1, -1]) for (let dx = 0; dx <= 60; dx += 4) for (const sx of [1, -1]) { const q = RP.scene.toScreen(o.c[0], o.c[1], o.z); if (!q) continue; const x = q[0] + dx * sx, y = q[1] + dy * sy, hit = RP.scene.pick(x, y); if (hit && hit.kind === 'block' && hit.id === o.id && !document.elementsFromPoint(v.left + x, v.top + y).some((e) => e.closest('.hd, .wl, button'))) return [v.left + x, v.top + y]; } return null; }, mum);
+  const went = [];
+  for (const [dx, dy] of [[-40, 0], [0, -15], [0, 15]]) {
+    if (!grip) break;
+    await touch('touchStart', [grip]); await wait(40);
+    for (let i = 1; i <= 10; i++) { await touch('touchMove', [[grip[0] + (dx * i) / 10, grip[1] + (dy * i) / 10]]); await wait(12); }
+    const d = await p.evaluate(() => { const x = RP.edit._drag(); return x ? Math.round(Math.hypot(x.dx, x.dy)) : -1; });
+    for (let i = 9; i >= 0; i--) { await touch('touchMove', [[grip[0] + (dx * i) / 10, grip[1] + (dy * i) / 10]]); await wait(8); }
+    await touch('touchEnd', []); await wait(400);
+    await p.evaluate(() => { while (RP.app.state.undo.length) RP.app.undo(); }); await wait(300);
+    await at(12); await p.evaluate((id) => RP.app.select({ kind: 'block', id }), mum.id); await wait(300);
+    went.push(d);
+  }
+  ok('from a low view a mumty moved by 15 or 40 px of a finger goes less than 3 m (6.18.2: 65 m and more)', went.length === 3 && went.every((d) => d >= 0 && d < 3000) && went[0] > 100, [grip, went]);
+  await p.evaluate(() => RP.app.select(null)); await calm();
+  ok('none of it moved a block', JSON.stringify(await p.evaluate(() => RP.app.state.plan.blocks)) === plan0);
+
+  // ---- the bar of the view: a tab at the edge, by itself in the full view
+  const barAt = () => p.evaluate(() => { const v = document.getElementById('view').getBoundingClientRect(), b = document.getElementById('viewBar').getBoundingClientRect(), t = document.getElementById('barTab'), r = t.getBoundingClientRect(); return { open: RP.app.viewBar(), bar: b.right <= v.right + 1 && getComputedStyle(document.getElementById('viewBar')).visibility === 'visible', tab: !t.hidden && r.right <= v.right + 1 && r.width >= 40, on: t.classList.contains('on'), low: RP.app.trayLow() }; });
+  let s = await barAt();
+  ok('with the tray raised the bar of the view stands open', s.open && s.bar && !s.tab && !s.low, s);
+  await p.locator('#btnFold').click(); await wait(500); s = await barAt();
+  ok('the arrow at its foot folds it to a tab at the edge of the screen', !s.open && !s.bar && s.tab, s);
+  await p.locator('#barTab').click(); await wait(400); s = await barAt();
+  ok('the tab opens it again', s.open && s.bar && !s.tab, s);
+  await p.evaluate(() => RP.app.trayLow(true)); await wait(900); s = await barAt();
+  ok('the full view begins with the bar folded', s.low && !s.open && !s.bar && s.tab, s);
+  await p.locator('#barTab').click(); await wait(400); s = await barAt();
+  const opened = s.open && s.bar;
+  await p.locator('#btnSteel').click(); await wait(500);
+  const v2 = await p.locator('#view').boundingBox();
+  await T.drag(v2.x + 90, v2.y + v2.height * 0.6, v2.x + 170, v2.y + v2.height * 0.6 + 20, 8); s = await barAt();
+  ok('opened there, it folds again when a finger moves the view, and the tab tells that a layer is on', opened && !s.open && s.tab && s.on, [opened, s]);
+  await p.evaluate(() => { document.getElementById('btnSteel').click(); RP.app.trayLow(false); }); await wait(900); s = await barAt();
+  ok('back in the half view it stands as it stood there', s.open && s.bar && !s.on, s);
+  await p.locator('#btnFold').click(); await wait(400);
+  await p.reload(); await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 60000 }); await calm(); s = await barAt();
+  ok('folded in the half view it is folded at the next start too', !s.open && s.tab, s);
+  await p.locator('#barTab').click(); await wait(400);
+
+  // ---- the shading line: a round mark while the tray is raised
+  const pill = () => p.evaluate(() => { const e = document.getElementById('statePill'), r = e.getBoundingClientRect(); return { mini: e.classList.contains('mini'), cls: e.className, text: e.innerText.trim(), said: e.getAttribute('aria-label') || '', w: Math.round(r.width), h: Math.round(r.height), hidden: e.hidden }; });
+  const folded = () => p.waitForFunction(() => document.getElementById('statePill').classList.contains('mini'), null, { timeout: 9000 }).then(() => wait(120));
+  await p.evaluate(() => { RP.app.setTab('solar'); }); await calm(); await folded(); s = await pill();
+  const n0 = await p.evaluate(() => RP.app.state.res.shade.decPanels);
+  ok('with the tray raised the shading line is a mark with the number of panels shaded', s.mini && s.text === String(n0) && n0 > 0 && s.w <= 74 && s.h >= 44 && s.said === n0 + ' panels shaded, 21\u00a0Dec', s);
+  await p.locator('#statePill').click(); await wait(250); s = await pill();
+  const line = !s.mini && /panels shaded, 21\s*Dec/.test(s.text) && s.w > 120;
+  await folded(); z0 = await pill();
+  ok('a tap opens the line; it folds by itself', line && z0.mini, [s, z0]);
+  await p.locator('#statePill').click(); await wait(200); await p.locator('#statePill').click(); await wait(500);
+  ok('a tap on the open line goes to the Sun tab', (await T.st()).tab === 'sun', (await T.st()).tab);
+  await p.evaluate(() => RP.app.setTab('build')); await folded();
+  await p.locator('#statePill').click(); await wait(200);
+  await T.drag(vr.x + 90, vr.y + vr.height * 0.5, vr.x + 170, vr.y + vr.height * 0.5 + 20, 8); s = await pill();
+  ok('a finger that moves the view folds it', s.mini, s);
+  // a change that turns the result opens it for a moment: the buildings around one floor high, no shade
+  await p.evaluate(() => RP.app.change((q) => { for (const b of q.blocks) if (!b.on && b.kind !== 'house') { if (b.floors) b.floors = 1; b.h = Math.min(b.h || 3000, 3000); } }, { keepPanels: true }));
+  await p.waitForFunction(() => RP.app.state.res && RP.app.state.res.shade && !RP.app.state.shadeDue && !RP.app.state.busy && /\bok\b/.test(document.getElementById('statePill').className), null, { timeout: 60000 });
+  s = await pill(); await folded(); z0 = await pill();
+  ok('a change that turns the result opens the line by itself, then it is a green mark', !s.mini && /Shadow-free 9\s*am to 3\s*pm, 21\s*Dec/.test(s.text) && z0.mini && z0.text === '' && /\bok\b/.test(z0.cls) && /^Shadow-free/.test(z0.said), [s, z0]);
+  await p.evaluate(() => RP.app.trayLow(true)); await wait(900); s = await pill();
+  ok('in the full view the line stands', !s.mini && /Shadow-free/.test(s.text), s);
+  await p.evaluate(() => { RP.app.trayLow(false); RP.app.undo(); }); await calm();
+
+  // ---- the Share tab: whose chat it goes to
+  await p.evaluate(() => RP.app.setTab('share')); await wait(500);
+  const row = () => p.evaluate(() => { const b = document.querySelector('#tray [data-act="sendto"]'); return b ? [b.querySelector('.t').textContent, b.querySelector('.s').textContent, b.dataset.to].join('|') : null; });
+  const chats = () => p.evaluate(() => window.__phone.chats);
+  ok('Share: Send to Divesh Gupta, on WhatsApp, over the four outputs', (await row()) === 'Send to Divesh Gupta|WhatsApp \u00b7 98765 43210|919876543210' && (await p.locator('#tray .row.send .tile').count()) === 4, await row());
+  await p.locator('#tray .tile', { hasText: 'Message' }).click(); await wait(500);
+  let c = await chats();
+  ok('Message: the figures typed in the chat of the customer\'s number', c.length === 1 && c[0].phone === '919876543210' && c[0].pkg === 'com.whatsapp' && /^Hi Divesh Gupta ji,\n\nYour rooftop solar design in brief: \uD83D\uDCD0\n\n\u26A1 System: 3\.48 kW, 6 panels of 580 W\n/.test(c[0].text) && !/arrester|draft/i.test(c[0].text) && (await p.evaluate(() => RP.share.running())) === null, c);
+  // the chat is there now: the image goes with its message on it, one step
+  await p.locator('#tray .tile', { hasText: 'Image' }).click(); await wait(700);
+  c = await chats();
+  ok('Image: to the same chat, with the message on it', c.length === 2 && c[1].mime === 'image/png' && c[1].phone === '919876543210' && /design in brief/.test(c[1].text) && (await p.evaluate(() => RP.share.running())) === null, c.slice(1));
+  // another number: that chat is not there yet: the message first, then the image
+  await p.locator('#tray [data-act="sendto"]').click(); await wait(500);
+  await p.locator('.sheet.in .c', { hasText: 'Change mobile number' }).click(); await wait(700);
+  await p.locator('.sheet.in input[data-field="mobile"]').fill('12345'); await p.locator('.sheet.in [data-act="savemobile"]').click(); await wait(200);
+  const bad = await p.evaluate(() => [document.querySelector('.sheet.in [data-note="mobile"]').textContent, document.querySelector('.sheet.in [data-note="mobile"]').className, RP.app.state.plan.site.mobile]);
+  await p.locator('.sheet.in input[data-field="mobile"]').fill('+91 98111-00001'); await p.locator('.sheet.in [data-act="savemobile"]').click(); await wait(600);
+  ok('a number that is no mobile number is refused; the new one is kept in the plan', /^Not a mobile number/.test(bad[0]) && /red/.test(bad[1]) && bad[2] === '98765 43210' && (await p.evaluate(() => RP.app.state.plan.site.mobile)) === '+91 98111-00001' && (await row()) === 'Send to Divesh Gupta|WhatsApp \u00b7 98111 00001|919811100001', [bad, await row()]);
+  await p.locator('#tray .tile', { hasText: 'Image' }).click(); await wait(700);
+  c = await chats();
+  ok('Image to a new number: the message first, then the image by itself when the person is back', c.length === 3 && c[2].phone === '919811100001' && !c[2].name && /design in brief/.test(c[2].text) && (await p.evaluate(() => (RP.share.running() || {}).kind)) === 'image', c.slice(2));
+  await wait(2600); await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp')); await wait(1500);
+  c = await chats();
+  ok('and the image follows', c.length === 4 && c[3].mime === 'image/png' && c[3].phone === '919811100001' && c[3].text === '' && (await p.evaluate(() => RP.share.running())) === null, c.slice(3));
+  // no number: the row asks for it; another contact: the share sheet
+  await p.evaluate(() => RP.app.change((q) => { q.site.mobile = ''; }, { keepPanels: true })); await wait(500);
+  const none = await row();
+  await p.locator('#tray [data-act="sendto"]').click(); await wait(500);
+  ok('without a number the row asks for it', none === 'Mobile number not entered|Required for the WhatsApp chat|' && (await p.locator('.sheet.in input[data-field="mobile"]').count()) === 1, none);
+  await shut();
+  await p.evaluate(() => RP.app.change((q) => { q.site.mobile = '98765 43210'; }, { keepPanels: true })); await wait(500);
+  await p.locator('#tray [data-act="sendto"]').click(); await wait(500);
+  await p.locator('.sheet.in .c', { hasText: 'Another contact' }).click(); await wait(500);
+  const other = await row(), t0 = await p.evaluate(() => window.__phone.texts.length);
+  await p.locator('#tray .tile', { hasText: 'Message' }).click(); await wait(500);
+  ok('Another contact: the share sheet of the phone, for this plan', other === 'Send to another contact|Share sheet of this phone|' && (await p.evaluate(() => window.__phone.texts.length)) === t0 + 1 && (await chats()).length === 4, [other, (await chats()).length]);
+  // a sample plan has no customer: no chat of a number made up for it
+  await T.leave(900);
+  await p.evaluate(() => RP.trainui.plan('b1')); await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.temp && RP.app.state.res && !RP.app.state.busy, null, { timeout: 60000 }); await wait(600);
+  await shut(); await p.evaluate(() => RP.app.setTab('share')); await wait(500);
+  ok('a sample plan is sent to nobody\'s chat', (await row()) === null && (await p.evaluate(() => RP.share.to())) === null, await row());
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
@@ -4740,7 +4990,7 @@ async function build6182(T) {
   try {
     await warmThumbs(browser);
     out.push(THUMBS ? '== the pictures of the kinds made once: ' + Math.round(THUMBS.length / 1024) + ' KB' : '== the pictures of the kinds could not be made first: each flow makes its own');
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['build6190', build6190], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

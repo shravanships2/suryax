@@ -74,6 +74,13 @@
     const k = K[kind] || K.room;
     // a thing around the house stands on the ground where the middle of the view meets it
     if (k.group === 'around' && kind !== 'neighbour') { const g = SC.planeAt(s[0] / 2, s[1] / 2, 0); if (g) at = g; }
+    // 6.19.0: from a low view the middle of the view meets the ground hundreds of metres off: no farther out than 15 m
+    // past the house, on the same side
+    const H = W.house;
+    if (H && RP.cam.state().pitch < 0.5) {
+      const dx = at[0] - H.c[0], dy = at[1] - H.c[1], l = Math.hypot(dx, dy), max = Math.hypot(H.bb[2] - H.bb[0], H.bb[3] - H.bb[1]) / 2 + 15000;
+      if (l > max) at = [H.c[0] + (dx / l) * max, H.c[1] + (dy / l) * max];
+    }
     if (k.group === 'around' || kind === 'nmumty' || kind === 'house') on = null;
     else if (!on && W.house) { on = W.house.id; at = W.house.c.slice(); }
     return { on, at };

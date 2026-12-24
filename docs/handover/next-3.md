@@ -5,6 +5,32 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 `next.md`: this file changes with every build of the run and is copied to the STG project after each; `next.md`
 (what is not built yet, in the order planned) is copied once, at the end of the run.
 
+## 6.19.0, build 162: his message of 24 Dec, 22:08, built at once
+
+As built: `app-view.md`. Open points 534 to 543. After it, on his word: the design link (6.15.2), once his Cloudflare page
+stands.
+
+### His test of build 162
+
+1. **One finger on the view**, first at the standard angle, then after two fingers tilted it low, then level: the view moves
+   with the finger and the house stays as big. Is there an angle at which it still zooms?
+2. **Two fingers up and down**: tilt. **Two fingers left and right**: the view goes round the house (new). The house keeps
+   its place. **A pinch**, a **twist**, a **double tap** as before. How does it feel on the oldest phone of the team
+   (539)?
+3. **Move a thing from a low angle** (a tank, a table): it goes as far as the finger.
+4. **Lower the tray** (the full view): the bar 3D, Plan, Structure, Irradiance is a small tab at the right edge. Tap it:
+   the bar. Move the view: folded again. In the half view the arrow at its foot folds it (540).
+5. **Build and Solar with the tray raised**: the shading result is a round mark, a tick or a sign with the number of panels
+   shaded. Tap it: the line. Move something so that the result turns: the line comes by itself for a moment (541).
+6. **Share, on a plan with the client's mobile number**: "Send to <name>, WhatsApp". **Design PDF**: WhatsApp opens the chat
+   of that number with the message typed: Send, back; WhatsApp opens again with the PDF. **Does the PDF open in that
+   chat, or does WhatsApp ask for a contact?** Try a number that is in the contacts and one that is not (534).
+7. **Design PDF and video**: message, PDF, video: three presses of Send. Is that right, or rather the PDF and then the video
+   with the message on it, two presses (535)?
+8. **The message**: the signs, the order, the words. No word of the lightning arrester while its shadow is very small
+   (537). **Message** alone (the figures) has the same form.
+9. **Send to**: WhatsApp Business where it is on the phone, Another contact, Change mobile number.
+
 ## The eleventh paper: built in one run on his word of 23 Dec, 14:40
 
 **The run is complete: 6.18.2, build 158, is its last build (157 was released an hour before it and differs only in how the pictures of the objects are drawn; 154, 155 and 156 failed checks on the build machine and were not released).** **Build 161 (24 Dec) is his test of build 160, built at once** (the message as a share of its own, the kept design document, files deleted with their plan: his test of it below). **Build 160 (24 Dec) is his first feedback on the run, built at once**: the share of the PDF and the video, the message, the switch Send message, room at 360 px (his test of it below). It was written as build 159, which failed one check on the build machine and was not released (the room of one label, drawn wider there: `traps-2.md`); 160 differs by the width of the columns of the Solar tab's strip and by that check. 6.18.3 is not built in this thread: on 24 Dec, 03:28, he asked for it with two things more (accounts from the Owner's login, a plan limit); it waits for Arka's change and his answers (520 to 523).

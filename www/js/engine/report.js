@@ -290,11 +290,22 @@
       : periodsText(y.periods, rough) + '. No shade for the rest of the year.') + (thin ? ' ' + thinText(thin, rough) : '');
     return { ok: false, head: 'Shade ' + hrs + ' ' + lengthText(y.days), sub };
   }
-  /* the year in one short line: the video's last card, the message for the customer */
-  function yearLine(y, S) {
+  /* 6.19.0 (Bharat, 24 Dec, 22:08: "in the text don't write about the la shadow if it's like very small shadow"): how much
+     of the year the thin line of the arrester (or of a tank's air pipe) takes at the most: the panels it crosses, for how
+     long, on how many days, each for a third of its output (a string of cells passed by). Under THIN_SMALL the customer's
+     message and the video say nothing of it. Measured on the nine sample plans: the line takes 0.5 to 2.5% of a year */
+  const THIN_SMALL = 0.05;
+  function thinShare(y, S) {
+    const mins = Math.max(1, (S.checkTo - S.checkFrom) * 60);
+    return y.objects.filter((o) => o.thin).reduce((a, o) => a + ((o.panels / Math.max(1, y.n || o.panels)) * (o.minutes / mins) * (o.days / 365)) / 3, 0);
+  }
+  /* the year in one short line: the video's last card, the message for the customer. client: true, as those two say it: a
+     very small line of the arrester is not named, and "No shade on the panels" is not said over it either */
+  function yearLine(y, S, client) {
     if (!y) return null;
     const hrs = hourText(S.checkFrom) + ' to ' + hourText(S.checkTo);
     const thin = y.objects.find((o) => o.thin), solid = y.objects.filter((o) => !o.thin);
+    if (!y.days && thin && client && thinShare(y, S) < THIN_SMALL) return { ok: true, text: 'No shade from buildings or trees, ' + hrs + ', all year' };
     if (!y.days) return thin ? { ok: true, line: true, text: 'Only the ' + thinWord(thin) + '\'s thin shadow line, ' + hourText(thin.from) + ' to ' + hourText(thin.to) } : { ok: true, text: 'No shade on the panels, ' + hrs + ', all year' };
     if (y.days >= 365) return { ok: false, text: 'Some shade every day: ' + solid.slice(0, 2).map((o) => hourText(o.from) + ' to ' + hourText(o.to)).join(' and ') };
     if (y.periods.length === 1) return { ok: false, text: 'Some shade ' + hrs + ': ' + periodText(y.periods[0], true, true) };
@@ -311,85 +322,120 @@
     return RP.types.siteName(st).toLowerCase() + ', ' + (st.rows || plan.solar.structure.rows) + (st.rows === 1 ? ' row' : ' rows');
   }
 
-  /* the numbers as a WhatsApp message for the customer */
-  function message(plan, S, res, year) {
-    const name = (plan.site.customer || '').replace(/^(mr|mrs|ms|shri|smt)\.?\s+/i, '').trim();
-    const lines = [];
-    lines.push('Namaste' + (name ? ' ' + name + ' ji' : '') + ',');
-    lines.push('Your rooftop solar design from ST Green Energy:');
-    // 6.15.1: until every number is measured the message says so, as the design PDF does
-    const draft = draftText(toMeasure(plan, S, res));
-    if (draft) lines.push(draft + ' (to be verified on site before installation)');
-    lines.push('• ' + kwText(res.kwp) + ', ' + res.count + ' panels of ' + plan.solar.watt + ' W');
+  /* what a message to the customer begins and ends with. A sample plan of Training carries its title where a customer's
+     name stands */
+  const ownName = (plan) => (/^sample plan\b/i.test(plan.site.customer || '') ? '' : (plan.site.customer || '').replace(/^(mr|mrs|ms|shri|smt)\.?\s+/i, '').trim());
+  const greeting = (plan) => { const n = ownName(plan); return 'Hi' + (n ? ' ' + n + ' ji' : '') + ','; };
+  /* whom to call: "Questions? Rajkumar Chahar (Project Coordinator): 9811100001" */
+  function askLine(c, short) {
+    const x = c || {}, phone = phoneText(x.phone), who = String(x.name || '').trim(), role = String(x.role || '').trim();
+    return phone ? 'Questions? ' + (who ? who + (role && !short ? ' (' + role + ')' : '') + ': ' : role && !short ? role + ': ' : 'Call ') + phone : '';
+  }
+  const teamLine = (co) => 'Team ' + (String((co || {}).name || '').trim() || 'ST Green Energy');
+
+  /* the figures as a message for the customer (Share, Message, and with the image of the view). 6.19.0 (Bharat, 24 Dec,
+     22:08: "use proper emoji and text like. measurement like emoji bro be professional like i sent you text like exmpales
+     texts"): in the form of the messages he pasted: a headline, each fact a line with its own sign and its name, whom to
+     call, the team. No word of a draft (24 Dec, 03:28: "the design is made after the site measurement not before"): the
+     Pre-share check tells the person who sends it, the design PDF carries its Draft mark.
+     o: { contact, company } as shareText */
+  function message(plan, S, res, year, o) {
+    o = o || {};
+    const L = [greeting(plan), '', 'Your rooftop solar design in brief: \uD83D\uDCD0', ''];
+    L.push('\u26A1 System: ' + kwText(res.kwp) + ', ' + res.count + ' panels of ' + plan.solar.watt + ' W');
     const g0 = res.ours[0];
-    if (g0 && g0.kind === 'prefab') lines.push('• Structure: prefabricated, ' + (({ zam: 'ZAM coated steel', galvalume: 'galvalume steel', pregi: 'pre-galvanised steel', alu: 'aluminium', paint: 'painted mild steel' })[RP.types.ofPlan(plan).coat] || 'hot dip galvanised steel') + ', tilt ' + Math.round(g0.tiltDeg) + '°, panels ' + U.ft(g0.front) + ' to ' + U.ft(g0.back) + ' above the roof');
-    else if (g0) lines.push('• Structure: ' + (g0.kind === 'low' ? 'low' : 'elevated') + ', tilt ' + Math.round(g0.tiltDeg) + '°, steel ' + (plan.solar.structure.steel === 'hdg' ? 'hot dip galvanised' : 'GI'));
-    if (res.units != null) lines.push('• Generation: about ' + U.num(Math.round(res.units / 10) * 10) + ' units a year*');
-    // 6.6: the shade over the year when it is worked out, else the check of 21 December
-    if (year) lines.push('• ' + yearLine(year, S).text);
-    else if (res.shade) lines.push(res.shade.decPanels ? '• ' + res.shade.decPanels + ' panels partly shaded on 21 December' : '• No shade on the panels on 21 December from ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo));
+    if (g0) {
+      L.push('\uD83C\uDFD7\uFE0F Structure: ' + RP.types.clientText(plan, S));
+      L.push('\uD83D\uDCCF Panel height: ' + U.ft(g0.front) + ' to ' + U.ft(g0.back) + ' above the roof, tilt ' + Math.round(g0.tiltDeg) + '\u00B0');
+    }
+    const shade = shadeLine(plan, S, res, year);
+    if (shade) L.push(shade.text);
+    if (res.units != null) L.push('\uD83D\uDCA1 Generation: about ' + U.num(Math.round(res.units / 10) * 10) + ' units a year*');
     // 6.9: the Electrical layout, when it is on, in the design PDF and laid: where the inverter hangs, the cables
     const E = res.elec;
     if (E && E.show && E.laid) {
       const inv = E.parts.find((P) => P.kind === 'inverter' && P.at && !P.gone), m = inv && /^Wall (\d+) of (.+?), (outside|inside), ([^,]+)/.exec(inv.where || '');
-      if (m) lines.push('• Inverter: ' + m[4] + ', wall ' + m[1] + ' of ' + m[2] + ', ' + m[3]);
+      if (m) L.push('\uD83D\uDD0C Inverter: ' + m[4] + ', wall ' + m[1] + ' of ' + m[2] + ', ' + m[3]);
       const T0 = E.totals, bits = [['dc', 'DC'], ['ac', 'AC'], ['earth', 'earthing'], ['la', 'LA']].filter(([k]) => T0[k] && T0[k].order).map(([k, l]) => l + ' ' + T0[k].order + ' m');
-      if (bits.length) lines.push('• Cable lengths: ' + bits.join(', '));
+      if (bits.length) L.push('\uD83D\uDCCF Cable lengths: ' + bits.join(', '));
     }
-    if (plan.site.executive) lines.push('Site survey by ' + plan.site.executive + ', ST Green Energy.');
-    lines.push('*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year, adjusted for the tilt, azimuth and shading on this roof.');
-    lines.push('ST Green Energy, Solar Done Right. 97626 69501');
-    return lines.join('\n');
+    if (plan.site.executive) L.push('\uD83D\uDC77 Site survey: ' + plan.site.executive);
+    if (res.units != null) L.push('', '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year, adjusted for the tilt, azimuth and shading on this roof.');
+    const ask = askLine(o.contact), web = webText((o.company || {}).web);
+    if (ask) L.push('', ask);
+    L.push('', teamLine(o.company));
+    if (web) L.push(web);
+    return L.join('\n');
   }
 
   /* 6.18.2, build 159 (Bharat, 24 Dec: "short sweet text and different for document only and video only and for both
      ... and if it's revised then the text is different and even shorter", in the style of the messages he pasted): the
      message that goes with the design PDF, with the video, or with both. A greeting, one headline, the shade in one
      line, whom to call, the team. Nothing of the numbers: they are in the document.
-     o.kind: 'pdf' (the design document, alone or with the video after it: build 161, the message then goes on the
-     video, or as a text after the PDF, never with the PDF: `share.js`) or 'video' (the video alone);
+     6.19.0 (24 Dec, 22:08: "use proper emoji and text ... measurement like emoji ... like exmpales texts"): the sign of a
+     design is the set square, each line of a fact or of a file has its own; the very small shadow of the arrester is not
+     named; "Please review it and share your confirmation", as the quotation of his examples ends.
+     o.kind: 'pdf' (the design document), 'both' (the document and the video) or 'video' (the video alone). The message
+     never goes on the PDF itself (WhatsApp drops it there): `share.js`;
      o.revised: a design sent again after a change; o.contact { name, role, phone }; o.company { name, web }.
      The contact is the company's (App settings, Company, Design queries), not the person who shares.
      No dash before the team's name, as his examples have one: no dash anywhere is his rule. */
-  const phoneText = (t) => {
+  function phoneText(t) {
     const first = String(t || '').split(/[·,;\/|]|\bor\b/)[0].trim(), d = first.replace(/\D/g, '');
     return d.length === 10 ? d : d.length === 12 && d.startsWith('91') ? d.slice(2) : first;
-  };
-  const webText = (t) => {
+  }
+  function webText(t) {
     const w = String(t || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
     return !w ? '' : /^www\./i.test(w) || w.split('.').length !== 2 ? w : 'www.' + w;
-  };
+  }
+  /* 6.19.0: a mobile number as WhatsApp's links take it: digits, the country code first ("98765 43210", "+91 98765 43210"
+     and "098765 43210" are 919876543210; a number with a + in front is taken as it is). Of several, the first that is
+     one. '' when none is */
+  function waNumber(t) {
+    for (const part of String(t || '').split(/[·,;\/|\n]|\bor\b/)) {
+      const d = part.replace(/\D/g, ''), abroad = /^\s*(\+|00)/.test(part) ? d.replace(/^00/, '') : '';
+      if (abroad && !abroad.startsWith('91')) { if (abroad.length >= 8 && abroad.length <= 15) return abroad; continue; }
+      const own = (abroad || d).replace(/^0+/, '');
+      if (own.length === 10 && /^[6-9]/.test(own)) return '91' + own;
+      if (own.length === 12 && /^91[6-9]/.test(own)) return own;
+    }
+    return '';
+  }
+  /* the same number for the screen: 98765 43210, else + and its digits */
+  const waShow = (n) => (/^91\d{10}$/.test(n) ? n.slice(2, 7) + ' ' + n.slice(7) : n ? '+' + n : '');
+  /* the shade in one line, with the sun as its sign */
   function shadeLine(plan, S, res, year, withDoc) {
-    const yl = yearLine(year, S), sh = res && res.shade, hours = hourText(S.checkFrom) + ' to ' + hourText(S.checkTo);
+    const yl = yearLine(year, S, true), sh = res && res.shade, hours = hourText(S.checkFrom) + ' to ' + hourText(S.checkTo);
     if (!yl && !(sh && res.count)) return null;
     const ok = yl ? yl.ok : !sh.decPanels;
     const text = yl ? yl.text : ok ? 'No shade on the panels on 21 December, ' + hours : sh.decPanels + ' of ' + res.count + ' panels partly shaded on 21 December, ' + hours;
-    return { ok, text: (ok ? '\u2705 ' : '\u26C5 ') + text + (!ok && withDoc ? '. Details in the document.' : '') };
+    return { ok, text: (ok ? '\u2600\uFE0F ' : '\u26C5 ') + text + (!ok && withDoc ? '. Details in the document.' : '') };
   }
   function shareText(plan, S, res, year, o) {
     o = o || {};
-    const kind = o.kind || 'pdf', co = o.company || {}, c = o.contact || {}, rev = !!o.revised;
-    // (a sample plan of Training carries its title where a client's name stands)
-    const name = /^sample plan\b/i.test(plan.site.customer || '') ? '' : (plan.site.customer || '').replace(/^(mr|mrs|ms|shri|smt)\.?\s+/i, '').trim();
-    const shade = shadeLine(plan, S, res, year, kind !== 'video');
+    const kind = o.kind || 'pdf', film = kind === 'video', co = o.company || {}, rev = !!o.revised;
+    const shade = shadeLine(plan, S, res, year, !film);
     // (24 Dec, 03:28: "the design is made after the site measurement not before": the message says nothing of a
     // draft or of a measurement to come; a plan with measurements pending only does not say "ready")
     const draft = !!draftText(toMeasure(plan, S, res));
-    const L = ['Hi' + (name ? ' ' + name + ' ji' : '') + ',', ''];
+    // what is sent with it, each with its sign
+    const with1 = film ? [] : ['\uD83D\uDCC4 Design document attached'].concat(kind === 'both' ? ['\uD83C\uDFA5 3D video attached'] : []);
+    const L = [greeting(plan), ''], more = [];
     if (rev) {
-      L.push(kind === 'video' ? 'The 3D video of your revised solar design is attached. \uD83C\uDFA5' : 'Your revised solar design is attached. \u2705');
-      // a revision says its shade only when there is some
-      if (shade && !shade.ok) L.push('', shade.text);
+      L.push(film ? 'The 3D video of your revised solar design is ready! \uD83C\uDFA5' : 'Your revised solar design is ready! \uD83D\uDCD0');
+      // a revision says its shade only when there is some, and what is attached only when there are two
+      if (shade && !shade.ok) more.push(shade.text);
+      if (kind === 'both') more.push(...with1);
     } else {
-      L.push(kind === 'video' ? 'Here is the 3D video of your rooftop solar design. \uD83C\uDFA5' : draft ? 'Here is your rooftop solar design. \u2600\uFE0F' : 'Your rooftop solar design is ready! \u2600\uFE0F');
-      const more = [];
+      L.push(film ? 'Your rooftop solar design in 3D is ready! \uD83C\uDFA5' : draft ? 'Here is your rooftop solar design. \uD83D\uDCD0' : 'Your rooftop solar design is ready! \uD83D\uDCD0');
       if (shade) more.push(shade.text);
-      if (more.length) L.push('', ...more);
+      more.push(...with1);
     }
-    const phone = phoneText(c.phone), who = String(c.name || '').trim(), role = String(c.role || '').trim();
-    if (phone) L.push('', (rev ? 'Questions? ' : 'Questions about the design? ') + (who ? who + (role && !rev ? ' (' + role + ')' : '') + ': ' : role && !rev ? role + ': ' : 'Call ') + phone);
-    L.push('', 'Team ' + (String(co.name || '').trim() || 'ST Green Energy'));
-    const web = webText(co.web);
+    if (more.length) L.push('', ...more);
+    if (!rev && !film) L.push('', 'Please review it and share your confirmation.');
+    const ask = askLine(o.contact, rev), web = webText(co.web);
+    if (ask) L.push('', ask);
+    L.push('', teamLine(co));
     if (web && !rev) L.push(web);
     return L.join('\n');
   }
@@ -558,6 +604,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { evaluate, shadeOf, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { evaluate, shadeOf, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

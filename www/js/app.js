@@ -716,7 +716,9 @@
     if (!!state.trayLow === low) return;
     const s0 = SC.size(), a0 = s0[1] > 1 ? s0[0] / s0[1] : 0;
     state.trayLow = low;
-    trayDraw();
+    // 6.19.0: the full view begins with the view's bar folded and nothing opened over it
+    bar.full = false; pillUntil = 0;
+    trayDraw(); barDraw(); pillDraw();
     if (state.screen !== 'edit') return;
     SC.resize();
     CAM.window(a0, s0[1]);
@@ -734,6 +736,84 @@
     $('trayNote').hidden = !(state.res && (low || (state.tab === 'solar' && !state.sel && !state.mode)));
   }
   A.trayLow = (v) => (v == null ? !!state.trayLow : trayTo(v));
+
+  /* ---------- 6.19.0: more of the 3D view (Bharat, 24 Dec, 22:08) ----------
+     "when in full view mode can we have option like the sidebar can be pushed to side into a small bar and we can also
+     extend it by default it pushes down to side": the view's bar (3D, Plan, Structure, Irradiance) folds to a tab at the
+     edge of the screen, by the arrow at its foot; the tab opens it again. In the full view (the tray lowered) it stands
+     folded, and a finger that moves the view folds it again. With the tray raised it stands open until it is folded, and
+     this phone keeps that (localStorage, apart from the settings: it changes nothing that is made from a plan). */
+  const BAR_KEY = 'suryax.viewbar';
+  const bar = { half: true, full: false };
+  try { bar.half = localStorage.getItem(BAR_KEY) !== 'folded'; } catch (e) { /* storage closed: open */ }
+  function barTo(open) {
+    if (state.trayLow) bar.full = open;
+    else { bar.half = open; try { localStorage.setItem(BAR_KEY, open ? 'open' : 'folded'); } catch (e) { /* not kept */ } }
+    barDraw();
+    RP.edit.refresh();
+  }
+  function barDraw() {
+    const open = state.trayLow ? bar.full : bar.half;
+    $('viewBar').classList.toggle('folded', !open);
+    $('viewBar').setAttribute('aria-hidden', open ? 'false' : 'true');
+    $('barTab').hidden = open;
+    // a layer that is on is told on the tab
+    $('barTab').classList.toggle('on', !open && !!(state.steel || state.map));
+  }
+  A.viewBar = (v) => (v == null ? (state.trayLow ? bar.full : bar.half) : barTo(!!v));
+  /* "when building and doing solar i wanna see that shadeow free line but when needed coz i want the view more while
+     building and all in half mode": with the tray raised the line at the foot of the view (shadow-free, 2 panels shaded,
+     a table that does not fit) is a round mark: a green tick, an amber sign with the number of panels shaded, a red
+     sign. A tap opens the line, a tap on the line goes where it went before; it folds by itself after 4 s, or when a
+     finger moves the view. It opens by itself for 3.5 s when a change turns the result (shadow-free to shaded, a table
+     that no longer fits). With the tray lowered there is room: the line stands. */
+  let pillUntil = 0, pillTimer = 0, pillWas = { id: null, kind: '' };
+  function pillOpen(ms) { pillUntil = Date.now() + ms; clearTimeout(pillTimer); pillTimer = setTimeout(() => { if (state.screen === 'edit') pillDraw(); }, ms + 30); }
+  function pillDraw() {
+    const p = state.plan, res = state.res, pill = $('statePill');
+    if (!p) return;
+    // the shade being counted again after a change: the mark stays, paler, for that moment
+    if (!state.busy && res && res.count && !res.shade && state.shadeDue && pillWas.id === p.id && pill.classList.contains('mini') && !res.issues.some((i) => i.level === 'stop' && i.ref && i.ref.table)) { pill.classList.add('wait'); return; }
+    pill.innerHTML = '';
+    pill.className = 'pill';
+    pill.removeAttribute('data-busy');
+    pill.onclick = null;
+    let kind = '', icon1 = '', text = '', go = null, n = '';
+    // 6.18.1: work in progress is one mark, the outline of what is being made (the roof: a layout), with its words
+    if (state.busy) { pill.className = 'pill sum'; pill.dataset.busy = '1'; pill.append(RP.motion.mark('roof', typeof state.busy === 'string' ? state.busy : 'Calculating layout')); }
+    else if (res) {
+      const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table);
+      if (stop) { kind = 'warn'; icon1 = 'alert'; text = stop.text; go = () => A.select({ kind: 'table', id: stop.ref.table }); }
+      else if (res.shade && res.count) {
+        const d = res.shade.decPanels;
+        // 6.15.1 (the seventh paper, P3): with nothing entered round the house, a clear result says nothing yet
+        if (!d && A.aroundOpen()) { kind = 'open'; icon1 = 'info'; text = 'Surroundings not entered'; go = () => RP.build.aroundAsk(); }
+        else { kind = d ? 'need' : 'ok'; icon1 = d ? 'alert' : 'done'; n = d ? String(d) : ''; text = d ? d + (d === 1 ? ' panel shaded' : ' panels shaded') + ', 21\u00a0Dec' : 'Shadow-free 9\u00a0am to 3\u00a0pm, 21\u00a0Dec'; go = () => A.setTab('sun'); }
+      }
+    }
+    if (kind) {
+      // a change that turned the result opens the line for a moment (a plan just opened: only a fault does)
+      const was = pillWas.id === p.id ? pillWas.kind : null;
+      if (!state.trayLow && kind !== was && (was || kind === 'warn')) pillOpen(3500);
+      pillWas = { id: p.id, kind };
+      const mini = !state.trayLow && Date.now() >= pillUntil;
+      pill.className = 'pill ' + (kind === 'open' ? 'need' : kind) + (mini ? ' mini' : '');
+      pill.setAttribute('aria-label', text);
+      pill.append(ic(icon1, mini ? 21 : 17, null, true));
+      if (mini) { if (n) pill.append(h('b', { class: 'num', text: n })); }
+      else pill.append(h('span', { text }));
+      pill.onclick = mini ? () => { pillOpen(4000); pillDraw(); } : () => { pillUntil = 0; go(); };
+    } else pill.removeAttribute('aria-label');
+    // 6.3: with nothing to say (the shade still being counted, no panels yet) the pill is not shown: an
+    // empty white pill read as a button that does nothing
+    pill.hidden = !pill.childNodes.length;
+  }
+  /* a finger moves the view: what was opened over it folds */
+  function viewMoved() {
+    if (state.screen !== 'edit') return;
+    if (state.trayLow && bar.full) barTo(false);
+    if (!state.trayLow && Date.now() < pillUntil) { pillUntil = 0; pillDraw(); }
+  }
 
   /* ---------- the screen ---------- */
   A.redraw = function (part) {
@@ -754,35 +834,14 @@
     $('sunChip').textContent = R.hourText(Math.round(v.time * 12) / 12) + ' · ' + (D.key === 'today' ? 'today' : D.d + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][D.m - 1]);
     northArrow();
     if (part === 'sun') { if (state.tab === 'sun' && !state.sel) RP.sunui.slider(); if (state.trayLow) trayDraw(); return; }
-    // the pill at the bottom of the view: what matters now
-    const pill = $('statePill');
-    pill.innerHTML = '';
-    pill.className = 'pill';
-    // 6.18.1: work in progress is one mark, the outline of what is being made (the roof: a layout), with its words
-    if (state.busy) { pill.className = 'pill sum'; pill.dataset.busy = '1'; pill.append(RP.motion.mark('roof', typeof state.busy === 'string' ? state.busy : 'Calculating layout')); }
-    else if (res) {
-      const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table);
-      if (stop) { pill.className = 'pill warn'; pill.append(ic('alert', 17, null, true), h('span', { text: stop.text })); pill.onclick = () => A.select({ kind: 'table', id: stop.ref.table }); }
-      else if (res.shade && res.count) {
-        const d = res.shade.decPanels;
-        // 6.15.1 (the seventh paper, P3): with nothing entered round the house, a clear result says nothing yet
-        if (!d && A.aroundOpen()) { pill.className = 'pill need'; pill.append(ic('info', 17, null, true), h('span', { text: 'Surroundings not entered' })); pill.onclick = () => RP.build.aroundAsk(); }
-        else {
-          pill.className = 'pill ' + (d ? 'need' : 'ok');
-          pill.append(ic(d ? 'alert' : 'done', 17, null, true), h('span', { text: d ? d + (d === 1 ? ' panel shaded' : ' panels shaded') + ', 21 Dec' : 'Shadow-free 9\u00a0am to 3\u00a0pm, 21\u00a0Dec' }));
-          pill.onclick = () => A.setTab('sun');
-        }
-      }
-    }
-    // 6.3: with nothing to say (the shade still being counted, no panels yet) the pill is not shown: an
-    // empty white pill read as a button that does nothing
-    pill.hidden = !pill.childNodes.length;
+    // the line at the foot of the view: what matters now
+    pillDraw();
     // 6.14.2 (P7 of the seventh paper): Add stays while a thing is picked, beside its Done
     $('btnAdd').hidden = state.tab !== 'build' || !!state.mode || (state.sel && state.sel.kind !== 'block');
     $('btnSteel').hidden = !(res && res.tables.some((g) => g.kg));
     $('btnSteel').classList.toggle('on', !!state.steel);
     $('btnMap').classList.toggle('on', !!state.map);
-    viewBar();
+    viewBar(); barDraw();
     // 6.8: the Electrical tab only when the plan's Electrical layout is on
     const elecOn = !!(res && res.elec);
     if (state.tab === 'elec' && !elecOn) state.tab = 'share';
@@ -938,6 +997,11 @@
     // 6.16.0: the Sun map (Bharat, 22 Dec: "only when the button is toggles")
     $('btnMap').append(ic('irradiance', 22), h('span', { text: 'Irradiance' }));
     $('btnMap').onclick = () => RP.sunmap.toggle();
+    // 6.19.0: the bar folds to a tab at the edge of the view
+    $('btnFold').append(ic('chev', 18));
+    $('btnFold').onclick = () => barTo(false);
+    $('barTab').append(ic('chev', 20));
+    $('barTab').onclick = () => barTo(true);
     $('north').onclick = () => RP.build.direction();
     $('turnPad').innerHTML = icon('orbit', 24);
     CAM.bindPad($('turnPad'));
@@ -958,6 +1022,7 @@
     hd.addEventListener('pointercancel', () => { hy = null; });
     hd.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!state.mode) trayTo(!state.trayLow); } });
     CAM.onMove = () => { northArrow(); viewBar(); };
+    CAM.onTouch = viewMoved;
     SC.onRestore = () => { if (state.res) A.rebuild(); };
     const tabs = $('tabs');
     // 6.18.0 (the eleventh paper, section 7, style D): a tab's icon two-tone, an outline with a light fill of the same
