@@ -367,6 +367,11 @@ the contact for design queries in Company, room at 360 px: as built in `app-home
 
 ### 10.4 6.18.3 The Owner's account: company settings, team, plan limit (proposed; Arka first)
 
+**On hold in part since 24 Dec, 10:26** (`open-5.md`, 525, "SuryaX Editions"): the accounts made from the Owner's
+login and the plan limit were meant for trials of people outside the company, who do not belong in ST Green's
+Arka. Rows 4 to 6 of A and points 3 to 5 of B wait for his word on where such accounts live. Rows 1 to 3 of A and
+points 1 and 2 of B (company settings for the Owner alone, kept in Arka) stand.
+
 Not built. His words: 23 Dec, 14:03 ("only the ceo (shravan) can ... change logo and all ... option to make new
 account both") and 24 Dec, 03:28 ("don't let the employee set company settings and all, but let the ceo do that
 only and also from ceo account he can make a new account and activate and deactivate it and also settings to like
@@ -423,6 +428,7 @@ is refused by the phone and by the server.
 | The agreement signed in Arka with `sign.js` | Arka's Roof design section reworked; his lawyer or CA |
 | Hindi; the bill, the saving and the payback | His text; one number for the units in both apps |
 | Company settings the same on every phone | Arka's side (`settings.suryax`) |
+| SuryaX Editions: standalone on subscription with trials, and offline on the phone alone, beside the one with Arka (`open-5.md`, 525) | His word; he asked only whether it can be done, nothing is designed |
 | A draft before the visit from a picture from above | His word (B9) |
 | The fitting team types what was built | After the site sheet |
 | Electrical layout, the Roof outline editor, the Order (PO), site-cut structures | His word |

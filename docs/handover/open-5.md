@@ -102,7 +102,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     in place of "... is ready!" (Claude's pick: its PDF carries a Draft mark, and "ready" over it would not agree).
     The message without files (Share, Message, with the figures) is as it was: his word whether it takes the same
     short form.
-520. **Asked on 24 Dec, 03:28; needs Arka (477).** "don't let the employee set company settings and all, but let the
+520. **Asked on 24 Dec, 03:28; needs Arka (477). Read 525 first: the accounts and the limit were meant for trials of
+    people outside the company, and that part waits.** "don't let the employee set company settings and all, but let the
     ceo do that only and also from ceo account he can make a new account and activate and deactivate it and also
     settings to like how many plans they can make." The app cannot tell the Owner from anyone else (`suryax_me`:
     `staff_id`, `name`, `phone`, `active`, `use`). No lock was built in its place: a name or a number in the code
@@ -126,3 +127,24 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
 524. **Build 159: the switch Send message is not remembered.** On each time a sheet opens ("by default it's on"):
     a choice kept from the last share would leave the next client without a message, unnoticed. Its caption,
     "Sent with the design", is the same on the Video sheet.
+525. **SuryaX Editions (24 Dec, 10:26; the name is Claude's, at his asking; not to be built or designed until his
+    word).** What he wants in future: (1) SuryaX with Arka's database, for ST Green and its leads, as now; (2)
+    SuryaX standalone, for other companies on subscription, without Arka, lent for a trial first; (3) SuryaX
+    offline, on the phone alone, no database, every feature. A company that takes SuryaX alone may take Arka later
+    and must then join easily. His question: one storage for all companies, or one for each. **Answered only as
+    "can it be done": yes to each.** What was said with it:
+    - The app already does its work on the phone (the 3D model, the layout, the shade, the PDF, the video); the
+      Arka link adds the login, the leads and the sync. So (3) is near; (2) needs a server side of its own
+      (accounts, companies, licences, the plans kept), which does not exist.
+    - One storage with every record tied to its company, or one storage a company: both can be done. A company
+      with its own Arka is joined as ST Green is (the app is pointed at an Arka database).
+    - A phone that never goes online cannot be held to a trial count or switched off; a licence with an end date
+      can be checked offline. So "fully offline" and "trial or subscription" are two editions, or the offline one
+      goes online now and then.
+    - **Before any APK leaves ST Green**: the music clip (Epidemic Sound, taken for ST Green's own use: its terms
+      read, or the clip changed); the repository private; ST Green's logo, the opening and ASK's structure types
+      as a company's own data, not built in.
+    - Not checked: whether Arka itself can serve another company (the Arka thread).
+    **What it changes now**: the accounts made from the Owner's login and the plan limit (520 to 522) were for
+    trials of outsiders, who do not belong in ST Green's Arka: that part of 6.18.3 waits for his word. For a trial
+    the limit would count plans in all, not a month (his to say). Company settings for the Owner alone stand.
