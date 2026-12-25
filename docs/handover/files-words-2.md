@@ -273,7 +273,7 @@ No dots after a line of work: the loader says that it runs.
 | 3D design page with approval · Design 1 sent 4:12 pm, not opened · Opened twice, last 4:12 pm · Open on the customer's screen now | Seen, He looked at it | Its line |
 | Change requested · Approved · Changed after approval · Plan changed since Design 1 | Rejected, Not OK | Its state, the statuses on Home |
 | Preview · Copy link · QR code · Show the spot · Mark as done · Reopen | See it, Where? | The sheet Design link |
-| Record approval: Sign on this phone · On paper · On WhatsApp; Withdraw the approval | He said yes | |
+| Record approval: Sign on this phone · On paper · On WhatsApp; Withdraw the approval; Send to the customer (the signed record) | He said yes | |
 | Switch the link off · on | Delete, Kill | |
 | Customer responses | News, Notifications | Home |
 | Viewing now · Opened · Approved | Online | The status of a plan |
@@ -292,4 +292,5 @@ On the customer's page, which speaks to him ("you", "please" are right there):
 | Design approved · Change requested · This design was revised · A newer design is available | Thank you!!! |
 
 The message with the link (exempt from the standard, `OWN` in the words test): "Your rooftop solar design is ready! 📐",
-"🏠 See your roof in 3D:", the figures, "Please review it. You can approve it or ask for a change on the same page."
+"🏠 See your roof in 3D:", the shade in one line, "Please review it. You can approve it or ask for a change on the same page."
+With a record signed at the visit: "Thank you for approving your rooftop solar design. ✅", the design, its code, the day.

@@ -31,7 +31,8 @@ As built: `app-link.md`. The process and what is best to send: `docs/design-link
    Design 2 with a line on what changed. The old link names Design 2; Design 2 says what changed.
 6. **Approve** with a name and a signature. The picture that is downloaded; Home: Approved; the design PDF: the code on page 1,
    the approval on the last page.
-7. **At the visit**: Preview, Approve on his own phone, signed there. Then Withdraw the approval; Record approval, On paper.
+7. **At the visit**: Preview, Approve on his own phone, signed there, **Send to the
+   customer**. Then Withdraw the approval; Record approval, On paper.
 8. **Without a network**: Preview opens; Send says that it needs the network.
 9. **His word on**: the days of the next steps (559), approval before the booking (560), a draft that can be approved (561), how
    often Arka rings (566), Hindi (568), his own address before customers have links (569).

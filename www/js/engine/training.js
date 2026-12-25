@@ -177,7 +177,7 @@
     { level: 'intermediate', id: 'i3', title: 'Taller neighbour', size: '3 kW', plot: '100 sq yd · G+1', site: 'G+3 building adjoining the east wall',
       shows: ['Shadow analysis', 'Irradiance map', 'Scenario'], tasks: [['map', 'Irradiance map'], ['scenario', 'Scenario: neighbouring building one floor higher']] },
     { level: 'advanced', id: 'a1', title: 'Seasonal shade', size: '6 kW', plot: '250 sq yd · G+2', site: 'Mobile tower at 18 m, neem across the road',
-      shows: ['Annual shade analysis', 'Shading by obstruction'], tasks: [['sun', '21 December and 21 March, 9 to 11 am'], ['structure', 'Column extension: +900 mm']] },
+      shows: ['Annual shade analysis', 'Shading by obstruction'], tasks: [['sun', '21 December and 21 March, 9 to 11 am'], ['structure', 'Column extension: +900 mm (9 × 11 ft)']] },
     { level: 'advanced', id: 'a2', title: 'Extension of an existing plant', size: '3 + 2 kW', plot: '150 sq yd · G+1', site: '6 existing panels on the front of the roof',
       shows: ['Existing panels', 'Clearance', 'Shading of the existing plant'], tasks: [['sun', 'Shading of the existing panels by the new table'], ['table', 'Move the new table 1 m to the rear']] },
     { level: 'advanced', id: 'a3', title: 'Two roof levels', size: '10 kW', plot: '300 sq yd · G+1, part G+2', site: 'Second floor on the rear half, neighbour with panels',

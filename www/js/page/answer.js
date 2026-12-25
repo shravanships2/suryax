@@ -127,7 +127,9 @@
         sg && sg.s ? strokes(sg) : null,
         h('p', { class: 'who' }, h('b', { text: a.name }), h('span', { text: a.how === 'paper' ? 'Approved on paper' : a.how === 'whatsapp' ? 'Approved on WhatsApp' : a.how === 'visit' ? 'Approved at the visit' : 'Approved on this page' })),
         what(), h('p', { class: 'fine', text: idText() + '. ' + NOT() })),
-      h('div', { class: 'acts' }, h('button', { class: 'bt line', data: { act: 'save' }, onclick: saveRecord }, icon('download', 22), 'Download'), h('button', { class: 'bt line', onclick: AN.share }, icon('share', 22), 'Share')),
+      // on the phone of the team, at the visit: the record goes to the customer's chat
+      SY.app ? h('div', { class: 'acts' }, h('button', { class: 'bt', data: { act: 'save' }, onclick: saveRecord }, icon('share', 22), 'Send to the customer'))
+        : h('div', { class: 'acts' }, h('button', { class: 'bt line', data: { act: 'save' }, onclick: saveRecord }, icon('download', 22), 'Download'), h('button', { class: 'bt line', onclick: AN.share }, icon('share', 22), 'Share')),
       s1(),
     ];
   }
@@ -296,6 +298,7 @@
     T('Approved by ' + a.name, M, y + 34, { px: 32, w: 600, max: W - 2 * M });
     T(date(a.at) + ', ' + time(a.at), M, y + 76, { px: 26, c: '#5A5A60' });
     T(NOT(), M, H - 56, { px: 22, c: '#6B6B70', max: W - 2 * M });
+    if (SY.app) { if (SY.record) SY.record('Design approval ' + (st().code ? LK.codeText(st().code) : '') + '.jpg', cv.toDataURL('image/jpeg', 0.92)); return; }
     const name = 'Design approval ' + (st().code ? LK.codeText(st().code) : '') + '.png', blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
     if (!blob) return;
     AN.lastRecord = blob;

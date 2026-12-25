@@ -96,7 +96,8 @@ start, when the app comes back, and once a minute while Home is on the screen.
 - **The words of the approval are `LK.TERMS` in `engine/link.js`**, numbered; a design carries the number of its words
   (`terms`). Changed words are a new entry, never an edit: what was approved can always be read as it was approved.
 - The record (`ST.picture`, `AN.saveRecord`) is a picture of 1080 px width: the roof, the figures, the name, the
-  signature, the code.
+  signature, the code. The customer downloads it; signed at the visit it goes to his chat from the phone of the team: **Send
+  to the customer** (`LU.record`), with the design's address (a frame in the app can neither download nor share).
 
 ### In the design PDF and the video
 
@@ -125,6 +126,6 @@ its own. Try it before the push: `npx next build`, `npx wrangler dev`, with a st
 
 ### Checks
 
-`test/link200.test.js`, `test/qr200.test.js`, the finger flow `build6200` (58 checks: from the empty address to the approval at
+`test/link200.test.js`, `test/qr200.test.js`, the finger flow `build6200` (59 checks: from the empty address to the approval at
 the visit, with a fake Arka and the real page in a second browser). Links for a look: `&sheet=link`, `&sheet=design`,
 `&sheet=linksteps`; the page alone: `design.html?c=sample`.

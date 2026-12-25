@@ -54,7 +54,7 @@
       if (!g) return { gone: 'none' };
       code = (g.state && g.state.code) || '';
       // the family answers on this phone: the app takes it, with the login of the team (linkui.js, answers)
-      SY.app = true; SY.answers = g.answers ? app.answers : null; SY.to = g.to || '';
+      SY.app = true; SY.answers = g.answers ? app.answers : null; SY.record = app.record; SY.to = g.to || '';
       const [top, foot] = app.insets ? app.insets() : [0, 0];
       sat = top;
       document.documentElement.style.setProperty('--sat', top + 'px'); document.documentElement.style.setProperty('--sab', foot + 'px');

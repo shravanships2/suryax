@@ -1747,7 +1747,7 @@ async function rest(T) {
   const groups = await p.locator('.sheet.in .lbl:not([data-group])').evaluateAll((l) => l.map((e) => e.textContent));
   // 6.13.0: ten parts in four groups, each saying what is set now
   // 6.14.2: five groups (the fifth paper's 3.9)
-  ok('App settings open from Home, in five groups', groups.join() === 'Equipment,Defaults,Design rules,Documents,Device' && parts.join() === 'Structure types,Column spacing,Panel models,Inverters,Defaults for new plans,Clearances,Sun and generation,Electrical layout,Company,Design PDF and video,Design page address,Device', [groups, parts]);
+  ok('App settings open from Home, in five groups', groups.join() === 'Equipment,Defaults,Design rules,Documents,Device' && parts.join() === 'Structure types,Column spacing,Panel models,Inverters,Defaults for new plans,Clearances,Sun and generation,Electrical layout,Company,Design PDF and video,Design link,Device', [groups, parts]);
   const now = await p.locator('.sheet.in [data-part="defaults"] .s').textContent();
   ok('each row says what is set now', /^ASK 6 × 8 ft · HDG · 580 W · floor 3,200$/.test(now), now);
   ok('App settings name the version and the developer', /^Version .*Developed by Shravan Chaudhary\.$/.test(await p.locator('.sheet .cap').last().innerText()));
@@ -3027,7 +3027,7 @@ async function build6142(T) {
   // App settings in five groups
   await p.evaluate(() => RP.share.settings()); await wait(700);
   const groups = await p.evaluate(() => ({ g: [...document.querySelectorAll('.sheet.in .lbl:not([data-group])')].map((x) => x.textContent), parts: [...document.querySelectorAll('.sheet.in [data-part] .t')].map((x) => x.textContent) }));
-  ok('App settings in five groups: What we fit, A new plan starts with, Design rules, Documents, This phone', groups.g.join() === 'Equipment,Defaults,Design rules,Documents,Device' && groups.parts.join() === 'Structure types,Column spacing,Panel models,Inverters,Defaults for new plans,Clearances,Sun and generation,Electrical layout,Company,Design PDF and video,Design page address,Device', groups);
+  ok('App settings in five groups: What we fit, A new plan starts with, Design rules, Documents, This phone', groups.g.join() === 'Equipment,Defaults,Design rules,Documents,Device' && groups.parts.join() === 'Structure types,Column spacing,Panel models,Inverters,Defaults for new plans,Clearances,Sun and generation,Electrical layout,Company,Design PDF and video,Design link,Device', groups);
   await p.locator('.sheet.in [data-part="defaults"]').click(); await wait(700);
   const defs = await p.evaluate(() => [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('[data-row]')].map((x) => x.dataset.row));
   ok('Defaults for new plans on one page: structure, civil block, column height, panel, inverter, floor, parapet, house, electrical layout', ['default', 'civil', 'extra', 'panel', 'inverter', 'house', 'elec'].every((k) => defs.includes(k)) && /Floor height/.test(await top()) && /Parapet height/.test(await top()), defs);
@@ -4455,7 +4455,7 @@ async function build6175(T) {
   const pend = () => p.evaluate(() => { const sh = document.querySelector('.sheet.in'), l = sh.querySelector('.lbl[data-group="pending"]'); return { first: !!l && sh.querySelector('.sheet-body').firstElementChild === l, head: l ? [...l.querySelectorAll('span')].map((x) => x.textContent) : [], rows: [...sh.querySelectorAll('[data-pending]')].map((r) => r.dataset.pending + ': ' + r.querySelector('.t').textContent + ' / ' + r.querySelector('.s').textContent), groups: [...sh.querySelectorAll('.lbl:not([data-group])')].map((x) => x.textContent) }; });
   s = await pend();
   await snap('4-pending');
-  ok('App settings opens with Pending setup: Column spacing on the supplier\'s values, Design page address not set', s.first && s.head.join('|') === 'Pending setup|2 items' && s.rows.join(';') === 'spacing: Column spacing / Supplier values in use. Company values not confirmed.;designpage: Design page address / Not set. Required for the design link.' && s.groups.join() === 'Equipment,Defaults,Design rules,Documents,Device', s);
+  ok('App settings opens with Pending setup: Column spacing on the supplier\'s values, the address of the design link not set', s.first && s.head.join('|') === 'Pending setup|2 items' && s.rows.join(';') === 'spacing: Column spacing / Supplier values in use. Company values not confirmed.;designpage: Design link / Address not set. Required for the design link.' && s.groups.join() === 'Equipment,Defaults,Design rules,Documents,Device', s);
   await p.locator('.sheet.in [data-pending="spacing"]').click(); await wait(700);
   a = await p.evaluate(() => { const b = document.querySelector('.sheet.in [data-act="confirm"]'); if (b) b.scrollIntoView({ block: 'center' }); return b ? b.textContent : ''; });
   await wait(200); await snap('4b-confirm');
@@ -4577,7 +4577,8 @@ async function build6180(T) {
   // Training says the same words
   await shut();
   const tr = await p.evaluate(() => JSON.stringify(RP.training.PLANS));
-  ok('Training: a column extension, no "raised" and no "standard" column', /column extension \+900 mm/.test(tr) && /Column extension: none and \+900 mm/.test(tr) && !/raised|standard/i.test(tr), tr.length);
+  // (6.20.0, his message of 25 Dec: the height a structure has is said wherever its columns are extended)
+  ok('Training: a column extension with the height it gives, no "raised" and no "standard" column', /structure 9 × 11 ft: column extension \+900 mm/.test(tr) && /Column extension: none \(6 × 8 ft\) and \+900 mm \(9 × 11 ft\)/.test(tr) && !/raised|standard/i.test(tr), tr.length);
 
   // ---- existing panels on the customer's own house: drawn as panels, with an outline, and in the Plan view a tag
   await T.open('demo=1&sheet=train-a2'); await wait(1200);
@@ -5537,6 +5538,11 @@ async function build6200(T) {
   await p.waitForFunction(() => { const w = document.querySelector('.lk-page').contentWindow; return w.document.querySelector('#approval h2').textContent === 'Design approved'; }, null, { timeout: 90000 }).catch(() => null); await wait(500);
   const L3 = Object.values(S.links).find((l) => l.rev === 3);
   ok('approved at the visit: the link of Design 3 is made and carries it, recorded by the person', !!L3 && L3.approved && L3.approved.name === 'Meena Prakash' && L3.approved.how === 'visit' && L3.approved.by === 'Gaurav Sharma', L3 && L3.approved);
+  // the record goes to the customer's chat from this phone
+  const before = (await chats()).length;
+  await f.locator('#approval [data-act="save"]').scrollIntoViewIfNeeded(); await f.locator('#approval [data-act="save"]').click(); await wait(1500);
+  c = (await chats())[before];
+  ok('Send to the customer: the signed record as a picture in his chat, with the address of his design', !!c && c.phone === '919811199901' && /^Design approval .+\.jpg$/.test(c.name) && c.mime === 'image/jpeg' && /Thank you for approving your rooftop solar design/.test(c.text) && /Design 3, code .{4}-.{4}-.{2}, approved on \d+ \w+ \d{4}/.test(c.text) && c.text.includes('https://design.stgreenenergy.in/d/' + L3.code) && (await p.evaluate((n) => window.__phone.shared[n] || 0, c.name)) > 60000, c);
   await p.evaluate(() => RoofApp.back()); await wait(500);
   ok('Back closes the page; the row says Approved', (await p.locator('.lk-view').count()) === 0 && (await row()).key === 'approved', await row());
   // taken back, then recorded on paper

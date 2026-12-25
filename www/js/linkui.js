@@ -461,6 +461,15 @@
     why: (e) => why(e),
   };
 
+  /* The record of an approval signed on this phone (the picture the page makes): to the customer's chat, with the address of
+     his design; without his number on the plan, to any application */
+  LU.record = function (name, data) {
+    const N = root.RoofNative, p = A.state.plan, L = LU.current(), to = HS().to(), mime = data.slice(5, data.indexOf(';'));
+    const text = L && L.approved ? R.shareText(p, A.S, A.state.res, null, { kind: 'record', approved: L.approved, rev: L.rev, code: LK.codeText(L.code), url: LU.url(L), company: RP.doc.company() }) : '';
+    if (to && N && N.sharedWrite && N.sharedWrite(name, data.split(',')[1])) { HS().chat([{ kind: 'image', name, mime, text }], to); return; }
+    HS().file(name, mime, data, text);
+  };
+
   /* ---------- Home ---------- */
   /* The status of a plan by its link, over the one of its last save (A.planStatus). r: its row in the list of plans */
   LU.tagOf = function (r) {

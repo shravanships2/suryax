@@ -37,7 +37,7 @@ card with the picture and the name ST Green Energy; at the visit the executive o
 | 3b | Customer | **Requests a change**: what, in his words, and the spot shown on the roof |
 | 4a | Executive | Sees it on Home under Customer responses, and in the lead's log in Arka |
 | 4b | Executive | Opens the request: the spot is marked on the model with the customer's words. He changes the plan, sends **Design 2** with a line on what changed. The first link stays and names the new design |
-| 5 | At the visit | Preview opens the page on the executive's phone; the customer signs there. Recorded as "at the visit", by whom |
+| 5 | At the visit | Preview opens the page on the executive's phone; the customer signs there. Recorded as "at the visit", by whom; **Send to the customer** puts the signed record into his chat |
 | 6 | On paper, on WhatsApp | The executive records it: how, by whom. A record made by mistake is withdrawn; an approval the customer gave on the page is not |
 
 Not opened after 20 hours: the sheet offers **Send reminder**, one short message with the same link.

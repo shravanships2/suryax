@@ -432,9 +432,18 @@
     if (web && !rev && !o.remind) L.push(web);
     return L.join('\n');
   }
+  /* the words with the record of an approval signed at the visit (o.kind 'record'; o.approved { at }, o.rev, o.code, o.url) */
+  function recordText(plan, o) {
+    const d = new Date(o.approved.at), L = [greeting(plan), '', 'Thank you for approving your rooftop solar design. \u2705', ''];
+    L.push('\uD83D\uDCC4 Design ' + o.rev + ', code ' + o.code + ', approved on ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear());
+    if (o.url) L.push('\uD83C\uDFE0 See it in 3D: ' + o.url);
+    L.push('', teamLine(o.company || {}));
+    return L.join('\n');
+  }
   function shareText(plan, S, res, year, o) {
     o = o || {};
     if (o.kind === 'link') return linkText(plan, S, res, year, o);
+    if (o.kind === 'record') return recordText(plan, o);
     const kind = o.kind || 'pdf', film = kind === 'video', co = o.company || {}, rev = !!o.revised;
     const shade = shadeLine(plan, S, res, year, !film);
     // (24 Dec, 03:28: "the design is made after the site measurement not before": the message says nothing of a
