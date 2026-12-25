@@ -1,0 +1,22 @@
+{
+  "name": "suryax-design-page",
+  "version": "0.2.0",
+  "private": true,
+  "description": "SuryaX: the customer's solar design page. Its files are made from the app by tools/web-page.mjs.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}
