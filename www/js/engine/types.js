@@ -254,15 +254,42 @@
     const type = byId(S, id);
     const changed = !!(type && kit && kit.type && !sameKit(toKit(type), kit));
     const f = (kit && kit.frame) || K.KIT.frame;
-    return { prefab: true, id, name, coat, supplier, old, type, changed, group: groupOf(f.colFront || 0), front: f.colFront, back: f.colBack, short: info.short, named: info.named };
+    // the group by the height the lowest table stands at; front and back: the kit's own
+    return { prefab: true, id, name, coat, supplier, old, type, changed, group: groupOf(Math.min(...standing(plan).map((x) => x.front))), front: f.colFront, back: f.colBack, short: info.short, named: info.named };
+  }
+  /* 6.20.0 (Bharat, 25 Dec 2026, of the sample whose columns are 900 longer and that was still called 6 × 8 ft:
+     "labeling it like that was wrong ... mention the true height"): the columns of a plan's own tables as they stand,
+     the kit's with the extension of each table (its own, else the plan's): [{ front, back, extra }], equal ones once;
+     before a table is placed, the plan's own */
+  function standing(plan) {
+    const so = (plan && plan.solar) || {}, st = so.structure || {};
+    if (st.kind && st.kind !== 'prefab') return [{ front: st.front || 0, back: st.back || 0, extra: 0 }];
+    const f = (so.kit && so.kit.frame) || K.KIT.frame, sys = K.adjust(st.extra), ours = (plan.tables || []).filter((t) => t.ours !== false);
+    const ext = ours.length ? ours.map((t) => (t.extra != null ? K.adjust(t.extra) : sys)) : [sys];
+    return [...new Set(ext)].map((e) => ({ front: f.colFront + e, back: f.colBack + e, extra: e }));
+  }
+  /* that height in feet, as the trade says it: "9 × 11 ft"; tables of two heights "6 × 8 ft and 9 × 11 ft" */
+  const standText = (plan) => [...new Set(standing(plan).map((x) => heightText(x.front, x.back)).filter(Boolean))].join(' and ');
+  /* where the height comes from, when it is not the kit's own: "6 × 8 ft kit, columns +900 mm"; else '' */
+  function extText(plan) {
+    const all = standing(plan), ext = all.filter((x) => x.extra);
+    if (!ext.length) return '';
+    const o = all[0];
+    return heightText(o.front - o.extra, o.back - o.extra) + ' kit, columns ' + ext.map((x) => RP.units.mmSigned(x.extra)).join(' and ') + ' mm';
+  }
+  /* the name of a plan's structure at the height it stands: "ASK 9 × 11 ft · HDG"; a name of its own stays */
+  function nowName(plan, S) {
+    const o = ofPlan(plan, S);
+    if (!o.prefab || o.named || !extText(plan)) return o.name;
+    return [o.short, standText(plan)].filter(Boolean).join(' ') + ' · ' + coatAbbr(o.coat);
   }
   /* a plan's structure as a document writes it, the mm beside it in the column heights of the same line (his rule):
      "ASK prefabricated kit, elevated, 6 × 8 ft, hot-dip galvanised"; a type with a name of its own by that name */
   function docText(plan, S) {
-    const o = ofPlan(plan, S), st = (plan && plan.solar && plan.solar.structure) || {};
+    const o = ofPlan(plan, S), st = (plan && plan.solar && plan.solar.structure) || {}, ext = extText(plan);
     if (!o.prefab) return 'Site-cut structure, ' + GROUPS[o.group].toLowerCase() + ', ' + heightText(st.front, st.back) + ', ' + (st.steel === 'hdg' ? 'hot-dip galvanised' : 'GI');
-    if (o.named) return 'Prefabricated kit, ' + o.name;
-    return [o.short + ' prefabricated kit', GROUPS[o.group].toLowerCase(), heightText(o.front, o.back), (COATS[o.coat] || COATS.hdg).doc].filter(Boolean).join(', ');
+    if (o.named) return 'Prefabricated kit, ' + o.name + (ext ? ', ' + standText(plan) : '');
+    return [o.short + ' prefabricated kit', GROUPS[o.group].toLowerCase(), standText(plan), (COATS[o.coat] || COATS.hdg).doc].filter(Boolean).join(', ');
   }
   /* 6.18.2, build 161 (Bharat, 24 Dec: "in video don't say ask structure say zam or hot dip na with it's height and
      all"): a plan's structure as a client is told it, by its coating and its height, without the supplier:
@@ -271,7 +298,7 @@
     const o = ofPlan(plan, S), st = (plan && plan.solar && plan.solar.structure) || {};
     const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1), grp = (GROUPS[o.group] || '').toLowerCase();
     if (!o.prefab) return [st.steel === 'hdg' ? 'Hot-dip galvanised' : 'GI', grp, heightText(st.front, st.back)].filter(Boolean).join(', ');
-    return [cap((COATS[o.coat] || COATS.hdg).doc), grp, heightText(o.front, o.back)].filter(Boolean).join(', ');
+    return [cap((COATS[o.coat] || COATS.hdg).doc), grp, standText(plan)].filter(Boolean).join(', ');
   }
   /* the name of a plan's copy of its type (its kit), by today's rule. A copy made before 6.18.0 carries the name of
      that day ("ASK 150 Hot dip"): where that name is the generated one it is made again from the copy's own columns;
@@ -583,7 +610,7 @@
     return x;
   }
 
-  RP.types = { COATS, GROUPS, STOCK, ELEVATED, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, coatAbbr, heightText, shortOf, productOf, oldName, groupOf, stockOf, columnsText, siteName, siteStock, extStock, products, kitName, kitInfo, docText, clientText, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, summary, holesOf, readHoles, fileOf, fromFile, clone,
+  RP.types = { COATS, GROUPS, STOCK, ELEVATED, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, coatAbbr, heightText, shortOf, productOf, oldName, groupOf, stockOf, columnsText, siteName, siteStock, extStock, products, kitName, kitInfo, standing, standText, extText, nowName, docText, clientText, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, summary, holesOf, readHoles, fileOf, fromFile, clone,
     SRC, SRC_SHORT, UNSURE, srcOf, setSrc, FRAME_KEYS, FRAME_NAMES, missing, unsure, sourceLine, blank, columns, DIAG_OK, upgrade14, upgrade15 };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.types;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

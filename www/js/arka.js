@@ -270,6 +270,7 @@
     K.check();
     K.flush();
     K.refreshLeads();
+    RP.linkui.start(); RP.linkui.flush();
     if (started) return;
     started = true;
     setInterval(() => { if (K.on() && navigator.onLine && pending()) K.flush(); }, 60000);
@@ -578,6 +579,30 @@
     if (pending()) later(more ? 1500 : 60000);
     K.changed();
   };
+  /* 6.20.0: the open plan as it stands, in Arka now: its version there. For the design link, which shows a version Arka
+     has. Waits for the sync that is running, and for the shade the summary needs. Throws the reason as { code }: network,
+     ended, or what Arka refused. */
+  K.synced = async function (ms) {
+    const s = await syncState(), t0 = Date.now(), a = app();
+    if (!K.on()) throw fail('ended');
+    if (!navigator.onLine) throw fail('network');
+    await a.save(true);
+    for (;;) {
+      const p = a.state.plan;   // (a plan another phone saved meanwhile goes on under a number of its own)
+      if (!p || !p.lead || !p.lead.id) throw fail('no_lead');
+      const id = p.id, kept = await RP.store.loadPlan(id);
+      if (s.err[id]) throw fail(s.err[id]);
+      if (!s.out[id] && s.base[id] && kept && s.sent[id] === keyOf(kept) && keyOf(p) === keyOf(kept)) return s.base[id];
+      if (!K.on()) throw fail('ended');
+      if (!navigator.onLine || Date.now() - t0 > (ms || 60000)) throw fail('network');
+      if (!s.out[id]) await a.save(true);
+      if (!a.state.busy && !a.state.shadeDue && !flushing) await K.flush();
+      if (s.out[id]) await new Promise((ok) => setTimeout(ok, 300));
+    }
+  };
+  // the version of a plan this phone has from Arka (0: not in Arka yet)
+  K.versionOf = (id) => (sync && sync.base && sync.base[id]) || 0;
+  K.errText = (e) => errText(e);
   /* A plan restored from the SuryaX folder of the phone (6.2, backup.js). The folder's copy may be older
      or newer than what Arka has, and this phone no longer knows which version it started from, so Arka
      is asked before anything is sent (in flush; with no network the question waits). Arka does not

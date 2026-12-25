@@ -363,7 +363,7 @@
 
   /* ---------- Plans: a search, filters with counts, one list ---------- */
   const keyOf = (r) => { const s = A.planStatus(r); return s ? s.key : ''; };
-  const FILTERS = [['all', 'All', () => true], ['draft', 'Draft', (r) => keyOf(r) === 'draft'], ['ready', 'Ready', (r) => keyOf(r) === 'ready'], ['shared', 'Shared', (r) => keyOf(r) === 'shared'], ['loose', 'Not linked', (r) => !r.lead]];
+  const FILTERS = [['all', 'All', () => true], ['draft', 'Draft', (r) => keyOf(r) === 'draft'], ['ready', 'Ready', (r) => keyOf(r) === 'ready'], ['shared', 'Shared', (r) => ['shared', 'opened', 'asked', 'approved', 'changed'].includes(keyOf(r))], ['approved', 'Approved', (r) => keyOf(r) === 'approved'], ['loose', 'Not linked', (r) => !r.lead]];
   /* a plan found by the words typed: its customer, its own name, its lead's code and name, its address, its phone */
   function matcher(text) {
     const words = String(text || '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -378,7 +378,8 @@
   const dayOf = (t) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   function plans(body, list, focus) {
     const linked = RP.arka.configured;
-    const filters = FILTERS.filter((f) => f[0] !== 'loose' || linked);
+    // (Approved is a filter once a plan is)
+    const filters = FILTERS.filter((f) => (f[0] !== 'loose' || linked) && (f[0] !== 'approved' || list.some(f[2])));
     if (!filters.some((f) => f[0] === filter)) filter = 'all';
     const count = h('span', { class: 'hv-d', data: { count: list.length } });
     body.appendChild(h('div', { class: 'lbl hv-h', data: { home: 'plans' } }, h('span', { text: 'Plans' }), count));
@@ -386,7 +387,7 @@
     const clear = h('button', { class: 'hm-x', 'aria-label': 'Clear the search', html: icon('x', 18), hidden: !query });
     const inp = h('input', { id: 'homeSearch', type: 'search', placeholder: 'Search plans', value: query, autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Search plans' });
     const chips = h('div', { class: 'chips hm-f', data: { home: 'filters' } });
-    const stateTag = (r) => { const s0 = A.planStatus(r); return s0 ? h('span', { class: 'tg ' + s0.cls, data: { state: r.summary.state, status: s0.key }, text: s0.text }) : null; };
+    const stateTag = (r) => { const s0 = A.planStatus(r); return s0 ? h('span', { class: 'tg ' + s0.cls, data: { state: (r.summary || {}).state || '', status: s0.key }, text: s0.text }) : null; };
     const under = (r) => { const s0 = A.planStatus(r); return s0 && s0.sub ? s0.sub : dayOf(r.updated); };
     // one plan. inGroup: under its lead's row, by its own name; flat: every plan a row of its own (a search, a filter)
     const row = (r, inGroup, k) => {
@@ -492,6 +493,9 @@
     if (vis.parentNode !== body) body.appendChild(vis);
     if (on) A.drawVisits(vis, list);
     else { vis.hidden = true; vis.innerHTML = ''; HM.visits(undefined); }
+    // 6.20.0: what customers answered on their design links
+    const news = RP.linkui.home();
+    if (news) body.appendChild(news);
     picsLoad();
     for (const k of [...pics.keys()]) if (!list.some((r) => r.id === k)) { pics.delete(k); picsSave(); }
     if (!list.length) {

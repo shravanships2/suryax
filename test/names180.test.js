@@ -4,8 +4,8 @@
    node --test test/names180.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar']) require('../www/js/engine/' + f + '.js');
-const { plan: PL, types: T, solar: SO, kit: K } = globalThis.RP;
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples', 'training', 'training-data']) require('../www/js/engine/' + f + '.js');
+const { plan: PL, types: T, solar: SO, kit: K, training: TR } = globalThis.RP;
 const S = () => JSON.parse(JSON.stringify(PL.SETTINGS));
 
 test('6.18.0: a type is named by the supplier, the height of its columns in feet and the coating', () => {
@@ -104,4 +104,25 @@ test('6.18.0: a document writes the structure by its group and height, the coati
   assert.equal(T.clientText({ solar: { structure: { kind: 'raised', front: 1829, back: 2438, steel: 'gi' } } }, st), 'GI, elevated, 6 × 8 ft');
   assert.equal(T.docText({ solar: { structure: { kind: 'low', front: 305, back: 914, steel: 'hdg' } } }, st), 'Site-cut structure, low, 1 × 3 ft, hot-dip galvanised');
   assert.equal(T.ofPlan({ solar: { structure: { kind: 'raised', front: 1829, back: 2438 } } }, st).name, 'Site-cut 6 × 8 ft');
+});
+
+/* 6.20.0 (Bharat, 25 Dec 2026): a structure with longer columns is named by the height it stands at */
+test('the name of a structure with a column extension says its true height', () => {
+  const st = PL.mergeDeep(PL.SETTINGS, {}), p = TR.build('i2', st);
+  assert.deepEqual(T.standing(p), [{ front: 2700, back: 3300, extra: 900 }]);
+  assert.equal(T.standText(p), '9 × 11 ft');
+  assert.equal(T.nowName(p, st), 'ASK 9 × 11 ft · HDG');
+  assert.equal(T.extText(p), '6 × 8 ft kit, columns +900 mm');
+  assert.equal(T.clientText(p, st), 'Hot-dip galvanised, elevated, 9 × 11 ft');
+  assert.equal(T.docText(p, st), 'ASK prefabricated kit, elevated, 9 × 11 ft, hot-dip galvanised');
+  // the kit of the plan stays the kit he buys
+  assert.equal(T.ofPlan(p, st).name, 'ASK 6 × 8 ft · HDG');
+  // one table of its own height beside the others
+  p.tables = [{ ours: true, size: '2x3' }, { ours: true, size: '2x3', extra: 0 }];
+  assert.equal(T.standText(p), '9 × 11 ft and 6 × 8 ft');
+  // the kit as it comes says nothing of an extension
+  const q = TR.build('b1', st);
+  assert.equal(T.extText(q), ''); assert.equal(T.nowName(q, st), 'ASK 6 × 8 ft · HDG'); assert.equal(T.clientText(q, st), 'Hot-dip galvanised, elevated, 6 × 8 ft');
+  // the sample says its own height on its card
+  assert.match(TR.info('i2').site, /9 × 11 ft/);
 });

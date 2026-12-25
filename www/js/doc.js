@@ -311,17 +311,47 @@
   const firstTable = (res) => res.ours.find((k) => k.kg) || res.ours[0];
 
   /* ---------- the pages ---------- */
+  /* 6.20.0: the design link of this design, when it has one, at the right of the title on page 1: a code for the phone's
+     camera with the design's own code under it. On a phone a tap on it opens the page (D.pdf makes it a link) */
+  const QR = 150;
+  function linkOf(p) { const L = RP.linkui && RP.linkui.current(p), url = L ? RP.linkui.url(L) : '', q = url ? RP.qr.make(url) : null; return q ? { L, url, q } : null; }
+  function linkBox(ctx, k) {
+    const { L, url, q } = k, m = QR / q.n, x = PW - MX - QR, y = TOP + 700 + 28;
+    ctx.fillStyle = '#000000';
+    for (let r = 0; r < q.n; r++) for (let c = 0; c < q.n; c++) if (q.bits[r * q.n + c]) { const x0 = Math.round(x + c * m), y0 = Math.round(y + r * m); ctx.fillRect(x0, y0, Math.round(x + (c + 1) * m) - x0, Math.round(y + (r + 1) * m) - y0); }
+    text(ctx, RP.link.codeText(L.code), x + QR / 2, y + QR + 26, { px: 17, c: C.ink2, al: 'center' });
+    text(ctx, 'See it in 3D', x - 24, y + 30, { w: 700, px: 25, c: C.greenD, al: 'right' });
+    text(ctx, L.approved ? 'Scan or tap to open' : 'Scan or tap to open and approve', x - 24, y + 60, { px: 18, c: C.ink2, al: 'right' });
+    marks.link = { url, n: q.n, box: [x - 330, y - 8, QR + 338, QR + 44] };
+  }
+  /* the picture of a design for the customer's design page: what stands there until its 3D view is drawn, and in its place
+     on a phone that cannot draw one. Seen and lit as the page opens. A small picture as a data URL, '' without 3D */
+  D.poster = function (w, hh) {
+    const st = A.state, p = st.plan, res = st.res;
+    if (!p || !res || !SC.ok) return '';
+    const cam = CAM.state();
+    SC.shotMode(true); SC.build(res, p, {});
+    try {
+      const c = snap(w, hh, () => VW.best(res, { aspect: 1.05, pitch: 0.7, margin: 0.06 }), 10.6);
+      if (!c) return '';
+      const u = c.toDataURL('image/webp', 0.66);
+      return /^data:image\/webp/.test(u) ? u : c.toDataURL('image/jpeg', 0.62);
+    } catch (e) { console.log('ROOFAPP error poster ' + (e && e.message)); return ''; } finally { SC.shotMode(false); CAM.setState(cam); A.sunNow(); A.rebuild(); SC.request(); }
+  };
+
   function cover(ctx, x) {
     const { p, res, S } = x, sh = res.shade;
     picture(ctx, snap(1100, 700, bestPose(res)), { x: MX, y: TOP, w: PW - 2 * MX, h: 700 });
     let y = TOP + 700 + 70;
     const tw0 = text(ctx, 'Rooftop solar design', MX, y, { w: 700, px: 52, c: C.greenD });
+    const lk = linkOf(p);
+    if (lk) linkBox(ctx, lk);
     // 6.15.1 (the seventh paper, 3.1): a plan with numbers not measured says so beside the title (or under it when it is
     // long), until they are typed
     const draft = R.draftText(R.toMeasure(p, S, res));
     if (draft) {
       ctx.font = font(600, 22);
-      const tw = ctx.measureText(draft).width, beside = PW - MX - tw - 36 > MX + tw0 + 24;
+      const tw = ctx.measureText(draft).width, beside = !lk && PW - MX - tw - 36 > MX + tw0 + 24;
       const bx = beside ? PW - MX - tw - 36 : MX, by = beside ? y - 38 : y + 16;
       ctx.fillStyle = '#FFF4DB'; roundRect(ctx, bx, by, tw + 36, 50, 12); ctx.fill();
       text(ctx, draft, bx + 18, by + 33, { w: 600, px: 22, c: '#7A4B00' });
@@ -330,8 +360,8 @@
     y += 56;
     text(ctx, p.site.customer || 'Customer', MX, y, { w: 600, px: 34 });
     y += 38;
-    if (p.site.address) y = wrap(ctx, p.site.address, MX, y, PW - 2 * MX, 30, { px: 23, c: C.ink2 }) + 4;
-    text(ctx, [projectId(p), dateText(), p.site.executive ? 'Prepared by ' + p.site.executive : ''].filter(Boolean).join('   ·   '), MX, y + 8, { px: 21, c: C.ink3 });
+    if (p.site.address) y = wrap(ctx, p.site.address, MX, y, PW - 2 * MX - (lk ? QR + 30 : 0), 30, { px: 23, c: C.ink2 }) + 4;
+    text(ctx, [projectId(p), dateText(), lk ? 'Design ' + lk.L.rev : '', p.site.executive ? 'Prepared by ' + p.site.executive : ''].filter(Boolean).join('   ·   '), MX, y + 8, { px: 21, c: C.ink3 });
     y += 54;
     const g0 = res.ours[0];
     const facts = [
@@ -844,7 +874,7 @@
     // 6.7: the lightning arrester, where it stands
     for (const L of (res.la || []).filter((q) => !q.none)) rows.push(['la', 'Lightning arrester', L.on === 'pillar' ? 'Copper, 25 mm rod, on a GI pipe of 50 mm' : 'Copper, 25 mm rod, clamped on the purlin', mm(L.h) + (L.on === 'pillar' ? ' on a pillar of ' + mm(L.ph) : ', ' + L.where)]);
     const y = grid(ctx, MX, TOP + 800, w, [{ t: '', w: 0.08 }, { t: 'Member', w: 0.2 }, { t: 'Section and finish', w: 0.42 }, { t: 'Length (mm)', w: 0.3 }], rows.map(([k, n, s, l]) => [{ tag: ' ', fill: SC.CODE[k] }, n, s, l]), { px: 19, rh: 48 });
-    caption(ctx, 'Structure type ' + RP.types.ofPlan(p, A.S).name + '. Fasteners: ' + [parts.bolts.frame, parts.bolts.panel].filter(Boolean).join(' and ') + ', ' + (parts.bolts.grade || 'SS 304') + ' nuts and bolts. Structure for ' + g.name + ': ' + setLabel(kit, g.size) + '.', y + 44);
+    caption(ctx, 'Structure type ' + RP.types.nowName(p, A.S) + (RP.types.extText(p) ? ' (' + RP.types.extText(p) + ')' : '') + '. Fasteners: ' + [parts.bolts.frame, parts.bolts.panel].filter(Boolean).join(' and ') + ', ' + (parts.bolts.grade || 'SS 304') + ' nuts and bolts. Structure for ' + g.name + ': ' + setLabel(kit, g.size) + '.', y + 44);
   }
   /* The shade page: the site on 21 December at 9, 12 and 3 (a true plan each), the numbers of the sun and
      the units, the design checks. 21 December has the longest shadows, but not every shadow: a tower to the
@@ -1064,13 +1094,28 @@
     text(ctx, 'Approval', MX, y, { w: 700, px: 24, c: C.greenD });
     y = wrap(ctx, 'I have reviewed this design: the position of the panels, their height and the structure. The work will be carried out as shown here.', MX, y + 42, w, 32, { px: 22 }) + 22;
     // two plain boxes to sign with the name under each, as on SolarSquare's site form
-    const bw = 400, bh = 104;
+    const bw = 400, bh = 104, L = RP.linkui && RP.linkui.current(p), ok = L && L.approved;
     y += 26;
     ['Design done by', 'Client signature'].forEach((t, i) => {
       const bx = i ? PW - MX - bw - 40 : MX + 40;
       ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.strokeRect(bx, y, bw, bh);
+      // 6.20.0: approved on the design link or at the visit: the signature drawn there, else the name typed
+      if (i && ok) {
+        const sg = ok.sign;
+        if (sg && sg.s && sg.s.length) {
+          const k = Math.min((bw - 24) / (sg.w || 600), (bh - 12) / (sg.h || 200)), ox = bx + (bw - (sg.w || 600) * k) / 2, oy = y + (bh - (sg.h || 200) * k) / 2;
+          ctx.save(); ctx.strokeStyle = '#1B2F8A'; ctx.lineWidth = 3; ctx.lineCap = ctx.lineJoin = 'round';
+          for (const q of sg.s) { ctx.beginPath(); ctx.moveTo(ox + q[0] * k, oy + q[1] * k); for (let j = 2; j + 1 < q.length; j += 2) ctx.lineTo(ox + q[j] * k, oy + q[j + 1] * k); ctx.stroke(); }
+          ctx.restore();
+        } else if (ok.how === 'link' || ok.how === 'visit') text(ctx, ok.name, bx + bw / 2, y + bh / 2 + 10, { px: 26, w: 600, al: 'center' });
+      }
       text(ctx, t, bx + bw / 2, y + bh + 44, { px: 21, w: 700, al: 'center' });
     });
+    if (ok) {
+      const how = { link: 'on the design page', visit: 'at the visit', paper: 'on paper', whatsapp: 'on WhatsApp' }[ok.how] || '';
+      text(ctx, ('Approved by ' + ok.name + ' ' + how).trim() + ', ' + whenText(new Date(ok.at).getTime()) + ' ' + new Date(ok.at).getFullYear() + '. Design ' + L.rev + ', code ' + RP.link.codeText(L.code) + '.', MX, y + bh + 92, { px: 20, c: C.greenD, w: 600 });
+      marks.approved = { by: ok.name, how: ok.how, signed: !!(ok.sign && ok.sign.s) };
+    }
   }
 
   /* ---------- 6.8: the Electrical layout ---------- */
@@ -1197,7 +1242,10 @@
     obj(2, '<< /Type /Pages /Count ' + n + ' /Kids [' + kids + '] >>');
     for (let i = 0; i < n; i++) {
       const j = new Uint8Array(await pages[i].blob.arrayBuffer()), q = 3 + i * 3, content = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im0 Do Q';
-      obj(q, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im0 ' + (q + 1) + ' 0 R >> >> /Contents ' + (q + 2) + ' 0 R >>');
+      // 6.20.0: the design link of page 1 opens with a tap
+      const k = pages[i].marks && pages[i].marks.link, f = (v) => Math.round(v * 100) / 100;
+      const go = k && k.box ? ' /Annots [<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [' + [f((k.box[0] * W) / PW), f(H - ((k.box[1] + k.box[3]) * H) / PH), f(((k.box[0] + k.box[2]) * W) / PW), f(H - (k.box[1] * H) / PH)].join(' ') + '] /A << /S /URI /URI (' + k.url.replace(/[()\\]/g, '') + ') >> >>]' : '';
+      obj(q, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + ']' + go + ' /Resources << /XObject << /Im0 ' + (q + 1) + ' 0 R >> >> /Contents ' + (q + 2) + ' 0 R >>');
       obj(q + 1, '<< /Type /XObject /Subtype /Image /Width ' + PW + ' /Height ' + PH + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + j.length + ' >>', j);
       obj(q + 2, '<< /Length ' + content.length + ' >>', content);
     }
@@ -1237,6 +1285,7 @@
     const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92));
     return D.pdf([{ blob }], o.title);
   };
+  D.back = () => { if (!view) return false; D.close(); return true; };
   D.close = function () { if (!view) return; for (const q of view.pages.concat(view.sheet ? [view.sheet] : [])) URL.revokeObjectURL(q.url); view.el.remove(); view = null; };
   /* ---------- the document kept (build 161) ---------- */
   /* Bharat, 24 Dec, 10:41: "the pdf everytime it should render only if some changes are made right?? and also we can
@@ -1247,7 +1296,7 @@
      plan's are not kept. */
   const KEEP = 40;
   // (6.19.0: without the customer's mobile, which no page prints: a number entered to send it does not render it again)
-  const docKey = (p) => RP.arka.keyOf(Object.assign({}, p, { site: Object.assign({}, p.site, { mobile: '' }) })) + '.' + RP.arka.hash([A.S, RP.arka.on() ? (RP.arka.me() || {}).name || '' : '', A.state.version || null]);
+  const docKey = (p) => RP.arka.keyOf(Object.assign({}, p, { site: Object.assign({}, p.site, { mobile: '' }) })) + '.' + RP.arka.hash([A.S, RP.arka.on() ? (RP.arka.me() || {}).name || '' : '', A.state.version || null, RP.linkui ? RP.linkui.docMark(p) : '']);
   const whenText = (t) => { const d = new Date(t), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], hh = d.getHours(); return d.getDate() + ' ' + M[d.getMonth()] + ', ' + (hh % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (hh >= 12 ? ' pm' : ' am'); };
   async function dropKept(id) {
     const m = await RP.store.get('doc.' + id);
@@ -1537,6 +1586,8 @@
       customer: p.site.customer || '', executive: p.site.executive || '',
       // 6.15.1 (G8): the plan's state for Home and for Arka: draft, measured (approved and changed after approval later)
       ...(() => { try { const t = R.toMeasure(p, A.S, res), st = R.stateOf(p, A.S, res, t); return { state: st.key, to_measure: t.reduce((a, x) => a + (x.n || 0), 0) }; } catch (e) { return {}; } })(),
+      // 6.20.0: the design as its link shows it: Home compares it with the design the customer has
+      ...(RP.link ? { mark: RP.link.mark(p, A.S) } : {}),
       // 6.11: the plan's own name, when a lead has several plans
       ...(p.site.title ? { title: p.site.title } : {}),
       // 6.8: from the Electrical layout, when it is on

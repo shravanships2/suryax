@@ -515,8 +515,8 @@
     for (const q of ST.gaps()) dim('position', [q.a[0], q.a[1], q.z], [q.b[0], q.b[1], q.z], q.mm, { sub: '' });
     // the structure: the height of the panels over the roof, at the low edge and at the high one
     const side = seatSide, e = -side * (Math.max(g.Wu, g.kg ? g.kg.line : 0) / 2 + 150), lo = g.at(e, -g.Dv / 2), hi = g.at(e, g.Dv / 2);
-    dim('structure', [lo[0], lo[1], g.base], [lo[0], lo[1], g.base + g.front0], g.front0, { out: true });
-    dim('structure', [hi[0], hi[1], g.base], [hi[0], hi[1], g.base + g.back0], g.back0, { out: true });
+    dim('structure', [lo[0], lo[1], g.base], [lo[0], lo[1], g.base + g.front], g.front, { out: true });
+    dim('structure', [hi[0], hi[1], g.base], [hi[0], hi[1], g.base + g.back], g.back, { out: true });
     // the equipment: the parts by their names, on the corner nearest to the camera
     if (g.kg) {
       const side = partSide, k = g.kg, list = K.members(k), P = (m, t) => { const q = g.at(mix(m.a[0], m.b[0], t), mix(m.a[1], m.b[1], t)); return [q[0], q[1], g.base + mix(m.a[2], m.b[2], t)]; };

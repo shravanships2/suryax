@@ -32,7 +32,13 @@
     replaced: 'This design was revised. Open the current design to approve it.', not_found: 'This link is no longer active. Ask us for the current design.',
     too_many: 'Many changes were already sent from this link. Please call us.', invalid_value: 'Please check what is entered and try again.',
   };
-  const why = (e) => WHY[e && e.code] || 'It could not be sent. Try again.';
+  const why = (e) => (SY.answers ? SY.answers.why(e) : WHY[e && e.code] || 'It could not be sent. Try again.');
+  /* where an answer goes: from the customer's own phone to the page's functions; at the visit, on the phone of the team,
+     through the app */
+  const send = {
+    approve: (name, sign) => (SY.answers ? SY.answers.approve(name, sign) : AN.call('design_page_approve', { p_code: st().code, p_name: name, p_sign: sign })),
+    request: (text, name, pin) => (SY.answers ? SY.answers.request(text, name, pin) : AN.call('design_page_request', { p_code: st().code, p_text: text, p_name: name, p_pin: pin })),
+  };
 
   /* ---------- sheets ---------- */
   let open = null;
@@ -74,17 +80,17 @@
   // { code, rev, made_at, approved: { at, name, how } | null, newer: { code, rev, made_at } | null, asked: [{ at, text, done }] }
   let u = null, box = null;
   const st = () => SY.state || {};
-  const live = () => !!(SY.live && st().code);
+  const live = () => !!(SY.answers || (SY.live && st().code));
   const signKey = () => 'stg.sign.' + st().code;
   const local = { get: (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* not kept */ } } };
 
   /* what is approved, in the words of this design */
   function covers() {
-    const res = u.res, f = res.ours.map((g) => g.front0), b = res.ours.map((g) => g.back0);
+    const res = u.res, [low, high] = SY.heights();
     return [
       ['System size', kwp(res.kwp) + ', ' + res.count + ' panels of ' + SY.panelText()],
       ['Position of the panels', 'As shown on the roof plan'],
-      ['Height above the roof', feet(Math.min(...f)) + ' at the front, ' + feet(Math.max(...b)) + ' at the rear'],
+      ['Height above the roof', feet(low) + ' at the front, ' + feet(high) + ' at the rear'],
       ['Structure', RP.types.clientText(u.plan, u.S)],
     ];
   }
@@ -108,7 +114,7 @@
         h('div', { class: 'acts col' }, h('button', { class: 'bt', data: { act: 'approve' }, onclick: AN.approve }, 'Approve design'), h('button', { class: 'bt line', data: { act: 'change' }, onclick: AN.change }, 'Request a change')));
     }
     if (last) kids.push(h('div', { class: 'asked' }, h('b', { text: last.done ? 'Change taken up' : 'Change requested' }), h('span', { text: date(last.at) + ', ' + time(last.at) }), h('p', { text: last.text })));
-    if (askHref()) kids.push(h('a', { class: 'bt text', href: askHref(), target: '_blank', rel: 'noopener', data: { act: 'ask' } }, icon('chat', 22), 'Ask a question on WhatsApp'));
+    if (askHref()) kids.push(h('a', { class: 'bt text', href: askHref(), target: '_blank', rel: 'noopener', onclick: asked, data: { act: 'ask' } }, icon('chat', 22), 'Ask a question on WhatsApp'));
     box.replaceChildren(...kids);
     if (AN.onDraw) AN.onDraw(box.querySelector('.acts .bt'));
   }
@@ -153,7 +159,7 @@
       : s.newer ? h('a', { class: 'bt', href: SY.hrefOf(s.newer.code), text: 'Open Design ' + s.newer.rev })
         : h('button', { class: 'bt', data: { act: 'approve' }, onclick: AN.approve }, 'Approve design');
     const ask = askHref();
-    el.replaceChildren(h('div', { class: 'barin' }, main, ask ? h('a', { class: 'rnd', href: ask, target: '_blank', rel: 'noopener', 'aria-label': 'Ask a question on WhatsApp' }, icon('chat', 24)) : null, h('button', { class: 'rnd', 'aria-label': 'Share this page', onclick: AN.share }, icon('share', 24))));
+    el.replaceChildren(h('div', { class: 'barin' }, main, ask ? h('a', { class: 'rnd', href: ask, target: '_blank', rel: 'noopener', onclick: asked, 'aria-label': 'Ask a question on WhatsApp' }, icon('chat', 24)) : null, h('button', { class: 'rnd', 'aria-label': 'Share this page', onclick: AN.share }, icon('share', 24))));
   };
 
   /* ---------- a question, sharing ---------- */
@@ -161,7 +167,10 @@
     const c = (u && u.d.company) || {}, n = RP.report.waNumber((c.ask && c.ask.phone) || c.phone || '');
     return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent('My question about the solar design (' + idText() + '): ') : '';
   }
+  // in the app the page is shown on the phone of the team: what opens another app there is only named
+  function asked(e) { if (SY.app) { e.preventDefault(); toast('On the customer\'s phone this opens WhatsApp.'); } }
   AN.share = async function () {
+    if (SY.app) { toast('On the customer\'s phone this shares the link.'); return; }
     const url = st().code ? SY.linkOf(st().code) : root.location.href, title = 'Rooftop solar design' + (u.plan.site.customer ? ' for ' + u.plan.site.customer : '');
     if (navigator.share) { try { await navigator.share({ title, text: title, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (e) { sheet('Share this page', () => [h('p', { text: 'Copy the address:' }), h('input', { class: 'inp', readonly: true, value: url, onfocus: (ev) => ev.target.select() })], { focus: '.inp' }); }
@@ -195,13 +204,13 @@
         go.disabled = true; go.textContent = 'Sending'; err.textContent = '';
         const sg = sign.get();
         try {
-          const r = await AN.call('design_page_approve', { p_code: s.code, p_name: n, p_sign: sg });
-          if (sg && r && r.approved && r.approved.name === n) local.set(signKey(), sg);
+          const r = await send.approve(n, sg);
           api.close();
           AN.state(Object.assign({}, r, { force: true }));
+          if (sg && r && r.approved && r.approved.name === n) { local.set(signKey(), sg); draw(); }
           SY.goTo('approval');
           if (SY.celebrate) SY.celebrate();
-        } catch (x) { go.disabled = false; go.textContent = 'Approve design'; err.textContent = why(x); if (x.code === 'replaced') SY.refresh(); }
+        } catch (x) { go.disabled = false; go.textContent = 'Approve design'; err.textContent = why(x); if (x.code === 'replaced' && !SY.answers) SY.refresh(); }
       } },
       what(), h('div', { class: 'fld' }, h('label', { for: 'apname', text: 'Your name' }), name), h('div', { class: 'fld' }, h('span', { class: 'lb', text: 'Signature (optional)' }), sign.el),
       h('p', { class: 'terms', text: TERMS }), h('p', { class: 'fine', text: NOT }), err, h('div', { class: 'acts' }, go));
@@ -229,7 +238,7 @@
         if (!live()) { err.textContent = SY.sample ? 'This is a sample design: nothing is sent.' : 'Preview: requests are sent from the customer\'s link.'; return; }
         go.disabled = true; go.textContent = 'Sending'; err.textContent = '';
         try {
-          const r = await AN.call('design_page_request', { p_code: s.code, p_text: t, p_name: draft.name.trim() || null, p_pin: draft.pin ? { p: draft.pin.p, on: draft.pin.on, id: draft.pin.id } : null });
+          const r = await send.request(t, draft.name.trim() || null, draft.pin ? { p: draft.pin.p, on: draft.pin.on, id: draft.pin.id } : null);
           draft = { topic: '', text: '', pin: null, name: draft.name };
           ST.clearMarks('pin');
           api.close();

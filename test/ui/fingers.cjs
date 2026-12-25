@@ -1992,7 +1992,80 @@ function fakeArka() {
         survey: { id: 'sc1', check_at: surveyAt.toISOString(), what: ['shadow_area'], note: 'Roof plan before the quote', asked_by: 'Aryan' } }),
     },
     plans: {}, saves: [], resets: [], denied: [], pdfs: [], drive: true,
+    // 6.20.0: the design links (Arka's 20261225130000_design_links.sql): { code: row }, the sittings, what was called
+    links: {}, visits: {}, linkCalls: [],
   };
+}
+/* the design links as Arka keeps them: a link belongs to one design of a plan (by its version, or the design's own
+   mark); the newest that is switched on is the current one; the first approval stands */
+const LINKS = {
+  letters: '23456789ABCDEFGHJKMNPQRSTUVWXYZ',
+  state(S, l) { return { code: l.code, plan_id: l.plan_id, lead_id: l.lead_id, rev: l.rev, plan_version: l.plan_version, mark: l.mark, made_at: l.made_at, made_by: l.made_by, sent_at: l.sent_at || null, sent_by: l.sent_by || null, off: !!l.off,
+    viewing: !!l.seen_at && Date.now() - Date.parse(l.seen_at) < 75000, opened: l.opened, first_opened: l.first_opened || null, last_opened: l.last_opened || null, seen_at: l.seen_at || null, seconds: l.seconds, parts: l.parts,
+    approved: l.approved ? Object.assign({}, l.approved) : null, requests: l.requests.slice().reverse() }; },
+  newer(S, l) { return Object.values(S.links).filter((n) => n.plan_id === l.plan_id && n.rev > l.rev && !n.off).sort((a, b) => b.rev - a.rev)[0] || null; },
+  page(S, l) { const n = LINKS.newer(S, l), a = l.approved; return { code: l.code, rev: l.rev, made_at: l.made_at, now: new Date().toISOString(), approved: a ? { at: a.at, name: a.name, how: a.how } : null, newer: n ? { code: n.code, rev: n.rev, made_at: n.made_at } : null, asked: l.requests.slice().reverse().map((q) => ({ at: q.at, text: q.text, done: !!q.done_at })) }; },
+};
+/* the page's four functions: no login; the code opens its design and nothing else. undefined: not one of them */
+function linkPage(S, fn, b, json, err) {
+  if (!/^design_page(_seen|_approve|_request)?$/.test(fn)) return undefined;
+  const l = S.links[String(b.p_code || '').trim().toUpperCase()], now = new Date().toISOString(), on = l && !l.off;
+  S.linkCalls.push([fn, b]);
+  if (fn === 'design_page') {
+    if (!on) return json(200, null);
+    if (b.p_visit) { const k = l.code + b.p_visit; if (!S.visits[k]) { S.visits[k] = { at: Date.now() }; l.opened++; l.first_opened = l.first_opened || now; } l.last_opened = l.seen_at = now; }
+    return json(200, Object.assign(LINKS.page(S, l), { design: l.design }));
+  }
+  if (fn === 'design_page_seen') { if (!on) return json(200, null); if (S.visits[l.code + b.p_visit]) { l.seen_at = l.last_opened = now; if (b.p_seconds > 0) { l.seconds += b.p_seconds; if (b.p_part) l.parts[b.p_part] = (l.parts[b.p_part] || 0) + b.p_seconds; } } return json(200, LINKS.page(S, l)); }
+  if (!on) return err('not_found');
+  if (fn === 'design_page_approve') {
+    if (l.approved) return json(200, LINKS.page(S, l));
+    if (LINKS.newer(S, l)) return err('replaced');
+    const name = String(b.p_name || '').replace(/\s+/g, ' ').trim();
+    if (name.length < 2) return err('invalid_value');
+    l.approved = { at: now, name, how: 'link', by: null, sign: b.p_sign || null };
+    return json(200, LINKS.page(S, l));
+  }
+  const text = String(b.p_text || '').trim();
+  if (text.length < 2 || text.length > 1000) return err('invalid_value');
+  l.requests.push({ id: ++S.n, at: now, name: b.p_name || null, text, pin: b.p_pin || null, done_at: null });
+  return json(200, LINKS.page(S, l));
+}
+/* the staff's functions, with the login. undefined: not one of them */
+function linkStaff(S, fn, b, json, err, who) {
+  if (!/^design_(link|request)/.test(fn)) return undefined;
+  const now = new Date().toISOString(), of = (id) => Object.values(S.links).filter((l) => l.plan_id === id).sort((x, y) => y.rev - x.rev);
+  if (!/^design_links_/.test(fn)) S.linkCalls.push([fn, b]);
+  if (fn === 'design_links_of') return S.plans[b.p_plan] ? json(200, of(b.p_plan).map((l) => LINKS.state(S, l))) : err('not_found');
+  if (fn === 'design_links_mine') return json(200, [...new Set(Object.values(S.links).map((l) => l.plan_id))].map((id) => { const l = of(id)[0], d = S.leads.find((x) => x.id === l.lead_id), st = LINKS.state(S, l); if (st.approved) delete st.approved.sign; return Object.assign(st, { lead_code: d.code, lead_name: d.name }); }));
+  if (fn === 'design_link_make') {
+    const r = S.plans[b.p_plan], d = b.p_design;
+    if (!r) return err('not_found');
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return err('invalid_value');
+    if (JSON.stringify(d).length > 900000) return err('design_too_big');
+    if ((b.p_version || 0) !== r.version) return err('stale_version', r.version);
+    const n = of(r.id)[0];
+    if (n && (n.plan_version === r.version || (d.mark && n.mark === d.mark))) { n.off = false; if (!n.approved) Object.assign(n, { design: d, plan_version: r.version, mark: d.mark || null }); return json(200, LINKS.state(S, n)); }
+    let code = '';
+    while (code.length < 10) code += LINKS.letters[Math.floor(Math.random() * LINKS.letters.length)];
+    S.links[code] = { code, plan_id: r.id, lead_id: r.lead_id, rev: n ? n.rev + 1 : 1, plan_version: r.version, mark: d.mark || null, design: JSON.parse(JSON.stringify(d)), made_at: now, made_by: who, opened: 0, seconds: 0, parts: {}, requests: [], approved: null };
+    for (const x of of(r.id).slice(1)) for (const q of x.requests) q.done_at = q.done_at || now;
+    return json(200, LINKS.state(S, S.links[code]));
+  }
+  if (fn === 'design_request_done') { for (const l of Object.values(S.links)) { const q = l.requests.find((x) => x.id === b.p_id); if (q) { q.done_at = b.p_done === false ? null : now; return json(200, LINKS.state(S, l)); } } return err('not_found'); }
+  const l = S.links[b.p_code];
+  if (!l) return err('not_found');
+  if (fn === 'design_link_sent') { l.sent_at = now; l.sent_by = who; return json(200, LINKS.state(S, l)); }
+  if (fn === 'design_link_off') { l.off = b.p_off !== false; return json(200, LINKS.state(S, l)); }
+  if (fn === 'design_link_approve') {
+    if (l.approved && l.approved.how === 'link') return err('approved_by_client');
+    if (b.p_how == null) { l.approved = null; return json(200, LINKS.state(S, l)); }
+    if (!['visit', 'paper', 'whatsapp'].includes(b.p_how)) return err('invalid_value');
+    if (LINKS.newer(S, l)) return err('replaced');
+    if (!l.approved) l.approved = { at: now, name: b.p_name || S.facts[l.lead_id].name, how: b.p_how, by: who, sign: b.p_sign || null };
+    return json(200, LINKS.state(S, l));
+  }
+  return undefined;
 }
 function issue(S, phone) {
   const n = ++S.n, u = S.users[phone];
@@ -2046,11 +2119,15 @@ async function arkaRoute(route, S) {
   const fn = url.pathname.slice(13);
   const err = (code, detail) => json(400, { code: 'P0001', message: code, details: detail == null ? null : String(detail), hint: null });
   if (fn === 'ask_password_reset') { S.resets.push(body.p_phone); return none(); }
+  const page = linkPage(S, fn, body, json, err);
+  if (page !== undefined) return page;
   if (!who) return json(401, { code: 'PGRST301', message: 'JWT expired', details: null, hint: null });
   const st = S.staff[S.users[who].staff];
   if (fn === 'suryax_me') return json(200, st);
   if (!st.active) return err('not_staff');
   if (!st.use) return err('suryax_off');
+  const link = linkStaff(S, fn, body, json, err, st.name);
+  if (link !== undefined) return link;
   const plansOf = (lid) => Object.values(S.plans).filter((r) => r.lead_id === lid);
   const leadOf = (lid) => S.leads.find((l) => l.id === lid);
   if (fn === 'suryax_leads') {
@@ -5237,6 +5314,249 @@ async function build6191(T) {
   } finally { await ctx.close(); }
 }
 
+/* 6.20.0 (Bharat, 25 Dec 2026, 12:37: "build the next verison on page thing now and on the approval of design from these
+   things and what should be sent and whats best to send to customer and their camera moving and the view the ui of the
+   page and whole process"): the design link, from the Share tab to the customer's page and back: one press sends it; the
+   page draws the roof of the plan and says its numbers; a change asked for with its spot; Design 2 on a link of its own;
+   the approval with a signature, on the document too; at the visit on the phone of the team, with no network needed to
+   look. On the fake Arka, whose functions answer as the migration's */
+async function build6200(T) {
+  const { p, wait } = T, SHOT = process.env.FINGERS_SHOTS, S = fakeArka();
+  const snap = async (q, n) => { if (SHOT) await q.screenshot({ path: path.join(SHOT, '6200-' + n + '.png') }); };
+  await p.addInitScript(fakePhone);
+  await p.addInitScript(() => { window.SURYAX_ARKA = { url: 'https://arka.test/', key: 'sb_publishable_test' }; });
+  await p.route('https://arka.test/**', (route) => arkaRoute(route, S));
+  const calm = () => p.waitForFunction(() => RP.app.state.plan && RP.app.state.res && RP.app.state.res.shade && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 60000 }).then(() => wait(300));
+  const shut = async () => { for (let i = 0; i < 8 && await p.evaluate(() => RP.ui.sheetOpen()); i++) { await p.evaluate(() => RP.ui.back()); await wait(260); } };
+  const row = () => p.evaluate(() => { const e = document.querySelector('#tray [data-act="designlink"]'), b = e && e.querySelector('[data-act="sendlink"]'); return e && { key: e.dataset.link, sub: e.querySelector('.s').textContent, send: b ? b.textContent : '' }; });
+  const chats = () => p.evaluate(() => window.__phone.chats);
+  await p.goto(BASE + '?opening=0');
+  await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'login');
+  await p.locator('#login input[type=tel]').fill('9811100001'); await p.locator('#login .lg-pw input').fill('arka123456'); await p.locator('#login [data-go=login]').click();
+  await p.waitForFunction(() => RP.app.state.screen === 'home', null, { timeout: 20000 }); await wait(900);
+  // the plan of today's visit: the standard house, on its lead
+  const LEAD = Object.values(S.facts)[0];
+  await p.evaluate(async (l) => { const A = RP.app, pl = RP.training.build('b1', A.S); pl.id = 'plan-link-1'; pl.lead = { id: l.id, code: l.code, name: l.name }; pl.doc = { id: l.code }; Object.assign(pl.site, { customer: l.name, mobile: l.phones[0], address: l.address, executive: 'Gaurav Sharma' }); await RP.store.savePlan(pl); await A.openPlan(pl.id); }, LEAD);
+  await calm(); await p.evaluate(() => RP.app.setTab('share')); await wait(700);
+
+  // ---- before it can go: the address of the page
+  let s = await row();
+  ok('Share: the design link stands under the customer; without the address of the page it asks for it', s && s.key === 'setup' && s.send === 'Set up' && /address not set/.test(s.sub), s);
+  await p.locator('#tray [data-act="sendlink"]').click(); await wait(600);
+  ok('Set up opens App settings, Design link', (await p.locator('.sheet.in h2').last().innerText()) === 'Design link' && (await p.locator('.sheet.in [data-row="steps"]').count()) === 1);
+  await p.locator('.sheet.in [data-field="designpage"]').fill('https://design.stgreenenergy.in/'); await p.locator('.sheet.in [data-act="savepage"]').click(); await wait(700);
+  // the steps the page lists
+  await p.locator('.sheet.in [data-row="steps"]').last().click(); await wait(600);
+  const steps = () => p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-list="steps"] .c')].map((x) => [...x.querySelectorAll('input')].map((i) => i.value).join('|')));
+  s = await steps();
+  ok('Next steps: the five steps of the page, each with its time or none', s.length === 5 && s[0] === 'Booking and documents|' && s[4] === 'Subsidy in your account|About day 80 to 90', s);
+  await p.locator('.sheet.in [data-step="1"] input').nth(1).fill('Day 1'); await p.locator('.sheet.in [data-act="savesteps"]').click(); await wait(700);
+  ok('kept in App settings', (await p.evaluate(() => RP.app.S.linkSteps[0].d)) === 'Day 1' && (await p.evaluate(() => RP.linkui.stepsText())) === '5 steps');
+  await shut(); await p.evaluate(() => RP.app.redraw()); await wait(400);
+  s = await row();
+  ok('then: 3D design page with approval, and one button, Send', s.key === 'none' && s.send === 'Send' && s.sub === '3D design page with approval', s);
+  await snap(p, 'share');
+
+  // ---- one press: the plan synced, the link made, the customer's chat open with the message
+  await p.locator('#tray [data-act="sendlink"]').click();
+  await p.waitForFunction(() => window.__phone.chats.length === 1, null, { timeout: 90000 }).catch(() => null); await wait(600);
+  let c = (await chats())[0], L1 = Object.values(S.links)[0];
+  ok('Send: the plan is synced, the link made, the chat of the customer open with the message', !!c && !!L1 && c.phone === '919811199901' && c.text.includes('https://design.stgreenenergy.in/d/' + L1.code) && /^Hi Surya Prakash ji,/.test(c.text) && /ready!/.test(c.text) && /approve it or ask for a change/.test(c.text), c);
+  ok('one message, no file with it', (await chats()).length === 1 && !c.name && (await p.evaluate(() => window.__phone.sent.length + window.__phone.sentOne.length)) === 0);
+  const D = L1.design, T1 = JSON.stringify(D);
+  ok('what Arka keeps for the page: no phone number of the customer, no address, no lead', D.v === 1 && D.plan.site.customer === LEAD.name && D.plan.site.mobile === '' && D.plan.site.address === '' && !D.plan.lead && !D.plan.doc && !T1.includes('9811199901') && !T1.includes('AG1042'), D.plan.site);
+  ok('with its picture, the year, the sunlight of the roof, the steps; small', /^data:image\/(webp|jpeg)/.test(D.poster) && D.year && D.map.length === 1 && D.steps[0].d === 'Day 1' && D.mark && T1.length < 260000, [D.poster.length, T1.length]);
+  s = await row();
+  ok('the row says it went, and when', s.key === 'sent' && /^Design 1 sent .+, not opened yet$/.test(s.sub) && !s.send && !!L1.sent_at, s);
+
+  // ---- the customer opens it: the page draws the same roof and says the same numbers
+  const ctx = await p.context().browser().newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 760 }, deviceScaleFactor: SHOT ? 2 : 1, reducedMotion: 'reduce' });
+  const errs = [];
+  const page = async (code, more) => {
+    const q = await ctx.newPage(); q.setDefaultTimeout(20000);
+    q.on('pageerror', (e) => errs.push(e.message));
+    await q.addInitScript(() => { window.SURYAX_ARKA = { url: 'https://arka.test/', key: 'sb_publishable_test' }; });
+    await q.route('https://arka.test/**', (route) => arkaRoute(route, S));
+    await q.goto(BASE.replace(/[^/]*$/, '') + 'design.html?c=' + code + (more || ''));
+    await q.waitForFunction(() => document.body.classList.contains('ready') || document.body.classList.contains('gone'), null, { timeout: 90000 });
+    await wait(500);
+    return q;
+  };
+  let q = await page(L1.code);
+  s = await q.evaluate(() => ({ name: document.querySelector('.cover h1').textContent, facts: [...document.querySelectorAll('.facts div')].map((x) => x.textContent.replace(/\u00a0/g, ' ')), parts: RP.stage.parts, meta: document.querySelector('.meta').textContent, bar: document.querySelector('#bar .bt').textContent, title: document.title, rows: RP.page.u.res.ours.map((g) => [Math.round(g.t.cx), Math.round(g.t.cy)]) }));
+  const mine = await p.evaluate(() => { const r = RP.app.state.res; return { kwp: r.kwp, n: r.count, units: Math.round(r.units / 10) * 10, rows: r.ours.map((g) => [Math.round(g.t.cx), Math.round(g.t.cy)]) }; });
+  ok('the page: the customer\'s name, the size, the panels, the units of the plan, Design 1', s.name === LEAD.name && s.facts[0].startsWith(String(mine.kwp) + ' kWp') && s.facts[1].startsWith(String(mine.n)) && s.facts[2].startsWith(mine.units.toLocaleString('en-IN') + '*') && /Design 1/.test(s.meta), s);
+  ok('its roof is the plan\'s: the tables stand where they stand', JSON.stringify(s.rows) === JSON.stringify(mine.rows));
+  ok('seven parts, Approve design at the foot of the screen', s.parts.join() === 'cover,position,structure,sun,access,generation,equipment' && s.bar === 'Approve design', s);
+  await snap(q, 'page');
+  // the camera goes with the page: at every part the picture is that of the part, the roof in the window
+  const cams = [];
+  for (let i = 0; i < 7; i++) {
+    await q.evaluate((i) => { scrollTo(0, RP.page.anchors()[i]); }, i); await wait(350);
+    cams.push(await q.evaluate(() => { RP.stage.rest(); const o = RP.stage.pose(), H = RP.stage.house(), s = RP.scene.toScreen(H.c[0], H.c[1], H.top), b = document.getElementById('view').getBoundingClientRect(); return { part: RP.stage.part(), yaw: o.yaw, pitch: o.pitch, hour: o.hour, map: o.map, path: o.path, in: !!s && s[0] > 0 && s[0] < b.width && s[1] > 0 && s[1] < b.height, marks: [...document.querySelectorAll('.chip3')].filter((e) => e.style.visibility === 'visible').map((e) => e.textContent) }; }));
+  }
+  ok('scrolled, the camera goes from part to part', cams.map((x) => x.part).join() === s.parts.join() && new Set(cams.map((x) => [x.yaw, x.pitch].map((v) => v.toFixed(1)).join())).size >= 5, cams.map((x) => [x.part, +x.yaw.toFixed(2), +x.pitch.toFixed(2)]));
+  ok('the roof is in the window at the cover, the position, the sun and the generation', [0, 1, 3, 4, 5].every((i) => cams[i].in), cams.map((x) => x.in));
+  ok('the position carries its distances, the structure its two heights, the equipment its parts, the sun the four directions', cams[1].marks.length >= 2 && cams[1].marks.every((t) => / mm$/.test(t)) && cams[2].marks.length === 2 && cams[6].marks.join().includes('Column') && ['N', 'E', 'S', 'W'].every((d) => cams[3].marks.includes(d)), cams.map((x) => x.marks));
+  ok('the sunlight on the roof only in its part, the sun\'s path only in the sun\'s', cams.every((x, i) => (i === 4 ? x.map === 1 : x.map === 0) && (i === 3 ? x.path === 1 : x.path === 0)), cams.map((x) => [x.map, x.path]));
+  // the sun by the finger
+  await q.evaluate(() => scrollTo(0, RP.page.anchors()[3])); await wait(400);
+  const tr = await q.locator('.day').first().boundingBox();
+  await q.mouse.move(tr.x + tr.width * 0.5, tr.y + 9); await q.mouse.down(); await q.mouse.move(tr.x + tr.width * 0.86, tr.y + 9, { steps: 6 }); await q.mouse.up(); await wait(500);
+  s = await q.evaluate(() => ({ h: RP.stage.hour(), t: document.querySelector('.now b').textContent, clock: document.getElementById('clock').textContent }));
+  ok('the sun moved along the day with a finger: the hour goes with it, on the strip and over the view', s.h > 14.5 && s.h < 17 && / pm$/.test(s.t) && s.clock.startsWith(s.t), s);
+  // Arka hears which part was on the screen
+  await q.evaluate(() => RP.page.tell(false)); await wait(300);
+  ok('the page says which parts were on the screen, and the app counts the opening once', L1.opened === 1 && S.linkCalls.some((x) => x[0] === 'design_page_seen'), [L1.opened, L1.parts]);
+  let q2 = await page(L1.code); await q2.close();
+  ok('opened again in the same sitting: still one opening', L1.opened === 1, L1.opened);
+
+  // ---- back on the phone of the team: opened, viewing now
+  await p.evaluate(() => RP.linkui.refresh('plan-link-1')); await p.evaluate(() => RP.app.redraw()); await wait(300);
+  s = await row();
+  ok('the row says that the page is on the customer\'s screen now', s.key === 'viewing' && /customer's screen now/.test(s.sub), s);
+
+  // ---- a change asked for, with the spot shown on the roof
+  await q.evaluate(() => RP.story.goTo('approval')); await wait(500);
+  await q.locator('#approval [data-act="change"]').tap(); await wait(400);
+  await q.locator('.sheet .chip', { hasText: 'Position of the panels' }).tap();
+  await q.fill('#chtext', 'Please keep the front corner free.');
+  await q.locator('[data-act="spot"]').tap(); await wait(900); await q.evaluate(() => RP.stage.rest());
+  const at = await q.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(), H = RP.stage.house(), v = RP.scene.toScreen(H.bb[0] + 900, H.bb[1] + 900, H.top); return [v[0] + r.left, v[1] + r.top, RP.stage.pose().pitch]; });
+  await q.touchscreen.tap(at[0], at[1]); await wait(400);
+  await snap(q, 'spot');
+  ok('the spot is shown on the roof from above, with a pin', at[2] > 1.3 && (await q.locator('.chip3.pin').innerText()) === 'Roof of the house' && !(await q.locator('[data-act="spotdone"]').isDisabled()), at);
+  await q.locator('[data-act="spotdone"]').tap(); await wait(900);
+  ok('back in the sheet his words are still there', (await q.locator('#chtext').inputValue()) === 'Please keep the front corner free.' && /Spot marked/.test(await q.locator('[data-act="spot"]').innerText()));
+  await q.locator('[data-act="changego"]').tap(); await wait(700);
+  ok('the request goes with the words, the topic and the spot', L1.requests.length === 1 && L1.requests[0].text === 'Position of the panels: Please keep the front corner free.' && L1.requests[0].pin.p.length === 3 && (await q.locator('.asked').innerText()).includes('Change requested'), L1.requests);
+  await p.evaluate(() => RP.linkui.refresh('plan-link-1')); await p.evaluate(() => RP.app.redraw()); await wait(400);
+  s = await row();
+  ok('on the phone of the team: Change requested, in his words', s.key === 'asked' && s.sub.includes('Please keep the front corner free'), s);
+  await p.locator('#tray [data-act="designlink"] .m').click(); await wait(900);
+  await snap(p, 'sheet-asked');
+  s = await p.evaluate(() => { const el = document.querySelector('.sheet.in'); return { state: el.querySelector('.lk-st').dataset.state, ask: el.querySelector('.lk-q').textContent, spot: !!el.querySelector('[data-act="spot"]'), opened: el.querySelector('[data-row="opened"] .vv').textContent, record: !!el.querySelector('[data-row="record"]'), tiles: [...el.querySelectorAll('.lk-qa button')].map((x) => x.dataset.q) }; });
+  ok('the sheet: where it stands, his request with Show the spot, the openings, Record approval', s.state === 'asked' && /front corner/.test(s.ask) && s.spot && s.opened === 'Once' && s.record && s.tiles.join() === 'preview,again,copy,qr', s);
+  await p.locator('.sheet.in [data-act="spot"]').click(); await wait(1100);
+  s = await p.evaluate(() => { const e = document.querySelector('.askt'), a = RP.edit.asked(), v = a && RP.scene.toScreen(a.p[0], a.p[1], a.p[2]), r = document.getElementById('view').getBoundingClientRect(); return { text: e && e.querySelector('span').textContent, in: !!v && v[0] > 0 && v[0] < r.width && v[1] > 0 && v[1] < r.height, sheet: RP.ui.sheetOpen() }; });
+  await snap(p, 'spot-model');
+  ok('Show the spot: a pin on the model with his words', /front corner/.test(s.text || '') && s.in && !s.sheet, s);
+  await p.locator('.askt button').click(); await wait(200);
+  ok('closed again', (await p.locator('.askt').count()) === 0);
+
+  // ---- the plan changes: Design 2 on a link of its own; the first link names it
+  await p.evaluate(() => { RP.app.trayLow(false); RP.app.change((x) => { const t = x.tables.find((y) => y.ours); t.cy += 1200; RP.solar.lock(x, t, 'pos'); }, { keepPanels: true }); }); await calm();
+  await p.evaluate(() => RP.app.setTab('share')); await wait(500);
+  s = await row();
+  ok('the plan changed: the row says so and offers Design 2', s.key === 'stale' && s.send === 'Send Design 2' && /Plan changed since Design 1/.test(s.sub), s);
+  await p.locator('#tray [data-act="sendlink"]').click(); await wait(600);
+  await p.locator('.sheet.in [data-field="linknote"]').fill('Panels moved 1.2 m to the rear, the front corner is free'); await snap(p, 'revised');
+  await p.locator('.sheet.in [data-act="sendrevised"]').click();
+  await p.waitForFunction(() => window.__phone.chats.length === 2, null, { timeout: 90000 }).catch(() => null); await wait(600);
+  c = (await chats())[1]; const L2 = Object.values(S.links).find((l) => l.rev === 2);
+  ok('Design 2 has its own link; the message says revised and what changed', !!L2 && L2.code !== L1.code && /revised/.test(c.text) && c.text.includes('/d/' + L2.code) && /What changed: Panels moved 1.2 m to the rear/.test(c.text), c);
+  ok('the request on Design 1 is answered by it', !!L1.requests[0].done_at);
+  await q.close(); q = await page(L1.code);
+  s = await q.evaluate(() => ({ news: document.getElementById('news').textContent, bar: document.querySelector('#bar .bt').textContent, box: document.querySelector('#approval h2').textContent, cy: RP.page.u.res.ours[0].t.cy }));
+  ok('the first link keeps its design, says it was revised and cannot be approved', /revised/.test(s.news) && s.bar === 'Open Design 2' && s.box === 'This design was revised' && Math.round(s.cy) === mine.rows[0][1], s);
+  await q.close(); q = await page(L2.code);
+  s = await q.evaluate(() => ({ note: document.querySelector('.changed').textContent, cy: RP.page.u.res.ours[0].t.cy }));
+  ok('the new one says what changed, its table where it stands now', /1.2 m to the rear/.test(s.note) && Math.round(s.cy) === mine.rows[0][1] + 1200, s);
+
+  // ---- the approval: a name, a signature
+  await q.locator('#bar [data-act="approve"]').tap(); await wait(500);
+  await q.locator('[data-act="approvego"]').tap(); await wait(200);
+  ok('without a name it is not sent', (await q.locator('#aperr').innerText()) === 'Enter your full name.' && !L2.approved);
+  await q.fill('#apname', 'Surya  Prakash');
+  await q.evaluate(() => document.querySelector('.pad canvas').scrollIntoView({ block: 'center' })); await wait(200);
+  const cb = await q.locator('.pad canvas').boundingBox();
+  await q.mouse.move(cb.x + 60, cb.y + 60); await q.mouse.down(); for (let i = 0; i < 30; i++) await q.mouse.move(cb.x + 60 + i * 6, cb.y + 60 + 26 * Math.sin(i / 3)); await q.mouse.up();
+  await snap(q, 'approve');
+  await q.locator('[data-act="approvego"]').tap(); await wait(1100);
+  s = await q.evaluate(() => ({ h: document.querySelector('#approval h2').textContent, who: document.querySelector('.who b').textContent, sign: !!document.querySelector('.signed path'), news: document.getElementById('news').textContent, bar: document.querySelector('#bar .bt').textContent }));
+  await snap(q, 'approved');
+  ok('approved: his name, the time, the signature; the page says so', !!L2.approved && L2.approved.name === 'Surya Prakash' && L2.approved.how === 'link' && L2.approved.sign.s.length === 1 && s.h === 'Design approved' && s.who === 'Surya Prakash' && s.sign && /Approved by Surya Prakash/.test(s.news) && s.bar === 'Approved', s);
+  await q.evaluate(() => RP.answer.saveRecord()); await wait(900);
+  ok('the approval as a picture to keep', (await q.evaluate(() => (RP.answer.lastRecord ? RP.answer.lastRecord.size : 0))) > 60000);
+
+  // ---- on the phone of the team: Home says it, the row, the sheet with the signature, the design PDF
+  await p.evaluate(() => RP.app.showHome()); await wait(300); await p.evaluate(() => RP.linkui.refreshMine(true)); await wait(900);
+  s = await p.evaluate(() => { const n = document.querySelector('#homeBody [data-home="answers"]'), r = document.querySelector('#homeBody .c.plan[data-plan="plan-link-1"]'); return { news: n && n.innerText.replace(/\s+/g, ' '), tag: r && r.querySelector('[data-status]').dataset.status, chips: [...document.querySelectorAll('#homeBody .hm-f .chip')].map((x) => x.dataset.filter + x.dataset.n).join() }; });
+  await snap(p, 'home');
+  ok('Home: Customer responses, Design 2 approved; the plan carries Approved, with a filter', /Customer responses 1 Surya Prakash Design 2 approved/i.test(s.news || '') && s.tag === 'approved' && /approved1/.test(s.chips) && /shared1/.test(s.chips), s);
+  await p.locator('#homeBody [data-news="approved"]').click(); await calm(); await wait(900);
+  s = await p.evaluate(() => { const el = document.querySelector('.sheet.in'); return { t: el && el.querySelector('h2').textContent, state: el && el.querySelector('.lk-st').dataset.state, sign: el && !!el.querySelector('.lk-sign path'), by: el && el.querySelector('[data-row="approved"]').innerText.replace(/\s+/g, ' ') }; });
+  await snap(p, 'sheet-approved');
+  ok('its row opens the plan at its Design link: approved, with the signature', s.t === 'Design link' && s.state === 'approved' && s.sign && /Surya Prakash/.test(s.by), s);
+  await shut();
+  const marks = await p.evaluate(async (shot) => { const out = { pics: [] }; for (const q of await RP.doc.build()) { Object.assign(out, { link: q.marks.link || out.link, approved: q.marks.approved || out.approved }); if (shot && (q.n === 1 || q.n === q.N)) out.pics.push(await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(q.blob); })); } return out; }, !!SHOT);
+  if (SHOT) marks.pics.forEach((b, i) => require('fs').writeFileSync(path.join(SHOT, '6200-pdf' + i + '.jpg'), Buffer.from(b, 'base64')));
+  delete marks.pics;
+  const pdf = await p.evaluate(async () => { const pg = await RP.doc.build(), b = await RP.doc.pdf(pg, 'x'); return new TextDecoder('latin1').decode(b.slice(0, 1400)); });
+  ok('a tap on it in the PDF opens the page', pdf.includes('/URI (https://design.stgreenenergy.in/d/' + L2.code + ')') && /\/Subtype \/Link/.test(pdf), pdf.slice(0, 700));
+  ok('the design PDF: the code and the address on page 1, the approval with the signature on the last', marks.link && marks.link.url.endsWith('/d/' + L2.code) && marks.link.n >= 29 && marks.approved && marks.approved.by === 'Surya Prakash' && marks.approved.signed, marks);
+  await p.evaluate(() => RP.app.showHome()); await wait(900);
+  ok('looked at, it is no longer news', (await p.locator('#homeBody [data-home="answers"]').count()) === 0);
+  // changed after the approval
+  await p.evaluate(() => RP.app.openPlan('plan-link-1')); await calm();
+  await p.evaluate(() => RP.app.change((x) => { x.tables.find((y) => y.ours).cy -= 400; }, { keepPanels: true })); await calm(); await p.evaluate(() => RP.app.setTab('share')); await wait(400);
+  s = await row();
+  ok('a plan changed after its approval says so', s.key === 'changed' && /after the approval of Design 2/.test(s.sub) && s.send === 'Send Design 3', s);
+  await p.evaluate(() => RP.app.save(true)); await p.evaluate(() => RP.app.showHome()); await wait(700);
+  ok('and Home: Changed after approval', (await p.locator('#homeBody .c.plan[data-plan="plan-link-1"] [data-status]').getAttribute('data-status')) === 'changed');
+  await q.close();
+
+  // ---- at the visit, on this phone: the page over the app, from the plan as it is; the family signs here
+  await p.evaluate(() => RP.app.openPlan('plan-link-1')); await calm(); await p.evaluate(() => RP.app.setTab('share')); await wait(400);
+  await p.locator('#tray [data-act="designlink"] .m').click(); await wait(600); const calls0 = S.linkCalls.length; await p.locator('.sheet.in [data-q="preview"]').click();
+  await p.waitForFunction(() => { const v = document.querySelector('.lk-view'); return v && v.dataset.ready === '1'; }, null, { timeout: 90000 }); await wait(600);
+  ok('the preview asks Arka for nothing: it opens on a roof with no network', S.linkCalls.length === calls0, S.linkCalls.slice(calls0).map((x) => x[0]));
+  const f = p.frames().find((x) => /design\.html\?app=1/.test(x.url()));
+  s = await f.evaluate(() => ({ name: document.querySelector('.cover h1').textContent, app: document.body.classList.contains('app'), rev: document.querySelector('.meta').textContent, cy: RP.page.u.res.ours[0].t.cy }));
+  await snap(p, 'preview');
+  ok('Preview: the customer\'s page over the app, from the plan on the phone', s.name === LEAD.name && s.app && /Design 3/.test(s.rev) && Math.round(s.cy) === mine.rows[0][1] + 800, s);
+  await f.evaluate(() => { RP.page.enterFree(); }); await wait(500);
+  ok('Back closes the full view first', (await p.evaluate(() => RoofApp.back())) === true && (await p.locator('.lk-view').count()) === 1 && !(await f.evaluate(() => RP.page.isFree())));
+  await f.locator('#bar [data-act="approve"]').click(); await wait(500);
+  await f.fill('#apname', 'Meena Prakash');
+  await f.locator('[data-act="approvego"]').click();
+  await p.waitForFunction(() => { const w = document.querySelector('.lk-page').contentWindow; return w.document.querySelector('#approval h2').textContent === 'Design approved'; }, null, { timeout: 90000 }).catch(() => null); await wait(500);
+  const L3 = Object.values(S.links).find((l) => l.rev === 3);
+  ok('approved at the visit: the link of Design 3 is made and carries it, recorded by the person', !!L3 && L3.approved && L3.approved.name === 'Meena Prakash' && L3.approved.how === 'visit' && L3.approved.by === 'Gaurav Sharma', L3 && L3.approved);
+  await p.evaluate(() => RoofApp.back()); await wait(500);
+  ok('Back closes the page; the row says Approved', (await p.locator('.lk-view').count()) === 0 && (await row()).key === 'approved', await row());
+  // taken back, then recorded on paper
+  await p.locator('#tray [data-act="designlink"] .m').click(); await wait(800);
+  await p.locator('.sheet.in [data-row="unapprove"]').click(); await wait(500); await p.locator('.sheet.in .bt.rf').click(); await wait(900);
+  ok('a record made by mistake is withdrawn', L3.approved === null && (await p.locator('.sheet.in [data-row="record"]').count()) === 1);
+  await p.locator('.sheet.in [data-row="record"]').click(); await wait(500); await p.locator('.sheet.in .c', { hasText: 'On paper' }).click(); await wait(500);
+  await p.locator('.sheet.in [data-act="approverec"]').click(); await wait(900);
+  ok('Record approval, on paper, with the customer\'s name', L3.approved && L3.approved.how === 'paper' && L3.approved.name === LEAD.name, L3.approved);
+  // the code for the customer's camera
+  await p.locator('.sheet.in [data-q="qr"]').click(); await wait(500); await snap(p, 'qr');
+  ok('QR code: the address of the link as a code', Number(await p.locator('.sheet.in .lk-qr').getAttribute('data-qr')) >= 29 && (await p.locator('.sheet.in .lk-url').innerText()) === 'design.stgreenenergy.in/d/' + L3.code);
+  await p.evaluate(() => RP.ui.back()); await wait(400);
+  // switched off
+  await p.locator('.sheet.in [data-row="off"]').click(); await wait(500); await p.locator('.sheet.in .bt.rf').click(); await wait(900);
+  q = await page(L3.code);
+  ok('a link switched off opens nothing', L3.off === true && (await q.locator('#gone h1').innerText()) === 'This link is not active');
+  await snap(q, 'gone');
+  await q.close(); await shut();
+
+  // ---- the page by itself: an unknown link, a phone that draws no 3D
+  q = await page('AAAAAAAAAA'); ok('an unknown link says so', (await q.locator('#gone h1').innerText()) === 'This link is not active'); await q.close();
+  const q3 = await ctx.newPage(); q3.on('pageerror', (e) => errs.push(e.message));
+  await q3.addInitScript(() => { window.SURYAX_ARKA = { url: 'https://arka.test/', key: 'k' }; const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k) { return /webgl/.test(k) ? null : g.apply(this, arguments); }; });
+  await q3.route('https://arka.test/**', (route) => arkaRoute(route, S));
+  await q3.goto(BASE.replace(/[^/]*$/, '') + 'design.html?c=' + L2.code); await q3.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 60000 }); await wait(500);
+  s = await q3.evaluate(() => ({ flat: document.body.classList.contains('flat'), pic: !document.getElementById('poster').hidden && document.getElementById('poster').naturalWidth, facts: document.querySelectorAll('.facts div').length, appr: document.querySelector('#approval h2').textContent }));
+  await snap(q3, 'flat');
+  ok('a phone that cannot draw 3D shows the picture, the numbers and the approval', s.flat && s.pic >= 700 && s.facts === 3 && s.appr === 'Design approved', s);
+  await q3.close();
+  ok('no error on any of the customer\'s pages', errs.length === 0, errs);
+  await ctx.close();
+}
+
 (async () => {
   const srv = spawn('node', [path.join(__dirname, '..', '..', 'tools', 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 800));
@@ -5246,7 +5566,7 @@ async function build6191(T) {
   try {
     await warmThumbs(browser);
     out.push(THUMBS ? '== the pictures of the kinds made once: ' + Math.round(THUMBS.length / 1024) + ' KB' : '== the pictures of the kinds could not be made first: each flow makes its own');
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['build6190', build6190], ['build6191', build6191], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['build6190', build6190], ['build6191', build6191], ['build6200', build6200], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

@@ -84,3 +84,34 @@ test('the link and its code', () => {
 test('the words of a direction', () => {
   assert.deepStrictEqual([0, 44, 90, 180, 200, 270, 359].map(LK.facesWord), ['north', 'north-east', 'east', 'south', 'south', 'west', 'north']);
 });
+
+test('a changed design has another fingerprint; what the page does not show changes nothing', () => {
+  const o = site('b1'), m = LK.mark(o.plan, S), copy = () => PL.clone(o.plan);
+  assert.match(m, /^[0-9a-z]+\.[0-9a-z]+$/); assert.ok(m.length <= 40);
+  // saved again, opened again, sent to another number, a lock, another size asked: the same design
+  let p = copy(); p.updated = '2027-01-01T00:00:00Z'; p.site.mobile = '90000 00000'; p.site.notes = 'x'; p.view = { day: '6-21', time: 9 }; p.tables[0].locked = true; p.solar.target = { kw: 9 }; p.summary = { a: 1 };
+  assert.strictEqual(LK.mark(p, S), m);
+  assert.strictEqual(LK.mark(JSON.parse(JSON.stringify(o.plan)), S), m);
+  assert.strictEqual(LK.pack(o.plan, S, o.res, {}).mark, m);
+  // the table moved, a wall higher, another panel, the columns longer, the name corrected: a changed one
+  for (const f of [(q) => { q.tables[0].cx += 100; }, (q) => { q.blocks[0].h += 150; }, (q) => { q.solar.watt = 590; }, (q) => { q.solar.structure.extra = 300; }, (q) => { q.site.customer = 'Mr. R. K. Sharma'; }, (q) => { q.site.faces = 170; }]) { p = copy(); f(p); assert.notStrictEqual(LK.mark(p, S), m); }
+});
+
+test('the road in front of the house and the steps after the approval are on the page', () => {
+  const o = site('b1'), d = LK.pack(o.plan, S, o.res, { steps: LK.steps(S) });
+  assert.deepStrictEqual(d.plan.site.sides, [{ wall: 0, kind: 'road' }]);
+  assert.strictEqual(d.steps.length, 5); assert.strictEqual(d.tolerance, 300);
+  assert.deepStrictEqual(LK.steps({ linkSteps: [{ t: ' Booking ', d: ' Day 1 ' }, { t: '', d: 'x' }] }), [{ t: 'Booking', d: 'Day 1' }]);
+  assert.deepStrictEqual(LK.steps({ linkSteps: [] }), []);
+});
+
+test('the message of the link: one message with the address, short when the design is revised', () => {
+  const o = site('b1'), url = LK.url('design.stgreenenergy.in', 'K7M2P9QX4T'), more = { kind: 'link', url, contact: { name: 'Raj', role: 'Project Coordinator', phone: '98111 00001' }, company: { name: 'ST Green Energy', web: 'stgreenenergy.in' } };
+  const a = R.shareText(o.plan, S, o.res, null, more), b = R.shareText(o.plan, S, o.res, null, Object.assign({}, more, { revised: true, note: 'The panels stand 1 m further back.' })), c = R.shareText(o.plan, S, o.res, null, Object.assign({}, more, { remind: true }));
+  for (const t of [a, b, c]) { assert.ok(t.includes('https://design.stgreenenergy.in/d/K7M2P9QX4T\n')); assert.ok(/^Hi Ramesh Sharma ji,/.test(t), t); assert.ok(!/ASK|\u2013|\u2014|kWp|units/.test(t), t); }
+  assert.ok(a.includes('ready!') && a.includes('You can approve it or ask for a change on the same page.') && a.includes('www.stgreenenergy.in'));
+  assert.ok(b.includes('revised') && b.includes('What changed: The panels stand 1 m further back.') && !b.includes('www.'));
+  assert.ok(c.includes('ready to view') && !c.includes('What changed'));
+  const d = R.shareText(o.plan, S, o.res, null, Object.assign({}, more, { kind: 'pdf' }));
+  assert.ok(d.includes('Design document attached') && d.includes(url));
+});

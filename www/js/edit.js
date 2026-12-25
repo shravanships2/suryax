@@ -760,6 +760,27 @@
     if (had !== !!dimNow) place(); else dimDraw();
     if (moved) SC.request();
   };
+  /* ---------- 6.20.0: the spot a customer showed on the roof with the change he asks for (linkui.js) ----------
+     A pin on the model with his words, until it is closed or another plan is opened. d: { p (mm), text }; null: gone */
+  let askNow = null, askEl = null;
+  E.ask = function (d) {
+    askNow = d && Array.isArray(d.p) && d.p.length === 3 ? { p: d.p.map(Number), text: String(d.text || ''), plan: A.state.plan && A.state.plan.id } : null;
+    if (askEl) { askEl.remove(); askEl = null; }
+    if (askNow) { const q = askNow.p, m = 2600, s = CAM.state(); CAM.go(CAM.frame(null, { points: [[q[0] - m, q[1] - m, q[2]], [q[0] + m, q[1] + m, q[2]], [q[0], q[1], q[2] + 1800]], yaw: s.yaw, pitch: Math.max(0.75, Math.min(1.2, s.pitch)), margin: 0.2 }), { ms: 520 }); }
+    place(); SC.request();
+  };
+  E.asked = () => (askNow ? Object.assign({}, askNow) : null);
+  function askDraw() {
+    if (!layer) return;
+    if (askNow && (!A.state.plan || A.state.plan.id !== askNow.plan || A.state.screen !== 'edit')) askNow = null;
+    const s = askNow ? scr(askNow.p[0], askNow.p[1], askNow.p[2]) : null;
+    if (!s) { if (askEl) { askEl.remove(); askEl = null; } return; }
+    if (!askEl) { askEl = h('div', { class: 'askt', data: { ask: 'spot' } }, h('span', { text: askNow.text }), h('button', { 'aria-label': 'Close', html: RP.ui.icon('x', 16, 2.4), onclick: (e) => { e.stopPropagation(); E.ask(null); } })); layer.appendChild(askEl); }
+    // the words over the spot, moved in from the edges; the point of the pin stays on it
+    const vw = view.clientWidth, w = askEl.offsetWidth, x = Math.max(8, Math.min(vw - w - 8, s[0] - w / 2));
+    askEl.style.left = x + 'px'; askEl.style.top = s[1] + 'px';
+    askEl.style.setProperty('--at', Math.max(14, Math.min(w - 14, s[0] - x)) + 'px');
+  }
   function dimFrame(again) {
     if (!view || !dimNow) return;
     // the view may be gliding (the tray was raised for the pad, or to the number before this one): looked at again
@@ -810,7 +831,7 @@
   }
   function place() {
     const st = A.state;
-    if (layer) { showTag(); dimDraw(); }
+    if (layer) { showTag(); dimDraw(); askDraw(); }
     // the handle under a finger stays where it is until the finger lifts
     if ((drag && drag.handle) || (held && held.isConnected)) return;
     clear();

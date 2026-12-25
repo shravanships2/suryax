@@ -25,7 +25,7 @@
     back: () => A.back(),
     // leaving the app: the plan saved, and what waits for Arka sent while the network is there
     pause: () => { if (A.state.play) A.play(false); A.save(true).then(() => { RP.backup.flush(); return RP.arka.flush(); }); },
-    resume: () => { if (RP.scene.ok) RP.scene.request(); RP.arka.resume(); RP.backup.resume(); },
+    resume: () => { if (RP.scene.ok) RP.scene.request(); RP.arka.resume(); RP.linkui.resume(); RP.linkui.flush(); RP.backup.resume(); },
     sharedImage: () => { takeShared(); },
     // 6.1: Arka opened a lead or a plan here (suryax://lead/<id>, suryax://plan/<id>)
     openLink: () => { takeLink(); },
@@ -40,7 +40,7 @@
   }
   root.addEventListener('visibilitychange', () => { if (document.hidden) root.RoofApp.pause(); });
   // the network back: the outbox goes to Arka; lost: Home says what waits
-  root.addEventListener('online', () => { RP.arka.flush(); RP.arka.changed(); });
+  root.addEventListener('online', () => { RP.arka.flush(); RP.arka.changed(); RP.linkui.flush(); RP.linkui.refreshMine(true); });
   root.addEventListener('offline', () => RP.arka.changed());
 
   /* for checks and pictures of the screens:
@@ -148,6 +148,10 @@
     if (sh === 'homemenu') RP.share.homeMenu();
     // 6.14.2: the parts list of the plan (Solar, a table's card)
     if (sh === 'partslist') RP.solarui.partsList();
+    // 6.20.0: the design link: its sheet, the page on this phone (sheet=design), the steps it lists
+    if (sh === 'link') RP.linkui.open();
+    if (sh === 'design') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); RP.linkui.preview(); }
+    if (sh === 'linksteps') RP.linkui.stepsSheet();
     if (sh === 'generation') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); RP.solarui.generation(); }
     // 6.16.0: What if a neighbour builds a floor; the best position of the tables taken (best=1)
     if (sh === 'whatif') RP.sunui.whatIf();
@@ -190,6 +194,8 @@
     try { A.state.version = await (await fetch('version.json')).json(); } catch (e) { /* opened as a plain file */ }
     // 6.0: the Arka login kept on this phone, if any (Home shows the login screen without one)
     await RP.arka.init();
+    // 6.20.0: what Arka last said of the design links
+    await RP.linkui.init();
     // 6.3.2, once: examples and sample sites saved by older versions leave the list
     await A.cleanOnce();
     const q = new URLSearchParams(location.search);

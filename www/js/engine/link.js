@@ -23,6 +23,17 @@
   L.codeOf = (t) => { const c = String(t || '').toUpperCase().replace(/[^2-9A-Z]/g, ''); return CODE.test(c) ? c : ''; };
   L.url = (host, code) => 'https://' + String(host || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '') + '/d/' + code;
 
+  /* What comes after the approval, on the page under Next steps: App settings, Documents, Design link. The days are those
+     of the page he accepted on 11 Dec 2026 (its fourth board); open point 559: he confirms them */
+  L.STEPS = [
+    { t: 'Booking and documents', d: '' },
+    { t: 'Portal registration and DISCOM approval', d: '' },
+    { t: 'Installation of the structure and panels', d: '' },
+    { t: 'Net meter and switch-on', d: 'About day 45 to 60' },
+    { t: 'Subsidy in your account', d: 'About day 80 to 90' },
+  ];
+  L.steps = (S) => (Array.isArray(S && S.linkSteps) ? S.linkSteps : L.STEPS).filter((x) => x && String(x.t || '').trim()).map((x) => ({ t: String(x.t).trim(), d: String(x.d || '').trim() }));
+
   /* ---------- small numbers, small text ---------- */
   const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return root.btoa ? root.btoa(s) : Buffer.from(u8).toString('base64'); };
   const unb64 = (t) => { if (!root.atob) return new Uint8Array(Buffer.from(t, 'base64')); const s = root.atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
@@ -38,12 +49,34 @@
     for (const k of ['lead', 'doc', 'verify', 'sent', 'shared', 'summary', 'picture', 'undo', 'redo', 'elec', 'created', 'updated']) delete p[k];
     p.site = { customer: s.customer || '', city: s.city || '', faces: s.faces == null ? null : s.faces, mobile: '', address: '', executive: '', notes: '' };
     if (s.open) p.site.open = s.open;
+    // the walls with a road: it is drawn, and the family knows its house by it
+    const roads = (Array.isArray(s.sides) ? s.sides : []).filter((x) => x && x.kind === 'road').map((x) => ({ wall: x.wall, kind: 'road' }));
+    if (roads.length) p.site.sides = roads;
     p.view = { day: '12-21', time: 11 };
     return p;
   };
 
-  /* The column heights of the plan's tables as they stand (the kit's with the extension of each table), the same
-     heights once: [{ front, back, extra, n }], and in words by RP.types.standing */
+  /* ---------- the same design, or a changed one ---------- */
+  /* the same text for the same thing whatever the order of its keys; a short hash of it (as arka.js has them) */
+  function stable(v) {
+    if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).filter((k) => v[k] !== undefined && typeof v[k] !== 'function').sort().map((k) => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+    const t = JSON.stringify(v);
+    return t === undefined ? 'null' : t;
+  }
+  function hashText(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36) + '.' + s.length.toString(36); }
+  /* The fingerprint of a design as the page draws it: a changed one is the next design (Design 2), the same one keeps
+     its link. Not in it: what only the working screen knows (a table's lock, the size asked, which sizes were allowed)
+     and all that is left out of the page */
+  L.mark = function (plan, S) {
+    const p = L.planFor(plan);
+    for (const k of ['id', 'v', 'view', 'q', 'inside']) delete p[k];
+    for (const t of p.tables || []) delete t.locked;
+    if (p.solar) for (const k of ['target', 'sets', 'mode']) delete p.solar[k];
+    return hashText(stable([p, S ? RULES.filter((k) => k !== 'siteCut' && k !== 'colExt').map((k) => S[k]) : null]));
+  };
+
+  /* a direction in words */
   const facesWord = (deg) => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round((((deg % 360) + 360) % 360) / 45) % 8];
   L.facesWord = facesWord;
 
@@ -55,7 +88,9 @@
     const sl = plan.solar, set = {}, sh = res.shade;
     for (const k of RULES) if (S[k] !== undefined) set[k] = PL.clone(S[k]);
     const model = K.panelById(S.panels || [], sl.panel);
-    const d = { v: L.V, app: o.app || '', at: o.at || new Date().toISOString(), plan: L.planFor(plan), set, panel: model ? PL.clone(model) : null };
+    const d = { v: L.V, app: o.app || '', at: o.at || new Date().toISOString(), mark: L.mark(plan, S), plan: L.planFor(plan), set, panel: model ? PL.clone(model) : null };
+    // how near the site measurements are, as the design PDF prints it (App settings, Design PDF)
+    if (S.tolerance) d.tolerance = S.tolerance;
     d.by = (plan.site && plan.site.executive) || '';
     d.company = Object.assign({ name: 'ST Green Energy' }, o.company || {});
     d.steps = (o.steps || []).filter((x) => x && x.t);

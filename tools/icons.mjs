@@ -24,6 +24,7 @@ const SET = {
   back: 'arrow_back', chev: 'chevron_right', plus: 'add', x: 'close', check: 'check', undo: 'undo', redo: 'redo', more: 'more_vert',
   trash: 'delete', copy: 'content_copy', rotate: 'rotate_right', move: 'open_with', pencil: 'edit', search: 'search', download: 'download',
   share: ['share', 'fill'], link: 'link', bksp: 'backspace', play: ['play_arrow', 'only'], pause: ['pause', 'only'], logout: 'logout', tap: 'touch_app',
+  qr: 'qr_code_2', open: 'open_in_new',
   // measuring and views
   ruler: 'straighten', compass: 'explore', north: 'navigation', height: 'height', width: 'arrow_range', target: 'my_location', eye: 'visibility',
   camera: 'photo_camera', image: 'image', video: 'videocam', cube: ['deployed_code', 'fill'], orbit: '3d_rotation',

@@ -61,7 +61,8 @@
   H.sent = function (p) { p.sent = { n: H.revision(p), of: p.updated, at: new Date().toISOString() }; };
   H.caption = function (kind) {
     const st = A.state;
-    return R.shareText(st.plan, A.S, st.res, A.yearNow(), { kind, revised: H.revision(st.plan) > 1, contact: H.contact(), company: RP.doc.company() });
+    // 6.20.0: with a design link of this design, the message names it too
+    return R.shareText(st.plan, A.S, st.res, A.yearNow(), { kind, revised: H.revision(st.plan) > 1, url: RP.linkui.url(), contact: H.contact(), company: RP.doc.company() });
   };
   /* Build 161 (Bharat, 24 Dec, 10:41: "when we delete plan it gets deleted from the phone please with it's video and
      pdf"): a plan deleted on this phone takes its files with it: the video and the design PDF the app holds for
@@ -71,7 +72,7 @@
     let rows = [];
     try { rows = await RP.store.listPlans(); } catch (e) { rows = []; }
     const mine = rows.find((r) => r.id === id) || null, others = rows.filter((r) => r.id !== id);
-    await RP.store.deletePlan(id); await RP.arka.forget(id); await RP.backup.forget(id);
+    await RP.store.deletePlan(id); await RP.arka.forget(id); await RP.backup.forget(id); RP.linkui.forget(id);
     try { await RP.video.forget(id, mine, others); await RP.doc.forget(id, mine, others); } catch (e) { console.log('ROOFAPP error drop files ' + (e && e.message)); }
   };
   /* Build 161 ("in settings to purge the videos and pdfs from phone only the plan stays"): the rendered files on this
@@ -378,7 +379,8 @@
     // 6.19.0: where it goes, the WhatsApp chat of the customer's number, in place of the head of the group: the four
     // outputs stay in sight under it on a small phone
     const row = H.toRow(() => A.redraw());
-    t.appendChild(row ? h('div', { class: 'g sendto' }, row) : h('div', { class: 'tlbl', text: 'Send' }));
+    // 6.20.0: under it the design link, the one thing to send; the files are for whoever asks for them
+    t.appendChild(h('div', { class: 'g sendto' }, row, RP.linkui.row()));
     t.appendChild(h('div', { class: 'row send' },
       tile('file', 'Design PDF', 'all views', () => RP.doc.open()),
       tile('video', 'Video', 'for the customer', () => RP.video.open()),
@@ -401,10 +403,10 @@
     const draft = R.draftText(list);
     const state = faults.length ? 'bad' : draft ? 'todo' : 'ok';
     const head = faults.length ? faults.length + (faults.length === 1 ? ' issue to resolve' : ' issues to resolve') : draft ? draft.replace(/^Draft: /, '').replace(/^./, (c) => c.toUpperCase()) : 'Ready to share';
-    const sub = faults.length ? faults[0].text : draft ? 'The design PDF is marked Draft until these are measured. Sharing is not blocked.' : 'All measurements complete. The design PDF carries no Draft mark.';
+    const sub = faults.length ? faults[0].text : draft ? 'The design is marked Draft until these are measured. Sharing is not blocked.' : 'All measurements complete';
     return h('button', { class: 'bshare ' + state, data: { state }, onclick: () => (faults.length ? H.checks() : draft ? H.toMeasure() : H.checks()) },
       h('span', { class: 'it', html: icon(state === 'ok' ? 'check' : 'alert', 18, state === 'ok' ? 3 : 2) }),
-      h('span', { class: 'm' }, h('small', { text: 'Pre-share check' }), h('b', { text: head }), h('span', { class: 's', text: sub })),
+      h('span', { class: 'm' }, state === 'ok' ? null : h('small', { text: 'Pre-share check' }), h('b', { text: head }), h('span', { class: 's', text: sub })),
       h('span', { class: 'chv', html: icon('chev', 18) }));
   }
   /* G3: every number not measured, in the order to take it (what can put panels in shade first, with how many);
@@ -478,7 +480,7 @@
     ['company', 'Company', 'Logo, name, phone numbers, website, contact for design queries'],
     ['pdf', 'Design PDF and video', 'Additional notes, the approval page, generation, tolerance, video music'],
     // 6.15.1 (Bharat, 17 Dec, 22:46: "just let me put the domain from settings")
-    ['designpage', 'Design page address', 'The web address of the customer\'s design page'],
+    ['designpage', 'Design link', 'The address of the customer\'s design page and the steps it lists'],
     ['phone', 'Device', 'User name, feet with mm, eye height, 3D quality, guide mode, backup folder, device check'],
   ];
   const GROUPS = [
@@ -504,7 +506,7 @@
         case 'build': return 'Floor ' + U.mm(S.floorH) + ' · parapet ' + U.mm(S.parapetH) + ' × ' + U.mm(S.parapetT) + ' · house ' + (S.lockHouse !== false ? 'locked' : 'can be moved');
         case 'sun': return U.num(S.unitsPerKwp) + ' units per kW a year · checked ' + R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
         case 'elec': { const t = RP.elec.ruleText(RP.elec.ruleOf(S)); return 'Cable to order: ' + t; }
-        case 'designpage': return S.designPage || 'Not set';
+        case 'designpage': return (S.designPage || 'Address not set') + ' · ' + RP.linkui.stepsText();
         case 'phone': return (RP.arka.me() ? RP.arka.me().name || '' : S.executive || 'User name') + ' · ' + (S.feet === 'pad' ? 'feet on the pad only' : 'feet beside mm') + ' · 3D ' + (({ auto: 'normal', sharp: 'sharp', fast: 'fast' })[S.quality] || 'normal') + (S.guideMode ? ' · guide mode on' : '');
       }
     } catch (e) { /* a part not ready yet says nothing */ }
@@ -536,7 +538,7 @@
   H.pendingSetup = function () {
     const S = A.S, out = [];
     try { if (S.structure.kind === 'prefab' && !S.spacingOk && spacingOfSupplier()) out.push(['spacing', 'Supplier values in use. Company values not confirmed.']); } catch (e) { /* types not ready */ }
-    if (!S.designPage) out.push(['designpage', 'Not set. Required for the design link.']);
+    if (!S.designPage) out.push(['designpage', 'Address not set. Required for the design link.']);
     return out;
   };
   H.settings = function (part) {
@@ -698,7 +700,8 @@
             note)),
           h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'savepage' }, text: 'Save', onclick: save })),
           S.designPage ? h('div', { class: 'g', style: { marginTop: '6px' } },
-            h('button', { class: 'kv', data: { act: 'openpage' }, onclick: () => H.openLink('https://' + S.designPage + '/') }, h('span', { class: 'k' }, 'Open the address', h('small', { text: 'Setup check: three green indicators when the host is ready' })), h('span', { class: 'vv', html: icon('chev', 18) }))) : null,
+            h('button', { class: 'kv', data: { act: 'openpage' }, onclick: () => H.openLink('https://' + S.designPage + '/setup') }, h('span', { class: 'k' }, 'Open the address', h('small', { text: 'Setup check: three green indicators when the host is ready' })), h('span', { class: 'vv', html: icon('chev', 18) }))) : null,
+          h('div', { class: 'g', style: { marginTop: '10px' } }, row('Next steps', 'Listed on the page after the equipment', RP.linkui.stepsText(), () => RP.linkui.stepsSheet(reopen), 'steps')),
           h('p', { class: 'cap', text: S.designPage ? 'Each customer\'s design link uses this address: https://' + S.designPage + '/d/ and the design\'s code.' : 'Each customer\'s design link uses this address, with the design code.' }),
         ];
       },

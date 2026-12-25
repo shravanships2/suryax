@@ -14,7 +14,7 @@
   const { h, icon } = SY, $ = (id) => document.getElementById(id);
   const PG = (RP.page = {});
   const Q = new URLSearchParams(root.location.search), WEB = root.SURYAX_PAGE || {};
-  const inApp = Q.get('app') === '1';
+  const inApp = Q.get('app') === '1', APP = () => (root.parent && root.parent !== root && root.parent.RP && root.parent.RP.linkui) || null;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const still = () => root.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wide = () => root.matchMedia('(min-width: 900px) and (min-height: 520px)').matches;
@@ -28,7 +28,7 @@
   if (WEB.logo) SY.logoFile = WEB.logo;
 
   /* ---------- the design ---------- */
-  let visit = null, code = '';
+  let visit = null, code = '', sat = 0;
   /* a sitting: the same for half an hour after the page was last on the screen */
   function visitOf(c) {
     if (inApp || local.get('stg.staff') === '1') return null;
@@ -47,11 +47,16 @@
   }
   async function getDesign() {
     if (inApp) {
-      const give = root.parent && root.parent !== root && root.parent.RP && root.parent.RP.linkui && root.parent.RP.linkui.give;
-      const g = give ? await give() : null;
+      const app = APP(), g = app ? await app.give() : null;
       if (!g) return { gone: 'none' };
       code = (g.state && g.state.code) || '';
-      return { design: g.design, state: g.state || {}, live: !!code && AN.ready() };
+      // the family answers on this phone: the app takes it, with the login of the team (linkui.js, answers)
+      SY.app = true; SY.answers = g.answers ? app.answers : null; SY.to = g.to || '';
+      const [top, foot] = app.insets ? app.insets() : [0, 0];
+      sat = top;
+      document.documentElement.style.setProperty('--sat', top + 'px'); document.documentElement.style.setProperty('--sab', foot + 'px');
+      document.body.classList.add('app');
+      return { design: g.design, state: g.state || {}, live: false };
     }
     const c = codeHere();
     if (c.toLowerCase() === 'sample') { SY.sample = true; const r = await fetch(WEB.sample || 'sample.json'); return r.ok ? { design: await r.json(), state: { rev: 1 } } : { gone: 'server' }; }
@@ -80,8 +85,8 @@
   function gone(why) {
     const [t, s] = GONE[why] || GONE.server, again = why === 'network' || why === 'server' || why === 'newer';
     document.body.className = 'gone';
-    $('gone').replaceChildren(h('img', { src: SY.logo(), alt: 'ST Green Energy', class: 'glogo' }), h('h1', { text: t }), h('p', { text: s }),
-      again ? h('button', { class: 'bt', text: 'Try again', onclick: () => root.location.reload() }) : why === 'none' && WEB.sample ? h('a', { class: 'bt line', href: SY.hrefOf('sample'), text: 'Open a sample design' }) : null);
+    $('gone').replaceChildren(...[h('img', { src: SY.logo(), alt: 'ST Green Energy', class: 'glogo' }), h('h1', { text: t }), h('p', { text: s }),
+      again ? h('button', { class: 'bt', text: 'Try again', onclick: () => root.location.reload() }) : why === 'none' && WEB.sample ? h('a', { class: 'bt line', href: SY.hrefOf('sample'), text: 'Open a sample design' }) : null].filter(Boolean));
     $('gone').hidden = false;
   }
 
@@ -166,11 +171,11 @@
   SY.holdSun = () => { if (tour) stopTour(); };
 
   /* ---------- the full view ---------- */
-  let free = null, keyed = false;
+  let free = null, keyed = false, off = false;   // off: the view is scrolled off the screen (the full view draws all the same)
   root.addEventListener('keydown', (e) => { if (e.key === 'Tab') keyed = true; }, true);
   root.addEventListener('pointerdown', () => { keyed = false; }, true);
   const LIP = 22;
-  const head = () => 58;
+  const head = () => 58 + sat;
   const side = () => (wide() ? $('col').offsetWidth : 0);
   // what the controls of the full view cover at its foot (on a computer they float over it)
   const under = () => $('freebar').offsetHeight + (wide() ? 14 : 0);
@@ -193,6 +198,7 @@
     o = o || {};
     if (free || !ST.ok) return;
     stopTour();
+    ST.away(false);
     const v = $('v'), hs = $('stage').offsetHeight, w = wide(), sd = side();
     free = { y: root.scrollY, pin: !!o.pin };
     document.documentElement.classList.add('locked');
@@ -228,6 +234,7 @@
       document.documentElement.classList.remove('locked');
       root.scrollTo(0, f.y);
       ST.setDay('12-21'); SY.sunDraw();
+      ST.away(off);
     };
     ST.cover(w ? { r: sd, b: 0 } : { b: v.offsetHeight - hs + LIP }, 480, end);
   }
@@ -318,7 +325,7 @@
     const resize = () => { const w = root.innerWidth; if (w === sized && !wide() && !free) { measure(); return; } sized = w; measure(); if (!free) ST.resized({ l: 0, r: 0, t: head(), b: wide() ? 0 : LIP }); else ST.resized({ b: under() }); scrolled(); };
     root.addEventListener('resize', resize);
     if (root.ResizeObserver) new ResizeObserver(() => measure()).observe($('parts'));
-    if (root.IntersectionObserver) new IntersectionObserver((e) => { ST.away(!e[0].isIntersecting); }, { threshold: 0.02 }).observe($('stage'));
+    if (root.IntersectionObserver) new IntersectionObserver((e) => { off = !e[e.length - 1].isIntersecting; if (!free) ST.away(off); }, { threshold: 0.02 }).observe($('stage'));
     for (const n of ['touchstart', 'wheel', 'keydown']) root.addEventListener(n, () => { if (tour) stopTour(); }, { passive: true });
     await frame(); await frame();
     document.body.classList.add('ready');
@@ -326,7 +333,7 @@
     spentAt = performance.now();
     keepTelling();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { ST.fonts(); measure(); });
-    if (inApp && root.parent.RP.linkui.shown) root.parent.RP.linkui.shown(root);
+    if (inApp) { APP().shown(root); if (SY.to) SY.goTo(SY.to); }
     console.log('ROOFAPP page ready ' + JSON.stringify({ parts: ST.parts.length, live: SY.live, three: ok }));
   }
   $('fopen').onclick = () => enterFree();

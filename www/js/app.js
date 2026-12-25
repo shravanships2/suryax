@@ -133,6 +133,9 @@
      Shared when its design PDF went out as the plan stands, with that day. */
   const dayOf = (t) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   function planStatus(r) {
+    // 6.20.0: what the customer did with the design link comes first: approved, a change requested, opened
+    const byLink = RP.linkui && RP.linkui.tagOf(r);
+    if (byLink) return byLink;
     const sm = r.summary || {};
     if (sm.state === 'approved') return { key: 'approved', cls: 'ok', text: 'Approved' };
     if (sm.state === 'changed') return { key: 'changed', cls: 'late', text: 'Changed after approval' };
@@ -979,6 +982,9 @@
   A.back = function () {
     if (RP.video.stop()) return true;
     if (RP.ui.back()) return true;
+    if (RP.linkui.back()) return true;
+    // 6.20.0: the design document closes with Back too (before, Back asked to close the plan under it)
+    if (RP.doc.back()) return true;
     if (RP.tools && RP.tools.back()) return true;
     if (state.screen === 'edit') {
       if (state.mode) { if (state.mode === 'trace') RP.picture.endTrace(); else if (state.mode === 'draw') RP.draw.stop(); else if (state.mode === 'elec') RP.elecui.stop(); else A.setMode(null); return true; }

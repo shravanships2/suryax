@@ -141,7 +141,8 @@
     t.appendChild(h('div', { class: 'sv-cap' }, h('span', { text: 'Design parameters' })));
     t.appendChild(h('div', { class: 'sv-cells' },
       pcell('Panel', panelName(s), U.mm(s.L) + ' × ' + U.mm(s.W) + ' mm', panelSheet, 'panel'),
-      pcell('Structure', prefab ? setName(p) : structName(S), prefab ? 'Prefabricated kit' : 'Site-cut · ' + S.rows + (S.rows === 1 ? ' row' : ' rows') + ' · ' + (S.steel === 'hdg' ? 'hot dip' : 'GI'), structureSheet, 'structure'),
+      // 6.20.0: the height it stands at (longer columns: "ASK 9 × 11 ft · HDG"), and the kit it is made of
+      pcell('Structure', prefab ? RP.types.nowName(p, A.S) : structName(S), prefab ? RP.types.extText(p) || 'Prefabricated kit' : 'Site-cut · ' + S.rows + (S.rows === 1 ? ' row' : ' rows') + ' · ' + (S.steel === 'hdg' ? 'hot dip' : 'GI'), structureSheet, 'structure'),
       pcell('Orientation', s.facing === 'south' ? 'True south' : 'Parallel to walls', 'Azimuth ' + Math.round(az) + '°', orientation, 'orientation'),
       pcell('Parapet clearance', U.mm(s.wallGap != null ? s.wallGap : A.S.wallGap) + ' mm', s.wallGap != null ? 'This plan' : 'Default', wallGap, 'clearance')));
     // 6.3.2: the existing panels on the site, each by its number and the building it stands on
@@ -944,7 +945,7 @@
   // 6.16.0: joined sets whose end frames would stand almost on each other stand on one frame: the list counts what stands
   const spareWords = (m) => (m.spare ? 'Joined sets share the frame where they meet. If the supplier sends complete sets, ' + m.spare + (m.spare === 1 ? ' frame is' : ' frames are') + ' left over.' : '');
   P.partsList = function () {
-    sheet({ title: 'Parts list', sub: () => { const p = A.state.plan; return p ? (p.site.customer || 'This plan') + ' · ' + (p.solar.structure.kind === 'prefab' ? RP.types.ofPlan(p, A.S).name : structName(p.solar.structure)) : ''; }, tall: true, content: (api) => {
+    sheet({ title: 'Parts list', sub: () => { const p = A.state.plan; return p ? (p.site.customer || 'This plan') + ' · ' + (p.solar.structure.kind === 'prefab' ? [RP.types.nowName(p, A.S), RP.types.extText(p)].filter(Boolean).join(' · ') : structName(p.solar.structure)) : ''; }, tall: true, content: (api) => {
       const p = A.state.plan, m = p ? P.partsOf(p, A.state.res) : null;
       if (!m) return [h('p', { class: 'cap', text: 'No table of a prefabricated kit on this plan.' })];
       const n0 = (v) => U.num(Math.round(v));

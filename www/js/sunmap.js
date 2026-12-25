@@ -47,6 +47,18 @@
     return { id: s.id, label: s.label, poly: s.inner, holes, z: s.top, bb: m.bb, step: m.step, nx: m.nx, ny: m.ny, sun: mid, max: Math.max(...on), min: Math.min(...on) };
   }
   M.roofOf = roofOf;
+  /* 6.20.0: the solar access of every roof of the plan, for the customer's design page: what the view shows already, else
+     worked out (and kept until the site changes) */
+  let sent = null;
+  M.roofs = async function (p, res, o) {
+    const key = mapKey(p);
+    if (data && data.key === key) return data.roofs;
+    if (sent && sent.key === key) return sent.roofs;
+    const out = [];
+    for (const s of LY.roofs(res.W)) { const m = await roofOf(p, res, s, o || {}); if (m) out.push(m); }
+    sent = { key, roofs: out };
+    return out;
+  };
   const mapKey = (p) => JSON.stringify([p.blocks, p.site.faces, p.solar.structure, p.solar.kit && p.solar.kit.frame, p.solar.L, p.solar.W, p.solar.facing, p.tables.filter((t) => t.ours === false), A.S.location]);
   const pickedTable = () => { const s = A.state.sel; const g = s && s.kind === 'table' ? A.table(s.id) : null; return g && g.ours ? g : null; };
 

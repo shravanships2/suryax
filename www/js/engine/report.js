@@ -317,7 +317,7 @@
   function structureText(plan, g) {
     const st = g || plan.solar.structure;
     // 6.13.0: the structure type by its name (a plan made before by the type of its steel)
-    if (st.kind === 'prefab') { const kit = plan.solar.kit || RP.kit.KIT; return 'prefab kit ' + RP.types.ofPlan(plan).name + (g && g.size ? ', ' + RP.kit.setName(g.size) : ''); }
+    if (st.kind === 'prefab') { const kit = plan.solar.kit || RP.kit.KIT; return 'prefab kit ' + RP.types.nowName(plan) + (g && g.size ? ', ' + RP.kit.setName(g.size) : ''); }
     // 6.18.0: a site-cut structure by its height in feet, as every structure
     return RP.types.siteName(st).toLowerCase() + ', ' + (st.rows || plan.solar.structure.rows) + (st.rows === 1 ? ' row' : ' rows');
   }
@@ -411,8 +411,30 @@
     const text = yl ? yl.text : ok ? 'No shade on the panels on 21 December, ' + hours : sh.decPanels + ' of ' + res.count + ' panels partly shaded on 21 December, ' + hours;
     return { ok, text: (ok ? '\u2600\uFE0F ' : '\u26C5 ') + text + (!ok && withDoc ? '. Details in the document.' : '') };
   }
+  /* 6.20.0: the design link (o.kind 'link', o.url): one message that carries the whole design, so nothing else has to be
+     sent. The address stands on a line of its own (WhatsApp makes it a card there). o.note: what changed, in a revised
+     one; o.remind: the same link once more for a customer who has not opened it. With o.url on another kind (the PDF, the
+     video), the link goes along as one line. */
+  function linkText(plan, S, res, year, o) {
+    const co = o.company || {}, rev = !!o.revised, web = webText(co.web), shade = shadeLine(plan, S, res, year, false);
+    const L = [greeting(plan), ''], see = '\uD83C\uDFE0 See your roof in 3D: ' + o.url;
+    if (o.remind) L.push('Your ' + (rev ? 'revised ' : 'rooftop ') + 'solar design is ready to view. \uD83D\uDCD0', '', see);
+    else {
+      L.push(rev ? 'Your revised solar design is ready! \uD83D\uDCD0' : draftText(toMeasure(plan, S, res)) ? 'Here is your rooftop solar design. \uD83D\uDCD0' : 'Your rooftop solar design is ready! \uD83D\uDCD0', '', see);
+      const note = String(o.note || '').trim();
+      if (rev && note) L.push('', '\u270F\uFE0F What changed: ' + note);
+      if (shade && (!rev || !shade.ok)) L.push('', shade.text);
+    }
+    L.push('', 'Please review it. You can approve it or ask for a change on the same page.');
+    const ask = askLine(o.contact, rev);
+    if (ask) L.push('', ask);
+    L.push('', teamLine(co));
+    if (web && !rev && !o.remind) L.push(web);
+    return L.join('\n');
+  }
   function shareText(plan, S, res, year, o) {
     o = o || {};
+    if (o.kind === 'link') return linkText(plan, S, res, year, o);
     const kind = o.kind || 'pdf', film = kind === 'video', co = o.company || {}, rev = !!o.revised;
     const shade = shadeLine(plan, S, res, year, !film);
     // (24 Dec, 03:28: "the design is made after the site measurement not before": the message says nothing of a
@@ -431,8 +453,9 @@
       if (shade) more.push(shade.text);
       more.push(...with1);
     }
+    if (o.url) more.push('\uD83C\uDFE0 See your roof in 3D: ' + o.url);
     if (more.length) L.push('', ...more);
-    if (!rev && !film) L.push('', 'Please review it and share your confirmation.');
+    if (!rev && !film) L.push('', o.url ? 'Please review it. You can approve it on that page.' : 'Please review it and share your confirmation.');
     const ask = askLine(o.contact, rev), web = webText(co.web);
     if (ask) L.push('', ask);
     L.push('', teamLine(co));
