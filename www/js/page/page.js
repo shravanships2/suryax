@@ -18,6 +18,9 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const still = () => root.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wide = () => root.matchMedia('(min-width: 900px) and (min-height: 520px)').matches;
+  // a phone on its side: the view at the left, the page at the right, as on a computer; so is the full view's bar
+  const lying = () => root.matchMedia('(max-height: 519px) and (orientation: landscape)').matches;
+  const beside = () => wide() || lying();
   const local = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* not kept */ } } };
   if (Q.get('staff') === '1') local.set('stg.staff', '1');
   if (Q.get('staff') === '0') local.set('stg.staff', '0');
@@ -67,6 +70,7 @@
     // the web page asks while its scripts load (its head): that answer is taken when it is there
     const early = root.SURYAX_EARLY && root.SURYAX_EARLY.code === code ? root.SURYAX_EARLY.answer : null;
     let r = early ? await early.catch(() => null) : null;
+    // (it says "none" of a code nobody has: not asked twice)
     if (!r) r = await AN.call('design_page', { p_code: code, p_visit: visit }, { wait: 30000 });
     if (!r || !r.design) return { gone: 'unknown' };
     const s = Object.assign({}, r); delete s.design;
@@ -95,7 +99,7 @@
   const tall = () => root.innerHeight;
   function measure() {
     sections = [...$('parts').children];
-    const y = root.scrollY, line = wide() ? tall() * 0.24 : $('stage').offsetHeight;
+    const y = root.scrollY, line = beside() ? tall() * (wide() ? 0.24 : 0.12) : $('stage').offsetHeight;
     anchors = sections.map((s) => Math.max(0, s.getBoundingClientRect().top + y - line));
     if (anchors.length) anchors[0] = 0;
   }
@@ -176,9 +180,9 @@
   root.addEventListener('pointerdown', () => { keyed = false; }, true);
   const LIP = 22;
   const head = () => 58 + sat;
-  const side = () => (wide() ? $('col').offsetWidth : 0);
+  const side = () => (beside() ? $('col').offsetWidth : 0);
   // what the controls of the full view cover at its foot (on a computer they float over it)
-  const under = () => $('freebar').offsetHeight + (wide() ? 14 : 0);
+  const covered = () => (lying() ? { l: 0, r: $('freebar').offsetWidth, t: head(), b: 0 } : { l: 0, r: 0, t: head(), b: $('freebar').offsetHeight + (wide() ? 14 : 0) });
   function freeUi(o) {
     const el = $('freebar');
     if (o.pin) {
@@ -199,7 +203,7 @@
     if (free || !ST.ok) return;
     stopTour();
     ST.away(false);
-    const v = $('v'), hs = $('stage').offsetHeight, w = wide(), sd = side();
+    const v = $('v'), hs = $('stage').offsetHeight, w = beside(), sd = side();
     free = { y: root.scrollY, pin: !!o.pin };
     document.documentElement.classList.add('locked');
     freeUi(o);
@@ -211,7 +215,7 @@
     ST.setFree(true);
     const cov = $('cover0');
     if (!w) { cov.style.top = hs - LIP + 'px'; cov.hidden = false; cov.classList.remove('gone'); void cov.offsetHeight; cov.classList.add('gone'); }
-    ST.cover({ l: 0, r: 0, t: head(), b: under() }, 520);
+    ST.cover(covered(), 520);
     // a spot is shown on the roof from above; else the whole house
     setTimeout(() => { if (free && !ST.touching()) ST.view(free.pin ? 'above' : 'overview'); const b = $('freebar').querySelector('[data-view="overview"]'); if (b) b.classList.add('on'); }, 60);
     push(() => leaveFree(true));
@@ -219,7 +223,7 @@
   }
   function leaveFree(back) {
     if (!free) return;
-    const f = free, w = wide(), v = $('v'), hs = $('stage').offsetHeight, sd = side();
+    const f = free, w = beside(), v = $('v'), hs = $('stage').offsetHeight, sd = side();
     free = null;
     ST.on.pick = null; ST.nobody(false);
     if (!back) popped();
@@ -266,7 +270,7 @@
 
   /* ---------- the word to Arka ---------- */
   let spent = {}, spentAt = 0, beat = 0;
-  const partNow = () => { if (free) return 'model'; if (!wide() && $('stage').getBoundingClientRect().bottom < 60 || (wide() && root.scrollY > (anchors[anchors.length - 1] || 0) + 200)) { const r = $('approval') && $('approval').getBoundingClientRect(); return r && r.top < tall() * 0.6 ? 'approval' : 'next'; } return ST.part() || 'cover'; };
+  const partNow = () => { if (free) return 'model'; if (!beside() && $('stage').getBoundingClientRect().bottom < 60 || (beside() && root.scrollY > (anchors[anchors.length - 1] || 0) + 200)) { const r = $('approval') && $('approval').getBoundingClientRect(); return r && r.top < tall() * 0.6 ? 'approval' : 'next'; } return ST.part() || 'cover'; };
   function count() { const now = performance.now(); if (spentAt && !document.hidden) { const k = partNow(); spent[k] = (spent[k] || 0) + (now - spentAt) / 1000; } spentAt = document.hidden ? 0 : now; }
   async function tell(lastWord) {
     count();
@@ -275,7 +279,8 @@
     spent = {};
     let s = null;
     for (const [k, v] of all.length ? all.slice(0, 3) : [['', 0]]) { try { s = await AN.call('design_page_seen', { p_code: code, p_visit: visit, p_part: k || null, p_seconds: Math.round(v) }, { last: lastWord, wait: 12000 }); } catch (e) { return; } }
-    if (s && !lastWord) AN.state(s);
+    // nothing said: the team switched the link off while the page was open
+    if (!lastWord) AN.state(s ? Object.assign({ off: false }, s) : { off: true });
   }
   SY.refresh = async () => { try { const s = await AN.call('design_page_seen', { p_code: code, p_visit: visit || uuid(), p_part: null, p_seconds: 0 }); if (s) AN.state(Object.assign({}, s, { force: true })); } catch (e) { /* the next word */ } };
   function keepTelling() {
@@ -304,7 +309,7 @@
     document.body.classList.add('known');
     await frame();
     const ok = ST.init($('view'), $('over'));
-    ST.cover({ t: head(), b: wide() ? 0 : LIP });
+    ST.cover({ t: head(), b: beside() ? 0 : LIP });
     if (!ST.load(u, 0)) return gone('server');
     if (!ok) document.body.classList.add('flat');
     SY.build(u, $('parts'), $('rest'), { tour: playTour, free: () => enterFree() });
@@ -322,7 +327,7 @@
     clock(ST.hour(), ST.day());
     root.addEventListener('scroll', scrolled, { passive: true });
     let sized = root.innerWidth;
-    const resize = () => { const w = root.innerWidth; if (w === sized && !wide() && !free) { measure(); return; } sized = w; measure(); if (!free) ST.resized({ l: 0, r: 0, t: head(), b: wide() ? 0 : LIP }); else ST.resized({ b: under() }); scrolled(); };
+    const resize = () => { const w = root.innerWidth; if (w === sized && !beside() && !free) { measure(); return; } sized = w; measure(); if (!free) ST.resized({ l: 0, r: 0, t: head(), b: beside() ? 0 : LIP }); else ST.resized(covered()); scrolled(); };
     root.addEventListener('resize', resize);
     if (root.ResizeObserver) new ResizeObserver(() => measure()).observe($('parts'));
     if (root.IntersectionObserver) new IntersectionObserver((e) => { off = !e[e.length - 1].isIntersecting; if (!free) ST.away(off); }, { threshold: 0.02 }).observe($('stage'));

@@ -90,7 +90,10 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
 .ch p{max-width:62ch}
 .ch p+p{margin-top:8px}
 .fine{font-size:13.5px;line-height:1.5;color:var(--soft);margin-top:12px}
-.cover{padding-top:10px}
+.cover{padding-top:10px;padding-bottom:calc(var(--bar) + 6px);display:flex;flex-direction:column}
+.more{margin:auto auto 0;padding:12px 10px 4px;font-size:14px;font-weight:500;color:var(--soft);display:flex;align-items:center;gap:4px}
+.more .i{transform:rotate(90deg);animation:nudge 1.5s ease-in-out 1.6s 3}
+@keyframes nudge{0%,100%{transform:rotate(90deg)}50%{transform:translateY(5px) rotate(90deg)}}
 #news:not(:empty){padding-top:10px}
 .lead1{font-size:15px;color:var(--soft)}
 .cover h1{font-size:clamp(30px,8.6vw,40px);line-height:1.1;margin:2px 0 6px}
@@ -292,7 +295,8 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
   #col{padding-top:20vh;box-shadow:-1px 0 0 var(--line)}
   #rest{box-shadow:-1px 0 0 var(--line);padding-bottom:92px}
   .ch{min-height:84vh;padding-bottom:18vh}
-  .cover{padding-top:0}
+  .cover{padding-top:0;padding-bottom:18vh}
+  .more{margin:26px 0 0;padding-left:0}
   .cover h1{font-size:46px}
   .ch h2,.block h2{font-size:33px}
   .ch p{font-size:17px}
@@ -318,11 +322,18 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
 @media (max-height:519px) and (orientation:landscape){
   :root{--stage:100vh}
   #stage{position:fixed;left:0;top:0;bottom:0;width:54%;height:auto}
-  #stage::after,#lip{display:none}
+  #stage::after,#lip,#cover0{display:none!important}
   #col,#rest{margin-left:54%}
   #bar{left:54%}
-  .ch{min-height:90vh}
-  .full{width:100vw}
+  .ch{min-height:100vh}
+  .cover h1{font-size:28px}
+  .more{margin-top:14px}
+  #v.full{width:100vw}
+  .free #stage{width:100%}
+  #freebar{left:auto;top:0;width:46%;border-radius:0;overflow-y:auto;transform:translateX(100%);display:flex;flex-direction:column;justify-content:center}
+  #freebar .chips{flex-wrap:wrap}
+  .free #head{right:46%}
+  .full #north{right:calc(46% + 14px)}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media print{#stage,#bar,#load{display:none}.ch{min-height:0;break-inside:avoid}body{padding:0}}

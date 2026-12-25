@@ -75,7 +75,9 @@
         res.units != null ? h('div', {}, h('dd', { text: units(res.units) + '*' }), h('dt', { text: 'Units a year' })) : null),
       h('div', { class: 'acts' },
         h('button', { class: 'bt', data: { act: 'tour' }, onclick: on.tour }, icon('play', 22), 'Play tour'),
-        h('button', { class: 'bt line', data: { act: 'free' }, onclick: on.free }, icon('cube', 22), '3D view')));
+        h('button', { class: 'bt line', data: { act: 'free' }, onclick: on.free }, icon('cube', 22), '3D view')),
+      // there is more under the fold: said once, at the foot of the first screen
+      h('button', { class: 'more', data: { act: 'more' }, onclick: () => SY.goTo(ST.parts[1]) }, 'Position, height, sun and units', icon('chev', 20)));
   }
   function position() {
     const g = main, gaps = ST.gaps(), res = u.res, over = [].concat(...res.ours.map((t) => (t.fit && t.fit.out) || []));

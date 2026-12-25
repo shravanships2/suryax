@@ -105,7 +105,8 @@
     if (!box) return;
     const s = st(), a = s.approved, last = (s.asked || [])[0];
     const kids = [];
-    if (a) kids.push(...certificate(a));
+    if (s.off && !a) kids.push(h('h2', { text: 'This link was switched off' }), h('p', { text: 'Ask us for the current design. Approval is given on it.' }), h('div', { class: 'acts' }));
+    else if (a) kids.push(...certificate(a));
     else if (s.newer) kids.push(h('h2', { text: 'This design was revised' }), h('p', { text: 'Design ' + s.newer.rev + ' of ' + date(s.newer.made_at) + ' replaces it. Approval is given on the current design.' }), h('div', { class: 'acts' }, h('a', { class: 'bt', href: SY.hrefOf(s.newer.code), text: 'Open Design ' + s.newer.rev })));
     else {
       kids.push(h('h2', { text: 'Approve this design' }), h('p', { text: 'Once it is approved, the work is carried out as shown here. Until then every part of it can be changed.' }), what());
@@ -138,25 +139,26 @@
   /* what the page is told of the link: at the start, with every half minute's word, after an answer */
   AN.state = function (s) {
     if (!s) return;
-    const was = JSON.stringify([st().approved, st().newer, st().asked]);
+    const now = () => JSON.stringify([st().approved, st().newer, st().asked, st().off]), was = now();
     SY.state = Object.assign({}, st(), s);
-    if (JSON.stringify([st().approved, st().newer, st().asked]) === was && box && box.childNodes.length && !s.force) return;
+    if (now() === was && box && box.childNodes.length && !s.force) return;
     draw(); AN.news(); AN.bar();
   };
   /* the line at the head of the page: approved, or revised since */
   AN.news = function () {
     const el = document.getElementById('news'), s = st();
     if (!el) return;
-    if (s.approved) el.replaceChildren(h('p', { class: 'nw ok' }, icon('check', 20), h('span', { text: 'Approved by ' + s.approved.name + ' on ' + date(s.approved.at) })));
-    else if (s.newer) el.replaceChildren(h('a', { class: 'nw rev', href: SY.hrefOf(s.newer.code) }, h('span', { text: 'This design was revised. Open Design ' + s.newer.rev }), icon('chev', 20)));
-    else el.replaceChildren();
+    el.replaceChildren(...[
+      s.off ? h('p', { class: 'nw rev' }, h('span', { text: 'This link was switched off. Ask us for the current design.' })) : null,
+      s.approved ? h('p', { class: 'nw ok' }, icon('check', 20), h('span', { text: 'Approved by ' + s.approved.name + ' on ' + date(s.approved.at) })) : null,
+      s.newer ? h('a', { class: 'nw rev', href: SY.hrefOf(s.newer.code) }, h('span', { text: s.approved ? 'A newer design was made. Open Design ' + s.newer.rev : 'This design was revised. Open Design ' + s.newer.rev }), icon('chev', 20)) : null].filter(Boolean));
   };
   /* the bar at the foot of the screen */
   AN.bar = function () {
     const el = document.getElementById('bar'), s = st();
     if (!el) return;
     const main = s.approved ? h('button', { class: 'bt done', onclick: () => SY.goTo('approval') }, icon('check', 22), 'Approved')
-      : s.newer ? h('a', { class: 'bt', href: SY.hrefOf(s.newer.code), text: 'Open Design ' + s.newer.rev })
+      : s.off ? h('button', { class: 'bt', disabled: true }, 'Link switched off') : s.newer ? h('a', { class: 'bt', href: SY.hrefOf(s.newer.code), text: 'Open Design ' + s.newer.rev })
         : h('button', { class: 'bt', data: { act: 'approve' }, onclick: AN.approve }, 'Approve design');
     const ask = askHref();
     el.replaceChildren(h('div', { class: 'barin' }, main, ask ? h('a', { class: 'rnd', href: ask, target: '_blank', rel: 'noopener', onclick: asked, 'aria-label': 'Ask a question on WhatsApp' }, icon('chat', 24)) : null, h('button', { class: 'rnd', 'aria-label': 'Share this page', onclick: AN.share }, icon('share', 24))));
