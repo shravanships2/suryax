@@ -379,6 +379,10 @@ login and the plan limit were meant for trials of people outside the company, wh
 Arka. Rows 4 to 6 of A and points 3 to 5 of B wait for his word on where such accounts live. Rows 1 to 3 of A and
 points 1 and 2 of B (company settings for the Owner alone, kept in Arka) stand.
 
+**25 Dec: a first piece is built with the design link (6.20.0)**: the address of the page, typed by whoever may change Arka's
+Settings (`settings.edit`), is kept in Arka's `settings`, key `suryax`, and reaches every phone with its login check
+(`suryax_me`: `settings`, `design_page`; `design_host`). The other company settings can take the same way.
+
 Not built. His words: 23 Dec, 14:03 ("only the ceo (shravan) can ... change logo and all ... option to make new
 account both") and 24 Dec, 03:28 ("don't let the employee set company settings and all, but let the ceo do that
 only and also from ceo account he can make a new account and activate and deactivate it and also settings to like
@@ -431,7 +435,7 @@ is refused by the phone and by the server.
 
 | What | Waits for |
 |---|---|
-| The design link, approve on the link, What happens next on the page | His website; Arka live |
+| The design link sent to real customers (built in 6.20.0, on the test database) | Arka live; his own address (`open-5.md`, 563, 569) |
 | The agreement signed in Arka with `sign.js` | Arka's Roof design section reworked; his lawyer or CA |
 | Hindi; the bill, the saving and the payback | His text; one number for the units in both apps |
 | Company settings the same on every phone | Arka's side (`settings.suryax`) |
