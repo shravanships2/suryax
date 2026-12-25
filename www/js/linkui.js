@@ -176,8 +176,10 @@
       let v = await X().synced(), L = null;
       say('Creating the design link');
       for (let i = 0; !L; i++) {
+        // (what Arka did not have at the start it may have by now)
         try { L = await X().rpc('design_link_make', { p_plan: A.state.plan.id, p_version: v, p_design: design, p_app: version() }); } catch (e) { if (e.code !== 'stale_version' || i > 1) throw e; v = await X().synced(); }
       }
+      noArka = false;
       put(A.state.plan.id, L);
       return L;
     } catch (e) {

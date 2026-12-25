@@ -65,6 +65,19 @@ test('the year and the roof\'s solar access travel with it', async () => {
   assert.ok(far <= 0.004, 'the map within half a step of its 255: ' + far);
 });
 
+/* A link does not expire: a design made by 6.20.0 is drawn by every later page as it was. The file is never made again;
+   a later version of the design gets a file of its own beside it. */
+test('a design of the first version still gives the same roof and the same numbers', () => {
+  const d = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures/design-v1.json'), 'utf8')), u = LK.unpack(d);
+  const FIRST = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures/design-v1-drawn.json'), 'utf8'));
+  assert.strictEqual(d.v, 1);
+  assert.strictEqual(u.res.count, 9); assert.strictEqual(u.res.kwp, 5.22);
+  assert.strictEqual(Math.round(u.res.units), 6735);
+  assert.strictEqual(corners(u.res), FIRST.corners); assert.strictEqual(blocks(u.res), FIRST.blocks);
+  assert.strictEqual(u.res.shade.decPanels, 0); assert.ok(Math.abs(u.res.shade.score - FIRST.score) < 0.0005, String(u.res.shade.score));
+  assert.strictEqual(R.structureText(u.plan), FIRST.structure);
+});
+
 test('a design of a later version than the page knows is not drawn wrong: it is not drawn', () => {
   const o = site('b1'), d = LK.pack(o.plan, S, o.res, {});
   assert.strictEqual(LK.unpack(Object.assign({}, d, { v: LK.V + 1 })), null);

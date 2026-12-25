@@ -10,13 +10,16 @@ if (!out) { console.error('node tools/web-sample.cjs <folder>'); process.exit(1)
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const srv = spawn('node', [path.join(__dirname, 'serve.mjs'), String(PORT)], { stdio: 'ignore' });
-  await new Promise((r) => setTimeout(r, 800));
+  // (until it answers: a busy machine takes more than a moment)
+  for (let i = 0; i < 60; i++) { try { if ((await fetch('http://localhost:' + PORT + '/index.html')).ok) break; } catch (e) { await new Promise((r) => setTimeout(r, 250)); } }
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
     const p = await (await b.newContext({ viewport: { width: 1000, height: 900 }, deviceScaleFactor: 1 })).newPage();
     p.on('pageerror', (e) => console.log('error', e.message));
     await p.goto('http://localhost:' + PORT + '/index.html?opening=0');
-    await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'home', null, { timeout: 60000 });
+    // Home drawn: from its first moment the app says "home", and the start still closes a plan opened before it is over
+    await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'home' && document.querySelector('#homeBody') && document.querySelector('#homeBody').children.length, null, { timeout: 60000 });
+    await p.waitForTimeout(700);
     const r = await p.evaluate(async () => {
       const A = RP.app, pl = RP.training.build('b3', A.S);
       pl.id = 'web-sample'; Object.assign(pl.site, { customer: 'Sample house', city: 'Agra', executive: '', address: '', mobile: '' });

@@ -5404,7 +5404,7 @@ async function build6200(T) {
   const tr = await q.locator('.day').first().boundingBox();
   await q.mouse.move(tr.x + tr.width * 0.5, tr.y + 9); await q.mouse.down(); await q.mouse.move(tr.x + tr.width * 0.86, tr.y + 9, { steps: 6 }); await q.mouse.up(); await wait(500);
   s = await q.evaluate(() => ({ h: RP.stage.hour(), t: document.querySelector('.now b').textContent, clock: document.getElementById('clock').textContent }));
-  ok('the sun moved along the day with a finger: the hour goes with it, on the strip and over the view', s.h > 14.5 && s.h < 17 && / pm$/.test(s.t) && s.clock.startsWith(s.t), s);
+  ok('the sun moved along the day with a finger: the hour goes with it, on the strip and over the view', s.h > 14.5 && s.h < 17 && /\spm$/.test(s.t) && s.clock.startsWith(s.t), s);
   // Arka hears which part was on the screen
   await q.evaluate(() => RP.page.tell(false)); await wait(300);
   ok('the page says which parts were on the screen, and the app counts the opening once', L1.opened === 1 && S.linkCalls.some((x) => x[0] === 'design_page_seen'), [L1.opened, L1.parts]);
@@ -5537,7 +5537,11 @@ async function build6200(T) {
   ok('QR code: the address of the link as a code', Number(await p.locator('.sheet.in .lk-qr').getAttribute('data-qr')) >= 29 && (await p.locator('.sheet.in .lk-url').innerText()) === 'design.stgreenenergy.in/d/' + L3.code);
   await p.evaluate(() => RP.ui.back()); await wait(400);
   // switched off
+  const open3 = await page(L3.code);
   await p.locator('.sheet.in [data-row="off"]').click(); await wait(500); await p.locator('.sheet.in .bt.rf').click(); await wait(900);
+  await open3.evaluate(() => RP.page.tell(false)); await wait(300);
+  ok('a page that is open when its link is switched off says so', /switched off/.test(await open3.locator('#news').innerText()), await open3.locator('#news').innerText());
+  await open3.close();
   q = await page(L3.code);
   ok('a link switched off opens nothing', L3.off === true && (await q.locator('#gone h1').innerText()) === 'This link is not active');
   await snap(q, 'gone');

@@ -9,12 +9,15 @@
   const SY = (RP.story = {});
   const ST = RP.stage;
 
+  /* a figure and its unit stay together at the end of a line: "6 x 8 ft", "580 W", "3 pm", "1,371 sq ft" */
+  const whole = (t) => String(t).replace(/(\d) (?=(?:mm|ft|in|W|kWp|kW|am|pm|sq ft|m\u00b2|m|\u00d7)(?![A-Za-z]))/g, '$1\u00a0').replace(/\u00d7 (?=\d)/g, '\u00d7\u00a0').replace(/\bsq ft\b/g, 'sq\u00a0ft');
+  SY.whole = whole;
   /* a small builder of elements: h('p', { class, text, onclick, data, aria... }, ...children) */
   function h(tag, o) {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(o || {})) {
       if (v == null || v === false) continue;
-      if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k === 'html') e.innerHTML = v;
+      if (k === 'class') e.className = v; else if (k === 'text') e.textContent = whole(v); else if (k === 'html') e.innerHTML = v;
       else if (k === 'data') for (const [d, x] of Object.entries(v)) e.dataset[d] = x;
       else if (k === 'style') Object.assign(e.style, v);
       else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
@@ -43,9 +46,6 @@
   let u = null, main = null;
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-  /* a size stays whole at the end of a line: "6 x 8 ft", "580 W", "250 x 250 x 140 mm" */
-  const whole = (t) => String(t).replace(/(\d) (?=(?:mm|ft|in|W|kWp|m|\u00d7)(?![A-Za-z]))/g, '$1\u00a0').replace(/\u00d7 (?=\d)/g, '\u00d7\u00a0');
-  SY.whole = whole;
   const rows = (items, cls) => h('dl', { class: 'rows' + (cls ? ' ' + cls : '') }, items.filter(Boolean).map(([k, v, sub]) => h('div', {}, h('dt', { text: k }), h('dd', {}, h('span', { text: whole(v) }), sub ? h('small', { text: whole(sub) }) : null))));
   const part = (key, title, ...body) => h('section', { class: 'ch', data: { part: key }, 'aria-label': title }, title ? h('h2', { text: title }) : null, ...body);
 
