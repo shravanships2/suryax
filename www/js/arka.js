@@ -151,9 +151,10 @@
     if (!me || !me.staff_id) return { error: 'This login is not linked to a team member in Arka. Contact Shravan.' };
     if (!me.active) return { error: WHY.not_staff };
     if (!me.use) return { error: WHY.suryax_off };
-    s.me = { staff_id: me.staff_id, name: me.name || '', phone: me.phone || phone };
+    s.me = { staff_id: me.staff_id, name: me.name || '', phone: me.phone || phone, settings: !!me.settings };
     session = s; checkedAt = Date.now();
     await keep();
+    RP.linkui.host(me.design_page);
     return { ok: true };
   };
   K.logout = async function () {
@@ -289,7 +290,8 @@
       checkedAt = Date.now();
       if (!me || !me.staff_id || !me.active) return lockOut('not_staff');
       if (!me.use) return lockOut('suryax_off');
-      if (session && session.me) { session.me = { staff_id: me.staff_id, name: me.name || session.me.name, phone: me.phone || session.me.phone }; await keep(); }
+      if (session && session.me) { session.me = { staff_id: me.staff_id, name: me.name || session.me.name, phone: me.phone || session.me.phone, settings: !!me.settings }; await keep(); }
+      RP.linkui.host(me.design_page);
     } catch (e) { /* no network: work on with the login kept on the phone */ }
   };
 

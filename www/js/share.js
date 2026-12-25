@@ -683,24 +683,26 @@
           row('Units per kW per year', 'Uttar Pradesh average: 1,310, distributed by month', U.num(S.unitsPerKwp), () => pad({ kind: 'int', unit: 'units', title: 'Units per kW per year', sub: 'Uttar Pradesh average: 1,310 units per kW a year, distributed over the months, then adjusted for the tilt, orientation and shading of each roof.', value: S.unitsPerKwp, min: 600, max: 2500, presets: [{ label: 'Uttar Pradesh · 1,310', value: 1310, on: S.unitsPerKwp === 1310 }], onDone: (v) => { S.unitsPerKwp = v; A.saveSettings(); reopen(); A.evaluate(); } })),
           row('Shade check, 21 December', 'Time window', R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo), () => pick({ title: 'Shade check hours', options: [[9, 15], [9.5, 15], [10, 15], [9, 16], [8.5, 15.5]].map(([a, b]) => ({ label: R.hourText(a) + ' to ' + R.hourText(b), value: [a, b], on: S.checkFrom === a && S.checkTo === b })), onPick: (v) => { S.checkFrom = v[0]; S.checkTo = v[1]; A.saveSettings(); reopen(); A.evaluate(); } }))),
       ],
-      // 6.15.1: the address of the customer's design page (the Next.js project in web/, on his host). He types it; the
-      // app checks it is a web address and opens it to see the setup check. Each design's link is made on it (6.15.2).
+      // 6.15.1: the address of the customer's design page (branch web-static, on Cloudflare). He types it; the app checks
+      // it is a web address and opens it to see the setup check. 6.20.0: each design's link is made on it, and typed by
+      // whoever may change Arka's Settings it is on every phone of the team (linkui.js); the others see it.
       designpage: () => {
         let val = S.designPage || '';
-        const note = h('p', { class: 'hint', data: { note: 'designpage' }, text: 'The address assigned by the host after deployment, for example suryax-design.pages.dev, or a custom domain pointing to it.' });
-        const save = () => {
+        const X = RP.arka, team = S.designPage && S.designPageFrom === 'team', may = !X.configured || !!(X.me() || {}).settings;
+        const note = h('p', { class: 'hint', data: { note: 'designpage' }, text: 'The address assigned by the host after deployment, for example suryax-design.example.workers.dev, or a custom domain pointing to it.' });
+        const save = async () => {
           const host = H.designHost(val);
-          if (host === null) { note.className = 'hint red'; note.textContent = 'Not a web address. Format: suryax-design.pages.dev or design.stgreenenergy.in.'; return; }
-          S.designPage = host; A.saveSettings(); reopen();
+          if (host === null) { note.className = 'hint red'; note.textContent = 'Not a web address. Format: suryax-design.example.workers.dev or design.stgreenenergy.in.'; return; }
+          await RP.linkui.setHost(host); reopen();
         };
         return [
-          h('div', { class: 'g' }, h('div', { class: 'field', style: { margin: '10px 12px' } },
+          team && !may ? h('div', { class: 'g' }, h('div', { class: 'kv', data: { row: 'teampage' } }, h('span', { class: 'k' }, 'Address', h('small', { text: 'Set by Shravan for every phone of the team' })), h('span', { class: 'vv dark', style: { wordBreak: 'break-all' }, text: S.designPage }))) : h('div', { class: 'g' }, h('div', { class: 'field', style: { margin: '10px 12px' } },
             h('label', { text: 'Address' }),
             h('input', { class: 'inp', data: { field: 'designpage' }, value: val, placeholder: 'design.stgreenenergy.in', inputmode: 'url', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', oninput: (e) => { val = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') save(); } }),
             note)),
-          h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'savepage' }, text: 'Save', onclick: save })),
+          team && !may ? null : h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'savepage' }, text: X.on() && may ? 'Save for the team' : 'Save', onclick: save })),
           S.designPage ? h('div', { class: 'g', style: { marginTop: '6px' } },
-            h('button', { class: 'kv', data: { act: 'openpage' }, onclick: () => H.openLink('https://' + S.designPage + '/setup') }, h('span', { class: 'k' }, 'Open the address', h('small', { text: 'Setup check: three green indicators when the host is ready' })), h('span', { class: 'vv', html: icon('chev', 18) }))) : null,
+            h('button', { class: 'kv', data: { act: 'openpage' }, onclick: () => H.openLink('https://' + S.designPage + '/setup') }, h('span', { class: 'k' }, 'Open the address', h('small', { text: 'Setup check: every row green when the page is ready' })), h('span', { class: 'vv', html: icon('chev', 18) }))) : null,
           h('div', { class: 'g', style: { marginTop: '10px' } }, row('Next steps', 'Listed on the page after the equipment', RP.linkui.stepsText(), () => RP.linkui.stepsSheet(reopen), 'steps')),
           h('p', { class: 'cap', text: S.designPage ? 'Each customer\'s design link uses this address: https://' + S.designPage + '/d/ and the design\'s code.' : 'Each customer\'s design link uses this address, with the design code.' }),
         ];

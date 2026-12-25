@@ -142,6 +142,36 @@
     }
   }
 
+  /* ---------- the address of the page ---------- */
+  /* Typed once by whoever may change Arka's Settings (Shravan), it is kept in Arka and every phone of the team has it with
+     its login check. host: what Arka says ('' none; undefined: an Arka from before the design link) */
+  LU.host = function (host) {
+    const S = A.S, may = !!(X().me() || {}).settings;
+    if (host === undefined) return;
+    if (S.designPage && may && (S.designPageFrom === 'wait' || (!host && S.designPageFrom !== 'team'))) { LU.setHost(S.designPage, true); return; }   // typed here, not in Arka yet
+    if (S.designPageFrom === 'wait') return;
+    if (host ? S.designPage === host && S.designPageFrom === 'team' : S.designPageFrom !== 'team') return;
+    S.designPage = host; S.designPageFrom = host ? 'team' : '';
+    A.saveSettings(); draw();
+  };
+  /* typed in App settings; true: kept in Arka for every phone */
+  LU.setHost = async function (host, quiet) {
+    const S = A.S, may = X().on() && !!(X().me() || {}).settings;
+    S.designPage = host; S.designPageFrom = may ? 'wait' : '';
+    A.saveSettings();
+    if (!may) return false;
+    try { await X().rpc('design_host', { p_host: host }); } catch (e) {
+      // (not in Arka: this phone uses it; without the network it goes there with the next login check)
+      if (e.code !== 'network' && e.code !== 'server' && e.code !== 'busy') { S.designPageFrom = ''; A.saveSettings(); }
+      if (!quiet) toast(S.designPageFrom === 'wait' ? 'Saved on this phone. It syncs to the team with the network.' : 'Saved on this phone only.', 4000);
+      return false;
+    }
+    S.designPageFrom = host ? 'team' : '';
+    A.saveSettings();
+    if (!quiet) toast(host ? 'Saved for every phone of the team' : 'Address removed on every phone of the team', 4000);
+    return true;
+  };
+
   /* ---------- the design for the page ---------- */
   const version = () => { const v = A.state.version; return v && v.version ? 'SuryaX ' + v.version + (v.build ? ', build ' + v.build : '') : 'SuryaX'; };
   function company() {

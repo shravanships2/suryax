@@ -2033,9 +2033,15 @@ function linkPage(S, fn, b, json, err) {
 }
 /* the staff's functions, with the login. undefined: not one of them */
 function linkStaff(S, fn, b, json, err, who) {
-  if (!/^design_(link|request)/.test(fn)) return undefined;
+  if (!/^design_(link|request|host)/.test(fn)) return undefined;
   const now = new Date().toISOString(), of = (id) => Object.values(S.links).filter((l) => l.plan_id === id).sort((x, y) => y.rev - x.rev);
   if (!/^design_links_/.test(fn)) S.linkCalls.push([fn, b]);
+  // the address of the page for the whole team: only by whoever may change Settings
+  if (fn === 'design_host') {
+    if (!Object.values(S.staff).find((x) => x.name === who).settings) return err('not_allowed');
+    if (b.p_host && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(b.p_host)) return err('invalid_value');
+    S.host = b.p_host || ''; return json(200, S.host || null);
+  }
   if (fn === 'design_links_of') return S.plans[b.p_plan] ? json(200, of(b.p_plan).map((l) => LINKS.state(S, l))) : err('not_found');
   if (fn === 'design_links_mine') return json(200, [...new Set(Object.values(S.links).map((l) => l.plan_id))].map((id) => { const l = of(id)[0], d = S.leads.find((x) => x.id === l.lead_id), st = LINKS.state(S, l); if (st.approved) delete st.approved.sign; return Object.assign(st, { lead_code: d.code, lead_name: d.name }); }));
   if (fn === 'design_link_make') {
@@ -2123,7 +2129,8 @@ async function arkaRoute(route, S) {
   if (page !== undefined) return page;
   if (!who) return json(401, { code: 'PGRST301', message: 'JWT expired', details: null, hint: null });
   const st = S.staff[S.users[who].staff];
-  if (fn === 'suryax_me') return json(200, st);
+  // (an Arka from before the design link says nothing of its address: S.host is not there)
+  if (fn === 'suryax_me') return json(200, S.host === undefined ? st : Object.assign({ settings: false }, st, { design_page: S.host }));
   if (!st.active) return err('not_staff');
   if (!st.use) return err('suryax_off');
   const link = linkStaff(S, fn, body, json, err, st.name);
@@ -5322,6 +5329,7 @@ async function build6191(T) {
    look. On the fake Arka, whose functions answer as the migration's */
 async function build6200(T) {
   const { p, wait } = T, SHOT = process.env.FINGERS_SHOTS, S = fakeArka();
+  S.host = ''; S.staff.s1.settings = true;
   const snap = async (q, n) => { if (SHOT) await q.screenshot({ path: path.join(SHOT, '6200-' + n + '.png') }); };
   await p.addInitScript(fakePhone);
   await p.addInitScript(() => { window.SURYAX_ARKA = { url: 'https://arka.test/', key: 'sb_publishable_test' }; });
@@ -5344,7 +5352,13 @@ async function build6200(T) {
   ok('Share: the design link stands under the customer; without the address of the page it asks for it', s && s.key === 'setup' && s.send === 'Set up' && /address not set/.test(s.sub), s);
   await p.locator('#tray [data-act="sendlink"]').click(); await wait(600);
   ok('Set up opens App settings, Design link', (await p.locator('.sheet.in h2').last().innerText()) === 'Design link' && (await p.locator('.sheet.in [data-row="steps"]').count()) === 1);
-  await p.locator('.sheet.in [data-field="designpage"]').fill('https://design.stgreenenergy.in/'); await p.locator('.sheet.in [data-act="savepage"]').click(); await wait(700);
+  await p.locator('.sheet.in [data-field="designpage"]').fill('https://design.example.in/'); await p.locator('.sheet.in [data-act="savepage"]').click(); await wait(700);
+  ok('typed by whoever may change Settings, the address goes to Arka for the whole team', S.host === 'design.example.in' && (await p.locator('.sheet.in [data-act="savepage"]').innerText()) === 'Save for the team' && (await p.evaluate(() => RP.app.S.designPageFrom)) === 'team', S.host);
+  // another person's phone: the address comes with the login check, and is not his to change
+  S.host = 'design.stgreenenergy.in'; S.staff.s1.settings = false;
+  await p.evaluate(() => RP.arka.check()); await p.evaluate(() => RP.ui.back()); await wait(400); await p.evaluate(() => RP.share.settings('designpage')); await wait(600);
+  ok('every phone has it with its login check; without the right it is shown, not typed', (await p.evaluate(() => RP.app.S.designPage)) === 'design.stgreenenergy.in' && (await p.locator('.sheet.in [data-row="teampage"]').innerText()).includes('design.stgreenenergy.in') && (await p.locator('.sheet.in [data-field="designpage"]').count()) === 0);
+  S.staff.s1.settings = true; await p.evaluate(() => RP.arka.check());
   // the steps the page lists
   await p.locator('.sheet.in [data-row="steps"]').last().click(); await wait(600);
   const steps = () => p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-list="steps"] .c')].map((x) => [...x.querySelectorAll('input')].map((i) => i.value).join('|')));

@@ -48,7 +48,8 @@
     location: { name: 'Agra', lat: 27.18, lon: 78.01, tz: 5.5 },
     quality: 'auto',
     guideMode: false,      // 6.15.1: the Next line and the six steps in the top bar, for a new executive (App settings, Device)
-    designPage: '',        // 6.15.1: the host of the customer's design page, typed by him (App settings, Documents); its links from 6.15.2
+    designPage: '',        // 6.15.1: the host of the customer's design page (App settings, Documents, Design link); its links from 6.20.0
+    designPageFrom: '',    // 6.20.0: 'team': it came from Arka, or is kept there; 'wait': typed here for the team, not in Arka yet; '': this phone only
     approval: 'last',      // the Notes and approval page: 'last' page of the PDF, 'separate' PDF, or 'none'
     pdfGen: true,          // 6.3.2: page 10 shows the units month by month (App settings, Design PDF)
     tolerance: 300,        // 6.3.2: the tolerance of the site measurements printed on page 5, mm; 0: not printed
