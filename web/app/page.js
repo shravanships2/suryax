@@ -6,17 +6,24 @@
    site is built (a static export), so the check is of the last build: a value changed on the host (Cloudflare)
    shows after the next deployment. Each customer's design opens on its own address under /d/ from SuryaX 6.15.2. */
 
+/* A value as it was pasted: without spaces, line breaks and quotation marks around it. */
+const tidy = (v) => (v || '').trim().replace(/^["']+|["']+$/g, '').trim();
+
+/* No cache option on the fetch: in a static export "no-store" makes Next.js refuse the request before it is sent, and
+   the page said "Not reached" with the right values (25 Dec 2026). The time in the address: each build asks anew, not from
+   the cache of the build before. */
 async function databaseAnswers(url, key) {
+  if (!/^https?:\/\/[^/\s]+/.test(url)) return { ok: false, text: 'The address must start with https://' };
   try {
-    const r = await fetch(url.replace(/\/+$/, '') + '/auth/v1/settings', {
+    const r = await fetch(new URL(url).origin + '/auth/v1/settings?build=' + Date.now(), {
       headers: { apikey: key },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(15000),
     });
     if (r.ok) return { ok: true, text: 'Yes' };
     if (r.status === 401 || r.status === 403) return { ok: false, text: 'The key is not accepted' };
     return { ok: false, text: 'No answer (' + r.status + '). Is the project paused?' };
   } catch (e) {
+    console.error('Setup check, the database was not reached: ' + ((e && e.cause && e.cause.code) || (e && e.name) || 'error'));
     return { ok: false, text: 'Not reached. Check the address.' };
   }
 }
@@ -34,8 +41,8 @@ function Row({ title, sub, state }) {
 }
 
 export default async function SetupPage() {
-  const url = process.env.SUPABASE_URL || '';
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY || '';
+  const url = tidy(process.env.SUPABASE_URL);
+  const key = tidy(process.env.SUPABASE_PUBLISHABLE_KEY);
   const set = (v) => (v ? { cls: 'ok', text: 'Set' } : { cls: 'no', text: 'Not set' });
   let answer = { cls: 'wait', text: 'After both are set' };
   if (url && key) {
