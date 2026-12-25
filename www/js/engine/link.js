@@ -1,0 +1,88 @@
+/* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
+   Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
+   not for copying or redistribution without his written permission. */
+/* 6.20.0: the design as the customer's page gets it (the design link).
+   The page is drawn by the app's own engine and 3D code, so what travels is the plan itself, without anything private,
+   and the results the phone has worked out already: the shade of every panel, the year, the units, the roof's solar
+   access. The page works nothing slow out again and shows the numbers the design PDF shows.
+   Left out, always: the mobile number, the address (the city stays), the lead and its code, the project details, the
+   notes, the map picture, who verified it (Bharat's points of 18 Dec; the seventh paper, section 7).
+   `pack` runs in the app, `unpack` on the page; both run in node, for the checks. */
+(function (root) {
+  const RP = root.RP || (root.RP = {});
+  const PL = RP.plan, R = RP.report, K = RP.kit;
+  const L = (RP.link = {});
+  L.V = 1;
+
+  /* ---------- the link ---------- */
+  // ten letters and digits without 0, 1, I, L and O, made by Arka's database
+  const CODE = /^[2-9A-HJKMNP-Z]{10}$/;
+  L.isCode = (c) => CODE.test(String(c || '').toUpperCase());
+  /* as it is written for a person to read or type: K7M2-P9QX-4T */
+  L.codeText = (c) => { const t = String(c || '').toUpperCase(); return CODE.test(t) ? t.slice(0, 4) + '-' + t.slice(4, 8) + '-' + t.slice(8) : t; };
+  L.codeOf = (t) => { const c = String(t || '').toUpperCase().replace(/[^2-9A-Z]/g, ''); return CODE.test(c) ? c : ''; };
+  L.url = (host, code) => 'https://' + String(host || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '') + '/d/' + code;
+
+  /* ---------- small numbers, small text ---------- */
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return root.btoa ? root.btoa(s) : Buffer.from(u8).toString('base64'); };
+  const unb64 = (t) => { if (!root.atob) return new Uint8Array(Buffer.from(t, 'base64')); const s = root.atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+
+  /* the settings the engine reads when it builds the site again: the rules of the plan's own phone, so nothing is
+     checked or placed by another rule there */
+  const RULES = ['floorH', 'parapetH', 'parapetT', 'wallGap', 'itemGap', 'clearance', 'steelClear', 'walkway', 'emptyAt', 'roomClear', 'checkFrom', 'checkTo', 'location', 'unitsPerKwp', 'tankGap', 'colExt', 'siteCut'];
+
+  /* the plan without what is private or only the phone's */
+  L.planFor = function (plan) {
+    const p = PL.clone(plan), s = p.site || {};
+    for (const k of ['lead', 'doc', 'verify', 'sent', 'shared', 'summary', 'picture', 'undo', 'redo', 'elec', 'created', 'updated']) delete p[k];
+    p.site = { customer: s.customer || '', city: s.city || '', faces: s.faces == null ? null : s.faces, mobile: '', address: '', executive: '', notes: '' };
+    if (s.open) p.site.open = s.open;
+    p.view = { day: '12-21', time: 11 };
+    return p;
+  };
+
+  /* The column heights of the plan's tables as they stand (the kit's with the extension of each table), the same
+     heights once: [{ front, back, extra, n }], and in words by RP.types.standing */
+  const facesWord = (deg) => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+  L.facesWord = facesWord;
+
+  /* the design for the page.
+     o: { year (the annual shade analysis), map (roofs of RP.sunmap.roofOf), poster (a picture, data URL), company { name,
+     logo, phone, web, ask { name, role, phone } }, steps [{ t, d }], note (what changed), app (version) } */
+  L.pack = function (plan, S, res, o) {
+    o = o || {};
+    const sl = plan.solar, set = {}, sh = res.shade;
+    for (const k of RULES) if (S[k] !== undefined) set[k] = PL.clone(S[k]);
+    const model = K.panelById(S.panels || [], sl.panel);
+    const d = { v: L.V, app: o.app || '', at: o.at || new Date().toISOString(), plan: L.planFor(plan), set, panel: model ? PL.clone(model) : null };
+    d.by = (plan.site && plan.site.executive) || '';
+    d.company = Object.assign({ name: 'ST Green Energy' }, o.company || {});
+    d.steps = (o.steps || []).filter((x) => x && x.t);
+    if (o.note) d.note = String(o.note).trim().slice(0, 400);
+    const todo = R.toMeasure(plan, S, res);
+    // what is not measured yet, in words: the page says the design is a draft until it is
+    d.todo = todo.filter((x) => x.what !== 'open').map((x) => x.label).slice(0, 12);
+    d.sum = { units: res.units, month: (res.unitsMonth || []).map((v) => Math.round(v * 10) / 10), day: res.unitsDay ? res.unitsDay.map((v) => Math.round(v * 10) / 10) : null, gen: res.gen || null };
+    if (sh) d.shade = { score: r3(sh.score), dec: sh.decPanels, thin: sh.decThin || 0, panels: [...sh.panels.entries()].map(([id, list]) => [id, list.map((q) => [q.i, r3(q.score), q.decAt.length ? 1 : 0])]) };
+    if (o.year) { const y = o.year; d.year = { n: y.n, from: y.from, to: y.to, days: y.days, periods: y.periods, minutes: y.minutes, panels: y.panels, objects: y.objects.map((q) => ({ id: q.id, name: q.name, thin: q.thin, days: q.days, periods: q.periods, from: r3(q.from), to: r3(q.to), panels: q.panels, minutes: q.minutes })) }; }
+    if (o.map && o.map.length) d.map = o.map.map((m) => { const q = new Uint8Array(m.sun.length); for (let i = 0; i < q.length; i++) q[i] = m.sun[i] > 0 ? Math.max(1, Math.min(255, Math.round(m.sun[i] * 255))) : 0; return { id: m.id, z: m.z, bb: m.bb, step: m.step, nx: m.nx, ny: m.ny, poly: m.poly, holes: m.holes || [], max: r3(m.max), min: r3(m.min), q: b64(q) }; });
+    if (o.poster) d.poster = o.poster;
+    return d;
+  };
+
+  /* The design on the page: the plan, the rules, and the site built from them, with the results the phone sent put where
+     the engine keeps its own. { plan, S, res, year, map, d } or null for a design this page cannot read */
+  L.unpack = function (d) {
+    if (!d || typeof d !== 'object' || !(d.v >= 1) || d.v > L.V || !d.plan) return null;
+    const S = PL.mergeDeep(PL.SETTINGS, d.set || {});
+    if (d.panel) S.panels = [d.panel].concat(S.panels || []);
+    const plan = PL.clone(d.plan);
+    PL.normalise(plan, S);
+    const res = R.evaluate(plan, S), sum = d.sum || {};
+    if (d.shade) res.shade = { score: d.shade.score, decPanels: d.shade.dec, decThin: d.shade.thin || 0, panels: new Map((d.shade.panels || []).map(([id, list]) => [id, list.map(([i, score, dec]) => ({ i, score, decAt: dec ? [12] : [], lossM: null, loss: 1 - score }))])) };
+    res.units = sum.units; res.unitsMonth = sum.month || null; res.unitsDay = sum.day || null; res.gen = sum.gen || null;
+    const map = (d.map || []).map((m) => { const q = unb64(m.q), sun = new Float32Array(q.length); for (let i = 0; i < q.length; i++) sun[i] = q[i] / 255; return Object.assign({}, m, { sun, q: null }); });
+    return { plan, S, res, year: d.year || null, map, d };
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

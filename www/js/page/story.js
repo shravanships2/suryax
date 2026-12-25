@@ -1,0 +1,226 @@
+/* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
+   Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
+   not for copying or redistribution without his written permission. */
+/* 6.20.0, the customer's design page: its parts and their words. Each part is short: a heading, a line or two, the
+   figures that belong to it, while the 3D view above (or beside it, on a computer) shows it. Every number is of the plan:
+   the engine's own, or the results the phone sent with it. */
+(function (root) {
+  const RP = root.RP, K = RP.kit, R = RP.report, U = RP.units, SH = RP.shade, LK = RP.link, G = RP.geo;
+  const SY = (RP.story = {});
+  const ST = RP.stage;
+
+  /* a small builder of elements: h('p', { class, text, onclick, data, aria... }, ...children) */
+  function h(tag, o) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(o || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k === 'html') e.innerHTML = v;
+      else if (k === 'data') for (const [d, x] of Object.entries(v)) e.dataset[d] = x;
+      else if (k === 'style') Object.assign(e.style, v);
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of Array.prototype.slice.call(arguments, 2).flat(4)) if (c != null && c !== false) e.append(c);
+    return e;
+  }
+  SY.h = h;
+  const icon = (name, size) => { const I = RP.icons, k = (I.as && I.as[name]) || name, d = I.ms[k], s = size || 22; return h('span', { class: 'i', 'aria-hidden': 'true', html: d ? '<svg width="' + s + '" height="' + s + '" viewBox="0 -960 960 960"><path d="' + d[0] + '"/></svg>' : '' }); };
+  SY.icon = icon;
+
+  /* ---------- the words of a number ---------- */
+  const feet = (mm) => { const half = Math.round((Math.abs(mm) / 25.4) * 2), f = Math.floor(half / 24), r = (half - f * 24) / 2, inch = r % 1 ? (Math.floor(r) || '') + '\u00bd' : String(r); return (f ? f + '\u00a0ft' : '') + (r ? (f ? '\u00a0' : '') + inch + '\u00a0in' : f ? '' : '0\u00a0in'); };
+  // a figure and its unit stay on one line
+  const mmt = (v) => U.mm(v) + '\u00a0mm';
+  const kwp = (kw) => (Math.round(kw * 100) / 100).toFixed(2).replace(/\.?0+$/, '') + '\u00a0kWp';
+  const units = (v) => U.num(Math.round(v / 10) * 10);
+  const sqm = (a) => Math.round(a / 1e6) + ' m\u00b2', sqft = (a) => U.num(Math.round(a / 92903.04)) + ' sq ft';
+  const date = (t) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  const time = (t) => new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+  const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+  const list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+  Object.assign(SY, { feet, mmt, kwp, units, date, time });
+
+  let u = null, main = null;
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+  /* a size stays whole at the end of a line: "6 x 8 ft", "580 W", "250 x 250 x 140 mm" */
+  const whole = (t) => String(t).replace(/(\d) (?=(?:mm|ft|in|W|kWp|m|\u00d7)(?![A-Za-z]))/g, '$1\u00a0').replace(/\u00d7 (?=\d)/g, '\u00d7\u00a0');
+  SY.whole = whole;
+  const rows = (items, cls) => h('dl', { class: 'rows' + (cls ? ' ' + cls : '') }, items.filter(Boolean).map(([k, v, sub]) => h('div', {}, h('dt', { text: k }), h('dd', {}, h('span', { text: whole(v) }), sub ? h('small', { text: whole(sub) }) : null))));
+  const part = (key, title, ...body) => h('section', { class: 'ch', data: { part: key }, 'aria-label': title }, title ? h('h2', { text: title }) : null, ...body);
+
+  /* the panel model in words: "Adani 620 W, TOPCon, bifacial" */
+  function panelText(long) {
+    const sl = u.plan.solar, m = u.d.panel, L = m ? K.lookOf(m) : null;
+    return [(m && m.make ? m.make + ' ' : '') + sl.watt + ' W', long && L && L.cells === 'hjt' ? 'HJT cells' : long && L && L.cells === 'topcon' ? 'TOPCon cells' : '', long && L && L.rear === 'glass' ? 'bifacial' : ''].filter(Boolean).join(', ');
+  }
+  const facing = () => { const all = [...new Set(u.res.ours.map((g) => LK.facesWord(g.facing)))]; return list(all); };
+  const heights = () => { const f = u.res.ours.map((g) => g.front0), b = u.res.ours.map((g) => g.back0); return [Math.min(...f), Math.max(...b), Math.min(...b)]; };
+
+  /* ---------- the parts ---------- */
+  function cover(on) {
+    const d = u.d, res = u.res, st = SY.state || {};
+    const name = u.plan.site.customer || 'Your roof';
+    return h('section', { class: 'ch cover', data: { part: 'cover' }, 'aria-label': 'Overview' },
+      h('div', { id: 'news' }),
+      h('p', { class: 'lead1', text: 'Rooftop solar design' }),
+      h('h1', { text: name }),
+      h('p', { class: 'meta' }, h('span', { text: u.plan.site.city || 'Agra' }), h('span', { text: date(st.made_at || d.at) }), st.rev ? h('span', { class: 'rev', text: 'Design ' + st.rev }) : null, d.todo && d.todo.length ? h('span', { class: 'draft', text: 'Draft' }) : null),
+      d.note ? h('p', { class: 'changed' }, h('b', { text: 'What changed: ' }), d.note) : null,
+      h('dl', { class: 'facts' },
+        h('div', {}, h('dd', { text: kwp(res.kwp) }), h('dt', { text: 'System size' })),
+        h('div', {}, h('dd', { text: String(res.count) }), h('dt', { text: res.count === 1 ? 'Panel' : 'Panels' })),
+        res.units != null ? h('div', {}, h('dd', { text: units(res.units) + '*' }), h('dt', { text: 'Units a year' })) : null),
+      h('div', { class: 'acts' },
+        h('button', { class: 'bt', data: { act: 'tour' }, onclick: on.tour }, icon('play', 22), 'Play tour'),
+        h('button', { class: 'bt line', data: { act: 'free' }, onclick: on.free }, icon('cube', 22), '3D view')));
+  }
+  function position() {
+    const g = main, gaps = ST.gaps(), res = u.res, over = [].concat(...res.ours.map((t) => (t.fit && t.fit.out) || []));
+    const name = { front: 'Front', rear: 'Rear', left: 'Left', right: 'Right' };
+    const area = res.ours.reduce((a, t) => a + t.Wu * t.Dv, 0), roofs = [...new Map(res.ours.filter((t) => t.surf && t.surf.inner).map((t) => [t.surf.id, t.surf])).values()], roof = roofs.reduce((a, s) => a + Math.abs(G.area(s.inner)), 0);
+    const where = res.ours.length > 1 ? res.ours.length + ' tables of panels' : 'One table of ' + res.count + ' panels';
+    return part('position', 'Position on the roof',
+      h('p', { text: where + ', facing ' + facing() + '.' + (over.length ? ' The panels reach past the parapet by up to ' + mmt(Math.max(...over.map((o) => o.mm))) + ' (' + feet(Math.max(...over.map((o) => o.mm))) + ').' : gaps.length ? ' Distance to the parapet:' : '') }),
+      gaps.length ? h('dl', { class: 'four' }, gaps.map((q) => h('div', {}, h('dt', { text: name[q.side] }), h('dd', {}, h('span', { text: mmt(q.mm) }), h('small', { text: feet(q.mm) }))))) : null,
+      h('p', { class: 'fine', text: 'The panels take ' + sqm(area) + ' (' + sqft(area) + ') of the ' + sqm(roof) + ' (' + sqft(roof) + ') inside the parapet.' }));
+  }
+  function structure() {
+    const [lo, hi] = heights(), free = RP.types.ofPlan(u.plan, u.S).group === 'elevated', person = 1727;
+    return part('structure', free ? 'Raised structure' : 'Structure',
+      h('p', { text: free ? 'The panels stand ' + feet(lo) + ' above the roof at the front and ' + feet(hi) + ' at the rear. The roof below stays free for use.' : 'The panels stand ' + mmt(lo) + ' (' + feet(lo) + ') above the roof at the front and ' + mmt(hi) + ' (' + feet(hi) + ') at the rear.' }),
+      rows([['Height, front edge', mmt(lo), feet(lo)], ['Height, rear edge', mmt(hi), feet(hi)], ['Tilt', Math.round(main.tiltDeg) + '\u00b0', 'facing ' + facing()], ['Structure', RP.types.clientText(u.plan, u.S)]]),
+      free ? h('p', { class: 'fine', text: 'The person in the view is ' + feet(person) + ' tall.' }) : null);
+  }
+  /* The shade over the year in the one line the message and the video say it (R.yearLine: the thin line of the arrester
+     named only when it counts), then what throws it and when */
+  function sunPart() {
+    const S = u.S, y = u.year, sh = u.res.shade, line = y ? R.yearLine(y, S, true) : null, hrs = R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
+    const ok = line ? line.ok : !(sh && sh.decPanels), head = line ? line.text : ok ? 'No shade on the panels on 21 December, ' + hrs : sh.decPanels + ' of ' + u.res.count + ' panels in shade on 21 December, ' + hrs;
+    const by = y ? y.objects.filter((o) => !o.thin).slice(0, 3).map((o) => o.name + ': ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) + ', ' + (o.days >= 365 ? 'every day' : R.periodsText(o.periods, true).replace(/^./, (c) => c.toLowerCase()))) : [];
+    return part('sun', 'Sun and shade',
+      h('p', { class: 'say ' + (ok ? 'ok' : 'some'), text: head + '.' }),
+      by.length ? h('ul', { class: 'by' }, by.map((t) => h('li', { text: t }))) : null,
+      h('div', { class: 'sunbox', data: { sun: 'story' } }),
+      ok ? null : h('p', { class: 'fine', text: 'The shade is counted in the units a year.' }));
+  }
+  function access() {
+    const sh = u.res.shade, grad = ST.STOPS.map(([v, c]) => 'rgb(' + c.join(',') + ') ' + Math.round((v - 0.5) * 200) + '%').join(',');
+    return part('access', 'Sunlight on the roof',
+      h('p', { text: (sh ? 'The panels receive ' + Math.round(sh.score * 100) + '% of the sunlight of an open roof over the year. ' : '') + 'The colours show how much reaches each part of the roof, with the shade of everything around it counted.' }),
+      h('div', { class: 'legend' }, h('i', { style: { background: 'linear-gradient(90deg,' + grad + ')' } }), h('div', {}, ['50% or less', '75%', '100%'].map((t) => h('span', { text: t })))));
+  }
+  function generation() {
+    const m = u.res.unitsMonth || [], mx = Math.max(...m, 1), dayOf = (i) => m[i] / DAYS[i], best = R.bestMonths(m), d = u.res.unitsDay;
+    const say = h('p', { class: 'mon', 'aria-live': 'polite' }), bars = [];
+    const pick = (i) => {
+      bars.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
+      say.replaceChildren(...(i == null ? [d ? 'From about ' + Math.round(d[0]) + ' units a day to ' + Math.round(d[1]) + '*.' : ''] : [h('b', { text: R.MONTHS[i] + ': ' }), 'about ' + units(m[i]) + ' units, ' + Math.round(dayOf(i)) + ' a day*']));
+    };
+    let cur = null;
+    m.forEach((v, i) => bars.push(h('button', { class: 'bar', 'aria-label': R.MONTHS[i] + ', about ' + units(v) + ' units', 'aria-pressed': 'false', onclick: () => { cur = cur === i ? null : i; pick(cur); } }, h('i', { style: { height: Math.max(3, (v / mx) * 100) + '%' } }), h('span', { text: MON[i].charAt(0) }))));
+    pick(null);
+    return part('generation', 'Generation',
+      h('p', { class: 'big' }, h('b', { text: units(u.res.units) + '*' }), ' units a year'),
+      h('div', { class: 'bars', role: 'group', 'aria-label': 'Units by month' }, bars), say,
+      h('p', { class: 'fine', text: '*Indicative estimate, not a guarantee: ' + U.num(u.S.unitsPerKwp) + ' units per kW a year in Uttar Pradesh, adjusted for the tilt, the direction and the shade of this roof.' + (best ? ' Highest in ' + list(best.best) + '.' : '') }));
+  }
+  function equipment() {
+    const res = u.res, st = u.plan.solar.structure, civ = main.kg ? main.kg.civil : null, la = (res.la || []).filter((x) => !x.none).length, old = res.tables.filter((g) => !g.ours && g.surf && g.surf.own).reduce((a, g) => a + g.count, 0);
+    const sizes = u.plan.solar;
+    return part('equipment', 'Equipment',
+      rows([
+        ['Solar panels', res.count + ' \u00d7 ' + panelText(true), U.mm(sizes.L) + ' \u00d7 ' + U.mm(sizes.W) + ' mm each'],
+        ['Structure', RP.types.clientText(u.plan, u.S), main.kg ? 'Columns ' + mmt(main.kg.colF) + ' at the front, ' + mmt(main.kg.colB) + ' at the rear' : null],
+        civ && civ.h > 0 ? ['Column bases', 'Anchored to the roof', 'Civil block ' + U.mm(civ.l) + ' \u00d7 ' + U.mm(civ.w) + ' \u00d7 ' + U.mm(civ.h) + ' mm around each'] : null,
+        la ? ['Lightning arrester', la === 1 ? 'Included' : la + ' included'] : null,
+        old ? ['Existing panels', old + ' on this roof', 'Shown in the view'] : null,
+      ]));
+  }
+
+  /* ---------- the sun by the finger ---------- */
+  /* the day and the hour: a strip of the day with its shade marked on it, and the sun to move along it. In the page's part
+     Sun and shade and in the full view. o: { compact } */
+  const KEYS = [['12-21', '21 Dec', 'Shortest day'], ['3-21', '21 Mar', 'Equal day and night'], ['6-21', '21 Jun', 'Longest day'], ['today', 'Today', '']];
+  const made = {};
+  /* the panels in shade every 10 minutes of a day, by the engine's own count */
+  function dayOf(key) {
+    if (made[key]) return made[key];
+    const d = ST.light(key), a = Math.ceil((d.rise + 0.25) * 6) / 6, b = Math.floor((d.set - 0.25) * 6) / 6, q = SH.dayShade(u.res.W, u.res.tables, u.S, key, a, b);
+    return (made[key] = { rise: d.rise, set: d.set, a, b, steps: q.steps });
+  }
+  const controls = [];
+  SY.sunControl = function (o) {
+    const track = h('div', { class: 'day', role: 'slider', tabindex: '0', 'aria-label': 'Time of day', 'aria-valuemin': 0, 'aria-valuemax': 100 }), shade = h('div', { class: 'shades' }), knob = h('div', { class: 'knob' }), hrs = h('div', { class: 'hrs' });
+    track.append(shade, knob);
+    const chips = KEYS.map(([k, t, s]) => h('button', { class: 'chip', data: { day: k }, 'aria-pressed': 'false', title: s, onclick: () => { ST.play(0); ST.setDay(k); draw(); } }, t));
+    const play = h('button', { class: 'pl', 'aria-label': 'Play the day', data: { act: 'day' }, onclick: () => { if (ST.playing()) ST.play(0); else { if (SY.holdSun) SY.holdSun(); ST.play(7, () => draw()); } draw(); } });
+    const say = h('p', { class: 'now', 'aria-live': 'off' });
+    const el = h('div', { class: 'sunctl' + (o && o.compact ? ' compact' : '') }, h('div', { class: 'top' }, say, play), track, hrs, h('div', { class: 'chips' }, chips));
+    let D = null, key = '';
+    const pos = (hh) => Math.max(0, Math.min(1, (hh - D.a) / (D.b - D.a)));
+    function draw() {
+      const k = ST.day();
+      if (k !== key) {
+        key = k; D = dayOf(k);
+        shade.replaceChildren(); hrs.replaceChildren();
+        // the times some panel is in shade: darker the more panels
+        const n = u.res.count, st = D.steps;
+        let i = 0;
+        while (i < st.length) { if (!st[i].k) { i++; continue; } let j = i; while (j + 1 < st.length && st[j + 1].k) j++; const most = Math.max(...st.slice(i, j + 1).map((q) => q.k)), x0 = pos(st[i].h - 1 / 12), x1 = pos(st[j].h + 1 / 12); shade.append(h('i', { style: { left: x0 * 100 + '%', width: Math.max(0.8, (x1 - x0) * 100) + '%', opacity: 0.35 + 0.5 * (most / n) } })); i = j + 1; }
+        for (let t = Math.ceil(D.a); t <= D.b; t++) if (t % 3 === 0) hrs.append(h('span', { text: R.hourText(t), style: { left: pos(t) * 100 + '%' } }));
+      }
+      for (const c of chips) { const on = c.dataset.day === k; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      play.replaceChildren(icon(ST.playing() ? 'pause' : 'play', 24)); play.setAttribute('aria-label', ST.playing() ? 'Stop' : 'Play the day');
+      sun(ST.hour());
+    }
+    function sun(hh) {
+      if (!D) return;
+      knob.style.left = pos(hh) * 100 + '%';
+      const s = D.steps.reduce((a, q) => (Math.abs(q.h - hh) < Math.abs(a.h - hh) ? q : a), D.steps[0]), t = R.hourText(Math.round(hh * 12) / 12);
+      const by = s && s.k && s.by.length ? cap(R.shadeName(u.res.W, u.res.tables, s.by[0].id)) : '';
+      const txt = !s ? '' : s.k ? s.k + ' of ' + u.res.count + (s.k === 1 ? ' panel in shade' : ' panels in shade') : 'No panel in shade';
+      if (say.dataset.t !== t + txt) { say.dataset.t = t + txt; say.replaceChildren(h('b', { text: t }), h('span', { class: s && s.k ? 'sh' : '', text: txt }), by ? h('small', { text: by }) : ''); track.setAttribute('aria-valuenow', Math.round(pos(hh) * 100)); track.setAttribute('aria-valuetext', t + ', ' + txt); }
+    }
+    let held = false;
+    const at = (e) => { const r = track.getBoundingClientRect(), k = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); ST.setHour(D.a + (D.b - D.a) * k); };
+    track.addEventListener('pointerdown', (e) => { held = true; if (SY.holdSun) SY.holdSun(); ST.play(0); try { track.setPointerCapture(e.pointerId); } catch (x) { /* gone */ } at(e); draw(); e.preventDefault(); });
+    track.addEventListener('pointermove', (e) => { if (held) at(e); });
+    for (const n of ['pointerup', 'pointercancel']) track.addEventListener(n, () => { held = false; });
+    track.addEventListener('keydown', (e) => { const st = { ArrowRight: 1 / 6, ArrowUp: 1 / 6, ArrowLeft: -1 / 6, ArrowDown: -1 / 6, PageUp: 1, PageDown: -1 }[e.key]; if (!st) return; e.preventDefault(); ST.play(0); ST.setHour(Math.max(D.a, Math.min(D.b, ST.hour() + st))); });
+    const c = { el, draw, sun };
+    controls.push(c);
+    return c;
+  };
+  SY.sunMoved = (hh, k) => { for (const c of controls) if (c.el.isConnected && c.el.offsetParent !== null) c.sun(hh, k); };
+  SY.sunDraw = () => { for (const c of controls) c.draw(); };
+
+  /* ---------- after the story: the steps, the approval, the foot ---------- */
+  function next() {
+    const s = u.d.steps || [];
+    if (!s.length) return null;
+    return h('section', { class: 'block', data: { part: 'next' }, 'aria-label': 'Next steps' }, h('h2', { text: 'Next steps' }), h('ol', { class: 'steps' }, s.map((x) => h('li', {}, h('span', { text: x.t }), x.d ? h('small', { text: x.d }) : null))));
+  }
+  function foot() {
+    const c = u.d.company || {}, ph = String(c.phone || '').split(/[\u00b7,;\/|]/).map((t) => t.trim()).filter(Boolean), tol = u.d.tolerance;
+    return h('footer', { class: 'foot' },
+      h('img', { src: SY.logo(), alt: c.name || 'ST Green Energy', class: 'flogo' }),
+      h('p', { class: 'fco' }, h('b', { text: c.name || 'ST Green Energy' }), ph.map((t) => h('a', { href: 'tel:' + t.replace(/[^\d+]/g, ''), text: t })), c.web ? h('a', { href: 'https://' + String(c.web).replace(/^https?:\/\//i, ''), target: '_blank', rel: 'noopener', text: String(c.web).replace(/^https?:\/\//i, '') }) : null),
+      h('p', { class: 'fine', text: 'Drawn to scale from the measurements of this site' + (u.d.by ? ' by ' + u.d.by : '') + (tol ? ', tolerance \u00b1' + mmt(tol) : '') + '. All dimensions are verified on site before installation.' }),
+      SY.live ? h('p', { class: 'fine', text: 'When this page is opened, and which parts are viewed, is shown to the ' + (c.name || 'ST Green Energy') + ' team that prepared it.' }) : null,
+      // the one line of the developer, as on page 1 of the design PDF
+      h('p', { class: 'dev' }, 'SuryaX Solar Roof Planner. Developed by ', h('b', { text: 'Shravan Chaudhary' })));
+  }
+  SY.logo = () => (u && u.d.company && u.d.company.logo) || SY.logoFile || 'img/stg-logo.svg';
+
+  /* the whole page into its places: into (the parts beside the view), rest (what follows) */
+  SY.build = function (x, into, rest, on) {
+    u = x; main = ST.main(); controls.length = 0; for (const k of Object.keys(made)) delete made[k];
+    const fn = { cover: () => cover(on), position, structure, sun: sunPart, access, generation, equipment };
+    into.replaceChildren(...ST.parts.map((k) => fn[k]()));
+    const box = into.querySelector('[data-sun]');
+    if (box) { const c = SY.sunControl(); box.append(c.el); c.draw(); }
+    rest.replaceChildren(...[next(), RP.answer.block(u), foot()].filter(Boolean));
+  };
+  SY.panelText = panelText;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

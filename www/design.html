@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
+     Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
+     not for copying or redistribution without his written permission. -->
+<!-- 6.20.0: the customer's design page. In the app it is the preview of a design link (design.html?app=1). For the web
+     tools/web-page.mjs makes one file each of its styles and scripts out of what is listed here, and the design page
+     at Cloudflare serves them at /d/<code>. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#E6EEF5">
+<meta name="format-detection" content="telephone=no">
+<title>Rooftop solar design</title>
+<!--head-->
+<link rel="stylesheet" href="css/design.css">
+<!--/head-->
+</head>
+<body class="loading">
+<div id="gone" hidden></div>
+<div id="tour">
+  <div id="stage">
+    <div id="v">
+      <div id="view" role="img" aria-label="The roof with its solar panels in 3D. Drag sideways to turn it."></div>
+      <div id="over" aria-hidden="true"></div>
+      <img id="poster" alt="" hidden>
+      <div id="load" role="status"><div class="arc"><i></i></div><span>Loading the design</span></div>
+      <header id="head"><img id="logo" src="img/stg-logo.svg" alt="ST Green Energy"><div class="sp"></div><button id="fopen" class="gl tx"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full view</button><button id="fclose" class="gl" aria-label="Close the full view"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+      <div id="tourbar" hidden></div>
+      <div id="north" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 34 34"><path class="n" d="M17 5l5 12h-10z"/><path class="s" d="M17 29l5-12h-10z"/></svg></div>
+      <div id="clock"></div>
+      <div id="freebar" hidden></div>
+    </div>
+    <div id="lip"></div>
+  </div>
+  <div id="col"><main id="parts"></main></div>
+</div>
+<div id="rest"></div>
+<div id="cover0" hidden></div>
+<div id="bar"></div>
+<noscript>This page needs JavaScript to show the design.</noscript>
+<!--scripts-->
+<script src="js/vendor/vendor.js"></script>
+<script src="js/config.js"></script>
+<script src="js/engine/units.js"></script>
+<script src="js/engine/geo.js"></script>
+<script src="js/engine/sun.js"></script>
+<script src="js/engine/kit.js"></script>
+<script src="js/engine/profiles.js"></script>
+<script src="js/engine/types.js"></script>
+<script src="js/engine/plan.js"></script>
+<script src="js/engine/solar.js"></script>
+<script src="js/engine/la.js"></script>
+<script src="js/engine/shade.js"></script>
+<script src="js/engine/report.js"></script>
+<script src="js/engine/link.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/views.js"></script>
+<script src="js/page/stage.js"></script>
+<script src="js/page/story.js"></script>
+<script src="js/page/answer.js"></script>
+<script src="js/page/page.js"></script>
+<!--/scripts-->
+</body>
+</html>

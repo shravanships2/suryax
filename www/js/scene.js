@@ -1900,6 +1900,18 @@
     SC.setPerson(o.person || null);
     SC.request();
   };
+  /* 6.20.0, for the customer's page: the group of a thing on the site ('b:' and its id, 't:' and a table's id), and the two
+     layers of the sun faded in and out without a build: { map, path }, each 0 to 1 */
+  SC.group = (key) => groups.get(key) || null;
+  SC.layer = function (o) {
+    const fade = (grp, v) => {
+      if (!grp || v == null) return;
+      grp.visible = v > 0.01;
+      grp.traverse((x) => { const m = x.material; if (!m) return; if (m.userData.op0 == null) { m.userData.op0 = m.opacity; m.userData.tr0 = m.transparent; } m.opacity = m.userData.op0 * v; m.transparent = v < 0.999 || m.userData.tr0; });
+    };
+    fade(mapGroup, o.map); fade(pathGroup, o.path);
+    SC.request();
+  };
   /* one block again (while it is stretched or raised by a finger) */
   SC.rebuildBlock = function (w) {
     const key = 'b:' + w.id, old = groups.get(key);

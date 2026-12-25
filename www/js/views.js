@@ -166,6 +166,23 @@
     };
   };
 
+  /* 6.20.0, for a view turned by hand (the customer's page): what of others stands between a camera and our roof. Gives a
+     function of the camera's place (mm): a Map of the thing's id and the share of the panels and the roof it hides */
+  VW.inWay = function (res) {
+    const others = blockers(res.W).filter((o) => { const w = res.W.by.get(o.id); return w && !w.own; }), aims = targets(res);
+    const all = aims.reduce((a, t) => a + t.w, 0) || 1;
+    return (from) => {
+      const out = new Map();
+      for (const o of others) {
+        let got = 0;
+        if (from[2] > o.z0 && from[2] < o.z1 && G.inPoly(o.poly, from[0], from[1])) got = all;
+        else for (const t of aims) if (hits(from, t.p, o)) got += t.w;
+        if (got) out.set(o.id, got / all);
+      }
+      return out;
+    };
+  };
+
   /* The yaws to try, best first: from the front of the panels (or of the house when there are none),
      a little to the side that shows more of the front of the house, then the other side, then
      straighter or further round; last from behind. */
@@ -234,7 +251,8 @@
   /* Where a person may stand to show the size of things: on the roof beside the first table, clear
      of walls, things and the table itself; how 'under': under its panels, between two frames.
      { x, y, z, face (plan direction the person looks) } or null */
-  VW.personSpot = function (res, how) {
+  // side (6.20.0): 1 the right of the table first, -1 its left (seen from its front)
+  VW.personSpot = function (res, how, side) {
     const g = res.ours.find((t) => t.kg) || res.ours[0], S = g && g.surf;
     if (!g || !S || !S.inner) return null;
     const room = G.inset(S.inner, 350);
@@ -254,6 +272,7 @@
       }
     }
     const tries = [[-half - 550, -dv - 450], [half + 550, -dv - 450], [-half - 650, 0], [half + 650, 0], [-half + 400, -dv - 750], [half - 400, -dv - 750], [0, -dv - 800], [-half - 600, dv + 300], [half + 600, dv + 300], [-half * 0.5, dv + 600], [half * 0.5, dv + 600]];
+    if (side) tries.sort((a, b) => (Math.sign(b[0]) === side) - (Math.sign(a[0]) === side));
     for (const [su, sv] of tries) {
       const q = g.at(su, sv);
       if (!free(q)) continue;
