@@ -10,7 +10,7 @@ mkdir -p "$out"
 : > "$out/app-messages.txt"
 : > "$out/phone-log.txt"
 
-# build 164: nothing asked of the emulator may hold the whole run up (a film that did not end): each question has a time
+# build 165: nothing asked of the emulator may hold the whole run up (a film that did not end): each question has a time
 ADB="$(command -v adb)"
 adb() { timeout -k 5 "${ADB_TIME:-90}" "$ADB" "$@"; }
 # adb reads from the keyboard unless told not to; inside a loop that would swallow the list of screens

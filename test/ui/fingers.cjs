@@ -5089,6 +5089,25 @@ async function build6191(T) {
       return out;
     });
     ok('at every height of the sun, morning and evening, the date, the greeting and the line under it stand out from the sky behind them, the times of the day from the ground (4.5 to 1)', words.length === 0, words);
+    // 6.19.2: the altitude beside the sun never lies on the mark of a visit, all day long, for a visit at each half hour
+    const lies = await p.evaluate(async () => {
+      const A = RP.app, H = RP.home, sun0 = H.sunNow, was = [], d = new Date(); let seen = 0, gone = 0;
+      const at = (hr) => { const x = new Date(d); x.setHours(Math.floor(hr), Math.round((hr % 1) * 60), 0, 0); return x.toISOString(); };
+      for (let v = 8; v <= 17; v += 0.5) {
+        for (let f = 0.02; f < 0.99; f += 0.04) {
+          const s0 = sun0(); H.sunNow = () => Object.assign({}, s0, { f, el: 38 * Math.sin(Math.PI * f), up: true, pm: f > 0.5 });
+          H.visits([at(v)]); await A.drawHome(); H.visits([at(v)]);
+          const box = document.querySelector('#homeBody .hero-sky').getBoundingClientRect(), al = document.querySelector('#homeBody .hero-al');
+          if (al.style.visibility === 'hidden') { gone++; continue; }
+          const g = document.createRange(); g.selectNodeContents(al); const r = g.getBoundingClientRect(); seen++;
+          for (const c of document.querySelectorAll('#homeBody .hero-v circle:last-child')) { const q = c.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, dx = x - Math.max(r.left, Math.min(r.right, x)), dy = y - Math.max(r.top + 3, Math.min(r.bottom - 3, y)); if (Math.hypot(dx, dy) < q.width / 2) was.push([v, Math.round(f * 100) / 100, Math.round(dx), Math.round(dy)]); }
+          if (r.left < box.left + 4 || r.right > box.right - 4) was.push(['edge', f]);
+        }
+      }
+      H.sunNow = sun0; H.visits([]); await A.drawHome();
+      return { was: was.slice(0, 8), n: was.length, seen, gone };
+    });
+    ok('the altitude stands beside the sun, never on the mark of a visit, at any hour', lies.n === 0 && lies.seen > 400 && lies.gone < 30, lies);
     s = await p.evaluate(async () => {
       const A = RP.app, G = RP.greet, h0 = G.hello, m0 = RP.arka.me, out = [];
       for (const [hi, name] of [['Happy Independence Day', 'Shivendrapratap Singh'], ['Good afternoon', 'Venkatasubramanian Iyer'], ['Good morning', 'Raj']]) {

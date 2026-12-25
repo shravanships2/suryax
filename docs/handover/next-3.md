@@ -5,11 +5,11 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 `next.md`: this file changes with every build of the run and is copied to the STG project after each; `next.md`
 (what is not built yet, in the order planned) is copied once, at the end of the run.
 
-## 6.19.2, build 164: the music of the video
+## 6.19.2, build 165: the music of the video
 
 As built: `app-view.md`, the section 6.19.2. Open points 556 to 558.
 
-### His test of the music, in build 164
+### His test of the music, in build 165
 
 1. **App settings, Design PDF and video, Video music**: listen to First Light and to its quiet version, on the phone's own
    speaker and with earphones. Which one? Is anything in it wrong to the ear: the tune, the beat, too full, too loud (556)?
@@ -23,10 +23,11 @@ As built: `app-view.md`, the section 6.19.2. Open points 556 to 558.
 As built: `app-view.md`, the section 6.19.1. Open points 544 to 555. After it, on his word of 25 Dec, 02:02: **the music of the
 video** (6.19.2). Then, on his word: the design link (6.15.2), once his Cloudflare page stands.
 
-**Build 163 was not released by itself**: on the build machine two checks looked before the login had gone over into Home (the
-check was wrong, not the app: `traps-2.md`). Everything of it is in build 164: he tests both with that one.
+**Builds 163 and 164 were not released**: in 163 two checks on the build machine looked before the login had gone over into Home
+(the check was wrong, not the app: `traps-2.md`); 164 was ended after five minutes for a last correction of the greeting.
+Everything of both is in build 165: he tests all of it with that one.
 
-### His test of 6.19.1, in build 164
+### His test of 6.19.1, in build 165
 
 1. **Close the app fully, then tap its icon.** The sun stands in the middle of the screen from the tap on, rises into the
    logo over the roofs, the view draws back into the card of the greeting. Is there a jump or an empty moment between the

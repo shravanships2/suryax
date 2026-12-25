@@ -386,7 +386,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   has landed (`RP.motion.opening.running()` says when). An answer of Arka that a check wants to see waited for is held by
   the check itself (`shut()`, `open()` in the flow `build6191`), not by a number of ms.
 
-**6.19.2** (build 164):
+**6.19.2** (build 165):
 
 - **`git ls-tree -l` in a clone without files fetches every one of them** to say its size (`--filter=blob:none`): names alone.
 - **The octave in a sample's name is the library's own** (C3 or C4 for the middle C): the pitch class is taken from the name,

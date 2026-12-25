@@ -287,7 +287,7 @@ takes the place of another comes in with a short way up (`M.enter`).
   needed. The 3D view (WebGL) of the app stands still in those moments. A small house whose place on the screen has gone
   is stopped within four seconds (`RP.mini.live()`).
 
-## 6.19.2, build 164: First Light, the music of the 3D video
+## 6.19.2, build 165: First Light, the music of the 3D video
 
 His message of 25 Dec, 02:02: "build the music for the video too after you work is finished". Open points 556 to 558; his
 test: `next-3.md`. How the piece is made: `design/music/README.md`.
@@ -315,3 +315,6 @@ the first beat of one.
 - A video made before is made again when it is shared next (`MAKE` 7).
 - Also in this build: in the line of results of the Solar tab each figure has at least the width of its own words ("10 of 11"
   ran over the line into the kWp), and the phone's bars go with the opening (above).
+- On the greeting the sun's altitude lay on the ring of a visit within the hour (`beside` in `home.js`): it stands on the
+  right before noon, on the left late, over the sun near the roofs, and goes to the next free place where a mark stands in the
+  way.

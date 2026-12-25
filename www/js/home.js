@@ -144,16 +144,30 @@
     D.alt.textContent = words;
     D.alt.setAttribute('aria-label', words ? 'Altitude of the sun ' + Math.round(s.el) + '\u00b0' : '');
     D.alt.classList.toggle('on', !!moving);
-    // beside the sun on the side with room; near the roofs, and under a finger, over it
-    const w = moving ? 104 : 30, low = moving || at[1] > HZ - 22, x = low ? Math.max(8, Math.min(D.W - w - 8, at[0] - w / 2)) : s.f > 0.78 ? at[0] - 20 - w : at[0] + 20;
-    Object.assign(D.alt.style, { left: x.toFixed(1) + 'px', top: (low ? at[1] - (moving ? 44 : 34) : at[1] - 8).toFixed(1) + 'px', width: w + 'px', textAlign: low ? 'center' : s.f > 0.78 ? 'right' : 'left' });
+    if (moving) Object.assign(D.alt.style, { left: Math.max(8, Math.min(D.W - 112, at[0] - 52)).toFixed(1) + 'px', top: (at[1] - 44).toFixed(1) + 'px', width: '104px', textAlign: 'center', visibility: '' });
+    else beside(s, at);
+  }
+  /* the altitude beside the sun: before noon on its right, late on its left, near the roofs over it; where a visit's mark
+     stands in the way (a visit within the hour), the next place that is free, on the left clear of the sun's path; nowhere
+     when none is */
+  function beside(s, at) {
+    const D = drawn, w = 30, hh = 16, [x, y] = at || D.A0.at(Math.max(-0.045, Math.min(1.045, s.f))), L = x - 20 - w, R = x + 20;
+    const to = y > HZ - 22 ? [[x - w / 2, y - 34, 'center'], [x - w - 2, y - 34, 'right'], [x + 2, y - 34, 'left']] : s.f > 0.78 ? [[L, y - 8, 'right'], [L, y, 'right'], [R, y - 8, 'left']] : [[R, y - 8, 'left'], [L, s.f < 0.5 ? y - 19 : y + 2, 'right']];
+    const V = spots(s), free = to.find(([a, b]) => a >= 8 && a + w <= D.W - 8 && !V.some((v) => Math.hypot(v.x - Math.max(a, Math.min(a + w, v.x)), v.y - Math.max(b, Math.min(b + hh, v.y))) < v.r));
+    const [a, b, side] = free || to[0];
+    Object.assign(D.alt.style, { left: a.toFixed(1) + 'px', top: b.toFixed(1) + 'px', width: w + 'px', textAlign: side, visibility: free ? '' : 'hidden' });
+  }
+  /* today's site visits on the path of the sun: where each stands, how large its mark is, which is the next */
+  function spots(s) {
+    const now = new Date(), list = (visits || []).map((v) => { const d = new Date(v), hr = d.getHours() + d.getMinutes() / 60; return { d, f: (hr - s.rise) / (s.set - s.rise) }; }).filter((v) => v.f > 0.01 && v.f < 0.99).sort((a, b) => a.d - b.d), next = list.find((v) => v.d >= now);
+    return list.map((v) => { const p = drawn.A0.at(v.f); return { x: p[0], y: p[1], is: v === next ? 'next' : v.d < now ? 'over' : '', r: v === next ? 10 : 6 }; });
   }
   /* today's site visits on the path of the sun, each at its time: the next one with a ring, those over paler */
   function marks() {
     const D = drawn, g = D && D.path && D.path.querySelector('.hero-vs');
     if (!g) return;
-    const s = D.now, list = (visits || []).map((v) => { const d = new Date(v), hr = d.getHours() + d.getMinutes() / 60; return { d, f: (hr - s.rise) / (s.set - s.rise) }; }).filter((v) => v.f > 0.01 && v.f < 0.99).sort((a, b) => a.d - b.d), next = list.find((v) => v.d >= new Date());
-    g.innerHTML = list.map((v) => { const p = D.A0.at(v.f), c = v === next ? ' next' : v.d < new Date() ? ' over' : ''; return '<g class="hero-v' + c + '" transform="translate(' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ')">' + (v === next ? '<circle class="rg" r="9"/>' : '') + '<circle class="dt" r="4.4"/></g>'; }).join('');
+    g.innerHTML = spots(D.now).map((v) => '<g class="hero-v' + (v.is ? ' ' + v.is : '') + '" transform="translate(' + v.x.toFixed(1) + ' ' + v.y.toFixed(1) + ')">' + (v.is === 'next' ? '<circle class="rg" r="9"/>' : '') + '<circle class="dt" r="4.4"/></g>').join('');
+    if (!D.alt.classList.contains('on')) beside(D.now);
   }
   /* a finger on the lower part of the sky, sliding across: the sun goes with it. Up and down still scrolls the page */
   function finger() {
