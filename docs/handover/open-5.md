@@ -266,10 +266,9 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     approval says itself that price, payment and subsidy are not part of it. His word: free, or only with the booking.
 561. **A draft can be approved**: the page then lists what is measured on site later and says that a revised design follows if a
     measurement changes it. The other way: no Approve button until nothing is pending.
-562. **The design link is not in Arka's test database yet.** GitHub starts no job in the private ark repository while his billing
-    is open (25 Dec, 13:52), so the Database workflow could not apply the migration. He pastes one text into Supabase's SQL Editor (made by
-    `supabase/by-hand.mjs` there, tried on a copy of the database), or puts the billing right and runs the workflow. Until
-    then SuryaX says: The design link is not set up in Arka.
+562. **Done: the design link is in Arka's test database** since 25 Dec, 17:59 (the Database workflow of the ark repository, run by hand
+    after he had made it public at 17:34; all its tests passed first). The one text for Supabase's SQL Editor
+    (`supabase/by-hand.mjs` there) was not needed.
 563. **Links are for testing until Arka is live**: they stand on the test database, whose data may be loaded anew. His own number
     on the lead, no customer.
 564. **Not tried on a real phone, and not on an iPhone at all** (only Chrome is here; the page keeps to what Safari has had since
@@ -297,3 +296,12 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     move there.
 575. **The pictures of the page's 3D view were judged on a computer** at the sizes of five phones, a tablet and a laptop, not in
     the sun on a roof.
+576. **The page's address is known to him only.** Cloudflare names it inside his account and nowhere a build can read it (not on the
+    commit's check, not on the pull request). Until it is typed once in App settings, Documents, Design link, no link can be
+    sent. If he sends it in the chat: the live page is checked first, and the address can be built into the app as the
+    default, so that nobody types it; an address typed in App settings then wins over it.
+577. **Cloudflare also builds `main`** at every push there, and fails, because the page's project stands on `web-static` only: a red
+    cross "Workers Builds: suryax-design" at the commit. It changes nothing on the web. Off in Cloudflare: suryax-design, Settings, Build,
+    Branch control, builds for non-production branches.
+578. **The branch `web-check`** was Claude's, for one try on 25 Dec to read the page's address from a preview build. It is of no use
+    and can be deleted (a session here may not delete a branch).

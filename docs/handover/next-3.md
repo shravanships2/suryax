@@ -7,16 +7,15 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 
 ## 6.20.0, build 167: the design link, his message of 25 Dec, 12:37
 
-As built: `app-link.md`. The process and what is best to send: `docs/design-link-solution.md`. Open points 559 to 575.
+As built: `app-link.md`. The process and what is best to send: `docs/design-link-solution.md`. Open points 559 to 578.
 
-### Before his test: two things only he can do
+### Before his test: the address of the page
 
-1. **Arka's test database** (562): the text `arka-design-link.sql` he was given on 25 Dec, pasted whole into Supabase, project
-   ark-test, SQL Editor, Run once. It answers "Done: design_links". (Or: GitHub's billing put right, then the workflow Database
-   of the ark repository run by hand.)
-2. **The address of the page**: in Cloudflare, Workers, `suryax-design`: the `workers.dev` address. Opened with `/setup` behind it,
-   every row is green. Then in SuryaX: App settings, Documents, Design link, the address, Save. Typed by him it is on every
-   phone of the team.
+Arka's test database has the design link since 25 Dec, 17:59 (562). What is left is his:
+
+**The address of the page** (576): in Cloudflare, Workers, `suryax-design`: the `workers.dev` address. Opened with `/setup` behind it,
+every row is green. Then in SuryaX: App settings, Documents, Design link, the address, Save for the team. Typed by him it is
+on every phone of the team.
 
 ### His test of build 167
 
@@ -36,6 +35,19 @@ As built: `app-link.md`. The process and what is best to send: `docs/design-link
 8. **Without a network**: Preview opens; Send says that it needs the network.
 9. **His word on**: the days of the next steps (559), approval before the booking (560), a draft that can be approved (561), how
    often Arka rings (566), Hindi (568), his own address before customers have links (569).
+
+### What was checked for build 167, and what was not
+
+| Checked | Where | Result |
+| --- | --- | --- |
+| The engine and the words | 239 tests, here and on GitHub | All pass |
+| Every screen by finger, the customer's page with it | 1021 checks in a phone-size Chrome, here and on GitHub (run 67) | All pass |
+| The phone app itself | An Android 14 emulator, 80 screens and a short video (run 68) | All stand. The Preview of the customer's page is ready 37 s after the start of the app there, where the 3D is drawn without a graphics chip |
+| Arka's side | 1329 database tests, then applied to `arka-test` (17:59) | All pass |
+| The page as Cloudflare serves it | `wrangler dev` here, the same files as on the web | Opens, approves, takes a change; 372 KB at the first opening, 35 to 60 KB for a design |
+
+**Not checked**: a real phone; an iPhone; the page at its own address on the web (576); a link made by the app in the real Arka and
+opened by somebody else. That is his test above, and points 1, 2 and 4 of it are the ones that matter first.
 
 ## 6.19.2, build 165: the music of the video
 

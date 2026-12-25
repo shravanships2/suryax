@@ -11,38 +11,35 @@ build with proper handover document that next claude can continue smoothly").
 
 ## Now
 
-Version **6.19.2**, build 165 (25 Dec 2026): **his messages of 25 Dec, 01:26, 02:02 and 02:19, built at once** (`decisions-3.md`; as built `app-view.md`). **6.19.1**: the opening from the phone's start screen into the greeting; the greeting as a scene (sky, roofs and moon of the hour, today's site visits, a finger on the sun); the login's button that turns into the sun; **a movement of its own for each kind of work** (a small house in 3D, `mini.js`; seven small loaders) (544 to 555). **6.19.2**: **First Light**, our own music for the 3D video, made to its shots (`design/music`; 556 to 558). Both are in build 165 (163 and 164 were not released: `next-3.md`). His word on **build 162** (gestures, the folding bar, the shading mark, the chat of the plan's number, the message): "everything is working great". **Asked and not built**: the Owner's account (6.18.3: Arka first; its accounts and plan limit wait on 525) and **SuryaX Editions** (24 Dec, 10:26: a question only: 525; `docs/build-notes.md`, 10.4). Repository
-`shravanships2/suryax`, branch `main`. **Public** since 11 Dec, so that
-GitHub runs the builds free while his billing is blocked; on 17 Dec: "we'll make it public for sometime and then
-private" (`next.md`).
+Version **6.20.0**, build 167 (25 Dec 2026; 166 was not released): **the design link** (his message of 25 Dec, 12:37): one WhatsApp message with
+one link opens the customer's roof in 3D on a page of our own; there he approves the design, or requests a change with the
+spot shown on the roof. In the app: Share, Design link; Preview, also to sign at the visit; Customer responses on Home;
+the code on the design PDF. **What is best to send, and the process: `docs/design-link-solution.md`; as built:
+`app-link.md`**; open points 559 to 578; his test: `next-3.md`. **It lives in three places**: this repository (`main`); the
+page on the web, branch `web-static`, folder `web/`, Cloudflare Workers (a push there is live within a minute; made from
+`www/` by `tools/web-page.mjs`, again with every build that changes the look of the roof); Arka's database (the `ark`
+repository, request R96; in `arka-test` since 25 Dec, 17:59). **What is missing is the page's address**: he alone sees it, in
+Cloudflare, and types it once in App settings (576). Also in this build: a structure
+with extended columns is named by the height it has; **ST Green installs 6 × 8 ft only, for now**.
+Before it, build 165 (6.19.1, 6.19.2, the same day): the opening, the greeting, the login, work in progress, First Light, our
+own music for the video (`app-view.md`; 544 to 558). His word on **build 162** (6.19.0): "everything is working great". **Asked
+and not built**: the Owner's account (6.18.3: Arka first; its accounts and plan limit wait on 525) and **SuryaX Editions** (24
+Dec, 10:26: a question only: 525; `docs/build-notes.md`, 10.4). Repository `shravanships2/suryax`, branch `main`. **Public**
+since 11 Dec, so that GitHub runs the builds free while his billing is blocked; on 17 Dec: "we'll make it public for
+sometime and then private" (`next.md`).
 
-- **The eleventh paper was built in one run, on his word of 23 Dec, 14:40** ("for now do the d-two tone coz it's
-  going with the theme now build the next version with these updates the ui and all things you just proposed this and
-  before this"; `decisions-3.md`): `docs/home-structures-proposal.md` (structures named by their height with their
-  availability, Home, Owner and Staff, existing panels as panels, objects and Mounting, the tab icons in style D ·
-  Two-tone, motion). Each build tested and released by itself (`v<version>-build-<n>`), the next pushed only after
-  the release of the one before; no question on the way, Claude's pick where the paper left a choice, as an open point
-  (`open-4.md`, from 487; `open-5.md`, from 501), his to change. **`next-3.md` holds his test of each build;
-  `app-home.md` holds each build as built; `docs/build-notes.md`, section 10, what was learnt.** What he saw:
-  Claude artifact "SuryaX proposal 11: live prototype", https://claude.ai/artifact/7mZ6kB9XYJCP1iZ274vmfV, and the
-  canvas "SuryaX proposal 11: Home, structures, icons, motion", https://claude.ai/artifact/H5JTRtuV2JApjXvsqPKh9f.
-
-  | Build | Version | What | Open points |
-  |---|---|---|---|
-  | 152 | 6.18.0 | **Structures by their height**: "ASK 6 × 8 ft · HDG" and "· ZAM"; the groups Elevated, Low, Site-cut; availability In stock, To order, Not offered on each type, each site-cut size and the column extension; Solar, Structure as one row a product with its coatings as a choice; Column extension in place of Column height adjustment. **Existing panels on the customer's own house drawn as panels**, with the tag "Existing · 6 panels" in the Plan view. **The icons of the tabs two-tone** | 487 to 493 |
-  | 153 | 6.18.1 | **Home**: the greeting, Sun today (sunrise, solar noon, sunset and the sun now, over the place of App settings), Today, Plans as one list with a search, the filters All, Draft, Ready, Shared, Not linked and the picture of each plan's own model; a lead with several plans one row that opens; the person's initials and the sync state in the head. **Motion**: the opening on a cold start; the mark of work in progress (roof, sun, page, film) in place of every spinner | 494 to 500 |
-  | 157 to 161 | 6.18.2 | **Objects**: the Add sheet in six heads (Rooftop structures, Rooftop services, Use of the roof); Desert cooler, Vent pipe, Antenna mast, Pipe run, Rainwater outlet (a civil block keeps 300 mm from it), Column stub, Walkway, Lift room, Masonry tank; Pots is Planters. **Overhead power line**: no table under it or nearer beside it than the horizontal clearance of the CEA safety regulations of 2023 (**his electrical contractor to confirm: 501**). **Mounting** of an AC unit, a cooler, a dish, a mast: On the roof, On the parapet, On a wall face. **Build 158**: the pictures of the objects (512). **Builds 160 and 161**: his feedback on the share (`app-home.md`) | 501 to 533 |
-  | 162 | 6.19.0 | **His message of 24 Dec, 22:08**: gestures, the folding bar, the shading mark, the customer's chat, the message (`app-view.md`) | 534 to 543 |
-  | 165 | 6.19.1 | **His messages of 25 Dec**: the opening, the greeting, the login, work in progress (`app-view.md`) | 544 to 555 |
-  | 165 | **6.19.2** | **First Light**, the music of the video; its shots whole bars; App settings, Video music with a button to listen | 556 to 558 |
-  | not here | 6.18.3 | The Owner's account: company settings for the Owner alone and kept in Arka, Team (new account, Active, SuryaX access), a plan limit (24 Dec, 03:28). Arka first (477, 520 to 523); Team and the limit wait (525) | |
-
+- **The eleventh paper** (`docs/home-structures-proposal.md`), built in one run on his word of 23 Dec, 14:40: 6.18.0
+  structures by their height, existing panels, two-tone icons (152); 6.18.1 Home and motion (153); 6.18.2 objects, the
+  power line, Mounting (157 to 161). As built: `app-home.md`; open points 487 to 533. **The overhead power line waits for his
+  electrical contractor (501, 502).** What he saw: Claude artifact "SuryaX proposal 11: live prototype",
+  https://claude.ai/artifact/7mZ6kB9XYJCP1iZ274vmfV, and the canvas "SuryaX proposal 11: Home, structures, icons, motion",
+  https://claude.ai/artifact/H5JTRtuV2JApjXvsqPKh9f.
 - **Before it, the redesign in six builds, 6.17.0 to 6.17.5** (builds 144 to 151), on his word of 23 Dec, 03:25 ("build"), from the eighth, ninth and
   tenth papers: 6.17.0 the layout without commands and the Solar tab; 6.17.1 the words and the icons; 6.17.2 Models
   1; 6.17.3 Training; 6.17.4 the larger 3D view and the measurement run; 6.17.5 Home by today's visits. Each build's
   row: `versions-3.md`; as built: `app-redesign.md`; open points 401 to 474; his test of each: `next-3.md`. Not built
-  in that run: company settings from Arka (373, 473), Practice mode, Models 2. **Nothing of either run was measured
-  on a phone.**
+  in that run: company settings from Arka (373, 473), Practice mode, Models 2. **Nothing of any of these runs was
+  measured on a phone.**
 - **The STG project** gets the files a build changed after each build; the lines under the map say which copies are
   current and which are older. The repository is always the current copy.
 - **Before those**: **6.16.0** (build 143, 22 Dec) Best position, the Sun map, tables of 4 to 20 panels, Column spacing,
@@ -51,9 +48,8 @@ private" (`next.md`).
   (138) look A, nine worked examples, the sample site (325 to 334). **6.14.0 to 6.14.3** (134 to 137): the roof measured inside the parapet, tables named by panels, things that stay on
   the roof, every card in one order, guides (274 to 324). Each version's row: `versions-2.md`; from 6.17.0: `versions-3.md`.
 - **Releases**: the release's title and the APK's name carry the version and the build
-  (`SuryaX-6.19.2-build-165.apk`), and from 6.15.1 the folder `web/` as `SuryaX-design-page-6.19.2.zip`. `test-latest`
-  is the newest build; from 6.17.0 each build also stays under its own tag, `v<version>-build-<n>` (6.17.0 to
-  6.17.5: 144, 146, 147, 148, 150, 151; 6.18.0: 152; 6.18.1: 153; 6.18.2: 157, 158, 160, 161; 6.19.0: 162; 6.19.2: 165). Android
+  (`SuryaX-6.20.0-build-167.apk`; to 6.19.2 also the old web folder as a zip). `test-latest` is the newest build; from 6.17.0 each build also stays under its own tag, `v<version>-build-<n>` (6.17.0 to
+  6.17.5: 144, 146, 147, 148, 150, 151; 6.18.0: 152; 6.18.1: 153; 6.18.2: 157, 158, 160, 161; 6.19.0: 162; 6.19.2: 165; 6.20.0: 167). Android
   installs an older build only after the app is removed from the phone.
 - **The papers of 11 to 16 Dec** (each proposed; nothing of them is built but 6.14.1 to 6.16.0; his messages with his own words
   are in `decisions-2.md`): `docs/look-accuracy-proposal.md` (11 Dec: the 3D look and the accuracy of measuring and
@@ -79,17 +75,16 @@ private" (`next.md`).
   of his form; **the design page automatic** from its first version (Arka's database as the store, Netlify's free plan
   as the host, the Next.js project in `web/` with `netlify.toml` at the root; a starter page there checks his setup);
   **his word to build 6.14.2** (open points 292 to 295).
-- **17 Dec, 17:10**: the design page: the source is `web/`, **its address in App settings, Documents, Design page address**, the
-  app makes each link; a mumty over the walls below (274); no wall numbers on a house merely picked (280); 6.14.3 (309 to 314).
+- **17 Dec, 17:10**: the design page's address in App settings; a mumty over the walls below (274); no wall numbers on a
+  house merely picked (280); 6.14.3 (309 to 314).
 - **17 Dec, 21:07 and 22:46**: Vercel's free plan is for non-commercial use only, Netlify's allows business sites (325); 315
   confirmed; the worked examples and the sample house in 6.15.0; look A as the board drew it, the module's back not a plain
   backsheet, the terms professional: 6.15.1 (339 to 342).
-- **The design page's host**: Netlify failed him three times (18 Dec); **Cloudflare Pages** in its place. The page as a static
-  export stands on the branch `web-static`, **pull request 1, not merged, not approved**. **25 Dec: Cloudflare Workers** in place of Pages (his
-  dashboard's Continue to Pages led back to the Workers screen): Worker `suryax-design`, **branch `web-static`**, root `web`,
-  build `npx next build`, deploy `npx wrangler deploy`, the two values under Build variables (`web/README.md` there). His answers for 6.15.2:
-  links on arka-test for testing only, links never expire, a changed plan keeps the old version on the old link and Share
-  offers a new one.
+- **The design page's host**: Netlify failed him three times (18 Dec), Cloudflare Pages led back to the Workers screen: since
+  25 Dec **Cloudflare Workers**, Worker `suryax-design`, branch `web-static`, root `web`, build `npx next build`, deploy `npx
+  wrangler deploy`, two Build variables (`web/README.md` there). "setup complete" (25 Dec, 12:04). His five answers of 18 Dec: links on
+  arka-test for testing only, links never expire, a changed plan keeps the old design on the old link, the name and the
+  city only, the openings shown to the team. Pull request 1 needs no merge: the branch is its own line.
 - **22 and 23 Dec, the three papers of the redesign** (his words in `decisions-2.md` and `decisions-3.md`): "im not liking
   the ui/ux experience of the best position like its just confusing using auto layout or best position ... propse me the
   ui/ux redesign first"; "no ai slop terms proper terms professional all over the ui and no ai slop ui too professional
@@ -102,13 +97,13 @@ private" (`next.md`).
   guides. **The tenth, `docs/models-proposal.md`** (boards M1 to M3): trees with leaves, palm, water heater, dish, AC,
   pole, the road. Boards: the canvas "SuryaX UI redesign proposal", https://claude.ai/artifact/URovDbnJSNmReFJ2keNoHA,
   `docs/ui-redesign/`, `docs/models/`.
-- **After this run**, on his word: **6.15.2** the design link, after his Cloudflare setup ("we'll do design link
-  after setting up cloudflare workers") and his yes to pull request 1; **6.16.1** the design PDF and the approval;
-  Presentation; Models 2; approval on the link, the agreement signed in Arka, Hindi, money.
-- **Waiting for Bharat**: **his test of build 165** (`next-3.md`: the start on his phone and on the team's oldest (548,
-  549, 555); **First Light: is it beautiful (556)**, then the song of before goes (557); which days get a greeting (547)); three
-  presses of Send or two (535); **a screenshot and
-  the address of his Cloudflare page**; his word on the PDF's structure line (532) and on SuryaX Editions (525); his test of build 161 (526 to 531); his tests of 6.18.2, 6.18.1 and 6.18.0 (`next-3.md`; **the power line's rule read by his electrical contractor: 501, 502**; open points 487 to 512); his tests of 6.17.5 to 6.17.0 (`next-3.md`), above
+- **Next**, each on his word: the page in Hindi (568); **6.16.1** the rest of the design PDF (8 pages, the site sheet);
+  Presentation; Models 2; the agreement signed in Arka, money on the page.
+- **Waiting for Bharat**: **the page's `workers.dev` address typed in App settings (576), his
+  test of build 167** (`next-3.md`), the days of the next steps (559), approval before the booking or with it (560); his test of
+  build 165 (the start on his phone and on the team's oldest: 548, 549, 555; **First Light: is it beautiful (556)**, then the song
+  of before goes (557); which days get a greeting (547)); three presses of Send or two (535); his word on the PDF's structure
+  line (532) and on SuryaX Editions (525); his test of build 161 (526 to 531); his tests of 6.18.2, 6.18.1 and 6.18.0 (`next-3.md`; **the power line's rule read by his electrical contractor: 501, 502**; open points 487 to 512); his tests of 6.17.5 to 6.17.0 (`next-3.md`), above
   all how the 3D view moves with trees in leaves on his phone and on the team's oldest (432), how the view moves
   when the tray is lowered (457, 458), how long a layout and
   Size comparison take (403, 409), the pictures of the kinds after an update (424) and of the sample plans (449); the
@@ -117,15 +112,14 @@ private" (`next.md`).
   418 to 474), first of all what a site visit of today is (468) and whether Next may keep a number that was not typed
   (461); what he means by "wall which can be added on a wall or anywhere" (413); his tests of
   6.16.0 to 6.14.1 (`next-2.md`);
-  his column spacing typed in App settings; ASK's word on joined tables (345); **his Cloudflare setup** and his yes to
-  pull request 1; the generation figures of three of his plants (363); one number for the units in SuryaX and in the
+  his column spacing typed in App settings; ASK's word on joined tables (345); the generation figures of three of his plants (363); one number for the units in SuryaX and in the
   Quote Maker, 1,310 or 1,533 (356); the sixth paper's section 10 (241 to 262); open point 318; the repository back to
   private and GitHub's billing put right; the fourth paper (211 to 220); the measurements of 162 to 176.
 - **Not to start without his word**: anything in the Electrical layout (10 Dec, 19:13: "don't focus on the electrical
   section or wiring section"), the Roof outline editor, the Order (PO), site-cut structures in the Structures form,
-  6.15.2, 6.18.3 (Arka's change first; its accounts and plan limit wait on 525), SuryaX Editions (525), and every version after the three of this run: each starts on his "build the app" ("note these things for now
+  6.18.3 (Arka's change first; its accounts and plan limit wait on 525), SuryaX Editions (525), and every version after the three of this run: each starts on his "build the app" ("note these things for now
   don't build"; 13 Dec: "propose these things again"; 15 Dec: "don't code just yet"; 22 Dec: "propse me the ui/ux
-  redesign first"). **Pull request 1 (`web-static`) is not approved for merging.**
+  redesign first").
 
 ## 1. What it is
 
@@ -192,7 +186,7 @@ admin: he makes the accounts, nobody else.
 | Build | `.github/workflows/suryax.yml` (workflow "SuryaX"), runs on every push to `main` except Markdown, `docs/` and `design/`: engine tests, finger tests, Android build, release, emulator pictures. `ROOF_VERSION` in that file is the version. The build number is the run number plus 100 (Android updates only to a higher number; the last build from `ark` was 25). A commit message with `[skip ci]` builds nothing. Secrets of the repository: `ARKA_KEYSTORE_BASE64` and `ARKA_KEY_PASSWORD` (the ST Green signing key, the same as Arka's), and from 6.0 `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (Arka's database address and its publishable key, the same as Arka's build; `ARKA_SUPABASE_URL` and `ARKA_SUPABASE_ANON_KEY` are read too). Without all four nothing is released (a warning on the run says which). The build also tries the link first (the login server answers to the key, the SuryaX functions are in the database) and releases nothing if it fails: a wrong link would keep everyone out. This session cannot read the secrets: the run's warnings tell. |
 | Arka's side | The ark repository: `supabase/migrations/20261207100000_suryax_roof_plans.sql` (request R94 of Arka's log: the right `suryax.use`, the table `roof_plans`, the functions `suryax_me`, `suryax_leads`, `suryax_lead`, `roof_plan_save`, `roof_plan_get`, `roof_plans_mine`), described in Arka's `supabase/SCHEMA.md`, "SuryaX on the leads", tested in `supabase/tests/run.mjs`. Applied to `arka-test` on 7 Dec 2026 (Database workflow, run 47718856279). Arka has no live use yet: everything runs on `arka-test`. Request R95 (7 Dec, 2:52 pm), `20261207150000_coordinator_and_roof_design.sql`: the role named Project Coordinator and its person Rajkumar; site access (the technical surveyor) in `suryax_leads` (`survey_at`), `suryax_lead` (`survey`, `works`), `roof_plan_save`, `roof_plan_get`, `roof_plans_mine`; the PDF's link (`roof_plan_pdf_ready`, `roof_plan_pdf_set`, columns `pdf_file`, `pdf_version`, `pdf_by`). The server function `drive` takes the PDF (`drive?action=roof_pdf&plan=<id>&version=<n>`, the PDF as the body) and gives it to Arka (`roof_pdf_get`); `staff-admin` makes standing passwords. Arka's app: `app/lib/modules/leads/roof_design.dart` (the Roof design section, the PDF page, `suryax://` links). |
 | Test build | Releases page of `suryax`, tag `test-latest`, titled **SuryaX <version>, build <n> (latest test build)**, file `SuryaX-<version>-build-<n>.apk` (from build 132, the first released so; to build 126: title SuryaX (phone): latest test build, file `suryax-android.apk`). Bharat downloads it there himself. Builds up to 5.5.0: the `ark` repository's release `roof-test-latest`. |
-| Design page | `web/`: a Next.js project (16.5.2) for the customer's design page, to be hosted on Cloudflare Workers under his account from the branch `web-static` (its `web/README.md`; `netlify.toml` at the root is of the time before). Environment variables there: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. Until 6.15.2 it holds the setup check at `/` (the two values set, Arka's database answers; never their values). Run here: `cd web && npm install && npm run dev`. From 6.15.1 its address is typed in App settings, Documents, Design page address (`S.designPage`), and every release carries the folder as `SuryaX-design-page-<version>.zip`. |
+| Design page | Written here: `www/design.html`, `css/design.css`, `js/page/`. On the web: branch `web-static`, folder `web/` (a worktree; its README), Cloudflare Workers; the build of a push is a check on the commit (`gh api repos/shravanships2/suryax/commits/<sha>/check-runs`). `/d/<code>` a design, `/d/sample` a sample, `/setup` the setup check. Its address: App settings, Documents, Design link, typed once for the team. |
 | Emulator pictures | Branch `shots`, from the screens listed in `tools/screens.txt`. Since 6.2 also what the app wrote to the folder on the emulator (`folder/SuryaX`: the plan's copy and the short video made by the real encoder). |
 | Design docs | `docs/arka-link-solution.md` (7 Dec 2026: SuryaX on Arka's database, the ST Green ID from the lead, plans kept in Arka and in a folder on the phone, the Order (PO), the repository of its own; steps A and B built in 6.0, section 8 there), `roof/docs/blocks-solution.md` (version 5.0), `roof/docs/structure-solution.md` (5.1: kit, Draw, fit, document design). The Claude project holds copies as `claude/roof-planner-blocks-solution.md` and `claude/roof-planner-structure-solution.md` (the second as of 5.1.1; the file here is the newer one). **`docs/outline-electrical-solution.md`** (9 Dec 2026, proposed, not built: 1 the Roof outline editor with the compass reading first; 2 Electrical layout, laid by hand, optional on a plan, with Inside view, See-through and Wall view (the first proposal, cable routes worked out by the app, was dropped the same day: its 2.13); 3 the looks of the 3D model; 4 the camera; 6 the UI check; 8 the questions for Bharat; the project's copy is `claude/suryax-outline-electrical-solution.md`), with its trials in **`docs/prototypes/`** (`sketch.js`: a finger stroke to a clean outline; `lay.js`: a cable laid by hand, its points joined along the building and measured; `route.js`: the dropped router; each with a test to run in node). **`docs/settings-proposal.md`** (10 Dec 2026, proposed, not built: the Outline and Roof edge rows of the Build cards, Redraw outline, Start over, railings and raised parts, the shed, the duct's shade, the tank's air vent pipe and clearances, the accuracy found on a tight mumty; the project's copy is `claude/suryax-settings-proposal.md`). **`docs/roof-structure-proposal.md`** (11 Dec 2026, built in 6.14.0 with the defaults of its section 8: the roof measured inside the parapet, a parapet or railing on the chajja edge, tables named by panels, the structure back to one Structure kit page drawn as ASK's PDFs, purlin joints, purlin materials; its section 7 is what 6.13.1 built; the project's copy is `claude/suryax-roof-structure-proposal.md`). **`docs/look-accuracy-proposal.md`** (11 Dec 2026, proposed, not built: the 3D look (trees, our house's front wall, the glass, sky shade, light, the steel close-up), the accuracy of the shade (per half cell with the panel's wiring, the sky light, What if) and of measuring (north by the sun, an hourly year, a laser meter), wall numbers; its pictures in `docs/look-accuracy/`, its trials and checks in `docs/prototypes/look-accuracy/`; the project's copy is `claude/suryax-look-accuracy-proposal.md`). **`docs/look-design-proposal.md`** (11 Dec 2026, 21:40, proposed, not built: the second look paper, the site as a studio model on a slab, the rest in white, true cell gaps, edge lines, callouts, the sun path, the sun map, before and after, an HD cover; pictures 5 to 10 in `docs/look-accuracy/`; its trials `look2-page.js`, `run-look2.cjs` in `docs/prototypes/look-accuracy/`; the project's copy is `claude/suryax-look-design-proposal.md`). **`docs/look-real-proposal.md`** (12 Dec 2026, 22:38, proposed, not built: the third look paper, detail where it is true and nothing where it is not: true steel sections and the module as it is made, the shadow box fitted to the picture, light gathered over many frames, no windows on neighbours, the parallel model view, the measured drawing, the section, the parts named, Presentation; pictures 11 to 19 in `docs/look-accuracy/`; its trials `look3-page.js`, `run-look3.cjs`, `look3-proposed.json`, `look3-now.json`, `look3-boards.py` in `docs/prototypes/look-accuracy/`; the project's copy is `claude/suryax-look-real-proposal.md`). **`docs/best-of-proposal.md`** (13 Dec 2026, 18:02, proposed, not built: the fourth paper: the best of Aurora Solar, OpenSolar, ARKA 360 and Reslink as their own pages describe them, the twelve things worth taking and how each would work, the 3D look decided as C (our house real, the rest quiet), the versions 6.15.0 to 7.2, one number for the units before any rupee; pictures 20 to 27 in `docs/look-accuracy/`; its trials `look3-page.js` (extended), `look4-proposed.json`, `look4-now.json`, `look4-optb.json`, `look4-boards.py` and the mock-up pages `mock/` in `docs/prototypes/look-accuracy/`; the project's copy is `claude/suryax-best-of-proposal.md`). **`docs/fixes-plan-proposal.md`** (15 Dec 2026, 22:38, proposed; its first version, 6.14.1, is built, the rest is not: the fifth paper: his test of 6.14.0 as a list of faults, each tried and traced; one check for every change of an outline, the duct's sheet, the parapet on the chajja edge by what was typed, no chajja against a building, wall marks as numbers, the hat purlin, the cards in one order, Column distances and a blank structure type, App settings, the Sun tab, the terms, the versions 6.14.1 to 6.17.0, what waits and why, seven suggestions; boards 1 to 6 in `docs/fixes-plan/`; its trials in `docs/prototypes/fixes-plan/`; the project's copy is `claude/suryax-fixes-plan-proposal.md`). **`docs/flow-pdf-proposal.md`** (16 Dec 2026, 00:28, proposed, not built: the sixth paper: his answers to the fifth; the structure form of 6.14 and Parts and sizes; whether the flow needs a rework and the guided plan; the design PDF as a customer design and a site sheet; Approve the design on the phone; the architect's look with the plant real; accuracy checked again; the versions; boards 1 to 4 in `docs/flow-pdf/`; its trials in `docs/prototypes/flow-pdf/`; the project's copy is `claude/suryax-flow-pdf-proposal.md`). **`docs/build-notes.md`** (16 Dec 2026: the build notes of 6.14.1 to 6.17.0, written to code from; the project's copy is `claude/suryax-build-notes.md`). **`docs/critic-proposal.md`** (16 Dec 2026, 01:42, proposed, not built: the seventh paper: 6.14.0 walked through as a critic with the taps counted, twelve proposals, the quiet guide, the customer's PDF as 8 pages, two documents without Arka, a copy for approval and a signed copy with the paper form kept, the design page for his Next.js, samples and guides; its trials in `docs/prototypes/critic/`; the project's copy is `claude/suryax-critic-proposal.md`). **`docs/ui-redesign-proposal.md`** (22 Dec 2026, the eighth paper, agreed on 22 Dec, 23:39; its parts A and B built in 6.17.0: what was measured on build 143, a standard for words and for screens, Layout without commands with locked tables, Layout options and Size comparison by result, the tray that lowers, the measurement run, Home and company settings, the table of terms, four stages, five questions; its boards in `docs/ui-redesign/` and on the canvas "SuryaX UI redesign proposal", https://claude.ai/artifact/URovDbnJSNmReFJ2keNoHA; its trials in `docs/prototypes/ui-redesign/`: `numbers.js`, `measure.cjs`, `mock.js`, `run.cjs`, `boards.py`, `words.py`; the project's copy is `claude/suryax-ui-redesign-proposal.md`). **`docs/solar-training-proposal.md`** (23 Dec 2026, the ninth paper; its sections 2 and 3 built in 6.17.0, the rest in 6.17.1 and 6.17.3: the rule of Auto layout without steel, the Solar tab whole, the icons, Training with nine sample plans and six guides; boards 9 to 13 in `docs/ui-redesign/` and on the same canvas; its trials in `docs/prototypes/solar-library/`: `rule.js`, `plans.js`, `plans-run.js`, `plans.json`, `lineup.js`, `icons.js`, `mock.js`, `run.cjs`, `sheets.cjs`, `boards.py`; the project's copy is `claude/suryax-solar-training-proposal.md`). **`docs/models-proposal.md`** (23 Dec 2026, the tenth paper, to be built as 6.17.2: every model as build 143 draws it, the new tree, palm, water heater, dish, AC guard, pole and road tried on the app's scene, what more can be done; its boards in `docs/models/` and on the same canvas as M1 to M3; its trials in `docs/prototypes/models/`: `models.js`, `run.cjs`, `boards.py`; the project's copy is `claude/suryax-models-proposal.md`). **`docs/structure-types-proposal.md`** (10 Dec 2026, proposed; built in 6.13.0, its section 14 says what differs: structure types of prefabricated kits, the steps with questions and pictures, a form a part with its drawing, code and weight, the frame and the sets as drawings, checks, his two types filled in, App settings in four groups, what is fitted in India; the screens in `docs/structure-types/`; the mock-up code in `docs/prototypes/structures/`: `prof.js` draws the sections, the frame, a set and the real-look pictures and is meant for the build; the project's copy is `claude/suryax-structure-types-proposal.md`). |
 | Page for the owner | Claude artifact "Roof Planner Structures", https://claude.ai/artifact/12s3wQ2eVUP9URrX5iZ8Wq |
@@ -207,10 +201,10 @@ English only, plain and short.
 
 ```
 node tools/serve.mjs            # http://localhost:8770/ in Chrome, phone view
-node --test test/*.test.js      # engine tests (223, the words test with them); about 150 s: in the background, or with a limit of 3 minutes
+node --test test/*.test.js      # engine tests (239, the words test with them); about 150 s: in the background, or with a limit of 3 minutes
 WORDS=1 node test/words171.test.js   # every text that is not in the standard for words, with its file and line
-node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 25 minutes alone (two runs at once make the phone flow time out), printed only at its end (962 checks); on a copy of the folder, never while files are edited (`traps-2.md`); the pictures of the kinds are made once before the flows and given to each session; `FINGERS_FRAME=800` in front makes every frame of a glide take 800 ms, and `FINGERS_HINT=full` draws text as wide, as the build machine does (a check that fails only there shows here with them)
-node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 build614 build6141 build6142 build6143 build615 build6151 build6160 build6170 build6171 build6172 build6173 build6174 build6175 build6180 build6181 build6182 build6190 build6191 rest picture late arka
+node test/ui/fingers.cjs        # finger tests in a phone-size Chrome, about 33 minutes alone (two runs at once make the phone flow time out), printed only at its end (1021 checks); on a copy of the folder, never while files are edited (`traps-2.md`); the pictures of the kinds are made once before the flows and given to each session; `FINGERS_FRAME=800` in front makes every frame of a glide take 800 ms, and `FINGERS_HINT=full` draws text as wide, as the build machine does (a check that fails only there shows here with them)
+node test/ui/fingers.cjs kit more   # chosen flows only: blocks phone panels kit more camera build63 build631 build632 build65 build66 build662 build67 build68 build69 build610 build611 build613 build614 build6141 build6142 build6143 build615 build6151 build6160 build6170 build6171 build6172 build6173 build6174 build6175 build6180 build6181 build6182 build6190 build6191 build6200 rest picture late arka
 node tools/compare.cjs <folder of the last build> <folder for pictures>   # 6.19.1: every screen then and now: which look different
 ```
 
@@ -229,7 +223,7 @@ pictures need it); Back from it goes to the login screen, never to the plans. Mo
 (6.3.2: the plan's menu, Home's menu, Generation once the shade is counted),
 `&sheet=settings` (App settings; or `settings-company`, `settings-pdf`, `settings-panels`, `settings-structures`,
 `settings-inverters`, `settings-place`, `settings-defaults`, `settings-sun`, `settings-elec`, `settings-phone` for one part;
-`settings-equip` opens Structure types, `settings-build` Defaults for new plans; 6.19.0: `&chatprobe=1` (the phone app's functions of the customer's chat, asked where there is no WhatsApp; the answers in the log, `ROOFAPP chatprobe`); 6.18.2: `&objects=1` (the sample site with the new objects, a dish on the parapet, an AC unit on a wall face, a power line), `&thumbprobe=1` (build 158: two pictures of objects drawn one after the other, and what is left of the first when the second begins, said to the log as `ROOFAPP thumbprobe`); 6.18.1: `index.html?opening=0` (Home without the opening; a demo link never has it); 6.18.0: `&sheet=train-a2&brief=0` (a sample plan without its brief; `&view=top` with it: the Plan view); 6.15.1: `settings-designpage`; 6.16.0: `settings-spacing`), 6.15.1: `&sheet=tomeasure` (To measure,
+`settings-equip` opens Structure types, `settings-build` Defaults for new plans; 6.20.0: `&sheet=link`, `&sheet=design` (Preview), `&sheet=linksteps`, and the page alone `design.html?c=sample`; 6.19.0: `&chatprobe=1` (the phone app's functions of the customer's chat, asked where there is no WhatsApp; the answers in the log, `ROOFAPP chatprobe`); 6.18.2: `&objects=1` (the sample site with the new objects, a dish on the parapet, an AC unit on a wall face, a power line), `&thumbprobe=1` (build 158: two pictures of objects drawn one after the other, and what is left of the first when the second begins, said to the log as `ROOFAPP thumbprobe`); 6.18.1: `index.html?opening=0` (Home without the opening; a demo link never has it); 6.18.0: `&sheet=train-a2&brief=0` (a sample plan without its brief; `&view=top` with it: the Plan view); 6.15.1: `settings-designpage`; 6.16.0: `settings-spacing`), 6.15.1: `&sheet=tomeasure` (To measure,
 once the shade is counted), `&sheet=quick` (Quick start over the plan), `&view=under` (under the first table, its panels' backs),
 6.17.4: `&tray=low` (the tray lowered to the line of results), `&sheet=run` (the measurement run of To measure, started),
 6.17.3: `&sheet=training` (Training; `training-guides`, `training-intermediate`, `training-advanced`), `&sheet=train-<id>`
@@ -273,7 +267,8 @@ the right place. Each file is kept in the STG project (claude.ai) under the name
 | 5 | `docs/handover/app-guide.md` | `...-app-guide.md` | **6.16.0**: Best position, the Sun map, tables of 4 to 20 panels, Fit check, the Sun tab, the facing by the sun, Column spacing. 6.15.1 on every screen: the quiet guide (Before you share, To measure, Draft, the Checklist as six steps, Guide mode, the state), Quick start, a neighbouring building by its wall, numbers after Add, Standard size, the module's back, the Design page address. Started because `app-build.md` reached its 50 KB limit. |
 | 5 | `docs/handover/app-redesign.md` | `...-app-redesign.md` | **The redesign, 6.17.0 to 6.17.5, as built**: the layout without commands and the Solar tab (6.17.0); the words, the icons, the view's bar, objects by their picture (6.17.1); the models, the road and the wall colour (6.17.2); Training (6.17.3); the tray's two positions, the number pad with the dimension on the model and the measurement run (6.17.4); Home by today's visits, the plans' statuses, Pending setup (6.17.5). Where an older file of section 5 describes a screen as it was, this file wins. |
 | 5 | `docs/handover/app-home.md` | `...-app-home.md` | **The eleventh paper as built, 6.18.0 to 6.18.2**: structures by their height and their availability, existing panels, the two-tone icons of the tabs (6.18.0); Home and motion (6.18.1); objects, the power line and Mounting (6.18.2). Where an older file of section 5 describes a screen as it was, this file wins. |
-| 5 | `docs/handover/app-view.md` | `...-app-view.md` | **From 6.19.0**: the gestures at every tilt, the folding bar of the view, the shading mark, the customer's chat, the message; 6.19.1: the opening, the greeting, logging in, work in progress; 6.19.2: the music. Where an older file of section 5 differs, this file wins. |
+| 5 | `docs/handover/app-view.md` | `...-app-view.md` | **6.19.0 to 6.19.2**: the gestures at every tilt, the folding bar of the view, the shading mark, the customer's chat, the message; 6.19.1: the opening, the greeting, logging in, work in progress; 6.19.2: the music. Where an older file of section 5 differs, this file wins. |
+| 5 | `docs/handover/app-link.md` | `...-app-link.md` | **6.20.0: the design link**: the customer's 3D page, the approval, Preview, Customer responses, putting the page on the web; the true height of a structure. |
 | 6 | `docs/handover/engine-1.md`, `engine-2.md`, `engine-3.md` | `...-engine-1.md`, `...-engine-2.md`, `...-engine-3.md` | The engine: the plan, the kit, sets, the fit, shade, units, to 6.6.2; 6.7 to 6.15.1; from 6.16.0: joined tables, the shade by the cells, the best position, the units (a new build adds its section at the end). |
 | 7 | `docs/handover/pdf.md` | `...-pdf.md` | The design document, page by page. |
 | 8, 9 | `docs/handover/files-words.md`, `files-words-2.md` | `...-files-words.md`, `...-files-words-2.md` | The files of the repository (a new file is a row of the first); the words to use on the screen, and the words not to: to 6.16.0; from 6.17.0 (the words of a new build go at the end of `files-words-2.md`). |
@@ -287,10 +282,11 @@ the right place. Each file is kept in the STG project (claude.ai) under the name
 
 `...` is `claude/roof-planner-handover`. Older design papers are in `docs/` (section 3, "Design docs").
 
-**The project's copies on 25 Dec 2026.** As of 6.19.2, build 165: this file, `app-view.md`, `app-share.md`, `next-3.md`,
-`versions-3.md`, `open-5.md`, `traps-2.md`, `decisions-3.md`, `engine-3.md`, `files-words.md`, `files-words-2.md`. As of 6.19.0:
-`training-6.17.3.md`, `docs/build-notes.md`. As of 6.18.2: `app-home.md`. As of 6.18.1: `open-4.md`, `pdf.md`. As of
-6.17.5: `app-redesign.md`, the eleventh paper (`claude/suryax-home-structures-proposal.md`). **This file's copy is made last in a session: a copy whose Now does
+**The project's copies on 25 Dec 2026.** As of 6.20.0: this file, `app-link.md`, `versions-3.md`, `decisions-3.md`,
+`open-5.md`, `next-3.md`, `traps-2.md`, `files-words.md`, `files-words-2.md`, `pdf.md`, `engine-3.md`, `training-6.17.3.md`,
+`docs/build-notes.md`, `docs/design-link-solution.md` (`claude/suryax-design-link-solution.md`). As of 6.19.2: `app-view.md`,
+`app-share.md`. As of 6.18.2: `app-home.md`. As of 6.18.1: `open-4.md`. As of 6.17.5: `app-redesign.md`, the eleventh paper
+(`claude/suryax-home-structures-proposal.md`). **This file's copy is made last in a session: a copy whose Now does
 not name the repository's build is older.** Older (22 Dec, before 6.17.0): `traps.md`, `next.md`. Not
 there: the two `words-6.17.1` files.
 
@@ -301,7 +297,7 @@ The handover changes in the same push as the code (Markdown and `docs/` start no
 1. `CLAUDE.md`: the version line of **Now** and its few lines (the build, what waits for him). Short: the story goes to
    the files.
 2. `versions-3.md`: the version's row at the end.
-3. The feature where it belongs: from 6.19.0 `app-view.md` (the eleventh paper `app-home.md`, the redesign `app-redesign.md`); else `app-build.md`, `app-solar.md` or
+3. The feature where it belongs: the design link and the customer's page `app-link.md`; from 6.19.0 `app-view.md` (the eleventh paper `app-home.md`, the redesign `app-redesign.md`); else `app-build.md`, `app-solar.md` or
    `app-share.md` (section 5); the engine at the end of
    `engine-3.md`, the PDF in `pdf.md`, a new file in `files-words.md`, new words in `files-words-2.md`.
 4. `decisions-3.md`: a row for each message of his that decides something, with his own words; `open-5.md`: the
@@ -311,6 +307,8 @@ The handover changes in the same push as the code (Markdown and `docs/` start no
    standard for words (`node --test test/words171.test.js`).
 5. A file that grows past 50 KB: start the next number (`open-6.md`, `decisions-4.md`), say so in its first lines,
    and add it to the map.
+6. When the engine, the 3D scene or the page of the customer changed: the page on the web is made again and `web-static`
+   pushed (`app-link.md`, Putting a change of the page on the web), else customers see another roof than the app shows.
 
 Then **the STG project copy**, only of the files this build changed: for each, `Read` the local file whole (one
 call: every file is under the 25,000 tokens a read takes), then `project_write` with `local_path` set to it. A doc

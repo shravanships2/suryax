@@ -8,7 +8,7 @@ were, this file wins.
 
 ## 6.20.0, build 167: his message of 25 Dec, 12:37
 
-Open points 559 to 575 (`open-5.md`); his test: `next-3.md`.
+Open points 559 to 578 (`open-5.md`); his test: `next-3.md`.
 
 ### The parts, and where they are
 

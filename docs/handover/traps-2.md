@@ -434,3 +434,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
 - **A loop of questions with a time each has no time of its own**: the emulator stopped answering, and 90 questions of 90 seconds are
   two hours. The loop has its own limit now, and before each picture the script asks whether the emulator still answers
   (`alive` in `tools/emulator-check.sh`; tried against a stand-in for `adb`).
+- **Cloudflare says the address of a Worker nowhere outside the account**: the check on the commit and the comment on the pull request
+  carry the build and the version, not the `workers.dev` name (25 Dec). A preview build of another branch fails here without a
+  reason that can be read. The address is asked from him.
+- **A push that deletes a branch is refused in a session of Claude** (403): a branch made for a try stays. Try on a branch that
+  exists, or not at all.
