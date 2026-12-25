@@ -12,7 +12,10 @@ Since 19 Dec 2026 the page is a static export: `npx next build` writes plain fil
 Next.js runtime, and the setup check is worked out when the site is built (change a value on the host, then deploy
 again).
 
-Host from 24 Dec 2026: Cloudflare Pages, connected to this repository. Project `suryax-design`, production branch
-`web-static`, root directory `web`, framework preset Next.js (Static HTML Export), build command `npx next build`, build
-output directory `out`, the two environment variables above; preview branch None. The branch `web-static` is the one the
-customers' page is made from: a push to `main` never changes the page. From 6.15.2 a customer's design is read by the page in the browser.
+Host from 25 Dec 2026: Cloudflare Workers, plain files only (`wrangler.jsonc`), connected to this repository. In the
+dashboard the way to a new Pages project led back to the Workers screen. Worker `suryax-design` (the name in
+`wrangler.jsonc` must be the same), branch `web-static`, root directory `web`, build command `npx next build`, deploy
+command `npx wrangler deploy`, preview builds off. The two values above go under **Settings, Build, Build variables and
+secrets**: they are read when the site is built, not under the Worker's own Variables and Secrets. The branch `web-static`
+is the one the customers' page is made from: a push to `main` never changes the page. From 6.15.2 a customer's design is
+read by the page in the browser.

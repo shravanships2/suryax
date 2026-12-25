@@ -1,0 +1,7 @@
+{
+  // The design page on Cloudflare Workers: plain files only, no script (25 Dec 2026).
+  // The name is the name of the Worker in Cloudflare: another name there and the deployment fails.
+  "name": "suryax-design",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./out", "not_found_handling": "404-page" }
+}
