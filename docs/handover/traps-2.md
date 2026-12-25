@@ -398,3 +398,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
 - **The emulator can stop answering**: the runs of builds 160 and 163 stood still between two pictures until their 80 minutes
   were over, and showed no picture after it. Every question to it has a time now (`adb()` in `tools/emulator-check.sh`), a
   start without an answer is written into `phone-log.txt`, and the log carries the hour of each picture.
+- **In a static export of Next.js a `fetch` with `cache: 'no-store'` is never sent** (`web/`, branch `web-static`, 25 Dec): it throws
+  while the page is made, the `catch` said "Not reached. Check the address." with the right values. No cache option, and the
+  time in the address so that the build cache does not answer. A check of a setup is tried against a stand-in that counts the
+  requests, not only read.
