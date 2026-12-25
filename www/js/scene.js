@@ -1898,8 +1898,14 @@
     if (mapGroup) mapGroup.visible = !!o.map;
     if (pathGroup) pathGroup.visible = !!o.path;
     SC.setPerson(o.person || null);
+    bakeLight();
     SC.request();
   };
+  /* 6.21.0: the light of the sky for what stands here now (look/bake.js) */
+  function bakeLight() {
+    if (!RP.bake || !RP.bake.ok) return;
+    RP.bake.start(world, { ours: (x) => { for (let p = x; p; p = p.parent) if (p.userData && p.userData.id) { const w = lastW && lastW.by.get(p.userData.id); return !w || w.own !== false; } return true; }, extra: [] });
+  }
   /* 6.20.0, for the customer's page: the group of a thing on the site ('b:' and its id, 't:' and a table's id), and the two
      layers of the sun faded in and out without a build: { map, path }, each 0 to 1 */
   SC.group = (key) => groups.get(key) || null;
@@ -2517,6 +2523,10 @@
     scene.background = sky;
     scene.fog.color = sky;
     sun.color.set(el > 12 ? 0xfff6e8 : 0xffd9a8);
+    if (RP.light) {
+      const L = RP.light.at(el), P = Math.PI, set = (c, v, k) => c.setRGB(v[0] * P * k, v[1] * P * k, v[2] * P * k);
+      sun.intensity = el > 0 ? k : 0; set(sun.color, L.sun, 1); hemi.intensity = 1; set(hemi.color, L.sky, 1); set(hemi.groundColor, L.ground, 1); if (lift) { lift.isHemisphereLight ? scene.remove(lift) : 0; lift = null; } if (!SC.back) { SC.back = new T.AmbientLight(0xffffff, 1); scene.add(SC.back); } set(SC.back.color, L.back, 1);
+    }
     if (lastW) fitShadow(lastW);
     skyTo(sky, el);
     laShadow();
@@ -2675,6 +2685,7 @@
     // 6.18.0: the tag of an existing table shows in the Plan view, the same size on the screen at every zoom
     for (const t of workMarks) t.visible = true;
     if (exTags.length) { const hh = flatV ? flatV.half * 2 * 0.034 : 0; for (const t of exTags) { t.visible = !!flatV; if (flatV) t.scale.set(hh * t.userData.ratio, hh, 1); } }
+    if (RP.bake) RP.bake.step();
     renderer.render(scene, view());
     frames++;
   }
@@ -3078,6 +3089,8 @@
     renderer.outputColorSpace = T.SRGBColorSpace;
     // 6.7: tone mapping that keeps colours true and holds the bright sky and the white walls back from glare
     if (T.NeutralToneMapping != null) { renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1; }
+    if (RP.light) RP.light.tone(renderer);
+    if (RP.bake) RP.bake.init(renderer, () => SC.request());
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     el.insertBefore(renderer.domElement, el.firstChild);
