@@ -229,9 +229,10 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     app, Lakshmi Puja as the calendars give it alike); on them the roofs carry fireworks, the flag, the flag and kites,
     diyas, lights and a star. **Holi is left out**: for 2027 the calendars name two different days. His word: which days he
     wants, Holi and Eid among them.
-548. **The phone's start screen was not seen on a phone.** Android 12 and later draw it by the app's rules; makers change it
-    (Xiaomi, Realme, Oppo). On such a phone the sun may stand a little off, or the start screen may show the app's icon:
-    then there is a small jump at the first picture, nothing worse.
+548. **The phone's start screen was seen on a plain Android 14 only** (the emulator's film of build 163): there the sun of the
+    start screen and the sun of the page are the same picture at the same place (the largest difference 7 of 255, the
+    film's own). Makers change that screen (Xiaomi, Realme, Oppo): on such a phone the sun may stand a little off, or the
+    start screen may show the app's icon: then there is a small jump at the first picture, nothing worse. His test.
 549. **How smooth it is on his phone and on the team's oldest is not measured.** The measure here is a computer slowed six
     times. If it stutters: the soft light over the sky and the three layers of roofs are the largest surfaces, to be left
     out first.
@@ -247,3 +248,13 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     panels has the raised tables of the company; it is nobody's house.
 555. **The small house on an old phone**: about 80 small layers in 3D. On this computer they run on while the page works; on a
     phone with a weak graphics chip they may drop frames. The seven small loaders cost nearly nothing.
+556. **First Light was composed without ears**: Claude cannot listen. Checked by numbers: every played note within a few cents
+    of the written one, the tune the strongest voice at 24 of its 28 notes, the balance of the bands beside the song of
+    before, no clicks, the notes on the beat within 25 thousandths, loud enough on a phone's small speaker. **Whether it is
+    beautiful is his to say**, on the sample video first, then on a real one. Each thing is a line of code to change: the
+    tune, the instruments, the beat, the tempo. The quiet version is there in case the beat is what disturbs.
+557. **The song of before should go** once First Light is accepted: what his Epidemic Sound plan covers is still not known
+    (72), its cut stands in the app and in the repository, which is public now, and it must not be in an app lent or sold
+    (SuryaX Editions, 525). His word: then it is taken out of the app and of the list.
+558. **The video is up to two seconds longer** (22 or 24 s, 26 or 28 with the wiring) and so takes about a tenth longer to
+    make.

@@ -13,7 +13,7 @@
    here and copied to the SuryaX folder, never uploaded. 6.4: music under it (see "the music" below). */
 (function (root) {
   const RP = root.RP, A = RP.app, SC = RP.scene, CAM = RP.cam, SH = RP.shade, U = RP.units, R = RP.report, VW = RP.views;
-  const { h, ic, sheet, toast } = RP.ui;
+  const { h, icon, ic, sheet, toast } = RP.ui;
   const V = (RP.video = {});
   const T = root.THREE;
   const native = () => root.RoofNative;
@@ -30,16 +30,25 @@
   /* the phone can make a video (the Android app; a browser cannot) */
   V.can = () => { const n = native(); return !!(n && n.videoStart && n.videoFrame && n.videoEnd); };
 
-  /* ---------- the music (6.4) ----------
-     Bharat, 8 Dec: "use the audio i've attached in the video": Brand New Beginning by Öman, from Epidemic
-     Sound on ST Green's own subscription. The app holds its last 32 seconds, from 1:52 of the song
-     (www/audio). The song's own ending is used, as a music editor would: its beat stops at 26.22 s of that
-     clip (2:18.22 of the song) and only its ring is left, so that moment is laid on the first frame of the
-     last card and the video ends as the ring dies away. The page decodes it and cuts it to the video with a
-     short fade at each end; the phone encodes it (AAC) and puts it into the MP4 with the picture
-     (RoofNative.videoSoundStart, videoSound, videoSoundEnd). App settings, Design PDF and video, Video
-     music: this song or no music. */
-  const MUSIC = { bnb: { src: 'audio/brand-new-beginning.mp3', name: 'Brand New Beginning · Öman', stop: 26.22 } };
+  /* ---------- the music ----------
+     6.19.2 (Bharat, 25 Dec 2026, 02:02: "build the music for the video too"): First Light, a piece of our own, made to
+     the shots of this film. It goes at 120 to the minute, so a bar is 2 seconds, and every shot is a whole number of bars
+     (shotsOf). One file holds a part for each shot, each with its own ringing out, and the parts are laid where the shots
+     begin: PARTS says where each stands in the file, [from, how long], s; LEAD: how much before its shot a part begins
+     (the bows that start before the beat). The top of the melody is the solar noon of the sun's shot. Played by recorded
+     instruments that are free for every use (CC0); the piece as code, and how it is made: design/music. The quiet
+     version is the same piece by the piano, the strings and the harp alone.
+     6.4: Brand New Beginning by Öman, from Epidemic Sound on ST Green's own subscription (his file of 8 Dec), can still be
+     chosen: the last 32 seconds of the song; its beat stops at 26.22 s of that clip and only its ring is left, so that
+     moment is laid on the first frame of the last card.
+     The page decodes the music and lays it under the film; the phone encodes it (AAC) and puts it into the MP4 with the
+     picture (RoofNative.videoSoundStart, videoSound, videoSoundEnd). App settings, Design PDF and video, Video music. */
+  const PARTS = { round8: [0, 11.35], round6: [11.45, 9.35], structure: [20.9, 7.35], sun: [28.35, 11.35], wiring: [39.8, 7.35], card: [47.25, 5.75] };
+  const MUSIC = {
+    light: { src: 'audio/first-light.opus', name: 'First Light', by: 'Composed for this video, a part for each sequence', parts: PARTS, lead: 0.15 },
+    soft: { src: 'audio/first-light-soft.opus', name: 'First Light · Piano and strings', by: 'The same composition without percussion', parts: PARTS, lead: 0.15 },
+    bnb: { src: 'audio/brand-new-beginning.mp3', name: 'Brand New Beginning · Öman', by: 'Epidemic Sound', stop: 26.22 },
+  };
   const RATE = 44100, LEVEL = 0.9;
   // what a video is made with: a video made before 6.4 (no music, the columns on their civil blocks) or
   // with another music is made again
@@ -47,36 +56,56 @@
   // shadow, the gate, the sky and the panels and steel in their own colours (6.7)
   // 5: the wiring, when the Electrical layout is on and in the PDF (6.9)
   // 6: the sun's path over the roof while the day plays, and the shade by the cells (6.16.0)
-  const MAKE = 6;
+  // 7: First Light, and the shots as long as its bars (6.19.2)
+  const MAKE = 7;
   V.MUSIC = MUSIC;
-  V.musicKey = () => (A.S.videoMusic === 'none' ? 'none' : MUSIC[A.S.videoMusic] ? A.S.videoMusic : 'bnb');
+  /* what is chosen: App settings keep it as videoTrack. Before 6.19.2 they kept videoMusic, which stood at the song on
+     every phone without anyone having chosen it: only No music is taken from there */
+  V.musicKey = () => { const t = A.S.videoTrack || (A.S.videoMusic === 'none' ? 'none' : 'light'); return t === 'none' || MUSIC[t] ? t : 'light'; };
   const s16 = (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
   const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
-  /* the music of a video of dur seconds whose last card comes in at card seconds: 16-bit PCM, two channels */
-  async function musicPcm(m, dur, card) {
+  /* the music of a video of dur seconds whose last card comes in at card seconds, as sound; shots: [{ name, secs }] */
+  async function musicSound(m, dur, card, shots) {
     const bytes = await (await fetch(m.src)).arrayBuffer();
     const n = Math.max(1, Math.round(dur * RATE)), ctx = new OfflineAudioContext(2, n, RATE);
-    const song = await ctx.decodeAudioData(bytes);
-    const from = m.stop - card;   // where in the song the video begins
-    const src = ctx.createBufferSource(), gain = ctx.createGain(), fin = Math.min(0.3, dur / 4), fout = Math.min(0.6, dur / 4);
-    src.buffer = song;
+    const song = await ctx.decodeAudioData(bytes), gain = ctx.createGain(), play = (at, from, secs) => { const x = ctx.createBufferSource(); x.buffer = song; x.connect(gain); x.start(Math.max(0, at), from + Math.max(0, -at), secs + Math.min(0, at)); };
+    let fin = Math.min(0.3, dur / 4);
+    const fout = Math.min(0.6, dur / 4);
+    if (m.parts) {
+      fin = Math.min(0.03, dur / 4);
+      let t = 0;
+      for (const s of shots) { const q = m.parts[s.name === 'round' ? (s.secs > 7 ? 'round8' : 'round6') : s.name]; if (q && t - m.lead + q[1] > 0) play(t - m.lead, q[0], q[1]); t += s.secs; }
+    } else play(card - m.stop, 0, song.duration);
     gain.gain.setValueAtTime(0, 0);
     gain.gain.linearRampToValueAtTime(LEVEL, fin);
     gain.gain.setValueAtTime(LEVEL, dur - fout);
     gain.gain.linearRampToValueAtTime(0, dur);
-    src.connect(gain); gain.connect(ctx.destination);
-    src.start(Math.max(0, -from), Math.max(0, from));
-    const out = await ctx.startRendering();
-    const L = out.getChannelData(0), R2 = out.numberOfChannels > 1 ? out.getChannelData(1) : L, pcm = new Int16Array(2 * n);
+    gain.connect(ctx.destination);
+    return ctx.startRendering();
+  }
+  /* the same as 16-bit PCM, two channels, for the phone's encoder */
+  async function musicPcm(m, dur, card, shots) {
+    const out = await musicSound(m, dur, card, shots), L = out.getChannelData(0), R2 = out.numberOfChannels > 1 ? out.getChannelData(1) : L, n = out.length, pcm = new Int16Array(2 * n);
     for (let i = 0; i < n; i++) { pcm[2 * i] = s16(L[i]); pcm[2 * i + 1] = s16(R2[i]); }
     return pcm;
   }
+  /* a track as it goes under a film of 24 seconds, to listen to in App settings. Called in a tap. { stop(), ready: a
+     promise, done: called when it has ended by itself } */
+  V.listen = function (key, done) {
+    const Ctx = root.AudioContext || root.webkitAudioContext, m = MUSIC[key];
+    if (!m || !Ctx) return null;
+    const ctx = new Ctx(), one = [{ name: 'round', secs: 8 }, { name: 'structure', secs: 4 }, { name: 'sun', secs: 8 }, { name: 'card', secs: 4 }];
+    let over = false;
+    const end = () => { if (over) return; over = true; ctx.close().catch(() => {}); };
+    const ready = musicSound(m, 24, 20, one).then((b) => { if (over) return; const x = ctx.createBufferSource(); x.buffer = b; x.connect(ctx.destination); x.onended = () => { if (!over) { end(); if (done) done(); } }; x.start(); });
+    return { stop: end, ready };
+  };
   /* the music into the video being made: true when the phone has it */
-  async function addMusic(N, dur, card) {
+  async function addMusic(N, dur, card, shots) {
     const m = V.musicKey() === 'none' ? null : MUSIC[V.musicKey()];
     if (!m || !N.videoSoundStart || !N.videoSound || !N.videoSoundEnd) return false;
     try {
-      const pcm = await musicPcm(m, dur, card);
+      const pcm = await musicPcm(m, dur, card, shots);
       if (N.videoSoundStart(RATE, 2) !== 'ok') return false;
       const bytes = new Uint8Array(pcm.buffer), step = 1 << 17;   // 128 KB a call, whole frames
       for (let i = 0; i < bytes.length; i += step) if (!N.videoSound(b64(bytes.subarray(i, i + step)))) return false;
@@ -86,6 +115,33 @@
       return false;
     }
   }
+
+  /* App settings, Design PDF and video, Video music: the tracks, each with a button to listen to it; reopen: the page of
+     App settings behind it */
+  V.musicSheet = function (reopen) {
+    let on = null, api = null;
+    const quiet = () => { if (!on) return; const x = on; on = null; if (x.play) x.play.stop(); x.show(false); };
+    const row = (k, name, by) => {
+      const sel = V.musicKey() === k, b = k === 'none' ? h('span', { class: 'it soft', html: icon('x', 18) }) : h('button', { class: 'it soft vm-p', data: { listen: k } });
+      const show = (now, wait) => { if (k === 'none') return; b.innerHTML = now ? RP.motion.glyph(wait ? 'net' : 'film', 18) : icon('play', 18); b.setAttribute('aria-label', (now ? 'Stop ' : 'Listen to ') + name); b.dataset.on = now ? '1' : ''; };
+      show(false);
+      if (k !== 'none') b.onclick = (e) => {
+        e.stopPropagation();
+        const mine = on && on.k === k;
+        quiet();
+        if (mine) return;
+        const me = (on = { k, show, play: null });
+        show(true, true);
+        me.play = V.listen(k, () => { if (on === me) { on = null; show(false); } });
+        if (!me.play) { on = null; show(false); return; }
+        me.play.ready.then(() => { if (on === me) show(true); }, (x) => { console.log('ROOFAPP music failed ' + ((x && x.message) || x)); if (on === me) { quiet(); toast('This track cannot be played on this phone.'); } });
+      };
+      return h('div', { class: 'c', role: 'button', data: { track: k }, onclick: () => { quiet(); A.S.videoTrack = k; A.saveSettings(); api.close(); reopen(); } }, b,
+        h('div', { class: 'm' }, h('div', { class: 't', text: name }), h('div', { class: 's', text: by })), sel ? h('span', { class: 'ck on', html: icon('check', 14, 3.2) }) : null);
+    };
+    api = sheet({ title: 'Video music', sub: 'On the video of every plan. The track ends on the final card.', onClose: () => { quiet(); },
+      content: () => h('div', { class: 'g ii' }, Object.keys(MUSIC).map((k) => row(k, MUSIC[k].name, MUSIC[k].by)), row('none', 'No music', 'A silent video')) });
+  };
 
   /* ---------- the last video made of each plan ---------- */
   /* build 161 (his test of build 160: "it's rendering video everytime when sharing"): the key of what the film
@@ -175,7 +231,8 @@
     const watch = VW.watch(res);
     const reach = (dir) => { let a = 0.42; for (let x = 0.5; x <= 1.84; x += 0.07) { const pose = round(yaw0 + dir * x, 1); if (watch.panels(pose) < 0.8 || watch.front(pose) < 0.72) break; a = x; } return a; };
     const left = reach(-1), right = reach(1), arc = left + right;
-    out.push({ name: 'round', arc, left, right, secs: clamp(arc / 0.4, 6, 9) * q, enter: () => { SC.setPerson(person); sunOn(res, 12); },
+    // (6.19.2: every shot is a whole number of the music's bars, 2 s each: three or four round the roof, by how far it goes)
+    out.push({ name: 'round', arc, left, right, secs: (arc / 0.4 > 7 ? 8 : 6) * q, enter: () => { SC.setPerson(person); sunOn(res, 12); },
       at: (t) => { go(round(yaw0 - left + arc * glide(t, 0.12), 1 + 0.16 * (1 - smooth(t / 0.22)))); return system; } });
     // 2. the structure from close, the camera drifting past it
     if (g && g.panels && g.panels.length) {
@@ -183,7 +240,7 @@
       const base = VW.best(res, { aspect, box: near, table: g, yaws: [y0 + 0.55, y0 - 0.55, y0 + 0.9, y0 - 0.9, y0], pitch: 0.2, margin: 0.1 });
       // build 161: the structure by its coating and its height, without the supplier's name (RP.types.clientText)
       const words = { kicker: who, head: 'Structure', sub: RP.types.clientText(p, A.S), sub2: sm.low_mm != null && sm.high_mm != null ? 'Panels ' + U.mm(sm.low_mm) + ' to ' + U.mm(sm.high_mm) + ' mm above the roof' : '' };
-      if (base) out.push({ name: 'structure', secs: 3.2 * q, enter: () => { SC.setPerson(VW.personSpot(res, 'under') || person); sunOn(res, 12); },
+      if (base) out.push({ name: 'structure', secs: 4 * q, enter: () => { SC.setPerson(VW.personSpot(res, 'under') || person); sunOn(res, 12); },
         at: (t) => { go(CAM.frame(near, { yaw: base.yaw + 0.28 * (glide(t, 0.2) - 0.5), pitch: 0.2, aspect, margin: 0.12 })); return words; } });
     }
     // 3. the sun of the shortest day, from its rise to its set, seen from where the day is played
@@ -193,7 +250,7 @@
     // settings, Design PDF and video, Sun path in the video
     const sp = A.S.videoPath !== false && RP.sunmap ? RP.sunmap.film('12-21') : null;
     const stay = sp ? VW.best(res, { aspect, pitch: 0.52, points: sp.points, margin: 0.12 }) : VW.best(res, { aspect, pitch: 0.92, pad: 2200, walls: 3000, margin: 0.1 });
-    if (stay) out.push({ name: 'sun', path: !!sp, secs: 7.5 * q, enter: () => { SC.setPerson(person); if (sp) sp.draw(); go(stay); }, leave: () => { if (sp) sp.hide(); },
+    if (stay) out.push({ name: 'sun', path: !!sp, secs: 8 * q, enter: () => { SC.setPerson(person); if (sp) sp.draw(); go(stay); }, leave: () => { if (sp) sp.hide(); },
       at: (t) => { const hour = from + (to - from) * glide(t, 0.08); sunOn(res, hour); if (sp) sp.sun(hour); return { kicker: who, head: 'Sun and shade, 21 December', sub: 'The shortest day of the year', clock: R.hourText(Math.round(hour * 12) / 12), day: (hour - from) / (to - from) }; } });
     // 6.9: the wiring, when the Electrical layout is on, in the design PDF and laid: the house as glass with every
     // part and every run, the camera drifting past the wall of the inverter
@@ -206,7 +263,7 @@
         at: (t) => { go(CAM.frame(at0.box, { yaw: at0.yaw + 0.3 * (glide(t, 0.15) - 0.5), pitch: at0.pitch, aspect, margin: 0.1 })); return words; } });
     }
     // 4. the numbers and the company
-    out.push({ name: 'card', secs: 3 * q, card: (ctx, art) => endCard(ctx, art, p, res, sm, o.roofPic, o.year) });
+    out.push({ name: 'card', secs: 4 * q, card: (ctx, art) => endCard(ctx, art, p, res, sm, o.roofPic, o.year) });
     for (const s of out) s.n = Math.max(o.quick ? 3 : 2, Math.round(s.secs * FPS));
     return out;
   }
@@ -445,12 +502,12 @@
         if (s.leave) s.leave();
         first = false;
       }
-      // 6.4: the music, cut to the film: the song's beat stops as the last card comes in
+      // the music, laid under the film: a part for each shot
       if (job.stop) throw new Error('stopped');
       const last = shots[shots.length - 1], card = last && last.card ? last.n : 0;
       what.replaceChildren(RP.motion.mark(V.musicKey() !== 'none' ? 'film' : 'net', V.musicKey() !== 'none' ? 'Adding music' : 'Encoding video', 18));
       await sleep(0);
-      const music = await addMusic(N, total / FPS, (total - card) / FPS);
+      const music = await addMusic(N, total / FPS, (total - card) / FPS, shots.map((s) => ({ name: s.name, secs: s.n / FPS })));
       if (job.stop) throw new Error('stopped');
       const made = N.videoEnd();
       if (!made) throw new Error('end');

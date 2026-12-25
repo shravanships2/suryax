@@ -69,8 +69,12 @@
     said();
     O.t0 = root.performance.now();
     el.classList.add('go');
-    try { if (N && N.bars) N.bars('#A6C8F0', '#FBDDB6', 760); } catch (e) { /* the bars keep their colour */ }
-    painted(app);
+    // the phone's bars go along once the page's own first step is painted, not before it: the sky as it stands at the top
+    // edge of the page, the ground of the near roofs at the foot (motion.css: op-dawn, --near)
+    painted(() => {
+      try { if (N && N.bars && el.isConnected && !el.classList.contains('bare')) N.bars('#AFCDF0', '#544C7C', 700); } catch (e) { /* the bars keep their colour */ }
+      app();
+    });
   };
   painted(go);
   // a page that is not on the screen paints nothing: the app is read all the same

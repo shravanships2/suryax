@@ -53,7 +53,7 @@
     pdfGen: true,          // 6.3.2: page 10 shows the units month by month (App settings, Design PDF)
     tolerance: 300,        // 6.3.2: the tolerance of the site measurements printed on page 5, mm; 0: not printed
     videoPath: true,       // 6.16.0: the sun's path over the roof while the day plays in the video
-    videoMusic: 'bnb',     // 6.4: the music under the video: 'bnb' (Brand New Beginning, Öman) or 'none'
+    videoTrack: null,      // 6.19.2: the music under the video: 'light', 'soft', 'bnb' or 'none'; null: First Light (before 6.19.2: videoMusic)
     lockHouse: true,       // 6.5: a finger on our house moves the view, not the house (App settings, Buildings)
     pdfYear: true,         // 6.6: the annual shade analysis on the shade page, then a Generation page (App settings, Design PDF)
     elecNew: false,        // 6.9: new plans start with the Electrical layout on (App settings, Electrical layout)

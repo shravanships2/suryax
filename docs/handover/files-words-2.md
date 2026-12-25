@@ -257,3 +257,10 @@ brief: 📐", "Please review it and share your confirmation."; one sign for a ki
 | Rendering · Page 3 of 12 · Rendering video · Adding music | Preparing the pages… | The design document, the video |
 
 No dots after a line of work: the loader says that it runs.
+
+**6.19.2** (build 164):
+
+| On the screen | Not | Where |
+|---|---|---|
+| First Light · First Light · Piano and strings · Brand New Beginning · Öman · No music | Our song, Track 1 | App settings, Video music |
+| Composed for this video, a part for each sequence · The same composition without percussion · Epidemic Sound · A silent video | | Under them |

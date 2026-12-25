@@ -378,3 +378,23 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   would on a phone with larger letters. It wraps now.
 - **The emulator runs with the phone's animations off**: the app has no opening there. The two films switch them on and off
   again.
+- **What belongs to the phone and what belongs to the page do not begin together**: a call to the phone app is carried out at
+  once, the page's own change is seen only with its next picture, on a slow phone a tenth of a second and more later. The
+  call goes after that picture (`requestAnimationFrame` twice), and never into a page whose scene is already over.
+- **A check waits for what it looks at, never for a time.** Build 163 failed on the build machine by two checks that read Home
+  400 ms after the login: there the login was still on its way into Home, and the greeting's card stands outside Home until it
+  has landed (`RP.motion.opening.running()` says when). An answer of Arka that a check wants to see waited for is held by
+  the check itself (`shut()`, `open()` in the flow `build6191`), not by a number of ms.
+
+**6.19.2** (build 164):
+
+- **`git ls-tree -l` in a clone without files fetches every one of them** to say its size (`--filter=blob:none`): names alone.
+- **The octave in a sample's name is the library's own** (C3 or C4 for the middle C): the pitch class is taken from the name,
+  the octave and the cents are measured.
+- **Bowed and blown notes speak late**: 40 to 110 thousandths of a second after their file begins. Begun on the beat they drag;
+  each is begun that much earlier (`early` in `band.py`), and the part needs room before its first beat (`LEAD`).
+- **A setting whose default was written into every phone's settings cannot be told from a choice.** A new default needs a new
+  name (`videoTrack`); the old one is read only for what nobody gets without choosing it.
+- **The emulator can stop answering**: the runs of builds 160 and 163 stood still between two pictures until their 80 minutes
+  were over, and showed no picture after it. Every question to it has a time now (`adb()` in `tools/emulator-check.sh`), a
+  start without an answer is written into `phone-log.txt`, and the log carries the hour of each picture.

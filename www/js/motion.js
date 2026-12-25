@@ -109,7 +109,8 @@
     const head = scr && S !== 'edit' ? scr.querySelector('.home-top img') : null, hb = head && box(head), hero = scr && S !== 'edit' ? scr.querySelector('.hero') : null, cb = hero && box(hero);
     op.moving = true;
     el.classList.add('bare');
-    bars('', '', 420);
+    // the phone's bars go along, once the first step of this is painted: the scene has left both edges in a quarter of a second
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (op && !op.done) bars('', '', 240); }));
     // the logo: from the middle of the screen onto the logo of the head
     if (hb && !covered) {
       const a = logo.getBoundingClientRect(), nat = head.naturalWidth && head.naturalHeight ? head.naturalWidth / head.naturalHeight : 334 / 196;

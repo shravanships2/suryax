@@ -5,12 +5,28 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 `next.md`: this file changes with every build of the run and is copied to the STG project after each; `next.md`
 (what is not built yet, in the order planned) is copied once, at the end of the run.
 
+## 6.19.2, build 164: the music of the video
+
+As built: `app-view.md`, the section 6.19.2. Open points 556 to 558.
+
+### His test of the music, in build 164
+
+1. **App settings, Design PDF and video, Video music**: listen to First Light and to its quiet version, on the phone's own
+   speaker and with earphones. Which one? Is anything in it wrong to the ear: the tune, the beat, too full, too loud (556)?
+2. **Make a video of a real plan**: does the music fall in with the pictures: the change to the structure, the sun at noon,
+   the last card?
+3. **Send it on WhatsApp** and play it there: the sound whole to its end?
+4. With his yes: **Brand New Beginning is taken out** of the app and the repository (557).
+
 ## 6.19.1, build 163: his messages of 25 Dec, 01:26 and 02:19, built at once
 
 As built: `app-view.md`, the section 6.19.1. Open points 544 to 555. After it, on his word of 25 Dec, 02:02: **the music of the
 video** (6.19.2). Then, on his word: the design link (6.15.2), once his Cloudflare page stands.
 
-### His test of build 163
+**Build 163 was not released by itself**: on the build machine two checks looked before the login had gone over into Home (the
+check was wrong, not the app: `traps-2.md`). Everything of it is in build 164: he tests both with that one.
+
+### His test of 6.19.1, in build 164
 
 1. **Close the app fully, then tap its icon.** The sun stands in the middle of the screen from the tap on, rises into the
    logo over the roofs, the view draws back into the card of the greeting. Is there a jump or an empty moment between the

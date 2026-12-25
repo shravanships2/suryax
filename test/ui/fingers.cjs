@@ -2310,6 +2310,8 @@ function fakePhone() {
     sharedSize(name) { return F.shared[name] || 0; },
     openShared(name) { F.opened.push(name); return !!F.shared[name]; },
     keepAwake() {},
+    // 6.19.1: a start: told that the page has painted; the colours of its bars, with the time asked for
+    painted() { F.painted = (F.painted || 0) + 1; }, centre() { return 0; }, bars(top, foot, ms) { (F.bars = F.bars || []).push([top, foot, ms]); },
     folderState() { return F.state; }, folderPath() { return 'Documents/SuryaX'; }, folderAsk() { F.asked++; },
     folderWriteText(part, name, text) { if (!ok()) return false; F.folder[part][name] = text; keep(); return true; },
     folderWrite(part, name, b64) { if (!ok()) return false; F.folder[part][name] = 'bytes ' + b64.length; keep(); return true; },
@@ -2355,11 +2357,13 @@ async function phone(T) {
   ok('the Video tile makes the video: 720 by 960, 24 frames a second', f.starts.length === 1 && f.starts[0].join() === 'Divesh-Gupta-solar-design.mp4,720,960,24' && f.ended === 1, f.starts);
   const made = await p.evaluate(async () => RP.store.get('video.' + RP.app.state.plan.id));
   ok('every frame is a picture, and the frames add up to its length', f.jpeg && f.n >= 12 && f.total === made.frames && Math.abs(made.seconds - made.frames / 24) < 0.06, [f.n, f.total, made]);
-  // 6.4: Brand New Beginning under it, as long as the film, from silence and back to it
+  // 6.4: the music under it, as long as the film, from silence and back to it; 6.19.2: First Light, its parts under their shots
   const snd = await p.evaluate(() => window.__phone.sounds);
-  ok('the music goes under it: 44,100 a second, two channels, as long as the film, faded in and out', snd.length === 1 && snd[0].rate === 44100 && snd[0].ch === 2 && Math.abs(snd[0].bytes / 4 - (made.frames / 24) * 44100) <= 1 && snd[0].head < 400 && snd[0].tail < 400 && snd[0].peak > 3000 && made.music === 'bnb' && made.want === 'bnb', [snd, made]);
+  ok('the music goes under it: 44,100 a second, two channels, as long as the film, faded in and out', snd.length === 1 && snd[0].rate === 44100 && snd[0].ch === 2 && Math.abs(snd[0].bytes / 4 - (made.frames / 24) * 44100) <= 1 && snd[0].head < 400 && snd[0].tail < 400 && snd[0].peak > 3000 && made.music === 'light' && made.want === 'light', [snd, made]);
   const shots = await p.evaluate(() => RP.video.shots({ quick: true }));
   ok('the shots: round the roof, the structure, the sun of 21 December, the last card', shots.map((x) => x.name).join() === 'round,structure,sun,card' && shots[0].left >= 0.4 && shots[0].right >= 0.4 && shots[0].left + shots[0].right <= 3.7, shots);
+  const whole = await p.evaluate(() => RP.video.shots());
+  ok('every shot is a whole number of the music\'s bars of two seconds', whole.every((x) => Math.abs(x.secs / 2 - Math.round(x.secs / 2)) < 1e-6) && /^(6|8),4,8,4$/.test(whole.map((x) => x.secs).join()), whole.map((x) => x.secs));
   const after = await view();
   ok('the screen is as it was: the camera, the hour, the size of the view', JSON.stringify(after) === JSON.stringify(before) && (await p.locator('.vidv').count()) === 0, [before, after]);
   const head = await p.locator('.sheet.in .sheet-head').innerText();
@@ -2571,15 +2575,24 @@ async function phone(T) {
   // 6.4: App settings, Design PDF and video, Video music: No music; the video is made again, silent
   await p.evaluate(() => RP.share.settings('pdf')); await wait(600);
   const mrow = p.locator('.sheet.in .kv', { hasText: 'Video music' });
-  ok('App settings, Design PDF and video: Video music is Brand New Beginning by Öman', /Brand New Beginning · Öman/.test(await mrow.innerText()), await mrow.innerText());
+  ok('App settings, Design PDF and video: Video music is First Light', /First Light/.test(await mrow.innerText()), await mrow.innerText());
   await mrow.click(); await wait(500);
+  const tr = await p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-track]')].map((x) => [x.dataset.track, x.querySelector('.t').textContent, !!x.querySelector('[data-listen]'), !!x.querySelector('.ck.on')]));
+  ok('the tracks: our own, its quiet version, the song of before, none; each but the last with a button to listen to it', JSON.stringify(tr) === JSON.stringify([['light', 'First Light', true, true], ['soft', 'First Light · Piano and strings', true, false], ['bnb', 'Brand New Beginning · Öman', true, false], ['none', 'No music', false, false]]), tr);
+  // listened to: it plays, the other one stops it, the same button stops it, and the choice stays as it was
+  const lis = (k) => p.locator('.sheet.in [data-listen="' + k + '"]'), on = () => p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-listen]')].filter((x) => x.dataset.on).map((x) => x.dataset.listen + (x.querySelector('.gly-eq') ? ':plays' : ':waits')).join());
+  await lis('light').click(); await p.waitForFunction(() => document.querySelector('.sheet.in [data-listen="light"] .gly-eq'), null, { timeout: 30000 }).catch(() => null);
+  const l1 = await on(); await lis('soft').click(); await p.waitForFunction(() => document.querySelector('.sheet.in [data-listen="soft"] .gly-eq'), null, { timeout: 30000 }).catch(() => null);
+  const l2 = await on(); await lis('soft').click(); await wait(200);
+  const l3 = await on();
+  ok('Listen: one track at a time, stopped by its own button; nothing is chosen by it', l1 === 'light:plays' && l2 === 'soft:plays' && l3 === '' && (await p.evaluate(() => RP.video.musicKey())) === 'light', [l1, l2, l3]);
   await p.locator('.sheet.in .c', { hasText: 'No music' }).click(); await wait(800);
   await p.evaluate(() => { RoofApp.back(); RP.app.setTab('share'); }); await wait(500);
   await tile(); await p.waitForSelector('[data-video=ready]', { timeout: 180000 }); await wait(400);
   f = await F();
-  const quiet = await p.evaluate(async () => ({ music: RP.app.S.videoMusic, v: await RP.store.get('video.' + RP.app.state.plan.id), sounds: window.__phone.sounds.length }));
+  const quiet = await p.evaluate(async () => ({ music: RP.app.S.videoTrack, v: await RP.store.get('video.' + RP.app.state.plan.id), sounds: window.__phone.sounds.length }));
   ok('with No music the video is made again, without sound', quiet.music === 'none' && f.starts.length === 6 && quiet.v.music === 'none' && quiet.v.want === 'none' && quiet.sounds === 3, [f.starts.length, quiet]);
-  await p.evaluate(() => { RoofApp.back(); RP.app.S.videoMusic = 'bnb'; RP.app.saveSettings(); }); await wait(400);
+  await p.evaluate(() => { RoofApp.back(); RP.app.S.videoTrack = null; RP.app.saveSettings(); }); await wait(400);
   // App settings, This phone
   await T.leave(900);
   await p.evaluate(() => RP.share.settings('phone')); await wait(600);
@@ -3362,7 +3375,7 @@ async function build6160(T) {
     return { names, got, frames: RP.app.state.res.ours.reduce((n, g) => n + g.legs.length / 2, 0), secs, off, shots: V.map((x) => x.name) };
   });
   ok('14 frames: the civil blocks on a page of their own, every one listed', s.names.includes('Civil block positions') && s.got['Civil block positions'] === 14 && s.frames === 14, s);
-  ok('the video plays the day', s.shots.includes('sun') && s.secs === 7.5 && !s.off, s.shots);
+  ok('the video plays the day', s.shots.includes('sun') && s.secs === 8 && !s.off, s);   // (6.19.2: 8 s, four bars of the music)
 
   // ---- the guide of it (6.17.3: Layout and fit, in Training)
   await p.evaluate(() => RP.trainui.guide('layout')); await p.waitForSelector('.sheet.in .gd-chart canvas', { timeout: 60000 }); await wait(300);
@@ -3510,6 +3523,8 @@ async function build6170(T) {
   c = await now();
   s = await p.evaluate(() => ({ strip: document.querySelector('#tray .sv-strip > *').innerText.replace(/\s+/g, ' ').trim(), toast: (document.querySelector('.toast.in') || {}).textContent || '' }));
   ok('6 kW on the narrow roof: 10 of 11 panels placed, in the Layout cell and in the result, with Set 5.8 kW', c.lay === 'short' && c.layText === 'Layout 10 of 11 panels placed Set 5.8 kW' && s.strip === '10 of 11 panels' && c.count === 10, [c.layText, s]);
+  s = await p.evaluate(() => { const st = document.querySelector('#tray .sv-strip'), R = st.getBoundingClientRect(); return [...st.children].map((x) => { const r = x.getBoundingClientRect(), at = [...x.querySelectorAll('b, span')].map((y) => { const g = document.createRange(); g.selectNodeContents(y); return g.getBoundingClientRect().right; }); return [x.innerText.replace(/\s+/g, ' ').trim(), Math.round(Math.min(r.right, R.right) - Math.max(...at))]; }); });
+  ok('each figure of the results ends inside its own cell, also "10 of 11" (6.19.2)', s.length === 4 && s.every((x) => x[1] >= 2), s);
   ok('the sizes this roof does not take are struck out', /8:no/.test(c.seg) && /10:no/.test(c.seg) && /6:on/.test(c.seg) && !/5:no/.test(c.seg), c.seg);
   await p.locator('#tray [data-act="setsize"]').click(); await calm();
   c = await now();
@@ -4262,6 +4277,8 @@ async function build6175(T) {
   await p.locator('#login [data-go=login]').click();
   await p.waitForFunction(() => RP.app.state.screen === 'home', null, { timeout: 15000 });
   await p.waitForFunction(() => { const v = document.querySelector('#homeBody [data-home="visits"]'); return v && !v.hidden && v.querySelectorAll('.hv-c').length > 0; }, null, { timeout: 15000 }).catch(() => null);
+  // (the login has gone over into Home: the card of the greeting is back in its place)
+  await p.waitForFunction(() => !RP.motion.opening.running(), null, { timeout: 15000 }).catch(() => null);
   await wait(400);
 
   // ---- Site visits today, first on Home
@@ -5006,10 +5023,12 @@ async function build6191(T) {
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   const S = fakeArka();
-  let hold = 0;
+  // hold: each answer of Arka comes that many ms later; shut(): none comes until open()
+  let hold = 0, gate = null, answer = null;
+  const shut = () => { gate = new Promise((r) => { answer = r; }); }, open = () => { gate = null; answer(); };
   try {
     await p.addInitScript(() => { window.SURYAX_ARKA = { url: 'https://arka.test/', key: 'sb_publishable_test' }; });
-    await p.route('https://arka.test/**', async (route) => { if (hold) await wait(hold); return arkaRoute(route, S); });
+    await p.route('https://arka.test/**', async (route) => { if (gate) await gate; if (hold) await wait(hold); return arkaRoute(route, S); });
 
     // ---- the login: the greeting's card, and the button while it works
     await p.goto(BASE + '?opening=0');
@@ -5019,14 +5038,16 @@ async function build6191(T) {
     if (SHOT) await p.screenshot({ path: path.join(SHOT, '6191-login.png') });
     const btn = () => p.evaluate(() => { const b = document.querySelector('#login [data-go=login]'), m = document.querySelector('#login .li-t'), r = b.getBoundingClientRect(), c = /inset\(0px ([\d.]+)px/.exec(getComputedStyle(b).clipPath); return { wide: Math.round(r.width - (c ? 2 * Number(c[1]) : 0)), high: Math.round(r.height), drops: !!b.querySelector('.gly-dots.inv'), off: b.disabled, bg: getComputedStyle(b).backgroundColor, say: m ? m.textContent : '', words: b.textContent, msg: document.querySelector('#login .lg-msg').textContent }; });
     await p.locator('#login input[type=tel]').fill('9811100001'); await p.locator('#login .lg-pw input').fill('not the password');
-    hold = 700;
-    await p.locator('#login [data-go=login]').click(); await wait(640);
-    s = await btn();
+    shut();
+    await p.locator('#login [data-go=login]').click();
+    for (let k = 0; k < 40; k++) { await wait(150); s = await btn(); if (s.wide === s.high) break; }
+    await wait(200); s = await btn();
     ok('Log in pressed: the button has drawn together into a round one with the drops in it, still green, the words under it', s.wide === s.high && s.drops && s.off && s.bg === 'rgb(46, 125, 50)' && s.say === 'Logging in', s);
+    open();
     await p.waitForFunction(() => /Incorrect/.test(document.querySelector('#login .lg-msg').textContent), null, { timeout: 20000 }); await wait(700);
     s = await btn();
     ok('refused: it opens again with its own word, and the reason is said', s.wide > 300 && !s.drops && !s.off && s.words === 'Log in' && s.say === '' && /Incorrect phone number or password/.test(s.msg), s);
-    await p.locator('#login .lg-pw input').fill('arka123456');
+    await p.locator('#login .lg-pw input').fill('arka123456'); hold = 700;
     await p.evaluate(() => { window.__li = []; const t = setInterval(() => { const b = document.querySelector('.li-sun .sunb'), o = document.querySelector('.hero.over'); if (b) { const r = b.getBoundingClientRect(); window.__li.push([Math.round(r.top + r.height / 2), Math.round(r.width), o ? 1 : 0, document.querySelector('.li-was') ? 1 : 0]); } else if (window.__li.length) clearInterval(t); }, 30); });
     await p.locator('#login [data-go=login]').click();
     await p.waitForFunction(() => RP.app.state.screen === 'home', null, { timeout: 20000 });
@@ -5157,14 +5178,14 @@ async function build6191(T) {
     ok('while the shade is worked out: the figures of Solar have their places, the lines of Sun their small loader; afterwards the figures', s.a.n >= 2 && !s.a.dots && s.b.rows.includes('Calculating shade') && s.b.ob === s.b.rows.length && s.after === 0, s);
 
     // ---- the lists of Arka: the rows to come, then the rows
-    hold = 900;
-    await p.evaluate(() => RP.arka.pickLead({ onPick: () => {} })); await wait(450);
-    s = await p.evaluate(() => { const q = document.querySelector('.sheet.in'); return { sk: q.querySelectorAll('.sk-r').length, said: /Loading/.test(q.textContent) }; });
+    shut();
+    await p.evaluate(() => RP.arka.pickLead({ onPick: () => {} })); await p.waitForSelector('.sheet.in .sk-r', { timeout: 15000 }).catch(() => null);
+    s = await p.evaluate(() => { const q = document.querySelector('.sheet.in'); return { sk: q ? q.querySelectorAll('.sk-r').length : -1, said: !!q && /Loading/.test(q.textContent) }; });
+    open();
     await p.waitForFunction(() => document.querySelectorAll('.sheet.in .c.lead').length > 0, null, { timeout: 15000 }).catch(() => null);
     const after = await p.evaluate(() => ({ sk: document.querySelectorAll('.sheet.in .sk-r').length, rows: document.querySelectorAll('.sheet.in .c.lead').length }));
     ok('the leads while they load: five rows in the shape of the list, then the list', s.sk === 5 && !s.said && after.sk === 0 && after.rows >= 2, { s, after });
     await p.evaluate(() => RP.ui.back()); await wait(400);
-    hold = 0;
 
     // ---- the design document while it is made: the loader on its sky, the pages to come in their shape
     await p.evaluate(() => { window.__d = { blank: 0, sky: false }; RP.doc.open({ again: true }); const t = setInterval(() => { const v = document.querySelector('.docv'); if (!v) { clearInterval(t); return; } window.__d.blank = Math.max(window.__d.blank, v.querySelectorAll('.docv-blank').length); window.__d.sky = window.__d.sky || !!v.querySelector('.docv-work:not(.gone) .docv-sky .mn'); }, 20); });
@@ -5181,6 +5202,18 @@ async function build6191(T) {
     // a small house whose place on the screen is gone does not run on unseen
     s = await p.evaluate(async () => { const a = RP.motion.screen(document.body, 'x', 'sun', 'fig'), b = RP.motion.screen(document.body, 'y', 'layout', 'fig'), n0 = RP.mini.live(); a.el.remove(); await new Promise((r) => setTimeout(r, 4600)); const n1 = RP.mini.live(), left = a.el.getAnimations({ subtree: true }).length; b.gone(true); await new Promise((r) => setTimeout(r, 4600)); return { n0, n1, left, n2: RP.mini.live() }; });
     ok('a small house taken off the screen stops', s.n0 >= 2 && s.n1 === 1 && s.left === 0 && s.n2 === 0, s);
+    // ---- the phone's own part of a start: told of the first frame; its bars take the sky's colour at the top edge of the page
+    // and the colour of the ground of the near roofs at the foot, then the app's own when the view draws back
+    const q = await ctx.newPage(); q.on('pageerror', (e) => errs.push(e.message));
+    await q.addInitScript(fakePhone); await q.goto(BASE);
+    await q.waitForFunction(() => window.RP && RP.motion && RP.app && RP.app.state.screen && !RP.motion.opening.running() && !document.getElementById('splash'), null, { timeout: 40000 }).catch(() => null);
+    s = await q.evaluate(() => {
+      const x = document.createElement('div'); x.innerHTML = '<div class="op-sky"><i class="op-dawn"></i></div>'; document.body.appendChild(x);
+      const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase(), g = getComputedStyle(x.querySelector('.op-dawn')).backgroundImage.match(/rgb\([^)]*\) *[\d.]+(%|px)/g).map((t) => t.match(/[\d.]+/g).map(Number)), f = (8 / 116) * 100 / g[1][3];
+      const out = { painted: window.__phone.painted, bars: window.__phone.bars, top: hex([0, 1, 2].map((k) => g[0][k] + (g[1][k] - g[0][k]) * f)), foot: getComputedStyle(x.querySelector('.op-sky')).getPropertyValue('--near').trim().toUpperCase() };
+      x.remove(); return out;
+    });
+    ok('a start on the phone: its start screen is told of the first frame once; its bars go with the scene, then with the app', s.painted === 1 && s.bars.length === 3 && s.bars[0][0] === s.top && s.bars[0][1] === s.foot && s.bars[1].join() === ',,240' && s.bars[2].join() === ',,0', s);
     ok('no error on any of these screens', errs.length === 0, errs);
   } finally { await ctx.close(); }
 }

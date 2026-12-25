@@ -710,7 +710,8 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sv-lock{display:inline-flex;flex-shrink:0;color:var(--goldink)}
 /* 6.18.2, build 159: more of the width for the last figure ("solar access" stood 4 px from the edge at 360 px) */
 /* build 160: the build machine draws text with full hinting, wider than a phone does ("solar access" by 6 px at 11.5 px): the fourth column takes 5 px from the first and the third */
-.sv-strip{margin:0 12px;background:var(--card);border-radius:14px;display:grid;grid-template-columns:.785fr .82fr 1.195fr 1.2fr;overflow:hidden}
+/* 6.19.2: each at least as wide as its own words ("10 of 11" ran over the line into the kWp) */
+.sv-strip{margin:0 12px;background:var(--card);border-radius:14px;display:grid;grid-template-columns:minmax(max-content,.785fr) minmax(max-content,.82fr) minmax(max-content,1.195fr) minmax(max-content,1.2fr);overflow:hidden}
 .sv-strip>*{padding:8px 8px 9px 11px;border-left:1px solid var(--sep);min-width:0;text-align:left;background:none}
 .sv-strip>*:first-child{border-left:0}
 .sv-strip b{display:flex;align-items:center;gap:2px;font-size:18px;line-height:23px;font-weight:600;white-space:nowrap}
@@ -802,6 +803,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sv-sz.no b{color:#8E8E93;text-decoration:line-through;text-decoration-thickness:1.5px}
 .sv-sz.cur{background:var(--mint)}
 .sv-sz:not(.head):not(.wait):active{background:#F1F1F5}
+@media (max-width:340px){.sv-strip>*{padding-left:8px;padding-right:4px}}
 @media (max-width:380px){.sv-strip b{font-size:16.5px}.sv-tb .sv-tr{font-size:14px}.sv-row b{font-size:14.5px}.sv-sz{font-size:14px;padding:0 10px}.sv-opt{grid-template-columns:64px 1fr auto;gap:9px}}
 
 /* 6.17.1: an object by a picture of its own 3D model (js/thumbs.js): in the Add sheet, on the tiles of Build, in a

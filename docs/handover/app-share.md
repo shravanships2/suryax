@@ -62,7 +62,8 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
   the screen: a slow phone makes the same video, later. While it is made the screen shows the frames, a
   bar with the share done, and Cancel. About 500 frames; about a minute on a phone (an assumption: not
   timed on a real phone).
-- **Music** (6.4; Bharat, 8 Dec: "use the audio i've attached in the video"): **Brand New Beginning** by
+- **Music since 6.19.2: First Light, our own** (`app-view.md`, the section 6.19.2). The song below can still be chosen.
+- **The song of 6.4** (Bharat, 8 Dec: "use the audio i've attached in the video"): **Brand New Beginning** by
   Öman, Epidemic Sound (2:24, 120 BPM), on ST Green's subscription. The app holds its last 32 seconds, from
   1:52 (`www/audio/brand-new-beginning.mp3`, 192 kbps, 770 KB). The song's own ending is used: its beat
   stops at 26.22 s of that clip (2:18.22 of the song; beats at 0.22 + k × 0.5 s) and only its ring is left,
@@ -72,8 +73,7 @@ phone's Back gesture. The message pill on the view is not shown when it has noth
   pieces of 128 KB (`RoofNative.videoSoundStart`, `videoSound`, `videoSoundEnd`); the phone's AAC encoder
   makes the sound (160 kbps) and, once the picture is written, `SoundTrack.into` writes a new MP4 with both
   in time order and puts it in the video's place; if that fails the video stays silent
-  (`sharedHasSound` tells the page). While it is made the screen says "Adding the music". **App settings,
-  Design PDF and video, Video music**: Brand New Beginning · Öman (default) or No music. A video is made
+  (`sharedHasSound` tells the page). While it is made the screen says "Adding music". A video is made
   again when it was made before 6.4 or with other music asked for (`make`, `want` on the video's record);
   the Video sheet names the music. 6.6: `make` is 3 (the year's shade line), so a video made before 6.6 is
   made again once.

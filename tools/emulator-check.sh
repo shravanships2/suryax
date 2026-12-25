@@ -10,6 +10,9 @@ mkdir -p "$out"
 : > "$out/app-messages.txt"
 : > "$out/phone-log.txt"
 
+# build 164: nothing asked of the emulator may hold the whole run up (a film that did not end): each question has a time
+ADB="$(command -v adb)"
+adb() { timeout -k 5 "${ADB_TIME:-90}" "$ADB" "$@"; }
 # adb reads from the keyboard unless told not to; inside a loop that would swallow the list of screens
 sh() { adb shell "$@" < /dev/null; }
 messages() { adb logcat -d -v brief RoofPlanner:V AndroidRuntime:E '*:S' < /dev/null 2>/dev/null; }
@@ -21,7 +24,7 @@ trouble() {
   echo "alive: $(sh pidof "$pkg" | tr -d '\r') | $(sh cat /proc/meminfo | grep -E 'MemAvailable' | tr -s ' ')"
 }
 
-adb install -r "$apk" < /dev/null || { echo "install failed"; exit 1; }
+ADB_TIME=300 adb install -r "$apk" < /dev/null || { echo "install failed"; exit 1; }
 sh pm grant "$pkg" android.permission.CAMERA || true
 # the phone's own "not responding" boxes would cover the pictures (an emulator with no graphics
 # chip is slow enough to raise them for its own screens); keep them off
@@ -37,6 +40,14 @@ shot() {
   adb logcat -c < /dev/null || true
   sh am force-stop "$pkg"
   sh "am start -W -n $pkg/.MainActivity --es path '$2'" > /dev/null
+  local rc=$?
+  # a start that gives no answer: what the phone says of it (the runs of builds 160 and 163 stood still between two
+  # pictures until their 80 minutes were over; which question stayed without an answer, their logs do not say)
+  if [ $rc -ge 124 ]; then
+    { echo "== $1: the start gave no answer"; sh dumpsys activity activities | grep -E "ResumedActivity|mCurrentFocus|reportedDrawn|startingData" | head -12; } >> "$out/phone-log.txt"
+    echo "$1: the start gave no answer"
+    [ "$(sh echo ok | tr -d '\r')" = ok ] || { echo "the emulator gives no answer any more: ended here"; messages >> "$out/app-messages.txt"; exit 1; }
+  fi
   local pid; pid="$(sh pidof "$pkg" | tr -d '\r' | awk '{print $1}')"
   # the page says when it is on the screen and done (3D is slow on an emulator, which has no graphics
   # chip); only this start of the app counts, not a line left from the one before
@@ -55,7 +66,7 @@ shot() {
     sleep 5
   fi
   adb exec-out screencap -p < /dev/null > "$out/$1.png"
-  echo "picture $1"
+  echo "$(date +%H:%M:%S) picture $1 (drawn: $said)"
 }
 
 # 6.19.1: a cold start filmed: the phone's own start screen, the opening, the first screen. The one place where the
@@ -65,7 +76,7 @@ film() {
   for k in window_animation_scale transition_animation_scale animator_duration_scale; do sh settings put global $k 1; done
   sh am force-stop "$pkg"; sh input keyevent 3; sleep 6
   adb logcat -c < /dev/null || true
-  adb shell "screenrecord --time-limit 16 --bit-rate 6000000 /sdcard/$1.mp4" < /dev/null &
+  ADB_TIME=40 adb shell "screenrecord --time-limit 16 --bit-rate 6000000 /sdcard/$1.mp4" < /dev/null &
   local rec=$!
   sleep 2
   sh "am start -n $pkg/.MainActivity --es path '$2'" > /dev/null

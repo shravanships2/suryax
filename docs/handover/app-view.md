@@ -212,8 +212,12 @@ draws back until the whole row of roofs stands in the greeting's card.
   (`.hero.fly`, its own ground off); when its own roofs have taken over it has its ground again and the scene behind it goes
   (`.own`); at the end it goes back into Home, and what moves in it moves on from where it was (`putBack`). While it runs
   Home is not drawn anew under it (`opening.moving()`, `later()`).
-- The bars of the phone at the top and the foot take the sky's colours for that second and go back to the ground
-  (`RoofNative.bars`).
+- **The bars of the phone go along** (`RoofNative.bars(top, foot, ms)`): the bar at the top takes the sky's colour at the top
+  edge of the page, the one at the foot the colour of the ground of the near roofs, so the house stands on the end of the
+  screen; its three buttons turn light on it. They begin when the page's own first step is painted, by the same curve, and
+  go back to the app's ground in a quarter of a second when the view draws back. (Build 163 had them from the first moment
+  and the sky's low colour at the foot: in the film of the emulator a pale band stood under the dark house, and the bars were
+  ahead of the page.)
 
 ### The greeting (`home.js`, `engine/greet.js`, `skyline.js`)
 
@@ -282,3 +286,32 @@ takes the place of another comes in with a short way up (`M.enter`).
   movement is a transform or an opacity, begun once, so it runs on while the page itself is busy, which is when it is
   needed. The 3D view (WebGL) of the app stands still in those moments. A small house whose place on the screen has gone
   is stopped within four seconds (`RP.mini.live()`).
+
+## 6.19.2, build 164: First Light, the music of the 3D video
+
+His message of 25 Dec, 02:02: "build the music for the video too after you work is finished". Open points 556 to 558; his
+test: `next-3.md`. How the piece is made: `design/music/README.md`.
+
+An own composition, written as code, played by recorded instruments that are free for every use (CC0). 120 to the minute,
+D major: a bar is 2 seconds, so **every shot of the video is a whole number of bars** now, and every change of shot falls on
+the first beat of one.
+
+| Shot | Before | Now | Its part |
+|---|---|---|---|
+| Round the roof | 6 to 9 s | 6 or 8 s, by how far the camera goes | Piano tune over strings and harp; bar by bar more players come in |
+| The structure | 3.2 s | 4 s | No tune: marimba, plucked strings and a light beat |
+| The sun of 21 December | 7.5 s | 8 s | The tune climbs through the morning, **its top note is the solar noon**, the evening falls to a minor chord |
+| The wiring (when it is on) | 4 s | 4 s | Quick figures of the marimba |
+| The last card | 3 s | 4 s | One landing on its first frame, a long ring, two bells |
+
+- **One file, a part for each shot** (`www/audio/first-light.opus`, 743 KB): the parts stand in it one after the other, each
+  with its own ringing out; the app lays each under its shot (`musicSound` in `video.js`, `PARTS`), so it fits a video with
+  or without the wiring, of three bars or four round the roof. A part begins 0.15 s before its shot: the bows start before
+  the beat.
+- **App settings, Design PDF and video, Video music**: First Light; First Light · Piano and strings (without percussion);
+  Brand New Beginning · Öman; No music. **Each has a button to listen to it** (`V.listen`: as it goes under a video of 24
+  seconds). First Light on every phone after the update, except where No music was chosen (`videoTrack` in the settings;
+  the older `videoMusic` stood at the song on every phone without anyone having chosen it).
+- A video made before is made again when it is shared next (`MAKE` 7).
+- Also in this build: in the line of results of the Solar tab each figure has at least the width of its own words ("10 of 11"
+  ran over the line into the kWp), and the phone's bars go with the opening (above).

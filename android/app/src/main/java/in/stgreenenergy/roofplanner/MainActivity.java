@@ -4,7 +4,6 @@
 package in.stgreenenergy.roofplanner;
 
 import android.Manifest;
-import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.annotation.TargetApi;
 import android.app.Activity;
@@ -26,7 +25,9 @@ import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.animation.PathInterpolator;
 import android.window.SplashScreen;
 import android.window.SplashScreenView;
 import android.webkit.ConsoleMessage;
@@ -83,6 +84,7 @@ public class MainActivity extends Activity {
     // differ in height); measured whenever the page is laid out, read by the page from its own thread
     private volatile double middle = 0;
     private ValueAnimator barsRun;
+    private boolean footDark = true;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingPermission;
     private volatile String sharedImage = "";
@@ -153,24 +155,57 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* The colours of the bar at the top and of the one at the foot, going over in ms (the opening: the sky reaches
-       to the edges of the screen, then the ground of the app). Before Android 8.1 the foot bar stays as it is. */
+    /* The colours of the bar at the top and of the one at the foot, going over in ms (the opening: the sky reaches to
+       the top edge of the screen and the ground of the roofs to the lower one, then the ground of the app). The curve and
+       the way two colours are mixed are those of the page (ease-out, one laid over the other), so the bars and the page
+       go over as one. Before Android 8.1 the foot bar stays as it is. */
     private void paintBars(final int top, final int foot, int ms) {
         if (barsRun != null) barsRun.cancel();
         final int top0 = getWindow().getStatusBarColor();
         final int foot0 = getWindow().getNavigationBarColor();
-        final ArgbEvaluator mix = new ArgbEvaluator();
         barsRun = ValueAnimator.ofFloat(0f, 1f);
+        barsRun.setInterpolator(new PathInterpolator(0f, 0f, 0.58f, 1f));
         barsRun.setDuration(Math.max(0, Math.min(2000, ms)));
         barsRun.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator a) {
                 float f = a.getAnimatedFraction();
-                getWindow().setStatusBarColor((Integer) mix.evaluate(f, top0, top));
-                if (Build.VERSION.SDK_INT >= 27) getWindow().setNavigationBarColor((Integer) mix.evaluate(f, foot0, foot));
+                getWindow().setStatusBarColor(mix(top0, top, f));
+                if (Build.VERSION.SDK_INT < 27) return;
+                int c = mix(foot0, foot, f);
+                getWindow().setNavigationBarColor(c);
+                footButtons((299 * Color.red(c) + 587 * Color.green(c) + 114 * Color.blue(c)) / 1000 > 140);
             }
         });
         barsRun.start();
+    }
+
+    private static int mix(int a, int b, float f) {
+        return Color.rgb(Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * f),
+                Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * f),
+                Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * f));
+    }
+
+    /* The three buttons of the foot bar: dark on a light ground (as the app's theme has them), light on a dark one. */
+    private void footButtons(boolean dark) {
+        if (dark == footDark) return;
+        footDark = dark;
+        View d = getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= 30) {
+            Bars30.foot(d, dark);
+        } else {
+            int f = d.getSystemUiVisibility();
+            d.setSystemUiVisibility(dark ? f | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : f & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
+    }
+
+    /* A class of its own, so that an older phone never looks for these names. */
+    @TargetApi(30)
+    private static final class Bars30 {
+        static void foot(View d, boolean dark) {
+            WindowInsetsController c = d.getWindowInsetsController();
+            if (c != null) c.setSystemBarsAppearance(dark ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0, WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        }
     }
 
     /* The screen that shows the pages. Made again if the phone ever closes the page's own process. */
@@ -336,6 +371,7 @@ public class MainActivity extends Activity {
         if (p.endsWith(".webmanifest")) return "application/manifest+json";
         if (p.endsWith(".txt")) return "text/plain";
         if (p.endsWith(".mp3")) return "audio/mpeg";
+        if (p.endsWith(".opus")) return "audio/ogg";
         return "application/octet-stream";
     }
 
