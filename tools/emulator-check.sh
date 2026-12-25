@@ -46,7 +46,7 @@ sleep 15
 sh input keyevent 3
 sleep 2
 
-# shot <name> <page> [seconds to wait after the page says it is drawn]
+# shot <name> <page> [seconds to wait after the page says it is drawn] [a word of the app to wait for besides, up to 3 minutes]
 shot() {
   alive "$1"
   messages >> "$out/app-messages.txt"
@@ -69,6 +69,14 @@ shot() {
     if messages | grep -E "\( *${pid:-x}\): (ROOFAPP drawn|SELFTEST)" > /dev/null; then said=yes; break; fi
     sleep 1
   done
+  # 6.20.0: the customer's page in the app takes the emulator more than half a minute: waited for, not timed
+  if [ -n "${4:-}" ]; then
+    since=$SECONDS
+    while [ $((SECONDS - since)) -lt 180 ]; do
+      if messages | grep -E "\( *${pid:-x}\): $4" > /dev/null; then said="$said, and $4 after $((SECONDS - since)) s"; break; fi
+      sleep 2
+    done
+  fi
   sleep "${3:-3}"
   { echo "== $1 (app $pid, drawn: $said)"; trouble; } >> "$out/phone-log.txt"
   # in front? A phone settling after its start can push the home screen over the app once
@@ -105,10 +113,11 @@ film 00-start-again 'index.html'
 
 shot 01-check 'selftest.html?auto=1' 3
 # one screen per line: name, page, seconds
-while read -r name page wait; do
+last=()
+while read -r name page wait word; do
   [ -z "${name:-}" ] && continue
-  case "$name" in \#*) continue ;; esac
-  shot "$name" "$page" "${wait:-3}"
+  case "$name" in \#*) continue ;; last:*) last+=("${name#last:} $page ${wait:-3}"); continue ;; esac
+  shot "$name" "$page" "${wait:-3}" "${word:-}"
 done < "$here/screens.txt"
 
 # the phone's Back button, on the last screen (tracing): first it ends the tracing, then (6.3: pressed
@@ -143,6 +152,8 @@ adb pull /sdcard/Documents/SuryaX "$out/folder" < /dev/null > /dev/null 2>&1 || 
 find "$out/folder" -type f -exec ls -la {} \; || true
 
 messages >> "$out/app-messages.txt"
+# the screens that may end the emulator: after all the others (in a shell of their own, so that the summary below is made)
+( for l in "${last[@]}"; do read -r name page wait <<< "$l"; shot "$name" "$page" "$wait"; done )
 echo "== the app's own check"
 grep -o 'SELFTEST.*' "$out/app-messages.txt" | head -3 | cut -c1-1200 || true
 echo "== errors"

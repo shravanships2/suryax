@@ -12,7 +12,7 @@ if (!was || !out) { console.log('node tools/compare.cjs <folder of the older bui
 const SKIP = /^(02|27|73|75)-/, PORT = { was: 8961, now: 8962 };
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const list = fs.readFileSync(path.join(here, 'tools', 'screens.txt'), 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim().split(/\s+/)).filter((x) => !SKIP.test(x[0]) && (!only.length || only.some((o) => x[0].startsWith(o))));
+  const list = fs.readFileSync(path.join(here, 'tools', 'screens.txt'), 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim().replace(/^last:/, '').split(/\s+/)).filter((x) => !SKIP.test(x[0]) && (!only.length || only.some((o) => x[0].startsWith(o))));
   const served = [['was', was], ['now', here]].map(([k, dir]) => spawn('node', [path.join(dir, 'tools', 'serve.mjs'), String(PORT[k])], { stdio: 'ignore' }));
   await new Promise((r) => setTimeout(r, 900));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), pages = {}, rows = [];

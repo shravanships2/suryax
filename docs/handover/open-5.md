@@ -272,8 +272,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     then SuryaX says: The design link is not set up in Arka.
 563. **Links are for testing until Arka is live**: they stand on the test database, whose data may be loaded anew. His own number
     on the lead, no customer.
-564. **Not measured on a real phone**: how the page moves on an entry-level Android and in how many seconds it opens on a
-    mobile network. The page lowers its own effort when frames take long (`pace` in `stage.js`), and shows a picture of the
+564. **Not tried on a real phone, and not on an iPhone at all** (only Chrome is here; the page keeps to what Safari has had since
+    iOS 15): how it moves on an entry-level Android and in how many seconds it opens on a mobile network. The page lowers its own effort when frames take long (`pace` in `stage.js`), and shows a picture of the
     roof until the 3D view stands.
 565. **A look by the executive counts as the customer's** when he taps the link in the chat on his own phone, unless he has once
     used Open in the browser there (that phone is then left out for good). Seen as "Opened once, a minute after it was sent".
