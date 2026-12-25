@@ -97,7 +97,7 @@
     if (q.get('view') === 'top') RP.cam.top(A.topBox());
     if (q.get('view') === 'near') { const s = RP.scene.size(); RP.cam.closer(s[0] / 2, s[1] / 2); }
     // 6.17.2: from the street at the front left of the house, a little above head height (the road, the trees, the pole)
-    if (q.get('view') === 'street' && A.state.res.W.house) { const bb = A.state.res.W.house.bb; RP.cam.setState({ yaw: -0.62, pitch: 0.1, pos: [bb[0] / 1000 - 10, 6, -bb[1] / 1000 + 20] }); RP.scene.request(); }
+    if (q.get('view') === 'street' && A.state.res.W.house) RP.cam.go(RP.cam.frame(null, { points: RP.look.frame.points(A.state.res, { walls: Infinity }), yaw: -0.62, pitch: 0.1, margin: 0.12 }), { now: true });
     // 6.15.1: under the first table of ours, looking up at the backs of its panels (the emulator's picture of them)
     if (q.get('view') === 'under') {
       const g = A.state.res.tables.find((x) => x.ours);
@@ -107,7 +107,8 @@
         const c = [g.t.cx, g.t.cy], at = (k, z) => RP.scene.V(c[0] + g.v[0] * k, c[1] + g.v[1] * k, g.base + z);
         const E = at(half + 1200, 1200), Tg = at(-500, 1900), d = Tg.clone().sub(E).normalize();
         RP.cam.setState({ yaw: Math.atan2(-d.x, -d.z), pitch: Math.asin(-d.y), pos: E.toArray() });
-        RP.scene.request();
+        // (6.21.0: from close by, with the wider lens of before)
+        RP.scene.camera.fov = RP.look.frame.OLD; RP.scene.camera.updateProjectionMatrix(); RP.scene.request();
       }
     }
     A.redraw();

@@ -598,6 +598,7 @@
      roof slab, a coping on the parapet; a mumty gets its door to the roof and a slab that projects.
      Drawing only: the engine and the shade do not see these. */
   function details(w, W, add, m, ours) {
+    if (w.kind === 'wall' && LK.shapes && LK.shapes.wall) { LK.shapes.wall(w, W, add, m, ours, K); return; }
     if (!w.k.room || w.round || w.h < 1800) return;
     if (LK.shapes && LK.shapes.house) { LK.shapes.house(w, W, add, m, ours, K); if (LK.details && LK.details.house) LK.details.house(w, W, add, m, ours, K); return; }
     const wc = ours ? wallsOf(W, m) : null, bandM = ours ? wc.band : m.nBand, out = (d) => G.inset(w.poly, -d);
@@ -689,7 +690,7 @@
   function leafTex() {
     if (leafMap) return leafMap;
     leafMap = canvasTex(256, 256, (g) => {
-      const r = seeded(4242), cols = ['#2F5524', '#3C6A2B', '#4A7C33', '#5A8C3C', '#6B9A46', '#7DA851'];
+      const r = seeded(4242), cols = ['#4A5E41', '#516647', '#586D4D', '#5F7453', '#667B59', '#6D8260'];
       for (let i = 0; i < 70; i++) {
         const x = 30 + r() * 196, y = 30 + r() * 196, a = r() * Math.PI, L = 16 + r() * 18, wd = 6 + r() * 6;
         if (Math.hypot(x - 128, y - 128) > 112) continue;
@@ -704,10 +705,10 @@
     if (frondMap) return frondMap;
     frondMap = canvasTex(256, 96, (g) => {
       g.lineCap = 'round';
-      g.strokeStyle = '#56803A'; g.lineWidth = 4; g.beginPath(); g.moveTo(2, 48); g.lineTo(252, 48); g.stroke();
+      g.strokeStyle = '#586D4D'; g.lineWidth = 4; g.beginPath(); g.moveTo(2, 48); g.lineTo(252, 48); g.stroke();
       for (let x = 14; x < 250; x += 7) {
         const t = x / 256, len = 44 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)) + 4;
-        for (const sd of [-1, 1]) { g.strokeStyle = ['#3F6E2A', '#4C7D31', '#5E9140'][(x + (sd > 0 ? 1 : 0)) % 3]; g.lineWidth = 3.2; g.beginPath(); g.moveTo(x, 48); g.lineTo(x + 16, 48 + sd * len); g.stroke(); }
+        for (const sd of [-1, 1]) { g.strokeStyle = ['#43573B', '#4C6143', '#556A4B'][(x + (sd > 0 ? 1 : 0)) % 3]; g.lineWidth = 3.2; g.beginPath(); g.moveTo(x, 48); g.lineTo(x + 16, 48 + sd * len); g.stroke(); }
       }
     });
     return frondMap;
@@ -818,8 +819,7 @@
   function acGuard(add, m, c, zc, r, n) {
     const R = r / 1000, at = new T.Vector3((c[0] + n[0] * 14) / 1000, zc, -(c[1] + n[1] * 14) / 1000);
     const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(n[0], 0, -n[1]).normalize()), parts = [];
-    for (const k of [1, 0.72, 0.44]) { const t = new T.TorusGeometry(R * k, 0.006, 5, 28); t.applyQuaternion(q); t.translate(at.x, at.y, at.z); parts.push(plainGeo(t)); }
-    for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4, d = new T.Vector3(Math.cos(a), Math.sin(a), 0).applyQuaternion(q).multiplyScalar(R); parts.push(rod(at.clone().sub(d), at.clone().add(d), 0.005, 4)); }
+    for (const k of [0.7, 0.4]) { const t = new T.TorusGeometry(R * k, 0.004, 5, 28); t.applyQuaternion(q); t.translate(at.x, at.y, at.z); parts.push(plainGeo(t)); }
     const hub = new T.CylinderGeometry(R * 0.2, R * 0.2, 0.012, 14);
     hub.rotateX(Math.PI / 2); hub.applyQuaternion(q); hub.translate(at.x, at.y, at.z);
     parts.push(plainGeo(hub));
@@ -896,15 +896,19 @@
             for (let i = 0; i < n; i++) PP.push(RP.plan.parPieces(w, i));
             const endSolid = (i, first) => { const L = PP[(i + n) % n]; return L.length ? (first ? L[0].solid : L[L.length - 1].solid) : 0; };
             const rails = [];
+            // 6.21.0: at an inside corner (an L shaped roof) both walls are cut on its slant: a square end left a hole there
+            const bent = (k) => { const x = G.edge(w.poly, (k + n - 1) % n).d, y = G.edge(w.poly, k % n).d; return x[0] * y[1] - x[1] * y[0] < 0; };
             for (let i = 0; i < n; i++) {
               const e = G.edge(w.poly, i), t = w.par.edges[i].t, L = e.len, ps = PP[i];
               const at = (sv, o) => [e.a[0] + e.d[0] * sv - e.n[0] * o, e.a[1] + e.d[1] * sv - e.n[1] * o];
               ps.forEach((pc, k) => {
                 const A = pc.s0 < 1 ? e.a : at(pc.s0, 0), B = pc.s1 > L - 1 ? e.b : at(pc.s1, 0);
-                const a = pc.s0 < 1 && endSolid(i - 1, false) >= pc.solid ? w.inner[i] : at(pc.s0, t);
-                const b = pc.s1 > L - 1 && endSolid(i + 1, true) > pc.solid ? w.inner[(i + 1) % n] : at(pc.s1, t);
+                const a = pc.s0 < 1 && (endSolid(i - 1, false) >= pc.solid || bent(i)) ? w.inner[i] : at(pc.s0, t);
+                const b = pc.s1 > L - 1 && (endSolid(i + 1, true) >= pc.solid || bent(i + 1)) ? w.inner[(i + 1) % n] : at(pc.s1, t);
                 if (pc.solid > 0) { const p = extrude(G.ccw([A, B, b, a]), w.z1, w.z1 + pc.solid); add(mesh(p, [copeM, wallM])); add(edges(p, edgeM)); }
-                if (pc.rail && pc.h > pc.solid) rails.push({ e, s0: pc.s0, s1: pc.s1, t, z0: w.z1 + pc.solid, z1: w.z1 + pc.h, type: w.par.edges[i].type });
+                // 6.21.0: a railing ends at a higher wall round the corner (it ran on through it, its last post on the outer face)
+                const r0 = pc.s0 < 1 && !bent(i) && endSolid(i - 1, false) > pc.solid ? w.par.edges[(i + n - 1) % n].t : pc.s0, r1 = pc.s1 > L - 1 && !bent(i + 1) && endSolid(i + 1, true) > pc.solid ? L - w.par.edges[(i + 1) % n].t : pc.s1;
+                if (pc.rail && pc.h > pc.solid && r1 - r0 > 200) rails.push({ e, s0: r0, s1: r1, t, z0: w.z1 + pc.solid, z1: w.z1 + pc.h, type: w.par.edges[i].type });
               });
             }
             if (rails.length) railing(rails, add, m);
@@ -913,7 +917,7 @@
         // its chajjas: thin slabs out from the walls
         // 6.14.1: the top of a chajja outside the parapet is plain (plaster, as the coping); only the strip of the roof under a
         // parapet on the chajja edge has the roof's finish
-        for (const c of (W && W.extra) || []) if (c.of === w.id) { const p = extrude(c.poly, c.z0, c.z1); add(mesh(p, [c.edge ? slabM : copeM, wallM])); add(edges(p, edgeM)); }
+        for (const c of (W && W.extra) || []) if (c.of === w.id) { const p = extrude(c.poly, c.z0, c.z1); add(mesh(p, [c.edge ? slabM : copeM, ours ? wc.band : m.nBand])); add(edges(p, edgeM)); }
         details(w, W, add, m, ours);
         windows(w, W, add, m, wallM);
       }
@@ -1092,8 +1096,8 @@
     if (!LOOK.arch) return;
     if (!ours && w.shape !== 'tree') {
       const white = archWhite(), grey = archGrey();
-      const cap = LK.palette ? mat('archCap', () => std(ARCH.white, { roughness: 0.85 })) : white, CAPS = ['nCoping', 'nSlab', 'nBand'];
-      const pick = (mt) => (!mt || !mt.color || mt.visible === false || (mt.transparent && mt.opacity < 0.95) ? mt : LK.palette && CAPS.includes(mt.userData.key) ? cap : lumOf(mt.color) < 0.12 ? grey : white);
+      const cap = LK.palette ? mat('archCap', () => std(ARCH.white, { roughness: 0.85 })) : white, by = { archCap: cap, archGrey: grey, archWhite: white };
+      const pick = (mt) => (!mt || !mt.color || mt.visible === false || (mt.transparent && mt.opacity < 0.95) ? mt : LK.palette ? by[LK.palette.theirs(mt.userData.key, w.kind)] : lumOf(mt.color) < 0.12 ? grey : white);
       grp.traverse((x) => { if (x.isMesh && !x.userData.look && x.material) x.material = Array.isArray(x.material) ? x.material.map(pick) : pick(x.material); });
     }
     if (LK.shapes || w.shape === 'tree' || w.shape === 'round' || w.shape === 'tower' || w.shape === 'zone') return;
@@ -1888,6 +1892,7 @@
     groups.clear();
     for (const r of exRes) r.dispose();
     exRes = []; exTags = []; workMarks = [];
+    res.W.elec = res.elec || null;   // 6.21.0: the meter board and an inverter outside keep the windows of the look away (look/details.js)
     for (const w of res.W.list) {
       const grp = blockGroup(w, res.W);
       groups.set('b:' + w.id, grp);
@@ -1951,6 +1956,7 @@
     thin = thin.filter((t) => t.id !== w.id);
     const tw = thinOf(w);
     if (tw) thin.push(tw);
+    if (LK.ground && LK.ground.move) LK.ground.move([key], 0, 0, w);
     SC.request();
   };
   SC.rebuildTable = function (g, plan, opts) {
@@ -1978,9 +1984,10 @@
       const rc = C.clone().applyAxisAngle(new T.Vector3(0, 1, 0), a || 0);
       grp.position.set(C.x - rc.x + dx / 1000, (dz || 0) / 1000, C.z - rc.z - dy / 1000);
     }
+    if (LK.ground && LK.ground.move) LK.ground.move(keys, dx, dy);
     SC.request();
   };
-  SC.unshift = function () { for (const g of groups.values()) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); } if (laShade) laShade.visible = true; SC.request(); };
+  SC.unshift = function () { for (const g of groups.values()) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); } if (laShade) laShade.visible = true; if (LK.ground && LK.ground.move) LK.ground.move(); SC.request(); };
 
   /* ---------- 6.8: the electrical layout, laid by hand ----------
      The parts on their walls and the ground, each cable as a tube along its runs; where a run is behind a wall
@@ -2004,9 +2011,9 @@
     cx.fillText(text, w / 2, hh / 2 + k);
     const tex = new T.CanvasTexture(cv);
     tex.colorSpace = T.SRGBColorSpace;
-    const mt = new T.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false });
+    const mt = new T.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false, toneMapped: false });
     const sp = new T.Sprite(mt);
-    sp.scale.set(0.034 * (w / hh), 0.034, 1);
+    sp.userData.ratio = w / hh; tagSize(sp);
     sp.renderOrder = 9;
     (store || elTagRes).push(mt, tex);
     return sp;
@@ -2154,7 +2161,7 @@
       const g = groups.get('b:' + w.id);
       if (cut.includes(w)) {
         hide(g);
-        const ud = { kind: 'block', id: w.id }, put = (x) => { x.userData = ud; grp.add(x); return x; };
+        const ud = { kind: 'block', id: w.id }, put = (x) => { x.userData = Object.assign({}, ud); grp.add(x); return x; };
         if (L > w.z0 + 1) put(mesh(extrude(w.poly, w.z0, L), [floorM, M().wall]));
         else put(mesh(flat(w.poly, L + 4), floorM, false));
         const inner = G.inset(w.poly, RP.elec ? RP.elec.WALL : 230);
@@ -2581,7 +2588,7 @@
     g.rotateX(-Math.PI / 2);
     g.rotateY(((p.rot || 0) * Math.PI) / 180);
     g.translate(p.ox / 1000, 0.012, -p.oy / 1000);
-    const m = new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: p.opacity == null ? 0.92 : p.opacity, depthWrite: false });
+    const m = new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: p.opacity == null ? 0.92 : p.opacity, depthWrite: false, toneMapped: false });
     picGroup = new T.Group();
     const x = new T.Mesh(g, m);
     x.renderOrder = -1;
@@ -2612,6 +2619,15 @@
     flatV = on && ortho ? { half: Math.max(0.15, half), lift: lift || 0 } : null;
     fitOrtho();
   };
+  /* 6.21.0: the lens goes by the shape of the window or of the picture (look/frame.js), and the length tags on the model keep
+     their size on the screen. SC.ownLens: the customer's page sets its own (page/stage.js) */
+  const tagSize = (t) => { const k = 0.034 / (LK.frame ? LK.frame.far(camera.fov) : 1); t.scale.set(k * t.userData.ratio, k, 1); };
+  function setLens(a) {
+    camera.aspect = a;
+    if (LK.frame && !SC.ownLens) camera.fov = LK.frame.lens(a);
+    camera.updateProjectionMatrix();
+    for (const t of elTags) tagSize(t);
+  }
   const ray = new T.Raycaster();
   function ndc(x, y) { const r = el.getBoundingClientRect(); return new T.Vector2((x / r.width) * 2 - 1, -(y / r.height) * 2 + 1); }
   /* 6.3: thin upright things (a pole, the pole of a dish, a single-pole tower) are hard to hit with a
@@ -2740,8 +2756,7 @@
     try {
       renderer.setPixelRatio(1);
       renderer.setSize(w * k, h * k, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      setLens(w / h);
       if (setup) setup();
       let cam = camera;
       if (plan) {
@@ -2765,7 +2780,7 @@
     } finally {
       shotSize = null;
       renderer.setPixelRatio(pr);
-      camera.aspect = aspect;
+      setLens(aspect);
       resize();
     }
     return out;
@@ -2793,8 +2808,8 @@
   function quads() {
     if (gq) return gq;
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-    const add = new T.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 1 } }, vertexShader: vs, fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb * k, 1.0); }', blending: T.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false });
-    const show = new T.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 1 } }, vertexShader: vs, fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb * k, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', depthTest: false, depthWrite: false });
+    const add = new T.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 1 } }, vertexShader: vs, fragmentShader: 'uniform sampler2D t; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = texture2D(t, vUv) * k; }', blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, depthTest: false, depthWrite: false, toneMapped: false });
+    const show = new T.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 1 }, back: { value: new T.Vector3() } }, vertexShader: vs, fragmentShader: 'uniform sampler2D t; uniform float k; uniform vec3 back; varying vec2 vUv; void main(){ vec4 c = texture2D(t, vUv) * k; gl_FragColor = vec4(c.rgb / max(c.a, 0.001), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\ngl_FragColor.rgb = mix(back, gl_FragColor.rgb, min(c.a, 1.0)); }', depthTest: false, depthWrite: false });
     const one = (m) => { const sc = new T.Scene(), q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q); return sc; };
     // 6.18.2, build 158: a quad that writes nothing (no colour, no cover) and the far depth into every point of a
     // picture: a picture emptied by a drawing, where a clear alone does not empty it (SC.thumbOf). For the check of
@@ -2808,7 +2823,7 @@
   /* what the picture shows: the points of a grid over the site and the ground round it (from the ground to the top of
      the highest thing) that fall inside the picture; a point behind a wall counts too, so the box is never too small */
   function seen(cam, W) {
-    const bb = W.bb, pad = 6000, x0 = bb[0] - pad, x1 = bb[2] + pad, y0 = bb[1] - pad, y1 = bb[3] + pad;
+    const B = LK.ground && LK.ground.box && LK.ground.box(), bb = B || W.bb, pad = B ? 0 : 6000, x0 = bb[0] - pad, x1 = bb[2] + pad, y0 = bb[1] - pad, y1 = bb[3] + pad;
     const step = Math.max(400, Math.max(x1 - x0, y1 - y0) / 70), top = W.zmax + 1500, pts = [], q = new T.Vector3();
     cam.updateMatrixWorld(true);
     // at each height the box of the points seen: its four corners
@@ -2860,7 +2875,7 @@
     const sunDir = keep.pos.clone().sub(keep.tgt).normalize(), ax = new T.Vector3(0, 1, 0).cross(sunDir), ay = new T.Vector3();
     if (ax.lengthSq() < 1e-8) ax.set(1, 0, 0);
     ax.normalize(); ay.copy(sunDir).cross(ax).normalize();
-    const fill = 0.4, skyAll = keep.hi, lit = sun.intensity > 0;
+    const fill = 0.4, skyAll = keep.hi, lit = sun.intensity > 0, back = scene.background;
     hemi.intensity = keep.hi * fill;
     let ok = true, done = 0;
     // a slow phone draws fewer frames: the second frame is timed and the frames kept to about 1.2 s a picture, at least
@@ -2869,6 +2884,9 @@
     let tA = 0;
     try {
       renderer.setRenderTarget(rtA); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false);
+      // 6.21.0: what is behind the site is no part of the light that is added up: it goes behind the finished picture, in the very
+      // colour it has on the screen (the tone curve would change it)
+      if (back) { scene.background = null; Q.show.uniforms.back.value.setFromColor(back.clone().convertLinearToSRGB()); }
       Q.add.uniforms.k.value = 1;
       // waits for the drawing done so far: reading one pixel back is the only sure way (gl.finish may not wait)
       const px = new Uint16Array(4), sync = () => { try { renderer.readRenderTargetPixels(rtA, 0, 0, 1, 1, px); } catch (e) { gl.finish(); } };
@@ -2898,7 +2916,7 @@
       renderer.setRenderTarget(null); renderer.render(Q.sShow, Q.cam);
     } catch (e) { ok = false; console.log('ROOFAPP error gather ' + (e && e.message)); }
     finally {
-      cam.clearViewOffset(); cam.updateMatrixWorld(true);
+      cam.clearViewOffset(); cam.updateMatrixWorld(true); scene.background = back;
       renderer.autoClear = keep.auto; renderer.setClearColor(keep.cc, keep.ca); renderer.setRenderTarget(null);
       scene.remove(sky, sky.target); if (sky.shadow.map) sky.shadow.map.dispose(); sky.dispose();
       hemi.intensity = keep.hi; sun.shadow.bias = keep.bias; sun.shadow.normalBias = keep.nb;
@@ -2923,8 +2941,7 @@
     paused = true;
     renderer.setPixelRatio(1);
     renderer.setSize(w * k, h * k, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    setLens(w / h);
     let open = true;
     return {
       k,
@@ -2942,7 +2959,7 @@
         shotSize = null;
         paused = was;
         renderer.setPixelRatio(pr);
-        camera.aspect = aspect;
+        setLens(aspect);
         resize();
       },
     };
@@ -2971,8 +2988,7 @@
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
     renderer.setSize(r.width, r.height, false);
-    camera.aspect = r.width / r.height;
-    camera.updateProjectionMatrix();
+    setLens(r.width / r.height);
     fitOrtho();
     if (SC.onSize) SC.onSize();
     SC.request();
@@ -2991,8 +3007,8 @@
     const n = Math.max(32, Math.round(px || 128)), opt = o || {};
     if (!thumbScene) {
       thumbScene = new T.Scene();
-      thumbScene.add(new T.HemisphereLight(0xffffff, 0xb4aea6, 1.35));
-      const key = new T.DirectionalLight(0xfff6e8, 2.1);
+      thumbScene.add(new T.HemisphereLight(0xffffff, 0xb4aea6, 1.8));
+      const key = new T.DirectionalLight(0xfff6e8, 2.8);
       key.position.set(-4, 7, 6);
       thumbScene.add(key, key.target);
       thumbCam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 2000);

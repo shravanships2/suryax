@@ -33,7 +33,7 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
 
 /* the view */
 #stage{position:sticky;top:0;height:var(--stage);z-index:3}
-#v{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#a9c6e4,var(--sky) 58%,var(--ground))}
+#v{position:absolute;inset:0;overflow:hidden;background:#0F3514}
 #view,#over,#over .ov,#poster,#load{position:absolute;inset:0;width:100%;height:100%}
 #view{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;opacity:0;transition:opacity .7s ease}
 #view:active{cursor:grabbing}
@@ -74,11 +74,11 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
 #stage::after{content:"";position:absolute;left:0;right:0;top:100%;height:20px;background:linear-gradient(#fff,rgba(255,255,255,0));pointer-events:none}
 
 /* the words on the roof */
-.ov path{fill:none;stroke:var(--forest);stroke-width:1.6;stroke-linecap:round}
+.ov path{fill:none;stroke:#FFFFFF;filter:drop-shadow(0 0 1.2px rgba(8,28,11,.95));stroke-width:1.6;stroke-linecap:round}
 .ov .part path,.ov .pin path{stroke-width:1.3}
 .chip3{position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;background:#fff;color:var(--forest);border-radius:7px;padding:3px 7px;font-size:12.5px;line-height:1.25;box-shadow:0 1px 5px rgba(22,40,22,.22);display:flex;flex-direction:column;align-items:center;font-variant-numeric:tabular-nums}
 .chip3 b{font-weight:600}.chip3 span{font-size:11.5px;color:var(--soft)}
-.chip3.dir{background:none;box-shadow:none;font-size:14px;color:#8a3a1c;text-shadow:0 0 4px #fff,0 0 4px #fff}
+.chip3.dir{background:none;box-shadow:none;font-size:14px;color:#FFE2A6;text-shadow:0 1px 3px rgba(8,28,11,.9)}
 .chip3.pin{background:var(--forest);color:#fff}
 .chip3.pin::after{content:"";position:absolute;left:50%;top:100%;width:12px;height:12px;margin:-7px 0 0 -6px;background:inherit;transform:rotate(45deg);border-radius:2px;z-index:-1}
 

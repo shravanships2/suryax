@@ -332,7 +332,7 @@
     const cam = CAM.state();
     SC.shotMode(true); SC.build(res, p, {});
     try {
-      const c = snap(w, hh, () => VW.best(res, { aspect: 1.05, pitch: 0.7, margin: 0.06 }), 10.6);
+      const c = snap(w, hh, () => VW.best(res, RP.look.frame.COVER), 10.6);
       if (!c) return '';
       const u = c.toDataURL('image/webp', 0.66);
       return /^data:image\/webp/.test(u) ? u : c.toDataURL('image/jpeg', 0.62);
@@ -455,8 +455,8 @@
   function isoViews(ctx, x) {
     const hh = 690, w = PW - 2 * MX, res = x.res, asp = 1100 / hh;
     const one = VW.best(res, { aspect: asp, margin: 0.05 });
-    const two = VW.best(res, { aspect: asp, margin: 0.05, side: -1, avoid: [one.yaw], pitch: 1.0 });
-    const three = VW.best(res, { aspect: asp, margin: 0.05, pitch: 0.72, avoid: [one.yaw, two.yaw], yaws: [one.yaw + Math.PI, two.yaw + Math.PI, one.yaw + 2.3, one.yaw - 2.3, two.yaw + 2.3, two.yaw - 2.3] });
+    const two = VW.best(res, { aspect: asp, margin: 0.05, side: -1, avoid: [one.yaw], pitch: 0.8 });
+    const three = VW.best(res, { aspect: asp, margin: 0.05, avoid: [one.yaw, two.yaw], yaws: [one.yaw + Math.PI, two.yaw + Math.PI, one.yaw + 2.3, one.yaw - 2.3, two.yaw + 2.3, two.yaw - 2.3] });
     picture(ctx, snap(1100, hh, () => two), { x: MX, y: TOP, w, h: hh });
     picture(ctx, snap(1100, hh, () => three), { x: MX, y: TOP + hh + 30, w, h: hh });
     caption(ctx, 'Two further views of the roof, with the shadows at noon on 21 December.', TOP + 2 * hh + 76);
@@ -834,7 +834,7 @@
     const views = [{ yaws: [y0, y0 + 0.4, y0 - 0.4, y0 + 0.8, y0 - 0.8] }, { yaws: [ys, yb, ys - 0.4, yb + 0.4, ys + 0.4, yb - 0.4, y0 + 0.9, y0 - 0.9] }];
     try {
       views.forEach((v, i) => {
-        const pose = VW.best(res, { aspect: 538 / 520, box: near, table: g, yaws: v.yaws, pitch: 0.22, margin: 0.06, avoid: i ? [views[0].pose.yaw] : null });
+        const pose = VW.best(res, { aspect: 538 / 520, box: near, table: g, yaws: v.yaws, pitch: 0.22, margin: 0.06, avoid: i ? [views[0].pose.yaw] : null, open: i > 0 });
         v.pose = pose;
         picture(ctx, snap(538, 520, () => pose), { x: MX + i * (hw + 24), y: TOP, w: hw, h: 520 });
         text(ctx, name(pose.yaw), MX + i * (hw + 24), TOP + 554, { px: 20, c: C.ink2 });
@@ -1205,7 +1205,7 @@
     await loadArt();
     const cam = CAM.state(), x = { p, res: st.res, S: A.S, year, person: VW.personSpot(st.res) }, out = [];
     // the pictures show the site as built: no colours by sun, no see-through panels, no marks
-    if (with3d) { say('roof', 'Rendering the model'); await new Promise((ok) => setTimeout(ok, 0)); SC.shotMode(true); SC.build(st.res, p, { person: x.person }); }
+    if (with3d) { say('roof', 'Rendering the model'); await new Promise((ok) => setTimeout(ok, 0)); SC.shotMode(true); if (RP.look && RP.look.ground) RP.look.ground.paper(true); SC.build(st.res, p, { person: x.person }); }
     personAt = with3d ? x.person : null;
     const cv = document.createElement('canvas');
     cv.width = PW; cv.height = PH;
@@ -1224,7 +1224,7 @@
         await new Promise((ok) => setTimeout(ok, 0));
       }
     } finally {
-      if (with3d) { SC.shotMode(false); CAM.setState(cam); A.sunNow(); A.rebuild(); SC.request(); }
+      if (with3d) { SC.shotMode(false); if (RP.look && RP.look.ground) RP.look.ground.paper(false); CAM.setState(cam); A.sunNow(); A.rebuild(); SC.request(); }
     }
     return out;
   };

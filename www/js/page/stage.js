@@ -14,10 +14,9 @@
 
    Nothing is drawn while nothing moves. */
 (function (root) {
-  const RP = root.RP, T = root.THREE, SC = RP.scene, CAM = RP.cam, VW = RP.views, SH = RP.shade, G = RP.geo, K = RP.kit, U = RP.units;
+  const RP = root.RP, T = root.THREE, SC = RP.scene, CAM = RP.cam, VW = RP.views, SH = RP.shade, G = RP.geo, K = RP.kit, U = RP.units, FR = RP.look.frame;
   const ST = (RP.stage = { ok: false });
   if (!T) return;
-  const HALF = Math.tan(Math.PI / 8);     // the lens: 45 degrees across the smaller side of the window
   const PMIN = 0.02, PMAX = 1.5;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -39,7 +38,7 @@
   /* the part of the drawing that is not under anything: the roof is centred and fitted in it, whatever covers the rest.
      The lens belongs to this window, so opening the full view does not change the picture in it */
   /* tele: how long the lens is (0 the usual one): from far with a long lens the roof from above is nearly a plan */
-  const box = (tele) => { const s = SC.size(), w = Math.max(40, s[0] - win.l - win.r), h = Math.max(40, s[1] - win.t - win.b); return { W: s[0], H: s[1], w, h, f: (Math.min(h, w * 1.25) / 2 / HALF) * Math.exp(tele || 0) }; };
+  const box = (tele) => { const s = SC.size(), w = Math.max(40, s[0] - win.l - win.r), h = Math.max(40, s[1] - win.t - win.b); return { W: s[0], H: s[1], w, h, f: FR.focal(w, h) * Math.exp(tele || 0) }; };
   function lens() {
     const b = box(cur.tele), cam = SC.camera;
     if (!(b.W > 1 && b.H > 1)) return;
@@ -54,11 +53,8 @@
     const lo = [0, 1, 2].map((i) => Math.min(...pts.map((q) => q[i]))), hi = [0, 1, 2].map((i) => Math.max(...pts.map((q) => q[i])));
     const c = SC.V((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
     const P = pts.map((p) => { const q = SC.V(p[0], p[1], p[2]).sub(c); return [q.dot(r), q.dot(up), q.dot(f)]; });
-    let D = 0.5;
-    for (const a of P) for (const q of P) D = Math.max(D, (a[0] - q[0] - tx * (a[2] + q[2])) / (2 * tx), (a[1] - q[1] - ty * (a[2] + q[2])) / (2 * ty));
-    const mid = (j, t) => { let l = -Infinity, h = Infinity; for (const q of P) { l = Math.max(l, q[j] - t * (q[2] + D)); h = Math.min(h, q[j] + t * (q[2] + D)); } return (l + h) / 2; };
-    const t = c.addScaledVector(r, mid(0, tx)).addScaledVector(up, mid(1, ty));
-    return { yaw, pitch, zoom: Math.log(D), x: t.x, y: t.y, z: t.z, tele: tele || 0 };
+    const s = FR.stand(P, tx, ty, tx, ty), t = c.addScaledVector(r, s.a).addScaledVector(up, s.b);
+    return { yaw, pitch, zoom: Math.log(s.D), x: t.x, y: t.y, z: t.z, tele: tele || 0 };
   }
   const corners = (b) => { const out = []; for (const x of [b[0], b[3]]) for (const y of [b[1], b[4]]) for (const z of [b[2], b[5]]) out.push([x, y, z]); return out; };
 
@@ -71,43 +67,52 @@
   function parts() {
     const res = u.res, W = res.W;
     const best = (o) => VW.best(res, Object.assign({ aspect: 1.05 }, o));
-    const house = corners(VW.box(res, { walls: 1300, pad: 200 })), table = corners(VW.box(res, { table: main, pad: 350 }));
-    const b0 = best({ pitch: 0.7, margin: 0.06 }) || { yaw: 0.55, pitch: 0.7 };
+    const house = FR.points(res) || corners(VW.box(res)), whole = FR.points(res, { walls: Infinity }), table = corners(VW.box(res, { table: main, pad: 350 }));
+    const b0 = best(FR.COVER) || { yaw: 0.75, pitch: FR.TILT.cover };
     const y0 = VW.yawTo(main.v);
-    const low = best({ box: VW.box(res, { table: main, pad: 600 }), table: main, yaws: [y0 + 0.6, y0 - 0.6, y0 + 0.9, y0 - 0.9], pitch: 0.2, margin: 0.1 }) || { yaw: y0 + 0.6, pitch: 0.2 };
+    // the side the cover looks from, tried first by the parts after it: the camera turns no more than it must
+    const s0 = Math.sin(b0.yaw - y0) < 0 ? -1 : 1;
+    const low = best({ box: VW.box(res, { table: main, pad: 600 }), table: main, yaws: [y0 + 0.6 * s0, y0 - 0.6 * s0, y0 + 0.9 * s0, y0 - 0.9 * s0], pitch: 0.2, margin: 0.1, open: true }) || { yaw: y0 + 0.6, pitch: 0.2 };
     const side = (seatSide = Math.sign(Math.atan2(Math.sin(low.yaw - y0), Math.cos(low.yaw - y0))) || 1);
     // straight over the front of the house: its walls stand upright on the screen, nearly a plan
     const front = near(0, b0.yaw), roof = (H ? H.poly : main.foot).map((q) => [q[0], q[1], H ? H.top : main.base]).concat(table);
     const arc = pathOf('12-21'), sunPts = arc ? [].concat(...arc.days.slice(0, 2).map((d) => d.pts.filter((_, i) => i % 6 === 0))).concat(roof) : house;
-    const sun = VW.best(res, { aspect: 1.05, pitch: 0.5, points: sunPts, margin: 0.1 }) || b0;
+    const sun = VW.best(res, { aspect: 1.05, pitch: 0.5, points: sunPts, margin: 0.1, yaws: FR.south(W.faces) }) || b0;
     // the open side of the table, close: from a little under its slope the steel that carries the panels is seen. From the
     // side where the camera stands on the roof itself, with no parapet before it, when there is one
     const k = main.kg, inner = main.surf && main.surf.inner;
     const close = (s) => {
       const su = -s * (k ? k.line / 2 : main.Wu / 2), pts = [];
       for (const [a, v, z] of [[su, -main.Dv * 0.5, 0], [su, main.Dv * 0.42, 0], [su, -main.Dv * 0.5, main.front0], [su, main.Dv * 0.42, main.front0 + main.rise], [su + s * 1800, -main.Dv * 0.3, main.front0]]) { const q = main.at(a, v); pts.push([q[0], q[1], main.base + z]); }
-      const yaw = y0 + 0.86 * s, p = fit(pts, yaw, -0.05, 0.1), d = Math.exp(p.zoom), x = (p.x + Math.sin(yaw) * d) * 1000, y = -(p.z + Math.cos(yaw) * d) * 1000;
+      const yaw = y0 + 0.86 * s, p = fit(pts, yaw, -0.05, 0.1, FR.NEAR), d = Math.exp(p.zoom), x = (p.x + Math.sin(yaw) * d) * 1000, y = -(p.z + Math.cos(yaw) * d) * 1000;
       return { s, yaw, pts, on: !!inner && G.inPoly(inner, x, y) };
     };
     const one = close(side), two = close(-side), eq = one.on || !two.on ? one : two;
     partSide = eq.s;
     CH = [
-      { key: 'cover', yaw: b0.yaw, pitch: b0.pitch, pts: house, margin: 0.03, hour: 10.6, sway: 0.1 },
-      { key: 'position', yaw: front, pitch: 1.44, pts: roof, margin: 0.1, hour: 12.2, tele: 1.25, sway: 0 },
+      { key: 'cover', yaw: b0.yaw, pitch: b0.pitch, pts: house, whole, margin: 0.03, hour: 10.6, sway: 0.1 },
+      { key: 'position', yaw: front, pitch: 1.44, pts: roof, margin: 0.1, hour: 12.2, tele: 0.75, sway: 0 },
       // from the open side of the table, a little to its front: the slope, both heights and the room under it are seen
-      { key: 'structure', yaw: y0 + 1.2 * side, pitch: 0.075, pts: table, margin: 0.12, hour: 11, person: true, sway: 0.05 },
+      { key: 'structure', yaw: y0 + 1.2 * side, pitch: 0.075, pts: table, margin: 0.12, hour: 11, person: true, tele: FR.NEAR, sway: 0.05 },
       { key: 'sun', yaw: sun.yaw, pitch: sun.pitch || 0.5, pts: sunPts, margin: 0.1, hour: 12, path: 1, sway: 0 },
-      { key: 'access', yaw: near(b0.yaw, sun.yaw), pitch: 1.02, pts: roof, margin: 0.06, hour: 12, map: 1, clear: 1, tele: 0.3, sway: 0.05 },
-      { key: 'generation', yaw: near(b0.yaw, sun.yaw) + 0.16 * side, pitch: 0.62, pts: house, margin: 0.03, hour: 13.4, sway: 0.08 },
-      { key: 'equipment', yaw: eq.yaw, pitch: -0.05, pts: eq.pts, margin: 0.1, hour: 14.6, sway: 0.03 },
+      { key: 'access', yaw: near(b0.yaw, sun.yaw), pitch: 1.02, pts: roof, margin: 0.06, hour: 12, map: 1, clear: 1, sway: 0.05 },
+      { key: 'generation', yaw: near(b0.yaw, sun.yaw) + 0.16 * side, pitch: 0.62, pts: house, whole, margin: 0.03, hour: 13.4, sway: 0.08 },
+      { key: 'equipment', yaw: eq.yaw, pitch: -0.05, pts: eq.pts, margin: 0.1, hour: 14.6, tele: FR.NEAR, sway: 0.03 },
     ];
     if (!u.map.length) CH = CH.filter((c) => c.key !== 'access');
     // one after the other by the short way round
     for (let i = 1; i < CH.length; i++) CH[i].yaw = near(CH[i].yaw, CH[i - 1].yaw);
     ST.parts = CH.map((c) => c.key);
   }
+  /* the camera for a part; a house that stands whole in the window hardly smaller is shown down to its ground */
+  function placed(c, yaw, margin) {
+    const a = fit(c.pts, yaw, c.pitch, margin, c.tele), b = c.whole && fit(c.whole, yaw, c.pitch, margin, c.tele);
+    // how far off the middle of the roof is, in each
+    const off = (p) => { const d = Math.exp(p.zoom), k = Math.cos(p.pitch) * d; return SC.V(H.c[0], H.c[1], H.top).distanceTo(new T.Vector3(p.x + Math.sin(yaw) * k, p.y + Math.sin(p.pitch) * d, p.z + Math.cos(yaw) * k)); };
+    return b && off(b) <= off(a) * FR.WHOLE ? b : a;
+  }
   function stand(c) {
-    const p = fit(c.pts, c.yaw, c.pitch, c.margin, c.tele);
+    const p = placed(c, c.yaw, c.margin);
     return Object.assign(p, { hour: c.hour, map: c.map || 0, path: c.path || 0, clear: c.clear || 0 });
   }
   let seats = null;   // the parts' places for the window as it is
@@ -228,7 +233,7 @@
   /* what the picture should be now */
   function want() {
     let g;
-    if (mode === 'free' && free) g = Object.assign({}, free, { tele: 0, hour: cur.hour, map: ST.free.map ? 1 : 0, path: 0, clear: ST.free.map ? 1 : 0 });
+    if (mode === 'free' && free) g = Object.assign({}, free, { hour: cur.hour, map: ST.free.map ? 1 : 0, path: 0, clear: ST.free.map ? 1 : 0 });
     else {
       g = story(at);
       g.yaw += user.yaw + drift; g.pitch = clamp(g.pitch + user.pitch, PMIN, PMAX); g.zoom += user.zoom;
@@ -363,7 +368,8 @@
   ST.setFree = function (on) {
     if (on === (mode === 'free')) return;
     if (on) {
-      free = { yaw: cur.yaw, pitch: cur.pitch, zoom: cur.zoom - (cur.tele || 0), x: cur.x, y: cur.y, z: cur.z, vy: 0, vp: 0 };
+      // (opened from a part seen from close by, it keeps that part's wider lens until another view is chosen)
+      free = { yaw: cur.yaw, pitch: cur.pitch, zoom: cur.zoom - Math.max(0, cur.tele || 0), tele: Math.min(0, cur.tele || 0), x: cur.x, y: cur.y, z: cur.z, vy: 0, vp: 0 };
       mode = 'free';
     } else { mode = 'story'; free = null; user.yaw = user.pitch = user.zoom = user.vy = 0; ST.free.map = false; ST.free.path = false; ST.play(0); sunBy = null; cur.yaw = near(cur.yaw, seat(clamp(Math.round(at), 0, CH.length - 1)).yaw); }
     el.style.touchAction = on ? 'none' : 'pan-y';
@@ -383,15 +389,17 @@
     } else if (name === 'under') {
       const k = main.kg, v0 = k ? k.vB - 300 : main.Dv / 2 - 400, a = main.at(k ? (k.us[0] + k.us[k.us.length - 1]) / 2 : 0, v0), q = main.at(0, k ? k.vF : -main.Dv / 2);
       const yaw = VW.yawTo([q[0] - a[0], q[1] - a[1]]), t = SC.V((a[0] + q[0]) / 2, (a[1] + q[1]) / 2, main.base + 1750);
-      p = { yaw: near(yaw + 0.5, cur.yaw), pitch: -0.12, zoom: Math.log(Math.max(1.6, Math.hypot(a[0] - q[0], a[1] - q[1]) / 1000 * 0.62)), x: t.x, y: t.y, z: t.z };
-    } else p = fit(b0.pts, near(b0.yaw, cur.yaw), b0.pitch, 0.05);
+      p = { yaw: near(yaw + 0.5, cur.yaw), pitch: -0.12, zoom: Math.log(Math.max(1.6, Math.hypot(a[0] - q[0], a[1] - q[1]) / 1000 * 0.62)), x: t.x, y: t.y, z: t.z, tele: FR.NEAR };
+    } else p = placed(b0, near(b0.yaw, cur.yaw), 0.05);
     Object.assign(free, p, { vy: 0, vp: 0 });
     free.yaw = near(free.yaw, cur.yaw);
     go();
   };
+  // how much farther off the camera stands now than with the lens of before
+  const farther = (f) => Math.exp((f.tele || 0) - FR.NEAR);
   function limits(f) {
     f.pitch = clamp(f.pitch, -0.55, PMAX);
-    f.zoom = clamp(f.zoom, Math.log(1.2), Math.log(Math.max(60, seat(0) ? Math.exp(seat(0).zoom) * 3.2 : 60)));
+    f.zoom = clamp(f.zoom, Math.log(1.2 * farther(f)), Math.log(Math.max(100, seat(0) ? Math.exp(seat(0).zoom) * 3.2 : 100)));
     // what it looks at stays by the house
     if (H) { const b = H.bb, m = 9000; f.x = clamp(f.x, (b[0] - m) / 1000, (b[2] + m) / 1000); f.z = clamp(f.z, (-b[3] - m) / 1000, (-b[1] + m) / 1000); f.y = clamp(f.y, 0, (H.top + 7000) / 1000); }
   }
@@ -445,7 +453,7 @@
   }
   /* what is under the fingers moves with them: along the level ground, less so the lower the view, then up and down */
   function slide(dx, dy) {
-    const b = box(), m = Math.exp(cur.zoom) / b.f, s = Math.sin(clamp(cur.pitch, 0, PMAX)), k = smooth((s - 0.25) / 0.35);
+    const b = box(cur.tele), m = Math.exp(cur.zoom) / b.f, s = Math.sin(clamp(cur.pitch, 0, PMAX)), k = smooth((s - 0.25) / 0.35);
     const r = [Math.cos(cur.yaw), -Math.sin(cur.yaw)], f = [-Math.sin(cur.yaw), -Math.cos(cur.yaw)];
     free.x -= r[0] * dx * m; free.z -= r[1] * dx * m;
     const along = (dy * m) / Math.max(0.45, s);
@@ -470,7 +478,7 @@
       lastTap = null;
       if (mode === 'free') {
         const h = SC.pick(x, y);
-        if (h && h.p) { const q = SC.V(h.p[0], h.p[1], h.p[2]), d = Math.exp(free.zoom), n = Math.max(2.2, d * 0.5); free.x = mix(free.x, q.x, 0.8); free.y = mix(free.y, q.y, 0.8); free.z = mix(free.z, q.z, 0.8); free.zoom = Math.log(n); limits(free); }
+        if (h && h.p) { const q = SC.V(h.p[0], h.p[1], h.p[2]), d = Math.exp(free.zoom), n = Math.max(2.2 * farther(free), d * 0.5); free.x = mix(free.x, q.x, 0.8); free.y = mix(free.y, q.y, 0.8); free.z = mix(free.z, q.z, 0.8); free.zoom = Math.log(n); limits(free); }
       } else user.zoom = user.zoom < -0.3 ? 0 : -0.55;
       go();
       return;
@@ -620,6 +628,7 @@
     svg.setAttribute('class', 'ov'); bx.className = 'ov';
     over.append(svg, bx);
     lab = { svg, box: bx };
+    SC.ownLens = true;   // the lens of the page goes by the free part of the window: lens()
     if (!SC.init(el)) return false;
     CAM.init();
     el.style.touchAction = 'pan-y';
@@ -679,7 +688,7 @@
       SC.setPerson(null);
       out = SC.shot(w, h, () => {
         win = { l: 0, t: 0, r: 0, b: 0 };
-        const p = fit(c.pts, c.yaw, c.pitch, 0.03), b = box(0), cam = SC.camera, d = Math.exp(p.zoom);
+        const p = placed(c, c.yaw, 0.03), b = box(0), cam = SC.camera, d = Math.exp(p.zoom);
         cam.fov = (Math.atan(b.H / 2 / b.f) * 360) / Math.PI; cam.clearViewOffset(); cam.updateProjectionMatrix();
         CAM.go({ yaw: p.yaw, pitch: p.pitch, pos: new T.Vector3(p.x + Math.sin(p.yaw) * Math.cos(p.pitch) * d, p.y + Math.sin(p.pitch) * d, p.z + Math.cos(p.yaw) * Math.cos(p.pitch) * d) }, { now: true, keepOut: false });
         for (const o of others.values()) o.v.set(1);

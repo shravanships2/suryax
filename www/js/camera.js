@@ -31,12 +31,15 @@
    view can't do that although i can change the zoom position"): the tilt goes down to a side view, level, and on up, to
    look up at a tower. */
 (function (root) {
-  const RP = root.RP, T = root.THREE, SC = RP.scene;
+  const RP = root.RP, T = root.THREE, SC = RP.scene, FR = RP.look.frame;
   const CAM = (RP.cam = {});
   if (!T) return;
   const G = RP.geo;
   let cam = null, W = null, anim = null;
   const st = { yaw: 0.55, pitch: 0.62, pos: new T.Vector3(10, 18, 22) };
+  // 6.21.0: the upright angle for a window of this shape (look/frame.js), and how much farther off the camera stands with it
+  // than with the 45 degrees of before: what is in metres from the camera goes by it, so the gestures feel as they did
+  const lensOf = (aspect) => FR.lens(aspect), far = () => (cam ? FR.far(cam.fov) : 1);
   const ptr = new Map();
   let g = null; // the gesture going on
   const PMIN = 0.09, PMAX = Math.PI / 2 - 0.0015;
@@ -73,8 +76,8 @@
   CAM.setState = (s) => { if (!s) return; stopAnim(); st.yaw = s.yaw; st.pitch = s.pitch; st.pos.fromArray(s.pos); apply(); };
   // how close and how far the zoom goes, metres: a metre from what is under the fingers; a few times the
   // size of the site, so the site is never lost to a dot
-  const MIN_D = 0.9;
-  const maxD = () => (W ? Math.max(150, (Math.hypot(W.bb[2] - W.bb[0], W.bb[3] - W.bb[1]) / 1000) * 4) : 400);
+  const minD = () => 0.9 * far();
+  const maxD = () => (W ? Math.max(150, (Math.hypot(W.bb[2] - W.bb[0], W.bb[3] - W.bb[1]) / 1000) * 4) : 400) * far();
   // a twist turns the view after the fingers have turned this much (radians), so a pinch does not
   const TWIST0 = 0.12;
   CAM.setWorld = (w) => { W = w; };
@@ -182,7 +185,7 @@
     const ds = [].concat(...H.poly.map((q) => [at(q, H.top), at(q, H.z0 || 0)])).filter((d) => d != null);
     return ds.length ? ds.reduce((a, d) => a + d, 0) / ds.length : null;
   }
-  const farGround = (h, v) => h.kind === 'ground' && Math.hypot(v.x - st.pos.x, v.z - st.pos.z) > 80;
+  const farGround = (h, v) => h.kind === 'ground' && Math.hypot(v.x - st.pos.x, v.z - st.pos.z) > 80 * far();
   const picked = (x, y) => { const h = SC.pick(x, y); if (!h || !h.p) return null; const v = SC.V(h.p[0], h.p[1], h.p[2]); v.kind = h.kind; v.far = farGround(h, v); return v; };
   /* how far off what the view is of stands: our house, or a thing nearer than it in the middle of the screen; null when
      neither is there (the sky, the far ground) */
@@ -197,9 +200,9 @@
     apply();
     const v = picked(x, y);
     if (isFlat()) return v || meet(x, y, new T.Vector3(0, refY(), 0), new T.Vector3(0, 1, 0)) || st.pos.clone().setY(0);
-    const s = subject(), k = 2 - 0.9 * smooth((REF - st.pitch) / (REF - LOW)), lim = s == null ? 80 : s * k;
+    const s = subject(), k = 2 - 0.9 * smooth((REF - st.pitch) / (REF - LOW)), lim = s == null ? 80 * far() : s * k;
     if (v && depthOf(v) <= lim) return v;
-    const P = under(x, y, s == null ? (v ? 60 : 30) : v ? lim : s);
+    const P = under(x, y, s == null ? (v ? 60 : 30) * far() : v ? lim : s);
     P.none = s == null;
     return P;
   }
@@ -271,9 +274,11 @@
     return L;
   }
   function look(L, da, dp) {
+    // (looking up it turns where it stands, and a longer lens moves the picture faster: slower by as much)
+    const k = far();
     L.yaw += da;
-    L.v = Math.max(L.low != null ? L.low : PLOOK - L.hold, Math.min(PMAX, L.v + dp));
-    const base = Math.max(LEVEL, L.v), up = L.v < LEVEL ? Math.min(0, L.v - LEVEL + L.hold) : 0;
+    L.v = Math.max(L.low != null ? L.low : PLOOK * k - L.hold, Math.min(PMAX, L.v + dp));
+    const base = Math.max(LEVEL, L.v), up = L.v < LEVEL ? Math.min(0, L.v - LEVEL + L.hold) / k : 0;
     st.yaw = L.yaw;
     if (!L.P) st.pitch = base + up;
     else {
@@ -379,7 +384,7 @@
       const flat = isFlat(), P = g.pivot;
       // zoom on the spot between the fingers
       const off = new T.Vector3().subVectors(g.I, P), len = off.length();
-      off.setLength(Math.max(Math.min(MIN_D, len), Math.min(maxD(), len * (g.d / Math.max(10, d)))));
+      off.setLength(Math.max(Math.min(minD(), len), Math.min(maxD(), len * (g.d / Math.max(10, d)))));
       // twist: the view turns with the fingers round that spot, once they have turned a little
       let da = turned(an - g.a);
       if (!g.turning) {
@@ -531,7 +536,7 @@
     stopAnim();
     const P = hold(x, y);
     const off = new T.Vector3().subVectors(st.pos, P);
-    off.setLength(Math.max(Math.min(MIN_D, off.length()), Math.min(maxD(), off.length() * Math.exp(dy * 0.0015))));
+    off.setLength(Math.max(Math.min(minD(), off.length()), Math.min(maxD(), off.length() * Math.exp(dy * 0.0015))));
     st.pos.copy(P).add(off);
     keepOut(); apply();
   };
@@ -577,7 +582,7 @@
     // fit done again as soon as the view has its size
     const s = SC.size(), sized = s[0] > 1 && s[1] > 1, aspect = sized ? s[0] / s[1] : 1;
     CAM.blind = !sized;
-    const vf = ((cam ? cam.fov : 45) * Math.PI) / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
+    const vf = (lensOf(aspect) * Math.PI) / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
     if (o.top) {
       // the flat plan: the box fills the screen at the level of our roof, the front of the house at the foot
       const half = (Math.max((b[3] - b[1]) / 2, (b[2] - b[0]) / 2 / aspect) / 1000) * 1.06;
@@ -598,13 +603,13 @@
   };
   /* The camera that shows a box (mm: [x0, y0, z0, x1, y1, z1]) as big as the screen allows, looking
      the way yaw and pitch say. Every corner of the box (or every one of o.points) is inside the view
-     with margin (a share of the half width) to spare, and it sits in the middle of the room left. */
+     with margin (a share of the half width) to spare, and it sits in the middle of the room left. 6.21.0, o.room: what is
+     kept free at the left, the top, the right and the foot instead, as shares of the half width and the half height */
   CAM.frame = function (box, o) {
     o = o || {};
     const yaw = o.yaw != null ? o.yaw : 0.55, pitch = Math.max(PMIN, Math.min(PMAX, o.pitch != null ? o.pitch : 0.62));
     const s = SC.size(), aspect = o.aspect || (s[0] > 1 && s[1] > 1 ? s[0] / s[1] : 1);
-    const vf = ((cam ? cam.fov : 45) * Math.PI) / 180, k = 1 - (o.margin != null ? o.margin : 0.08);
-    const ty = Math.tan(vf / 2) * k, tx = Math.tan(vf / 2) * aspect * k;
+    const th = Math.tan((lensOf(aspect) * Math.PI) / 360), m = o.margin != null ? o.margin : 0.08, room = o.room || [m, m, m, m];
     const f = new T.Vector3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
     const r = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), u = new T.Vector3().crossVectors(r, f);
     // o.points: the points (mm, [x, y, z]) to show, in place of the corners of the box
@@ -613,15 +618,9 @@
     const lo = [0, 1, 2].map((k) => Math.min(...corners.map((q) => q[k]))), hi = [0, 1, 2].map((k) => Math.max(...corners.map((q) => q[k])));
     const c = SC.V((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
     const pts = corners.map((p) => { const q = SC.V(p[0], p[1], p[2]).sub(c); return [q.dot(r), q.dot(u), q.dot(f)]; });
-    // the distance back from the middle that lets every pair of corners fit across and up
-    let D = 0.5;
-    for (const a of pts) for (const b of pts) {
-      D = Math.max(D, (a[0] - b[0] - tx * (a[2] + b[2])) / (2 * tx), (a[1] - b[1] - ty * (a[2] + b[2])) / (2 * ty));
-    }
-    // then the camera slides across and up to the middle of what it may
-    const mid = (j, t) => { let lo = -Infinity, hi = Infinity; for (const q of pts) { lo = Math.max(lo, q[j] - t * (q[2] + D)); hi = Math.min(hi, q[j] + t * (q[2] + D)); } return (lo + hi) / 2; };
-    const a = mid(0, tx), b = mid(1, ty);
-    return { yaw, pitch, pos: c.clone().addScaledVector(f, -D).addScaledVector(r, a).addScaledVector(u, b), dist: D };
+    // the distance back from the middle that lets all of them fit, and how far across and up it stands (look/frame.js)
+    const s1 = FR.stand(pts, th * aspect * (1 - room[0]), th * (1 - room[1]), th * aspect * (1 - room[2]), th * (1 - room[3]));
+    return { yaw, pitch, pos: c.clone().addScaledVector(f, -s1.D).addScaledVector(r, s1.a).addScaledVector(u, s1.b), dist: s1.D };
   };
   /* go to a pose (from CAM.frame), gliding unless o.now. make: the function that gives the pose,
      kept to give it again when the view gets its size */
@@ -666,7 +665,8 @@
     const P = hold(s[0] / 2, s[1] / 2), off = new T.Vector3().subVectors(st.pos, P), d = off.length();
     let same = null;
     if (d > 0.01) {
-      const d1 = Math.max(MIN_D, Math.min(maxD(), d * (a0 / a1)));
+      // (6.21.0: the lens may have changed with the shape of the window: the same width of the site across)
+      const d1 = Math.max(minD(), Math.min(maxD(), (d * a0 * Math.tan((lensOf(a0) * Math.PI) / 360)) / (a1 * Math.tan((lensOf(a1) * Math.PI) / 360))));
       same = P.clone().add(off.multiplyScalar(d1 / d));
       if (h0 > 1) {
         const vf = ((cam ? cam.fov : 45) * Math.PI) / 180, up = new T.Vector3().crossVectors(rightV(), fwd());
@@ -686,7 +686,7 @@
     const P = hold(x, y);
     const off = new T.Vector3().subVectors(st.pos, P);
     const pos = P.clone().add(off.multiplyScalar(0.45));
-    if (pos.distanceTo(P) < 0.6) return;
+    if (pos.distanceTo(P) < 0.6 * far()) return;
     animate({ yaw: st.yaw, pitch: st.pitch, pos }, 320);
   };
   /* which way is north on the screen: degrees to turn an arrow drawn pointing up */

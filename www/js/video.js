@@ -12,7 +12,7 @@
    a slow phone makes the same smooth video, only later. The file stays on the phone: it is shared from
    here and copied to the SuryaX folder, never uploaded. 6.4: music under it (see "the music" below). */
 (function (root) {
-  const RP = root.RP, A = RP.app, SC = RP.scene, CAM = RP.cam, SH = RP.shade, U = RP.units, R = RP.report, VW = RP.views;
+  const RP = root.RP, A = RP.app, SC = RP.scene, CAM = RP.cam, SH = RP.shade, U = RP.units, R = RP.report, VW = RP.views, FR = RP.look.frame;
   const { h, icon, ic, sheet, toast } = RP.ui;
   const V = (RP.video = {});
   const T = root.THREE;
@@ -201,7 +201,7 @@
      which the box fits the frame from every side, so the house keeps its size while the camera turns.
      lift: the box sits that share of the half height above the middle, clear of the words at the foot. */
   function turnRound(box, pitch, margin, lift) {
-    const vf = (SC.camera.fov * Math.PI) / 180, th = Math.tan(vf / 2), ty = th * (1 - margin), tx = ty * (FW / FH);
+    const th = Math.tan((FR.lens(FW / FH) * Math.PI) / 360), ty = th * (1 - margin), tx = ty * (FW / FH);
     const c = SC.V((box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2), corners = [];
     for (const x of [box[0], box[3]]) for (const y of [box[1], box[4]]) for (const z of [box[2], box[5]]) corners.push(SC.V(x, y, z).sub(c));
     let D = 1;
@@ -226,10 +226,10 @@
     // 1. round the roof, from a little further at first. Not a full circle: from the side the panels
     // face, to each side as far as the panels stay in sight and no neighbour's building fills the front
     // of the picture, at most 105° a side. Behind the panels there is only their back to see.
-    const PITCH = 0.72, first = VW.best(res, { aspect, pitch: PITCH, margin: 0.1 });
-    const round = turnRound(VW.box(res, { walls: 2600, pad: 500 }), PITCH, 0.13, 0.08), yaw0 = first ? first.yaw : 0.55;
+    const PITCH = FR.TILT.film, first = VW.best(res, { aspect, pitch: PITCH, margin: 0.1 });
+    const round = turnRound(VW.box(res, { walls: 2600, pad: 200 }), PITCH, 0.07, 0.08), yaw0 = first ? first.yaw : 0.55;
     const watch = VW.watch(res);
-    const reach = (dir) => { let a = 0.42; for (let x = 0.5; x <= 1.84; x += 0.07) { const pose = round(yaw0 + dir * x, 1); if (watch.panels(pose) < 0.8 || watch.front(pose) < 0.72) break; a = x; } return a; };
+    const reach = (dir) => { let a = 0.42; for (let x = 0.5; x <= 1.84; x += 0.07) { const pose = round(yaw0 + dir * x, 1); if (watch.panels(pose) < 0.8 || watch.front(pose) < 0.78 || watch.ours(pose) < 0.55) break; a = x; } return a; };
     const left = reach(-1), right = reach(1), arc = left + right;
     // (6.19.2: every shot is a whole number of the music's bars, 2 s each: three or four round the roof, by how far it goes)
     out.push({ name: 'round', arc, left, right, secs: (arc / 0.4 > 7 ? 8 : 6) * q, enter: () => { SC.setPerson(person); sunOn(res, 12); },
@@ -237,7 +237,7 @@
     // 2. the structure from close, the camera drifting past it
     if (g && g.panels && g.panels.length) {
       const near = VW.box(res, { table: g, pad: 600 }), y0 = VW.yawTo(g.v);
-      const base = VW.best(res, { aspect, box: near, table: g, yaws: [y0 + 0.55, y0 - 0.55, y0 + 0.9, y0 - 0.9, y0], pitch: 0.2, margin: 0.1 });
+      const base = VW.best(res, { aspect, box: near, table: g, yaws: [y0 + 0.55, y0 - 0.55, y0 + 0.9, y0 - 0.9, y0], pitch: 0.2, margin: 0.1, open: true });
       // build 161: the structure by its coating and its height, without the supplier's name (RP.types.clientText)
       const words = { kicker: who, head: 'Structure', sub: RP.types.clientText(p, A.S), sub2: sm.low_mm != null && sm.high_mm != null ? 'Panels ' + U.mm(sm.low_mm) + ' to ' + U.mm(sm.high_mm) + ' mm above the roof' : '' };
       if (base) out.push({ name: 'structure', secs: 4 * q, enter: () => { SC.setPerson(VW.personSpot(res, 'under') || person); sunOn(res, 12); },
@@ -249,7 +249,7 @@
     // sun path too while playing the day"): the sun's path of the day over the roof, seen from where the arc shows; App
     // settings, Design PDF and video, Sun path in the video
     const sp = A.S.videoPath !== false && RP.sunmap ? RP.sunmap.film('12-21') : null;
-    const stay = sp ? VW.best(res, { aspect, pitch: 0.52, points: sp.points, margin: 0.12 }) : VW.best(res, { aspect, pitch: 0.92, pad: 2200, walls: 3000, margin: 0.1 });
+    const stay = sp ? VW.best(res, { aspect, pitch: 0.52, points: sp.points, margin: 0.12, yaws: FR.south(res.W.faces) }) : VW.best(res, { aspect, pitch: 0.92, pad: 2200, walls: 3000, margin: 0.1 });
     if (stay) out.push({ name: 'sun', path: !!sp, secs: 8 * q, enter: () => { SC.setPerson(person); if (sp) sp.draw(); go(stay); }, leave: () => { if (sp) sp.hide(); },
       at: (t) => { const hour = from + (to - from) * glide(t, 0.08); sunOn(res, hour); if (sp) sp.sun(hour); return { kicker: who, head: 'Sun and shade, 21 December', sub: 'The shortest day of the year', clock: R.hourText(Math.round(hour * 12) / 12), day: (hour - from) / (to - from) }; } });
     // 6.9: the wiring, when the Electrical layout is on, in the design PDF and laid: the house as glass with every

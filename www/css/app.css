@@ -33,7 +33,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .topbar .tt b{display:block;font-size:16px;line-height:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .tt span{display:block;font-size:12px;line-height:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .ib:disabled{color:#C7C7CC}
-.view{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;background:#cfe2f2;-webkit-user-select:none;user-select:none}
+.view{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;background:#0F3514;-webkit-user-select:none;user-select:none}
 .view canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%!important;height:100%!important;touch-action:none;outline:none}
 .overlay{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden;z-index:2}
 .overlay svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;overflow:visible}
@@ -902,7 +902,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .dimv path{fill:none;stroke:var(--tint);stroke-width:2.4;stroke-linecap:round}
 .dimv path.o{stroke:#FFFFFF;stroke-width:5;opacity:.9}
 .dimv path.bad{stroke:var(--late)}
-.dimv path.w{stroke:var(--tint);stroke-width:4;opacity:.55}
+.dimv path.w{stroke:#28963B;stroke-width:4;opacity:.8}
 .dimv .wn circle{fill:#FFFFFF;stroke:var(--tint);stroke-width:1.6}
 .dimv .wn text{font:700 12px/1 Inter,system-ui,sans-serif;fill:var(--tintd)}
 .dimt{position:absolute;transform:translate(-50%,-50%);z-index:4;pointer-events:none;background:var(--tint);color:#FFFFFF;border-radius:11px;padding:2px 9px;font-size:13px;line-height:18px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}

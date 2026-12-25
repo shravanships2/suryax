@@ -1153,7 +1153,7 @@
   /* 6.17.2 (the tenth paper, M15 and M7). The wall colours of our house, for the 3D view only: key, name, colour;
      cream is the colour of every plan made before. And what adjoins each wall of the house, as Quick start asks it:
      site.sides = [{ wall, kind: 'road' | 'open' | 'building' }]; only a road is drawn. */
-  const WALL_COLOURS = [['cream', 'Cream', '#EBDDC2'], ['white', 'White', '#F1EFEA'], ['yellow', 'Light yellow', '#F1E6B6'], ['peach', 'Peach', '#F1D6C0'], ['grey', 'Grey', '#CFD0D2']];
+  const WALL_COLOURS = [['cream', 'Cream', '#D9D0C4'], ['white', 'White', '#EDEAE5'], ['yellow', 'Light yellow', '#DDCFAE'], ['peach', 'Peach', '#DCC8B3'], ['grey', 'Grey', '#C6C3BE']];
   const sideOf = (p, wall) => ((p.site && p.site.sides) || []).find((x) => x && x.wall === wall) || null;
   function setSide(p, wall, kind) {
     const rest = ((p.site && p.site.sides) || []).filter((x) => x && x.wall !== wall);

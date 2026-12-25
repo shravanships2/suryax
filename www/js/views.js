@@ -11,7 +11,7 @@
   const RP = root.RP, G = RP.geo;
   const VW = (RP.views = {});
   if (!root.THREE) return;
-  const CAM = RP.cam;
+  const CAM = RP.cam, FR = RP.look.frame;
   const yawTo = (v) => Math.atan2(-v[0], v[1]);   // the view turned to look along the plan direction v
   const turn = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
   const parTop = (w) => w.z1 + (w.par ? Math.max(w.par.h || 0, ...(w.par.edges || []).map((e) => e.h || 0)) : 0);
@@ -138,13 +138,14 @@
      panels and the roof in sight. front(pose): how free the front of the picture is: 1 with open ground
      between the camera and our house, less the more of that way lies over a neighbour's building about
      as high as our roof or higher (its roof or wall then fills the front of the picture, and its panels
-     could be taken for ours). */
+     could be taken for ours). ours(pose), 6.21.0: the share of our house that nothing of others hides. */
   VW.watch = function (res) {
-    const W = res.W, all = blockers(W), aims = targets(res), H = W.house;
+    const W = res.W, all = blockers(W), aims = targets(res), H = W.house, hid = FR.hidden(res, all, hits);
     const others = H ? W.list.filter((w) => !w.own && w.poly && w.shape !== 'zone' && w.shape !== 'hole' && w.shape !== 'tree' && w.shape !== 'tower' && parTop(w) >= H.top - 1500) : [];
     const at = (pose) => { const p = pose.pos; return [p.x * 1000, -p.z * 1000, p.y * 1000]; };
     return {
       panels: (pose) => seen(all, at(pose), aims),
+      ours: (pose) => 1 - hid(at(pose), pose.pitch),
       front: (pose) => {
         if (!H || !others.length) return 1;
         const from = at(pose), dx = H.c[0] - from[0], dy = H.c[1] - from[1], L = Math.hypot(dx, dy);
@@ -198,34 +199,47 @@
     // the side nearer the street front of the house (yaw 0 looks at wall 1 from the road)
     let s = Math.abs(turn(front + 0.62)) <= Math.abs(turn(front - 0.62)) ? 1 : -1;
     if (side) s *= side;
-    const list = [];
-    for (const d of [0.62, -0.62, 0.35, -0.35, 0.95, -0.95, 0, 1.3, -1.3]) list.push({ yaw: turn(front + d * s), off: Math.abs(d) });
-    for (const d of [2.5, -2.5, Math.PI]) list.push({ yaw: turn(front + d * s), off: 2 + Math.abs(d) / 10 });
-    return list;
+    return FR.SIDES.map(([d, cost]) => ({ yaw: turn(front + d * s), cost }));
   }
 
+  /* 6.21.0: the camera for a direction, framed round o.points or o.box, else round our house as it stands (look/frame.js),
+     down to the ground where that makes it hardly smaller, with o.pad mm of ground round it. o.buttons: the working view,
+     clear of its buttons */
+  function framer(res, o) {
+    const s = o.buttons ? RP.scene.size() : null, room = s && s[0] > 1 && s[1] > 1 ? FR.room(s[0], s[1]) : null, own = !o.points && !o.box, pts = own ? FR.points(res, o) : o.points;
+    const box = o.box || (pts ? null : VW.box(res, o)), all = own && pts ? FR.points(res, { walls: Infinity, pad: o.pad }) : null, H = res.W.house;
+    return (yaw, pitch) => {
+      const at = (points) => CAM.frame(box, { yaw, pitch, points, aspect: o.aspect, margin: o.margin, room }), a = at(pts), b = all && at(all);
+      // how far off the middle of the roof is, in each
+      const off = (p) => p.pos.distanceTo(RP.scene.V(H.c[0], H.c[1], H.top));
+      return b && off(b) <= off(a) * FR.WHOLE ? b : a;
+    };
+  }
   /* The best pose for the view (aspect: width / height of the picture). o.pitch: the tilt to start
      from; o.side: 1 or -1 for the second side of the house; o.box: what to show; o.margin: share of
-     the view kept free round it. Returns { yaw, pitch, pos, seen }. */
+     the view kept free round it; o.open: o.table before the open background, where there is a choice.
+     Returns { yaw, pitch, pos, seen }. */
   VW.best = function (res, o) {
     o = o || {};
-    const W = res.W, list = blockers(W), aims = targets(res, o.table);
-    const box = o.box || VW.box(res, { walls: o.walls != null ? o.walls : 2200, pad: o.pad != null ? o.pad : 400 });
-    const p0 = o.pitch != null ? o.pitch : 0.88;
+    const W = res.W, list = blockers(W), aims = targets(res, o.table), stand = framer(res, o);
+    // 6.21.0: and what others hide of our house, where the whole house is the subject
+    const hidden = o.table || o.box ? null : FR.hidden(res, list, hits), behind = o.open ? FR.behind(res, o.table, list, hits) : null;
+    const p0 = o.pitch != null ? o.pitch : FR.TILT.print;
     const cands = [];
-    const ys = o.yaws ? o.yaws.map((y, i) => ({ yaw: y, off: i * 0.3 })) : yaws(res, o.side || 0);
+    const ys = o.yaws ? o.yaws.map((y, i) => ({ yaw: y, cost: i * 0.018 })) : yaws(res, o.side || 0);
     // o.avoid: yaws already used (a second picture should not repeat the first)
     const near = (y) => (o.avoid || []).some((a) => Math.abs(turn(y - a)) < 0.5);
-    for (const dp of [0, 0.22, 0.45]) for (const y of ys) cands.push({ yaw: y.yaw, pitch: Math.min(CAM.PMAX - 0.05, p0 + dp), cost: y.off * 0.06 + dp * 0.1 + (near(y.yaw) ? 0.6 : 0) });
+    for (const [dp, more] of FR.STEEPER) for (const y of ys) cands.push({ yaw: y.yaw, pitch: Math.min(CAM.PMAX - 0.05, p0 + dp), cost: y.cost + more + (near(y.yaw) ? 0.6 : 0) });
+    cands.sort((a, b) => a.cost - b.cost);
     let best = null;
     for (const c of cands) {
-      const pose = CAM.frame(box, { yaw: c.yaw, pitch: c.pitch, aspect: o.aspect, margin: o.margin, points: o.points });
+      // (the cheapest first: none of those left can be better than this)
+      if (best && best.score >= 1 - c.cost) break;
+      const pose = stand(c.yaw, c.pitch);
       const p = pose.pos, from = [p.x * 1000, -p.z * 1000, p.y * 1000];
       const s = seen(list, from, aims);
-      const score = s - c.cost;
+      const score = s - c.cost - (hidden ? FR.HIDDEN * hidden(from, c.pitch) : 0) - (behind ? FR.OPEN * behind(from) : 0);
       if (!best || score > best.score + 1e-9) best = Object.assign(pose, { seen: s, score });
-      // the first angle that sees all but a sliver is the one
-      if (s >= 0.97 && best === pose && !near(c.yaw)) break;
     }
     return best;
   };
@@ -233,17 +247,16 @@
   /* 6.17.4: what VW.best shows, in the direction given (keep: { yaw, pitch }): the pose for a window that changed
      its size (the tray lowered or raised). The view keeps its direction; only how near it stands changes. */
   VW.kept = function (res, o, keep) {
-    o = o || {};
-    const box = o.box || VW.box(res, { walls: o.walls != null ? o.walls : 2200, pad: o.pad != null ? o.pad : 400 });
-    return CAM.frame(box, { yaw: keep.yaw, pitch: keep.pitch, aspect: o.aspect, margin: o.margin, points: o.points });
+    return framer(res, o || {})(keep.yaw, keep.pitch);
   };
 
   /* the best view on the screen now: o.now (no glide), o.play (higher, for the shadows of the day) */
+  VW.how = (play) => (play ? { pitch: FR.TILT.day, pad: 1500, walls: 3000, buttons: true } : { pitch: FR.TILT.first, buttons: true });
   VW.go = function (o) {
     o = o || {};
     const st = RP.app.state;
     if (!st.res) return;
-    const how = o.play ? { pitch: 0.92, pad: 2200, walls: 3000 } : { pitch: 0.8, pad: 1800, margin: 0.06 };
+    const how = VW.how(o.play);
     const make = (keep) => (keep ? VW.kept(st.res, how, keep) : VW.best(st.res, how));
     CAM.go(make(), { now: o.now, make, ms: o.play ? 700 : 520 });
   };

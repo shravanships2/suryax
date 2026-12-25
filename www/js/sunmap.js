@@ -231,7 +231,7 @@
   M.pathPoints = () => (path ? pointsOf(path) : []);
   M.pathView = function (o) {
     if (!path) return;
-    const pts = M.pathPoints(), how = { pitch: 0.5, points: pts, margin: 0.15 };
+    const pts = M.pathPoints(), how = { pitch: 0.5, points: pts, margin: 0.15, yaws: RP.look.frame.south(A.state.res.W.faces) };
     const make = (keep) => (keep ? RP.views.kept(A.state.res, how, keep) : RP.views.best(A.state.res, how));
     RP.cam.go(make(), { now: o && o.now, make, ms: 700, keepOut: false });
   };
