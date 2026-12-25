@@ -264,7 +264,7 @@ No dots after a line of work: the loader says that it runs.
 |---|---|---|
 | First Light · First Light · Piano and strings · Brand New Beginning · Öman · No music | Our song, Track 1 | App settings, Video music |
 | Composed for this video, a part for each sequence · The same composition without percussion · Epidemic Sound · A silent video | | Under them |
-**6.20.0** (build 166), in the app:
+**6.20.0** (build 167), in the app:
 
 | On the screen | Not | Where |
 |---|---|---|

@@ -997,11 +997,14 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .lk-qr{margin:6px auto 0;width:min(300px,78vw);background:#fff;border-radius:18px;padding:12px}
 .lk-qr svg{display:block;width:100%;height:auto;fill:#000}
 .lk-url{text-align:center;font-size:14px;line-height:19px;color:var(--ink);margin:12px 20px 0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
-.lk-step{align-items:flex-start;gap:10px}
+.lk-step{align-items:flex-start;gap:8px;position:relative}
 .lk-step>b{width:26px;height:26px;border-radius:13px;background:var(--okbg);color:var(--ok);display:flex;align-items:center;justify-content:center;font-size:13px;flex:none;margin-top:9px}
-.lk-step .m{display:flex;flex-direction:column;gap:6px}
-.lk-step .inp{min-height:42px}
-.lk-step .inp.b{font-size:14px;color:var(--ink2)}
+.lk-step .m{display:flex;flex-direction:column;gap:2px}
+/* the name of a step has the whole line; its time shares the second one with the button that removes it */
+.lk-step .inp{min-height:40px;padding:0 8px;font-size:15.5px}
+.lk-step .ib{position:absolute;right:8px;bottom:9px}
+.lk-step .inp.b{font-size:14px;color:var(--ink2);width:calc(100% - 44px)}
+@media (max-width:380px){.lk-step .inp{font-size:14px;padding:0 4px}}
 textarea.inp{line-height:1.4;padding-top:11px;padding-bottom:11px;resize:vertical;height:auto}
 /* the page on this phone */
 .lk-view{position:fixed;inset:0;z-index:62;background:#D9E4EE;opacity:0;transform:translateY(24px);transition:opacity .22s ease-out,transform .3s cubic-bezier(.22,.8,.18,1)}

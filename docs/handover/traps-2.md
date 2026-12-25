@@ -426,3 +426,11 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   revoked and granted by name at the end of its migration (the tests look for functions the signed out may call).
 - **A workflow that did not start is not a failure of the code**: "The job was not started because recent account payments have
   failed" stands only in the annotations of the check run (`gh api repos/<repo>/check-runs/<job>/annotations`).
+- **Build 166 was not released**: five checks of the customer's page read it 350 ms after a scroll or a tap, and on the build machine
+  a picture of it takes most of a second. They wait for the state now (`till` in `build6200`), and `FINGERS_FRAME=800` makes every
+  picture of that page slow here too. **One of the five was a real fault**: an approval that had been looked at came back as news on
+  Home as long as the page stayed open on the customer's screen, because the row was known by the time it was last seen. What tells
+  "looked at" from "new" must be what the row says, not a clock.
+- **A loop of questions with a time each has no time of its own**: the emulator stopped answering, and 90 questions of 90 seconds are
+  two hours. The loop has its own limit now, and before each picture the script asks whether the emulator still answers
+  (`alive` in `tools/emulator-check.sh`; tried against a stand-in for `adb`).

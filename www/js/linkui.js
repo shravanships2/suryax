@@ -484,7 +484,10 @@
     if (L.sent_at && sm.state !== 'draft') return { key: 'shared', cls: 'ok', text: 'Shared', sub: day(new Date(L.sent_at)) };
     return null;
   };
-  const stamp = (L) => [L.approved ? 'a' + L.approved.at : '', openAsks(L).map((q) => q.id).join(), L.last_opened || ''].join('|');
+  // what a row of Home says, to know that it was looked at: the approval, else the changes asked for, else how often it was
+  // opened. (Not when it was last seen: a page left open on the customer's screen says so every half minute, and an
+  // approval that had been looked at came back as news)
+  const stamp = (L) => (L.approved ? 'a' + L.approved.at : openAsks(L).length ? 'q' + openAsks(L).map((q) => q.id).join() : 'o' + (L.opened || 0));
   /* what customers answered since it was last looked at: [{ L, kind, head, sub, at }], the newest first */
   LU.news = function () {
     if (!X().on()) return [];
@@ -525,7 +528,7 @@
     let list = LK.steps(A.S);
     const field = (x, k, ph, cls) => h('input', { class: 'inp ' + cls, value: x[k] || '', placeholder: ph, maxlength: k === 't' ? '80' : '40', oninput: (e) => { x[k] = e.target.value; } });
     const api = sheet({ title: 'Next steps', sub: 'Listed on the design page after the equipment. Applies to links sent from now on.', tall: true, content: (me) => [
-      h('div', { class: 'g', data: { list: 'steps' } }, list.map((x, i) => h('div', { class: 'c lk-step', data: { step: String(i + 1) } }, h('b', { class: 'num', text: String(i + 1) }), h('div', { class: 'm' }, field(x, 't', 'Step', 'a'), field(x, 'd', 'When (optional), for example: About day 45 to 60', 'b')),
+      h('div', { class: 'g', data: { list: 'steps' } }, list.map((x, i) => h('div', { class: 'c lk-step', data: { step: String(i + 1) } }, h('b', { class: 'num', text: String(i + 1) }), h('div', { class: 'm' }, field(x, 't', 'Step', 'a'), field(x, 'd', 'Time (optional)', 'b')),
         h('button', { class: 'ib', 'aria-label': 'Remove the step', html: icon('trash', 18), onclick: () => { list.splice(i, 1); me.refresh(); } })))),
       h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt tn bl', disabled: list.length >= 8, data: { act: 'addstep' }, onclick: () => { list.push({ t: '', d: '' }); me.refresh(); } }, ic('plus', 18), 'Add step'),
         h('button', { class: 'bt f bl', data: { act: 'savesteps' }, text: 'Save', onclick: () => { A.S.linkSteps = list.map((x) => ({ t: String(x.t || '').replace(/\s+/g, ' ').trim(), d: String(x.d || '').replace(/\s+/g, ' ').trim() })).filter((x) => x.t); A.saveSettings(); api.close(); if (after) after(); } }),

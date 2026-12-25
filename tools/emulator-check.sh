@@ -12,10 +12,22 @@ mkdir -p "$out"
 
 # build 165: nothing asked of the emulator may hold the whole run up (a film that did not end): each question has a time
 ADB="$(command -v adb)"
-adb() { timeout -k 5 "${ADB_TIME:-90}" "$ADB" "$@"; }
+adb() { timeout -k 5 "${ADB_TIME:-45}" "$ADB" "$@"; }
 # adb reads from the keyboard unless told not to; inside a loop that would swallow the list of screens
 sh() { adb shell "$@" < /dev/null; }
 messages() { adb logcat -d -v brief RoofPlanner:V AndroidRuntime:E '*:S' < /dev/null 2>/dev/null; }
+# build 167: the run of 166 stood still again after 17 pictures (each question had its time, but the loop that waits for a screen
+# asked 90 times). alive: does the emulator answer? If not, the bridge to it is started anew once; if that does not help,
+# the run ends here, and the pictures it has are pushed
+answers() { [ "$(ADB_TIME=20 adb shell echo ok < /dev/null 2>/dev/null | tr -d '\r')" = ok ]; }
+alive() {
+  answers && return 0
+  echo "$1: no answer from the emulator; the bridge is started anew" | tee -a "$out/phone-log.txt"
+  timeout 20 "$ADB" kill-server || true; timeout 20 "$ADB" start-server || true; timeout 90 "$ADB" wait-for-device || true
+  answers && return 0
+  echo "$1: the emulator gives no answer any more: ended here" | tee -a "$out/phone-log.txt"
+  exit 1
+}
 # what the phone itself says went wrong with the app, if anything (a crash, a process closed)
 trouble() {
   adb logcat -d -v brief '*:W' < /dev/null 2>/dev/null | grep -iE "roofplanner|Fatal signal|DEBUG   |lowmemorykiller|chromium.*(crash|gone|fatal)|RenderProcess" | grep -viE "RoofPlanner\(|avc: |Choreographer|hiddenapi|InputManager-JNI|inset control|dispatchAppVisibility" | tail -20
@@ -36,23 +48,24 @@ sleep 2
 
 # shot <name> <page> [seconds to wait after the page says it is drawn]
 shot() {
+  alive "$1"
   messages >> "$out/app-messages.txt"
   adb logcat -c < /dev/null || true
   sh am force-stop "$pkg"
-  sh "am start -W -n $pkg/.MainActivity --es path '$2'" > /dev/null
+  ADB_TIME=90 sh "am start -W -n $pkg/.MainActivity --es path '$2'" > /dev/null
   local rc=$?
   # a start that gives no answer: what the phone says of it (the runs of builds 160 and 163 stood still between two
   # pictures until their 80 minutes were over; which question stayed without an answer, their logs do not say)
   if [ $rc -ge 124 ]; then
     { echo "== $1: the start gave no answer"; sh dumpsys activity activities | grep -E "ResumedActivity|mCurrentFocus|reportedDrawn|startingData" | head -12; } >> "$out/phone-log.txt"
     echo "$1: the start gave no answer"
-    [ "$(sh echo ok | tr -d '\r')" = ok ] || { echo "the emulator gives no answer any more: ended here"; messages >> "$out/app-messages.txt"; exit 1; }
+    alive "$1"
   fi
   local pid; pid="$(sh pidof "$pkg" | tr -d '\r' | awk '{print $1}')"
   # the page says when it is on the screen and done (3D is slow on an emulator, which has no graphics
   # chip); only this start of the app counts, not a line left from the one before
-  local said=no
-  for _ in $(seq 1 90); do
+  local said=no since=$SECONDS
+  while [ $((SECONDS - since)) -lt 100 ]; do
     if messages | grep -E "\( *${pid:-x}\): (ROOFAPP drawn|SELFTEST)" > /dev/null; then said=yes; break; fi
     sleep 1
   done
@@ -115,7 +128,8 @@ adb logcat -c < /dev/null || true
 sh am force-stop "$pkg"
 sh "am start -W -n $pkg/.MainActivity --es path 'index.html?demo=1&video=quick'" > /dev/null
 made=no
-for _ in $(seq 1 450); do
+since=$SECONDS
+while [ $((SECONDS - since)) -lt 900 ]; do
   if messages | grep -E "ROOFAPP videocheck" > /dev/null; then made=yes; break; fi
   sleep 2
 done

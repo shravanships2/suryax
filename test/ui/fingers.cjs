@@ -5386,9 +5386,17 @@ async function build6200(T) {
 
   // ---- the customer opens it: the page draws the same roof and says the same numbers
   const ctx = await p.context().browser().newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 760 }, deviceScaleFactor: SHOT ? 2 : 1, reducedMotion: 'reduce' });
+  // FINGERS_FRAME=800: every frame of the customer's page takes that much longer, as the build machine's software drawing does
+  if (process.env.FINGERS_FRAME) await ctx.addInitScript((ms) => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let held = -1;
+    window.requestAnimationFrame = (cb) => raf((t) => { cb(t); if (held !== t) { held = t; const t0 = performance.now(); while (performance.now() - t0 < ms) { /* the drawing of this frame */ } } });
+  }, Number(process.env.FINGERS_FRAME) || 0);
+  // a state of the page is waited for, not timed
+  const till = (q, fn, arg) => q.waitForFunction(fn, arg, { timeout: 40000 }).catch(() => null);
   const errs = [];
   const page = async (code, more) => {
-    const q = await ctx.newPage(); q.setDefaultTimeout(20000);
+    const q = await ctx.newPage(); q.setDefaultTimeout(40000);
     q.on('pageerror', (e) => errs.push(e.message));
     await q.addInitScript(() => { window.SURYAX_ARKA = { url: 'https://arka.test/', key: 'sb_publishable_test' }; });
     await q.route('https://arka.test/**', (route) => arkaRoute(route, S));
@@ -5407,7 +5415,7 @@ async function build6200(T) {
   // the camera goes with the page: at every part the picture is that of the part, the roof in the window
   const cams = [];
   for (let i = 0; i < 7; i++) {
-    await q.evaluate((i) => { scrollTo(0, RP.page.anchors()[i]); }, i); await wait(350);
+    await q.evaluate((i) => { scrollTo(0, RP.page.anchors()[i]); }, i); await till(q, (i) => RP.stage.part() === RP.stage.parts[i], i); await wait(150);
     cams.push(await q.evaluate(() => { RP.stage.rest(); const o = RP.stage.pose(), H = RP.stage.house(), s = RP.scene.toScreen(H.c[0], H.c[1], H.top), b = document.getElementById('view').getBoundingClientRect(); return { part: RP.stage.part(), yaw: o.yaw, pitch: o.pitch, hour: o.hour, map: o.map, path: o.path, in: !!s && s[0] > 0 && s[0] < b.width && s[1] > 0 && s[1] < b.height, marks: [...document.querySelectorAll('.chip3')].filter((e) => e.style.visibility === 'visible').map((e) => e.textContent) }; }));
   }
   ok('scrolled, the camera goes from part to part', cams.map((x) => x.part).join() === s.parts.join() && new Set(cams.map((x) => [x.yaw, x.pitch].map((v) => v.toFixed(1)).join())).size >= 5, cams.map((x) => [x.part, +x.yaw.toFixed(2), +x.pitch.toFixed(2)]));
@@ -5415,9 +5423,9 @@ async function build6200(T) {
   ok('the position carries its distances, the structure its two heights, the equipment its parts, the sun the four directions', cams[1].marks.length >= 2 && cams[1].marks.every((t) => / mm$/.test(t)) && cams[2].marks.length === 2 && cams[6].marks.join().includes('Column') && ['N', 'E', 'S', 'W'].every((d) => cams[3].marks.includes(d)), cams.map((x) => x.marks));
   ok('the sunlight on the roof only in its part, the sun\'s path only in the sun\'s', cams.every((x, i) => (i === 4 ? x.map === 1 : x.map === 0) && (i === 3 ? x.path === 1 : x.path === 0)), cams.map((x) => [x.map, x.path]));
   // the sun by the finger
-  await q.evaluate(() => scrollTo(0, RP.page.anchors()[3])); await wait(400);
+  await q.evaluate(() => scrollTo(0, RP.page.anchors()[3])); await till(q, () => RP.stage.part() === 'sun'); await wait(200);
   const tr = await q.locator('.day').first().boundingBox();
-  await q.mouse.move(tr.x + tr.width * 0.5, tr.y + 9); await q.mouse.down(); await q.mouse.move(tr.x + tr.width * 0.86, tr.y + 9, { steps: 6 }); await q.mouse.up(); await wait(500);
+  await q.mouse.move(tr.x + tr.width * 0.5, tr.y + 9); await q.mouse.down(); await q.mouse.move(tr.x + tr.width * 0.86, tr.y + 9, { steps: 6 }); await q.mouse.up(); await till(q, () => RP.stage.hour() > 14.5); await wait(300);
   s = await q.evaluate(() => ({ h: RP.stage.hour(), t: document.querySelector('.now b').textContent, clock: document.getElementById('clock').textContent }));
   ok('the sun moved along the day with a finger: the hour goes with it, on the strip and over the view', s.h > 14.5 && s.h < 17 && /\spm$/.test(s.t) && s.clock.startsWith(s.t), s);
   // Arka hears which part was on the screen
@@ -5436,14 +5444,14 @@ async function build6200(T) {
   await q.locator('#approval [data-act="change"]').tap(); await wait(400);
   await q.locator('.sheet .chip', { hasText: 'Position of the panels' }).tap();
   await q.fill('#chtext', 'Please keep the front corner free.');
-  await q.locator('[data-act="spot"]').tap(); await wait(900); await q.evaluate(() => RP.stage.rest());
+  await q.locator('[data-act="spot"]').tap(); await till(q, () => RP.page.isFree() && document.querySelector('[data-act="spotdone"]')); await wait(900); await q.evaluate(() => RP.stage.rest()); await wait(200);
   const at = await q.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(), H = RP.stage.house(), v = RP.scene.toScreen(H.bb[0] + 900, H.bb[1] + 900, H.top); return [v[0] + r.left, v[1] + r.top, RP.stage.pose().pitch]; });
-  await q.touchscreen.tap(at[0], at[1]); await wait(400);
+  await q.touchscreen.tap(at[0], at[1]); await till(q, () => { const c = document.querySelector('.chip3.pin'), b = document.querySelector('[data-act="spotdone"]'); return c && c.innerText && b && !b.disabled; }); await wait(200);
   await snap(q, 'spot');
   ok('the spot is shown on the roof from above, with a pin', at[2] > 1.3 && (await q.locator('.chip3.pin').innerText()) === 'Roof of the house' && !(await q.locator('[data-act="spotdone"]').isDisabled()), at);
-  await q.locator('[data-act="spotdone"]').tap(); await wait(900);
+  await q.locator('[data-act="spotdone"]').tap(); await till(q, () => document.querySelector('#chtext')); await wait(500);
   ok('back in the sheet his words are still there', (await q.locator('#chtext').inputValue()) === 'Please keep the front corner free.' && /Spot marked/.test(await q.locator('[data-act="spot"]').innerText()));
-  await q.locator('[data-act="changego"]').tap(); await wait(700);
+  await q.locator('[data-act="changego"]').tap(); await till(q, () => document.querySelector('.asked')); await wait(300);
   ok('the request goes with the words, the topic and the spot', L1.requests.length === 1 && L1.requests[0].text === 'Position of the panels: Please keep the front corner free.' && L1.requests[0].pin.p.length === 3 && (await q.locator('.asked').innerText()).includes('Change requested'), L1.requests);
   await p.evaluate(() => RP.linkui.refresh('plan-link-1')); await p.evaluate(() => RP.app.redraw()); await wait(400);
   s = await row();
@@ -5479,19 +5487,19 @@ async function build6200(T) {
   ok('the new one says what changed, its table where it stands now', /1.2 m to the rear/.test(s.note) && Math.round(s.cy) === mine.rows[0][1] + 1200, s);
 
   // ---- the approval: a name, a signature
-  await q.locator('#bar [data-act="approve"]').tap(); await wait(500);
-  await q.locator('[data-act="approvego"]').tap(); await wait(200);
+  await q.locator('#bar [data-act="approve"]').tap(); await till(q, () => document.querySelector('[data-act="approvego"]')); await wait(500);
+  await q.locator('[data-act="approvego"]').tap(); await till(q, () => document.querySelector('#aperr') && document.querySelector('#aperr').textContent); await wait(100);
   ok('without a name it is not sent', (await q.locator('#aperr').innerText()) === 'Enter your full name.' && !L2.approved);
   await q.fill('#apname', 'Surya  Prakash');
   await q.evaluate(() => document.querySelector('.pad canvas').scrollIntoView({ block: 'center' })); await wait(200);
   const cb = await q.locator('.pad canvas').boundingBox();
   await q.mouse.move(cb.x + 60, cb.y + 60); await q.mouse.down(); for (let i = 0; i < 30; i++) await q.mouse.move(cb.x + 60 + i * 6, cb.y + 60 + 26 * Math.sin(i / 3)); await q.mouse.up();
   await snap(q, 'approve');
-  await q.locator('[data-act="approvego"]').tap(); await wait(1100);
+  await q.locator('[data-act="approvego"]').tap(); await till(q, () => document.querySelector('#approval h2').textContent === 'Design approved'); await wait(700);
   s = await q.evaluate(() => ({ h: document.querySelector('#approval h2').textContent, who: document.querySelector('.who b').textContent, sign: !!document.querySelector('.signed path'), news: document.getElementById('news').textContent, bar: document.querySelector('#bar .bt').textContent }));
   await snap(q, 'approved');
   ok('approved: his name, the time, the signature; the page says so', !!L2.approved && L2.approved.name === 'Surya Prakash' && L2.approved.how === 'link' && L2.approved.sign.s.length === 1 && s.h === 'Design approved' && s.who === 'Surya Prakash' && s.sign && /Approved by Surya Prakash/.test(s.news) && s.bar === 'Approved', s);
-  await q.evaluate(() => RP.answer.saveRecord()); await wait(900);
+  await q.evaluate(() => RP.answer.saveRecord()); await till(q, () => RP.answer.lastRecord); await wait(200);
   ok('the approval as a picture to keep', (await q.evaluate(() => (RP.answer.lastRecord ? RP.answer.lastRecord.size : 0))) > 60000);
 
   // ---- on the phone of the team: Home says it, the row, the sheet with the signature, the design PDF
@@ -5510,6 +5518,8 @@ async function build6200(T) {
   const pdf = await p.evaluate(async () => { const pg = await RP.doc.build(), b = await RP.doc.pdf(pg, 'x'); return new TextDecoder('latin1').decode(b.slice(0, 1400)); });
   ok('a tap on it in the PDF opens the page', pdf.includes('/URI (https://design.stgreenenergy.in/d/' + L2.code + ')') && /\/Subtype \/Link/.test(pdf), pdf.slice(0, 700));
   ok('the design PDF: the code and the address on page 1, the approval with the signature on the last', marks.link && marks.link.url.endsWith('/d/' + L2.code) && marks.link.n >= 29 && marks.approved && marks.approved.by === 'Surya Prakash' && marks.approved.signed, marks);
+  // (his page is still open: it goes on saying that it is seen, which is no news of its own)
+  await q.evaluate(() => RP.page.tell(false)); await p.evaluate(() => RP.linkui.refreshMine(true));
   await p.evaluate(() => RP.app.showHome()); await wait(900);
   ok('looked at, it is no longer news', (await p.locator('#homeBody [data-home="answers"]').count()) === 0);
   // changed after the approval

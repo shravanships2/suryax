@@ -6,7 +6,7 @@ them. Kept in the STG project as `claude/roof-planner-handover-app-link.md`. The
 R96). Where an older file of section 5 describes the share, Home's filters or the PDF's first and last page as they
 were, this file wins.
 
-## 6.20.0, build 166: his message of 25 Dec, 12:37
+## 6.20.0, build 167: his message of 25 Dec, 12:37
 
 Open points 559 to 575 (`open-5.md`); his test: `next-3.md`.
 

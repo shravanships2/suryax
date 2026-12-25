@@ -171,7 +171,7 @@ jobs:
     # emulator of the old one (up to 80 minutes; build 145 had to be ended by hand)
     if: ${{ !cancelled() && (needs.android.result == 'success' || github.event.inputs.only == 'emulator') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 110   # 82 pictures of about 50 seconds each, two films, one video
     permissions:
       contents: write
     steps:

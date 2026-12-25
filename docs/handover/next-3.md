@@ -5,7 +5,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 `next.md`: this file changes with every build of the run and is copied to the STG project after each; `next.md`
 (what is not built yet, in the order planned) is copied once, at the end of the run.
 
-## 6.20.0, build 166: the design link, his message of 25 Dec, 12:37
+## 6.20.0, build 167: the design link, his message of 25 Dec, 12:37
 
 As built: `app-link.md`. The process and what is best to send: `docs/design-link-solution.md`. Open points 559 to 575.
 
@@ -18,7 +18,7 @@ As built: `app-link.md`. The process and what is best to send: `docs/design-link
    every row is green. Then in SuryaX: App settings, Documents, Design link, the address, Save. Typed by him it is on every
    phone of the team.
 
-### His test of build 166
+### His test of build 167
 
 1. **A plan with his own number on its lead** (links are for testing: 563): Share, Design link, Send. One message in the chat, with
    a card (picture, name). Does it read well (`R.shareText`)?

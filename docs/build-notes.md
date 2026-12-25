@@ -65,7 +65,7 @@ leaves the list; a new kind that rises from the roof goes into `RISE` in `report
 `sheet({ low: true })`; a quiet add (no card opened) is `addHere(kind, { quiet: true, at, on })` and must place the
 tables again when one no longer fits (`traps.md`).
 
-## 4a. 6.15.2 The design page, automatic (built as 6.20.0, build 166)
+## 4a. 6.15.2 The design page, automatic (built as 6.20.0, build 167)
 
 Built on his word of 25 Dec, 12:37, with more than stood here: the approval, a change requested with its spot, Preview and
 signing at the visit, the address of the page once for the whole team: `docs/design-link-solution.md` (the process),
