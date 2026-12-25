@@ -98,6 +98,15 @@ test('the words of a direction', () => {
   assert.deepStrictEqual([0, 44, 90, 180, 200, 270, 359].map(LK.facesWord), ['north', 'north-east', 'east', 'south', 'south', 'west', 'north']);
 });
 
+test('the words of an approval are kept with the design, and an entry is never edited', () => {
+  const o = site('b1'), d = LK.pack(o.plan, S, o.res, {});
+  assert.strictEqual(d.terms, LK.TERMS.length - 1);
+  // the first words, as customers approve in them from 6.20.0: this text of the test is not to be changed either
+  assert.strictEqual(LK.terms({ terms: 1 }).yes, 'I have reviewed this design: the position of the panels, their height and the structure. The work will be carried out as shown here.');
+  assert.strictEqual(LK.terms({ terms: 1 }).not, 'Price, payment and subsidy are in the quotation. They are not part of this approval.');
+  assert.strictEqual(LK.terms({}), LK.terms({ terms: 1 }));
+});
+
 test('a changed design has another fingerprint; what the page does not show changes nothing', () => {
   const o = site('b1'), m = LK.mark(o.plan, S), copy = () => PL.clone(o.plan);
   assert.match(m, /^[0-9a-z]+\.[0-9a-z]+$/); assert.ok(m.length <= 40);

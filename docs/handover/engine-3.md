@@ -299,3 +299,17 @@ Pure, no page needed; `test/greet191.test.js` (8 tests; **220 engine tests in al
 - The path of the sun as drawn is `M.arc` in `motion.js`: an arc of a circle through the two ends of the horizon; the sun
   hangs on an arm that turns about the middle of that circle, so its way is one rotation. `RP.mini.cast(t)`: the shadows of
   the small house for a sun at a share t of its day, as a shear.
+## 6.20.0: the design for the customer's page, the QR code, the true height
+
+- **`engine/link.js`** (`RP.link`): `pack`, `unpack`, `planFor`, `mark`, `steps`, `terms`, `url`, `codeText`, `codeOf`, `facesWord`. What
+  travels, what does not, and why a design of version 1 must be drawn for good: `app-link.md`. `unpack` runs
+  `R.evaluate` on the plan it gets, with the rules of the phone that made it; the shade, the year, the units and the map are
+  the phone's and are not worked out again.
+- **`engine/qr.js`** (`RP.qr`): `make(text)` gives `{ n, v, mask, bits }` for bytes at level M, versions 1 to 10 (213 letters), `null`
+  when it is longer; `path(text)` the dark squares as one SVG path. `test/qr200.test.js` reads every size back with a reader of its
+  own (format, mask, blocks, correction bytes). A design's address is 33 or 37 squares a side.
+- **`engine/types.js`**: `standing(plan, S)` the height a structure has with its columns as extended; `standText` ("9 × 11 ft");
+  `extText` ("6 × 8 ft kit, columns +900 mm"); `docText`, `clientText`, `ofPlan().group` use the height as it stands. The kit's
+  name (`nowName`) is only for the parts and the order.
+- **`engine/report.js`**: `shareText` has the kind `link` (url, note, revised, remind); the other kinds name the link when there is one.
+- `RP.sunmap.roofs(plan, res, o)`: the irradiance map of every own roof with panels, as the page and the PDF take it.

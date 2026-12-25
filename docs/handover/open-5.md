@@ -258,3 +258,42 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     (SuryaX Editions, 525). His word: then it is taken out of the app and of the list.
 558. **The video is up to two seconds longer** (22 or 24 s, 26 or 28 with the wiring) and so takes about a tenth longer to
     make.
+559. **The days of the next steps on the customer's page** ("Net meter and switch-on, about day 45 to 60"; "Subsidy in your
+    account, about day 80 to 90") are those of the page he accepted on 11 Dec, from the backend app's plan. A customer reads them as
+    a promise: he confirms or changes them (App settings, Documents, Design link, Next steps).
+560. **Approval before the booking.** On 16 Dec he said a design is approved with the booking. The page takes the approval
+    whenever the customer gives it, also before (Claude's pick: a yes to his own roof makes the booking call easier). The
+    approval says itself that price, payment and subsidy are not part of it. His word: free, or only with the booking.
+561. **A draft can be approved**: the page then lists what is measured on site later and says that a revised design follows if a
+    measurement changes it. The other way: no Approve button until nothing is pending.
+562. **The design link is not in Arka's test database yet.** GitHub starts no job in the private ark repository while his billing
+    is open (25 Dec, 13:52), so the Database workflow could not apply the migration. He pastes one text into Supabase's SQL Editor (made by
+    `supabase/by-hand.mjs` there, tried on a copy of the database), or puts the billing right and runs the workflow. Until
+    then SuryaX says: The design link is not set up in Arka.
+563. **Links are for testing until Arka is live**: they stand on the test database, whose data may be loaded anew. His own number
+    on the lead, no customer.
+564. **Not measured on a real phone**: how the page moves on an entry-level Android and in how many seconds it opens on a
+    mobile network. The page lowers its own effort when frames take long (`pace` in `stage.js`), and shows a picture of the
+    roof until the 3D view stands.
+565. **A look by the executive counts as the customer's** when he taps the link in the chat on his own phone, unless he has once
+    used Open in the browser there (that phone is then left out for good). Seen as "Opened once, a minute after it was sent".
+566. **How often Arka rings**: Design opened at the first opening and again when 12 hours have passed; every approval and every
+    change. To whoever made the link and whoever owns the lead. Too often, or too seldom?
+567. **The signature by finger is optional**, the name is not. The name is what the customer types; whoever has the link can
+    approve. The executive sees the name and the hour at once.
+568. **The page is in English only.** Hindi by one tap is Claude's first suggestion for after this build; he has to read the
+    words before customers do.
+569. **The address is a workers.dev one for now.** His own (`design.stgreenenergy.in`) is set in Cloudflare and typed once in App
+    settings. To be done before customers have links: a link keeps the host it was made with.
+570. **What the customer is told of the counting**: one line at the foot of the page, "When this page is opened, and which parts are
+    viewed, is shown to the ST Green Energy team that prepared it."
+571. **The erasure of a lost lead after 12 months** (Arka) clears documents and photos, not roof plans and not design links:
+    to decide before live use.
+572. **Send reminder** is offered from 20 hours after a link was sent and not opened. Nothing is sent by itself: it is the
+    executive's own WhatsApp.
+573. **The two finger-moves of the page**: a finger across the picture turns the roof, up and down scrolls the page; tilt, move and
+    zoom only in the full view. Chosen so that nobody gets stuck in the picture on a small screen.
+574. **Next steps are kept on each phone** (App settings), unlike the address. With the company settings in Arka (6.18.3) they
+    move there.
+575. **The pictures of the page's 3D view were judged on a computer** at the sizes of five phones, a tablet and a laptop, not in
+    the sun on a roof.

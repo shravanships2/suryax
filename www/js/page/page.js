@@ -83,8 +83,8 @@
     unknown: ['This link is not active', 'The design may have been replaced by a newer one. Ask us for the current link.'],
     network: ['No connection', 'The design could not be loaded. Check the network and try again.'],
     server: ['The design could not be loaded', 'The server did not answer. Try again in a minute.'],
-    newer: ['This page needs to be loaded again', 'The design was made with a newer version of this page.'],
-    setup: ['This page is being set up', 'The connection to the designs is not complete yet.'],
+    newer: ['This page needs to be loaded again', 'This design requires the current version of the page.'],
+    setup: ['This page is being set up', 'The design service is not connected.'],
   };
   function gone(why) {
     const [t, s] = GONE[why] || GONE.server, again = why === 'network' || why === 'server' || why === 'newer';

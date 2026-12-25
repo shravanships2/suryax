@@ -34,6 +34,14 @@
   ];
   L.steps = (S) => (Array.isArray(S && S.linkSteps) ? S.linkSteps : L.STEPS).filter((x) => x && String(x.t || '').trim()).map((x) => ({ t: String(x.t).trim(), d: String(x.d || '').trim() }));
 
+  /* The words the customer agrees to, and what they leave out. A design carries the number of its words, so what was
+     approved can be read in the words it was approved in. Changed words are a new entry here: an entry is never edited */
+  L.TERMS = [null, {
+    yes: 'I have reviewed this design: the position of the panels, their height and the structure. The work will be carried out as shown here.',
+    not: 'Price, payment and subsidy are in the quotation. They are not part of this approval.',
+  }];
+  L.terms = (d) => L.TERMS[(d && d.terms) || 1] || L.TERMS[1];
+
   /* ---------- small numbers, small text ---------- */
   const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return root.btoa ? root.btoa(s) : Buffer.from(u8).toString('base64'); };
   const unb64 = (t) => { if (!root.atob) return new Uint8Array(Buffer.from(t, 'base64')); const s = root.atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
@@ -88,7 +96,7 @@
     const sl = plan.solar, set = {}, sh = res.shade;
     for (const k of RULES) if (S[k] !== undefined) set[k] = PL.clone(S[k]);
     const model = K.panelById(S.panels || [], sl.panel);
-    const d = { v: L.V, app: o.app || '', at: o.at || new Date().toISOString(), mark: L.mark(plan, S), plan: L.planFor(plan), set, panel: model ? PL.clone(model) : null };
+    const d = { v: L.V, app: o.app || '', at: o.at || new Date().toISOString(), mark: L.mark(plan, S), plan: L.planFor(plan), set, panel: model ? PL.clone(model) : null, terms: L.TERMS.length - 1 };
     // how near the site measurements are, as the design PDF prints it (App settings, Design PDF)
     if (S.tolerance) d.tolerance = S.tolerance;
     d.by = (plan.site && plan.site.executive) || '';

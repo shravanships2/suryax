@@ -84,3 +84,6 @@
 73-thumb-probe index.html?demo=1&thumbprobe=1 3
 74-rendered-files index.html?demo=1&sheet=rendered 4
 75-chat-probe index.html?demo=1&tab=share&chatprobe=1 3
+76-design-link index.html?demo=1&tab=share&sheet=link 4
+77-design-page index.html?demo=1&sheet=design 40
+78-next-steps index.html?demo=1&sheet=linksteps 4

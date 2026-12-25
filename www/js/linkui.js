@@ -68,7 +68,7 @@
     if (c === 'no_lead') return 'Link the plan to a lead first.';
     if (c === 'replaced') return 'A newer design of this plan is active.';
     if (c === 'approved_by_client') return 'Approved by the customer on the design page. It cannot be changed here.';
-    if (c === 'refused' && e.status === 404) return 'The design link is not available in Arka yet. Contact Shravan.';
+    if (c === 'refused' && e.status === 404) return 'The design link is not set up in Arka. Contact Shravan.';
     if (c === 'nothing') return 'No panels on this plan.';
     return X().errText(e);
   };
@@ -239,7 +239,7 @@
     if (!L.sent_at && !L.opened) return { key: 'made', sub: 'Design ' + L.rev + ' created, not sent', send: 'Send' };
     if (L.viewing && Date.now() - new Date(L.seen_at).getTime() < 120000) return { key: 'viewing', sub: 'Open on the customer\'s screen now', good: true };
     if (L.opened) return { key: 'opened', sub: 'Opened ' + (L.opened === 1 ? 'once' : L.opened + ' times') + ', last ' + when(L.last_opened), good: true };
-    return { key: 'sent', sub: 'Design ' + L.rev + ' sent ' + when(L.sent_at) + ', not opened yet' };
+    return { key: 'sent', sub: 'Design ' + L.rev + ' sent ' + when(L.sent_at) + ', not opened' };
   };
   /* its row on the Share tab */
   LU.row = function () {
@@ -284,7 +284,7 @@
   const packKey = () => X().hash([company(), LK.steps(A.S), A.S.tolerance || 0]);
   function revised(was) {
     let note = '';
-    sheet({ title: 'Send Design ' + (was.rev + 1), sub: 'Replaces Design ' + was.rev + '. The earlier link stays and refers to this design.', content: (api) => [
+    sheet({ title: 'Send Design ' + (was.rev + 1), sub: 'Replaces Design ' + was.rev + '. The earlier link remains active and refers to this design.', content: (api) => [
       h('div', { class: 'field', style: { marginTop: '6px' } }, h('label', { text: 'What changed (optional)' }),
         h('textarea', { class: 'inp', rows: '3', maxlength: '300', data: { field: 'linknote' }, placeholder: 'For example: panels moved 1 m to the rear', oninput: (e) => { note = e.target.value; } }),
         h('p', { class: 'hint', text: 'Shown on the design page and in the message.' })),

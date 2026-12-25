@@ -92,7 +92,7 @@
   function structure() {
     const [lo, hi] = heights(), free = RP.types.ofPlan(u.plan, u.S).group === 'elevated', person = 1727;
     return part('structure', free ? 'Raised structure' : 'Structure',
-      h('p', { text: free ? 'The panels stand ' + feet(lo) + ' above the roof at the front and ' + feet(hi) + ' at the rear. The roof below stays free for use.' : 'The panels stand ' + mmt(lo) + ' (' + feet(lo) + ') above the roof at the front and ' + mmt(hi) + ' (' + feet(hi) + ') at the rear.' }),
+      h('p', { text: free ? 'The panels stand ' + feet(lo) + ' above the roof at the front and ' + feet(hi) + ' at the rear. The roof below remains free for use.' : 'The panels stand ' + mmt(lo) + ' (' + feet(lo) + ') above the roof at the front and ' + mmt(hi) + ' (' + feet(hi) + ') at the rear.' }),
       rows([['Height, front edge', mmt(lo), feet(lo)], ['Height, rear edge', mmt(hi), feet(hi)], ['Tilt', Math.round(main.tiltDeg) + '\u00b0', 'facing ' + facing()], ['Structure', RP.types.clientText(u.plan, u.S)]]),
       free ? h('p', { class: 'fine', text: 'The person in the view is ' + feet(person) + ' tall.' }) : null);
   }
@@ -111,7 +111,7 @@
   function access() {
     const sh = u.res.shade, grad = ST.STOPS.map(([v, c]) => 'rgb(' + c.join(',') + ') ' + Math.round((v - 0.5) * 200) + '%').join(',');
     return part('access', 'Sunlight on the roof',
-      h('p', { text: (sh ? 'The panels receive ' + Math.round(sh.score * 100) + '% of the sunlight of an open roof over the year. ' : '') + 'The colours show how much reaches each part of the roof, with the shade of everything around it counted.' }),
+      h('p', { text: (sh ? 'The panels receive ' + Math.round(sh.score * 100) + '% of the sunlight of an open roof over the year. ' : '') + 'The colours show how much reaches each part of the roof, the shade of its surroundings included.' }),
       h('div', { class: 'legend' }, h('i', { style: { background: 'linear-gradient(90deg,' + grad + ')' } }), h('div', {}, ['50% or less', '75%', '100%'].map((t) => h('span', { text: t })))));
   }
   function generation() {

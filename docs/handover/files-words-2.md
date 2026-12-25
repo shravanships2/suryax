@@ -264,3 +264,32 @@ No dots after a line of work: the loader says that it runs.
 |---|---|---|
 | First Light · First Light · Piano and strings · Brand New Beginning · Öman · No music | Our song, Track 1 | App settings, Video music |
 | Composed for this video, a part for each sequence · The same composition without percussion · Epidemic Sound · A silent video | | Under them |
+**6.20.0** (build 166), in the app:
+
+| On the screen | Not | Where |
+|---|---|---|
+| Design link | Web link, Share online, Magic link | The first row under the customer on Share; App settings, Documents |
+| Send · Send Design 2 · Send reminder · Send again | Share now, Push | Its button |
+| 3D design page with approval · Design 1 sent 4:12 pm, not opened · Opened twice, last 4:12 pm · Open on the customer's screen now | Seen, He looked at it | Its line |
+| Change requested · Approved · Changed after approval · Plan changed since Design 1 | Rejected, Not OK | Its state, the statuses on Home |
+| Preview · Copy link · QR code · Show the spot · Mark as done · Reopen | See it, Where? | The sheet Design link |
+| Record approval: Sign on this phone · On paper · On WhatsApp; Withdraw the approval | He said yes | |
+| Switch the link off · on | Delete, Kill | |
+| Customer responses | News, Notifications | Home |
+| Viewing now · Opened · Approved | Online | The status of a plan |
+| Save for the team · Set by Shravan for every phone of the team | Sync settings | The address of the page |
+| structure 9 × 11 ft · 6 × 8 ft kit, columns +900 mm | ASK 6 × 8 ft for raised columns | The structure in every list and text |
+
+On the customer's page, which speaks to him ("you", "please" are right there):
+
+| On the page | Not |
+|---|---|
+| Rooftop solar design · Design 2 · Draft | Your amazing solar journey |
+| Play tour · 3D view · Full view | Explore, Discover |
+| Position on the roof · Raised structure · Sun and shade · Sunlight on the roof · Generation · Equipment · Next steps | Why choose us |
+| Units a year*, with "*Indicative estimate, not a guarantee" | You will save |
+| Approve design · Request a change · Show the spot on the roof · Ask a question on WhatsApp | I accept, Contact us |
+| Design approved · Change requested · This design was revised · A newer design is available | Thank you!!! |
+
+The message with the link (exempt from the standard, `OWN` in the words test): "Your rooftop solar design is ready! 📐",
+"🏠 See your roof in 3D:", the figures, "Please review it. You can approve it or ask for a change on the same page."

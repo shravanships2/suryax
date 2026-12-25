@@ -1092,7 +1092,8 @@
     }
     y = Math.max(y + 40, BOT - 430);
     text(ctx, 'Approval', MX, y, { w: 700, px: 24, c: C.greenD });
-    y = wrap(ctx, 'I have reviewed this design: the position of the panels, their height and the structure. The work will be carried out as shown here.', MX, y + 42, w, 32, { px: 22 }) + 22;
+    // the words of the approval are one with those of the design page (engine/link.js)
+    y = wrap(ctx, RP.link.TERMS[RP.link.TERMS.length - 1].yes, MX, y + 42, w, 32, { px: 22 }) + 22;
     // two plain boxes to sign with the name under each, as on SolarSquare's site form
     const bw = 400, bh = 104, L = RP.linkui && RP.linkui.current(p), ok = L && L.approved;
     y += 26;

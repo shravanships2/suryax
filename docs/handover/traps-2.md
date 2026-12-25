@@ -402,3 +402,27 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   while the page is made, the `catch` said "Not reached. Check the address." with the right values. No cache option, and the
   time in the address so that the build cache does not answer. A check of a setup is tried against a stand-in that counts the
   requests, not only read.
+**6.20.0** (the design link):
+
+- **`state.screen` says "home" from the first moment**, before the app's start is over; the start then closes whatever plan was
+  opened before. A script that drives the app waits until Home is drawn (`#homeBody` has children), not for the word.
+- **A 3D page under a scrolling text needs its own idea of the window**: the roof is fitted into the part of the picture that is
+  not covered (`ST.cover`), not into the canvas. The canvas is larger than the window it is seen through, so that the full view
+  opens without a new picture.
+- **A layer mixed half in between two parts of the page looks like a fault** (a half-coloured roof, a half-clear panel): layers go
+  first and come last (`story` in `stage.js`).
+- **`IntersectionObserver` says "away" for a stage that is fixed over the whole screen**: the full view drew nothing when it was
+  opened from far down the page. Being away counts only while the page is scrolled.
+- **Of three.js the web page takes only the names it finds written as `T.Name` or `THREE.Name`** in the page's files
+  (`tools/web-page.mjs`). A class reached by another way is missing on the web and there in the app: write it as `T.Name`, and
+  walk through the built page before the push.
+- **The host serves `/d/<code>` by a small script**, and only that: with a rule for all addresses the plain files were counted as
+  calls of the Worker too. A page that is framed by the app may not send `frame-ancestors 'none'`.
+- **The picture of a link in a chat needs a whole address** (`og:image` with the host); the crawler runs no script, so it is written
+  into the answer by the Worker, and an opening is not counted by a preview.
+- **`json null` is not `null`**: a parameter of type jsonb can hold the JSON word null when it is called from SQL; both are taken as
+  nothing (`design_sign_ok`, `design_page_request`).
+- **`create or replace` keeps the grants of a function, a new one gets the grants of the schema**: every new function of Arka is
+  revoked and granted by name at the end of its migration (the tests look for functions the signed out may call).
+- **A workflow that did not start is not a failure of the code**: "The job was not started because recent account payments have
+  failed" stands only in the annotations of the check run (`gh api repos/<repo>/check-runs/<job>/annotations`).

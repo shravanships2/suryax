@@ -5381,7 +5381,7 @@ async function build6200(T) {
   ok('what Arka keeps for the page: no phone number of the customer, no address, no lead', D.v === 1 && D.plan.site.customer === LEAD.name && D.plan.site.mobile === '' && D.plan.site.address === '' && !D.plan.lead && !D.plan.doc && !T1.includes('9811199901') && !T1.includes('AG1042'), D.plan.site);
   ok('with its picture, the year, the sunlight of the roof, the steps; small', /^data:image\/(webp|jpeg)/.test(D.poster) && D.year && D.map.length === 1 && D.steps[0].d === 'Day 1' && D.mark && T1.length < 260000, [D.poster.length, T1.length]);
   s = await row();
-  ok('the row says it went, and when', s.key === 'sent' && /^Design 1 sent .+, not opened yet$/.test(s.sub) && !s.send && !!L1.sent_at, s);
+  ok('the row says it went, and when', s.key === 'sent' && /^Design 1 sent .+, not opened$/.test(s.sub) && !s.send && !!L1.sent_at, s);
 
   // ---- the customer opens it: the page draws the same roof and says the same numbers
   const ctx = await p.context().browser().newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 760 }, deviceScaleFactor: SHOT ? 2 : 1, reducedMotion: 'reduce' });

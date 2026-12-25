@@ -1,10 +1,17 @@
-# SuryaX design page
+# The design page on the web
 
-The customer's solar design page, a Next.js project hosted on Netlify (`netlify.toml` at the root of the repository
-sets this folder as the base). Until SuryaX 6.15.2 it holds only the setup check at `/`: it says whether the two
-environment variables are set and whether Arka's database answers with them, never their values. From 6.15.2 each
-design opens at `/d/<code>` from the link SuryaX puts in the WhatsApp message.
+The customer's design page is written in this branch as part of the app: `www/design.html`, `www/css/design.css`,
+`www/js/page/`, and the engine and the 3D scene it shares with the app.
 
-Environment variables (Netlify): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, the same two values as the suryax
-repository's secrets. Run here with `npm install` and `npm run dev`. The phone app's build on GitHub ignores this
-folder. No page is listed in a search engine (`X-Robots-Tag` and the page's robots tag).
+The project that puts it on the web (Next.js as plain files, a small Cloudflare Worker) is on the branch
+**`web-static`**, folder `web/`, with its own README. Cloudflare builds that branch: a push to `main` never changes what
+customers see.
+
+After a change to the page:
+
+```
+NODE_PATH=/opt/node-tools/node_modules node tools/web-sample.cjs <folder>
+node tools/web-page.mjs <web folder of a worktree of web-static> <node_modules with three, esbuild, subset-font> <folder>
+```
+
+then commit and push `web-static`. More: `docs/handover/app-link.md`.

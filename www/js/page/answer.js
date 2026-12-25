@@ -95,8 +95,8 @@
     ];
   }
   const what = () => h('dl', { class: 'rows' }, covers().map(([k, v]) => h('div', {}, h('dt', { text: k }), h('dd', {}, h('span', { text: SY.whole(v) })))));
-  const TERMS = 'I have reviewed this design: the position of the panels, their height and the structure. The work will be carried out as shown here.';
-  const NOT = 'Price, payment and subsidy are in the quotation. They are not part of this approval.';
+  // the words of this design's approval (engine/link.js: each design keeps its own)
+  const TERMS = () => LK.terms(u.d).yes, NOT = () => LK.terms(u.d).not;
   const idText = () => 'Design ' + (st().rev || 1) + (st().code ? ', code ' + LK.codeText(st().code) : '');
 
   /* the part of the page */
@@ -111,7 +111,7 @@
     else {
       kids.push(h('h2', { text: 'Approve this design' }), h('p', { text: 'Once it is approved, the work is carried out as shown here. Until then every part of it can be changed.' }), what());
       if (u.d.todo && u.d.todo.length) kids.push(h('p', { class: 'fine pend' }, h('b', { text: 'To be measured on site: ' }), u.d.todo.slice(0, 6).join(', ') + (u.d.todo.length > 6 ? ' and ' + (u.d.todo.length - 6) + ' more' : '') + '. If a measurement changes the design, a revised design is sent.'));
-      kids.push(h('p', { class: 'fine', text: NOT }),
+      kids.push(h('p', { class: 'fine', text: NOT() }),
         h('div', { class: 'acts col' }, h('button', { class: 'bt', data: { act: 'approve' }, onclick: AN.approve }, 'Approve design'), h('button', { class: 'bt line', data: { act: 'change' }, onclick: AN.change }, 'Request a change')));
     }
     if (last) kids.push(h('div', { class: 'asked' }, h('b', { text: last.done ? 'Change taken up' : 'Change requested' }), h('span', { text: date(last.at) + ', ' + time(last.at) }), h('p', { text: last.text })));
@@ -126,7 +126,7 @@
         h('div', { class: 'ok' }, tick(), h('div', {}, h('h2', { text: 'Design approved' }), h('p', { text: date(a.at) + ', ' + time(a.at) }))),
         sg && sg.s ? strokes(sg) : null,
         h('p', { class: 'who' }, h('b', { text: a.name }), h('span', { text: a.how === 'paper' ? 'Approved on paper' : a.how === 'whatsapp' ? 'Approved on WhatsApp' : a.how === 'visit' ? 'Approved at the visit' : 'Approved on this page' })),
-        what(), h('p', { class: 'fine', text: idText() + '. ' + NOT })),
+        what(), h('p', { class: 'fine', text: idText() + '. ' + NOT() })),
       h('div', { class: 'acts' }, h('button', { class: 'bt line', data: { act: 'save' }, onclick: saveRecord }, icon('download', 22), 'Download'), h('button', { class: 'bt line', onclick: AN.share }, icon('share', 22), 'Share')),
       s1(),
     ];
@@ -151,7 +151,7 @@
     el.replaceChildren(...[
       s.off ? h('p', { class: 'nw rev' }, h('span', { text: 'This link was switched off. Ask us for the current design.' })) : null,
       s.approved ? h('p', { class: 'nw ok' }, icon('check', 20), h('span', { text: 'Approved by ' + s.approved.name + ' on ' + date(s.approved.at) })) : null,
-      s.newer ? h('a', { class: 'nw rev', href: SY.hrefOf(s.newer.code) }, h('span', { text: s.approved ? 'A newer design was made. Open Design ' + s.newer.rev : 'This design was revised. Open Design ' + s.newer.rev }), icon('chev', 20)) : null].filter(Boolean));
+      s.newer ? h('a', { class: 'nw rev', href: SY.hrefOf(s.newer.code) }, h('span', { text: s.approved ? 'A newer design is available. Open Design ' + s.newer.rev : 'This design was revised. Open Design ' + s.newer.rev }), icon('chev', 20)) : null].filter(Boolean));
   };
   /* the bar at the foot of the screen */
   AN.bar = function () {
@@ -196,7 +196,7 @@
     if (s.approved) return SY.goTo('approval');
     if (SY.leaveFree) SY.leaveFree();
     sheet('Approve Design ' + (s.rev || 1), (api) => {
-      if (!live()) return [what(), h('p', { class: 'fine', text: NOT }), h('p', { class: 'note', text: SY.sample ? 'This is a sample design. On a customer\'s design the name is entered here and the approval reaches the team at once.' : 'Preview. The approval is taken on the customer\'s link.' }), h('div', { class: 'acts' }, h('button', { class: 'bt', onclick: () => api.close() }, 'Close'))];
+      if (!live()) return [what(), h('p', { class: 'fine', text: NOT() }), h('p', { class: 'note', text: SY.sample ? 'This is a sample design. On a customer\'s design the name is entered here and the approval reaches the team at once.' : 'Preview. The approval is taken on the customer\'s link.' }), h('div', { class: 'acts' }, h('button', { class: 'bt', onclick: () => api.close() }, 'Close'))];
       const name = h('input', { class: 'inp', type: 'text', autocomplete: 'name', maxlength: '80', id: 'apname', placeholder: 'Full name', 'aria-describedby': 'aperr', oninput: () => { err.textContent = ''; } }), err = h('p', { class: 'err', id: 'aperr', role: 'alert' }), sign = pad();
       const go = h('button', { class: 'bt', type: 'submit', data: { act: 'approvego' } }, 'Approve design');
       const form = h('form', { onsubmit: async (e) => {
@@ -215,13 +215,13 @@
         } catch (x) { go.disabled = false; go.textContent = 'Approve design'; err.textContent = why(x); if (x.code === 'replaced' && !SY.answers) SY.refresh(); }
       } },
       what(), h('div', { class: 'fld' }, h('label', { for: 'apname', text: 'Your name' }), name), h('div', { class: 'fld' }, h('span', { class: 'lb', text: 'Signature (optional)' }), sign.el),
-      h('p', { class: 'terms', text: TERMS }), h('p', { class: 'fine', text: NOT }), err, h('div', { class: 'acts' }, go));
+      h('p', { class: 'terms', text: TERMS() }), h('p', { class: 'fine', text: NOT() }), err, h('div', { class: 'acts' }, go));
       return form;
     });
   };
 
   /* ---------- a change ---------- */
-  const TOPICS = ['Position of the panels', 'Height of the structure', 'Number of panels', 'Something else'];
+  const TOPICS = ['Position of the panels', 'Height of the structure', 'Number of panels', 'Other'];
   let draft = { topic: '', text: '', pin: null, name: '' };
   AN.change = function () {
     const s = st();
@@ -235,9 +235,9 @@
       const err = h('p', { class: 'err', role: 'alert' }), go = h('button', { class: 'bt', type: 'submit', data: { act: 'changego' } }, 'Send request');
       return h('form', { onsubmit: async (e) => {
         e.preventDefault();
-        const t = [draft.topic && draft.topic !== 'Something else' ? draft.topic + ': ' : '', draft.text.trim()].join('').replace(/: $/, '');
+        const t = [draft.topic && draft.topic !== 'Other' ? draft.topic + ': ' : '', draft.text.trim()].join('').replace(/: $/, '');
         if (t.length < 2) { err.textContent = 'Write what should change.'; text.focus(); return; }
-        if (!live()) { err.textContent = SY.sample ? 'This is a sample design: nothing is sent.' : 'Preview: requests are sent from the customer\'s link.'; return; }
+        if (!live()) { err.textContent = SY.sample ? 'Sample design. Requests are sent from a customer\'s own link.' : 'Preview: requests are sent from the customer\'s link.'; return; }
         go.disabled = true; go.textContent = 'Sending'; err.textContent = '';
         try {
           const r = await send.request(t, draft.name.trim() || null, draft.pin ? { p: draft.pin.p, on: draft.pin.on, id: draft.pin.id } : null);
@@ -245,7 +245,7 @@
           ST.clearMarks('pin');
           api.close();
           AN.state(Object.assign({}, r, { force: true }));
-          toast('Request sent. We will come back to you with the revised design.');
+          toast('Request sent. We will share the revised design with you.');
         } catch (x) { go.disabled = false; go.textContent = 'Send request'; err.textContent = why(x); }
       } }, h('div', { class: 'fld' }, h('span', { class: 'lb', text: 'What should change?' }), h('div', { class: 'chips wrap' }, chips)), h('div', { class: 'fld' }, h('label', { for: 'chtext', text: 'Details' }), text), spot, h('div', { class: 'fld' }, h('label', { for: 'chname', text: 'Your name (optional)' }), name), err, h('div', { class: 'acts' }, go));
     });
@@ -288,14 +288,14 @@
     for (const [k, v] of covers()) { c.strokeStyle = '#E3E7E1'; c.lineWidth = 2; c.beginPath(); c.moveTo(M, y); c.lineTo(W - M, y); c.stroke(); T(k, M, y + 44, { px: 26, c: '#5A5A60' }); T(v, W - M, y + 44, { px: 26, w: 600, al: 'right', max: 600 }); y += 66; }
     c.beginPath(); c.moveTo(M, y); c.lineTo(W - M, y); c.stroke();
     y += 54;
-    const words = TERMS.split(' '); let line = ''; c.font = '400 25px Inter, system-ui, sans-serif';
+    const words = TERMS().split(' '); let line = ''; c.font = '400 25px Inter, system-ui, sans-serif';
     for (const w of words) { if (c.measureText(line + w).width > W - 2 * M) { T(line, M, y, { px: 25, c: '#3C3C43' }); y += 36; line = ''; } line += w + ' '; }
     T(line, M, y, { px: 25, c: '#3C3C43' }); y += 40;
     const sg = local.get(signKey());
     if (sg && sg.s) { c.save(); c.translate(M, y); const k = 0.72; c.scale(k, k); c.strokeStyle = '#1B2F8A'; c.lineWidth = 4; c.lineCap = c.lineJoin = 'round'; for (const p of sg.s) { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i + 1 < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); } c.restore(); y += 150; } else y += 30;
     T('Approved by ' + a.name, M, y + 34, { px: 32, w: 600, max: W - 2 * M });
     T(date(a.at) + ', ' + time(a.at), M, y + 76, { px: 26, c: '#5A5A60' });
-    T(NOT, M, H - 56, { px: 22, c: '#6B6B70', max: W - 2 * M });
+    T(NOT(), M, H - 56, { px: 22, c: '#6B6B70', max: W - 2 * M });
     const name = 'Design approval ' + (st().code ? LK.codeText(st().code) : '') + '.png', blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
     if (!blob) return;
     AN.lastRecord = blob;

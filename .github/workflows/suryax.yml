@@ -6,7 +6,7 @@ name: SuryaX
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'design/**', 'web/**', 'netlify.toml']   # web/: the design page, built by Netlify
+    paths-ignore: ['**.md', 'docs/**', 'design/**', 'web/**']   # web/: the design page is built by Cloudflare from the branch web-static
   workflow_dispatch:
     inputs:
       only:
@@ -19,7 +19,7 @@ concurrency:   # a newer push replaces an older build
   cancel-in-progress: true
 
 env:
-  ROOF_VERSION: '6.19.2'   # the version people see; the build number counts up by itself
+  ROOF_VERSION: '6.20.0'   # the version people see; the build number counts up by itself
 
 jobs:
   test:
@@ -133,9 +133,6 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: suryax-android, path: dist }
-      # 6.15.1 (Bharat, 17 Dec: "tell me how can i download that web folder only"): the design page's folder as a zip
-      - uses: actions/checkout@v4
-        with: { path: src, sparse-checkout: web }
       # 6.12 (Bharat, 10 Dec: "from now on put the version no in the release when im downloading the app"): the
       # version and the build are in the release's title and in the file's name; the tag stays test-latest, so
       # the page's address does not change
@@ -144,8 +141,6 @@ jobs:
           build=$((GITHUB_RUN_NUMBER + 100))
           apk="SuryaX-${ROOF_VERSION}-build-${build}.apk"
           cp dist/suryax-android.apk "dist/${apk}"
-          web="SuryaX-design-page-${ROOF_VERSION}.zip"
-          (cd src && git archive --format=zip --prefix=web/ -o "../dist/${web}" HEAD:web)
           cat > notes.md <<NOTES
           SuryaX Solar Roof Planner for the phone, version ${ROOF_VERSION}, build ${build} (commit ${GITHUB_SHA::7}).
 
@@ -155,10 +150,9 @@ jobs:
           Plans made for a lead are kept on the phone and on that lead in Arka.
           It asks once for file access: copies of the plans, design PDFs and videos are kept in Documents/SuryaX on the phone.
 
-          **Design page:** ${web} is the web folder of the repository, the Next.js project of the customer's design page.
           NOTES
           gh release delete test-latest --yes --cleanup-tag || true
-          gh release create test-latest "dist/${apk}" "dist/${web}" \
+          gh release create test-latest "dist/${apk}" \
             --target "$GITHUB_SHA" --prerelease --title "SuryaX ${ROOF_VERSION}, build ${build} (latest test build)" --notes-file notes.md
           # 6.17.0 (Bharat, 23 Dec: the redesign built version after version in one run): each build also stays as a
           # release of its own, so that an earlier version can still be downloaded after a later one is out. Android

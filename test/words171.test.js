@@ -20,7 +20,8 @@ const SKIP = new Set(['config.js', 'elecui.js', 'engine/elec.js', 'engine/exampl
 // (6.18.2, build 159: the short message that goes with the design PDF and the video, R.shareText: addressed to the
 // client, in the style of the messages he pasted on 24 Dec, one of them with an exclamation mark. 6.19.0: the message with
 // the figures, R.message, in the same style)
-const OWN = ['We have assumed the shortest possible cable routing.', 'Your rooftop solar design from ST Green Energy:',
+// (6.20.0: the message with the design link, R.shareText and R.message; the steps the customer's page lists, LK.STEPS)
+const OWN = ['\\uD83C\\uDFE0 See your roof in 3D: ', 'Please review it. You can approve it', 'Subsidy in your account', 'We have assumed the shortest possible cable routing.', 'Your rooftop solar design from ST Green Energy:',
   'Your rooftop solar design is ready', 'Here is your rooftop solar design', 'Your rooftop solar design in', 'Your revised solar design', 'The 3D video of your revised', 'Please review it and share your confirmation.'];
 
 const NOT = [
@@ -67,14 +68,16 @@ function texts(f) {
   }
   return out;
 }
+/* 6.20.0: the customer's page speaks to the customer: "you" and "please" are right there, the rest of the list is not */
+const PAGE = ['page/stage.js', 'page/story.js', 'page/answer.js', 'page/page.js'], TO_HIM = new Set(['you', 'please, sorry', 'our', 'we']);
 function files() {
   const top = fs.readdirSync(DIR).filter((f) => f.endsWith('.js'));
   const eng = fs.readdirSync(path.join(DIR, 'engine')).filter((f) => f.endsWith('.js')).map((f) => 'engine/' + f);
-  return top.concat(eng).filter((f) => !SKIP.has(f));
+  return top.concat(eng, PAGE).filter((f) => !SKIP.has(f));
 }
 function faults() {
   const out = [];
-  for (const f of files()) for (const x of texts(f)) for (const [re, name] of NOT) if (re.test(x.t)) out.push(f + ':' + x.line + ': [' + name + '] ' + x.t.slice(0, 200));
+  for (const f of files()) for (const x of texts(f)) for (const [re, name] of NOT) if (re.test(x.t) && !(PAGE.includes(f) && TO_HIM.has(name))) out.push(f + ':' + x.line + ': [' + name + '] ' + x.t.slice(0, 200));
   return out;
 }
 

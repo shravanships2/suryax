@@ -5,6 +5,37 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 `next.md`: this file changes with every build of the run and is copied to the STG project after each; `next.md`
 (what is not built yet, in the order planned) is copied once, at the end of the run.
 
+## 6.20.0, build 166: the design link, his message of 25 Dec, 12:37
+
+As built: `app-link.md`. The process and what is best to send: `docs/design-link-solution.md`. Open points 559 to 575.
+
+### Before his test: two things only he can do
+
+1. **Arka's test database** (562): the text `arka-design-link.sql` he was given on 25 Dec, pasted whole into Supabase, project
+   ark-test, SQL Editor, Run once. It answers "Done: design_links". (Or: GitHub's billing put right, then the workflow Database
+   of the ark repository run by hand.)
+2. **The address of the page**: in Cloudflare, Workers, `suryax-design`: the `workers.dev` address. Opened with `/setup` behind it,
+   every row is green. Then in SuryaX: App settings, Documents, Design link, the address, Save. Typed by him it is on every
+   phone of the team.
+
+### His test of build 166
+
+1. **A plan with his own number on its lead** (links are for testing: 563): Share, Design link, Send. One message in the chat, with
+   a card (picture, name). Does it read well (`R.shareText`)?
+2. **Open the link on another phone**, not on the one SuryaX is on (565): how many seconds until the roof stands (564)? Scroll
+   slowly to the end: does the camera go with the finger, is anything jerky? Play tour. Full view: turn, tilt, the four
+   standpoints, the sun by finger.
+3. **Is it the look he wants**: the typeface, the pictures, the length? What would he leave out?
+4. **On his phone**: "Design opened" from Arka; on the plan: Opened once, the time, the parts; on Home: Customer responses.
+5. **Request a change** on the other phone, with the spot shown on the roof. In SuryaX: Show the spot. Move the panels, Send
+   Design 2 with a line on what changed. The old link names Design 2; Design 2 says what changed.
+6. **Approve** with a name and a signature. The picture that is downloaded; Home: Approved; the design PDF: the code on page 1,
+   the approval on the last page.
+7. **At the visit**: Preview, Approve on his own phone, signed there. Then Withdraw the approval; Record approval, On paper.
+8. **Without a network**: Preview opens; Send says that it needs the network.
+9. **His word on**: the days of the next steps (559), approval before the booking (560), a draft that can be approved (561), how
+   often Arka rings (566), Hindi (568), his own address before customers have links (569).
+
 ## 6.19.2, build 165: the music of the video
 
 As built: `app-view.md`, the section 6.19.2. Open points 556 to 558.

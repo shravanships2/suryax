@@ -65,40 +65,16 @@ leaves the list; a new kind that rises from the roof goes into `RISE` in `report
 `sheet({ low: true })`; a quiet add (no card opened) is `addHere(kind, { quiet: true, at, on })` and must place the
 tables again when one no longer fits (`traps.md`).
 
-## 4a. 6.15.2 The design page, automatic
+## 4a. 6.15.2 The design page, automatic (built as 6.20.0, build 166)
 
-**Scope** (16 Dec, 01:42: "making an web page too that customer can use and see their design"; 14:45: "let's start
-with automatic webpage done just tell me the prerequistes for that ill set it up"; open point 294). Share, **Design
-link**: the app saves a copy of the design in Arka's database and puts the link in the WhatsApp message; the customer
-opens the 3D design (to turn and zoom, the day and time slider with Play, four numbers, What happens next), the name
-and the city only, kept out of search; Share shows when it was opened ("Opened 2 times, last today 6:40 pm"). To look
-only: no card, no tool. A plan needs its lead (Link to lead first). No network: the link is made when the phone is
-online again, as the sync.
-
-**Already there (16 Dec).** `web/` (Next.js 16.5.2, the setup check at `/`), `netlify.toml` (base `web`, Node 22),
-the app's GitHub build ignoring both. His setup: open point 294.
-
-**Arka** (a request in the `ark` repository by Arka's rules, the solution first, no other thread on its code): a
-table `design_links` (`code` text, 10 characters nobody can guess; `plan_id`, `version`, `design` jsonb, `made_by`,
-`made_at`, `opened` integer, `first_opened`, `last_opened`, `off` boolean); `design_link_make(plan_id, version,
-design)` for a person with `suryax.use` and the lead's access (returns the code; the same plan and version give the
-same code); `design_links_of(plan_id)` (the openings); `design_page(code)` for `anon` (the design and the company's
-lines, and counts one opening; nothing for an unknown or switched off code). Tested in Arka's `supabase/tests/run.mjs`,
-described in its `SCHEMA.md`.
-
-**The page.** `web/app/d/[code]/page.js`: the server reads `design_page` with the publishable key (title and preview
-for WhatsApp, no customer data in the preview); the viewer's files are made from the app's own code at build time
-(`tools/web-bundle.mjs`: the engine, `scene.js`, `camera.js`, `views.js`, three.js, a small page of its own), so the
-page draws what the app draws. `netlify.toml` builds also when `www/` changes.
-
-**SuryaX.** `share.js` (Design link in the tray, the openings), `arka.js` (`design_link_make`, `design_links_of`, the
-outbox when offline), the address of the page in **App settings, Documents, Design page address** (17 Dec: "i'll put
-the domain in the app settings"; **built in 6.15.1** as `S.designPage`, the host alone, open point 341; Design link is
-not offered while it is empty, with the reason). The design sent: the plan without `site.mobile`, the full address, `lead`, `doc`.
-
-**Tests.** The fake Arka of the finger tests takes the three functions; the bundle opens the sample plan in a
-phone-size Chrome and draws the same picture as the app. **Done when.** He makes a link on his phone, opens it on
-another phone, and sees it counted as opened.
+Built on his word of 25 Dec, 12:37, with more than stood here: the approval, a change requested with its spot, Preview and
+signing at the visit, the address of the page once for the whole team: `docs/design-link-solution.md` (the process),
+`docs/handover/app-link.md` (as built), `versions-3.md`. **To take along**: whatever is new in a plan and seen on the roof must
+pass `planFor` in `engine/link.js`, or the customer sees another roof than the executive; whatever is private must not (the test
+"nothing private is sent"). What a plan's mark leaves out does not make a new design. A change of the engine or the scene
+reaches the customers only when `web-static` is made again (`tools/web-page.mjs`): with every build that changes the
+look of the roof. A design once sent is drawn by every later page (`test/fixtures/design-v1.json`). The approval of a plan for
+another document: `RP.linkui.of(plan.id).approved`.
 
 ## 5. 6.16.0 The Sun tab and accuracy, the best position (built, build 143)
 
@@ -112,6 +88,10 @@ for the sun page of 6.16.1; the sun's path for a picture is `RP.sunmap.film(day)
 the plan runs through `A.job`.
 
 ## 6. 6.16.1 The design PDF and the approval
+
+**25 Dec: the approval is built in 6.20.0** (on the page, at the visit, on paper, on WhatsApp; kept in Arka, printed on the last
+page of the PDF, the code and its QR on page 1). Left for this version: the customer design as 8 pages, the site sheet, the two
+copies, the booking as the moment of approval (open point 560).
 
 **Changed on 16 Dec, 14:45**: a design is approved **with the booking** (open point 293): Approve the design is
 offered at the booking, the first visit shares the copy for approval. His paper form gets one row "SuryaX design:

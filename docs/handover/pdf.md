@@ -240,3 +240,16 @@ box. The message carries the same line (`R.message`), the PDF's summary for Home
 - **The roof page**: an existing table's row reads "Existing · 6 panels" (it read "Existing panels").
 - **The pictures**: existing panels on the customer's own house are drawn as panels with their outline; the tag of
   the Plan view is never in a picture (`SC.shot` hides it).
+
+## 6.20.0
+
+- **Page 1: the design's code and its QR code**, at the right of the title, when the design on the screen has a link that is
+  switched on (`linkui.current`): the code (K7M2-P9QX-4T) under the square, beside it "See it in 3D. Scan or tap to open and
+  approve". Tapped in the PDF it opens the page. Without a link nothing of it is there.
+- **The last page: the approval.** Once the design is approved, the box of the client's signature carries the signature drawn on
+  the page or at the visit, else the name typed; the line under it says by whom, how (on the design page, at the visit, on
+  paper, on WhatsApp), when, and which design. The words above it are those of the design page (`LK.TERMS`).
+- `docKey` holds `linkui.docMark` (address, number of the design, approval): a design that was approved since makes the
+  document anew. `summary.mark` goes to Arka with the plan, so Home knows of a changed design without opening it.
+- **The structure is named by the height it has**: "elevated, 9 × 11 ft" for the 6 × 8 ft kit with columns 900 mm longer; the
+  parts list says "6 × 8 ft kit, columns +900 mm".
