@@ -1,8 +1,8 @@
 {
   "name": "suryax-design-page",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "SuryaX: the customer's solar design page (Next.js). Built from SuryaX 6.15.2.",
+  "description": "SuryaX: the customer's solar design page. Its files are made from the app by tools/web-page.mjs.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

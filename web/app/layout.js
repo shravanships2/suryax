@@ -4,8 +4,8 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Solar design · ST Green Energy',
-  description: 'Your rooftop solar design by ST Green Energy, Agra.',
+  title: 'Rooftop solar designs, ST Green Energy',
+  description: 'Rooftop solar designs in 3D by ST Green Energy, Agra.',
   robots: { index: false, follow: false },
 };
 export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#1B5E20' };

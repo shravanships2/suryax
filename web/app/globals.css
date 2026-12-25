@@ -26,3 +26,13 @@ main{max-width:560px;margin:0 auto;padding:16px}
 .pill.no{background:var(--latebg);color:var(--late)}
 .pill.wait{background:var(--goldsoft);color:var(--goldink)}
 .note{color:var(--ink2);font-size:13px;line-height:18px;margin:14px 4px 0}
+/* the address by itself */
+@font-face{font-family:'Marcellus';font-weight:400;font-style:normal;font-display:swap;src:url(/fonts/Marcellus-Regular.ttf) format('truetype')}
+.front{min-height:100vh;max-width:440px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:14px;padding:40px 28px}
+.front img{height:84px;width:auto;margin-bottom:14px}
+.front h1{margin:0;font:400 34px/1.14 Marcellus,Georgia,serif;color:#16401F}
+.front p{margin:0;font-size:16px;line-height:24px;color:#33382F}
+.front .go{margin-top:10px;background:var(--tint);color:#fff;text-decoration:none;font-weight:600;font-size:16px;border-radius:14px;padding:15px 24px}
+.say{margin:0;padding:12px 0 14px;border-top:1px solid var(--sep);font-weight:600}
+.say:empty{display:none}
+.note a{color:var(--tint);font-weight:600}

@@ -1,3 +1,8 @@
-# SuryaX design page: no page is listed in a search engine. Read by Cloudflare and Netlify alike.
+# SuryaX design page. No page is listed in a search engine. The files under /p/ carry a mark of their content in their
+# names: a browser keeps them for good. (/d/ has its headers from worker.js.)
 /*
   X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+/p/*
+  Cache-Control: public, max-age=31536000, immutable
