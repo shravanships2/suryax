@@ -44,6 +44,16 @@ Everything of both is in build 165: he tests all of it with that one.
 7. **The plans on Home**: names whole, the status on the line under them (552).
 8. **The design document** on its light ground and **the video's screen** with the sun going over the small house (551).
 
+**What was checked for build 165, and what was not** (25 Dec). On the build machine (run 65 of the workflow): the 223 engine
+tests, the 962 finger checks at the first try, the phone app's Java compiled, the release made. The emulator (Android 14),
+all 86 pictures and the two films of a start read: no error in `app-messages.txt`, no crash, the self test passes. **The
+start**: the sun of the phone's start screen and the sun of the page stand at the same place, nothing empty between the two;
+the scene fills the screen to both edges, the three buttons light on the dark ground, and draws back into the card of the
+login. **The video check**: made by the phone's own encoder with First Light under it (AAC, 44,100 a second, stereo, -16.5 dB
+in the mean, no silence). **Not checked**: anything on a real phone. The emulator has no graphics chip and shows about five
+pictures a second there, so how smooth it is cannot be read from it (549, 555); the start screens of Xiaomi, Realme, Oppo
+(548); the music by an ear (556); a login with a real account, and the greeting with real visits.
+
 ## 6.19.0, build 162: his message of 24 Dec, 22:08, built at once
 
 **His word on it, 25 Dec, 01:26: "everything is working great".** Not answered yet: two presses of Send or three (535), whether
