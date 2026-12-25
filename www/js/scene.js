@@ -26,7 +26,20 @@
 
   /* ---------- materials ---------- */
   const mats = {};
-  function mat(key, make) { if (!mats[key]) mats[key] = make(); return mats[key]; }
+  /* 6.21.0, the look (docs/look): the files of js/look, each with one job; what is not there leaves the older look. Every
+     material goes past the colours (palette) and the finishes (surface) by its name */
+  const LK = RP.look || (RP.look = {});
+  function mat(key, make) {
+    if (!mats[key]) {
+      const x = (mats[key] = make());
+      x.userData.key = key;
+      if (LK.palette) LK.palette.paint(key, x);
+      if (LK.surface) LK.surface.dress(key, x, K);
+    }
+    return mats[key];
+  }
+  // what the files of js/look may use of this one (filled at the end)
+  const K = {};
   // 6.7: the sky's light on what shines (glass, steel, copper), so the walls keep their own colour
   let ENV = null;
   const std = (color, o) => {
@@ -155,7 +168,8 @@
   const backW = () => (qualityNow === 'fast' ? 512 : 1024);
   /* the glass, the frame and the underside of a panel of this look */
   function lookMats(L) {
-    const k = lookKey(L);
+    const k = lookKey(L), own = LK.surface && LK.surface.panel && LK.surface.panel(L, k, K);
+    if (own) { if (own.back && own.back.emissiveMap) glowMats.add(own.back); return own; }
     return {
       glass: mat('glass:' + k, () => std('#FFFFFF', { map: panelTex(L), roughness: 0.32, metalness: 0.15 })),
       see: mat('glassSee:' + k, () => std('#FFFFFF', { map: panelTex(L), roughness: 0.32, metalness: 0.15, transparent: true, opacity: 0.28, depthWrite: false })),
@@ -354,7 +368,7 @@
     return g;
   }
   function contact(w, W, add) {
-    if (!LOOK.ao || !W || w.b.att || w.virtual) return;
+    if (!LOOK.ao || !W || w.b.att || w.virtual || (LK.bake && LK.bake.ok)) return;
     const put = (g, op) => { if (!g) return; const x = add(new T.Mesh(g, aoMat(op))); x.raycast = () => {}; x.castShadow = false; x.receiveShadow = false; x.userData.look = true; x.renderOrder = 2; };
     const P = w.parent ? W.by.get(w.parent) : null, clip = P ? P.inner : null;
     const prism = w.shape === 'prism' && !w.round;
@@ -572,7 +586,7 @@
     x.castShadow = cast !== false; x.receiveShadow = true;
     return x;
   }
-  function edges(geo, m) { const e = new T.LineSegments(new T.EdgesGeometry(geo, 25), m); e.raycast = () => {}; return e; }
+  function edges(geo, m) { if (LK.shapes) return new T.Group(); const e = new T.LineSegments(new T.EdgesGeometry(geo, 25), m); e.raycast = () => {}; return e; }
 
   /* ---------- blocks ---------- */
   // neighbours in quiet colours of their own, so our house stands out and each building reads as one
@@ -585,6 +599,7 @@
      Drawing only: the engine and the shade do not see these. */
   function details(w, W, add, m, ours) {
     if (!w.k.room || w.round || w.h < 1800) return;
+    if (LK.shapes && LK.shapes.house) { LK.shapes.house(w, W, add, m, ours, K); if (LK.details && LK.details.house) LK.details.house(w, W, add, m, ours, K); return; }
     const wc = ours ? wallsOf(W, m) : null, bandM = ours ? wc.band : m.nBand, out = (d) => G.inset(w.poly, -d);
     // 6.14.1: the plinth and the floor bands go round the walls. Under a parapet on the chajja edge the walls stand in
     // (w.body); bands left on the line of the parapet looked like a chajja on every floor (Bharat, 15 Dec)
@@ -905,6 +920,8 @@
     } else if (w.shape === 'round') {
       const r = (w.b.d || 1000) / 2000, h = w.h / 1000;
       if (w.kind === 'tank' || w.kind === 'stand' || w.kind === 'ohtank') {
+        const drawn = LK.shapes && LK.shapes.tank && LK.shapes.tank(w, W, add, m, K);
+        if (!drawn) {
         // a moulded tank: rounded at the foot, a dome on top with its lid, ribs round it; the big
         // overhead tank is concrete with a flatter top
         const big = w.kind === 'ohtank', prof = big ? [[0, 0], [1, 0], [1, 0.9], [0.92, 0.97], [0.001, 1]] : [[0, 0], [0.9, 0], [0.985, 0.012], [1, 0.04], [1, 0.86], [0.975, 0.93], [0.86, 0.975], [0.6, 0.995], [0.001, 1]];
@@ -915,6 +932,7 @@
         lid.translate(w.c[0] / 1000, w.z1 / 1000 + 0.02, -w.c[1] / 1000);
         add(mesh(lid, big ? m.steel : m.lid));
         if (!big) for (const y of [0.22, 0.42, 0.62, 0.8]) { const band = new T.TorusGeometry(r * 1.004, 0.011, 4, 32); band.rotateX(Math.PI / 2); band.translate(w.c[0] / 1000, (w.z0 + w.h * y) / 1000, -w.c[1] / 1000); add(mesh(band, m.lid, false)); }
+        }
         // 6.11: the air vent pipe beside it, with its cowl
         const pp = RP.plan.pipeOf(w);
         if (pp) {
@@ -968,7 +986,8 @@
       add(mesh(t, m.trunk));
       const cx = w.c[0] / 1000, cz = -w.c[1] / 1000, base = w.z0 / 1000 + trunkH, thin = tr.op < 0.6, rnd = seeded(hash(w.id));
       const fast = qualityNow === 'fast';
-      if (tr.form === 'palm' && !fast) palmFronds(w, tr, add, m, { cx, cz, base, r, crownH });
+      if (LK.shapes && LK.shapes.tree && LK.shapes.tree(w, tr, add, m, { cx, cz, base, r, crownH, thin, rnd, fast }, K)) { /* drawn */ }
+      else if (tr.form === 'palm' && !fast) palmFronds(w, tr, add, m, { cx, cz, base, r, crownH });
       else if (tr.form === 'palm') {
         // fronds from the top of the trunk, bending down
         const top = base + crownH * 0.45, parts = [];
@@ -1073,10 +1092,11 @@
     if (!LOOK.arch) return;
     if (!ours && w.shape !== 'tree') {
       const white = archWhite(), grey = archGrey();
-      const pick = (mt) => (!mt || !mt.color || mt.visible === false || (mt.transparent && mt.opacity < 0.95) ? mt : lumOf(mt.color) < 0.12 ? grey : white);
+      const cap = LK.palette ? mat('archCap', () => std(ARCH.white, { roughness: 0.85 })) : white, CAPS = ['nCoping', 'nSlab', 'nBand'];
+      const pick = (mt) => (!mt || !mt.color || mt.visible === false || (mt.transparent && mt.opacity < 0.95) ? mt : LK.palette && CAPS.includes(mt.userData.key) ? cap : lumOf(mt.color) < 0.12 ? grey : white);
       grp.traverse((x) => { if (x.isMesh && !x.userData.look && x.material) x.material = Array.isArray(x.material) ? x.material.map(pick) : pick(x.material); });
     }
-    if (w.shape === 'tree' || w.shape === 'round' || w.shape === 'tower' || w.shape === 'zone') return;
+    if (LK.shapes || w.shape === 'tree' || w.shape === 'round' || w.shape === 'tower' || w.shape === 'zone') return;
     // the lines drawn piece by piece before go; one set for the whole block takes their place
     const old = [];
     grp.traverse((x) => { if (x.isLineSegments && (x.material === m.edge || x.material === m.nEdge)) old.push(x); });
@@ -1893,6 +1913,7 @@
     thin = res.W.list.map(thinOf).filter(Boolean);
     lastW = res.W;
     fitShadow(res.W);
+    if (LK.ground) LK.ground.site(res, plan, K);
     if (o.zone) drawZone(res.W, o.zone); else if (zoneGroup) { clearGroup(zoneGroup); zoneGroup = null; }
     // 6.16.0: the Sun map and the sun's path only where the caller asks for them: no picture of the PDF has them
     if (mapGroup) mapGroup.visible = !!o.map;
@@ -1903,8 +1924,8 @@
   };
   /* 6.21.0: the light of the sky for what stands here now (look/bake.js) */
   function bakeLight() {
-    if (!RP.bake || !RP.bake.ok) return;
-    RP.bake.start(world, { ours: (x) => { for (let p = x; p; p = p.parent) if (p.userData && p.userData.id) { const w = lastW && lastW.by.get(p.userData.id); return !w || w.own !== false; } return true; }, extra: [] });
+    if (!LK.bake || !LK.bake.ok) return;
+    LK.bake.start(world, { ours: (x) => { for (let p = x; p; p = p.parent) if (p.userData && p.userData.id) { const w = lastW && lastW.by.get(p.userData.id); return !w || w.own !== false; } return true; }, extra: LK.ground ? LK.ground.lit() : [] });
   }
   /* 6.20.0, for the customer's page: the group of a thing on the site ('b:' and its id, 't:' and a table's id), and the two
      layers of the sun faded in and out without a build: { map, path }, each 0 to 1 */
@@ -2523,12 +2544,13 @@
     scene.background = sky;
     scene.fog.color = sky;
     sun.color.set(el > 12 ? 0xfff6e8 : 0xffd9a8);
-    if (RP.light) {
-      const L = RP.light.at(el), P = Math.PI, set = (c, v, k) => c.setRGB(v[0] * P * k, v[1] * P * k, v[2] * P * k);
+    if (LK.light) {
+      const L = LK.light.at(el), P = Math.PI, set = (c, v, k) => c.setRGB(v[0] * P * k, v[1] * P * k, v[2] * P * k);
       sun.intensity = el > 0 ? k : 0; set(sun.color, L.sun, 1); hemi.intensity = 1; set(hemi.color, L.sky, 1); set(hemi.groundColor, L.ground, 1); if (lift) { lift.isHemisphereLight ? scene.remove(lift) : 0; lift = null; } if (!SC.back) { SC.back = new T.AmbientLight(0xffffff, 1); scene.add(SC.back); } set(SC.back.color, L.back, 1);
     }
     if (lastW) fitShadow(lastW);
     skyTo(sky, el);
+    if (LK.ground) LK.ground.sky(el, { scene, dome, ground });
     laShadow();
     SC.request();
   };
@@ -2685,7 +2707,7 @@
     // 6.18.0: the tag of an existing table shows in the Plan view, the same size on the screen at every zoom
     for (const t of workMarks) t.visible = true;
     if (exTags.length) { const hh = flatV ? flatV.half * 2 * 0.034 : 0; for (const t of exTags) { t.visible = !!flatV; if (flatV) t.scale.set(hh * t.userData.ratio, hh, 1); } }
-    if (RP.bake) RP.bake.step();
+    if (LK.bake) LK.bake.step();
     renderer.render(scene, view());
     frames++;
   }
@@ -3079,6 +3101,7 @@
     return out;
   };
 
+  Object.assign(K, { T, G, V, LOOK, mat, std, rep, mesh, merge, extrude, ring, flat, beam, stick, boxAt, rod, plainGeo, canvasTex, noiseTex, plaster, seeded, hash, tone, M, wallsOf, slabFor, FRAME, lookKey, panelTex, panelBackTex, panelGapMask, backW, cross, unit, quality: () => qualityNow, aniso: () => maxAniso, env: () => ENV });
   SC.init = function (viewEl) {
     el = viewEl;
     try {
@@ -3089,8 +3112,8 @@
     renderer.outputColorSpace = T.SRGBColorSpace;
     // 6.7: tone mapping that keeps colours true and holds the bright sky and the white walls back from glare
     if (T.NeutralToneMapping != null) { renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1; }
-    if (RP.light) RP.light.tone(renderer);
-    if (RP.bake) RP.bake.init(renderer, () => SC.request());
+    if (LK.light) LK.light.tone(renderer);
+    if (LK.bake) LK.bake.init(renderer, () => SC.request());
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     el.insertBefore(renderer.domElement, el.firstChild);
@@ -3116,6 +3139,7 @@
     sun.shadow.normalBias = 0.03;
     sun.shadow.radius = 2.5;
     scene.add(sun, sun.target);
+    if (LK.light && LK.light.setup) LK.light.setup({ renderer, sun, scene });
     const gg = new T.PlaneGeometry(1200, 1200);
     gg.rotateX(-Math.PI / 2);
     ground = new T.Mesh(gg, std(GROUND, { roughness: 0.95 }));
@@ -3124,6 +3148,8 @@
     world = new T.Group();
     scene.add(world);
     makeSky();
+    if (LK.light && LK.light.env) { const e = LK.light.env(renderer); if (e) ENV = e; }
+    if (LK.ground) LK.ground.make({ scene, renderer, dome, ground, world }, K);
     SC.camera = camera;
     SC.three = { renderer, scene };
     SC.ok = true;

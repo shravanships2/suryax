@@ -12,7 +12,8 @@
    For the eye only: the engine and the shade do not read anything here. */
 (function (root) {
   const RP = root.RP || (root.RP = {}), T = root.THREE;
-  const BK = (RP.bake = { size: 1024, dirs: 128, first: 24, batch: 6, map: 1024, ours: 11, others: 6, ground: 3.2, done: 0, total: 0, ok: null, stats: {} });
+  RP.look = RP.look || {};
+  const BK = (RP.look.bake = { size: 1024, dirs: 128, first: 24, batch: 6, map: 1024, ours: 11, others: 6, ground: 3.2, done: 0, total: 0, ok: null, stats: {} });
   let R = null, out = null, acc = null, depth = null, posT = null, nrmT = null, occ = null, occScene = null, cam = null, q = null, C = new T.Vector3(), rad = 30, state = 'none', onMore = null;
 
   /* the light of the atlas in every lit material: in place of the even light of the sky and the ground */

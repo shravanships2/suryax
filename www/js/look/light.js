@@ -5,7 +5,8 @@
    from Blender (docs/look/plan.md). For the eye only: the engine has its own sun. */
 (function (root) {
   const RP = root.RP || (root.RP = {}), T = root.THREE;
-  const LT = (RP.light = {});
+  RP.look = RP.look || {};
+  const LT = (RP.look.light = {});
   /* what a white matt surface sends back (irradiance / pi), linear, by the height of the sun: sun: straight at the sun, the sky
      left out; sky: a roof under the open sky; ground: a surface looking down */
   LT.TABLE = [
