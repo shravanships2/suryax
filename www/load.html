@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>load</title>
+<body style="margin:0;background:#0f3514;color:#fff;font:16px sans-serif"><p id="p">load</p>
+<script>
+/* only on the branch of the trials: canvases that have nothing to do with the app. n: how many; k: turns of the loop in the shader */
+const q = new URLSearchParams(location.search), N = +(q.get('n') || 1), K = +(q.get('k') || 120), A = q.get('aa') !== '0'; let frames = 0, last = performance.now(), most = 0;
+const make = (at) => {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1000; c.style.cssText = 'display:block;width:100%;height:300px;margin-bottom:8px'; document.body.appendChild(c);
+  const g = c.getContext('webgl2', { antialias: A }), sh = (t, x) => { const s = g.createShader(t); g.shaderSource(s, x); g.compileShader(s); return s; }, p = g.createProgram();
+  g.attachShader(p, sh(g.VERTEX_SHADER, '#version 300 es\nvoid main(){ vec2 q = vec2( gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0 ); gl_Position = vec4( q, 0.0, 1.0 ); }'));
+  g.attachShader(p, sh(g.FRAGMENT_SHADER, '#version 300 es\nprecision highp float; uniform float t; uniform int k; out vec4 o; void main(){ float a = 0.0; for ( int i = 0; i < k; i ++ ) a += sin( gl_FragCoord.x * 0.01 + a + t ) * 0.01; o = vec4( 0.8 + 0.01 * a, 0.2, 0.1, 1.0 ); }'));
+  g.linkProgram(p); console.log('ROOFAPP load ' + g.getProgramParameter(p, g.LINK_STATUS)); g.useProgram(p); g.uniform1i(g.getUniformLocation(p, 'k'), K); const t = g.getUniformLocation(p, 't');
+  return () => { g.uniform1f(t, frames * 0.01 + at); g.drawArrays(g.TRIANGLES, 0, 3); };
+};
+const D = []; for (let i = 0; i < N; i++) D.push(make(i));
+const f = () => { requestAnimationFrame(f); const n = performance.now(); most = Math.max(most, n - last); last = n; frames++; for (const d of D) d(); if (frames === 3) console.log('ROOFAPP drawn'); };
+setInterval(() => { document.getElementById('p').textContent = frames; console.log('ROOFAPP state frames ' + frames + ' longest ' + Math.round(most)); most = 0; }, 4000);
+f();
+</script>
