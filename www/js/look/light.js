@@ -35,7 +35,7 @@
   /* the light thrown back by what stands in the way of the sky, at noon. plain: one level for everything; lit: for a baked light
      that tells a floor in the sun from one in the shade (BK.lit): the floor in the sun */
   LT.BACK = { plain: [0.189, 0.181, 0.165], lit: [0.384, 0.334, 0.268] };
-  LT.NIGHT = { sky: [0.060, 0.080, 0.122], ground: [0.020, 0.022, 0.026], back: [0.030, 0.036, 0.048] };
+  LT.NIGHT = { sky: [0.095, 0.112, 0.150], ground: [0.034, 0.036, 0.040], back: [0.050, 0.056, 0.068] };
   const mix = (x, y, k) => x.map((v, i) => v + (y[i] - v) * k), part = (k) => Math.max(0, Math.min(1, k)), ease = (k) => { k = part(k); return k * k * (3 - 2 * k); };
   /* el: the height of the sun in degrees, from under the horizon to 87. sun: straight at the sun; sky: a roof; ground: from below;
      back: thrown back. All irradiance / pi, with the opening of the camera for that hour in them */
@@ -49,16 +49,16 @@
     let back = level.map((v, c) => v * (0.72 * floor[c] + 0.28 * wall[c]));
     // the references keep the land the same from 9 to 3; lower it goes down with the sun, higher it comes up with it
     let ground = LT.GROUND.map((v, c) => v * (0.12 + 0.88 * ease((el + 4) / 24.7)) * Math.pow(Math.max(1, floor[c]), 0.7));
-    // near the horizon the true colours are loud: the sun is held back to a warm peach, the sky goes a little to blue
+    // near the horizon the true colours are loud: the sun is held back to a warm peach, the sky goes a trace to blue
     const l = 0.3 * sun[0] + 0.5 * sun[1] + 0.2 * sun[2]; sun = mix(sun, [l, l, l], 0.45 * (1 - ease(el / 12)));
-    sky = sky.map((v, c) => v * (1 + ([0.86, 0.98, 1.2][c] - 1) * (1 - ease(el / 15))));
+    sky = sky.map((v, c) => v * (1 + ([0.95, 0.985, 1.06][c] - 1) * (1 - ease(el / 15))));
     // the opening of the camera: wider for a low sun, as the references of the day have it (house.py); a little closed for a high one
     const up = LT.OPENING * (el < 39.2 ? Math.pow(2, 0.45 * ((39.3 - Math.max(el, 0)) / 18.6)) : Math.pow(floor[0], -0.5));
     // at sunrise and sunset a photographer opens the camera for the house and holds the sky back (hold: look/sky.js)
-    const dusk = 1 + 0.85 * (1 - ease(el / 11)) * (el < 0 ? 1 - ease(-el / 8) : 1);
+    const dusk = 1 + 0.85 * (1 - ease(el / 11)) * (el < 0 ? 1 - ease((-el - 3) / 9) : 1);
     [sun, sky, ground, back] = [sun, sky, ground, back].map((q) => q.map((v) => v * up * dusk));
-    // after sunset it goes over to a quiet blue night within eight degrees
-    if (el < 0) { const n = ease(-el / 8); sky = mix(sky, LT.NIGHT.sky, n); ground = mix(ground, LT.NIGHT.ground, n); back = mix(back, LT.NIGHT.back, n); }
+    // after sunset the light holds for three degrees, as an eye gets used to it, then goes over to a quiet blue night within nine more
+    if (el < 0) { const n = ease((-el - 3) / 9); sky = mix(sky, LT.NIGHT.sky, n); ground = mix(ground, LT.NIGHT.ground, n); back = mix(back, LT.NIGHT.back, n); }
     return { sun, sky, ground, back, hold: Math.pow(dusk, 0.75) };
   };
 
@@ -78,11 +78,11 @@
   /* ---------- the tone curve ----------
      Blender's AgX with the look "Medium High Contrast", written as a short formula fitted to Blender's own output on 6,400
      colours (docs/look/tools/fit.py): 1 of 255 off in the mean, 2 for 95 of 100 colours.
-     After it the colour grade (26 Dec, 12:42, Bharat: "also work on color grade and only what is needed"), four small steps on what
-     the screen shows: what the sun lights is LIFT brighter, light and shade stand CONTRAST farther apart round the middle PIVOT (not in
-     the darkest tones: the navy of the cells stays navy), the lights lean to WARM and the shade to COOL, and colours are RICH stronger.
+     After it the colour grade (26 Dec, 12:42, Bharat: "also work on color grade and only what is needed"), a few small steps on what
+     the screen shows: what the sun lights is LIFT brighter and the shade SOFT lighter (not the darkest tones: the navy of the cells stays
+     navy), the lights lean to WARM, the shade is less blue by SHADE, and colours are RICH stronger.
      Nothing in it depends on the place in the picture (no dark corners, no haze), and no edge of a shadow moves */
-  LT.GRADE = { LIFT: 0.07, CONTRAST: 0.07, PIVOT: 0.45, WARM: [0.010, 0.003, -0.011], COOL: [-0.004, 0, 0.006], RICH: 0.05 };
+  LT.GRADE = { LIFT: 0.09, SOFT: 0.15, WARM: [0.010, 0.003, -0.011], SHADE: [0.007, 0.001, -0.009], RICH: 0.05 };
   LT.tone = function (renderer) {
     const ch = T.ShaderChunk;
     if (ch.tonemapping_pars_fragment.indexOf('agxStG') < 0) {
@@ -90,12 +90,11 @@
         vec3 grade( vec3 s ) {
           const vec3 eye = vec3( 0.2126, 0.7152, 0.0722 );
           s *= 1.0 + ${n4(LT.GRADE.LIFT)} * smoothstep( 0.35, 0.85, dot( s, eye ) );
-          float l = max( dot( s, eye ), 1e-4 ), p = ${n4(LT.GRADE.PIVOT)}, k = ${n4(1 + LT.GRADE.CONTRAST)};
-          float c = l < p ? p * pow( l / p, k ) : 1.0 - ( 1.0 - p ) * pow( max( ( 1.0 - l ) / ( 1.0 - p ), 0.0 ), k );
-          s *= mix( l, c, smoothstep( 0.08, 0.30, l ) ) / l;
+          float l = dot( s, eye ), shade = smoothstep( 0.08, 0.17, l ) * ( 1.0 - smoothstep( 0.28, 0.58, l ) );
+          s *= 1.0 + ${n4(LT.GRADE.SOFT)} * shade;
           l = dot( s, eye );
           s = l + ( s - l ) * ${n4(1 + LT.GRADE.RICH)};
-          return clamp( s + vec3( ${LT.GRADE.WARM.map(n4).join(', ')} ) * smoothstep( 0.45, 0.90, l ) + vec3( ${LT.GRADE.COOL.map(n4).join(', ')} ) * smoothstep( 0.0, 0.10, l ) * ( 1.0 - smoothstep( 0.05, 0.50, l ) ), 0.0, 1.0 );
+          return clamp( s + vec3( ${LT.GRADE.WARM.map(n4).join(', ')} ) * smoothstep( 0.45, 0.90, l ) + vec3( ${LT.GRADE.SHADE.map(n4).join(', ')} ) * shade, 0.0, 1.0 );
         }
         vec3 agxStG( vec3 color ) {
           const mat3 inset = mat3( 2.08359, 0.19407, 0.15134, 0.52171, 2.28941, 0.30600, 0.16112, 0.31152, 2.32232 );

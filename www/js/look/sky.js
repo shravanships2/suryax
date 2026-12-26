@@ -229,7 +229,11 @@
         vec3 d = vec3( e.x * skWay.y + e.z * skWay.x, e.y, e.z * skWay.y - e.x * skWay.x );
         // a little less blue than the drawn one, as blue as the light it gives; its clouds faint, so that no panel looks stained
         vec3 c = d.y > 0.0 ? skyClouds( d, skyAir( d ), 0.4 ) : skyHaze( d ); c = mix( c, vec3( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ), 0.3 ) * ${SK.MIRROR.toFixed(3)};
-        gl_FragColor = vec4( mix( skGround, c, clamp( 1.0 + d.y / 0.06, 0.0, 1.0 ) ) * skDiv, 1.0 );
+        // by day the sky of the website's picture (light.js, SKY): less blue than the drawn one, so that the glass is a clear navy and no lavender
+        float z = max( d.y, 0.0 ), w = acos( clamp( dot( d, skSun ), - 1.0, 1.0 ) ), day = smoothstep( 0.20, 0.50, skSun.y );
+        vec3 n = vec3( ${(RP.look.light && RP.look.light.SKY ? RP.look.light.SKY : [[0.1, 0, 1, 0, 1, 0, 1, 0, 1], [0.14, 0, 1, 0, 1, 0, 1, 0, 1], [0.2, 0, 1, 0, 1, 0, 1, 0, 1]]).map((p) => `${p[0].toFixed(4)} + ${p[1].toFixed(4)} * exp( ${(-p[2]).toFixed(3)} * z ) + ${p[3].toFixed(4)} * exp( ${(-p[4]).toFixed(3)} * z ) + ${p[5].toFixed(4)} * exp( ${(-p[6]).toFixed(3)} * w ) + ${p[7].toFixed(4)} * exp( ${(-p[8]).toFixed(3)} * w * w )`).join(', ')} );
+        c = mix( c * skDiv, n, day );
+        gl_FragColor = vec4( mix( skGround * skDiv, c, clamp( 1.0 + d.y / 0.06, 0.0, 1.0 ) ), 1.0 );
       }`);
     S = { scene: o.scene, renderer: o.renderer, request: o.request || (() => {}), glass: o.glass || null, mesh, mirror, noise: pass(NOISE), eye: new T.Camera(), back: new T.Color(), cloth: new T.Color() };
     if (o.dome) o.dome.visible = false;

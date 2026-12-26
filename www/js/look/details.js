@@ -289,7 +289,8 @@
           .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
             #ifdef USE_ENVMAP
               vec3 rw = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
-              radiance *= mix( 0.22, 1.0, smoothstep( - 0.01, 0.17, rw.y + 0.025 * sin( rw.x * 19.0 + rw.z * 27.0 ) ) );
+              // a window low in a wall mirrors the houses over the road, nearly as light as the sky a higher one shows: one look for all of a front
+              radiance *= mix( vec3( 0.88, 0.76, 0.82 ), vec3( 0.82 ), smoothstep( - 0.06, 0.22, rw.y ) );
             #endif`);
       };
       x.customProgramCacheKey = () => 'winRoom';

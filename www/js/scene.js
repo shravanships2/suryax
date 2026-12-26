@@ -498,7 +498,7 @@
       frond: mat('frond', () => std('#5C8A3C', { roughness: 1, side: T.DoubleSide })),
       // 6.17.2 (Models 1): leaves and fronds as cut-out cards, the dark core behind the leaves; the water heater's
       // tank, end caps and tubes; the dish; the guard of an AC's fan; the road
-      leaves: mat('leaves', () => bothSides(std('#FFFFFF', { map: leafTex(), alphaTest: 0.45, alphaToCoverage: !!LK.bake, side: T.DoubleSide, roughness: 0.85 }))),
+      leaves: mat('leaves', () => bothSides(std('#FFFFFF', { vertexColors: true, map: leafTex(), alphaTest: 0.45, alphaToCoverage: !!LK.bake, side: T.DoubleSide, roughness: 0.85 }))),
       leavesDepth: mat('leavesDepth', () => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: leafTex(), alphaTest: 0.45, side: T.DoubleSide })),
       fronds: mat('fronds', () => bothSides(std('#FFFFFF', { map: frondTex(), alphaTest: 0.4, alphaToCoverage: !!LK.bake, side: T.DoubleSide, roughness: 0.8 }))),
       frondsDepth: mat('frondsDepth', () => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frondTex(), alphaTest: 0.4, side: T.DoubleSide })),
@@ -739,9 +739,9 @@
   function leafTex() {
     if (leafMap) return leafMap;
     leafMap = canvasTex(256, 256, (g) => {
-      const r = seeded(4242), cols = ['#4A5E41', '#516647', '#586D4D', '#5F7453', '#667B59', '#6D8260'];
-      for (let i = 0; i < 70; i++) {
-        const x = 30 + r() * 196, y = 30 + r() * 196, a = r() * Math.PI, L = 16 + r() * 18, wd = 6 + r() * 6;
+      const r = seeded(4242), cols = ['#52674A', '#586D4D', '#5D7251', '#617655', '#657A59', '#6A7F5D'];
+      for (let i = 0; i < 62; i++) {
+        const x = 30 + r() * 196, y = 30 + r() * 196, a = r() * Math.PI, L = 18 + r() * 20, wd = 8 + r() * 7;
         if (Math.hypot(x - 128, y - 128) > 112) continue;
         g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = cols[Math.floor(r() * cols.length)];
         g.beginPath(); g.ellipse(0, 0, L, wd, 0, 0, Math.PI * 2); g.fill(); g.restore();
@@ -776,18 +776,32 @@
     // as many cards as cover the crown's surface about four deep: a tall thin crown as well as a wide one
     const scale = Math.max(0.8, Math.min(1.4, R / 2.2));
     const n = Math.round(Math.max(260, Math.min(1500, (2 * Math.PI * R * H * 0.7 * 17) / (scale * scale))) * (thin ? 0.55 : 1)), midY = base + H * 0.5;
-    const pos = new Float32Array(n * 18), nor = new Float32Array(n * 18), uv = new Float32Array(n * 12);
+    const pos = new Float32Array(n * 18), nor = new Float32Array(n * 18), uv = new Float32Array(n * 12), col = new Float32Array(n * 18);
+    /* 6.21.0: the leaves stand in clumps round the crown, each a small ball: light on its upper and outer side, dark under it and towards
+       the trunk. So a crown has a shape from far and is no speckle (the look only: the shade is counted for the crown's outline) */
+    const rc = Math.min(0.42, 0.26 * scale + R * 0.05), many = Math.max(10, Math.min(Math.floor(n / 7), Math.round((2 * Math.PI * R * H * 0.62) / (2.1 * rc * rc)))), clumps = [];
+    for (let i = 0; i < many; i++) {
+      const q = 0.06 + (0.88 * (i + 0.5)) / many, a = i * 2.39996 + (rnd() - 0.5) * 0.5, d = Math.max(0, R * tr.F.r(q) - rc * (0.75 + 0.5 * rnd()));
+      clumps.push([Math.cos(a) * d, base + q * H, Math.sin(a) * d, rc * (0.85 + 0.35 * rnd()), 0.90 + 0.16 * rnd()]);
+    }
     const u = new T.Vector3(), v = new T.Vector3(), UV = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], C = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
     for (let i = 0; i < n; i++) {
       // 6.21.0: evenly round the crown (it was by chance: here three cards on one another, there a hole)
       const q = 0.05 + (0.9 * (i + rnd())) / n, rr = R * tr.F.r(q), a = i * 2.39996 + rnd() * 0.7;
-      const sz = ((0.42 + rnd() * 0.36) * scale) / 2;
+      const sz = ((0.42 + rnd() * 0.36) * scale) / 2, c = clumps[i % many], fill = i % 6 === 5;   // one card in six fills the crown inside, dark
+      // a place in its clump's ball, most of them near its skin
+      const h = 2 * rnd() - 1, t = rnd() * Math.PI * 2, s = Math.sqrt(1 - h * h), k3 = c[3] * Math.pow(rnd(), 0.4), lx = s * Math.cos(t), lz = s * Math.sin(t);
       // the middle of a card stays inside the outline by most of its half size: the leaves do not stand out past it
-      const d = Math.max(0, rr * Math.pow(rnd(), 0.35) - sz * 0.6);
-      const px = cx + Math.cos(a) * d, py = base + q * H + (rnd() - 0.5) * 0.25, pz = cz + Math.sin(a) * d;
-      let ox = px - cx, oy = (py - midY) * (R / Math.max(0.3, H / 2)) + 0.35 * R, oz = pz - cz;
+      let x = fill ? Math.cos(a) * rr * 0.62 : c[0] + lx * k3, z = fill ? Math.sin(a) * rr * 0.62 : c[2] + lz * k3, y = fill ? base + q * H : c[1] + h * k3 * 0.85;
+      y = Math.max(base + 0.04 * H, Math.min(base + 0.97 * H, y));
+      const lim = Math.max(0, R * tr.F.r(Math.max(0.02, Math.min(0.98, (y - base) / H))) - sz * 0.6), far = Math.hypot(x, z); if (far > lim) { x *= lim / far; z *= lim / far; }
+      const px = cx + x, py = y, pz = cz + z;
+      // lit as the outside of the crown there and as its clump there
+      let ox = x, oy = (py - midY) * (R / Math.max(0.3, H / 2)) + 0.35 * R, oz = z;
       const ol = Math.hypot(ox, oy, oz) || 1;
       ox /= ol; oy /= ol; oz /= ol;
+      const out = lx * ox + h * oy + lz * oz, tone = fill ? 0.30 : c[4] * (0.40 + 0.60 * Math.max(0, Math.min(1, 0.5 + 0.55 * out + 0.25 * h))) * (0.80 + 0.20 * Math.min(1, (py - base) / (0.45 * H)));
+      if (!fill) { ox = ox * 0.6 + lx * 0.62; oy = oy * 0.6 + h * 0.62; oz = oz * 0.6 + lz * 0.62; const l = Math.hypot(ox, oy, oz) || 1; ox /= l; oy /= l; oz /= l; }
       u.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
       v.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5);
       v.addScaledVector(u, -v.dot(u)).normalize();
@@ -795,6 +809,7 @@
         const at = i * 18 + j * 3, e = C[j][0] * sz, f = C[j][1] * sz;
         pos[at] = px + u.x * e + v.x * f; pos[at + 1] = py + u.y * e + v.y * f; pos[at + 2] = pz + u.z * e + v.z * f;
         nor[at] = ox; nor[at + 1] = oy; nor[at + 2] = oz;
+        col[at] = tone; col[at + 1] = tone; col[at + 2] = tone * 0.96 + 0.04;
       }
       uv.set(UV, i * 12);
     }
@@ -802,6 +817,7 @@
     g.setAttribute('position', new T.BufferAttribute(pos, 3));
     g.setAttribute('normal', new T.BufferAttribute(nor, 3));
     g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    g.setAttribute('color', new T.BufferAttribute(col, 3));
     const lv = add(mesh(g, m.leaves));
     lv.receiveShadow = false; lv.customDepthMaterial = m.leavesDepth; lv.userData.leaves = n;
     lv.userData.noocc = true;   // 6.21.0: a card is mostly air: it would take the sky from the leaves behind it (the core does, look/bake.js)
@@ -1432,7 +1448,7 @@
     // backsheet, a silver frame) on plain grey steel, so it reads as a plant and not as ours. A neighbour's stay quiet
     const own = !g.ours && !!(g.surf && g.surf.own);
     const quiet = LOOK.arch && !g.ours && !own;
-    const LM = quiet ? { glass: mat('archModule', () => std(ARCH.module, { roughness: 0.6 })), see: mat('archModuleSee', () => std(ARCH.module, { roughness: 0.6, transparent: true, opacity: 0.28, depthWrite: false })), frame: mat('archFrame', () => std(ARCH.grey, { roughness: 0.6, side: T.DoubleSide })), back: archGrey() }
+    const LM = quiet ? { glass: mat('archModule', () => std(ARCH.module, { roughness: 0.6, map: mat('lightCells', panelTexLight) })), see: mat('archModuleSee', () => std(ARCH.module, { roughness: 0.6, transparent: true, opacity: 0.28, depthWrite: false })), frame: mat('archFrame', () => std(ARCH.grey, { roughness: 0.6, side: T.DoubleSide })), back: archGrey() }
       : lookMats(g.ours ? opts.look || { frame: 'silver', rear: 'glass', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 } : own ? { frame: 'silver', rear: 'white', cells: 'poly', rows: 12 } : { frame: 'silver', rear: 'white', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 });
     const add = (o, part) => { o.userData = { kind: 'table', id: g.id, part }; grp.add(o); return o; };
     const steelM = quiet || (own && LOOK.arch) ? archGrey() : opts.steel === 'hdg' ? m.hdg : m.steel;
@@ -1908,7 +1924,8 @@
       const near = front + 1500;
       let far = near + 6000;
       if (across < far + 1500) far = Math.max(near + 3000, across - 1500);
-      roads.push({ o, d, n, s0: s0 - 9000, s1: s1 + 9000, t0: near, t1: far });
+      const on = WD() && WD().PAST ? WD().PAST : 9000;   // 6.21.0: over the edge of the slab, which cuts it (look/ground.js)
+      roads.push({ o, d, n, s0: s0 - on, s1: s1 + on, t0: near, t1: far });
     }
     if (!roads.length) return null;
     const m = M(), grp = new T.Group(), surf = [], lines = [];
@@ -2843,6 +2860,7 @@
   SC.frames = () => frames;
   SC.setPaused = (p) => { paused = !!p; if (!paused) SC.request(); };
   SC.snapshot = function () {
+    if (LK.still) LK.still.stop();
     allLight();
     for (const f of listeners) f();
     glint(view());
@@ -2857,6 +2875,7 @@
      straight down at every point, the front of the house at the bottom, the area fitted to w by h. */
   SC.shot = function (w, h, setup, plan) {
     if (!SC.ok || SC.lost) return null;
+    if (LK.still) LK.still.stop();
     const pr = renderer.getPixelRatio(), aspect = camera.aspect;
     // drawn at twice the size and made smaller: smooth edges on thin steel and panel lines. 6.15.0: with the light
     // gathered over many frames each frame is moved by a part of a pixel, which smooths the edges at the true size
@@ -3069,6 +3088,7 @@
   SC.film = function (w, h) {
     if (!SC.ok || SC.lost || shotSize) return null;
     const pr = renderer.getPixelRatio(), aspect = camera.aspect, was = paused;
+    if (LK.still) LK.still.stop();
     const cap = Math.min(renderer.capabilities.maxTextureSize || 4096, 4096);
     const k = qualityNow === 'fast' ? 1 : Math.max(1, Math.min(2, Math.floor(cap / Math.max(w, h))));
     shotSize = [w, h];

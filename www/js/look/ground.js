@@ -20,6 +20,7 @@
     thing: 1200, crown: 0.75, over: 500, verge: 1100, map: 400,    // round a pole or a tower; the share of a tree's crown; past a chajja; past a road; round a map
     far: [25000, 12000], stub: 1500,                               // a building, another thing with more empty ground than this before it: a slab of its own; the shortest line on a road
   });
+  GR.PAST = 60000;          // how far scene.js lays a road past the buildings: always over the edge of the slab, which cuts it
   let S = null, slab = null, plate = null, slabs = [], pads = new Map(), thick = 0.26, box = null, onPaper = false, high = 40;
 
   /* ---------- what is behind ---------- */
@@ -168,7 +169,7 @@
   };
 
   /* ---------- the road ----------
-     scene.js lays each road as a strip that runs 9 m past the buildings at both ends, 12 mm over the ground, its lines a
+     scene.js lays each road as a strip that runs PAST the buildings at both ends, 12 mm over the ground, its lines a
      little higher: each piece two triangles */
   const strip = (P, i) => { const c = []; for (let k = i; k < i + 6; k++) { const v = [P.getX(k) * 1000, -P.getZ(k) * 1000]; if (!c.some((q) => Math.hypot(q[0] - v[0], q[1] - v[1]) < 0.5)) c.push(v); } return c; };
   const middle = (c) => [0, 1].map((k) => c.reduce((s, q) => s + q[k], 0) / c.length);
@@ -182,7 +183,7 @@
       const c = strip(g.attributes.position, i);
       if (c.length !== 4) continue;
       const e = sides(c), wide = e[0].l, len = e[1].l, mid = middle(c), d = e[1].v.map((x) => x / len), s = (mid[0] - at[0]) * -d[1] + (mid[1] - at[1]) * d[0] < 0 ? -1 : 1, n = [-d[1] * s, d[0] * s];
-      out.push({ o: [0, 1].map((k) => mid[k] - (d[k] * len) / 2 - (n[k] * wide) / 2), d, n, len, wide, past: 9000 });
+      out.push({ o: [0, 1].map((k) => mid[k] - (d[k] * len) / 2 - (n[k] * wide) / 2), d, n, len, wide, past: GR.PAST });
     }
     return out;
   }

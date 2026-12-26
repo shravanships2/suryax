@@ -140,6 +140,8 @@
   let run = null, timer = 0, raf = 0;
   const gl = () => O.renderer.getContext();
   SL.running = () => !!run;
+  // where the camera stands and how it looks: a view that was moved without a word is no view at rest
+  const seenBy = (cam) => cam.id + '|' + cam.matrixWorld.elements.map((v) => Math.round(v * 1e5)).join() + '|' + cam.projectionMatrix.elements.map((v) => Math.round(v * 1e5)).join();
   /* before anything is drawn: the view is about to be another */
   SL.stop = function () { clearTimeout(timer); timer = 0; if (!run) return; root.cancelAnimationFrame(raf); if (run.sync) gl().deleteSync(run.sync); run = null; later(); };
   /* after a frame of the view was drawn: it may be the last one for a while */
@@ -151,7 +153,7 @@
     const b = RP.look.bake; if (b && b.ok && (b.state() === 'open' || b.stale())) { timer = setTimeout(begin, 150); return; }
     const s = O.renderer.getDrawingBufferSize(new T.Vector2());
     if (!(s.x > 8 && s.y > 8)) return;
-    run = { p: null, w: s.x, h: s.y, most: SL.N, t0: now(), t: 0, sync: null, slow: 0 };
+    run = { p: null, w: s.x, h: s.y, most: SL.N, t0: now(), t: 0, sync: null, by: seenBy(O.view()) };
     step();
   }
   function step() {
@@ -163,9 +165,10 @@
       if (run.sync) {
         if (g.getSyncParameter(run.sync, g.SYNC_STATUS) !== g.SIGNALED && now() - run.t < 1500) { raf = root.requestAnimationFrame(step); return; }
         g.deleteSync(run.sync); run.sync = null;
-        const f = now() - run.t; run.slow = Math.max(run.slow * 0.5, f);
+        const f = now() - run.t;
         if (run.p.n === 2) run.most = 2 * Math.round(clamp(Math.floor(SL.LONG / Math.max(16, f)), SL.LEAST, SL.N) / 2);
       }
+      if (!O.calm() || seenBy(O.view()) !== run.by) { SL.stop(); return; }
       if (!run.p) run.p = open(O.view(), run.w, run.h);
       if (run.p.n >= run.most) {
         SL.stats.frames = run.p.n; SL.stats.ms = Math.round(now() - run.t0); SL.stats.runs++;

@@ -10,7 +10,7 @@
   const RP = root.RP || (root.RP = {}); RP.look = RP.look || {};
   const ST = (RP.look.steel = {});
   // mm: the bevel of a civil block; a cable's radius, the two apart, a clip every, how far it hangs between two; the conduit's radius
-  const N = (ST.N = { bevel: 14, cable: 3.4, apart: 11, clip: 620, sag: 9, conduit: 12.5, saddle: 700 });
+  const N = (ST.N = { bevel: 14, cable: 3.4, apart: 11, clip: 620, sag: 9, conduit: 12.5, saddle: 700, sleeve: [27, 46] });
 
   /* a cast block with its upper edges bevelled, in place of boxAt(x, y, z0, sx, sy, sz, a): inside the same box */
   ST.block = function (x, y, z0, sx, sy, sz, a, K) {
@@ -57,6 +57,8 @@
     tube([[to + 34, q[0] - 6, q[1] - 24], [uc - 8, (q[0] + v) / 2, top + 14], [uc, v, top - 40]], N.conduit * 0.8, 8, 6);
     if (block && out < v - 5) { tube([[uc, v, top], [uc, v, foot + 160]], N.conduit, 1, 8); tube([[uc, v, foot + 160], [uc, v - 4, foot + 90], [uc, out + 6, foot + 30], [uc, out, foot - 30], [uc, out, floor - 20]], N.conduit, 14, 8); }
     else tube([[uc, v, top], [uc, v, floor - 20]], N.conduit, 1, 8);
+    // the sleeve in which it goes through the slab
+    { const y = block && out < v - 5 ? out : v, s = new T.CylinderGeometry(N.sleeve[0] / 1000, (N.sleeve[0] + 5) / 1000, N.sleeve[1] / 1000, 14).toNonIndexed(), c = V(...P([uc, y, floor + N.sleeve[1] / 2])); s.deleteAttribute('uv'); s.translate(c.x, c.y, c.z); list.push(s); }
     const m = Math.max(2, Math.round((top - foot) / N.saddle));
     for (let k = 0; k < m; k++) list.push(box(P([uc, v + 3, foot + 220 + ((top - foot - 320) * k) / Math.max(1, m - 1)]), U, Vd, Up, 46, 30, 16));
   };

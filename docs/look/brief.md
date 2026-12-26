@@ -75,6 +75,7 @@ on the roof that the plan does not have. "[target device]" is still not filled i
 
 "don't focus on the small grass and all it's distracting we wanna make it look aesthetic and cozy but we dn't wanna distract the eye from the main thing that is solar and it's system so yeah and dont make the barren land and vehicles and our land kinda thing before was fine and also for our house make textures a bit less and bit more like the website photo aesthetics of it. our house and don't go for too much texture where it isn't needed coz it has to be aesthetic like solar wise so yeah. and you've worked on the bloom also wokr on color grade and only what is needed also see how much more accurate you can get the sun thing accuracy and also work on the soft shadows and shadow mapping"
 
-What follows from it: the house stands on the plain base in front of the deep green again (`look/ground.js`, `LK.world = 'studio'`); no land, no garden, no plants, no vehicles (`look/around.js` keeps the paints of the
-neighbours, without stains; its land can be switched on with `LK.world = 'site'`); the wear of round 3 goes down to a trace; the panels and the steel are the most detailed thing in the picture; a colour grade; a
-sun as near to the NREL algorithm as it goes; the shadow's own errors measured and cut.
+What follows from it: the house stands on the plain base in front of the deep green again (`look/ground.js`); no land, no garden, no plants, no vehicles (the land of round 3 is in the
+history of the branch `look`, `look/around.js`); what is next door keeps quiet plaster of one family with ours, a step quieter, without stains; the wear goes down to a trace; the panels and the
+steel are the most detailed thing in the picture; a light colour grade (`light.js`, `LT.GRADE`); a sun as near to the NREL algorithm as it goes (`engine/sun.js`); soft shadows as the true disc of
+the sun makes them, drawn while the view stands still (`look/still.js`), and the shadow's own errors measured (`tools/look/shadow.js`).

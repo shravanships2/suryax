@@ -50,3 +50,28 @@ What was found out before it, by drawing the app's own scene in Blender (`tools/
 - The coping stood 10 mm over the parapet and 25 mm in over the roof, the slab of the stair room 130 mm out: nice shadows that the plan does not have. They are
   exact now: 0 mm at the top, 8 mm at the stair room, 45 mm on the facade below the roof.
 - The sun was 1.6 degrees wide, as in the website's render. It is 0.53 now, the true one.
+
+The judge: realism 6, materials 6, lighting 7, sky 8, surroundings 5, overall harmony 6. His five, the worst first: the field and the neighbours' roofs are louder than the home; a low sun flattens
+the corner of the house and night is too dark; car and scooter are grey; the window glass is a painted card; the shade side and the greens are milky and khaki. To keep: the midday light, the modules.
+
+Changed after it: the land further back in tone, rooms behind the windows with curtains and lamps after sunset (`details.js`), a wall that looks to the glow of the sky gets more of it than one that looks
+away (`light.js`, `LT.round`), the sun by VSOP87 (`engine/sun.js`). **Then his word of 12:42 came** and the land, the plants and the vehicles went out again.
+
+## Round 4 (26 Dec 2026): the clean base again, a colour grade, the view at rest
+
+New: `palette.js` `P.next` (the paints next door), the wear cut to a trace, calmer wood, the colour grade, and `still.js`: a view that stands still is drawn as the mean of 24 frames, in each of them
+the sun at another point of its true disc. What Claude saw first: a zigzag in the shade under the stair room's slab where the sun only grazes the wall (now nine points a read and the points of
+each frame's shadow picture laid a part of a point aside); stripes on a wall the sun grazes (the roughness of the plaster to the light: taken out).
+
+The judge: realism 7, materials 6, lighting 7, sky 6, surroundings 5, overall harmony 7. His five, the worst first:
+
+1. The neighbours: a slab of dark slate on their shaded side, khaki in the sun, a blank charcoal sheet for their panels.
+2. The shade on floors far too dark and blue. (Held against the website's own frames at the same points: stair room shade 54 63 75 there, 46 57 71 here; under the table 39 44 51 there, 38 42 48 here. So
+   it was a little too dark, not far, and too blue by 3 to 6.)
+3. The glass from a flat angle a painted lavender sheet (website 122 133 139, here 104 116 131; right about the hue).
+4. Dawn and dusk sink into one dark grey, the road in the shade is navy like water.
+5. The trees: pale olive speckle without a dark inside. And: the road ends short of the base's edge; upper windows royal blue, lower ones black; steel and floor one colour; the cable ends in nothing.
+
+Changed after it: the walls next door from 0.34 to 0.45 and all of one family; the shade SOFT 15 % lighter and less blue in the grade; by day the glass mirrors the sky of the website's picture
+(`sky.js`, `mirror`); the light holds for three degrees after sunset; leaves in clumps, dark inside (`scene.js`, `leafy`); the road goes over the edge of the base (`ground.js`, `PAST`); one look for the
+windows of a front; zinc cooler and darker, civil blocks darker; a sleeve where the conduit goes through the slab.

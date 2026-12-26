@@ -362,7 +362,7 @@
     if (ST.ok) { place(); drawNow(); }
     go();
   };
-  const drawNow = () => { for (const f of [labels]) f(); SC.three.renderer.render(SC.three.scene, SC.camera); };
+  const drawNow = () => { if (RP.look && RP.look.still) RP.look.still.stop(); for (const f of [labels]) f(); SC.three.renderer.render(SC.three.scene, SC.camera); };
 
   /* ---------- the full view ---------- */
   ST.free = { map: false, path: false, pin: false };

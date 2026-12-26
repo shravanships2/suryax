@@ -81,6 +81,7 @@
     const from = (h) => { const q = at0(h), c = (Math.sin(rad(-0.8333)) - Math.sin(rad(loc.lat)) * Math.sin(rad(q.decl))) / (Math.cos(rad(loc.lat)) * Math.cos(rad(q.decl))); return { noon: 12 - (4 * loc.lon + q.eqTime) / 60 + tz, c, w: c <= -1 ? 12 : c >= 1 ? 0 : deg(Math.acos(c)) / 15 }; };
     const q = from(12), noon = from(q.noon).noon;
     if (q.c >= 1) return { rise: noon, noon, set: noon, up: false };
+    if (q.c <= -1) return { rise: noon - 12, noon, set: noon + 12, up: true };
     const edge = (side) => { let h = noon + side * q.w; for (let i = 0; i < 3; i++) { const p = from(h); h = p.noon + side * p.w; } return h; };
     return { rise: edge(-1), noon, set: edge(1), up: true };
   }

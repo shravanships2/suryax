@@ -1,10 +1,9 @@
 # Style guide: the look of the website's house, for every model of SuryaX
 
-**26 Dec 2026, 11:13: his second brief changes four things of this guide** (`brief.md`): (1) the target is a real-life architectural render: the ground is
-earth, the sky is a sky, the deep green of section 8 is gone; (2) section 3's "no grain, no stains" becomes slight natural
-variation and wear, quiet enough that the house stays clean (`surface.js`, WEAR); (3) section 11's one cool grey for what is not ours becomes quiet natural paints,
-each a step less bright than our house, still without windows; (4) section 7's soft sun of 1.6 degrees becomes the true sun of 0.53. What stays: the shapes, the crisp
-unlined edges, the colours of our house, one light for everything, calm.
+**In force since 26 Dec 2026, 12:42 (his correction, `brief.md`).** This guide holds again, sections 5 to 8 included: the clean plaster model on its base before the deep green. Four things
+changed on the way and stay: (1) section 7's soft sun of 1.6 degrees is the true sun of 0.53 (`look/still.js`, `light.js`); (2) section 1's slabs that stand out are only as wide as the plan has them
+(45 mm on the facade, 8 mm at the stair room): a ledge is a measurement; (3) section 11's one cool grey for what is not ours is quiet plaster of one family with ours, a step darker, still without
+windows; (4) a trace of unevenness on plaster and floors (`surface.js`, WEAR: 2 to 3 %), no stains, no grain that can be seen. After the tone curve comes a light colour grade (`light.js`, GRADE).
 
 Written from his three pictures of 25 Dec 2026 (`ref/his-1.jpg` to `his-3.jpg`), the 60 pictures round the same house on the website and
 the Blender scene they were made with. Colours below are measured in the pictures (what the eye sees) or taken from the scene (what the
