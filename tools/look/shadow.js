@@ -17,7 +17,9 @@ for (const faces of [180, 205]) {
       const q = await page.evaluate(([day, t, post]) => {
         LAB.hour(day, t); const SC = RP.scene, st = RP.app.state.res, w = st.W.list.find((x) => x.kind === 'box'); if (w) window.POST = { c: w.c, z0: w.z0, z1: w.z1, poly: w.poly };
         const v = RP.app.state.plan.view, sun = RP.shade.sunAt(RP.app.S.location, st.W.faces, v.day, v.time), c = window.POST.c, R = 14000, box = [c[0] - R, c[1] - R, c[0] + R, c[1] + R, 9000];
-        SC.shotMode && SC.shotMode(false); const url = SC.shot(1400, 1400, null, box).toDataURL('image/png');
+        SC.shotMode && SC.shotMode(false);
+        // the light itself, not as the tone curve shows it: half of the light is then half way between lit and shaded
+        const R0 = SC.three.renderer, was = R0.toneMapping; R0.toneMapping = THREE.NoToneMapping; let url; try { url = SC.shot(2000, 2000, null, box).toDataURL('image/png'); } finally { R0.toneMapping = was; }
         return { url, box, post: window.POST, s: sun.s, az: sun.az, el: sun.el, loc: RP.app.S.location, faces: st.W.faces, time: v.time, day: v.day };
       }, [day, t, post]).catch((e) => ({ err: e.message }));
       if (q.err) { L('FAILED', q.err.slice(0, 200)); continue; }

@@ -8,7 +8,8 @@ from pvlib import solarposition
 D = sys.argv[1]; R = json.load(open(D + '/shadow.json')); out = []
 print('case                          sun by NREL (az, el)   shadow by NREL   drawn     direction off   length off')
 for q in R:
-    a, b = [np.asarray(Image.open('%s/%s-%s.png' % (D, q['id'], k)).convert('L'), float) for k in 'ab']; d = b - a; n = a.shape[0]
+    lin = lambda im: (lambda v: np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4))(np.asarray(im.convert('RGB'), float) / 255)[..., 1]
+    a, b = [lin(Image.open('%s/%s-%s.png' % (D, q['id'], k))) for k in 'ab']; d = b - a; n = a.shape[0]
     m, dd = map(int, q['day'].split('-')); t = pd.DatetimeIndex([pd.Timestamp(2026, m, dd, tz='Asia/Kolkata') + pd.Timedelta(hours=q['time'])]); p = solarposition.get_solarposition(t, q['loc']['lat'], q['loc']['lon'], method='nrel_numpy'); az, el = float(p['azimuth'].iloc[0]), float(p['elevation'].iloc[0])
     # the plan's y points to the bearing faces - 180; x is 90 degrees on from it, clockwise
     w = math.radians(az - (q['faces'] - 180)); s = np.array([math.sin(w), math.cos(w)]); H = q['post']['z1'] - q['post']['z0']; want = H / math.tan(math.radians(el))

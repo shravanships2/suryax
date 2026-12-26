@@ -170,7 +170,7 @@
 
   /* ---------- how they are drawn ----------
      Flat parts on a wall: only the faces that can be seen, all of one colour in one mesh, uv in metres */
-  const sheet = () => ({ pos: [], nor: [], uv: [], col: [] });
+  const sheet = () => ({ pos: [], nor: [], uv: [], col: [], win: [], own: [] });
   // a face by its four corners [s, o, z], counter-clockwise as seen; n: its direction along the wall, out of it, up
   function face(B, e, c, n, shade) {
     const N = [e.d[0] * n[0] + e.n[0] * n[1], n[2], -(e.d[1] * n[0] + e.n[1] * n[1])];
@@ -216,6 +216,7 @@
     o = o || {};
     const T = K.T, g = new T.BufferGeometry(), at = (name, list, n) => g.setAttribute(name, new T.Float32BufferAttribute(list, n));
     at('position', B.pos, 3); at('normal', B.nor, 3); at('uv', B.uv, 2);
+    if (o.room) { at('win', B.win, 4); at('own', B.own, 3); }
     if (o.tones) { at('color', B.col, 3); if (!mt.vertexColors) { mt.vertexColors = true; mt.needsUpdate = true; } }
     const x = add(K.mesh(g, mt, !!o.solid));
     x.raycast = () => {};
@@ -243,13 +244,56 @@
     // the outer frame, then the two halves: the left one before the right one
     const b = z0 + SET.sill, o = D + 46, bar = (u0, u1, v0, v1, out, back) => { flat(P.frame, e, u0, u1, v0, v1, out, 1); if (u1 - u0 < 120) { side(P.frame, e, u0, v0, v1, back, out, -1, 1); side(P.frame, e, u1, v0, v1, back, out, 1, 1); } else { level(P.frame, e, u0, u1, v1, back, out, 1, 1); level(P.frame, e, u0, u1, v0, back, out, -1, 1); } };
     bar(s0, s0 + f, b, z1, o, D); bar(s1 - f, s1, b, z1, o, D); bar(s0 + f, s1 - f, z1 - f, z1, o, D); bar(s0 + f, s1 - f, b, b + f * 0.8, o, D);
-    const curtain = r() < 0.7 ? (r() < 0.5 ? -1 : 1) : 0, wide = 0.45 + 0.4 * r();
-    [[s0 + f, mid + a / 2, o - 8], [mid - a / 2, s1 - f, o - 8 - SET.step]].forEach(([u0, u1, out], k) => {
+    // the room behind it: its size and colours, how far the curtain is drawn (none in every fourth window), whether its lamp burns after sunset
+    const own = [r() < 0.25 ? 0 : 0.25 + 0.75 * r(), r(), r()], wide = [mid, z0 + SET.sill, (s1 - s0) / 2, z1 - z0 - SET.sill];
+    [[s0 + f, mid + a / 2, o - 8], [mid - a / 2, s1 - f, o - 8 - SET.step]].forEach(([u0, u1, out]) => {
       const v0 = b + f * 0.8, v1 = z1 - f;
       bar(u0, u0 + a, v0, v1, out, D); bar(u1 - a, u1, v0, v1, out, D); bar(u0 + a, u1 - a, v1 - a, v1, out, D); bar(u0 + a, u1 - a, v0, v0 + a, out, D);
-      const g0 = u0 + a, g1 = u1 - a, drawn = curtain && (curtain < 0) === (k === 0) ? wide : 0, at = curtain < 0 ? g0 + (g1 - g0) * drawn : g1 - (g1 - g0) * drawn;
-      // the glass, lighter where the curtain hangs behind it
-      if (drawn) { flat(P.glass, e, curtain < 0 ? g0 : at, curtain < 0 ? at : g1, v0 + a, v1 - a, out - 14, 2.6); flat(P.glass, e, curtain < 0 ? at : g0, curtain < 0 ? g1 : at, v0 + a, v1 - a, out - 14, 1); } else flat(P.glass, e, g0, g1, v0 + a, v1 - a, out - 14, 1);
+      const g0 = u0 + a, g1 = u1 - a, w0 = v0 + a, w1 = v1 - a;
+      flat(P.glass, e, g0, g1, w0, w1, out - 14, 1);
+      for (const [u, v] of [[g0, w0], [g1, w0], [g1, w1], [g0, w0], [g1, w1], [g0, w1]]) { P.glass.win.push((u - wide[0]) / 1000, (v - wide[1]) / 1000, wide[2] / 1000, wide[3] / 1000); P.glass.own.push(...own); }
+    });
+  }
+  /* the glass of a window. Behind it stands a room, worked out for each point from where the eye looks in: a floor, a ceiling, walls, a
+     door in the back wall, a curtain drawn to one side; dark at the back by day. On it, as in the half mirrored glass that is used
+     here, the sky, down to the line of roofs and trees across the street. After sunset a lamp burns in some rooms (EVE) */
+  const EVE = (DT.EVE = { value: 0 });
+  DT.hour = (el) => { const k = Math.max(0, Math.min(1, (3.5 - el) / 6)); EVE.value = k * k * (3 - 2 * k); };
+  const ROOM = `
+    vec3 roomSeen() {
+      vec3 N = normalize( vOut ), T = vec3( N.z, 0.0, - N.x ), V = normalize( vAt - cameraPosition ), D = vec3( dot( V, T ), V.y, max( 0.02, - dot( V, N ) ) ), P = vec3( vWin.xy, 0.0 );
+      float X = vWin.z + 0.5 + 0.9 * vOwn.y, top = vWin.w + 0.42, low = - 0.85, deep = 2.9 + 1.5 * vOwn.z;
+      float tx = ( X - P.x * sign( D.x ) ) / ( abs( D.x ) + 1e-4 ), ty = ( D.y > 0.0 ? top - P.y : P.y - low ) / ( abs( D.y ) + 1e-4 ), tz = deep / D.z, t = min( tx, min( ty, tz ) );
+      vec3 H = P + D * t, wall = mix( vec3( 0.56, 0.51, 0.43 ), vec3( 0.44, 0.50, 0.49 ), step( 0.55, vOwn.y ) ), c = wall * 0.8;
+      if ( t >= tz ) { float u = H.x + ( vOwn.z - 0.5 ) * 1.7; c = mix( wall, vec3( 0.12, 0.075, 0.045 ), step( abs( u ), 0.43 ) * step( H.y, 1.18 ) ); }
+      else if ( t >= ty ) c = D.y > 0.0 ? vec3( 0.62, 0.60, 0.56 ) : vec3( 0.27, 0.225, 0.18 );
+      vec3 day = hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI, lamp = vec3( 0.95, 0.56, 0.25 ) * eve * step( vOwn.z, 0.45 ), seen;
+      vec3 up = vec3( 0.0, top - 0.25, 1.5 ) - H; float d2 = dot( up, up );
+      seen = c * ( day * vec3( 1.0, 0.97, 0.90 ) * ( 0.95 / ( 1.0 + 0.62 * H.z * H.z ) + 0.03 ) + lamp * ( 0.12 + 0.75 / ( 1.0 + 0.6 * d2 ) ) );
+      // the curtain, a hand behind the glass
+      vec2 q = P.xy + D.xy / D.z * 0.09; float s = vOwn.z < 0.5 ? - 1.0 : 1.0, e = ( q.x * s + vWin.z ) / ( 2.0 * vWin.z ), wd = 0.6 * vOwn.x, aa = fwidth( e ) + 1e-4;
+      float fold = 0.78 + 0.22 * sin( q.x * 47.0 + 2.2 * sin( q.x * 15.0 + vOwn.y * 9.0 ) ) * ( 1.0 - smoothstep( 0.4, 1.4, fwidth( q.x ) * 47.0 ) );
+      vec3 cloth = mix( vec3( 0.55, 0.51, 0.44 ), vec3( 0.44, 0.36, 0.28 ), step( 0.5, vOwn.y ) ) * fold * ( day * 0.58 + lamp * 0.42 );
+      return mix( seen, cloth, smoothstep( wd + aa, wd - aa, e ) * step( 0.01, wd ) ) * 0.86;
+    }`;
+  function pane(K) {
+    return K.mat('winRoom', () => {
+      const x = K.std('#000000', { roughness: 0.05, metalness: 0, envMap: K.env(), envMapIntensity: 1.15 });
+      x.onBeforeCompile = (s) => {
+        s.uniforms.eve = EVE;
+        s.vertexShader = 'attribute vec4 win; attribute vec3 own; varying vec4 vWin; varying vec3 vOwn; varying vec3 vAt; varying vec3 vOut;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvWin = win; vOwn = own; vAt = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; vOut = mat3( modelMatrix ) * normal;');
+        s.fragmentShader = 'uniform float eve; varying vec4 vWin; varying vec3 vOwn; varying vec3 vAt; varying vec3 vOut;\n' + s.fragmentShader
+          .replace('void main() {', () => '#if NUM_HEMI_LIGHTS > 0\n' + ROOM + '\n#endif\nvoid main() {')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\t#if NUM_HEMI_LIGHTS > 0\n\ttotalEmissiveRadiance += roomSeen();\n\t#endif')
+          .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n\tmaterial.specularColor = vec3( 0.17, 0.185, 0.20 );')
+          .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+            #ifdef USE_ENVMAP
+              vec3 rw = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
+              radiance *= mix( 0.22, 1.0, smoothstep( - 0.01, 0.17, rw.y + 0.025 * sin( rw.x * 19.0 + rw.z * 27.0 ) ) );
+            #endif`);
+      };
+      x.customProgramCacheKey = () => 'winRoom';
+      return x;
     });
   }
   DT.house = function (w, W, add, m, ours, K) {
@@ -278,6 +322,6 @@
     put(leaf, add, K, m.door, { tones: true, look: true });
     put(st, add, K, K.wallsOf(W, m).coping, { solid: true, look: true });
     put(fr, add, K, trim(W, m, K, m.winFrame), { look: true });
-    put(gl, add, K, m.winGlass, { look: true, tones: true, solid: true });   // the glass closes the wall again: else the sun shone through the house
+    put(gl, add, K, pane(K), { look: true, room: true, solid: true });   // the glass closes the wall again: else the sun shone through the house
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

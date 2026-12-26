@@ -61,7 +61,7 @@
       d[i * 4] = b(a[i]); d[i * 4 + 1] = b(h[i]); d[i * 4 + 2] = b(0.5 - dx); d[i * 4 + 3] = b(0.5 - dy);
     }
     worn = new T.DataTexture(d, n, n, T.RGBAFormat, T.UnsignedByteType);
-    worn.wrapS = worn.wrapT = T.RepeatWrapping; worn.minFilter = T.LinearMipmapLinearFilter; worn.magFilter = T.LinearFilter; worn.generateMipmaps = true; worn.anisotropy = Math.min(4, K.aniso()); worn.needsUpdate = true;
+    worn.wrapS = worn.wrapT = T.RepeatWrapping; worn.minFilter = T.LinearMipmapLinearFilter; worn.magFilter = T.LinearFilter; worn.generateMipmaps = true; worn.anisotropy = 1;   // soft noise: read once a point, not four times worn.needsUpdate = true;
     return worn;
   };
   SF.DUST = [0.42, 0.355, 0.27];      // the pale dust of Agra

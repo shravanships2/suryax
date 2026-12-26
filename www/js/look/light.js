@@ -36,7 +36,7 @@
      Blender shows (docs/look/rounds.md, 3) */
   LT.land = null;
   LT.OPENING = 1.08;                        // the camera a little more open than for the house on deep green: a real site is brighter round it
-  LT.OPEN = 0.86;                           // how much of that land lies in the sun: the rest is under trees and beside walls
+  LT.OPEN = 0.70;                           // how much of that land lies in the sun: the rest is under trees and beside walls
   /* the light thrown back by what stands in the way of the sky, at noon. plain: one level for everything; lit: for a baked light
      that tells a floor in the sun from one in the shade (BK.lit): the floor in the sun */
   LT.BACK = { plain: [0.189, 0.181, 0.165], lit: [0.384, 0.334, 0.268] };
@@ -65,6 +65,17 @@
     // after sunset it goes over to a quiet blue night within eight degrees
     if (el < 0) { const n = ease(-el / 8); sky = mix(sky, LT.NIGHT.sky, n); ground = mix(ground, LT.NIGHT.ground, n); back = mix(back, LT.NIGHT.back, n); }
     return { sun, sky, ground, back, hold: Math.pow(dusk, 0.75) };
+  };
+
+  /* what a wall gets of the sky by the way it looks: [towards the sun, away from it], against the mean of all ways (1). Counted from the
+     sky that is drawn (look/sky.js, air): at sunrise a wall that looks to the glow is warm and half as bright again as one that looks away */
+  const RAYS = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 16; j++) { const y = (i + 0.5) / 6, r = Math.sqrt(1 - y * y), a = ((j + 0.5 * (i % 2)) / 16) * Math.PI * 2; RAYS.push([r * Math.cos(a), y, r * Math.sin(a)]); }
+  LT.TURN = 0.85;                           // how much of it is taken: the land round the house evens a part of it out
+  LT.round = function (dir) {
+    const k = RP.look.sky, h = Math.hypot(dir.x, dir.z); if (!k || !k.air || h < 0.05) return null;
+    const x = dir.x / h, z = dir.z / h, to = [0, 0, 0], off = [0, 0, 0], side = [0, 0, 0];
+    for (const [a, y, b] of RAYS) { const c = k.air(a, y, b), t = a * x + b * z, s = Math.abs(a * z - b * x); for (let i = 0; i < 3; i++) { if (t > 0) to[i] += c[i] * t; else off[i] -= c[i] * t; side[i] += 0.5 * c[i] * s; } }
+    return [to, off].map((v) => v.map((q, i) => { const m = (to[i] + off[i] + 2 * side[i]) / 4 || 1; return 1 + (q / m - 1) * LT.TURN; }));
   };
 
   /* ---------- the tone curve ----------

@@ -70,3 +70,11 @@ An hour before (10:50): "contine where you left off and use less worker if there
 What follows from it, against the first brief: the deep green and the plinth give way to a real ground and a real sky; what is not ours gets its own quiet natural colours in place of one grey
 (no windows on neighbours stays: his word of 12 Dec); the sun gets its true width (0.53 degrees, it was 1.6 as in the website's render), and nothing drawn for the eye throws a shadow
 on the roof that the plan does not have. "[target device]" is still not filled in: a mid-range Android of 12,000 to 15,000 rupees is assumed.
+
+# His correction (Bharat, 26 Dec 2026, 12:42), in his words
+
+"don't focus on the small grass and all it's distracting we wanna make it look aesthetic and cozy but we dn't wanna distract the eye from the main thing that is solar and it's system so yeah and dont make the barren land and vehicles and our land kinda thing before was fine and also for our house make textures a bit less and bit more like the website photo aesthetics of it. our house and don't go for too much texture where it isn't needed coz it has to be aesthetic like solar wise so yeah. and you've worked on the bloom also wokr on color grade and only what is needed also see how much more accurate you can get the sun thing accuracy and also work on the soft shadows and shadow mapping"
+
+What follows from it: the house stands on the plain base in front of the deep green again (`look/ground.js`, `LK.world = 'studio'`); no land, no garden, no plants, no vehicles (`look/around.js` keeps the paints of the
+neighbours, without stains; its land can be switched on with `LK.world = 'site'`); the wear of round 3 goes down to a trace; the panels and the steel are the most detailed thing in the picture; a colour grade; a
+sun as near to the NREL algorithm as it goes; the shadow's own errors measured and cut.

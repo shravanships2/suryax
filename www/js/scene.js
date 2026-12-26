@@ -2644,7 +2644,13 @@
     // 6.21.0: a phone that cannot count the sky's light (look/bake.js): about what a wall or a roof in the open gets of the three
     if (LK.light && !(LK.bake && LK.bake.ok)) { hemi.intensity = 0.78; SC.back.intensity = 0.25; }
     if (WD() && WD().sky) WD().sky(el, { scene, dome, ground, dir });
-    if (LK.sky && LK.world !== 'studio') LK.sky.set({ el, dir, light: LK.light ? LK.light.at(el) : null });
+    if (LK.details && LK.details.hour) LK.details.hour(el);
+    if (LK.sky && LK.world !== 'studio') {
+      LK.sky.set({ el, dir, light: LK.light ? LK.light.at(el) : null });
+      // 6.21.0: a wall that looks to the glow of the sky gets more of it than one that looks away (look/light.js, round; bake.js reads it)
+      const w = LK.light && LK.light.round && LK.bake && LK.bake.ok ? LK.light.round(dir) : null;
+      if (w) { if (!SC.round) { SC.round = new T.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(SC.round); } SC.round.position.set(dir.x, 0, dir.z).normalize(); SC.round.color.setRGB(...w[0]); SC.round.groundColor.setRGB(...w[1]); }
+    }
     laShadow();
     SC.request();
   };

@@ -11,10 +11,11 @@
   const RP = root.RP || (root.RP = {}), T = root.THREE;
   RP.look = RP.look || {};
   const AR = (RP.look.around = {});
+  AR.SHARP = 2;                 // how often a point of the ground that lies flat to the eye reads its pictures
   /* the numbers: paints linear 0 to 1, lengths in mm unless a line says metres */
   const N = (AR.N = {
-    sand: [0.560, 0.478, 0.345], earth: [0.408, 0.343, 0.244], straw: [0.425, 0.378, 0.250], olive: [0.236, 0.250, 0.145], lawn: [0.150, 0.177, 0.094],
-    pave: [0.385, 0.366, 0.322], tar: [0.158, 0.168, 0.177], line: [0.55, 0.545, 0.51], concrete: [0.365, 0.357, 0.322], paper: [1.22, 1.20, 1.15],
+    sand: [0.560, 0.478, 0.345], earth: [0.408, 0.343, 0.244], straw: [0.425, 0.378, 0.250], olive: [0.236, 0.250, 0.145], lawn: [0.098, 0.148, 0.056], pale: [0.500, 0.462, 0.392],
+    pave: [0.385, 0.366, 0.322], tar: [0.186, 0.190, 0.192], line: [0.55, 0.545, 0.51], concrete: [0.365, 0.357, 0.322], paper: [1.22, 1.20, 1.15],
     // the buildings that are not ours: wall and edges; n: how often. Aged lime wash, pale ochre, faded terracotta pink, light sage, cream,
     // raw cement. calm: how much of their colour they keep beside a house of ours in white, cream or grey
     paints: [
@@ -26,14 +27,14 @@
       { name: 'cement', n: 2, like: ['grey'], wall: [0.318, 0.313, 0.295], trim: [0.355, 0.35, 0.33] },
     ],
     calm: { white: 0.8, cream: 0.85, grey: 0.6 },
-    land: [0.420, 0.375, 0.256],                                  // the mean of the ground as far as one sees: what lights a wall in the shade (light.js, LT.land)
-    screed: [0.352, 0.342, 0.312], clay: [0.315, 0.232, 0.182], dust: [0.40, 0.350, 0.278], brick: [0.27, 0.155, 0.11],
+    land: [0.435, 0.395, 0.310],                                  // the mean of the ground as far as one sees: what lights a wall in the shade (light.js, LT.land)
+    screed: [0.405, 0.386, 0.345], clay: [0.315, 0.232, 0.182], dust: [0.40, 0.350, 0.278], brick: [0.27, 0.155, 0.11],
     apron: 900, garden: 2500, near: 9000, plan: 17000,            // the paving round our house, the lawn past it, the ground with the light of bake.js, the drawn plan of the ground
     kerb: 150, high: 150, path: 600,                              // a kerb stone: its width and height; the slabs over the drain behind it
     slab: [1300, 2000], wide: [15000, 45000], apart: 25000,       // the lit ground that throws light back up (as the slab of ground.js); a building farther off than this has none
     end: 1000, haze: 340, belt: [420, 640],                       // metres: where the ground ends, how far one sees, the far trees
     cast: 2600,                                                    // plants farther than this from the houses throw no shadow
-    car: 1, scooter: 1,
+    car: 1, scooter: 1, scrub: 0,                                  // scrub: how many wild shrubs far out (from above they were black dots)
   });
   const v3 = (a) => 'vec3( ' + a.map((v) => v.toFixed(4)).join(', ') + ' )', part = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x), ease = (x) => { x = part(x); return x * x * (3 - 2 * x); };
   AR.stats = {};   // for the bench: milliseconds and counts
@@ -89,7 +90,7 @@
     ch.forEach((a, c) => { for (let i = 0; i < n * n; i++) d[i * 4 + c] = a ? Math.max(0, Math.min(255, Math.round(a[i] * 255))) : 255; });
     const t = new T.DataTexture(d, n, n, T.RGBAFormat, T.UnsignedByteType);
     t.magFilter = T.LinearFilter; t.anisotropy = 1;
-    if (o && o.once) { t.minFilter = T.LinearFilter; t.generateMipmaps = false; } else { t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, K.aniso()); }
+    if (o && o.once) { t.minFilter = T.LinearFilter; t.generateMipmaps = false; } else { t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(AR.SHARP, K.aniso()); }
     t.needsUpdate = true;
     return t;
   }
@@ -164,9 +165,11 @@
     float hem = smoothstep( 1.3, 0.1, min( min( fr.x, 1.0 - fr.x ) * 43.0, min( fr.y, 1.0 - fr.y ) * 29.0 ) + 1.6 * ( mid.r - 0.5 ) );
     float grown = 0.47 + 0.74 * ( big.r - 0.5 ) + 0.50 * ( mid.r - 0.5 ) + 0.30 * ( big.g - 0.5 ) + off * ( 0.44 * lot + 0.36 * hem ) - 0.90 * worn;
     float cov = 0.62 * d1.b + 0.38 * d2.b, k = smoothstep( 0.90 - grown, 1.10 - grown, cov ), rim = smoothstep( 0.68 - grown, 0.93 - grown, cov ) * ( 1.0 - k );
-    vec3 earth = mix( ${v3(N.earth)}, ${v3(N.sand)}, clamp( 0.55 + 0.60 * ( mid.r - 0.5 ) + 0.7 * ( big.g - 0.5 ) + 0.30 * worn + 0.35 * off * lot, 0.0, 1.0 ) ) * ( 0.70 + 0.60 * mix( d1.g, d2.g, 0.55 ) );
-    vec3 grass = mix( ${v3(N.straw)}, ${v3(N.olive)}, clamp( 0.50 + 1.1 * ( big.r - 0.5 ) + 0.6 * ( mid.g - 0.5 ) + 0.5 * off * lot, 0.0, 1.0 ) ) * ( 0.56 + 0.88 * mix( d1.a, d2.a, 0.45 ) );
-    vec3 col = mix( earth * ( 1.0 - 0.22 * rim ), grass, 0.90 * k ); float tall = 0.20 * mid.r + 0.030 * d2.g + 0.006 * d1.g + 0.018 * k * ( 0.6 + 0.7 * d2.a );
+    vec3 earth = mix( ${v3(N.earth)}, ${v3(N.sand)}, clamp( 0.55 + 0.60 * ( mid.r - 0.5 ) + 0.7 * ( big.g - 0.5 ) + 0.30 * worn + 0.35 * off * lot, 0.0, 1.0 ) ) * ( 0.84 + 0.32 * mix( d1.g, d2.g, 0.55 ) );
+    vec3 grass = mix( ${v3(N.straw)}, ${v3(N.olive)}, clamp( 0.50 + 1.1 * ( big.r - 0.5 ) + 0.6 * ( mid.g - 0.5 ) + 0.5 * off * lot, 0.0, 1.0 ) ) * ( 0.76 + 0.48 * mix( d1.a, d2.a, 0.45 ) );
+    vec3 col = mix( earth * ( 1.0 - 0.10 * rim ), grass, 0.62 * k );
+    // the plot and its road are what is shown: past them the land is one pale earth, as dust lies over a field in winter
+    float still = smoothstep( 9.0, 52.0, outside ); col = mix( col, ${v3(N.pale)} * ( 0.97 + 0.06 * big.r ), 0.93 * still ); float tall = ( 0.14 * mid.r + 0.016 * d2.g + 0.003 * d1.g + 0.009 * k * ( 0.6 + 0.7 * d2.a ) ) * ( 1.0 - still );
     // the garden: short, watered, its edge ragged
     float dl = ( mk.g - 0.5 ) * 4.0 - 8.0 * uWay.y;
     col = mix( col, ${v3(N.lawn)} * ( 0.76 + 0.34 * d1.a ) * ( 0.76 + 0.38 * d1.g ) * ( 0.84 + 0.32 * mid.r ), smoothstep( - 0.10, 0.10, dl + 0.24 * ( d1.b - 0.5 ) + 0.22 * ( mid.g - 0.5 ) ) ); tall = mix( tall, 0.006 * d1.a + 0.007 * d2.b, smoothstep( - 0.05, 0.2, dl ) );   // mown: hardly any relief
@@ -186,7 +189,7 @@
     float ln = smoothstep( 0.32 - wr, 0.32 + wr, rd ) * smoothstep( 0.42 + wr, 0.42 - wr, rd );
     tar = mix( tar, ${v3(N.line)}, 0.66 * ln * smoothstep( 0.30, 0.58, 0.5 * mid.g + 0.5 * d1.g ) );
     tar = mix( tar, earth, 0.66 * smoothstep( 0.30, 0.0, rd + 0.30 * ( mid.r - 0.5 ) + 0.16 * ( d2.g - 0.5 ) ) + 0.05 * big.r + 0.12 * smoothstep( 0.55, 1.0, mid.r ) );
-    col = mix( col, tar, smoothstep( - wr, wr, rd ) ); tall = mix( tall, 0.0, smoothstep( - 0.80, - 0.65, rd ) );
+    float far = smoothstep( 45.0, 150.0, outside ); col = mix( col, mix( tar, ${v3(N.pale)}, 0.85 * far ), smoothstep( - wr, wr, rd ) ); tall = mix( tall, 0.0, smoothstep( - 0.80, - 0.65, rd ) );
     // which way the ground leans here, from how its height changes between this point of the screen and the next
     vec2 qx = dFdx( p ), qy = dFdy( p ); float hx = dFdx( tall ), hy = dFdy( tall ), dt = qx.x * qy.y - qx.y * qy.x;
     if ( abs( dt ) > 1e-9 ) slope = clamp( vec2( hx * qy.y - hy * qx.y, hy * qx.x - hx * qy.x ) / dt, - 0.34, 0.34 ) * smoothstep( 1.6, 0.05, length( qy ) ) * uSite.w * ( 1.0 - uWay.x );
@@ -254,11 +257,11 @@
       // earth splashed up its foot
       c = mix( c, ${v3(N.earth)}, 0.34 * onEarth * smoothstep( 0.30 + 0.6 * gb.b, 0.0, low ) );
     } else if ( kind < 1.5 ) {
-      c *= ( 0.925 + 0.15 * gb.b ) * ( 0.94 + 0.12 * ga.r );
+      c *= ( 0.955 + 0.09 * gb.b ) * ( 0.965 + 0.07 * ga.r );
       c *= 1.0 - 0.06 * smoothstep( 0.60, 0.67, gb.b ) * ( 1.0 - smoothstep( 0.67, 0.80, gb.b ) );        // the rim of a puddle that dried
       vec2 j = abs( fract( vAr / 2.4 + 0.5 ) - 0.5 ) * 2.4, w = fwidth( vAr ) + 0.004;
       c *= 1.0 - 0.17 * max( smoothstep( 0.008 + w.x, 0.0, j.x ) * min( 1.0, 0.016 / w.x ), smoothstep( 0.008 + w.y, 0.0, j.y ) * min( 1.0, 0.016 / w.y ) );
-      c = mix( c, ${v3(N.dust)}, 0.22 * smoothstep( 0.45, 0.95, ga.b ) );
+      c = mix( c, ${v3(N.dust)}, 0.10 * smoothstep( 0.45, 0.95, ga.b ) );
     } else if ( kind < 2.5 ) {
       vec4 t = texture2D( aTile, vAr / 2.4 );
       c *= 0.40 + 0.91 * t.g;
@@ -314,7 +317,7 @@
       for (const x of W.list) { if (x.own || x.parent || !x.k || !(x.k.room || x.kind === 'wall')) continue; let i = pick(x.id); for (let k = 0; k < free.length && taken.has(i); k++) i = (i + 1) % free.length; taken.add(i); if (taken.size >= free.length) taken.clear(); got.set(x.id, i); }
     }
     const r = rootOf(w, W), i = got && got.has(r.id) ? got.get(r.id) : pick(r.id), p = free[i], C = RP.look.palette && RP.look.palette.C, ours = (C && (C[key === 'cream' ? 'wall' : 'wall-' + key] || C.wall)) || [0.6, 0.58, 0.535], k = Math.min(1, (0.88 * lum(ours)) / lum(p.wall)), q = N.calm[key] || 1, tone = (c) => c.map((v) => (lum(c) + (v - lum(c)) * q) * k);
-    return { name: p.name + ':' + key, wall: tone(p.wall), trim: tone(p.trim), roof: (K.hash(r.id + 'roof') + i) % 5 < 3 ? 1 : 2 };
+    return { name: p.name + ':' + key, wall: tone(p.wall), trim: tone(p.trim), roof: 1 };   // one pale cement: clay tiles were louder than our own roof
   }
   /* a block that is not ours, as it was drawn: its own materials stay (a tank is black, a door is wood, a mast is steel);
      walls, roofs, edges and concrete get theirs here */
@@ -343,7 +346,7 @@
   /* leaves and grass in one picture: two sprays of leaves at the left, a tuft of grass at the right */
   function greens(K) {
     const c = canvas(256, 256), g = c.getContext('2d'), r = K.seeded(6007);
-    for (const [y0, cols] of [[0, ['#4e5a3c', '#5a6645', '#65714d', '#717c55']], [128, ['#495538', '#55613f', '#606c48', '#757b54']]]) for (let i = 0; i < 64; i++) {
+    for (const [y0, cols] of [[0, ['#3f5230', '#4a5f38', '#567041', '#63804b']], [128, ['#3a4d2d', '#455a34', '#516a3d', '#6b8050']]]) for (let i = 0; i < 64; i++) {
       const x = 14 + r() * 100, y = y0 + 14 + r() * 100; if (Math.hypot(x - 64, y - y0 - 64) > 52) continue;
       g.save(); g.translate(x, y); g.rotate(r() * 6.28); g.fillStyle = cols[Math.floor(r() * 4)]; g.beginPath(); g.ellipse(0, 0, 7 + r() * 6, 3 + r() * 2.4, 0, 0, 6.29); g.fill(); g.restore();
     }
@@ -351,7 +354,7 @@
       const x = 203 + (r() - 0.5) * 40, tip = Math.max(153, Math.min(253, x + (x - 203) * (0.6 + r()) + (r() - 0.5) * 20)), h = 44 + r() * 70;
       g.strokeStyle = cols[Math.floor(r() * 4)]; g.lineWidth = 2.2 + r() * 1.6; g.beginPath(); g.moveTo(x, y0 + 127); g.quadraticCurveTo(x, y0 + 127 - h * 0.6, tip, y0 + 127 - h); g.stroke();
     }
-    g.fillStyle = '#4c573d'; g.fillRect(128, 0, 16, 60);           // a plain dark spot, for the heart of a shrub
+    g.fillStyle = '#2f3d24'; g.fillRect(128, 0, 16, 60);           // a plain dark spot, for the heart of a shrub
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 2;
     return t;
   }
@@ -434,7 +437,7 @@
       rod(a, b, r, k, m) { const A = new T.Vector3(...a), z = new T.Vector3(...b).sub(A).normalize(), x = new T.Vector3(0.31, 0.2, 0.93).cross(z).normalize(), y = z.clone().cross(x), P = []; for (let i = 0; i <= m; i++) { const t = (i / m) * 6.28319, o = x.clone().multiplyScalar(Math.cos(t) * r).addScaledVector(y, Math.sin(t) * r); P.push([[a[0] + o.x, a[1] + o.y, a[2] + o.z], [b[0] + o.x, b[1] + o.y, b[2] + o.z]]); } this.net(P, () => k, () => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]); },
     };
   };
-  const GLASS = [0.018, 0.022, 0.026, 0.09], TRIMB = [0.022, 0.022, 0.024, 0.55], TYRE = [0.022, 0.022, 0.023, 0.9], RIM = [0.36, 0.37, 0.38, 0.38], LAMP = [0.50, 0.52, 0.53, 0.12], TAIL = [0.20, 0.014, 0.012, 0.2], PLATE = [0.46, 0.45, 0.42, 0.6];
+  const GLASS = [0.008, 0.010, 0.013, 0.09], TRIMB = [0.022, 0.022, 0.024, 0.55], TYRE = [0.014, 0.014, 0.015, 0.9], RIM = [0.36, 0.37, 0.38, 0.38], LAMP = [0.50, 0.52, 0.53, 0.12], TAIL = [0.34, 0.012, 0.010, 0.2], PLATE = [0.46, 0.45, 0.42, 0.6];
   function carParts(paint) {
     const B = body(), wx = [0.79, 3.22], wr = 0.292, ra = 0.345, L = 3.84;
     const top = curve([[0, 0.53], [0.03, 0.62], [0.09, 0.705], [0.20, 0.765], [0.45, 0.835], [0.80, 0.905], [1.04, 0.945], [1.12, 0.985], [1.35, 1.155], [1.60, 1.322], [1.80, 1.425], [2.02, 1.482], [2.35, 1.505], [2.80, 1.493], [3.18, 1.455], [3.40, 1.415], [3.47, 1.375], [3.58, 1.215], [3.69, 1.03], [3.755, 0.90], [3.80, 0.74], [3.825, 0.60], [3.84, 0.48]]);
@@ -495,11 +498,14 @@
     for (let i = 0; i < B.pos.length; i += 9) for (const k of [0, 2, 1]) { const a = i + k * 3, b = (i / 9) * 12 + k * 4; out.pos.push(...to(B.pos[a], B.pos[a + 1], B.pos[a + 2], true)); out.nor.push(...to(B.nor[a], B.nor[a + 1], B.nor[a + 2], false)); out.col.push(B.col[b], B.col[b + 1], B.col[b + 2], B.col[b + 3]); }
   }
   const kept = new Map(), once = (key, make) => { if (!kept.has(key)) kept.set(key, make()); return kept.get(key); };
-  const PAINTS = [[0.50, 0.50, 0.485, 0.36], [0.085, 0.108, 0.135, 0.34], [0.185, 0.20, 0.185, 0.36]];
+  // the car white (one in three a dark blue), the scooter a deep maroon: colours of the street, neither louder than the house
+  const PAINTS = [[0.66, 0.655, 0.63, 0.24], [0.66, 0.655, 0.63, 0.24], [0.030, 0.052, 0.092, 0.2]], SCOOT = [0.115, 0.012, 0.018, 0.2];
   function carMat(K) {
     return K.mat('ar:car', () => {
       const m = K.std('#FFFFFF', { roughness: 1, vertexColors: true, envMap: K.env(), envMapIntensity: 1.25 });
-      m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vColor.a; diffuseColor.a = 1.0;'); };
+      m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vColor.a; diffuseColor.a = 1.0;')
+        // a windscreen lies flat and shows the sky as a bright streak; lacquer shows a little of it
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n\tmaterial.specularColor = mix( vec3( 0.055 ), vec3( 0.16 ), step( vColor.a, 0.15 ) );'); };
       m.customProgramCacheKey = () => 'around-car';
       return m;
     });
@@ -522,7 +528,7 @@
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(p, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(u, 2));
     const m = new T.ShaderMaterial({ uniforms: { t: { value: t }, uHaze: U.uHaze, uLeaf: U.uLeaf, uSite: U.uSite }, transparent: true, depthWrite: false, side: T.DoubleSide,
       vertexShader: 'varying vec2 vU; varying vec3 vWay; void main() { vU = uv; vec4 w = modelMatrix * vec4( position, 1.0 ); vWay = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: 'uniform sampler2D t; uniform vec3 uHaze; uniform vec3 uLeaf; uniform vec4 uSite; varying vec2 vU; varying vec3 vWay;\nAIR\nvoid main() { float a = texture2D( t, vU ).a; if ( a < 0.02 ) discard; vec3 h = skyHaze( vWay ); float day = smoothstep( 0.22, 0.60, uSite.w ); h = mix( vec3( dot( h, vec3( 0.3, 0.5, 0.2 ) ) ), h, 0.25 + 0.60 * day ); gl_FragColor = vec4( mix( uLeaf, h, min( 1.0, ( skyFar( 0.50 * length( vWay ) ) + 0.10 * ( 1.0 - vU.y ) ) * ( 0.22 + 0.78 * day ) ) ), a );\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+      fragmentShader: 'uniform sampler2D t; uniform vec3 uHaze; uniform vec3 uLeaf; uniform vec4 uSite; varying vec2 vU; varying vec3 vWay;\nAIR\nvoid main() { float a = texture2D( t, vU ).a; if ( a < 0.02 ) discard; vec3 h = skyHaze( vWay ); float day = smoothstep( 0.22, 0.60, uSite.w ); h = mix( vec3( dot( h, vec3( 0.3, 0.5, 0.2 ) ) ), h, 0.80 ); gl_FragColor = vec4( mix( uLeaf, h, min( 1.0, max( skyFar( 0.50 * length( vWay ) ), 0.80 ) + 0.10 * ( 1.0 - vU.y ) ) ), a );\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
     m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('AIR', () => air(s)); };
     m.customProgramCacheKey = () => 'around-belt' + (sky() ? '-sky' : '');
     const x = new T.Mesh(geo, m); x.frustumCulled = false; x.renderOrder = 2;
@@ -712,7 +718,7 @@
       // wild ones across the road and along the walls of others
       for (const r of roads) for (let s = 1500; s < r.len - 1500; s += 1900 + 4200 * rnd()) { const t = r.wide + side + 450 + 900 * rnd(), wd = 0.55 + 0.55 * rnd(), x = r.o[0] + r.d[0] * s + r.n[0] * t, y = r.o[1] + r.d[1] * s + r.n[1] * t; if (free(x, y, wd * 480)) bush(x, y, wd, wd * (0.65 + 0.35 * rnd()), 1); }
       for (const w of theirs) for (let i = 0; i < w.poly.length; i++) { const e = G.edge(w.poly, i); for (let s = 500 + 1500 * rnd(); s < e.len - 300; s += 1700 + 3600 * rnd()) { const wd = 0.42 + 0.42 * rnd(), q = 330 + wd * 420, x = e.a[0] + e.d[0] * s + e.n[0] * q, y = e.a[1] + e.d[1] * s + e.n[1] * q; if (free(x, y, wd * 470)) bush(x, y, wd, wd * (0.7 + 0.4 * rnd()), 1); } }
-      for (let i = 0; i < (fast ? 20 : 40); i++) { const a = rnd() * 6.28, q = 9000 + 62000 * Math.pow(rnd(), 0.8), x = mid[0] + Math.cos(a) * ((b[2] - b[0]) / 2 + q), y = mid[1] + Math.sin(a) * ((b[3] - b[1]) / 2 + q), wd = 0.7 + 0.7 * rnd(); if (past(x, y) > 6500 && free(x, y, 700)) for (let k = 0; k < 1 + Math.floor(rnd() * 2.6); k++) bush(x + (rnd() - 0.5) * 1700, y + (rnd() - 0.5) * 1700, wd * (0.7 + 0.4 * rnd()), Math.min(1.15, wd * (0.6 + 0.3 * rnd())), 1); }
+      for (let i = 0; i < N.scrub; i++) { const a = rnd() * 6.28, q = 9000 + 62000 * Math.pow(rnd(), 0.8), x = mid[0] + Math.cos(a) * ((b[2] - b[0]) / 2 + q), y = mid[1] + Math.sin(a) * ((b[3] - b[1]) / 2 + q), wd = 0.7 + 0.7 * rnd(); if (past(x, y) > 6500 && free(x, y, 700)) for (let k = 0; k < 1 + Math.floor(rnd() * 2.6); k++) bush(x + (rnd() - 0.5) * 1700, y + (rnd() - 0.5) * 1700, wd * (0.7 + 0.4 * rnd()), Math.min(1.15, wd * (0.6 + 0.3 * rnd())), 1); }
       // grass: at the back of the slabs along the road, at the foot of walls, round the shrubs, and here and there
       for (const r of roads) for (const t of [-side - 90, r.wide + side + 90]) for (let s = 0; s < r.len; s += 240 + 560 * rnd()) { const q = t + Math.sign(t) * 260 * rnd(), x = r.o[0] + r.d[0] * s + r.n[0] * q, y = r.o[1] + r.d[1] * s + r.n[1] * q; if (free(x, y, 60)) tuft(x, y, 0.4); }
       for (const w of theirs) for (let i = 0; i < w.poly.length; i++) { const e = G.edge(w.poly, i); for (let s = 200; s < e.len; s += 330 + 700 * rnd()) { const q = 120 + 260 * rnd(), x = e.a[0] + e.d[0] * s + e.n[0] * q, y = e.a[1] + e.d[1] * s + e.n[1] * q; if (free(x, y, 20)) tuft(x, y, 0.5); } }
@@ -760,7 +766,7 @@
       };
       const c = K.hash(H.id + 'car') % 3;
       if (N.car) place(east ? h0 - 3300 : h1 + 3300, 3840, 1690, 260, () => once('car' + c, () => carParts(PAINTS[c])));
-      if (N.scooter) place(east ? h1 - 1500 : h0 + 1500, 1780, 640, 230, () => once('scooter' + c, () => scooterParts(PAINTS[(c + 1) % 3])), 0.10);
+      if (N.scooter) place(east ? h1 - 1500 : h0 + 1500, 1780, 640, 230, () => once('scooter', () => scooterParts(SCOOT)), 0.10);
     }
     const cg = new T.BufferGeometry(); for (const [k, a, s] of [['position', out.pos, 3], ['normal', out.nor, 3], ['color', out.col, 4]]) cg.setAttribute(k, new T.Float32BufferAttribute(a, s));
     swapGeo(S.cars, cg);

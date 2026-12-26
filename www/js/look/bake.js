@@ -21,11 +21,19 @@
   function patch() {
     const ch = T.ShaderChunk;
     if (ch.lights_fragment_maps.indexOf('skySeen') >= 0) return;
+    // the second light of that kind is no light of its own: it only turns the first (above)
+    ch.lights_fragment_begin = ch.lights_fragment_begin.replace(/#pragma unroll_loop_start\s+for \( int i = 0; i < NUM_HEMI_LIGHTS; i \+\+ \) \{\s+irradiance \+= getHemisphereLightIrradiance\( hemisphereLights\[ i \], geometryNormal \);\s+\}\s+#pragma unroll_loop_end/, 'irradiance += getHemisphereLightIrradiance( hemisphereLights[ 0 ], geometryNormal );');
     ch.lights_fragment_maps = ch.lights_fragment_maps.replace(PATCH, `
       float skySeen = 1.0;
       #if NUM_HEMI_LIGHTS > 0
         if ( lightMapTexel.a > 0.5 ) {
-          irradiance = lightMapTexel.r * hemisphereLights[ 0 ].skyColor + lightMapTexel.g * hemisphereLights[ 0 ].groundColor + lightMapTexel.b * ambientLightColor;
+          // the sky is not the same all round: light.js says how much more of it a wall gets that looks to where the sun is, and one that looks away
+          #if NUM_HEMI_LIGHTS > 1
+            vec3 round = mix( getHemisphereLightIrradiance( hemisphereLights[ 1 ], normal ), vec3( 1.0 ), abs( dot( normal, hemisphereLights[ 0 ].direction ) ) );
+          #else
+            vec3 round = vec3( 1.0 );
+          #endif
+          irradiance = lightMapTexel.r * round * hemisphereLights[ 0 ].skyColor + lightMapTexel.g * hemisphereLights[ 0 ].groundColor + lightMapTexel.b * ambientLightColor;
           skySeen = clamp( lightMapTexel.r + 0.35 * lightMapTexel.g, 0.0, 1.0 );
         } else if ( ambientLightColor.g > 0.0 ) irradiance = 0.78 * irradiance - 0.53 * ambientLightColor;
       #endif`) + `
