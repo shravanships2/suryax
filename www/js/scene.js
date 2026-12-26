@@ -69,6 +69,10 @@
             normal = normalize( normal + 0.38 * directionalLights[ 0 ].direction );
           #endif`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          // light that comes through the leaves, on the side away from the sun: greener than what they throw back
+          #if NUM_DIR_LIGHTS > 0
+            reflectedLight.directDiffuse += material.diffuseColor * RECIPROCAL_PI * directionalLights[ 0 ].color * vec3( 0.95, 1.1, 0.6 ) * 0.34 * saturate( 0.35 - dot( normalize( vNormal ), directionalLights[ 0 ].direction ) );
+          #endif
           #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
             { vec3 q = vDirectionalShadowCoord[ 0 ].xyz; float s = textureLod( sunDepth, vec3( q.xy, q.z - ( vWide + 0.3 ) / vSunBox.w ), 0.0 ); reflectedLight.directDiffuse *= s; reflectedLight.directSpecular *= s; }
           #endif`);

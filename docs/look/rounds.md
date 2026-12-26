@@ -94,3 +94,25 @@ a grey conduit, bare copper; the rim of the base 0.62 of its top; the paints nex
 
 A fault the finger test of the resting view found: `camera.setViewOffset` of three.js sets the shape of the camera by the size it is given; with whole points in place of the window's own shape the view stopped itself after
 one frame, on some window sizes only.
+
+## Round 6 (26 Dec 2026): contact at the foot of walls, small leaves, one cool grey shade
+
+The judge: realism 7, materials 6, lighting 7, sky 6, surroundings 6, overall harmony 7. His five, the worst first:
+
+1. First and last light a murk: the front wall mauve at 7:18, pink brown at 17:06, brown grey at 17:42, one window of four lit.
+2. The trees: whole cards of leaves seen as plates of 300 to 600 mm, yellow olive against near black.
+3. Post, foot and floor one beige; the shade under the table one flat charcoal; the feet in a brown smudge.
+4. The upper windows a flat strong blue, those of the ground floor olive grey.
+5. The neighbours mustard at 16:24, one plane with our house; the table on a neighbour's roof bare grey plates on grey cubes.
+
+To keep: the sun through the gaps between the panels; the main picture from above.
+
+**What was found out before the next round**, by holding every flat place of six pictures against Blender's (`tools/look/bench`, `vs.py`): the shade was 15, 8 and 1 of 255 too light and so too brown. Whatever stands in the way
+of the sky counted as if a fifth of it lay in the sun; a floor in the shade sends back a sixth of the sky's own blue light and nothing else (`bake.js`, `dim`). And the two judges before had asked for a shade less blue: the
+website's is blue (stair room shade 56 65 77 there, 55 68 82 here now). The website's picture won.
+
+Changed after it: the light sent back by what lies in the shade is the sky's (`bake.js`); CALM from 0.27 to 0.18; the grade cut to what is needed (what the sun lights 3 % brighter, the shade 10 %, no tint of the shade), so that a wall in the sun has the
+website's numbers to 1 to 5 of 255; steel mirrors less of the floor's colour, more of the sun, and goes dark towards its foot (`surface.js`, FOOT; long narrow faces have a light chart of their own); floors a little more neutral, civil blocks lighter; crowns
+of leaves lit by where each corner of a card is, not card by card, soft at their edge, leaf or air by how much of a point leaves cover (`scene.js`, `inAir`, `leafy`); one glass for all windows of a front, dark at its foot and soft at its head
+(`details.js`); the walls next door keep two thirds of the light's colour (`palette.js`, `dull`); real modules with dark lines and a dull frame on a neighbour's roof; the low sun gold and not salmon, the camera opened half a stop
+more for it, the sky's light blue once the sun is gone (`light.js`); the green behind the site holds a breath of the low sun, on its side of the horizon (`ground.js`, GLOW).

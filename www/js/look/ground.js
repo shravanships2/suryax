@@ -14,7 +14,7 @@
   const N = (GR.N = {
     green: [15, 53, 20], dusk: [12, 42, 20], night: [7, 25, 17],   // the sun 10 degrees up and more; on the horizon; 8 below it
     paper: [246, 244, 239],                                        // under a picture that is printed
-    slab: [0.435, 0.428, 0.398], rough: 0.85, rim: 0.40,             // its edge a step darker than its top: a base, not a card
+    slab: [0.42, 0.414, 0.385], rough: 0.85, rim: 0.40,             // its edge a step darker than its top: a base, not a card
     margin: [1300, 2000], thick: [260, 400], wide: [15000, 45000], // for a site as wide as the first of `wide`, and as the second
     round: 0.085, corner: [1000, 3000], arc: 16,                   // a corner: its radius as a share of the shorter side, the least and the most, its steps
     thing: 1200, crown: 0.75, over: 500, verge: 1100, map: 400,    // round a pole or a tower; the share of a tree's crown; past a chajja; past a road; round a map

@@ -50,7 +50,7 @@
       #if defined( USE_LIGHTMAP ) && defined( RE_IndirectDiffuse ) && defined( RE_IndirectSpecular )
         radiance *= 0.18 + 0.82 * skySeen;
         // in the sun too: by Blender's picture of the same scene the base before a wall is 8 to 10 of 255 darker at its foot than a metre off
-        reflectedLight.directDiffuse *= 1.0 - 0.11 * atFoot;
+        reflectedLight.directDiffuse *= 1.0 - 0.15 * atFoot;
       #endif
       ` + ch.lights_fragment_end;
   }
