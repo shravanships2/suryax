@@ -6,7 +6,7 @@ const q = new URLSearchParams(location.search), M = (q.get('m') || '').split('.'
 const FS = '#version 300 es\nprecision highp float; uniform float t; uniform int k; out vec4 o; void main(){ float a = 0.0; for ( int i = 0; i < k; i ++ ) a += sin( gl_FragCoord.x * 0.01 + a + t ) * 0.01; o = vec4( 0.71 + 0.01 * a, 0.68, 0.63, 1.0 ); }';
 const make = (w, h, at) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.style.cssText = 'display:block;width:100%;height:240px;margin-bottom:8px'; document.body.appendChild(c);
-  const g = c.getContext('webgl2', { antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }), sh = (t, x) => { const s = g.createShader(t); g.shaderSource(s, x); g.compileShader(s); return s; }, p = g.createProgram();
+  const g = c.getContext('webgl2', { antialias: !on('noaa'), preserveDrawingBuffer: false, powerPreference: 'high-performance' }), sh = (t, x) => { const s = g.createShader(t); g.shaderSource(s, x); g.compileShader(s); return s; }, p = g.createProgram();
   g.attachShader(p, sh(g.VERTEX_SHADER, '#version 300 es\nvoid main(){ vec2 q = vec2( gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0 ); gl_Position = vec4( q, 0.0, 1.0 ); }')); g.attachShader(p, sh(g.FRAGMENT_SHADER, FS));
   g.linkProgram(p); console.log('ROOFAPP load ' + g.getProgramParameter(p, g.LINK_STATUS)); g.useProgram(p); g.uniform1i(g.getUniformLocation(p, 'k'), K); const t = g.getUniformLocation(p, 't'); g.getExtension('EXT_color_buffer_float'); g.getExtension('EXT_color_buffer_half_float');
   let fb = null, sy = null, arr = null; const p8 = new Uint8Array(4), p16 = new Uint16Array(4);
@@ -20,10 +20,10 @@ const make = (w, h, at) => {
     if (on('fence')) { if (sy) { g.getSyncParameter(sy, g.SYNC_STATUS); g.deleteSync(sy); } sy = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); }
   } };
 };
-const D = [make(822, 682, 0)]; if (!on('single')) D.push(make(822, 1636, 1));
+const W = +(q.get('w') || 822), H1 = +(q.get('h1') || 682), H2 = +(q.get('h2') || 1636), D = []; if (!on('second')) D.push(make(W, H1, 0)); if (!on('single')) D.push(make(W, H2, 1));
 const f = () => {
   requestAnimationFrame(f); const n = performance.now(); most = Math.max(most, n - last); last = n; frames++;
-  if (on('ctx') && frames % 60 === 0) { const d = D.pop(); d.c.remove(); if (frames % 120 === 0) { const e = d.g.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } D.push(make(822, 1636, 1)); }
+  if (on('ctx') && frames % 60 === 0) { const d = D.pop(); d.c.remove(); if (frames % 120 === 0) { const e = d.g.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } D.push(make(W, H2, 1)); }
   for (const d of D) d.draw(); if (frames === 3) console.log('ROOFAPP drawn');
 };
 setInterval(() => { document.getElementById('p').textContent = frames; console.log('ROOFAPP state frames ' + frames + ' longest ' + Math.round(most)); most = 0; }, 4000);

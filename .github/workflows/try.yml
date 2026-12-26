@@ -27,24 +27,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: old167back-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
-          - { name: old167back-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
-          - { name: old167back-3, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
-          - { name: old167back-4, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
-          - { name: primtwo-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two" }
-          - { name: primtwo-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two" }
-          - { name: primread1-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=read1" }
-          - { name: primread1-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=read1" }
-          - { name: primreadf-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=readf" }
-          - { name: primreadf-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=readf" }
-          - { name: primfbo-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=fbo" }
-          - { name: primfbo-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=fbo" }
-          - { name: primresize-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=resize" }
-          - { name: primresize-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=resize" }
-          - { name: primctx-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=ctx" }
-          - { name: primctx-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=ctx" }
-          - { name: primfence-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=fence" }
-          - { name: primfence-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=fence" }
+          - { name: primbase-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two" }
+          - { name: primshortonly-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=single" }
+          - { name: primshortonly-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=single" }
+          - { name: primtallonly-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=second" }
+          - { name: primtallonly-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=second" }
+          - { name: primw824-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two&w=824" }
+          - { name: primw824-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two&w=824" }
+          - { name: primw820-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two&w=820&h1=680" }
+          - { name: primw820-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two&w=820&h1=680" }
+          - { name: primnoaa-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=noaa" }
+          - { name: primnoaa-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=noaa" }
+          - { name: primw1080-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two&w=1080&h1=1000&h2=1000" }
+          - { name: primw1080-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two&w=1080&h1=1000&h2=1000" }
+          - { name: primlight-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two&k=2" }
+          - { name: primw823-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two&w=823&h1=683&h2=1637" }
+          - { name: primw832-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two&w=832&h1=688&h2=1632" }
+          - { name: primw832-2, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two&w=832&h1=688&h2=1632" }
+          - { name: primw540-1, gpu: swangle_indirect, secs: 300, page: "load2.html?m=two&w=540&h1=448&h2=1074" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
