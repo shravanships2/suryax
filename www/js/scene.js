@@ -1624,11 +1624,13 @@
     if (own && !opts.noGlass && !opts.noMark) existingMark(grp, g);
     return onFloor(grp, g);
   }
-  /* 6.21.0: the steel of a table knows how high it stands over its floor: it mirrors that floor (look/surface.js, LOOK4) */
+  /* 6.21.0: the steel of a table knows its floor and the modules over it: it mirrors both (look/surface.js, SF.table). One value for a whole mesh:
+     an attribute that steps by the instance has one entry where nothing is drawn as instances */
   function onFloor(grp, g) {
-    if (LK.surface && LK.surface.stands) for (const x of grp.children) {
+    const tb = LK.surface && LK.surface.table && LK.surface.table(g);
+    if (tb) for (const x of grp.children) {
       const mt = Array.isArray(x.material) ? x.material[0] : x.material, at = x.geometry && x.geometry.attributes.position;
-      if (x.isMesh && !x.isInstancedMesh && at && mt && LK.surface.stands((mt.userData && mt.userData.key) || '')) x.geometry.setAttribute('floorY', new T.BufferAttribute(new Float32Array(at.count).fill(g.base / 1000), 1));
+      if (x.isMesh && !x.isInstancedMesh && at && mt && LK.surface.stands((mt.userData && mt.userData.key) || '')) for (const [k, q] of [['tabC', tb.c], ['tabU', tb.u], ['tabV', tb.v]]) x.geometry.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(q), q.length));
     }
     return grp;
   }

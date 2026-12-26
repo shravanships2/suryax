@@ -17,7 +17,7 @@
      and hue how much of the colour of both it keeps (onRoof below), tex a drawn finish (none: any older texture is taken off; 'keep':
      the older one stays). A name not here is left as it is made. 'wall-peach' is found as 'wall', 'nWall3' as 'nWall', 'coatTint:hdg'
      as 'coatTint' */
-  const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.37, 0.88, 1.4, 0.95, null, 0.35);
+  const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.43, 0.88, 1.25, 0.95, null, 0.75);
   SF.F = {
     // plaster and concrete: matte, plain
     wall: f(0.9), band: f(0.85), coping: f(0.85), plinth: f(0.9), nWall: f(0.9), nBand: f(0.85), nCoping: f(0.85), nSlab: f(0.9),
@@ -104,7 +104,7 @@
     return m;
   };
   const wearOf = (key) => { const W = SF.WEAR; return W[key] || W[key.replace(/\d+$/, '')] || W[key.replace(/[-:].*$/, '')]; };
-  // the steel of a table: its meshes bring floorY
+  // the steel of a table: its meshes bring where the modules over it lie and how deep its floor (tabC, tabU, tabV; scene.js, onFloor)
   SF.stands = (key) => /^(coat:|coatTint:)|^(zam|steel|hdg|gal)$/.test(key) && key !== 'coat:paint';
   SF.dress = function (key, m, K) {
     if (!m || !m.isMeshStandardMaterial) return;
@@ -127,18 +127,44 @@
      And a dull surface spreads what it mirrors: half of the colour goes (hue), so that steel is neither blue under the sky nor brown
      over the floor */
   SF.ROOF = [0.42, 0.40, 0.365];
-  /* the steel of a table knows how high it stands over its floor (floorY, scene.js). FOOT: near it a face in the shade mirrors the shade of its
-     own post and block: how light it is at the floor, and from how high (metres) it is as light as elsewhere; the third: how much more
-     of the sun a dull zinc sends back than one bounce of light in it does (three.js counts one) */
-  SF.FOOT = [0.5, 0.5, 1.9];
+  /* the steel of a table knows its floor and the modules over it: SF.table(g) gives their middle and the height of the floor, and their two half
+     sides, metres. So each point works out what its mirrored ray meets: the backs of the modules, the floor in their shade, or the floor in the
+     sun; that is what makes one side of a column dark and the next one light. One ray a point and no picture read, soft by how rough the steel is
+     and how far the ray goes. FOOT: near the floor a face mirrors the shade of its own post and block: how light it is there, and from how high
+     (metres) it is as light as elsewhere; the third: how much more of the sun a dull zinc sends back than one bounce of light in it does (three.js
+     counts one). SHED: what the backs of the modules send down, what the floor under them has of the sky, how wide the mirrored ray spreads a metre.
+     SHUT: how much of the sky and of the floor in the sun is left where the member hides them itself (inside a C): by what the baked light finds
+     open there. All numbers by a search against Blender's picture of the same steel (tools/look/bench/steelfit.js) */
+  SF.FOOT = [0.9, 0.4, 3.0];
+  SF.SHED = [0.12, 0.45, 0.45];
+  SF.SHUT = [-0.1, 1.3, 1.1];
+  SF.table = function (g) {
+    const L = (g.panels || []).filter((p) => p.corners && !p.skip); if (!L.length) return null;
+    const a = L[0].corners, dir = (p, q) => { const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...d) || 1; return d.map((x) => x / l); };
+    const u = dir(a[0], a[1]), v = dir(a[0], a[3]), dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], E = [1e9, -1e9, 1e9, -1e9];
+    for (const p of L) for (const c of p.corners) { const x = dot(c, u), y = dot(c, v); E[0] = Math.min(E[0], x); E[1] = Math.max(E[1], x); E[2] = Math.min(E[2], y); E[3] = Math.max(E[3], y); }
+    const mx = (E[0] + E[1]) / 2, my = (E[2] + E[3]) / 2, n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], h = dot(a[0], n), hu = (E[1] - E[0]) / 2, hv = (E[3] - E[2]) / 2;
+    const w = (q, k) => [q[0] * k / 1000, q[2] * k / 1000, -q[1] * k / 1000];
+    return { c: [...w([0, 1, 2].map((k) => u[k] * mx + v[k] * my + n[k] * h), 1), g.base / 1000], u: w(u, hu), v: w(v, hv) };
+  };
   function onRoof(m, k, hue, how, stands) {
     const lit = (m.roofLit = { value: new T.Vector4(SF.ROOF[0] * k, SF.ROOF[1] * k, SF.ROOF[2] * k, hue) }), see = (m.roofSee = { value: new T.Vector4(...how) }), ft = (m.roofFoot = { value: new T.Vector3(...SF.FOOT) });
+    if (stands) { m.roofShed = { value: new T.Vector3(...SF.SHED) }; m.roofShut = { value: new T.Vector3(...SF.SHUT) }; }
     m.onBeforeCompile = (s) => {
       s.uniforms.roofLit = lit; s.uniforms.roofSee = see;
       if (stands) {
-        s.uniforms.roofFoot = ft;
-        s.vertexShader = 'attribute float floorY; varying float vOver;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvOver = floorY > 0.001 ? ( modelMatrix * vec4( transformed, 1.0 ) ).y - floorY : 9.0;');
-        s.fragmentShader = 'varying float vOver; uniform vec3 roofFoot;\n' + s.fragmentShader;
+        s.uniforms.roofFoot = ft; s.uniforms.roofShed = m.roofShed; s.uniforms.roofShut = m.roofShut;
+        const V3 = 'varying vec3 vStand; flat varying vec4 vTabC; flat varying vec3 vTabU; flat varying vec3 vTabV;\n';
+        s.vertexShader = 'attribute vec4 tabC; attribute vec3 tabU; attribute vec3 tabV;\n' + V3 + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+	vStand = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; vTabC = dot( tabU, tabU ) > 0.0 ? vec4( ( modelMatrix * vec4( tabC.xyz, 1.0 ) ).xyz, tabC.w ) : vec4( 0.0, 0.0, 0.0, -99.0 ); vTabU = mat3( modelMatrix ) * tabU; vTabV = mat3( modelMatrix ) * tabV;`);
+        s.fragmentShader = V3 + `uniform vec3 roofFoot; uniform vec3 roofShed; uniform vec3 roofShut;
+          // how much of a ray from p along d ends on the modules: far: metres it has gone already, wide: how much it spreads a metre
+          float onModules( vec3 p, vec3 d, float far, float wide ) {
+            vec3 n = cross( vTabU, vTabV ); float k = dot( d, n ), s = dot( vTabC.xyz - p, n ) / ( abs( k ) < 1e-5 ? 1e-5 : k ), w = 0.03 + wide * ( far + max( s, 0.0 ) );
+            vec3 q = p + d * s - vTabC.xyz; float lu = length( vTabU ), lv = length( vTabV );
+            return step( 0.0, s ) * smoothstep( - w, w, lu - abs( dot( q, vTabU ) ) / lu ) * smoothstep( - w, w, lv - abs( dot( q, vTabV ) ) / lv );
+          }
+        ` + s.fragmentShader;
       }
       s.fragmentShader = 'uniform vec4 roofLit; uniform vec4 roofSee;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         #if defined( USE_ENVMAP ) && NUM_DIR_LIGHTS > 0 && NUM_HEMI_LIGHTS > 0
@@ -150,9 +176,25 @@
           #endif
           vec3 mirrored = inverseTransformDirection( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, rough2 ), viewMatrix );
           vec3 floorLight = roofLit.rgb * ( directionalLights[ 0 ].color * max( 0.0, inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ).y ) + hemisphereLights[ 0 ].skyColor );
+          vec3 plain = radiance;
           radiance = open * radiance + floorSeen * ( 1.0 - smoothstep( - wide, wide, mirrored.y ) ) * envMapIntensity * RECIPROCAL_PI * max( vec3( 0.0 ), floorLight - hemisphereLights[ 0 ].groundColor );
           radiance = mix( vec3( dot( radiance, vec3( 0.3, 0.5, 0.2 ) ) ), radiance, roofLit.a );
-          ${stands ? 'radiance *= mix( roofFoot.x, 1.0, smoothstep( 0.0, roofFoot.y, vOver ) ); reflectedLight.directSpecular *= roofFoot.z;' : ''}
+          ${stands ? `if ( vTabC.w > - 90.0 ) {
+            float over = max( vStand.y - vTabC.w, 0.0 );
+            vec3 sunTo = inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ), r = normalize( mirrored ), down = normalize( vec3( r.x, min( r.y, - 0.16 ), r.z ) );
+            float go = over / - down.y; vec3 at = vStand + down * go;
+            float dark = onModules( at, sunTo, go, roofShed.z ), roofed = onModules( vec3( at.x, vTabC.w, at.z ), vec3( 0.0, 1.0, 0.0 ), 2.0, 0.5 );
+            float free = 1.0;   // the sky and the floor in the sun may be hidden by the lips and flanges of the member itself: the baked light knows it
+            #ifdef USE_LIGHTMAP
+              if ( lightMapTexel.a > 0.5 ) free = clamp( roofShut.x + roofShut.y * ( lightMapTexel.r + lightMapTexel.g ) + roofShut.z * lightMapTexel.b, 0.0, 1.2 );
+            #endif
+            vec3 floorHere = roofLit.rgb * ( free * directionalLights[ 0 ].color * max( 0.0, sunTo.y ) * ( 1.0 - dark ) + hemisphereLights[ 0 ].skyColor * mix( 1.0, roofShed.y, roofed ) );
+            vec3 above = mix( free * plain, roofShed.x * floorLight * envMapIntensity * RECIPROCAL_PI, onModules( vStand, r, 0.0, roofShed.z ) * step( 0.0, r.y ) );
+            radiance = mix( above, floorHere * envMapIntensity * RECIPROCAL_PI, 1.0 - smoothstep( - wide, wide, mirrored.y ) );
+            radiance = mix( vec3( dot( radiance, vec3( 0.3, 0.5, 0.2 ) ) ), radiance, roofLit.a ) * mix( roofFoot.x, 1.0, smoothstep( 0.0, roofFoot.y, over ) );
+            skySeen = 1.0;
+          }
+          reflectedLight.directSpecular *= roofFoot.z;` : ''}
         #endif`);
     };
     m.customProgramCacheKey = () => (stands ? 'roofFoot' : 'roof');

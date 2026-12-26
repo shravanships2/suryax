@@ -334,12 +334,23 @@
     // corner i of the ring, o out of the walls, as edge e of it ends there: round the corner, or square to the wall where another house stands against one of the two walls there
     const shut = (k, at) => !!W && W.list.some((x) => x.id !== w.id && x.shape === 'prism' && x.k.room && x.z0 <= w.z0 + 1 && x.z1 > w.z0 + 500 && G.inPoly(x.poly, ...spot(E[k], at, 120)));
     const out = (i, o, e) => { const p = E[(i + n - 1) % n].n, q = E[i].n, k = o / Math.max(0.35, 1 + p[0] * q[0] + p[1] * q[1]), b = (i + n - 1) % n, square = shut(b, E[b].len - Math.min(150, E[b].len / 2)) || shut(i, Math.min(150, E[i].len / 2)); return square ? [poly[i][0] + E[e].n[0] * o, poly[i][1] + E[e].n[1] * o] : [poly[i][0] + (p[0] + q[0]) * k, poly[i][1] + (p[1] + q[1]) * k]; };
-    const z = w.z0 + 2;
+    const z = w.z0 + 2, roof = P ? P.inner || P.poly : null;
+    // on a roof: only as far as the roof goes, or the dark of a stair room at the edge hangs in the air before the front. The roof in triangles, each strip cut by each
+    const tri = roof ? T.ShapeUtils.triangulateShape(G.ccw(roof).map((q) => new T.Vector2(q[0], q[1])), []).map((f) => G.ccw(f.map((k) => G.ccw(roof)[k]))) : null;
+    const strip = (e, a, b, c, d, a0, a1, o0, o1) => {
+      if (!tri) return quad(a, b, c, d, a0, a1);
+      for (const t of tri) {
+        const q = G.clipConvex(G.ccw([a, b, c, d].map((v) => [v[0], v[1]])), t); if (!q || q.length < 3) continue;
+        const dark = (v) => a0 + (a1 - a0) * Math.max(0, Math.min(1, ((v[0] - e.a[0]) * e.n[0] + (v[1] - e.a[1]) * e.n[1] - o0) / (o1 - o0)));
+        for (let k = 1; k + 1 < q.length; k++) for (const v of [q[0], q[k], q[k + 1]]) pt(v[0], v[1], z, dark(v));
+      }
+    };
     if (w.z0 < 1 || P) for (let i = 0; i < n; i++) {
       const j = (i + 1) % n, m = spot(E[i], E[i].len / 2, 220);
       if (E[i].len < 300 || (P && !G.inPoly(P.inner || P.poly, m[0], m[1]))) continue;      // a stair room at the edge of a roof has no floor outside
       const at = (k, o) => [...out(k, o, i), z], J = FOOT.joint;
-      quad(at(i, 0), at(j, 0), at(j, J), at(i, J), FOOT.line, FOOT.line); quad(at(i, J), at(j, J), at(j, FOOT.far * 0.35), at(i, FOOT.far * 0.35), FOOT.dark, FOOT.dark * 0.38); quad(at(i, FOOT.far * 0.35), at(j, FOOT.far * 0.35), at(j, FOOT.far), at(i, FOOT.far), FOOT.dark * 0.38, 0);
+      const M = FOOT.far * 0.35, F = FOOT.far, k = FOOT.dark;
+      for (const [o0, o1, a0, a1] of [[0, J, FOOT.line, FOOT.line], [J, M, k, k * 0.38], [M, F, k * 0.38, 0]]) strip(E[i], at(i, o0), at(j, o0), at(j, o1), at(i, o1), a0, a1, o0, o1);
     }
     // a house next door: the upright joint with ours, on its wall
     const H = W && W.house;

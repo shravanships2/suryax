@@ -15,7 +15,7 @@ engine of this version is the sun itself (`engine-3.md`).
 
 | File | What |
 |---|---|
-| `palette.js` | The colour of every material by its name, linear 0 to 1 (`P.C`); the marks over the scene (`P.MARK`); `P.next`: the paints of what is not ours, by the building's place in the plan; `P.dull`: a paint that keeps only a part of the light's colour and takes light from the base on its shaded side (next door, the rim of the base). A colour is changed here and nowhere else. |
+| `palette.js` | The colour of every material by its name, linear 0 to 1 (`P.C`); the marks over the scene (`P.MARK`); `P.next`: the paints of what is not ours, by the building's place in the plan; `P.dull`: a paint that keeps only a part of the light's colour and takes light from the base on its shaded side (next door, the rim of the base); `P.lift`: wood and window frames take the light that sill and ground throw into a deep opening, or the shade under every lintel is a black bar. A colour is changed here and nowhere else. |
 | `surface.js` | How rough, how metallic, which picture (tiles, terracotta, mosaic, cells); `SF.WEAR`: the trace of unevenness (2 to 3 %); the panel's cells, busbars, frame, dust; how steel mirrors the sky and the floor (`SF.STEEL`) and goes darker towards its foot (`SF.FOOT`; the mesh brings the height of its floor, `floorY`, `onFloor` in `scene.js`). |
 | `shapes.js` | The solids: walls with a coping, slabs, tanks, exact to the plan (below, What is drawn past the plan). |
 | `details.js` | Windows set into the wall, their frames, the room behind the glass with a curtain, one kind of glass for a whole front, the lamps after sunset (`EVE`) and what they throw on reveal, sill and ground (`spill`). Where windows stand is a rule, not a measurement (open point 581). `contact`: the fine joint and the breath of dark where walls meet the ground and where the wall next door meets ours (585). |
@@ -37,8 +37,8 @@ They are loaded by `www/index.html` and `www/design.html` (the customer's page h
 
 1. **The sun** by its height: colour and strength from Blender's sky, measured (`LT.TABLE`). Straight at the sun; the angle to the surface is the graphics chip's.
 2. **The sky** and **the ground** on each surface: how much of each a point sees is in the atlas (`bake.js`: r sky, g ground, b a floor in the sun), their colour from
-   `LT.at`. What is none of the three is a thing in the shade: it sends back `BK.dim` 0.15 of the sky's own light, a little more in deep corners (`hid`). A floor that sees little of the sky sees the
-   lowest of it, which is paler (under a table the shade is a slate, in the open it is blue, as in the website's pictures). `LT.CALM` 0.18: the sky's light on walls and floors is that much less blue; glass and steel mirror the sky as it is.
+   `LT.at`. What is none of the three is a thing in the shade: it sends back `BK.dim` 0.18 of the sky's own light, a little more in deep corners (`hid`). A floor that sees little of the sky sees the
+   lowest of it, which is paler (under a table the shade is a slate, in the open it is blue, as in the website's pictures). `LT.CALM` 0.18 with the sun high, 0.42 under 20 degrees: the sky's light on walls and floors is that much less blue; glass and steel mirror the sky as it is.
    `LT.round`: a wall that looks to the glow of a low sun gets more of it than one that looks away.
 3. **What is thrown back** by a floor in the sun (warm) on what stands over it (`LT.BACK.lit`).
 4. **The tone curve**: Blender's AgX, medium high contrast, as a formula. Then **the grade** (`LT.GRADE`), only what is needed: what the sun lights 3 % brighter, the shade 10 % lighter, colours 3 % stronger, no tint. With it a wall
@@ -82,8 +82,8 @@ so no card is seen as a plate; from far a point of the screen is leaf or air by 
 
 ## The hours
 
-The deep green goes a step darker at dusk and stays one plain colour (a glow in it was tried in round 7 and taken out). Near sunrise and sunset the camera opens up to two and a half times, the low sun is gold; with the sun gone the light turns blue and
-a third darker at once, holds for three degrees, then goes to a quiet blue night within nine more. Lamps burn in about six of ten rooms from a little before sunset. By day the glass mirrors the
+The deep green goes a step darker at dusk and stays one plain colour (a glow in it was tried in round 7 and taken out). Near sunrise and sunset the camera opens up to two and a half times (between 4 and 25 degrees a sixth less, or two lit faces of a house have one tone and its corner is gone), the low sun is gold; with the sun gone the light turns blue and
+a third darker at once, holds for three degrees, then goes to a quiet blue night within nine more. Lamps burn in about six of ten rooms with the sun one degree high and lower. By day the glass mirrors the
 sky of the website's picture (`light.js`, `LT.SKY`), near sunrise and sunset the sky of the hour (`sky.js`).
 
 ## How it is checked (`tools/look/`)

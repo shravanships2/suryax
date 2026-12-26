@@ -151,3 +151,18 @@ To keep: the cast shadows with the strips of light between the modules; the smoo
 Changed after it: the light that the base and the road throw on the walls next door (`palette.js`, `dull`, `fill`), most of it low on the wall; the joint between two houses and the breath of dark at the foot of every house, not only of ours (`details.js`, `contact`; it had left out
 the neighbours by mistake); crisper crowns, the shade of a house soft on leaves and never black (`scene.js`, `inAir`); the picture darker once the sun is gone, and the lamps light their reveal, their sill and a patch of ground (`details.js`, `spill`); the base the
 colour of the house's floor again, only its rim keeps less of the evening's gold; deep corners a little lighter (`bake.js`, `hid`); the tank a little glossier.
+
+## Round 9 (26 Dec 2026): lamps that light, joints between houses
+
+The judge: realism 7 ("the noon views from above alone would be 8"), materials 7, lighting 7, sky 6, surroundings 6, overall harmony 7. His five, the worst first:
+
+1. Walls even from top to bottom; at 16:24 and 17:06 both lit faces of the house in one tone, its corner gone. (He asks for the west face 15 to 20 % brighter. The house of that board faces 205 degrees: at 16:24 the sun gives its front 0.84 and its side 0.50. It stays as the sun has it; only the opening is less wide.)
+2. Morning and dusk: the shade lilac and steel blue, a patch of light before the house at 7:18 with no lamp on, dead modules at 17:42.
+3. The shade under the table too dark, near steel like plastic, a black bar over doors and windows (named by four judges).
+4. A blank neighbour stands in front in the site pictures (the pictures are taken from one fixed side; the app's own first view looks from the side where our house stands free).
+5. Trees like smoke, lighter than the backdrop.
+
+To keep: the noon shadows; the noon view from above.
+
+Changed after it: the sky's light on walls 42 % less blue under a sun lower than 20 degrees (`light.js`, CALM), the camera opened a sixth less between 4 and 25 degrees; lamps only from the sun one degree high, their patch on the ground smaller; wood and window frames
+take the light that sill and ground throw into the opening (`palette.js`, `lift`); crowns a fifth darker; steel a little less rough.
