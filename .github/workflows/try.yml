@@ -27,17 +27,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: trace, page: 'index.html?demo=1&trace=1', gpu: swiftshader_indirect, secs: 160 }
-          - { name: lit, page: 'index.html?demo=1&off=lit', gpu: swiftshader_indirect, secs: 160 }
-          - { name: tex, page: 'index.html?demo=1&fix=tex', gpu: swiftshader_indirect, secs: 160 }
-          - { name: clamp, page: 'index.html?demo=1&fix=clamp', gpu: swiftshader_indirect, secs: 160 }
-          - { name: nolook, page: 'index.html?demo=1&fix=nolook', gpu: swiftshader_indirect, secs: 160 }
-          - { name: one, page: 'index.html?demo=1&fix=one', gpu: swiftshader_indirect, secs: 160 }
-          - { name: cont, page: 'index.html?demo=1&fix=cont', gpu: swiftshader_indirect, secs: 160 }
-          - { name: always, page: 'index.html?demo=1&fix=always', gpu: swiftshader_indirect, secs: 160 }
-          - { name: split, page: 'index.html?demo=1&fix=split', gpu: swiftshader_indirect, secs: 160 }
-          - { name: near, page: 'index.html?demo=1&fix=near', gpu: swiftshader_indirect, secs: 160 }
-          - { name: d24, page: 'index.html?demo=1&fix=d24', gpu: swiftshader_indirect, secs: 160 }
+          - { name: plain, page: 'index.html?demo=1&x=1', gpu: swiftshader_indirect, secs: 150 }
+          - { name: nolook, page: 'index.html?demo=1&fix=nolook', gpu: swiftshader_indirect, secs: 150 }
+          - { name: angle, page: 'index.html?demo=1&x=1', gpu: swangle_indirect, secs: 150 }
+          - { name: anglesplit, page: 'index.html?demo=1&fix=split', gpu: swangle_indirect, secs: 150 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
