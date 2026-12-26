@@ -10,6 +10,16 @@ const path = require('path');
 const PORT = 8790 + Math.floor(Math.random() * 100);
 // some flows only: node test/ui/fingers.cjs kit panels
 const ONLY = process.argv.slice(2);
+// FINGERS_PART=2/6: the second of six parts of about equal length, for build machines side by side (6.21.0: with the new look all of it takes 50 minutes on
+// a computer without a graphics chip, and a release waits for it). Seconds of each flow, measured on 26 Dec 2026; a flow not named here counts as 60
+const LONG = { blocks: 50, phone: 323, panels: 39, kit: 64, more: 219, camera: 56, build63: 30, build631: 39, build632: 85, build65: 60, build66: 167, build662: 17, build67: 36, build68: 69, build69: 39, build610: 26, build611: 45, build613: 49, build614: 15, build6141: 64, build6142: 95, build6143: 23, build615: 69, build6151: 43, build6160: 158, build6170: 101, build6171: 62, build6172: 32, build6173: 138, build6174: 117, build6175: 22, build6180: 53, build6181: 57, build6182: 46, build6190: 106, build6191: 163, build6200: 183, build6210: 23, rest: 27, picture: 11, late: 9, arka: 52 };
+function partOf(names) {
+  const m = /^(\d+)\/(\d+)$/.exec(process.env.FINGERS_PART || '');
+  if (!m) return null;
+  const sums = new Array(Number(m[2])).fill(0), mine = [], long = (x) => LONG[x] || 60;
+  for (const x of names.slice().sort((a, b) => long(b) - long(a) || (a < b ? -1 : 1))) { const i = sums.indexOf(Math.min(...sums)); sums[i] += long(x); if (i + 1 === Number(m[1])) mine.push(x); }
+  return new Set(mine);
+}
 const BASE = 'http://localhost:' + PORT + '/index.html';
 const out = [];
 let failed = 0;
@@ -48,7 +58,7 @@ async function session(browser, fn, name) {
   const p = await ctx.newPage();
   p.setDefaultTimeout(20000);
   const errs = [];
-  p.on('console', (m) => { const t = m.text(); if (/ROOFAPP (error|failed|rejection|video failed (?!stopped))/.test(t)) errs.push(t.slice(0, 400)); });
+  p.on('console', (m) => { const t = m.text(); if (/ROOFAPP (error|failed|rejection|video failed (?!stopped))|Shader Error/.test(t)) errs.push(t.slice(0, 400)); });   // (a shader that does not compile leaves a thing out of the picture and says no more than this)
   p.on('pageerror', (e) => errs.push('page error: ' + e.message + ' ' + ((e.stack || '').split('\n')[1] || '')));
   const cdp = await ctx.newCDPSession(p);
   // FINGERS_FRAME=800: while the view moves by itself, every frame of the page takes 800 ms more after its scripts
@@ -5381,6 +5391,16 @@ async function build6210(T) {
   await p.evaluate(() => { RP.app.setTab('sun'); RP.app.setDay('12-21'); }); await calm();
   v = await p.evaluate(() => { const q = RP.sun.day(RP.app.S.location, RP.shade.YEAR, 12, 21), t = (h) => RP.report.hourText(Math.round(h * 60) / 60), x = document.querySelector('#tray .facts').textContent; return { x, rise: t(q.rise), set: t(q.set) }; });
   ok('the Sun tab: sunrise and sunset to the minute', v.x.includes(v.rise) && v.x.includes(v.set) && v.rise === '7:03 am' && v.set === '5:29 pm', v);
+  // the note a phone keeps while it counts the light of the sky for the first time (look/bake.js, NOTE). It goes when the graphics chip is through. Still there at a
+  // start, the app ended in the middle of it: this phone goes without that light, and nothing of the view is missing
+  const NOTE = 'suryax.skylight.1';
+  v = await p.evaluate((k) => ({ ok: RP.look.bake.ok, done: RP.look.bake.done, unsure: RP.look.bake.unsure(), note: localStorage.getItem(k) }), NOTE);
+  ok('the light of the sky is counted, and the note of its first count is gone', v.ok && v.done >= 24 && !v.unsure && v.note === null, v);
+  await p.evaluate((k) => localStorage.setItem(k, 'counting'), NOTE);
+  await T.open('demo=1&objects=1&road=1'); await calm(); await wait(400);
+  v = await p.evaluate((k) => { const R = RP.scene.three.renderer, g = R.getContext(), L = R.info.programs; return { ok: RP.look.bake.ok, note: localStorage.getItem(k), programs: L.length, broken: L.filter((x) => !g.getProgramParameter(x.program, g.LINK_STATUS)).length }; }, NOTE);
+  ok('a phone that went down in its first count goes without that light from then on, and every program of the view is whole', v.ok === false && v.note === 'without' && v.programs > 12 && v.broken === 0, v);
+  await p.evaluate((k) => localStorage.removeItem(k), NOTE);
 }
 
 /* 6.20.0 (Bharat, 25 Dec 2026, 12:37: "build the next verison on page thing now and on the approval of design from these
@@ -5661,8 +5681,11 @@ async function build6200(T) {
   try {
     await warmThumbs(browser);
     out.push(THUMBS ? '== the pictures of the kinds made once: ' + Math.round(THUMBS.length / 1024) + ' KB' : '== the pictures of the kinds could not be made first: each flow makes its own');
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['build6190', build6190], ['build6191', build6191], ['build6200', build6200], ['build6210', build6210], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
-      if (ONLY.length && !ONLY.includes(name)) continue;
+    const FLOWS = [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['build6190', build6190], ['build6191', build6191], ['build6200', build6200], ['build6210', build6210], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]];
+    const PART = partOf(FLOWS.map((f) => f[0]));
+    if (PART) out.push('== part ' + process.env.FINGERS_PART + ': ' + [...PART].join(' '));
+    for (const [name, fn] of FLOWS) {
+      if ((ONLY.length && !ONLY.includes(name)) || (PART && !PART.has(name))) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();
       await session(browser, fn, name);
