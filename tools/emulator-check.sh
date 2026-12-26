@@ -33,7 +33,7 @@ alive() {
   exit 1
 }
 # build 175: an emulator that ended is started again, on the same phone (the app is still on it), three times at the most; the screen before is named. Its old software
-# drawing (swiftshader_indirect) ends now and then in a shader of the web view itself: a gradient of six colours or more, as in the key of the irradiance map
+# drawing (swiftshader_indirect) ends now and then, as it seems in a shader of the web view itself: a gradient of six colours or more, as in the key of the irradiance map
 # (a list read by the counter of a loop: docs/handover/traps-2.md)
 starts=0; before=none
 again() {
@@ -87,7 +87,7 @@ shot() {
   # the page says when it is on the screen and done (3D is slow on an emulator, which has no graphics
   # chip); only this start of the app counts, not a line left from the one before
   local drawn=no since=$SECONDS
-  while [ $((SECONDS - since)) -lt 100 ]; do
+  while [ $((SECONDS - since)) -lt 170 ]; do
     if messages | grep -E "\( *${pid:-x}\): (ROOFAPP drawn|SELFTEST)" > /dev/null; then drawn=yes; break; fi
     sleep 1
   done

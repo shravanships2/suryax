@@ -307,7 +307,8 @@
     times.sort((a, b) => a - b);
     const mid = times[20];
     times = [];
-    if (mid > 42 && slow < 2) { slow++; SC.three.renderer.setPixelRatio(slow === 1 ? Math.min(1.4, root.devicePixelRatio || 1) : 1); if (slow === 2) SC.quality('fast'); SC.resize(); }
+    if (root.TRY && root.TRY.off('slow')) return;
+    if (mid > 42 && slow < 2) { slow++; if (slow === 1) SC.ratio(Math.min(1.4, root.devicePixelRatio || 1)); else SC.quality('fast'); }
   }
   ST.slow = () => slow;
 

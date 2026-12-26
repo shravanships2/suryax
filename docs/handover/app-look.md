@@ -108,7 +108,7 @@ sky of the website's picture (`light.js`, `LT.SKY`), near sunrise and sunset the
 
 ## On a phone: what the shaders keep to, and what happens when one fails
 
-Build 170 passed every finger test in a browser and took Android's emulator down with the first house it drew. Two shaders of ours, both legal, ended two graphics drivers (`traps-2.md`). Since build 175:
+Build 170 passed every finger test in a browser and took Android's emulator down with the first house it drew. Two shaders of ours, both legal, ended two graphics drivers (`traps-2.md`). Since build 177:
 
 1. **For the points of a picture no list is read by a number that is worked out** (`d[ i ]` in a loop): the four directions of the count are written out one after the other by the code (`SEEN` in `bake.js`).
 2. **No `texelFetch` on one element of a list of pictures** (`directionalShadowMap[ 0 ]`): `textureLod` at the middle of the point reads the same number.
@@ -116,7 +116,7 @@ Build 170 passed every finger test in a browser and took Android's emulator down
 4. **The note** (`NOTE` in `bake.js`, `prove` in `pace.js`): the phone keeps `suryax.skylight.1` = "counting" from the first count until its graphics chip says that it is through. Still there at the next start, the app ended in the middle of it:
    the note says "without", and this phone goes without the light of the sky (an even light in its place: nothing is missing, the shade is flatter; `ROOFAPP light` in the log). So a driver that fails takes the app down once, not at every start; on the web the same, also when
    the browser takes the drawing away in that moment. **The number in the name goes up with every change of the shaders of the count**: each phone then tries again. Nothing on a screen says so (open point 589).
-5. **The gate** (`tools/opens.sh`, job `opens`): before a release three screens open on the emulator with each of its two graphics back ends; a phone that goes down, a shader that does not compile, a page not drawn in four minutes stops the release.
+5. **The gate** (`tools/opens.sh`, job `opens`): before a release three screens open on the emulator with each of its two graphics back ends; a phone that goes down, a shader that does not compile, a page not drawn in nine minutes stops the release, when it happens twice, on two fresh phones (the emulator goes down by itself in about one run of five: a fault of ours does it every time).
 6. The finger tests fail on any shader error in any flow, and the flow `build6210` opens the view without the light of the sky too (a fault in the steel's shader of that way had been seen by nobody; another, the shade of the trees in See-through, came out the same day).
 7. **The screens go first** (`PC.busy` in `pace.js`): for 400 ms after a tap or a key and 200 ms after a scroll, anywhere, nothing is counted and no frame at rest is drawn, so a sheet slides in with all of the phone's power. And **nothing is given to the chip on top of what it is still at**: a phone that needs more than 1.2 s for one frame at rest gets none any more (`SL.TIRED`), or they pile up for a minute (seen on the emulator: the next start of the app stood still behind them).
 

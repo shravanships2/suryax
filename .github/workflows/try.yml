@@ -2,21 +2,82 @@
 name: Trials
 on: { push: { branches: [web-check] } }
 env: { ROOF_VERSION: '0.0.1' }
-concurrency: { group: trials, cancel-in-progress: true }
 jobs:
-  fingers:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 50
-    strategy:
-      fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6] }
+  android:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - name: A browser to test in
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - run: node tools/build.mjs
+      - run: gradle --no-daemon --console=plain :app:assembleRelease
+        working-directory: android
+      - run: cp android/app/build/outputs/apk/release/app-release.apk suryax-android.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: suryax-try, path: suryax-android.apk, retention-days: 1 }
+  emulator:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: base-a, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1&off=once|index.html?demo=1&example=colony&tab=solar&view=under&off=once|index.html?demo=1&sheet=design&off=once|index.html?demo=1&sheet=design&off=once" }
+          - { name: base-b, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1&off=once|index.html?demo=1&example=colony&tab=solar&view=under&off=once|index.html?demo=1&sheet=design&off=once|index.html?demo=1&sheet=design&off=once" }
+          - { name: fin-a, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
+          - { name: fin-b, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
+          - { name: fin-c, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
+          - { name: nofin-a, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1&off=finish|index.html?demo=1&example=colony&tab=solar&view=under&off=finish|index.html?demo=1&sheet=design&off=finish|index.html?demo=1&sheet=design&off=finish" }
+          - { name: nofin-b, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1&off=finish|index.html?demo=1&example=colony&tab=solar&view=under&off=finish|index.html?demo=1&sheet=design&off=finish|index.html?demo=1&sheet=design&off=finish" }
+          - { name: noslow, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1&off=slow.once|index.html?demo=1&example=colony&tab=solar&view=under&off=slow.once|index.html?demo=1&sheet=design&off=slow.once|index.html?demo=1&sheet=design&off=slow.once" }
+          - { name: nostill, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1&off=still.once|index.html?demo=1&example=colony&tab=solar&view=under&off=still.once|index.html?demo=1&sheet=design&off=still.once|index.html?demo=1&sheet=design&off=still.once" }
+          - { name: old167, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: suryax-try, path: dist }
+      - name: The app of build 167
+        if: startsWith(matrix.name, 'old167')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: rm -f dist/*.apk && gh release download v6.20.0-build-167 -R ${{ github.repository }} -p '*.apk' -D dist && mv dist/*.apk dist/suryax-android.apk && ls -la dist
+      - name: Let the emulator use the build machine's speed-up
         run: |
-          npm install --no-save --no-package-lock playwright@1.56.0
-          npx playwright install --with-deps chromium
-      - run: node test/ui/fingers.cjs
-        env: { FINGERS_PART: '${{ matrix.part }}/6' }
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          ram-size: 4096M
+          heap-size: 512M
+          cores: 3
+          emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          disable-animations: true
+          script: bash tools/try.sh dist/suryax-android.apk shots "${{ matrix.page }}" ${{ matrix.secs }}
+      - name: What the crash dump says
+        if: always()
+        run: for f in $(find /tmp/android-runner -name '*.dmp' 2>/dev/null | head -2); do ls -la "$f"; python3 tools/dump.py "$f" || true; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.name }}", path: shots, retention-days: 1 }
+  collect:
+    needs: emulator
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'shots-*', path: all }
+      - run: |
+          cd all && git init -q && git checkout -q -b shots && git -c user.name=suryax-ci -c user.email=ci@stgreenenergy.in add -A
+          git -c user.name=suryax-ci -c user.email=ci@stgreenenergy.in commit -q -m "Trials of $GITHUB_SHA" --allow-empty
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/shots"

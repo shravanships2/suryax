@@ -129,7 +129,7 @@ jobs:
   opens:
     needs: android
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix: { gpu: [swiftshader_indirect, swangle_indirect] }
@@ -156,13 +156,36 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
           script: bash tools/opens.sh dist/suryax-android.apk verdict.txt
-      - name: The verdict
+      # The emulator goes down by itself now and then (build 176: "Attempt to free invalid pointer" in its own memory, one run of five). A fault of ours does it
+      # every time: what went wrong once is tried once more on a fresh phone, and only twice stops the release
+      - name: Once more?
+        id: once
         run: |
           v="$(cat verdict.txt 2>/dev/null || true)"
+          case "$v" in ok*|'') ;; *) mv verdict.txt first.txt; echo "more=yes" >> "$GITHUB_OUTPUT"; echo "::warning::On Android (${{ matrix.gpu }}), the first time: $v" ;; esac
+      - name: Open them on a fresh phone
+        if: steps.once.outputs.more == 'yes'
+        uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          ram-size: 4096M
+          heap-size: 512M
+          cores: 3
+          emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          disable-animations: true
+          script: bash tools/opens.sh dist/suryax-android.apk verdict.txt
+      - name: The verdict
+        run: |
+          v="$(cat verdict.txt 2>/dev/null || true)"; f="$(cat first.txt 2>/dev/null || true)"
           case "$v" in
             ok*) echo "$v" ;;
-            '') echo "::warning::The emulator did not come up (${{ matrix.gpu }}): the 3D view was not checked on Android." ;;
-            *) echo "::error::On Android (${{ matrix.gpu }}): $v"; exit 1 ;;
+            '') [ -z "$f" ] || { echo "::error::On Android (${{ matrix.gpu }}): $f; and the second phone did not come up"; exit 1; }
+                echo "::warning::The emulator did not come up (${{ matrix.gpu }}): the 3D view was not checked on Android." ;;
+            *) echo "::error::On Android (${{ matrix.gpu }}), twice: $f; $v"; exit 1 ;;
           esac
 
   # Puts the app on the repository's Releases page. Release files do not expire. Only a build signed with

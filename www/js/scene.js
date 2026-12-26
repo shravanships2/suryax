@@ -2931,7 +2931,7 @@
   SC.shot = function (w, h, setup, plan) {
     if (!SC.ok || SC.lost) return null;
     if (LK.still) LK.still.stop();
-    const pr = renderer.getPixelRatio(), aspect = camera.aspect;
+    const aspect = camera.aspect;
     // drawn at twice the size and made smaller: smooth edges on thin steel and panel lines. 6.15.0: with the light
     // gathered over many frames each frame is moved by a part of a pixel, which smooths the edges at the true size
     const many = gatherN() > 1;
@@ -2942,8 +2942,7 @@
     for (const t of exTags) t.visible = false;   // 6.18.0: a picture of the document carries no tag of the screen
     for (const t of workMarks) t.visible = false;   // 6.18.2: nor a mark of the working view
     try {
-      renderer.setPixelRatio(1);
-      renderer.setSize(w * k, h * k, false);
+      sizeTo(w * k, h * k, 1);
       setLens(w / h);
       if (setup) setup();
       allLight();
@@ -2969,7 +2968,6 @@
       c.drawImage(renderer.domElement, 0, 0, w * k, h * k, 0, 0, w, h);
     } finally {
       shotSize = null;
-      renderer.setPixelRatio(pr);
       setLens(aspect);
       resize();
     }
@@ -3142,14 +3140,13 @@
      the caller makes it smaller). While a film runs the screen itself is not drawn. */
   SC.film = function (w, h) {
     if (!SC.ok || SC.lost || shotSize) return null;
-    const pr = renderer.getPixelRatio(), aspect = camera.aspect, was = paused;
+    const aspect = camera.aspect, was = paused;
     if (LK.still) LK.still.stop();
     const cap = Math.min(renderer.capabilities.maxTextureSize || 4096, 4096);
     const k = qualityNow === 'fast' ? 1 : Math.max(1, Math.min(2, Math.floor(cap / Math.max(w, h))));
     shotSize = [w, h];
     paused = true;
-    renderer.setPixelRatio(1);
-    renderer.setSize(w * k, h * k, false);
+    sizeTo(w * k, h * k, 1);
     setLens(w / h);
     let open = true;
     return {
@@ -3168,7 +3165,6 @@
         open = false;
         shotSize = null;
         paused = was;
-        renderer.setPixelRatio(pr);
         setLens(aspect);
         resize();
       },
@@ -3189,18 +3185,31 @@
     if (LK.pace) LK.pace.quality(q);
     const dpr = root.devicePixelRatio || 1;
     const pr = q === 'fast' ? 1 : q === 'sharp' ? Math.min(dpr, 2.5) : Math.min(dpr, 2);
-    renderer.setPixelRatio(pr);
+    ratio = pr;
     const ms = sunPoints();
     if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     resize();
   };
   SC.resize = () => resize();
+  /* points of the drawing to one of the page's (the customer's page lowers it on a slow phone) */
+  let ratio = 1;
+  SC.ratio = (v) => { ratio = v; resize(); };
+  /* the drawing takes another size: once for a change (three.js makes it anew for the ratio and again for the size), and only when the graphics chip is through with
+     what it was given. The emulator of Android wrote a frame into the memory of the old size, which it had just given back, and went down */
+  const has = new T.Vector2();
+  function sizeTo(w, h, pr) {
+    renderer.getSize(has); if (has.x === w && has.y === h && renderer.getPixelRatio() === pr) return;
+    const g = renderer.getContext(), Q = root.TRY;
+    if (Q && Q.off('once')) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); return; }
+    if (!g.isContextLost() && !(Q && Q.off('finish'))) g.finish();
+    renderer.setDrawingBufferSize(w, h, pr);
+  }
   function resize() {
     // a picture or a film at a size of its own is being drawn: the screen's size waits for its end
     if (shotSize) return;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    renderer.setSize(r.width, r.height, false);
+    sizeTo(r.width, r.height, ratio);
     setLens(r.width / r.height);
     fitOrtho();
     if (SC.onSize) SC.onSize();
@@ -3336,7 +3345,7 @@
     try {
       renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
     } catch (e) { SC.ok = false; return false; }
-    renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio((ratio = Math.min(root.devicePixelRatio || 1, 2)));
     try { maxAniso = Math.max(1, Math.min(16, renderer.capabilities.getMaxAnisotropy() || 4)); } catch (e) { maxAniso = 4; }
     renderer.outputColorSpace = T.SRGBColorSpace;
     // 6.7: tone mapping that keeps colours true and holds the bright sky and the white walls back from glare
