@@ -5,6 +5,7 @@
   const TRY = (window.TRY = { off: (k) => off.includes(k) });
   if (TRY.off('bake')) window.SURYAX_BAKE = 0;
   if (TRY.off('still')) window.SURYAX_STILL = 0;
+  const inner = window.parent !== window; if (TRY.off('pstill') && inner || TRY.off('astill') && !inner) window.SURYAX_STILL = 0; if (TRY.off('pbake') && inner || TRY.off('abake') && !inner) window.SURYAX_BAKE = 0;
   const say = (TRY.say = (t) => { try { if (N && N.say) { N.say(String(t)); return; } } catch (e) { /* said below */ } console.log('GLT ' + t); });
   const fix = (q.get('fix') || '').split('.'); TRY.fix = (k) => fix.includes(k);
   TRY.glsl = (g) => {
