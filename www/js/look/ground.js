@@ -14,7 +14,7 @@
   const N = (GR.N = {
     green: [15, 53, 20], dusk: [12, 42, 20], night: [7, 25, 17],   // the sun 10 degrees up and more; on the horizon; 8 below it
     paper: [246, 244, 239],                                        // under a picture that is printed
-    slab: [0.47, 0.465, 0.43], rough: 0.85, rim: 0.40,             // its edge a step darker than its top: a base, not a card
+    slab: [0.435, 0.428, 0.398], rough: 0.85, rim: 0.40,             // its edge a step darker than its top: a base, not a card
     margin: [1300, 2000], thick: [260, 400], wide: [15000, 45000], // for a site as wide as the first of `wide`, and as the second
     round: 0.085, corner: [1000, 3000], arc: 16,                   // a corner: its radius as a share of the shorter side, the least and the most, its steps
     thing: 1200, crown: 0.75, over: 500, verge: 1100, map: 400,    // round a pole or a tower; the share of a tree's crown; past a chajja; past a road; round a map
@@ -32,10 +32,40 @@
     // a plain colour is not put through the tone curve: the screen shows these very numbers
     S.scene.background = S.back.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, T.SRGBColorSpace);
   }
-  /* the sun is el degrees high */
-  GR.sky = function (el) { high = el; back(); };
+  /* the mood of the hour: with a low sun the green holds a breath of its light, low over the horizon and on the side where it stands; by day
+     and by night, over a plan and on paper it is one plain green. Added to it on the screen, 0 to 255: the sun 5 degrees up, on the horizon, 5 below */
+  GR.GLOW = [[5, [36, 38, 10]], [0, [42, 34, 14]], [-5, [12, 20, 26]]];
+  let veil = null; const near = new T.Vector3(0, 0, 1);
+  function glow() {
+    if (!veil) return;
+    const g = GR.GLOW, k = onPaper ? 0 : high >= 5 ? 1 - smooth((high - 5) / 11) : high >= -5 ? 1 : 1 - smooth((-high - 5) / 5), c = high >= 5 ? g[0][1] : high >= 0 ? mix(g[1][1], g[0][1], high / 5) : high >= -5 ? mix(g[2][1], g[1][1], (high + 5) / 5) : g[2][1], b = GR.colour(high), u = veil.material.uniforms;
+    veil.visible = k > 0.004;
+    u.green.value.set(b[0], b[1], b[2]).multiplyScalar(1 / 255); u.glow.value.set(c[0], c[1], c[2]).multiplyScalar(k / 255); u.to.value.copy(near);
+  }
+  function makeVeil(scene) {
+    const tri = new T.BufferGeometry(); tri.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    veil = new T.Mesh(tri, new T.ShaderMaterial({
+      uniforms: { green: { value: new T.Vector3() }, glow: { value: new T.Vector3() }, to: { value: new T.Vector3(0, 0, 1) } }, depthTest: false, depthWrite: false, toneMapped: false,
+      vertexShader: `varying vec3 vWay;
+        void main() {
+          vec3 v = isOrthographic ? vec3( 0.0, 0.0, - 1.0 ) : vec3( ( position.x + projectionMatrix[ 2 ][ 0 ] ) / projectionMatrix[ 0 ][ 0 ], ( position.y + projectionMatrix[ 2 ][ 1 ] ) / projectionMatrix[ 1 ][ 1 ], - 1.0 );
+          vWay = v * mat3( viewMatrix ); gl_Position = vec4( position.xy, 1.0, 1.0 );
+        }`,
+      fragmentShader: `uniform vec3 green, glow, to; varying vec3 vWay;
+        void main() {
+          vec3 d = normalize( vWay ); float s = 0.5 + 0.5 * dot( d.xz / max( length( d.xz ), 1e-4 ), to.xz );
+          vec3 c = green + glow * exp( - 6.0 * abs( d.y ) ) * ( 0.12 + 0.88 * s * s * s );
+          // half a step of the screen, up or down, in a fixed pattern: no bands
+          gl_FragColor = vec4( c + ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 ) / 255.0, 1.0 );
+        }` }));
+    veil.frustumCulled = false; veil.raycast = () => {}; veil.renderOrder = -1000; veil.castShadow = veil.receiveShadow = false; veil.visible = false;
+    veil.userData = { decor: true, nobake: true, noocc: true };
+    scene.add(veil);
+  }
+  /* the sun is el degrees high; o.dir: towards it, in the scene */
+  GR.sky = function (el, o) { high = el; if (o && o.dir) { near.set(o.dir.x, 0, o.dir.z); if (near.lengthSq() > 1e-6) near.normalize(); } back(); glow(); };
   /* on: a light, even background for the pictures of the design document, whatever the hour; the slab stays */
-  GR.paper = function (on) { onPaper = !!on; back(); };
+  GR.paper = function (on) { onPaper = !!on; back(); glow(); };
 
   /* ---------- the slab ---------- */
   GR.make = function (o, K) {
@@ -51,7 +81,8 @@
     plate.receiveShadow = true; plate.castShadow = false; plate.visible = false; plate.renderOrder = 1; plate.position.y = -0.002;
     slab.raycast = plate.raycast = () => {};
     o.scene.add(slab, plate);
-    back();
+    makeVeil(o.scene);
+    back(); glow();
   };
   /* the meshes that take the light of the sky (bake.js) */
   GR.lit = () => (slab && slab.visible ? [slab] : []);

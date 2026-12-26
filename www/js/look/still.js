@@ -17,6 +17,7 @@
   RP.look = RP.look || {};
   const SL = (RP.look.still = { stats: { frames: 0, ms: 0, runs: 0 } });
   SL.N = 24; SL.LEAST = 8; SL.WAIT = 220; SL.LONG = 1500;      // frames; at least; ms of rest before it begins; ms it may take on this phone
+  SL.turn = { value: 0 };                 // the number of the frame, for what is drawn another way in each (the air between leaves, scene.js)
   const now = () => performance.now(), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   /* ---------- the points ----------
@@ -44,7 +45,8 @@
     const pass = (body, more) => new T.ShaderMaterial(Object.assign({ uniforms: { t: { value: null } }, vertexShader: vs, fragmentShader: head + body + ' }', depthTest: false, depthWrite: false, toneMapped: false, blending: T.NoBlending }, more));
     const light = SL.plain ? 'mix( c.rgb / 12.92, pow( ( c.rgb + 0.055 ) / 1.055, vec3( 2.4 ) ), step( 0.04045, c.rgb ) )' : `exp( ${BEND}.0 * c.rgb ) - 1.0`, back = SL.plain ? 'mix( 12.92 * v, 1.055 * pow( v, vec3( 0.41667 ) ) - 0.055, step( 0.0031308, v ) )' : `log( 1.0 + v ) / ${BEND}.0`;
     const first = pass(`gl_FragColor = vec4( ${light}, 1.0 );`), add = pass(`gl_FragColor = vec4( ${light}, 1.0 );`, { blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor });
-    const show = pass(`vec3 v = c.rgb / c.a; gl_FragColor = vec4( ${back}, 1.0 );`);
+    // half a step of the screen, up or down, in a fixed pattern: a soft light on a wall shows no bands (a plain colour keeps its number)
+    const show = pass(`vec3 v = c.rgb / c.a; gl_FragColor = vec4( ${back} + ${SL.plain ? '0.0' : '0.98 * ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 ) / 255.0'}, 1.0 );`);
     const tri = new T.BufferGeometry(); tri.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
     const sheet = new T.Mesh(tri, first), board = new T.Scene(); sheet.frustumCulled = false; board.add(sheet);
     return (Q = { first, add, show, sheet, board, eye: new T.Camera() });
@@ -95,6 +97,7 @@
             sh.radius = -half * SOFT;
             if (RP.look.light) RP.look.light.aside = [(0.5 + n * 0.7548777) % 1, (0.5 + n * 0.5698403) % 1];
           }
+          SL.turn.value = n;
           // a part of a point of the screen aside
           const sg = n & 1 ? -1 : 1, jx = (seq(n >> 1, 2) - 0.5) * sg, jy = (seq(n >> 1, 3) - 0.5) * sg;
           if (v) cam.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX + (jx * v.width) / w, v.offsetY + (jy * v.height) / h, v.width, v.height); else cam.setViewOffset(fw, h, (jx * fw) / w, jy, fw, h);   // (it sets the camera's shape by these: the window's own, not that of whole points)
@@ -106,7 +109,7 @@
           if (shape) { cam.aspect = shape; cam.updateProjectionMatrix(); }
           sun.position.copy(keep.p); sun.target.position.copy(keep.t); sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
           [box.left, box.right, box.bottom, box.top, box.near, box.far] = b0; box.updateProjectionMatrix();
-          sh.radius = rad; if (RP.look.light) RP.look.light.aside = null; R.autoClear = auto; R.setRenderTarget(to);
+          sh.radius = rad; if (RP.look.light) RP.look.light.aside = null; SL.turn.value = 0; R.autoClear = auto; R.setRenderTarget(to);
         }
       },
       show(target) {

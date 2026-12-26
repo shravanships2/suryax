@@ -673,22 +673,37 @@
   /* o.inside: shown only where it is on the screen (else none); otherwise a handle past the edge of the
      view is brought in, so it can be touched (a big block filling the view put its arrow and dots past
      the edges). o.follow: it goes with the finger. */
+  // where a handle stands: inside the view, clear of the buttons on it (the compass and the time at the top, Add, the message
+  // and the Turn pad at the foot)
+  function handleAt(xy) {
+    const vw = view.clientWidth, vh = view.clientHeight;
+    if (!(vw > 200 && vh > 200)) return xy;
+    xy = [Math.max(26, Math.min(vw - 74, xy[0])), Math.max(66, Math.min(vh - 80, xy[1]))];
+    // 6.17.1: the view's tools are one bar at the top right, wider than the round buttons were: a handle goes
+    // beside the bar, never under it (a handle under it could not be touched)
+    const bar = document.getElementById('viewBar');
+    if (bar && bar.offsetWidth) {
+      const r = bar.getBoundingClientRect(), v = view.getBoundingClientRect();
+      if (xy[1] < r.bottom - v.top + 26 && xy[0] > r.left - v.left - 26) xy[0] = r.left - v.left - 26;
+    }
+    return xy;
+  }
+  /* 6.21.0: through the longer lens the dots of a small thing stand closer together: the knob goes where none lies under it. list: the
+     places it may have, the one it likes most first; the first that is clear of every handle there, else the one farthest from them */
+  function clearPlace(list) {
+    const there = nodes.filter((n) => n.classList.contains('hd')).map((n) => [parseFloat(n.style.left), parseFloat(n.style.top)]);
+    let best = null, most = -1;
+    for (const q of list) {
+      const p = handleAt(q.xy), d = there.reduce((m, s) => Math.min(m, Math.hypot(s[0] - p[0], s[1] - p[1])), 999);
+      if (d >= 46) return q;
+      if (d > most) { most = d; best = q; }
+    }
+    return best;
+  }
   function handle(cls, xy, html, onDown, o) {
     o = o || {};
-    // kept clear of the buttons on the view: the compass and the time at the top, Fit, Top and Steel on
-    // the right, Add, the message and the Turn pad at the foot
-    const vw = view.clientWidth, vh = view.clientHeight;
-    if (o.inside) { if (xy[0] < 8 || xy[1] < 8 || xy[0] > vw - 8 || xy[1] > vh - 8) return null; }
-    else if (vw > 200 && vh > 200) {
-      xy = [Math.max(26, Math.min(vw - 74, xy[0])), Math.max(66, Math.min(vh - 80, xy[1]))];
-      // 6.17.1: the view's tools are one bar at the top right, wider than the round buttons were: a handle goes
-      // beside the bar, never under it (a handle under it could not be touched)
-      const bar = document.getElementById('viewBar');
-      if (bar && bar.offsetWidth) {
-        const r = bar.getBoundingClientRect(), v = view.getBoundingClientRect();
-        if (xy[1] < r.bottom - v.top + 26 && xy[0] > r.left - v.left - 26) xy[0] = r.left - v.left - 26;
-      }
-    }
+    if (o.inside) { if (xy[0] < 8 || xy[1] < 8 || xy[0] > view.clientWidth - 8 || xy[1] > view.clientHeight - 8) return null; }
+    else xy = handleAt(xy);
     const n = h('div', { class: 'hd ' + cls, html: html || '<i></i>', style: { left: xy[0] + 'px', top: xy[1] + 'px' } });
     n.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -957,9 +972,8 @@
     }
     // turn: off the corner that is furthest up and right on the screen
     if ((!w.round || w.shape === 'tree') && !onWall && !locked(w)) {
-      let best = null, bv = null;
-      for (const v of w.poly) { const s = scr(v[0], v[1], z); if (s && (!best || s[0] - s[1] > best[0] - best[1])) { best = s; bv = v; } }
-      if (best && !w.round) handle('turn', out(best, 38), icon('rotate', 18, 2.4), (start) => turnDrag(w, start, bv));
+      const at = w.poly.map((v) => ({ v, s: scr(v[0], v[1], z) })).filter((q) => q.s).sort((a, b) => b.s[0] - b.s[1] - (a.s[0] - a.s[1]));
+      if (at.length && !w.round) { const q = clearPlace([[0, 38], [0, 56], [1, 38], [0, 74], [1, 56], [2, 38], [3, 38]].filter((k) => at[k[0]]).map((k) => ({ v: at[k[0]].v, xy: out(at[k[0]].s, k[1]) }))); handle('turn', q.xy, icon('rotate', 18, 2.4), (start) => turnDrag(w, start, q.v)); }
     }
     numbers();
   }

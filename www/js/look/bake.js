@@ -13,7 +13,7 @@
 (function (root) {
   const RP = root.RP || (root.RP = {}), T = root.THREE;
   RP.look = RP.look || {};
-  const BK = (RP.look.bake = { size: 1024, tall: 1024, dirs: 128, first: 24, batch: 8, map: 1024, ours: 12, others: 6, ground: 6, done: 0, total: 0, ok: null, stats: {} });
+  const BK = (RP.look.bake = { size: 1024, tall: 1024, dirs: 128, first: 24, batch: 8, map: 1024, ours: 12, others: 6, ground: 6, dim: 0.13, wall: 0.17, done: 0, total: 0, ok: null, stats: {} });
   let R = null, out = null, acc = null, depth = null, sunD = null, cam = null, q = null, C = new T.Vector3(), rad = 30, state = 'none', onMore = null, sig = '', high = 0, sets = [], kept = new Map();
 
   /* the light of the atlas in every lit material: in place of the even light of the sky and the ground */
@@ -33,10 +33,12 @@
           #else
             vec3 round = vec3( 1.0 );
           #endif
-          irradiance = lightMapTexel.r * round * hemisphereLights[ 0 ].skyColor + lightMapTexel.g * hemisphereLights[ 0 ].groundColor + lightMapTexel.b * ambientLightColor;
+          // what is neither sky nor ground nor a floor in the sun is a thing in the shade: it sends back a little of the sky's light, as blue as that is
+          float up = dot( normal, hemisphereLights[ 0 ].direction ), hid = clamp( 1.0 + 0.19 * ( 1.0 - up * up ) - lightMapTexel.r - lightMapTexel.g - lightMapTexel.b, 0.0, 1.0 );
+          irradiance = ( lightMapTexel.r * round + ${BK.dim.toFixed(3)} * hid ) * hemisphereLights[ 0 ].skyColor + lightMapTexel.g * hemisphereLights[ 0 ].groundColor + lightMapTexel.b * ambientLightColor;
           skySeen = clamp( lightMapTexel.r + 0.35 * lightMapTexel.g, 0.0, 1.0 );
           // a floor by the foot of a wall: how near, by how much of the sky the wall takes from it
-          atFoot = smoothstep( 0.97, 0.45, lightMapTexel.r ) * smoothstep( 0.6, 0.9, dot( normal, hemisphereLights[ 0 ].direction ) );
+          atFoot = smoothstep( 0.97, 0.45, lightMapTexel.r ) * smoothstep( 0.6, 0.9, up );
         } else if ( ambientLightColor.g > 0.0 ) irradiance = 0.78 * irradiance - 0.53 * ambientLightColor;
       #endif`) + `
       #if defined( USE_LIGHTMAP ) && defined( RE_IndirectDiffuse )
@@ -67,11 +69,11 @@
       vec4 s = vec4( 0.0 );
       for ( int i = 0; i < 4; i ++ ) {
         float c = dot( n, d[ i ] ); if ( c <= 0.0 ) continue;
-        vec3 a = at + n * 0.022 + d[ i ] * 0.03, p = ( m[ i ] * vec4( a, 1.0 ) ).xyz; float back = w[ i ].z;
+        vec3 a = at + n * 0.022 + d[ i ] * 0.03, p = ( m[ i ] * vec4( a, 1.0 ) ).xyz; float back = d[ i ].y < 0.0 ? w[ i ].z : w[ i ].z * ( 1.0 - 0.8 * max( n.y, 0.0 ) );
         float v = textureLod( tDepth, vec3( clamp( p.xy, box[ i ].xy, box[ i ].zw ), p.z ), 0.0 );
         // w: the light of this direction where the sky is seen, where the ground is seen, where something stands in the way
         // looking down: is the floor it meets in the sun? The foot of this wall says how deep the floor lies (3 m away at most)
-        if ( d[ i ].y < 0.0 && lit > 0.5 ) { vec3 q = a + d[ i ] * min( clamp( at.y - foot, 0.025, 6.4 ) / max( - d[ i ].y, 0.001 ), 3.0 ); back = 0.2 + 0.8 * textureLod( tSun, ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz, 0.0 ); }
+        if ( d[ i ].y < 0.0 && lit > 0.5 ) { vec3 q = a + d[ i ] * min( clamp( at.y - foot, 0.025, 6.4 ) / max( - d[ i ].y, 0.001 ), 3.0 ); back = textureLod( tSun, ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz, 0.0 ); }
         s += vec4( v * w[ i ].x, v * w[ i ].y, ( 1.0 - v ) * back, 1.0 ) * c;
       }
       return s;
@@ -209,7 +211,9 @@
       let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
       for (const t of p.tris) for (let k = 0; k < 3; k++) { const i = (t + k) * 3, a = wp[i] * ux + wp[i + 1] * uy + wp[i + 2] * uz, b = wp[i] * vx + wp[i + 1] * vy + wp[i + 2] * vz; if (a < u0) u0 = a; if (a > u1) u1 = a; if (b < v0) v0 = b; if (b > v1) v1 = b; }
       const w = u1 - u0, h = v1 - v0;
-      if (w * h < 0.05 || Math.min(w, h) < 0.05 || p.area < 0.25 * w * h * 0.2) { for (const t of p.tris) small.push(t); continue; }
+      // a long narrow face (a side of a post, a purlin, a brace) has one of its own too: three corners told nothing of the dark at its foot
+      const narrow = Math.max(w, h) >= 0.5 && Math.min(w, h) >= 0.012;
+      if ((!narrow && (w * h < 0.05 || Math.min(w, h) < 0.05)) || p.area < 0.25 * w * h * 0.2) { for (const t of p.tris) small.push(t); continue; }
       p.u = [ux, uy, uz]; p.v = [vx, vy, vz]; p.box = [u0, v0, w, h]; p.d = nx * wp[p.tris[0] * 3] + ny * wp[p.tris[0] * 3 + 1] + nz * wp[p.tris[0] * 3 + 2]; p.at = -1;
       // the foot of a wall: how deep the floor lies before it (null: the foot of the whole thing)
       p.foot = null; if (Math.abs(ny) < 0.5) { p.foot = 1e9; for (const t of p.tris) for (let k = 0; k < 3; k++) p.foot = Math.min(p.foot, wp[(t + k) * 3 + 1]); }
@@ -396,7 +400,7 @@
   /* what an open surface gets from the first k of the directions, by its normal. The first few directions light a wall a little
      lighter or darker than all of them do, and every change of a number would show it for a moment. So each chart is put right
      by what an open surface of its normal gets from all of them: an open wall has its last colour from the first picture on */
-  const back = () => BK.back || (BK.at.sun ? 0.17 : 0.45), SK = (d) => (d.y >= 0 ? [SKY(d.y), 0, back()] : [0, 1, 1]);
+  const back = () => BK.back || (BK.at.sun ? BK.wall : 0.45), SK = (d) => (d.y >= 0 ? [SKY(d.y), 0, back()] : [0, 1, 1]);
   function open(n, list) { let c = 0, r = 0, g = 0, b = 0; for (const [d, w] of list) { const x = n[0] * d.x + n[1] * d.y + n[2] * d.z; if (x > 0) { c += x; r += x * w[0]; g += x * w[1]; b += x * w[2]; } } return c ? [r / c, g / c, b / c] : [0, 0, 0]; }
   function putRight() {
     const all = (BK.full || BK).dirs, a = q.fix.array, whole = BK.done >= all, seen = new Map();

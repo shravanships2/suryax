@@ -17,7 +17,7 @@
      and hue how much of the colour of both it keeps (onRoof below), tex a drawn finish (none: any older texture is taken off; 'keep':
      the older one stays). A name not here is left as it is made. 'wall-peach' is found as 'wall', 'nWall3' as 'nWall', 'coatTint:hdg'
      as 'coatTint' */
-  const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.48, 0.88, 1.4, 0.95, null, 0.7);
+  const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.48, 0.88, 1.4, 0.95, null, 0.4);
   SF.F = {
     // plaster and concrete: matte, plain
     wall: f(0.9), band: f(0.85), coping: f(0.85), plinth: f(0.9), nWall: f(0.9), nBand: f(0.85), nCoping: f(0.85), nSlab: f(0.9),
@@ -31,13 +31,13 @@
     tank: f(0.42, 0, 1.5, 1.1), tankBlack: f(0.42, 0, 1.5, 1.1), lid: f(0.42, 0, 1.5, 1.1), pipe: f(0.55), insul: f(0.5), jbox: f(0.5), conduit: f(0.40, 0, 1.3, 0.8), ac: f(0.6), white: f(0.7), dish: f(0.6),
     heaterTank: f(0.42, 0, 1.4, 1), heaterCap: f(0.6), heaterTube: f(0.2, 0, 1.4, 0.6), gate: f(0.65), gateSheet: f(0.65), grille: f(0.8), 'coat:paint': f(0.6),
     // steel: a dull mirror, brushed, and a little matte so that a face in the sun is light from every side; aluminium smoother
-    steel: STEEL, zam: STEEL, hdg: STEEL, gal: STEEL, gipipe: STEEL, wire: STEEL, coat: STEEL, coatTint: f(0.55, 0.88, 1.4, 0.95), copper: STEEL,
-    bolt: f(0.4, 0.88, 1.4, 0.95), alu: f(0.4, 0.88, 1.4, 0.95), 'frame:silver': f(0.38, 0.95, 1.7, 0.25, null, 0.85), 'frame:black': f(0.5),
+    steel: STEEL, zam: STEEL, hdg: STEEL, gal: STEEL, gipipe: STEEL, wire: STEEL, coat: STEEL, coatTint: f(0.55, 0.88, 1.4, 0.95, null, 0.4), copper: STEEL,
+    bolt: f(0.4, 0.88, 1.4, 0.95), alu: f(0.4, 0.88, 1.4, 0.95), 'frame:silver': f(0.38, 0.95, 1.7, 0.25, null, 0.85), 'frame:dull': f(0.5, 0.9, 1.2, 0.25, null, 0.5), 'frame:black': f(0.5),
     // sheets, clay, leaves in a pot, a neighbour's panel (it turns to the sky as ours does)
     tinC: f(0.6, 0.3, 1.2, 0, 'ribs'), tin: f(0.6, 0.3, 1.2, 0, 'ribsFlat'), poly: f(0.35, 0, 1.2, 0, 'ribs'), mat: drawnOn(0.95, 'reeds'), grill: drawnOn(0.8, 'bars'),
     pot: f(0.9), leaf: f(0.95), trunk: f(0.95), rebar: f(0.85), moduleLabel: drawnOn(0.85, 'keep'), archModule: f(0.3, 0, 1.3, 0), archModuleSee: f(0.3, 0, 1.3, 0),
   };
-  SF.STEEL = [0.12, 1.9, 0.04, 1.2];
+  SF.STEEL = [0.10, 1.0, 0, 2.0];
   /* what is uneven about a material. broad: cloudy mottling a hand to a metre wide; grain: what a roller, a float or a mould leaves, 2 to
      8 mm; run: marks of rain down an upright face; slab: the difference between two floor slabs of 1.2 m; bump: how rough to the light;
      dust: on what looks up; shine: how much the gloss changes from place to place. 0.1: from 5 percent darker to 5 percent lighter */
@@ -104,6 +104,8 @@
     return m;
   };
   const wearOf = (key) => { const W = SF.WEAR; return W[key] || W[key.replace(/\d+$/, '')] || W[key.replace(/[-:].*$/, '')]; };
+  // the steel of a table: its meshes bring floorY
+  SF.stands = (key) => /^(coat:|coatTint:)|^(zam|steel|hdg|gal)$/.test(key) && key !== 'coat:paint';
   SF.dress = function (key, m, K) {
     if (!m || !m.isMeshStandardMaterial) return;
     const F = SF.F, x = F[key] || F[key.replace(/\d+$/, '')] || F[key.replace(/[-:].*$/, '')];
@@ -115,7 +117,7 @@
     if (x.tex === 'bars') m.alphaTest = 0.05;   // it is blended: far away it fades and does not vanish
     if (key === 'moduleLabel') m.color.setScalar(0.5);
     // steel tells the open side from the closed one; the rim of a panel is too thin for that (one light all over); plastic, wood, glass
-    if (sky) onRoof(m, x.roof, x.hue, x.m < 0.5 ? [0.42, 0.85, 0, 0] : key.startsWith('frame') ? [0.45, 0.6, 0.30, 0.8] : SF.STEEL);
+    if (sky) onRoof(m, x.roof, x.hue, x.m < 0.5 ? [0.42, 0.85, 0, 0] : key.startsWith('frame') ? [0.45, 0.6, 0.30, 0.8] : SF.STEEL, SF.stands(key));
     const q = wearOf(key); if (q && !m.transparent) SF.wear(m, q, K);
   };
   /* what shines on a roof mirrors the lit floor it stands on as well as the sky: below the horizon the sky's picture has only the even
@@ -125,10 +127,19 @@
      And a dull surface spreads what it mirrors: half of the colour goes (hue), so that steel is neither blue under the sky nor brown
      over the floor */
   SF.ROOF = [0.42, 0.40, 0.365];
-  function onRoof(m, k, hue, how) {
-    const lit = (m.roofLit = { value: new T.Vector4(SF.ROOF[0] * k, SF.ROOF[1] * k, SF.ROOF[2] * k, hue) }), see = { value: new T.Vector4(...how) };
+  /* the steel of a table knows how high it stands over its floor (floorY, scene.js). FOOT: near it a face in the shade mirrors the shade of its
+     own post and block: how light it is at the floor, and from how high (metres) it is as light as elsewhere; the third: how much more
+     of the sun a dull zinc sends back than one bounce of light in it does (three.js counts one) */
+  SF.FOOT = [0.38, 0.55, 1.9];
+  function onRoof(m, k, hue, how, stands) {
+    const lit = (m.roofLit = { value: new T.Vector4(SF.ROOF[0] * k, SF.ROOF[1] * k, SF.ROOF[2] * k, hue) }), see = (m.roofSee = { value: new T.Vector4(...how) }), ft = (m.roofFoot = { value: new T.Vector3(...SF.FOOT) });
     m.onBeforeCompile = (s) => {
       s.uniforms.roofLit = lit; s.uniforms.roofSee = see;
+      if (stands) {
+        s.uniforms.roofFoot = ft;
+        s.vertexShader = 'attribute float floorY; varying float vOver;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvOver = floorY > 0.001 ? ( modelMatrix * vec4( transformed, 1.0 ) ).y - floorY : 9.0;');
+        s.fragmentShader = 'varying float vOver; uniform vec3 roofFoot;\n' + s.fragmentShader;
+      }
       s.fragmentShader = 'uniform vec4 roofLit; uniform vec4 roofSee;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         #if defined( USE_ENVMAP ) && NUM_DIR_LIGHTS > 0 && NUM_HEMI_LIGHTS > 0
           float rough2 = material.roughness * material.roughness, wide = 0.06 + 1.6 * rough2, open = 1.0, floorSeen = 1.0;
@@ -141,9 +152,10 @@
           vec3 floorLight = roofLit.rgb * ( directionalLights[ 0 ].color * max( 0.0, inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ).y ) + hemisphereLights[ 0 ].skyColor );
           radiance = open * radiance + floorSeen * ( 1.0 - smoothstep( - wide, wide, mirrored.y ) ) * envMapIntensity * RECIPROCAL_PI * max( vec3( 0.0 ), floorLight - hemisphereLights[ 0 ].groundColor );
           radiance = mix( vec3( dot( radiance, vec3( 0.3, 0.5, 0.2 ) ) ), radiance, roofLit.a );
+          ${stands ? 'radiance *= mix( roofFoot.x, 1.0, smoothstep( 0.0, roofFoot.y, vOver ) ); reflectedLight.directSpecular *= roofFoot.z;' : ''}
         #endif`);
     };
-    m.customProgramCacheKey = () => 'roof';
+    m.customProgramCacheKey = () => (stands ? 'roofFoot' : 'roof');
   }
 
   /* ---------- drawing ---------- */
@@ -257,7 +269,7 @@
   SF.CELL = { topcon: [4, 13, 27], hjt: [4, 9, 18], poly: [24, 36, 56] };
   SF.LINE = { glass: [70, 87, 107], white: [138, 148, 164], black: [26, 31, 42], poly: [112, 122, 138] };
   SF.MID = { glass: [84, 99, 124], white: [150, 160, 175], black: [30, 35, 47] };   // the clear gap across the middle
-  SF.LIP = { silver: [186, 197, 212], black: [30, 32, 36] };
+  SF.LIP = { silver: [186, 197, 212], dull: [104, 110, 118], black: [30, 32, 36] };
   SF.GLASS = { r: 0.16, e: 1.7, jitter: 2.5, far: 0.85 };
   const LIPMM = 10, grids = {};
   SF.WIRE = { topcon: 16, hjt: 16, poly: 5, wide: 0.28, light: [0.20, 0.205, 0.215] };   // how many to a cell, mm, what they send back under the glass

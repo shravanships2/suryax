@@ -234,7 +234,7 @@
   /* a window as it is fitted here: the plaster turns into the opening, a stone sill, an aluminium frame with two sliding halves, one a
      little before the other, dark glass with a curtain drawn to one side behind it. All of it inside the wall but the sill's nose */
   const SET = (DT.SET = { deep: 110, frame: 45, sash: 38, step: 18, sill: 30, nose: 28 });
-  function window(P, e, q, r) {
+  function window(P, e, q, r, n) {
     const { s0, s1, z0, z1 } = q, D = -SET.deep, f = SET.frame, a = SET.sash, mid = (s0 + s1) / 2;
     // the sides of the opening, seen from outside
     side(P.wall, e, s0, z0, z1, D, 0, 1, 1); side(P.wall, e, s1, z0, z1, D, 0, -1, 1); level(P.wall, e, s0, s1, z1, D, 0, -1, 1);
@@ -245,7 +245,7 @@
     const b = z0 + SET.sill, o = D + 46, bar = (u0, u1, v0, v1, out, back) => { flat(P.frame, e, u0, u1, v0, v1, out, 1); if (u1 - u0 < 120) { side(P.frame, e, u0, v0, v1, back, out, -1, 1); side(P.frame, e, u1, v0, v1, back, out, 1, 1); } else { level(P.frame, e, u0, u1, v1, back, out, 1, 1); level(P.frame, e, u0, u1, v0, back, out, -1, 1); } };
     bar(s0, s0 + f, b, z1, o, D); bar(s1 - f, s1, b, z1, o, D); bar(s0 + f, s1 - f, z1 - f, z1, o, D); bar(s0 + f, s1 - f, b, b + f * 0.8, o, D);
     // the room behind it: its size and colours, how far the curtain is drawn (none in every fourth window), whether its lamp burns after sunset
-    const own = [r() < 0.25 ? 0 : 0.25 + 0.75 * r(), r(), r()], wide = [mid, z0 + SET.sill, (s1 - s0) / 2, z1 - z0 - SET.sill];
+    const own = [r() < 0.25 ? 0 : 0.25 + 0.75 * r(), r(), (r() * 0.2 + 0.1 + 0.6180340 * n) % 1], wide = [mid, z0 + SET.sill, (s1 - s0) / 2, z1 - z0 - SET.sill];
     [[s0 + f, mid + a / 2, o - 8], [mid - a / 2, s1 - f, o - 8 - SET.step]].forEach(([u0, u1, out]) => {
       const v0 = b + f * 0.8, v1 = z1 - f;
       bar(u0, u0 + a, v0, v1, out, D); bar(u1 - a, u1, v0, v1, out, D); bar(u0 + a, u1 - a, v1 - a, v1, out, D); bar(u0 + a, u1 - a, v0, v0 + a, out, D);
@@ -288,12 +288,11 @@
           .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n\tmaterial.specularColor = vec3( 0.17, 0.185, 0.20 );')
           .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
             #ifdef USE_ENVMAP
-              vec3 rw = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
-              // a window low in a wall mirrors the houses over the road, nearly as light as the sky a higher one shows: one look for all of a front
-              radiance *= mix( vec3( 0.88, 0.76, 0.82 ), vec3( 0.82 ), smoothstep( - 0.06, 0.22, rw.y ) );
-              // at sunrise and sunset the glow at the horizon stands only in the upper part of a pane: below it the houses across the road are dark
-              #if NUM_DIR_LIGHTS > 0
-                radiance *= mix( 0.30 + 0.45 * smoothstep( 0.0, 0.9, vWin.y / vWin.w ), 1.0, smoothstep( 0.05, 0.30, inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ).y ) );
+              // one glass on every floor of a front: from the dark of the street at its foot to a soft light at its head, half as blue as the sky; a
+              // trace of what the pane really looks at in it, so that it lives when the view turns
+              #if NUM_HEMI_LIGHTS > 0
+                vec3 over = hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI; over = mix( vec3( dot( over, vec3( 0.3, 0.5, 0.2 ) ) ), over, 0.5 );
+                radiance = mix( over * ( 0.55 + 1.45 * smoothstep( 0.0, 1.0, vWin.y / vWin.w ) ), radiance, 0.16 );
               #endif
             #endif`);
       };
@@ -318,7 +317,7 @@
     const O = openingsOf(w, W), fr = sheet(), gl = sheet(), leaf = sheet(), st = sheet(), S = DOOR.step, past = WIN.frame + S.past, wc = K.wallsOf(W, m);
     const P = { wall: sheet(), sill: sheet(), frame: sheet(), glass: gl }, r = K.seeded(K.hash(w.id) + 31);
     // a finger on a window finds the wall, as before: the wall is open there now
-    for (const q of O.wins) { window(P, q.e, q, r); if (RP.look.doors && RP.look.doors.pane) RP.look.doors.pane(add, K, m, q); }
+    let n = K.hash(w.id) % 7; for (const q of O.wins) { window(P, q.e, q, r, n++); if (RP.look.doors && RP.look.doors.pane) RP.look.doors.pane(add, K, m, q); }
     put(P.wall, add, K, wc.wall, { look: true }); put(P.sill, add, K, K.mat('sill', () => K.std('#B9B2A6', { roughness: 0.7 })), { look: true, solid: true }); put(P.frame, add, K, K.mat('sash', () => K.std('#4A3B30', { roughness: 0.45 })), { look: true });
     for (const d of doorsApart() ? [] : O.door ? [O.door].concat(O.doors) : O.doors) {
       door(leaf, fr, d.e, d.s0, d.s1, d.z0, d.z1, 'l', true);

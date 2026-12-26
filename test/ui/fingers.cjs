@@ -5347,10 +5347,10 @@ async function build6210(T) {
   // a finger ends it, and the view moves
   await p.evaluate(() => RP.scene.request());
   await p.waitForFunction(() => RP.look.still.running(), null, { timeout: 20000 });
-  const at = await p.evaluate(() => ({ yaw: RP.cam.state().yaw, runs: RP.look.still.stats.runs, n: RP.scene.frames() })), box = await p.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.62]; });
+  const at = await p.evaluate(() => ({ pos: RP.cam.state().pos, runs: RP.look.still.stats.runs, n: RP.scene.frames() })), box = await p.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.62]; });
   await drag(box[0], box[1], box[0] + 110, box[1]);
-  v = await p.evaluate(() => ({ yaw: RP.cam.state().yaw, runs: RP.look.still.stats.runs, n: RP.scene.frames() }));
-  ok('a finger on the view ends it at once: the view turns as before', Math.abs(v.yaw - at.yaw) > 0.05 && v.n > at.n, [at, v]);
+  v = await p.evaluate(() => ({ pos: RP.cam.state().pos, runs: RP.look.still.stats.runs, n: RP.scene.frames() }));
+  ok('a finger on the view ends it at once: the view moves as before', Math.hypot(v.pos[0] - at.pos[0], v.pos[2] - at.pos[2]) > 0.5 && v.n > at.n + 2 && v.runs === at.runs, [at, v]);
   // the same picture, only finer: as light as one frame, and the same in flat places
   v = await p.evaluate(() => {
     const SC = RP.scene, res = RP.app.state.res, A = RP.app, pic = (n) => { window.SURYAX_GATHER = n; const cv = SC.shot(420, 300, () => { SC.setSun(RP.shade.sunAt(A.S.location, res.W.faces, '12-21', 12)); const to = RP.views.best(res, { aspect: 1.4, margin: 0.05 }); if (to) RP.cam.go(to, { now: true, keepOut: false }); }); return cv.getContext('2d').getImageData(0, 0, 420, 300).data; };

@@ -42,9 +42,40 @@
   const K = {};
   // 6.7: the sky's light on what shines (glass, steel, copper), so the walls keep their own colour
   let ENV = null;
-  /* 6.21.0: a card of leaves is lit as the outside of the crown is, seen from either side. three.js turns the light round on the
-     back of a sheet: every second card stood black in the crown */
-  const bothSides = (m) => { if (LK.bake) { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n\tnormal = normalize( vNormal );'); }; m.customProgramCacheKey = () => 'leaves'; } return m; };
+  /* 6.21.0: leaves on cards. Lit as the outside of the crown is, from either side (three.js turns the light round on the back of a sheet:
+     every second card stood black in the crown), and round it by half, as light goes through leaves. From far a leaf is smaller than a point of
+     the screen: a point is leaf or air by how much of it the leaves cover, by a pattern that stands on the tree; a view at rest takes another one
+     for each of its frames (LK.still.turn), so the crown ends as softly as leaves do. wide (metres): what stands nearer to the sun than the crown is
+     wide throws its shade on it; its own leaves throw none on it (a crown shading itself showed stripes on a phone, 5.3.0) */
+  const AIR = `
+    float leafAir( const in vec3 at ) {
+      float px = max( length( dFdx( vMapUv * vec2( textureSize( map, 0 ) ) ) ), length( dFdy( vMapUv * vec2( textureSize( map, 0 ) ) ) ) ), cell = exp2( floor( log2( 1.0 / max( 1e-4, max( length( dFdx( at ) ), length( dFdy( at ) ) ) ) ) ) );
+      vec3 c = floor( at * cell ); float h = fract( sin( dot( mod( c, 289.0 ), vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );
+      return mix( 0.5, 0.02 + 0.96 * fract( h + 0.6180340 * leafTurn ), smoothstep( 0.9, 2.2, px ) );
+    }`;
+  const leafTurn = { value: 0 };
+  const inAir = (m, key) => {
+    if (!LK.bake) return m;
+    const depth = !!m.isMeshDepthMaterial;
+    m.onBeforeCompile = (s) => {
+      s.uniforms.leafTurn = (LK.still && LK.still.turn) || leafTurn;
+      s.vertexShader = 'varying vec3 vLeaf;' + (depth ? '' : ' attribute float wide; varying float vWide;') + '\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvLeaf = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;' + (depth ? '' : ' vWide = wide;'));
+      s.fragmentShader = 'uniform float leafTurn; varying vec3 vLeaf;' + (depth ? '' : ' varying float vWide;') + '\n' + s.fragmentShader
+        .replace('void main() {', () => AIR + '\nvoid main() {')
+        .replace('#include <alphatest_fragment>', 'if ( diffuseColor.a < leafAir( vLeaf ) ) discard; diffuseColor.a = 1.0;')
+        .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+          normal = normalize( vNormal );
+          #if NUM_DIR_LIGHTS > 0
+            normal = normalize( normal + 0.38 * directionalLights[ 0 ].direction );
+          #endif`)
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+            { vec3 q = vDirectionalShadowCoord[ 0 ].xyz; float s = textureLod( sunDepth, vec3( q.xy, q.z - ( vWide + 0.3 ) / vSunBox.w ), 0.0 ); reflectedLight.directDiffuse *= s; reflectedLight.directSpecular *= s; }
+          #endif`);
+    };
+    m.customProgramCacheKey = () => 'leaves' + key;
+    return m;
+  };
   const std = (color, o) => {
     const x = Object.assign({ color, roughness: 0.92, metalness: 0 }, o || {});
     // 6.21.0: the baked light from the start, so that no material is compiled twice (without uv1 it reads "not counted")
@@ -498,10 +529,10 @@
       frond: mat('frond', () => std('#5C8A3C', { roughness: 1, side: T.DoubleSide })),
       // 6.17.2 (Models 1): leaves and fronds as cut-out cards, the dark core behind the leaves; the water heater's
       // tank, end caps and tubes; the dish; the guard of an AC's fan; the road
-      leaves: mat('leaves', () => bothSides(std('#FFFFFF', { vertexColors: true, map: leafTex(), alphaTest: 0.45, alphaToCoverage: !!LK.bake, side: T.DoubleSide, roughness: 0.85 }))),
-      leavesDepth: mat('leavesDepth', () => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: leafTex(), alphaTest: 0.45, side: T.DoubleSide })),
-      fronds: mat('fronds', () => bothSides(std('#FFFFFF', { map: frondTex(), alphaTest: 0.4, alphaToCoverage: !!LK.bake, side: T.DoubleSide, roughness: 0.8 }))),
-      frondsDepth: mat('frondsDepth', () => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frondTex(), alphaTest: 0.4, side: T.DoubleSide })),
+      leaves: mat('leaves', () => inAir(std('#FFFFFF', { vertexColors: true, map: leafTex(), alphaTest: 0.45, side: T.DoubleSide, roughness: 0.85 }), '')),
+      leavesDepth: mat('leavesDepth', () => inAir(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: leafTex(), alphaTest: 0.45, side: T.DoubleSide }), 'Depth')),
+      fronds: mat('fronds', () => inAir(std('#FFFFFF', { map: frondTex(), alphaTest: 0.4, side: T.DoubleSide, roughness: 0.8 }), '')),
+      frondsDepth: mat('frondsDepth', () => inAir(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frondTex(), alphaTest: 0.4, side: T.DoubleSide }), 'Depth')),
       core: mat('core', () => std('#1F3B19', { roughness: 1 })),
       heaterTank: mat('heaterTank', () => std('#E9E9E4', { roughness: 0.45, metalness: 0.25 })),
       heaterCap: mat('heaterCap', () => std('#55657A', { roughness: 0.5, metalness: 0.2 })),
@@ -735,19 +766,25 @@
   // any geometry as merge() takes it: no index, no uv
   function plainGeo(g) { const x = g.index ? g.toNonIndexed() : g; if (x !== g) g.dispose(); x.deleteAttribute('uv'); return x; }
   let leafMap = null, frondMap = null;
-  // a card of leaves: seventy small leaves of six greens inside a round patch, clear between them
+  // a card of leaves: small leaves (60 to 90 mm on a card of 550) in a loose round patch, thinner towards its rim, clear between them. The colour
+  // goes on where there is air (else each leaf had a dark rim from far)
   function leafTex() {
     if (leafMap) return leafMap;
-    leafMap = canvasTex(256, 256, (g) => {
-      const r = seeded(4242), cols = ['#52674A', '#586D4D', '#5D7251', '#617655', '#657A59', '#6A7F5D'];
-      for (let i = 0; i < 210; i++) {
-        const x = 20 + r() * 216, y = 20 + r() * 216, a = r() * Math.PI, L = 10 + r() * 10, wd = 4.5 + r() * 3.5;
-        if (Math.hypot(x - 128, y - 128) > 114) continue;
-        g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = cols[Math.floor(r() * cols.length)];
-        g.beginPath(); g.ellipse(0, 0, L, wd, 0, 0, Math.PI * 2); g.fill(); g.restore();
-      }
-    });
-    return leafMap;
+    const n = 256, r = seeded(4242), c = document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    for (let i = 0; i < 150; i++) {
+      const a = r() * Math.PI * 2, d = 112 * Math.pow(r(), 0.62), L = 14 + r() * 8, wd = 4.6 + r() * 2.4, v = Math.round(255 * r());
+      g.save(); g.translate(128 + Math.cos(a) * d, 128 + Math.sin(a) * d); g.rotate(r() * Math.PI); g.fillStyle = 'rgb(' + v + ',255,0)';
+      g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(-L * 0.2, -wd * 1.5, L, 0); g.quadraticCurveTo(-L * 0.2, wd * 1.5, -L, 0); g.fill(); g.restore();
+    }
+    const q = g.getImageData(0, 0, n, n).data, d = new Uint8Array(n * n * 4);
+    for (let i = 0; i < d.length; i += 4) {
+      const air = q[i + 3] < 8, k = air ? 0.5 : q[i] / 255, t = 0.90 + 0.20 * k;   // the leaves of one card: 10 % darker to 10 % lighter
+      d[i] = Math.round(93 * t); d[i + 1] = Math.round(108 * t); d[i + 2] = Math.round(79 * t); d[i + 3] = q[i + 3];
+    }
+    const t = new T.DataTexture(d, n, n, T.RGBAFormat, T.UnsignedByteType);
+    t.colorSpace = T.SRGBColorSpace; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true;
+    return (leafMap = t);
   }
   // a palm frond: its rib and the leaflets off it, longest in the middle
   function frondTex() {
@@ -773,43 +810,36 @@
     const core = new T.LatheGeometry(pts, 12);
     core.translate(cx, base, cz);
     const heart = add(mesh(core, m.core)); heart.receiveShadow = false; heart.userData.noocc = true;
-    // as many cards as cover the crown's surface about four deep: a tall thin crown as well as a wide one
+    // as many cards as cover the crown's surface about five deep: a tall thin crown as well as a wide one
     const scale = Math.max(0.8, Math.min(1.4, R / 2.2));
-    const n = Math.round(Math.max(260, Math.min(1500, (2 * Math.PI * R * H * 0.7 * 17) / (scale * scale))) * (thin ? 0.55 : 1)), midY = base + H * 0.5;
-    const pos = new Float32Array(n * 18), nor = new Float32Array(n * 18), uv = new Float32Array(n * 12), col = new Float32Array(n * 18);
-    /* 6.21.0: the leaves stand in clumps round the crown, each a small ball: light on its upper and outer side, dark under it and towards
-       the trunk. So a crown has a shape from far and is no speckle (the look only: the shade is counted for the crown's outline) */
-    const rc = Math.min(0.42, 0.26 * scale + R * 0.05), many = Math.max(10, Math.min(Math.floor(n / 7), Math.round((2 * Math.PI * R * H * 0.62) / (2.1 * rc * rc)))), clumps = [];
-    for (let i = 0; i < many; i++) {
-      const q = 0.06 + (0.88 * (i + 0.5)) / many, a = i * 2.39996 + (rnd() - 0.5) * 0.5, d = Math.max(0, R * tr.F.r(q) - rc * (0.75 + 0.5 * rnd()));
-      clumps.push([Math.cos(a) * d, base + q * H, Math.sin(a) * d, rc * (0.85 + 0.35 * rnd()), 0.90 + 0.16 * rnd()]);
-    }
-    const u = new T.Vector3(), v = new T.Vector3(), UV = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], C = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+    const n = Math.round(Math.max(320, Math.min(1900, (2 * Math.PI * R * H * 0.7 * 24) / (scale * scale))) * (thin ? 0.55 : 1)), midY = base + H * 0.5;
+    const pos = new Float32Array(n * 18), nor = new Float32Array(n * 18), uv = new Float32Array(n * 12), col = new Float32Array(n * 18), wd = new Float32Array(n * 6).fill(2 * R);
+    /* 6.21.0: the crown has soft lumps: a slow noise in space (lump, 0 to 1, a lump 0.7 m or so) that pushes leaves out and in, lights them and turns their light.
+       It is asked at every corner of a card, so that two cards beside each other are lit alike and none is seen as a plate */
+    const dice = new Float32Array(4096); for (let i = 0; i < 4096; i++) dice[i] = rnd();
+    const at3 = (i, j, k) => dice[(((i * 73) ^ (j * 157) ^ (k * 311)) >>> 0) & 4095], sm = (t) => t * t * (3 - 2 * t), F = 1.5 / Math.max(0.8, Math.min(1.5, R / 1.8));
+    const lump = (x, y, z) => { x = x * F + 64; y = y * F + 64; z = z * F + 64; const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), a = sm(x - i), b = sm(y - j), c = sm(z - k), l = (p, q, t) => p + (q - p) * t; return l(l(l(at3(i, j, k), at3(i + 1, j, k), a), l(at3(i, j + 1, k), at3(i + 1, j + 1, k), a), b), l(l(at3(i, j, k + 1), at3(i + 1, j, k + 1), a), l(at3(i, j + 1, k + 1), at3(i + 1, j + 1, k + 1), a), b), c); };
+    const edge = (y) => R * tr.F.r(Math.max(0.02, Math.min(0.98, (y - base) / H)));
+    const u = new T.Vector3(), v = new T.Vector3(), o3 = new T.Vector3(), UV = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], C = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
     for (let i = 0; i < n; i++) {
-      // 6.21.0: evenly round the crown (it was by chance: here three cards on one another, there a hole)
-      const q = 0.05 + (0.9 * (i + rnd())) / n, rr = R * tr.F.r(q), a = i * 2.39996 + rnd() * 0.7;
-      const sz = ((0.42 + rnd() * 0.36) * scale) / 2, c = clumps[i % many], fill = i % 6 === 5;   // one card in six fills the crown inside, dark
-      // a place in its clump's ball, most of them near its skin
-      const h = 2 * rnd() - 1, t = rnd() * Math.PI * 2, s = Math.sqrt(1 - h * h), k3 = c[3] * Math.pow(rnd(), 0.4), lx = s * Math.cos(t), lz = s * Math.sin(t);
-      // the middle of a card stays inside the outline by most of its half size: the leaves do not stand out past it
-      let x = fill ? Math.cos(a) * rr * 0.62 : c[0] + lx * k3, z = fill ? Math.sin(a) * rr * 0.62 : c[2] + lz * k3, y = fill ? base + q * H : c[1] + h * k3 * 0.85;
-      y = Math.max(base + 0.04 * H, Math.min(base + 0.97 * H, y));
-      const lim = Math.max(0, R * tr.F.r(Math.max(0.02, Math.min(0.98, (y - base) / H))) - sz * 0.6), far = Math.hypot(x, z); if (far > lim) { x *= lim / far; z *= lim / far; }
-      const px = cx + x, py = y, pz = cz + z;
-      // lit as the outside of the crown there and as its clump there
-      let ox = x, oy = (py - midY) * (R / Math.max(0.3, H / 2)) + 0.35 * R, oz = z;
-      const ol = Math.hypot(ox, oy, oz) || 1;
-      ox /= ol; oy /= ol; oz /= ol;
-      const out = lx * ox + h * oy + lz * oz, tone = fill ? 0.34 : c[4] * (0.50 + 0.50 * Math.max(0, Math.min(1, 0.5 + 0.55 * out + 0.25 * h))) * (0.80 + 0.20 * Math.min(1, (py - base) / (0.45 * H)));
-      if (!fill) { ox = ox * 0.6 + lx * 0.62; oy = oy * 0.6 + h * 0.62; oz = oz * 0.6 + lz * 0.62; const l = Math.hypot(ox, oy, oz) || 1; ox /= l; oy /= l; oz /= l; }
-      u.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
-      v.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5);
-      v.addScaledVector(u, -v.dot(u)).normalize();
+      // evenly round the crown (it was by chance: here three cards on one another, there a hole)
+      const q = 0.04 + (0.92 * (i + rnd())) / n, a = i * 2.39996 + rnd() * 0.7, sz = ((0.46 + rnd() * 0.30) * scale) / 2, deep = Math.pow(rnd(), 1.6);
+      const y0 = base + q * H, rr = R * tr.F.r(q), up = lump(Math.cos(a) * rr, y0, Math.sin(a) * rr);
+      // most of them near the crown's skin, which goes in where there is no lump; the middle of a card stays inside the outline by most of its half size
+      const d = Math.max(0, Math.min(rr - sz * 0.6, rr * (1 - 0.42 * deep) - sz * 0.5 - (1 - up) * 0.22 * Math.min(1.6, rr)));
+      const px = Math.cos(a) * d, pz = Math.sin(a) * d, py = Math.max(base + 0.04 * H, Math.min(base + 0.97 * H, y0));
+      // a card looks out of the crown, more or less
+      o3.set(px, (py - midY) * (R / Math.max(0.3, H / 2)) * 0.9 + 0.25 * R, pz).normalize(); o3.x += (rnd() - 0.5) * 1.5; o3.y += (rnd() - 0.5) * 1.5; o3.z += (rnd() - 0.5) * 1.5; o3.normalize();
+      u.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5); u.addScaledVector(o3, -u.dot(o3)).normalize(); v.crossVectors(o3, u);
       for (let j = 0; j < 6; j++) {
-        const at = i * 18 + j * 3, e = C[j][0] * sz, f = C[j][1] * sz;
-        pos[at] = px + u.x * e + v.x * f; pos[at + 1] = py + u.y * e + v.y * f; pos[at + 2] = pz + u.z * e + v.z * f;
-        nor[at] = ox; nor[at + 1] = oy; nor[at + 2] = oz;
-        col[at] = tone; col[at + 1] = tone; col[at + 2] = tone * 0.96 + 0.04;
+        const at = i * 18 + j * 3, e = C[j][0] * sz, f = C[j][1] * sz, x = px + u.x * e + v.x * f, y = py + u.y * e + v.y * f, z = pz + u.z * e + v.z * f;
+        pos[at] = cx + x; pos[at + 1] = y; pos[at + 2] = cz + z;
+        // lit as the crown's skin there, turned by the slope of the lumps; darker between two of them, inside and underneath
+        const l0 = lump(x, y, z), h = 0.16, gx = lump(x + h, y, z) - l0, gy = lump(x, y + h, z) - l0, gz = lump(x, y, z + h) - l0;
+        let ox = x, oy = (y - midY) * (R / Math.max(0.3, H / 2)) + 0.30 * R, oz = z; let l = Math.hypot(ox, oy, oz) || 1; ox = ox / l - gx * 1.5; oy = oy / l - gy * 1.5; oz = oz / l - gz * 1.5; l = Math.hypot(ox, oy, oz) || 1;
+        nor[at] = ox / l; nor[at + 1] = oy / l; nor[at + 2] = oz / l;
+        const er = edge(y), inn = Math.max(0, Math.min(1, (er - Math.hypot(x, z)) / Math.max(0.25, 0.5 * er))), tone = (0.62 + 0.38 * sm(Math.max(0, Math.min(1, l0 * 1.5 - 0.2)))) * (1 - 0.42 * sm(inn)) * (0.80 + 0.20 * Math.max(0, Math.min(1, (y - base) / (0.45 * H))));
+        col[at] = tone; col[at + 1] = tone; col[at + 2] = tone * 0.97 + 0.03;
       }
       uv.set(UV, i * 12);
     }
@@ -818,6 +848,7 @@
     g.setAttribute('normal', new T.BufferAttribute(nor, 3));
     g.setAttribute('uv', new T.BufferAttribute(uv, 2));
     g.setAttribute('color', new T.BufferAttribute(col, 3));
+    g.setAttribute('wide', new T.BufferAttribute(wd, 1));
     const lv = add(mesh(g, m.leaves));
     lv.receiveShadow = false; lv.customDepthMaterial = m.leavesDepth; lv.userData.leaves = n;
     lv.userData.noocc = true;   // 6.21.0: a card is mostly air: it would take the sky from the leaves behind it (the core does, look/bake.js)
@@ -846,8 +877,8 @@
     }
     const f = add(mesh(mergeUV(parts), m.fronds));
     f.receiveShadow = false; f.customDepthMaterial = m.frondsDepth; f.userData.fronds = 18; f.userData.noocc = true;
-    const knob = new T.IcosahedronGeometry(Math.max(0.18, R * 0.16), 1);
-    knob.translate(cx, top, cz);
+    const knob = new T.IcosahedronGeometry(Math.max(0.14, R * 0.09), 2);
+    knob.scale(1, 1.5, 1); knob.translate(cx, top - 0.05, cz);
     add(mesh(knob, m.core)).receiveShadow = false;
   }
   /* a dish as fitted for television: an offset dish on its mast, the arm and the LNB at its focus. Aimed for the eye at
@@ -1448,10 +1479,11 @@
     // backsheet, a silver frame) on plain grey steel, so it reads as a plant and not as ours. A neighbour's stay quiet
     const own = !g.ours && !!(g.surf && g.surf.own);
     const quiet = LOOK.arch && !g.ours && !own;
-    const LM = quiet ? { glass: mat('archModule', () => std(ARCH.module, { roughness: 0.6, map: mat('lightCells', panelTexLight) })), see: mat('archModuleSee', () => std(ARCH.module, { roughness: 0.6, transparent: true, opacity: 0.28, depthWrite: false })), frame: mat('archFrame', () => std(ARCH.grey, { roughness: 0.6, side: T.DoubleSide })), back: archGrey() }
+    // 6.21.0 (Bharat, 26 Dec: "No grey placeholder objects anywhere"): real modules on a neighbour's roof too, with dark lines and a dull frame, on real steel
+    const LM = quiet && LK.surface && LK.surface.panel ? lookMats({ frame: 'dull', rear: 'black', cells: 'topcon', rows: 24 }) : quiet ? { glass: mat('archModule', () => std(ARCH.module, { roughness: 0.6, map: mat('lightCells', panelTexLight) })), see: mat('archModuleSee', () => std(ARCH.module, { roughness: 0.6, transparent: true, opacity: 0.28, depthWrite: false })), frame: mat('archFrame', () => std(ARCH.grey, { roughness: 0.6, side: T.DoubleSide })), back: archGrey() }
       : lookMats(g.ours ? opts.look || { frame: 'silver', rear: 'glass', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 } : own ? { frame: 'silver', rear: 'white', cells: 'poly', rows: 12 } : { frame: 'silver', rear: 'white', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 });
     const add = (o, part) => { o.userData = { kind: 'table', id: g.id, part }; grp.add(o); return o; };
-    const steelM = quiet || (own && LOOK.arch) ? archGrey() : opts.steel === 'hdg' ? m.hdg : m.steel;
+    const steelM = (quiet || (own && LOOK.arch)) && !(LK.surface && LK.surface.panel) ? archGrey() : opts.steel === 'hdg' ? m.hdg : m.steel;
     const frames = [], boxes = [], labels = [], labelUV = [];
     // the glass, one mesh a panel so each can be coloured by its sun or picked
     for (const p of g.panels) {
@@ -1552,7 +1584,7 @@
       lg.computeVertexNormals();
       add(mesh(lg, mat('moduleLabel', () => std('#FFFFFF', { map: moduleLabelTex(), roughness: 0.85, side: T.DoubleSide })), false), 'panel');
     }
-    if (g.steel) { kitSteel(g, opts, m, add); return grp; }
+    if (g.steel) { kitSteel(g, opts, m, add); return onFloor(grp, g); }
     // the steel: legs, a rafter over each pair, purlins under each row, braces; civil blocks
     const steel = [], civil = [];
     const legs = g.legs || [];
@@ -1581,8 +1613,16 @@
       steel.push(beam([a[0], a[1], zAt(sv) - 20], [b[0], b[1], zAt(sv) - 20], 45, 45));
     }
     if (steel.length) add(mesh(merge(steel), steelM), 'steel');
-    if (civil.length) add(mesh(merge(civil), quiet || (own && LOOK.arch) ? archWhite() : m.civil), 'steel');
+    if (civil.length) add(mesh(merge(civil), (quiet || (own && LOOK.arch)) && !(LK.surface && LK.surface.panel) ? archWhite() : m.civil), 'steel');
     if (own && !opts.noGlass && !opts.noMark) existingMark(grp, g);
+    return onFloor(grp, g);
+  }
+  /* 6.21.0: the steel of a table knows how high it stands over its floor: it mirrors that floor (look/surface.js, LOOK4) */
+  function onFloor(grp, g) {
+    if (LK.surface && LK.surface.stands) for (const x of grp.children) {
+      const mt = Array.isArray(x.material) ? x.material[0] : x.material, at = x.geometry && x.geometry.attributes.position;
+      if (x.isMesh && !x.isInstancedMesh && at && mt && LK.surface.stands((mt.userData && mt.userData.key) || '')) x.geometry.setAttribute('floorY', new T.BufferAttribute(new Float32Array(at.count).fill(g.base / 1000), 1));
+    }
     return grp;
   }
 
