@@ -28,6 +28,15 @@
     g.linkProgram(p); console.log('ROOFAPP load ' + g.getProgramParameter(p, g.LINK_STATUS)); g.useProgram(p); const t = g.getUniformLocation(p, 't'); let n = 0;
     const f = () => { requestAnimationFrame(f); n++; g.uniform1f(t, n * 0.01); for (let i = 0; i < 3; i++) g.drawArrays(g.TRIANGLES, 0, 3); }; f();
   });
+  /* syncs: the graphics chip is waited for (one point read back: the only sure way) after every frame (sync=frame), or after every drawing call (sync=call) */
+  if (q.get('sync')) {
+    const how = q.get('sync'), all = [], px = new Uint8Array(4), P2 = WebGL2RenderingContext.prototype, get = HTMLCanvasElement.prototype.getContext, read = P2.readPixels, bind = P2.bindFramebuffer;
+    HTMLCanvasElement.prototype.getContext = function (k, ...r) { const g = get.call(this, k, ...r); if (g && k === 'webgl2' && !all.some((x) => x.g === g)) all.push({ g, drawn: 0 }); return g; };
+    const wait = (x) => { const g = x.g; if (g.isContextLost()) return; const was = g.getParameter(g.READ_FRAMEBUFFER_BINDING), b = g.getParameter(g.PIXEL_PACK_BUFFER_BINDING); if (b) return; bind.call(g, g.READ_FRAMEBUFFER, null); read.call(g, 0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); bind.call(g, g.READ_FRAMEBUFFER, was); };
+    for (const n of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'blitFramebuffer', 'clear']) { const f = P2[n]; P2[n] = function (...a) { f.apply(this, a); const x = all.find((y) => y.g === this); if (!x) return; if (how === 'call') wait(x); else x.drawn++; }; }
+    if (how === 'frame') { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { f(t); for (const x of all) if (x.drawn) { x.drawn = 0; wait(x); } }); const st = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => st(typeof f === 'function' ? (...b) => { f(...b); for (const x of all) if (x.drawn) { x.drawn = 0; wait(x); } } : f, ms, ...a); }
+    console.log('ROOFAPP sync ' + how);
+  }
   if (!q.get('trace')) return;
   const P = WebGL2RenderingContext.prototype, fin = P.finish; let n = 0, prog = null, fb = null, busy = false; const fbs = new Map(), progs = new Map(), texs = new Map(), names = new Map();
   const id = (m, x) => { if (!x) return 0; if (!m.has(x)) m.set(x, m.size + 1); return m.get(x); };

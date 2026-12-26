@@ -10,7 +10,7 @@ adb logcat -v time RoofPlanner:V AndroidRuntime:E DEBUG:V libc:F lowmemorykiller
 lp=$!
 sudo mkdir -p -m 777 /mnt/cores && sudo sysctl -w kernel.core_pattern=/mnt/cores/core.%s.%p > /dev/null
 for t in $(pgrep -f qemu-system); do sudo prlimit --core=unlimited:unlimited --pid "$t"; done
-case "$name" in one*|plain*) LOOK_FOR=40 ;; esac
+case "$name" in one*|plain*|only*|sync*) LOOK_FOR=26 ;; esac
 case "$name" in half*) adb shell wm size 540x1200 < /dev/null; adb shell wm density 210 < /dev/null; sleep 5 ;; quart*) adb shell wm size 412x914 < /dev/null; adb shell wm density 160 < /dev/null; sleep 5 ;; esac
 dead=no; n=0; IFS='|' read -ra P <<< "$pages"
 for page in "${P[@]}"; do

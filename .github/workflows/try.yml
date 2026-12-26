@@ -27,23 +27,29 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: plainheavy-1, gpu: swangle_indirect, secs: 240, page: "load.html?n=2&k=300" }
-          - { name: plainheavy-2, gpu: swangle_indirect, secs: 240, page: "load.html?n=2&k=300" }
-          - { name: plainheavy-3, gpu: swangle_indirect, secs: 240, page: "load.html?n=2&k=300" }
-          - { name: plainone-1, gpu: swangle_indirect, secs: 240, page: "load.html?n=1&k=600" }
-          - { name: plainone-2, gpu: swangle_indirect, secs: 240, page: "load.html?n=1&k=600" }
-          - { name: plainlight-1, gpu: swangle_indirect, secs: 240, page: "load.html?n=2&k=2" }
-          - { name: plainlight-2, gpu: swangle_indirect, secs: 240, page: "load.html?n=2&k=2" }
-          - { name: half-1, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
-          - { name: half-2, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
-          - { name: half-3, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
-          - { name: half-4, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
-          - { name: half-5, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
-          - { name: quart-1, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
-          - { name: quart-2, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
-          - { name: quart-3, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
-          - { name: onedemo-1, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1&watch=1" }
-          - { name: onedemo-2, gpu: swangle_indirect, secs: 240, page: "index.html?demo=1&watch=1" }
+          - { name: one-5, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design" }
+          - { name: one-6, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design" }
+          - { name: one-7, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design" }
+          - { name: syncframe-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&sync=frame" }
+          - { name: syncframe-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&sync=frame" }
+          - { name: syncframe-3, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&sync=frame" }
+          - { name: syncframe-4, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&sync=frame" }
+          - { name: synccall-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&sync=call" }
+          - { name: synccall-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&sync=call" }
+          - { name: onlybake-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=sun.skies.glint.tab.wear.still" }
+          - { name: onlybake-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=sun.skies.glint.tab.wear.still" }
+          - { name: onlysun-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=bake.skies.glint.tab.wear.still" }
+          - { name: onlysun-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=bake.skies.glint.tab.wear.still" }
+          - { name: onlyskies-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=bake.sun.glint.tab.wear.still" }
+          - { name: onlyskies-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=bake.sun.glint.tab.wear.still" }
+          - { name: onlyglint-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=bake.sun.skies.tab.wear.still" }
+          - { name: onlyglint-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=bake.sun.skies.tab.wear.still" }
+          - { name: onlytab-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=bake.sun.skies.glint.wear.still" }
+          - { name: onlytab-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=bake.sun.skies.glint.wear.still" }
+          - { name: onlywear-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=bake.sun.skies.glint.tab.still" }
+          - { name: onlywear-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=bake.sun.skies.glint.tab.still" }
+          - { name: onlystill-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=bake.sun.skies.glint.tab.wear" }
+          - { name: onlystill-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=bake.sun.skies.glint.tab.wear" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
