@@ -15,10 +15,10 @@ engine of this version is the sun itself (`engine-3.md`).
 
 | File | What |
 |---|---|
-| `palette.js` | The colour of every material by its name, linear 0 to 1 (`P.C`); the marks over the scene (`P.MARK`); `P.next`: the paints of what is not ours, by the building's place in the plan. A colour is changed here and nowhere else. |
-| `surface.js` | How rough, how metallic, which picture (tiles, terracotta, mosaic, cells); `SF.WEAR`: the trace of unevenness (2 to 3 %); the panel's cells, busbars, frame, dust; how steel mirrors the floor (`SF.STEEL`). |
+| `palette.js` | The colour of every material by its name, linear 0 to 1 (`P.C`); the marks over the scene (`P.MARK`); `P.next`: the paints of what is not ours, by the building's place in the plan; `P.dull`: a paint that keeps only a part of the light's colour and takes light from the base on its shaded side (next door, the rim of the base). A colour is changed here and nowhere else. |
+| `surface.js` | How rough, how metallic, which picture (tiles, terracotta, mosaic, cells); `SF.WEAR`: the trace of unevenness (2 to 3 %); the panel's cells, busbars, frame, dust; how steel mirrors the sky and the floor (`SF.STEEL`) and goes darker towards its foot (`SF.FOOT`; the mesh brings the height of its floor, `floorY`, `onFloor` in `scene.js`). |
 | `shapes.js` | The solids: walls with a coping, slabs, tanks, exact to the plan (below, What is drawn past the plan). |
-| `details.js` | Windows set into the wall, their frames, the room behind the glass with a curtain, the lamps after sunset. Where they stand is a rule, not a measurement (open point 581). |
+| `details.js` | Windows set into the wall, their frames, the room behind the glass with a curtain, one kind of glass for a whole front, the lamps after sunset (`EVE`) and what they throw on reveal, sill and ground (`spill`). Where windows stand is a rule, not a measurement (open point 581). `contact`: the fine joint and the breath of dark where walls meet the ground and where the wall next door meets ours (585). |
 | `doors.js` | Front door, stair room doors, gates: frame, leaf, handle, lock, hinges, a floor behind them; they open and shut. |
 | `steel.js` | The bevel of a civil block; the wiring of a table on its structure: two cables along the back purlin, a grey conduit down a back column into a sleeve in the floor (open point 580). Not on Fast, not in the views by parts. |
 | `ground.js` | The base (one slab with round corners, 260 to 400 mm thick, its rim darker), the deep green behind it by the hour, paper behind it for the documents, the road cut at the edge of the base. |
@@ -36,12 +36,15 @@ They are loaded by `www/index.html` and `www/design.html` (the customer's page h
 ## The light, in the order it is worked out
 
 1. **The sun** by its height: colour and strength from Blender's sky, measured (`LT.TABLE`). Straight at the sun; the angle to the surface is the graphics chip's.
-2. **The sky** and **the ground** on each surface: how much of each a point sees is in the atlas (`bake.js`: r sky, g ground, b thrown back), their colour from
-   `LT.at`. `LT.CALM` 0.27: the sky's light on walls and floors is a quarter less blue than that sky makes it, so that the shade is a cool grey and not a blue patch;
-   glass and steel mirror the sky as it is. `LT.round`: a wall that looks to the glow of a low sun gets more of it than one that looks away.
-3. **What is thrown back** by a floor in the sun (warm) on what stands over it.
-4. **The tone curve**: Blender's AgX, medium high contrast, as a formula. Then **the grade** (`LT.GRADE`): what the sun lights 6 % brighter, the shade 15 % lighter, a trace of
-   warmth, colours 4 % stronger. The darkest tones, the navy of the cells, are not touched.
+2. **The sky** and **the ground** on each surface: how much of each a point sees is in the atlas (`bake.js`: r sky, g ground, b a floor in the sun), their colour from
+   `LT.at`. What is none of the three is a thing in the shade: it sends back `BK.dim` 0.15 of the sky's own light, a little more in deep corners (`hid`). A floor that sees little of the sky sees the
+   lowest of it, which is paler (under a table the shade is a slate, in the open it is blue, as in the website's pictures). `LT.CALM` 0.18: the sky's light on walls and floors is that much less blue; glass and steel mirror the sky as it is.
+   `LT.round`: a wall that looks to the glow of a low sun gets more of it than one that looks away.
+3. **What is thrown back** by a floor in the sun (warm) on what stands over it (`LT.BACK.lit`).
+4. **The tone curve**: Blender's AgX, medium high contrast, as a formula. Then **the grade** (`LT.GRADE`), only what is needed: what the sun lights 3 % brighter, the shade 10 % lighter, colours 3 % stronger, no tint. With it a wall
+   in the sun has the numbers of the website's picture to 1 to 4 of 255.
+
+**Held against the two truths** (`tools/look/bench`): flat places against Blender's picture of the very same scene, 3 to 5 of 255 in the mean; against his website's own pictures at the same places, floors in the sun and in the shade and walls in the sun 1 to 7 of 255.
 
 ## Shadows
 
@@ -66,6 +69,12 @@ By rule and for the eye: the band on the facade below the roof 45 mm out, the sl
 the plan's to the millimetre, a neighbour's 2 to 5 mm lower (so that two walls in one plane do not flicker). Nothing that throws a shadow on the roof stands where the plan has nothing.
 **Checked** by `tools/look/dims.js` and `dims-check.py`: 13 plans, 11,730 sizes, before and after.
 
+## Trees
+
+Crowns of 320 to 1,900 cards with small leaves (`leafy`, `leafTex`, `inAir` in `scene.js`). Three things make them soft and calm: light, tone and direction are worked out at each corner of a card by where it stands in the crown (a slow noise makes the lumps),
+so no card is seen as a plate; from far a point of the screen is leaf or air by how much of it the leaves cover, in a view at rest another way in every frame; a crown throws no shade on itself but takes that of a house
+(`wide`: what stands nearer to the sun than the crown is wide). The crown's shadow is thrown by the same leaves. The shade that counts is the engine's (`treeOf`), as before. On Fast: the plain crown.
+
 ## Doors
 
 `SC.doorAt(hit)`, `SC.door(key, on)`, `SC.doorsOf(id)`, `SC.doorsShut()`. A stair room or a gate that is selected opens and shuts after it; on the customer's page a tap on a door opens it. A door that swings asks for its frames itself
@@ -73,7 +82,8 @@ the plan's to the millimetre, a neighbour's 2 to 5 mm lower (so that two walls i
 
 ## The hours
 
-The deep green goes a step darker at dusk. After sunset the light holds for three degrees, then goes to a quiet blue night within nine more; lamps burn in about six of ten rooms from a little before sunset. By day the glass mirrors the
+The deep green goes a step darker at dusk and stays one plain colour (a glow in it was tried in round 7 and taken out). Near sunrise and sunset the camera opens up to two and a half times, the low sun is gold; with the sun gone the light turns blue and
+a third darker at once, holds for three degrees, then goes to a quiet blue night within nine more. Lamps burn in about six of ten rooms from a little before sunset. By day the glass mirrors the
 sky of the website's picture (`light.js`, `LT.SKY`), near sunrise and sunset the sky of the hour (`sky.js`).
 
 ## How it is checked (`tools/look/`)

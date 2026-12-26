@@ -135,3 +135,19 @@ a joint of 13 mm and a breath of dark of 380 mm where walls meet the ground, and
 
 **Held against the two truths** (26 Dec, 17:30): against the website's own pictures at the same places the floors in the sun, the floors in the shade and the walls in the sun are 1 to 7 of 255 off, most 1 to 4. Against Blender's picture of the very same
 scene, over every flat place of the two near views: 2.9 and 3.9 of 255 in the mean (it was 7.6 and 8.1 in round 6).
+
+## Round 8 (26 Dec 2026): paler shade under the table, closed crowns, cool zinc
+
+The judge: realism 7, materials 7, lighting 7, sky 6, surroundings 6, overall harmony 7. His five, the worst first:
+
+1. The shaded side of a tall neighbour: a cold, even, dark sheet, the heaviest shape in the picture; next door and ours one building in two paints.
+2. The cypress trees: bottle brushes with a smoky edge; at 9:00 their lower third a ragged black.
+3. Dusk: an even grey lavender, two panes like paper that light nothing.
+4. The base a mauve card beside a cream wall and a khaki step, hardly any shade where the wall meets it.
+5. The shade under the table from near still too dark beside the lit tiles, dark smudges round the blocks.
+
+To keep: the cast shadows with the strips of light between the modules; the smooth cream house before the plain green with the navy table as the most finely drawn thing.
+
+Changed after it: the light that the base and the road throw on the walls next door (`palette.js`, `dull`, `fill`), most of it low on the wall; the joint between two houses and the breath of dark at the foot of every house, not only of ours (`details.js`, `contact`; it had left out
+the neighbours by mistake); crisper crowns, the shade of a house soft on leaves and never black (`scene.js`, `inAir`); the picture darker once the sun is gone, and the lamps light their reveal, their sill and a patch of ground (`details.js`, `spill`); the base the
+colour of the house's floor again, only its rim keeps less of the evening's gold; deep corners a little lighter (`bake.js`, `hid`); the tank a little glossier.

@@ -1,0 +1,41 @@
+# The bench the look was made with (6.21.0)
+
+For whoever changes `www/js/look/` again: draw the same views before and after, hold them against his website's pictures and against
+Blender, and only then believe your eyes. The scripts are as they were used on 26 Dec 2026, with their paths (`/tmp/look`). None of it goes into the app.
+
+## Set up (a session of Claude, about five minutes)
+
+1. `mkdir -p /tmp/look/lab /tmp/look/blender /tmp/look/ref`; copy `*.js` and `lab.cjs` to `/tmp/look/lab`, the `*.py` and `*.sh` to
+   `/tmp/look` (`boards.py` as `boards4.py`, `round.sh` as `round5.sh`: the names they call each other by), `blender/scene2.py` to `/tmp/look/blender`.
+2. Playwright in `/opt/node-tools/node_modules` (the finger tests need it too).
+3. **Blender**: `pip install bpy` (5.3.1 was used, 370 MB, no window needed). `scene2.py` also needs `lib.py`: it is in the website's
+   repository (`st_green_website`, branch `experience`, `tools/media/3d/lib.py`), with the sky of his render.
+4. **His reference**: the frames of the website's film round the house (`spin/000.png` to `059.png`) and its near pictures
+   (`close/glass.png`, `front.png`, `under.png`) in `/tmp/look/ref`. The three pictures he sent are in `docs/look/ref/`.
+5. The "before" column needs the pictures of build 167 (`/tmp/look/w2/old-ref` and so on): `both.js` run on a worktree of `d666b64`.
+
+## Use
+
+`shot.sh <app folder> <out folder> <script>`: the app folder is the repository (not `www`). One picture run at a time: it waits for its turn.
+`G=24` is the view at rest, `G=1` the view as it moves.
+
+| Script | What it draws |
+|---|---|
+| `both.js` (`PLAN`, `ONLY`, `HOUR`, `DAY`, `DUMP=1`) | A plan from fixed cameras: `ref` (the reference house, built in `inpage.js`) or a sample plan (`b3`, `i1` ...). With `DUMP=1` the scene for Blender |
+| `hero.js` | The reference house from the cameras of his website's film |
+| `hours.js` (`PLAN`, `HRS`) | A site through a day |
+| `still.js`, `front.js`, `gatelab.js`, `trees.js`, `nine.js` | From near; doors; a gate; the trees; the nine sample plans |
+| `fit.js` (`SETS`) | A search over the numbers of the steel against Blender |
+
+`blender/scene2.py <dump.json> <cams.json> <out prefix> 960 720 24 <names>` draws the same scene with the app's own finishes, sun and cameras (about
+70 s a picture on two cores).
+
+`vs.py <app> <blender> <names> [out.png]`: every flat place of the two held against each other, by brightness. `refpts.py <folder>`: the app at named places of his reference.
+`prof.py`: single points. Both take the app's own colour grade (`gradefn.py` reads it out of `light.js`): Blender's pictures come without it.
+
+`round.sh <n>`, then `boards.py <n>`: all pictures of a round and its seven boards. `judge.md`: what a fresh judge is told.
+
+## What it taught
+
+- Look at the numbers of flat places first. That the shade was 15 of 255 too light and too brown was found by `vs.py` in a minute, after four rounds of looking.
+- A judge sees the pictures small and once. He finds five ugly things every time, and two judges in a row may ask for opposite things (shade less blue, shade as his reference has it). His website's picture decides.
