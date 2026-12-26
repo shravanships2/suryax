@@ -10,7 +10,7 @@ adb logcat -v time RoofPlanner:V AndroidRuntime:E DEBUG:V libc:F lowmemorykiller
 lp=$!
 sudo mkdir -p -m 777 /mnt/cores && sudo sysctl -w kernel.core_pattern=/mnt/cores/core.%s.%p > /dev/null
 for t in $(pgrep -f qemu-system); do sudo prlimit --core=unlimited:unlimited --pid "$t"; done
-case "$name" in one*|plain*|only*|sync*) LOOK_FOR=26 ;; esac
+case "$name" in one*|plain*|only*|sync*|hold-*|nohold*|alone*) LOOK_FOR=26 ;; esac
 case "$name" in half*) adb shell wm size 540x1200 < /dev/null; adb shell wm density 210 < /dev/null; sleep 5 ;; quart*) adb shell wm size 412x914 < /dev/null; adb shell wm density 160 < /dev/null; sleep 5 ;; esac
 dead=no; n=0; IFS='|' read -ra P <<< "$pages"
 for page in "${P[@]}"; do
@@ -22,8 +22,8 @@ for page in "${P[@]}"; do
   while [ $((SECONDS - t0)) -lt "$secs" ]; do
     sleep 4; a="$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)"
     [ "$a" = ok ] || { sleep 25; a="$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)"; [ "$a" = ok ] || { dead=yes; break; }; }
-    if [ $seen = no ] && case "$page" in *sheet=design*) [ "$(grep -c 'ROOFAPP page ready' "$out/log.txt")" -gt "$ready" ] ;; *) [ "$(grep -c 'ROOFAPP drawn' "$out/log.txt")" -gt "$was" ] ;; esac; then
-      seen="$((SECONDS - t0)) s"; case "$page" in *sheet=design*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *load.html*|*watch=1*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *) sleep 12 ;; esac; break; fi
+    if [ $seen = no ] && case "$page" in *sheet=design*|design.html*) [ "$(grep -c 'ROOFAPP page ready' "$out/log.txt")" -gt "$ready" ] ;; *) [ "$(grep -c 'ROOFAPP drawn' "$out/log.txt")" -gt "$was" ] ;; esac; then
+      seen="$((SECONDS - t0)) s"; case "$page" in *sheet=design*|design.html*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *load.html*|*watch=1*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *) sleep 12 ;; esac; break; fi
   done
   echo "== RESULT $n dead=$dead drawn=$seen page=$page"
   [ $dead = yes ] && break
@@ -31,7 +31,7 @@ for page in "${P[@]}"; do
 done
 kill $lp 2>/dev/null
 echo "== errors"; grep -iE "ROOFAPP error|THREE.WebGL|Shader Error|INVALID_|TypeError|context lost|Fatal|FATAL" "$out/log.txt" | sed -E 's/^[0-9: .-]+//' | sort | uniq -c | sort -rn | head -20 | cut -c1-500
-echo "== the app's last lines"; grep -v "already non-indexed" "$out/log.txt" | tail -12 | cut -c1-300
+echo "== the app's last lines"; grep -v "already non-indexed" "$out/log.txt" | tail -$(case "$name" in trace*) echo 60 ;; *) echo 12 ;; esac) | cut -c1-300
 if [ $dead = yes ]; then
   sleep 45; ls -la /mnt/cores
   which gdb > /dev/null || { sudo apt-get update -q > /dev/null 2>&1; sudo apt-get install -y -q gdb 2>&1 | tail -1; }

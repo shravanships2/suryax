@@ -37,8 +37,16 @@
     if (how === 'frame') { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { f(t); for (const x of all) if (x.drawn) { x.drawn = 0; wait(x); } }); const st = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => st(typeof f === 'function' ? (...b) => { f(...b); for (const x of all) if (x.drawn) { x.drawn = 0; wait(x); } } : f, ms, ...a); }
     console.log('ROOFAPP sync ' + how);
   }
-  if (!q.get('trace')) return;
-  const P = WebGL2RenderingContext.prototype, fin = P.finish; let n = 0, prog = null, fb = null, busy = false; const fbs = new Map(), progs = new Map(), texs = new Map(), names = new Map();
+  if (!q.get('trace') || (q.get('trace') === 'inner' && !inner)) return;
+  const P = WebGL2RenderingContext.prototype;
+  // waits for the graphics chip for certain: one point of a picture of our own (1 by 1) read back, everything given before it is through then
+  const small = new Map(), p4 = new Uint8Array(4), rd = P.readPixels, bf = P.bindFramebuffer, fin = { call(g) {
+    if (g.isContextLost()) return; let f = small.get(g); const was = g.getParameter(g.READ_FRAMEBUFFER_BINDING), dr = g.getParameter(g.DRAW_FRAMEBUFFER_BINDING);
+    if (!f) { const tw = g.getParameter(g.TEXTURE_BINDING_2D), t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA8, 1, 1); g.bindTexture(g.TEXTURE_2D, tw); f = g.createFramebuffer(); bf.call(g, g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); bf.call(g, g.DRAW_FRAMEBUFFER, dr); small.set(g, f); }
+    if (g.getParameter(g.PIXEL_PACK_BUFFER_BINDING)) return;
+    bf.call(g, g.READ_FRAMEBUFFER, f); rd.call(g, 0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p4); bf.call(g, g.READ_FRAMEBUFFER, was);
+  } };
+ let n = 0, prog = null, fb = null, busy = false; const fbs = new Map(), progs = new Map(), texs = new Map(), names = new Map();
   const id = (m, x) => { if (!x) return 0; if (!m.has(x)) m.set(x, m.size + 1); return m.get(x); };
   const wrap = (name, brief, after) => { const f = P[name]; if (!f) return; P[name] = function (...a) { if (busy) return f.apply(this, a); n++; say(n + ' ' + name + ' ' + (brief ? brief(a, this) : a.filter((v) => typeof v === 'number').join(' '))); const r = f.apply(this, a); busy = true; fin.call(this); if (after) after(r, a, this); busy = false; return r; }; };
   const track = (name, f) => { const g = P[name]; P[name] = function (...a) { f(a, this); return g.apply(this, a); }; };
