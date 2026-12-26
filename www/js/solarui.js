@@ -703,15 +703,25 @@
     pad({ title: 'Parapet clearance', sub: 'Inside face of the parapet to the panel edge. This plan only. Default: App settings, Clearances.', value: s.wallGap != null ? s.wallGap : A.S.wallGap, min: 0, max: 3000, presets: [200, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.wallGap = v; }) });
   }
 
+  // the building a place of the view belongs to: a tank, a gate or a parapet counts for the roof it stands on
+  const roofOf = (W, hit) => { let w = hit && hit.kind === 'block' ? W.by.get(hit.id) : null; while (w && (w.shape !== 'prism' || w.k.item)) w = w.parent ? W.by.get(w.parent) : null; return w; };
+  /* 6.21.0: our roof that is looked at: the one that most of nine places round the middle of the view belong to, the middle counted twice (the middle
+     alone can lie on a stair room, whose roof takes no table) */
+  function roofSeen(W) {
+    const s = SC.size(), seen = new Map();
+    for (const x of [0.34, 0.5, 0.66]) for (const y of [0.34, 0.5, 0.66]) {
+      const w = roofOf(W, SC.pick(s[0] * x, s[1] * y, { skip: (u) => u.kind === 'table' }));
+      if (w && w.own) seen.set(w, (seen.get(w) || 0) + (x === 0.5 && y === 0.5 ? 2 : 1));
+    }
+    const top = [...seen].sort((a, b) => b[1] - a[1] || b[0].area - a[0].area)[0];
+    return top ? top[0] : null;
+  }
   /* a new table on our roof under the middle of the screen. 6.5: a table of the kit that covers the panels still missing
      (else the smallest); 6.16.0: in the best free place of that roof, else of another of ours; when none fits, in the
      middle of the view, red, with the reason */
   P.addTable = function (theirs) {
     const st = A.state, W = st.res.W, s = SC.size();
-    const hit = SC.pick(s[0] / 2, s[1] / 2, { skip: (u) => u.kind === 'table' });
-    let surf = hit && hit.kind === 'block' ? W.by.get(hit.id) : null;
-    while (surf && (surf.shape !== 'prism' || surf.k.item)) surf = surf.parent ? W.by.get(surf.parent) : null;
-    if (!theirs && (!surf || !surf.own)) surf = W.house;
+    const hit = SC.pick(s[0] / 2, s[1] / 2, { skip: (u) => u.kind === 'table' }), surf = theirs ? roofOf(W, hit) : roofSeen(W) || W.house;
     if (!surf) { toast('Point the view at a roof, then add the table.'); return; }
     let at = hit && hit.p && G.inPoly(surf.inner, hit.p[0], hit.p[1]) ? hit.p.slice(0, 2) : surf.c.slice();
     let id = null;
@@ -1036,10 +1046,7 @@
      there, and the question is what this roof takes) or beside the tables that stand on it */
   P.fitsHere = function (azPick, besidePick) {
     const st = A.state, p = st.plan, W = st.res.W, kit = kitOf(p);
-    const sz = SC.size(), hit = SC.pick(sz[0] / 2, sz[1] / 2, { skip: (u) => u.kind === 'table' });
-    let surf = hit && hit.kind === 'block' ? W.by.get(hit.id) : null;
-    while (surf && (surf.shape !== 'prism' || surf.k.item)) surf = surf.parent ? W.by.get(surf.parent) : null;
-    if (!surf || !surf.own) surf = W.house;
+    const surf = roofSeen(W) || W.house;
     if (!surf) { toast('Add the house first.'); return; }
     const dirs = RP.layout.directions(p, surf, W), south = G.norm360(W.faces - 180);
     // the ways the walls allow, exact south, and a quarter turn each way (east and west)

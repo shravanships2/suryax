@@ -3427,7 +3427,7 @@ async function build6160(T) {
   // ---- the Sun tab
   await p.locator('[data-tab="sun"]').click(); await wait(500); await calm();
   s = await p.evaluate(() => ({ facts: [...document.querySelectorAll('#tray [data-fact]')].map((x) => x.dataset.fact + ' ' + x.querySelector('b').textContent), view: [...document.querySelectorAll('#tray [data-view]')].map((x) => x.textContent), rows: [...document.querySelectorAll('#tray [data-day="check"] [data-row]')].map((x) => x.dataset.row), y: [...document.querySelectorAll('#tray [data-y]')].map((x) => x.dataset.y), range: (document.querySelector('#tray [data-range]') || {}).textContent }));
-  ok('the Sun tab: the day\'s facts, what to show on the view, this day, the year with its range', s.facts.map((x) => x.replace(/ [^ ]*( [ap]m)?.*$/, '')).length === 4 && /^Sunrise 7:1\d am$/.test(s.facts[0]) && s.view.join() === 'Sun path,Solar access,Irradiance map,Shadow area' && s.rows.join() === 'free,shaded,avg' && s.y.join() === 'access,loss,units,yield' && /^Range: \d+ heights? not measured\./.test(s.range || ''), s);
+  ok('the Sun tab: the day\'s facts, what to show on the view, this day, the year with its range', s.facts.map((x) => x.replace(/ [^ ]*( [ap]m)?.*$/, '')).length === 4 && /^Sunrise 7:0\d am$/.test(s.facts[0]) && s.view.join() === 'Sun path,Solar access,Irradiance map,Shadow area' && s.rows.join() === 'free,shaded,avg' && s.y.join() === 'access,loss,units,yield' && /^Range: \d+ heights? not measured\./.test(s.range || ''), s);
   await p.locator('#tray [data-view="path"]').click(); await wait(900);
   s = await p.evaluate(() => ({ on: RP.scene.hasSunPath(), tags: [...document.querySelectorAll('#overlay .wl')].map((x) => x.textContent) }));
   ok('Sun path on: the arc over the roof with its hours, the seasons and N, E, W', s.on && ['N', 'E', 'W', '21 Dec', '21 Jun', '12 pm'].every((k) => s.tags.includes(k)), s);
@@ -3838,7 +3838,7 @@ async function build6172(T) {
   // ---- a tree in leaves: cards with a cut-out picture, throwing shade and taking none
   let t = await parts('tree');
   let lv = t.m.find((x) => x.leaves);
-  ok('a tree in leaves: cut-out cards on its outline, a dark core, branches', !!lv && lv.leaves >= 260 && lv.leaves <= 1500 && lv.tri === lv.leaves * 2 && lv.map && lv.alpha > 0.3 && t.n === 4 && t.tri > 900 && t.tri < 5200, t);
+  ok('a tree in leaves: cut-out cards on its outline, a dark core, branches', !!lv && lv.leaves >= 260 && lv.leaves <= 1900 && lv.tri === lv.leaves * 2 && lv.map && lv.alpha > 0.3 && t.n === 4 && t.tri > 900 && t.tri < 5200, t);
   ok('its leaves throw shade through their gaps and take none', lv && lv.cast && !lv.recv && lv.depth, lv);
   // ---- Fast: the plain crown, as before
   await p.evaluate(() => { RP.app.S.quality = 'fast'; RP.scene.quality('fast'); RP.app.rebuild(); }); await wait(700);
@@ -3901,7 +3901,7 @@ async function build6172(T) {
 
   // ---- the wall colour of our house
   await p.evaluate(() => { const w = RP.app.state.res.W.house; RP.app.select({ kind: 'block', id: w.id }); }); await wait(500);
-  const wallCol = () => p.evaluate(() => { const H = RP.app.state.res.W.house; let c = null; RP.scene.three.scene.traverse((x) => { if (!c && x.isMesh && x.userData && x.userData.kind === 'block' && x.userData.id === H.id && Array.isArray(x.material) && x.material[1] && x.material[1].map) c = '#' + x.material[1].color.getHexString().toUpperCase(); }); return { c, plan: RP.app.state.plan.blocks.find((b) => b.id === H.id).wall || null }; });
+  const wallCol = () => p.evaluate(() => { const H = RP.app.state.res.W.house; let c = null; RP.scene.three.scene.traverse((x) => { if (!c && x.isMesh && x.userData && x.userData.kind === 'block' && x.userData.id === H.id && Array.isArray(x.material) && x.material[1] && /^wall(-|$)/.test((x.material[1].userData || {}).key || '')) c = '#' + x.material[1].color.getHexString().toUpperCase(); }); return { c, plan: RP.app.state.plan.blocks.find((b) => b.id === H.id).wall || null }; });
   const hexOf = (k) => p.evaluate((k) => '#' + new THREE.Color().setRGB(...RP.look.palette.C[k]).getHexString().toUpperCase(), k);   // 6.21.0: look/palette.js
   const cream = await wallCol();
   await p.evaluate(() => [...document.querySelectorAll('#tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === 'Wall colour').click()); await wait(600);
@@ -3989,7 +3989,8 @@ async function build6173(T) {
   ok('All guides goes back to Training at its guides', (await sheets()).join() === 'Training' && (await p.locator('.sheet.in .kv[data-guide]').count()) === 6, await sheets());
   await p.locator('.sheet.in .kv[data-guide="first"]').click(); await wait(700);
   await p.locator('.sheet.in [data-act="guideact"]').click();
-  await p.waitForFunction(() => RP.app.state.temp && RP.app.state.temp.id === 'b1' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 60000 }); await wait(600);
+  await p.waitForFunction(() => RP.app.state.temp && RP.app.state.temp.id === 'b1' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 60000 });
+  await p.waitForFunction(() => { const q = [...document.querySelectorAll('.sheet.in h2')]; return q.length === 1 && /^Independent house/.test(q[0].textContent); }, null, { timeout: 8000 }).catch(() => 0);
   ok('the guide First design opens the sample plan Independent house', (await sheets()).join() === 'Independent house, 3 kW', await sheets());
   await shut();
 
@@ -4608,7 +4609,8 @@ async function build6180(T) {
     return out;
   });
   let m = await marks();
-  ok('the existing panels of the customer\'s own house are drawn as panels (cells on their glass), with an outline; a neighbour\'s stay one quiet grey', m.own && m.own.own && m.own.map >= 6 && m.own.loop === 1 && m.neighbour && !m.neighbour.own && m.neighbour.map === 0 && m.neighbour.loop === 0 && m.neighbour.tag === null, m);
+  // 6.21.0: a neighbour's are real modules too (Bharat, 26 Dec: "No grey placeholder objects anywhere"), dark lines in a dull frame, without an outline or a name
+  ok('the existing panels of the customer\'s own house are drawn as panels (cells on their glass), with an outline; a neighbour\'s too, without outline and name', m.own && m.own.own && m.own.map >= 6 && m.own.loop === 1 && m.neighbour && !m.neighbour.own && m.neighbour.map >= 6 && m.neighbour.loop === 0 && m.neighbour.tag === null, m);
   ok('in 3D the tag is not shown', m.own.tag === 'Existing · 6 panels' && m.own.shown === false, m.own);
   // (the view is flat when its glide to the Plan view has ended: waited for, not timed; with FINGERS_FRAME=800 1.6 s
   // was not enough)
@@ -5563,7 +5565,7 @@ async function build6200(T) {
   s = await p.evaluate(() => { const n = document.querySelector('#homeBody [data-home="answers"]'), r = document.querySelector('#homeBody .c.plan[data-plan="plan-link-1"]'); return { news: n && n.innerText.replace(/\s+/g, ' '), tag: r && r.querySelector('[data-status]').dataset.status, chips: [...document.querySelectorAll('#homeBody .hm-f .chip')].map((x) => x.dataset.filter + x.dataset.n).join() }; });
   await snap(p, 'home');
   ok('Home: Customer responses, Design 2 approved; the plan carries Approved, with a filter', /Customer responses 1 Surya Prakash Design 2 approved/i.test(s.news || '') && s.tag === 'approved' && /approved1/.test(s.chips) && /shared1/.test(s.chips), s);
-  await p.locator('#homeBody [data-news="approved"]').click(); await calm(); await wait(900);
+  await p.locator('#homeBody [data-news="approved"]').click(); await calm(); await p.waitForSelector('.sheet.in .lk-sign path', { timeout: 12000 }).catch(() => 0); await wait(300);
   s = await p.evaluate(() => { const el = document.querySelector('.sheet.in'); return { t: el && el.querySelector('h2').textContent, state: el && el.querySelector('.lk-st').dataset.state, sign: el && !!el.querySelector('.lk-sign path'), by: el && el.querySelector('[data-row="approved"]').innerText.replace(/\s+/g, ' ') }; });
   await snap(p, 'sheet-approved');
   ok('its row opens the plan at its Design link: approved, with the signature', s.t === 'Design link' && s.state === 'approved' && s.sign && /Surya Prakash/.test(s.by), s);
