@@ -8,7 +8,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 ## 6.21.0, build 178: the look of the 3D view, his messages of 25 Dec, 19:23, and 26 Dec, 11:13 and 12:42
 
 As built: `app-look.md`. The rounds and what the judges said: `docs/look/rounds.md`. Before, now and his website beside each other, with the accuracy report: Claude artifact
-"SuryaX 3D look, build 178", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz. Open points 579 to 591. Nothing of the screens, the sizes, the names or the count of the shade changed.
+"SuryaX 3D look, build 178", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz. Open points 579 to 592. Nothing of the screens, the sizes, the names or the count of the shade changed.
 
 ### His test of build 178
 
@@ -33,7 +33,7 @@ As built: `app-look.md`. The rounds and what the judges said: `docs/look/rounds.
 | What a turn of the view costs the chip | `measure.js` of the bench, a page as big as his phone | Draws 116 to 69 and 289 to 125, texture reads 13 to 1.2 and 27 to 3.4 million a frame; a build after a change 36 and 54 ms of JavaScript here (20 and 39 before) |
 | The engine and the words | 240 tests | All pass |
 | Every screen by finger | 1033 checks in a phone-size Chrome | All pass |
-| On Android | The emulator with both of its graphics back ends, before the release; then its pictures of every screen | Build 170 took it down with the first house: two shaders written another way, the same picture to the last point. Builds 176 and 177 went down with Preview: the app's own view rests under the customer's page now. It opens and draws on both |
+| On Android | The emulator with both of its graphics back ends, before the release; then its pictures of every screen | Build 170 took it down with the first house: two shaders written another way, the same picture to the last point. Builds 176 and 177 were held back by a fault of the emulator's own with Preview (592); the app's own view rests under the customer's page since. It opens and draws on both |
 | The shade of a roof between tall houses | The sample site from above at 10 am against Blender, sixteen places | 22 of 255 too dark in the mean before (53 at the most), 8 now (24) |
 | The design PDF, the customer's page, the pictures of the kinds | Looked at, page by page | As the 3D view |
 
