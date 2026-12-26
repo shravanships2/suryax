@@ -313,3 +313,14 @@ Pure, no page needed; `test/greet191.test.js` (8 tests; **220 engine tests in al
   name (`nowName`) is only for the parts and the order.
 - **`engine/report.js`**: `shareText` has the kind `link` (url, note, revised, remind); the other kinds name the link when there is one.
 - `RP.sunmap.roofs(plan, res, o)`: the irradiance map of every own roof with panels, as the page and the PDF take it.
+## 6.21.0: the sun as exact as it goes (`engine/sun.js`)
+
+- **`position()`** goes the way of NREL's Solar Position Algorithm: the earth's place by VSOP87 (its largest terms), the largest terms of the nutation, the
+  light's own time, the place on the earth, refraction by the air at 993 hPa and 25 degrees. Held against `pvlib`'s own copy of the algorithm: 0.0005 degrees at the most over
+  13,259 moments of 2026, 0.0005 for 2020 to 2055 (it was 0.015). It gives also `el0` (the height without the air's bend) and `half` (half the width of the
+  sun's disc that day, 0.262 to 0.271 degrees). Under the horizon the refraction fades out.
+- **`day()`** gives sunrise, solar noon and sunset by going back to the sun itself until the second is right: 0.3 s from NREL's all year (it was up to half a
+  minute, and the screen rounded to 5 minutes: it shows the minute now). `shade.js`: `dayOf('today')` has the real year; `daylight` returns `sunrise` and `sunset`.
+- **What changed in plans by it**: nothing that can be seen, but an automatic layout that was a tie: the sample plan b3's table stands 325 mm to the side (0.6750 against
+  0.6752 percent of shade). `training-data.js` was made again. A plan that is saved keeps its tables.
+- **The shade's own steps are as before**: the annual count goes by the hour of twelve days; only the sun in it is finer.

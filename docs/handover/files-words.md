@@ -326,3 +326,6 @@ Not: front to back, front to front, back to back, back column, Column distances,
 
 **From 6.17.0** the words of each build are in `files-words-2.md` (this file reached its 50 KB): the redesign's
 terms (6.17.0), the pass over every text (6.17.1), Models 1 (6.17.2), Training (6.17.3).
+| `www/js/look/` (14 files: `palette`, `surface`, `shapes`, `details`, `doors`, `steel`, `ground`, `light`, `sky`, `bake`, `pace`, `still`, `glint`, `frame`) | 6.21.0: the look of the 3D view, for the eye only; which file is what: `app-look.md`. Loaded by `index.html` and `design.html` before `scene.js` |
+| `tools/look/` | 6.21.0: the checks of the sun (`sun-times.js`, `sun-check.py`), of the drawn shadow (`shadow.js`, `shadow-check.py`), of sizes before and after (`dims.js`, `dims-check.py`); `bench/`: the bench the look was made with, its README first |
+| `docs/look/` | 6.21.0: his briefs (`brief.md`), the style guide, the rounds and what the judges said, his three pictures (`ref/`) |

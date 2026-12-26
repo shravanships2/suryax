@@ -116,3 +116,22 @@ website's numbers to 1 to 5 of 255; steel mirrors less of the floor's colour, mo
 of leaves lit by where each corner of a card is, not card by card, soft at their edge, leaf or air by how much of a point leaves cover (`scene.js`, `inAir`, `leafy`); one glass for all windows of a front, dark at its foot and soft at its head
 (`details.js`); the walls next door keep two thirds of the light's colour (`palette.js`, `dull`); real modules with dark lines and a dull frame on a neighbour's roof; the low sun gold and not salmon, the camera opened half a stop
 more for it, the sky's light blue once the sun is gone (`light.js`); the green behind the site holds a breath of the low sun, on its side of the horizon (`ground.js`, GLOW).
+
+## Round 7 (26 Dec 2026): the website's shade, steel that is steel, crowns of fine leaves
+
+The judge: realism 7, materials 6, lighting 6, sky 6, surroundings 6, overall harmony 7. His five, the worst first:
+
+1. The shade under the table one flat navy (38 47 59; the website's there 43 49 53, less blue than its shade in the open).
+2. The trees pale felt with a see-through rim.
+3. Steel in the sun the colour of plaster, in the shade bars without form.
+4. Lit windows after sunset no brighter than the wall; the table the same navy at every hour; the glow in the green of the morning; the rim of the base orange in the evening.
+5. No joint where walls meet the base, none between our wall and the one next door; the head of every window a black strip.
+
+To keep: the module from above; the edges of the sun's shadows.
+
+Changed after it: a floor that sees little of the sky sees the lowest of it, and that is paler (`bake.js`); crowns a third darker, closed, their lumps deeper; zinc cooler and less rough, never without form in the shade; lamps two and a half times as
+bright; the glass of the table follows the open camera of the low sun; the plain green stays plain (the breath of the sun in it is out again); the base keeps 60 % of the light's colour; window frames twice as light;
+a joint of 13 mm and a breath of dark of 380 mm where walls meet the ground, and the upright joint on the wall next door (`details.js`, `contact`).
+
+**Held against the two truths** (26 Dec, 17:30): against the website's own pictures at the same places the floors in the sun, the floors in the shade and the walls in the sun are 1 to 7 of 255 off, most 1 to 4. Against Blender's picture of the very same
+scene, over every flat place of the two near views: 2.9 and 3.9 of 255 in the mean (it was 7.6 and 8.1 in round 6).

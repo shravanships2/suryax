@@ -177,7 +177,7 @@ async function blocks(T) {
   ok('6.14.1: against two walls the knob does not turn the mumty (a corner would pass a wall)', Math.abs(ang(m5.poly) - ang(m4.poly)) < 0.01, [ang(m4.poly), ang(m5.poly)]);
   // the AC has the room: the knob turns it
   const ac4 = find(await T.blocks(), 'ac', true);
-  await p.evaluate((id) => RP.app.select({ kind: 'block', id }), ac4.id); await wait(600);
+  await p.evaluate((id) => RP.app.select({ kind: 'block', id }), ac4.id); await p.waitForSelector('.hd.turn', { timeout: 5000 }); await wait(300);
   const kn2 = await p.locator('.hd.turn').boundingBox();
   const c2 = await scr(ac4.c[0], ac4.c[1], ac4.top);
   const r2 = Math.hypot(kn2.x + kn2.width / 2 - c2[0], kn2.y + kn2.height / 2 - c2[1]);
@@ -3128,7 +3128,7 @@ async function build615(T) {
   ok('the look: no lines round the edges of a building; no windows on the neighbours', st.eT === 0 && st.eO === 0 && st.windows === 0, st);
   // 6.15.1: in black under each panel, three junction boxes (36 points each), two connectors (36 each) and two leads (a
   // tube of 12 by 5, 360 each): 900. 6.21.0: and the wiring on the structure, one conduit a table at the least
-  ok('the look: the neighbour\'s panels quiet; under each of ours its three junction boxes, two leads and their connectors, and the wiring of the table', st.panels.length && st.panels.every((c) => /^arch(Module|Frame|Grey)/.test(c)) && st.jbox > st.n * 900 && st.jbox < st.n * 900 + 20000, st);
+  ok('the look: the neighbour\'s panels quiet; under each of ours its three junction boxes, two leads and their connectors, and the wiring of the table', st.panels.length && st.panels.every((c) => /^(glass:dull|frame:dull|back:black)/.test(c)) && st.jbox > st.n * 900 && st.jbox < st.n * 900 + 20000, st);
   ok('the look: the deep green of the website behind the site, one plain base under it', st.sky === '#0F3514' && !!st.ground, st);
   // the light of a picture gathered over many frames: the frames asked, the same picture twice
   st = await p.evaluate(() => {

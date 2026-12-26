@@ -439,3 +439,15 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   reason that can be read. The address is asked from him.
 - **A push that deletes a branch is refused in a session of Claude** (403): a branch made for a try stays. Try on a branch that
   exists, or not at all.
+- **`camera.setViewOffset` of three.js sets `camera.aspect`** by the full size it is given. Given whole points in place of the window's own
+  shape the camera changed by a hair, and the view at rest took it for a finger and stopped after one frame, on some window sizes only (6.21.0, `still.js`).
+- **A linear filter over a picture of distances gives distances that nothing has**: beside an edge the "nearest thing" came out behind the surface, a
+  negative distance, and a band of false shade ran round every shadow (`max( 0.0, ... )` in `light.js`).
+- **Too few directions of the sky look like damp on a wall.** 128 leave soft clouds on a shaded parapet; 512 do not. More directions, not more blur.
+- **What lies in the shade sends light back too, and that light is blue.** Counted as a fifth of a floor in the sun it made every shade brown and 15 of 255 too light.
+  Found by holding flat places against Blender's by brightness, not by looking.
+- **Leaves on cards**: a tone for each card shows the cards as plates. Light, tone and direction are worked out at each corner by where it is. And a picture with alpha needs its colour
+  where it is clear: the smaller copies mix the clear points in, and each leaf had a dark rim from far.
+- **`node tools/training.mjs --help` writes the file**: there is no help, any word starts it.
+- **`pvlib` gives an early sunrise for the next day in UTC**: a difference of 24 hours is its day, not our error.
+- **Two checks of the finger tests read the screen 600 ms after a tap.** A frame takes 200 to 500 ms on a computer without a graphics chip: wait for the thing (`waitForSelector`), not for a time.

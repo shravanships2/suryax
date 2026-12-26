@@ -305,3 +305,29 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     Branch control, builds for non-production branches.
 578. **The branch `web-check`** was Claude's, for one try on 25 Dec to read the page's address from a preview build. It is of no use
     and can be deleted (a session here may not delete a branch).
+
+### 6.21.0, the look of the 3D view (26 Dec 2026)
+
+560 is decided (25 Dec, 19:23): the approval is free before the booking too.
+
+579. **The target phone is assumed**: an Android phone of 12,000 to 15,000 rupees. His briefs say "[target phone]" and "[target device]"
+    without a name. Everything was measured on a computer without a graphics chip: how smooth the view turns, how long the first
+    light takes and how fast a view at rest is drawn on his phone and on the team's oldest is not known (his test, `next-3.md`).
+580. **The wiring on the structure is for the eye**: two cables along the back purlin, a conduit down a back column into a sleeve in
+    the floor. It follows a rule, not the site; the Electrical layout is not touched by it.
+581. **Windows, front door, step and the rooms behind the glass on our house are drawn by a rule** (`look/details.js`): where they stand
+    is not measured. A gate, a balcony, a chajja, an AC unit and a building next door come first. If a customer asks "that is not my
+    door": the look can be switched off for one plan only by a gate in the place of the door. A tick "Windows as drawn" is not built.
+582. **One place for all plans** (App settings, Location): the sun of Mathura is 0.3 to 0.4 degrees another one than that of Agra, 50 mm on
+    a shadow of 3.7 m. The place by GPS at the visit is Claude's proposal, not built.
+583. **The house's facing is the largest error left**: a phone's compass is 5 degrees off easily, and that is 320 mm at the end of a
+    shadow of 3.7 m, against 0.0005 degrees of the sun itself. The facing by the sun (6.16.0) is the way to a better one.
+584. **The sun is worked out for the days of 2026** where a plan says a month and a day; "today" has the real year. Between two years it moves by
+    0.1 degrees at the most.
+585. **The joint and the breath of dark where walls meet the ground**, and the upright joint on the wall next door, are a shade for the
+    eye (`contact` in `look/details.js`): 13 mm and 380 mm wide. The sun's own shadows know nothing of them.
+586. **What the judges said at the end** stands in `docs/look/rounds.md`. A judge of each round built nothing and saw the pictures once.
+    His mark for done (every score 8 or more) is a mark of taste: the measured part (sizes, sun, shadows, the website's own colours) is
+    in the same file and in `app-look.md`.
+587. **Existing panels of a neighbour are real modules now**, dark lines and a dull frame (6.15.0 to 6.20.0: one grey sheet). Ours stay the
+    ones with bright lines. If they compete with ours in his eyes: `SF.LINE`, `SF.LIP.dull` in `look/surface.js`.
