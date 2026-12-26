@@ -10,9 +10,9 @@ const path = require('path');
 const PORT = 8790 + Math.floor(Math.random() * 100);
 // some flows only: node test/ui/fingers.cjs kit panels
 const ONLY = process.argv.slice(2);
-// FINGERS_PART=2/6: the second of six parts of about equal length, for build machines side by side (6.21.0: with the new look all of it takes 50 minutes on
+// FINGERS_PART=2/6: the second of six parts of about equal length, for build machines side by side (6.21.0: all of it takes 40 minutes on
 // a computer without a graphics chip, and a release waits for it). Seconds of each flow, measured on 26 Dec 2026; a flow not named here counts as 60
-const LONG = { blocks: 50, phone: 323, panels: 39, kit: 64, more: 219, camera: 56, build63: 30, build631: 39, build632: 85, build65: 60, build66: 167, build662: 17, build67: 36, build68: 69, build69: 39, build610: 26, build611: 45, build613: 49, build614: 15, build6141: 64, build6142: 95, build6143: 23, build615: 69, build6151: 43, build6160: 158, build6170: 101, build6171: 62, build6172: 32, build6173: 138, build6174: 117, build6175: 22, build6180: 53, build6181: 57, build6182: 46, build6190: 106, build6191: 163, build6200: 183, build6210: 23, rest: 27, picture: 11, late: 9, arka: 52 };
+const LONG = { blocks: 37, phone: 322, panels: 21, kit: 53, more: 169, camera: 57, build63: 22, build631: 31, build632: 72, build65: 43, build66: 124, build662: 11, build67: 29, build68: 39, build69: 36, build610: 23, build611: 37, build613: 41, build614: 12, build6141: 51, build6142: 74, build6143: 19, build615: 100, build6151: 39, build6160: 121, build6170: 56, build6171: 62, build6172: 23, build6173: 122, build6174: 100, build6175: 22, build6180: 44, build6181: 37, build6182: 24, build6190: 129, build6191: 61, build6200: 103, build6210: 38, rest: 26, picture: 10, late: 7, arka: 49 };
 function partOf(names) {
   const m = /^(\d+)\/(\d+)$/.exec(process.env.FINGERS_PART || '');
   if (!m) return null;
@@ -34,9 +34,10 @@ let THUMBS = null;
 /* 6.21.0: the view for a computer without a graphics chip. There one change of a plan costs 0.45 s of drawing with all of the new light (0.13 s with the look before
    it), and the count of the sky's light goes on for seconds while a flow taps: on the build machine sheets opened after the time a check gives them, in half of
    the flows. The flows check the screens. So they go without the light of the sky, as a phone may (look/bake.js), draw one frame a picture and a sun's picture of
-   1,024 points. All of the light: the flows of FULL here, tools/opens.sh and the emulator's pictures */
+   1,024 points, and a door is open or shut at once (its motion draws for a second without a pause, whenever the stair room is picked or left). All of the light and
+   the motion: the flows of FULL here, tools/opens.sh and the emulator's pictures */
 const FULL = new Set(['build6210', 'build615']);
-const quick = (ctx) => ctx.addInitScript(() => { for (const [k, v] of [['SURYAX_GATHER', 1], ['SURYAX_BAKE', 0], ['SURYAX_SUN', 1024]]) if (window[k] == null) window[k] = v; });
+const quick = (ctx) => ctx.addInitScript(() => { for (const [k, v] of [['SURYAX_GATHER', 1], ['SURYAX_BAKE', 0], ['SURYAX_SUN', 1024], ['SURYAX_DOORS', 0]]) if (window[k] == null) window[k] = v; });
 const UNSEEDED = new Set(['build6171']);
 // the place of a handle. The view makes its handles anew with every picture it draws (6.21.0: a few more after a change, while the light is counted), so the
 // place is read in one go inside the page: asked in two steps, the handle was gone in between, and the tap with it

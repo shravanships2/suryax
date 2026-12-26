@@ -32,6 +32,7 @@ Blender, and only then believe your eyes. The scripts are as they were used on 2
 | `bakeoff.cjs <app> <out> <name> <js> <link>...` | The live view with something set before the app starts, every shader error said (`RP.look.bake.ok = false`: without the light of the sky) |
 | `note.cjs <app>` | The phone's note against a second crash, in five situations |
 | `ct.js` | What the count costs with and without a part of it |
+| `rebuild.cjs <app> [<js>]` | What one change of a plan costs with software drawing: the script, all of the drawing of the build, the frame after it, a frame with nothing new |
 | `steelfit.js` (`SETS`), then `fitcmp.py` | A search over the numbers of the steel against Blender: the sets `a` (steel black) and `b` (steel bright) give the mask of the steel. `steelcrop.py`: the columns of both beside each other |
 
 `blender/scene2.py <dump.json> <cams.json> <out prefix> 960 720 24 <names>` draws the same scene with the app's own finishes, sun and cameras (about

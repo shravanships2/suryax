@@ -392,6 +392,7 @@
       L.go = way < 1e-4 ? null : { from: L.x, to, t0: t + turn * N.time.second + (latch ? N.time.latch : 0), ms: r.ms * Math.max(0.45, Math.sqrt(way)), hand: latch ? t : null };
     });
     busy = true;
+    if (root.SURYAX_DOORS === 0) DR.rest();   // the finger tests: no motion (a second of drawing without a pause, on a computer without a graphics chip)
     return true;
   };
   /* one frame: true while something still moves */
