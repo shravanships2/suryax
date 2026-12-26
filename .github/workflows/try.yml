@@ -27,12 +27,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: plain, page: 'index.html?demo=1&x=1', gpu: swiftshader_indirect, secs: 150 }
-          - { name: nolook, page: 'index.html?demo=1&fix=nolook', gpu: swiftshader_indirect, secs: 150 }
-          - { name: angle, page: 'index.html?demo=1&x=1', gpu: swangle_indirect, secs: 150 }
-          - { name: anglesplit, page: 'index.html?demo=1&fix=split', gpu: swangle_indirect, secs: 150 }
-          - { name: angletrace, page: 'index.html?demo=1&fix=split&trace=1', gpu: swangle_indirect, secs: 150 }
-          - { name: anglenobake, page: 'index.html?demo=1&off=bake', gpu: swangle_indirect, secs: 150 }
+          - { name: soft-a, page: 'index.html?demo=1&tab=share&sheet=link|index.html?demo=1|index.html?demo=1&example=colony|index.html?demo=1&tab=solar&view=under|index.html?demo=1&time=17', gpu: swiftshader_indirect, secs: 110 }
+          - { name: soft-b, page: 'index.html?demo=1&sheet=design|index.html?demo=1&sheet=doc|index.html?demo=1&map=1&path=1|index.html?demo=1&objects=1&road=1|index.html?demo=1&sheet=add', gpu: swiftshader_indirect, secs: 110 }
+          - { name: angle-a, page: 'index.html?demo=1&tab=share&sheet=link|index.html?demo=1|index.html?demo=1&example=colony|index.html?demo=1&tab=solar&view=under|index.html?demo=1&time=17', gpu: swangle_indirect, secs: 110 }
+          - { name: angle-b, page: 'index.html?demo=1&sheet=design|index.html?demo=1&sheet=doc|index.html?demo=1&map=1&path=1|index.html?demo=1&objects=1&road=1|index.html?demo=1&sheet=add', gpu: swangle_indirect, secs: 110 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

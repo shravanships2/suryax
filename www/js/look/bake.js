@@ -60,22 +60,24 @@
         is worked out from its corner and its two sides. So nothing is sent or read but a few numbers a chart (it was a
         picture of 16 MB with the place of every point, made again and sent for every change), nothing is drawn where the
         atlas is empty, and a chart that looks away from all four directions is left out;
-     3. when there is something to show: what was counted, divided, and evened over neighbours of the same chart. */
-  const SEEN = (root.TRY && root.TRY.glsl ? root.TRY.glsl : (x) => x)(`precision highp float; precision highp int; precision highp sampler2DShadow;
+     3. when there is something to show: what was counted, divided, and evened over neighbours of the same chart.
+     The four directions are written out one after the other: a list read by the number of a loop took the phone of the build machine down with
+     the app (its graphics chip is a program, and it read far outside the list; 26 Dec 2026). For the points of a picture no list is read by a number worked out. */
+  const SEEN = `precision highp float; precision highp int; precision highp sampler2DShadow;
     uniform sampler2DShadow tDepth; uniform mat4 m[ 4 ]; uniform vec3 d[ 4 ]; uniform vec3 w[ 4 ]; uniform vec4 box[ 4 ]; uniform sampler2DShadow tSun; uniform mat4 ms; uniform float lit; layout(location = 0) out vec4 o;
     vec4 seen( vec3 at, vec3 n, float foot ) {
-      vec4 s = vec4( 0.0 );
-      for ( int i = 0; i < 4; i ++ ) {
-        float c = dot( n, d[ i ] ); if ( c <= 0.0 ) continue;
-        vec3 a = at + n * 0.022 + d[ i ] * 0.03, p = ( m[ i ] * vec4( a, 1.0 ) ).xyz; float back = d[ i ].y < 0.0 ? w[ i ].z : w[ i ].z * ( 1.0 - 0.8 * max( n.y, 0.0 ) );
-        float v = textureLod( tDepth, vec3( clamp( p.xy, box[ i ].xy, box[ i ].zw ), p.z ), 0.0 );
+      vec4 s = vec4( 0.0 ); vec3 a, p, q; float c, v, back;
+      ${[0, 1, 2, 3].map((i) => `c = dot( n, d[ ${i} ] );
+      if ( c > 0.0 ) {
+        a = at + n * 0.022 + d[ ${i} ] * 0.03; p = ( m[ ${i} ] * vec4( a, 1.0 ) ).xyz; back = d[ ${i} ].y < 0.0 ? w[ ${i} ].z : w[ ${i} ].z * ( 1.0 - 0.8 * max( n.y, 0.0 ) );
+        v = textureLod( tDepth, vec3( clamp( p.xy, box[ ${i} ].xy, box[ ${i} ].zw ), p.z ), 0.0 );
         // w: the light of this direction where the sky is seen, where the ground is seen, where something stands in the way
         // looking down: is the floor it meets in the sun? The foot of this wall says how deep the floor lies (3 m away at most)
-        if ( d[ i ].y < 0.0 && lit > 0.5 ) { vec3 q = a + d[ i ] * min( clamp( at.y - foot, 0.025, 6.4 ) / max( - d[ i ].y, 0.001 ), 3.0 ); back = textureLod( tSun, ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz, 0.0 ); }
-        s += vec4( v * w[ i ].x, v * w[ i ].y, ( 1.0 - v ) * back, 1.0 ) * c;
-      }
+        if ( d[ ${i} ].y < 0.0 && lit > 0.5 ) { q = a + d[ ${i} ] * min( clamp( at.y - foot, 0.025, 6.4 ) / max( - d[ ${i} ].y, 0.001 ), 3.0 ); back = textureLod( tSun, ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz, 0.0 ); }
+        s += vec4( v * w[ ${i} ].x, v * w[ ${i} ].y, ( 1.0 - v ) * back, 1.0 ) * c;
+      }`).join('\n      ')}
       return s;
-    }`);
+    }`;
   const VS_CHART = `precision highp float; in vec3 position; in vec4 rect; in vec4 P; in vec3 U; in vec3 V; in vec3 N; uniform vec2 size; uniform vec3 d[ 4 ];
     flat out vec4 vR; flat out vec4 vP; flat out vec3 vU; flat out vec3 vV; flat out vec3 vN;
     void main() {
@@ -134,7 +136,7 @@
     acc = half(T.NearestFilter); out = half(T.LinearFilter); high = 128;
     out.texture.channel = 1;
     BK.tex = out.texture;
-    const depths = (n) => { const t = new T.DepthTexture(n, n, root.TRY && root.TRY.fix('d24') ? T.UnsignedIntType : T.UnsignedShortType); t.compareFunction = T.LessEqualCompare; t.magFilter = t.minFilter = root.TRY && root.TRY.fix('near') ? T.NearestFilter : T.LinearFilter; return new T.WebGLRenderTarget(n, n, { depthTexture: t, depthBuffer: true, format: T.RedFormat, type: T.UnsignedByteType, magFilter: T.NearestFilter, minFilter: T.NearestFilter, generateMipmaps: false }); };
+    const depths = (n) => { const t = new T.DepthTexture(n, n, T.UnsignedShortType); t.compareFunction = T.LessEqualCompare; t.magFilter = t.minFilter = T.LinearFilter; return new T.WebGLRenderTarget(n, n, { depthTexture: t, depthBuffer: true, format: T.RedFormat, type: T.UnsignedByteType, magFilter: T.NearestFilter, minFilter: T.NearestFilter, generateMipmaps: false }); };
     depth = depths(BK.map * 2); sunD = depths(BK.map);
     cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
     const u = { m: { value: new Float32Array(64) }, d: { value: new Float32Array(12) }, w: { value: new Float32Array(12) }, box: { value: new Float32Array(16) }, tDepth: { value: depth.depthTexture }, tSun: { value: sunD.depthTexture }, ms: { value: new T.Matrix4() }, lit: { value: 0 }, size: { value: new T.Vector2(N, 128) }, row0: { value: 0 }, tAcc: { value: acc.texture }, band: { value: new T.Vector2() } };

@@ -1,37 +1,45 @@
 #!/usr/bin/env bash
-# the trials: one page of the app on the emulator, its log kept up to the last line, what the computer says when the emulator goes
+# the trials: some pages of the app on the emulator one after the other, their log kept, a picture of each; when the emulator goes: where it stopped
 set -uo pipefail
-apk="$1"; out="$2"; page="$3"; secs="${4:-200}"; pkg=in.stgreenenergy.roofplanner; mkdir -p "$out"
+apk="$1"; out="$2"; pages="$3"; secs="${4:-90}"; pkg=in.stgreenenergy.roofplanner; mkdir -p "$out"
 adb install -r "$apk" < /dev/null || exit 1
 adb shell settings put global hide_error_dialogs 1 < /dev/null
 sleep 12; adb shell input keyevent 3 < /dev/null; sleep 2
 adb logcat -G 16M < /dev/null; adb logcat -c < /dev/null
-adb logcat -v time RoofPlanner:V AndroidRuntime:E DEBUG:V libc:F lowmemorykiller:V chromium:W '*:F' < /dev/null > "$out/log.txt" 2>&1 &
+adb logcat -v time RoofPlanner:V AndroidRuntime:E DEBUG:V libc:F lowmemorykiller:V '*:F' < /dev/null > "$out/log.txt" 2>&1 &
 lp=$!
-sudo mkdir -p -m 777 /mnt/cores && sudo sysctl -w kernel.core_pattern=/mnt/cores/core.%s.%p > /dev/null; echo "before: $(cat /proc/sys/kernel/core_pattern)"
+sudo mkdir -p -m 777 /mnt/cores && sudo sysctl -w kernel.core_pattern=/mnt/cores/core.%s.%p > /dev/null
 for t in $(pgrep -f qemu-system); do sudo prlimit --core=unlimited:unlimited --pid "$t"; done
-echo "== start $page $(date +%H:%M:%S)"
-timeout 60 adb shell "am start -W -n $pkg/.MainActivity --es path '$page'" < /dev/null | tail -4
-dead=no; t0=$SECONDS; n=0
-while [ $((SECONDS - t0)) -lt "$secs" ]; do
-  sleep 5; n=$((n + 1))
-  a="$(timeout 12 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)"
-  mem="$(free -m | awk '/Mem/{print $3 "/" $2}')"; q="$(ps -eo rss=,pcpu=,comm= | grep -i qemu | sort -rn | head -1)"
-  echo "$((SECONDS - t0)) s: $a | computer $mem MB | $q | $(grep -c GLT "$out/log.txt") calls | $(grep -c 'ROOFAPP drawn' "$out/log.txt") drawn"
-  if [ "$a" != ok ]; then for t in $(pgrep -f qemu-system); do echo "   states of $t: $(cat /proc/$t/task/*/stat 2>/dev/null | sed -E 's/^[0-9]+ \(.*\) (.).*/\1/' | sort | uniq -c | tr '\n' ' ')"; done; ps -eo pid,pcpu,comm,args | grep -i crashpad | grep -v grep | cut -c1-160 | head -3; fi
-  if [ -z "$q" ]; then dead=yes; echo "DEAD after $((SECONDS - t0)) s"; break; fi
-  case $n in 6|14|24|36) timeout 40 adb exec-out screencap -p < /dev/null > "$out/shot-$n.png" 2>/dev/null; ls -la "$out/shot-$n.png" | awk '{print $5, $9}' ;; esac
+dead=no; n=0; IFS='|' read -ra P <<< "$pages"
+for page in "${P[@]}"; do
+  n=$((n + 1)); echo "== PAGE $n $page $(date +%H:%M:%S)"; was=$(grep -c 'ROOFAPP drawn' "$out/log.txt")
+  timeout 20 adb shell am force-stop "$pkg" < /dev/null
+  timeout 60 adb shell "am start -W -n $pkg/.MainActivity --es path '$page'" < /dev/null | grep -E "Total|Error"
+  t0=$SECONDS; seen=no
+  while [ $((SECONDS - t0)) -lt "$secs" ]; do
+    sleep 4; a="$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)"
+    [ "$a" = ok ] || { sleep 25; a="$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)"; [ "$a" = ok ] || { dead=yes; break; }; }
+    if [ $seen = no ] && [ "$(grep -c 'ROOFAPP drawn' "$out/log.txt")" -gt "$was" ]; then seen="$((SECONDS - t0)) s"; sleep 12; break; fi
+  done
+  echo "== RESULT $n dead=$dead drawn=$seen page=$page"
+  [ $dead = yes ] && break
+  timeout 60 adb exec-out screencap -p < /dev/null > "$out/page-$n.png"; ls -la "$out/page-$n.png" | awk '{print $5, $9}'
 done
 kill $lp 2>/dev/null
-echo "== RESULT dead=$dead page=$page"
-echo "== the app's last lines"; grep -v "already non-indexed" "$out/log.txt" | tail -45 | cut -c1-330
-echo "== errors"; grep -iE "ROOFAPP error|THREE.WebGL|Shader Error|INVALID_|TypeError|lost" "$out/log.txt" | sort | uniq -c | sort -rn | head -20 | cut -c1-400
-echo "== the computer's own log"; sudo dmesg 2>/dev/null | grep -iE "segfault|traps|oom|killed|qemu" | tail -12
-ls -la /tmp/android-runner/ 2>/dev/null | tail -20; find /tmp/android-runner -type f 2>/dev/null | xargs -r ls -la | head -20
-sleep 20; ls -la /mnt/cores
-which gdb > /dev/null || { sudo apt-get update -q > /dev/null 2>&1; sudo apt-get install -y -q gdb 2>&1 | tail -2; }; which gdb
-exe="$(ls /usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless /usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64 2>/dev/null | head -1)"
-for c in $(ls /mnt/cores/core.* 2>/dev/null | head -1); do
-  echo "== CORE $c"; LD_LIBRARY_PATH=/usr/local/lib/android/sdk/emulator/lib64:/usr/local/lib/android/sdk/emulator/lib64/qt/lib timeout 300 gdb -batch -ex "set pagination off" -ex "bt 60" -ex "info registers" -ex "x/40i \$pc-90" -ex "x/8f \$rsp" -ex "p \$mxcsr" -ex "p \$xmm0" -ex "p \$xmm1" -ex "p \$xmm2" -ex "p \$xmm3" -ex "info threads" "$exe" "$c" 2>&1 | grep -v "^warning\|^\[New LWP" | cut -c1-260 | head -260
-done
+echo "== errors"; grep -iE "ROOFAPP error|THREE.WebGL|Shader Error|INVALID_|TypeError|context lost|Fatal|FATAL" "$out/log.txt" | sed -E 's/^[0-9: .-]+//' | sort | uniq -c | sort -rn | head -20 | cut -c1-500
+echo "== the app's last lines"; grep -v "already non-indexed" "$out/log.txt" | tail -12 | cut -c1-300
+if [ $dead = yes ]; then
+  sleep 45; ls -la /mnt/cores
+  which gdb > /dev/null || { sudo apt-get update -q > /dev/null 2>&1; sudo apt-get install -y -q gdb 2>&1 | tail -1; }
+  exe="$(ls /usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless | head -1)"
+  for c in $(ls /mnt/cores/core.* 2>/dev/null | head -1); do
+    echo "== CORE $c"; LD_LIBRARY_PATH=/usr/local/lib/android/sdk/emulator/lib64:/usr/local/lib/android/sdk/emulator/lib64/qt/lib timeout 300 gdb -batch -ex "set pagination off" -ex "bt 30" -ex "info registers" -ex "x/40i \$pc-90" -ex "info proc mappings" "$exe" "$c" 2>&1 | grep -v "^warning\|^\[New LWP" | cut -c1-220 | head -160
+    python3 - "$c" <<'PY'
+import subprocess,sys,re
+# the library the fault lies in: from the notes of the core
+r=subprocess.run(['eu-readelf','-n',sys.argv[1]],capture_output=True,text=True).stdout if subprocess.run(['which','eu-readelf'],capture_output=True).returncode==0 else subprocess.run(['readelf','-n',sys.argv[1]],capture_output=True,text=True).stdout
+L=[x for x in r.splitlines() if '.so' in x or 'qemu' in x]; print('files in the core:', len(L)); print('\n'.join(x.strip()[:200] for x in L if re.search('GLES|EGL|swift|angle|vulkan',x,re.I))[:3000])
+PY
+  done
+fi
 exit 0
