@@ -93,11 +93,10 @@
   PC.busy = () => now() < free;
   function numbers() {
     const b = bake(); if (!b) return;
-    // the finger tests (software drawing, 13 to 30 ms a direction): SURYAX_GATHER 1, one frame a picture; SURYAX_SKY, so many directions and no more, all of them with the build
-    const few = Number(root.SURYAX_SKY) || 0, slow = cost > SLOW, dirs = few || (root.SURYAX_GATHER === 1 ? Math.min(GOOD, level.dirs) : level.dirs);
+    const slow = cost > SLOW, dirs = root.SURYAX_GATHER === 1 ? Math.min(GOOD, level.dirs) : level.dirs;   // (1: the tests, which draw one frame a picture)
     b.thick = level.thick; b.full = { dirs, map: level.map, thick: level.thick };
     b.dirs = slow ? Math.min(256, dirs) : dirs; b.map = slow ? 512 : level.map;   // (how many of them it counts, its time says: TOTAL and EXTRA)
-    b.first = few || (cost ? 4 * clamp(Math.round(FIRST / cost / 4), 3, 12) : 24);
+    b.first = cost ? 4 * clamp(Math.round(FIRST / cost / 4), 3, 12) : 24;
   }
   PC.quality = function (q) { const l = q === 'fast' ? FAST : FULL; if (l !== level) { level = l; cost = 0; } numbers(); };
   PC.cost = () => cost;

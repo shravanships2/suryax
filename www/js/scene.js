@@ -54,6 +54,9 @@
       return mix( 0.5, 0.02 + 0.96 * fract( h + 0.6180340 * leafTurn ), smoothstep( 0.9, 2.2, px ) );
     }`;
   const leafTurn = { value: 0 };
+  /* for its shadow picture three.js gives a depth material the map and the alpha test of what the crown is drawn with at that moment. In See-through that is a plain
+     glass: the shader of the leaves was made anew without its picture, did not compile, and the shade of the trees was gone. These two keep their own */
+  const ownPicture = (m) => { for (const k of ['map', 'alphaTest']) { const v = m[k]; Object.defineProperty(m, k, { get: () => v, set() { /* stays */ } }); } return m; };
   const inAir = (m, key) => {
     if (!LK.bake) return m;
     const depth = !!m.isMeshDepthMaterial;
@@ -537,9 +540,9 @@
       // 6.17.2 (Models 1): leaves and fronds as cut-out cards, the dark core behind the leaves; the water heater's
       // tank, end caps and tubes; the dish; the guard of an AC's fan; the road
       leaves: mat('leaves', () => inAir(std('#FFFFFF', { vertexColors: true, map: leafTex(), alphaTest: 0.45, side: T.DoubleSide, roughness: 0.85 }), '')),
-      leavesDepth: mat('leavesDepth', () => inAir(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: leafTex(), alphaTest: 0.45, side: T.DoubleSide }), 'Depth')),
+      leavesDepth: mat('leavesDepth', () => inAir(ownPicture(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: leafTex(), alphaTest: 0.45, side: T.DoubleSide })), 'Depth')),
       fronds: mat('fronds', () => inAir(std('#FFFFFF', { map: frondTex(), alphaTest: 0.4, side: T.DoubleSide, roughness: 0.8 }), '')),
-      frondsDepth: mat('frondsDepth', () => inAir(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frondTex(), alphaTest: 0.4, side: T.DoubleSide }), 'Depth')),
+      frondsDepth: mat('frondsDepth', () => inAir(ownPicture(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frondTex(), alphaTest: 0.4, side: T.DoubleSide })), 'Depth')),
       core: mat('core', () => std('#1F3B19', { roughness: 1 })),
       heaterTank: mat('heaterTank', () => std('#E9E9E4', { roughness: 0.45, metalness: 0.25 })),
       heaterCap: mat('heaterCap', () => std('#55657A', { roughness: 0.5, metalness: 0.2 })),
@@ -3173,9 +3176,11 @@
   };
   /* the design document: a finer shadow map while its pictures are made */
   let qualityNow = 'auto';
+  // how many points a side the sun's picture has (root.SURYAX_SUN: the finger tests, on a computer without a graphics chip)
+  const sunPoints = (fine) => Number(root.SURYAX_SUN) || (fine ? Math.min(4096, renderer.capabilities.maxTextureSize || 2048) : qualityNow === 'fast' ? 1024 : 2048);
   SC.shotMode = function (on) {
     if (!SC.ok) return;
-    const ms = on ? Math.min(4096, renderer.capabilities.maxTextureSize || 2048) : qualityNow === 'fast' ? 1024 : 2048;
+    const ms = sunPoints(on);
     if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   };
   SC.quality = function (q) {
@@ -3185,7 +3190,7 @@
     const dpr = root.devicePixelRatio || 1;
     const pr = q === 'fast' ? 1 : q === 'sharp' ? Math.min(dpr, 2.5) : Math.min(dpr, 2);
     renderer.setPixelRatio(pr);
-    const ms = q === 'fast' ? 1024 : 2048;
+    const ms = sunPoints();
     if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     resize();
   };
@@ -3358,7 +3363,7 @@
     scene.add(lift);
     sun = new T.DirectionalLight(0xfff6e8, 2.6);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(sunPoints(), sunPoints());
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
     sun.shadow.radius = 2.5;
