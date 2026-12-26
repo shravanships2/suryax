@@ -5,6 +5,26 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 `next.md`: this file changes with every build of the run and is copied to the STG project after each; `next.md`
 (what is not built yet, in the order planned) is copied once, at the end of the run.
 
+## 6.21.0, build 169: the look of the 3D view, his messages of 25 Dec, 19:23, and 26 Dec, 11:13 and 12:42
+
+As built: `app-look.md`. The rounds and what the judges said: `docs/look/rounds.md`. Open points 579 to 588. Nothing of the screens, the sizes, the names or the count of the shade changed.
+
+### His test of build 169
+
+1. **Does it turn as smoothly as build 167?** A plan with neighbours, trees and two tables, on his phone and on the team's oldest one: turn, tilt, pinch, drag a table. Which phones are they (579)? If
+   the old one is slow: App settings, 3D quality, Fast (plain crowns, no wiring, no view at rest).
+2. **Let go of the view for a second**: the shadows go soft and the thin lines calm. Does the picture stay in its place, or does it seem to jump?
+3. **Open a plan**: how long until the light on walls and under the table stands (it is counted once for each site)?
+4. **From 7:00 to 18:30 on the Sun tab**, 21 December: noon as on the website, gold at 16:45, blue after sunset, lamps in the rooms. Too much anywhere?
+5. **Under the table and at a column**, close by: is it their steel? The two cables on the back purlin and the conduit down the column are drawn by a rule (580): right, or away with them?
+6. **Our house**: windows, front door and step stand by a rule too (581). Would a customer say "that is not my door"? Then a tick to leave them away is the next small thing.
+7. **The customer's page** (Preview) and **the design PDF** of the same plan: the same look, on paper white behind it.
+8. **What is still ugly in his eyes**, with a screenshot: the judges are done, his eye is the last one.
+
+### What was checked for build 169, and what was not
+
+CHECKED
+
 ## 6.20.0, build 167: the design link, his message of 25 Dec, 12:37
 
 As built: `app-link.md`. The process and what is best to send: `docs/design-link-solution.md`. Open points 559 to 578.

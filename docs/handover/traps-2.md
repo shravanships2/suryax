@@ -451,3 +451,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
 - **`node tools/training.mjs --help` writes the file**: there is no help, any word starts it.
 - **`pvlib` gives an early sunrise for the next day in UTC**: a difference of 24 hours is its day, not our error.
 - **Two checks of the finger tests read the screen 600 ms after a tap.** A frame takes 200 to 500 ms on a computer without a graphics chip: wait for the thing (`waitForSelector`), not for a time.
+- **A shade "at the foot of a wall" is a floor of its own**: beside a stair room at the edge of a roof it hung 900 mm out in the air before the front, and from below it was a dark fold on the wall. Whatever lies on a roof is
+  cut at the roof (`contact` in `details.js`).
+- **One number for each mesh in a material that many meshes share**: three.js has no value of its own for an object in its standard materials. An attribute with one entry that steps by the instance does it, with the geometry marked as
+  drawn in instances (`isInstancedBufferGeometry`, `instanceCount = 1`), so that every phone takes the usual way (`onFloor` in `scene.js`).
