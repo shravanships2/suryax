@@ -42,8 +42,13 @@
   const K = {};
   // 6.7: the sky's light on what shines (glass, steel, copper), so the walls keep their own colour
   let ENV = null;
+  /* 6.21.0: a card of leaves is lit as the outside of the crown is, seen from either side. three.js turns the light round on the
+     back of a sheet: every second card stood black in the crown */
+  const bothSides = (m) => { if (LK.bake) { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n\tnormal = normalize( vNormal );'); }; m.customProgramCacheKey = () => 'leaves'; } return m; };
   const std = (color, o) => {
     const x = Object.assign({ color, roughness: 0.92, metalness: 0 }, o || {});
+    // 6.21.0: the baked light from the start, so that no material is compiled twice (without uv1 it reads "not counted")
+    if (LK.bake && LK.bake.ok) x.lightMap = LK.bake.tex;
     if (ENV && !x.envMap && (x.metalness > 0.3 || x.roughness < 0.5)) { x.envMap = ENV; x.envMapIntensity = x.metalness > 0.3 ? 0.85 : 1.1; }
     return new T.MeshStandardMaterial(x);
   };
@@ -57,7 +62,10 @@
     t.anisotropy = 4;
     return t;
   }
+  // 6.21.0: the older drawn textures are not made where the look has finishes of its own (look/surface.js takes them off again)
+  const plain = () => !!(LK.surface && LK.surface.dress);
   function noiseTex(base, amp) {
+    if (plain()) return null;
     return canvasTex(128, 128, (g, w, h) => {
       g.fillStyle = base; g.fillRect(0, 0, w, h);
       const im = g.getImageData(0, 0, w, h);
@@ -195,6 +203,7 @@
     });
   }
   function stripes(bg, fg, n, vertical) {
+    if (plain()) return null;
     return canvasTex(128, 128, (g, w, h) => {
       g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg;
       for (let i = 0; i < n; i++) { if (vertical) g.fillRect((i * w) / n, 0, w / n / 2, h); else g.fillRect(0, (i * h) / n, w, h / n / 2); }
@@ -208,6 +217,7 @@
   }
   /* the tattar: an iron grill over the duct */
   function grill() {
+    if (plain()) return null;
     return canvasTex(64, 64, (g, w, h) => {
       g.clearRect(0, 0, w, h); g.strokeStyle = '#33383E'; g.lineWidth = 4;
       for (const k of [0, 0.5]) { g.beginPath(); g.moveTo(w * k + 2, 0); g.lineTo(w * k + 2, h); g.moveTo(0, h * k + 2); g.lineTo(w, h * k + 2); g.stroke(); }
@@ -215,6 +225,7 @@
   }
   /* the fine flowers of zinc on galvanised steel, very faint */
   function spangle() {
+    if (plain()) return null;
     return canvasTex(128, 128, (g, w, h) => {
       g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h);
       const r = seeded(9173);
@@ -222,6 +233,7 @@
     }, true);
   }
   function weave() {
+    if (plain()) return null;
     return canvasTex(64, 64, (g, w, h) => {
       g.fillStyle = '#C8A566'; g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(120,85,40,.35)';
@@ -233,11 +245,12 @@
      every other building and what stands on it in one plain white with its edges drawn; windows on the neighbours
      no more (Bharat, 12 Dec: no windows on the neighbours) */
   const LOOK = { roof: 'tiles', ao: true, windows: false, arch: true };
-  const rep = (t, metres) => { t.repeat.set(1 / metres, 1 / metres); return t; };
+  const rep = (t, metres) => { if (t) t.repeat.set(1 / metres, 1 / metres); return t; };
   /* plaster that is not one flat colour: soft patches a metre or so across and a fine grain; 4 m to a picture,
      drawn across its own edges so it repeats without a seam */
   const texCache = {};
   function plaster(seed, grain, soft) {
+    if (plain()) return null;
     const key = seed + ':' + grain + ':' + soft;
     if (texCache[key]) return texCache[key].clone();
     return (texCache[key] = canvasTex(512, 512, (g, w, h) => {
@@ -260,6 +273,7 @@
      'terracotta' red clay tiles of 300 in lime, 'mosaic' broken white china, 'plain' cement weathered in patches */
   /* 6.11: corrugation across a sheet, one ridge every 76 (the texture repeats once a ridge: u is in ridges) */
   function corrugate(clear) {
+    if (plain()) return null;
     const c = document.createElement('canvas'); c.width = 32; c.height = 4;
     const x = c.getContext('2d');
     for (let i = 0; i < 32; i++) { const s = Math.sin((i / 32) * Math.PI * 2), l = clear ? 222 + s * 24 : 170 + s * 46; x.fillStyle = clear ? 'rgb(' + (l - 16) + ',' + (l - 4) + ',' + l + ')' : 'rgb(' + l + ',' + (l + 3) + ',' + (l + 6) + ')'; x.fillRect(i, 0, 1, 4); }
@@ -267,6 +281,7 @@
     return t;
   }
   function roofTex(kind) {
+    if (plain()) return null;
     return canvasTex(512, 512, (g, w, h) => {
       const r = seeded(kind === 'terracotta' ? 77 : kind === 'mosaic' ? 91 : kind === 'plain' ? 23 : 53);
       g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h);
@@ -483,9 +498,9 @@
       frond: mat('frond', () => std('#5C8A3C', { roughness: 1, side: T.DoubleSide })),
       // 6.17.2 (Models 1): leaves and fronds as cut-out cards, the dark core behind the leaves; the water heater's
       // tank, end caps and tubes; the dish; the guard of an AC's fan; the road
-      leaves: mat('leaves', () => std('#FFFFFF', { map: leafTex(), alphaTest: 0.45, side: T.DoubleSide, roughness: 0.85 })),
+      leaves: mat('leaves', () => bothSides(std('#FFFFFF', { map: leafTex(), alphaTest: 0.45, alphaToCoverage: !!LK.bake, side: T.DoubleSide, roughness: 0.85 }))),
       leavesDepth: mat('leavesDepth', () => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: leafTex(), alphaTest: 0.45, side: T.DoubleSide })),
-      fronds: mat('fronds', () => std('#FFFFFF', { map: frondTex(), alphaTest: 0.4, side: T.DoubleSide, roughness: 0.8 })),
+      fronds: mat('fronds', () => bothSides(std('#FFFFFF', { map: frondTex(), alphaTest: 0.4, alphaToCoverage: !!LK.bake, side: T.DoubleSide, roughness: 0.8 }))),
       frondsDepth: mat('frondsDepth', () => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: frondTex(), alphaTest: 0.4, side: T.DoubleSide })),
       core: mat('core', () => std('#1F3B19', { roughness: 1 })),
       heaterTank: mat('heaterTank', () => std('#E9E9E4', { roughness: 0.45, metalness: 0.25 })),
@@ -718,7 +733,7 @@
      showed stripes on a phone, 5.3.0). o: cx, cz, base (the foot of the crown), r, crownH (metres), thin. */
   function leafy(w, tr, add, m, o) {
     const cx = o.cx, cz = o.cz, base = o.base, R = o.r, H = o.crownH, thin = o.thin, rnd = seeded(hash(w.id) + 9001);
-    const k = thin ? 0.42 : 0.6, pts = [];
+    const k = LK.bake ? (thin ? 0.24 : 0.5) : thin ? 0.42 : 0.6, pts = [];
     for (let i = 0; i <= 12; i++) { const q = i / 12; pts.push(new T.Vector2(Math.max(0.001, R * k * tr.F.r(q)), (0.12 + 0.74 * q) * H)); }
     pts[0].x = 0.001; pts[12].x = 0.001;
     const core = new T.LatheGeometry(pts, 12);
@@ -730,7 +745,8 @@
     const pos = new Float32Array(n * 18), nor = new Float32Array(n * 18), uv = new Float32Array(n * 12);
     const u = new T.Vector3(), v = new T.Vector3(), UV = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], C = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
     for (let i = 0; i < n; i++) {
-      const q = 0.06 + 0.88 * rnd(), rr = R * tr.F.r(q), a = rnd() * Math.PI * 2;
+      // 6.21.0: evenly round the crown (it was by chance: here three cards on one another, there a hole)
+      const q = 0.05 + (0.9 * (i + rnd())) / n, rr = R * tr.F.r(q), a = i * 2.39996 + rnd() * 0.7;
       const sz = ((0.42 + rnd() * 0.36) * scale) / 2;
       // the middle of a card stays inside the outline by most of its half size: the leaves do not stand out past it
       const d = Math.max(0, rr * Math.pow(rnd(), 0.35) - sz * 0.6);
@@ -754,6 +770,7 @@
     g.setAttribute('uv', new T.BufferAttribute(uv, 2));
     const lv = add(mesh(g, m.leaves));
     lv.receiveShadow = false; lv.customDepthMaterial = m.leavesDepth; lv.userData.leaves = n;
+    lv.userData.noocc = true;   // 6.21.0: a card is mostly air: it would take the sky from the leaves behind it (the core does, look/bake.js)
     const br = [], fork = new T.Vector3(cx, base + H * 0.05, cz);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2 + rnd(), L = R * (0.55 + 0.3 * rnd()), up = H * (0.25 + 0.3 * rnd());
@@ -778,7 +795,7 @@
       g.dispose();
     }
     const f = add(mesh(mergeUV(parts), m.fronds));
-    f.receiveShadow = false; f.customDepthMaterial = m.frondsDepth; f.userData.fronds = 18;
+    f.receiveShadow = false; f.customDepthMaterial = m.frondsDepth; f.userData.fronds = 18; f.userData.noocc = true;
     const knob = new T.IcosahedronGeometry(Math.max(0.18, R * 0.16), 1);
     knob.translate(cx, top, cz);
     add(mesh(knob, m.core)).receiveShadow = false;
@@ -1394,7 +1411,8 @@
       const c = p.corners.map((q) => V(q[0], q[1], q[2]));
       const geo = new T.BufferGeometry();
       geo.setAttribute('position', new T.Float32BufferAttribute([...c[0].toArray(), ...c[1].toArray(), ...c[2].toArray(), ...c[0].toArray(), ...c[2].toArray(), ...c[3].toArray()], 3));
-      geo.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2));
+      // the picture's short side on the panel's short side: a panel lying on its side has its cells the right way round
+      geo.setAttribute('uv', new T.Float32BufferAttribute(g.pw <= g.pl ? [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1] : [0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0], 2));
       geo.computeVertexNormals();
       let gm = opts.see ? LM.see : LM.glass;
       const tint = !opts.see && opts.tint && opts.tint(g, p);
@@ -1525,6 +1543,7 @@
   SC.CODE = CODE;
   /* the zinc of each coating: hot dip large crystals, galvalume fine ones, pre-galvanised between; 5 to a metre */
   function zinc(kind) {
+    if (plain()) return null;
     const n = kind === 'hdg' ? 150 : kind === 'fine' ? 420 : 240, rr = kind === 'hdg' ? 10 : kind === 'fine' ? 4.5 : 6.5, amp = kind === 'hdg' ? 26 : 16;
     const t = canvasTex(256, 256, (x, w, h) => {
       x.fillStyle = '#ECECEC'; x.fillRect(0, 0, w, h);
@@ -1931,7 +1950,10 @@
   function bakeLight() {
     if (!LK.bake || !LK.bake.ok) return;
     LK.bake.start(world, { ours: (x) => { for (let p = x; p; p = p.parent) if (p.userData && p.userData.id) { const w = lastW && lastW.by.get(p.userData.id); return !w || w.own !== false; } return true; }, extra: LK.ground ? LK.ground.lit() : [] });
+    if (LK.pace) LK.pace.built();
   }
+  // a picture that is kept is drawn with all of that light
+  const allLight = (still) => { if (LK.pace) LK.pace.finish(still); else if (LK.bake) LK.bake.finish(still); };
   /* 6.20.0, for the customer's page: the group of a thing on the site ('b:' and its id, 't:' and a table's id), and the two
      layers of the sun faded in and out without a build: { map, path }, each 0 to 1 */
   SC.group = (key) => groups.get(key) || null;
@@ -2518,16 +2540,29 @@
     dome.onBeforeRender = (r, sc, cam) => { dome.position.copy(cam.position); };
     scene.add(dome);
     skyTo(SKY, 40);
-    // the light the glass and the steel reflect: the same sky, made once
+    ENV = skyLight();
+  }
+  // the light the glass and the steel reflect: the same sky, made once
+  function skyLight() {
+    if (LK.light && LK.light.env) { const e = LK.light.env(renderer); if (e) return e; }
     try {
       const env = new T.Scene(), g2 = new T.SphereGeometry(60, 32, 16), p2 = g2.attributes.position, cl = [], c = new T.Color();
       for (let i = 0; i < p2.count; i++) { const y = p2.getY(i) / 60; if (y >= 0) c.copy(SKY).lerp(ZEN, Math.pow(y, 0.6)); else c.copy(SKY).lerp(LOW, Math.min(1, -y * 5)); cl.push(c.r, c.g, c.b); }
       g2.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
       env.add(new T.Mesh(g2, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
       const pm = new T.PMREMGenerator(renderer);
-      ENV = pm.fromScene(env, 0.02).texture;
+      const t = pm.fromScene(env, 0.02).texture;
       pm.dispose(); g2.dispose();
-    } catch (e) { ENV = null; }
+      return t;
+    } catch (e) { return null; }
+  }
+  /* 6.21.0: the phone took the drawing away and gave it back. three.js sends its shapes and textures again by itself; what was
+     drawn on the graphics chip is gone: the sky in the glass (glass and steel went black) and the light of the atlas */
+  function madeAgain() {
+    const was = ENV;
+    ENV = skyLight();
+    for (const m of Object.values(mats)) if (m.envMap && m.envMap === was) m.envMap = ENV;
+    if (LK.pace) LK.pace.restored(); else if (LK.bake) LK.bake.lost();
   }
   let sunInfo = null;
   SC.setSun = function (info) {
@@ -2557,6 +2592,8 @@
     }
     if (lastW) fitShadow(lastW);
     skyTo(sky, el);
+    // 6.21.0: a phone that cannot count the sky's light (look/bake.js): about what a wall or a roof in the open gets of the three
+    if (LK.light && !(LK.bake && LK.bake.ok)) { hemi.intensity = 0.78; SC.back.intensity = 0.25; }
     if (LK.ground) LK.ground.sky(el, { scene, dome, ground });
     laShadow();
     SC.request();
@@ -2723,7 +2760,7 @@
     // 6.18.0: the tag of an existing table shows in the Plan view, the same size on the screen at every zoom
     for (const t of workMarks) t.visible = true;
     if (exTags.length) { const hh = flatV ? flatV.half * 2 * 0.034 : 0; for (const t of exTags) { t.visible = !!flatV; if (flatV) t.scale.set(hh * t.userData.ratio, hh, 1); } }
-    if (LK.bake) LK.bake.step();
+    if (LK.pace) LK.pace.frame(view()); else if (LK.bake) LK.bake.step();
     renderer.render(scene, view());
     frames++;
   }
@@ -2731,6 +2768,7 @@
   SC.frames = () => frames;
   SC.setPaused = (p) => { paused = !!p; if (!paused) SC.request(); };
   SC.snapshot = function () {
+    allLight();
     for (const f of listeners) f();
     renderer.render(scene, view());
     return renderer.domElement.toDataURL('image/png');
@@ -2758,6 +2796,7 @@
       renderer.setSize(w * k, h * k, false);
       setLens(w / h);
       if (setup) setup();
+      allLight();
       let cam = camera;
       if (plan) {
         const cx = (plan[0] + plan[2]) / 2000, cy = (plan[1] + plan[3]) / 2000;
@@ -2868,14 +2907,18 @@
     const rtF = new T.WebGLRenderTarget(w, h, opt), rtA = new T.WebGLRenderTarget(w, h, Object.assign({}, opt, { depthBuffer: false }));
     const sky = new T.DirectionalLight(hemi.color.clone(), 1);
     sky.castShadow = true; sky.shadow.mapSize.set(512, 512);
-    scene.add(sky, sky.target);
+    // 6.21.0: where the light of the sky is counted already (look/bake.js) it is not gathered a second time: the frames give
+    // the soft edge of the sun's shadow and smooth edges, for which half of them do, and the picture is as light as the screen
+    const baked = !!(LK.bake && LK.bake.ok && LK.bake.state() !== 'none');
+    if (baked && root.SURYAX_GATHER == null) N = Math.ceil(N / 2);
+    if (!baked) scene.add(sky, sky.target);
     const keep = { pos: sun.position.clone(), tgt: sun.target.position.clone(), map: sun.shadow.mapSize.x, bias: sun.shadow.bias, nb: sun.shadow.normalBias, hi: hemi.intensity, auto: renderer.autoClear, cc: renderer.getClearColor(new T.Color()), ca: renderer.getClearAlpha() };
     const sunMap = 2048;
     if (keep.map !== sunMap) { sun.shadow.mapSize.set(sunMap, sunMap); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     const sunDir = keep.pos.clone().sub(keep.tgt).normalize(), ax = new T.Vector3(0, 1, 0).cross(sunDir), ay = new T.Vector3();
     if (ax.lengthSq() < 1e-8) ax.set(1, 0, 0);
     ax.normalize(); ay.copy(sunDir).cross(ax).normalize();
-    const fill = 0.4, skyAll = keep.hi, lit = sun.intensity > 0, back = scene.background;
+    const fill = baked ? 1 : 0.4, skyAll = keep.hi, lit = sun.intensity > 0, back = scene.background;
     hemi.intensity = keep.hi * fill;
     let ok = true, done = 0;
     // a slow phone draws fewer frames: the second frame is timed and the frames kept to about 1.2 s a picture, at least
@@ -2898,10 +2941,12 @@
         const d = sunDir.clone().addScaledVector(ax, Math.cos(an) * rr).addScaledVector(ay, Math.sin(an) * rr).normalize();
         if (lit) { const fs = fitLight(sun, d, focus, depth, sunMap); sun.shadow.normalBias = Math.max(0.002, fs.texel * 1.6); sun.shadow.bias = (-fs.texel * 0.7) / fs.range; }
         // the sky from a point of the dome, every point as bright
-        const ct = 0.02 + 0.96 * rq(i, 2), ph = rq(i, 3) * Math.PI * 2, st = Math.sqrt(1 - ct * ct);
-        const fk = fitLight(sky, new T.Vector3(st * Math.cos(ph), ct, st * Math.sin(ph)), focus, depth, 512);
-        sky.shadow.normalBias = Math.max(0.004, fk.texel * 1.8); sky.shadow.bias = (-fk.texel * 0.8) / fk.range;
-        sky.intensity = 2 * skyAll * (1 - fill);
+        if (!baked) {
+          const ct = 0.02 + 0.96 * rq(i, 2), ph = rq(i, 3) * Math.PI * 2, st = Math.sqrt(1 - ct * ct);
+          const fk = fitLight(sky, new T.Vector3(st * Math.cos(ph), ct, st * Math.sin(ph)), focus, depth, 512);
+          sky.shadow.normalBias = Math.max(0.004, fk.texel * 1.8); sky.shadow.bias = (-fk.texel * 0.8) / fk.range;
+          sky.intensity = 2 * skyAll * (1 - fill);
+        }
         cam.setViewOffset(w, h, rq(i, 4) - 0.5, rq(i, 5) - 0.5, w, h);
         cam.updateMatrixWorld(true);
         renderer.autoClear = true;
@@ -2948,6 +2993,7 @@
       draw(setup) {
         if (!open || SC.lost) return null;
         if (setup) setup();
+        allLight(true);
         for (const t of exTags) t.visible = false;
         for (const t of workMarks) t.visible = false;
         renderer.render(scene, camera);
@@ -2974,6 +3020,7 @@
   SC.quality = function (q) {
     if (!SC.ok) return;
     qualityNow = q;
+    if (LK.pace) LK.pace.quality(q);
     const dpr = root.devicePixelRatio || 1;
     const pr = q === 'fast' ? 1 : q === 'sharp' ? Math.min(dpr, 2.5) : Math.min(dpr, 2);
     renderer.setPixelRatio(pr);
@@ -3134,8 +3181,8 @@
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     el.insertBefore(renderer.domElement, el.firstChild);
     // a phone may take the 3D drawing away when the app goes to the back; it is built again on return
-    renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); SC.lost = true; }, false);
-    renderer.domElement.addEventListener('webglcontextrestored', () => { SC.lost = false; if (SC.onRestore) SC.onRestore(); SC.request(); }, false);
+    renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); SC.lost = true; if (LK.pace) LK.pace.lost(); }, false);
+    renderer.domElement.addEventListener('webglcontextrestored', () => { SC.lost = false; madeAgain(); if (SC.onRestore) SC.onRestore(); SC.request(); }, false);
     scene = new T.Scene();
     scene.background = SKY.clone();
     scene.fog = new T.Fog(SKY.clone(), 90, 480);
@@ -3164,8 +3211,8 @@
     world = new T.Group();
     scene.add(world);
     makeSky();
-    if (LK.light && LK.light.env) { const e = LK.light.env(renderer); if (e) ENV = e; }
     if (LK.ground) LK.ground.make({ scene, renderer, dome, ground, world }, K);
+    if (LK.pace) LK.pace.init({ renderer, scene, sun, el, request: () => SC.request() });
     SC.camera = camera;
     SC.three = { renderer, scene };
     SC.ok = true;

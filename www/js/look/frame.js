@@ -34,7 +34,8 @@
   FR.points = function (res, o) {
     const W = res.W, H = W.house, out = [], pad = (o && o.pad) || 0;
     if (!H) return null;
-    const foot = Math.max(H.z0 || 0, H.top - (o && o.walls != null ? o.walls : FR.WALLS)), cap = H.top + 7000;
+    // (never cut within 1.5 m of the ground: a house of one floor stands on it)
+    const z0 = H.z0 || 0, cut = H.top - (o && o.walls != null ? o.walls : FR.WALLS), foot = cut < z0 + 1500 ? z0 : cut, cap = H.top + 7000;
     for (const w of W.list) {
       if (!w.own || w.shape === 'zone' || w.shape === 'hole') continue;
       const top = Math.min(cap, w.z1 + parOf(w));

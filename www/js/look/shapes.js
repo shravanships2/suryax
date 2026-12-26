@@ -270,7 +270,8 @@
     const sides = ours && K.quality() !== 'fast' ? 48 : 32, k = Math.max(0.5, Math.min(1.4, H / 1360)), stood = w.kind === 'stand' || (w.b.lift || 0) > 150, pad = stood ? 0 : N.pad.t * Math.min(1, k);
     const B = R * 0.975, D = B * 0.77, L = B * 0.385, b = 5 * k, h = 17 * k, z0 = w.z0 + pad, z2 = z3 - 50 * k, z1 = z2 - 70 * k, s = [];
     let z = z0;
-    for (const f of [0.268, 0.54, 0.811]) { const v = z0 + (z1 - z0) * f; s.push(side(B, z, v - h), [[B, v - h, 0, -1], [R, v - h, 0, -1]], side(R, v - h, v + h), flat(R, B, v + h)); z = v + h; }
+    // a rib: a band with its two edges on the slant: the upper one catches the light, the lower one is dark
+    for (const f of [0.268, 0.54, 0.811]) { const v = z0 + (z1 - z0) * f, e = 15 * k; s.push(side(B, z, v - h - e), [[B, v - h - e, 0.6, -0.8], [R, v - h, 0.9, -0.44]], side(R, v - h, v + h), [[R, v + h, 0.9, 0.44], [B, v + h + e, 0.6, 0.8]]); z = v + h + e; }
     s.push(side(B, z, z1 - b), rim(B, z1, b), flat(B - b, D, z1), side(D, z1, z2 - b), rim(D, z2, b), flat(D - b, L, z2), side(L, z2, z3 - b), rim(L, z3, b), flat(L - b, 0, z3));
     add(K.mesh(turned(T, c, s, sides), m.tankBlack));
     if (pad) { const r = R + padOut(w, W, R); add(K.mesh(turned(T, c, [side(r, Math.min(w.z0, w.base), z0), flat(r, B - 5, z0)], sides), cope)); }

@@ -300,7 +300,8 @@
   /* a phone that draws slowly gets fewer points, then no slow turn: the page stays quick under the finger */
   let slow = 0, times = [];
   function pace(ms) {
-    if (ms <= 0 || ms > 400) return;
+    // 6.21.0: a frame beside a count of the sky's light (look/pace.js) says nothing about the phone
+    if (ms <= 0 || ms > 400 || (RP.look && RP.look.pace && RP.look.pace.counted())) return;
     times.push(ms);
     if (times.length < 40) return;
     times.sort((a, b) => a - b);

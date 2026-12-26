@@ -1,4 +1,271 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
-/* 6.21.0, the look: surface.js. Not written yet. */
+/* 6.21.0, the look (docs/look/style-guide.md, 3 and 5): the finish of every material by its name: how rough it is, how much of a
+   metal, how much of the sky it shows, and the few drawn textures. Colours are the palette's: a texture here is neutral
+   (white with a little less in it) and only multiplies the colour. The front, the back and the frame of a panel are whole here.
+   What is matte gets no texture and shows no sky: that is how the references are, and it is the cheapest to draw. */
+(function (root) {
+  const RP = root.RP || (root.RP = {}), T = root.THREE;
+  RP.look = RP.look || {};
+  const SF = (RP.look.surface = {});
+
+  /* ---------- the finishes ----------
+     r how rough, m how much of a metal, e how much of the sky's picture it shows (0: none), roof how much of the lit roof it mirrors
+     and hue how much of the colour of both it keeps (onRoof below), tex a drawn finish (none: any older texture is taken off; 'keep':
+     the older one stays). A name not here is left as it is made. 'wall-peach' is found as 'wall', 'nWall3' as 'nWall', 'coatTint:hdg'
+     as 'coatTint' */
+  const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.48, 0.88, 1.4, 0.95);
+  SF.F = {
+    // plaster and concrete: matte, plain
+    wall: f(0.9), band: f(0.85), coping: f(0.85), plinth: f(0.9), nWall: f(0.9), nBand: f(0.85), nCoping: f(0.85), nSlab: f(0.9),
+    archWhite: f(0.9), archCap: f(0.85), archGrey: f(0.7), civil: f(0.92), pole: f(0.92), road: f(0.95), roadEdge: f(0.9),
+    // floors
+    'slab-tiles': drawnOn(0.92, 'tiles'), 'slab-terracotta': drawnOn(0.92, 'terracotta'), 'slab-mosaic': drawnOn(0.7, 'mosaic'), 'slab-plain': drawnOn(0.92, 'grain'),
+    // wood, window, frames
+    door: f(0.6, 0, 1.2, 1.1), doorFrame: f(0.85), winFrame: f(0.85), winGlass: f(0.15, 0, 1.4, 0.2),
+    // plastic, enamel, paint
+    tank: f(0.42, 0, 1.5, 1.1), tankBlack: f(0.42, 0, 1.5, 1.1), lid: f(0.42, 0, 1.5, 1.1), pipe: f(0.55), insul: f(0.5), jbox: f(0.5), ac: f(0.6), white: f(0.7), dish: f(0.6),
+    heaterTank: f(0.42, 0, 1.4, 1), heaterCap: f(0.6), heaterTube: f(0.2, 0, 1.4, 0.6), gate: f(0.65), gateSheet: f(0.65), grille: f(0.8), 'coat:paint': f(0.6),
+    // steel: a dull mirror, brushed, and a little matte so that a face in the sun is light from every side; aluminium smoother
+    steel: STEEL, zam: STEEL, hdg: STEEL, gal: STEEL, gipipe: STEEL, wire: STEEL, coat: STEEL, coatTint: f(0.55, 0.88, 1.4, 0.95), copper: STEEL,
+    bolt: f(0.4, 0.88, 1.4, 0.95), alu: f(0.4, 0.88, 1.4, 0.95), 'frame:silver': f(0.38, 0.95, 1.7, 0.25, null, 0.85), 'frame:black': f(0.5),
+    // sheets, clay, leaves in a pot, a neighbour's panel (it turns to the sky as ours does)
+    tinC: f(0.6, 0.3, 1.2, 0, 'ribs'), tin: f(0.6, 0.3, 1.2, 0, 'ribsFlat'), poly: f(0.35, 0, 1.2, 0, 'ribs'), mat: drawnOn(0.95, 'reeds'), grill: drawnOn(0.8, 'bars'),
+    pot: f(0.9), leaf: f(0.95), trunk: f(0.95), rebar: f(0.85), moduleLabel: drawnOn(0.85, 'keep'), archModule: f(0.3, 0, 1.3, 0), archModuleSee: f(0.3, 0, 1.3, 0),
+  };
+  SF.dress = function (key, m, K) {
+    if (!m || !m.isMeshStandardMaterial) return;
+    const F = SF.F, x = F[key] || F[key.replace(/\d+$/, '')] || F[key.replace(/[-:].*$/, '')];
+    if (!x) return;
+    const sky = x.e ? K.env() : null;
+    m.roughness = x.r; m.metalness = x.e && !sky ? Math.min(0.2, x.m) : x.m;
+    m.envMap = sky; m.envMapIntensity = x.e || 1;
+    if (x.tex !== 'keep') m.map = x.tex ? drawn(x.tex, K) : null;
+    if (x.tex === 'bars') m.alphaTest = 0.05;   // it is blended: far away it fades and does not vanish
+    if (key === 'moduleLabel') m.color.setScalar(0.5);
+    if (sky) onRoof(m, x.roof, x.hue);
+  };
+  /* what shines on a roof mirrors the lit floor it stands on as well as the sky: below the horizon the sky's picture has only the even
+     ground, a roof in the sun is four times as light. In the references that is what makes a column warm grey and not dark blue, and
+     what lifts the tank off black. As light as the sun makes a floor at this hour; k: how much of it (little for a window, which looks
+     onto the ground outside). Where the baked light (bake.js: skySeen) finds little sky, as under a table, there is little to mirror.
+     And a dull surface spreads what it mirrors: half of the colour goes (hue), so that steel is neither blue under the sky nor brown
+     over the floor */
+  SF.ROOF = [0.42, 0.40, 0.365];
+  function onRoof(m, k, hue) {
+    const lit = (m.roofLit = { value: new T.Vector4(SF.ROOF[0] * k, SF.ROOF[1] * k, SF.ROOF[2] * k, hue) });
+    m.onBeforeCompile = (s) => {
+      s.uniforms.roofLit = lit;
+      s.fragmentShader = 'uniform vec4 roofLit;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        #if defined( USE_ENVMAP ) && NUM_DIR_LIGHTS > 0 && NUM_HEMI_LIGHTS > 0
+          float rough2 = material.roughness * material.roughness, wide = 0.06 + 1.6 * rough2, open = 1.0;
+          #ifdef USE_LIGHTMAP
+            open = metalnessFactor > 0.5 ? clamp( 0.05 + 1.9 * skySeen, 0.12, 1.0 ) : clamp( 0.42 + 0.85 * skySeen, 0.0, 1.0 );
+          #endif
+          vec3 mirrored = inverseTransformDirection( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, rough2 ), viewMatrix );
+          vec3 floorLight = roofLit.rgb * ( directionalLights[ 0 ].color * max( 0.0, inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ).y ) + hemisphereLights[ 0 ].skyColor );
+          radiance += ( 1.0 - smoothstep( - wide, wide, mirrored.y ) ) * envMapIntensity * RECIPROCAL_PI * max( vec3( 0.0 ), floorLight - hemisphereLights[ 0 ].groundColor );
+          radiance = open * mix( vec3( dot( radiance, vec3( 0.3, 0.5, 0.2 ) ) ), radiance, roofLit.a );
+          #ifdef USE_LIGHTMAP
+            if ( metalnessFactor > 0.5 ) skySeen = 1.0;   // once is enough: a column under the panels mirrors what lies open beside it, its inside does not
+          #endif
+        #endif`);
+    };
+    m.customProgramCacheKey = () => 'roof';
+  }
+
+  /* ---------- drawing ---------- */
+  const enc = (v) => { v = v <= 0 ? 0 : v >= 1 ? 1 : v; return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)); };
+  const dec = (s) => { s /= 255; return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+  const ENC = new Uint8Array(4097); for (let i = 0; i <= 4096; i++) ENC[i] = enc(i / 4096);
+  const DEC = new Float32Array(256); for (let i = 0; i < 256; i++) DEC[i] = dec(i);
+  /* the smaller copies of a drawn finish that the graphics chip takes for what is farther away. They are made here, so that thin lines go
+     quiet with the distance as they do in the references: from the third on only fade of a line's difference from the even colour is
+     left. alpha under 1 (the lip of a panel's frame) stays as it is */
+  function smaller(w, h, data, fade) {
+    const list = [{ data, width: w, height: h }]; let a = new Float32Array(w * h * 4), m = [0, 0, 0], n = 0;
+    for (let i = 0; i < a.length; i += 4) { a[i] = DEC[data[i]]; a[i + 1] = DEC[data[i + 1]]; a[i + 2] = DEC[data[i + 2]]; a[i + 3] = data[i + 3] / 255; if (data[i + 3] === 255) { m[0] += a[i]; m[1] += a[i + 1]; m[2] += a[i + 2]; n++; } }
+    m = m.map((v) => v / Math.max(1, n));
+    for (let l = 1; w > 1 || h > 1; l++) {
+      const W = Math.max(1, w >> 1), H = Math.max(1, h >> 1), b = new Float32Array(W * H * 4), out = new Uint8Array(W * H * 4), k = l < 2 ? 0 : (1 - fade) * (l === 2 ? 0.6 : 1), dx = w > 1 ? 4 : 0, dy = h > 1 ? w * 4 : 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const o = (y * W + x) * 4, i = ((h > 1 ? y * 2 : 0) * w + (w > 1 ? x * 2 : 0)) * 4;
+        for (let c = 0; c < 4; c++) b[o + c] = (a[i + c] + a[i + dx + c] + a[i + dy + c] + a[i + dx + dy + c]) / 4;
+        const q = b[o + 3] > 0.99 ? k : 0; for (let c = 0; c < 3; c++) out[o + c] = ENC[Math.max(0, Math.min(4096, Math.round((b[o + c] + (m[c] - b[o + c]) * q) * 4096)))];
+        out[o + 3] = Math.round(b[o + 3] * 255);
+      }
+      list.push({ data: out, width: W, height: H }); a = b; w = W; h = H;
+    }
+    return list;
+  }
+  function texOf(w, h, data, K, fade) {
+    const t = new T.DataTexture(data, w, h, T.RGBAFormat, T.UnsignedByteType);
+    t.colorSpace = T.SRGBColorSpace;
+    t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = !fade;
+    if (fade) t.mipmaps = smaller(w, h, data, fade);
+    t.anisotropy = K.aniso(); t.needsUpdate = true;
+    return t;
+  }
+  // how much of the pixel i a line covers that lies on every multiple of p, h to each side (pixels)
+  const line = (i, p, h) => { const d = ((i % p) + p) % p; return Math.max(0, Math.min(1, h - d)) + Math.max(0, Math.min(1, h - (p - 1 - d))); };
+  /* an evenness that is not dead: soft noise in three sizes, the same at both edges so that it repeats; -1 to 1 */
+  function noise(n, cells, seed, K) {
+    const out = new Float32Array(n * n); let amp = 1, sum = 0;
+    for (const c of cells) {
+      const r = K.seeded(seed + c), g = new Float32Array(c * c); for (let i = 0; i < c * c; i++) g[i] = r() * 2 - 1;
+      for (let y = 0; y < n; y++) {
+        const v = (y / n) * c, j = Math.floor(v), t = v - j, ty = t * t * (3 - 2 * t), a = (j % c) * c, b = ((j + 1) % c) * c;
+        for (let x = 0; x < n; x++) { const u = (x / n) * c, i = Math.floor(u), s = u - i, tx = s * s * (3 - 2 * s), k = (i + 1) % c; out[y * n + x] += amp * ((g[a + i] * (1 - tx) + g[a + k] * tx) * (1 - ty) + (g[b + i] * (1 - tx) + g[b + k] * tx) * ty); }
+      }
+      sum += amp; amp *= 0.6;
+    }
+    for (let i = 0; i < out.length; i++) out[i] /= sum;
+    return out;
+  }
+  /* the finishes of a floor, 1.2 m to a picture, u and v in metres from the corner of the plan: 'tiles' large slabs with one
+     thin joint every 1,200; 'terracotta' clay tiles of 300; 'mosaic' broken china in a thin joint; 'grain' plain cement */
+  const made = {};
+  function drawn(kind, K) {
+    if (made[kind]) return made[kind];
+    if (!/^(tiles|terracotta|mosaic|grain)$/.test(kind)) return (made[kind] = sheet(kind, K));
+    const n = 512, px = n / 1200, d = new Uint8Array(n * n * 4), nz = noise(n, [36, 80, 170], 53, K), S = SF.FLOOR;
+    let cell = null;
+    if (kind === 'mosaic') cell = china(n, 26, K);
+    const r = K.seeded(77), tile = Array.from({ length: 16 }, () => (r() - 0.5) * 2 * S.clay);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      let l = 1 - S.grain + S.grain * nz[y * n + x];
+      if (kind === 'tiles') { const a = line(x, n, 4 * px), b = line(y, n, 4 * px); l *= 1 - (1 - S.joint) * (1 - (1 - a) * (1 - b)); }
+      else if (kind === 'terracotta') { const p = n / 4, a = line(x, p, 3 * px), b = line(y, p, 3 * px); l *= (1 - S.clay + tile[(y >> 7) * 4 + (x >> 7)]) * (1 - (1 - S.clayJoint) * (1 - (1 - a) * (1 - b))); }
+      else if (kind === 'mosaic') l *= cell[y * n + x];
+      const v = ENC[Math.max(0, Math.min(4096, Math.round(l * 4096)))], i = (y * n + x) * 4; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+    }
+    const t = texOf(n, n, d, K, S.far); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / 1.2, 1 / 1.2);
+    return (made[kind] = t);
+  }
+  /* the finishes of a sheet, quiet: 'ribs' the soft light and dark of a corrugated sheet, one rib to a picture (76 mm: u counts ribs);
+     'ribsFlat' the same over a duct, where u and v are half metres; 'reeds' a bamboo mat, forty reeds to a metre down the slope and a
+     thread every 300; 'bars' the iron grill over a duct, a bar every 250 */
+  function sheet(kind, K) {
+    const w = kind === 'reeds' ? 64 : kind === 'bars' ? 64 : 32, h = kind === 'reeds' ? 256 : kind === 'bars' ? 64 : 4, d = new Uint8Array(w * h * 4), r = K.seeded(31), reed = Array.from({ length: 41 }, () => 0.93 + 0.07 * r());
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4; let l = 1, a = 255;
+      if (kind === 'reeds') { const p = h / 40, q = Math.min(39, Math.floor(y / p)); l = reed[q] * (1 - 0.3 * line(y, p, 0.8)) * (1 - 0.22 * line(x, w, 1.2)); }
+      else if (kind === 'bars') a = Math.round(255 * Math.min(1, line(x, 32, 2) + line(y, 32, 2)));
+      else l = 0.93 + 0.07 * Math.sin(((x + 0.5) / w) * Math.PI * 2);
+      d[i] = d[i + 1] = d[i + 2] = ENC[Math.round(Math.max(0, Math.min(1, l)) * 4096)]; d[i + 3] = a;
+    }
+    const t = texOf(w, h, d, K); t.wrapS = t.wrapT = T.RepeatWrapping;
+    if (kind === 'reeds') t.repeat.set(0.25, 1); else if (kind === 'ribsFlat') t.repeat.set(6.58, 1);
+    return t;
+  }
+  SF.FLOOR = { far: 0.55, grain: 0.024, joint: 0.6, clay: 0.02, clayJoint: 0.8, china: 0.02, chinaJoint: 0.84 };
+  /* broken china: each point belongs to the nearest of a loose net of pieces; near the border of two it is joint */
+  function china(n, c, K) {
+    const r = K.seeded(91), px = [], py = [], tone = [], out = new Float32Array(n * n), s = n / c, S = SF.FLOOR;
+    for (let i = 0; i < c * c; i++) { px.push(((i % c) + 0.12 + 0.76 * r()) * s); py.push((Math.floor(i / c) + 0.12 + 0.76 * r()) * s); tone.push(1 - S.china + (r() - 0.5) * 2 * S.china); }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const ci = Math.floor(x / s), cj = Math.floor(y / s); let a = 1e9, b = 1e9, k = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const gi = (ci + i + c) % c, gj = (cj + j + c) % c, q = gj * c + gi, dx = px[q] + (ci + i - gi) * s - x - 0.5, dy = py[q] + (cj + j - gj) * s - y - 0.5, e = Math.sqrt(dx * dx + dy * dy);
+        if (e < a) { b = a; a = e; k = q; } else if (e < b) b = e;
+      }
+      const w = Math.max(0, Math.min(1, (b - a) / 2 - 0.1)); out[y * n + x] = tone[k] * (S.chinaJoint + (1 - S.chinaJoint) * w);
+    }
+    return out;
+  }
+
+  /* ---------- a panel ----------
+     The front in one picture, 512 by 1,024, over the whole module: the frame's lip 10 mm wide, the cells (6 across, 22 or 24 half
+     cells along in two halves with the clear gap between them), one quiet line between two cells, as wide as it needs to be to
+     stay a line from 20 m (the references draw theirs 3.4 mm wide for that reason). No busbars: they are noise at any distance
+     this app is seen from. Colours in sRGB, as the references have them. alpha 0 marks the lip: there the surface is metal. */
+  SF.CELL = { topcon: [9, 17, 34], hjt: [8, 13, 25], poly: [30, 41, 62] };
+  SF.LINE = { glass: [68, 81, 102], white: [138, 148, 164], black: [26, 31, 42], poly: [112, 122, 138] };
+  SF.MID = { glass: [84, 99, 124], white: [150, 160, 175], black: [30, 35, 47] };   // the clear gap across the middle
+  SF.LIP = { silver: [186, 197, 212], black: [30, 32, 36] };
+  SF.GLASS = { r: 0.16, e: 1.62, jitter: 2.5, far: 0.6 };
+  const LIPMM = 10;
+  function front(L, K) {
+    const W = 512, H = 1024, d = new Uint8Array(W * H * 4), poly = L.cells === 'poly', cols = 6, rows = poly ? 12 : L.rows || 24;
+    const c = SF.CELL[L.cells] || SF.CELL.topcon, g = poly ? SF.LINE.poly : SF.LINE[L.rear] || SF.LINE.glass, gm = poly ? g : SF.MID[L.rear] || SF.MID.glass, lip = SF.LIP[L.frame] || SF.LIP.silver;
+    const lx = (LIPMM / 1134) * W, ly = (LIPMM / 2330) * H, gap = poly ? 2 : 1.5, mid = poly ? gap : 6;
+    // the pitch of the cells in half pixels, so that every line falls on the picture's points in the same way
+    const pu = Math.floor(((W - 2 * lx - 1.5) / cols) * 2) / 2, pv = Math.floor(((H - 2 * ly - 2 - (mid - gap)) / rows) * 2) / 2;
+    const u0 = Math.round((W - cols * pu + gap) / 2), v0 = Math.round((H - rows * pv - (mid - gap) + gap) / 2);
+    const cover = (n, p, k0, count, half) => {   // how much of each pixel is cell, and which cell
+      const a = new Float32Array(n), id = new Int16Array(n);
+      for (let i = 0; i < count; i++) { const s = k0 + i * p + (i >= half ? mid - gap : 0), e = s + p - gap; for (let q = Math.floor(s); q < Math.ceil(e); q++) if (q >= 0 && q < n) { a[q] += Math.max(0, Math.min(e, q + 1) - Math.max(s, q)); id[q] = i; } }
+      return [a, id];
+    };
+    const [cu, iu] = cover(W, pu, u0, cols, 99), [cv, iv] = cover(H, pv, v0, rows, poly ? 99 : rows / 2);
+    const lipAt = (i, n, w) => Math.max(0, Math.min(1, w - i)) + Math.max(0, Math.min(1, w - (n - 1 - i)));
+    const lu = Float32Array.from({ length: W }, (_, i) => lipAt(i, W, lx)), lv = Float32Array.from({ length: H }, (_, i) => lipAt(i, H, ly));
+    const r = K.seeded(7), J = SF.GLASS.jitter, jit = Float32Array.from({ length: cols * rows }, () => (r() * 2 - 1) * J), gl = g.map(dec), ml = gm.map(dec), pl = lip.map(dec), cells = [];
+    for (let i = 0; i < cols * rows; i++) cells.push(c.map((v) => dec(v + jit[i])));
+    // an HJT cell keeps its cut corners: on the side that was the edge of the whole cell
+    const cut = L.cells === 'hjt' ? 0.03 * pu : 0, yMid = poly ? H : v0 + (rows / 2) * pv - gap - 1;
+    let last = '';
+    for (let y = 0; y < H; y++) {
+      const j = iv[y], t = v0 + j * pv + (j >= rows / 2 ? mid - gap : 0), dy = !cut ? 99 : j % 2 === 0 ? y + 0.5 - t : t + pv - gap - y - 0.5, ln = y > yMid && y < yMid + mid ? ml : gl;
+      // most rows of a cell are the row before again
+      const key = [j, cv[y], lv[y], Math.min(dy, cut + 1), ln === ml].join(); if (key === last) { d.copyWithin(y * W * 4, (y - 1) * W * 4, y * W * 4); continue; } last = key;
+      for (let x = 0; x < W; x++) {
+        const at = (y * W + x) * 4, e = 1 - (1 - lu[x]) * (1 - lv[y]); let k = cu[x] * cv[y];
+        if (cut && k > 0) { const s = u0 + iu[x] * pu, dx = Math.min(x + 0.5 - s, s + pu - gap - x - 0.5); k *= Math.max(0, Math.min(1, dx + dy - cut + 0.5)); }
+        const q = cells[j * cols + iu[x]];
+        for (let n = 0; n < 3; n++) d[at + n] = enc((q[n] * k + ln[n] * (1 - k)) * (1 - e) + pl[n] * e);
+        d[at + 3] = Math.round(255 * (1 - e));
+      }
+    }
+    return texOf(W, H, d, K, SF.GLASS.far);
+  }
+  /* the glass. The lip of the frame is metal, duller than the glass (alpha 0 in the picture: no second picture needed). Seen nearly
+     flat, less light comes out of the cells and more of the sky is thrown back: the lines fade and the pane is one pale sheet of sky;
+     and there the sky is held back a little, since three.js mirrors more than there is. With that a plain MeshStandardMaterial is the
+     glass of the references (a clear coat over satin glass) to 2 of 255 at every angle of the 60 pictures: no MeshPhysicalMaterial */
+  const pane = (o) => {
+    const m = new T.MeshStandardMaterial(o);
+    m.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 1.0 - sampledDiffuseColor.a; roughnessFactor = mix( roughnessFactor, 0.36, metalnessFactor ); diffuseColor.a = opacity;')
+        .replace('#include <lights_physical_fragment>', `float lying = 1.0 - saturate( isOrthographic ? normal.z : dot( normal, normalize( vViewPosition ) ) ); lying *= lying;
+          diffuseColor.rgb *= 1.0 - 0.95 * lying * lying * ( 1.0 - metalnessFactor );
+          #include <lights_physical_fragment>`)
+        .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+          radiance *= mix( 0.66, 1.0, smoothstep( 0.03, 0.26, saturate( dot( geometryNormal, geometryViewDir ) ) ) ) * ( 1.0 - 0.42 * metalnessFactor );`);
+    };
+    m.customProgramCacheKey = () => 'pane';
+    return m;
+  };
+  /* the back of a module with glass on both sides: the backs of the cells, dark and neutral, and the sky's light through the
+     clear glass between them. The same picture says where the light comes through (the cells are nearly black in it) */
+  SF.BACK = { cell: [44, 48, 56], gap: [150, 156, 162], r: 0.35, glow: [0.40, 0.47, 0.56] };
+  function back(L, K) {
+    const W = 512, H = 1024, d = new Uint8Array(W * H * 4), B = { w: 1112, h: 2256, ex: 5, ey: 7, gap: 3.2, mid: 14 }, cols = 6, rows = L.rows || 24, mx = W / B.w, my = H / B.h;
+    const cw = (B.w - 2 * B.ex - (cols - 1) * B.gap) / cols, ch = (B.h - 2 * B.ey - (rows - 2) * B.gap - B.mid) / rows, S = SF.BACK, a = S.gap.map(dec), r = K.seeded(77);
+    const cu = new Float32Array(W), iu = new Int16Array(W), cv = new Float32Array(H), iv = new Int16Array(H);
+    const put = (arr, id, s, e, i) => { for (let q = Math.floor(s); q < Math.ceil(e); q++) if (q >= 0 && q < arr.length) { arr[q] += Math.max(0, Math.min(e, q + 1) - Math.max(s, q)); id[q] = i; } };
+    for (let i = 0; i < cols; i++) put(cu, iu, (B.ex + i * (cw + B.gap)) * mx, (B.ex + i * (cw + B.gap) + cw) * mx, i);
+    for (let j = 0; j < rows; j++) { const s = B.ey + j * (ch + B.gap) + (j >= rows / 2 ? B.mid - B.gap : 0); put(cv, iv, s * my, (s + ch) * my, j); }
+    const cells = Array.from({ length: cols * rows }, () => { const k = (r() * 2 - 1) * 2; return S.cell.map((v) => dec(v + k)); });
+    for (let y = 0; y < H; y++) {
+      if (y && iv[y] === iv[y - 1] && cv[y] === cv[y - 1]) { d.copyWithin(y * W * 4, (y - 1) * W * 4, y * W * 4); continue; }
+      for (let x = 0; x < W; x++) { const at = (y * W + x) * 4, k = Math.min(1, cu[x] * cv[y]), q = cells[iv[y] * cols + iu[x]]; for (let n = 0; n < 3; n++) d[at + n] = enc(q[n] * k + a[n] * (1 - k)); d[at + 3] = 255; }
+    }
+    return texOf(W, H, d, K);
+  }
+  const fronts = {}, backs = {};
+  SF.panel = function (L, key, K) {
+    const G = SF.GLASS, all = (o) => Object.assign({ color: 0xffffff, map: fronts[key] || (fronts[key] = front(L, K)), roughness: G.r, metalness: 0, envMap: K.env(), envMapIntensity: G.e }, o || {});
+    return {
+      glass: K.mat('glass:' + key, () => pane(all())),
+      see: K.mat('glassSee:' + key, () => pane(all({ transparent: true, opacity: 0.28, depthWrite: false }))),
+      frame: K.mat('frame:' + L.frame, () => K.std(L.frame === 'black' ? '#303236' : '#E6E7E8', { side: T.DoubleSide })),
+      back: L.rear === 'glass' ? K.mat('backCells:' + key, () => {
+        const t = backs[L.rows] || (backs[L.rows] = back(L, K)), B = SF.BACK;
+        return new T.MeshStandardMaterial({ color: 0xffffff, map: t, roughness: B.r, metalness: 0, emissive: new T.Color().setRGB(B.glow[0], B.glow[1], B.glow[2]), emissiveMap: t, emissiveIntensity: 0.85 });
+      }) : K.mat('back:' + L.rear, () => K.std(L.rear === 'black' ? '#1B1D21' : '#D8D9D8', { roughness: 0.8 })),
+    };
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

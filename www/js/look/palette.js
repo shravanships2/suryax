@@ -50,7 +50,7 @@
     tin: [0.50, 0.515, 0.53], tinC: [0.50, 0.515, 0.53], poly: [0.66, 0.72, 0.75], mat: [0.33, 0.28, 0.205], pot: [0.27, 0.172, 0.12],
 
     /* round the house. leaves and fronds are drawn in their own greens (leafTex and frondTex in scene.js) */
-    leaf: LEAF, crown: [0.095, 0.145, 0.072], crown2: LEAF, crownThin: [0.12, 0.18, 0.10], crown2Thin: [0.10, 0.155, 0.085], frond: [0.085, 0.135, 0.065], core: [0.022, 0.036, 0.018],
+    leaf: LEAF, crown: [0.095, 0.145, 0.072], crown2: LEAF, crownThin: [0.12, 0.18, 0.10], crown2Thin: [0.10, 0.155, 0.085], frond: [0.085, 0.135, 0.065], core: [0.052, 0.086, 0.052],
     trunk: [0.14, 0.112, 0.088], ground: FLOOR, road: [0.17, 0.19, 0.215], roadEdge: [0.52, 0.525, 0.52],
 
     /* the worker: in colour, but quiet */
