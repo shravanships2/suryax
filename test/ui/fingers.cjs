@@ -37,6 +37,7 @@ let THUMBS = null;
    1,024 points, and a door is open or shut at once (its motion draws for a second without a pause, whenever the stair room is picked or left). All of the light and
    the motion: the flows of FULL here, tools/opens.sh and the emulator's pictures */
 const FULL = new Set(['build6210', 'build615']);
+const MOVES = new Set(['build6181', 'build6191', 'build6200', 'camera', 'phone', 'late']);
 const quick = (ctx) => ctx.addInitScript(() => { for (const [k, v] of [['SURYAX_GATHER', 1], ['SURYAX_BAKE', 0], ['SURYAX_SUN', 1024], ['SURYAX_DOORS', 0]]) if (window[k] == null) window[k] = v; });
 const UNSEEDED = new Set(['build6171']);
 // the place of a handle. The view makes its handles anew with every picture it draws (6.21.0: a few more after a change, while the light is counted), so the
@@ -87,7 +88,19 @@ async function session(browser, fn, name) {
   // ts (ms since 1970, optional): the time the touch happened, as a phone stamps it; a busy page handles
   // the touch later, but its event carries this time
   const touch = (type, pts, ts) => cdp.send('Input.dispatchTouchEvent', Object.assign({ type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) }, ts ? { timestamp: ts / 1000 } : {}));
-  const wait = (ms) => p.waitForTimeout(ms);
+  /* a wait gives a screen its time, and then what it is late with: on the build machine a frame can take half a second, a sheet comes in two frames after it was
+     asked for, and what folds or slides starts from there. So after a wait of 200 ms or more: three frames, and the end of what still slides (2 s at the most).
+     Not for the flows that look at motion on its way */
+  const late = MOVES.has(name) ? null : () => new Promise((done) => {
+    let n = 0; const end = setTimeout(done, 5000), go = () => {
+      if (++n < 3) { requestAnimationFrame(go); return; }
+      const on = document.getAnimations ? document.getAnimations().filter((a) => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition && a.playState === 'running') : [];
+      Promise.race([Promise.all(on.map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]).then(() => { clearTimeout(end); done(); });
+    };
+    if (document.hidden) { clearTimeout(end); done(); return; }
+    requestAnimationFrame(go);
+  });
+  const wait = async (ms) => { await p.waitForTimeout(ms); if (late && ms >= 200 && ms <= 1500) await p.evaluate(late).catch(() => {}); };
   const T = {
     p, wait, touch,
     tap: async (x, y) => { await touch('touchStart', [[x, y]]); await wait(40); await touch('touchEnd', []); await wait(380); },

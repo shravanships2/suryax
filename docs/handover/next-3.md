@@ -5,12 +5,12 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 `next.md`: this file changes with every build of the run and is copied to the STG project after each; `next.md`
 (what is not built yet, in the order planned) is copied once, at the end of the run.
 
-## 6.21.0, build 175: the look of the 3D view, his messages of 25 Dec, 19:23, and 26 Dec, 11:13 and 12:42
+## 6.21.0, build 176: the look of the 3D view, his messages of 25 Dec, 19:23, and 26 Dec, 11:13 and 12:42
 
 As built: `app-look.md`. The rounds and what the judges said: `docs/look/rounds.md`. Before, now and his website beside each other, with the accuracy report: Claude artifact
-"SuryaX 3D look, build 175", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz. Open points 579 to 591. Nothing of the screens, the sizes, the names or the count of the shade changed.
+"SuryaX 3D look, build 176", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz. Open points 579 to 591. Nothing of the screens, the sizes, the names or the count of the shade changed.
 
-### His test of build 175
+### His test of build 176
 
 1. **Does it turn as smoothly as build 167?** A plan with neighbours, trees and two tables, on his phone and on the team's oldest one: turn, tilt, pinch, drag a table. Which phones are they (579)? If
    the old one is slow: App settings, 3D quality, Fast (plain crowns, no wiring, no view at rest).
@@ -23,7 +23,7 @@ As built: `app-look.md`. The rounds and what the judges said: `docs/look/rounds.
 7. **The customer's page** (Preview) and **the design PDF** of the same plan: the same look, on paper white behind it.
 8. **What is still ugly in his eyes**, with a screenshot: the judges are done, his eye is the last one.
 
-### What was checked for build 175, and what was not
+### What was checked for build 176, and what was not
 
 | Checked | How | Result |
 | --- | --- | --- |

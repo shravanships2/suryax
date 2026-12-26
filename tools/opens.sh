@@ -22,14 +22,16 @@ while read -r page word; do
   [ -z "${page:-}" ] && continue
   adb shell am force-stop "$pkg"; adb logcat -c || true; : > "$log"
   ADB_TIME=90 adb shell "am start -W -n $pkg/.MainActivity --es path '$page'" > /dev/null
-  since=$SECONDS; seen=no; silent=0
-  while [ $((SECONDS - since)) -lt "${WAIT:-240}" ]; do
+  since=$SECONDS; seen=no; silent=0; front=$SECONDS
+  while [ $((SECONDS - since)) -lt "${WAIT:-540}" ]; do   # (the slowest build machine took 106 s for a screen that took 39 on another, and the customer's page takes five times as long)
     messages > "$log.now"; [ -s "$log.now" ] && cp "$log.now" "$log"
     if grep -qE "$word" "$log"; then seen=yes; break; fi
+    # a phone that settles after its start can push its home screen over the app; a page that nobody sees draws nothing
+    if [ $((SECONDS - front)) -ge 40 ]; then front=$SECONDS; f="$(adb shell dumpsys window 2>/dev/null | grep mCurrentFocus)"; case "$f" in ''|*"$pkg"*) ;; *) echo "not in front, brought back"; adb shell "am start -n $pkg/.MainActivity" > /dev/null ;; esac; fi
     if answers; then silent=0; else silent=$((silent + 1)); [ $silent -ge 3 ] && bad "the phone went down with $page"; sleep 5; fi
     sleep 2
   done
-  [ $seen = yes ] || bad "$page was not drawn in ${WAIT:-240} seconds"
+  [ $seen = yes ] || bad "$page was not drawn in ${WAIT:-540} seconds"
   t=$((SECONDS - since)); sleep "${REST:-8}"   # the light is counted on, the view at rest is drawn
   answers || { sleep 20; answers || bad "the phone went down after $page was drawn"; }
   messages > "$log"

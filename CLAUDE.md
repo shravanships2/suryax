@@ -11,12 +11,12 @@ build with proper handover document that next claude can continue smoothly").
 
 ## Now
 
-Version **6.21.0**, build 175 (26 Dec 2026): **the look of the 3D view made new, for the eye only** (his messages of 25 Dec, 19:23, and
+Version **6.21.0**, build 176 (26 Dec 2026): **the look of the 3D view made new, for the eye only** (his messages of 25 Dec, 19:23, and
 26 Dec, 11:13 and 12:42, word for word in `docs/look/brief.md`): a clean plaster model of the real house on its base before the deep green of
 his website, in the true sun of the hour, the plant the richest thing in the picture; no land, no plants, no vehicles. As built and how it is
 checked: **`app-look.md`** (**its rules for shaders before any change of one**: build 170 took Android's emulator down, `traps-2.md`); the ten rounds and what the judges said (6 to 7 of 10, not the 8 he set): `docs/look/rounds.md`; open points 579 to 591; his
 test: `next-3.md`. Sizes, names, screens and the count of the shade are as they were. Before, now and
-website beside each other, with the accuracy report: Claude artifact "SuryaX 3D look, build 175", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz. The
+website beside each other, with the accuracy report: Claude artifact "SuryaX 3D look, build 176", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz. The
 bench (app against Blender and website): `tools/look/bench`. **"Don't work on the app UI yet"** (26 Dec, 11:13).
 Before it, build 167 (6.20.0, 25 Dec): **the design link**: one WhatsApp message with one link opens the customer's roof in 3D on a page of
 our own; there he approves the design (before the booking too: 560) or requests a change with the spot shown on the roof. **What is best to
@@ -49,8 +49,8 @@ sometime and then private" (`next.md`).
   (138) look A, nine worked examples, the sample site (325 to 334). **6.14.0 to 6.14.3** (134 to 137): the roof measured inside the parapet, tables named by panels, things that stay on
   the roof, every card in one order, guides (274 to 324). Each version's row: `versions-2.md`; from 6.17.0: `versions-3.md`.
 - **Releases**: the release's title and the APK's name carry the version and the build
-  (`SuryaX-6.21.0-build-175.apk`). `test-latest` is the newest build; from 6.17.0 each build also stays under its own tag, `v<version>-build-<n>` (6.17.0 to
-  6.17.5: 144, 146, 147, 148, 150, 151; 6.18.0: 152; 6.18.1: 153; 6.18.2: 157, 158, 160, 161; 6.19.0: 162; 6.19.2: 165; 6.20.0: 167; 6.21.0: 175). Android
+  (`SuryaX-6.21.0-build-176.apk`). `test-latest` is the newest build; from 6.17.0 each build also stays under its own tag, `v<version>-build-<n>` (6.17.0 to
+  6.17.5: 144, 146, 147, 148, 150, 151; 6.18.0: 152; 6.18.1: 153; 6.18.2: 157, 158, 160, 161; 6.19.0: 162; 6.19.2: 165; 6.20.0: 167; 6.21.0: 176). Android
   installs an older build only after the app is removed from the phone.
 - **The papers of 11 to 16 Dec** (each proposed; nothing of them is built but 6.14.1 to 6.16.0; his messages with his own words
   are in `decisions-2.md`): `docs/look-accuracy-proposal.md` (11 Dec: the 3D look and the accuracy of measuring and
@@ -100,7 +100,7 @@ sometime and then private" (`next.md`).
   `docs/ui-redesign/`, `docs/models/`.
 - **Next**, each on his word: the page in Hindi (568); **6.16.1** the rest of the design PDF (8 pages, the site sheet);
   Presentation; Models 2; the agreement signed in Arka, money on the page.
-- **Waiting for Bharat**: **his test of build 175, above all how smoothly the view turns on his phone and on the team's oldest (579); the page's `workers.dev` address
+- **Waiting for Bharat**: **his test of build 176, above all how smoothly the view turns on his phone and on the team's oldest (579); the page's `workers.dev` address
   typed in App settings (576), his test of build 167** (`next-3.md`), the days of the next steps (559); his test of
   build 165 (the start on his phone and on the team's oldest: 548, 549, 555; **First Light: is it beautiful (556)**, then the song
   of before goes (557); which days get a greeting (547)); three presses of Send or two (535); his word on the PDF's structure

@@ -108,7 +108,7 @@ sky of the website's picture (`light.js`, `LT.SKY`), near sunrise and sunset the
 
 ## On a phone: what the shaders keep to, and what happens when one fails
 
-Build 170 passed every finger test in a browser and took Android's emulator down with the first house it drew. Two shaders of ours, both legal, ended two graphics drivers (`traps-2.md`). Since build 175:
+Build 170 passed every finger test in a browser and took Android's emulator down with the first house it drew. Two shaders of ours, both legal, ended two graphics drivers (`traps-2.md`). Since build 176:
 
 1. **For the points of a picture no list is read by a number that is worked out** (`d[ i ]` in a loop): the four directions of the count are written out one after the other by the code (`SEEN` in `bake.js`).
 2. **No `texelFetch` on one element of a list of pictures** (`directionalShadowMap[ 0 ]`): `textureLod` at the middle of the point reads the same number.
