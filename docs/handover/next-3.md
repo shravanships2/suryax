@@ -7,7 +7,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 
 ## 6.21.0, build 169: the look of the 3D view, his messages of 25 Dec, 19:23, and 26 Dec, 11:13 and 12:42
 
-As built: `app-look.md`. The rounds and what the judges said: `docs/look/rounds.md`. Open points 579 to 588. Nothing of the screens, the sizes, the names or the count of the shade changed.
+As built: `app-look.md`. The rounds and what the judges said: `docs/look/rounds.md`. Before, now and his website beside each other, with the accuracy report: Claude artifact
+"SuryaX 3D look, build 169", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz. Open points 579 to 588. Nothing of the screens, the sizes, the names or the count of the shade changed.
 
 ### His test of build 169
 
@@ -27,10 +28,10 @@ As built: `app-look.md`. The rounds and what the judges said: `docs/look/rounds.
 | --- | --- | --- |
 | Every size of 13 plans, build 167 against 169, the same tables in both | `tools/look/dims.js`, `dims-check.py` (`TD`) | 11,730 numbers, 0 different; every panel drawn 0.0 mm from the plan. Laid out anew, Auto puts one table of two sample plans 13 and 325 mm elsewhere: places of equal sun, chosen by the more exact sun |
 | The sun against NREL's algorithm | `sun-times.js`, `sun-check.py` | 13,259 moments of 2026: at most 0.0005 degrees (it was 0.015) |
-| The shadow of a 3 m post as drawn, at rest and moving | `shadow.js`, `shadow-check.py` | 1 to 9 mm on shadows up to 3.8 m, 12 to 31 mm on those of 10.5 m; the direction within 0.06 degrees |
+| The shadow of a 3 m post as drawn, at rest and moving | `shadow.js`, `shadow-check.py` | 1 to 9 mm on shadows up to 3.8 m, 12 to 31 mm on those of 10.5 m (build 167: 10 to 42 and 64 to 80); the direction within 0.06 degrees |
 | What a turn of the view costs the chip | `measure.js` of the bench, a page as big as his phone | Draws 116 to 69 and 289 to 125, texture reads 13 to 1.2 and 27 to 3.4 million a frame; a build after a change 36 and 54 ms of JavaScript here (20 and 39 before) |
 | The engine and the words | 240 tests | All pass |
-| Every screen by finger | FINGERS checks in a phone-size Chrome | All pass |
+| Every screen by finger | 1029 checks in a phone-size Chrome | All pass (one check that asked for a handle's place in two steps was mended after the run) |
 | The design PDF, the customer's page, the pictures of the kinds | Looked at, page by page | As the 3D view |
 
 **Not checked**: a real phone: how it turns there, how long the first plan after the update takes (the chip makes more drawing programs than before, once), how the view at rest looks on its screen. An iPhone with the customer's page.
