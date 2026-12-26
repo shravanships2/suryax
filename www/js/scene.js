@@ -3196,16 +3196,22 @@
     resize();
   };
   SC.resize = () => resize();
-  function resize() {
+  const had = new T.Vector2();
+  /* A new size empties the drawing. seen: the size was seen to be another after this frame's drawing (ResizeObserver): a picture asked for would come one
+     frame later and the view stand empty for that frame, so it is drawn at once. The same size once more changes nothing (it emptied the drawing too: at every
+     lowering of the tray the house was gone for a frame) */
+  function resize(seen) {
     // a picture or a film at a size of its own is being drawn: the screen's size waits for its end
     if (shotSize) return;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    renderer.setSize(r.width, r.height, false);
+    renderer.getSize(had);
+    const c = renderer.domElement, pr = renderer.getPixelRatio(), other = had.x !== r.width || had.y !== r.height || c.width !== Math.floor(r.width * pr) || c.height !== Math.floor(r.height * pr);
+    if (other) renderer.setSize(r.width, r.height, false);
     setLens(r.width / r.height);
     fitOrtho();
     if (SC.onSize) SC.onSize();
-    SC.request();
+    if (other && seen === true && lastW) draw(); else SC.request();
   }
 
   /* ---------- 6.17.1: a picture of an object's own model (the ninth paper, 4: objects by their picture) ----------
@@ -3387,7 +3393,7 @@
     SC.camera = camera;
     SC.three = { renderer, scene };
     SC.ok = true;
-    try { new ResizeObserver(resize).observe(el); } catch (e) { root.addEventListener('resize', resize); }
+    try { new ResizeObserver(() => resize(true)).observe(el); } catch (e) { root.addEventListener('resize', () => resize()); }
     resize();
     return true;
   };

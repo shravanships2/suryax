@@ -36,6 +36,15 @@ let THUMBS = null;
    the flows. The flows check the screens. So they go without the light of the sky, as a phone may (look/bake.js), draw one frame a picture and a sun's picture of
    1,024 points, and a door is open or shut at once (its motion draws for a second without a pause, whenever the stair room is picked or left). All of the light and
    the motion: the flows of FULL here, tools/opens.sh and the emulator's pictures */
+/* the page's own drawing watched over ten frames: seen: how many were shown while it was empty (emptied by a new size and not drawn again); go: what is done, by a finger, or
+   within a frame (inside) */
+const bare = (go, num, inside) => new Promise((ok) => {
+  const R = RP.scene.three.renderer, set = R.setSize, ren = R.render, was = num ? num() : 0; let empty = false, seen = 0, sets = 0, n = 0;
+  R.setSize = function (...a) { empty = true; sets++; return set.apply(this, a); }; R.render = function (...a) { const r = ren.apply(this, a); if (!R.getRenderTarget()) empty = false; return r; };
+  const ch = new MessageChannel(), next = () => requestAnimationFrame(() => ch.port2.postMessage(0));
+  ch.port1.onmessage = () => { if (empty) seen++; if (++n < 10) next(); else { R.setSize = set; R.render = ren; ok({ seen, sets, was, is: num ? num() : 0 }); } };
+  if (inside) requestAnimationFrame(() => { go(); ch.port2.postMessage(0); }); else setTimeout(() => { go(); next(); }, 0);
+});
 const FULL = new Set(['build6210', 'build615']);
 const MOVES = new Set(['build6181', 'build6191', 'build6200', 'camera', 'phone', 'late']);
 const quick = (ctx) => ctx.addInitScript(() => { for (const [k, v] of [['SURYAX_GATHER', 1], ['SURYAX_BAKE', 0], ['SURYAX_SUN', 1024], ['SURYAX_DOORS', 0]]) if (window[k] == null) window[k] = v; });
@@ -4768,8 +4777,10 @@ async function build6181(T) {
     w.set('page', 'Composing pages · 3 of 12', 0.25);
     out.same = w.el.querySelector('.mn') === mn; out.scene = mn.dataset.scene; out.loops = loops();
     out.stage = w.stage(); out.text = w.el.querySelector('.wk-t').textContent; out.bar = bar(); out.barShown = !w.el.querySelector('.wk-b').hidden;
-    w.done('Design document ready'); await wait(1000);
-    out.done = w.el.classList.contains('done') && mn.classList.contains('done') && mn.dataset.scene === 'still' && getComputedStyle(mn.querySelector('.mi-ok')).opacity === '1'; out.after = loops(); out.full = bar();
+    // (waited for, not timed: build 179 was held back because the tick was not all there after a second on the build machine, twice)
+    const ticked = () => w.el.classList.contains('done') && mn.classList.contains('done') && mn.dataset.scene === 'still' && getComputedStyle(mn.querySelector('.mi-ok')).opacity === '1';
+    w.done('Design document ready'); await wait(1000); for (let i = 0; i < 80 && !(ticked() && loops() === 0); i++) await wait(100);
+    out.done = ticked(); out.after = loops(); out.full = bar();
     // each kind of work with a small one of its own, each scene with movements of its own
     const kinds = ['roof', 'sun', 'seek', 'net', 'chat', 'down', 'film'].map((k) => { const x = document.createElement('div'); x.innerHTML = M.glyph(k, 18); return x.firstChild.className.replace('gly ', ''); });
     out.kinds = new Set(kinds).size; out.scenes = ['open', 'sun', 'layout', 'lead', 'page'].map((k) => Object.keys(RP.mini.SCENE[k].part).length); out.parts = mn.querySelectorAll('*').length;
@@ -5422,6 +5433,9 @@ async function build6210(T) {
   // the three hours of the design document are small pictures, each with another sun: a part of the directions is enough for them, a large picture takes all
   v = await p.evaluate(() => { const b = RP.look.bake; b.again(); b.finish(false, 32); const few = b.done; b.finish(); return { few, all: b.done, of: b.total, state: b.state() }; });
   ok('a small picture is drawn with a part of the light, the next large one with all of it', v.few >= 32 && v.few < v.of && v.all === v.of && v.state === 'done', v);
+  // a new size empties the drawing: it is drawn again before the frame is shown, or the house is gone for a moment at every lowering of the tray
+  v = await p.evaluate(`(${bare})(() => RP.app.trayLow(true))`); await wait(700); const up = await p.evaluate(`(${bare})(() => RP.app.trayLow(false))`); await wait(700);
+  ok('the view is never shown empty while its window changes', v.seen === 0 && up.seen === 0 && v.sets > 0 && up.sets > 0, [v, up]);
   await p.evaluate((k) => localStorage.setItem(k, 'counting'), NOTE);
   await T.open('demo=1&objects=1&road=1'); await calm(); await wait(400);
   v = await p.evaluate((k) => { const R = RP.scene.three.renderer, g = R.getContext(), L = R.info.programs; return { ok: RP.look.bake.ok, note: localStorage.getItem(k), programs: L.length, broken: L.filter((x) => !g.getProgramParameter(x.program, g.LINK_STATUS)).length }; }, NOTE);
@@ -5648,6 +5662,8 @@ async function build6200(T) {
   ok('the app\'s own 3D view rests while the customer\'s page covers it', (await drawn()) === under, [under, await drawn()]);
   const f = p.frames().find((x) => /design\.html\?app=1/.test(x.url()));
   s = await f.evaluate(() => ({ name: document.querySelector('.cover h1').textContent, app: document.body.classList.contains('app'), rev: document.querySelector('.meta').textContent, cy: RP.page.u.res.ours[0].t.cy }));
+  const v2 = await f.evaluate(`(${bare})(() => { for (let i = 0; i < 40; i++) RP.stage.pace(60); }, () => RP.stage.slow(), true)`);
+  ok('a slow phone gets fewer points, and the roof is never gone for it', v2.seen === 0 && (v2.sets > 0 || v2.was === 2) && v2.is > 0, v2);
   await snap(p, 'preview');
   ok('Preview: the customer\'s page over the app, from the plan on the phone', s.name === LEAD.name && s.app && /Design 3/.test(s.rev) && Math.round(s.cy) === mine.rows[0][1] + 800, s);
   await f.evaluate(() => { RP.page.enterFree(); }); await wait(500);

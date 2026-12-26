@@ -438,8 +438,10 @@
     if (!view) return false;
     const v = view;
     view = null;
+    // (at once: it is seen while the page slides away)
+    if (SC.ok) SC.setPaused(false);
     v.el.classList.remove('in');
-    setTimeout(() => { v.el.remove(); if (!view && SC.ok) SC.setPaused(false); }, 240);
+    setTimeout(() => v.el.remove(), 240);
     draw();
     return true;
   };

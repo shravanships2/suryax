@@ -307,9 +307,10 @@
     times.sort((a, b) => a - b);
     const mid = times[20];
     times = [];
-    if (mid > 42 && slow < 2) { slow++; SC.three.renderer.setPixelRatio(slow === 1 ? Math.min(1.4, root.devicePixelRatio || 1) : 1); if (slow === 2) SC.quality('fast'); SC.resize(); }
+    if (mid > 42 && slow < 2) { slow++; SC.three.renderer.setPixelRatio(slow === 1 ? Math.min(1.4, root.devicePixelRatio || 1) : 1); if (slow === 2) SC.quality('fast'); SC.resize(); drawNow(); }   // (drawn at once: other points empty the drawing, and the roof was gone for a frame)
   }
   ST.slow = () => slow;
+  ST.pace = pace;
 
   /* ---------- where the page stands ---------- */
   /* s: 0 the cover, 1 the next part, and between them */

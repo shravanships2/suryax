@@ -121,6 +121,8 @@ Build 170 passed every finger test in a browser and took Android's emulator down
 7. **The screens go first** (`PC.busy` in `pace.js`): for 400 ms after a tap or a key and 200 ms after a scroll, anywhere, nothing is counted and no frame at rest is drawn, so a sheet slides in with all of the phone's power. And **nothing is given to the chip on top of what it is still at**: a phone that needs more than 1.2 s for one frame at rest gets none any more (`SL.TIRED`), or they pile up for a minute (seen on the emulator: the next start of the app stood still behind them).
 8. **One 3D view at a time**: the customer's page in Preview has a view of its own over the app's. The app's rests from the opening of the page to its end (`SC.setPaused`; `covered` in `pace.js` for the count): no frame, no view at rest, no counting, so the page has all of the phone's chip. It was found on the emulator, whose second back end goes down with two such canvases of different sizes in any app
    (builds 176 and 177 were held back by it; `traps-2.md`, open point 592).
+9. **The view is never shown empty** (build 180): a new size empties the drawing, so a size that is seen to be another after the frame's drawing is drawn at once (`resize(true)` in `scene.js`), the same size once more changes nothing, and the customer's page draws at once when it lowers its points (`pace` in `stage.js`).
+   Checked by a probe that counts empty frames (`bare` in `fingers.cjs`: `build6210`, `build6200`).
 
 ## How it is checked (`tools/look/`)
 
