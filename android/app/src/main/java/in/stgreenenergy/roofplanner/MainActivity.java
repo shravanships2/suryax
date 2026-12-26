@@ -636,10 +636,6 @@ public class MainActivity extends Activity {
     /* ---- what the pages can ask the phone for: window.RoofNative ---- */
 
     private class Bridge {
-        /** the trials only: a line in the phone's log, and time for it to leave the phone */
-        @JavascriptInterface
-        public void say(String t) { Log.i(TAG, "GLT " + t); android.os.SystemClock.sleep(6); }
-
         /** 6.19.1: the page has painted its first frame. The start screen goes when that frame is the one drawn next. */
         @JavascriptInterface
         public void painted() {

@@ -224,7 +224,8 @@
     const drawn = () => {
       const st = A.state;
       if (st.screen !== 'edit' || !RP.scene.ok || ++tries > 200) { said(); return; }
-      calm = RP.scene.frames() >= 3 && !st.busy && !st.shadeDue ? calm + 1 : 0;
+      // (6.21.0: and the first count of the sky's light is through: a phone closed in the middle of it goes without it from then on)
+      calm = RP.scene.frames() >= 3 && !st.busy && !st.shadeDue && !(RP.look.bake && RP.look.bake.unsure()) ? calm + 1 : 0;
       if (calm >= 4) { said(); return; }
       RP.scene.request();
       setTimeout(drawn, 150);

@@ -8,7 +8,9 @@
       while the view stands still, and what fits into 4 ms of a frame while it turns;
    3. a phone that counts slowly gets fewer directions and a smaller picture of depths; a picture that is kept (the
       document, the video, the cover of a link) always gets all of them;
-   4. the drawing taken away by the phone and given back: everything is made again. */
+   4. the drawing taken away by the phone and given back: everything is made again.
+   And the screens go first: for a moment after a tap, a key or a scroll anywhere nothing is counted and no view at rest is
+   drawn, so that a sheet slides in with all of the phone's power. */
 (function (root) {
   const RP = root.RP || (root.RP = {}), T = root.THREE;
   RP.look = RP.look || {};
@@ -23,6 +25,7 @@
     turned();
     o.el.addEventListener('pointerdown', (e) => { down.add(e.pointerId); downAt = now(); }, { capture: true, passive: true });
     for (const n of ['pointerup', 'pointercancel']) root.addEventListener(n, (e) => { down.delete(e.pointerId); }, { capture: true, passive: true });
+    for (const [n, ms] of [['pointerdown', 400], ['pointerup', 400], ['keydown', 400], ['scroll', 200]]) root.addEventListener(n, () => { free = Math.max(free, now() + ms); }, { capture: true, passive: true });
     numbers();
   };
 
@@ -85,13 +88,16 @@
   const GOOD = 128, EXTRA = 900;
   let level = FULL, cost = 0, timer = 0, idle = 0, wait = null, moved = -1e9, held = 0, half = false, did = 0, sunX = 0, sunMoved = -1e9, shown = false;
   const down = new Set(), eye = new Float64Array(24);
-  let downAt = 0;
+  let downAt = 0, free = 0;
+  /* the screens have the phone to themselves until then */
+  PC.busy = () => now() < free;
   function numbers() {
     const b = bake(); if (!b) return;
-    const slow = cost > SLOW, dirs = root.SURYAX_GATHER === 1 ? Math.min(GOOD, level.dirs) : level.dirs;   // (1: the tests, which draw one frame a picture)
+    // the finger tests (software drawing, 13 to 30 ms a direction): SURYAX_GATHER 1, one frame a picture; SURYAX_SKY, so many directions and no more, all of them with the build
+    const few = Number(root.SURYAX_SKY) || 0, slow = cost > SLOW, dirs = few || (root.SURYAX_GATHER === 1 ? Math.min(GOOD, level.dirs) : level.dirs);
     b.thick = level.thick; b.full = { dirs, map: level.map, thick: level.thick };
     b.dirs = slow ? Math.min(256, dirs) : dirs; b.map = slow ? 512 : level.map;   // (how many of them it counts, its time says: TOTAL and EXTRA)
-    b.first = cost ? 4 * clamp(Math.round(FIRST / cost / 4), 3, 12) : 24;
+    b.first = few || (cost ? 4 * clamp(Math.round(FIRST / cost / 4), 3, 12) : 24);
   }
   PC.quality = function (q) { const l = q === 'fast' ? FAST : FULL; if (l !== level) { level = l; cost = 0; } numbers(); };
   PC.cost = () => cost;
@@ -110,6 +116,16 @@
     return true;
   }
   const later = (ms) => { if (!timer) timer = setTimeout(work, ms); };
+  /* the note the phone keeps during its first count (bake.js, NOTE) goes when the chip itself says that it is through, however long that takes */
+  let proof = null, proofT = 0;
+  function prove() {
+    clearTimeout(proofT);
+    const b = bake(), g = R.getContext();
+    if (!b || off || !b.unsure()) { proof = null; return; }
+    if (!proof) { proof = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); }
+    else if (g.getSyncParameter(proof, g.SYNC_STATUS) === g.SIGNALED) { g.deleteSync(proof); proof = null; b.sure(); return; }
+    proofT = setTimeout(prove, 60);
+  }
   const good = (b) => b.done >= GOOD || (b.done >= 48 && b.done * cost > TOTAL);
   function more(b, n, learn) {
     b.count(n, true); did = 2;
@@ -126,6 +142,7 @@
     if (!b || off || b.state() === 'none') return;
     if (root.document.hidden) { later(400); return; }
     if (!through()) { later(3); return; }
+    if (PC.busy()) { later(60); return; }
     // the hour is another: floors in the sun throw back another light. Counted again once the sun stands still, shown when all is there
     if (b.stale()) { if (now() - sunMoved < 300) { later(120); return; } clearTimeout(idle); b.again(); half = shown = true; }
     if (b.state() !== 'open') return;
@@ -157,7 +174,7 @@
     if (through()) more(b, 4, false);
   };
   /* a site was built and its first directions counted */
-  PC.built = function () { const b = bake(); if (!b || off) return; half = shown = false; did = 3; clearTimeout(idle); if (b.state() === 'open') { give(b.done, false); later(16); } else settle(); };
+  PC.built = function () { const b = bake(); if (!b || off) return; half = shown = false; did = 3; clearTimeout(idle); prove(); if (b.state() === 'open') { give(b.done, false); later(16); } else settle(); };
   /* all of the light, for a picture that is kept; still: for a video, whose sun goes on from picture to picture */
   PC.finish = function (still) { const b = bake(); if (!b || off) return; b.finish(still); settle(); };
   // some time after the last change the memory of the counting goes back (20 MB)

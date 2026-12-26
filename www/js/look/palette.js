@@ -97,7 +97,11 @@
     m.onBeforeCompile = (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
         ${o.rim || o.fill ? 'float upright = 1.0 - smoothstep( 0.3, 0.7, abs( inverseTransformDirection( normal, viewMatrix ).y ) );' : ''}
-        ${o.fill ? `outgoingLight += diffuseColor.rgb * ambientLightColor * RECIPROCAL_PI * ${o.fill.toFixed(3)} * upright * ( 1.6 - smoothstep( 0.0, 4.0, vAt.y ) );` : ''}
+        ${o.fill ? `float lies = 1.0;   // as much of it as this place lies open: none on a wall that is seen through the duct of our roof, or deep between two houses
+        #ifdef USE_LIGHTMAP
+          if ( lightMapTexel.a > 0.5 ) lies = smoothstep( 0.02, 0.30, lightMapTexel.r + lightMapTexel.g );
+        #endif
+        outgoingLight += diffuseColor.rgb * ambientLightColor * RECIPROCAL_PI * ${o.fill.toFixed(3)} * lies * upright * ( 1.6 - smoothstep( 0.0, 4.0, vAt.y ) );` : ''}
         outgoingLight = mix( vec3( dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) ) ), outgoingLight, ${o.rim ? `mix( 1.0, ${k.toFixed(2)}, upright )` : k.toFixed(2)} );
         #include <opaque_fragment>`);
     };

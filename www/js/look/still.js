@@ -150,9 +150,11 @@
   SL.stop = function () { clearTimeout(timer); timer = 0; if (!run) return; root.cancelAnimationFrame(raf); if (run.sync) gl().deleteSync(run.sync); run = null; later(); };
   /* after a frame of the view was drawn: it may be the last one for a while */
   SL.rest = function () { clearTimeout(timer); timer = O && SL.on !== false && O.calm() ? setTimeout(begin, SL.WAIT) : 0; };
+  const busy = () => !!(RP.look.pace && RP.look.pace.busy && RP.look.pace.busy());   // a tap or a scroll on a screen: it goes first (pace.js)
   function begin() {
     timer = 0;
     if (!O.calm() || root.document.hidden || !SL.can()) return;
+    if (busy()) { timer = setTimeout(begin, 80); return; }
     // the light of the sky first (pace.js): it asks for a frame when it is there
     const b = RP.look.bake; if (b && b.ok && (b.state() === 'open' || b.stale())) { timer = setTimeout(begin, 150); return; }
     const s = O.renderer.getDrawingBufferSize(new T.Vector2());
@@ -173,6 +175,7 @@
         if (run.p.n === 2) run.most = 2 * Math.round(clamp(Math.floor(SL.LONG / Math.max(16, f)), SL.LEAST, SL.N) / 2);
       }
       if (!O.calm() || seenBy(O.view()) !== run.by) { SL.stop(); return; }
+      if (busy()) { raf = root.requestAnimationFrame(step); return; }
       if (!run.p) run.p = open(O.view(), run.w, run.h);
       if (run.p.n >= run.most) {
         SL.stats.frames = run.p.n; SL.stats.ms = Math.round(now() - run.t0); SL.stats.runs++;
