@@ -104,8 +104,9 @@
   const VS_OCC = 'precision highp float; in vec3 position; uniform mat4 m[ 4 ]; void main() { gl_Position = m[ gl_InstanceID ] * vec4( position, 1.0 ); }';
   // what was counted, evened over neighbours of the same chart; a point inside a wall takes the light of points further round it
   const VS_EVEN = 'precision highp float; in vec3 position; in vec4 rect; in vec3 fix; uniform vec2 size; flat out ivec4 vR; flat out vec3 vF; void main() { vF = fix; vR = ivec4( rect.xy, rect.xy + rect.zw - 1.0 ); gl_Position = vec4( ( rect.xy + position.xy * rect.zw ) / size * 2.0 - 1.0, 0.0, 1.0 ); }';
-  // the light thrown back comes from few directions: it is evened twice as wide as the rest (it stood on a wall in the shade as stains)
-  const FS_EVEN = `precision highp float; precision highp int; uniform sampler2D tAcc; flat in ivec4 vR; flat in vec3 vF; layout(location = 0) out vec4 o;
+  // the light thrown back comes from few directions: it is evened twice as wide as the rest (it stood on a wall in the shade as stains). far: 2 while few directions
+  // are counted, as on a slow phone: the edges of single directions were clouds on a wall, as if it were damp
+  const FS_EVEN = `precision highp float; precision highp int; uniform sampler2D tAcc; uniform int far; flat in ivec4 vR; flat in vec3 vF; layout(location = 0) out vec4 o;
     bool good( const in ivec2 q, out vec4 a ) {
       if ( q.x < vR.x || q.y < vR.y || q.x > vR.z || q.y > vR.w ) return false;
       a = texelFetch( tAcc, q, 0 ); if ( a.a <= 0.0 ) return false;
@@ -115,8 +116,8 @@
       ivec2 c = ivec2( gl_FragCoord.xy ); vec4 a, t = vec4( 0.0 ); vec2 u = vec2( 0.0 );
       for ( int y = - 2; y <= 2; y ++ ) for ( int x = - 2; x <= 2; x ++ ) {
         float w = exp( - 0.36 * float( x * x + y * y ) );
-        if ( good( c + ivec2( x, y ), a ) ) t += vec4( a.rgb, 1.0 ) * w;
-        if ( good( c + 2 * ivec2( x, y ), a ) ) u += vec2( a.b, 1.0 ) * w;
+        if ( good( c + far * ivec2( x, y ), a ) ) t += vec4( a.rgb, 1.0 ) * w;
+        if ( good( c + 2 * far * ivec2( x, y ), a ) ) u += vec2( a.b, 1.0 ) * w;
       }
       o = t.a > 0.0 ? vec4( vec3( t.rg / t.a, u.y > 0.0 ? u.x / u.y : t.b / t.a ) * vF, 1.0 ) : vec4( 0.02, 0.02, 0.9, 1.0 );
     }`;
@@ -141,11 +142,11 @@
     const raw = (vertexShader, fragmentShader, uniforms, more) => new T.RawShaderMaterial(Object.assign({ glslVersion: T.GLSL3, vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false }, more || {}));
     const sum = { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor, blendEquation: T.AddEquation };
     const part = (scene, m) => { const x = new T.Mesh(new T.BufferGeometry(), m); x.frustumCulled = false; x.matrixAutoUpdate = false; scene.add(x); return x; };
-    q = { u, o, sOcc: new T.Scene(), sAdd: new T.Scene(), sEven: new T.Scene(), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+    q = { u, o, far: { value: 1 }, sOcc: new T.Scene(), sAdd: new T.Scene(), sEven: new T.Scene(), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
     q.occ = part(q.sOcc, raw(VS_OCC, 'precision mediump float; layout(location = 0) out vec4 o; void main() { o = vec4( 1.0 ); }', { m: o }, { depthTest: true, depthWrite: true, colorWrite: false, side: T.DoubleSide }));
     q.chart = part(q.sAdd, raw(VS_CHART, FS_CHART, { m: u.m, d: u.d, w: u.w, box: u.box, tDepth: u.tDepth, tSun: u.tSun, ms: u.ms, lit: u.lit, size: u.size }, sum));
     q.cell = part(q.sAdd, raw(VS_CELL, FS_CELL, { m: u.m, d: u.d, w: u.w, box: u.box, tDepth: u.tDepth, tSun: u.tSun, ms: u.ms, lit: u.lit, size: u.size, row0: u.row0 }, sum));
-    q.even = part(q.sEven, raw(VS_EVEN, FS_EVEN, { tAcc: u.tAcc, size: u.size }));
+    q.even = part(q.sEven, raw(VS_EVEN, FS_EVEN, { tAcc: u.tAcc, size: u.size, far: q.far }));
     q.band = part(q.sEven, raw(VS_BAND, FS_BAND, { tAcc: u.tAcc, band: u.band }));
     q.band.geometry = quad(new T.BufferGeometry());
     clearOut();
@@ -411,7 +412,7 @@
     });
     q.fix.needsUpdate = true;
   }
-  BK.show = function () { if (!BK.ok || wipe) return; putRight(); away(() => { R.autoClear = true; R.setRenderTarget(out); R.render(q.sEven, q.cam); }); };
+  BK.show = function () { if (!BK.ok || wipe) return; q.far.value = BK.done < 100 ? 2 : 1; putRight(); away(() => { R.autoClear = true; R.setRenderTarget(out); R.render(q.sEven, q.cam); }); };
   /* a few more directions; true while there are more to count */
   BK.step = function (n) { if (!BK.ok || state !== 'open') return false; BK.count(n || BK.batch); if (state === 'open' && onMore) onMore(); return state === 'open'; };
   /* all of them, for a picture that is kept (still: a video, whose sun goes on from picture to picture: its light stays) */

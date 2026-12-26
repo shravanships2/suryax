@@ -24,8 +24,8 @@ engine of this version is the sun itself (`engine-3.md`).
 | `ground.js` | The base (one slab with round corners, 260 to 400 mm thick, its rim darker), the deep green behind it by the hour, paper behind it for the documents, the road cut at the edge of the base. |
 | `light.js` | The sun, the sky and what is thrown back, by the height of the sun; the shadow of the sun while the view moves; the tone curve and the colour grade. |
 | `sky.js` | The sky that glass and steel mirror and that gives a wall its share of the glow. It is not drawn behind the site (`unseen`). |
-| `bake.js` | The light of the sky and of the ground on every surface, counted once a site on the graphics chip and kept in one picture (the atlas). |
-| `pace.js` | When that is counted: the first directions with a build, 128 beside the view, up to 512 while it stands still, none while a finger rests on the view. |
+| `bake.js` | The light of the sky and of the ground on every surface, counted once a site on the graphics chip and kept in one picture (the atlas). With fewer than 100 directions it is evened twice as wide: the edges of single directions stood on a wall like damp. |
+| `pace.js` | When that is counted: the first directions with a build, 128 beside the view, up to 512 while it stands still, none while a finger rests on the view. A slow phone (more than 3.5 ms a direction) takes a smaller picture of depths and counts up to 256, for 1.35 s at the most. |
 | `still.js` | The view at rest (below). |
 | `glint.js` | One small halo where the glass of a table throws the sun into the camera. The only bloom there is. |
 | `frame.js` | The lens (28 degrees across the shorter side), the first view, the framing. |

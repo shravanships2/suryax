@@ -90,7 +90,7 @@
     const b = bake(); if (!b) return;
     const slow = cost > SLOW, dirs = root.SURYAX_GATHER === 1 ? Math.min(GOOD, level.dirs) : level.dirs;   // (1: the tests, which draw one frame a picture)
     b.thick = level.thick; b.full = { dirs, map: level.map, thick: level.thick };
-    b.dirs = slow ? Math.min(64, dirs) : dirs; b.map = slow ? 512 : level.map;
+    b.dirs = slow ? Math.min(256, dirs) : dirs; b.map = slow ? 512 : level.map;   // (how many of them it counts, its time says: TOTAL and EXTRA)
     b.first = cost ? 4 * clamp(Math.round(FIRST / cost / 4), 3, 12) : 24;
   }
   PC.quality = function (q) { const l = q === 'fast' ? FAST : FULL; if (l !== level) { level = l; cost = 0; } numbers(); };
