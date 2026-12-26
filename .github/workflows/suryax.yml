@@ -218,7 +218,7 @@ jobs:
     if: ${{ !cancelled() && (needs.android.result == 'success' || github.event.inputs.only == 'emulator') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90   # 87 pictures of about 75 seconds each in three parts, two films, one video
-    # build 174: in three parts side by side, each on an emulator of its own (tools/emulator-check.sh says why)
+    # build 175: in three parts side by side, each on an emulator of its own (tools/emulator-check.sh says why)
     strategy:
       fail-fast: false
       matrix: { part: [1, 2, 3] }

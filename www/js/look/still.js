@@ -16,7 +16,7 @@
   const RP = root.RP || (root.RP = {}), T = root.THREE;
   RP.look = RP.look || {};
   const SL = (RP.look.still = { stats: { frames: 0, ms: 0, runs: 0 } });
-  SL.N = 24; SL.LEAST = 8; SL.WAIT = 220; SL.LONG = 1500;      // frames; at least; ms of rest before it begins; ms it may take on this phone
+  SL.N = 24; SL.LEAST = 8; SL.WAIT = 220; SL.LONG = 1500; SL.TIRED = 1200;      // frames; at least; ms of rest before it begins; ms it may take on this phone; ms for one frame that are too many
   SL.turn = { value: 0 };                 // the number of the frame, for what is drawn another way in each (the air between leaves, scene.js)
   const now = () => performance.now(), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -141,7 +141,7 @@
   };
 
   /* ---------- the view at rest ---------- */
-  let run = null, timer = 0, raf = 0;
+  let run = null, timer = 0, raf = 0, tired = false;
   const gl = () => O.renderer.getContext();
   SL.running = () => !!run;
   // where the camera stands and how it looks: a view that was moved without a word is no view at rest
@@ -153,7 +153,7 @@
   const busy = () => !!(RP.look.pace && RP.look.pace.busy && RP.look.pace.busy());   // a tap or a scroll on a screen: it goes first (pace.js)
   function begin() {
     timer = 0;
-    if (!O.calm() || root.document.hidden || !SL.can()) return;
+    if (tired || !O.calm() || root.document.hidden || !SL.can()) return;
     if (busy()) { timer = setTimeout(begin, 80); return; }
     // the light of the sky first (pace.js): it asks for a frame when it is there
     const b = RP.look.bake; if (b && b.ok && (b.state() === 'open' || b.stale())) { timer = setTimeout(begin, 150); return; }
@@ -169,9 +169,13 @@
     try {
       // one frame at a time: the next is given to the graphics chip when it is through with the last
       if (run.sync) {
-        if (g.getSyncParameter(run.sync, g.SYNC_STATUS) !== g.SIGNALED && now() - run.t < 1500) { raf = root.requestAnimationFrame(step); return; }
-        g.deleteSync(run.sync); run.sync = null;
         const f = now() - run.t;
+        if (g.getSyncParameter(run.sync, g.SYNC_STATUS) !== g.SIGNALED) {
+          // more than a second for one frame (the first may make things ready): frames given on top of it would only pile up. This phone goes without a view at rest
+          if (f > (run.p.n < 2 ? 5000 : SL.TIRED)) { console.log('ROOFAPP look: no view at rest, one frame of it takes this phone more than ' + SL.TIRED + ' ms'); SL.stop(); tired = true; return; }
+          raf = root.requestAnimationFrame(step); return;
+        }
+        g.deleteSync(run.sync); run.sync = null;
         if (run.p.n === 2) run.most = 2 * Math.round(clamp(Math.floor(SL.LONG / Math.max(16, f)), SL.LEAST, SL.N) / 2);
       }
       if (!O.calm() || seenBy(O.view()) !== run.by) { SL.stop(); return; }
