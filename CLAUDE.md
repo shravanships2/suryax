@@ -284,8 +284,8 @@ the right place. Each file is kept in the STG project (claude.ai) under the name
 
 `...` is `claude/roof-planner-handover`. Older design papers are in `docs/` (section 3, "Design docs").
 
-**The project's copies on 26 Dec 2026.** As of 6.21.0: this file, `app-look.md`, `versions-3.md`, `decisions-3.md`, `open-5.md`, `next-3.md`,
-`traps-2.md`, `files-words.md`, `engine-3.md`, `docs/look/rounds.md` (`claude/suryax-look-rounds.md`). As of 6.20.0: `app-link.md`, `files-words-2.md`, `pdf.md`,
+**The project's copies on 27 Dec 2026.** As of 6.21.0: this file, `app-look.md`, `app-link.md`, `versions-3.md`, `decisions-3.md`, `open-5.md`, `next-3.md`,
+`traps-2.md`, `files-words.md`, `engine-3.md`, `docs/look/rounds.md` (`claude/suryax-look-rounds.md`). As of 6.20.0: `files-words-2.md`, `pdf.md`,
 `training-6.17.3.md`, `docs/build-notes.md`, `docs/design-link-solution.md` (`claude/suryax-design-link-solution.md`). As of 6.19.2: `app-view.md`,
 `app-share.md`. As of 6.18.2: `app-home.md`. As of 6.18.1: `open-4.md`. As of 6.17.5: `app-redesign.md`, the eleventh paper
 (`claude/suryax-home-structures-proposal.md`). **This file's copy is made last in a session: a copy whose Now does
