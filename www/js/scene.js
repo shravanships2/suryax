@@ -62,7 +62,7 @@
       s.vertexShader = 'varying vec3 vLeaf;' + (depth ? '' : ' attribute float wide; varying float vWide;') + '\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvLeaf = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;' + (depth ? '' : ' vWide = wide;'));
       s.fragmentShader = 'uniform float leafTurn; varying vec3 vLeaf;' + (depth ? '' : ' varying float vWide;') + '\n' + s.fragmentShader
         .replace('void main() {', () => AIR + '\nvoid main() {')
-        .replace('#include <alphatest_fragment>', 'if ( smoothstep( 0.10, 0.62, diffuseColor.a ) < leafAir( vLeaf ) ) discard; diffuseColor.a = 1.0;')
+        .replace('#include <alphatest_fragment>', 'if ( smoothstep( 0.26, 0.58, diffuseColor.a ) < leafAir( vLeaf ) ) discard; diffuseColor.a = 1.0;')
         .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
           normal = normalize( vNormal );
           #if NUM_DIR_LIGHTS > 0
@@ -74,7 +74,10 @@
             reflectedLight.directDiffuse += material.diffuseColor * RECIPROCAL_PI * directionalLights[ 0 ].color * vec3( 0.95, 1.1, 0.6 ) * 0.34 * saturate( 0.35 - dot( normalize( vNormal ), directionalLights[ 0 ].direction ) );
           #endif
           #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-            { vec3 q = vDirectionalShadowCoord[ 0 ].xyz; float s = textureLod( sunDepth, vec3( q.xy, q.z - ( vWide + 0.3 ) / vSunBox.w ), 0.0 ); reflectedLight.directDiffuse *= s; reflectedLight.directSpecular *= s; }
+            { // the edge of that shade lies soft on leaves: read a hand's width aside, for each leaf and each frame of a view at rest another way
+              vec3 q = vDirectionalShadowCoord[ 0 ].xyz, c = floor( vLeaf * 24.0 ); vec2 t = fract( sin( vec2( dot( mod( c, 289.0 ), vec3( 12.9898, 78.233, 37.719 ) ), dot( mod( c, 289.0 ), vec3( 39.346, 11.135, 83.155 ) ) ) ) * 43758.5453 + leafTurn * vec2( 0.7548777, 0.5698403 ) ) * 0.44 - 0.22;
+              float s = textureLod( sunDepth, vec3( q.xy + vec2( vSunBox.x * t.x, vSunBox.y * t.x + vSunBox.z * t.y ), q.z - ( vWide + 0.3 ) / vSunBox.w ), 0.0 ); reflectedLight.directDiffuse *= s; reflectedLight.directSpecular *= s;
+              reflectedLight.indirectDiffuse += material.diffuseColor * hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI * 0.30; }
           #endif`);
     };
     m.customProgramCacheKey = () => 'leaves' + key;
@@ -830,7 +833,7 @@
       const q = 0.04 + (0.92 * (i + rnd())) / n, a = i * 2.39996 + rnd() * 0.7, sz = ((0.46 + rnd() * 0.30) * scale) / 2, deep = Math.pow(rnd(), 1.6);
       const y0 = base + q * H, rr = R * tr.F.r(q), up = lump(Math.cos(a) * rr, y0, Math.sin(a) * rr);
       // most of them near the crown's skin, which goes in where there is no lump; the middle of a card stays inside the outline by most of its half size
-      const d = Math.max(0, Math.min(rr - sz * 0.6, rr * (1 - 0.42 * deep) - sz * 0.5 - (1 - up) * 0.22 * Math.min(1.6, rr)));
+      const d = Math.max(0, Math.min(rr - sz * 0.6, rr * (1 - 0.42 * deep) - sz * 0.5 - (1 - up) * 0.30 * Math.min(1.6, rr)));
       const px = Math.cos(a) * d, pz = Math.sin(a) * d, py = Math.max(base + 0.04 * H, Math.min(base + 0.97 * H, y0));
       // a card looks out of the crown, more or less
       o3.set(px, (py - midY) * (R / Math.max(0.3, H / 2)) * 0.9 + 0.25 * R, pz).normalize(); o3.x += (rnd() - 0.5) * 1.5; o3.y += (rnd() - 0.5) * 1.5; o3.z += (rnd() - 0.5) * 1.5; o3.normalize();

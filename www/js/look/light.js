@@ -61,7 +61,9 @@
     const dusk = 1 + 1.45 * (1 - ease(el / 12)) * (el < 0 ? 1 - ease((-el - 3) / 9) : 1);
     // with the sun gone the sky's light turns blue (the air takes the orange out of what comes from far): the blue hour
     { const k = ease((1.5 - el) / 5); sky = sky.map((v, c) => v * (1 + ([0.84, 0.99, 1.24][c] - 1) * k)); }
-    [sun, sky, ground, back] = [sun, sky, ground, back].map((q) => q.map((v) => v * up * dusk));
+    // the sun gone, the picture goes darker at once, so that the lamps are what is bright
+    const gone = 1 - 0.38 * ease(-el / 4);
+    [sun, sky, ground, back] = [sun, sky, ground, back].map((q) => q.map((v) => v * up * dusk * gone));
     // after sunset the light holds for three degrees, as an eye gets used to it, then goes over to a quiet blue night within nine more
     if (el < 0) { const n = ease((-el - 3) / 9); sky = mix(sky, LT.NIGHT.sky, n); ground = mix(ground, LT.NIGHT.ground, n); back = mix(back, LT.NIGHT.back, n); }
     return { sun, sky, ground, back, hold: Math.pow(dusk, 0.4) };
@@ -70,7 +72,7 @@
   /* what a wall gets of the sky by the way it looks: [towards the sun, away from it], against the mean of all ways (1). Counted from the
      sky that is drawn (look/sky.js, air): at sunrise a wall that looks to the glow is warm and half as bright again as one that looks away */
   const RAYS = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 16; j++) { const y = (i + 0.5) / 6, r = Math.sqrt(1 - y * y), a = ((j + 0.5 * (i % 2)) / 16) * Math.PI * 2; RAYS.push([r * Math.cos(a), y, r * Math.sin(a)]); }
-  LT.TURN = 0.85;                           // how much of it is taken: the land round the house evens a part of it out
+  LT.TURN = 0.55;                           // how much of it is taken: the land round the house evens a part of it out
   LT.round = function (dir) {
     const k = RP.look.sky, h = Math.hypot(dir.x, dir.z); if (!k || !k.air || h < 0.05) return null;
     const x = dir.x / h, z = dir.z / h, to = [0, 0, 0], off = [0, 0, 0], side = [0, 0, 0];

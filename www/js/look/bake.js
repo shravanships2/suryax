@@ -13,7 +13,7 @@
 (function (root) {
   const RP = root.RP || (root.RP = {}), T = root.THREE;
   RP.look = RP.look || {};
-  const BK = (RP.look.bake = { size: 1024, tall: 1024, dirs: 128, first: 24, batch: 8, map: 1024, ours: 12, others: 6, ground: 6, dim: 0.13, wall: 0.17, done: 0, total: 0, ok: null, stats: {} });
+  const BK = (RP.look.bake = { size: 1024, tall: 1024, dirs: 128, first: 24, batch: 8, map: 1024, ours: 12, others: 6, ground: 6, dim: 0.15, wall: 0.17, done: 0, total: 0, ok: null, stats: {} });
   let R = null, out = null, acc = null, depth = null, sunD = null, cam = null, q = null, C = new T.Vector3(), rad = 30, state = 'none', onMore = null, sig = '', high = 0, sets = [], kept = new Map();
 
   /* the light of the atlas in every lit material: in place of the even light of the sky and the ground */
@@ -36,8 +36,8 @@
           // what is neither sky nor ground nor a floor in the sun is a thing in the shade: it sends back a little of the sky's light, as blue as that is
           float up = dot( normal, hemisphereLights[ 0 ].direction ), hid = clamp( 1.0 + 0.19 * ( 1.0 - up * up ) - lightMapTexel.r - lightMapTexel.g - lightMapTexel.b, 0.0, 1.0 );
           // a floor that sees little of the sky sees the lowest of it, and that is paler than what is overhead (by the sky of the website's picture)
-          vec3 sky = hemisphereLights[ 0 ].skyColor * mix( vec3( 1.07, 1.01, 0.84 ), vec3( 1.0 ), clamp( max( lightMapTexel.r, 1.0 - max( up, 0.0 ) ), 0.0, 1.0 ) );
-          irradiance = ( lightMapTexel.r * round + ${BK.dim.toFixed(3)} * hid ) * sky + lightMapTexel.g * hemisphereLights[ 0 ].groundColor + lightMapTexel.b * ambientLightColor;
+          vec3 sky = hemisphereLights[ 0 ].skyColor * mix( vec3( 1.12, 1.02, 0.78 ), vec3( 1.0 ), clamp( max( lightMapTexel.r, 1.0 - max( up, 0.0 ) ), 0.0, 1.0 ) );
+          irradiance = ( lightMapTexel.r * round + ( ${BK.dim.toFixed(3)} + 0.2 * smoothstep( 0.75, 1.05, hid ) ) * hid ) * sky + lightMapTexel.g * hemisphereLights[ 0 ].groundColor + lightMapTexel.b * ambientLightColor;
           skySeen = clamp( lightMapTexel.r + 0.35 * lightMapTexel.g, 0.0, 1.0 );
         } else if ( ambientLightColor.g > 0.0 ) irradiance = 0.78 * irradiance - 0.53 * ambientLightColor;
       #endif`) + `

@@ -28,7 +28,7 @@
     // wood, window, frames
     door: f(0.6, 0, 1.2, 1.1), doorFrame: f(0.85), winFrame: f(0.85), sill: f(0.75), sash: f(0.42, 0, 1.2, 0.4), winGlass: f(0.08, 0, 1.6, 0.35),
     // plastic, enamel, paint
-    tank: f(0.42, 0, 1.5, 1.1), tankBlack: f(0.42, 0, 1.5, 1.1), lid: f(0.42, 0, 1.5, 1.1), pipe: f(0.55), insul: f(0.5), jbox: f(0.5), conduit: f(0.40, 0, 1.3, 0.8), ac: f(0.6), white: f(0.7), dish: f(0.6),
+    tank: f(0.34, 0, 1.6, 1.1), tankBlack: f(0.34, 0, 1.6, 1.1), lid: f(0.34, 0, 1.6, 1.1), pipe: f(0.55), insul: f(0.5), jbox: f(0.5), conduit: f(0.40, 0, 1.3, 0.8), ac: f(0.6), white: f(0.7), dish: f(0.6),
     heaterTank: f(0.42, 0, 1.4, 1), heaterCap: f(0.6), heaterTube: f(0.2, 0, 1.4, 0.6), gate: f(0.65), gateSheet: f(0.65), grille: f(0.8), 'coat:paint': f(0.6),
     // steel: a dull mirror, brushed, and a little matte so that a face in the sun is light from every side; aluminium smoother
     steel: STEEL, zam: STEEL, hdg: STEEL, gal: STEEL, gipipe: STEEL, wire: STEEL, coat: STEEL, coatTint: f(0.55, 0.88, 1.4, 0.95, null, 0.4), copper: STEEL,

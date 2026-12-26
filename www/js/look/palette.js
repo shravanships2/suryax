@@ -18,7 +18,7 @@
   const COOL = [0.28, 0.315, 0.355], COOLTRIM = [0.335, 0.37, 0.41];                               // the houses round ours, where a part has no paint of its own
   // stone, sand, faded clay, grey lime wash: the walls next door, all of one family with ours and a step quieter; their edges a little lighter,
   // their roofs of old cement a step darker than our floor
-  const NEXT = [[0.395, 0.383, 0.357], [0.388, 0.366, 0.332], [0.380, 0.357, 0.334], [0.368, 0.368, 0.351]], CEMENT = [0.335, 0.327, 0.307];
+  const NEXT = [[0.375, 0.362, 0.338], [0.372, 0.352, 0.320], [0.366, 0.347, 0.322], [0.354, 0.350, 0.332]], CEMENT = [0.335, 0.327, 0.307];
   const STONE = [0.37, 0.374, 0.372], ZINC = [0.56, 0.575, 0.59], ALU = [0.80, 0.81, 0.82];          // concrete, dull galvanised steel, aluminium
   const SHELL = [0.66, 0.685, 0.70], WHITE = [0.86, 0.855, 0.835];                                 // white plastic and enamel, fresh white paint
   const DARK = [0.021, 0.022, 0.026], IRON = [0.055, 0.057, 0.061], NAVY = [0.018, 0.028, 0.055];  // a tank, painted iron, the tubes of a water heater
@@ -85,21 +85,30 @@
   const DEEP = new Set(['archGrey', 'door', 'gate', 'gateSheet', 'gateIn', 'tank', 'tankBlack', 'lid', 'dark', 'jbox', 'grille', 'grill', 'heaterTube', 'heaterCap', 'winGlass', 'rebar']);
   P.theirs = (key, kind) => (EDGES.has(key) || kind === 'powerline' ? 'archCap' : DEEP.has(key) ? 'archGrey' : 'archWhite');
 
-  NEXT.forEach((c, i) => { P.C['nextWall' + i] = c; P.C['nextTrim' + i] = c.map((v) => v * 1.1); });
+  NEXT.forEach((c, i) => { P.C['nextWall' + i] = c; P.C['nextTrim' + i] = c.map((v) => v * 1.05); });
   /* the paints of a building that is not ours: a function that gives for the name of a material the one it has here. What stands on it
      keeps its own (a tank is black, a door is painted, steel is steel); only walls, edges and roofs are changed */
   const by = new WeakMap();
-  /* a material that keeps only a part k of the colour of the light: at four in the afternoon the houses next door were more golden than ours */
-  P.dull = (m, k) => {
-    m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix( vec3( dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) ) ), outgoingLight, ' + k.toFixed(2) + ' );\n#include <opaque_fragment>'); };
-    m.customProgramCacheKey = () => 'dull' + k;
+  /* a material that keeps only a part k of the colour of the light: at four in the afternoon the houses next door were more golden than ours.
+     o.rim: only its upright faces (the edge of the base faced a low sun and was the loudest colour of the evening); o.fill: the light that the base and the
+     road throw on its shaded side, more of it low on a wall: without it the dark side of a tall neighbour was the heaviest thing in the picture */
+  P.dull = (m, k, o) => {
+    o = o || {};
+    m.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+        ${o.rim || o.fill ? 'float upright = 1.0 - smoothstep( 0.3, 0.7, abs( inverseTransformDirection( normal, viewMatrix ).y ) );' : ''}
+        ${o.fill ? `outgoingLight += diffuseColor.rgb * ambientLightColor * RECIPROCAL_PI * ${o.fill.toFixed(3)} * upright * ( 1.6 - smoothstep( 0.0, 4.0, vAt.y ) );` : ''}
+        outgoingLight = mix( vec3( dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) ) ), outgoingLight, ${o.rim ? `mix( 1.0, ${k.toFixed(2)}, upright )` : k.toFixed(2)} );
+        #include <opaque_fragment>`);
+    };
+    m.customProgramCacheKey = () => 'dull' + k + (o.rim ? 'r' : '') + (o.fill || '');
     return m;
   };
   P.next = function (w, W, K) {
     let x = w; for (let i = 0; i < 9 && x.parent && W && W.by.get(x.parent); i++) x = W.by.get(x.parent);
     let list = W && by.get(W); if (W && !list) by.set(W, (list = W.list.filter((q) => !q.own && !q.parent).map((q) => q.id)));
     const at = list ? list.indexOf(x.id) : -1, i = ((at < 0 ? 0 : at) + (W && W.house ? K.hash(W.house.id) : 0)) % NEXT.length;
-    const own = (name, r) => K.mat(name, () => P.dull(K.std('#B0A898', { roughness: r }), 0.7));
+    const own = (name, r) => K.mat(name, () => P.dull(K.std('#B0A898', { roughness: r }), 0.72, { fill: 0.50 }));
     return (key, mt) => {
       if (/^(nWall|arch(White))/.test(key)) return own('nextWall' + i, 0.9);
       if (key === 'nBand' || key === 'nCoping' || key === 'archCap') return own('nextTrim' + i, 0.85);

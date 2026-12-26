@@ -246,6 +246,7 @@
     bar(s0, s0 + f, b, z1, o, D); bar(s1 - f, s1, b, z1, o, D); bar(s0 + f, s1 - f, z1 - f, z1, o, D); bar(s0 + f, s1 - f, b, b + f * 0.8, o, D);
     // the room behind it: its size and colours, how far the curtain is drawn (none in every fourth window), whether its lamp burns after sunset
     const own = [r() < 0.25 ? 0 : 0.25 + 0.75 * r(), r(), (r() * 0.2 + 0.1 + 0.6180340 * n) % 1], wide = [mid, z0 + SET.sill, (s1 - s0) / 2, z1 - z0 - SET.sill];
+    if (burns(own)) P.lamps.push([e, s0, s1, z0, z1, q.floor === 0 && q.z0 < 2500 && !P.up]);
     [[s0 + f, mid + a / 2, o - 8], [mid - a / 2, s1 - f, o - 8 - SET.step]].forEach(([u0, u1, out]) => {
       const v0 = b + f * 0.8, v1 = z1 - f;
       bar(u0, u0 + a, v0, v1, out, D); bar(u1 - a, u1, v0, v1, out, D); bar(u0 + a, u1 - a, v1 - a, v1, out, D); bar(u0 + a, u1 - a, v0, v0 + a, out, D);
@@ -258,7 +259,9 @@
      door in the back wall, a curtain drawn to one side; dark at the back by day. On it, as in the half mirrored glass that is used
      here, the sky, down to the line of roofs and trees across the street. After sunset a lamp burns in some rooms (EVE) */
   const EVE = (DT.EVE = { value: 0 });
-  DT.hour = (el) => { const k = Math.max(0, Math.min(1, (3.5 - el) / 6)); EVE.value = k * k * (3 - 2 * k); };
+  let lampOn = null;       // what the lamps throw out of the windows (spill): nothing by day
+  DT.hour = (el) => { const k = Math.max(0, Math.min(1, (3.5 - el) / 6)); EVE.value = k * k * (3 - 2 * k); if (lampOn) { lampOn.color.setScalar(EVE.value); lampOn.visible = EVE.value > 0.004; } };
+  const burns = (own) => own[2] <= 0.62;
   const ROOM = `
     vec3 roomSeen() {
       vec3 N = normalize( vOut ), T = vec3( N.z, 0.0, - N.x ), V = normalize( vAt - cameraPosition ), D = vec3( dot( V, T ), V.y, max( 0.02, - dot( V, N ) ) ), P = vec3( vWin.xy, 0.0 );
@@ -300,21 +303,42 @@
       return x;
     });
   }
+  /* after sunset a window with its lamp on lights its own reveal and sill, and lays a soft patch on the ground before it. Added to the picture, by EVE */
+  function spill(list, w, add, K) {
+    if (!list.length) return;
+    const T = K.T, pos = [], col = [], W = [1, 0.60, 0.27], pt = (e, s, o, z, k) => { const q = spot(e, s, o); pos.push(q[0] / 1000, z / 1000, -q[1] / 1000); col.push(W[0] * k, W[1] * k, W[2] * k); };
+    const quad = (e, a, b, c, d) => { for (const v of [a, b, c, a, c, d]) pt(e, ...v); };      // each: along the wall, out of it, up, how bright
+    for (const [e, s0, s1, z0, z1, low] of list) {
+      const D = -SET.deep + 46, b = z0 + SET.sill + 2, i = 2;
+      quad(e, [s0 + i, D, b, 0.30], [s0 + i, 0, b, 0.10], [s0 + i, 0, z1, 0.10], [s0 + i, D, z1, 0.30]); quad(e, [s1 - i, D, b, 0.30], [s1 - i, 0, b, 0.10], [s1 - i, 0, z1, 0.10], [s1 - i, D, z1, 0.30]);
+      quad(e, [s0, D, b, 0.32], [s1, D, b, 0.32], [s1, SET.nose, b, 0.12], [s0, SET.nose, b, 0.12]); quad(e, [s0, D, z1 - i, 0.26], [s1, D, z1 - i, 0.26], [s1, 0, z1 - i, 0.08], [s0, 0, z1 - i, 0.08]);
+      if (!low) continue;
+      const m = (s0 + s1) / 2, h = (s1 - s0) / 2, y = w.z0 + 4, R = [[250, 0], [700, 0.17], [1250, 0.10], [2100, 0]];
+      for (let k = 0; k < 3; k++) { const [o0, a] = R[k], [o1, c] = R[k + 1], u = h * (0.9 + o0 / 3600), v = h * (0.9 + o1 / 3600), f = 340 + o0 * 0.25, g = 340 + o1 * 0.25; quad(e, [m - u, o0, y, a], [m + u, o0, y, a], [m + v, o1, y, c], [m - v, o1, y, c]); quad(e, [m - u - f, o0, y, 0], [m - u, o0, y, a], [m - v, o1, y, c], [m - v - g, o1, y, 0]); quad(e, [m + u, o0, y, a], [m + u + f, o0, y, 0], [m + v + g, o1, y, 0], [m + v, o1, y, c]); }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    lampOn = K.mat('lampSpill', () => new T.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide }));
+    lampOn.color.setScalar(EVE.value); lampOn.visible = EVE.value > 0.004;
+    const x = add(K.mesh(g, lampOn, false)); x.raycast = () => {}; x.receiveShadow = false; x.renderOrder = 3; Object.assign(x.userData, { noocc: true, nobake: true, look: true, decor: true });
+  }
   /* where a wall meets the ground, and where the wall next door meets ours in one plane: a fine joint and a breath of dark beside it, as they
      have it (Blender's picture of the same scene has a base 8 to 10 of 255 darker at the foot of a wall than a metre off). A shade for the
      eye, on the floor and on the wall next door; the sun's own shadows know nothing of it. mm: the joint, how far the dark goes */
-  const FOOT = (DT.FOOT = { joint: 13, line: 0.42, far: 380, dark: 0.13, wall: 150 });
+  const FOOT = (DT.FOOT = { joint: 15, line: 0.45, far: 900, dark: 0.17, wall: 180 });
   function contact(w, W, add, K, ours) {
     const G = RP.geo, T = K.T, poly = RP.plan.wallsOf(w), n = poly && poly.length, P = w.parent && W ? W.by.get(w.parent) : null, pos = [], col = [];
-    if (!(n > 2) || w.round || !HAS[w.kind] && w.kind !== 'mumty' || w.b.att) return;
+    if (!(n > 2) || w.round || w.shape !== 'prism' || !w.k.room || w.b.att) return;
     const pt = (x, y, z, a) => { pos.push(x / 1000, z / 1000, -y / 1000); col.push(0, 0, 0, a); };
     const quad = (a, b, c, d, a0, a1) => { for (const [q, k] of [[a, a0], [b, a0], [c, a1], [a, a0], [c, a1], [d, a1]]) pt(q[0], q[1], q[2], k); };   // a, b at the wall, c, d away from it
-    const E = poly.map((_, i) => G.edge(poly, i)), out = (i, o) => { const p = E[(i + n - 1) % n].n, q = E[i].n, k = o / Math.max(0.35, 1 + p[0] * q[0] + p[1] * q[1]); return [poly[i][0] + (p[0] + q[0]) * k, poly[i][1] + (p[1] + q[1]) * k]; };
+    const E = poly.map((_, i) => G.edge(poly, i));
+    // corner i of the ring, o out of the walls, as edge e of it ends there: round the corner, or square to the wall where another house stands against one of the two walls there
+    const shut = (k, at) => !!W && W.list.some((x) => x.id !== w.id && x.shape === 'prism' && x.k.room && x.z0 <= w.z0 + 1 && x.z1 > w.z0 + 500 && G.inPoly(x.poly, ...spot(E[k], at, 120)));
+    const out = (i, o, e) => { const p = E[(i + n - 1) % n].n, q = E[i].n, k = o / Math.max(0.35, 1 + p[0] * q[0] + p[1] * q[1]), b = (i + n - 1) % n, square = shut(b, E[b].len - Math.min(150, E[b].len / 2)) || shut(i, Math.min(150, E[i].len / 2)); return square ? [poly[i][0] + E[e].n[0] * o, poly[i][1] + E[e].n[1] * o] : [poly[i][0] + (p[0] + q[0]) * k, poly[i][1] + (p[1] + q[1]) * k]; };
     const z = w.z0 + 2;
     if (w.z0 < 1 || P) for (let i = 0; i < n; i++) {
       const j = (i + 1) % n, m = spot(E[i], E[i].len / 2, 220);
       if (E[i].len < 300 || (P && !G.inPoly(P.inner || P.poly, m[0], m[1]))) continue;      // a stair room at the edge of a roof has no floor outside
-      const at = (k, o) => [...out(k, o), z], J = FOOT.joint;
+      const at = (k, o) => [...out(k, o, i), z], J = FOOT.joint;
       quad(at(i, 0), at(j, 0), at(j, J), at(i, J), FOOT.line, FOOT.line); quad(at(i, J), at(j, J), at(j, FOOT.far * 0.35), at(i, FOOT.far * 0.35), FOOT.dark, FOOT.dark * 0.38); quad(at(i, FOOT.far * 0.35), at(j, FOOT.far * 0.35), at(j, FOOT.far), at(i, FOOT.far), FOOT.dark * 0.38, 0);
     }
     // a house next door: the upright joint with ours, on its wall
@@ -346,9 +370,10 @@
     }
     if (!ours || !HAS[w.kind]) return;
     const O = openingsOf(w, W), fr = sheet(), gl = sheet(), leaf = sheet(), st = sheet(), S = DOOR.step, past = WIN.frame + S.past, wc = K.wallsOf(W, m);
-    const P = { wall: sheet(), sill: sheet(), frame: sheet(), glass: gl }, r = K.seeded(K.hash(w.id) + 31);
+    const P = { wall: sheet(), sill: sheet(), frame: sheet(), glass: gl, lamps: [], up: w.z0 > 1 }, r = K.seeded(K.hash(w.id) + 31);
     // a finger on a window finds the wall, as before: the wall is open there now
     let n = K.hash(w.id) % 7; for (const q of O.wins) { window(P, q.e, q, r, n++); if (RP.look.doors && RP.look.doors.pane) RP.look.doors.pane(add, K, m, q); }
+    spill(P.lamps, w, add, K);
     put(P.wall, add, K, wc.wall, { look: true }); put(P.sill, add, K, K.mat('sill', () => K.std('#B9B2A6', { roughness: 0.7 })), { look: true, solid: true }); put(P.frame, add, K, K.mat('sash', () => K.std('#4A3B30', { roughness: 0.45 })), { look: true });
     for (const d of doorsApart() ? [] : O.door ? [O.door].concat(O.doors) : O.doors) {
       door(leaf, fr, d.e, d.s0, d.s1, d.z0, d.z1, 'l', true);
