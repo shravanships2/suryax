@@ -1,10 +1,10 @@
-# SuryaX handover: section 11 (3 of 3), open points and assumptions from 221
+# SuryaX handover: section 11 (3 of 4), open points and assumptions from 221
 
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md`. It goes on from `open-2.md`
 (points 100 to 220), which had reached 49 KB.
 
-## 11. Open points and assumptions (from 221; a new point takes the next number, at the end)
+## 11. Open points and assumptions (221 to 343; it goes on in `open-4.md` from 345)
 
 221. (15 Dec, 22:38; the fifth paper, `docs/fixes-plan-proposal.md`, question 1) "and yes work on the 3d models the
     architect one" is not clear. Read as: the look decided on 13 Dec (C, our house real and the rest quiet) in the
@@ -433,10 +433,3 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-3.md
     making a document or a video stays a toast; the state Approved and Changed after approval wait for the approval of
     6.16.1 (`plan.approved`); Done when ("a person who has not used the app makes a plan by the Next line alone") is his
     test, not a finger test.
-344. (19 Dec) The design page is a **static export** (`output: 'export'`, `web/out`), not a Next.js server: Netlify's
-    builds from the repository (the first project, and a second made to try again) served "Page not found" while the
-    agent's deploy of the uploaded folder worked; a build here takes 6 s, so Netlify's 16 s build was a real build of
-    `.next` published without the Next.js runtime. Plain files need no runtime and any host serves them. So: the setup
-    check is worked out when the site is built; from 6.15.2 the design is read in the browser with the publishable key
-    (made for browsers), and the WhatsApp preview is the same for every link. Netlify on its free plan: 300 credits a
-    month, 15 for each production deploy, previews free; a new project is private until Make public (his "private").

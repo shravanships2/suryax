@@ -48,6 +48,8 @@
   const row = (p) => ({
     id: p.id, customer: p.site.customer || '', address: p.site.address || '', mobile: p.site.mobile || '', city: p.site.city || '',
     summary: p.summary || null, updated: p.updated, verified: !!(p.verify && p.verify.done),
+    // 6.17.5: when the design PDF of the plan as it stands now was shared (a change since: not shared)
+    shared: p.shared && p.shared.of === p.updated ? p.shared.at : null,
     lead: p.lead && p.lead.code ? p.lead.code : '', leadId: p.lead && p.lead.id ? p.lead.id : '',
     // 6.11: the plan's own name (several plans on one lead), its lead's name
     title: p.site.title || '', leadName: p.lead && p.lead.name ? p.lead.name : '',
@@ -97,6 +99,10 @@
       mem.pics.delete(key);
       await tx('pics', 'readwrite', (s) => (s ? s.delete(key) : null));
     },
+    // build 161: a blob kept on the phone only, not held in memory (the pages of a design document: about 3 MB a plan)
+    async putBlob(key, blob) { await tx('pics', 'readwrite', (s) => (s ? s.put(blob, key) : null)); return key; },
+    async getBlob(key) { return (await tx('pics', 'readonly', (s) => (s ? s.get(key) : null))) || null; },
+    async deleteBlob(key) { await tx('pics', 'readwrite', (s) => (s ? s.delete(key) : null)); },
     async get(key) {
       const v = await tx('kv', 'readonly', (s) => (s ? s.get(key) : null));
       return v !== undefined && v !== null ? v : mem.kv.has(key) ? mem.kv.get(key) : null;

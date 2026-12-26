@@ -10,9 +10,24 @@ mkdir -p "$out"
 : > "$out/app-messages.txt"
 : > "$out/phone-log.txt"
 
+# build 165: nothing asked of the emulator may hold the whole run up (a film that did not end): each question has a time
+ADB="$(command -v adb)"
+adb() { timeout -k 5 "${ADB_TIME:-45}" "$ADB" "$@"; }
 # adb reads from the keyboard unless told not to; inside a loop that would swallow the list of screens
 sh() { adb shell "$@" < /dev/null; }
 messages() { adb logcat -d -v brief RoofPlanner:V AndroidRuntime:E '*:S' < /dev/null 2>/dev/null; }
+# build 167: the run of 166 stood still again after 17 pictures (each question had its time, but the loop that waits for a screen
+# asked 90 times). alive: does the emulator answer? If not, the bridge to it is started anew once; if that does not help,
+# the run ends here, and the pictures it has are pushed
+answers() { [ "$(ADB_TIME=20 adb shell echo ok < /dev/null 2>/dev/null | tr -d '\r')" = ok ]; }
+alive() {
+  answers && return 0
+  echo "$1: no answer from the emulator; the bridge is started anew" | tee -a "$out/phone-log.txt"
+  timeout 20 "$ADB" kill-server || true; timeout 20 "$ADB" start-server || true; timeout 90 "$ADB" wait-for-device || true
+  answers && return 0
+  echo "$1: the emulator gives no answer any more: ended here" | tee -a "$out/phone-log.txt"
+  exit 1
+}
 # what the phone itself says went wrong with the app, if anything (a crash, a process closed)
 trouble() {
   adb logcat -d -v brief '*:W' < /dev/null 2>/dev/null | grep -iE "roofplanner|Fatal signal|DEBUG   |lowmemorykiller|chromium.*(crash|gone|fatal)|RenderProcess" | grep -viE "RoofPlanner\(|avc: |Choreographer|hiddenapi|InputManager-JNI|inset control|dispatchAppVisibility" | tail -20
@@ -21,7 +36,7 @@ trouble() {
   echo "alive: $(sh pidof "$pkg" | tr -d '\r') | $(sh cat /proc/meminfo | grep -E 'MemAvailable' | tr -s ' ')"
 }
 
-adb install -r "$apk" < /dev/null || { echo "install failed"; exit 1; }
+ADB_TIME=300 adb install -r "$apk" < /dev/null || { echo "install failed"; exit 1; }
 sh pm grant "$pkg" android.permission.CAMERA || true
 # the phone's own "not responding" boxes would cover the pictures (an emulator with no graphics
 # chip is slow enough to raise them for its own screens); keep them off
@@ -31,20 +46,37 @@ sleep 15
 sh input keyevent 3
 sleep 2
 
-# shot <name> <page> [seconds to wait after the page says it is drawn]
+# shot <name> <page> [seconds to wait after the page says it is drawn] [a word of the app to wait for besides, up to 3 minutes]
 shot() {
+  alive "$1"
   messages >> "$out/app-messages.txt"
   adb logcat -c < /dev/null || true
   sh am force-stop "$pkg"
-  sh "am start -W -n $pkg/.MainActivity --es path '$2'" > /dev/null
+  ADB_TIME=90 sh "am start -W -n $pkg/.MainActivity --es path '$2'" > /dev/null
+  local rc=$?
+  # a start that gives no answer: what the phone says of it (the runs of builds 160 and 163 stood still between two
+  # pictures until their 80 minutes were over; which question stayed without an answer, their logs do not say)
+  if [ $rc -ge 124 ]; then
+    { echo "== $1: the start gave no answer"; sh dumpsys activity activities | grep -E "ResumedActivity|mCurrentFocus|reportedDrawn|startingData" | head -12; } >> "$out/phone-log.txt"
+    echo "$1: the start gave no answer"
+    alive "$1"
+  fi
   local pid; pid="$(sh pidof "$pkg" | tr -d '\r' | awk '{print $1}')"
   # the page says when it is on the screen and done (3D is slow on an emulator, which has no graphics
   # chip); only this start of the app counts, not a line left from the one before
-  local said=no
-  for _ in $(seq 1 90); do
+  local said=no since=$SECONDS
+  while [ $((SECONDS - since)) -lt 100 ]; do
     if messages | grep -E "\( *${pid:-x}\): (ROOFAPP drawn|SELFTEST)" > /dev/null; then said=yes; break; fi
     sleep 1
   done
+  # 6.20.0: the customer's page in the app takes the emulator more than half a minute: waited for, not timed
+  if [ -n "${4:-}" ]; then
+    since=$SECONDS
+    while [ $((SECONDS - since)) -lt 180 ]; do
+      if messages | grep -E "\( *${pid:-x}\): $4" > /dev/null; then said="$said, and $4 after $((SECONDS - since)) s"; break; fi
+      sleep 2
+    done
+  fi
   sleep "${3:-3}"
   { echo "== $1 (app $pid, drawn: $said)"; trouble; } >> "$out/phone-log.txt"
   # in front? A phone settling after its start can push the home screen over the app once
@@ -55,15 +87,37 @@ shot() {
     sleep 5
   fi
   adb exec-out screencap -p < /dev/null > "$out/$1.png"
-  echo "picture $1"
+  echo "$(date +%H:%M:%S) picture $1 (drawn: $said)"
 }
+
+# 6.19.1: a cold start filmed: the phone's own start screen, the opening, the first screen. The one place where the
+# hand-over from the phone's screen to the page can be seen. The phone's animations are on for it (off, the app has no
+# opening); the film is taken before the other screens, while nothing of the app is kept
+film() {
+  for k in window_animation_scale transition_animation_scale animator_duration_scale; do sh settings put global $k 1; done
+  sh am force-stop "$pkg"; sh input keyevent 3; sleep 6
+  adb logcat -c < /dev/null || true
+  ADB_TIME=40 adb shell "screenrecord --time-limit 16 --bit-rate 6000000 /sdcard/$1.mp4" < /dev/null &
+  local rec=$!
+  sleep 2
+  sh "am start -n $pkg/.MainActivity --es path '$2'" > /dev/null
+  wait $rec || true
+  sleep 2
+  adb pull "/sdcard/$1.mp4" "$out/$1.mp4" < /dev/null > /dev/null 2>&1 && echo "film $1" || echo "no film $1"
+  sh rm -f "/sdcard/$1.mp4"
+  messages >> "$out/app-messages.txt"
+  for k in window_animation_scale transition_animation_scale animator_duration_scale; do sh settings put global $k 0; done
+}
+film 00-start-cold 'index.html'
+film 00-start-again 'index.html'
 
 shot 01-check 'selftest.html?auto=1' 3
 # one screen per line: name, page, seconds
-while read -r name page wait; do
+last=()
+while read -r name page wait word; do
   [ -z "${name:-}" ] && continue
-  case "$name" in \#*) continue ;; esac
-  shot "$name" "$page" "${wait:-3}"
+  case "$name" in \#*) continue ;; last:*) last+=("${name#last:} $page ${wait:-3}"); continue ;; esac
+  shot "$name" "$page" "${wait:-3}" "${word:-}"
 done < "$here/screens.txt"
 
 # the phone's Back button, on the last screen (tracing): first it ends the tracing, then (6.3: pressed
@@ -83,7 +137,8 @@ adb logcat -c < /dev/null || true
 sh am force-stop "$pkg"
 sh "am start -W -n $pkg/.MainActivity --es path 'index.html?demo=1&video=quick'" > /dev/null
 made=no
-for _ in $(seq 1 450); do
+since=$SECONDS
+while [ $((SECONDS - since)) -lt 900 ]; do
   if messages | grep -E "ROOFAPP videocheck" > /dev/null; then made=yes; break; fi
   sleep 2
 done
@@ -97,6 +152,8 @@ adb pull /sdcard/Documents/SuryaX "$out/folder" < /dev/null > /dev/null 2>&1 || 
 find "$out/folder" -type f -exec ls -la {} \; || true
 
 messages >> "$out/app-messages.txt"
+# the screens that may end the emulator: after all the others (in a shell of their own, so that the summary below is made)
+( for l in "${last[@]}"; do read -r name page wait <<< "$l"; shot "$name" "$page" "$wait"; done )
 echo "== the app's own check"
 grep -o 'SELFTEST.*' "$out/app-messages.txt" | head -3 | cut -c1-1200 || true
 echo "== errors"

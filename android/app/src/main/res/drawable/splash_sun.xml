@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
+     The sun of the ST Green logo (www/img/stg-logo.svg: its glow, its ball, its highlight), 84 dp wide in the middle of
+     a picture of 288 dp, the size Android 12 shows a start picture at. The opening of the app (www/js/open.js) begins
+     with the same sun at the same place, so the phone's start screen goes over into it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <path android:pathData="M74.28,144 a69.72,69.72 0 1,0 139.44,0 a69.72,69.72 0 1,0 -139.44,0 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="144"
+                android:centerY="144"
+                android:gradientRadius="69.72"
+                android:type="radial">
+                <item android:color="#57F9B233" android:offset="0" />
+                <item android:color="#57F9B233" android:offset="0.45" />
+                <item android:color="#00F9B233" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M102,144 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="131.4"
+                android:centerY="127.2"
+                android:gradientRadius="71.4"
+                android:type="radial">
+                <item android:color="#FFFFE89A" android:offset="0" />
+                <item android:color="#FFF9B233" android:offset="0.55" />
+                <item android:color="#FFE98A0C" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group
+        android:pivotX="130.14"
+        android:pivotY="126.36"
+        android:rotation="-30">
+        <path
+            android:fillColor="#73FFFFFF"
+            android:pathData="M114.39,126.36 a15.75,9.66 0 1,0 31.5,0 a15.75,9.66 0 1,0 -31.5,0 z" />
+    </group>
+</vector>

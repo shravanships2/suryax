@@ -6,6 +6,18 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
 ## 5. The app, feature by feature (continued)
 
 ### Solar
+
+**Changed in 6.17.0** (`app-redesign.md`, "Solar (6.17.0)"): the layout is automatic and has no commands; a table moved by
+hand is locked; the Solar tab is one screen (a strip of four figures, System size as one control, the Layout cell, the
+tables as a table, four design parameters); Layout options in place of Sets, Size comparison in place of the chip
+Other, Sizes that fit in place of Fit check; Optimise in place of Best position. What follows describes the tab and the
+manual layout as they were to 6.16.0: read `app-redesign.md` first.
+
+**Changed in 6.16.0** (`app-guide.md`, "Solar (6.16.0)"): Best position, Auto layout and Fit check in one row under the
+tables; a new table goes to the best place, not the middle of the biggest free pocket; the card's Structure set is Table
+size, 4 to 20 panels (Join two sets is gone); Move to free space is Move to the best position; rear for back, R1 for B1; the
+Sun map button on the view. Where a line below says otherwise, that part holds.
+
 - System size chips (2 to 10 kW, Maximum, or a number of panels). Numbers: panels, kW, units a year*, solar access
   (6.14.2; was sun score). **Parts list** (6.14.2, a row of a kit table's card; `P.partsOf`, `P.partsList` in
   `solarui.js`, `&sheet=partslist`): every kit table of the plan from the plan's own copy of its type, each with its own
@@ -23,7 +35,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   nothing) or a site-cut structure (raised, low). The adjustment is the plan's own
   (`solar.structure.extra`): a new plan takes it from App settings, a plan made before 6.4 has none (0).
   6.6.2: under Material the sheet names the sets that steel is sold in ("Sets: 3 kW, 4 kW, 5 kW.").
-  6.13.0, **Structure type** in place of Material: the Ready types of App settings, Structures (name, column code,
+  6.13.0, **Structure type** in place of Material (6.16.0: on the cell of the tray too): the Ready types of App settings, Structures (name, column code,
   sets), the plan's own ticked; a tap gives the plan a copy of that type (`TY.toKit`, `structure.set` its coating; a
   hand layout is asked about first). A plan whose type is not in App settings (or a Draft there) shows its own copy
   first. When the type in App settings differs from the plan's copy (`TY.ofPlan(...).changed`), a gold note says so
@@ -265,6 +277,13 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-app-solar
   bar as big as its section (the choice rebuilds the view).
 
 ### Sun
+
+**6.17.0 changed its terms** (`files-words.md`, "6.17.0"): View layers, Irradiance map, Shadow area, Shadow-free period,
+Panels shaded, Annual, Shading by obstruction, Monthly generation*, Scenario: neighbouring building one floor higher.
+
+**The tab was made new in 6.16.0** (`app-guide.md`, "The Sun tab (6.16.0)"): the day's facts, the sun's path, this day, the
+year with its range, What if, any date. Below: what it grew from; Play and the annual shade analysis are as described.
+
 - Day and time slider with play, shadows in the 3D view, solar access colours per panel, the shade zone.
 - **The trade's terms** (6.14.2, the fifth paper's 4): Solar access on the panels (the switch), Shade zone (was Where a
   taller building shades), the rows **Solar access**, **Shading loss** (% a year), **Generation\*** (units a year),
@@ -371,3 +390,8 @@ the tab and the PDF page go and what was laid is kept (`plan.elec.on`). The app 
 
 6.15.1 (the module's back as it is made, Surroundings not entered under the system's numbers, the pill's words) is in
 `app-guide.md`.
+
+### 6.16.0 (in `app-guide.md`)
+
+Best position, the Sun map, tables of 4 to 20 panels, Fit check on the empty roof, the Sun tab, the facing by the sun, Column
+spacing.

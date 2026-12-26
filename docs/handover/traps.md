@@ -422,8 +422,86 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps.md`
   warning and the red leaf; Quick start puts the mumty at a corner (on the plans tried, its door stayed clear).
 - **The weights of To measure run the shade check once a number**: on a plan with many numbers not measured (an old
   plan, a traced colony) the sheet takes longer to open. Not timed on a phone (open point 336).
-- **Netlify (19 Dec)**: a Next.js build published as `.next` without the Next.js runtime is "Page not found"; the page is
-  a static export now (`publish = "out"`). New projects are **private** until Make public. On the free plan a production
-  deploy costs 15 of 300 credits a month (previews free): try a change of `web/` in a pull request first (its Deploy
-  Preview costs nothing), and keep one Netlify project linked to the repository (two linked projects build twice).
-  Netlify builds only when `web/` changed: a change of `netlify.toml` alone (at the root) is not built.
+
+### 6.16.0
+
+- **A best place needs the whole count of the shade, not the map alone**: the map gives the light at a spot; the strings of a
+  panel and the panels in one line lose more. `search` takes the best few places of the map, `yearOf` decides.
+- **The Sun map lies under see-through glass**: transparent things are drawn after opaque ones and the map covered them; its
+  `renderOrder` is -1.
+- **A job that waits must check its plan**: `A.job` gives null when the plan changed or another job began; every caller stops
+  there and says nothing.
+- **The clock of `RP.sunmap.update`**: worked out again 350 ms after a change, never while a finger drags or a job runs.
+- **`K.mixedKey(key)`**: a joined table of two different sets has two ways round (8 + 6 and 6 + 8); a search or a fit check
+  that tries one only misses half of the places. `P.fitsHere` and `spot` try both.
+- **The frames of a joined table can stand off its middle** (`kg.umid`): anything that takes the middle of the glass for the
+  middle of the frames is wrong for 14 and 18 panels.
+- **A list cut short without a word** (the PDF's columns, the tables under the top view): a list on a page is counted against
+  its room, and what does not fit goes to a page of its own or is said.
+- **The finger tests under load**: the video of the `phone` flow waited 15 minutes once while other browsers ran on the same
+  two cores; alone it takes under 3. The session now reports "ROOFAPP video failed" as a fault, so the reason shows.
+- **`git archive` and `package.json`**: the repository has none; a copy for a second run of the finger tests needs `www`,
+  `test` and `tools` only.
+- **A text that fills its last line takes one more on the build machine**: its Chrome measures a hair wider than this
+  session's, so the note under the Sun and shade page ran to a fourth line there and past the page's foot (run 40, both
+  tries; not released). Leave a third of a caption's last line free, and try it at 2% less width.
+- **A link the phone app does not take opens the login page without a word** (`MainActivity.onCreate`: letters, digits and
+  `_.?=&%-` only): `sel=t:1` with a raw colon in `tools/screens.txt` made picture 24 the login page since 6.15.0, and nobody saw
+  it in the count of pictures. Write `t%3A1`; a test reads every line now. Look at the pictures, do not count them.
+- **A list of tables written by hand on a screen goes stale** (the Panel sheet said 6, 8, 10 panels a table after the 4-panel
+  table was offered): ask `K.setSizes`, `K.carried` or `SO.sizesOf`.
+- **Small pictures side by side hide what is wrong on a screen** (an arrow over a number, a line cut short): look at the new screens
+  one by one at full size, the large systems too, with the whole tray and every sheet in one tall picture (a page 412 x 1,900
+  with `.tray{height:1400px!important}`), and at 393 and 360 wide.
+
+**A proposal's screens drawn over the app's page (22 Dec, `docs/prototypes/ui-redesign/`)**
+
+- **A class name of a mock can be the app's.** `.hd` (a handle on the view: absolute, margin -22 px), `.c`, `.m` and
+  `.seg` are the app's own: a table's head row drawn with `.hd` stood 22 px up and to the left, a pad's head was hidden.
+  Every class of a mock takes a prefix of its own (`ux-`, and inside it names the app does not have).
+- **`?demo=1&example=...` saves its plan** under the id `demo` (the emulator's pictures need it), so Home in the same
+  browser lists it. A screen of Home is taken in a browser of its own. A person's worked example (`A.openTemp`) saves
+  nothing: checked.
+- **Like with like.** The Solar tray's content is 707 px on the standard house and 815 px on the sample site (its
+  existing panels add a row). A number on a board is taken on the plan the board shows.
+- **The canvas check shows 20 uploads at most.** A blank picture whose address is a saved file is not a fault:
+  `list_assets` says whether the file is there.
+- **The notes' register is not a screen's.** The plain sentences this handover is written in reached screens in 6.16.0
+  ("Undo brings it back", "Panels that get shade", "What if a neighbour builds a floor") and he called them out the
+  same evening. A screen's text is written as a term and a number, then read once more against the table of
+  `docs/ui-redesign-proposal.md`, section 6.
+
+### The trials of the ninth and tenth papers (23 Dec)
+
+- **`span{flex:1}` in a mock's list also stretched the icon**, which is a span: the arrow sat in the middle of the row.
+  Write `>div>span:first-child`.
+- **A rename of class names by a pattern also renamed `lay.att` in the code.** Check the script still parses
+  (`node -e "new Function(src)"`) after any such pass.
+- **`LY.place` with `solar.sets` that do not fit lays out its own choice**: in `rule.js` every option of the narrow roof
+  from 4 kW up came back as the same layout. Read the tables of the result, not the key that was asked.
+- **A picture of one object**: `RP.scene.toScreen(x, y, z)` of the eight corners of a block's box (`w.bb`, `w.z0`,
+  `w.z1`) gives its box on the screen; `RP.cam.setState({ yaw, pitch, pos })` fixes the camera (yaw 0 looks north, a
+  negative yaw turns east; `pos` in metres, x east, y up, z south).
+- **A block placed by code without its wall** (a balcony, a chajja) is drawn with red marks: it is the trial's fault,
+  not a model. The line-up of the house's front leaves them out.
+- **The top bar's buttons hold a bare `svg`**, the tabs a `span.i`: to swap an icon in a mock, remove both kinds.
+- **`list_files` of a Design canvas returns every file of its type** (about 6,000 tokens). Call it once.
+- **A new model in a trial hides the old meshes of the block's group** (`userData.kind === 'block'`, `userData.id`) and
+  adds its own to the same group; `THREE` is a global of the page, `RP.scene.three` gives the renderer and the scene.
+
+### 6.17.0: the layout rule and the Solar tab
+
+- **Options compared at their first places mislead.** `tryMix` puts each table at its best place by the map; `refine`
+  can then win back 5 to 8% of the year. The rule must compare options after `refine`, or it takes more tables for a
+  gain that is not there (the narrow roof of the kit test: two 6-panel tables).
+- **The engine tests take about 70 s.** A foreground command with the usual limit is cut: run `node --test test/*.test.js`
+  in the background or with a limit of 3 minutes.
+- **Short class names collide.** The app has global rules for `.hd` (the handle dots of the view, `position:absolute`),
+  `.w` (a result tile) and `.v`. New parts take a prefix (`sv-` for the Solar tab) and no bare `.hd`, `.w`, `.v`.
+- **`state.plan.updated` is the version of a result kept for the plan** (`state.gain`, `state.layoutNote`). `A.placePanels`
+  now stamps it too: a result counted before the tables were laid out again is then dropped.
+- **A change that locks a table must not pass `keepPanels`** when the tables the app placed should make room: a hand
+  move and a turn call `A.change` without it; the others keep it.
+- **`p.solar.mode` is written by `SO.syncMode` only.** Code that sets `'hand'` by itself is undone at the next
+  `A.change`; lock the table (`SO.lock`) instead. `test/ui/fingers.cjs` still reads `solar` from it.
+- **The minus of a loss is U+2212**, as on the steppers: not a hyphen and not a dash.

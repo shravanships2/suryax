@@ -47,7 +47,8 @@
   }
 
   /* 3810 -> "3,810" (Indian grouping, as the rest of the company's papers) */
-  const mm = (v) => (v == null || !isFinite(v) ? '' : Math.round(v).toLocaleString('en-IN'));
+  // (Math.round(-0.4) is -0, which prints as "-0": a table whose blocks touch a wall read "Blocks to wall 4: -0")
+  const mm = (v) => (v == null || !isFinite(v) ? '' : (Math.round(v) || 0).toLocaleString('en-IN'));
   /* 6.4.1: a change of length with its sign, +300 or −150 (a minus sign, not a dash), 0 as 0 */
   const mmSigned = (v) => (v == null || !isFinite(v) ? '' : (Math.round(v) > 0 ? '+' : Math.round(v) < 0 ? '−' : '') + mm(Math.abs(v)));
   /* 3810 -> 12' 6"  (to the nearest half inch) */

@@ -15,9 +15,17 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .home-foot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px calc(16px + var(--safe-b));background:linear-gradient(180deg,rgba(242,242,247,0) 0,var(--bg) 28%)}
 .empty{margin:28px 28px 0;text-align:center;color:var(--ink2);font-size:14px;line-height:20px}
 .empty b{display:block;color:var(--ink);font-size:17px;line-height:22px;margin-bottom:6px}
-.plan .th{width:46px;height:46px;border-radius:12px;background:var(--mint);color:var(--tintd);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.plan .t,.plan .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan .th,.leadh .th{width:52px;height:52px;border-radius:12px;background:var(--mint);color:var(--tintd);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.plan .t,.leadh .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 6.18.1: the line under a plan's name keeps all it says: on a narrow phone it takes a second line */
+.plan .s,.leadh .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c.plan,.c.leadh{gap:12px}
+.c.plan .ib{width:32px;margin-right:-8px;color:var(--ink3)}
 .plan .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.plan .m .s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c.plan{gap:12px;padding-right:6px}
+/* (a phone with large letters: what has no room on the line goes under it, nothing is cut) */
+.plan .tl{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;margin-top:5px;white-space:nowrap}
 
 /* ===== the editor ===== */
 .topbar{height:calc(50px + var(--safe-t));padding:var(--safe-t) 4px 0;display:flex;align-items:center;gap:2px;background:var(--bg);flex-shrink:0}
@@ -25,13 +33,38 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .topbar .tt b{display:block;font-size:16px;line-height:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .tt span{display:block;font-size:12px;line-height:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .ib:disabled{color:#C7C7CC}
-.view{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;background:#cfe2f2;-webkit-user-select:none;user-select:none}
+.view{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;background:#0F3514;-webkit-user-select:none;user-select:none}
 .view canvas{display:block;position:absolute;top:0;right:0;bottom:0;left:0;width:100%!important;height:100%!important;touch-action:none;outline:none}
 .overlay{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden;z-index:2}
 .overlay svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;overflow:visible}
 .view-tl,.view-tr,.view-bl{z-index:3}
 .view-tl{position:absolute;left:10px;top:10px;display:flex;gap:8px;align-items:center}
 .view-tr{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:8px}
+/* 6.17.1: the view's tools as one bar, each an icon with its name: 3D and Plan (the two views), Structure and
+   Irradiance (layers). 58 px wide where the round buttons were 40 (the ninth paper, section 4; open point 386) */
+.vbar{gap:0;width:58px;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.96);box-shadow:0 1px 6px rgba(0,0,0,.18)}
+.vbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:58px;height:50px;color:var(--ink);font-size:9.5px;line-height:12px;font-weight:600;letter-spacing:.1px;border-top:1px solid rgba(0,0,0,.08)}
+.vbar button[hidden]{display:none}
+.vbar button:first-child{border-top:0}
+.vbar button .i{display:flex;height:22px}
+.vbar button.on{color:var(--tint);background:var(--mint)}
+/* 6.19.0: the bar folds to a tab at the edge of the view (app.js, barTo): an arrow at its foot, the tab with the same
+   arrow the other way; a green line on the tab while a layer is on. The tab's touch area is wider than what shows */
+.vbar{transition:transform .22s cubic-bezier(.3,.7,.3,1),visibility 0s}
+.vbar.folded{transform:translateX(calc(100% + 14px));visibility:hidden;transition:transform .22s cubic-bezier(.5,0,.7,.4),visibility 0s .22s}
+.vbar button.fold{height:28px;color:var(--ink2)}
+.vbar button.fold:active{background:rgba(0,0,0,.06)}
+.vbar button.fold .i{height:18px}
+.bartab{position:absolute;right:0;top:10px;z-index:3;width:46px;height:68px;display:flex;align-items:center;justify-content:flex-end;color:var(--ink);animation:bartab .24s ease-out both}
+.bartab::before{content:"";position:absolute;right:0;top:6px;width:26px;height:56px;border-radius:13px 0 0 13px;background:rgba(255,255,255,.96);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+.bartab .i{position:relative;width:26px;display:flex;justify-content:center;transform:scaleX(-1)}
+.bartab.on::after{content:"";position:absolute;right:4px;top:50px;width:18px;height:3px;border-radius:2px;background:var(--tint)}
+.bartab:active::before{background:#EDEDF1}
+.bartab[hidden]{display:none}
+@keyframes bartab{from{transform:translateX(28px)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.vbar,.vbar.folded{transition:none}.bartab{animation:none}}
+/* a tab: its icon in outline, filled when the tab is selected */
+.tabs button .i{display:flex;height:26px}
 .view-bl{position:absolute;left:10px;bottom:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none}
 .view-bl>*{pointer-events:auto}
 .north{width:38px;height:38px;border-radius:19px;background:rgba(255,255,255,.94);box-shadow:0 1px 5px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;transition:transform .08s linear}
@@ -41,14 +74,21 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .addb[hidden]{display:none}
 .turnpad{width:54px;height:54px;border-radius:27px;background:rgba(255,255,255,.94);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.2);touch-action:none;margin-left:auto;flex-shrink:0}
 .turnpad.on{background:var(--tint);color:#FFFFFF;transform:scale(1.08)}
-.pill{max-width:58%;min-height:34px;background:rgba(255,255,255,.95);border-radius:17px;padding:7px 11px;font-size:12.5px;line-height:16px;font-weight:600;color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.16);display:flex;gap:6px;align-items:center;text-align:left}
+.pill{max-width:66%;min-height:34px;background:rgba(255,255,255,.95);border-radius:17px;padding:7px 11px;font-size:12.5px;line-height:16px;font-weight:600;color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.16);display:flex;gap:6px;align-items:center;text-align:left}
 .pill[hidden]{display:none}
 .pill.need{background:var(--goldsoft);color:#5C3B00}
 .pill.warn{background:var(--latebg);color:#8E1F18}
 .pill.ok{background:var(--okbg);color:var(--ok)}
-.pill.sum{background:rgba(28,28,30,.82);color:#FFFFFF}
+.pill.sum{color:var(--ink);padding-left:9px}
 .pill .i{flex-shrink:0}
 .pill span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* 6.18.2: a fault is read whole (a clearance cut short after "1,200 m" reads as metres): three lines */
+.pill.warn span{-webkit-line-clamp:3}
+/* 6.19.0: with the tray raised the line is a round mark, as high as Add, until it is tapped or the result turns */
+.pill.mini{min-width:46px;height:46px;border-radius:23px;padding:0 12px;gap:4px;justify-content:center;font-size:15px;line-height:18px}
+.pill.mini span{display:flex}
+.pill.mini b{font-weight:700}
+.pill.mini.wait{opacity:.55}
 .spin{width:14px;height:14px;border-radius:7px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#FFFFFF;animation:spin .8s linear infinite;flex-shrink:0;display:block}
 @keyframes spin{to{transform:rotate(360deg)}}
 
@@ -80,7 +120,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 
 /* the tray under the view: what the tab offers, or the card of the picked block or table */
 /* one fixed height, whatever it shows: the 3D view never changes size when something is picked */
-.tray{flex-shrink:0;background:var(--bg);padding:10px 0 12px;height:clamp(270px,39vh,360px);overflow-y:auto;border-top:1px solid rgba(0,0,0,.06)}
+.tray{flex-shrink:0;background:var(--bg);padding:0 0 12px;height:calc(clamp(270px,39vh,360px) - 16px);overflow-y:auto}
 .tray .hint{font-size:12.5px;line-height:17px;color:var(--ink2);padding:8px 16px 0}
 .tray .hint b{color:var(--ink);font-weight:600}
 .tlbl{font-size:12px;line-height:16px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;padding:10px 16px 6px}
@@ -134,7 +174,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 
 .tabs{flex-shrink:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;height:calc(58px + var(--safe-b));padding-bottom:var(--safe-b);background:rgba(249,249,251,.97);border-top:1px solid rgba(0,0,0,.10)}
 .tabs button[hidden]{display:none}
-.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:#8E8E93}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500;color:#8E8E93}
 .tabs button.on{color:var(--tint);font-weight:600}
 
 /* ===== sheets, the number pad, messages ===== */
@@ -263,31 +303,41 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .dw-nums{grid-auto-rows:40px}.dk{min-height:40px}
 
 /* the design document: its pages before they are sent */
-.docv{position:fixed;inset:0;z-index:60;background:#5B5F66;display:flex;flex-direction:column}
+.docv{position:fixed;inset:0;z-index:60;background:#E1E4EA;display:flex;flex-direction:column}
 .docv-bar{display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:var(--card)}
 .docv-tt{min-width:0;flex:1}
 .docv-tt b{display:block;font-size:17px;line-height:21px}
 .docv-note{display:block;font-size:12.5px;line-height:16px;color:var(--ink2)}
+/* 6.19.1: what is being made, over the pages, on the greeting's sky; the pages to come under it */
+.docv-work{max-width:620px;margin:0 auto;max-height:150px;overflow:hidden;border-radius:18px;transition:max-height .5s cubic-bezier(.22,.8,.18,1),opacity .28s ease-out}
+.docv-work.gone{max-height:0;opacity:0}
+.docv-sky{padding:20px 20px;margin-bottom:14px;border-radius:18px;background:linear-gradient(180deg,#B9D7F5 0,#E1ECF6 62%,#FBF0DD 100%)}
+.docv-sky .wk{gap:16px}
+.docv-blank{margin:0 auto 14px;max-width:620px;aspect-ratio:210/297;background:#FFFFFF;border-radius:3px;box-shadow:0 1px 3px rgba(20,34,54,.12),0 8px 22px rgba(20,34,54,.08);padding:7% 7%}
+.docv-blank i{display:block;height:10px;border-radius:5px;background:#EDEEF2;margin-bottom:10px}
+.docv-blank i.p{height:46%;border-radius:10px;margin:18px 0 20px}
 .docv-pages{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 4px}
 .docv-page{margin:0 auto 14px;max-width:620px}
-.docv-page img{display:block;width:100%;background:#FFFFFF;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-.docv-page small{display:block;color:#E6E6EB;font-size:12px;line-height:16px;padding:5px 2px 0}
+.docv-page img{display:block;width:100%;background:#FFFFFF;box-shadow:0 1px 3px rgba(20,34,54,.14),0 8px 22px rgba(20,34,54,.1)}
+.docv-page small{display:block;color:var(--ink2);font-size:12px;line-height:16px;padding:5px 2px 0}
 .docv-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card)}
 /* the approval sheet as its own PDF (Settings, Design PDF) */
-.docv-sep{margin:8px auto 10px;max-width:620px;color:#FFFFFF;padding-top:12px;border-top:1px solid rgba(255,255,255,.28)}
+.docv-sep{margin:8px auto 10px;max-width:620px;color:var(--ink);padding-top:12px;border-top:1px solid rgba(20,34,54,.16)}
 .docv-sep b{display:block;font-size:15px;line-height:20px}
-.docv-sep span{display:block;font-size:12.5px;line-height:17px;color:#E6E6EB}
+.docv-sep span{display:block;font-size:12.5px;line-height:17px;color:var(--ink2)}
 .docv-sheet{margin:-4px auto 18px;max-width:620px}
 /* the video being made (6.2): its frames as they are drawn, how far it is, a way to stop */
-.vidv{position:fixed;inset:0;z-index:76;background:#0F1410;color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom));gap:12px}
+.vidv{position:fixed;inset:0;z-index:76;background:linear-gradient(180deg,#B9D7F5 0,#E1ECF6 58%,#FBF0DD 100%);color:#10273A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(18px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom))}
 .vidv-pic{flex:0 1 auto;min-height:0;display:flex;justify-content:center}
-.vidv-pic canvas{display:block;height:100%;max-height:56vh;width:auto;max-width:100%;border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.5);background:#1C2420}
-.vidv-tt{width:100%;max-width:340px;display:flex;justify-content:space-between;align-items:baseline;font-size:17px;line-height:22px;font-weight:600;margin-top:6px}
-.vidv-tt b{font-variant-numeric:tabular-nums;color:var(--gold,#F9B233)}
-.vidv-bar{width:100%;max-width:340px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
-.vidv-bar i{display:block;height:100%;width:0;background:#F9B233;border-radius:3px}
-.vidv p{margin:0;font-size:13px;line-height:18px;color:rgba(255,255,255,.72);text-align:center}
-.vidv .bt{margin-top:6px;min-width:140px}
+.vidv-pic canvas{display:block;height:100%;max-height:46vh;width:auto;max-width:100%;border-radius:18px;box-shadow:0 2px 6px rgba(20,34,54,.14),0 16px 40px rgba(20,34,54,.2);background:#FFFFFF}
+/* 6.19.1: the share done: the sun going over the miniature, the percentage in the greeting's typeface under it */
+.vidv-day{flex:none;margin-top:-2px}
+.vidv-tt{flex:none;text-align:center;margin-top:-16px}
+.vidv-tt b{display:block;font-family:var(--serif);font-weight:400;font-size:31px;line-height:35px;font-variant-numeric:tabular-nums}
+.vidv-tt span{font-size:13.5px;line-height:18px;font-weight:500}
+.vidv-tt>span{display:flex;justify-content:center}
+.vidv p{margin:0;font-size:13px;line-height:18px;color:#3F5264;text-align:center}
+.vidv .bt{margin-top:4px;min-width:140px;background:rgba(255,255,255,.72);color:#10273A}
 .inp.area{height:96px;padding:12px 14px;line-height:21px;resize:none;font-family:inherit;display:block}
 .inp.area.tall{height:300px}
 /* Settings, Additional notes: one box a point, numbered */
@@ -320,7 +370,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 
 /* 6.0: the login with the Arka login, and the lead of a plan */
 .lg-logo{display:block;height:52px;max-width:100%;object-fit:contain;object-position:left;margin:2px 0 0 -1px}
-.lg-body{flex:1;overflow-y:auto;padding:8px 0 24px}
+.lg-body{flex:1;overflow-y:auto;padding:0 0 24px}
 .lg-body h1{padding:20px 20px 6px}
 .lg-sub{font-size:15px;line-height:21px;color:var(--ink2);padding:0 20px 20px}
 .lg-pw,.lg-find{padding:0 6px 0 14px}
@@ -332,7 +382,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .lg-foot{padding:8px 20px calc(14px + var(--safe-b));text-align:center}
 .lg-ro{color:var(--ink2);font-weight:600}
 .c.lead .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
-.home-body .nt{margin-top:4px}
+.home-body .nt{margin-top:12px}
 
 /* 6.3: nothing in the tray is cut at the edge of the screen. Rows wrap onto the next line in place of
    scrolling sideways (a half-shown chip read as an empty button, and a sideways swipe from the edge of
@@ -364,7 +414,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .tray .row.sizes .chip{padding:0 4px;justify-content:center;font-size:13.5px;min-width:0}
 .tray .row.sizes .chip.wide{grid-column:span 2}
 /* the gestures of the 3D view in How to use: dots, not numbers */
-ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px;left:9px}
+ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px;left:9px;background:var(--tint)}
 
 /* 6.3.2: the menus. The outputs of a plan as tiles, the lead and its sync at the head, groups apart. */
 .qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 16px 4px}
@@ -402,7 +452,10 @@ ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px
 .gen .mon span{font-size:11px;text-align:center;color:var(--ink2);font-weight:500}
 /* the units tile opens the Generation sheet: a small arrow in its corner says so */
 .tray .w.tap{position:relative;cursor:pointer;width:100%}
-.tray .w.tap:after{content:'›';position:absolute;top:7px;right:11px;color:var(--tint);font-weight:700;font-size:19px;line-height:20px}
+/* beside the label, not the number: 33,080 units of a large system reach the edge of the cell */
+.tray .w.tap:after{content:'›';position:absolute;bottom:10px;right:5px;color:var(--tint);font-weight:700;font-size:15px;line-height:14px}
+@media (max-width:400px){.tray .w.tap:after{content:none}.tray .w{padding-left:9px;padding-right:5px}.tray .w span{letter-spacing:-.1px}}
+@media (max-width:375px){.tray .w span{font-size:11px;letter-spacing:-.15px}.gen .bar b{letter-spacing:-.4px}}
 
 /* 6.5: the system and its tables. The tables under the numbers, three to a line, Add table last; the
    card's structure set with the link to join two sets; a table that does not fit, what solves it. */
@@ -474,10 +527,9 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .cd.clr .cl.bad .clt b{color:var(--late)}
 .cd.clr .clt small{white-space:normal;font-size:12px;line-height:16px}
 /* 6.11: Home, the plans by lead */
-.g .c.leadh{min-height:48px;background:#F4F6F3}
-.g .c.leadh .t{font-size:14.5px;font-weight:600}
-.g .c.leadh .s{margin-top:0}
-.g .c.leadh .nb{height:32px;padding:0 12px;border-radius:999px;background:var(--mint);color:var(--tintd);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+/* 6.18.1: a lead with several plans is a row like a plan's, that opens; New plan for this lead stands under its plans */
+.g .c.leadh.open{background:#F7F9F6}
+.g .c.hm-new .nb{height:32px;padding:0 12px;border-radius:999px;background:var(--mint);color:var(--tintd);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .g .c.plan.in{padding-left:28px}
 .g .c.plan.in .th{width:36px;height:36px;border-radius:10px}
 /* 6.13.0: Structures, its forms and drawings */
@@ -581,5 +633,390 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .qs-nav .bt{flex:1}
 /* the four outputs of Send in one row */
 .tray .row.send{flex-wrap:nowrap}
+/* 6.19.0: where the outputs go (share.js, toRow), over the four of them */
+.tray .g.sendto{margin:10px 12px 8px}
 .tray .row.send .tile.wide{flex:1 1 0;width:auto;min-width:0}
 .tray .row.send .tile small{white-space:normal}
+/* 6.16.0: the Sun map: its key under the time on the view, the best position on the roof */
+.sunlegend{position:absolute;left:10px;top:60px;width:168px;z-index:3;background:rgba(255,255,255,.95);border-radius:12px;padding:7px 10px 7px;box-shadow:0 1px 5px rgba(0,0,0,.16);pointer-events:none;display:flex;flex-direction:column;gap:3px}
+.sunlegend[hidden]{display:none}
+.sunlegend b{font-size:11.5px;line-height:14px;font-weight:600;color:var(--ink)}
+.sunlegend .hd1{display:flex;align-items:baseline;gap:5px}
+.sunlegend>i{height:8px;border-radius:4px;display:block}
+.sunlegend .tk{display:flex;justify-content:space-between}
+.sunlegend small{font-size:10.5px;line-height:13px;color:var(--ink2)}
+.sunlegend small.ln{color:var(--ink);font-weight:600;font-size:11px;line-height:14px;padding-top:2px}
+.wl.bst{background:#FFFFFF;color:var(--greend,#1B5E20);border:2px solid var(--tint);padding:4px 10px;font-weight:700}
+.wl.bst small{opacity:1;color:var(--tint);font-weight:700;margin:0 0 0 4px}
+.wl.bst.here{background:var(--tint);color:#FFFFFF;border-color:#FFFFFF}
+/* the sun's path: the compass on its ring, the days on their arcs, three hours */
+.wl.cmp{width:22px;height:22px;padding:0;text-align:center;line-height:22px;border-radius:11px;font-size:12px;font-weight:700;background:rgba(255,255,255,.95);color:var(--ink);pointer-events:none}
+.wl.cmp.n{color:#D33A3F}
+.wl.arc{font-size:11.5px;line-height:15px;padding:1px 8px;color:#FFFFFF;font-weight:700;pointer-events:none}
+.wl.hr{font-size:11px;line-height:14px;padding:1px 7px;background:rgba(28,28,30,.78);color:#FFFFFF;pointer-events:none}
+/* three buttons in one row under the tables of the system */
+.btns.three{flex-wrap:nowrap;gap:7px}
+.btns.three .bt{min-width:0;font-size:14.5px;padding:0 8px;white-space:nowrap}
+.btns.three .bt.f{flex:1.5 1 auto}
+.setpick.two button b{font-size:13.5px}
+.cd .sub2{display:block;font-size:11.5px;line-height:14px;color:var(--ink2);margin:7px 0 -1px}
+/* 6.16.0: the Sun tab of the fifth paper */
+.tray .row.days{flex-wrap:nowrap}
+.tray .row.days .chip,.tray .row.onview .chip,.chips.months .chip{justify-content:center;text-align:center}
+.tray .row.days .chip{flex:1 1 auto;padding:0 6px;min-width:0}
+.wg.four.facts .w{align-items:center;text-align:center;padding:7px 4px 8px}
+.wg.four.facts .w span{font-size:11.5px;line-height:14px;color:var(--ink2)}
+.wg.four.facts .w b{font-size:15px;line-height:19px}
+/* 6.18.2, build 159 (his picture of 24 Dec: the four chips of View layers touched their edges on a phone of 360 px,
+   their words 308 px wide in a row of 315): two rows of two, each word with room */
+.tray .row.onview{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tray .row.onview .chip{padding:0 10px;min-width:0;font-size:14px}
+.tlbl.two{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tlbl.two .lk{text-transform:none;letter-spacing:0;font-size:13px;line-height:17px;color:var(--tint);font-weight:600;background:none;padding:4px 0;white-space:nowrap}
+.cards.yr .cd{padding:9px 12px 10px}
+.cards.yr .cd .ln.col{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+.cards.yr .cd b{font-size:19px;line-height:23px}
+.gen.mini{margin:0 12px;padding:10px 12px 6px;background:var(--card);border-radius:14px}
+.gen.mini .bars{height:84px;align-items:flex-end}
+.gen.mini .bar b{font-size:9.5px;line-height:12px}
+.gen.mini .mon span{font-size:10.5px}
+.chips.months{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;padding:4px 16px 0}
+.chips.months .chip{padding:0;min-width:0}
+.slider.date{padding:14px 16px 4px}
+.slider.date .when{min-width:118px;text-align:right}
+/* 6.16.0: the column spacing typed on its drawing */
+.chips+.sx-art{margin-top:8px}
+.sx-art [data-edit]:active rect{fill:var(--mint)}
+.nt .bt.sm{margin-top:8px}
+.kv .vv.red{color:var(--late);font-weight:600;white-space:normal;text-align:right;max-width:52%}
+/* 6.16.0: the facing by the sun */
+.sunface{width:min(78vw,330px);aspect-ratio:1;touch-action:none;margin:auto}
+.sunface svg{width:100%;height:100%;display:block;overflow:visible}
+.sunread{display:flex;align-items:center;gap:12px;padding:0 4px 10px}
+.sunread>div{flex:1;text-align:center;display:flex;flex-direction:column;align-items:center}
+.sunread small{font-size:12.5px;line-height:16px;opacity:.8}
+.sunread b{font-size:26px;line-height:31px;font-weight:700}
+.sunread span{font-size:13px;line-height:17px;opacity:.85}
+.sunread .bt{width:58px;height:46px;flex:none}
+/* a narrow phone: the arrow of the units card beside its words, clear of the number */
+@media (max-width:380px){.tray .w.tap:after{top:auto;bottom:8px;right:9px}}
+/* 6.17.0: the Solar tab (the eighth paper, A; the ninth paper, section 3): the result as one strip, the system size as
+   one control, the Layout cell, the tables as a table, the lightning arrester as a row, four design parameters */
+.sv{margin-top:0}
+.sv *,.sv-opt *,.sv-sz *{font-variant-numeric:tabular-nums}
+.sv-top{height:16px;position:relative}
+.sv-top i{position:absolute;right:16px;top:1px;font-style:normal;font-size:10.5px;line-height:14px;color:var(--ink3)}
+.sv-go{display:inline-flex;flex-shrink:0;color:#C7C7CC}
+.sv-lock{display:inline-flex;flex-shrink:0;color:var(--goldink)}
+/* 6.18.2, build 159: more of the width for the last figure ("solar access" stood 4 px from the edge at 360 px) */
+/* build 160: the build machine draws text with full hinting, wider than a phone does ("solar access" by 6 px at 11.5 px): the fourth column takes 5 px from the first and the third */
+/* 6.19.2: each at least as wide as its own words ("10 of 11" ran over the line into the kWp) */
+.sv-strip{margin:0 12px;background:var(--card);border-radius:14px;display:grid;grid-template-columns:minmax(max-content,.785fr) minmax(max-content,.82fr) minmax(max-content,1.195fr) minmax(max-content,1.2fr);overflow:hidden}
+.sv-strip>*{padding:8px 8px 9px 11px;border-left:1px solid var(--sep);min-width:0;text-align:left;background:none}
+.sv-strip>*:first-child{border-left:0}
+.sv-strip b{display:flex;align-items:center;gap:2px;font-size:18px;line-height:23px;font-weight:600;white-space:nowrap}
+.sv-strip b .sv-go{margin-left:auto}
+.sv-strip span{display:block;font-size:11.5px;line-height:14px;color:var(--ink2);white-space:nowrap;margin-top:1px}
+.sv-strip .att b,.sv-strip .att>span{color:var(--goldink)}
+.sv-strip button:active{background:#F1F1F5}
+.sv-cap{display:flex;justify-content:space-between;align-items:center;margin:9px 16px 3px;height:20px;font-size:11.5px;letter-spacing:.045em;text-transform:uppercase;color:var(--ink2);font-weight:600;white-space:nowrap}
+.sv-lk{display:inline-flex;align-items:center;gap:1px;text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:var(--tint);min-height:44px;margin:-12px 0;padding:0 0 0 12px;background:none;white-space:nowrap}
+.sv-lk .sv-go{color:var(--tint)}
+.sv-seg{margin:0 12px;background:var(--card);border-radius:12px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;height:44px;padding:3px}
+.sv-seg button{border-radius:9px;font-size:15px;font-weight:500;color:var(--ink);background:none;min-width:0;padding:0}
+.sv-seg button.on{background:var(--tint);color:#FFFFFF;font-weight:600}
+.sv-seg button.no{color:#B4B4BA;text-decoration:line-through;text-decoration-thickness:1.5px}
+.sv-row{margin:6px 12px 0;background:var(--card);border-radius:14px;min-height:52px;padding:7px 10px 8px 13px;display:flex;align-items:center;gap:10px}
+.sv-row .sv-tx{flex:1;min-width:0;text-align:left;background:none;padding:0;display:block}
+.sv-row small{display:block;font-size:12px;line-height:15px;color:var(--ink2)}
+.sv-row b{display:flex;align-items:center;gap:5px;font-size:15.5px;line-height:20px;font-weight:600;white-space:nowrap;overflow:hidden}
+.sv-row b em{font-style:normal;font-weight:500;color:var(--ink2);overflow:hidden;text-overflow:ellipsis}
+.sv-row i{display:block;font-style:normal;font-size:12px;line-height:16px;color:var(--ink2);white-space:normal}
+.sv-row.att b,.sv-row.att b em{color:var(--goldink)}
+.sv-row.bad b,.sv-row.bad b em{color:var(--late)}
+.sv-row .sv-act{height:34px;padding:0 13px;border-radius:17px;border:1.5px solid var(--tint);color:var(--tint);font-size:14px;font-weight:600;background:none;white-space:nowrap;flex-shrink:0}
+.sv-row .sv-act:active{background:var(--mint)}
+.sv-row .sv-lk{margin:0;min-height:36px;padding-left:6px}
+.sv-tb{margin:6px 12px 0;background:var(--card);border-radius:14px;overflow:hidden}
+/* 6.18.2, build 159: a gap between the columns and more of the width for "Shaded, 21 Dec" (on a phone of 360 px that
+   head filled its column and touched "Panels") */
+.sv-tb .sv-th,.sv-tb .sv-tr{display:grid;grid-template-columns:1.1fr .62fr 1.33fr 1fr 20px;column-gap:6px;align-items:center;padding:0 6px 0 13px;width:100%;background:none;text-align:left}
+.sv-tb .sv-th{height:26px;font-size:11.5px;color:var(--ink2);border-bottom:1px solid var(--sep);white-space:nowrap}
+.sv-tb .sv-tr{height:44px;border-bottom:1px solid var(--sep2,#EDEDF0);font-size:15px;color:var(--ink)}
+.sv-tb .sv-tr:active{background:#F1F1F5}
+.sv-tb .sv-th span:nth-child(n+2),.sv-tb .sv-tr span:nth-child(n+2){text-align:right}
+.sv-tb .sv-tr b{font-weight:600;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.sv-tb .sv-tr .amb{color:var(--goldink);font-weight:600}
+.sv-tb .sv-tr.bad b,.sv-tb .sv-tr.bad .amb{color:var(--late)}
+.sv-tb .sv-tr.bad span:nth-child(3){font-size:12.5px;white-space:nowrap}
+.sv-tb .sv-tr .sv-go{justify-self:end}
+.sv-tb .sv-add{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 8px 0 13px}
+.sv-tb .sv-add>button:first-child{display:flex;align-items:center;gap:5px;height:44px;font-size:14.5px;font-weight:600;color:var(--tint);background:none;padding:0 10px 0 0}
+.sv-tb .sv-add .sv-lk{margin:0;font-size:13.5px}
+.sv-kv{margin:6px 12px 0;background:var(--card);border-radius:14px;height:44px;padding:0 6px 0 13px;display:flex;align-items:center;gap:8px;font-size:15px;width:calc(100% - 24px);text-align:left}
+.sv-kv>span:first-child{flex:1;white-space:nowrap}
+.sv-kv em{font-style:normal;color:var(--ink2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-kv em.lk{color:var(--tint);font-weight:600}
+.sv-kv:active{background:#F1F1F5}
+.sv-cells{margin:0 12px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sv-cell{background:var(--card);border-radius:14px;padding:8px 12px 9px;min-width:0;text-align:left;display:block}
+.sv-cell:active{background:#F1F1F5}
+.sv-cell small{display:block;font-size:12px;line-height:16px;color:var(--ink2)}
+.sv-cell b{display:block;font-size:15.5px;line-height:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-cell i{display:block;font-style:normal;font-size:11.5px;line-height:14px;color:var(--ink3);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv .row.tiles{margin-top:2px}
+/* the Position cell of a table's card */
+.tray>.sv-row{margin:0 12px 8px}
+/* Layout options: each option with its plan, its shade on 21 December, its generation */
+.sv-opts{margin:0 16px;background:var(--card);border-radius:16px;overflow:hidden}
+.sv-opt{display:grid;grid-template-columns:76px 1fr auto;gap:12px;align-items:center;width:100%;padding:10px 14px 10px 10px;background:none;text-align:left;border-top:1px solid var(--sep2,#EDEDF0);color:var(--ink)}
+.sv-opt:first-child{border-top:0}
+.sv-opt:active{background:#F1F1F5}
+.sv-opt:disabled{opacity:1}
+.sv-thumb{display:block;border-radius:8px;background:#E6E3DC}
+.sv-opt .sv-thumb{width:100%;height:auto}
+.sv-opt .m{min-width:0;display:block}
+.sv-opt .m b{display:block;font-size:15px;line-height:20px;font-weight:600}
+.sv-opt .m span{display:block;font-size:13px;line-height:17px;font-weight:600;margin-top:1px}
+.sv-opt .m span.ok{color:var(--tintd)}.sv-opt .m span.amb{color:var(--goldink)}
+.sv-opt .m small{display:block;font-size:12px;line-height:16px;color:var(--ink2);margin-top:1px}
+.sv-opt .val{text-align:right;display:block;white-space:nowrap}
+.sv-opt .val b{display:block;font-size:16px;line-height:20px;font-weight:600}
+.sv-opt .val small{display:block;font-size:11px;line-height:14px;color:var(--ink2)}
+.sv-opt .val i{display:inline-block;font-style:normal;font-size:12.5px;line-height:17px;font-weight:600;margin-top:2px;color:var(--ink2)}
+.sv-opt .val i.up{color:var(--tintd)}.sv-opt .val i.dn{color:var(--late)}
+.sv-opt .val i.cur{background:var(--mint);color:var(--tintd);padding:0 7px;border-radius:9px}
+.sv-auto{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px 9px 14px;background:none;text-align:left}
+.sv-auto .m{flex:1;min-width:0;display:block}
+.sv-auto .m b{display:block;font-size:15px;line-height:20px;font-weight:600;color:var(--ink)}
+.sv-auto .m small{display:block;font-size:12.5px;line-height:16px;color:var(--ink2)}
+.sv-auto:active{background:#F1F1F5}
+.sv-wait{display:flex;align-items:center;gap:10px;margin:14px 20px 4px;font-size:13.5px;color:var(--ink2)}
+/* Size comparison: a row a size */
+.sv-szs{margin:0 16px;background:var(--card);border-radius:16px;overflow:hidden}
+.sv-sz{display:grid;grid-template-columns:1.1fr .7fr 1fr .95fr 1.2fr;column-gap:6px;align-items:center;width:100%;min-height:46px;padding:0 14px;background:none;text-align:left;border-top:1px solid var(--sep2,#EDEDF0);font-size:15px;color:var(--ink)}
+.sv-sz.head{min-height:40px;border-top:0;font-size:11.5px;line-height:13.5px;color:var(--ink2);align-items:end;padding-bottom:6px}
+.sv-sz.head span:nth-child(n+2),.sv-sz>span.num{text-align:right}
+.sv-sz b{font-weight:600;white-space:nowrap}
+.sv-sz .amb{color:var(--goldink);font-weight:600}
+.sv-sz .why{grid-column:2 / -1;text-align:right;font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-sz.no b{color:#8E8E93;text-decoration:line-through;text-decoration-thickness:1.5px}
+.sv-sz.cur{background:var(--mint)}
+.sv-sz:not(.head):not(.wait):active{background:#F1F1F5}
+@media (max-width:340px){.sv-strip>*{padding-left:8px;padding-right:4px}}
+@media (max-width:380px){.sv-strip b{font-size:16.5px}.sv-tb .sv-tr{font-size:14px}.sv-row b{font-size:14.5px}.sv-sz{font-size:14px;padding:0 10px}.sv-opt{grid-template-columns:64px 1fr auto;gap:9px}}
+
+/* 6.17.1: an object by a picture of its own 3D model (js/thumbs.js): in the Add sheet, on the tiles of Build, in a
+   card's head. Until the picture is made, and for a kind that has none, the icon of the kind */
+.th{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--tint)}
+.th img{display:block;width:100%;height:100%;object-fit:contain}
+.adds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 16px}
+.adt{background:var(--card);border-radius:14px;padding:8px 3px 9px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:104px;font-size:12px;line-height:15px;font-weight:500;color:var(--ink);text-align:center}
+.adt:active{background:#F1F1F5}
+.adt span:last-child{display:block;max-width:100%;overflow-wrap:anywhere}
+.sheet .adds+.lbl{padding-top:16px}
+.tile .th{margin-bottom:1px}
+.selhead .th{background:var(--card);border-radius:10px}
+/* 6.17.1: a licence text, and the plain button that opens the list of licences */
+.msg.lic{font-size:12px;line-height:17px;overflow-wrap:anywhere}
+.bt.tx{background:none;color:var(--tint);height:40px;font-size:14px;font-weight:600;padding:0 8px}
+/* 6.17.2: a colour shown as itself in a list (the wall colours of the house) */
+.it.swatch{border:1px solid rgba(0,0,0,.16)}
+/* 6.17.3, Training (js/trainui.js): Sample plans and Guides as two lists of one sheet; a sample plan's card with the
+   picture of its 3D model; the brief of an opened plan */
+.tr-seg{margin:2px 16px 12px}
+.tr-seg button{height:36px;font-size:14px}
+.tr-levels{padding-bottom:12px}
+.tr-levels .chip i{font-style:normal;font-weight:500;opacity:.62;margin-left:1px}
+.tr-list{display:grid;gap:10px;padding:0 16px}
+.tr-card{display:flex;gap:12px;align-items:flex-start;width:100%;padding:10px;border:none;border-radius:16px;background:var(--card);text-align:left;color:var(--ink)}
+.tr-card:active{background:#F1F1F5}
+.tr-pic{width:112px;height:112px;border-radius:12px;background:#E9ECEF;flex:none;display:flex;align-items:center;justify-content:center;color:var(--ink3);overflow:hidden}
+.tr-pic img{display:block;width:100%;height:100%;object-fit:cover}
+.tr-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding-top:1px}
+.tr-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tr-h b{font-size:15.5px;line-height:20px;font-weight:650}
+.tr-h b.num{white-space:nowrap;flex:none}
+.tr-m small{font-size:12.5px;line-height:17px;color:var(--ink2)}
+.tr-res{font-size:13.5px;line-height:19px;font-weight:600;margin-top:3px}
+.tr-shows{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tr-shows i{font-style:normal;font-size:11.5px;line-height:16px;padding:2px 8px;border-radius:8px;border:1px solid var(--sep);color:var(--ink2);white-space:nowrap}
+.tr-done{font-size:12.5px;color:var(--ink2);text-transform:none;letter-spacing:0;font-weight:500}
+.tr-acts{grid-template-columns:1fr 1fr;margin-top:12px;padding-bottom:6px}
+.tr-acts .bt{padding:0 8px;font-size:14.5px}
+.gd-chart .gd-fig{background:#FFFFFF}
+.tr-brief .kv{min-height:40px;padding:5px 16px}
+.tr-brief .kv .k{font-size:14.5px}
+.tr-brief div.kv .k{flex:0 1 auto;color:var(--ink2)}
+.tr-brief .kv .vv.dark{flex:1;max-width:none;font-size:14.5px;font-weight:600}
+.tr-acts.foot{position:sticky;bottom:0;background:var(--bg);padding-top:10px;padding-bottom:2px;margin-top:6px;z-index:1}
+.gd-chart .hint{padding:0 20px 6px}
+.sheet-body .lbl+.gd-fig{margin-top:0}
+/* 6.17.4: the tray's handle and its two positions (app.js, trayTo). The handle takes the 16 px the tray gave up, so
+   the 3D view is as high as it was; lowered, the tray is the one line of the results */
+.tray-h{flex-shrink:0;height:16px;position:relative;background:var(--bg);border-top:1px solid rgba(0,0,0,.06);touch-action:none;z-index:3;-webkit-user-select:none;user-select:none}
+.tray-h::before{content:"";position:absolute;left:26%;right:26%;top:-12px;bottom:-12px}
+.tray-grab{position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#C7C7CC}
+.tray-h:active .tray-grab{background:#9A9AA0}
+.tray-h i{position:absolute;right:16px;top:2px;font-style:normal;font-size:10.5px;line-height:13px;color:var(--ink3)}
+.tray-strip{flex-shrink:0;background:var(--bg);padding:0 0 8px}
+#edit.low .tray{display:none}
+/* 6.17.4: the number pad in its lower form (ui.js, pad): as high as the tray and the tabs, the view above it not
+   dimmed; the number and its conversion at the left, Measure with the phone and the units at the right */
+.sheet.kpad{padding-bottom:calc(10px + var(--safe-b));max-height:88%}
+.sheet.kpad .grab{margin-bottom:6px}
+.sheet.kpad .sheet-head{padding:0 12px 6px 20px}
+.sheet.kpad .sheet-head h2{font-size:17px;line-height:22px}
+.sheet.kpad .sheet-head .small{margin-top:1px;font-size:12.5px;line-height:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kpad .kp-top{display:flex;align-items:center;gap:8px;padding:0 16px 2px 20px;text-align:left}
+.kp-val{flex:1;min-width:0}
+.kpad .kp-num{font-size:30px;line-height:34px;white-space:nowrap}
+.kpad .kp-conv{font-size:13.5px;line-height:17px;min-height:17px;white-space:nowrap}
+.kpad .kp-seg{margin:0;flex:none}
+.kpad .kp-seg button{height:32px;font-size:13px;padding:0 9px;flex:none}
+.kp-x{width:40px;height:36px;border-radius:10px;background:var(--mint);color:var(--tintd);display:flex;align-items:center;justify-content:center;border:none;flex:none}
+.kp-x:active{background:#D6EAD8}
+.kpad .kp-note{padding:0 20px;min-height:0;font-size:12.5px;line-height:16px}
+.kpad .kp-note:empty{display:none}
+.kp-what{padding:0 20px 2px;font-size:12.5px;line-height:16px;color:var(--ink2)}
+.kpad .kp-pre{padding:6px 16px 2px}
+.kpad .kp-pre .chip{height:32px}
+.kpad .kp-link{padding:0 16px;font-size:12.5px;line-height:16px}
+.kpad .kp-link button{padding:4px 6px;font-size:12.5px}
+.kpad .kp-next{margin:2px 20px 0;font-size:12px}
+.kpad .kp-art{margin-bottom:4px}
+.sheet.kpad .sheet-body{flex:1;display:flex;flex-direction:column}
+.kpad .kp{gap:6px;padding:6px 16px 0;flex:1;grid-auto-rows:minmax(clamp(40px,5.4vh,50px),1fr)}
+.kpad .kp-k{height:auto;border-radius:12px;font-size:21px}
+.kpad .kp-k.fn{font-size:16px}
+.kpad .kp-k.sm{font-size:14.5px}
+/* in a run (board 6): Next two rows high, with the name of the number that follows */
+.kp-k.go.tall{grid-column:auto;grid-row:span 2;flex-direction:column;gap:3px;padding:4px 5px}
+.kp-k.go.tall b{font-size:17px;line-height:21px;font-weight:700}
+.kp-k.go.tall small{font-size:10.5px;line-height:12.5px;font-weight:600;opacity:.92;text-align:center;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+/* the link beside the chips: Floor 3,200 */
+.kp-pre.grid .kp-lk{background:none;border:none;color:var(--tint);font-weight:600;font-size:12.5px;line-height:15px;padding:0 2px 0 6px;white-space:nowrap}
+.kpad .kp-ask{margin:4px 12px 0}
+/* 6.17.4: the dimension being entered on the number pad, drawn on the model (edit.js, E.dim) */
+.overlay svg.dimv{z-index:3;pointer-events:none}
+.dimv path{fill:none;stroke:var(--tint);stroke-width:2.4;stroke-linecap:round}
+.dimv path.o{stroke:#FFFFFF;stroke-width:5;opacity:.9}
+.dimv path.bad{stroke:var(--late)}
+.dimv path.w{stroke:#28963B;stroke-width:4;opacity:.8}
+.dimv .wn circle{fill:#FFFFFF;stroke:var(--tint);stroke-width:1.6}
+.dimv .wn text{font:700 12px/1 Inter,system-ui,sans-serif;fill:var(--tintd)}
+.dimt{position:absolute;transform:translate(-50%,-50%);z-index:4;pointer-events:none;background:var(--tint);color:#FFFFFF;border-radius:11px;padding:2px 9px;font-size:13px;line-height:18px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.dimt.bad{background:var(--late)}
+/* 6.17.5: Home (board 7): Site visits today, and the head of a group with a figure at its right */
+.lbl.hv-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.hv-h .hv-d{font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--ink2)}
+.hv-c{align-items:center;gap:11px;min-height:62px}
+.hv-t{width:50px;flex:none;text-align:center;line-height:1}
+.hv-t b{display:block;font-size:17px;line-height:21px;font-weight:700}
+.hv-t small{display:block;font-size:11.5px;line-height:14px;color:var(--ink2)}
+.hv-c .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hv-c .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hv-b{flex:none;height:36px;padding:0 13px;border-radius:999px;border:none;background:var(--tint);color:#FFFFFF;font-size:13.5px;font-weight:600;white-space:nowrap}
+.hv-b.open{background:var(--mint);color:var(--tintd)}
+.hv-b:active{opacity:.82}
+.hv .cap{margin-top:6px}
+/* App settings, Pending setup: what is not set yet, in the amber of a thing that needs a look */
+.hv-h .hv-d.att{color:var(--goldink);font-weight:600}
+.c .s.att{color:var(--goldink)}
+
+/* 6.18.0: Solar, Structure. A product by its height, its coatings as a choice on the row, its availability */
+.c.st-prod{align-items:flex-start;cursor:pointer}
+.c.st-prod.on .t{color:var(--tintd);font-weight:600}
+.st-side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0}
+.st-side .sx-pill{margin:5px 0 0}
+.st-seg{display:flex;padding:3px;border-radius:11px;background:#ECECF0}
+.st-coat{min-width:52px;height:32px;padding:0 10px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--ink2);background:transparent}
+.st-coat.on{background:#FFFFFF;color:var(--tintd);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.c.st-prod:not(.on) .st-coat.on{background:transparent;color:var(--ink2);box-shadow:none}
+.kv .vv.gy{color:var(--ink3)}
+.kv .k small[data-stock="order"]{color:var(--goldink);font-weight:600}
+.kv .k small[data-stock="stock"]{color:var(--ok);font-weight:600}
+/* 6.19.1: the opening, the greeting's card and work in progress: css/motion.css */
+/* 6.18.1: Home. The head: the sync state and the person */
+.home-top{align-items:center}
+.hm-sync{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--ok);background:transparent}
+.hm-sync.wait{color:var(--goldink)}.hm-sync.err{color:var(--late)}
+.hm-me{width:40px;height:40px;border-radius:20px;flex:none;background:var(--mint);color:var(--tintd);font-size:14.5px;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;justify-content:center}
+.hm-me:active{opacity:.8}
+/* Plans: the search, the filters, the list */
+.hm-search{display:flex;align-items:center;gap:8px;height:44px;margin:0 16px;padding:0 6px 0 12px;border-radius:12px;background:#E4E4EA;color:var(--ink2)}
+.hm-search .i{display:flex;flex:none}
+.hm-search input{flex:1;min-width:0;height:100%;border:none;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
+.hm-search input::placeholder{color:var(--ink2)}
+.hm-search input::-webkit-search-cancel-button{display:none}
+.hm-x{width:32px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--ink2);background:transparent}
+.hm-x[hidden]{display:none}
+.chips.hm-f{padding-top:10px;padding-bottom:10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips.hm-f::-webkit-scrollbar{display:none}
+.hm-f .chip small{font-size:13px;font-weight:500;color:var(--ink3);margin-left:1px}
+.hm-f .chip.on small{color:rgba(255,255,255,.78)}
+.plan .th.pic,.leadh .th.pic{background:#E9ECEF;overflow:hidden}
+.plan .th img,.leadh .th img{display:block;width:100%;height:100%;object-fit:cover}
+/* 6.19.1: a picture on its way: the light passes over its place */
+.plan .th.wait,.leadh .th.wait{background:#E9E9EF;color:#C4C5CE}
+.c.leadh{cursor:pointer}
+.hm-chev{display:flex;flex:none;color:var(--ink3);transition:transform .18s ease-out}
+.c.leadh.open .hm-chev{transform:rotate(90deg)}
+.c.hm-new{min-height:48px;padding-left:28px}
+.hm-list .empty{margin-top:18px}
+@media (prefers-reduced-motion: reduce){.hm-chev{transition:none}}
+/* 6.18.2, build 159: a switch at the right of a row (Send message, on the Share sheet and the video's) */
+.c .sw{flex:none;margin-left:auto;width:50px;height:30px;border-radius:15px;background:#D1D1D6;position:relative;transition:background .18s}
+.c .sw::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:12px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .18s}
+.c .sw.on{background:var(--tint)}
+.c .sw.on::after{transform:translateX(20px)}
+@media (prefers-reduced-motion:reduce){.c .sw,.c .sw::after{transition:none}}
+/* 6.18.2, build 161: Render again, at the right of the design document's bar */
+.docv-again{flex:none;height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--mint);color:var(--tintd);font-weight:600;font-size:13.5px;white-space:nowrap}
+.docv-again[disabled]{opacity:.4}
+
+/* ---------- 6.20.0: the design link (linkui.js) ---------- */
+.lk-row{cursor:pointer}
+.lk-row .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lk-row .bt.sm{flex:none}
+.lk-st{display:flex;align-items:center;gap:12px;margin:2px 16px 0;padding:13px 14px;border-radius:16px;background:var(--card);flex-wrap:wrap}
+.lk-st>.i{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#EEF1F5;color:var(--ink2);flex:none}
+.lk-st .m{flex:1;min-width:0}
+.lk-st b{display:block;font-size:17px;line-height:22px;font-weight:650;color:var(--ink)}
+.lk-st .m span{display:block;font-size:13.5px;line-height:18px;color:var(--ink2);overflow-wrap:anywhere}
+.lk-st.ok{background:var(--okbg)}.lk-st.ok>.i{background:#fff;color:var(--ok)}.lk-st.ok b{color:var(--ok)}
+.lk-st.late{background:var(--goldsoft)}.lk-st.late>.i{background:#fff;color:#7A4B00}.lk-st.late b{color:#5C3B00}.lk-st.late .m span{color:#5C3B00}
+.lk-sign{flex-basis:100%;margin:0 0 -4px 52px}
+.lk-sign svg{display:block;width:min(210px,70%);height:auto;fill:none;stroke:#1B2F8A;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.lk .acts.pad{margin-top:12px}
+.lk-qa{margin-top:12px}
+.lk-ask{align-items:flex-start}
+.lk-ask .lk-q{font-size:15px;line-height:20px;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere}
+.lk-ask.ok .lk-q{color:var(--ink2)}
+.lk-acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.lk-qr{margin:6px auto 0;width:min(300px,78vw);background:#fff;border-radius:18px;padding:12px}
+.lk-qr svg{display:block;width:100%;height:auto;fill:#000}
+.lk-url{text-align:center;font-size:14px;line-height:19px;color:var(--ink);margin:12px 20px 0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.lk-step{align-items:flex-start;gap:8px;position:relative}
+.lk-step>b{width:26px;height:26px;border-radius:13px;background:var(--okbg);color:var(--ok);display:flex;align-items:center;justify-content:center;font-size:13px;flex:none;margin-top:9px}
+.lk-step .m{display:flex;flex-direction:column;gap:2px}
+/* the name of a step has the whole line; its time shares the second one with the button that removes it */
+.lk-step .inp{min-height:40px;padding:0 8px;font-size:15.5px}
+.lk-step .ib{position:absolute;right:8px;bottom:9px}
+.lk-step .inp.b{font-size:14px;color:var(--ink2);width:calc(100% - 44px)}
+@media (max-width:380px){.lk-step .inp{font-size:14px;padding:0 4px}}
+textarea.inp{line-height:1.4;padding-top:11px;padding-bottom:11px;resize:vertical;height:auto}
+/* the page on this phone */
+.lk-view{position:fixed;inset:0;z-index:62;background:#D9E4EE;opacity:0;transform:translateY(24px);transition:opacity .22s ease-out,transform .3s cubic-bezier(.22,.8,.18,1)}
+.lk-view.in{opacity:1;transform:none}
+.lk-page{position:absolute;inset:0;width:100%;height:100%;border:0}
+.lk-x{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top));width:40px;height:40px;border:0;border-radius:13px;background:rgba(255,255,255,.88);color:#16401F;display:flex;align-items:center;justify-content:center;z-index:2}
+
+/* the spot a customer showed, on the model */
+.askt{position:absolute;transform:translateY(calc(-100% - 14px));max-width:min(270px,76vw);background:#16401F;color:#fff;border-radius:12px;padding:9px 6px 9px 12px;font-size:14px;line-height:18.5px;font-weight:500;display:flex;gap:4px;align-items:flex-start;box-shadow:0 3px 14px rgba(20,34,54,.28);z-index:4}
+.askt span{white-space:pre-line;overflow-wrap:anywhere;max-height:112px;overflow:auto}
+.askt button{border:0;background:none;color:#fff;width:32px;height:28px;margin:-4px 0;padding:0;flex:none;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+.askt button svg{position:static;width:16px;height:16px;flex:none}
+.askt::after{content:"";position:absolute;left:var(--at,50%);top:100%;width:14px;height:14px;margin:-8px 0 0 -7px;background:#16401F;transform:rotate(45deg);border-radius:2px;z-index:-1}
+.askt::before{content:"";position:absolute;left:var(--at,50%);top:calc(100% + 9px);width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #16401F}
+

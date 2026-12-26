@@ -40,6 +40,31 @@
     return res;
   }
 
+  /* The units a year, by SolarSquare's formula (Bharat, 8 Dec: "keep solar square one for up"; 22 Dec, 6.16.0: "use the
+     solar square generation formula all over everywhere"): the system's kW times what 1 kW makes in a year where it stands
+     (S.unitsPerKwp, 1,310 in Uttar Pradesh), spread over the months by their table; then what this roof changes, month by
+     month: the tilt and the facing of each table, and the shade found on its panels. The one place the app counts units:
+     the Solar and the Sun tab, the PDF, the video, the message and Arka's summary all read it.
+     sh: a shade count (RP.shade.panelsShade); marks: write each table's share on it. Gives { units, month, base (the
+     formula alone), dir (with the tilt and the facing) } */
+  function unitsOf(plan, S, res, sh, marks) {
+    const yieldM = GEN_SHARE.map((f) => S.unitsPerKwp * f), month = new Array(12).fill(0);
+    let base = 0, dir = 0;
+    for (const g of res.ours) {
+      const list = sh.panels.get(g.id) || [];
+      const tilt = Math.round(g.tiltDeg * 10) / 10, fm = SH.directionMonths(tilt, g.facing, S.location);
+      const kwp = (g.count * (plan.solar.watt || 580)) / 1000;
+      let units = 0;
+      for (let m = 0; m < 12; m++) {
+        const lm = list.length ? list.reduce((a, p) => a + (p.lossM ? p.lossM[m] : p.loss), 0) / list.length : 0;
+        const full = kwp * yieldM[m], turned = full * fm[m], u = turned * (1 - lm);
+        base += full; dir += turned; month[m] += u; units += u;
+      }
+      if (marks) { g.units = units; g.loss = list.length ? list.reduce((a, p) => a + p.loss, 0) / list.length : 0; g.factor = SH.directionFactor(tilt, g.facing, S.location); }
+    }
+    return { units: month.reduce((a, v) => a + v, 0), month, base, dir };
+  }
+
   /* the slow part, done after a change settles: shade on every panel, the units a year */
   function shadeOf(plan, S, res) {
     const sh = SH.panelsShade(res.W, res.tables, plan, S);
@@ -50,48 +75,72 @@
       return PL.HOW_ERR[how] || 0;
     };
     const dbl = SH.panelsShade(res.W, res.tables, plan, S, { decOnly: true, boost });
-    // 6.3.2, as SolarSquare works it out: the kW times what 1 kW makes in each month where it stands,
-    // then this roof's own tilt and facing and the shade found on it, month by month
-    const yieldM = GEN_SHARE.map((f) => S.unitsPerKwp * f), month = new Array(12).fill(0);
     for (const g of res.ours) {
-      const list = sh.panels.get(g.id) || [];
-      const d = dbl.panels.get(g.id) || [];
+      const list = sh.panels.get(g.id) || [], d = dbl.panels.get(g.id) || [];
       list.forEach((p, k) => { p.doubt = !p.decAt.length && d[k] && d[k].decAt.length > 0; });
-      const loss = list.length ? list.reduce((a, p) => a + p.loss, 0) / list.length : 0;
-      g.loss = loss;
-      const tilt = Math.round(g.tiltDeg * 10) / 10, fm = SH.directionMonths(tilt, g.facing, S.location);
-      g.factor = SH.directionFactor(tilt, g.facing, S.location);
-      const kwp = (g.count * (plan.solar.watt || 580)) / 1000;
-      g.units = 0;
-      for (let m = 0; m < 12; m++) {
-        const lm = list.length ? list.reduce((a, p) => a + (p.lossM ? p.lossM[m] : p.loss), 0) / list.length : 0;
-        const u = kwp * yieldM[m] * fm[m] * (1 - lm);
-        month[m] += u; g.units += u;
-      }
     }
-    const units = month.reduce((a, v) => a + v, 0);
+    const u = unitsOf(plan, S, res, sh, true);
     res.shade = sh;
-    res.units = units;
-    res.unitsMonth = month;
+    res.units = u.units;
+    res.unitsMonth = u.month;
+    // 6.16.0: the working of the units, a line each: the formula alone, with the tilt and the facing, with the shade
+    res.gen = { kwp: res.kwp, per: S.unitsPerKwp, base: u.base, dir: u.dir, units: u.units };
     // units a day: the lowest month to the best month
-    const day = month.map((v, m) => v / DAYS[m]);
-    res.unitsDay = units > 0 ? [Math.min(...day), Math.max(...day)] : null;
+    const day = u.month.map((v, m) => v / DAYS[m]);
+    res.unitsDay = u.units > 0 ? [Math.min(...day), Math.max(...day)] : null;
     res.doubtPanels = [...sh.panels.values()].flat().filter((p) => p.doubt).length;
+    res.range = undefined;
     res.issues = issues(plan, S, res);
     return res;
+  }
+
+  /* 6.16.0 (docs/build-notes.md, 6.16.0: the margin said): the results with every height not measured as much taller, then
+     as much lower, as it can be off (toMeasure's margins: a counted floor 500, a default height more): { access: [low,
+     high], units: [low, high], n (heights not measured) }; null when every height is measured, or nothing would change.
+     What stands on a building goes up and down with it. Kept on the result until the plan changes */
+  function rangeOf(plan, S, res) {
+    if (!res || !res.shade || !res.count) return null;
+    if (res.range !== undefined) return res.range;
+    const err = new Map();
+    for (const x of toMeasure(plan, S, res)) if (x.id && x.margin && (x.what === 'height' || x.what === 'parapet')) err.set(x.what === 'height' ? x.id : 'p' + x.id, x.margin);
+    const n = [...err.keys()].length;
+    let out = null;
+    if (n) {
+      const up = (sign) => (w) => sign * (err.get(w.id) || (w.parent ? err.get(w.parent) : 0) || (w.root ? err.get(w.root) : 0) || (w.par ? err.get('p' + w.id) : 0) || 0);
+      const lo = SH.panelsShade(res.W, res.tables, plan, S, { boost: up(1) }), hi = SH.panelsShade(res.W, res.tables, plan, S, { boost: up(-1) });
+      const ul = unitsOf(plan, S, res, lo).units, uh = unitsOf(plan, S, res, hi).units;
+      out = { access: [Math.min(lo.score, res.shade.score), Math.max(hi.score, res.shade.score)], units: [Math.min(ul, res.units), Math.max(uh, res.units)], n };
+      if (out.units[1] - out.units[0] < res.units * 0.002) out = null;
+    }
+    return (res.range = out);
+  }
+
+  /* 6.16.0: What if a neighbour builds a floor (the look and accuracy paper, 4.6): the shade and the units with each
+     neighbour one floor taller than it is now, then all of them: { now: { units, dec }, list: [{ id, label, floorH, units,
+     dec }], all: { units, dec } | null }. Nothing in the plan changes */
+  function whatIf(plan, S, res) {
+    if (!res || !res.shade || !res.count) return null;
+    const W = res.W, homes = W.roots.filter((w) => !w.own && w.kind === 'neighbour'), fh = (w) => w.b.floorH || plan.floorH || S.floorH;
+    const run = (ids) => {
+      const boost = (w) => { const r = ids.find((x) => x.id === w.id || x.id === w.root); return r ? fh(r) : 0; };
+      const sh = SH.panelsShade(W, res.tables, plan, S, { boost });
+      return { units: unitsOf(plan, S, res, sh).units, dec: sh.decPanels, access: sh.score };
+    };
+    const list = homes.map((w) => Object.assign({ id: w.id, label: w.label, floorH: fh(w), floors: w.b.floors || null }, run([w])));
+    return { now: { units: res.units, dec: res.shade.decPanels, access: res.shade.score }, list, all: homes.length > 1 ? run(homes) : null };
   }
 
   function issues(plan, S, res) {
     const out = [], W = res.W;
     const add = (level, text, ref) => out.push({ level, text, ref });
-    if (plan.site.faces == null) add('stop', 'Set which way the house faces: Build, Direction. The sun and the shade use it.');
+    if (plan.site.faces == null) add('stop', 'House facing not set: Build, House facing. Required for the sun position and the shading analysis.');
     for (const g of res.ours) {
       if (!g.fit.ok) add('stop', g.name + ' does not fit: ' + g.fit.why + '.', { table: g.id });
       else {
         for (const o of g.fit.out || []) add('warn', g.name + ': panels overhang the house by ' + U.mm(o.mm) + ' mm at wall ' + (o.i + 1) + '.', { table: g.id });
         // 6.11: a civil block nearer a tank or its pipe than App settings keep: for the team, not the customer's PDF
         const nn = (g.fit.near || []).slice().sort((a, b) => a.d - b.d)[0];
-        if (nn) add('warn', 'Civil block ' + nn.leg + ' of ' + g.name + ' is ' + U.mm(nn.d) + ' mm from the ' + nn.label.charAt(0).toLowerCase() + nn.label.slice(1) + '; ' + U.mm(S.tankGap != null ? S.tankGap : 20) + ' mm is kept to cast it.' + ((g.fit.near.length > 1) ? ' ' + (g.fit.near.length - 1) + ' more block' + (g.fit.near.length > 2 ? 's' : '') + ' too.' : ''), { table: g.id, team: true });
+        if (nn) add('warn', 'Civil block ' + nn.leg + ' of ' + g.name + ' is ' + U.mm(nn.d) + ' mm from the ' + nn.label.charAt(0).toLowerCase() + nn.label.slice(1) + '; ' + U.mm(S.tankGap != null ? S.tankGap : 20) + ' mm clearance is required for casting.' + ((g.fit.near.length > 1) ? ' ' + (g.fit.near.length - 1) + ' more block' + (g.fit.near.length > 2 ? 's' : '') + ' too.' : ''), { table: g.id, team: true });
       }
     }
     // 6.14.1: a thing that stands past the walls round the roof it is on (a plan made before, or a thing left there):
@@ -107,7 +156,7 @@
       if (!bad || !bad.wall) continue;
       res.past.push(w.id);
       const nm = RP.plan.theName(w.label), on = RP.plan.theName(P.label);
-      add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' stands ' + (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm on the chajja of wall ' + (bad.i + 1) + ' of ' + on + ', past the wall below it' : ' mm past wall ' + (bad.i + 1) + ' of ' + on) : 'past the edge of ' + on) + '. Move it inside.', { block: w.id, past: 1 });
+      add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' extends ' + (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm onto the chajja of wall ' + (bad.i + 1) + ' of ' + on + ', beyond the wall below it' : ' mm beyond wall ' + (bad.i + 1) + ' of ' + on) : 'beyond the edge of ' + on) + '. Move it inside.', { block: w.id, past: 1 });
     }
     // 6.5: two solid things in the same space (a plan from before, a typed distance): named, and red on the view
     res.clash = res.past.slice();
@@ -120,24 +169,24 @@
     for (const w of W.list) {
       if (!w.own || w.kind !== 'mumty') continue;
       const D = PL.doorOf(w, W), why = doorBlocks(W, res, w, D);
-      if (why.length) add('warn', 'The door of ' + PL.theName(w.label) + ' cannot open fully: ' + why.slice(0, 2).join('; ') + (why.length > 2 ? '; and ' + (why.length - 2) + ' more' : '') + '. Move the door (' + PL.theName(w.label) + ', Door) or what is in the way.', { block: w.id, door: 1 });
+      if (why.length) add('warn', 'The door of ' + PL.theName(w.label) + ' cannot open fully: ' + why.slice(0, 2).join('; ') + (why.length > 2 ? '; and ' + (why.length - 2) + ' more' : '') + '. Move the door (' + PL.theName(w.label) + ', Door) or the obstructing object.', { block: w.id, door: 1 });
     }
     // 6.5: placed against required, both ways (a table added or panels put on by hand)
     if (res.want !== Infinity && res.count !== res.want && res.count > 0) add('warn', res.count + ' panels placed; ' + res.want + ' needed for ' + targetText(plan) + '.', { count: 1 });
-    if (!res.count) add('warn', 'No panels on the roof yet: Solar, pick the size.');
+    if (!res.count) add('warn', 'No panels on the roof: Solar, select the system size.');
     if (res.shade) {
-      if (res.shade.decPanels) add('warn', res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel gets' : ' panels get') + ' shade on 21 December between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.', { shade: 'dec' });
-      if (res.doubtPanels) add('note', res.doubtPanels + (res.doubtPanels === 1 ? ' panel may get' : ' panels may get') + ' shade if a neighbour is taller than set. Measure that height.');
+      if (res.shade.decPanels) add('warn', res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' shaded on 21 December between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.', { shade: 'dec' });
+      if (res.doubtPanels) add('note', res.doubtPanels + (res.doubtPanels === 1 ? ' panel' : ' panels') + ' may be shaded if a neighbouring building is taller than entered. Measure that height.');
     }
     const house = W.house;
     if (house && house.b.pts) {
       const n = house.b.pts.length, miss = [];
       for (let i = 0; i < n; i++) if (!(house.b.m && house.b.m['e' + i])) miss.push(i + 1);
-      if (miss.length) add('note', 'Walls of the house not measured yet: ' + miss.join(', ') + '.', { block: house.id });
+      if (miss.length) add('note', 'Walls of the house not measured: ' + miss.join(', ') + '.', { block: house.id });
     }
     const est = W.roots.filter((w) => !w.own && w.kind === 'neighbour' && (!w.b.how || w.b.how === 'floors'));
     if (est.length) add('note', est.length + (est.length === 1 ? ' neighbour height is' : ' neighbour heights are') + ' from counted floors.');
-    if (!plan.site.customer) add('note', 'No customer name yet.');
+    if (!plan.site.customer) add('note', 'Customer name not entered.');
     // 6.9: the Electrical layout's own checks, when it is on (the sun on the inverter after the shade is counted)
     if (res.elec && RP.elec && RP.elec.checks) for (const q of RP.elec.checks(res.elec, plan, W, res, S, !!res.shade)) out.push(q);
     return out;
@@ -159,7 +208,7 @@
     for (const g of res.tables || []) {
       if (g.on !== w.parent) continue;
       const leg = (g.legs || []).find((l) => G.overlap(l.sq || G.rect(l.x, l.y, 160, 160, g.a || 0), sw));
-      if (leg) { out.push('column ' + (leg.name || '') + ' of ' + g.name + ' stands in its swing'); continue; }
+      if (leg) { out.push('column ' + (leg.name || '') + ' of ' + g.name + ' is in its swing area'); continue; }
       const hit = G.clipConvex(sw, G.ccw(g.steelFoot || g.foot));
       if (hit && hit.length >= 3) {
         const vs = hit.map((q) => g.local(q)[1]), low = SO.lowOver(g, Math.min(...vs), Math.max(...vs));
@@ -168,9 +217,9 @@
     }
     for (const x of W.list) {
       if (x === w || x.parent !== w.parent || x.b.att || x.shape === 'zone' || x.shape === 'hole' || x.z0 >= top - 1) continue;
-      if (G.overlap(x.poly, sw)) out.push(PL.theName(x.label) + ' stands in its swing');
+      if (G.overlap(x.poly, sw)) out.push(PL.theName(x.label) + ' is in its swing area');
     }
-    for (const L of res.la || []) if (L.on === 'pillar' && !L.none && L.foot && L.s === w.parent && G.inPoly(sw, L.foot[0], L.foot[1])) out.push('the pillar of the lightning arrester stands in its swing');
+    for (const L of res.la || []) if (L.on === 'pillar' && !L.none && L.foot && L.s === w.parent && G.inPoly(sw, L.foot[0], L.foot[1])) out.push('the lightning arrester pillar is in its swing area');
     return out;
   }
   const hourText = (h) => { const t = Math.round(h * 60), hh = Math.floor(t / 60) % 24, mm = t % 60; const ap = hh >= 12 ? 'pm' : 'am', h12 = ((hh + 11) % 12) + 1; return h12 + (mm ? ':' + String(mm).padStart(2, '0') : '') + ' ' + ap; };
@@ -233,19 +282,30 @@
     const thin = y.objects.find((o) => o.thin), solid = y.objects.filter((o) => !o.thin);
     if (!y.days) {
       // 6.7: only the thin line of the lightning arrester's shadow
-      if (thin) return { ok: true, line: true, head: 'Only the thin shadow line of the ' + thinWord(thin) + ' ' + hrs + (thin.days >= 365 ? ', every day' : ', ' + lengthText(thin.days).replace(/^for /, '')), sub: thinText(thin, rough) + ' Nothing else shades the panels on any day of the year.' };
-      return { ok: true, head: 'No shade ' + hrs + ' on any day of the year', sub: 'Worked out for every day of the year, every 10 minutes.' };
+      if (thin) return { ok: true, line: true, head: 'Only the thin shadow line of the ' + thinWord(thin) + ' ' + hrs + (thin.days >= 365 ? ', every day' : ', ' + lengthText(thin.days).replace(/^for /, '')), sub: thinText(thin, rough) + ' No other shading on the panels on any day of the year.' };
+      return { ok: true, head: 'No shade ' + hrs + ' on any day of the year', sub: 'Calculated for every day of the year, at 10-minute intervals.' };
     }
     const sub = (y.days >= 365
       ? solid.slice(0, 2).map((o) => o.name + ', ' + hourText(o.from) + ' to ' + hourText(o.to)).join(' · ') + '.'
       : periodsText(y.periods, rough) + '. No shade for the rest of the year.') + (thin ? ' ' + thinText(thin, rough) : '');
     return { ok: false, head: 'Shade ' + hrs + ' ' + lengthText(y.days), sub };
   }
-  /* the year in one short line: the video's last card, the message for the customer */
-  function yearLine(y, S) {
+  /* 6.19.0 (Bharat, 24 Dec, 22:08: "in the text don't write about the la shadow if it's like very small shadow"): how much
+     of the year the thin line of the arrester (or of a tank's air pipe) takes at the most: the panels it crosses, for how
+     long, on how many days, each for a third of its output (a string of cells passed by). Under THIN_SMALL the customer's
+     message and the video say nothing of it. Measured on the nine sample plans: the line takes 0.5 to 2.5% of a year */
+  const THIN_SMALL = 0.05;
+  function thinShare(y, S) {
+    const mins = Math.max(1, (S.checkTo - S.checkFrom) * 60);
+    return y.objects.filter((o) => o.thin).reduce((a, o) => a + ((o.panels / Math.max(1, y.n || o.panels)) * (o.minutes / mins) * (o.days / 365)) / 3, 0);
+  }
+  /* the year in one short line: the video's last card, the message for the customer. client: true, as those two say it: a
+     very small line of the arrester is not named, and "No shade on the panels" is not said over it either */
+  function yearLine(y, S, client) {
     if (!y) return null;
     const hrs = hourText(S.checkFrom) + ' to ' + hourText(S.checkTo);
     const thin = y.objects.find((o) => o.thin), solid = y.objects.filter((o) => !o.thin);
+    if (!y.days && thin && client && thinShare(y, S) < THIN_SMALL) return { ok: true, text: 'No shade from buildings or trees, ' + hrs + ', all year' };
     if (!y.days) return thin ? { ok: true, line: true, text: 'Only the ' + thinWord(thin) + '\'s thin shadow line, ' + hourText(thin.from) + ' to ' + hourText(thin.to) } : { ok: true, text: 'No shade on the panels, ' + hrs + ', all year' };
     if (y.days >= 365) return { ok: false, text: 'Some shade every day: ' + solid.slice(0, 2).map((o) => hourText(o.from) + ' to ' + hourText(o.to)).join(' and ') };
     if (y.periods.length === 1) return { ok: false, text: 'Some shade ' + hrs + ': ' + periodText(y.periods[0], true, true) };
@@ -257,48 +317,168 @@
   function structureText(plan, g) {
     const st = g || plan.solar.structure;
     // 6.13.0: the structure type by its name (a plan made before by the type of its steel)
-    if (st.kind === 'prefab') { const kit = plan.solar.kit || RP.kit.KIT; return 'prefab kit ' + RP.types.ofPlan(plan).name + (g && g.size ? ', ' + RP.kit.setName(g.size) : ''); }
-    const kind = st.kind === 'low' ? 'low' : 'raised';
-    return kind + ' ' + U.ft(st.front) + ' × ' + U.ft(st.back) + ', ' + (st.rows || plan.solar.structure.rows) + (st.rows === 1 ? ' row' : ' rows');
+    if (st.kind === 'prefab') { const kit = plan.solar.kit || RP.kit.KIT; return 'prefab kit ' + RP.types.nowName(plan) + (g && g.size ? ', ' + RP.kit.setName(g.size) : ''); }
+    // 6.18.0: a site-cut structure by its height in feet, as every structure
+    return RP.types.siteName(st).toLowerCase() + ', ' + (st.rows || plan.solar.structure.rows) + (st.rows === 1 ? ' row' : ' rows');
   }
 
-  /* the numbers as a WhatsApp message for the customer */
-  function message(plan, S, res, year) {
-    const name = (plan.site.customer || '').replace(/^(mr|mrs|ms|shri|smt)\.?\s+/i, '').trim();
-    const lines = [];
-    lines.push('Namaste' + (name ? ' ' + name + ' ji' : '') + ',');
-    lines.push('Your rooftop solar design from ST Green Energy:');
-    // 6.15.1: until every number is measured the message says so, as the design PDF does
-    const draft = draftText(toMeasure(plan, S, res));
-    if (draft) lines.push(draft + ' (to be verified on site before installation)');
-    lines.push('• ' + kwText(res.kwp) + ', ' + res.count + ' panels of ' + plan.solar.watt + ' W');
+  /* what a message to the customer begins and ends with. A sample plan of Training carries its title where a customer's
+     name stands */
+  const ownName = (plan) => (/^sample plan\b/i.test(plan.site.customer || '') ? '' : (plan.site.customer || '').replace(/^(mr|mrs|ms|shri|smt)\.?\s+/i, '').trim());
+  const greeting = (plan) => { const n = ownName(plan); return 'Hi' + (n ? ' ' + n + ' ji' : '') + ','; };
+  /* whom to call: "Questions? Rajkumar Chahar (Project Coordinator): 9811100001" */
+  function askLine(c, short) {
+    const x = c || {}, phone = phoneText(x.phone), who = String(x.name || '').trim(), role = String(x.role || '').trim();
+    return phone ? 'Questions? ' + (who ? who + (role && !short ? ' (' + role + ')' : '') + ': ' : role && !short ? role + ': ' : 'Call ') + phone : '';
+  }
+  const teamLine = (co) => 'Team ' + (String((co || {}).name || '').trim() || 'ST Green Energy');
+
+  /* the figures as a message for the customer (Share, Message, and with the image of the view). 6.19.0 (Bharat, 24 Dec,
+     22:08: "use proper emoji and text like. measurement like emoji bro be professional like i sent you text like exmpales
+     texts"): in the form of the messages he pasted: a headline, each fact a line with its own sign and its name, whom to
+     call, the team. No word of a draft (24 Dec, 03:28: "the design is made after the site measurement not before"): the
+     Pre-share check tells the person who sends it, the design PDF carries its Draft mark.
+     o: { contact, company } as shareText */
+  function message(plan, S, res, year, o) {
+    o = o || {};
+    const L = [greeting(plan), '', 'Your rooftop solar design in brief: \uD83D\uDCD0', ''];
+    L.push('\u26A1 System: ' + kwText(res.kwp) + ', ' + res.count + ' panels of ' + plan.solar.watt + ' W');
     const g0 = res.ours[0];
-    if (g0 && g0.kind === 'prefab') lines.push('• Structure: prefabricated, ' + (({ zam: 'ZAM coated steel', galvalume: 'galvalume steel', pregi: 'pre-galvanised steel', alu: 'aluminium', paint: 'painted mild steel' })[RP.types.ofPlan(plan).coat] || 'hot dip galvanised steel') + ', tilt ' + Math.round(g0.tiltDeg) + '°, panels ' + U.ft(g0.front) + ' to ' + U.ft(g0.back) + ' above the roof');
-    else if (g0) lines.push('• Structure: ' + (g0.kind === 'low' ? 'low' : 'raised') + ', tilt ' + Math.round(g0.tiltDeg) + '°, steel ' + (plan.solar.structure.steel === 'hdg' ? 'hot dip galvanised' : 'GI'));
-    if (res.units != null) lines.push('• Generation: about ' + U.num(Math.round(res.units / 10) * 10) + ' units a year*');
-    // 6.6: the shade over the year when it is worked out, else the check of 21 December
-    if (year) lines.push('• ' + yearLine(year, S).text);
-    else if (res.shade) lines.push(res.shade.decPanels ? '• ' + res.shade.decPanels + ' panels get some shade on 21 December' : '• No shade on the panels on 21 December from ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo));
+    if (g0) {
+      L.push('\uD83C\uDFD7\uFE0F Structure: ' + RP.types.clientText(plan, S));
+      L.push('\uD83D\uDCCF Panel height: ' + U.ft(g0.front) + ' to ' + U.ft(g0.back) + ' above the roof, tilt ' + Math.round(g0.tiltDeg) + '\u00B0');
+    }
+    const shade = shadeLine(plan, S, res, year);
+    if (shade) L.push(shade.text);
+    if (res.units != null) L.push('\uD83D\uDCA1 Generation: about ' + U.num(Math.round(res.units / 10) * 10) + ' units a year*');
     // 6.9: the Electrical layout, when it is on, in the design PDF and laid: where the inverter hangs, the cables
     const E = res.elec;
     if (E && E.show && E.laid) {
       const inv = E.parts.find((P) => P.kind === 'inverter' && P.at && !P.gone), m = inv && /^Wall (\d+) of (.+?), (outside|inside), ([^,]+)/.exec(inv.where || '');
-      if (m) lines.push('• Inverter: ' + m[4] + ', wall ' + m[1] + ' of ' + m[2] + ', ' + m[3]);
+      if (m) L.push('\uD83D\uDD0C Inverter: ' + m[4] + ', wall ' + m[1] + ' of ' + m[2] + ', ' + m[3]);
       const T0 = E.totals, bits = [['dc', 'DC'], ['ac', 'AC'], ['earth', 'earthing'], ['la', 'LA']].filter(([k]) => T0[k] && T0[k].order).map(([k, l]) => l + ' ' + T0[k].order + ' m');
-      if (bits.length) lines.push('• Cable lengths: ' + bits.join(', '));
+      if (bits.length) L.push('\uD83D\uDCCF Cable lengths: ' + bits.join(', '));
     }
-    if (plan.site.executive) lines.push('Site survey by ' + plan.site.executive + ', ST Green Energy.');
-    lines.push('*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year, corrected for the tilt, the facing and the shade on this roof.');
-    lines.push('ST Green Energy, Solar Done Right. 97626 69501');
-    return lines.join('\n');
+    if (plan.site.executive) L.push('\uD83D\uDC77 Site survey: ' + plan.site.executive);
+    if (res.units != null) L.push('', '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year, adjusted for the tilt, azimuth and shading on this roof.');
+    const ask = askLine(o.contact), web = webText((o.company || {}).web);
+    if (ask) L.push('', ask);
+    L.push('', teamLine(o.company));
+    if (web) L.push(web);
+    return L.join('\n');
+  }
+
+  /* 6.18.2, build 159 (Bharat, 24 Dec: "short sweet text and different for document only and video only and for both
+     ... and if it's revised then the text is different and even shorter", in the style of the messages he pasted): the
+     message that goes with the design PDF, with the video, or with both. A greeting, one headline, the shade in one
+     line, whom to call, the team. Nothing of the numbers: they are in the document.
+     6.19.0 (24 Dec, 22:08: "use proper emoji and text ... measurement like emoji ... like exmpales texts"): the sign of a
+     design is the set square, each line of a fact or of a file has its own; the very small shadow of the arrester is not
+     named; "Please review it and share your confirmation", as the quotation of his examples ends.
+     o.kind: 'pdf' (the design document), 'both' (the document and the video) or 'video' (the video alone). The message
+     never goes on the PDF itself (WhatsApp drops it there): `share.js`;
+     o.revised: a design sent again after a change; o.contact { name, role, phone }; o.company { name, web }.
+     The contact is the company's (App settings, Company, Design queries), not the person who shares.
+     No dash before the team's name, as his examples have one: no dash anywhere is his rule. */
+  function phoneText(t) {
+    const first = String(t || '').split(/[·,;\/|]|\bor\b/)[0].trim(), d = first.replace(/\D/g, '');
+    return d.length === 10 ? d : d.length === 12 && d.startsWith('91') ? d.slice(2) : first;
+  }
+  function webText(t) {
+    const w = String(t || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    return !w ? '' : /^www\./i.test(w) || w.split('.').length !== 2 ? w : 'www.' + w;
+  }
+  /* 6.19.0: a mobile number as WhatsApp's links take it: digits, the country code first ("98765 43210", "+91 98765 43210"
+     and "098765 43210" are 919876543210; a number with a + in front is taken as it is). Of several, the first that is
+     one. '' when none is */
+  function waNumber(t) {
+    for (const part of String(t || '').split(/[·,;\/|\n]|\bor\b/)) {
+      const d = part.replace(/\D/g, ''), abroad = /^\s*(\+|00)/.test(part) ? d.replace(/^00/, '') : '';
+      if (abroad && !abroad.startsWith('91')) { if (abroad.length >= 8 && abroad.length <= 15) return abroad; continue; }
+      const own = (abroad || d).replace(/^0+/, '');
+      if (own.length === 10 && /^[6-9]/.test(own)) return '91' + own;
+      if (own.length === 12 && /^91[6-9]/.test(own)) return own;
+    }
+    return '';
+  }
+  /* the same number for the screen: 98765 43210, else + and its digits */
+  const waShow = (n) => (/^91\d{10}$/.test(n) ? n.slice(2, 7) + ' ' + n.slice(7) : n ? '+' + n : '');
+  /* the shade in one line, with the sun as its sign */
+  function shadeLine(plan, S, res, year, withDoc) {
+    const yl = yearLine(year, S, true), sh = res && res.shade, hours = hourText(S.checkFrom) + ' to ' + hourText(S.checkTo);
+    if (!yl && !(sh && res.count)) return null;
+    const ok = yl ? yl.ok : !sh.decPanels;
+    const text = yl ? yl.text : ok ? 'No shade on the panels on 21 December, ' + hours : sh.decPanels + ' of ' + res.count + ' panels partly shaded on 21 December, ' + hours;
+    return { ok, text: (ok ? '\u2600\uFE0F ' : '\u26C5 ') + text + (!ok && withDoc ? '. Details in the document.' : '') };
+  }
+  /* 6.20.0: the design link (o.kind 'link', o.url): one message that carries the whole design, so nothing else has to be
+     sent. The address stands on a line of its own (WhatsApp makes it a card there). o.note: what changed, in a revised
+     one; o.remind: the same link once more for a customer who has not opened it. With o.url on another kind (the PDF, the
+     video), the link goes along as one line. */
+  function linkText(plan, S, res, year, o) {
+    const co = o.company || {}, rev = !!o.revised, web = webText(co.web), shade = shadeLine(plan, S, res, year, false);
+    const L = [greeting(plan), ''], see = '\uD83C\uDFE0 See your roof in 3D: ' + o.url;
+    if (o.remind) L.push('Your ' + (rev ? 'revised ' : 'rooftop ') + 'solar design is ready to view. \uD83D\uDCD0', '', see);
+    else {
+      L.push(rev ? 'Your revised solar design is ready! \uD83D\uDCD0' : draftText(toMeasure(plan, S, res)) ? 'Here is your rooftop solar design. \uD83D\uDCD0' : 'Your rooftop solar design is ready! \uD83D\uDCD0', '', see);
+      const note = String(o.note || '').trim();
+      if (rev && note) L.push('', '\u270F\uFE0F What changed: ' + note);
+      if (shade && (!rev || !shade.ok)) L.push('', shade.text);
+    }
+    L.push('', 'Please review it. You can approve it or ask for a change on the same page.');
+    const ask = askLine(o.contact, rev);
+    if (ask) L.push('', ask);
+    L.push('', teamLine(co));
+    if (web && !rev && !o.remind) L.push(web);
+    return L.join('\n');
+  }
+  /* the words with the record of an approval signed at the visit (o.kind 'record'; o.approved { at }, o.rev, o.code, o.url) */
+  function recordText(plan, o) {
+    const d = new Date(o.approved.at), L = [greeting(plan), '', 'Thank you for approving your rooftop solar design. \u2705', ''];
+    L.push('\uD83D\uDCC4 Design ' + o.rev + ', code ' + o.code + ', approved on ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear());
+    if (o.url) L.push('\uD83C\uDFE0 See it in 3D: ' + o.url);
+    L.push('', teamLine(o.company || {}));
+    return L.join('\n');
+  }
+  function shareText(plan, S, res, year, o) {
+    o = o || {};
+    if (o.kind === 'link') return linkText(plan, S, res, year, o);
+    if (o.kind === 'record') return recordText(plan, o);
+    const kind = o.kind || 'pdf', film = kind === 'video', co = o.company || {}, rev = !!o.revised;
+    const shade = shadeLine(plan, S, res, year, !film);
+    // (24 Dec, 03:28: "the design is made after the site measurement not before": the message says nothing of a
+    // draft or of a measurement to come; a plan with measurements pending only does not say "ready")
+    const draft = !!draftText(toMeasure(plan, S, res));
+    // what is sent with it, each with its sign
+    const with1 = film ? [] : ['\uD83D\uDCC4 Design document attached'].concat(kind === 'both' ? ['\uD83C\uDFA5 3D video attached'] : []);
+    const L = [greeting(plan), ''], more = [];
+    if (rev) {
+      L.push(film ? 'The 3D video of your revised solar design is ready! \uD83C\uDFA5' : 'Your revised solar design is ready! \uD83D\uDCD0');
+      // a revision says its shade only when there is some, and what is attached only when there are two
+      if (shade && !shade.ok) more.push(shade.text);
+      if (kind === 'both') more.push(...with1);
+    } else {
+      L.push(film ? 'Your rooftop solar design in 3D is ready! \uD83C\uDFA5' : draft ? 'Here is your rooftop solar design. \uD83D\uDCD0' : 'Your rooftop solar design is ready! \uD83D\uDCD0');
+      if (shade) more.push(shade.text);
+      more.push(...with1);
+    }
+    if (o.url) more.push('\uD83C\uDFE0 See your roof in 3D: ' + o.url);
+    if (more.length) L.push('', ...more);
+    if (!rev && !film) L.push('', o.url ? 'Please review it. You can approve it on that page.' : 'Please review it and share your confirmation.');
+    const ask = askLine(o.contact, rev), web = webText(co.web);
+    if (ask) L.push('', ask);
+    L.push('', teamLine(co));
+    if (web && !rev) L.push(web);
+    return L.join('\n');
   }
 
   /* the check list for the visit */
   function checks(plan, S, res) {
     const W = res.W, house = W.house;
     const walls = house && house.b.pts ? house.b.pts.every((_, i) => house.b.m && house.b.m['e' + i]) : false;
-    const heights = W.ours.filter((w) => w.kind !== 'house' && w.shape !== 'zone' && w.shape !== 'hole').every((w) => w.b.m && w.b.m.h);
-    const around = W.roots.filter((w) => !w.own).every((w) => w.b.how && w.b.how !== 'floors' && w.b.how !== 'finger');
+    // (6.18.2: a rainwater outlet has no height to measure; a power line is measured by where it runs)
+    const heights = W.ours.filter((w) => w.kind !== 'house' && w.shape !== 'zone' && w.shape !== 'hole' && w.kind !== 'outlet').every((w) => w.b.m && w.b.m.h);
+    const around = W.roots.filter((w) => !w.own).every((w) => (w.kind === 'powerline' ? !!(w.b.m && w.b.m.pos) : w.b.how && w.b.how !== 'floors' && w.b.how !== 'finger'));
     return [
       { key: 'walls', ok: walls, text: 'Walls of the house measured' },
       { key: 'heights', ok: heights, text: 'Heights of rooftop objects measured' },
@@ -317,8 +497,9 @@
      taken keep their own (PL.HOW_ERR). Claude's numbers (open point 335): a thing left where Add put it can be a
      metre off; a default size or height of a thing on the roof 300 and 500; a tank by its litres 150. */
   const MARGIN = { pos: 1000, size: 300, height: 500, tank: 150, parapet: 150, around: 2000, aroundH: 1500, chip: 22.5 };
-  const RISE = new Set(['mumty', 'room', 'part', 'floor', 'wall', 'tank', 'stand', 'ac', 'heater', 'dish', 'shed', 'tattar', 'pots', 'box', 'duct']);
-  const HOW_WORD = { floors: 'counted floors', phone: 'by phone', finger: 'placed by hand', traced: 'traced on the image' };
+  const RISE = new Set(['mumty', 'room', 'part', 'floor', 'wall', 'tank', 'stand', 'ac', 'heater', 'dish', 'shed', 'tattar', 'pots', 'box', 'duct',
+    'cooler', 'vent', 'mast', 'piperun', 'outlet', 'stub']);   // 6.18.2
+  const HOW_WORD = { floors: 'counted floors', phone: 'by phone', finger: 'placed manually', traced: 'traced on the image' };
   /* every number of the plan that is a default, counted or traced, each with where to type it:
      [{ key, id, what ('facing', 'walls', 'parapet', 'size', 'height', 'pos', 'open'), label, how, n (numbers),
         margin, shade (it can change the shade on the panels), fit (it can change whether a table fits), at }]
@@ -339,6 +520,8 @@
     for (const w of W.list) {
       if (!w.own || w === H || w.virtual || w.b.att || !RISE.has(w.kind)) continue;
       const m = w.b.m || {}, round = w.shape === 'round', usual = !!w.b.usual, tank = w.kind === 'tank' || w.kind === 'stand';
+      // 6.18.2: a rainwater outlet is flush with the roof: only where it is counts, and only for the fit
+      if (w.kind === 'outlet') { if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + nm(w), how: 'default position', n: 2, margin: MARGIN.pos, fit: true, at: { block: w.id, cell: 'pos' } }); continue; }
       const sizeMiss = round ? (m.d || usual || (tank && w.b.litresPicked) ? 0 : 1) : w.b.pts ? (m.e0 ? 0 : 1) + (m.e1 ? 0 : 1) : 0;
       if (sizeMiss) add({ key: 'size:' + w.id, id: w.id, what: 'size', label: 'Size of ' + nm(w), how: tank ? 'standard for its capacity' : 'not measured', n: sizeMiss, margin: tank ? MARGIN.tank : MARGIN.size, fit: true, at: { block: w.id, cell: 'size' } });
       if (w.shape !== 'hole' && !(m.h || usual || (tank && w.b.litresPicked))) add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: tank ? 'standard for its capacity' : 'not measured', margin: tank ? MARGIN.tank : MARGIN.height, shade: true, fit: true, at: { block: w.id, cell: 'height' } });
@@ -348,6 +531,11 @@
     const around = W.roots.filter((w) => !w.own && w.shape !== 'zone');
     for (const w of around) {
       const m = w.b.m || {}, how = w.b.how || (w.b.floors ? 'floors' : m.h ? 'typed' : null);
+      // 6.18.2: a power line throws no shade: where its conductors run decides a fit (their height is for the drawing)
+      if (w.kind === 'powerline') {
+        if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Distance of ' + nm(w) + ' from the house', how: 'not measured', margin: MARGIN.around, fit: true, at: { block: w.id, cell: 'pos' } });
+        continue;
+      }
       if (w.kind === 'neighbour' || w.kind === 'nmumty') {
         if (how === 'floors' || how === 'phone' || how === 'finger' || how === 'traced' || !how) add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: HOW_WORD[how] || 'not measured', margin: PL.HOW_ERR[how] || MARGIN.height, shade: true, at: { block: w.id, cell: 'height' } });
         if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Gap from ' + nm(w) + ' to the house', how: 'not measured', margin: MARGIN.pos, shade: true, at: { block: w.id, cell: 'pos' } });
@@ -356,14 +544,15 @@
         if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Distance and direction of ' + nm(w), how: 'not measured', n: 2, margin: MARGIN.around, shade: true, at: { block: w.id, cell: 'pos' } });
       }
     }
-    if (!around.length && !plan.site.open) add({ key: 'open', what: 'open', label: 'Surroundings', how: 'not entered', n: 0, margin: null, shade: true, at: { around: 1 } });
+    // (a power line is not what the question about the surroundings asks: buildings, trees and towers that shade)
+    if (!around.some((w) => w.kind !== 'powerline') && !plan.site.open) add({ key: 'open', what: 'open', label: 'Surroundings', how: 'not entered', n: 0, margin: null, shade: true, at: { around: 1 } });
     return out;
   }
   /* the numbers still to measure, in one: 'Draft: 4 numbers not measured' (the PDF's page 1, the message); null when none */
   function draftText(list) {
     if (!list || !list.length) return null;
     const n = list.reduce((a, x) => a + (x.n || 0), 0), bits = [];
-    if (n) bits.push(n + (n === 1 ? ' number' : ' numbers') + ' not measured');
+    if (n) bits.push(n + (n === 1 ? ' measurement' : ' measurements') + ' pending');
     if (list.some((x) => x.what === 'open')) bits.push('surroundings not entered');
     if (list.some((x) => x.what === 'facing' && x.margin == null)) bits.push('house facing not set');
     return bits.length ? 'Draft: ' + bits.join(', ') : null;
@@ -397,8 +586,8 @@
   function measureOrder(list, wt) {
     const w = wt || {};
     const score = (x) => (x.what === 'facing' && x.margin == null ? 1e6 : 0) + (w[x.key] || 0) * 100 + (x.what === 'open' ? 50 : 0) + (x.shade ? 2 : 0) + (x.fit ? 1 : 0);
-    const can = (x) => (w[x.key] ? 'can put ' + w[x.key] + (w[x.key] === 1 ? ' panel' : ' panels') + ' in shade on 21 December'
-      : x.what === 'open' ? 'buildings, trees and towers nearby cast the shade' : x.what === 'facing' ? 'affects every shadow'
+    const can = (x) => (w[x.key] ? 'may shade ' + w[x.key] + (w[x.key] === 1 ? ' panel' : ' panels') + ' on 21 December'
+      : x.what === 'open' ? 'nearby buildings, trees and towers determine the shading' : x.what === 'facing' ? 'affects every shadow'
         : x.shade && x.fit ? 'affects the shading and the fit' : x.fit ? 'affects the fit' : x.shade ? 'affects the shading' : '');
     return list.map((x, i) => Object.assign({}, x, { i, can: can(x) })).sort((a, b) => score(b) - score(a) || a.i - b.i);
   }
@@ -425,7 +614,7 @@
     else if (res.want !== Infinity && res.count < res.want) put('panels', 'todo', res.count + ' of ' + res.want + ' panels placed', { tab: 'solar' });
     if (!res.shade) put('check', 'todo', 'Shading analysis in progress', null);
     else {
-      if (res.shade.decPanels) put('check', 'todo', res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' in shade on 21 December', { tab: 'sun' });
+      if (res.shade.decPanels) put('check', 'todo', res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' shaded on 21 December', { tab: 'sun' });
       if (res.doubtPanels) put('check', 'todo', res.doubtPanels + (res.doubtPanels === 1 ? ' panel' : ' panels') + ' may be shaded: a height is not measured', { tab: 'sun' });
     }
     const before = STEPS.slice(0, 5).map(([k]) => st[k]);
@@ -447,6 +636,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { evaluate, shadeOf, issues, message, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { evaluate, shadeOf, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

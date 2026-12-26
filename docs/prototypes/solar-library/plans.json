@@ -1,0 +1,120 @@
+{
+ "b1": {
+  "tables": [
+   "2x3:6@House"
+  ],
+  "panels": 6,
+  "want": 6,
+  "kwp": 3.48,
+  "units": 4470,
+  "access": 98.3,
+  "dec": 0,
+  "fit": true,
+  "ms": 307
+ },
+ "b2": {
+  "tables": [
+   "2x2:4@House"
+  ],
+  "panels": 4,
+  "want": 4,
+  "kwp": 2.32,
+  "units": 2950,
+  "access": 97.5,
+  "dec": 0,
+  "fit": true,
+  "ms": 123
+ },
+ "b3": {
+  "tables": [
+   "2x5:9@House"
+  ],
+  "panels": 9,
+  "want": 9,
+  "kwp": 5.22,
+  "units": 6730,
+  "access": 99.3,
+  "dec": 0,
+  "fit": true,
+  "ms": 197
+ },
+ "i1": {
+  "tables": [
+   "2x4:7@House"
+  ],
+  "panels": 7,
+  "want": 7,
+  "kwp": 4.06,
+  "units": 5120,
+  "access": 96.6,
+  "dec": 0,
+  "fit": true,
+  "ms": 266
+ },
+ "i2": {
+  "tables": [
+   "2x5:9@House"
+  ],
+  "panels": 9,
+  "want": 9,
+  "kwp": 5.22,
+  "units": 6740,
+  "access": 98.9,
+  "dec": 0,
+  "fit": true,
+  "ms": 102
+ },
+ "i3": {
+  "tables": [
+   "2x3:6@House"
+  ],
+  "panels": 6,
+  "want": 6,
+  "kwp": 3.48,
+  "units": 3830,
+  "access": 84.6,
+  "dec": 3,
+  "fit": true,
+  "ms": 197
+ },
+ "a1": {
+  "tables": [
+   "2x3+2x3:11@House"
+  ],
+  "panels": 11,
+  "want": 11,
+  "kwp": 6.38,
+  "units": 8110,
+  "access": 97.5,
+  "dec": 0,
+  "fit": true,
+  "ms": 308
+ },
+ "a2": {
+  "tables": [
+   "2x2:4@House"
+  ],
+  "panels": 4,
+  "want": 4,
+  "kwp": 2.32,
+  "units": 2950,
+  "access": 97.5,
+  "dec": 0,
+  "fit": true,
+  "ms": 427
+ },
+ "a3": {
+  "tables": [
+   "2x5:10@Part floor",
+   "2x4:8@House"
+  ],
+  "panels": 18,
+  "want": 18,
+  "kwp": 10.44,
+  "units": 13500,
+  "access": 99,
+  "dec": 0,
+  "fit": true,
+  "ms": 2148
+ }
+}

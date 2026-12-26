@@ -31,7 +31,9 @@
     'We have assumed the shortest possible cable routing. Any extra cable consumed due to extra cable routing as per customer\u2019s request will be charged separately and must be settled with payment milestone following Design Approval',
   ].join('\n');
   // logo: a picture chosen in App settings, Company (a PNG data URL); empty means the ST Green logo
-  const COMPANY = { name: 'ST Green Energy', phone: '97626 69501 · 97626 69702', web: 'stgreenenergy.in', points: POINTS, logo: '' };
+  // askName, askRole, askPhone (6.18.2, build 159): whom a client calls about a design, on the message that goes with
+  // it; empty: the first of the phone numbers
+  const COMPANY = { name: 'ST Green Energy', phone: '97626 69501 · 97626 69702', web: 'stgreenenergy.in', points: POINTS, logo: '', askName: '', askRole: '', askPhone: '' };
   const company = () => Object.assign({}, COMPANY, A.S.company || {});
   const pointsOf = (co) => String(co.points || '').split('\n').map((t) => t.trim()).filter(Boolean);
   /* the Notes and approval page: the last page of the PDF, a separate PDF to print and sign, or none */
@@ -53,17 +55,20 @@
   const projectId = (p) => String((p.lead && p.lead.code) || docOf(p).id || '').trim();
   /* 6.14: a table by its panels, "6-panel table (2 × 3)" */
   const setLabel = (kit, key) => K.setName(key);
+  // 6.16.0: short, for a narrow column: "8-panel (2 × 4)", "20-panel (10 + 10)"
+  const setShort = (key) => K.setName(key, { short: true }) + ' (' + (K.partsOf(key).length > 1 ? K.partsOf(key).map(K.panelsOfKey).join(' + ') : String(key).replace('x', ' × ')) + ')';
   function structureText(p, res) {
     const st = p.solar.structure, kit = p.solar.kit || K.KIT;
-    if (st.kind !== 'prefab') return 'Site-cut structure, ' + (st.steel === 'hdg' ? 'hot dip galvanised' : 'GI');
+    // 6.18.0: by its height, as the trade asks for it; the mm in the column heights of the same line
+    if (st.kind !== 'prefab') return RP.types.docText(p, A.S);
     const t = res.ours.filter((g) => g.size).map((g) => setLabel(kit, g.size));
     // the column heights are part of what is offered, so they are named with the structure: 6.6, in mm,
     // front and back, per table when the tables differ. 6.13.0: the structure type by its name
-    return 'Prefab kit, ' + RP.types.ofPlan(p, A.S).name + (RP.types.footOf(p) === 'pedestal' ? ' on civil pedestals' : '') + (t.length ? ' · ' + t.join(', ') : '') + columnsText(res);
+    return RP.types.docText(p, A.S) + (RP.types.footOf(p) === 'pedestal' ? ' on civil pedestals' : '') + (t.length ? ' · ' + t.join(', ') : '') + columnsText(res);
   }
   /* 6.6 (Bharat, 9 Dec: "use proper terms", of "columns 300 mm longer than standard"): the column heights
      as a specification, in mm, front and back; per table when the tables differ */
-  const colHeights = (g) => mm(g.kg.colF) + ' mm (front) and ' + mm(g.kg.colB) + ' mm (back)';
+  const colHeights = (g) => mm(g.kg.colF) + ' mm (front) and ' + mm(g.kg.colB) + ' mm (rear)';
   function columnsText(res) {
     const kt = res.ours.filter((g) => g.kg);
     if (!kt.length) return '';
@@ -127,6 +132,8 @@
     ctx.translate((a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2); ctx.rotate(ang);
     ctx.font = font(600, px);
     const w = ctx.measureText(label).width;
+    // a number wider than its line, between two others: a row further out (the short bay where two sets join)
+    if (o.step && w + 12 > L) { const sn = Math.sin(-ang), cs = Math.cos(-ang), k = Math.sign(off) * o.step; ctx.translate((n[0] * cs - n[1] * sn) * k, (n[0] * sn + n[1] * cs) * k); }
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-w / 2 - 5, -px * 0.72, w + 10, px * 1.36);
     ctx.fillStyle = o.tc || C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, 0, 1);
     ctx.restore();
@@ -272,7 +279,7 @@
      months, then this roof's tilt, facing and shade. long: page 10 says the months and the solar access too. */
   /* the note under every units figure; long: as on page 10, with the months and the terms of the trade;
      'months': the months without them (the Generation sheet of the app) */
-  const estimate = (S, long) => '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', spread over the months, then corrected for the tilt and facing of the panels and the shade found on this roof.' : ', corrected for the tilt, the facing and the shade on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of the year\'s direct sun that reaches the panels, 100% with no shade at all.' : '');
+  const estimate = (S, long) => '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', distributed over the months, then adjusted for the tilt and azimuth of the panels and the shading on this roof.' : ', adjusted for the tilt, azimuth and shading on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of annual generation retained after shading.' : '');
 
   /* ---------- 3D pictures ---------- */
   // Every 3D picture is lit by the sun of 21 December at noon and seen from an angle the app works out
@@ -304,17 +311,47 @@
   const firstTable = (res) => res.ours.find((k) => k.kg) || res.ours[0];
 
   /* ---------- the pages ---------- */
+  /* 6.20.0: the design link of this design, when it has one, at the right of the title on page 1: a code for the phone's
+     camera with the design's own code under it. On a phone a tap on it opens the page (D.pdf makes it a link) */
+  const QR = 150;
+  function linkOf(p) { const L = RP.linkui && RP.linkui.current(p), url = L ? RP.linkui.url(L) : '', q = url ? RP.qr.make(url) : null; return q ? { L, url, q } : null; }
+  function linkBox(ctx, k) {
+    const { L, url, q } = k, m = QR / q.n, x = PW - MX - QR, y = TOP + 700 + 28;
+    ctx.fillStyle = '#000000';
+    for (let r = 0; r < q.n; r++) for (let c = 0; c < q.n; c++) if (q.bits[r * q.n + c]) { const x0 = Math.round(x + c * m), y0 = Math.round(y + r * m); ctx.fillRect(x0, y0, Math.round(x + (c + 1) * m) - x0, Math.round(y + (r + 1) * m) - y0); }
+    text(ctx, RP.link.codeText(L.code), x + QR / 2, y + QR + 26, { px: 17, c: C.ink2, al: 'center' });
+    text(ctx, 'See it in 3D', x - 24, y + 30, { w: 700, px: 25, c: C.greenD, al: 'right' });
+    text(ctx, L.approved ? 'Scan or tap to open' : 'Scan or tap to open and approve', x - 24, y + 60, { px: 18, c: C.ink2, al: 'right' });
+    marks.link = { url, n: q.n, box: [x - 330, y - 8, QR + 338, QR + 44] };
+  }
+  /* the picture of a design for the customer's design page: what stands there until its 3D view is drawn, and in its place
+     on a phone that cannot draw one. Seen and lit as the page opens. A small picture as a data URL, '' without 3D */
+  D.poster = function (w, hh) {
+    const st = A.state, p = st.plan, res = st.res;
+    if (!p || !res || !SC.ok) return '';
+    const cam = CAM.state();
+    SC.shotMode(true); SC.build(res, p, {});
+    try {
+      const c = snap(w, hh, () => VW.best(res, RP.look.frame.COVER), 10.6);
+      if (!c) return '';
+      const u = c.toDataURL('image/webp', 0.66);
+      return /^data:image\/webp/.test(u) ? u : c.toDataURL('image/jpeg', 0.62);
+    } catch (e) { console.log('ROOFAPP error poster ' + (e && e.message)); return ''; } finally { SC.shotMode(false); CAM.setState(cam); A.sunNow(); A.rebuild(); SC.request(); }
+  };
+
   function cover(ctx, x) {
     const { p, res, S } = x, sh = res.shade;
     picture(ctx, snap(1100, 700, bestPose(res)), { x: MX, y: TOP, w: PW - 2 * MX, h: 700 });
     let y = TOP + 700 + 70;
     const tw0 = text(ctx, 'Rooftop solar design', MX, y, { w: 700, px: 52, c: C.greenD });
+    const lk = linkOf(p);
+    if (lk) linkBox(ctx, lk);
     // 6.15.1 (the seventh paper, 3.1): a plan with numbers not measured says so beside the title (or under it when it is
     // long), until they are typed
     const draft = R.draftText(R.toMeasure(p, S, res));
     if (draft) {
       ctx.font = font(600, 22);
-      const tw = ctx.measureText(draft).width, beside = PW - MX - tw - 36 > MX + tw0 + 24;
+      const tw = ctx.measureText(draft).width, beside = !lk && PW - MX - tw - 36 > MX + tw0 + 24;
       const bx = beside ? PW - MX - tw - 36 : MX, by = beside ? y - 38 : y + 16;
       ctx.fillStyle = '#FFF4DB'; roundRect(ctx, bx, by, tw + 36, 50, 12); ctx.fill();
       text(ctx, draft, bx + 18, by + 33, { w: 600, px: 22, c: '#7A4B00' });
@@ -323,14 +360,14 @@
     y += 56;
     text(ctx, p.site.customer || 'Customer', MX, y, { w: 600, px: 34 });
     y += 38;
-    if (p.site.address) y = wrap(ctx, p.site.address, MX, y, PW - 2 * MX, 30, { px: 23, c: C.ink2 }) + 4;
-    text(ctx, [projectId(p), dateText(), p.site.executive ? 'Prepared by ' + p.site.executive : ''].filter(Boolean).join('   ·   '), MX, y + 8, { px: 21, c: C.ink3 });
+    if (p.site.address) y = wrap(ctx, p.site.address, MX, y, PW - 2 * MX - (lk ? QR + 30 : 0), 30, { px: 23, c: C.ink2 }) + 4;
+    text(ctx, [projectId(p), dateText(), lk ? 'Design ' + lk.L.rev : '', p.site.executive ? 'Prepared by ' + p.site.executive : ''].filter(Boolean).join('   ·   '), MX, y + 8, { px: 21, c: C.ink3 });
     y += 54;
     const g0 = res.ours[0];
     const facts = [
       [kwText(res.kwp) + ' kWp', 'System size'],
       [res.count + ' × ' + p.solar.watt + ' W', 'Panels'],
-      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + Math.round(g0.facing) + '° ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and facing'],
+      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + Math.round(g0.facing) + '° ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and azimuth'],
       [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Solar access'],
       [res.units != null ? U.num(Math.round(res.units / 10) * 10) : 'Not counted', 'Generation*, units a year'],
       [g0 ? mm(g0.front) + ' to ' + mm(g0.back) + ' mm' : 'Not placed', 'Panel height above roof'],
@@ -409,19 +446,20 @@
     ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fillRect(box.x + 16, box.y + box.h - 74, 230, 58);
     scaleBar(ctx, { s }, box.x + 36, box.y + box.h - 34);
     let y = box.y + box.h + 44;
-    if (many) y = grid(ctx, MX, y, PW - 2 * MX, [{ t: 'Table', w: 0.16 }, { t: 'Set', w: 0.3 }, { t: 'Panels', w: 0.14 }, { t: 'Tilt', w: 0.12 }, { t: 'Facing', w: 0.12 }, { t: 'Height (mm)', w: 0.16 }],
-      res.ours.slice(0, 5).map((g) => [g.name, g.size ? setLabel(p.solar.kit || K.KIT, g.size) : g.rows + ' × ' + g.cols, String(g.count), Math.round(g.tiltDeg * 10) / 10 + '°', Math.round(g.facing) + '° ' + RP.sun.compass(g.facing), mm(g.front) + ' to ' + mm(g.back)]), { px: 19 });
-    if (!res.ours.length) caption(ctx, 'No panels are placed yet.', y + 40);
+    const room = Math.floor((BOT - y) / 25) - 1, all = res.ours.length > room ? res.ours.slice(0, room - 1) : res.ours;
+    if (many) y = grid(ctx, MX, y, PW - 2 * MX, [{ t: 'Table', w: 0.16 }, { t: 'Size', w: 0.26 }, { t: 'Panels', w: 0.12 }, { t: 'Tilt', w: 0.12 }, { t: 'Azimuth', w: 0.14 }, { t: 'Height (mm)', w: 0.2 }],
+      all.map((g) => [g.name, g.size ? setShort(g.size) : g.rows + ' × ' + g.cols, String(g.count), Math.round(g.tiltDeg * 10) / 10 + '°', Math.round(g.facing) + '° ' + RP.sun.compass(g.facing), mm(g.front) + ' to ' + mm(g.back)]).concat(all.length < res.ours.length ? [['+ ' + (res.ours.length - all.length) + ' tables', '', String(res.ours.slice(all.length).reduce((a, g) => a + g.count, 0)), '', '', '']] : []), { px: res.ours.length > 6 ? 17 : 19, rh: Math.min(44, Math.floor((BOT - y) / (Math.min(res.ours.length, room) + 1))) });
+    if (!res.ours.length) caption(ctx, 'No panels placed.', y + 40);
   }
   /* two more sides of the roof: the picture of page 1 is not shown again */
   function isoViews(ctx, x) {
     const hh = 690, w = PW - 2 * MX, res = x.res, asp = 1100 / hh;
     const one = VW.best(res, { aspect: asp, margin: 0.05 });
-    const two = VW.best(res, { aspect: asp, margin: 0.05, side: -1, avoid: [one.yaw], pitch: 1.0 });
-    const three = VW.best(res, { aspect: asp, margin: 0.05, pitch: 0.72, avoid: [one.yaw, two.yaw], yaws: [one.yaw + Math.PI, two.yaw + Math.PI, one.yaw + 2.3, one.yaw - 2.3, two.yaw + 2.3, two.yaw - 2.3] });
+    const two = VW.best(res, { aspect: asp, margin: 0.05, side: -1, avoid: [one.yaw], pitch: 0.8 });
+    const three = VW.best(res, { aspect: asp, margin: 0.05, avoid: [one.yaw, two.yaw], yaws: [one.yaw + Math.PI, two.yaw + Math.PI, one.yaw + 2.3, one.yaw - 2.3, two.yaw + 2.3, two.yaw - 2.3] });
     picture(ctx, snap(1100, hh, () => two), { x: MX, y: TOP, w, h: hh });
     picture(ctx, snap(1100, hh, () => three), { x: MX, y: TOP + hh + 30, w, h: hh });
-    caption(ctx, 'The roof from two more sides, with the shadows of 21 December at noon.', TOP + 2 * hh + 76);
+    caption(ctx, 'Two further views of the roof, with the shadows at noon on 21 December.', TOP + 2 * hh + 76);
   }
 
   /* the roof and what stands on it: outlines, wall lengths, a mark on every item */
@@ -493,7 +531,7 @@
     if (rails.length) out.push((out.length ? 'r' : 'R') + 'ailing ' + mm(E[rails[0] - 1].h) + ' high on ' + list(rails));
     if (none.length) out.push((out.length ? 'n' : 'N') + 'o parapet on ' + list(none));
     if (H.pe) out.push('on the chajja edge on ' + list(H.pe.map((x, i) => (x ? i + 1 : 0)).filter(Boolean)));
-    return out.join('; ') + ' (mm).' + (secs.length ? ' Parts of another height (from the inside corner): ' + secs.join('; ') + '.' : '');
+    return out.join('; ') + ' (mm).' + (secs.length ? ' Sections at a different height (from the inside corner): ' + secs.join('; ') + '.' : '');
   }
   function roofDims(ctx, x) {
     const { res, S } = x, W = res.W, H = W.house, box = { x: MX, y: TOP, w: PW - 2 * MX, h: 900 };
@@ -507,7 +545,7 @@
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 24);
     let y = box.y + box.h + 30;
     const par = edgeText(H);
-    if (H.body) y = caption(ctx, 'Dashed: the walls below, where the parapet stands on the chajja edge. The chajja past them is a cantilever: no column or civil block on it.', y + 8) - 6;
+    if (H.body) y = caption(ctx, 'Dashed: the walls below, where the parapet is on the chajja edge. The chajja beyond them is a cantilever: no column or civil block on it.', y + 8) - 6;
     y = caption(ctx, H.ins ? 'Roof area inside the parapet ' + (Math.abs(G.area(H.inner)) / 1e6).toFixed(1) + ' m² (' + (H.area / 1e6).toFixed(1) + ' m² to the outside of the walls). ' + par + ' Lengths in mm, inside the parapet.'
       : 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8);
     // 6.3.2: how near the site measurements are (Bharat, 8 Dec: "error margin upto 300 or 400mm")
@@ -516,7 +554,9 @@
     const rowOf = (w, i) => {
       if (w.g) {
         const g = w.g, on = W.by.get(g.on), ds = on && on.id === H.id ? PL.distsFrom(g.foot, on.inner, true).slice(0, 2) : [];
-        return [{ tag: String(i + 1) }, 'Existing panels', mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On the ' + RP.plan.low(on.label) : ds.map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+        // 6.18.0: by their number, as the Plan view tags them
+        const n = g.panels.filter((q) => !q.skip).length;
+        return [{ tag: String(i + 1) }, 'Existing · ' + n + (n === 1 ? ' panel' : ' panels'), mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On the ' + RP.plan.low(on.label) : ds.map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
       }
       return [{ tag: String(i + 1) }, w.label, sizeText(w), w.parent && w.parent !== H.id ? 'On the ' + W.by.get(w.parent).label.toLowerCase() : PL.wallDists(W, w).slice(0, 2).map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
     };
@@ -544,7 +584,7 @@
     northArrow(ctx, W, box.x + box.w - 60, box.y + 70);
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 22);
     let y = box.y + box.h + 34;
-    if (!things.length) { caption(ctx, 'Nothing taller than the roof is entered around it.', y + 10); return; }
+    if (!things.length) { caption(ctx, 'No structure taller than the roof is recorded around it.', y + 10); return; }
     y = grid(ctx, MX, y, w0, [{ t: '', w: 0.08 }, { t: 'Surroundings', w: 0.3 }, { t: 'Height above the roof (mm)', w: 0.26 }, { t: 'Gap to the house (mm)', w: 0.2 }, { t: 'Side', w: 0.16 }],
       things.map((w, i) => {
         // the gap: the nearest the two outlines come to each other
@@ -570,10 +610,9 @@
      tables take a small part of the roof, the plan shows that part larger (the tables, their columns
      and the walls they are measured from), with a key plan of the whole roof in a corner: on a big
      roof the numbers round a 3 kW table ran into each other. */
-  function structurePlan(ctx, x) {
-    const { res } = x, W = res.W, H = W.house, box = { x: MX, y: TOP, w: PW - 2 * MX, h: 930 };
-    // every table: its columns, the two walls they are measured from, and the nearest column to each
-    const plans = res.ours.map((g) => {
+  // every table: its columns, the two walls they are measured from, and the nearest column to each
+  function columnPlans(res) {
+    return res.ours.map((g) => {
       const refs = g.blockFoot && g.surf ? PL.distsFrom(g.blockFoot, g.surf.inner, true).slice(0, 2) : [];
       const from = (l, d) => Math.round(-((l.x - d.e.a[0]) * d.e.n[0] + (l.y - d.e.a[1]) * d.e.n[1]));
       const legs = g.legs.slice().sort((a, b) => (a.front === b.front ? (a.su || 0) - (b.su || 0) : a.front ? -1 : 1));
@@ -584,7 +623,31 @@
       }
       return { g, refs, from, legs, dims };
     });
-    const pts = [];
+  }
+  /* 6.16.0: every civil block of every table, a frame a row: its front and its rear column, each with its length and its
+     distance from two walls. Until then the page listed the first 16 columns and left out the rest: a 20-panel table alone
+     has 12. The rows that do not fit under the plan have pages of their own. */
+  const FRAMES = [{ t: 'Table', w: 0.1 }, { t: 'Front', w: 0.065 }, { t: 'Length', w: 0.085 }, { t: 'Block centre from the walls (mm)', w: 0.3 }, { t: 'Rear', w: 0.065 }, { t: 'Length', w: 0.085 }, { t: 'Block centre from the walls (mm)', w: 0.3 }];
+  const UNDER_PLAN = 13, A_PAGE = 44;
+  function blockRows(plans) {
+    const rows = [];
+    for (const { g, refs, from, legs } of plans) {
+      const F = legs.filter((l) => l.front && l.name), R = legs.filter((l) => !l.front && l.name);
+      const at = (l) => (l ? [l.name, mm(l.len), refs.map((d) => 'wall ' + (d.i + 1) + ': ' + mm(from(l, d))).join(', ') || 'On the roof'] : ['', '', '']);
+      for (let i = 0; i < Math.max(F.length, R.length); i++) rows.push([g.name].concat(at(F[i]), at(R[i])));
+    }
+    return rows;
+  }
+  function blocksPage(ctx, x, k) {
+    const rows = blockRows(columnPlans(x.res)).slice(k * A_PAGE, (k + 1) * A_PAGE);
+    const y = caption(ctx, 'Each column is located by the centre of its civil block, measured from the inside face of two walls. F: front (low) columns, R: rear columns, numbered left to right as seen from the front, as on the structure layout plan. Lengths in mm.', TOP + 24) + 10;
+    grid(ctx, MX, y, PW - 2 * MX, FRAMES, rows, { rh: Math.min(34, Math.floor((BOT - y - 6) / (rows.length + 1))), px: 17 });
+    marks.blocks = rows.length;
+  }
+  function structurePlan(ctx, x) {
+    const { res } = x, W = res.W, H = W.house, plans = columnPlans(res), pts = [], rows = blockRows(plans);
+    // the list of the blocks on the next page: the drawing takes its room
+    const box = { x: MX, y: TOP, w: PW - 2 * MX, h: rows.length > UNDER_PLAN ? 1280 : 930 };
     for (const q of plans) {
       for (const v of q.g.foot || []) pts.push(v);
       for (const l of q.legs) pts.push([l.x, l.y]);
@@ -619,8 +682,8 @@
         text(ctx, 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
       }
     }
-    const rows = [], keep = [];
-    for (const { g, refs, from, legs, dims } of plans) {
+    const keep = [];
+    for (const { g, legs, dims } of plans) {
       shape(ctx, (g.foot || []).map(T.P), { stroke: C.ink3, lw: 1.5, dash: [8, 6] });
       const at = (q) => T.P(g.at(q[0], q[1]));
       for (const sp of g.steel || []) {
@@ -633,17 +696,18 @@
         keep.push(c);
         ctx.beginPath(); ctx.arc(c[0], c[1], 5, 0, 7); ctx.fillStyle = SC.CODE.column; ctx.fill();
         if (l.name) text(ctx, l.name, c[0] + 12, c[1] - 12, { px: 17, w: 700, halo: true });
-        if (rows.length < 16 && l.name) rows.push([g.name, l.name, mm(l.len), refs.map((d) => 'wall ' + (d.i + 1) + ': ' + mm(from(l, d))).join(', ') || 'On the roof']);
       }
       // the nearest block to each of the two walls, drawn as a dimension
       for (const { l, d, dist } of dims) {
         const a = T.P([l.x, l.y]), b = T.P([l.x + d.e.n[0] * dist, l.y + d.e.n[1] * dist]);
         keep.push(b);
-        dim(ctx, a, b, T.N(d.e.d), 26, mm(dist), { px: 18, tc: C.blue, c: C.blue });
+        // on the side away from the table, clear of its own dimensions (6.16.0)
+        const n = T.N(d.e.d), mid = T.P([g.t.cx, g.t.cy]), away = n[0] * (a[0] - mid[0]) + n[1] * (a[1] - mid[1]) < 0 ? -26 : 26;
+        dim(ctx, a, b, n, away, mm(dist), { px: 18, tc: C.blue, c: C.blue });
       }
       if (g.kg && legs.length >= 4) {
         const F = legs.filter((l) => l.front), Bk = legs.filter((l) => !l.front), n = T.N([-g.v[0], -g.v[1]]);
-        for (let i = 0; i + 1 < F.length; i++) dim(ctx, T.P([F[i].x, F[i].y]), T.P([F[i + 1].x, F[i + 1].y]), n, 54, mm(Math.hypot(F[i + 1].x - F[i].x, F[i + 1].y - F[i].y)), { px: 18 });
+        for (let i = 0; i + 1 < F.length; i++) dim(ctx, T.P([F[i].x, F[i].y]), T.P([F[i + 1].x, F[i + 1].y]), n, 54, mm(Math.hypot(F[i + 1].x - F[i].x, F[i + 1].y - F[i].y)), { px: 18, step: 25 });
         dim(ctx, T.P([F[F.length - 1].x, F[F.length - 1].y]), T.P([Bk[Bk.length - 1].x, Bk[Bk.length - 1].y]), T.N(g.u), 54, mm(g.kg.kit.frame.A), { px: 18 });
         ctx.strokeStyle = C.ink3; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); seg(ctx, T.P([F[0].x, F[0].y]), T.P([Bk[1].x, Bk[1].y])); ctx.setLineDash([]);
       }
@@ -679,9 +743,11 @@
     let kx = MX;
     for (const [k, t] of key) { ctx.fillStyle = SC.CODE[k]; ctx.fillRect(kx, y, 26, 12); kx += 36; kx += text(ctx, t, kx, y + 12, { px: 18, c: C.ink2 }) + 28; }
     y += 40;
-    if (g0) y = caption(ctx, 'F: front (low) columns. B: back columns. Numbered left to right, seen from the front. Block centres are measured from the inside face of the walls. Check diagonal F1 to B2: ' + mm(g0.kg.diagBay) + ' mm. Civil block ' + mm(g0.kg.civil.l) + ' × ' + mm(g0.kg.civil.w) + ' × ' + mm(g0.kg.civil.h) + ' mm.', y + 6) + 6;
-    if (rows.length) grid(ctx, MX, y, PW - 2 * MX, [{ t: 'Table', w: 0.16 }, { t: 'Column', w: 0.12 }, { t: 'Length (mm)', w: 0.18 }, { t: 'Block centre from the walls (mm)', w: 0.54 }], rows, { rh: Math.min(40, Math.floor((BOT - y - 10) / (rows.length + 1))), px: 18 });
-    else if (!res.ours.length) caption(ctx, 'No panels are placed yet.', y + 10);
+    if (g0) y = caption(ctx, 'F: front (low) columns. R: rear columns. Numbered left to right, seen from the front. Block centres are measured from the inside face of the walls. Check diagonal F1 to R2: ' + mm(g0.kg.diagBay) + ' mm. Civil block ' + mm(g0.kg.civil.l) + ' × ' + mm(g0.kg.civil.w) + ' × ' + mm(g0.kg.civil.h) + ' mm.' + (rows.length > UNDER_PLAN ? ' Civil block positions: next page.' : ''), y + 6) + 6;
+    marks.blocks = rows.length > UNDER_PLAN ? 0 : rows.length;
+    if (rows.length > UNDER_PLAN) return;
+    if (rows.length) grid(ctx, MX, y, PW - 2 * MX, FRAMES, rows, { rh: Math.min(38, Math.floor((BOT - y - 10) / (rows.length + 1))), px: 17 });
+    else if (!res.ours.length) caption(ctx, 'No panels placed.', y + 10);
   }
   /* a site worker drawn to scale, facing us: 1,727 mm (5 ft 8 in) to the top of the helmet, as in 3D
      (SC.PERSON_H). Drawn from a figure 1,700 tall, made smaller. v: where the person stands (mm along
@@ -759,16 +825,16 @@
   }
   function sideViews(ctx, x) {
     const { res } = x, g = firstTable(res), w = PW - 2 * MX;
-    if (!g) { caption(ctx, 'No panels are placed yet.', TOP + 60); return; }
+    if (!g) { caption(ctx, 'No panels placed.', TOP + 60); return; }
     const hw = (w - 24) / 2, near = VW.box(res, { table: g, pad: 600 });
     const y0 = yawTo(g.v), ys = yawTo(g.u), yb = yawTo([-g.u[0], -g.u[1]]);
     // the worker stands under the panels here: the room below them shows
     SC.setPerson(VW.personSpot(res, 'under') || x.person);
-    const name = (yaw) => { const d = Math.abs(Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0))); return d < 0.45 ? 'From the front' : d < 1.15 ? 'From the front, at an angle' : d < 2.0 ? 'From the side' : 'From the back'; };
+    const name = (yaw) => { const d = Math.abs(Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0))); return d < 0.45 ? 'Front view' : d < 1.15 ? 'Front view, oblique' : d < 2.0 ? 'Side view' : 'Rear view'; };
     const views = [{ yaws: [y0, y0 + 0.4, y0 - 0.4, y0 + 0.8, y0 - 0.8] }, { yaws: [ys, yb, ys - 0.4, yb + 0.4, ys + 0.4, yb - 0.4, y0 + 0.9, y0 - 0.9] }];
     try {
       views.forEach((v, i) => {
-        const pose = VW.best(res, { aspect: 538 / 520, box: near, table: g, yaws: v.yaws, pitch: 0.22, margin: 0.06, avoid: i ? [views[0].pose.yaw] : null });
+        const pose = VW.best(res, { aspect: 538 / 520, box: near, table: g, yaws: v.yaws, pitch: 0.22, margin: 0.06, avoid: i ? [views[0].pose.yaw] : null, open: i > 0 });
         v.pose = pose;
         picture(ctx, snap(538, 520, () => pose), { x: MX + i * (hw + 24), y: TOP, w: hw, h: 520 });
         text(ctx, name(pose.yaw), MX + i * (hw + 24), TOP + 554, { px: 20, c: C.ink2 });
@@ -780,7 +846,7 @@
       const kc = g.kg.civil.h, ext = g.kg.extra;
       // 6.5: the other tables, when their columns differ from this one's
       const diff = res.ours.filter((o) => o !== g && o.kg && K.adjust(o.kg.extra) !== K.adjust(ext)).map((o) => o.name + ': column height ' + colHeights(o) + ', panels ' + mm(Math.round(o.front)) + ' to ' + mm(Math.round(o.back)) + ' mm above the roof');
-      caption(ctx, g.name + ', one frame from the side, to scale. Heights are above the roof the table stands on. ' + (g.kg.foot === 'pedestal' && kc > 0 ? 'The base plates are anchored on top of civil pedestals ' + mm(kc) + ' high: the columns stand on them' : 'The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast round the foot of each column' : '')) + (ext ? '. Column height ' + colHeights(g) : '') + '. Lengths in mm.' + (diff.length ? ' ' + diff.join('. ') + '.' : ''), box.y + box.h + 40);
+      caption(ctx, g.name + ', one frame in side view, to scale. Heights are above the roof surface below the table. ' + (g.kg.foot === 'pedestal' && kc > 0 ? 'The base plates are anchored on top of civil pedestals ' + mm(kc) + ' high: the columns are fixed on them' : 'The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast around the foot of each column' : '')) + (ext ? '. Column height ' + colHeights(g) : '') + '. Lengths in mm.' + (diff.length ? ' ' + diff.join('. ') + '.' : ''), box.y + box.h + 40);
     } else caption(ctx, g.name + ': low edge ' + mm(g.front) + ' mm and high edge ' + mm(g.back) + ' mm above the roof, tilt ' + Math.round(g.tiltDeg * 10) / 10 + '°.', box.y + 60);
   }
   function colourCoding(ctx, x) {
@@ -796,10 +862,10 @@
     const z = K.sizeOf(kit, g.size), cv = g.kg.civil;
     const rows = [
       // 6.5: every column length of the plan, per table when the tables differ
-      ['column', 'Columns', set.column, (() => { const kt = res.ours.filter((o) => o.kg), L = (o) => mm(o.kg.colF) + ' front, ' + mm(o.kg.colB) + ' back'; return kt.every((o) => o.kg.colF === g.kg.colF && o.kg.colB === g.kg.colB) ? L(g) : kt.map((o) => o.name + ': ' + L(o)).join('; '); })()],
+      ['column', 'Columns', set.column, (() => { const kt = res.ours.filter((o) => o.kg), L = (o) => mm(o.kg.colF) + ' front, ' + mm(o.kg.colB) + ' rear'; return kt.every((o) => o.kg.colF === g.kg.colF && o.kg.colB === g.kg.colB) ? L(g) : kt.map((o) => o.name + ': ' + L(o)).join('; '); })()],
       ['rafter', 'Rafters', set.rafter, mm(f.rafter)],
       // 6.14: how the pieces of a line meet, as the structure type says
-      ['purlin', 'Purlins', set.purlin, [...new Set(z.purlin)].map(mm).join(', ') + (z.purlin.length < 2 ? ', one piece a line' : z.joined ? ', sets lapped ' + mm(kit.lap) + ' at the joint' : K.jointOf(z) === 'splice' ? ', spliced end to end' : ', lapped ' + mm(kit.lap) + ' over a frame')],
+      ['purlin', 'Purlins', set.purlin, [...new Set(z.purlin)].map(mm).join(', ') + (z.purlin.length < 2 ? ', one piece per line' : z.joined ? ', lapped ' + mm(kit.lap) + ' at the joint' : K.jointOf(z) === 'splice' ? ', spliced end to end' : ', lapped ' + mm(kit.lap) + ' over a frame')],
       build.side === 'none' ? null : ['side', 'Side bracing', f.side.sec + ', ' + set.side, 'One per frame'],
       build.rear === 'none' ? null : ['rear', 'Rear bracing', set.rear + (build.rear === 'cross' ? ', a cross in each bay' : ''), [...new Set(K.baysOf(z).filter((b) => b.rear).map((b) => b.rear))].map(mm).join(', ')],
       ['plate', 'Base plates', mm(f.plate[0]) + ' × ' + mm(f.plate[1]) + ' × ' + f.plate[2], (parts.anchors.n || 4) + ' ' + (RP.types.ANCHOR[parts.anchors.kind] || 'anchors').toLowerCase() + ' each' + (g.kg.foot === 'pedestal' ? ', on the pedestal' : '')],
@@ -808,7 +874,7 @@
     // 6.7: the lightning arrester, where it stands
     for (const L of (res.la || []).filter((q) => !q.none)) rows.push(['la', 'Lightning arrester', L.on === 'pillar' ? 'Copper, 25 mm rod, on a GI pipe of 50 mm' : 'Copper, 25 mm rod, clamped on the purlin', mm(L.h) + (L.on === 'pillar' ? ' on a pillar of ' + mm(L.ph) : ', ' + L.where)]);
     const y = grid(ctx, MX, TOP + 800, w, [{ t: '', w: 0.08 }, { t: 'Member', w: 0.2 }, { t: 'Section and finish', w: 0.42 }, { t: 'Length (mm)', w: 0.3 }], rows.map(([k, n, s, l]) => [{ tag: ' ', fill: SC.CODE[k] }, n, s, l]), { px: 19, rh: 48 });
-    caption(ctx, 'Structure type ' + RP.types.ofPlan(p, A.S).name + '. Fasteners: ' + [parts.bolts.frame, parts.bolts.panel].filter(Boolean).join(' and ') + ', ' + (parts.bolts.grade || 'SS 304') + ' nuts and bolts. Structure for ' + g.name + ': ' + setLabel(kit, g.size) + '.', y + 44);
+    caption(ctx, 'Structure type ' + RP.types.nowName(p, A.S) + (RP.types.extText(p) ? ' (' + RP.types.extText(p) + ')' : '') + '. Fasteners: ' + [parts.bolts.frame, parts.bolts.panel].filter(Boolean).join(' and ') + ', ' + (parts.bolts.grade || 'SS 304') + ' nuts and bolts. Structure for ' + g.name + ': ' + setLabel(kit, g.size) + '.', y + 44);
   }
   /* The shade page: the site on 21 December at 9, 12 and 3 (a true plan each), the numbers of the sun and
      the units, the design checks. 21 December has the longest shadows, but not every shadow: a tower to the
@@ -826,7 +892,7 @@
       text(ctx, '21 December, ' + hourText(hr), bx, TOP + ph + 32, { px: 20, w: 600 });
     });
     let y = TOP + ph + 44;
-    y = caption(ctx, '21 December has the longest shadows of the year: the shade of this day is checked on every plan.', y + 26);
+    y = caption(ctx, '21 December has the longest shadows of the year: shading on that date is checked on every plan.', y + 26);
     y = shadeNumbers(ctx, x, y + 10);
     // the design checks that fit under the numbers; the rest go to the Notes and approval page, before the
     // approval (or to the end of the analysis page when the approval page is not in this PDF); else they
@@ -864,13 +930,13 @@
   /* 6.6: the numbers of the sun and the units and the note they rest on, from y */
   function shadeNumbers(ctx, x, y) {
     const { res, S, year } = x, sh = res.shade, w = PW - 2 * MX;
-    const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : sh.decThin ? 'None; the lightning arrester\'s thin line crosses ' + (sh.decThin === 1 ? 'one panel' : sh.decThin + ' panels') : 'None') : 'Not counted';
+    const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : sh.decThin ? 'None (the arrester\'s thin line only)' : 'None') : 'Not counted';
     // 6.3.2: the units month by month (App settings, Design PDF: Generation month by month)
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
       ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not counted'],
-      ['Panels with shade on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
-    ].concat(year ? [['Days with shade in a year, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), year.days ? year.days + (year.days === 1 ? ' day' : ' days') : 'None']] : [])
+      ['Panels shaded on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
+    ].concat(year ? [['Days with shading per year, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), year.days ? year.days + (year.days === 1 ? ' day' : ' days') : 'None']] : [])
       .concat(sh ? [['Shading loss, whole year', (sh.loss * 100).toFixed(1) + '%']] : [])
       .concat(months ? [] : [['Generation*', res.units != null ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : 'Not counted']])
       .concat(months || !(res.units > 0 && res.kwp > 0) ? [] : [['Specific yield*', U.num(Math.round(res.units / res.kwp)) + ' units per kW a year']]), { split: 0.6 });
@@ -924,7 +990,7 @@
     // the key, onto a second line where it does not fit
     let lx = gx;
     const sw = px * 1.2, kpx = px - 2;
-    for (const [v, t] of [[-1, 'Sun below 10°'], [0, 'No shade'], [0.3, 'Part of the panels in shade'], [1, 'All panels in shade']]) {
+    for (const [v, t] of [[-1, 'Sun below 10°'], [0, 'No shade'], [0.3, 'Some panels shaded'], [1, 'All panels shaded']]) {
       ctx.font = font(400, kpx);
       const tw = ctx.measureText(t).width;
       if (lx > gx && lx + sw + 8 + tw > x0 + w) { lx = gx; yy += px * 1.6; }
@@ -957,14 +1023,14 @@
     }
     for (const o of year.may || []) {
       if (y > lim - 60) break;
-      y = wrap(ctx, 'Possible shade: ' + o.name + ', if it is ' + mm(o.up) + ' mm taller than set, ' + low(R.periodsText(o.periods, true)) + ', ' + hourText(o.from) + ' to ' + hourText(o.to) + '. Its height is to be measured.', MX, y + 30, w, 27, { px: 19, c: '#7A4B00', w: 600 });
+      y = wrap(ctx, 'Possible shade: ' + o.name + ', if it is ' + mm(o.up) + ' mm taller than entered, ' + low(R.periodsText(o.periods, true)) + ', ' + hourText(o.from) + ' to ' + hourText(o.to) + '. Its height is to be measured.', MX, y + 30, w, 27, { px: 19, c: '#7A4B00', w: 600 });
     }
-    return wrap(ctx, 'Worked out from the site model for every day of the year, every 10 minutes. A panel is counted in shade when half or more of the direct sun is stopped on any part of it. A height 300 mm more or less moves a period by a few days.', MX, y + 30, w, 26, { px: 18, c: C.ink2 });
+    return wrap(ctx, 'Calculated from the site model for every day of the year, at 10-minute intervals. A panel is counted as shaded when half or more of the direct sunlight is blocked on any part of it. A height difference of 300 mm shifts a period by a few days.', MX, y + 30, w, 26, { px: 18, c: C.ink2 });
   }
   /* the table by object: the periods one under the other, so a row is as tall as its periods; rows that
      would pass maxY are left out. Returns { y, n (rows drawn) }. */
   function yearTable(ctx, x, y, w, rows, maxY) {
-    const cols = [{ t: 'Object', w: 0.22 }, { t: 'Period of the year', w: 0.35 }, { t: 'Time of day', w: 0.2 }, { t: 'Panels', w: 0.1 }, { t: 'Longest a day', w: 0.13 }], px = 18, lh = 26, xs = [];
+    const cols = [{ t: 'Object', w: 0.22 }, { t: 'Period of the year', w: 0.35 }, { t: 'Time of day', w: 0.2 }, { t: 'Panels', w: 0.1 }, { t: 'Longest per day', w: 0.13 }], px = 18, lh = 26, xs = [];
     let cx = x;
     for (const c of cols) { xs.push(cx); cx += w * c.w; }
     ctx.fillStyle = C.soft; ctx.fillRect(x, y, w, 38);
@@ -989,7 +1055,7 @@
   function generation(ctx, res, x0, y, w) {
     const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const month = res.unitsMonth, mx = Math.max(...month), gap = 16, bw = (w - 11 * gap) / 12, bh = 210;
-    text(ctx, 'Generation, month by month*', x0, y, { w: 700, px: 24, c: C.greenD });
+    text(ctx, 'Monthly generation*', x0, y, { w: 700, px: 24, c: C.greenD });
     text(ctx, 'units a month', x0 + w, y, { px: 19, c: C.ink2, al: 'right' });
     const base = y + 64 + bh;
     ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; seg(ctx, [x0, base], [x0 + w, base]);
@@ -1003,9 +1069,9 @@
     const bm = R.bestMonths(month), d = res.unitsDay;
     return kvTable(ctx, x0, base + 56, w, null, [
       ['Generation*', U.num(Math.round(res.units / 10) * 10) + ' units a year'],
-      ['Generation a day*, lowest month to best month', d ? Math.round(d[0]) + ' to ' + Math.round(d[1]) + ' units' : 'Not counted'],
+      ['Daily generation*, minimum to maximum month', d ? Math.round(d[0]) + ' to ' + Math.round(d[1]) + ' units' : 'Not counted'],
       ['Specific yield*', res.kwp > 0 ? U.num(Math.round(res.units / res.kwp)) + ' units per kW a year' : 'Not counted'],
-      ['Best months · lowest months', bm ? bm.best.join(', ') + ' · ' + bm.low.join(', ') : ''],
+      ['Peak months · minimum months', bm ? bm.best.join(', ') + ' · ' + bm.low.join(', ') : ''],
     ], { split: 0.6 });
   }
   function notesPage(ctx, x) {
@@ -1016,7 +1082,7 @@
       y = wrap(ctx, s && s.trim() ? s : empty, MX, y + 42, w, 32, { px: 22, c: s && s.trim() ? C.ink : C.ink3 }) + 36;
     };
     block('Notes', [p.site.notes, d.notes].filter((s) => s && s.trim()).join('\n'), 'No notes.');
-    block('Before installation, the customer will arrange', d.must, 'Nothing listed.');
+    block('Before installation, the customer will arrange', d.must, 'None listed.');
     // 6.6.1: the design checks that did not fit on the shade page, before the approval
     const carry = carried(x, notesPage);
     if (carry.length) {
@@ -1026,15 +1092,31 @@
     }
     y = Math.max(y + 40, BOT - 430);
     text(ctx, 'Approval', MX, y, { w: 700, px: 24, c: C.greenD });
-    y = wrap(ctx, 'I have seen this design: the place of the panels, their height and the structure. Work will be done as shown here.', MX, y + 42, w, 32, { px: 22 }) + 22;
+    // the words of the approval are one with those of the design page (engine/link.js)
+    y = wrap(ctx, RP.link.TERMS[RP.link.TERMS.length - 1].yes, MX, y + 42, w, 32, { px: 22 }) + 22;
     // two plain boxes to sign with the name under each, as on SolarSquare's site form
-    const bw = 400, bh = 104;
+    const bw = 400, bh = 104, L = RP.linkui && RP.linkui.current(p), ok = L && L.approved;
     y += 26;
     ['Design done by', 'Client signature'].forEach((t, i) => {
       const bx = i ? PW - MX - bw - 40 : MX + 40;
       ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.strokeRect(bx, y, bw, bh);
+      // 6.20.0: approved on the design link or at the visit: the signature drawn there, else the name typed
+      if (i && ok) {
+        const sg = ok.sign;
+        if (sg && sg.s && sg.s.length) {
+          const k = Math.min((bw - 24) / (sg.w || 600), (bh - 12) / (sg.h || 200)), ox = bx + (bw - (sg.w || 600) * k) / 2, oy = y + (bh - (sg.h || 200) * k) / 2;
+          ctx.save(); ctx.strokeStyle = '#1B2F8A'; ctx.lineWidth = 3; ctx.lineCap = ctx.lineJoin = 'round';
+          for (const q of sg.s) { ctx.beginPath(); ctx.moveTo(ox + q[0] * k, oy + q[1] * k); for (let j = 2; j + 1 < q.length; j += 2) ctx.lineTo(ox + q[j] * k, oy + q[j + 1] * k); ctx.stroke(); }
+          ctx.restore();
+        } else if (ok.how === 'link' || ok.how === 'visit') text(ctx, ok.name, bx + bw / 2, y + bh / 2 + 10, { px: 26, w: 600, al: 'center' });
+      }
       text(ctx, t, bx + bw / 2, y + bh + 44, { px: 21, w: 700, al: 'center' });
     });
+    if (ok) {
+      const how = { link: 'on the design page', visit: 'at the visit', paper: 'on paper', whatsapp: 'on WhatsApp' }[ok.how] || '';
+      text(ctx, ('Approved by ' + ok.name + ' ' + how).trim() + ', ' + whenText(new Date(ok.at).getTime()) + ' ' + new Date(ok.at).getFullYear() + '. Design ' + L.rev + ', code ' + RP.link.codeText(L.code) + '.', MX, y + bh + 92, { px: 20, c: C.greenD, w: 600 });
+      marks.approved = { by: ok.name, how: ok.how, signed: !!(ok.sign && ok.sign.s) };
+    }
   }
 
   /* ---------- 6.8: the Electrical layout ---------- */
@@ -1074,7 +1156,7 @@
       y = c.state === 'laid' ? wrap(ctx, c.way, MX, y + 32, w, 28, { px: 19, c: C.ink2 }) + 12 : y + 44;
       shown++;
     }
-    if (shown < E.cables.length) { wrap(ctx, 'And ' + (E.cables.length - shown) + ' more cables, in the app.', MX, y, w, 28, { px: 19, c: C.ink2 }); y += 40; }
+    if (shown < E.cables.length) { wrap(ctx, 'And ' + (E.cables.length - shown) + ' more cables: see the plan.', MX, y, w, 28, { px: 19, c: C.ink2 }); y += 40; }
     // the parts
     const inv = E.parts.find((q) => q.kind === 'inverter'), meter = E.parts.find((q) => q.kind === 'meter'), pits = E.parts.filter((q) => q.kind === 'pit' && q.at && !q.gone);
     const lines = [];
@@ -1097,7 +1179,9 @@
   ];
   // 6.6.1: the annual shade analysis has a page of its own after the shade page, when App settings print it
   // 6.8: the Electrical layout's page when it is on for this plan and included in the PDF
-  const pagesFor = () => PAGES.filter((q) => (q[1] !== notesPage || approval() === 'last') && (q[1] !== yearPage || yearOn()) && (q[1] !== elecPage || !!elecIn(A.state.res)));
+  // 6.16.0: the civil blocks of a big plan on pages of their own, after the layout plan
+  const blockPages = () => { const n = A.state.res ? blockRows(columnPlans(A.state.res)).length : 0; return n > UNDER_PLAN ? Array.from({ length: Math.ceil(n / A_PAGE) }, (_, k) => ['Civil block positions', (ctx, x) => blocksPage(ctx, x, k)]) : []; };
+  const pagesFor = () => [].concat(...PAGES.filter((q) => (q[1] !== notesPage || approval() === 'last') && (q[1] !== yearPage || yearOn()) && (q[1] !== elecPage || !!elecIn(A.state.res))).map((q) => (q[1] === structurePlan ? [q].concat(blockPages()) : [q])));
   D.pageNames = () => pagesFor().map((q) => q[0]);
 
   /* Draws every page; onPage({ n, N, title, blob, url, marks }) as each is ready. Resolves to the
@@ -1109,6 +1193,10 @@
     const list = o.sheet ? PAGES.filter((q) => q[1] === notesPage) : pagesFor(), with3d = !o.sheet;
     if (with3d) { A.select(null); A.setMode(null); }
     if (with3d && !st.res.shade) { try { R.shadeOf(p, A.S, st.res); } catch (e) { /* the pages say "not counted" */ } }
+    // 6.18.1: o.stage(name, words, share) is told what is being made: the shade of the year (sun), the model for the
+    // pictures (roof), the pages (page)
+    const say = o.stage || (() => {});
+    if (with3d && yearOn() && !A.yearNow()) say('sun', 'Calculating annual shade');
     // 6.6: the annual shade analysis (page 1, the shade page, the analysis page)
     let year = with3d && yearOn() ? await A.year() : null;
     // while the panels are still being placed there is nothing to work out yet: wait for them (10 s at most)
@@ -1117,7 +1205,7 @@
     await loadArt();
     const cam = CAM.state(), x = { p, res: st.res, S: A.S, year, person: VW.personSpot(st.res) }, out = [];
     // the pictures show the site as built: no colours by sun, no see-through panels, no marks
-    if (with3d) { SC.shotMode(true); SC.build(st.res, p, { person: x.person }); }
+    if (with3d) { say('roof', 'Rendering the model'); await new Promise((ok) => setTimeout(ok, 0)); SC.shotMode(true); SC.paper(true); SC.build(st.res, p, { person: x.person }); }
     personAt = with3d ? x.person : null;
     const cv = document.createElement('canvas');
     cv.width = PW; cv.height = PH;
@@ -1125,6 +1213,7 @@
     try {
       for (let i = 0; i < list.length; i++) {
         const [title, draw] = list[i];
+        say('page', 'Composing pages · ' + (i + 1) + ' of ' + list.length, i / list.length);
         marks = { logo: false, credit: false };
         frame(ctx, title, p, i + 1, list.length, o.sheet);
         try { draw(ctx, x); } catch (e) { console.log('ROOFAPP error doc page ' + title + ' ' + (e && e.stack)); text(ctx, 'This page could not be drawn.', MX, TOP + 60, { c: C.red }); }
@@ -1135,7 +1224,7 @@
         await new Promise((ok) => setTimeout(ok, 0));
       }
     } finally {
-      if (with3d) { SC.shotMode(false); CAM.setState(cam); A.sunNow(); A.rebuild(); SC.request(); }
+      if (with3d) { SC.shotMode(false); SC.paper(false); CAM.setState(cam); A.sunNow(); A.rebuild(); SC.request(); }
     }
     return out;
   };
@@ -1154,7 +1243,10 @@
     obj(2, '<< /Type /Pages /Count ' + n + ' /Kids [' + kids + '] >>');
     for (let i = 0; i < n; i++) {
       const j = new Uint8Array(await pages[i].blob.arrayBuffer()), q = 3 + i * 3, content = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im0 Do Q';
-      obj(q, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im0 ' + (q + 1) + ' 0 R >> >> /Contents ' + (q + 2) + ' 0 R >>');
+      // 6.20.0: the design link of page 1 opens with a tap
+      const k = pages[i].marks && pages[i].marks.link, f = (v) => Math.round(v * 100) / 100;
+      const go = k && k.box ? ' /Annots [<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [' + [f((k.box[0] * W) / PW), f(H - ((k.box[1] + k.box[3]) * H) / PH), f(((k.box[0] + k.box[2]) * W) / PW), f(H - (k.box[1] * H) / PH)].join(' ') + '] /A << /S /URI /URI (' + k.url.replace(/[()\\]/g, '') + ') >> >>]' : '';
+      obj(q, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + ']' + go + ' /Resources << /XObject << /Im0 ' + (q + 1) + ' 0 R >> >> /Contents ' + (q + 2) + ' 0 R >>');
       obj(q + 1, '<< /Type /XObject /Subtype /Image /Width ' + PW + ' /Height ' + PH + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + j.length + ' >>', j);
       obj(q + 2, '<< /Length ' + content.length + ' >>', content);
     }
@@ -1194,40 +1286,141 @@
     const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92));
     return D.pdf([{ blob }], o.title);
   };
+  D.back = () => { if (!view) return false; D.close(); return true; };
   D.close = function () { if (!view) return; for (const q of view.pages.concat(view.sheet ? [view.sheet] : [])) URL.revokeObjectURL(q.url); view.el.remove(); view = null; };
-  D.open = function () {
+  /* ---------- the document kept (build 161) ---------- */
+  /* Bharat, 24 Dec, 10:41: "the pdf everytime it should render only if some changes are made right?? and also we can
+     re render on our choice too right??". The pages of a plan's document are kept on the phone with the key of what
+     they were made from: the plan, the settings, the person and the build. Opened again with nothing changed, the
+     document stands at once; Render again makes it new. The pages of the 40 plans opened last are kept (about 3 MB a
+     plan); a plan deleted takes its pages with it (D.forget), App settings deletes them all (D.forgetAll). A sample
+     plan's are not kept. */
+  const KEEP = 40;
+  // (6.19.0: without the customer's mobile, which no page prints: a number entered to send it does not render it again)
+  const docKey = (p) => RP.arka.keyOf(Object.assign({}, p, { site: Object.assign({}, p.site, { mobile: '' }) })) + '.' + RP.arka.hash([A.S, RP.arka.on() ? (RP.arka.me() || {}).name || '' : '', A.state.version || null, RP.linkui ? RP.linkui.docMark(p) : '']);
+  const whenText = (t) => { const d = new Date(t), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], hh = d.getHours(); return d.getDate() + ' ' + M[d.getMonth()] + ', ' + (hh % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (hh >= 12 ? ' pm' : ' am'); };
+  async function dropKept(id) {
+    const m = await RP.store.get('doc.' + id);
+    if (!m) return;
+    for (let i = 1; i <= (m.n || 0); i++) await RP.store.deleteBlob('doc.' + id + '.' + i);
+    if (m.sheet) await RP.store.deleteBlob('doc.' + id + '.sheet');
+    await RP.store.set('doc.' + id, null);
+  }
+  async function keepDoc(p, pages, sheet) {
+    try {
+      await dropKept(p.id);
+      for (const q of pages) await RP.store.putBlob('doc.' + p.id + '.' + q.n, q.blob);
+      if (sheet) await RP.store.putBlob('doc.' + p.id + '.sheet', sheet.blob);
+      const meta = (q) => ({ n: q.n, N: q.N, title: q.title, marks: q.marks });
+      await RP.store.set('doc.' + p.id, { key: docKey(p), at: Date.now(), n: pages.length, pages: pages.map(meta), sheet: sheet ? meta(sheet) : null });
+      // the plans whose pages are kept, the newest first; past KEEP the oldest go
+      const ix = ((await RP.store.get('doc.index')) || []).filter((x) => x !== p.id);
+      ix.unshift(p.id);
+      for (const old of ix.splice(KEEP)) await dropKept(old);
+      await RP.store.set('doc.index', ix);
+    } catch (e) { console.log('ROOFAPP error doc keep ' + (e && e.message)); }
+  }
+  async function keptDoc(p) {
+    const made = [];
+    try {
+      const m = await RP.store.get('doc.' + p.id);
+      if (!m || m.key !== docKey(p) || !m.n || !m.pages) return null;
+      const load = async (q, key) => { const blob = await RP.store.getBlob(key); if (!blob) throw new Error('page'); const x = Object.assign({}, q, { blob, url: URL.createObjectURL(blob) }); made.push(x); return x; };
+      const pages = [];
+      for (const q of m.pages) pages.push(await load(q, 'doc.' + p.id + '.' + q.n));
+      return { at: m.at, pages, sheet: m.sheet ? await load(m.sheet, 'doc.' + p.id + '.sheet') : null };
+    } catch (e) {
+      for (const x of made) URL.revokeObjectURL(x.url);
+      return null;
+    }
+  }
+  D.keptCount = async () => ((await RP.store.get('doc.index')) || []).length;
+  D.forgetAll = async function () {
+    for (const id of (await RP.store.get('doc.index')) || []) await dropKept(id);
+    await RP.store.set('doc.index', []);
+  };
+  /* a plan deleted (build 161): its kept pages, the design PDF the app holds for sharing and its copy in the SuryaX
+     folder; a file a plan that stays goes by too (two plans of one customer share a name) is left. mine: the plan's
+     row in the list of plans, others: the rows of the plans that stay */
+  D.forget = async function (id, mine, others) {
+    await dropKept(id);
+    await RP.store.set('doc.index', ((await RP.store.get('doc.index')) || []).filter((x) => x !== id));
+    const rec = await RP.store.get('pdf.' + id), N = globalThis.RoofNative;
+    await RP.store.set('pdf.' + id, null);
+    const sharedOf = (r) => safeName({ site: { customer: r.customer } }, '-solar-design.pdf');
+    const shared = (rec && rec.name) || (mine ? sharedOf(mine) : ''), kept = (rec && rec.kept) || (mine ? RP.backup.nameOf(mine, '.pdf') : '');
+    if (shared && !(others || []).some((r) => sharedOf(r) === shared)) { try { if (N && N.sharedDelete) N.sharedDelete(shared); } catch (e) { /* it stays until the files are deleted in App settings */ } }
+    if (kept && !(others || []).some((r) => RP.backup.nameOf(r, '.pdf') === kept)) RP.backup.remove('PDF', kept);
+  };
+  D.open = function (o) {
+    o = o || {};
     D.close();
     const p = A.state.plan;
     if (!p) return;
     const sep = approval() === 'separate';
-    const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: yearOn() && !A.yearNow() ? 'Working out the shade for every day of the year…' : 'Preparing the pages…' });
+    const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: 'Rendering' });
     const send = h('button', { class: 'bt f', disabled: true, onclick: () => D.share() }, ic('file', 18), RP.video.can() ? 'Share' : 'Share PDF');
+    // build 161: the document as it was made last stands when nothing changed since; this makes it new
+    const again = h('button', { class: 'docv-again', disabled: true, data: { act: 'docagain' }, text: 'Render again', onclick: () => D.open({ again: true }) });
+    // while the pages are made: the loader, what is being made and the share done, on a card of the greeting's sky over
+    // the pages; under it the pages to come, in their shape (6.19.1)
+    const wk = RP.motion.work({ size: 96, stage: yearOn() && !A.yearNow() ? 'sun' : 'roof', text: yearOn() && !A.yearNow() ? 'Calculating annual shade' : 'Rendering the model' });
+    const work = h('div', { class: 'docv-work gone', data: { work: 'doc' } }, h('div', { class: 'docv-sky' }, wk.el));
+    const blank = [0, 1].map(() => h('div', { class: 'docv-blank sk', 'aria-hidden': 'true', html: '<i style="width:38%"></i><i style="width:62%"></i><i class="p"></i><i style="width:86%"></i><i style="width:74%"></i><i style="width:80%"></i>' }));
+    list.append(work);
     const el = h('div', { class: 'docv' },
-      h('div', { class: 'docv-bar' }, h('button', { class: 'ib', 'aria-label': 'Close the document', onclick: D.close }, ic('x', 22)), h('div', { class: 'docv-tt' }, h('b', { text: 'Design document' }), note)),
+      h('div', { class: 'docv-bar' }, h('button', { class: 'ib', 'aria-label': 'Close the document', onclick: D.close }, ic('x', 22)), h('div', { class: 'docv-tt' }, h('b', { text: 'Design document' }), note), again),
       list,
       h('div', { class: 'docv-foot' }, h('button', { class: 'bt tn', onclick: () => D.details(() => D.open()) }, ic('pencil', 18), 'Project details'), send));
     document.body.appendChild(el);
-    view = { el, pages: [], sheet: null, done: false };
+    view = { el, pages: [], sheet: null, done: false, kept: 0 };
     const mine = view;
-    D.build((q) => {
-      if (view !== mine) { URL.revokeObjectURL(q.url); return; }
-      mine.pages.push(q);
-      list.appendChild(h('div', { class: 'docv-page' }, h('img', { src: q.url, alt: q.title }), h('small', { text: q.n + '. ' + q.title })));
-      note.textContent = 'Page ' + q.n + ' of ' + q.N;
-    }).then(async () => {
+    const pageEl = (q, name) => h('div', { class: 'docv-page' }, h('img', { src: q.url, alt: q.title }), h('small', { text: name || q.n + '. ' + q.title }));
+    const sheetEls = (q) => {
+      mine.sheet = q;
+      list.appendChild(h('div', { class: 'docv-sep' }, h('b', { text: 'Separate sheet' }), h('span', { text: 'Notes and approval, as a separate PDF for printing and signature.' })));
+      list.appendChild(pageEl(q, 'Notes and approval'));
+      list.appendChild(h('div', { class: 'docv-sheet' }, h('button', { class: 'bt tn bl', onclick: () => D.shareSheet() }, ic('file', 18), 'Share the approval sheet')));
+    };
+    const ready = (words) => { mine.done = true; send.disabled = false; again.disabled = false; note.textContent = words; };
+    const count = () => mine.pages.length + ' pages' + (mine.sheet ? ' and the approval sheet' : '');
+    (async () => {
+      const k = o.again || A.state.temp ? null : await keptDoc(p);
+      if (view !== mine) { if (k) for (const q of k.pages.concat(k.sheet ? [k.sheet] : [])) URL.revokeObjectURL(q.url); return; }
+      if (k) {
+        for (const q of k.pages) { mine.pages.push(q); list.appendChild(pageEl(q)); }
+        if (k.sheet) sheetEls(k.sheet);
+        mine.kept = k.at;
+        el.dataset.kept = '1';
+        ready(count() + ' · rendered ' + whenText(k.at) + '. Review, then share.');
+        return;
+      }
+      work.classList.remove('gone');
+      list.append(...blank);
+      await D.build((q) => {
+        if (view !== mine) { URL.revokeObjectURL(q.url); return; }
+        mine.pages.push(q);
+        const x = pageEl(q);
+        list.insertBefore(x, blank[0].isConnected ? blank[0] : blank[1].isConnected ? blank[1] : null);
+        RP.motion.enter(x, 18);
+        if (q.n >= q.N - 1) blank[0].remove();
+        if (q.n >= q.N) blank[1].remove();
+        note.textContent = 'Page ' + q.n + ' of ' + q.N;
+      }, { stage: (k2, words, share) => { if (view === mine) wk.set(k2, words, share); } });
       if (view !== mine) return;
+      for (const x of blank) x.remove();
       // App settings, Design PDF, Notes and approval page: Separate PDF. It comes after the pages, with its own button
       if (sep) {
         const [q] = await D.build(null, { sheet: true });
         if (view !== mine) { if (q) URL.revokeObjectURL(q.url); return; }
-        mine.sheet = q;
-        list.appendChild(h('div', { class: 'docv-sep' }, h('b', { text: 'Separate sheet' }), h('span', { text: 'Notes and approval, its own PDF to print and sign.' })));
-        list.appendChild(h('div', { class: 'docv-page' }, h('img', { src: q.url, alt: q.title }), h('small', { text: 'Notes and approval' })));
-        list.appendChild(h('div', { class: 'docv-sheet' }, h('button', { class: 'bt tn bl', onclick: () => D.shareSheet() }, ic('file', 18), 'Share the approval sheet')));
+        sheetEls(q);
       }
-      mine.done = true; send.disabled = false;
-      note.textContent = mine.pages.length + ' pages' + (sep ? ' and the approval sheet' : '') + '. Check them, then share.';
-    });
+      ready(count() + '. Review, then share.');
+      // done: a tick in the outline, then the line gives its place to the pages
+      wk.set('page', null, 1).done('Design document ready');
+      setTimeout(() => { if (work.isConnected) work.classList.add('gone'); }, 1300);
+      if (!A.state.temp && mine.pages.length) keepDoc(p, mine.pages, mine.sheet);
+    })().catch((e) => console.log('ROOFAPP error doc open ' + (e && e.stack)));
   };
   const safeName = (p, end) => ((p.site.customer || 'design').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design') + end;
   D.safeName = safeName;
@@ -1238,11 +1431,18 @@
      video can be made (a browser) the PDF goes at once. */
   D.share = function () {
     if (!view || !view.done) return;
+    RP.share.msg = true;
     if (!RP.video.can()) return sharePdf(false);
-    pick({ title: 'Share', options: [
-      { label: 'Design PDF', icon: 'file', value: 'pdf' },
-      { label: 'Design PDF and video', sub: 'Both in one message. The video is made first when the plan has changed.', icon: 'video', value: 'both' },
-    ], onPick: (v) => sharePdf(v === 'both') });
+    // 6.18.2, build 159 (Bharat, 24 Dec, 03:28: "while sharing we have switch to send message. by default it's on"):
+    // the sheet's first row is that switch; it is on each time the sheet opens
+    sheet({ title: 'Share', content: (api) => {
+      const row = (label, sub, ico, value) => h('button', { class: 'c', onclick: () => { api.close(); sharePdf(value === 'both'); } },
+        h('span', { class: 'it soft', html: RP.ui.icon(ico, 18) }), h('div', { class: 'm' }, h('div', { class: 't', text: label }), sub ? h('div', { class: 's', text: sub }) : null));
+      // 6.19.0: where it goes, over the switch
+      return [h('div', { class: 'g ii' }, RP.share.toRow(() => api.refresh()), RP.share.msgRow()), h('div', { class: 'g ii', style: { marginTop: '10px' } },
+        row('Design PDF', null, 'file', 'pdf'),
+        row('Design PDF and video', 'Sent one after the other. The video is rendered first when the plan has changed.', 'video', 'both'))];
+    } });
   };
   async function sharePdf(withVideo) {
     if (!view || !view.done) return;
@@ -1253,13 +1453,17 @@
       if (!film || view !== mine) return;   // stopped, or it could not be made: a line has said so
     }
     const bytes = await D.pdf(mine.pages, 'Solar design ' + (p.site.customer || ''));
-    const name = safeName(p, '-solar-design.pdf'), words = 'Solar design for ' + (p.site.customer || 'your roof') + ' from ' + company().name + '.';
-    if (film) { if (!RP.share.files([{ name, mime: 'application/pdf', data: base64(bytes) }, { name: film.name, mime: 'video/mp4' }], words)) toast('The two files could not be shared together. Share the PDF, then the video.'); }
-    else RP.share.file(name, 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), words);
+    // build 161: the PDF and the message are shares of their own; 6.19.0: to the customer's chat (RP.share.design)
+    const name = safeName(p, '-solar-design.pdf');
+    RP.share.design({ name, data: base64(bytes) }, film);
     // 6.3.2: a worked example or the sample site is not saved anywhere
     if (A.state.temp) return;
+    RP.share.sent(p);
+    // 6.17.5: Home says Shared for a plan whose design PDF went out as the plan stands (of: the plan's own stamp then)
+    p.shared = { at: new Date().toISOString(), of: p.updated };
     // a copy in the SuryaX folder of the phone, which stays when the app is removed
-    try { RP.backup.keepPdf(Object.assign({}, p, { summary: D.summary(p, A.state.res) }), bytes); } catch (e) { /* the share went */ }
+    // (build 161: the names both go by are kept, so that the plan takes them along when it is deleted)
+    try { const kept = RP.backup.keepPdf(Object.assign({}, p, { summary: D.summary(p, A.state.res) }), bytes); RP.store.set('pdf.' + p.id, { name, kept: kept || '' }); } catch (e) { /* the share went */ }
     // 6.1: the shared PDF also goes to the plan's lead in Arka as a link (Google Drive, through Arka)
     A.save(true).then(() => RP.arka.pdfShared(p, bytes)).catch(() => {});
   }
@@ -1267,7 +1471,7 @@
     if (!view || !view.sheet) return;
     const p = A.state.plan;
     const bytes = await D.pdf([view.sheet], 'Notes and approval ' + (p.site.customer || ''));
-    RP.share.file(safeName(p, '-approval-sheet.pdf'), 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), 'Notes and approval sheet for ' + (p.site.customer || 'your roof') + ', to sign.');
+    RP.share.file(safeName(p, '-approval-sheet.pdf'), 'application/pdf', 'data:application/pdf;base64,' + base64(bytes), 'Notes and approval sheet' + (p.site.customer ? ' for ' + p.site.customer : '') + ', for signature.');
   };
 
   /* ---------- the roof as it is sketched on paper at the site (the examples of the guide) ---------- */
@@ -1288,10 +1492,13 @@
     }
     shape(ctx, H.poly.map(T.P), { fill: '#FFFFFF', stroke: INK, lw: 3.5 });
     if (H.par) shape(ctx, H.inner.map(T.P), { stroke: INK, lw: 1 });
-    for (let i = 0; i < H.poly.length; i++) { const e = G.edge(H.poly, i), d = H.ins ? G.edge(H.inner, i) : e; dim(ctx, T.P(d.a), T.P(d.b), T.N(e.n), (out.length ? -24 : 30) * k + (H.ins && !out.length && H.par.edges[i].h > 0 ? H.par.edges[i].t * T.s : 0), mm(d.len), { px: Math.round(17 * k), c: INK, tc: INK }); }
+    // 6.17.3: a rectangle is written by its front wall and one side wall, as on paper: each length once
+    const walls = PL.isRect(H.b.pts) ? 2 : H.poly.length;
+    for (let i = 0; i < walls; i++) { const e = G.edge(H.poly, i), d = H.ins ? G.edge(H.inner, i) : e; dim(ctx, T.P(d.a), T.P(d.b), T.N(e.n), (out.length ? -24 : 30) * k + (H.ins && !out.length && H.par.edges[i].h > 0 ? H.par.edges[i].t * T.s : 0), mm(d.len), { px: Math.round(17 * k), c: INK, tc: INK }); }
     const items = W.list.filter((k) => k.own && k.id !== H.id);
     for (const k of items) shape(ctx, k.poly.map(T.P), { fill: 'rgba(29,62,138,0.10)', stroke: INK, lw: 2, dash: k.shape === 'hole' || k.shape === 'zone' ? [6, 4] : [] });
-    for (const k of items) { if (k.parent !== H.id && k.area < 4e6) continue; const big = k.area > 2.5e6 && Math.min(k.bb[2] - k.bb[0], k.bb[3] - k.bb[1]) * T.s > 100 * (w / 520); note(big ? k.label : k.label.split(' ')[0], T.P(k.c), { px: 15 }); if (big) note(sizeText(k), [T.P(k.c)[0], T.P(k.c)[1] + 20 * (w / 520)], { px: 13, w: 500 }); }
+    // (6.18.2: a small object by its kind's short name, a preset by its own)
+    for (const k of items) { if (k.parent !== H.id && k.area < 4e6) continue; const big = k.area > 2.5e6 && Math.min(k.bb[2] - k.bb[0], k.bb[3] - k.bb[1]) * T.s > 100 * (w / 520); note(big ? k.label : k.b.name || k.k.short || k.label.split(' ')[0], T.P(k.c), { px: 15 }); if (big) note(sizeText(k), [T.P(k.c)[0], T.P(k.c)[1] + 20 * (w / 520)], { px: 13, w: 500 }); }
     const e0 = G.edge(H.poly, 0), f = T.P([(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2]), n0 = T.N(e0.n);
     note('FRONT', [f[0] + n0[0] * (out.length ? 16 : 58) * k, f[1] + n0[1] * (out.length ? 16 : 58) * k], { px: 14, w: 700 });
     if (H.par) note('Parapet ' + (H.par.same ? mm(H.par.h) : 'by wall'), [T.P(H.c)[0], T.P([0, H.bb[1]])[1] - (out.length ? 50 : 22) * k], { px: 14, w: 500 });
@@ -1305,7 +1512,7 @@
   D.estimate = (S, long) => estimate(S, long);
   D.details = function (after) {
     const p = A.state.plan, f = docOf(p);
-    sheet({ title: 'Project details', sub: 'This customer only, printed on page 2 of the design PDF. Capacity, structure and overhang come from the design.', tall: true, content: (api) => {
+    sheet({ title: 'Project details', sub: 'For this customer only, printed on page 2 of the design PDF. Capacity, structure and overhang are taken from the design.', tall: true, content: (api) => {
       const inp = (key, label, o) => {
         o = o || {};
         const input = h(o.area ? 'textarea' : 'input', { class: 'inp' + (o.area ? ' area' : ''), type: o.num ? 'number' : 'text', inputmode: o.num ? 'decimal' : null, placeholder: o.ph || '', value: f[key] || (o.num ? '' : ''), oninput: (e) => { f[key] = o.num ? +e.target.value || 0 : e.target.value; } });
@@ -1327,7 +1534,7 @@
         inp('chFee', 'Convenience fees', { num: true }),
         h('div', { class: 'lbl', text: 'Cable and conduit lengths (m)' }),
         // 6.8: the Electrical layout gives them when it is in the PDF; a length typed here comes first
-        elecIn(A.state.res) ? h('p', { class: 'hint', data: { elecfill: 1 }, text: 'Left empty, page 2 takes them from the Electrical layout: ' + [['DC', 'dc'], ['AC', 'ac'], ['LA', 'la'], ['Earthing', 'earth'], ['Conduit', 'conduit']].map(([t, k]) => t + ' ' + (A.state.res.elec.totals[k].order ? A.state.res.elec.totals[k].order + ' m' : 'not laid')).join(', ') + '. Inverter location too, when empty.' }) : null,
+        elecIn(A.state.res) ? h('p', { class: 'hint', data: { elecfill: 1 }, text: 'When left empty, page 2 uses the values of the Electrical layout: ' + [['DC', 'dc'], ['AC', 'ac'], ['LA', 'la'], ['Earthing', 'earth'], ['Conduit', 'conduit']].map(([t, k]) => t + ' ' + (A.state.res.elec.totals[k].order ? A.state.res.elec.totals[k].order + ' m' : 'not laid')).join(', ') + '. The same applies to the inverter location.' }) : null,
         two(inp('dc', 'DC', { num: true }), inp('ac', 'AC', { num: true })),
         two(inp('la', 'LA', { num: true }), inp('earth', 'Earthing', { num: true })),
         inp('conduit', 'Conduit', { num: true }),
@@ -1380,6 +1587,8 @@
       customer: p.site.customer || '', executive: p.site.executive || '',
       // 6.15.1 (G8): the plan's state for Home and for Arka: draft, measured (approved and changed after approval later)
       ...(() => { try { const t = R.toMeasure(p, A.S, res), st = R.stateOf(p, A.S, res, t); return { state: st.key, to_measure: t.reduce((a, x) => a + (x.n || 0), 0) }; } catch (e) { return {}; } })(),
+      // 6.20.0: the design as its link shows it: Home compares it with the design the customer has
+      ...(RP.link ? { mark: RP.link.mark(p, A.S) } : {}),
       // 6.11: the plan's own name, when a lead has several plans
       ...(p.site.title ? { title: p.site.title } : {}),
       // 6.8: from the Electrical layout, when it is on
@@ -1396,12 +1605,17 @@
           h('div', { class: 'chips', style: { marginTop: '8px' } },
             h('button', { class: 'chip', text: 'Change logo', onclick: () => pickLogo((url) => { f.logo = url; img.src = url; }) }),
             h('button', { class: 'chip', text: 'Use the ST Green logo', onclick: () => { f.logo = ''; img.src = ART.logo; } })),
-          h('p', { class: 'hint', text: 'A PNG or JPG of the logo, wider than it is tall, on white.' })),
+          h('p', { class: 'hint', text: 'PNG or JPG, landscape format, on a white background.' })),
         inp('name', 'Company name'), inp('phone', 'Phone numbers'), inp('web', 'Website'),
+        // 6.18.2, build 159 (Bharat, 24 Dec: "any queries regarding design call this (role) raj: phone number or
+        // office number"; 03:28: "don't let the employee set company settings"): a setting of the company
+        h('div', { class: 'lbl', text: 'Design queries' }),
+        inp('askName', 'Contact name'), inp('askRole', 'Role'), inp('askPhone', 'Contact phone', 'tel'),
+        h('p', { class: 'hint', text: 'On the message sent with the design PDF and the video: Questions about the design? Name (Role): Phone. Without a contact phone: the first company phone number.' }),
         h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', text: 'Save', onclick: () => {
           api.close();
           S.company = Object.assign({}, S.company || {});
-          for (const k of ['name', 'phone', 'web']) S.company[k] = String(f[k] || '').trim();
+          for (const k of ['name', 'phone', 'web', 'askName', 'askRole', 'askPhone']) S.company[k] = String(f[k] || '').trim();
           S.company.logo = f.logo || '';
           A.saveSettings(); A.homeLogo(); toast('Saved'); if (after) after();
         } })),

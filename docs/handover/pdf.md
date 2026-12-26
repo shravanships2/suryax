@@ -216,3 +216,40 @@ under the title when the title leaves no room. Nothing else on the page moves. A
 box. The message carries the same line (`R.message`), the PDF's summary for Home and Arka the state and the count
 (`D.summary`: `state`, `to_measure`). Words changed on the pages: Project roof, Surroundings, Height above the roof
 (mm), Gap to the house (mm), "Not calculated for this design."
+
+### 6.16.0: every civil block, the long tables, the words
+
+- **Structure layout plan**: the list under the plan has a frame a row (front and rear column, each with its length and its
+  block's distance from two walls: `FRAMES`, `blockRows`). Until 6.15.1 it stopped after 16 columns and left the rest out: a
+  plan of two tables could be missing blocks. With more than 13 frames the list goes to pages of its own after it, **Civil
+  block positions** (44 rows a page, `blockPages`, put in by `pagesFor`), and the plan takes the room (`box.h` 1,280).
+- Its dimensions: the distance to a wall stands on the side away from the table; a bay too short for its number (650 or
+  1,300 where two sets join) has the number a row further out (`dim`, `o.step`). Frame span on the right, bays along the front.
+- **Top view**: every table in the list (it was the first five), with a short size: "20-panel (10 + 10)", "8-panel (2 x 4)"
+  (`setShort`); with more than nine, the last line says how many more.
+- **Sun and shade**: Solar access is explained as the share of the year's units kept with this shade; "None (the arrester's thin
+  line only)". The units by the formula of 6.16.0 (`engine-3.md`).
+- Words: rear columns, R1; "2,470, 3,630, lapped 150 at the joint". The Sun map and the sun's path are never on a page.
+
+## 6.18.0
+
+- **The Structure line** (page 1, Project details' Structure Type, the design page's data): `RP.types.docText`,
+  then as before the pedestals, the tables and the column heights in mm: "ASK prefabricated kit, elevated, 6 × 8 ft,
+  hot-dip galvanised · 8-panel table (2 × 4) · Column height 1,800 mm (front) and 2,400 mm (rear)". A site-cut
+  plan: "Site-cut structure, elevated, 6 × 8 ft, GI". A type with a name of its own: "Prefabricated kit, <name>".
+- **The roof page**: an existing table's row reads "Existing · 6 panels" (it read "Existing panels").
+- **The pictures**: existing panels on the customer's own house are drawn as panels with their outline; the tag of
+  the Plan view is never in a picture (`SC.shot` hides it).
+
+## 6.20.0
+
+- **Page 1: the design's code and its QR code**, at the right of the title, when the design on the screen has a link that is
+  switched on (`linkui.current`): the code (K7M2-P9QX-4T) under the square, beside it "See it in 3D. Scan or tap to open and
+  approve". Tapped in the PDF it opens the page. Without a link nothing of it is there.
+- **The last page: the approval.** Once the design is approved, the box of the client's signature carries the signature drawn on
+  the page or at the visit, else the name typed; the line under it says by whom, how (on the design page, at the visit, on
+  paper, on WhatsApp), when, and which design. The words above it are those of the design page (`LK.TERMS`).
+- `docKey` holds `linkui.docMark` (address, number of the design, approval): a design that was approved since makes the
+  document anew. `summary.mark` goes to Arka with the plan, so Home knows of a changed design without opening it.
+- **The structure is named by the height it has**: "elevated, 9 × 11 ft" for the 6 × 8 ft kit with columns 900 mm longer; the
+  parts list says "6 × 8 ft kit, columns +900 mm".

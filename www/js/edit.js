@@ -6,7 +6,11 @@
    first; every other finger moves the camera. While a thing moves only the picture moves, so it
    stays under the finger; the numbers are worked out when it is let go. It clicks to walls, to the
    edges of other blocks and to the wall gap, on a grid that follows the zoom. Dots stretch a
-   block, the arrow raises it, the round knob turns it. */
+   block, the arrow raises it, the round knob turns it.
+   6.19.0: from a low view a thing goes along the roof as far as the finger went on the screen (`under`, CAM.lowMove): the
+   roof is seen so flat there that the spot under a finger is metres away a few pixels higher. A finger that comes down on
+   a button of the view and then moves, or is one of two, is a finger on the view (a look round with two fingers near the
+   foot of the view had one of them on the shade line, and slid the view instead). */
 (function (root) {
   const RP = root.RP, A = RP.app, SC = RP.scene, CAM = RP.cam, PL = RP.plan, G = RP.geo, SO = RP.solar, U = RP.units;
   const { h, icon, toast } = RP.ui;
@@ -17,6 +21,8 @@
   // a handle a finger is on: the handles are not drawn again until it lifts (a redraw in between, as when
   // the shade is counted again, took the handle away from under a finger and its tap was lost)
   let held = null;
+  // 6.19.0: until when a click on the view is not one (the finger that made it moved the view)
+  let noClick = 0;
   // 6.5: the house is locked in place (App settings, Buildings, House position): said once a session
   let lockTold = false;
   const locked = (w) => !!(w && A.S.lockHouse !== false && A.state.res && A.state.res.W.house && w.id === A.state.res.W.house.id);
@@ -40,12 +46,26 @@
     el.addEventListener('pointercancel', cancel);
     el.addEventListener('wheel', (e) => { e.preventDefault(); const p = rel(e); CAM.wheel(p[0], p[1], e.deltaY); }, { passive: false });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('click', (e) => { if (performance.now() < noClick) { e.stopPropagation(); e.preventDefault(); } }, true);
     SC.onDraw(place);
   };
 
   /* ---------- fingers on the view ---------- */
+  /* a finger that came down on a button of the view is a finger on the view from here on: the button is not pressed */
+  function fromButton(f) {
+    noClick = performance.now() + 1500;
+    try { view.setPointerCapture(f.id); } catch (x) { /* old WebView */ }
+  }
   function down(e) {
-    if (e.target.closest && e.target.closest('button, .hd, .wl')) return;
+    if (e.target.closest && e.target.closest('.hd, .wl')) return;
+    if (e.target.closest && e.target.closest('button, .north')) {
+      if (e.pointerType === 'mouse') return;
+      const q = rel(e), f = { id: e.pointerId, x0: q[0], y0: q[1], x: q[0], y: q[1], t0: performance.now(), role: 'button' };
+      fingers.set(e.pointerId, f);
+      noClick = 0;
+      if (fingers.size > 1) { if (drag) abortDrag(); clearTimeout(lpTimer); for (const g of fingers.values()) if (g.role !== 'cam') { if (g.role === 'button') fromButton(g); g.role = 'cam'; CAM.down(g.id, g.x, g.y); } }
+      return;
+    }
     e.preventDefault();
     // the view gliding on (a flick, Fit, a turn) stops under the finger, even one that stays still
     CAM.stop();
@@ -57,7 +77,7 @@
     if (fingers.size > 1) {
       if (drag) abortDrag();
       clearTimeout(lpTimer);
-      for (const g of fingers.values()) if (g.role !== 'cam') { g.role = 'cam'; CAM.down(g.id, g.x, g.y); }
+      for (const g of fingers.values()) if (g.role !== 'cam') { if (g.role === 'button') fromButton(g); g.role = 'cam'; CAM.down(g.id, g.x, g.y); }
       return;
     }
     if (A.state.mode === 'trace') { f.role = 'trace'; return; }
@@ -75,7 +95,7 @@
         requestAnimationFrame(() => {
           if (f.role !== 'pending' || fingers.size !== 1 || fingers.get(f.id) !== f) return;
           buzz(22);
-          A.select({ kind: hit.kind, id: hit.id });
+          A.select({ kind: hit.kind, id: hit.id }, { view: true });
           startMove(f, hit);
         });
       }, LONG);
@@ -88,6 +108,13 @@
     const p = rel(e);
     const mx = e.movementX, my = e.movementY;
     f.x = p[0]; f.y = p[1];
+    if (f.role === 'button') {
+      // (a little more than a finger's wobble on a button)
+      if (Math.hypot(p[0] - f.x0, p[1] - f.y0) <= SLOP + 7) return;
+      CAM.stop(); fromButton(f);
+      f.role = 'cam'; CAM.down(f.id, f.x0, f.y0); CAM.move(f.id, p[0], p[1], e.timeStamp);
+      return;
+    }
     if (f.role === 'orbit') { CAM.mouseOrbit(p[0], p[1], mx, my); return; }
     if (f.role === 'cam') { CAM.move(f.id, p[0], p[1], e.timeStamp); return; }
     if (f.role === 'drag') { dragMove(f); return; }
@@ -102,6 +129,8 @@
     if (!f) return;
     fingers.delete(e.pointerId);
     clearTimeout(lpTimer);
+    if (noClick) noClick = performance.now() + 350;
+    if (f.role === 'button') return;
     if (f.role === 'cam') { CAM.up(f.id, e.timeStamp); return; }
     if (f.role === 'orbit') { CAM.cancel(); return; }
     if (f.role === 'drag') { endDrag(); return; }
@@ -136,7 +165,8 @@
     if (st.mode === 'pipe') { RP.build.pipeTap(f); return; }
     if (st.mode === 'shape' || st.mode === 'la') return;
     if (!hit || hit.kind === 'ground' || hit.kind === 'picture') { A.select(null); return; }
-    A.select({ kind: hit.kind, id: hit.id });
+    // 6.17.4: selected on the model: a lowered tray stays lowered (a table is moved with the whole roof in view)
+    A.select({ kind: hit.kind, id: hit.id }, { view: true });
   }
   /* 6.5: the tables Add or remove panels works on: all our tables when one of ours is picked, else the
      existing panels picked */
@@ -148,7 +178,7 @@
   function togglePanel(tid, i) {
     // 6.15.1: the last panel of a table stays; said in the table's card (checked before the change, so the note holds)
     const t0 = A.state.plan.tables.find((x) => x.id === tid), tg0 = A.state.res.tables.find((x) => x.id === tid);
-    if (t0) { const s0 = new Set(t0.skip || []); if (!s0.has(i) && s0.size + 1 >= (tg0 ? tg0.panels.length : t0.rows * t0.cols)) { RP.build.say({ id: tid }, 'A table keeps one panel at least. Delete takes the whole table away.'); return; } }
+    if (t0) { const s0 = new Set(t0.skip || []); if (!s0.has(i) && s0.size + 1 >= (tg0 ? tg0.panels.length : t0.rows * t0.cols)) { RP.build.say({ id: tid }, 'A table has at least one panel. Use Delete to remove the table.'); return; } }
     A.change((p) => {
       const t = p.tables.find((x) => x.id === tid);
       if (!t) return;
@@ -157,7 +187,8 @@
       const tg = A.state.res.tables.find((x) => x.id === tid);
       if (s.size >= (tg ? tg.panels.length : t.rows * t.cols)) return;
       t.skip = [...s].sort((a, b) => a - b);
-      if (t.ours !== false) p.solar.mode = 'hand';
+      // 6.17.0: the panels a table carries are the person's choice: it is kept as built, and the system size follows
+      if (t.ours !== false) { RP.solar.lock(p, t, 'set'); RP.solar.sizeFromTables(p); }
     }, { keepPanels: true });
     buzz(10);
   }
@@ -225,6 +256,12 @@
   }
 
   /* ---------- moving a block or a table ---------- */
+  /* 6.19.0: the point of the level at height z (mm) a finger at (x, y) has taken a thing to. R: where the finger took hold,
+     on the screen (s) and on the thing (p, mm) */
+  function under(x, y, z, R) {
+    const m = R && CAM.lowMove(R.s, [x, y], R.p);
+    return m ? [R.p[0] + m[0], R.p[1] + m[1]] : SC.planeAt(x, y, z);
+  }
   function startMove(f, hit, asHandle) {
     f.role = 'drag';
     const st = A.state, plan = st.plan, res = st.res;
@@ -236,15 +273,15 @@
       if (locked(w)) {
         f.role = 'cam';
         if (!asHandle) CAM.down(f.id, f.x, f.y);
-        if (!lockTold) { lockTold = true; toast('The house is locked in place. To move it: App settings, Defaults for new plans, House position.'); }
+        if (!lockTold) { lockTold = true; toast('House position is locked. To unlock: App settings, Defaults for new plans, House position.'); }
         return;
       }
       // 6.3: a balcony or a chajja keeps to the walls of its building: it slides along them, round the corners
       if (w.b.att && w.parent && w.b.pts) {
         const host = res.W.by.get(w.parent), wo = PL.wallOf(host.poly, w.b.pts), p0 = G.ccw(w.b.pts), e0 = G.edge(p0, 0);
-        const q0 = SC.planeAt(f.x0, f.y0, w.z1);
         const mid = [wo.e.a[0] + wo.e.d[0] * wo.s, wo.e.a[1] + wo.e.d[1] * wo.s];
-        drag = { type: 'wall', w, host, host0: host, wo, keys: ['b:' + w.id], m0: [(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2], a0: Math.atan2(e0.d[1], e0.d[0]), along: q0 ? (q0[0] - mid[0]) * wo.e.d[0] + (q0[1] - mid[1]) * wo.e.d[1] : 0, dx: 0, dy: 0, handle: !!asHandle };
+        const R = { s: [f.x0, f.y0], p: hit.p || [mid[0], mid[1], w.z1] }, q0 = under(f.x0, f.y0, w.z1, R);
+        drag = { type: 'wall', R, w, host, host0: host, wo, keys: ['b:' + w.id], m0: [(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2], a0: Math.atan2(e0.d[1], e0.d[0]), along: q0 ? (q0[0] - mid[0]) * wo.e.d[0] + (q0[1] - mid[1]) * wo.e.d[1] : 0, dx: 0, dy: 0, handle: !!asHandle };
         buzz(8);
         place();
         return;
@@ -252,7 +289,7 @@
       const ids = [w.id].concat(PL.descendants(plan, w.id));
       const keys = ids.map((id) => 'b:' + id).concat(plan.tables.filter((t) => ids.includes(t.on)).map((t) => 't:' + t.id));
       const at = hit.p ? hit.p : [w.c[0], w.c[1], w.top];
-      drag = { type: 'block', w, ids, keys, z: w.base, gz: at[2], grab: [at[0], at[1]], off: [at[0] - w.c[0], at[1] - w.c[1]], dx: 0, dy: 0, parent: w.parent, rooted: !w.parent && (w.k.group === 'around' || w.kind === 'house' || w.kind === 'neighbour') };
+      drag = { type: 'block', R: { s: [f.x0, f.y0], p: at }, w, ids, keys, z: w.base, gz: at[2], grab: [at[0], at[1]], off: [at[0] - w.c[0], at[1] - w.c[1]], dx: 0, dy: 0, parent: w.parent, rooted: !w.parent && (w.k.group === 'around' || w.kind === 'house' || w.kind === 'neighbour') };
       // 6.5: the last place it could stand during this slide (none when it starts in another's space: an
       // old plan, a typed distance; then it moves freely until it is clear)
       if ((!PL.soft(w) || PL.walled(w)) && !PL.clash(res.W, PL.wallsOf(w), w.parent, ids, { room: !!w.k.room, wallsOnly: PL.soft(w) })) drag.ok = { dx: 0, dy: 0, on: w.parent };
@@ -260,8 +297,8 @@
       const g = res.tables.find((x) => x.id === hit.id);
       if (!g) { f.role = 'cam'; return; }
       const list = st.moveAll && g.ours ? res.tables.filter((x) => x.ours) : [g];
-      const z = hit.p ? hit.p[2] : g.base;
-      drag = { type: 'table', g, list, keys: list.map((x) => 't:' + x.id), z, grab: SC.planeAt(f.x0, f.y0, z), dx: 0, dy: 0, on: g.on, fit: g.fit };
+      const z = hit.p ? hit.p[2] : g.base, R = hit.p ? { s: [f.x0, f.y0], p: hit.p } : null;
+      drag = { type: 'table', R, g, list, keys: list.map((x) => 't:' + x.id), z, grab: under(f.x0, f.y0, z, R), dx: 0, dy: 0, on: g.on, fit: g.fit };
     }
     if (!drag.grab) { drag = null; f.role = 'cam'; if (!asHandle) CAM.down(f.id, f.x0, f.y0); return; }
     // started from a handle: the handles stay on the screen while it moves (the one under the finger keeps it)
@@ -292,7 +329,7 @@
           if (up) on = up.id;
           else {
             // along or down: what is under the block where the finger has taken it at this height
-            const q0 = SC.planeAt(f.x, f.y, cur + (drag.gz - w.base));
+            const q0 = under(f.x, f.y, cur + (drag.gz - w.base), drag.R);
             if (q0) {
               const c0 = [q0[0] - drag.off[0], q0[1] - drag.off[1]];
               let best = null;
@@ -303,7 +340,7 @@
         }
         // the finger keeps hold of the same point of the block, at the height it would have there
         const base = on ? W.by.get(on).top : 0;
-        q = SC.planeAt(f.x, f.y, base + (drag.gz - w.base));
+        q = under(f.x, f.y, base + (drag.gz - w.base), drag.R);
         if (!q) return;
         // 6.5: taken up onto a top, it goes where the finger points on that top (held at the height it was
         // grabbed at, it first went past the top and then dropped to the roof beside it)
@@ -321,7 +358,7 @@
           }
         }
         const S0 = W.by.get(drag.g.on), S1 = W.by.get(drag.on);
-        q = SC.planeAt(f.x, f.y, drag.z + (S0 && S1 ? S1.top - S0.top : 0));
+        q = under(f.x, f.y, drag.z + (S0 && S1 ? S1.top - S0.top : 0), drag.R);
         if (!q) return;
       }
       let dx = drag.type === 'block' ? q[0] - drag.off[0] - drag.w.c[0] : q[0] - drag.grab[0], dy = drag.type === 'block' ? q[1] - drag.off[1] - drag.w.c[1] : q[1] - drag.grab[1];
@@ -455,7 +492,7 @@
      the middle of the wall; round a corner it turns to the next wall */
   function wallMove(f) {
     const { w, wo } = drag;
-    const q = SC.planeAt(f.x, f.y, w.z1);
+    const q = under(f.x, f.y, w.z1, drag.R);
     if (!q) return;
     // 6.3.1: slid near the wall of another building that stands at this height (a neighbour, a floor on
     // the house), it goes onto that wall; the nearer wall wins by 400, so it does not flicker between two
@@ -520,15 +557,16 @@
     if (d.type === 'table') {
       if (Math.abs(d.dx) < 1 && Math.abs(d.dy) < 1 && d.on === d.g.on) { A.rebuild(); A.redraw(); return; }
       // a table that fitted stays where it was when dropped where it does not fit
-      if (!d.fit.ok && d.g.fit.ok) { A.rebuild(); RP.build.say({ id: d.g.id }, d.fit.why + '. It stays where it was.'); return; }
+      if (!d.fit.ok && d.g.fit.ok) { A.rebuild(); RP.build.say({ id: d.g.id }, d.fit.why + '. Position unchanged.'); return; }
       A.change((p) => {
         for (const x of d.list) {
           const t = p.tables.find((y) => y.id === x.id);
           t.cx = Math.round(t.cx + d.dx); t.cy = Math.round(t.cy + d.dy);
           if (x === d.g) t.on = d.on;
+          // 6.17.0 (A1): a table moved by hand is locked where it was put; the others stay automatic
+          if (t.ours !== false) RP.solar.lock(p, t, 'pos');
         }
-        if (d.g.ours) p.solar.mode = 'hand';
-      }, { keepPanels: true });
+      });
       return;
     }
     if (d.type === 'stretch' || d.type === 'corner' || d.type === 'raise' || d.type === 'turn' || d.type === 'tturn' || d.type === 'la') d.commit();
@@ -564,12 +602,12 @@
       };
       drag = d;
     } else {
-      const W = st.res.W, S = W.by.get(L.s), z = L.base, g0 = SC.planeAt(f.x0, f.y0, z);
+      const W = st.res.W, S = W.by.get(L.s), z = L.base, R = { s: [f.x0, f.y0], p: [L.at[0], L.at[1], z] }, g0 = under(f.x0, f.y0, z, R);
       if (!g0) { f.role = 'cam'; if (!asHandle) CAM.down(f.id, f.x0, f.y0); return; }
       const inn = S ? G.inset(S.inner, RP.la.PLATE / 2 + 10) || S.inner : null;
       const d = { type: 'la', handle: !!asHandle, keys, dx: 0, dy: 0, ok: L.at.slice() };
       d.move = (ff) => {
-        const q = SC.planeAt(ff.x, ff.y, z);
+        const q = under(ff.x, ff.y, z, R);
         if (!q) return;
         const nx = L.at[0] + q[0] - g0[0], ny = L.at[1] + q[1] - g0[1], plate = G.rect(nx, ny, RP.la.PLATE, RP.la.PLATE, 0);
         // where it cannot stand (past the parapet, on a thing) it stays at the last place it could
@@ -635,13 +673,37 @@
   /* o.inside: shown only where it is on the screen (else none); otherwise a handle past the edge of the
      view is brought in, so it can be touched (a big block filling the view put its arrow and dots past
      the edges). o.follow: it goes with the finger. */
+  // where a handle stands: inside the view, clear of the buttons on it (the compass and the time at the top, Add, the message
+  // and the Turn pad at the foot)
+  function handleAt(xy) {
+    const vw = view.clientWidth, vh = view.clientHeight;
+    if (!(vw > 200 && vh > 200)) return xy;
+    xy = [Math.max(26, Math.min(vw - 74, xy[0])), Math.max(66, Math.min(vh - 80, xy[1]))];
+    // 6.17.1: the view's tools are one bar at the top right, wider than the round buttons were: a handle goes
+    // beside the bar, never under it (a handle under it could not be touched)
+    const bar = document.getElementById('viewBar');
+    if (bar && bar.offsetWidth) {
+      const r = bar.getBoundingClientRect(), v = view.getBoundingClientRect();
+      if (xy[1] < r.bottom - v.top + 26 && xy[0] > r.left - v.left - 26) xy[0] = r.left - v.left - 26;
+    }
+    return xy;
+  }
+  /* 6.21.0: through the longer lens the dots of a small thing stand closer together: the knob goes where none lies under it. list: the
+     places it may have, the one it likes most first; the first that is clear of every handle there, else the one farthest from them */
+  function clearPlace(list) {
+    const there = nodes.filter((n) => n.classList.contains('hd')).map((n) => [parseFloat(n.style.left), parseFloat(n.style.top)]);
+    let best = null, most = -1;
+    for (const q of list) {
+      const p = handleAt(q.xy), d = there.reduce((m, s) => Math.min(m, Math.hypot(s[0] - p[0], s[1] - p[1])), 999);
+      if (d >= 46) return q;
+      if (d > most) { most = d; best = q; }
+    }
+    return best;
+  }
   function handle(cls, xy, html, onDown, o) {
     o = o || {};
-    // kept clear of the buttons on the view: the compass and the time at the top, Fit, Top and Steel on
-    // the right, Add, the message and the Turn pad at the foot
-    const vw = view.clientWidth, vh = view.clientHeight;
-    if (o.inside) { if (xy[0] < 8 || xy[1] < 8 || xy[0] > vw - 8 || xy[1] > vh - 8) return null; }
-    else if (vw > 200 && vh > 200) xy = [Math.max(26, Math.min(vw - 74, xy[0])), Math.max(66, Math.min(vh - 80, xy[1]))];
+    if (o.inside) { if (xy[0] < 8 || xy[1] < 8 || xy[0] > view.clientWidth - 8 || xy[1] > view.clientHeight - 8) return null; }
+    else xy = handleAt(xy);
     const n = h('div', { class: 'hd ' + cls, html: html || '<i></i>', style: { left: xy[0] + 'px', top: xy[1] + 'px' } });
     n.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -699,9 +761,92 @@
     tagNode.innerHTML = '';
     for (const l of drag.tag) tagNode.appendChild(h('div', { text: l }));
   }
+  /* ---------- 6.17.4: the dimension being entered, on the model (the eighth paper, 5 D; board 6) ----------
+     The number pad says which two points its number lies between (mm, [x, y, z]); a line with a tick at each end is
+     drawn between them over the 3D view, the number on it, as long as the pad is open. When an end is out of sight
+     the view glides, at the angle it has, to where both ends and the thing measured are in the window. */
+  let dimNow = null, dimSvg = null, dimTag = null;
+  E.dim = function (d) {
+    const key = (q) => (q ? q.a.join() + '|' + q.b.join() : '');
+    const moved = key(d) !== key(dimNow), had = !!dimNow;
+    dimNow = d && d.a && d.b ? d : null;
+    if (dimNow && moved) dimFrame();
+    // the handles of the thing go while its dimension is drawn, and come back with the pad closed
+    if (had !== !!dimNow) place(); else dimDraw();
+    if (moved) SC.request();
+  };
+  /* ---------- 6.20.0: the spot a customer showed on the roof with the change he asks for (linkui.js) ----------
+     A pin on the model with his words, until it is closed or another plan is opened. d: { p (mm), text }; null: gone */
+  let askNow = null, askEl = null;
+  E.ask = function (d) {
+    askNow = d && Array.isArray(d.p) && d.p.length === 3 ? { p: d.p.map(Number), text: String(d.text || ''), plan: A.state.plan && A.state.plan.id } : null;
+    if (askEl) { askEl.remove(); askEl = null; }
+    if (askNow) { const q = askNow.p, m = 2600, s = CAM.state(); CAM.go(CAM.frame(null, { points: [[q[0] - m, q[1] - m, q[2]], [q[0] + m, q[1] + m, q[2]], [q[0], q[1], q[2] + 1800]], yaw: s.yaw, pitch: Math.max(0.75, Math.min(1.2, s.pitch)), margin: 0.2 }), { ms: 520 }); }
+    place(); SC.request();
+  };
+  E.asked = () => (askNow ? Object.assign({}, askNow) : null);
+  function askDraw() {
+    if (!layer) return;
+    if (askNow && (!A.state.plan || A.state.plan.id !== askNow.plan || A.state.screen !== 'edit')) askNow = null;
+    const s = askNow ? scr(askNow.p[0], askNow.p[1], askNow.p[2]) : null;
+    if (!s) { if (askEl) { askEl.remove(); askEl = null; } return; }
+    if (!askEl) { askEl = h('div', { class: 'askt', data: { ask: 'spot' } }, h('span', { text: askNow.text }), h('button', { 'aria-label': 'Close', html: RP.ui.icon('x', 16, 2.4), onclick: (e) => { e.stopPropagation(); E.ask(null); } })); layer.appendChild(askEl); }
+    // the words over the spot, moved in from the edges; the point of the pin stays on it
+    const vw = view.clientWidth, w = askEl.offsetWidth, x = Math.max(8, Math.min(vw - w - 8, s[0] - w / 2));
+    askEl.style.left = x + 'px'; askEl.style.top = s[1] + 'px';
+    askEl.style.setProperty('--at', Math.max(14, Math.min(w - 14, s[0] - x)) + 'px');
+  }
+  function dimFrame(again) {
+    if (!view || !dimNow) return;
+    // the view may be gliding (the tray was raised for the pad, or to the number before this one): looked at again
+    // once it stands
+    if (!again) setTimeout(() => dimFrame(true), 480);
+    if (CAM.busy()) return;
+    // in sight: clear of the edges, of the time at the top, of the buttons at the foot (Add, the pill, Rotate view) and
+    // of the view's bar at the top right
+    const vw = view.clientWidth, vh = view.clientHeight;
+    const inView = (q) => { const s = scr(q[0], q[1], q[2]); return !!s && s[0] > 26 && s[0] < vw - 26 && s[1] > 62 && s[1] < vh - 74 && !(s[0] > vw - 80 && s[1] < 224); };
+    if (inView(dimNow.a) && inView(dimNow.b)) return;
+    const pts = [dimNow.a, dimNow.b].concat(dimNow.frame || []), s = CAM.state();
+    CAM.go(CAM.frame(null, { points: pts, yaw: s.yaw, pitch: Math.max(0.5, Math.min(1.15, s.pitch)), margin: 0.36 }), { ms: 420 });
+  }
+  function dimDraw() {
+    if (!layer) return;
+    const a = dimNow ? scr(dimNow.a[0], dimNow.a[1], dimNow.a[2]) : null, b = dimNow ? scr(dimNow.b[0], dimNow.b[1], dimNow.b[2]) : null;
+    if (!a || !b) { if (dimSvg) { dimSvg.remove(); dimSvg = null; } if (dimTag) { dimTag.remove(); dimTag = null; } return; }
+    if (!dimSvg) { dimSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); dimSvg.setAttribute('class', 'dimv'); layer.appendChild(dimSvg); }
+    if (!dimTag) { dimTag = h('div', { class: 'dimt num' }); layer.appendChild(dimTag); }
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = (-dy / L) * 7, ny = (dx / L) * 7;
+    const f = (v) => Math.round(v * 10) / 10, seg = (p, q) => 'M' + f(p[0]) + ' ' + f(p[1]) + 'L' + f(q[0]) + ' ' + f(q[1]);
+    const d = seg(a, b) + seg([a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]) + seg([b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]);
+    // the wall a distance is taken from (From wall 3): its line and its number, so the wall is known at a distance of 0 too
+    let wall = '';
+    if (dimNow.wall) {
+      const p = scr(dimNow.wall.a[0], dimNow.wall.a[1], dimNow.wall.a[2]), q = scr(dimNow.wall.b[0], dimNow.wall.b[1], dimNow.wall.b[2]);
+      if (p && q) {
+        // the number at the wall's middle, moved along the wall clear of the dimension's own number
+        let t = 0.5;
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], at = (k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+        if (Math.hypot(at(t)[0] - mid[0], at(t)[1] - mid[1]) < 46) t = Math.hypot(at(0.25)[0] - mid[0], at(0.25)[1] - mid[1]) > Math.hypot(at(0.75)[0] - mid[0], at(0.75)[1] - mid[1]) ? 0.25 : 0.75;
+        const m = at(t);
+        wall = '<path class="w" d="' + seg(p, q) + '"/>' + (dimNow.wall.n ? '<g class="wn" transform="translate(' + f(m[0]) + ' ' + f(m[1]) + ')"><circle r="10.5"/><text y="4" text-anchor="middle">' + dimNow.wall.n + '</text></g>' : '');
+      }
+    }
+    dimSvg.innerHTML = wall + '<path class="o" d="' + d + '"/><path class="' + (dimNow.bad ? 'bad' : '') + '" d="' + d + '"/>';
+    dimTag.textContent = dimNow.text || '';
+    dimTag.className = 'dimt num' + (dimNow.bad ? ' bad' : '');
+    // the number beside the middle of the line: above a line that runs across, beside one that runs up; on the side
+    // where it is clear of the edges, of the view's bar at the top right and of the buttons at the foot
+    const vw = view.clientWidth, vh = view.clientHeight, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    const clear = (q) => q[0] > 30 && q[0] < vw - 30 && q[1] > 58 && q[1] < vh - 66 && !(q[0] > vw - 92 && q[1] < 232);
+    const sides = Math.abs(dx) > Math.abs(dy) ? [[0, -16], [0, 18]] : nx > 0 ? [[34, 0], [-34, 0]] : [[-34, 0], [34, 0]];
+    const at = sides.map((o) => [mx + o[0], my + o[1]]).find(clear) || [mx + sides[0][0], my + sides[0][1]];
+    dimTag.style.left = Math.max(34, Math.min(vw - 34, at[0])) + 'px';
+    dimTag.style.top = Math.max(16, Math.min(vh - 16, at[1])) + 'px';
+  }
   function place() {
     const st = A.state;
-    if (layer) showTag();
+    if (layer) { showTag(); dimDraw(); askDraw(); }
     // the handle under a finger stays where it is until the finger lifts
     if ((drag && drag.handle) || (held && held.isConnected)) return;
     clear();
@@ -709,6 +854,8 @@
     if (drag) return;
     if (st.mode === 'trace') { RP.picture.placeMarks(layer, nodes); return; }
     if (st.mode === 'draw') { RP.draw.labels(label, scr); return; }
+    // 6.16.0: the best position of the Sun map, the names on the sun's path
+    if (RP.sunmap) RP.sunmap.place(label, scr);
     const sel = st.sel;
     if (!sel) return;
     // 6.11: placing the air vent pipe by a tap: no handles in the way of the tap
@@ -736,6 +883,7 @@
       else if (st.sel.kind === 'la') { const L = A.la(st.sel.id); if (L) marks.push({ poly: G.circle(L.foot[0], L.foot[1], 260, 20), z: L.on === 'pillar' ? L.base : L.foot[2] + RP.la.FOOT + 60, w: 50 }); }
       else { const g = A.table(st.sel.id); if (g) marks.push({ poly: g.foot, z: g.base, color: !g.fit.ok ? 'bad' : g.fit.out && g.fit.out.length ? 'warn' : 'ok', fill: true }); }
     }
+    if (st.res && RP.sunmap) marks.push(...RP.sunmap.marks());
     // 6.5: blocks that share space (a plan from before, a typed distance) are red where they stand
     if (st.res && st.res.clash && st.res.clash.length) for (const id of new Set(st.res.clash)) { const w = A.block(id); if (w) marks.push({ poly: w.poly, z: w.base, color: 'bad', w: 70, fill: true }); }
     if (!drag) SC.mark(marks);
@@ -793,6 +941,10 @@
     // 6.14 (Bharat, 11 Dec: "lock the house after it's made coz its getting mistapped easily"): the house, locked in
     // place, has no dots and no arrow on it: a finger near its walls moves the view. Its sizes are typed in its card
     // (or set by Edit corners), never stretched by a stray finger
+    // 6.17.4: a number of this thing is on the pad and its dimension is drawn on the model: no handle (the pad is over
+    // the view, a handle could not be used and would lie over the dimension) and no wall numbers (the dimension names
+    // the wall it is taken from itself)
+    if (dimNow) return;
     if (locked(w)) { numbers(); return; }
     // stretch dots on the walls (round: one dot for the size)
     if (w.round) {
@@ -820,9 +972,8 @@
     }
     // turn: off the corner that is furthest up and right on the screen
     if ((!w.round || w.shape === 'tree') && !onWall && !locked(w)) {
-      let best = null;
-      for (const v of w.poly) { const s = scr(v[0], v[1], z); if (s && (!best || s[0] - s[1] > best[0] - best[1])) best = s; }
-      if (best && !w.round) handle('turn', out(best, 38), icon('rotate', 18, 2.4), (start) => turnDrag(w, start));
+      const at = w.poly.map((v) => ({ v, s: scr(v[0], v[1], z) })).filter((q) => q.s).sort((a, b) => b.s[0] - b.s[1] - (a.s[0] - a.s[1]));
+      if (at.length && !w.round) { const q = clearPlace([[0, 38], [0, 56], [1, 38], [0, 74], [1, 56], [2, 38], [3, 38]].filter((k) => at[k[0]]).map((k) => ({ v: at[k[0]].v, xy: out(at[k[0]].s, k[1]) }))); handle('turn', q.xy, icon('rotate', 18, 2.4), (start) => turnDrag(w, start, q.v)); }
     }
     numbers();
   }
@@ -874,12 +1025,12 @@
       return;
     }
     const top = g.base + (g.back0 || 0) + (g.dz || 0);
-    let best = null;
-    for (const v of g.foot) { const s = scr(v[0], v[1], top); if (s && (!best || s[0] - s[1] > best[0] - best[1])) best = s; }
+    let best = null, bv = null;
+    for (const v of g.foot) { const s = scr(v[0], v[1], top); if (s && (!best || s[0] - s[1] > best[0] - best[1])) { best = s; bv = v; } }
     const cs = scr(g.t.cx, g.t.cy, top);
     if (best && cs) {
       const v = [best[0] - cs[0], best[1] - cs[1]], l = Math.hypot(v[0], v[1]) || 1;
-      handle('turn', [best[0] + (v[0] / l) * 34, best[1] + (v[1] / l) * 34], icon('rotate', 18, 2.4), (start) => tableTurn(g, start));
+      handle('turn', [best[0] + (v[0] / l) * 34, best[1] + (v[1] / l) * 34], icon('rotate', 18, 2.4), (start) => tableTurn(g, start, bv));
     }
     // 6.3.2: existing panels: an arrow raises or lowers the whole set
     if (!g.ours && cs) {
@@ -930,10 +1081,10 @@
     return { W, w2: W.by.get(w.id), b };
   }
   function stretchDrag(w, i, start) {
-    const z = topZ(w);
-    const g0 = SC.planeAt(start[0], start[1], z);
+    const z = topZ(w), e = i >= 0 ? G.edge(w.poly, i) : null;
+    const R = { s: start, p: e ? [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2, z] : [w.c[0] + (w.b.d || 1000) / 2, w.c[1], z] };
+    const g0 = under(start[0], start[1], z, R);
     if (!g0) return {};
-    const e = i >= 0 ? G.edge(w.poly, i) : null;
     const tg = siblingsTargets(w);
     let last = null;
     // 6.14.1: a wall or a size stops where the thing would no longer fit (the walls round the roof, another thing, what
@@ -955,7 +1106,7 @@
       });
     } };
     return { tap: () => toast('Drag a dot to move that wall in or out.'), move: (p) => {
-      const q = SC.planeAt(p[0], p[1], z);
+      const q = under(p[0], p[1], z, R);
       if (!q) return;
       const k = SC.pxPerMm(q[0], q[1], z), thr = Math.min(600, 10 / Math.max(1e-4, k)), step = gridStep(k);
       if (i < 0) {
@@ -1102,9 +1253,10 @@
     if (P) for (const e of edgesOf(P.inner || P.poly)) { const a = G.angDeg(e.d); for (let k = 0; k < 4; k++) out.push(a + 90 * k); }
     return out.concat(extra || []);
   }
-  function turnDrag(w, start) {
-    const z = topZ(w), c = w.c;
-    const g0 = SC.planeAt(start[0], start[1], z);
+  // corner: the corner the handle stands off (from a low view the thing turns as that corner goes with the finger)
+  function turnDrag(w, start, corner) {
+    const z = topZ(w), c = w.c, R = corner ? { s: start, p: [corner[0], corner[1], z] } : null;
+    const g0 = under(start[0], start[1], z, R);
     if (!g0) return {};
     const ids = [w.id].concat(PL.descendants(A.state.plan, w.id));
     const keys = ids.map((id) => 'b:' + id).concat(A.state.plan.tables.filter((t) => ids.includes(t.on)).map((t) => 't:' + t.id));
@@ -1120,8 +1272,8 @@
       // 6.14.2: where the knob was held back, the card says so
       if (stopped) RP.build.say(w, stopped, 'turn');
     } };
-    return { tap: () => toast('Drag the round handle to turn it.'), move: (p) => {
-      const q = SC.planeAt(p[0], p[1], z);
+    return { tap: () => toast('Drag the handle to rotate.'), move: (p) => {
+      const q = under(p[0], p[1], z, R);
       if (!q) return;
       let d = ((Math.atan2(q[1] - c[1], q[0] - c[0]) - a0) * 180) / Math.PI;
       d = G.norm180(d);
@@ -1133,19 +1285,19 @@
         const p2 = PL.clone(A.state.plan);
         PL.turnBy(p2, ids, c, (d * Math.PI) / 180);
         const W2 = PL.world(p2, A.S), bad = PL.misfit(W2, W2.by.get(w.id));
-        if (bad) { stopped = (last ? 'Turned ' + (last > 0 ? '+' : '') + Math.round(last) + '°' : 'Not turned') + ': at ' + (d > 0 ? '+' : '') + Math.round(d) + '° it does not fit, ' + PL.misfitText(bad, { short: true }) + '.'; drag.at = [c[0], c[1], z]; drag.tag = ['Turned ' + (last > 0 ? '+' : '') + Math.round(last) + '° · ' + Math.round(d) + '° does not fit: ' + PL.misfitText(bad, { short: true })]; place(); return; }
+        if (bad) { stopped = (last ? 'Rotated ' + (last > 0 ? '+' : '') + Math.round(last) + '°' : 'Not rotated') + ': at ' + (d > 0 ? '+' : '') + Math.round(d) + '° it does not fit, ' + PL.misfitText(bad, { short: true }) + '.'; drag.at = [c[0], c[1], z]; drag.tag = ['Rotated ' + (last > 0 ? '+' : '') + Math.round(last) + '° · ' + Math.round(d) + '° does not fit: ' + PL.misfitText(bad, { short: true })]; place(); return; }
       }
       if (snapped && d !== last) buzz(6);
       last = d;
       stopped = '';
       SC.shift(keys, 0, 0, 0, (d * Math.PI) / 180, c);
-      drag.at = [c[0], c[1], z]; drag.tag = ['Turned ' + (d > 0 ? '+' : '') + Math.round(d) + '°' + (snapped ? ', square to a wall' : '')];
+      drag.at = [c[0], c[1], z]; drag.tag = ['Rotated ' + (d > 0 ? '+' : '') + Math.round(d) + '°' + (snapped ? ', square to a wall' : '')];
       place();
     } };
   }
-  function tableTurn(g, start) {
-    const z = g.base + (g.back0 || 0), c = [g.t.cx, g.t.cy];
-    const g0 = SC.planeAt(start[0], start[1], z);
+  function tableTurn(g, start, corner) {
+    const z = g.base + (g.back0 || 0), c = [g.t.cx, g.t.cy], R = corner ? { s: start, p: [corner[0], corner[1], z] } : null;
+    const g0 = under(start[0], start[1], z, R);
     if (!g0) return {};
     const st = A.state, W = st.res.W;
     const a0 = Math.atan2(g0[1] - c[1], g0[0] - c[0]);
@@ -1153,11 +1305,11 @@
     let last = 0, fit = g.fit;
     drag = { type: 'tturn', handle: true, commit: () => {
       if (!last) { A.rebuild(); A.redraw(); return; }
-      if (!fit.ok && g.fit.ok) { A.rebuild(); RP.build.say({ id: g.id }, fit.why + '. It stays as it was.'); return; }
-      A.change((p) => { const t = p.tables.find((x) => x.id === g.id); t.az = Math.round(G.norm360((t.az || 0) + last) * 10) / 10; if (t.ours !== false) p.solar.mode = 'hand'; }, { keepPanels: true });
+      if (!fit.ok && g.fit.ok) { A.rebuild(); RP.build.say({ id: g.id }, fit.why + '. Rotation unchanged.'); return; }
+      A.change((p) => { const t = p.tables.find((x) => x.id === g.id); t.az = Math.round(G.norm360((t.az || 0) + last) * 10) / 10; if (t.ours !== false) RP.solar.lock(p, t, 'pos'); });
     } };
-    return { tap: () => toast('Drag the round handle to turn the table.'), move: (p) => {
-      const q = SC.planeAt(p[0], p[1], z);
+    return { tap: () => toast('Drag the handle to rotate the table.'), move: (p) => {
+      const q = under(p[0], p[1], z, R);
       if (!q) return;
       let d = G.norm180(((Math.atan2(q[1] - c[1], q[0] - c[0]) - a0) * 180) / Math.PI);
       let snapped = false;
@@ -1171,12 +1323,12 @@
       SC.mark([{ poly: g2.foot, z: g2.base, color: fit.ok ? 'ok' : 'bad', fill: true }]);
       SC.shift(['t:' + g.id], 0, 0, (fit.dz || 0) - (g.dz || 0), (d * Math.PI) / 180, c);
       drag.at = [c[0], c[1], z]; drag.bad = !fit.ok;
-      drag.tag = fit.ok ? ['Faces ' + Math.round(g2.facing) + '° ' + RP.sun.compass(g2.facing)] : [fit.why];
+      drag.tag = fit.ok ? ['Azimuth ' + Math.round(g2.facing) + '° ' + RP.sun.compass(g2.facing)] : [fit.why];
       place();
     } };
   }
   function cornerDrag(w, i, start) {
-    const z = topZ(w);
+    const z = topZ(w), v0 = G.ccw(w.b.pts)[i], R = v0 ? { s: start, p: [v0[0], v0[1], z] } : null;
     const P = w.parent ? A.block(w.parent) : null;
     const axis = P ? G.edge(P.inner, 0).d : [1, 0];
     let last = null;
@@ -1195,7 +1347,7 @@
     return {
       tap: () => { corner = corner === i ? i : i; A.redraw(); },
       move: (p) => {
-        const q = SC.planeAt(p[0], p[1], z);
+        const q = under(p[0], p[1], z, R);
         if (!q) return;
         const k = SC.pxPerMm(q[0], q[1], z), step = gridStep(k);
         const pts = G.ccw(w.b.pts).map((v) => v.slice());
@@ -1240,7 +1392,7 @@
     buzz(10);
   }
   E.removeCorner = function (w, i) {
-    if (!w.b.pts || w.b.pts.length <= 3) { toast('A shape needs three corners at least.'); return; }
+    if (!w.b.pts || w.b.pts.length <= 3) { toast('A shape requires at least three corners.'); return; }
     A.change((p) => {
       const b = p.blocks.find((x) => x.id === w.id);
       const pts = G.ccw(b.pts), n0 = pts.length;
@@ -1253,9 +1405,9 @@
     });
     corner = null;
   };
-  function typeEdge(w, i) {
-    const e = G.edge(G.ccw(w.b.pts), i);
-    RP.ui.pad({ title: 'Wall ' + (i + 1) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'From the tape, inside the parapet.' : 'From the tape.') + ' The wall at its end moves to match.', value: Math.round(e.len), min: 50, max: 300000,
+  function typeEdge(w, i, run) {
+    const e = G.edge(G.ccw(w.b.pts), i), z = w.z1 != null ? w.z1 : w.base + (w.h || 0);
+    RP.ui.pad({ run: run && run.then ? run : null, dim: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, title: 'Wall ' + (i + 1) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'Taped length, inside the parapet.' : 'Taped length.') + ' The adjoining wall is adjusted to match.', value: Math.round(e.len), min: 50, max: 300000,
       check: RP.build.fitCheck(w, Math.round(e.len), (b, p, v) => { const old = b.pts.map((q) => q.slice()); b.pts = PL.edgeLenPts(b.pts, i, v); if (w.k.room) PL.followWalls(p, b.id, old); }),
       onDone: (v, how) => {
       A.change((p) => {
@@ -1264,6 +1416,7 @@
         b.m = Object.assign({}, b.m || {}, { ['e' + i]: 1 });
         if (w.k.room) PL.followWalls(p, b.id, old);
       });
+      if (run && run.then) setTimeout(run.then, 120);
     } });
   }
   E.typeEdge = typeEdge;

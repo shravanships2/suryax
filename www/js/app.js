@@ -9,7 +9,7 @@
   const { h, icon, ic, sheet, toast, confirm, pick } = RP.ui;
   const U = RP.units, PL = RP.plan, R = RP.report, SC = RP.scene, CAM = RP.cam, SH = RP.shade;
   const A = (RP.app = {});
-  const state = (A.state = { screen: 'home', plan: null, res: null, sel: null, tab: 'build', undo: [], redo: [], mode: null, moveAll: false, score: false, zone: false, play: false, busy: false, job: 0, shadeBusy: false });
+  const state = (A.state = { screen: 'home', plan: null, res: null, sel: null, tab: 'build', undo: [], redo: [], mode: null, moveAll: false, score: false, zone: false, play: false, busy: false, job: 0, shadeBusy: false, gainJob: 0, gain: null, options: null, sizes: null });
   A.S = PL.mergeDeep(PL.SETTINGS, {});
   const $ = (id) => document.getElementById(id);
 
@@ -77,6 +77,14 @@
     // two types offer the 4-panel table, not on trial; each number of theirs says where it comes from. A type of his
     // own or a copy keeps what it has
     if (s && (s.version | 0) < 14) { RP.types.upgrade14(s.types); s.version = 14; }
+    // 15 (6.16.0): the four sets of his two types offered, and joined into tables of up to 20 panels
+    if (s && (s.version | 0) < 15) { RP.types.upgrade15(s.types); s.version = 15; }
+    // 16 (6.18.0): the site-cut sizes are Not offered, but the one that is the structure of new plans on this phone
+    if (s && (s.version | 0) < 16) {
+      const st = s.structure;
+      if (st && st.kind && st.kind !== 'prefab') { const k = RP.solar.STRUCTURES.find((x) => Math.abs(x.front - st.front) < 30 && Math.abs(x.back - st.back) < 30); if (k) s.siteCut = Object.assign({}, s.siteCut, { [k.key]: 'stock' }); }
+      s.version = 16;
+    }
     A.S = PL.mergeDeep(PL.SETTINGS, s || {});
     RP.ui.lastUnit = A.S.unit || 'mm';
   };
@@ -105,82 +113,85 @@
     A.edges();
     // 6.0: with Arka's address in the build, nobody gets past the login screen without an Arka login
     if (RP.arka.gate()) return RP.arka.showLogin();
+    const from = state.screen;
     state.screen = 'home';
     $('home').hidden = false; $('edit').hidden = true; $('login').hidden = true;
     A.homeLogo();
     await A.drawHome();
+    if (from !== 'home' && state.screen === 'home') RP.motion.enter($('homeBody'));
     // the plan just left goes to Arka now, not in a minute
     RP.arka.flush();
     // 6.2: the SuryaX folder of the phone is brought up to date; the first time, it is asked for
     RP.backup.home();
   };
-  /* the list of plans on this phone; with the Arka login, each with its lead and a tag when it is
-     not in Arka yet */
-  A.drawHome = async function () {
-    const list = await RP.store.listPlans();
-    if (state.screen !== 'home') return;
-    const body = $('homeBody'), on = RP.arka.on();
-    body.innerHTML = '';
-    const note = RP.arka.homeNote();
-    if (note) body.appendChild(note);
-    if (!list.length) {
-      body.appendChild(h('div', { class: 'empty' }, h('b', { text: 'No plans on this phone yet' }), on ? 'Select a lead, then build the plan at the site. Every plan is saved on this phone and synced to its lead in Arka automatically.' : 'Make a plan at the site: the house as blocks, the neighbours around it, the panels on top. Everything stays on this phone until you share it.'));
-      if (on) body.appendChild(h('div', { class: 'pad', style: { marginTop: '18px' } }, h('button', { class: 'bt tn bl', onclick: () => RP.arka.plansSheet() }, ic('cloud', 20), 'Restore plans from Arka')));
-      return;
-    }
-    // 6.11 (Bharat, 10 Dec: "for a lead we can have single plan that opens directly or we can make mulitple plans for a
-    // lead categorized properly and we can have plans of a non lead"): the plans by lead, a lead with one plan as that
-    // plan, a lead with several as a group under its code; then the plans not linked to a lead
-    const sizeOf = (r) => { const sm = r.summary || {}, kw = sm.kwp != null ? sm.kwp : sm.kw; return sm.panels ? sm.panels + ' panels, ' + R.kwText(kw) : null; };
-    const day = (r) => new Date(r.updated).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-    // 6.15.1 (G8): the plan's state from its last save: Draft (numbers not measured) or Measured
-    const STATE = { draft: ['wait', 'Draft'], measured: ['mint', 'Measured'], approved: ['ok', 'Approved'], changed: ['late', 'Changed after approval'] };
-    const stateTag = (r) => { const s0 = r.summary && STATE[r.summary.state]; return s0 ? h('span', { class: 'tg ' + s0[0], data: { state: r.summary.state }, text: s0[1] }) : null; };
-    const row = (r, inGroup, k) => {
-      const t = inGroup ? r.title || 'Plan ' + k : (r.customer || 'No name yet') + (r.title ? ' · ' + r.title : '');
-      const sub = (inGroup ? [sizeOf(r)] : [r.lead, r.address || r.city, sizeOf(r)]).filter(Boolean).join(' · ');
-      return h('div', { class: 'c plan' + (inGroup ? ' in' : ''), data: { plan: r.id }, onclick: () => A.openPlan(r.id) },
-        h('span', { class: 'th', html: icon('house', inGroup ? 18 : 22) }),
-        h('div', { class: 'm' }, h('div', { class: 't', text: t }), h('div', { class: 's', text: sub || 'Not finished' })),
-        h('div', { class: 'r' }, h('span', { class: 'small', text: day(r) }), RP.arka.rowTag(r) || (r.verified ? h('span', { class: 'tg ok', text: 'Verified' }) : null), stateTag(r)),
-        h('button', { class: 'ib', 'aria-label': 'More', html: icon('more', 20), onclick: (e) => { e.stopPropagation(); planRowMenu(r); } }));
+  /* 6.18.1: Home is drawn by home.js (RP.home): the greeting, the sun today, today's site visits, the plans as one
+     list with a search and filters. To 6.17.5 this function drew the list: Site visits today, Plans by lead, Plans
+     not linked to a lead */
+  A.drawHome = function () { return RP.home.draw(); };
+  /* 6.17.5: a plan's status on Home, from its last save: { key, cls, text, sub } or null (a plan saved before 6.15.1).
+     Draft while measurements are pending (with their count), also when a draft was shared; Ready when measured;
+     Shared when its design PDF went out as the plan stands, with that day. */
+  const dayOf = (t) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  function planStatus(r) {
+    // 6.20.0: what the customer did with the design link comes first: approved, a change requested, opened
+    const byLink = RP.linkui && RP.linkui.tagOf(r);
+    if (byLink) return byLink;
+    const sm = r.summary || {};
+    if (sm.state === 'approved') return { key: 'approved', cls: 'ok', text: 'Approved' };
+    if (sm.state === 'changed') return { key: 'changed', cls: 'late', text: 'Changed after approval' };
+    if (sm.state === 'draft') return { key: 'draft', cls: 'wait', text: 'Draft', sub: sm.to_measure ? sm.to_measure + ' pending' : null };
+    if (sm.state === 'measured') return r.shared ? { key: 'shared', cls: 'ok', text: 'Shared', sub: dayOf(r.shared) } : { key: 'ready', cls: 'mint', text: 'Ready' };
+    return null;
+  }
+  A.planStatus = planStatus;
+  /* 6.17.5: Site visits today, first on Home. The list kept on the phone is shown at once; Arka's answer takes its
+     place when it comes. A row: the time, the name, the lead's code and place, and Start plan (no plan of this lead
+     on the phone: as New plan, Select lead, this lead) or Open plan (the newest plan of the lead, with its status).
+     No visit today: the group is not shown. Arka not reached and the list kept from an earlier day: said so. */
+  let visitSeq = 0, visitsGot = { at: 0, by: null, r: null };
+  async function drawVisits(el, plans) {
+    const my = ++visitSeq, X = RP.arka;
+    const stamp = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    // quiet: the list kept, drawn while Arka is being asked: it does not say Offline
+    const draw = (r, quiet) => {
+      if (my !== visitSeq || state.screen !== 'home' || !el.isConnected) return;
+      // 6.19.1: not under the parts of Home that are still on their way in
+      if (RP.motion.opening.moving()) { setTimeout(() => draw(r, quiet), 150); return; }
+      const was = el.hidden ? 0 : el.offsetHeight;
+      el.innerHTML = '';
+      el.hidden = !(r.list.length || (r.stale && !quiet));
+      // the greeting says the next site visit (6.19.1); the group's head is Today, with the count
+      RP.home.visits(r.list.map((v) => v.at));
+      if (el.hidden) { RP.motion.slide(el, was); return; }
+      el.appendChild(h('div', { class: 'lbl hv-h' }, h('span', { text: 'Today' }), h('span', { class: 'hv-d', text: r.list.length + (r.list.length === 1 ? ' site visit' : ' site visits') })));
+      if (r.list.length) el.appendChild(h('div', { class: 'g ii', data: { list: 'visits' } }, r.list.map((v) => {
+        const l = v.lead, mine = plans.filter((q) => q.leadId === l.id), newest = mine[0] || null, st = newest ? planStatus(newest) : null;
+        const tm = new Date(v.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }), m = /^(\d+[:.]\d+)\s*(.*)$/.exec(tm);
+        return h('div', { class: 'c hv-c', data: { visit: l.code || '' } },
+          h('div', { class: 'hv-t num' }, h('b', { text: m ? m[1] : tm }), h('small', { text: m ? m[2] : '' })),
+          h('div', { class: 'm' }, h('div', { class: 't', text: l.name || 'No name' }),
+            h('div', { class: 's', text: [l.code, l.area || l.address, v.survey ? 'Survey' : null, st ? st.text : null].filter(Boolean).join(' · ') })),
+          newest ? h('button', { class: 'hv-b open', data: { act: 'openplan' }, text: 'Open plan', onclick: () => A.openPlan(newest.id) })
+            : h('button', { class: 'hv-b', data: { act: 'startplan' }, text: 'Start plan', onclick: () => X.startFor(l) }));
+      })));
+      if (r.offline && r.at && !quiet) el.appendChild(h('p', { class: 'cap', data: { visits: r.stale ? 'stale' : 'kept' }, text: 'Offline. Site visits as of ' + stamp(r.at) + '.' }));
+      RP.motion.slide(el, was);
     };
-    const groups = new Map(), loose = [];
-    for (const r of list) {
-      const key = r.leadId || r.lead;
-      if (!key) { loose.push(r); continue; }
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(r);
-    }
-    if (!groups.size) {
-      body.appendChild(h('div', { class: 'lbl', text: 'Plans on this phone' }));
-      body.appendChild(h('div', { class: 'g ii' }, loose.map((r) => row(r))));
-      return;
-    }
-    body.appendChild(h('div', { class: 'lbl', text: 'Plans by lead' }));
-    const g = h('div', { class: 'g ii', data: { list: 'leads' } });
-    for (const [key, rs] of groups) {
-      if (rs.length === 1) { g.appendChild(row(rs[0])); continue; }
-      const r0 = rs[0], name = r0.leadName || r0.customer || '';
-      g.appendChild(h('div', { class: 'c leadh', data: { lead: key } },
-        h('span', { class: 'it soft', html: icon('user', 18) }),
-        h('div', { class: 'm' }, h('div', { class: 't', text: [r0.lead, name].filter(Boolean).join(' · ') || 'Lead' }), h('div', { class: 's', text: rs.length + ' plans' })),
-        on && r0.leadId ? h('button', { class: 'nb', data: { act: 'newfor' }, onclick: (e) => { e.stopPropagation(); RP.arka.newFor({ id: r0.leadId, code: r0.lead, name }); } }, ic('plus', 16), 'New plan') : null));
-      // oldest first, so Plan 1 is the first plan made for the lead
-      rs.slice().reverse().forEach((r, i) => g.appendChild(row(r, true, i + 1)));
-    }
-    body.appendChild(g);
-    if (loose.length) {
-      body.appendChild(h('div', { class: 'lbl', text: 'Plans not linked to a lead' }));
-      body.appendChild(h('div', { class: 'g ii', data: { list: 'loose' } }, loose.map((r) => row(r))));
-    }
-  };
+    // Home is drawn again with every sync: Arka is asked for the visits once a minute at most
+    const me = X.me() && X.me().staff_id;
+    if (visitsGot.r && visitsGot.by === me && Date.now() - visitsGot.at < 60000 && navigator.onLine) return draw(visitsGot.r);
+    try { draw(await X.visitsToday(true), navigator.onLine); } catch (e) { /* nothing kept */ }
+    if (!navigator.onLine) { if (my === visitSeq) RP.home.noVisits(); return; }
+    try { const r = await X.visitsToday(false); if (!r.offline) visitsGot = { at: Date.now(), by: me, r }; draw(r); } catch (e) { /* Arka did not answer: the kept list stays */ if (my === visitSeq && state.screen === 'home') RP.home.noVisits(); }
+  }
+  A.drawVisits = (el, plans) => drawVisits(el, plans);
+  A.planRowMenu = (r) => planRowMenu(r);
   function planRowMenu(r) {
     const on = RP.arka.on(), why = RP.arka.rowErr(r.id);
     pick({ title: r.customer || 'This plan', sub: why ? 'Sync failed: ' + why + '.' : null, options: [
       on && !r.lead ? { label: 'Link to lead', icon: 'link', value: 'link' } : null,
       on && why ? { label: 'Retry sync', icon: 'cloud', value: 'retry' } : null,
-      { label: 'Make a copy', icon: 'copy', value: 'copy' },
+      { label: 'Duplicate', icon: 'copy', value: 'copy' },
       { label: 'Share the plan file', icon: 'file', value: 'file' },
       { label: 'Delete', icon: 'trash', value: 'del', danger: true },
     ].filter(Boolean), onPick: async (v) => {
@@ -191,8 +202,8 @@
       if (v === 'copy') { const p = await RP.store.loadPlan(r.id); const mates = (await RP.store.listPlans()).filter((x) => (r.leadId ? x.leadId === r.leadId : !x.leadId && x.customer === r.customer)); p.id = PL.newPlan(A.S).id; p.site.title = 'Option ' + (mates.length + 1); p.created = p.updated = new Date().toISOString(); await RP.store.savePlan(p); await RP.arka.saved(p); A.showHome(); }
       if (v === 'file') { const p = await RP.store.loadPlan(r.id); RP.share.planFile(p); }
       if (v === 'del') {
-        const text = (await RP.arka.deleteText(r.id)) || (r.customer || 'This plan') + ' goes from this phone. Share its file first if it is needed.';
-        if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { await RP.store.deletePlan(r.id); await RP.arka.forget(r.id); await RP.backup.forget(r.id); await RP.video.forget(r.id); A.showHome(); }
+        const text = (await RP.arka.deleteText(r.id)) || (r.customer || 'This plan') + ' will be removed from this phone. Share its plan file first if a copy is needed.';
+        if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { await RP.share.dropPlan(r.id); A.showHome(); }
       }
     } });
   }
@@ -205,12 +216,12 @@
     if (RP.arka.on() && !o.lead && !o.free) return RP.arka.newPlan();
     const L = o.lead || null, pre = L ? RP.arka.form(L) : {};
     const f = { customer: pre.customer || '', mobile: pre.mobile || '', address: pre.address || '', l: 9000, w: 12000, floors: pre.floors || 2, faces: null, kw: pre.kw || null };
-    const s = sheet({ title: 'New plan', sub: L ? 'For lead ' + (L.code || '') + '. The house starts as one block.' : 'The house starts as one block. Shape it and add the rest on the site.', tall: true, content: (api) => {
+    const s = sheet({ title: 'New plan', sub: L ? 'For lead ' + (L.code || '') + '. The house starts as a single block.' : 'The house starts as a single block. Edit its shape and add the other objects on site.', tall: true, content: (api) => {
       const inp = (key, label, type, ph) => h('div', { class: 'field' }, h('label', { text: label }), h('input', { class: 'inp', type: type || 'text', placeholder: ph || '', value: f[key], oninput: (e) => { f[key] = e.target.value; } }));
       const size = h('div', { class: 'wg two' });
       const drawSize = () => {
         size.innerHTML = '';
-        for (const [key, label] of [['l', 'Front'], ['w', 'Side']]) size.appendChild(h('button', { class: 'w', onclick: () => RP.ui.pad({ title: label + ' of the house', sub: 'The roof inside the parapet, wall to wall. Type it from the tape, or leave it and stretch the block on the site.', value: f[key], min: 1500, max: 200000, usual: [3000, 40000], usualName: 'a house', onDone: (v) => { f[key] = v; f.m = true; drawSize(); } }) }, A.len(f[key]), h('span', { text: label })));
+        for (const [key, label] of [['l', 'Front'], ['w', 'Side']]) size.appendChild(h('button', { class: 'w', onclick: () => RP.ui.pad({ title: label + ' of the house', sub: 'Roof inside the parapet, wall to wall. Enter the taped length, or adjust the block on site.', value: f[key], min: 1500, max: 200000, usual: [3000, 40000], usualName: 'a house', onDone: (v) => { f[key] = v; f.m = true; drawSize(); } }) }, A.len(f[key]), h('span', { text: label })));
       };
       drawSize();
       const fl = h('div', { class: 'chips' });
@@ -230,7 +241,7 @@
         h('div', { class: 'lbl', text: 'House size' }), size,
         h('div', { class: 'lbl', text: 'Floors' }), fl,
         h('div', { class: 'lbl', text: 'House facing (front)' }), fc,
-        h('p', { class: 'hint', text: 'A chip is within 22.5° and stays in To measure until the facing is taken with the compass or typed on the house card.' }),
+        h('p', { class: 'hint', text: 'A direction chip is accurate to 22.5° and remains under To measure until the facing is measured with the compass or entered on the house card.' }),
         h('div', { class: 'acts pad', style: { marginTop: '16px' } },
           h('button', { class: 'bt f bl', text: 'Start', onclick: () => { api.close(); A.newPlan(f, { lead: L }); } }),
           // 6.15.1 (the sixth paper, G5): the plan by questions over the 3D view
@@ -260,25 +271,41 @@
   };
 
   /* ---------- one plan ---------- */
+  /* the 3D drawing, started once: when the first plan opens, or (6.18.1) on Home when a plan's picture is to be made */
+  /* the loader goes when the 3D view has drawn the plan (two frames), or after 4 s where nothing is drawn */
+  A.shown = function (wait) {
+    const n0 = SC.ok ? SC.frames() : 0, t0 = Date.now();
+    const look = () => { if (!SC.ok || SC.frames() >= n0 + 2 || Date.now() - t0 > 4000) { wait.gone(); return; } SC.request(); requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  };
+  A.sceneStart = function () {
+    if (SC.ok) return true;
+    SC.init($('view'));
+    if (!SC.ok) return false;
+    SC.quality(A.S.quality);
+    CAM.init();
+    RP.edit.init($('view'));
+    return true;
+  };
   A.openPlan = async function (id, o) {
     let p = await RP.store.loadPlan(id);
-    if (!p) { toast('That plan is not on this phone.'); return A.showHome(); }
+    if (!p) { toast('Plan not found on this phone.'); return A.showHome(); }
     state.temp = null;
     return show(p, o);
   };
-  /* 6.3.2: a worked example or the sample site opens without being saved: not in the list of plans, not
-     synced, not copied to the SuryaX folder. info: { kind: 'example' | 'sample' | 'case' (6.14.3: a sample of How to
-     use; 'sample' is the sample site), id, title, back } where
-     back is what Back returns to (the example's page in How to use). Its menu saves a copy as a plan. */
+  /* 6.3.2: a plan opened without being saved (6.17.3: a sample plan of Training): not in the list of plans, not
+     synced, not copied to the SuryaX folder. info: { kind: 'training', id, title, from, back, done } where from is
+     the plan that was open, back is what Back returns to (Training at the plan's level) and done holds the exercises
+     opened in this session. Its menu and its brief keep a copy as a plan (Duplicate as a new plan). */
   A.openTemp = async function (p, info) {
     if (state.plan && !state.temp) await A.save(true);
     let n = 0;
-    while (n++ < 12 && RP.ui.back());   // the guide's sheets
-    state.temp = Object.assign({ kind: 'example' }, info || {});
+    while (n++ < 12 && RP.ui.back());   // the sheets of Training
+    state.temp = Object.assign({ kind: 'training' }, info || {});
     return show(p, {});
   };
   A.isTemp = () => !!state.temp;
-  /* leaving the plan: a worked example goes back to where it was opened from */
+  /* leaving the plan: a sample plan goes back to where it was opened from */
   A.leave = async function () {
     const t = state.temp;
     if (!t) return A.showHome();
@@ -291,7 +318,7 @@
     else await A.showHome();
     if (t.back) t.back();
   };
-  /* the example or sample on the screen kept as a plan of its own */
+  /* the sample plan on the screen kept as a plan of its own */
   A.saveTemp = async function () {
     const t = state.temp, p0 = state.plan;
     if (!t || !p0) return;
@@ -304,7 +331,7 @@
     await RP.store.savePlan(p);
     state.temp = null;
     await A.openPlan(p.id);
-    toast('Saved as a new plan. It is in the list of plans.');
+    toast('Saved as a new plan in the plan list.');
   };
   /* 6.3.2, once after the update: the examples and sample sites the app saved before (each Open the sample
      site made another copy) leave the list, unless one was linked to a lead (Bharat, 8 Dec: "yes") */
@@ -317,35 +344,48 @@
         if (!p || p.lead) continue;
         const sample = p.site && p.site.customer === 'Divesh Gupta' && p.site.mobile === '98765 43210';
         if (r.id !== 'demo' && !/^example-/.test(r.id) && !sample) continue;
-        await RP.store.deletePlan(r.id); await RP.arka.forget(r.id); await RP.backup.forget(r.id); await RP.video.forget(r.id);
+        await RP.share.dropPlan(r.id);
       }
     } catch (e) { console.log('ROOFAPP error clean ' + (e && e.message)); }
     await RP.store.set('clean.632', true);
   };
   async function show(p, o) {
+    if (SC.doorsShut) SC.doorsShut();   // 6.21.0: blocks have the same ids in every plan
     // a plan from the app before the blocks (version 4): read into blocks, the old one kept
     if (p.v !== 5) {
-      if (!RP.v4 || !p.roof) { toast('This plan was made with the old app and cannot be opened here.'); return A.showHome(); }
-      try { const q = await RP.v4.convert(p, A.S); q.id = p.id; p = q; } catch (e) { toast('This old plan could not be read.'); return A.showHome(); }
+      if (!RP.v4 || !p.roof) { toast('Plan format not supported by this version.'); return A.showHome(); }
+      try { const q = await RP.v4.convert(p, A.S); q.id = p.id; p = q; } catch (e) { toast('The plan file could not be read.'); return A.showHome(); }
     }
     PL.normalise(p, A.S);
-    state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.seeHouse = false; state.el = null; state.inside = null;
+    state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.map = false; state.path = false; state.bestNote = null; state.gain = null; state.options = null; state.sizes = null; state.layoutNote = null; RP.sunmap.reset(); state.seeHouse = false; state.el = null; state.inside = null;
     state.screen = 'edit'; state.backAt = 0;
+    // 6.17.4: a plan opens with its tray raised, whatever the position was on the plan before it
+    state.trayLow = false; trayDraw();
     // 6.3: the plan open now, so that it opens again if the phone closes the app while it is behind another
     if (!state.temp) RP.store.set('open.plan', p.id);
+    // asked for while Home is still on its way in (a lead opened from Arka): the opening ends there
+    if (RP.motion.opening.moving()) RP.motion.opening.end();
     $('home').hidden = true; $('edit').hidden = false; $('login').hidden = true;
-    if (!SC.ok) {
-      SC.init($('view'));
-      SC.quality(A.S.quality);
-      CAM.init();
-      RP.edit.init($('view'));
+    // 6.19.1: the loader over the view until the model is drawn. It is on the screen before the work that follows, which
+    // holds the page: the 3D drawing started, the site built, the result worked out
+    const wait = RP.motion.calm() ? null : RP.motion.screen($('view'), state.temp ? 'Opening sample plan' : 'Opening plan', 'open');
+    if (wait) {
+      $('ttName').textContent = p.site.customer || p.title || 'Plan'; $('ttSub').textContent = '';
+      $('tray').replaceChildren(RP.motion.cards());
+      await RP.motion.painted();
+      if (state.plan !== p || state.screen !== 'edit') { wait.gone(true); return; }
     }
+    A.sceneStart();
     A.evaluate({ fit: true });
+    if (wait) A.shown(wait);
     // a phone that is slow to lay out the screen the first time: draw again once it has
     setTimeout(() => { if (state.screen === 'edit') { SC.resize(); SC.request(); A.edges(); } }, 400);
     RP.picture.load(p);
-    if (p.solar.mode === 'auto' && !p.tables.some((t) => t.ours) && p.solar.target !== undefined) A.placePanels({ quiet: true, noUndo: true });
+    if (!p.tables.some((t) => t.ours) && p.solar.target !== undefined) A.placePanels({ quiet: true, noUndo: true });
+    else A.gainLater();
     if (A.pendingPic) A.offerPicture(A.pendingPic);
+    // 6.17.1: the pictures of the kinds of object, made in the background once the plan is on the screen
+    setTimeout(() => { if (state.screen === 'edit' && RP.thumbs) RP.thumbs.warm(); }, 3000);
   };
 
   /* every change goes through here: a copy for undo, the site worked out again, saved */
@@ -354,19 +394,24 @@
     if (!state.plan) return;
     const before = JSON.stringify(state.plan);
     fn(state.plan);
+    // 6.17.0: the mode kept in the plan is a copy of what its tables say (a table of ours locked: 'hand')
+    RP.solar.syncMode(state.plan);
     const after = JSON.stringify(state.plan);
     if (before === after) { A.redraw(); return; }
     state.undo.push(before);
     if (state.undo.length > 60) state.undo.shift();
     state.redo = [];
     state.plan.updated = new Date().toISOString();
-    if (o.placeAgain) { state.plan.solar.mode = 'auto'; A.evaluate(); A.placePanels({ noUndo: true }); }
+    state.bestNote = null;
+    // 6.17.0: the layout is automatic. Laid out again: the tables that are not locked; a locked table stays
+    if (o.placeAgain) { A.evaluate(); A.placePanels({ noUndo: true }); }
     else {
       A.evaluate();
-      // panels on automatic that no longer fit are placed again
-      if (state.plan.solar.mode === 'auto' && !o.keepPanels && state.res.ours.some((g) => !g.fit.ok)) A.placePanels({ quiet: true, noUndo: true });
+      // tables the app placed that no longer fit are laid out again, round the locked ones
+      if (!o.keepPanels && state.res.ours.some((g) => !g.fit.ok && !g.t.locked)) A.placePanels({ quiet: true, noUndo: true });
     }
     A.save();
+    A.gainLater();
   };
   A.undo = function () {
     if (!state.undo.length) return;
@@ -374,12 +419,14 @@
     state.plan = JSON.parse(state.undo.pop());
     state.job++; state.busy = false;
     A.evaluate(); A.save();
+    A.gainLater();
   };
   A.redo = function () {
     if (!state.redo.length) return;
     state.undo.push(JSON.stringify(state.plan));
     state.plan = JSON.parse(state.redo.pop());
     A.evaluate(); A.save();
+    A.gainLater();
   };
   A.save = function (now) {
     clearTimeout(state.saveTimer);
@@ -402,7 +449,13 @@
 
   /* ---------- the panels placed by themselves ---------- */
   /* what the placing depends on: the blocks, the direction, the solar settings, existing panels */
-  const layoutKey = (p) => JSON.stringify([p.blocks, p.site.faces, p.solar.target, p.solar.watt, p.solar.L, p.solar.W, p.solar.gap, p.solar.structure, p.solar.sets || null, p.solar.kit || null, p.solar.facing, p.solar.wallGap, p.tables.filter((t) => t.ours === false)]);
+  /* 6.17.0: siteKey: the roof and the system without its size and its tables (what Size comparison depends on);
+     sizeKey: with the size (the options of Layout options); layoutKey: with the chosen sets and the locked tables */
+  const siteKey = (p) => JSON.stringify([p.blocks, p.site.faces, p.solar.watt, p.solar.L, p.solar.W, p.solar.gap, p.solar.structure, p.solar.kit || null, p.solar.facing, p.solar.wallGap, p.tables.filter((t) => t.ours === false)]);
+  const sizeKey = (p) => siteKey(p) + JSON.stringify(p.solar.target === undefined ? 0 : p.solar.target);
+  const layoutKey = (p) => sizeKey(p) + JSON.stringify([p.solar.sets || null, p.tables.filter((t) => t.ours !== false && t.locked)]);
+  A.siteKey = () => (state.plan ? siteKey(state.plan) : '');
+  A.sizeKey = () => (state.plan ? sizeKey(state.plan) : '');
   A.placePanels = async function (o) {
     o = o || {};
     const job = ++state.job;
@@ -420,13 +473,82 @@
     // the site changed while the panels were being placed: place them again for the site as it is now
     if (layoutKey(state.plan) !== key) { A.placePanels(o); return; }
     if (!o.noUndo) { state.undo.push(before); state.redo = []; }
+    // 6.17.0: the card of a table stays open when its table is laid out again (a new size on its card): the new table
+    // of the same size, else the one in its place in the list
+    const selT = state.sel && state.sel.kind === 'table' ? state.plan.tables.find((t) => t.id === state.sel.id) : null, selAt = selT ? state.plan.tables.filter((t) => t.ours !== false).indexOf(selT) : -1;
     state.plan.tables = state.plan.tables.filter((t) => t.ours === false).concat(p.tables.filter((t) => t.ours !== false));
-    state.plan.solar.mode = 'auto';
+    if (selT && selT.ours !== false && !state.plan.tables.some((t) => t.id === selT.id)) { const ours = state.plan.tables.filter((t) => t.ours !== false), nt = ours.find((t) => t.size && t.size === selT.size) || ours[selAt] || null; state.sel = nt ? { kind: 'table', id: nt.id } : null; }
+    RP.solar.syncMode(state.plan);
+    state.plan.updated = new Date().toISOString();
+    // 6.17.0: the options the layout weighed, for Layout options (kept for this roof and size)
+    if (r.options && !state.plan.solar.sets && !state.plan.tables.some((t) => t.ours !== false && t.locked)) { state.options = { key: sizeKey(state.plan), list: r.options, done: false }; if (RP.solarui.optionsLater) RP.solarui.optionsLater(); }
     // 6.7: an LA on a table that is gone goes to the first table, at the same purlin end
     if (Array.isArray(state.plan.la)) { const first = state.plan.tables.find((t) => t.ours !== false); for (const L of state.plan.la) if (L.on !== 'pillar' && first && !state.plan.tables.some((t) => t.id === L.t)) L.t = first.id; }
     if (state.sel && state.sel.kind === 'table' && !state.plan.tables.some((t) => t.id === state.sel.id)) state.sel = null;
     A.evaluate(); A.save();
-    if (r.why && !o.quiet) toast(r.why);
+    // 6.17.0: what the layout could not do is said in the Layout cell of the Solar tab, not in a message that leaves
+    state.layoutNote = r.why ? { ver: state.plan.updated, text: r.why } : null;
+    if (r.why && !o.quiet && state.tab !== 'solar') toast(r.why);
+    A.redraw();
+    A.gainLater();
+  };
+
+  /* 6.17.0 (the eighth paper, A3): what Optimise would gain, worked out in the background whenever a table of ours is
+     locked or does not fit: the locked tables at their optimised positions (RP.layout.best on a copy), counted with the
+     shade. state.gain = { ver, ids, tables, units (a year, more), dec (fewer panels shaded on 21 December), fit (a table
+     that does not fit would) }. Nothing on the pill of the view; a change to the plan ends it. */
+  A.gainLater = function () {
+    clearTimeout(state.gainTimer);
+    const run = ++state.gainJob;
+    if (!state.plan || !state.res) { state.gain = null; return; }
+    const ids = state.res.ours.filter((g) => g.t.locked || !g.fit.ok).map((g) => g.id);
+    if (!ids.length) { state.gain = null; return; }
+    if (state.gain && state.gain.ver === state.plan.updated) return;
+    state.gain = null;
+    state.gainTimer = setTimeout(async () => {
+      if (run !== state.gainJob || !state.plan || state.busy || RP.edit.dragging()) { if (run === state.gainJob && state.plan) A.gainLater(); return; }
+      const ver = state.plan.updated, plan = PL.clone(state.plan), stop = () => run !== state.gainJob || !state.plan || state.plan.updated !== ver;
+      state.gainBusy = true;
+      let g = null;
+      try {
+        const r = await RP.layout.best(plan, A.S, { ids, pause: () => new Promise((ok) => setTimeout(ok, 0)), cancelled: stop });
+        if (r && !stop()) {
+          const r0 = R.evaluate(plan, A.S); R.shadeOf(plan, A.S, r0);
+          for (const x of r.tables) { const t = plan.tables.find((y) => y.id === x.id); if (t) Object.assign(t, { on: x.on, cx: x.cx, cy: x.cy, az: x.az, skip: x.skip }, x.size ? { size: x.size } : {}); }
+          const r1 = R.evaluate(plan, A.S); R.shadeOf(plan, A.S, r1);
+          const bad0 = r0.ours.filter((q) => !q.fit.ok).length, bad1 = r1.ours.filter((q) => !q.fit.ok).length;
+          g = { ver, ids, tables: r.moved ? r.tables : [], units: r.moved ? Math.round(r1.units - r0.units) : 0, dec: r.moved ? r0.shade.decPanels - r1.shade.decPanels : 0, fit: r.moved ? bad0 > bad1 : false, bad: bad0, why: r.why || '' };
+        }
+      } catch (e) { console.log('ROOFAPP error gain ' + (e && e.stack)); }
+      if (run !== state.gainJob) return;
+      state.gainBusy = false;
+      if (stop()) return;
+      state.gain = g;
+      A.redraw();
+    }, 500);
+  };
+  /* is there a gain worth a command (the eighth paper, A3; open point 367: 10 units a year) */
+  A.gainOf = function () {
+    const g = state.gain;
+    if (!g || !state.plan || g.ver !== state.plan.updated || !g.tables.length) return null;
+    return g.fit || g.units >= 10 || g.dec > 0 ? g : null;
+  };
+
+  /* 6.16.0: a search on a copy of the plan (Best position, a new table), with what it does on the pill of the view; null
+     when the plan changed meanwhile or another began. fn({ plan, pause, cancelled }) */
+  A.job = async function (text, fn) {
+    const job = ++state.job, keyOf = () => layoutKey(state.plan) + JSON.stringify(state.plan.tables), key = keyOf();
+    state.busy = text || true;
+    A.redraw();
+    await new Promise((r) => setTimeout(r, 30));
+    if (job !== state.job) return null;
+    let r = null;
+    try { r = await fn({ plan: PL.clone(state.plan), pause: () => new Promise((ok) => setTimeout(ok, 0)), cancelled: () => job !== state.job }); } catch (e) { console.log('ROOFAPP error search ' + (e && e.stack)); }
+    if (job !== state.job) return null;
+    state.busy = false;
+    if (!state.plan || keyOf() !== key) { A.redraw(); return null; }
+    A.redraw();
+    return r;
   };
 
   /* ---------- working out and drawing ---------- */
@@ -446,7 +568,7 @@
     // 6.5: Add or remove panels shows the empty places of all our tables (a panel goes from one to another)
     // 6.9: Inside view (a storey cut open), the cable picked (bold, the others faint)
     const elec = !!(res && res.elec), elSel = elec && state.sel && state.sel.kind === 'cable' ? state.sel.id : null;
-    return { see: state.steel, elec, elSel, inside: elec && state.inside ? state.inside : null, floorH: A.floorH(), seeHouse: !!(state.seeHouse && res && res.elec), tint, showEmpty: state.mode === 'panels' && state.sel && state.sel.kind === 'table' ? RP.edit.panelTables() : null, zone: state.zone ? { extra: 3000 } : null, person: state.steel && res ? RP.views.personSpot(res, 'under') : null };
+    return { see: state.steel || state.map, map: state.map, path: state.path, elec, elSel, inside: elec && state.inside ? state.inside : null, floorH: A.floorH(), seeHouse: !!(state.seeHouse && res && res.elec), tint, showEmpty: state.mode === 'panels' && state.sel && state.sel.kind === 'table' ? RP.edit.panelTables() : null, zone: state.zone ? { extra: 3000 } : null, person: state.steel && res ? RP.views.personSpot(res, 'under') : null };
   }
   A.evaluate = function (o) {
     o = o || {};
@@ -464,6 +586,7 @@
     if (o.fit) RP.views.go({ now: true });
     A.redraw();
     A.scheduleShade();
+    if (RP.sunmap) RP.sunmap.update();
   };
   /* our house and what is close to it. o.around: that much ground all round the house, whatever stands
      there. The flat plan (Top, Trace) needs it: a 3D view shows the ground past the box by itself, a
@@ -542,6 +665,7 @@
     if (!state.plan || !state.res) return;
     const v = state.plan.view;
     SC.setSun(SH.sunAt(A.S.location, state.res.W.faces, v.day, v.time));
+    if (RP.sunmap) RP.sunmap.sun();
   };
   A.setTime = function (hours) { state.plan.view.time = hours; A.sunNow(); A.redraw('sun'); A.save(); };
   A.setDay = function (key) { state.plan.view.day = key; const d = SH.daylight(A.S.location, key); state.plan.view.time = Math.max(d.rise + 0.25, Math.min(d.set - 0.25, state.plan.view.time)); A.sunNow(); A.redraw(); A.save(); };
@@ -551,7 +675,8 @@
     if (!on || !state.plan) { A.redraw('sun'); return; }
     state.play = true;
     // the day is watched from the best angle, a little higher, whatever the screen showed before
-    RP.views.go({ play: true });
+    // 6.16.0: with the sun's path on, from where the arc is seen
+    if (state.path && RP.sunmap.path()) RP.sunmap.pathView(); else RP.views.go({ play: true });
     const d = SH.daylight(A.S.location, state.plan.view.day);
     if (state.plan.view.time >= d.set - 0.3) state.plan.view.time = d.rise + 0.1;
     let last = performance.now();
@@ -569,7 +694,7 @@
   };
 
   /* ---------- picking ---------- */
-  A.select = function (sel) {
+  A.select = function (sel, o) {
     if (state.mode === 'trace') return;
     const same = (a, b) => a && b && a.kind === b.kind && a.id === b.id;
     if (!same(sel, state.sel) && state.mode && state.mode !== 'trace') { const was = state.mode; state.mode = null; if (was === 'panels') A.rebuild(); }
@@ -578,14 +703,23 @@
     // 6.9: a cable picked is drawn bold and the others faint: the scene again when that changes
     const cab = (x) => (x && x.kind === 'cable' ? x.id : null), again = cab(sel) !== cab(state.sel);
     state.sel = sel || null;
+    // 6.21.0: the door of the stair room or the gate that is picked stands open while it is, as the plan has it
+    if (SC.doorsOf) SC.doorsOf(sel && sel.kind === 'block' ? sel.id : null);
+    // 6.17.4: selected from a list, a pill or a step: its card is what was asked for, so a lowered tray is raised.
+    // Selected on the model (o.view): the tray stays where the person put it
+    if (sel && state.trayLow && !(o && o.view)) trayTo(false, true);
     if (again) A.rebuild();
     A.redraw();
+    // 6.16.0: the best position on the Sun map is that of the table picked
+    if (state.map) RP.sunmap.update(true);
   };
   A.block = (id) => state.res && state.res.W.by.get(id);
   A.table = (id) => state.res && state.res.tables.find((g) => g.id === id);
   // 6.7: the lightning arrester, where it stands
   A.la = (id) => state.res && (state.res.la || []).find((L) => L.id === id && !L.none);
   A.setTab = function (t) {
+    // 6.17.4: a tab asked for shows its tray: a lowered tray is raised
+    if (state.trayLow) trayTo(false, true);
     state.tab = t;
     if (state.sel && t !== 'build' && state.sel.kind === 'block') state.sel = null;
     if (state.sel && t === 'build' && (state.sel.kind === 'table' || state.sel.kind === 'la')) state.sel = null;
@@ -597,16 +731,128 @@
     state.mode = state.mode === 'trace' ? 'trace' : null;
     A.redraw();
   };
-  A.setMode = function (m) { const was = state.mode; state.mode = m; if (was === 'panels' || m === 'panels') A.rebuild(); A.redraw(); };
+  A.setMode = function (m) { const was = state.mode; state.mode = m; if (m && state.trayLow) trayTo(false, true); if (was === 'panels' || m === 'panels') A.rebuild(); A.redraw(); };
+
+  /* ---------- 6.17.4: the tray's two positions (the eighth paper, 5 C; board 5) ----------
+     The tray has a handle. Raised, it is the tray of the tab or the card of what is selected, as before, and the 3D
+     view keeps the height it had. Lowered, it is one line, the results (panels, kWp, units a year*, solar access),
+     the same in every tab, and the view has the rest of the screen. A tap on the handle or a drag of it changes the
+     position. Raised by: a tab, a mode that works in the tray (Trace, Draw), a card asked for from a list, a pill or
+     a step, and the number pad (it stands where the tray and the tabs are, so the view is the window it leaves).
+     Not by a tap on the model: board 5, a table is selected and moved with the whole roof in view. It never moves
+     while a finger is on the roof. The camera eases to the new window after the tray has moved. */
+  function trayTo(low, quiet) {
+    low = !!low;
+    if (!!state.trayLow === low) return;
+    const s0 = SC.size(), a0 = s0[1] > 1 ? s0[0] / s0[1] : 0;
+    state.trayLow = low;
+    // 6.19.0: the full view begins with the view's bar folded and nothing opened over it
+    bar.full = false; pillUntil = 0;
+    trayDraw(); barDraw(); pillDraw();
+    if (state.screen !== 'edit') return;
+    SC.resize();
+    CAM.window(a0, s0[1]);
+    A.edges();
+    if (!quiet) { RP.edit.refresh(); }
+  }
+  function trayDraw() {
+    const low = !!state.trayLow, el = $('edit'), hd = $('trayHandle'), strip = $('trayStrip');
+    el.classList.toggle('low', low);
+    hd.setAttribute('aria-label', low ? 'Expand' : 'Collapse');
+    strip.hidden = !low;
+    strip.innerHTML = '';
+    if (low && state.res) strip.appendChild(RP.solarui.strip());
+    // "*Estimate" on the handle's line while the results stand right under it: lowered, or on the Solar tab itself
+    $('trayNote').hidden = !(state.res && (low || (state.tab === 'solar' && !state.sel && !state.mode)));
+  }
+  A.trayLow = (v) => (v == null ? !!state.trayLow : trayTo(v));
+
+  /* ---------- 6.19.0: more of the 3D view (Bharat, 24 Dec, 22:08) ----------
+     "when in full view mode can we have option like the sidebar can be pushed to side into a small bar and we can also
+     extend it by default it pushes down to side": the view's bar (3D, Plan, Structure, Irradiance) folds to a tab at the
+     edge of the screen, by the arrow at its foot; the tab opens it again. In the full view (the tray lowered) it stands
+     folded, and a finger that moves the view folds it again. With the tray raised it stands open until it is folded, and
+     this phone keeps that (localStorage, apart from the settings: it changes nothing that is made from a plan). */
+  const BAR_KEY = 'suryax.viewbar';
+  const bar = { half: true, full: false };
+  try { bar.half = localStorage.getItem(BAR_KEY) !== 'folded'; } catch (e) { /* storage closed: open */ }
+  function barTo(open) {
+    if (state.trayLow) bar.full = open;
+    else { bar.half = open; try { localStorage.setItem(BAR_KEY, open ? 'open' : 'folded'); } catch (e) { /* not kept */ } }
+    barDraw();
+    RP.edit.refresh();
+  }
+  function barDraw() {
+    const open = state.trayLow ? bar.full : bar.half;
+    $('viewBar').classList.toggle('folded', !open);
+    $('viewBar').setAttribute('aria-hidden', open ? 'false' : 'true');
+    $('barTab').hidden = open;
+    // a layer that is on is told on the tab
+    $('barTab').classList.toggle('on', !open && !!(state.steel || state.map));
+  }
+  A.viewBar = (v) => (v == null ? (state.trayLow ? bar.full : bar.half) : barTo(!!v));
+  /* "when building and doing solar i wanna see that shadeow free line but when needed coz i want the view more while
+     building and all in half mode": with the tray raised the line at the foot of the view (shadow-free, 2 panels shaded,
+     a table that does not fit) is a round mark: a green tick, an amber sign with the number of panels shaded, a red
+     sign. A tap opens the line, a tap on the line goes where it went before; it folds by itself after 4 s, or when a
+     finger moves the view. It opens by itself for 3.5 s when a change turns the result (shadow-free to shaded, a table
+     that no longer fits). With the tray lowered there is room: the line stands. */
+  let pillUntil = 0, pillTimer = 0, pillWas = { id: null, kind: '' };
+  function pillOpen(ms) { pillUntil = Date.now() + ms; clearTimeout(pillTimer); pillTimer = setTimeout(() => { if (state.screen === 'edit') pillDraw(); }, ms + 30); }
+  function pillDraw() {
+    const p = state.plan, res = state.res, pill = $('statePill');
+    if (!p) return;
+    // the shade being counted again after a change: the mark stays, paler, for that moment
+    if (!state.busy && res && res.count && !res.shade && state.shadeDue && pillWas.id === p.id && pill.classList.contains('mini') && !res.issues.some((i) => i.level === 'stop' && i.ref && i.ref.table)) { pill.classList.add('wait'); return; }
+    pill.innerHTML = '';
+    pill.className = 'pill';
+    pill.removeAttribute('data-busy');
+    pill.onclick = null;
+    let kind = '', icon1 = '', text = '', go = null, n = '';
+    // work in progress: its small loader, panels changing places for a layout, a table looking for its place for a position
+    if (state.busy) { pill.className = 'pill sum'; pill.dataset.busy = '1'; pill.append(RP.motion.mark(/position/.test(state.busy) ? 'seek' : 'roof', typeof state.busy === 'string' ? state.busy : 'Calculating layout')); }
+    else if (res) {
+      const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table);
+      if (stop) { kind = 'warn'; icon1 = 'alert'; text = stop.text; go = () => A.select({ kind: 'table', id: stop.ref.table }); }
+      else if (res.shade && res.count) {
+        const d = res.shade.decPanels;
+        // 6.15.1 (the seventh paper, P3): with nothing entered round the house, a clear result says nothing yet
+        if (!d && A.aroundOpen()) { kind = 'open'; icon1 = 'info'; text = 'Surroundings not entered'; go = () => RP.build.aroundAsk(); }
+        else { kind = d ? 'need' : 'ok'; icon1 = d ? 'alert' : 'done'; n = d ? String(d) : ''; text = d ? d + (d === 1 ? ' panel shaded' : ' panels shaded') + ', 21\u00a0Dec' : 'Shadow-free 9\u00a0am to 3\u00a0pm, 21\u00a0Dec'; go = () => A.setTab('sun'); }
+      }
+    }
+    if (kind) {
+      // a change that turned the result opens the line for a moment (a plan just opened: only a fault does)
+      const was = pillWas.id === p.id ? pillWas.kind : null;
+      if (!state.trayLow && kind !== was && (was || kind === 'warn')) pillOpen(3500);
+      pillWas = { id: p.id, kind };
+      const mini = !state.trayLow && Date.now() >= pillUntil;
+      pill.className = 'pill ' + (kind === 'open' ? 'need' : kind) + (mini ? ' mini' : '');
+      pill.setAttribute('aria-label', text);
+      pill.append(ic(icon1, mini ? 21 : 17, null, true));
+      if (mini) { if (n) pill.append(h('b', { class: 'num', text: n })); }
+      else pill.append(h('span', { text }));
+      pill.onclick = mini ? () => { pillOpen(4000); pillDraw(); } : () => { pillUntil = 0; go(); };
+    } else pill.removeAttribute('aria-label');
+    // 6.3: with nothing to say (the shade still being counted, no panels yet) the pill is not shown: an
+    // empty white pill read as a button that does nothing
+    pill.hidden = !pill.childNodes.length;
+  }
+  /* a finger moves the view: what was opened over it folds */
+  function viewMoved() {
+    if (state.screen !== 'edit') return;
+    if (state.trayLow && bar.full) barTo(false);
+    if (!state.trayLow && Date.now() < pillUntil) { pillUntil = 0; pillDraw(); }
+  }
 
   /* ---------- the screen ---------- */
   A.redraw = function (part) {
     if (state.screen !== 'edit' || !state.plan) return;
     const p = state.plan, res = state.res;
-    // 6.3.2: a worked example or the sample site says it is not saved
+    // 6.3.2: a plan that is not saved says so (6.17.3: a sample plan of Training, named by its title)
     const t = state.temp;
-    $('ttName').textContent = t ? (t.kind === 'sample' ? 'Sample site' : t.kind === 'case' ? 'Sample' : 'Worked example') : p.site.customer || 'New plan';
-    $('ttSub').textContent = t ? (t.title ? t.title + ' · ' : '') + 'Not saved' : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels yet') + (p.site.address ? ' · ' + p.site.address : '') : '';
+    $('ttName').textContent = t ? t.title || 'Sample plan' : p.site.customer || 'New plan';
+    $('ttSub').textContent = t ? 'Sample plan · Not saved' : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels') + (p.site.address ? ' · ' + p.site.address : '') : '';
     $('ttSub').classList.toggle('temp', !!t);
     // 6.15.1, Guide mode (App settings, Device; off by default): the Next line under the name and the six steps at the
     // foot of the bar (the sixth paper's G1 and G2). Off, nothing about done and missing is on the working screen.
@@ -617,33 +863,15 @@
     const v = p.view, D = SH.dayOf(v.day);
     $('sunChip').textContent = R.hourText(Math.round(v.time * 12) / 12) + ' · ' + (D.key === 'today' ? 'today' : D.d + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][D.m - 1]);
     northArrow();
-    if (part === 'sun') { if (state.tab === 'sun' && !state.sel) RP.sunui.slider(); return; }
-    // the pill at the bottom of the view: what matters now
-    const pill = $('statePill');
-    pill.innerHTML = '';
-    pill.className = 'pill';
-    if (state.busy) { pill.className = 'pill sum'; pill.append(h('span', { class: 'spin' }), h('span', { text: 'Placing the panels' })); }
-    else if (res) {
-      const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table);
-      if (stop) { pill.className = 'pill warn'; pill.append(ic('alert', 16), h('span', { text: stop.text })); pill.onclick = () => A.select({ kind: 'table', id: stop.ref.table }); }
-      else if (res.shade && res.count) {
-        const d = res.shade.decPanels;
-        // 6.15.1 (the seventh paper, P3): with nothing entered round the house, a clear result says nothing yet
-        if (!d && A.aroundOpen()) { pill.className = 'pill need'; pill.append(ic('info', 16), h('span', { text: 'Surroundings not entered' })); pill.onclick = () => RP.build.aroundAsk(); }
-        else {
-          pill.className = 'pill ' + (d ? 'need' : 'ok');
-          pill.append(ic(d ? 'alert' : 'sun', 16), h('span', { text: d ? d + (d === 1 ? ' panel shaded' : ' panels shaded') + ', 21 Dec' : 'Shadow-free 9 am to 3 pm, 21 Dec' }));
-          pill.onclick = () => A.setTab('sun');
-        }
-      }
-    }
-    // 6.3: with nothing to say (the shade still being counted, no panels yet) the pill is not shown: an
-    // empty white pill read as a button that does nothing
-    pill.hidden = !pill.childNodes.length;
+    if (part === 'sun') { if (state.tab === 'sun' && !state.sel) RP.sunui.slider(); if (state.trayLow) trayDraw(); return; }
+    // the line at the foot of the view: what matters now
+    pillDraw();
     // 6.14.2 (P7 of the seventh paper): Add stays while a thing is picked, beside its Done
     $('btnAdd').hidden = state.tab !== 'build' || !!state.mode || (state.sel && state.sel.kind !== 'block');
     $('btnSteel').hidden = !(res && res.tables.some((g) => g.kg));
     $('btnSteel').classList.toggle('on', !!state.steel);
+    $('btnMap').classList.toggle('on', !!state.map);
+    viewBar(); barDraw();
     // 6.8: the Electrical tab only when the plan's Electrical layout is on
     const elecOn = !!(res && res.elec);
     if (state.tab === 'elec' && !elecOn) state.tab = 'share';
@@ -653,6 +881,7 @@
     let bd = sb.querySelector('.bdg');
     if (cnt.n) { if (!bd) { bd = h('span', { class: 'bdg' }); sb.appendChild(bd); } bd.textContent = cnt.n > 99 ? '99+' : String(cnt.n); bd.classList.toggle('bad', !!cnt.bad); } else if (bd) bd.remove();
     renderTray();
+    trayDraw();
     RP.edit.refresh();
   };
   /* ---------- 6.15.1: the quiet guide ---------- */
@@ -665,7 +894,7 @@
   };
   A.guideNow = function () { const list = A.measureNow(); if (!state.res) return null; if (!gCache.next) gCache.next = R.next(state.plan, A.S, state.res, list); return gCache.next; };
   // nothing round the house entered, and "Nothing taller around" not said
-  A.aroundOpen = () => !!(state.res && state.plan && !state.plan.site.open && !state.res.W.roots.some((w) => !w.own && w.shape !== 'zone'));
+  A.aroundOpen = () => !!(state.res && state.plan && !state.plan.site.open && !state.res.W.roots.some((w) => !w.own && w.shape !== 'zone' && w.kind !== 'powerline'));
   // the count on the Share tab: the numbers not measured and the faults (bad: a fault among them)
   A.measureCount = function () {
     const list = A.measureNow(), res = state.res;
@@ -714,6 +943,12 @@
     n.classList.toggle('unset', state.plan.site.faces == null);
   }
   A.northArrow = northArrow;
+  /* 6.17.1: which of the two views the bar shows as selected: Plan while the camera looks straight down, else 3D */
+  function viewBar() {
+    const flat = !!(SC.isFlat && SC.isFlat());
+    $('btnTop').classList.toggle('on', flat);
+    $('btnFit').classList.toggle('on', !flat);
+  }
   function renderTray() {
     const t = $('tray');
     const keep = t.scrollTop;
@@ -750,6 +985,9 @@
   A.back = function () {
     if (RP.video.stop()) return true;
     if (RP.ui.back()) return true;
+    if (RP.linkui.back()) return true;
+    // 6.20.0: the design document closes with Back too (before, Back asked to close the plan under it)
+    if (RP.doc.back()) return true;
     if (RP.tools && RP.tools.back()) return true;
     if (state.screen === 'edit') {
       if (state.mode) { if (state.mode === 'trace') RP.picture.endTrace(); else if (state.mode === 'draw') RP.draw.stop(); else if (state.mode === 'elec') RP.elecui.stop(); else A.setMode(null); return true; }
@@ -757,7 +995,7 @@
       // 6.3: the plan is left on the second Back only. The phone's Back gesture is a swipe in from the edge
       // of the screen, easily made by mistake while the view is moved with a finger.
       const now = Date.now();
-      if (now - (state.backAt || 0) > 2500) { state.backAt = now; toast(state.temp ? 'Press Back again to close the ' + (state.temp.kind === 'sample' ? 'sample site.' : state.temp.kind === 'case' ? 'sample.' : 'example.') : 'Press Back again to close the plan.'); return true; }
+      if (now - (state.backAt || 0) > 2500) { state.backAt = now; toast(state.temp ? 'Press Back again to close the sample plan.' : 'Press Back again to close the plan.'); return true; }
       state.backAt = 0;
       A.leave();
       return true;
@@ -778,25 +1016,53 @@
     $('btnRedo').onclick = A.redo;
     $('btnMore').innerHTML = icon('more', 22);
     $('btnMore').onclick = () => RP.share.planMenu();
-    $('btnTitle').onclick = () => (A.S.guideMode && state.res && !state.temp ? RP.share.checks() : RP.share.customer());
-    $('btnFit').innerHTML = icon('box3', 20);
+    // 6.17.3: on a sample plan of Training the name opens its brief
+    $('btnTitle').onclick = () => (state.temp ? RP.trainui.brief() : A.S.guideMode && state.res ? RP.share.checks() : RP.share.customer());
+    // 6.17.1: the view's tools as one bar, each with its name (the ninth paper, 4): 3D and Plan are the two views,
+    // Structure and Irradiance are layers of the view
+    $('btnFit').append(ic('cube', 22), h('span', { text: '3D' }));
     $('btnFit').onclick = () => RP.views.go();
-    $('btnTop').innerHTML = icon('top', 20);
+    $('btnTop').append(ic('plan', 22), h('span', { text: 'Plan' }));
     $('btnTop').onclick = () => CAM.top(A.topBox());
     // Steel view: the glass see-through, so the columns, rafters and civil blocks show
-    $('btnSteel').innerHTML = icon('floors', 20);
+    $('btnSteel').append(ic('structure', 22), h('span', { text: 'Structure' }));
     $('btnSteel').onclick = () => { state.steel = !state.steel; A.rebuild(); A.redraw(); };
+    // 6.16.0: the Sun map (Bharat, 22 Dec: "only when the button is toggles")
+    $('btnMap').append(ic('irradiance', 22), h('span', { text: 'Irradiance' }));
+    $('btnMap').onclick = () => RP.sunmap.toggle();
+    // 6.19.0: the bar folds to a tab at the edge of the view
+    $('btnFold').append(ic('chev', 18));
+    $('btnFold').onclick = () => barTo(false);
+    $('barTab').append(ic('chev', 20));
+    $('barTab').onclick = () => barTo(true);
     $('north').onclick = () => RP.build.direction();
-    $('turnPad').innerHTML = icon('rotate', 22);
+    $('turnPad').innerHTML = icon('orbit', 24);
     CAM.bindPad($('turnPad'));
     $('btnAdd').append(ic('plus', 20), 'Add');
     $('btnAdd').onclick = () => RP.build.addSheet();
     $('sunChip').onclick = () => A.setTab('sun');
-    CAM.onMove = () => { northArrow(); };
+    // 6.17.4: the tray's handle: a tap changes the position, a drag down lowers it, a drag up raises it
+    const hd = $('trayHandle');
+    let hy = null;
+    hd.addEventListener('pointerdown', (e) => { hy = e.clientY; try { hd.setPointerCapture(e.pointerId); } catch (x) { /* old WebView */ } });
+    hd.addEventListener('pointerup', (e) => {
+      if (hy == null) return;
+      const dy = e.clientY - hy;
+      hy = null;
+      if (state.mode) return;
+      trayTo(Math.abs(dy) < 10 ? !state.trayLow : dy > 0);
+    });
+    hd.addEventListener('pointercancel', () => { hy = null; });
+    hd.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!state.mode) trayTo(!state.trayLow); } });
+    CAM.onMove = () => { northArrow(); viewBar(); };
+    CAM.onTouch = viewMoved;
     SC.onRestore = () => { if (state.res) A.rebuild(); };
     const tabs = $('tabs');
-    for (const [key, label, ico] of [['build', 'Build', 'cube'], ['solar', 'Solar', 'panel'], ['sun', 'Sun', 'sun'], ['elec', 'Electrical', 'bolt'], ['share', 'Share', 'share']]) {
-      tabs.appendChild(h('button', { data: { tab: key }, onclick: () => A.setTab(key) }, ic(ico, 24), label));
+    // 6.18.0 (the eleventh paper, section 7, style D): a tab's icon two-tone, an outline with a light fill of the same
+    // colour: one drawing, grey while the tab is off and green while it is on (6.17.1 to 6.17.5: the family's outline,
+    // filled when selected)
+    for (const [key, label] of [['build', 'Build'], ['solar', 'Solar'], ['sun', 'Sun'], ['elec', 'Electrical'], ['share', 'Share']]) {
+      tabs.appendChild(h('button', { data: { tab: key }, onclick: () => A.setTab(key) }, h('span', { class: 'i', html: RP.ui.tabIcon(key, 26) }), label));
     }
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

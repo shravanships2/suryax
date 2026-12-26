@@ -4,13 +4,17 @@
 package in.stgreenenergy.roofplanner;
 
 import android.Manifest;
+import android.animation.ValueAnimator;
+import android.annotation.TargetApi;
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.net.Uri;
@@ -19,8 +23,13 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.util.Base64;
 import android.util.Log;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.animation.PathInterpolator;
+import android.window.SplashScreen;
+import android.window.SplashScreenView;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -64,7 +73,18 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 11;
     private static final int REQ_CAMERA = 12;
 
+    private static final int GROUND = Color.rgb(242, 242, 247);
+
     private WebView web;
+    // 6.19.1, the start: the phone's own start screen (the sun in the middle) stays until the page has painted the same
+    // sun at the same place (the bridge's painted()), so one goes over into the other
+    private boolean painted = false;
+    private StartView startView;
+    // how far the middle of the whole screen is from the middle of the page, in dp (the bars at the top and the foot
+    // differ in height); measured whenever the page is laid out, read by the page from its own thread
+    private volatile double middle = 0;
+    private ValueAnimator barsRun;
+    private boolean footDark = true;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingPermission;
     private volatile String sharedImage = "";
@@ -79,7 +99,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (Build.VERSION.SDK_INT >= 31) startView = new StartView(this);
         buildWeb();
+        // a page that never says it has painted (a check page, a fault) does not leave the start screen standing
+        web.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                firstFrame();
+            }
+        }, 2500);
         takeIntent(getIntent());
         takeLink(getIntent());
         // a check run can open a page by name: adb shell am start ... --es path "index.html?demo=1"
@@ -88,11 +116,114 @@ public class MainActivity extends Activity {
         web.loadUrl(BASE + "www/" + path);
     }
 
+    /* The page has painted its first frame: the start screen goes. The window keeps its sun behind the page for a
+       moment more, so nothing empty is seen between the two; then the plain ground. */
+    private void firstFrame() {
+        if (painted) return;
+        painted = true;
+        if (startView != null) startView.go();
+        web.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                web.setBackgroundColor(GROUND);
+                getWindow().setBackgroundDrawable(new ColorDrawable(GROUND));
+            }
+        }, 700);
+    }
+
+    /* Android 12 and later: the system's start screen is handed to the app when the app has drawn, and stays until the
+       app takes it away. A class of its own, so that an older phone never looks for these names. */
+    @TargetApi(31)
+    private static final class StartView {
+        private SplashScreenView view;
+        private boolean done = false;
+
+        StartView(Activity a) {
+            a.getSplashScreen().setOnExitAnimationListener(new SplashScreen.OnExitAnimationListener() {
+                @Override
+                public void onSplashScreenExit(SplashScreenView v) {
+                    if (done) v.remove();
+                    else view = v;
+                }
+            });
+        }
+
+        void go() {
+            done = true;
+            if (view != null) view.remove();
+            view = null;
+        }
+    }
+
+    /* The colours of the bar at the top and of the one at the foot, going over in ms (the opening: the sky reaches to
+       the top edge of the screen and the ground of the roofs to the lower one, then the ground of the app). The curve and
+       the way two colours are mixed are those of the page (ease-out, one laid over the other), so the bars and the page
+       go over as one. Before Android 8.1 the foot bar stays as it is. */
+    private void paintBars(final int top, final int foot, int ms) {
+        if (barsRun != null) barsRun.cancel();
+        final int top0 = getWindow().getStatusBarColor();
+        final int foot0 = getWindow().getNavigationBarColor();
+        barsRun = ValueAnimator.ofFloat(0f, 1f);
+        barsRun.setInterpolator(new PathInterpolator(0f, 0f, 0.58f, 1f));
+        barsRun.setDuration(Math.max(0, Math.min(2000, ms)));
+        barsRun.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator a) {
+                float f = a.getAnimatedFraction();
+                getWindow().setStatusBarColor(mix(top0, top, f));
+                if (Build.VERSION.SDK_INT < 27) return;
+                int c = mix(foot0, foot, f);
+                getWindow().setNavigationBarColor(c);
+                footButtons((299 * Color.red(c) + 587 * Color.green(c) + 114 * Color.blue(c)) / 1000 > 140);
+            }
+        });
+        barsRun.start();
+    }
+
+    private static int mix(int a, int b, float f) {
+        return Color.rgb(Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * f),
+                Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * f),
+                Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * f));
+    }
+
+    /* The three buttons of the foot bar: dark on a light ground (as the app's theme has them), light on a dark one. */
+    private void footButtons(boolean dark) {
+        if (dark == footDark) return;
+        footDark = dark;
+        View d = getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= 30) {
+            Bars30.foot(d, dark);
+        } else {
+            int f = d.getSystemUiVisibility();
+            d.setSystemUiVisibility(dark ? f | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : f & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
+    }
+
+    /* A class of its own, so that an older phone never looks for these names. */
+    @TargetApi(30)
+    private static final class Bars30 {
+        static void foot(View d, boolean dark) {
+            WindowInsetsController c = d.getWindowInsetsController();
+            if (c != null) c.setSystemBarsAppearance(dark ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0, WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        }
+    }
+
     /* The screen that shows the pages. Made again if the phone ever closes the page's own process. */
     private void buildWeb() {
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(242, 242, 247));
+        // until its first frame the page is clear: the sun of the window behind it shows through
+        web.setBackgroundColor(painted ? GROUND : Color.TRANSPARENT);
         setContentView(web);
+        web.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                int[] at = new int[2];
+                v.getLocationInWindow(at);
+                int whole = getWindow().getDecorView().getHeight();
+                float d = getResources().getDisplayMetrics().density;
+                if (whole > 0 && v.getHeight() > 0 && d > 0) middle = (whole / 2.0 - (at[1] + v.getHeight() / 2.0)) / d;
+            }
+        });
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -159,7 +290,7 @@ public class MainActivity extends Activity {
                 if (types != null && types.length > 0 && types[0] != null && types[0].contains("/")) type = types[0];
                 pick.setType(type);
                 try {
-                    startActivityForResult(Intent.createChooser(pick, "Choose a file"), REQ_FILE);
+                    startActivityForResult(Intent.createChooser(pick, "Select a file"), REQ_FILE);
                 } catch (ActivityNotFoundException e) {
                     fileCallback = null;
                     callback.onReceiveValue(null);
@@ -187,7 +318,7 @@ public class MainActivity extends Activity {
         pendingPermission = null;
         buildWeb();
         web.loadUrl(BASE + "www/index.html");
-        Toast.makeText(this, "The app started again. Your plans are saved.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "Restarted. All plans are saved.", Toast.LENGTH_LONG).show();
     }
 
     /* ---- the pages, served from inside the app ---- */
@@ -240,6 +371,7 @@ public class MainActivity extends Activity {
         if (p.endsWith(".webmanifest")) return "application/manifest+json";
         if (p.endsWith(".txt")) return "text/plain";
         if (p.endsWith(".mp3")) return "audio/mpeg";
+        if (p.endsWith(".opus")) return "audio/ogg";
         return "application/octet-stream";
     }
 
@@ -364,12 +496,50 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* 6.18.2, build 159: the app was stopped since the last share began. With an app chosen in the share sheet
+       (ShareChosen) that is: the person went to that app; when this app is in front again the page is told
+       (RoofApp.shareDone), and the video follows the design PDF. The share sheet alone only pauses this app, and
+       its word of the app chosen may come a moment after the stop: both are read when the app is resumed. */
+    private volatile boolean shareLeft = false;
+    /** when the last share through the share sheet began (elapsedRealtime); 0 when no share waits for the person's return */
+    private volatile long shareAt = 0;
+    /** 6.19.0: the share went straight to an app (the customer's chat), with no share sheet over this one: a return after
+     *  a second is a return, a quick Send and Back too. */
+    private volatile boolean shareDirect = false;
+    /** the word to the page that the person is back from a share, held for 0.7 s (onResume, onPause) */
+    private final android.os.Handler shareHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable shareTell = null;
+
     private void startChooser(Intent send) {
+        ShareChosen.chosen = "";
+        shareLeft = false;
+        shareDirect = false;
+        shareAt = android.os.SystemClock.elapsedRealtime();
+        Intent chooser = null;
         try {
-            startActivity(Intent.createChooser(send, "Send with"));
+            // the share sheet tells ShareChosen which app was chosen; without that it works as before
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            PendingIntent told = PendingIntent.getBroadcast(this, 7, new Intent(this, ShareChosen.class), flags);
+            chooser = Intent.createChooser(send, "Send with", told.getIntentSender());
+        } catch (Exception e) {
+            Log.e(TAG, "the share sheet does not tell the app chosen", e);
+            chooser = null;
+        }
+        try {
+            startActivity(chooser != null ? chooser : Intent.createChooser(send, "Send with"));
         } catch (Exception e) {
             Log.e(TAG, "cannot share", e);
         }
+    }
+
+    /** 6.19.0: a share that names its app itself (the customer's chat): the person's return is told to the page as
+     *  after the share sheet, with that app. */
+    private void leaveFor(String pkg) {
+        ShareChosen.chosen = pkg == null ? "" : pkg;
+        ShareChosen.at = android.os.SystemClock.elapsedRealtime();
+        shareAt = ShareChosen.at;
+        shareLeft = false;
+        shareDirect = true;
     }
 
     /* ---- Back: the page decides (close a sheet, leave a tool); at its first screen the app steps back ---- */
@@ -393,10 +563,20 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (shareTell != null) {
+            shareHandler.removeCallbacks(shareTell);
+            shareTell = null;
+        }
         if (web != null) {
             web.evaluateJavascript("window.RoofApp&&RoofApp.pause&&RoofApp.pause()", null);
             web.onPause();
         }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        shareLeft = true;
     }
 
     @Override
@@ -405,7 +585,37 @@ public class MainActivity extends Activity {
         if (web != null) {
             web.onResume();
             web.evaluateJavascript("window.RoofApp&&RoofApp.resume&&RoofApp.resume()", null);
+            // back from the app a share went to: the page is told once, with the package of the app chosen in the
+            // share sheet, or "" when the phone did not say which (build 161: some share sheets do not). A share
+            // that did not take the person away from this app (it was never stopped) tells nothing.
+            if (shareAt > 0) {
+                long now = android.os.SystemClock.elapsedRealtime();
+                String pkg = ShareChosen.chosen;
+                long age = now - (pkg.isEmpty() ? shareAt : ShareChosen.at);
+                if (shareLeft && age > (shareDirect ? 1000 : 3000)) {
+                    // told 0.7 s later, and only when this app is still in front then (onPause takes the word
+                    // back): where the share sheet covers this app, the app is in front for an instant between
+                    // the sheet and the chosen app, and that is not the person coming back
+                    final String chosen = pkg;
+                    if (shareTell != null) shareHandler.removeCallbacks(shareTell);
+                    shareTell = new Runnable() {
+                        @Override
+                        public void run() {
+                            shareTell = null;
+                            ShareChosen.chosen = "";
+                            shareAt = 0;
+                            if (web != null) web.evaluateJavascript("window.RoofApp&&RoofApp.shareDone&&RoofApp.shareDone(" + JSONObject.quote(chosen) + ")", null);
+                        }
+                    };
+                    shareHandler.postDelayed(shareTell, 700);
+                } else if (!shareLeft && now - shareAt > 600000) {
+                    ShareChosen.chosen = "";
+                    shareAt = 0;
+                }
+                // (a share of the last seconds is kept, stopped or not)
+            }
         }
+        shareLeft = false;
     }
 
     @Override
@@ -426,6 +636,53 @@ public class MainActivity extends Activity {
     /* ---- what the pages can ask the phone for: window.RoofNative ---- */
 
     private class Bridge {
+        /** the trials only: a line in the phone's log, and time for it to leave the phone */
+        @JavascriptInterface
+        public void say(String t) { Log.i(TAG, "GLT " + t); android.os.SystemClock.sleep(6); }
+
+        /** 6.19.1: the page has painted its first frame. The start screen goes when that frame is the one drawn next. */
+        @JavascriptInterface
+        public void painted() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (painted) return;
+                    web.postVisualStateCallback(1, new WebView.VisualStateCallback() {
+                        @Override
+                        public void onComplete(long id) {
+                            web.postOnAnimation(new Runnable() {
+                                @Override
+                                public void run() {
+                                    firstFrame();
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        /** How far the middle of the whole screen is from the middle of the page, in dp: down is more than 0. */
+        @JavascriptInterface
+        public double centre() {
+            return middle;
+        }
+
+        /** The colours of the phone's bars, "#RRGGBB"; an empty one is the ground of the app. */
+        @JavascriptInterface
+        public void bars(final String top, final String foot, final int ms) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    paintBars(colour(top), colour(foot), ms);
+                }
+            });
+        }
+
+        private int colour(String c) {
+            return c != null && c.matches("#[0-9A-Fa-f]{6}") ? Color.parseColor(c) : GROUND;
+        }
+
         /** "5.0.0 (12)": the version and the build number. */
         @JavascriptInterface
         public String version() {
@@ -481,6 +738,136 @@ public class MainActivity extends Activity {
                 return true;
             } catch (Exception e) {
                 Log.e(TAG, "shareFile", e);
+                return false;
+            }
+        }
+
+        /** Build 161: a text straight to the app named by its package (the message after the design PDF, to the
+         *  app the PDF went to); through the share sheet when that app does not take it. */
+        @JavascriptInterface
+        public boolean shareTextTo(final String text, final String pkg) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(Intent.EXTRA_TEXT, text == null ? "" : text);
+                    if (pkg != null && !pkg.isEmpty() && !"?".equals(pkg) && !"android".equals(pkg)) {
+                        try {
+                            Intent direct = new Intent(send);
+                            direct.setPackage(pkg);
+                            ShareChosen.chosen = "";
+                            shareLeft = false;
+                            shareAt = 0;
+                            startActivity(direct);
+                            return;
+                        } catch (Exception e) {
+                            Log.e(TAG, "no text straight to " + pkg + ": the share sheet", e);
+                        }
+                    }
+                    startChooser(send);
+                }
+            });
+            return true;
+        }
+
+        /* ---- 6.19.0: straight to the customer's chat (Bharat, 24 Dec: "it's not opening the chat of the number put
+           in for the plan") ---- */
+
+        /** The WhatsApp apps on this phone, by package name, comma separated; "" when there is none. */
+        @JavascriptInterface
+        public String chatApps() {
+            StringBuilder out = new StringBuilder();
+            for (String pkg : new String[] { "com.whatsapp", "com.whatsapp.w4b" }) {
+                try {
+                    getPackageManager().getPackageInfo(pkg, 0);
+                    if (out.length() > 0) out.append(',');
+                    out.append(pkg);
+                } catch (Exception e) {
+                    // that one is not on this phone
+                }
+            }
+            return out.toString();
+        }
+
+        /** Opens the chat of a number with a text in its box, ready to send, by WhatsApp's own link (wa.me), which
+         *  opens a number that is not among the contacts too. phone: digits, the country code first. */
+        @JavascriptInterface
+        public boolean chatText(final String pkg, final String phone, final String text) {
+            try {
+                String words = Uri.encode(text == null ? "" : text);
+                Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + phone + (words.isEmpty() ? "" : "?text=" + words)));
+                link.setPackage(pkg);
+                if (link.resolveActivity(getPackageManager()) == null) {
+                    // the same by WhatsApp's own scheme, where the web link is not given to it
+                    link = new Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send?phone=" + phone + (words.isEmpty() ? "" : "&text=" + words)));
+                    link.setPackage(pkg);
+                    if (link.resolveActivity(getPackageManager()) == null) return false;
+                }
+                openChat(link, pkg);
+                return true;
+            } catch (Exception e) {
+                Log.e(TAG, "chatText", e);
+                return false;
+            }
+        }
+
+        /** Sends a file the app holds (sharedWrite, the video) to the chat of a number. WhatsApp reads the number
+         *  from an entry it does not document ("jid"): a number it does not know, it asks the contact for. */
+        @JavascriptInterface
+        public boolean chatFile(final String pkg, final String phone, String name, String mime, String text) {
+            try {
+                File file = new File(ShareProvider.folder(MainActivity.this), BackupFolder.clean(name));
+                if (!file.isFile()) return false;
+                Uri uri = ShareProvider.uriFor(MainActivity.this, file);
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType(mime == null || mime.isEmpty() ? ShareProvider.typeOf(file.getName()) : mime);
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                if (text != null && !text.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, text);
+                send.putExtra("jid", phone + "@s.whatsapp.net");
+                send.setClipData(ClipData.newRawUri("", uri));
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setPackage(pkg);
+                if (send.resolveActivity(getPackageManager()) == null) return false;
+                openChat(send, pkg);
+                return true;
+            } catch (Exception e) {
+                Log.e(TAG, "chatFile", e);
+                return false;
+            }
+        }
+
+        private void openChat(final Intent intent, final String pkg) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        leaveFor(pkg);
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        shareAt = 0;
+                        Log.e(TAG, "cannot open the chat in " + pkg, e);
+                        Toast.makeText(MainActivity.this, "WhatsApp did not open.", Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
+
+        /** Writes a file (base64) where the app shares from; a later step sends it (chatFile). */
+        @JavascriptInterface
+        public boolean sharedWrite(String name, String base64) {
+            try {
+                File dir = ShareProvider.folder(MainActivity.this);
+                if (!dir.isDirectory() && !dir.mkdirs()) return false;
+                FileOutputStream out = new FileOutputStream(new File(dir, BackupFolder.clean(name)));
+                try {
+                    out.write(Base64.decode(base64, Base64.DEFAULT));
+                } finally {
+                    out.close();
+                }
+                return true;
+            } catch (Exception e) {
+                Log.e(TAG, "sharedWrite", e);
                 return false;
             }
         }
@@ -781,6 +1168,35 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Build 161: the files the app holds for sharing, as JSON [{ name, size }]: the videos and the design PDFs
+         *  among them are deleted with their plan, or all at once from App settings. */
+        @JavascriptInterface
+        public String sharedList() {
+            JSONArray out = new JSONArray();
+            try {
+                File[] files = ShareProvider.folder(MainActivity.this).listFiles();
+                if (files != null) {
+                    for (File f : files) {
+                        if (f.isFile()) out.put(new JSONObject().put("name", f.getName()).put("size", f.length()));
+                    }
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "sharedList", e);
+            }
+            return out.toString();
+        }
+
+        /** Build 161: deletes a file the app holds for sharing; true when it is gone. */
+        @JavascriptInterface
+        public boolean sharedDelete(String name) {
+            try {
+                File file = new File(ShareProvider.folder(MainActivity.this), BackupFolder.clean(name));
+                return !file.exists() || file.delete();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
         /** Opens a file the app made (the video) in the phone's own player. */
         @JavascriptInterface
         public boolean openShared(String name) {
@@ -798,7 +1214,7 @@ public class MainActivity extends Activity {
                             view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             startActivity(view);
                         } catch (Exception e) {
-                            Toast.makeText(MainActivity.this, "No app on this phone opens this file.", Toast.LENGTH_LONG).show();
+                            Toast.makeText(MainActivity.this, "No application available to open this file.", Toast.LENGTH_LONG).show();
                         }
                     }
                 });
@@ -815,6 +1231,17 @@ public class MainActivity extends Activity {
          */
         @JavascriptInterface
         public boolean shareFiles(String json, final String text) {
+            return shareFilesTo(json, text, "");
+        }
+
+        /**
+         * 6.18.2, build 159: the same, straight to one app (its package name) without the share sheet: the video
+         * that follows the design PDF to the app the PDF went to. Where that app does not take it, the share sheet.
+         * WhatsApp sends several files of unlike kinds in one share only without a text (with a text, the text
+         * alone): the page sends the PDF with its message first and the video after it, each as one file.
+         */
+        @JavascriptInterface
+        public boolean shareFilesTo(String json, final String text, final String pkg) {
             try {
                 File dir = ShareProvider.folder(MainActivity.this);
                 if (!dir.isDirectory() && !dir.mkdirs()) return false;
@@ -853,6 +1280,19 @@ public class MainActivity extends Activity {
                         for (int i = 1; i < uris.size(); i++) clip.addItem(new ClipData.Item(uris.get(i)));
                         send.setClipData(clip);
                         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        if (pkg != null && !pkg.isEmpty() && !"?".equals(pkg) && !"android".equals(pkg)) {
+                            try {
+                                Intent direct = new Intent(send);
+                                direct.setPackage(pkg);
+                                ShareChosen.chosen = "";
+                                shareLeft = false;
+                                shareAt = 0;
+                                startActivity(direct);
+                                return;
+                            } catch (Exception e) {
+                                Log.e(TAG, "not straight to " + pkg + ": the share sheet", e);
+                            }
+                        }
                         startChooser(send);
                     }
                 });

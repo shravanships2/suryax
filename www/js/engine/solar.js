@@ -28,11 +28,12 @@
   const MAX_LIFT = 3500;
 
   const STRUCTURES = [
-    { key: '4x6', label: 'Raised 4 × 6', kind: 'raised', front: 1219, back: 1829 },
-    { key: '6x8', label: 'Raised 6 × 8', kind: 'raised', front: 1829, back: 2438 },
-    { key: '6x10', label: 'Raised 6 × 10', kind: 'raised', front: 1829, back: 3048 },
-    { key: '8x10', label: 'Raised 8 × 10', kind: 'raised', front: 2438, back: 3048 },
-    { key: '1x3', label: 'Low 1 × 3', kind: 'low', front: 305, back: 914 },
+    // 6.18.0: named by their height, as every structure (to 6.17.5: Raised 4 × 6 ... Low 1 × 3)
+    { key: '4x6', label: 'Site-cut 4 × 6 ft', kind: 'raised', front: 1219, back: 1829 },
+    { key: '6x8', label: 'Site-cut 6 × 8 ft', kind: 'raised', front: 1829, back: 2438 },
+    { key: '6x10', label: 'Site-cut 6 × 10 ft', kind: 'raised', front: 1829, back: 3048 },
+    { key: '8x10', label: 'Site-cut 8 × 10 ft', kind: 'raised', front: 2438, back: 3048 },
+    { key: '1x3', label: 'Site-cut 1 × 3 ft', kind: 'low', front: 305, back: 914 },
   ];
 
   function dims(plan, t) {
@@ -80,10 +81,21 @@
     const steelFoot = kg ? [at(-hw, -Dv / 2), at(hw, -Dv / 2), at(hw, Dv / 2), at(-hw, Dv / 2)] : foot;
     // the rectangle round its civil blocks
     const bu = kg ? kg.blocksU / 2 : 0, bw = kg ? kg.civil.w / 2 : 0;
-    const blockFoot = kg ? [at(-bu, kg.vF - bw), at(bu, kg.vF - bw), at(bu, kg.vB + bw), at(-bu, kg.vB + bw)] : null;
+    const bm = kg ? kg.umid : 0;      // 6.16.0: the frames of a joined table with two different ends stand off its middle
+    const blockFoot = kg ? [at(bm - bu, kg.vF - bw), at(bm + bu, kg.vF - bw), at(bm + bu, kg.vB + bw), at(bm - bu, kg.vB + bw)] : null;
     // facing: the compass bearing the panels look to (the low edge's side)
     const facing = G.norm360(W.faces - (t.az || 0));
     return { t, id: t.id, blockFoot, ours: t.ours !== false, on: t.on, surf: S, base, rows, cols, pl, pw, gap, gapU: gap, gapS, Ls, Wu, Dv, rise, tilt, tiltDeg: deg(tilt), front0, back0, drop, a, u, v, at, local, foot, steelFoot, facing, kg, size: kg ? kg.key : null, kind: kg ? 'prefab' : t.kind || 'raised' };
+  }
+
+  /* 6.16.0: the same table with its middle at another point of the same roof, facing the same way: only its place is
+     worked out again (the layout tries thousands of places) */
+  function movedTo(g, cx, cy) {
+    const t = Object.assign({}, g.t, { cx, cy }), dx = cx - g.t.cx, dy = cy - g.t.cy, mv = (q) => q && q.map((p) => [p[0] + dx, p[1] + dy]);
+    const u = g.u, v = g.v;
+    return Object.assign({}, g, { t, foot: mv(g.foot), steelFoot: g.steelFoot === g.foot ? mv(g.foot) : mv(g.steelFoot), blockFoot: mv(g.blockFoot),
+      at: (su, sv) => [cx + u[0] * su + v[0] * sv, cy + u[1] * su + v[1] * sv],
+      local: (p) => [(p[0] - cx) * u[0] + (p[1] - cy) * u[1], (p[0] - cx) * v[0] + (p[1] - cy) * v[1]] });
   }
 
   /* the glass of each panel at a lift dz: corners in 3D, its plane, its footprint */
@@ -129,7 +141,23 @@
     for (let x = S; x; x = x.parent ? W.by.get(x.parent) : null) below.add(x.id);
     const area = margin ? G.inset(g.foot, -margin) || g.foot : g.foot;
     const bb = G.bbox(area);
-    return (W.all || W.list).filter((w) => !below.has(w.id) && !below.has(w.of) && w.top >= g.base - 1 && G.bbOverlap(w.bb, bb) && G.overlap(w.poly, area));
+    // (6.18.2: a power line is no thing on the roof: lineCheck judges it by its clearance)
+    return (W.all || W.list).filter((w) => !below.has(w.id) && !below.has(w.of) && w.kind !== 'powerline' && w.top >= g.base - 1 && G.bbOverlap(w.bb, bb) && G.overlap(w.poly, area));
+  }
+  /* 6.18.2: a table and the overhead power lines of the site (RP.plan.LINES: the CEA safety regulations of 2023,
+     regulations 62 and 63). No structure is built under an existing overhead line, of any voltage and at any height;
+     beside a line it keeps the horizontal clearance h from the nearest conductor, at any height. Counted from the
+     table's steel outline to the conductors' run as it is entered (the regulation counts the conductors at their
+     greatest swing in the wind: open point 502). null, or { why, mm, w } */
+  function lineCheck(g, W) {
+    const foot = g.steelFoot || g.foot;
+    for (const w of W.list) {
+      if (w.kind !== 'powerline') continue;
+      const L = RP.plan.lineOf(w.b), dH = G.polyDist(foot, w.poly), name = 'the ' + L.short + ' line';
+      if (dH < 0.5) return { why: 'Under ' + name + ': no structure under an overhead line', mm: L.h, w };
+      if (dH < L.h - 0.5) return { why: mmT(dH) + ' mm beside ' + name + ': ' + mmT(L.h) + ' mm needed', mm: L.h - dH, w };
+    }
+    return null;
   }
 
   /* inward distance of point q from edge e (negative: outside the wall) */
@@ -226,7 +254,7 @@
     const Sf = g.surf;
     const no = (why, mm, kind) => { res.why = why; res.mm = Math.round(mm || 0); res.kind = kind || 'wall'; return res; };
     if (!Sf) return no('Not on a roof');
-    if (Sf.shape !== 'prism') return no('Panels go on a flat roof');
+    if (Sf.shape !== 'prism') return no('Panels are placed on flat roofs only');
     const gapW = plan.solar.wallGap != null ? plan.solar.wallGap : S.wallGap;
     const inner = Sf.inner, ni = inner.length;
     // 1. inside the walls, the wall gap from their inside face
@@ -261,7 +289,7 @@
       return vmin;
     };
     for (const w of obs) {
-      if (w.shape === 'zone') { if (G.overlap(w.poly, g.foot)) return no('On the ' + w.label.toLowerCase() + ' area', 0, 'item'); continue; }
+      if (w.shape === 'zone') { if (G.overlap(w.poly, g.foot)) return no('On the ' + w.label.toLowerCase(), 0, 'item'); continue; }
       if (w.shape === 'hole') { if (low && (w.b.cover || 'tattar') === 'open' && G.overlap(w.poly, g.foot)) return no('Over the open duct', 0, 'item'); continue; }
       if (low) { if (G.overlap(w.poly, G.inset(g.foot, -margin) || g.foot)) return no((G.overlap(w.poly, g.foot) ? 'On the ' : 'Too close to the ') + w.label.toLowerCase(), 0, 'item'); continue; }
       if (!w.k.room || g.t.raise === false) continue;
@@ -283,36 +311,39 @@
     }
     // 3. the legs
     const L = legs(g, obs, res.dz);
-    if (!L.ok) return no('A leg lands on the ' + (L.bad ? L.bad.label.toLowerCase() : 'edge of something'), 0, 'leg');
+    if (!L.ok) return no('A leg lands on the ' + (L.bad ? L.bad.label.toLowerCase() : 'edge of an object'), 0, 'leg');
     res.legs = L;
     // 6.14: no leg on a chajja under a parapet on its edge (a cantilever)
     const cant = onChajja(Sf, L.list.filter((x) => !x.on).map((x) => ({ pts: [[x.x, x.y]], name: 'A leg' })));
-    if (cant) return no(cant.name + ' is on the chajja of wall ' + (cant.i + 1) + ', ' + Math.round(cant.d) + ' mm past the wall below it: a cantilever', cant.d, 'leg');
+    if (cant) return no(cant.name + ' is on the chajja of wall ' + (cant.i + 1) + ', ' + Math.round(cant.d) + ' mm beyond the wall below it: a cantilever', cant.d, 'leg');
     // 4. our other tables on the same roof; existing panels there (6.3.2) with the clearance round objects
     for (const o of ourOthers || []) {
       if (o.on !== g.on) continue;
       if (o.ours === false) { if (G.overlap(theirSpace(o, S), g.foot)) return no('Over the existing panels', 0, 'table'); continue; }
       if (G.overlap(G.inset(o.foot, -100) || o.foot, g.foot)) return no('On ' + (o.name || 'another table'), 0, 'table');
     }
+    // 5. 6.18.2: the clearance of an overhead power line
+    const ln = lineCheck(g, W);
+    if (ln) return no(ln.why, ln.mm, 'line');
     res.ok = true;
     return res;
   }
 
   /* ---------- a table of the prefabricated kit ---------- */
   /* its columns: fixed by the kit, a civil block under each; F1, F2.. the front ones from the left
-     seen from the low edge, B1, B2.. the back ones */
+     seen from the low edge, R1, R2.. the rear ones (B1, B2.. until 6.16.0) */
   function kitLegs(g) {
     const kg = g.kg, cv = kg.civil, f = kg.kit.frame, out = [];
     kg.us.forEach((su, i) => {
       for (const [v, top, len, front] of [[kg.vF, kg.colTopF, kg.colF, true], [kg.vB, kg.colTopB, kg.colB, false]]) {
         const xy = g.at(su, v);
-        out.push({ x: xy[0], y: xy[1], su, v, z0: g.base + kg.base, z1: g.base + top, len, on: null, onLabel: null, civil: cv.h > 0, front, name: (front ? 'F' : 'B') + (i + 1), blockL: cv.l, blockW: cv.w, blockH: cv.h, sq: G.rect(xy[0], xy[1], cv.l, cv.w, g.a) });
+        out.push({ x: xy[0], y: xy[1], su, v, z0: g.base + kg.base, z1: g.base + top, len, on: null, onLabel: null, civil: cv.h > 0, front, name: (front ? 'F' : 'R') + (i + 1), blockL: cv.l, blockW: cv.w, blockH: cv.h, sq: G.rect(xy[0], xy[1], cv.l, cv.w, g.a) });
       }
     });
     return { ok: true, list: out, pairs: kg.us.length };
   }
   const lower = (t) => t.toLowerCase().replace(/\bac\b/g, 'AC');
-  const legWord = (l) => (l.front ? 'Front' : 'Back') + ' block ' + l.name.slice(1);
+  const legWord = (l) => (l.front ? 'Front' : 'Rear') + ' block ' + l.name.slice(1);
 
   /* 6.11: a tank (or a tank on a stand) and the air vent pipe: round things measured by their true circles */
   const roundThing = (w) => w.kind === 'tank' || w.kind === 'stand' || w.kind === 'pipe';
@@ -328,7 +359,7 @@
     const no = (why, mm, kind) => { res.why = why; res.mm = Math.round(mm || 0); res.kind = kind || 'wall'; return res; };
     const Sf = g.surf, kg = g.kg;
     if (!Sf) return no('Not on a roof');
-    if (Sf.shape !== 'prism') return no('Panels go on a flat roof');
+    if (Sf.shape !== 'prism') return no('Panels are placed on flat roofs only');
     const L = kitLegs(g);
     res.legs = L;
     if (kg.bad) return no(kg.bad, 0, 'kit');
@@ -349,14 +380,21 @@
     }
     // 1b. 6.14: where the parapet stands on the chajja edge, the strip past the wall below is a cantilever: no block on it
     const cant = onChajja(Sf, L.list.map((leg) => ({ pts: leg.sq, name: legWord(leg) })));
-    if (cant) return no(cant.name + ' is on the chajja of wall ' + (cant.i + 1) + ', ' + mmT(cant.d) + ' mm past the wall below it: a cantilever', cant.d, 'leg');
+    if (cant) return no(cant.name + ' is on the chajja of wall ' + (cant.i + 1) + ', ' + mmT(cant.d) + ' mm beyond the wall below it: a cantilever', cant.d, 'leg');
     // 2. no block on a thing, a duct or a kept free area
     const obs = obstacles(g, W, 320);
     for (const leg of L.list) for (const w of obs) {
       // 6.11: a tank and its pipe by their true circles, to the mm (their outlines have 24 and 12 sides)
       if (roundThing(w)) { if (circleGap(leg.sq, w) < -0.5) return no(legWord(leg) + ' is on the ' + lower(w.label), 0, 'leg'); continue; }
+      // 6.18.2: a rainwater outlet keeps its surround clear of civil blocks (k.keep, to its rim)
+      if (w.k.keep && w.round) {
+        const d = circleGap(leg.sq, w);
+        if (d < -0.5) return no(legWord(leg) + ' is on the ' + lower(w.label), 0, 'leg');
+        if (d < w.k.keep - 0.5) return no(legWord(leg) + ' is ' + mmT(Math.max(0, d)) + ' mm from the ' + lower(w.label) + ': ' + mmT(w.k.keep) + ' mm needed', w.k.keep - d, 'leg');
+        continue;
+      }
       if (!G.overlap(w.poly, leg.sq)) continue;
-      return no(legWord(leg) + ' is on the ' + lower(w.label) + (w.shape === 'zone' ? ' area' : ''), 0, 'leg');
+      return no(legWord(leg) + ' is on the ' + lower(w.label), 0, 'leg');
     }
     // 6.11: room to cast a block beside a tank or its air vent pipe (Bharat, 10 Dec: "15-20mm gap from the tank ...
     // then give warning till 0"): nearer than S.tankGap the table still fits, with a warning; Auto layout keeps it
@@ -375,7 +413,7 @@
     const sideLow = kg.kit.sideKind === 'none' ? Infinity : g.base + kg.colTopB - f.side.colDown, sideV = kg.at(f.D + f.A / kg.cos - f.side.rafterBack, 0)[0];
     for (const w of obs) {
       if (w.shape === 'hole') continue;
-      if (w.shape === 'zone') { if (G.overlap(w.poly, g.foot)) return no('Over the ' + lower(w.label) + ' area', 0, 'item'); continue; }
+      if (w.shape === 'zone') { if (G.overlap(w.poly, g.foot)) return no('Over the ' + lower(w.label), 0, 'item'); continue; }
       const top = w.z1 + (w.par ? w.par.h : 0), name = lower(w.label);
       const part = G.clipConvex(G.ccw(w.poly), g.steelFoot);
       if (part.length >= 3 && Math.abs(G.area(part)) > 100) {
@@ -385,12 +423,12 @@
         if (top + clear <= lowSteel + 0.5) res.over.push(w);
         else if (w.z0 > g.base + 1 && w.z0 >= highGlass + clear - 0.5) res.under = (res.under || []).concat([w]);
         else if (top < lowSteel) return no('Too low over the ' + name + ': ' + mmT(top + clear - lowSteel) + ' mm short', top + clear - lowSteel, 'item');
-        else return no('The ' + name + ' is in the way: it is ' + mmT(top - g.base) + ' mm high and the steel there is at ' + mmT(lowSteel - g.base), top + clear - lowSteel, 'item');
+        else return no('The ' + name + ' obstructs the structure: it is ' + mmT(top - g.base) + ' mm high and the steel there is at ' + mmT(lowSteel - g.base), top + clear - lowSteel, 'item');
       }
-      if (rearStrip && top + steelClear > rearLow && w.z0 < g.base + kg.colTopB && G.overlap(w.poly, rearStrip)) return no('The ' + name + ' is in the way of the rear bracing', 0, 'item');
+      if (rearStrip && top + steelClear > rearLow && w.z0 < g.base + kg.colTopB && G.overlap(w.poly, rearStrip)) return no('The ' + name + ' obstructs the rear bracing', 0, 'item');
       if (top + steelClear > sideLow && w.z0 < g.base + kg.colTopB) for (const su of kg.us) {
         const strip = [g.at(su - 40, sideV), g.at(su + 40, sideV), g.at(su + 40, kg.vB), g.at(su - 40, kg.vB)];
-        if (G.overlap(w.poly, strip)) return no('The ' + name + ' is in the way of a side bracing', 0, 'item');
+        if (G.overlap(w.poly, strip)) return no('The ' + name + ' obstructs a side bracing', 0, 'item');
       }
     }
     // 4. the walls, each with its own height: over a wall only with room above it, else the wall gap
@@ -440,7 +478,7 @@
     if (outMax > 1) {
       const bb = G.bbox(g.steelFoot);
       for (const w of W.all || W.list) {
-        if (w.own || w.shape === 'zone' || w.shape === 'tree' || !G.bbOverlap(w.bb, bb) || !G.overlap(w.poly, g.steelFoot)) continue;
+        if (w.own || w.shape === 'zone' || w.shape === 'tree' || w.kind === 'powerline' || !G.bbOverlap(w.bb, bb) || !G.overlap(w.poly, g.steelFoot)) continue;
         return no('Overhangs ' + (w.kind === 'neighbour' ? w.label : 'the ' + lower(w.label)), outMax, 'neighbour');
       }
       const wl = rootW === Sf ? res.walls.find((x) => x.i === outAt) : null;
@@ -453,6 +491,9 @@
       if (o.ours === false) { if (G.overlap(theirSpace(o, S), g.steelFoot)) return no('Over the existing panels', 0, 'table'); continue; }
       if (G.overlap(o.steelFoot || o.foot, g.steelFoot)) return no('On ' + (o.name || 'another table'), 0, 'table');
     }
+    // 7. 6.18.2: the clearance of an overhead power line
+    const ln = lineCheck(g, W);
+    if (ln) return no(ln.why, ln.mm, 'line');
     res.ok = true;
     return res;
   }
@@ -566,9 +607,41 @@
     rows.push({ k: 'bolts', label: 'Bolts ' + (B.panel || 'M8'), code: B.grade || '', coat: '', n: sum.m8, len: 0, kg: 0 });
     const cv = gs[0].kg.civil;
     rows.push({ k: 'blocks', label: 'Civil blocks', code: cv.l + ' × ' + cv.w + ' × ' + cv.h, coat: 'Concrete', n: sum.blocks, len: 0, kg: 0 });
-    return { rows, kg: steelKg + plateKg * sum.plates, steel, plates: sum.plates, anchors: sum.anchors, bolts: sum.m10 + sum.m8, blocks: sum.blocks, concrete: sum.concrete, civil: cv, tables: gs.map((g) => g.name + ', ' + K.setName(g.size)) };
+    return { rows, kg: steelKg + plateKg * sum.plates, steel, plates: sum.plates, anchors: sum.anchors, bolts: sum.m10 + sum.m8, blocks: sum.blocks, concrete: sum.concrete, spare: sum.spare, civil: cv, tables: gs.map((g) => g.name + ', ' + K.setName(g.size)) };
   }
 
-  RP.solar = { partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf };
+  /* 6.17.0 (the eighth paper, rules A1 to A6): the layout is automatic and follows the person. A table the person
+     placed (moved, turned, a typed distance) or set (its column height, the panels it carries) is locked: t.locked
+     'pos' or 'set'. Every layout keeps a locked table and lays the rest out round it. solar.mode stays in the plan as
+     a copy for saved plans and Arka: 'hand' while a table of ours is locked. */
+  const syncMode = (plan) => { plan.solar.mode = (plan.tables || []).some((t) => t.ours !== false && t.locked) ? 'hand' : 'auto'; return plan.solar.mode; };
+  const lock = (plan, t, how) => {
+    if (t && t.ours !== false) t.locked = how === 'set' && t.locked === 'pos' ? 'pos' : how || 'pos';
+    syncMode(plan);
+  };
+  const unlock = (plan, ids) => { for (const t of plan.tables || []) if (t.ours !== false && (!ids || ids.includes(t.id))) delete t.locked; syncMode(plan); };
+  /* the panels a table of ours carries, without building it */
+  const carried = (plan, t) => {
+    const kit = plan.solar.kit || K.KIT;
+    const n = t.size ? K.slots(kit, t.size, plan.solar.W) : Math.max(1, t.rows | 0) * Math.max(1, t.cols | 0);
+    return n - new Set((t.skip || []).filter((i) => i >= 0 && i < n)).size;
+  };
+  const panelsOn = (plan) => (plan.tables || []).filter((t) => t.ours !== false).reduce((a, t) => a + carried(plan, t), 0);
+  /* what the person does to the tables sets the size: a table added, copied, deleted, its size changed, a panel added
+     or removed. The size becomes the panels on the roof, and the sets those of the tables, so that the next layout
+     makes the same tables. A site-cut system has no sets: its tables are locked as they stand. */
+  function sizeFromTables(plan) {
+    const ours = (plan.tables || []).filter((t) => t.ours !== false), n = panelsOn(plan), so = plan.solar;
+    if (!ours.length) { delete so.sets; syncMode(plan); return n; }
+    const kw = so.target && so.target.kw ? panelsWanted(plan) : 0;
+    // a size in kW stays as it is while the tables carry its panels: 6 kW of 580 W is 11 panels
+    if (!(so.target && so.target.kw && kw === n)) so.target = { panels: n };
+    if (so.structure.kind === 'prefab' && ours.every((t) => t.size)) so.sets = ours.map((t) => t.size);
+    else { delete so.sets; for (const t of ours) if (!t.locked) t.locked = 'pos'; }
+    syncMode(plan);
+    return n;
+  }
+
+  RP.solar = { partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.solar;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
