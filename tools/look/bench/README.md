@@ -25,7 +25,8 @@ Blender, and only then believe your eyes. The scripts are as they were used on 2
 | `hero.js` | The reference house from the cameras of his website's film |
 | `hours.js` (`PLAN`, `HRS`) | A site through a day |
 | `still.js`, `front.js`, `gatelab.js`, `trees.js`, `nine.js` | From near; doors; a gate; the trees; the nine sample plans |
-| `fit.js` (`SETS`) | A search over the numbers of the steel against Blender |
+| `low.js` (`SETS`, `HRS`) | A low sun with several settings of `LT.LOW` side by side |
+| `steelfit.js` (`SETS`), then `fitcmp.py` | A search over the numbers of the steel against Blender: the sets `a` (steel black) and `b` (steel bright) give the mask of the steel. `steelcrop.py`: the columns of both beside each other |
 
 `blender/scene2.py <dump.json> <cams.json> <out prefix> 960 720 24 <names>` draws the same scene with the app's own finishes, sun and cameras (about
 70 s a picture on two cores).
@@ -39,3 +40,4 @@ Blender, and only then believe your eyes. The scripts are as they were used on 2
 
 - Look at the numbers of flat places first. That the shade was 15 of 255 too light and too brown was found by `vs.py` in a minute, after four rounds of looking.
 - A judge sees the pictures small and once. He finds five ugly things every time, and two judges in a row may ask for opposite things (shade less blue, shade as his reference has it). His website's picture decides.
+- What shines is not mended by a factor: the columns looked like plastic through nine rounds of numbers, and like steel when each point worked out what it mirrors.

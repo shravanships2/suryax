@@ -166,3 +166,28 @@ To keep: the noon shadows; the noon view from above.
 
 Changed after it: the sky's light on walls 42 % less blue under a sun lower than 20 degrees (`light.js`, CALM), the camera opened a sixth less between 4 and 25 degrees; lamps only from the sun one degree high, their patch on the ground smaller; wood and window frames
 take the light that sill and ground throw into the opening (`palette.js`, `lift`); crowns a fifth darker; steel a little less rough.
+
+## Round 10 (26 Dec 2026): the last judge, and the steel worked out as a mirror
+
+The judge: realism 7, materials 7, lighting 7, sky 6, surroundings 6, overall harmony 7. His five, the worst first:
+
+1. The neighbours: large plain bodies before our house in the pictures taken from one fixed side; their shaded side the heaviest thing (106 105 102).
+2. 17:42: the light of the lamps on the ground reads as a spilt stain, and the lit panes are flat beige.
+3. The steel: light as plastic in the shade. Where the table's shadow ends the floor goes from 48 to 170, the column only from 133 to 157; its dark side 103 to 110, the reference 50 to 62.
+4. a) the dark line behind the parapet in sample i1 in steps (it is a row of planters of that plan); b) a dark fold under the band at the stair room's corner, which nothing throws; c) the tree's shadow on the road a black hole.
+5. 17:06 flat, less warm than 16:24.
+
+To keep: the table from above, very near the reference; the plaster in the sun and the true shadows on it.
+
+Changed after it, all of it measured:
+
+- **Steel** (`surface.js`, `SF.table`, `onRoof`): every point of a table's steel works out what its mirrored ray meets: the backs of the modules, the floor in their shade or the floor in the sun, and the baked
+  light says what the lips of the section hide. The numbers by a search against Blender's picture of the same steel: on the steel alone the mean difference went from 19.3 to 13.7 of 255 (foot of the table 22 to 14, floor view 21 to 15,
+  from below 19 to 16, from the street 15 to 11), and the course of light and dark over the columns is Blender's now (correlation 0.97 and 0.87 in the two near views; it was 0.93 and 0.69).
+- **The fold** was a fault: the breath of dark at the foot of a stair room at the edge of a roof hung in the air before the front. It is cut at the roof's edge now (`contact` in `details.js`).
+- The patch of lamp light on the ground is gone; the rooms are brighter and have a middle and corners.
+- The road takes a sixth of the light of the lit fronts beside it; the dark side next door is lighter (`P.dull`, fill 0.8).
+- A low sun keeps its own colour (`LT.LOW`): gold at 16:48 (213 196 167 on the front, 201 183 157 on the side).
+
+**The rounds end here.** One fresh judge a round, none of whom built anything: 7 6 7 6 5 7 in round 4 (the clean base again), 7 7 7 6 6 7 in rounds 8, 9 and 10. The 8 he set was not given. What keeps "sky" and
+"surroundings" at 6 is what he asked for himself on 26 Dec, 12:42 (one plain green, plain neighbours without windows, no land); what was named as wrong and could be measured was mended.
