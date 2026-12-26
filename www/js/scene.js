@@ -1625,12 +1625,15 @@
     return onFloor(grp, g);
   }
   /* 6.21.0: the steel of a table knows its floor and the modules over it: it mirrors both (look/surface.js, SF.table). One value for a whole mesh:
-     an attribute that steps by the instance has one entry where nothing is drawn as instances */
+     an attribute that steps by the instance, and the mesh drawn as one instance of itself (the steel of a table has 11,000 points) */
   function onFloor(grp, g) {
     const tb = LK.surface && LK.surface.table && LK.surface.table(g);
     if (tb) for (const x of grp.children) {
       const mt = Array.isArray(x.material) ? x.material[0] : x.material, at = x.geometry && x.geometry.attributes.position;
-      if (x.isMesh && !x.isInstancedMesh && at && mt && LK.surface.stands((mt.userData && mt.userData.key) || '')) for (const [k, q] of [['tabC', tb.c], ['tabU', tb.u], ['tabV', tb.v]]) x.geometry.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(q), q.length));
+      if (x.isMesh && !x.isInstancedMesh && at && mt && LK.surface.stands((mt.userData && mt.userData.key) || '')) {
+        for (const [k, q] of [['tabC', tb.c], ['tabU', tb.u], ['tabV', tb.v]]) x.geometry.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(q), q.length));
+        x.geometry.isInstancedBufferGeometry = true; x.geometry.instanceCount = 1;
+      }
     }
     return grp;
   }

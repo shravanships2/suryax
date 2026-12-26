@@ -325,9 +325,11 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
 584. **The sun is worked out for the days of 2026** where a plan says a month and a day; "today" has the real year. Between two years it moves by
     0.1 degrees at the most.
 585. **The joint and the breath of dark where walls meet the ground**, and the upright joint on the wall next door, are a shade for the
-    eye (`contact` in `look/details.js`): 13 mm and 380 mm wide. The sun's own shadows know nothing of them.
+    eye (`contact` in `look/details.js`): 15 mm and 900 mm wide on a floor, 180 mm on a wall. The sun's own shadows know nothing of them.
 586. **What the judges said at the end** stands in `docs/look/rounds.md`. A judge of each round built nothing and saw the pictures once.
     His mark for done (every score 8 or more) is a mark of taste: the measured part (sizes, sun, shadows, the website's own colours) is
     in the same file and in `app-look.md`.
 587. **Existing panels of a neighbour are real modules now**, dark lines and a dull frame (6.15.0 to 6.20.0: one grey sheet). Ours stay the
     ones with bright lines. If they compete with ours in his eyes: `SF.LINE`, `SF.LIP.dull` in `look/surface.js`.
+588. **The steel of a table mirrors its own field of modules and its own floor only** (`SF.table`): not the parapet, not the table beside it, not a tree. The sky
+    and the floor stand for those. Its numbers were fitted at noon of 21 December on the reference house; other hours follow from the light, not from a second fit.
