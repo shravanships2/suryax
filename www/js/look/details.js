@@ -270,9 +270,9 @@
       vec3 H = P + D * t, wall = mix( vec3( 0.56, 0.51, 0.43 ), vec3( 0.44, 0.50, 0.49 ), step( 0.55, vOwn.y ) ), c = wall * 0.8;
       if ( t >= tz ) { float u = H.x + ( vOwn.z - 0.5 ) * 1.7; c = mix( wall, vec3( 0.12, 0.075, 0.045 ), step( abs( u ), 0.43 ) * step( H.y, 1.18 ) ); }
       else if ( t >= ty ) c = D.y > 0.0 ? vec3( 0.62, 0.60, 0.56 ) : vec3( 0.27, 0.225, 0.18 );
-      vec3 day = hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI, lamp = vec3( 4.4, 2.75, 1.35 ) * eve * step( vOwn.z, 0.62 ), seen;
+      vec3 day = hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI, lamp = vec3( 8.2, 4.9, 2.1 ) * eve * step( vOwn.z, 0.62 ), seen;
       vec3 up = vec3( 0.0, top - 0.25, 1.5 ) - H; float d2 = dot( up, up );
-      seen = c * ( day * vec3( 1.0, 0.97, 0.90 ) * ( 0.95 / ( 1.0 + 0.62 * H.z * H.z ) + 0.03 ) + lamp * ( 0.12 + 0.75 / ( 1.0 + 0.6 * d2 ) ) );
+      seen = c * ( day * vec3( 1.0, 0.97, 0.90 ) * ( 0.95 / ( 1.0 + 0.62 * H.z * H.z ) + 0.03 ) + lamp * ( 0.07 + 0.85 / ( 1.0 + 0.9 * d2 ) ) );
       // the curtain, a hand behind the glass
       vec2 q = P.xy + D.xy / D.z * 0.09; float s = vOwn.z < 0.5 ? - 1.0 : 1.0, e = ( q.x * s + vWin.z ) / ( 2.0 * vWin.z ), wd = 0.6 * vOwn.x, aa = fwidth( e ) + 1e-4;
       float fold = 0.78 + 0.22 * sin( q.x * 47.0 + 2.2 * sin( q.x * 15.0 + vOwn.y * 9.0 ) ) * ( 1.0 - smoothstep( 0.4, 1.4, fwidth( q.x ) * 47.0 ) );
@@ -303,18 +303,16 @@
       return x;
     });
   }
-  /* after sunset a window with its lamp on lights its own reveal and sill, and lays a soft patch on the ground before it. Added to the picture, by EVE */
+  /* after sunset a window with its lamp on lights its own reveal and sill. Added to the picture, by EVE. (A patch of light on the ground before it was tried in
+     rounds 8 to 10: a stain in the picture, and it draws the eye from the plant) */
   function spill(list, w, add, K) {
     if (!list.length) return;
     const T = K.T, pos = [], col = [], W = [1, 0.60, 0.27], pt = (e, s, o, z, k) => { const q = spot(e, s, o); pos.push(q[0] / 1000, z / 1000, -q[1] / 1000); col.push(W[0] * k, W[1] * k, W[2] * k); };
     const quad = (e, a, b, c, d) => { for (const v of [a, b, c, a, c, d]) pt(e, ...v); };      // each: along the wall, out of it, up, how bright
-    for (const [e, s0, s1, z0, z1, low] of list) {
+    for (const [e, s0, s1, z0, z1] of list) {
       const D = -SET.deep + 46, b = z0 + SET.sill + 2, i = 2;
       quad(e, [s0 + i, D, b, 0.30], [s0 + i, 0, b, 0.10], [s0 + i, 0, z1, 0.10], [s0 + i, D, z1, 0.30]); quad(e, [s1 - i, D, b, 0.30], [s1 - i, 0, b, 0.10], [s1 - i, 0, z1, 0.10], [s1 - i, D, z1, 0.30]);
       quad(e, [s0, D, b, 0.32], [s1, D, b, 0.32], [s1, SET.nose, b, 0.12], [s0, SET.nose, b, 0.12]); quad(e, [s0, D, z1 - i, 0.26], [s1, D, z1 - i, 0.26], [s1, 0, z1 - i, 0.08], [s0, 0, z1 - i, 0.08]);
-      if (!low) continue;
-      const m = (s0 + s1) / 2, h = (s1 - s0) / 2, y = w.z0 + 4, R = [[180, 0], [560, 0.12], [1050, 0.07], [1750, 0]];
-      for (let k = 0; k < 3; k++) { const [o0, a] = R[k], [o1, c] = R[k + 1], u = h * (0.9 + o0 / 3600), v = h * (0.9 + o1 / 3600), f = 340 + o0 * 0.25, g = 340 + o1 * 0.25; quad(e, [m - u, o0, y, a], [m + u, o0, y, a], [m + v, o1, y, c], [m - v, o1, y, c]); quad(e, [m - u - f, o0, y, 0], [m - u, o0, y, a], [m - v, o1, y, c], [m - v - g, o1, y, 0]); quad(e, [m + u, o0, y, a], [m + u + f, o0, y, 0], [m + v + g, o1, y, 0], [m + v, o1, y, c]); }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     lampOn = K.mat('lampSpill', () => new T.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide }));

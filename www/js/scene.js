@@ -546,7 +546,7 @@
       heaterTube: mat('heaterTube', () => std('#101C36', { roughness: 0.22, metalness: 0.35 })),
       dish: mat('dish', () => std('#D9DCDF', { roughness: 0.55, metalness: 0.1, side: T.DoubleSide })),
       wire: mat('wire', () => std('#D5D8DB', { roughness: 0.5, metalness: 0.4 })),
-      road: mat('road', () => std('#B9B7B1', { roughness: 0.95 })),
+      road: mat('road', () => { const r = std('#B9B7B1', { roughness: 0.95 }); return LK.palette && LK.palette.lift ? LK.palette.lift(r, 0.16) : r; }),   // the lit fronts beside it throw light on its shade
       roadEdge: mat('roadEdge', () => std('#E6E3DC', { roughness: 0.9 })),
       // the worker
       skin: mat('skin', () => std('#B47C58', { roughness: 0.75 })),

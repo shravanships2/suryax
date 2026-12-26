@@ -116,7 +116,7 @@
     let x = w; for (let i = 0; i < 9 && x.parent && W && W.by.get(x.parent); i++) x = W.by.get(x.parent);
     let list = W && by.get(W); if (W && !list) by.set(W, (list = W.list.filter((q) => !q.own && !q.parent).map((q) => q.id)));
     const at = list ? list.indexOf(x.id) : -1, i = ((at < 0 ? 0 : at) + (W && W.house ? K.hash(W.house.id) : 0)) % NEXT.length;
-    const own = (name, r) => K.mat(name, () => P.dull(K.std('#B0A898', { roughness: r }), 0.72, { fill: 0.50 }));
+    const own = (name, r) => K.mat(name, () => P.dull(K.std('#B0A898', { roughness: r }), 0.72, { fill: 0.80 }));
     return (key, mt) => {
       if (/^(nWall|arch(White))/.test(key)) return own('nextWall' + i, 0.9);
       if (key === 'nBand' || key === 'nCoping' || key === 'archCap') return own('nextTrim' + i, 0.85);
