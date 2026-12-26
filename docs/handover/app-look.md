@@ -24,7 +24,7 @@ engine of this version is the sun itself (`engine-3.md`).
 | `ground.js` | The base (one slab with round corners, 260 to 400 mm thick, its rim darker), the deep green behind it by the hour, paper behind it for the documents, the road cut at the edge of the base. |
 | `light.js` | The sun, the sky and what is thrown back, by the height of the sun; the shadow of the sun while the view moves; the tone curve and the colour grade. |
 | `sky.js` | The sky that glass and steel mirror and that gives a wall its share of the glow. It is not drawn behind the site (`unseen`). |
-| `bake.js` | The light of the sky and of the ground on every surface, counted once a site on the graphics chip and kept in one picture (the atlas). With fewer than 100 directions it is evened twice as wide: the edges of single directions stood on a wall like damp. |
+| `bake.js` | The light of the sky and of the ground on every surface, counted once a site on the graphics chip and kept in one picture (the atlas). With fewer than 100 directions it is evened twice as wide: the edges of single directions stood on a wall like damp; with fewer than 48 no point is taken for one inside a wall (deep shade stood as bright blocks on a slow phone). The note a phone keeps during its first count: below, On a phone. |
 | `pace.js` | When that is counted: the first directions with a build, 128 beside the view, up to 512 while it stands still, none while a finger rests on the view. A slow phone (more than 3.5 ms a direction) takes a smaller picture of depths and counts up to 256, for 1.35 s at the most. |
 | `still.js` | The view at rest (below). |
 | `glint.js` | One small halo where the glass of a table throws the sun into the camera. The only bloom there is. |
@@ -40,12 +40,15 @@ They are loaded by `www/index.html` and `www/design.html` (the customer's page h
    `LT.at`. What is none of the three is a thing in the shade: it sends back `BK.dim` 0.15 of the sky's own light, a little more in deep corners (`hid`). A floor that sees little of the sky sees the
    lowest of it, which is paler (under a table the shade is a slate, in the open it is blue, as in the website's pictures). `LT.CALM` 0.27 with the sun high, 0.42 under 20 degrees: the sky's light on walls and floors is that much less blue; glass and steel mirror the sky as it is.
    `LT.round`: a wall that looks to the glow of a low sun gets more of it than one that looks away.
-3. **What is thrown back** by a floor in the sun (warm) on what stands over it (`LT.BACK.lit`).
+3. **What is thrown back** by a floor in the sun (warm) on what stands over it (`LT.BACK.lit`), and by **the wall of a tall house next door that faces the sun** on a floor in the shade (`sunny` in `bake.js`, `BK.sunny` 1.15): a
+   direction that is still blocked 2.9 m higher, above every table and stair room, ends on such a wall. On an open roof there is none and nothing changes; between tall houses it is most of the light in the shade of a table. The extra light
+   of a neighbour's own shaded side (`P.dull`, fill) goes by how open that wall lies: it had lit the inside of our house, seen through an open duct.
 4. **The tone curve**: Blender's AgX, medium high contrast, as a formula. Then **the grade** (`LT.GRADE`), only what is needed: what the sun lights 3 % brighter, the shade 10 % lighter, colours 3 % stronger, no tint. With it a wall
    in the sun has the numbers of the website's picture to 1 to 4 of 255.
 
 **Held against the two truths** (`tools/look/bench`), 26 Dec, on the released code: flat places against Blender's picture of the very same scene, 3.4 to 6.9 of 255 in the mean (from above 4.1, the front 5.0, from the street 4.2, the foot of the table 3.4, the floor
 5.0, from below 6.9); against his website's own pictures at the same places, walls and floors in the sun 0 to 9, open shade 1 to 6. Under the table the app is about 17 lighter than the website and 9 lighter than Blender: the judges called the darker one a black hole.
+**In a crowded place** (the sample site at 10 am, from above, sixteen places in the shade of its roof) the app was 22 of 255 darker than Blender in the mean, up to 53 beside the sunlit wall of the tall house; with that wall's light 8, and 24 at the most (Blender's pictures with the app's grade on them: `gradefn.py`; without it the numbers mislead). The reference house, which stands alone, moved by 0.4 of 255.
 
 ## Shadows
 
@@ -103,6 +106,19 @@ The deep green goes a step darker at dusk and stays one plain colour (a glow in 
 a third darker at once, holds for three degrees, then goes to a quiet blue night within nine more. Lamps burn in about six of ten rooms with the sun one degree high and lower; they light their own reveal and sill, not the ground (a patch there was tried and read as a stain). By day the glass mirrors the
 sky of the website's picture (`light.js`, `LT.SKY`), near sunrise and sunset the sky of the hour (`sky.js`).
 
+## On a phone: what the shaders keep to, and what happens when one fails
+
+Build 170 passed every finger test in a browser and took Android's emulator down with the first house it drew. Two shaders of ours, both legal, ended two graphics drivers (`traps-2.md`). Since build 173:
+
+1. **For the points of a picture no list is read by a number that is worked out** (`d[ i ]` in a loop): the four directions of the count are written out one after the other by the code (`SEEN` in `bake.js`).
+2. **No `texelFetch` on one element of a list of pictures** (`directionalShadowMap[ 0 ]`): `textureLod` at the middle of the point reads the same number.
+3. **At most 15 rows of numbers from the corners to the points** (varyings): what every phone has for certain, many Mali chips no more. The steel of a table needs 14. Counted by `shaders.cjs` and `varyings.py` of the bench: after any new varying.
+4. **The note** (`NOTE` in `bake.js`, `prove` in `pace.js`): the phone keeps `suryax.skylight.1` = "counting" from the first count until its graphics chip says that it is through. Still there at the next start, the app ended in the middle of it:
+   the note says "without", and this phone goes without the light of the sky (an even light in its place: nothing is missing, the shade is flatter; `ROOFAPP light` in the log). So a driver that fails takes the app down once, not at every start; on the web the same, also when
+   the browser takes the drawing away in that moment. **The number in the name goes up with every change of the shaders of the count**: each phone then tries again. Nothing on a screen says so (open point 589).
+5. **The gate** (`tools/opens.sh`, job `opens`): before a release three screens open on the emulator with each of its two graphics back ends; a phone that goes down, a shader that does not compile, a page not drawn in four minutes stops the release.
+6. The finger tests fail on any shader error in any flow, and the flow `build6210` opens the view without the light of the sky too (a fault in the steel's shader of that way had been seen by nobody).
+
 ## How it is checked (`tools/look/`)
 
 | What | How |
@@ -111,3 +127,5 @@ sky of the website's picture (`light.js`, `LT.SKY`), near sunrise and sunset the
 | The drawn shadow of a post against that sun, moving and at rest | `shadow.js` (a script of the bench), `shadow-check.py` |
 | Sizes before and after | `dims.js`, `dims-check.py` |
 | The same scene in Blender, the website's frames beside ours, the boards of a round | the bench, `tools/look/bench/README.md` |
+| On Android | `tools/opens.sh` before a release, `tools/emulator-check.sh` for the pictures of every screen |
+| A trial on GitHub's emulator that releases nothing | the branch `web-check`: `.github/workflows/try.yml`, `tools/try.sh`, `www/js/try.js` (parts of the look off by the link, every call to the graphics chip said to the log, the core dump of the emulator read) |

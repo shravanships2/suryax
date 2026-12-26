@@ -5,7 +5,7 @@ Blender, and only then believe your eyes. The scripts are as they were used on 2
 
 ## Set up (a session of Claude, about five minutes)
 
-1. `mkdir -p /tmp/look/lab /tmp/look/blender /tmp/look/ref`; copy `*.js` and `lab.cjs` to `/tmp/look/lab`, the `*.py` and `*.sh` to
+1. `mkdir -p /tmp/look/lab /tmp/look/blender /tmp/look/ref`; copy `*.js` and `*.cjs` to `/tmp/look/lab`, the `*.py` and `*.sh` to
    `/tmp/look` (`boards.py` as `boards4.py`, `round.sh` as `round5.sh`: the names they call each other by), `blender/scene2.py` to `/tmp/look/blender`.
 2. Playwright in `/opt/node-tools/node_modules` (the finger tests need it too).
 3. **Blender**: `pip install bpy` (5.3.1 was used, 370 MB, no window needed). `scene2.py` also needs `lib.py`: it is in the website's
@@ -26,6 +26,12 @@ Blender, and only then believe your eyes. The scripts are as they were used on 2
 | `hours.js` (`PLAN`, `HRS`) | A site through a day |
 | `still.js`, `front.js`, `gatelab.js`, `trees.js`, `nine.js` | From near; doors; a gate; the trees; the nine sample plans |
 | `low.js` (`SETS`, `HRS`) | A low sun with several settings of `LT.LOW` side by side |
+| `both.js` with `PLAN=sample HOUR=10 ONLY=top`, then `crowd.py <app> <blender>` | A roof between tall houses, from above, at sixteen places in the shade. `PLAN=ex:colony` and the other plans of `engine/examples.js` too |
+| `shaders.cjs <app> <out>`, then `varyings.py <out>` | Every shader as three.js gives it to the chip, of several sites; for each the rows of varyings (15 is what every phone has), the samplers, the numbers. **After any new varying** |
+| `few.cjs`, `all512.cjs <app> <name>` | The view after 12, 24, 48 directions (what a slow phone shows at first); several sites with all of them |
+| `bakeoff.cjs <app> <out> <name> <js> <link>...` | The live view with something set before the app starts, every shader error said (`RP.look.bake.ok = false`: without the light of the sky) |
+| `note.cjs <app>` | The phone's note against a second crash, in five situations |
+| `ct.js` | What the count costs with and without a part of it |
 | `steelfit.js` (`SETS`), then `fitcmp.py` | A search over the numbers of the steel against Blender: the sets `a` (steel black) and `b` (steel bright) give the mask of the steel. `steelcrop.py`: the columns of both beside each other |
 
 `blender/scene2.py <dump.json> <cams.json> <out prefix> 960 720 24 <names>` draws the same scene with the app's own finishes, sun and cameras (about
@@ -40,4 +46,7 @@ Blender, and only then believe your eyes. The scripts are as they were used on 2
 
 - Look at the numbers of flat places first. That the shade was 15 of 255 too light and too brown was found by `vs.py` in a minute, after four rounds of looking.
 - A judge sees the pictures small and once. He finds five ugly things every time, and two judges in a row may ask for opposite things (shade less blue, shade as his reference has it). His website's picture decides.
+- The reference house stands alone. What is right there may be wrong between tall houses: hold a crowded site against Blender too.
+- **Blender's pictures come without the colour grade.** Put it on them first (`gradefn.py`), or every comparison of a shade is a tenth off.
+- A browser on this computer is kind: two shaders that were right here took an emulator down. A trial on GitHub's emulator that releases nothing: branch `web-check` (`app-look.md`, On a phone).
 - What shines is not mended by a factor: the columns looked like plastic through nine rounds of numbers, and like steel when each point worked out what it mirrors.

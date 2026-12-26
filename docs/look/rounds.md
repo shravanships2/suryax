@@ -197,4 +197,12 @@ Changed after it, all of it measured:
 - Sizes: 13 plans, 11,730 numbers, 0 different. The sun: at most 0.0005 degrees from NREL's algorithm. The shadow of a 3 m post as drawn: 1 to 9 mm off up to 3.8 m, 12 to 31 mm on 10.5 m.
 - Colour against Blender: 3.4 to 6.9 of 255 in the mean. Against the website: sun 0 to 9, open shade 1 to 6, under the table 17 lighter.
 - After the judge of round 10: the steel, the fold, the lamps, the low sun, the road (above); then the shade a little less blue at noon (`LT.CALM` 0.27) and the light that things in the shade send back at 0.15 again (0.18 in rounds 9 and 10 was away from both truths).
-- The page with before, now and the website beside each other, and the accuracy report: Claude artifact "SuryaX 3D look, build 170", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz.
+- The page with before, now and the website beside each other, and the accuracy report: Claude artifact "SuryaX 3D look, build 173", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz.
+
+## After it: Android, and the crowded place (26 Dec 2026, night)
+
+- Build 170 took Android's emulator down with the first house it drew. Two shaders were written another way (`app-look.md`, On a phone; `traps-2.md`): the picture is the same to the last point. On the emulator it is the picture of the bench, 1 of 255 lighter in the mean.
+- Its pictures showed two things the bench had not: bright blocks in deep shade while few directions are counted, and an open duct that shone in the shade (the neighbours' extra light inside our hollow house). Both are gone.
+- **The sample site and the colony held against Blender from above** (`top.py` of the bench): the reference house stands alone, and there the shade was right; between tall houses it was one dark slate where the true one is warm and light beside the sunlit wall and fades across the roof.
+  With the light of that wall (`BK.sunny`) the mean difference at sixteen places in the shade went from 22.5 to 8.3 of 255 (at the most 53 to 24). The whole pictures from above are nearer too: sample site at 10 am 13.3 to 10.6, at 2 pm 10.1 to 9.3, the colony at 10 am 10.8 to 8.4. Reference house: 0.4 of 255. Cost: 2 to 4 % of the count.
+- A trap on the way: Blender's pictures come without the app's colour grade, which lifts the shade by a tenth. Held against them as they are, the light of the wall came out a quarter too weak (0.9 in place of 1.15).

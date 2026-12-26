@@ -333,3 +333,8 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-open-5.md
     ones with bright lines. If they compete with ours in his eyes: `SF.LINE`, `SF.LIP.dull` in `look/surface.js`.
 588. **The steel of a table mirrors its own field of modules and its own floor only** (`SF.table`): not the parapet, not the table beside it, not a tree. The sky
     and the floor stand for those. Its numbers were fitted at noon of 21 December on the reference house; other hours follow from the light, not from a second fit.
+589. **A phone that goes without the light of the sky says so nowhere** (`app-look.md`, On a phone). It can happen to a phone whose driver fails in the count, and by accident to one that Android closed in the half second of its first count. The view is whole, its
+    shade flatter, until a build with another number in `NOTE`. If his phone or one of the team's looks flatter than the pictures of the page: that is the first thing to look at (App settings has no line for it: "Don't work on the app UI yet").
+590. **The light of tall sunlit walls** (`BK.sunny` 1.15) was fitted at 10 am on the sample site and looked at in the colony at 10 and on the sample site at 2 pm. Its colour of a wall is a middle one: a dark or a coloured wall next door gives as much.
+591. **Two graphics drivers failed on shaders of build 170; which phones have such drivers is not known.** One was the emulator's old software drawing, no phone has it. The other was ANGLE, the translator of shaders that Chrome uses; the fault was in the emulator's copy of it, the
+    Chrome 113 of its Android had it not. The forms that set them off are gone, so it should concern nobody. A real phone is still his test (579).
