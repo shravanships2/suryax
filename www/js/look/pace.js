@@ -174,8 +174,10 @@
   };
   /* a site was built and its first directions counted */
   PC.built = function () { const b = bake(); if (!b || off) return; half = shown = false; did = 3; clearTimeout(idle); prove(); if (b.state() === 'open') { give(b.done, false); later(16); } else settle(); };
-  /* all of the light, for a picture that is kept; still: for a video, whose sun goes on from picture to picture */
-  PC.finish = function (still) { const b = bake(); if (!b || off) return; b.finish(still); settle(); };
+  /* all of the light, for a picture that is kept; still: for a video, whose sun goes on from picture to picture; points: how many the picture has. The three
+     hours of the design document are 353 points wide and each has another sun, so another count: a quarter of the directions is as good at that size */
+  const SMALL = 200000;
+  PC.finish = function (still, points) { const b = bake(); if (!b || off) return; b.finish(still, points && points < SMALL ? GOOD : 0); settle(); };
   // some time after the last change the memory of the counting goes back (20 MB)
   function settle() { clearTimeout(idle); idle = setTimeout(() => { const b = bake(); if (b && !off && b.state() !== 'open') b.rest(); }, 15000); }
 

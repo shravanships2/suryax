@@ -14,7 +14,7 @@ build with proper handover document that next claude can continue smoothly").
 Version **6.21.0**, build 178 (26 Dec 2026): **the look of the 3D view made new, for the eye only** (his messages of 25 Dec, 19:23, and
 26 Dec, 11:13 and 12:42, word for word in `docs/look/brief.md`): a clean plaster model of the real house on its base before the deep green of
 his website, in the true sun of the hour, the plant the richest thing in the picture; no land, no plants, no vehicles. As built and how it is
-checked: **`app-look.md`** (**its rules for shaders before any change of one**: build 170 took Android's emulator down, `traps-2.md`); the ten rounds and what the judges said (6 to 7 of 10, not the 8 he set): `docs/look/rounds.md`; open points 579 to 591; his
+checked: **`app-look.md`** (**its rules for shaders before any change of one**: build 170 took Android's emulator down, `traps-2.md`); the ten rounds and what the judges said (6 to 7 of 10, not the 8 he set): `docs/look/rounds.md`; open points 579 to 592; his
 test: `next-3.md`. Sizes, names, screens and the count of the shade are as they were. Before, now and
 website beside each other, with the accuracy report: Claude artifact "SuryaX 3D look, build 178", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz. The
 bench (app against Blender and website): `tools/look/bench`. **"Don't work on the app UI yet"** (26 Dec, 11:13).

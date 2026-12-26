@@ -5419,6 +5419,9 @@ async function build6210(T) {
   await p.waitForFunction(() => RP.look.bake.state() !== 'open' && !RP.look.bake.unsure(), null, { timeout: 60000 }).catch(() => {});   // (another hour of the Sun tab counts it once more)
   v = await p.evaluate((k) => ({ ok: RP.look.bake.ok, done: RP.look.bake.done, unsure: RP.look.bake.unsure(), note: localStorage.getItem(k) }), NOTE);
   ok('the light of the sky is counted, and the note of its first count is gone', v.ok && v.done >= 24 && !v.unsure && v.note === null, v);
+  // the three hours of the design document are small pictures, each with another sun: a part of the directions is enough for them, a large picture takes all
+  v = await p.evaluate(() => { const b = RP.look.bake; b.again(); b.finish(false, 32); const few = b.done; b.finish(); return { few, all: b.done, of: b.total, state: b.state() }; });
+  ok('a small picture is drawn with a part of the light, the next large one with all of it', v.few >= 32 && v.few < v.of && v.all === v.of && v.state === 'done', v);
   await p.evaluate((k) => localStorage.setItem(k, 'counting'), NOTE);
   await T.open('demo=1&objects=1&road=1'); await calm(); await wait(400);
   v = await p.evaluate((k) => { const R = RP.scene.three.renderer, g = R.getContext(), L = R.info.programs; return { ok: RP.look.bake.ok, note: localStorage.getItem(k), programs: L.length, broken: L.filter((x) => !g.getProgramParameter(x.program, g.LINK_STATUS)).length }; }, NOTE);

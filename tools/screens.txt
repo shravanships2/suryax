@@ -39,7 +39,7 @@
 24-sixkw index.html?demo=1&example=sixkw&tab=solar&sel=t%3A1 3
 25-colony index.html?demo=1&example=colony&tab=build 4
 26-training index.html?demo=1&sheet=training 14
-27-doc index.html?demo=1&kw=6&sheet=doc 8
+27-doc index.html?demo=1&kw=6&sheet=doc 8 ROOFAPP.document.ready
 28-settings index.html?demo=1&sheet=settings 3
 29-settings-pdf index.html?demo=1&sheet=settings-pdf 3
 30-settings-company index.html?demo=1&sheet=settings-company 3

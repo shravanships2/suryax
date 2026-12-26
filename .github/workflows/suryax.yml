@@ -156,8 +156,8 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
           script: bash tools/opens.sh dist/suryax-android.apk verdict.txt
-      # A build machine can be at fault: what went wrong once is tried once more on a fresh phone, and only twice stops the release. (Builds 176 and 177 were
-      # stopped rightly: the app's 3D view and the one of the customer's page over it at work at the same time took the second back end down, docs/handover/traps-2.md)
+      # A build machine can be at fault: what went wrong once is tried once more on a fresh phone, and only twice stops the release. (Builds 176 and 177:
+      # the second back end cannot take two antialiased canvases of different sizes, in any app; the app's view rests under the customer's page since, docs/handover/traps-2.md)
       - name: Once more?
         id: once
         run: |

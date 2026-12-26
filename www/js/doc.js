@@ -1397,6 +1397,7 @@
       }
       work.classList.remove('gone');
       list.append(...blank);
+      const t0 = performance.now();
       await D.build((q) => {
         if (view !== mine) { URL.revokeObjectURL(q.url); return; }
         mine.pages.push(q);
@@ -1416,6 +1417,7 @@
         sheetEls(q);
       }
       ready(count() + '. Review, then share.');
+      console.log('ROOFAPP document ready, ' + mine.pages.length + ' pages in ' + Math.round((performance.now() - t0) / 1000) + ' s');
       // done: a tick in the outline, then the line gives its place to the pages
       wk.set('page', null, 1).done('Design document ready');
       setTimeout(() => { if (work.isConnected) work.classList.add('gone'); }, 1300);

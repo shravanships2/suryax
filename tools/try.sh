@@ -22,7 +22,7 @@ for page in "${P[@]}"; do
   while [ $((SECONDS - t0)) -lt "$secs" ]; do
     sleep 4; a="$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)"
     [ "$a" = ok ] || { sleep 25; a="$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)"; [ "$a" = ok ] || { dead=yes; break; }; }
-    if [ $seen = no ] && case "$page" in *sheet=design*|design.html*) [ "$(grep -c 'ROOFAPP page ready' "$out/log.txt")" -gt "$ready" ] ;; *) [ "$(grep -c 'ROOFAPP drawn' "$out/log.txt")" -gt "$was" ] ;; esac; then
+    if [ $seen = no ] && case "$page" in *sheet=design*|design.html*) [ "$(grep -c 'ROOFAPP page ready' "$out/log.txt")" -gt "$ready" ] ;; *sheet=doc*) grep -q 'ROOFAPP document ready' "$out/log.txt" ;; *) [ "$(grep -c 'ROOFAPP drawn' "$out/log.txt")" -gt "$was" ] ;; esac; then
       seen="$((SECONDS - t0)) s"; case "$page" in *sheet=design*|design.html*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *load.html*|*load2.html*|*watch=1*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *) sleep 12 ;; esac; break; fi
   done
   # the page closed with the phone's Back: the app's own view goes on
@@ -33,6 +33,8 @@ for page in "${P[@]}"; do
     echo "== BACK $n frames before: $f0 after: $(grep -o '"frames":[0-9]*' "$out/log.txt" | tail -1)"
   fi ;; esac
   echo "== RESULT $n dead=$dead drawn=$seen page=$page"
+  case "$page" in *sheet=doc*) if [ $dead = no ]; then grep 'ROOFAPP document' "$out/log.txt" | tail -1 | cut -c1-200
+    for x in $(seq 1 14); do timeout 60 adb exec-out screencap -p < /dev/null > "$out/doc-$(printf %02d $x).png"; timeout 20 adb shell input swipe 540 1750 540 350 700 < /dev/null; sleep 3; done; fi ;; esac
   [ $dead = yes ] && break
   timeout 60 adb exec-out screencap -p < /dev/null > "$out/page-$n.png"; ls -la "$out/page-$n.png" | awk '{print $5, $9}'
 done

@@ -454,13 +454,14 @@
   BK.show = function () { if (!BK.ok || wipe) return; q.far.value = BK.done < 100 ? 2 : 1; q.least.value = BK.done < 48 ? -1 : 0.006; putRight(); away(() => { R.autoClear = true; R.setRenderTarget(out); R.render(q.sEven, q.cam); }); };
   /* a few more directions; true while there are more to count */
   BK.step = function (n) { if (!BK.ok || state !== 'open') return false; BK.count(n || BK.batch); if (state === 'open' && onMore) onMore(); return state === 'open'; };
-  /* all of them, for a picture that is kept (still: a video, whose sun goes on from picture to picture: its light stays) */
-  BK.finish = function (still) {
+  /* all of them, for a picture that is kept (still: a video, whose sun goes on from picture to picture: its light stays). few: so many are enough, the
+     picture is a small one; the rest of them is counted if a large one comes */
+  BK.finish = function (still, few) {
     if (!BK.ok || state === 'none') return;
     // a phone that counted less for the view counts all of them now
     const f = BK.full || BK; if (BK.at.dirs < f.dirs || BK.at.map < f.map || (!still && BK.stale())) begin(f.dirs, f.map);
     if (state === 'done') return;
-    while (state !== 'done' && !R.getContext().isContextLost()) BK.count(32, true);
+    while (state !== 'done' && !(few && BK.done >= few) && !R.getContext().isContextLost()) BK.count(32, true);
     BK.show();
   };
   /* a slow phone stops here (BK.finish goes on where it stopped) */
