@@ -19,6 +19,15 @@
     if (TRY.fix('split')) { put(LOOK, 'back = 0.0; late[ i ] = vec4( ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz, 1.0 ); part[ i ] = ( 1.0 - v ) * c;'); put('vec4 s = vec4( 0.0 );', 'vec4 s = vec4( 0.0 ); vec4 late[ 4 ]; float part[ 4 ]; for ( int i = 0; i < 4; i ++ ) { late[ i ] = vec4( 0.5, 0.5, 0.5, 0.0 ); part[ i ] = 0.0; }'); put('return s;', 'for ( int i = 0; i < 4; i ++ ) if ( late[ i ].w > 0.5 ) s.z += part[ i ] * textureLod( tSun, late[ i ].xyz, 0.0 ); return s;'); }
     return g;
   };
+  /* work for the graphics chip that has nothing to do with the app: a canvas of its own, drawn in every frame */
+  if (q.get('load')) addEventListener('load', () => {
+    const c = document.createElement('canvas'); c.width = c.height = 900; c.style.cssText = 'position:fixed;left:0;bottom:0;width:60px;height:60px;z-index:99999;pointer-events:none'; document.body.appendChild(c);
+    const g = c.getContext('webgl2', { antialias: true }), sh = (t, x) => { const s = g.createShader(t); g.shaderSource(s, x); g.compileShader(s); return s; }, p = g.createProgram();
+    g.attachShader(p, sh(g.VERTEX_SHADER, '#version 300 es\nvoid main(){ vec2 q = vec2( gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0 ); gl_Position = vec4( q, 0.0, 1.0 ); }'));
+    g.attachShader(p, sh(g.FRAGMENT_SHADER, '#version 300 es\nprecision highp float; uniform float t; out vec4 o; void main(){ float a = 0.0; for ( int i = 0; i < 120; i ++ ) a += sin( gl_FragCoord.x * 0.01 + a + t ) * 0.01; o = vec4( 0.8 + 0.01 * a, 0.2, 0.1, 1.0 ); }'));
+    g.linkProgram(p); console.log('ROOFAPP load ' + g.getProgramParameter(p, g.LINK_STATUS)); g.useProgram(p); const t = g.getUniformLocation(p, 't'); let n = 0;
+    const f = () => { requestAnimationFrame(f); n++; g.uniform1f(t, n * 0.01); for (let i = 0; i < 3; i++) g.drawArrays(g.TRIANGLES, 0, 3); }; f();
+  });
   if (!q.get('trace')) return;
   const P = WebGL2RenderingContext.prototype, fin = P.finish; let n = 0, prog = null, fb = null, busy = false; const fbs = new Map(), progs = new Map(), texs = new Map(), names = new Map();
   const id = (m, x) => { if (!x) return 0; if (!m.has(x)) m.set(x, m.size + 1); return m.get(x); };

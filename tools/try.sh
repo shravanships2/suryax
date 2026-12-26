@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # the trials: some pages of the app on the emulator one after the other, their log kept, a picture of each; when the emulator goes: where it stopped
 set -uo pipefail
-apk="$1"; out="$2"; pages="$3"; secs="${4:-90}"; pkg=in.stgreenenergy.roofplanner; mkdir -p "$out"
+apk="$1"; out="$2"; pages="$3"; secs="${4:-90}"; name="${5:-}"; pkg=in.stgreenenergy.roofplanner; mkdir -p "$out"
 adb install -r "$apk" < /dev/null || exit 1
 adb shell settings put global hide_error_dialogs 1 < /dev/null
 sleep 12; adb shell input keyevent 3 < /dev/null; sleep 2
@@ -10,9 +10,11 @@ adb logcat -v time RoofPlanner:V AndroidRuntime:E DEBUG:V libc:F lowmemorykiller
 lp=$!
 sudo mkdir -p -m 777 /mnt/cores && sudo sysctl -w kernel.core_pattern=/mnt/cores/core.%s.%p > /dev/null
 for t in $(pgrep -f qemu-system); do sudo prlimit --core=unlimited:unlimited --pid "$t"; done
+case "$name" in one*) LOOK_FOR=40 ;; esac
 dead=no; n=0; IFS='|' read -ra P <<< "$pages"
 for page in "${P[@]}"; do
   n=$((n + 1)); echo "== PAGE $n $page $(date +%H:%M:%S)"; was=$(grep -c 'ROOFAPP drawn' "$out/log.txt"); ready=$(grep -c 'ROOFAPP page ready' "$out/log.txt")
+  case "$name" in rest*) if [ $n -gt 1 ]; then timeout 20 adb shell input keyevent 3 < /dev/null; sleep 15; fi ;; esac
   timeout 20 adb shell am force-stop "$pkg" < /dev/null
   timeout 60 adb shell "am start -W -n $pkg/.MainActivity --es path '$page'" < /dev/null | grep -E "Total|Error"
   t0=$SECONDS; seen=no
@@ -20,7 +22,7 @@ for page in "${P[@]}"; do
     sleep 4; a="$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)"
     [ "$a" = ok ] || { sleep 25; a="$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)"; [ "$a" = ok ] || { dead=yes; break; }; }
     if [ $seen = no ] && case "$page" in *sheet=design*) [ "$(grep -c 'ROOFAPP page ready' "$out/log.txt")" -gt "$ready" ] ;; *) [ "$(grep -c 'ROOFAPP drawn' "$out/log.txt")" -gt "$was" ] ;; esac; then
-      seen="$((SECONDS - t0)) s"; case "$page" in *sheet=design*) for x in 1 2 3 4 5 6 7 8 9 10; do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *) sleep 12 ;; esac; break; fi
+      seen="$((SECONDS - t0)) s"; case "$page" in *sheet=design*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *) sleep 12 ;; esac; break; fi
   done
   echo "== RESULT $n dead=$dead drawn=$seen page=$page"
   [ $dead = yes ] && break
