@@ -10,7 +10,7 @@ adb logcat -v time RoofPlanner:V AndroidRuntime:E DEBUG:V libc:F lowmemorykiller
 lp=$!
 sudo mkdir -p -m 777 /mnt/cores && sudo sysctl -w kernel.core_pattern=/mnt/cores/core.%s.%p > /dev/null
 for t in $(pgrep -f qemu-system); do sudo prlimit --core=unlimited:unlimited --pid "$t"; done
-case "$name" in one*|plain*|only*|sync*|hold-*|nohold*|alone*) LOOK_FOR=26 ;; esac
+case "$name" in one*|plain*|prim*|only*|sync*|hold-*|nohold*|alone*) LOOK_FOR=26 ;; esac
 case "$name" in half*) adb shell wm size 540x1200 < /dev/null; adb shell wm density 210 < /dev/null; sleep 5 ;; quart*) adb shell wm size 412x914 < /dev/null; adb shell wm density 160 < /dev/null; sleep 5 ;; esac
 dead=no; n=0; IFS='|' read -ra P <<< "$pages"
 for page in "${P[@]}"; do
@@ -23,10 +23,10 @@ for page in "${P[@]}"; do
     sleep 4; a="$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)"
     [ "$a" = ok ] || { sleep 25; a="$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)"; [ "$a" = ok ] || { dead=yes; break; }; }
     if [ $seen = no ] && case "$page" in *sheet=design*|design.html*) [ "$(grep -c 'ROOFAPP page ready' "$out/log.txt")" -gt "$ready" ] ;; *) [ "$(grep -c 'ROOFAPP drawn' "$out/log.txt")" -gt "$was" ] ;; esac; then
-      seen="$((SECONDS - t0)) s"; case "$page" in *sheet=design*|design.html*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *load.html*|*watch=1*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *) sleep 12 ;; esac; break; fi
+      seen="$((SECONDS - t0)) s"; case "$page" in *sheet=design*|design.html*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *load.html*|*load2.html*|*watch=1*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *) sleep 12 ;; esac; break; fi
   done
   # the page closed with the phone's Back: the app's own view goes on
-  case "$name" in back*) if [ $dead = no ]; then
+  case "$name" in *back*) if [ $dead = no ]; then
     timeout 60 adb exec-out screencap -p < /dev/null > "$out/open-$n.png"
     f0="$(grep -o '"frames":[0-9]*' "$out/log.txt" | tail -1)"; timeout 20 adb shell input keyevent 4 < /dev/null
     for x in $(seq 1 16); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done
