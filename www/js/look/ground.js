@@ -14,7 +14,7 @@
   const N = (GR.N = {
     green: [15, 53, 20], dusk: [12, 42, 20], night: [7, 25, 17],   // the sun 10 degrees up and more; on the horizon; 8 below it
     paper: [246, 244, 239],                                        // under a picture that is printed
-    slab: [0.47, 0.465, 0.43], rough: 0.85,
+    slab: [0.47, 0.465, 0.43], rough: 0.85, rim: 0.62,             // its edge a step darker than its top: a base, not a card
     margin: [1300, 2000], thick: [260, 400], wide: [15000, 45000], // for a site as wide as the first of `wide`, and as the second
     round: 0.085, corner: [1000, 3000], arc: 16,                   // a corner: its radius as a share of the shorter side, the least and the most, its steps
     thing: 1200, crown: 0.75, over: 500, verge: 1100, map: 400,    // round a pole or a tower; the share of a tree's crown; past a chajja; past a road; round a map
@@ -42,7 +42,7 @@
     S = { scene: o.scene, back: new T.Color() };
     for (const x of [o.dome, o.ground]) if (x) x.visible = false;
     if (o.scene.fog) { o.scene.fog.near = 1e6; o.scene.fog.far = 2e6; }
-    slab = new T.Mesh(new T.BufferGeometry(), K.mat('ground', () => K.std('#FFFFFF', { roughness: N.rough })));
+    slab = new T.Mesh(new T.BufferGeometry(), K.mat('ground', () => K.std('#FFFFFF', { roughness: N.rough, vertexColors: true })));
     slab.material.color.setRGB(N.slab[0], N.slab[1], N.slab[2]);
     slab.receiveShadow = true; slab.castShadow = false; slab.visible = false;
     slab.renderOrder = 1;       // the last of the solid things: what the houses hide of it costs nothing
@@ -121,8 +121,8 @@
   }
   /* the top and the sides (nothing ever looks at it from below) */
   function solid(list, thick) {
-    const pos = [], nor = [], uv = [], foot = -thick / 1000;
-    const add = (q, y, x, u, z) => { pos.push(q[0] / 1000, y, -q[1] / 1000); nor.push(x, u, z); uv.push(q[0] / 1000, q[1] / 1000); };
+    const pos = [], nor = [], uv = [], col = [], foot = -thick / 1000;
+    const add = (q, y, x, u, z) => { pos.push(q[0] / 1000, y, -q[1] / 1000); nor.push(x, u, z); uv.push(q[0] / 1000, q[1] / 1000); const c = u ? 1 : N.rim; col.push(c, c, c); };
     for (const o of list) {
       // the top in strips from side to side, from the front edge to the back one
       const n = o.length, at = (i) => o[(i + N.arc + 1 + n) % n].p;      // 0: where the front edge ends at the right
@@ -133,7 +133,7 @@
       }
     }
     const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     return g;
   }
 

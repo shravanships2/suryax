@@ -86,7 +86,7 @@
     return {
       get n() { return n; },
       frame() {
-        const to = R.getRenderTarget(), auto = R.autoClear, v = cam.view && cam.view.enabled ? Object.assign({}, cam.view) : null, b0 = [box.left, box.right, box.bottom, box.top, box.near, box.far], rad = sh.radius;
+        const to = R.getRenderTarget(), auto = R.autoClear, v = cam.view && cam.view.enabled ? Object.assign({}, cam.view) : null, shape = cam.aspect, fw = shape ? shape * h : w, b0 = [box.left, box.right, box.bottom, box.top, box.near, box.far], rad = sh.radius;
         keep.p.copy(sun.position); keep.t.copy(sun.target.position);
         try {
           if (lit) {
@@ -97,12 +97,13 @@
           }
           // a part of a point of the screen aside
           const sg = n & 1 ? -1 : 1, jx = (seq(n >> 1, 2) - 0.5) * sg, jy = (seq(n >> 1, 3) - 0.5) * sg;
-          if (v) cam.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX + (jx * v.width) / w, v.offsetY + (jy * v.height) / h, v.width, v.height); else cam.setViewOffset(w, h, jx, jy, w, h);
+          if (v) cam.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX + (jx * v.width) / w, v.offsetY + (jy * v.height) / h, v.width, v.height); else cam.setViewOffset(fw, h, (jx * fw) / w, jy, fw, h);   // (it sets the camera's shape by these: the window's own, not that of whole points)
           R.autoClear = true; R.setRenderTarget(F); R.render(S, cam);
           R.autoClear = false; const m = n ? q.add : q.first; m.uniforms.t.value = F.texture; draw(m, A);
           n++;
         } finally {
           if (v) cam.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX, v.offsetY, v.width, v.height); else cam.clearViewOffset();
+          if (shape) { cam.aspect = shape; cam.updateProjectionMatrix(); }
           sun.position.copy(keep.p); sun.target.position.copy(keep.t); sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
           [box.left, box.right, box.bottom, box.top, box.near, box.far] = b0; box.updateProjectionMatrix();
           sh.radius = rad; if (RP.look.light) RP.look.light.aside = null; R.autoClear = auto; R.setRenderTarget(to);

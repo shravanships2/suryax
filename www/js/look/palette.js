@@ -18,7 +18,7 @@
   const COOL = [0.28, 0.315, 0.355], COOLTRIM = [0.335, 0.37, 0.41];                               // the houses round ours, where a part has no paint of its own
   // stone, sand, faded clay, grey lime wash: the walls next door, all of one family with ours and a step quieter; their edges a little lighter,
   // their roofs of old cement a step darker than our floor
-  const NEXT = [[0.465, 0.450, 0.418], [0.455, 0.428, 0.386], [0.445, 0.417, 0.390], [0.430, 0.430, 0.410]], CEMENT = [0.385, 0.376, 0.352];
+  const NEXT = [[0.395, 0.383, 0.357], [0.388, 0.366, 0.332], [0.380, 0.357, 0.334], [0.368, 0.368, 0.351]], CEMENT = [0.335, 0.327, 0.307];
   const STONE = [0.33, 0.336, 0.338], ZINC = [0.56, 0.575, 0.59], ALU = [0.80, 0.81, 0.82];          // concrete, dull galvanised steel, aluminium
   const SHELL = [0.66, 0.685, 0.70], WHITE = [0.86, 0.855, 0.835];                                 // white plastic and enamel, fresh white paint
   const DARK = [0.021, 0.022, 0.026], IRON = [0.055, 0.057, 0.061], NAVY = [0.018, 0.028, 0.055];  // a tank, painted iron, the tubes of a water heater
@@ -43,9 +43,9 @@
     nextRoof: CEMENT, nextStone: [0.36, 0.355, 0.34],
 
     /* steel and aluminium. Zinc a step cooler than the references': by a floor in the sun it was the colour of the floor */
-    'coat:zam': [0.385, 0.415, 0.450], 'coat:galvalume': [0.74, 0.75, 0.76], 'coat:hdg': [0.69, 0.70, 0.71], 'coat:pregi': [0.70, 0.71, 0.72],
-    'coat:alu': ALU, 'coat:paint': [0.12, 0.125, 0.13], zam: [0.385, 0.415, 0.450], hdg: [0.66, 0.67, 0.68], gal: [0.69, 0.70, 0.71],
-    steel: ZINC, gipipe: ZINC, wire: [0.62, 0.63, 0.64], alu: ALU, bolt: ALU, copper: [0.62, 0.40, 0.28], rebar: [0.17, 0.12, 0.09],
+    'coat:zam': [0.365, 0.411, 0.462], 'coat:galvalume': [0.74, 0.75, 0.76], 'coat:hdg': [0.69, 0.70, 0.71], 'coat:pregi': [0.70, 0.71, 0.72],
+    'coat:alu': ALU, 'coat:paint': [0.12, 0.125, 0.13], zam: [0.365, 0.411, 0.462], hdg: [0.66, 0.67, 0.68], gal: [0.69, 0.70, 0.71],
+    steel: ZINC, gipipe: ZINC, wire: [0.62, 0.63, 0.64], alu: ALU, bolt: ALU, copper: [0.46, 0.215, 0.115], rebar: [0.17, 0.12, 0.09],
     // the frame and the back of a panel; its glass is surface.js's
     'frame:silver': [0.62, 0.66, 0.70], 'frame:black': [0.03, 0.031, 0.034], 'back:white': [0.68, 0.68, 0.665], 'back:black': DARK, 'back:glass': [0.05, 0.06, 0.08], jbox: DARK,
 
@@ -56,7 +56,8 @@
     tin: [0.50, 0.515, 0.53], tinC: [0.50, 0.515, 0.53], poly: [0.66, 0.72, 0.75], mat: [0.33, 0.28, 0.205], pot: [0.27, 0.172, 0.12],
 
     /* round the house. leaves and fronds are drawn in their own greens (leafTex and frondTex in scene.js); here a little deeper */
-    leaf: LEAF, crown: [0.095, 0.145, 0.072], crown2: LEAF, crownThin: [0.12, 0.18, 0.10], crown2Thin: [0.10, 0.155, 0.085], frond: [0.085, 0.135, 0.065], leaves: [0.62, 0.86, 0.46], fronds: [0.66, 0.88, 0.50], core: [0.052, 0.086, 0.052],
+    leaf: LEAF, crown: [0.095, 0.145, 0.072], crown2: LEAF, crownThin: [0.12, 0.18, 0.10], crown2Thin: [0.10, 0.155, 0.085], frond: [0.085, 0.135, 0.065], leaves: [0.60, 0.74, 0.53], fronds: [0.62, 0.76, 0.54], core: [0.052, 0.086, 0.052],
+    conduit: [0.040, 0.041, 0.044],                                  // the pipe the cables of a table go down in
     trunk: [0.14, 0.112, 0.088], ground: FLOOR, road: [0.166, 0.176, 0.190], roadEdge: [0.52, 0.525, 0.52],
 
     /* the worker: in colour, but quiet */

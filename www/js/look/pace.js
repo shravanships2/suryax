@@ -78,15 +78,18 @@
   /* ---------- 2. and 3. the light of the sky, beside the view ----------
      cost: what one direction costs on this phone (ms), measured with the graphics chip's own signal that it is ready, on
      counts made while nothing else was drawn */
-  const FULL = { dirs: 128, map: 1024, thick: 1 }, FAST = { dirs: 64, map: 512, thick: 0.7 };   // the setting 3D quality: Fast
+  const FULL = { dirs: 512, map: 1024, thick: 1 }, FAST = { dirs: 64, map: 512, thick: 0.7 };   // the setting 3D quality: Fast
   const FIRST = 30, REST = 12, MOVE = 4, TOTAL = 450, SLOW = 3.5;   // ms: with a build; at a time while it stands; a frame while it moves; in all; a direction on a slow phone
-  let level = FULL, cost = 0, timer = 0, idle = 0, wait = null, moved = -1e9, held = 0, half = false, did = 0, sunX = 0, sunMoved = -1e9;
+  /* GOOD directions are enough to be shown; the rest of them only while the view stands still, EXTRA ms at the most: with 128 a wall in the
+     shade of a table had clouds on it, as if it were damp */
+  const GOOD = 128, EXTRA = 900;
+  let level = FULL, cost = 0, timer = 0, idle = 0, wait = null, moved = -1e9, held = 0, half = false, did = 0, sunX = 0, sunMoved = -1e9, shown = false;
   const down = new Set(), eye = new Float64Array(24);
   function numbers() {
     const b = bake(); if (!b) return;
-    const slow = cost > SLOW;
-    b.thick = level.thick; b.full = level;
-    b.dirs = slow ? Math.min(64, level.dirs) : level.dirs; b.map = slow ? 512 : level.map;
+    const slow = cost > SLOW, dirs = root.SURYAX_GATHER === 1 ? Math.min(GOOD, level.dirs) : level.dirs;   // (1: the tests, which draw one frame a picture)
+    b.thick = level.thick; b.full = { dirs, map: level.map, thick: level.thick };
+    b.dirs = slow ? Math.min(64, dirs) : dirs; b.map = slow ? 512 : level.map;
     b.first = cost ? 4 * clamp(Math.round(FIRST / cost / 4), 3, 12) : 24;
   }
   PC.quality = function (q) { const l = q === 'fast' ? FAST : FULL; if (l !== level) { level = l; cost = 0; } numbers(); };
@@ -106,11 +109,13 @@
     return true;
   }
   const later = (ms) => { if (!timer) timer = setTimeout(work, ms); };
+  const good = (b) => b.done >= GOOD || (b.done >= 48 && b.done * cost > TOTAL);
   function more(b, n, learn) {
     b.count(n, true); did = 2;
     const spent = b.done * cost;
-    if (b.state() === 'done' || (spent > TOTAL && b.done >= 48)) { if (b.state() === 'done') b.show(); else b.enough(); ask(); settle(); }
-    else if (!half && spent > TOTAL / 2 && b.done >= b.total / 2) { half = true; b.show(); ask(); }
+    if (b.state() === 'done' || (spent > TOTAL + EXTRA && b.done >= 48)) { if (b.state() === 'done') b.show(); else b.enough(); ask(); settle(); }
+    else if (!shown && good(b)) { half = shown = true; b.show(); ask(); }
+    else if (!half && spent > TOTAL / 2 && b.done >= Math.min(GOOD, b.total) / 2) { half = true; b.show(); ask(); }
     give(n, learn);
   }
   /* while the view stands still: one count after the other, each no longer than a finger notices */
@@ -121,7 +126,7 @@
     if (root.document.hidden) { later(400); return; }
     if (!through()) { later(3); return; }
     // the hour is another: floors in the sun throw back another light. Counted again once the sun stands still, shown when all is there
-    if (b.stale()) { if (now() - sunMoved < 300) { later(120); return; } clearTimeout(idle); b.again(); half = true; }
+    if (b.stale()) { if (now() - sunMoved < 300) { later(120); return; } clearTimeout(idle); b.again(); half = shown = true; }
     if (b.state() !== 'open') return;
     if (now() - moved < 140) { later(50); return; }
     more(b, 4 * clamp(Math.round(REST / (cost || 2) / 4), 1, 8), true);
@@ -142,13 +147,14 @@
     if (b.state() !== 'open') { if (b.stale()) later(320); return; }
     if (!on) { later(0); return; }
     later(150);
+    if (good(b)) return;   // the fine part waits for a view that stands still
     const four = 4 * (cost || 2);
     if (four > MOVE && (down.size || ++held * MOVE < four)) return;
     held = 0;
     if (through()) more(b, 4, false);
   };
   /* a site was built and its first directions counted */
-  PC.built = function () { const b = bake(); if (!b || off) return; half = false; did = 3; clearTimeout(idle); if (b.state() === 'open') { give(b.done, false); later(16); } else settle(); };
+  PC.built = function () { const b = bake(); if (!b || off) return; half = shown = false; did = 3; clearTimeout(idle); if (b.state() === 'open') { give(b.done, false); later(16); } else settle(); };
   /* all of the light, for a picture that is kept; still: for a video, whose sun goes on from picture to picture */
   PC.finish = function (still) { const b = bake(); if (!b || off) return; b.finish(still); settle(); };
   // some time after the last change the memory of the counting goes back (20 MB)

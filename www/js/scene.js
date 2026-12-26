@@ -740,9 +740,9 @@
     if (leafMap) return leafMap;
     leafMap = canvasTex(256, 256, (g) => {
       const r = seeded(4242), cols = ['#52674A', '#586D4D', '#5D7251', '#617655', '#657A59', '#6A7F5D'];
-      for (let i = 0; i < 62; i++) {
-        const x = 30 + r() * 196, y = 30 + r() * 196, a = r() * Math.PI, L = 18 + r() * 20, wd = 8 + r() * 7;
-        if (Math.hypot(x - 128, y - 128) > 112) continue;
+      for (let i = 0; i < 210; i++) {
+        const x = 20 + r() * 216, y = 20 + r() * 216, a = r() * Math.PI, L = 10 + r() * 10, wd = 4.5 + r() * 3.5;
+        if (Math.hypot(x - 128, y - 128) > 114) continue;
         g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = cols[Math.floor(r() * cols.length)];
         g.beginPath(); g.ellipse(0, 0, L, wd, 0, 0, Math.PI * 2); g.fill(); g.restore();
       }
@@ -800,7 +800,7 @@
       let ox = x, oy = (py - midY) * (R / Math.max(0.3, H / 2)) + 0.35 * R, oz = z;
       const ol = Math.hypot(ox, oy, oz) || 1;
       ox /= ol; oy /= ol; oz /= ol;
-      const out = lx * ox + h * oy + lz * oz, tone = fill ? 0.30 : c[4] * (0.40 + 0.60 * Math.max(0, Math.min(1, 0.5 + 0.55 * out + 0.25 * h))) * (0.80 + 0.20 * Math.min(1, (py - base) / (0.45 * H)));
+      const out = lx * ox + h * oy + lz * oz, tone = fill ? 0.34 : c[4] * (0.50 + 0.50 * Math.max(0, Math.min(1, 0.5 + 0.55 * out + 0.25 * h))) * (0.80 + 0.20 * Math.min(1, (py - base) / (0.45 * H)));
       if (!fill) { ox = ox * 0.6 + lx * 0.62; oy = oy * 0.6 + h * 0.62; oz = oz * 0.6 + lz * 0.62; const l = Math.hypot(ox, oy, oz) || 1; ox /= l; oy /= l; oz /= l; }
       u.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
       v.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5);
@@ -1543,7 +1543,7 @@
       add(mesh(fg, LM.frame), 'panel');
     }
     // 6.21.0: the strings' cables on the back purlin and their conduit (look/steel.js); the drawing by parts and the electrical layout have none
-    if (g.steel && g.ours && boxes.length && LK.steel && LK.steel.wires && !opts.code && !opts.elec && qualityNow !== 'fast') LK.steel.wires(g, boxes, K, (q) => P0(g, q), obox, opts.set);
+    if (g.steel && g.ours && boxes.length && LK.steel && LK.steel.wires && !opts.code && !opts.elec && qualityNow !== 'fast') { const pipe = []; LK.steel.wires(g, boxes, K, (q) => P0(g, q), obox, opts.set, pipe); if (pipe.length) add(mesh(merge(pipe), mat('conduit', () => std('#3A3B3D', { roughness: 0.42 }))), 'panel'); }
     if (boxes.length) add(mesh(merge(boxes), mat('jbox', () => std('#16171A', { roughness: 0.62, metalness: 0.05 }))), 'panel');
     if (labels.length) {
       const lg = new T.BufferGeometry();

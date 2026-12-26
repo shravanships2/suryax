@@ -289,7 +289,7 @@
     U.skDrift.value.set(d.x * 0.1, d.z * 0.1);
     // light.js shows the picture in the glass times the sky's light now against that of noon (skyShown): ours is kept divided by that, so that the glass shows this very sky, and goes on with the light between two drawings
     const T0 = RP.look.light && RP.look.light.TABLE, dim = 0.5 + 0.5 * smooth(-0.03, 0.2, U.skSun.value.y);
-    if (L && T0) U.skDiv.value.set(...L.sky.map((v, c) => T0[11][2][c] / (v * dim)));
+    if (L && T0) { const noon = RP.look.light.at(T0[11][0]).sky; U.skDiv.value.set(...L.sky.map((v, c) => noon[c] / (v * dim))); }
     SK.scale = k;
     back();
     // while a finger moves the hour: a new picture in the glass every few degrees; the exact one when it rests

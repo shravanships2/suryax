@@ -267,7 +267,7 @@
       vec3 H = P + D * t, wall = mix( vec3( 0.56, 0.51, 0.43 ), vec3( 0.44, 0.50, 0.49 ), step( 0.55, vOwn.y ) ), c = wall * 0.8;
       if ( t >= tz ) { float u = H.x + ( vOwn.z - 0.5 ) * 1.7; c = mix( wall, vec3( 0.12, 0.075, 0.045 ), step( abs( u ), 0.43 ) * step( H.y, 1.18 ) ); }
       else if ( t >= ty ) c = D.y > 0.0 ? vec3( 0.62, 0.60, 0.56 ) : vec3( 0.27, 0.225, 0.18 );
-      vec3 day = hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI, lamp = vec3( 0.95, 0.56, 0.25 ) * eve * step( vOwn.z, 0.45 ), seen;
+      vec3 day = hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI, lamp = vec3( 1.70, 1.02, 0.50 ) * eve * step( vOwn.z, 0.62 ), seen;
       vec3 up = vec3( 0.0, top - 0.25, 1.5 ) - H; float d2 = dot( up, up );
       seen = c * ( day * vec3( 1.0, 0.97, 0.90 ) * ( 0.95 / ( 1.0 + 0.62 * H.z * H.z ) + 0.03 ) + lamp * ( 0.12 + 0.75 / ( 1.0 + 0.6 * d2 ) ) );
       // the curtain, a hand behind the glass
@@ -291,6 +291,10 @@
               vec3 rw = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
               // a window low in a wall mirrors the houses over the road, nearly as light as the sky a higher one shows: one look for all of a front
               radiance *= mix( vec3( 0.88, 0.76, 0.82 ), vec3( 0.82 ), smoothstep( - 0.06, 0.22, rw.y ) );
+              // at sunrise and sunset the glow at the horizon stands only in the upper part of a pane: below it the houses across the road are dark
+              #if NUM_DIR_LIGHTS > 0
+                radiance *= mix( 0.30 + 0.45 * smoothstep( 0.0, 0.9, vWin.y / vWin.w ), 1.0, smoothstep( 0.05, 0.30, inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ).y ) );
+              #endif
             #endif`);
       };
       x.customProgramCacheKey = () => 'winRoom';

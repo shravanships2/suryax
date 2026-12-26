@@ -4,7 +4,7 @@
 /* 6.21.0, the look (Bharat, 26 Dec: "Real thickness, bevels, joints, clamps, bolts, legs, base plates and wiring on the mounting
    structure"): what scene.js does not draw of a table from the plan. The members, the plates, the bolts and the clamps are there, each at
    its true size. Here: the bevelled edge of a cast civil block, and the wiring of the strings on the structure: two black solar
-   cables clipped along the back purlin, and a conduit down one back column into the floor. For the eye only (open point 580): the
+   cables clipped along the back purlin, and a grey conduit (pipe: its own list) down one back column into the floor. For the eye only (open point 580): the
    route of the cables on the roof is the Electrical layout's, so nothing of it is drawn here beyond the column's foot. */
 (function (root) {
   const RP = root.RP || (root.RP = {}); RP.look = RP.look || {};
@@ -31,13 +31,13 @@
 
   /* the wiring of one table of ours, added to the list of its black parts (junction boxes, leads, connectors): no draw call more.
      P(u, v, z): a point of the table in the plan, mm; box(c, X, Y, Z, sx, sy, sz): a small box turned with the table */
-  ST.wires = function (g, list, K, P, box, set) {
+  ST.wires = function (g, list, K, P, box, set, pipe) {
     const kg = g.kg, T = K.T, f = kg && kg.kit && kg.kit.frame, TY = RP.types;
     if (!kg || !f || !f.E || !f.E.length || !kg.us || !kg.us.length || !(g.cols > 0)) return;
     const V = K.V, U = [g.u[0], g.u[1], 0], Vd = [g.v[0], g.v[1], 0], Up = [0, 0, 1], e = f.E[f.E.length - 1], wide = Math.max(24, TY.widthOf(TY.partsOf(kg.kit, set).purlin) * 0.36);
     // along the front side of the back purlin, half way up it
     const q = kg.at(e - wide - 10, Math.max(12, (f.hat.h || 40) * 0.45)), from = -g.Wu / 2 + Math.min(300, g.Wu * 0.08), us = kg.us, uc = us[us.length - 1], to = uc - 60;
-    const tube = (pts, r, seg, sides) => { const t = new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => V(...P(p)))), seg, r / 1000, sides, false).toNonIndexed(); t.deleteAttribute('uv'); list.push(t); };
+    const tube = (pts, r, seg, sides, to) => { const t = new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => V(...P(p)))), seg, r / 1000, sides, false).toNonIndexed(); t.deleteAttribute('uv'); (to || list).push(t); };
     if (!(to - from > 500)) return;
     const n = Math.max(1, Math.round((to - from) / N.clip)), at = (k) => from + ((to - from) * k) / n;
     for (const s of [-1, 1]) {
@@ -54,11 +54,11 @@
     const deep = (s) => (s && s.h) || 60, block = (g.steel || []).find((s) => s.type === 'block' && Math.abs(s.a[0] - uc) < 5 && Math.abs(s.a[1] - col.a[1]) < 5), v = col.a[1] - Math.max(30, deep(col) / 2) - N.conduit - 2;
     const top = Math.min(q[1] - 40, col.b[2] - 60), foot = block ? block.b[2] : col.a[2], out = block ? block.a[1] - block.h / 2 - N.conduit - 6 : v, floor = block ? block.a[2] : foot;
     if (!(top - foot > 250)) return;
-    tube([[to + 34, q[0] - 6, q[1] - 24], [uc - 8, (q[0] + v) / 2, top + 14], [uc, v, top - 40]], N.conduit * 0.8, 8, 6);
-    if (block && out < v - 5) { tube([[uc, v, top], [uc, v, foot + 160]], N.conduit, 1, 8); tube([[uc, v, foot + 160], [uc, v - 4, foot + 90], [uc, out + 6, foot + 30], [uc, out, foot - 30], [uc, out, floor - 20]], N.conduit, 14, 8); }
-    else tube([[uc, v, top], [uc, v, floor - 20]], N.conduit, 1, 8);
+    tube([[to + 34, q[0] - 6, q[1] - 24], [uc - 8, (q[0] + v) / 2, top + 14], [uc, v, top - 40]], N.conduit * 0.8, 8, 8, pipe);
+    if (block && out < v - 5) { tube([[uc, v, top], [uc, v, foot + 160]], N.conduit, 1, 12, pipe); tube([[uc, v, foot + 160], [uc, v - 4, foot + 90], [uc, out + 6, foot + 30], [uc, out, foot - 30], [uc, out, floor - 20]], N.conduit, 14, 12, pipe); }
+    else tube([[uc, v, top], [uc, v, floor - 20]], N.conduit, 1, 12, pipe);
     // the sleeve in which it goes through the slab
-    { const y = block && out < v - 5 ? out : v, s = new T.CylinderGeometry(N.sleeve[0] / 1000, (N.sleeve[0] + 5) / 1000, N.sleeve[1] / 1000, 14).toNonIndexed(), c = V(...P([uc, y, floor + N.sleeve[1] / 2])); s.deleteAttribute('uv'); s.translate(c.x, c.y, c.z); list.push(s); }
+    { const y = block && out < v - 5 ? out : v, s = new T.CylinderGeometry(N.sleeve[0] / 1000, (N.sleeve[0] + 5) / 1000, N.sleeve[1] / 1000, 14).toNonIndexed(), c = V(...P([uc, y, floor + N.sleeve[1] / 2])); s.deleteAttribute('uv'); s.translate(c.x, c.y, c.z); (pipe || list).push(s); }
     const m = Math.max(2, Math.round((top - foot) / N.saddle));
     for (let k = 0; k < m; k++) list.push(box(P([uc, v + 3, foot + 220 + ((top - foot - 320) * k) / Math.max(1, m - 1)]), U, Vd, Up, 46, 30, 16));
   };

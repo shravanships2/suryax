@@ -577,7 +577,9 @@ async function camera(T) {
   const { p, tap, drag, st, wait } = T;
   await T.open('demo=1');
   const plan0 = JSON.stringify(await p.evaluate(() => RP.app.state.plan.blocks));
-  const vr = await p.locator('#view').boundingBox();
+  const vr = await p.locator('#view').boundingBox();  // (6.21.0: from the three-quarter view, as in `blocks`: the steps below are planned on it)
+  await p.evaluate(() => RP.cam.fit(RP.app.fitBox(), { now: true })); await wait(300);
+
   const mid = [vr.x + vr.width / 2, vr.y + vr.height * 0.55];
   let c0 = (await st()).cam;
   // one finger on the ground beside the house: slides
@@ -684,13 +686,13 @@ async function camera(T) {
   // Fit and Play: the best view, worked out by the app, wherever the camera was
   const turned = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   await p.locator('#btnFit').click(); await wait(900);
-  let v = await p.evaluate(() => { const b = RP.views.best(RP.app.state.res, { pitch: 0.8, pad: 1800, margin: 0.06 }); return { c: RP.cam.state(), b: { yaw: b.yaw, pitch: b.pitch, seen: b.seen } }; });
+  let v = await p.evaluate(() => { const b = RP.views.best(RP.app.state.res, RP.views.how()); return { c: RP.cam.state(), b: { yaw: b.yaw, pitch: b.pitch, seen: b.seen } }; });
   ok('Fit goes to the best view of the roof', turned(v.c.yaw, v.b.yaw) < 1e-3 && Math.abs(v.c.pitch - v.b.pitch) < 1e-3 && v.b.seen > 0.8, v);
   const g = await p.evaluate(() => { const t = RP.app.state.res.ours[0]; return RP.views.yawTo(t.v); });
   ok('it looks at the panels from the side they face', turned(v.c.yaw, g) < 1.4, [v.c.yaw, g]);
   await p.evaluate(() => RP.cam.setState({ yaw: -2.6, pitch: 0.15, pos: [-25, 4, -20] }));
   await p.evaluate(() => RP.app.play(true)); await wait(1100); await p.evaluate(() => RP.app.play(false));
-  v = await p.evaluate(() => { const b = RP.views.best(RP.app.state.res, { pitch: 0.92, pad: 2200, walls: 3000 }); return { c: RP.cam.state(), b: { yaw: b.yaw, pitch: b.pitch } }; });
+  v = await p.evaluate(() => { const b = RP.views.best(RP.app.state.res, RP.views.how(true)); return { c: RP.cam.state(), b: { yaw: b.yaw, pitch: b.pitch } }; });
   ok('playing the day turns the view to the best angle for the shadows', turned(v.c.yaw, v.b.yaw) < 1e-3 && Math.abs(v.c.pitch - v.b.pitch) < 1e-3, v);
   // the Steel view: a worker under the panels for scale
   await p.locator('#btnSteel').click(); await wait(500);
@@ -1462,10 +1464,10 @@ async function build610(T) {
   await pickM();
   const cellAsk = await p.evaluate(() => { const c = [...document.querySelectorAll('.cards .cd')].find((x) => /^Door/.test(x.textContent)); return !!c && c.classList.contains('ask'); });
   ok('the Door cell of the mumty is marked', cellAsk);
-  // a gate: dark in the opening behind it, a lintel over it
+  // a gate: an opening in the wall with a floor behind it (6.21.0, look/doors.js), shut; it opens and shuts
   await p.evaluate(() => { RP.app.select(null); RP.build.add('gate2'); }); await calm();
-  const dark = await p.evaluate(() => { let k = 0; RP.scene.three.scene.traverse((x) => { if (x.isMesh && x.material && x.material.color && x.material.color.getHexString() === '3a342e') k++; }); return k; });
-  ok('a gate closes an opening in the wall: dark behind its bars', dark === 1, dark);
+  const gate = await p.evaluate(() => { const D = RP.look.doors, g = D.list().filter((d) => d.type === 'gate'); if (g.length !== 1) return { n: g.length }; const a = D.isOpen(g[0].key); RP.scene.door(g[0].key, true); const b = D.isOpen(g[0].key); RP.scene.door(g[0].key, false); return { n: 1, a, b, c: D.isOpen(g[0].key), at: g[0].at }; });
+  ok('a gate closes an opening in the wall, and opens and shuts', gate.n === 1 && gate.a === false && gate.b === true && gate.c === false, gate);
 }
 
 /* 6.11 (his message of 10 Dec, 17:40): the Build cards in sections, the roof edge wall by wall, a parapet on the
@@ -3101,31 +3103,33 @@ async function build615(T) {
   await T.open('demo=1'); await calm();
   let st = await p.evaluate(() => {
     const sc = RP.scene.three.scene, res = RP.app.state.res, W = res.W, hex = (m) => (m && m.color ? '#' + m.color.getHexString().toUpperCase() : null);
-    const theirs = new Set(), ours = new Set(), panels = new Set();
-    let eT = 0, eO = 0, jbox = 0, ground = null;
+    const theirs = new Set(), ours = new Set(), panels = new Set(), key = (m) => (m && m.userData && m.userData.key) || '';
+    let eT = 0, eO = 0, jbox = 0, ground = null, windows = 0;
     sc.traverse((x) => {
       const u = x.userData || {};
-      if (x.isMesh && x.geometry && x.geometry.parameters && x.geometry.parameters.width === 1200) ground = hex(x.material);
+      if (x.isMesh && u.ground && x.visible) ground = hex(x.material);
+      if (x.isMesh && key(x.material) === 'winRoom') { let q = x; while (q && !(q.userData && q.userData.id)) q = q.parent; const w = q && W.by.get(q.userData.id); if (!w || !w.own) windows++; }
       if (u.kind === 'block') {
         const w = W.by.get(u.id);
         if (!w || w.shape === 'tree') return;
         if (x.isLineSegments && u.edges) { if (w.own) eO++; else eT++; return; }
-        if (x.isMesh && !u.look) for (const m of [].concat(x.material)) (w.own ? ours : theirs).add(hex(m));
+        if (x.isMesh && !u.look) for (const m of [].concat(x.material)) (w.own ? ours : theirs).add(key(m));
       }
       if (u.kind === 'table' && x.isMesh) {
         const g = res.tables.find((t) => t.id === u.id);
-        if (g && !g.ours && u.part === 'panel') panels.add(hex(x.material));
-        if (g && g.ours && hex(x.material) === '#16171A') jbox += x.geometry.attributes.position.count;
+        if (g && !g.ours && u.part === 'panel') panels.add(key(x.material));
+        if (g && g.ours && key(x.material) === 'jbox') jbox += x.geometry.attributes.position.count;
       }
     });
-    return { theirs: [...theirs], ours: ours.size, eT, eO, windows: RP.scene.look.windows, jbox, panels: [...panels], sky: '#' + sc.background.getHexString().toUpperCase(), fog: '#' + sc.fog.color.getHexString().toUpperCase(), ground, n: res.count };
+    return { theirs: [...theirs], ours: [...ours], eT, eO, windows, jbox, panels: [...panels], sky: '#' + sc.background.getHexString().toUpperCase(), ground, n: res.count };
   });
-  ok('the look: all of a neighbour in the one white, its dark parts a light grey; ours in its colours', st.theirs.length && st.theirs.every((c) => c === '#EEF0F1' || c === '#C9CCD0') && st.theirs.includes('#EEF0F1') && st.ours > 4, st);
-  ok('the look: one set of edge lines on each building; no windows on the neighbours', st.eT >= 4 && st.eO >= 3 && st.windows === false, st);
+  // 6.21.0 (Bharat, 26 Dec, 12:42): quiet plaster next door, of one family with ours; no lines round anything, no windows there
+  ok('the look: the houses round ours in quiet paints of their own, ours in its own', st.theirs.length && st.theirs.some((c) => /^nextWall\d$/.test(c)) && !st.theirs.some((c) => /^(wall|slab|coping|band)/.test(c)) && st.ours.some((c) => /^wall/.test(c)) && !st.ours.some((c) => /^next/.test(c)), st);
+  ok('the look: no lines round the edges of a building; no windows on the neighbours', st.eT === 0 && st.eO === 0 && st.windows === 0, st);
   // 6.15.1: in black under each panel, three junction boxes (36 points each), two connectors (36 each) and two leads (a
-  // tube of 12 by 5, 360 each): 900
-  ok('the look: the neighbour\'s panels grey; under each of ours its three junction boxes, two leads and their connectors', st.panels.length && st.panels.every((c) => c === '#A7ADB4' || c === '#C9CCD0') && st.jbox === st.n * 900, st);
-  ok('the look: a pale sky, the fog its colour, a plain pale floor', st.sky === '#E6EEF5' && st.fog === st.sky && st.ground === '#D9D8D4', st);
+  // tube of 12 by 5, 360 each): 900. 6.21.0: and the wiring on the structure, one conduit a table at the least
+  ok('the look: the neighbour\'s panels quiet; under each of ours its three junction boxes, two leads and their connectors, and the wiring of the table', st.panels.length && st.panels.every((c) => /^arch(Module|Frame|Grey)/.test(c)) && st.jbox > st.n * 900 && st.jbox < st.n * 900 + 20000, st);
+  ok('the look: the deep green of the website behind the site, one plain base under it', st.sky === '#0F3514' && !!st.ground, st);
   // the light of a picture gathered over many frames: the frames asked, the same picture twice
   st = await p.evaluate(() => {
     const SC = RP.scene, A = RP.app, res = A.state.res;
@@ -3895,13 +3899,14 @@ async function build6172(T) {
   // ---- the wall colour of our house
   await p.evaluate(() => { const w = RP.app.state.res.W.house; RP.app.select({ kind: 'block', id: w.id }); }); await wait(500);
   const wallCol = () => p.evaluate(() => { const H = RP.app.state.res.W.house; let c = null; RP.scene.three.scene.traverse((x) => { if (!c && x.isMesh && x.userData && x.userData.kind === 'block' && x.userData.id === H.id && Array.isArray(x.material) && x.material[1] && x.material[1].map) c = '#' + x.material[1].color.getHexString().toUpperCase(); }); return { c, plan: RP.app.state.plan.blocks.find((b) => b.id === H.id).wall || null }; });
+  const hexOf = (k) => p.evaluate((k) => '#' + new THREE.Color().setRGB(...RP.look.palette.C[k]).getHexString().toUpperCase(), k);   // 6.21.0: look/palette.js
   const cream = await wallCol();
   await p.evaluate(() => [...document.querySelectorAll('#tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === 'Wall colour').click()); await wait(600);
   s = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'); return { rows: [...sh.querySelectorAll('.c .t')].map((x) => x.textContent), sw: sh.querySelectorAll('.c .it.swatch').length, on: sh.querySelector('.c .ck.on').closest('.c').querySelector('.t').textContent }; });
-  ok('Wall colour: five colours, each shown as itself; Cream is the one of every plan made before', s.rows.join() === 'Cream,White,Light yellow,Peach,Grey' && s.sw === 5 && s.on === 'Cream' && cream.c === '#EBDDC2' && cream.plan === null, [s, cream]);
+  ok('Wall colour: five colours, each shown as itself; Cream is the one of every plan made before', s.rows.join() === 'Cream,White,Light yellow,Peach,Grey' && s.sw === 5 && s.on === 'Cream' && cream.c === await hexOf('wall') && cream.plan === null, [s, cream]);
   await p.evaluate(() => [...document.querySelectorAll('.sheet.in .c')].find((x) => x.querySelector('.t').textContent === 'Peach').click()); await calm();
   const peach = await wallCol();
-  ok('Peach: kept on the house, the walls of the 3D view follow', peach.plan === 'peach' && peach.c === '#F1D6C0' && (await cellOf('Wall colour')) === 'Peach', peach);
+  ok('Peach: kept on the house, the walls of the 3D view follow', peach.plan === 'peach' && peach.c === await hexOf('wall-peach') && (await cellOf('Wall colour')) === 'Peach', peach);
   await p.evaluate(() => RP.app.undo()); await calm();
 
   // ---- none of it changes a unit or a shadow
@@ -4095,7 +4100,7 @@ async function build6174(T) {
       if (cur === last && !/^\[true/.test(cur)) same++; else { same = 0; last = cur; }
     }
   };
-  const lay = () => p.evaluate(() => { const g = (id) => document.getElementById(id), r = (e) => e.getBoundingClientRect(); const c = RP.cam.state(); return { view: Math.round(r(g('view')).height), viewBottom: Math.round(r(g('view')).bottom), tray: g('tray').offsetHeight, handle: g('trayHandle').offsetHeight, strip: g('trayStrip').offsetHeight, tabsTop: Math.round(r(g('tabs')).top), low: RP.app.trayLow(), fit: RP.cam.atFit(), note: !g('trayNote').hidden, yaw: c.yaw, pitch: c.pitch, pos: c.pos, win: innerHeight }; });
+  const lay = () => p.evaluate(() => { const g = (id) => document.getElementById(id), r = (e) => e.getBoundingClientRect(); const c = RP.cam.state(); return { view: Math.round(r(g('view')).height), viewBottom: Math.round(r(g('view')).bottom), tray: g('tray').offsetHeight, handle: g('trayHandle').offsetHeight, strip: g('trayStrip').offsetHeight, tabsTop: Math.round(r(g('tabs')).top), low: RP.app.trayLow(), fit: RP.cam.atFit(), half: (c.pos[1] - RP.app.state.res.W.house.top / 1000) * Math.tan((RP.scene.camera.fov * Math.PI) / 360), note: !g('trayNote').hidden, yaw: c.yaw, pitch: c.pitch, pos: c.pos, win: innerHeight }; });
   const near = (a, b, d) => Math.abs(a - b) <= (d == null ? 0.02 : d);
   const samePos = (a, b) => Math.hypot(a.pos[0] - b.pos[0], a.pos[1] - b.pos[1], a.pos[2] - b.pos[2]) < 0.05 && near(a.yaw, b.yaw) && near(a.pitch, b.pitch);
   const strip = () => p.evaluate(() => [...document.querySelectorAll('#trayStrip .sv-strip > *')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
@@ -4189,7 +4194,7 @@ async function build6174(T) {
   a = await lay();
   await p.locator('#trayHandle').click(); await still();
   b = await lay();
-  ok('Plan: looking straight down in both windows, nearer in the short one', a.fit && b.fit && near(a.yaw, 0) && near(b.yaw, 0) && near(a.pitch, b.pitch) && b.pos[1] > a.pos[1] + 1, { a: a.pos, b: b.pos, bar: await p.evaluate(() => !!document.querySelector('#viewBar')) });
+  ok('Plan: looking straight down in both windows, nearer in the short one', a.fit && b.fit && near(a.yaw, 0) && near(b.yaw, 0) && near(a.pitch, b.pitch) && b.half > a.half + 0.5, { a: a.half, b: b.half, bar: await p.evaluate(() => !!document.querySelector('#viewBar')) });
   await p.locator('#trayHandle').click(); await still();
 
   // ---- the number pad: as high as the tray and the tabs, the dimension on the model
@@ -5322,6 +5327,54 @@ async function build6191(T) {
   } finally { await ctx.close(); }
 }
 
+/* 6.21.0 (Bharat, 25 Dec, 19:23; 26 Dec, 11:13 and 12:42): the look of the 3D view: a view at rest is the mean of many frames
+   with the sun at another point of its true disc in each (look/still.js); doors that open; sunrise and sunset to the minute */
+async function build6210(T) {
+  const { p, wait, drag } = T;
+  const calm = () => p.waitForFunction(() => RP.app.state.res && RP.app.state.res.shade && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 60000 }).then(() => wait(300));
+  const rest = (n) => p.waitForFunction((n) => RP.look.still.stats.runs > n && !RP.look.still.running(), n, { timeout: 120000 }), runs = () => p.evaluate(() => RP.look.still.stats.runs);
+  await T.open('demo=1'); await calm();
+  await wait(700);
+  ok('the tests draw one frame: no view is drawn at rest unless a test asks for it', (await runs()) === 0);
+  await p.evaluate(() => { window.SURYAX_STILL = 1; RP.scene.request(); });
+  await rest(0);
+  let v = await p.evaluate(() => {
+    const LT = RP.look.light, A = RP.app, s = RP.shade.sunAt(A.S.location, A.state.res.W.faces, A.state.plan.view.day, A.state.plan.view.time).s, d = LT.dir(), c = RP.scene.view();
+    let sun = null; RP.scene.three.scene.traverse((x) => { if (x.isDirectionalLight && x.castShadow) sun = x; });
+    return { frames: RP.look.still.stats.frames, off: Math.hypot(d.x - s[0], d.y - s[2], d.z + s[1]), view: !!(c.view && c.view.enabled), wide: sun.shadow.radius, aside: LT.aside || null };
+  });
+  ok('a view at rest is the mean of eight frames or more; the sun and the camera stand after it where they stood', v.frames >= 8 && v.off < 1e-5 && !v.view && v.wide > 0.004 && v.wide < 0.005 && v.aside === null, v);
+  // a finger ends it, and the view moves
+  await p.evaluate(() => RP.scene.request());
+  await p.waitForFunction(() => RP.look.still.running(), null, { timeout: 20000 });
+  const at = await p.evaluate(() => ({ yaw: RP.cam.state().yaw, runs: RP.look.still.stats.runs, n: RP.scene.frames() })), box = await p.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.62]; });
+  await drag(box[0], box[1], box[0] + 110, box[1]);
+  v = await p.evaluate(() => ({ yaw: RP.cam.state().yaw, runs: RP.look.still.stats.runs, n: RP.scene.frames() }));
+  ok('a finger on the view ends it at once: the view turns as before', Math.abs(v.yaw - at.yaw) > 0.05 && v.n > at.n, [at, v]);
+  // the same picture, only finer: as light as one frame, and the same in flat places
+  v = await p.evaluate(() => {
+    const SC = RP.scene, res = RP.app.state.res, A = RP.app, pic = (n) => { window.SURYAX_GATHER = n; const cv = SC.shot(420, 300, () => { SC.setSun(RP.shade.sunAt(A.S.location, res.W.faces, '12-21', 12)); const to = RP.views.best(res, { aspect: 1.4, margin: 0.05 }); if (to) RP.cam.go(to, { now: true, keepOut: false }); }); return cv.getContext('2d').getImageData(0, 0, 420, 300).data; };
+    const a = pic(1), b = pic(12); window.SURYAX_GATHER = 1; let same = 0, sa = 0, sb = 0, n = 0;
+    for (let i = 0; i < a.length; i += 4) { n++; sa += a[i + 1]; sb += b[i + 1]; if (Math.abs(a[i] - b[i]) < 3 && Math.abs(a[i + 1] - b[i + 1]) < 3 && Math.abs(a[i + 2] - b[i + 2]) < 3) same++; }
+    A.sunNow(); A.rebuild(); return { same: same / n, light: sb / sa };
+  });
+  ok('the picture at rest is the one that moves, only finer: as light, and the same in flat places', v.same > 0.72 && Math.abs(v.light - 1) < 0.015, v);
+  // 3D quality Fast: never
+  await calm(); await p.evaluate(() => { RP.scene.quality('fast'); RP.scene.request(); }); const r0 = await runs(); await wait(1500);
+  ok('3D quality Fast: no view at rest is drawn', (await runs()) === r0 && !(await p.evaluate(() => RP.look.still.running())));
+  await p.evaluate(() => { RP.scene.quality(RP.app.S.quality || 'auto'); window.SURYAX_STILL = 0; });
+  // the door of the stair room opens when the room is selected, and shuts after it
+  v = await p.evaluate(async () => {
+    const D = RP.look.doors, m = RP.app.state.res.W.list.find((w) => w.kind === 'mumty' && w.own), d = m && D.list().find((x) => x.id === m.id); if (!d) return null;
+    const a = D.isOpen(d.key); RP.app.select({ kind: 'block', id: m.id }); const b = D.isOpen(d.key); RP.app.select(null); return { a, b, c: D.isOpen(d.key) };
+  });
+  ok('the stair room selected: its door opens; selected no more: it shuts', !!v && v.a === false && v.b === true && v.c === false, v);
+  // sunrise and sunset, to the minute
+  await p.evaluate(() => { RP.app.setTab('sun'); RP.app.setDay('12-21'); }); await calm();
+  v = await p.evaluate(() => { const q = RP.sun.day(RP.app.S.location, RP.shade.YEAR, 12, 21), t = (h) => RP.report.hourText(Math.round(h * 60) / 60), x = document.querySelector('#tray .facts').textContent; return { x, rise: t(q.rise), set: t(q.set) }; });
+  ok('the Sun tab: sunrise and sunset to the minute', v.x.includes(v.rise) && v.x.includes(v.set) && v.rise === '7:03 am' && v.set === '5:29 pm', v);
+}
+
 /* 6.20.0 (Bharat, 25 Dec 2026, 12:37: "build the next verison on page thing now and on the approval of design from these
    things and what should be sent and whats best to send to customer and their camera moving and the view the ui of the
    page and whole process"): the design link, from the Share tab to the customer's page and back: one press sends it; the
@@ -5600,7 +5653,7 @@ async function build6200(T) {
   try {
     await warmThumbs(browser);
     out.push(THUMBS ? '== the pictures of the kinds made once: ' + Math.round(THUMBS.length / 1024) + ' KB' : '== the pictures of the kinds could not be made first: each flow makes its own');
-    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['build6190', build6190], ['build6191', build6191], ['build6200', build6200], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
+    for (const [name, fn] of [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['build6190', build6190], ['build6191', build6191], ['build6200', build6200], ['build6210', build6210], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]]) {
       if (ONLY.length && !ONLY.includes(name)) continue;
       out.push('== ' + name);
       const f0 = failed, o0 = out.length, h0 = o0 - 1, t0 = Date.now();

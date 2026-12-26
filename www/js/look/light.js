@@ -31,6 +31,7 @@
   ];
   const NOON = LT.TABLE[11];                // 21 December, twelve o'clock: the hour of the references
   LT.GROUND = [0.1080, 0.1020, 0.0931];     // a surface looking down: the land round the house of the references
+  LT.CALM = 0.27;
   LT.OPENING = 1;                           // the camera: 1 as in the references
   /* the light thrown back by what stands in the way of the sky, at noon. plain: one level for everything; lit: for a baked light
      that tells a floor in the sun from one in the shade (BK.lit): the floor in the sun */
@@ -53,6 +54,8 @@
     const l = 0.3 * sun[0] + 0.5 * sun[1] + 0.2 * sun[2]; sun = mix(sun, [l, l, l], 0.45 * (1 - ease(el / 12)));
     sky = sky.map((v, c) => v * (1 + ([0.95, 0.985, 1.06][c] - 1) * (1 - ease(el / 15))));
     // the opening of the camera: wider for a low sun, as the references of the day have it (house.py); a little closed for a high one
+    // the shade is a quarter less blue than that sky makes it: a cool grey beside the warm plaster, not a blue patch (glass and steel mirror the sky as it is)
+    { const m = 0.2126 * sky[0] + 0.7152 * sky[1] + 0.0722 * sky[2]; sky = sky.map((v) => v + (m - v) * LT.CALM); }
     const up = LT.OPENING * (el < 39.2 ? Math.pow(2, 0.45 * ((39.3 - Math.max(el, 0)) / 18.6)) : Math.pow(floor[0], -0.5));
     // at sunrise and sunset a photographer opens the camera for the house and holds the sky back (hold: look/sky.js)
     const dusk = 1 + 0.85 * (1 - ease(el / 11)) * (el < 0 ? 1 - ease((-el - 3) / 9) : 1);
@@ -82,7 +85,7 @@
      the screen shows: what the sun lights is LIFT brighter and the shade SOFT lighter (not the darkest tones: the navy of the cells stays
      navy), the lights lean to WARM, the shade is less blue by SHADE, and colours are RICH stronger.
      Nothing in it depends on the place in the picture (no dark corners, no haze), and no edge of a shadow moves */
-  LT.GRADE = { LIFT: 0.09, SOFT: 0.15, WARM: [0.010, 0.003, -0.011], SHADE: [0.007, 0.001, -0.009], RICH: 0.05 };
+  LT.GRADE = { LIFT: 0.06, SOFT: 0.15, WARM: [0.005, 0.001, -0.005], SHADE: [0.004, 0.001, -0.005], RICH: 0.04 };
   LT.tone = function (renderer) {
     const ch = T.ShaderChunk;
     if (ch.tonemapping_pars_fragment.indexOf('agxStG') < 0) {
@@ -146,7 +149,7 @@
               vec3 s = inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ); float l = length( s.xz );
               if ( l > 0.02 ) r.xz = vec2( r.x * s.z - r.z * s.x, dot( r.xz, s.xz ) ) / l;
               // as bright as the sky's light is now; near the horizon the glow round the sun goes with it
-              k = hemisphereLights[ 0 ].skyColor * vec3( ${NOON[2].map((v) => (1 / (v * Math.PI)).toFixed(4)).join(', ')} ) * mix( 0.5, 1.0, smoothstep( - 0.03, 0.2, s.y ) );
+              k = hemisphereLights[ 0 ].skyColor * vec3( ${LT.at(NOON[0]).sky.map((v) => (1 / (v * Math.PI)).toFixed(4)).join(', ')} ) * mix( 0.5, 1.0, smoothstep( - 0.03, 0.2, s.y ) );
             }
           #endif
           return textureCubeUV( envMap, r, roughness ).rgb * envMapIntensity * k;
