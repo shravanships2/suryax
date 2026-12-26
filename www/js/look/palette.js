@@ -19,7 +19,7 @@
   // stone, sand, faded clay, grey lime wash: the walls next door, all of one family with ours and a step quieter; their edges a little lighter,
   // their roofs of old cement a step darker than our floor
   const NEXT = [[0.395, 0.383, 0.357], [0.388, 0.366, 0.332], [0.380, 0.357, 0.334], [0.368, 0.368, 0.351]], CEMENT = [0.335, 0.327, 0.307];
-  const STONE = [0.42, 0.415, 0.40], ZINC = [0.56, 0.575, 0.59], ALU = [0.80, 0.81, 0.82];          // concrete, dull galvanised steel, aluminium
+  const STONE = [0.37, 0.374, 0.372], ZINC = [0.56, 0.575, 0.59], ALU = [0.80, 0.81, 0.82];          // concrete, dull galvanised steel, aluminium
   const SHELL = [0.66, 0.685, 0.70], WHITE = [0.86, 0.855, 0.835];                                 // white plastic and enamel, fresh white paint
   const DARK = [0.021, 0.022, 0.026], IRON = [0.055, 0.057, 0.061], NAVY = [0.018, 0.028, 0.055];  // a tank, painted iron, the tubes of a water heater
   const BROWN = [0.23, 0.15, 0.10], LEAF = [0.08, 0.125, 0.06];
@@ -33,7 +33,7 @@
     // grey has white trim: that, and not a darker grey, tells it from the house next door
     'wall-grey': [0.42, 0.435, 0.445], 'plinth-grey': [0.42, 0.435, 0.445], 'band-grey': WHITE, 'coping-grey': WHITE,
     'slab-tiles': FLOOR, 'slab-plain': TRIM, 'slab-mosaic': [0.70, 0.69, 0.665], 'slab-terracotta': [0.32, 0.205, 0.145],
-    sill: [0.42, 0.405, 0.375], sash: [0.055, 0.042, 0.034],
+    sill: [0.42, 0.405, 0.375], sash: [0.105, 0.078, 0.060],
     door: BROWN, doorFrame: TRIM, winFrame: TRIM, winGlass: [0.07, 0.10, 0.12],
     gate: IRON, gateSheet: [0.11, 0.113, 0.118], gateIn: [0.03, 0.029, 0.028], gateFloor: [0.15, 0.145, 0.135],
 
@@ -43,8 +43,8 @@
     nextRoof: CEMENT, nextStone: [0.36, 0.355, 0.34],
 
     /* steel and aluminium. Zinc a step cooler than the references': by a floor in the sun it was the colour of the floor */
-    'coat:zam': [0.365, 0.411, 0.462], 'coat:galvalume': [0.74, 0.75, 0.76], 'coat:hdg': [0.69, 0.70, 0.71], 'coat:pregi': [0.70, 0.71, 0.72],
-    'coat:alu': ALU, 'coat:paint': [0.12, 0.125, 0.13], zam: [0.365, 0.411, 0.462], hdg: [0.66, 0.67, 0.68], gal: [0.69, 0.70, 0.71],
+    'coat:zam': [0.43, 0.485, 0.545], 'coat:galvalume': [0.74, 0.75, 0.76], 'coat:hdg': [0.64, 0.685, 0.73], 'coat:pregi': [0.70, 0.71, 0.72],
+    'coat:alu': ALU, 'coat:paint': [0.12, 0.125, 0.13], zam: [0.43, 0.485, 0.545], hdg: [0.62, 0.665, 0.71], gal: [0.69, 0.70, 0.71],
     steel: ZINC, gipipe: ZINC, wire: [0.62, 0.63, 0.64], alu: ALU, bolt: ALU, copper: [0.36, 0.205, 0.13], rebar: [0.17, 0.12, 0.09],
     // the frame and the back of a panel; its glass is surface.js's
     'frame:silver': [0.62, 0.66, 0.70], 'frame:dull': [0.26, 0.27, 0.285], 'frame:black': [0.03, 0.031, 0.034], 'back:white': [0.68, 0.68, 0.665], 'back:black': DARK, 'back:glass': [0.05, 0.06, 0.08], jbox: DARK,
@@ -56,7 +56,7 @@
     tin: [0.50, 0.515, 0.53], tinC: [0.50, 0.515, 0.53], poly: [0.66, 0.72, 0.75], mat: [0.33, 0.28, 0.205], pot: [0.27, 0.172, 0.12],
 
     /* round the house. leaves and fronds are drawn in their own greens (leafTex and frondTex in scene.js); here a little deeper */
-    leaf: LEAF, crown: [0.095, 0.145, 0.072], crown2: LEAF, crownThin: [0.12, 0.18, 0.10], crown2Thin: [0.10, 0.155, 0.085], frond: [0.085, 0.135, 0.065], leaves: [0.62, 0.80, 0.98], fronds: [0.60, 0.72, 0.72], core: [0.066, 0.092, 0.064],
+    leaf: LEAF, crown: [0.095, 0.145, 0.072], crown2: LEAF, crownThin: [0.12, 0.18, 0.10], crown2Thin: [0.10, 0.155, 0.085], frond: [0.085, 0.135, 0.065], leaves: [0.40, 0.54, 0.54], fronds: [0.60, 0.72, 0.72], core: [0.040, 0.062, 0.040],
     conduit: [0.040, 0.041, 0.044],                                  // the pipe the cables of a table go down in
     trunk: [0.14, 0.112, 0.088], ground: FLOOR, road: [0.166, 0.176, 0.190], roadEdge: [0.52, 0.525, 0.52],
 
@@ -89,17 +89,17 @@
   /* the paints of a building that is not ours: a function that gives for the name of a material the one it has here. What stands on it
      keeps its own (a tank is black, a door is painted, steel is steel); only walls, edges and roofs are changed */
   const by = new WeakMap();
-  // of the colour of the light they keep two thirds: at four in the afternoon the houses next door were more golden than ours
-  const dull = (m) => {
-    m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix( vec3( dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) ) ), outgoingLight, 0.70 );\n#include <opaque_fragment>'); };
-    m.customProgramCacheKey = () => 'next';
+  /* a material that keeps only a part k of the colour of the light: at four in the afternoon the houses next door were more golden than ours */
+  P.dull = (m, k) => {
+    m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix( vec3( dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) ) ), outgoingLight, ' + k.toFixed(2) + ' );\n#include <opaque_fragment>'); };
+    m.customProgramCacheKey = () => 'dull' + k;
     return m;
   };
   P.next = function (w, W, K) {
     let x = w; for (let i = 0; i < 9 && x.parent && W && W.by.get(x.parent); i++) x = W.by.get(x.parent);
     let list = W && by.get(W); if (W && !list) by.set(W, (list = W.list.filter((q) => !q.own && !q.parent).map((q) => q.id)));
     const at = list ? list.indexOf(x.id) : -1, i = ((at < 0 ? 0 : at) + (W && W.house ? K.hash(W.house.id) : 0)) % NEXT.length;
-    const own = (name, r) => K.mat(name, () => dull(K.std('#B0A898', { roughness: r })));
+    const own = (name, r) => K.mat(name, () => P.dull(K.std('#B0A898', { roughness: r }), 0.7));
     return (key, mt) => {
       if (/^(nWall|arch(White))/.test(key)) return own('nextWall' + i, 0.9);
       if (key === 'nBand' || key === 'nCoping' || key === 'archCap') return own('nextTrim' + i, 0.85);

@@ -62,11 +62,11 @@
       s.vertexShader = 'varying vec3 vLeaf;' + (depth ? '' : ' attribute float wide; varying float vWide;') + '\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvLeaf = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;' + (depth ? '' : ' vWide = wide;'));
       s.fragmentShader = 'uniform float leafTurn; varying vec3 vLeaf;' + (depth ? '' : ' varying float vWide;') + '\n' + s.fragmentShader
         .replace('void main() {', () => AIR + '\nvoid main() {')
-        .replace('#include <alphatest_fragment>', 'if ( diffuseColor.a < leafAir( vLeaf ) ) discard; diffuseColor.a = 1.0;')
+        .replace('#include <alphatest_fragment>', 'if ( smoothstep( 0.10, 0.62, diffuseColor.a ) < leafAir( vLeaf ) ) discard; diffuseColor.a = 1.0;')
         .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
           normal = normalize( vNormal );
           #if NUM_DIR_LIGHTS > 0
-            normal = normalize( normal + 0.38 * directionalLights[ 0 ].direction );
+            normal = normalize( normal + 0.28 * directionalLights[ 0 ].direction );
           #endif`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
           // light that comes through the leaves, on the side away from the sun: greener than what they throw back
@@ -842,7 +842,7 @@
         const l0 = lump(x, y, z), h = 0.16, gx = lump(x + h, y, z) - l0, gy = lump(x, y + h, z) - l0, gz = lump(x, y, z + h) - l0;
         let ox = x, oy = (y - midY) * (R / Math.max(0.3, H / 2)) + 0.30 * R, oz = z; let l = Math.hypot(ox, oy, oz) || 1; ox = ox / l - gx * 1.5; oy = oy / l - gy * 1.5; oz = oz / l - gz * 1.5; l = Math.hypot(ox, oy, oz) || 1;
         nor[at] = ox / l; nor[at + 1] = oy / l; nor[at + 2] = oz / l;
-        const er = edge(y), inn = Math.max(0, Math.min(1, (er - Math.hypot(x, z)) / Math.max(0.25, 0.5 * er))), tone = (0.62 + 0.38 * sm(Math.max(0, Math.min(1, l0 * 1.5 - 0.2)))) * (1 - 0.42 * sm(inn)) * (0.80 + 0.20 * Math.max(0, Math.min(1, (y - base) / (0.45 * H))));
+        const er = edge(y), inn = Math.max(0, Math.min(1, (er - Math.hypot(x, z)) / Math.max(0.25, 0.5 * er))), tone = (0.50 + 0.62 * sm(Math.max(0, Math.min(1, l0 * 1.7 - 0.32)))) * (1 - 0.45 * sm(inn)) * (0.80 + 0.20 * Math.max(0, Math.min(1, (y - base) / (0.45 * H))));
         col[at] = tone; col[at + 1] = tone; col[at + 2] = tone * 0.97 + 0.03;
       }
       uv.set(UV, i * 12);

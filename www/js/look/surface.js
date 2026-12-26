@@ -17,7 +17,7 @@
      and hue how much of the colour of both it keeps (onRoof below), tex a drawn finish (none: any older texture is taken off; 'keep':
      the older one stays). A name not here is left as it is made. 'wall-peach' is found as 'wall', 'nWall3' as 'nWall', 'coatTint:hdg'
      as 'coatTint' */
-  const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.48, 0.88, 1.4, 0.95, null, 0.4);
+  const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.42, 0.88, 1.4, 0.95, null, 0.35);
   SF.F = {
     // plaster and concrete: matte, plain
     wall: f(0.9), band: f(0.85), coping: f(0.85), plinth: f(0.9), nWall: f(0.9), nBand: f(0.85), nCoping: f(0.85), nSlab: f(0.9),
@@ -37,7 +37,7 @@
     tinC: f(0.6, 0.3, 1.2, 0, 'ribs'), tin: f(0.6, 0.3, 1.2, 0, 'ribsFlat'), poly: f(0.35, 0, 1.2, 0, 'ribs'), mat: drawnOn(0.95, 'reeds'), grill: drawnOn(0.8, 'bars'),
     pot: f(0.9), leaf: f(0.95), trunk: f(0.95), rebar: f(0.85), moduleLabel: drawnOn(0.85, 'keep'), archModule: f(0.3, 0, 1.3, 0), archModuleSee: f(0.3, 0, 1.3, 0),
   };
-  SF.STEEL = [0.10, 1.0, 0, 2.0];
+  SF.STEEL = [0.16, 1.05, 0.02, 2.0];
   /* what is uneven about a material. broad: cloudy mottling a hand to a metre wide; grain: what a roller, a float or a mould leaves, 2 to
      8 mm; run: marks of rain down an upright face; slab: the difference between two floor slabs of 1.2 m; bump: how rough to the light;
      dust: on what looks up; shine: how much the gloss changes from place to place. 0.1: from 5 percent darker to 5 percent lighter */
@@ -130,7 +130,7 @@
   /* the steel of a table knows how high it stands over its floor (floorY, scene.js). FOOT: near it a face in the shade mirrors the shade of its
      own post and block: how light it is at the floor, and from how high (metres) it is as light as elsewhere; the third: how much more
      of the sun a dull zinc sends back than one bounce of light in it does (three.js counts one) */
-  SF.FOOT = [0.38, 0.55, 1.9];
+  SF.FOOT = [0.5, 0.5, 1.9];
   function onRoof(m, k, hue, how, stands) {
     const lit = (m.roofLit = { value: new T.Vector4(SF.ROOF[0] * k, SF.ROOF[1] * k, SF.ROOF[2] * k, hue) }), see = (m.roofSee = { value: new T.Vector4(...how) }), ft = (m.roofFoot = { value: new T.Vector3(...SF.FOOT) });
     m.onBeforeCompile = (s) => {

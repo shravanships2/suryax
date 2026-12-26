@@ -64,7 +64,7 @@
     [sun, sky, ground, back] = [sun, sky, ground, back].map((q) => q.map((v) => v * up * dusk));
     // after sunset the light holds for three degrees, as an eye gets used to it, then goes over to a quiet blue night within nine more
     if (el < 0) { const n = ease((-el - 3) / 9); sky = mix(sky, LT.NIGHT.sky, n); ground = mix(ground, LT.NIGHT.ground, n); back = mix(back, LT.NIGHT.back, n); }
-    return { sun, sky, ground, back, hold: Math.pow(dusk, 0.75) };
+    return { sun, sky, ground, back, hold: Math.pow(dusk, 0.4) };
   };
 
   /* what a wall gets of the sky by the way it looks: [towards the sun, away from it], against the mean of all ways (1). Counted from the

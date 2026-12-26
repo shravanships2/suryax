@@ -267,7 +267,7 @@
       vec3 H = P + D * t, wall = mix( vec3( 0.56, 0.51, 0.43 ), vec3( 0.44, 0.50, 0.49 ), step( 0.55, vOwn.y ) ), c = wall * 0.8;
       if ( t >= tz ) { float u = H.x + ( vOwn.z - 0.5 ) * 1.7; c = mix( wall, vec3( 0.12, 0.075, 0.045 ), step( abs( u ), 0.43 ) * step( H.y, 1.18 ) ); }
       else if ( t >= ty ) c = D.y > 0.0 ? vec3( 0.62, 0.60, 0.56 ) : vec3( 0.27, 0.225, 0.18 );
-      vec3 day = hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI, lamp = vec3( 1.70, 1.02, 0.50 ) * eve * step( vOwn.z, 0.62 ), seen;
+      vec3 day = hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI, lamp = vec3( 4.4, 2.75, 1.35 ) * eve * step( vOwn.z, 0.62 ), seen;
       vec3 up = vec3( 0.0, top - 0.25, 1.5 ) - H; float d2 = dot( up, up );
       seen = c * ( day * vec3( 1.0, 0.97, 0.90 ) * ( 0.95 / ( 1.0 + 0.62 * H.z * H.z ) + 0.03 ) + lamp * ( 0.12 + 0.75 / ( 1.0 + 0.6 * d2 ) ) );
       // the curtain, a hand behind the glass
@@ -300,7 +300,38 @@
       return x;
     });
   }
+  /* where a wall meets the ground, and where the wall next door meets ours in one plane: a fine joint and a breath of dark beside it, as they
+     have it (Blender's picture of the same scene has a base 8 to 10 of 255 darker at the foot of a wall than a metre off). A shade for the
+     eye, on the floor and on the wall next door; the sun's own shadows know nothing of it. mm: the joint, how far the dark goes */
+  const FOOT = (DT.FOOT = { joint: 13, line: 0.42, far: 380, dark: 0.13, wall: 150 });
+  function contact(w, W, add, K, ours) {
+    const G = RP.geo, T = K.T, poly = RP.plan.wallsOf(w), n = poly && poly.length, P = w.parent && W ? W.by.get(w.parent) : null, pos = [], col = [];
+    if (!(n > 2) || w.round || !HAS[w.kind] && w.kind !== 'mumty' || w.b.att) return;
+    const pt = (x, y, z, a) => { pos.push(x / 1000, z / 1000, -y / 1000); col.push(0, 0, 0, a); };
+    const quad = (a, b, c, d, a0, a1) => { for (const [q, k] of [[a, a0], [b, a0], [c, a1], [a, a0], [c, a1], [d, a1]]) pt(q[0], q[1], q[2], k); };   // a, b at the wall, c, d away from it
+    const E = poly.map((_, i) => G.edge(poly, i)), out = (i, o) => { const p = E[(i + n - 1) % n].n, q = E[i].n, k = o / Math.max(0.35, 1 + p[0] * q[0] + p[1] * q[1]); return [poly[i][0] + (p[0] + q[0]) * k, poly[i][1] + (p[1] + q[1]) * k]; };
+    const z = w.z0 + 2;
+    if (w.z0 < 1 || P) for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, m = spot(E[i], E[i].len / 2, 220);
+      if (E[i].len < 300 || (P && !G.inPoly(P.inner || P.poly, m[0], m[1]))) continue;      // a stair room at the edge of a roof has no floor outside
+      const at = (k, o) => [...out(k, o), z], J = FOOT.joint;
+      quad(at(i, 0), at(j, 0), at(j, J), at(i, J), FOOT.line, FOOT.line); quad(at(i, J), at(j, J), at(j, FOOT.far * 0.35), at(i, FOOT.far * 0.35), FOOT.dark, FOOT.dark * 0.38); quad(at(i, FOOT.far * 0.35), at(j, FOOT.far * 0.35), at(j, FOOT.far), at(i, FOOT.far), FOOT.dark * 0.38, 0);
+    }
+    // a house next door: the upright joint with ours, on its wall
+    const H = W && W.house;
+    if (!ours && !w.parent && H && H.id !== w.id && !H.round) for (const v of RP.plan.wallsOf(H)) for (let i = 0; i < n; i++) {
+      const e = E[i], s = (v[0] - e.a[0]) * e.d[0] + (v[1] - e.a[1]) * e.d[1], o = (v[0] - e.a[0]) * e.n[0] + (v[1] - e.a[1]) * e.n[1], first = Math.abs(s) < 60, last = Math.abs(s - e.len) < 60;
+      if (Math.abs(o) > 60 || (!first && !last) || e.len < 600) continue;
+      const top = Math.min(H.top || H.z1, w.top || w.z1), at = (k, h) => [...spot(e, first ? k : e.len - k, 2), h], J = FOOT.joint;
+      quad(at(0, 0), at(0, top), at(J, top), at(J, 0), FOOT.line, FOOT.line); quad(at(J, 0), at(J, top), at(FOOT.wall, top), at(FOOT.wall, 0), FOOT.dark, 0);
+    }
+    if (!pos.length) return;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 4));
+    const x = add(K.mesh(g, K.mat('contact', () => new T.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide })), false));
+    x.raycast = () => {}; x.receiveShadow = false; x.renderOrder = 2; Object.assign(x.userData, { noocc: true, nobake: true, look: true, decor: true });
+  }
   DT.house = function (w, W, add, m, ours, K) {
+    contact(w, W, add, K, ours);
     if (doorsApart()) RP.look.doors.house(w, W, add, m, ours, K);
     if (w.kind === 'mumty') {
       if (doorsApart()) return;

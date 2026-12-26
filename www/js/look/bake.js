@@ -24,7 +24,7 @@
     // the second light of that kind is no light of its own: it only turns the first (above)
     ch.lights_fragment_begin = ch.lights_fragment_begin.replace(/#pragma unroll_loop_start\s+for \( int i = 0; i < NUM_HEMI_LIGHTS; i \+\+ \) \{\s+irradiance \+= getHemisphereLightIrradiance\( hemisphereLights\[ i \], geometryNormal \);\s+\}\s+#pragma unroll_loop_end/, 'irradiance += getHemisphereLightIrradiance( hemisphereLights[ 0 ], geometryNormal );');
     ch.lights_fragment_maps = ch.lights_fragment_maps.replace(PATCH, `
-      float skySeen = 1.0, atFoot = 0.0;
+      float skySeen = 1.0;
       #if NUM_HEMI_LIGHTS > 0
         if ( lightMapTexel.a > 0.5 ) {
           // the sky is not the same all round: light.js says how much more of it a wall gets that looks to where the sun is, and one that looks away
@@ -35,10 +35,10 @@
           #endif
           // what is neither sky nor ground nor a floor in the sun is a thing in the shade: it sends back a little of the sky's light, as blue as that is
           float up = dot( normal, hemisphereLights[ 0 ].direction ), hid = clamp( 1.0 + 0.19 * ( 1.0 - up * up ) - lightMapTexel.r - lightMapTexel.g - lightMapTexel.b, 0.0, 1.0 );
-          irradiance = ( lightMapTexel.r * round + ${BK.dim.toFixed(3)} * hid ) * hemisphereLights[ 0 ].skyColor + lightMapTexel.g * hemisphereLights[ 0 ].groundColor + lightMapTexel.b * ambientLightColor;
+          // a floor that sees little of the sky sees the lowest of it, and that is paler than what is overhead (by the sky of the website's picture)
+          vec3 sky = hemisphereLights[ 0 ].skyColor * mix( vec3( 1.07, 1.01, 0.84 ), vec3( 1.0 ), clamp( max( lightMapTexel.r, 1.0 - max( up, 0.0 ) ), 0.0, 1.0 ) );
+          irradiance = ( lightMapTexel.r * round + ${BK.dim.toFixed(3)} * hid ) * sky + lightMapTexel.g * hemisphereLights[ 0 ].groundColor + lightMapTexel.b * ambientLightColor;
           skySeen = clamp( lightMapTexel.r + 0.35 * lightMapTexel.g, 0.0, 1.0 );
-          // a floor by the foot of a wall: how near, by how much of the sky the wall takes from it
-          atFoot = smoothstep( 0.97, 0.45, lightMapTexel.r ) * smoothstep( 0.6, 0.9, up );
         } else if ( ambientLightColor.g > 0.0 ) irradiance = 0.78 * irradiance - 0.53 * ambientLightColor;
       #endif`) + `
       #if defined( USE_LIGHTMAP ) && defined( RE_IndirectDiffuse )
@@ -49,8 +49,6 @@
     ch.lights_fragment_end = `
       #if defined( USE_LIGHTMAP ) && defined( RE_IndirectDiffuse ) && defined( RE_IndirectSpecular )
         radiance *= 0.18 + 0.82 * skySeen;
-        // in the sun too: by Blender's picture of the same scene the base before a wall is 8 to 10 of 255 darker at its foot than a metre off
-        reflectedLight.directDiffuse *= 1.0 - 0.15 * atFoot;
       #endif
       ` + ch.lights_fragment_end;
   }
