@@ -5,6 +5,18 @@
   if (TRY.off('bake')) window.SURYAX_BAKE = 0;
   if (TRY.off('still')) window.SURYAX_STILL = 0;
   const say = (TRY.say = (t) => { try { if (N && N.say) { N.say(String(t)); return; } } catch (e) { /* said below */ } console.log('GLT ' + t); });
+  const fix = (q.get('fix') || '').split('.'); TRY.fix = (k) => fix.includes(k);
+  TRY.glsl = (g) => {
+    const LOOK = 'back = textureLod( tSun, ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz, 0.0 );', put = (a, b) => { if (g.indexOf(a) < 0) console.log('ROOFAPP error try: not found ' + a.slice(0, 40)); g = g.replace(a, b); };
+    if (TRY.fix('tex')) { put(LOOK, 'back = texture( tSun, ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz );'); put('float v = textureLod( tDepth, vec3( clamp( p.xy, box[ i ].xy, box[ i ].zw ), p.z ), 0.0 );', 'float v = texture( tDepth, vec3( clamp( p.xy, box[ i ].xy, box[ i ].zw ), p.z ) );'); }
+    if (TRY.fix('clamp')) put(LOOK, 'back = textureLod( tSun, clamp( ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz, vec3( 0.001 ), vec3( 0.999 ) ), 0.0 );');
+    if (TRY.fix('nolook')) put(LOOK, 'back = 0.5 * q.x;');
+    if (TRY.fix('one')) put(LOOK, 'back = textureLod( tDepth, clamp( ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz, vec3( 0.001 ), vec3( 0.999 ) ), 0.0 );');
+    if (TRY.fix('cont')) { put('float c = dot( n, d[ i ] ); if ( c <= 0.0 ) continue;', 'float c = dot( n, d[ i ] ); if ( c > 0.0 ) {'); put('( 1.0 - v ) * back, 1.0 ) * c;', '( 1.0 - v ) * back, 1.0 ) * c; }'); }
+    if (TRY.fix('always')) { put('if ( d[ i ].y < 0.0 && lit > 0.5 ) { vec3 q', '{ vec3 q'); put(LOOK, 'float b2 = textureLod( tSun, ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz, 0.0 ); if ( d[ i ].y < 0.0 && lit > 0.5 ) back = b2;'); }
+    if (TRY.fix('split')) { put(LOOK, 'back = 0.0; late[ i ] = vec4( ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz, 1.0 ); part[ i ] = ( 1.0 - v ) * c;'); put('vec4 s = vec4( 0.0 );', 'vec4 s = vec4( 0.0 ); vec4 late[ 4 ]; float part[ 4 ]; for ( int i = 0; i < 4; i ++ ) { late[ i ] = vec4( 0.5, 0.5, 0.5, 0.0 ); part[ i ] = 0.0; }'); put('return s;', 'for ( int i = 0; i < 4; i ++ ) if ( late[ i ].w > 0.5 ) s.z += part[ i ] * textureLod( tSun, late[ i ].xyz, 0.0 ); return s;'); }
+    return g;
+  };
   if (!q.get('trace')) return;
   const P = WebGL2RenderingContext.prototype, fin = P.finish; let n = 0, prog = null, fb = null, busy = false; const fbs = new Map(), progs = new Map(), texs = new Map(), names = new Map();
   const id = (m, x) => { if (!x) return 0; if (!m.has(x)) m.set(x, m.size + 1); return m.get(x); };

@@ -16,6 +16,7 @@ while [ $((SECONDS - t0)) -lt "$secs" ]; do
   a="$(timeout 12 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)"
   mem="$(free -m | awk '/Mem/{print $3 "/" $2}')"; q="$(ps -eo rss=,pcpu=,comm= | grep -i qemu | sort -rn | head -1)"
   echo "$((SECONDS - t0)) s: $a | computer $mem MB | $q | $(grep -c GLT "$out/log.txt") calls | $(grep -c 'ROOFAPP drawn' "$out/log.txt") drawn"
+  if [ "$a" != ok ]; then for t in $(pgrep -f qemu-system); do echo "   states of $t: $(cat /proc/$t/task/*/stat 2>/dev/null | sed -E 's/^[0-9]+ \(.*\) (.).*/\1/' | sort | uniq -c | tr '\n' ' ')"; done; ps -eo pid,pcpu,comm,args | grep -i crashpad | grep -v grep | cut -c1-160 | head -3; fi
   if [ -z "$q" ]; then dead=yes; echo "DEAD after $((SECONDS - t0)) s"; break; fi
   case $n in 6|14|24|36) timeout 40 adb exec-out screencap -p < /dev/null > "$out/shot-$n.png" 2>/dev/null; ls -la "$out/shot-$n.png" | awk '{print $5, $9}' ;; esac
 done
@@ -24,5 +25,5 @@ echo "== RESULT dead=$dead page=$page"
 echo "== the app's last lines"; grep -v "already non-indexed" "$out/log.txt" | tail -45 | cut -c1-330
 echo "== errors"; grep -iE "ROOFAPP error|THREE.WebGL|Shader Error|INVALID_|TypeError|lost" "$out/log.txt" | sort | uniq -c | sort -rn | head -20 | cut -c1-400
 echo "== the computer's own log"; sudo dmesg 2>/dev/null | grep -iE "segfault|traps|oom|killed|qemu" | tail -12
-ls -la /tmp/android-runner/ 2>/dev/null | tail -20; find /tmp/android-runner -name '*.dmp' 2>/dev/null | head
+ls -la /tmp/android-runner/ 2>/dev/null | tail -20; find /tmp/android-runner -type f 2>/dev/null | xargs -r ls -la | head -20
 exit 0

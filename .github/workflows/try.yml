@@ -1,7 +1,6 @@
 # only on the branch web-check: trials of Claude. Nothing is released, no secret is used.
 name: Trials
 on: { push: { branches: [web-check] } }
-concurrency: { group: trials, cancel-in-progress: true }
 env: { ROOF_VERSION: '0.0.1' }
 jobs:
   android:
@@ -28,15 +27,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: trace, page: 'index.html?demo=1&trace=1', gpu: swiftshader_indirect, secs: 420 }
-          - { name: plain, page: 'index.html?demo=1', gpu: swiftshader_indirect, secs: 200 }
-          - { name: nobake, page: 'index.html?demo=1&off=bake', gpu: swiftshader_indirect, secs: 200 }
-          - { name: notab, page: 'index.html?demo=1&off=tab', gpu: swiftshader_indirect, secs: 200 }
-          - { name: nosun, page: 'index.html?demo=1&off=sun', gpu: swiftshader_indirect, secs: 200 }
-          - { name: nostill, page: 'index.html?demo=1&off=still', gpu: swiftshader_indirect, secs: 200 }
-          - { name: nowear, page: 'index.html?demo=1&off=wear', gpu: swiftshader_indirect, secs: 200 }
-          - { name: nothing, page: 'index.html?demo=1&off=bake.tab.sun.still.wear.glint', gpu: swiftshader_indirect, secs: 200 }
-          - { name: angle, page: 'index.html?demo=1', gpu: swangle_indirect, secs: 200 }
+          - { name: trace, page: 'index.html?demo=1&trace=1', gpu: swiftshader_indirect, secs: 160 }
+          - { name: lit, page: 'index.html?demo=1&off=lit', gpu: swiftshader_indirect, secs: 160 }
+          - { name: tex, page: 'index.html?demo=1&fix=tex', gpu: swiftshader_indirect, secs: 160 }
+          - { name: clamp, page: 'index.html?demo=1&fix=clamp', gpu: swiftshader_indirect, secs: 160 }
+          - { name: nolook, page: 'index.html?demo=1&fix=nolook', gpu: swiftshader_indirect, secs: 160 }
+          - { name: one, page: 'index.html?demo=1&fix=one', gpu: swiftshader_indirect, secs: 160 }
+          - { name: cont, page: 'index.html?demo=1&fix=cont', gpu: swiftshader_indirect, secs: 160 }
+          - { name: always, page: 'index.html?demo=1&fix=always', gpu: swiftshader_indirect, secs: 160 }
+          - { name: split, page: 'index.html?demo=1&fix=split', gpu: swiftshader_indirect, secs: 160 }
+          - { name: near, page: 'index.html?demo=1&fix=near', gpu: swiftshader_indirect, secs: 160 }
+          - { name: d24, page: 'index.html?demo=1&fix=d24', gpu: swiftshader_indirect, secs: 160 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -65,17 +66,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "shots-${{ matrix.name }}", path: shots, retention-days: 1 }
-  fingers:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: 847636d92abedc02019c59e08d3c7270c8073610 }
-      - uses: actions/setup-node@v4
-        with: { node-version: '22' }
-      - run: |
-          npm install --no-save --no-package-lock playwright@1.56.0
-          npx playwright install --with-deps chromium
-      - run: node test/ui/fingers.cjs
   collect:
     needs: emulator
     if: always()
