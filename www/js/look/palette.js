@@ -29,6 +29,7 @@
     // grey has white trim: that, and not a darker grey, tells it from the house next door
     'wall-grey': [0.42, 0.435, 0.445], 'plinth-grey': [0.42, 0.435, 0.445], 'band-grey': WHITE, 'coping-grey': WHITE,
     'slab-tiles': FLOOR, 'slab-plain': TRIM, 'slab-mosaic': [0.70, 0.69, 0.665], 'slab-terracotta': [0.32, 0.205, 0.145],
+    sill: [0.42, 0.405, 0.375], sash: [0.055, 0.042, 0.034],
     door: BROWN, doorFrame: TRIM, winFrame: TRIM, winGlass: [0.07, 0.10, 0.12],
     gate: IRON, gateSheet: [0.11, 0.113, 0.118], gateIn: [0.03, 0.029, 0.028], gateFloor: [0.15, 0.145, 0.135],
 
@@ -41,7 +42,7 @@
     'coat:alu': ALU, 'coat:paint': [0.12, 0.125, 0.13], zam: [0.50, 0.52, 0.545], hdg: [0.66, 0.67, 0.68], gal: [0.69, 0.70, 0.71],
     steel: ZINC, gipipe: ZINC, wire: [0.62, 0.63, 0.64], alu: ALU, bolt: ALU, copper: [0.62, 0.40, 0.28], rebar: [0.17, 0.12, 0.09],
     // the frame and the back of a panel; its glass is surface.js's
-    'frame:silver': ALU, 'frame:black': [0.03, 0.031, 0.034], 'back:white': [0.68, 0.68, 0.665], 'back:black': DARK, 'back:glass': [0.05, 0.06, 0.08], jbox: DARK,
+    'frame:silver': [0.62, 0.66, 0.70], 'frame:black': [0.03, 0.031, 0.034], 'back:white': [0.68, 0.68, 0.665], 'back:black': DARK, 'back:glass': [0.05, 0.06, 0.08], jbox: DARK,
 
     /* what stands on a roof */
     civil: STONE, pole: STONE, tankBlack: DARK, tank: DARK, lid: DARK, dark: DARK, pipe: [0.62, 0.635, 0.64], insul: SHELL,

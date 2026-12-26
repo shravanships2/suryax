@@ -15,7 +15,7 @@
      and hue how much of the colour of both it keeps (onRoof below), tex a drawn finish (none: any older texture is taken off; 'keep':
      the older one stays). A name not here is left as it is made. 'wall-peach' is found as 'wall', 'nWall3' as 'nWall', 'coatTint:hdg'
      as 'coatTint' */
-  const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.48, 0.88, 1.4, 0.95);
+  const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.48, 0.88, 1.4, 0.95, null, 0.7);
   SF.F = {
     // plaster and concrete: matte, plain
     wall: f(0.9), band: f(0.85), coping: f(0.85), plinth: f(0.9), nWall: f(0.9), nBand: f(0.85), nCoping: f(0.85), nSlab: f(0.9),
@@ -23,7 +23,7 @@
     // floors
     'slab-tiles': drawnOn(0.92, 'tiles'), 'slab-terracotta': drawnOn(0.92, 'terracotta'), 'slab-mosaic': drawnOn(0.7, 'mosaic'), 'slab-plain': drawnOn(0.92, 'grain'),
     // wood, window, frames
-    door: f(0.6, 0, 1.2, 1.1), doorFrame: f(0.85), winFrame: f(0.85), winGlass: f(0.15, 0, 1.4, 0.2),
+    door: f(0.6, 0, 1.2, 1.1), doorFrame: f(0.85), winFrame: f(0.85), sill: f(0.75), sash: f(0.42, 0, 1.2, 0.4), winGlass: f(0.08, 0, 1.6, 0.35),
     // plastic, enamel, paint
     tank: f(0.42, 0, 1.5, 1.1), tankBlack: f(0.42, 0, 1.5, 1.1), lid: f(0.42, 0, 1.5, 1.1), pipe: f(0.55), insul: f(0.5), jbox: f(0.5), ac: f(0.6), white: f(0.7), dish: f(0.6),
     heaterTank: f(0.42, 0, 1.4, 1), heaterCap: f(0.6), heaterTube: f(0.2, 0, 1.4, 0.6), gate: f(0.65), gateSheet: f(0.65), grille: f(0.8), 'coat:paint': f(0.6),
@@ -34,6 +34,7 @@
     tinC: f(0.6, 0.3, 1.2, 0, 'ribs'), tin: f(0.6, 0.3, 1.2, 0, 'ribsFlat'), poly: f(0.35, 0, 1.2, 0, 'ribs'), mat: drawnOn(0.95, 'reeds'), grill: drawnOn(0.8, 'bars'),
     pot: f(0.9), leaf: f(0.95), trunk: f(0.95), rebar: f(0.85), moduleLabel: drawnOn(0.85, 'keep'), archModule: f(0.3, 0, 1.3, 0), archModuleSee: f(0.3, 0, 1.3, 0),
   };
+  SF.STEEL = [0.12, 1.9, 0.04, 1.2];
   SF.dress = function (key, m, K) {
     if (!m || !m.isMeshStandardMaterial) return;
     const F = SF.F, x = F[key] || F[key.replace(/\d+$/, '')] || F[key.replace(/[-:].*$/, '')];
@@ -44,7 +45,8 @@
     if (x.tex !== 'keep') m.map = x.tex ? drawn(x.tex, K) : null;
     if (x.tex === 'bars') m.alphaTest = 0.05;   // it is blended: far away it fades and does not vanish
     if (key === 'moduleLabel') m.color.setScalar(0.5);
-    if (sky) onRoof(m, x.roof, x.hue);
+    // steel tells the open side from the closed one; the rim of a panel is too thin for that (one light all over); plastic, wood, glass
+    if (sky) onRoof(m, x.roof, x.hue, x.m < 0.5 ? [0.42, 0.85, 0, 0] : key.startsWith('frame') ? [0.45, 0.6, 0.30, 0.8] : SF.STEEL);
   };
   /* what shines on a roof mirrors the lit floor it stands on as well as the sky: below the horizon the sky's picture has only the even
      ground, a roof in the sun is four times as light. In the references that is what makes a column warm grey and not dark blue, and
@@ -53,23 +55,22 @@
      And a dull surface spreads what it mirrors: half of the colour goes (hue), so that steel is neither blue under the sky nor brown
      over the floor */
   SF.ROOF = [0.42, 0.40, 0.365];
-  function onRoof(m, k, hue) {
-    const lit = (m.roofLit = { value: new T.Vector4(SF.ROOF[0] * k, SF.ROOF[1] * k, SF.ROOF[2] * k, hue) });
+  function onRoof(m, k, hue, how) {
+    const lit = (m.roofLit = { value: new T.Vector4(SF.ROOF[0] * k, SF.ROOF[1] * k, SF.ROOF[2] * k, hue) }), see = { value: new T.Vector4(...how) };
     m.onBeforeCompile = (s) => {
-      s.uniforms.roofLit = lit;
-      s.fragmentShader = 'uniform vec4 roofLit;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+      s.uniforms.roofLit = lit; s.uniforms.roofSee = see;
+      s.fragmentShader = 'uniform vec4 roofLit; uniform vec4 roofSee;\n' + s.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         #if defined( USE_ENVMAP ) && NUM_DIR_LIGHTS > 0 && NUM_HEMI_LIGHTS > 0
-          float rough2 = material.roughness * material.roughness, wide = 0.06 + 1.6 * rough2, open = 1.0;
+          float rough2 = material.roughness * material.roughness, wide = 0.06 + 1.6 * rough2, open = 1.0, floorSeen = 1.0;
           #ifdef USE_LIGHTMAP
-            open = metalnessFactor > 0.5 ? clamp( 0.05 + 1.9 * skySeen, 0.12, 1.0 ) : clamp( 0.42 + 0.85 * skySeen, 0.0, 1.0 );
+            // how much of the sky and how much of the lit floor lies open to this point: the baked light knows both (r and g; b)
+            open = clamp( roofSee.x + roofSee.y * skySeen, 0.12, 1.0 ); floorSeen = open;
+            if ( lightMapTexel.a > 0.5 && roofSee.w > 0.0 ) { floorSeen = clamp( roofSee.z + roofSee.w * lightMapTexel.b, 0.0, 1.0 ); skySeen = 1.0; }
           #endif
           vec3 mirrored = inverseTransformDirection( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, rough2 ), viewMatrix );
           vec3 floorLight = roofLit.rgb * ( directionalLights[ 0 ].color * max( 0.0, inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ).y ) + hemisphereLights[ 0 ].skyColor );
-          radiance += ( 1.0 - smoothstep( - wide, wide, mirrored.y ) ) * envMapIntensity * RECIPROCAL_PI * max( vec3( 0.0 ), floorLight - hemisphereLights[ 0 ].groundColor );
-          radiance = open * mix( vec3( dot( radiance, vec3( 0.3, 0.5, 0.2 ) ) ), radiance, roofLit.a );
-          #ifdef USE_LIGHTMAP
-            if ( metalnessFactor > 0.5 ) skySeen = 1.0;   // once is enough: a column under the panels mirrors what lies open beside it, its inside does not
-          #endif
+          radiance = open * radiance + floorSeen * ( 1.0 - smoothstep( - wide, wide, mirrored.y ) ) * envMapIntensity * RECIPROCAL_PI * max( vec3( 0.0 ), floorLight - hemisphereLights[ 0 ].groundColor );
+          radiance = mix( vec3( dot( radiance, vec3( 0.3, 0.5, 0.2 ) ) ), radiance, roofLit.a );
         #endif`);
     };
     m.customProgramCacheKey = () => 'roof';
@@ -83,6 +84,7 @@
   /* the smaller copies of a drawn finish that the graphics chip takes for what is farther away. They are made here, so that thin lines go
      quiet with the distance as they do in the references: from the third on only fade of a line's difference from the even colour is
      left. alpha under 1 (the lip of a panel's frame) stays as it is */
+  const LIPFAR = 0.5;   // and a rim that shares its point with glass gives half of that point back: far off it was wider than it is
   function smaller(w, h, data, fade) {
     const list = [{ data, width: w, height: h }]; let a = new Float32Array(w * h * 4), m = [0, 0, 0], n = 0;
     for (let i = 0; i < a.length; i += 4) { a[i] = DEC[data[i]]; a[i + 1] = DEC[data[i + 1]]; a[i + 2] = DEC[data[i + 2]]; a[i + 3] = data[i + 3] / 255; if (data[i + 3] === 255) { m[0] += a[i]; m[1] += a[i + 1]; m[2] += a[i + 2]; n++; } }
@@ -92,8 +94,8 @@
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const o = (y * W + x) * 4, i = ((h > 1 ? y * 2 : 0) * w + (w > 1 ? x * 2 : 0)) * 4;
         for (let c = 0; c < 4; c++) b[o + c] = (a[i + c] + a[i + dx + c] + a[i + dy + c] + a[i + dx + dy + c]) / 4;
-        const q = b[o + 3] > 0.99 ? k : 0; for (let c = 0; c < 3; c++) out[o + c] = ENC[Math.max(0, Math.min(4096, Math.round((b[o + c] + (m[c] - b[o + c]) * q) * 4096)))];
-        out[o + 3] = Math.round(b[o + 3] * 255);
+        const q = b[o + 3] > 0.99 ? k : l < 2 ? 0 : LIPFAR * b[o + 3]; for (let c = 0; c < 3; c++) out[o + c] = ENC[Math.max(0, Math.min(4096, Math.round((b[o + c] + (m[c] - b[o + c]) * q) * 4096)))];
+        out[o + 3] = Math.round((b[o + 3] + (1 - b[o + 3]) * (b[o + 3] > 0.99 ? 0 : q)) * 255);
       }
       list.push({ data: out, width: W, height: H }); a = b; w = W; h = H;
     }
@@ -180,11 +182,11 @@
      cells along in two halves with the clear gap between them), one quiet line between two cells, as wide as it needs to be to
      stay a line from 20 m (the references draw theirs 3.4 mm wide for that reason). No busbars: they are noise at any distance
      this app is seen from. Colours in sRGB, as the references have them. alpha 0 marks the lip: there the surface is metal. */
-  SF.CELL = { topcon: [9, 17, 34], hjt: [8, 13, 25], poly: [30, 41, 62] };
-  SF.LINE = { glass: [68, 81, 102], white: [138, 148, 164], black: [26, 31, 42], poly: [112, 122, 138] };
+  SF.CELL = { topcon: [4, 13, 27], hjt: [4, 9, 18], poly: [24, 36, 56] };
+  SF.LINE = { glass: [70, 87, 107], white: [138, 148, 164], black: [26, 31, 42], poly: [112, 122, 138] };
   SF.MID = { glass: [84, 99, 124], white: [150, 160, 175], black: [30, 35, 47] };   // the clear gap across the middle
   SF.LIP = { silver: [186, 197, 212], black: [30, 32, 36] };
-  SF.GLASS = { r: 0.16, e: 1.62, jitter: 2.5, far: 0.6 };
+  SF.GLASS = { r: 0.16, e: 1.7, jitter: 2.5, far: 0.85 };
   const LIPMM = 10;
   function front(L, K) {
     const W = 512, H = 1024, d = new Uint8Array(W * H * 4), poly = L.cells === 'poly', cols = 6, rows = poly ? 12 : L.rows || 24;

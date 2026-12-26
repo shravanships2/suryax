@@ -1205,7 +1205,7 @@
     await loadArt();
     const cam = CAM.state(), x = { p, res: st.res, S: A.S, year, person: VW.personSpot(st.res) }, out = [];
     // the pictures show the site as built: no colours by sun, no see-through panels, no marks
-    if (with3d) { say('roof', 'Rendering the model'); await new Promise((ok) => setTimeout(ok, 0)); SC.shotMode(true); if (RP.look && RP.look.ground) RP.look.ground.paper(true); SC.build(st.res, p, { person: x.person }); }
+    if (with3d) { say('roof', 'Rendering the model'); await new Promise((ok) => setTimeout(ok, 0)); SC.shotMode(true); SC.paper(true); SC.build(st.res, p, { person: x.person }); }
     personAt = with3d ? x.person : null;
     const cv = document.createElement('canvas');
     cv.width = PW; cv.height = PH;
@@ -1224,7 +1224,7 @@
         await new Promise((ok) => setTimeout(ok, 0));
       }
     } finally {
-      if (with3d) { SC.shotMode(false); if (RP.look && RP.look.ground) RP.look.ground.paper(false); CAM.setState(cam); A.sunNow(); A.rebuild(); SC.request(); }
+      if (with3d) { SC.shotMode(false); SC.paper(false); CAM.setState(cam); A.sunNow(); A.rebuild(); SC.request(); }
     }
     return out;
   };

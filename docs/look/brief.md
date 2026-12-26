@@ -38,3 +38,35 @@ What follows from it:
   names one.
 - The surrounding houses: the same family (light, edges, finish), ours the one that stands out. His older words still hold: no
   windows on the neighbours (12 Dec), ours in colour and as it is made, the rest quiet (look A), the worker in colour.
+
+# The second brief (Bharat, 26 Dec 2026, 11:13), in his words
+
+"Continue improving the 3D models in my app. Don't work on the app UI yet.
+
+GOAL: The home and its solar setup should look like a high-end, real-life architectural render, with one consistent aesthetic across the whole scene.
+
+LOCKED RULES
+- Keep all measurements exact: home, structure, panels, spacing, tilt, orientation, gates and doors.
+- Sun position and shadows must be physically accurate for the site's latitude, longitude, date, time and north direction. Never move the sun or fake a shadow to look better.
+- No grey placeholder objects anywhere. Everything gets believable color and texture.
+
+Use up to 8 helper agents, each with its own file. Only you join the files.
+1. Blender render and structure: build the best possible renders. Real thickness, bevels, joints, clamps, bolts, legs, base plates and wiring on the mounting structure. Realistic walls, roof, parapet and windows.
+2. Panels and materials: real cell grid, busbars, aluminium frame, glass reflections. PBR textures for metal, concrete, paint, wood, tile and glass, with slight natural variation and wear.
+3. Gates and doors: real frames, panels, hinges, handles, locks and depth. Smooth, believable open and close motion.
+4. Lighting, bloom and reflections: soft indirect light, ambient occlusion, environment reflections, correct exposure. Subtle bloom on bright glints only, never a hazy glow.
+5. Surroundings: ground, road, compound wall, neighbouring buildings, trees, plants and vehicles, in natural colors and correct scale. They must not steal focus from the home or add shadows that don't exist on site unless marked as decorative.
+6. Sky and sun: realistic sky, clouds and sun that change from sunrise to sunset, matched to the scene's colors and mood.
+7. Accuracy checker: compare measurements before and after. Check sun angle and shadow length against a trusted solar position calculator at morning, noon and evening, in summer and winter.
+8. Performance and export: make materials, baked lighting and textures look in the app as they do in Blender. Keep it smooth on [target device].
+
+LOOK AT YOUR OWN WORK: After each round, take screenshots from the same camera angles, in the app and in Blender, and place them beside the references. Write the five ugliest things, fix them, repeat. At least 4 rounds.
+A fresh helper who built nothing judges each round, scoring 1-10 on realism, materials, lighting, sky, surroundings and overall harmony.
+
+DONE WHEN: Every score is 8 or higher, measurements are unchanged, sun angle is within 1 degree of the calculator, shadows match, and the app runs smoothly. Show before, after and reference side by side, plus the accuracy report."
+
+An hour before (10:50): "contine where you left off and use less worker if there aren't use of them." (eight helpers had used up the week's limit the night before). So: three helpers for what can be done apart (gates and doors, surroundings, sky), the rest by Claude, one fresh judge a round.
+
+What follows from it, against the first brief: the deep green and the plinth give way to a real ground and a real sky; what is not ours gets its own quiet natural colours in place of one grey
+(no windows on neighbours stays: his word of 12 Dec); the sun gets its true width (0.53 degrees, it was 1.6 as in the website's render), and nothing drawn for the eye throws a shadow
+on the roof that the plan does not have. "[target device]" is still not filled in: a mid-range Android of 12,000 to 15,000 rupees is assumed.

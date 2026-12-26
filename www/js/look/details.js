@@ -225,8 +225,37 @@
   }
   // the frames have the colour of the coping: on a house of another wall colour that is a colour of its own
   const trim = (W, m, K, own) => { const c = K.wallsOf(W, m).coping; return c === m.coping ? own : c; };
+  const doorsApart = () => !!(RP.look.doors && RP.look.doors.house);   // look/doors.js draws every door and gate where it is there
+  /* the openings the windows need in the walls (scene.js, cutsOf): a window is set into its wall */
+  const known = new WeakMap(), openingsOf = (w, W) => { let o = known.get(w); if (!o) known.set(w, (o = DT.openings(w, W))); return o; };
+  DT.openingsOf = openingsOf;
+  DT.holes = (w, W) => (w.own && HAS[w.kind] && w.shape === 'prism' && !w.round ? openingsOf(w, W).wins.map((q) => ({ i: q.wall, s0: q.s0, s1: q.s1, z0: q.z0, z1: q.z1 })) : []);
+  /* a window as it is fitted here: the plaster turns into the opening, a stone sill, an aluminium frame with two sliding halves, one a
+     little before the other, dark glass with a curtain drawn to one side behind it. All of it inside the wall but the sill's nose */
+  const SET = (DT.SET = { deep: 110, frame: 45, sash: 38, step: 18, sill: 30, nose: 28 });
+  function window(P, e, q, r) {
+    const { s0, s1, z0, z1 } = q, D = -SET.deep, f = SET.frame, a = SET.sash, mid = (s0 + s1) / 2;
+    // the sides of the opening, seen from outside
+    side(P.wall, e, s0, z0, z1, D, 0, 1, 1); side(P.wall, e, s1, z0, z1, D, 0, -1, 1); level(P.wall, e, s0, s1, z1, D, 0, -1, 1);
+    // the sill, its nose a little over the wall
+    level(P.sill, e, s0 - 20, s1 + 20, z0 + SET.sill, 0, SET.nose, 1, 1); level(P.sill, e, s0, s1, z0 + SET.sill, D, 0, 1, 1); flat(P.sill, e, s0 - 20, s1 + 20, z0, z0 + SET.sill, SET.nose, 1);
+    side(P.sill, e, s0 - 20, z0, z0 + SET.sill, 0, SET.nose, -1, 1); side(P.sill, e, s1 + 20, z0, z0 + SET.sill, 0, SET.nose, 1, 1); level(P.sill, e, s0 - 20, s1 + 20, z0, 0, SET.nose, -1, 1);
+    // the outer frame, then the two halves: the left one before the right one
+    const b = z0 + SET.sill, o = D + 46, bar = (u0, u1, v0, v1, out, back) => { flat(P.frame, e, u0, u1, v0, v1, out, 1); if (u1 - u0 < 120) { side(P.frame, e, u0, v0, v1, back, out, -1, 1); side(P.frame, e, u1, v0, v1, back, out, 1, 1); } else { level(P.frame, e, u0, u1, v1, back, out, 1, 1); level(P.frame, e, u0, u1, v0, back, out, -1, 1); } };
+    bar(s0, s0 + f, b, z1, o, D); bar(s1 - f, s1, b, z1, o, D); bar(s0 + f, s1 - f, z1 - f, z1, o, D); bar(s0 + f, s1 - f, b, b + f * 0.8, o, D);
+    const curtain = r() < 0.7 ? (r() < 0.5 ? -1 : 1) : 0, wide = 0.45 + 0.4 * r();
+    [[s0 + f, mid + a / 2, o - 8], [mid - a / 2, s1 - f, o - 8 - SET.step]].forEach(([u0, u1, out], k) => {
+      const v0 = b + f * 0.8, v1 = z1 - f;
+      bar(u0, u0 + a, v0, v1, out, D); bar(u1 - a, u1, v0, v1, out, D); bar(u0 + a, u1 - a, v1 - a, v1, out, D); bar(u0 + a, u1 - a, v0, v0 + a, out, D);
+      const g0 = u0 + a, g1 = u1 - a, drawn = curtain && (curtain < 0) === (k === 0) ? wide : 0, at = curtain < 0 ? g0 + (g1 - g0) * drawn : g1 - (g1 - g0) * drawn;
+      // the glass, lighter where the curtain hangs behind it
+      if (drawn) { flat(P.glass, e, curtain < 0 ? g0 : at, curtain < 0 ? at : g1, v0 + a, v1 - a, out - 14, 2.6); flat(P.glass, e, curtain < 0 ? at : g0, curtain < 0 ? g1 : at, v0 + a, v1 - a, out - 14, 1); } else flat(P.glass, e, g0, g1, v0 + a, v1 - a, out - 14, 1);
+    });
+  }
   DT.house = function (w, W, add, m, ours, K) {
+    if (doorsApart()) RP.look.doors.house(w, W, add, m, ours, K);
     if (w.kind === 'mumty') {
+      if (doorsApart()) return;
       const D = RP.plan.doorOf(w, W);
       if (!D) return;
       const leaf = sheet(), fr = sheet();
@@ -237,15 +266,17 @@
       return;
     }
     if (!ours || !HAS[w.kind]) return;
-    const O = DT.openings(w, W), fr = sheet(), gl = sheet(), leaf = sheet(), st = sheet(), S = DOOR.step, past = WIN.frame + S.past;
-    for (const q of O.wins) { frame(fr, q.e, q.s0, q.s1, q.z0, q.z1, OUT.win); flat(gl, q.e, q.s0, q.s1, q.z0, q.z1, OUT.win[1], 1); }
-    for (const d of O.door ? [O.door].concat(O.doors) : O.doors) {
+    const O = openingsOf(w, W), fr = sheet(), gl = sheet(), leaf = sheet(), st = sheet(), S = DOOR.step, past = WIN.frame + S.past, wc = K.wallsOf(W, m);
+    const P = { wall: sheet(), sill: sheet(), frame: sheet(), glass: gl }, r = K.seeded(K.hash(w.id) + 31);
+    for (const q of O.wins) window(P, q.e, q, r);
+    put(P.wall, add, K, wc.wall, { look: true }); put(P.sill, add, K, K.mat('sill', () => K.std('#B9B2A6', { roughness: 0.7 })), { look: true, solid: true }); put(P.frame, add, K, K.mat('sash', () => K.std('#4A3B30', { roughness: 0.45 })), { look: true });
+    for (const d of doorsApart() ? [] : O.door ? [O.door].concat(O.doors) : O.doors) {
       door(leaf, fr, d.e, d.s0, d.s1, d.z0, d.z1, 'l', true);
       if (d.step) box(st, d.e, d.s0 - past, d.s1 + past, d.foot, d.foot + S.h, 0, S.out, 1);
     }
     put(leaf, add, K, m.door, { tones: true, look: true });
     put(st, add, K, K.wallsOf(W, m).coping, { solid: true, look: true });
     put(fr, add, K, trim(W, m, K, m.winFrame), { look: true });
-    put(gl, add, K, m.winGlass, { look: true });
+    put(gl, add, K, m.winGlass, { look: true, tones: true });
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

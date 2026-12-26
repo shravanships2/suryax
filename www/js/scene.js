@@ -542,6 +542,40 @@
     return g;
   }
   function ring(outer, inner, z0, z1) { return extrude(outer, z0, z1, [inner]); }
+  /* 6.21.0: the openings in the walls of a building, for its windows, doors and gates: [{ i: the wall (edge of the outline), s0, s1 along
+     it, z0, z1 above the ground }], mm. look/details.js and look/doors.js say where; what is set into them and the sides of the
+     opening are theirs too. For the eye only: the engine and the measuring see a whole wall */
+  function cutsOf(w, W) {
+    const out = [];
+    for (const x of [LK.details, LK.doors]) if (x && x.holes) for (const q of x.holes(w, W) || []) if (q.s1 - q.s0 > 50 && q.z1 - q.z0 > 50) out.push(q);
+    return out;
+  }
+  /* the same extrusion with its sides made anew, each wall a sheet with its openings left out */
+  function wallsCut(g, poly, z0, z1, cut) {
+    const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array, top = g.groups.find((q) => q.materialIndex === 0), n0 = top.start, n1 = top.start + top.count;
+    const pos = Array.from(P.slice(n0 * 3, n1 * 3)), nor = Array.from(N.slice(n0 * 3, n1 * 3)), uv = Array.from(U.slice(n0 * 2, n1 * 2)), flat0 = pos.length / 3;
+    for (let i = 0; i < poly.length; i++) {
+      const e = G.edge(poly, i), mine = cut.filter((q) => q.i === i).map((q) => ({ s0: Math.max(0, q.s0), s1: Math.min(e.len, q.s1), z0: Math.max(z0, q.z0), z1: Math.min(z1, q.z1) }));
+      const S = [...new Set([0, e.len, ...mine.flatMap((q) => [q.s0, q.s1])])].sort((a, b) => a - b), Z = [...new Set([z0, z1, ...mine.flatMap((q) => [q.z0, q.z1])])].sort((a, b) => a - b);
+      for (let a = 0; a + 1 < S.length; a++) {
+        // the pieces of one strip that lie over one another without an opening between them are one sheet
+        let from = null;
+        for (let b = 0; b < Z.length; b++) {
+          const open = b + 1 >= Z.length || mine.some((q) => q.s0 < S[a + 1] - 0.5 && q.s1 > S[a] + 0.5 && q.z0 < Z[b + 1] - 0.5 && q.z1 > Z[b] + 0.5);
+          if (!open && from == null) from = Z[b];
+          if (open && from != null) {
+            const c = [[S[a], from], [S[a + 1], from], [S[a + 1], Z[b]], [S[a], Z[b]]]; from = null;
+            for (const k of [0, 1, 2, 0, 2, 3]) { const x = e.a[0] + e.d[0] * c[k][0], y = e.a[1] + e.d[1] * c[k][0]; pos.push(x / 1000, c[k][1] / 1000, -y / 1000); nor.push(e.n[0], 0, -e.n[1]); uv.push(c[k][0] / 1000, c[k][1] / 1000); }
+          }
+        }
+      }
+    }
+    const out = new T.BufferGeometry();
+    out.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); out.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    out.addGroup(0, flat0, 0); out.addGroup(flat0, pos.length / 3 - flat0, 1);
+    g.dispose();
+    return out;
+  }
   function flat(poly, z, holes) {
     const g = new T.ShapeGeometry(shapeOf(poly, holes));
     g.rotateX(-Math.PI / 2);
@@ -902,7 +936,7 @@
         }
       } else {
         // 6.14: under a parapet on the chajja edge the walls stand in from it (w.body); the chajja strip fills the slab
-        const g = extrude(w.body || w.poly, w.z0, w.z1, holes);
+        const cut = cutsOf(w, W), g = cut.length ? wallsCut(extrude(w.body || w.poly, w.z0, w.z1, holes), w.body || w.poly, w.z0, w.z1, cut) : extrude(w.body || w.poly, w.z0, w.z1, holes);
         add(mesh(g, [slabM, wallM])); add(edges(g, edgeM));
         if (w.par && w.inner) {
           if (w.par.same !== false || w.inner.length !== w.poly.length) { const p = ring(w.poly, w.inner, w.z1, w.z1 + w.par.h); add(mesh(p, [copeM, wallM])); add(edges(p, edgeM)); }
@@ -1096,7 +1130,7 @@
       if (ds) { const sh = RP.plan.sheetOf(ds); sheetRoof(ds, sh, add, m, w.poly.map((q) => [q[0], q[1], sh.z(q)]), w.base + (w.h || 0)); }
     }
     contact(w, W, add);
-    finish(w, grp, ours, m);
+    finish(w, grp, ours, m, W);
     return grp;
   }
   /* 6.15.0, look A (the sixth paper, 6; board 4): a building that is not ours, and all that stands on it or round the
@@ -1109,8 +1143,10 @@
   const archGrey = () => mat('archGrey', () => std(ARCH.grey, { roughness: 0.6 }));
   const lumOf = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   SC.ARCH = ARCH;
-  function finish(w, grp, ours, m) {
+  function finish(w, grp, ours, m, W) {
     if (!LOOK.arch) return;
+    // 6.21.0 (Bharat, 26 Dec: "No grey placeholder objects anywhere"): what is not ours in its own colours (look/around.js)
+    if (!ours && LK.around && LK.around.finish && LK.world !== 'studio') { LK.around.finish(w, grp, W, m, K); return; }
     if (!ours && w.shape !== 'tree') {
       const white = archWhite(), grey = archGrey();
       const cap = LK.palette ? mat('archCap', () => std(ARCH.white, { roughness: 0.85 })) : white, by = { archCap: cap, archGrey: grey, archWhite: white };
@@ -1178,6 +1214,7 @@
      for now"): mild steel, painted, each leaf a frame of square tube, a sheet below its middle rail and bars
      above it. Drawing only: it takes no space and throws no shade on the roof. */
   function gate(w, add, m, W) {
+    if (LK.doors && LK.doors.gate && LK.doors.gate(w, add, m, W, K)) return;
     const e = G.edge(w.poly, 0), d = e.d, a = Math.atan2(d[1], d[0]), c = G.centroid(w.poly);
     // 6.10 (Bharat, 10 Dec 2026: "when we put front gate there is wall behind it"): the gate closes an opening in the
     // wall, as a gate to the parking or the porch does: dark inside it, a lintel over it, a jamb each side
@@ -1389,7 +1426,7 @@
     // On his own house an existing table is drawn as panels, in the look of an older module (blue cells on a white
     // backsheet, a silver frame) on plain grey steel, so it reads as a plant and not as ours. A neighbour's stay quiet
     const own = !g.ours && !!(g.surf && g.surf.own);
-    const quiet = LOOK.arch && !g.ours && !own;
+    const quiet = LOOK.arch && !g.ours && !own && !(LK.around && LK.around.finish && LK.world !== 'studio');
     const LM = quiet ? { glass: mat('archModule', () => std(ARCH.module, { roughness: 0.6 })), see: mat('archModuleSee', () => std(ARCH.module, { roughness: 0.6, transparent: true, opacity: 0.28, depthWrite: false })), frame: mat('archFrame', () => std(ARCH.grey, { roughness: 0.6, side: T.DoubleSide })), back: archGrey() }
       : lookMats(g.ours ? opts.look || { frame: 'silver', rear: 'glass', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 } : own ? { frame: 'silver', rear: 'white', cells: 'poly', rows: 12 } : { frame: 'silver', rear: 'white', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 });
     const add = (o, part) => { o.userData = { kind: 'table', id: g.id, part }; grp.add(o); return o; };
@@ -1904,6 +1941,10 @@
     grp.userData = { road: roads.length };
     return grp;
   }
+  /* 6.21.0: what our house stands in: look/around.js (the ground, the road, plants, in their own colours), or the slab on deep green
+     of look/ground.js where that file is not there or LK.world says 'studio' */
+  const WD = () => (LK.around && LK.around.site && LK.world !== 'studio' ? LK.around : LK.ground);
+  SC.paper = function (on) { for (const x of [LK.ground, LK.around, LK.sky]) if (x && x.paper) x.paper(on); };
   SC.build = function (res, plan, opts) {
     if (!SC.ok) return;
     const o = opts || {};
@@ -1937,7 +1978,7 @@
     thin = res.W.list.map(thinOf).filter(Boolean);
     lastW = res.W;
     fitShadow(res.W);
-    if (LK.ground) LK.ground.site(res, plan, K);
+    if (WD()) WD().site(res, plan, K);
     if (o.zone) drawZone(res.W, o.zone); else if (zoneGroup) { clearGroup(zoneGroup); zoneGroup = null; }
     // 6.16.0: the Sun map and the sun's path only where the caller asks for them: no picture of the PDF has them
     if (mapGroup) mapGroup.visible = !!o.map;
@@ -1949,7 +1990,7 @@
   /* 6.21.0: the light of the sky for what stands here now (look/bake.js) */
   function bakeLight() {
     if (!LK.bake || !LK.bake.ok) return;
-    LK.bake.start(world, { ours: (x) => { for (let p = x; p; p = p.parent) if (p.userData && p.userData.id) { const w = lastW && lastW.by.get(p.userData.id); return !w || w.own !== false; } return true; }, extra: LK.ground ? LK.ground.lit() : [] });
+    LK.bake.start(world, { ours: (x) => { for (let p = x; p; p = p.parent) if (p.userData && p.userData.id) { const w = lastW && lastW.by.get(p.userData.id); return !w || w.own !== false; } return true; }, extra: WD() ? WD().lit() : [] });
     if (LK.pace) LK.pace.built();
   }
   // a picture that is kept is drawn with all of that light
@@ -1978,7 +2019,7 @@
     thin = thin.filter((t) => t.id !== w.id);
     const tw = thinOf(w);
     if (tw) thin.push(tw);
-    if (LK.ground && LK.ground.move) LK.ground.move([key], 0, 0, w);
+    if (WD() && WD().move) WD().move([key], 0, 0, w);
     SC.request();
   };
   SC.rebuildTable = function (g, plan, opts) {
@@ -2006,10 +2047,10 @@
       const rc = C.clone().applyAxisAngle(new T.Vector3(0, 1, 0), a || 0);
       grp.position.set(C.x - rc.x + dx / 1000, (dz || 0) / 1000, C.z - rc.z - dy / 1000);
     }
-    if (LK.ground && LK.ground.move) LK.ground.move(keys, dx, dy);
+    if (WD() && WD().move) WD().move(keys, dx, dy);
     SC.request();
   };
-  SC.unshift = function () { for (const g of groups.values()) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); } if (laShade) laShade.visible = true; if (LK.ground && LK.ground.move) LK.ground.move(); SC.request(); };
+  SC.unshift = function () { for (const g of groups.values()) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); } if (laShade) laShade.visible = true; if (WD() && WD().move) WD().move(); SC.request(); };
 
   /* ---------- 6.8: the electrical layout, laid by hand ----------
      The parts on their walls and the ground, each cable as a tube along its runs; where a run is behind a wall
@@ -2594,7 +2635,8 @@
     skyTo(sky, el);
     // 6.21.0: a phone that cannot count the sky's light (look/bake.js): about what a wall or a roof in the open gets of the three
     if (LK.light && !(LK.bake && LK.bake.ok)) { hemi.intensity = 0.78; SC.back.intensity = 0.25; }
-    if (LK.ground) LK.ground.sky(el, { scene, dome, ground });
+    if (WD() && WD().sky) WD().sky(el, { scene, dome, ground, dir });
+    if (LK.sky && LK.world !== 'studio') LK.sky.set({ el, dir, light: LK.light ? LK.light.at(el) : null });
     laShadow();
     SC.request();
   };
@@ -2862,7 +2904,7 @@
   /* what the picture shows: the points of a grid over the site and the ground round it (from the ground to the top of
      the highest thing) that fall inside the picture; a point behind a wall counts too, so the box is never too small */
   function seen(cam, W) {
-    const B = LK.ground && LK.ground.box && LK.ground.box(), bb = B || W.bb, pad = B ? 0 : 6000, x0 = bb[0] - pad, x1 = bb[2] + pad, y0 = bb[1] - pad, y1 = bb[3] + pad;
+    const B = WD() && WD().box && WD().box(), bb = B || W.bb, pad = B ? 0 : 6000, x0 = bb[0] - pad, x1 = bb[2] + pad, y0 = bb[1] - pad, y1 = bb[3] + pad;
     const step = Math.max(400, Math.max(x1 - x0, y1 - y0) / 70), top = W.zmax + 1500, pts = [], q = new T.Vector3();
     cam.updateMatrixWorld(true);
     // at each height the box of the points seen: its four corners
@@ -3211,7 +3253,8 @@
     world = new T.Group();
     scene.add(world);
     makeSky();
-    if (LK.ground) LK.ground.make({ scene, renderer, dome, ground, world }, K);
+    if (WD()) WD().make({ scene, renderer, dome, ground, world }, K);
+    if (LK.sky && LK.world !== 'studio') LK.sky.make({ scene, renderer, dome, world, request: () => SC.request(), glass: (tex) => { const was = ENV; ENV = tex; for (const m of Object.values(mats)) if (m.envMap && m.envMap === was) m.envMap = tex; } }, K);
     if (LK.pace) LK.pace.init({ renderer, scene, sun, el, request: () => SC.request() });
     SC.camera = camera;
     SC.three = { renderer, scene };

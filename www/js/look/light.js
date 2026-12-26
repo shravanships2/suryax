@@ -170,7 +170,7 @@
       #endif`;
     const nine = []; for (const j of [-1, 0, 1]) for (const i of [-1, 0, 1]) nine.push(`seen += wx[ ${i + 1} ] * wy[ ${j + 1} ] * step( g + min( dot( lay, vec2( ${i}.0, ${j}.0 ) - f ), 0.0 ), sunAt( b + ivec2( ${i}, ${j} ), top ) );`);
     const four = [[0.32, 0.92], [0.92, -0.32], [-0.32, -0.92], [-0.92, 0.32]].map((q) => `seen += textureLod( sunDepth, vec3( p.xy + ${v2(q)} / map, ( g + min( dot( lay, ${v2(q)} ), 0.0 ) ) / far ), 0.0 );`);
-    const ten = TAPS.map((q) => `t = turn * ${v2(q)}; seen += textureLod( sunDepth, vec3( p.xy + vec2( vSunBox.x * t.x, vSunBox.y * t.x + vSunBox.z * t.y ), ( g + min( dot( lean, t ), 0.0 ) - min( 20.0 * length( t ), 0.35 * h ) ) / far ), 0.0 );`);
+    const ten = TAPS.map((q) => `t = turn * ${v2(q)}; seen += textureLod( sunDepth, vec3( p.xy + vec2( vSunBox.x * t.x, vSunBox.y * t.x + vSunBox.z * t.y ), ( g + min( dot( lean, t ), 0.0 ) - min( min( 4.0 * length( t ), 0.2 * h ), 0.12 ) ) / far ), 0.0 );`);
     ch.shadowmap_pars_fragment += `
       #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( STANDARD )
         uniform highp sampler2DShadow sunDepth;
