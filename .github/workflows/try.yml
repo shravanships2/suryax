@@ -27,23 +27,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: hold-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design" }
-          - { name: hold-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design" }
-          - { name: hold-3, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design" }
-          - { name: hold-4, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design" }
-          - { name: hold-5, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design" }
-          - { name: nohold-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=hold" }
-          - { name: nohold-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design&off=hold" }
-          - { name: alone-1, gpu: swangle_indirect, secs: 300, page: "design.html?c=sample" }
-          - { name: alone-2, gpu: swangle_indirect, secs: 300, page: "design.html?c=sample" }
-          - { name: alone-3, gpu: swangle_indirect, secs: 300, page: "design.html?c=sample" }
-          - { name: trace-1, gpu: swangle_indirect, secs: 700, page: "index.html?demo=1&sheet=design&off=hold&trace=inner" }
-          - { name: trace-2, gpu: swangle_indirect, secs: 700, page: "index.html?demo=1&sheet=design&off=hold&trace=inner" }
-          - { name: trace-3, gpu: swangle_indirect, secs: 700, page: "index.html?demo=1&sheet=design&off=hold&trace=inner" }
-          - { name: trace-4, gpu: swangle_indirect, secs: 700, page: "index.html?demo=1&sheet=design&off=hold&trace=inner" }
-          - { name: holdseq-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design" }
-          - { name: holdseq-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design" }
-          - { name: holdseq-3, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1|index.html?demo=1&example=colony&tab=solar&view=under|index.html?demo=1&sheet=design" }
+          - { name: back-1, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
+          - { name: back-2, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
+          - { name: back-3, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
+          - { name: back-4, gpu: swangle_indirect, secs: 300, page: "index.html?demo=1&sheet=design|index.html?demo=1&sheet=design" }
+          - { name: backsoft-1, gpu: swiftshader_indirect, secs: 300, page: "index.html?demo=1&sheet=design" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

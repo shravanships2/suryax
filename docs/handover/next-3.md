@@ -5,12 +5,12 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-next-3.md
 `next.md`: this file changes with every build of the run and is copied to the STG project after each; `next.md`
 (what is not built yet, in the order planned) is copied once, at the end of the run.
 
-## 6.21.0, build 177: the look of the 3D view, his messages of 25 Dec, 19:23, and 26 Dec, 11:13 and 12:42
+## 6.21.0, build 178: the look of the 3D view, his messages of 25 Dec, 19:23, and 26 Dec, 11:13 and 12:42
 
 As built: `app-look.md`. The rounds and what the judges said: `docs/look/rounds.md`. Before, now and his website beside each other, with the accuracy report: Claude artifact
-"SuryaX 3D look, build 177", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz. Open points 579 to 591. Nothing of the screens, the sizes, the names or the count of the shade changed.
+"SuryaX 3D look, build 178", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz. Open points 579 to 591. Nothing of the screens, the sizes, the names or the count of the shade changed.
 
-### His test of build 177
+### His test of build 178
 
 1. **Does it turn as smoothly as build 167?** A plan with neighbours, trees and two tables, on his phone and on the team's oldest one: turn, tilt, pinch, drag a table. Which phones are they (579)? If
    the old one is slow: App settings, 3D quality, Fast (plain crowns, no wiring, no view at rest).
@@ -23,7 +23,7 @@ As built: `app-look.md`. The rounds and what the judges said: `docs/look/rounds.
 7. **The customer's page** (Preview) and **the design PDF** of the same plan: the same look, on paper white behind it.
 8. **What is still ugly in his eyes**, with a screenshot: the judges are done, his eye is the last one.
 
-### What was checked for build 177, and what was not
+### What was checked for build 178, and what was not
 
 | Checked | How | Result |
 | --- | --- | --- |
@@ -32,8 +32,8 @@ As built: `app-look.md`. The rounds and what the judges said: `docs/look/rounds.
 | The shadow of a 3 m post as drawn, at rest and moving | `shadow.js`, `shadow-check.py` | 1 to 9 mm on shadows up to 3.8 m, 12 to 31 mm on those of 10.5 m (build 167: 10 to 42 and 64 to 80); the direction within 0.06 degrees |
 | What a turn of the view costs the chip | `measure.js` of the bench, a page as big as his phone | Draws 116 to 69 and 289 to 125, texture reads 13 to 1.2 and 27 to 3.4 million a frame; a build after a change 36 and 54 ms of JavaScript here (20 and 39 before) |
 | The engine and the words | 240 tests | All pass |
-| Every screen by finger | 1031 checks in a phone-size Chrome | All pass |
-| On Android | The emulator with both of its graphics back ends, before the release; then its pictures of every screen | Build 170 took it down with the first house: two shaders written another way, the same picture to the last point. Now it opens and draws on both |
+| Every screen by finger | 1033 checks in a phone-size Chrome | All pass |
+| On Android | The emulator with both of its graphics back ends, before the release; then its pictures of every screen | Build 170 took it down with the first house: two shaders written another way, the same picture to the last point. Builds 176 and 177 went down with Preview: the app's own view rests under the customer's page now. It opens and draws on both |
 | The shade of a roof between tall houses | The sample site from above at 10 am against Blender, sixteen places | 22 of 255 too dark in the mean before (53 at the most), 8 now (24) |
 | The design PDF, the customer's page, the pictures of the kinds | Looked at, page by page | As the 3D view |
 

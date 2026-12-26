@@ -5640,6 +5640,9 @@ async function build6200(T) {
   await p.locator('#tray [data-act="designlink"] .m').click(); await wait(600); const calls0 = S.linkCalls.length; await p.locator('.sheet.in [data-q="preview"]').click();
   await p.waitForFunction(() => { const v = document.querySelector('.lk-view'); return v && v.dataset.ready === '1'; }, null, { timeout: 90000 }); await wait(600);
   ok('the preview asks Arka for nothing: it opens on a roof with no network', S.linkCalls.length === calls0, S.linkCalls.slice(calls0).map((x) => x[0]));
+  // the page has a 3D view of its own: the app's under it draws nothing until the page is closed
+  const drawn = () => p.evaluate(() => RP.scene.frames()), under = await drawn(); await p.evaluate(() => RP.scene.request()); await wait(500);
+  ok('the app\'s own 3D view rests while the customer\'s page covers it', (await drawn()) === under, [under, await drawn()]);
   const f = p.frames().find((x) => /design\.html\?app=1/.test(x.url()));
   s = await f.evaluate(() => ({ name: document.querySelector('.cover h1').textContent, app: document.body.classList.contains('app'), rev: document.querySelector('.meta').textContent, cy: RP.page.u.res.ours[0].t.cy }));
   await snap(p, 'preview');
@@ -5658,6 +5661,7 @@ async function build6200(T) {
   c = (await chats())[before];
   ok('Send to the customer: the signed record as a picture in his chat, with the address of his design', !!c && c.phone === '919811199901' && /^Design approval .+\.jpg$/.test(c.name) && c.mime === 'image/jpeg' && /Thank you for approving your rooftop solar design/.test(c.text) && /Design 3, code .{4}-.{4}-.{2}, approved on \d+ \w+ \d{4}/.test(c.text) && c.text.includes('https://design.stgreenenergy.in/d/' + L3.code) && (await p.evaluate((n) => window.__phone.shared[n] || 0, c.name)) > 60000, c);
   await p.evaluate(() => RoofApp.back()); await wait(500);
+  await p.waitForFunction((n) => RP.scene.frames() > n, under, { timeout: 20000 }).catch(() => null); ok('and draws again when the page is closed', (await drawn()) > under);
   ok('Back closes the page; the row says Approved', (await p.locator('.lk-view').count()) === 0 && (await row()).key === 'approved', await row());
   // taken back, then recorded on paper
   await p.locator('#tray [data-act="designlink"] .m').click(); await wait(800);

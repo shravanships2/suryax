@@ -25,6 +25,13 @@ for page in "${P[@]}"; do
     if [ $seen = no ] && case "$page" in *sheet=design*|design.html*) [ "$(grep -c 'ROOFAPP page ready' "$out/log.txt")" -gt "$ready" ] ;; *) [ "$(grep -c 'ROOFAPP drawn' "$out/log.txt")" -gt "$was" ] ;; esac; then
       seen="$((SECONDS - t0)) s"; case "$page" in *sheet=design*|design.html*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *load.html*|*watch=1*) for x in $(seq 1 ${LOOK_FOR:-10}); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done ;; *) sleep 12 ;; esac; break; fi
   done
+  # the page closed with the phone's Back: the app's own view goes on
+  case "$name" in back*) if [ $dead = no ]; then
+    timeout 60 adb exec-out screencap -p < /dev/null > "$out/open-$n.png"
+    f0="$(grep -o '"frames":[0-9]*' "$out/log.txt" | tail -1)"; timeout 20 adb shell input keyevent 4 < /dev/null
+    for x in $(seq 1 16); do sleep 5; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { sleep 25; [ "$(timeout 15 adb shell echo ok < /dev/null 2>&1 | tr -d '\r' | tail -1)" = ok ] || { dead=yes; break; }; }; done
+    echo "== BACK $n frames before: $f0 after: $(grep -o '"frames":[0-9]*' "$out/log.txt" | tail -1)"
+  fi ;; esac
   echo "== RESULT $n dead=$dead drawn=$seen page=$page"
   [ $dead = yes ] && break
   timeout 60 adb exec-out screencap -p < /dev/null > "$out/page-$n.png"; ls -la "$out/page-$n.png" | awk '{print $5, $9}'

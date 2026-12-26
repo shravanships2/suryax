@@ -23,7 +23,7 @@ Open points 559 to 578 (`open-5.md`); his test: `next-3.md`.
 
 **The page is one, used twice**: on the web at `/d/<code>`, and in the app as Preview (`design.html?app=1` in a frame of the
 same origin, which talks to `parent.RP.linkui`). A change to it is seen in Preview at once; for the customers it has to
-be put on the web (below).
+be put on the web (below). While Preview is open the app's own 3D view under it rests (6.21.0: `app-look.md`, On a phone, 8).
 
 ### The design that is sent (`engine/link.js`)
 

@@ -406,8 +406,8 @@
     if (view) return;
     if (!A.state.res || !A.state.res.count) { toast('No panels on this plan.'); return; }
     if (A.state.play) A.play(false);
-    // 6.21.0: the page has a 3D view of its own; the app's under it rests, so the page has all of the phone's graphics chip
-    if (SC.ok && !(root.TRY && root.TRY.off('hold'))) SC.setPaused(true);
+    // 6.21.0: the page has a 3D view of its own. The app's, which it covers, rests until the page is gone: the graphics chip works for one of the two at a time
+    if (SC.ok) SC.setPaused(true);
     const f = h('iframe', { class: 'lk-page', title: 'Design page', src: 'design.html?app=1' + (o && o.to ? '#' + o.to : '') });
     const el = h('div', { class: 'lk-view', data: { view: 'design' } }, f, h('button', { class: 'lk-x', 'aria-label': 'Close the preview', html: icon('x', 20, 2.4), onclick: () => LU.close() }));
     view = { el, f, ready: false, give: null };
@@ -438,9 +438,8 @@
     if (!view) return false;
     const v = view;
     view = null;
-    if (SC.ok) SC.setPaused(false);
     v.el.classList.remove('in');
-    setTimeout(() => v.el.remove(), 240);
+    setTimeout(() => { v.el.remove(); if (!view && SC.ok) SC.setPaused(false); }, 240);
     draw();
     return true;
   };

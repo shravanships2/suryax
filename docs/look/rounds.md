@@ -197,7 +197,7 @@ Changed after it, all of it measured:
 - Sizes: 13 plans, 11,730 numbers, 0 different. The sun: at most 0.0005 degrees from NREL's algorithm. The shadow of a 3 m post as drawn: 1 to 9 mm off up to 3.8 m, 12 to 31 mm on 10.5 m.
 - Colour against Blender: 3.4 to 6.9 of 255 in the mean. Against the website: sun 0 to 9, open shade 1 to 6, under the table 17 lighter.
 - After the judge of round 10: the steel, the fold, the lamps, the low sun, the road (above); then the shade a little less blue at noon (`LT.CALM` 0.27) and the light that things in the shade send back at 0.15 again (0.18 in rounds 9 and 10 was away from both truths).
-- The page with before, now and the website beside each other, and the accuracy report: Claude artifact "SuryaX 3D look, build 177", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz.
+- The page with before, now and the website beside each other, and the accuracy report: Claude artifact "SuryaX 3D look, build 178", https://claude.ai/artifact/5rXfBedzwXAsZ38n98CKgz.
 
 ## After it: Android, and the crowded place (26 Dec 2026, night)
 
