@@ -2077,7 +2077,7 @@
     if (LK.pace) LK.pace.built();
   }
   // a picture that is kept is drawn with all of that light
-  const allLight = (still) => { if (LK.sky && LK.sky.finish) LK.sky.finish(); if (LK.pace) LK.pace.finish(still); else if (LK.bake) LK.bake.finish(still); };
+  const allLight = (still, points) => { if (LK.sky && LK.sky.finish) LK.sky.finish(); if (LK.pace) LK.pace.finish(still, points); else if (LK.bake) LK.bake.finish(still); };
   /* 6.20.0, for the customer's page: the group of a thing on the site ('b:' and its id, 't:' and a table's id), and the two
      layers of the sun faded in and out without a build: { map, path }, each 0 to 1 */
   SC.group = (key) => groups.get(key) || null;
@@ -2947,7 +2947,7 @@
       renderer.setSize(w * k, h * k, false);
       setLens(w / h);
       if (setup) setup();
-      allLight();
+      allLight(false, w * h);
       let cam = camera;
       if (plan) {
         const cx = (plan[0] + plan[2]) / 2000, cy = (plan[1] + plan[3]) / 2000;

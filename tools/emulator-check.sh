@@ -88,13 +88,14 @@ shot() {
   # chip); only this start of the app counts, not a line left from the one before
   local drawn=no since=$SECONDS
   while [ $((SECONDS - since)) -lt 170 ]; do
-    if messages | grep -E "\( *${pid:-x}\): (ROOFAPP drawn|SELFTEST)" > /dev/null; then drawn=yes; break; fi
+    # (the design document is over the view before the view is drawn: its own word is enough)
+    if messages | grep -E "\( *${pid:-x}\): (ROOFAPP drawn|SELFTEST${4:+|$4})" > /dev/null; then drawn=yes; break; fi
     sleep 1
   done
   # 6.20.0: the customer's page in the app takes the emulator more than half a minute: waited for, not timed
   if [ -n "${4:-}" ]; then
     since=$SECONDS
-    while [ $((SECONDS - since)) -lt 180 ]; do
+    while [ $((SECONDS - since)) -lt 300 ]; do   # (the design document: 7 minutes from the start)
       if messages | grep -E "\( *${pid:-x}\): $4" > /dev/null; then drawn="$drawn, and $4 after $((SECONDS - since)) s"; break; fi
       sleep 2
     done
