@@ -350,6 +350,7 @@
     await RP.store.set('clean.632', true);
   };
   async function show(p, o) {
+    if (SC.doorsShut) SC.doorsShut();   // 6.21.0: blocks have the same ids in every plan
     // a plan from the app before the blocks (version 4): read into blocks, the old one kept
     if (p.v !== 5) {
       if (!RP.v4 || !p.roof) { toast('Plan format not supported by this version.'); return A.showHome(); }
@@ -702,6 +703,8 @@
     // 6.9: a cable picked is drawn bold and the others faint: the scene again when that changes
     const cab = (x) => (x && x.kind === 'cable' ? x.id : null), again = cab(sel) !== cab(state.sel);
     state.sel = sel || null;
+    // 6.21.0: the door of the stair room or the gate that is picked stands open while it is, as the plan has it
+    if (SC.doorsOf) SC.doorsOf(sel && sel.kind === 'block' ? sel.id : null);
     // 6.17.4: selected from a list, a pill or a step: its card is what was asked for, so a lowered tray is raised.
     // Selected on the model (o.view): the tray stays where the person put it
     if (sel && state.trayLow && !(o && o.view)) trayTo(false, true);

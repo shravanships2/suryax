@@ -268,7 +268,8 @@
     if (!ours || !HAS[w.kind]) return;
     const O = openingsOf(w, W), fr = sheet(), gl = sheet(), leaf = sheet(), st = sheet(), S = DOOR.step, past = WIN.frame + S.past, wc = K.wallsOf(W, m);
     const P = { wall: sheet(), sill: sheet(), frame: sheet(), glass: gl }, r = K.seeded(K.hash(w.id) + 31);
-    for (const q of O.wins) window(P, q.e, q, r);
+    // a finger on a window finds the wall, as before: the wall is open there now
+    for (const q of O.wins) { window(P, q.e, q, r); if (RP.look.doors && RP.look.doors.pane) RP.look.doors.pane(add, K, m, q); }
     put(P.wall, add, K, wc.wall, { look: true }); put(P.sill, add, K, K.mat('sill', () => K.std('#B9B2A6', { roughness: 0.7 })), { look: true, solid: true }); put(P.frame, add, K, K.mat('sash', () => K.std('#4A3B30', { roughness: 0.45 })), { look: true });
     for (const d of doorsApart() ? [] : O.door ? [O.door].concat(O.doors) : O.doors) {
       door(leaf, fr, d.e, d.s0, d.s1, d.z0, d.z1, 'l', true);

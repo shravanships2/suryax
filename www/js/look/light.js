@@ -30,7 +30,12 @@
     [87, [1.5132, 1.3125, 1.0567], [0.1506, 0.2124, 0.3257]],
   ];
   const NOON = LT.TABLE[11];                // 21 December, twelve o'clock: the hour of the references
-  LT.GROUND = [0.1080, 0.1020, 0.0931];     // a surface looking down: the land round the house
+  LT.GROUND = [0.1080, 0.1020, 0.0931];     // a surface looking down: the land round the house of the references
+  /* what the land round the house sends back of the light that falls on it (linear; look/around.js says it), or null: the even land of the
+     references. A wall in the shade of a house on sunlit earth gets as much from the ground as from the sky, and warm: that is what
+     Blender shows (docs/look/rounds.md, 3) */
+  LT.land = null;
+  LT.OPEN = 0.86;                           // how much of that land lies in the sun: the rest is under trees and beside walls
   /* the light thrown back by what stands in the way of the sky, at noon. plain: one level for everything; lit: for a baked light
      that tells a floor in the sun from one in the shade (BK.lit): the floor in the sun */
   LT.BACK = { plain: [0.189, 0.181, 0.165], lit: [0.384, 0.334, 0.268] };
@@ -47,7 +52,7 @@
     const level = RP.look.bake && RP.look.bake.lit ? LT.BACK.lit : LT.BACK.plain;
     let back = level.map((v, c) => v * (0.72 * floor[c] + 0.28 * wall[c]));
     // the references keep the land the same from 9 to 3; lower it goes down with the sun, higher it comes up with it
-    let ground = LT.GROUND.map((v, c) => v * (0.12 + 0.88 * ease((el + 4) / 24.7)) * Math.pow(Math.max(1, floor[c]), 0.7));
+    let ground = LT.land ? LT.land.map((v, c) => v * (sun[c] * Math.sin(h) * LT.OPEN + sky[c])) : LT.GROUND.map((v, c) => v * (0.12 + 0.88 * ease((el + 4) / 24.7)) * Math.pow(Math.max(1, floor[c]), 0.7));
     // near the horizon the true colours are loud: the sun is held back to a warm peach, the sky goes a little to blue
     const l = 0.3 * sun[0] + 0.5 * sun[1] + 0.2 * sun[2]; sun = mix(sun, [l, l, l], 0.45 * (1 - ease(el / 12)));
     sky = sky.map((v, c) => v * (1 + ([0.86, 0.98, 1.2][c] - 1) * (1 - ease(el / 15))));

@@ -475,6 +475,8 @@
   let lastTap = null;
   function tapped(x, y, t) {
     if (ST.on.pick && ST.on.pick(x, y)) return;
+    // 6.21.0: a tap on a door or a gate opens it, another shuts it
+    if (!lastTap || t - lastTap.t >= 340) { const key = SC.doorAt && SC.doorAt(SC.pick(x, y)); if (key) SC.door(key); }
     if (lastTap && t - lastTap.t < 340 && Math.hypot(x - lastTap.x, y - lastTap.y) < 34) {
       lastTap = null;
       if (mode === 'free') {

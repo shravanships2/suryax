@@ -29,3 +29,24 @@ What Claude saw, the worst first:
 3. A concrete foot in the shade is a flat dark grey; the references' is blue from the sky.
 4. The panels from close by lean a little to violet; the references are blue black.
 5. The floor under the ledge line and the walls near the ground are a little darker than the references'.
+
+The judge: shape 8, material 7, colour 8, lighting 7, overall feel 8. His five, the worst first: steel and footings in the shade nearly black; the seams between
+panels wide and the cell lines faint from afar; the shaded parapet under the table a flat grey with a hard line at its foot; the glass violet and even from near; the
+tank a brown grey with bright rib lines. Also light dashes along the slab band.
+
+Changed after it: `SF.STEEL` and the frames mirror the lit floor by the baked light's own two numbers (steel in the shade 62 to 104 of 255 against the
+references' 44 to 104); the cells' colours again (glass within 1 to 4 of 255); the tank (58 54 52 in the sun against 51 47 43); the tolerance of the shadow's reads
+(`light.js`): it was too wide for a ledge, the sun came through under it.
+
+**Then his second brief came** (26 Dec, 11:13; `brief.md`): not the website's picture any more, but a real house in real surroundings. The rounds
+go on from here with other scores: realism, materials, lighting, sky, surroundings, overall harmony.
+
+## Round 3 (26 Dec 2026): a real ground, a real sky, wear, doors
+
+What was found out before it, by drawing the app's own scene in Blender (`tools/look/`: the same shapes, finishes, sun and cameras, light by Cycles):
+
+- On the house itself app and Blender are the same picture: walls, floor, panels, tank, steel. The one difference was the ground: on sunlit earth a wall in the shade
+  is a warm middle grey, not a dark blue one. The light from the land follows its colour now (`light.js`, `LT.land`).
+- The coping stood 10 mm over the parapet and 25 mm in over the roof, the slab of the stair room 130 mm out: nice shadows that the plan does not have. They are
+  exact now: 0 mm at the top, 8 mm at the stair room, 45 mm on the facade below the roof.
+- The sun was 1.6 degrees wide, as in the website's render. It is 0.53 now, the true one.

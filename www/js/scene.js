@@ -1991,6 +1991,7 @@
     if (pathGroup) pathGroup.visible = !!o.path;
     SC.setPerson(o.person || null);
     bakeLight();
+    if (LK.doors && LK.doors.rest) LK.doors.rest();   // after the light: a leaf is counted shut
     SC.request();
   };
   /* 6.21.0: the light of the sky for what stands here now (look/bake.js) */
@@ -2000,7 +2001,7 @@
     if (LK.pace) LK.pace.built();
   }
   // a picture that is kept is drawn with all of that light
-  const allLight = (still) => { if (LK.pace) LK.pace.finish(still); else if (LK.bake) LK.bake.finish(still); };
+  const allLight = (still) => { if (LK.sky && LK.sky.finish && LK.world !== 'studio') LK.sky.finish(); if (LK.pace) LK.pace.finish(still); else if (LK.bake) LK.bake.finish(still); };
   /* 6.20.0, for the customer's page: the group of a thing on the site ('b:' and its id, 't:' and a table's id), and the two
      layers of the sun faded in and out without a build: { map, path }, each 0 to 1 */
   SC.group = (key) => groups.get(key) || null;
@@ -2026,6 +2027,7 @@
     const tw = thinOf(w);
     if (tw) thin.push(tw);
     if (WD() && WD().move) WD().move([key], 0, 0, w);
+    if (LK.doors && LK.doors.rest) LK.doors.rest();
     SC.request();
   };
   SC.rebuildTable = function (g, plan, opts) {
@@ -2805,6 +2807,8 @@
   function draw() {
     queued = false;
     if (!SC.ok || paused || SC.lost) return;
+    // 6.21.0: a door or a gate that swings (look/doors.js) asks for the next picture itself
+    if (LK.doors && LK.doors.tick && LK.doors.tick()) SC.request();
     for (const f of listeners) f();
     // 6.9: the length tags keep their size on the screen in 3D; the flat plan has none
     for (const t of elTags) t.visible = !flatV;
@@ -2816,6 +2820,12 @@
     renderer.render(scene, view());
     frames++;
   }
+  /* 6.21.0 (Bharat, 26 Dec: "Smooth, believable open and close motion"): the doors and gates of the site. doorAt: the door at a point that was
+     picked (SC.pick), or null; door: open or shut it (no `on`: the other of the two); doorsOf: open those of one block, shut all others */
+  SC.doorAt = (h) => (h && h.kind === 'block' && h.p && LK.doors && LK.doors.at ? LK.doors.at(h.id, h.p) : null);
+  SC.door = function (key, on) { if (!LK.doors || !LK.doors.set || !SC.ok) return false; const done = LK.doors.set(key, on == null ? !LK.doors.isOpen(key) : !!on); SC.request(); return done; };
+  SC.doorsOf = function (id) { if (!LK.doors || !LK.doors.list || !SC.ok) return; for (const d of LK.doors.list()) if (d.type === 'stair' || d.type === 'gate') { const on = d.id === id; if (on !== d.open) SC.door(d.key, on); } };
+  SC.doorsShut = () => { if (LK.doors && LK.doors.clear) LK.doors.clear(); };
   SC.onDraw = (f) => listeners.push(f);
   SC.frames = () => frames;
   SC.setPaused = (p) => { paused = !!p; if (!paused) SC.request(); };
