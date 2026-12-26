@@ -22,6 +22,9 @@ const ok = (name, cond, extra) => { if (!cond) failed++; out.push((cond ? 'PASS 
    the pictures (build6171) starts without them. */
 let THUMBS = null;
 const UNSEEDED = new Set(['build6171']);
+// the place of a handle. The view makes its handles anew with every picture it draws (6.21.0: a few more after a change, while the light is counted), so the
+// place is read in one go inside the page: asked in two steps, the handle was gone in between, and the tap with it
+const boxOf = (p, css) => p.waitForFunction((c) => { const n = document.querySelector(c), r = n && n.getBoundingClientRect(); return r && r.width ? { x: r.x, y: r.y, width: r.width, height: r.height } : null; }, css, { timeout: 8000 }).then((q) => q.jsonValue()).catch(() => null);
 async function warmThumbs(browser) {
   const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 });
   try {
@@ -143,15 +146,15 @@ async function blocks(T) {
   // stretch the mumty with a dot
   await tap(...(await scr(mumty.c[0] - 600, mumty.c[1] - 600, mumty.top)));
   ok('the mumty is picked again', ((await st()).sel || {}).id === mumty.id);
-  const dots = await p.locator('.hd:not(.up):not(.turn)').all();
+  const dots = await p.evaluate(() => [...document.querySelectorAll('.hd:not(.up):not(.turn)')].map((n) => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
   ok('a dot on each wall of the mumty', dots.length === 4, dots.length);
   let best = null;
-  for (const d of dots) { const bb = await d.boundingBox(); if (!best || bb.y > best.y) best = bb; }
+  for (const bb of dots) if (!best || bb.y > best.y) best = bb;
   await drag(best.x + best.width / 2, best.y + best.height / 2, best.x + best.width / 2 + 10, best.y + best.height / 2 + 45);
   const m3 = (await T.blocks()).find((b) => b.id === mumty.id);
   ok('a dot stretches it', Math.abs(m3.area - mumty.area) > 2e5, [mumty.area, m3.area]);
   // raise it with the arrow
-  const up = await p.locator('.hd.up').boundingBox();
+  const up = await boxOf(p, '.hd.up');
   await drag(up.x + up.width / 2, up.y + up.height / 2, up.x + up.width / 2, up.y + up.height / 2 - 50);
   const m4 = (await T.blocks()).find((b) => b.id === mumty.id);
   ok('the arrow raises it', m4.h > m3.h + 200, [m3.h, m4.h]);
@@ -165,7 +168,7 @@ async function blocks(T) {
   await T.press(['8', "ft '", '6']);
   ok("typed as 8'6 it is 2,591 mm", (await T.blocks()).find((b) => b.id === mumty.id).h === 2591, (await T.blocks()).find((b) => b.id === mumty.id).h);
   // turn it with the knob a little: it clicks square to the walls again near 90
-  const kn = await p.locator('.hd.turn').boundingBox();
+  const kn = await boxOf(p, '.hd.turn');
   const c = await scr(m4.c[0], m4.c[1], m4.top);
   const r = Math.hypot(kn.x + kn.width / 2 - c[0], kn.y + kn.height / 2 - c[1]);
   const a0 = Math.atan2(kn.y + kn.height / 2 - c[1], kn.x + kn.width / 2 - c[0]);
@@ -178,7 +181,7 @@ async function blocks(T) {
   // the AC has the room: the knob turns it
   const ac4 = find(await T.blocks(), 'ac', true);
   await p.evaluate((id) => RP.app.select({ kind: 'block', id }), ac4.id); await p.waitForSelector('.hd.turn', { timeout: 5000 }); await wait(300);
-  const kn2 = await p.locator('.hd.turn').boundingBox();
+  const kn2 = await boxOf(p, '.hd.turn');
   const c2 = await scr(ac4.c[0], ac4.c[1], ac4.top);
   const r2 = Math.hypot(kn2.x + kn2.width / 2 - c2[0], kn2.y + kn2.height / 2 - c2[1]);
   const b0 = Math.atan2(kn2.y + kn2.height / 2 - c2[1], kn2.x + kn2.width / 2 - c2[0]), b1 = b0 + 0.45;
@@ -250,7 +253,7 @@ async function panels(T) {
   const t2 = (await T.tables()).find((t) => t.id === t0.id);
   ok('dropped where it does not fit, it stays', Math.abs(t2.cx - t1.cx) < 2 && Math.abs(t2.cy - t1.cy) < 2, [t1.cx, t2.cx]);
   // turn it a quarter with the knob
-  const kn = await p.locator('.hd.turn').boundingBox();
+  const kn = await boxOf(p, '.hd.turn');
   const cc = await scr(t2.cx, t2.cy, t2.base + t2.back);
   const k = [kn.x + kn.width / 2, kn.y + kn.height / 2];
   const r = Math.hypot(k[0] - cc[0], k[1] - cc[1]), a0 = Math.atan2(k[1] - cc[1], k[0] - cc[0]);
@@ -277,7 +280,7 @@ async function panels(T) {
   const plus = await p.evaluate(() => [...document.querySelectorAll('.hd.slot')].map((n) => +n.dataset.i));
   const pc = await p.locator('.pcount').textContent();
   ok('a + on the empty place, and the count on the card', plus.includes(pn.i) && new RegExp('^' + (cnt - 1) + ' of \\d+ panels placed').test(pc), [plus, pn.i, pc]);
-  const pb = await p.locator('.hd.slot[data-i="' + pn.i + '"]').boundingBox();
+  const pb = await boxOf(p, '.hd.slot[data-i="' + pn.i + '"]');
   await tap(pb.x + pb.width / 2, pb.y + pb.height / 2);
   // the table may have had an empty place of its own before (its + stays); the + tapped is gone
   const after = await p.evaluate((id) => { const t = RP.app.state.plan.tables.find((x) => x.id === id); return { skip: t && t.skip, slots: [...document.querySelectorAll('.hd.slot')].map((n) => +n.dataset.i) }; }, tt.id);
@@ -288,7 +291,7 @@ async function panels(T) {
     await p.evaluate((id) => { RP.app.select({ kind: 'table', id }); RP.app.setMode('panels'); }, kitT.id); await wait(500);
     const q2 = await p.evaluate(([id, i]) => { const g = RP.app.state.res.tables.find((x) => x.id === id); return g.panels.find((x) => x.i === i).mid; }, [kitT.id, kitT.on[0]]);
     await tap(...(await scr(q2[0], q2[1], q2[2])));
-    const sb = await p.locator('.hd.slot[data-i="' + kitT.skip[0] + '"]').boundingBox();
+    const sb = await boxOf(p, '.hd.slot[data-i="' + kitT.skip[0] + '"]');
     await tap(sb.x + sb.width / 2, sb.y + sb.height / 2);
     const sk = await p.evaluate((id) => RP.app.state.res.tables.find((x) => x.id === id).t.skip, kitT.id);
     ok('one panel taken off and put on the empty place: the empty place has moved', JSON.stringify(sk) === JSON.stringify([kitT.on[0]]), [kitT, sk]);
@@ -795,10 +798,10 @@ async function build65(T) {
   const slots = await p.evaluate(() => [...document.querySelectorAll('.hd.slot')].map((n) => n.dataset.t + ':' + n.dataset.i));
   ok('Add or remove panels shows the empty places of every table of ours', slots.join() === 'ta:1', [okTwo, slots]);
   const q = await p.evaluate(() => RP.app.table('tb').panels.find((x) => !x.skip).mid);
-  await T.tap(...(await T.scr(q[0], q[1], q[2]))); await wait(300);
-  const sb = await p.locator('.hd.slot[data-t="ta"][data-i="1"]').boundingBox();
+  await T.tap(...(await T.scr(q[0], q[1], q[2]))); await wait(200); await calm();
+  const sb = await boxOf(p, '.hd.slot[data-t="ta"][data-i="1"]');
   if (sb) await T.tap(sb.x + sb.width / 2, sb.y + sb.height / 2);
-  await wait(400);
+  await wait(300); await calm();
   const moved = await p.evaluate(() => ({ a: RP.app.table('ta').count, b: RP.app.table('tb').count, pc: document.querySelector('.pcount') && document.querySelector('.pcount').textContent }));
   ok('a panel taken off Table 2 and put on Table 1\'s empty place; the count is the system\'s', moved.a === 6 && moved.b === 5 && /^11 of 11 panels placed/.test(moved.pc), moved);
   await p.evaluate(() => { RP.app.setMode(null); RP.app.select(null); }); await wait(300);
@@ -1187,7 +1190,7 @@ async function build63(T) {
   const ps = await T.scr(pole.c[0], pole.c[1], pole.z1 - 1500);
   await tap(ps[0] + 14, ps[1]);
   ok('a tap 14 px beside the thin pole picks it', ((await st()).sel || {}).id === pole.id, (await st()).sel);
-  const mh = await p.locator('.hd.move').boundingBox();
+  const mh = await boxOf(p, '.hd.move');
   ok('a small block has a move handle', !!mh);
   if (mh) {
     await T.drag(mh.x + mh.width / 2, mh.y + mh.height / 2, mh.x + mh.width / 2 - 50, mh.y + mh.height / 2, 10);

@@ -21,7 +21,7 @@
     R = o.renderer; ask = o.request; off = false;
     PC.ownSun = watch(o.scene, o.sun);
     turned();
-    o.el.addEventListener('pointerdown', (e) => { down.add(e.pointerId); }, { capture: true, passive: true });
+    o.el.addEventListener('pointerdown', (e) => { down.add(e.pointerId); downAt = now(); }, { capture: true, passive: true });
     for (const n of ['pointerup', 'pointercancel']) root.addEventListener(n, (e) => { down.delete(e.pointerId); }, { capture: true, passive: true });
     numbers();
   };
@@ -85,6 +85,7 @@
   const GOOD = 128, EXTRA = 900;
   let level = FULL, cost = 0, timer = 0, idle = 0, wait = null, moved = -1e9, held = 0, half = false, did = 0, sunX = 0, sunMoved = -1e9, shown = false;
   const down = new Set(), eye = new Float64Array(24);
+  let downAt = 0;
   function numbers() {
     const b = bake(); if (!b) return;
     const slow = cost > SLOW, dirs = root.SURYAX_GATHER === 1 ? Math.min(GOOD, level.dirs) : level.dirs;   // (1: the tests, which draw one frame a picture)
@@ -128,6 +129,8 @@
     // the hour is another: floors in the sun throw back another light. Counted again once the sun stands still, shown when all is there
     if (b.stale()) { if (now() - sunMoved < 300) { later(120); return; } clearTimeout(idle); b.again(); half = shown = true; }
     if (b.state() !== 'open') return;
+    // a finger rests on the view (it may be about to lift a block): nothing is counted beside it. Eight seconds without a frame: its end was missed
+    if (down.size) { if (now() - Math.max(downAt, moved) < 8000) { later(120); return; } down.clear(); }
     if (now() - moved < 140) { later(50); return; }
     more(b, 4 * clamp(Math.round(REST / (cost || 2) / 4), 1, 8), true);
     later(0);

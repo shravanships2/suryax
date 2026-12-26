@@ -191,3 +191,10 @@ Changed after it, all of it measured:
 
 **The rounds end here.** One fresh judge a round, none of whom built anything: 7 6 7 6 5 7 in round 4 (the clean base again), 7 7 7 6 6 7 in rounds 8, 9 and 10. The 8 he set was not given. What keeps "sky" and
 "surroundings" at 6 is what he asked for himself on 26 Dec, 12:42 (one plain green, plain neighbours without windows, no land); what was named as wrong and could be measured was mended.
+
+## At the end (26 Dec 2026, evening), measured on the code that was released
+
+- Sizes: 13 plans, 11,730 numbers, 0 different. The sun: at most 0.0005 degrees from NREL's algorithm. The shadow of a 3 m post as drawn: 1 to 9 mm off up to 3.8 m, 12 to 31 mm on 10.5 m.
+- Colour against Blender: 3.4 to 6.9 of 255 in the mean. Against the website: sun 0 to 9, open shade 1 to 6, under the table 17 lighter.
+- After the judge of round 10: the steel, the fold, the lamps, the low sun, the road (above); then the shade a little less blue at noon (`LT.CALM` 0.27) and the light that things in the shade send back at 0.15 again (0.18 in rounds 9 and 10 was away from both truths).
+- The page with before, now and the website beside each other, and the accuracy report: Claude artifact "SuryaX 3D look, build 169" (its address in `CLAUDE.md`).

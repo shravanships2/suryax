@@ -44,7 +44,8 @@ They are loaded by `www/index.html` and `www/design.html` (the customer's page h
 4. **The tone curve**: Blender's AgX, medium high contrast, as a formula. Then **the grade** (`LT.GRADE`), only what is needed: what the sun lights 3 % brighter, the shade 10 % lighter, colours 3 % stronger, no tint. With it a wall
    in the sun has the numbers of the website's picture to 1 to 4 of 255.
 
-**Held against the two truths** (`tools/look/bench`): flat places against Blender's picture of the very same scene, 3 to 5 of 255 in the mean; against his website's own pictures at the same places, floors in the sun and in the shade and walls in the sun 1 to 7 of 255.
+**Held against the two truths** (`tools/look/bench`), 26 Dec, on the released code: flat places against Blender's picture of the very same scene, 3.4 to 6.9 of 255 in the mean (from above 4.1, the front 5.0, from the street 4.2, the foot of the table 3.4, the floor
+5.0, from below 6.9); against his website's own pictures at the same places, walls and floors in the sun 0 to 9, open shade 1 to 6. Under the table the app is about 17 lighter than the website and 9 lighter than Blender: the judges called the darker one a black hole.
 
 ## Shadows
 
