@@ -10,9 +10,9 @@ const path = require('path');
 const PORT = 8790 + Math.floor(Math.random() * 100);
 // some flows only: node test/ui/fingers.cjs kit panels
 const ONLY = process.argv.slice(2);
-// FINGERS_PART=2/6: the second of six parts of about equal length, for build machines side by side (6.21.0: with the new look all of it takes 50 minutes on
+// FINGERS_PART=2/6: the second of six parts of about equal length, for build machines side by side (6.21.0: all of it takes 40 minutes on
 // a computer without a graphics chip, and a release waits for it). Seconds of each flow, measured on 26 Dec 2026; a flow not named here counts as 60
-const LONG = { blocks: 50, phone: 323, panels: 39, kit: 64, more: 219, camera: 56, build63: 30, build631: 39, build632: 85, build65: 60, build66: 167, build662: 17, build67: 36, build68: 69, build69: 39, build610: 26, build611: 45, build613: 49, build614: 15, build6141: 64, build6142: 95, build6143: 23, build615: 69, build6151: 43, build6160: 158, build6170: 101, build6171: 62, build6172: 32, build6173: 138, build6174: 117, build6175: 22, build6180: 53, build6181: 57, build6182: 46, build6190: 106, build6191: 163, build6200: 183, build6210: 23, rest: 27, picture: 11, late: 9, arka: 52 };
+const LONG = { blocks: 37, phone: 322, panels: 21, kit: 53, more: 169, camera: 57, build63: 22, build631: 31, build632: 72, build65: 43, build66: 124, build662: 11, build67: 29, build68: 39, build69: 36, build610: 23, build611: 37, build613: 41, build614: 12, build6141: 51, build6142: 74, build6143: 19, build615: 100, build6151: 39, build6160: 121, build6170: 56, build6171: 62, build6172: 23, build6173: 122, build6174: 100, build6175: 22, build6180: 44, build6181: 37, build6182: 24, build6190: 129, build6191: 61, build6200: 103, build6210: 38, rest: 26, picture: 10, late: 7, arka: 49 };
 function partOf(names) {
   const m = /^(\d+)\/(\d+)$/.exec(process.env.FINGERS_PART || '');
   if (!m) return null;
@@ -5403,6 +5403,7 @@ async function build6210(T) {
   // the note a phone keeps while it counts the light of the sky for the first time (look/bake.js, NOTE). It goes when the graphics chip is through. Still there at a
   // start, the app ended in the middle of it: this phone goes without that light, and nothing of the view is missing
   const NOTE = 'suryax.skylight.1';
+  await p.waitForFunction(() => RP.look.bake.state() !== 'open' && !RP.look.bake.unsure(), null, { timeout: 60000 }).catch(() => {});   // (another hour of the Sun tab counts it once more)
   v = await p.evaluate((k) => ({ ok: RP.look.bake.ok, done: RP.look.bake.done, unsure: RP.look.bake.unsure(), note: localStorage.getItem(k) }), NOTE);
   ok('the light of the sky is counted, and the note of its first count is gone', v.ok && v.done >= 24 && !v.unsure && v.note === null, v);
   await p.evaluate((k) => localStorage.setItem(k, 'counting'), NOTE);

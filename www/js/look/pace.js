@@ -108,7 +108,7 @@
   function through() {
     if (!wait) return true;
     const g = R.getContext(), t = now() - wait.t;
-    if (wait.s && g.getSyncParameter(wait.s, g.SYNC_STATUS) !== g.SIGNALED && t < 800) return false;
+    if (wait.s && g.getSyncParameter(wait.s, g.SYNC_STATUS) !== g.SIGNALED && t < 5000) return false;   // (nothing is given on top of what it is still at)
     if (wait.learn) { const c = clamp(t / wait.n, 0.05, 60); cost = cost ? cost * 0.6 + c * 0.4 : c; numbers(); }
     if (wait.s) g.deleteSync(wait.s);
     wait = null;

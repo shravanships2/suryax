@@ -2,14 +2,14 @@
 # Installs the built app on the emulator, opens its screens one by one and takes a picture of each.
 # The pictures and the app's own messages go to the folder given, which the build pushes to the
 # branch shots.   Usage: bash tools/emulator-check.sh <apk> <folder> [<part>/<parts>]
-# In parts since build 174: with the look of 6.21.0 a screen takes the emulator 75 seconds (26 before), and its memory grows with every one (after 36 of
+# In parts since build 175: with the look of 6.21.0 a screen takes the emulator 75 seconds (26 before), and its memory grows with every one (after 36 of
 # them the build machine was out of it and ended the job). The first part has the films and the app's own check, the last one what follows the screens
 set -uo pipefail
-apk="$1"; out="$2"; part="${3:-1/1}"; k="${part%/*}"; of="${part#*/}"
+apk="$1"; out="$2"; part="${3:-1/1}"; mine="${part%/*}"; of="${part#*/}"
 pkg=in.stgreenenergy.roofplanner
 here="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$out"
-said="$out/app-messages$([ "$of" = 1 ] || echo "-$k").txt"; log="$out/phone-log$([ "$of" = 1 ] || echo "-$k").txt"
+said="$out/app-messages$([ "$of" = 1 ] || echo "-$mine").txt"; log="$out/phone-log$([ "$of" = 1 ] || echo "-$mine").txt"
 : > "$said"
 : > "$log"
 
@@ -28,8 +28,27 @@ alive() {
   echo "$1: no answer from the emulator; the bridge is started anew" | tee -a "$log"
   timeout 20 "$ADB" kill-server || true; timeout 20 "$ADB" start-server || true; timeout 90 "$ADB" wait-for-device || true
   answers && return 0
+  again "$1" && return 0
   echo "$1: the emulator gives no answer any more: ended here" | tee -a "$log"
   exit 1
+}
+# build 175: an emulator that ended is started again, on the same phone (the app is still on it), three times at the most; the screen before is named. Its old software
+# drawing (swiftshader_indirect) ends now and then in a shader of the web view itself: a gradient of six colours or more, as in the key of the irradiance map
+# (a list read by the counter of a loop: docs/handover/traps-2.md)
+starts=0; before=none
+again() {
+  starts=$((starts + 1)); [ $starts -le 3 ] || return 1
+  echo "$1: the emulator ended after the screen $before; started again ($starts)" | tee -a "$log"
+  pkill -9 -f qemu-system || true; sleep 4
+  "${ANDROID_HOME:-/usr/local/lib/android/sdk}/emulator/emulator" -port 5554 -avd test ${EMULATOR_OPTIONS:--no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated} > /dev/null 2>&1 < /dev/null &
+  timeout 120 "$ADB" wait-for-device || return 1
+  local since=$SECONDS
+  while [ "$(ADB_TIME=20 adb shell getprop sys.boot_completed < /dev/null 2>/dev/null | tr -d '\r')" != 1 ]; do [ $((SECONDS - since)) -lt 240 ] || return 1; sleep 3; done
+  for x in window_animation_scale transition_animation_scale animator_duration_scale; do sh settings put global $x 0; done
+  sh settings put global hide_error_dialogs 1 || true
+  sleep 15; sh input keyevent 82; sh input keyevent 3; sleep 2
+  sh pm path "$pkg" | grep -q package: || { ADB_TIME=300 adb install -r "$apk" < /dev/null; sh pm grant "$pkg" android.permission.CAMERA || true; }
+  answers
 }
 # what the phone itself says went wrong with the app, if anything (a crash, a process closed)
 trouble() {
@@ -90,6 +109,8 @@ shot() {
     sleep 5
   fi
   adb exec-out screencap -p < /dev/null > "$out/$1.png"
+  [ -s "$out/$1.png" ] || rm -f "$out/$1.png"
+  before="$1"
   echo "$(date +%H:%M:%S) picture $1 (drawn: $drawn)"
 }
 
@@ -111,7 +132,7 @@ film() {
   messages >> "$said"
   for k in window_animation_scale transition_animation_scale animator_duration_scale; do sh settings put global $k 0; done
 }
-if [ "$k" = 1 ]; then
+if [ "$mine" = 1 ]; then
   film 00-start-cold 'index.html'
   film 00-start-again 'index.html'
   shot 01-check 'selftest.html?auto=1' 3
@@ -121,11 +142,11 @@ last=(); n="$(grep -cvE '^(#|last:|$)' "$here/screens.txt")"; i=0
 while read -r name page wait word; do
   [ -z "${name:-}" ] && continue
   case "$name" in \#*) continue ;; last:*) last+=("${name#last:} $page ${wait:-3}"); continue ;; esac
-  i=$((i + 1)); [ $(((i - 1) * of / n + 1)) = "$k" ] || continue
+  i=$((i + 1)); [ $(((i - 1) * of / n + 1)) = "$mine" ] || continue
   shot "$name" "$page" "${wait:-3}" "${word:-}"
 done < "$here/screens.txt"
 
-if [ "$k" = "$of" ]; then
+if [ "$mine" = "$of" ]; then
 
 # the phone's Back button, on the last screen (tracing): first it ends the tracing, then (6.3: pressed
 # twice, the first one says so) it leaves the plan for the list of plans
