@@ -108,6 +108,7 @@
         #endif`);
     };
     m.customProgramCacheKey = () => 'joinery';
+    if (RP.look.palette && RP.look.palette.lift) RP.look.palette.lift(m, 0.45);
     m.needsUpdate = true;
     return m;
   }

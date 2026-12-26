@@ -17,7 +17,7 @@
      and hue how much of the colour of both it keeps (onRoof below), tex a drawn finish (none: any older texture is taken off; 'keep':
      the older one stays). A name not here is left as it is made. 'wall-peach' is found as 'wall', 'nWall3' as 'nWall', 'coatTint:hdg'
      as 'coatTint' */
-  const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.42, 0.88, 1.4, 0.95, null, 0.35);
+  const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.37, 0.88, 1.4, 0.95, null, 0.35);
   SF.F = {
     // plaster and concrete: matte, plain
     wall: f(0.9), band: f(0.85), coping: f(0.85), plinth: f(0.9), nWall: f(0.9), nBand: f(0.85), nCoping: f(0.85), nSlab: f(0.9),

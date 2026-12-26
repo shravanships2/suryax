@@ -13,7 +13,7 @@
 (function (root) {
   const RP = root.RP || (root.RP = {}), T = root.THREE;
   RP.look = RP.look || {};
-  const BK = (RP.look.bake = { size: 1024, tall: 1024, dirs: 128, first: 24, batch: 8, map: 1024, ours: 12, others: 6, ground: 6, dim: 0.15, wall: 0.17, done: 0, total: 0, ok: null, stats: {} });
+  const BK = (RP.look.bake = { size: 1024, tall: 1024, dirs: 128, first: 24, batch: 8, map: 1024, ours: 12, others: 6, ground: 6, dim: 0.18, wall: 0.17, done: 0, total: 0, ok: null, stats: {} });
   let R = null, out = null, acc = null, depth = null, sunD = null, cam = null, q = null, C = new T.Vector3(), rad = 30, state = 'none', onMore = null, sig = '', high = 0, sets = [], kept = new Map();
 
   /* the light of the atlas in every lit material: in place of the even light of the sky and the ground */

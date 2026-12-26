@@ -56,7 +56,7 @@
     tin: [0.50, 0.515, 0.53], tinC: [0.50, 0.515, 0.53], poly: [0.66, 0.72, 0.75], mat: [0.33, 0.28, 0.205], pot: [0.27, 0.172, 0.12],
 
     /* round the house. leaves and fronds are drawn in their own greens (leafTex and frondTex in scene.js); here a little deeper */
-    leaf: LEAF, crown: [0.095, 0.145, 0.072], crown2: LEAF, crownThin: [0.12, 0.18, 0.10], crown2Thin: [0.10, 0.155, 0.085], frond: [0.085, 0.135, 0.065], leaves: [0.40, 0.54, 0.54], fronds: [0.60, 0.72, 0.72], core: [0.040, 0.062, 0.040],
+    leaf: LEAF, crown: [0.095, 0.145, 0.072], crown2: LEAF, crownThin: [0.12, 0.18, 0.10], crown2Thin: [0.10, 0.155, 0.085], frond: [0.085, 0.135, 0.065], leaves: [0.33, 0.45, 0.42], fronds: [0.60, 0.72, 0.72], core: [0.034, 0.054, 0.034],
     conduit: [0.040, 0.041, 0.044],                                  // the pipe the cables of a table go down in
     trunk: [0.14, 0.112, 0.088], ground: FLOOR, road: [0.166, 0.176, 0.190], roadEdge: [0.52, 0.525, 0.52],
 
@@ -102,6 +102,14 @@
         #include <opaque_fragment>`);
     };
     m.customProgramCacheKey = () => 'dull' + k + (o.rim ? 'r' : '') + (o.fill || '');
+    return m;
+  };
+  /* wood and dark metal in a deep opening: the light that the sill, the reveal and the ground in the sun throw into it. Without it the shade under each
+     lintel was a black bar */
+  P.lift = (m, k) => {
+    const was = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+    m.onBeforeCompile = function (s, r) { if (was) was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * ambientLightColor * RECIPROCAL_PI * ${k.toFixed(3)};\n#include <opaque_fragment>`); };
+    m.customProgramCacheKey = () => key + ':lift' + k;
     return m;
   };
   P.next = function (w, W, K) {

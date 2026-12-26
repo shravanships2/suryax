@@ -260,7 +260,7 @@
      here, the sky, down to the line of roofs and trees across the street. After sunset a lamp burns in some rooms (EVE) */
   const EVE = (DT.EVE = { value: 0 });
   let lampOn = null;       // what the lamps throw out of the windows (spill): nothing by day
-  DT.hour = (el) => { const k = Math.max(0, Math.min(1, (3.5 - el) / 6)); EVE.value = k * k * (3 - 2 * k); if (lampOn) { lampOn.color.setScalar(EVE.value); lampOn.visible = EVE.value > 0.004; } };
+  DT.hour = (el) => { const k = Math.max(0, Math.min(1, (1 - el) / 4)); EVE.value = k * k * (3 - 2 * k); if (lampOn) { lampOn.color.setScalar(EVE.value); lampOn.visible = EVE.value > 0.004; } };
   const burns = (own) => own[2] <= 0.62;
   const ROOM = `
     vec3 roomSeen() {
@@ -313,7 +313,7 @@
       quad(e, [s0 + i, D, b, 0.30], [s0 + i, 0, b, 0.10], [s0 + i, 0, z1, 0.10], [s0 + i, D, z1, 0.30]); quad(e, [s1 - i, D, b, 0.30], [s1 - i, 0, b, 0.10], [s1 - i, 0, z1, 0.10], [s1 - i, D, z1, 0.30]);
       quad(e, [s0, D, b, 0.32], [s1, D, b, 0.32], [s1, SET.nose, b, 0.12], [s0, SET.nose, b, 0.12]); quad(e, [s0, D, z1 - i, 0.26], [s1, D, z1 - i, 0.26], [s1, 0, z1 - i, 0.08], [s0, 0, z1 - i, 0.08]);
       if (!low) continue;
-      const m = (s0 + s1) / 2, h = (s1 - s0) / 2, y = w.z0 + 4, R = [[250, 0], [700, 0.17], [1250, 0.10], [2100, 0]];
+      const m = (s0 + s1) / 2, h = (s1 - s0) / 2, y = w.z0 + 4, R = [[180, 0], [560, 0.12], [1050, 0.07], [1750, 0]];
       for (let k = 0; k < 3; k++) { const [o0, a] = R[k], [o1, c] = R[k + 1], u = h * (0.9 + o0 / 3600), v = h * (0.9 + o1 / 3600), f = 340 + o0 * 0.25, g = 340 + o1 * 0.25; quad(e, [m - u, o0, y, a], [m + u, o0, y, a], [m + v, o1, y, c], [m - v, o1, y, c]); quad(e, [m - u - f, o0, y, 0], [m - u, o0, y, a], [m - v, o1, y, c], [m - v - g, o1, y, 0]); quad(e, [m + u, o0, y, a], [m + u + f, o0, y, 0], [m + v + g, o1, y, 0], [m + v, o1, y, c]); }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
@@ -374,7 +374,7 @@
     // a finger on a window finds the wall, as before: the wall is open there now
     let n = K.hash(w.id) % 7; for (const q of O.wins) { window(P, q.e, q, r, n++); if (RP.look.doors && RP.look.doors.pane) RP.look.doors.pane(add, K, m, q); }
     spill(P.lamps, w, add, K);
-    put(P.wall, add, K, wc.wall, { look: true }); put(P.sill, add, K, K.mat('sill', () => K.std('#B9B2A6', { roughness: 0.7 })), { look: true, solid: true }); put(P.frame, add, K, K.mat('sash', () => K.std('#4A3B30', { roughness: 0.45 })), { look: true });
+    put(P.wall, add, K, wc.wall, { look: true }); put(P.sill, add, K, K.mat('sill', () => K.std('#B9B2A6', { roughness: 0.7 })), { look: true, solid: true }); put(P.frame, add, K, K.mat('sash', () => { const m = K.std('#4A3B30', { roughness: 0.45 }); return RP.look.palette && RP.look.palette.lift ? RP.look.palette.lift(m, 0.6) : m; }), { look: true });
     for (const d of doorsApart() ? [] : O.door ? [O.door].concat(O.doors) : O.doors) {
       door(leaf, fr, d.e, d.s0, d.s1, d.z0, d.z1, 'l', true);
       if (d.step) box(st, d.e, d.s0 - past, d.s1 + past, d.foot, d.foot + S.h, 0, S.out, 1);

@@ -31,7 +31,7 @@
   ];
   const NOON = LT.TABLE[11];                // 21 December, twelve o'clock: the hour of the references
   LT.GROUND = [0.1080, 0.1020, 0.0931];     // a surface looking down: the land round the house of the references
-  LT.CALM = 0.18;
+  LT.CALM = [0.18, 0.42];                   // with the sun high, with it low (under 20 degrees: the shade was a blue paint beside a golden wall)
   LT.OPENING = 1;                           // the camera: 1 as in the references
   /* the light thrown back by what stands in the way of the sky, at noon. plain: one level for everything; lit: for a baked light
      that tells a floor in the sun from one in the shade (BK.lit): the floor in the sun */
@@ -55,7 +55,7 @@
     sky = sky.map((v, c) => v * (1 + ([0.95, 0.985, 1.06][c] - 1) * (1 - ease(el / 15))));
     // the opening of the camera: wider for a low sun, as the references of the day have it (house.py); a little closed for a high one
     // the shade is a quarter less blue than that sky makes it: a cool grey beside the warm plaster, not a blue patch (glass and steel mirror the sky as it is)
-    { const m = 0.2126 * sky[0] + 0.7152 * sky[1] + 0.0722 * sky[2]; sky = sky.map((v) => v + (m - v) * LT.CALM); }
+    { const m = 0.2126 * sky[0] + 0.7152 * sky[1] + 0.0722 * sky[2]; const c = LT.CALM[1] + (LT.CALM[0] - LT.CALM[1]) * ease((el - 20) / 18); sky = sky.map((v) => v + (m - v) * (el < 0 ? c * (1 - 0.5 * ease(-el / 4)) : c)); }
     const up = LT.OPENING * (el < 39.2 ? Math.pow(2, 0.45 * ((39.3 - Math.max(el, 0)) / 18.6)) : Math.pow(floor[0], -0.5));
     // at sunrise and sunset a photographer opens the camera for the house and holds the sky back (hold: look/sky.js)
     const dusk = 1 + 1.45 * (1 - ease(el / 12)) * (el < 0 ? 1 - ease((-el - 3) / 9) : 1);
@@ -63,10 +63,12 @@
     { const k = ease((1.5 - el) / 5); sky = sky.map((v, c) => v * (1 + ([0.84, 0.99, 1.24][c] - 1) * k)); }
     // the sun gone, the picture goes darker at once, so that the lamps are what is bright
     const gone = 1 - 0.38 * ease(-el / 4);
-    [sun, sky, ground, back] = [sun, sky, ground, back].map((q) => q.map((v) => v * up * dusk * gone));
+    // from 4 to 25 degrees a wall faces the sun: the opening a little closed, or two lit faces of a house have one tone and its corner is gone
+    const shut = 1 - 0.17 * ease((el - 3) / 5) * (1 - ease((el - 14) / 14));
+    [sun, sky, ground, back] = [sun, sky, ground, back].map((q) => q.map((v) => v * up * dusk * gone * shut));
     // after sunset the light holds for three degrees, as an eye gets used to it, then goes over to a quiet blue night within nine more
     if (el < 0) { const n = ease((-el - 3) / 9); sky = mix(sky, LT.NIGHT.sky, n); ground = mix(ground, LT.NIGHT.ground, n); back = mix(back, LT.NIGHT.back, n); }
-    return { sun, sky, ground, back, hold: Math.pow(dusk, 0.4) };
+    return { sun, sky, ground, back, hold: Math.pow(dusk, 0.25) };
   };
 
   /* what a wall gets of the sky by the way it looks: [towards the sun, away from it], against the mean of all ways (1). Counted from the
