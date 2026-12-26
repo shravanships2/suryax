@@ -20,7 +20,7 @@ As built: `app-look.md`. The rounds and what the judges said: `docs/look/rounds.
 4. **From 7:00 to 18:30 on the Sun tab**, 21 December: noon as on the website, gold at 16:45, blue after sunset, lamps in the rooms. Too much anywhere?
 5. **Under the table and at a column**, close by: is it their steel? The two cables on the back purlin and the conduit down the column are drawn by a rule (580): right, or away with them?
 6. **Our house**: windows, front door and step stand by a rule too (581). Would a customer say "that is not my door"? Then a tick to leave them away is the next small thing.
-7. **The customer's page** (Preview) and **the design PDF** of the same plan: the same look, on paper white behind it.
+7. **The customer's page** (Preview; opened and closed twice: 592) and **the design PDF** of the same plan: the same look, on paper white behind it.
 8. **What is still ugly in his eyes**, with a screenshot: the judges are done, his eye is the last one.
 
 ### What was checked for build 178, and what was not

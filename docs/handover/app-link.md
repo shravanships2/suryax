@@ -126,6 +126,6 @@ its own. Try it before the push: `npx next build`, `npx wrangler dev`, with a st
 
 ### Checks
 
-`test/link200.test.js`, `test/qr200.test.js`, the finger flow `build6200` (59 checks: from the empty address to the approval at
+`test/link200.test.js`, `test/qr200.test.js`, the finger flow `build6200` (61 checks: from the empty address to the approval at
 the visit, with a fake Arka and the real page in a second browser). Links for a look: `&sheet=link`, `&sheet=design`,
 `&sheet=linksteps`; the page alone: `design.html?c=sample`.
