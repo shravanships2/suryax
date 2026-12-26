@@ -1451,7 +1451,7 @@ async function build610(T) {
   await p.locator('.sheet.in .chips .chip', { hasText: /^Wall 3/ }).click(); await calm(); await wait(400);
   sh = await sheetNow();
   ok('on wall 3 the parapet stops it: said in the sheet, the door kept on the mumty', /the parapet of the house at wall 3 stops it/.test(sh.note) && sh.door && sh.door.wall === 2 && sh.chips.includes('Wall 3 · N*'), sh);
-  let red = await p.evaluate(() => { let k = 0; RP.scene.three.scene.traverse((x) => { if (x.isMesh && x.renderOrder === 5 && x.material && x.material.color && x.material.color.getHexString() === 'c4261d') k++; }); return k; });
+  let red = await p.evaluate(() => { let k = 0; const bad = RP.look.palette.MARK.bad.slice(1).toLowerCase(); RP.scene.three.scene.traverse((x) => { if (x.isMesh && x.renderOrder === 5 && x.material && x.material.color && x.material.color.getHexString() === bad) k++; }); return k; });
   ok('the floor the door sweeps is drawn red on the roof', red >= 1, red);
   await p.locator('.sheet.in .chips .chip', { hasText: 'Into the mumty' }).click(); await calm(); await wait(400);
   sh = await sheetNow();
@@ -1464,10 +1464,10 @@ async function build610(T) {
   await pickM();
   const cellAsk = await p.evaluate(() => { const c = [...document.querySelectorAll('.cards .cd')].find((x) => /^Door/.test(x.textContent)); return !!c && c.classList.contains('ask'); });
   ok('the Door cell of the mumty is marked', cellAsk);
-  // a gate: an opening in the wall with a floor behind it (6.21.0, look/doors.js), shut; it opens and shuts
+  // a gate: an opening in the wall with a floor behind it (6.21.0, look/doors.js): it stands open while it is selected, shut otherwise; it opens and shuts
   await p.evaluate(() => { RP.app.select(null); RP.build.add('gate2'); }); await calm();
-  const gate = await p.evaluate(() => { const D = RP.look.doors, g = D.list().filter((d) => d.type === 'gate'); if (g.length !== 1) return { n: g.length }; const a = D.isOpen(g[0].key); RP.scene.door(g[0].key, true); const b = D.isOpen(g[0].key); RP.scene.door(g[0].key, false); return { n: 1, a, b, c: D.isOpen(g[0].key), at: g[0].at }; });
-  ok('a gate closes an opening in the wall, and opens and shuts', gate.n === 1 && gate.a === false && gate.b === true && gate.c === false, gate);
+  const gate = await p.evaluate(() => { const D = RP.look.doors, g = D.list().filter((d) => d.type === 'gate'); if (g.length !== 1) return { n: g.length }; const sel = D.isOpen(g[0].key); RP.app.select(null); const a = D.isOpen(g[0].key); RP.scene.door(g[0].key, true); const b = D.isOpen(g[0].key); RP.scene.door(g[0].key, false); return { n: 1, sel, a, b, c: D.isOpen(g[0].key), at: g[0].at }; });
+  ok('a gate closes an opening in the wall, and opens and shuts', gate.n === 1 && gate.sel === true && gate.a === false && gate.b === true && gate.c === false, gate);
 }
 
 /* 6.11 (his message of 10 Dec, 17:40): the Build cards in sections, the roof edge wall by wall, a parapet on the
@@ -1535,8 +1535,11 @@ async function build611(T) {
   ok('the pipe on the west side, the same gap', pipe.dx < -600 && Math.abs(pipe.dy) < 5 && pipe.gap === 100, pipe);
   // 6.14: a tap in the parapet or off the roof does not put the pipe there
   await p.locator('#tray [data-act="placepipe"]').click(); await wait(400);
-  const offRoof = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.app.state.res.W.by.get(w.parent); return [P.bb[0] - 1500, (P.bb[1] + P.bb[3]) / 2, w.base]; }, ids.tank);
-  const offAt = await T.scr(...offRoof);
+  // 6.21.0: the longer lens shows less round the roof: the first place off it that lies on the free part of the view
+  const offs = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.app.state.res.W.by.get(w.parent), b = P.bb, mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2, o = []; for (const d of [1500, 700, 350]) for (const q of [[b[0] - d, my], [mx, b[1] - d], [b[2] + d, my], [mx, b[3] + d], [b[0] - d, w.c[1]], [w.c[0], b[1] - d]]) o.push([q[0], q[1], w.base]); return o; }, ids.tank);
+  let offAt = null;
+  for (const q of offs) { const at = await T.scr(...q); if (at && await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && e.tagName === 'CANVAS'; }, at)) { offAt = at; break; } }
+  ok('a place off the roof on the free part of the view', !!offAt, offs[0]);
   await T.tap(offAt[0], offAt[1]); await calm();
   pipe = await p.evaluate((id) => { const w = RP.app.block(id); return { dx: Math.round(w.b.pipe.dx), dy: Math.round(w.b.pipe.dy), mode: RP.app.state.mode, toast: (document.querySelector('.toast') || {}).textContent || '' }; }, ids.tank);
   ok('6.14: a tap off the roof keeps the pipe where it was and says why', pipe.dx < -600 && Math.abs(pipe.dy) < 5 && pipe.mode === 'pipe' && /inside the parapet/.test(pipe.toast), pipe);
