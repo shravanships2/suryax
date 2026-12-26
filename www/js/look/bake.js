@@ -24,7 +24,7 @@
     // the second light of that kind is no light of its own: it only turns the first (above)
     ch.lights_fragment_begin = ch.lights_fragment_begin.replace(/#pragma unroll_loop_start\s+for \( int i = 0; i < NUM_HEMI_LIGHTS; i \+\+ \) \{\s+irradiance \+= getHemisphereLightIrradiance\( hemisphereLights\[ i \], geometryNormal \);\s+\}\s+#pragma unroll_loop_end/, 'irradiance += getHemisphereLightIrradiance( hemisphereLights[ 0 ], geometryNormal );');
     ch.lights_fragment_maps = ch.lights_fragment_maps.replace(PATCH, `
-      float skySeen = 1.0;
+      float skySeen = 1.0, atFoot = 0.0;
       #if NUM_HEMI_LIGHTS > 0
         if ( lightMapTexel.a > 0.5 ) {
           // the sky is not the same all round: light.js says how much more of it a wall gets that looks to where the sun is, and one that looks away
@@ -35,6 +35,8 @@
           #endif
           irradiance = lightMapTexel.r * round * hemisphereLights[ 0 ].skyColor + lightMapTexel.g * hemisphereLights[ 0 ].groundColor + lightMapTexel.b * ambientLightColor;
           skySeen = clamp( lightMapTexel.r + 0.35 * lightMapTexel.g, 0.0, 1.0 );
+          // a floor by the foot of a wall: how near, by how much of the sky the wall takes from it
+          atFoot = smoothstep( 0.97, 0.45, lightMapTexel.r ) * smoothstep( 0.6, 0.9, dot( normal, hemisphereLights[ 0 ].direction ) );
         } else if ( ambientLightColor.g > 0.0 ) irradiance = 0.78 * irradiance - 0.53 * ambientLightColor;
       #endif`) + `
       #if defined( USE_LIGHTMAP ) && defined( RE_IndirectDiffuse )
@@ -45,6 +47,8 @@
     ch.lights_fragment_end = `
       #if defined( USE_LIGHTMAP ) && defined( RE_IndirectDiffuse ) && defined( RE_IndirectSpecular )
         radiance *= 0.18 + 0.82 * skySeen;
+        // in the sun too: by Blender's picture of the same scene the base before a wall is 8 to 10 of 255 darker at its foot than a metre off
+        reflectedLight.directDiffuse *= 1.0 - 0.11 * atFoot;
       #endif
       ` + ch.lights_fragment_end;
   }

@@ -576,10 +576,10 @@ async function more(T) {
 async function camera(T) {
   const { p, tap, drag, st, wait } = T;
   await T.open('demo=1');
-  const plan0 = JSON.stringify(await p.evaluate(() => RP.app.state.plan.blocks));
-  const vr = await p.locator('#view').boundingBox();  // (6.21.0: from the three-quarter view, as in `blocks`: the steps below are planned on it)
+  // (6.21.0: from the three-quarter view, as in `blocks`: the steps below are planned on it)
   await p.evaluate(() => RP.cam.fit(RP.app.fitBox(), { now: true })); await wait(300);
-
+  const plan0 = JSON.stringify(await p.evaluate(() => RP.app.state.plan.blocks));
+  const vr = await p.locator('#view').boundingBox();
   const mid = [vr.x + vr.width / 2, vr.y + vr.height * 0.55];
   let c0 = (await st()).cam;
   // one finger on the ground beside the house: slides

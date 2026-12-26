@@ -75,3 +75,22 @@ The judge: realism 7, materials 6, lighting 7, sky 6, surroundings 5, overall ha
 Changed after it: the walls next door from 0.34 to 0.45 and all of one family; the shade SOFT 15 % lighter and less blue in the grade; by day the glass mirrors the sky of the website's picture
 (`sky.js`, `mirror`); the light holds for three degrees after sunset; leaves in clumps, dark inside (`scene.js`, `leafy`); the road goes over the edge of the base (`ground.js`, `PAST`); one look for the
 windows of a front; zinc cooler and darker, civil blocks darker; a sleeve where the conduit goes through the slab.
+
+## Round 5 (26 Dec 2026): one family of plaster, softer shade, clear glass
+
+The judge: realism 7, materials 6, lighting 7, sky 6, surroundings 6, overall harmony 7. His five, the worst first:
+
+1. The trees: leaves of 300 mm like paper cut-outs, hard edges, yellow green lights: the busiest thing in the picture.
+2. Dusk and dawn a grey mud, one dim window of four lit, the panes at 7:18 flat salmon.
+3. Three kinds of shade in one scene (charcoal, blue, brown), and clouds on the parapet behind the table that look like damp.
+4. Posts the colour of the floor, the cable pure black, the arrester a straw broom.
+5. Walls meet the base without contact, its rim as light as its top; base, neighbours and roofs within twelve levels of each other. And: sunlit walls yellower than the website's, the door the loudest colour.
+
+To keep: the glass of the table; the sun's drawing, sharp at a post's foot and softer with distance.
+
+Changed after it: leaves of 50 to 90 mm in calmer clumps; the clouds came from too few directions of the sky's light (128; with 512 the wall is even): the rest of them is counted while the view stands still
+(`pace.js`, GOOD and EXTRA); points of 170 mm on the base in place of 310 (`bake.js`, ground); the sky's light on walls and floors a quarter less blue (`light.js`, CALM), the glass mirrors it as it is; zinc cooler,
+a grey conduit, bare copper; the rim of the base 0.62 of its top; the paints next door between the two judges' wishes (0.38); the grade a little less warm; more rooms lit after sunset.
+
+A fault the finger test of the resting view found: `camera.setViewOffset` of three.js sets the shape of the camera by the size it is given; with whole points in place of the window's own shape the view stopped itself after
+one frame, on some window sizes only.
