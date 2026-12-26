@@ -4,6 +4,8 @@
 /* Every measurement of the sample plans as the app has them, and what the 3D view draws of them. For the bench (lab.cjs): writes
    dims.json into the folder of the pictures. Run on the old build and on the new one, then: python3 tools/look/dims-check.py old new */
 const fs = require('fs'), out = {};
+// TD: the stored layouts of another build (its training-data.js), so that both builds measure the same tables
+if (process.env.TD) await page.evaluate(fs.readFileSync(process.env.TD, 'utf8'));
 const ids = (process.env.IDS || 'ref,b1,b2,b3,i1,i2,i3,a1,a2,a3,tight,colony,most').split(',');
 for (const id of ids) {
   out[id] = await page.evaluate(async (id) => {

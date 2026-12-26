@@ -31,7 +31,7 @@
   ];
   const NOON = LT.TABLE[11];                // 21 December, twelve o'clock: the hour of the references
   LT.GROUND = [0.1080, 0.1020, 0.0931];     // a surface looking down: the land round the house of the references
-  LT.CALM = [0.18, 0.42];                   // with the sun high, with it low (under 20 degrees: the shade was a blue paint beside a golden wall)
+  LT.CALM = [0.27, 0.42];                   // with the sun high, with it low (under 20 degrees: the shade was a blue paint beside a golden wall)
   LT.LOW = { grey: 0.05, gold: [1, 1.18, 0.67], shut: 0.10 };      // a low sun: how much of its loud colour goes, the tint that makes it gold and not salmon, how much the opening closes at 4 to 25 degrees
   LT.OPENING = 1;                           // the camera: 1 as in the references
   /* the light thrown back by what stands in the way of the sky, at noon. plain: one level for everything; lit: for a baked light

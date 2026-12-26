@@ -37,8 +37,8 @@ They are loaded by `www/index.html` and `www/design.html` (the customer's page h
 
 1. **The sun** by its height: colour and strength from Blender's sky, measured (`LT.TABLE`). Straight at the sun; the angle to the surface is the graphics chip's.
 2. **The sky** and **the ground** on each surface: how much of each a point sees is in the atlas (`bake.js`: r sky, g ground, b a floor in the sun), their colour from
-   `LT.at`. What is none of the three is a thing in the shade: it sends back `BK.dim` 0.18 of the sky's own light, a little more in deep corners (`hid`). A floor that sees little of the sky sees the
-   lowest of it, which is paler (under a table the shade is a slate, in the open it is blue, as in the website's pictures). `LT.CALM` 0.18 with the sun high, 0.42 under 20 degrees: the sky's light on walls and floors is that much less blue; glass and steel mirror the sky as it is.
+   `LT.at`. What is none of the three is a thing in the shade: it sends back `BK.dim` 0.15 of the sky's own light, a little more in deep corners (`hid`). A floor that sees little of the sky sees the
+   lowest of it, which is paler (under a table the shade is a slate, in the open it is blue, as in the website's pictures). `LT.CALM` 0.27 with the sun high, 0.42 under 20 degrees: the sky's light on walls and floors is that much less blue; glass and steel mirror the sky as it is.
    `LT.round`: a wall that looks to the glow of a low sun gets more of it than one that looks away.
 3. **What is thrown back** by a floor in the sun (warm) on what stands over it (`LT.BACK.lit`).
 4. **The tone curve**: Blender's AgX, medium high contrast, as a formula. Then **the grade** (`LT.GRADE`), only what is needed: what the sun lights 3 % brighter, the shade 10 % lighter, colours 3 % stronger, no tint. With it a wall
@@ -87,6 +87,14 @@ so no card is seen as a plate; from far a point of the screen is leaf or air by 
 
 `SC.doorAt(hit)`, `SC.door(key, on)`, `SC.doorsOf(id)`, `SC.doorsShut()`. A stair room or a gate that is selected opens and shuts after it; on the customer's page a tap on a door opens it. A door that swings asks for its frames itself
 (`LK.doors.tick` in `draw`). The room behind has only the light it has with the door open.
+
+## What the longer lens changed in the app
+
+The view keeps 28 degrees across its shorter side (45 before), so the house keeps its shape and the camera stands farther off. Three things of the app went by the old picture and were set right:
+
+- **The knob that turns a small block** goes to the first place by a corner that is 46 px clear of every dot (`clearPlace` in `edit.js`).
+- **Table sizes that fit** and **Add table** take the roof that most of nine places round the middle of the view belong to (`roofSeen` in `solarui.js`); the middle alone could lie on a stair room.
+- From the roof itself (Inside view, a look from close by) the old, wider lens stays (`FR.OLD`, `FR.NEAR`).
 
 ## The hours
 
