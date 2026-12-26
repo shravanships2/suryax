@@ -29,9 +29,9 @@ echo "== errors"; grep -iE "ROOFAPP error|THREE.WebGL|Shader Error|INVALID_|Type
 echo "== the computer's own log"; sudo dmesg 2>/dev/null | grep -iE "segfault|traps|oom|killed|qemu" | tail -12
 ls -la /tmp/android-runner/ 2>/dev/null | tail -20; find /tmp/android-runner -type f 2>/dev/null | xargs -r ls -la | head -20
 sleep 20; ls -la /mnt/cores
-which gdb > /dev/null || sudo apt-get install -y -q gdb > /dev/null 2>&1
+which gdb > /dev/null || { sudo apt-get update -q > /dev/null 2>&1; sudo apt-get install -y -q gdb 2>&1 | tail -2; }; which gdb
 exe="$(ls /usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64-headless /usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64 2>/dev/null | head -1)"
 for c in $(ls /mnt/cores/core.* 2>/dev/null | head -1); do
-  echo "== CORE $c"; LD_LIBRARY_PATH=/usr/local/lib/android/sdk/emulator/lib64:/usr/local/lib/android/sdk/emulator/lib64/qt/lib timeout 300 gdb -batch -ex "set pagination off" -ex "bt 40" -ex "info registers" -ex "x/40i \$pc-90" -ex "x/8f \$rsp" -ex "p \$mxcsr" -ex "p \$xmm0" -ex "p \$xmm1" -ex "p \$xmm2" -ex "p \$xmm3" -ex "info threads" "$exe" "$c" 2>&1 | grep -v "^warning\|^\[New LWP" | cut -c1-260 | head -260
+  echo "== CORE $c"; LD_LIBRARY_PATH=/usr/local/lib/android/sdk/emulator/lib64:/usr/local/lib/android/sdk/emulator/lib64/qt/lib timeout 300 gdb -batch -ex "set pagination off" -ex "bt 60" -ex "info registers" -ex "x/40i \$pc-90" -ex "x/8f \$rsp" -ex "p \$mxcsr" -ex "p \$xmm0" -ex "p \$xmm1" -ex "p \$xmm2" -ex "p \$xmm3" -ex "info threads" "$exe" "$c" 2>&1 | grep -v "^warning\|^\[New LWP" | cut -c1-260 | head -260
 done
 exit 0

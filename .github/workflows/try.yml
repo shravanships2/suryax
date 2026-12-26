@@ -31,6 +31,8 @@ jobs:
           - { name: nolook, page: 'index.html?demo=1&fix=nolook', gpu: swiftshader_indirect, secs: 150 }
           - { name: angle, page: 'index.html?demo=1&x=1', gpu: swangle_indirect, secs: 150 }
           - { name: anglesplit, page: 'index.html?demo=1&fix=split', gpu: swangle_indirect, secs: 150 }
+          - { name: angletrace, page: 'index.html?demo=1&fix=split&trace=1', gpu: swangle_indirect, secs: 150 }
+          - { name: anglenobake, page: 'index.html?demo=1&off=bake', gpu: swangle_indirect, secs: 150 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
