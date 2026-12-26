@@ -5,21 +5,25 @@
    lines, each a slab that stands out and throws a thin shadow: the edge of the roof's slab, the coping on the parapet, the
    slab of the stair room, a slim ledge at every floor between. And the water tank: a true round body with three ribs, a
    flat stepped top, a low base.
-   For the eye only: the engine and the shade do not see any of it. So nothing here may be taken for a part of the plan: a
-   slab edge is 110 at most where the plan has no chajja, a coping ends at the height the parapet has in the plan, a tank is
-   as high and as wide as its card says, and no ledge goes into a building that stands next to it. */
+   For the eye only: the engine and the shade do not see any of it. So nothing here may be taken for a part of the plan, and
+   nothing here throws a shadow on the roof that the plan does not have (Bharat, 26 Dec: "Keep all measurements exact"): a coping
+   ends at the very height of the parapet and does not stand in over the roof, the slab of a stair room is flush with its walls but for
+   a line of 8, the slab's edge on the facade is below the roof, a tank is as high and as wide as its card says, and no ledge goes
+   into a building that stands next to it. */
 (function (root) {
   const RP = root.RP || (root.RP = {}); RP.look = RP.look || {};
   const SH = (RP.look.shapes = {});
-  /* the numbers, mm. out: how far it stands out from the wall, t: how thick, over: how far the top of a coping is above
-     the parapet of the plan (it covers the parapet's own top; with 45 all of it would lie on the parapet) */
+  /* the numbers, mm. out: how far it stands out from the wall, t: how thick. A coping is the top of the parapet itself: the
+     wall under it is drawn as much lower (SH.under, scene.js) */
   const N = (SH.N = {
-    slab: { out: 110, t: 140 },      // the edge of a roof's slab
-    room: { out: 130, t: 120 },      // the slab over a stair room, or over a room on the roof
-    floor: { out: 40, t: 110 },      // a floor between two storeys; the foot of a parapet that stands on the chajja's edge
-    coping: { out: 25, t: 45, over: 10 },
-    pad: { out: 80, t: 60 },         // the low base of a tank
+    slab: { out: 45, t: 130 },       // the edge of a roof's slab, on the facade
+    room: { out: 8, t: 120 },        // the slab over a stair room, or over a room on the roof
+    floor: { out: 25, t: 110 },      // a floor between two storeys; the foot of a parapet that stands on the chajja's edge
+    coping: { out: 25, t: 45 },
+    pad: { out: 40, t: 40 },         // the low base of a tank, inside its own height
   });
+  /* how much lower than the plan the wall under a coping is drawn: the coping is the rest of it. solid: the height of that piece */
+  SH.under = (w, solid) => (w.kind === 'wall' || (w.k && w.k.room && !w.round && w.h >= 1800 && w.par && w.par.edges && w.par.edges.length === w.poly.length && w.inner && w.inner !== w.poly && solid >= 100) ? N.coping.t : 0);
   const STEP = 1500;                 // a long band in lengths of this at most: the light of the sky changes along it
   const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
   let G = null;
@@ -119,7 +123,7 @@
      free end stands lap past the end of its wall. o: { lap: also how far it stands past the inner face, clear(corner):
      nothing stands there, spare(i, first): the room past that end of wall i, on(i, first): how far it runs on past the
      corner, along the end of a chajja } */
-  function band(F, p, runs, T, o) {
+  function band(F, p, runs, T, o) {   // o.back: its inner side is seen, though it does not stand in over the wall's own
     const n = p.length, E = p.map((_, i) => G.edge(p, i)), lap = o.lap || 0;
     const line = (i, d) => outOf(E[i], 0, d), square = (i, r, s) => [outOf(E[i], s, -r.t), outOf(E[i], s, r.d)];
     const by = (i, r, j, din, dout) => { const c = [G.lineX(line(i, -r.t), E[i].d, line(j, din), E[j].d), G.lineX(line(i, r.d), E[i].d, line(j, dout), E[j].d)]; return c[0] && c[1] ? c : null; };
@@ -147,7 +151,7 @@
       return [square(i, r, s + sg * (o.on ? o.on(i, first) : Math.min(lap, o.spare(j, !first)))), true];
     };
     runs.forEach((list, i) => list.forEach((r, k) => {
-      const a = cut(i, k, true), b = cut(i, k, false), back = lap > 0;
+      const a = cut(i, k, true), b = cut(i, k, false), back = lap > 0 || !!o.back;
       length(F, a[0], b[0], r.z - T, r.z, { back, lie: back ? [(lap + 3) / (r.t + r.d), (r.t - 3) / (r.t + r.d)] : null, a: a[1], b: b[1] });
       if (a[2]) length(F, a[2], a[0], r.z - T, r.z, { back });
       if (b[2]) length(F, b[0], b[2], r.z - T, r.z, { back });
@@ -180,7 +184,7 @@
       for (const pc of RP.plan.parPieces(w, i)) {
         const z = w.z1 + pc.solid + over, last = list[list.length - 1];
         if (!(pc.solid >= 100)) continue;
-        if (last && Math.abs(last.z - z) < 1 && pc.s0 - last.s1 < 1) last.s1 = pc.s1; else list.push({ s0: pc.s0, s1: pc.s1, z, t: t + C.out, d: C.out });
+        if (last && Math.abs(last.z - z) < 1 && pc.s0 - last.s1 < 1) last.s1 = pc.s1; else list.push({ s0: pc.s0, s1: pc.s1, z, t, d: C.out });
       }
       for (const x of kids) {
         const q = inStrip(x.poly, e, -t * 0.4, -t * 0.2);
@@ -190,7 +194,7 @@
       return list.flatMap((r) => sp[i].filter((q) => q[1] > r.s0 + 1 && q[0] < r.s1 - 1).map((q) => ({ s0: Math.max(r.s0, q[0]), s1: Math.min(r.s1, q[1]), z: r.z, t: r.t, d: q[2], h0: q[0] <= r.s0 + 1 && r.h0, h1: q[1] >= r.s1 - 1 && r.h1 })));
     });
     const spare = (j, first) => { const l = sp[j], q = first ? l[0] : l[l.length - 1]; return q && (first ? q[0] < 1 : q[1] > G.edge(p, j).len - 1) ? q[2] : 0; };
-    band(F, p, runs, C.t, { lap: C.out, spare, clear: clearOf(things) });
+    band(F, p, runs, C.t, { lap: 0, back: true, spare, clear: clearOf(things) });
   }
 
   /* ---------- a building ---------- */
@@ -209,16 +213,16 @@
     ledge(S, w, W, p, w.z1 - (open ? 0 : low), T, (i) => (between || (w.pe && w.pe[i]) ? N.floor.out : D.out), chs, S === F ? 0 : 2);
     const floors = small ? 1 : w.b.floors || Math.round(w.h / 3200);
     for (let i = 1; i < floors; i++) ledge(F, w, W, w.body || p, w.z0 + (w.h * i) / floors - low, N.floor.t, () => N.floor.out, chs);
-    copings(F, w, W, N.coping.over - low / 2, ours);
+    copings(F, w, W, -low / 2, ours);
     if (S !== F && S.n()) add(K.mesh(S.geo(K.T), slabM));
     if (F.n()) add(K.mesh(F.geo(K.T), ours ? K.wallsOf(W, m).band : m.nBand));
   };
 
-  /* a wall by itself (a screen wall on the roof) has the same coping, over all of its top; 3 mm lower than a parapet's of
+  /* a wall by itself (a screen wall on the roof) has the same coping, over all of its top; 1 mm lower than a parapet's of
      the same height, where the two meet */
   SH.wall = function (w, W, add, m, ours, K) {
     G = K.G;
-    const C = N.coping, z = w.z1 + C.over - 3, things = near(w, W, z - C.t, z), p = w.poly;
+    const C = N.coping, z = w.z1 - 1, things = near(w, W, z - C.t, z), p = w.poly;
     const q = G.insetEdges(p, p.map((_, i) => -Math.min(...room(G.edge(p, i), C.out, things, 0.01).map((r) => r[2]))));
     if (q) add(K.mesh(K.extrude(q, z - C.t, z), ours ? K.wallsOf(W, m).band : m.nBand));
   };

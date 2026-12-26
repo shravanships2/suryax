@@ -132,7 +132,7 @@
   }
 
   /* ---------- the sun's shadow ----------
-     The sun of the references is 1.6 degrees wide: an edge is sharp where the thing that throws it is near, and 26 mm softer
+     The true sun is half a degree wide: an edge is sharp where the thing that throws it is near, and 9 mm softer
      for every metre between the two. One picture of the site from the sun (2,048 points; 1,024 on Fast), and:
      1. it lies close round what throws a shadow, slanted so that the lines of the house run along its rows and columns: a point of
         it is 5 to 7 mm on a house (it was 10), and the shadow of a straight edge is straight;
@@ -144,7 +144,8 @@
         a panel's glass and its frame (the light dots at the foot of the parapet);
      5. it is drawn again only when something in it is another: not while the view turns.
      Two reads for most of the picture, twelve at the most (it was 16 everywhere). */
-  LT.WIDE = 0.0131;             // half the sun's width as its light makes it (the rim is darker): a plate 3 m over a floor, in Blender
+  // half the sun's width as its light makes it: the true sun is 0.533 degrees wide, its rim darker. 0.0131 was that of the references (1.6 degrees)
+  LT.WIDE = 0.0044;
   const CELL = 8, REACH = 2;    // points of the sun's picture to one of the small one; how many of those it looks round
   // where a soft edge is read: ten points of the sun's disc, even for an edge and for a thin strip of light in every direction
   const TAPS = [[0.142, 0.134], [-0.349, -0.044], [0.403, -0.562], [-0.070, -0.691], [0.688, -0.179], [-0.352, 0.627], [0.178, 0.724], [0.652, 0.372], [-0.565, -0.511], [-0.774, 0.197]];

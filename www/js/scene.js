@@ -936,10 +936,12 @@
         }
       } else {
         // 6.14: under a parapet on the chajja edge the walls stand in from it (w.body); the chajja strip fills the slab
-        const cut = cutsOf(w, W), g = cut.length ? wallsCut(extrude(w.body || w.poly, w.z0, w.z1, holes), w.body || w.poly, w.z0, w.z1, cut) : extrude(w.body || w.poly, w.z0, w.z1, holes);
+        // 6.21.0: where a coping is drawn (look/shapes.js) it is the top of the wall: the wall under it ends where it begins
+        const under = (h) => (LK.shapes && LK.shapes.under ? LK.shapes.under(w, h) : 0), z1 = w.kind === 'wall' ? w.z1 - under() : w.z1;
+        const cut = cutsOf(w, W), g = cut.length ? wallsCut(extrude(w.body || w.poly, w.z0, z1, holes), w.body || w.poly, w.z0, z1, cut) : extrude(w.body || w.poly, w.z0, z1, holes);
         add(mesh(g, [slabM, wallM])); add(edges(g, edgeM));
         if (w.par && w.inner) {
-          if (w.par.same !== false || w.inner.length !== w.poly.length) { const p = ring(w.poly, w.inner, w.z1, w.z1 + w.par.h); add(mesh(p, [copeM, wallM])); add(edges(p, edgeM)); }
+          if (w.par.same !== false || w.inner.length !== w.poly.length) { const p = ring(w.poly, w.inner, w.z1, w.z1 + w.par.h - under(w.par.h)); add(mesh(p, [copeM, wallM])); add(edges(p, edgeM)); }
           else {
             // each wall its own height; a wall runs on through the corner where its neighbour is lower or absent.
             // 6.11: a wall in pieces (sections of another height), a railing on its low base wall
@@ -956,7 +958,7 @@
                 const A = pc.s0 < 1 ? e.a : at(pc.s0, 0), B = pc.s1 > L - 1 ? e.b : at(pc.s1, 0);
                 const a = pc.s0 < 1 && (endSolid(i - 1, false) >= pc.solid || bent(i)) ? w.inner[i] : at(pc.s0, t);
                 const b = pc.s1 > L - 1 && (endSolid(i + 1, true) >= pc.solid || bent(i + 1)) ? w.inner[(i + 1) % n] : at(pc.s1, t);
-                if (pc.solid > 0) { const p = extrude(G.ccw([A, B, b, a]), w.z1, w.z1 + pc.solid); add(mesh(p, [copeM, wallM])); add(edges(p, edgeM)); }
+                if (pc.solid > 0) { const p = extrude(G.ccw([A, B, b, a]), w.z1, w.z1 + pc.solid - under(pc.solid)); add(mesh(p, [copeM, wallM])); add(edges(p, edgeM)); }
                 // 6.21.0: a railing ends at a higher wall round the corner (it ran on through it, its last post on the outer face)
                 const r0 = pc.s0 < 1 && !bent(i) && endSolid(i - 1, false) > pc.solid ? w.par.edges[(i + n - 1) % n].t : pc.s0, r1 = pc.s1 > L - 1 && !bent(i + 1) && endSolid(i + 1, true) > pc.solid ? L - w.par.edges[(i + 1) % n].t : pc.s1;
                 if (pc.rail && pc.h > pc.solid && r1 - r0 > 200) rails.push({ e, s0: r0, s1: r1, t, z0: w.z1 + pc.solid, z1: w.z1 + pc.h, type: w.par.edges[i].type });
@@ -1456,6 +1458,7 @@
       if (tint) gm = mat('glass:' + tint, () => std(tint, { map: mat('lightCells', panelTexLight), roughness: 0.5 }));
       const pm = add(mesh(geo, gm), 'panel');
       pm.userData.panel = p.i;
+      if (LK.surface && LK.surface.one && !tint) LK.surface.one(geo, p.corners, hash(g.id) + p.i * 131, K);
       const off = p.n.map((x) => -x * 35);
       const cb = p.corners.map((q) => V(q[0] + off[0], q[1] + off[1], q[2] + off[2]));
       const c0 = p.corners[0], X = [p.corners[1][0] - c0[0], p.corners[1][1] - c0[1], p.corners[1][2] - c0[2]], Y = [p.corners[3][0] - c0[0], p.corners[3][1] - c0[1], p.corners[3][2] - c0[2]];
@@ -1520,6 +1523,8 @@
       fg.computeVertexNormals();
       add(mesh(fg, LM.frame), 'panel');
     }
+    // 6.21.0: the strings' cables on the back purlin and their conduit (look/steel.js); the drawing by parts and the electrical layout have none
+    if (g.steel && g.ours && boxes.length && LK.steel && LK.steel.wires && !opts.code && !opts.elec && qualityNow !== 'fast') LK.steel.wires(g, boxes, K, (q) => P0(g, q), obox, opts.set);
     if (boxes.length) add(mesh(merge(boxes), mat('jbox', () => std('#16171A', { roughness: 0.62, metalness: 0.05 }))), 'panel');
     if (labels.length) {
       const lg = new T.BufferGeometry();
@@ -1726,7 +1731,7 @@
     // a member along a to b (in u, v, z), its section placed by kind
     for (const s of g.steel) {
       const a = P(s.a), b = P(s.b), len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-      if (s.type === 'block') { put('block|civil', boxAt(a[0], a[1], a[2], s.w, s.h, b[2] - a[2], g.a)); continue; }
+      if (s.type === 'block') { put('block|civil', LK.steel && LK.steel.block ? LK.steel.block(a[0], a[1], a[2], s.w, s.h, b[2] - a[2], g.a, K) : boxAt(a[0], a[1], a[2], s.w, s.h, b[2] - a[2], g.a)); continue; }
       if (s.type === 'plate') {
         put('plate|' + (parts.plate.coat || 'hdg'), boxAt(a[0], a[1], a[2], s.w, s.h, b[2] - a[2], g.a));
         // the anchors and their nuts, where the plate is not inside its civil block
@@ -1979,6 +1984,7 @@
     lastW = res.W;
     fitShadow(res.W);
     if (WD()) WD().site(res, plan, K);
+    if (LK.glint) LK.glint.site(res, K);
     if (o.zone) drawZone(res.W, o.zone); else if (zoneGroup) { clearGroup(zoneGroup); zoneGroup = null; }
     // 6.16.0: the Sun map and the sun's path only where the caller asks for them: no picture of the PDF has them
     if (mapGroup) mapGroup.visible = !!o.map;
@@ -2788,6 +2794,9 @@
   };
 
   /* ---------- drawing ---------- */
+  // 6.21.0: the halo where a table's glass throws the sun into the camera (look/glint.js): asked before each picture
+  const sunAway = new T.Vector3();
+  const glint = (cam) => { if (LK.glint && sun) LK.glint.frame(cam, sunAway.copy(sun.position).sub(sun.target.position).normalize(), new T.Color(sun.color.r * sun.intensity, sun.color.g * sun.intensity, sun.color.b * sun.intensity), !!cam.isPerspectiveCamera && !!sunInfo && sunInfo.el > 1); };
   SC.request = function () {
     if (!SC.ok || queued || paused) return;
     queued = true;
@@ -2803,6 +2812,7 @@
     for (const t of workMarks) t.visible = true;
     if (exTags.length) { const hh = flatV ? flatV.half * 2 * 0.034 : 0; for (const t of exTags) { t.visible = !!flatV; if (flatV) t.scale.set(hh * t.userData.ratio, hh, 1); } }
     if (LK.pace) LK.pace.frame(view()); else if (LK.bake) LK.bake.step();
+    glint(view());
     renderer.render(scene, view());
     frames++;
   }
@@ -2812,6 +2822,7 @@
   SC.snapshot = function () {
     allLight();
     for (const f of listeners) f();
+    glint(view());
     renderer.render(scene, view());
     return renderer.domElement.toDataURL('image/png');
   };
@@ -2852,6 +2863,7 @@
         cam.updateProjectionMatrix();
         cam.updateMatrixWorld(true);
       }
+      glint(cam);
       if (!many || !gather(cam, w, h, gatherN())) renderer.render(scene, cam);
       out = document.createElement('canvas');
       out.width = w; out.height = h;
@@ -3254,6 +3266,7 @@
     scene.add(world);
     makeSky();
     if (WD()) WD().make({ scene, renderer, dome, ground, world }, K);
+    if (LK.glint) LK.glint.make({ scene });
     if (LK.sky && LK.world !== 'studio') LK.sky.make({ scene, renderer, dome, world, request: () => SC.request(), glass: (tex) => { const was = ENV; ENV = tex; for (const m of Object.values(mats)) if (m.envMap && m.envMap === was) m.envMap = tex; } }, K);
     if (LK.pace) LK.pace.init({ renderer, scene, sun, el, request: () => SC.request() });
     SC.camera = camera;

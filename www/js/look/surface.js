@@ -4,7 +4,9 @@
 /* 6.21.0, the look (docs/look/style-guide.md, 3 and 5): the finish of every material by its name: how rough it is, how much of a
    metal, how much of the sky it shows, and the few drawn textures. Colours are the palette's: a texture here is neutral
    (white with a little less in it) and only multiplies the colour. The front, the back and the frame of a panel are whole here.
-   What is matte gets no texture and shows no sky: that is how the references are, and it is the cheapest to draw. */
+   26 Dec 2026 ("real-life architectural render ... PBR textures ... with slight natural variation and wear"): no material is one dead
+   colour any more. One small picture of unevenness, laid over the site in metres, gives each its grain, its mottling, the rain marks on
+   a wall, the difference from one floor slab to the next, the dust on what lies flat (WEAR below). The mean colour stays the palette's. */
 (function (root) {
   const RP = root.RP || (root.RP = {}), T = root.THREE;
   RP.look = RP.look || {};
@@ -35,6 +37,71 @@
     pot: f(0.9), leaf: f(0.95), trunk: f(0.95), rebar: f(0.85), moduleLabel: drawnOn(0.85, 'keep'), archModule: f(0.3, 0, 1.3, 0), archModuleSee: f(0.3, 0, 1.3, 0),
   };
   SF.STEEL = [0.12, 1.9, 0.04, 1.2];
+  /* what is uneven about a material. broad: cloudy mottling a hand to a metre wide; grain: what a roller, a float or a mould leaves, 2 to
+     8 mm; run: marks of rain down an upright face; slab: the difference between two floor slabs of 1.2 m; bump: how rough to the light;
+     dust: on what looks up; shine: how much the gloss changes from place to place. 0.1: from 5 percent darker to 5 percent lighter */
+  const w = (broad, grain, run, slab, bump, dust, shine) => ({ broad, grain, run: run || 0, slab: slab || 0, bump: bump || 0, dust: dust || 0, shine: shine || 0 });
+  SF.WEAR = {
+    wall: w(0.085, 0.05, 0.05, 0, 0.16), band: w(0.09, 0.05, 0.07, 0, 0.14, 0.05), coping: w(0.10, 0.06, 0.07, 0, 0.14, 0.07), sill: w(0.10, 0.10, 0, 0, 0.1, 0.05),
+    nWall: w(0.10, 0.06, 0.09, 0, 0.16), nBand: w(0.10, 0.06, 0.08, 0, 0.16, 0.06), nCoping: w(0.10, 0.06, 0.08, 0, 0.16, 0.06), nSlab: w(0.12, 0.07, 0, 0, 0.14),
+    'slab-tiles': w(0.085, 0.05, 0, 0.075, 0.08), 'slab-terracotta': w(0.10, 0.06, 0, 0, 0.12), 'slab-mosaic': w(0.07, 0.03, 0, 0, 0.05), 'slab-plain': w(0.13, 0.08, 0, 0, 0.16),
+    civil: w(0.16, 0.20, 0.06, 0, 0.34, 0.05), pole: w(0.13, 0.12, 0.10, 0, 0.25), pot: w(0.14, 0.08, 0.05, 0, 0.12),
+    tank: w(0.05, 0.02, 0, 0, 0, 0.055, 0.10), tankBlack: w(0.05, 0.02, 0, 0, 0, 0.055, 0.10), lid: w(0.05, 0.02, 0, 0, 0, 0.055, 0.10), ac: w(0.05, 0.02, 0.05, 0, 0, 0.05),
+    steel: w(0.13, 0.05, 0, 0, 0, 0.03, 0.14), zam: w(0.13, 0.05, 0, 0, 0, 0.03, 0.14), hdg: w(0.17, 0.09, 0, 0, 0, 0.03, 0.18), gal: w(0.12, 0.05, 0, 0, 0, 0.03, 0.12), coat: w(0.13, 0.05, 0, 0, 0, 0.03, 0.14), coatTint: w(0.10, 0.04, 0, 0, 0, 0.02, 0.10), gipipe: w(0.13, 0.05, 0, 0, 0, 0.03, 0.12),
+    tinC: w(0.10, 0.04, 0.10, 0, 0, 0.05), tin: w(0.10, 0.04, 0, 0, 0, 0.05), heaterTank: w(0.04, 0.02, 0, 0, 0, 0.05), door: w(0.07, 0.03),
+  };
+  /* the picture of unevenness: r clouds, g grain, b and a which way the grain leans. The same at both edges, so that it repeats */
+  let worn = null;
+  SF.wornTex = function (K) {
+    if (worn) return worn;
+    const n = 256, even = (v) => { let m = 0, q = 0; for (const x of v) m += x; m /= v.length; for (const x of v) q += (x - m) * (x - m); q = Math.sqrt(q / v.length); return v.map((x) => Math.max(0, Math.min(1, 0.5 + (x - m) / (6 * q)))); };
+    const r = K.seeded(4177), a = even(noise(n, [3, 7, 15, 31, 63], 11, K)), g = noise(n, [48, 96, 128], 23, K).map((v) => v + 0.35 * (r() - 0.5)), h = even(g), d = new Uint8Array(n * n * 4);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const i = y * n + x, dx = h[y * n + ((x + 1) % n)] - h[y * n + ((x + n - 1) % n)], dy = h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x], b = (v) => Math.round(255 * Math.max(0, Math.min(1, v)));
+      d[i * 4] = b(a[i]); d[i * 4 + 1] = b(h[i]); d[i * 4 + 2] = b(0.5 - dx); d[i * 4 + 3] = b(0.5 - dy);
+    }
+    worn = new T.DataTexture(d, n, n, T.RGBAFormat, T.UnsignedByteType);
+    worn.wrapS = worn.wrapT = T.RepeatWrapping; worn.minFilter = T.LinearMipmapLinearFilter; worn.magFilter = T.LinearFilter; worn.generateMipmaps = true; worn.anisotropy = Math.min(4, K.aniso()); worn.needsUpdate = true;
+    return worn;
+  };
+  SF.DUST = [0.42, 0.355, 0.27];      // the pale dust of Agra
+  /* the shader of it, for any material of the site: put in once a material is made (also by the other files of the look) */
+  SF.wear = function (m, q, K) {
+    const was = m.onBeforeCompile, key = m.customProgramCacheKey && m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey() : '', tex = { value: SF.wornTex(K) };
+    const u1 = { value: new T.Vector4(q.broad, q.grain, q.run, q.slab) }, u2 = { value: new T.Vector3(q.bump, q.dust, q.shine) }, u3 = { value: new T.Vector3(...SF.DUST) };
+    m.worn = u1;
+    m.onBeforeCompile = function (s, r) {
+      if (was) was.call(this, s, r);
+      s.uniforms.wornMap = tex; s.uniforms.wornA = u1; s.uniforms.wornB = u2; s.uniforms.wornDust = u3;
+      s.vertexShader = 'varying vec3 vAt; varying vec3 vFace;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+        {
+          vec4 q = vec4( transformed, 1.0 ); vec3 n = normal;
+          #ifdef USE_INSTANCING
+            q = instanceMatrix * q; n = mat3( instanceMatrix ) * n;
+          #endif
+          vAt = ( modelMatrix * q ).xyz; vFace = mat3( modelMatrix ) * n;
+        }`);
+      s.fragmentShader = 'varying vec3 vAt; varying vec3 vFace; uniform sampler2D wornMap; uniform vec4 wornA; uniform vec3 wornB, wornDust;\n' + s.fragmentShader
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          vec3 wf = normalize( vFace ); float wUp = step( 0.6, abs( wf.y ) );
+          vec3 w1 = mix( normalize( vec3( - wf.z, 0.0, wf.x ) + 1e-4 ), vec3( 1.0, 0.0, 0.0 ), wUp ), w2 = mix( vec3( 0.0, 1.0, 0.0 ), vec3( 0.0, 0.0, 1.0 ), wUp );
+          vec2 wq = vec2( dot( vAt, w1 ), dot( vAt, w2 ) ); float wId = 0.5;
+          if ( wornA.w > 0.0 ) { vec2 k = floor( vAt.xz / 1.2 ); wId = fract( sin( dot( k, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+          vec4 wa = texture2D( wornMap, wq * vec2( 0.23, 0.23 ) + wId * 3.7 ), wb = texture2D( wornMap, wq * 1.9 );
+          float wRun = wornA.z > 0.0 ? texture2D( wornMap, vec2( wq.x * 0.8, wq.y * 0.035 ) ).r - 0.5 : 0.0;
+          float wTone = wornA.x * ( wa.r - 0.5 ) + wornA.y * ( wb.g - 0.5 ) + wornA.z * wRun * ( 1.0 - wUp ) + wornA.w * ( wId - 0.5 );
+          // what is darker is a little warmer, as dust and age are
+          diffuseColor.rgb *= 1.0 + wTone * vec3( 0.88, 1.0, 1.14 );
+          diffuseColor.rgb = mix( diffuseColor.rgb, wornDust, wornB.y * smoothstep( 0.4, 1.0, wf.y ) * ( 0.4 + 1.2 * wa.r ) );`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = clamp( roughnessFactor + wornB.z * ( wa.r + 0.5 * wb.g - 0.75 ), 0.05, 1.0 );`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          if ( wornB.x > 0.0 ) normal = normalize( normal + ( viewMatrix * vec4( ( w1 * ( wb.b - 0.5 ) + w2 * ( wb.a - 0.5 ) ) * wornB.x, 0.0 ) ).xyz );`);
+    };
+    m.customProgramCacheKey = () => key + ':worn';
+    return m;
+  };
+  const wearOf = (key) => { const W = SF.WEAR; return W[key] || W[key.replace(/\d+$/, '')] || W[key.replace(/[-:].*$/, '')]; };
   SF.dress = function (key, m, K) {
     if (!m || !m.isMeshStandardMaterial) return;
     const F = SF.F, x = F[key] || F[key.replace(/\d+$/, '')] || F[key.replace(/[-:].*$/, '')];
@@ -47,6 +114,7 @@
     if (key === 'moduleLabel') m.color.setScalar(0.5);
     // steel tells the open side from the closed one; the rim of a panel is too thin for that (one light all over); plastic, wood, glass
     if (sky) onRoof(m, x.roof, x.hue, x.m < 0.5 ? [0.42, 0.85, 0, 0] : key.startsWith('frame') ? [0.45, 0.6, 0.30, 0.8] : SF.STEEL);
+    const q = wearOf(key); if (q && !m.transparent) SF.wear(m, q, K);
   };
   /* what shines on a roof mirrors the lit floor it stands on as well as the sky: below the horizon the sky's picture has only the even
      ground, a roof in the sun is four times as light. In the references that is what makes a column warm grey and not dark blue, and
@@ -180,21 +248,26 @@
   /* ---------- a panel ----------
      The front in one picture, 512 by 1,024, over the whole module: the frame's lip 10 mm wide, the cells (6 across, 22 or 24 half
      cells along in two halves with the clear gap between them), one quiet line between two cells, as wide as it needs to be to
-     stay a line from 20 m (the references draw theirs 3.4 mm wide for that reason). No busbars: they are noise at any distance
-     this app is seen from. Colours in sRGB, as the references have them. alpha 0 marks the lip: there the surface is metal. */
+     stay a line from 20 m (the references draw theirs 3.4 mm wide for that reason). The silver wires along the cells (16 on a
+     TOPCon or an HJT cell, 5 on an older one, a quarter of a millimetre wide) are drawn by the shader, sharp from near and gone from
+     where they would be noise (pane below). Colours in sRGB, as the references have them. alpha 0 marks the lip: there the surface is
+     metal. */
   SF.CELL = { topcon: [4, 13, 27], hjt: [4, 9, 18], poly: [24, 36, 56] };
   SF.LINE = { glass: [70, 87, 107], white: [138, 148, 164], black: [26, 31, 42], poly: [112, 122, 138] };
   SF.MID = { glass: [84, 99, 124], white: [150, 160, 175], black: [30, 35, 47] };   // the clear gap across the middle
   SF.LIP = { silver: [186, 197, 212], black: [30, 32, 36] };
   SF.GLASS = { r: 0.16, e: 1.7, jitter: 2.5, far: 0.85 };
-  const LIPMM = 10;
-  function front(L, K) {
+  const LIPMM = 10, grids = {};
+  SF.WIRE = { topcon: 16, hjt: 16, poly: 5, wide: 0.28, light: [0.20, 0.205, 0.215] };   // how many to a cell, mm, what they send back under the glass
+  function front(L, K, key) {
     const W = 512, H = 1024, d = new Uint8Array(W * H * 4), poly = L.cells === 'poly', cols = 6, rows = poly ? 12 : L.rows || 24;
     const c = SF.CELL[L.cells] || SF.CELL.topcon, g = poly ? SF.LINE.poly : SF.LINE[L.rear] || SF.LINE.glass, gm = poly ? g : SF.MID[L.rear] || SF.MID.glass, lip = SF.LIP[L.frame] || SF.LIP.silver;
     const lx = (LIPMM / 1134) * W, ly = (LIPMM / 2330) * H, gap = poly ? 2 : 1.5, mid = poly ? gap : 6;
     // the pitch of the cells in half pixels, so that every line falls on the picture's points in the same way
     const pu = Math.floor(((W - 2 * lx - 1.5) / cols) * 2) / 2, pv = Math.floor(((H - 2 * ly - 2 - (mid - gap)) / rows) * 2) / 2;
     const u0 = Math.round((W - cols * pu + gap) / 2), v0 = Math.round((H - rows * pv - (mid - gap) + gap) / 2);
+    // for the wires: where the first cell begins, cells to a whole picture, wires to a cell, half a wire as a share of what lies between two
+    const wires = SF.WIRE[L.cells] || SF.WIRE.topcon; grids[key] = [u0 / W, W / pu, wires, ((SF.WIRE.wide / 2) * wires) / ((pu / W) * 1134)];
     const cover = (n, p, k0, count, half) => {   // how much of each pixel is cell, and which cell
       const a = new Float32Array(n), id = new Int16Array(n);
       for (let i = 0; i < count; i++) { const s = k0 + i * p + (i >= half ? mid - gap : 0), e = s + p - gap; for (let q = Math.floor(s); q < Math.ceil(e); q++) if (q >= 0 && q < n) { a[q] += Math.max(0, Math.min(e, q + 1) - Math.max(s, q)); id[q] = i; } }
@@ -226,10 +299,24 @@
      flat, less light comes out of the cells and more of the sky is thrown back: the lines fade and the pane is one pale sheet of sky;
      and there the sky is held back a little, since three.js mirrors more than there is. With that a plain MeshStandardMaterial is the
      glass of the references (a clear coat over satin glass) to 2 of 255 at every angle of the 60 pictures: no MeshPhysicalMaterial */
-  const pane = (o) => {
-    const m = new T.MeshStandardMaterial(o);
+  const pane = (o, grid, K) => {
+    const m = new T.MeshStandardMaterial(o), g4 = { value: new T.Vector4(...(grid || [0, 1, 0, 0])) }, lit = { value: new T.Vector3(...SF.WIRE.light) }, dirt = { value: new T.Vector3(...SF.DUST) }, tex = { value: SF.wornTex(K) };
     m.onBeforeCompile = (s) => {
-      s.fragmentShader = s.fragmentShader
+      s.uniforms.wires = g4; s.uniforms.wireLit = lit; s.uniforms.dirt = dirt; s.uniforms.wornMap = tex;
+      s.vertexShader = 'attribute vec2 low; varying vec2 vLow; varying vec3 vAt;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vLow = low; vAt = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+      s.fragmentShader = 'uniform vec4 wires; uniform vec3 wireLit, dirt; uniform sampler2D wornMap; varying vec2 vLow; varying vec3 vAt;\n' + s.fragmentShader
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          {
+            float u = ( vMapUv.x - wires.x ) * wires.y, wide = max( 1e-4, fwidth( u ) * wires.z ), glassy = sampledDiffuseColor.a;
+            // the wires: what part of this point of the screen one covers; from about 10 mm a point on they are gone
+            float off = abs( fract( u * wires.z ) - 0.5 ), cover = clamp( wires.w + 0.5 * wide - off, 0.0, min( wide, 2.0 * wires.w ) ) / wide;
+            float cell = step( 0.0, u ) * step( u, wires.y * ( 1.0 - 2.0 * wires.x ) + 0.02 ) * step( fract( u ), 0.985 );
+            diffuseColor.rgb += wireLit * cover * cell * glassy * ( 1.0 - smoothstep( 0.3, 0.85, wide ) );
+            // no two panels are quite alike; a breath of dust, more of it along the lower edge where the rain leaves it
+            float cloud = texture2D( wornMap, vAt.xz * 0.37 + vLow.y ).r;
+            diffuseColor.rgb *= 1.0 + vLow.y;
+            diffuseColor.rgb = mix( diffuseColor.rgb, dirt, glassy * ( 0.006 + 0.016 * cloud * cloud + 0.10 * smoothstep( 0.955, 1.0, vLow.x ) * ( 0.4 + cloud ) ) );
+          }`)
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 1.0 - sampledDiffuseColor.a; roughnessFactor = mix( roughnessFactor, 0.36, metalnessFactor ); diffuseColor.a = opacity;')
         .replace('#include <lights_physical_fragment>', `float lying = 1.0 - saturate( isOrthographic ? normal.z : dot( normal, normalize( vViewPosition ) ) ); lying *= lying;
           diffuseColor.rgb *= 1.0 - 0.95 * lying * lying * ( 1.0 - metalnessFactor );
@@ -258,11 +345,20 @@
     return texOf(W, H, d, K);
   }
   const fronts = {}, backs = {};
+  /* one panel's own: which of its edges is the low one (where dust stays), a tone of its own, and a lie of a fraction of a degree off
+     the others, as every real row of panels has: seen in what each mirrors, not in its place, which is the plan's to the millimetre.
+     geo: its glass, two triangles over the corners 0 1 2, 0 2 3; hash: a number of its own */
+  SF.one = function (geo, corners, hash, K) {
+    const r = K.seeded(hash), z = corners.map((c) => c[2]), lo = Math.min(...z), up = Math.max(...z) - lo, tone = (r() - 0.5) * 0.12, N = geo.attributes.normal, a = (r() - 0.5) * 0.022, b = (r() - 0.5) * 0.022, low = [];
+    for (const k of [0, 1, 2, 0, 2, 3]) low.push(up > 5 ? 1 - (z[k] - lo) / up : 0, tone);
+    geo.setAttribute('low', new T.Float32BufferAttribute(low, 2));
+    for (let i = 0; i < N.count; i++) { const v = new T.Vector3(N.getX(i) + a, N.getY(i), N.getZ(i) + b).normalize(); N.setXYZ(i, v.x, v.y, v.z); }
+  };
   SF.panel = function (L, key, K) {
-    const G = SF.GLASS, all = (o) => Object.assign({ color: 0xffffff, map: fronts[key] || (fronts[key] = front(L, K)), roughness: G.r, metalness: 0, envMap: K.env(), envMapIntensity: G.e }, o || {});
+    const G = SF.GLASS, all = (o) => Object.assign({ color: 0xffffff, map: fronts[key] || (fronts[key] = front(L, K, key)), roughness: G.r, metalness: 0, envMap: K.env(), envMapIntensity: G.e }, o || {});
     return {
-      glass: K.mat('glass:' + key, () => pane(all())),
-      see: K.mat('glassSee:' + key, () => pane(all({ transparent: true, opacity: 0.28, depthWrite: false }))),
+      glass: K.mat('glass:' + key, () => { const o = all(); return pane(o, grids[key], K); }),
+      see: K.mat('glassSee:' + key, () => { const o = all({ transparent: true, opacity: 0.28, depthWrite: false }); return pane(o, grids[key], K); }),
       frame: K.mat('frame:' + L.frame, () => K.std(L.frame === 'black' ? '#303236' : '#E6E7E8', { side: T.DoubleSide })),
       back: L.rear === 'glass' ? K.mat('backCells:' + key, () => {
         const t = backs[L.rows] || (backs[L.rows] = back(L, K)), B = SF.BACK;
