@@ -2913,7 +2913,8 @@
   SC.doorsShut = () => { if (LK.doors && LK.doors.clear) LK.doors.clear(); };
   SC.onDraw = (f) => listeners.push(f);
   SC.frames = () => frames;
-  SC.setPaused = (p) => { paused = !!p; if (!paused) SC.request(); };
+  /* paused: another screen covers the view (the camera, the customer's page): nothing is drawn, no view at rest, no counting of the light (look/pace.js) */
+  SC.setPaused = (p) => { paused = !!p; if (paused) { if (LK.still) LK.still.stop(); } else SC.request(); };
   SC.snapshot = function () {
     if (LK.still) LK.still.stop();
     allLight();
@@ -3380,7 +3381,7 @@
     if (WD()) WD().make({ scene, renderer, dome, ground, world }, K);
     if (LK.glint) LK.glint.make({ scene });
     if (LK.sky) LK.sky.make({ scene, renderer, dome, world, unseen: true, request: () => SC.request(), glass: (tex) => { const was = ENV; ENV = tex; for (const m of Object.values(mats)) if (m.envMap && m.envMap === was) m.envMap = tex; } }, K);
-    if (LK.pace) LK.pace.init({ renderer, scene, sun, el, request: () => SC.request() });
+    if (LK.pace) LK.pace.init({ renderer, scene, sun, el, request: () => SC.request(), covered: () => paused });
     // the tests and Fast draw one frame: root.SURYAX_GATHER, root.SURYAX_STILL (1: also in the tests)
     if (LK.still) LK.still.init({ renderer, scene, sun, view, aim: aimAt, day: () => sunInfo && sunInfo.half, request: () => SC.request(), calm: () => SC.ok && !SC.lost && !paused && !shotSize && !!lastW && qualityNow !== 'fast' && LOOK.gather !== false && (root.SURYAX_STILL != null ? !!root.SURYAX_STILL : root.SURYAX_GATHER == null) });
     SC.camera = camera;

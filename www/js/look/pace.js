@@ -16,11 +16,11 @@
   RP.look = RP.look || {};
   const PC = (RP.look.pace = { stats: { sun: 0 } });
   const now = () => performance.now(), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), bake = () => { const b = RP.look.bake; return b && b.ok ? b : null; };
-  let R = null, ask = () => {}, off = false;
+  let R = null, ask = () => {}, covered = () => false, off = false;
 
-  /* renderer, scene, sun; el: what the drawing fills; request: asks for one frame. After light.js has set up the sun */
+  /* renderer, scene, sun; el: what the drawing fills; request: asks for one frame; covered: does another screen hide the view? After light.js has set up the sun */
   PC.init = function (o) {
-    R = o.renderer; ask = o.request; off = false;
+    R = o.renderer; ask = o.request; covered = o.covered || covered; off = false;
     PC.ownSun = watch(o.scene, o.sun);
     turned();
     o.el.addEventListener('pointerdown', (e) => { down.add(e.pointerId); downAt = now(); }, { capture: true, passive: true });
@@ -139,7 +139,7 @@
     timer = 0;
     const b = bake();
     if (!b || off || b.state() === 'none') return;
-    if (root.document.hidden) { later(400); return; }
+    if (root.document.hidden || covered()) { later(400); return; }
     if (!through()) { later(3); return; }
     if (PC.busy()) { later(60); return; }
     // the hour is another: floors in the sun throw back another light. Counted again once the sun stands still, shown when all is there
