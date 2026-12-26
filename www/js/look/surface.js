@@ -192,7 +192,9 @@
             vec3 above = mix( free * plain, roofShed.x * floorLight * envMapIntensity * RECIPROCAL_PI, onModules( vStand, r, 0.0, roofShed.z ) * step( 0.0, r.y ) );
             radiance = mix( above, floorHere * envMapIntensity * RECIPROCAL_PI, 1.0 - smoothstep( - wide, wide, mirrored.y ) );
             radiance = mix( vec3( dot( radiance, vec3( 0.3, 0.5, 0.2 ) ) ), radiance, roofLit.a ) * mix( roofFoot.x, 1.0, smoothstep( 0.0, roofFoot.y, over ) );
-            skySeen = 1.0;
+            #ifdef USE_LIGHTMAP
+              skySeen = 1.0;
+            #endif
           }
           reflectedLight.directSpecular *= roofFoot.z;` : ''}
         #endif`);

@@ -13,7 +13,7 @@
 (function (root) {
   const RP = root.RP || (root.RP = {}), T = root.THREE;
   RP.look = RP.look || {};
-  const BK = (RP.look.bake = { size: 1024, tall: 1024, dirs: 128, first: 24, batch: 8, map: 1024, ours: 12, others: 6, ground: 6, dim: 0.15, wall: 0.17, done: 0, total: 0, ok: null, stats: {} });
+  const BK = (RP.look.bake = { size: 1024, tall: 1024, dirs: 128, first: 24, batch: 8, map: 1024, ours: 12, others: 6, ground: 6, dim: 0.15, wall: 0.17, sunny: 0, done: 0, total: 0, ok: null, stats: {} });
   let R = null, out = null, acc = null, depth = null, sunD = null, cam = null, q = null, C = new T.Vector3(), rad = 30, state = 'none', onMore = null, sig = '', high = 0, sets = [], kept = new Map();
 
   /* the light of the atlas in every lit material: in place of the even light of the sky and the ground */
@@ -60,20 +60,31 @@
         is worked out from its corner and its two sides. So nothing is sent or read but a few numbers a chart (it was a
         picture of 16 MB with the place of every point, made again and sent for every change), nothing is drawn where the
         atlas is empty, and a chart that looks away from all four directions is left out;
-     3. when there is something to show: what was counted, divided, and evened over neighbours of the same chart. */
+     3. when there is something to show: what was counted, divided, and evened over neighbours of the same chart.
+     The four directions are written out one after the other: a list read by the number of a loop took the phone of the build machine down with
+     the app (its graphics chip is a program, and it read far outside the list; 26 Dec 2026). For the points of a picture no list is read by a number worked out. */
   const SEEN = `precision highp float; precision highp int; precision highp sampler2DShadow;
-    uniform sampler2DShadow tDepth; uniform mat4 m[ 4 ]; uniform vec3 d[ 4 ]; uniform vec3 w[ 4 ]; uniform vec4 box[ 4 ]; uniform sampler2DShadow tSun; uniform mat4 ms; uniform float lit; layout(location = 0) out vec4 o;
+    uniform sampler2DShadow tDepth; uniform mat4 m[ 4 ]; uniform vec3 d[ 4 ]; uniform vec3 w[ 4 ]; uniform vec4 box[ 4 ]; uniform sampler2DShadow tSun; uniform mat4 ms; uniform float lit; uniform vec4 far4; layout(location = 0) out vec4 o;
     vec4 seen( vec3 at, vec3 n, float foot ) {
-      vec4 s = vec4( 0.0 );
-      for ( int i = 0; i < 4; i ++ ) {
-        float c = dot( n, d[ i ] ); if ( c <= 0.0 ) continue;
-        vec3 a = at + n * 0.022 + d[ i ] * 0.03, p = ( m[ i ] * vec4( a, 1.0 ) ).xyz; float back = d[ i ].y < 0.0 ? w[ i ].z : w[ i ].z * ( 1.0 - 0.8 * max( n.y, 0.0 ) );
-        float v = textureLod( tDepth, vec3( clamp( p.xy, box[ i ].xy, box[ i ].zw ), p.z ), 0.0 );
+      vec4 s = vec4( 0.0 ); vec3 a, p, q; float c, v, back;
+      ${[0, 1, 2, 3].map((i) => `c = dot( n, d[ ${i} ] );
+      if ( c > 0.0 ) {
+        a = at + n * 0.022 + d[ ${i} ] * 0.03; p = ( m[ ${i} ] * vec4( a, 1.0 ) ).xyz; back = d[ ${i} ].y < 0.0 ? w[ ${i} ].z : w[ ${i} ].z * ( 1.0 - 0.8 * max( n.y, 0.0 ) );
+        v = textureLod( tDepth, vec3( clamp( p.xy, box[ ${i} ].xy, box[ ${i} ].zw ), p.z ), 0.0 );
         // w: the light of this direction where the sky is seen, where the ground is seen, where something stands in the way
         // looking down: is the floor it meets in the sun? The foot of this wall says how deep the floor lies (3 m away at most)
-        if ( d[ i ].y < 0.0 && lit > 0.5 ) { vec3 q = a + d[ i ] * min( clamp( at.y - foot, 0.025, 6.4 ) / max( - d[ i ].y, 0.001 ), 3.0 ); back = textureLod( tSun, ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz, 0.0 ); }
-        s += vec4( v * w[ i ].x, v * w[ i ].y, ( 1.0 - v ) * back, 1.0 ) * c;
-      }
+        if ( d[ ${i} ].y < 0.0 && lit > 0.5 ) { q = a + d[ ${i} ] * min( clamp( at.y - foot, 0.025, 6.4 ) / max( - d[ ${i} ].y, 0.001 ), 3.0 ); back = textureLod( tSun, ( ms * vec4( q.x, q.y + 0.02, q.z, 1.0 ) ).xyz, 0.0 ); }
+        // looking up from a floor: still something in the way from 2.9 m higher (over every table and stair room)? Then it is the wall of a tall house next door, and far4
+        // says how light it is when it faces the sun. In the sun it is when the air before it is, here or farther on
+        else if ( far4[ ${i} ] * n.y * ( 1.0 - v ) > 0.01 ) {
+          q = a + vec3( 0.0, 2.9, 0.0 ); p = ( m[ ${i} ] * vec4( q, 1.0 ) ).xyz;
+          if ( textureLod( tDepth, vec3( clamp( p.xy, box[ ${i} ].xy, box[ ${i} ].zw ), p.z ), 0.0 ) < 0.5 ) {
+            q = a + vec3( 0.0, 2.0, 0.0 ) + d[ ${i} ] * 0.4;
+            back += far4[ ${i} ] * n.y * max( textureLod( tSun, ( ms * vec4( q, 1.0 ) ).xyz, 0.0 ), textureLod( tSun, ( ms * vec4( q + d[ ${i} ] * 1.4, 1.0 ) ).xyz, 0.0 ) );
+          }
+        }
+        s += vec4( v * w[ ${i} ].x, v * w[ ${i} ].y, ( 1.0 - v ) * back, 1.0 ) * c;
+      }`).join('\n      ')}
       return s;
     }`;
   const VS_CHART = `precision highp float; in vec3 position; in vec4 rect; in vec4 P; in vec3 U; in vec3 V; in vec3 N; uniform vec2 size; uniform vec3 d[ 4 ];
@@ -104,13 +115,14 @@
   const VS_OCC = 'precision highp float; in vec3 position; uniform mat4 m[ 4 ]; void main() { gl_Position = m[ gl_InstanceID ] * vec4( position, 1.0 ); }';
   // what was counted, evened over neighbours of the same chart; a point inside a wall takes the light of points further round it
   const VS_EVEN = 'precision highp float; in vec3 position; in vec4 rect; in vec3 fix; uniform vec2 size; flat out ivec4 vR; flat out vec3 vF; void main() { vF = fix; vR = ivec4( rect.xy, rect.xy + rect.zw - 1.0 ); gl_Position = vec4( ( rect.xy + position.xy * rect.zw ) / size * 2.0 - 1.0, 0.0, 1.0 ); }';
+  // least: a point that sees less than this of sky and ground lies inside a wall; under 48 directions that says nothing yet (deep shade stood as bright blocks on a slow phone)
   // the light thrown back comes from few directions: it is evened twice as wide as the rest (it stood on a wall in the shade as stains). far: 2 while few directions
   // are counted, as on a slow phone: the edges of single directions were clouds on a wall, as if it were damp
-  const FS_EVEN = `precision highp float; precision highp int; uniform sampler2D tAcc; uniform int far; flat in ivec4 vR; flat in vec3 vF; layout(location = 0) out vec4 o;
+  const FS_EVEN = `precision highp float; precision highp int; uniform sampler2D tAcc; uniform int far; uniform float least; flat in ivec4 vR; flat in vec3 vF; layout(location = 0) out vec4 o;
     bool good( const in ivec2 q, out vec4 a ) {
       if ( q.x < vR.x || q.y < vR.y || q.x > vR.z || q.y > vR.w ) return false;
       a = texelFetch( tAcc, q, 0 ); if ( a.a <= 0.0 ) return false;
-      a /= a.a; return a.r + a.g >= 0.006;
+      a /= a.a; return a.r + a.g >= least;
     }
     void main() {
       ivec2 c = ivec2( gl_FragCoord.xy ); vec4 a, t = vec4( 0.0 ); vec2 u = vec2( 0.0 );
@@ -119,15 +131,32 @@
         if ( good( c + far * ivec2( x, y ), a ) ) t += vec4( a.rgb, 1.0 ) * w;
         if ( good( c + 2 * far * ivec2( x, y ), a ) ) u += vec2( a.b, 1.0 ) * w;
       }
-      o = t.a > 0.0 ? vec4( vec3( t.rg / t.a, u.y > 0.0 ? u.x / u.y : t.b / t.a ) * vF, 1.0 ) : vec4( 0.02, 0.02, 0.9, 1.0 );
+      // none round here sees sky or ground: what was counted for this point itself. Nothing counted yet: the even light
+      a = texelFetch( tAcc, c, 0 );
+      o = t.a > 0.0 ? vec4( vec3( t.rg / t.a, u.y > 0.0 ? u.x / u.y : t.b / t.a ) * vF, 1.0 ) : a.a > 0.0 ? vec4( a.rgb / a.a * vF, 1.0 ) : vec4( 0.0 );
     }`;
   const VS_BAND = 'precision highp float; in vec3 position; uniform vec2 band; void main() { gl_Position = vec4( position.x * 2.0 - 1.0, mix( band.x, band.y, position.y ) * 2.0 - 1.0, 0.0, 1.0 ); }';
   const FS_BAND = 'precision highp float; uniform sampler2D tAcc; layout(location = 0) out vec4 o; void main() { vec4 a = texelFetch( tAcc, ivec2( gl_FragCoord.xy ), 0 ); o = a.a > 0.0 ? vec4( a.rgb / a.a, 1.0 ) : vec4( 0.0 ); }';
 
+  /* A driver that fails in this work takes the app down with it. So the phone keeps a note from the first count until its graphics chip is through
+     with it. The note still there at the next start says that the app ended in the middle of it: this phone goes without this light from then on.
+     Nothing is missing (scene.js has an even light for it), the shade is flatter; a crash comes once, not at every start. The number in NOTE goes up
+     with every change of the shaders here: each phone then tries again */
+  const NOTE = 'suryax.skylight.1';
+  const note = (v) => { try { if (v === undefined) return root.localStorage.getItem(NOTE); if (v) root.localStorage.setItem(NOTE, v); else root.localStorage.removeItem(NOTE); } catch (e) { /* storage closed: no note */ } return null; };
+  let sure = false, given = false;
+  /* the graphics chip is through with a count (pace.js hears it from the chip itself) */
+  BK.sure = () => { if (sure) return; sure = true; note(''); };
+  BK.unsure = () => BK.ok && !given && !sure && state !== 'none';
+  // put away in that moment: a phone may close an app that is not seen, and that is no fault of the chip
+  if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', () => { if (root.document.hidden && !sure && note() === 'counting') note(''); });
+
   BK.init = function (renderer, more) {
     R = renderer; onMore = more || null;
     const ex = R.extensions;
-    BK.ok = !!(R.capabilities.isWebGL2 && (ex.has('EXT_color_buffer_float') || ex.has('EXT_color_buffer_half_float'))) && root.SURYAX_BAKE !== 0;
+    if (note() === 'counting') note('without');
+    BK.ok = !!(R.capabilities.isWebGL2 && (ex.has('EXT_color_buffer_float') || ex.has('EXT_color_buffer_half_float'))) && root.SURYAX_BAKE !== 0 && note() !== 'without';
+    if (!BK.ok) console.log('ROOFAPP light: this phone goes without the light of the sky (' + (note() || 'its graphics chip does not draw half floats') + ')');
     if (!BK.ok) return false;
     patch();
     const N = BK.size, half = (f) => new T.WebGLRenderTarget(N, 128, { type: T.HalfFloatType, format: T.RGBAFormat, depthBuffer: false, magFilter: f, minFilter: f, generateMipmaps: false });
@@ -137,16 +166,16 @@
     const depths = (n) => { const t = new T.DepthTexture(n, n, T.UnsignedShortType); t.compareFunction = T.LessEqualCompare; t.magFilter = t.minFilter = T.LinearFilter; return new T.WebGLRenderTarget(n, n, { depthTexture: t, depthBuffer: true, format: T.RedFormat, type: T.UnsignedByteType, magFilter: T.NearestFilter, minFilter: T.NearestFilter, generateMipmaps: false }); };
     depth = depths(BK.map * 2); sunD = depths(BK.map);
     cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
-    const u = { m: { value: new Float32Array(64) }, d: { value: new Float32Array(12) }, w: { value: new Float32Array(12) }, box: { value: new Float32Array(16) }, tDepth: { value: depth.depthTexture }, tSun: { value: sunD.depthTexture }, ms: { value: new T.Matrix4() }, lit: { value: 0 }, size: { value: new T.Vector2(N, 128) }, row0: { value: 0 }, tAcc: { value: acc.texture }, band: { value: new T.Vector2() } };
+    const u = { m: { value: new Float32Array(64) }, d: { value: new Float32Array(12) }, w: { value: new Float32Array(12) }, box: { value: new Float32Array(16) }, tDepth: { value: depth.depthTexture }, tSun: { value: sunD.depthTexture }, ms: { value: new T.Matrix4() }, lit: { value: 0 }, far4: { value: new T.Vector4() }, size: { value: new T.Vector2(N, 128) }, row0: { value: 0 }, tAcc: { value: acc.texture }, band: { value: new T.Vector2() } };
     const o = { value: new Float32Array(64) };
     const raw = (vertexShader, fragmentShader, uniforms, more) => new T.RawShaderMaterial(Object.assign({ glslVersion: T.GLSL3, vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false }, more || {}));
     const sum = { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor, blendEquation: T.AddEquation };
     const part = (scene, m) => { const x = new T.Mesh(new T.BufferGeometry(), m); x.frustumCulled = false; x.matrixAutoUpdate = false; scene.add(x); return x; };
-    q = { u, o, far: { value: 1 }, sOcc: new T.Scene(), sAdd: new T.Scene(), sEven: new T.Scene(), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+    q = { u, o, far: { value: 1 }, least: { value: 0.006 }, sOcc: new T.Scene(), sAdd: new T.Scene(), sEven: new T.Scene(), cam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
     q.occ = part(q.sOcc, raw(VS_OCC, 'precision mediump float; layout(location = 0) out vec4 o; void main() { o = vec4( 1.0 ); }', { m: o }, { depthTest: true, depthWrite: true, colorWrite: false, side: T.DoubleSide }));
-    q.chart = part(q.sAdd, raw(VS_CHART, FS_CHART, { m: u.m, d: u.d, w: u.w, box: u.box, tDepth: u.tDepth, tSun: u.tSun, ms: u.ms, lit: u.lit, size: u.size }, sum));
-    q.cell = part(q.sAdd, raw(VS_CELL, FS_CELL, { m: u.m, d: u.d, w: u.w, box: u.box, tDepth: u.tDepth, tSun: u.tSun, ms: u.ms, lit: u.lit, size: u.size, row0: u.row0 }, sum));
-    q.even = part(q.sEven, raw(VS_EVEN, FS_EVEN, { tAcc: u.tAcc, size: u.size, far: q.far }));
+    q.chart = part(q.sAdd, raw(VS_CHART, FS_CHART, { m: u.m, d: u.d, w: u.w, box: u.box, tDepth: u.tDepth, tSun: u.tSun, ms: u.ms, lit: u.lit, far4: u.far4, size: u.size }, sum));
+    q.cell = part(q.sAdd, raw(VS_CELL, FS_CELL, { m: u.m, d: u.d, w: u.w, box: u.box, tDepth: u.tDepth, tSun: u.tSun, ms: u.ms, lit: u.lit, far4: u.far4, size: u.size, row0: u.row0 }, sum));
+    q.even = part(q.sEven, raw(VS_EVEN, FS_EVEN, { tAcc: u.tAcc, size: u.size, far: q.far, least: q.least }));
     q.band = part(q.sEven, raw(VS_BAND, FS_BAND, { tAcc: u.tAcc, band: u.band }));
     q.band.geometry = quad(new T.BufferGeometry());
     clearOut();
@@ -310,7 +339,7 @@
 
   /* a site was built: lay it out and count the first directions at once, the rest a few at a time */
   BK.start = function (world, o) {
-    if (!BK.ok) return;
+    if (!BK.ok || given) return;
     const t0 = performance.now(), list = [];
     world.updateMatrixWorld(true);
     world.traverse((x) => { if (skip(x)) return; let v = true; for (let p = x; p; p = p.parent) if (p.visible === false) v = false; if (v) list.push(x); });
@@ -326,6 +355,7 @@
     place(L); send(L);
     cam.left = -rad; cam.right = rad; cam.top = rad; cam.bottom = -rad; cam.near = 0; cam.far = rad * 2 + 1; cam.updateProjectionMatrix();
     const u = q.u; u.size.value.set(BK.size, high); u.row0.value = L.row0; u.band.value.set(L.row0 / high, rows / high);
+    if (!sure) note('counting');
     begin(BK.dirs, BK.map);
     BK.stats = { meshes: list.length, fresh: L.fresh, charts: L.charts.length, small: L.cells, k: Math.round(L.k * 100) / 100, far: Math.round(L.far * 100) / 100, rows, high, occ: L.occN / 3, rad: Math.round(rad), lay: Math.round(performance.now() - t0) };
     BK.count(Math.min(BK.first, BK.total));
@@ -365,6 +395,7 @@
     const u = q.u, e = 0.5 / BK.at.map, w = u.w.value, d3 = u.d.value, up = back();
     for (let i = 0; i < 4; i++) {
       const d = set[i], x = i & 1, y = i >> 1;
+      u.far4.value.setComponent(i, d ? sunny(d) : 0);
       if (!d) { for (let k = 0; k < 3; k++) d3[i * 3 + k] = w[i * 3 + k] = 0; continue; }
       look(d);
       // into its quarter of the picture, and from there to where that quarter is read (0.0004 of the depth nearer, against stripes)
@@ -375,6 +406,14 @@
       if (d.y >= 0) { w[i * 3] = SKY(d.y); w[i * 3 + 1] = 0; w[i * 3 + 2] = up; } else { w[i * 3] = 0; w[i * 3 + 1] = 1; w[i * 3 + 2] = 1; }
     }
     q.occ.geometry.instanceCount = set.length;
+  }
+  /* the wall of a tall house next door that faces the sun: how light it is against a floor in the sun, for one who looks at it along d. It faces the one who looks,
+     so it has the sun when the sun is behind him. Between tall houses this is most of the light in the shade of a table (by Blender's pictures of the
+     sample site; on an open roof there is no such wall and nothing changes) */
+  function sunny(d) {
+    const s = BK.at.sun, h = Math.hypot(d.x, d.z); if (!s || d.y <= 0 || h < 0.05) return 0;
+    const t = Math.max(0, Math.min(1, (d.y - 0.55) / 0.3)), low = 1 - t * t * (3 - 2 * t);
+    return BK.sunny * low * Math.min(2, Math.max(0, -(d.x * s.x + d.z * s.z) / h) / Math.max(0.25, s.y));
   }
   function away(f) {
     const keep = { t: R.getRenderTarget(), auto: R.autoClear, c: R.getClearColor(new T.Color()), a: R.getClearAlpha(), su: R.shadowMap.autoUpdate };
@@ -412,7 +451,7 @@
     });
     q.fix.needsUpdate = true;
   }
-  BK.show = function () { if (!BK.ok || wipe) return; q.far.value = BK.done < 100 ? 2 : 1; putRight(); away(() => { R.autoClear = true; R.setRenderTarget(out); R.render(q.sEven, q.cam); }); };
+  BK.show = function () { if (!BK.ok || wipe) return; q.far.value = BK.done < 100 ? 2 : 1; q.least.value = BK.done < 48 ? -1 : 0.006; putRight(); away(() => { R.autoClear = true; R.setRenderTarget(out); R.render(q.sEven, q.cam); }); };
   /* a few more directions; true while there are more to count */
   BK.step = function (n) { if (!BK.ok || state !== 'open') return false; BK.count(n || BK.batch); if (state === 'open' && onMore) onMore(); return state === 'open'; };
   /* all of them, for a picture that is kept (still: a video, whose sun goes on from picture to picture: its light stays) */
@@ -430,5 +469,10 @@
   BK.rest = function () { if (!BK.ok || state === 'open' || wipe) return; if (state === 'enough') { state = 'done'; BK.at.dirs = 0; } wipe = true; acc.dispose(); depth.dispose(); sunD.dispose(); for (const x of [q.chart, q.cell, q.even, q.occ]) x.geometry.dispose(); };
   BK.state = () => state;
   /* the drawing was taken away and given back: nothing of the atlas is left */
-  BK.lost = function () { if (!BK.ok) return; state = 'none'; sig = ''; clearOut(); };
+  BK.lost = function () {
+    if (!BK.ok) return;
+    // taken away in the middle of the first count (a browser ends its graphics so, not the page): not a second time
+    if (!sure && note() === 'counting') { note('without'); given = true; }
+    state = 'none'; sig = ''; clearOut();
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

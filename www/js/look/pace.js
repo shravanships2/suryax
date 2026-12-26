@@ -110,6 +110,16 @@
     return true;
   }
   const later = (ms) => { if (!timer) timer = setTimeout(work, ms); };
+  /* the note the phone keeps during its first count (bake.js, NOTE) goes when the chip itself says that it is through, however long that takes */
+  let proof = null, proofT = 0;
+  function prove() {
+    clearTimeout(proofT);
+    const b = bake(), g = R.getContext();
+    if (!b || off || !b.unsure()) { proof = null; return; }
+    if (!proof) { proof = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); }
+    else if (g.getSyncParameter(proof, g.SYNC_STATUS) === g.SIGNALED) { g.deleteSync(proof); proof = null; b.sure(); return; }
+    proofT = setTimeout(prove, 60);
+  }
   const good = (b) => b.done >= GOOD || (b.done >= 48 && b.done * cost > TOTAL);
   function more(b, n, learn) {
     b.count(n, true); did = 2;
@@ -157,7 +167,7 @@
     if (through()) more(b, 4, false);
   };
   /* a site was built and its first directions counted */
-  PC.built = function () { const b = bake(); if (!b || off) return; half = shown = false; did = 3; clearTimeout(idle); if (b.state() === 'open') { give(b.done, false); later(16); } else settle(); };
+  PC.built = function () { const b = bake(); if (!b || off) return; half = shown = false; did = 3; clearTimeout(idle); prove(); if (b.state() === 'open') { give(b.done, false); later(16); } else settle(); };
   /* all of the light, for a picture that is kept; still: for a video, whose sun goes on from picture to picture */
   PC.finish = function (still) { const b = bake(); if (!b || off) return; b.finish(still); settle(); };
   // some time after the last change the memory of the counting goes back (20 MB)

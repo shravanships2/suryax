@@ -218,7 +218,8 @@
       #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( STANDARD )
         uniform highp sampler2DShadow sunDepth;
         uniform sampler2D sunNear[ 1 ];
-        float sunAt( const in ivec2 q, const in ivec2 top ) { return unpackRGBAToDepth( texelFetch( directionalShadowMap[ 0 ], clamp( q, ivec2( 0 ), top ), 0 ) ) * vSunBox.w; }
+        // (not by texelFetch: on one element of a list of pictures it ends the translator of shaders in some browsers)
+        float sunAt( const in ivec2 q, const in ivec2 top ) { return unpackRGBAToDepth( textureLod( directionalShadowMap[ 0 ], ( vec2( clamp( q, ivec2( 0 ), top ) ) + 0.5 ) / vec2( top + 1 ), 0.0 ) ) * vSunBox.w; }
         float sunSeen( const in vec3 p, const in float map, const in float width ) {
           if ( p.x <= 0.0 || p.x >= 1.0 || p.y <= 0.0 || p.y >= 1.0 ) return 1.0;
           // everything in metres. tu, tv: a step of one point of the picture; lean: how much deeper this surface is a metre aside; lay: a step aside
