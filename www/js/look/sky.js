@@ -274,7 +274,7 @@
     sunEl = o.el; read(sunEl);
     U.skSun.value.set(d.x, d.y, d.z).normalize(); if (h > 0.02) U.skWay.value.set(d.x / h, d.z / h);
     // as bright as the light it gives, whatever light.js says of the hour
-    const m = roof(sunEl), k = L ? clamp((now[0] * lum(...L.sky)) / lum(...m), 0.5, 2) : 1;
+    const m = roof(sunEl), k = (L ? clamp((now[0] * lum(...L.sky)) / lum(...m), 0.5, 3) : 1) / ((L && L.hold) || 1);   // hold: the camera is opened for the house at dusk, the sky held back
     for (let i = 0; i < 12; i++) set(U.skAir.value[i], 1 + i * 3, k);
     for (let i = 0; i < 3; i++) { const v = U.skHaze.value[i].set(0, 0, 0); for (let l = 0; l < 4; l++) v.add(U.skAir.value[l * 3 + i]); set(U.skCloud.value[i], 43 + i * 3, k); }
     set(U.skGlow.value[0], 37, k); set(U.skGlow.value[1], 40, k); set(U.skDisc.value, 52, 1);

@@ -63,6 +63,8 @@
     for (let k = 0; k < n; k++) {
       const p = at(k, 0), q = at(k, 1), r = at(k + 1, 1), s = at(k + 1, 0);
       F.face(hi(p), hi(q), hi(r), hi(s));
+      // o.slant: the lower edge set back on a slant, so that a thin ledge has no hard line under it (from the street that broke into dashes)
+      if (o.slant) { const up = (v) => [v[0], v[1], z0 + o.slant]; F.face(up(q), up(r), hi(r), hi(q)); const w = o.lie ? o.lie[1] : 0, a1 = lo(mix(p, q, w)), b1 = lo(mix(s, r, w)); F.face(a1, b1, up(r), up(q)); if (o.back) F.face(lo(s), lo(p), hi(p), hi(s)); continue; }
       F.face(lo(q), lo(r), hi(r), hi(q));
       for (const [u, v] of o.lie && !(k === 0 && o.a) && !(k === n - 1 && o.b) ? [[0, o.lie[0]], [o.lie[1], 1]] : [[0, 1]]) F.face(lo(mix(p, q, u)), lo(mix(s, r, u)), lo(mix(s, r, v)), lo(mix(p, q, v)));
       if (o.back) F.face(lo(s), lo(p), hi(p), hi(s));
@@ -152,7 +154,7 @@
     };
     runs.forEach((list, i) => list.forEach((r, k) => {
       const a = cut(i, k, true), b = cut(i, k, false), back = lap > 0 || !!o.back;
-      length(F, a[0], b[0], r.z - T, r.z, { back, lie: back ? [(lap + 3) / (r.t + r.d), (r.t - 3) / (r.t + r.d)] : null, a: a[1], b: b[1] });
+      length(F, a[0], b[0], r.z - T, r.z, { back, lie: back ? [(lap + 3) / (r.t + r.d), (r.t - 3) / (r.t + r.d)] : null, a: a[1], b: b[1], slant: o.slant && r.d <= 30 ? r.d : 0 });
       if (a[2]) length(F, a[2], a[0], r.z - T, r.z, { back });
       if (b[2]) length(F, b[0], b[2], r.z - T, r.z, { back });
     }));
@@ -169,7 +171,7 @@
       const c = way > 0.985 && at.find((x) => x.wall === j && !x.edge && Math.abs(x.z1 - z) < 3 && G.distToPoly(x.poly, q) < 2);
       return c ? Math.max(...c.poly.map((v) => (v[0] - q[0]) * f.n[0] + (v[1] - q[1]) * f.n[1])) : 0;
     };
-    band(F, p, runs, T, { clear: clearOf(things), on });
+    band(F, p, runs, T, { clear: clearOf(things), on, slant: true });
   }
   /* the coping on the parapet, each part of it at its own height; none under a railing without a wall, none where a stair
      room is built out over the parapet */

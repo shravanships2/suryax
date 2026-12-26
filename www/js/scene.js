@@ -772,7 +772,7 @@
     pts[0].x = 0.001; pts[12].x = 0.001;
     const core = new T.LatheGeometry(pts, 12);
     core.translate(cx, base, cz);
-    add(mesh(core, m.core)).receiveShadow = false;
+    const heart = add(mesh(core, m.core)); heart.receiveShadow = false; heart.userData.noocc = true;
     // as many cards as cover the crown's surface about four deep: a tall thin crown as well as a wide one
     const scale = Math.max(0.8, Math.min(1.4, R / 2.2));
     const n = Math.round(Math.max(260, Math.min(1500, (2 * Math.PI * R * H * 0.7 * 17) / (scale * scale))) * (thin ? 0.55 : 1)), midY = base + H * 0.5;

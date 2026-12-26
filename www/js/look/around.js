@@ -169,7 +169,7 @@
     vec3 col = mix( earth * ( 1.0 - 0.22 * rim ), grass, 0.90 * k ); float tall = 0.20 * mid.r + 0.030 * d2.g + 0.006 * d1.g + 0.018 * k * ( 0.6 + 0.7 * d2.a );
     // the garden: short, watered, its edge ragged
     float dl = ( mk.g - 0.5 ) * 4.0 - 8.0 * uWay.y;
-    col = mix( col, ${v3(N.lawn)} * ( 0.66 + 0.68 * d1.a ) * ( 0.84 + 0.32 * mid.r ), smoothstep( - 0.10, 0.10, dl + 0.24 * ( d1.b - 0.5 ) + 0.22 * ( mid.g - 0.5 ) ) ); tall = mix( tall, 0.016 * d1.a + 0.022 * d2.b, smoothstep( - 0.05, 0.2, dl ) );
+    col = mix( col, ${v3(N.lawn)} * ( 0.76 + 0.34 * d1.a ) * ( 0.76 + 0.38 * d1.g ) * ( 0.84 + 0.32 * mid.r ), smoothstep( - 0.10, 0.10, dl + 0.24 * ( d1.b - 0.5 ) + 0.22 * ( mid.g - 0.5 ) ) ); tall = mix( tall, 0.006 * d1.a + 0.007 * d2.b, smoothstep( - 0.05, 0.2, dl ) );   // mown: hardly any relief
     // the paving round our house, earth blown over its edge
     float dp = ( mk.r - 0.5 ) * 4.0 - 8.0 * uWay.y, wp = max( fwidth( dp ), 0.004 ) * 0.7;
     vec3 pav = ${v3(N.pave)} * ( 0.30 + 0.97 * tl.r ) * ( 0.90 + 0.20 * mid.r );
@@ -358,17 +358,17 @@
   const cards = () => { const p = [], n = [], u = [], c = []; return { quad(q, no, uv, tone) { for (const k of [0, 1, 2, 0, 2, 3]) { p.push(...q[k]); n.push(...no); u.push(...uv[k]); c.push(tone[k], tone[k], tone[k]); } }, one(q, no, uv, t) { p.push(...q); n.push(...no); u.push(...uv); c.push(t, t, t); }, geo() { const g = new T.BufferGeometry(); for (const [k, a, s] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3]]) g.setAttribute(k, new T.Float32BufferAttribute(a, s)); return g; } }; };
   /* a shrub one high and one across: sprays of leaves on a dome, each lit as the outside of the dome is, dark at its foot */
   function shrubGeo(K) {
-    const B = cards(), r = K.seeded(733), n = 28;
+    const B = cards(), r = K.seeded(733), n = 40;
     for (let i = 0; i < n; i++) {
-      const q = (i + 0.5) / n, h = 0.10 + 0.78 * q, a = i * 2.39996 + r() * 0.6, d = 0.40 * Math.sqrt(Math.max(0, 1 - Math.pow((h - 0.38) / 0.64, 2))) * (0.62 + 0.38 * r()), s = 0.17 + 0.07 * r(), c = [Math.cos(a) * d, h, Math.sin(a) * d];
+      const q = (i + 0.5) / n, h = 0.08 + 0.84 * Math.pow(q, 0.82), a = i * 2.39996 + r() * 0.6, d = 0.40 * Math.sqrt(Math.max(0, 1 - Math.pow((h - 0.38) / 0.64, 2))) * (0.62 + 0.38 * r()), s = 0.17 + 0.07 * r(), c = [Math.cos(a) * d, h, Math.sin(a) * d];
       let no = [c[0] * 2, (h - 0.35) * 1.5 + 0.35, c[2] * 2]; const l = Math.hypot(...no) || 1; no = no.map((v) => v / l);
       // a card leans with the dome and is turned a little by chance
       const f = new T.Vector3(...no).add(new T.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(1.5)).normalize(), x = new T.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).cross(f).normalize(), y = f.clone().cross(x), at = (u, v) => [0, 1, 2].map((k) => c[k] + (x.getComponent(k) * u + y.getComponent(k) * v) * s);
-      const v0 = i % 2 ? 0 : 0.5, tone = (p) => 0.44 + 0.56 * ease((p[1] - 0.02) / 0.62), Q = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)].map((p) => [p[0], Math.max(0.015, p[1]), p[2]]);
+      const v0 = i % 2 ? 0 : 0.5, tone = (p) => 0.36 + 0.64 * ease((p[1] - 0.02) / 0.74), Q = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)].map((p) => [p[0], Math.max(0.015, p[1]), p[2]]);
       B.quad(Q, no, [[0, v0], [0.5, v0], [0.5, v0 + 0.5], [0, v0 + 0.5]], Q.map(tone));
     }
     const h = new T.IcosahedronGeometry(1, 0), p = h.attributes.position;
-    for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)]; B.one([v[0] * 0.33, 0.40 + v[1] * 0.38, v[2] * 0.33], v, [0.531, 0.89], 0.62 + 0.30 * v[1]); }
+    for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)]; B.one([v[0] * 0.27, 0.37 + v[1] * 0.32, v[2] * 0.27], v, [0.531, 0.89], 0.40 + 0.12 * v[1]); }
     return B.geo();
   }
   /* a tuft of grass one high and one across: three cards that cross, lit as the ground is */

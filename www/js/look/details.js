@@ -278,6 +278,6 @@
     put(leaf, add, K, m.door, { tones: true, look: true });
     put(st, add, K, K.wallsOf(W, m).coping, { solid: true, look: true });
     put(fr, add, K, trim(W, m, K, m.winFrame), { look: true });
-    put(gl, add, K, m.winGlass, { look: true, tones: true });
+    put(gl, add, K, m.winGlass, { look: true, tones: true, solid: true });   // the glass closes the wall again: else the sun shone through the house
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

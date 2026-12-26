@@ -35,6 +35,7 @@
      references. A wall in the shade of a house on sunlit earth gets as much from the ground as from the sky, and warm: that is what
      Blender shows (docs/look/rounds.md, 3) */
   LT.land = null;
+  LT.OPENING = 1.08;                        // the camera a little more open than for the house on deep green: a real site is brighter round it
   LT.OPEN = 0.86;                           // how much of that land lies in the sun: the rest is under trees and beside walls
   /* the light thrown back by what stands in the way of the sky, at noon. plain: one level for everything; lit: for a baked light
      that tells a floor in the sun from one in the shade (BK.lit): the floor in the sun */
@@ -57,11 +58,13 @@
     const l = 0.3 * sun[0] + 0.5 * sun[1] + 0.2 * sun[2]; sun = mix(sun, [l, l, l], 0.45 * (1 - ease(el / 12)));
     sky = sky.map((v, c) => v * (1 + ([0.86, 0.98, 1.2][c] - 1) * (1 - ease(el / 15))));
     // the opening of the camera: wider for a low sun, as the references of the day have it (house.py); a little closed for a high one
-    const up = el < 39.2 ? Math.pow(2, 0.45 * ((39.3 - Math.max(el, 0)) / 18.6)) : Math.pow(floor[0], -0.5);
-    [sun, sky, ground, back] = [sun, sky, ground, back].map((q) => q.map((v) => v * up));
+    const up = LT.OPENING * (el < 39.2 ? Math.pow(2, 0.45 * ((39.3 - Math.max(el, 0)) / 18.6)) : Math.pow(floor[0], -0.5));
+    // at sunrise and sunset a photographer opens the camera for the house and holds the sky back (hold: look/sky.js)
+    const dusk = 1 + 0.85 * (1 - ease(el / 11)) * (el < 0 ? 1 - ease(-el / 8) : 1);
+    [sun, sky, ground, back] = [sun, sky, ground, back].map((q) => q.map((v) => v * up * dusk));
     // after sunset it goes over to a quiet blue night within eight degrees
     if (el < 0) { const n = ease(-el / 8); sky = mix(sky, LT.NIGHT.sky, n); ground = mix(ground, LT.NIGHT.ground, n); back = mix(back, LT.NIGHT.back, n); }
-    return { sun, sky, ground, back };
+    return { sun, sky, ground, back, hold: Math.pow(dusk, 0.75) };
   };
 
   /* ---------- the tone curve ----------
