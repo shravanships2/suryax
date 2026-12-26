@@ -14,6 +14,11 @@ const open = async (id) => { const p = X.build(id, S); if (p.solar.mode === 'aut
 const P = { L: 2278, W: 1134, T: 35 };
 
 /* ---------- the sun and the shade test, by a second method (docs/prototypes/fixes-plan/accuracy2.js) ---------- */
+test('6.21.0: the sun against the NREL Solar Position Algorithm: within 0.001 degrees, with the bending by the air', () => {
+  // month, day, hour (IST), bearing, height: NREL's own (pvlib, nrel_numpy; 170 m, 993 hPa, 25 degrees); all the year: tools/look/sun-check.py
+  const nrel = [[6, 21, 7.5, 75.4350, 25.3831], [6, 21, 9, 83.1755, 45.0165], [6, 21, 12, 128.9295, 84.1818], [6, 21, 15, 273.2058, 53.7516], [6, 21, 17, 283.7399, 27.4203], [12, 21, 7.5, 119.2472, 4.6306], [12, 21, 9, 132.2656, 20.7835], [12, 21, 12, 175.2864, 39.2557], [12, 21, 15, 221.9372, 25.7672], [12, 21, 17, 240.5258, 4.9759], [3, 21, 7.5, 97.3879, 14.5089], [3, 21, 9, 109.8881, 33.9288], [3, 21, 12, 166.3121, 62.4160], [3, 21, 15, 240.6573, 44.1644], [3, 21, 17, 260.2301, 19.0399]];
+  for (const [m, d, h, az, el] of nrel) { const p = SUN.at({ lat: 27.18, lon: 78.01, tz: 5.5 }, 2026, m, d, h); near(p.az, az, 0.004, 'bearing ' + m + '-' + d + ' ' + h); near(p.el, el, 0.001, 'height ' + m + '-' + d + ' ' + h); assert.ok(p.el > p.el0 && p.el - p.el0 < 0.2); }
+});
 test('6.16.0: the sun\'s place against the Astronomical Almanac: within 0.02 degrees all year at Agra', () => {
   const almanac = (utcMs, lat, lon) => {
     const n = utcMs / 86400000 + 2440587.5 - 2451545.0, L = rad(280.460 + 0.9856474 * n), g = rad(357.528 + 0.9856003 * n);
@@ -23,11 +28,12 @@ test('6.16.0: the sun\'s place against the Astronomical Almanac: within 0.02 deg
     const el = Math.asin(Math.sin(ph) * Math.sin(dec) + Math.cos(ph) * Math.cos(dec) * Math.cos(ha));
     return { el: deg(el), az: (deg(Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(ph) - Math.sin(ph) * Math.cos(ha))) + 360) % 360 };
   };
+  // el0: without the bending by the air, which the Almanac's short way leaves out
   let mEl = 0, mAz = 0, n = 0;
   for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 1800000) {
     const a = SUN.position(t, 27.18, 78.01), b = almanac(t, 27.18, 78.01);
     if (a.el < 5) continue;
-    mEl = Math.max(mEl, Math.abs(a.el - b.el)); mAz = Math.max(mAz, Math.abs(((a.az - b.az + 540) % 360) - 180) * Math.cos(rad(a.el))); n++;
+    mEl = Math.max(mEl, Math.abs(a.el0 - b.el)); mAz = Math.max(mAz, Math.abs(((a.az - b.az + 540) % 360) - 180) * Math.cos(rad(a.el))); n++;
   }
   assert.ok(n > 7000 && mEl < 0.02 && mAz < 0.02, 'elevation ' + mEl.toFixed(4) + ', direction ' + mAz.toFixed(4) + ' at ' + n + ' times');
 });
@@ -41,7 +47,7 @@ test('6.16.0: the edge of a wall\'s shadow against height over tangent: within 1
 });
 test('6.16.0: the day\'s facts of 21 December at Agra', () => {
   const d = SH.daylight(S.location, '12-21');
-  near(d.rise, 7 + 10 / 60, 0.06); near(d.set, 17 + 25 / 60, 0.1);
+  near(d.rise, 7 + 5 / 60, 0.06); near(d.set, 17 + 27 / 60, 0.1);   // 6.21.0: seen through the air it is up five minutes earlier
   let best = 0, at = 0;
   for (let h = 11; h <= 13.5; h += 1 / 60) { const e = SH.sunAt(S.location, 180, '12-21', h).el; if (e > best) { best = e; at = h; } }
   near(best, 39.4, 0.1); near(at, 12 + 16 / 60, 0.04);
@@ -271,5 +277,6 @@ test('every page of tools/screens.txt is one the phone app takes (MainActivity r
   const rule = /path\.matches\("(.+?)"\)/.exec(fs.readFileSync(at('android/app/src/main/java/in/stgreenenergy/roofplanner/MainActivity.java'), 'utf8'))[1];
   const lines = fs.readFileSync(at('tools/screens.txt'), 'utf8').split('\n').filter((l) => l.trim() && l[0] !== '#').map((l) => l.trim().split(/\s+/));
   assert.ok(lines.length > 50);
-  assert.deepEqual(lines.filter((l) => l.length !== 3 || !new RegExp('^' + rule + '$').test(l[1]) || !(Number(l[2]) > 0)).map((l) => l[0]), []);
+  // 6.20.0: a fourth word is what the emulator waits for in the log
+  assert.deepEqual(lines.filter((l) => l.length < 3 || l.length > 4 || !new RegExp('^' + rule + '$').test(l[1]) || !(Number(l[2]) > 0)).map((l) => l[0]), []);
 });

@@ -31,12 +31,7 @@
   ];
   const NOON = LT.TABLE[11];                // 21 December, twelve o'clock: the hour of the references
   LT.GROUND = [0.1080, 0.1020, 0.0931];     // a surface looking down: the land round the house of the references
-  /* what the land round the house sends back of the light that falls on it (linear; look/around.js says it), or null: the even land of the
-     references. A wall in the shade of a house on sunlit earth gets as much from the ground as from the sky, and warm: that is what
-     Blender shows (docs/look/rounds.md, 3) */
-  LT.land = null;
-  LT.OPENING = 1.08;                        // the camera a little more open than for the house on deep green: a real site is brighter round it
-  LT.OPEN = 0.70;                           // how much of that land lies in the sun: the rest is under trees and beside walls
+  LT.OPENING = 1;                           // the camera: 1 as in the references
   /* the light thrown back by what stands in the way of the sky, at noon. plain: one level for everything; lit: for a baked light
      that tells a floor in the sun from one in the shade (BK.lit): the floor in the sun */
   LT.BACK = { plain: [0.189, 0.181, 0.165], lit: [0.384, 0.334, 0.268] };
@@ -53,7 +48,7 @@
     const level = RP.look.bake && RP.look.bake.lit ? LT.BACK.lit : LT.BACK.plain;
     let back = level.map((v, c) => v * (0.72 * floor[c] + 0.28 * wall[c]));
     // the references keep the land the same from 9 to 3; lower it goes down with the sun, higher it comes up with it
-    let ground = LT.land ? LT.land.map((v, c) => v * (sun[c] * Math.sin(h) * LT.OPEN + sky[c])) : LT.GROUND.map((v, c) => v * (0.12 + 0.88 * ease((el + 4) / 24.7)) * Math.pow(Math.max(1, floor[c]), 0.7));
+    let ground = LT.GROUND.map((v, c) => v * (0.12 + 0.88 * ease((el + 4) / 24.7)) * Math.pow(Math.max(1, floor[c]), 0.7));
     // near the horizon the true colours are loud: the sun is held back to a warm peach, the sky goes a little to blue
     const l = 0.3 * sun[0] + 0.5 * sun[1] + 0.2 * sun[2]; sun = mix(sun, [l, l, l], 0.45 * (1 - ease(el / 12)));
     sky = sky.map((v, c) => v * (1 + ([0.86, 0.98, 1.2][c] - 1) * (1 - ease(el / 15))));
@@ -78,19 +73,36 @@
     return [to, off].map((v) => v.map((q, i) => { const m = (to[i] + off[i] + 2 * side[i]) / 4 || 1; return 1 + (q / m - 1) * LT.TURN; }));
   };
 
+  const n4 = (v) => (v < 0 ? '- ' : '') + Math.abs(v).toFixed(4);   // a number for the graphics chip's own language
+
   /* ---------- the tone curve ----------
      Blender's AgX with the look "Medium High Contrast", written as a short formula fitted to Blender's own output on 6,400
-     colours (docs/look/tools/fit.py): 1 of 255 off in the mean, 2 for 95 of 100 colours */
+     colours (docs/look/tools/fit.py): 1 of 255 off in the mean, 2 for 95 of 100 colours.
+     After it the colour grade (26 Dec, 12:42, Bharat: "also work on color grade and only what is needed"), four small steps on what
+     the screen shows: what the sun lights is LIFT brighter, light and shade stand CONTRAST farther apart round the middle PIVOT (not in
+     the darkest tones: the navy of the cells stays navy), the lights lean to WARM and the shade to COOL, and colours are RICH stronger.
+     Nothing in it depends on the place in the picture (no dark corners, no haze), and no edge of a shadow moves */
+  LT.GRADE = { LIFT: 0.07, CONTRAST: 0.07, PIVOT: 0.45, WARM: [0.010, 0.003, -0.011], COOL: [-0.004, 0, 0.006], RICH: 0.05 };
   LT.tone = function (renderer) {
     const ch = T.ShaderChunk;
     if (ch.tonemapping_pars_fragment.indexOf('agxStG') < 0) {
       ch.tonemapping_pars_fragment = ch.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `
+        vec3 grade( vec3 s ) {
+          const vec3 eye = vec3( 0.2126, 0.7152, 0.0722 );
+          s *= 1.0 + ${n4(LT.GRADE.LIFT)} * smoothstep( 0.35, 0.85, dot( s, eye ) );
+          float l = max( dot( s, eye ), 1e-4 ), p = ${n4(LT.GRADE.PIVOT)}, k = ${n4(1 + LT.GRADE.CONTRAST)};
+          float c = l < p ? p * pow( l / p, k ) : 1.0 - ( 1.0 - p ) * pow( max( ( 1.0 - l ) / ( 1.0 - p ), 0.0 ), k );
+          s *= mix( l, c, smoothstep( 0.08, 0.30, l ) ) / l;
+          l = dot( s, eye );
+          s = l + ( s - l ) * ${n4(1 + LT.GRADE.RICH)};
+          return clamp( s + vec3( ${LT.GRADE.WARM.map(n4).join(', ')} ) * smoothstep( 0.45, 0.90, l ) + vec3( ${LT.GRADE.COOL.map(n4).join(', ')} ) * smoothstep( 0.0, 0.10, l ) * ( 1.0 - smoothstep( 0.05, 0.50, l ) ), 0.0, 1.0 );
+        }
         vec3 agxStG( vec3 color ) {
           const mat3 inset = mat3( 2.08359, 0.19407, 0.15134, 0.52171, 2.28941, 0.30600, 0.16112, 0.31152, 2.32232 );
           const mat3 outset = mat3( 19.74512, - 1.15604, - 1.23424, - 3.18387, 16.85053, - 2.10015, - 1.20229, - 0.37902, 18.67712 );
           vec3 u = clamp( ( log2( max( inset * ( color * toneMappingExposure ), vec3( 1e-6 ) ) ) + 10.5 ) / 14.1, 0.0, 1.0 );
           vec3 s = ( ( ( ( ( 5.88861 * u - 19.42893 ) * u + 24.48513 ) * u - 14.83641 ) * u + 4.57518 ) * u - 0.64747 ) * u + 0.02804;
-          s = clamp( outset * s, 0.0, 1.0 );
+          s = grade( clamp( outset * s, 0.0, 1.0 ) );
           return mix( s / 12.92, pow( ( s + 0.055 ) / 1.055, vec3( 2.4 ) ), step( vec3( 0.04045 ), s ) );
         }
         vec3 CustomToneMapping( vec3 color ) { return agxStG( color ); }`);
@@ -165,10 +177,12 @@
      Two reads for most of the picture, twelve at the most (it was 16 everywhere). */
   // half the sun's width as its light makes it: the true sun is 0.533 degrees wide, its rim darker. 0.0131 was that of the references (1.6 degrees)
   LT.WIDE = 0.0044;
+  /* half: half the sun's width that day in degrees (engine/sun.js): 0.262 in July, 0.271 in January */
+  LT.wide = (half) => LT.WIDE * ((half || 0.26656) / 0.26656);
   const CELL = 8, REACH = 2;    // points of the sun's picture to one of the small one; how many of those it looks round
   // where a soft edge is read: ten points of the sun's disc, even for an edge and for a thin strip of light in every direction
   const TAPS = [[0.142, 0.134], [-0.349, -0.044], [0.403, -0.562], [-0.070, -0.691], [0.688, -0.179], [-0.352, 0.627], [0.178, 0.724], [0.652, 0.372], [-0.565, -0.511], [-0.774, 0.197]];
-  const n4 = (v) => (v < 0 ? '- ' : '') + Math.abs(v).toFixed(4), v2 = (q) => `vec2( ${n4(q[0])}, ${n4(q[1])} )`;
+  const v2 = (q) => `vec2( ${n4(q[0])}, ${n4(q[1])} )`;
   function shadow() {
     const ch = T.ShaderChunk;
     if (ch.shadowmap_pars_fragment.indexOf('sunSeen') >= 0) return;
@@ -196,11 +210,13 @@
         uniform highp sampler2DShadow sunDepth;
         uniform sampler2D sunNear[ 1 ];
         float sunAt( const in ivec2 q, const in ivec2 top ) { return unpackRGBAToDepth( texelFetch( directionalShadowMap[ 0 ], clamp( q, ivec2( 0 ), top ), 0 ) ) * vSunBox.w; }
-        float sunSeen( const in vec3 p, const in float map, const in float wide ) {
+        float sunSeen( const in vec3 p, const in float map, const in float width ) {
           if ( p.x <= 0.0 || p.x >= 1.0 || p.y <= 0.0 || p.y >= 1.0 ) return 1.0;
           // everything in metres. tu, tv: a step of one point of the picture; lean: how much deeper this surface is a metre aside; lay: a step aside
-          float far = vSunBox.w, z = p.z * far;
+          float far = vSunBox.w, z = p.z * far, wide = abs( width );
           vec2 tu = vec2( 1.0, - vSunBox.y / vSunBox.z ) / ( vSunBox.x * map ), tv = vec2( 0.0, 1.0 / ( vSunBox.z * map ) );
+          // seen from close by a point of the picture is wider than one of the screen: its edges are read with ten points there, or they show steps
+          vec2 on = fwidth( p.xy ) * map; bool close = max( on.x, on.y ) < 0.7;
           vec2 lean = - vSunN.xy / ( abs( vSunN.z ) < 0.03 ? ( vSunN.z < 0.0 ? - 0.03 : 0.03 ) : vSunN.z );
           vec2 lay = vec2( dot( lean, tu ), dot( lean, tv ) );
           float fat = max( length( tu ), tv.y ), own = abs( lay.x ) + abs( lay.y ) + 0.004;
@@ -208,13 +224,16 @@
           if ( edge > 0.9999 ) return textureLod( sunDepth, vec3( p.xy, ( z - 1.5 * own - 4.0 * fat ) / far ), 0.0 );
           // h: how far the thing stands that throws the edge: what is in this point's own way, else the nearest edge round here
           vec2 u = p.xy * map, f = fract( u ) - 0.5; ivec2 b = ivec2( u ), top = ivec2( int( map ) - 1 );
-          float h = z - edge * far, mine = z + min( - dot( lay, f ), 0.0 ) - sunAt( b, top );
+          float h = max( 0.0, z - edge * far ), mine = z + min( - dot( lay, f ), 0.0 ) - sunAt( b, top );
           if ( mine > 0.012 ) h = min( h, mine );
           float r = h * wide, seen = 0.0, g;
+          if ( close && width > 0.0 ) r = max( r, 1.3 * fat );
           if ( r < 1.15 * fat ) {
-            if ( dot( lean, lean ) > 16.0 ) {
+            // where the sun only grazes, and in each frame of a view that stands still (look/still.js): the nine points round this one, weighed by how
+            // near they are, each against this surface's own plane at its place; at rest exact to 2 mm and half a point of the picture
+            if ( width < 0.0 || dot( lean, lean ) > 16.0 ) {
               vec3 wx = vec3( 0.5 * ( 0.5 - f.x ) * ( 0.5 - f.x ), 0.75 - f.x * f.x, 0.5 * ( 0.5 + f.x ) * ( 0.5 + f.x ) ), wy = vec3( 0.5 * ( 0.5 - f.y ) * ( 0.5 - f.y ), 0.75 - f.y * f.y, 0.5 * ( 0.5 + f.y ) * ( 0.5 + f.y ) );
-              g = z - 0.012;
+              g = z - ( width < 0.0 ? 0.002 + 0.5 * fat : 0.012 );
               ${nine.join('\n              ')}
               return seen;
             }
@@ -329,6 +348,8 @@
       // room for the softest edge, and whole quarter metres, so that a thing being moved does not make every edge shiver
       const f = part ? g : [lo[i], hi[i], lo[i + 1], hi[i + 1]], pad = (16 / N) * Math.max(f[1] - f[0], f[3] - f[2]);
       for (const j of [0, 2]) { f[j] = Math.floor((f[j] - pad) * 4) / 4; f[j + 1] = Math.ceil((f[j + 1] + pad) * 4) / 4; }
+      // a view at rest (look/still.js) lays the points of each of its frames a part of a point aside: no edge keeps the steps of one picture
+      if (LT.aside) for (const j of [0, 2]) { const s = ((f[j + 1] - f[j]) / N) * LT.aside[j / 2]; f[j] += s; f[j + 1] += s; }
       f.push(Math.floor(lo[4] * 4) / 4 - 0.5, Math.ceil(hi[4] * 4) / 4 + 0.5);
       const row = (d, a, b) => [(2 * d.x) / (b - a), (2 * d.y) / (b - a), (2 * d.z) / (b - a), -(b + a) / (b - a)];
       clip.set(...row(D[i], f[0], f[1]), ...row(D[i + 1], f[2], f[3]), ...row(D[4], f[4], f[5]), 0, 0, 0, 1);

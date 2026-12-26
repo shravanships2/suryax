@@ -3,9 +3,11 @@
    not for copying or redistribution without his written permission. */
 /* The shadows as the 3D view draws them, for the bench (lab.cjs): a post of 200 x 200 x 3,000 mm in the middle of a bare roof of 40 x 40 m, seen straight from above,
    at morning, noon and evening of 21 June and 21 December, on a house that faces south and on one turned by 25 degrees. Each picture is
-   taken twice, with the post and without it: what differs is the post and its shadow. tools/look/shadow-check.py measures them against
+   taken twice, with the post and without it: what differs is the post and its shadow. FRAMES: 1 as the view shows it while it moves, else the mean of so many
+   frames, as at rest (look/still.js; 24 on the phone). tools/look/shadow-check.py measures them against
    the NREL algorithm. The same for the edge of a table's shadow on the roof: the engine's shade polygon laid over the picture */
-const fs = require('fs'), rows = [], H = 3000;
+const fs = require('fs'), rows = [], H = 3000, frames = Number(process.env.FRAMES || 24);
+await page.evaluate((n) => { window.SURYAX_GATHER = n; if (RP.look && RP.look.still) RP.look.still.plain = true; }, frames);
 for (const faces of [180, 205]) {
   for (const post of [1, 0]) {
     await page.evaluate(async ([faces, post, H]) => {

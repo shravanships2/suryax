@@ -47,18 +47,19 @@
     kept.set(k, q); return q;
   }
   /* utcMs: milliseconds since epoch (UTC). { az, el (as the light arrives, bent by the air: what a shadow follows), el0 (without
-     the air), decl, eqTime (minutes) }, degrees */
+     the air), half (half the width of its disc: 0.262 in July to 0.271 in January), decl, eqTime (minutes) }, degrees */
   function position(utcMs, lat, lon) {
     const jd = utcMs / 86400000 + 2440587.5, je = jd + DT / 86400, k = Math.floor(je), f = je - k, A = slow(k), B = slow(k + 1), at = (i) => A[i] + (B[i] - A[i]) * f;
     const lam = rad(at(0) % 360), eps = rad(at(1)), dp = at(2), R = at(3), T = (jd - 2451545) / 36525;
     const turn = 280.46061837 + 360.98564736629 * (jd - 2451545) + 0.000387933 * T * T + dp * Math.cos(eps);
     const alpha = deg(Math.atan2(Math.sin(lam) * Math.cos(eps), Math.cos(lam))), dec = Math.asin(Math.sin(eps) * Math.sin(lam)), H = rad((turn + lon - alpha) % 360), p = rad(lat);
     const e0 = deg(Math.asin(Math.max(-1, Math.min(1, Math.sin(p) * Math.sin(dec) + Math.cos(p) * Math.cos(dec) * Math.cos(H)))));
-    // seen from the ground and not from the middle of the earth; then the bending by the air, for a sun that is up
-    const el0 = e0 - (8.794 / (3600 * R)) * Math.cos(rad(e0)), el = el0 + (el0 > -0.8333 ? (AIR * 1.02) / (60 * Math.tan(rad(el0 + 10.3 / (el0 + 5.11)))) : 0);
+    // seen from the ground and not from the middle of the earth; then the bending by the air, for a sun of which something is up. NREL's
+    // drops it at once where the last of the disc is gone; here it fades over the next two degrees, so that a day that plays has no jump
+    const el0 = e0 - (8.794 / (3600 * R)) * Math.cos(rad(e0)), e1 = Math.max(el0, -0.8333), el = el0 + ((AIR * 1.02) / (60 * Math.tan(rad(e1 + 10.3 / (e1 + 5.11))))) * Math.max(0, 1 - (e1 - el0) / 2);
     const az = (deg(Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(p) - Math.tan(dec) * Math.cos(p))) + 540) % 360;
     let eq = (at(4) - 0.0057183 - alpha + dp * Math.cos(eps)) % 360; if (eq > 180) eq -= 360; if (eq < -180) eq += 360;
-    return { az, el, el0, decl: deg(dec), eqTime: 4 * eq };
+    return { az, el, el0, half: 0.26656 / R, decl: deg(dec), eqTime: 4 * eq };
   }
 
   /* Local clock time (hours, e.g. 9.5 = 9:30) on a calendar day, in a fixed UTC offset (IST = 5.5). */
@@ -72,15 +73,16 @@
 
   /* 6.18.1 (Home, Sun today): a day at a place, in local clock hours: { rise, noon, set, up } (up: false in a polar
      night, never at our latitudes). Sunrise and sunset are the upper edge of the sun on the horizon with the usual
-     refraction (the centre 0.833° below it). The declination and the equation of time are those of the local noon:
-     over a day they move by less than a minute of time. */
+     refraction (the centre 0.833° below it). 6.21.0: with the sun's place of that very moment, not of the noon: within
+     a second or two of NREL's own (tools/look/sun-check.py); it was up to half a minute. */
   function day(loc, year, month, dd) {
-    const tz = loc.tz == null ? 5.5 : loc.tz, q = position(utcMs(year, month, dd, 12, tz), loc.lat, loc.lon);
-    const noon = 12 - (4 * loc.lon + q.eqTime) / 60 + tz;
-    const c = (Math.sin(rad(-0.833)) - Math.sin(rad(loc.lat)) * Math.sin(rad(q.decl))) / (Math.cos(rad(loc.lat)) * Math.cos(rad(q.decl)));
-    if (c >= 1) return { rise: noon, noon, set: noon, up: false };
-    const w = c <= -1 ? 12 : deg(Math.acos(c)) / 15;
-    return { rise: noon - w, noon, set: noon + w, up: true };
+    const tz = loc.tz == null ? 5.5 : loc.tz, at0 = (h) => position(utcMs(year, month, dd, h, tz), loc.lat, loc.lon);
+    // from the sun's place at the hour h: the noon and how far sunrise and sunset stand from it
+    const from = (h) => { const q = at0(h), c = (Math.sin(rad(-0.8333)) - Math.sin(rad(loc.lat)) * Math.sin(rad(q.decl))) / (Math.cos(rad(loc.lat)) * Math.cos(rad(q.decl))); return { noon: 12 - (4 * loc.lon + q.eqTime) / 60 + tz, c, w: c <= -1 ? 12 : c >= 1 ? 0 : deg(Math.acos(c)) / 15 }; };
+    const q = from(12), noon = from(q.noon).noon;
+    if (q.c >= 1) return { rise: noon, noon, set: noon, up: false };
+    const edge = (side) => { let h = noon + side * q.w; for (let i = 0; i < 3; i++) { const p = from(h); h = p.noon + side * p.w; } return h; };
+    return { rise: edge(-1), noon, set: edge(1), up: true };
   }
 
   /* Clear-sky direct normal irradiance (W/m2), Meinel model with Kasten-Young air mass. */

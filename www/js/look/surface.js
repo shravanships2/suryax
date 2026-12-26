@@ -21,6 +21,7 @@
   SF.F = {
     // plaster and concrete: matte, plain
     wall: f(0.9), band: f(0.85), coping: f(0.85), plinth: f(0.9), nWall: f(0.9), nBand: f(0.85), nCoping: f(0.85), nSlab: f(0.9),
+    nextWall: f(0.9), nextTrim: f(0.85), nextRoof: f(0.9), nextStone: f(0.9),
     archWhite: f(0.9), archCap: f(0.85), archGrey: f(0.7), civil: f(0.92), pole: f(0.92), road: f(0.95), roadEdge: f(0.9),
     // floors
     'slab-tiles': drawnOn(0.92, 'tiles'), 'slab-terracotta': drawnOn(0.92, 'terracotta'), 'slab-mosaic': drawnOn(0.7, 'mosaic'), 'slab-plain': drawnOn(0.92, 'grain'),
@@ -41,14 +42,15 @@
      8 mm; run: marks of rain down an upright face; slab: the difference between two floor slabs of 1.2 m; bump: how rough to the light;
      dust: on what looks up; shine: how much the gloss changes from place to place. 0.1: from 5 percent darker to 5 percent lighter */
   const w = (broad, grain, run, slab, bump, dust, shine) => ({ broad, grain, run: run || 0, slab: slab || 0, bump: bump || 0, dust: dust || 0, shine: shine || 0 });
+  /* 26 Dec, 12:42 (Bharat: "for our house make textures a bit less ... more like the website photo ... don't go for too much texture where it
+     isn't needed coz it has to be aesthetic like solar wise"): a trace, so that no wall is a dead colour; the panels and the steel are
+     the most detailed thing in the picture */
   SF.WEAR = {
-    wall: w(0.085, 0.05, 0.05, 0, 0.16), band: w(0.09, 0.05, 0.07, 0, 0.14, 0.05), coping: w(0.10, 0.06, 0.07, 0, 0.14, 0.07), sill: w(0.10, 0.10, 0, 0, 0.1, 0.05),
-    nWall: w(0.10, 0.06, 0.09, 0, 0.16), nBand: w(0.10, 0.06, 0.08, 0, 0.16, 0.06), nCoping: w(0.10, 0.06, 0.08, 0, 0.16, 0.06), nSlab: w(0.12, 0.07, 0, 0, 0.14),
-    'slab-tiles': w(0.085, 0.05, 0, 0.042, 0.08), 'slab-terracotta': w(0.10, 0.06, 0, 0, 0.12), 'slab-mosaic': w(0.07, 0.03, 0, 0, 0.05), 'slab-plain': w(0.13, 0.08, 0, 0, 0.16),
-    civil: w(0.16, 0.20, 0.06, 0, 0.34, 0.05), pole: w(0.13, 0.12, 0.10, 0, 0.25), pot: w(0.14, 0.08, 0.05, 0, 0.12),
-    tank: w(0.05, 0.02, 0, 0, 0, 0.055, 0.10), tankBlack: w(0.05, 0.02, 0, 0, 0, 0.055, 0.10), lid: w(0.05, 0.02, 0, 0, 0, 0.055, 0.10), ac: w(0.05, 0.02, 0.05, 0, 0, 0.05),
-    steel: w(0.13, 0.05, 0, 0, 0, 0.03, 0.14), zam: w(0.13, 0.05, 0, 0, 0, 0.03, 0.14), hdg: w(0.17, 0.09, 0, 0, 0, 0.03, 0.18), gal: w(0.12, 0.05, 0, 0, 0, 0.03, 0.12), coat: w(0.13, 0.05, 0, 0, 0, 0.03, 0.14), coatTint: w(0.10, 0.04, 0, 0, 0, 0.02, 0.10), gipipe: w(0.13, 0.05, 0, 0, 0, 0.03, 0.12),
-    tinC: w(0.10, 0.04, 0.10, 0, 0, 0.05), tin: w(0.10, 0.04, 0, 0, 0, 0.05), heaterTank: w(0.04, 0.02, 0, 0, 0, 0.05), door: w(0.07, 0.03),
+    wall: w(0.026, 0.010), band: w(0.026, 0.010), coping: w(0.028, 0.010), sill: w(0.03, 0.02), nextWall: w(0.030, 0.010), nextTrim: w(0.03, 0.01), nextRoof: w(0.045, 0.012), nextStone: w(0.06, 0.03),
+    'slab-tiles': w(0.028, 0.010, 0, 0.016), 'slab-terracotta': w(0.05, 0.02), 'slab-mosaic': w(0.04, 0.02), 'slab-plain': w(0.036, 0.014),
+    civil: w(0.07, 0.06, 0, 0, 0.12), pole: w(0.06, 0.04), pot: w(0.07, 0.03),
+    tank: w(0.03, 0.01, 0, 0, 0, 0.025, 0.06), tankBlack: w(0.03, 0.01, 0, 0, 0, 0.025, 0.06), lid: w(0.03, 0.01, 0, 0, 0, 0.025, 0.06),
+    steel: w(0.07, 0.03, 0, 0, 0, 0, 0.10), zam: w(0.07, 0.03, 0, 0, 0, 0, 0.10), hdg: w(0.10, 0.05, 0, 0, 0, 0, 0.12), gal: w(0.06, 0.03, 0, 0, 0, 0, 0.08), coat: w(0.07, 0.03, 0, 0, 0, 0, 0.10), coatTint: w(0.06, 0.02, 0, 0, 0, 0, 0.08),
   };
   /* the picture of unevenness: r clouds, g grain, b and a which way the grain leans. The same at both edges, so that it repeats */
   let worn = null;
@@ -315,7 +317,7 @@
             // no two panels are quite alike; a breath of dust, more of it along the lower edge where the rain leaves it
             float cloud = texture2D( wornMap, vAt.xz * 0.37 + vLow.y ).r;
             diffuseColor.rgb *= 1.0 + vLow.y;
-            diffuseColor.rgb = mix( diffuseColor.rgb, dirt, glassy * ( 0.006 + 0.016 * cloud * cloud + 0.10 * smoothstep( 0.955, 1.0, vLow.x ) * ( 0.4 + cloud ) ) );
+            diffuseColor.rgb = mix( diffuseColor.rgb, dirt, glassy * ( 0.003 + 0.006 * cloud * cloud + 0.03 * smoothstep( 0.965, 1.0, vLow.x ) * ( 0.4 + cloud ) ) );
           }`)
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 1.0 - sampledDiffuseColor.a; roughnessFactor = mix( roughnessFactor, 0.36, metalnessFactor ); diffuseColor.a = opacity;')
         .replace('#include <lights_physical_fragment>', `float lying = 1.0 - saturate( isOrthographic ? normal.z : dot( normal, normalize( vViewPosition ) ) ); lying *= lying;

@@ -26,8 +26,8 @@ test('6.18.1: sunrise, solar noon and sunset over Agra through the year, to thre
   // at sunrise and sunset the sun's centre is 0.83° under the horizon, and at solar noon it is highest
   for (const [m, dd] of [[12, 23], [6, 21], [3, 21]]) {
     const x = SUN.day(AGRA, 2026, m, dd);
-    assert.ok(Math.abs(SUN.at(AGRA, 2026, m, dd, x.rise).el + 0.833) < 0.12, 'at sunrise ' + SUN.at(AGRA, 2026, m, dd, x.rise).el);
-    assert.ok(Math.abs(SUN.at(AGRA, 2026, m, dd, x.set).el + 0.833) < 0.12, 'at sunset ' + SUN.at(AGRA, 2026, m, dd, x.set).el);
+    assert.ok(Math.abs(SUN.at(AGRA, 2026, m, dd, x.rise).el0 + 0.833) < 0.01, 'at sunrise ' + SUN.at(AGRA, 2026, m, dd, x.rise).el0);   // 6.21.0: el0, without the bending by the air
+    assert.ok(Math.abs(SUN.at(AGRA, 2026, m, dd, x.set).el0 + 0.833) < 0.01, 'at sunset ' + SUN.at(AGRA, 2026, m, dd, x.set).el0);
     const top = SUN.at(AGRA, 2026, m, dd, x.noon).el;
     assert.ok(top >= SUN.at(AGRA, 2026, m, dd, x.noon - 0.25).el && top >= SUN.at(AGRA, 2026, m, dd, x.noon + 0.25).el);
   }

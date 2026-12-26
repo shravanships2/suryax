@@ -2,9 +2,10 @@
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
 /* 6.21.0, the look (docs/look/style-guide.md, 4 and 11): the colour of every material by its name. One family: a warm grey
-   (our plaster, its trim, the floor), a cool grey (every other building, steel, plastic), one navy (the cells), one near
-   black (tank, iron), one brown (door, clay), one green (leaves). Nothing else is loud: the warmth of a picture comes from
-   the sun, not from the paint. Ours is warm, everybody else's is cool and a step darker, so the eye finds our house at once.
+   (our plaster, its trim, the floor), a cool grey (steel, plastic), one navy (the cells), one near black (tank, iron), one brown
+   (door, clay), one green (leaves). Nothing else is loud: the warmth of a picture comes from the sun, not from the paint. The
+   buildings round ours have four quiet paints of a North Indian street, each a step darker than our walls and nearly without
+   colour, so that the eye finds our house at once, and on it the plant.
    The numbers are what the paint is, linear 0 to 1; what a picture shows is that times the light (light.js) through its
    tone curve. A texture (surface.js) is neutral and only takes a little away. A metal's number is what it mirrors. */
 (function (root) {
@@ -14,7 +15,9 @@
 
   /* ---------- the family ---------- */
   const WALL = [0.60, 0.58, 0.535], TRIM = [0.68, 0.665, 0.62], FLOOR = [0.47, 0.455, 0.425];      // the references' house, from its own scene
-  const COOL = [0.28, 0.315, 0.355], COOLTRIM = [0.335, 0.37, 0.41];                               // the houses round ours
+  const COOL = [0.28, 0.315, 0.355], COOLTRIM = [0.335, 0.37, 0.41];                               // the houses round ours, where a part has no paint of its own
+  // stone, sand, faded clay, grey lime wash: the walls next door; their edges a little lighter, their roofs of old cement a step darker than our floor
+  const NEXT = [[0.355, 0.345, 0.320], [0.355, 0.322, 0.270], [0.335, 0.292, 0.262], [0.305, 0.312, 0.300]], CEMENT = [0.325, 0.316, 0.295];
   const STONE = [0.40, 0.41, 0.41], ZINC = [0.56, 0.575, 0.59], ALU = [0.80, 0.81, 0.82];          // concrete, dull galvanised steel, aluminium
   const SHELL = [0.66, 0.685, 0.70], WHITE = [0.86, 0.855, 0.835];                                 // white plastic and enamel, fresh white paint
   const DARK = [0.025, 0.025, 0.028], IRON = [0.055, 0.057, 0.061], NAVY = [0.018, 0.028, 0.055];  // a tank, painted iron, the tubes of a water heater
@@ -35,7 +38,8 @@
 
     /* theirs: one cool plaster, its edges and roofs a little lighter, what is dark on it, their panels */
     archWhite: COOL, archCap: COOLTRIM, archGrey: [0.095, 0.115, 0.138], nWall: COOL, nBand: COOLTRIM, nCoping: COOLTRIM, nSlab: COOLTRIM,
-    archModule: [0.105, 0.13, 0.16], archModuleSee: [0.105, 0.13, 0.16], archFrame: [0.28, 0.305, 0.335],
+    archModule: [0.040, 0.050, 0.070], archModuleSee: [0.040, 0.050, 0.070], archFrame: [0.30, 0.31, 0.32],
+    nextRoof: CEMENT, nextStone: [0.36, 0.355, 0.34],
 
     /* steel and aluminium: the references' own metals */
     'coat:zam': [0.50, 0.52, 0.545], 'coat:galvalume': [0.74, 0.75, 0.76], 'coat:hdg': [0.69, 0.70, 0.71], 'coat:pregi': [0.70, 0.71, 0.72],
@@ -50,8 +54,8 @@
     heaterTank: SHELL, heaterCap: [0.20, 0.21, 0.22], heaterTube: NAVY,
     tin: [0.50, 0.515, 0.53], tinC: [0.50, 0.515, 0.53], poly: [0.66, 0.72, 0.75], mat: [0.33, 0.28, 0.205], pot: [0.27, 0.172, 0.12],
 
-    /* round the house. leaves and fronds are drawn in their own greens (leafTex and frondTex in scene.js) */
-    leaf: LEAF, crown: [0.095, 0.145, 0.072], crown2: LEAF, crownThin: [0.12, 0.18, 0.10], crown2Thin: [0.10, 0.155, 0.085], frond: [0.085, 0.135, 0.065], core: [0.052, 0.086, 0.052],
+    /* round the house. leaves and fronds are drawn in their own greens (leafTex and frondTex in scene.js); here a little deeper */
+    leaf: LEAF, crown: [0.095, 0.145, 0.072], crown2: LEAF, crownThin: [0.12, 0.18, 0.10], crown2Thin: [0.10, 0.155, 0.085], frond: [0.085, 0.135, 0.065], leaves: [0.80, 0.94, 0.68], fronds: [0.80, 0.94, 0.68], core: [0.052, 0.086, 0.052],
     trunk: [0.14, 0.112, 0.088], ground: FLOOR, road: [0.17, 0.19, 0.215], roadEdge: [0.52, 0.525, 0.52],
 
     /* the worker: in colour, but quiet */
@@ -78,6 +82,24 @@
   const EDGES = new Set(['archCap', 'nCoping', 'nSlab', 'nBand']);
   const DEEP = new Set(['archGrey', 'door', 'gate', 'gateSheet', 'gateIn', 'tank', 'tankBlack', 'lid', 'dark', 'jbox', 'grille', 'grill', 'heaterTube', 'heaterCap', 'winGlass', 'rebar']);
   P.theirs = (key, kind) => (EDGES.has(key) || kind === 'powerline' ? 'archCap' : DEEP.has(key) ? 'archGrey' : 'archWhite');
+
+  NEXT.forEach((c, i) => { P.C['nextWall' + i] = c; P.C['nextTrim' + i] = c.map((v) => v * 1.13); });
+  /* the paints of a building that is not ours: a function that gives for the name of a material the one it has here. What stands on it
+     keeps its own (a tank is black, a door is painted, steel is steel); only walls, edges and roofs are changed */
+  const by = new WeakMap();
+  P.next = function (w, W, K) {
+    let x = w; for (let i = 0; i < 9 && x.parent && W && W.by.get(x.parent); i++) x = W.by.get(x.parent);
+    let list = W && by.get(W); if (W && !list) by.set(W, (list = W.list.filter((q) => !q.own && !q.parent).map((q) => q.id)));
+    const at = list ? list.indexOf(x.id) : -1, i = ((at < 0 ? 0 : at) + (W && W.house ? K.hash(W.house.id) : 0)) % NEXT.length;
+    const own = (name, r) => K.mat(name, () => K.std('#B0A898', { roughness: r }));
+    return (key, mt) => {
+      if (/^(nWall|arch(White))/.test(key)) return own('nextWall' + i, 0.9);
+      if (key === 'nBand' || key === 'nCoping' || key === 'archCap') return own('nextTrim' + i, 0.85);
+      if (key === 'nSlab') return own('nextRoof', 0.9);
+      if (key === 'pole' || (key === 'white' && w.kind === 'hoarding')) return own('nextStone', 0.9);
+      return mt;
+    };
+  };
 
   /* called once for each new material. A name that is not here keeps the colour it was made with (glass:..., path:..., a
      cable), and a coating with darker insides (coatTint:zam) has the colour of the coating */

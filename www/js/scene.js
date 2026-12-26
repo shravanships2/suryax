@@ -1147,9 +1147,12 @@
   SC.ARCH = ARCH;
   function finish(w, grp, ours, m, W) {
     if (!LOOK.arch) return;
-    // 6.21.0 (Bharat, 26 Dec: "No grey placeholder objects anywhere"): what is not ours in its own colours (look/around.js)
-    if (!ours && LK.around && LK.around.finish && LK.world !== 'studio') { LK.around.finish(w, grp, W, m, K); return; }
-    if (!ours && w.shape !== 'tree') {
+    // 6.21.0 (Bharat, 26 Dec: "No grey placeholder objects anywhere"): what is not ours in quiet paints of its own (look/palette.js), and
+    // nothing on it that draws the eye from the plant ("we dn't wanna distract the eye from the main thing that is solar")
+    if (!ours && w.shape !== 'tree' && LK.palette && LK.palette.next) {
+      const p = LK.palette.next(w, W, K), pick = (mt) => (!mt || !mt.color || mt.visible === false || (mt.transparent && mt.opacity < 0.95) ? mt : p(mt.userData.key || '', mt));
+      grp.traverse((x) => { if (x.isMesh && !x.userData.look && x.material) x.material = Array.isArray(x.material) ? x.material.map(pick) : pick(x.material); });
+    } else if (!ours && w.shape !== 'tree') {
       const white = archWhite(), grey = archGrey();
       const cap = LK.palette ? mat('archCap', () => std(ARCH.white, { roughness: 0.85 })) : white, by = { archCap: cap, archGrey: grey, archWhite: white };
       const pick = (mt) => (!mt || !mt.color || mt.visible === false || (mt.transparent && mt.opacity < 0.95) ? mt : LK.palette ? by[LK.palette.theirs(mt.userData.key, w.kind)] : lumOf(mt.color) < 0.12 ? grey : white);
@@ -1428,7 +1431,7 @@
     // On his own house an existing table is drawn as panels, in the look of an older module (blue cells on a white
     // backsheet, a silver frame) on plain grey steel, so it reads as a plant and not as ours. A neighbour's stay quiet
     const own = !g.ours && !!(g.surf && g.surf.own);
-    const quiet = LOOK.arch && !g.ours && !own && !(LK.around && LK.around.finish && LK.world !== 'studio');
+    const quiet = LOOK.arch && !g.ours && !own;
     const LM = quiet ? { glass: mat('archModule', () => std(ARCH.module, { roughness: 0.6 })), see: mat('archModuleSee', () => std(ARCH.module, { roughness: 0.6, transparent: true, opacity: 0.28, depthWrite: false })), frame: mat('archFrame', () => std(ARCH.grey, { roughness: 0.6, side: T.DoubleSide })), back: archGrey() }
       : lookMats(g.ours ? opts.look || { frame: 'silver', rear: 'glass', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 } : own ? { frame: 'silver', rear: 'white', cells: 'poly', rows: 12 } : { frame: 'silver', rear: 'white', cells: 'topcon', rows: g.pl < 2330 ? 24 : 22 });
     const add = (o, part) => { o.userData = { kind: 'table', id: g.id, part }; grp.add(o); return o; };
@@ -1946,10 +1949,11 @@
     grp.userData = { road: roads.length };
     return grp;
   }
-  /* 6.21.0: what our house stands in: look/around.js (the ground, the road, plants, in their own colours), or the slab on deep green
-     of look/ground.js where that file is not there or LK.world says 'studio' */
-  const WD = () => (LK.around && LK.around.site && LK.world !== 'studio' ? LK.around : LK.ground);
-  SC.paper = function (on) { for (const x of [LK.ground, LK.around, LK.sky]) if (x && x.paper) x.paper(on); };
+  /* 6.21.0: what the site stands on and what is behind it: one plain slab before the deep green of the website (look/ground.js). A
+     real land with grass, plants and a parked car was tried on 26 Dec 2026 and taken out again (Bharat: "it's distracting ... before was
+     fine"); it is in the history of the branch, commit "round 3 judged and answered" */
+  const WD = () => LK.ground;
+  SC.paper = function (on) { if (LK.ground && LK.ground.paper) LK.ground.paper(on); };
   SC.build = function (res, plan, opts) {
     if (!SC.ok) return;
     const o = opts || {};
@@ -2001,7 +2005,7 @@
     if (LK.pace) LK.pace.built();
   }
   // a picture that is kept is drawn with all of that light
-  const allLight = (still) => { if (LK.sky && LK.sky.finish && LK.world !== 'studio') LK.sky.finish(); if (LK.pace) LK.pace.finish(still); else if (LK.bake) LK.bake.finish(still); };
+  const allLight = (still) => { if (LK.sky && LK.sky.finish) LK.sky.finish(); if (LK.pace) LK.pace.finish(still); else if (LK.bake) LK.bake.finish(still); };
   /* 6.20.0, for the customer's page: the group of a thing on the site ('b:' and its id, 't:' and a table's id), and the two
      layers of the sun faded in and out without a build: { map, path }, each 0 to 1 */
   SC.group = (key) => groups.get(key) || null;
@@ -2639,13 +2643,14 @@
       const L = LK.light.at(el), P = Math.PI, set = (c, v, k) => c.setRGB(v[0] * P * k, v[1] * P * k, v[2] * P * k);
       sun.intensity = el > 0 ? k : 0; set(sun.color, L.sun, 1); hemi.intensity = 1; set(hemi.color, L.sky, 1); set(hemi.groundColor, L.ground, 1); if (lift) { lift.isHemisphereLight ? scene.remove(lift) : 0; lift = null; } if (!SC.back) { SC.back = new T.AmbientLight(0xffffff, 1); scene.add(SC.back); } set(SC.back.color, L.back, 1);
     }
+    if (LK.light && LK.light.wide) sun.shadow.radius = LK.light.wide(info.half);
     if (lastW) fitShadow(lastW);
     skyTo(sky, el);
     // 6.21.0: a phone that cannot count the sky's light (look/bake.js): about what a wall or a roof in the open gets of the three
     if (LK.light && !(LK.bake && LK.bake.ok)) { hemi.intensity = 0.78; SC.back.intensity = 0.25; }
     if (WD() && WD().sky) WD().sky(el, { scene, dome, ground, dir });
     if (LK.details && LK.details.hour) LK.details.hour(el);
-    if (LK.sky && LK.world !== 'studio') {
+    if (LK.sky) {
       LK.sky.set({ el, dir, light: LK.light ? LK.light.at(el) : null });
       // 6.21.0: a wall that looks to the glow of the sky gets more of it than one that looks away (look/light.js, round; bake.js reads it)
       const w = LK.light && LK.light.round && LK.bake && LK.bake.ok ? LK.light.round(dir) : null;
@@ -2812,6 +2817,7 @@
   };
   function draw() {
     queued = false;
+    if (LK.still) LK.still.stop();
     if (!SC.ok || paused || SC.lost) return;
     // 6.21.0: a door or a gate that swings (look/doors.js) asks for the next picture itself
     if (LK.doors && LK.doors.tick && LK.doors.tick()) SC.request();
@@ -2825,6 +2831,7 @@
     glint(view());
     renderer.render(scene, view());
     frames++;
+    if (LK.still) LK.still.rest();   // 6.21.0: if nothing else moves, the view at rest is drawn finer (look/still.js)
   }
   /* 6.21.0 (Bharat, 26 Dec: "Smooth, believable open and close motion"): the doors and gates of the site. doorAt: the door at a point that was
      picked (SC.pick), or null; door: open or shut it (no `on`: the other of the two); doorsOf: open those of one block, shut all others */
@@ -2880,7 +2887,7 @@
         cam.updateMatrixWorld(true);
       }
       glint(cam);
-      if (!many || !gather(cam, w, h, gatherN())) renderer.render(scene, cam);
+      if (!many || !atRest(cam, w, h, gatherN()) && !gather(cam, w, h, gatherN())) renderer.render(scene, cam);
       out = document.createElement('canvas');
       out.width = w; out.height = h;
       const c = out.getContext('2d');
@@ -2966,6 +2973,21 @@
     return { texel: Math.max(x1 - x0, y1 - y0) / map, range: cam.far - cam.near };
   }
   SC.gathered = 0;
+  /* 6.21.0: where the light of the sky is counted (look/bake.js), a picture is the mean of a view that stands still (look/still.js), as the screen
+     itself: about 1.2 s a picture on a slow phone */
+  function atRest(cam, w, h, N) {
+    if (!lastW || !LK.still || !LK.still.can() || !(LK.bake && LK.bake.ok && LK.bake.state() !== 'none')) return false;
+    const fixed = root.SURYAX_GATHER != null, n = LK.still.picture(cam, w, h, N, fixed ? 0 : 1200);
+    if (n) { SC.gathered = LK.still.stats.ms; SC.gatheredN = n; }
+    return !!n;
+  }
+  /* the sun over what a camera sees, by its direction: for each frame of a view at rest */
+  function aimAt(cam) {
+    const W = lastW, focus = W ? seen(cam, W) : [], depth = [];
+    if (focus.length < 3) return null;
+    for (const x of [W.bb[0] - 4000, W.bb[2] + 4000]) for (const y of [W.bb[1] - 4000, W.bb[3] + 4000]) for (const z of [0, W.zmax + 3000]) depth.push(V(x, y, z));
+    return (dir) => fitLight(sun, dir, focus, depth, sun.shadow.mapSize.x);
+  }
   function gather(cam, w, h, N) {
     if (!lastW || !canGather()) return false;
     const W = lastW, focus = seen(cam, W);
@@ -2977,10 +2999,7 @@
     const rtF = new T.WebGLRenderTarget(w, h, opt), rtA = new T.WebGLRenderTarget(w, h, Object.assign({}, opt, { depthBuffer: false }));
     const sky = new T.DirectionalLight(hemi.color.clone(), 1);
     sky.castShadow = true; sky.shadow.mapSize.set(512, 512);
-    // 6.21.0: where the light of the sky is counted already (look/bake.js) it is not gathered a second time: the frames give
-    // the soft edge of the sun's shadow and smooth edges, for which half of them do, and the picture is as light as the screen
-    const baked = !!(LK.bake && LK.bake.ok && LK.bake.state() !== 'none');
-    if (baked && root.SURYAX_GATHER == null) N = Math.ceil(N / 2);
+    const baked = false;   // 6.21.0: only for a phone that cannot count the light of the sky (atRest above)
     if (!baked) scene.add(sky, sky.target);
     const keep = { pos: sun.position.clone(), tgt: sun.target.position.clone(), map: sun.shadow.mapSize.x, bias: sun.shadow.bias, nb: sun.shadow.normalBias, hi: hemi.intensity, auto: renderer.autoClear, cc: renderer.getClearColor(new T.Color()), ca: renderer.getClearAlpha() };
     const sunMap = 2048;
@@ -3251,7 +3270,7 @@
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     el.insertBefore(renderer.domElement, el.firstChild);
     // a phone may take the 3D drawing away when the app goes to the back; it is built again on return
-    renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); SC.lost = true; if (LK.pace) LK.pace.lost(); }, false);
+    renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); SC.lost = true; if (LK.pace) LK.pace.lost(); if (LK.still) LK.still.lost(); }, false);
     renderer.domElement.addEventListener('webglcontextrestored', () => { SC.lost = false; madeAgain(); if (SC.onRestore) SC.onRestore(); SC.request(); }, false);
     scene = new T.Scene();
     scene.background = SKY.clone();
@@ -3283,8 +3302,10 @@
     makeSky();
     if (WD()) WD().make({ scene, renderer, dome, ground, world }, K);
     if (LK.glint) LK.glint.make({ scene });
-    if (LK.sky && LK.world !== 'studio') LK.sky.make({ scene, renderer, dome, world, request: () => SC.request(), glass: (tex) => { const was = ENV; ENV = tex; for (const m of Object.values(mats)) if (m.envMap && m.envMap === was) m.envMap = tex; } }, K);
+    if (LK.sky) LK.sky.make({ scene, renderer, dome, world, unseen: true, request: () => SC.request(), glass: (tex) => { const was = ENV; ENV = tex; for (const m of Object.values(mats)) if (m.envMap && m.envMap === was) m.envMap = tex; } }, K);
     if (LK.pace) LK.pace.init({ renderer, scene, sun, el, request: () => SC.request() });
+    // the tests and Fast draw one frame: root.SURYAX_GATHER, root.SURYAX_STILL (1: also in the tests)
+    if (LK.still) LK.still.init({ renderer, scene, sun, view, aim: aimAt, day: () => sunInfo && sunInfo.half, request: () => SC.request(), calm: () => SC.ok && !SC.lost && !paused && !shotSize && !!lastW && qualityNow !== 'fast' && LOOK.gather !== false && (root.SURYAX_STILL != null ? !!root.SURYAX_STILL : root.SURYAX_GATHER == null) });
     SC.camera = camera;
     SC.three = { renderer, scene };
     SC.ok = true;

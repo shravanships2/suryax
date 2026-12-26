@@ -25,7 +25,7 @@
     const th = rad(az - faces - 180), ce = Math.cos(rad(el));
     return [ce * Math.sin(th), ce * Math.cos(th), Math.sin(rad(el))];
   }
-  const at = (loc, m, d, h) => SUN.at(loc, YEAR, m, d, h);
+  const at = (loc, m, d, h, y) => SUN.at(loc, y || YEAR, m, d, h);
 
   const cache = new Map();
   function times(loc, kind, from, to) {
@@ -511,24 +511,26 @@
 
   /* the sun at the plan's day and time, and the hours of daylight that day */
   function dayOf(key) {
-    if (key === 'today') { const d = new Date(); return { m: d.getMonth() + 1, d: d.getDate(), key }; }
+    if (key === 'today') { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), key }; }
     const [m, d] = String(key || '12-21').split('-').map(Number);
     return { m: m || 12, d: d || 21, key };
   }
   function sunAt(loc, faces, dayKey, hours) {
-    const D = dayOf(dayKey), p = at(loc, D.m, D.d, hours);
-    return { az: p.az, el: p.el, s: vec(p.az, p.el, faces) };
+    const D = dayOf(dayKey), p = at(loc, D.m, D.d, hours, D.y);
+    return { az: p.az, el: p.el, half: p.half, s: vec(p.az, p.el, faces) };
   }
   function daylight(loc, dayKey) {
     const D = dayOf(dayKey);
     let rise = 6, set = 18, prev = null;
     for (let h = 4; h <= 21; h += 1 / 12) {
-      const e = at(loc, D.m, D.d, h).el;
+      const e = at(loc, D.m, D.d, h, D.y).el;
       if (prev != null && prev <= 0 && e > 0) rise = h;
       if (prev != null && prev > 0 && e <= 0) set = h;
       prev = e;
     }
-    return { rise, set };
+    // 6.21.0: rise and set are the ends of the time slider, in steps of 5 minutes; sunrise and sunset the moments themselves
+    const q = SUN.day(loc, D.y || YEAR, D.m, D.d);
+    return { rise, set, sunrise: q.rise, sunset: q.set };
   }
   /* ---------- 6.6: the annual shade analysis ---------- */
   /* Bharat, 8 Dec: "on which days it's getting the shade coz i saw they were getting shade in december but
@@ -691,7 +693,7 @@
   function noon(loc, dayKey) {
     const D = dayOf(dayKey);
     let best = { h: 12, el: -90 };
-    for (let h = 11; h <= 14; h += 1 / 60) { const e = at(loc, D.m, D.d, h).el; if (e > best.el) best = { h, el: e }; }
+    for (let h = 11; h <= 14; h += 1 / 60) { const e = at(loc, D.m, D.d, h, D.y).el; if (e > best.el) best = { h, el: e }; }
     return best;
   }
 

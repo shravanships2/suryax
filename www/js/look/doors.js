@@ -28,7 +28,7 @@
   });
   /* the colours, linear: what the paint is (as in palette.js) */
   const C = (DR.C = {
-    teak: [0.196, 0.122, 0.074], walnut: [0.163, 0.109, 0.077], slat: [0.162, 0.111, 0.077], iron: [0.052, 0.043, 0.037],
+    teak: [0.118, 0.065, 0.036], walnut: [0.112, 0.066, 0.042], slat: [0.126, 0.074, 0.044], iron: [0.052, 0.043, 0.037],
     brass: [0.58, 0.45, 0.27], steel: [0.60, 0.605, 0.61], dark: [0.018, 0.017, 0.016], stone: [0.42, 0.405, 0.375], glass: [0.045, 0.060, 0.070],
     plaster: [0.57, 0.55, 0.505], ceiling: [0.66, 0.65, 0.62], tile: [0.47, 0.45, 0.41], paver: [0.36, 0.345, 0.32], skirt: [0.27, 0.25, 0.225], art: [0.30, 0.31, 0.27], inner: [0.43, 0.41, 0.37],
     theirs: [[0.078, 0.094, 0.104], [0.098, 0.079, 0.063], [0.088, 0.093, 0.076]], theirFrame: [0.075, 0.074, 0.072],
@@ -68,7 +68,7 @@
         const fi = x / 8, i = Math.floor(fi), p = fi - i, a = j * gx + i, b = a + gx, w0 = (1 - p) * (1 - q), w1 = p * (1 - q), w2 = (1 - p) * q, w3 = p * q;
         const u0 = x / 256 + LN[a] * w0 + LN[a + 1] * w1 + LN[b] * w2 + LN[b + 1] * w3, u = u0 - Math.floor(u0), h = u * 120, hi = Math.floor(h), hp = h - hi;
         const k = Math.max(0, rings[Math.floor(u * 2048) & 2047] + HR[hi] * (1 - hp) + HR[hi + 1] * hp + CL[a] * w0 + CL[a + 1] * w1 + CL[b] * w2 + CL[b + 1] * w3 + pore[y * 256 + x]);
-        put((y * n + x) * 4, 1 - 0.86 * k, 1 - 1.06 * k, 1 - 1.22 * k);
+        put((y * n + x) * 4, 1 - 0.50 * k, 1 - 0.62 * k, 1 - 0.72 * k);   // calm: the grain is seen from near, from far it is one brown
       }
       if (y > 127) d.copyWithin((y * n + 256) * 4, ((y - 128) * n + 256) * 4, ((y - 128) * n + 384) * 4);
       else for (let x = 256; x < 384; x++) { const a = x - 256, e = Math.min(a, y, 127 - a, 127 - y), l = (e < 1 ? 0.66 : e < 2 ? 0.90 : 1) * (0.975 + 0.025 * wave(a / 128, y / 128)); put((y * n + x) * 4, l, l, l); }

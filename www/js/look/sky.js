@@ -233,7 +233,8 @@
       }`);
     S = { scene: o.scene, renderer: o.renderer, request: o.request || (() => {}), glass: o.glass || null, mesh, mirror, noise: pass(NOISE), eye: new T.Camera(), back: new T.Color(), cloth: new T.Color() };
     if (o.dome) o.dome.visible = false;
-    o.scene.add(mesh);
+    // unseen: only glass and steel show it, and the walls take its light; behind the site is what look/ground.js has there
+    S.unseen = !!o.unseen; if (!S.unseen) o.scene.add(mesh);
     targets();
     const el = o.renderer.domElement;
     el.addEventListener('webglcontextlost', () => { clearTimeout(timer); timer = 0; S.lost = true; }, false);
@@ -298,6 +299,7 @@
 
   /* what is behind the sky: on paper a light, even ground as look/ground.js has it; else the mean of the haze (always covered) */
   function back() {
+    if (S.unseen) return;
     const g = RP.look.ground, p = (g && g.N && g.N.paper) || [246, 244, 239];
     if (onPaper) S.scene.background = S.cloth.setRGB(p[0] / 255, p[1] / 255, p[2] / 255, T.SRGBColorSpace);
     else { const c = SK.horizon(); S.scene.background = S.back.setRGB(c[0], c[1], c[2]); }
