@@ -108,7 +108,7 @@ sky of the website's picture (`light.js`, `LT.SKY`), near sunrise and sunset the
 
 ## On a phone: what the shaders keep to, and what happens when one fails
 
-Build 170 passed every finger test in a browser and took Android's emulator down with the first house it drew. Two shaders of ours, both legal, ended two graphics drivers (`traps-2.md`). Since build 173:
+Build 170 passed every finger test in a browser and took Android's emulator down with the first house it drew. Two shaders of ours, both legal, ended two graphics drivers (`traps-2.md`). Since build 174:
 
 1. **For the points of a picture no list is read by a number that is worked out** (`d[ i ]` in a loop): the four directions of the count are written out one after the other by the code (`SEEN` in `bake.js`).
 2. **No `texelFetch` on one element of a list of pictures** (`directionalShadowMap[ 0 ]`): `textureLod` at the middle of the point reads the same number.
@@ -117,7 +117,8 @@ Build 170 passed every finger test in a browser and took Android's emulator down
    the note says "without", and this phone goes without the light of the sky (an even light in its place: nothing is missing, the shade is flatter; `ROOFAPP light` in the log). So a driver that fails takes the app down once, not at every start; on the web the same, also when
    the browser takes the drawing away in that moment. **The number in the name goes up with every change of the shaders of the count**: each phone then tries again. Nothing on a screen says so (open point 589).
 5. **The gate** (`tools/opens.sh`, job `opens`): before a release three screens open on the emulator with each of its two graphics back ends; a phone that goes down, a shader that does not compile, a page not drawn in four minutes stops the release.
-6. The finger tests fail on any shader error in any flow, and the flow `build6210` opens the view without the light of the sky too (a fault in the steel's shader of that way had been seen by nobody).
+6. The finger tests fail on any shader error in any flow, and the flow `build6210` opens the view without the light of the sky too (a fault in the steel's shader of that way had been seen by nobody; another, the shade of the trees in See-through, came out the same day).
+7. **The screens go first** (`PC.busy` in `pace.js`): for 400 ms after a tap or a key and 200 ms after a scroll, anywhere, nothing is counted and no frame at rest is drawn, so a sheet slides in with all of the phone's power.
 
 ## How it is checked (`tools/look/`)
 
@@ -127,5 +128,6 @@ Build 170 passed every finger test in a browser and took Android's emulator down
 | The drawn shadow of a post against that sun, moving and at rest | `shadow.js` (a script of the bench), `shadow-check.py` |
 | Sizes before and after | `dims.js`, `dims-check.py` |
 | The same scene in Blender, the website's frames beside ours, the boards of a round | the bench, `tools/look/bench/README.md` |
+| Every screen by finger | `test/ui/fingers.cjs`. **On a computer without a graphics chip one change of a plan costs 0.45 s of drawing with all of the light** (0.13 s before the new look), and checks that wait a fixed time fail on the build machine. So the flows run without the light of the sky, with a sun's picture of 1,024 points, one frame a picture and doors without motion (`quick`, in the file); all of it only in the flows of `FULL` |
 | On Android | `tools/opens.sh` before a release, `tools/emulator-check.sh` for the pictures of every screen |
 | A trial on GitHub's emulator that releases nothing | the branch `web-check`: `.github/workflows/try.yml`, `tools/try.sh`, `www/js/try.js` (parts of the look off by the link, every call to the graphics chip said to the log, the core dump of the emulator read) |

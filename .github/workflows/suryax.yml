@@ -217,9 +217,11 @@ jobs:
     # emulator of the old one (up to 80 minutes; build 145 had to be ended by hand)
     if: ${{ !cancelled() && (needs.android.result == 'success' || github.event.inputs.only == 'emulator') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 110   # 82 pictures of about 50 seconds each, two films, one video
-    permissions:
-      contents: write
+    timeout-minutes: 90   # 87 pictures of about 75 seconds each in three parts, two films, one video
+    # build 174: in three parts side by side, each on an emulator of its own (tools/emulator-check.sh says why)
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -253,9 +255,21 @@ jobs:
           cores: 3
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
-          script: bash tools/emulator-check.sh dist/suryax-android.apk shots
-      - name: Push the pictures to the branch shots
+          script: bash tools/emulator-check.sh dist/suryax-android.apk shots ${{ matrix.part }}/3
+      - uses: actions/upload-artifact@v4
         if: always()
+        with: { name: 'shots-${{ matrix.part }}', path: shots, retention-days: 3 }
+
+  shots:
+    needs: emulator
+    if: ${{ !cancelled() && needs.emulator.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'shots-*', path: shots, merge-multiple: true }
+      - name: Push the pictures to the branch shots
         run: |
           set -euo pipefail
           mkdir -p shots && cd shots

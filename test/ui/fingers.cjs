@@ -31,12 +31,19 @@ const ok = (name, cond, extra) => { if (!cond) failed++; out.push((cond ? 'PASS 
    checks: a tap that read as a hold, a sheet not yet open, a camera not yet back. The flow that checks the making of
    the pictures (build6171) starts without them. */
 let THUMBS = null;
+/* 6.21.0: the view for a computer without a graphics chip. There one change of a plan costs 0.45 s of drawing with all of the new light (0.13 s with the look before
+   it), and the count of the sky's light goes on for seconds while a flow taps: on the build machine sheets opened after the time a check gives them, in half of
+   the flows. The flows check the screens. So they go without the light of the sky, as a phone may (look/bake.js), draw one frame a picture and a sun's picture of
+   1,024 points, and a door is open or shut at once (its motion draws for a second without a pause, whenever the stair room is picked or left). All of the light and
+   the motion: the flows of FULL here, tools/opens.sh and the emulator's pictures */
+const FULL = new Set(['build6210', 'build615']);
+const quick = (ctx) => ctx.addInitScript(() => { for (const [k, v] of [['SURYAX_GATHER', 1], ['SURYAX_BAKE', 0], ['SURYAX_SUN', 1024], ['SURYAX_DOORS', 0]]) if (window[k] == null) window[k] = v; });
 const UNSEEDED = new Set(['build6171']);
 // the place of a handle. The view makes its handles anew with every picture it draws (6.21.0: a few more after a change, while the light is counted), so the
 // place is read in one go inside the page: asked in two steps, the handle was gone in between, and the tap with it
 const boxOf = (p, css) => p.waitForFunction((c) => { const n = document.querySelector(c), r = n && n.getBoundingClientRect(); return r && r.width ? { x: r.x, y: r.y, width: r.width, height: r.height } : null; }, css, { timeout: 8000 }).then((q) => q.jsonValue()).catch(() => null);
 async function warmThumbs(browser) {
-  const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 }); await quick(ctx);
   try {
     const p = await ctx.newPage();
     await p.goto(BASE + '?demo=1');
@@ -54,7 +61,7 @@ async function session(browser, fn, name) {
   if (THUMBS && !UNSEEDED.has(name)) await ctx.addInitScript((v) => { try { if (!localStorage.getItem('suryax.thumbs')) localStorage.setItem('suryax.thumbs', v); } catch (e) { /* closed */ } }, THUMBS);
   // 6.15.0: a picture of the document drawn as one frame (on this software drawing, twenty gathered frames take seconds
   // a picture); build615 checks the gathered light itself
-  await ctx.addInitScript(() => { if (window.SURYAX_GATHER == null) window.SURYAX_GATHER = 1; });
+  if (FULL.has(name)) await ctx.addInitScript(() => { if (window.SURYAX_GATHER == null) window.SURYAX_GATHER = 1; }); else await quick(ctx);
   const p = await ctx.newPage();
   p.setDefaultTimeout(20000);
   const errs = [];
@@ -108,7 +115,7 @@ async function session(browser, fn, name) {
     // Back to leave the plan: since 6.3 the first Back with nothing open says to press it again
     leave: async (ms = 900) => { await p.evaluate(() => RoofApp.back()); await wait(250); if (await p.evaluate(() => RP.app.state.screen === 'edit' && !document.querySelector('.sheet.in'))) await p.evaluate(() => RoofApp.back()); await wait(ms); },
   };
-  try { await fn(T); } catch (e) { failed++; out.push('FAIL (stopped) ' + e.message.split('\n')[0]); }
+  try { await fn(T); } catch (e) { failed++; out.push('FAIL (stopped) line ' + ((/fingers\.cjs:(\d+)/.exec(e.stack || '') || [])[1] || '?') + ': ' + e.message.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 9).join(' | ').slice(0, 900)); }   // where, and what a click waited for
   for (const e of errs) { failed++; out.push('FAIL ' + e); }
   await ctx.close();
 }
@@ -1540,7 +1547,9 @@ async function build611(T) {
   let pipe = await p.evaluate((id) => { const w = RP.app.block(id), P = RP.plan.pipeOf(w); return P ? { gap: Math.round(P.gap), d: P.d, h: P.z1 - P.z0 } : null; }, ids.tank);
   ok('Beside the tank: 75 mm, 1,500 high, 100 from the tank', pipe && pipe.gap === 100 && pipe.d === 75 && pipe.h === 1500, pipe);
   // 6.14: its side by the wall of the roof it faces, as everywhere (the mumty's wall 4 faces west)
-  await p.locator('.cards .cd', { hasText: /^Toward/ }).click(); await wait(400);
+  await p.locator('.cards .cd', { hasText: /^Toward/ }).click();
+  // (waited for, not timed: the first picture with a pipe makes a program ready, on the build machine for longer than the 400 ms this used to give)
+  await p.locator('.sheet.in .opt, .sheet.in button', { hasText: /^Wall \d/ }).first().waitFor({ timeout: 8000 }).catch(() => {}); await wait(400);
   const toward = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .opt, .sheet.in button')].map((x) => x.textContent.trim()).filter((t) => /^Wall \d/.test(t)));
   ok('6.14: Toward lists the walls of the roof the tank stands on, each with its compass point', toward.length === 4 && toward.every((t) => /^Wall \d · [NESW]{1,2}$/.test(t)), toward);
   await p.locator('.sheet.in .opt, .sheet.in button', { hasText: /· W$/ }).first().click(); await calm();
@@ -5127,7 +5136,7 @@ async function build6190(T) {
    waiting state is left without the loader or the shape of what comes. On the fake Arka, in the time of India */
 async function build6191(T) {
   const { wait } = T, SHOT = process.env.FINGERS_SHOTS;
-  const ctx = await T.p.context().browser().newContext({ ...devices['Pixel 7'], viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, timezoneId: 'Asia/Kolkata', locale: 'en-IN' });
+  const ctx = await T.p.context().browser().newContext({ ...devices['Pixel 7'], viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, timezoneId: 'Asia/Kolkata', locale: 'en-IN' }); await quick(ctx);
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
   const S = fakeArka();
@@ -5466,7 +5475,7 @@ async function build6200(T) {
   ok('the row says it went, and when', s.key === 'sent' && /^Design 1 sent .+, not opened$/.test(s.sub) && !s.send && !!L1.sent_at, s);
 
   // ---- the customer opens it: the page draws the same roof and says the same numbers
-  const ctx = await p.context().browser().newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 760 }, deviceScaleFactor: SHOT ? 2 : 1, reducedMotion: 'reduce' });
+  const ctx = await p.context().browser().newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 760 }, deviceScaleFactor: SHOT ? 2 : 1, reducedMotion: 'reduce' }); await quick(ctx);
   // FINGERS_FRAME=800: every frame of the customer's page takes that much longer, as the build machine's software drawing does
   if (process.env.FINGERS_FRAME) await ctx.addInitScript((ms) => {
     const raf = window.requestAnimationFrame.bind(window);
