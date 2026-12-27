@@ -940,9 +940,14 @@
   A.guideNow = function () { const list = A.measureNow(); if (!state.res) return null; if (!gCache.next) gCache.next = R.next(state.plan, A.S, state.res, list); return gCache.next; };
   // nothing round the house entered, and "Nothing taller around" not said
   A.aroundOpen = () => !!(state.res && state.plan && !state.plan.site.open && !state.res.W.roots.some((w) => !w.own && w.shape !== 'zone' && w.kind !== 'powerline'));
-  // the count on the Share tab: the measurements that are required and the faults (bad: a fault among them)
+  /* 7.0.0: why nothing can be sent of a plan without panels: its roof takes none, or none are placed; '' where there are panels (or they are being laid out) */
+  A.noPanels = () => { const res = state.res; return !state.plan || !res || res.count || state.busy || state.layDue ? '' : R.roofText(state.plan, A.S, res) || 'No panels on this plan. Solar: select the system size.'; };
+  /* the document, the message and the video: only of a plan with panels; without them one line says why */
+  A.canSend = function () { if (state.res && state.res.count) return true; toast(A.noPanels() || 'Layout in progress.', 4200); return false; };
+  // the count on the Share tab: the measurements that are required and the faults (bad: a fault among them); without panels there is nothing a measurement could change
   A.measureCount = function () {
-    const P = A.needs(), faults = (state.res.issues || []).filter((i) => i.level === 'stop' || (i.ref && (i.ref.past || i.ref.clash))).length;
+    if (R.roofText(state.plan, A.S, state.res)) return { n: 0, bad: false };
+    const P = state.res.count ? A.needs() : null, faults = (state.res.issues || []).filter((i) => i.level === 'stop' || (i.ref && (i.ref.past || i.ref.clash))).length;
     return { n: (P ? P.n : 0) + faults, bad: faults > 0 };
   };
   /* where a line of To measure, a step or a fault goes: its tab, the thing, and the cell of its number */

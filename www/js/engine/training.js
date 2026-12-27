@@ -171,7 +171,7 @@
     { level: 'basic', id: 'b3', title: 'Corner house', size: '5 kW', plot: '200 sq yd · G+1', site: 'Azimuth 205°, two tanks, trees along the side road',
       shows: ['Orientation', 'Layout options'], tasks: [['orientation', 'Orientation: true south'], ['options', 'Layout options: compare the alternatives']] },
     { level: 'intermediate', id: 'i1', title: 'Obstructed roof', size: '4 kW', plot: '150 sq yd · G+1', site: 'Two tanks, water heater, AC units, dish, shaft',
-      shows: ['Obstructions and clearances', 'Shading by obstruction', 'Pending measurements'], tasks: [['heater', 'Delete the water heater: panels gained'], ['tomeasure', 'Pending measurements, in survey order']] },
+      shows: ['Obstructions and clearances', 'Shading by obstruction', 'Required measurements'], tasks: [['heater', 'Delete the water heater: panels gained'], ['tomeasure', 'Measurements required and standard values used']] },
     { level: 'intermediate', id: 'i2', title: 'Roof in daily use', size: '5 kW', plot: '150 sq yd · G+2', site: 'Front third kept clear, structure 9 × 11 ft: column extension +900 mm',
       shows: ['Keep-out area', 'Column extension', 'Parts list'], tasks: [['structure', 'Column extension: none (6 × 8 ft) and +900 mm (9 × 11 ft)'], ['parts', 'Parts list of the table']] },
     { level: 'intermediate', id: 'i3', title: 'Taller neighbour', size: '3 kW', plot: '100 sq yd · G+1', site: 'G+3 building adjoining the east wall',

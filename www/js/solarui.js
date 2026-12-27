@@ -108,8 +108,8 @@
     // 7.0.0: a roof the prefabricated structure is not for (stone slabs, metal sheet, clay tiles): one line in the place of an empty layout, and the roof type to correct it
     const none = !ours.length && RP.report.roofText(p, A.S, res);
     if (none) {
-      t.appendChild(h('div', { class: 'nt gold', data: { note: 'roof' } }, h('span', { html: icon('info', 18) }), h('span', { text: none })));
-      t.appendChild(h('div', { class: 'sv-cells' }, h('button', { class: 'sv-cell', data: { cell: 'rooftype' }, onclick: () => RP.adding.roofType() }, h('small', { text: 'Roof type' }), h('b', { text: PL.ROOFS[PL.roofOf((res.W.house || {}).b || {})].label }), h('i', { text: '\u00a0' }))));
+      t.appendChild(h('div', { class: 'nt gold ad-n', data: { note: 'roof' }, style: { margin: '4px 12px 0' } }, h('span', { text: none })));
+      t.appendChild(h('div', { class: 'sv-row' }, h('button', { class: 'sv-tx', data: { cell: 'rooftype' }, onclick: () => RP.adding.roofType() }, h('small', { text: 'Roof type' }), h('b', { text: PL.ROOFS[PL.roofOf((res.W.house || {}).b || {})].label })), h('button', { class: 'sv-act', data: { act: 'rooftype' }, text: 'Change', onclick: () => RP.adding.roofType() })));
       old(); return;
     }
     // 6.17.4: "*Estimate" stands on the tray's handle, right above the strip (app.js); the strip is P.strip()

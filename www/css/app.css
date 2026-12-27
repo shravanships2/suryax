@@ -739,6 +739,8 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sv-row.bad b,.sv-row.bad b em{color:var(--late)}
 .sv-row .sv-act{height:34px;padding:0 13px;border-radius:17px;border:1.5px solid var(--tint);color:var(--tint);font-size:14px;font-weight:600;background:none;white-space:nowrap;flex-shrink:0}
 .sv-row .sv-act:active{background:var(--mint)}
+.sv-row .sv-act{position:relative}
+.sv-row .sv-act::after{content:"";position:absolute;inset:-7px -4px}
 .sv-row .sv-lk{margin:-5px 0;min-height:44px;padding-left:6px}
 .sv-tb{margin:6px 12px 0;background:var(--card);border-radius:14px;overflow:hidden}
 /* 6.18.2, build 159: a gap between the columns and more of the width for "Shaded, 21 Dec" (on a phone of 360 px that

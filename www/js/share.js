@@ -343,11 +343,11 @@
 
   H.picture = function () {
     const p = A.state.plan, N = native(), to = H.to();
-    const url = SC.snapshot(), name = fileName(p, '.png'), words = figures(A.yearNow());
+    const url = SC.snapshot(), name = fileName(p, '.png'), words = A.state.res.count ? figures(A.yearNow()) : ''; // 7.0.0: no figures of a plan without panels
     // 6.19.0: to the customer's chat
     if (to && N.sharedWrite && N.sharedWrite(name, url.split(',')[1])) {
       const it = { kind: 'image', name, mime: 'image/png' };
-      H.chat(met(to.num) ? [Object.assign(it, { text: words })] : [{ kind: 'text', text: words }, it], to);
+      H.chat(met(to.num) || !words ? [Object.assign(it, { text: words })] : [{ kind: 'text', text: words }, it], to);
       return;
     }
     shareFile(name, 'image/png', url, words);
@@ -355,6 +355,7 @@
   const figures = (year) => R.message(A.state.plan, A.S, A.state.res, year, { contact: H.contact(), company: RP.doc.company() });
   H.message = async function () {
     const st = A.state;
+    if (!A.canSend()) return;
     if (!st.res.shade) R.shadeOf(st.plan, A.S, st.res);
     // 6.6: the shade over the year, worked out first if it is not yet
     let y = A.yearNow();
@@ -407,6 +408,9 @@
   }
   function beforeShare() {
     const st = A.state, res = st.res, P = A.needs(), faults = (res.issues || []).filter((i) => i.level === 'stop' || (i.ref && (i.ref.past || i.ref.clash)));
+    // no panels: nothing to send, and why
+    const none = A.noPanels();
+    if (none && (!faults.length || R.roofText(st.plan, A.S, res))) return h('button', { class: 'bshare todo', data: { state: 'none' }, onclick: () => A.setTab('solar') }, h('span', { class: 'it', html: icon('info', 18) }), h('span', { class: 'm' }, h('b', { text: 'No panels on this plan' }), h('span', { class: 's', text: none.replace(/^No panels on this plan\. /, '') })), h('span', { class: 'chv', html: icon('chev', 18) }));
     const state = faults.length ? 'bad' : !P ? 'wait' : P.n ? 'todo' : 'ok', std = P ? P.standard.length : 0;
     if (state === 'wait') return h('div', { class: 'bshare wait', data: { state } }, RP.motion.row('sun', 'Checking the measurements'));
     const stdText = std ? 'Standard value used for ' + std + (std === 1 ? ' other' : ' others') : '';

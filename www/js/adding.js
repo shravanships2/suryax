@@ -105,6 +105,8 @@
       need ? h('button', { class: 'ad-req', data: { act: 'required' }, 'aria-label': need + (need === 1 ? ' measurement' : ' measurements') + ' required', onclick: () => AD.measure() }, ic('ruler', 18), h('b', { class: 'num', text: String(need) })) : null);
   }
   const foot = (...list) => h('div', { class: 'ad-f' }, list.filter(Boolean));
+  // where the last step leads: to the panels, or, on a roof that takes none, to the line that says so
+  const toPanels = () => (RP.report.roofText(plan(), A.S, st.res) ? 'Done' : 'Next: Panels');
   const next = (text, fn, key) => h('button', { class: 'bt f', data: { next: key || 1 }, text, onclick: fn });
   const title = (text, right) => h('div', { class: 'ad-t' }, h('span', { text }), right || null);
   /* choices side by side: [{ label, on, run, key, pic, sub }] */
@@ -647,12 +649,12 @@
       const at = sideAt(i), e = list.find((x) => x.i === i).e, on = (k, v) => !!at && at.kind === k && (v === undefined || at.n === v || (v === -1 && at.n < 0));
       t.appendChild(title((n === 4 ? 'Side ' + (i + 1) + ', ' + sideWord(i, n) : 'Side ' + (i + 1)) + ', faces ' + RP.sun.compass(PL.bearingOf(world(), e.n)) + (house().cont && house().cont[i] ? ': beyond the roof' : '')));
       t.appendChild(cells([['Road', 'road', 'road'], ['Open plot', 'open', 'open'], ['Lower building', -1], ['Same height', 0], ['1 floor above', 1], ['2 floors above', 2], ['3 floors above', 3], ['Enter height', 'mm']].map(([label, v, k]) => ({ label, key: k || (v === 'mm' ? 'mm' : 'f' + v), on: k ? on(k) : v === 'mm' ? !!(at && at.kind === 'building' && at.n == null) : on('building', v), run: () => (v === 'mm' ? heightAt(i) : k ? answer(i, { kind: k }) : answer(i, { kind: 'building', above: v })) }))));
-      t.appendChild(foot(h('button', { class: 'bt tn', data: { act: 'things' }, text: first() ? 'Trees, towers, lines' : 'All sides', onclick: () => { st.side = null; A.redraw(); } }), first() ? next('Next: Panels', () => stepDone('a', 3), 'panels') : null));
+      t.appendChild(foot(h('button', { class: 'bt tn', data: { act: 'things' }, text: first() ? 'Trees, towers, lines' : 'All sides', onclick: () => { st.side = null; A.redraw(); } }), first() ? next(toPanels(), () => stepDone('a', 3), 'panels') : null));
       return;
     }
     t.appendChild(h('div', { class: 'ad-c low', data: { row: 'sides' } }, list.map((x) => { const a = sideAt(x.i); return h('button', { class: a ? '' : 'todo', data: { side: x.i }, onclick: () => { st.side = x.i; A.redraw(); } }, h('small', { text: n === 4 ? (x.i + 1) + ' ' + cap(sideWord(x.i, n)) : 'Side ' + (x.i + 1) }), h('span', { text: a ? a.text : 'Not entered' })); })));
     t.appendChild(h('div', { class: 'ad-g', data: { ask: 1 } }, AROUND.slice(0, 3).map((k) => tile(k)), allTile({ ground: 1 })));
-    if (first()) t.appendChild(foot(next('Next: Panels', () => stepDone('a', 3), 'panels')));
+    if (first()) t.appendChild(foot(next(toPanels(), () => stepDone('a', 3), 'panels')));
     placed(t, (w) => !w.own);
   }
   /* a side answered by one tap; the next one that is not answered comes by itself. A building there stands against the wall until its gap is typed on the model */
@@ -813,7 +815,7 @@
   /* the numbers that can change the shade or a fit (the engine decides: RP.report.pending), as one small count; 0 until the roof is entered or while it is being worked out */
   AD.required = function () {
     const p = plan(), P = st.res && st.res.pending;
-    return !P || st.temp || first() ? 0 : P.n;
+    return !P || st.temp || first() || !st.res.count ? 0 : P.n;
   };
   AD.measure = function () {
     const P = RP.report.pending(plan(), A.S, st.res), l = P.required.filter((x) => x.what !== 'open');

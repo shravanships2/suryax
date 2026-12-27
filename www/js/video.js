@@ -419,7 +419,7 @@
     const st = A.state, p = st.plan, N = native();
     if (!p || !st.res || making) return null;
     if (!V.can()) { toast('Video export is available in the Android app only.'); return null; }
-    if (!st.res.count) { toast('Add the panels first. The video shows the system on the roof.'); return null; }
+    if (!A.canSend()) return null;
     if (!SC.ok || SC.lost) { toast('The 3D view is not ready. Open the plan again.'); return null; }
     A.select(null); A.setMode(null);
     if (st.play) A.play(false);

@@ -202,6 +202,10 @@ const flow = async (T, KIT) => {
   await ev(() => RP.app.setTab('build')); await wait(300); await tapOn('[data-step="0"]'); await wait(200); await tapOn('[data-strip="l"]'); await num(8800); await padOver(); await calm();
   const st = await ev(() => Math.round(RP.geo.edge(RP.app.state.res.W.house.inner, 0).len));
   ok('its sizes are entered as those of any roof', st === 8800, st);
+  await ev(() => RP.app.setTab('share')); await wait(600); await look('share on a stone slab roof');
+  const out = await ev(async () => { const t = document.getElementById('tray'), line = t.querySelector('.bshare'), had = { state: line && line.dataset.state, text: line && line.innerText.replace(/\s+/g, ' '), n: RP.app.measureCount().n, link: RP.linkui.status().key };
+    [...t.querySelectorAll('.tile')].find((x) => /Design PDF/.test(x.textContent)).click(); await new Promise((r) => setTimeout(r, 900)); had.doc = !!document.querySelector('.docv'); had.toast = [...document.querySelectorAll('.toast')].map((x) => x.textContent).join(' '); return had; });
+  ok('nothing is sent of a plan without panels: the Share tab says why, the document does not open, nothing to measure is counted', out.state === 'none' && out.text.includes(said) && !out.doc && out.toast.includes(said) && out.n === 0 && out.link === 'empty', out);
 
   // ---------- an old plan with everything in it ----------
   const old = JSON.parse(fs.readFileSync(path.join(__dirname, '../../fixtures/plans-180.json'), 'utf8')).plans.map((x) => x.plan), kinds = (x) => new Set(x.blocks.map((b) => b.kind)).size, rich = old.slice().sort((a, b) => kinds(b) - kinds(a))[0];

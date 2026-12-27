@@ -1349,6 +1349,8 @@
     D.close();
     const p = A.state.plan;
     if (!p) return;
+    // 7.0.0: a design without panels is none
+    if (!A.canSend()) return;
     const sep = approval() === 'separate';
     const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: 'Rendering' });
     const send = h('button', { class: 'bt f', disabled: true, onclick: () => D.share() }, ic('file', 18), RP.video.can() ? 'Share' : 'Share PDF');
