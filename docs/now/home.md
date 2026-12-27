@@ -15,8 +15,8 @@ It is smooth because only `transform` and `opacity` move, begun by CSS with the 
 
 | Part | What |
 |---|---|
-| Head | The company's logo; the state of the sync as an icon (Synced, Sync pending, Sync failed); the person's initials open the menu (Plans in Arka, Import a plan file, Training, App settings, Log out) |
-| Greeting | One card: the sky of the hour by the true height of the sun, the rooftops, the person's name, the one thing this day asks for ("First site visit at 11:30 am"), the sun's path with today's visits on it. A finger moved sideways on it takes the sun through the day |
+| Head | The company's logo; the state of the sync as an icon (Synced, Sync pending, Sync failed); the person's initials open the menu (Plans in Arka, Import a plan file, Training, Company settings, Phone settings, Log out) |
+| Greeting | One card: the sky of the hour by the true height of the sun over the phone's city (Phone settings, City for new plans), the rooftops, the person's name, the one thing this day asks for ("First site visit at 11:30 am"), the sun's path with today's visits on it. A finger moved sideways on it takes the sun through the day |
 | Site visits today | From Arka: the leads visited today and the surveys asked of this person, by time, each with **one button**: Start plan or Open plan. Without a network the last list, with its hour |
 | Plans | Search (name, code, address, phone), filters with their counts (All, Draft, Ready, Shared, Not linked), the newest first; a lead with several plans is one row that opens. Each row has the picture of its own 3D model |
 | Foot | New plan |
@@ -52,6 +52,7 @@ elements with transforms, so it runs while the page itself is busy. Reduce motio
 - The first 3D drawing is started on Home for the pictures of the plans; a phone without a graphics chip gets the plan's outline.
 - A new script goes into the list in `<template id="later">` in `index.html`, and into the tests' lists.
 - An animation of `left`, `width` or a filter instead of a transform is what makes a cheap phone stutter.
+- For about a second after a login the greeting's card is on its way to its place and lies over whatever opens then: a question asked on Home waits for it (`settings.js`, `T.ask`).
 
 ## How to test it
 
