@@ -315,3 +315,19 @@ test('7.0.0: what is printed of a roof is what was measured: a part of a terrace
   const W3 = PL.world(q, S), a = PL.wallDists(W3, W3.by.get(n.id))[0];
   assert.deepStrictEqual([a.i, a.d, a.line], [2, 15000, true]);
 });
+
+test('7.0.0: a building beyond a side where the roof goes on: at the end of the roof as it is drawn until its distance is typed, never in it', () => {
+  const p = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'part-terrace.json'), 'utf8')), S = PL.mergeDeep(PL.SETTINGS, {});
+  const at = (q) => { const W = PL.world(q, S), w = W.by.get('b77'), H = W.house; return { in: G.overlap(w.poly, H.poly), off: Math.round(PL.gapTo(W, w, 2).d), drawn: PL.reachOf(q, W, 2, 'b77') }; };
+  // side 3 goes on; the headroom of the terrace stands beside the part, not past this side: the roof is drawn 6 m on
+  const b = PL.makeBlock(p, 'neighbour', [0, 0]); b.id = 'b77'; b.above = -1; b.how = 'floors'; b.side = { i: 2, gap: 0 }; b.pts = PL.besideWall(PL.world(p, S), 2, 0); p.blocks.push(b); PL.syncAbove(p, S);
+  assert.equal(PL.keepSides(p, S), 1); assert.deepEqual(at(p), { in: false, off: 6000, drawn: 6000 }); assert.equal(PL.keepSides(p, S), 0);
+  // something of ours farther out: the building gives way
+  const m = PL.makeBlock(p, 'room', [2000, 13000], { on: p.blocks[0].id, l: 3000, w: 3000 }); p.blocks.push(m); PL.keepSides(p, S);
+  const far = at(p); assert.ok(!far.in && far.off === far.drawn && far.off > 8000, JSON.stringify(far)); p.blocks.pop();
+  // typed: it stays there, and the roof is drawn up to it
+  const x = p.blocks.find((y) => y.id === 'b77'); x.side = { i: 2, gap: 2500 }; x.m = { pos: 1 }; PL.keepSides(p, S);
+  const typed = at(p); assert.ok(!typed.in && typed.off === 2500, JSON.stringify(typed));
+  // at a real wall nothing changes: it adjoins
+  const w = PL.makeBlock(p, 'neighbour', [0, 0]); w.side = { i: 0, gap: 0 }; w.pts = PL.besideWall(PL.world(p, S), 0, 0); p.blocks.push(w); PL.keepSides(p, S); assert.equal(w.side.gap, 0);
+});

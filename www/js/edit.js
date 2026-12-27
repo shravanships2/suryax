@@ -759,10 +759,14 @@
   }
   /* 7.0.0: a tap on what lies over the view. A label that came up under the finger while it was still down on the model (a thing just placed has its distances there) is not pressed
      by that same tap: only one that was touched. A click without a finger (a key, a check) is taken */
+  /* The labels are drawn again with every change of the plan, also while a finger is on one (the year is worked out, the measurements are counted): the one that was touched is then known by what
+     it says and what it is for, not by its node, or the tap was lost */
+  let lastDown = null;
+  const whoIs = (n) => n.className + JSON.stringify(n.dataset) + n.textContent;
   E.press = function (n, fn) {
     let down = false;
-    n.addEventListener('pointerdown', () => { down = true; });
-    n.addEventListener('click', (e) => { e.stopPropagation(); if (!down && e.detail) return; down = false; fn(e); });
+    n.addEventListener('pointerdown', () => { down = true; lastDown = { who: whoIs(n), t: performance.now() }; });
+    n.addEventListener('click', (e) => { e.stopPropagation(); const again = lastDown && lastDown.who === whoIs(n) && performance.now() - lastDown.t < 1500; lastDown = null; if (!down && e.detail && !again) return; down = false; fn(e); });
   };
   function label(xy, text, cls, onTap) {
     const n = h('div', { class: 'wl ' + (cls || ''), style: { left: xy[0] + 'px', top: xy[1] + 'px' } });

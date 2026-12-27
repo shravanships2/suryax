@@ -328,6 +328,23 @@ const WAYS = {
       await answer(t); await P.idle(); await P.shot('done-' + t.id);
     }
     P.section('Panels'); await P.tap('[data-next="panels"]', null, { wait: 900 }); await P.idle();
+    if (part) {
+      // the things outside the part were only put in their place: what of them can change the shade the engine says now, and it is entered (a neighbour's height stays by its counted floors, as in
+      // the way of build 180)
+      await P.p.waitForFunction(() => RP.app.state.res && RP.app.state.res.pending, null, { timeout: 90000 }); await P.still(300); await P.shot('panels');
+      const mine = () => P.p.evaluate(() => RP.app.state.res.pending.required.filter((q) => { const w = q.id && RP.app.state.res.W.by.get(q.id); return !w || w.own; }).length);
+      if (await mine()) {
+        P.section('Required'); await P.tap('#tabs button', '^Share'); await P.tap('[data-act="measure"]', null, { wait: 700 });
+        for (let i = 0; i < 24; i++) {
+          await P.p.waitForFunction(() => !!document.querySelector('.sheet.kpad.in'), null, { timeout: 1300 }).catch(() => 0);
+          const at = await P.padOpen(); if (!at) break;
+          const t = x.things.find((q) => (q.kind === 'mumty' && /headroom/.test(at.title)) || (q.kind === 'tank' && /tank/.test(at.title))), wall = (/wall (\d+)/i.exec(at.title) || [])[1];
+          const v = !t ? null : /^Length/.test(at.title) ? t.l : /^Width/.test(at.title) ? t.w : /^Height/.test(at.title) ? t.h : wall && !t.on ? tr[t.id].from[wall] : null;
+          if (v == null) await P.tap('.kp-k[data-key="skip"]'); else await P.num(v);
+        }
+        await P.idle();
+      }
+    }
   } },
 };
 module.exports = WAYS;

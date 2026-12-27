@@ -61,3 +61,18 @@ test('7.0.0: in slices as at once', async () => {
   const { p, S } = site(204, { city: 'agra', hand: true }), res = R.evaluate(p, S); R.shadeOf(p, S, res);
   const a = R.pending(p, S, res); res.pending = undefined; const b = await R.pendingLater(p, S, res, { pause: () => new Promise((ok) => setTimeout(ok, 0)) }); assert.deepEqual(b, a); assert.equal(res.pending, b);
 });
+/* a building set at a side of the house adjoins it until a gap is typed: that is not in the list of what is not measured, because the model says it as the side is answered, and because a gap
+   nobody entered can only take shade away: as wide as our wall and as high, it reaches less of our roof the farther it stands */
+test('7.0.0: a building at a side of the house adjoins it: not asked again, and a gap that was missed only takes shade away', async () => {
+  let shaded = 0, less = 0;
+  for (let i = 0; i < 24; i++) {
+    const r = rng(500 + i), p = PL.newPlan(S0, { l: 7000 + Math.round(r() * 40) * 100, w: 9000 + Math.round(r() * 40) * 100, floors: 2, measured: true, faces: Math.floor(r() * 360), target: { kw: 3 } }), H = p.blocks[0];
+    C.put(p, C.get(['agra', 'chennai', 'mumbai', 'delhi'][i % 4], S0)); H.par = { h: 900, t: 115 }; H.m.par = 1; p.site.facesHow = 'typed';
+    const k = Math.floor(r() * 4), b = PL.makeBlock(p, 'neighbour', [0, 0]); b.pts = PL.besideWall(PL.world(p, S0), k, 0); b.side = { i: k, gap: 0 }; b.above = 1 + Math.floor(r() * 3); b.how = 'floors'; b.par = { h: 900, t: 115 }; p.blocks.push(b); PL.syncAbove(p, S0);
+    await LY.place(p, S0, {}); const S = C.settings(p, S0), year = (q) => { const e = R.evaluate(q, S0), y = SH.yearCheck(e.W, e.tables, S); return y ? [y.days, y.panels, y.steps] : [0, 0, 0]; }, res = R.evaluate(p, S0), was = year(p);
+    assert.ok(!R.toMeasure(p, S0, res).some((x) => x.id === b.id && x.what === 'pos'), 'the gap is not asked again');
+    if (was[1]) shaded++;
+    for (const gap of [300, 1000, 3000, 6000]) { const q = PL.clone(p), x = q.blocks.find((y) => y.id === b.id); x.side = { i: k, gap }; PL.keepSides(q, S0); const now = year(q); assert.ok(now[0] <= was[0] && now[1] <= was[1] && now[2] <= was[2], 'site ' + i + ', gap ' + gap + ': ' + now + ' after ' + was); if (now[2] < was[2]) less++; }
+  }
+  assert.ok(shaded >= 6 && less >= 10, [shaded, less].join());
+});

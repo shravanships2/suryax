@@ -145,7 +145,11 @@ const flow = async (T, KIT) => {
   // the gap of the tall one: its side opened on the model, its number there
   await tapOn('#view .wl[data-side="2"]'); await wait(500); await calm();
   const gap = await ev(() => { const v = document.getElementById('view').getBoundingClientRect(), g = [...document.querySelectorAll('#view .wl.dd')], under = g.concat([...document.querySelectorAll('#view .wl.sd, #view .wl.sn')]).filter((n) => { const a = n.getBoundingClientRect(); return [...document.querySelectorAll('#view .view-tl > *, #view .bartab, #view .fullb, #view .view-bl > *')].some((b) => { const r = b.getBoundingClientRect(); return b.checkVisibility() && getComputedStyle(b).visibility !== 'hidden' && Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1; }); }).map((n) => n.textContent); return { text: g.map((n) => n.textContent).join(), under, v: v.height }; });
-  await tapOn('#view .wl.dd[data-gap]'); await num(1350); await padOver(); await calm();
+  // the finger is down on the gap while the labels are drawn again (the year has been worked out meanwhile): the tap is not lost
+  const g0 = await ev(() => { const r = document.querySelector('#view .wl.dd[data-gap]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }), cdp = await p.context().newCDPSession(p);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: g0.x, y: g0.y, id: 0 }] }); await wait(40); const anew = await ev(() => { const n = document.querySelector('#view .wl.dd[data-gap]'); RP.edit.refresh(); return !n.isConnected; }); await wait(30); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await pad(); const caught = /^Gap at side 3/.test(await title()); ok('a tap on a number of the model that is drawn again under the finger opens its pad', anew && caught, [anew, caught]);
+  await num(1350); await padOver(); await calm();
   const gap2 = await ev(() => { const W = RP.app.state.res.W, w = W.roots.find((x) => !x.own && x.b.side && x.b.side.i === 2), g = RP.plan.gapTo(W, w, 2); return g && Math.round(g.d); });
   ok('the side of the taller building opened: it adjoins until its gap is typed on the model; no label under a button', gap.text === 'Adjoining' && !gap.under.length && gap2 === 1350, [gap, gap2]);
   // a tree on the ground
