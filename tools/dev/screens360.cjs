@@ -195,7 +195,7 @@ function LIB() {
       // letters: in a drawing by the size they have on the screen
       const fs = svg ? px(c.fontSize) * ((svg.getScreenCTM && e.getScreenCTM ? Math.abs(e.getScreenCTM().d) : 1) || 1) : px(c.fontSize);
       if (fs < 11.95) say('letters', e, Math.round(fs * 10) / 10 + ' px "' + it.t.slice(0, 24) + '"' + (svg ? ' (drawing)' : ''));
-      if (!e.closest('.lic') && /[\u2013\u2014]/.test(it.t) || /\bundefined\b|\bNaN\b|\[object|\bnull\b/.test(it.t)) say('words', e, '"' + it.t.slice(0, 60) + '"');
+      if (!e.closest('.lic') && (/[\u2013\u2014]/.test(it.t) || /\bundefined\b|\bNaN\b|\[object|\bnull\b/.test(it.t))) say('words', e, '"' + it.t.slice(0, 60) + '"');
       if (svg) continue;
       // cut: by dots, by a clamp, by a box that does not scroll
       for (let p = e; p && p !== l.parentElement; p = p.parentElement) {

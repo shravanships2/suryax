@@ -88,7 +88,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .pill.mini b{font-weight:700}
 /* 7.0.0: the actions of the thing picked stand at the foot of the view: a result that opens as a line for a moment (3.5 s after a change) stands above them. It lay over Rotate and Move, and a second
    tap there opened the Sun tab */
-.overlay.foot~.view-bl .pill:not(.mini){margin-bottom:58px}
+.overlay.foot~.view-bl .pill:not(.mini){margin-bottom:var(--bar,58px)}
 .pill.mini.wait{opacity:.55}
 .spin{width:14px;height:14px;border-radius:7px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#FFFFFF;animation:spin .8s linear infinite;flex-shrink:0;display:block}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -559,7 +559,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sx-art .pic{position:absolute;right:8px;bottom:6px;width:96px;height:60px;object-fit:contain}
 .sx-badge{width:26px;height:26px;border-radius:8px;background:#EEF0F3;color:var(--ink2);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .sx-badge.no{background:none}
-.kv>.sx-badge+.k{max-width:calc(100% - 60px)}
+.kv>.sx-badge+.k{max-width:calc(100% - 38px)}
 .kv.sx-on{background:var(--mint)!important;box-shadow:inset 4px 0 0 var(--tint)}
 .kv.sx-on .sx-badge{background:var(--tint);color:#FFFFFF}
 .kv.sx-miss .sx-badge{background:var(--goldsoft);color:var(--goldink)}
@@ -1073,6 +1073,9 @@ textarea.inp{line-height:1.4;padding-top:11px;padding-bottom:11px;resize:vertica
 .dk::after,.tool .top .x::after{inset:-3px}
 .ap-sw button::after{inset:-1px -2px}
 .cb.sm::after{inset:-7px}
+/* the lengths on the model while an outline is changed; its corners and + stay above them */
+.wl:not(.dd):not(.sd):not(.apo)::after{content:"";position:absolute;inset:-10px -2px}
+.hd.corner,.hd.plus{z-index:1}
 .dw-walls .chip::after{inset:-7px -4px}
 .kp-link button::after{inset:-10px -3px}
 .lbl.edgel .lk::after{inset:-13px -10px}
