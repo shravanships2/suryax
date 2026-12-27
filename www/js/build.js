@@ -1497,7 +1497,8 @@
         if (c.on && map.has(c.on)) c.on = map.get(c.on);
         if (c.pts) c.pts = c.pts.map((v) => [Math.round(v[0] + shift[0]), Math.round(v[1] + shift[1])]);
         else { c.cx = Math.round(c.cx + shift[0]); c.cy = Math.round(c.cy + shift[1]); }
-        if (oldId === w.id) id = newId;
+        // 7.0.0: the sizes of a copy are those that were measured, its place is not: it stood as measured, and a copy of the building at a side went back into the first one (b.side)
+        if (oldId === w.id) { id = newId; if (c.m) { c.m = Object.assign({}, c.m); delete c.m.pos; delete c.m.at; } delete c.side; delete c.dir; }
       }
       for (const t of p.tables.filter((x) => ids.includes(x.on) && x.ours === false)) {
         const c = PL.clone(t); c.id = PL.newId(p, 't'); c.on = map.get(t.on); c.cx = Math.round(c.cx + shift[0]); c.cy = Math.round(c.cy + shift[1]); p.tables.push(c);

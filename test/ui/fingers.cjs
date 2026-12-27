@@ -1324,7 +1324,7 @@ async function build631(T) {
   });
   if (path) await T.drag(path.a[0], path.a[1], path.b[0], path.b[1], 18);
   const bn = path && await p.evaluate(() => { const st = RP.app.state, w = st.res.W.by.get(st.sel.id); return { on: w.parent, z1: w.z1, head: document.querySelector('.selhead .m span').textContent.replace(/\u00a0/g, ' ') }; });
-  ok('held and slid onto a neighbour\'s wall, the balcony goes onto it at the same floor', !!path && bn.on === path.id && bn.z1 === path.z1 && /^Wall \d of Neighbour \d · 3,000 × 1,200$/.test(bn.head), [path, bn]);
+  ok('held and slid onto a neighbour\'s wall, the balcony goes onto it at the same floor', !!path && bn.on === path.id && bn.z1 === path.z1 && /^Wall \d of the (right|rear|left) neighbour · 3,000 × 1,200$/.test(bn.head), [path, bn]);
   await p.locator('#btnUndo').click(); await wait(300);
   await p.locator('#btnUndo').click(); await wait(300);
   // a chajja: on the floor picked, 2,100 above it
@@ -2825,7 +2825,7 @@ async function build6142(T) {
   await p.locator('#tray [data-row="edge"]').click(); await wait(700);
   const se = await p.evaluate(() => { const sh = [...document.querySelectorAll('.sheet.in')].pop(); return { edge: [...sh.querySelectorAll('[data-stands]')].map((x) => [+x.dataset.stands, !!x.querySelector('[data-edge="onedge"]')]), no: [...sh.querySelectorAll('[data-standsno]')].map((x) => [+x.dataset.standsno, x.textContent]) }; });
   const bi = walls.findIndex(Boolean);
-  ok('Roof edge: a wall with ' + walls[bi] + ' against it offers no chajja edge, and says why; the others do', bi >= 0 && se.no.length === walls.filter(Boolean).length && se.no.every(([i, t]) => walls[i] && t.startsWith('Mounted on the wall: ' + walls[i] + ' adjoins this wall')) && se.edge.every(([i, e]) => e === !walls[i]), { walls, se });
+  ok('Roof edge: a wall with ' + walls[bi] + ' against it offers no chajja edge, and says why; the others do', bi >= 0 && se.no.length === walls.filter(Boolean).length && se.no.every(([i, t]) => walls[i] && t.startsWith('Mounted on the wall: the ' + walls[i].charAt(0).toLowerCase() + walls[i].slice(1) + ' adjoins this wall')) && se.edge.every(([i, e]) => e === !walls[i]), { walls, se });
   await back(); await p.evaluate(() => RP.app.select(null)); await wait(300);
   // Company settings (7.0.0: in the place of App settings in its groups)
   await p.evaluate(() => RP.settings.company()); await wait(700);
@@ -3778,7 +3778,7 @@ async function build6173(T) {
   s = await brief();
   const bar = await p.evaluate(() => ({ name: document.getElementById('ttName').textContent, sub: document.getElementById('ttSub').textContent, temp: RP.app.state.temp && RP.app.state.temp.kind, id: RP.app.state.plan.id, tables: RP.app.state.plan.tables.filter((t) => t.ours !== false).map((t) => t.id + ':' + t.size).join() }));
   ok('Taller neighbour opens unsaved, under its own name, with the tables of the data file', bar.name === 'Taller neighbour, 3 kW' && bar.sub === 'Sample plan · Not saved' && bar.temp === 'training' && bar.id === 'training-i3' && bar.tables === 'st1:2x3', bar);
-  ok('its brief: Site, as noted on a survey, read from the plan', s && s.title === 'Taller neighbour, 3 kW' && s.sub === 'Sample plan · Intermediate · 100 sq yd · G+1' && s.heads.join() === 'Site,Design,Exercises' && s.rows.roof === '6,100 × 12,200 mm · G+1' && s.rows.edge === 'Parapet 900 mm' && s.rows.facing === '180° S · road at wall 1' && s.rows.on === 'Staircase headroom, Water tank' && s.rows.around === 'Neighbour G+3, Neighbour G+1 × 2', s);
+  ok('its brief: Site, as noted on a survey, read from the plan', s && s.title === 'Taller neighbour, 3 kW' && s.sub === 'Sample plan · Intermediate · 100 sq yd · G+1' && s.heads.join() === 'Site,Design,Exercises' && s.rows.roof === '6,100 × 12,200 mm · G+1' && s.rows.edge === 'Parapet 900 mm' && s.rows.facing === '180° S · road at wall 1' && s.rows.on === 'Staircase headroom, Water tank' && s.rows.around === 'Right neighbour G+3, Left neighbour G+1, Rear neighbour G+1', s);
   const live = await p.evaluate(() => { const r = RP.app.state.res, d = RP.trainingData.plans.i3; return { now: [r.count, Math.round(r.units / 10) * 10, Math.round(r.shade.score * 100), r.shade.decPanels].join(), card: [d.panels, d.units, d.access, d.dec].join() }; });
   ok('Design: the result of the plan as it is now, the same as its card, with the estimate note', s.rows.system === '6 panels · 3.48 kW' && s.rows.units === '3,830 units a year' && s.rows.access === '85%' && s.rows.dec === '6 of 6, all year' && live.now === live.card && live.now === '6,3830,85,3' && /^\*Estimate: 1,310 units per kW a year/.test(s.hints[0]), [s.rows, live, s.hints]);
   ok('Exercises: two, none done; Duplicate as a new plan and View the plan', s.tasks.join('|') === 'map:Irradiance map|scenario:Neighbours one floor higher' && s.done === '0 of 2 done' && s.ticked === '' && s.acts.join() === 'Duplicate as a new plan,View the plan', s);

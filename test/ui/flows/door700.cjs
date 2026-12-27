@@ -13,7 +13,7 @@ const flow = async (T, KIT) => {
   });
   await ev(() => RP.app.setTab('solar')); await calm(); await ev(() => RP.app.setTab('build')); await wait(500);
   const n0 = await ev(() => ({ n: RP.app.needs().n, what: RP.app.needs().required.map((x) => x.what).join(), mark: document.getElementById('statePill').getAttribute('aria-label') }));
-  ok('one thing is required of a plan measured whole: the side of the door, for a table stands before one of them', n0.n === 1 && n0.what === 'door' && /^Shadow-free/.test(n0.mark), n0);
+  ok('one thing is required of a plan measured whole: the side of the door, for a table stands before the one it is drawn in; the mark says so', n0.n === 1 && n0.what === 'door' && n0.mark === 'Door blocked by Table 1', n0);
   await ev(() => RP.adding.measure()); await wait(800);
   const s = await ev(() => { const q = [...document.querySelectorAll('.sheet.in')].pop(), r = [...q.querySelectorAll('.g .c')].map((x) => [...x.querySelectorAll('.t, .s')].map((y) => y.textContent).join(': ')); return { title: q.querySelector('h2').textContent, rows: r, tall: Math.min(...[...q.querySelectorAll('.g .c')].map((x) => x.getBoundingClientRect().height)), swing: RP.app.state.doorOpen != null }; });
   ok('the question: the sides it can open to, which of them the table stands before, and Not known; never the parapet\'s sides', s.title === 'Door of the staircase headroom' && s.rows.join(' | ') === 'Front: Under Table 1 as laid out now | Right: Clear | Not known' && s.tall >= 44 && s.swing, s);
