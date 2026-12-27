@@ -465,10 +465,12 @@
     register(q.key, { id: w.id, q, ms: N.time.door, leaves: [leaf] });
   }
   /* our front door: teak, four panels, a long brass handle and a cylinder lock; the door onto a balcony the same with a pane of glass */
-  function houseDoor(w, q, walls, add, m, K, r, fix, stone, taken) {
+  function houseDoor(w, q, walls, add, m, ours, K, r, fix, stone, taken) {
+    // next door in a quiet paint, as the doors of their stair rooms
+    const stuff = ours ? wood(C.teak) : painted(C.theirs[K.hash(w.id) % C.theirs.length]);
     const n = N.front, front = q.type === 'front', h = hang(n, true), dir = 1, W1 = q.s1 - q.s0 - 2 * (n.face + n.gap), H = q.z1 - q.z0 - n.face - n.gap - n.foot, s = q.s0 + n.face, brass = plain('metal', C.brass), X = (t) => dir * (n.gap + t), yk = heights(n.foot, H), S = N.step;
     fix.e = q.e; stone.e = q.e;
-    frame(fix, q, n, true, wood(C.teak), r);
+    frame(fix, q, n, true, ours ? stuff : painted(C.theirFrame), r);
     box(stone, [q.s0, q.z0, -q.t - 2], [q.s1, q.z0 + n.sill, front ? 16 : -3], METRES, 4, 'x-x+y-z-');
     if (q.step) {
       const top = q.z0, foot = q.foot, a = q.s0 - S.past, b = q.s1 + S.past;
@@ -478,7 +480,7 @@
     const B = part(); B.way = wayOf(q.e); B.lit = litIn(dir, q.s1 - q.s0);
     let rails = [[0, 190], [610, 720], [H - 125, H]];
     if (front) { const b = 205, t = 132, k = 90, p = (H - b - t - 3 * k) / 4; rails = [[0, b]]; for (let i = 1; i < 4; i++) rails.push([b + i * p + (i - 1) * k, b + i * p + i * k]); rails.push([H - t, H]); }
-    const o = { dir, gap: n.gap, W: W1, H, y: n.foot, z0: h.z0, z1: h.z1, st: [126, 142], rails, stuff: wood(C.teak), rings: RAISED, pane: front ? -1 : 1 }, x = X(W1 - 74);
+    const o = { dir, gap: n.gap, W: W1, H, y: n.foot, z0: h.z0, z1: h.z1, st: [126, 142], rails, stuff, rings: RAISED, pane: front ? -1 : 1 }, x = X(W1 - 74);
     leafBody(B, o, r); plates(B, o, yk, brass); strip(B, o);
     if (front) { pull(B, x, n.foot + 860, n.foot + 1420, h.z1, 52, 11, brass); lock(B, x, n.foot + 775, h.z1, brass); }
     else { pull(B, x, n.foot + 880, n.foot + 1120, h.z1, 44, 9, brass); lock(B, x, n.foot + 800, h.z1, brass); }
@@ -500,7 +502,7 @@
         const y = q.z0 + 12; fix.e = q.e;
         box(fix, [q.s0, q.z0, -q.t], [q.s1, y, 0], plain('matte', C.stone), 3, 'x-x+y-z-');
         inside(fix, q, roomFor(walls, q, 260, 3100, taken), y, Math.min(q.z1 + 600, w.z0 + w.h / Math.max(1, w.b.floors || Math.round(w.h / 3200)) - 150), 'porch', r);
-      } else houseDoor(w, q, walls, add, m, K, r, fix, stone, taken);
+      } else houseDoor(w, q, walls, add, m, ours, K, r, fix, stone, taken);
       pane(add, K, m, q);
     }
     const own = ours ? K.wallsOf(W, m, w).wall : null, eye = (x) => { x.raycast = () => {}; return x; };

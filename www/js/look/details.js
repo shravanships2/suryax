@@ -410,7 +410,7 @@
     let n = K.hash(w.id) % 7; for (const q of O.wins) { window(P, q.e, q, r, n++); if (RP.look.doors && RP.look.doors.pane) RP.look.doors.pane(add, K, m, q); }
     spill(P.lamps, w, add, K);
     // (a neighbour's: painted with its wall after this: finish in scene.js, palette.js)
-    put(P.wall, add, K, wc ? wc.wall : m.nWall, { look: ours }); put(P.sill, add, K, K.mat('sill', () => K.std('#B9B2A6', { roughness: 0.7 })), { look: true, solid: true }); put(P.frame, add, K, K.mat('sash', () => { const m = K.std('#4A3B30', { roughness: 0.45 }); return RP.look.palette && RP.look.palette.lift ? RP.look.palette.lift(m, 0.6) : m; }), { look: true });
+    put(P.wall, add, K, wc ? wc.wall : m.nWall, { look: ours }); put(P.sill, add, K, K.mat('sill', () => K.std('#B9B2A6', { roughness: 0.7 })), { look: true, solid: true }); put(P.frame, add, K, K.mat(ours ? 'sash' : 'sashNext', () => { const m = K.std(ours ? '#4A3B30' : '#484A4D', { roughness: 0.45 }); return RP.look.palette && RP.look.palette.lift ? RP.look.palette.lift(m, 0.6) : m; }), { look: true });
     for (const d of doorsApart() ? [] : O.door ? [O.door].concat(O.doors) : O.doors) {
       door(leaf, fr, d.e, d.s0, d.s1, d.z0, d.z1, 'l', true);
       if (d.step) box(st, d.e, d.s0 - past, d.s1 + past, d.foot, d.foot + S.h, 0, S.out, 1);

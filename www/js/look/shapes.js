@@ -50,6 +50,8 @@
         for (let i = 0; i < 3; i++) n[i] /= l;
         for (const v of [a, b, c, a, c, d]) put(v, n);
       },
+      // a face of something round: a direction of its own at each corner
+      skin(p, n) { for (const i of [0, 1, 2, 0, 2, 3]) put(p[i], n[i]); },
       geo: (T) => partOf(T, pos, nor, uv),
     };
   }
@@ -78,29 +80,32 @@
     if (o.b) F.face(lo(b[1]), lo(b[0]), hi(b[0]), hi(b[1]));
   }
 
-  /* 7.0.0: a parapet's top laid with clay tiles, as on houses of the south: from the parapet's height at its inner face down over the wall and a hand past it, rows of
-     round tiles on it. a, b: the cuts of one run as in length; o.fall: how much lower the lip is, o.wide: how thick the wall is, o.lift: how thick the tiles */
-  const TILE = { pitch: 215, wide: 128, high: 34, back: 50 };
+  /* 7.0.0: a parapet's top laid with clay tiles, as on houses of the south: a bed on one slope, from the inner face of the parapet out over the wall and a hand past it, half
+     round tiles down it, one beside the other, a finger of mortar between two. The crown of a tile at the inner face is as high as the parapet of the plan, so nothing stands higher.
+     a, b: the cuts of one run as in length; o.fall: how much lower the bed is at its lip, o.wide: how thick the wall is, o.lift: how thick the bed is there */
+  const TILE = { pitch: 205, wide: 180, high: 40, sides: 6 };
   function tiled(F, a, b, z, o) {
-    const at = (v, h) => [v[0], v[1], h], mix = (u, v, k) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k], w = o.wide / (o.wide + o.out), zw = z - 40, zl = z - o.fall, T = o.lift;
-    const A = [a[0], mix(a[0], a[1], w), a[1]], B = [b[0], mix(b[0], b[1], w), b[1]], Z = [z, zw, zl];
-    for (const i of [0, 1]) F.face(at(A[i], Z[i]), at(A[i + 1], Z[i + 1]), at(B[i + 1], Z[i + 1]), at(B[i], Z[i]));
-    F.face(at(A[2], zl - T), at(B[2], zl - T), at(B[2], zl), at(A[2], zl));                          // the lip
+    const at = (v, h) => [v[0], v[1], h], mix = (u, v, k) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k], w = o.wide / (o.wide + o.out), zi = z - TILE.high, zw = zi - o.fall * w, zl = zi - o.fall, T = o.lift;
+    const A = [a[0], mix(a[0], a[1], w), a[1]], B = [b[0], mix(b[0], b[1], w), b[1]], under = z - ((RP.looks && RP.looks.top('tile')) || { under: 95 }).under;
+    F.face(at(A[0], zi), at(A[2], zl), at(B[2], zl), at(B[0], zi));                                  // the bed
+    F.face(at(A[2], zl - T), at(B[2], zl - T), at(B[2], zl), at(A[2], zl));                          // its lip
     F.face(at(A[1], zw - T), at(B[1], zw - T), at(B[2], zl - T), at(A[2], zl - T));                  // from below, past the wall
-    F.face(at(B[0], z - TILE.back), at(A[0], z - TILE.back), at(A[0], z), at(B[0], z));              // the inner face
-    if (o.a) { F.face(at(A[0], z - TILE.back), at(A[1], zw - T), at(A[1], zw), at(A[0], z)); F.face(at(A[1], zw - T), at(A[2], zl - T), at(A[2], zl), at(A[1], zw)); }
-    if (o.b) { F.face(at(B[1], zw - T), at(B[0], z - TILE.back), at(B[0], z), at(B[1], zw)); F.face(at(B[2], zl - T), at(B[1], zw - T), at(B[1], zw), at(B[2], zl)); }
-    // the round tiles: along the wall where both ends of the cuts have room for them
-    const L = Math.hypot(b[0][0] - a[0][0], b[0][1] - a[0][1]) || 1, L1 = Math.hypot(b[1][0] - a[1][0], b[1][1] - a[1][1]) || 1, d = [(b[1][0] - a[1][0]) / L1, (b[1][1] - a[1][1]) / L1], s = (v) => (v[0] - a[1][0]) * d[0] + (v[1] - a[1][1]) * d[1];
-    const s0 = Math.max(s(a[0]), s(a[1])), s1 = Math.min(s(b[0]), s(b[1])), n = Math.floor((s1 - s0) / TILE.pitch); if (!(L > 1) || n < 1) return;
-    const nx = (a[0][0] - a[1][0]) - d[0] * s(a[0]), ny = (a[0][1] - a[1][1]) - d[1] * s(a[0]), step = (s1 - s0) / n, pt = (t, k) => [a[1][0] + d[0] * t + nx * k, a[1][1] + d[1] * t + ny * k];   // k: 0 at the lip, 1 at the inner face
-    const K = [1, 1 - w, -0.03], H = [z, zw, zl];
+    F.face(at(B[0], under), at(A[0], under), at(A[0], zi), at(B[0], zi));                            // the inner face
+    if (o.a) F.face(at(A[1], zw - T), at(A[2], zl - T), at(A[2], zl), at(A[0], zi));
+    if (o.b) F.face(at(B[2], zl - T), at(B[1], zw - T), at(B[0], zi), at(B[2], zl));
+    // the tiles: along the wall where both ends of the cuts have room for them
+    const L1 = Math.hypot(b[1][0] - a[1][0], b[1][1] - a[1][1]) || 1, d = [(b[1][0] - a[1][0]) / L1, (b[1][1] - a[1][1]) / L1], s = (v) => (v[0] - a[1][0]) * d[0] + (v[1] - a[1][1]) * d[1];
+    const s0 = Math.max(s(a[0]), s(a[1])), s1 = Math.min(s(b[0]), s(b[1])), n = Math.floor((s1 - s0) / TILE.pitch); if (n < 1) return;
+    // from the lip in: a step of its own length, so that the ends of the tiles stand a little past the bed
+    const nx = (a[0][0] - a[1][0]) - d[0] * s(a[0]), ny = (a[0][1] - a[1][1]) - d[1] * s(a[0]), D = Math.hypot(nx, ny) || 1, step = (s1 - s0) / n, k0 = -12 / D, c = D / Math.hypot(D, o.fall), e = -o.fall / Math.hypot(D, o.fall), up = [nx / D * e, ny / D * e, c];
+    const pt = (t, k, h) => [a[1][0] + d[0] * t + nx * k + up[0] * h, a[1][1] + d[1] * t + ny * k + up[1] * h, zl + o.fall * k + up[2] * h], R = [];
+    for (let j = 0; j <= TILE.sides; j++) { const q = (Math.PI * j) / TILE.sides, x = -Math.cos(q), y = Math.sin(q), l = Math.hypot(x / TILE.wide * 2, y / TILE.high); R.push({ x: x * TILE.wide / 2, y: y * TILE.high, n: [x / TILE.wide * 2 / l, y / TILE.high / l] }); }
+    const nor = (r) => [d[0] * r.n[0] + up[0] * r.n[1], d[1] * r.n[0] + up[1] * r.n[1], up[2] * r.n[1]];
     for (let i = 0; i < n; i++) {
-      const m = s0 + step * (i + 0.5), h = TILE.wide / 2, p = (t, j, up) => at(pt(t, K[j]), H[j] + up);
-      // low at the inner face (nothing above the parapet's height), full over the wall
-      const up = [0, TILE.high, TILE.high];
-      for (const j of [0, 1]) for (const [u, v, hu, hv] of [[m - h, m - h * 0.45, 0, 0.8], [m - h * 0.45, m + h * 0.45, 0.8, 0.8], [m + h * 0.45, m + h, 0.8, 0]]) F.face(p(u, j, up[j] * hu), p(u, j + 1, up[j + 1] * hu), p(v, j + 1, up[j + 1] * hv), p(v, j, up[j] * hv));
-      F.face(p(m - h, 2, -T * 0.5), p(m + h, 2, -T * 0.5), p(m + h * 0.45, 2, TILE.high * 0.8), p(m - h * 0.45, 2, TILE.high * 0.8));
+      const m = s0 + step * (i + 0.5), p = (r, k) => pt(m + r.x, k, r.y);
+      for (let j = 0; j < TILE.sides; j++) { const u = R[j], v = R[j + 1], nu = nor(u), nv = nor(v); F.skin([p(u, 1), p(u, k0), p(v, k0), p(v, 1)], [nu, nu, nv, nv]); }
+      // its two ends, each a fan of three
+      for (let j = 0; j < TILE.sides; j += 2) { F.face(pt(m, k0, 0), p(R[j + 2], k0), p(R[j + 1], k0), p(R[j], k0)); F.face(pt(m, 1, 0), p(R[j], 1), p(R[j + 1], 1), p(R[j + 2], 1)); }
     }
   }
 

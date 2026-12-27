@@ -137,9 +137,11 @@
           vec4 wa = texture2D( wornMap, wq * 0.23 + wId * 3.7 ), wb = texture2D( wornMap, wq * ( wornA.z > 0.0 ? 0.83 : 1.9 ) + 0.31 );
           float wTone = wornA.x * ( wa.r - 1.0 ) + wornA.y * ( wb.g - 1.0 ) + wTile;
           // the marks of the trowel, a hand wide and an arm long: a place that leans up sees more of the sky, one that leans down more of the ground. From close by the sand in it
-          vec2 wLean = ( wb.ba - 0.5 + 0.7 * ( wa.ba - 0.5 ) ) * wornA.z; wTone += 0.42 * wLean.y;
+          // (px: metres of wall to a point of the screen: from a few steps off, where each mark is plain to see, half as strong as from where the whole house is seen)
+          float px = max( length( dFdx( vAt ) ), length( dFdy( vAt ) ) );
+          vec2 wLean = ( wb.ba - 0.5 + 0.7 * ( wa.ba - 0.5 ) ) * wornA.z * mix( 0.5, 1.0, smoothstep( 0.003, 0.018, px ) ); wTone += 0.42 * wLean.y;
           if ( wornA.z > 0.0 ) {
-            float px = max( length( dFdx( vAt ) ), length( dFdy( vAt ) ) ), near = 1.0 - smoothstep( 0.0015, 0.006, px );
+            float near = 1.0 - smoothstep( 0.0015, 0.006, px );
             if ( near > 0.0 ) wTone += 0.09 * near * ( textureLod( wornMap, wq * 3.7, max( 0.0, log2( px * 947.0 ) ) ).g - 0.5 );
           }
           // what is darker is a little warmer, as dust and age are

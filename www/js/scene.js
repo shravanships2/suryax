@@ -2864,6 +2864,13 @@
     if (q.distanceTo(cam.position) > 2500) return null;
     return [q.x * 1000, -q.z * 1000];
   };
+  /* 7.0.0: where the sight through a point of the screen meets the upright plane of a wall, its edge e on the plan (RP.geo.edge): [mm along it, mm above the ground], or null */
+  SC.onWall = function (x, y, e) {
+    ray.setFromCamera(ndc(x, y), view());
+    const q = new T.Vector3(), pl = new T.Plane().setFromNormalAndCoplanarPoint(new T.Vector3(e.n[0], 0, -e.n[1]), V(e.a[0], e.a[1], 0));
+    if (!ray.ray.intersectPlane(pl, q)) return null;
+    return [(q.x * 1000 - e.a[0]) * e.d[0] + (-q.z * 1000 - e.a[1]) * e.d[1], q.y * 1000];
+  };
   SC.toScreen = function (x, y, z) {
     const r = el.getBoundingClientRect();
     const v = V(x, y, z).project(view());

@@ -44,7 +44,7 @@
     { id: 'none', name: 'No coping', layers: [], under: 0 },
     { id: 'band', name: 'Border band', layers: [{ t: 45, out: 50 }, { t: 255, out: 28 }], under: 45 },
     { id: 'cornice', name: 'Cornice', layers: [{ t: 60, out: 110 }, { t: 50, out: 75 }, { t: 50, out: 40 }], under: 60 },
-    { id: 'tile', name: 'Clay tile coping', layers: [{ t: 40, out: 130, fall: 95 }], fixed: 'clay', under: 50 },
+    { id: 'tile', name: 'Clay tile coping', layers: [{ t: 40, out: 130, fall: 80 }], fixed: 'clay', under: 95 },
     { id: 'stone', name: 'Stone coping', layers: [{ t: 60, out: 60 }], fixed: 'stone', under: 60 },
   ];
   LS.FIXED = { clay: [0.30, 0.145, 0.095], stone: [0.36, 0.262, 0.205] };
@@ -52,12 +52,12 @@
   /* ---------- the ready looks ---------- as such homes are most often painted and finished (what each is taken from: docs/look/looks.md). Windows and
      doors stay as they are set */
   LS.READY = [
-    { id: 'standard', name: 'Standard', look: {} },
-    { id: 'north', name: 'North Indian home', look: { wall: 'yellow', edge: 'oxide', floor: 'tiles', cop: 'band' } },
-    { id: 'south', name: 'South Indian home', look: { wall: 'white', edge: 'terracotta', floor: 'terracotta', cop: 'tile' } },
-    { id: 'modern', name: 'Modern home', look: { wall: 'white', edge: 'dark', floor: 'plain', cop: 'flat' } },
-    { id: 'rajasthan', name: 'Rajasthan home', look: { wall: 'terracotta', edge: 'ivory', floor: 'stone', cop: 'cornice' } },
-    { id: 'west', name: 'West Indian home', look: { wall: 'ivory', edge: 'brown', floor: 'mosaic', cop: 'flat' } },
+    { id: 'standard', name: 'Standard', short: 'Standard', look: {} },
+    { id: 'north', name: 'North Indian home', short: 'North Indian', look: { wall: 'yellow', edge: 'oxide', floor: 'tiles', cop: 'band' } },
+    { id: 'south', name: 'South Indian home', short: 'South Indian', look: { wall: 'white', edge: 'terracotta', floor: 'terracotta', cop: 'tile' } },
+    { id: 'modern', name: 'Modern home', short: 'Modern', look: { wall: 'white', edge: 'dark', floor: 'plain', cop: 'flat' } },
+    { id: 'rajasthan', name: 'Rajasthan home', short: 'Rajasthan', look: { wall: 'terracotta', edge: 'ivory', floor: 'stone', cop: 'cornice' } },
+    { id: 'west', name: 'West Indian home', short: 'West Indian', look: { wall: 'ivory', edge: 'brown', floor: 'mosaic', cop: 'flat' } },
   ];
 
   const of = (list) => (id) => list.find((x) => x.id === id) || null;
@@ -106,10 +106,10 @@
   LS.setReady = function (b, id) { const r = LS.ready(id); if (!r) return b; const p = {}; for (const k of PART) p[k] = r.look[k] || null; return LS.set(b, p); };
 
   /* ---------- windows and doors ---------- */
-  /* mm. sizes: the usual ones (width by height): 3 by 4 ft to 6 by 4 ft; a ventilator 2 ft wide over head height; a door 3 to 4 ft by 7 ft */
+  /* mm. sizes: the usual ones (width by height): 3 by 4 ft to 6 by 4 ft; a ventilator 2 ft wide over head height; a door 3, 3.5 or 4 ft by 7 ft */
   LS.OPEN = {
     window: { name: 'Window', w: 1200, h: 1200, sill: 900, sizes: [[900, 1200], [1200, 1200], [1500, 1200], [1800, 1200]] },
-    door: { name: 'Door', w: 1000, h: 2100, sill: 0, sizes: [[900, 2100], [1000, 2100], [1200, 2100]] },
+    door: { name: 'Door', w: 1050, h: 2100, sill: 0, sizes: [[900, 2100], [1050, 2100], [1200, 2100]] },
     vent: { name: 'Ventilator', w: 600, h: 450, sill: 2100, sizes: [[450, 450], [600, 450], [900, 450]] },
   };
   // corner: from a corner of the wall, gap: between two, top: under the slab of the storey, least: the smallest
