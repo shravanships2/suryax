@@ -1549,7 +1549,7 @@ async function build611(T) {
   await p.evaluate(() => RoofApp.back()); await wait(400);
   await p.evaluate(() => RoofApp.back()); await wait(400);
   const words = await p.locator('.cd[data-row="edge"]').innerText();
-  ok('the Roof edge row in words', /Parapet 900 · front, rear and left walls/.test(words) && /Railing 1,000 · right wall/.test(words) && /Section 1,500 · front wall/.test(words), words);
+  ok('the Roof edge row in words', /Parapet 900 · 3 walls/.test(words) && /Railing 1,000 · right wall/.test(words) && /Section 1,500 · front wall/.test(words), words);
   // a parapet on the mumty: two courses of brick, half a brick thick
   await pick(ids.mumty);
   ok('the mumty: no parapet yet, its door not drawn while it is only picked', /No parapet/.test(await p.locator('.cd[data-row="edge"]').innerText()) && await p.evaluate(() => { let k = 0; RP.scene.three.scene.traverse((x) => { if (x.isMesh && x.renderOrder === 4) k++; }); return k; }) === 0);
