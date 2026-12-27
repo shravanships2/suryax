@@ -37,7 +37,7 @@ function LIST() {
     const { s, url } = await serve(path.resolve(www)), ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     await ctx.addInitScript(() => { for (const [k, v] of [['SURYAX_GATHER', 1], ['SURYAX_BAKE', 0], ['SURYAX_SUN', 1024], ['SURYAX_DOORS', 0]]) if (window[k] == null) window[k] = v; });
     const p = await ctx.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    await p.goto(url + '/index.html?opening=0'); await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'home', null, { timeout: 60000 });
+    await p.goto(url + '/index.html?opening=0'); await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'home' && !!document.querySelector('#homeBody > *'), null, { timeout: 60000 });
     await p.evaluate(async (plan) => { const q = JSON.parse(JSON.stringify(plan)); q.id = 'speed2'; await RP.store.savePlan(q); await RP.app.openPlan('speed2'); }, PLAN);
     await p.waitForFunction(() => { const st = RP.app.state; return st.res && !st.busy && !st.layDue && !st.shadeDue && st.res.shade && st.res.count > 0; }, null, { timeout: 120000 }); await p.waitForTimeout(6000);
     await p.evaluate((f) => { window.__list = (0, eval)('(' + f + ')')(); RP.scene.setPaused(true); }, String(LIST));
