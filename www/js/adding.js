@@ -572,9 +572,9 @@
       else if (w.kind === 'neighbour' && !w.parent) tall();
     }
     if (w.parent && !b.att && w.kind !== 'part') { if (w.own || w.shape === 'tower') walls.forEach((i, n) => dist(i, n > 0 || walls.length === 1)); }
-    else if (w.kind === 'neighbour') { const d = PL.wallDists(world(), w)[0]; if (d) add('Gap to ' + PL.sideName(d, home()), (x, run) => { const y = PL.wallDists(world(), x)[0]; return y ? P.dist(x, y, run) : false; }); }
-    else if (w.kind === 'powerline') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), null, { unit: 'm' }); }
-    else if (!w.parent && w.k.group === 'around') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), null, { unit: 'm' }); add('Direction', (x, run) => bearingPad(x, run), null, DEGREES); }
+    else if (w.kind === 'neighbour') { const d = PL.wallDists(world(), w)[0]; if (d) add('Gap to ' + PL.sideName(d, home()), (x, run) => { const y = PL.wallDists(world(), x)[0]; return y ? P.dist(x, y, run) : false; }, 'Gap from ' + PL.theName(w.label) + ' to ' + PL.sideName(d, home())); }
+    else if (w.kind === 'powerline') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), 'Distance' + of + ' from the house', { unit: 'm' }); }
+    else if (!w.parent && w.k.group === 'around') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), 'Distance' + of + ' from the house', { unit: 'm' }); add('Direction', (x, run) => bearingPad(x, run), null, DEGREES); }
     // the other columns stand where this one has its place: the grid is asked last
     if (w.kind === 'stub' && !moved && !b.set) add('Grid', (x, run) => gridPad(x, run), 'Columns in a grid');
     return out;

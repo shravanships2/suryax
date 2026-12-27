@@ -433,7 +433,8 @@
     const E = res.elec;
     if (E && E.show && E.laid) {
       const inv = E.parts.find((P) => P.kind === 'inverter' && P.at && !P.gone), m = inv && /^Wall (\d+) of (.+?), (outside|inside), ([^,]+)/.exec(inv.where || '');
-      if (m) L.push('\uD83D\uDD0C Inverter: ' + m[4] + ', wall ' + m[1] + ' of ' + m[2] + ', ' + m[3]);
+      const w = inv && res.W.by.get(inv.at.on);
+      if (m) L.push('\uD83D\uDD0C Inverter: ' + m[4] + ', ' + (w ? RP.plan.wallName(w, inv.at.wall) : 'wall ' + m[1]) + ' of ' + m[2] + ', ' + m[3]);
       const T0 = E.totals, bits = [['dc', 'DC'], ['ac', 'AC'], ['earth', 'earthing'], ['la', 'LA']].filter(([k]) => T0[k] && T0[k].order).map(([k, l]) => l + ' ' + T0[k].order + ' m');
       if (bits.length) L.push('\uD83D\uDCCF Cable lengths: ' + bits.join(', '));
     }

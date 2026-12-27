@@ -26,14 +26,14 @@ const flow = async (T, KIT) => {
   });
   const text = doc.said.join(' | '), has = (s, t) => new RegExp('(^|[^\\d,.])' + s.replace(/[.,]/g, '\\$&') + '(?![\\d,.]*\\d)').test(t), bad = (t) => N.drawn.concat(N.areas).filter((s) => has(s, t));
   ok('no word of the document is a length or an area of the drawn roof', doc.pages.includes('Roof dimensions') && doc.said.length > 200 && !bad(text).length, { pages: doc.pages, bad: bad(text) });
-  ok('Roof dimensions: the area in use with its own sides, its area, the walls it has and the sides where the roof goes on', has('7,200', text) && has('6,400', text) && text.includes(N.area + ' m²') && /Side 3: roof continues/.test(text) && /Side 4: roof continues/.test(text) && /The roof continues at sides 3 and 4/.test(text.replace(/ \| /g, ' ')) && !/no parapet on wall/i.test(text) && doc.said.filter((s) => s === 'Area in use').length >= 3, doc.said.filter((s) => /in use|continues|parapet/i.test(s)));
+  ok('Roof dimensions: the area in use with its own sides, its area, the walls it has and the sides where the roof goes on', has('7,200', text) && has('6,400', text) && text.includes(N.area + ' m²') && /Side 3, rear: roof continues/.test(text) && /Side 4, left: roof continues/.test(text) && /The roof continues at sides 3, 4 \(rear, left\)/.test(text.replace(/ \| /g, ' ')) && !/no parapet on wall/i.test(text) && doc.said.filter((s) => s === 'Area in use').length >= 3, doc.said.filter((s) => /in use|continues|parapet/i.test(s)));
 
   // what is sent beside it
   const out = await ev(() => { const s = RP.app.state; return [RP.report.message(s.plan, RP.app.S, s.res, s.res.year || null), JSON.stringify(RP.doc.summary(s.plan, s.res))].join(' '); });
   ok('nor of the message and the summary kept in Arka', !bad(out).length, bad(out));
   // the card of the roof in the app, and Roof edge
   const card = await ev(async () => { const A = RP.app, H = A.state.res.W.house, sleep = (n) => new Promise((r) => setTimeout(r, n)); A.setTab('build'); A.select({ kind: 'block', id: H.id }); await sleep(400); const a = document.getElementById('tray').innerText; RP.build.roofEdge(H); await sleep(600); const b = [...document.querySelectorAll('.sheet.in')].pop().innerText; while (RP.ui.back()) { /* closed */ } A.select(null); return (a + ' ' + b).replace(/\s+/g, ' '); });
-  ok('nor of the roof\'s own card and Roof edge, where a side that continues has no edge to set', !bad(card).length && /Side 3 · faces \w+ · the roof continues/i.test(card) && /Wall 1 · faces \w+ · 7,200 long/i.test(card), [bad(card), card.slice(0, 300)]);
+  ok('nor of the roof\'s own card and Roof edge, where a side that continues has no edge to set', !bad(card).length && /3 Rear · \w+ · the roof continues/i.test(card) && /1 Front · \w+ · 7,200 long/i.test(card), [bad(card), card.slice(0, 300)]);
 
   // the customer's page
   const D = await ev(async () => JSON.parse(JSON.stringify(await RP.linkui.pack({}))));

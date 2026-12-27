@@ -68,9 +68,11 @@ const flow = async (T, KIT) => {
         const r = X.roof(k), kind = X.one(kinds), q = X.point(r); if (rnd2(X) < 0.5) { q[0] = (r.inn[0][0] + r.inn[1][0]) / 2 + X.R(-200, 200); q[1] = r.w / 2 + X.R(-200, 200); if (!RP.geo.inPoly(r.inn, q[0], q[1])) continue; }
         list = null; window.__pad = null; RP.adding.place(kind, { on: r.H.id, c: q }); for (let i = 0; i < 40 && !list; i++) await new Promise((ok) => setTimeout(ok, 20)); if (!list) continue;
         const id = A.state.plan.blocks[A.state.plan.blocks.length - 1].id, said = [];
+        // the wall a text names ("From the rear wall to the room", "From right wall 2"): [the text, its number]
+        const wallIn = (t) => { const P = A.state.res.W.by.get(A.block(id).parent), m = /^From (.+?)(?: to .*)?$/.exec(t || ''); if (!m || !P) return null; for (let i = 0; i < P.inner.length; i++) if (m[1] === PL.theWall(P, i) || m[1] === PL.theWall(P, i, true)) return [t, String(i + 1)]; return null; };
         for (const s of list) {
           let got = null; window.__pad = (o) => { got = o; }; if (s.open({ at: 1, of: 1, name: s.name, then: () => {}, skip: () => {}, stop: () => {} }) === false || !got) continue;
-          const named = /^From (?:wall|side) (\d+)/.exec(s.name), real = /^From (?:wall|side) (\d+)/.exec(got.title);
+          const named = wallIn(s.name), real = wallIn(got.title);
           if (named) { n++; if (!real || real[1] !== named[1]) { if (PL.faces(A.state.res.W, A.block(id), Number(named[1]) - 1)) bad.push([r.shape, kind, s.name, got.title]); else cuts++; } }
           const v = got.value == null ? null : Math.max(got.min || 0, Math.round(got.value * (0.7 + X.rnd() * 0.6) / 10) * 10); if (v != null && !(got.check && got.check(v))) { got.onDone(v, { close: () => {} }); said.push([/^Length/.test(s.name) ? 'e0' : /^Width/.test(s.name) ? 'e1' : /^Height/.test(s.name) ? 'h' : named && real ? real[1] : '', v]); }
         }

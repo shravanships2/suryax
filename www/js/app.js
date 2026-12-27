@@ -166,7 +166,7 @@
      not linked to a lead */
   A.drawHome = function () { return RP.home.draw(); };
   /* 6.17.5: a plan's status on Home, from its last save: { key, cls, text, sub } or null (a plan saved before 6.15.1).
-     Draft while measurements are pending (with their count), also when a draft was shared; Ready when measured;
+     Draft while measurements are required (with their count), also when a draft was shared; Ready when measured;
      Shared when its design PDF went out as the plan stands, with that day. */
   const dayOf = (t) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   function planStatus(r) {
@@ -176,7 +176,7 @@
     const sm = r.summary || {};
     if (sm.state === 'approved') return { key: 'approved', cls: 'ok', text: 'Approved' };
     if (sm.state === 'changed') return { key: 'changed', cls: 'late', text: 'Changed after approval' };
-    if (sm.state === 'draft') return { key: 'draft', cls: 'wait', text: 'Draft', sub: sm.to_measure ? sm.to_measure + ' pending' : null };
+    if (sm.state === 'draft') return { key: 'draft', cls: 'wait', text: 'Draft', sub: sm.to_measure ? sm.to_measure + ' required' : null };
     if (sm.state === 'measured') return r.shared ? { key: 'shared', cls: 'ok', text: 'Shared', sub: dayOf(r.shared) } : { key: 'ready', cls: 'mint', text: 'Ready' };
     return null;
   }
