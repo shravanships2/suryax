@@ -263,7 +263,7 @@
       if (!Sf.cont) { const m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]; if (G.distToPoly(Sf.inner, m) < 60) continue; }
       for (const q of pts) { const d = -inward(q, e); if (d > 1 && (!worst || d > worst.mm)) worst = { i, mm: d }; }
     }
-    return worst ? { why: 'Beyond the mapped area at side ' + (worst.i + 1) + ' by ' + mmT(worst.mm) + ' mm', mm: worst.mm } : null;
+    return worst ? { why: 'Beyond the area in use at side ' + (worst.i + 1) + ' by ' + mmT(worst.mm) + ' mm', mm: worst.mm } : null;
   }
   const noPanels = (Sf) => RP.plan.roofLine(RP.plan.roofOf(Sf.b));
   /* is the table fit to build where it is: { ok, why, mm, dz, over, legs } */

@@ -678,7 +678,8 @@
         let gap = Infinity;
         for (const v of w.poly) gap = Math.min(gap, G.inPoly(P, v[0], v[1]) ? 0 : G.distToPoly(P, v));
         for (const v of P) gap = Math.min(gap, G.inPoly(w.poly, v[0], v[1]) ? 0 : G.distToPoly(w.poly, v));
-        return [{ tag: String.fromCharCode(65 + i), fill: C.ink2 }, w.label, mm(topOf(w) - roof), gap < 30 ? 'Adjoining' : mm(gap), RP.sun.compass(bearing(W, [w.c[0] - hc0[0], w.c[1] - hc0[1]]))];
+        return [{ tag: String.fromCharCode(65 + i), fill: C.ink2 }, w.label, mm(topOf(w) - roof), w.b.side && w.b.side.auto ? 'Beyond the roof' : gap < 30 ? 'Adjoining' : mm(gap),   // (auto: past a side where the roof goes on, nobody typed how far)
+          RP.sun.compass(bearing(W, [w.c[0] - hc0[0], w.c[1] - hc0[1]]))];
       }), { rh: Math.min(44, Math.floor((BOT - y - 30) / (things.length + 1))), px: 19 });
     if (low.length && y < BOT - 40) caption(ctx, 'Also on the plan, not higher than the roof: ' + low.map((w) => RP.plan.low(w.label)).join(', ') + '.', y + 30);
   }

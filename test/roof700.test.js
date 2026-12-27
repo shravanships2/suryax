@@ -115,7 +115,7 @@ test('7.0.0: tables stay in the part that was mapped, by hand and by the layout;
   const r = R.evaluate(p, S);
   assert.equal(r.count, 6);
   for (const g of r.ours) { assert.ok(g.fit.ok); for (const q of g.steelFoot) assert.ok(q[0] <= 7001 && q[1] <= 6501); }
-  const t = p.tables[0]; t.cx += 3000; assert.match(R.evaluate(p, S).ours[0].fit.why, /^Beyond the mapped area at side 2 by [\d,]+ mm$/);
+  const t = p.tables[0]; t.cx += 3000; assert.match(R.evaluate(p, S).ours[0].fit.why, /^Beyond the area in use at side 2 by [\d,]+ mm$/);
   // a thing 9 m off, past the part: it stands on the roof, measured from the walls and not from the line
   const m = PL.makeBlock(p, 'mumty', [1500, 14000], { on: H.id, l: 3000, w: 2600 }); p.blocks.push(m);
   const W2 = PL.world(p, S), w = W2.by.get(m.id);
