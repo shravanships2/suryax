@@ -33,8 +33,16 @@
   }
 
   /* the roofs of our house where panels may go */
+  // 7.0.0: of a roof-only plan the part that was mapped (w.use): the places are looked for in it alone
+  const partOf = (w) => (w && w.use ? Object.assign({}, w, { inner: w.use, c: G.centroid(w.use), area: Math.abs(G.area(w.use)) }) : w);
   function roofs(W) {
-    return W.ours.filter((w) => w.shape === 'prism' && (w.b.solar != null ? w.b.solar : w.k.solar) && w.area > 3e6);
+    // (7.0.0: concrete roofs only: RP.plan.ROOFS)
+    return W.ours.filter((w) => PL.takesPanels(w)).map(partOf).filter((w) => w.area > 3e6);
+  }
+  /* 7.0.0: why a plan has no roof for panels of ours: the one line of its roof type, or that no roof is set for them */
+  function noRoof(W) {
+    const w = W.house && PL.roofLine(PL.roofOf(W.house.b)) ? W.house : W.ours.find((x) => x.k.solar && PL.roofLine(PL.roofOf(x.b)));
+    return w ? PL.roofLine(PL.roofOf(w.b)) : 'No roof of the house is set for panels. Select a roof and enable Panels on top.';
   }
 
   /* The panel columns of each set of a table, left to right: a table of joined sets ('2x3+2x3') is
@@ -123,7 +131,7 @@
     const want0 = SO.panelsWanted(plan);
     const W = PL.world(plan, S);
     const surfs = roofs(W);
-    if (!surfs.length) return { placed: 0, want: want0, why: 'No roof of the house is set for panels. Select a roof and enable Panels on top.' };
+    if (!surfs.length) return { placed: 0, want: want0, why: noRoof(W) };
     const st = plan.solar.structure;
     const built = SO.build(plan, W, S), theirs = built.filter((g) => !g.ours), fixed = built.filter((g) => g.ours);
     const have = fixed.reduce((a, g) => a + g.count, 0), want = want0 === Infinity ? Infinity : Math.max(0, want0 - have);
@@ -463,7 +471,7 @@
         const gapW = plan.solar.wallGap != null ? plan.solar.wallGap : S.wallGap;
         // a cut table keeps the wall gap all round; a kit table may come near a low wall, so its
         // blocks only have to stand inside the walls and the check decides the rest
-        const usable = kg ? surf.inner : G.inset(surf.inner, gapW);
+        const usable = kg ? surf.inner : surf.cont ? G.insetEdges(surf.inner, surf.cont.map((c) => (c ? 0 : gapW))) : G.inset(surf.inner, gapW);
         if (!usable) continue;
         // the spots the middle of the table may take, on a grid along the table's own axes
         const loc = usable.map((q) => g0.local(q));
@@ -636,7 +644,7 @@
   async function best(plan, S0, o) {
     const S = own(plan, S0);
     const opt = o || {}, W = PL.world(plan, S), all = SO.build(plan, W, S), theirs = all.filter((g) => !g.ours), ours = all.filter((g) => g.ours), maps = new Map();
-    const surfs = opt.surfs ? opt.surfs.map((id) => W.by.get(id)).filter(Boolean) : roofs(W), ids = opt.ids ? new Set(opt.ids) : null;
+    const surfs = opt.surfs ? opt.surfs.map((id) => partOf(W.by.get(id))).filter(Boolean) : roofs(W), ids = opt.ids ? new Set(opt.ids) : null;
     const ctx = { pause: opt.pause || null, cancelled: opt.cancelled || (() => false), st: plan.solar.structure };
     const move = ours.filter((g) => !ids || ids.has(g.id)), stay = ours.filter((g) => ids && !ids.has(g.id));
     if (!move.length || !surfs.length) return { tables: [], moved: 0, before: 0, after: 0, why: surfs.length ? 'No table to move.' : 'No roof of the house is set for panels. Select a roof and enable Panels on top.' };
@@ -705,7 +713,7 @@
   async function spot(plan, S0, W, keys, o) {
     const S = own(plan, S0);
     const opt = o || {}, all = opt.tables || SO.build(plan, W, S), theirs = all.filter((g) => !g.ours), ours = all.filter((g) => g.ours && !(opt.without && opt.without.has(g.id)));
-    const surfs = opt.surfs ? opt.surfs.map((id) => W.by.get(id)).filter(Boolean) : roofs(W), maps = opt.maps || new Map();
+    const surfs = opt.surfs ? opt.surfs.map((id) => partOf(W.by.get(id))).filter(Boolean) : roofs(W), maps = opt.maps || new Map();
     const ctx = { pause: opt.pause || null, cancelled: opt.cancelled || (() => false), st: plan.solar.structure, theirs };
     const kit = plan.solar.kit || K.KIT;
     for (const x of keys) {
@@ -731,8 +739,8 @@
      middle of the biggest pocket), playU, playV (how far it can still move, along the rows and
      front to back), out (mm of glass outside the house when it fits no other way) } or
      { ok: false, why } with the one reason and its mm. */
-  function fitsHere(plan, S0, W, surf, size, az, others, extra) {
-    const S = own(plan, S0);
+  function fitsHere(plan, S0, W, surf0, size, az, others, extra) {
+    const S = own(plan, S0), surf = partOf(surf0);
     const mm = (v) => Math.round(v).toLocaleString('en-IN');
     // 6.5: a table with its own column height is tried with it
     const t0 = Object.assign(SO.makeTable(plan, surf.id, surf.c, az, null, null, size), { id: '_probe' }, extra != null ? { extra } : {});
@@ -777,6 +785,6 @@
     return { ok: true, at: [Math.round(at[0]), Math.round(at[1])], playU: (best.i1 - best.i0) * step, playV: (best.j1 - best.j0) * step, out: Math.round(out), pockets: best.n };
   }
 
-  RP.layout = { place, best, spot, yearOf, directions, roofs, fitsHere, setsOf, emptyPlaces, lockedOver, NEAR };
+  RP.layout = { place, best, spot, yearOf, directions, roofs, partOf, noRoof, fitsHere, setsOf, emptyPlaces, lockedOver, NEAR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.layout;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

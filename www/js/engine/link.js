@@ -83,7 +83,8 @@
   L.mark = function (plan, S0) {
     const S = ofCity(plan, S0), p = L.planFor(plan);
     if (S === S0) delete p.site.cityId;     // (the company's own place written into an older plan changes nothing of the design)
-    for (const k of ['id', 'v', 'view', 'q', 'inside']) delete p[k];
+    for (const k of ['id', 'v', 'view', 'q', 'inside', 'scope', 'use']) delete p[k];
+    for (const b of p.blocks || []) for (const k of ['dir', 'side', 'set']) delete b[k];      // (7.0.0: how a thing was placed, not what is drawn)
     for (const t of p.tables || []) delete t.locked;
     if (p.solar) for (const k of ['target', 'sets', 'mode']) delete p.solar[k];
     return hashText(stable([p, S ? RULES.filter((k) => k !== 'siteCut' && k !== 'colExt').map((k) => S[k]) : null]));

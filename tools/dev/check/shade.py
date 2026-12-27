@@ -20,7 +20,7 @@ def solids(things):
     """each thing as upright solids: (outline, foot, top). A parapet: the strip between the outline and the inner line, wall by wall"""
     out = []
     for w in things:
-        if w['shape'] in ('zone', 'hole'): continue
+        if w['shape'] in ('zone', 'hole', 'mesh'): continue
         poly = shapely.Point(w['c'][0], w['c'][1]).buffer((w['d'] or 1000) / 2, quad_segs=24) if w['round'] else shapely.Polygon(w['poly'])
         out.append((poly, w['z0'], w['z1']))
         if w['par'] and w['inner'] and len(w['inner']) == len(w['poly']):
@@ -29,12 +29,21 @@ def solids(things):
                 if e['h'] > 0: out.append((shapely.Polygon([p[i], p[(i + 1) % n], q[(i + 1) % n], q[i]]), w['z1'], w['z1'] + e['h']))
     return out
 
+def under(P, s, tris):
+    """which points have a triangle of a sloping roof on their way to the sun (Moeller and Trumbore)"""
+    dark = np.zeros(len(P), bool)
+    for a, b, c in tris:
+        a, e1, e2 = np.array(a, float), np.subtract(b, a).astype(float), np.subtract(c, a).astype(float); h = np.cross(s, e2); det = e1 @ h
+        if abs(det) < 1e-9: continue
+        t0 = P - a; u = (t0 @ h) / det; q = np.cross(t0, e1); v = (q @ s) / det; t = (q @ e2) / det; dark |= (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-3)
+    return dark
+
 def grid(p):
     a, b = (np.linalg.norm(p[k]) for k in ('e1', 'e2')); nu, nv = (6, 24) if b >= a else (24, 6)
     u, v = ((np.linspace(0.002, 0.998, n + 1) if os.environ.get('EDGE') else (np.arange(n) + 0.5) / n) for n in (nu, nv)); U, V = np.meshgrid(u, v, indexing='ij'); o, a, b, n = (np.array(p[k], float) for k in ('o', 'e1', 'e2', 'n'))
     return o + U.reshape(-1, 1) * a + V.reshape(-1, 1) * b + n * 5
 
-def shaded(P, s, sol, others):
+def shaded(P, s, sol, others, tris=()):
     """which points of P (N x 3) do not see the sun in direction s"""
     dark = np.zeros(len(P), bool)
     if s[2] <= 0.005: return dark
@@ -43,6 +52,7 @@ def shaded(P, s, sol, others):
         if not on.any(): continue
         A, B = P[on, :2] + s[:2] * t0[on, None], P[on, :2] + s[:2] * t1[on, None]
         hit = shapely.intersects(shapely.linestrings(np.stack([A, B], 1)), poly); k = np.where(on)[0]; dark[k[hit]] = True
+    if len(tris): dark |= under(P, s, tris)
     for q in others:
         o, a, b, n = q; den = n @ s
         if abs(den) < 1e-9: continue
@@ -52,9 +62,9 @@ def shaded(P, s, sol, others):
 sites = json.load(open(sys.argv[1])); step = int(sys.argv[2]) if len(sys.argv) > 2 else 4; DOY = {'12-21': 354, '3-21': 79, '6-21': 171}; bad = 0
 print('%-52s %-10s %s' % ('site', 'day', 'steps the same / at the edge / different'))
 for q in sites:
-    sol = solids(q['things']); pan = q['panels']; G = [grid(p) for p in pan]
+    sol = solids(q['things']); tris = [t for w in q['things'] if w['shape'] == 'mesh' for t in w['tris']]; pan = q['panels']; G = [grid(p) for p in pan]
     rest = [[tuple(np.array(r[k], float) for k in ('o', 'e1', 'e2', 'n')) for r in pan if r['table'] != p['table']] for p in pan]
-    def count(s): return sum(bool(np.array(p['n']) @ s > 0.02) and shaded(g, s, sol, o).any() for p, g, o in zip(pan, G, rest))
+    def count(s): return sum(bool(np.array(p['n']) @ s > 0.02) and shaded(g, s, sol, o, tris).any() for p, g, o in zip(pan, G, rest))
     for day, steps in q['days'].items():
         H = [h for h, _ in steps]; S = sun(q['loc'], q['faces'], [DOY[day]], H)[0]; mine = [count(s) for s in S]; same = edge = diff = 0; odd = []
         for i, (h, k) in enumerate(steps):

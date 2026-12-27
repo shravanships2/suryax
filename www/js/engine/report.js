@@ -102,6 +102,14 @@
     return res;
   }
 
+  /* 7.0.0: where no roof of the house takes panels of ours (stone slab, metal sheet, clay tile), the one line that says so in the place of the number of panels; '' else */
+  function roofText(plan, S, res) {
+    const W = res.W;
+    if (W.ours.some((w) => PL.takesPanels(w) && w.area > 3e6)) return '';
+    const w = W.house && PL.roofLine(PL.roofOf(W.house.b)) ? W.house : W.ours.find((x) => x.k.solar && PL.roofLine(PL.roofOf(x.b)));
+    return w ? PL.roofLine(PL.roofOf(w.b)) : '';
+  }
+
   /* ---------- 7.0.0: the main result, over the whole year ----------
      The days of the year with a panel of ours in shade in the check hours, for the sun of the plan's city (RP.shade.yearCheck): kept on the result as res.year; null
      without panels. The screens, the document, the message, the video, the link and Arka's summary read this one place, in the words of mainLine. */
@@ -192,7 +200,7 @@
       if (!bad || !bad.wall) continue;
       res.past.push(w.id);
       const nm = RP.plan.theName(w.label), on = RP.plan.theName(P.label);
-      add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' extends ' + (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm onto the chajja of wall ' + (bad.i + 1) + ' of ' + on + ', beyond the wall below it' : ' mm beyond wall ' + (bad.i + 1) + ' of ' + on) : 'beyond the edge of ' + on) + '. Move it inside.', { block: w.id, past: 1 });
+      add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' extends ' + (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm onto the sunshade of wall ' + (bad.i + 1) + ' of ' + on + ', beyond the wall below it' : ' mm beyond wall ' + (bad.i + 1) + ' of ' + on) : 'beyond the edge of ' + on) + '. Move it inside.', { block: w.id, past: 1 });
     }
     // 6.5: two solid things in the same space (a plan from before, a typed distance): named, and red on the view
     res.clash = res.past.slice();
@@ -536,7 +544,8 @@
      metre off; a default size or height of a thing on the roof 300 and 500; a tank by its litres 150. */
   const MARGIN = { pos: 1000, size: 300, height: 500, tank: 150, parapet: 150, around: 2000, aroundH: 1500, chip: 22.5 };
   const RISE = new Set(['mumty', 'room', 'part', 'floor', 'wall', 'tank', 'stand', 'ac', 'heater', 'dish', 'shed', 'tattar', 'pots', 'box', 'duct',
-    'cooler', 'vent', 'mast', 'piperun', 'outlet', 'stub']);   // 6.18.2
+    'cooler', 'vent', 'mast', 'piperun', 'outlet', 'stub',   // 6.18.2
+    'slope']);   // 7.0.0
   const HOW_WORD = { floors: 'counted floors', phone: 'by phone', finger: 'placed manually', traced: 'traced on the image' };
   /* every number of the plan that is a default, counted or traced, each with where to type it:
      [{ key, id, what ('facing', 'walls', 'parapet', 'size', 'height', 'pos', 'open'), label, how, n (numbers),
@@ -582,6 +591,13 @@
         if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Distance and direction of ' + nm(w), how: 'not measured', n: 2, margin: MARGIN.around, shade: true, at: { block: w.id, cell: 'pos' } });
       }
     }
+    // 7.0.0: what stands on a building around the house (its headroom, its tank, a tower): seen from our roof, seldom measured
+    if (q >= 2) for (const w of W.list) {
+      if (w.own || !w.parent || w.virtual || w.b.att || (w.shape !== 'tower' && !RISE.has(w.kind))) continue;
+      const m = w.b.m || {}, how = w.b.how, name = nm(w) + ' on ' + W.by.get(w.root).label;
+      if (!m.h && how !== 'tape' && how !== 'laser' && how !== 'typed') add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + name, how: HOW_WORD[how] || 'not measured', margin: PL.HOW_ERR[how] || (w.shape === 'tower' ? MARGIN.aroundH : MARGIN.height), shade: true, at: { block: w.id, cell: 'height' } });
+      if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + name, how: 'default position', n: 2, margin: MARGIN.pos, shade: true, at: { block: w.id, cell: 'pos' } });
+    }
     // (a power line is not what the question about the surroundings asks: buildings, trees and towers that shade)
     if (!around.some((w) => w.kind !== 'powerline') && !plan.site.open) add({ key: 'open', what: 'open', label: 'Surroundings', how: 'not entered', n: 0, margin: null, shade: true, at: { around: 1 } });
     return out;
@@ -601,7 +617,7 @@
     const why = new Map();                       // number of the list: 'always', 'shade' or 'fit'
     // the wall of our house a building beside it faces: however wrong its gap is, it never stands in our house
     const faced = (w) => { if (w.parent || !H || w === H || w.shape !== 'prism') return null; for (let i = 0; i < H.poly.length; i++) { const e = G.edge(H.poly, i); if (w.poly.every((v) => (v[0] - e.a[0]) * e.n[0] + (v[1] - e.a[1]) * e.n[1] > -60)) return e; } return null; };
-    const taller = (b, w, e) => { const h = (b.floors ? w.h : b.h || w.h) + e; delete b.floors; b.h = h; };
+    const taller = (b, w, e) => { const h = (b.floors || PL.fromOurs(b) ? w.h : b.h || w.h) + e; delete b.floors; delete b.above; delete b.over; b.h = h; };
     const edge = (b, e) => { if (!b.par) return; b.par = Object.assign({}, b.par, { h: (b.par.h || 0) + e }); if (Array.isArray(b.par.hs)) b.par.hs = b.par.hs.map((v) => (v > 0 ? v + e : v)); };
     // the room a thing on the roof can take, for the fit: its outline out by e on every side
     const wide = (b, e) => { if (!b.pts) { b.d = (b.d || 1000) + 2 * e; return; } const g = G.inset(G.ccw(b.pts), -e); if (g && g.length >= 3) b.pts = G.ccw(g); };
@@ -775,6 +791,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { evaluate, shadeOf, yearOf, yearSet, mainLine, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

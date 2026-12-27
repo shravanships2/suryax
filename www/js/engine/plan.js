@@ -69,29 +69,32 @@
   const KINDS = {
     house: { label: 'House', group: 'house', shape: 'prism', l: 9000, w: 12000, floors: 1, solar: true, room: true, own: true, icon: 'house' },
     floor: { label: 'Floor', group: 'house', shape: 'prism', l: 9000, w: 12000, floors: 1, solar: true, room: true, icon: 'floors' },
-    part: { label: 'Part floor', group: 'house', shape: 'prism', l: 4500, w: 4000, floors: 1, solar: true, room: true, icon: 'floors' },
+    part: { label: 'Upper floor', group: 'house', shape: 'prism', l: 4500, w: 4000, floors: 1, solar: true, room: true, icon: 'floors' },
     room: { label: 'Room', group: 'house', shape: 'prism', l: 3000, w: 3000, h: 2700, room: true, icon: 'cube' },
-    mumty: { label: 'Mumty', group: 'house', shape: 'prism', l: 3000, w: 2500, h: 2400, room: true, icon: 'stairs' },
+    mumty: { label: 'Staircase headroom', group: 'house', shape: 'prism', l: 3000, w: 2500, h: 2400, room: true, icon: 'stairs' },
     wall: { label: 'Wall', group: 'house', shape: 'prism', l: 3000, w: 230, h: 900, item: true, icon: 'wall' },
+    // 7.0.0: a part of the house under a roof of its own that slopes, beside a flat one or on it (clay tile in Kolkata and Nagpur, metal sheet elsewhere): walls to the eaves, then
+    // the roof (b.roof, b.pitch). h: the walls
+    slope: { label: 'Sloping roof', group: 'house', shape: 'prism', l: 4000, w: 3500, h: 2700, room: true, roof: 'tile', icon: 'house' },
     // 6.3: a chajja and a balcony hang on the outside of a wall (wall: true): added on a wall, moved along
     // the walls, their height counted from the foot of the building (b.att on the block)
-    chajja: { label: 'Chajja', group: 'house', shape: 'prism', l: 2500, w: 600, h: 100, lift: 2100, item: true, icon: 'width', wall: true },
+    chajja: { label: 'Sunshade', group: 'house', shape: 'prism', l: 2500, w: 600, h: 100, lift: 2100, item: true, icon: 'width', wall: true },
     balcony: { label: 'Balcony', group: 'house', shape: 'prism', l: 3000, w: 1200, h: 150, item: true, icon: 'width', wall: true, rail: 1000 },
     // 6.7: a gate on the outside of a wall, standing on the ground (Bharat, 9 Dec: "double gate setup or likr single
     // door gate setup only for now"): a double gate 3,000 wide (10 ft), a single door gate 1,000 wide, both 2,100
     // high (7 ft), mild steel. Drawing only: it takes no space and throws no shade on the roof.
     gate: { label: 'Gate', group: 'house', shape: 'prism', l: 3000, w: 50, h: 2100, icon: 'gate', wall: true, leaves: 2 },
-    tank: { label: 'Tank', group: 'roof', shape: 'round', d: 1100, h: 1250, litres: 1000, item: true, icon: 'tank' },
-    stand: { label: 'Tank on a stand', group: 'roof', shape: 'round', d: 1100, h: 1250, lift: 1200, litres: 1000, item: true, icon: 'tank' },
-    ac: { label: 'AC', group: 'roof', shape: 'prism', l: 850, w: 330, h: 650, item: true, icon: 'ac' },
-    heater: { label: 'Water heater', group: 'roof', shape: 'prism', l: 2000, w: 1400, h: 1500, item: true, icon: 'heater' },
-    dish: { label: 'Dish', group: 'roof', shape: 'round', d: 700, h: 1300, item: true, icon: 'target' },
-    shed: { label: 'Tin shed', group: 'roof', shape: 'sheet', l: 4000, w: 3000, h: 2400, item: true, icon: 'shed' },
+    tank: { label: 'Water tank', group: 'roof', shape: 'round', d: 1100, h: 1250, litres: 1000, item: true, icon: 'tank' },
+    stand: { label: 'Tank on stand', group: 'roof', shape: 'round', d: 1100, h: 1250, lift: 1200, litres: 1000, item: true, icon: 'tank' },
+    ac: { label: 'AC unit', group: 'roof', shape: 'prism', l: 850, w: 330, h: 650, item: true, icon: 'ac' },
+    heater: { label: 'Solar water heater', group: 'roof', shape: 'prism', l: 2000, w: 1400, h: 1500, item: true, icon: 'heater' },
+    dish: { label: 'Dish antenna', group: 'roof', shape: 'round', d: 700, h: 1300, item: true, icon: 'target' },
+    shed: { label: 'Metal sheet roof', group: 'roof', shape: 'sheet', l: 4000, w: 3000, h: 2400, item: true, icon: 'shed' },
     tattar: { label: 'Bamboo shade', group: 'roof', shape: 'sheet', l: 3000, w: 2500, h: 2100, item: true, icon: 'shed' },
     // 6.18.2: named Planters (Pots before)
     pots: { label: 'Planters', group: 'roof', shape: 'prism', l: 1600, w: 400, h: 700, item: true, icon: 'pot' },
     // the duct (tattar): an opening in the roof, covered and flush with it; legs may stand on the cover
-    duct: { label: 'Duct (tattar)', group: 'roof', shape: 'hole', l: 900, w: 900, kerb: 0, cover: 'tattar', item: true, icon: 'top' },
+    duct: { label: 'Duct opening', group: 'roof', shape: 'hole', l: 900, w: 900, kerb: 0, cover: 'tattar', item: true, icon: 'top' },
     free: { label: 'Keep-out area', group: 'roof', shape: 'zone', l: 2000, w: 2000, icon: 'keep' },
     box: { label: 'Other object', group: 'roof', shape: 'prism', l: 1000, w: 1000, h: 1000, item: true, icon: 'cube' },
     // 6.18.2 (the eleventh paper, section 6; Bharat, 23 Dec: "go through the list of objects ... what could be there
@@ -107,6 +110,11 @@
     stub: { label: 'Column stub', short: 'Stub', group: 'roof', shape: 'prism', l: 300, w: 300, h: 900, item: true, icon: 'cube' },
     // a walkway: a keep-out area as a strip (to the tank, round the plant)
     walk: { label: 'Walkway', group: 'roof', shape: 'zone', l: 4000, w: 600, icon: 'keep' },
+    // 7.0.0: the parts of a roof the family uses, by their name (the brief, C). A person walks and sits there: no civil block stands in it; a table may pass above
+    // whose glass is `pass` over the roof at its low edge: 1,600, so that every table of the 6 x 8 ft structure may (1,687 there) and none of a low one (an assumption)
+    dry: { label: 'Drying area', group: 'roof', shape: 'zone', l: 3000, w: 2000, pass: 1600, icon: 'keep' },
+    sit: { label: 'Sitting area', group: 'roof', shape: 'zone', l: 2500, w: 2500, pass: 1600, icon: 'keep' },
+    pray: { label: 'Prayer area', group: 'roof', shape: 'zone', l: 1200, w: 1200, pass: 1600, icon: 'keep' },
     neighbour: { label: 'Neighbour', group: 'around', shape: 'prism', l: 9000, w: 12000, floors: 2, room: true, own: false, icon: 'house' },
     tree: { label: 'Tree', group: 'around', shape: 'tree', d: 4000, h: 7000, trunk: 2500, own: false, item: true, icon: 'tree' },
     // a mobile tower: a lattice on four legs, or a single pole, with antennas at its top
@@ -136,6 +144,22 @@
     liftroom: { kind: 'room', label: 'Lift room', l: 2400, w: 2400, h: 2700 },
     mtank: { kind: 'box', label: 'Masonry tank', l: 1800, w: 1200, h: 1200 },
   };
+  /* 7.0.0 (Bharat, 27 Dec 2026: "Sloping tile, sheet and stone roofs: draw them correctly and count their shade, but don't place our panels on them for now. Say so
+     early in one clear line. The app never gives a wrong design silently"): what the roof of a block is made of (b.roof; none: a concrete slab, as every plan before).
+     Panels stand on concrete only. A metal sheet and a clay tile roof slope (pitchOf). slope: the usual fall in degrees, eave: how far the sheet or the tiles run past the
+     wall, mm: assumptions, both can be typed. Brick slab roofs (burnt brick, often on girders) are treated as stone slab until Bharat says whether his structure goes on them */
+  const ROOFS = {
+    concrete: { label: 'Concrete slab', name: 'Concrete slab roof', panels: true },
+    stone: { label: 'Stone slab', name: 'Stone slab roof', panels: false },
+    sheet: { label: 'Metal sheet', name: 'Metal sheet roof', panels: false, pitched: true, slope: 10, eave: 300 },
+    tile: { label: 'Clay tile', name: 'Clay tile roof', panels: false, pitched: true, slope: 26, eave: 450 },
+  };
+  const ROOF_KEYS = ['concrete', 'stone', 'sheet', 'tile'];
+  const roofOf = (b) => (b && ROOFS[b.roof] ? b.roof : 'concrete');
+  /* the one line of a roof that takes no panels of ours, '' for concrete */
+  const roofLine = (key) => (ROOFS[key] && !ROOFS[key].panels ? ROOFS[key].name + ': no structure available, no panels placed.' : '');
+  /* the roofs of a building of ours that take panels: concrete, and not switched off on its card */
+  const takesPanels = (w) => !!w && w.shape === 'prism' && !!(w.b.solar != null ? w.b.solar : w.k.solar) && ROOFS[roofOf(w.b)].panels;
   const more33 = (kv) => (kv > 33 ? Math.ceil((kv - 33) / 33) * 300 : 0);
   const LINES = {
     lt: { label: 'Up to 650 V', short: 'LT', kv: 0.65, v: 2500, h: 1200, reg: 62 },
@@ -208,6 +232,7 @@
     if (k.litres) b.litres = k.litres;
     if (k.shape === 'hole') { b.kerb = k.kerb; b.cover = k.cover; }
     if (k.own != null) b.own = k.own;
+    if (k.roof) b.roof = k.roof;
     // 6.11: a new tin shed stands on its own posts, sloped 10° down to its front (a shed made before stays flat)
     if (kind === 'shed') { b.form = 'posts'; b.sheet = 'tin'; b.slope = 10; b.low = 0; }
     return b;
@@ -223,14 +248,16 @@
     if (A1.length !== n) return 0;
     const E0 = A0.map((_, i) => G.edge(A0, i)), E1 = A1.map((_, i) => G.edge(A1, i));
     const inw = (e, c) => -((c[0] - e.a[0]) * e.n[0] + (c[1] - e.a[1]) * e.n[1]);
+    // 7.0.0: a side where the roof goes on is a line, not a wall: a thing is measured from it only when there is no wall to measure from
+    const co = contOf(B, n);
     const shiftFor = (c) => {
       const cand = [];
       for (let i = 0; i < n; i++) {
-        const e = E0[i], s = (c[0] - e.a[0]) * e.d[0] + (c[1] - e.a[1]) * e.d[1], d = inw(e, c);
-        if (d < -400 || s < -300 || s > e.len + 300) continue;
-        cand.push({ i, d });
+        const e = E0[i], s = (c[0] - e.a[0]) * e.d[0] + (c[1] - e.a[1]) * e.d[1], d = inw(e, c), past = co ? 1e6 : 300, line = co && co[i] ? 1 : 0;
+        if ((d < -400 && !line) || s < -past || s > e.len + past) continue;
+        cand.push({ i, d, line });
       }
-      cand.sort((x, y) => x.d - y.d);
+      cand.sort((x, y) => x.line - y.line || x.d - y.d);
       const a = cand[0];
       if (!a) return [0, 0];
       const b = cand.find((x) => Math.abs(E0[x.i].n[0] * E0[a.i].d[0] + E0[x.i].n[1] * E0[a.i].d[1]) > 0.5);
@@ -332,7 +359,8 @@
       // 6.14: its roofs are typed inside the parapet
       inside: 2,
       // 6.15.1: made with the quiet guide (a parapet typed is marked, so one not typed is counted as not measured)
-      q: 1,
+      // 7.0.0, 2: what stands on a neighbour is counted among the measurements too
+      q: 2,
       // 6.3.2: the floor height of this plan's buildings (ours and the neighbours); a building may have its own
       floorH: s.floorH,
     };
@@ -408,6 +436,25 @@
   const outline = (b) => (b.pts ? G.ccw(b.pts) : G.circle(b.cx, b.cy, b.d / 2, 24));
   const floorHOf = (b, S) => b.floorH || S.floorH;
   const heightOf = (b, S) => (b.floors ? b.floors * floorHOf(b, S) : b.h || 0);
+  /* 7.0.0 (the brief, B: "Enter a neighbour's height compared to our roof, such as 'one floor above ours'"): the top of a building around the house as it is seen from our roof:
+     b.above floors above it (0 the same height, -1 one lower), or b.over mm above it as measured. The number of our own floors then no longer changes the shade it throws.
+     b.floors stays beside it as the number from the ground, for a reader that does not know b.above (syncAbove) */
+  const LOWEST = 2400;
+  const fromOurs = (b) => !!b && !b.on && (b.over != null || b.above != null);
+  const topFromOurs = (b, S, ourTop) => (b.over != null ? Math.max(300, ourTop + b.over) : Math.max(LOWEST, ourTop + b.above * floorHOf(b, S)));
+  /* the block of our house: the first building of ours that stands on the ground */
+  const houseBlock = (plan) => plan.blocks.find((b) => !b.on && kindOf(b).group === 'house' && (b.own != null ? b.own : kindOf(b).own !== false)) || null;
+  const ourTopOf = (plan, S) => { const h = houseBlock(plan); return h ? (h.lift || 0) + heightOf(h, S) : 0; };
+  function syncAbove(plan, S) {
+    const s = plan.floorH ? Object.assign({}, S, { floorH: plan.floorH }) : S, H = houseBlock(plan);
+    if (!H) return plan;
+    const top = ourTopOf(plan, s);
+    for (const b of plan.blocks) if (b !== H && fromOurs(b)) {
+      const h = topFromOurs(b, s, top), fh = floorHOf(b, s), n = Math.round(h / fh);
+      if (n >= 1 && Math.abs(n * fh - h) < 1) { b.floors = n; delete b.h; } else { delete b.floors; b.h = Math.round(h); }
+    }
+    return plan;
+  }
 
   /* the parapet of a block, wall by wall: b.par = { h, t, hs: [height of wall i, or null for h; 0: no
      parapet on that wall], ts: [thickness, or null for t] }. Returns { h (the highest), t, edges } */
@@ -417,12 +464,16 @@
     const hs = Array.isArray(p.hs) && p.hs.length === n ? p.hs : null, ts = Array.isArray(p.ts) && p.ts.length === n ? p.ts : null;
     // 6.11: a wall of the roof edge may be a railing (ks[i] 'rail') on a low base wall; a wall may have sections of
     // another height (secs: { i, at (from its first corner), len, h }), taller or lower than the rest of it
-    const ks = Array.isArray(p.ks) && p.ks.length === n ? p.ks : null, R = railOf(p);
+    const ks = Array.isArray(p.ks) && p.ks.length === n ? p.ks : null, R = railOf(p), cont = contOf(b, n);
     const secs = Array.isArray(p.secs) ? p.secs.filter((x) => x && x.i >= 0 && x.i < n && x.len > 0) : [];
     const edges = [];
     for (let i = 0; i < n; i++) {
       const t = (ts && ts[i]) || p.t || s.parapetT, h0 = Math.max(0, hs && hs[i] != null ? hs[i] : p.h || 0);
+      // 7.0.0: no edge where the roof goes on past the part we use (b.cont)
+      if (cont && cont[i]) { edges.push({ h: 0, t, base: 0, wall: 0, cont: true }); continue; }
       const e = ks && ks[i] === 'rail' ? { h: R.h, t, rail: true, base: R.base, type: R.type } : { h: h0, t, base: h0 };
+      // 7.0.0: a perforated parapet: the share of the wall that is open (ks[i] 'open'); the sun comes through that share of it
+      if (ks && ks[i] === 'open' && h0 > 0) e.open = openOf(p);
       e.wall = e.h;
       const sc = secs.filter((x) => x.i === i);
       if (sc.length) { e.secs = sc.map((x) => ({ at: Math.max(0, x.at || 0), len: x.len, h: Math.max(0, x.h || 0) })); e.h = Math.max(e.h, ...e.secs.map((x) => x.h)); }
@@ -430,8 +481,14 @@
     }
     const h = Math.max(...edges.map((e) => e.h));
     if (!(h > 0)) return null;
-    return { h, t: Math.max(...edges.filter((e) => e.h > 0).map((e) => e.t)), edges, same: edges.every((e) => e.h === edges[0].h && e.t === edges[0].t && !e.rail && !e.secs) };
+    return { h, t: Math.max(...edges.filter((e) => e.h > 0).map((e) => e.t)), edges, same: edges.every((e) => e.h === edges[0].h && e.t === edges[0].t && !e.rail && !e.secs && !e.open) };
   }
+  /* 7.0.0: the open share of a perforated parapet, b.par.open in %: 40 until it is typed (an assumption: no source was found) */
+  const OPEN = 40;
+  const openOf = (p) => Math.max(5, Math.min(90, (p && p.open) || OPEN)) / 100;
+  /* 7.0.0, a roof-only plan (Bharat, 27 Dec 2026: "Map only the area we will use, plus everything that can shade it"): b.cont[i] is true where wall i of the outline is no edge of the
+     roof but the line where the part we use ends: the roof goes on past it, without a parapet */
+  const contOf = (b, n) => (b && Array.isArray(b.cont) && b.cont.length === n && b.cont.some(Boolean) ? b.cont.map(Boolean) : null);
   /* 6.11: the railing of a roof edge: { h (its top above the roof), base (the low wall it stands on), type ('bars' or
      'pipes') }. Assumptions until his numbers: 1,000 on a base of 150, steel bars. */
   const RAIL = { h: 1000, base: 150, type: 'bars' };
@@ -446,7 +503,7 @@
   function parPieces(w, i) {
     const e = w.par && w.par.edges[i];
     if (!e) return [];
-    const L = G.edge(w.poly, i).len, off = (w.ins && w.off && w.off[i]) || 0;
+    const L = G.edge(w.poly, i).len, off = (w.off && w.off[i]) || 0;
     const secs = (e.secs || []).map((x) => ({ at: x.at + off, len: x.len, h: x.h }));
     let cuts = [0, L];
     for (const x of secs) cuts.push(Math.min(L, x.at), Math.min(L, x.at + x.len));
@@ -456,8 +513,8 @@
       const s0 = cuts[k], s1 = cuts[k + 1];
       if (s1 - s0 < 1) continue;
       const m = (s0 + s1) / 2, sec = secs.filter((x) => m > x.at && m < x.at + x.len).pop();
-      if (sec) out.push({ s0, s1, h: sec.h, solid: sec.h, rail: false });
-      else out.push({ s0, s1, h: e.wall, solid: e.rail ? e.base : e.wall, rail: !!e.rail });
+      if (sec) out.push({ s0, s1, h: sec.h, solid: sec.h, rail: false, open: e.open || 0 });
+      else out.push({ s0, s1, h: e.wall, solid: e.rail ? e.base : e.wall, rail: !!e.rail, open: e.open || 0 });
     }
     return out;
   }
@@ -499,7 +556,7 @@
   /* 6.11: a sheet roof (a tin shed, a bamboo shade, the shade over a duct) sloped down to its low side, the edge
      `low` of its outline, at `slope` degrees; its high side is at z1. { hi, lo, tan, e (the low edge), D (its depth
      across the slope), z(q), strips (for the shade), posts: [[x, y, z]], op (the share of the sun it stops) } */
-  const SHEETS = { tin: { op: 1, label: 'Tin' }, poly: { op: 0.3, label: 'Polycarbonate' }, bamboo: { op: 1, label: 'Bamboo' } };
+  const SHEETS = { tin: { op: 1, label: 'Metal sheet' }, poly: { op: 0.3, label: 'Polycarbonate' }, bamboo: { op: 1, label: 'Bamboo' } };
   function sheetOf(w, b) {
     b = b || w.b;
     const poly = w.poly, n = poly.length;
@@ -633,9 +690,9 @@
       if (pe && pe[i]) {
         const e = G.edge(p, i), q = w.body, poly = G.ccw([q[i], q[(i + 1) % n], p[(i + 1) % n], p[i]]);
         if (Math.abs(G.area(poly)) < 1e3) continue;
-        out.push({ id: w.id + '~c' + i, of: w.id, wall: i, virtual: true, edge: true, b: { kind: 'chajja', m: { h: 1 } }, k: { label: 'Chajja', shape: 'prism', item: true, group: w.k.group }, kind: 'chajja', shape: 'prism',
+        out.push({ id: w.id + '~c' + i, of: w.id, wall: i, virtual: true, edge: true, b: { kind: 'chajja', m: { h: 1 } }, k: { label: 'Sunshade', shape: 'prism', item: true, group: w.k.group }, kind: 'chajja', shape: 'prism',
           parent: w.parent, kids: [], poly, bb: G.bbox(poly), c: G.centroid(poly), area: Math.abs(G.area(poly)), round: false, depth: w.depth, base: w.base, z0: w.z1 - (c.t || 100), z1: w.z1, h: c.t || 100, top: w.z1, par: null, inner: poly,
-          root: w.root, own: w.own, label: 'Chajja of the ' + w.label.toLowerCase(), holes: [], where: w.where, dir: e.n });
+          root: w.root, own: w.own, label: 'Sunshade of the ' + w.label.toLowerCase(), holes: [], where: w.where, dir: e.n });
         continue;
       }
       const e = G.edge(p, i), prev = G.edge(p, (i + n - 1) % n), next = G.edge(p, (i + 1) % n);
@@ -647,12 +704,84 @@
       if (by) w.chCut.push({ i, by: by.label, none: !pieces.length });
       pieces.forEach(([u, v, d], k) => {
         const poly = G.ccw([at(u, 0), at(v, 0), at(v, d), at(u, d)]);
-        out.push({ id: w.id + '~c' + i + (k ? '.' + k : ''), of: w.id, wall: i, virtual: true, b: { kind: 'chajja', m: { h: 1 } }, k: { label: 'Chajja', shape: 'prism', item: true, group: w.k.group }, kind: 'chajja', shape: 'prism',
+        out.push({ id: w.id + '~c' + i + (k ? '.' + k : ''), of: w.id, wall: i, virtual: true, b: { kind: 'chajja', m: { h: 1 } }, k: { label: 'Sunshade', shape: 'prism', item: true, group: w.k.group }, kind: 'chajja', shape: 'prism',
           parent: w.parent, kids: [], poly, bb: G.bbox(poly), c: G.centroid(poly), area: Math.abs(G.area(poly)), round: false, depth: w.depth, base: w.base, z0, z1, h: z1 - z0, top: z1, par: null, inner: poly,
-          root: w.root, own: w.own, label: 'Chajja of the ' + w.label.toLowerCase(), holes: [], where: w.where });
+          root: w.root, own: w.own, label: 'Sunshade of the ' + w.label.toLowerCase(), holes: [], where: w.where });
       });
     }
     return out;
+  }
+
+  /* 7.0.0, a roof-only plan: how far the roof is drawn past each side of the part we use that is no edge (cont), and how far a thing may stand past it (far), mm: 6,000 (an
+     assumption; nothing rests on it, the roof lies under every panel), as far as what stands out there needs, and never into the building that stands beyond */
+  const CONT = 6000, FAR = 60000;
+  function goesOn(plan, W, w, cont) {
+    const p = w.poly, n = p.length, by = new Array(n).fill(0), far = new Array(n).fill(0);
+    const on = plan.blocks.filter((b) => b.on === w.id && !b.att).map((b) => W.by.get(b.id)).filter(Boolean).map((x) => x.poly);
+    for (const t of plan.tables || []) if (t.on === w.id && t.ours === false) { const d = 1000 * Math.hypot((t.cols || 1) * 1.3, (t.rows || 1) * 2.4); on.push(G.rect(t.cx, t.cy, d, d, 0)); }
+    const ground = plan.blocks.filter((b) => !b.on && b.id !== w.id).map((b) => W.by.get(b.id)).filter((x) => x && x.shape !== 'zone' && x.kind !== 'powerline').map((x) => bodyOf(x));
+    for (let i = 0; i < n; i++) {
+      if (!cont[i]) continue;
+      const e = G.edge(p, i), out = (q) => (q[0] - e.a[0]) * e.n[0] + (q[1] - e.a[1]) * e.n[1], along = (q) => (q[0] - e.a[0]) * e.d[0] + (q[1] - e.a[1]) * e.d[1];
+      let need = 0, gap = FAR;
+      for (const x of on) for (const q of x) if (out(q) > 0) need = Math.max(need, out(q) + 600);
+      for (const x of ground) {
+        const s = x.map(along), d = Math.min(...x.map(out));
+        if (Math.max(...s) > 50 && Math.min(...s) < e.len - 50 && d > -50) gap = Math.min(gap, Math.max(0, d));
+      }
+      by[i] = Math.round(Math.max(need, Math.min(CONT, gap))); far[i] = Math.round(Math.max(by[i], gap));
+    }
+    return { by, far };
+  }
+  /* 7.0.0: a roof that slopes (ROOFS: metal sheet, clay tile) over the walls of a block. b.pitch = { form: 'two' (two slopes, a ridge between them), 'one' (one slope) or 'four' (a
+     hip), rise (the top of the roof over the top of the walls, mm), dir (two slopes: 0 they fall to walls 1 and 3, 1 to walls 2 and 4; one slope: the wall at its low side), eave
+     (past the walls, mm) }; what is missing is usual: tile in two slopes, sheet in one, the slope and the eave of ROOFS.
+     The solid is what lies under all its planes, over its outline: { form, rise, deg, eave, out (the outline with the eaves), z0 (the lowest edge of the eaves), z1 (the top), planes:
+     [{ i (the wall it falls to), a, n (inward), k (rise per mm), z (at the wall) }], pieces (convex outlines that make up `out`), zAt(q), name }. An outline that is not of four
+     square-turning corners gets one slope */
+  function pitchOf(w, W) {
+    const key = w && w.b ? roofOf(w.b) : 'concrete', R = ROOFS[key];
+    if (!R.pitched || w.shape !== 'prism' || w.round || !w.b.pts) return null;
+    const b = w.b.pitch || {}, poly = w.poly, n = poly.length, cx = G.convex(poly);
+    let form = ['one', 'two', 'four'].includes(b.form) ? b.form : key === 'tile' ? 'two' : 'one';
+    if ((form === 'two' && (n !== 4 || !cx)) || (form === 'four' && !cx)) form = 'one';
+    const inw = (e, q) => -((q[0] - e.a[0]) * e.n[0] + (q[1] - e.a[1]) * e.n[1]), M = G.centroid(poly), dir = (((b.dir || 0) % n) + n) % n;
+    const at = (form === 'two' ? [dir % 2, (dir % 2) + 2] : form === 'four' ? poly.map((_, i) => i) : [dir]).map((i) => { const e = G.edge(poly, i); return { i, e, D: form === 'one' ? Math.max(...poly.map((q) => inw(e, q))) : inw(e, M) }; });
+    const near = Math.min(...at.map((x) => x.D)), rise = b.rise > 0 ? b.rise : Math.round((near * Math.tan((R.slope * Math.PI) / 180)) / 10) * 10;
+    const planes = at.map((x) => ({ i: x.i, a: x.e.a, n: [-x.e.n[0], -x.e.n[1]], k: rise / Math.max(1, form === 'four' ? near : x.D), z: w.z1 }));
+    // no eave where a building stands against the wall
+    const eave = b.eave != null ? Math.max(0, b.eave) : R.eave, below = new Set(kidsOf(W, w));
+    const ov = poly.map((_, i) => {
+      if (!(eave > 0)) return 0;
+      const e = G.edge(poly, i), strip = G.ccw([e.a, [e.a[0] + e.n[0] * eave, e.a[1] + e.n[1] * eave], [e.b[0] + e.n[0] * eave, e.b[1] + e.n[1] * eave], e.b].map((v) => v.slice())), small = G.inset(strip, 10) || strip;
+      return W.list.some((x) => x.id !== w.id && !below.has(x.id) && x.shape === 'prism' && !x.round && !x.b.att && x.z1 > w.z1 - 400 && x.z0 < w.z1 + rise && G.overlap(x.poly, small)) ? 0 : eave;
+    });
+    const out = G.insetEdges(poly, ov.map((v) => -v)) || poly;
+    const zAt = (q) => Math.min(...planes.map((P) => P.z + P.k * ((q[0] - P.a[0]) * P.n[0] + (q[1] - P.a[1]) * P.n[1])));
+    const z0 = Math.min(...out.map(zAt)), pieces = G.convex(out) ? [out] : G.triangles(out);
+    const P = { key, name: R.name, form, dir, rise, eave, ov, out, planes, pieces, zAt, z0, deg: Math.round((Math.atan(planes[0].k) * 1800) / Math.PI) / 10 };
+    P.faces = pitchFaces(P);
+    P.z1 = Math.max(...P.faces.tops.map((f) => Math.max(...f.pts.map((q) => q[2]))));
+    return P;
+  }
+  /* what is drawn of it: tops [{ i (the wall it falls to), pts [[x, y, z]] }], one a slope, and ends [[x, y, z] ...], what stands upright over the walls between the eaves and the
+     slopes (the gables), counter-clockwise seen from outside */
+  function pitchFaces(P) {
+    const zOf = (F, q) => F.z + F.k * ((q[0] - F.a[0]) * F.n[0] + (q[1] - F.a[1]) * F.n[1]), tops = [], ends = [];
+    const clip = (p, f) => { const out = []; for (let j = 0; j < p.length; j++) { const q = p[j], r = p[(j + 1) % p.length], a = f(q), b = f(r); if (a <= 0) out.push(q); if ((a < 0 && b > 0) || (a > 0 && b < 0)) { const t = a / (a - b); out.push([q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t]); } } return out; };
+    for (const piece of P.pieces) for (const F of P.planes) {
+      let p = piece;
+      for (const H of P.planes) if (H !== F && p.length >= 3) p = clip(p, (q) => zOf(F, q) - zOf(H, q));
+      if (p.length >= 3 && Math.abs(G.area(p)) > 100) tops.push({ i: F.i, pts: p.map((q) => [q[0], q[1], zOf(F, q)]) });
+    }
+    const n = P.out.length;
+    for (let i = 0; i < n; i++) {
+      const a = P.out[i], b = P.out[(i + 1) % n], cuts = [0, 1];
+      for (const F of P.planes) for (const H of P.planes) if (H !== F) { const da = zOf(F, a) - zOf(H, a), db = zOf(F, b) - zOf(H, b); if ((da < 0 && db > 0) || (da > 0 && db < 0)) cuts.push(da / (da - db)); }
+      const top = [...new Set(cuts.map((t) => Math.round(t * 1e6) / 1e6))].sort((x, y) => y - x).map((t) => { const q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; return [q[0], q[1], P.zAt(q)]; });
+      if (Math.max(...top.map((q) => q[2])) - P.z0 > 5) ends.push([[a[0], a[1], P.z0], [b[0], b[1], P.z0]].concat(top));
+    }
+    return { tops, ends };
   }
 
   function world(plan, S) {
@@ -674,6 +803,7 @@
       const k = kindOf(b), poly = outline(b);
       W.by.set(b.id, { id: b.id, b, k, kind: b.kind, shape: k.shape, parent: parentOf(b), kids: [], poly, bb: G.bbox(poly), c: b.pts ? G.centroid(poly) : [b.cx, b.cy], area: Math.abs(G.area(poly)), round: !b.pts });
     }
+    const hb = houseBlock(plan), ourTop = hb ? (hb.lift || 0) + heightOf(hb, s) : 0;
     const done = new Set();
     const place = (w, depth) => {
       if (done.has(w.id)) return;
@@ -685,12 +815,24 @@
       // a balcony or a chajja on a wall (b.att): its height from the foot of the building it hangs on
       w.base = P ? (b.att ? P.base : P.top) : 0;
       w.z0 = w.base + (b.lift || 0);
-      w.h = heightOf(b, s);
+      w.h = fromOurs(b) && hb && b !== hb ? topFromOurs(b, s, ourTop) - (b.lift || 0) : heightOf(b, s);
       if (w.shape === 'zone') w.z1 = w.z0;
       else if (w.shape === 'hole') { w.z0 = w.base; w.h = b.kerb || 0; w.z1 = w.z0 + w.h; }
       else w.z1 = w.z0 + w.h;
       w.top = w.shape === 'hole' || w.shape === 'zone' ? w.base : w.z1;
-      w.par = w.shape === 'prism' && !w.round ? parOf(b, w.poly.length, s) : null;
+      // 7.0.0: a roof that slopes has no parapet of its own (pitchOf)
+      w.par = w.shape === 'prism' && !w.round && !ROOFS[roofOf(b)].pitched ? parOf(b, w.poly.length, s) : null;
+      // 7.0.0, a roof-only plan: where the roof goes on past the part we use, its outline runs on (goesOn), without an edge there. w.part: the part as it was measured
+      const cont = w.shape === 'prism' && !w.round ? contOf(b, w.poly.length) : null;
+      if (cont) {
+        const g = goesOn(plan, W, w, cont), grow = (d) => G.insetEdges(w.part, d.map((v) => -v)) || w.part;
+        w.cont = cont; w.part = w.poly;
+        const real = w.par ? w.par.edges.map((e) => (e.h > 0 ? e.t : 0)) : cont.map(() => 0);
+        w.farIn = grow(g.far); w.far = grow(g.far.map((v, i) => v || real[i]));
+        w.poly = grow(g.by); w.bb = G.bbox(w.poly); w.c = G.centroid(w.poly); w.area = Math.abs(G.area(w.poly));
+        // the outline as someone on the part sees it: the outer faces of its real walls, and the lines
+        w.seen = grow(real);
+      }
       w.inner = w.par ? G.insetEdges(w.poly, w.par.edges.map((e) => (e.h > 0 ? e.t : 0))) || w.poly : w.poly;
       // 6.14 (Bharat, 11 Dec: "we measure roof size without parapet it's excluding that"): a roof of ours (the house, a
       // floor, a part floor) is typed inside its parapet. Its outline is the parapet's inside face; the parapet and the
@@ -701,7 +843,10 @@
       }
       // along each outside edge, where the inside face's corner is: a part of the parapet of another height is measured
       // from the inside corner on such a roof (6.14)
-      if (w.ins) w.off = edgeOffsets(w.poly, w.inner);
+      if (w.ins || w.part) w.off = edgeOffsets(w.poly, w.part || w.inner);
+      // 7.0.0: the part of the roof our panels stay in: the part that was measured, or the area drawn on a roof whose outline is known (plan.use)
+      if (w.part) w.use = w.part;
+      else if (b === hb && plan.scope === 'roof' && plan.use && plan.use.pts && w.shape === 'prism') w.use = G.ccw(plan.use.pts);
       // 6.14: a parapet on the chajja edge: the walls below (w.body) stand the projection in from its outer face
       const pe = w.par ? peOf(b, w.poly.length) : null;
       if (pe) { const body = G.insetEdges(w.poly, pe.map((x) => (x ? b.ch.out : 0))); if (body && G.inPoly(w.poly, ...G.centroid(body))) { w.body = body; w.pe = pe; } }
@@ -772,9 +917,18 @@
           root: w.root, own: w.own, label: 'Shade over the duct', holes: [], where: w.where, posts: w.poly });
       }
     }
+    // 7.0.0: a roof that slopes, on its walls: a solid of its own for the shade, the fit and the picture
+    for (const w of W.list) {
+      const P = pitchOf(w, W);
+      if (P) W.extra.push({ id: w.id + '~r', of: w.id, kind: 'pitch', shape: 'pitched', virtual: true, pitch: P, b: { kind: 'pitch', m: { h: 1 } }, k: { label: P.name, shape: 'pitched', item: true, group: w.k.group },
+        parent: w.parent, kids: [], poly: P.out, bb: G.bbox(P.out), c: w.c, area: Math.abs(G.area(P.out)), round: false, depth: w.depth, base: w.base, z0: P.z0, z1: P.z1, h: P.z1 - P.z0, top: P.z1, par: null, inner: P.out,
+        root: w.root, own: w.own, label: P.name + (w.kind === 'house' || w.kind === 'slope' ? '' : ' of the ' + w.label.toLowerCase()), holes: [], where: w.where });
+    }
     W.all = W.extra.length ? W.list.concat(W.extra) : W.list;
     W.ours = W.list.filter((w) => w.own);
     W.house = W.roots.find((w) => w.own && w.k.group === 'house') || W.roots.find((w) => w.own) || null;
+    // 7.0.0: the house as things around it are measured from: on a roof-only plan the part we use
+    W.home = W.house && W.house.seen ? { id: W.house.id, poly: W.house.seen, c: G.centroid(W.house.seen), cont: W.house.cont } : W.house;
     // site.faces is the way the front of our house (its wall 1) looks out; the sun works with the
     // bearing of the plan's -y, which is that plus the angle wall 1 makes with the plan's x
     W.frontAngle = W.house && W.house.b.pts ? G.angDeg(G.edge(G.ccw(W.house.b.pts), 0).d) : 0;
@@ -795,7 +949,8 @@
   /* 6.14.1: a label inside a sentence or a title: small letters, but "AC" and the L of litres stay ("Length of the
      AC", "the tank 1,000 L") */
   const low = (label) => String(label).toLowerCase().replace(/\bac\b/g, 'AC').replace(/(\d) l\b/g, '$1 L');
-  const theName = (label) => (/\d$/.test(label) ? label : 'the ' + low(label));
+  // 7.0.0: a tank without its litres here: they are no part of its name, and a title of a number pad has one line
+  const theName = (label) => (/\d$/.test(label) ? label : 'the ' + low(String(label).replace(/ [\d,]+ L\b/, '')));
   function wallPts(poly, i, s, L, P) {
     const e = G.edge(poly, i), h = L / 2;
     const a0 = [e.a[0] + e.d[0] * (s - h), e.a[1] + e.d[1] * (s - h)], a1 = [e.a[0] + e.d[0] * (s + h), e.a[1] + e.d[1] * (s + h)];
@@ -884,6 +1039,9 @@
     for (const b of plan.blocks) if (ids.includes(b.id)) {
       if (b.pts) b.pts = b.pts.map((v) => [Math.round(v[0] + dx), Math.round(v[1] + dy)]);
       else { b.cx = Math.round(b.cx + dx); b.cy = Math.round(b.cy + dy); }
+      // 7.0.0: moved, it stands no longer where its compass direction or its wall put it (setFaces, keepSides)
+      if (b.dir) delete b.dir;
+      if (b.side) delete b.side;
     }
     for (const t of tablesOn(plan, ids)) { t.cx = Math.round(t.cx + dx); t.cy = Math.round(t.cy + dy); }
   }
@@ -925,15 +1083,16 @@
      parapet when there is one): the nearest wall, and the nearest one across from it */
   function wallDists(W, w) {
     const P = w.parent ? W.by.get(w.parent) : null;
-    const ref = P ? P.inner : W.house && W.house.id !== w.id ? W.house.poly : null;
+    const ref = P ? P.inner : W.home && W.home.id !== w.id ? W.home.poly : null;
     if (!ref) return [];
-    return distsFrom(w.poly, ref, !!P);
+    return distsFrom(w.poly, ref, !!P, P && P.cont ? P : null);
   }
   /* the same for any outline against any reference outline (inside it, or outside it) */
-  function distsFrom(pts, ref, inside) {
+  function distsFrom(pts, ref, inside, part) {
     const n = ref.length, out = [];
     for (let i = 0; i < n; i++) {
-      const e = G.edge(ref, i);
+      // 7.0.0: where the roof goes on, from the line where the part we use ends (line: a person measures from the walls first)
+      const line = !!(part && part.cont[i]), e = G.edge(line ? part.part : ref, i);
       // inside the parent: the distance inward from the wall; outside (a neighbour): the gap out from our wall
       let d = Infinity;
       for (const v of pts) {
@@ -949,7 +1108,7 @@
       // full: the whole block stands in front of the wall, so every point is measured square from it.
       // A mumty flush with the house's outer wall stands over the parapet (d down to minus its
       // thickness, shown as 0); further past the wall's inner face it is beyond that wall
-      if (near && (!inside || d > -400)) out.push({ i, d: Math.round(d), e, inside, full });
+      if (near && (!inside || d > -400)) out.push(line ? { i, d: Math.round(d), e, inside, full, line } : { i, d: Math.round(d), e, inside, full });
     }
     if (!inside) {
       // a building outside ours: the gap to the one wall of ours it faces
@@ -958,7 +1117,7 @@
     }
     // the nearest wall that the whole block faces comes before a nearer one it faces only in part (the
     // inner corner of an L): a mason measures square from a wall that runs past every column
-    out.sort((a, b) => (a.full === b.full ? a.d - b.d : a.full ? -1 : 1));
+    out.sort((a, b) => (a.line ? 1 : 0) - (b.line ? 1 : 0) || (a.full === b.full ? a.d - b.d : a.full ? -1 : 1));
     const first = out[0];
     if (!first) return [];
     const second = out.find((x) => Math.abs(x.e.d[0] * first.e.d[0] + x.e.d[1] * first.e.d[1]) < 0.5);
@@ -980,7 +1139,8 @@
      floor, a part floor) up to the outer face of the walls. 6.14.3 (open point 313; Bharat, 17 Dec: "idk just fix it"):
      where the parapet stands on the chajja edge, a room stands over the walls below (P.body), never on the chajja: its
      walls are brick, and a chajja is a cantilever */
-  const limitOf = (P, room) => (room ? P.body || P.poly : P.inner);
+  // 7.0.0: past the part we use a thing may stand as far off as it does: the roof goes on under it (goesOn)
+  const limitOf = (P, room) => (P.cont ? (room ? P.far : P.farIn) : room ? P.body || P.poly : P.inner);
   const bodyOf = (w) => (w.shape === 'tree' ? G.circle(w.c[0], w.c[1], Math.max(150, Math.min(400, ((w.b && w.b.d) || 4000) * 0.06)), 12) : wallsOf(w));
   /* what a block with the outline `poly` would clash with if it stood on `on` (a block id, or null for
      the ground): { wall: P } past the walls round the roof (a room may stand up to the outer face, a thing
@@ -1039,7 +1199,7 @@
   function misfitText(bad, o) {
     if (!bad) return '';
     // 6.14.3: a room past the walls below, on the chajja of a wall whose parapet stands on the chajja edge
-    if (bad.wall && bad.below) return o && o.short ? 'the chajja of wall ' + (bad.i + 1) : U2(bad.by) + ' on the chajja of wall ' + (bad.i + 1) + ', beyond the wall below';
+    if (bad.wall && bad.below) return o && o.short ? 'the sunshade of wall ' + (bad.i + 1) : U2(bad.by) + ' on the sunshade of wall ' + (bad.i + 1) + ', beyond the wall below';
     if (bad.wall) return bad.i != null ? (o && o.short ? 'wall ' + (bad.i + 1) : U2(bad.by) + ' beyond wall ' + (bad.i + 1)) : 'beyond the edge of ' + theName(bad.wall.label);
     if (bad.block) return o && o.short ? theName(bad.block.label) : 'overlapping ' + theName(bad.block.label);
     if (bad.kid) return o && o.short ? theName(bad.kid.label) + ' on it' : theName(bad.kid.label) + ' would no longer be on it';
@@ -1119,7 +1279,7 @@
      (6.5 counted to its middle, along the line from the middle of the house.) */
   const gapOf = (H, poly) => (poly.length < 3 ? (G.inPoly(H.poly, poly[0][0], poly[0][1]) ? 0 : G.distToPoly(H.poly, poly[0])) : G.polyDist(H.poly, poly));
   function fromHouse(W, w) {
-    const H = W.house;
+    const H = W.home;
     if (!H || !w) return null;
     const v = [w.c[0] - H.c[0], w.c[1] - H.c[1]], l = Math.hypot(v[0], v[1]);
     return { d: Math.round(gapOf(H, bodyOf(w))), bearing: l < 1 ? 0 : bearingOf(W, [v[0] / l, v[1] / l]) };
@@ -1127,7 +1287,7 @@
   /* where the middle of w goes for a gap d from our house in the compass direction b from its middle: on
      that line, the first place where the gap is d */
   function atFromHouse(W, d, b, w) {
-    const H = W.house;
+    const H = W.home;
     if (!H) return null;
     const u = vecOf(W, b), rel = w ? bodyOf(w).map((q) => [q[0] - w.c[0], q[1] - w.c[1]]) : [[0, 0]];
     const at = (t) => [H.c[0] + u[0] * t, H.c[1] + u[1] * t];
@@ -1153,6 +1313,137 @@
     const x = (w2.chCut || []).find((q) => q.i === i);
     return x && x.none ? x.by : null;
   }
+  /* 7.0.0: the outline of a building beside wall i of our house (of the part we use on a roof-only plan): as long as the wall, `deep` from front to back, `gap` from it. b.side = { i, gap }
+     keeps where it was put, so it goes with its wall when the wall is measured (keepSides); a hand on it takes that away */
+  function besideWall(W, i, gap, deep) {
+    const H = W.home;
+    if (!H || !(H.poly || [])[i]) return null;
+    const e = G.edge(H.poly, i), at = (s, d) => [e.a[0] + e.d[0] * s + e.n[0] * d, e.a[1] + e.d[1] * s + e.n[1] * d];
+    return G.round(G.ccw([at(0, gap || 0), at(e.len, gap || 0), at(e.len, (gap || 0) + (deep || 9000)), at(0, (gap || 0) + (deep || 9000))]));
+  }
+  function keepSides(plan, S) {
+    if (!plan.blocks.some((b) => b.side && b.pts && !b.on)) return 0;
+    const W = world(plan, S);
+    let n = 0;
+    for (const b of plan.blocks) {
+      if (!b.side || !b.pts || b.on) continue;
+      const deep = G.edge(G.ccw(b.pts), 1).len, old = G.ccw(b.pts), pts = besideWall(W, b.side.i, b.side.gap, b.side.deep || deep);
+      if (!pts || pts.every((v, k) => old.some((q) => Math.hypot(q[0] - v[0], q[1] - v[1]) < 2))) continue;
+      const c0 = G.centroid(old), c1 = G.centroid(pts), ids = descendants(plan, b.id);
+      if (ids.length) moveBy(plan, ids, Math.round(c1[0] - c0[0]), Math.round(c1[1] - c0[1]));
+      b.pts = pts; n++;
+    }
+    return n;
+  }
+  /* 7.0.0: the facing of the house set or corrected. A thing around it that was placed by its compass direction keeps that direction (b.dir = { d (from the house), b (the bearing) }):
+     before, a tree read at 140 degrees stood at 160 after the facing went from 180 to 200, and nothing said so. What was placed against a wall stays at its wall */
+  function setFaces(plan, v, S) {
+    plan.site.faces = v == null ? null : G.norm360(v);
+    let W = null, n = 0;
+    for (const b of plan.blocks) {
+      if (!b.dir || b.on) continue;
+      W = W || world(plan, S);
+      const w = W.by.get(b.id), at = w && atFromHouse(W, b.dir.d, b.dir.b, w);
+      if (!at) continue;
+      const dir = b.dir;
+      moveBy(plan, [b.id].concat(descendants(plan, b.id)), at[0] - w.c[0], at[1] - w.c[1]);
+      b.dir = dir; n++;
+    }
+    return n;
+  }
+  /* 7.0.0: how far a thing stands from wall i of what it stands on (its inside face; the line where the roof goes on), or a building from our house: mm, below zero past it */
+  function gapTo(W, w, i) {
+    const P = w.parent ? W.by.get(w.parent) : null, ref = P ? (P.cont && P.cont[i] ? P.part : P.inner) : W.home && W.home.id !== w.id ? W.home.poly : null;
+    if (!ref || !ref[i]) return null;
+    const e = G.edge(ref, i);
+    let d = Infinity;
+    for (const v of w.poly) { const s = (v[0] - e.a[0]) * e.n[0] + (v[1] - e.a[1]) * e.n[1]; d = Math.min(d, P ? -s : s); }
+    return { i, d, e, inside: !!P };
+  }
+  /* 7.0.0: a thing put at its distances from one wall or from two that cross: at [{ i, d }]. Its size may have changed just before: it then grows away from the walls it is measured
+     from, and a true size is never refused because it was typed before the place. What stands on it goes along. The distances it had: heldBy */
+  function holdTo(plan, S, id, at) {
+    const W = world(plan, S), w = W.by.get(id);
+    if (!w || !at || !at.length) return false;
+    const g = at.map((x) => Object.assign({ to: x.d }, gapTo(W, w, x.i))).filter((x) => x.e), a = g[0], b = a && g.find((x) => Math.abs(x.e.n[0] * a.e.n[1] - x.e.n[1] * a.e.n[0]) > 0.2);
+    if (!a) return false;
+    // the way in from a wall on a roof, out from it beside the house
+    const u = (x) => (x.inside ? [-x.e.n[0], -x.e.n[1]] : x.e.n), ra = a.to - a.d, ua = u(a);
+    let t = [ua[0] * ra, ua[1] * ra];
+    if (b) { const ub = u(b), rb = b.to - b.d, det = ua[0] * ub[1] - ua[1] * ub[0]; t = [(ra * ub[1] - rb * ua[1]) / det, (ua[0] * rb - ub[0] * ra) / det]; }
+    if (Math.hypot(t[0], t[1]) < 0.5) return true;
+    const x = plan.blocks.find((y) => y.id === id), keep = { dir: x.dir, side: x.side };
+    moveBy(plan, [id].concat(descendants(plan, id)), Math.round(t[0]), Math.round(t[1]));
+    if (keep.side) x.side = keep.side;
+    return true;
+  }
+  /* the two distances the card of a thing names, to be held while something else of it changes */
+  const heldBy = (W, w) => (w && w.parent && !(w.b && w.b.att) ? wallDists(W, w).slice(0, 2).map((d) => ({ i: d.i, d: d.d })) : []);
+  /* 7.0.0: a floor on a part of the roof of P, at its wall i: as long as that wall, `depth` deep on its own roof, flush with the walls below. Its outline is typed inside its own
+     parapet (t thick; 0 none), as every roof of ours. null when the depth leaves nothing */
+  function upperAt(P, i, depth, t) {
+    const e = G.edge(P.poly, i), back = G.clipHalf(G.ccw(P.poly.map((v) => v.slice())), e.a, [-e.n[0], -e.n[1]], depth + 2 * (t || 0));
+    if (back.length < 3) return null;
+    const pts = G.inset(G.tidy(G.ccw(back)), t || 0);
+    if (!pts || Math.abs(G.area(pts)) < 1e6) return null;
+    // its wall 1 looks the way wall 1 below does
+    const d = G.edge(P.poly, 0).d, to = pts.map((_, k) => { const x = G.edge(pts, k); return x.d[0] * d[0] + x.d[1] * d[1]; }), k0 = to.indexOf(Math.max(...to));
+    return G.round(pts.slice(k0).concat(pts.slice(0, k0)));
+  }
+  /* 7.0.0: columns left for a floor to come: a grid of them, nx along the roof by ny deep, sx and sy from middle to middle, the first with its middle at `at`. Each is a block of its own
+     (our columns stand between them); b.set is the id of the first: they are moved and taken away together */
+  function stubGrid(plan, on, at, o) {
+    const ids = [], a = o.a || 0;
+    for (let j = 0; j < (o.ny || 1); j++) for (let i = 0; i < (o.nx || 1); i++) {
+      const q = G.rot([at[0] + i * (o.sx || 3000), at[1] + j * (o.sy || 3000)], at, a), b = makeBlock(plan, 'stub', q, { on, l: o.l, w: o.w, h: o.h, a });
+      plan.blocks.push(b); ids.push(b.id);
+    }
+    if (ids.length > 1) for (const b of plan.blocks) if (ids.includes(b.id)) b.set = ids[0];
+    return ids;
+  }
+  const mates = (plan, id) => { const b = plan.blocks.find((x) => x.id === id); return b && b.set ? plan.blocks.filter((x) => x.set === b.set && x.id !== id).map((x) => x.id) : []; };
+  /* 7.0.0: a full house taken on as a roof only plan, and back (the brief, B: "It can be switched later without losing any work"). Every block and table stays where it is.
+     To roof only: the outline is known, so nothing of it goes; the part we use is drawn round our tables on the house roof (plan.use), 500 clear of them and as far as a wall that is
+     less than 1,500 away. To the full house: that part goes; a side where the roof went on (cont) becomes an edge, past[i] mm from the line (asked of the person), or, not known yet,
+     where it was drawn, its walls then counted as not measured */
+  function toRoofOnly(plan, S) {
+    plan.scope = 'roof';
+    const W = world(plan, S), H = W.house;
+    if (!H || H.cont || H.shape !== 'prism') return plan;
+    const foot = RP.solar.build(plan, W, S).filter((g) => g.ours && g.on === H.id).map((g) => g.steelFoot || g.foot).flat();
+    if (!foot.length) { delete plan.use; return plan; }
+    const c = H.c, a = -Math.atan2(G.edge(H.inner, 0).d[1], G.edge(H.inner, 0).d[0]), inn = H.inner.map((v) => G.rot(v, c, a)), b = G.bbox(foot.map((v) => G.rot(v, c, a))), r = G.bbox(inn);
+    const box = [b[0] - 500, b[1] - 500, b[2] + 500, b[3] + 500].map((v, i) => (i < 2 ? (v - r[i] < 1500 ? r[i] : v) : r[i] - v < 1500 ? r[i] : v));
+    const p = G.clipConvex(G.ccw(inn), [[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]]);
+    if (p.length >= 3) plan.use = { pts: G.round(G.tidy(G.ccw(p.map((v) => G.rot(v, c, -a))))) }; else delete plan.use;
+    return plan;
+  }
+  function toFullHouse(plan, S, past) {
+    const H = houseBlock(plan), cont = H && H.pts ? contOf(H, H.pts.length) : null;
+    delete plan.scope; delete plan.use;
+    if (!cont) { if (H) delete H.cont; return plan; }
+    const pts = G.ccw(H.pts), n = pts.length, W = world(plan, S), w = W.by.get(H.id), by = goesOn(plan, W, Object.assign({}, w, { poly: w.part }), cont).by;
+    const d = cont.map((c, i) => (c ? Math.max(0, past && past[i] != null ? past[i] : by[i]) : 0)), out = G.insetEdges(pts, d.map((v) => -v));
+    if (out) {
+      H.pts = G.round(out);
+      // a wall is as long as measured only when the sides at both its ends are known
+      if (H.m) for (let i = 0; i < n; i++) for (const k of [(i + n - 1) % n, (i + 1) % n]) if (cont[k] && !(past && past[k] != null)) delete H.m['e' + i];
+      if (H.m && H.m.e0 !== undefined) for (let i = 0; i < n; i++) if (cont[i] && past && past.every((v, k) => !cont[k] || v != null)) H.m['e' + i] = 1;
+    }
+    delete H.cont;
+    return plan;
+  }
+  /* 7.0.0: is mapping the roof alone enough? From what is known at once: how much of the roof is used (Whole roof, A part, Beside existing panels, Shared terrace), the floors of the
+     building, and the size of the system against the roof. need: twice the glass (room to walk and to stand clear of things); over MUCH times that is far more roof than the
+     system needs. { scope: 'roof' or 'full', why: 'use', 'floors', 'size' or '' } */
+  const MUCH = 4;
+  function scopeFor(o) {
+    if (o.use && o.use !== 'whole') return { scope: 'roof', why: 'use' };
+    const need = o.panels > 0 ? (2 * o.panels * (o.L || 2278) * (o.W || 1134)) / 1e6 : 0;
+    if (o.area > 0 && need > 0 && o.area > MUCH * need) return { scope: 'roof', why: 'size', times: Math.round(o.area / need) };
+    if (!o.use && o.floors >= 4) return { scope: 'roof', why: 'floors' };
+    return { scope: 'full', why: '' };
+  }
   /* 6.17.2 (the tenth paper, M15 and M7). The wall colours of our house, for the 3D view only: key, name, colour;
      cream is the colour of every plan made before. And what adjoins each wall of the house, as Quick start asks it:
      site.sides = [{ wall, kind: 'road' | 'open' | 'building' }]; only a road is drawn. */
@@ -1164,6 +1455,6 @@
     p.site.sides = rest.sort((a, b) => a.wall - b.wall);
     return p;
   }
-  RP.plan = { LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

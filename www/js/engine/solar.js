@@ -160,6 +160,9 @@
     return null;
   }
 
+  /* 7.0.0: a part of the roof the family uses (a drying, a sitting, a prayer area: k.pass, a person's height) may lie under a table whose glass is that high at its low edge; no
+     column stands in it (the check of the blocks) */
+  const passOver = (w, g) => !!(w.k.pass && (g.kg ? g.kg.lowEdge : g.kind === 'raised' ? g.t.front || 0 : 0) >= w.k.pass);
   /* inward distance of point q from edge e (negative: outside the wall) */
   const inward = (q, e) => -((q[0] - e.a[0]) * e.n[0] + (q[1] - e.a[1]) * e.n[1]);
 
@@ -181,7 +184,7 @@
         if (w.shape === 'zone') return { bad: w };
         // a covered duct (tattar) is part of the roof: a leg may stand on it; an open one it may not
         if (w.shape === 'hole' && (w.b.cover || 'tattar') !== 'open') continue;
-        if (w.k.room && w.shape === 'prism' && G.inside(sq, w.poly, 1)) { if (!on || w.top > on.top) on = w; continue; }
+        if (w.k.room && w.shape === 'prism' && !noPanels(w) && G.inside(sq, w.poly, 1)) { if (!on || w.top > on.top) on = w; continue; }
         return { bad: w };
       }
       return { on };
@@ -248,6 +251,21 @@
     }
     return worst;
   }
+  /* 7.0.0: a roof that takes no panels of ours (stone slab, metal sheet, clay tile), and the part of the roof that was mapped on a roof-only plan (Sf.use): nothing of a table past it, neither
+     a column nor glass, because what stands there was not measured. The sides where the part ends at an edge of the roof keep their own checks. { why, mm } or null */
+  function outsideUse(Sf, pts) {
+    if (!Sf.use) return null;
+    let worst = null;
+    const n = Sf.use.length;
+    for (let i = 0; i < n; i++) {
+      if (Sf.cont ? !Sf.cont[i] : false) continue;
+      const e = G.edge(Sf.use, i);
+      if (!Sf.cont) { const m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]; if (G.distToPoly(Sf.inner, m) < 60) continue; }
+      for (const q of pts) { const d = -inward(q, e); if (d > 1 && (!worst || d > worst.mm)) worst = { i, mm: d }; }
+    }
+    return worst ? { why: 'Beyond the mapped area at side ' + (worst.i + 1) + ' by ' + mmT(worst.mm) + ' mm', mm: worst.mm } : null;
+  }
+  const noPanels = (Sf) => RP.plan.roofLine(RP.plan.roofOf(Sf.b));
   /* is the table fit to build where it is: { ok, why, mm, dz, over, legs } */
   function check(plan, g, W, S, ourOthers) {
     const res = { ok: false, why: '', mm: 0, dz: 0, over: [], legs: null };
@@ -255,6 +273,7 @@
     const no = (why, mm, kind) => { res.why = why; res.mm = Math.round(mm || 0); res.kind = kind || 'wall'; return res; };
     if (!Sf) return no('Not on a roof');
     if (Sf.shape !== 'prism') return no('Panels are placed on flat roofs only');
+    if (noPanels(Sf)) return no(noPanels(Sf), 0, 'roof');
     const gapW = plan.solar.wallGap != null ? plan.solar.wallGap : S.wallGap;
     const inner = Sf.inner, ni = inner.length;
     // 1. inside the walls, the wall gap from their inside face
@@ -275,6 +294,8 @@
     }
     if (worst) return no((worst.s < 1 ? 'Touches wall ' : 'Too close to wall ') + (worst.i + 1) + ': ' + Math.round(Math.max(0, worst.s)) + ' mm, ' + gapW + ' mm needed', worst.short, 'wall');
     for (let i = 0; i < ni; i++) { const e = G.edge(inner, i); if (G.segX(e.a, e.b, g.foot[0], g.foot[2]) || G.segX(e.a, e.b, g.foot[1], g.foot[3])) return no('Over the corner at wall ' + (i + 1), 0, 'wall'); }
+    const past = outsideUse(Sf, g.foot);
+    if (past) return no(past.why, past.mm, 'use');
     // 2. what is under it; over a room a raised table lifts itself
     const low = g.kind === 'low';
     const margin = low ? (S.itemGap || 300) : 0;
@@ -289,7 +310,7 @@
       return vmin;
     };
     for (const w of obs) {
-      if (w.shape === 'zone') { if (G.overlap(w.poly, g.foot)) return no('On the ' + w.label.toLowerCase(), 0, 'item'); continue; }
+      if (w.shape === 'zone') { if (!passOver(w, g, 0) && G.overlap(w.poly, g.foot)) return no('On the ' + w.label.toLowerCase(), 0, 'item'); continue; }
       if (w.shape === 'hole') { if (low && (w.b.cover || 'tattar') === 'open' && G.overlap(w.poly, g.foot)) return no('Over the open duct', 0, 'item'); continue; }
       if (low) { if (G.overlap(w.poly, G.inset(g.foot, -margin) || g.foot)) return no((G.overlap(w.poly, g.foot) ? 'On the ' : 'Too close to the ') + w.label.toLowerCase(), 0, 'item'); continue; }
       if (!w.k.room || g.t.raise === false) continue;
@@ -315,7 +336,7 @@
     res.legs = L;
     // 6.14: no leg on a chajja under a parapet on its edge (a cantilever)
     const cant = onChajja(Sf, L.list.filter((x) => !x.on).map((x) => ({ pts: [[x.x, x.y]], name: 'A leg' })));
-    if (cant) return no(cant.name + ' is on the chajja of wall ' + (cant.i + 1) + ', ' + Math.round(cant.d) + ' mm beyond the wall below it: a cantilever', cant.d, 'leg');
+    if (cant) return no(cant.name + ' is on the sunshade of wall ' + (cant.i + 1) + ', ' + Math.round(cant.d) + ' mm beyond the wall below it: a cantilever', cant.d, 'leg');
     // 4. our other tables on the same roof; existing panels there (6.3.2) with the clearance round objects
     for (const o of ourOthers || []) {
       if (o.on !== g.on) continue;
@@ -342,7 +363,7 @@
     });
     return { ok: true, list: out, pairs: kg.us.length };
   }
-  const lower = (t) => t.toLowerCase().replace(/\bac\b/g, 'AC');
+  const lower = (t) => RP.plan.low(t);
   const legWord = (l) => (l.front ? 'Front' : 'Rear') + ' block ' + l.name.slice(1);
 
   /* 6.11: a tank (or a tank on a stand) and the air vent pipe: round things measured by their true circles */
@@ -360,6 +381,7 @@
     const Sf = g.surf, kg = g.kg;
     if (!Sf) return no('Not on a roof');
     if (Sf.shape !== 'prism') return no('Panels are placed on flat roofs only');
+    if (noPanels(Sf)) return no(noPanels(Sf), 0, 'roof');
     const L = kitLegs(g);
     res.legs = L;
     if (kg.bad) return no(kg.bad, 0, 'kit');
@@ -380,7 +402,10 @@
     }
     // 1b. 6.14: where the parapet stands on the chajja edge, the strip past the wall below is a cantilever: no block on it
     const cant = onChajja(Sf, L.list.map((leg) => ({ pts: leg.sq, name: legWord(leg) })));
-    if (cant) return no(cant.name + ' is on the chajja of wall ' + (cant.i + 1) + ', ' + mmT(cant.d) + ' mm beyond the wall below it: a cantilever', cant.d, 'leg');
+    if (cant) return no(cant.name + ' is on the sunshade of wall ' + (cant.i + 1) + ', ' + mmT(cant.d) + ' mm beyond the wall below it: a cantilever', cant.d, 'leg');
+    // 1c. 7.0.0: inside the part of the roof that was mapped
+    const past = outsideUse(Sf, g.steelFoot || g.foot);
+    if (past) return no(past.why, past.mm, 'use');
     // 2. no block on a thing, a duct or a kept free area
     const obs = obstacles(g, W, 320);
     for (const leg of L.list) for (const w of obs) {
@@ -413,7 +438,7 @@
     const sideLow = kg.kit.sideKind === 'none' ? Infinity : g.base + kg.colTopB - f.side.colDown, sideV = kg.at(f.D + f.A / kg.cos - f.side.rafterBack, 0)[0];
     for (const w of obs) {
       if (w.shape === 'hole') continue;
-      if (w.shape === 'zone') { if (G.overlap(w.poly, g.foot)) return no('Over the ' + lower(w.label), 0, 'item'); continue; }
+      if (w.shape === 'zone') { if (!passOver(w, g) && G.overlap(w.poly, g.foot)) return no('Over the ' + lower(w.label), 0, 'item'); continue; }
       const top = w.z1 + (w.par ? w.par.h : 0), name = lower(w.label);
       const part = G.clipConvex(G.ccw(w.poly), g.steelFoot);
       if (part.length >= 3 && Math.abs(G.area(part)) > 100) {
@@ -523,7 +548,7 @@
       const f = checkKit(plan, g2, W, S, others);
       if (f.ok && !(f.out && f.out.length)) return add;
       // a block off the roof or on a thing stays so at any height
-      if (!f.ok && (f.kind === 'leg' || f.kind === 'table' || f.kind === 'kit' || f.kind === 'neighbour')) return null;
+      if (!f.ok && (f.kind === 'leg' || f.kind === 'table' || f.kind === 'kit' || f.kind === 'neighbour' || f.kind === 'use' || f.kind === 'roof')) return null;
     }
     return null;
   }

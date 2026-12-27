@@ -45,7 +45,7 @@ test('6.14.1: a plan made before says what stands past a wall', () => {
   const p = PL.samplePlan(S), ac = p.blocks.find((b) => b.kind === 'ac');
   ac.pts = PL.edgeLenPts(ac.pts, 0, 1400);
   const res = R.evaluate(p, S), line = R.issues(p, S, res).find((x) => x.ref && x.ref.past);
-  assert.equal(line.text, 'The AC extends 425 mm beyond wall 2 of the house. Move it inside.');
+  assert.equal(line.text, 'The AC unit extends 425 mm beyond wall 2 of the house. Move it inside.');
   assert.ok(res.clash.includes(ac.id), 'red on the view');
   assert.equal(R.checks(p, S, res).find((c) => c.key === 'inside').ok, false);
 });

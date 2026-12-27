@@ -79,6 +79,11 @@
       }
       // 6.11: the pipe of a tank is a rod (W.rods); a sheet roof by its slope, in strips, stopping the share its sheet stops
       if (w.kind === 'pipe') continue;
+      // 7.0.0: a roof that slopes: what lies under its planes, over each convex piece of its outline (roof: the planes)
+      if (w.shape === 'pitched') {
+        for (const p of w.pitch.pieces) out.push(Object.assign(prism(p, w.z0, w.z1 + up, w.id), { roof: up ? w.pitch.planes.map((F) => Object.assign({}, F, { z: F.z + up })) : w.pitch.planes }));
+        continue;
+      }
       if (w.shape === 'sheet') {
         const sh = RP.plan.sheetOf(w);
         for (const st of sh.strips) out.push(Object.assign(prism(st.poly, st.z0 - 50, st.z1 + up, w.id), sh.op < 1 ? { op: sh.op } : {}));
@@ -94,14 +99,15 @@
           for (let i = 0; i < n; i++) {
             const pe = w.par.edges ? w.par.edges[i] : w.par;
             if (!(pe.h > 0)) continue;
-            if (!pe.rail && !pe.secs) { out.push(prism(G.ccw([p[i], p[(i + 1) % n], q[(i + 1) % n], q[i]]), w.z1, w.z1 + pe.h + up, w.id)); continue; }
+            if (!pe.rail && !pe.secs && !pe.open) { out.push(prism(G.ccw([p[i], p[(i + 1) % n], q[(i + 1) % n], q[i]]), w.z1, w.z1 + pe.h + up, w.id)); continue; }
             // 6.11: a railing (solid to its base wall, its bars a thin net above) and sections of another height
             const e = G.edge(p, i), t = pe.t, L = e.len;
             for (const pc of RP.plan.parPieces(w, i)) {
               const a = pc.s0 < 1 ? p[i] : [e.a[0] + e.d[0] * pc.s0, e.a[1] + e.d[1] * pc.s0], b = pc.s1 > L - 1 ? p[(i + 1) % n] : [e.a[0] + e.d[0] * pc.s1, e.a[1] + e.d[1] * pc.s1];
               const ai = pc.s0 < 1 ? q[i] : [a[0] - e.n[0] * t, a[1] - e.n[1] * t], bi = pc.s1 > L - 1 ? q[(i + 1) % n] : [b[0] - e.n[0] * t, b[1] - e.n[1] * t];
               const poly = G.ccw([a, b, bi, ai]);
-              if (pc.solid > 0) out.push(prism(poly, w.z1, w.z1 + pc.solid + (pc.rail ? 0 : up), w.id));
+              // 7.0.0: a perforated parapet lets the open share of its wall through
+              if (pc.solid > 0) out.push(pc.open ? Object.assign(prism(poly, w.z1, w.z1 + pc.solid + up, w.id), { op: 1 - pc.open }) : prism(poly, w.z1, w.z1 + pc.solid + (pc.rail ? 0 : up), w.id));
               if (pc.rail && pc.h > pc.solid) out.push(Object.assign(prism(poly, w.z1 + pc.solid, w.z1 + pc.h + up, w.id), { op: pe.type === 'pipes' ? 0.12 : 0.22 }));
             }
           }
@@ -133,7 +139,26 @@
     if (t1 <= t0) return false;
     const ax = P[0] + s[0] * t0, ay = P[1] + s[1] * t0, bx = P[0] + s[0] * t1, by = P[1] + s[1] * t1;
     if (Math.max(ax, bx) < c.bb[0] || Math.min(ax, bx) > c.bb[2] || Math.max(ay, by) < c.bb[1] || Math.min(ay, by) > c.bb[3]) return false;
+    if (c.roof) return underRoof(P, s, c, t0, t1);
     return G.segHitsPoly([ax, ay], [bx, by], c.poly);
+  }
+  /* 7.0.0: does the line from P to the sun, between t0 and t1 along it, run through what lies under the planes of a roof (c.roof) over a convex outline: each side of the outline and
+     each plane cuts the line, and a piece has to be left */
+  function underRoof(P, s, c, t0, t1) {
+    let lo = t0, hi = t1;
+    const cut = (f0, f1) => {      // the part of the line where f0 + f1 t <= 0
+      if (Math.abs(f1) < 1e-12) return f0 <= 0;
+      const t = -f0 / f1;
+      if (f1 > 0) { if (t < hi) hi = t; } else if (t > lo) lo = t;
+      return hi > lo;
+    };
+    const p = c.poly, n = p.length;
+    for (let i = 0; i < n; i++) {
+      const a = p[i], b = p[(i + 1) % n], nx = b[1] - a[1], ny = a[0] - b[0];
+      if (!cut((P[0] - a[0]) * nx + (P[1] - a[1]) * ny, s[0] * nx + s[1] * ny)) return false;
+    }
+    for (const F of c.roof) if (!cut(P[2] - F.z - F.k * ((P[0] - F.a[0]) * F.n[0] + (P[1] - F.a[1]) * F.n[1]), s[2] - F.k * (s[0] * F.n[0] + s[1] * F.n[1]))) return false;
+    return hi - lo > 1e-6;
   }
   /* how much of the sun is stopped on the way to P: 0 none, 1 all. One tree or tower counts once,
      however many of its parts the line passes through (its densest part first in the list). */
@@ -757,6 +782,8 @@
       let q = G.inset(G.ccw(c.poly.map((v) => v.slice())), -e) || [[c.bb[0] - e, c.bb[1] - e], [c.bb[2] + e, c.bb[1] - e], [c.bb[2] + e, c.bb[3] + e], [c.bb[0] - e, c.bb[3] + e]];
       const k = cut.get(c.id); if (k) q = G.clipHalf(q, k.a, [-k.n[0], -k.n[1]], 0);
       if (q.length >= 3) { c.poly = q; c.bb = G.bbox(q); }
+      // (a sloping roof that may stand e to any side is as high there as e further up its slope)
+      if (c.roof) { c.roof = c.roof.map((F) => Object.assign({}, F, { z: F.z + F.k * e })); }
     }
     if (!all.length) return false;
     const T = yearTables(W, tables, all, null).filter((g) => g.cs.length);

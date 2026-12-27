@@ -119,7 +119,7 @@ roof on two levels), 1 open until Bharat answers (brick slab).
 
 ## 4. What the app says of a roof it does not design for
 
-One line, at the moment the type is chosen and under the panels' count, nowhere else: **"Stone slab roof: no structure of ours, no panels placed."**
+One line, at the moment the type is chosen and under the panels' count, nowhere else: **"Stone slab roof: no structure available, no panels placed."**
 (the same for Metal sheet roof, Clay tile roof). The roof is drawn as it is and shades what stands beside it. A house with a flat concrete part keeps its
 panels on that part. The app never says that a structure is safe on a roof or in a city's wind.
 

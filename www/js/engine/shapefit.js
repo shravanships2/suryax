@@ -182,6 +182,41 @@
     return false;
   }
 
-  RP.shapefit = { DIRS, solve, walk };
+  /* ---------- 7.0.0: the outlines asked by their numbers, without drawing ----------
+     An L: the whole length and depth and the piece that is missing at one corner (0 front left, 1 front right, 2 rear right, 3 rear left), as its two sides. Wall 1 stays the front wall,
+     its left end the start; { pts } or { why } (the piece as large as the roof) */
+  function cutCorner(l, w, cl, cw, corner) {
+    if (!(l > 0 && w > 0 && cl > 0 && cw > 0)) return { why: 'Enter all four lengths' };
+    if (cl >= l - 300 || cw >= w - 300) return { why: cl >= l - 300 ? 'The cut is as long as the front' : 'The cut is as deep as the side' };
+    const P = [
+      [[cl, 0], [l, 0], [l, w], [0, w], [0, cw], [cl, cw]],
+      [[0, 0], [l - cl, 0], [l - cl, cw], [l, cw], [l, w], [0, w]],
+      [[0, 0], [l, 0], [l, w - cw], [l - cl, w - cw], [l - cl, w], [0, w]],
+      [[0, 0], [l, 0], [l, w], [cl, w], [cl, w - cw], [0, w - cw]],
+    ][((corner || 0) + 4) % 4];
+    return { pts: P.map((q) => q.map(Math.round)) };
+  }
+  /* A roof whose corners are not square: its four sides and the diagonal from the front left corner to the rear right one, by the tape (it cannot measure an angle). Two triangles over
+     the diagonal: { pts } or { why, range: [least, most] of the diagonal } where the lengths do not meet */
+  function slanted(front, right, rear, left, diag) {
+    if (!(front > 0 && right > 0 && rear > 0 && left > 0)) return { why: 'Enter the four sides' };
+    const lo = Math.max(Math.abs(front - right), Math.abs(rear - left)), hi = Math.min(front + right, rear + left);
+    if (hi - lo < 2) return { why: 'The four sides do not close: measure them again' };
+    // the least and the most a diagonal of a roof can be: no corner under 25 or over 155 degrees
+    const by = (a, b, deg) => Math.sqrt(a * a + b * b - 2 * a * b * Math.cos((deg * Math.PI) / 180)), least = Math.max(by(front, right, 25), by(rear, left, 25)), most = Math.min(by(front, right, 155), by(rear, left, 155));
+    const range = [Math.ceil(Math.max(lo + 1, least)), Math.floor(Math.min(hi - 1, most))];
+    if (range[0] > range[1]) return { why: 'The four sides do not close: measure them again' };
+    if (!(diag > 0)) return { why: 'Enter the diagonal', range };
+    if (diag < range[0] || diag > range[1]) return { why: 'The diagonal does not meet the sides', range };
+    const cx = (front * front + diag * diag - right * right) / (2 * front), cy = Math.sqrt(Math.max(0, diag * diag - cx * cx));
+    const t = Math.atan2(cy, cx), k = (left * left + diag * diag - rear * rear) / (2 * left * diag), a = t + Math.acos(Math.max(-1, Math.min(1, k)));
+    const pts = [[0, 0], [front, 0], [cx, cy], [left * Math.cos(a), left * Math.sin(a)]].map((q) => q.map(Math.round));
+    if (crosses(pts)) return { why: 'The diagonal does not meet the sides', range };
+    return { pts, range };
+  }
+  /* the diagonal the four sides would have if the front left corner were square: the value offered before it is measured */
+  const squareDiag = (front, right, rear, left) => { const q = slanted(front, right, rear, left, Math.hypot(front, right)); return q.pts ? Math.round(Math.hypot(front, right)) : q.range ? Math.round((q.range[0] + q.range[1]) / 2) : null; };
+
+  RP.shapefit = { DIRS, solve, walk, cutCorner, slanted, squareDiag };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.shapefit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -164,7 +164,7 @@
      (training.js of the screens knows them). No number of a result stands here. */
   const LEVELS = [['basic', 'Basic'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
   const PLANS = [
-    { level: 'basic', id: 'b1', title: 'Independent house', size: '3 kW', plot: '100 sq yd · G+1', site: 'Open roof, mumty with tank at the rear',
+    { level: 'basic', id: 'b1', title: 'Independent house', size: '3 kW', plot: '100 sq yd · G+1', site: 'Open roof, staircase headroom with tank at the rear',
       shows: ['Complete workflow', 'Auto layout', 'Design PDF'], tasks: [['compare', 'Size comparison: 2, 3 and 4 kW'], ['pdf', 'Design PDF: review every page']] },
     { level: 'basic', id: 'b2', title: 'Row house', size: '2 kW', plot: '55 sq yd · G+1', site: 'Narrow roof, wall to wall on both sides',
       shows: ['Table sizes that fit', 'Maximum capacity'], tasks: [['fits', 'Table sizes that fit: the 6-panel table'], ['compare', 'Maximum capacity of this roof']] },
