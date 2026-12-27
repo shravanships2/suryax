@@ -479,11 +479,14 @@
      13,200 x 12,400 of a terrace of which 7,200 x 6,400 was measured). The building is DRAWN some metres past the part for the pictures; of that no edge, no length and no area is on a plan: the
      real walls run on out of the drawing, as they do on site, and a side where the roof goes on is named, without an edge (RP.plan.measured) */
   const areaOf = (H) => (H.cont ? H.part : H.use) || null, USE = '#C98A12', USE_INK = '#7A5200';
-  /* the thin line round the part in use, with its name: beside a corner ('chip', on a picture) or inside it */
+  /* the thin line round the part in use, with its name: beside its corner highest on the page ('chip', on a picture) or inside it */
   function useLine(ctx, pts, box, how) {
     shape(ctx, pts, { stroke: USE, lw: 2.5 });
-    const x0 = Math.min(...pts.map((q) => q[0])), y0 = Math.min(...pts.map((q) => q[1])), s = 'Area in use';
-    if (how !== 'chip') { text(ctx, s, x0 + 12, y0 + 24, { px: 17, w: 600, c: USE_INK, halo: true }); return; }
+    const top = Math.min(...pts.map((q) => q[1])), [x0, y0] = pts.filter((q) => q[1] < top + 4).sort((a, b) => a[0] - b[0])[0], s = 'Area in use';
+    if (how !== 'chip') {
+      const c = G.centroid(pts), in0 = [[x0 + 12, y0 + 8], [x0 + 110, y0 + 28]].every((q) => G.inPoly(pts, q[0], q[1]));
+      text(ctx, s, in0 ? x0 + 12 : c[0], in0 ? y0 + 24 : c[1], { px: 17, w: 600, c: USE_INK, halo: true, al: in0 ? 'left' : 'center' }); return;
+    }
     ctx.font = font(600, 19);
     const w = ctx.measureText(s).width + 20, x = Math.max(box.x + 8, Math.min(box.x + box.w - w - 8, x0)), y = y0 - 38 > box.y + 6 ? y0 - 36 : y0 + 8;
     ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(x, y, w, 30);
@@ -524,7 +527,8 @@
   /* the roof and what stands on it: outlines, wall lengths, a mark on every item */
   function roofPlan(ctx, W, box, o) {
     o = o || {};
-    const H = W.house, M = PL.measured(H), T = fit2d(roofBox(W, o.res), box, o.pad || 120), n = M.sides.length;
+    // (a part of a roof: room at its left and right for the names of the sides where the roof goes on)
+    const H = W.house, M = PL.measured(H), T = fit2d(roofBox(W, o.res), M.part && o.walls !== false ? { x: box.x + 100, y: box.y, w: box.w - 200, h: box.h } : box, o.pad || 120), n = M.sides.length;
     ourRoof(ctx, W, T, box, { use: o.walls !== false });
     // 6.14: the walls below, dashed, where the parapet stands on the chajja edge (no column on the chajja)
     if (H.body && !M.part) shape(ctx, H.body.map(T.P), { stroke: C.ink3, lw: 1.5, dash: [8, 6] });
@@ -622,7 +626,7 @@
     northArrow(ctx, W, box.x + box.w - 70, box.y + 80);
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 24);
     let y = box.y + box.h + 30;
-    const par = edgeText(H), go = M.sides.filter((s) => s.goes).map((s) => s.i + 1);
+    const par = M.sides.every((s) => s.goes) ? '' : edgeText(H), go = M.sides.filter((s) => s.goes).map((s) => s.i + 1);
     if (H.body) y = caption(ctx, 'Dashed: the walls below, where the parapet is on the sunshade edge. The sunshade beyond them is a cantilever: no column or civil block on it.', y + 8) - 6;
     y = caption(ctx, M.part ? 'Area in use ' + (PL.isRect(M.poly) ? mm(M.sides[0].len) + ' × ' + mm(M.sides[1].len) + ' mm, ' : '') + (M.area / 1e6).toFixed(1) + ' m². ' + (par ? par + ' ' : '') + 'The roof continues at ' + (go.length === 1 ? 'side ' : 'sides ') + go.join(', ').replace(/, (\d+)$/, ' and $1') + '. Lengths in mm' + (M.inside ? ', inside the parapet.' : '.')
       : H.ins ? 'Roof area inside the parapet ' + (Math.abs(G.area(H.inner)) / 1e6).toFixed(1) + ' m² (' + (H.area / 1e6).toFixed(1) + ' m² to the outside of the walls). ' + par + ' Lengths in mm, inside the parapet.'
@@ -656,7 +660,9 @@
     // 7.0.0: of a part of a roof the part, with its real walls; the others stand at their measured distance from it
     const M = PL.measured(H), pts2 = [].concat(M.poly, ...around.map((w) => w.poly)), T = fit2d(M.part ? G.bbox(pts2) : around.length ? W.bb : H.bb, box, 50);
     if (M.part) { shape(ctx, M.poly.map(T.P), { fill: C.mint }); ourRoof(ctx, W, T, box, { beyond: false, stroke: C.green, lw: 3 }); for (const s of M.sides) if (s.goes) { ctx.strokeStyle = USE; ctx.lineWidth = 2; ctx.setLineDash([7, 6]); seg(ctx, T.P(s.e.a), T.P(s.e.b)); ctx.setLineDash([]); } } else shape(ctx, H.poly.map(T.P), { fill: C.mint, stroke: C.green, lw: 3 });
-    const hc = T.P(M.part ? G.centroid(M.poly) : H.c); text(ctx, M.part ? 'Area in use' : 'Project roof', hc[0], hc[1], { px: 18, w: 600, c: C.greenD, al: 'center', bl: 'middle' });
+    const hc = T.P(M.part ? G.centroid(M.poly) : H.c); // (a part that is small beside what stands far from it has its name under it)
+    const pb = G.bbox(M.poly.map(T.P)), slim = M.part && pb[2] - pb[0] < 130;
+    text(ctx, M.part ? 'Area in use' : 'Project roof', slim ? Math.max(box.x + 60, Math.min(box.x + box.w - 60, hc[0])) : hc[0], slim ? Math.min(box.y + box.h - 14, pb[3] + 20) : hc[1], { px: 18, w: 600, c: C.greenD, al: 'center', bl: 'middle', halo: slim });
     for (const w of low) drawBlock(ctx, T, w, { fill: '#F3F3F5', stroke: C.ink3, lw: 1.5 });
     things.forEach((w) => drawBlock(ctx, T, w, { fill: '#E3E4E8' }));
     const at = placeTags(T, things, 15);
@@ -748,7 +754,9 @@
       // the part of the roof round the tables, cut at the edge of the box
       ctx.save();
       ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
-      const walls = ourRoof(ctx, W, T, box, { use: plans.some((q) => q.refs.some((d) => d.line)) });
+      const walls = ourRoof(ctx, W, T, box);
+      // 7.0.0: a table measured from the end of the part in use, for want of a second wall: that side is drawn, dashed, and named
+      for (const d of [].concat(...plans.map((q) => q.refs)).filter((d, k, l) => d.line && l.findIndex((x) => x.i === d.i) === k)) { const e = PL.measured(H).sides[d.i].e; ctx.strokeStyle = USE; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); seg(ctx, T.P(e.a), T.P(e.b)); ctx.setLineDash([]); walls.push({ i: d.i, e, side: true }); }
       for (const w of W.list) if (onRoof(W, w)) drawBlock(ctx, T, w, { fill: '#EFEFEA', stroke: C.ink3, lw: 1.5 });
       ctx.restore();
       ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.strokeRect(box.x, box.y, box.w, box.h);
@@ -760,14 +768,14 @@
         for (let i = 0; i + 1 < F.length; i++) mid(F[i], F[i + 1], T.N([-g.v[0], -g.v[1]]));
         if (F.length && B.length) mid(F[F.length - 1], B[B.length - 1], T.N(g.u));
       }
-      for (const { i, e } of walls) {
+      for (const { i, e, side } of walls) {
         const c = clipSeg(e.a, e.b, R), nn = T.N(e.n);
         if (!c || Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) < 600) continue;
         const inBox = (q) => !(q[0] < box.x + 50 || q[0] > box.x + box.w - 50 || q[1] < box.y + 16 || q[1] > box.y + box.h - 16);
         const spots = [0.5, 0.7, 0.3, 0.85, 0.15].map((k) => { const m = T.P([c[0][0] + (c[1][0] - c[0][0]) * k, c[0][1] + (c[1][1] - c[0][1]) * k]); return [m[0] + nn[0] * 30, m[1] + nn[1] * 30]; }).filter(inBox);
         const q = spots.find((s) => !said.some((d) => Math.abs(d[0] - s[0]) < 95 && Math.abs(d[1] - s[1]) < 26)) || spots[0];
         if (!q) continue;
-        text(ctx, 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
+        text(ctx, side ? 'Side ' + (i + 1) : 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
       }
     }
     const keep = [];

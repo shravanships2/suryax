@@ -1039,7 +1039,7 @@
   /* the number of each wall of the building P, on its top at the middle of the wall, a little in from the edge so the
      dots of a picked block stay clear; only where it is on the screen */
   function wallNumbers(P, cs, only) {
-    const poly = P.inner || P.poly, n = poly.length, E = P.par ? P.par.edges : null;
+    const poly = P.cont ? P.part : P.inner || P.poly, n = poly.length, E = P.par ? P.par.edges : null;   // (7.0.0: a part of a roof by its own sides)
     const c0 = cs || scr(P.c[0], P.c[1], P.top);
     if (!c0) return;
     const vw = view.clientWidth, vh = view.clientHeight;

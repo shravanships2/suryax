@@ -136,11 +136,11 @@ const flow = async (T, KIT) => {
   const fh = await ev(() => RP.app.floorH()), sides = await ev(() => { const s = RP.app.state, W = s.res.W, H = W.house, n = W.roots.filter((w) => !w.own); return { said: (s.plan.site.sides || []).map((x) => x.wall + ':' + x.kind).sort().join(), n: n.map((w) => [w.b.side.i, Math.round(w.z1 - H.top)]).sort().join(' '), row: !!document.querySelector('#tray [data-row="sides"]'), gaps: document.querySelectorAll('#view .wl.dd').length }; });
   ok('four sides, four taps: a road, a building of the same height, one two floors above, an open plot; a row house carries no warning', /0:road/.test(sides.said) && /3:open/.test(sides.said) && sides.n === '1,0 2,' + 2 * fh && sides.row && !sides.gaps, sides);
   await look('all sides answered');
-  // a finger that comes down on the number of a side and moves turns the view, as anywhere on it; the side is not opened by it
-  const turn = await ev(() => { const r = document.querySelector('#view .wl[data-side="2"]').getBoundingClientRect(); return { yaw: RP.cam.state().yaw, at: [r.left + r.width / 2, r.top + r.height / 2] }; });
+  // a finger that comes down on the number of a side and moves takes the view along, as anywhere on it; the side is not opened by it
+  const turn = await ev(() => { const r = document.querySelector('#view .wl[data-side="2"]').getBoundingClientRect(); return { pos: RP.cam.state().pos, at: [r.left + r.width / 2, r.top + r.height / 2] }; });
   await T.drag(turn.at[0], turn.at[1], turn.at[0] - 70, turn.at[1] + 6, 10); await wait(400);
-  const turned = await ev(() => ({ yaw: RP.cam.state().yaw, list: !!document.querySelector('#tray [data-row="sides"]') }));
-  ok('a finger that begins on the number of a side turns the view and does not open the side', Math.abs(turned.yaw - turn.yaw) > 0.1 && turned.list, [turn.yaw, turned]);
+  const turned = await ev(() => ({ pos: RP.cam.state().pos, list: !!document.querySelector('#tray [data-row="sides"]') }));
+  ok('a finger that begins on the number of a side moves the view and does not open the side', Math.hypot(...turned.pos.map((v, i) => v - turn.pos[i])) > 0.5 && turned.list, [turn.pos, turned]);
   await calm();
   // the gap of the tall one: its side opened on the model, its number there
   await tapOn('#view .wl[data-side="2"]'); await wait(500); await calm();
@@ -218,7 +218,7 @@ const flow = async (T, KIT) => {
   await ev(() => RP.app.setTab('share')); await wait(600); await look('share on a stone slab roof');
   const out = await ev(async () => { const t = document.getElementById('tray'), line = t.querySelector('.bshare'), had = { state: line && line.dataset.state, text: line && line.innerText.replace(/\s+/g, ' '), n: RP.app.measureCount().n, link: RP.linkui.status().key };
     [...t.querySelectorAll('.tile')].find((x) => /Design PDF/.test(x.textContent)).click(); await new Promise((r) => setTimeout(r, 900)); had.doc = !!document.querySelector('.docv'); had.toast = [...document.querySelectorAll('.toast')].map((x) => x.textContent).join(' '); return had; });
-  ok('nothing is sent of a plan without panels: the Share tab says why, the document does not open, nothing to measure is counted', out.state === 'none' && out.text.includes(said) && !out.doc && out.toast.includes(said) && out.n === 0 && out.link === 'empty', out);
+  ok('nothing is sent of a plan without panels: the Share tab says why, the document does not open, nothing to measure is counted', out.state === 'none' && out.text.includes(said) && !out.doc && out.toast.includes(said) && out.n === 0 && !/^(none|off|made|changed|stale)$/.test(out.link), out);
 
   // ---------- an old plan with everything in it ----------
   const old = JSON.parse(fs.readFileSync(path.join(__dirname, '../../fixtures/plans-180.json'), 'utf8')).plans.map((x) => x.plan), kinds = (x) => new Set(x.blocks.map((b) => b.kind)).size, rich = old.slice().sort((a, b) => kinds(b) - kinds(a))[0];

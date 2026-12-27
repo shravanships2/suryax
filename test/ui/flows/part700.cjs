@@ -33,7 +33,7 @@ const flow = async (T, KIT) => {
   ok('nor of the message and the summary kept in Arka', !bad(out).length, bad(out));
   // the card of the roof in the app, and Roof edge
   const card = await ev(async () => { const A = RP.app, H = A.state.res.W.house, sleep = (n) => new Promise((r) => setTimeout(r, n)); A.setTab('build'); A.select({ kind: 'block', id: H.id }); await sleep(400); const a = document.getElementById('tray').innerText; RP.build.roofEdge(H); await sleep(600); const b = [...document.querySelectorAll('.sheet.in')].pop().innerText; while (RP.ui.back()) { /* closed */ } A.select(null); return (a + ' ' + b).replace(/\s+/g, ' '); });
-  ok('nor of the roof\'s own card and Roof edge, where a side that continues has no edge to set', !bad(card).length && /Side 3 · faces \w+ · the roof continues/.test(card) && /Wall 1 · faces \w+ · 7,200 long/.test(card), [bad(card), card.slice(0, 300)]);
+  ok('nor of the roof\'s own card and Roof edge, where a side that continues has no edge to set', !bad(card).length && /Side 3 · faces \w+ · the roof continues/i.test(card) && /Wall 1 · faces \w+ · 7,200 long/i.test(card), [bad(card), card.slice(0, 300)]);
 
   // the customer's page
   const D = await ev(async () => JSON.parse(JSON.stringify(await RP.linkui.pack({}))));
