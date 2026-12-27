@@ -184,7 +184,7 @@
           h('span', { class: 'k' }, o.name, h('small', { text: 'If ' + U.mm(o.up) + ' mm taller than entered: ' + R.periodsText(o.periods) + ', ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) })),
           h('span', { class: 'vv gold', text: 'Measure its height' })))));
       }
-      out.push(h('p', { class: 'hint', text: 'A panel is counted in shade when half or more of the direct sun is stopped on any part of it. A height 300 mm more or less moves a period by a few days: measure heights, do not count floors. Tap a row to see its shadow on its worst day.' }));
+      out.push(h('p', { class: 'hint', text: 'In shade: half or more of the direct sun stopped on any part of the panel. 300 mm of height moves a period by a few days: measured heights only.' }));
       return out;
     } });
     return api;

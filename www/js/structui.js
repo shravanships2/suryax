@@ -28,6 +28,8 @@
   const hint = (t) => h('p', { class: 'hint', text: t });
   /* 6.14.2 (sixth paper, 2.3): where a number comes from, a mark under its name: gold when it is only read from a
      photo or assumed */
+  // 5 Dec 2026
+  const dayOf = (s) => { const d = new Date(s + 'T00:00'); return isNaN(d) ? s : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const mark = (t, path) => { const k = path ? TY.srcOf(t, path) : null; return path ? h('span', { class: 'sx-mk' + (TY.UNSURE[k] || !k ? ' gold' : ''), data: { src: k || 'none' }, text: k ? TY.SRC_SHORT[k] : 'Source not marked' }) : null; };
   const kv = (name, sub, value, fn, o) => h(fn ? 'button' : 'div', { class: 'kv' + (o && o.cls ? ' ' + o.cls : ''), data: Object.assign(o && o.go ? { go: 1 } : {}, (o && o.data) || {}), onclick: fn || null },
     // (letter: the row stands among sizes with a letter each: its own letter, or the room of one)
@@ -194,7 +196,7 @@
     // the other types (hot dip and ZAM) with this table: the same numbers, or a copy
     const rest = others(t, key).filter((x) => !twins.includes(x));
     if (twins.length || rest.length) out.push(h('div', { class: 'g', style: { marginTop: '10px' } },
-      twins.length ? swRow('Same in ' + twins.map(nameOf).join(' and '), sp.link ? 'A change applies to ' + (twins.length > 1 ? 'every type' : 'both types') : 'A change applies to this type only', sp.link, () => { sp.link = !sp.link; api.refresh(); }, { f: 'link' }) : null,
+      twins.length ? swRow('Same in ' + (twins.length > 1 ? twins.length + ' other types' : nameOf(twins[0])), sp.link ? 'A change applies to ' + (twins.length > 1 ? 'every type' : 'both types') : 'A change applies to this type only', sp.link, () => { sp.link = !sp.link; api.refresh(); }, { f: 'link' }) : null,
       rest.map((x) => kv('Copy to ' + nameOf(x), 'Frame span ' + n0(x.frame.A) + ', bays ' + x.sets[key].J.map(n0).join(' + '), 'Copy', () => { x.frame.A = f.A; Object.assign(x.sets[key], { J: z.J.slice(), purlin: z.purlin.slice(), rear: z.rear }); save(); api.refresh(); toast('Copied to ' + nameOf(x) + '.'); }, { data: { copyto: x.id } }))));
     return out;
   }
@@ -244,7 +246,7 @@
         stockPill(TY.stockOf(t)),
         isDef ? h('span', { class: 'sx-pill gold', text: 'Default for new plans' }) : null,
         ok ? null : h('span', { class: 'sx-pill gold', text: 'Issues to resolve' }),
-        h('span', { class: 'sx-pill gy', text: (TY.FROM[t.source && t.source.from] || 'Source not given') + (t.source && t.source.date ? ', ' + t.source.date : '') }))];
+        h('span', { class: 'sx-pill gy', text: (TY.FROM[t.source && t.source.from] || 'Source not given') + (t.source && t.source.date ? ', ' + dayOf(t.source.date) : '') }))];
       out.push(h('div', { class: 'nt ' + (line.state === 'ok' ? 'mint' : line.state === 'bad' ? 'red' : 'gold'), data: { src: line.state } }, h('span', { text: line.text })));
       if (g) out.push(h('div', { class: 'nt mint', data: { geo: 1 } }, h('span', { text: 'With the ' + (S.panel.watt || '') + ' W panel: tilt ' + g.tiltDeg.toFixed(1) + '°, the glass ' + n0(g.lowEdge) + ' to ' + n0(g.topEdge) + ' mm above the roof, ' + n0(g.pastFront) + ' mm past the front columns.' + (g.bad ? ' ' + g.bad + '.' : '') })));
       // what keeps the type from being used, a line each; what is still to fill is said once, above
@@ -292,7 +294,7 @@
           h('button', { class: 'bt tn', data: { act: 'copy' }, onclick: () => { const c2 = copyOf(t); api.close(); setTimeout(() => Q.type(c2.id, back), 220); toast('Copied. Edit the values that differ.'); } }, ic('copy', 18), 'Copy as new'),
           h('button', { class: 'bt gy', data: { act: 'share', go: 1 }, onclick: () => RP.share.file('SuryaX structure ' + nameOf(t).replace(/×/g, 'x').replace(/[^A-Za-z0-9 ._-]/g, '').replace(/\s+/g, ' ').trim() + '.json', 'application/json', TY.fileOf(t), 'SuryaX structure type: ' + nameOf(t) + '. Open it in SuryaX: Company settings, Structure types, New structure type, From a file.') }, ic('share', 18), 'Share')),
         TY.list(S).length > 1 ? h('button', { class: 'bt rf bl', data: { act: 'delete' }, text: 'Delete this type', onclick: async () => {
-          if (!(await confirm({ title: 'Delete ' + nameOf(t) + '?', text: 'Existing plans keep their copy of it. It is no longer available for new plans.', yes: 'Delete', danger: true }))) return;
+          if (!(await confirm({ title: 'Delete this structure type?', text: nameOf(t) + '. Existing plans keep their copy of it. It is no longer available for new plans.', yes: 'Delete', danger: true }))) return;
           S.types = TY.list(S).filter((x) => x.id !== t.id);
           if (S.typeId === t.id) { const d = TY.defaultType(S); S.typeId = d.id; S.structure.set = d.coat; }
           save(); api.close();
@@ -320,7 +322,10 @@
   }
   function copyOf(t) {
     const S = A.S, c = TY.clone(t);
-    c.name = nameOf(t) + ' (copy)'; c.named = true;
+    // "(copy)", then "(copy 2)": a copy of a copy does not say the word twice
+    const base = nameOf(t).replace(/ \(copy( \d+)?\)$/, ''), taken = TY.list(S).map(nameOf);
+    c.name = base + ' (copy)'; c.named = true;
+    for (let n = 2; taken.includes(c.name); n++) c.name = base + ' (copy ' + n + ')';
     c.id = TY.newId(S, c.name);
     S.types = TY.list(S).concat([c]);
     save();
@@ -341,7 +346,7 @@
         h('div', { class: 'g' },
           kv('Category', null, 'Prefabricated kit'),
           kv('Coating', 'Columns and rafters', TY.COATS[t.coat].label, () => pick({ back: api, title: 'Coating', sub: 'Columns and rafters', options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: t.coat === k })), onPick: (k) => { t.coat = k; t.parts.column.coat = k; t.parts.rafter.coat = k; save(); } })),
-          kv('Name', t.named ? 'Entered' : 'Generated', nameOf(t), () => textSheet({ back: api, title: 'Name of the type', sub: 'Generated name: ' + TY.madeName(t), value: nameOf(t), alt: t.named ? { label: 'Use the generated name: ' + TY.madeName(t), run: () => { t.named = false; t.name = TY.madeName(t); save(); api.refresh(); } } : null, onDone: (v) => { if (!v) return; t.name = v; t.named = v !== TY.madeName(t); save(); } }))),
+          kv('Name', t.named ? 'Entered' : 'Generated', nameOf(t), () => textSheet({ back: api, title: 'Name of the type', sub: 'Generated name: ' + TY.madeName(t), value: nameOf(t), alt: t.named ? { label: 'Use the generated name', run: () => { t.named = false; t.name = TY.madeName(t); save(); api.refresh(); } } : null, onDone: (v) => { if (!v) return; t.name = v; t.named = v !== TY.madeName(t); save(); } }))),
         lbl('Source of the values'),
         h('div', { class: 'g' }, kv('Values taken from', null, TY.FROM[t.source && t.source.from] || 'Not given', () => pick({ back: api, title: 'Values taken from', options: Object.keys(TY.FROM).map((k) => ({ label: TY.FROM[k], value: k, on: (t.source || {}).from === k })), onPick: (k) => { t.source = Object.assign({}, t.source, { from: k }); save(); } }))),
         field('Date', (t.source || {}).date, (v) => { t.source = Object.assign({}, t.source, { date: v }); }, { type: 'date' }),

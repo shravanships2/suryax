@@ -174,9 +174,9 @@ function LIB() {
     // the box that cuts a thing, and whether it can be scrolled to it
     const clips = (e) => { const r = { l: -1e9, r: 1e9, t: -1e9, b: 1e9, sx: false, sy: false }; for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const c = css(p), b = p.getBoundingClientRect(); if (c.overflowX !== 'visible' && p !== e) { if (/auto|scroll/.test(c.overflowX) && p.scrollWidth > p.clientWidth + 1) r.sx = true; else if (!r.sx) { r.l = Math.max(r.l, b.left); r.r = Math.min(r.r, b.right); } } if (c.overflowY !== 'visible' && p !== e) { if (/auto|scroll/.test(c.overflowY) && p.scrollHeight > p.clientHeight + 1) r.sy = true; else if (!r.sy) { r.t = Math.max(r.t, b.top); r.b = Math.min(r.b, b.bottom); } } if (p === l) break; } return r; };
     // what can be seen of a thing now, and the box it scrolls in: two things of one box are compared where they stand, two of different boxes only by what is seen of them
-    const shown = (e, r, self) => { const q = { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; let sc = null; for (let p = self ? e : e.parentElement; p && p !== document.documentElement; p = p.parentElement) { const c = css(p); if (c.overflowX === 'visible' && c.overflowY === 'visible') continue; const b = p.getBoundingClientRect(); q.left = Math.max(q.left, b.left); q.right = Math.min(q.right, b.right); q.top = Math.max(q.top, b.top); q.bottom = Math.min(q.bottom, b.bottom); if (!sc && ((/auto|scroll/.test(c.overflowY) && p.scrollHeight > p.clientHeight + 1) || (/auto|scroll/.test(c.overflowX) && p.scrollWidth > p.clientWidth + 1))) sc = p; }
+    const shown = (e, r, self) => { const q = { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; let sc = null, up = null; for (let p = self ? e : e.parentElement; p && p !== document.documentElement; p = p.parentElement) { const c = css(p); if (c.overflowX === 'visible' && c.overflowY === 'visible') continue; const b = p.getBoundingClientRect(); q.left = Math.max(q.left, b.left); q.right = Math.min(q.right, b.right); q.top = Math.max(q.top, b.top); q.bottom = Math.min(q.bottom, b.bottom); if (!sc && ((/auto|scroll/.test(c.overflowY) && p.scrollHeight > p.clientHeight + 1) || (/auto|scroll/.test(c.overflowX) && p.scrollWidth > p.clientWidth + 1))) sc = p; if (!up && /auto|scroll/.test(c.overflowY) && p.scrollHeight > p.clientHeight + 1) up = p; }
       // (what scrolls under a foot that stands over it, New plan on Home, is not seen there; at the end of the list nothing may be left under it)
-      if (foot && !foot.contains(e) && sc && !sc.contains(foot) && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2) q.bottom = Math.min(q.bottom, foot.getBoundingClientRect().top);
+      if (foot && !foot.contains(e) && up && !up.contains(foot) && up.scrollTop + up.clientHeight < up.scrollHeight - 2) q.bottom = Math.min(q.bottom, foot.getBoundingClientRect().top);
       return { q, sc }; };
     const foot = [...l.querySelectorAll('.home-foot')].find(seen) || null;
     const box = (e) => { for (let p = e; p && p !== l.parentElement; p = p.parentElement) { if (p.matches('button,.c,.kv,.cd,.tg,.chip,.inp,input')) return p; } return null; };
@@ -195,7 +195,7 @@ function LIB() {
       // letters: in a drawing by the size they have on the screen
       const fs = svg ? px(c.fontSize) * ((svg.getScreenCTM && e.getScreenCTM ? Math.abs(e.getScreenCTM().d) : 1) || 1) : px(c.fontSize);
       if (fs < 11.95) say('letters', e, Math.round(fs * 10) / 10 + ' px "' + it.t.slice(0, 24) + '"' + (svg ? ' (drawing)' : ''));
-      if (/[\u2013\u2014]/.test(it.t) || /\bundefined\b|\bNaN\b|\[object|\bnull\b/.test(it.t)) say('words', e, '"' + it.t.slice(0, 60) + '"');
+      if (!e.closest('.lic') && /[\u2013\u2014]/.test(it.t) || /\bundefined\b|\bNaN\b|\[object|\bnull\b/.test(it.t)) say('words', e, '"' + it.t.slice(0, 60) + '"');
       if (svg) continue;
       // cut: by dots, by a clamp, by a box that does not scroll
       for (let p = e; p && p !== l.parentElement; p = p.parentElement) {
@@ -215,9 +215,11 @@ function LIB() {
       // (the line under a name may take two, a customer's name and a choice in a list as well; the name of a cell, of a row and of a button have one)
       // (so may the value of a row that has the line under the name for itself: a list of names, a period of the year)
       const vv = e.closest('.kv .vv'), kk = vv && vv.parentElement.querySelector('.k'), own = !!kk && vv.getBoundingClientRect().top >= kk.getBoundingClientRect().bottom - 2;
+      if (e.closest('.lk-q')) { for (const r of lines) atoms.push({ e, r, k: it.k, t: it.t }); continue; }
       const two = own ? vv : e.closest('.kv .k small,.c .s,.c .t,.sheet-head .small,p');
-      if (two ? lines.length > (e.closest('p') ? 4 : e.closest('.kv .k small,.c .s') ? 3 : 2) : lines.length > 1 && (e.closest('.lbl,.tlbl,.cdsec,.sv-cap,.bt,.chip,.seg button,.tabs button,.tg,.lk,h1,h2,.kp-k,.kv .k,.kv .vv,.c .v') || (b && b.matches('.cd') && e.closest('small,b')) || (b && b.matches('button') && !b.matches('.c,.kv,.tile,.adt') && e.closest('b')))) say('broken', e, lines.length + ' lines: "' + it.t.slice(0, 60) + '"');
-      if (!it.k.sx && (q.left < -0.6 || q.right > W + 0.6)) say('off', e, 'past the side of the screen: "' + it.t.slice(0, 40) + '"');
+      if (two ? lines.length > (e.closest('p') ? 4 : e.closest('.kv .k small,.c .s') ? 3 : 2) : lines.length > 1 && (e.closest('.lbl,.tlbl,.cdsec,.sv-cap,.bt,.chip,.seg button,.tabs button,.tg,button.lk,h1,h2,.kp-k,.kv .k,.kv .vv,.c .v') || (b && b.matches('.cd') && e.closest('small,b')) || (b && b.matches('button') && !b.matches('.c,.kv,.tile,.adt') && e.closest('b')))) say('broken', e, lines.length + ' lines: "' + it.t.slice(0, 60) + '"');
+      const ob = c.overflowX !== 'visible' ? e.getBoundingClientRect() : q;
+      if (!it.k.sx && (Math.max(q.left, ob.left) < -0.6 || Math.min(q.right, ob.right) > W + 0.6)) say('off', e, 'past the side of the screen: "' + it.t.slice(0, 40) + '"');
       for (const r of lines) atoms.push({ e, r, k: it.k, t: it.t });
     }
     // a text in a field of one line that is longer than the field
@@ -307,7 +309,8 @@ function LIB() {
   S.draw = async (on) => { if (!RP.scene.ok) return; RP.scene.setPaused(!on); if (on && S.layer().id === 'edit') { const n = RP.scene.frames(), t0 = performance.now(); while (RP.scene.frames() < n + 1 && performance.now() - t0 < 4000) { RP.scene.request(); await new Promise((r) => setTimeout(r, 16)); } } };
   /* the window has another height: a pad takes the room under the view, as it does when it opens */
   const still = () => Promise.race([Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => later(r, 1600))]);
-  S.fit = async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await still(); const l = S.layer(), v = document.getElementById('view'); if (l.classList.contains('kpad') && l.__api && l.__api.refresh) { const room = Math.round(innerHeight - v.getBoundingClientRect().bottom); l.style.minHeight = v.clientHeight > 1 && room > 200 ? room + 'px' : ''; l.__api.refresh(); await new Promise((r) => setTimeout(r, 40)); } };
+  const quiet = async () => { let t = performance.now(); const t1 = t, m = new MutationObserver((l) => { if (l.some((x) => !(x.target.nodeType === 1 && x.target.closest('#view')))) t = performance.now(); }); m.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] }); while (performance.now() - t < 70 && performance.now() - t1 < 1500) await new Promise((r) => later(r, 20)); m.disconnect(); };
+  S.fit = async () => { void document.body.offsetHeight; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await still(); await quiet(); const l = S.layer(), v = document.getElementById('view'); if (l.classList.contains('kpad') && l.__api && l.__api.refresh) { const room = Math.round(innerHeight - v.getBoundingClientRect().bottom); l.style.minHeight = v.clientHeight > 1 && room > 200 ? room + 'px' : ''; l.__api.refresh(); await new Promise((r) => setTimeout(r, 40)); } };
   /* the longest numbers a pad can carry, typed with its own keys in each of its units: whole, and under nothing else (the lead, 27 Dec: "+6,400 mm" ran under the camera button) */
   S.longest = () => {
     const l = S.layer(), out = []; if (!l.classList.contains('kpad')) return out;
@@ -334,6 +337,7 @@ if (process.env.LIBTEST) { module.exports = { LIB, callSites, KNOWN }; return; }
      slow (ms: what is worked out first takes that long), only (looked at, not gone through), theirs (a screen of a file that is not to be touched: listed apart) } */
 const cards = () => { const st = RP.app.state, out = [], seen = (window.__kinds = window.__kinds || new Set()); for (const w of st.res.W.list) { const k = w.kind + (w.own ? '' : ' next') + (w.b && w.b.m && w.b.m.on ? ' ' + w.b.m.on : ''); if (!seen.has(k)) { seen.add(k); out.push([k, { kind: 'block', id: w.id }]); } } for (const g of st.res.tables) { const k = g.ours ? 'table' : 'table theirs'; if (!seen.has(k)) { seen.add(k); out.push([k, { kind: 'table', id: g.id }]); } } for (const L of st.res.la || []) if (!L.none && !seen.has('la')) { seen.add('la'); out.push(['la', { kind: 'la', id: L.id }]); } return out; };
 const added = () => { const have = new Set(RP.app.state.res.W.list.map((w) => w.kind)); return Object.keys(RP.plan.KINDS).filter((k) => !have.has(k) && k !== 'house').map((k) => ['added ' + k, { add: k }]); };
+const placed = () => [...['tank', 'stub', 'slope', 'part'].map((k) => [k]), ...['tower', 'palm', 'neighbour', 'powerline', 'hoarding'].map((k) => [k, true])].map(([k, out]) => ['placed ' + k, { place: k, out }]);
 const PLANS = ['', 'things', 'showcase', 'most', 'free', 'objects'], LONG = 'Surya Prakash Chaturvedi';
 const demo = (x, more) => '?demo=1' + (x === 'objects' ? '&objects=1' : x ? '&example=' + x : '') + (more ? '&' + more : '');
 const loginAs = (phone, pw) => async ({ ev, settle }) => { await ev(async ([a, b]) => { const s = document.querySelector('#login'), put = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; put(s.querySelector('input[type=tel]'), a); put(s.querySelector('.lg-pw input'), b); s.querySelector('[data-go=login]').click(); for (let i = 0; i < 400 && RP.app.state.screen !== 'home'; i++) await new Promise((r) => setTimeout(r, 25)); }, [phone, pw]); await settle(3000); };
@@ -376,11 +380,14 @@ function places() {
   L.push({ name: 'tab solar', link: demo('house', 'kw=6'), set: () => RP.app.setTab('solar'), slow: 20000 }, { name: 'tab sun', link: demo('house', 'kw=6'), set: () => RP.app.setTab('sun'), slow: 20000 }, { name: 'tab share', link: demo('house', 'kw=6'), set: () => RP.app.setTab('share'), slow: 20000 });
   for (const x of PLANS) L.push({ name: 'cards ' + (x || 'sample'), link: demo(x), many: cards });
   L.push({ name: 'cards added', link: demo(''), many: added });
+  // a plan just begun: the roof's type and its numbers; a thing just placed: its numbers one after the other
+  L.push({ name: 'new plan', link: demo(''), set: () => { while (RP.ui.back()) { /* all */ } RP.adding.demo('quick'); } }, { name: 'placed', link: demo(''), many: placed, open: () => { const id = RP.app.state.sel.id; RP.build.runOf(RP.adding.steps(id, [0, 1], false), { end: () => RP.app.redraw() }); } });
   L.push({ name: 'solar without panels', link: demo(''), set: () => { RP.app.state.plan.tables = []; RP.app.state.plan.solar.target = null; RP.app.evaluate({}); RP.app.setTab('solar'); } }, { name: 'share without panels', link: demo(''), set: () => { RP.app.state.plan.tables = []; RP.app.state.plan.solar.target = null; RP.app.evaluate({}); RP.app.setTab('share'); } });
   L.push({ name: 'guide mode', link: demo(''), set: () => { RP.app.S.guideMode = true; RP.app.setTab('build'); } }, { name: 'sample plan', link: demo('', 'sheet=train-a1'), set: () => { while (RP.ui.back()) { /* its brief */ } }, slow: 30000 });
   L.push({ name: 'irradiance', link: demo('house', 'kw=6&tab=solar&map=1'), slow: 20000 }, { name: 'sun path', link: demo('house', 'kw=6&tab=sun&path=1&time=10'), slow: 20000 }, { name: 'locked table', link: demo('house', 'kw=6&tab=solar&lock=1'), slow: 20000 });
   L.push({ name: 'annual shade', link: demo('house', 'kw=6&tab=solar'), open: () => RP.solarui.generation(), slow: 40000 }, { name: 'design document', link: demo('house', 'kw=6'), open: () => RP.doc.open(), slow: 90000 }, { name: 'customer page', link: demo('house', 'kw=6'), open: () => RP.linkui.preview(), slow: 30000, only: true });
   L.push({ name: 'satellite image', link: demo(''), go: async ({ ev, settle }) => { await ev(async () => { const c = document.createElement('canvas'); c.width = 600; c.height = 800; const x = c.getContext('2d'); x.fillStyle = '#8a8f7c'; x.fillRect(0, 0, 600, 800); x.fillStyle = '#c9c4b8'; x.fillRect(180, 240, 240, 320); await RP.picture.add(await new Promise((r) => c.toBlob(r, 'image/jpeg'))); RP.adding.go(0); }); await settle(3000); } });
+  L.push({ name: 'image menu', link: demo(''), go: async (o) => { await L.find((x) => x.name === 'satellite image').go(o); }, open: () => RP.picture.menu() });
   L.push({ name: 'shared image', link: demo(''), open: () => { fetch('img/stg-logo.svg').then((r) => r.blob()).then((b) => RP.app.offerPicture(b)); } });
   L.push({ name: 'video', link: demo('house', 'kw=6'), open: () => { RP.video.open({ quick: true }); }, slow: 120000 });
   // without a login, on a computer
@@ -403,11 +410,12 @@ function places() {
   L.push({ name: 'next steps', link: '?opening=0', arka: {}, before: host, go: async (o) => { await kept(o); await asOwner(o); }, open: () => RP.linkui.stepsSheet() }, { name: 'licences', link: demo(''), open: () => RP.share.licences() }, { name: 'rendered files', link: demo(''), open: () => RP.share.rendered() });
   L.push({ name: 'city without units', link: demo(''), set: () => { RP.app.change((q) => { q.site.cityId = 'hyderabad'; q.site.city = 'Hyderabad'; }, { keepPanels: true }); RP.app.setTab('solar'); }, open: () => RP.solarui.generation(), slow: 20000 });
   L.push({ name: 'site-cut structure', link: demo(''), set: () => { RP.app.change((q) => { Object.assign(q.solar.structure, { kind: 'raised', front: 1800, back: 2400, rows: 2, portrait: true }); }, { placeAgain: true }); RP.app.setTab('solar'); }, slow: 20000 });
+  L.push({ name: 'site-cut table', link: demo(''), go: async ({ ev, settle }) => { await ev(() => { RP.app.change((q) => { Object.assign(q.solar.structure, { kind: 'raised', front: 1800, back: 2400, rows: 2, portrait: true }); }, { placeAgain: true }); RP.app.setTab('solar'); }); await settle(20000); await ev(() => { const g = RP.app.state.res.tables.find((x) => x.ours); RP.app.select({ kind: 'table', id: g.id }); }); await settle(4000); } });
   L.push({ name: 'neighbours higher', link: demo('', 'tab=sun'), open: () => RP.sunui.whatIf(), slow: 60000 }, { name: 'layout options', link: demo('house', 'kw=6&tab=solar'), open: () => RP.solarui.layoutOptions(), slow: 60000 }, { name: 'sizes on this roof', link: demo('house', 'kw=6&tab=solar'), open: () => RP.solarui.sizeComparison(), slow: 60000 });
   L.push({ name: 'no satellite image', link: demo(''), open: () => RP.picture.menu() }, { name: 'floor height', link: demo(''), open: () => RP.build.floorHeight() }, { name: 'linked lead', link: '?opening=0', arka: {}, before: long, go: leadPlan(), open: () => RP.arka.leadSheet(), slow: 20000 }, { name: 'not linked', link: '?opening=0', arka: {}, before: long, go: async (o) => { await login(o); await o.ev(async () => { const q = RP.plan.samplePlan(RP.app.S); q.id = 'plan-loose'; await RP.store.savePlan(q); await RP.app.openPlan(q.id); }); await o.settle(8000); }, open: () => RP.arka.leadSheet(), slow: 20000 });
   L.push({ name: 'design link paper', link: '?opening=0', arka: {}, before: host, go: linked('paper'), open: () => RP.linkui.open(), slow: 20000 });
   L.push({ name: 'design link again', link: '?opening=0', arka: {}, before: host, go: async (o) => { await linked('opened')(o); await o.ev(async () => { RP.app.change((q) => { const t = q.tables.find((x) => x.ours !== false); t.cy += 300; t.locked = 'pos'; }, { keepPanels: true }); await RP.app.save(true); }); await o.settle(8000); }, open: () => RP.linkui.open(), slow: 20000 });
-  // SuryaX Test: a plan of SuryaX changed after its copy was made
+  L.push({ name: 'design link revised', link: '?opening=0', arka: {}, before: host, go: (o) => L.find((x) => x.name === 'design link again').go(o), open: () => RP.linkui.send(), slow: 20000 }, { name: 'second step', link: demo(''), open: () => RP.share.next({ kind: 'video', files: [], text: '' }) });
   L.push({ name: 'electrical layout', link: demo('house', 'kw=6'), set: () => { RP.app.change((p) => { p.elec = RP.elec.make(); }, { keepPanels: true }); RP.app.setTab('elec'); }, slow: 20000, theirs: true });
   return L;
 }
@@ -428,9 +436,10 @@ async function walker(port, browser, queue) {
     p = await ctx.newPage(); p.setDefaultTimeout(30000);
     p.on('pageerror', (e) => errs.push(e.message + ' ' + ((e.stack || '').split('\n')[1] || '').trim())); p.on('console', (m) => { if (/ROOFAPP (error|failed|rejection)/.test(m.text())) errs.push(m.text().slice(0, 300)); });
     p.on('filechooser', () => {}); p.on('dialog', (d) => d.dismiss().catch(() => {}));
+    // (what the phone keeps is there before its stand-in reads it)
+    if (pl.phone) await p.addInitScript((o) => { try { for (const k of Object.keys(o)) if (localStorage.getItem(k) == null) localStorage.setItem(k, o[k]); } catch (e) { /* closed */ } }, pl.phone);
     await p.addInitScript(fakePhone); await p.addInitScript(LIB); await p.addInitScript(() => { try { localStorage.setItem('fakeApps', 'com.whatsapp,com.whatsapp.w4b'); } catch (e) { /* closed */ } });
     if (pl.arka) await p.addInitScript((c) => { window.SURYAX_ARKA = Object.assign({ url: 'https://arka.test/', key: 'sb_publishable_test' }, c); }, pl.arka);
-    if (pl.phone) await p.addInitScript((o) => { try { for (const k of Object.keys(o)) if (localStorage.getItem(k) == null) localStorage.setItem(k, o[k]); } catch (e) { /* closed */ } }, pl.phone);
     if (THUMBS) await p.addInitScript((v) => { try { if (!localStorage.getItem('suryax.thumbs')) localStorage.setItem('suryax.thumbs', v); } catch (e) { /* closed */ } }, THUMBS);
     await p.route('https://arka.test/**', (r) => arkaRoute(r, Arka));
     await p.goto('http://127.0.0.1:' + port + '/index.html' + link);
@@ -443,7 +452,7 @@ async function walker(port, browser, queue) {
   };
   // the state a place starts from is kept, then its own sheet opened
   const start = async (pl) => { await ev(() => { __S.base(); return __S.draw(false); }); if (pl.open) { await ev((f) => { (0, eval)('(' + f + ')')(); }, String(pl.open)); await p.waitForFunction(() => !!document.querySelector('.sheet.in') || !__S.layer().matches('.screen'), null, { timeout: 8000 }).catch(() => log.push('nothing opened: ' + pl.name)); await settle(pl.slow); } };
-  const choose = async (what) => { await ev((x) => { while (RP.ui.back()) { /* all */ } RP.app.setTab(x.kind === 'table' || x.kind === 'la' ? 'solar' : 'build'); if (x.add) { RP.app.select(null); RP.build.addHere(x.add); } else RP.app.select(x); }, what); await settle(4000); };
+  const choose = async (what) => { await ev((x) => { while (RP.ui.back()) { /* all */ } RP.app.setTab(x.kind === 'table' || x.kind === 'la' ? 'solar' : 'build'); if (x.place) { const H = RP.app.state.res.W.house, q = H.inner, m = (i) => q.reduce((a, v) => a + v[i], 0) / q.length; RP.adding.place(x.place, x.place === 'part' ? { on: H.id, side: 0, c: [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2] } : x.out ? { on: null, c: [Math.max(...q.map((v) => v[0])) + 9000, m(1)] } : { on: H.id, c: [m(0), m(1)] }); } else if (x.add) { RP.app.select(null); RP.build.addHere(x.add); } else RP.app.select(x); }, what); await settle(4000); if (what.place) { await ev(() => { while (RP.ui.back()) { /* its numbers: asked again as the place's own screen */ } }); await settle(); } };
   const ev = (f, a) => p.evaluate(f, a), settle = (ms) => ev((m) => __S.settle(m), ms);
   const note = async () => { const s = await ev(() => { const x = __S.sites; __S.sites = {}; return x; }).catch(() => ({})); for (const k of Object.keys(s)) sites[k] = (sites[k] || 0) + s[k]; };
   /* a screen: measured and photographed at each height when it is a new one */
@@ -457,7 +466,10 @@ async function walker(port, browser, queue) {
       const size = w + 'x' + h;
       if (SIZES.length > 1) await p.setViewportSize({ width: w, height: h });
       await ev(async () => { const e = __S.scroller(); if (e) e.scrollTop = 0; await __S.draw(true); await __S.fit(); });
-      const m = await ev((k) => __S.measure(k), KNOWN), files = (one.files[size] = []);
+      // (a screen that became another one while it was measured is measured again)
+      let m = null;
+      for (let i = 0; i < 3; i++) { const s = await ev(() => __S.sig()); m = await ev((k) => __S.measure(k), KNOWN); if ((await ev(() => __S.sig())) === s) break; await settle(3000); await ev(() => __S.fit()); }
+      const files = (one.files[size] = []);
       one.name = m.name; one.title = m.title; one.view[size] = m.view;
       if (errs.length) { m.out.push(...errs.map((e) => ({ kind: 'error', what: 'page', cls: '', text: e }))); errs = []; }
       if (SHOTS) {

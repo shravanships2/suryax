@@ -281,7 +281,7 @@
   /* the note under every units figure; long: as on page 10, with the months and the terms of the trade;
      'months': the months without them (the Generation sheet of the app) */
   // (7.0.0: a city without units per kW has no figure, so no note under one)
-  const estimate = (S, long) => S.unitsPerKwp == null ? (long === true ? 'Solar access: the share of annual generation retained after shading.' : '') : '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', distributed over the months, then adjusted for the tilt and azimuth of the panels and the shading on this roof.' : ', adjusted for the tilt, azimuth and shading on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of annual generation retained after shading.' : '');
+  const estimate = (S, long) => S.unitsPerKwp == null ? (long === true ? 'Solar access: the share of annual generation retained after shading.' : '') : '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long === 'months' ? ', by month, adjusted for tilt, azimuth and shading.' : long ? ', distributed over the months, then adjusted for the tilt and azimuth of the panels and the shading on this roof.' : ', adjusted for the tilt, azimuth and shading on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of annual generation retained after shading.' : '');
 
   /* ---------- 3D pictures ---------- */
   // Every 3D picture is lit by the sun of 21 December at noon and seen from an angle the app works out

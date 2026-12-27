@@ -129,14 +129,14 @@ h2{font-size:20px;line-height:25px;font-weight:700;letter-spacing:-0.022em}
 .inp{height:48px;border-radius:12px;background:var(--card);display:flex;align-items:center;padding:0 14px;font-size:16px;gap:10px;border:none;width:100%;outline:none}
 .inp::placeholder{color:#B8B8BE}
 /* a row: its name, a line under it where that says more, its value at the right. 7.0.0 (Bharat, 27 Dec 2026: "Fix anything squeezed, cut off, overlapping or misaligned"): a name and a value that do
-   not fit side by side stand under each other, the value at the right end as always; to 6.21.0 both were broken into narrow columns, a period of the year into fourteen lines. The small line takes no
-   part in that: it breaks in the width the name has. The arrow at the end has its room kept and never goes to a line of its own */
+   not fit side by side stand under each other, the value at the right end as always; to 6.21.0 both were broken into narrow columns, a period of the year into fourteen lines. The small line asks
+   for 140 px and breaks in the width the name has. The arrow at the end has its room kept and never goes to a line of its own */
 .kv{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 12px;min-height:50px;padding:8px 16px;position:relative;background:var(--card);width:100%;text-align:left}
 .kv[role=switch],.kv.backr,.kv.inv{flex-wrap:nowrap}
 .kv+.kv::before{content:"";position:absolute;top:0;right:0;left:16px;height:1px;background:var(--sep)}
 .kv .k{flex:1 1 auto;min-width:0;max-width:calc(100% - 22px);font-size:15px;color:var(--ink)}
 .kv .k:last-child{max-width:100%}
-.kv .k small{display:block;width:0;min-width:100%;font-size:12.5px;line-height:16px;color:var(--ink2)}
+.kv .k small{display:block;width:140px;min-width:100%;font-size:12.5px;line-height:16px;color:var(--ink2)}
 .kv .vv{flex:0 1 auto;max-width:100%;margin-left:auto;text-align:right;font-size:15px;font-weight:600;line-height:20px;color:var(--tint);overflow-wrap:break-word}
 .kv .vv:not(:last-child){padding-right:20px}
 .kv>.chv{flex:none;width:16px;margin-left:-28px}

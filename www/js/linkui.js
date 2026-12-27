@@ -221,7 +221,7 @@
     } finally { wait.gone(); }
   };
 
-  const short = (t) => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > 64 ? s.slice(0, 62).trim() + '\u2026' : s; };
+  const short = (t, n) => { const s = String(t || '').replace(/\s+/g, ' ').trim(), m = n || 64; return s.length > m ? s.slice(0, m - 2).trim() + '\u2026' : s; };
   /* ---------- where it stands, in one line ---------- */
   /* { key, sub, att (it asks for something), send (the word of the button), good } of the open plan */
   LU.status = function () {
@@ -363,7 +363,7 @@
     // the approval
     out.push(h('div', { class: 'lbl', text: 'Approval' }), h('div', { class: 'g', data: { list: 'approval' } },
       L.approved ? [kv('Approved by', HOW[L.approved.how] + (L.approved.by ? ' \u00b7 recorded by ' + L.approved.by : ''), L.approved.name, null, 'approved'), kv('Date', 'Design ' + L.rev + ', code ' + LK.codeText(L.code), cap(when(L.approved.at, true))),
-        L.approved.how !== 'link' ? kv('Withdraw the approval', 'Recorded by mistake', null, async () => { if (await confirm({ title: 'Withdraw the approval?', text: 'The recorded approval of Design ' + L.rev + ' is removed. The lead\'s log in Arka keeps the entry.', yes: 'Withdraw', danger: true })) await again(async () => put(p.id, await X().rpc('design_link_approve', { p_code: L.code, p_how: null })))(); }, 'unapprove') : null]
+        L.approved.how !== 'link' ? kv('Withdraw the approval', 'Recorded by mistake', null, async () => { if (await confirm({ title: 'Withdraw the approval?', text: 'The approval of Design ' + L.rev + ' is removed. The log in Arka keeps the entry.', yes: 'Withdraw', danger: true })) await again(async () => put(p.id, await X().rpc('design_link_approve', { p_code: L.code, p_how: null })))(); }, 'unapprove') : null]
         : now ? kv('Record approval', 'Given at the visit, on paper or on WhatsApp', null, () => record(L, again), 'record') : kv('Not approved', 'Design ' + L.rev, 'Pending')));
     // the designs before it, and the link itself
     const old = all.filter((x) => x.code !== L.code);
@@ -509,7 +509,7 @@
       if (!L || L.off || seen[L.code] === stamp(L)) continue;
       const q = openAsks(L)[0], age = (t) => now - new Date(t).getTime();
       if (L.approved && L.approved.how === 'link' && age(L.approved.at) < 7 * DAY) out.push({ L, kind: 'approved', head: 'Design ' + L.rev + ' approved', at: L.approved.at });
-      else if (!L.approved && q) out.push({ L, kind: 'asked', head: 'Change requested', words: short(q.text), at: q.at });
+      else if (!L.approved && q) out.push({ L, kind: 'asked', head: 'Change requested', words: short(q.text, 44), at: q.at });
       else if (!L.approved && L.opened && age(L.last_opened) < DAY) out.push({ L, kind: 'opened', head: L.viewing && age(L.seen_at) < 90000 ? 'Viewing the design now' : 'Design opened', words: L.opened > 1 ? L.opened + ' times' : '', at: L.last_opened });
     }
     return out.sort((a, b) => new Date(b.at) - new Date(a.at));
