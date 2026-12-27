@@ -263,6 +263,68 @@
     el.animate([{ opacity: 0, transform: 'translate3d(0,' + (dy == null ? 14 : dy) + 'px,0)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: SPRING });
   };
 
+  /* ---------- 7.0.0: movement that shows what happened ----------
+     (the brief: "Smooth morphing where it shows what happened: opening a card, adding an object, changing tabs, raising and lowering the tray. Short (200 to 320 ms), interruptible, nothing waits for it.")
+     What is new stands in its place from the first moment and takes a tap there; only its picture is on the way, by transform and opacity, which the phone's graphics run by themselves. The next movement ends the one
+     before it. Nothing moves with the phone's animations off. The controls over the 3D view have no movement of their own here (js/full.js); a thing that was added rises in the 3D view itself (scene.js, SC.rise). */
+  const TAB = 240, CARD = 260, TRAY = 280, EASED = 460;
+  let runs = [], after = [], sliding = 0, slides = 0, tap = { x: 0, y: 0, t: -1e9 };
+  root.addEventListener('pointerdown', (e) => { tap = { x: e.clientX, y: e.clientY, t: performance.now() }; }, { capture: true, passive: true });
+  const still = () => M.calm() || !!(op && !op.done) || document.hidden;
+  /* everything at its place, at once */
+  const end = () => { const r = runs, f = after; runs = []; after = []; sliding = 0; for (const a of r) a.cancel(); for (const x of f) x(); };
+  M.end = end;
+  M.moving = () => runs.length > 0;
+  const move = (el, frames, ms) => { const a = el.animate(frames, { duration: ms, easing: SPRING }); runs.push(a); a.onfinish = () => { runs = runs.filter((x) => x !== a); if (!runs.length && !sliding) end(); }; };
+  // (what is new is a quarter there in its first picture: from nothing the tray was empty for two of them)
+  const TABS = ['build', 'solar', 'sun', 'elec', 'share'], home0 = 'translate3d(0,0,0)', PALE = 0.25;
+  /* the tray shows something else (app.js, renderTray). was, is: { tab, step, card } before and now; box: where the tray stands. A tab or a step comes in from its own side of the bar; a card opens at the row or the
+     tile that was tapped, one asked for on the model comes up from the foot of the view; when it is closed, what is under it is there again */
+  M.content = function (el, was, is, box) {
+    if (sliding || still() || !el.animate) return;   // (the tray itself is on its way: that is movement enough)
+    end();
+    const side = is.card || was.card ? 0 : Math.sign(TABS.indexOf(is.tab) - TABS.indexOf(was.tab)) || Math.sign(is.step - was.step), to = { opacity: 1, transform: home0 };
+    if (side) {
+      const from = { opacity: PALE, transform: 'translate3d(' + side * 28 + 'px,0,0)' };
+      if (is.tab !== was.tab) { move(el, [from, to], TAB); return; }
+      // a step of the Build tab: its bar stays, the mark in it goes over to the new step
+      const [bar, ...rest] = el.children;
+      for (const x of rest) move(x, [from, to], TAB);
+      mark(bar.querySelector('.seg'), was.step, is.step);
+    } else if (is.card) {
+      const here = performance.now() - tap.t < 900 && tap.y > box.top && tap.y < box.bottom;
+      if (here) { const o = Math.round(tap.x - box.left) + 'px ' + Math.round(tap.y - box.top) + 'px'; move(el, [{ opacity: PALE, transform: 'scale(.94)', transformOrigin: o }, { opacity: 1, transform: 'scale(1)', transformOrigin: o }], CARD); }
+      else move(el, [{ opacity: PALE, transform: 'translate3d(0,24px,0)' }, to], CARD);
+    } else if (was.card) move(el, [{ opacity: PALE, transform: 'translate3d(0,-12px,0)' }, to], TAB);
+  };
+  /* the white mark of a row of choices goes from choice a over to choice b, which has it from the first moment: it is only not drawn while the other one is on its way */
+  function mark(seg, a, b) {
+    const l = seg ? seg.children : [], p = l[a], q = l[b]; if (!p || !q) return;
+    const x0 = p.offsetLeft, w0 = p.offsetWidth, x = q.offsetLeft, w = q.offsetWidth, i = h('i', { class: 'seg-m', style: { left: x + 'px', width: w + 'px', top: q.offsetTop + 'px', height: q.offsetHeight + 'px' } });
+    seg.classList.add('mv'); seg.appendChild(i);
+    after.push(() => { i.remove(); seg.classList.remove('mv'); });
+    move(i, [{ transform: 'translate3d(' + (x0 + w0 / 2 - x - w / 2) + 'px,0,0) scaleX(' + (w0 / w).toFixed(4) + ')' }, { transform: 'translate3d(0,0,0) scaleX(1)' }], TAB);
+  }
+  /* the tray goes up or down (app.js, trayTo: the one place). Everything has its new place already: the view its height, the tray or the line of the results theirs. from: where the handle was seen; line: what stood in
+     the line of the results. Down: the tray goes down with that line coming over it, and uncovers the view. Up: it comes from below over the view, whose drawing reaches under it that long (scene.js, SC.over) and until
+     the camera has come to rest. done: everything stands, or something else ended it. Returns the way in px, up under 0; 0: nothing moves */
+  M.tray = function (from, line, done) {
+    end();
+    const $ = (id) => document.getElementById(id), box = $('edit'), hd = $('trayHandle'), low = box.classList.contains('low'), tray = $('tray');
+    if (still() || !box.animate) return 0;
+    box.classList.add('slide');
+    const to = hd.getBoundingClientRect(), d = Math.round(to.top - from), foot = to.bottom - box.getBoundingClientRect().top + 'px', far = 'translate3d(0,' + -d + 'px,0)';
+    if (Math.abs(d) < 12) { box.classList.remove('slide'); return 0; }
+    let was = null;
+    const no = (sliding = ++slides);
+    after.push(() => { box.classList.remove('slide'); tray.style.top = ''; if (was) was.remove(); if (done) done(); });
+    if (low) { tray.style.top = foot; move($('trayStrip'), [{ opacity: 0, transform: far }, { opacity: 1, transform: home0 }], TRAY); }
+    else if (line) { was = h('div', { class: 'tray-was', style: { top: foot } }, line); box.appendChild(was); move(was, [{ opacity: 1, transform: far }, { opacity: 0, transform: home0 }], TRAY); }
+    move(tray, [{ transform: far }, { transform: home0 }], TRAY); move(hd, [{ transform: far }, { transform: home0 }], TRAY);
+    setTimeout(() => { if (sliding === no) end(); }, low ? TRAY + 30 : EASED);
+    return d;
+  };
+
   /* ---------- work in progress ----------
      No loader stands for all of it (Bharat, 25 Dec 2026, 02:19: "dont put the same loader everywhere ... different
      morphing something new"). Where there is room, the miniature (mini.js): a house in 3D with a scene for each kind of

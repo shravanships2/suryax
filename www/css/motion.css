@@ -133,6 +133,23 @@
 .hero.fly:not(.own){background:none}
 .hero.fly:not(.own) .hero-sky{background:none!important}
 
+/* ---------- 7.0.0: movement that shows what happened (motion.js, M.content, M.tray) ---------- */
+/* the tray on its way up or down: the view and what stands over it below, the tray over that, the line of the results over the tray, the tabs over all of it */
+#tray{overflow-x:hidden}
+#edit.slide .view{z-index:0}
+#edit.slide .tray{position:relative;z-index:1}
+#edit.slide.low .tray{display:block;position:absolute;left:0;right:0}
+#edit.slide .tray-strip{position:relative;z-index:2}
+.tray-was{position:absolute;left:0;right:0;z-index:2;padding:0 0 8px;pointer-events:none}
+#edit.slide .tabs{position:relative;z-index:4;background:rgba(249,249,251,.996)}
+/* (not quite opaque, on purpose: where something opaque and square lies over the foot of the 3D view, Chromium 158 leaves out as much of the picture at its head) */
+#edit.slide .tray,#edit.slide .tray-h,#edit.slide .tray-strip,.tray-was{background:rgba(242,242,247,.996)}
+/* the white mark of a row of choices on its way from one to the other */
+.seg{position:relative}
+.seg.mv button{z-index:1}
+.seg.mv .on{background:none;box-shadow:none}
+.seg-m{position:absolute;z-index:0;border-radius:10px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+
 /* ---------- work in progress ---------- */
 /* the small ones, before a line or in a button, each with a movement of its own. --s its size; --c1 --c2 its two colours,
    green and gold; on a green button or a dark ground: class inv */
