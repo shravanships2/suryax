@@ -461,8 +461,10 @@
   // 7.0.0: a solar water heater in the shade of our panels from 9 to 3 on the check day weighs as much as the year of four panels; up to an eighth of those hours costs nothing (a corner of
   // it for an hour on the shortest day is no hot water lost). Both are assumptions: Claude, 27 Dec 2026, open points
   const HEATER = 4, FREE = 0.12, darkCost = (share) => (share <= FREE ? 0 : (HEATER * (Math.min(1, share) - FREE)) / (1 - FREE));
+  // 7.0.0: a door of the staircase headroom that a table keeps from opening weighs as much: the family would stoop under the steel each time it goes up (an assumption, open points)
+  const DOOR = 4;
   async function search(plan, S, W, surfs, spec, count, placed, maps, ctx) {
-    const found = [], like = spec.like || null, gd = ctx.any ? null : guard(W, S, placed, oldOn(W, ctx.theirs)), hs = SO.heaters(W, S);
+    const found = [], like = spec.like || null, gd = ctx.any ? null : guard(W, S, placed, oldOn(W, ctx.theirs)), hs = SO.heaters(W, S), ds = ctx.any ? [] : SO.doors(W);
     const others = placed.concat(ctx.theirs || []);
     for (const surf of surfs) {
       const azs = spec.azs ? spec.azs(surf) : directions(plan, surf, W);
@@ -517,6 +519,7 @@
           // 6.15.0: less for each panel of ours it would put in shade
           if (gd) score -= (0.25 * shadeOn(gd, ps0.map((p) => moved(p, cx - t0.cx, cy - t0.cy, dz)))) / 5;
           for (const h of hs) score -= darkCost(SO.darkOf(h, glass0, [cx - t0.cx, cy - t0.cy, dz]).share);
+          for (const x of ds) if (SO.shuts(g, x)) score -= DOOR;
           score -= (dz / 1000) * 0.03 * n;
           if (fit.walls) score -= 0.05 * fit.walls.length;      // glass over a wall only when the roof leaves no other place
           score -= Math.hypot(su - centre[0], sv - centre[1]) / 1e6;
@@ -608,7 +611,8 @@
     // 7.0.0: what our glass takes from a solar water heater of the customer
     let dark = 0;
     for (const h of SO.heaters(W, S)) dark += darkCost(gs.reduce((a, g) => a + SO.darkOf(h, g.panels).share, 0));
-    return { sum, dec, kept, old: all, full: full + all, dark, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) - dark };
+    const shut = SO.doors(W).filter((x) => gs.some((g) => SO.shuts(g, x))).length;
+    return { sum, dec, kept, old: all, full: full + all, dark, shut, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) - dark - shut * DOOR };
   }
 
   /* 6.16.0: each table in turn moved to the place where the system makes the most in a year, the others where they are.

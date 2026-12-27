@@ -1358,8 +1358,11 @@
     return out;
   }
   /* the side of the house a wall is on, as one sees the house from the road: by the way it looks, against the way the front (wall 1) looks */
-  function sideWord(poly, i) {
-    const a = G.edge(poly, 0).n, b = G.edge(poly, i % poly.length).n, t = (Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]) * 180) / Math.PI;
+  function sideWord(poly, i) { return wayWord(G.edge(poly, 0).n, G.edge(poly, i % poly.length).n); }
+  // the same for anything that looks a way n on the site: a door, a wall of a room on the roof
+  function sideOfWay(W, n) { return W.house && W.house.poly ? wayWord(G.edge(W.house.poly, 0).n, n) : 'front'; }
+  function wayWord(a, b) {
+    const t = (Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]) * 180) / Math.PI;
     return Math.abs(t) <= 45 ? 'front' : Math.abs(t) >= 135 ? 'rear' : t > 0 ? 'right' : 'left';
   }
   function besideWall(W, i, gap, deep) {
@@ -1576,6 +1579,6 @@
     p.site.sides = rest.sort((a, b) => a.wall - b.wall);
     return p;
   }
-  RP.plan = { RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, measuredFrom, crossing, reachOf, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, measuredFrom, crossing, reachOf, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

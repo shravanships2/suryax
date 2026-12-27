@@ -64,6 +64,12 @@ rainwater outlet keeps 300 free; an overhead line its clearance by voltage (`PL.
 loss (`SO.heaters`, `SO.darkOf`; `darkCost` in the layout). By hand it is allowed and said in the checks: "... is under Table 1 and needs direct sun", "Table 1 shades the solar water heater on 21 December, 9 am to 12 pm" from
 15% of those hours. The same for existing panels on our roof: "Table 1 shades 3 existing panels on 21 December" (`res.oldDark`), only those that are clear of shade without our tables.
 
+**The headroom's door opens** (7.0.0): a table whose column stands in the floor the door sweeps, or whose steel hangs lower over it than the door is high, counts as a loss in the layout (`SO.doors`, `SO.shuts`; `DOOR` in `layout.js`). Where the roof
+leaves no other place, or by hand, it is said.
+
+**A design with such a fault says so once, where everyone looks** (`R.toReview`: the door, a solar water heater or the old panels in the shade of the new ones, a civil block that cannot be cast): on the mark over the 3D view, at the head of the Share
+tab ("1 point to review") and in the Checklist. It can still be sent.
+
 ### Panels, inverters, arrester
 
 `S.panels` the models that are fitted, `S.panel` the one of new plans; `K.lookOf` how a model looks (frame, glass, cells). Panels needed = kW × 1,000 / watt, rounded up. `engine/equip.js`
@@ -76,7 +82,7 @@ counted apart (`sun-shade.md`).
 |---|---|
 | The kit's geometry, sets, joined tables, parts | `www/js/engine/kit.js` (`geom`, `members`, `sizeOf`, `tablesOf`, `options`, `bom`) |
 | Structure types, names, texts, checks | `www/js/engine/types.js`; the steel sections `profiles.js` |
-| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `lock`, `sizeFromTables`, `carried`, `heaters`, `darkOf`) |
+| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `lock`, `sizeFromTables`, `carried`, `heaters`, `darkOf`, `doors`, `shuts`) |
 | Auto layout, best place, options | `www/js/engine/layout.js` (`place`, `placeKit`, `search`, `refine`, `yearOf`, `best`, `spot`, `fitsHere`) |
 | The Solar tab, the table's card, the sheets | `www/js/solarui.js` (`RP.solarui`) |
 | Structure types, column spacing in the settings | `www/js/structui.js`, its drawings `structart.js` |

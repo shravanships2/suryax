@@ -196,7 +196,8 @@
 
   function issues(plan, S, res) {
     const out = [], W = res.W;
-    const add = (level, text, ref) => out.push({ level, text, ref });
+    // short: the same in a few words, for the mark on the 3D view and the head of the Share tab (toReview)
+    const add = (level, text, ref, short) => out.push(short ? { level, text, ref, short } : { level, text, ref });
     if (plan.site.faces == null) add('stop', 'House facing not set: Build, House facing. Required for the sun position and the shading analysis.', { faces: 1 });
     for (const g of res.ours) {
       if (!g.fit.ok) add('stop', g.name + ' does not fit: ' + g.fit.why + '.', { table: g.id });
@@ -204,7 +205,7 @@
         for (const o of g.fit.out || []) add('warn', g.name + ': panels overhang the house by ' + U.mm(o.mm) + ' mm at wall ' + (o.i + 1) + '.', { table: g.id });
         // 6.11: a civil block nearer a tank or its pipe than App settings keep: for the team, not the customer's PDF
         const nn = (g.fit.near || []).slice().sort((a, b) => a.d - b.d)[0];
-        if (nn) add('warn', 'Civil block ' + nn.leg + ' of ' + g.name + ' is ' + U.mm(nn.d) + ' mm from the ' + nn.label.charAt(0).toLowerCase() + nn.label.slice(1) + '; ' + U.mm(S.tankGap != null ? S.tankGap : 20) + ' mm clearance is required for casting.' + ((g.fit.near.length > 1) ? ' ' + (g.fit.near.length - 1) + ' more block' + (g.fit.near.length > 2 ? 's' : '') + ' too.' : ''), { table: g.id, team: true });
+        if (nn) add('warn', 'Civil block ' + nn.leg + ' of ' + g.name + ' is ' + U.mm(nn.d) + ' mm from the ' + nn.label.charAt(0).toLowerCase() + nn.label.slice(1) + '; ' + U.mm(S.tankGap != null ? S.tankGap : 20) + ' mm clearance is required for casting.' + ((g.fit.near.length > 1) ? ' ' + (g.fit.near.length - 1) + ' more block' + (g.fit.near.length > 2 ? 's' : '') + ' too.' : ''), { table: g.id, team: true }, 'Civil block too close to the ' + PL.low(nn.label));
       }
     }
     /* 7.0.0: the customer's own solar equipment in the shade of our panels: his water heater (under a table, or in shade for 15% of the hours from 9 to 3 on the check day or more) and
@@ -212,14 +213,14 @@
     res.dark = [];
     for (const h of SO.heaters(W, S)) {
       const by = res.ours.map((g) => ({ g, d: SO.darkOf(h, g.panels) })).sort((a, b) => b.d.share - a.d.share), over = res.ours.find((g) => (g.fit.sunless || []).some((w) => w.id === h.w.id)), first = by[0], nm = PL.theName(h.w.label);
-      if (over) { res.dark.push({ id: h.w.id, table: over.id, over: true }); add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' is under ' + over.name + ' and needs direct sun. Move the table or the heater.', { table: over.id, dark: h.w.id }); continue; }
+      if (over) { res.dark.push({ id: h.w.id, table: over.id, over: true }); add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' is under ' + over.name + ' and needs direct sun. Move the table or the heater.', { table: over.id, dark: h.w.id }, 'Solar water heater under ' + over.name); continue; }
       const share = by.reduce((a, x) => a + x.d.share, 0);
       if (!first || share < 0.15) continue;
       const day = (first.d.hours[0] || ['12-21'])[0], hrs = first.d.hours.filter((q) => q[0] === day).map((q) => q[1]);
       res.dark.push({ id: h.w.id, table: first.g.id, share });
-      add('warn', first.g.name + ' shades ' + nm + ' on 21 ' + (day === '6-21' ? 'June' : 'December') + (hrs.length ? (hrs.length > 1 ? ', ' + hourText(hrs[0]) + ' to ' + hourText(hrs[hrs.length - 1]) : ' at ' + hourText(hrs[0])) : '') + '. A solar water heater needs direct sun.', { table: first.g.id, dark: h.w.id });
+      add('warn', first.g.name + ' shades ' + nm + ' on 21 ' + (day === '6-21' ? 'June' : 'December') + (hrs.length ? (hrs.length > 1 ? ', ' + hourText(hrs[0]) + ' to ' + hourText(hrs[hrs.length - 1]) : ' at ' + hourText(hrs[0])) : '') + '. A solar water heater needs direct sun.', { table: first.g.id, dark: h.w.id }, first.g.name + ' shades the solar water heater');
     }
-    if (res.oldDark && res.oldDark.n) add('warn', (res.ours.length > 1 ? 'The new tables shade ' : res.ours[0].name + ' shades ') + res.oldDark.n + (res.oldDark.n === 1 ? ' existing panel' : ' existing panels') + ' on 21 December between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.', { dark: 'old' });
+    if (res.oldDark && res.oldDark.n) add('warn', (res.ours.length > 1 ? 'The new tables shade ' : res.ours[0].name + ' shades ') + res.oldDark.n + (res.oldDark.n === 1 ? ' existing panel' : ' existing panels') + ' on 21 December between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.', { dark: 'old', table: (res.ours[0] || {}).id }, res.oldDark.n + (res.oldDark.n === 1 ? ' existing panel' : ' existing panels') + ' shaded by the new ones');
     // 6.14.1: a thing that stands past the walls round the roof it is on (a plan made before, or a thing left there):
     // named with the wall and the mm, and red on the view. A thing stands inside the inside face of the parapet, a room
     // up to the walls below. (Before: only past the outer face by 30, "goes over the edge".)
@@ -246,7 +247,7 @@
     for (const w of W.list) {
       if (!w.own || w.kind !== 'mumty') continue;
       const D = PL.doorOf(w, W), why = doorBlocks(W, res, w, D);
-      if (why.length) add('warn', 'The door of ' + PL.theName(w.label) + ' cannot open fully: ' + why.slice(0, 2).join('; ') + (why.length > 2 ? '; and ' + (why.length - 2) + ' more' : '') + '. Move the door (' + PL.theName(w.label) + ', Door) or the obstructing object.', { block: w.id, door: 1 });
+      if (why.length) add('warn', 'The door of ' + PL.theName(w.label) + ' cannot open fully: ' + why.slice(0, 2).join('; ') + (why.length > 2 ? '; and ' + (why.length - 2) + ' more' : '') + '. Move the door (' + PL.theName(w.label) + ', Door) or the obstructing object.', { block: w.id, door: 1 }, 'Door blocked by ' + ((res.tables.find((g) => new RegExp('\\b' + g.name + '\\b').test(why[0])) || {}).name || 'an object'));
     }
     // 6.5: placed against required, both ways (a table added or panels put on by hand)
     if (res.want !== Infinity && res.count !== res.want && res.count > 0) add('warn', res.count + ' panels placed; ' + res.want + ' needed for ' + targetText(plan) + '.', { count: 1 });
@@ -271,6 +272,9 @@
     return out;
   }
 
+  /* 7.0.0: the faults of a design that can be built all the same, but that the family would live with: a door that does not open, a solar water heater or the old panels in the shade of the new ones, a
+     civil block that cannot be cast. They stood at the end of the Checklist only, and the Share tab said "Ready to send" (28 Dec 2026). Said once, in a few words (short), where everyone looks */
+  const toReview = (res) => ((res && res.issues) || []).filter((i) => i.level === 'warn' && i.short && i.ref && (i.ref.door || i.ref.dark || i.ref.team));
   /* 6.10: what stands where the door D of the mumty w sweeps when it opens out: the parapet or the edge of the roof,
      a column of a table, a table too low over the swing for the door, a thing on the roof, the pillar of a lightning
      arrester. Each as a short clause. */
@@ -285,14 +289,8 @@
       }
     }
     for (const g of res.tables || []) {
-      if (g.on !== w.parent) continue;
-      const leg = (g.legs || []).find((l) => G.overlap(l.sq || G.rect(l.x, l.y, 160, 160, g.a || 0), sw));
-      if (leg) { out.push('column ' + (leg.name || '') + ' of ' + g.name + ' is in its swing area'); continue; }
-      const hit = G.clipConvex(sw, G.ccw(g.steelFoot || g.foot));
-      if (hit && hit.length >= 3) {
-        const vs = hit.map((q) => g.local(q)[1]), low = SO.lowOver(g, Math.min(...vs), Math.max(...vs));
-        if (low < top + 50) out.push(g.name + ' is ' + U.mm(Math.round(low - w.z0)) + ' mm above the roof over its swing; the door is ' + U.mm(D.h) + ' mm high');
-      }
+      const y = SO.shuts(g, { w, D });
+      if (y) out.push(y.leg ? 'column ' + (y.leg.name || '') + ' of ' + g.name + ' is in its swing area' : g.name + ' is ' + U.mm(Math.round(y.low - w.z0)) + ' mm above the roof over its swing; the door is ' + U.mm(D.h) + ' mm high');
     }
     for (const x of W.list) {
       if (x === w || x.parent !== w.parent || x.b.att || x.shape === 'zone' || x.shape === 'hole' || x.z0 >= top - 1) continue;
@@ -648,6 +646,24 @@
      Always required: the facing (every shadow turns with it), the walls of the roof, the surroundings not entered.
      Gives { required: [items of toMeasure with why: 'always', 'shade' or 'fit'], standard: [the rest], n (the numbers in required) }, in the order of the walk. The one place
      that decides; every screen reads it. Kept on the result (res.pending) */
+  /* 7.0.0: which wall of a headroom its door is in was taken from a rule (PL.doorOf: the longest one that looks onto the roof) and never asked. It matters where a table of ours would keep the door from
+     opening in one of the walls it can be in: then the wall is asked, else nothing is said. doorWalls: those walls, each with the table in its way */
+  function doorWalls(res, w) {
+    const W = res.W, P = w.parent ? W.by.get(w.parent) : null, lim = P && (P.inner || P.poly), out = [];
+    PL.wallsOf(w).forEach((_, i, q) => {
+      if (G.edge(q, i).len < 1000) return;
+      const D = PL.doorOf(Object.assign({}, w, { b: Object.assign({}, w.b, { door: Object.assign({}, w.b.door, { wall: i, at: null, out: true }) }) }), W);
+      // (not in a wall that has the parapet or the edge of the roof before it)
+      if (!D || !D.swing || (lim && D.swing.some((v) => !G.inPoly(lim, v[0], v[1]) && G.distToPoly(lim, v) > 20))) return;
+      const by = res.ours.find((g) => SO.shuts(g, { w, D }));
+      out.push({ i, D, side: PL.sideOfWay(W, D.e.n), by: by ? by.name : null });
+    });
+    return out;
+  }
+  function doorsToAsk(res) {
+    return res.W.list.filter((w) => w.own && w.kind === 'mumty' && w.b && !(w.b.door && w.b.door.wall != null)).filter((w) => { const l = doorWalls(res, w); return l.length > 1 && l.some((x) => x.by); })
+      .map((w) => ({ key: 'door:' + w.id, id: w.id, what: 'door', label: 'Door of ' + PL.theName(w.label), how: 'side not confirmed', n: 1, why: 'fit' }));
+  }
   function pendingRun(plan, S0, res) {
     const S = own(plan, S0), list = toMeasure(plan, S, res), out = { required: [], standard: [], n: 0 }, fits = res.ours.filter((g) => g.fit && g.fit.ok).map((g) => g.id), H = res.W.house;
     const why = new Map();                       // number of the list: 'always', 'shade' or 'fit'
@@ -719,6 +735,7 @@
     let at = 0;
     return { left: () => at < todo.length, one: () => todo[at++](), end: () => {
       list.forEach((x, i) => { if (why.has(i)) { out.required.push(Object.assign({}, x, { why: why.get(i) })); out.n += x.n || 1; } else out.standard.push(x); });
+      for (const x of doorsToAsk(res)) { out.required.push(x); out.n += 1; }
       return (res.pending = out);
     } };
   }
@@ -801,6 +818,7 @@
       const s = i.ref && i.ref.table ? 'panels' : i.ref && i.ref.block ? 'on' : 'roof';
       put(s, 'bad', i.text, i.ref ? { block: i.ref.block, table: i.ref.table } : null);
     }
+    for (const i of toReview(res)) put('check', 'todo', i.short, i.ref.door ? { block: i.ref.block } : { table: i.ref.table });
     if (!res.count) put('panels', 'todo', 'No panels placed: set the system size in Solar', { tab: 'solar' });
     else if (res.want !== Infinity && res.count < res.want) put('panels', 'todo', res.count + ' of ' + res.want + ' panels placed', { tab: 'solar' });
     if (!res.shade) put('check', 'todo', 'Shading analysis in progress', null);
@@ -829,6 +847,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { doorWalls, toReview, placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

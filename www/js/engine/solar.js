@@ -187,6 +187,20 @@
     out.share = hit / (x.suns.length * x.pts.length);
     return out;
   }
+  /* 7.0.0: the doors of our staircase headrooms that open out onto the roof: [{ w, D }]. shuts: does a table stand in the way of one: { leg } a column in the floor the door sweeps, { low } its steel or
+     glass lower over that floor than the door is high; null when the door opens. The layout keeps them open where the roof leaves it a choice (RP.layout, DOOR), the checks say where it is shut */
+  const doors = (W) => W.list.filter((w) => w.own && w.kind === 'mumty').map((w) => ({ w, D: RP.plan.doorOf(w, W) })).filter((x) => x.D && x.D.out && x.D.swing);
+  function shuts(g, x) {
+    if (g.on !== x.w.parent) return null;
+    const sw = x.D.swing, a = x.bb || (x.bb = G.bbox(sw)), b = G.bbox((g.steelFoot || g.foot).concat(g.blockFoot || []));
+    if (a[0] > b[2] + 200 || a[2] < b[0] - 200 || a[1] > b[3] + 200 || a[3] < b[1] - 200) return null;
+    const leg = (g.legs || (g.kg ? kitLegs(g).list : [])).find((l) => G.overlap(l.sq || G.rect(l.x, l.y, 160, 160, g.a || 0), sw));
+    if (leg) return { leg };
+    const hit = G.clipConvex(sw, G.ccw(g.steelFoot || g.foot));
+    if (!hit || hit.length < 3) return null;
+    const vs = hit.map((q) => g.local(q)[1]), low = lowOver(g, Math.min(...vs), Math.max(...vs));
+    return low < x.w.z0 + x.D.h + 50 ? { low } : null;
+  }
   // the heaters under the glass of a table, for its fit
   const overHeater = (g, obs) => obs.filter((w) => w.kind === 'heater' && G.overlap(w.poly, g.steelFoot || g.foot));
 
@@ -727,6 +741,6 @@
     return n;
   }
 
-  RP.solar = { heaters, glassOf, darkOf, partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
+  RP.solar = { heaters, glassOf, darkOf, doors, shuts, partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.solar;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

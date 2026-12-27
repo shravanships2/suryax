@@ -180,7 +180,7 @@
   /* A list to pick one thing from. options: [{ label, sub, value, icon, on, danger }] */
   function pick(o) {
     return sheet({
-      title: o.title, sub: o.sub, tall: o.tall, onClose: backTo(o),
+      title: o.title, sub: o.sub, tall: o.tall, onClose: o.onClose || backTo(o),
       content: (api) => {
         const g = h('div', { class: 'g' });
         for (const op of o.options) {

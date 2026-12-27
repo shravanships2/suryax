@@ -412,12 +412,13 @@
     // no panels: nothing to send, and why
     const none = A.noPanels();
     if (none && (!faults.length || R.roofText(st.plan, A.S, res))) return h('button', { class: 'bshare todo', data: { state: 'none' }, onclick: () => A.setTab('solar') }, h('span', { class: 'it', html: icon('info', 18) }), h('span', { class: 'm' }, h('b', { text: 'No panels on this plan' }), h('span', { class: 's', text: none.replace(/^No panels on this plan\. /, '') })), h('span', { class: 'chv', html: icon('chev', 18) }));
-    const state = faults.length ? 'bad' : !P ? 'wait' : P.n ? 'todo' : 'ok', std = P ? P.standard.length : 0;
+    // 7.0.0: a door that does not open, a heater in the shade (R.toReview): after the measurements, for they may settle it
+    const rev = R.toReview(res), state = faults.length ? 'bad' : !P ? 'wait' : P.n ? 'todo' : rev.length ? 'review' : 'ok', std = P ? P.standard.length : 0;
     if (state === 'wait') return h('div', { class: 'bshare wait', data: { state } }, RP.motion.row('sun', 'Checking the measurements'));
     const stdText = std ? 'Standard value used for ' + std + (std === 1 ? ' other' : ' others') : '';
-    const head = faults.length ? faults.length + (faults.length === 1 ? ' issue to resolve' : ' issues to resolve') : P.n ? P.n + (P.n === 1 ? ' measurement required' : ' measurements required') : 'Ready to send';
-    const sub = faults.length ? faults[0].text : P.n ? stdText : std ? stdText.replace(/ others?$/, std === 1 ? ' measurement' : ' measurements') : 'All measurements complete';
-    const line = h('button', { class: 'bshare ' + state, data: { state }, onclick: () => (faults.length ? H.checks() : std ? H.toMeasure() : H.checks()) },
+    const head = faults.length ? faults.length + (faults.length === 1 ? ' issue to resolve' : ' issues to resolve') : P.n ? P.n + (P.n === 1 ? ' measurement required' : ' measurements required') : rev.length ? rev.length + (rev.length === 1 ? ' point to review' : ' points to review') : 'Ready to send';
+    const sub = faults.length ? faults[0].text : rev.length ? (P.n ? 'To review: ' : '') + rev[0].short : P.n ? stdText : std ? stdText.replace(/ others?$/, std === 1 ? ' measurement' : ' measurements') : 'All measurements complete';
+    const line = h('button', { class: 'bshare ' + (state === 'review' ? 'todo' : state), data: { state }, onclick: () => (faults.length || state === 'review' ? H.checks() : std ? H.toMeasure() : H.checks()) },
       h('span', { class: 'it', html: icon(state === 'ok' ? 'check' : state === 'todo' ? 'ruler' : 'alert', 18, state === 'ok' ? 3 : 2) }),
       h('span', { class: 'm' }, h('b', { text: head }), sub ? h('span', { class: 's', text: sub }) : null),
       h('span', { class: 'chv', html: icon('chev', 18) }));

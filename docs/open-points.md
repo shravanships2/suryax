@@ -48,6 +48,7 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
   Chennai it is derived from their months. It moves what a shadow costs, never where it falls.
 - **What is best**: a panel in shade on the check day weighs 2% of its year, all together at most 1%; an empty slot 5% of a panel's year [349, 402].
 - **A solar water heater in the shade of our panels** (7.0.0): all of 9 to 3 on the check day weighs as the year of four panels, up to 12% of those hours nothing; the checks say it from 15%. Its tubes are taken to face south.
+- **A door that a table keeps from opening** (7.0.0) weighs as the year of four panels in the automatic layout. The door is 900 wide and 2,100 high, in the longest wall of the headroom that looks onto the roof, until somebody says otherwise.
 - The road: 6 m wide, 1.5 m off [433]. A pole over 4 m carries a street light [439].
 - Windows and doors are where a person puts them or, on Automatic, where a rule does: never measured, for the eye only [581].
 

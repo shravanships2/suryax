@@ -258,6 +258,7 @@
         if (w.shape === 'round' || !w.b.pts) add((w.shape === 'tree' ? 'Crown width of ' : w.shape === 'tower' ? 'Base width of ' : 'Diameter of ') + PL.theName(w.label), (b, run) => typeDia(b, run));
         else for (const i of [0, 1]) if (!m['e' + i]) add((i === 0 ? 'Length' : 'Width') + ' of ' + PL.theName(w.label), (b, run) => typeSide(b, i, null, run));
       } else if (x.what === 'height') add('Height of ' + PL.theName(w.label), (b, run) => typeHeight(b, run));
+      else if (x.what === 'door') add('Door of ' + PL.theName(w.label), (b, run) => doorSide(b, run));
       else if (x.what === 'parapet') { if (!(w.b.par && (w.b.par.hs || w.b.par.ks || (Array.isArray(w.b.par.secs) && w.b.par.secs.length)))) add('Parapet height of ' + PL.theName(w.label), (b, run) => typeParapet(b, run)); }
       else if (x.what === 'pos' && w.parent) {
         // (7.0.0: of a place that is half known only the distance that is not)
@@ -1427,6 +1428,17 @@
         h('p', { class: 'hint', text: D.out ? 'The door swing area is shown on the roof while this sheet is open: green when clear, red when obstructed. Afterwards it is shown only when obstructed.' : 'A door opening into the staircase headroom needs no roof space.' }),
       ];
     } });
+  }
+  /* 7.0.0: the side the door of a headroom opens to, asked where a table would keep it shut in one of the walls it can be in (RP.report, doorsToAsk): one tap. The door is drawn on the model meanwhile */
+  function doorSide(w0, run) {
+    const id = w0.id, st = A.state, l = RP.report.doorWalls(st.res, w0), now = PL.doorOf(w0, st.res.W);
+    if (!l.length) return false;
+    let done = false;
+    st.doorOpen = id; A.redraw();
+    pick({ title: 'Door of ' + PL.theName(w0.label), sub: ['Opens to', run ? runWord(run) : ''].filter(Boolean).join(' · '),
+      options: l.map((x) => ({ label: x.side.charAt(0).toUpperCase() + x.side.slice(1), sub: x.by ? 'Under ' + x.by + ' as laid out now' : 'Clear', value: x.i, on: !run && now && now.wall === x.i })).concat(run ? [{ label: 'Not known', value: null }] : []),
+      onPick: (i) => { done = true; if (i == null) { if (run) run.skip(); return; } setBlock(id, (y) => { y.door = { wall: i }; }, run && run.then ? { after: run.then } : undefined); },
+      onClose: () => { if (st.doorOpen === id) st.doorOpen = null; A.redraw(); setTimeout(() => { if (!done && run) run.stop(); }, 0); } });
   }
   function turnPad(w) {
     const base = G.angDeg(G.edge(w.poly, 0).d);

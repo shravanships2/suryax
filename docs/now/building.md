@@ -36,6 +36,9 @@ The order is the walk over the roof and that of his printed form, so a form is e
 
 **Search** in All objects knows the words the team uses (mumty, jeena, tanki, tattar, chajja, jaali); **the screen says one common word everywhere** (Staircase headroom, Water tank, Duct opening, Sunshade).
 
+**The door of the headroom.** Which wall it is in is taken from a rule (the longest wall that looks onto the roof) and drawn; it is asked, by one tap (Front, Right, Rear, Left, each with what stands before it), only where a table would keep it
+shut in one of the walls it can be in (`R.doorWalls`, `doorSide` in `build.js`).
+
 **Pending measurements.** Only those that can change the result are counted (`sun-shade.md`), as one small number in the tray's head and on the Share tab; a tap goes through them one by one with the place marked. Everything else is one line,
 "Standard value used for 4 others". Before Send one line and two buttons: Measure now, Send anyway. **Nothing of it reaches the customer.**
 

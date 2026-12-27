@@ -884,8 +884,10 @@
     // work in progress: its small loader, panels changing places for a layout, a table looking for its place for a position
     if (state.busy) { pill.className = 'pill sum'; pill.dataset.busy = '1'; pill.append(RP.motion.mark(/position/.test(state.busy) ? 'seek' : 'roof', typeof state.busy === 'string' ? state.busy : 'Calculating layout')); }
     else if (res) {
-      const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table);
-      if (stop) { kind = 'warn'; icon1 = 'alert'; text = stop.text; go = () => A.select({ kind: 'table', id: stop.ref.table }); }
+      const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table), rev = R.toReview(res);
+      // 7.0.0: a fault of the design comes before its shade, which the numbers of the Solar tab say as well
+      if (!stop && rev.length && res.count) { const i = rev[0]; kind = 'need'; icon1 = 'alert'; text = i.short + (rev.length > 1 ? ' · ' + (rev.length - 1) + ' more' : ''); go = () => (rev.length > 1 ? RP.share.checks() : A.select(i.ref.door ? { kind: 'block', id: i.ref.block } : { kind: 'table', id: i.ref.table })); }
+      else if (stop) { kind = 'warn'; icon1 = 'alert'; text = stop.text; go = () => A.select({ kind: 'table', id: stop.ref.table }); }
       else if (res.shade && res.count) {
         // 7.0.0: the whole year for the plan's city (RP.report.mainLine): the most panels in shade on any one day, and the days with any
         const L = A.mainLine();
