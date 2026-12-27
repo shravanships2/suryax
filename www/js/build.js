@@ -644,15 +644,16 @@
   function edgeWords(w) {
     const E = w.par ? w.par.edges : null, n = w.poly.length;
     if (!E) return ['No parapet', 'A parapet or a railing on any wall'];
-    const par = [], rail = [], none = [], secs = [];
-    E.forEach((e, i) => { if (e.rail) rail.push(i + 1); else if (e.wall > 0) par.push(i + 1); else none.push(i + 1); for (const x of e.secs || []) secs.push({ i: i + 1, h: x.h }); });
+    const par = [], rail = [], none = [], secs = [], open = [];
+    E.forEach((e, i) => { if (e.rail) rail.push(i + 1); else if (e.open) open.push(i + 1); else if (e.wall > 0) par.push(i + 1); else none.push(i + 1); for (const x of e.secs || []) secs.push({ i: i + 1, h: x.h }); });
     const list = (a) => (a.length === n ? 'all walls' : (a.length === 1 ? 'wall ' : 'walls ') + a.join(', '));
     const hs = [...new Set(par.map((i) => E[i - 1].wall))], out = [];
     if (par.length) out.push('Parapet ' + (hs.length === 1 ? U.mm(hs[0]) : 'by wall') + ' · ' + list(par));
+    if (open.length) out.push('Perforated ' + U.mm(E[open[0] - 1].wall) + ' · ' + list(open));
     if (rail.length) out.push('Railing ' + U.mm(E[rail[0] - 1].h) + ' · ' + list(rail));
-    if (!par.length && !rail.length) out.push('No parapet');
+    if (!par.length && !rail.length && !open.length) out.push('No parapet');
     for (const x of secs.slice(0, 2)) out.push('Section ' + U.mm(x.h) + ' on wall ' + x.i);
-    if (none.length && (par.length || rail.length)) out.push('No edge on ' + list(none));
+    if (none.length && (par.length || rail.length || open.length)) out.push('No edge on ' + list(none));
     if (w.pe) out.push('On the sunshade edge · ' + list(w.pe.map((x, i) => (x ? i + 1 : 0)).filter(Boolean)));
     return out;
   }
@@ -681,7 +682,8 @@
           svg += seg('#2F3338', Math.max(1.4, th * 0.35));
           const L = Math.hypot(b[0] - a[0], b[1] - a[1]), step = o.tick || 6;
           for (let d = 0; d <= L; d += step) { const x = a[0] + ((b[0] - a[0]) * d) / L, y = a[1] + ((b[1] - a[1]) * d) / L; svg += '<line x1="' + f(x) + '" y1="' + f(y) + '" x2="' + f(x + iv[0] * th) + '" y2="' + f(y + iv[1] * th) + '" stroke="#2F3338" stroke-width="1.1"/>'; }
-        } else if (pc.solid > 0) svg += seg(sec ? '#5E5040' : '#A08E72', sec ? th + (pc.h > E.wall ? 4 : -1.5) : th);
+        } else if (pc.solid > 0 && pc.open) svg += seg('#A08E72', th, 'style="stroke-linecap:butt" stroke-dasharray="' + f(th * 0.8) + ' ' + f(th * 0.6) + '"');
+        else if (pc.solid > 0) svg += seg(sec ? '#5E5040' : '#A08E72', sec ? th + (pc.h > E.wall ? 4 : -1.5) : th);
         else svg += seg('#A9ADB5', 1.4, 'stroke-dasharray="3 3"');
       }
       if (o.nums) {
@@ -748,14 +750,17 @@
     const pos = house ? [cell('House facing', f == null ? 'Not set' : Math.round(f) + '° ' + RP.sun.compass(f), B.direction, f == null ? 'unset' : A.state.plan.site.facesHow === 'chip' ? 'ask' : '')] : posCells(w);
     const door = w.kind === 'mumty' ? PL.doorOf(w, W) : null, own = [];
     if (door) own.push(['Door', 'door', [cell('Door', h('span', { class: 'ln' }, h('b', { text: 'Wall ' + (door.wall + 1) + (door.w ? ' · ' + U.mm(door.w) : '') }), h('small', { text: (door.out ? 'opens onto the roof' : 'opens in') + ', hinges ' + (door.hinge === 'r' ? 'right' : 'left') })), () => doorSheet(w), ((st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'ask ' : '') + 'wide')]]);
-    own.push([w.kind === 'mumty' ? 'Top edge' : 'Roof edge and sunshade', 'edge', [edgeRow(w),
+    // 7.0.0: a metal sheet or a clay tile roof has its slopes in the place of a parapet
+    const slopes = RP.adding.slopeCells(w, (l, v, fn) => cell(l, h('b', { class: /^\d/.test(v) ? 'num' : '', text: v }), fn));
+    own.push([w.kind === 'mumty' ? 'Top edge' : slopes ? 'Roof' : 'Roof edge and sunshade', 'edge', [...(slopes || [edgeRow(w)]),
       cell('Sunshade', b.ch && b.ch.out > 0 ? h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(b.ch.out) }), h('small', { text: Array.isArray(b.ch.es) && b.ch.es.length === b.pts.length ? b.ch.es.filter(Boolean).length + (b.ch.es.filter(Boolean).length === 1 ? ' wall' : ' walls') : 'all walls' })) : 'Off', () => chajja(w))]]);
     frame(t, w, { size, pos, own, more: [outlineRow(w),
+      cell('Roof type', PL.ROOFS[PL.roofOf(b)].label, () => RP.adding.roofType(w)),
       k.lift || b.lift ? lenCell('Height above base', b.lift || 0, true, () => pad({ title: 'Height above base', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })) : null,
       // 7.0.0: how a building looks is one row (js/appear.js)
       RP.appear.cell(w, { cell, lnOf, setBlock }),
       house ? cell('Adjoining road', roadText(w), () => roadSheet(w)) : null,
-      w.own ? cell('Panels on top', (b.solar != null ? b.solar : k.solar) ? 'Yes' : 'No', () => setBlock(b.id, (x) => { x.solar = !(x.solar != null ? x.solar : k.solar); })) : null] });
+      w.own && PL.ROOFS[PL.roofOf(b)].panels ? cell('Panels on top', (b.solar != null ? b.solar : k.solar) ? 'Yes' : 'No', () => setBlock(b.id, (x) => { x.solar = !(x.solar != null ? x.solar : k.solar); })) : null] });
   }
 
   /* 6.11: the roof edge of a building, wall by wall (Bharat, 10 Dec: "first we do parapet normally and then choose
@@ -790,7 +795,7 @@
     const setPar = (fn) => setBlock(id, (y) => { const n = y.pts.length, fresh = !y.par; y.par = Object.assign(low ? { h: 200, t: 115 } : { h: A.S.parapetH, t: A.S.parapetT }, y.par || {}); if (fresh) y.par.hs = new Array(n).fill(0); fn(y.par, n); tidy(y.par, n); y.m = Object.assign({}, y.m, { par: 1 }); });
     sheet({ title: 'Roof edge, ' + RP.plan.low(w0.label), sub: 'Parapet, railing or no edge, set per wall. A section sets a different height on part of a wall.', content: (api) => {
       const w = A.block(id) || w0, b = w.b, n = w.poly.length, E = w.par ? w.par.edges : null, R = PL.railOf(b.par), W = A.state.res.W;
-      const kindOf = (i) => (!E ? 'none' : E[i].rail ? 'rail' : E[i].wall > 0 ? 'par' : 'none');
+      const kindOf = (i) => (!E ? 'none' : E[i].rail ? 'rail' : E[i].wall > 0 ? (E[i].open ? 'open' : 'par') : 'none');
       const ch = b.ch || {}, hasCh = (i) => ch.out > 0 && (!Array.isArray(ch.es) || ch.es.length !== n || !!ch.es[i]);
       const peAt = (i) => Array.isArray(ch.pe) && ch.pe.length === n && !!ch.pe[i];
       const setPe = (i, v) => setBlock(id, (y) => { const nn = y.pts.length, c = Object.assign({}, y.ch), pe = Array.isArray(c.pe) && c.pe.length === nn ? c.pe.slice() : new Array(nn).fill(false); pe[i] = v; c.pe = pe; if (v) c.down = 0; if (!pe.some(Boolean)) delete c.pe; y.ch = c; });
@@ -799,11 +804,13 @@
         h('div', { class: 'edgekey', html: '<i class="k1"></i>Parapet <i class="k2"></i>Railing <i class="k3"></i>Section <i class="k4"></i>None' }))];
       for (let i = 0; i < n; i++) {
         const e = G.edge(w.poly, i), kd = kindOf(i), face = RP.sun.compass(PL.bearingOf(W, e.n));
-        const val = kd === 'rail' ? U.mm(R.h) : kd === 'par' ? U.mm(E[i].wall) + (E[i].secs ? ' · section' : '') : E && E[i].secs ? 'section' : 'None';
+        const val = kd === 'rail' ? U.mm(R.h) : kd === 'par' || kd === 'open' ? U.mm(E[i].wall) + (E[i].secs ? ' · section' : '') : E && E[i].secs ? 'section' : 'None';
         out.push(h('div', { class: 'lbl edgel' }, h('span', { text: 'Wall ' + (i + 1) + ' · faces ' + face + ' · ' + U.mm(Math.round(e.len)) + ' long' }),
-          kd === 'par' ? h('button', { class: 'lk', text: val, onclick: () => pad({ back: api, title: 'Parapet on wall ' + (i + 1), usual: [300, 1500], usualName: 'a parapet height', sub: 'Roof surface to the top of the parapet on this wall.', value: E[i].wall, min: 50, max: 3000, presets: PAR_H, onDone: (x) => setPar((par, nn) => { par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); par.hs[i] = x === par.h ? null : x; }) }) }) : h('span', { class: 'ev', text: val })));
+          kd === 'par' || kd === 'open' ? h('button', { class: 'lk', text: val, onclick: () => pad({ back: api, title: 'Parapet on wall ' + (i + 1), usual: [300, 1500], usualName: 'a parapet height', sub: 'Roof surface to the top of the parapet on this wall.', value: E[i].wall, min: 50, max: 3000, presets: PAR_H, onDone: (x) => setPar((par, nn) => { par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); par.hs[i] = x === par.h ? null : x; }) }) }) : h('span', { class: 'ev', text: val })));
         out.push(h('div', { class: 'chips', data: { wall: i } },
           chip('Parapet', kd === 'par', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = null; par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); if (par.hs[i] === 0) par.hs[i] = null; if (!(par.h > 0)) par.h = low ? 200 : A.S.parapetH; }), 'par'),
+          // 7.0.0: a parapet with openings (jali): the sun comes through its open share
+          chip('Perforated', kd === 'open', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = 'open'; par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); if (par.hs[i] === 0) par.hs[i] = null; if (!(par.h > 0)) par.h = A.S.parapetH; }), 'open'),
           chip('Railing', kd === 'rail', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = 'rail'; }), 'rail'),
           chip('None', kd === 'none', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = null; par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); par.hs[i] = 0; }), 'none')));
         // 6.14: a wall with a chajja: its parapet or railing on the wall, or on the chajja's edge
@@ -820,7 +827,8 @@
         out.push(h('div', { class: 'lbl', text: 'Parapet' }));
         out.push(h('div', { class: 'g' },
           kv('Height', U.mm(b.par.h || 0) + ' mm', () => pad({ back: api, title: 'Parapet height', sub: 'Roof surface to the top of the parapet, for walls without an individual height. One brick course is about 100 mm.', value: b.par.h || A.S.parapetH, min: 50, max: 3000, presets: PAR_H, onDone: (x) => setPar((par) => { par.h = x; }) }), 'parh'),
-          kv('Thickness', U.mm(b.par.t || A.S.parapetT) + ' mm', () => pad({ back: api, title: 'Parapet thickness', sub: 'Plastered brick: about 115 (half brick), 230 (one brick). Civil blocks are placed inside the parapet.', value: b.par.t || A.S.parapetT, min: 50, max: 600, presets: [115, 150, 230, 250].map((x) => ({ label: U.mm(x), value: x })), onDone: (x) => setPar((par) => { par.t = x; delete par.ts; }) }), 'part')));
+          kv('Thickness', U.mm(b.par.t || A.S.parapetT) + ' mm', () => pad({ back: api, title: 'Parapet thickness', sub: 'Plastered brick: about 115 (half brick), 230 (one brick). Civil blocks are placed inside the parapet.', value: b.par.t || A.S.parapetT, min: 50, max: 600, presets: [115, 150, 230, 250].map((x) => ({ label: U.mm(x), value: x })), onDone: (x) => setPar((par) => { par.t = x; delete par.ts; }) }), 'part'),
+          E.some((e) => e.open) ? kv('Open share', Math.round(PL.openOf(b.par) * 100) + '%', () => pad({ back: api, kind: 'int', unit: '%', title: 'Open share of the perforated parapet', sub: 'Openings as a share of the wall face. The rest casts shade.', value: Math.round(PL.openOf(b.par) * 100), min: 5, max: 90, presets: [20, 30, 40, 50].map((x) => ({ label: x + '%', value: x })), onDone: (x) => setPar((par) => { par.open = x; }) }), 'open') : null));
       }
       if (E && E.some((e) => e.rail)) {
         const setRail = (fn) => setPar((par) => { par.rail = Object.assign({}, PL.RAIL, par.rail || {}); fn(par.rail); });

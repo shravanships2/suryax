@@ -142,7 +142,7 @@
     t.appendChild(h('div', { class: 'ad-s' + (nums.length > 4 ? ' many' : ''), data: { row: 'roof' } }, nums.map((x) => h('button', { class: x.usual ? 'usual' : '', data: { strip: x.key }, onclick: () => runRoof(x.key, true) }, h('small', { text: x.label }), h('b', { class: 'num', text: x.value })))));
     if (line) t.appendChild(h('div', { class: 'nt gold ad-n', data: { note: 'roof' } }, h('span', { text: line })));
     t.appendChild(h('div', { class: 'cards', data: { row: 'roofmore' } },
-      cell('Roof used', USED.find((x) => x[0] === usedOf(p))[1], usedSheet, '', 'used'), cell('Roof type', PL.ROOFS[type].label, typeSheet, '', 'type'),
+      cell('Roof used', USED.find((x) => x[0] === usedOf(p))[1], usedSheet, '', 'used'), cell('Roof type', PL.ROOFS[type].label, () => typeSheet(), '', 'type'),
       pitched(H.b) ? cell('Slopes', slopeWord(H), () => AD.slopes(H), '', 'slopes') : cell('Shape', shapeWord(H.b.pts), shapeSheet, '', 'shape'), cell('Floors', floorsWord(H.b.floors || 1), floorsSheet, '', 'floors'),
       p.scope === 'roof' && H.cont ? cell('Roof continues', H.cont.map((c, i) => (c ? cap(sideWord(i, H.poly.length)) : '')).filter(Boolean).join(', '), () => ask('cont'), '', 'cont') : null,
       cell('City', city ? city.name : p.site.city || (own || {}).name || 'Not set', () => AD.citySheet(), city || (own && (!p.site.city || (RP.cities.match(p.site.city, A.S) || {}).id === own.id)) ? '' : 'ask1', 'city'),
@@ -169,7 +169,12 @@
     if (PL.ROOFS[k].panels) runRoof(); else A.redraw();
   }
   function usedSheet() { pick({ title: 'Roof used', sub: 'A part of the roof is mapped with the objects that can shade it.', options: USED.map(([k, l]) => ({ label: l, value: k, on: usedOf(plan()) === k })), onPick: (k) => (k === 'whole' && plan().scope === 'roof' && house().cont ? toFull() : (setUsed(k), k !== 'whole' && !house().cont && !plan().use ? ask('cont') : A.redraw())) }); }
-  function typeSheet() { pick({ title: 'Roof type', options: PL.ROOF_KEYS.map((k) => ({ label: PL.ROOFS[k].name, sub: PL.ROOFS[k].panels ? null : 'Drawn with its shade. No panels placed.', value: k, on: PL.roofOf(house().b) === k })), onPick: (k) => A.change((p) => { const H = PL.houseBlock(p); if (k === 'concrete') delete H.roof; else H.roof = k; }, { placeAgain: true }) }); }
+  // of our house, or of another building (w: a neighbour, an upper floor, a room)
+  function typeSheet(w0) {
+    const w = w0 && w0.b ? w0 : house();
+    pick({ title: w.id === house().id ? 'Roof type' : 'Roof type, ' + PL.low(w.label), options: PL.ROOF_KEYS.map((k) => ({ label: PL.ROOFS[k].name, sub: PL.ROOFS[k].panels || !w.own ? null : 'Drawn with its shade. No panels placed.', value: k, on: PL.roofOf(w.b) === k })),
+      onPick: (k) => A.change((p) => { const b = p.blocks.find((x) => x.id === w.id); if (k === 'concrete') delete b.roof; else b.roof = k; }, w.own ? { placeAgain: true } : { keepPanels: first(), fitAgain: true }) });
+  }
   AD.roofType = typeSheet;
   function floorsSheet() { pick({ title: 'Floors of the house', sub: 'Buildings around it are counted from this roof: their shade does not change.', options: [1, 2, 3, 4, 5, 6].map((n) => ({ label: floorsWord(n), value: n, on: house().b.floors === n })), onPick: (n) => B().setBlock(house().id, (x) => { x.floors = n; delete x.h; }, { keepPanels: true }) }); }
   /* the full house from a part: how far the roof goes past each side of it that is no edge */
@@ -289,7 +294,9 @@
     const draw = (keep) => { const S = RP.shapefit, d = v[4].typed ? v[4].v : S.squareDiag(v[0].v, v[1].v, v[2].v, v[3].v), r = d ? S.slanted(v[0].v, v[1].v, v[2].v, v[3].v, d) : { why: 'The four sides do not close' }; if (r.pts && !v[4].typed) v[4].v = d; if (keep && r.pts) shape(r.pts, v.every((x) => x.typed) ? { e0: 1, e1: 1, e2: 1, e3: 1 } : {}); return v[4].typed || !d ? r.why : ''; };
     draw(true); shapeRun(v, draw, last4);
   }
-  const slopeWord = (H) => { const P = PL.pitchOf(H, world()); return !P ? '' : P.form === 'one' ? 'One, to the ' + sideWord(P.dir, H.poly.length) : P.form === 'four' ? 'Four' : P.dir % 2 ? 'Two, to the sides' : 'Two, front and rear'; };
+  /* the rows of a sloping roof on the card of its building, in the place of its parapet: which way it falls, the ridge, the eaves */
+  AD.slopeCells = (w, make) => { const P = PL.pitchOf(w, world()); return !P ? null : [make('Slopes', slopeWord(w), () => AD.slopes(w)), make('Ridge height', mm(P.rise), () => risePad(w)), make('Eaves', mm(P.eave), () => pad({ title: 'Eaves of ' + PL.theName(w.label), hint: 'Past the walls', value: P.eave, min: 0, max: 2000, onDone: (v) => B().setBlock(w.id, (x) => { x.pitch = Object.assign({}, x.pitch, { eave: v }); }) }))]; };
+  const slopeWord = (H) => { const P = PL.pitchOf(H, world()); return !P ? '' : P.form === 'one' ? 'To the ' + sideWord(P.dir, H.poly.length) : P.form === 'four' ? 'Four sides' : P.dir % 2 ? 'Left and right' : 'Front and rear'; };
   /* the slopes of a roof that slopes: how many, and which way they fall */
   AD.slopes = function (w) {
     const n = w.poly.length, P = PL.pitchOf(w, world()) || {}, on = (f, d) => P.form === f && (d == null || P.dir === d), four = n === 4 && G.convex(w.poly);
@@ -788,7 +795,7 @@
     const vw = tools.size[0], vh = tools.size[1], more = st.bare === id, items = more ? list.concat([['more', 'More', () => { st.bare = null; A.redraw(); }, 'more']]) : list, wide = (x) => Math.max(46, Math.round(short(x[1]).length * 6.4) + 14);
     // with five of them "Rotate" is without its degrees (a screen reader hears them)
     const short = (t) => (items.length > 4 ? t.replace(/ \d+\u00b0$/, '') : t), w = items.reduce((a, x) => a + wide(x), 8), hh = 52, busy = tools.busy ? tools.busy() : [], hands = tools.handles ? tools.handles() : [];
-    const xs = [6, (vw - w) / 2, vw - w - 6], spots = [].concat(...[vh - hh - 8, 8, 62, vh - hh - 72].map((y) => xs.map((x) => [x, y]))), over = (q) => { const r = [q[0], q[1], q[0] + w, q[1] + hh], hit = (k, m) => (k ? Math.max(0, Math.min(r[2], k[2]) - Math.max(r[0], k[0])) * Math.max(0, Math.min(r[3], k[3]) - Math.max(r[1], k[1])) * m : 0); return (mid && mid[0] > r[0] - 24 && mid[0] < r[2] + 24 && mid[1] > r[1] - 24 && mid[1] < r[3] + 24 ? 1e5 : 0) + (thing ? under(thing, r) : 0) + keep.reduce((a, k) => a + hit(k, 4), 0) + hands.reduce((a, k) => a + hit(k, 2), 0) + busy.reduce((a, k) => a + hit(k, 6), 0); };
+    const xs = [6, (vw - w) / 2, vw - w - 6], spots = [].concat(...[vh - hh - 8, 8, 62, vh - hh - 72].map((y) => xs.map((x) => [x, y]))), over = (q) => { const r = [q[0], q[1], q[0] + w, q[1] + hh], hit = (k, m) => (k ? Math.max(0, Math.min(r[2], k[2]) - Math.max(r[0], k[0])) * Math.max(0, Math.min(r[3], k[3]) - Math.max(r[1], k[1])) * m : 0); return (mid && mid[0] > r[0] - 24 && mid[0] < r[2] + 24 && mid[1] > r[1] - 24 && mid[1] < r[3] + 24 ? 1e5 : 0) + (thing ? under(thing, r) : 0) + keep.reduce((a, k) => a + hit(k, 4), 0) + hands.reduce((a, k) => a + hit(k, 4), 0) + busy.reduce((a, k) => a + hit(k, 6), 0); };
     let best = spots[0], least = Infinity;
     for (const q of spots) { const v = over(q); if (v < least - 1) { least = v; best = q; } }
     const el = h('div', { class: 'ad-q', data: { quick: id, over: Math.round(least) }, style: { left: best[0] + 'px', top: best[1] + 'px' } }, items.map((x) => { const n = h('button', { data: { act: x[3] }, 'aria-label': x[1], style: { width: wide(x) + 'px' } }, ic(x[0], 20), h('span', { text: short(x[1]) })); RP.edit.press(n, () => x[2]()); return n; }));

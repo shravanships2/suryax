@@ -100,10 +100,10 @@
       rows([['Height, front edge', mmt(lo), feet(lo)], ['Height, rear edge', mmt(hi), feet(hi)], ['Tilt', Math.round(main.tiltDeg) + '\u00b0', 'facing ' + facing()], ['Structure', RP.types.clientText(u.plan, u.S)]]),
       free ? h('p', { class: 'fine', text: 'The person in the view is ' + feet(person) + ' tall.' }) : null);
   }
-  /* The shade over the year in the one line the message and the video say it (R.yearLine: the thin line of the arrester
+  /* The shade over the year in the one line the document, the message and the video say it (R.clientLine: the main line of the design, for its city; the thin line of the arrester
      named only when it counts), then what throws it and when */
   function sunPart() {
-    const S = u.S, y = u.year, sh = u.res.shade, line = y ? R.yearLine(y, S, true) : null, hrs = R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
+    const S = u.S, y = u.year, sh = u.res.shade, line = y ? R.clientLine(u.plan, S, u.res, y) : null, hrs = R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
     const ok = line ? line.ok : !(sh && sh.decPanels), head = line ? line.text : ok ? 'No shade on the panels on 21 December, ' + hrs : sh.decPanels + ' of ' + u.res.count + ' panels in shade on 21 December, ' + hrs;
     const by = y ? y.objects.filter((o) => !o.thin).slice(0, 3).map((o) => o.name + ': ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) + ', ' + (o.days >= 365 ? 'every day' : R.periodsText(o.periods, true).replace(/^./, (c) => c.toLowerCase()))) : [];
     return part('sun', 'Sun and shade',
