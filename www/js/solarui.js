@@ -104,7 +104,7 @@
     const tray = t;
     t = h('div', { class: 'sv' });
     tray.appendChild(t);
-    const theirs = res.tables.filter((g) => !g.ours), old = () => { if (!theirs.length) return; t.appendChild(h('div', { class: 'sv-cap' }, h('span', { text: 'Existing panels · shade only' }))); t.appendChild(h('div', { class: 'row tiles' }, theirs.map(P.theirTile))); };
+    const theirs = res.tables.filter((g) => !g.ours), old = () => { if (!theirs.length) return; t.appendChild(h('div', { class: 'sv-cap' }, h('span', { text: 'Existing panels · shade only' }))); t.appendChild(h('div', { class: 'g ii', data: { list: 'theirs' } }, theirs.map(P.theirRow))); };
     // 7.0.0: a roof the prefabricated structure is not for (stone slabs, metal sheet, clay tiles): one line in the place of an empty layout, and the roof type to correct it
     const none = !ours.length && RP.report.roofText(p, A.S, res);
     if (none) {
@@ -121,7 +121,7 @@
     // the system size: one control; a size this roof does not take is struck out; any other size in Compare
     const kwOn = tg && tg.kw, custom = tg && (tg.panels || !SIZES.includes(tg.kw)), cap = roofCap();
     const need = (kw) => Math.ceil((kw * 1000) / (s.watt || 580) - 1e-9);
-    t.appendChild(h('div', { class: 'sv-cap' },
+    t.appendChild(h('div', { class: 'sv-cap to' },
       h('span', { data: { size: custom ? 'custom' : 'std' }, text: custom ? 'System size · ' + (tg.panels ? kwWord((tg.panels * s.watt) / 1000) + ' · ' + panelsWord(tg.panels) : tg.kw + ' kW') : 'System size, kW' }),
       h('button', { class: 'sv-lk', data: { act: 'compare' }, onclick: () => P.sizeComparison() }, 'Compare', chev())));
     t.appendChild(h('div', { class: 'sv-seg', data: { sizes: 1 } },
@@ -193,7 +193,7 @@
       return;
     }
     const size = [
-      cell('Height', h('span', { class: 'ln' }, h('b', { text: mWord(L.h) }), h('small', { text: 'of the LA' })), () => pick({ title: 'Height of the lightning arrester', sub: 'The LA itself, from its foot to its tip.', options: LAx.HEIGHTS.map((v) => ({ label: mWord(v) + (v === 1000 ? ' (standard)' : ''), value: v, on: v === L.h })), onPick: (v) => P.setLA(L.id, (x) => { x.h = v; }) })),
+      cell('Height', h('span', { class: 'ln' }, h('b', { text: mWord(L.h) }), h('small', { text: 'of the LA' })), () => pick({ title: 'Height', sub: 'Lightning arrester, foot to tip', options: LAx.HEIGHTS.map((v) => ({ label: mWord(v) + (v === 1000 ? ' (standard)' : ''), value: v, on: v === L.h })), onPick: (v) => P.setLA(L.id, (x) => { x.h = v; }) })),
     ];
     const pos = [], up = [cell('Mounting', L.on === 'pillar' ? 'On a pillar' : 'On a purlin end', () => mountPick(L))];
     if (L.on === 'purlin') pos.push(cell('Purlin end', h('span', { class: 'ln' }, h('b', { text: L.table }), h('small', { text: LAx.lineWord(L.k, L.n) + ', ' + L.end + ' end' })), () => A.setMode('la'), 'wide'));
@@ -214,7 +214,7 @@
     t.appendChild(h('p', { class: 'hint', html: L.on === 'pillar' ? '<b>Press and hold</b> the LA to move the pillar on the roof. A copper LA on a GI pipe on a base plate.' : '<b>Press and hold</b> the LA to move it to the end of any purlin, or tap Position. A copper LA clamped at the end of the purlin.' }));
   };
   function mountPick(L) {
-    pick({ title: 'Mounting of the lightning arrester', options: [
+    pick({ title: 'Mounting', sub: 'Lightning arrester', options: [
       { label: 'On a purlin end', sub: 'Clamped at the end of a purlin of a table. The usual way.', value: 'purlin', on: L.on === 'purlin' },
       { label: 'On a pillar', sub: 'On a GI pipe of its own, anywhere on the roof.', value: 'pillar', on: L.on === 'pillar' },
     ], onPick: (v) => {
@@ -287,12 +287,12 @@
     if (w === root) return 'On the roof of ' + PL.theName(w.label);
     return 'On ' + PL.theName(w.label) + ' of ' + (root === W.house ? 'the house' : PL.theName(root.label));
   };
-  /* a tile of existing panels (the Solar tab and Build, Around): "Existing 1", its building, its count */
-  P.theirTile = function (g) {
+  /* a row of existing panels on the Solar tab: "Existing 1", their number and their building. 7.0.0: a row like every list; to 6.21.0 a tile of 84 px, its building in three lines */
+  P.theirRow = function (g) {
     const W = A.state.res.W, w = g.surf || W.by.get(g.on), root = w ? W.by.get(w.root) || w : null;
     const n = g.name.replace('Existing panels ', '');
-    return h('button', { class: 'tile', data: { theirs: g.id }, onclick: () => P.showTheirs(g.id) }, RP.thumbs.el('theirs', 36), h('span', { text: 'Existing ' + n }),
-      h('small', { text: g.count + ' · ' + (!root ? 'Ground' : root === W.house ? 'House roof' : root.label) }));
+    return h('button', { class: 'c', data: { theirs: g.id }, onclick: () => P.showTheirs(g.id) }, RP.thumbs.el('theirs', 36),
+      h('div', { class: 'm' }, h('div', { class: 't', text: 'Existing ' + n }), h('div', { class: 's', text: g.count + (g.count === 1 ? ' panel · ' : ' panels · ') + (!root ? 'Ground' : root === W.house ? 'House roof' : root.label) })), h('span', { class: 'chv', html: icon('chev', 16) }));
   };
   /* picks existing panels and turns the view to them, with the roof they stand on */
   P.showTheirs = function (id) {
@@ -631,7 +631,7 @@
       prods.sort((a, b) => (Math.min(...a.types.map((t) => (TY.stockOf(t) === 'stock' ? 0 : 1))) - Math.min(...b.types.map((t) => (TY.stockOf(t) === 'stock' ? 0 : 1)))));
       const out = [];
       const mine = prefab && !prods.some((x) => x.types.some((t) => t.id === now.id));
-      if (mine) out.push(h('div', { class: 'lbl', text: 'Structure of this plan' }), h('div', { class: 'g' }, h('div', { class: 'c st-prod on', data: { product: 'own', type: now.id } }, h('div', { class: 'm' }, h('div', { class: 't', text: now.name }), h('div', { class: 's', text: TY.columnsText(now.front, now.back) + ' · this plan\'s copy' }), h('div', { class: 's', text: 'Not offered for new plans' })), h('span', { class: 'ck on', html: icon('check', 14, 3.2) }))));
+      if (mine) out.push(h('div', { class: 'lbl', text: 'Structure of this plan' }), h('div', { class: 'g' }, h('div', { class: 'c st-prod on', data: { product: 'own', type: now.id } }, h('div', { class: 'm' }, h('div', { class: 't', text: now.name }), h('div', { class: 's', text: TY.columnsText(now.front, now.back) }), h('div', { class: 's', text: 'Column section ' + (kit.sets[S.set] || Object.values(kit.sets)[0]).column }), h('div', { class: 's', data: { sets: 1 }, text: 'Tables of ' + SO.sizesOf(p).map((k) => K.panelsOfKey(k)).join(', ') + ' panels' }), h('div', { class: 's', text: 'This plan\'s copy. Not offered for new plans' })), h('span', { class: 'ck on', html: icon('check', 14, 3.2) }))));
       for (const grp of Object.keys(TY.GROUPS)) {
         const list = prods.filter((x) => x.group === grp);
         if (!list.length) continue;
@@ -641,7 +641,7 @@
           const col = shown.parts.column, twice = (t) => x.types.filter((y) => y.coat === t.coat).length > 1;
           const pick1 = () => { if (!cur || now.changed || now.old) useType(cur || x.types.find((t) => t.coat === now.coat && TY.stockOf(t) !== 'none') || shown); };
           return h('div', { class: 'c st-prod' + (cur ? ' on' : ''), data: { product: x.name }, onclick: pick1 },
-            h('div', { class: 'm' }, h('div', { class: 't', text: x.name }), h('div', { class: 's', text: TY.columnsText(x.front, x.back) }), h('div', { class: 's', text: 'Column section ' + RP.prof.code(col.kind, col.d) }), h('div', { class: 's', text: TY.setText(shown) })),
+            h('div', { class: 'm' }, h('div', { class: 't', text: x.name }), h('div', { class: 's', text: TY.columnsText(x.front, x.back) }), h('div', { class: 's', text: 'Column section ' + RP.prof.code(col.kind, col.d) }), h('div', { class: 's', data: { sets: 1 }, text: TY.setText(shown) })),
             h('div', { class: 'st-side' },
               h('div', { class: 'st-seg', data: { coats: x.types.length } }, x.types.map((t) => h('button', { class: 'st-coat' + (cur && cur.id === t.id ? ' on' : ''), data: { type: t.id }, text: t.named && t.name ? TY.coatAbbr(t.coat) : TY.coatAbbr(t.coat) + (twice(t) ? ' ' + Math.round(TY.depthOf(t.parts.column)) : ''), onclick: (e) => { e.stopPropagation(); if (!cur || cur.id !== t.id || now.changed || now.old) useType(t); } }))),
               stockPill(TY.stockOf(cur || shown))));
@@ -664,9 +664,6 @@
         if (types.some((t) => t.id === now.id)) out.push(h('div', { class: 'g', style: { marginTop: '8px' } }, h('button', { class: 'kv', data: { act: 'typepage' }, onclick: () => RP.structui.type(now.id, api) }, h('span', { class: 'k' }, now.name, h('small', { text: 'Parts, frame, tables, parts list' })), h('span', { class: 'chv', html: icon('chev', 16) }))));
         if (now.changed) out.push(h('div', { class: 'nt gold', data: { changed: 1 } }, h('span', { html: '<b>' + now.name + '</b> was changed in Company settings after this plan was created. This plan has its earlier values.' })),
           h('div', { class: 'pad' }, h('button', { class: 'bt tn bl', data: { act: 'apply' }, text: 'Apply the current values', onclick: () => useType(now.type) })));
-        const set = kit.sets[S.set] || Object.values(kit.sets)[0];
-        // 6.6.2: the sets this steel is sold in, said here (the ZAM kit had no 4 kW set and nothing said so)
-        out.push(h('p', { class: 'hint', data: { sets: 1 }, text: 'Tables: ' + sizes.map((k) => K.setName(k)).join(', ') + '. Columns ' + set.column + '. Rafters ' + set.rafter + '. Rear bracing ' + set.rear + '. Purlins ' + set.purlin + '.' }));
         // 6.13.0 (Bharat, 21:41): the purlins come punched for the panel bolts of one panel width
         const holes = kit.holes;
         if (holes && holes.punched && Math.abs(holes.panelW - p.solar.W) > 8) out.push(h('div', { class: 'nt gold', data: { holes: 1 } }, h('span', { html: 'The purlins of ' + now.name + ' are punched for panels <b>' + U.mm(holes.panelW) + '</b> wide. These panels are ' + U.mm(p.solar.W) + ' wide: order purlins punched for them, or drill the holes on site.' })));
@@ -674,7 +671,7 @@
         const foot = TY.footOf(p);
         out.push(h('div', { class: 'lbl', text: 'Foot of the columns' }));
         out.push(h('div', { class: 'chips', data: { foot: foot } }, [['roof', 'Anchored to the roof'], ['pedestal', 'On a pedestal']].map(([k, l]) => h('button', { class: 'chip' + (foot === k ? ' on' : ''), text: l, onclick: () => { if (foot !== k) keep((x) => { x.structure.foot = k; }); } }))));
-        out.push(h('div', { class: 'lbl', text: foot === 'pedestal' ? 'Civil pedestal under each column' : 'Civil block around the foot of each column' }));
+        out.push(h('div', { class: 'lbl', text: foot === 'pedestal' ? 'Civil pedestal' : 'Civil block' }));
         const cv = (key, title) => h('button', { class: 'kv', onclick: () => { pad({ back: api, title: 'Civil block: ' + title.toLowerCase(), value: S.civil[key], min: key === 'h' ? 0 : 200, max: key === 'h' ? 1200 : 1000, presets: (key === 'h' ? [130, 140, 150, 300, 450] : [200, 240, 250, 300, 400]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.structure.civil[key] = v; for (const t of A.state.plan.tables) if (t.civil) delete t.civil[key]; }) }); } }, h('span', { class: 'k', text: title }), h('span', { class: 'vv', text: U.mm(S.civil[key]) + ' mm' }));
         out.push(h('div', { class: 'g' }, cv('l', 'Length'), cv('w', 'Width'), cv('h', 'Height')));
         // 6.4: the base plates are anchored on the roof, so the block raises nothing; longer or (6.4.1)
@@ -694,8 +691,8 @@
         out.push(h('div', { class: 'g' },
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panels a table' }), h('span', { class: 'vv', text: sizes.length ? sizes.map((k) => K.slots(kit, k, P0.W)).join(', ') : 'None' })),
           h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Tilt' }), h('span', { class: 'vv', text: g0.tiltDeg.toFixed(1) + '°' })),
-          h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel height above the roof' }), h('span', { class: 'vv', text: U.mm(Math.round(g0.lowEdge)) + ' to ' + U.mm(Math.round(g0.topEdge)) + ' mm' })),
-          h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel overhang past the columns' }), h('span', { class: 'vv', text: U.mm(Math.round(g0.pastFront)) + ' front, ' + U.mm(Math.round(g0.pastBack)) + ' rear' }))));
+          h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel height' }), h('span', { class: 'vv', text: U.mm(Math.round(g0.lowEdge)) + ' to ' + U.mm(Math.round(g0.topEdge)) + ' mm' })),
+          h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel overhang' }), h('span', { class: 'vv', text: U.mm(Math.round(g0.pastFront)) + ' front, ' + U.mm(Math.round(g0.pastBack)) + ' rear' }))));
         if (g0.bad) out.push(h('p', { class: 'hint red', text: g0.bad + '.' }));
         return out;
       }
@@ -1014,7 +1011,7 @@
      walls, and the diagonal that proves the marking square */
   function columnsSheet(g0) {
     const now = () => A.table(g0.id) || g0;
-    sheet({ title: 'Columns and civil blocks, ' + g0.name.toLowerCase(), sub: 'F: front (low) columns. R: rear columns. Numbered left to right, seen from the front.', content: (api) => columnsRows(now(), api) });
+    sheet({ title: 'Columns and civil blocks', sub: g0.name + '. F front, R rear, from the left as seen from the front.', content: (api) => columnsRows(now(), api) });
   }
   function columnsRows(g, api) {
     const kg = g.kg, S = g.surf, f = kg.kit.frame;
@@ -1027,15 +1024,15 @@
       // 6.5: the civil block's height of this table, here with its columns
       h('div', { class: 'g' }, h('button', { class: 'kv', data: { civil: 1 }, onclick: () => pad({ back: api, title: 'Civil block height, ' + g.name.toLowerCase(), sub: 'This table only.', value: kg.civil.h, min: 0, max: 1200, presets: [130, 140, 150, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setTable(g.id, (x) => { x.civil = { h: v }; }) }) },
         h('span', { class: 'k', text: 'Civil block height' }), h('span', { class: 'vv', text: U.mm(kg.civil.h) + ' mm' }))),
-      h('div', { class: 'lbl', text: refs.length ? 'Block centres from ' + refs.map(PL.sideName).join(' · ') + ' (inside face)' : 'Blocks' }),
+      h('div', { class: 'lbl', text: refs.length ? 'Block centres from ' + refs.map(PL.sideName).join(' · ') : 'Blocks' }),
       h('div', { class: 'g' }, rows),
       h('div', { class: 'lbl', text: 'Marking checks' }),
       h('div', { class: 'g' },
-        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Frame span, front to rear column' }), h('span', { class: 'vv num', text: U.mm(f.A) + ' mm' })),
-        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Bay spacing, frame to frame' }), h('span', { class: 'vv num', text: kg.Js.map((j) => U.mm(Math.round(j))).join(' + ') + ' mm' })),
+        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Frame span, F1 to R1' }), h('span', { class: 'vv num', text: U.mm(f.A) + ' mm' })),
+        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Bay spacing, F1 to F2' }), h('span', { class: 'vv num', text: kg.Js.map((j) => U.mm(Math.round(j))).join(' + ') + ' mm' })),
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Diagonal F1 to R2' }), h('span', { class: 'vv num', text: U.mm(Math.round(kg.diagBay)) + ' mm' })),
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Civil block' }), h('span', { class: 'vv num', text: U.mm(kg.civil.l) + ' × ' + U.mm(kg.civil.w) + ' × ' + U.mm(kg.civil.h) + ' mm' })),
-        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel overhang past the columns' }), h('span', { class: 'vv num', text: U.mm(Math.round(kg.pastFront)) + ' front, ' + U.mm(Math.round(kg.pastBack)) + ' rear' }))),
+        h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Panel overhang' }), h('span', { class: 'vv num', text: U.mm(Math.round(kg.pastFront)) + ' front, ' + U.mm(Math.round(kg.pastBack)) + ' rear' }))),
     ];
   }
 

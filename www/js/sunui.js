@@ -69,7 +69,7 @@
     t.appendChild(h('div', { class: 'g', data: { day: 'check' } },
       kv('Shadow-free period', d.panels ? (d.free ? R.hourText(d.free[0]) + ' to ' + R.hourText(d.free[1]) : 'None') : hours, null, { data: { row: 'free' } }),
       kv('Panels shaded', d.panels ? d.panels + ' of ' + d.n : 'None', d.panels ? runText : d.thin ? 'Thin shadow line of the ' + PLlow(R.shadeName(res.W, res.tables, d.thinId)) + ': ' + d.thin + (d.thin === 1 ? ' panel' : ' panels') : null, { data: { row: 'shaded' } }),
-      months ? kv('Average daily generation, ' + R.MONTHS[mi] + '*', (months[mi] / R.DAYS[mi]).toFixed(1) + ' units', null, { data: { row: 'avg' } }) : null));
+      months ? kv('Average daily generation*', (months[mi] / R.DAYS[mi]).toFixed(1) + ' units', R.MONTHS[mi], { data: { row: 'avg' } }) : null));
 
     // the year
     t.appendChild(lbl('Annual', 'Annual shade analysis', () => N.year(), { year: 1 }));
@@ -79,7 +79,7 @@
       const L = A.mainLine(), Y = res.year;
       t.appendChild(h('div', { class: 'g', data: { main: L ? L.state : 'wait' } }, !L || L.state === 'wait' ? RP.motion.row('sun', 'Calculating annual shade')
         : L.state === 'ok' ? kv('Panels shaded', 'None all year', hours)
-          : kv('Panels shaded, maximum on one day', L.n + ' of ' + res.count, R.whenText(Y).replace(/^o/, 'O') + ', ' + hours, { onclick: () => A.setDay(R.dayKey(Y.worst)) })));
+          : kv('Panels shaded', L.n + ' of ' + res.count, 'Maximum on one day · ' + R.whenText(Y) + ', ' + hours, { onclick: () => A.setDay(R.dayKey(Y.worst)) })));
       const all = [...sh.panels.values()].flat(), low = Math.min(...all.map((x) => x.score)), g = R.rangeOf(p, A.S, res);
       t.appendChild(h('div', { class: 'cards yr' },
         cd('Solar access', pc(sh.score), g && pc(g.access[0]) !== pc(g.access[1]) ? pc(g.access[0]).replace('%', '') + ' to ' + pc(g.access[1]) : 'lowest panel ' + pc(low), { data: { y: 'access' } }),
@@ -161,7 +161,7 @@
   N.year = function () {
     const S = A.S;
     let api = null;
-    api = sheet({ title: 'Annual shade analysis', sub: 'Every day of the year, every 10 minutes, from the site as built here.', tall: true, content: () => {
+    api = sheet({ title: 'Annual shade analysis', sub: 'Every day of the year, every 10 minutes', tall: true, content: () => {
       const y = A.yearNow();
       if (!y) {
         // while the panels are being placed there is nothing to work out yet: look again in a moment

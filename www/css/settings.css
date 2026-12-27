@@ -10,9 +10,6 @@
 .sheet.set .acts.pad{margin-top:12px}
 .sheet.set .kv{min-height:52px}
 .sheet.set .kv .k{font-size:15px;line-height:20px}
-.sheet.set .kv .vv{white-space:normal;max-width:54%;overflow-wrap:break-word}
-.sheet.set .kv .vv.dark{max-width:60%}
-.sheet.set .kv>.chv{margin:0 -4px 0 -6px;flex-shrink:0}
 .sheet.set .g .field{margin:0;padding:11px 16px 12px;position:relative}
 .sheet.set .g .field+.field{padding-top:0}
 .sheet.set .g .field label{padding:0 0 5px}
@@ -44,10 +41,10 @@
 .sheet.ro .inp::placeholder{color:var(--ink3)}
 .sheet.ro .sw{opacity:.55}
 /* two versions side by side: this phone's and the company's */
-.kv.two{align-items:flex-start}
-.sheet.set .kv.two .k{font-weight:600}
-.kv.two .k small{display:grid;grid-template-columns:84px 1fr;gap:6px;margin-top:4px;font-weight:400;font-size:13px;line-height:18px;color:var(--ink)}
-.kv.two .k small b{font-weight:500;color:var(--ink2)}
+.kv.vs{align-items:flex-start}
+.sheet.set .kv.vs .k{font-weight:600}
+.kv.vs .k small{display:grid;grid-template-columns:84px 1fr;gap:6px;margin-top:4px;font-weight:400;font-size:13px;line-height:18px;color:var(--ink)}
+.kv.vs .k small b{font-weight:500;color:var(--ink2)}
 /* Phone settings, High contrast: the greys dark, the lines stronger, for a screen in the sun */
 html.hc{--ink:#000000;--ink2:#2C2C30;--ink3:#4A4A50;--sep:#A9A9B0;--sep2:#C4C4CA;--tint:#1B5E20;--tintd:#0F4314;--goldink:#5C3800;--cust:#6B3F00;--wait:#2C2C30;--late:#A31A12;--ok:#0F5A22}
 html.hc .chv{color:#4A4A50}

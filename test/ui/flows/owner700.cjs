@@ -84,7 +84,7 @@ const flow = async (T, KIT) => {
   await p.waitForFunction(() => document.querySelector('.sheet.in [data-list="differs"]'), null, { timeout: 15000 }).catch(() => {});
   const diff = await p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-list="differs"] [data-row]')].map((e) => [e.dataset.row, ...[...e.querySelectorAll('small')].map((x) => x.textContent)]));
   await pic('differs');
-  ok('a newer version of another phone: what differs is shown, both sides, and nothing is written', S.settings.length === 4 && (await head() || {}).title === 'Company settings differ' && diff.map((x) => x[0]).join() === 'defaults,place,sun', [S.settings.length, await head(), diff]);
+  ok('a newer version of another phone: what differs is shown, both sides, and nothing is written', S.settings.length === 4 && (await head() || {}).title === 'Company settings differ' && diff.map((x) => x[0]).join() === 'Floor height,Beside columns and bracing,Shade check hours' && diff[0].slice(1).join() === 'This phone3,200 mm,Company3,000 mm', [S.settings.length, await head(), diff]);
   await p.locator('.sheet.in [data-act="mine"]').click(); await until(() => S.settings.length === 5);
   ok('Save the settings of this phone: a version of its own on top of the newer one', S.settings.length === 5 && newest().version === 5 && newest().body.set.steelClear === 60 && newest().body.set.floorH === 3200 && (await at()).st.state === 'saved', [S.settings.length, (await at()).st]);
   other({ checkTo: 16 });

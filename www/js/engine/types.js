@@ -49,7 +49,7 @@
   const FIX = { bolts: 'Bolts through the panel frame', clamps: 'Mid and end clamps' };
   const SIDE = { angle: 'Angle', lipc: 'Lipped C channel', c: 'Plain C channel', none: 'None' };
   const REAR = { one: 'One diagonal a bay', cross: 'Cross (X) in each bay', none: 'None' };
-  const FOOT = { roof: 'Plate anchored to the roof, the civil block cast around it', pedestal: 'Plate anchored on top of a civil pedestal' };
+  const FOOT = { roof: 'Anchored plate in a civil block', pedestal: 'Anchored plate on a civil pedestal' };
   const ANCHOR = { chemical: 'Chemical anchors', expansion: 'Expansion anchors', jbolt: 'J bolts cast in the block' };
   /* 7.0.0: how the structure is held on the roof, in the words of the customer's page ("Anchoring: Chemical anchoring"); '' where the type stands on no anchors */
   const ANCHORING = { chemical: 'Chemical anchoring', expansion: 'Expansion anchors', jbolt: 'J bolts cast in the block' };

@@ -1050,8 +1050,8 @@ async function build662(T) {
   await p.evaluate(() => RP.app.select(null)); await wait(400);
   // Solar, Structure names the sets of the steel
   await p.locator('#tray .sv-cell[data-cell="structure"]').click(); await wait(800);
-  const sets = await p.locator('.sheet.in [data-sets]').first().innerText().catch(() => '');
-  ok('Solar, Structure: the tables of the steel are named by panels', /^Tables: 6-panel table \(2 × 3\), 8-panel table \(2 × 4\), 10-panel table \(2 × 5\)\. Columns C 160/.test(sets), sets);
+  const sets = await p.locator('.sheet.in .st-prod.on').first().innerText().catch(() => '');
+  ok('Solar, Structure: the plan\'s own structure, its column section, its tables by their panels', /Column section C 160[^\n]*\nTables of 6, 8, 10 panels/.test(sets), sets);
 }
 
 /* 6.8: the Electrical layout, laid by hand: switched on in the plan's menu, a tab of its own, the parts placed by a
@@ -1287,7 +1287,7 @@ async function build631(T) {
   ok('a height typed from the Roof edge sheet comes back to the Roof edge sheet, with the new height', s1.length === 1 && /^Roof edge/.test(s1[0]) && /1,000/.test(v1), [s1, v1]);
   await p.locator('.sheet.in .kv[data-kv="part"]').click(); await wait(500);
   await p.evaluate(() => RoofApp.back()); await wait(400);
-  ok('Back from its number pad comes back to the Roof edge sheet too', (await sheets()).join() === 'Roof edge, house', await sheets());
+  ok('Back from its number pad comes back to the Roof edge sheet too', (await sheets()).join() === 'Roof edge', await sheets());
   await p.evaluate(() => RoofApp.back()); await wait(400);
   const s2 = await st();
   ok('and Back from the sheet comes back to the house card, still picked', !(await sheets()).length && s2.sel && s2.sel.id === house && await p.evaluate(() => /Inside length/.test(document.getElementById('tray').textContent)), [await sheets(), s2.sel]);
@@ -1296,7 +1296,7 @@ async function build631(T) {
   await T.press(['4', '5', '0']); await wait(300);
   await p.locator('.sheet.in .chip', { hasText: /^Wall 2$/ }).click(); await wait(500);
   const ch = await p.evaluate((id) => RP.app.block(id).b.ch, house);
-  ok('the Chajja sheet stays open while its projection and walls are set', (await sheets()).join() === 'Sunshade, house' && ch && ch.out === 450 && Array.isArray(ch.es) && ch.es[1], [await sheets(), ch]);
+  ok('the Chajja sheet stays open while its projection and walls are set', (await sheets()).join() === 'Sunshade' && ch && ch.out === 450 && Array.isArray(ch.es) && ch.es[1], [await sheets(), ch]);
   await p.evaluate(() => RoofApp.back()); await wait(400);
   // the Solar tab: the Structure sheet stays open under the civil block's pad
   await p.evaluate(() => { RP.app.select(null); RP.app.setTab('solar'); }); await wait(500);
@@ -1379,7 +1379,7 @@ async function build632(T) {
   await p.evaluate(() => RoofApp.back()); await wait(300);
   // existing panels: listed in the Solar tab and under Around, picked by a tap, with where they stand
   const tiles = await p.evaluate(() => [...document.querySelectorAll('#tray [data-theirs]')].map((x) => x.textContent));
-  ok('the Solar tab lists the existing panels by number and building', tiles.length === 1 && /^Existing 1\d+ · Neighbour \d$/.test(tiles[0]), tiles);
+  ok('the Solar tab lists the existing panels by number and building', tiles.length === 1 && /^Existing 1\d+ panels · Neighbour \d$/.test(tiles[0]), tiles);
   await p.locator('#tray [data-theirs]').first().click(); await wait(900);
   const head = await p.evaluate(() => document.querySelector('.selhead .m span').textContent.replace(/\u00a0/g, ' '));
   ok('their card says where they stand: shade only', /^On the roof of Neighbour \d · shade only$/.test(head) && await p.evaluate(() => !!document.querySelector('.hd.up')), head);
@@ -1562,7 +1562,7 @@ async function build611(T) {
   await p.locator('.sheet.in [data-act="addsec"]').click(); await calm();
   par = await p.evaluate((id) => RP.app.block(id).b.par.secs, ids.house);
   ok('Add a section: a stretch of wall 1, 1,500 high', par && par.length === 1 && par[0].i === 0 && par[0].h === 1500, par);
-  ok('the section sheet over the Roof edge sheet', (await p.evaluate(() => [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent))).join() === 'Roof edge, house,Section of the roof edge');
+  ok('the section sheet over the Roof edge sheet', (await p.evaluate(() => [...document.querySelectorAll('.sheet.in h2')].map((x) => x.textContent))).join() === 'Roof edge,Section of the roof edge');
   await p.evaluate(() => RoofApp.back()); await wait(400);
   await p.evaluate(() => RoofApp.back()); await wait(400);
   const words = await p.locator('.cd[data-row="edge"]').innerText();
@@ -1841,7 +1841,7 @@ async function build613(T) {
   ok('Structure types (the old link to Panels and structure opens it): his two types by their height (6.18.0), each In stock, the hot dip one that of new plans, their tables by panels (6.14.2: the 4-panel offered)', L.title === 'Structure types' && L.types.join(' / ') === 'ASK 6 × 8 ft · HDG | In stock,New plans / ASK 6 × 8 ft · ZAM | In stock' && L.sets.filter((x) => x === 'Tables of 4, 6, 8, 10 panels').length === 2, L);
   // 6.14: the type's page, one page as the 6.12 kit: Frame, Steel, Tables, Other; no steps, no drawings, no checks page
   await p.locator('.sheet.in .sx-type', { hasText: 'ASK 6 × 8 ft · HDG' }).click(); await wait(900);
-  const page = await p.evaluate(() => ({ lbl: [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('.lbl > span:first-child')].map((x) => x.textContent), f: [...document.querySelectorAll('.sheet.in [data-f]')].map((x) => x.dataset.f), parts: [...document.querySelectorAll('.sheet.in .sx-steel [data-part]')].map((x) => x.dataset.part + ':' + x.querySelector('b em').textContent.trim() + ' · ' + x.querySelectorAll('small')[1].textContent), sets: [...document.querySelectorAll('.sheet.in [data-set]')].map((x) => x.querySelector('.k').firstChild.textContent + ' = ' + x.querySelector('.vv').textContent), arts: document.querySelectorAll('.sheet.in .sx-art').length, secs: document.querySelectorAll('.sheet.in [data-sec]').length, geo: (document.querySelector('.sheet.in [data-geo]') || {}).textContent }));
+  const page = await p.evaluate(() => ({ lbl: [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('.lbl > span:first-child')].map((x) => x.textContent), f: [...document.querySelectorAll('.sheet.in [data-f]')].map((x) => x.dataset.f), parts: [...document.querySelectorAll('.sheet.in .sx-steel [data-part]')].map((x) => x.dataset.part + ':' + x.querySelector('b em').textContent.trim() + ' · ' + [...x.querySelectorAll('.m small')].pop().textContent), sets: [...document.querySelectorAll('.sheet.in [data-set]')].map((x) => x.querySelector('.k').firstChild.textContent + ' = ' + x.querySelector('.vv').textContent), arts: document.querySelectorAll('.sheet.in .sx-art').length, secs: document.querySelectorAll('.sheet.in [data-sec]').length, geo: (document.querySelector('.sheet.in [data-geo]') || {}).textContent }));
   // 6.14.2: the parts list first, then the column distances drawn from above (the one drawing of the page)
   ok("a type's page: Parts list, Column spacing, Frame, Steel, Tables, Other on one page", page.lbl.join() === 'Parts list,Column spacing,Frame,Steel,Tables,Other' && page.arts === 1 && !page.secs && /^With the \d+ W panel: tilt 12\.\d°/.test(page.geo || ''), page);
   ok('its frame as on the 6.12 kit page: columns, spacing, rafter, the four purlin lines, the side bracing', ['colFront', 'colBack', 'A', 'rafter', 'D', 'seat', 'E0', 'E1', 'E2', 'E3', 'colDown', 'rafterBack'].every((k) => page.f.includes(k)), page.f);

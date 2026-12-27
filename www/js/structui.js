@@ -30,6 +30,8 @@
      photo or assumed */
   const mark = (t, path) => { const k = path ? TY.srcOf(t, path) : null; return path ? h('span', { class: 'sx-mk' + (TY.UNSURE[k] || !k ? ' gold' : ''), data: { src: k || 'none' }, text: k ? TY.SRC_SHORT[k] : 'Source not marked' }) : null; };
   const kv = (name, sub, value, fn, o) => h(fn ? 'button' : 'div', { class: 'kv' + (o && o.cls ? ' ' + o.cls : ''), data: Object.assign(o && o.go ? { go: 1 } : {}, (o && o.data) || {}), onclick: fn || null },
+    // (letter: the row stands among sizes with a letter each: its own letter, or the room of one)
+    o && o.letter != null ? h('span', { class: 'sx-badge' + (o.letter ? '' : ' no'), text: o.letter }) : null,
     h('span', { class: 'k' }, name, sub ? h('small', { text: sub }) : null, o && o.mark ? o.mark : null), h('span', { class: 'vv' + (o && o.vc ? ' ' + o.vc : ''), text: value == null ? '' : String(value) }), o && o.go ? h('span', { class: 'chv', html: icon('chev', 16) }) : null);
   const lrow = (L, name, sub, value, on, miss, fn, mk) => h('button', { class: 'kv' + (on ? ' sx-on' : '') + (miss ? ' sx-miss' : ''), data: { letter: L }, onclick: fn },
     h('span', { class: 'sx-badge', text: L }), h('span', { class: 'k' }, name, sub ? h('small', { text: sub }) : null, mk || null), h('span', { class: 'vv' + (miss ? ' gold' : ''), text: value }));
@@ -111,7 +113,7 @@
   /* PM Surya Ghar's list of materials for the mounting structure (MNRE): hot dip galvanised, ZAM and aluminium. 6.14.2
      (Bharat, 11 Dec, 18:53: "galvulume purlins are allowed so yeah don't disable it"): galvalume without a note */
   const PMSG = { hdg: true, zam: true, alu: true, galvalume: true };
-  const coatNote = (k) => (PMSG[k] ? '' : 'Not on the PM Surya Ghar list of structure materials (hot dip galvanised, ZAM, aluminium). For information only.');
+  const coatNote = (k) => (PMSG[k] ? '' : 'Not on the PM Surya Ghar list');
   const sizesText = (p) => (PF.KINDS[p.kind] ? PF.KINDS[p.kind].dims.filter((L) => p.d && p.d[L] > 0).map((L) => L + ' ' + (L === 't' ? f1(p.d[L]) : n0(p.d[L]))).join(' · ') : '') || 'Sizes not filled';
   /* a row of the Steel table: the section small, its code and coating, its sizes, its weight a metre */
   const steelRow = (t, key, api, id) => {
@@ -119,7 +121,7 @@
     const unsure = PF.KINDS[p.kind] && PF.KINDS[p.kind].dims.some((L) => TY.UNSURE[TY.srcOf(t, 'parts.' + key + '.d.' + L)]);
     return h('button', { class: 'sx-row' + (full && !bad.length ? '' : ' miss'), data: { part: key, go: 1 }, onclick: () => Q.part(id, key, null, api) },
       h('span', { class: 'sec', html: SA.section(p.kind, p.d, { mini: true, w: 46, h: 46, fill: p.coat }) }),
-      h('span', { class: 'm' }, h('b', {}, TY.PARTS[key].label, h('em', { text: ' ' + (full ? PF.code(p.kind, p.d) : PF.KINDS[p.kind] ? PF.KINDS[p.kind].label : '') })), h('small', { text: sizesText(p) }), h('small', { class: unsure ? 'gold' : '', text: c + (coatNote(p.coat) ? ' · not on the PM Surya Ghar list' : '') + (unsure ? ' · size to be measured' : '') })),
+      h('span', { class: 'm' }, h('b', {}, TY.PARTS[key].label, h('em', { text: ' ' + (full ? PF.code(p.kind, p.d) : PF.KINDS[p.kind] ? PF.KINDS[p.kind].label : '') })), full ? null : h('small', { text: sizesText(p) }), h('small', { class: unsure ? 'gold' : '', text: c + (coatNote(p.coat) ? ' · not on the PM Surya Ghar list' : '') + (unsure ? ' · size to be measured' : '') })),
       h('span', { class: 'kg num', text: full && !bad.length ? PF.kgm(p.kind, p.d).toFixed(2) : '' }, full && !bad.length ? h('small', { text: 'kg/m' }) : null));
   };
   const plateRow = (t, api, id) => {
@@ -183,17 +185,17 @@
       const hole = 2 * (f.rearHole || 0), fall = Math.sqrt(Math.max(0, (r.rear - hole) ** 2 - r.J[0] ** 2)), wide = Math.max(...z.J), R2 = Math.round(Math.sqrt(wide * wide + fall * fall) + hole);
       if (t.build.rear !== 'none' && Math.abs(R2 - z.rear) > 15) out.push(nz(z.rear - hole < wide ? 'The rear bracing, ' + n0(z.rear) + ' mm, is shorter than the bay.' : 'The rear bracing of ' + n0(z.rear) + ' mm was cut for a bay of ' + n0(r.J[0]) + '.', z.rear - hole < wide, 'Set it to ' + n0(R2) + ' mm', (q) => { q.rear = R2; }, 'rear'));
     }
-    const rows = [kv('Frame span', 'Front to rear column, F1 to R1. ' + (c.tilt != null ? 'Tilt ' + c.tilt.toFixed(2) + '\u00b0. ' : '') + 'Every table of the type', lenOr(f.A), edit.fb, { data: { f: 'A' }, mark: mark(t, 'frame.A'), vc: f.A > 0 ? '' : 'gold' })];
-    if (both || !many) rows.push(kv('Bay spacing', both ? 'Frame to frame, F1 to F2 and F2 to F3. The same between the rear columns' : 'Frame to frame, F1 to F2. The same between the rear columns', lenOr(z.J[0]), edit.ff0, { data: { f: 'J0' }, mark: mark(t, 'sets.' + key + '.J.0') }));
-    else z.J.forEach((j, i) => rows.push(kv('Bay spacing, bay ' + (i + 1), 'F' + (i + 1) + ' to F' + (i + 2) + ', and R' + (i + 1) + ' to R' + (i + 2), lenOr(j), edit['ff' + i], { data: { f: 'J' + i }, mark: mark(t, 'sets.' + key + '.J.' + i) })));
-    c.bays.forEach((b, i) => { if (both && i && !b.meas && !c.bays[0].meas) return; rows.push(kv('Diagonal' + (many && !both ? ', bay ' + (i + 1) : ''), 'F' + (i + 1) + ' to R' + (i + 2) + (b.meas ? '. Measured ' + n0(b.meas) + (b.agrees ? ': agrees' : ': ' + n0(Math.abs(b.off)) + (b.off > 0 ? ' longer' : ' shorter') + '. Check the frame span and the bay spacing') : '. Calculated: confirms that the marking is square'), b.diag != null ? mm(b.diag) : 'Not filled', edit['d' + i], { data: { f: 'd' + i }, cls: b.agrees === false ? 'warn' : '', vc: b.agrees === false ? 'gold' : 'k' })); });
+    const rows = [kv('Frame span', 'F1 to R1' + (c.tilt != null ? ' · tilt ' + c.tilt.toFixed(2) + '\u00b0' : ''), lenOr(f.A), edit.fb, { data: { f: 'A' }, mark: mark(t, 'frame.A'), vc: f.A > 0 ? '' : 'gold' })];
+    if (both || !many) rows.push(kv('Bay spacing', both ? 'Frame to frame, every bay' : 'Frame to frame, F1 to F2', lenOr(z.J[0]), edit.ff0, { data: { f: 'J0' }, mark: mark(t, 'sets.' + key + '.J.0') }));
+    else z.J.forEach((j, i) => rows.push(kv('Bay spacing, bay ' + (i + 1), 'F' + (i + 1) + ' to F' + (i + 2) + ', R' + (i + 1) + ' to R' + (i + 2), lenOr(j), edit['ff' + i], { data: { f: 'J' + i }, mark: mark(t, 'sets.' + key + '.J.' + i) })));
+    c.bays.forEach((b, i) => { if (both && i && !b.meas && !c.bays[0].meas) return; rows.push(kv('Diagonal' + (many && !both ? ', bay ' + (i + 1) : ''), 'F' + (i + 1) + ' to R' + (i + 2) + (b.meas ? '. Measured ' + n0(b.meas) + (b.agrees ? ': agrees' : ': ' + n0(Math.abs(b.off)) + (b.off > 0 ? ' longer' : ' shorter')) : ', calculated'), b.diag != null ? mm(b.diag) : 'Not filled', edit['d' + i], { data: { f: 'd' + i }, cls: b.agrees === false ? 'warn' : '', vc: b.agrees === false ? 'gold' : 'k' })); });
     if (many && (evenBays(z.J) || sp.each)) rows.push(swRow('Individual bay spacing', both ? 'All bays have the same spacing' : 'One value per bay', !both, () => { if (sp.each && !evenBays(z.J)) { toast('The bays have different spacings. Set them equal first.'); return; } sp.each = !sp.each; api.refresh(); }, { f: 'each' }));
     out.push(h('div', { class: 'g' }, rows));
     // the other types (hot dip and ZAM) with this table: the same numbers, or a copy
     const rest = others(t, key).filter((x) => !twins.includes(x));
     if (twins.length || rest.length) out.push(h('div', { class: 'g', style: { marginTop: '10px' } },
-      twins.length ? swRow('Same in ' + twins.map(nameOf).join(' and '), sp.link ? 'A change here applies to ' + (twins.length > 1 ? 'each of them' : 'both types') : 'A change here applies only to ' + nameOf(t), sp.link, () => { sp.link = !sp.link; api.refresh(); }, { f: 'link' }) : null,
-      rest.map((x) => kv('Copy to ' + nameOf(x), 'There: frame span ' + n0(x.frame.A) + ', bays ' + x.sets[key].J.map(n0).join(' + '), 'Copy', () => { x.frame.A = f.A; Object.assign(x.sets[key], { J: z.J.slice(), purlin: z.purlin.slice(), rear: z.rear }); save(); api.refresh(); toast('Copied to ' + nameOf(x) + '.'); }, { data: { copyto: x.id } }))));
+      twins.length ? swRow('Same in ' + twins.map(nameOf).join(' and '), sp.link ? 'A change applies to ' + (twins.length > 1 ? 'every type' : 'both types') : 'A change applies to this type only', sp.link, () => { sp.link = !sp.link; api.refresh(); }, { f: 'link' }) : null,
+      rest.map((x) => kv('Copy to ' + nameOf(x), 'Frame span ' + n0(x.frame.A) + ', bays ' + x.sets[key].J.map(n0).join(' + '), 'Copy', () => { x.frame.A = f.A; Object.assign(x.sets[key], { J: z.J.slice(), purlin: z.purlin.slice(), rear: z.rear }); save(); api.refresh(); toast('Copied to ' + nameOf(x) + '.'); }, { data: { copyto: x.id } }))));
     return out;
   }
   /* Company settings, Column spacing: the same drawing by itself, for hot dip and ZAM together */
@@ -264,11 +266,11 @@
         num('Front column', 'Length, from its base plate', 'frame.colFront', () => f.colFront, (v) => { f.colFront = v; }, 300, 6000, 'colFront'),
         num('Rear column', 'Length, from its base plate', 'frame.colBack', () => f.colBack, (v) => { f.colBack = v; }, 300, 8000, 'colBack'),
         num('Rafter length', null, 'frame.rafter', () => f.rafter, (v) => { f.rafter = v; }, 500, 12000, 'rafter'),
-        num('Rafter before the front column', 'Low end to the front column, along the rafter', 'frame.D', () => f.D, (v) => { f.D = v; }, 0, 4000, 'D'),
+        num('Rafter past the front column', 'From its low end', 'frame.D', () => f.D, (v) => { f.D = v; }, 0, 4000, 'D'),
         num('Rafter top above the column top', null, 'frame.seat', () => f.seat, (v) => { f.seat = v; }, 0, 400, 'seat'),
-        f.E.map((e, i) => num('Purlin line ' + (i + 1), i === 0 ? 'From the low end of the rafter, along it. Row 1 on lines 1 and 2, row 2 on 3 and 4' : null, 'frame.E.' + i, () => f.E[i], (v) => { f.E[i] = v; }, 0, f.rafter || 12000, 'E' + i)),
-        t.build.side === 'none' ? null : num('Side bracing, down the rear column', 'From the column top to its lower bolt', 'frame.side.colDown', () => f.side.colDown, (v) => { f.side.colDown = v; }, 0, f.colBack || 8000, 'colDown'),
-        t.build.side === 'none' ? null : num('Side bracing, along the rafter', 'From the rear column to its upper bolt', 'frame.side.rafterBack', () => f.side.rafterBack, (v) => { f.side.rafterBack = v; }, 0, f.rafter || 12000, 'rafterBack')));
+        f.E.map((e, i) => num('Purlin line ' + (i + 1), i === 0 ? 'Along the rafter, from its low end' : null, 'frame.E.' + i, () => f.E[i], (v) => { f.E[i] = v; }, 0, f.rafter || 12000, 'E' + i)),
+        t.build.side === 'none' ? null : num('Side bracing, lower bolt', 'Below the top of the rear column', 'frame.side.colDown', () => f.side.colDown, (v) => { f.side.colDown = v; }, 0, f.colBack || 8000, 'colDown'),
+        t.build.side === 'none' ? null : num('Side bracing, upper bolt', 'Along the rafter, from the rear column', 'frame.side.rafterBack', () => f.side.rafterBack, (v) => { f.side.rafterBack = v; }, 0, f.rafter || 12000, 'rafterBack')));
       out.push(lbl('Steel', 'section · sizes · coating · kg/m'));
       out.push(h('div', { class: 'g sx-steel' }, ['column', 'rafter', 'purlin'].concat(t.build.side === 'none' ? [] : ['side'], t.build.rear === 'none' ? [] : ['rear']).map((k) => steelRow(t, k, api, id)), plateRow(t, api, id)));
       out.push(lbl('Tables', 'named by their panels'));
@@ -279,11 +281,11 @@
       out.push(h('div', { class: 'g' },
         kv('Availability', STOCK_SUB[stk], TY.STOCK[stk], () => stockPick(api, 'Availability', stk, (v) => { t.stock = v; save(); }), { data: { f: 'stock', stock: stk } }),
         kv('Panel gap, side by side', null, mm(t.gap), () => numPad(t, 'gap', { back: api, title: 'Panel gap, side by side', value: t.gap, min: 0, max: 200, onDone: (v) => { t.gap = Math.round(v); save(); api.refresh(); } }), { data: { f: 'gap' }, mark: mark(t, 'gap') }),
-        kv('Lap of two purlins', 'Over a frame where a line is lapped, and where two sets are joined into one table', mm(t.lap), () => numPad(t, 'lap', { back: api, title: 'Lap of two purlins', value: t.lap, min: 0, max: 1200, onDone: (v) => { t.lap = Math.round(v); save(); api.refresh(); } }), { data: { f: 'lap' }, mark: mark(t, 'lap') }),
+        kv('Lap of two purlins', 'Over a frame, and between joined sets', mm(t.lap), () => numPad(t, 'lap', { back: api, title: 'Lap of two purlins', value: t.lap, min: 0, max: 1200, onDone: (v) => { t.lap = Math.round(v); save(); api.refresh(); } }), { data: { f: 'lap' }, mark: mark(t, 'lap') }),
         kv('Panels fixed by', null, TY.FIX[t.build.fix], () => pick({ back: api, title: 'Panels fixed by', options: Object.keys(TY.FIX).map((k) => ({ label: TY.FIX[k], value: k, on: t.build.fix === k })), onPick: (k) => { t.build.fix = k; save(); } }), { data: { f: 'fix' } }),
         kv('Foot of a column', null, TY.FOOT[t.build.foot], () => pick({ back: api, title: 'Foot of a column', options: Object.keys(TY.FOOT).map((k) => ({ label: TY.FOOT[k], value: k, on: t.build.foot === k })), onPick: (k) => { t.build.foot = k; save(); } }), { data: { f: 'foot' } }),
         kv('Bolts', t.bolts.grade || '', (t.bolts.frame || 'M10') + ' and ' + (t.bolts.panel || 'M8'), () => Q.bolts(id, api), { data: { f: 'bolts' }, go: true }),
-        kv('Supplier and name', null, t.supplier || 'Not named', () => Q.basics(id, api), { data: { f: 'basics' }, go: true })));
+        kv('Supplier', null, t.supplier || 'Not named', () => Q.basics(id, api), { data: { f: 'basics' }, go: true })));
       out.push(h('div', { class: 'acts pad', style: { marginTop: '14px' } },
         ok && A.state.plan && A.state.plan.solar.structure.kind === 'prefab' ? h('button', { class: 'bt tn bl', data: { act: 'apply', go: 1 }, onclick: () => applyToPlan(t, api) }, ic('check', 18), 'Apply to this plan') : null,
         h('div', { class: 'sx-two', style: { padding: 0 } },
@@ -337,8 +339,8 @@
         field('Short name of the supplier, in the type\'s name', t.short, (v) => { t.short = v; }),
         h('div', { class: 'g' },
           kv('Category', null, 'Prefabricated kit'),
-          kv('Coating of the columns and rafters', null, TY.COATS[t.coat].label, () => pick({ back: api, title: 'Coating of the columns and rafters', options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: t.coat === k })), onPick: (k) => { t.coat = k; t.parts.column.coat = k; t.parts.rafter.coat = k; save(); } })),
-          kv('Name', t.named ? 'Entered' : 'Generated from the supplier, the column heights and the coating', nameOf(t), () => textSheet({ back: api, title: 'Name of the type', sub: 'As used with the supplier. Generated name: ' + TY.madeName(t) + '.', value: nameOf(t), alt: t.named ? { label: 'Use the generated name: ' + TY.madeName(t), run: () => { t.named = false; t.name = TY.madeName(t); save(); api.refresh(); } } : null, onDone: (v) => { if (!v) return; t.name = v; t.named = v !== TY.madeName(t); save(); } }))),
+          kv('Coating', 'Columns and rafters', TY.COATS[t.coat].label, () => pick({ back: api, title: 'Coating', sub: 'Columns and rafters', options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: t.coat === k })), onPick: (k) => { t.coat = k; t.parts.column.coat = k; t.parts.rafter.coat = k; save(); } })),
+          kv('Name', t.named ? 'Entered' : 'Generated', nameOf(t), () => textSheet({ back: api, title: 'Name of the type', sub: 'Generated name: ' + TY.madeName(t), value: nameOf(t), alt: t.named ? { label: 'Use the generated name: ' + TY.madeName(t), run: () => { t.named = false; t.name = TY.madeName(t); save(); api.refresh(); } } : null, onDone: (v) => { if (!v) return; t.name = v; t.named = v !== TY.madeName(t); save(); } }))),
         lbl('Source of the values'),
         h('div', { class: 'g' }, kv('Values taken from', null, TY.FROM[t.source && t.source.from] || 'Not given', () => pick({ back: api, title: 'Values taken from', options: Object.keys(TY.FROM).map((k) => ({ label: TY.FROM[k], value: k, on: (t.source || {}).from === k })), onPick: (k) => { t.source = Object.assign({}, t.source, { from: k }); save(); } }))),
         field('Date', (t.source || {}).date, (v) => { t.source = Object.assign({}, t.source, { date: v }); }, { type: 'date' }),
@@ -372,7 +374,7 @@
       const art = (dd, L) => SA.section(kind, dd, { w: 340, h: 214, active: L, fill: p.coat, missing: PF.KINDS[kind].dims.filter((x) => !(dd[x] > 0) && !(kind === 'hat' && x === 'L')), bad: filledPart({ kind, d: dd }) ? PF.problems(kind, dd).map((b) => b.L) : [] });
       const change = (fn) => { fn(); touched(p); save(); };
       const out = [
-        h('button', { class: 'sx-code', data: { code: 1 }, onclick: () => textSheet({ back: api, title: 'Section code', sub: 'As the invoice or the drawing writes it, such as C 150×60×15×2, 70HAT-40x20x06x0.9 or A-32x32x3mm. The sizes are filled in from it.', value: filledPart(p) ? PF.code(kind, d) : '', yes: 'Read the code', onDone: (text) => {
+        h('button', { class: 'sx-code', data: { code: 1 }, onclick: () => textSheet({ back: api, title: 'Section code', sub: 'As on the invoice: C 150×60×15×2, 70HAT-40x20x06x0.9, A-32x32x3mm.', value: filledPart(p) ? PF.code(kind, d) : '', yes: 'Read the code', onDone: (text) => {
           const r = PF.parse(text, kind);
           if (!r) { toast('Code not recognised. Enter the sizes individually below.'); return; }
           if (!TY.PARTS[key].kinds.includes(r.kind)) { toast('A ' + PF.KINDS[r.kind].label.toLowerCase() + ' is not available for the ' + TY.PARTS[key].label.toLowerCase() + '.'); return; }
@@ -384,7 +386,7 @@
         } }) },
           h('div', { class: 'm' }, h('small', { text: 'Section code, as on the invoice' }), h('b', { text: filledPart(p) ? PF.code(kind, d) : 'Enter the code or the sizes' }), h('span', { class: 'sx-pill gy', text: PF.KINDS[kind].label }))),
         h('div', { class: 'sx-art', data: { art: 'section' }, style: { marginTop: '10px' } }, h('div', { html: art(d, active) })),
-        h('div', { class: 'g', style: { marginTop: '10px' } }, kv('Profile', null, PF.KINDS[kind].label, () => pick({ back: api, title: 'Profile of the ' + partName(key, line).toLowerCase(), options: TY.PARTS[key].kinds.map((k) => ({ label: PF.KINDS[k].label, sub: 'Such as ' + PF.code(k, PF.SAMPLE[k]), value: k, on: k === kind })), onPick: (k) => {
+        h('div', { class: 'g', style: { marginTop: '10px' } }, kv('Profile', null, PF.KINDS[kind].label, () => pick({ back: api, title: 'Profile', sub: partName(key, line), options: TY.PARTS[key].kinds.map((k) => ({ label: PF.KINDS[k].label, sub: 'Such as ' + PF.code(k, PF.SAMPLE[k]), value: k, on: k === kind })), onPick: (k) => {
           if (k === kind) return;
           const tmp = { parts: { x: p } };
           setKind(tmp, 'x', k);
@@ -403,11 +405,11 @@
         }, mark(t, base + L));
       });
       out.push(h('div', { class: 'g' }, rows,
-        kind === 'hat' ? kv('Lips turned', 'At the ends of the flanges', d.L > 0 ? (d.lip === 'down' ? 'Down' : 'Up') : 'No lips', () => pick({ back: api, title: 'Lips of the hat', options: [['up', 'Up', 'From the ends of the flanges, away from the rafter'], ['down', 'Down', 'Below the flanges'], ['none', 'No lips', 'Plain flanges']].map(([v, l, s2]) => ({ label: l, sub: s2, value: v, on: v === 'none' ? !(d.L > 0) : d.L > 0 && (d.lip || 'up') === v })), onPick: (v) => change(() => { if (v === 'none') d.L = 0; else { d.lip = v; if (!(d.L > 0)) d.L = 6; } }) }), { data: { row: 'lip' }, mark: mark(t, base + 'lip') }) : null,
-        kind === 'shs' || kind === 'rhs' ? null : kv('Inside bend radius', d.r != null ? 'Entered' : '1.5 times the thickness, as cold-rolled sections are bent', d.t > 0 ? f1(PF.rIn(d)) + ' mm' : 'Not filled', () => pad({ back: api, kind: 'num', unit: 'mm', title: 'Inside bend radius (r)', sub: 'Clear restores 1.5 times the thickness.', value: d.r != null ? d.r : null, min: 0, max: 20, allowEmpty: true, onDone: (x) => change(() => { if (x == null) delete d.r; else d.r = x; }) }), { data: { row: 'r' } })));
+        kind === 'hat' ? kv('Lips turned', 'At the ends of the flanges', d.L > 0 ? (d.lip === 'down' ? 'Down' : 'Up') : 'No lips', () => pick({ back: api, title: 'Lips of the hat', options: [['up', 'Up', 'From the ends of the flanges, away from the rafter'], ['down', 'Down', 'Below the flanges'], ['none', 'No lips', 'Plain flanges']].map(([v, l, s2]) => ({ label: l, sub: s2, value: v, on: v === 'none' ? !(d.L > 0) : d.L > 0 && (d.lip || 'up') === v })), onPick: (v) => change(() => { if (v === 'none') d.L = 0; else { d.lip = v; if (!(d.L > 0)) d.L = 6; } }) }), { data: { row: 'lip' }, letter: '', mark: mark(t, base + 'lip') }) : null,
+        kind === 'shs' || kind === 'rhs' ? null : kv('Inside bend radius', d.r != null ? 'Entered' : '1.5 times the thickness', d.t > 0 ? f1(PF.rIn(d)) + ' mm' : 'Not filled', () => pad({ back: api, kind: 'num', unit: 'mm', title: 'Inside bend radius (r)', sub: 'Clear restores 1.5 times the thickness.', value: d.r != null ? d.r : null, min: 0, max: 20, allowEmpty: true, onDone: (x) => change(() => { if (x == null) delete d.r; else d.r = x; }) }), { data: { row: 'r' }, letter: 'r' })));
       out.push(h('div', { class: 'g', style: { marginTop: '12px' } },
-        kv('Coating', coatNote(p.coat) || null, TY.COATS[p.coat] ? TY.COATS[p.coat].label : 'Not given', () => pick({ back: api, title: 'Coating of the ' + partName(key, line).toLowerCase(), options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: p.coat === k })), onPick: (k) => change(() => { p.coat = k; }) }), { data: { row: 'coat' }, mark: mark(t, 'parts.' + key + '.coat') }),
-        kv('Weight', 'Calculated from the sizes: centre line length times thickness, at 7,850 kg per cubic metre. Verify against the invoice', bad.length || !filledPart(p) ? '' : PF.kgm(kind, d).toFixed(2) + ' kg/m', null, { vc: 'gold' })));
+        kv('Coating', coatNote(p.coat) || null, TY.COATS[p.coat] ? TY.COATS[p.coat].label : 'Not given', () => pick({ back: api, title: 'Coating', sub: partName(key, line), options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: p.coat === k })), onPick: (k) => change(() => { p.coat = k; }) }), { data: { row: 'coat' }, mark: mark(t, 'parts.' + key + '.coat') }),
+        kv('Weight', 'Calculated. Verify against the invoice', bad.length || !filledPart(p) ? '' : PF.kgm(kind, d).toFixed(2) + ' kg/m', null, { vc: 'gold' })));
       for (const b of bad) out.push(h('div', { class: 'nt red', data: { badL: b.L } }, h('span', { html: '<b>' + b.L + ':</b> ' + b.text })));
       if (p.unconfirmed) out.push(h('div', { class: 'nt gold' }, h('span', { text: 'Usual sizes of a ' + PF.KINDS[kind].label.toLowerCase() + ', not verified against the supplier\'s drawing. Enter the sizes or the code, or confirm them.' })),
         h('div', { class: 'pad' }, h('button', { class: 'bt tn bl', data: { act: 'confirm' }, text: 'Confirm these sizes', onclick: () => { change(() => {}); api.refresh(); } })));
@@ -427,7 +429,7 @@
       return [
         h('div', { class: 'sx-art', data: { art: 'plate' }, style: { marginTop: '6px' } }, h('div', { html: art(pl, active) })),
         h('div', { class: 'g', style: { marginTop: '10px' } }, len('l', 'Length', 50, 1000), len('w', 'Width', 50, 1000), len('t', 'Thickness', 2, 40),
-          kv('Coating', coatNote(pl.coat) || null, TY.COATS[pl.coat] ? TY.COATS[pl.coat].label : 'Not given', () => pick({ back: api, title: 'Coating of the base plate', options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: pl.coat === k })), onPick: (k) => { pl.coat = k; save(); } }), { mark: mark(t, 'plate.coat') })),
+          kv('Coating', coatNote(pl.coat) || null, TY.COATS[pl.coat] ? TY.COATS[pl.coat].label : 'Not given', () => pick({ back: api, title: 'Coating', sub: 'Base plate', options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: pl.coat === k })), onPick: (k) => { pl.coat = k; save(); } }), { mark: mark(t, 'plate.coat') })),
         lbl('Anchors'),
         h('div', { class: 'g' },
           kv('Anchors a plate', null, String(an.n), () => pick({ back: api, title: 'Anchors a plate', options: [2, 4, 6].map((n) => ({ label: String(n), value: n, on: an.n === n })), onPick: (n) => { an.n = n; TY.setSrc(t, 'anchors.n', 'measured'); save(); } }), { data: { f: 'anchors' }, mark: mark(t, 'anchors.n') }),
@@ -481,7 +483,7 @@
         h('div', { class: 'g' },
           kv('Pieces on a line', null, String(z.purlin.length), () => pick({ back: api, title: 'Purlin pieces on a line', options: [1, 2, 3, 4].map((n) => ({ label: n === 1 ? 'One piece' : n + ' pieces', value: n, on: z.purlin.length === n })), onPick: (n) => ch(() => { while (z.purlin.length < n) z.purlin.push(z.purlin[z.purlin.length - 1]); z.purlin.length = n; if (n === 1) z.joint = 'one'; else if (K.jointOf(z) === 'one') z.joint = 'lap'; }) }), { data: { f: 'pieces' } }),
           z.purlin.map((L, i) => len(z.purlin.length > 1 ? 'Piece ' + (i + 1) : 'Purlin', 'Length', () => z.purlin[i], (v) => { z.purlin[i] = v; }, 300, 12000, 'P' + i, 'sets.' + key + '.purlin.' + i)),
-          z.purlin.length > 1 ? kv('Purlin joint', jt === 'lap' ? 'Lapped ' + n0(t.lap) + ' over a frame and bolted (the lap is in Other, on the type\'s page)' : 'Splice plate bolted over the joint; pieces butted end to end', K.JOINTS[jt], () => pick({ back: api, title: 'Purlin joint', options: [['lap', 'Lapped over a frame and bolted, as ASK\'s 8 and 10-panel tables'], ['splice', 'End to end, a splice plate bolted over the joint']].map(([k, sub]) => ({ label: K.JOINTS[k], sub, value: k, on: jt === k })), onPick: (k) => ch(() => { z.joint = k; }) }), { data: { f: 'joint' } }) : null),
+          z.purlin.length > 1 ? kv('Purlin joint', jt === 'lap' ? 'Lapped ' + n0(t.lap) + ' over a frame and bolted' : 'End to end, splice plate bolted over the joint', K.JOINTS[jt], () => pick({ back: api, title: 'Purlin joint', options: [['lap', 'Lapped over a frame and bolted, as ASK\'s 8 and 10-panel tables'], ['splice', 'End to end, a splice plate bolted over the joint']].map(([k, sub]) => ({ label: K.JOINTS[k], sub, value: k, on: jt === k })), onPick: (k) => ch(() => { z.joint = k; }) }), { data: { f: 'joint' } }) : null),
         t.build.rear === 'none' ? null : lbl('Rear bracing'),
         t.build.rear === 'none' ? null : h('div', { class: 'g' }, len('Rear bracing', 'Length, one per bay', () => z.rear, (v) => { z.rear = v; }, 300, 8000, 'rear', 'sets.' + key + '.rear')),
         h('div', { class: 'g', style: { marginTop: '12px' } },

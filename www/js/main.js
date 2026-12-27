@@ -18,7 +18,7 @@
   }
   A.offerPicture = async function (blob) {
     A.pendingPic = null;
-    if (await RP.ui.confirm({ title: 'Use the shared image for this site?', text: 'Placed under the site as a base for tracing the buildings.', yes: 'Use' })) RP.picture.add(blob);
+    if (await RP.ui.confirm({ title: 'Use the shared image?', text: 'Placed under the site as a base for tracing the buildings.', yes: 'Use' })) RP.picture.add(blob);
   };
 
   root.RoofApp = {

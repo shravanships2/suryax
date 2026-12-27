@@ -93,6 +93,7 @@
         body.innerHTML = '';
         add(body, opts.content(api));
         if (ro()) readOnly(el, body);
+        if (opts.title && !/\bkpad\b/.test(opts.cls || '')) oneLine(el.querySelector('.sheet-head h2'), 20, 17, true);
         body.scrollTop = keep;
       },
       isOpen: () => !closed,
@@ -108,7 +109,16 @@
     requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('in'); scrim.classList.add('in'); }));
     if (opts.content) add(body, typeof opts.content === 'function' ? opts.content(api) : opts.content);
     if (ro()) readOnly(el, body);
+    if (opts.title && !/\bkpad\b/.test(opts.cls || '')) oneLine(el.querySelector('.sheet-head h2'), 20, 17);
     return api;
+  }
+  /* 7.0.0: a title has one line: a long one is made smaller by what it is too wide, from its size (max) down to min; one that does not fit then has two lines as before */
+  function oneLine(n, max, min, again) {
+    if (!n) return;
+    n.style.whiteSpace = 'nowrap'; n.style.overflow = 'hidden'; n.style.fontSize = '';
+    const room = n.clientWidth, w = n.scrollWidth, fs = room && w > room ? Math.floor((max * room) / w * 2) / 2 : max;
+    if (fs < min) { n.style.whiteSpace = ''; n.style.overflow = ''; } else if (fs < max) n.style.fontSize = fs + 'px';
+    if (!again) requestAnimationFrame(() => oneLine(n, max, min, true));
   }
   /* what only changes something (Add, Delete, Restore, Save) is not there at all; a value stands as text, and an example of what to enter says nothing to somebody who enters nothing */
   function readOnly(el, body) {
@@ -412,15 +422,7 @@
     }
 
     // the name of a number has one line: a long one is made smaller ("From wall 2 to the staircase headroom")
-    /* 7.0.0: the title of any pad has one line, beside the camera too: two lines made the pad higher than the tray and it lay over the foot of the view. Smaller by what it is too wide, to
-       13 px; a title that does not fit then ("Drop below the top of the staircase headroom") has its two lines as before */
-    function oneLine(n, again) {
-      if (!n) return;
-      n.style.whiteSpace = 'nowrap'; n.style.overflow = 'hidden'; n.style.fontSize = '';
-      const room = n.clientWidth, w = n.scrollWidth, fs = room && w > room ? Math.floor((17 * room) / w * 2) / 2 : 17;
-      if (fs < 13) { n.style.whiteSpace = ''; n.style.overflow = ''; } else if (fs < 17) n.style.fontSize = fs + 'px';
-      if (!again) requestAnimationFrame(() => oneLine(n, true));
-    }
+    /* 7.0.0: the title of any pad has one line, beside the camera too (oneLine, 17 to 13 px): two lines made the pad higher than the tray and it lay over the foot of the view */
     function fitTitle(n, again) { n.style.fontSize = ''; for (let fs = 17; fs > 13 && n.clientWidth && n.scrollWidth > n.clientWidth; fs -= 0.5) n.style.fontSize = fs - 0.5 + 'px'; if (!again) requestAnimationFrame(() => fitTitle(n, true)); }
 
     /* ---------- what stands over the keys ---------- */
@@ -455,13 +457,13 @@
       const lk = o.link ? o.link() : run && run.link ? run.link : null;
       // chips side by side (o.grid) take the link as their last cell, in its short form: one line less (board 6)
       const inRow = !!(lk && o.grid && list.length && lk.short);
-      const linkEl = inRow ? h('button', { class: 'kp-lk', data: { act: 'link' }, text: lk.short, onclick: () => lk.run(facade()) }) : null;
+      const linkEl = inRow ? h('button', { class: 'kp-lk', data: { act: 'link' }, onclick: () => lk.run(facade()) }, h('small', { text: lk.short.split(' ')[0] }), ' ', h('span', { class: 'num', text: lk.short.split(' ').slice(1).join(' ') })) : null;
       const presets = list.length ? h('div', { class: 'kp-pre' + (o.grid ? ' grid' : ''), style: o.grid ? { gridTemplateColumns: 'repeat(' + list.length + ', minmax(0, 1fr))' + (inRow ? ' auto' : '') } : null }, list.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { keyAt = Date.now(); take(p.value, { unit, preset: true }); } })), linkEl) : null;
       const line = lk && !inRow ? h('div', { class: 'kp-link' }, lk.text ? h('span', { text: lk.text }) : null, h('button', { data: { act: 'link' }, text: lk.label, onclick: () => lk.run(facade()) })) : null;
       // the number and its conversion at the left; at the right Measure with the phone (o.extra) and the units
       // 7.0.0: Measure with the phone stands in the head beside the cross, so the number has the whole line; a strip has no head
       const extraEl = o.extra ? h('button', { class: 'kp-x', 'aria-label': o.extra.label, title: o.extra.label, data: { act: 'extra' }, onclick: () => { const q = o; kept = true; api.close(); q.extra.run(); } }, ic(o.extra.icon || 'camera', 22)) : null, headEl = !isStrip && api.el.querySelector('.sheet-head');
-      if (headEl) { const was = headEl.querySelector('.kp-x'); if (was) was.remove(); if (extraEl) headEl.insertBefore(extraEl, headEl.querySelector('.cb')); headEl.classList.toggle('x', !!extraEl); if (!isRun) oneLine(headEl.querySelector('h2')); }
+      if (headEl) { const was = headEl.querySelector('.kp-x'); if (was) was.remove(); if (extraEl) headEl.insertBefore(extraEl, headEl.querySelector('.cb')); headEl.classList.toggle('x', !!extraEl); if (!isRun) oneLine(headEl.querySelector('h2'), 17, 13); }
       if (len) drawSeg();
       // 6.13.0: o.art, a drawing over the number (the section of a part, the size being typed in green)
       artNow = o.art ? h('div', { class: 'kp-art', html: typeof o.art === 'function' ? o.art(fresh ? o.value : parse()) : o.art }) : null;

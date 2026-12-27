@@ -464,7 +464,7 @@
     sheet({ title: 'Checklist', sub: ready ? 'All steps complete. Ready to share.' : 'Six steps of the plan', tall: true, content: (api) => [
       h('div', { class: 'g' }, nx.steps.map((x) => h('button', { class: 'c step ' + x.state, data: { step: x.key, state: x.state }, onclick: () => { if (!x.go) return; api.close(); A.goTo(x.go); } },
         h('span', { class: 'ck' + (x.state === 'ok' ? ' on' : x.state === 'bad' ? ' bad' : ''), html: x.state === 'ok' ? icon('check', 14, 3.2) : x.state === 'bad' ? icon('x', 12, 3) : '' }),
-        h('div', { class: 'm' }, h('div', { class: 't', text: x.name }), x.lines.length ? h('div', { class: 's', text: x.lines.slice(0, 3).join(' · ') + (x.lines.length > 3 ? ' · and ' + (x.lines.length - 3) + ' more' : '') }) : null),
+        h('div', { class: 'm' }, h('div', { class: 't', text: x.name }), x.lines.length ? h('div', { class: 's', text: x.lines.slice(0, 2).join(' · ') + (x.lines.length > 2 ? ' · and ' + (x.lines.length - 2) + ' more' : '') }) : null),
         x.go ? h('span', { class: 'chv', html: icon('chev', 16) }) : null))),
       nx.left ? h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt tn bl', data: { act: 'tomeasure' }, onclick: () => { api.close(); RP.adding.measure(); } }, ic('ruler', 18), 'Measure now · ' + nx.left + ' required')) : null,
       st.res.issues.length ? h('div', { class: 'lbl', text: 'To review' }) : null,
@@ -607,19 +607,19 @@
       if (sel) { A.setTab('build'); A.select(null); RP.adding.begin(A.state.plan); A.sceneSync(); A.redraw(); }
       toast(what === 'roof' ? 'Roof cleared. The house, its floors and roof edge are kept. Undo to restore.' : 'Site cleared. Undo to restore.', 5000);
     };
-    sheet({ title: 'Start over', sub: 'Each is a single change: Undo to restore. Customer, lead and Project details are kept.', content: (api) => {
+    sheet({ title: 'Start over', sub: 'Undo restores it. Customer, lead and Project details are kept.', content: (api) => {
       const go = (fn) => () => { api.close(); fn(); };
       return [
         h('div', { class: 'g ii' },
-          mrow('ruler', 'Redraw the house outline', 'Wall by wall, from corner 1. Rooftop objects keep their distances from the walls', null, go(() => {
+          mrow('ruler', 'Redraw the house outline', 'Wall by wall. Objects keep their distances from the walls', null, go(() => {
             const H0 = A.state.res && A.state.res.W.house;
             if (!H0) { toast('This plan has no house.'); return; }
             A.select({ kind: 'block', id: H0.id });
             RP.draw.start(H0);
           }), { key: 'redraw' }),
-          mrow('trash', 'Clear the roof', 'The house, its floors and roof edge are kept. Staircase headroom, tanks, ducts, sheds, keep-out areas, proposed panels and the lightning arrester are removed', null, go(() => clear('roof')), { key: 'roof' }),
-          mrow('trash', 'Clear the whole site', 'All buildings, objects and tables are removed. The plan begins again with the roof', null, go(() => clear('site')), { key: 'site', red: true })),
-        h('p', { class: 'hint', style: { margin: '10px 16px' }, text: 'Clear the roof and Clear the whole site also remove the Electrical layout parts from their walls.' }),
+          mrow('trash', 'Clear the roof', 'The house, its floors and roof edge are kept', null, go(() => clear('roof')), { key: 'roof' }),
+          mrow('trash', 'Clear the whole site', 'Every building, object and table is removed', null, go(() => clear('site')), { key: 'site', red: true })),
+        h('p', { class: 'hint', style: { margin: '10px 16px' }, text: 'The Electrical layout parts on these walls are removed too.' }),
       ];
     } });
   };
