@@ -576,7 +576,7 @@
     if (w.parent && !b.att && w.kind !== 'part') { if (w.own || w.shape === 'tower') walls.forEach((i, n) => dist(i, n > 0 || walls.length === 1)); }
     else if (w.kind === 'neighbour') { const d = PL.wallDists(world(), w)[0]; if (d) add('Gap to ' + PL.wallName(home(), d.i, d.line), (x, run) => { const y = PL.wallDists(world(), x)[0]; return y ? P.dist(x, y, run) : false; }, PL.distName(d, home(), w.label)); }
     else if (w.kind === 'powerline') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), PL.farName(w.label), { unit: 'm' }); }
-    else if (!w.parent && w.k.group === 'around') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), PL.farName(w.label), { unit: 'm' }); add('Direction', (x, run) => bearingPad(x, run), null, DEGREES); }
+    else if (!w.parent && w.k.group === 'around') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), PL.farName(w.label), { unit: 'm' }); add('Direction', (x, run) => bearingPad(x, run), PL.dirName(w.label), DEGREES); }
     // the other columns stand where this one has its place: the grid is asked last
     if (w.kind === 'stub' && !moved && !b.set) add('Grid', (x, run) => gridPad(x, run), 'Columns in a grid');
     return out;
@@ -621,8 +621,8 @@
   /* a compass direction from the house by degrees or the phone's compass; it is kept when the facing is corrected (b.dir) */
   function bearingPad(w, run) {
     const at = PL.fromHouse(world(), w), t = PL.low(w.label), set = (v) => { AD.placeFrom(w, PL.fromHouse(world(), w).d, v % 360, true); if (run && run.then) RP.ui.later(run.then, 120); };
-    pad({ run, kind: 'int', unit: '\u00b0', title: 'Direction of ' + PL.theName(w.label), hint: 'Compass direction from the centre of the roof', live: (v) => (v == null ? '' : Math.round(v) + '\u00b0 \u00b7 ' + RP.sun.compass(v % 360) + ' of the house'), value: Math.round(at.bearing), min: 0, max: 360, dim: () => B().dims.gap(A.block(w.id) || w),
-      fn: { label: 'Compass', icon: 'compass', run: () => RP.tools.compass({ title: 'Direction of the ' + t, sub: 'Stand at the centre of the roof. Hold the phone flat, at arm\u2019s length from steel. Point its top edge at the centre of the ' + t + '.', onDone: set, onCancel: () => { const b = A.block(w.id); if (b) bearingPad(b, run); else if (run && run.stop) run.stop(); } }) }, onDone: set });
+    pad({ run, kind: 'int', unit: '\u00b0', title: PL.dirName(w.label), hint: 'Compass direction from the centre of the roof', live: (v) => (v == null ? '' : Math.round(v) + '\u00b0 \u00b7 ' + RP.sun.compass(v % 360) + ' of the house'), value: Math.round(at.bearing), min: 0, max: 360, dim: () => B().dims.gap(A.block(w.id) || w),
+      fn: { label: 'Compass', icon: 'compass', run: () => RP.tools.compass({ title: PL.dirName(w.label), sub: 'Stand at the centre of the roof. Hold the phone flat, at arm\u2019s length from steel. Point its top edge at the centre of the ' + t + '.', onDone: set, onCancel: () => { const b = A.block(w.id); if (b) bearingPad(b, run); else if (run && run.stop) run.stop(); } }) }, onDone: set });
   }
   AD.bearingPad = bearingPad;
   AD.placeFrom = function (w, d, b, dir) {

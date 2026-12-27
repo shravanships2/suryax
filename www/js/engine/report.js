@@ -817,7 +817,7 @@
     for (const i of iss) {
       if (i.level !== 'stop' && !(i.ref && (i.ref.past || i.ref.clash))) continue;
       const s = i.ref && i.ref.table ? 'panels' : i.ref && i.ref.block ? 'on' : 'roof';
-      put(s, 'bad', i.text, i.ref ? { block: i.ref.block, table: i.ref.table } : null);
+      put(s, 'bad', i.short || i.text, i.ref ? { block: i.ref.block, table: i.ref.table } : null);
     }
     for (const i of toReview(res)) put('check', 'todo', i.short, i.ref.door ? { block: i.ref.block } : { table: i.ref.table });
     if (!res.count) put('panels', 'todo', 'No panels placed: select the system size in Solar', { tab: 'solar' });

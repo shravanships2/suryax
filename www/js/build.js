@@ -274,7 +274,7 @@
         add(PL.distName(PL.wallDists(W, w)[0] || { i: 0, inside: false }, W.home, w.label), (b, run) => { const d = PL.wallDists(A.state.res.W, b)[0]; return d ? typeDist(b, d, run) : false; });
       } else if (x.what === 'pos') {
         add(PL.farName(w.label), (b, run) => distancePad(b, PL.fromHouse(A.state.res.W, b), run), { unit: 'm' });
-        add('Direction of ' + PL.theName(w.label), (b, run) => RP.adding.bearingPad(b, run), RP.adding.DEGREES);
+        add(PL.dirName(w.label), (b, run) => RP.adding.bearingPad(b, run), RP.adding.DEGREES);
       }
     }
     return steps;
@@ -1262,7 +1262,7 @@
   function aboveHeight(w, run) {
     const id = w.id, now = () => A.block(id) || w, H = () => A.state.res.W.house, after = run && run.then ? { after: run.then } : undefined;
     const over = (v, how) => setBlock(id, (x, p) => { delete x.above; x.over = Math.round(v); x.how = how; x.m = Object.assign({}, x.m, { h: 1 }); PL.syncAbove(p, A.S); }, after);
-    pad({ run, signed: true, title: 'Height of ' + PL.theName(w.label), sub: 'Above this roof, surface to surface, or in floors. Below zero: lower.', value: Math.round(now().z1 - H().top), min: -H().top, max: 200000, grid: true,
+    pad({ run, signed: true, title: 'Height of ' + PL.theName(w.label), sub: 'Above this roof. Below it: minus.', value: Math.round(now().z1 - H().top), min: -H().top, max: 200000, grid: true,
       dim: () => { const x = now(), t = H().top, v = nearestTo(ringOf(x), camXY()); return { a: [v[0], v[1], t], b: [v[0], v[1], x.z1], frame: frameOf(x) }; },
       presets: [[0, 'Same'], [1, '+1 floor'], [2, '+2'], [3, '+3'], [4, '+4']].map(([n, label]) => ({ label, value: 'f' + n, on: b0(now()) === n })),
       extra: { label: 'Measure with the phone', icon: 'camera', run: () => RP.tools.height({ kind: 'far', title: 'Height of ' + PL.theName(w.label), distance: distanceTo(w), onDone: (v) => over(v - (w.par ? w.par.h : 0), 'phone'), onCancel: run ? () => { const x = A.block(id); if (x) aboveHeight(x, run); else if (run.stop) run.stop(); } : null }) },
@@ -1317,10 +1317,10 @@
     // 6.17.4, in a run: the direction taken is kept and the next number opens; Skip leaves it; closing ends the run
     let kept = false;
     const set = (b) => { placeFromHouse(w, fh.d, b, true); if (run && run.then) RP.ui.later(run.then, 160); };
-    sheet({ title: 'Direction of ' + PL.theName(w.label), sub: (run ? runWord(run) + '. ' : '') + 'Centre of the roof to its centre. Now ' + Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) + '.', onClose: () => { if (run && !kept && run.stop) run.stop(); }, content: (api) => [
+    sheet({ title: PL.dirName(w.label), sub: (run ? runWord(run) + '. ' : '') + 'From the centre of the roof. Now ' + Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) + '.', onClose: () => { if (run && !kept && run.stop) run.stop(); }, content: (api) => [
       h('div', { class: 'dirs' }, pts.map(([n, b]) => h('button', { class: 'chip' + (Math.abs(G.norm180(fh.bearing - b)) < 1 ? ' on' : ''), text: n, onclick: () => { kept = true; api.close(); set(b); } }))),
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
-        h('button', { class: 'bt f bl', onclick: () => { kept = true; api.close(); RP.tools.compass({ title: 'Direction of ' + PL.theName(w.label), sub: 'Stand at the centre of the roof. Hold the phone flat, away from steel. Point its top edge at the centre of ' + PL.theName(w.label) + '.', onDone: (b) => set(b), onCancel: run ? () => { const b = A.block(w.id); if (b) directionSheet(b, PL.fromHouse(A.state.res.W, b), run); else if (run.stop) run.stop(); } : null }); } }, ic('compass', 20), 'Use the phone\'s compass'),
+        h('button', { class: 'bt f bl', onclick: () => { kept = true; api.close(); RP.tools.compass({ title: PL.dirName(w.label), sub: 'Stand at the centre of the roof. Hold the phone flat, away from steel. Point its top edge at the centre of ' + PL.theName(w.label) + '.', onDone: (b) => set(b), onCancel: run ? () => { const b = A.block(w.id); if (b) directionSheet(b, PL.fromHouse(A.state.res.W, b), run); else if (run.stop) run.stop(); } : null }); } }, ic('compass', 20), 'Use the phone\'s compass'),
         h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, kind: 'num', unit: '°', title: 'Direction, degrees from north', sub: 'East is 90, south 180, west 270.', value: Math.round(fh.bearing), min: 0, max: 359.9, onDone: (v) => { if (run) { kept = true; api.close(); } set(v); } }) }, ic('digits', 20), 'Enter degrees'),
         run ? h('button', { class: 'bt gy bl', data: { act: 'skip' }, onclick: () => { kept = true; api.close(); run.skip(); } }, 'Skip') : null),
       h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'Compass: 10° off or more near steel or a car.' })),

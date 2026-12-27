@@ -971,7 +971,7 @@ async function build66(T) {
   await T.cell('Direction from the house').click(); await wait(500);
   await p.locator('.sheet.in .bt', { hasText: "Use the phone's compass" }).click(); await wait(600);
   const cmp = await p.evaluate(() => ({ h: (document.querySelector('.tool .top h2') || {}).textContent, s: (document.querySelector('.tool .top p') || {}).textContent }));
-  ok('the phone\'s compass for the tower: its own title, stand in the middle of our roof', cmp.h === 'Direction of the mobile tower' && /^Stand at the centre of the roof\./.test(cmp.s || ''), cmp);
+  ok('the phone\'s compass for the tower: its own title, stand in the middle of our roof', cmp.h === 'Direction, mobile tower' && /^Stand at the centre of the roof\./.test(cmp.s || ''), cmp);
   await p.locator('.tool .top .x').click(); await wait(400);
   // the 4-panel table: a set of the type with its own switch (Structures, ASK 6 × 8 ft · HDG, Tables, 4-panel); 6.14.2 (Bharat,
   // 11 Dec: "switch it on we can install 4 panels plant too"): offered by default
@@ -1695,7 +1695,7 @@ async function build69(T) {
   await p.evaluate(() => { const A = RP.app, H = A.state.res.W.house; A.change((pl) => { pl.blocks.push(RP.plan.makeBlock(pl, 'free', [3850, 9500], { on: H.id, l: 1200, w: 1200 })); }, { keepPanels: true }); });
   await calm();
   st = await p.evaluate(() => RP.app.state.res.issues.filter((q) => q.ref && q.ref.elec && q.level === 'warn').map((q) => q.text));
-  ok('a check: the DC cable crosses the keep free area', st.some((t) => /^The DC cable \(Table 1 to the DCDB\) crosses the keep free area\. Lay it round\.$/.test(t)), st);
+  ok('a check: the DC cable crosses the keep free area', st.some((t) => /^The DC cable \(Table 1 to the DCDB\) crosses the keep-out area\. Lay it round\.$/.test(t)), st);
   await p.evaluate(() => RP.share.checks()); await wait(700);
   const hasList = await p.locator('.sheet.in .issue', { hasText: 'keep-out area' }).count();
   if (hasList) { await p.locator('.sheet.in .issue', { hasText: 'keep-out area' }).click(); await wait(600); }
@@ -1988,7 +1988,7 @@ async function picture(T) {
   const pts = [[pc.ox - 4000, pc.oy - 5000], [pc.ox + 4000, pc.oy - 5000], [pc.ox + 4000, pc.oy + 5000], [pc.ox - 4000, pc.oy + 5000]];
   for (const q of pts) await tap(...(await T.scr(q[0], q[1], 15)));
   await tap(...(await T.scr(pts[0][0], pts[0][1], 15)));
-  await p.locator('.sheet .c .t').getByText('The house', { exact: true }).click(); await wait(500);
+  await p.locator('.sheet .c .t').getByText('House', { exact: true }).click(); await wait(500);
   await p.locator('.wl.plain').first().click(); await wait(500);
   await T.press(['9', '0', '0', '0']);
   const hs = await p.evaluate(() => { const w = RP.app.state.res.W.house, e = RP.geo.edge(w.poly, 0); return { front: Math.round(e.len), m: w.b.m }; });
@@ -2845,7 +2845,7 @@ async function build6142(T) {
   await p.locator('.sheet.in [data-f="A"]').last().click(); await wait(600);
   await type(['2', '7', '0', '0']);
   let n = await note();
-  ok('frame span typed 2,700: the pad says the tilt and the glass before it is kept', /^Tilt 12\.53°, the glass [\d,]+ to [\d,]+ mm above the roof$/.test(n && n.text), n);
+  ok('frame span typed 2,700: the pad says the tilt and the glass before it is kept', /^Tilt 12\.53°, panels [\d,]+ to [\d,]+ mm above the roof$/.test(n && n.text), n);
   await back();
   // a diagonal measured on a built table
   await p.locator('.sheet.in [data-f="d0"]').last().click(); await wait(600);

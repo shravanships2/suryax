@@ -134,7 +134,7 @@
     const n = s.walls.length + 1;
     if (s.closed) { closedTray(t); return; }
     const c = s.cur, v = typed();
-    const head = c.to ? 'Wall ' + n + ', slanted: enter the length (optional)' : c.dir ? 'Wall ' + n + ' ' + ARROW[c.dir] + ': enter the length' : s.tapping ? 'Tap the view where wall ' + n + ' ends' : 'Wall ' + n + ': select a direction, then enter the length';
+    const head = c.to ? 'Wall ' + n + ', slanted: length, optional' : c.dir ? 'Wall ' + n + ' ' + ARROW[c.dir] + ': length' : s.tapping ? 'Tap the end of wall ' + n + ' on the view' : 'Wall ' + n + ': direction, then length';
     const dispText = c.raw ? (s.unit === 'ft' ? c.raw.replace("'", "' ") : s.unit === 'mm' ? U.mm(+c.raw) : c.raw) + (s.unit === 'mm' ? ' mm' : s.unit === 'm' ? ' m' : '') : '';
     t.appendChild(h('div', { class: 'dw-top' },
       h('div', { class: 'dw-say' }, h('small', { text: head }), h('b', { class: 'num' + (c.raw ? '' : ' dim'), text: dispText || '0' }), h('span', { class: 'num', text: v && s.unit !== 'mm' ? '= ' + U.mm(Math.round(v)) + ' mm' : v && v >= 305 ? '= ' + U.ft(v) : '' }),
@@ -155,7 +155,7 @@
         digit('4'), digit('5'), digit('6'), key(s.unit === 'ft' ? 'ft in' : s.unit, () => { s.unit = s.unit === 'mm' ? 'ft' : s.unit === 'ft' ? 'm' : 'mm'; RP.ui.lastUnit = s.unit; c.raw = ''; A.redraw(); }, 'fn', 'Unit'),
         digit('1'), digit('2'), digit('3'), ft ? key("'", () => { if (c.raw && c.raw.indexOf("'") < 0) c.raw += "'"; A.redraw(); }, 'fn', 'Feet') : s.unit === 'm' ? key('.', () => { if (c.raw.indexOf('.') < 0) c.raw += c.raw ? '.' : '0.'; A.redraw(); }, 'fn') : key('', null, 'off'),
         key(ic('undo', 20), undo, 'fn', 'Undo the last wall'), digit('0'), key('Next', () => { if (!commit()) toast(c.dir || c.to ? 'Enter the length of this wall.' : 'Select a direction first.'); else if (atStart()) { close(); return; } A.redraw(); }, 'go'), key('Close', close, 'go cl'))));
-    t.appendChild(h('p', { class: 'hint', text: s.walls.length >= 2 ? 'Close: the last wall is calculated. Tap a wall above to edit its length.' : 'From corner 1: select a direction, then enter the length.' }));
+    if (s.walls.length >= 2) t.appendChild(h('p', { class: 'hint', text: 'Close: the last wall is calculated. Tap a wall above to edit its length.' }));
   };
   function undo() {
     if (s.cur.dir || s.cur.to || s.cur.raw) s.cur = { dir: null, to: null, raw: '' };

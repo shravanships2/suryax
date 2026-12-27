@@ -279,7 +279,10 @@ function LIB() {
       const x = (Math.max(r.left, k.l) + Math.min(r.right, k.r)) / 2, y = (r.top + r.bottom) / 2, sc = e.closest('.sheet-body,.tray,.home-body,.docv-pages'), sr = sc && sc.getBoundingClientRect();
       if (x < 1 || x > W - 1 || y < 1 || y > H - 1 || (sr && (y < sr.top + 1 || y > sr.bottom - 1)) || css(e).pointerEvents === 'none') continue;
       if (Math.min(r.right, k.r) <= Math.max(r.left, k.l) || (foot && !foot.contains(e) && y > foot.getBoundingClientRect().top)) continue;
+      // (a sliver of what is scrolled away sideways; what lies under the button that stays at the foot of the tray comes up from there with a scroll)
+      if (Math.min(r.right, k.r) - Math.max(r.left, k.l) < Math.min(16, r.width)) continue;
       const hit = document.elementFromPoint(x, y);
+      if (hit && hit.closest('.stick') && sc && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2) continue;
       if (hit && !e.contains(hit) && !hit.contains(e)) say('over', e, 'something lies on its middle: ' + nameOf(hit));
     }
     // a pad takes the room of the tray and the tabs: the 3D view keeps its height over it
@@ -411,7 +414,7 @@ function places() {
   L.push({ name: 'step roof', link: demo(''), set: () => RP.adding.go(0) }, { name: 'step on', link: demo(''), set: () => RP.adding.go(1) }, { name: 'step around', link: demo(''), set: () => RP.adding.go(2) });
   L.push({ name: 'tab solar', link: demo('house', 'kw=6'), set: () => RP.app.setTab('solar'), slow: 20000 }, { name: 'tab sun', link: demo('house', 'kw=6'), set: () => RP.app.setTab('sun'), slow: 20000 }, { name: 'tab share', link: demo('house', 'kw=6'), set: () => RP.app.setTab('share'), slow: 20000 });
   for (const x of PLANS) L.push({ name: 'cards ' + (x || 'sample'), link: demo(x), many: cards });
-  L.push({ name: 'cards added', link: demo(''), many: added }, { name: 'longest wall names', link: demo(''), set: corners, many: allHere, slow: 20000 }, { name: 'longest wall names, the run', link: demo(''), set: corners, open: () => RP.build.runMeasure(RP.app.measureNow()), slow: 20000 });
+  L.push({ name: 'cards added', link: demo(''), many: added }, { name: 'longest wall names', link: demo(''), set: corners, many: allHere, slow: 20000 }, { name: 'longest wall names, the run', link: demo(''), go: async ({ ev, settle }) => { await ev(corners); await settle(20000); await ev(async () => { for (let i = 0; i < 400 && !(RP.app.needs() && RP.app.needs().required.length); i++) await new Promise((r) => setTimeout(r, 50)); }); }, open: () => RP.build.runMeasure(RP.app.measureNow()), slow: 20000 });
   // a plan just begun: the roof's type and its numbers; a thing just placed: its numbers one after the other
   L.push({ name: 'new plan', link: demo(''), set: () => { while (RP.ui.back()) { /* all */ } RP.adding.demo('quick'); } }, { name: 'placed', link: demo(''), many: placed, open: () => { const id = RP.app.state.sel.id; RP.build.runOf(RP.adding.steps(id, [0, 1], false), { end: () => RP.app.redraw() }); } });
   L.push({ name: 'solar without panels', link: demo(''), set: () => { RP.app.state.plan.tables = []; RP.app.state.plan.solar.target = null; RP.app.evaluate({}); RP.app.setTab('solar'); } }, { name: 'share without panels', link: demo(''), set: () => { RP.app.state.plan.tables = []; RP.app.state.plan.solar.target = null; RP.app.evaluate({}); RP.app.setTab('share'); } });

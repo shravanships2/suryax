@@ -294,7 +294,7 @@
           h('button', { class: 'bt tn', data: { act: 'copy' }, onclick: () => { const c2 = copyOf(t); api.close(); setTimeout(() => Q.type(c2.id, back), 220); toast('Copied. Edit the values that differ.'); } }, ic('copy', 18), 'Copy as new'),
           h('button', { class: 'bt gy', data: { act: 'share', go: 1 }, onclick: () => RP.share.file('SuryaX structure ' + nameOf(t).replace(/×/g, 'x').replace(/[^A-Za-z0-9 ._-]/g, '').replace(/\s+/g, ' ').trim() + '.json', 'application/json', TY.fileOf(t), 'SuryaX structure type: ' + nameOf(t) + '. Open it in SuryaX: Company settings, Structure types, New structure type, From a file.') }, ic('share', 18), 'Share')),
         TY.list(S).length > 1 ? h('button', { class: 'bt rf bl', data: { act: 'delete' }, text: 'Delete this type', onclick: async () => {
-          if (!(await confirm({ title: 'Delete this structure type?', text: nameOf(t) + '. Existing plans keep their copy of it. It is no longer available for new plans.', yes: 'Delete', danger: true }))) return;
+          if (!(await confirm({ title: 'Delete this structure type?', text: nameOf(t) + '. Not available for new plans. Existing plans keep it.', yes: 'Delete', danger: true }))) return;
           S.types = TY.list(S).filter((x) => x.id !== t.id);
           if (S.typeId === t.id) { const d = TY.defaultType(S); S.typeId = d.id; S.structure.set = d.coat; }
           save(); api.close();
