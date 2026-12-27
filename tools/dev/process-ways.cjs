@@ -148,6 +148,13 @@ async function things(P, x, tr, ids, o) {
       await P.slide(await P.scr(at), await P.scr([z[0] + tr.old.c[0], z[1] + tr.old.c[1], at[2]]), 'the old panels to their place, by eye'); await P.idle();
       continue;
     }
+    // the same thing once more while the first is still in hand: Duplicate on its card, the shortest path the app has
+    const same = x.things.find((y) => y !== t && y.kind === t.kind && y.on === t.on && y.litres && y.litres === t.litres && y.lift === t.lift && ids[y.id]);
+    if (same && (await sel(P)) === ids[same.id]) {
+      const was0 = await blocks(P); await P.tap('#tray .chip', '^Duplicate', { wait: 500 }); await P.idle();
+      const c0 = (await made(P, was0)).find((b) => b.kind === t.kind);
+      if (c0) { ids[t.id] = c0.id; await toPlace(P, x, tr, t, ids, o); await byCells(P, x, tr, t, ids, o); await P.idle(); await P.shot('done-' + t.id); continue; }
+    }
     const was = await add(P, t.kind); await P.shot('added-' + t.id);
     const id = (await made(P, was)).find((b) => b.kind === t.kind).id; ids[t.id] = id;
     await run(P, x, tr, () => t, { ...o, skipFar: o.paper }); await P.idle();

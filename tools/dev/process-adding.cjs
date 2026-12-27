@@ -216,7 +216,9 @@ async function play(p, cdp, x, way, view, seed, o) {
       if (!s) { await look('plan'); flat = true; s = await p.evaluate(([c, on]) => __add.seen(c, on), [c0, on]); }
       return s ? s.s : [180, 230];
     };
-    const tile = async () => { let q = await mid('#tray .tile[data-kind="' + kind + '"]'); if (!q) { const all = await mid('#tray .tile[data-kind="all"]'); c.taps++; c.stops++; c.sheets++; await tap(all); q = await mid('#tray .tile[data-kind="' + kind + '"]'); c.stops++; } return q; };
+    const tile = async () => { let q = await mid('#tray .tile[data-kind="' + kind + '"]'); if (!q) { const all = await mid('#tray .tile[data-kind="all"]'); c.taps++; c.stops++; c.sheets++; await tap(all);
+      // (the browser gives no click to the first touch after a drag whose tile was drawn again meanwhile: touched once more, not counted)
+      for (let i = 0; i < 30 && !q; i++) { q = await mid('#tray .tile[data-kind="' + kind + '"]'); if (!q) { await wait(100); if (i % 8 === 7) await tap(all); } } c.stops++; } return q; };
     const right = () => p.evaluate(([on, walls, built, c0]) => { const L = __add.last; if (!L) return { ok: false, why: 'nothing placed' }; const w = RP.app.state.res.W.by.get(L.id), d = Math.hypot(w.c[0] - c0[0], w.c[1] - c0[1]); if (L.on !== on) return { ok: false, why: 'on another top', d }; if (built) { const f = L.flush.slice().sort().join(); return { ok: f === walls.slice().sort().join(), why: 'at walls ' + f + ', not ' + walls.join(), d }; } return { ok: d <= 1200, why: Math.round(d) + ' mm off', d }; }, [on, walls, built, c0]);
     c.taps0 = c.taps;
     if (way === 'choose') { const q = await tile(); c.taps++; await tap(q); const a = await aim(); c.taps++; await tap(a, aimed); }
