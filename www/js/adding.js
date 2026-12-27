@@ -61,7 +61,7 @@
   AD.begin = function (p) {
     const m = made(p);
     st.step = !m ? 1 : !m.r ? 0 : !m.o ? 1 : !m.a ? 2 : 1;
-    st.bare = null; st.ask = null; st.side = null; st.add = null; st.more = false;
+    st.bare = null; st.ask = null; st.side = null; st.gapOf = null; st.add = null; st.more = false;
   };
   /* the proposed tables are not drawn while a new plan is built up (they would lie over the places, and they are laid out again with every number: the result comes with the
      end of the third step, or with the Solar tab) nor while a place on the roof is asked for */
@@ -675,6 +675,8 @@
       closed(p);
     }, { keepPanels: first(), fitAgain: true });
     st.side = first() || !old ? nextSide(i) : null;
+    // the gap of the building just answered is named on the model until the next answer: one tap for a lane
+    st.gapOf = what.kind === 'building' ? i : null;
     // (the building just entered may stand before the roof now)
     if (RP.views.hidden(st.res)(CAM.state()) > 0.5) look(2);
     if (house().cont && house().cont[i] && what.kind === 'building' && (what.over > 0 || what.above > 0) && !(had && had.m && had.m.pos)) { gapPad(i); return; }
@@ -710,7 +712,7 @@
       // the full label at the side that is asked only: at rest a small number, or the labels would lie over the panels
       const n = label(clearOf(s, i === st.side ? 46 : 12, 14, tools), i === st.side ? '<small>' + (i + 1) + '</small>' + (a ? a.text : '') : String(i + 1), i === st.side ? 'sd' : 'sn', () => { st.side = i; A.redraw(); }); n.dataset.side = i; n.setAttribute('aria-label', 'Side ' + (i + 1) + (a ? ', ' + a.text : ', not entered'));
       // a building beside the side that is open: how far it stands off, typed there. A row house adjoins: that is no warning, and at rest nothing is said of it
-      if (a && a.w && i === st.side) { const m = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * Math.max(1400, a.gap / 2 + 700), (e.a[1] + e.b[1]) / 2 + e.n[1] * Math.max(1400, a.gap / 2 + 700), z); if (m) { if (Math.hypot(m[0] - s[0], m[1] - s[1]) < 34) m[1] += m[1] < s[1] ? -30 : 30; const g = label(clearOf(m, 40, 14, tools), a.gap ? mm(a.gap) : 'Adjoining', 'dd sm', () => gapPad(i)); g.dataset.gap = i; } }
+      if (a && a.w && (i === st.side || (i === st.gapOf && !(st.side != null && sideAt(st.side))))) { const m = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * Math.max(1400, a.gap / 2 + 700), (e.a[1] + e.b[1]) / 2 + e.n[1] * Math.max(1400, a.gap / 2 + 700), z); if (m) { if (Math.hypot(m[0] - s[0], m[1] - s[1]) < 34) m[1] += m[1] < s[1] ? -30 : 30; const g = label(clearOf(m, 40, 14, tools), a.gap ? mm(a.gap) : 'Adjoining', 'dd sm', () => gapPad(i)); g.dataset.gap = i; } }
     }
   };
   AD.marks = function () {

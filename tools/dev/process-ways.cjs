@@ -298,7 +298,7 @@ const WAYS = {
       await P.tap('#tray .tile[data-kind="' + kind + '"]', null, { wait: 420 }); await P.shot('place-' + t.id);
       // put onto the headroom at once, and it stands elsewhere
       const on = await P.p.evaluate((k) => { const w = (RP.app.state.res.W.by.get((RP.app.state.sel || {}).id)); return w && w.kind === k ? w.parent : null; }, kind);
-      if (on && t.on !== undefined && on !== ids[t.on] || (on && !t.on)) { await P.p.waitForFunction(() => document.querySelector('.sheet.kpad.in .kp-one [data-act="link"]'), null, { timeout: 2000 }); await P.tap('.kp-one [data-act="link"]', null, { wait: 420 }); }
+      if (on && t.on !== undefined && on !== ids[t.on] || (on && !t.on)) { await P.p.waitForFunction(() => document.querySelector('.sheet.kpad.in [data-act="link"]'), null, { timeout: 4000 }); await P.tap('.sheet.kpad.in [data-act="link"]', null, { wait: 420 }); }
       if (await P.p.evaluate(() => RP.app.state.mode === 'add')) {
         const h = await H(), b = tr[t.id], top = t.on ? await P.p.evaluate((id) => { const w = RP.app.state.res.W.by.get(id); return { q0: w.inner[0], top: w.top, par: w.par ? w.par.h : 0, l: RP.geo.edge(w.inner, 0).len, w: RP.geo.edge(w.inner, 1).len }; }, ids[t.on]) : null, S = top || { q0: h.q0, top: h.top, par: h.par, l: R.l, w: R.w };
         let q;

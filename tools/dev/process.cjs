@@ -144,7 +144,7 @@ class Person {
       const off = mid < lo ? mid - lo : mid > hi ? mid - hi : 0, offX = cx < bx.left + 8 ? cx - bx.left : cx > bx.right - 8 ? cx - bx.right : 0;
       const show = [...(top || document).querySelectorAll('.sheet-body button, .tray button')].filter((n) => { const q = n.getBoundingClientRect(); return q.width && q.top >= box.top - 4 && q.bottom <= box.bottom + 4; }).length;
       const pad = !!(top && top.classList.contains('kpad')), fills = [...(top || scr || document).querySelectorAll('.bt.f, [data-next]')].filter((n) => n.offsetParent && !n.disabled);
-      const asked = !!el.closest('[data-ask]') || (pad && !el.closest('.sheet-head')) || (!!top && !off && show <= 8) || (fills.length === 1 && fills[0] === el);
+      const asked = !!el.closest('[data-ask]') || (pad && (!el.closest('.sheet-head') || !!el.closest('.kp-row2'))) || (!!top && !off && show <= 8) || (fills.length === 1 && fills[0] === el);
       return { x: cx, y: mid, w: r.width, h: r.height, off, offX, view: sc ? sc.clientHeight : innerHeight, viewX: sx ? sx.clientWidth : innerWidth, asked, text: say(el).slice(0, 60), n: all.length };
     }, [css, text instanceof RegExp ? text.source : text == null ? null : String(text), o || {}]);
   }

@@ -30,7 +30,8 @@ async function results(RP, plan0, S, o) {
     tables: hash(res.tables.map((g) => [g.id, g.ours, g.count, g.t.cx, g.t.cy, g.t.az, g.base, g.foot, !!(g.fit && g.fit.ok), g.panels.map((q) => [q.i, !!q.skip, q.corners])])),
     months: hash([res.unitsMonth, res.unitsDay, res.gen || null]),
     shade: sh ? hash([...sh.panels.entries()].map(([id, l]) => [id, l.map((q) => [q.i, q.dec, q.decAt, q.score, q.loss, q.lossM])])) : null,
-    issues: res.issues.map((i) => [i.level, i.ref || null]).map((x) => JSON.stringify(x)).sort(),
+    // (the missing facing carries a mark of its own since 7.0.0, { faces: 1 }: build 180 had none)
+    issues: res.issues.map((i) => [i.level, i.ref && !i.ref.faces ? i.ref : null]).map((x) => JSON.stringify(x)).sort(),
     todo: todo.map((x) => [x.what, x.id || null, x.n || 0, x.margin || 0].join(':')).sort(),
     mark: RP.link.mark(p, S),
   };
