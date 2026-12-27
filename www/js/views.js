@@ -122,6 +122,15 @@
       return out;
     };
   };
+  /* 7.0.0: how much of the roof in use the buildings of others hide from a camera: a function of its pose (CAM.frame, CAM.state), 0 to 1, by a grid of points on that roof */
+  VW.hidden = function (res) {
+    const W = res.W, H = W.house, q = H && (H.part || H.inner || H.poly), aims = [];
+    if (!q) return () => 0;
+    const bb = G.bbox(q), others = blockers(W).filter((o) => { const w = W.by.get(o.id); return w && !w.own && o.op >= 0.5; });
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const p = [bb[0] + ((i + 0.5) / 6) * (bb[2] - bb[0]), bb[1] + ((j + 0.5) / 6) * (bb[3] - bb[1])]; if (G.inPoly(q, p[0], p[1])) aims.push([p[0], p[1], H.top + 300]); }
+    // (the place of a pose of CAM.frame is a vector, that of CAM.state a list)
+    return (pose) => { const q0 = pose.pos, p = Array.isArray(q0) ? { x: q0[0], y: q0[1], z: q0[2] } : q0, from = [p.x * 1000, -p.z * 1000, p.y * 1000]; let n = 0; for (const a of aims) if (others.some((o) => hits(from, a, o))) n++; return aims.length ? n / aims.length : 0; };
+  };
   /* the points a view should reach: the panels (their high and low edges), else the roof */
   function targets(res, only) {
     const out = [], H = res.W.house;

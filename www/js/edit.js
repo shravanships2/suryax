@@ -838,7 +838,7 @@
     if (!dimTag) { dimTag = h('div', { class: 'dimt num' }); layer.appendChild(dimTag); }
     const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = (-dy / L) * 7, ny = (dx / L) * 7;
     const f = (v) => Math.round(v * 10) / 10, seg = (p, q) => 'M' + f(p[0]) + ' ' + f(p[1]) + 'L' + f(q[0]) + ' ' + f(q[1]);
-    const d = seg(a, b) + seg([a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]) + seg([b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]);
+    let d = seg(a, b) + seg([a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]) + seg([b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]);
     // the wall a distance is taken from (From wall 3): its line and its number, so the wall is known at a distance of 0 too
     let wall = '';
     if (dimNow.wall) {
@@ -852,6 +852,8 @@
         wall = '<path class="w" d="' + seg(p, q) + '"/>' + (dimNow.wall.n ? '<g class="wn" transform="translate(' + f(m[0]) + ' ' + f(m[1]) + ')"><circle r="10.5"/><text y="4" text-anchor="middle">' + dimNow.wall.n + '</text></g>' : '');
       }
     }
+    // 7.0.0: a direction (the way the front faces): an arrow from the wall, in the place of a line between two marks
+    if (dimNow.arrow) { const u = [dx / L, dy / L], w = (k) => [b[0] - u[0] * 13 - u[1] * 9 * k, b[1] - u[1] * 13 + u[0] * 9 * k]; d = seg(a, b) + seg(w(1), b) + seg(w(-1), b); }
     dimSvg.innerHTML = wall + '<path class="o" d="' + d + '"/><path class="' + (dimNow.bad ? 'bad' : '') + '" d="' + d + '"/>';
     dimTag.textContent = dimNow.text || '';
     dimTag.className = 'dimt num' + (dimNow.bad ? ' bad' : '');
@@ -879,7 +881,7 @@
     if (RP.sunmap) RP.sunmap.place(label, scr);
     const sel = st.sel;
     // 7.0.0: the sides of the house while they are asked (adding.js)
-    if (!sel) { if (!dimNow) RP.adding.labels(label, scr, [view.clientWidth, view.clientHeight]); return; }
+    if (!sel) { if (!dimNow) RP.adding.labels(tools()); return; }
     // 6.11: placing the air vent pipe by a tap: no handles in the way of the tap
     if (st.mode === 'pipe') return;
     if (sel.kind === 'block') blockHandles(A.block(sel.id));

@@ -249,6 +249,8 @@
       const fk = keysEl.querySelector('[data-key="ft"]');
       if (fk) fk.textContent = ftMark() === '½' ? '½' : "ft '";
       // the dimension on the model carries the number as it stands on the pad
+      // (7.0.0: a number without a dimension takes the one of the number before away; between the two, while that one is worked out, it stays)
+      if (RP.edit && RP.edit.dim && !o.dim && !o.prov) RP.edit.dim(null);
       if (o.dim && RP.edit && RP.edit.dim) { const d = typeof o.dim === 'function' ? o.dim() : o.dim; RP.edit.dim(d ? Object.assign({}, d, { text: len && v != null && isFinite(v) ? U.mm(Math.abs(v)) : disp.textContent, bad: isBad }) : null); }
     };
     const press = (k) => {

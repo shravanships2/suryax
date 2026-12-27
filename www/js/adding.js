@@ -75,7 +75,17 @@
     if (n === 0 || n === 3) { RP.views.go({ now: o && o.now }); return; }
     // 4: a place on the ground is asked for: the ground 7 m round the house is in sight
     const s = CAM.state(), box = RP.views.box(st.res, n === 4 ? { pad: 7000 } : { walls: 900 });
-    CAM.go(CAM.frame(box, { yaw: s.yaw, pitch: n === 1 ? 1.12 : n === 4 ? 1.05 : 0.92, margin: n === 1 ? 0.14 : n === 4 ? 0.02 : 0.24 }), { ms: 420, now: o && o.now });
+    if (n === 2) { CAM.go(aroundPose(box, s.yaw), { ms: 420, now: o && o.now }); return; }
+    CAM.go(CAM.frame(box, { yaw: s.yaw, pitch: n === 1 ? 1.12 : 1.05, margin: n === 1 ? 0.14 : 0.02 }), { ms: 420, now: o && o.now });
+  }
+  /* the view of Around. A tall building between the camera and our roof hides what is worked on: when more than half of the roof in use is hidden the view turns, or stands
+     steeper, as little as it takes */
+  function aroundPose(box, yaw0) {
+    const hid = RP.views.hidden(st.res), make = (yaw, pitch) => CAM.frame(box, { yaw, pitch, margin: pitch > 1 ? 0.18 : 0.24 }), now = make(yaw0, 0.92);
+    if (hid(now) <= 0.5) return now;
+    let best = now, least = Infinity;
+    for (const pitch of [0.92, 1.12, 1.3]) for (let k = 0; k < 8; k++) { const turn = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 4), p = make(yaw0 + turn, pitch), cost = hid(p) * 3 + Math.abs(turn) * 0.35 + (pitch - 0.92) * 1.2; if (cost < least) { least = cost; best = p; } }
+    return best;
   }
 
   /* the corners of the roof, for a view that shows a number on it: the part we use, where that is what is mapped */
@@ -216,13 +226,15 @@
   /* the way the front looks out: degrees typed, or read with the phone, or one of eight directions (rough: it stays to measure) */
   function facesPad(then, step, at, on) {
     const back = () => step(at);
-    return { kind: 'int', unit: '\u00b0', title: 'House facing', value: plan().site.faces == null ? null : Math.round(plan().site.faces), min: 0, max: 360,
+    return { kind: 'int', unit: '\u00b0', title: 'House facing', dim: frontDim, value: plan().site.faces == null ? null : Math.round(plan().site.faces), min: 0, max: 360,
       hint: 'Degrees from north the front faces', live: (v) => (v == null ? '' : Math.round(v) + '\u00b0 is ' + RP.sun.compass(v % 360)),
       fn: { label: 'Compass', icon: 'compass', run: () => RP.tools.compass({ title: 'House facing', sub: 'Hold the phone flat, away from steel. Point its top edge straight out from the front of the house.', onDone: (v) => { setFaces(v, 'compass'); then(); }, onCancel: back }) },
       // the eight directions, the shadow of the sun, the satellite image
       link: () => ({ text: '', label: 'Other ways \u203a', run: (api) => { B().direction({ then, skip: then, stop: back }); setTimeout(() => { api.close(); on(); }, 0); } }),
       onDone: (v) => { setFaces(v % 360, 'typed'); then(); } };
   }
+  // the front wall and an arrow out of it: the direction that is asked
+  function frontDim() { const H = house(), e = G.edge(H.poly, 0), m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], z = H.top + (H.par ? H.par.h : 0), at = (d) => [m[0] + e.n[0] * d, m[1] + e.n[1] * d, z]; return { a: at(150), b: at(2100), arrow: true, wall: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, frame: H.poly.map((x) => [x[0], x[1], H.top]) }; }
   function setFaces(v, how) { A.change((p) => { PL.setFaces(p, Math.round(v * 10) / 10, A.S); p.site.facesHow = how; }, first() ? { keepPanels: true } : { placeAgain: true }); }
   AD.setFaces = setFaces;
 
@@ -569,7 +581,8 @@
   /* a round thing on a small top stays inside it when it grows */
   function inTop(p, id, held) { if (held.length) PL.holdTo(p, A.S, id, held.map((q) => ({ i: q.i, d: Math.max(0, q.d) }))); }
   function standPad(w, run) {
-    pad({ run, title: 'Stand height of ' + PL.theName(w.label), hint: 'Roof to the underside of the tank. 0: no stand', value: w.b.lift || 0, min: 0, max: 6000, grid: true, presets: [['None', 0], ['600', 600], ['1,000', 1000], ['1,500', 1500]].map(([label, value]) => ({ label, value, on: (w.b.lift || 0) === value })),
+    const up = () => { const x = A.block(w.id); if (!x) return null; const r = (x.b.d || 1000) / 2, a = CAM.state().yaw, q = [x.c[0] - Math.cos(a) * (r + 150), x.c[1] - Math.sin(a) * (r + 150)]; return { a: [q[0], q[1], x.base], b: [q[0], q[1], x.base + Math.max(1, x.b.lift || 0)] }; };
+    pad({ run, dim: up, title: 'Stand height of ' + PL.theName(w.label), hint: 'Roof to the underside of the tank. 0: no stand', value: w.b.lift || 0, min: 0, max: 6000, grid: true, presets: [['None', 0], ['600', 600], ['1,000', 1000], ['1,500', 1500]].map(([label, value]) => ({ label, value, on: (w.b.lift || 0) === value })),
       onDone: (v) => B().setBlock(w.id, (x) => { x.lift = v; if (x.kind === 'tank' || x.kind === 'stand') x.kind = v > 0 ? 'stand' : 'tank'; }, { after: run && run.then }) });
   }
   function risePad(w, run) { const P = PL.pitchOf(w, world()); pad({ run, title: 'Ridge height of ' + PL.theName(w.label), hint: 'Top of the walls to the ridge', value: P ? P.rise : 800, min: 50, max: 8000, onDone: (v) => B().setBlock(w.id, (x) => { x.pitch = Object.assign({}, x.pitch, { rise: v }); }, { after: run && run.then }) }); }
@@ -651,6 +664,8 @@
       closed(p);
     }, { keepPanels: first(), fitAgain: true });
     st.side = first() || !old ? nextSide(i) : null;
+    // (the building just entered may stand before the roof now)
+    if (RP.views.hidden(st.res)(CAM.state()) > 0.5) look(2);
     if (house().cont && house().cont[i] && what.kind === 'building' && (what.over > 0 || what.above > 0) && !(had && had.m && had.m.pos)) { gapPad(i); return; }
     A.redraw();
   }
@@ -664,13 +679,14 @@
   function gapPad(i) {
     const at = sideAt(i);
     if (!at || !at.w) return;
-    pad({ title: 'Gap at side ' + (i + 1), sub: house().cont && house().cont[i] ? 'From the edge of the mapped part to the building.' : 'From the wall of the house to the building.', value: at.gap, min: 0, max: 100000, grid: true, presets: [['Touching', 0], ['Lane 3 m', 3000], ['Road 6 m', 6000]].map(([label, value]) => ({ label, value, on: at.gap === value })), dim: () => { const w = A.block(at.w.id), d = w && PL.gapTo(world(), w, i); return d ? B().dims.dist(w, { i, e: d.e, inside: false, d: d.d }) : null; },
+    pad({ title: 'Gap at side ' + (i + 1), sub: house().cont && house().cont[i] ? 'From the edge of the mapped part to the building.' : 'From the wall of the house to the building.', value: at.gap, min: 0, max: 100000, grid: true, presets: [['Adjoining', 0], ['Lane 3 m', 3000], ['Road 6 m', 6000]].map(([label, value]) => ({ label, value, on: at.gap === value })), dim: () => { const w = A.block(at.w.id), d = w && PL.gapTo(world(), w, i); return d ? B().dims.dist(w, { i, e: d.e, inside: false, d: d.d }) : null; },
       onDone: (v) => { A.change((p) => { const b = p.blocks.find((x) => x.id === at.w.id); if (b.side) { b.side = Object.assign({}, b.side, { gap: v }); PL.keepSides(p, A.S); } else { PL.holdTo(p, A.S, b.id, [{ i, d: v }]); } b.m = Object.assign({}, b.m, { pos: 1 }); }, { keepPanels: first(), fitAgain: true }); A.redraw(); } });
   }
 
   /* ---------- on the model ---------- */
   /* the sides of the house with what stands there; the one that is asked is marked. A tap on a gap changes it */
-  AD.labels = function (label, scr0, size) {
+  AD.labels = function (tools) {
+    const { label, scr: scr0, size } = tools;
     if (st.tab !== 'build' || st.mode || st.sel || !st.res || !home()) return;
     // a side whose middle is just past the edge of the view keeps its label at that edge
     const scr = (x, y, z, r) => { const s = scr0(x, y, z); if (!s || !size) return s; if (s[0] < -90 || s[0] > size[0] + 90 || s[1] < -50 || s[1] > size[1] + 50) return null; const m = r || 46; return [Math.max(m, Math.min(size[0] - m, s[0])), Math.max(18, Math.min(size[1] - 18, s[1]))]; };
@@ -681,8 +697,9 @@
       const a = sideAt(i), s = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * 120, (e.a[1] + e.b[1]) / 2 + e.n[1] * 120, z);
       if (!s) continue;
       // the full label at the side that is asked only: at rest a small number, or the labels would lie over the panels
-      const n = label(s, i === st.side ? '<small>' + (i + 1) + '</small>' + (a ? a.text : '') : String(i + 1), i === st.side ? 'sd' : 'sn', () => { st.side = i; A.redraw(); }); n.dataset.side = i; n.setAttribute('aria-label', 'Side ' + (i + 1) + (a ? ', ' + a.text : ', not entered'));
-      if (a && a.w && (a.n == null || a.n > 0) && (i === st.side || !(a.w.b.m && a.w.b.m.pos))) { const m = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * Math.max(1400, a.gap / 2 + 700), (e.a[1] + e.b[1]) / 2 + e.n[1] * Math.max(1400, a.gap / 2 + 700), z); if (m) { if (Math.hypot(m[0] - s[0], m[1] - s[1]) < 34) m[1] += m[1] < s[1] ? -30 : 30; const g = label(m, a.gap ? mm(a.gap) : 'Touching', 'dd' + (a.w.b.m && a.w.b.m.pos ? '' : ' g'), () => gapPad(i)); g.dataset.gap = i; } }
+      const n = label(clearOf(s, i === st.side ? 46 : 12, 14, tools), i === st.side ? '<small>' + (i + 1) + '</small>' + (a ? a.text : '') : String(i + 1), i === st.side ? 'sd' : 'sn', () => { st.side = i; A.redraw(); }); n.dataset.side = i; n.setAttribute('aria-label', 'Side ' + (i + 1) + (a ? ', ' + a.text : ', not entered'));
+      // a building beside the side that is open: how far it stands off, typed there. A row house adjoins: that is no warning, and at rest nothing is said of it
+      if (a && a.w && i === st.side) { const m = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * Math.max(1400, a.gap / 2 + 700), (e.a[1] + e.b[1]) / 2 + e.n[1] * Math.max(1400, a.gap / 2 + 700), z); if (m) { if (Math.hypot(m[0] - s[0], m[1] - s[1]) < 34) m[1] += m[1] < s[1] ? -30 : 30; const g = label(clearOf(m, 40, 14, tools), a.gap ? mm(a.gap) : 'Adjoining', 'dd sm', () => gapPad(i)); g.dataset.gap = i; } }
     }
   };
   AD.marks = function () {
@@ -693,6 +710,18 @@
     if (st.step === 2 && st.side != null && !st.sel && H.poly[st.side]) out.push(strip(st.side));
     return out;
   };
+  /* a label is never under a button of the view: moved out from under it by the shortest way. hw, hh: half its width and height */
+  function clearOf(s, hw, hh, tools) {
+    const list = tools.busy ? tools.busy() : [], [vw, vh] = tools.size;
+    for (let k = 0; k < 3; k++) {
+      const r = list.find((b) => s[0] + hw > b[0] - 4 && s[0] - hw < b[2] + 4 && s[1] + hh > b[1] - 4 && s[1] - hh < b[3] + 4);
+      if (!r) break;
+      const to = [[r[0] - 5 - hw, s[1]], [r[2] + 5 + hw, s[1]], [s[0], r[1] - 5 - hh], [s[0], r[3] + 5 + hh]].filter((q) => q[0] - hw >= 1 && q[0] + hw <= vw - 1 && q[1] - hh >= 1 && q[1] + hh <= vh - 1).sort((p, q) => Math.hypot(p[0] - s[0], p[1] - s[1]) - Math.hypot(q[0] - s[0], q[1] - s[1]))[0];
+      if (!to) break;
+      s = to;
+    }
+    return s;
+  }
   /* a thing that is picked: its two distances as lines with their numbers, each to be typed there; what can be done with it in one bar, clear of the thing and of its distances.
      tools: { label, handle, scr, line } of edit.js; quiet: no line (its number is on the pad) */
   AD.onModel = function (w, tools) {
@@ -713,8 +742,10 @@
     // on a short line the number stands past the wall, not over the thing
     if (long < 46) { const c = scr(...mid) || b, v = [a[0] - c[0], a[1] - c[1]], l = Math.hypot(v[0], v[1]) || 1; s = [a[0] + (v[0] / l) * 26, a[1] + (v[1] / l) * 22]; }
     s = [Math.max(38, Math.min(size[0] - 38, s[0])), Math.max(20, Math.min(size[1] - 20, s[1]))];
+    s = clearOf(s, 36, 17, tools);
     for (const k of keep) if (Math.abs((k[0] + k[2]) / 2 - s[0]) < 62 && Math.abs((k[1] + k[3]) / 2 - s[1]) < 34) s[1] = (k[1] + k[3]) / 2 + (s[1] >= (k[1] + k[3]) / 2 ? 36 : -36);
-    const n = label(s, mm(Math.max(0, d.d)), 'dd num' + (known ? '' : ' g'), type); n.dataset.dist = d.i; n.setAttribute('aria-label', (d.inside ? 'From wall ' : 'Gap to wall ') + (d.i + 1));
+    // a building of others against the house adjoins it
+    const beside = !d.inside && d.d <= 0, n = label(s, beside ? 'Adjoining' : mm(Math.max(0, d.d)), 'dd num' + (beside ? ' sm' : known ? '' : ' g'), type); n.dataset.dist = d.i; n.setAttribute('aria-label', (d.inside ? 'From wall ' : 'Gap to wall ') + (d.i + 1));
     keep.push([s[0] - 34, s[1] - 17, s[0] + 34, s[1] + 17]);
   }
   AD.onTable = function (g, tools) {
