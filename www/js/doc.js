@@ -920,7 +920,7 @@
   }
   /* 6.6: the numbers of the sun and the units and the note they rest on, from y */
   function shadeNumbers(ctx, x, y) {
-    const { res, S, year } = x, sh = res.shade, w = PW - 2 * MX;
+    const { res, S } = x, sh = res.shade, w = PW - 2 * MX;
     const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : sh.decThin ? 'None (the arrester\'s thin line only)' : 'None') : 'Not counted';
     // 7.0.0: the main result over the whole year, and what its number is
     const L = (R.yearOf(x.p, S, res), R.mainLine(x.p, S, res));
@@ -930,7 +930,8 @@
       ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not counted'],
       L ? ['Panels shaded, maximum on one day, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), L.state === 'ok' ? 'None all year' : L.n + ' of ' + res.count + ', ' + R.whenText(res.year)] : null,
       ['Panels shaded on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
-    ].filter(Boolean).concat(year ? [['Days with shading per year, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), year.days ? year.days + (year.days === 1 ? ' day' : ' days') : 'None']] : [])
+    // (the days with any shade are in the main result by their dates, and head the annual analysis on the next page: no row of their own, the page is full)
+    ].filter(Boolean)
       .concat(sh ? [['Shading loss, whole year', (sh.loss * 100).toFixed(1) + '%']] : [])
       .concat(months || res.units == null ? [] : [['Generation*', U.num(Math.round(res.units / 10) * 10) + ' units a year']])
       .concat(months || !(res.units > 0 && res.kwp > 0) ? [] : [['Specific yield*', U.num(Math.round(res.units / res.kwp)) + ' units per kW a year']]), { split: 0.6 });

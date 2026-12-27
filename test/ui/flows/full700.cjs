@@ -72,6 +72,7 @@ const flow = async (T, KIT) => {
   const f1 = await free(); await p.evaluate(() => { if (RP.full.on()) RP.full.to(false); RP.app.select(null); RP.app.trayLow(false); RP.views.go({ now: true }); }); await wait(900); const f0 = await free(); await p.evaluate(() => { RP.app.select(null); RP.full.to(true); }); await wait(700);
   const fine = (l) => l.length > 4 && l.every((x) => x[1] === 'out of sight' || (x[1] === 'free' && !x[3] && !x[4])) && l.filter((x) => x[1] === 'free').length >= 4;
   ok('a thing that is picked is free for the finger, its handles too: the numbers of its distances stand a finger\'s width away', fine(f0) && fine(f1), [f0, f1]);
+  await p.evaluate((id) => RP.app.select({ kind: 'block', id }, { view: true }), tank.id); await wait(300);
 
   // a number tapped on the model: the pad has the place of the tray, then Full view is back
   await p.evaluate(() => RP.ui.pad({ title: 'Height', value: 1000, min: 1, max: 9000, onDone: () => {} })); await wait(600);
