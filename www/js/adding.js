@@ -378,9 +378,9 @@
     if (kind === 'floor') { place('floor', { on: topOf(), c: house().c.slice() }); return; }
     const headroom = ON_HEAD.has(kind) && !(o && o.moving) ? world().list.find((w) => w.kind === 'mumty' && w.own && w.round !== true && !world().list.some((x) => x.parent === w.id && x.kind === kind)) : null;
     st.sel = null; st.bare = null;
-    st.add = { kind, moving: (o && o.moving) || null };
+    st.add = { kind, moving: (o && o.moving) || null, fresh: !!(o && o.fresh) };
     st.step = onGround(kind) ? 2 : 1;
-    if (headroom) { place(kind, { on: headroom.id, c: headroom.c.slice() }); return; }
+    if (headroom) { place(kind, { on: headroom.id, c: headroom.c.slice(), once: true }); return; }
     A.setMode('add'); A.sceneSync(); look(onGround(kind) ? 4 : 1);
   };
   const topOf = () => { let w = house(); for (;;) { const f = world().list.find((x) => x.parent === w.id && x.kind === 'floor'); if (!f) return w.id; w = f; } };
@@ -450,11 +450,10 @@
   const wallAng = (P, c) => { const q = inner(P), k = PL.onWall(q, c), e0 = G.edge(q, 0), near = Math.atan2(k.e.d[1], k.e.d[0]), a0 = Math.atan2(e0.d[1], e0.d[0]); let a = near; while (a - a0 > Math.PI / 4 + 1e-9) a -= Math.PI / 2; while (a - a0 < -Math.PI / 4 - 1e-9) a += Math.PI / 2; return a; };
   /* the thing put there: square to the wall next to it, a built part against the walls its sides come within 900 of; then its numbers */
   function place(kind, at) {
-    const W = world(), P = at.on ? W.by.get(at.on) : null, moving = st.add && st.add.moving, pre = PL.PRESETS[kind], real = pre ? pre.kind : kind === 'palm' ? 'tree' : kind;
+    const W = world(), P = at.on ? W.by.get(at.on) : null, moving = st.add && st.add.moving, fresh = !!(st.add && st.add.fresh), pre = PL.PRESETS[kind], real = pre ? pre.kind : kind === 'palm' ? 'tree' : kind;
     if (kind === 'theirs') return putPanels(at);
-    if (WALLS.has(kind)) { st.add = null; A.setMode(null); const id = B().onWallAt(kind, P || W.house, at.c); if (id) after(id, []); return; }
+    if (WALLS.has(kind)) { calm(); st.add = null; A.setMode(null); const id = B().onWallAt(kind, P || W.house, at.c); if (id) after(id, []); return; }
     let id = null, walls = [];
-    const mine = moving ? plan().blocks.find((b) => b.id === moving) : null;
     A.change((p) => {
       let b;
       if (moving) { b = p.blocks.find((x) => x.id === moving); b.on = at.on; }
@@ -484,10 +483,16 @@
       if (!walls.length) b.m = Object.assign({}, b.m, { pos: 1 }); else if (b.m) delete b.m.pos;
       if (!PL.soft(me)) free(p, id, known);
     }, { keepPanels: first(), fitAgain: true });
-    st.add = null; A.setMode(null);
-    if (id) { RP.edit.buzz(12); after(id, walls, !!moving, mine); }
+    calm(); st.add = null; A.setMode(null);
+    // put onto the headroom without asking: the first pad has the way out of it; a place taken there asks for all of its numbers
+    if (id) { RP.edit.buzz(12); after(id, walls, !!moving && !fresh, at.once ? { label: 'Other position', run: (api) => { api.close(); setTimeout(() => { if (A.block(id)) AD.choose(kind, { moving: id, fresh: true }); }, 80); } } : null); }
   }
   AD.place = place;
+  /* while a place on the model is asked for, the controls over the view are out of the way; for a moment after the tap too, or the same tap would press the one that comes back
+     under the finger */
+  let calmT = 0;
+  const calm = () => { calmT = Date.now() + 380; setTimeout(() => { const e = document.getElementById('edit'); if (e) e.classList.toggle('asking', AD.asking()); }, 400); };
+  AD.asking = () => st.mode === 'add' || Date.now() < calmT || !!(st.tab === 'build' && !st.sel && st.ask === 'cont');
   // which side of a floor along wall i of the roof below runs along that wall: its length is known by it
   const acrossOf = (b, P, i) => { const d = G.edge(P.inner, i).d, q = G.ccw(b.pts); let best = 0, m = -1; q.forEach((_, k) => { const e = G.edge(q, k), x = Math.abs(e.d[0] * d[0] + e.d[1] * d[1]); if (x > m) { m = x; best = k; } }); return best % 2; };
   /* never in the place of another thing: the free place nearest to it, along the walls it is set against */
@@ -508,19 +513,18 @@
     let id = moving || null;
     if (moving) A.change((p) => { const t = p.tables.find((x) => x.id === moving); if (t) { t.on = P.id; t.cx = Math.round(at.c[0]); t.cy = Math.round(at.c[1]); } }, { keepPanels: first(), fitAgain: true });
     else A.change((p) => { const az = RP.layout.directions(p, P, W)[0] || 0, t = { id: PL.newId(p, 't'), ours: false, on: P.id, cx: Math.round(at.c[0]), cy: Math.round(at.c[1]), az: Math.round(az * 10) / 10, rows: 2, cols: 4, portrait: true, skip: [], front: 900, back: 1500, kind: 'raised' }; p.tables.push(t); id = t.id; }, { keepPanels: first(), fitAgain: true });
-    st.add = null; A.setMode(null);
+    calm(); st.add = null; A.setMode(null);
     if (!id) return;
     A.select({ kind: 'table', id }, { bare: true });
     setTimeout(() => RP.solarui.theirRun(id, back, !!moving), 220);
   }
 
   /* placed: it is selected, its two distances and what can be done with it stand on the model, the objects stay in the tray; the numbers not known yet are asked */
-  function after(id, walls, moved, was) {
+  function after(id, walls, moved, link) {
     st.bare = id; st.sel = { kind: 'block', id };
     A.sceneSync(); A.redraw();
     const list = steps(id, walls, moved);
-    if (list.length) setTimeout(() => { if (A.block(id)) B().runOf(list, { end: back }); }, 240);
-    return was;
+    if (list.length) setTimeout(() => { if (A.block(id)) B().runOf(list, { end: back, link }); }, 240);
   }
   const back = () => { A.redraw(); };
   /* the numbers of a thing just placed, in the order a tape gives them. walls: the walls its distance is asked from; moved: only its place */
@@ -737,7 +741,7 @@
     const xs = [6, (vw - w) / 2, vw - w - 6], spots = [].concat(...[vh - hh - 8, 8, 62, vh - hh - 72].map((y) => xs.map((x) => [x, y]))), over = (q) => { const r = [q[0], q[1], q[0] + w, q[1] + hh], hit = (k, m) => (k ? Math.max(0, Math.min(r[2], k[2]) - Math.max(r[0], k[0])) * Math.max(0, Math.min(r[3], k[3]) - Math.max(r[1], k[1])) * m : 0); return (thing ? under(thing, r) : 0) + keep.reduce((a, k) => a + hit(k, 4), 0) + hands.reduce((a, k) => a + hit(k, 2), 0) + busy.reduce((a, k) => a + hit(k, 6), 0); };
     let best = spots[0], least = Infinity;
     for (const q of spots) { const v = over(q); if (v < least - 1) { least = v; best = q; } }
-    const el = h('div', { class: 'ad-q', data: { quick: id, over: Math.round(least) }, style: { left: best[0] + 'px', top: best[1] + 'px' } }, items.map((x) => h('button', { data: { act: x[3] }, 'aria-label': x[1], style: { width: wide(x) + 'px' }, onclick: (e) => { e.stopPropagation(); x[2](); } }, ic(x[0], 20), h('span', { text: short(x[1]) }))));
+    const el = h('div', { class: 'ad-q', data: { quick: id, over: Math.round(least) }, style: { left: best[0] + 'px', top: best[1] + 'px' } }, items.map((x) => { const n = h('button', { data: { act: x[3] }, 'aria-label': x[1], style: { width: wide(x) + 'px' } }, ic(x[0], 20), h('span', { text: short(x[1]) })); RP.edit.press(n, () => x[2]()); return n; }));
     el.addEventListener('pointerdown', (e) => e.stopPropagation());
     tools.put(el);
   }

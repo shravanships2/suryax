@@ -214,7 +214,7 @@
       if (stopped) return;
       if (i >= N) { stopped = true; whole = true; return end(); }
       const s = steps[i];
-      const run = { at: i + 1, of: N, name: s.name, how: s.how || '', next: steps[i + 1] ? steps[i + 1].short || steps[i + 1].name : null,
+      const run = { at: i + 1, of: N, name: s.name, how: s.how || '', link: i ? null : o.link || null, next: steps[i + 1] ? steps[i + 1].short || steps[i + 1].name : null,
         then: () => { entered++; if (stopped) end(); else setTimeout(() => go(i + 1), 60); },
         skip: () => { skipped++; setTimeout(() => go(i + 1), 160); },
         // Done on the pad keeps the number first (then is called after it); a pad closed keeps nothing

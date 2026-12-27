@@ -182,7 +182,7 @@
     // the sign, the keys type its size; the key takes the bottom left place, so a signed pad has no ½
     let neg = !!(o.signed && o.value < 0);
     const disp = h('div', { class: 'kp-num num' });
-    const conv = h('div', { class: 'kp-conv num' });
+    const conv = h('div', { class: 'kp-conv num', hidden: !len });
     const note = h('div', { class: 'kp-note' });
     // 6.14.2: o.art(v) redrawn as a number is typed (the section of a part with the typed size); o.live(v), a line
     // that says what the number would make (the tilt of a frame) before it is kept
@@ -356,7 +356,8 @@
       content: () => {
         if (o.valueOf && fresh) { const v = o.valueOf(); if (v != null && isFinite(v)) o.value = v; show(); }
         const list = (typeof o.presets === 'function' ? o.presets() : o.presets) || [];
-        const lk = o.link ? o.link() : null;
+        // 7.0.0: a run can have a link of its own on its first pad (a tank put onto the headroom at once: Other position)
+        const lk = o.link ? o.link() : run && run.link ? run.link : null, one = !!(lk && (stripEl || (run && lk === run.link)));
         // chips side by side (o.grid) take the link as their last cell, in its short form: one line less (board 6)
         const inRow = !!(lk && o.grid && list.length && lk.short);
         const linkEl = inRow ? h('button', { class: 'kp-lk', data: { act: 'link' }, text: lk.short, onclick: () => lk.run(api) }) : null;
@@ -369,10 +370,10 @@
           artEl,
           top,
           // 7.0.0: under the strip the line of words and its link stand side by side: one line, so the view keeps its height
-          stripEl && lk && !inRow ? h('div', { class: 'kp-one' }, note, h('button', { data: { act: 'link' }, text: lk.label, onclick: () => lk.run(api) })) : note,
+          one && !inRow ? h('div', { class: 'kp-one' }, note, h('button', { data: { act: 'link' }, text: lk.label, onclick: () => lk.run(api) })) : note,
           run && !o.dim && runSub() && own() ? h('div', { class: 'kp-what', text: own() }) : null,
           presets,
-          lk && !inRow && !stripEl ? h('div', { class: 'kp-link' }, h('span', { text: lk.text }), h('button', { text: lk.label, onclick: () => lk.run(api) })) : null,
+          lk && !inRow && !one ? h('div', { class: 'kp-link' }, h('span', { text: lk.text }), h('button', { text: lk.label, onclick: () => lk.run(api) })) : null,
           // 6.15.1 (G4): in a run of numbers, what comes after this one; Back ends the run. 6.17.4: in a run the name
           // stands on the Next key itself
           o.next && !run ? h('div', { class: 'kp-next', data: { next: 1 }, text: 'Next: ' + o.next }) : null,

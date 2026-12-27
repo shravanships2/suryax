@@ -744,10 +744,17 @@
     nodes.push(n);
     return n;
   }
+  /* 7.0.0: a tap on what lies over the view. A label that came up under the finger while it was still down on the model (a thing just placed has its distances there) is not pressed
+     by that same tap: only one that was touched. A click without a finger (a key, a check) is taken */
+  E.press = function (n, fn) {
+    let down = false;
+    n.addEventListener('pointerdown', () => { down = true; });
+    n.addEventListener('click', (e) => { e.stopPropagation(); if (!down && e.detail) return; down = false; fn(e); });
+  };
   function label(xy, text, cls, onTap) {
     const n = h('div', { class: 'wl ' + (cls || ''), style: { left: xy[0] + 'px', top: xy[1] + 'px' } });
     n.innerHTML = text;
-    if (onTap) n.addEventListener('click', (e) => { e.stopPropagation(); onTap(); });
+    if (onTap) E.press(n, onTap);
     else n.style.pointerEvents = 'none';
     layer.appendChild(n);
     nodes.push(n);

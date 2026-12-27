@@ -257,7 +257,7 @@ const WAYS = {
   /* 7.0.0: the three steps (js/adding.js): Roof, On the roof, Around. The numbers are typed as the app asks for them; a distance from another wall than the one of the form is
      measured again on the roof, or taken by "From wall N instead" from the printed form. x.roofOnly: only the part that is used, with what stands beside it put about in its place */
   steps: { since7: true, async go(P, x, o) {
-    const tr = truth(x), ids = {}, R = x.roof, part = x.roofOnly ? x.area : null, H = () => P.p.evaluate(() => { const W = RP.app.state.res.W, h = W.house, q = h.part || h.inner; return { q0: q[0], top: h.top, par: h.par ? h.par.h : 0, far: (h.farIn || h.inner).map((v) => v.slice()) }; });
+    const tr = truth(x), ids = {}, R = x.roof, part = x.roofOnly ? x.area : null, H = () => P.p.evaluate(() => { const W = RP.app.state.res.W, h = W.house, q = h.part || h.inner; return { q0: q[0], top: h.top, par: h.par ? h.par.h : 0, far: h.inner.map((v) => v.slice()) }; });
     const fresh = async (was, kind) => (await made(P, was)).find((b) => b.kind === kind || (kind === 'stand' && b.kind === 'tank'));
     // the pads of a run, each by what its head asks; far: only its place counts, Done at the first one
     const answer = async (t, far) => {
@@ -296,13 +296,17 @@ const WAYS = {
       if (same && (await sel(P)) === ids[same.id]) { await P.tap('.ad-q [data-act="copy"]', null, { wait: 500 }); await P.idle(); ids[t.id] = (await fresh(was, t.kind)).id; await P.shot('copy-' + t.id); continue; }
       const kind = t.kind === 'stand' ? 'tank' : t.kind;
       await P.tap('#tray .tile[data-kind="' + kind + '"]', null, { wait: 420 }); await P.shot('place-' + t.id);
+      // put onto the headroom at once, and it stands elsewhere
+      const on = await P.p.evaluate((k) => { const w = (RP.app.state.res.W.by.get((RP.app.state.sel || {}).id)); return w && w.kind === k ? w.parent : null; }, kind);
+      if (on && t.on !== undefined && on !== ids[t.on] || (on && !t.on)) { await P.p.waitForFunction(() => document.querySelector('.sheet.kpad.in .kp-one [data-act="link"]'), null, { timeout: 2000 }); await P.tap('.kp-one [data-act="link"]', null, { wait: 420 }); }
       if (await P.p.evaluate(() => RP.app.state.mode === 'add')) {
         const h = await H(), b = tr[t.id], top = t.on ? await P.p.evaluate((id) => { const w = RP.app.state.res.W.by.get(id); return { q0: w.inner[0], top: w.top, par: w.par ? w.par.h : 0, l: RP.geo.edge(w.inner, 0).len, w: RP.geo.edge(w.inner, 1).len }; }, ids[t.on]) : null, S = top || { q0: h.q0, top: h.top, par: h.par, l: R.l, w: R.w };
         let q;
         if (part) { const f = h.far, xs = f.map((v) => v[0]), ys = f.map((v) => v[1]); q = [Math.min(Math.max(...xs) - 1800, h.q0[0] + b.c[0]), Math.min(Math.max(...ys) - 2800, h.q0[1] + b.c[1]), h.top]; }
         else if (t.kind === 'part') q = [S.q0[0] + S.l / 2, S.q0[1] + S.w, S.top + S.par];
         else if (['mumty', 'room'].includes(t.kind) && Object.values(t.at).filter((d) => !d).length > 1) q = [S.q0[0] + (t.at[2] === 0 ? S.l : 0), S.q0[1] + (t.at[3] === 0 ? S.w : 0), S.top + S.par];
-        else q = [S.q0[0] + b.c[0], S.q0[1] + b.c[1], S.top];
+        // a finger is not a tape: 180 and 130 mm beside the true place, so that the numbers have to be typed
+        else q = [h.q0[0] + b.c[0] + (b.c[0] > S.l / 2 ? -180 : 180), h.q0[1] + b.c[1] + (b.c[1] > S.w / 2 ? -130 : 130), S.top];
         await P.tapModel(q, 'the place of ' + t.id, true);
       }
       const n = await fresh(was, t.kind); if (!n) { await P.shot('nothing'); throw new Error(t.id + ' was not placed'); } ids[t.id] = n.id;
@@ -319,7 +323,7 @@ const WAYS = {
     for (const t of x.around || []) {
       P.section(t.id); const was = await blocks(P);
       await P.tap('#tray .tile[data-kind="' + t.kind + '"]', null, { wait: 420 });
-      const q = await P.p.evaluate(([d, b]) => { const W = RP.app.state.res.W, u = RP.plan.vecOf(W, b), H = W.house, e = RP.plan.exitOf(H, u); return [H.c[0] + u[0] * (e + d), H.c[1] + u[1] * (e + d), 0]; }, [t.dist + t.d / 2, t.dir]);
+      const q = await P.p.evaluate(([d, b]) => { const W = RP.app.state.res.W, u = RP.plan.vecOf(W, b), H = W.house, e = RP.plan.exitOf(H, u); return [e[0] + u[0] * d + 220, e[1] + u[1] * d - 160, 0]; }, [t.dist + t.d / 2, t.dir]);
       await P.shot('place-' + t.id); await P.tapModel(q, 'the place of ' + t.id, true); if (!(await fresh(was, t.kind))) throw new Error(t.id + ' was not placed');
       await answer(t); await P.idle(); await P.shot('done-' + t.id);
     }

@@ -899,7 +899,7 @@
     // 6.14.2 (P7 of the seventh paper): Add stays while a thing is picked, beside its Done
     // 7.0.0: no Add button: the objects are in the tray (adding.js). While a place is asked for, the view is clear of everything that is no answer
     $('btnAdd').hidden = true;
-    $('edit').classList.toggle('asking', state.mode === 'add' || (state.tab === 'build' && !state.sel && state.ask === 'cont'));
+    $('edit').classList.toggle('asking', RP.adding.asking());
     $('edit').classList.toggle('first', state.tab === 'build' && RP.adding.first1());
     $('btnSteel').hidden = !(res && res.tables.some((g) => g.kg));
     $('btnSteel').classList.toggle('on', !!state.steel);
