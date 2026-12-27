@@ -187,7 +187,7 @@
   function issues(plan, S, res) {
     const out = [], W = res.W;
     const add = (level, text, ref) => out.push({ level, text, ref });
-    if (plan.site.faces == null) add('stop', 'House facing not set: Build, House facing. Required for the sun position and the shading analysis.');
+    if (plan.site.faces == null) add('stop', 'House facing not set: Build, House facing. Required for the sun position and the shading analysis.', { faces: 1 });
     for (const g of res.ours) {
       if (!g.fit.ok) add('stop', g.name + ' does not fit: ' + g.fit.why + '.', { table: g.id });
       else {

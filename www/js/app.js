@@ -942,12 +942,15 @@
   A.aroundOpen = () => !!(state.res && state.plan && !state.plan.site.open && !state.res.W.roots.some((w) => !w.own && w.shape !== 'zone' && w.kind !== 'powerline'));
   /* 7.0.0: why nothing can be sent of a plan without panels: its roof takes none, or none are placed; '' where there are panels (or they are being laid out) */
   A.noPanels = () => { const res = state.res; return !state.plan || !res || res.count || state.busy || state.layDue ? '' : R.roofText(state.plan, A.S, res) || 'No panels on this plan. Solar: select the system size.'; };
+  /* what must be put right before a design is sent: a table that does not fit, two buildings in one place, a thing past the roof. (The facing of the house is a measurement: it is counted with
+     those that are required, not a second time here.) */
+  A.faults = () => (state.res.issues || []).filter((i) => (i.level === 'stop' || (i.ref && (i.ref.past || i.ref.clash))) && !(i.ref && i.ref.faces));
   /* the document, the message and the video: only of a plan with panels; without them one line says why */
   A.canSend = function () { if (state.res && state.res.count) return true; toast(A.noPanels() || 'Layout in progress.', 4200); return false; };
   // the count on the Share tab: the measurements that are required and the faults (bad: a fault among them); without panels there is nothing a measurement could change
   A.measureCount = function () {
     if (R.roofText(state.plan, A.S, state.res)) return { n: 0, bad: false };
-    const P = state.res.count ? A.needs() : null, faults = (state.res.issues || []).filter((i) => i.level === 'stop' || (i.ref && (i.ref.past || i.ref.clash))).length;
+    const P = state.res.count ? A.needs() : null, faults = A.faults().length;
     return { n: (P ? P.n : 0) + faults, bad: faults > 0 };
   };
   /* where a line of To measure, a step or a fault goes: its tab, the thing, and the cell of its number */

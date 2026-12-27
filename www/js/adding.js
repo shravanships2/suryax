@@ -386,7 +386,7 @@
   AD.all = function (o) {
     let q = '';
     const box = h('div', { class: 'ad-all' });
-    const one = (k) => h('button', { class: 'adt', data: { kind: k }, onclick: () => { api.close(); AD.choose(k); } }, k[0] === '@' || k === 'theirs' || k === 'table' ? h('i', { class: 'th', html: icon(k === 'theirs' ? 'panel' : k === 'table' ? 'table' : k === '@faces' ? 'compass' : k === '@rail' || k === '@open' || k === '@par' ? 'wall' : 'roof', 30) }) : RP.thumbs.el(k, 56), h('span', { text: nameOf(k) }));
+    const one = (k) => h('button', { class: 'adt', data: { kind: k }, onclick: () => { api.close(); AD.choose(k); } }, k[0] === '@' || k === 'theirs' || k === 'table' ? h('i', { class: 'th', data: { kind: k }, html: icon(k === 'theirs' ? 'panel' : k === 'table' ? 'table' : k === '@faces' ? 'compass' : k === '@rail' || k === '@open' || k === '@par' ? 'wall' : 'roof', 30) }) : RP.thumbs.el(k, 56), h('span', { text: nameOf(k) }));
     const draw = () => {
       const hit = AD.find(q);
       box.innerHTML = '';

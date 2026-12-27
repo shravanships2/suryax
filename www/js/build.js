@@ -137,7 +137,11 @@
   function addHere(kind, o) {
     if (kind === 'table') return RP.solarui.addTable();
     if (kind === 'theirs') return RP.solarui.addTable(true);
-    if (kind === 'gate2' || kind === 'gate1' || (K[kind] && K[kind].wall)) return B.onWallAt(kind, A.state.res.W.house, (o && o.at) || G.centroid([0, 1].map((i) => A.state.res.W.house.poly[i])));
+    if (kind === 'gate2' || kind === 'gate1' || (K[kind] && K[kind].wall)) {
+      const wid = B.onWallAt(kind, A.state.res.W.house, (o && o.at) || G.centroid([0, 1].map((i) => A.state.res.W.house.poly[i])));
+      if (wid && !(o && o.quiet)) { A.state.tab = 'build'; A.select({ kind: 'block', id: wid }); RP.edit.buzz(10); }
+      return;
+    }
     // 6.18.2: a preset is a kind with a name and a usual size of its own
     const pre = PL.PRESETS[kind];
     if (pre) return addHere(pre.kind, Object.assign({}, o, { preset: pre }));
@@ -611,7 +615,9 @@
     const more = (o.more || []).filter(Boolean);
     if (more.length) cells.push(secHead('More', 'more'), ...more);
     t.appendChild(h('div', { class: 'cards' }, cells));
-    // 7.0.0: Rotate, Move, Duplicate and Delete stand on the model beside the thing (RP.adding.onModel); a turn by degrees is the cell Rotation
+    // 7.0.0: Rotate, Move, Duplicate and Delete stand on the model beside the thing (RP.adding.onModel); a turn by degrees is the cell Rotation. The house has none there: the whole model
+    // is the house, and a slip would take everything; its two stand at the end of its card
+    if (w.id === (A.state.res.W.house || {}).id) t.appendChild(chipRow([['copy', 'Duplicate', () => copy(w), 'copy'], ['trash', 'Delete', () => del(w), 'delete']]));
     if (o.hint) t.appendChild(h('p', { class: 'hint', html: o.hint })); else moveHint(t, w);
   }
   /* a refusal said in the card of the thing (Copy, Turn), until the next change of the plan */

@@ -407,7 +407,7 @@
     if (['none', 'off', 'made', 'changed', 'stale'].includes(k)) RP.linkui.send(); else RP.doc.open();
   }
   function beforeShare() {
-    const st = A.state, res = st.res, P = A.needs(), faults = (res.issues || []).filter((i) => i.level === 'stop' || (i.ref && (i.ref.past || i.ref.clash)));
+    const st = A.state, res = st.res, P = A.needs(), faults = A.faults();
     // no panels: nothing to send, and why
     const none = A.noPanels();
     if (none && (!faults.length || R.roofText(st.plan, A.S, res))) return h('button', { class: 'bshare todo', data: { state: 'none' }, onclick: () => A.setTab('solar') }, h('span', { class: 'it', html: icon('info', 18) }), h('span', { class: 'm' }, h('b', { text: 'No panels on this plan' }), h('span', { class: 's', text: none.replace(/^No panels on this plan\. /, '') })), h('span', { class: 'chv', html: icon('chev', 18) }));
@@ -464,7 +464,7 @@
         x.go ? h('span', { class: 'chv', html: icon('chev', 16) }) : null))),
       nx.left ? h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt tn bl', data: { act: 'tomeasure' }, onclick: () => { api.close(); RP.adding.measure(); } }, ic('ruler', 18), 'Measure now · ' + nx.left + ' required')) : null,
       st.res.issues.length ? h('div', { class: 'lbl', text: 'To review' }) : null,
-      st.res.issues.length ? h('div', { class: 'g' }, st.res.issues.map((i) => h('div', { class: 'issue', onclick: () => { if (!i.ref) return; api.close(); if (i.ref.elec) { A.setTab('elec'); A.select(i.ref.part ? { kind: 'part', id: i.ref.part } : i.ref.cable ? { kind: 'cable', id: i.ref.cable } : null); } else if (i.ref.table || i.ref.block) A.select(i.ref.table ? { kind: 'table', id: i.ref.table } : { kind: 'block', id: i.ref.block }); } }, h('span', { class: 'it ' + (i.level === 'stop' ? 'rd' : i.level === 'warn' ? 'yl' : 'gr'), html: icon(i.level === 'note' ? 'info' : 'alert', 16) }), h('p', { text: i.text })))) : null,
+      st.res.issues.length ? h('div', { class: 'g' }, st.res.issues.map((i) => h('div', { class: 'issue', onclick: () => { if (!i.ref) return; api.close(); if (i.ref.faces) A.goTo({ faces: 1 }); else if (i.ref.elec) { A.setTab('elec'); A.select(i.ref.part ? { kind: 'part', id: i.ref.part } : i.ref.cable ? { kind: 'cable', id: i.ref.cable } : null); } else if (i.ref.table || i.ref.block) A.select(i.ref.table ? { kind: 'table', id: i.ref.table } : { kind: 'block', id: i.ref.block }); } }, h('span', { class: 'it ' + (i.level === 'stop' ? 'rd' : i.level === 'warn' ? 'yl' : 'gr'), html: icon(i.level === 'note' ? 'info' : 'alert', 16) }), h('p', { text: i.text })))) : null,
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
         p.verify && p.verify.done ? h('div', { class: 'nt mint' }, 'Verified by ' + (p.verify.by || 'the executive') + ' on ' + new Date(p.verify.at).toLocaleDateString('en-IN')) :
           h('button', { class: 'bt ' + (ready ? 'f' : 'gy') + ' bl', text: ready ? 'Mark as verified' : 'Mark as verified anyway', onclick: () => { api.close(); A.change((pp) => { pp.verify = { done: true, at: new Date().toISOString(), by: pp.site.executive || A.S.executive || '' }; }, { keepPanels: true }); toast('Marked as verified'); } })),

@@ -52,6 +52,8 @@
 .ad-all .adt i.th{width:56px;height:56px;display:flex;align-items:center;justify-content:center;color:var(--tint)}
 
 /* a low screen (360 x 640): the objects and the filled button under them without scrolling */
+/* the pad on a low screen: no higher than a pad of build 180 was there (328) */
+@media (max-height:700px){.sheet.kpad{padding-top:5px}.sheet.kpad .kp{padding-top:4px}}
 @media (max-height:700px){.ad-g .tile{min-height:66px;padding:2px 6px 3px}.ad-g .tile .i,.ad-g .tile i.th{height:33px}.ad-f{padding-top:7px}.ad-h{padding-bottom:7px}}
 /* the numbers of the roof over the keys of the pad, in the place of its head */
 .kp-strip{display:flex;gap:5px;padding:0 12px 6px;align-items:center}

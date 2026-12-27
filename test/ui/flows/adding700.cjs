@@ -136,6 +136,12 @@ const flow = async (T, KIT) => {
   const fh = await ev(() => RP.app.floorH()), sides = await ev(() => { const s = RP.app.state, W = s.res.W, H = W.house, n = W.roots.filter((w) => !w.own); return { said: (s.plan.site.sides || []).map((x) => x.wall + ':' + x.kind).sort().join(), n: n.map((w) => [w.b.side.i, Math.round(w.z1 - H.top)]).sort().join(' '), row: !!document.querySelector('#tray [data-row="sides"]'), gaps: document.querySelectorAll('#view .wl.dd').length }; });
   ok('four sides, four taps: a road, a building of the same height, one two floors above, an open plot; a row house carries no warning', /0:road/.test(sides.said) && /3:open/.test(sides.said) && sides.n === '1,0 2,' + 2 * fh && sides.row && !sides.gaps, sides);
   await look('all sides answered');
+  // a finger that comes down on the number of a side and moves turns the view, as anywhere on it; the side is not opened by it
+  const turn = await ev(() => { const r = document.querySelector('#view .wl[data-side="2"]').getBoundingClientRect(); return { yaw: RP.cam.state().yaw, at: [r.left + r.width / 2, r.top + r.height / 2] }; });
+  await T.drag(turn.at[0], turn.at[1], turn.at[0] - 70, turn.at[1] + 6, 10); await wait(400);
+  const turned = await ev(() => ({ yaw: RP.cam.state().yaw, list: !!document.querySelector('#tray [data-row="sides"]') }));
+  ok('a finger that begins on the number of a side turns the view and does not open the side', Math.abs(turned.yaw - turn.yaw) > 0.1 && turned.list, [turn.yaw, turned]);
+  await calm();
   // the gap of the tall one: its side opened on the model, its number there
   await tapOn('#view .wl[data-side="2"]'); await wait(500); await calm();
   const gap = await ev(() => { const v = document.getElementById('view').getBoundingClientRect(), g = [...document.querySelectorAll('#view .wl.dd')], under = g.concat([...document.querySelectorAll('#view .wl.sd, #view .wl.sn')]).filter((n) => { const a = n.getBoundingClientRect(); return [...document.querySelectorAll('#view .view-tl > *, #view .bartab, #view .fullb, #view .view-bl > *')].some((b) => { const r = b.getBoundingClientRect(); return b.checkVisibility() && getComputedStyle(b).visibility !== 'hidden' && Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1; }); }).map((n) => n.textContent); return { text: g.map((n) => n.textContent).join(), under, v: v.height }; });
@@ -158,6 +164,13 @@ const flow = async (T, KIT) => {
   // what is left to measure: one small count at the steps, and its numbers one after the other
   await p.waitForFunction(() => RP.app.state.res.pending, null, { timeout: 90000 });
   await ev(() => RP.app.setTab('build')); await wait(500); await calm(); await look('build of a made plan');
+  // the number pad is no higher than a pad of build 180 was: over nothing of the 3D view, on both screens
+  const over = {};
+  for (const h of [640, 740]) {
+    await p.setViewportSize({ width: 360, height: h }); await wait(500); await tapOn('[data-step="0"]'); await wait(300); await tapOn('[data-strip="l"]'); await pad();
+    over[h] = await ev(() => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(), v = document.getElementById('view').getBoundingClientRect(); return Math.round(v.bottom - s.getBoundingClientRect().top); }); await ev(() => { while (RP.ui.back()) { /* closed again */ } }); await wait(400);
+  }
+  ok('the number pad lies over nothing of the 3D view, at 360 x 640 and 360 x 740', over[640] <= 1 && over[740] <= 1, over);
   const need = await ev(() => { const n = RP.app.state.res.pending.n, b = document.querySelector('#tray .ad-req .num'), t = document.querySelector('#tabs [data-tab="share"] .bdg'); return { n, chip: b ? Number(b.textContent) : 0, tab: !!t }; });
   ok('one small count of what is required, on Build at the steps and nowhere else', need.chip === need.n && !need.tab, need);
 

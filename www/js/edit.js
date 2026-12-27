@@ -59,8 +59,9 @@
     try { view.setPointerCapture(f.id); } catch (x) { /* old WebView */ }
   }
   function down(e) {
-    if (e.target.closest && e.target.closest('.hd, .wl, .ad-q')) return;
-    if (e.target.closest && e.target.closest('button, .north')) {
+    if (e.target.closest && e.target.closest('.hd, .ad-q')) return;
+    // (7.0.0: a number on the model too: the four sides of Around stand where a finger lies to turn the view)
+    if (e.target.closest && e.target.closest('button, .north, .wl')) {
       if (e.pointerType === 'mouse') return;
       const q = rel(e), f = { id: e.pointerId, x0: q[0], y0: q[1], x: q[0], y: q[1], t0: performance.now(), role: 'button' };
       fingers.set(e.pointerId, f);
