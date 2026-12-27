@@ -1,5 +1,7 @@
 # The building process: counted, and designed new (7.0.0, parts A, B, D and E)
 
+**Built the same day: `a2-build.md`** (27, 42 and 24 taps where 27, 42 and 24 were expected; the pictures `build-process/h1.jpg` to `h3.jpg`). Below is the plan as it was written before.
+
 M0 of agent 2, 27 Dec 2026. Nothing of the app is changed yet. Counted by `tools/dev/process.cjs` and `tools/dev/process-adding.cjs`; the roofs of India and
 the cities: `indian-roofs.md`.
 

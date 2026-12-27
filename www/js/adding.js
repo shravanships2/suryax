@@ -182,7 +182,7 @@
   /* the full house from a part: how far the roof goes past each side of it that is no edge */
   function toFull() {
     const H = house(), sides = H.cont.map((c, i) => (c ? i : -1)).filter((i) => i >= 0), past = H.cont.map(() => null), n = H.poly.length;
-    B().runOf(sides.map((i) => ({ name: 'Mapped part to the roof edge, ' + sideWord(i, n), short: cap(sideWord(i, n)), open: (run) => pad({ run, title: 'To the roof edge, ' + sideWord(i, n), sub: 'From the mapped part to the inside face of the parapet.', value: Math.round(H.contBy ? H.contBy[i] : 6000), min: 0, max: 100000, onDone: (v) => { past[i] = v; run.then(); } }) })),
+    B().runOf(sides.map((i) => ({ name: 'Area in use to the roof edge, ' + sideWord(i, n), short: cap(sideWord(i, n)), open: (run) => pad({ run, title: 'To the roof edge, ' + sideWord(i, n), sub: 'From the area in use to the inside face of the parapet.', value: Math.round(H.contBy ? H.contBy[i] : 6000), min: 0, max: 100000, onDone: (v) => { past[i] = v; run.then(); } }) })),
       { end: () => { A.change((p) => { PL.toFullHouse(p, A.S, past); p.used = 'whole'; }); look(0); } });
   }
 
@@ -694,7 +694,7 @@
   function gapPad(i) {
     const at = sideAt(i);
     if (!at || !at.w) return;
-    pad({ title: 'Gap at side ' + (i + 1), sub: house().cont && house().cont[i] ? 'From the edge of the mapped part to the building.' : 'From the wall of the house to the building.', value: at.gap, min: 0, max: 100000, grid: true, presets: [['Adjoining', 0], ['Lane 3 m', 3000], ['Road 6 m', 6000]].map(([label, value]) => ({ label, value, on: at.gap === value && (!(house().cont && house().cont[i]) || !!(at.w.b.m && at.w.b.m.pos)) })), dim: () => { const w = A.block(at.w.id), d = w && PL.gapTo(world(), w, i); return d ? B().dims.dist(w, { i, e: d.e, inside: false, d: d.d }) : null; },
+    pad({ title: 'Gap at side ' + (i + 1), sub: house().cont && house().cont[i] ? 'From the edge of the area in use to the building.' : 'From the wall of the house to the building.', value: at.gap, min: 0, max: 100000, grid: true, presets: [['Adjoining', 0], ['Lane 3 m', 3000], ['Road 6 m', 6000]].map(([label, value]) => ({ label, value, on: at.gap === value && (!(house().cont && house().cont[i]) || !!(at.w.b.m && at.w.b.m.pos)) })), dim: () => { const w = A.block(at.w.id), d = w && PL.gapTo(world(), w, i); return d ? B().dims.dist(w, { i, e: d.e, inside: false, d: d.d }) : null; },
       onDone: (v) => { A.change((p) => { const b = p.blocks.find((x) => x.id === at.w.id); b.m = Object.assign({}, b.m, { pos: 1 }); if (b.side) { b.side = Object.assign({}, b.side, { gap: v }); PL.keepSides(p, A.S); } else { PL.holdTo(p, A.S, b.id, [{ i, d: v }]); } }, { keepPanels: first(), fitAgain: true }); A.redraw(); } });
   }
 
