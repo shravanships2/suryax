@@ -93,7 +93,7 @@
         body.innerHTML = '';
         add(body, opts.content(api));
         if (ro()) readOnly(el, body);
-        if (opts.title && !/\bkpad\b/.test(opts.cls || '')) oneLine(el.querySelector('.sheet-head h2'), 20, 17, true);
+        if (opts.title && !/\bkpad\b/.test(opts.cls || '')) oneLine(el.querySelector('.sheet-head h2'), 20, 17);
         body.scrollTop = keep;
       },
       isOpen: () => !closed,
@@ -112,13 +112,14 @@
     if (opts.title && !/\bkpad\b/.test(opts.cls || '')) oneLine(el.querySelector('.sheet-head h2'), 20, 17);
     return api;
   }
-  /* 7.0.0: a title has one line: a long one is made smaller by what it is too wide, from its size (max) down to min; one that does not fit then has two lines as before */
-  function oneLine(n, max, min, again) {
+  /* 7.0.0: a title has one line: a long one is made smaller by what it is too wide, from its size (max) down to min; one that does not fit then has two lines as before. Measured once, in the
+     frame that draws it: measured at the call, each sheet and pad was laid out twice as it opened */
+  function oneLine(n, max, min, now) {
     if (!n) return;
     n.style.whiteSpace = 'nowrap'; n.style.overflow = 'hidden'; n.style.fontSize = '';
+    if (!now) { requestAnimationFrame(() => oneLine(n, max, min, true)); return; }
     const room = n.clientWidth, w = n.scrollWidth, fs = room && w > room ? Math.floor((max * room) / w * 2) / 2 : max;
     if (fs < min) { n.style.whiteSpace = ''; n.style.overflow = ''; } else if (fs < max) n.style.fontSize = fs + 'px';
-    if (!again) requestAnimationFrame(() => oneLine(n, max, min, true));
   }
   /* what only changes something (Add, Delete, Restore, Save) is not there at all; a value stands as text, and an example of what to enter says nothing to somebody who enters nothing */
   function readOnly(el, body) {
@@ -277,7 +278,7 @@
       if (disp.textContent !== text) disp.textContent = text;
       disp.classList.toggle('dim', !raw);
       disp.classList.toggle('lng', text.length > 9);
-      fitNum();
+      if (text.length > 8) fitNum(); else disp.style.fontSize = '';   // (eight signs always fit: nothing to measure)
       const av = v != null && o.signed ? Math.abs(v) : v, as = o.signed && v < 0 ? '−' : '';
       conv.textContent = len && v != null && isFinite(v) ? (unit === 'mm' ? '= ' + as + U.ft(av) + (av >= 1000 ? '  ·  ' + as + U.m(av) : '') : '= ' + as + U.mm(av) + ' mm') : '';
       let msg = o.hint || (len && unit === 'ft' ? "Feet, then ' and inches: 12'6 is 12 ft 6 in" : '');
