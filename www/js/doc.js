@@ -81,6 +81,8 @@
      label: PL.wallBoth ("Wall 3, rear") */
   const wayAt = (w, i) => PL.wayOf(w, G.edge(w.poly, i).n);
   const wallAt = (w, i, line) => (line ? 'side ' : 'wall ') + (i + 1) + ' (' + wayAt(w, i) + ')';
+  // in a table whose head says "from the walls": "4 right"
+  const wallIn = (w, i) => (i + 1) + ' ' + wayAt(w, i);
   const wallsAt = (w, list, line) => (list.length === w.poly.length ? 'all walls' : list.length === 1 ? wallAt(w, list[0], line) : (line ? 'sides ' : 'walls ') + list.map((i) => i + 1).join(', ') + ' (' + list.map((i) => wayAt(w, i)).join(', ') + ')');
   function overhangText(res, none) {
     const out = [];
@@ -534,11 +536,12 @@
   /* the roof and what stands on it: outlines, wall lengths, a mark on every item */
   function roofPlan(ctx, W, box, o) {
     o = o || {};
-    // (a part of a roof: room at its left and right for the names of the sides where the roof goes on)
-    const H = W.house, M = PL.measured(H), T = fit2d(roofBox(W, o.res), M.part && o.walls !== false ? { x: box.x + 100, y: box.y, w: box.w - 200, h: box.h } : box, o.pad || 120), n = M.sides.length;
+    // (room at its left and right for the names of the walls, more for those of the sides where a roof goes on)
+    const H = W.house, M = PL.measured(H), beside = o.walls === false ? 0 : M.part ? 100 : 42, T = fit2d(roofBox(W, o.res), { x: box.x + beside, y: box.y, w: box.w - 2 * beside, h: box.h }, o.pad || 120), n = M.sides.length;
     ourRoof(ctx, W, T, box, { use: o.walls !== false });
     // 6.14: the walls below, dashed, where the parapet stands on the chajja edge (no column on the chajja)
     if (H.body && !M.part) shape(ctx, H.body.map(T.P), { stroke: C.ink3, lw: 1.5, dash: [8, 6] });
+    const things = o.walls !== false ? W.list.filter((w) => w.poly && onRoof(W, w)).map((w) => G.bbox(w.poly.map(T.P))) : [];
     for (let i = 0; i < n; i++) {
       // (a side where the roof goes on: named by roofDims, which knows what stands beside it; no length)
       if (M.sides[i].goes) continue;
@@ -548,12 +551,20 @@
       if (o.walls !== false) dim(ctx, T.P(d.a), T.P(d.b), T.N(e.n), 46 + tk, mm(d.len), { px: 20 });
       const mid = T.P([(e.a[0] + e.b[0]) / 2 - e.n[0] * 0, (e.a[1] + e.b[1]) / 2]), off = (o.walls === false ? 34 : 88) + (M.part ? tk : 0);
       const name = PL.wallBoth(H, i), nn = T.N(e.n);
+      // (beside an upright wall the name begins where its length has ended: "Wall 2, right" lay over the number)
+      ctx.font = font(400, 17);
+      const out = off + Math.abs(nn[0]) * Math.max(0, ctx.measureText(name).width / 2 - 24);
       // 7.0.0: the walls of a cut (an L, a T, a U) are named inside the roof, along the wall: outside, two names and two lengths met in one small corner
       if (!M.part && o.walls !== false && PL.cutOf(H.poly, i).length > 1) {
-        const a = T.P(e.a), b = T.P(e.b), x0 = mid[0] - nn[0] * (24 + tk), y0 = mid[1] - nn[1] * (24 + tk);
+        // (at a place of the wall where nothing stands before it: under a staircase headroom the name was lost)
+        const a = T.P(e.a), b = T.P(e.b), len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = Math.abs(b[0] - a[0]) / len, uy = Math.abs(b[1] - a[1]) / len, hw = ctx.measureText(name).width / 2 + 4, hx = ux * hw + uy * 11, hy = uy * hw + ux * 11;
+        const spot = (k) => [a[0] + (b[0] - a[0]) * k - nn[0] * (24 + tk), a[1] + (b[1] - a[1]) * k - nn[1] * (24 + tk)], clear = (q) => !things.some((t) => q[0] + hx > t[0] && q[0] - hx < t[2] && q[1] + hy > t[1] && q[1] - hy < t[3]);
+        const free = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9].filter((k) => k === 0.5 || Math.min(k, 1 - k) * len > hw + 8).map(spot).find(clear), [x0, y0] = free || spot(0.5);
         let r = Math.atan2(b[1] - a[1], b[0] - a[0]); if (r > Math.PI / 2 + 0.01) r -= Math.PI; else if (r < -Math.PI / 2 + 0.01) r += Math.PI;
-        ctx.save(); ctx.translate(x0, y0); ctx.rotate(r); text(ctx, name, 0, 1, { px: 16, c: C.ink3, al: 'center', bl: 'middle' }); ctx.restore();
-      } else text(ctx, name, mid[0] + nn[0] * off, mid[1] + nn[1] * off + 1, { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
+        const put = () => { ctx.save(); ctx.translate(x0, y0); ctx.rotate(r); text(ctx, name, 0, 1, { px: 16, c: free ? C.ink3 : C.ink2, al: 'center', bl: 'middle', halo: !free }); ctx.restore(); };
+        // (no place without an object along the whole wall: over them, once they are drawn)
+        if (free || !o.late) put(); else o.late.push(put);
+      } else text(ctx, name, mid[0] + nn[0] * out, mid[1] + nn[1] * out + 1, { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
     }
     return T;
   }
@@ -631,8 +642,9 @@
     const { res, S } = x, W = res.W, H = W.house, box = { x: MX, y: TOP, w: PW - 2 * MX, h: 900 };
     // 6.3.2: existing panels on our roof are listed with what stands on it
     const theirs = res.tables.filter((g) => !g.ours && W.by.get(g.on) && W.by.get(g.on).own).map((g) => ({ id: g.id, poly: g.foot, c: G.centroid(g.foot), parent: g.on === H.id ? null : g.on, label: g.name, g }));
-    const T = roofPlan(ctx, W, box, { res }), M = PL.measured(H), items = W.list.filter((w) => onRoof(W, w)).concat(theirs).slice(0, 14);
+    const late = [], T = roofPlan(ctx, W, box, { res, late }), M = PL.measured(H), items = W.list.filter((w) => onRoof(W, w)).concat(theirs).slice(0, 14);
     items.forEach((w) => (w.g ? shape(ctx, w.poly.map(T.P), { fill: '#E3E9F0', stroke: '#4E6276', lw: 2, dash: [9, 5] }) : drawBlock(ctx, T, w, {})));
+    for (const f of late) f();
     const at = placeTags(T, items, 15);
     items.forEach((w, i) => { const q = at.get(w.id); if (q.lead) { ctx.strokeStyle = C.green; ctx.lineWidth = 1.5; seg(ctx, q.lead, q.at); } tag(ctx, q.at, String(i + 1), { r: 15 }); });
     sidesThatGo(ctx, T, M, items, res);
@@ -653,9 +665,9 @@
         const g = w.g, on = W.by.get(g.on), ds = on && on.id === H.id ? PL.fromWalls(g.foot, on).slice(0, 2) : [];
         // 6.18.0: by their number, as the Plan view tags them
         const n = g.panels.filter((q) => !q.skip).length;
-        return [{ tag: String(i + 1) }, 'Existing · ' + n + (n === 1 ? ' panel' : ' panels'), mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On ' + PL.theName(on.label) : ds.map((d) => wallAt(on, d.i, d.line) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+        return [{ tag: String(i + 1) }, 'Existing · ' + n + (n === 1 ? ' panel' : ' panels'), mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On ' + PL.theName(on.label) : ds.map((d) => wallIn(on, d.i) + ': ' + mm(Math.max(0, d.d))).join(', ')];
       }
-      return [{ tag: String(i + 1) }, w.label, sizeText(w), w.parent && w.parent !== H.id ? 'On ' + PL.theName(W.by.get(w.parent).label) : PL.wallDists(W, w).slice(0, 2).map((d) => wallAt(PL.refOf(W, w), d.i, d.line) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+      return [{ tag: String(i + 1) }, w.label, sizeText(w), w.parent && w.parent !== H.id ? 'On ' + PL.theName(W.by.get(w.parent).label) : PL.wallDists(W, w).slice(0, 2).map((d) => wallIn(PL.refOf(W, w), d.i) + ': ' + mm(Math.max(0, d.d))).join(', ')];
     };
     if (items.length) grid(ctx, MX, y, PW - 2 * MX, [{ t: 'No.', w: 0.08 }, { t: 'On the roof', w: 0.27 }, { t: 'Size (mm)', w: 0.33 }, { t: 'From the walls (mm)', w: 0.32 }],
       items.map(rowOf), { rh: Math.min(44, Math.floor((BOT - y - 50) / (items.length + 1))), px: 19 });
@@ -735,7 +747,7 @@
     const rows = [];
     for (const { g, refs, from, legs } of plans) {
       const F = legs.filter((l) => l.front && l.name), R = legs.filter((l) => !l.front && l.name);
-      const at = (l) => (l ? [l.name, mm(l.len), refs.map((d) => wallAt(g.surf, d.i, d.line) + ': ' + mm(from(l, d))).join(', ') || 'On the roof'] : ['', '', '']);
+      const at = (l) => (l ? [l.name, mm(l.len), refs.map((d) => wallIn(g.surf, d.i) + ': ' + mm(from(l, d))).join(', ') || 'On the roof'] : ['', '', '']);
       for (let i = 0; i < Math.max(F.length, R.length); i++) rows.push([g.name].concat(at(F[i]), at(R[i])));
     }
     return rows;
@@ -784,13 +796,15 @@
         if (F.length && B.length) mid(F[F.length - 1], B[B.length - 1], T.N(g.u));
       }
       for (const { i, e, side } of walls) {
-        const c = clipSeg(e.a, e.b, R), nn = T.N(e.n);
+        const c = clipSeg(e.a, e.b, R), nn = T.N(e.n), name = PL.wallBoth(H, i, side);
+        ctx.font = font(400, 17);
+        const out = 30 + Math.abs(nn[0]) * Math.max(0, ctx.measureText(name).width / 2 - 18), hw = ctx.measureText(name).width / 2 + 4;
         if (!c || Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) < 600) continue;
-        const inBox = (q) => !(q[0] < box.x + 50 || q[0] > box.x + box.w - 50 || q[1] < box.y + 16 || q[1] > box.y + box.h - 16);
-        const spots = [0.5, 0.7, 0.3, 0.85, 0.15].map((k) => { const m = T.P([c[0][0] + (c[1][0] - c[0][0]) * k, c[0][1] + (c[1][1] - c[0][1]) * k]); return [m[0] + nn[0] * 30, m[1] + nn[1] * 30]; }).filter(inBox);
+        const inBox = (q) => !(q[0] < box.x + hw || q[0] > box.x + box.w - hw || q[1] < box.y + 16 || q[1] > box.y + box.h - 16);
+        const spots = [0.5, 0.7, 0.3, 0.85, 0.15].map((k) => { const m = T.P([c[0][0] + (c[1][0] - c[0][0]) * k, c[0][1] + (c[1][1] - c[0][1]) * k]); return [m[0] + nn[0] * out, m[1] + nn[1] * out]; }).filter(inBox);
         const q = spots.find((s) => !said.some((d) => Math.abs(d[0] - s[0]) < 95 && Math.abs(d[1] - s[1]) < 26)) || spots[0];
         if (!q) continue;
-        text(ctx, PL.wallBoth(H, i, side), q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
+        text(ctx, name, q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
       }
     }
     const keep = [];
