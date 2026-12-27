@@ -608,7 +608,7 @@
       d.commit = () => {
         const e = d.to;
         if (!e || (e.t === L.t && e.k === L.k && e.side === L.side)) { A.rebuild(); A.redraw(); return; }
-        RP.solarui.setLA(L.id, (x) => { x.on = 'purlin'; x.t = e.t; x.k = e.k; x.side = e.side; });
+        RP.solarui.setLA(L.id, (x) => { RP.la.placed(x); x.on = 'purlin'; x.t = e.t; x.k = e.k; x.side = e.side; });
       };
       drag = d;
     } else {
@@ -646,7 +646,7 @@
         if (e.t === L.t && e.k === L.k && e.side === L.side) continue;
         const s2 = scr(e.p[0], e.p[1], e.p[2] + RP.la.FOOT);
         if (!s2) continue;
-        const n = handle('slot la', s2, icon('bolt', 16, 2.4), () => ({ tap: () => { RP.solarui.setLA(L.id, (x) => { x.on = 'purlin'; x.t = e.t; x.k = e.k; x.side = e.side; }); A.setMode(null); buzz(10); } }), { inside: true });
+        const n = handle('slot la', s2, icon('bolt', 16, 2.4), () => ({ tap: () => { RP.solarui.setLA(L.id, (x) => { RP.la.placed(x); x.on = 'purlin'; x.t = e.t; x.k = e.k; x.side = e.side; }); A.setMode(null); buzz(10); } }), { inside: true });
         if (n) { n.dataset.t = e.t; n.dataset.k = e.k; n.dataset.side = e.side; }
       }
       return;
@@ -810,6 +810,7 @@
      drawn between them over the 3D view, the number on it, as long as the pad is open. When an end is out of sight
      the view glides, at the angle it has, to where both ends and the thing measured are in the window. */
   let dimNow = null, dimSvg = null, dimTag = null;
+  const typing = () => !!dimNow || RP.ui.padUp();   // 7.0.0: a number is being typed (some have no dimension): what can be done with the thing is offered after it
   E.dim = function (d) {
     const key = (q) => (q ? q.a.join() + '|' + q.b.join() : '');
     const moved = key(d) !== key(dimNow), had = !!dimNow;
@@ -887,14 +888,16 @@
     dimSvg.innerHTML = wall + '<path class="o" d="' + d + '"/><path class="' + (dimNow.bad ? 'bad' : '') + '" d="' + d + '"/>';
     dimTag.textContent = dimNow.text || '';
     dimTag.className = 'dimt num' + (dimNow.bad ? ' bad' : '');
-    // the number beside the middle of the line: above a line that runs across, beside one that runs up; on the side
-    // where it is clear of the edges, of the view's bar at the top right and of the buttons at the foot
-    const vw = view.clientWidth, vh = view.clientHeight, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-    const clear = (q) => q[0] > 30 && q[0] < vw - 30 && q[1] > 58 && q[1] < vh - 66 && !(q[0] > vw - 92 && q[1] < 232);
-    const sides = Math.abs(dx) > Math.abs(dy) ? [[0, -16], [0, 18]] : nx > 0 ? [[34, 0], [-34, 0]] : [[-34, 0], [34, 0]];
-    const at = sides.map((o) => [mx + o[0], my + o[1]]).find(clear) || [mx + sides[0][0], my + sides[0][1]];
-    dimTag.style.left = Math.max(34, Math.min(vw - 34, at[0])) + 'px';
-    dimTag.style.top = Math.max(16, Math.min(vh - 16, at[1])) + 'px';
+    // the number beside the middle of the line: above a line that runs across, beside one that runs up. 7.0.0: at the first of these places that is clear of every button over the view and of its
+    // edges, the middle first, then towards the ends; where none is, at the one least covered
+    const vw = view.clientWidth, vh = view.clientHeight, tw = dimTag.offsetWidth / 2 + 3, th = 14, over = busy();
+    const at = (k, o) => [Math.max(tw, Math.min(vw - tw, a[0] + dx * k + o[0])), Math.max(th, Math.min(vh - th, a[1] + dy * k + o[1]))];
+    const under = (q) => over.reduce((n, r) => n + Math.max(0, Math.min(r[2], q[0] + tw) - Math.max(r[0], q[0] - tw)) * Math.max(0, Math.min(r[3], q[1] + th) - Math.max(r[1], q[1] - th)), 0);
+    const sides = Math.abs(dx) > Math.abs(dy) ? [[0, -16], [0, 18]] : nx > 0 ? [[tw + 8, 0], [-tw - 8, 0]] : [[-tw - 8, 0], [tw + 8, 0]];
+    let best = null, least = Infinity;
+    for (const k of [0.5, 0.2, 0.8, 0, 1]) { for (const o of sides) { const q = at(k, o), n = under(q); if (n < least - 1) { least = n; best = q; } } if (!least) break; }
+    dimTag.style.left = best[0] + 'px';
+    dimTag.style.top = best[1] + 'px';
   }
   function place() {
     const st = A.state;
@@ -911,14 +914,14 @@
     if (RP.sunmap) RP.sunmap.place(label, scr);
     const sel = st.sel;
     // 7.0.0: the sides of the house while they are asked (adding.js)
-    if (!sel) { if (!dimNow) RP.adding.labels(tools()); return; }
+    if (!sel) { if (!typing()) RP.adding.labels(tools()); return; }
     // 6.11: placing the air vent pipe by a tap: no handles in the way of the tap
     if (st.mode === 'pipe') return;
     if (sel.kind === 'block') blockHandles(A.block(sel.id));
     else if (sel.kind === 'la') laHandles(A.la(sel.id));
     else if (st.mode === 'panels') for (const id of E.panelTables()) tableHandles(A.table(id));
     // 7.0.0: existing panels just placed have their distances and what is done with them on the model, their handles once the card is open
-    else { if (st.bare !== sel.id) tableHandles(A.table(sel.id)); if (A.table(sel.id) && !dimNow) RP.adding.onTable(A.table(sel.id), tools()); }
+    else { if (st.bare !== sel.id) tableHandles(A.table(sel.id)); if (A.table(sel.id) && !typing()) RP.adding.onTable(A.table(sel.id), tools()); }
   }
   /* 7.0.0: what adding.js draws on the model with: a label, a line between two points of the screen, a bar of buttons; the size of the view */
   let busyNow = null;
@@ -928,6 +931,7 @@
     line: (a, b, cls) => { const f = (v) => Math.round(v * 10) / 10, d = 'M' + f(a[0]) + ' ' + f(a[1]) + 'L' + f(b[0]) + ' ' + f(b[1]), n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('class', 'ad-ln' + (cls ? ' ' + cls : '')); n.innerHTML = '<path class="o" d="' + d + '"/><path d="' + d + '"/>'; layer.appendChild(n); nodes.push(n); },
     // (the bar of actions in the lower half of the view, so many px from its foot: a result that opens there as a line, for a moment, stands above it: css .overlay.foot)
     put: (el) => { layer.appendChild(el); nodes.push(el); if (Number(el.dataset.foot)) { layer.classList.add('foot'); view.style.setProperty('--bar', el.dataset.foot + 'px'); } } });
+  E.tools = () => { if (view) place(); };
   E.refresh = function () {
     const st = A.state;
     busyNow = null;
@@ -963,7 +967,7 @@
     if (!w) return;
     handlesOf(w);
     const st = A.state;
-    if (st.tab === 'build' && !dimNow && !(st.mode === 'shape' && w.b.pts) && !locked(w)) RP.adding.onModel(w, tools());
+    if (st.tab === 'build' && !typing() && !(st.mode === 'shape' && w.b.pts) && !locked(w)) RP.adding.onModel(w, tools());
   }
   function handlesOf(w) {
     const st = A.state, z = topZ(w);

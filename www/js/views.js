@@ -245,6 +245,15 @@
       return b && off(b) <= off(a) * FR.WHOLE ? b : a;
     };
   }
+  /* 7.0.0, o.feet: how many of the column feet of a table are seen over the parapet of its own roof, 0 to 1: a low view from the side showed the wall and hid the columns to their middle */
+  const FEET = 0.45;
+  const feetSeen = (W, g) => {
+    const S = g.surf, w = S && W.by.get(S.id), at = [], walls = [];
+    for (const u of g.kg.us) for (const v of [g.kg.vF, g.kg.vB]) { const q = g.at(u, v); at.push([q[0], q[1], g.base + 150]); }
+    if (w && w.poly) w.poly.forEach((_, i) => { const E = w.par && w.par.edges ? w.par.edges[i] : null, h = E ? (E.rail ? E.base || 0 : E.h) : 0; if (h > 100) walls.push({ e: G.edge(w.inner || w.poly, i), z: g.base + h }); });
+    const cross = (a, b, c, d) => { const x = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (Math.abs(x) < 1e-6) return -1; const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / x, s = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / x; return t > 0 && t < 1 && s >= 0 && s <= 1 ? t : -1; };
+    return (from) => at.filter((p) => !walls.some((x) => { const t = cross(from, p, x.e.a, x.e.b); return t >= 0 && from[2] + (p[2] - from[2]) * t < x.z; })).length / at.length;
+  };
   /* The best pose for the view (aspect: width / height of the picture). o.pitch: the tilt to start
      from; o.side: 1 or -1 for the second side of the house; o.box: what to show; o.margin: share of
      the view kept free round it; o.open: o.table before the open background, where there is a choice.
@@ -253,7 +262,7 @@
     o = o || {};
     const W = res.W, list = blockers(W), aims = targets(res, o.table), stand = framer(res, o);
     // 6.21.0: and what others hide of our house, where the whole house is the subject
-    const hidden = o.table || o.box ? null : FR.hidden(res, list, hits), behind = o.open ? FR.behind(res, o.table, list, hits) : null;
+    const hidden = o.table || o.box ? null : FR.hidden(res, list, hits), behind = o.open ? FR.behind(res, o.table, list, hits) : null, feet = o.feet && o.table && o.table.kg ? feetSeen(W, o.table) : null;
     const p0 = o.pitch != null ? o.pitch : FR.TILT.print;
     const cands = [];
     const ys = o.yaws ? o.yaws.map((y, i) => ({ yaw: y, cost: i * 0.018 })) : yaws(res, o.side || 0);
@@ -268,10 +277,18 @@
       const pose = stand(c.yaw, c.pitch);
       const p = pose.pos, from = [p.x * 1000, -p.z * 1000, p.y * 1000];
       const s = seen(list, from, aims);
-      const score = s - c.cost - (hidden ? FR.HIDDEN * hidden(from, c.pitch) : 0) - (behind ? FR.OPEN * behind(from) : 0);
+      const score = s - c.cost - (feet ? FEET * (1 - feet(from)) : 0) - (hidden ? FR.HIDDEN * hidden(from, c.pitch) : 0) - (behind ? FR.OPEN * behind(from) : 0);
       if (!best || score > best.score + 1e-9) best = Object.assign(pose, { seen: s, score });
     }
     return best;
+  };
+
+  /* 7.0.0: the buildings of others (with what stands on them) that a camera at this pose has before the table g: its glass or the foot and the middle of one of its columns */
+  VW.between = function (res, pose, g) {
+    const W = res.W, p = pose.pos, from = [p.x * 1000, -p.z * 1000, p.y * 1000], aims = targets(res, g).map((t) => t.p), out = new Set();
+    if (g.kg) for (const u of g.kg.us) for (const v of [g.kg.vF, g.kg.vB]) { const q = g.at(u, v); for (const h of [120, 900]) aims.push([q[0], q[1], g.base + h]); }
+    for (const o of blockers(W)) { const w = W.by.get(o.id); if (w && !w.own && w.kind !== 'tree' && aims.some((a) => hits(from, a, o))) for (const x of W.list) if (x.root === w.root) out.add(x.id); }
+    return [...out];
   };
 
   /* 6.17.4: what VW.best shows, in the direction given (keep: { yaw, pitch }): the pose for a window that changed

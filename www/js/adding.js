@@ -31,7 +31,7 @@
     ['Outside of the walls', ['chajja', 'balcony', 'gate2', 'gate1', 'floor']],
     ['Surroundings', ['neighbour', 'tree', 'palm', 'tower', 'powerline', 'pole', 'ohtank', 'hoarding']],
     ['Solar', ['theirs', 'table']],
-    ['Roof edge and roof type', ['@par', '@open', '@rail', '@faces', '@concrete', '@stone', '@sheet', '@tile']],
+    ['Roof edge and roof type', ['@par', '@open', '@rail', '@faces', '@concrete', '@brick', '@stone', '@sheet', '@tile']],
   ];
   const kindOf = (kind) => { const pre = PL.PRESETS[kind]; return pre ? K[pre.kind] : kind === 'palm' ? K.tree : /^gate[12]$/.test(kind) ? K.gate : K[kind] || null; };
   // (the metal sheet roof of the house beside the one on posts over a part of the roof)
@@ -62,8 +62,8 @@
     st.bare = null; st.ask = null; st.side = null; st.gapOf = null; st.add = null; st.more = false;
   };
   /* the proposed tables are not drawn while a new plan is built up (they would lie over the places, and they are laid out again with every number: the result comes with the
-     end of the third step, or with the Solar tab) nor while a place on the roof is asked for */
-  AD.hide = () => !!(plan() && st.tab === 'build' && (first() || (st.mode === 'add' && st.add && !onGround(st.add.kind))));
+     end of the third step, or with the Solar tab) nor while a place on the roof is asked for, nor while the required measurements are entered (st.measuring: a headroom behind the tables was marked where nobody could see it) */
+  AD.hide = () => !!(plan() && st.tab === 'build' && (first() || st.measuring || (st.mode === 'add' && st.add && !onGround(st.add.kind))));
   const quietly = { keepPanels: true, noFrame: true };
   const go = (n) => { st.step = n; st.ask = null; st.more = false; st.bare = null; if (n === 2) st.side = first() ? nextSide(-1) : null; if (st.sel) st.sel = null; if (st.mode) A.setMode(null); A.sceneSync(); A.redraw(); look(n); };
   AD.go = go;
@@ -114,7 +114,7 @@
 
   /* ---------- 1: the roof ---------- */
   // what of All objects has no picture of its own: its sign; a roof type by its picture
-  const SIGN = { theirs: 'panel', table: 'table', '@faces': 'compass', '@par': 'wall', '@open': 'openwall', '@rail': 'railing' }, ROOFPIC = { '@concrete': 'concrete', '@stone': 'stone', '@sheet': 'sheet', '@tile': 'tile' };
+  const SIGN = { theirs: 'panel', table: 'table', '@faces': 'compass', '@par': 'wall', '@open': 'openwall', '@rail': 'railing' }, ROOFPIC = { '@concrete': 'concrete', '@brick': 'brick', '@stone': 'stone', '@sheet': 'sheet', '@tile': 'tile' };
   const roofPic = (k) => '<img src="img/kinds/roof-' + k + '.webp" width="58" height="40" alt="">';   // rendered with the objects: tools/kinds
   const USED = [['whole', 'Whole roof'], ['part', 'A part'], ['beside', 'Existing panels'], ['shared', 'Shared roof']];
   const usedOf = (p) => p.used || (p.scope === 'roof' ? 'part' : 'whole');
@@ -134,7 +134,7 @@
       t.appendChild(title('Roof used'));
       t.appendChild(cells(USED.map(([k, l]) => ({ key: k, label: l, on: usedOf(p) === k, run: () => setUsed(k) })), { cls: 'low' }));
       t.appendChild(title('Roof type'));
-      t.appendChild(cells(PL.ROOF_KEYS.map((k) => ({ key: k, label: PL.ROOFS[k].label, pic: roofPic(k), run: () => takeType(k) }))));
+      t.appendChild(cells(PL.ROOF_KEYS.map((k) => ({ key: k, label: PL.ROOFS[k].label, pic: roofPic(k), run: () => takeType(k) })), { cls: 'five' }));
       return;
     }
     const line = RP.report.roofText(p, A.S, st.res), type = PL.roofOf(H.b), city = RP.cities.of(p, A.S), own = RP.cities.home(A.S);   // own: a plan made before 7.0.0 is counted for the company's own city
@@ -213,14 +213,16 @@
       const len = (i) => ({ dim: () => B().dims.side(house(), i), min: 500, max: 300000, usual: [2000, 40000], usualName: 'a side of the roof', value: x.now, onDone: (v) => { setLen(i, v); then(); } });
       const o = x.i != null ? Object.assign(len(x.i), { title: x.name, hint: H.par ? 'Inside the parapet, wall to wall' : 'Edge to edge' }) :
         x.key === 'par' ? { title: x.name, hint: 'Roof surface to its top. 0: no parapet', value: x.now, min: 0, max: 3000, usual: [0, 1800], usualName: 'a parapet height', dim: () => parDim(), onDone: (v) => { setPar(v); then(); } } :
-        x.key === 'rise' ? { title: x.name, hint: 'Top of the walls to the ridge', value: x.now, min: 50, max: 8000, onDone: (v) => { B().setBlock(H.id, (y) => { y.pitch = Object.assign({}, y.pitch, { rise: v }); }, { keepPanels: true }); then(); } } :
+        x.key === 'rise' ? { dim: () => B().dims.ridge(house()), title: x.name, hint: 'Top of the walls to the ridge', value: x.now, min: 50, max: 8000, onDone: (v) => { B().setBlock(H.id, (y) => { y.pitch = Object.assign({}, y.pitch, { rise: v }); }, { keepPanels: true }); then(); } } :
         facesPad(then, step, at, () => { over = false; });
-      if (x.key === 'l' && !alone) o.link = () => ({ text: '', label: shapeWord(H.b.pts) + ' \u203a', run: (api) => { shapeSheet(); setTimeout(() => api.close(), 0); } });
+      if (x.key === 'l' && !alone) o.link = shapeLink;
       pad(Object.assign({ run, strip }, o));
     };
     const endRun = () => { if (!alone) endRoof(); };
     open(start);
   }
+  // another shape: at the first number of the outline, whatever its shape is now
+  const shapeLink = () => ({ text: '', label: shapeWord(house().b.pts) + ' \u203a', run: (api) => { shapeSheet(); setTimeout(() => api.close(), 0); } });
   AD.runRoof = runRoof;
   function parDim() { const H = house(), v = G.ccw(H.poly)[0], c = CAM.state().pos, q = H.poly.reduce((a, x) => (Math.hypot(x[0] - c[0] * 1000, x[1] + c[2] * 1000) < Math.hypot(a[0] - c[0] * 1000, a[1] + c[2] * 1000) ? x : a), v), hh = (H.par && H.par.h) || A.S.parapetH; return { a: [q[0], q[1], H.top], b: [q[0], q[1], H.top + hh], frame: H.poly.map((x) => [x[0], x[1], H.top]) }; }
   function setLen(i, v) { B().setBlock(house().id, (x, p) => { const old = x.pts.map((q) => q.slice()), rect = PL.isRect(x.pts); x.pts = PL.edgeLenPts(x.pts, i, v); x.m = Object.assign({}, x.m, { ['e' + i]: 1 }, rect ? { ['e' + (i + 2) % 4]: 1 } : {}); PL.followWalls(p, x.id, old); }, first() ? { keepPanels: true } : undefined); }
@@ -266,7 +268,7 @@
     sheet({ title: 'Missing corner', sub: 'View from above, front of the house at the bottom.', content: (api) => h('div', { class: 'ad-c pics', data: { ask: 1 } }, [[3, 'Rear left'], [2, 'Rear right'], [0, 'Front left'], [1, 'Front right']].map(([c, l]) => h('button', { class: 'pic', data: { corner: c }, onclick: () => { api.close(); done(c); } }, h('i', { html: pic(c) }), h('span', { text: l })))) });
   }
   /* numbers that make an outline together: asked one by one with all of them in the strip; the outline follows each */
-  function shapeRun(list, draw, done) {
+  function shapeRun(list, draw, done, word) {
     let over = false;
     const roof = pitched(house().b) ? ['rise', 'Ridge'] : ['par', 'Parapet'];
     const open = (at) => {
@@ -275,24 +277,26 @@
       const then = () => { if (over) return; if (nx) step(at + 1); else done(); };
       pad({ run: { at: at + 1, of: list.length, name: '', next: nx ? nx.label : roof[1], peek: { name: nx ? nx.name : roof[1], cell: nx ? nx.key : roof[0], next: (list[at + 2] || {}).label || (nx ? roof[1] : 'Facing') }, then, skip: then, stop: () => { over = true; A.redraw(); } },
         strip: () => list.map((y, k) => ({ key: y.key, label: y.label, value: mm(y.v), usual: !y.typed, on: k === at, go: () => step(k) })),
-        title: x.name, hint: x.hint, value: x.v, min: 200, max: 300000, dim: x.dim ? () => x.dim() : null, check: (v) => { const o = x.v; x.v = v; const r = draw(false); x.v = o; return r || ''; }, onDone: (v) => { x.v = Math.round(v); x.typed = true; draw(true); then(); } });
+        link: at ? null : () => Object.assign(shapeLink(), { label: word + ' \u203a' }), title: x.name, hint: x.hint, value: x.v, min: 200, max: 300000, dim: x.dim ? () => x.dim() : null, check: (v) => { const o = x.v; x.v = v; const r = draw(false); x.v = o; return r || ''; }, onDone: (v) => { x.v = Math.round(v); x.typed = true; draw(true); then(); } });
     };
     open(0);
   }
+  // where a roof with a parapet is measured
+  const inside = (t) => (house().par ? 'Inside the parapet, ' + t : t.charAt(0).toUpperCase() + t.slice(1));
   const last4 = () => runRoof(pitched(house().b) ? 'rise' : 'par');
   function lRun(l, w, corner) {
-    const cut = [Math.round(l / 30) * 10, Math.round(w / 30) * 10], v = [['l', 'Front', 'Whole front', l, 'Full width of the house'], ['w', 'Side', 'Whole side', w, 'Full depth, front to rear'], ['cl', 'Cut front', 'Missing corner along the front', cut[0], 'Along the front'], ['cw', 'Cut side', 'Missing corner along the side', cut[1], 'Front to rear']].map(([key, label, name, val, hint]) => ({ key, label, name, v: val, hint, dim: () => span(key) }));
+    const cut = [Math.round(l / 30) * 10, Math.round(w / 30) * 10], v = [['l', 'Front', 'Whole front', l, inside('wall to wall')], ['w', 'Side', 'Whole side', w, inside('front to rear')], ['cl', 'Cut front', 'Missing corner along the front', cut[0], 'Along the front'], ['cw', 'Cut side', 'Missing corner along the side', cut[1], 'Front to rear']].map(([key, label, name, val, hint]) => ({ key, label, name, v: val, hint, dim: () => span(key) }));
     // where each number lies: the whole front and side, the two walls of the missing corner
     const span = (key) => { const H = house(), [x0, y0, x1, y1] = G.bbox(H.b.pts), z = H.top + (H.par ? H.par.h : 0) + 40, cl = v[2].v, cw = v[3].v, rx = corner === 1 || corner === 2, fr = corner < 2, xi = rx ? x1 - cl : x0 + cl, yi = fr ? y0 + cw : y1 - cw;
       const [a, b] = key === 'l' ? [[x0, fr ? y1 : y0], [x1, fr ? y1 : y0]] : key === 'w' ? [[rx ? x0 : x1, y0], [rx ? x0 : x1, y1]] : key === 'cl' ? [[xi, yi], [rx ? x1 : x0, yi]] : [[xi, yi], [xi, fr ? y0 : y1]];
       return { a: a.concat(z), b: b.concat(z), frame: H.poly.map((q) => [q[0], q[1], H.top]) }; };
     const draw = (keep) => { const r = RP.shapefit.cutCorner(v[0].v, v[1].v, v[2].v, v[3].v, corner); if (keep && r.pts) shape(r.pts, v.every((x) => x.typed) ? { e0: 1, e1: 1, e2: 1, e3: 1, e4: 1, e5: 1 } : {}); return r.why; };
-    draw(true); shapeRun(v, draw, last4);
+    draw(true); shapeRun(v, draw, last4, 'L-shaped');
   }
   function quadRun(l, w) {
-    const v = [['f', 'Front', 'Front side', l], ['r', 'Right', 'Right side', w], ['b', 'Rear', 'Rear side', l], ['e', 'Left', 'Left side', w], ['d', 'Diagonal', 'Diagonal, front left to rear right', Math.round(Math.hypot(l, w))]].map(([key, label, name, val], i) => ({ key, label, name, v: val, hint: i < 4 ? 'Corner to corner' : 'Front left corner to rear right corner', dim: () => { const H = house(), q = G.ccw(H.b.pts), a = q[i < 4 ? i : 0], b = q[i < 4 ? (i + 1) % 4 : 2]; return { a: [a[0], a[1], H.top + 40], b: [b[0], b[1], H.top + 40], frame: q.map((x) => [x[0], x[1], H.top]) }; } }));
+    const v = [['f', 'Front', 'Front side', l], ['r', 'Right', 'Right side', w], ['b', 'Rear', 'Rear side', l], ['e', 'Left', 'Left side', w], ['d', 'Diagonal', 'Diagonal, front left to rear right', Math.round(Math.hypot(l, w))]].map(([key, label, name, val], i) => ({ key, label, name, v: val, hint: i < 4 ? inside('corner to corner') : 'Front left corner to rear right corner', dim: () => { const H = house(), q = G.ccw(H.b.pts), a = q[i < 4 ? i : 0], b = q[i < 4 ? (i + 1) % 4 : 2]; return { a: [a[0], a[1], H.top + 40], b: [b[0], b[1], H.top + 40], frame: q.map((x) => [x[0], x[1], H.top]) }; } }));
     const draw = (keep) => { const S = RP.shapefit, d = v[4].typed ? v[4].v : S.squareDiag(v[0].v, v[1].v, v[2].v, v[3].v), r = d ? S.slanted(v[0].v, v[1].v, v[2].v, v[3].v, d) : { why: 'The four sides do not close' }; if (r.pts && !v[4].typed) v[4].v = d; if (keep && r.pts) shape(r.pts, v.every((x) => x.typed) ? { e0: 1, e1: 1, e2: 1, e3: 1 } : {}); return v[4].typed || !d ? r.why : ''; };
-    draw(true); shapeRun(v, draw, last4);
+    draw(true); shapeRun(v, draw, last4, 'Slanted');
   }
   /* the rows of a sloping roof on the card of its building, in the place of its parapet: which way it falls, the ridge, the eaves */
   AD.slopeCells = (w, make) => { const P = PL.pitchOf(w, world()); return !P ? null : [make('Slopes', slopeWord(w), () => AD.slopes(w)), make('Ridge height', mm(P.rise), () => risePad(w)), make('Eaves', mm(P.eave), () => pad({ title: 'Eaves of ' + PL.theName(w.label), hint: 'Overhang past the walls', value: P.eave, min: 0, max: 2000, onDone: (v) => B().setBlock(w.id, (x) => { x.pitch = Object.assign({}, x.pitch, { eave: v }); }) }))]; };
@@ -497,7 +501,11 @@
       for (const x of gaps) if (x.g < (built ? 900 : 0) && !flush.some((y) => Math.abs(y.e.n[0] * x.e.n[0] + y.e.n[1] * x.e.n[1]) > 0.7)) { const g = -((c[0] - x.e.a[0]) * x.e.n[0] + (c[1] - x.e.a[1]) * x.e.n[1]) - half(x.e.n); c = [c[0] + x.e.n[0] * g, c[1] + x.e.n[1] * g]; if (built) flush.push(x); }
       // (two walls that are not square to each other: the point where it touches both)
       if (flush.length > 1) { const [m, n] = flush.map((x) => x.e), D = m.n[0] * n.n[1] - m.n[1] * n.n[0], k = m.n[0] * m.a[0] + m.n[1] * m.a[1] - half(m.n), j = n.n[0] * n.a[0] + n.n[1] * n.a[1] - half(n.n); if (Math.abs(D) > 0.3) c = [(k * n.n[1] - j * m.n[1]) / D, (m.n[0] * j - n.n[0] * k) / D]; }
-      if (b.pts) b.pts = G.round(G.rect(c[0], c[1], l, d, a)); else { b.cx = Math.round(c[0]); b.cy = Math.round(c[1]); }
+      if (b.pts) {
+        b.pts = G.round(G.rect(c[0], c[1], l, d, a));
+        // (whole millimetres at an angle: the usual 3,000 stood as 3,001)
+        for (const [i, v] of [[0, Math.round(l)], [1, Math.round(d)]]) if (Math.round(G.edge(G.ccw(b.pts), i).len) !== v) b.pts = PL.edgeLenPts(b.pts, i, v);
+      } else { b.cx = Math.round(c[0]); b.cy = Math.round(c[1]); }
       const w2 = PL.world(p, A.S), me = w2.by.get(id);
       // two walls for its place: those it is set against have their distance, the others are asked
       const near = PL.wallDists(w2, me).slice(0, 2).map((x) => x.i), known = flush.map((x) => x.i), two = known.concat(near.filter((i) => !known.includes(i))).slice(0, 2);
@@ -596,7 +604,7 @@
     pad({ run, dim: up, title: 'Stand height of ' + PL.theName(w.label), hint: 'Roof to the underside of the tank. 0: no stand', value: w.b.lift || 0, min: 0, max: 6000, grid: true, presets: [['None', 0], ['600', 600], ['1,000', 1000], ['1,500', 1500]].map(([label, value]) => ({ label, value, on: (w.b.lift || 0) === value })),
       onDone: (v) => B().setBlock(w.id, (x) => { x.lift = v; if (x.kind === 'tank' || x.kind === 'stand') x.kind = v > 0 ? 'stand' : 'tank'; }, { after: run && run.then }) });
   }
-  function risePad(w, run) { const P = PL.pitchOf(w, world()); pad({ run, title: 'Ridge height', sub: w.label, hint: 'Top of the walls to the ridge', value: P ? P.rise : 800, min: 50, max: 8000, onDone: (v) => B().setBlock(w.id, (x) => { x.pitch = Object.assign({}, x.pitch, { rise: v }); }, { after: run && run.then }) }); }
+  function risePad(w, run) { const P = PL.pitchOf(w, world()); pad({ run, dim: () => B().dims.ridge(A.block(w.id)), title: 'Ridge height', sub: w.label, hint: 'Top of the walls to the ridge', value: P ? P.rise : 800, min: 50, max: 8000, onDone: (v) => B().setBlock(w.id, (x) => { x.pitch = Object.assign({}, x.pitch, { rise: v }); }, { after: run && run.then }) }); }
   AD.risePad = risePad;
   /* columns left for a floor to come stand in a grid: how many each way, and how far apart */
   function gridPad(w, run) {
@@ -658,7 +666,9 @@
     const list = sides(), i = st.side;
     if (i != null && list.some((x) => x.i === i)) {
       const at = sideAt(i), e = list.find((x) => x.i === i).e, on = (k, v) => !!at && at.kind === k && (v === undefined || at.n === v || (v === -1 && at.n < 0));
-      t.appendChild(title(sideTitle(i) + (wallsAt(i).length > 1 ? '' : ', faces ' + RP.sun.compass(PL.bearingOf(world(), e.n))) + (house().cont && house().cont[i] ? ', beyond the roof' : '')));
+      t.appendChild(title(sideTitle(i) + (wallsAt(i).length > 1 ? '' : ', faces ' + RP.sun.compass(PL.bearingOf(world(), e.n))) + (house().cont && house().cont[i] ? ', beyond the roof' : ''),
+        // the distance to the building of this side, typed here as well as on its mark on the model (which nobody takes for a button at first)
+        sideAt(i) && sideAt(i).w ? h('button', { class: 'gap', data: { act: 'gap' }, onclick: () => gapPad(i) }, 'Gap: ' + (sideAt(i).gap > 30 ? mm(sideAt(i).gap) : 'Adjoining') + ' \u203a') : null));
       t.appendChild(cells([['Road', 'road', 'road'], ['Open plot', 'open', 'open'], ['Lower building', -1], ['Same height', 0], ['1 floor above', 1], ['2 floors above', 2], ['3 floors above', 3], ['Enter height', 'mm']].map(([label, v, k]) => ({ label, key: k || (v === 'mm' ? 'mm' : 'f' + v), on: k ? on(k) : v === 'mm' ? !!(at && at.kind === 'building' && at.n == null) : on('building', v), run: () => (v === 'mm' ? heightAt(i) : k ? answer(i, { kind: k }) : answer(i, { kind: 'building', above: v })) }))));
       t.appendChild(foot(h('button', { class: 'bt tn', data: { act: 'things' }, text: first() ? 'Trees, towers, lines' : 'All sides', onclick: () => { st.side = null; A.redraw(); } }), first() ? next(toPanels(), () => stepDone('a', 3), 'panels') : null));
       return;

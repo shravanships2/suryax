@@ -155,3 +155,16 @@
 .bs2 .two .bt{height:46px;font-size:15.5px;padding:0 6px}
 .bshare.wait{display:block;padding:12px 14px}
 .sendto.asked [data-act=sendlink]{display:none}
+/* 7.0.0: one layout of the keys on every pad: 0 in the middle, wide where no key stands right of it; the green key two or three rows high */
+.sheet.kpad .kp-k.gone{display:none}
+.sheet.kpad .kp-k.wide{grid-column:span 2}
+.sheet.kpad .kp-k.go.tall.all{grid-row:span 3}
+.sheet.kpad .kp-row2 .small.bad{color:var(--late);font-weight:600}
+.ad-c.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.ad-c.five button{padding:4px 6px;font-size:12px;line-height:15px;letter-spacing:-.1px}
+/* 7.0.0: the second line of the pad's head: the link is never broken into lines, the words beside it give way */
+.sheet.kpad .kp-row2 .small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.kpad .kp-row2 .kp-link{flex:1 0 auto}
+.kpad .kp-link button{white-space:nowrap}
+.ad-t .gap{flex:none;position:relative;height:20px;padding:0 4px;color:var(--tint);font-size:13.5px;font-weight:600;white-space:nowrap}
+.ad-t .gap::after{content:"";position:absolute;inset:-12px -6px}

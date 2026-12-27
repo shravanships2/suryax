@@ -56,7 +56,9 @@ if (args[0] !== 'start') {
     for (const e of document.querySelectorAll('button,[role=button],input,textarea,select,a[href],.chip,.c[data-kind],.kv,.kp-k,[data-act],[data-kind],[data-row]')) { const b = ok(e); if (!b) continue; const t = (e.getAttribute('aria-label') || e.value || e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 70); out.push({ t, b, k: e.dataset.act || e.dataset.key || e.dataset.kind || e.dataset.row || e.id || '', dis: !!e.disabled }); }
     return out;
   });
-  const place = async (what) => {
+  /* where it is once it stands still: a sheet that slides in is not tapped before it is there (its keys were "tapped" below the screen, and the first digit of a number was lost: the hand's fault) */
+  const place = async (what) => { let a = await find(what); if (Array.isArray(what)) return a; for (let i = 0; i < 25; i++) { await wait(40); const b = await find(what); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1 && b[1] < H) return b; a = b; } return a; };
+  const find = async (what) => {
     if (Array.isArray(what)) return what;
     if (/^[#.[]/.test(what)) { const r = await p.evaluate((s) => { const e = [...document.querySelectorAll(s)].filter((x) => x.offsetParent !== null || getComputedStyle(x).position === 'fixed').pop(); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, what); if (!r) throw new Error('nothing for ' + what); return r; }
     const all = await list(), w = what.toLowerCase(), f = all.filter((x) => x.t.toLowerCase() === w)[0] || all.filter((x) => x.t.toLowerCase().startsWith(w)).sort((a, b) => a.t.length - b.t.length)[0] || all.filter((x) => x.t.toLowerCase().includes(w)).sort((a, b) => a.t.length - b.t.length)[0];

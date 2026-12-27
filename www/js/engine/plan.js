@@ -147,14 +147,15 @@
   /* 7.0.0 (Bharat, 27 Dec 2026: "Sloping tile, sheet and stone roofs: draw them correctly and count their shade, but don't place our panels on them for now. Say so
      early in one clear line. The app never gives a wrong design silently"): what the roof of a block is made of (b.roof; none: a concrete slab, as every plan before).
      Panels stand on concrete only. A metal sheet and a clay tile roof slope (pitchOf). slope: the usual fall in degrees, eave: how far the sheet or the tiles run past the
-     wall, mm: assumptions, both can be typed. Brick slab roofs (burnt brick, often on girders) are treated as stone slab until Bharat says whether his structure goes on them */
+     wall, mm: assumptions, both can be typed. A brick slab (burnt brick on steel joists, or bricks with steel between them) takes none until Bharat says whether his structure goes on it: panels: true here is all it needs then */
   const ROOFS = {
     concrete: { label: 'Concrete slab', name: 'Concrete slab roof', panels: true },
+    brick: { label: 'Brick slab', name: 'Brick slab roof', panels: false },
     stone: { label: 'Stone slab', name: 'Stone slab roof', panels: false },
     sheet: { label: 'Metal sheet', name: 'Metal sheet roof', panels: false, pitched: true, slope: 10, eave: 300 },
     tile: { label: 'Clay tile', name: 'Clay tile roof', panels: false, pitched: true, slope: 26, eave: 450 },
   };
-  const ROOF_KEYS = ['concrete', 'stone', 'sheet', 'tile'];
+  const ROOF_KEYS = ['concrete', 'brick', 'stone', 'sheet', 'tile'];
   const roofOf = (b) => (b && ROOFS[b.roof] ? b.roof : 'concrete');
   /* the one line of a roof that takes no panels of ours, '' for concrete */
   const roofLine = (key) => (ROOFS[key] && !ROOFS[key].panels ? ROOFS[key].name + ': no structure available, no panels placed.' : '');

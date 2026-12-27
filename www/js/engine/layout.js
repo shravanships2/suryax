@@ -149,7 +149,7 @@
       left -= best.count; got += best.count;
       if (want === Infinity && best.count <= 1) break;
     }
-    const list = await refine(plan, S, W, surfs, placed, maps, ctx);
+    const list = await clearDays(plan, S, W, await refine(plan, S, W, surfs, placed, maps, ctx), ctx);
     if (!list) return null;
     for (const b of list) plan.tables.push(b.t);
     return { placed: got + have, want: want0, why: got < want && want !== Infinity ? (got + have ? (got + have) + ' of ' + want0 + ' panels placed.' : 'The panels do not fit on the roof.') : '' };
@@ -205,7 +205,7 @@
     // corner so that the next one finds room: each way is tried until all of them fit
     const PULLS = [null, [0, 0.5], [1, 0.5], [0.5, 0], [0.5, 1], [0, 0], [1, 0], [0, 1], [1, 1]];
     const keep = async (list, ready) => {
-      const done = ready ? list : await refine(plan, S, W, surfs, list, maps, ctx);
+      const done = await clearDays(plan, S, W, ready ? list : await refine(plan, S, W, surfs, list, maps, ctx), ctx);
       if (!done) return null;
       for (const b of done) plan.tables.push(b.t);
       return done.reduce((a, b) => a + b.count, 0);
@@ -644,6 +644,53 @@
         }
       }
       if (!moves || out.length < 2) break;
+    }
+    return out;
+  }
+
+  /* 7.0.0: the last step. The places are weighed on the check day, the result is said of the year, and by the clock the sun stands lowest at 9 am not on 21 December but in the
+     first weeks of January, at 3 pm in the first of December (sun and clock differ by up to 16 minutes over the year). One layout in ten that was clear on the check day so read
+     "1 panel shaded, 12 December to 28 January", for ten minutes a day, where a few centimetres more had kept it clear. A table with a panel in such shade goes to the nearest
+     place, a metre at the most, where no panel of ours is in shade on any day; where there is none its empty place goes to that panel. Only where the check day is clear, and only for
+     the same units a year (0.1%). list: as in refine; gives such a list, null when cancelled */
+  const SHIFTS = [40, 80, 120, 160, 200, 250, 300, 400, 500, 600, 800, 1000], WAYS = [[0, 1], [0, -1], [1, 0], [-1, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
+  async function clearDays(plan, S, W, list, ctx) {
+    if (!list || !list.length) return list;
+    const fx = ctx.fixed || [], theirs = ctx.theirs || [], year = (l, o) => SH.yearCheck(W, theirs.concat(fx, l.map((x) => x.g)), S, o), sum = (l) => yearOf(plan, S, W, fx.concat(l.map((x) => x.g)), theirs);
+    let out = list, y = year(out, { list: true }), now = null;
+    for (let i = 0; i < out.length && y && y.days; i++) {
+      const x = out[i], g = x.g, mine = [...y.by.keys()].filter((k) => k.slice(0, k.lastIndexOf(':')) === String(g.id)).map((k) => Number(k.slice(k.lastIndexOf(':') + 1)));
+      if (!mine.length) continue;
+      if (!now) { now = sum(out); if (now.dec) return out; }
+      const rest = out.filter((_, k) => k !== i).map((q) => q.g), others = fx.concat(rest, theirs), doors = SO.doors(W), shut = doors.filter((d) => SO.shuts(g, d)).length, walls = ((g.fit && g.fit.walls) || []).length;
+      const put = (t) => {
+        const g1 = SO.shape(plan, t, W), fit = SO.fits(plan, g1, W, S, others);
+        if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length)) return null;
+        if ((fit.dz || 0) > (g.dz || 0) + 0.5 || (fit.walls || []).length > walls || doors.filter((d) => SO.shuts(g1, d)).length > shut) return null;
+        g1.fit = fit; g1.dz = fit.dz || 0; g1.panels = SO.panels(g1, g1.dz);
+        return { t, g: g1, count: x.count, score: x.score };
+      };
+      // first at the suns that have a shadow today, then the whole year
+      const good = (c) => {
+        const l = out.slice(); l[i] = c;
+        const a = year(l, { at: y.suns }); if (a.by.size >= y.by.size) return null;
+        const b = year(l, { list: true }); if (b.by.size >= y.by.size || b.days > y.days) return null;
+        const z = sum(l);
+        return z.dec || z.worth < now.worth - now.full * 0.001 ? null : { l, y: b, now: z };
+      };
+      let got = null;
+      for (const d of SHIFTS) {
+        for (const [a, b] of WAYS) {
+          const q = g.at(a * d, b * d), c = put(Object.assign({}, x.t, { cx: Math.round(q[0]), cy: Math.round(q[1]) })), r = c && good(c);
+          if (r && (!got || r.y.by.size < got.y.by.size)) got = r;
+          if (got && !got.y.days) break;
+        }
+        if (ctx.pause) { await ctx.pause(); if (ctx.cancelled()) return null; }
+        if (got) break;
+      }
+      const skip = x.t.skip || [];
+      if (!got && skip.length && mine.length <= skip.length) { const c = put(Object.assign({}, x.t, { skip: mine.concat(skip.slice(0, skip.length - mine.length)).sort((a, b) => a - b) })); got = c && good(c); }
+      if (got) { out = got.l; y = got.y; now = got.now; }
     }
     return out;
   }

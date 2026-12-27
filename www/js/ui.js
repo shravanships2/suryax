@@ -219,6 +219,7 @@
        is, the next opens), Next (kept, the next opens) and Done (kept, the run ends). Closing the pad ends the run.
      7.0.0, o.strip: the few numbers that belong together (Front, Side, Parapet, Facing) as cells in the place of the head, the one being entered marked, a tap goes to another:
        a function giving [{ label, value, on, usual (a value nobody has typed: grey), go }]. o.fn: { label, icon, run } in the place of the key 00 (the phone's compass). */
+  const pads = new Set();   // the number pads that are open
   let lastUnit = 'mm', stands = null, keyAt = 0;
   const UNITS = [['mm', 'mm'], ['ft', 'ft in'], ['m', 'm']];
   // 7.0.0: a number has one form everywhere, on the pad as on the model and on a chip: 11,890
@@ -295,7 +296,9 @@
       if (!refused && !bad && o.live && v != null && isFinite(v)) { const t2 = o.live(v); if (t2) msg = t2; }
       if (artNow && typeof o.art === 'function') artNow.innerHTML = o.art(v != null && isFinite(v) && !bad ? v : o.value);
       const isBad = !!bad || !!refused;
-      note.textContent = row && !isBad && len && unit !== 'ft' ? '' : msg;   // in a run the line under the number has one height: the length in feet, or what is wrong with it
+      // 7.0.0: in a run what is wrong stands over the number, in the place of "2 of 5", which is a whole line wide (beside the number the last words lay under the units: "At least 1,693: the water ...")
+      if (place) { place.textContent = isBad ? msg : place._own || ''; place.classList.toggle('bad', isBad); }
+      note.textContent = (place && isBad) || (row && !isBad && len && unit !== 'ft') ? '' : msg;   // in a run the line under the number has one height: the length in feet, or what is wrong with it
       note.classList.toggle('bad', isBad);
       if (row) conv.hidden = !!note.textContent;
       const fk = keysEl.querySelector('[data-key="ft"]');
@@ -390,23 +393,20 @@
     // ft in, in a run: one key for both marks, the feet mark first and the half inch once the feet are marked
     const ftMark = () => (!fresh && raw.indexOf("'") >= 0 ? '½' : "'");
     function drawKeys() {
-      const ft = len && unit === 'ft', dec = (len && unit !== 'mm') || o.kind === 'num', off = ['', '', 'off'];
+      const ft = len && unit === 'ft', dec = (len && unit !== 'mm') || o.kind === 'num', off = ['', '', 'off'], none = ['', '', 'gone'];
       // 00: for mm and whole numbers, where a number is long and has no point
       const zz = o.fn ? [[o.fn.icon ? ic(o.fn.icon, 20) : null, h('span', { text: o.fn.label })].filter(Boolean), 'own', 'fn sm own'] : !dec && !ft ? ['00', '00', 'fn'] : null;
       const d = (k) => [k, k], del = [[ic('bksp', 24)], 'del', 'fn'];
-      let rows;
-      if (isRun) {
-        // board 6: Skip beside the middle row, Next two rows high with the name of the number that follows, and 0, 00
-        // and Done in the last row. On the last number the tall key is Done and there is no second one
-        const fn = o.signed ? ['+/−', 'pm', 'fn'] : ft ? [ftMark() === '½' ? '½' : "ft '", 'ft', 'fn'] : dec ? ['.', '.', 'fn'] : zz;
-        const go = [[h('b', { text: run.next ? 'Next' : 'Done' }), run.next ? h('small', { text: run.next }) : null].filter(Boolean), 'done', 'go tall'];
-        rows = [d('7'), d('8'), d('9'), del, d('4'), d('5'), d('6'), ['Skip', 'skip', 'fn sm'], d('1'), d('2'), d('3'), go, d('0'), fn, run.next ? ['Done', 'stop', 'fn sm'] : off];
-      } else rows = [
-        d('7'), d('8'), d('9'), del, d('4'), d('5'), d('6'), ft ? ["ft '", "'", 'fn'] : zz || off, d('1'), d('2'), d('3'), dec ? ['.', '.', 'fn'] : off,
-        o.signed ? ['+/−', 'pm', 'fn'] : ft ? ['½', '½', 'fn'] : o.allowEmpty ? ['Clear', 'clr', 'fn sm'] : off, d('0'), [o.next ? 'Next' : 'Done', 'done', 'go'],
-      ];
+      // board 6: Skip beside the middle row, Next two rows high with the name of the number that follows, Done in the last row; on the last number the tall key is Done and there is no second one.
+      // 7.0.0: every pad has these places, a run or not: 0 in the middle of the last row, 00, the point, the sign or the mark of the feet left of it, the green key tall at the right. (To build 209 the 0
+      // stood at the left in a run and in the middle elsewhere, with 00 in its place: a number ten times too large for who types without looking)
+      const fn = o.signed ? ['+/\u2212', 'pm', 'fn'] : ft ? [ftMark() === '\u00bd' ? '\u00bd' : "ft '", 'ft', 'fn'] : dec ? ['.', '.', 'fn'] : zz || off;
+      const more = isRun ? ['Skip', 'skip', 'fn sm'] : o.allowEmpty ? ['Clear', 'clr', 'fn sm'] : null, end = isRun && run.next ? ['Done', 'stop', 'fn sm'] : null;
+      const go = [[h('b', { text: isRun ? (run.next ? 'Next' : 'Done') : o.next ? 'Next' : 'Done' }), isRun && run.next ? h('small', { text: run.next }) : null].filter(Boolean), 'done', 'go tall' + (more ? '' : ' all')];
+      const zero = ['0', '0', isRun ? '' : 'wide'];
+      const rows = [d('7'), d('8'), d('9'), del, d('4'), d('5'), d('6'), more || go, d('1'), d('2'), d('3'), more ? go : none, fn, zero, end || (isRun ? off : none)];
       rows.forEach((r, i) => setKey(nodes[i], ...r));
-      if (isRun) fitNext();
+      fitNext();
     }
     /* 6.17.4 (build 150): the name on the Next key has four lines and is made smaller until it fits them, never cut.
        Build 149 was not released: on the build machine the same font is drawn a little wider, the name took one line
@@ -474,7 +474,7 @@
         const beside = line && list.length > 2 && !len;
         // more than four chips (the floors) fill the second line of the head: the place in the run stands beside the name then
         const hd = api.el.querySelector('.sheet-head h2'); if (hd) { hd.textContent = run.name || o.title; if (list.length > 4 && run.of > 1) hd.append(' ', h('small', { class: 'kp-at', text: run.at + ' of ' + run.of })); fitTitle(hd); }
-        place.textContent = list.length > 4 ? '' : runSub() || (o.prov ? '' : own());
+        place._own = place.textContent = list.length > 4 ? '' : runSub() || (o.prov ? '' : own());
         place.hidden = !place.textContent;
         row.replaceChildren(...[place, presets, beside ? null : line].filter(Boolean));
         top.replaceChildren(...[h('div', { class: 'kp-val' }, disp, conv, note), beside ? line : null, len ? segEl : null].filter(Boolean));
@@ -523,7 +523,8 @@
       onClose: (r) => {
         shut = true; clearTimeout(timer); clearTimeout(noteT);
         if (stands === me) stands = null;
-        if (RP.edit && RP.edit.dim) RP.edit.dim(null);
+        pads.delete(me);
+        if (RP.edit && RP.edit.dim) { RP.edit.dim(null); RP.edit.tools(); }
         // closed while a confirmed number waits: it is worked out, the run ends with it
         const c = commit; commit = null;
         if (run && !kept && run.stop) run.stop();
@@ -536,6 +537,7 @@
     api.refresh = () => { if (!shut) draw(); };
     if (row) { const hd = api.el.querySelector('.sheet-head .m'); hd.appendChild(row); }
     if (isRun) stands = me;
+    pads.add(me);
     // as high as the tray and the tabs together, never less: the tray's own handle does not show above the pad, and
     // the keys take the room there is
     const vw = document.getElementById('view');
@@ -577,5 +579,5 @@
     return el;
   }
 
-  RP.ui = { row, swRow, backRow, more, monthBars, h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, typing, later, fitLabels, lastUnit: 'mm' };
+  RP.ui = { row, swRow, backRow, more, monthBars, h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, padUp: () => pads.size > 0, typing, later, fitLabels, lastUnit: 'mm' };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

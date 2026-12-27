@@ -63,7 +63,7 @@ const flow = async (T, KIT) => {
   await p.waitForFunction(() => RP.app.state.screen === 'edit' && document.querySelector('#tray [data-pick="concrete"]'), null, { timeout: 30000 }); await wait(500);
   const begun = await ev(() => { const q = RP.app.state.plan; return { name: q.site.customer, city: q.site.cityId, lat: q.site.lat, types: [...document.querySelectorAll('#tray [data-pick]')].map((x) => x.dataset.pick).join() }; });
   ok('the city is searched by its first letters; the plan has its place', cities.join() === 'jaipur' && begun.city === 'jaipur' && Math.abs(begun.lat - 26.91) < 0.2 && begun.name === 'Test Adding', [cities, begun]);
-  ok('the first screen of a plan asks: which roof is used, and its type; nothing on it only explains', begun.types === 'whole,part,beside,shared,concrete,stone,sheet,tile', begun.types);
+  ok('the first screen of a plan asks: which roof is used, and its type; nothing on it only explains', begun.types === 'whole,part,beside,shared,concrete,brick,stone,sheet,tile', begun.types);
   await look('roof type');
   await tapOn('[data-pick="concrete"]'); await pad();
   await look('roof number');

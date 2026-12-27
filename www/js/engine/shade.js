@@ -730,14 +730,17 @@
     }
     return out;
   }
-  /* one count, in as many goes as its caller likes: to(q) goes on to the q-th sun of the year, end() gives the answer */
+  /* one count, in as many goes as its caller likes: to(q) goes on to the q-th sun of the year, end() gives the answer; o.list: with `suns`, those with a panel in shade.
+     o.at (a list of such suns): only these are looked at */
   function yearRun(W, tables, S, o) {
     const T = yearTables(W, tables, casters(W, tables, { boost: o.boost }), o.only), N = T.reduce((a, g) => a + g.ps.length, 0);
     if (!N) return null;
     const suns = checkSuns(locOf(W, S), S.checkFrom, S.checkTo, W.faces), days = new Map(), by = new Map(), s = [0, 0, 0];
+    const only = o.at || null, lit = [];
     let at = 0;
     const to = (stop) => {
-      for (let q = at; q < stop; q++) {
+      for (let i = at; i < stop; i++) {
+        const q = only ? only[i] : i;
         s[0] = suns.v[3 * q]; s[1] = suns.v[3 * q + 1]; s[2] = suns.v[3 * q + 2];
         let d = null;
         for (const g of T) {
@@ -751,7 +754,7 @@
             for (const P of p.pts) if (blocked(P, s, near)) { hit = true; break; }
             if (!hit) continue;
             if (!d) { d = days.get(suns.doy[q]); if (!d) days.set(suns.doy[q], (d = { on: new Set(), k: 0, steps: 0, at: -1 })); }
-            d.on.add(p.key); d.k++; if (d.at !== q) { d.at = q; d.steps++; }
+            d.on.add(p.key); d.k++; if (d.at !== q) { d.at = q; d.steps++; if (o.list) lit.push(q); }
           }
         }
       }
@@ -770,9 +773,9 @@
       const on = new Map();
       if (worst != null) for (const k of days.get(worst).on) { const id = k.slice(0, k.lastIndexOf(':')); on.set(id, (on.get(id) || 0) + 1); }
       return { n: N, on, days: list.length, periods: list.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(list), panels: worst == null ? 0 : days.get(worst).on.size, worst,
-        minutes: worst == null ? 0 : Math.min(Math.round((S.checkTo - S.checkFrom) * 60), days.get(worst).steps * 10), steps, by };
+        minutes: worst == null ? 0 : Math.min(Math.round((S.checkTo - S.checkFrom) * 60), days.get(worst).steps * 10), steps, by, suns: lit };
     };
-    return { n: suns.n, to, end };
+    return { n: only ? only.length : suns.n, to, end };
   }
   /* whether the shadow of the things `ids` (what stands on the site, by its id) touches a panel of ours at any sun of the year in the check hours: true at the first.
      o.out: Map of an id to the mm it may stand off its place or be larger than typed: the shadow of everything within that is asked. o.cut: Map of an id to a wall ({ a, n })

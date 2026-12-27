@@ -2020,6 +2020,8 @@
     grp.scale.setScalar(PERSON_H / 1700);
     grp.position.copy(V(spot.x, spot.y, spot.z));
     grp.rotation.y = Math.atan2(spot.face[0], -spot.face[1]);
+    // 7.0.0: he moves between the pictures of the PDF and in the video, and the light of the sky is counted once: his soft shade stayed on the floor where he had stood. The sun's shadow is his
+    grp.traverse((x) => { x.userData.noocc = true; x.userData.nobake = true; });
     return grp;
   }
   /* the worker stands at spot ({ x, y, z, face }), or nowhere (null) */
@@ -2115,6 +2117,12 @@
      fine"); it is in the history of the branch, commit "round 3 judged and answered" */
   const WD = () => LK.ground;
   SC.paper = function (on) { if (LK.ground && LK.ground.paper) LK.ground.paper(on); };
+  /* 7.0.0: blocks that are not drawn in one picture; their shadows stay. Gives what puts them back */
+  SC.unseen = function (ids) {
+    const was = [];
+    for (const id of ids) { const g = groups.get('b:' + id); if (g) g.traverse((x) => { if (!x.material) return; const many = Array.isArray(x.material), c = (many ? x.material : [x.material]).map((m) => { const k = m.clone(); k.colorWrite = false; k.depthWrite = false; return k; }); was.push([x, x.material]); x.material = many ? c : c[0]; }); }
+    return () => { for (const [x, m] of was) { for (const c of [].concat(x.material)) c.dispose(); x.material = m; } };
+  };
   SC.build = function (res, plan, opts) {
     if (!SC.ok) return;
     const o = opts || {};

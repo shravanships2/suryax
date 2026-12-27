@@ -85,7 +85,7 @@
 
   /* 6.17.4: the result in one line: panels, kWp, units a year (a tap: the months), solar access; amber only for what
      needs a look. At the head of the Solar tab, and the one line the lowered tray keeps in every tab. */
-  const noUnits = (res) => !!(res && res.shade && res.count && res.units == null);
+  const noUnits = P.noUnits = (res) => !!(res && res.shade && res.count && res.units == null);
   // 7.0.0: whether a panel has shade on any day of the year (the main line); until the year is worked out, on 21 December
   const shadedNow = (res) => { const L = R.mainLine(A.state.plan, A.S, res); return L && L.state !== 'wait' ? L.state === 'shade' : !!(res.shade && res.shade.decPanels); };
   P.strip = function () {
@@ -182,7 +182,7 @@
     const st = A.state, first = st.res.ours[0];
     if (!first) { toast('Add the panels first. The lightning arrester is clamped to a purlin.'); return; }
     let id = null;
-    A.change((p) => { const list = LAx.stored(p); id = LAx.newId(p); list.push({ id, on: 'purlin', t: first.id, k: -1, side: -1, h: 1000 }); }, { keepPanels: true });
+    A.change((p) => { const list = LAx.stored(p); id = LAx.newId(p); list.push(list.length ? { id, on: 'purlin', t: first.id, k: -1, side: -1, h: 1000 } : { id, on: 'purlin', t: null, k: -1, side: -1, h: 1000, auto: true }); }, { keepPanels: true });
     if (id) A.select({ kind: 'la', id });
   };
   P.laCard = function (t, L) {
@@ -226,13 +226,13 @@
         const g = res.tables.find((x) => x.id === L.t), S = g ? g.surf || res.W.by.get(g.on) : res.W.house;
         let at = L.at.slice();
         if (S) { const inn = G.inset(S.inner, LAx.PLATE / 2 + 60) || S.inner; for (let i = 0; i < 30 && !G.inPoly(inn, at[0], at[1]); i++) at = [at[0] + (S.c[0] - at[0]) * 0.12, at[1] + (S.c[1] - at[1]) * 0.12]; }
-        P.setLA(L.id, (x) => { x.on = 'pillar'; x.at = [Math.round(at[0]), Math.round(at[1])]; x.s = S ? S.id : null; delete x.t; delete x.k; delete x.side; delete x.ph; });
+        P.setLA(L.id, (x) => { LAx.placed(x); x.on = 'pillar'; x.at = [Math.round(at[0]), Math.round(at[1])]; x.s = S ? S.id : null; delete x.t; delete x.k; delete x.side; delete x.ph; });
       } else {
         // to the purlin end nearest the pillar
         let best = null;
         for (const g of res.ours) for (const e of LAx.ends(g)) { const d = Math.hypot(e.p[0] - L.at[0], e.p[1] - L.at[1]); if (!best || d < best.d) best = { d, e }; }
         if (!best) { toast('Add the panels first. The lightning arrester is clamped to a purlin.'); return; }
-        P.setLA(L.id, (x) => { x.on = 'purlin'; x.t = best.e.t; x.k = best.e.k; x.side = best.e.side; delete x.at; delete x.s; delete x.ph; });
+        P.setLA(L.id, (x) => { LAx.placed(x); x.on = 'purlin'; x.t = best.e.t; x.k = best.e.k; x.side = best.e.side; delete x.at; delete x.s; delete x.ph; });
       }
     } });
   }
@@ -885,7 +885,10 @@
   }
   /* 7.0.0: existing panels just placed: rows, columns and the two distances, one pad after the other */
   P.theirRun = function (id, done, moved) {
-    const T = () => A.table(id), num = (key, name, max) => ({ name, short: name, keys: { kind: 'int' }, open: (run) => (T() ? pad({ run, kind: 'int', title: name, value: T().t[key], min: 1, max, onDone: (v) => { setTable(id, (x) => { x[key] = v; x.skip = []; }); RP.ui.later(run.then, 120); } }) : false) });
+    const T = () => A.table(id);
+    // the row or the depth of the array, as a dimension on it: the count stands beside it
+    const along = (key) => () => { const g = T(); if (!g) return null; const f = g.foot, lo = g.base + g.front0, hi = g.base + g.back0; return key === 'cols' ? { a: [f[0][0], f[0][1], lo], b: [f[1][0], f[1][1], lo] } : { a: [f[1][0], f[1][1], lo], b: [f[2][0], f[2][1], hi] }; };
+    const num = (key, name, max) => ({ name, short: name, keys: { kind: 'int' }, open: (run) => (T() ? pad({ run, dim: along(key), kind: 'int', title: name, value: T().t[key], min: 1, max, onDone: (v) => { setTable(id, (x) => { x[key] = v; x.skip = []; }); RP.ui.later(run.then, 120); } }) : false) });
     const g0 = T(); if (!g0 || !g0.surf) return done && done();
     const dist = ({ i, line }) => ({ name: fromTo(g0, { i, line }), short: 'From ' + PL.sideName({ i, line }, g0.surf), open: (run) => { const g = T(), d = g && PL.fromWalls(g.foot, g.surf).find((x) => x.i === i); if (!d) return false; typeDist(g, d, false, run); } });
     RP.build.runOf((moved ? [] : [num('rows', 'Rows, low to high edge', 12), num('cols', 'Panels in a row', 40)]).concat(PL.fromWalls(g0.foot, g0.surf).slice(0, 2).map(dist)), { end: done });

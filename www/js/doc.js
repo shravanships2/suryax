@@ -248,12 +248,14 @@
     const rh = o.rh || 44, px = o.px || 20, xs = [];
     let cx = x;
     for (const c of cols) { xs.push(cx); cx += w * c.w; }
+    // 7.0.0: a text wider than its cell is drawn as much smaller as it takes, 13 at the least ("1,000, Table 1, top purlin, north-east end" ran out of the page's margin)
+    const fits = (v, i, bold) => { ctx.font = font(bold ? 600 : 400, px); const room = w * cols[i].w - 20, n = ctx.measureText(String(v)).width; return n > room ? Math.max(13, Math.floor((px * room) / n * 2) / 2) : px; };
     ctx.fillStyle = C.soft; ctx.fillRect(x, y, w, rh);
     cols.forEach((c, i) => text(ctx, c.t, c.al === 'right' ? xs[i] + w * c.w - 12 : xs[i] + 12, y + rh / 2 + 1, { px: px - 1, w: 700, c: C.ink2, bl: 'middle', al: c.al || 'left' }));
     ctx.strokeStyle = C.ink; ctx.lineWidth = 2; seg(ctx, [x, y], [x + w, y]);
     y += rh;
     for (const r of rows) {
-      r.forEach((v, i) => { if (v && v.tag) tag(ctx, [xs[i] + 28, y + rh / 2], v.tag, { r: 15, fill: v.fill }); else text(ctx, v == null ? '' : v, cols[i].al === 'right' ? xs[i] + w * cols[i].w - 12 : xs[i] + 12, y + rh / 2 + 1, { px, w: i === 1 && o.bold !== false ? 600 : 400, bl: 'middle', al: cols[i].al || 'left' }); });
+      r.forEach((v, i) => { if (v && v.tag) tag(ctx, [xs[i] + 28, y + rh / 2], v.tag, { r: 15, fill: v.fill }); else text(ctx, v == null ? '' : v, cols[i].al === 'right' ? xs[i] + w * cols[i].w - 12 : xs[i] + 12, y + rh / 2 + 1, { px: fits(v == null ? '' : v, i, i === 1), w: i === 1 && o.bold !== false ? 600 : 400, bl: 'middle', al: cols[i].al || 'left' }); });
       y += rh;
       ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; seg(ctx, [x, y], [x + w, y]);
     }
@@ -845,7 +847,9 @@
       const kw = 250, kh = 250, m = 14;
       const spots = [[box.x + m, box.y + m], [box.x + box.w - kw - m, box.y + box.h - kh - m], [box.x + m, box.y + box.h - kh - 60], [box.x + box.w - kw - m, box.y + 130]];
       const clear = (k) => !keep.some((q) => q[0] > k[0] - 30 && q[0] < k[0] + kw + 30 && q[1] > k[1] - 30 && q[1] < k[1] + kh + 30);
-      const k0 = spots.find(clear);
+      // (7.0.0: of the places that are clear the one that lies over least of the walls)
+      const over = (k) => H.poly.reduce((n, q, i) => { const e = H.poly[(i + 1) % H.poly.length]; let c = 0; for (let t = 0; t <= 40; t++) { const s = T.P([q[0] + ((e[0] - q[0]) * t) / 40, q[1] + ((e[1] - q[1]) * t) / 40]); if (s[0] > k[0] && s[0] < k[0] + kw && s[1] > k[1] && s[1] < k[1] + kh) c++; } return n + (c * Math.hypot(e[0] - q[0], e[1] - q[1])) / 40; }, 0);
+      const k0 = spots.filter(clear).map((k) => [k, over(k)]).sort((a, b) => a[1] - b[1]).map((q) => q[0])[0];
       if (k0) {
         const kb = { x: k0[0], y: k0[1], w: kw, h: kh }, K = fit2d(roofBox(W, res), kb, 30);
         ctx.fillStyle = '#FFFFFF'; ctx.fillRect(kb.x, kb.y, kb.w, kb.h);
@@ -959,9 +963,11 @@
     const views = [{ yaws: [y0, y0 + 0.4, y0 - 0.4, y0 + 0.8, y0 - 0.8] }, { yaws: [ys, yb, ys - 0.4, yb + 0.4, ys + 0.4, yb - 0.4, y0 + 0.9, y0 - 0.9] }];
     try {
       views.forEach((v, i) => {
-        const pose = VW.best(res, { aspect: 538 / 520, box: near, table: g, yaws: v.yaws, pitch: 0.22, margin: 0.06, avoid: i ? [views[0].pose.yaw] : null, open: i > 0 });
+        const pose = VW.best(res, { aspect: 538 / 520, box: near, table: g, yaws: v.yaws, pitch: 0.22, margin: 0.06, avoid: i ? [views[0].pose.yaw] : null, open: i > 0, feet: true });
         v.pose = pose;
-        picture(ctx, snap(538, 520, () => pose), { x: MX + i * (hw + 24), y: TOP, w: hw, h: 520 });
+        // 7.0.0: a building of others between the eye and the structure is left out of the picture, its shadow stays (as on the customer's page): its parapet hid the columns
+        const back = SC.unseen(VW.between(res, pose, g));
+        try { picture(ctx, snap(538, 520, () => pose), { x: MX + i * (hw + 24), y: TOP, w: hw, h: 520 }); } finally { back(); }
         text(ctx, name(pose.yaw), MX + i * (hw + 24), TOP + 554, { px: 20, c: C.ink2 });
       });
     } finally { SC.setPerson(x.person); }
@@ -998,7 +1004,7 @@
     ].filter(Boolean);
     // 6.7: the lightning arrester, where it stands
     for (const L of (res.la || []).filter((q) => !q.none)) rows.push(['la', 'Lightning arrester', L.on === 'pillar' ? 'Copper, 25 mm rod, on a GI pipe of 50 mm' : 'Copper, 25 mm rod, clamped on the purlin', mm(L.h) + (L.on === 'pillar' ? ' on a pillar of ' + mm(L.ph) : ', ' + L.where)]);
-    const y = grid(ctx, MX, TOP + 800, w, [{ t: '', w: 0.08 }, { t: 'Member', w: 0.2 }, { t: 'Section and finish', w: 0.42 }, { t: 'Length (mm)', w: 0.3 }], rows.map(([k, n, s, l]) => [{ tag: ' ', fill: SC.CODE[k] }, n, s, l]), { px: 19, rh: 48 });
+    const y = grid(ctx, MX, TOP + 800, w, [{ t: '', w: 0.08 }, { t: 'Member', w: 0.18 }, { t: 'Section and finish', w: 0.37 }, { t: 'Length (mm)', w: 0.37 }], rows.map(([k, n, s, l]) => [{ tag: ' ', fill: SC.CODE[k] }, n, s, l]), { px: 19, rh: 48 });
     caption(ctx, RP.types.docText(p, A.S) + (RP.types.extText(p) ? ' (' + RP.types.extText(p) + ')' : '') + '. Fasteners: ' + [parts.bolts.frame, parts.bolts.panel].filter(Boolean).join(' and ') + ', ' + (parts.bolts.grade || 'SS 304') + ' nuts and bolts. ' + g.name + ': ' + setLabel(kit, g.size) + '.', y + 44);
   }
   /* The shade page: the site on 21 December at 9, 12 and 3 (a true plan each), the numbers of the sun and

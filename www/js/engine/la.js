@@ -8,6 +8,7 @@
    A plan's la: none at all (a plan made before 6.7): one LA of 1 m on the top purlin of the first of our tables,
    at its left end as seen from the front of the table; [] no LA; or a list of
      { id, on: 'purlin', t (the table), k (the purlin line, 0 the front one), side (-1 the left end, 1 the right), h }
+       7.0.0: auto: nobody has moved it: in a plan of 7.0.0 (one with a city) it stands at the northern end of a top purlin (northEnd), in an older plan where it stood
      { id, on: 'pillar', at: [x, y], s (the roof it stands on), ph (the pillar, roof to the foot of the rod; none:
        level with the top of the panels on that roof), h }
    h: the length of the LA itself, 1,000 by default (1, 2 or 3 m).
@@ -70,6 +71,18 @@
     return ['second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'][k - 1] + ' purlin';
   }
 
+  /* 7.0.0: the end of a top purlin that lies furthest north, of the highest of our tables (what is lower than its tip is what a rod protects): from there its thin shadow falls away from the
+     panels for most of the day. To 6.21 it stood at the left end of the first table: with a table that faces east of south its shadow ran along the panels all afternoon. Counted on 72 random
+     sites: 0.3 points more solar access, about 25 units a year on 5 kW; the best end of all, found by counting the year for each, gives 0.02 more. No end 300 mm further north than the left end
+     of the first table (a table that faces south): that one */
+  function northEnd(W, ours) {
+    const b = RP.plan && RP.plan.bearingOf && W && W.faces != null ? (RP.plan.bearingOf(W, [0, 1]) * Math.PI) / 180 : NaN;
+    if (!isFinite(b)) return null;
+    const all = [].concat(...ours.map((g) => ends(g).filter((e) => e.k === e.n - 1).map((e) => ({ g, side: e.side, top: e.top, north: e.p[1] * Math.cos(b) - e.p[0] * Math.sin(b) }))));
+    const high = Math.max(...all.map((e) => e.top)), list = all.filter((e) => e.top > high - 500), left = list.find((e) => e.g === ours[0] && e.side === -1), far = Math.max(...list.map((e) => e.north));
+    return left && far - left.north < 300 ? left : list.find((e) => e.north > far - 50) || null;
+  }
+
   /* Every LA where it stands: [{ id, on, h (the LA's length), t, k, side, n, table (its name), base (the roof),
      foot, tip, above (the tip above the roof), pillar: { a, b, d } (a pillar), ph, rods: [{ id, a, b, d }] (for the
      shade), where (in words), moved (its table is gone: it went to the first table), none (no table to stand on) }] */
@@ -91,9 +104,11 @@
       }
       let g = ours.find((x) => x.id === L.t), moved = false;
       if (!g) { g = ours[0]; moved = !!L.t; }
+      const own = L.auto && g && plan.site && plan.site.cityId ? northEnd(W, ours) : null;
+      if (own) g = own.g;
       if (!g) { out.push({ id, i, on: 'purlin', h, none: true }); return; }
       const E = ends(g), n = E.length / 2;
-      const k = L.k == null || L.k < 0 ? n - 1 : Math.min(n - 1, L.k), side = L.side === 1 ? 1 : -1;
+      const k = L.k == null || L.k < 0 ? n - 1 : Math.min(n - 1, L.k), side = own ? own.side : L.side === 1 ? 1 : -1;
       const e = E.find((x) => x.k === k && x.side === side);
       out.push({ id, i, on: 'purlin', h, t: g.id, k, side, n, moved, table: g.name, base: g.base, at: [e.p[0], e.p[1]], foot: e.p, tip: [e.p[0], e.p[1], e.p[2] + h], top: e.top, end: dirWord(W, [g.u[0] * side, g.u[1] * side]) || (side < 0 ? 'left' : 'right') });
     });
@@ -112,11 +127,13 @@
   /* the thin things of the LAs that throw shade: rods of a diameter (shade.js) */
   const rods = (las) => [].concat(...(las || []).map((L) => L.rods || []));
 
-  /* the record of an LA of the plan as stored, for a change: the list made real (the default written out) */
+  /* the record of an LA of the plan as stored, for a change: the list made real (the default written out; auto stays until it is moved: `placed`) */
   function stored(plan) {
-    if (!Array.isArray(plan.la)) plan.la = listOf(plan).map((L) => { const x = Object.assign({}, L); delete x.auto; return x; });
+    if (!Array.isArray(plan.la)) plan.la = listOf(plan).map((L) => Object.assign({}, L));
     return plan.la;
   }
+  // a person has given it its place
+  function placed(L) { delete L.auto; return L; }
   function newId(plan) {
     const ids = new Set((Array.isArray(plan.la) ? plan.la : []).map((x) => x.id));
     let i = 1;
@@ -124,6 +141,6 @@
     return 'la' + i;
   }
 
-  RP.la = { ROD, HEAD, HEAD_D, CLAMP, FOOT, PIPE, PLATE, HEIGHTS, DEFAULT, ends, listOf, resolve, rods, stored, newId, lineWord, dirWord };
+  RP.la = { ROD, HEAD, HEAD_D, CLAMP, FOOT, PIPE, PLATE, HEIGHTS, DEFAULT, ends, listOf, resolve, rods, stored, placed, northEnd, newId, lineWord, dirWord };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.la;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

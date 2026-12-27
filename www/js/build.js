@@ -237,7 +237,7 @@
     go(0);
   }
   B.runOf = runOf;
-  B.dims = { side: (w, i) => dimSide(w, i), height: (w) => dimHeight(w), dia: (w) => dimDia(w), dist: (w, d) => dimDist(w, d), gap: (w) => dimGap(w),
+  B.dims = { side: (w, i) => dimSide(w, i), height: (w) => dimHeight(w), ridge: (w) => dimRidge(w), dia: (w) => dimDia(w), dist: (w, d) => dimDist(w, d), gap: (w) => dimGap(w),
     // a table: its outline on the roof as a thing
     table: (g, d) => dimDist({ poly: g.foot, base: g.base, h: 600, parent: 1 }, d) };
   B.pads = { side: (...a) => typeSide(...a), height: (...a) => typeHeight(...a), dist: (...a) => typeDist(...a), dia: (...a) => typeDia(...a), parapet: (...a) => typeParapet(...a), distance: (...a) => distancePad(...a), direction: (...a) => directionSheet(...a) };
@@ -250,7 +250,7 @@
     const st = A.state, W = st.res.W, steps = [];
     const sel = (id) => () => { if (st.tab !== 'build') A.setTab('build'); const s = st.sel; if (!s || s.kind !== 'block' || s.id !== id) A.select({ kind: 'block', id }); };
     for (const x of list) {
-      const how = x.how + (x.margin ? ', ±' + (x.what === 'facing' ? x.margin + '°' : U.mm(x.margin) + ' mm') : '');
+      const how = x.how.replace('one distance not', 'not') + (x.margin ? ', ±' + (x.what === 'facing' ? x.margin + '°' : U.mm(x.margin) + ' mm') : '');
       const w = x.id ? W.by.get(x.id) : null, id = x.id;
       const add = (name, open, keys) => steps.push({ key: x.key, name, how, keys, sel: id ? sel(id) : () => { if (st.tab !== 'build') A.setTab('build'); A.select(null); }, open: (run) => { const b = id ? A.block(id) : true; return b ? open(b, run) : false; } });
       if (x.what === 'facing') add('House facing', (b, run) => RP.adding.facing(run), RP.adding.DEGREES);
@@ -283,7 +283,9 @@
   B.runMeasure = function (list) {
     const steps = measureSteps(list), from = A.state.tab;
     if (!steps.length) { toast('The remaining values are entered on the card of the object.'); return; }
+    A.state.measuring = true;
     runOf(steps, { end: (r) => {
+      A.state.measuring = false; A.sceneSync();
       // gone through to its end: nothing stays selected and the view goes back to the whole roof (it stood close to
       // the last thing measured). Ended on the way: the thing in hand stays selected, its card open
       // 7.0.0 (the lead, 27 Dec): and the app goes back to the tab the run was started from: from Share the person sends at once
@@ -298,6 +300,13 @@
   const ringOf = (w) => (w.shape === 'round' || !w.poly || w.poly.length < 3 ? G.circle(w.c[0], w.c[1], Math.max(50, (w.b.d || 1000) / 2), 16) : w.poly);
   const frameOf = (w) => ringOf(w).flatMap((v) => [[v[0], v[1], w.base], [v[0], v[1], w.base + Math.min(w.h || 0, 12000)]]);
   function dimSide(w, i) { const q = G.ccw(w.b.pts), e = G.edge(q, i), z = w.z1 != null ? w.z1 : w.base + (w.h || 0); return { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z], frame: frameOf(w) }; }
+  // 7.0.0: the ridge over the top of the walls, at the end of the ridge nearest to the eye
+  function dimRidge(w) {
+    const P = w && PL.pitchOf(w, A.state.res.W), pts = P ? P.faces.tops.flatMap((f) => f.pts) : [], z = Math.max(...pts.map((q) => q[2]));
+    if (!pts.length) return null;
+    const v = nearestTo(pts.filter((q) => q[2] > z - 1), camXY());
+    return { a: [v[0], v[1], w.z1], b: [v[0], v[1], z], frame: frameOf(w) };
+  }
   function dimHeight(w) { const v = nearestTo(ringOf(w), camXY()), top = w.base + (w.h || 0); return { a: [v[0], v[1], w.base], b: [v[0], v[1], top], frame: frameOf(w) }; }
   function dimDia(w) { const u = RP.cam.state().yaw, r = (w.b.d || 1000) / 2, dx = Math.cos(u) * r, dy = Math.sin(u) * r, z = w.base + (w.h || 0); return { a: [w.c[0] - dx, w.c[1] - dy, z], b: [w.c[0] + dx, w.c[1] + dy, z], frame: frameOf(w) }; }
   function dimDist(w, d) {
