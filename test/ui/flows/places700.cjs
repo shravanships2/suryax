@@ -59,6 +59,29 @@ const flow = async (T, KIT) => {
   ok('a copy has the measured sizes and a place nobody measured; a copy of the building at a side stands beside it, not in it', copied.first.join() === 'true,2' && copied.copy.join() === 'true,false,false,true,true,false' && copied.beside.join() === 'true,false,true', copied);
 
   await tools();
+  /* the run of numbers after a tap, as the person has it: the wall that the key Next has named is the wall the number is taken from. (28 Dec 2026: sizes typed, the opposite wall was the nearer one
+     by then, and the number read off from wall 3 was kept as that from wall 1) */
+  const asked = await p.evaluate(async ({ N, seed }) => {
+    const PL = RP.plan, A = RP.app, X = window.__places, kinds = ['room', 'tank', 'heater', 'duct', 'ac', 'cooler', 'box', 'pots', 'dry'], bad = [], was = RP.build.runOf; let list = null, n = 0, cuts = 0; X.start(seed + 2); RP.build.runOf = (l) => { list = l; };
+    try {
+      for (let k = 0; k < N; k++) {
+        const r = X.roof(k), kind = X.one(kinds), q = X.point(r); if (rnd2(X) < 0.5) { q[0] = (r.inn[0][0] + r.inn[1][0]) / 2 + X.R(-200, 200); q[1] = r.w / 2 + X.R(-200, 200); if (!RP.geo.inPoly(r.inn, q[0], q[1])) continue; }
+        list = null; window.__pad = null; RP.adding.place(kind, { on: r.H.id, c: q }); for (let i = 0; i < 40 && !list; i++) await new Promise((ok) => setTimeout(ok, 20)); if (!list) continue;
+        const id = A.state.plan.blocks[A.state.plan.blocks.length - 1].id;
+        for (const s of list) {
+          let got = null; window.__pad = (o) => { got = o; }; if (s.open({ at: 1, of: 1, name: s.name, then: () => {}, skip: () => {}, stop: () => {} }) === false || !got) continue;
+          const named = /^From (?:wall|side) (\d+)/.exec(s.name), real = /^From (?:wall|side) (\d+)/.exec(got.title);
+          if (named) { n++; if (!real || real[1] !== named[1]) { if (PL.faces(A.state.res.W, A.block(id), Number(named[1]) - 1)) bad.push([r.shape, kind, s.name, got.title]); else cuts++; } }
+          const v = got.value == null ? null : Math.max(got.min || 0, Math.round(got.value * (0.7 + X.rnd() * 0.6) / 10) * 10); if (v != null && !(got.check && got.check(v))) got.onDone(v, { close: () => {} });
+        }
+      }
+    } finally { RP.build.runOf = was; window.__pad = null; }
+    function rnd2(x) { return x.rnd(); }
+    return { n, cuts, bad };
+  }, { N: Math.min(N, 80), seed });
+  ok('the wall that Next has named is the wall the number is taken from', asked.n > 25 && !asked.bad.length, { asked: asked.n, elsewhere: asked.cuts, off: asked.bad.slice(0, 6) });
+
+  await tools();
   const typed = await p.evaluate(({ N, seed }) => {
     const PL = RP.plan, G = RP.geo, A = RP.app, B = RP.build, X = window.__places, kinds = ['mumty', 'room', 'tank', 'heater', 'duct', 'ac', 'cooler', 'box', 'pots'], bad = [], n = { sides: 0, distances: 0, refused: 0 }; let val = null, said = null; X.start(seed + 1);
     window.__pad = (o) => { const v = val; said = null; if (v == null) return; if (o.check) { const c = o.check(v); if (c && (c.stop || c.no || c.bad || typeof c === 'string')) { said = c; n.refused++; return; } } o.onDone(v, { close: () => {} }); };
