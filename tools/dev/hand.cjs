@@ -4,7 +4,7 @@
      NODE_PATH=/opt/node-tools/node_modules node tools/dev/hand.cjs start [port] &        (W=360 H=740 DPR=2 LEAD='{"name":"...","city":"..."}' WWW=<folder> in front)
      node tools/dev/hand.cjs 'await tap("New plan")' ['await shot("home")' ...]            each argument is run in turn; what it returns is printed
      node tools/dev/hand.cjs stop
-   Words of the hand: tap(what) (a text on the screen, a css selector, or [x, y]), hold(x, y), drag([x, y], [x, y], ms), pinch(k), keys("3200") (the number pad), type(selector, text),
+   Words of the hand: tap(what) (a text on the screen, a css selector, or [x, y]), hold(x, y), drag([x, y], [x, y], ms), pinch(k), keys("3200") (the number pad), type(selector, text), login(),
    see() (what can be tapped now, with its place), top() (the text of the sheet, tray or screen on top), shot(name), wait(ms), app(fn, arg) (runs in the page), count() (taps, digits, drags, seconds so far).
    Arka is a stand-in that knows one lead (LEAD) and keeps plans as SuryaX Test does; WhatsApp is not there: messages are kept in window.__sent. */
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -64,11 +64,13 @@ if (args[0] !== 'start') {
   const pinch = async (k) => { const c = [W / 2, 260], d = 60; await touch('touchStart', [[c[0] - d, c[1]], [c[0] + d, c[1]]]); for (let i = 1; i <= 10; i++) { const r = d * (1 + ((k - 1) * i) / 10); await touch('touchMove', [[c[0] - r, c[1]], [c[0] + r, c[1]]]); await wait(25); } await touch('touchEnd', []); C.drags++; await wait(400); };
   const keys = async (s) => { for (const ch of String(s)) { await tap('.kp-k[data-key="' + (ch === '.' ? 'dot' : ch) + '"]', 60); C.taps--; C.log.pop(); C.digits++; } C.log.push('keys ' + s); await wait(200); return s; };
   const type = async (sel, t) => { await tap(sel); await p.keyboard.insertText(t); C.log.push('type ' + t); await wait(200); };
+  // the login with a number and a password that are nobody's; the counting starts after it
+  const login = async () => { await type('#login input[type=tel]', '9811100001'); await type('#login input[type=password]', 'nobody-1'); await tap('Log in'); await wait(2500); Object.assign(C, { taps: 0, digits: 0, drags: 0, t0: Date.now(), log: [] }); };
   const top = () => p.evaluate(() => { const s = [...document.querySelectorAll('.sheet.in')].pop(), e = s || document.querySelector('.kp.in, .numpad.in') || (document.getElementById('edit') && !document.getElementById('edit').hidden ? document.getElementById('tray') : document.querySelector('.screen:not([hidden])')); return (s ? 'SHEET ' : '') + (e ? e.innerText.replace(/\n+/g, '\n').slice(0, 2600) : ''); });
   const see = async () => (await list()).map((x) => (x.t || '(' + x.k + ')') + (x.dis ? ' [off]' : '') + '  @' + x.b.join(',')).join('\n');
   const shot = async (n) => { const f = path.join(SHOTS, n + '.png'); await p.screenshot({ path: f }); return f; };
   const app = (fn, a) => p.evaluate(fn, a), count = () => ({ taps: C.taps, digits: C.digits, drags: C.drags, seconds: Math.round((Date.now() - C.t0) / 1000), errors: errs.slice(-5) }), zero = () => { C.taps = C.digits = C.drags = 0; C.t0 = Date.now(); C.log.length = 0; };
-  const env = { p, tap, hold, drag, pinch, keys, type, top, see, shot, wait, app, count, zero, plans, calls, log: () => C.log.join(' > '), touch, list };
+  const env = { login, p, tap, hold, drag, pinch, keys, type, top, see, shot, wait, app, count, zero, plans, calls, log: () => C.log.join(' > '), touch, list };
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
   const srv = http.createServer((q, r) => {
     let t = ''; q.on('data', (d) => { t += d; }); q.on('end', async () => {
