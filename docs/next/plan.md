@@ -30,7 +30,7 @@ Live only on his words "go live". Until then nothing is pushed to `main` or to `
 ## Rules for everybody
 
 1. English only, plain and short. **No en dash and no em dash anywhere**: code, comments, texts, docs, commit messages. Code comments say why, with the version (7.0.0).
-2. Texts on a screen are professional terms of solar and construction, in the standard of `docs/ui-redesign-proposal.md`, section 2 and 6; `node --test test/words171.test.js` must pass. No filler, no cute
+2. Texts on a screen are professional terms of solar and construction, in the standard of `docs/now/words.md`; `node --test test/words171.test.js` must pass. No filler, no cute
    lines, no sentences where a term and a number do. **New texts use the new words from the start**: Staircase headroom, Duct opening, Grill cover, Sunshade, Metal sheet roof, Perforated parapet, Stone slab roof
    (the old texts are changed by agent 4 in stage 3, all at once).
 3. Measurements, sun and shade stay at least as exact as now. Nothing drawn for the eye may be taken for something of the plan. A number that is not measured or not from a source is said to be one, and goes to the open points.
@@ -42,16 +42,15 @@ Live only on his words "go live". Until then nothing is pushed to `main` or to `
    Screenshots of the app are screenshots, not renders, and are said to be that.
 9. Nobody but the lead merges, pushes `suryax-next`, talks to Bharat or changes another one's files. Agents do not start agents.
 
-## Who has which files in stage 1
+## Who has which files
 
-| Files | Whose |
-|---|---|
-| `www/js/look/*`, `www/js/engine/looks.js`, `www/js/appear.js`, `www/css/appear.css`, `tools/look/**`, `docs/look/**`, `test/looks700.test.js`, `test/ui/flows/looks700.cjs` | agent 1 |
-| `www/js/scene.js`, `www/js/page/stage.js` | **first agent 1; then, on the lead's word, agent 2** |
-| all other files of `www/js`, `www/js/engine`, `www/css`, `test`, `tools/training.mjs`, `tools/dev/process*`, `docs/next/indian-roofs.md`, `docs/next/build-process.md` | agent 2 |
-| `www/js/arka.js`, `www/js/linkui.js`, `www/js/page/page.js`, `story.js`, `answer.js`, `www/css/design.css`, `www/js/config.js`, `.github`, `android`, `tools/*.sh`, `tools/build.mjs`, `tools/web-*`, `tools/screens.txt`, `tools/dev/*.sh`, `docs/next/brief.md`, `docs/next/plan.md` | the lead |
+| Stage | Files | Whose |
+|---|---|---|
+| 2 | `www/js/look/*`, `www/js/engine/looks.js`, `www/js/full.js`, `www/css/full.css`, `www/js/page/*`, `www/css/design.css`, `.github`, `android`, `tools/*.sh`, `tools/build.mjs`, `tools/web-*`, `CLAUDE.md`, `docs/` but the reports of agent 3 | the lead |
+| 2 | `www/js/elecui.js`, `www/js/engine/elec.js` (the Electrical layout) | nobody |
+| 2 | all other files of `www`, `test`, `tools/dev`, `docs/next/settings.md`, `docs/next/a3-ui.md` | agent 3 |
 
-A change wanted in a file that is not yours: write it in your report with the exact old and new text; the lead sees to it. A check of `test/ui/fingers.cjs` that must change because of agent 1's work: the same.
+A change wanted in a file that is not yours: write it in your report with the exact old and new text; the lead sees to it.
 
 **The joints made in stage 0**: `RP.modes` (`app.js`, the comment there: a mode of the 3D view in a file of its own: tap, grab, drag, drop, labels, marks, tray, stop); `RP.appear.cell(w, { cell, lnOf, setBlock })` (one row in a
 building's card, `build.js`); `RP.appear.demo(sh, q)`, `RP.adding.demo(sh, q)` (`main.js`: a screen opened by `&sheet=<name>` for pictures); empty files in their place in `index.html`, `design.html`, `selftest.html` and
@@ -70,10 +69,10 @@ the tests' lists: `engine/looks.js`, `engine/cities.js`, `models.js`, `appear.js
 
 ## Working, testing
 
-- Each agent works in its own worktree and branch: agent 1 `/home/claude/next/a1` (`next/a1-look`), agent 2 `/home/claude/next/a2` (`next/a2-build`). Commit often (small commits, a clear first line, ending with the line
+- Each agent works in its own worktree and branch: agent 3 `/home/claude/next/a3` (`next/a3-ui`), agent 4 `/home/claude/next/a4` (`next/a4-words`). Commit often (small commits, a clear first line, ending with the line
   `Co-Authored-By: Claude <noreply@anthropic.com>`), push your own branch at each milestone.
 - **Two cores for everybody.** Heavy things wait for one lock: `tools/dev/tests.sh [file ...]` (engine tests), `tools/dev/fingers.sh <flow ...>` (finger tests of chosen flows on a copy). Pictures and renders of more than 20 seconds: `flock -w 3000 /tmp/suryax-heavy.lock <command>`.
   All finger tests: push your branch and `tools/dev/ci.sh next/<name> 1500` (it waits and prints what failed), never all of them here.
-- The full list of traps is `docs/handover/traps.md` and `traps-2.md`: search them for the thing you are about to touch.
-- **Handing back**: a report of at most 120 lines in `docs/next/` (`a1-look.md`, `a2-build.md`), committed: what is built and where, how it was checked with the numbers, what is weak or not done, what is an assumption, changes wanted
+- How each part works now: `docs/now/` (the map is in `CLAUDE.md`), each with its own traps. The full list of old traps: `docs/handover/traps.md` and `traps-2.md`: search them for the thing you are about to touch.
+- **Handing back**: a report of at most 120 lines in `docs/next/` (`a3-ui.md`, `a4-words.md`), committed: what is built and where, how it was checked with the numbers, what is weak or not done, what is an assumption, changes wanted
   in other people's files, three to five things for Bharat to test on his phone, the texts and words that are new.
