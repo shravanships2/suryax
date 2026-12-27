@@ -133,7 +133,6 @@
   CO.onChange = (news) => {
     if (api1 && api1.isOpen()) api1.refresh();
     if (news) {
-      A.homeLogo();
       if (A.state.screen === 'home' && !RP.ui.sheetOpen()) A.drawHome(); else if (A.state.screen === 'edit') A.redraw();
     }
     T.ask();

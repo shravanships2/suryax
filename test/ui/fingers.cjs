@@ -613,12 +613,12 @@ async function more(T) {
   const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator('.sheet.in [data-act="logo"]').click()]);
   await fc.setFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await wait(600);
   await p.locator('.sheet.in').last().locator('.cb').click(); await wait(600);
-  const lg = await p.evaluate(async () => { const pages = await RP.doc.build(null, { sheet: true }); return { saved: /^data:image\/png;base64,/.test(RP.app.S.company.logo || ''), logo: pages[0].marks.logo, home: document.getElementById('homeLogo').src === RP.app.S.company.logo }; });
-  ok('Company settings, Company: a logo picked on the phone is kept, shown on Home and on the pages', lg.saved && lg.logo && lg.home, lg);
+  const lg = await p.evaluate(async () => { const pages = await RP.doc.build(null, { sheet: true }); return { saved: /^data:image\/png;base64,/.test(RP.app.S.company.logo || ''), logo: pages[0].marks.logo, home: /img\/suryax\.svg$/.test(document.getElementById('homeLogo').src) }; });
+  ok('Company settings, Company: a logo picked on the phone is kept and stands on the pages; the head of Home keeps the name of the app', lg.saved && lg.logo && lg.home, lg);
   await p.evaluate(() => RP.share.settings('company')); await wait(500);
   await p.locator('.sheet.in [data-act="stlogo"]').click(); await wait(200);
   await p.locator('.sheet.in').last().locator('.cb').click(); await wait(500);
-  ok('ST Green logo goes back to it', await p.evaluate(() => !RP.app.S.company.logo && /img\/stg-logo\.svg$/.test(document.getElementById('homeLogo').src)));
+  ok('ST Green logo goes back to it', await p.evaluate(() => !RP.app.S.company.logo && /img\/stg-logo\.svg$/.test(RP.doc.logoSrc())));
 }
 
 /* The camera: one finger slides, a pinch zooms, a twist turns, a double tap comes closer, the
@@ -1736,7 +1736,7 @@ async function build69(T) {
 async function rest(T) {
   const { p, tap, st, wait } = T;
   await T.open('');
-  ok('the Home screen carries the ST Green logo', await p.evaluate(() => { const i = document.querySelector('img[src$="stg-logo.svg"]'); return !!i && i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().height > 30; }));
+  ok('the head of Home has the name of the app, drawn', await p.evaluate(() => { const i = document.querySelector('.home-top img[src$="suryax.svg"]'); return !!i && i.complete && i.naturalWidth === 460 && i.alt === 'SuryaX' && i.getBoundingClientRect().height > 30; }));
   // (7.0.0: the three steps in the place of the form; more of them in flows/adding700.cjs)
   await T.begin({ name: 'Test Customer', roof: [7500, 12000, 0, 180] });
   await p.evaluate(() => RP.adding.go(0)); await wait(500);
@@ -4558,13 +4558,13 @@ async function build6181(T) {
   // ---- the opening: on a cold start, ended by a tap, never with Reduce motion on
   await p.goto(BASE);
   await p.waitForFunction(() => window.RP && RP.motion && RP.motion.opening.running(), null, { timeout: 20000 }).catch(() => null);
-  let o = await p.evaluate(() => { const sp = document.getElementById('splash'); return { running: RP.motion.opening.running(), logo: !!(sp && sp.querySelector('.op-sun.sunb') && sp.querySelector('.op-st svg path') && sp.querySelector('.op-gr svg path')), sky: !!(sp && sp.querySelector('.op-sky .op-dawn')), go: !!sp && sp.classList.contains('go'), cover: sp ? getComputedStyle(sp).pointerEvents : '', body: document.body.classList.contains('opening') }; });
-  ok('a cold start: the sun and the two words of the logo over a morning sky, the opening running; it takes no tap from the screen under it', o.running && o.logo && o.sky && o.go && o.cover === 'none' && o.body, o);
+  let o = await p.evaluate(() => { const sp = document.getElementById('splash'); return { running: RP.motion.opening.running(), logo: !!(sp && sp.querySelector('.op-sun.sunb') && sp.querySelectorAll('.op-l svg path').length === 6 && sp.querySelector('.op-beam svg path') && sp.querySelectorAll('.op-cv').length === 2), sky: !!(sp && sp.querySelector('.op-sky .op-dawn')), go: !!sp && sp.classList.contains('go'), cover: sp ? getComputedStyle(sp).pointerEvents : '', body: document.body.classList.contains('opening') }; });
+  ok('a cold start: the sun, the letters of SuryaX and the light of its X, the morning behind a ground of two halves, the opening running; it takes no tap from the screen under it', o.running && o.logo && o.sky && o.go && o.cover === 'none' && o.body, o);
   await p.waitForFunction(() => !RP.motion.opening.running(), null, { timeout: 12000 }).catch(() => null);
   await wait(200);
   o = await p.evaluate(() => { const hm = document.getElementById('home'), lg = document.getElementById('homeLogo'); return { running: RP.motion.opening.running(), splash: !!document.getElementById('splash'), screen: RP.app.state.screen, op: getComputedStyle(hm).opacity, tr: getComputedStyle(hm).transform, logo: lg.style.visibility, body: document.body.classList.contains('opening'), took: Math.round(RP.motion.opening.took()) }; });
   // (about 1 s, then up to 1.8 s while the sun runs over the card; a busy build machine stretches the wait for the first screen)
-  ok('it ends by itself: the cover gone, Home whole, its logo in the head', !o.running && !o.splash && o.screen === 'home' && o.op === '1' && (o.tr === 'none' || o.tr === 'matrix(1, 0, 0, 1, 0, 0)') && o.logo === '' && !o.body && o.took > 800 && o.took < 9000, o);
+  ok('it ends by itself: the cover gone, Home whole, the name in its head', !o.running && !o.splash && o.screen === 'home' && o.op === '1' && (o.tr === 'none' || o.tr === 'matrix(1, 0, 0, 1, 0, 0)') && o.logo === '' && !o.body && o.took > 800 && o.took < 9000, o);
   await p.goto(BASE);
   await p.waitForFunction(() => window.RP && RP.motion && RP.motion.opening.running(), null, { timeout: 20000 }).catch(() => null);
   const t0 = Date.now();
@@ -5051,9 +5051,9 @@ async function build6191(T) {
       return { props: [...props].sort().join(), same, sky: off(sky, card), logo: off(logo, head), back: !!now && now === document.getElementById('homeBody').firstElementChild && !now.classList.contains('fly') && !now.style.left, card: now && off(r(now), card), head: document.querySelector('.home-top img').style.visibility, left: !!document.getElementById('splash') || document.body.classList.contains('opening') };
     });
     ok('the opening moves by transform and opacity alone (and the stroke of the sun\'s path): the phone\'s graphics run it', s.props.split(',').every((x) => ['opacity', 'strokeDashoffset', 'transform', 'translate'].includes(x)) && /opacity/.test(s.props) && /transform/.test(s.props), s.props);
-    ok('its sky lands on the greeting\'s card and its logo on the logo of the head, within half a pixel', s.sky < 0.5 && s.logo < 0.5, s);
+    ok('its sky lands on the greeting\'s card and its name on the name in the head, within half a pixel', s.sky < 0.5 && s.logo < 0.5, s);
     ok('Home is not drawn anew while it comes in; at the end the card is back in its place, not a pixel off', s.same && s.back && s.card < 0.5 && s.head === '' && !s.left, s);
-    s = await p.evaluate(() => { const first = (performance.getEntriesByType('paint')[0] || {}).startTime, app = performance.getEntriesByType('resource').filter((r) => /\/js\//.test(r.name) && !/\/(logo|skyline|open)\.js/.test(r.name)).map((r) => r.startTime); return { first: Math.round(first), app: Math.round(Math.min(...app)), n: app.length, tpl: !!document.getElementById('later') }; });
+    s = await p.evaluate(() => { const first = (performance.getEntriesByType('paint')[0] || {}).startTime, app = performance.getEntriesByType('resource').filter((r) => /\/js\//.test(r.name) && !/\/(name|skyline|open)\.js/.test(r.name)).map((r) => r.startTime); return { first: Math.round(first), app: Math.round(Math.min(...app)), n: app.length, tpl: !!document.getElementById('later') }; });
     ok('the scripts of the app are read after the first frame is on the screen', s.n > 45 && s.first > 0 && s.app >= s.first && !s.tpl, s);
 
     // ---- a plan opens: the loader over the view, the cards of the tray in their places, the customer's name at once
@@ -5115,10 +5115,10 @@ async function build6191(T) {
     s = await q.evaluate(() => {
       const x = document.createElement('div'); x.innerHTML = '<div class="op-sky"><i class="op-dawn"></i></div>'; document.body.appendChild(x);
       const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase(), g = getComputedStyle(x.querySelector('.op-dawn')).backgroundImage.match(/rgb\([^)]*\) *[\d.]+(%|px)/g).map((t) => t.match(/[\d.]+/g).map(Number)), f = (8 / 116) * 100 / g[1][3];
-      const out = { painted: window.__phone.painted, bars: window.__phone.bars, top: hex([0, 1, 2].map((k) => g[0][k] + (g[1][k] - g[0][k]) * f)), foot: getComputedStyle(x.querySelector('.op-sky')).getPropertyValue('--near').trim().toUpperCase() };
+      const out = { painted: window.__phone.painted, bars: window.__phone.bars, top: hex([0, 1, 2].map((k) => g[0][k] + (g[1][k] - g[0][k]) * f)), foot: getComputedStyle(x.querySelector('.op-sky')).getPropertyValue('--near').trim().toUpperCase(), opens: [...document.styleSheets].flatMap((q) => [...q.cssRules]).filter((r) => r.selectorText === '.op.go .op-cv.l').map((r) => Math.round(parseFloat(r.style.animationDelay) * 1000))[0] };
       x.remove(); return out;
     });
-    ok('a start on the phone: its start screen is told of the first frame once; its bars go with the scene, then with the app', s.painted === 1 && s.bars.length === 3 && s.bars[0][0] === s.top && s.bars[0][1] === s.foot && s.bars[1].join() === ',,240' && s.bars[2].join() === ',,0', s);
+    ok('a start on the phone: its start screen is told of the first frame once; its bars go with the scene, then with the app', s.painted === 1 && s.bars.length === 3 && s.bars[0][0] === s.top && s.bars[0][1] === s.foot && s.bars[0][3] === s.opens && s.bars[1].join() === ',,240' && s.bars[2].join() === ',,0', s);
     ok('no error on any of these screens', errs.length === 0, errs);
   } finally { await ctx.close(); }
 }

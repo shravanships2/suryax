@@ -214,9 +214,8 @@
     const box = $('login');
     box.hidden = false;
     box.innerHTML = '';
-    const logo = h('img', { class: 'lg-logo', alt: 'Logo', src: RP.doc ? RP.doc.logoSrc() : 'img/stg-logo.svg' });
     const v = st.version;
-    // no app name on the screens for now (Bharat, 7 Dec): the version and the developer, as in the settings
+    // the version and the developer, as in the settings
     const foot = h('p', { class: 'cap lg-foot', text: (TEST ? TA.name + '. ' : '') + (v && v.version ? 'Version ' + v.version + (v.build ? ', build ' + v.build : '') + '. ' : '') + 'Developed by Shravan Chaudhary.' });
     const phone = h('input', { class: 'inp', type: 'tel', inputmode: 'numeric', autocomplete: 'username', placeholder: '10 digits', value: (await RP.store.get('arka.phone')) || '' });
     const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password' });
@@ -232,7 +231,7 @@
     } });
     const more = h('div', { class: 'lg-more' }, h('button', { class: 'bt pl', text: 'Forgot password?', onclick: () => K.forgot(phone.value) }));
     pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); });
-    box.append(h('div', { class: 'home-top' }, h('div', { class: 'm' }, logo)),
+    box.append(h('div', { class: 'home-top' }, h('div', { class: 'm' }, h('img', { class: 'nm', alt: 'SuryaX', src: 'img/suryax.svg' }), a.nameTag())),
       h('div', { class: 'lg-body' },
         // 6.19.1: the greeting's card, as on Home (home.js): the hour's sky, the greeting, what to do here
         RP.home.login('Log in with the Arka phone number and password.'),

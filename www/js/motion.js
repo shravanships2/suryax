@@ -8,11 +8,9 @@
    The rules: only transform and opacity move, so the phone's graphics run it; one movement, a spring that starts from
    rest and comes to rest (SPRING); nothing loops unless work is running; a tap ends the opening; the phone's Remove
    animations switches all of it off.
-   The opening, on a cold start only. js/open.js: the sun rises out of the word GREEN into its place in the logo, a morning
-   sky comes up behind it. Here: when Home stands, that same sky draws together into the greeting's card and turns into
-   the sky of the hour on its way, the logo goes to its place in the head, the rest of Home comes up behind; the greeting
-   comes up on the sky line by line, and the sun goes from sunrise to where it stands now. When the app opens on another
-   screen (the login, a plan left open) the sky gives way to it.
+   The opening, on a cold start only. js/open.js: the name SuryaX, the sun at the end of its X, the ground that opens along its light onto a morning over the roofs (7.0.0). Here: when Home stands, that same morning draws
+   together into the greeting's card and turns into the sky of the hour on its way, the name goes to its place in the head, the rest of Home comes up behind; the greeting comes up on the sky line by line, and the sun goes
+   from sunrise to where it stands now. When the app opens on another screen (the login, a plan left open) the sky gives way to it.
    Work in progress: no loader stands for all of it. Where there is room a scene of the miniature (mini.js; M.screen over a
    screen or in the place of a picture, M.during when something takes its time, M.work with the share done), before a line
    or in a button a small one of its kind (M.glyph, M.mark, M.btn); what is not there yet in the shape it will have
@@ -46,10 +44,9 @@
   };
 
   /* ---------- the opening ---------- */
-  /* op: { el, done, moving, again, anims, timer, after, hide }. M.opening.start(o) once the settings are read (o.logo: the
-     company's own logo, when it has one); M.opening.reveal() when the first screen stands. */
+  /* op: { el, done, moving, again, anims, timer, after, hide }. M.opening.start(o) once the settings are read; M.opening.reveal() when the first screen stands. */
   let op = null, took = 0;
-  const HOLD = 960, KEY = 'suryax.opening.logo';
+  const HOLD = 960;
   const bars = (top, foot, ms) => { try { const N = root.RoofNative; if (N && N.bars) N.bars(top, foot, ms); } catch (e) { /* the bars keep their colour */ } };
   function finish() {
     if (!op || op.done) return;
@@ -80,8 +77,8 @@
     took: () => took,
     start(o) {
       o = o || {};
-      // the company's own logo is kept for the first frame of the next start (open.js)
-      try { const was = root.localStorage.getItem(KEY); if ((o.logo || null) !== was) { if (o.logo) root.localStorage.setItem(KEY, o.logo); else root.localStorage.removeItem(KEY); } } catch (e) { /* too large to keep, or closed: the words of ST Green */ }
+      // (to 6.21.0 the company's own logo was kept here for the opening: a picture of up to a few hundred KB, wanted no more)
+      try { root.localStorage.removeItem('suryax.opening.logo'); } catch (e) { /* closed */ }
       const el = document.getElementById('splash'), O = root.SURYAX_OPEN;
       if (!el || !O || O.skip) { if (el) el.remove(); return; }
       op = { el, t0: O.t0, done: false, moving: false, again: false, back: null, anims: [], hide: [], after: o.after, timer: setTimeout(finish, 9000) };
@@ -113,16 +110,15 @@
     requestAnimationFrame(() => requestAnimationFrame(() => { if (op && !op.done) bars('', '', 240); }));
     // the logo: from the middle of the screen onto the logo of the head
     if (hb && !covered) {
-      const a = logo.getBoundingClientRect(), nat = head.naturalWidth && head.naturalHeight ? head.naturalWidth / head.naturalHeight : 334 / 196;
-      // the head's picture stands at the left of its box; the opening's logo is drawn in a box of 334 by 196
-      const wide = Math.min(hb.width, hb.height * nat), k = root.SURYAX_OPEN.own ? 0.3 : wide / a.width;
+      const a = logo.getBoundingClientRect(), nat = head.naturalWidth && head.naturalHeight ? head.naturalWidth / head.naturalHeight : 460 / 162;
+      // the head's picture stands at the left of its box; the opening's name is drawn in a box of the same shape
+      const wide = Math.min(hb.width, hb.height * nat), k = wide / a.width;
       head.style.visibility = 'hidden'; op.hide.push(head);
       logo.style.transformOrigin = '0 0';
       const fly = run(logo, [{ transform: 'none' }, { transform: 'translate3d(' + (hb.left - a.left) + 'px,' + (hb.top + (hb.height - a.height * k) / 2 - a.top) + 'px,0) scale(' + k + ')' }], 1000, 0);
       // landed: the logo of the head stands under it, and it clears from over that (the one that flew is a picture made
       // smaller, a hair less sharp)
-      if (!root.SURYAX_OPEN.own) fly.onfinish = () => { if (op && !op.done) { head.style.visibility = ''; run(logo, [{ opacity: 1 }, { opacity: 0 }], 240, 0, 'linear'); } };
-      if (root.SURYAX_OPEN.own) { run(logo, [{ opacity: 1 }, { opacity: 0 }], 260, 0, 'ease-out'); head.style.visibility = ''; run(head, [{ opacity: 0 }, { opacity: 1 }], 420, 160, 'ease-out'); }
+      fly.onfinish = () => { if (op && !op.done) { head.style.visibility = ''; run(logo, [{ opacity: 1 }, { opacity: 0 }], 240, 0, 'linear'); } };
     } else run(logo, [{ opacity: 1 }, { opacity: 0 }], 260, 0, 'ease-out');
     const wait = el.querySelector('.op-wait');
     if (wait) wait.style.display = 'none';

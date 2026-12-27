@@ -106,8 +106,8 @@
   A.writeSettings = function () { A.S.unit = RP.ui.lastUnit; RP.store.set('settings5', JSON.parse(JSON.stringify(A.S))); };
   // 7.0.0: the company's values stay as the company has them on a phone that may not change them, and go to Arka from the Owner's (company.js)
   A.saveSettings = function () { RP.company.guard(A.S); A.writeSettings(); RP.company.touched(); };
-  // the logo on Home: the company's own from Company settings, else the ST Green logo
-  A.homeLogo = () => { const im = $('homeLogo'); if (im && RP.doc) im.src = RP.doc.logoSrc(); };
+  // 7.0.0: the head of Home and of the login has the name of the app; the logo of the company stands on what the customer gets. In SuryaX Test the word is beside the name
+  A.nameTag = () => (RP.testapp && RP.testapp.on ? h('span', { class: 'nm-t', text: 'Test' }) : null);
 
   /* 7.0.0: the screen of the phone stays on while a plan is open (Phone settings, Keep the screen on): with the tape in both hands it locked between two numbers. After ten minutes
      without a touch (an assumption: longer than a walk down and up again) it sleeps as the phone is set. want: a tool that needs it for itself, the camera or a video being made */
@@ -151,7 +151,6 @@
     state.screen = 'home';
     A.awake.tick();
     $('home').hidden = false; $('edit').hidden = true; $('login').hidden = true;
-    A.homeLogo();
     await A.drawHome();
     if (from !== 'home' && state.screen === 'home') RP.motion.enter($('homeBody'));
     // the plan just left goes to Arka now, not in a minute
@@ -1133,6 +1132,7 @@
   A.init = function () {
     $('newPlan').append(ic('plus', 22), 'New plan');
     $('newPlan').onclick = () => A.newPlanSheet();
+    const tag = A.nameTag(); if (tag) $('homeLogo').after(tag);
     $('homeMenu').innerHTML = icon('more', 22);
     $('homeMenu').onclick = () => RP.share.homeMenu();
     $('btnBack').innerHTML = icon('back', 24);

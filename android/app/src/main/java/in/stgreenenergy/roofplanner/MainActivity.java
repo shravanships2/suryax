@@ -161,13 +161,15 @@ public class MainActivity extends Activity {
     /* The colours of the bar at the top and of the one at the foot, going over in ms (the opening: the sky reaches to
        the top edge of the screen and the ground of the roofs to the lower one, then the ground of the app). The curve and
        the way two colours are mixed are those of the page (ease-out, one laid over the other), so the bars and the page
-       go over as one. Before Android 8.1 the foot bar stays as it is. */
-    private void paintBars(final int top, final int foot, int ms) {
+       go over as one. Before Android 8.1 the foot bar stays as it is. 7.0.0, wait: they begin that many ms later: the
+       ground of the page opens only then, and the page itself is reading the app and could not say it in time. */
+    private void paintBars(final int top, final int foot, int wait, int ms) {
         if (barsRun != null) barsRun.cancel();
         final int top0 = getWindow().getStatusBarColor();
         final int foot0 = getWindow().getNavigationBarColor();
         barsRun = ValueAnimator.ofFloat(0f, 1f);
         barsRun.setInterpolator(new PathInterpolator(0f, 0f, 0.58f, 1f));
+        barsRun.setStartDelay(Math.max(0, Math.min(2000, wait)));
         barsRun.setDuration(Math.max(0, Math.min(2000, ms)));
         barsRun.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
@@ -720,7 +722,18 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    paintBars(colour(top), colour(foot), ms);
+                    paintBars(colour(top), colour(foot), 0, ms);
+                }
+            });
+        }
+
+        /** The same, begun after wait ms (the opening). */
+        @JavascriptInterface
+        public void barsAt(final String top, final String foot, final int wait, final int ms) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    paintBars(colour(top), colour(foot), wait, ms);
                 }
             });
         }

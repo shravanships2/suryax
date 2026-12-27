@@ -20,7 +20,7 @@
    until the whole row stands in the card, and the morning turns into the sky of the hour (op-now, set by motion.js) on
    the way. Larger than the screen, so that its round corners (drawn for the size it ends at) stay outside until it
    shrinks */
-.op-sky{position:absolute;left:-8%;top:-8%;width:116%;height:116%;opacity:0;overflow:hidden;will-change:transform,opacity}
+.op-sky{position:absolute;left:-8%;top:-8%;width:116%;height:116%;overflow:hidden;will-change:transform,opacity}
 .op-sky i{position:absolute;inset:0;display:block}
 .op-sky .op-via,.op-sky .op-now{opacity:0;bottom:auto;height:0;will-change:opacity}
 /* the roofs at sunrise (skyline.js; the colours are those of engine/greet.js at 3 degrees in the morning): they come up
@@ -31,44 +31,61 @@
 .op-lay.far{transform:translate3d(0,120px,0)}.op-lay.mid{transform:translate3d(0,170px,0)}.op-lay.near{transform:translate3d(0,230px,0)}
 .op-dawn{background:linear-gradient(180deg,#A6C8F0 0,#B9D3F1 14%,#E3E2EA 56%,#FBDDB6 92%,#FBDDB6 100%)}
 .op-c{position:absolute;left:50%;top:calc(50% + var(--cy,0px));width:0;height:0}
-.op-logo{position:absolute;left:-100px;top:-58.7px;width:200px;height:117.4px;will-change:transform}
-/* the sun: 84 px, as the phone's start screen shows it, in the middle; its place in the logo is 48 px wide */
-.op-x,.op-y{position:absolute;left:0;top:0;width:0;height:0}
-.op-x{left:100px;top:58.7px;will-change:transform}
-.op-y{will-change:transform}
+/* 7.0.0: the name SuryaX. The numbers of the drawing (img/suryax.svg) are put into the style by open.js: --ox --oy the middle of the screen in the box of the name, --sx --sy the way of the sun from there to the end of the X,
+   --ss how small it gets, --hx --hy where its light begins, --an how that leans */
+.op-logo{position:absolute;will-change:transform}
+/* every letter comes up from behind an edge at its own foot, one after the other; the dark stroke of the X is the sixth */
+.op-l{position:absolute;overflow:hidden}
+.op-l svg{display:block;width:100%;height:100%;transform:translate3d(0,104%,0);will-change:transform}
+.op-beam{position:absolute;inset:0;transform:rotate(var(--an)) scaleY(0) rotate(calc(-1*var(--an)));transform-origin:var(--hx) var(--hy);will-change:transform}
+.op-beam svg{display:block;width:100%;height:100%}
+/* the sun: 84 px, as the phone's start screen shows it, in the middle of the screen */
+.op-x,.op-y{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
+.op-x{left:var(--ox);top:var(--oy)}
 .op-sun{position:absolute;left:-42px;top:-42px;width:84px;height:84px;will-change:transform}
 .op-sun::before{content:"";position:absolute;inset:-33%;border-radius:50%;background:radial-gradient(closest-side,rgba(249,178,51,.34) 45%,rgba(249,178,51,0) 100%);z-index:-1}
-/* its light over the sky, once, as it begins to rise */
-.op-glow{position:absolute;left:-380px;top:-380px;width:760px;height:760px;opacity:0;transform:scale(.18);border-radius:50%;background:radial-gradient(closest-side,rgba(255,240,214,.95) 0,rgba(255,238,210,.52) 34%,rgba(255,238,214,0) 100%);will-change:transform,opacity}
-/* the words come up from behind their own lower edge; GREEN is the horizon the sun rises from */
-.op-w{position:absolute;left:0;width:200px;overflow:hidden}
-.op-st{top:18.6px;height:44.9px}.op-gr{top:70.7px;height:44.3px}
-.op-w svg{display:block;width:200px;height:auto;transform:translateY(108%);will-change:transform}
-.op-own{position:absolute;left:0;top:50px;width:200px;height:74px;object-fit:contain;opacity:0;transform:translateY(18px);will-change:transform,opacity}
-.op-wait{position:absolute;left:-15px;top:96px;opacity:0}
-.op.go .op-sky{animation:op-in .7s .06s ease-out forwards}
-.op.go .op-lay{animation:op-rise 1s .06s cubic-bezier(.16,1,.3,1) forwards}
-.op.go .op-lay.mid{animation-delay:.1s}.op.go .op-lay.far{animation-delay:.16s}
-.op.go .op-glow{animation:op-gl 1.05s .06s cubic-bezier(.2,.6,.2,1) forwards}
-.op.go .op-x{animation:op-x .86s .1s cubic-bezier(.45,.02,.12,1) forwards}
-.op.go .op-y{animation:op-y .86s .1s cubic-bezier(.3,.7,.12,1) forwards}
-.op.go .op-sun{animation:op-s .86s .1s cubic-bezier(.4,.05,.12,1) forwards}
-.op.go .op-gr svg{animation:op-up .85s .16s cubic-bezier(.16,1,.3,1) forwards}
-.op.go .op-st svg{animation:op-up .85s .27s cubic-bezier(.16,1,.3,1) forwards}
-.op.go .op-own{animation:op-own .7s .24s cubic-bezier(.16,1,.3,1) forwards}
-.op.own.go .op-x{animation-name:op-x2}.op.own.go .op-y{animation-name:op-y2}
-/* an app that is long in loading (an old phone, a first start) says so under the logo: three drops */
+/* its light as it stands at the end of the X, once */
+/* (under the letters: over them it took their green away) */
+.op-glow{position:absolute;left:-300px;top:-300px;width:600px;height:600px;opacity:0;transform:scale(.12);border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,150,.95) 0,rgba(255,232,178,.5) 30%,rgba(255,238,206,0) 100%);will-change:transform,opacity}
+/* the ground of the app in two halves over the morning. They meet along the light of the X, drawn on through the whole screen, and go apart from there; the edge of each is lit (one of them goes a pixel under the other:
+   between two slanted edges a hair of the morning was seen) */
+.op-ax{position:absolute;left:calc(50% + var(--sx,0px));top:calc(50% + var(--cy,0px) + var(--sy,0px));width:0;height:0;transform:rotate(var(--an,0deg))}
+.op-cv{position:absolute;top:-100vmax;width:110vmax;height:200vmax;background:var(--bg);will-change:transform}
+.op-cv.l{right:-1px}.op-cv.r{left:0}
+.op-cv i{position:absolute;top:15vmax;bottom:15vmax;width:96px;opacity:0;will-change:opacity}
+.op-cv.l i{right:0;background:linear-gradient(270deg,rgba(255,224,150,.95),rgba(255,236,196,.45) 38%,rgba(242,242,247,0))}
+.op-cv.r i{left:0;background:linear-gradient(90deg,rgba(255,224,150,.95),rgba(255,236,196,.45) 38%,rgba(242,242,247,0))}
+.op-ray{position:absolute;left:-1.5px;top:-85vmax;width:3px;height:170vmax;opacity:0;transform:scaleY(0);background:linear-gradient(180deg,rgba(255,206,92,0) 14%,#FFD270 50%,rgba(255,206,92,0) 86%);will-change:transform,opacity}
+.op-wait{position:absolute;left:-15px;top:44px;opacity:0}
+/* ms: 0 to 520 the sun goes up to its place, 30 to 700 the letters; 440 to 660 its light falls through the X and on over the screen; from 600 the ground opens, out of sight by 900; 960 Home comes in, when it stands (motion.js) */
+.op.go .op-x{animation:op-x .5s .02s cubic-bezier(.5,.02,.18,1) forwards}
+.op.go .op-y{animation:op-y .5s .02s cubic-bezier(.22,.7,.2,1) forwards}
+.op.go .op-sun{animation:op-s .5s .02s cubic-bezier(.4,.05,.2,1) forwards}
+.op.go .op-l svg{animation:op-up .52s cubic-bezier(.16,1,.3,1) forwards;animation-delay:calc(.03s + var(--i)*.036s)}
+.op.go .op-glow{animation:op-gl .7s .4s cubic-bezier(.2,.6,.2,1) forwards}
+.op.go .op-beam{animation:op-bm .24s .43s cubic-bezier(.3,.1,.2,1) forwards}
+.op.go .op-ray{animation:op-ry .36s .49s cubic-bezier(.3,.1,.2,1) forwards}
+.op.go .op-cv i{animation:op-in .16s .54s ease-out forwards}
+.op.go .op-cv.l{animation:op-cl .46s .6s cubic-bezier(.5,0,.3,1) forwards}
+.op.go .op-cv.r{animation:op-cr .46s .6s cubic-bezier(.5,0,.3,1) forwards}
+/* the morning: the roofs are on their way up when the ground opens */
+.op.go .op-lay{animation:op-rise .62s .5s cubic-bezier(.16,1,.3,1) forwards}
+.op.go .op-lay.mid{animation-delay:.52s}.op.go .op-lay.far{animation-delay:.55s}
+/* an app that is long in loading (an old phone, a first start) says so under the name: three drops */
 .op.go .op-wait{animation:op-in .4s 1.7s ease-out forwards}
+/* Home comes in: the two halves are out of the screen */
+.op.bare .op-ax{display:none}
 @keyframes op-in{to{opacity:1}}
 @keyframes op-rise{to{transform:none}}
-@keyframes op-gl{0%{opacity:0;transform:scale(.18)}30%{opacity:.9}100%{opacity:0;transform:none}}
-@keyframes op-x{to{transform:translate3d(39.7px,0,0)}}
-@keyframes op-y{to{transform:translate3d(0,-15.6px,0)}}
-@keyframes op-x2{to{transform:none}}
-@keyframes op-y2{to{transform:translate3d(0,-42px,0)}}
-@keyframes op-s{to{transform:scale(.571)}}
-@keyframes op-up{to{transform:none}}
-@keyframes op-own{to{opacity:1;transform:none}}
+@keyframes op-gl{0%{opacity:0;transform:scale(.12)}35%{opacity:.9}100%{opacity:0;transform:none}}
+@keyframes op-x{to{transform:translate3d(var(--sx),0,0)}}
+@keyframes op-y{to{transform:translate3d(0,var(--sy),0)}}
+@keyframes op-s{to{transform:scale(var(--ss))}}
+@keyframes op-up{to{transform:translate3d(0,0,0)}}
+@keyframes op-bm{to{transform:rotate(var(--an)) scaleY(1) rotate(calc(-1*var(--an)))}}
+@keyframes op-ry{0%{opacity:0;transform:scaleY(0)}20%{opacity:1}55%{opacity:.8;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1)}}
+@keyframes op-cl{to{transform:translate3d(-78vmax,0,0)}}
+@keyframes op-cr{to{transform:translate3d(78vmax,0,0)}}
 
 /* ---------- the greeting: a scene: the sky of the hour, the sun on its path, the rooftops of Agra ---------- */
 .hero{position:relative;margin:2px 16px 0;border-radius:24px;overflow:hidden;background:var(--bg);isolation:isolate;touch-action:pan-y}

@@ -1723,7 +1723,7 @@
       if (!mine.length || !RP.company.may()) return;
       A.S.company = Object.assign({}, A.S.company || {});
       for (const k of mine) A.S.company[k] = String(f[k] || '').trim();
-      A.saveSettings(); A.homeLogo();
+      A.saveSettings();
     };
     return sheet({ title: 'Company', tall: true, company: true, cls: 'set', onClose: () => { keep(); if (after) after(); }, content: () => {
       const img = h('img', { class: 'logo-pv', src: f.logo || ART.logo, alt: 'Logo' });

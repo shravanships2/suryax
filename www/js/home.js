@@ -239,14 +239,16 @@
   HM.noVisits = function () { if (visits === null) HM.visits(undefined); };
 
   /* where the sun of the card stands on the screen, for the one that comes up from the login's button: { x, y, d (px
-     across) }; by night the sun in the logo of the head; null: neither */
+     across) }; by night the sun of the name in the head; null: neither */
   HM.sunAt = function () {
     const D = drawn;
     if (D && D.arm && !D.arm.hidden && D.up) { const r = D.sun.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width }; }
     const img = $('homeLogo'), r = img && img.getBoundingClientRect();
-    if (!r || !/stg-logo\.svg$/.test(img.src)) return null;
-    const k = r.height / 196;
-    return { x: r.left + 334 * k * 0.6985, y: r.top + r.height * 0.367, d: 334 * k * 0.24 };
+    const N = RP.name;
+    if (!r || !(r.height > 0) || !N) return null;
+    // (the sun at the end of the X, by the numbers of the drawing: name.js)
+    const k = r.height / N.box[3];
+    return { x: r.left + (N.sun[0] - N.box[0]) * k, y: r.top + (N.sun[1] - N.box[1]) * k, d: 2 * N.sun[2] * k };
   };
   /* once, as the app opens on Home or on the login, or after a login (motion.js), on the scene that has just come to its
      place: the greeting comes up line by line, the times of the day on the ground, and the sun goes from sunrise to where

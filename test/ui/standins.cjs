@@ -252,7 +252,7 @@ function fakePhone() {
     openShared(name) { F.opened.push(name); return !!F.shared[name]; },
     keepAwake() {},
     // 6.19.1: a start: told that the page has painted; the colours of its bars, with the time asked for
-    painted() { F.painted = (F.painted || 0) + 1; }, centre() { return 0; }, bars(top, foot, ms) { (F.bars = F.bars || []).push([top, foot, ms]); },
+    painted() { F.painted = (F.painted || 0) + 1; }, centre() { return 0; }, bars(top, foot, ms) { (F.bars = F.bars || []).push([top, foot, ms]); }, barsAt(top, foot, wait, ms) { (F.bars = F.bars || []).push([top, foot, ms, wait]); },
     folderState() { return F.state; }, folderPath() { return 'Documents/SuryaX'; }, folderAsk() { F.asked++; },
     folderWriteText(part, name, text) { if (!ok()) return false; F.folder[part][name] = text; keep(); return true; },
     folderWrite(part, name, b64) { if (!ok()) return false; F.folder[part][name] = 'bytes ' + b64.length; keep(); return true; },
