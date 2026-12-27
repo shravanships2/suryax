@@ -24,8 +24,8 @@
   /* the day shown, checked once and kept while nothing it depends on changes */
   let dayC = { key: null, v: null };
   function dayNow() {
-    const st = A.state, p = st.plan, res = st.res, key = JSON.stringify([p.view.day === 'today' ? SH.dayOf('today') : p.view.day, p.updated, p.blocks.length, p.tables.map((t) => [t.cx, t.cy, t.az, t.size, t.skip]), p.site.faces, A.S.checkFrom, A.S.checkTo]);
-    if (dayC.key !== key || dayC.res !== res) dayC = { key, res, v: SH.dayShade(res.W, res.tables, A.S, p.view.day, A.S.checkFrom, A.S.checkTo) };
+    const st = A.state, p = st.plan, res = st.res, key = JSON.stringify([p.view.day === 'today' ? SH.dayOf('today') : p.view.day, p.updated, p.blocks.length, p.tables.map((t) => [t.cx, t.cy, t.az, t.size, t.skip]), p.site.faces, A.PS().checkFrom, A.PS().checkTo]);
+    if (dayC.key !== key || dayC.res !== res) dayC = { key, res, v: SH.dayShade(res.W, res.tables, A.PS(), p.view.day, A.PS().checkFrom, A.PS().checkTo) };
     return dayC.v;
   }
   N.dayNow = dayNow;
@@ -50,7 +50,7 @@
       chip(st.score, 'Solar access', 'score', () => { st.score = !st.score; A.rebuild(); A.redraw(); }),
       chip(st.map, 'Irradiance map', 'map', () => RP.sunmap.toggle()),
       chip(st.zone, 'Shadow area', 'zone', () => { st.zone = !st.zone; A.rebuild(); A.redraw(); })));
-    const said = [st.score ? '<b>Solar access</b>: each panel by its share of the year. Green 95% and up, amber 85, orange 75, red below.' : '', st.zone ? '<b>Shadow area</b>: where a building 3 m taller than the house roof would shade it, ' + R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo) + ', all year.' : ''].filter(Boolean);
+    const said = [st.score ? '<b>Solar access</b>: each panel by its share of the year. Green 95% and up, amber 85, orange 75, red below.' : '', st.zone ? '<b>Shadow area</b>: where a building 3 m taller than the house roof would shade it, ' + R.hourText(A.PS().checkFrom) + ' to ' + R.hourText(A.PS().checkTo) + ', all year.' : ''].filter(Boolean);
     if (said.length) t.appendChild(h('p', { class: 'hint', html: said.join(' ') }));
 
     const sh = res && res.shade;
@@ -59,13 +59,13 @@
 
     // the time shown: it follows the slider
     nowRow = h('div', { class: 'kv', data: { sun: 'now' } });
-    const d = dayNow(), months = res.unitsMonth, mi = SH.dayOf(day).m - 1, hours = R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo);
+    const d = dayNow(), months = res.unitsMonth, mi = SH.dayOf(day).m - 1, hours = R.hourText(A.PS().checkFrom) + ' to ' + R.hourText(A.PS().checkTo);
     t.appendChild(h('div', { class: 'g', style: { marginTop: '10px' } }, nowRow));
     // the day shown, in the check hours
     t.appendChild(lbl((day === 'today' ? 'Today' : dayName(day)) + ', ' + hours));
     const runs = [];
     for (const s of d.steps) { const l = runs[runs.length - 1]; if (s.k) { if (l && l.on) l.b = s.h; else runs.push({ on: true, a: s.h, b: s.h }); } else if (l) l.on = false; }
-    const last = d.steps.length ? d.steps[d.steps.length - 1].h : A.S.checkTo, runText = runs.map((r) => R.hourText(r.a) + ' to ' + R.hourText(Math.min(last, r.b + 1 / 6))).join(' · ');
+    const last = d.steps.length ? d.steps[d.steps.length - 1].h : A.PS().checkTo, runText = runs.map((r) => R.hourText(r.a) + ' to ' + R.hourText(Math.min(last, r.b + 1 / 6))).join(' · ');
     t.appendChild(h('div', { class: 'g', data: { day: 'check' } },
       kv('Shadow-free period', d.panels ? (d.free ? R.hourText(d.free[0]) + ' to ' + R.hourText(d.free[1]) : 'None') : hours, null, { data: { row: 'free' } }),
       kv('Panels shaded', d.panels ? d.panels + ' of ' + d.n : 'None', d.panels ? runText : d.thin ? 'Thin shadow line of the ' + PLlow(R.shadeName(res.W, res.tables, d.thinId)) + ': ' + d.thin + (d.thin === 1 ? ' panel' : ' panels') : null, { data: { row: 'shaded' } }),
@@ -109,7 +109,7 @@
   };
   /* what shades the panels at the time shown */
   function nowText() {
-    const st = A.state, res = st.res, v = st.plan.view, s = SH.dayShade(res.W, res.tables, A.S, v.day, v.time, v.time, 1), x = s.steps[0];
+    const st = A.state, res = st.res, v = st.plan.view, s = SH.dayShade(res.W, res.tables, A.PS(), v.day, v.time, v.time, 1), x = s.steps[0];
     if (!x || x.el <= 1) return 'The sun is down';
     if (!x.k) return 'No panels shaded';
     const names = x.by.slice(0, 2).map((b) => PLlow(R.shadeName(res.W, res.tables, b.id)));

@@ -137,10 +137,13 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .cd .ln small{font-size:12px;line-height:14px;color:var(--ink3);font-weight:500}
 .cd:active,.tile:active{background:#F1F1F5}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;padding:0 12px}
-.cards .cd{min-width:0}
+/* 7.0.0: the cells of a card begin at one line, at the top and at the left, whatever stands in them: a cell with two lines beside one with three */
+.cards .cd{min-width:0;padding:8px 10px 9px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+.cards .cd .hint{padding:3px 0 1px}
 .cards .cd b{overflow:hidden;text-overflow:ellipsis}
 .stepper .stp{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:1px}
-.stepper .stp button{min-width:30px;height:26px;border-radius:8px;background:#EEF0F3;font-size:16px;font-weight:700;color:var(--ink)}
+.stepper .stp button{min-width:40px;height:34px;border-radius:9px;background:#EEF0F3;font-size:17px;font-weight:700;color:var(--ink);position:relative}
+.stepper .stp button::after{content:"";position:absolute;left:-2px;right:-2px;top:-5px;bottom:-5px}
 .stepper .stp button.on{background:var(--tint);color:#FFFFFF}
 .stepper .stp b{font-size:16px}
 .tile{flex:0 0 auto;width:84px;min-height:76px;background:var(--card);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;line-height:14px;font-weight:600;color:var(--ink);text-align:center;padding:6px 4px}
@@ -396,14 +399,13 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .cards .cd.wide{grid-column:1/-1}
 .setpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin-top:5px}
 .setpick button{height:46px;border-radius:10px;background:#EEF0F3;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;padding:0 5px;overflow:hidden}
-.setpick button b{font-size:15px;line-height:18px;white-space:nowrap}
+.setpick button b{font-size:14px;line-height:18px;white-space:nowrap}
 .setpick button small{font-size:12px;line-height:14px;color:var(--ink2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* 6.14: a heading between the parts of a card (Bharat, 11 Dec: "their adjustments are mixed"): the duct, then its shade */
 .cards .cdsec{grid-column:1/-1;font-size:12.5px;line-height:16px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;padding:10px 4px 0}
 .cards .tri{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .cards .tri.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.cards .tri.n1{grid-template-columns:minmax(0,1fr)}
 .cards .tri .trl{grid-column:1/-1;font-size:12px;line-height:15px;color:var(--ink2);padding:2px 4px 0;margin-bottom:-2px}
-.cards .tri .cd{min-width:0;padding:8px 10px 9px}
 .cards .tri .cd b{font-size:15.5px}
 .setpick button.on{background:var(--tint);color:#FFFFFF}
 .setpick button.on small{color:rgba(255,255,255,.88)}
@@ -419,12 +421,13 @@ ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px
 
 /* 6.3.2: the menus. The outputs of a plan as tiles, the lead and its sync at the head, groups apart. */
 .qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 16px 4px}
+.qa.three{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 .qa button{background:var(--card);border:none;border-radius:14px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;line-height:15px;font-weight:600;color:var(--ink);min-width:0}
 .qa button span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qa .it{width:40px;height:40px;border-radius:12px}
 .qa button:active{background:#F7F7FA}
 /* 7.0.0: "Design PDF" was cut on a phone of 360 px */
-@media (max-width:380px){.qa{gap:6px;margin:0 12px 4px}.qa button{font-size:12px;letter-spacing:-.1px}}
+@media (max-width:380px){.qa{gap:6px}.qa button{font-size:12px;letter-spacing:-.1px}}
 .mhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 20px 16px}
 .msave{margin:0 16px;display:flex;flex-direction:column;gap:2px}
 .msave .cap{padding:6px 4px 0}
@@ -568,9 +571,6 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sx-code .m{flex:1;min-width:0}.sx-code small{display:block;font-size:12px;line-height:15px;color:var(--ink2)}
 .sx-code b{display:block;font-size:19px;line-height:25px;font-weight:700;font-variant-numeric:tabular-nums}
 .sx-code img{width:116px;height:72px;object-fit:contain;flex-shrink:0}
-.sx-sw{width:44px;height:26px;border-radius:13px;background:#D5D5DB;position:relative;flex-shrink:0}
-.sx-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .15s}
-.sx-sw.on{background:var(--tint)}.sx-sw.on::after{left:21px}
 .sx-two{display:flex;gap:8px;padding:12px 16px 0}.sx-two .bt{flex:1;height:46px;font-size:15px}
 /* 6.14.2: where a number comes from, under its name; the Steel table of a type's page, a row a part with its section */
 .sx-mk{display:inline-block;align-self:flex-start;margin-top:4px;height:19px;line-height:19px;padding:0 8px;border-radius:10px;font-size:12px;font-weight:700;background:#ECECF0;color:var(--wait)}
@@ -639,7 +639,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 /* 6.19.0: where the outputs go (share.js, toRow), over the four of them */
 .tray .g.sendto{margin:10px 12px 8px}
 .tray .row.send .tile.wide{flex:1 1 0;width:auto;min-width:0}
-.tray .row.send .tile small{white-space:normal}
+.tray .row.send .tile{justify-content:flex-start;padding:10px 6px 9px;min-height:0}
 /* 7.0.0: 6 px to each side of its cell for every label, also where the letters are drawn a little wider */
 @media (max-width:380px){.tray .row.send{gap:6px;padding:0 10px}.tray .row.send .tile span,.tray .row.send .tile small{letter-spacing:-.15px}}
 /* 6.16.0: the Sun map: its key under the time on the view, the best position on the roof */
@@ -663,7 +663,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .btns.three{flex-wrap:nowrap;gap:7px}
 .btns.three .bt{min-width:0;font-size:14.5px;padding:0 8px;white-space:nowrap}
 .btns.three .bt.f{flex:1.5 1 auto}
-.setpick.two button b{font-size:13.5px}
+.setpick.two button b{font-size:14px}
 .cd .sub2{display:block;font-size:12px;line-height:14px;color:var(--ink2);margin:7px 0 -1px}
 /* 6.16.0: the Sun tab of the fifth paper */
 .tray .row.days{flex-wrap:nowrap}
@@ -884,7 +884,8 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .kpad .kp-seg{margin:0;flex:none}
 .kpad .kp-seg button{height:32px;font-size:13px;padding:0 6px;min-width:44px;flex:none;position:relative}
 .kpad .kp-seg button::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
-.kp-x{width:40px;height:36px;border-radius:10px;background:var(--mint);color:var(--tintd);display:flex;align-items:center;justify-content:center;border:none;flex:none}
+.kp-x{width:44px;height:34px;border-radius:17px;background:var(--mint);color:var(--tintd);display:flex;align-items:center;justify-content:center;border:none;flex:none;position:relative}
+.kp-x::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
 .kp-x:active{background:#D6EAD8}
 .kpad .kp-note{padding:0 20px;min-height:0;font-size:12.5px;line-height:16px}
 .kpad .kp-note:empty{display:none}

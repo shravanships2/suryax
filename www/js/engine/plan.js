@@ -10,19 +10,20 @@
   const G = RP.geo, K = RP.kit;
 
   const SETTINGS = {
-    version: 16,           // 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2); 10: the 4 kW set in the ZAM kit (6.6.2); 11: structure types (6.13.0); 12: the civil block 240 × 200 × 130 (6.13.0); 13: the civil block 250 × 250 × 140 (6.14.1); 14: the 4-panel table offered in both of his types, where each number comes from (6.14.2); 15: the four sets offered in both, joined into tables of up to 20 panels (6.16.0); 16: the availability of the site-cut sizes and of the column extension (6.18.0)
-    executive: '', executives: [],
+    version: 17,           // 17 (7.0.0): the company's settings come from Arka (company.js); 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2); 10: the 4 kW set in the ZAM kit (6.6.2); 11: structure types (6.13.0); 12: the civil block 240 × 200 × 130 (6.13.0); 13: the civil block 250 × 250 × 140 (6.14.1); 14: the 4-panel table offered in both of his types, where each number comes from (6.14.2); 15: the four sets offered in both, joined into tables of up to 20 panels (6.16.0); 16: the availability of the site-cut sizes and of the column extension (6.18.0)
+    executive: '',
     floorH: 3200,          // one floor, mm (10' 6")
     parapetH: 900, parapetT: 150,
     wallGap: 300,          // panels from the inside face of the wall (parapet)
     itemGap: 300,          // low panels from things on the roof
     clearance: 150,        // raised panels above a thing under them, and above a wall they pass over
     steelClear: 50,        // steel of a table from a thing beside it
-    walkway: 600,          // less than this between a civil block and a wall or thing: no way past
+    walkway: 600,          // read by nothing since the blocks (5.0); it stays because the mark of every design that was sent counts it (engine/link.js, RULES)
     emptyAt: 'front',      // places left empty on a set: 'front' or 'back' (middle of that row) or 'end'
     roomClear: 300,        // a raised structure above a room it passes over
     feet: 'cards',         // feet beside mm: 'cards' (on the cards too) or 'pad' (on the pad only)
     eyeH: 1520,
+    city: '', awake: true, contrast: false,   // 7.0.0, Phone settings: the city of a new plan without a lead ('': the company's place), the screen kept on, high contrast
     // 6.3.2: units per kW a year, Uttar Pradesh's average as SolarSquare publishes it (Bharat, 8 Dec: "keep
     // solar square one for up"), spread over the months by their month table (report.js, GEN_SHARE)
     unitsPerKwp: 1310,
@@ -347,6 +348,18 @@
     }
     p.inside = 2;
   }
+  /* 7.0.0: the company's rules a plan keeps from the day it was made (plan.rules, read by RP.cities.settings): what decides where a table may stand and what is counted. Not among them:
+     who the company is, what is offered, how its documents look: those are read as they are today. pin: writes down what the plan has not kept yet; fresh: from the settings as they
+     are now (a new plan, or one that takes over the company's values of today) */
+  const RULES = ['wallGap', 'itemGap', 'clearance', 'steelClear', 'tankGap', 'emptyAt', 'checkFrom', 'checkTo', 'parapetT'];
+  function pin(plan, S, fresh) {
+    const now = RP.cities.settings(fresh ? Object.assign({}, plan, { rules: null }) : plan, fresh ? Object.assign({}, S, { before: null }) : S), r = fresh || !plan.rules ? {} : plan.rules;
+    for (const k of RULES) if (r[k] === undefined && now[k] !== undefined) r[k] = now[k];
+    if (r.unitsPerKwp === undefined && now.unitsPerKwp != null) { r.unitsPerKwp = now.unitsPerKwp; r.city = (plan.site && plan.site.cityId) || ''; }
+    plan.rules = r;
+    return plan;
+  }
+  const rulesOf = (S) => { const r = {}; for (const k of RULES) if (S[k] !== undefined) r[k] = S[k]; if (S.unitsPerKwp != null) r.unitsPerKwp = S.unitsPerKwp; return r; };
   function newPlan(S, opts) {
     const s = mergeDeep(SETTINGS, S || {});
     const now = new Date().toISOString(), o = opts || {};
@@ -1485,6 +1498,6 @@
     p.site.sides = rest.sort((a, b) => a.wall - b.wall);
     return p;
   }
-  RP.plan = { reachOf, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { RULES, pin, rulesOf, reachOf, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

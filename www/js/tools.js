@@ -18,7 +18,7 @@
   const TL = (RP.tools = {});
   let open = null;
   const rad = (d) => (d * Math.PI) / 180, deg = (r) => (r * 180) / Math.PI;
-  const awake = (on) => { try { if (root.RoofNative && RoofNative.keepAwake) RoofNative.keepAwake(on); } catch (e) { /* browser */ } };
+  const awake = (on) => A.awake.want('tool', on);
 
   TL.back = function () {
     if (!open) return false;

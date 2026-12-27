@@ -384,10 +384,11 @@
     // (while the line above has its two choices, the Send of the row below is one of them)
     t.appendChild(h('div', { class: 'g sendto' + (t.querySelector('[data-before]') ? ' asked' : '') }, row, RP.linkui.row()));
     t.appendChild(h('div', { class: 'row send' },
-      tile('file', 'Design PDF', 'all views', () => RP.doc.open()),
-      tile('video', 'Video', 'for the customer', () => RP.video.open()),
-      tile('wa', 'Message', 'with the figures', H.message),
-      tile('image', 'Image', 'of this view', H.picture)));
+      // (7.0.0: a second line of one line each: the four names stand at one height)
+      tile('file', 'Design PDF', 'All views', () => RP.doc.open()),
+      tile('video', 'Video', 'With music', () => RP.video.open()),
+      tile('wa', 'Message', 'Figures', H.message),
+      tile('image', 'Image', 'This view', H.picture)));
     t.appendChild(h('div', { class: 'tlbl', text: 'This plan' }));
     const nx = A.guideNow();
     t.appendChild(h('div', { class: 'g' },
@@ -446,7 +447,10 @@
     sheet({ title: 'Customer', tall: true, content: (api) => {
       const inp = (key, label, type) => h('div', { class: 'field' }, h('label', { text: label }), h('input', { class: 'inp', type: type || 'text', value: f[key] || '', oninput: (e) => { f[key] = e.target.value; } }));
       // 6.11: Plan name, for a lead with several plans ("Option 2: 5 kW on the main roof")
-      return [inp('customer', 'Name'), inp('mobile', 'Mobile', 'tel'), inp('address', 'Address or area'), inp('title', 'Plan name (optional, for several plans of one customer)'), inp('executive', 'Measured by'), inp('notes', 'Notes'),
+      // 7.0.0: a second person who goes on with the plan puts the own name in with one tap
+      const me = (RP.arka.me() || {}).name || A.S.executive || '', by = inp('executive', 'Measured by');
+      if (me && me !== (f.executive || '').trim()) by.appendChild(h('div', { class: 'chips' }, h('button', { class: 'chip', data: { act: 'me' }, text: me, onclick: (e) => { f.executive = me; by.querySelector('input').value = me; e.currentTarget.parentNode.remove(); } })));
+      return [inp('customer', 'Name'), inp('mobile', 'Mobile', 'tel'), inp('address', 'Address or area'), inp('title', 'Plan name (optional)'), by, inp('notes', 'Notes'),
         h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', text: 'Save', onclick: () => { api.close(); A.change((pp) => { for (const k of ['customer', 'mobile', 'address', 'title', 'executive', 'notes']) pp.site[k] = (f[k] || '').trim(); if (!pp.site.title) delete pp.site.title; }, { keepPanels: true }); if (f.executive && !A.S.executive) { A.S.executive = f.executive.trim(); A.saveSettings(); } } }))];
     } });
   };
@@ -457,7 +461,7 @@
     const st = A.state, p = st.plan;
     if (!st.res.shade) R.shadeOf(p, A.S, st.res);
     const nx = A.guideNow(), ready = nx.line.state === 'ok';
-    sheet({ title: 'Checklist', sub: ready ? 'All steps complete. Ready to share.' : 'Six steps of the plan. Tap a step to open its pending item.', tall: true, content: (api) => [
+    sheet({ title: 'Checklist', sub: ready ? 'All steps complete. Ready to share.' : 'Six steps of the plan', tall: true, content: (api) => [
       h('div', { class: 'g' }, nx.steps.map((x) => h('button', { class: 'c step ' + x.state, data: { step: x.key, state: x.state }, onclick: () => { if (!x.go) return; api.close(); A.goTo(x.go); } },
         h('span', { class: 'ck' + (x.state === 'ok' ? ' on' : x.state === 'bad' ? ' bad' : ''), html: x.state === 'ok' ? icon('check', 14, 3.2) : x.state === 'bad' ? icon('x', 12, 3) : '' }),
         h('div', { class: 'm' }, h('div', { class: 't', text: x.name }), x.lines.length ? h('div', { class: 's', text: x.lines.slice(0, 3).join(' · ') + (x.lines.length > 3 ? ' · and ' + (x.lines.length - 3) + ' more' : '') }) : null),
@@ -471,152 +475,6 @@
     ] });
   };
 
-  const EMPTY = { front: 'Middle of the front row', back: 'Middle of the rear row', end: 'End with lower solar access' };
-  /* App settings, on Home only: one set for every plan on this phone, never part of a customer's
-     plan (Bharat, 7 Dec 2026: "keep the app settings separate from the plan settings"). A plan's own
-     details are its Project details. Your name, then the settings in parts, in the order of the work.
-     Each part opens on a sheet of its own over the list, so no part is mixed with another.
-     6.13.0 (Bharat, 10 Dec: "work on the app settings properly categorized and it's ui/ux"): the parts in four
-     groups, each row saying in one line what is set now. Panels and structure is gone: Panel models,
-     Structures and Inverters are rows of Equipment. */
-  // 6.14.2 (fifth paper, 3.9): App settings in five groups; the defaults of a new plan on one page (they were on five)
-  const PARTS = [
-    ['structures', 'Structure types', 'Prefabricated kits, part by part, with their parts lists'],
-    // 6.16.0 (Bharat, 22 Dec: "in settings i can change them easily and with picture in settings to pu the values")
-    ['spacing', 'Column spacing', 'Frame span, bay spacing and diagonal, on a drawing'],
-    ['panels', 'Panel models', 'Makes, wattages and sizes'],
-    ['inverters', 'Inverters', 'On-grid and hybrid models with their sizes'],
-    ['defaults', 'Defaults for new plans', 'Structure, civil block, panel, inverter, floor height, parapet, electrical layout'],
-    ['place', 'Clearances', 'Empty slots on a table, parapet clearance, clearances'],
-    ['sun', 'Sun and generation', 'Units per kW per year, the shade check hours'],
-    ['elec', 'Electrical layout', 'The cable to order, the inverters'],
-    // 7.0.0 (Bharat, 27 Dec: the CEO can add more cities in Company settings)
-    ['cities', 'Cities', 'Units per kW a year and position of each city'],
-    ['company', 'Company', 'Logo, name, phone numbers, website, contact for design queries'],
-    ['pdf', 'Design PDF and video', 'Additional notes, the approval page, generation, tolerance, video music'],
-    // 6.15.1 (Bharat, 17 Dec, 22:46: "just let me put the domain from settings")
-    ['designpage', 'Design link', 'The address of the customer\'s design page and the steps it lists'],
-    ['phone', 'Device', 'User name, feet with mm, eye height, 3D quality, guide mode, backup folder, device check'],
-  ];
-  const GROUPS = [
-    ['Equipment', [['structures', 'box3', 'gn'], ['spacing', 'width', 'tl'], ['panels', 'sun', 'yl'], ['inverters', 'bolt', 'or']]],
-    ['Defaults', [['defaults', 'plus', 'bl']]],
-    ['Company settings', [['company', 'image', 'gn'], ['cities', 'compass', 'bl']]],
-    ['Design rules', [['place', 'target', 'tl'], ['sun', 'calendar', 'yl'], ['elec', 'bolt', 'pu']]],
-    ['Documents', [['pdf', 'file', 'bl'], ['designpage', 'link', 'tl']]],
-    ['Device', [['phone', 'phone', 'gr']]],
-  ];
-  /* what each part has set now, in one line */
-  function partNow(key) {
-    const S = A.S, D = RP.doc;
-    try {
-      switch (key) {
-        case 'company': return ((S.company && S.company.name) || 'ST Green Energy') + ' · logo, phone numbers, website';
-        case 'pdf': return D.pointsOf().length + ' points · ' + (({ last: 'approval page last', separate: 'approval page apart', none: 'no approval page' })[D.approval()] || '') + ' · ' + (RP.video.musicKey() === 'none' ? 'no music' : 'music on');
-        case 'panels': return (S.panels || []).length + ' models';
-        case 'structures': { const n = RP.types.list(S).length; return 'Prefabricated kits · ' + n + (n > 1 ? ' types' : ' type'); }
-        case 'spacing': { const t = RP.types.defaultType(S), js = [...new Set([].concat(...RP.types.sortSets(t).map((k) => t.sets[k].J)))].sort((a, b) => a - b); return 'Frame span ' + U.mm(t.frame.A) + ' · bays ' + U.mm(js[0]) + (js.length > 1 ? ' to ' + U.mm(js[js.length - 1]) : ''); }
-        case 'defaults': return (S.structure.kind === 'prefab' ? RP.types.nameOf(RP.types.defaultType(S)) : RP.types.siteName(S.structure)) + ' · ' + S.panel.watt + ' W · floor ' + U.mm(S.floorH);
-        case 'inverters': return (RP.equip.INVERTERS || []).length + ' models';
-        case 'place': return (EMPTY[S.emptyAt] || EMPTY.front) + ' · parapet clearance ' + U.mm(S.wallGap);
-        case 'build': return 'Floor ' + U.mm(S.floorH) + ' · parapet ' + U.mm(S.parapetH) + ' × ' + U.mm(S.parapetT) + ' · house ' + (S.lockHouse !== false ? 'locked' : 'can be moved');
-        case 'sun': return U.num(S.unitsPerKwp) + ' units per kW a year · checked ' + R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
-        case 'cities': { const l = RP.cities.list(S), n = l.filter((c) => unitsOfCity(c) == null).length; return l.length + ' cities' + (n ? ' · ' + n + ' without units per kW' : ''); }
-        case 'elec': { const t = RP.elec.ruleText(RP.elec.ruleOf(S)); return 'Cable to order: ' + t; }
-        case 'designpage': return (S.designPage || 'Address not set') + ' · ' + RP.linkui.stepsText();
-        case 'phone': return (RP.arka.me() ? RP.arka.me().name || '' : S.executive || 'User name') + ' · ' + (S.feet === 'pad' ? 'feet on the pad only' : 'feet beside mm') + ' · 3D ' + (({ auto: 'normal', sharp: 'sharp', fast: 'fast' })[S.quality] || 'normal') + (S.guideMode ? ' · guide mode on' : '');
-      }
-    } catch (e) { /* a part not ready yet says nothing */ }
-    return '';
-  }
-  /* 7.0.0: the units per kW of a city; the company's own place has them under Sun and generation */
-  const homeCity = (c) => { const m = RP.cities.home(A.S); return !!m && m.id === c.id && !c.own; };
-  const unitsOfCity = (c) => (homeCity(c) ? A.S.unitsPerKwp : c.units);
-  const mayCities = () => !RP.arka.configured || !!(RP.arka.me() || {}).settings;
-  function saveCity(id, patch) {
-    const S = A.S, l = Array.isArray(S.cities) ? S.cities.slice() : [], i = l.findIndex((x) => x.id === id);
-    if (patch === null) { if (i >= 0) l.splice(i, 1); } else if (i >= 0) l[i] = Object.assign({}, l[i], patch); else l.push(Object.assign({ id }, patch));
-    S.cities = l; A.saveSettings();
-    // the plan that is open is worked out with the city as it is now
-    const p = A.state.plan, c = p && p.site.cityId === id ? RP.cities.get(id, S) : null;
-    if (p && A.state.screen === 'edit') { if (c) A.change((q) => RP.cities.put(q, c), { keepPanels: true }); A.evaluate(); }
-  }
-  function cityEdit(c, done) {
-    const listed = RP.cities.LIST.some((x) => x.id === c.id), may = mayCities(), v = { name: c.name || '', state: c.state || '' }, fresh = !c.id;
-    const kv = (label, sub, value, fn, key) => h('button', { class: 'kv', data: { row: key }, disabled: may ? null : true, onclick: may ? fn : null }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'vv' + (may ? '' : ' dark'), text: value }));
-    const set = (patch, api) => { Object.assign(c, patch); if (!fresh) { if (homeCity(c) && 'units' in patch && Object.keys(patch).length === 1) { A.S.unitsPerKwp = patch.units; A.saveSettings(); if (A.state.screen === 'edit') A.evaluate(); } else saveCity(c.id, listed ? Object.assign({ name: c.name, state: c.state, lat: c.lat, lon: c.lon }, patch) : patch); } api.refresh(); };
-    const text = (key, label, ph) => h('div', { class: 'field', style: { margin: '10px 12px' } }, h('label', { text: label }), h('input', { class: 'inp', type: 'text', value: v[key], placeholder: ph, data: { f: key }, oninput: (e) => { v[key] = e.target.value; } }));
-    const s = sheet({ title: fresh ? 'Add city' : c.name, sub: fresh ? 'Its position gives the sun. Units per kW a year give the generation*.' : [c.state, c.own && !listed ? 'added by the company' : ''].filter(Boolean).join(' · '), onClose: done, content: (api) => {
-      const near = c.lat != null && c.lon != null ? RP.cities.TABLES[RP.cities.tableOf(c.lat, c.lon)].name : null, u = fresh ? c.units : unitsOfCity(c);
-      return [
-        fresh ? h('div', { class: 'g' }, text('name', 'City', 'Name'), text('state', 'State', 'State')) : null,
-        h('div', { class: 'g', style: { marginTop: '10px' } },
-          kv('Units per kW a year', 'As published for the state or measured by the company', u == null ? 'Not set' : U.num(u), () => pad({ back: api, kind: 'int', unit: 'units', title: 'Units per kW a year', sub: 'Before tilt, orientation and shading. Not set: no generation is shown for this city.', value: u, min: 500, max: 2500, allowEmpty: !homeCity(c), onDone: (x) => set({ units: x }, api) }), 'units'),
-          kv('Latitude', 'Degrees north, for example from Google Maps', c.lat == null ? 'Not set' : c.lat + '\u00b0', () => pad({ back: api, kind: 'num', unit: '\u00b0', title: 'Latitude', value: c.lat, min: 6, max: 37.5, onDone: (x) => set({ lat: Math.round(x * 1e4) / 1e4 }, api) }), 'lat'),
-          kv('Longitude', 'Degrees east', c.lon == null ? 'Not set' : c.lon + '\u00b0', () => pad({ back: api, kind: 'num', unit: '\u00b0', title: 'Longitude', value: c.lon, min: 68, max: 97.5, onDone: (x) => set({ lon: Math.round(x * 1e4) / 1e4 }, api) }), 'lon'),
-          near ? h('div', { class: 'kv', data: { row: 'table' } }, h('span', { class: 'k' }, 'Monthly distribution', h('small', { text: 'Table of the nearest published city' })), h('span', { class: 'vv dark', text: c.months ? 'Own values' : near })) : null),
-        !may ? h('p', { class: 'cap', text: 'Changed by the CEO only.' }) : fresh ? h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'addcity' }, text: 'Add', onclick: () => {
-          const name = v.name.trim();
-          if (!name || c.lat == null || c.lon == null) { toast(!name ? 'Enter the name of the city.' : 'Enter the latitude and longitude.'); return; }
-          if (RP.cities.match(name, A.S)) { toast(name + ' is in the list.'); return; }
-          const id = 'c-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
-          saveCity(id, { name, state: v.state.trim(), lat: c.lat, lon: c.lon, units: c.units || null }); s.close();
-        } })) : c.own ? h('div', { class: 'acts pad' }, h('button', { class: 'bt ' + (listed ? 'gy' : 'rf') + ' bl', data: { act: 'dropcity' }, text: listed ? 'Restore the standard values' : 'Delete this city', onclick: () => { saveCity(c.id, null); s.close(); } })) : null,
-      ];
-    } });
-    return s;
-  }
-  const aboutText = () => { const v = A.state.version; return 'Version ' + ((v && v.version) || '') + (v && v.build ? ', build ' + v.build : '') + '. Developed by Shravan Chaudhary.'; };
-  /* the person on this phone: with the Arka login (6.0) the name comes from Arka and Log out is here;
-     without it, Your name as typed */
-  function who() {
-    const S = A.S, X = RP.arka, me = X.me();
-    if (X.configured) return h('div', { class: 'g' }, h('div', { class: 'c', data: { part: 'account' } }, h('span', { class: 'it soft', html: icon('user', 18) }),
-      h('div', { class: 'm' }, h('div', { class: 't', text: me ? me.name || me.phone : 'Not logged in' }), h('div', { class: 's', text: me ? 'Logged in as ' + me.phone + '. Shown as Prepared by on new plans.' : '' })),
-      me ? h('button', { class: 'bt sm gy', text: 'Log out', onclick: async () => {
-        if (await confirm({ title: 'Log out?', text: 'Plans remain on this phone. Unsynced changes sync at the next login.', yes: 'Log out' })) X.logout();
-      } }) : null));
-    return h('div', { class: 'g' }, h('div', { class: 'field', style: { margin: '10px 12px' } },
-      h('label', { text: 'User name' }),
-      h('input', { class: 'inp', value: S.executive || '', placeholder: 'Name', oninput: (e) => { S.executive = e.target.value; A.saveSettings(); } }),
-      h('p', { class: 'hint', text: 'Printed as Prepared by on the design PDF of new plans.' })));
-  }
-  /* 6.17.5 (the eighth paper, 5 E; board 7): what is not set yet, first on App settings. Column spacing: the default
-     structure type still carries its supplier's values and nobody has confirmed them for the company. Design page
-     address: not set. [[part, line]] */
-  const spacingOfSupplier = () => {
-    const TY = RP.types, t = TY.defaultType(A.S), d = (TY.DEFAULTS || []).find((x) => x.id === t.id);
-    if (!d || d.frame.A !== t.frame.A) return false;
-    return TY.sortSets(t).every((k) => !d.sets[k] || JSON.stringify([d.sets[k].J, d.sets[k].purlin, d.sets[k].rear]) === JSON.stringify([t.sets[k].J, t.sets[k].purlin, t.sets[k].rear]));
-  };
-  H.pendingSetup = function () {
-    const S = A.S, out = [];
-    try { if (S.structure.kind === 'prefab' && !S.spacingOk && spacingOfSupplier()) out.push(['spacing', 'Supplier values in use. Company values not confirmed.']); } catch (e) { /* types not ready */ }
-    if (!S.designPage) out.push(['designpage', 'Address not set. Required for the design link.']);
-    return out;
-  };
-  H.settings = function (part) {
-    if (typeof part === 'string' && part) return settingsPart(part);
-    sheet({ title: 'App settings', sub: 'Applies to every plan on this phone. Customer details are in each plan, under Project details.', tall: true, content: () => [
-      (() => {
-        const pend = H.pendingSetup();
-        if (!pend.length) return null;
-        return [h('div', { class: 'lbl hv-h', data: { group: 'pending' } }, h('span', { text: 'Pending setup' }), h('span', { class: 'hv-d att', text: pend.length === 1 ? '1 item' : pend.length + ' items' })),
-          h('div', { class: 'g ii', data: { list: 'pending' } }, pend.map(([key, line]) => {
-            const part = PARTS.find((q) => q[0] === key), row = [].concat(...GROUPS.map((g) => g[1])).find((q) => q[0] === key);
-            return h('button', { class: 'c', data: { pending: key }, onclick: () => settingsPart(key) }, h('span', { class: 'it yl', html: icon(row[1], 18) }),
-              h('div', { class: 'm' }, h('div', { class: 't', text: part[1] }), h('div', { class: 's att', text: line })), h('span', { class: 'chv', html: icon('chev', 18) }));
-          }))];
-      })(),
-      GROUPS.map(([name, rows]) => [h('div', { class: 'lbl', text: name }), h('div', { class: 'g ii' }, rows.map(([key, ico, col]) => {
-        const part = PARTS.find((q) => q[0] === key);
-        return h('button', { class: 'c', data: { part: key }, onclick: () => settingsPart(key) }, h('span', { class: 'it ' + col, html: icon(ico, 18) }),
-          h('div', { class: 'm' }, h('div', { class: 't', text: part[1] }), h('div', { class: 's', text: partNow(key) || part[2] })), h('span', { class: 'chv', html: icon('chev', 18) }));
-      }))]),
-      h('p', { class: 'cap', text: aboutText() }),
-      h('div', { class: 'pad', style: { marginTop: '6px' } }, h('button', { class: 'bt tx', data: { act: 'licences' }, text: 'Open-source licences', onclick: () => H.licences() })),
-    ] });
-  };
   /* 6.17.1: the software of others that the app carries, each with its licence. The icons are Material Symbols
      (Apache License 2.0), whose text goes with every copy of the app; the 3D library's notice likewise. The typeface
      carries its licence in its own files. */
@@ -640,154 +498,6 @@
     text = text.replace(/\r/g, '').split(/\n\s*\n/).map((q) => q.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean).join('\n\n');
     sheet({ title: x.name, sub: x.licence, tall: true, content: () => [h('div', { class: 'card' }, h('pre', { class: 'msg lic', text: text || 'Licence text not available.' }))] });
   }
-  function settingsPart(key) {
-    // 6.13.0: the old part Panels and structure opens Structures; 6.14.2: Buildings is in Defaults for new plans
-    if (key === 'equip') key = 'structures';
-    if (key === 'build') key = 'defaults';
-    const S = A.S, part = PARTS.find((q) => q[0] === key);
-    if (!part) return;
-    if (key === 'company') return RP.doc.companySheet();
-    if (key === 'panels') return RP.kitui.panels();
-    if (key === 'structures') return RP.structui.list();
-    if (key === 'spacing') return RP.structui.spacing();
-    if (key === 'inverters') return RP.kitui.inverters();
-    const row = (label, sub, value, fn, key) => h('button', { class: 'kv', data: key ? { row: key } : {}, onclick: fn }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'vv', text: value }));
-    const lenRow = (k, label, sub, min, max) => row(label, sub, A.lenText(S[k]), () => pad({ title: label, sub, value: S[k], min, max, onDone: (v) => { S[k] = v; A.saveSettings(); reopen(); A.evaluate(); } }));
-    let api = null;
-    const reopen = () => { if (api) api.close(); setTimeout(() => settingsPart(key), 220); };
-    const D = RP.doc, V = () => RP.video;
-    const parts = {
-      pdf: () => [
-        h('div', { class: 'g' },
-          row('Additional notes', 'Numbered points on page 2 of every PDF', D.pointsOf().length + ' points', () => D.pointsSheet(reopen)),
-          row('Notes and approval page', 'The notes of the plan and the two boxes to sign', D.APPROVAL[D.approval()], () => pick({ title: 'Notes and approval page', sub: 'The notes of the plan, what the customer will arrange, and the boxes Design done by and Client signature.', options: [
-            ['last', 'In the PDF, as its last page'], ['separate', 'A separate PDF, for printing and signature'], ['none', 'Not in the PDF. Notes are printed on page 2.']].map(([v, sub]) => ({ label: D.APPROVAL[v], sub, value: v, on: D.approval() === v })), onPick: (v) => { S.approval = v; A.saveSettings(); reopen(); } })),
-          // 6.6: the shade of every day of the year (Bharat, 8 Dec: "on which days it's getting the shade"); 6.6.1: on a
-          // page of its own after the shade page ("lets not squeeze the shade photo page")
-          row('Annual shade analysis', 'Shading for every day of the year, by month, hour and obstruction', S.pdfYear === false ? 'Not shown' : 'Shown', () => pick({ title: 'Annual shade analysis', sub: 'A separate page of the design PDF, after Sun and shade. Always available on screen: Sun, Annual shade analysis.', options: [[true, 'Shown', 'Statement, chart and table by obstruction, on the page after Sun and shade'], [false, 'Not shown', 'Shading on 21 December only']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: (S.pdfYear !== false) === v })), onPick: (v) => { S.pdfYear = v; A.saveSettings(); reopen(); } })),
-          // 6.3.2: the units month by month (Bharat, 8 Dec: "keep it optional")
-          row('Monthly generation', 'Bars for the 12 months in the design PDF, with units a day', S.pdfGen === false ? 'Not shown' : 'Shown', () => pick({ title: 'Monthly generation', sub: 'Units a year are always printed.', options: [[true, 'Shown', 'Bars for the 12 months, units a day, peak and minimum months'], [false, 'Not shown', 'Units a year only, in the sun and shade table']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: (S.pdfGen !== false) === v })), onPick: (v) => { S.pdfGen = v; A.saveSettings(); reopen(); } })),
-          // 6.3.2: how near the site measurements are, printed under the roof dimensions on page 5
-          row('Measurement tolerance', 'Printed on page 5, under the roof dimensions', S.tolerance ? '±' + U.mm(S.tolerance) + ' mm' : 'Not printed', () => pick({ title: 'Measurement tolerance', sub: 'Page 5: "All dimensions are from the site survey (tolerance ±300 mm)."', options: [200, 300, 400, 500, 0].map((v) => ({ label: v ? '±' + U.mm(v) + ' mm' : 'Not printed', value: v, on: (S.tolerance || 0) === v })), onPick: (v) => { S.tolerance = v; A.saveSettings(); reopen(); } })),
-          // the music under the video of every plan (6.4; 6.19.2: a piece of our own, and a button to listen to each)
-          row('Video music', 'On the video of every plan. The track ends on the final card', V().musicKey() === 'none' ? 'No music' : V().MUSIC[V().musicKey()].name, () => V().musicSheet(reopen)),
-          // 6.16.0 (Bharat, 15 Dec: "put option to show the sun path too while playing the day")
-          row('Sun path in the video', 'Arc of the sun over the roof during the day sequence', S.videoPath === false ? 'Not shown' : 'Shown', () => pick({ title: 'Sun path in the video', sub: 'The 21 December sequence of the video.', options: [[true, 'Shown', 'Arc of the day with hour marks and the sun'], [false, 'Not shown', 'Closer view of the roof, shadows only']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: (S.videoPath !== false) === v })), onPick: (v) => { S.videoPath = v; A.saveSettings(); reopen(); } }), 'videopath')),
-      ],
-      // 6.9: the Electrical layout of new plans and the rule for the cable to order (Bharat, 10 Dec: "do it by your
-      // assumptions you took"; his own rule changes these two numbers)
-      elec: () => {
-        const r = RP.elec.ruleOf(S), save = (fn) => { S.cableRule = Object.assign({}, r); fn(S.cableRule); A.saveSettings(); reopen(); A.evaluate(); };
-        return [
-          h('div', { class: 'g' },
-            row('Cable to order: extra', 'Added to the route for the bends and the sag of each run', r.slack + '%', () => pad({ kind: 'int', unit: '%', title: 'Extra on the route', sub: 'The cable to order is the route as laid, plus this share, plus a length at each end, for each run.', value: r.slack, min: 0, max: 50, presets: [5, 10, 15, 20].map((v) => ({ label: v + '%', value: v, on: r.slack === v })), onDone: (v) => save((x) => { x.slack = v; }) })),
-            row('Cable to order: at each end', 'For the termination in the board, the inverter, the pit', U.num(r.ends * 1000) + ' mm', () => pad({ title: 'At each end', sub: 'Added at both ends of each run.', value: Math.round(r.ends * 1000), min: 0, max: 5000, presets: [500, 1000, 1500, 2000].map((v) => ({ label: U.num(v), value: v, on: Math.round(r.ends * 1000) === v })), onDone: (v) => save((x) => { x.ends = Math.round(v / 100) / 10; }) })),
-            row('Inverters', 'On-grid and hybrid models with their sizes. The default of each kind', RP.kitui.inverterText(), () => RP.kitui.inverters(reopen))),
-          h('p', { class: 'hint', style: { margin: '10px 16px' }, text: 'Now: ' + RP.elec.ruleText(r) + ', for each run. Conduit: the DC and AC routes off the structure, plus the extra.' }),
-        ];
-      },
-      defaults: (me) => {
-        const TY = RP.types, all = TY.list(S), def = TY.defaultType(S), civ = S.structure.civil, back = me;
-        const panelNow = K.panelById(S.panels, S.panel.id);
-        return [
-          h('div', { class: 'lbl', text: 'Structure' }),
-          h('div', { class: 'g' },
-            // 6.18.0: the types that are offered (In stock, To order), and the site-cut sizes that are
-            row('Structure', 'Default structure type', S.structure.kind === 'prefab' ? TY.nameOf(def) : TY.siteName(S.structure), () => pick({ back, title: 'Structure of new plans', sub: 'Complete types that are offered. Availability: App settings, Structure types.',
-              options: all.filter((t) => TY.ready(t, S) && (TY.stockOf(t) !== 'none' || (S.structure.kind === 'prefab' && def.id === t.id))).map((t) => ({ label: TY.nameOf(t), sub: 'Prefabricated kit · ' + TY.setText(t) + (TY.stockOf(t) === 'order' ? ' · to order' : ''), value: t.id, on: S.structure.kind === 'prefab' && def.id === t.id }))
-                .concat(RP.solar.STRUCTURES.filter((k) => TY.siteStock(S, k.key) !== 'none' || (S.structure.kind !== 'prefab' && Math.abs(k.front - S.structure.front) < 30 && Math.abs(k.back - S.structure.back) < 30)).map((k) => ({ label: k.label, sub: 'Cut on site · ' + TY.columnsText(k.front, k.back).toLowerCase(), value: 'cut:' + k.key, on: S.structure.kind !== 'prefab' && Math.abs(k.front - S.structure.front) < 30 && Math.abs(k.back - S.structure.back) < 30 }))),
-              onPick: (v) => { if (String(v).startsWith('cut:')) { const k = RP.solar.STRUCTURES.find((x) => 'cut:' + x.key === v); S.structure.kind = k.kind; S.structure.front = k.front; S.structure.back = k.back; } else { const t = TY.byId(S, v); S.typeId = v; S.structure.kind = 'prefab'; S.structure.set = t.coat; } A.saveSettings(); } }), 'default'),
-            row('Civil block', 'Cast around the foot of each column, or below its base plate on a pedestal', U.mm(civ.l) + ' × ' + U.mm(civ.w) + ' × ' + U.mm(civ.h), () => pick({ back, title: 'Civil block of new plans', options: [['l', 'Length', 'Along the table'], ['w', 'Width', 'Front to rear, along the frame'], ['h', 'Height', 'On the roof']].map(([k, l, sub]) => ({ label: l + ' ' + U.mm(civ[k]) + ' mm', sub, value: k })), onPick: (k) => pad({ back, title: 'Civil block: ' + ({ l: 'length', w: 'width', h: 'height' })[k], sub: ({ l: 'Along the table', w: 'Front to back, along the frame', h: 'Height on the roof' })[k], value: civ[k], min: k === 'h' ? 0 : 200, max: 1200, presets: (k === 'h' ? [130, 140, 150, 300, 450] : [200, 240, 250, 300, 400]).map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => { civ[k] = v; A.saveSettings(); } }) }), 'civil'),
-            row('Column extension', 'Both columns longer than the kit\'s, or shorter with a minus value. Set per plan: Solar, Structure', RP.kitui.adjustText(S.structure.extra), () => RP.kitui.columnPad({ back, sub: 'For new plans. None: the columns of the kit, ' + U.mm(def.frame.colFront) + ' and ' + U.mm(def.frame.colBack) + ' mm.', value: S.structure.extra || 0, onDone: (v) => { S.structure.extra = v; A.saveSettings(); } }), 'extra')),
-          h('div', { class: 'lbl', text: 'Panel and inverter' }),
-          h('div', { class: 'g' },
-            row('Panel', 'Default panel model and wattage', (panelNow ? panelNow.make + ' ' + panelNow.name + ', ' : '') + S.panel.watt + ' W', () => pick({ back, title: 'Panel of new plans', options: [].concat(...(S.panels || K.PANELS).map((x) => (x.watts || []).map((w) => ({ label: x.make + ' ' + x.name + ', ' + w + ' W', sub: U.mm(x.L) + ' × ' + U.mm(x.W) + ' mm', value: x.id + '|' + w, on: S.panel.id === x.id && S.panel.watt === w })))),
-              onPick: (v) => { const [pid, w] = v.split('|'), x = (S.panels || K.PANELS).find((q) => q.id === pid); if (!x) return; S.panel = { id: x.id, watt: +w, L: x.L, W: x.W, T: x.T || 35, gap: S.panel.gap || 20 }; A.saveSettings(); } }), 'panel'),
-            row('Inverters', 'Default on-grid and hybrid inverters', RP.kitui.inverterText(), () => RP.kitui.inverters(() => back.refresh()), 'inverter')),
-          h('div', { class: 'lbl', text: 'Buildings' }),
-          h('div', { class: 'g' },
-            lenRow('floorH', 'Floor height', 'Set per plan: Build, Floor height', 2000, 6000),
-            lenRow('parapetH', 'Parapet height', 'When a parapet is added', 100, 3000),
-            lenRow('parapetT', 'Parapet thickness', null, 50, 600),
-            row('House position', 'Locked: a drag on the house moves the view', S.lockHouse !== false ? 'Locked' : 'Can be moved', () => pick({ back, title: 'House position', sub: 'Every distance on the plan is measured from the house.', options: [
-              { label: 'Locked', sub: 'A drag on the house moves the view. Its size and height can be edited.', value: 'locked', on: S.lockHouse !== false },
-              { label: 'Can be moved', sub: 'Press and hold the house to move it.', value: 'free', on: S.lockHouse === false },
-            ], onPick: (v) => { S.lockHouse = v === 'locked'; A.saveSettings(); A.redraw(); } }), 'house')),
-          h('div', { class: 'lbl', text: 'Electrical layout' }),
-          h('div', { class: 'g' },
-            row('On new plans', 'The plan\'s menu, This plan, switches it on or off for each plan', S.elecNew ? 'On' : 'Off', () => pick({ back, title: 'Electrical layout on new plans', options: [
-              { label: 'Off', sub: 'Switched on in a plan when needed: its menu, This plan, Electrical layout.', value: false, on: !S.elecNew },
-              { label: 'On', sub: 'Every new plan has the Electrical tab and its page in the design PDF.', value: true, on: !!S.elecNew },
-            ], onPick: (v) => { S.elecNew = v; A.saveSettings(); } }), 'elec')),
-          h('p', { class: 'cap', text: 'Existing plans keep their settings.' }),
-        ];
-      },
-      place: () => [
-        h('div', { class: 'g' },
-          row('Empty slots on a table', 'When a table has more slots than panels. A slot shaded in winter is left empty first.', EMPTY[S.emptyAt] || EMPTY.front, () => pick({ title: 'Empty slots on a table', options: Object.keys(EMPTY).map((v) => ({ label: EMPTY[v], value: v, on: (S.emptyAt || 'front') === v })), onPick: (v) => { S.emptyAt = v; A.saveSettings(); reopen(); if (A.state.plan && A.state.plan.solar.mode === 'auto') A.placePanels({ quiet: true }); } })),
-          lenRow('wallGap', 'Parapet clearance', 'Inside face of the wall to the panels', 0, 3000),
-          lenRow('itemGap', 'Clearance around objects, low structure', null, 0, 3000),
-          lenRow('clearance', 'Clearance above objects and walls', 'Minimum gap between the steel and any object below it', 0, 2000),
-          lenRow('steelClear', 'Side clearance of the steel', 'Minimum gap beside columns and bracing', 0, 1000),
-          // 6.11 (Bharat, 10 Dec: "take it like 15-20mm gap from the tank.(then give warning till 0)")
-          lenRow('tankGap', 'Civil block to a tank or pipe', 'Clearance for casting the block. Kept by the automatic layout; a manual position inside it shows a warning', 0, 600)),
-      ],
-      // 7.0.0: the cities with their units per kW a year; the CEO changes them and adds more
-      cities: () => [
-        h('div', { class: 'g', data: { list: 'cityset' } }, RP.cities.list(S).map((c) => { const u = unitsOfCity(c); return h('button', { class: 'kv', data: { city: c.id }, onclick: () => cityEdit(Object.assign({}, c), reopen) }, h('span', { class: 'k' }, c.name, h('small', { text: c.state || '' })), h('span', { class: 'vv' + (u == null ? ' gold' : ' dark'), text: u == null ? 'Not set' : U.num(u) })); })),
-        mayCities() ? h('div', { class: 'acts pad' }, h('button', { class: 'bt tn bl', data: { act: 'newcity' }, onclick: () => cityEdit({ units: null, lat: null, lon: null }, reopen) }, ic('plus', 18), 'Add city')) : null,
-        h('p', { class: 'cap', text: 'Units per kW a year, before tilt, orientation and shading. A plan in a city without this number shows no generation.' }),
-      ],
-      sun: () => [
-        h('div', { class: 'g' },
-          row('Units per kW per year', ((RP.cities.home(S) || {}).name || 'Company location') + '. Other cities: Company settings, Cities', U.num(S.unitsPerKwp), () => pad({ kind: 'int', unit: 'units', title: 'Units per kW per year', sub: 'Uttar Pradesh average: 1,310 units per kW a year, distributed over the months, then adjusted for the tilt, orientation and shading of each roof.', value: S.unitsPerKwp, min: 600, max: 2500, presets: [{ label: 'Uttar Pradesh · 1,310', value: 1310, on: S.unitsPerKwp === 1310 }], onDone: (v) => { S.unitsPerKwp = v; A.saveSettings(); reopen(); A.evaluate(); } })),
-          row('Shade check, 21 December', 'Time window', R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo), () => pick({ title: 'Shade check hours', options: [[9, 15], [9.5, 15], [10, 15], [9, 16], [8.5, 15.5]].map(([a, b]) => ({ label: R.hourText(a) + ' to ' + R.hourText(b), value: [a, b], on: S.checkFrom === a && S.checkTo === b })), onPick: (v) => { S.checkFrom = v[0]; S.checkTo = v[1]; A.saveSettings(); reopen(); A.evaluate(); } }))),
-      ],
-      // 6.15.1: the address of the customer's design page (branch web-static, on Cloudflare). He types it; the app checks
-      // it is a web address and opens it to see the setup check. 6.20.0: each design's link is made on it, and typed by
-      // whoever may change Arka's Settings it is on every phone of the team (linkui.js); the others see it.
-      designpage: () => {
-        let val = S.designPage || '';
-        const X = RP.arka, team = S.designPage && S.designPageFrom === 'team', may = !X.configured || !!(X.me() || {}).settings;
-        const note = h('p', { class: 'hint', data: { note: 'designpage' }, text: 'The address assigned by the host after deployment, for example suryax-design.example.workers.dev, or a custom domain pointing to it.' });
-        const save = async () => {
-          const host = H.designHost(val);
-          if (host === null) { note.className = 'hint red'; note.textContent = 'Not a web address. Format: suryax-design.example.workers.dev or design.stgreenenergy.in.'; return; }
-          await RP.linkui.setHost(host); reopen();
-        };
-        return [
-          team && !may ? h('div', { class: 'g' }, h('div', { class: 'kv', data: { row: 'teampage' } }, h('span', { class: 'k' }, 'Address', h('small', { text: 'Set by Shravan for every phone of the team' })), h('span', { class: 'vv dark', style: { wordBreak: 'break-all' }, text: S.designPage }))) : h('div', { class: 'g' }, h('div', { class: 'field', style: { margin: '10px 12px' } },
-            h('label', { text: 'Address' }),
-            h('input', { class: 'inp', data: { field: 'designpage' }, value: val, placeholder: 'design.stgreenenergy.in', inputmode: 'url', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', oninput: (e) => { val = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') save(); } }),
-            note)),
-          team && !may ? null : h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'savepage' }, text: X.on() && may ? 'Save for the team' : 'Save', onclick: save })),
-          S.designPage ? h('div', { class: 'g', style: { marginTop: '6px' } },
-            h('button', { class: 'kv', data: { act: 'openpage' }, onclick: () => H.openLink('https://' + S.designPage + '/setup') }, h('span', { class: 'k' }, 'Open the address', h('small', { text: 'Setup check: every row green when the page is ready' })), h('span', { class: 'vv', html: icon('chev', 18) }))) : null,
-          h('div', { class: 'g', style: { marginTop: '10px' } }, row('Next steps', 'Listed on the page after the equipment', RP.linkui.stepsText(), () => RP.linkui.stepsSheet(reopen), 'steps')),
-          h('p', { class: 'cap', text: S.designPage ? 'Each customer\'s design link uses this address: https://' + S.designPage + '/d/ and the design\'s code.' : 'Each customer\'s design link uses this address, with the design code.' }),
-        ];
-      },
-      phone: () => [
-        who(),
-        h('div', { class: 'g', style: { marginTop: '12px' } },
-          RP.backup.can() ? h('button', { class: 'kv', data: { part: 'backup' }, onclick: () => { if (api) api.close(); RP.backup.sheet(); } }, h('span', { class: 'k' }, 'Backup folder', h('small', { text: 'Copies of plans, design PDFs and videos in ' + RP.backup.path() + '. Retained after an uninstall.' })), h('span', { class: 'vv', text: RP.backup.rowText() })) : null,
-          // build 161: the rendered files on this phone, and one button to delete them all
-          H.onPhone() ? h('button', { class: 'kv', data: { part: 'rendered' }, onclick: () => { if (api) api.close(); H.rendered(); } }, h('span', { class: 'k' }, 'Videos and design PDFs', h('small', { text: 'Rendered files on this phone, and their deletion' })), h('span', { class: 'vv', html: icon('chev', 18) })) : null,
-          row('Show feet with mm', 'On cards and the number pad, or the pad only', S.feet === 'pad' ? 'Pad only' : 'Cards and pad', () => { S.feet = S.feet === 'pad' ? 'cards' : 'pad'; A.saveSettings(); reopen(); A.redraw(); }),
-          // 6.15.1 (the seventh paper, 3.1, 4): for a new executive's first plans; off, the working screen says nothing of done and missing
-          row('Guide mode', 'For a new executive: the next step under the customer\'s name, the six steps of the plan under the top bar', S.guideMode ? 'On' : 'Off', () => pick({ title: 'Guide mode', sub: 'The Pre-share check and the count on the Share tab are always shown.', options: [
-            { label: 'Off', sub: 'Progress is shown in Share and the Checklist only', value: false, on: !S.guideMode },
-            { label: 'On', sub: 'The next step and the six steps under the top bar, for training a new executive', value: true, on: !!S.guideMode },
-          ], onPick: (v) => { S.guideMode = v; A.saveSettings(); reopen(); A.redraw(); } }), 'guide'),
-          lenRow('eyeH', 'Eye height', 'Used when measuring with the phone', 1000, 2200),
-          row('3D quality', 'Fast: for older phones', ({ auto: 'Normal', sharp: 'Sharp', fast: 'Fast' })[S.quality] || 'Normal', () => pick({ title: '3D quality', options: [['auto', 'Normal'], ['sharp', 'Sharp'], ['fast', 'Fast']].map(([v, l]) => ({ label: l, value: v, on: S.quality === v })), onPick: (v) => { S.quality = v; A.saveSettings(); SC.quality(v); if (A.state.res) A.rebuild(); if (RP.thumbs) { RP.thumbs.reset(); if (A.state.res) RP.thumbs.warm(); } if (RP.trainui) RP.trainui.picsReset(); reopen(); } })),
-          // 6.3.2: moved here from Home's menu
-          h('button', { class: 'kv', data: { part: 'selftest' }, onclick: () => { location.href = 'selftest.html'; } }, h('span', { class: 'k' }, 'Device check', h('small', { text: 'The 3D view, the camera and the compass, for a report' })), h('span', { class: 'vv', html: icon('chev', 18) }))),
-      ],
-    };
-    api = sheet({ title: part[1], sub: part[2], tall: true, content: parts[key] });
-  }
-  H.settingsPart = settingsPart;
   /* 6.15.1: the host of an address as typed ("https://Design.stgreenenergy.in/", "suryax-design.pages.dev"):
      "design.stgreenenergy.in"; '' to clear it; null when it is not a web address */
   H.designHost = function (v) {
@@ -840,16 +550,16 @@
         h('div', { class: 'lbl', text: 'This plan' }),
         h('div', { class: 'g ii' },
           mrow('user', 'Customer', [p.site.mobile, p.site.address].filter(Boolean).join(' · ') || 'Name, mobile, address', null, go(H.customer)),
-          mrow('pencil', 'Project details', 'ST Green ID, payment, charges', left ? left + ' empty' : 'Complete', go(() => RP.doc.details()), { vc: 'k' }),
+          mrow('pencil', 'Project details', 'Payment, charges, notes', left ? left + ' empty' : 'Complete', go(() => RP.doc.details()), { vc: 'k' }),
           on ? mrow('link', L ? 'Linked lead' : 'Link to lead', L ? (sync ? sync.text : '') : 'Saved on this phone only', L ? L.code : null, go(() => RP.arka.leadSheet()), { vc: sync && sync.kind === 'err' ? 'r' : 'gn' }) : null,
-          res ? mrow('list', 'Checklist', 'The six steps of the plan', checks + ' of 6 done', go(H.checks), { vc: 'k' }) : null,
-          // 6.8: the Electrical layout, laid by hand: optional on a plan, off by default (Bharat, 9 Dec: "keep this optional")
-          mrow('bolt', 'Electrical layout', RP.elecui.on() ? 'Inverter, meter board, earthing, cables, placed manually' : 'Off: no tab, no page in the PDF', RP.elecui.on() ? 'On' : 'Off', go(() => RP.elecui.toggle()), { vc: RP.elecui.on() ? 'gn' : 'k', key: 'elec' })),
+          res ? mrow('list', 'Checklist', null, checks + ' of 6 done', go(H.checks), { vc: 'k' }) : null,
+          // 7.0.0: what this plan has of its own; the Electrical layout is switched on and off there
+          mrow('tune', 'Plan settings', 'Clearances, tolerance, Electrical layout', null, go(() => RP.settings.plan()), { key: 'settings' })),
         h('div', { class: 'gap' }),
         h('div', { class: 'g ii' },
-          mrow('copy', 'Duplicate', 'Another option for the same customer', null, go(H.copyPlan)),
+          mrow('copy', 'Duplicate', 'Another option', null, go(H.copyPlan)),
           // 6.11 (Bharat, 10 Dec: "if we wanna start over everything is gone")
-          mrow('undo', 'Start over', 'Redraw the house, clear the roof, or clear the whole site', null, go(H.startOver), { key: 'over' }),
+          mrow('undo', 'Start over', 'House outline, roof or whole site', null, go(H.startOver), { key: 'over' }),
           mrow('training', 'Training', 'Sample plans and guides', null, go(() => RP.trainui.open()))),
         h('div', { class: 'gap' }),
         h('div', { class: 'g ii' }, mrow('trash', 'Delete this plan', null, null, go(H.deletePlan), { red: true, chev: false, key: 'delete' })),
@@ -949,10 +659,12 @@
         h('div', { class: 'g ii' },
           mrow('training', 'Training', 'Sample plans and guides', null, go(() => RP.trainui.open()))),
         h('div', { class: 'gap' }),
-        h('div', { class: 'g ii' }, mrow('gear', 'App settings', 'Company, documents, equipment, device', null, go(() => H.settings()))),
-        // 6.18.1: Log out stands with the person (it is in App settings, Device, too)
+        // 7.0.0: two of the three places of the settings; the third, Plan settings, is in the plan's menu (settings.js)
+        h('div', { class: 'g ii' }, mrow('company', 'Company settings', RP.company.may() ? 'Documents, structures, panels, cities' : 'Set by the company', null, go(() => RP.settings.company()), { key: 'company' }),
+          mrow('phone', 'Phone settings', 'City, feet, screen, 3D quality', null, go(() => RP.settings.phone()), { key: 'phone' })),
+        // 6.18.1: Log out stands with the person (it is in Phone settings too)
         me ? h('div', { class: 'gap' }) : null,
-        me ? h('div', { class: 'g ii' }, mrow('logout', 'Log out', 'Plans remain on this phone', null, async () => { if (await confirm({ title: 'Log out?', text: 'Plans remain on this phone. Unsynced changes sync at the next login.', yes: 'Log out' })) { api.close(); RP.arka.logout(); } }, { key: 'logout' })) : null,
+        me ? h('div', { class: 'g ii' }, mrow('logout', 'Log out', 'Plans remain on this phone', null, () => RP.settings.logout(() => api.close()), { key: 'logout' })) : null,
         h('div', { class: 'gap' }),
       ];
     } });
