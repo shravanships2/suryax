@@ -328,6 +328,13 @@ test('7.0.0: a building beyond a side where the roof goes on: at the end of the 
   // typed: it stays there, and the roof is drawn up to it
   const x = p.blocks.find((y) => y.id === 'b77'); x.side = { i: 2, gap: 2500 }; x.m = { pos: 1 }; PL.keepSides(p, S);
   const typed = at(p); assert.ok(!typed.in && typed.off === 2500, JSON.stringify(typed));
+  // the roof turned out to be 1,800 longer on that side: the building stays where it is, its gap is counted from the wall then
+  const full = PL.clone(p), was = PL.world(p, S).by.get('b77').poly.map((v) => v.map(Math.round)); PL.toFullHouse(full, S, [null, null, 1800, null]); PL.keepSides(full, S);
+  const y = full.blocks.find((z) => z.id === 'b77'), lines = (q) => [...new Set(q.map((v) => Math.round(v[1] / 10)))].sort().join(); assert.equal(y.side.gap, 2500 - 1800 - 115); assert.equal(lines(G.ccw(y.pts)), lines(was));
+  // not typed: it adjoins the wall, as at any wall; also when the side is an edge after all
+  const guess = PL.clone(p), z = guess.blocks.find((q) => q.id === 'b77'); delete z.m; PL.keepSides(guess, S); assert.deepEqual(z.side, { i: 2, gap: 6000, auto: 1 });
+  const edge = PL.clone(guess); edge.blocks[0].cont = [0, 0, 0, 1]; PL.keepSides(edge, S); assert.deepEqual(edge.blocks.find((q) => q.id === 'b77').side, { i: 2, gap: 0 });
+  PL.toFullHouse(guess, S, [null, null, 1800, 900]); PL.keepSides(guess, S); assert.deepEqual(guess.blocks.find((q) => q.id === 'b77').side, { i: 2, gap: 0 });
   // at a real wall nothing changes: it adjoins
   const w = PL.makeBlock(p, 'neighbour', [0, 0]); w.side = { i: 0, gap: 0 }; w.pts = PL.besideWall(PL.world(p, S), 0, 0); p.blocks.push(w); PL.keepSides(p, S); assert.equal(w.side.gap, 0);
 });

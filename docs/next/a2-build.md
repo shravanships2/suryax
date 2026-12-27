@@ -22,7 +22,7 @@ nothing of it that could change the result. The measuring itself comes on top an
 | Three steps | Roof, On the roof, Around at the head of Build, on a new plan one after the other, on an old one the way back to any part. The roof in one run on one pad: Front, Side, Parapet, Facing | `js/adding.js`, `css/adding.css` |
 | Adding | One way: the picture, then its place on the model (the best of five that were played); then only the numbers that are not known, on one pad. The first pictures by city, All objects in groups with a search that knows the local words | `adding.js` (`AD.choose`, `AD.find`, `GROUPS`) |
 | On the model | The two distances of what is picked, typed there; Rotate 90°, Move, Duplicate, Delete beside it, never over it or its distances; the front wall marked at Facing | `adding.js` (`onModel`, `bar`, `distOn`), `edit.js` |
-| Around | One tap a side: road, open, lower, same height, +1 to +3 floors, height; a taller house adjoins until its gap is typed; the view turns when it hides the roof in use | `adding.js` (`answer`, `gapPad`), `views.js` (`hidden`) |
+| Around | One tap a side: road, open, lower, same height, +1 to +3 floors, height; a building adjoins until its gap is typed on the model, beyond a roof that goes on it stands past it; the view turns when it hides the roof in use | `adding.js` (`answer`, `gapPad`), `views.js` (`hidden`) |
 | Roof only | Roof used: whole, a part, existing panels, shared terrace. The sides where the roof goes on; heights over our roof; switched without a loss; the same shade to the last digit | `engine/plan.js` (`goesOn`, `toRoofOnly`, `toFullHouse`, `measured`), `solar.js`, `layout.js` |
 | Printed of a part | What was measured of it and nothing else: `PL.measured`, `PL.fromWalls` | `doc.js`, `page/story.js`, `page/stage.js`, `build.js`, `trainui.js`, `solarui.js` |
 | Cities | 18 cities: sun, units per kW, months, the first objects; three without units (Dehradun, Hyderabad, Kolkata) show none anywhere; the CEO adds and changes them in App settings, Company settings, Cities | `engine/cities.js`, `share.js` |
@@ -42,18 +42,19 @@ In files of others, only the places you named: `arka.js` (`K.apply`: the city of
 | Agra against build 180: 24 plans kept as a fixture before the first change | every number of size, shade, units and layout the same to the last digit (`plans180.test.js`) |
 | Old plans | opened, walked through in the three steps, every object picked: not a letter of the plan changed; unknown keys kept; links and `design-v1.json` open |
 | The year | the fast count is the annual analysis day by day on 72 houses in 18 cities; and brute force, every ray against every solid |
-| A second time from outside | `tools/dev/check`: NREL's sun, every half cell, shapely, seven cities, 70 sites: PLACE-CHECK |
+| A second time from outside | `tools/dev/check`: NREL's sun, every half cell, shapely; 15 sites in seven cities: 1,664 of 1,665 steps of ten minutes on three days the same; 1,357 of 1,380 days of the year, on the other 23 it sees one panel more (Weak, 2), the engine never one more |
+| From the printed form (`--paper`) | the same taps and digits as on the roof: one process for both |
 | Roof only | 40 random large roofs in 18 cities (200 with `LONG=1`): panels shaded on every check day, access, units, months the same to the last digit |
 | Sloping roofs | the shade of the solid as it is drawn, against rays |
 | Standard values | wrong by their whole margin, one by one and all at once: no day and no fit changes |
 | A part of a roof | `part700.cjs` reads every word of the document, message, summary, cards and the customer's page: no length or area of the drawn roof |
 | Screens | `adding700.cjs`: at 360 x 740 and 360 x 640 every label has 6 px to its side, letters are 12 px, targets 44 px, the 3D view as high as in build 180, the pad over nothing of it |
-| Speed, build 180 and now, four times slower than this computer (`process-speed.cjs`) | PLACE-SPEED |
+| Speed, build 180 and now, four times slower than this computer (`process-speed.cjs`, 7 tries, three plans) | from a typed size to the panels laid out 243, 149, 243 ms and 187, 132, 227; to their shade and units 521, 426, 515 and 492, 393, 535. A finger on the view: 18, 23, 18 frames a second and in step 2 19, 25, 18, in step 3 19, 22, 16 (the software renderer; it swings by 2 from run to run) |
 | GitHub | PLACE-GITHUB |
 
 ## Weak, or not done
 
-1. **Nothing was seen on a phone**: the taps on the model in sunlight and the time of the year's count need Bharat's phone and the oldest of the team.
+1. **Nothing was tried on a phone**: the taps on the model in sunlight and the time of the year's count need Bharat's phone and the oldest of the team.
 2. The engine asks 15 points of a panel (as build 180 does, for Agra's numbers): a shadow smaller than about half a metre on the corner of a panel can be missed for a step or two.
    The second check found it on up to 6 of 73 sampled days at one panel.
 3. A neighbour's length and depth are never asked: as long as our wall, 9 m deep. They are not in the list of what is required.

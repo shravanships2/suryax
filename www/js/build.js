@@ -1349,10 +1349,10 @@
       A.change((p) => {
         const ids = [w.id].concat(PL.descendants(p, w.id));
         const b = p.blocks.find((x) => x.id === w.id), side = b.side;
+        b.m = Object.assign({}, b.m, { pos: 1 });
         PL.moveBy(p, ids, n[0] * move, n[1] * move);
         // 7.0.0: a building at a wall of the house keeps its wall and its gap
         if (side && side.i === d.i) { b.side = Object.assign({}, side, { gap: Math.max(0, Math.round(v)) }); PL.keepSides(p, A.S); }
-        b.m = Object.assign({}, b.m, { pos: 1 });
       });
       if (run && run.then) RP.ui.later(run.then, 120);
     } });
