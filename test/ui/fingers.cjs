@@ -5,6 +5,7 @@
    The pages are served by tools/serve.mjs, started here on a free port. */
 const { chromium, devices } = require('playwright');
 const { spawn } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 
 const PORT = 8790 + Math.floor(Math.random() * 100);
