@@ -20,8 +20,8 @@
   const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.43, 0.88, 1.25, 0.95, null, 0.75);
   SF.F = {
     // plaster and concrete: matte, plain
-    wall: f(0.9), band: f(0.85), coping: f(0.85), plinth: f(0.9), nWall: f(0.9), nBand: f(0.85), nCoping: f(0.85), nSlab: f(0.9),
-    nextWall: f(0.9), nextTrim: f(0.85), nextRoof: f(0.9), nextStone: f(0.9),
+    wall: f(0.9), band: f(0.85), coping: f(0.85), cop: f(0.85), plinth: f(0.9), nWall: f(0.9), nBand: f(0.85), nCoping: f(0.85), nSlab: f(0.9),
+    nextWall: f(0.9), nextTrim: f(0.85), nextCop: f(0.85), nextRoof: f(0.9), nextStone: f(0.9),
     archWhite: f(0.9), archCap: f(0.85), archGrey: f(0.7), civil: f(0.92), pole: f(0.92), road: f(0.95), roadEdge: f(0.9),
     // floors (7.0.0: joints and tiles are worked out by the shader, SF.TILE; only broken china is a picture)
     slab: f(0.92), 'slab-mosaic': drawnOn(0.7, 'mosaic'), 'slab-oxide': f(0.62), 'slab-stone': f(0.8), 'slab-white': f(0.85),
@@ -50,7 +50,7 @@
      plaster has the lean of the trowel; the walls next door have none of it: the eye goes to ours */
   const PLASTER = { relief: 0.20 }, TANK = { dust: 0.025, shine: 0.06 }, metal = (shine) => ({ shine });
   SF.WEAR = {
-    wall: w(0.026, 0.012, PLASTER), band: w(0.026, 0.010), coping: w(0.028, 0.010), sill: w(0.03, 0.02), nextWall: w(0.020, 0.004), nextTrim: w(0.02, 0.004), nextRoof: w(0.030, 0.006), nextStone: w(0.05, 0.02),
+    wall: w(0.026, 0.012, PLASTER), band: w(0.026, 0.010), coping: w(0.028, 0.010), cop: w(0.06, 0.03), sill: w(0.03, 0.02), nextWall: w(0.020, 0.004), nextTrim: w(0.02, 0.004), nextCop: w(0.03, 0.01), nextRoof: w(0.030, 0.006), nextStone: w(0.05, 0.02),
     slab: w(0.030, 0.020), 'slab-terracotta': w(0.05, 0.025), 'slab-mosaic': w(0.04, 0.02), 'slab-plain': w(0.036, 0.020), 'slab-stone': w(0.045, 0.02), 'slab-oxide': w(0.05, 0.012, metal(0.10)),
     civil: w(0.07, 0.06, { bump: 0.12 }), pole: w(0.06, 0.04), pot: w(0.07, 0.03),
     tank: w(0.03, 0.01, TANK), tankBlack: w(0.03, 0.01, TANK), lid: w(0.03, 0.01, TANK),

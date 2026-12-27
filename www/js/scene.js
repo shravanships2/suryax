@@ -364,17 +364,20 @@
       g.putImageData(im, 0, 0);
     }, true);
   }
-  /* 6.11: the roof finish of our building, from its card (the house's for what stands on it; a mumty plain) */
-  const FINISH = ['tiles', 'terracotta', 'mosaic', 'plain'];
-  function slabFor(w, W) {
-    const root = W && w.root ? W.by.get(w.root) : null;
-    const f = w.b.finish || (w.kind === 'mumty' ? 'plain' : root && root.b.finish) || LOOK.roof;
-    const k = FINISH.includes(f) ? f : LOOK.roof;
-    return mat('slab-' + k, () => roofMat(k));
-  }
+  /* 6.11: the finish of the roof floor of our building (the house's for what stands on it). 7.0.0: from its appearance (RP.looks: seven finishes); a stair room
+     without one of its own has a plain light slab ('cap') */
+  function slabFor(w, W) { const k = RP.looks.of(w, W).floor || (w.kind === 'mumty' ? 'cap' : LOOK.roof); return mat('slab-' + k, () => roofMat(k)); }
   function roofMat(kind) {
-    const col = { tiles: '#D9D3C6', terracotta: '#C27A55', mosaic: '#F1F0EC', plain: '#D8D1C1' }[kind] || '#D8D1C1';
-    return std(col, { map: rep(roofTex(kind), 2.4), roughness: kind === 'mosaic' ? 0.55 : 0.9 });
+    const f = RP.looks.floor(kind);
+    return std(f ? f.swatch : '#D8D1C1', { map: rep(roofTex(kind), 2.4), roughness: kind === 'mosaic' ? 0.55 : 0.9 });
+  }
+  /* tiles and slabs begin at the foot of the parapet, in the front corner of the house, and run along its front wall, however the plot lies (their places were
+     counted along the plan's own axes: on a slanted plot the joints ran across the walls). The texture of a roof lies in metres: u, v of its level faces */
+  function layFloor(g, w, W) {
+    const R = (W && w.root && W.by.get(w.root)) || w, p = R.inner && R.inner.length ? R.inner : R.poly; if (!p || p.length < 3 || !g.groups) return g;
+    const e = G.edge(p, 0), x0 = e.a[0] / 1000, y0 = e.a[1] / 1000, U = g.attributes.uv; if (!U || (Math.abs(x0) + Math.abs(y0) < 1e-4 && Math.abs(e.d[1]) < 1e-5 && e.d[0] > 0)) return g;
+    for (const q of g.groups) if (q.materialIndex === 0) for (let i = q.start; i < q.start + q.count; i++) { const x = U.getX(i) - x0, y = U.getY(i) - y0; U.setXY(i, x * e.d[0] + y * e.d[1], y * e.d[0] - x * e.d[1]); }
+    return g;
   }
   /* contact shade: where a wall meets the ground or a roof the light from the sky is less, and the corner is
      darker (ambient occlusion). A band from the foot of the wall, dark at the wall and gone d out. */
@@ -691,7 +694,7 @@
     if (w.kind === 'wall' && LK.shapes && LK.shapes.wall) { LK.shapes.wall(w, W, add, m, ours, K); return; }
     if (!w.k.room || w.round || w.h < 1800) return;
     if (LK.shapes && LK.shapes.house) { LK.shapes.house(w, W, add, m, ours, K); if (LK.details && LK.details.house) LK.details.house(w, W, add, m, ours, K); return; }
-    const wc = ours ? wallsOf(W, m) : null, bandM = ours ? wc.band : m.nBand, out = (d) => G.inset(w.poly, -d);
+    const wc = ours ? wallsOf(W, m, w) : null, bandM = ours ? wc.band : m.nBand, out = (d) => G.inset(w.poly, -d);
     // 6.14.1: the plinth and the floor bands go round the walls. Under a parapet on the chajja edge the walls stand in
     // (w.body); bands left on the line of the parapet looked like a chajja on every floor (Bharat, 15 Dec)
     const walls = w.body || w.poly, outW = (d) => G.inset(walls, -d);
@@ -934,26 +937,23 @@
     const g = add(mesh(merge(parts), m.wire, false));
     g.receiveShadow = false; g.userData.soft = true; g.userData.guard = true;
   }
-  /* 6.17.2 (the tenth paper, M15): the wall colour of our house, one of five (RP.plan.WALL_COLOURS), chosen on the
-     house's card and kept on the house (b.wall). Every building of ours takes it; the band, the plinth and the coping
-     are tones of it. Cream is the colour of every plan made before. Display only. */
+  /* 7.0.0: how a building of ours is painted (RP.looks: its own look, or that of the house it stands on or beside): the wall; the band: the edge of its slabs in the
+     border colour, a light trim without one; the coping, in a colour of its own where the parapet's top has one (clay, stone). top: that top (look/shapes.js).
+     To 6.21 (6.17.2, M15): one of five wall colours, kept on the house (b.wall: still read). Display only. */
   const tone = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
-  function wallsOf(W, m) {
-    const key = (W && W.house && W.house.b.wall) || 'cream', c = (RP.plan.WALL_COLOURS || []).find((x) => x[0] === key);
-    if (!c || key === 'cream') return { wall: m.wall, band: m.band, plinth: m.plinth, coping: m.coping };
-    return {
-      wall: mat('wall-' + key, () => std(c[2], { map: rep(plaster(4021, 14, 0.45), 4) })),
-      band: mat('band-' + key, () => std(tone(c[2], 0.93), { map: noiseTex('#FFFFFF', 10) })),
-      plinth: mat('plinth-' + key, () => std(tone(c[2], 0.78), { map: noiseTex('#FFFFFF', 16) })),
-      coping: mat('coping-' + key, () => std(tone(c[2], 0.885))),
-    };
+  function wallsOf(W, m, w) {
+    const LS = RP.looks, x = w || (W && W.house), L = x ? LS.of(x, W) : {}, top = LS.top(L.cop || 'flat'), C = LS.wall(L.wall || 'cream'), E = L.edge && LS.edge(L.edge);
+    const wall = L.wall ? mat('wall-' + L.wall, () => std(C.swatch)) : m.wall, band = E ? mat('band-e-' + E.id, () => std(E.swatch)) : L.wall ? mat('band-' + L.wall, () => std(tone(C.swatch, 1.06))) : m.band;
+    return { wall, band, plinth: wall, coping: E || L.wall ? band : m.coping, top };
   }
   function blockGroup(w, W) {
     const m = M(), grp = new T.Group();
     grp.userData = { kind: 'block', id: w.id };
     const ours = w.own;
-    const wc = ours ? wallsOf(W, m) : null;
+    const wc = ours ? wallsOf(W, m, w) : null;
     const wallM = ours ? wc.wall : nWallOf(w), slabM = ours ? slabFor(w, W) : m.nSlab, copeM = ours ? wc.coping : m.nCoping, edgeM = ours ? m.edge : m.nEdge;
+    // 7.0.0: a parapet without a coping is plaster to its top
+    const parM = RP.looks.of(w, W).cop === 'none' ? wallM : copeM;
     const add = (o) => { o.userData = { kind: 'block', id: w.id }; grp.add(o); return o; };
     const holes = (w.holes || []).map((h) => G.ccw(h.poly));
     if (w.shape === 'prism') {
@@ -994,11 +994,13 @@
       } else {
         // 6.14: under a parapet on the chajja edge the walls stand in from it (w.body); the chajja strip fills the slab
         // 6.21.0: where a coping is drawn (look/shapes.js) it is the top of the wall: the wall under it ends where it begins
-        const under = (h) => (LK.shapes && LK.shapes.under ? LK.shapes.under(w, h) : 0), z1 = w.kind === 'wall' ? w.z1 - under() : w.z1;
+        const under = (h) => (LK.shapes && LK.shapes.under ? LK.shapes.under(w, h, W) : 0), z1 = w.kind === 'wall' ? w.z1 - under() : w.z1;
         const cut = cutsOf(w, W), g = cut.length ? wallsCut(extrude(w.body || w.poly, w.z0, z1, holes), w.body || w.poly, w.z0, z1, cut) : extrude(w.body || w.poly, w.z0, z1, holes);
-        add(mesh(g, [slabM, wallM])); add(edges(g, edgeM));
+        if (ours) layFloor(g, w, W);
+        // (7.0.0: only a roof and a balcony have a floor; the top of a sunshade, a wall or a box has none)
+        add(mesh(g, [w.k.room || w.kind === 'balcony' ? slabM : w.kind === 'wall' ? parM : copeM, wallM])); add(edges(g, edgeM));
         if (w.par && w.inner) {
-          if (w.par.same !== false || w.inner.length !== w.poly.length) { const p = ring(w.poly, w.inner, w.z1, w.z1 + w.par.h - under(w.par.h)); add(mesh(p, [copeM, wallM])); add(edges(p, edgeM)); }
+          if (w.par.same !== false || w.inner.length !== w.poly.length) { const p = ring(w.poly, w.inner, w.z1, w.z1 + w.par.h - under(w.par.h)); add(mesh(p, [parM, wallM])); add(edges(p, edgeM)); }
           else {
             // each wall its own height; a wall runs on through the corner where its neighbour is lower or absent.
             // 6.11: a wall in pieces (sections of another height), a railing on its low base wall
@@ -1015,7 +1017,7 @@
                 const A = pc.s0 < 1 ? e.a : at(pc.s0, 0), B = pc.s1 > L - 1 ? e.b : at(pc.s1, 0);
                 const a = pc.s0 < 1 && (endSolid(i - 1, false) >= pc.solid || bent(i)) ? w.inner[i] : at(pc.s0, t);
                 const b = pc.s1 > L - 1 && (endSolid(i + 1, true) >= pc.solid || bent(i + 1)) ? w.inner[(i + 1) % n] : at(pc.s1, t);
-                if (pc.solid > 0) { const p = extrude(G.ccw([A, B, b, a]), w.z1, w.z1 + pc.solid - under(pc.solid)); add(mesh(p, [copeM, wallM])); add(edges(p, edgeM)); }
+                if (pc.solid > 0) { const p = extrude(G.ccw([A, B, b, a]), w.z1, w.z1 + pc.solid - under(pc.solid)); add(mesh(p, [parM, wallM])); add(edges(p, edgeM)); }
                 // 6.21.0: a railing ends at a higher wall round the corner (it ran on through it, its last post on the outer face)
                 const r0 = pc.s0 < 1 && !bent(i) && endSolid(i - 1, false) > pc.solid ? w.par.edges[(i + n - 1) % n].t : pc.s0, r1 = pc.s1 > L - 1 && !bent(i + 1) && endSolid(i + 1, true) > pc.solid ? L - w.par.edges[(i + 1) % n].t : pc.s1;
                 if (pc.rail && pc.h > pc.solid && r1 - r0 > 200) rails.push({ e, s0: r0, s1: r1, t, z0: w.z1 + pc.solid, z1: w.z1 + pc.h, type: w.par.edges[i].type });
@@ -1027,7 +1029,7 @@
         // its chajjas: thin slabs out from the walls
         // 6.14.1: the top of a chajja outside the parapet is plain (plaster, as the coping); only the strip of the roof under a
         // parapet on the chajja edge has the roof's finish
-        for (const c of (W && W.extra) || []) if (c.of === w.id) { const p = extrude(c.poly, c.z0, c.z1); add(mesh(p, [c.edge ? slabM : copeM, ours ? wc.band : m.nBand])); add(edges(p, edgeM)); }
+        for (const c of (W && W.extra) || []) if (c.of === w.id) { const p = extrude(c.poly, c.z0, c.z1); if (ours && c.edge) layFloor(p, w, W); add(mesh(p, [c.edge ? slabM : copeM, ours ? wc.band : m.nBand])); add(edges(p, edgeM)); }
         details(w, W, add, m, ours);
         windows(w, W, add, m, wallM);
       }
@@ -1284,7 +1286,7 @@
     if (P && P.poly && w.b.pts) {
       const at = RP.plan.wallOf(P.body || P.poly, w.poly), f = at.e, fa = Math.atan2(f.d[1], f.d[0]), Lg = at.L, Hg = w.h;
       const q = (s, o) => [f.a[0] + f.d[0] * s + f.n[0] * o, f.a[1] + f.d[1] * s + f.n[1] * o];
-      const band = w.own ? wallsOf(W, m).band : m.nBand, dark = mat('gateIn', () => std('#3A342E', { roughness: 1 })), floor = mat('gateFloor', () => std('#6E665C', { roughness: 1 }));
+      const band = w.own ? wallsOf(W, m, w).band : m.nBand, dark = mat('gateIn', () => std('#3A342E', { roughness: 1 })), floor = mat('gateFloor', () => std('#6E665C', { roughness: 1 }));
       let o = q(at.s, 3); add(mesh(boxAt(o[0], o[1], w.z0, Lg, 6, Hg, fa), dark, false));
       o = q(at.s, 4); add(mesh(boxAt(o[0], o[1], w.z0, Lg, 8, 40, fa), floor, false));
       o = q(at.s, 22); add(mesh(boxAt(o[0], o[1], w.z0 + Hg, Lg + 240, 44, 160, fa), band));

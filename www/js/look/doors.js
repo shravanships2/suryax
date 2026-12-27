@@ -208,10 +208,11 @@
     if (!cutInto(w) || !W) return out;
     const walls = PL.wallsOf(w), t = w.kind === 'mumty' ? N.room : N.wall;
     if (w.kind === 'mumty') { const D = PL.doorOf(w, W); if (D && D.h > 900) out.push({ type: 'stair', key: w.id, i: D.wall, e: D.e, s0: D.at, s1: D.at + D.w, z0: w.z0, z1: w.z0 + D.h, t, hinge: D.hinge, out: D.out }); }
-    else if (ours && DT && DT.openingsOf) {
+    else if (DT && DT.openingsOf) {
+      // 7.0.0: of a neighbour too, where its appearance has them (look/details.js: none, by rule, or each where a person put it)
       const O = DT.openingsOf(w, W), wall = (e) => { for (let i = 0; i < walls.length; i++) { const a = G.edge(walls, i).a; if (Math.hypot(a[0] - e.a[0], a[1] - e.a[1]) < 1) return i; } return -1; };
       if (O.door) out.push(Object.assign({}, O.door, { type: 'front', key: w.id + ':front', i: wall(O.door.e), t, hinge: 'l' }));
-      (O.doors || []).forEach((d, k) => out.push(Object.assign({}, d, { type: 'balcony', key: w.id + ':balcony' + (k + 1), i: wall(d.e), t, hinge: 'l' })));
+      (O.doors || []).forEach((d, k) => out.push(Object.assign({}, d, { type: d.type || 'balcony', key: d.key || w.id + ':balcony' + (k + 1), i: wall(d.e), t, hinge: 'l' })));
     }
     for (const x of W.list) {
       if (x.kind !== 'gate' || x.parent !== w.id || !x.b || !x.b.pts) continue;
@@ -502,7 +503,7 @@
       } else houseDoor(w, q, walls, add, m, K, r, fix, stone, taken);
       pane(add, K, m, q);
     }
-    const own = ours ? K.wallsOf(W, m).wall : null, eye = (x) => { x.raycast = () => {}; return x; };
+    const own = ours ? K.wallsOf(W, m, w).wall : null, eye = (x) => { x.raycast = () => {}; return x; };
     const x = eye(add(emit(skin, K, own || m.nWall))); x.userData.noocc = true;
     if (own) x.userData.look = true;
     else { const wall = x.parent && x.parent.children.find((c) => Array.isArray(c.material) && c.material[1]); if (wall) x.material = wall.material[1]; }   // it is painted with their wall after this (finish)

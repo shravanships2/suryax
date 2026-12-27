@@ -25,14 +25,9 @@
   const BROWN = [0.23, 0.15, 0.10], LEAF = [0.08, 0.125, 0.06];
 
   P.C = {
-    /* our house. Cream is the wall of the references */
-    wall: WALL, plinth: WALL, band: TRIM, coping: TRIM,
-    'wall-white': [0.82, 0.815, 0.795], 'plinth-white': [0.82, 0.815, 0.795], 'band-white': WHITE, 'coping-white': WHITE,
-    'wall-yellow': [0.635, 0.555, 0.365], 'plinth-yellow': [0.635, 0.555, 0.365], 'band-yellow': TRIM, 'coping-yellow': TRIM,
-    'wall-peach': [0.615, 0.48, 0.39], 'plinth-peach': [0.615, 0.48, 0.39], 'band-peach': TRIM, 'coping-peach': TRIM,
-    // grey has white trim: that, and not a darker grey, tells it from the house next door
-    'wall-grey': [0.42, 0.435, 0.445], 'plinth-grey': [0.42, 0.435, 0.445], 'band-grey': WHITE, 'coping-grey': WHITE,
-    'slab-tiles': FLOOR, 'slab-plain': TRIM, 'slab-mosaic': [0.70, 0.69, 0.665], 'slab-terracotta': [0.32, 0.205, 0.145],
+    /* our house. Cream is the wall of the references; all other paints, borders and floors are those of RP.looks (engine/looks.js), below. slab-cap: the
+       roof of a stair room without a finish of its own */
+    wall: WALL, plinth: WALL, band: TRIM, coping: TRIM, 'slab-tiles': FLOOR, 'slab-cap': TRIM,
     sill: [0.42, 0.405, 0.375], sash: [0.105, 0.078, 0.060],
     door: BROWN, doorFrame: TRIM, winFrame: TRIM, winGlass: [0.07, 0.10, 0.12],
     gate: IRON, gateSheet: [0.11, 0.113, 0.118], gateIn: [0.03, 0.029, 0.028], gateFloor: [0.15, 0.145, 0.135],
@@ -86,6 +81,16 @@
   P.theirs = (key, kind) => (EDGES.has(key) || kind === 'powerline' ? 'archCap' : DEEP.has(key) ? 'archGrey' : 'archWhite');
 
   NEXT.forEach((c, i) => { P.C['nextWall' + i] = c; P.C['nextTrim' + i] = c.map((v) => v * 1.05); });
+  /* 7.0.0, House appearance: a paint of RP.looks by its name: wall-<id>, its light trim band-<id>, a border colour band-e-<id>, slab-<id>, the copings with a
+     colour of their own cop-<id>; and the same next door (nextWall-<id> ...), a step darker and with two thirds of the colour, so that no house beside ours comes before it */
+  const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  P.quiet = (c) => { const l = lum(c); return c.map((v) => (l + (v - l) * 0.66) * 0.74); };
+  // white beside white, grey and all that is darker than a wall mostly is: that, and not a darker grey, tells a grey house from the one next door
+  P.trim = (q) => (lum(q.paint) > 0.75 || lum(q.paint) < 0.45 ? WHITE : TRIM);
+  { const LS = RP.looks || {}, put = (list, name, next) => { for (const q of list || []) { const k = name + q.id; if (!P.C[k]) P.C[k] = q.paint; P.C[next + q.id] = P.quiet(q.paint); } };
+    for (const q of LS.WALLS || []) { P.C['band-' + q.id] = P.trim(q); P.C['nextTrim-' + q.id] = P.quiet(P.trim(q)); }
+    put(LS.WALLS, 'wall-', 'nextWall-'); put(LS.EDGES, 'band-e-', 'nextTrim-e-'); put(LS.FLOORS, 'slab-', 'nextRoof-');
+    for (const k in LS.FIXED || {}) { P.C['cop-' + k] = LS.FIXED[k]; P.C['nextCop-' + k] = P.quiet(LS.FIXED[k]); } }
   /* the paints of a building that is not ours: a function that gives for the name of a material the one it has here. What stands on it
      keeps its own (a tank is black, a door is painted, steel is steel); only walls, edges and roofs are changed */
   const by = new WeakMap();
@@ -121,10 +126,14 @@
     let list = W && by.get(W); if (W && !list) by.set(W, (list = W.list.filter((q) => !q.own && !q.parent).map((q) => q.id)));
     const at = list ? list.indexOf(x.id) : -1, i = ((at < 0 ? 0 : at) + (W && W.house ? K.hash(W.house.id) : 0)) % NEXT.length;
     const own = (name, r) => K.mat(name, () => P.dull(K.std('#B0A898', { roughness: r }), 0.72, { fill: 0.80 }));
+    // 7.0.0: how it is set to look (RP.looks); what is not set stays the quiet grey
+    const L = RP.looks && RP.looks.of && w.k && w.k.room ? RP.looks.of(w, W) : {};
+    const wall = 'nextWall' + (L.wall ? '-' + L.wall : i), trim = L.edge ? 'nextTrim-e-' + L.edge : L.wall ? 'nextTrim-' + L.wall : 'nextTrim' + i, roof = 'nextRoof' + (L.floor ? '-' + L.floor : '');
     return (key, mt) => {
-      if (/^(nWall|arch(White))/.test(key)) return own('nextWall' + i, 0.9);
-      if (key === 'nBand' || key === 'nCoping' || key === 'archCap') return own('nextTrim' + i, 0.85);
-      if (key === 'nSlab') return own('nextRoof', 0.9);
+      if (/^(nWall|arch(White))/.test(key)) return own(wall, 0.9);
+      if (key === 'nBand' || key === 'nCoping' || key === 'archCap') return own(trim, 0.85);
+      if (key === 'nSlab') return own(roof, 0.9);
+      if (key.startsWith('cop-')) return own('nextCop-' + key.slice(4), 0.85);
       if (key === 'pole' || (key === 'white' && w.kind === 'hoarding')) return own('nextStone', 0.9);
       return mt;
     };
@@ -136,7 +145,7 @@
     if (!m || !m.color) return;
     if (P.MARK[key]) { m.color.set(P.MARK[key]); m.toneMapped = false; return; }
     if (key === 'zone') { m.color.setScalar(1.9); m.toneMapped = false; return; }        // the hatching of a walkway: its picture is a dark green
-    const c = P.C[key] || (key.startsWith('coatTint:') && P.C['coat:' + key.slice(9)]) || (/^nWall\d$/.test(key) && P.C.nWall);
+    const c = P.C[key] || (/^(coping|plinth)-/.test(key) && P.C[key.replace(/^coping/, 'band').replace(/^plinth/, 'wall')]) || (key.startsWith('coatTint:') && P.C['coat:' + key.slice(9)]) || (/^nWall\d$/.test(key) && P.C.nWall);
     if (!c) return;
     m.color.setRGB(c[0], c[1], c[2]);
     if (key === 'hivis' && m.emissive) m.emissive.setScalar(0.04);

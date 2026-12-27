@@ -2,11 +2,11 @@
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
 /* 6.21.0, the look (docs/look/style-guide.md, 3 and 11): the one line of detail a building gets. The stair room: its
-   door, where the plan has it. Our own house: a row of windows on every floor and a front door with one low step.
-   A neighbour: the door of its stair room, in grey, nothing else. No grilles, no sills, no lamps: a wall is empty on
-   purpose. For the eye only: the plan, the engine and the shade do not know any of it, and a finger goes through it to
-   the wall behind. What the plan has on a wall or beside it comes first (a gate, a balcony, a chajja, an AC unit, a
-   building next door): the windows make way. */
+   door, where the plan has it. 7.0.0 (Bharat, 27 Dec 2026: "the app must not draw them on our house by itself. They show only if someone adds them"): windows and
+   doors on a building only where its plan says so (RP.looks): 'auto', a row of windows on every floor and a front door with one low step, by the rule below;
+   or each at the place a person gave it (placed). For our house and for a neighbour alike. For the eye only: the engine and the shade do
+   not know any of it, and a finger goes through it to the wall behind. What the plan has on a wall or beside it comes first (a gate, a balcony, a
+   sunshade, an AC unit, a building next door): the windows of the rule make way. */
 (function (root) {
   const RP = root.RP || (root.RP = {});
   RP.look = RP.look || {};
@@ -21,7 +21,7 @@
   const OUT = (DT.OUT = { win: [8, 4], door: [8, 4] });
   // what is drawn. balcony: a plain door onto each balcony, like the front door
   DT.on = { windows: true, front: true, balcony: true };
-  const HAS = { house: 1, floor: 1, part: 1, room: 1 };
+  const HAS = { house: 1, floor: 1, part: 1, room: 1, neighbour: 1 };
 
   /* ---------- where they go ---------- */
   /* the openings along a wall of length L: their middles and widths; the bare wall between them and at both ends is the
@@ -114,16 +114,23 @@
     const e = G.edge(walls, 0);
     return E.findIndex((q) => q.n[0] * e.n[0] + q.n[1] * e.n[1] > 0.99 && Math.abs(q.len - e.len) < 600 && G.distSeg([(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2], e.a, e.b) < 500);
   }
-  /* the windows of a building of ours and its front door: { wins: [{ e, wall, floor, s0, s1, z0, z1 }], door: { e, s0, s1,
+  /* the front of a neighbour: the wall that looks onto the street our front wall looks onto; across that street, the one that looks at us */
+  function frontOf(w, W, E) {
+    const H = W && W.house, walls = H && RP.plan.wallsOf(H); if (!walls) return 0;
+    const h = RP.geo.edge(walls, 0), k = (w.c[0] - h.a[0]) * h.n[0] + (w.c[1] - h.a[1]) * h.n[1] > 3000 ? -1 : 1; let best = 0, most = -9;
+    E.forEach((e, i) => { const v = k * (e.n[0] * h.n[0] + e.n[1] * h.n[1]) + Math.min(e.len, 6000) / 40000; if (v > most) { most = v; best = i; } });
+    return best;
+  }
+  /* by rule: the windows of a building and its front door: { wins: [{ e, wall, floor, s0, s1, z0, z1 }], door: { e, s0, s1,
      z0, z1, foot, step } or null, doors: those onto balconies }; s along the wall, z above the ground */
   DT.openings = function (w, W) {
     const G = RP.geo, walls = RP.plan.wallsOf(w), res = { wins: [], door: null, doors: [] };
     if (!HAS[w.kind] || w.round || /\blift\b/i.test(w.b.name || '')) return res;    // (the machine room of a lift has none)
     const floors = Math.max(1, w.b.floors || Math.round(w.h / 3200)), fh = w.h / floors, things = hung(w, W, walls);
-    const house = !!(W && W.house && W.house.id === w.id && w.z0 < 1), E = walls.map((_, i) => G.edge(walls, i));
+    const E = walls.map((_, i) => G.edge(walls, i)), next = !w.own && !w.parent && w.z0 < 1, house = next || !!(W && W.house && W.house.id === w.id && w.z0 < 1), face = next ? frontOf(w, W, E) : 0;
     // the front is the first wall of the house; a gate there is its way in: no second door beside it. A floor added on the
     // house keeps the front's windows in line with those below (above)
-    const gate = (q) => q.kind === 'gate', front = DT.on.front && house && !things[0].some(gate) ? 0 : house ? -1 : above(w, W, E);
+    const gate = (q) => q.kind === 'gate', front = DT.on.front && house && !things[face].some(gate) ? face : house ? -1 : above(w, W, E);
     const cols = E.map((e, i) => columns(e.len, i === front));
     // behind a parapet the first row of the whole building starts higher, so that it runs round in one line
     let rise = 0;
@@ -165,6 +172,23 @@
         }
       }
     });
+    return res;
+  };
+  /* what a window or a door that a person places may not stand in: a gate, an AC unit on the wall, the door of a stair room: [per wall: { kind, s0, s1, z0, z1 }] */
+  DT.taken = function (w, W) {
+    const walls = RP.plan.wallsOf(w), out = hung(w, W, walls).map((l) => l.filter((q) => q.kind === 'gate' || q.kind === 'ac' || q.kind === 'box')), D = w.kind === 'mumty' ? RP.plan.doorOf(w, W) : null;
+    if (D && out[D.wall]) out[D.wall].push({ kind: 'door', s0: D.at, s1: D.at + D.w, z0: w.z0, z1: w.z0 + D.h });
+    return out;
+  };
+  /* one by one, where the plan has them (RP.looks.rects): the same as openings above. A door on the ground is the front door's kind, over the ground it has a pane of
+     glass, as onto a balcony; with a sill it has a step */
+  DT.placed = function (w, W) {
+    const G = RP.geo, LS = RP.looks, walls = RP.plan.wallsOf(w), st = LS.storeys(w), res = { wins: [], door: null, doors: [] };
+    for (const q of LS.rects(w, DT.taken(w, W))) {
+      const e = G.edge(walls, q.i), foot = w.z0 + q.f * st.h;
+      if (q.k === 'door' && w.kind !== 'mumty') { const low = w.z0 < 1 && !q.f; res.doors.push({ e, s0: q.s0, s1: q.s1, z0: q.z0, z1: q.z1, foot, step: low && q.z0 - foot > 40, type: low ? 'front' : 'balcony', key: w.id + ':' + q.o.id }); }
+      else res.wins.push({ e, wall: q.i, floor: q.f, s0: q.s0, s1: q.s1, z0: q.z0, z1: q.z1, one: q.s1 - q.s0 < 750, id: q.o.id });
+    }
     return res;
   };
 
@@ -225,14 +249,17 @@
     return x;
   }
   // the frames have the colour of the coping: on a house of another wall colour that is a colour of its own
-  const trim = (W, m, K, own) => { const c = K.wallsOf(W, m).coping; return c === m.coping ? own : c; };
+  const trim = (W, m, K, own, w) => { const c = K.wallsOf(W, m, w).coping; return c === m.coping ? own : c; };
   const doorsApart = () => !!(RP.look.doors && RP.look.doors.house);   // look/doors.js draws every door and gate where it is there
   /* the openings the windows need in the walls (scene.js, cutsOf): a window is set into its wall */
-  const known = new WeakMap(), openingsOf = (w, W) => { let o = known.get(w); if (!o) known.set(w, (o = DT.openings(w, W))); return o; };
+  const NONE = { wins: [], door: null, doors: [] };
+  const known = new WeakMap(), openingsOf = (w, W) => { let o = known.get(w); if (!o) { const how = RP.looks.openOf(w, W); known.set(w, (o = how === 'auto' ? DT.openings(w, W) : how === 'list' ? DT.placed(w, W) : NONE)); } return o; };
   DT.openingsOf = openingsOf;
-  DT.holes = (w, W) => (w.own && HAS[w.kind] && w.shape === 'prism' && !w.round ? openingsOf(w, W).wins.map((q) => ({ i: q.wall, s0: q.s0, s1: q.s1, z0: q.z0, z1: q.z1 })) : []);
+  DT.forget = (w) => known.delete(w);      // (one of its windows is moved by a finger: js/appear.js)
+  DT.holes = (w, W) => openingsOf(w, W).wins.map((q) => ({ i: q.wall, s0: q.s0, s1: q.s1, z0: q.z0, z1: q.z1 }));
   /* a window as it is fitted here: the plaster turns into the opening, a stone sill, an aluminium frame with two sliding halves, one a
-     little before the other, dark glass with a curtain drawn to one side behind it. All of it inside the wall but the sill's nose */
+     little before the other, dark glass with a curtain drawn to one side behind it. All of it inside the wall but the sill's nose. q.one: a narrow one
+     (a ventilator) has a single pane */
   const SET = (DT.SET = { deep: 110, frame: 45, sash: 38, step: 18, sill: 30, nose: 28 });
   function window(P, e, q, r, n) {
     const { s0, s1, z0, z1 } = q, D = -SET.deep, f = SET.frame, a = SET.sash, mid = (s0 + s1) / 2;
@@ -247,7 +274,7 @@
     // the room behind it: its size and colours, how far the curtain is drawn (none in every fourth window), whether its lamp burns after sunset
     const own = [r() < 0.25 ? 0 : 0.25 + 0.75 * r(), r(), (r() * 0.2 + 0.1 + 0.6180340 * n) % 1], wide = [mid, z0 + SET.sill, (s1 - s0) / 2, z1 - z0 - SET.sill];
     if (burns(own)) P.lamps.push([e, s0, s1, z0, z1, q.floor === 0 && q.z0 < 2500 && !P.up]);
-    [[s0 + f, mid + a / 2, o - 8], [mid - a / 2, s1 - f, o - 8 - SET.step]].forEach(([u0, u1, out]) => {
+    (q.one ? [[s0 + f, s1 - f, o - 8]] : [[s0 + f, mid + a / 2, o - 8], [mid - a / 2, s1 - f, o - 8 - SET.step]]).forEach(([u0, u1, out]) => {
       const v0 = b + f * 0.8, v1 = z1 - f;
       bar(u0, u0 + a, v0, v1, out, D); bar(u1 - a, u1, v0, v1, out, D); bar(u0 + a, u1 - a, v1 - a, v1, out, D); bar(u0 + a, u1 - a, v0, v0 + a, out, D);
       const g0 = u0 + a, g1 = u1 - a, w0 = v0 + a, w1 = v1 - a;
@@ -366,31 +393,31 @@
   DT.house = function (w, W, add, m, ours, K) {
     contact(w, W, add, K, ours);
     if (doorsApart()) RP.look.doors.house(w, W, add, m, ours, K);
-    if (w.kind === 'mumty') {
-      if (doorsApart()) return;
+    if (w.kind === 'mumty' && !doorsApart()) {
       const D = RP.plan.doorOf(w, W);
       if (!D) return;
       const leaf = sheet(), fr = sheet();
       door(leaf, fr, D.e, D.at, D.at + D.w, w.z0, w.z0 + D.h, D.hinge, ours);
-      put(fr, add, K, ours ? trim(W, m, K, m.doorFrame) : m.nBand);
+      put(fr, add, K, ours ? trim(W, m, K, m.doorFrame, w) : m.nBand);
       if (ours) put(leaf, add, K, m.door, { tones: true });
       else put(leaf, add, K, K.mat('archGrey', () => K.std('#C9CCD0', { roughness: 0.6 })), { look: true });
       return;
     }
-    if (!ours || !HAS[w.kind]) return;
-    const O = openingsOf(w, W), fr = sheet(), gl = sheet(), leaf = sheet(), st = sheet(), S = DOOR.step, past = WIN.frame + S.past, wc = K.wallsOf(W, m);
+    const O = openingsOf(w, W); if (!O.wins.length && (doorsApart() || !(O.door || O.doors.length))) return;
+    const fr = sheet(), gl = sheet(), leaf = sheet(), st = sheet(), S = DOOR.step, past = WIN.frame + S.past, wc = ours ? K.wallsOf(W, m, w) : null;
     const P = { wall: sheet(), sill: sheet(), frame: sheet(), glass: gl, lamps: [], up: w.z0 > 1 }, r = K.seeded(K.hash(w.id) + 31);
     // a finger on a window finds the wall, as before: the wall is open there now
     let n = K.hash(w.id) % 7; for (const q of O.wins) { window(P, q.e, q, r, n++); if (RP.look.doors && RP.look.doors.pane) RP.look.doors.pane(add, K, m, q); }
     spill(P.lamps, w, add, K);
-    put(P.wall, add, K, wc.wall, { look: true }); put(P.sill, add, K, K.mat('sill', () => K.std('#B9B2A6', { roughness: 0.7 })), { look: true, solid: true }); put(P.frame, add, K, K.mat('sash', () => { const m = K.std('#4A3B30', { roughness: 0.45 }); return RP.look.palette && RP.look.palette.lift ? RP.look.palette.lift(m, 0.6) : m; }), { look: true });
+    // (a neighbour's: painted with its wall after this: finish in scene.js, palette.js)
+    put(P.wall, add, K, wc ? wc.wall : m.nWall, { look: ours }); put(P.sill, add, K, K.mat('sill', () => K.std('#B9B2A6', { roughness: 0.7 })), { look: true, solid: true }); put(P.frame, add, K, K.mat('sash', () => { const m = K.std('#4A3B30', { roughness: 0.45 }); return RP.look.palette && RP.look.palette.lift ? RP.look.palette.lift(m, 0.6) : m; }), { look: true });
     for (const d of doorsApart() ? [] : O.door ? [O.door].concat(O.doors) : O.doors) {
       door(leaf, fr, d.e, d.s0, d.s1, d.z0, d.z1, 'l', true);
       if (d.step) box(st, d.e, d.s0 - past, d.s1 + past, d.foot, d.foot + S.h, 0, S.out, 1);
     }
     put(leaf, add, K, m.door, { tones: true, look: true });
-    put(st, add, K, K.wallsOf(W, m).coping, { solid: true, look: true });
-    put(fr, add, K, trim(W, m, K, m.winFrame), { look: true });
+    put(st, add, K, wc ? wc.coping : m.nCoping, { solid: true, look: true });
+    put(fr, add, K, ours ? trim(W, m, K, m.winFrame, w) : m.nBand, { look: true });
     put(gl, add, K, pane(K), { look: true, room: true, solid: true });   // the glass closes the wall again: else the sun shone through the house
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

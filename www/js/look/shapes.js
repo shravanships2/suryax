@@ -22,8 +22,12 @@
     coping: { out: 25, t: 45 },
     pad: { out: 40, t: 40 },         // the low base of a tank, inside its own height
   });
+  /* 7.0.0: the top of the parapet as the building has it (RP.looks.TOPS: a flat coping, none, a border band, a cornice, clay tiles, stone), for ours and for the
+     neighbours. Each ends at the parapet's own height and none stands in over the roof: the shade on the roof is that of the plan */
+  const FLAT = { id: 'flat', layers: [{ t: 45, out: 25 }], under: 45 };
+  const topOf = (w, W) => { const LS = RP.looks; return (LS && LS.of && LS.top(LS.of(w, W).cop || 'flat')) || FLAT; };
   /* how much lower than the plan the wall under a coping is drawn: the coping is the rest of it. solid: the height of that piece */
-  SH.under = (w, solid) => (w.kind === 'wall' || (w.k && w.k.room && !w.round && w.h >= 1800 && w.par && w.par.edges && w.par.edges.length === w.poly.length && w.inner && w.inner !== w.poly && solid >= 100) ? N.coping.t : 0);
+  SH.under = (w, solid, W) => (w.kind === 'wall' ? (topOf(w, W).layers.length ? N.coping.t : 0) : w.k && w.k.room && !w.round && w.h >= 1800 && w.par && w.par.edges && w.par.edges.length === w.poly.length && w.inner && w.inner !== w.poly && solid >= 100 ? topOf(w, W).under : 0);
   const STEP = 1500;                 // a long band in lengths of this at most: the light of the sky changes along it
   const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
   let G = null;
@@ -60,6 +64,7 @@
   function length(F, a, b, z0, z1, o) {
     const n = Math.max(1, Math.ceil(Math.hypot(b[1][0] - a[1][0], b[1][1] - a[1][1]) / STEP - 0.01)), lo = (v) => [v[0], v[1], z0], hi = (v) => [v[0], v[1], z1];
     const mix = (u, v, k) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k], at = (k, i) => (k === n ? b[i] : mix(a[i], b[i], k / n));
+    if (o.fall) { tiled(F, a, b, z1, o); return; }
     for (let k = 0; k < n; k++) {
       const p = at(k, 0), q = at(k, 1), r = at(k + 1, 1), s = at(k + 1, 0);
       F.face(hi(p), hi(q), hi(r), hi(s));
@@ -71,6 +76,32 @@
     }
     if (o.a) F.face(lo(a[0]), lo(a[1]), hi(a[1]), hi(a[0]));
     if (o.b) F.face(lo(b[1]), lo(b[0]), hi(b[0]), hi(b[1]));
+  }
+
+  /* 7.0.0: a parapet's top laid with clay tiles, as on houses of the south: from the parapet's height at its inner face down over the wall and a hand past it, rows of
+     round tiles on it. a, b: the cuts of one run as in length; o.fall: how much lower the lip is, o.wide: how thick the wall is, o.lift: how thick the tiles */
+  const TILE = { pitch: 215, wide: 128, high: 34, back: 50 };
+  function tiled(F, a, b, z, o) {
+    const at = (v, h) => [v[0], v[1], h], mix = (u, v, k) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k], w = o.wide / (o.wide + o.out), zw = z - 40, zl = z - o.fall, T = o.lift;
+    const A = [a[0], mix(a[0], a[1], w), a[1]], B = [b[0], mix(b[0], b[1], w), b[1]], Z = [z, zw, zl];
+    for (const i of [0, 1]) F.face(at(A[i], Z[i]), at(A[i + 1], Z[i + 1]), at(B[i + 1], Z[i + 1]), at(B[i], Z[i]));
+    F.face(at(A[2], zl - T), at(B[2], zl - T), at(B[2], zl), at(A[2], zl));                          // the lip
+    F.face(at(A[1], zw - T), at(B[1], zw - T), at(B[2], zl - T), at(A[2], zl - T));                  // from below, past the wall
+    F.face(at(B[0], z - TILE.back), at(A[0], z - TILE.back), at(A[0], z), at(B[0], z));              // the inner face
+    if (o.a) { F.face(at(A[0], z - TILE.back), at(A[1], zw - T), at(A[1], zw), at(A[0], z)); F.face(at(A[1], zw - T), at(A[2], zl - T), at(A[2], zl), at(A[1], zw)); }
+    if (o.b) { F.face(at(B[1], zw - T), at(B[0], z - TILE.back), at(B[0], z), at(B[1], zw)); F.face(at(B[2], zl - T), at(B[1], zw - T), at(B[1], zw), at(B[2], zl)); }
+    // the round tiles: along the wall where both ends of the cuts have room for them
+    const L = Math.hypot(b[0][0] - a[0][0], b[0][1] - a[0][1]) || 1, L1 = Math.hypot(b[1][0] - a[1][0], b[1][1] - a[1][1]) || 1, d = [(b[1][0] - a[1][0]) / L1, (b[1][1] - a[1][1]) / L1], s = (v) => (v[0] - a[1][0]) * d[0] + (v[1] - a[1][1]) * d[1];
+    const s0 = Math.max(s(a[0]), s(a[1])), s1 = Math.min(s(b[0]), s(b[1])), n = Math.floor((s1 - s0) / TILE.pitch); if (!(L > 1) || n < 1) return;
+    const nx = (a[0][0] - a[1][0]) - d[0] * s(a[0]), ny = (a[0][1] - a[1][1]) - d[1] * s(a[0]), step = (s1 - s0) / n, pt = (t, k) => [a[1][0] + d[0] * t + nx * k, a[1][1] + d[1] * t + ny * k];   // k: 0 at the lip, 1 at the inner face
+    const K = [1, 1 - w, -0.03], H = [z, zw, zl];
+    for (let i = 0; i < n; i++) {
+      const m = s0 + step * (i + 0.5), h = TILE.wide / 2, p = (t, j, up) => at(pt(t, K[j]), H[j] + up);
+      // low at the inner face (nothing above the parapet's height), full over the wall
+      const up = [0, TILE.high, TILE.high];
+      for (const j of [0, 1]) for (const [u, v, hu, hv] of [[m - h, m - h * 0.45, 0, 0.8], [m - h * 0.45, m + h * 0.45, 0.8, 0.8], [m + h * 0.45, m + h, 0.8, 0]]) F.face(p(u, j, up[j] * hu), p(u, j + 1, up[j + 1] * hu), p(v, j + 1, up[j + 1] * hv), p(v, j, up[j] * hv));
+      F.face(p(m - h, 2, -T * 0.5), p(m + h, 2, -T * 0.5), p(m + h * 0.45, 2, TILE.high * 0.8), p(m - h * 0.45, 2, TILE.high * 0.8));
+    }
   }
 
   /* ---------- where a band may be ---------- */
@@ -154,9 +185,10 @@
     };
     runs.forEach((list, i) => list.forEach((r, k) => {
       const a = cut(i, k, true), b = cut(i, k, false), back = lap > 0 || !!o.back;
-      length(F, a[0], b[0], r.z - T, r.z, { back, lie: back ? [(lap + 3) / (r.t + r.d), (r.t - 3) / (r.t + r.d)] : null, a: a[1], b: b[1], slant: o.slant && r.d <= 30 ? r.d : 0 });
-      if (a[2]) length(F, a[2], a[0], r.z - T, r.z, { back });
-      if (b[2]) length(F, b[0], b[2], r.z - T, r.z, { back });
+      const f = o.fall ? { fall: o.fall, wide: r.t, out: r.d, lift: T } : {};
+      length(F, a[0], b[0], r.z - T, r.z, Object.assign({ back, lie: back ? [(lap + 3) / (r.t + r.d), (r.t - 3) / (r.t + r.d)] : null, a: a[1], b: b[1], slant: o.slant && r.d <= 30 ? r.d : 0 }, f));
+      if (a[2]) length(F, a[2], a[0], r.z - T, r.z, Object.assign({ back }, f));
+      if (b[2]) length(F, b[0], b[2], r.z - T, r.z, Object.assign({ back }, f));
     }));
   }
   /* the edge of a slab round the outline p with its top at z, T thick; dOf(i): how far out on wall i. chs: the chajjas of
@@ -175,8 +207,10 @@
   }
   /* the coping on the parapet, each part of it at its own height; none under a railing without a wall, none where a stair
      room is built out over the parapet */
-  function copings(F, w, W, over, ours) {
-    const p = w.poly, n = p.length, C = N.coping;
+  /* 7.0.0: C: one layer of the parapet's top { t, out, fall }, dz: how far under the top it begins; a layer under the first is only on the face of the wall, and only as
+     deep as the parapet is high */
+  function copings(F, w, W, over, ours, C, dz) {
+    const p = w.poly, n = p.length;
     if (!w.par || !w.par.edges || w.par.edges.length !== n || !w.inner || w.inner === p) return;
     const kids = W && W.list ? W.list.filter((x) => x.parent === w.id && isRoom(x)) : [], things = near(w, W, w.z1 + 60, w.z1 + w.par.h).filter((x) => !kids.includes(x)), sp = [];
     const runs = p.map((_, i) => {
@@ -184,9 +218,9 @@
       let list = [];
       sp.push(room(e, C.out, things, ours ? 1 : 0.01));
       for (const pc of RP.plan.parPieces(w, i)) {
-        const z = w.z1 + pc.solid + over, last = list[list.length - 1];
-        if (!(pc.solid >= 100)) continue;
-        if (last && Math.abs(last.z - z) < 1 && pc.s0 - last.s1 < 1) last.s1 = pc.s1; else list.push({ s0: pc.s0, s1: pc.s1, z, t, d: C.out });
+        const z = w.z1 + pc.solid + over - dz, last = list[list.length - 1];
+        if (!(pc.solid >= 100) || (dz && pc.solid < dz + C.t + 10)) continue;
+        if (last && Math.abs(last.z - z) < 1 && pc.s0 - last.s1 < 1) last.s1 = pc.s1; else list.push({ s0: pc.s0, s1: pc.s1, z, t: dz ? 2 : t, d: C.out });
       }
       for (const x of kids) {
         const q = inStrip(x.poly, e, -t * 0.4, -t * 0.2);
@@ -196,7 +230,7 @@
       return list.flatMap((r) => sp[i].filter((q) => q[1] > r.s0 + 1 && q[0] < r.s1 - 1).map((q) => ({ s0: Math.max(r.s0, q[0]), s1: Math.min(r.s1, q[1]), z: r.z, t: r.t, d: q[2], h0: q[0] <= r.s0 + 1 && r.h0, h1: q[1] >= r.s1 - 1 && r.h1 })));
     });
     const spare = (j, first) => { const l = sp[j], q = first ? l[0] : l[l.length - 1]; return q && (first ? q[0] < 1 : q[1] > G.edge(p, j).len - 1) ? q[2] : 0; };
-    band(F, p, runs, C.t, { lap: 0, back: true, spare, clear: clearOf(things) });
+    band(F, p, runs, C.t, { lap: 0, back: !dz, spare, clear: clearOf(things), fall: C.fall });
   }
 
   /* ---------- a building ---------- */
@@ -211,22 +245,26 @@
     const between = !!W && W.list.some((x) => x.parent === w.id && (x.kind === 'floor' || x.kind === 'part') && x.area > 0.96 * w.area);
     const level = chs.find((c) => Math.abs(c.z1 - w.z1) < 3), T = level ? Math.max(60, Math.min(200, level.h)) : between ? N.floor.t : D.t;
     // the finish of a stair room's roof runs on over the edge of its slab when it is plain; any other is framed by the edge
-    const slabM = ours && small && open ? K.slabFor(w, W) : null, S = slabM && slabM.userData.key === 'slab-plain' ? pile() : F;
+    const slabM = ours && small && open ? K.slabFor(w, W) : null, S = slabM && slabM.userData.key === 'slab-cap' ? pile() : F;
     ledge(S, w, W, p, w.z1 - (open ? 0 : low), T, (i) => (between || (w.pe && w.pe[i]) ? N.floor.out : D.out), chs, S === F ? 0 : 2);
     const floors = small ? 1 : w.b.floors || Math.round(w.h / 3200);
     for (let i = 1; i < floors; i++) ledge(F, w, W, w.body || p, w.z0 + (w.h * i) / floors - low, N.floor.t, () => N.floor.out, chs);
-    copings(F, w, W, -low / 2, ours);
+    const top = topOf(w, W), X = top.fixed ? pile() : F; let dz = 0;
+    for (const C of top.layers) { copings(X, w, W, -low / 2, ours, C, dz); dz += C.t; }
     if (S !== F && S.n()) add(K.mesh(S.geo(K.T), slabM));
-    if (F.n()) add(K.mesh(F.geo(K.T), ours ? K.wallsOf(W, m).band : m.nBand));
+    if (F.n()) add(K.mesh(F.geo(K.T), ours ? K.wallsOf(W, m, w).band : m.nBand));
+    // a coping of clay tiles or of stone has its own colour, whatever the border's is
+    if (X !== F && X.n()) add(K.mesh(X.geo(K.T), K.mat('cop-' + top.fixed, () => K.std(top.fixed === 'clay' ? '#AE6B4B' : '#B4998B'))));
   };
 
   /* a wall by itself (a screen wall on the roof) has the same coping, over all of its top; 1 mm lower than a parapet's of
      the same height, where the two meet */
   SH.wall = function (w, W, add, m, ours, K) {
     G = K.G;
+    if (!topOf(w, W).layers.length) return;
     const C = N.coping, z = w.z1 - 1, things = near(w, W, z - C.t, z), p = w.poly;
     const q = G.insetEdges(p, p.map((_, i) => -Math.min(...room(G.edge(p, i), C.out, things, 0.01).map((r) => r[2]))));
-    if (q) add(K.mesh(K.extrude(q, z - C.t, z), ours ? K.wallsOf(W, m).band : m.nBand));
+    if (q) add(K.mesh(K.extrude(q, z - C.t, z), ours ? K.wallsOf(W, m, w).band : m.nBand));
   };
 
   /* ---------- the tank ---------- */
@@ -261,7 +299,7 @@
   }
   SH.tank = function (w, W, add, m, K) {
     G = K.G;
-    const T = K.T, c = w.c, ours = w.own !== false, R = (w.b.d || 1000) / 2, H = w.h, z3 = w.z1, cope = ours ? K.wallsOf(W, m).band : m.nBand;
+    const T = K.T, c = w.c, ours = w.own !== false, R = (w.b.d || 1000) / 2, H = w.h, z3 = w.z1, cope = ours ? m.band : m.nBand;   // concrete, whatever colour the house's borders have
     if (!(R > 50) || !(H > 100)) return false;
     if (w.kind === 'ohtank') {
       // the colony's overhead tank: plain concrete between a ring at its foot and a flat slab, its roof a little domed
