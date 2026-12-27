@@ -33,6 +33,8 @@ const flow = async (T, KIT) => {
   });
   const calm = () => p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && RP.app.state.res.shade && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 60000 }).then(() => wait(300));
   const flush = async () => { await p.evaluate(() => RP.app.save(true)); await wait(150); await p.evaluate(() => RP.arka.flush()); await wait(400); };
+  // sent until the stand-in has it: on a slow machine the copy as it was opened can be on its way when the change is made, and the change goes a round later
+  const until = async (is) => { for (let i = 0; i < 40 && !is(); i++) { await flush(); await p.waitForTimeout(250); } };
   const plan = () => p.evaluate(() => ({ id: RP.app.state.plan.id, lead: RP.app.state.plan.lead, notes: RP.app.state.plan.site.notes, panels: RP.app.state.res.count }));
   const chats = () => p.evaluate(() => window.__phone.chats);
 
@@ -52,7 +54,7 @@ const flow = async (T, KIT) => {
   await p.locator('.sheet.in .c[data-plan="plan-live-1"]').click(); await calm();
   const c1 = await plan();
   ok('it opens as a copy on the same lead, with an id of its own', c1.id !== 'plan-live-1' && /^plan-/.test(c1.id) && c1.lead.code === LEAD.code && c1.notes === 'Made in SuryaX' && c1.panels > 0, c1);
-  await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'Changed in SuryaX Test'; }, { keepPanels: true })); await flush();
+  await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'Changed in SuryaX Test'; }, { keepPanels: true })); await until(() => X.plans[c1.id] && X.plans[c1.id].plan.site.notes === 'Changed in SuryaX Test');
   ok('its save goes to the plans of SuryaX Test, from nothing', !!X.plans[c1.id] && X.saves[0].base === 0 && X.plans[c1.id].plan.site.notes === 'Changed in SuryaX Test' && /^SuryaX Test /.test(X.plans[c1.id].app || ''), [X.saves, X.plans[c1.id] && X.plans[c1.id].app]);
   await T.leave(900);
   await p.evaluate(() => RP.arka.bring('plan-live-1')); await calm();
@@ -68,7 +70,7 @@ const flow = async (T, KIT) => {
 
   // ---- a plan whose id SuryaX has (from another folder, say): never written over it
   const own = await p.evaluate(async (l) => { const pl = RP.training.build('b1', RP.app.S); pl.id = 'plan-live-1'; pl.lead = { id: l.id, code: l.code, name: l.name }; pl.site.notes = 'With the id of SuryaX'; await RP.store.savePlan(pl); await RP.app.openPlan(pl.id); return pl.id; }, LEAD);
-  await calm(); await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'With the id of SuryaX, changed'; }, { keepPanels: true })); await flush(); await wait(2200); await flush();
+  await calm(); await p.evaluate(() => RP.app.change((q) => { q.site.notes = 'With the id of SuryaX, changed'; }, { keepPanels: true })); await until(() => Object.values(X.plans).some((r) => r.plan.site.notes === 'With the id of SuryaX, changed'));
   const c3 = await plan();
   ok('refused by Arka, the plan goes on under an id of its own', own === 'plan-live-1' && c3.id !== 'plan-live-1' && !!X.plans[c3.id] && X.plans[c3.id].plan.site.notes === 'With the id of SuryaX, changed', [c3, X.saves]);
 
