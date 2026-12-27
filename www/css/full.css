@@ -8,7 +8,7 @@
 /* on a low view the open bar reaches to the foot of the view: it lies over the Turn pad while it is open */
 .view-tr{z-index:4}
 /* while building, the hour of the light is not asked for: it is on the other tabs */
-#edit[data-tab="build"] #sunChip{display:none}
+#edit[data-at="build"] #sunChip{display:none}
 
 #edit.full .topbar,#edit.full .tray-h,#edit.full .tray-strip,#edit.full .tray,#edit.full .tabs,
 #edit.full .view-tl,#edit.full .view-tr,#edit.full .bartab,#edit.full .view-bl,#edit.full .sunlegend{display:none}

@@ -881,7 +881,7 @@
     const sb = $('tabs').querySelector('[data-tab="share"]'), cnt = res && !t ? A.measureCount() : { n: 0 };
     let bd = sb.querySelector('.bdg');
     if (cnt.n) { if (!bd) { bd = h('span', { class: 'bdg' }); sb.appendChild(bd); } bd.textContent = cnt.n > 99 ? '99+' : String(cnt.n); bd.classList.toggle('bad', !!cnt.bad); } else if (bd) bd.remove();
-    $('edit').dataset.tab = state.tab;
+    $('edit').dataset.at = state.tab;
     renderTray();
     trayDraw();
     RP.full.draw();

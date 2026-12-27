@@ -3816,7 +3816,7 @@ async function build6171(T) {
     for (const n of document.querySelectorAll(root)) for (const x of n.querySelectorAll(sel)) {
       if (!x.textContent.trim() || !x.getClientRects().length) continue;
       const r = x.getBoundingClientRect(), cs = getComputedStyle(x);
-      if (r.width < 2) continue;
+      if (r.width < 2 || cs.visibility === 'hidden') continue;   // (7.0.0: the options of the view stand folded beside it)
       if (((cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis') && x.scrollWidth > x.clientWidth + 1) || r.right > innerWidth + 1 || r.left < -1) out.push(x.textContent.trim().slice(0, 40));
     }
     return out;
@@ -3824,7 +3824,7 @@ async function build6171(T) {
   const WORK = '#tray, .tabs, .vbar, .view-bl, .view-tl, .topbar';
   const bad = [];
   const look = async (name, root) => { const c = await cut(root || WORK); if (c.length) bad.push(name + ': ' + c.join(' | ')); };
-  await p.locator('#tabs [data-tab="build"]').click(); await wait(500); await look('Build');
+  await p.locator('#tabs [data-tab="build"]').click(); await wait(500); await p.evaluate(() => RP.app.viewBar(true)); await wait(400); await look('Build');
   for (const kind of ['house', 'mumty', 'tank', 'ac', 'duct', 'neighbour', 'tree']) {
     await p.evaluate((kind) => { const w = RP.app.state.res.W.list.find((x) => x.kind === kind); RP.app.state.tab = 'build'; RP.app.select({ kind: 'block', id: w.id }); }, kind); await wait(450); await look('card ' + kind);
   }

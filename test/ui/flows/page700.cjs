@@ -38,7 +38,7 @@ const flow = async (T, KIT) => {
   await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 90000 }); await wait(500);
   const see = (part) => p.evaluate(async (k) => {
     window.scrollTo(0, RP.page.anchors()[RP.stage.parts.indexOf(k)]); await new Promise((r) => setTimeout(r, 200)); RP.stage.rest(); RP.stage.rest();
-    const o = {}; for (const id of ['hr0', 'tk0', 'hr2', 'tk2']) { let v = 1; RP.scene.group('b:' + id).traverse((x) => { if (x.isMesh) for (const m of [].concat(x.material)) v = Math.min(v, m.opacity); }); o[id] = Math.round(v * 100) / 100; }
+    const o = {}; for (const id of ['hr0', 'tk0', 'hr2', 'tk2']) { let v = 0; RP.scene.group('b:' + id).traverse((x) => { if (x.isMesh) for (const m of [].concat(x.material)) v = Math.max(v, m.opacity); }); o[id] = Math.round(v * 100) / 100; }
     return o;
   }, part);
   const st = await see('structure'), po = await see('position'), su = await see('sun'), back = await see('structure'), clear = Object.keys(st).filter((k) => st[k] < 0.2);
