@@ -167,7 +167,7 @@
 
     // the roof floor is that of the block whose card was open: a floor, a room or the stair room may have one of its own
     const sub = w.id !== R.id;
-    box.appendChild(sec('Roof floor' + (sub ? ', ' + PL.low(w.label) : ''), LS.floor(floor).name, 'floor'));
+    box.appendChild(sec('Roof floor' + (sub ? ' · ' + w.label : ''), LS.floor(floor).name, 'floor'));
     box.appendChild(h('div', { class: 'ap-fl' }, LS.FLOORS.map((f) => choice('floor', f.id, f.id === floor, f.name, [h('span', { class: 'art', html: floorArt(f) }), h('span', { text: f.name })], () => {
       const fn = (b) => LS.set(b, { floor: f.id });
       if (sub) A.change((p) => fn(blockOf(p, w.id)), { keepPanels: true }); else change(fn);

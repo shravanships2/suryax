@@ -24,6 +24,12 @@ module.exports = {
     ok('no window and no door is drawn on any building until one is set', all === 0, all);
     ok('the door of the staircase headroom is there', (await keys(ids.stair)).some((k) => /door|wood|leaf/i.test(k)), await keys(ids.stair));
 
+    // (from 26 Dec to build 180 the picture of unevenness was never sent to the graphics chip: every wall was one dead colour, and no test said so)
+    ok('the picture of unevenness is on the graphics chip; the joints of the floor are worked out from it', await p.evaluate(() => { const R = RP.scene.three.renderer, t = RP.look.surface.wornTex(); return t.version > 0 && !!R.properties.get(t).__webglTexture && RP.look.surface.TILE['slab-tiles'].least >= 0.3; }));
+    // the walls of the duct: upright faces of the house that end at the corners of the opening, at its foot
+    const shaft = () => p.evaluate((id) => { const W = RP.app.state.res.W, w = W.by.get(id), h = (w.holes || [])[0]; if (!h) return -1; let n = 0; RP.scene.three.scene.traverse((x) => { if (!x.isMesh || x.userData.id !== id) return; const P = x.geometry.attributes.position, N = x.geometry.attributes.normal; for (let i = 0; i < P.count; i++) if (P.getY(i) * 1000 < w.z0 + 5 && Math.abs(N.getY(i)) < 0.1 && h.poly.some((q) => Math.hypot(P.getX(i) * 1000 - q[0], -P.getZ(i) * 1000 - q[1]) < 1)) n++; }); return n; }, H);
+    ok('the duct has its walls', (await shaft()) >= 12, await shaft());
+
     // ---- the row on the card, and the tray
     const view0 = await p.locator('#view').boundingBox();
     await p.evaluate((id) => RP.app.select({ kind: 'block', id }), H); await wait(300);
@@ -55,6 +61,7 @@ module.exports = {
     await press('[data-pick="auto"]');
     const auto = await drawn(H), onStair = await drawn(ids.stair);
     ok('Automatic: windows and a front door by the rule', (await plan(H)).open === 'auto' && auto.wins + auto.doors >= 1, auto);
+    ok('and the duct still has its walls (in 6.21.0 one looked down it into the hollow house)', (await shaft()) >= 12, await shaft());
     await press('[data-pick="list"]');
     let L = await plan(H);
     ok('Manual after Automatic: the same ones as a list, each to be moved', !L.open && L.list.length === auto.wins + auto.doors && (await drawn(H)).wins === auto.wins && (await p.evaluate(() => RP.app.state.mode)) === 'openings', [L, auto, onStair]);

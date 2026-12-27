@@ -82,8 +82,9 @@
 
   /* 7.0.0: a parapet's top laid with clay tiles, as on houses of the south: a bed on one slope, from the inner face of the parapet out over the wall and a hand past it, half
      round tiles down it, one beside the other, a finger of mortar between two. The crown of a tile at the inner face is as high as the parapet of the plan, so nothing stands higher.
-     a, b: the cuts of one run as in length; o.fall: how much lower the bed is at its lip, o.wide: how thick the wall is, o.lift: how thick the bed is there */
-  const TILE = { pitch: 205, wide: 180, high: 40, sides: 6 };
+     a, b: the cuts of one run as in length; o.fall: how much lower the bed is at its lip, o.wide: how thick the wall is, o.lift: how thick the bed is there; o.few: next door, round by its light only: a third
+     of the faces (a lane of ten such houses is as much to draw as the rest of the site) */
+  const TILE = { pitch: 205, wide: 180, high: 40, sides: 6, few: 2 };
   function tiled(F, a, b, z, o) {
     const at = (v, h) => [v[0], v[1], h], mix = (u, v, k) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k], w = o.wide / (o.wide + o.out), zi = z - TILE.high, zw = zi - o.fall * w, zl = zi - o.fall, T = o.lift;
     const A = [a[0], mix(a[0], a[1], w), a[1]], B = [b[0], mix(b[0], b[1], w), b[1]], under = z - ((RP.looks && RP.looks.top('tile')) || { under: 95 }).under;
@@ -98,14 +99,15 @@
     const s0 = Math.max(s(a[0]), s(a[1])), s1 = Math.min(s(b[0]), s(b[1])), n = Math.floor((s1 - s0) / TILE.pitch); if (n < 1) return;
     // from the lip in: a step of its own length, so that the ends of the tiles stand a little past the bed
     const nx = (a[0][0] - a[1][0]) - d[0] * s(a[0]), ny = (a[0][1] - a[1][1]) - d[1] * s(a[0]), D = Math.hypot(nx, ny) || 1, step = (s1 - s0) / n, k0 = -12 / D, c = D / Math.hypot(D, o.fall), e = -o.fall / Math.hypot(D, o.fall), up = [nx / D * e, ny / D * e, c];
-    const pt = (t, k, h) => [a[1][0] + d[0] * t + nx * k + up[0] * h, a[1][1] + d[1] * t + ny * k + up[1] * h, zl + o.fall * k + up[2] * h], R = [];
-    for (let j = 0; j <= TILE.sides; j++) { const q = (Math.PI * j) / TILE.sides, x = -Math.cos(q), y = Math.sin(q), l = Math.hypot(x / TILE.wide * 2, y / TILE.high); R.push({ x: x * TILE.wide / 2, y: y * TILE.high, n: [x / TILE.wide * 2 / l, y / TILE.high / l] }); }
+    const pt = (t, k, h) => [a[1][0] + d[0] * t + nx * k + up[0] * h, a[1][1] + d[1] * t + ny * k + up[1] * h, zl + o.fall * k + up[2] * h], R = [], N1 = o.few ? TILE.few : TILE.sides;
+    for (let j = 0; j <= N1; j++) { const q = (Math.PI * j) / N1, x = -Math.cos(q), y = Math.sin(q), l = Math.hypot(x / TILE.wide * 2, y / TILE.high); R.push({ x: x * TILE.wide / 2, y: y * TILE.high, n: [x / TILE.wide * 2 / l, y / TILE.high / l] }); }
     const nor = (r) => [d[0] * r.n[0] + up[0] * r.n[1], d[1] * r.n[0] + up[1] * r.n[1], up[2] * r.n[1]];
     for (let i = 0; i < n; i++) {
       const m = s0 + step * (i + 0.5), p = (r, k) => pt(m + r.x, k, r.y);
-      for (let j = 0; j < TILE.sides; j++) { const u = R[j], v = R[j + 1], nu = nor(u), nv = nor(v); F.skin([p(u, 1), p(u, k0), p(v, k0), p(v, 1)], [nu, nu, nv, nv]); }
+      for (let j = 0; j < N1; j++) { const u = R[j], v = R[j + 1], nu = nor(u), nv = nor(v); F.skin([p(u, 1), p(u, k0), p(v, k0), p(v, 1)], [nu, nu, nv, nv]); }
       // its two ends, each a fan of three
-      for (let j = 0; j < TILE.sides; j += 2) { F.face(pt(m, k0, 0), p(R[j + 2], k0), p(R[j + 1], k0), p(R[j], k0)); F.face(pt(m, 1, 0), p(R[j], 1), p(R[j + 1], 1), p(R[j + 2], 1)); }
+      if (o.few) { F.face(p(R[2], k0), p(R[1], k0), p(R[0], k0), p(R[0], k0)); continue; }
+      for (let j = 0; j < N1; j += 2) { F.face(pt(m, k0, 0), p(R[j + 2], k0), p(R[j + 1], k0), p(R[j], k0)); F.face(pt(m, 1, 0), p(R[j], 1), p(R[j + 1], 1), p(R[j + 2], 1)); }
     }
   }
 
@@ -190,7 +192,7 @@
     };
     runs.forEach((list, i) => list.forEach((r, k) => {
       const a = cut(i, k, true), b = cut(i, k, false), back = lap > 0 || !!o.back;
-      const f = o.fall ? { fall: o.fall, wide: r.t, out: r.d, lift: T } : {};
+      const f = o.fall ? { fall: o.fall, wide: r.t, out: r.d, lift: T, few: o.few } : {};
       length(F, a[0], b[0], r.z - T, r.z, Object.assign({ back, lie: back ? [(lap + 3) / (r.t + r.d), (r.t - 3) / (r.t + r.d)] : null, a: a[1], b: b[1], slant: o.slant && r.d <= 30 ? r.d : 0 }, f));
       if (a[2]) length(F, a[2], a[0], r.z - T, r.z, Object.assign({ back }, f));
       if (b[2]) length(F, b[0], b[2], r.z - T, r.z, Object.assign({ back }, f));
@@ -235,7 +237,7 @@
       return list.flatMap((r) => sp[i].filter((q) => q[1] > r.s0 + 1 && q[0] < r.s1 - 1).map((q) => ({ s0: Math.max(r.s0, q[0]), s1: Math.min(r.s1, q[1]), z: r.z, t: r.t, d: q[2], h0: q[0] <= r.s0 + 1 && r.h0, h1: q[1] >= r.s1 - 1 && r.h1 })));
     });
     const spare = (j, first) => { const l = sp[j], q = first ? l[0] : l[l.length - 1]; return q && (first ? q[0] < 1 : q[1] > G.edge(p, j).len - 1) ? q[2] : 0; };
-    band(F, p, runs, C.t, { lap: 0, back: !dz, spare, clear: clearOf(things), fall: C.fall });
+    band(F, p, runs, C.t, { lap: 0, back: !dz, spare, clear: clearOf(things), fall: C.fall, few: !ours });
   }
 
   /* ---------- a building ---------- */
@@ -249,8 +251,8 @@
     // a floor of the same outline stands on it: a floor between two storeys, not a roof
     const between = !!W && W.list.some((x) => x.parent === w.id && (x.kind === 'floor' || x.kind === 'part') && x.area > 0.96 * w.area);
     const level = chs.find((c) => Math.abs(c.z1 - w.z1) < 3), T = level ? Math.max(60, Math.min(200, level.h)) : between ? N.floor.t : D.t;
-    // the finish of a stair room's roof runs on over the edge of its slab when it is plain; any other is framed by the edge
-    const slabM = ours && small && open ? K.slabFor(w, W) : null, S = slabM && slabM.userData.key === 'slab-cap' ? pile() : F;
+    // the finish of a stair room's roof runs on over the edge of its slab when it is plain; any other is framed by the edge (7.0.0: so is a house with a border colour of its own)
+    const slabM = ours && small && open ? K.slabFor(w, W) : null, S = slabM && slabM.userData.key === 'slab-cap' && !(RP.looks && RP.looks.of(w, W).edge) ? pile() : F;
     ledge(S, w, W, p, w.z1 - (open ? 0 : low), T, (i) => (between || (w.pe && w.pe[i]) ? N.floor.out : D.out), chs, S === F ? 0 : 2);
     const floors = small ? 1 : w.b.floors || Math.round(w.h / 3200);
     for (let i = 1; i < floors; i++) ledge(F, w, W, w.body || p, w.z0 + (w.h * i) / floors - low, N.floor.t, () => N.floor.out, chs);

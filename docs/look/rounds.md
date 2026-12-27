@@ -218,20 +218,20 @@ on 21 December and in June, then close by, then in the Plan view.
 - **The picture of unevenness never reached the graphics chip.** Since 26 Dec, 12:48 (commit 51b4c65) the line that sends it (`needsUpdate`) stood behind a comment: every wall, floor and steel of builds 178 to
   180 had one dead colour. That is a good part of "too soft". Asked in the page: version 0, not on the chip. The paints had been tuned without it, so what is uneven now goes from there down and the mean of every material is the one it had.
 - **The joints were a drawn picture**, and its smaller copies took nearly all of a joint away: from the first view it was 1.1 of 255 darker than the tile. They are worked out in the shader now (`surface.js`,
-  `SF.TILE`): how much of a point a joint covers, seen through a window 2.6 points wide, never fainter than if it covered 0.36 of the point it lies on, fading only where a tile is fewer than nine points wide.
+  `SF.TILE`): how much of a point a joint covers, seen through a window 2.6 points wide, never fainter than if it covered half of the point it lies on (0.26, 0.36, 0.48, 0.60 and 0.75 held beside each other at the size of the phone: below 0.48 still nearly gone, from 0.75 a grid), fading only where a tile is fewer than nine points wide.
 
 **The numbers of the joints** (`flicker.cjs`: the view turned, tilted and moved closer in small steps; of 255, after a blur of one point):
 
 | | Build 180 | 7.0.0 |
 |---|---|---|
-| A joint darker than its tiles | 1.1 | 3.8 (clay tiles 0.8, stone 1.9) |
-| A point changes about its mean, on a joint / between joints: turning | 0.67 / 0.70 | 0.67 / 0.71 |
-| ... tilting | 0.09 / 0.10 | 0.14 / 0.10 |
-| ... coming closer | 0.12 / 0.14 | 0.16 / 0.14 |
-| From frame to frame, one point in a hundred more than: turning | 0.42 / 0.45 | 0.46 / 0.45 |
-| ... tilting | 0.46 / 0.69 | 0.62 / 0.69 |
+| A joint darker than its tiles | 1.1 | 5.4 (clay tiles 0.8, stone 1.9) |
+| A point changes about its mean, on a joint / between joints: turning | 0.67 / 0.70 | 0.68 / 0.71 |
+| ... tilting | 0.09 / 0.10 | 0.18 / 0.10 |
+| ... coming closer | 0.12 / 0.14 | 0.19 / 0.14 |
+| From frame to frame, one point in a hundred more than: turning | 0.42 / 0.45 | 0.53 / 0.45 |
+| ... tilting | 0.46 / 0.69 | 0.82 / 0.69 |
 
-A joint changes no more than the plain floor beside it: it does not flicker.
+A joint changes hardly more than the plain floor beside it, and never by a whole step of 255: it does not flicker.
 
 **Taken back on the way**: marks of the trowel at full strength close by (a wall of crumpled paper from four steps off: half of it there now); red oxide, maroon and clay as strong as on the makers' cards (they were
 seen before the panels); a tile coping of flat wedges (shards from near: now half round tiles with a soft light, `TILE` in `shapes.js`); brown window frames next door (grey now, their doors in the quiet paints of their stair rooms).

@@ -595,7 +595,7 @@
     return out;
   }
   /* the same extrusion with its sides made anew, each wall a sheet with its openings left out */
-  function wallsCut(g, poly, z0, z1, cut) {
+  function wallsCut(g, poly, z0, z1, cut, holes) {
     const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array, top = g.groups.find((q) => q.materialIndex === 0), n0 = top.start, n1 = top.start + top.count;
     const pos = Array.from(P.slice(n0 * 3, n1 * 3)), nor = Array.from(N.slice(n0 * 3, n1 * 3)), uv = Array.from(U.slice(n0 * 2, n1 * 2)), flat0 = pos.length / 3;
     for (let i = 0; i < poly.length; i++) {
@@ -612,6 +612,14 @@
             for (const k of [0, 1, 2, 0, 2, 3]) { const x = e.a[0] + e.d[0] * c[k][0], y = e.a[1] + e.d[1] * c[k][0]; pos.push(x / 1000, c[k][1] / 1000, -y / 1000); nor.push(e.n[0], 0, -e.n[1]); uv.push(c[k][0] / 1000, c[k][1] / 1000); }
           }
         }
+      }
+    }
+    // 7.0.0: the walls of a duct. From 6.21 they were missing in a house with windows: one looked down the opening into the hollow house, black in the sun
+    for (const H of holes || []) {
+      const h = G.ccw(H);
+      for (let i = 0; i < h.length; i++) {
+        const e = G.edge(h, i), c = [[e.b, z0], [e.a, z0], [e.a, z1], [e.b, z1]], s = [0, e.len, e.len, 0];
+        for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(c[k][0][0] / 1000, c[k][1] / 1000, -c[k][0][1] / 1000); nor.push(-e.n[0], 0, e.n[1]); uv.push(s[k] / 1000, c[k][1] / 1000); }
       }
     }
     const out = new T.BufferGeometry();
@@ -995,7 +1003,7 @@
         // 6.14: under a parapet on the chajja edge the walls stand in from it (w.body); the chajja strip fills the slab
         // 6.21.0: where a coping is drawn (look/shapes.js) it is the top of the wall: the wall under it ends where it begins
         const under = (h) => (LK.shapes && LK.shapes.under ? LK.shapes.under(w, h, W) : 0), z1 = w.kind === 'wall' ? w.z1 - under() : w.z1;
-        const cut = cutsOf(w, W), g = cut.length ? wallsCut(extrude(w.body || w.poly, w.z0, z1, holes), w.body || w.poly, w.z0, z1, cut) : extrude(w.body || w.poly, w.z0, z1, holes);
+        const cut = cutsOf(w, W), g = cut.length ? wallsCut(extrude(w.body || w.poly, w.z0, z1, holes), w.body || w.poly, w.z0, z1, cut, holes) : extrude(w.body || w.poly, w.z0, z1, holes);
         if (ours) layFloor(g, w, W);
         // (7.0.0: only a roof and a balcony have a floor; the top of a sunshade, a wall or a box has none)
         add(mesh(g, [w.k.room || w.kind === 'balcony' ? slabM : w.kind === 'wall' ? parM : copeM, wallM])); add(edges(g, edgeM));

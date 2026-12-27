@@ -61,7 +61,7 @@
      never drawn fainter than if it covered this much of the point it lies on, as long as a tile is several points wide. What was
      wrong until 6.21 (Bharat, 27 Dec: "they almost disappear at the normal zoomed-out distance"): the smaller copies of the drawn picture took nearly all of a joint away */
   SF.TILE = {
-    'slab-tiles': { pitch: 1200, joint: 8, dark: 0.40, tone: 0.030, least: 0.36 },
+    'slab-tiles': { pitch: 1200, joint: 8, dark: 0.40, tone: 0.030, least: 0.50 },
     'slab-terracotta': { pitch: 300, joint: 6, dark: 0.24, tone: 0.060, least: 0.22 },
     'slab-stone': { pitch: 600, joint: 6, dark: 0.34, tone: 0.075, least: 0.22 },
   };
