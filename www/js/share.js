@@ -236,7 +236,7 @@
   function numberSheet(again) {
     const p = A.state.plan;
     let val = p.site.mobile || '';
-    sheet({ title: 'Customer\'s mobile', sub: 'WhatsApp number of the customer. Saved in this plan.', content: (api) => {
+    sheet({ title: 'Customer\'s mobile', sub: 'WhatsApp number, saved in this plan', content: (api) => {
       const note = h('p', { class: 'hint', data: { note: 'mobile' }, text: 'Format: 98765 43210. Outside India: + and the country code first.' });
       const save = () => {
         if (!R.waNumber(val)) { note.className = 'hint red'; note.textContent = 'Not a mobile number. Format: 98765 43210.'; return; }
@@ -245,8 +245,8 @@
         A.change((pp) => { if (R.waNumber(pp.site.mobile) !== R.waNumber(val)) pp.sent = { n: 0, of: '' }; pp.site.mobile = val.trim(); }, { keepPanels: true });
         if (again) setTimeout(again, 0);
       };
-      return [h('div', { class: 'g' }, h('div', { class: 'field', style: { margin: '10px 12px' } }, h('label', { text: 'Mobile (WhatsApp)' }),
-        h('input', { class: 'inp', type: 'tel', data: { field: 'mobile' }, value: val, placeholder: '98765 43210', autocomplete: 'off', oninput: (e) => { val = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') save(); } }), note)),
+      return [h('div', { class: 'field' }, h('label', { text: 'Mobile (WhatsApp)' }),
+        h('input', { class: 'inp', type: 'tel', data: { field: 'mobile' }, value: val, placeholder: '98765 43210', autocomplete: 'off', oninput: (e) => { val = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') save(); } }), note),
       h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'savemobile' }, text: 'Save', onclick: save }))];
     } });
   }

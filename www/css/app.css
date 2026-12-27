@@ -359,6 +359,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .pt-row .ib{flex:0 0 auto;margin-top:6px}
 .two{display:grid;grid-template-columns:1fr 1fr}
 .field .chips{padding:0}
+.sheet-body .field .hint{padding:5px 4px 0}
 .two .field:first-child{margin-right:5px}
 .two .field:last-child{margin-left:5px}
 /* the guide: worked examples */
