@@ -1,7 +1,7 @@
 // SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
 // Makes www/js/icons.js: the icons of the app, copied from Material Symbols Rounded, weight 500 (Google, Apache
 // License 2.0; the licence text is www/licences/apache-2.0.txt and is shown in App settings, Open-source licences).
-// 7.0.0: one icon for one thing, clear at the size it has (14 to 26 px): the list of all uses with their sizes is drawn by tools/dev/icon-sheet.cjs.
+// 7.0.0: one icon for one thing, clear at the size it has (14 to 26 px): a sheet of all uses at their real sizes: ICONS=1 in front of tools/dev/screens360.cjs.
 // The app carries no icon font and makes no network call: only the paths of the icons it uses are copied, by this
 // script, from the npm package @material-symbols/svg-500. Run it when an icon is added or changed:
 //   npm install --prefix /tmp/icons @material-symbols/svg-500@0.51.0

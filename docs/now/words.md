@@ -168,3 +168,49 @@ objects; a spelling that is one letter off is found by itself. The local words a
 | **Delete, remove** | Delete: an object, a table, a plan. Remove: a part of one (a corner, a panel, a parapet) | *clear, take off* |
 
 <!-- end of the list -->
+
+## The icons
+
+One family: Material Symbols Rounded, weight 500, with ten trade icons drawn on its grid of 24 by 24 (plan, structure, irradiance, table, keepout, arrester, wall, openwall, railing, inverter) and the five two-tone icons of the tabs. `tools/icons.mjs` holds all of
+them by name (`SET`, `TRADE`, `TABS`) and writes `www/js/icons.js`: `npm install --prefix /tmp/icons @material-symbols/svg-500@0.51.0`, then `node tools/icons.mjs /tmp/icons/node_modules`.
+
+- **One icon stands for one thing, and one thing has one icon**; no second names, no wand, no sparkle, nothing without a use. `test/icons700.test.js` holds it.
+- Used at 14 to 26 px: an icon that is not clear at that size is another icon (the cloud with an arrow in it was none at 18 px).
+- **An object to add shows the picture of its own 3D model**, not an icon (`RP.thumbs.el`, `www/img/kinds`): all kinds of object, and the four roof types. Icons stand there only for what has no model of its own: parapet, perforated parapet, railing, table, existing panels.
+- A sheet of every icon where it stands, at its real size: `ICONS=1` in front of `tools/dev/screens360.cjs` (`icons.png`).
+
+## The movement
+
+Only where it shows what happened (`www/js/motion.js`: `M.content`, `M.tray`; `scene.js`: `SC.rise`, `SC.over`):
+
+| What | How | ms |
+|---|---|---|
+| A tab, a step of the Build tab | The content comes in from the side of the tab; the mark of the steps goes over to the new one | 240 |
+| A card opened | Out of the row or tile that was tapped; asked for on the model, up from the foot of the view | 260 |
+| A card closed | What is under it is there again | 240 |
+| The tray down and up | The tray itself goes; the line of the results comes over it | 280 |
+| An object or a table added | It rises from its footprint to its height in the 3D view, its shadow with it | 280 |
+
+- **Nothing waits for it.** What is new stands in its place from the first moment and takes a tap there; the view has its new window and the camera begins with the tap. The next movement ends the one before; `M.end()` ends all of it.
+- `transform` and `opacity` alone. The one place the tray goes through is `trayTo` in `app.js`, the one place its content changes is `renderTray`.
+- Off with the phone's animations off (`M.calm()`). The controls over the 3D view have no movement of their own here.
+
+## Why it is so
+
+He has asked for the trade's terms eleven times in three weeks. A pass over the words did not hold; a written standard with a test did. One common word everywhere: "that anyone in India can understand" (27 Dec 2026). The search takes the local words so that nobody has to
+learn a new one before he can work. A wall by its side: a person on a roof knows front, right, rear and left, not a number. "Smooth morphing ... where it helps ... Nothing should make the user wait" (27 Dec 2026).
+
+## Traps
+
+- A finger test that finds a button by its text breaks with the text: `grep` for the old words in `test/ui` with every change of a word.
+- **A name the app gave is stored in old plans** ("Mumty 1"): `PL.nameNow` turns it into today's word when a plan is read. A name a person typed is his. A new word for a kind of object goes there too, or old plans keep the old one.
+- Local words belong into `www/js/engine/words.js` alone, never into a label; after a change of that file `node tools/dev/words-doc.mjs` writes the list above.
+- **A name of a wall is as long as "right wall 4"** (an L, a T, a U). Where there is little room: `PL.sideCell` and `PL.wallsCell` in a cell, `PL.distName` for a distance on the pad and on Next. The walk has a house for it ("longest wall names").
+- **Something opaque and square over the foot of the 3D view takes as much of the picture away at its head** (Chromium 158, seen in the first film of the tray): what moves over the canvas has a ground of .996.
+- A movement on the child of the tray ends when the tray is drawn again (a count that comes in): it stands at its place then, nothing worse.
+
+## How to test it
+
+`node --test test/words171.test.js test/names700.test.js test/icons700.test.js`: every text of `www` against the standard and the list (`WORDS=1` in front prints the faults with file and line; a text that has to be otherwise stands in its list `OWN` with the reason), the
+names in old plans, the icons. The finger flow `motion700`: what moves, for how long, a tap during a movement, all of it off. `tools/dev/screens360.cjs` reads each text it sees on a screen against the list and measures whether it fits. What movement costs, old build
+against new: `tools/dev/motion-speed.cjs`.

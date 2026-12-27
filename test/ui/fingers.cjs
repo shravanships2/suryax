@@ -964,7 +964,7 @@ async function build66(T) {
   await p.evaluate((id) => { RP.app.setTab('build'); RP.app.select({ kind: 'block', id }); }, tw.id); await wait(600);
   await T.cell('Distance from the house').click(); await p.waitForSelector('.sheet.in .sheet-head .small', { timeout: 15000 }).catch(() => {}); await wait(300);
   const pad = await p.evaluate(() => ({ sub: (document.querySelector('.sheet.in .sheet-head .small') || {}).textContent, link: (document.querySelector('.sheet.in .kp-link button') || {}).textContent }));
-  ok('its pad says what is measured, with How to measure', pad.sub === 'Shortest gap: outer wall of the house to the mobile tower.' && pad.link === 'How to measure', pad);
+  ok('its pad says what is measured, with How to measure', pad.sub === 'Shortest gap, outer wall of the house to its nearest side.' && pad.link === 'How to measure', pad);
   await T.press(['2', '0']); await calm();
   const tw2 = await p.evaluate((id) => RP.plan.fromHouse(RP.app.state.res.W, RP.app.block(id)), tw.id);
   ok('20 m typed: 20 m from our house, the direction kept', Math.abs(tw2.d - 20000) <= 2 && Math.abs(((tw2.bearing - tw.b + 540) % 360) - 180) < 0.3, [tw, tw2]);
