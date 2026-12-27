@@ -34,7 +34,7 @@ test('every icon of the set is drawn somewhere, by its own name', () => {
   const all = code.map((x) => x[1]).join('\n');
   assert.deepEqual(Object.keys(I.ms).concat(Object.keys(I.tr)).filter((n) => !all.includes("'" + n + "'")), []);
   assert.deepEqual(Object.keys(I.as), [], 'no second names');
-  assert.ok(!Object.keys(I.ms).concat(Object.keys(I.tr)).some((n) => /wand|spark|star|magic/.test(n)), 'no wands, no sparkles');
+  assert.ok(!Object.keys(I.ms).concat(Object.keys(I.tr)).some((n) => /wand|spark|magic|^stars?$/.test(n)), 'no wands, no sparkles');
 });
 test('one icon for one thing: what had the same one before has its own', () => {
   const src = Object.fromEntries(code), at = (f, re) => { const m = re.exec(src[f]); assert.ok(m, f + ' ' + re); return m[1]; };
@@ -44,6 +44,7 @@ test('one icon for one thing: what had the same one before has its own', () => {
   assert.equal(new Set(['@par', '@open', '@rail'].map((k) => at('adding.js', new RegExp("'" + k + "': '(\\w+)'")))).size, 3, 'parapet, perforated parapet, railing');
   assert.notEqual(at('app.js', /label: 'Retry sync', icon: '(\w+)'/), at('share.js', /mrow\('(\w+)', 'Plans in Arka'/));
   assert.notEqual(at('share.js', /\['(\w+)', 'Plan file'/), at('share.js', /\['(\w+)', 'Design PDF'/));
+  assert.notEqual(at('share.js', /mrow\('(\w+)', 'Start over'/), 'undo', 'one step back, and back to the start');
   // and the same thing has the same one
   assert.equal(at('share.js', /mrow\('(\w+)', 'Plans in Arka'/), at('home.js', /ic\('(\w+)', 20\), 'Restore plans from Arka'/));
   assert.equal(at('app.js', /label: 'Link to lead', icon: '(\w+)'/), lead);

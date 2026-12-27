@@ -141,7 +141,7 @@
     o = o || {};
     return h('button', { class: 'kv', data: Object.assign(o.key ? { row: o.key, on: on ? '1' : '0' } : {}, o.data || {}), role: 'switch', 'aria-checked': on ? 'true' : 'false', onclick: () => run(!on) }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'sw' + (on ? ' on' : '') }));
   }
-  const backRow = (text, run, key) => h('button', { class: 'kv backr', data: { back: key || 1 }, onclick: run }, h('span', { class: 'k', text }), ic('undo', 16), h('span', { class: 'vv', text: 'Use' }));
+  const backRow = (text, run, key) => h('button', { class: 'kv backr', data: { back: key || 1 }, onclick: run }, h('span', { class: 'k', text }), ic('restart', 16), h('span', { class: 'vv', text: 'Use' }));
   /* the rest of a list under one row, More; st: an object that remembers whether it is open while the sheet stands */
   function more(st, draw, list) {
     return [h('button', { class: 'kv morer', data: { act: 'more', open: st.more ? '1' : '0' }, 'aria-expanded': st.more ? 'true' : 'false', onclick: () => { st.more = !st.more; draw(); } }, h('span', { class: 'k', text: 'More' }), h('span', { class: 'chv', html: icon('chev', 16) })), st.more ? list() : null];

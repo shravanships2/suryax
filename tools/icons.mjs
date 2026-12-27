@@ -22,7 +22,7 @@ const version = JSON.parse(readFileSync(join(mods, '@material-symbols', 'svg-500
 // the app's name of an icon: the symbol, and "fill" when the app also uses its filled form (a selected tab, a status)
 const SET = {
   // actions and navigation
-  back: 'arrow_back', chev: 'chevron_right', plus: 'add', x: 'close', check: 'check', undo: 'undo', redo: 'redo', more: 'more_vert',
+  back: 'arrow_back', chev: 'chevron_right', plus: 'add', x: 'close', check: 'check', undo: 'undo', redo: 'redo', restart: 'restart_alt', more: 'more_vert',
   trash: 'delete', copy: 'content_copy', rotate: 'rotate_90_degrees_cw', move: 'open_with', pencil: 'edit', search: 'search', download: 'download',
   share: ['share', 'fill'], link: 'link', bksp: 'backspace', play: ['play_arrow', 'only'], pause: ['pause', 'only'], logout: 'logout',
   qr: 'qr_code_2', open: 'open_in_new', digits: 'dialpad', sign: 'signature',
@@ -45,7 +45,7 @@ const SET = {
 const ALIAS = {};
 // drawn on the family's grid. s: a stroked path; c: filled circles [cx, cy, r]
 const TRADE = {
-  // the plan view: the roof from above, the mumty in its corner
+  // the plan view: the roof from above, the staircase headroom in its corner
   plan: { s: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM4 13h6a1 1 0 0 1 1 1v6' },
   // the table's steel from the side: the rafter on its two columns, a base plate under each
   structure: { s: 'M3.5 15.2l17-7.4M7.5 13.6V20M16.5 9.6V20M5.5 20h4M14.5 20h4' },
@@ -87,7 +87,7 @@ for (const k of Object.keys(TRADE)) if (ms[k]) throw new Error('One name, two ic
 
 // 6.18.0 (the eleventh paper, section 7, style D; Bharat, 23 Dec, 14:40: "do the d-two tone coz it's going with the
 // theme"): the icons of the five tabs, two-tone: an outline with a light fill of the same colour, grey while the tab is
-// off and green while it is on. Drawn on the 24 grid. Build: a flat-roofed house with its mumty; Solar: a module at its
+// off and green while it is on. Drawn on the 24 grid. Build: a flat-roofed house with its staircase headroom; Solar: a module at its
 // tilt, with its cells; Sun: the sun; Electrical and Share drawn the same way so that the bar is one family.
 const LIGHT = 'fill="currentColor" fill-opacity=".26"', LINE = 'stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
 const T_HOUSE = 'M5 10.5h14a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 5 10.5z';

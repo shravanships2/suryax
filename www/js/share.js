@@ -560,7 +560,7 @@
         h('div', { class: 'g ii' },
           mrow('copy', 'Duplicate', 'Another option', null, go(H.copyPlan)),
           // 6.11 (Bharat, 10 Dec: "if we wanna start over everything is gone")
-          mrow('undo', 'Start over', 'House outline, roof or whole site', null, go(H.startOver), { key: 'over' }),
+          mrow('restart', 'Start over', 'House outline, roof or whole site', null, go(H.startOver), { key: 'over' }),
           mrow('training', 'Training', 'Sample plans and guides', null, go(() => RP.trainui.open()))),
         h('div', { class: 'gap' }),
         h('div', { class: 'g ii' }, mrow('trash', 'Delete this plan', null, null, go(H.deletePlan), { red: true, chev: false, key: 'delete' })),
