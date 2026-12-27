@@ -336,6 +336,8 @@
       // 6.3.2: the floor height of this plan's buildings (ours and the neighbours); a building may have its own
       floorH: s.floorH,
     };
+    // 7.0.0: the plan's city (RP.cities), when it is known
+    if (o.city && RP.cities) RP.cities.put(plan, o.city);
     // 6.13.0: the kit of a structure type has the one set of its type
     plan.solar.structure.set = plan.solar.kit.type.coat;
     const l = o.l || 9000, w = o.w || 12000;
@@ -654,7 +656,8 @@
   }
 
   function world(plan, S) {
-    const s0 = S || SETTINGS;
+    // 7.0.0: with the sun and the units of the plan's city (W.S), whoever asks
+    const s0 = RP.cities && RP.cities.settings ? RP.cities.settings(plan, S || SETTINGS) : S || SETTINGS;
     // 6.3.2: a plan keeps its own floor height; App settings give it to new plans only
     const s = plan.floorH && plan.floorH !== s0.floorH ? Object.assign({}, s0, { floorH: plan.floorH }) : s0;
     const by = new Map();

@@ -56,6 +56,7 @@
     const p = PL.clone(plan), s = p.site || {};
     for (const k of ['lead', 'doc', 'verify', 'sent', 'shared', 'summary', 'picture', 'undo', 'redo', 'elec', 'created', 'updated']) delete p[k];
     p.site = { customer: s.customer || '', city: s.city || '', faces: s.faces == null ? null : s.faces, mobile: '', address: '', executive: '', notes: '' };
+    if (s.cityId) p.site.cityId = s.cityId;   // 7.0.0: the plan's city, for its sun
     if (s.open) p.site.open = s.open;
     // the walls with a road: it is drawn, and the family knows its house by it
     const roads = (Array.isArray(s.sides) ? s.sides : []).filter((x) => x && x.kind === 'road').map((x) => ({ wall: x.wall, kind: 'road' }));
@@ -76,8 +77,12 @@
   /* The fingerprint of a design as the page draws it: a changed one is the next design (Design 2), the same one keeps
      its link. Not in it: what only the working screen knows (a table's lock, the size asked, which sizes were allowed)
      and all that is left out of the page */
-  L.mark = function (plan, S) {
-    const p = L.planFor(plan);
+  // 7.0.0: the rules a design is worked out by are those of the plan's city: its sun and its units go with it (S itself for a plan without a city, so
+  // the marks of the designs sent before stay)
+  const ofCity = (plan, S) => (S && RP.cities && RP.cities.settings ? RP.cities.settings(plan, S) : S);
+  L.mark = function (plan, S0) {
+    const S = ofCity(plan, S0), p = L.planFor(plan);
+    if (S === S0) delete p.site.cityId;     // (the company's own place written into an older plan changes nothing of the design)
     for (const k of ['id', 'v', 'view', 'q', 'inside']) delete p[k];
     for (const t of p.tables || []) delete t.locked;
     if (p.solar) for (const k of ['target', 'sets', 'mode']) delete p.solar[k];
@@ -91,10 +96,12 @@
   /* the design for the page.
      o: { year (the annual shade analysis), map (roofs of RP.sunmap.roofOf), poster (a picture, data URL), company { name,
      logo, phone, web, ask { name, role, phone } }, steps [{ t, d }], note (what changed), app (version) } */
-  L.pack = function (plan, S, res, o) {
+  L.pack = function (plan, S0, res, o) {
+    const S = ofCity(plan, S0);
     o = o || {};
     const sl = plan.solar, set = {}, sh = res.shade;
     for (const k of RULES) if (S[k] !== undefined) set[k] = PL.clone(S[k]);
+    if (S.cityOf) set.cityOf = S.cityOf;      // whose sun and units these are: the page looks nothing up
     const model = K.panelById(S.panels || [], sl.panel);
     const d = { v: L.V, app: o.app || '', at: o.at || new Date().toISOString(), mark: L.mark(plan, S), plan: L.planFor(plan), set, panel: model ? PL.clone(model) : null, terms: L.TERMS.length - 1 };
     // how near the site measurements are, as the design PDF prints it (App settings, Design PDF)

@@ -12,6 +12,8 @@
 
   /* the ways a table may run on a roof: along its walls, the one facing nearest the south (and a
      second when a roof is not square), or square to the south */
+  // 7.0.0: laid out by the sun of the plan's city (S itself for a plan without one and for the company's own place)
+  const own = (plan, S) => (RP.cities && RP.cities.settings ? RP.cities.settings(plan, S) : S);
   function directions(plan, surf, W) {
     if (plan.solar.facing === 'south') return [G.norm360(W.faces - 180)];
     const cand = new Map();
@@ -109,7 +111,8 @@
     return skip.sort((a, b) => a - b);
   }
 
-  async function place(plan, S, opts) {
+  async function place(plan, S0, opts) {
+    const S = own(plan, S0);
     const o = opts || {};
     const pause = o.pause || null, cancelled = o.cancelled || (() => false);
     // 6.17.0: a table the person locked stays where it is; the rest is laid out round it, for the panels still wanted.
@@ -370,7 +373,8 @@
     const own = placed.filter((g) => g && g.ours !== false && g.panels && g.panels.length).concat((old || []).filter((g) => g.panels && g.panels.length));
     if (!own.length) return null;
     const suns = [];
-    for (let h = 9; h <= 15; h++) { const x = SH.sunAt(S.location, W.faces, '12-21', h); if (x.el > 3) suns.push(x.s); }
+    // 7.0.0: south of the tropic on 21 June as well, when the sun passes north of the zenith
+    for (const day of RP.cities && RP.cities.south(S.location) ? ['12-21', '6-21'] : ['12-21']) for (let h = 9; h <= 15; h++) { const x = SH.sunAt(S.location, W.faces, day, h); if (x.el > 3) suns.push(x.s); }
     if (!suns.length) return null;
     const pts = [];
     let zLow = Infinity, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -575,8 +579,9 @@
      no shade at all */
   const oldOn = (W, theirs) => (theirs || []).filter((g) => { const w = g.surf || W.by.get(g.on); return !!(w && w.own); });
   const factorOf = (g, S) => SH.directionFactor(Math.round(g.tiltDeg * 10) / 10, g.facing, S.location);
-  function yearOf(plan, S, W, gs, theirs) {
-    const sh = SH.panelsShade(W, (theirs || []).concat(gs), plan, S, {}), old = oldOn(W, theirs);
+  function yearOf(plan, S0, W, gs, theirs) {
+    const S = own(plan, S0);
+    const sh = SH.panelsShade(W, (theirs || []).concat(gs), plan, S, { check: true }), old = oldOn(W, theirs);
     let sum = 0, dec = 0, kept = 0, full = 0, all = 0;
     for (const g of gs) {
       const f = factorOf(g, S);
@@ -628,7 +633,8 @@
      roofs. ids: only these tables, the others stay. A table that does not fit where it stands is placed first.
      Gives { tables: [{ id, on, cx, cy, az, size, skip }], moved (how many), before, after (in panels in full sun),
      why } or null when cancelled */
-  async function best(plan, S, o) {
+  async function best(plan, S0, o) {
+    const S = own(plan, S0);
     const opt = o || {}, W = PL.world(plan, S), all = SO.build(plan, W, S), theirs = all.filter((g) => !g.ours), ours = all.filter((g) => g.ours), maps = new Map();
     const surfs = opt.surfs ? opt.surfs.map((id) => W.by.get(id)).filter(Boolean) : roofs(W), ids = opt.ids ? new Set(opt.ids) : null;
     const ctx = { pause: opt.pause || null, cancelled: opt.cancelled || (() => false), st: plan.solar.structure };
@@ -696,7 +702,8 @@
   /* 6.16.0: the best place for a new table on these roofs, beside the tables there: its middle, its facing, the share of
      the year it would keep; null when there is no room. keys: the sizes to try, the first that fits is taken; each a key, or
      { key, count } when it is to hold fewer panels than its places */
-  async function spot(plan, S, W, keys, o) {
+  async function spot(plan, S0, W, keys, o) {
+    const S = own(plan, S0);
     const opt = o || {}, all = opt.tables || SO.build(plan, W, S), theirs = all.filter((g) => !g.ours), ours = all.filter((g) => g.ours && !(opt.without && opt.without.has(g.id)));
     const surfs = opt.surfs ? opt.surfs.map((id) => W.by.get(id)).filter(Boolean) : roofs(W), maps = opt.maps || new Map();
     const ctx = { pause: opt.pause || null, cancelled: opt.cancelled || (() => false), st: plan.solar.structure, theirs };
@@ -724,7 +731,8 @@
      middle of the biggest pocket), playU, playV (how far it can still move, along the rows and
      front to back), out (mm of glass outside the house when it fits no other way) } or
      { ok: false, why } with the one reason and its mm. */
-  function fitsHere(plan, S, W, surf, size, az, others, extra) {
+  function fitsHere(plan, S0, W, surf, size, az, others, extra) {
+    const S = own(plan, S0);
     const mm = (v) => Math.round(v).toLocaleString('en-IN');
     // 6.5: a table with its own column height is tried with it
     const t0 = Object.assign(SO.makeTable(plan, surf.id, surf.c, az, null, null, size), { id: '_probe' }, extra != null ? { extra } : {});

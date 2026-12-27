@@ -19,6 +19,11 @@
   // sky of Agra: a clear day there has about a quarter from the sky); so a month with BEAM_SHARE of its units from the
   // sun makes BEAM_SHARE / CLEAR of them in clear moments, and the rest under cloud
   const CLEAR = 0.75;
+  // 7.0.0: a plan's city brings its own months and share of direct sun with its location (RP.cities: kwh, beam, climate); without them, and for Agra,
+  // the numbers above. Where a world is at hand its own settings are asked (W.S: those of the plan's city), so no caller can count a plan by the
+  // sun of another place
+  const kwhOf = (loc) => (loc && loc.kwh) || MONTH_KWH, beamOf = (loc) => (loc && loc.beam) || BEAM_SHARE;
+  const locOf = (W, S) => (W && W.S && W.S.location) || S.location;
 
   /* the sun's direction in the plan frame, for a front facing `faces` (compass degrees) */
   function vec(az, el, faces) {
@@ -34,6 +39,8 @@
     const out = [];
     if (kind === 'dec') for (let h = from; h <= to + 1e-9; h += 1 / 6) out.push({ h, p: at(loc, 12, 21, h) });
     else if (kind === 'decCoarse') for (let h = from; h <= to + 1e-9; h += 0.5) out.push({ h, p: at(loc, 12, 21, h) });
+    else if (kind === 'jun') for (let h = from; h <= to + 1e-9; h += 1 / 6) out.push({ h, p: at(loc, 6, 21, h) });
+    else if (kind === 'junCoarse') for (let h = from; h <= to + 1e-9; h += 0.5) out.push({ h, p: at(loc, 6, 21, h) });
     // 6.16.0: the 21st of each month every half hour, for the units; every hour ('year') for the map of a roof
     else if (kind === 'yearHalf') {
       for (let m = 1; m <= 12; m++) for (let h = 5.25; h <= 19.5; h += 0.5) { const p = at(loc, m, 21, h); if (p.el > 3) out.push({ m: m - 1, h, p, dni: SUN.dni(p.el) }); }
@@ -311,8 +318,10 @@
      current). The light from the sky that things round the roof stop is counted too. Before, the shaded area alone, by
      six points, of the direct sun only. */
   function panelsShade(W, tables, plan, S, opts) {
-    const o = opts || {}, loc = S.location, faces = W.faces;
-    const dec = withVec(times(loc, 'dec', S.checkFrom, S.checkTo), faces);
+    const o = opts || {}, loc = locOf(W, S), faces = W.faces, KWH = kwhOf(loc), BEAM = beamOf(loc);
+    // 7.0.0, o.check: for the layout, which looks for a place with no shade on the check day: south of the tropic 21 June as well (the sun then passes north
+    // of the zenith, and a building on the north shades what 21 December leaves clear). The count of 21 December (decPanels) is always asked without it
+    const dec = withVec(times(loc, 'dec', S.checkFrom, S.checkTo).concat(o.check && RP.cities && RP.cities.south(loc) ? times(loc, 'jun', S.checkFrom, S.checkTo) : []), faces);
     const year = o.decOnly ? [] : withVec(times(loc, 'yearHalf'), faces);
     const all = casters(W, tables, { boost: o.boost });
     const out = new Map(), every = [];
@@ -385,11 +394,11 @@
       let el = 0, den = 0;
       // 6.3.2: the share of each month's units the shade takes (the units are counted month by month)
       for (let m = 0; m < 12; m++) {
-        const clear = Math.min(1, BEAM_SHARE[m] / CLEAR), lb = tot[m] > 0 ? 1 - got[m] / tot[m] : 0;
+        const clear = Math.min(1, BEAM[m] / CLEAR), lb = tot[m] > 0 ? 1 - got[m] / tot[m] : 0;
         x.row.lossM[m] = clear * lb + (1 - clear) * x.sky;
         // the sky's part of the clear moments, for a string that is not passed by
         x.row.lossM[m] += clear * (1 - CLEAR) * x.sky * (1 - lb);
-        el += MONTH_KWH[m] * x.row.lossM[m]; den += MONTH_KWH[m];
+        el += KWH[m] * x.row.lossM[m]; den += KWH[m];
       }
       x.row.loss = el / den; x.row.score = 1 - x.row.loss; x.row.sky = x.sky;
       n++; loss += x.row.loss;
@@ -405,7 +414,7 @@
      work turned round: the shadow of each thing is laid on the grid for each position of the sun, so only the spots it
      falls on are looked at. A roof takes a tenth of the time it took. */
   async function roofMap(W, tables, surf, opts) {
-    const o = opts || {}, S = o.S, loc = S.location, faces = W.faces, n = o.normal, step = o.step;
+    const o = opts || {}, S = o.S, loc = locOf(W, S), faces = W.faces, n = o.normal, step = o.step, KWH = kwhOf(loc), BEAM = beamOf(loc);
     const all = casters(W, tables, { skipTables: o.skipTables });
     const bb = G.bbox(surf.inner);
     const nx = Math.max(1, Math.ceil((bb[2] - bb[0]) / step) + 1), ny = Math.max(1, Math.ceil((bb[3] - bb[1]) / step) + 1), N = nx * ny;
@@ -415,17 +424,18 @@
       if (G.inPoly(surf.inner, x, y) || G.distToPoly(surf.inner, [x, y]) <= step) on[j * nx + i] = 1;
     }
     // every ray, with the share of the year's units that comes along it: the sun's hours, then the patches of the sky
-    const rays = [], months = MONTH_KWH.reduce((x, y) => x + y, 0), tot = new Float64Array(12), sunList = withVec(times(loc, 'year'), faces);
+    const rays = [], months = KWH.reduce((x, y) => x + y, 0), tot = new Float64Array(12), sunList = withVec(times(loc, 'year'), faces);
     const cosOf = (d) => n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
     for (const t of sunList) { const c = cosOf(t.s); if (c > 0) tot[t.m] += t.dni * c; }
-    for (const t of sunList) { const c = cosOf(t.s); if (c > 0) rays.push({ s: t.s, w: ((MONTH_KWH[t.m] * BEAM_SHARE[t.m]) / months) * ((t.dni * c) / tot[t.m]) }); }
+    for (const t of sunList) { const c = cosOf(t.s); if (c > 0) rays.push({ s: t.s, w: ((KWH[t.m] * BEAM[t.m]) / months) * ((t.dni * c) / tot[t.m]) }); }
     let open = 0, sky = 0;
-    for (let m = 0; m < 12; m++) sky += (MONTH_KWH[m] * (1 - BEAM_SHARE[m])) / months;
+    for (let m = 0; m < 12; m++) sky += (KWH[m] * (1 - BEAM[m])) / months;
     // half of the patches of the sky are enough on a grid
     const patches = SKY.filter((d, i) => (Math.floor(i / 8) + i) % 2 === 0 && cosOf(d) > 0);
     for (const d of patches) open += cosOf(d);
     for (const d of patches) rays.push({ s: d, w: (sky * cosOf(d)) / open });
-    for (const t of withVec(times(loc, 'decCoarse', S.checkFrom, S.checkTo), faces)) rays.push({ s: t.s, w: 0, dec: true });
+    // (7.0.0: 21 June too south of the tropic, as in the layout's own check)
+    for (const t of withVec(times(loc, 'decCoarse', S.checkFrom, S.checkTo).concat(RP.cities && RP.cities.south(loc) ? times(loc, 'junCoarse', S.checkFrom, S.checkTo) : []), faces)) rays.push({ s: t.s, w: 0, dec: true });
     const lv = [o.zLo, o.zHi], lost = [new Float32Array(N), new Float32Array(N)], dec = [new Uint8Array(N), new Uint8Array(N)];
     const clear = new Float32Array(N).fill(1), seen = new Int32Array(N).fill(-1), touched = new Int32Array(N), mark = new Int32Array(N).fill(-1);
     const ids = new Map();
@@ -484,10 +494,10 @@
   const factorCache = {}, monthsCache = {};
   function directionFactor(tiltDeg, facing, loc) {
     directionMonths(tiltDeg, facing, loc);
-    return factorCache[[Math.round(tiltDeg * 10), Math.round(facing), loc.lat, loc.lon].join(',')];
+    return factorCache[[Math.round(tiltDeg * 10), Math.round(facing), loc.lat, loc.lon, loc.climate || ''].join(',')];
   }
   function directionMonths(tiltDeg, facing, loc) {
-    const key = [Math.round(tiltDeg * 10), Math.round(facing), loc.lat, loc.lon].join(',');
+    const key = [Math.round(tiltDeg * 10), Math.round(facing), loc.lat, loc.lon, loc.climate || ''].join(','), KWH = kwhOf(loc), BEAM = beamOf(loc);
     if (monthsCache[key]) return monthsCache[key];
     const tl = times(loc, 'year');
     const poa = (tilt, az) => {
@@ -499,12 +509,12 @@
         beam[t.m] += t.dni * Math.max(0, n[0] * s[0] + n[1] * s[1] + n[2] * s[2]);
         horiz[t.m] += t.dni * s[2];
       }
-      return (m) => BEAM_SHARE[m] * (beam[m] / horiz[m]) + (1 - BEAM_SHARE[m]) * (1 + Math.cos(rad(tilt))) / 2;
+      return (m) => BEAM[m] * (beam[m] / horiz[m]) + (1 - BEAM[m]) * (1 + Math.cos(rad(tilt))) / 2;
     };
     const cur = poa(tiltDeg, facing), ref = poa(15, 180);
     let num = 0, den = 0;
     const months = [];
-    for (let m = 0; m < 12; m++) { const r = cur(m) / ref(m); months.push(r); num += MONTH_KWH[m] * r; den += MONTH_KWH[m]; }
+    for (let m = 0; m < 12; m++) { const r = cur(m) / ref(m); months.push(r); num += KWH[m] * r; den += KWH[m]; }
     factorCache[key] = num / den;
     return (monthsCache[key] = months);
   }
@@ -604,7 +614,7 @@
     }
     const N = panels.length;
     if (!N) return null;
-    const suns = yearSuns(S.location);
+    const suns = yearSuns(locOf(W, S));
     const sum = [], lit = [];
     for (let m = 0; m < 12; m++) { sum.push(new Float64Array(Y_COLS)); lit.push(new Uint16Array(Y_COLS)); }
     const dayMin = new Uint16Array(365), dayPan = new Uint16Array(365), obj = new Map();
@@ -659,6 +669,134 @@
     };
   }
 
+  /* ---------- 7.0.0: the whole year in the main result ----------
+     Bharat, 27 Dec 2026: "in 11 of these cities the noon sun moves to the north side for some weeks in summer ... Our main check uses 21 December only, so it can
+     miss shade from a taller building on the north. Make the main result cover the whole year for the plan's city."
+     Every day of the year in the check hours, every 10 minutes, by the points and the rule of the annual analysis (yearShade): the same days, the same panels, 20 times as
+     fast, because each table is asked first whether anything on the site can reach it at that sun at all; at most suns nothing can.
+     { n (panels), days (with a panel in shade), periods, panels (the most on any one day), worst (that day: 0 is 1 January; of several the one with the longest shade, then
+     the one nearest to 21 December), minutes (with a panel in shade on that day), steps (with a panel in shade, in the year), by: Map of a panel, 'table:place', to its days }.
+     null without a panel of ours. o.boost, o.only: as in panelsShade (the doubt check, the pending measurements) */
+  const yearVecs = new Map();
+  function checkSuns(loc, from, to, faces) {
+    const key = [loc.lat, loc.lon, from, to, faces].join(',');
+    if (yearVecs.has(key)) return yearVecs.get(key);
+    const all = yearSuns(loc).filter((t) => t.h >= from - 1e-9 && t.h <= to + 1e-9), doy = new Uint16Array(all.length), v = new Float64Array(all.length * 3);
+    all.forEach((t, i) => { const s = vec(t.az, t.el, faces); doy[i] = t.doy; v[3 * i] = s[0]; v[3 * i + 1] = s[1]; v[3 * i + 2] = s[2]; });
+    const out = { n: all.length, doy, v };
+    if (yearVecs.size > 6) yearVecs.clear();   // (a facing that is being turned)
+    yearVecs.set(key, out);
+    return out;
+  }
+  function yearTables(W, tables, all, only) {
+    const out = [];
+    for (const g of tables) {
+      if (!g.ours || (only && !only.has(g.id))) continue;
+      const ps = [];
+      for (const p of g.panels) {
+        if (p.skip) continue;
+        const zs = p.corners.map((c) => c[2]);
+        ps.push({ key: g.id + ':' + p.i, bb: G.bbox(p.foot), z0: Math.min(...zs), z1: Math.max(...zs), pts: edgePoints(p), n: p.n });
+      }
+      if (!ps.length) continue;
+      const z0 = Math.min(...ps.map((x) => x.z0));
+      out.push({ id: g.id, ps, z0, z1: Math.max(...ps.map((x) => x.z1)), cs: above(all, z0),
+        bb: [Math.min(...ps.map((x) => x.bb[0])), Math.min(...ps.map((x) => x.bb[1])), Math.max(...ps.map((x) => x.bb[2])), Math.max(...ps.map((x) => x.bb[3]))] });
+    }
+    return out;
+  }
+  /* one count, in as many goes as its caller likes: to(q) goes on to the q-th sun of the year, end() gives the answer */
+  function yearRun(W, tables, S, o) {
+    const T = yearTables(W, tables, casters(W, tables, { boost: o.boost }), o.only), N = T.reduce((a, g) => a + g.ps.length, 0);
+    if (!N) return null;
+    const suns = checkSuns(locOf(W, S), S.checkFrom, S.checkTo, W.faces), days = new Map(), by = new Map(), s = [0, 0, 0];
+    let at = 0;
+    const to = (stop) => {
+      for (let q = at; q < stop; q++) {
+        s[0] = suns.v[3 * q]; s[1] = suns.v[3 * q + 1]; s[2] = suns.v[3 * q + 2];
+        let d = null;
+        for (const g of T) {
+          const near0 = reaching(g.cs, g.bb, g.z0, g.z1, s, g.id);
+          if (!near0.length) continue;
+          for (const p of g.ps) {
+            if (p.n[0] * s[0] + p.n[1] * s[1] + p.n[2] * s[2] <= 0.02) continue;   // the sun behind the glass
+            const near = reaching(near0, p.bb, p.z0, p.z1, s, g.id);
+            if (!near.length) continue;
+            let hit = false;
+            for (const P of p.pts) if (blocked(P, s, near)) { hit = true; break; }
+            if (!hit) continue;
+            if (!d) { d = days.get(suns.doy[q]); if (!d) days.set(suns.doy[q], (d = { on: new Set(), k: 0, steps: 0, at: -1 })); }
+            d.on.add(p.key); d.k++; if (d.at !== q) { d.at = q; d.steps++; }
+          }
+        }
+      }
+      at = stop;
+    };
+    const end = () => {
+      const list = [...days.keys()].sort((a, b) => a - b), far = (x) => { const k = Math.abs(x - 354); return Math.min(k, 365 - k); };
+      let worst = null, steps = 0;
+      for (const x of list) {
+        const d = days.get(x), w = worst == null ? null : days.get(worst);
+        steps += d.steps;
+        for (const k of d.on) by.set(k, (by.get(k) || 0) + 1);
+        if (!w || d.on.size > w.on.size || (d.on.size === w.on.size && (d.k > w.k || (d.k === w.k && far(x) < far(worst))))) worst = x;
+      }
+      return { n: N, days: list.length, periods: list.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(list), panels: worst == null ? 0 : days.get(worst).on.size, worst,
+        minutes: worst == null ? 0 : Math.min(Math.round((S.checkTo - S.checkFrom) * 60), days.get(worst).steps * 10), steps, by };
+    };
+    return { n: suns.n, to, end };
+  }
+  /* whether the shadow of the things `ids` (what stands on the site, by its id) touches a panel of ours at any sun of the year in the check hours: true at the first.
+     o.out: Map of an id to the mm it may stand off its place or be larger than typed: the shadow of everything within that is asked. o.cut: Map of an id to a wall ({ a, n })
+     it never stands behind */
+  function touches(W, tables, S, ids, o) {
+    const all = casters(W, tables, {}).filter((c) => !c.quad && ids.has(c.id)), out = (o && o.out) || new Map(), cut = (o && o.cut) || new Map();
+    for (const c of all) {
+      const e = out.get(c.id);
+      if (!e) continue;
+      let q = G.inset(G.ccw(c.poly.map((v) => v.slice())), -e) || [[c.bb[0] - e, c.bb[1] - e], [c.bb[2] + e, c.bb[1] - e], [c.bb[2] + e, c.bb[3] + e], [c.bb[0] - e, c.bb[3] + e]];
+      const k = cut.get(c.id); if (k) q = G.clipHalf(q, k.a, [-k.n[0], -k.n[1]], 0);
+      if (q.length >= 3) { c.poly = q; c.bb = G.bbox(q); }
+    }
+    if (!all.length) return false;
+    const T = yearTables(W, tables, all, null).filter((g) => g.cs.length);
+    if (!T.length) return false;
+    const suns = checkSuns(locOf(W, S), S.checkFrom, S.checkTo, W.faces), s = [0, 0, 0];
+    // the days round 21 December and 21 June first: where there is a shadow it is found there soonest
+    const order = touchOrder(suns);
+    for (let k = 0; k < order.length; k++) {
+      const q = order[k];
+      s[0] = suns.v[3 * q]; s[1] = suns.v[3 * q + 1]; s[2] = suns.v[3 * q + 2];
+      for (const g of T) {
+        const near0 = reaching(g.cs, g.bb, g.z0, g.z1, s, g.id);
+        if (near0.length) for (const p of g.ps) {
+          if (p.n[0] * s[0] + p.n[1] * s[1] + p.n[2] * s[2] <= 0.02) continue;
+          const near = reaching(near0, p.bb, p.z0, p.z1, s, g.id);
+          if (near.length) for (const P of p.pts) if (blocked(P, s, near)) return true;
+        }
+      }
+    }
+    return false;
+  }
+  function touchOrder(suns) {
+    if (suns.order) return suns.order;
+    const key = (q) => { const d = suns.doy[q], a = Math.abs(d - 354), b = Math.abs(d - 171); return Math.min(a, 365 - a, b); }, out = Array.from({ length: suns.n }, (_, i) => i);
+    const ks = out.map(key);
+    return (suns.order = out.sort((a, b) => ks[a] - ks[b] || a - b));
+  }
+  function yearCheck(W, tables, S, opts) { const r = yearRun(W, tables, S, opts || {}); if (!r) return null; r.to(r.n); return r.end(); }
+  /* the same between the frames of a phone: o.pause an async breath every 12 ms, o.cancelled: stop, giving undefined */
+  async function yearCheckLater(W, tables, S, opts) {
+    const o = opts || {}, r = yearRun(W, tables, S, o);
+    if (!r) return null;
+    let tick = Date.now();
+    for (let q = 0; q < r.n; q += 96) {
+      r.to(Math.min(r.n, q + 96));
+      if (o.pause && Date.now() - tick > 12) { await o.pause(); if (o.cancelled && o.cancelled()) return undefined; tick = Date.now(); }
+    }
+    return r.end();
+  }
+
   /* 6.16.0 (the fifth paper, 3.10): one day of our panels, every 10 minutes from `from` to `to` (hours), by the same points
      and the same rule as the year: { n (panels), steps: [{ h, k (panels in shade), by: [{ id, k }] }], panels (that get
      shade at any time), free: [from, to] | null (the longest time with no panel in shade), thin (panels a rod's thin line
@@ -672,7 +810,7 @@
       list.push({ key: g.id + ':' + p.i, gid: g.id, p, z0, z1: Math.max(...zs), bb: G.bbox(p.foot), pts: edgePoints(p), cs: above(all, z0), rods: rodsOver(W, z0) });
     }
     for (let h = from; h <= to + 1e-9; h += ds) {
-      const u = sunAt(S.location, W.faces, dayKey, h), by = new Map();
+      const u = sunAt(locOf(W, S), W.faces, dayKey, h), by = new Map();
       let k = 0;
       if (u.el > 1) for (const x of list) {
         if (x.p.n[0] * u.s[0] + x.p.n[1] * u.s[1] + x.p.n[2] * u.s[2] <= 0.02) continue;
@@ -714,6 +852,6 @@
     return out;
   }
 
-  RP.shade = { MONTH_KWH, BEAM_SHARE, CLEAR, YEAR, MDAYS, SUN_R, C50, vec, times, casters, hits, blocked, blockerAt, shadeAt, above, reaching, samples, edgePoints, cellGroups, skyLost, panelsShade, roofMap, yearShade, runsOf, directionFactor, directionMonths, dayOf, sunAt, daylight, noon, dayShade, reach, cover, rodOnPlane, rodBand, rodsAt };
+  RP.shade = { MONTH_KWH, BEAM_SHARE, CLEAR, YEAR, MDAYS, SUN_R, C50, vec, times, casters, hits, blocked, blockerAt, shadeAt, above, reaching, samples, edgePoints, cellGroups, skyLost, panelsShade, roofMap, yearShade, yearCheck, yearCheckLater, touches, runsOf, directionFactor, directionMonths, dayOf, sunAt, daylight, noon, dayShade, reach, cover, rodOnPlane, rodBand, rodsAt };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.shade;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
