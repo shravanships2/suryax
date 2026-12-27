@@ -18,6 +18,8 @@ lock: `docs/now/settings.md`. The design link: `docs/now/customer-page.md`.
 - **Another phone.** Plans in Arka (Home, Menu) lists them; a tap brings one. A plan restored from the phone's folder asks Arka first which is newer (`settle`).
 - **The design PDF** that was shared goes to Google Drive through Arka's server function `drive`, one file a plan, its link on the lead's page. It needs Arka's Drive connection, which is not made yet; the reason is
   said in Linked lead. The video never leaves the phone.
+- **The company's settings** come with the same check: `suryax_me` says whether this login may change them (`manage`) and which version is the newest, `K.check` hands that to `RP.company.meet`, which reads or sends
+  them (`settings.md`). A refusal `not_allowed` takes the right from the login on this phone at once (`K.mayNot`).
 - **From Arka to SuryaX**: `suryax://plan/<id>` and `suryax://lead/<id>` (the lead's page and its technical survey).
 
 ## SuryaX Test, the app beside the present one
@@ -30,7 +32,7 @@ Built from the branch `suryax-next` (`channel: 'next'` in `js/config.js`), insta
 | A plan of SuryaX | Read only, marked; it opens as a **copy** with an id of its own; opened again, the same copy; changed in SuryaX since, the person picks. An id SuryaX has is refused by the database (`live_plan`) |
 | Design links | Kept on the phone. The link in the message does not open on the web, and the message says so in its first line. Preview shows the page |
 | Design PDF | Not uploaded |
-| Leads, login, company settings | The same as SuryaX |
+| Leads, login, company settings | The same as SuryaX: a change by the CEO in SuryaX Test is one for both. Only the address of the design page is not written from here |
 
 It is in `js/testapp.js` (what it does by itself) with a few hooks in `arka.js` (`TEST`) and `linkui.js`. **At go live** the file and its hooks can stay: without the channel they do nothing.
 

@@ -392,7 +392,7 @@
      is moved in by up to 600, else it is not taken and the reason is said */
   function setLitres(w, v) {
     const r = w.parent ? tryFit(w, (x) => { x.d = PL.LITRES[v][0]; }) : { ok: true, d: [0, 0] };
-    if (!r.ok) { say(w, 'A tank of ' + v + ' litres does not fit here: ' + r.why + '. Move the tank first.'); return; }
+    if (!r.ok) { say(w, 'A tank of ' + U.num(Number(v)) + ' L does not fit here: ' + r.why + '. Move the tank first.'); return; }
     setBlock(w.id, (x, p) => { x.litres = v; x.d = PL.LITRES[v][0]; x.h = PL.LITRES[v][1]; if (x.m) { delete x.m.d; delete x.m.h; } if (r.d[0] || r.d[1]) PL.moveBy(p, [x.id].concat(PL.descendants(p, x.id)), r.d[0], r.d[1]); });
   }
   /* a thing that stands past a wall or in another's place (a plan made before) is put on the free place nearest to it */
@@ -934,7 +934,7 @@
     const size = [C.line('size', [
       cell('Diameter', lnOf(U.mm(b.d), m.d ? ftOf(b.d) : 'typical'), () => pad({ title: 'Diameter of the tank', sub: 'Across, outside to outside, at its widest.', value: b.d, min: 200, max: 6000, check: w.parent ? fitCheck(w, b.d, (x, p, v) => { x.d = v; }, 2) : null, onDone: (v) => setBlock(b.id, (x) => { x.d = v; x.m = Object.assign({}, x.m, { d: 1 }); }) }), m.d ? '' : 'ask'),
       cell('Height', lnOf(U.mm(w.h), m.h ? ftOf(w.h) : 'typical'), () => typeHeight(w), m.h ? '' : 'ask'),
-      cell('Capacity', lnOf(U.num(b.litres || 1000) + ' L', 'typical size'), () => pick({ title: 'Tank size', sub: 'Typical size for the capacity.', options: Object.keys(PL.LITRES).map((l) => ({ label: l + ' litres', sub: U.mm(PL.LITRES[l][0]) + ' across, ' + U.mm(PL.LITRES[l][1]) + ' high', value: +l, on: +l === (b.litres || 1000) })), onPick: (v) => setLitres(w, v) }))])];
+      cell('Capacity', lnOf(U.num(b.litres || 1000) + ' L', 'typical size'), () => pick({ title: 'Tank size', sub: 'Typical size for the capacity.', options: Object.keys(PL.LITRES).map((l) => ({ label: U.num(Number(l)) + ' L', sub: U.mm(PL.LITRES[l][0]) + ' across, ' + U.mm(PL.LITRES[l][1]) + ' high', value: +l, on: +l === (b.litres || 1000) })), onPick: (v) => setLitres(w, v) }))])];
     const own = [], up = [];
     if (w.k.lift || b.lift) up.push(lenCell('Stand height', b.lift || 0, true, () => pad({ title: 'Stand height', sub: 'Base surface to the underside of the tank.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })));
     // its air vent pipe
@@ -1317,7 +1317,7 @@
         h('button', { class: 'bt f bl', onclick: () => { kept = true; api.close(); RP.tools.compass({ title: 'Direction of the ' + t, sub: 'Stand at the centre of the roof. Hold the phone flat, at arm\'s length from steel. Point its top edge at the centre of the ' + t + '.', onDone: (b) => set(b), onCancel: run ? () => { const b = A.block(w.id); if (b) directionSheet(b, PL.fromHouse(A.state.res.W, b), run); else if (run.stop) run.stop(); } : null }); } }, ic('compass', 20), 'Use the phone\'s compass'),
         h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, kind: 'num', unit: '°', title: 'Direction, degrees from north', sub: 'East is 90, south 180, west 270.', value: Math.round(fh.bearing), min: 0, max: 359.9, onDone: (v) => { if (run) { kept = true; api.close(); } set(v); } }) }, ic('pencil', 20), 'Enter degrees'),
         run ? h('button', { class: 'bt gy bl', data: { act: 'skip' }, onclick: () => { kept = true; api.close(); run.skip(); } }, 'Skip') : null),
-      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'Measured from the centre of the roof. Steel near the phone (a tank stand, a railing, a car below) deflects a phone compass by 10° or more.' })),
+      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'From the centre of the roof. Compass: 10° off or more near steel or a car.' })),
       h('div', { class: 'acts pad' }, h('button', { class: 'bt tn bl', onclick: () => { api.close(); RP.trainui.measure(); } }, ic('info', 20), 'How to measure')),
     ] });
   }
@@ -1405,7 +1405,7 @@
     // 6.11: the door's swing is drawn while this sheet is open (and whenever something stands in its way)
     A.state.doorOpen = id;
     A.redraw();
-    sheet({ title: 'Door', sub: w0.label, onClose: () => { if (A.state.doorOpen === id) { A.state.doorOpen = null; A.redraw(); } }, content: (api) => {
+    sheet({ title: 'Door of ' + RP.plan.theName(w0.label), sub: 'Its swing area is kept clear of structure, panels and objects.', onClose: () => { if (A.state.doorOpen === id) { A.state.doorOpen = null; A.redraw(); } }, content: (api) => {
       const st = A.state, w = A.block(id) || w0, D = PL.doorOf(w, st.res.W);
       if (!D) return [h('p', { class: 'hint', text: 'This staircase headroom has no wall long enough for a door.' })];
       const e = D.e, blocked = (st.res.issues || []).find((i) => i.ref && i.ref.door && i.ref.block === id);
@@ -1422,8 +1422,9 @@
           kv('Width', U.mm(D.w) + ' mm', () => pad({ back: api, title: 'Door width', sub: 'The opening, frame to frame.', value: D.w, min: RP.plan.DOOR.min, max: Math.max(RP.plan.DOOR.min, Math.round(e.len - 100)), presets: [750, 900, 1000, 1200].map((x) => ({ label: U.mm(x), value: x })), onDone: (x) => set((d) => { d.w = x; }) }))),
         h('div', { class: 'lbl', text: 'Opens' }),
         h('div', { class: 'chips' }, chip('Out onto the roof', D.out, () => set((d) => { d.out = true; })), chip('Into the staircase headroom', !D.out, () => set((d) => { d.out = false; }))),
-        h('div', { class: 'lbl', text: 'Hinge side, from the roof' }),
+        h('div', { class: 'lbl', text: 'Hinge side, facing the door from the roof' }),
         h('div', { class: 'chips' }, chip('Left', D.hinge === 'l', () => set((d) => { d.hinge = 'l'; })), chip('Right', D.hinge === 'r', () => set((d) => { d.hinge = 'r'; }))),
+        h('p', { class: 'hint', text: D.out ? 'The door swing area is shown on the roof while this sheet is open: green when clear, red when obstructed. Afterwards it is shown only when obstructed.' : 'A door opening into the staircase headroom needs no roof space.' }),
       ];
     } });
   }

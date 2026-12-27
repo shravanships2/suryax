@@ -2599,7 +2599,7 @@ async function build6141(T) {
   await p.evaluate((id) => RP.app.change((pl) => { pl.blocks.find((x) => x.id === id).cx = 2600; }), tkId); await calm();
   await p.evaluate((id) => RP.app.select({ kind: 'block', id }), tkId); await wait(500);
   await T.cell('Capacity').click(); await wait(500);
-  await p.locator('.sheet.in button.c', { hasText: '2000 litres' }).first().click(); await calm(); await wait(300);
+  await p.locator('.sheet.in button.c', { hasText: '2,000 L' }).first().click(); await calm(); await wait(300);
   const tk2 = await p.evaluate((id) => { const W = RP.app.state.res.W, w = W.by.get(id); return { d: w.b.d, bb: w.bb.map(Math.round), bad: RP.plan.misfitText(RP.plan.misfit(W, w)) }; }, tkId);
   ok('a tank at the edge of the mumty made 2000 litres: 1,400 across, moved in to stay on the mumty', tk2.d === 1400 && tk2.bb[2] <= 3155 && tk2.bb[0] >= 145 && !tk2.bad, tk2);
   await p.evaluate(() => { while (RP.app.state.undo.length) RP.app.undo(); }); await calm();

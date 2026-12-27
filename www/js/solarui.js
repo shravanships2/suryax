@@ -1002,7 +1002,7 @@
     if (RP.types.extStock(A.S) === 'none' && !SO.extraOf(p, g.t)) { toast('Column extension is not offered.'); return; }
     RP.kitui.columnPad({
       title: 'Column extension, ' + g.name.toLowerCase(),
-      sub: 'This table only. Kit columns: ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + ' mm. The system: ' + RP.kitui.adjustText(sys) + '.',
+      sub: 'Kit: ' + U.mm(kit.frame.colFront) + ' and ' + U.mm(kit.frame.colBack) + ' mm. System: ' + RP.kitui.adjustText(sys),
       value: SO.extraOf(p, g.t),
       link: g.t.extra != null ? () => ({ text: 'This table: ' + RP.kitui.adjustText(g.t.extra), label: 'Same as the system', run: (api) => { api.close(); setTable(id, (x) => { delete x.extra; }); } }) : null,
       onDone: (v) => setTable(id, (x) => { if (K.adjust(v) === sys) delete x.extra; else x.extra = K.adjust(v); }),
