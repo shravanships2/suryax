@@ -546,7 +546,7 @@
           kv('Roof', sizeOf(H) + ' · ' + floorsWord(H.b.floors || 1), 'roof'),
           upper.map((w) => kv(kindWord(w), sizeOf(w) + ' · ' + floorsWord((H.b.floors || 1) + Math.max(1, Math.round(w.h / A.floorH()))), 'upper')),
           kv('Roof edge', edgeWord(H), 'edge'),
-          kv('House facing', Math.round(W.faces) + '° ' + RP.sun.compass(W.faces) + (roads.length ? ' · road: ' + PL.wallsName(H, roads) : ''), 'facing'),
+          kv('House facing', Math.round(W.faces) + '° ' + RP.sun.compass(W.faces) + (roads.length ? ' · road: ' + PL.wallsCell(H, roads) : ''), 'facing'),
           on.length ? kv('Rooftop objects', listOf(on, kindWord), 'on') : null,
           existing ? kv('Existing panels', String(existing), 'existing') : null,
           around.length ? kv('Surroundings', listOf(around, (w) => kindWord(w) + ' ' + (w.b.floors ? floorsWord(w.b.floors) : (w.h / 1000).toFixed(1).replace(/\.0$/, '') + ' m')), 'around') : null),

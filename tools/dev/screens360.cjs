@@ -355,6 +355,21 @@ if (process.env.LIBTEST) { module.exports = { LIB, callSites, KNOWN }; return; }
 const cards = () => { const st = RP.app.state, out = [], seen = (window.__kinds = window.__kinds || new Set()); for (const w of st.res.W.list) { const k = w.kind + (w.own ? '' : ' next') + (w.b && w.b.m && w.b.m.on ? ' ' + w.b.m.on : ''); if (!seen.has(k)) { seen.add(k); out.push([k, { kind: 'block', id: w.id }]); } } for (const g of st.res.tables) { const k = g.ours ? 'table' : 'table theirs'; if (!seen.has(k)) { seen.add(k); out.push([k, { kind: 'table', id: g.id }]); } } for (const L of st.res.la || []) if (!L.none && !seen.has('la')) { seen.add('la'); out.push(['la', { kind: 'la', id: L.id }]); } return out; };
 const added = () => { const have = new Set(RP.app.state.res.W.list.map((w) => w.kind)); return Object.keys(RP.plan.KINDS).filter((k) => !have.has(k) && k !== 'house').map((k) => ['added ' + k, { add: k }]); };
 const placed = () => [...['tank', 'stub', 'slope', 'part'].map((k) => [k]), ...['tower', 'palm', 'neighbour', 'powerline', 'hoarding'].map((k) => [k, true])].map(([k, out]) => ['placed ' + k, { place: k, out }]);
+/* walls by their longest names: a house with a corner cut out has two right and two rear walls ("right wall 4", "rear wall 5"); at them a staircase headroom, a tank, a sloping roof, a metal sheet
+   roof fixed to the headroom, a heater, tables, a sunshade on some walls, buildings beside them, a line, a tank and a tower further off */
+const corners = () => {
+  const A = RP.app, PL = RP.plan;
+  A.change((p) => {
+    p.blocks = []; p.tables = []; p.site.sides = []; p.site.faces = 170;
+    const H = PL.makeBlock(p, 'house', [4500, 6000]); H.pts = [[0, 0], [9000, 0], [9000, 7000], [5500, 7000], [5500, 12000], [0, 12000]]; H.par = { h: 900, t: 150, ks: [null, null, 'rail', 'open', null, null] }; H.ch = { out: 450, t: 100, drop: 300, es: [true, true, false, true, false, false] }; p.blocks.push(H);
+    const on = (kind, c, o) => { const b = Object.assign(PL.makeBlock(p, kind, c, { on: H.id }), o || {}); p.blocks.push(b); return b; };
+    on('mumty', [3700, 10400]); on('tank', [4700, 7600]); on('slope', [1500, 7800]); on('shed', [1000, 10400], { form: 'wall', low: 3, slope: 10 }); on('heater', [7600, 5600]); on('ac', [8300, 3200]); on('duct', [4300, 5800]);
+    PL.setSide(p, 1, 'road'); PL.setSide(p, 4, 'road');
+    const W = PL.world(p, A.S); for (const i of [3, 5]) { const b = PL.makeBlock(p, 'neighbour', [0, 0]); b.pts = PL.besideWall(W, i, 1500); b.side = { i, gap: 1500 }; b.above = 1; delete b.floors; p.blocks.push(b); }
+    for (const [k, c] of [['powerline', [4500, -6000]], ['ohtank', [-9000, 20000]], ['tower', [20000, 16000]], ['hoarding', [15000, -8000]]]) p.blocks.push(PL.makeBlock(p, k, c));
+  }, { placeAgain: true });
+};
+const allHere = () => { const r = RP.app.state.res; return r.W.list.filter((w) => !w.virtual).map((w) => ['here ' + w.label, { kind: 'block', id: w.id }]).concat(r.tables.map((g) => ['here ' + g.name, { kind: 'table', id: g.id }])); };
 const PLANS = ['', 'things', 'showcase', 'most', 'free', 'objects'], LONG = 'Surya Prakash Chaturvedi';
 const demo = (x, more) => '?demo=1' + (x === 'objects' ? '&objects=1' : x ? '&example=' + x : '') + (more ? '&' + more : '');
 const loginAs = (phone, pw) => async ({ ev, settle }) => { await ev(async ([a, b]) => { const s = document.querySelector('#login'), put = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; put(s.querySelector('input[type=tel]'), a); put(s.querySelector('.lg-pw input'), b); s.querySelector('[data-go=login]').click(); for (let i = 0; i < 400 && RP.app.state.screen !== 'home'; i++) await new Promise((r) => setTimeout(r, 25)); }, [phone, pw]); await settle(3000); };
@@ -396,7 +411,7 @@ function places() {
   L.push({ name: 'step roof', link: demo(''), set: () => RP.adding.go(0) }, { name: 'step on', link: demo(''), set: () => RP.adding.go(1) }, { name: 'step around', link: demo(''), set: () => RP.adding.go(2) });
   L.push({ name: 'tab solar', link: demo('house', 'kw=6'), set: () => RP.app.setTab('solar'), slow: 20000 }, { name: 'tab sun', link: demo('house', 'kw=6'), set: () => RP.app.setTab('sun'), slow: 20000 }, { name: 'tab share', link: demo('house', 'kw=6'), set: () => RP.app.setTab('share'), slow: 20000 });
   for (const x of PLANS) L.push({ name: 'cards ' + (x || 'sample'), link: demo(x), many: cards });
-  L.push({ name: 'cards added', link: demo(''), many: added });
+  L.push({ name: 'cards added', link: demo(''), many: added }, { name: 'longest wall names', link: demo(''), set: corners, many: allHere, slow: 20000 }, { name: 'longest wall names, the run', link: demo(''), set: corners, open: () => RP.build.runMeasure(RP.app.measureNow()), slow: 20000 });
   // a plan just begun: the roof's type and its numbers; a thing just placed: its numbers one after the other
   L.push({ name: 'new plan', link: demo(''), set: () => { while (RP.ui.back()) { /* all */ } RP.adding.demo('quick'); } }, { name: 'placed', link: demo(''), many: placed, open: () => { const id = RP.app.state.sel.id; RP.build.runOf(RP.adding.steps(id, [0, 1], false), { end: () => RP.app.redraw() }); } });
   L.push({ name: 'solar without panels', link: demo(''), set: () => { RP.app.state.plan.tables = []; RP.app.state.plan.solar.target = null; RP.app.evaluate({}); RP.app.setTab('solar'); } }, { name: 'share without panels', link: demo(''), set: () => { RP.app.state.plan.tables = []; RP.app.state.plan.solar.target = null; RP.app.evaluate({}); RP.app.setTab('share'); } });

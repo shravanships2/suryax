@@ -1154,6 +1154,16 @@
   // what a distance d (wallDists, fromWalls) is taken from, by its name; P: the roof it is on (refOf), or our house for a building beside it
   const sideName = (d, P) => theWall(P, d.i, d.line);
   const refOf = (W, w) => (w && w.parent ? W.by.get(w.parent) : W.home);
+  /* where there is little room, 87 px in a cell at 360 px: under Position a distance has the name of its wall alone, "Rear wall", "Right wall 2", of a building beside the house "Gap, rear", "Gap, right 2" (sideCell);
+     several walls: "all walls", "right wall 2", "front, right", "3 walls" (wallsCell) */
+  const sideOnly = (w, i) => wallName(w, i).replace(' wall', '');
+  const sideCell = (d, P) => (d.inside === false ? 'Gap, ' + sideOnly(P, d.i) : upper(wallName(P, d.i, d.line)));
+  const wallsCell = (w, list) => (list.length === w.poly.length ? 'all walls' : list.length > 2 ? list.length + ' walls' : list.length < 2 ? wallName(w, list[0]) : list.map((i) => sideOnly(w, i)).join(', '));
+  /* the full name of a distance, one and the same on Next, in the title of the pad and in the run: "From the rear wall to the water tank"; of a building beside the house "Gap, left neighbour to left wall"; of what
+     stands further off "Distance, house to tree". One line of the pad at 360 px, with the longest names there are */
+  const bareName = (label) => (/\d$/.test(label) ? label : low(label));
+  const distName = (d, P, label) => (d.inside === false ? 'Gap, ' + bareName(label) + ' to ' + wallName(P, d.i, d.line) : 'From ' + sideName(d, P) + ' to ' + theName(label));
+  const farName = (label) => 'Distance, house to ' + bareName(label);
   /* 7.0.0: a roof as it was measured, for everything that prints a length, an area or a wall of it (the coordinator, 27 Dec: the document of a part of a terrace printed the roof as it is
      DRAWN past that part): { poly, inside (measured inside its parapet), area, part, sides: [{ i, e, len, goes }] }. Of a part of a roof (w.cont) it is the part, by its own sides. Where
      the roof goes on past a side (goes) there is no edge: that side is named and its length is never printed */
@@ -1628,6 +1638,6 @@
     p.site.sides = rest.sort((a, b) => a.wall - b.wall);
     return p;
   }
-  RP.plan = { RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, wallName, theWall, wallTag, wallBoth, wallsName, wayOf, refOf, nameNow, measuredFrom, crossing, faces, reachOf, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, wallName, theWall, wallTag, wallBoth, wallsName, wallsCell, sideCell, distName, farName, bareName, wayOf, refOf, nameNow, measuredFrom, crossing, faces, reachOf, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

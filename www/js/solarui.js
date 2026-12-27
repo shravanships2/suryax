@@ -201,7 +201,7 @@
     else {
       const S = res.W.by.get(L.s);
       up.push(cell('Pillar height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(L.ph) }), h('small', { text: L.autoPh ? 'Level with the panels' : 'From the roof' })), () => pad({ title: 'Height of the pillar', sub: 'Roof surface to the foot of the arrester.', value: L.ph, min: 300, max: 9000, presets: [{ label: 'Level with the panels', value: L.phAuto, on: L.autoPh }].concat([1000, 1500, 2000, 3000].map((v) => ({ label: U.mm(v), value: v, on: !L.autoPh && v === L.ph }))), onDone: (v) => P.setLA(L.id, (x) => { if (v === L.phAuto) delete x.ph; else x.ph = v; }) })));
-      if (S) for (const d of PL.fromWalls([L.at], S).slice(0, 2)) pos.push(cell('From ' + PL.sideName(d, S), A.len(d.d), () => pad({ title: 'From ' + PL.sideName(d, S) + ' to the pillar', sub: d.line ? 'End of the area in use to its middle.' : 'Inside face of the wall to its middle.', value: d.d, min: 100, max: 60000, onDone: (v) => P.setLA(L.id, (x) => { x.at = [Math.round(x.at[0] - d.e.n[0] * (v - d.d)), Math.round(x.at[1] - d.e.n[1] * (v - d.d))]; }) })));
+      if (S) for (const d of PL.fromWalls([L.at], S).slice(0, 2)) pos.push(cell(PL.sideCell(d, S), A.len(d.d), () => pad({ title: 'From ' + PL.sideName(d, S) + ' to the pillar', sub: d.line ? 'End of the area in use to its middle.' : 'Inside face of the wall to its middle.', value: d.d, min: 100, max: 60000, onDone: (v) => P.setLA(L.id, (x) => { x.at = [Math.round(x.at[0] - d.e.n[0] * (v - d.d)), Math.round(x.at[1] - d.e.n[1] * (v - d.d))]; }) })));
     }
     size.push(h('div', { class: 'cd', data: { tip: 1 } }, h('small', { text: 'Tip above the roof' }), h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(L.above) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(L.above) }) : null)));
     C.draw(t, { size: [C.line('size', size)], pos, height: up });
@@ -848,7 +848,7 @@
     const rowsCell = h('div', { class: 'cd stepper' }, h('small', { text: 'Rows' }), h('div', { class: 'stp' }, [1, 2, 3].map((n) => h('button', { class: g.rows === n ? 'on' : '', text: String(n), onclick: () => setTable(g.id, (x) => { x.rows = n; x.skip = (x.skip || []).filter((i) => i < x.rows * x.cols); }, 'size') }))));
     const size = [cols, rowsCell, cell('Portrait', g.t.portrait === false ? 'No, landscape' : 'Yes', () => setTable(g.id, (x) => { x.portrait = x.portrait === false; })), panelsCell(g)], pos = [], own = [];
     const up = [cell('Column height', h('span', { class: 'ln' }, h('b', { class: 'num sm', text: U.mm(g.front) + '×' + U.mm(g.back) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' × ' + U.ft(g.back) }) : null), () => legsSheet(g))];
-    if (g.surf) for (const d of PL.fromWalls(g.foot, g.surf)) pos.push(cell('From ' + PL.sideName(d, g.surf), A.len(d.d), () => typeDist(g, d)));
+    if (g.surf) for (const d of PL.fromWalls(g.foot, g.surf)) pos.push(cell(PL.sideCell(d, g.surf), A.len(d.d), () => typeDist(g, d)));
     pos.push(azimuthCell(g));
     if (g.legs.length) {
       const onRoom = g.legs.filter((l) => l.on).length;
@@ -879,7 +879,7 @@
     C.draw(t, {
       size: [step('Panels in a row', g.cols, 40, (x, n) => resize(x, n, x.rows)), step('Rows', g.rows, 12, (x, n) => resize(x, x.cols, n)), panelsCell(g)],
       // 7.0.0: from two walls, typed as those of every object (to 6.21.0 they could only be slid by eye)
-      pos: [...(g.surf ? PL.fromWalls(g.foot, g.surf).map((d) => cell('From ' + PL.sideName(d, g.surf), A.len(d.d), () => typeDist(g, d))) : []), azimuthCell(g)],
+      pos: [...(g.surf ? PL.fromWalls(g.foot, g.surf).map((d) => cell(PL.sideCell(d, g.surf), A.len(d.d), () => typeDist(g, d))) : []), azimuthCell(g)],
       height: [edge('Low edge', 'front', 100, 6000), edge('High edge', 'back', 100, 8000)],
     });
   }
@@ -936,7 +936,7 @@
     const pos = [], opt = [];
     const up = [cell('Column height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(g.kg.colF) + ' · ' + U.mm(g.kg.colB) }), h('small', { text: colWord })), () => columnPadFor(g), own ? 'own' : ''),
       cell('Panel height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(Math.round(g.front)) + ' · ' + U.mm(Math.round(g.back)) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' · ' + U.ft(g.back) }) : h('small', { text: 'low · high edge' })), () => columnPadFor(g))];
-    if (g.surf) for (const d of PL.fromWalls(blocks, g.surf)) pos.push(cell('Blocks from ' + PL.sideName(d, g.surf), A.len(d.d), () => typeDist(g, d, true)));
+    if (g.surf) for (const d of PL.fromWalls(blocks, g.surf)) pos.push(cell(PL.sideCell(d, g.surf), A.len(d.d), () => typeDist(g, d, true)));
     pos.push(azimuthCell(g));
     opt.push(cell('Columns and civil blocks', h('span', { class: 'ln' }, h('b', { text: g.legs.length + ' columns · block ' + U.mm(g.kg.civil.h) + ' high' }), h('small', { text: 'Positions for marking' })), () => columnsSheet(g), 'wide'));
     // 6.14.2 (sixth paper, 2.3): the parts of this plan's tables, with the blocks and their concrete
@@ -1025,7 +1025,7 @@
       // 6.5: the civil block's height of this table, here with its columns
       h('div', { class: 'g' }, h('button', { class: 'kv', data: { civil: 1 }, onclick: () => pad({ back: api, title: 'Civil block height, ' + g.name.toLowerCase(), sub: 'This table only.', value: kg.civil.h, min: 0, max: 1200, presets: [130, 140, 150, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setTable(g.id, (x) => { x.civil = { h: v }; }) }) },
         h('span', { class: 'k', text: 'Civil block height' }), h('span', { class: 'vv', text: U.mm(kg.civil.h) + ' mm' }))),
-      h('div', { class: 'lbl', text: refs.length ? 'Block centres from ' + refs.map((d) => PL.sideName(d, S)).join(' · ') : 'Blocks' }),
+      h('div', { class: 'lbl edgel' }, h('span', { text: refs.length ? 'Block centres' : 'Blocks' }), refs.length ? h('span', { class: 'ev', text: refs.map((d) => PL.wallName(S, d.i, d.line)).join(' · ') }) : null),
       h('div', { class: 'g' }, rows),
       h('div', { class: 'lbl', text: 'Marking checks' }),
       h('div', { class: 'g' },
@@ -1115,7 +1115,7 @@
   }
   P.typeDist = (g, d) => typeDist(g, d);
   // the same words on Next, on the pad and in the run
-  const fromTo = (g, d) => 'From ' + PL.sideName(d, g.surf) + ' to ' + PL.theName(g.name);
+  const fromTo = (g, d) => PL.distName(d, g.surf, g.name);
   function typeDist(g, d, block, run) {
     pad({ run, dim: block ? null : () => RP.build.dims.table(A.table(g.id) || g, d), title: block ? 'Civil blocks from ' + PL.sideName(d, g.surf) : fromTo(g, d), sub: block ? 'Inside face of the wall to the nearest edge of the civil blocks.' : 'Inside face of the wall to the panel edge.', value: d.d, min: 0, max: 100000, onDone: (v) => { setTable(g.id, (x) => { const m = v - d.d; x.cx = Math.round(x.cx - d.e.n[0] * m); x.cy = Math.round(x.cy - d.e.n[1] * m); }, 'pos'); if (run && run.then) RP.ui.later(run.then, 120); } });
   }

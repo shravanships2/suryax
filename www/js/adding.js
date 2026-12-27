@@ -281,7 +281,7 @@
   }
   const last4 = () => runRoof(pitched(house().b) ? 'rise' : 'par');
   function lRun(l, w, corner) {
-    const cut = [Math.round(l / 30) * 10, Math.round(w / 30) * 10], v = [['l', 'Front', 'Whole front', l, 'Full width of the house'], ['w', 'Side', 'Whole side', w, 'Full depth, front to rear'], ['cl', 'Corner, front', 'Missing corner along the front', cut[0], 'Along the front'], ['cw', 'Corner, side', 'Missing corner along the side', cut[1], 'Front to rear']].map(([key, label, name, val, hint]) => ({ key, label, name, v: val, hint, dim: () => span(key) }));
+    const cut = [Math.round(l / 30) * 10, Math.round(w / 30) * 10], v = [['l', 'Front', 'Whole front', l, 'Full width of the house'], ['w', 'Side', 'Whole side', w, 'Full depth, front to rear'], ['cl', 'Cut front', 'Missing corner along the front', cut[0], 'Along the front'], ['cw', 'Cut side', 'Missing corner along the side', cut[1], 'Front to rear']].map(([key, label, name, val, hint]) => ({ key, label, name, v: val, hint, dim: () => span(key) }));
     // where each number lies: the whole front and side, the two walls of the missing corner
     const span = (key) => { const H = house(), [x0, y0, x1, y1] = G.bbox(H.b.pts), z = H.top + (H.par ? H.par.h : 0) + 40, cl = v[2].v, cw = v[3].v, rx = corner === 1 || corner === 2, fr = corner < 2, xi = rx ? x1 - cl : x0 + cl, yi = fr ? y0 + cw : y1 - cw;
       const [a, b] = key === 'l' ? [[x0, fr ? y1 : y0], [x1, fr ? y1 : y0]] : key === 'w' ? [[rx ? x0 : x1, y0], [rx ? x0 : x1, y1]] : key === 'cl' ? [[xi, yi], [rx ? x1 : x0, yi]] : [[xi, yi], [xi, fr ? y0 : y1]];
@@ -574,9 +574,9 @@
       else if (w.kind === 'neighbour' && !w.parent) tall();
     }
     if (w.parent && !b.att && w.kind !== 'part') { if (w.own || w.shape === 'tower') walls.forEach((i, n) => dist(i, n > 0 || walls.length === 1)); }
-    else if (w.kind === 'neighbour') { const d = PL.wallDists(world(), w)[0]; if (d) add('Gap to ' + PL.sideName(d, home()), (x, run) => { const y = PL.wallDists(world(), x)[0]; return y ? P.dist(x, y, run) : false; }, 'Gap from ' + PL.theName(w.label) + ' to ' + PL.sideName(d, home())); }
-    else if (w.kind === 'powerline') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), 'Distance' + of + ' from the house', { unit: 'm' }); }
-    else if (!w.parent && w.k.group === 'around') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), 'Distance' + of + ' from the house', { unit: 'm' }); add('Direction', (x, run) => bearingPad(x, run), null, DEGREES); }
+    else if (w.kind === 'neighbour') { const d = PL.wallDists(world(), w)[0]; if (d) add('Gap to ' + PL.wallName(home(), d.i, d.line), (x, run) => { const y = PL.wallDists(world(), x)[0]; return y ? P.dist(x, y, run) : false; }, PL.distName(d, home(), w.label)); }
+    else if (w.kind === 'powerline') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), PL.farName(w.label), { unit: 'm' }); }
+    else if (!w.parent && w.k.group === 'around') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), PL.farName(w.label), { unit: 'm' }); add('Direction', (x, run) => bearingPad(x, run), null, DEGREES); }
     // the other columns stand where this one has its place: the grid is asked last
     if (w.kind === 'stub' && !moved && !b.set) add('Grid', (x, run) => gridPad(x, run), 'Columns in a grid');
     return out;

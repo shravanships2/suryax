@@ -406,12 +406,12 @@ async function kit(T) {
   // existing panels: columns and rows by plus and minus, no structure asked
   await p.evaluate(() => RP.app.select({ kind: 'table', id: RP.app.state.res.tables.find((g) => !g.ours).id })); await wait(500);
   const th0 = (await T.tables()).find((t) => !t.ours).count;
-  await p.locator('.stp button[aria-label="Columns: increase"]').click(); await wait(400);
+  await p.locator('.stp button[aria-label="Panels in a row: increase"]').click(); await wait(400);
   await p.locator('.stp button[aria-label="Rows: increase"]').click(); await wait(400);
   const th1 = (await T.tables()).find((t) => !t.ours).count;
   ok('existing panels: 4 by 2 becomes 5 by 3', th0 === 8 && th1 === 15, [th0, th1]);
   const theirs = await p.locator('.cards .cd > small, .cards .cd > .cdh > small').allTextContents();
-  ok('the card of existing panels has its cells and no structure', theirs.join() === 'Panels in a row,Rows,Panels,From the right wall,From the front wall,Azimuth,Low edge,High edge', theirs);
+  ok('the card of existing panels has its cells and no structure', theirs.join() === 'Panels in a row,Rows,Panels,Right wall,Front wall,Azimuth,Low edge,High edge', theirs);
   // Steel view
   await p.evaluate(() => RP.app.select(null));
   await T.opt('#btnSteel'); await wait(300);
@@ -805,7 +805,7 @@ async function build65(T) {
   const t1 = tb[0].id, t2 = tb[1].id;
   ok('the new table is picked, its card open', ((await st()).sel || {}).id === t2);
   const cells = await p.evaluate(() => [...document.querySelectorAll('#tray .cards .cd')].map((c) => c.querySelector('small').textContent));
-  ok('the card of a table: its set, panels, column height, panel height, facing, walls, columns and civil blocks', cells.map((c) => c.replace(/the (front|right|rear|left) wall/, 'a wall')).join() === 'Panels,Table size,Blocks from a wall,Blocks from a wall,Azimuth,Column height,Panel height,Columns and civil blocks,Parts list', cells);
+  ok('the card of a table: its set, panels, column height, panel height, facing, walls, columns and civil blocks', cells.map((c) => c.replace(/^(Front|Right|Rear|Left) wall$/, 'A wall')).join() === 'Panels,Table size,A wall,A wall,Azimuth,Column height,Panel height,Columns and civil blocks,Parts list', cells);
   ok('placed by the app, the card needs no Position cell: its head says Fits', await p.evaluate(() => !document.querySelector('#tray .sv-row[data-lay]') && /^Fits/.test(document.querySelector('#tray .selhead .m span').textContent.replace(/\u00a0/g, ' '))));
   await p.evaluate(() => RP.app.select(null)); await wait(300);
   // 6.17.0: the panels placed are the system size now (6.5 showed "panels of 6" in amber and a check)
@@ -1506,7 +1506,7 @@ async function build610(T) {
   // back on wall 1, and Table 1 turned round with its low edge over the swing
   await p.evaluate((id) => RP.app.change((pl) => { pl.blocks.find((x) => x.id === id).door = { wall: 0 }; Object.assign(pl.tables.find((x) => x.ours !== false), { cx: 2400, cy: 6200, az: 180 }); }, { keepPanels: true }), mid); await calm();
   const iss = await p.evaluate(() => RP.app.state.res.issues.filter((i) => i.ref && i.ref.door).map((i) => i.text));
-  ok('a table low over the swing: the check names it, with its height and the door\'s', iss.length === 1 && /Table 1 is 1,615 mm above the roof over its swing; the door is 2,100 mm high/.test(iss[0]), iss);
+  ok('a table low over the swing: the check names it, with its height and the door\'s', iss.length === 1 && /Table 1 is 1,615 mm above the roof in its swing area, the door 2,100 mm high/.test(iss[0]), iss);
   await pickM();
   const cellAsk = await p.evaluate(() => { const c = [...document.querySelectorAll('.cards .cd')].find((x) => /^Door/.test(x.textContent)); return !!c && c.classList.contains('ask'); });
   ok('the Door cell of the mumty is marked', cellAsk);
@@ -2355,7 +2355,7 @@ async function phone(T) {
   ok('Design PDF alone: the PDF without a text, and a sheet for the message: Send message, step 2 of 2', f.sentOne.length === 3 && f.sentOne[2].name === 'Divesh-K-Gupta-solar-design.pdf' && f.sentOne[2].text === '' && f.sent.length === 3 && tx.due === 'text' && /Send message/.test(tx.head) && /Step 2 of 2/.test(tx.head) && /Send message/.test(tx.bt || ''), [f.sentOne.map((x) => x.text), tx]);
   await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp')); await wait(500);
   f = await F();
-  ok('back from that app the message follows by itself, as a text to it', f.texts.length === 1 && f.texts[0].to === 'com.whatsapp' && f.texts[0].text === two.text.replace(/\n\uD83D\uDCC4 Design document attached\n\uD83C\uDFA5 3D video attached/, '').replace(/\n\n\n/, '\n\n') && !(await p.evaluate(() => RP.share.nextDue())), f.texts);
+  ok('back from that app the message follows by itself, as a text to it', f.texts.length === 1 && f.texts[0].to === 'com.whatsapp' && f.texts[0].text === two.text.replace(/\n\uD83D\uDCC4 Design PDF attached\n\uD83C\uDFA5 3D video attached/, '').replace(/\n\n\n/, '\n\n') && !(await p.evaluate(() => RP.share.nextDue())), f.texts);
   // the same design sent again counts as the same; after a change of the plan it is one design more
   await p.evaluate(() => RP.doc.close()); await wait(300);
   const sentA = await p.evaluate(() => RP.app.state.plan.sent);
@@ -2414,7 +2414,7 @@ async function phone(T) {
   const stepsOf = () => p.evaluate(() => ({ head: document.querySelector('.sheet.in .sheet-head').innerText, rows: [...document.querySelectorAll('.sheet.in .step')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()), bt: (document.querySelector('.sheet.in [data-act="runnext"]') || {}).innerText, run: RP.share.running() }));
   let sp = await stepsOf();
   const m1 = f.chats[0];
-  ok('PDF and video to the chat: the message first, typed in the chat of the customer\'s number', m1.pkg === 'com.whatsapp' && m1.phone === '919876543210' && /^Hi Divesh K Gupta ji,\n\nYour revised solar design is ready! \uD83D\uDCD0\n/.test(m1.text) && /\uD83D\uDCC4 Design document attached\n\uD83C\uDFA5 3D video attached/.test(m1.text), m1);
+  ok('PDF and video to the chat: the message first, typed in the chat of the customer\'s number', m1.pkg === 'com.whatsapp' && m1.phone === '919876543210' && /^Hi Divesh K Gupta ji,\n\nYour revised solar design is ready! \uD83D\uDCD0\n/.test(m1.text) && /\uD83D\uDCC4 Design PDF attached\n\uD83C\uDFA5 3D video attached/.test(m1.text), m1);
   ok('a sheet lists the steps: Message opened, Design PDF next, 3D video after it', /Send to Divesh K Gupta/.test(sp.head) && sp.rows.join('|') === 'Message Opened in WhatsApp|Design PDF Next|3D video' && /Send design PDF/.test(sp.bt || '') && sp.run.i === 1 && sp.run.n === 3, sp);
   // back at once: nothing was sent, so nothing follows by itself; back after a while: the next step
   const soon = await p.evaluate(() => { const r = window.RoofApp.shareDone('com.whatsapp'); return [r, RP.share.running().going]; }); await wait(1300);
@@ -2799,7 +2799,7 @@ async function build6142(T) {
   const mumty = await p.evaluate(() => RP.app.state.res.W.list.find((x) => x.kind === 'mumty' && x.own).id);
   await p.evaluate((id) => RP.app.select({ kind: 'block', id }), mumty); await wait(600);
   const mc = await p.evaluate(() => ({ secs: [...document.querySelectorAll('#tray [data-sec]')].map((x) => x.dataset.sec), cells: [...document.querySelectorAll('#tray .tri .cd small:first-child')].map((x) => x.textContent), door: ([...document.querySelectorAll('#tray .cd')].find((x) => /^Door/.test(x.textContent)) || {}).innerText }));
-  ok('the mumty\'s card: Size (Length, Width, Height), Position (two walls, Rotation), its options with the Door, Appearance, More', mc.secs.join() === 'size,pos,options,look,more' && mc.cells.slice(0, 6).join() === 'Length,Width,Height,From the rear wall,From the left wall,Rotation' && /Front wall · 900/.test(mc.door) && /hinge (left|right)/.test(mc.door), mc);
+  ok('the mumty\'s card: Size (Length, Width, Height), Position (two walls, Rotation), its options with the Door, Appearance, More', mc.secs.join() === 'size,pos,options,look,more' && mc.cells.slice(0, 6).join() === 'Length,Width,Height,Rear wall,Left wall,Rotation' && /Front wall · 900/.test(mc.door) && /hinge (left|right)/.test(mc.door), mc);
   const tank = await p.evaluate(() => RP.app.state.res.W.list.find((x) => x.kind === 'tank' && x.own).label);
   ok('the tank is "Water tank 1,000 L"', tank === 'Water tank 1,000 L', tank);
   // a copy with no room is said in the card, not in a message that flashes
@@ -4000,7 +4000,7 @@ async function build6174(T) {
   s = await T.blocks();
   ok('Done keeps it, and the handles come back', s.find((w) => w.kind === 'mumty').h === 2700 && !(await padNow()) && (await p.evaluate(() => document.querySelectorAll('.overlay .hd').length)) > 0 && !(await p.evaluate(() => !!document.querySelector('.overlay svg.dimv'))));
   // a distance from a wall: the wall's line and its number
-  await T.cell('From the rear wall').click(); await padOpen();
+  await T.cell('Rear wall').click(); await padOpen();
   b = await padNow();
   ok('a distance from a wall: the wall it is taken from is drawn with its number', b.dim && b.wall && b.wn === '3' && b.over <= 2, b);
   // a touch on the model closes a pad that stands alone
@@ -4550,7 +4550,7 @@ async function build6181(T) {
   await p.waitForFunction(() => / · (ready$|rendered )/.test((document.querySelector('.docv-note') || {}).textContent || ''), null, { timeout: 180000 });
   await wait(300);
   const seen = await p.evaluate(() => ({ list: window.__wk, gone: document.querySelector('.docv-work').classList.contains('gone') }));
-  ok('the viewer says what is being made: the model or the year\'s shade first, then the pages by their number, then ready', seen.list.length >= 3 && /^(roof\|Rendering the model|sun\|Calculating annual shade)\|run$/.test(seen.list[0]) && seen.list.includes('page|Page N of N|run') && seen.list[seen.list.length - 1] === 'page|Design document ready|done' && !seen.gone, seen);
+  ok('the viewer says what is being made: the model or the year\'s shade first, then the pages by their number, then ready', seen.list.length >= 3 && /^(roof\|Rendering the model|sun\|Calculating annual shade)\|run$/.test(seen.list[0]) && seen.list.includes('page|Page N of N|run') && seen.list[seen.list.length - 1] === 'page|Design PDF ready|done' && !seen.gone, seen);
   await wait(1900);
   ok('and then gives its place to the pages', await p.evaluate(() => document.querySelector('.docv-work').classList.contains('gone') && document.querySelector('.docv-work').getBoundingClientRect().height < 2));
   await p.evaluate(() => RP.doc.close());
@@ -4685,7 +4685,7 @@ async function build6182(T) {
   ok('a table that is not locked is laid out clear of the line: 1,200 mm or more beside it', s.length >= 1 && s.every((x) => x[0] && x[1] >= 1200), s);
   // To measure: where the line runs (what decides a fit); the height of its conductors is for the drawing
   s = await p.evaluate(() => RP.app.measureNow().map((x) => x.label));
-  ok('To measure: the distance of the power line from the house', s.includes('Distance of the overhead power line from the house') && !s.some((x) => /eight of the overhead power line/.test(x)), s);
+  ok('To measure: the distance of the power line from the house', s.includes('Distance, house to overhead power line') && !s.some((x) => /eight of the overhead power line/.test(x)), s);
   await p.evaluate(() => { const A = RP.app; A.change((pl) => { pl.blocks = pl.blocks.filter((x) => x.kind !== 'powerline'); }); }); await calm();
   // ---- the presets and the rest of the new kinds
   s = await p.evaluate(() => {
