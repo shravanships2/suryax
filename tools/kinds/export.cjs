@@ -6,8 +6,8 @@
    camera of the picture. So a picture is of the model a plan shows; a model that changes needs these two steps again (test/kinds700.test.js says which pictures are missing). */
 const { chromium } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), path = require('path');
 // a tall or a long thing is drawn shorter than it is put on a plan, so that it can be told at 40 px (its section, its head and its foot stay true)
-// 7.0.0: and the four roof types, each a small house under it (roof-concrete, roof-stone, roof-sheet, roof-tile)
-const ROOFS = ['concrete', 'stone', 'sheet', 'tile'].map((k) => 'roof-' + k);
+// 7.0.0: and the five roof types, each a small house under it (roof-concrete, roof-brick, roof-stone, roof-sheet, roof-tile)
+const ROOFS = ['concrete', 'brick', 'stone', 'sheet', 'tile'].map((k) => 'roof-' + k);
 const SIZES = { tower: { h: 11000 }, pole: { h: 4200 }, palm: { h: 5600, trunk: 3900 }, powerline: { l: 6000, lift: 3400 }, ohtank: { lift: 6000 }, vent: { h: 700 }, mast: { h: 1600 }, piperun: { l: 1500 } };
 const out = process.argv[2] || '/tmp/kinds', only = process.argv.slice(3), PORT = 8950 + Math.floor(Math.random() * 40);
 (async () => {

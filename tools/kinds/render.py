@@ -270,6 +270,22 @@ class Props:
         elif self.kind == 'roof-concrete':                # the slab with its edge, as cast
             x0, x1, y0, y1 = left - 0.07, self.hi[0] + 0.07, front - 0.07, self.hi[1] + 0.07
             self.box(x0, y0, top - 0.02, x1, y1, top + 0.15, self.mat((0.43, 0.43, 0.42), 0.9))
+        elif self.kind == 'roof-brick':                   # bricks laid flat on steel joists, their heads at the edge
+            x0, x1, y0, y1 = left - 0.08, self.hi[0] + 0.08, front - 0.08, self.hi[1] + 0.08
+            L, G, rows = 0.29, 0.022, int(round((y1 - y0) / 0.145))       # a little larger than a brick of 230 x 115: it is seen at 58 px
+            tones = [(0.40, 0.115, 0.062), (0.35, 0.098, 0.055), (0.44, 0.135, 0.075), (0.38, 0.108, 0.060), (0.32, 0.090, 0.052)]
+            w = (y1 - y0) / rows
+            for j in range(rows):
+                x, i = x0 - (L / 2 if j % 2 else 0), 0
+                while x < x1 - 0.02:
+                    a, b = max(x, x0) + G / 2, min(x + L, x1) - G / 2
+                    if b - a > 0.03:
+                        self.box(a, y0 + j * w + G / 2, top + 0.02, b, y0 + (j + 1) * w - G / 2, top + 0.125, self.mat(tones[(i * 7919 + j * j * 611 + i * j * 37) % 97 % 5], 0.9))
+                    x, i = x + L, i + 1
+            self.box(x0 + 0.012, y0 + 0.012, top + 0.02, x1 - 0.012, y1 - 0.012, top + 0.112, self.mat((0.50, 0.48, 0.44), 0.95))
+            for k in range(5):                            # the heads of the joists the bricks lie on
+                x = x0 + 0.22 + k * (x1 - x0 - 0.44) / 4
+                self.box(x - 0.035, y0 - 0.02, top - 0.10, x + 0.035, y1, top + 0.02, self.mat((0.16, 0.155, 0.15), 0.6, 0.3))
         elif self.kind == 'roof-stone':                   # long slabs side by side, their joints pointed, on the walls
             n, x0, x1, y0, y1 = 6, left - 0.1, self.hi[0] + 0.1, front - 0.12, self.hi[1] + 0.12
             w = (x1 - x0) / n
