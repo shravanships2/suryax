@@ -10,7 +10,7 @@ index.html?demo=1                       # the sample site; more on the link: &ta
 tools/dev/tests.sh [test/file.js ...]   # engine tests (node), about 160 s for all
 tools/dev/fingers.sh <flow> [<flow>]    # finger tests of chosen flows on a copy of the tree; SHOTS=<folder> keeps pictures, LIMIT=<seconds>
 tools/dev/ci.sh <branch> [seconds]      # what GitHub says of the newest run of a branch; waits that long
-node tools/dev/hand.cjs start &         # the app worked by hand, step by step, from the command line; a second one beside it: HAND=<name> in front of every call
+node tools/dev/hand.cjs start &         # the app worked by hand, step by step, from the command line; a second one beside it: HAND=<name> in front of every call. It taps a thing once that stands still
 ```
 
 - A Chrome with playwright is needed: in Claude's cloud session `NODE_PATH=/opt/node-tools/node_modules` in front. **Two cores**: `tests.sh` and `fingers.sh` wait for one lock (`/tmp/suryax-heavy.lock`), so two heavy runs never

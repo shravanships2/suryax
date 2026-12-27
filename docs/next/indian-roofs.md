@@ -79,7 +79,7 @@ brackets are today's process as counted (`build-process.md`).
 | Stone slab roof | **N: taken for concrete, our structure is placed on it and nothing is said** | L: drawn, its shade counted, no panels; said at the first step | F, R | as a flat roof | Roof type | Agra 48%, Jaipur 11%, Delhi 10% | 1 |
 | Metal sheet roof as the roof of the house | **N, the same** | L, the same: one or two slopes | F, R | slope height | Roof type | Indore 24%, Bhopal, Pune 20% | 1 |
 | Clay tile roof beside a flat roof | **N, the same** | L: the flat part takes panels, the tile roof is drawn and shades | F, R | its two sizes, ridge height | Sloping roof | Kolkata 19%, Nagpur 14% | 1, 13 |
-| Brick slab (burnt brick, often on girders) | N: taken for concrete | **question for Bharat** (6.) | | | | Dehradun 17%, Agra 13%, Kanpur 7% | 1 |
+| Brick slab (burnt brick, often on girders) | N: taken for concrete | L: a type of its own, its shade counted, no panels until Bharat has answered (6.) | | | | Dehradun 17%, Agra 13%, Kanpur 7% | 1 |
 | **Use by the family** | | | | | | | |
 | Clothes drying, sitting area | L: a keep-out area with no name | S: Drying area, Sitting area; a raised structure may pass over, no column stands in it | F, R | 2 sizes, 2 distances | Use of the roof | Kolkata and all | 10, 11 |
 | Plants | S | S | F, R | sizes | Planters | all | 11 |
@@ -105,8 +105,8 @@ brackets are today's process as counted (`build-process.md`).
 | Customer changes his mind | S | S: size, place, undo, roof only to full house | | | | | |
 | Entered later from the printed form | L: other order than the form | S: the form's order, one run | | | From the printed form | | |
 
-**Count**: of 55 situations the app supports 29 today, 19 with a limit, 7 not. After 7.0.0: 50, 4 with a limit (stone slab, metal sheet, clay tile, a
-roof on two levels), 1 open until Bharat answers (brick slab).
+**Count**: of 55 situations the app supports 29 today, 19 with a limit, 7 not. After 7.0.0: 50, 5 with a limit (stone slab, brick slab, metal sheet, clay
+tile: no panels on them; a roof on two levels).
 
 ## 3. Built in this order (most common first)
 
@@ -132,7 +132,7 @@ open share of a perforated parapet (40%) is an assumption. SECC is of 2011: noth
 ## 6. For Bharat
 
 - **Brick slab roofs** (burnt brick, often laid on steel girders): 13% of Agra's urban households in 2011. Does ST Green put its structure on them? Until he
-  says so they are treated as stone slab roofs: drawn, no panels.
+  says so they are a type of their own that takes no panels.
 - Stone slab roofs are half of old Agra. "None for now" (the brief) stands; a structure on the beams or the walls would be his to design.
 
 ## Sources

@@ -30,6 +30,9 @@ tables on the roof where they generate the most, checks every civil block and ev
    empty slot costs 5% of a panel's year. Options within 0.5% are equal: then no shade first, then fewest empty slots, then fewest tables.
 3. The search goes over a grid of 100 to 200 mm and then every 50 round the best places; `refine` moves each table in turn. A table that would hang over an edge
    or stand too near a tank is never placed by the app.
+4. **The last step** (`clearDays`, 7.0.0). By the clock the sun stands lowest at 9 am in the first weeks of January and at 3 pm in the first of December, not on 21 December (sun and clock differ by up to 16 minutes over the year). So one layout in ten that
+   was clear on the check day read "1 panel shaded, 12 December to 28 January", for ten minutes a day. A table with such a panel goes to the nearest place, a metre at the most, where no panel of ours is in shade on any day, for the same units a year (0.1%);
+   where there is none, its empty slot goes to that panel. `test/arrester700.test.js` holds it on five roofs in five cities.
 
 Steel is not weighed ("we don't need to worry more about that for now", 22 Dec).
 
@@ -74,7 +77,8 @@ tab ("1 point to review") and in the Checklist. It can still be sent.
 
 `S.panels` the models that are fitted, `S.panel` the one of new plans; `K.lookOf` how a model looks (frame, glass, cells). Panels needed = kW × 1,000 / watt, rounded up. `engine/equip.js`
 the inverters with the size they have on a wall (a size not found is null, never guessed). `engine/la.js` the lightning arrester: one by default, clamped to the end of the top purlin, 1 m; its thin shadow is
-counted apart (`sun-shade.md`).
+counted apart (`sun-shade.md`). 7.0.0: until somebody moves it (`auto`) it stands at the **northern** end of the top purlin, of the highest and most northern table: its shadow then falls away from the panels for most of the day (0.3 points more solar access
+over 72 random sites, about 25 units a year on 5 kW). In a plan made before 7.0.0 it stays where it stood.
 
 ## The code
 

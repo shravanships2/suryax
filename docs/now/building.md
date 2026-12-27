@@ -20,7 +20,7 @@ The heart of the app: a person on a roof, with a tape and one free hand, makes a
 **One tray, three steps: Roof, On the roof, Around.** On a new plan they lead: the next question comes by itself, one filled button ends a step. On a plan that is made they are the way back to any part: the same screens build and correct.
 The order is the walk over the roof and that of his printed form, so a form is entered top to bottom.
 
-1. **Roof.** Roof used (Whole roof, A part, Existing panels, Shared terrace) and Roof type (`roofs-cities.md`). Then one number pad with its numbers in a strip above the keys: **Front, Side, Parapet, Facing**. A grey number is a usual one, not
+1. **Roof.** Roof used (Whole roof, A part, Existing panels, Shared roof) and Roof type (`roofs-cities.md`). Then one number pad with its numbers in a strip above the keys: **Front, Side, Parapet, Facing**. A grey number is a usual one, not
    measured. The wall in question is drawn on the model. Shape: Rectangle, L-shaped (the missing corner by two lengths), Slanted (four sides and one diagonal), Any outline (drawn), each by a small drawing that shows what is taped. Below: Floors,
    City, Floor height, Satellite image, Trace. A new shape keeps what was said of the walls that are still there (`PL.reWall`).
 2. **On the roof.** Seven pictures and All objects. **Tap the object, then its place.** A dot stands in every free corner for what is built in; a tank or a dish goes onto the headroom by itself. Then only the numbers not known yet are asked: what
@@ -54,7 +54,7 @@ same button ends it. The options of the view stand folded in every tab and fold 
 | The three steps, the objects, choosing and placing, the search, the run of the required measurements | `www/js/adding.js` (`RP.adding`), `www/css/adding.css` |
 | The cards of a thing, walls, doors, sunshades, the roof edge | `www/js/build.js` (`RP.build`) |
 | Fingers on the model: select, drag, snap | `www/js/edit.js`; the modes of the view `RP.modes` in `app.js` |
-| The number pad | `ui.js` (`RP.ui.pad`): one pad for a whole run, its keys never move, no digit is lost after Next |
+| The number pad | `ui.js` (`RP.ui.pad`): one pad for a whole run, its keys never move, no digit is lost after Next. **Every pad has the same places**: 0 under the 8, 00 or the point or the sign under the 7, the green key at the right (`pad700`). What is wrong with a number stands in red over it |
 | Drawing an outline | `www/js/draw.js`; L-shaped and slanted by numbers `engine/shapefit.js` |
 | Full view | `www/js/full.js`, `www/css/full.css` |
 | The satellite image, tracing | `www/js/picture.js`; compass, sun and camera as measuring tools `tools.js` |

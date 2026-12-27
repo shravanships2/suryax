@@ -36,7 +36,7 @@ by themselves. `BY_CITY` (`adding.js`), the first pictures, only where its roofs
 
 - A house with a flat concrete part keeps its panels on that part; a **sloping roof** beside it (`slope`) is an object of its own.
 - The solid of a sloping roof is what lies under its planes (`pitchOf`): the shade counts it exactly, and the outside check does too (`tools/dev/check`).
-- **Brick slab roofs** are treated as Stone slab until he says whether our civil blocks may stand on them (`open-points.md`).
+- **Brick slab** is a type of its own (7.0.0) that takes no panels until he says whether our civil blocks may stand on it (`open-points.md`): then `panels: true` in its row of `PL.ROOFS` is all it needs.
 
 ### Roof only (`plan.scope = 'roof'`)
 
