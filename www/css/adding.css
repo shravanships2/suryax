@@ -84,7 +84,7 @@
 .ad-q [data-act=delete] .i,.ad-q [data-act=delete]{color:var(--late)}
 
 /* while a place on the model is asked for, nothing stands over the view that is no answer; while a new plan is built up, no result */
-#edit.asking .view-tl,#edit.asking .view-tr,#edit.asking .bartab,#edit.asking .view-bl{visibility:hidden}
+#edit.asking .view-tl .chipv,#edit.asking .view-tr,#edit.asking .bartab,#edit.asking .addb,#edit.asking .pill,#edit.asking .turnpad,#edit.asking .fullb{visibility:hidden;pointer-events:none}
 #edit.first #sunChip,#edit.first #statePill{display:none}
 .kp-one{display:flex;align-items:center;gap:8px;padding-right:12px;min-height:18px}
 .kp-one .kp-note{flex:1;min-width:0;padding-right:0}

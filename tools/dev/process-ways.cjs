@@ -254,6 +254,77 @@ const WAYS = {
       await P.tap('#tray .tile', '^' + label.replace(/[()+.]/g, '\\$&')); await cell(P, '(Gap|From wall|Distance)'); await P.num(y.nb.gap); await P.idle();
     }
   } },
+  /* 7.0.0: the three steps (js/adding.js): Roof, On the roof, Around. The numbers are typed as the app asks for them; a distance from another wall than the one of the form is
+     measured again on the roof, or taken by "From wall N instead" from the printed form. x.roofOnly: only the part that is used, with what stands beside it put about in its place */
+  steps: { since7: true, async go(P, x, o) {
+    const tr = truth(x), ids = {}, R = x.roof, part = x.roofOnly ? x.area : null, H = () => P.p.evaluate(() => { const W = RP.app.state.res.W, h = W.house, q = h.part || h.inner; return { q0: q[0], top: h.top, par: h.par ? h.par.h : 0, far: (h.farIn || h.inner).map((v) => v.slice()) }; });
+    const fresh = async (was, kind) => (await made(P, was)).find((b) => b.kind === kind || (kind === 'stand' && b.kind === 'tank'));
+    // the pads of a run, each by what its head asks; far: only its place counts, Done at the first one
+    const answer = async (t, far) => {
+      for (let i = 0; i < 12; i++) {
+        await P.p.waitForFunction(() => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); return !!s; }, null, { timeout: 1300 }).catch(() => 0);
+        const at = await P.padOpen(); if (!at) return;
+        if (far) { await P.tap('.kp-k[data-key="stop"]'); return; }
+        const wall = (/wall (\d+)/i.exec(at.title) || [])[1], b = tr[t.id];
+        if (/^Capacity/.test(at.title)) await P.num(t.litres); else if (/^Stand height/.test(at.title)) await P.num(t.lift || 0, t.lift ? {} : { keys: false, chip: 'None' });
+        else if (/^Length|^Inside length/.test(at.title)) await P.num(t.l); else if (/^Width|^Inside width/.test(at.title)) await P.num(t.w); else if (/^Depth/.test(at.title)) await P.num(t.w); else if (/^Height/.test(at.title)) await P.num(t.h);
+        else if (/^Crown/.test(at.title)) await P.num(t.d); else if (/^Distance/.test(at.title)) await P.num(t.dist / 1000); else if (/^Direction/.test(at.title)) await P.num(t.dir);
+        else if (wall) {
+          if (o.paper && t.at[wall] == null) { const s = await P.p.evaluate(() => { const n = [...document.querySelectorAll('.sheet.kpad.in [data-act="link"]')].pop(); return n ? n.textContent : ''; }), other = (/wall (\d+)/.exec(s) || [])[1]; if (other && t.at[other] != null) { await P.tap('.kp-link button', null, { asked: true }); continue; } }
+          await P.num(Math.max(0, b.from[wall]));
+        } else throw new Error('a number nobody has: ' + at.title);
+      }
+    };
+    P.section('New plan, lead');
+    await P.tap('#newPlan'); await P.shot('leads'); await P.tap('.c.lead', x.lead.code, { wait: 1200 }); await P.idle(); await P.shot('roof');
+    P.section('Roof');
+    if (part) await P.tap('[data-pick="' + (x.things.some((t) => t.kind === 'theirs') ? 'beside' : 'part') + '"]', null, { asked: false });
+    await P.tap('[data-pick="concrete"]'); await P.shot('front');
+    for (const v of [part ? part.l : R.l, part ? part.w : R.w, R.par, R.faces]) await P.num(v);
+    await P.idle(); await P.still(300);
+    if (part) {
+      P.section('Sides where the roof continues'); await P.shot('sides');
+      // the sides of the part that are no edge of the roof
+      const on = { 1: part.at[1] === 0, 2: part.at[2] === 0, 3: part.at[3] === 0, 4: part.at[4] === 0 };
+      for (const i of [1, 2, 3, 4]) if (!on[i]) await P.tap('[data-pick="s' + (i - 1) + '"]');
+      await P.shot('sides-set'); await P.tap('[data-next="on"]'); await P.still(300);
+    } else if (await P.find('[data-next="part"]')) { P.section('Whole roof'); await P.tap('[data-act="full"]'); }
+    for (const t of x.things) {
+      if (part && t.kind === 'theirs') continue;   // outside the mapped part, lower than it: nothing of it reaches the part
+      P.section(t.id);
+      const same = x.things.find((y) => y !== t && y.kind === t.kind && y.on === t.on && y.litres && y.litres === t.litres && y.lift === t.lift && ids[y.id]), was = await blocks(P);
+      if (same && (await sel(P)) === ids[same.id]) { await P.tap('.ad-q [data-act="copy"]', null, { wait: 500 }); await P.idle(); ids[t.id] = (await fresh(was, t.kind)).id; await P.shot('copy-' + t.id); continue; }
+      const kind = t.kind === 'stand' ? 'tank' : t.kind;
+      await P.tap('#tray .tile[data-kind="' + kind + '"]', null, { wait: 420 }); await P.shot('place-' + t.id);
+      if (await P.p.evaluate(() => RP.app.state.mode === 'add')) {
+        const h = await H(), b = tr[t.id], top = t.on ? await P.p.evaluate((id) => { const w = RP.app.state.res.W.by.get(id); return { q0: w.inner[0], top: w.top, par: w.par ? w.par.h : 0, l: RP.geo.edge(w.inner, 0).len, w: RP.geo.edge(w.inner, 1).len }; }, ids[t.on]) : null, S = top || { q0: h.q0, top: h.top, par: h.par, l: R.l, w: R.w };
+        let q;
+        if (part) { const f = h.far, xs = f.map((v) => v[0]), ys = f.map((v) => v[1]); q = [Math.min(Math.max(...xs) - 1800, h.q0[0] + b.c[0]), Math.min(Math.max(...ys) - 2800, h.q0[1] + b.c[1]), h.top]; }
+        else if (t.kind === 'part') q = [S.q0[0] + S.l / 2, S.q0[1] + S.w, S.top + S.par];
+        else if (['mumty', 'room'].includes(t.kind) && Object.values(t.at).filter((d) => !d).length > 1) q = [S.q0[0] + (t.at[2] === 0 ? S.l : 0), S.q0[1] + (t.at[3] === 0 ? S.w : 0), S.top + S.par];
+        else q = [S.q0[0] + b.c[0], S.q0[1] + b.c[1], S.top];
+        await P.tapModel(q, 'the place of ' + t.id, true);
+      }
+      const n = await fresh(was, t.kind); if (!n) { await P.shot('nothing'); throw new Error(t.id + ' was not placed'); } ids[t.id] = n.id;
+      await P.still(250); await P.shot('numbers-' + t.id); await answer(t, !!part); await P.idle(); await P.still(200); await P.shot('done-' + t.id);
+    }
+    P.section('Around'); await P.tap('[data-next="around"]'); await P.still(500);
+    for (const [i, s] of Object.entries(x.side)) { await P.shot('side-' + i); const up = s.floors ? s.floors - R.floors : 0; await P.tap('[data-pick="' + (s.road ? 'road' : s.open ? 'open' : up < 0 ? 'f-1' : 'f' + up) + '"]'); await P.still(200); }
+    for (const [i, s] of Object.entries(x.side)) if (s.gap) {
+      // beside a part of a roof the gap is asked by itself; else it is typed on the model
+      if (!(await P.padOpen())) { const g = await P.p.evaluate((i) => { const n = document.querySelector('.wl[data-gap="' + i + '"]'), r = n && n.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; }, i - 1); if (!g) throw new Error('no gap shown at side ' + i); P.c.taps++; P.c.stops++; P.note('tap on the gap of side ' + i, true); await P.touch('touchStart', [g]); await P.p.waitForTimeout(30); await P.touch('touchEnd', []); await P.still(300); }
+      await P.num(s.gap); await P.idle();
+    }
+    await P.shot('around');
+    for (const t of x.around || []) {
+      P.section(t.id); const was = await blocks(P);
+      await P.tap('#tray .tile[data-kind="' + t.kind + '"]', null, { wait: 420 });
+      const q = await P.p.evaluate(([d, b]) => { const W = RP.app.state.res.W, u = RP.plan.vecOf(W, b), H = W.house, e = RP.plan.exitOf(H, u); return [H.c[0] + u[0] * (e + d), H.c[1] + u[1] * (e + d), 0]; }, [t.dist + t.d / 2, t.dir]);
+      await P.shot('place-' + t.id); await P.tapModel(q, 'the place of ' + t.id, true); if (!(await fresh(was, t.kind))) throw new Error(t.id + ' was not placed');
+      await answer(t); await P.idle(); await P.shot('done-' + t.id);
+    }
+    P.section('Panels'); await P.tap('[data-next="panels"]', null, { wait: 900 }); await P.idle();
+  } },
 };
 module.exports = WAYS;
 Object.defineProperty(WAYS, "truth", { value: truth, enumerable: false });   // (for process-adding.cjs)

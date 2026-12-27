@@ -733,8 +733,8 @@
     if (!list.length || !tools.put) return;
     const vw = tools.size[0], vh = tools.size[1], more = st.bare === id, items = more ? list.concat([['more', 'More', () => { st.bare = null; A.redraw(); }, 'more']]) : list, wide = (x) => Math.max(46, Math.round(short(x[1]).length * 6.4) + 14);
     // with five of them "Rotate" is without its degrees (a screen reader hears them)
-    const short = (t) => (items.length > 4 ? t.replace(/ \d+\u00b0$/, '') : t), w = items.reduce((a, x) => a + wide(x), 8), hh = 52, busy = tools.busy ? tools.busy() : [];
-    const xs = [6, (vw - w) / 2, vw - w - 6], spots = [].concat(...[vh - hh - 8, 8, 62, vh - hh - 72].map((y) => xs.map((x) => [x, y]))), over = (q) => { const r = [q[0], q[1], q[0] + w, q[1] + hh], hit = (k, m) => (k ? Math.max(0, Math.min(r[2], k[2]) - Math.max(r[0], k[0])) * Math.max(0, Math.min(r[3], k[3]) - Math.max(r[1], k[1])) * m : 0); return (thing ? under(thing, r) : 0) + keep.reduce((a, k) => a + hit(k, 4), 0) + busy.reduce((a, k) => a + hit(k, 6), 0); };
+    const short = (t) => (items.length > 4 ? t.replace(/ \d+\u00b0$/, '') : t), w = items.reduce((a, x) => a + wide(x), 8), hh = 52, busy = tools.busy ? tools.busy() : [], hands = tools.handles ? tools.handles() : [];
+    const xs = [6, (vw - w) / 2, vw - w - 6], spots = [].concat(...[vh - hh - 8, 8, 62, vh - hh - 72].map((y) => xs.map((x) => [x, y]))), over = (q) => { const r = [q[0], q[1], q[0] + w, q[1] + hh], hit = (k, m) => (k ? Math.max(0, Math.min(r[2], k[2]) - Math.max(r[0], k[0])) * Math.max(0, Math.min(r[3], k[3]) - Math.max(r[1], k[1])) * m : 0); return (thing ? under(thing, r) : 0) + keep.reduce((a, k) => a + hit(k, 4), 0) + hands.reduce((a, k) => a + hit(k, 2), 0) + busy.reduce((a, k) => a + hit(k, 6), 0); };
     let best = spots[0], least = Infinity;
     for (const q of spots) { const v = over(q); if (v < least - 1) { least = v; best = q; } }
     const el = h('div', { class: 'ad-q', data: { quick: id, over: Math.round(least) }, style: { left: best[0] + 'px', top: best[1] + 'px' } }, items.map((x) => h('button', { data: { act: x[3] }, 'aria-label': x[1], style: { width: wide(x) + 'px' }, onclick: (e) => { e.stopPropagation(); x[2](); } }, ic(x[0], 20), h('span', { text: short(x[1]) }))));
@@ -773,5 +773,12 @@
       h('div', { class: 'acts pad', style: { marginTop: '16px' } }, h('button', { class: 'bt f bl', data: { act: 'start' }, text: 'Start', onclick: () => { if (!c) { AD.citySheet({ onPick: (x) => { c = x; api.refresh(); } }); return; } api.close(); make(name.trim(), c); } }))] });
     return s;
   };
-  AD.lengthsOnly = numbers;
+  /* the screens by a name, for the checks and the emulator's pictures (index.html?demo=1&sheet=...): quick, a new plan's first question; step-roof, step-on, step-around; place-<kind>,
+     a place asked for; newplan, the start of a plan without a lead */
+  AD.demo = function (name) {
+    if (name === 'newplan') return AD.start({});
+    if (name === 'quick') { A.change((p) => { p.made = {}; }, quietly); st.tab = 'build'; AD.begin(plan()); A.sceneSync(); A.redraw(); return; }
+    const i = ['step-roof', 'step-on', 'step-around'].indexOf(name);
+    if (i >= 0) { A.setTab('build'); go(i); } else if (name.indexOf('place-') === 0) { A.setTab('build'); AD.choose(name.slice(6)); }
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

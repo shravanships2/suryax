@@ -827,12 +827,15 @@
         if (what === 'site') {
           const b = PL.makeBlock(pp, 'house', [4500, 6000], { l: 9000, w: 12000, floors });
           b.pts = [[0, 0], [9000, 0], [9000, 12000], [0, 12000]];
+          b.par = { h: A.S.parapetH, t: A.S.parapetT };
           pp.blocks.push(b);
           sel = b.id;
+          // 7.0.0: the plan begins again with the first of its three steps
+          pp.made = {}; delete pp.used; delete pp.scope; delete pp.use;
         }
       });
-      if (sel) A.select({ kind: 'block', id: sel });
-      toast(what === 'roof' ? 'Roof cleared. The house, its floors and roof edge are kept. Undo to restore.' : 'Site cleared. Enter the house size on its card, or use Redraw outline. Undo to restore.', 5000);
+      if (sel) { A.setTab('build'); A.select(null); RP.adding.begin(A.state.plan); A.sceneSync(); A.redraw(); }
+      toast(what === 'roof' ? 'Roof cleared. The house, its floors and roof edge are kept. Undo to restore.' : 'Site cleared. Undo to restore.', 5000);
     };
     sheet({ title: 'Start over', sub: 'Each is a single change: Undo to restore. Customer, lead and Project details are kept.', content: (api) => {
       const go = (fn) => () => { api.close(); fn(); };
@@ -845,7 +848,7 @@
             RP.draw.start(H0);
           }), { key: 'redraw' }),
           mrow('trash', 'Clear the roof', 'The house, its floors and roof edge are kept. Staircase headroom, tanks, ducts, sheds, keep-out areas, proposed panels and the lightning arrester are removed', null, go(() => clear('roof')), { key: 'roof' }),
-          mrow('trash', 'Clear the whole site', 'All buildings, objects and tables are removed. A 9,000 × 12,000 house is placed as the starting point', null, go(() => clear('site')), { key: 'site', red: true })),
+          mrow('trash', 'Clear the whole site', 'All buildings, objects and tables are removed. The plan begins again with the roof', null, go(() => clear('site')), { key: 'site', red: true })),
         h('p', { class: 'hint', style: { margin: '10px 16px' }, text: 'Clear the roof and Clear the whole site also remove the Electrical layout parts from their walls.' }),
       ];
     } });

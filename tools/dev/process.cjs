@@ -292,7 +292,8 @@ async function main() {
   const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, has = (n) => a.includes('--' + n);
   const www = path.resolve(opt('www', path.join(__dirname, '../../www'))), shots = opt('shots', ''), server = await serve(fs.existsSync(path.join(www, 'www')) ? path.join(www, 'www') : www), base = 'http://localhost:' + server.address().port;
   if (shots) fs.mkdirSync(shots, { recursive: true });
-  const newer = fs.readFileSync(path.join(fs.existsSync(path.join(www, 'www')) ? path.join(www, 'www') : www, 'js/build.js'), 'utf8').length && fs.existsSync(path.join(fs.existsSync(path.join(www, 'www')) ? path.join(www, 'www') : www, 'js/adding.js')) && /RP\.adding\.start/.test(fs.readFileSync(path.join(fs.existsSync(path.join(www, 'www')) ? path.join(www, 'www') : www, 'js/adding.js'), 'utf8'));
+  // the pages have the three steps of 7.0.0
+  const own = fs.existsSync(path.join(www, 'www')) ? path.join(www, 'www') : www, steps = path.join(own, 'js/adding.js'), newer = fs.existsSync(steps) && /AD\.start = /.test(fs.readFileSync(steps, 'utf8'));
   const ways = opt('way', '') ? opt('way').split(',') : Object.keys(WAYS).filter((w) => !!WAYS[w].since7 === newer), houses = opt('house', 'h1,h2,h3').split(',');
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), all = [];
   for (const h of houses) for (const w of ways) {
