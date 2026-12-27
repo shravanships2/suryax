@@ -16,7 +16,7 @@
      broken   the line of a button, a tag, a value, the name of a cell or a heading broken in two; a line of words of more than three
      line     rows of one card that do not line up: the texts, the right ends, the heights and lines of cells side by side
      letters  letters under 12 px
-     words    a dash that is no hyphen, undefined, NaN, null, [object
+     words    a dash that is no hyphen, undefined, NaN, null, [object; a word of the word list's "not" or a local one (js/engine/words.js)
      error    a fault of the page while the screen was opened
    The controls that stand over the 3D view are measured too and listed apart (view): they are finished work of another file (js/full.js, js/edit.js).
    The list is complete, or it says what is missing: every call in www/js that opens a sheet, a list, a pad or a question is read from the source (acorn) and ticked when it was seen open; what is left
@@ -196,6 +196,8 @@ function LIB() {
       const fs = svg ? px(c.fontSize) * ((svg.getScreenCTM && e.getScreenCTM ? Math.abs(e.getScreenCTM().d) : 1) || 1) : px(c.fontSize);
       if (fs < 11.95) say('letters', e, Math.round(fs * 10) / 10 + ' px "' + it.t.slice(0, 24) + '"' + (svg ? ' (drawing)' : ''));
       if (!e.closest('.lic') && (/[\u2013\u2014]/.test(it.t) || /\bundefined\b|\bNaN\b|\[object|\bnull\b/.test(it.t))) say('words', e, '"' + it.t.slice(0, 60) + '"');
+      // a word the word list replaces, or a local one (js/engine/words.js), as it stands on the screen when its pieces are put together
+      const w0 = window.RP && RP.words && !e.closest('.lic') ? RP.words.wrong(it.t) : null; if (w0) say('words', e, '"' + it.t.slice(0, 60) + '": ' + w0.t + ', the word is ' + w0.w);
       if (svg) continue;
       // cut: by dots, by a clamp, by a box that does not scroll
       for (let p = e; p && p !== l.parentElement; p = p.parentElement) {
