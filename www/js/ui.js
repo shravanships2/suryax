@@ -168,7 +168,9 @@
      o.dim: { a, b } (mm, [x, y, z]), or a function giving it: the dimension being entered, drawn on the model.
      o.run: the number is one of a run (To measure, Start; the numbers after Add): { at, of, how, next, skip, stop }.
        The head says its place ("3 of 23") and how the number stands now; the keys are Skip (this number stays as it
-       is, the next opens), Next (kept, the next opens) and Done (kept, the run ends). Closing the pad ends the run. */
+       is, the next opens), Next (kept, the next opens) and Done (kept, the run ends). Closing the pad ends the run.
+     7.0.0, o.strip: the few numbers that belong together (Front, Side, Parapet, Facing) as cells in the place of the head, the one being entered marked, a tap goes to another:
+       a function giving [{ label, value, on, usual (a value nobody has typed: grey), go }]. o.fn: { label, icon, run } in the place of the key 00 (the phone's compass). */
   let lastUnit = 'mm';
   const UNITS = [['mm', 'mm'], ['ft', 'ft in'], ['m', 'm']];
   function pad(o) {
@@ -289,7 +291,7 @@
       keysEl.innerHTML = '';
       const ft = len && unit === 'ft', dec = (len && unit !== 'mm') || o.kind === 'num', off = () => key('', '', 'off');
       // 00: for mm and whole numbers, where a number is long and has no point
-      const zz = !dec && !ft ? key('00', '00', 'fn') : null;
+      const zz = o.fn ? h('button', { class: 'kp-k fn sm own', data: { key: 'own' }, onclick: () => { kept = true; api.close(); o.fn.run(); } }, o.fn.icon ? ic(o.fn.icon, 20) : null, o.fn.label) : !dec && !ft ? key('00', '00', 'fn') : null;
       let rows;
       if (run) {
         // board 6: Skip beside the middle row, Next two rows high with the name of the number that follows, and 0, 00
@@ -340,8 +342,14 @@
     // the pad stands where the tray and the tabs are: with the tray lowered the view would run on under it, so the
     // tray is raised first and the view is the window the pad leaves
     if (RP.app && RP.app.trayLow && RP.app.trayLow()) RP.app.trayLow(false);
+    // 7.0.0: the strip has the place of the head, its cross at the end of the row
+    const strip = o.strip ? o.strip() : [], cells = strip.map((q, i) => h('button', { class: (q.on ? 'on' : '') + (q.usual ? ' usual' : ''), data: { strip: q.key || i }, onclick: () => { if (q.on) return; kept = true; api.close(); q.go(); } }, h('small', { text: q.label }), h('b', { class: 'num', text: q.value })));
+    const row = cells.length > 4 ? h('div', { class: 'kp-row' }, cells) : null;
+    if (row) requestAnimationFrame(() => { const c = cells[strip.findIndex((q) => q.on)]; if (c) row.scrollLeft = c.offsetLeft - row.offsetLeft - (row.clientWidth - c.offsetWidth) / 2; });
+    const stripEl = o.strip ? h('div', { class: 'kp-strip', data: { ask: 'strip' } }, row || cells,
+      h('button', { class: 'cb gray', 'aria-label': 'Close', html: icon('x', 18, 2.4), onclick: () => api.close() })) : null;
     api = sheet({
-      title: (run && run.name) || o.title, sub: run ? () => runSub() || own() : o.sub, clear: true, cls: 'kpad' + (run ? ' run' : ''),
+      title: stripEl ? null : (run && run.name) || o.title, sub: run ? () => runSub() || own() : o.sub, clear: true, cls: 'kpad' + (run ? ' run' : '') + (stripEl ? ' strip' : ''),
       // in a run a touch on the model does not close the pad (that would end the run): the cross, Back or Done do
       modal: !!run,
       onClose: (r) => { if (RP.edit && RP.edit.dim) RP.edit.dim(null); if (run && !kept && run.stop) run.stop(); if (back) back(r); },
@@ -357,12 +365,14 @@
         const artEl = o.art ? h('div', { class: 'kp-art', html: typeof o.art === 'function' ? o.art(fresh ? o.value : parse()) : o.art }) : null;
         artNow = artEl;
         return [
+          stripEl,
           artEl,
           top,
-          note,
+          // 7.0.0: under the strip the line of words and its link stand side by side: one line, so the view keeps its height
+          stripEl && lk && !inRow ? h('div', { class: 'kp-one' }, note, h('button', { data: { act: 'link' }, text: lk.label, onclick: () => lk.run(api) })) : note,
           run && !o.dim && runSub() && own() ? h('div', { class: 'kp-what', text: own() }) : null,
           presets,
-          lk && !inRow ? h('div', { class: 'kp-link' }, h('span', { text: lk.text }), h('button', { text: lk.label, onclick: () => lk.run(api) })) : null,
+          lk && !inRow && !stripEl ? h('div', { class: 'kp-link' }, h('span', { text: lk.text }), h('button', { text: lk.label, onclick: () => lk.run(api) })) : null,
           // 6.15.1 (G4): in a run of numbers, what comes after this one; Back ends the run. 6.17.4: in a run the name
           // stands on the Next key itself
           o.next && !run ? h('div', { class: 'kp-next', data: { next: 1 }, text: 'Next: ' + o.next }) : null,

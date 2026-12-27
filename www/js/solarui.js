@@ -100,6 +100,14 @@
     const tray = t;
     t = h('div', { class: 'sv' });
     tray.appendChild(t);
+    const theirs = res.tables.filter((g) => !g.ours), old = () => { if (!theirs.length) return; t.appendChild(h('div', { class: 'sv-cap' }, h('span', { text: 'Existing panels · shade only' }))); t.appendChild(h('div', { class: 'row tiles' }, theirs.map(P.theirTile))); };
+    // 7.0.0: a roof the prefabricated structure is not for (stone slabs, metal sheet, clay tiles): one line in the place of an empty layout, and the roof type to correct it
+    const none = !ours.length && RP.report.roofText(p, A.S, res);
+    if (none) {
+      t.appendChild(h('div', { class: 'nt gold', data: { note: 'roof' } }, h('span', { html: icon('info', 18) }), h('span', { text: none })));
+      t.appendChild(h('div', { class: 'sv-cells' }, h('button', { class: 'sv-cell', data: { cell: 'rooftype' }, onclick: () => RP.adding.roofType() }, h('small', { text: 'Roof type' }), h('b', { text: PL.ROOFS[PL.roofOf((res.W.house || {}).b || {})].label }), h('i', { text: '\u00a0' }))));
+      old(); return;
+    }
     // 6.17.4: "*Estimate" stands on the tray's handle, right above the strip (app.js); the strip is P.strip()
     t.appendChild(P.strip());
     // 6.15.1 (the seventh paper, P3): with nothing entered round the house, the units and the shade count an open site
@@ -146,11 +154,7 @@
       pcell('Orientation', s.facing === 'south' ? 'True south' : 'Parallel to walls', 'Azimuth ' + Math.round(az) + '°', orientation, 'orientation'),
       pcell('Parapet clearance', U.mm(s.wallGap != null ? s.wallGap : A.S.wallGap) + ' mm', s.wallGap != null ? 'This plan' : 'Default', wallGap, 'clearance')));
     // 6.3.2: the existing panels on the site, each by its number and the building it stands on
-    const theirs = res.tables.filter((g) => !g.ours);
-    if (theirs.length) {
-      t.appendChild(h('div', { class: 'sv-cap' }, h('span', { text: 'Existing panels · shade only' })));
-      t.appendChild(h('div', { class: 'row tiles' }, theirs.map(P.theirTile)));
-    }
+    old();
     t.appendChild(h('div', { style: { height: '6px' } }));
   };
   /* ---------- 6.7: the lightning arrester ----------
@@ -855,8 +859,6 @@
     const acts = [
       panelsChip(),
       st.res.ours.length > 1 ? h('button', { class: 'chip' + (st.moveAll ? ' sel' : ''), onclick: () => { st.moveAll = !st.moveAll; A.redraw(); } }, ic('move', 16), st.moveAll ? 'Moving all' : 'Move all') : null,
-      h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Duplicate'),
-      h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete'),
     ];
     t.appendChild(h('div', { class: 'row acts2' }, acts));
     t.appendChild(h('p', { class: 'hint', text: 'Press and hold to move. Drag the handle to rotate.' }));
@@ -880,12 +882,20 @@
       step('Rows', g.rows, 12, (x, n) => resize(x, x.cols, n)),
       edge('Low edge', 'front', 100, 6000), edge('High edge', 'back', 100, 8000),
       cell('Azimuth', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g)),
+      // 7.0.0: from two walls, typed as those of every object (to 6.21.0 they could only be slid by eye)
+      ...(g.surf ? PL.distsFrom(g.foot, g.surf.inner, true, g.surf.cont ? g.surf : null).map((d) => cell('From wall ' + (d.i + 1), A.len(d.d), () => typeDist(g, d))) : []),
       panelsCell(g)]));
-    t.appendChild(h('div', { class: 'row acts2' },
-      h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Duplicate'),
-      h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete')));
     t.appendChild(h('p', { class: 'hint', text: 'Press and hold to move.' }));
   }
+  /* 7.0.0: existing panels just placed: rows, columns and the two distances, one pad after the other */
+  P.theirRun = function (id, done, moved) {
+    const T = () => A.table(id), num = (key, name, max) => ({ name, short: name, open: (run) => (T() ? pad({ run, kind: 'int', title: name, value: T().t[key], min: 1, max, onDone: (v) => { setTable(id, (x) => { x[key] = v; x.skip = []; }); setTimeout(run.then, 120); } }) : false) });
+    const g0 = T(); if (!g0 || !g0.surf) return done && done();
+    const dist = (i) => ({ name: 'Existing panels from wall ' + (i + 1), short: 'From wall ' + (i + 1), open: (run) => { const g = T(), d = g && PL.distsFrom(g.foot, g.surf.inner, true, g.surf.cont ? g.surf : null).find((x) => x.i === i); if (!d) return false; typeDist(g, d, false, run); } });
+    RP.build.runOf((moved ? [] : [num('rows', 'Rows, low to high edge', 12), num('cols', 'Panels in a row', 40)]).concat(PL.distsFrom(g0.foot, g0.surf.inner, true, g0.surf.cont ? g0.surf : null).slice(0, 2).map((d) => dist(d.i))), { end: done });
+  };
+  /* 7.0.0: what is done with a table on the model itself, as with every object (RP.adding.onTable) */
+  P.acts = (g) => [['rotate', g.ours ? 'Rotate 180\u00b0' : 'Rotate 90\u00b0', () => setTable(g.id, (x) => { x.az = G.norm360((x.az || 0) + (g.ours ? 180 : 90)); }, 'pos'), 'turn90']].concat(g.ours ? [] : [['move', 'Move', () => RP.adding.choose('theirs', { moving: g.id }), 'move']], [['copy', 'Duplicate', () => copy(g), 'copy'], ['trash', 'Delete', () => remove(g), 'delete']]);
   /* 6.6.2: the places of a table drawn small, as seen from its front: the front (low) row at the foot, a
      panel dark, an empty place a ring. Not for a table too big to draw small. */
   function placeMap(g) {
@@ -940,9 +950,6 @@
     const acts = [
       panelsChip(),
       st.res.ours.length > 1 ? h('button', { class: 'chip' + (st.moveAll ? ' sel' : ''), onclick: () => { st.moveAll = !st.moveAll; A.redraw(); } }, ic('move', 16), st.moveAll ? 'Moving all' : 'Move all') : null,
-      h('button', { class: 'chip', onclick: () => setTable(g.id, (x) => { x.az = G.norm360((x.az || 0) + 180); }, 'pos') }, ic('rotate', 16), 'Rotate 180°'),
-      h('button', { class: 'chip', onclick: () => copy(g) }, ic('copy', 16), 'Duplicate'),
-      h('button', { class: 'chip', onclick: () => remove(g) }, ic('trash', 16), 'Delete'),
     ];
     t.appendChild(h('div', { class: 'row acts2' }, acts));
     t.appendChild(h('p', { class: 'hint', text: 'Press and hold to move. Drag the handle to rotate.' }));
@@ -1112,8 +1119,9 @@
       else x.az = G.norm360(W.faces - v);
     }, 'pos') });
   }
-  function typeDist(g, d, block) {
-    pad({ title: (block ? 'Civil block from wall ' : 'From wall ') + (d.i + 1), sub: block ? 'Inside face of the wall to the nearest edge of the civil blocks.' : 'Inside face of the wall to the panel edge.', value: d.d, min: 0, max: 100000, onDone: (v) => setTable(g.id, (x) => { const m = v - d.d; x.cx = Math.round(x.cx - d.e.n[0] * m); x.cy = Math.round(x.cy - d.e.n[1] * m); }, 'pos') });
+  P.typeDist = (g, d) => typeDist(g, d);
+  function typeDist(g, d, block, run) {
+    pad({ run, dim: block ? null : () => RP.build.dims.table(A.table(g.id) || g, d), title: (block ? 'Civil block from wall ' : 'From wall ') + (d.i + 1), sub: block ? 'Inside face of the wall to the nearest edge of the civil blocks.' : 'Inside face of the wall to the panel edge.', value: d.d, min: 0, max: 100000, onDone: (v) => { setTable(g.id, (x) => { const m = v - d.d; x.cx = Math.round(x.cx - d.e.n[0] * m); x.cy = Math.round(x.cy - d.e.n[1] * m); }, 'pos'); if (run && run.then) setTimeout(run.then, 120); } });
   }
   /* 6.16.0 (Bharat, 22 Dec: "even when the structure is spawned it spawns in the best place"): the copy of a table of the
      kit goes to the best free place, with the same panels and column height; where there is none it stands beside the

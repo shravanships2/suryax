@@ -530,7 +530,7 @@
     for (const [h, ws] of byH) out.push((out.length ? 'p' : 'P') + 'arapet ' + mm(h) + ' high on ' + list(ws));
     if (rails.length) out.push((out.length ? 'r' : 'R') + 'ailing ' + mm(E[rails[0] - 1].h) + ' high on ' + list(rails));
     if (none.length) out.push((out.length ? 'n' : 'N') + 'o parapet on ' + list(none));
-    if (H.pe) out.push('on the chajja edge on ' + list(H.pe.map((x, i) => (x ? i + 1 : 0)).filter(Boolean)));
+    if (H.pe) out.push('on the sunshade edge on ' + list(H.pe.map((x, i) => (x ? i + 1 : 0)).filter(Boolean)));
     return out.join('; ') + ' (mm).' + (secs.length ? ' Sections at a different height (from the inside corner): ' + secs.join('; ') + '.' : '');
   }
   function roofDims(ctx, x) {
@@ -545,7 +545,7 @@
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 24);
     let y = box.y + box.h + 30;
     const par = edgeText(H);
-    if (H.body) y = caption(ctx, 'Dashed: the walls below, where the parapet is on the chajja edge. The chajja beyond them is a cantilever: no column or civil block on it.', y + 8) - 6;
+    if (H.body) y = caption(ctx, 'Dashed: the walls below, where the parapet is on the sunshade edge. The sunshade beyond them is a cantilever: no column or civil block on it.', y + 8) - 6;
     y = caption(ctx, H.ins ? 'Roof area inside the parapet ' + (Math.abs(G.area(H.inner)) / 1e6).toFixed(1) + ' m² (' + (H.area / 1e6).toFixed(1) + ' m² to the outside of the walls). ' + par + ' Lengths in mm, inside the parapet.'
       : 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8);
     // 6.3.2: how near the site measurements are (Bharat, 8 Dec: "error margin upto 300 or 400mm")

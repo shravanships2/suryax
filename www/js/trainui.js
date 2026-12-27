@@ -114,7 +114,7 @@
     // 3: a thing on the roof, its size and then its distance from two walls
     const mx = x0 + 70, my = y0 + 60, mw = 140, mh = 110;
     rect(mx, my, mw, mh, { fill: 'rgba(31,95,191,0.08)', c: BLUE, lw: 2 });
-    t('Mumty', mx + mw / 2, my + mh - 18, { w: 700, px: 15, al: 'center', c: BLUE });
+    t('Staircase headroom', mx + mw / 2, my + mh - 18, { w: 700, px: 15, al: 'center', c: BLUE });
     dim([x0, my + mh + 26], [mx, my + mh + 26], 'From wall 4', { px: 13, dy: 16 });
     dim([mx + mw + 22, y0], [mx + mw + 22, my], '', {});
     tag('From wall 3', mx + mw + 30, y0 + 46, { px: 13, al: 'left' });
@@ -265,7 +265,7 @@
     // the rooftop objects, and the table at its optimised position
     for (const o of W.list) if (o.parent === H.id && o.shape !== 'hole' && o.kind !== 'chajja') poly(pts(o.poly), { fill: 'rgba(255,255,255,.82)', c: '#3A3A40', lw: 1.6 });
     const mu = W.list.find((o) => o.kind === 'mumty' && o.parent === H.id), g = res.ours[0];
-    if (mu) { const q = X(mu.c); t('Mumty', q[0], q[1], { w: 700, px: 15, al: 'center' }); }
+    if (mu) { const q = X(mu.c); t('Staircase headroom', q[0], q[1], { w: 700, px: 15, al: 'center' }); }
     if (g) {
       poly(pts(g.foot), { fill: 'rgba(16,38,70,.62)', c: '#FFFFFF', lw: 4 });
       const q = X([g.t.cx, g.t.cy]);
@@ -303,7 +303,7 @@
       parts: [
         ['On site', ['**Site sketch** on paper, in the sequence of the guide Site measurement: walls inside the parapet, roof edge, rooftop objects, heights, surroundings.', '**House facing**: measured at the centre of the roof, phone held flat, away from steel. In sunshine, **By the sun, from a shadow** is more accurate.']],
         ['New plan', ['Home, **Site visits today**: **Start plan** on the visit. For any other lead: **New plan**, **Select lead**.', 'Roof size inside the parapet, floors, house facing. **Start**.', '**Quick start**: parapet height, rooftop objects, the adjoining site of each wall, the system size. Every answer remains editable on its card.']],
-        ['Build', ['**Roof edge** on the house card: parapet, railing or no edge, per wall.', '**Add**: mumty, tanks, duct, AC units and every other rooftop object, each with its measured size and two wall distances (**From wall**).', '**Add**, Surroundings: each neighbouring building by the wall it adjoins and its floors; trees, poles and towers by distance and direction from the house.']],
+        ['Build', ['**Roof edge** on the house card: parapet, railing or no edge, per wall.', '**Add**: staircase headroom, tanks, duct, AC units and every other rooftop object, each with its measured size and two wall distances (**From wall**).', '**Add**, Surroundings: each neighbouring building by the wall it adjoins and its floors; trees, poles and towers by distance and direction from the house.']],
         ['Solar and Sun', ['**Solar**, **System size**: Auto layout places the tables for maximum annual generation, and again after every change.', '**Options** lists the alternative layouts. **Compare** lists every system size on this roof.', '**Sun**: panels shaded on 21 December between 9 am and 3 pm, and the **Annual shade analysis**.']],
         ['Share', ['**Pre-share check**: pending measurements, in survey order. **Start** opens each in turn. A design with pending measurements is marked Draft.', '**Design PDF**, **Video**, **Message**, **Image**: sent to the WhatsApp chat of the customer\'s mobile number, the message first, then each file. Home then lists the plan as **Shared**.']],
       ], acts: [['Open the sample plan Independent house', () => T.plan('b1')]] },
@@ -320,7 +320,7 @@
       figs: [[figFacing, 'A house not facing south, the measuring position, and the sun of 21 December']],
       parts: [
         ['Effect on the shadow analysis', ['The sun position is calculated from the house facing. The sun moves about 15° an hour: an error of 5° shifts every shadow by about 20 minutes.', 'Generation changes little with the azimuth at the tilt of the kit.']],
-        ['By compass', ['At the **centre of the roof**, not at its edge.', 'Phone held **flat** at chest height, at arm\'s length from steel: tank stand, railing, mumty door, AC unit. Steel deflects a phone compass.', 'House card, **House facing**, **Use the phone\'s compass**: the top edge of the phone in the direction wall 1 (front) faces. **Use this direction** once the reading is steady.']],
+        ['By compass', ['At the **centre of the roof**, not at its edge.', 'Phone held **flat** at chest height, at arm\'s length from steel: tank stand, railing, staircase headroom door, AC unit. Steel deflects a phone compass.', 'House card, **House facing**, **Use the phone\'s compass**: the top edge of the phone in the direction wall 1 (front) faces. **Use this direction** once the reading is steady.']],
         ['By the sun, from a shadow', ['In sunshine this is more accurate than a compass and unaffected by steel: house card, **House facing**, **By the sun, from a shadow**.', 'Phone held with wall 1 nearest, as shown on the screen. Rotate the shadow on the screen to match the shadow of a pole or an upright edge on the roof.']],
         ['Check against the satellite image', ['**Plan** view: the layout matches the satellite image. A front on the wrong side indicates a wrong house facing.']],
       ] },
@@ -331,7 +331,7 @@
         ['Auto layout', ['**Solar**, **System size**: tables are placed on each roof at the positions of maximum annual generation with the shading of this site, and again after every change.', 'Of two positions with about the same generation, the one without shading on 21 December is selected.', '**Irradiance** in the view bar colours each roof by annual solar access at panel height: green the highest, red the lowest. Buildings, trees and rooftop objects count; the tables of the plan do not.', '**Add table** adds a table at its optimised position.']],
         ['Locked tables', ['A table moved or rotated manually is **locked** at that position. Auto layout continues to place the other tables.', '**Optimise** is shown when a locked table would generate more elsewhere, with the units a year*. It moves the table and releases the lock.']],
         ['Options and sizes', ['**Options**: the alternative layouts of the size, each with its plan, shading on 21 December, columns, steel and units a year*.', '**Compare**: every system size on this roof. A size that does not fit states the space available. **Max** is the largest that fits.', '**Sizes that fit**: every table size per azimuth, with its margin or the reason, for example "civil blocks need 4,890 across, roof has 4,380".']],
-        ['When a size does not fit, in this order', ['**Two tables** in place of one: two 4-panel tables fit where one 8-panel table does not.', '**Increase column height** above the mumty or another object: the table card offers the minimum that clears it. Taller columns take more wind load: to be stated to the customer.', '**Another roof**: a part floor or the roof of the mumty: its card, **Panels on top**.', '**A smaller size**: Max, or one size down.'], 1],
+        ['When a size does not fit, in this order', ['**Two tables** in place of one: two 4-panel tables fit where one 8-panel table does not.', '**Increase column height** above the staircase headroom or another object: the table card offers the minimum that clears it. Taller columns take more wind load: to be stated to the customer.', '**Another roof**: an upper floor or the roof of the staircase headroom: its card, **Panels on top**.', '**A smaller size**: Max, or one size down.'], 1],
         ['Not considered by the layout', ['The use of the roof by the family: clothes lines, a sitting area, access to the tank. To be marked first: **Add**, **Keep-out area**.', 'Pending heights: a neighbour taller than entered changes the optimised position.', 'Panel overhang beyond the house is always shown in mm and is never placed automatically.']],
       ] },
     { id: 'shade', title: 'Shadow analysis', about: 'Solar access, 21 December and the annual chart, and how to explain them.',

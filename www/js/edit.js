@@ -32,6 +32,8 @@
   const buzz = (ms) => { try { if (root.RoofNative && RoofNative.vibrate) RoofNative.vibrate(ms || 12); else if (navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) { /* no motor */ } };
   E.buzz = buzz;
   E.dragging = () => !!drag;
+  // 7.0.0: a finger is on the view (what is worked out behind it waits)
+  E.touching = () => fingers.size > 0;
   E._drag = () => drag && { type: drag.type, dx: drag.dx, dy: drag.dy, parent: drag.parent, on: drag.on, tag: drag.tag, gz: drag.gz, ok: drag.fit && drag.fit.ok };
   E.corner = () => corner;
 
@@ -57,7 +59,7 @@
     try { view.setPointerCapture(f.id); } catch (x) { /* old WebView */ }
   }
   function down(e) {
-    if (e.target.closest && e.target.closest('.hd, .wl')) return;
+    if (e.target.closest && e.target.closest('.hd, .wl, .ad-q')) return;
     if (e.target.closest && e.target.closest('button, .north')) {
       if (e.pointerType === 'mouse') return;
       const q = rel(e), f = { id: e.pointerId, x0: q[0], y0: q[1], x: q[0], y: q[1], t0: performance.now(), role: 'button' };
@@ -817,8 +819,9 @@
     const vw = view.clientWidth, vh = view.clientHeight;
     const inView = (q) => { const s = scr(q[0], q[1], q[2]); return !!s && s[0] > 26 && s[0] < vw - 26 && s[1] > 62 && s[1] < vh - 74 && !(s[0] > vw - 80 && s[1] < 224); };
     if (inView(dimNow.a) && inView(dimNow.b)) return;
-    const pts = [dimNow.a, dimNow.b].concat(dimNow.frame || []), s = CAM.state();
-    CAM.go(CAM.frame(null, { points: pts, yaw: s.yaw, pitch: Math.max(0.5, Math.min(1.15, s.pitch)), margin: 0.36 }), { ms: 420 });
+    // 7.0.0: never nearer than the whole roof: the next thing's place is then in sight (build 180 went close to what was typed last)
+    const roof = RP.adding.roofPoints(), pts = [dimNow.a, dimNow.b].concat(dimNow.frame || [], roof), s = CAM.state();
+    CAM.go(CAM.frame(null, { points: pts, yaw: s.yaw, pitch: Math.max(0.5, Math.min(1.15, s.pitch)), margin: roof.length ? 0.16 : 0.36 }), { ms: 420 });
   }
   function dimDraw() {
     if (!layer) return;
@@ -868,16 +871,25 @@
     // 6.16.0: the best position of the Sun map, the names on the sun's path
     if (RP.sunmap) RP.sunmap.place(label, scr);
     const sel = st.sel;
-    if (!sel) return;
+    // 7.0.0: the sides of the house while they are asked (adding.js)
+    if (!sel) { if (!dimNow) RP.adding.labels(label, scr, [view.clientWidth, view.clientHeight]); return; }
     // 6.11: placing the air vent pipe by a tap: no handles in the way of the tap
     if (st.mode === 'pipe') return;
     if (sel.kind === 'block') blockHandles(A.block(sel.id));
     else if (sel.kind === 'la') laHandles(A.la(sel.id));
     else if (st.mode === 'panels') for (const id of E.panelTables()) tableHandles(A.table(id));
-    else tableHandles(A.table(sel.id));
+    // 7.0.0: existing panels just placed have their distances and what is done with them on the model, their handles once the card is open
+    else { if (st.bare !== sel.id) tableHandles(A.table(sel.id)); if (A.table(sel.id) && !dimNow) RP.adding.onTable(A.table(sel.id), tools()); }
   }
+  /* 7.0.0: what adding.js draws on the model with: a label, a line between two points of the screen, a bar of buttons; the size of the view */
+  let busyNow = null;
+  const busy = () => { if (!busyNow) { const v = view.getBoundingClientRect(); busyNow = [...view.querySelectorAll('.view-tl > *, .view-tr, .bartab, .view-bl > *, .sunlegend')].filter((n) => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden').map((n) => { const r = n.getBoundingClientRect(); return [r.left - v.left, r.top - v.top, r.right - v.left, r.bottom - v.top]; }); } return busyNow; };
+  const tools = () => ({ label, scr, busy, size: [view.clientWidth, view.clientHeight],
+    line: (a, b, cls) => { const f = (v) => Math.round(v * 10) / 10, d = 'M' + f(a[0]) + ' ' + f(a[1]) + 'L' + f(b[0]) + ' ' + f(b[1]), n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('class', 'ad-ln' + (cls ? ' ' + cls : '')); n.innerHTML = '<path class="o" d="' + d + '"/><path d="' + d + '"/>'; layer.appendChild(n); nodes.push(n); },
+    put: (el) => { layer.appendChild(el); nodes.push(el); } });
   E.refresh = function () {
     const st = A.state;
+    busyNow = null;
     const marks = [];
     if (st.mode === 'draw' && RP.draw.on()) { if (!drag) SC.mark(RP.draw.marks()); place(); return; }
     if (RP.modes[st.mode] && RP.modes[st.mode].marks) { SC.mark(RP.modes[st.mode].marks()); place(); return; }
@@ -896,6 +908,7 @@
       else { const g = A.table(st.sel.id); if (g) marks.push({ poly: g.foot, z: g.base, color: !g.fit.ok ? 'bad' : g.fit.out && g.fit.out.length ? 'warn' : 'ok', fill: true }); }
     }
     if (st.res && RP.sunmap) marks.push(...RP.sunmap.marks());
+    marks.push(...RP.adding.marks());
     // 6.5: blocks that share space (a plan from before, a typed distance) are red where they stand
     if (st.res && st.res.clash && st.res.clash.length) for (const id of new Set(st.res.clash)) { const w = A.block(id); if (w) marks.push({ poly: w.poly, z: w.base, color: 'bad', w: 70, fill: true }); }
     if (!drag) SC.mark(marks);
@@ -958,6 +971,9 @@
     // the wall it is taken from itself)
     if (dimNow) return;
     if (locked(w)) { numbers(); return; }
+    // 7.0.0: its two distances with their lines and what can be done with it, on the model. A thing just placed has nothing else on it (the objects are in the tray)
+    if (!shapeMode && st.tab === 'build') RP.adding.onModel(w, tools());
+    if (st.bare === w.id) return;
     // stretch dots on the walls (round: one dot for the size)
     if (w.round) {
       const r = (w.b.d || 1000) / 2, s = scr(w.c[0] + r, w.c[1], z);

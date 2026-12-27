@@ -844,7 +844,7 @@
             A.select({ kind: 'block', id: H0.id });
             RP.draw.start(H0);
           }), { key: 'redraw' }),
-          mrow('trash', 'Clear the roof', 'The house, its floors and roof edge are kept. Mumty, tanks, ducts, sheds, keep-out areas, proposed panels and the lightning arrester are removed', null, go(() => clear('roof')), { key: 'roof' }),
+          mrow('trash', 'Clear the roof', 'The house, its floors and roof edge are kept. Staircase headroom, tanks, ducts, sheds, keep-out areas, proposed panels and the lightning arrester are removed', null, go(() => clear('roof')), { key: 'roof' }),
           mrow('trash', 'Clear the whole site', 'All buildings, objects and tables are removed. A 9,000 × 12,000 house is placed as the starting point', null, go(() => clear('site')), { key: 'site', red: true })),
         h('p', { class: 'hint', style: { margin: '10px 16px' }, text: 'Clear the roof and Clear the whole site also remove the Electrical layout parts from their walls.' }),
       ];
