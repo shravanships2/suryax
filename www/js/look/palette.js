@@ -4,8 +4,7 @@
 /* 6.21.0, the look (docs/look/style-guide.md, 4 and 11): the colour of every material by its name. One family: a warm grey
    (our plaster, its trim, the floor), a cool grey (steel, plastic), one navy (the cells), one near black (tank, iron), one brown
    (door, clay), one green (leaves). Nothing else is loud: the warmth of a picture comes from the sun, not from the paint. The
-   buildings round ours have four quiet paints of a North Indian street, each a step darker than our walls and nearly without
-   colour, so that the eye finds our house at once, and on it the plant.
+   buildings round ours have a quiet grey plaster, cooler than our walls and a step darker, so that the eye finds our house at once, and on it the plant.
    The numbers are what the paint is, linear 0 to 1; what a picture shows is that times the light (light.js) through its
    tone curve. A texture (surface.js) is neutral and only takes a little away. A metal's number is what it mirrors. */
 (function (root) {
@@ -16,9 +15,10 @@
   /* ---------- the family ---------- */
   const WALL = [0.60, 0.58, 0.535], TRIM = [0.68, 0.665, 0.62], FLOOR = [0.485, 0.472, 0.449];      // the references' house, from its own scene
   const COOL = [0.28, 0.315, 0.355], COOLTRIM = [0.335, 0.37, 0.41];                               // the houses round ours, where a part has no paint of its own
-  // stone, sand, faded clay, grey lime wash: the walls next door, all of one family with ours and a step quieter; their edges a little lighter,
-  // their roofs of old cement a step darker than our floor
-  const NEXT = [[0.375, 0.362, 0.338], [0.372, 0.352, 0.320], [0.366, 0.347, 0.322], [0.354, 0.350, 0.332]], CEMENT = [0.335, 0.327, 0.307];
+  /* the walls next door. 27 Dec (7.0.0: "make them slightly different from ours, so the eye goes to our house first"): plain grey plaster, cool beside our warm one and a
+     step darker, each a trace another; their edges a little lighter, their roofs of old cement. (To build 180: stone, sand, faded clay, of one family with ours:
+     next door and ours were one building in two paints.) No marks of the trowel, no joints: surface.js, WEAR */
+  const NEXT = [[0.345, 0.359, 0.373], [0.352, 0.362, 0.370], [0.332, 0.348, 0.362], [0.340, 0.350, 0.357]], CEMENT = [0.305, 0.314, 0.322];
   const STONE = [0.37, 0.374, 0.372], ZINC = [0.56, 0.575, 0.59], ALU = [0.80, 0.81, 0.82];          // concrete, dull galvanised steel, aluminium
   const SHELL = [0.66, 0.685, 0.70], WHITE = [0.86, 0.855, 0.835];                                 // white plastic and enamel, fresh white paint
   const DARK = [0.021, 0.022, 0.026], IRON = [0.055, 0.057, 0.061], NAVY = [0.018, 0.028, 0.055];  // a tank, painted iron, the tubes of a water heater
@@ -40,7 +40,7 @@
     /* theirs: one cool plaster, its edges and roofs a little lighter, what is dark on it, their panels */
     archWhite: COOL, archCap: COOLTRIM, archGrey: [0.095, 0.115, 0.138], nWall: COOL, nBand: COOLTRIM, nCoping: COOLTRIM, nSlab: COOLTRIM,
     archModule: [0.062, 0.072, 0.092], archModuleSee: [0.062, 0.072, 0.092], archFrame: [0.42, 0.43, 0.44],
-    nextRoof: CEMENT, nextStone: [0.36, 0.355, 0.34],
+    nextRoof: CEMENT, nextStone: [0.335, 0.342, 0.345],
 
     /* steel and aluminium. Zinc a step cooler than the references': by a floor in the sun it was the colour of the floor */
     'coat:zam': [0.43, 0.485, 0.545], 'coat:galvalume': [0.74, 0.75, 0.76], 'coat:hdg': [0.64, 0.685, 0.73], 'coat:pregi': [0.70, 0.71, 0.72],
