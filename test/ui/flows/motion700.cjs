@@ -54,7 +54,13 @@ const flow = async (T, KIT) => {
   ok('the tray turned round on its way: it stands raised, the view and its drawing at their size', s.low === false && !/slide|low/.test(s.cls) && s.h[0] === s.h[1] && s.tray === 'block', s);
   // a finger on the view while the tray comes up
   await p.evaluate(() => { RP.app.trayLow(true); RP.motion.end(); RP.views.go({ now: true }); }); await wait(700);
-  const v = await p.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(), fit = RP.cam.atFit(); RP.app.trayLow(false); return [r.left + 120, r.top + 150, fit]; });
+  // (on the ground beside the house: on a slow build machine the finger stood so long on a wall before it moved that the app took it, rightly, for a hold)
+  const v = await p.evaluate(() => {
+    const r = document.getElementById('view').getBoundingClientRect(), fit = RP.cam.atFit(); RP.app.trayLow(false);
+    const free = (x, y) => { const e = document.elementFromPoint(r.left + x, r.top + y), q = RP.scene.pick(x, y); return e && !e.closest('button,.wl') && (!q || q.kind === 'ground'); };
+    for (let y = 130; y < 330; y += 20) for (let x = 20; x < 250; x += 15) if (free(x, y) && free(x + 8, y)) return [r.left + x, r.top + y, fit];
+    return [r.left + 20, r.top + 150, fit];
+  });
   await T.drag(v[0], v[1], v[0] + 90, v[1], 8); await rest();
   s = await p.evaluate(() => ({ fit: RP.cam.atFit(), low: RP.app.trayLow(), slide: document.getElementById('edit').classList.contains('slide'), canvas: document.querySelector('#view canvas').style.height }));
   ok('a finger moves the view while the tray comes up: the view is that of the finger, no longer the one fitted to the window', v[2] && !s.fit && !s.low && !s.slide && s.canvas === '', Object.assign(s, { was: v[2] }));

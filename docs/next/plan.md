@@ -10,9 +10,9 @@ which time, what the parts agree on, how to test. Kept current by Claude, the le
 | 0 | The lead: the branch, SuryaX Test, its release, the joints for new files | done, 27 Dec |
 | 1 | Agent 1, the 3D look (`a1-look.md`), and agent 2, the building process, Indian roofs, cities, required measurements (`a2-build.md`, `build-process.md`, `indian-roofs.md`) | **done, 27 Dec**. With it, built ahead by the lead: Full view and the six points of the customer page (so that agents 3 and 4 work on the last layout) |
 | 2 | Agent 3: every screen at 360 px, the settings in three places, the Owner account (`a3-ui.md`, `settings.md`). With it, from the lead's own two houses worked by hand (Lucknow, Bengaluru): things stand where they are tapped on a roof of any shape, sides and neighbours by name, a new outline keeps what was said of its walls, a solar water heater and the door of the headroom are kept free by the layout and asked or said where they are not, the objects' pictures rendered with Blender | **done, 28 Dec** |
-| 3 | Agent 4: icons, words, motion, the SuryaX opening (`a4-words.md`) | next |
-| 4 | The lead: the documents finished (old ones to `docs/archive/`, the reader's test, the copies in the project STG), the first rating | mostly written |
-| 5 | Improvement rounds, 5 at the most, one fresh reviewer each | waits for 4 |
+| 3 | Agent 4: icons, words, motion, the SuryaX opening (`a4-words.md`). With it, from the lead's own houses worked by hand (Dehradun, Lucknow): a layout that is clear on the shortest day is moved a little where another day would shade it; the lightning arrester at the northern end of the highest table; one layout of the keys on every number pad; numbers on the model never under a button; brick slab roofs; the design PDF's tables and side views | **done, 28 Dec** |
+| 4 | The lead: the documents finished (old ones to `docs/archive/`, the reader's test and his twelve gaps mended), the first rating (`rounds.md`) | done; the copies in the project STG are made once, after the last round |
+| 5 | Improvement rounds, 5 at the most, one fresh reviewer each (`rounds.md`) | round 1 begun, 28 Dec |
 
 Live only on his words "go live". Until then nothing is pushed to `main` or to `web-static`, and `test-latest` stays.
 
