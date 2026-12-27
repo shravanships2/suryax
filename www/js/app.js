@@ -226,10 +226,10 @@
   function planRowMenu(r) {
     const on = RP.arka.on(), why = RP.arka.rowErr(r.id);
     pick({ title: r.customer || 'This plan', sub: why ? 'Sync failed: ' + why + '.' : null, options: [
-      on && !r.lead ? { label: 'Link to lead', icon: 'link', value: 'link' } : null,
-      on && why ? { label: 'Retry sync', icon: 'cloud', value: 'retry' } : null,
+      on && !r.lead ? { label: 'Link to lead', icon: 'lead', value: 'link' } : null,
+      on && why ? { label: 'Retry sync', icon: 'sync', value: 'retry' } : null,
       { label: 'Duplicate', icon: 'copy', value: 'copy' },
-      { label: 'Share the plan file', icon: 'file', value: 'file' },
+      { label: 'Share the plan file', icon: 'fileout', value: 'file' },
       { label: 'Delete', icon: 'trash', value: 'del', danger: true },
     ].filter(Boolean), onPick: async (v) => {
       if (v === 'open') A.openPlan(r.id);

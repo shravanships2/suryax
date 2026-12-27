@@ -366,7 +366,7 @@
       o.without ? h('p', { class: 'cap', text: 'Without a lead a plan is saved on this phone only.' }) : null,
     ] });
     const row = (l) => h('button', { class: 'c lead', data: { lead: l.code || '' }, onclick: () => { api.close(); o.onPick(l); } },
-      h('span', { class: 'it soft', html: icon('user', 18) }),
+      h('span', { class: 'it soft', html: icon('lead', 18) }),
       // 7.0.0: the name has the whole line, as a plan's on Home; the visit, the survey and the plans are a line of their own (beside the name they broke it in two at 360 px)
       h('div', { class: 'm' },
         h('div', { class: 't', text: l.name || 'No name' }),
@@ -847,7 +847,7 @@
     const s = await syncState(), L = p.lead, st = L ? stateOf(p.id, s) : null, pdf = L ? pdfState(p.id, s) : null;
     sheet({ title: L ? 'Linked lead' : 'Link to lead', sub: L ? 'Synced to this lead in Arka automatically.' : 'Saved on this phone only. A linked plan is synced with Arka.', content: (api) => [
       L ? h('div', { class: 'g' },
-        h('div', { class: 'c' }, h('span', { class: 'it soft', html: icon('user', 18) }),
+        h('div', { class: 'c' }, h('span', { class: 'it soft', html: icon('lead', 18) }),
           h('div', { class: 'm' }, h('div', { class: 't', text: [L.code, L.name].filter(Boolean).join(' · ') }), h('div', { class: 's' + (st.kind === 'err' ? ' r' : ''), data: { arka: st.kind }, text: st.text }))),
         pdf ? h('div', { class: 'c' }, h('span', { class: 'it soft', html: icon('file', 18) }),
           h('div', { class: 'm' }, h('div', { class: 't', text: 'Design PDF' }), h('div', { class: 's' + (pdf.kind === 'err' ? ' r' : ''), data: { pdf: pdf.kind }, text: pdf.text }))) : null) : null,
@@ -899,7 +899,7 @@
     if (!K.on() || !sync) return null;
     const me = K.me().staff_id, n = Object.values(sync.out).filter((o) => o.by === me).length, bad = Object.keys(sync.err).length;
     if (bad) return h('div', { class: 'nt red', data: { arka: 'err' } }, ic('alert', 18, null, true), h('span', { text: bad === 1 ? '1 plan failed to sync. Open its menu for the reason.' : bad + ' plans failed to sync. Open each menu for the reason.' }));
-    if (n && !navigator.onLine) return h('div', { class: 'nt gold', data: { arka: 'wait' } }, ic('cloud', 18), h('span', { text: n === 1 ? '1 plan pending sync. It syncs automatically when the phone is online.' : n + ' plans pending sync. They sync automatically when the phone is online.' }));
+    if (n && !navigator.onLine) return h('div', { class: 'nt gold', data: { arka: 'wait' } }, ic('sync', 18), h('span', { text: n === 1 ? '1 plan pending sync. It syncs automatically when the phone is online.' : n + ' plans pending sync. They sync automatically when the phone is online.' }));
     return null;
   };
   /* 6.18.1: the sync state in Home's head, in one word: { key: 'ok' | 'wait' | 'err', text, say } */

@@ -94,8 +94,8 @@
     tattar: { label: 'Bamboo shade', group: 'roof', shape: 'sheet', l: 3000, w: 2500, h: 2100, item: true, icon: 'shed' },
     pots: { label: 'Plant pots', short: 'Pots', group: 'roof', shape: 'prism', l: 1600, w: 400, h: 700, item: true, icon: 'pot' },
     // the duct (tattar): an opening in the roof, covered and flush with it; legs may stand on the cover
-    duct: { label: 'Duct opening', group: 'roof', shape: 'hole', l: 900, w: 900, kerb: 0, cover: 'tattar', item: true, icon: 'top' },
-    free: { label: 'Keep-out area', group: 'roof', shape: 'zone', l: 2000, w: 2000, icon: 'keep' },
+    duct: { label: 'Duct opening', group: 'roof', shape: 'hole', l: 900, w: 900, kerb: 0, cover: 'tattar', item: true, icon: 'plan' },
+    free: { label: 'Keep-out area', group: 'roof', shape: 'zone', l: 2000, w: 2000, icon: 'keepout' },
     box: { label: 'Other object', group: 'roof', shape: 'prism', l: 1000, w: 1000, h: 1000, item: true, icon: 'cube' },
     // 6.18.2 (the eleventh paper, section 6; Bharat, 23 Dec: "go through the list of objects ... what could be there
     // commonly on indian roofs that could be important and can come in use"): what the survey lists for Indian roofs
@@ -109,12 +109,12 @@
     outlet: { label: 'Rainwater outlet', short: 'Outlet', group: 'roof', shape: 'round', d: 150, h: 20, item: true, keep: 300, icon: 'target' },
     stub: { label: 'Future column', short: 'Column', group: 'roof', shape: 'prism', l: 300, w: 300, h: 900, item: true, icon: 'cube' },
     // a walkway: a keep-out area as a strip (to the tank, round the plant)
-    walk: { label: 'Walkway', group: 'roof', shape: 'zone', l: 4000, w: 600, icon: 'keep' },
+    walk: { label: 'Walkway', group: 'roof', shape: 'zone', l: 4000, w: 600, icon: 'keepout' },
     // 7.0.0: the parts of a roof the family uses, by their name (the brief, C). A person walks and sits there: no civil block stands in it; a table may pass above
     // whose glass is `pass` over the roof at its low edge: 1,600, so that every table of the 6 x 8 ft structure may (1,687 there) and none of a low one (an assumption)
-    dry: { label: 'Drying area', group: 'roof', shape: 'zone', l: 3000, w: 2000, pass: 1600, icon: 'keep' },
-    sit: { label: 'Sitting area', group: 'roof', shape: 'zone', l: 2500, w: 2500, pass: 1600, icon: 'keep' },
-    pray: { label: 'Prayer area', group: 'roof', shape: 'zone', l: 1200, w: 1200, pass: 1600, icon: 'keep' },
+    dry: { label: 'Drying area', group: 'roof', shape: 'zone', l: 3000, w: 2000, pass: 1600, icon: 'keepout' },
+    sit: { label: 'Sitting area', group: 'roof', shape: 'zone', l: 2500, w: 2500, pass: 1600, icon: 'keepout' },
+    pray: { label: 'Prayer area', group: 'roof', shape: 'zone', l: 1200, w: 1200, pass: 1600, icon: 'keepout' },
     neighbour: { label: 'Neighbour', group: 'around', shape: 'prism', l: 9000, w: 12000, floors: 2, room: true, own: false, icon: 'house' },
     tree: { label: 'Tree', group: 'around', shape: 'tree', d: 4000, h: 7000, trunk: 2500, own: false, item: true, icon: 'tree' },
     // a mobile tower: a lattice on four legs, or a single pole, with antennas at its top

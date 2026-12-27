@@ -113,6 +113,8 @@
   const cell = (label, value, fn, cls, key) => h('button', { class: 'cd' + (cls ? ' ' + cls : ''), data: key ? { cell: key } : {}, onclick: fn }, h('small', { text: label }), h('b', { text: value }));
 
   /* ---------- 1: the roof ---------- */
+  // what of All objects has no picture of its own: its sign; a roof type by its picture
+  const SIGN = { theirs: 'panel', table: 'table', '@faces': 'compass', '@par': 'wall', '@open': 'openwall', '@rail': 'railing' }, ROOFPIC = { '@concrete': 'concrete', '@stone': 'stone', '@sheet': 'sheet', '@tile': 'tile' };
   const roofPic = (k) => '<img src="img/kinds/roof-' + k + '.webp" width="58" height="40" alt="">';   // rendered with the objects: tools/kinds
   const USED = [['whole', 'Whole roof'], ['part', 'A part'], ['beside', 'Existing panels'], ['shared', 'Shared roof']];
   const usedOf = (p) => p.used || (p.scope === 'roof' ? 'part' : 'whole');
@@ -344,7 +346,7 @@
 
   /* ---------- 2: on the roof ---------- */
   const countOf = (kind) => { const W = world(); if (kind === 'theirs') return st.res.tables.filter((g) => !g.ours && (W.by.get(g.on) || {}).own).length; const pre = PL.PRESETS[kind]; return W.list.filter((w) => (w.own || onGround(kind)) && (kind === 'tank' ? w.kind === 'tank' || w.kind === 'stand' : kind === 'palm' ? w.kind === 'tree' && w.b.form === 'palm' : kind === 'tree' ? w.kind === 'tree' && w.b.form !== 'palm' : pre ? w.b.name === pre.label : w.kind === kind) && !(kind === 'neighbour' && w.parent)).length; };
-  const tile = (kind, o) => { const n = countOf(kind); return h('button', { class: 'tile' + (o && o.on ? ' on' : ''), data: { kind }, onclick: () => (o && o.on ? A.setMode(null) : AD.choose(kind)) }, kind === 'theirs' || kind === 'table' ? h('i', { class: 'th', html: icon(kind === 'theirs' ? 'panel' : 'table', 26) }) : RP.thumbs.el(kind, 36), h('span', { text: nameOf(kind) }), n ? h('i', { class: 'n num', text: String(n) }) : null); };
+  const tile = (kind, o) => { const n = countOf(kind); return h('button', { class: 'tile' + (o && o.on ? ' on' : ''), data: { kind }, onclick: () => (o && o.on ? A.setMode(null) : AD.choose(kind)) }, kind === 'theirs' || kind === 'table' ? h('i', { class: 'th', html: icon(SIGN[kind], 26) }) : RP.thumbs.el(kind, 36), h('span', { text: nameOf(kind) }), n ? h('i', { class: 'n num', text: String(n) }) : null); };
   const allTile = (o) => h('button', { class: 'tile', data: { kind: 'all' }, onclick: () => AD.all(o) }, ic('search', 24), h('span', { text: 'All objects' }));
   function onStep(t) {
     t.appendChild(h('div', { class: 'ad-g', data: { ask: 1 } }, AD.first(plan()).map((k) => tile(k)), allTile()));
@@ -372,7 +374,7 @@
   AD.all = function (o) {
     let q = '';
     const box = h('div', { class: 'ad-all' });
-    const one = (k) => h('button', { class: 'adt', data: { kind: k }, onclick: () => { api.close(); AD.choose(k); } }, k[0] === '@' || k === 'theirs' || k === 'table' ? h('i', { class: 'th', data: { kind: k }, html: icon(k === 'theirs' ? 'panel' : k === 'table' ? 'table' : k === '@faces' ? 'compass' : k === '@rail' || k === '@open' || k === '@par' ? 'wall' : 'roof', 30) }) : RP.thumbs.el(k, 56), h('span', { text: nameOf(k) }));
+    const one = (k) => h('button', { class: 'adt', data: { kind: k }, onclick: () => { api.close(); AD.choose(k); } }, ROOFPIC[k] ? h('i', { class: 'th', data: { kind: k }, html: roofPic(ROOFPIC[k]) }) : SIGN[k] ? h('i', { class: 'th', data: { kind: k }, html: icon(SIGN[k], 30) }) : RP.thumbs.el(k, 56), h('span', { text: nameOf(k) }));
     const draw = () => {
       const hit = AD.find(q);
       box.innerHTML = '';

@@ -49,7 +49,7 @@
   H.msgRow = function () {
     const sw = h('span', { class: 'sw' + (H.msg ? ' on' : '') });
     const bt = h('button', { class: 'c', role: 'switch', 'aria-checked': H.msg ? 'true' : 'false', data: { act: 'sendmsg' }, onclick: () => { H.msg = !H.msg; sw.classList.toggle('on', H.msg); bt.setAttribute('aria-checked', H.msg ? 'true' : 'false'); } },
-      h('span', { class: 'it soft', html: icon('wa', 18) }), h('div', { class: 'm' }, h('div', { class: 't', text: 'Send message' }), h('div', { class: 's', text: 'Sent with the design' })), sw);
+      h('span', { class: 'it soft', html: icon('chat', 18) }), h('div', { class: 'm' }, h('div', { class: 't', text: 'Send message' }), h('div', { class: 's', text: 'Sent with the design' })), sw);
     return bt;
   };
   /* which design of this plan the client is about to get: 1 the first, more a revised one. p.sent: how many designs
@@ -135,7 +135,7 @@
   const NEXT_MS = 900000;
   const STEP = {
     video: { title: 'Share video', sub: 'Step 2 of 2. The video is sent after the design PDF.', label: 'Share video', icon: 'video', fail: 'The video could not be shared. Render it again.' },
-    text: { title: 'Send message', sub: 'Step 2 of 2. The message is sent after the design PDF.', label: 'Send message', icon: 'wa', fail: 'The message could not be sent.' },
+    text: { title: 'Send message', sub: 'Step 2 of 2. The message is sent after the design PDF.', label: 'Send message', icon: 'chat', fail: 'The message could not be sent.' },
   };
   H.onPhone = () => { const N = native(); return !!(N && N.shareFile); };
   function showNext() {
@@ -219,13 +219,13 @@
     const t = to ? 'Send to ' + (p.site.customer || R.waShow(to.num)) : !num ? (p.site.mobile ? 'Mobile number not valid' : 'Mobile number not entered') : !apps.length ? 'Send from the share sheet' : 'Send to another contact';
     const sub = to ? APPS[to.pkg] + ' \u00b7 ' + R.waShow(to.num) : !num ? 'Required for the WhatsApp chat' : !apps.length ? 'WhatsApp is not installed on this phone' : 'Share sheet of this phone';
     return h('button', { class: 'c', data: { act: 'sendto', to: to ? to.num : '' }, onclick: () => (num ? toPick(again) : numberSheet(again)) },
-      h('span', { class: 'it ' + (to ? 'gn' : num ? 'soft' : 'yl'), html: icon(to ? 'wa' : num ? 'share' : 'phone', 18) }),
+      h('span', { class: 'it ' + (to ? 'gn' : num ? 'soft' : 'yl'), html: icon(to ? 'chat' : num ? 'share' : 'phone', 18) }),
       h('div', { class: 'm' }, h('div', { class: 't', text: t }), h('div', { class: 's' + (num ? '' : ' att'), text: sub })),
       h('span', { class: 'chv', html: icon('chev', 16) }));
   };
   function toPick(again) {
     const p = A.state.plan, num = R.waNumber(p.site.mobile), to = H.to(), apps = H.apps();
-    pick({ title: 'Send to', sub: 'Customer\'s mobile: ' + R.waShow(num), options: apps.map((a) => ({ label: APPS[a], sub: 'Chat with ' + R.waShow(num), value: a, icon: 'wa', on: !!to && to.pkg === a }))
+    pick({ title: 'Send to', sub: 'Customer\'s mobile: ' + R.waShow(num), options: apps.map((a) => ({ label: APPS[a], sub: 'Chat with ' + R.waShow(num), value: a, icon: 'chat', on: !!to && to.pkg === a }))
       .concat([{ label: 'Another contact', sub: 'Share sheet of this phone: any contact, email, Drive', value: '', icon: 'share', on: !to }, { label: 'Change mobile number', sub: 'Saved in this plan, under Customer', value: 'edit', icon: 'pencil' }]),
     onPick: (v) => {
       if (v === 'edit') { setTimeout(() => numberSheet(again), 200); return; }
@@ -255,7 +255,7 @@
      mime, text (on a video or an image only) }. The sheet lists them; the next one begins GO_MS after the person is back,
      so that there is time to close the sheet, which ends the run. A person back within AWAY_MS sent nothing (a wrong
      number, a second thought): the next one then waits for its button. Kept for 15 minutes across a restart of the app. */
-  const STEPS = { text: ['Message', 'wa', 'Send message'], pdf: ['Design PDF', 'file', 'Send design PDF'], video: ['3D video', 'video', 'Send video'], image: ['Image of the view', 'image', 'Send image'] };
+  const STEPS = { text: ['Message', 'chat', 'Send message'], pdf: ['Design PDF', 'file', 'Send design PDF'], video: ['3D video', 'video', 'Send video'], image: ['Image of the view', 'image', 'Send image'] };
   const GO_MS = 900, AWAY_MS = 2500;
   let run = null;
   const runKept = () => RP.store.set('share.run', run ? { to: run.to, name: run.name, steps: run.steps, i: run.i, at: run.at } : null);
@@ -387,7 +387,7 @@
       // (7.0.0: a second line of one line each: the four names stand at one height)
       tile('file', 'Design PDF', 'All views', () => RP.doc.open()),
       tile('video', 'Video', 'With music', () => RP.video.open()),
-      tile('wa', 'Message', 'Figures', H.message),
+      tile('chat', 'Message', 'Figures', H.message),
       tile('image', 'Image', 'This view', H.picture)));
     t.appendChild(h('div', { class: 'tlbl', text: 'This plan' }));
     const nx = A.guideNow();
@@ -547,12 +547,12 @@
         on ? h('div', { class: 'mhead' },
           L ? h('span', { class: 'tg mint', text: L.code }) : h('span', { class: 'tg wait', text: 'Not linked' }),
           sync ? h('span', { class: 'tg ' + (sync.kind === 'ok' ? 'ok' : sync.kind === 'err' ? 'late' : 'wait'), text: sync.kind === 'ok' ? 'Synced' : sync.kind === 'err' ? 'Sync failed' : 'Sync pending' }) : null) : h('div', { class: 'gap' }),
-        quick([['file', 'Design PDF', go(() => RP.doc.open())], RP.video.can() ? ['video', 'Video', go(() => RP.video.open())] : null, ['image', 'Image', go(H.picture)], ['download', 'Plan file', go(() => H.planFile())]]),
+        quick([['file', 'Design PDF', go(() => RP.doc.open())], RP.video.can() ? ['video', 'Video', go(() => RP.video.open())] : null, ['image', 'Image', go(H.picture)], ['fileout', 'Plan file', go(() => H.planFile())]]),
         h('div', { class: 'lbl', text: 'This plan' }),
         h('div', { class: 'g ii' },
           mrow('user', 'Customer', [p.site.mobile, p.site.address].filter(Boolean).join(' · ') || 'Name, mobile, address', null, go(H.customer)),
           mrow('pencil', 'Project details', 'Page 2 of the PDF', left ? left + ' empty' : 'Complete', go(() => RP.doc.details()), { vc: 'k' }),
-          on ? mrow('link', L ? 'Linked lead' : 'Link to lead', L ? (sync ? sync.text : '') : 'Saved on this phone only', L ? L.code : null, go(() => RP.arka.leadSheet()), { vc: sync && sync.kind === 'err' ? 'r' : 'gn' }) : null,
+          on ? mrow('lead', L ? 'Linked lead' : 'Link to lead', L ? (sync ? sync.text : '') : 'Saved on this phone only', L ? L.code : null, go(() => RP.arka.leadSheet()), { vc: sync && sync.kind === 'err' ? 'r' : 'gn' }) : null,
           res ? mrow('list', 'Checklist', null, checks + ' of 6 done', go(H.checks), { vc: 'k' }) : null,
           // 7.0.0: what this plan has of its own; the Electrical layout is switched on and off there
           mrow('tune', 'Plan settings', 'Clearances, tolerance', null, go(() => RP.settings.plan()), { key: 'settings' })),
@@ -581,7 +581,7 @@
           mrow('list', 'Brief', 'Site, design and exercises', null, go(() => RP.trainui.brief()), { key: 'brief' }),
           mrow('training', 'Training', 'Sample plans and guides', null, go(() => RP.trainui.open()), { key: 'training' })),
         h('div', { class: 'lbl', text: 'Outputs' }),
-        quick([['file', 'Design PDF', go(() => RP.doc.open())], RP.video.can() ? ['video', 'Video', go(() => RP.video.open())] : null, ['image', 'Image', go(H.picture)], ['wa', 'Message', go(H.message)]]),
+        quick([['file', 'Design PDF', go(() => RP.doc.open())], RP.video.can() ? ['video', 'Video', go(() => RP.video.open())] : null, ['image', 'Image', go(H.picture)], ['chat', 'Message', go(H.message)]]),
         h('div', { class: 'gap' }),
       ];
     } });
@@ -654,8 +654,8 @@
       return [
         h('div', { class: 'lbl', text: 'Plans' }),
         h('div', { class: 'g ii' },
-          RP.arka.on() ? mrow('cloud', 'Plans in Arka', 'Plans of the assigned leads in Arka', null, go(() => RP.arka.plansSheet())) : null,
-          mrow('download', 'Import a plan file', 'A plan file sent from another phone', null, go(H.importPlan))),
+          RP.arka.on() ? mrow('clouddown', 'Plans in Arka', 'Plans of the assigned leads in Arka', null, go(() => RP.arka.plansSheet())) : null,
+          mrow('filein', 'Import a plan file', 'A plan file sent from another phone', null, go(H.importPlan))),
         h('div', { class: 'lbl', text: 'Help' }),
         h('div', { class: 'g ii' },
           mrow('training', 'Training', 'Sample plans and guides', null, go(() => RP.trainui.open()))),

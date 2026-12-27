@@ -3,6 +3,7 @@
    cut off, overlapping or misaligned. Every button must be easy to tap").
      NODE_PATH=/opt/node-tools/node_modules flock -w 3000 /tmp/suryax-heavy.lock node tools/dev/screens360.cjs
        ONLY=<words>    only the starting places whose name has one of them (a|b)        SIZE=360x740   one size            OUT=<folder>   /tmp/screens360
+       ICONS=1         a sheet of every icon where it stands, at its real size (icons.png)
        TALK=1          every press as it is made, with its time       SHOTS=0         no pictures                                                      WWW=<folder>   another build        PLACES=1       print the starting places and end
    How it works. It starts from a number of places (places(), below: each tab, each kind of thing on some plan, the login, Home, a plan of a lead ..) and from each it presses every control it
    finds, one after the other, on to the sheets those open and what those open in turn. A screen seen before (the same place with the same rows) is not gone through again, a control pressed
@@ -106,6 +107,20 @@ function LIB() {
     const d = e.dataset, id = d.act || d.pick || d.kind || d.key || d.row || d.cell || d.step || d.strip || d.f || d.tab || e.id || '';
     const small = e.matches('.cd') ? e.querySelector('small') : e.matches('.kv') ? e.querySelector('.k') : e.matches('.c') ? e.querySelector('.t') : null;
     return (id ? '[' + id + '] ' : '') + bare((small ? small.textContent : words(e)).slice(0, 40));
+  };
+  /* every icon in sight: its name in js/icons.js, its size on the screen, the words it stands with, and the piece of the screen round it */
+  S.icons = () => {
+    const I = RP.icons, by = new Map(), out = [], ring = (c) => c.map((q) => q.map(Number).join()).join('|');
+    for (const k of Object.keys(I.ms)) for (const d of I.ms[k]) by.set(d, k);
+    for (const k of Object.keys(I.tr)) by.set((I.tr[k].s || '') + ring(I.tr[k].c || []), k);
+    for (const e of document.querySelectorAll('svg.ic')) {
+      const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (r.width < 6 || x < 2 || x > innerWidth - 2 || y < 2 || y > innerHeight - 2) continue;
+      const top = document.elementFromPoint(x, y); if (!top || !(top === e || e.contains(top) || top.contains(e))) continue;
+      const path = e.querySelector('path'), key = ((path && path.getAttribute('d')) || '') + (e.classList.contains('tr') ? ring([...e.querySelectorAll('circle')].map((c) => ['cx', 'cy', 'r'].map((a) => c.getAttribute(a)))) : '');
+      const b = e.closest('button,[role=button],.c,.kv,.nt,.selhead,.issue,.field,.empty') || e.parentElement, t = (b.getAttribute('aria-label') || b.innerText || (e.parentElement.getAttribute('aria-label') || '')).replace(/\s+/g, ' ').trim();
+      out.push({ n: e.classList.contains('tt') ? 'tab' : by.get(key) || '?', s: Math.round(r.width), t: t.slice(0, 46), x: Math.max(0, Math.min(innerWidth - 176, r.x - 12)), y: Math.max(0, Math.min(innerHeight - 52, y - 26)) });
+    }
+    return out;
   };
   S.controls = () => {
     const l = S.layer(), n = new Map(), code = new Map(), out = [];
@@ -479,6 +494,10 @@ async function walker(port, browser, queue) {
         await ev(() => { const t = document.querySelector('.toast'); if (t) t.classList.remove('in'); });
         const shot = async (n) => { const f = base + n + '.jpg'; await p.screenshot({ path: path.join(OUT, size, f), type: 'jpeg', quality: 80 }).catch(() => {}); files.push(f); };
         await shot('');
+        if (process.env.ICONS && h === SIZES[0][1]) for (const q of await ev(() => __S.icons())) {
+          const k = q.n + '|' + q.s + '|' + q.t.replace(/[\d,.]+/g, '#'); if (icons.has(k)) { icons.get(k).on++; continue; }
+          const b = await p.screenshot({ clip: { x: q.x, y: q.y, width: 176, height: 52 }, type: 'png' }).catch(() => null); if (b) icons.set(k, Object.assign(q, { on: 1, at: m.name, pic: b.toString('base64') }));
+        }
         if (m.scroll && m.scroll[0] > m.scroll[1] + 30) { for (let n = 2, y = m.scroll[1] - 60; n < 7 && y < m.scroll[0] - 60; n++, y += m.scroll[1] - 60) { await ev((v) => { __S.scroller().scrollTop = v; }, y); await shot('-' + n); } await ev(() => { __S.scroller().scrollTop = 0; }); }
       }
       m.out.push(...(await ev(() => __S.longest())));
@@ -542,6 +561,7 @@ async function walker(port, browser, queue) {
   if (ctx) await ctx.close();
 }
 const DONE = new Set();   // the kinds of thing whose card was gone through
+const icons = new Map();  // ICONS=1: each use of an icon once: its name, its size, its words
 let THUMBS = null;
 (async () => {
   if (process.env.PLACES) { console.log(places().map((x) => x.name + '  ' + x.link).join('\n')); return; }
@@ -566,6 +586,14 @@ let THUMBS = null;
     for (const [k, q] of [...by.entries()].sort((a, b) => b[1].on.size - a[1].on.size)) console.log('  ' + String(q.n).padStart(4) + ' on ' + String(q.on.size).padStart(3) + '  ' + k + '   e.g. ' + q.f.id + ' ' + q.f.name + ': ' + q.eg.what + ' ' + q.eg.text);
     const v = all.flatMap((f) => f.out.filter((o) => o.view).map((o) => o.kind + '  ' + o.cls)), vn = {}; for (const k of v) vn[k] = (vn[k] || 0) + 1;
     if (v.length) console.log('  over the 3D view and in the Electrical layout (not to be touched): ' + Object.entries(vn).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, x]) => x + ' ' + k).join('; '));
+  }
+  if (icons.size) {
+    const list = [...icons.values()].sort((a, b) => (a.n < b.n ? -1 : a.n > b.n ? 1 : b.s - a.s)), names = [...new Set(list.map((q) => q.n))], b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 1180, height: 800 }, deviceScaleFactor: 2 });
+    await pg.setContent('<style>body{font:12px Inter,system-ui,sans-serif;margin:16px;background:#fff;color:#1c1c1e}h1{font-size:17px}h2{font-size:14px;margin:14px 0 6px;border-top:1px solid #ddd;padding-top:10px}.g{display:flex;flex-wrap:wrap;gap:10px 12px}figure{margin:0;width:176px}img{width:176px;height:52px;border:1px solid #e3e3e8;border-radius:6px;display:block}figcaption{color:#666;font-size:11px;line-height:14px;margin-top:3px}</style><h1>The icons of the app where they stand, at their real size on a phone 360 px wide: ' + names.length + ' icons, ' + list.length + ' uses</h1>'
+      + names.map((n) => '<h2>' + n + '</h2><div class="g">' + list.filter((q) => q.n === n).map((q) => '<figure><img src="data:image/png;base64,' + q.pic + '"><figcaption>' + q.s + ' px, ' + q.at.replace(/</g, '&lt;') + '</figcaption></figure>').join('') + '</div>').join(''));
+    await pg.screenshot({ path: path.join(OUT, 'icons.png'), fullPage: true }); await b.close();
+    fs.writeFileSync(path.join(OUT, 'icons.json'), JSON.stringify(list.map((q) => [q.n, q.s, q.t, q.at, q.on])));
+    console.log('\n' + names.length + ' icons in ' + list.length + ' uses: ' + path.join(OUT, 'icons.png'));
   }
   if (log.length) console.log('\n' + log.slice(0, 60).join('\n'));
   console.log('\nopened ' + (calls.length - left.length) + ' of ' + calls.length + ' places in the code that open a sheet, a list, a pad or a question' + (left.length ? '; not opened:' : ''));

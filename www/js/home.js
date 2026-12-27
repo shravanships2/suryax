@@ -36,7 +36,7 @@
       sy.className = 'hm-sync ' + s.key;
       sy.dataset.sync = s.key;
       sy.setAttribute('aria-label', s.text);
-      sy.innerHTML = icon(s.key === 'ok' ? 'done' : s.key === 'wait' ? 'cloud' : 'fault', 24, null, s.key === 'err');
+      sy.innerHTML = icon(s.key === 'ok' ? 'done' : s.key === 'wait' ? 'sync' : 'fault', 24, null, s.key === 'err');
       sy.onclick = () => toast(s.say);
     }
   }

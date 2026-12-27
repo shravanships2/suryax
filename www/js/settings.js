@@ -21,8 +21,8 @@
 
   /* ---------- 1. Company settings ---------- */
   // key: icon, colour of its tile. In front what is changed or looked up most; the rest under More. The names and what each holds: RP.company.PARTS
-  const FRONT = [['company', 'image', 'gn'], ['designpage', 'link', 'tl'], ['pdf', 'file', 'bl'], ['structures', 'box3', 'gn'], ['panels', 'sun', 'yl'], ['cities', 'compass', 'bl'], ['defaults', 'plus', 'pu']];
-  const REST = [['spacing', 'width', 'tl'], ['inverters', 'bolt', 'or'], ['place', 'target', 'tl'], ['sun', 'calendar', 'yl'], ['elec', 'bolt', 'pu']];
+  const FRONT = [['company', 'company', 'gn'], ['designpage', 'link', 'tl'], ['pdf', 'file', 'bl'], ['structures', 'structure', 'gn'], ['panels', 'panel', 'yl'], ['cities', 'pin', 'bl'], ['defaults', 'newplan', 'pu']];
+  const REST = [['spacing', 'width', 'tl'], ['inverters', 'inverter', 'or'], ['place', 'gap', 'tl'], ['sun', 'sun', 'yl'], ['elec', 'bolt', 'pu']];
   const NAME = Object.assign(Object.fromEntries(CO.PARTS.map((p) => [p[0], p[1]])), { spacing: 'Column spacing' });
   const EMPTY = { front: 'Middle, front row', back: 'Middle, rear row', end: 'End with less sun' };
   const defaultPanel = (S) => { const x = K.panelById(S.panels, S.panel.id); return (x ? x.make + ' ' : '') + S.panel.watt + ' W'; };

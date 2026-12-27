@@ -519,7 +519,7 @@
     t.appendChild(h('div', { class: 'row acts2' },
       c.legs && c.legs.length ? h('button', { class: 'chip', data: { act: 'follow' }, onclick: () => X.follow(id) }, ic('target', 16), 'Show the route') : null,
       onWall ? h('button', { class: 'chip', data: { act: 'wall' }, onclick: () => X.wallView(onWall) }, ic('wall', 16), 'Wall view') : null,
-      h('button', { class: 'chip', data: { act: 'relay' }, onclick: () => { setElec((x) => { const r = cableRec(x, id); r.pts = []; r.laid = false; }); X.lay(id); } }, ic('wand', 16), 'Lay again'),
+      h('button', { class: 'chip', data: { act: 'relay' }, onclick: () => { setElec((x) => { const r = cableRec(x, id); r.pts = []; r.laid = false; }); X.lay(id); } }, ic('route', 16), 'Lay again'),
       c.state !== 'laid' ? h('button', { class: 'chip', data: { act: 'go-on' }, onclick: () => { setElec((x) => { cableRec(x, id).laid = false; }); X.lay(id); } }, ic('move', 16), 'Go on laying') : null,
       h('button', { class: 'chip', data: { act: 'clear' }, onclick: () => { setElec((x) => { const r = cableRec(x, id); r.pts = []; r.laid = false; }); A.select(null); toast(c.name + ': route cleared. Undo brings it back.'); } }, ic('trash', 16), 'Clear the route')));
     t.appendChild(h('p', { class: 'hint', text: 'The cable to order is ' + layout().ruleText + (c.runs > 1 ? ', for each of its ' + c.runs + ' runs' : '') + '. A run behind a wall is dashed on the view; the others are faint while this one is picked.' }));

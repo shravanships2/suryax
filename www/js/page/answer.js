@@ -231,7 +231,7 @@
       const text = h('textarea', { class: 'inp area', maxlength: '900', rows: '4', id: 'chtext', placeholder: 'For example: keep the corner beside the water tank free.', oninput: (e) => { draft.text = e.target.value; err.textContent = ''; } });
       text.value = draft.text;
       const chips = TOPICS.map((t) => h('button', { class: 'chip' + (draft.topic === t ? ' on' : ''), type: 'button', 'aria-pressed': draft.topic === t ? 'true' : 'false', onclick: () => { draft.topic = draft.topic === t ? '' : t; chips.forEach((c, i) => { const on = TOPICS[i] === draft.topic; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); }); } }, t));
-      const spot = h('button', { class: 'bt line', type: 'button', data: { act: 'spot' }, onclick: () => { api.close(); pickSpot(); } }, icon('target', 22), draft.pin ? 'Spot marked: ' + draft.pin.on : 'Show the spot on the roof');
+      const spot = h('button', { class: 'bt line', type: 'button', data: { act: 'spot' }, onclick: () => { api.close(); pickSpot(); } }, icon('pin', 22), draft.pin ? 'Spot marked: ' + draft.pin.on : 'Show the spot on the roof');
       const name = h('input', { class: 'inp', type: 'text', autocomplete: 'name', maxlength: '80', id: 'chname', value: draft.name, oninput: (e) => { draft.name = e.target.value; } });
       const err = h('p', { class: 'err', role: 'alert' }), go = h('button', { class: 'bt', type: 'submit', data: { act: 'changego' } }, 'Send request');
       return h('form', { onsubmit: async (e) => {
