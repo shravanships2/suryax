@@ -10,7 +10,7 @@
   const G = RP.geo, K = RP.kit;
 
   const SETTINGS = {
-    version: 17,           // 17 (7.0.0): the company's settings come from Arka (company.js); 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2); 10: the 4 kW set in the ZAM kit (6.6.2); 11: structure types (6.13.0); 12: the civil block 240 × 200 × 130 (6.13.0); 13: the civil block 250 × 250 × 140 (6.14.1); 14: the 4-panel table offered in both of his types, where each number comes from (6.14.2); 15: the four sets offered in both, joined into tables of up to 20 panels (6.16.0); 16: the availability of the site-cut sizes and of the column extension (6.18.0)
+    version: 18,           // 18 (7.0.0): the notes of the structure types without names; 17 (7.0.0): the company's settings come from Arka (company.js); 6: the prefabricated kit is the structure of a new plan; 7: the empty place in the front row; 8: the points of 5.5; 9: 1,310 units per kW (6.3.2); 10: the 4 kW set in the ZAM kit (6.6.2); 11: structure types (6.13.0); 12: the civil block 240 × 200 × 130 (6.13.0); 13: the civil block 250 × 250 × 140 (6.14.1); 14: the 4-panel table offered in both of his types, where each number comes from (6.14.2); 15: the four sets offered in both, joined into tables of up to 20 panels (6.16.0); 16: the availability of the site-cut sizes and of the column extension (6.18.0)
     executive: '',
     floorH: 3200,          // one floor, mm (10' 6")
     parapetH: 900, parapetT: 150,
@@ -92,8 +92,7 @@
     dish: { label: 'Dish antenna', group: 'roof', shape: 'round', d: 700, h: 1300, item: true, icon: 'target' },
     shed: { label: 'Metal sheet roof', group: 'roof', shape: 'sheet', l: 4000, w: 3000, h: 2400, item: true, icon: 'shed' },
     tattar: { label: 'Bamboo shade', group: 'roof', shape: 'sheet', l: 3000, w: 2500, h: 2100, item: true, icon: 'shed' },
-    // 6.18.2: named Planters (Pots before)
-    pots: { label: 'Planters', group: 'roof', shape: 'prism', l: 1600, w: 400, h: 700, item: true, icon: 'pot' },
+    pots: { label: 'Plant pots', short: 'Pots', group: 'roof', shape: 'prism', l: 1600, w: 400, h: 700, item: true, icon: 'pot' },
     // the duct (tattar): an opening in the roof, covered and flush with it; legs may stand on the cover
     duct: { label: 'Duct opening', group: 'roof', shape: 'hole', l: 900, w: 900, kerb: 0, cover: 'tattar', item: true, icon: 'top' },
     free: { label: 'Keep-out area', group: 'roof', shape: 'zone', l: 2000, w: 2000, icon: 'keep' },
@@ -106,9 +105,9 @@
     cooler: { label: 'Desert cooler', short: 'Cooler', group: 'roof', shape: 'prism', l: 900, w: 900, h: 1000, item: true, icon: 'ac' },
     vent: { label: 'Vent pipe', short: 'Vent', group: 'roof', shape: 'round', d: 110, h: 1500, item: true, icon: 'height' },
     mast: { label: 'Antenna mast', short: 'Mast', group: 'roof', shape: 'round', d: 50, h: 3000, item: true, icon: 'tower' },
-    piperun: { label: 'Pipe run', short: 'Pipe', group: 'roof', shape: 'prism', l: 3000, w: 150, h: 150, item: true, icon: 'width' },
+    piperun: { label: 'Pipeline', short: 'Pipe', group: 'roof', shape: 'prism', l: 3000, w: 150, h: 150, item: true, icon: 'width' },
     outlet: { label: 'Rainwater outlet', short: 'Outlet', group: 'roof', shape: 'round', d: 150, h: 20, item: true, keep: 300, icon: 'target' },
-    stub: { label: 'Column stub', short: 'Stub', group: 'roof', shape: 'prism', l: 300, w: 300, h: 900, item: true, icon: 'cube' },
+    stub: { label: 'Future column', short: 'Column', group: 'roof', shape: 'prism', l: 300, w: 300, h: 900, item: true, icon: 'cube' },
     // a walkway: a keep-out area as a strip (to the tank, round the plant)
     walk: { label: 'Walkway', group: 'roof', shape: 'zone', l: 4000, w: 600, icon: 'keep' },
     // 7.0.0: the parts of a roof the family uses, by their name (the brief, C). A person walks and sits there: no civil block stands in it; a table may pass above
@@ -120,7 +119,7 @@
     tree: { label: 'Tree', group: 'around', shape: 'tree', d: 4000, h: 7000, trunk: 2500, own: false, item: true, icon: 'tree' },
     // a mobile tower: a lattice on four legs, or a single pole, with antennas at its top
     tower: { label: 'Mobile tower', group: 'around', shape: 'tower', d: 3000, top: 900, h: 30000, own: false, item: true, icon: 'tower' },
-    ohtank: { label: 'Overhead tank', group: 'around', shape: 'round', d: 5000, h: 3500, lift: 12000, own: false, item: true, icon: 'tank' },
+    ohtank: { label: 'Water tower', group: 'around', shape: 'round', d: 5000, h: 3500, lift: 12000, own: false, item: true, icon: 'tank' },
     pole: { label: 'Pole', group: 'around', shape: 'round', d: 250, h: 9000, own: false, item: true, icon: 'height' },
     // a hoarding: the board (l long, h high) up on steel legs; lift is the height of the legs, to the board
     hoarding: { label: 'Hoarding', group: 'around', shape: 'prism', l: 6000, w: 200, h: 3000, lift: 3000, own: false, item: true, icon: 'image', legs: true },
@@ -143,7 +142,7 @@
      point 505) */
   const PRESETS = {
     liftroom: { kind: 'room', label: 'Lift room', l: 2400, w: 2400, h: 2700 },
-    mtank: { kind: 'box', label: 'Masonry tank', l: 1800, w: 1200, h: 1200 },
+    mtank: { kind: 'box', label: 'Concrete tank', l: 1800, w: 1200, h: 1200 },
   };
   /* 7.0.0 (Bharat, 27 Dec 2026: "Sloping tile, sheet and stone roofs: draw them correctly and count their shade, but don't place our panels on them for now. Say so
      early in one clear line. The app never gives a wrong design silently"): what the roof of a block is made of (b.roof; none: a concrete slab, as every plan before).
@@ -163,7 +162,7 @@
   const takesPanels = (w) => !!w && w.shape === 'prism' && !!(w.b.solar != null ? w.b.solar : w.k.solar) && ROOFS[roofOf(w.b)].panels;
   const more33 = (kv) => (kv > 33 ? Math.ceil((kv - 33) / 33) * 300 : 0);
   const LINES = {
-    lt: { label: 'Up to 650 V', short: 'LT', kv: 0.65, v: 2500, h: 1200, reg: 62 },
+    lt: { label: 'Up to 650 V', short: 'low voltage', kv: 0.65, v: 2500, h: 1200, reg: 62 },
     11: { label: '11 kV', short: '11 kV', kv: 11, v: 3700, h: 1200, reg: 63 },
     33: { label: '33 kV', short: '33 kV', kv: 33, v: 3700, h: 2000, reg: 63 },
     66: { label: '66 kV', short: '66 kV', kv: 66, v: 3700 + more33(66), h: 2000 + more33(66), reg: 63 },
@@ -182,7 +181,7 @@
   const TREES = {
     round: { short: 'Round', label: 'Round crown', r: (t) => Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)), trunk: 0.35, d: 0.55 },
     tall: { short: 'Tall', label: 'Tall and narrow (Ashoka)', r: (t) => Math.min(1, 0.55 + 6 * t) * Math.min(1, 1.9 * (1 - t)) ** 0.7, trunk: 0.06, d: 0.22 },
-    wide: { short: 'Wide', label: 'Wide and spreading (Neem, Peepal)', r: (t) => Math.min(1, 0.5 + 5 * t) * Math.sqrt(Math.max(0, 1 - t * t)), trunk: 0.4, d: 1 },
+    wide: { short: 'Wide', label: 'Wide and spreading (Neem, Banyan)', r: (t) => Math.min(1, 0.5 + 5 * t) * Math.sqrt(Math.max(0, 1 - t * t)), trunk: 0.4, d: 1 },
     palm: { short: 'Palm', label: 'Palm', h: 12000, r: (t) => Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)), trunk: 0.82, d: 0.35 },
   };
   const LEAVES = { dense: { label: 'Dense leaves', op: 0.85 }, thin: { label: 'Thin or few leaves', op: 0.45 } };
@@ -419,6 +418,25 @@
     return plan;
   }
 
+  /* 7.0.0 (Bharat, 27 Dec 2026: "Names the app gave in old plans change to the new word. Names typed by a person stay"): what the app called a thing in its older versions, and what it calls it
+     now. nameNow('Mumty 3') is 'Staircase headroom 3'; a name that is not made as the app made them is a person's and stays as it is. Most names are not kept in a plan, they are made anew
+     with it (world); kept are those of a kind with a name of its own (PRESETS) and, in a design that was sent, those of what shades (link.js) */
+  const GAVE = {
+    Mumty: 'Staircase headroom', 'Part floor': 'Upper floor', Chajja: 'Sunshade', Tank: 'Water tank', 'Tank on a stand': 'Tank on stand', AC: 'AC unit', 'Water heater': 'Solar water heater', Dish: 'Dish antenna',
+    'Tin shed': 'Metal sheet roof', 'Duct (tattar)': 'Duct opening', Pots: 'Plant pots', Planters: 'Plant pots', 'Keep free': 'Keep-out area', 'Other thing': 'Other object', 'Pipe run': 'Pipeline',
+    'Column stub': 'Future column', 'Masonry tank': 'Concrete tank', 'Square tank': 'Concrete tank', 'Overhead tank': 'Water tower', 'Shade over the duct': 'Roof over the duct',
+  };
+  const GIVEN = new RegExp('^(' + Object.keys(GAVE).sort((a, b) => b.length - a.length).map((x) => x.replace(/[()]/g, '\\$&')).join('|') + ')( [\\d,]+ L)?( \\d+)?$', 'i');
+  const headOf = (t) => Object.keys(GAVE).find((k) => k.toLowerCase() === t.toLowerCase());
+  function nameNow(name) {
+    const t = String(name == null ? '' : name), of = /^(.+?) of (the )?(.+)$/.exec(t), one = (x) => { const m = GIVEN.exec(x); return m ? GAVE[headOf(m[1])] + (m[2] || '') + (m[3] || '') : null; };
+    const whole = one(t); if (whole) return whole;
+    // "Chajja of the mumty 2", "Mumty of Neighbour 2": both sides are names
+    if (!of) return t;
+    const a = one(of[1]), b = one(of[3]);
+    return a || b ? (a || of[1]) + ' of ' + (of[2] || '') + (b ? (of[2] ? low(b) : b) : of[3]) : t;
+  }
+
   /* fill in what an older or partial plan lacks */
   function normalise(p, S) {
     const s = mergeDeep(SETTINGS, S || {});
@@ -435,7 +453,7 @@
     if (p.solar.T == null) p.solar.T = 35;
     p.view = Object.assign({ day: '12-21', time: 10 }, p.view || {});
     p.verify = p.verify || { done: false };
-    for (const b of p.blocks) { if (!b.m) b.m = {}; if (b.lift == null) b.lift = 0; if (b.pts) b.pts = G.ccw(b.pts); if (b.kind === 'duct' && b.cover === 'grill') b.cover = 'tattar'; }
+    for (const b of p.blocks) { if (b.name) b.name = nameNow(b.name); if (!b.m) b.m = {}; if (b.lift == null) b.lift = 0; if (b.pts) b.pts = G.ccw(b.pts); if (b.kind === 'duct' && b.cover === 'grill') b.cover = 'tattar'; }
     toInside(p, s);
     for (const t of p.tables) { if (!t.skip) t.skip = []; if (t.ours == null) t.ours = true; }
     // 6.17.0: a plan saved with the manual layout of 6.16 and before: its tables stand where the person put them
@@ -931,9 +949,9 @@
       }
       if (w.shape === 'hole' && w.b.shade && w.b.shade.sheet) {
         const ds = dshadeOf(w, W), S2 = ds.S, poly = ds.poly;
-        W.extra.push({ id: w.id + '~s', of: w.id, kind: 'dshade', shape: 'sheet', virtual: true, plane: { e: ds.e, D: ds.D }, cut: ds.cut, b: { kind: 'dshade', sheet: S2.sheet, slope: S2.slope, low: S2.low, m: { h: 1 } }, k: { label: 'Shade over the duct', shape: 'sheet', item: true, group: 'roof' },
+        W.extra.push({ id: w.id + '~s', of: w.id, kind: 'dshade', shape: 'sheet', virtual: true, plane: { e: ds.e, D: ds.D }, cut: ds.cut, b: { kind: 'dshade', sheet: S2.sheet, slope: S2.slope, low: S2.low, m: { h: 1 } }, k: { label: 'Roof over the duct', shape: 'sheet', item: true, group: 'roof' },
           parent: w.parent, kids: [], poly, bb: G.bbox(poly), c: G.centroid(poly), area: Math.abs(G.area(poly)), depth: w.depth, base: w.base, z0: w.base, z1: w.base + S2.h, h: S2.h, top: w.base + S2.h, par: null, inner: poly,
-          root: w.root, own: w.own, label: 'Shade over the duct', holes: [], where: w.where, posts: w.poly });
+          root: w.root, own: w.own, label: 'Roof over the duct', holes: [], where: w.where, posts: w.poly });
       }
     }
     // 7.0.0: a roof that slopes, on its walls: a solid of its own for the shade, the fit and the picture
@@ -948,6 +966,9 @@
     W.house = W.roots.find((w) => w.own && w.k.group === 'house') || W.roots.find((w) => w.own) || null;
     // 7.0.0: the house as things around it are measured from: on a roof-only plan the part we use
     W.home = W.house && W.house.seen ? { id: W.house.id, poly: W.house.seen, c: G.centroid(W.house.seen), cont: W.house.cont } : W.house;
+    // 7.0.0: the way the front of our house looks, for the names of the walls (wallName)
+    const way = W.house && W.house.poly ? G.edge(W.house.poly, 0).n : null;
+    if (way) { for (const w of W.all) w.way = way; W.home.way = way; }
     // site.faces is the way the front of our house (its wall 1) looks out; the sun works with the
     // bearing of the plan's -y, which is that plus the angle wall 1 makes with the plan's x
     W.frontAngle = W.house && W.house.b.pts ? G.angDeg(G.edge(G.ccw(W.house.b.pts), 0).d) : 0;
@@ -1110,8 +1131,29 @@
   }
   /* 7.0.0: a table, its blocks or a pillar from the walls of the roof they stand on: the walls first, then the lines where the part in use ends (d.line) */
   const fromWalls = (pts, surf) => (surf ? distsFrom(pts, surf.inner, true, surf.cont ? surf : null) : []);
-  // what such a distance is taken from, by its name: a wall, or the side of a part of a roof where the roof goes on
-  const sideName = (d) => (d.line ? 'side ' : 'wall ') + (d.i + 1);
+  /* 7.0.0 ("a person on a roof knows front, right, rear and left"): a wall of w by the side it is on, as the house is seen from the road: "rear wall". With the number it has on the model only
+     where two walls of this outline are on one side (an L, a T, a U): "right wall 2". line: there is no wall, the roof goes on: "rear side". Every title, label and sentence that names a wall
+     asks here. theWall: inside a sentence ("the rear wall", but "right wall 2"); wallTag: on a screen whose model shows the numbers ("3 Rear"); wallBoth: in the document, which the
+     installer reads beside the plan ("Wall 3, rear"); wallsName: several ("front and rear walls", "all walls") */
+  const wayOf = (w, n) => wayWord(w.way || G.edge(w.poly, 0).n, n);          // the side a normal of w looks to
+  const sidesOf = (w) => w.sided || (w.sided = w.poly.map((_, i) => wayOf(w, G.edge(w.poly, i).n)));
+  const twice = (w, i) => sidesOf(w).filter((x) => x === sidesOf(w)[i]).length > 1;
+  function wallName(w, i, line) {
+    const word = w && w.poly && w.poly[i] ? sidesOf(w)[i] : '', k = line ? 'side' : 'wall';
+    return !word ? k + ' ' + (i + 1) : word + ' ' + k + (twice(w, i) ? ' ' + (i + 1) : '');
+  }
+  const theWall = (w, i, line) => { const t = wallName(w, i, line); return /\d$/.test(t) ? t : 'the ' + t; };
+  const upper = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const wallTag = (w, i) => (i + 1) + ' ' + upper(sidesOf(w)[i]);
+  const wallBoth = (w, i, line) => (line ? 'Side ' : 'Wall ') + (i + 1) + ', ' + sidesOf(w)[i];
+  function wallsName(w, list) {
+    if (list.length === w.poly.length) return 'all walls';
+    if (list.length < 2 || list.some((i) => twice(w, i))) return list.map((i) => wallName(w, i)).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    return list.map((i) => sidesOf(w)[i]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' walls';
+  }
+  // what a distance d (wallDists, fromWalls) is taken from, by its name; P: the roof it is on (refOf), or our house for a building beside it
+  const sideName = (d, P) => theWall(P, d.i, d.line);
+  const refOf = (W, w) => (w && w.parent ? W.by.get(w.parent) : W.home);
   /* 7.0.0: a roof as it was measured, for everything that prints a length, an area or a wall of it (the coordinator, 27 Dec: the document of a part of a terrace printed the roof as it is
      DRAWN past that part): { poly, inside (measured inside its parapet), area, part, sides: [{ i, e, len, goes }] }. Of a part of a roof (w.cont) it is the part, by its own sides. Where
      the roof goes on past a side (goes) there is no edge: that side is named and its length is never printed */
@@ -1226,13 +1268,13 @@
     }
     return null;
   }
-  /* misfit in words, for a label, a pad and a card: "436 past wall 2", "in the place of the mumty", "the tank no
-     longer stands on it" */
+  /* misfit in words, for a label, a pad and a card: "436 beyond the right wall", "overlapping the staircase headroom",
+     "the water tank would no longer be on it" */
   function misfitText(bad, o) {
     if (!bad) return '';
     // 6.14.3: a room past the walls below, on the chajja of a wall whose parapet stands on the chajja edge
-    if (bad.wall && bad.below) return o && o.short ? 'the sunshade of wall ' + (bad.i + 1) : U2(bad.by) + ' on the sunshade of wall ' + (bad.i + 1) + ', beyond the wall below';
-    if (bad.wall) return bad.i != null ? (o && o.short ? 'wall ' + (bad.i + 1) : U2(bad.by) + ' beyond wall ' + (bad.i + 1)) : 'beyond the edge of ' + theName(bad.wall.label);
+    if (bad.wall && bad.below) return o && o.short ? 'the sunshade of ' + theWall(bad.wall, bad.i) : U2(bad.by) + ' on the sunshade of ' + theWall(bad.wall, bad.i) + ', beyond the wall below';
+    if (bad.wall) return bad.i != null ? (o && o.short ? theWall(bad.wall, bad.i) : U2(bad.by) + ' beyond ' + theWall(bad.wall, bad.i)) : 'beyond the edge of ' + theName(bad.wall.label);
     if (bad.block) return o && o.short ? theName(bad.block.label) : 'overlapping ' + theName(bad.block.label);
     if (bad.kid) return o && o.short ? theName(bad.kid.label) + ' on it' : theName(bad.kid.label) + ' would no longer be on it';
     return '';
@@ -1586,6 +1628,6 @@
     p.site.sides = rest.sort((a, b) => a.wall - b.wall);
     return p;
   }
-  RP.plan = { RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, measuredFrom, crossing, faces, reachOf, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, wallName, theWall, wallTag, wallBoth, wallsName, wayOf, refOf, nameNow, measuredFrom, crossing, faces, reachOf, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

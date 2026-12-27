@@ -99,6 +99,8 @@
       s.version = 16;
     }
     if (s && (s.version | 0) < 17) s.version = 17;
+    // 18 (7.0.0): the notes on where a number of a structure type is from, without names of persons
+    if (s && (s.version | 0) < 18) { RP.types.upgrade18(s.types); s.version = 18; }
     return s;
   };
   A.writeSettings = function () { A.S.unit = RP.ui.lastUnit; RP.store.set('settings5', JSON.parse(JSON.stringify(A.S))); };

@@ -75,7 +75,7 @@ test('the line of the day: the next site visit, else the designs to share, else 
   assert.strictEqual(line({ visits: v('08:00', '09:30') }), 'No more site visits today');
   assert.strictEqual(line({ ready: 1, drafts: 4 }), '1 design ready to share');
   assert.strictEqual(line({ ready: 3 }), '3 designs ready to share');
-  assert.strictEqual(line({ drafts: 1 }), '1 draft with measurements pending');
+  assert.strictEqual(line({ drafts: 1 }), '1 draft with measurements required');
   assert.strictEqual(line({}), 'No site visits today');
   assert.strictEqual(line({ arka: false, visits: null, ready: 2 }), '2 designs ready to share', 'without a login: the plans of this phone');
   assert.strictEqual(line({ arka: false, visits: null }), '');

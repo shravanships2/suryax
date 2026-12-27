@@ -199,7 +199,7 @@ test('6.16.0: settings kept before: his two types offer the four sets, joined or
   assert.equal(old[0].frame.A, 2700, 'a number he typed stays');
   const kit = T.toKit(T.ASK_HDG), was = T.clone(kit); was.sizes['2x2'].alone = true;
   assert.ok(T.sameKit(kit, was));
-  assert.equal(S.version, 17);   // 7.0.0: the company's settings come from Arka
+  assert.equal(S.version, 18);   // 7.0.0: the company's settings come from Arka (17), the notes of the structure types name no person (18)
 });
 
 /* ---------- the best position ---------- */

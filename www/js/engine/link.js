@@ -90,6 +90,7 @@
     if (!S || !S.cityOf) delete p.site.cityId;     // (the company's own place written into an older plan changes nothing of the design)
     for (const k of ['id', 'v', 'view', 'q', 'inside', 'scope', 'use']) delete p[k];
     for (const b of p.blocks || []) for (const k of ['dir', 'side', 'set']) delete b[k];      // (7.0.0: how a thing was placed, not what is drawn)
+    for (const b of p.blocks || []) if (b.name === 'Concrete tank') b.name = 'Masonry tank';    // (7.0.0: the word the app gave it before: a new word makes no new design)
     for (const t of p.tables || []) delete t.locked;
     if (p.solar) for (const k of ['target', 'sets', 'mode']) delete p.solar[k];
     return hashText(stable([p, S ? RULES.filter((k) => k !== 'siteCut' && k !== 'colExt').map((k) => S[k]) : null]));
@@ -141,8 +142,12 @@
     const res = R.evaluate(plan, S), sum = d.sum || {};
     if (d.shade) res.shade = { score: d.shade.score, decPanels: d.shade.dec, decThin: d.shade.thin || 0, panels: new Map((d.shade.panels || []).map(([id, list]) => [id, list.map(([i, score, dec]) => ({ i, score, decAt: dec ? [12] : [], lossM: null, loss: 1 - score }))])) };
     res.units = sum.units == null ? null : sum.units; res.unitsMonth = sum.month && sum.month.length ? sum.month : null; res.unitsDay = sum.day || null; res.gen = sum.gen || null;
-    if (d.year) res.year = d.year;     // 7.0.0: the year the phone sent, so the page says the design's main line (R.clientLine) without working it out again
+    // 7.0.0: the year the phone sent, so the page says the design's main line (R.clientLine) without working it out again. What shades is named in today's words, also in a design that was sent
+    // with those of its day ("Mumty 3"): by the thing itself, else by its old name
+    const named = (q) => { const t = R.shadeName(res.W, res.tables, q.id); return res.W.by.get(q.id) || (res.W.extra || []).some((x) => x.id === q.id) || (res.W.rods || []).some((x) => x.id === q.id) ? t : PL.nameNow(q.name); };
+    const year = d.year ? Object.assign({}, d.year, { objects: (d.year.objects || []).map((q) => Object.assign({}, q, { name: named(q) })) }) : null;
+    if (year) res.year = year;
     const map = (d.map || []).map((m) => { const q = unb64(m.q), sun = new Float32Array(q.length); for (let i = 0; i < q.length; i++) sun[i] = q[i] / 255; return Object.assign({}, m, { sun, q: null }); });
-    return { plan, S, res, year: d.year || null, map, d };
+    return { plan, S, res, year, map, d };
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

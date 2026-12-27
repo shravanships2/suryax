@@ -134,7 +134,7 @@
     },
     // 150 sq yd, G+1, with a 3 kW plant of another installer on the front of the roof. The family adds 2 kW.
     a2(S) {
-      const { p, H, box, add, nb } = base(S, { name: 'Extension of an existing plant, 3 + 2 kW', area: 'Avas Vikas, Agra', l: 8200, w: 13700, roads: [0], wall: 'yellow' });
+      const { p, H, box, add, nb } = base(S, { name: 'Extension of an existing system, 3 + 2 kW', area: 'Avas Vikas, Agra', l: 8200, w: 13700, roads: [0], wall: 'yellow' });
       H.par = { h: 900, t: 150 };
       const m = box('mumty', 0, 2700, 10700, 13700, 2400);
       add('tank', [1350, 12200], { on: m.id });
@@ -166,21 +166,21 @@
   const PLANS = [
     { level: 'basic', id: 'b1', title: 'Independent house', size: '3 kW', plot: '100 sq yd · G+1', site: 'Open roof, staircase headroom with tank at the rear',
       shows: ['Complete workflow', 'Auto layout', 'Design PDF'], tasks: [['compare', 'Size comparison: 2, 3 and 4 kW'], ['pdf', 'Design PDF: review every page']] },
-    { level: 'basic', id: 'b2', title: 'Row house', size: '2 kW', plot: '55 sq yd · G+1', site: 'Narrow roof, wall to wall on both sides',
+    { level: 'basic', id: 'b2', title: 'Row house', size: '2 kW', plot: '55 sq yd · G+1', site: 'Narrow roof, neighbours adjoining on both sides',
       shows: ['Table sizes that fit', 'Maximum capacity'], tasks: [['fits', 'Table sizes that fit: the 6-panel table'], ['compare', 'Maximum capacity of this roof']] },
-    { level: 'basic', id: 'b3', title: 'Corner house', size: '5 kW', plot: '200 sq yd · G+1', site: 'Azimuth 205°, two tanks, trees along the side road',
+    { level: 'basic', id: 'b3', title: 'Corner house', size: '5 kW', plot: '200 sq yd · G+1', site: 'House facing 205°, two tanks, trees along the side road',
       shows: ['Orientation', 'Layout options'], tasks: [['orientation', 'Orientation: true south'], ['options', 'Layout options: compare the alternatives']] },
-    { level: 'intermediate', id: 'i1', title: 'Obstructed roof', size: '4 kW', plot: '150 sq yd · G+1', site: 'Two tanks, water heater, AC units, dish, shaft',
-      shows: ['Obstructions and clearances', 'Shading by obstruction', 'Required measurements'], tasks: [['heater', 'Delete the water heater: panels gained'], ['tomeasure', 'Measurements required and standard values used']] },
-    { level: 'intermediate', id: 'i2', title: 'Roof in daily use', size: '5 kW', plot: '150 sq yd · G+2', site: 'Front third kept clear, structure 9 × 11 ft: column extension +900 mm',
+    { level: 'intermediate', id: 'i1', title: 'Obstructed roof', size: '4 kW', plot: '150 sq yd · G+1', site: 'Two tanks, solar water heater, AC units, dish antenna, duct opening',
+      shows: ['Obstructions and clearances', 'Shading by obstruction', 'Measurements required'], tasks: [['heater', 'Delete the solar water heater: panels gained'], ['tomeasure', 'Measurements required and standard values used']] },
+    { level: 'intermediate', id: 'i2', title: 'Roof in daily use', size: '5 kW', plot: '150 sq yd · G+2', site: 'Keep-out area on the front third, structure 9 × 11 ft: column extension +900 mm',
       shows: ['Keep-out area', 'Column extension', 'Parts list'], tasks: [['structure', 'Column extension: none (6 × 8 ft) and +900 mm (9 × 11 ft)'], ['parts', 'Parts list of the table']] },
-    { level: 'intermediate', id: 'i3', title: 'Taller neighbour', size: '3 kW', plot: '100 sq yd · G+1', site: 'G+3 building adjoining the east wall',
-      shows: ['Shadow analysis', 'Irradiance map', 'Scenario'], tasks: [['map', 'Irradiance map'], ['scenario', 'Neighbours one floor higher']] },
-    { level: 'advanced', id: 'a1', title: 'Seasonal shade', size: '6 kW', plot: '250 sq yd · G+2', site: 'Mobile tower at 18 m, neem across the road',
+    { level: 'intermediate', id: 'i3', title: 'Taller neighbour', size: '3 kW', plot: '100 sq yd · G+1', site: 'G+3 neighbour adjoining on the right, east',
+      shows: ['Shadow analysis', 'Irradiance map', 'Neighbours one floor higher'], tasks: [['map', 'Irradiance map'], ['scenario', 'Neighbours one floor higher']] },
+    { level: 'advanced', id: 'a1', title: 'Seasonal shade', size: '6 kW', plot: '250 sq yd · G+2', site: 'Mobile tower at 18 m, tree across the road',
       shows: ['Annual shade analysis', 'Shading by obstruction'], tasks: [['sun', '21 December and 21 March, 9 to 11 am'], ['structure', 'Column extension: +900 mm (9 × 11 ft)']] },
-    { level: 'advanced', id: 'a2', title: 'Extension of an existing plant', size: '3 + 2 kW', plot: '150 sq yd · G+1', site: '6 existing panels on the front of the roof',
-      shows: ['Existing panels', 'Clearance', 'Shading of the existing plant'], tasks: [['sun', 'Shading of the existing panels by the new table'], ['table', 'Move the new table 1 m to the rear']] },
-    { level: 'advanced', id: 'a3', title: 'Two roof levels', size: '10 kW', plot: '300 sq yd · G+1, part G+2', site: 'Second floor on the rear half, neighbour with panels',
+    { level: 'advanced', id: 'a2', title: 'Extension of an existing system', size: '3 + 2 kW', plot: '150 sq yd · G+1', site: '6 existing panels on the front of the roof',
+      shows: ['Existing panels', 'Clearance', 'Existing panels shaded'], tasks: [['sun', 'Existing panels shaded by the new table'], ['table', 'Move the new table 1 m to the rear']] },
+    { level: 'advanced', id: 'a3', title: 'Two roof levels', size: '10 kW', plot: '300 sq yd · G+1, part G+2', site: 'Upper floor on the rear half, neighbour with panels',
       shows: ['Tables on two roofs', 'Civil block positions', 'Parts list'], tasks: [['compare', 'Maximum capacity of both roofs'], ['parts', 'Parts list for both roofs']] },
   ];
   const ids = () => PLANS.map((x) => x.id);

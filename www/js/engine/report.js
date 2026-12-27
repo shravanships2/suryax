@@ -198,14 +198,14 @@
     const out = [], W = res.W;
     // short: the same in a few words, for the mark on the 3D view and the head of the Share tab (toReview)
     const add = (level, text, ref, short) => out.push(short ? { level, text, ref, short } : { level, text, ref });
-    if (plan.site.faces == null) add('stop', 'House facing not set: Build, House facing. Required for the sun position and the shading analysis.', { faces: 1 });
+    if (plan.site.faces == null) add('stop', 'House facing not set. Required for the sun position and the shadow analysis.', { faces: 1 });
     for (const g of res.ours) {
       if (!g.fit.ok) add('stop', g.name + ' does not fit: ' + g.fit.why + '.', { table: g.id }, g.name + ' does not fit');
       else {
-        for (const o of g.fit.out || []) add('warn', g.name + ': panels overhang the house by ' + U.mm(o.mm) + ' mm at wall ' + (o.i + 1) + '.', { table: g.id });
+        for (const o of g.fit.out || []) add('warn', g.name + ': panels overhang ' + o.wall + ' of the house by ' + U.mm(o.mm) + ' mm.', { table: g.id });
         // 6.11: a civil block nearer a tank or its pipe than App settings keep: for the team, not the customer's PDF
         const nn = (g.fit.near || []).slice().sort((a, b) => a.d - b.d)[0];
-        if (nn) add('warn', 'Civil block ' + nn.leg + ' of ' + g.name + ' is ' + U.mm(nn.d) + ' mm from the ' + nn.label.charAt(0).toLowerCase() + nn.label.slice(1) + '; ' + U.mm(S.tankGap != null ? S.tankGap : 20) + ' mm clearance is required for casting.' + ((g.fit.near.length > 1) ? ' ' + (g.fit.near.length - 1) + ' more block' + (g.fit.near.length > 2 ? 's' : '') + ' too.' : ''), { table: g.id, team: true }, 'Civil block too close to the ' + PL.low(nn.label));
+        if (nn) add('warn', 'Civil block ' + nn.leg + ' of ' + g.name + ' is ' + U.mm(nn.d) + ' mm from ' + PL.theName(nn.label) + '; ' + U.mm(S.tankGap != null ? S.tankGap : 20) + ' mm clearance is required for casting.' + ((g.fit.near.length > 1) ? ' The same for ' + (g.fit.near.length - 1) + ' more block' + (g.fit.near.length > 2 ? 's' : '') + '.' : ''), { table: g.id, team: true }, 'Civil block too close to ' + PL.theName(nn.label));
       }
     }
     /* 7.0.0: the customer's own solar equipment in the shade of our panels: his water heater (under a table, or in shade for 15% of the hours from 9 to 3 on the check day or more) and
@@ -234,7 +234,7 @@
       if (!bad || !bad.wall) continue;
       res.past.push(w.id);
       const nm = RP.plan.theName(w.label), on = RP.plan.theName(P.label);
-      add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' extends ' + (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm onto the sunshade of wall ' + (bad.i + 1) + ' of ' + on + ', beyond the wall below it' : ' mm beyond wall ' + (bad.i + 1) + ' of ' + on) : 'beyond the edge of ' + on) + '. Move it inside.', { block: w.id, past: 1 });
+      add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' extends ' + (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm onto the sunshade of ' + PL.theWall(P, bad.i) + ' of ' + on + ', beyond the wall below it' : ' mm beyond ' + PL.theWall(P, bad.i) + ' of ' + on) : 'beyond the edge of ' + on) + '. Move it inside.', { block: w.id, past: 1 });
     }
     // 6.5: two solid things in the same space (a plan from before, a typed distance): named, and red on the view
     res.clash = res.past.slice();
@@ -247,11 +247,11 @@
     for (const w of W.list) {
       if (!w.own || w.kind !== 'mumty') continue;
       const D = PL.doorOf(w, W), why = doorBlocks(W, res, w, D);
-      if (why.length) add('warn', 'The door of ' + PL.theName(w.label) + ' cannot open fully: ' + why.slice(0, 2).join('; ') + (why.length > 2 ? '; and ' + (why.length - 2) + ' more' : '') + '. Move the door (' + PL.theName(w.label) + ', Door) or the obstructing object.', { block: w.id, door: 1 }, 'Door blocked by ' + ((res.tables.find((g) => new RegExp('\\b' + g.name + '\\b').test(why[0])) || {}).name || 'an object'));
+      if (why.length) add('warn', 'Door of ' + PL.theName(w.label) + ' cannot open fully: ' + why.slice(0, 2).join('; ') + (why.length > 2 ? '; and ' + (why.length - 2) + ' more' : '') + '. Move the door or the object.', { block: w.id, door: 1 }, 'Door blocked by ' + ((res.tables.find((g) => new RegExp('\\b' + g.name + '\\b').test(why[0])) || {}).name || 'an object'));
     }
     // 6.5: placed against required, both ways (a table added or panels put on by hand)
     if (res.want !== Infinity && res.count !== res.want && res.count > 0) add('warn', res.count + ' panels placed; ' + res.want + ' needed for ' + targetText(plan) + '.', { count: 1 });
-    if (!res.count) add('warn', 'No panels on the roof: Solar, select the system size.');
+    if (!res.count) add('warn', 'No panels placed. Select the system size in Solar.');
     if (res.shade) {
       // 7.0.0: the whole year, once it is worked out; 21 December until then
       if (res.year && res.year.days) add('warn', mainLine(plan, S, res).text + ', between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.', { shade: 'year' });
@@ -261,8 +261,8 @@
     const house = W.house;
     if (house && house.b.pts) {
       const n = house.b.pts.length, miss = [];
-      for (let i = 0; i < n; i++) if (!(house.b.m && house.b.m['e' + i])) miss.push(i + 1);
-      if (miss.length) add('note', 'Walls of the house not measured: ' + miss.join(', ') + '.', { block: house.id });
+      for (let i = 0; i < n; i++) if (!(house.b.m && house.b.m['e' + i])) miss.push(i);
+      if (miss.length) add('note', 'Not measured: ' + PL.wallsName(house, miss) + ' of the house.', { block: house.id });
     }
     const est = W.roots.filter((w) => !w.own && w.kind === 'neighbour' && (!w.b.how || w.b.how === 'floors'));
     if (est.length) add('note', est.length + (est.length === 1 ? ' neighbour height is' : ' neighbour heights are') + ' from counted floors.');
@@ -285,12 +285,12 @@
       const lim = P.inner || P.poly, past = sw.filter((q) => !G.inPoly(lim, q[0], q[1]) && G.distToPoly(lim, q) > 20);
       if (past.length) {
         const on = PL.onWall(lim, past[0]);
-        out.push(P.par && P.par.edges[on.i] && P.par.edges[on.i].h > 0 ? 'the parapet of ' + PL.theName(P.label) + ' at wall ' + (on.i + 1) + ' stops it' : 'it opens past the edge of ' + PL.theName(P.label));
+        out.push(P.par && P.par.edges[on.i] && P.par.edges[on.i].h > 0 ? 'the parapet of ' + PL.theWall(P, on.i) + ' of ' + PL.theName(P.label) + ' obstructs it' : 'it opens past the edge of ' + PL.theName(P.label));
       }
     }
     for (const g of res.tables || []) {
       const y = SO.shuts(g, { w, D });
-      if (y) out.push(y.leg ? 'column ' + (y.leg.name || '') + ' of ' + g.name + ' is in its swing area' : g.name + ' is ' + U.mm(Math.round(y.low - w.z0)) + ' mm above the roof over its swing; the door is ' + U.mm(D.h) + ' mm high');
+      if (y) out.push(y.leg ? 'column ' + (y.leg.name || '') + ' of ' + g.name + ' is in its swing area' : g.name + ' is ' + U.mm(Math.round(y.low - w.z0)) + ' mm above the roof in its swing area, the door ' + U.mm(D.h) + ' mm high');
     }
     for (const x of W.list) {
       if (x === w || x.parent !== w.parent || x.b.att || x.shape === 'zone' || x.shape === 'hole' || x.z0 >= top - 1) continue;
@@ -438,7 +438,7 @@
       if (bits.length) L.push('\uD83D\uDCCF Cable lengths: ' + bits.join(', '));
     }
     if (plan.site.executive) L.push('\uD83D\uDC77 Site survey: ' + plan.site.executive);
-    if (res.units != null) L.push('', '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year, adjusted for the tilt, azimuth and shading on this roof.');
+    if (res.units != null) L.push('', '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year, adjusted for the tilt, direction and shade of this roof.');
     const ask = askLine(o.contact), web = webText((o.company || {}).web);
     if (ask) L.push('', ask);
     L.push('', teamLine(o.company));
@@ -484,7 +484,7 @@
   /* the shade in one line, with the sun as its sign */
   function shadeLine(plan, S, res, year, withDoc) {
     const c = clientLine(plan, S, res, year);
-    return c && { ok: c.ok, text: (c.ok ? '\u2600\uFE0F ' : '\u26C5 ') + c.text + (!c.ok && withDoc ? '. Details in the document.' : '') };
+    return c && { ok: c.ok, text: (c.ok ? '\u2600\uFE0F ' : '\u26C5 ') + c.text + (!c.ok && withDoc ? '. Details in the PDF.' : '') };
   }
   // a number that can change the shade or a fit is still missing: the message then says "Here is your design", not that it is ready
   const unready = (plan, S, res) => (res && res.pending ? res.pending.required.length > 0 : !!draftText(toMeasure(plan, S, res)));
@@ -527,7 +527,7 @@
     // draft or of a measurement to come; a plan with measurements pending only does not say "ready")
     const draft = unready(plan, S, res);
     // what is sent with it, each with its sign
-    const with1 = film ? [] : ['\uD83D\uDCC4 Design document attached'].concat(kind === 'both' ? ['\uD83C\uDFA5 3D video attached'] : []);
+    const with1 = film ? [] : ['\uD83D\uDCC4 Design PDF attached'].concat(kind === 'both' ? ['\uD83C\uDFA5 3D video attached'] : []);
     const L = [greeting(plan), ''], more = [];
     if (rev) {
       L.push(film ? 'The 3D video of your revised solar design is ready! \uD83C\uDFA5' : 'Your revised solar design is ready! \uD83D\uDCD0');
@@ -560,7 +560,7 @@
       { key: 'walls', ok: walls, text: 'Walls of the house measured' },
       { key: 'heights', ok: heights, text: 'Heights of rooftop objects measured' },
       { key: 'around', ok: around, text: 'Neighbour and tree heights measured' },
-      { key: 'faces', ok: plan.site.faces != null, text: 'Building orientation set' },
+      { key: 'faces', ok: plan.site.faces != null, text: 'House facing set' },
       { key: 'fit', ok: res.count > 0 && res.ours.every((g) => g.fit.ok), text: 'Panels placed within the roof' },
       // 6.14.1: nothing of ours past a wall of the roof it stands on, no two things in one place
       { key: 'inside', ok: !W.ours.some((w) => { const bad = RP.plan.misfit(W, w); return bad && (bad.wall || bad.block); }), text: 'All rooftop objects within the roof outline' },
@@ -592,19 +592,19 @@
     const H = W.house;
     if (H && H.b.pts) {
       const miss = H.b.pts.map((_, i) => i).filter((i) => !(H.b.m && H.b.m['e' + i]));
-      if (miss.length) add({ key: 'walls', id: H.id, what: 'walls', label: (miss.length === 1 ? 'Wall ' : 'Walls ') + miss.map((i) => i + 1).join(', ') + ' of the house', how: H.b.how === 'traced' ? HOW_WORD.traced : 'not measured', n: miss.length, margin: H.b.how === 'traced' ? PL.HOW_ERR.traced : MARGIN.size, fit: true, at: { block: H.id, cell: 'size' } });
+      if (miss.length) add({ key: 'walls', id: H.id, what: 'walls', label: cap(PL.wallsName(H, miss)) + ' of the house', how: H.b.how === 'traced' ? HOW_WORD.traced : 'not measured', n: miss.length, margin: H.b.how === 'traced' ? PL.HOW_ERR.traced : MARGIN.size, fit: true, at: { block: H.id, cell: 'size' } });
       if (q && H.b.par && !(H.b.m && H.b.m.par)) add({ key: 'parapet:' + H.id, id: H.id, what: 'parapet', label: 'Parapet of the house', how: 'not measured', margin: MARGIN.parapet, shade: true, fit: true, at: { block: H.id, cell: 'edge' } });
     }
     for (const w of W.list) {
       if (!w.own || w === H || w.virtual || w.b.att || !RISE.has(w.kind)) continue;
       const m = w.b.m || {}, round = w.shape === 'round', usual = !!w.b.usual, tank = w.kind === 'tank' || w.kind === 'stand';
       // 6.18.2: a rainwater outlet is flush with the roof: only where it is counts, and only for the fit
-      if (w.kind === 'outlet') { if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + nm(w), how: 'default position', n: 2, margin: MARGIN.pos, fit: true, at: { block: w.id, cell: 'pos' } }); continue; }
+      if (w.kind === 'outlet') { if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + nm(w), how: 'not measured', n: 2, margin: MARGIN.pos, fit: true, at: { block: w.id, cell: 'pos' } }); continue; }
       const sizeMiss = round ? (m.d || usual || (tank && w.b.litresPicked) ? 0 : 1) : w.b.pts ? (m.e0 ? 0 : 1) + (m.e1 ? 0 : 1) : 0;
       if (sizeMiss) add({ key: 'size:' + w.id, id: w.id, what: 'size', label: 'Size of ' + nm(w), how: tank ? 'standard for its capacity' : 'not measured', n: sizeMiss, margin: tank ? MARGIN.tank : MARGIN.size, fit: true, at: { block: w.id, cell: 'size' } });
       if (w.shape !== 'hole' && !(m.h || usual || (tank && w.b.litresPicked))) add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: tank ? 'standard for its capacity' : 'not measured', margin: tank ? MARGIN.tank : MARGIN.height, shade: true, fit: true, at: { block: w.id, cell: 'height' } });
       // (7.0.0: half known: one of its two distances is typed, or it stands against one wall)
-      if (!m.pos && w.parent) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + nm(w), how: (m.at || []).length ? 'one distance not measured' : 'default position', n: (m.at || []).length ? 1 : 2, margin: MARGIN.pos, shade: true, fit: true, at: { block: w.id, cell: 'pos' } });
+      if (!m.pos && w.parent) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + nm(w), how: (m.at || []).length ? 'one distance not measured' : 'not measured', n: (m.at || []).length ? 1 : 2, margin: MARGIN.pos, shade: true, fit: true, at: { block: w.id, cell: 'pos' } });
       if (q && w.b.par && !(m.par)) add({ key: 'parapet:' + w.id, id: w.id, what: 'parapet', label: 'Parapet of ' + nm(w), how: 'not measured', margin: MARGIN.parapet, shade: true, fit: true, at: { block: w.id, cell: 'edge' } });
     }
     const around = W.roots.filter((w) => !w.own && w.shape !== 'zone');
@@ -630,7 +630,7 @@
       if (w.own || !w.parent || w.virtual || w.b.att || (w.shape !== 'tower' && !RISE.has(w.kind))) continue;
       const m = w.b.m || {}, how = w.b.how, name = nm(w) + ' on ' + PL.theName(W.by.get(w.root).label);
       if (!m.h && how !== 'tape' && how !== 'laser' && how !== 'typed') add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + name, how: HOW_WORD[how] || 'not measured', margin: PL.HOW_ERR[how] || (w.shape === 'tower' ? MARGIN.aroundH : MARGIN.height), shade: true, at: { block: w.id, cell: 'height' } });
-      if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + name, how: 'default position', n: 2, margin: MARGIN.pos, shade: true, at: { block: w.id, cell: 'pos' } });
+      if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + name, how: 'not measured', n: 2, margin: MARGIN.pos, shade: true, at: { block: w.id, cell: 'pos' } });
     }
     // (a power line is not what the question about the surroundings asks: buildings, trees and towers that shade)
     if (!around.some((w) => w.kind !== 'powerline') && !plan.site.open) add({ key: 'open', what: 'open', label: 'Surroundings', how: 'not entered', n: 0, margin: null, shade: true, at: { around: 1 } });
@@ -662,7 +662,7 @@
   }
   function doorsToAsk(res) {
     return res.W.list.filter((w) => w.own && w.kind === 'mumty' && w.b && !(w.b.door && w.b.door.wall != null)).filter((w) => { const l = doorWalls(res, w); return l.length > 1 && l.some((x) => x.by); })
-      .map((w) => ({ key: 'door:' + w.id, id: w.id, what: 'door', label: 'Door of ' + PL.theName(w.label), how: 'side not confirmed', n: 1, why: 'fit' }));
+      .map((w) => ({ key: 'door:' + w.id, id: w.id, what: 'door', label: 'Door of ' + PL.theName(w.label), how: 'not confirmed', n: 1, why: 'fit' }));
   }
   function pendingRun(plan, S0, res) {
     const S = own(plan, S0), list = toMeasure(plan, S, res), out = { required: [], standard: [], n: 0 }, fits = res.ours.filter((g) => g.fit && g.fit.ok).map((g) => g.id), H = res.W.house;
@@ -760,7 +760,7 @@
   function draftText(list) {
     if (!list || !list.length) return null;
     const n = list.reduce((a, x) => a + (x.n || 0), 0), bits = [];
-    if (n) bits.push(n + (n === 1 ? ' measurement' : ' measurements') + ' pending');
+    if (n) bits.push(n + (n === 1 ? ' number' : ' numbers') + ' not measured');
     if (list.some((x) => x.what === 'open')) bits.push('surroundings not entered');
     if (list.some((x) => x.what === 'facing' && x.margin == null)) bits.push('house facing not set');
     return bits.length ? 'Draft: ' + bits.join(', ') : null;
@@ -795,8 +795,8 @@
     const w = wt || {};
     const score = (x) => (x.what === 'facing' && x.margin == null ? 1e6 : 0) + (w[x.key] || 0) * 100 + (x.what === 'open' ? 50 : 0) + (x.shade ? 2 : 0) + (x.fit ? 1 : 0);
     const can = (x) => (w[x.key] ? 'may shade ' + w[x.key] + (w[x.key] === 1 ? ' panel' : ' panels') + ' on 21 December'
-      : x.what === 'open' ? 'nearby buildings, trees and towers determine the shading' : x.what === 'facing' ? 'affects every shadow'
-        : x.shade && x.fit ? 'affects the shading and the fit' : x.fit ? 'affects the fit' : x.shade ? 'affects the shading' : '');
+      : x.what === 'open' ? 'buildings, trees and towers around the house determine the shade' : x.what === 'facing' ? 'changes every shadow'
+        : x.shade && x.fit ? 'can change the shade and the fit' : x.fit ? 'can change the fit' : x.shade ? 'can change the shade' : '');
     return list.map((x, i) => Object.assign({}, x, { i, can: can(x) })).sort((a, b) => score(b) - score(a) || a.i - b.i);
   }
 
@@ -819,9 +819,9 @@
       put(s, 'bad', i.text, i.ref ? { block: i.ref.block, table: i.ref.table } : null);
     }
     for (const i of toReview(res)) put('check', 'todo', i.short, i.ref.door ? { block: i.ref.block } : { table: i.ref.table });
-    if (!res.count) put('panels', 'todo', 'No panels placed: set the system size in Solar', { tab: 'solar' });
+    if (!res.count) put('panels', 'todo', 'No panels placed: select the system size in Solar', { tab: 'solar' });
     else if (res.want !== Infinity && res.count < res.want) put('panels', 'todo', res.count + ' of ' + res.want + ' panels placed', { tab: 'solar' });
-    if (!res.shade) put('check', 'todo', 'Shading analysis in progress', null);
+    if (!res.shade) put('check', 'todo', 'Shadow analysis in progress', null);
     else {
       // 7.0.0: the main result, over the whole year
       const L = mainLine(plan, S, res);

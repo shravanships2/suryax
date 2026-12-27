@@ -108,7 +108,7 @@
   G.clock = (d) => { const hh = d.getHours(), mm = d.getMinutes(); return (hh % 12 || 12) + (mm ? ':' + String(mm).padStart(2, '0') : '') + (hh < 12 ? ' am' : ' pm'); };
   /* the line under the greeting: what this day asks for, one thing. o: { visits: the times of today's site visits
      (dates), null while they are not known; now; arka: there is a login; ready: designs ready and not shared; drafts:
-     plans with measurements pending }. null: not known yet */
+     plans with measurements required }. null: not known yet */
   G.day = function (o) {
     const n = (k, one, more) => (k === 1 ? '1 ' + one : k + ' ' + more);
     if (o.arka) {
@@ -118,7 +118,7 @@
       if (v.length) return 'No more site visits today';
     }
     if (o.ready) return n(o.ready, 'design', 'designs') + ' ready to share';
-    if (o.drafts) return n(o.drafts, 'draft', 'drafts') + ' with measurements pending';
+    if (o.drafts) return n(o.drafts, 'draft', 'drafts') + ' with measurements required';
     return o.arka ? 'No site visits today' : '';
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

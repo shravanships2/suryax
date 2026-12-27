@@ -161,5 +161,5 @@ test('the message of the link: one message with the address, short when the desi
   assert.ok(b.includes('revised') && b.includes('What changed: The panels stand 1 m further back.') && !b.includes('www.'));
   assert.ok(c.includes('ready to view') && !c.includes('What changed'));
   const d = R.shareText(o.plan, S, o.res, null, Object.assign({}, more, { kind: 'pdf' }));
-  assert.ok(d.includes('Design document attached') && d.includes(url));
+  assert.ok(d.includes('Design PDF attached') && d.includes(url));
 });

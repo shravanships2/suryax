@@ -11,7 +11,7 @@ function site(l, w, faces, kw, c, ml, mw, door) {
   if (door != null) m.door = { wall: door }; p.blocks.push(m); return { p, m };
 }
 const laid = async (p) => { await RP.layout.place(p, S, {}); const res = R.evaluate(p, S); R.shadeOf(p, S, res); return res; };
-const shut = (res) => (res.issues || []).filter((x) => /^The door of the staircase headroom cannot open fully: (Table|column)/.test(x.text));
+const shut = (res) => (res.issues || []).filter((x) => /^Door of the staircase headroom cannot open fully: (Table|column)/.test(x.text));
 
 test('a known door is kept open by the automatic layout, with as many panels', async () => {
   for (const [a, side, n] of [[[6192, 8734, 298, 4, 1, 2700, 3000, 2], 'rear', 7], [[6672, 10155, 171, 6, 3, 2700, 2900, 1], 'right', 11]]) {

@@ -38,7 +38,7 @@
   const STOCK = { stock: 'In stock', order: 'To order', none: 'Not offered' };
   /* the parts of a frame and a set: what each is, the profiles it may be */
   const PARTS = {
-    column: { label: 'Column', what: 'The legs of a frame, front and rear', kinds: ['lipc', 'c', 'shs', 'rhs', 'strut', 'angle'] },
+    column: { label: 'Column', what: 'The upright parts of a frame, front and rear', kinds: ['lipc', 'c', 'shs', 'rhs', 'strut', 'angle'] },
     rafter: { label: 'Rafter', what: 'On the two columns, up the slope', kinds: ['lipc', 'c', 'rhs', 'shs', 'strut'] },
     purlin: { label: 'Purlin', what: 'Along the table, on the rafters. The panels are fixed on it', kinds: ['hat', 'lipc', 'c', 'strut', 'z', 'rhs'] },
     side: { label: 'Side bracing', what: 'In each frame, from the rear column to the rafter', kinds: ['angle', 'lipc', 'c'] },
@@ -58,45 +58,45 @@
      invoice, B his word, D worked out, A assumed */
   const ASK_HDG = {
     id: 'ask-150-hdg', cat: 'prefab', supplier: 'ASK Solar Structures', short: 'ASK', coat: 'hdg', name: 'ASK 6 × 8 ft · HDG', named: false, stock: 'stock',
-    source: { from: 'drawing', date: '2026-12-05', note: "ASK's drawings: 2P side view 1800-2400, 2x4 and 2x5 top views; the hot dip and ZAM invoices" },
+    source: { from: 'drawing', date: '2026-12-05', note: 'Supplier drawings: 2P side view 1800-2400, 2x4 and 2x5 top views. Invoices of the hot dip and the ZAM kit' },
     build: { seat: 'side', fix: 'bolts', side: 'angle', rear: 'one', foot: 'roof', lines: 'one' },
     parts: {
-      column: { kind: 'lipc', d: { D: 150, B: 60, C: 15, t: 2 }, coat: 'hdg', note: "ASK's side view prints C-150x60x15x2mm; the hot dip invoice writes 150x60x2. The lipped one, as Bharat confirmed on 10 Dec." },
-      rafter: { kind: 'lipc', d: { D: 75, B: 40, C: 15, t: 2 }, coat: 'hdg', note: "ASK's side view prints C-75x40x15x2mm, 4,000 long." },
-      purlin: { kind: 'hat', d: { H: 70, A: 40, B: 56, F: 20, L: 6, lip: 'up', t: 0.9 }, coat: 'galvalume', note: "ASK's side view prints 70HAT-40x20x06; 0.9 thick by Bharat's word (the sheet prints 0.6). Lips turned up, as the photo of 10 Dec shows. The width at the foot of the sides, 56, is read from that photo: to be measured." },
-      side: { kind: 'angle', d: { A: 32, B: 32, t: 3 }, coat: 'hdg', note: "ASK's side view prints A-32x32x3mm." },
-      rear: { kind: 'lipc', d: { D: 75, B: 40, C: 15, t: 1.6 }, coat: 'zam', note: 'The invoice writes C 75x40x15x1.6 ZAM.' },
+      column: { kind: 'lipc', d: { D: 150, B: 60, C: 15, t: 2 }, coat: 'hdg', note: 'Supplier side view: C-150x60x15x2mm. Invoice: 150x60x2. Lipped section, confirmed by the owner on 10 Dec 2026.' },
+      rafter: { kind: 'lipc', d: { D: 75, B: 40, C: 15, t: 2 }, coat: 'hdg', note: 'Supplier side view: C-75x40x15x2mm, 4,000 long.' },
+      purlin: { kind: 'hat', d: { H: 70, A: 40, B: 56, F: 20, L: 6, lip: 'up', t: 0.9 }, coat: 'galvalume', note: 'Supplier side view: 70HAT-40x20x06, 0.6 thick; 0.9 confirmed by the owner. Lips turned up, as on the photo of 10 Dec 2026. Bottom width, 56, read from that photo: to be measured.' },
+      side: { kind: 'angle', d: { A: 32, B: 32, t: 3 }, coat: 'hdg', note: 'Supplier side view: A-32x32x3mm.' },
+      rear: { kind: 'lipc', d: { D: 75, B: 40, C: 15, t: 1.6 }, coat: 'zam', note: 'Invoice: C 75x40x15x1.6 ZAM.' },
     },
     lines: null,                                     // each purlin line its own part, when build.lines is 'each'
-    plate: { l: 200, w: 200, t: 5, coat: 'hdg', note: "ASK's side view prints Flat-200x200x5mm." },
-    anchors: { n: 4, kind: 'chemical', note: 'Chemical anchors by Bharat\'s word; four a plate assumed.' },
+    plate: { l: 200, w: 200, t: 5, coat: 'hdg', note: 'Supplier side view: Flat-200x200x5mm.' },
+    anchors: { n: 4, kind: 'chemical', note: 'Chemical anchors, confirmed by the owner. Four a plate: assumed.' },
     bolts: { frame: 'M10 × 20', panel: 'M8 × 20', grade: 'SS 304', m10: { colTop: 2, braceEnd: 1, purlinOnRafter: 2 }, m8: { panel: 4, purlinJoint: 4 } },
     frame: { colFront: 1800, colBack: 2400, A: 2732, D: 600, seat: 15, rafter: 4000, E: [100, 1500, 2500, 3900], side: { colDown: 700, rafterBack: 700 }, rearTop: 200, rearHole: 25 },
     sets: {
       // 6.14.2 (Bharat, 11 Dec, 18:53: "switch it on we can install 4 panels plant too"): offered, not on trial
-      '2x2': { label: '4-panel', kw: 2, J: [2320], purlin: [2470], rear: 2575, offered: true, note: 'One bay of the 8-panel set, one purlin of 2,470 a line on a single span. Not on ASK\'s papers: offered on Bharat\'s word of 11 Dec.' },
+      '2x2': { label: '4-panel', kw: 2, J: [2320], purlin: [2470], rear: 2575, offered: true, note: 'One bay of the 8-panel set, one purlin of 2,470 a line on a single span. Not on the supplier drawings: confirmed by the owner on 11 Dec 2026.' },
       '2x3': { label: '6-panel', kw: 3, J: [2180], purlin: [3630], rear: 2440, offered: true, note: 'Purlin 3,630 and rear bracing 2,440 from the invoice; the bay calculated from them.' },
-      '2x4': { label: '8-panel', kw: 4, J: [2320, 2320], purlin: [2470, 2470], rear: 2575, joint: 'lap', offered: true, note: "ASK's 2x4 top view: bays 2,320, purlins 2,470 lapped 150 over the middle frame, 75 past the end frames." },
-      '2x5': { label: '10-panel', kw: 5, J: [2250, 2250], purlin: [3050, 3050], rear: 2500, joint: 'lap', offered: true, note: "ASK's 2x5 top view: bays 2,250, purlins 3,050 lapped 150 over the middle frame, 725 past the end frames." },
+      '2x4': { label: '8-panel', kw: 4, J: [2320, 2320], purlin: [2470, 2470], rear: 2575, joint: 'lap', offered: true, note: 'Supplier 2x4 top view: bays 2,320, purlins 2,470 lapped 150 over the middle frame, 75 past the end frames.' },
+      '2x5': { label: '10-panel', kw: 5, J: [2250, 2250], purlin: [3050, 3050], rear: 2500, joint: 'lap', offered: true, note: 'Supplier 2x5 top view: bays 2,250, purlins 3,050 lapped 150 over the middle frame, 725 past the end frames.' },
     },
     lap: 150,                                        // two purlins over the middle frame, and at the joint of two sets (B)
     gap: 25,                                         // panels side by side (P)
     // 6.13.0 (Bharat, 21:41: "in 4kw purlin on the overlapping holes it has the plates holes on both side but for
     // 5kw purlin only one side"): the purlins come punched for the panel fixing bolts, for panels of one width
-    holes: { punched: true, panelW: 1134, from: 15, note: "Punched for panels 1,134 wide, as ASK's top views show them. The hole 15 in from the side of a panel is assumed: to be measured on a purlin." },
+    holes: { punched: true, panelW: 1134, from: 15, note: 'Punched for panels 1,134 wide, as on the supplier top views. First hole 15 in from the side of a panel: assumed, to be measured on a purlin.' },
     // 6.14.2 (sixth paper, 2.3): where each number comes from, by its path; the most exact path wins, then its
     // parents, then '*'. From the notes above: his to confirm
     src: { '*': 'drawing', 'parts.purlin.d.t': 'word', 'parts.purlin.d.B': 'photo', 'parts.purlin.d.lip': 'photo', 'parts.rear': 'invoice', 'sets.2x3': 'invoice', 'sets.2x3.J': 'assumed', 'sets.2x2': 'assumed', 'anchors.n': 'assumed', 'anchors.kind': 'word', 'holes.from': 'assumed' },
   };
   const ASK_ZAM = Object.assign(clone(ASK_HDG), {
     id: 'ask-160-zam', coat: 'zam', name: 'ASK 6 × 8 ft · ZAM',
-    source: { from: 'invoice', date: '2026-12-05', note: 'The ZAM invoice; the frame as the hot dip, on the same holes, by Bharat\'s word.' },
+    source: { from: 'invoice', date: '2026-12-05', note: 'Invoice of the ZAM kit. The frame as the hot dip kit, on the same holes: confirmed by the owner.' },
   });
-  ASK_ZAM.parts.column = { kind: 'c', d: { D: 160, B: 60, t: 2 }, coat: 'zam', note: 'The ZAM invoice writes 160x60x2: no lip.' };
-  ASK_ZAM.parts.rafter = { kind: 'lipc', d: { D: 75, B: 40, C: 15, t: 1.6 }, coat: 'zam', note: 'The ZAM invoice writes C 75x40x15x1.6 ZAM.' };
+  ASK_ZAM.parts.column = { kind: 'c', d: { D: 160, B: 60, t: 2 }, coat: 'zam', note: 'Invoice: 160x60x2, no lip.' };
+  ASK_ZAM.parts.rafter = { kind: 'lipc', d: { D: 75, B: 40, C: 15, t: 1.6 }, coat: 'zam', note: 'Invoice: C 75x40x15x1.6 ZAM.' };
   // 6.14.2 (Bharat, 11 Dec, 21:40: "2.yes"): the 4-panel table in ZAM too, with the hot dip's numbers
-  ASK_ZAM.sets['2x2'].note = 'As the hot dip set: the 4-panel table in ZAM by Bharat\'s word of 11 Dec. Not on ASK\'s papers.';
-  ASK_ZAM.sets['2x4'].note = 'As the hot dip set: the 8-panel set in ZAM by Bharat\'s word of 9 Dec.';
+  ASK_ZAM.sets['2x2'].note = 'As the hot dip set. The 4-panel table in ZAM: confirmed by the owner on 11 Dec 2026, not on the supplier drawings.';
+  ASK_ZAM.sets['2x4'].note = 'As the hot dip set. The 8-panel set in ZAM: confirmed by the owner on 9 Dec 2026.';
   Object.assign(ASK_ZAM.src, { 'parts.column': 'invoice', 'parts.rafter': 'invoice', frame: 'word', 'sets.2x4': 'word' });
   const DEFAULTS = [ASK_HDG, ASK_ZAM];
 
@@ -286,12 +286,13 @@
     return [o.short, standText(plan)].filter(Boolean).join(' ') + ' · ' + coatAbbr(o.coat);
   }
   /* a plan's structure as a document writes it, the mm beside it in the column heights of the same line (his rule):
-     "ASK prefabricated kit, elevated, 6 × 8 ft, hot-dip galvanised"; a type with a name of its own by that name */
-  function docText(plan, S) {
+     "Prefabricated kit, elevated, 6 × 8 ft, hot-dip galvanised". 7.0.0: the customer reads the document: never the supplier's name, nor a name somebody gave the type (it said "ASK
+     prefabricated kit" on the cover, in Project details and under the colour coding). team: for the lead in Arka, with it */
+  function docText(plan, S, team) {
     const o = ofPlan(plan, S), st = (plan && plan.solar && plan.solar.structure) || {}, ext = extText(plan);
     if (!o.prefab) return 'Site-cut structure, ' + GROUPS[o.group].toLowerCase() + ', ' + heightText(st.front, st.back) + ', ' + (st.steel === 'hdg' ? 'hot-dip galvanised' : 'GI');
-    if (o.named) return 'Prefabricated kit, ' + o.name + (ext ? ', ' + standText(plan) : '');
-    return [o.short + ' prefabricated kit', GROUPS[o.group].toLowerCase(), standText(plan), (COATS[o.coat] || COATS.hdg).doc].filter(Boolean).join(', ');
+    if (team && o.named) return 'Prefabricated kit, ' + o.name + (ext ? ', ' + standText(plan) : '');
+    return [team ? o.short + ' prefabricated kit' : 'Prefabricated kit', GROUPS[o.group].toLowerCase(), standText(plan), (COATS[o.coat] || COATS.hdg).doc].filter(Boolean).join(', ');
   }
   /* 6.18.2, build 161 (Bharat, 24 Dec: "in video don't say ask structure say zam or hot dip na with it's height and
      all"): a plan's structure as a client is told it, by its coating and its height, without the supplier:
@@ -325,7 +326,9 @@
   /* two kits the same in every number that counts */
   // (a kit kept before 6.16.0 marks its 4-panel set `alone`, never joined: no number of it changed)
   // (6.18.0: nor is a name a number: a kit copied before carries the name of that day)
-  const strip = (k) => { const x = clone(k || {}); delete x.source; delete x.label; if (x.type) { delete x.type.name; delete x.type.named; delete x.type.short; } for (const z of Object.values(x.sets || {})) delete z.label; for (const z of Object.values(x.sizes || {})) delete z.alone; return JSON.stringify(x); };
+  // (7.0.0: nor is a note)
+  const unnoted = (x) => { if (x && typeof x === 'object') { delete x.note; Object.values(x).forEach(unnoted); } return x; };
+  const strip = (k) => { const x = unnoted(clone(k || {})); delete x.source; delete x.label; if (x.type) { delete x.type.name; delete x.type.named; delete x.type.short; } for (const z of Object.values(x.sets || {})) delete z.label; for (const z of Object.values(x.sizes || {})) delete z.alone; return JSON.stringify(x); };
   const sameKit = (a, b) => strip(a) === strip(b);
   /* the foot of a plan's columns: its own (Solar, Structure), else its type's */
   const footOf = (plan) => { const so = (plan && plan.solar) || {}; return (so.structure && so.structure.foot) || (so.kit && so.kit.foot) || 'roof'; };
@@ -336,7 +339,7 @@
     const t = type, out = [], f = t.frame, add = (id, state, title, value, sub, go) => out.push({ id, state, title, value: value || '', sub: sub || '', go: go || null });
     // 6.14.2: a type started blank, its numbers typed one by one: what is still to fill comes first
     const miss = missing(t);
-    if (miss.frame || miss.distances) add('frame', 'bad', 'Every number of the frame', (FRAME_KEYS.length - miss.frame) + ' of ' + FRAME_KEYS.length + (miss.distances ? ' · frame span not filled' : ''), '', 'frame');
+    if (miss.frame || miss.distances) add('frame', 'bad', 'Frame dimensions', (FRAME_KEYS.length - miss.frame) + ' of ' + FRAME_KEYS.length + (miss.distances ? ' · frame span not filled' : ''), '', 'frame');
     // the parts
     const keys = ['column', 'rafter', 'purlin'].concat(t.build.side === 'none' ? [] : ['side'], t.build.rear === 'none' ? [] : ['rear']);
     const bad = [];
@@ -348,25 +351,25 @@
     const plateOk = t.plate && t.plate.l >= 50 && t.plate.w >= 50 && t.plate.t >= 2 && t.plate.t <= 40;
     if (!plateOk) bad.push('plate');
     const n = keys.length + 1;
-    add('parts', bad.length ? 'bad' : 'ok', 'Every part has its sizes and coating', (n - bad.length) + ' of ' + n, bad.length ? 'To fill: ' + bad.map((k) => (PARTS[k] ? PARTS[k].label : k === 'plate' ? 'base plate' : k)).join(', ') : '', bad.length ? 'parts' : null);
+    add('parts', bad.length ? 'bad' : 'ok', 'Sizes and coating of every part', (n - bad.length) + ' of ' + n, bad.length ? 'To fill: ' + bad.map((k) => (PARTS[k] ? PARTS[k].label : k === 'plate' ? 'base plate' : k)).join(', ') : '', bad.length ? 'parts' : null);
     // a type started from the usual sizes, or a part changed to another profile: its numbers to be checked
     const todo = keys.filter((k) => t.parts[k] && t.parts[k].unconfirmed).map((k) => PARTS[k].label).concat(f.unconfirmed ? ['the frame'] : [], sortSets(t).filter((k) => t.sets[k].unconfirmed).map((k) => 'the ' + t.sets[k].label + ' set'));
-    if (todo.length) add('confirm', 'warn', "Every number checked against the supplier's drawing", todo.length + ' to check', 'To check: ' + todo.join(', '), keys.some((k) => t.parts[k] && t.parts[k].unconfirmed) ? 'parts' : f.unconfirmed ? 'frame' : 'sets');
+    if (todo.length) add('confirm', 'warn', "Dimensions checked against the supplier's drawing", todo.length + ' to check', 'To check: ' + todo.join(', '), keys.some((k) => t.parts[k] && t.parts[k].unconfirmed) ? 'parts' : f.unconfirmed ? 'frame' : 'sets');
     if (bad.includes('column') || bad.includes('rafter') || bad.includes('purlin') || miss.frame || miss.distances) return out;
     // the frame
     const th = Math.atan2(f.colBack - f.colFront, f.A), tilt = (th * 180) / Math.PI;
-    add('stands', f.colBack > f.colFront && tilt >= 3 && tilt <= 35 && f.A > 300 ? 'ok' : 'bad', 'The frame stands, rear column taller', 'Tilt ' + (Math.round(tilt * 10) / 10) + '°', 'Tilt between 3° and 35°', 'frame');
+    add('stands', f.colBack > f.colFront && tilt >= 3 && tilt <= 35 && f.A > 300 ? 'ok' : 'bad', 'Rear column taller than the front column', 'Tilt ' + (Math.round(tilt * 10) / 10) + '°', 'Tilt between 3° and 35°', 'frame');
     const past = f.rafter - (f.D + f.A / Math.cos(th));
-    add('rafter', past >= 50 ? 'ok' : 'bad', 'The rafter reaches past the rear column', Math.round(past) + ' mm past it', past < 50 ? 'At least 50 mm past it, for its bolts' : '', 'frame');
+    add('rafter', past >= 50 ? 'ok' : 'bad', 'Rafter past the rear column', Math.round(past) + ' mm', past < 50 ? 'At least 50 mm, for its bolts' : '', 'frame');
     const ordered = f.E.length === 4 && f.E.every((e, i) => e >= 0 && e <= f.rafter && (!i || e > f.E[i - 1]));
-    add('lines', ordered ? 'ok' : 'bad', 'Four purlin lines on the rafter, low to high', f.E.map((e) => Math.round(e)).join(', '), 'Two rows of panels in portrait, each on two lines', 'frame');
+    add('lines', ordered ? 'ok' : 'bad', 'Four purlin lines on the rafter, low to high', f.E.map((e) => Math.round(e)).join(', '), 'Two rows of panels in portrait, two lines each', 'frame');
     if (t.build.side !== 'none') {
       const at = f.D + f.A / Math.cos(th) - f.side.rafterBack;
-      add('side', at > 0 && at < f.rafter && f.side.colDown > 0 && f.side.colDown < f.colBack ? 'ok' : 'bad', 'The side bracing meets the column and the rafter', Math.round(f.side.colDown) + ' · ' + Math.round(f.side.rafterBack), '', 'frame');
+      add('side', at > 0 && at < f.rafter && f.side.colDown > 0 && f.side.colDown < f.colBack ? 'ok' : 'bad', 'Side bracing on the column and the rafter', Math.round(f.side.colDown) + ' · ' + Math.round(f.side.rafterBack), '', 'frame');
     }
     if (t.build.lines === 'each') {
       const hs = f.E.map((e, i) => { const p = partOf(t, 'purlin', i); return PF.height(p.kind, p.d); });
-      add('heights', hs.every((x) => Math.abs(x - hs[0]) < 0.5) ? 'ok' : 'bad', 'Every purlin line is as high as the others', hs.map((x) => Math.round(x)).join(' · '), 'The panels lie flat on them', 'parts');
+      add('heights', hs.every((x) => Math.abs(x - hs[0]) < 0.5) ? 'ok' : 'bad', 'Purlin lines of the same height', hs.map((x) => Math.round(x)).join(' · '), 'For panels that lie flat', 'parts');
     }
     if (!ordered) return out;
     // the panels on it
@@ -375,23 +378,23 @@
     const key0 = sortSets(t)[0];
     if (key0) {
       const g = K.geom(kit, key0, { L: longest.L, W: longest.W, T: longest.T || 35 }, K.CIVIL, 0);
-      add('rows', g && g.rowGap >= 5 ? 'ok' : 'bad', 'The two rows of panels clear of each other', g ? Math.round(g.rowGap) + ' mm apart' : '', 'With the longest panel listed, ' + longest.L.toLocaleString('en-IN'), 'frame');
+      add('rows', g && g.rowGap >= 5 ? 'ok' : 'bad', 'Gap between the two rows of panels', g ? Math.round(g.rowGap) + ' mm apart' : '', 'With the longest panel listed, ' + longest.L.toLocaleString('en-IN'), 'frame');
     }
     // the sets
     const on = offered(t), w = (S && S.panel && S.panel.W) || 1134;
     const places = on.map((k) => K.slots(kit, k, w));
     if (!sortSets(t).length) add('sets', 'bad', 'At least one set', 'None', '', 'sets');
-    else add('sets', on.length && places.every((x) => x > 0) ? 'ok' : 'bad', "Each set's purlins carry its panels", on.length ? places.join(' · ') + ' slots' : 'No set offered', 'Panels ' + w.toLocaleString('en-IN') + ' wide', 'sets');
+    else add('sets', on.length && places.every((x) => x > 0) ? 'ok' : 'bad', 'Purlins as long as the panels of each set', on.length ? places.join(' · ') + ' slots' : 'No set offered', 'Panels ' + w.toLocaleString('en-IN') + ' wide', 'sets');
     if (t.build.rear !== 'none') {
       const short = [];
       for (const k of sortSets(t)) { const z = t.sets[k], hole = z.rear - 2 * (f.rearHole || 0); z.J.forEach((j) => { if (hole < j) short.push(z.label); }); }
       const lens = sortSets(t).map((k) => t.sets[k].rear);
-      add('rear', short.length ? 'bad' : 'ok', 'The rear bracing spans each bay', lens.length ? Math.min(...lens).toLocaleString('en-IN') + ' to ' + Math.max(...lens).toLocaleString('en-IN') : '', short.length ? 'Shorter than its bay: ' + short.join(', ') : '', 'sets');
+      add('rear', short.length ? 'bad' : 'ok', 'Rear bracing as long as each bay', lens.length ? Math.min(...lens).toLocaleString('en-IN') + ' to ' + Math.max(...lens).toLocaleString('en-IN') : '', short.length ? 'Shorter than its bay: ' + short.join(', ') : '', 'sets');
     }
     // 6.16.0: the tables made of its sets joined by their purlins, up to 20 panels
     if (on.length) {
       const more = K.tablesOf(kit, t.coat, w).filter((x) => K.partsOf(x.key).length > 1).map((x) => K.panelsOfKey(x.key));
-      if (more.length) add('join', 'ok', 'Tables of its sets joined, up to 20 panels', more.join(', ') + ' panels', 'Their purlins lap ' + t.lap + ' mm at the joint and are bolted', 'sets');
+      if (more.length) add('join', 'ok', 'Joined sets, up to 20 panels', more.join(', ') + ' panels', 'Their purlins lap ' + t.lap + ' mm at the joint and are bolted', 'sets');
     }
     for (const k of sortSets(t)) if (t.sets[k].trial) add('trial-' + k, 'warn', t.sets[k].label + ' set on trial', t.sets[k].offered ? 'Offered' : 'Not offered', t.sets[k].note || 'To be confirmed by the supplier', 'sets');
     if (t.holes && t.holes.punched) {
@@ -401,7 +404,7 @@
       if (lens.length) {
         const off = [];
         for (const k of sortSets(t)) { const hl = holesOf(t, k, t.holes.panelW); for (const p of hl.pieces) if (p.measured && p.miss.length && !off.includes(p.len)) off.push(p.len); }
-        add('measured', off.length ? 'warn' : 'ok', 'Holes as measured on the purlins', off.length ? 'Not where the panels are' : lens.map((k) => Number(k).toLocaleString('en-IN')).join(', ') + ' measured', off.length ? 'Pieces ' + off.map((x) => x.toLocaleString('en-IN')).join(', ') + ': a panel ' + t.holes.panelW.toLocaleString('en-IN') + ' wide is bolted where no hole was measured' : 'Each panel bolt has its hole', 'sets');
+        add('measured', off.length ? 'warn' : 'ok', 'Holes as measured on the purlins', off.length ? 'Not at the panel bolts' : lens.map((k) => Number(k).toLocaleString('en-IN')).join(', ') + ' measured', off.length ? 'Pieces ' + off.map((x) => x.toLocaleString('en-IN')).join(', ') + ': a panel ' + t.holes.panelW.toLocaleString('en-IN') + ' wide needs a hole that was not measured' : 'A hole for each panel bolt', 'sets');
       }
     }
     return out;
@@ -410,8 +413,8 @@
 
   /* ---------- 6.14.2: where each number comes from, a blank type, the column distances ---------- */
   /* the sources a number can have (sixth paper, 2.3), with Bharat's own word, which several of ASK's numbers rest on */
-  const SRC = { measured: 'Measured', drawing: "Supplier's drawing", invoice: 'Invoice', photo: 'Read from a photo', word: "Owner's word", assumed: 'Assumed' };
-  const SRC_SHORT = { measured: 'Measured', drawing: 'Drawing', invoice: 'Invoice', photo: 'Photo', word: "Owner's word", assumed: 'Assumed' };
+  const SRC = { measured: 'Measured', drawing: "Supplier's drawing", invoice: 'Invoice', photo: 'Read from a photo', word: 'Confirmed by the owner', assumed: 'Assumed' };
+  const SRC_SHORT = { measured: 'Measured', drawing: 'Drawing', invoice: 'Invoice', photo: 'Photo', word: 'Owner', assumed: 'Assumed' };
   const UNSURE = { photo: true, assumed: true };
   function srcOf(t, path) {
     const m = (t && t.src) || {};
@@ -422,7 +425,7 @@
   function setSrc(t, path, k) { t.src = t.src || {}; if (SRC[k]) t.src[path] = k; }
   /* the frame's numbers, as the type's page lists them (the front to back distance is in Column distances) */
   const FRAME_KEYS = ['colFront', 'colBack', 'rafter', 'D', 'seat', 'E.0', 'E.1', 'E.2', 'E.3', 'side.colDown', 'side.rafterBack'];
-  const FRAME_NAMES = { colFront: 'front column', colBack: 'rear column', rafter: 'rafter length', D: 'rafter before the front column', seat: 'rafter top above the column top', 'E.0': 'purlin line 1', 'E.1': 'purlin line 2', 'E.2': 'purlin line 3', 'E.3': 'purlin line 4', 'side.colDown': 'side bracing, down the column', 'side.rafterBack': 'side bracing, along the rafter' };
+  const FRAME_NAMES = { colFront: 'front column', colBack: 'rear column', rafter: 'rafter length', D: 'rafter past the front column', seat: 'rafter top above the column top', 'E.0': 'purlin line 1', 'E.1': 'purlin line 2', 'E.2': 'purlin line 3', 'E.3': 'purlin line 4', 'side.colDown': 'side bracing, lower bolt', 'side.rafterBack': 'side bracing, upper bolt' };
   const getPath = (o, path) => path.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
   const typed = (v) => v != null && isFinite(v);
   const steelKeys = (t) => ['column', 'rafter', 'purlin'].concat(t.build.side === 'none' ? [] : ['side'], t.build.rear === 'none' ? [] : ['rear']);
@@ -467,7 +470,7 @@
       return { state: 'bad', text: 'To fill: ' + bits.join(', ') + '.' };
     }
     const u = unsure(t);
-    if (!u.length) return { state: 'ok', text: 'Complete. Every number from a drawing, an invoice, a measurement or the owner\'s word.' };
+    if (!u.length) return { state: 'ok', text: 'Complete. Every value from a drawing, an invoice, a measurement or the owner.' };
     return { state: 'warn', text: 'Complete. To measure: ' + u.map((x) => x.what + ' (' + SRC[x.src].toLowerCase() + ')').join(', ') + '.' };
   }
   /* a type with no numbers, for another kit than ASK's (Bharat, 11 Dec, 21:40: "if i hand out ths app to someone else
@@ -513,6 +516,17 @@
         if (!t.sets[k]) t.sets[k] = clone(d.sets[k]);
         else { t.sets[k].offered = true; delete t.sets[k].trial; }
       }
+    }
+    return types;
+  }
+  /* settings kept before 7.0.0 (version 18): the notes on where a number is from named persons and the supplier's papers in the words of a letter; the notes of his two types, and of the copies made
+     of them, take today's words. A note somebody typed stays */
+  function upgrade18(types) {
+    const old = /\bBharat\b|^ASK's |^The (ZAM )?invoice writes |^The ZAM invoice; /;
+    for (const t of Array.isArray(types) ? types : []) {
+      const d = DEFAULTS.find((x) => x.id === t.id) || (t.coat === 'zam' ? ASK_ZAM : ASK_HDG);
+      const go = (x, y) => { if (!x || typeof x !== 'object') return; if (typeof x.note === 'string' && old.test(x.note)) { if (y && y.note) x.note = y.note; else delete x.note; } for (const k of Object.keys(x)) go(x[k], y && y[k]); };
+      go(t, d);
     }
     return types;
   }
@@ -619,6 +633,6 @@
   }
 
   RP.types = { COATS, GROUPS, STOCK, ELEVATED, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, coatAbbr, heightText, shortOf, productOf, oldName, groupOf, stockOf, columnsText, siteName, siteStock, extStock, products, kitName, kitInfo, standing, standText, extText, nowName, docText, clientText, anchoring, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, summary, holesOf, readHoles, fileOf, fromFile, clone,
-    SRC, SRC_SHORT, UNSURE, srcOf, setSrc, FRAME_KEYS, FRAME_NAMES, missing, unsure, sourceLine, blank, columns, DIAG_OK, upgrade14, upgrade15 };
+    SRC, SRC_SHORT, UNSURE, srcOf, setSrc, FRAME_KEYS, FRAME_NAMES, missing, unsure, sourceLine, blank, columns, DIAG_OK, upgrade14, upgrade15, upgrade18 };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.types;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

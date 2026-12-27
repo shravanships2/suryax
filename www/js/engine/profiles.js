@@ -222,7 +222,7 @@
     if (!K) return [{ L: '', text: 'Select the profile' }];
     for (const L of K.dims) {
       if (kind === 'hat' && L === 'L') continue;
-      if (!(d && d[L] > 0)) out.push({ L, text: NAMES[kind][L][0] + ' is not filled' });
+      if (!(d && d[L] > 0)) out.push({ L, text: NAMES[kind][L][0] + ' not entered' });
     }
     if (out.length) return out;
     const t = d.t;
@@ -231,22 +231,22 @@
     switch (kind) {
       case 'lipc':
         flat('D', 4 * t + 10); flat('B', 3 * t + 5); flat('C', 2 * t);
-        if (d.C >= d.B) out.push({ L: 'C', text: 'A lip shorter than its flange' });
+        if (d.C >= d.B) out.push({ L: 'C', text: 'The lip must be shorter than the flange' });
         if (d.C >= d.D / 2) out.push({ L: 'C', text: 'The two lips would meet' });
         break;
       case 'c': flat('D', 4 * t + 10); flat('B', 3 * t + 5); break;
       case 'hat':
         flat('H', 4 * t + 10); flat('A', 3 * t + 5); flat('F', 3 * t + 3);
-        if ((d.B || d.A) < d.A) out.push({ L: 'B', text: 'The foot of the sides is narrower than the top: a hat widens to its foot' });
-        if ((d.B || d.A) - d.A > 2 * d.H) out.push({ L: 'B', text: 'The sides lean more than 45°' });
-        if (d.L && d.L >= d.F) out.push({ L: 'L', text: 'A lip shorter than its flange' });
-        if (d.L && d.L >= d.H / 2) out.push({ L: 'L', text: 'A lip less than half the height' });
+        if ((d.B || d.A) < d.A) out.push({ L: 'B', text: 'The bottom width must be the top width or more' });
+        if ((d.B || d.A) - d.A > 2 * d.H) out.push({ L: 'B', text: 'The sides slope more than 45°' });
+        if (d.L && d.L >= d.F) out.push({ L: 'L', text: 'The lip must be shorter than the flange' });
+        if (d.L && d.L >= d.H / 2) out.push({ L: 'L', text: 'The lip must be less than half the height' });
         break;
       case 'angle': flat('A', 4 * t); flat('B', 4 * t); break;
       case 'shs': flat('A', 5 * t); break;
       case 'rhs': flat('H', 5 * t); flat('W', 5 * t); break;
       case 'strut': flat('W', 5 * t); flat('H', 5 * t); if (d.C != null && d.C >= d.W / 2 - t) out.push({ L: 'C', text: 'The lips would close the slot' }); break;
-      case 'z': flat('D', 4 * t + 10); flat('B', 3 * t + 5); flat('C', 2 * t); if (d.C >= d.B) out.push({ L: 'C', text: 'A lip shorter than its flange' }); break;
+      case 'z': flat('D', 4 * t + 10); flat('B', 3 * t + 5); flat('C', 2 * t); if (d.C >= d.B) out.push({ L: 'C', text: 'The lip must be shorter than the flange' }); break;
     }
     return out;
   }
