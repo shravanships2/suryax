@@ -9,8 +9,8 @@ which time, what the parts agree on, how to test. Kept current by Claude, the le
 |---|---|---|
 | 0 | The lead: the branch, SuryaX Test, its release, the joints for new files | done, 27 Dec |
 | 1 | Agent 1, the 3D look (`a1-look.md`), and agent 2, the building process, Indian roofs, cities, required measurements (`a2-build.md`, `build-process.md`, `indian-roofs.md`) | **done, 27 Dec**. With it, built ahead by the lead: Full view and the six points of the customer page (so that agents 3 and 4 work on the last layout) |
-| 2 | Agent 3 (UI at 360 px, settings, Owner account) | next |
-| 3 | Agent 4 (icons, motion, language, opening) | waits for 2 |
+| 2 | Agent 3: every screen at 360 px, the settings in three places, the Owner account (`a3-ui.md`, `settings.md`). With it, from the lead's own two houses worked by hand (Lucknow, Bengaluru): things stand where they are tapped on a roof of any shape, sides and neighbours by name, a new outline keeps what was said of its walls, a solar water heater and the door of the headroom are kept free by the layout and asked or said where they are not, the objects' pictures rendered with Blender | **done, 28 Dec** |
+| 3 | Agent 4: icons, words, motion, the SuryaX opening (`a4-words.md`) | next |
 | 4 | The lead: the documents finished (old ones to `docs/archive/`, the reader's test, the copies in the project STG), the first rating | mostly written |
 | 5 | Improvement rounds, 5 at the most, one fresh reviewer each | waits for 4 |
 
@@ -23,8 +23,7 @@ Live only on his words "go live". Until then nothing is pushed to `main` or to `
 - `window.SURYAX_ARKA.channel === 'next'` in the test app (`js/testapp.js`, the lead's file; the hooks in `arka.js` and `linkui.js`): its plans go to a table of their own in Arka (`suryax_test_*`, Arka's request R97,
   in the test database since 27 Dec, 14:50); a plan of SuryaX is opened there as a copy, never written; its design links stay on the phone and do not open on the web (the message and the sheet say so); no PDF goes to
   Google Drive. The finger flow `testapp700` holds it: none of SuryaX's own functions is called, its plans are the same to the last letter.
-- Company settings in Arka (`suryax_settings_get`, `suryax_settings_set`, `manage` and `settings_version` in `suryax_me`; Arka's request R98, in the test database since 27 Dec): the server's side of the Owner account is there and
-  tested; the app's side is agent 3's.
+- Company settings in Arka (`suryax_settings_get`, `suryax_settings_set`, `manage` and `settings_version` in `suryax_me`; Arka's request R98, in the test database since 27 Dec): the lock of the Owner account is there, tested with one owner and one employee login; the app's side is `js/company.js`, `js/settings.js` (`docs/now/settings.md`).
 - Branches `next/<name>`: work on the way. A push to one runs the engine tests and all finger tests on GitHub (six machines, about 20 minutes), builds nothing.
 
 ## Rules for everybody
@@ -46,9 +45,9 @@ Live only on his words "go live". Until then nothing is pushed to `main` or to `
 
 | Stage | Files | Whose |
 |---|---|---|
-| 2 | `www/js/look/*`, `www/js/engine/looks.js`, `www/js/full.js`, `www/css/full.css`, `www/js/page/*`, `www/css/design.css`, `.github`, `android`, `tools/*.sh`, `tools/build.mjs`, `tools/web-*`, `CLAUDE.md`, `docs/` but the reports of agent 3 | the lead |
-| 2 | `www/js/elecui.js`, `www/js/engine/elec.js` (the Electrical layout) | nobody |
-| 2 | all other files of `www`, `test`, `tools/dev`, `docs/next/settings.md`, `docs/next/a3-ui.md` | agent 3 |
+| 3 | `.github`, `tools/*.sh`, `tools/build.mjs`, `tools/web-*`, `CLAUDE.md`, `docs/` but the report of agent 4, `docs/now/words.md` and `docs/now/home.md`; in `www/js/engine/plan.js`, `solar.js`, `layout.js`, `shade.js`, `report.js` all that is worked out | the lead |
+| 3 | The behaviour of the Electrical layout | nobody |
+| 3 | all other files of `www`, `test`, `tools/dev`, the words in every file, `docs/next/a4-words.md` | agent 4 |
 
 A change wanted in a file that is not yours: write it in your report with the exact old and new text; the lead sees to it.
 
