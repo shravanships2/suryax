@@ -12,6 +12,8 @@
 
   /* the ways a table may run on a roof: along its walls, the one facing nearest the south (and a
      second when a roof is not square), or square to the south */
+  // 7.0.0: laid out by the sun of the plan's city (S itself for a plan without one and for the company's own place)
+  const own = (plan, S) => (RP.cities && RP.cities.settings ? RP.cities.settings(plan, S) : S);
   function directions(plan, surf, W) {
     if (plan.solar.facing === 'south') return [G.norm360(W.faces - 180)];
     const cand = new Map();
@@ -31,8 +33,16 @@
   }
 
   /* the roofs of our house where panels may go */
+  // 7.0.0: of a roof-only plan the part that was mapped (w.use): the places are looked for in it alone
+  const partOf = (w) => (w && w.use ? Object.assign({}, w, { inner: w.use, c: G.centroid(w.use), area: Math.abs(G.area(w.use)) }) : w);
   function roofs(W) {
-    return W.ours.filter((w) => w.shape === 'prism' && (w.b.solar != null ? w.b.solar : w.k.solar) && w.area > 3e6);
+    // (7.0.0: concrete roofs only: RP.plan.ROOFS)
+    return W.ours.filter((w) => PL.takesPanels(w)).map(partOf).filter((w) => w.area > 3e6);
+  }
+  /* 7.0.0: why a plan has no roof for panels of ours: the one line of its roof type, or that no roof is set for them */
+  function noRoof(W) {
+    const w = W.house && PL.roofLine(PL.roofOf(W.house.b)) ? W.house : W.ours.find((x) => x.k.solar && PL.roofLine(PL.roofOf(x.b)));
+    return w ? PL.roofLine(PL.roofOf(w.b)) : 'No roof of the house is set for panels. Select a roof and enable Panels on top.';
   }
 
   /* The panel columns of each set of a table, left to right: a table of joined sets ('2x3+2x3') is
@@ -109,7 +119,8 @@
     return skip.sort((a, b) => a - b);
   }
 
-  async function place(plan, S, opts) {
+  async function place(plan, S0, opts) {
+    const S = own(plan, S0);
     const o = opts || {};
     const pause = o.pause || null, cancelled = o.cancelled || (() => false);
     // 6.17.0: a table the person locked stays where it is; the rest is laid out round it, for the panels still wanted.
@@ -120,7 +131,7 @@
     const want0 = SO.panelsWanted(plan);
     const W = PL.world(plan, S);
     const surfs = roofs(W);
-    if (!surfs.length) return { placed: 0, want: want0, why: 'No roof of the house is set for panels. Select a roof and enable Panels on top.' };
+    if (!surfs.length) return { placed: 0, want: want0, why: noRoof(W) };
     const st = plan.solar.structure;
     const built = SO.build(plan, W, S), theirs = built.filter((g) => !g.ours), fixed = built.filter((g) => g.ours);
     const have = fixed.reduce((a, g) => a + g.count, 0), want = want0 === Infinity ? Infinity : Math.max(0, want0 - have);
@@ -370,7 +381,8 @@
     const own = placed.filter((g) => g && g.ours !== false && g.panels && g.panels.length).concat((old || []).filter((g) => g.panels && g.panels.length));
     if (!own.length) return null;
     const suns = [];
-    for (let h = 9; h <= 15; h++) { const x = SH.sunAt(S.location, W.faces, '12-21', h); if (x.el > 3) suns.push(x.s); }
+    // 7.0.0: south of the tropic on 21 June as well, when the sun passes north of the zenith
+    for (const day of RP.cities && RP.cities.south(S.location) ? ['12-21', '6-21'] : ['12-21']) for (let h = 9; h <= 15; h++) { const x = SH.sunAt(S.location, W.faces, day, h); if (x.el > 3) suns.push(x.s); }
     if (!suns.length) return null;
     const pts = [];
     let zLow = Infinity, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -459,7 +471,7 @@
         const gapW = plan.solar.wallGap != null ? plan.solar.wallGap : S.wallGap;
         // a cut table keeps the wall gap all round; a kit table may come near a low wall, so its
         // blocks only have to stand inside the walls and the check decides the rest
-        const usable = kg ? surf.inner : G.inset(surf.inner, gapW);
+        const usable = kg ? surf.inner : surf.cont ? G.insetEdges(surf.inner, surf.cont.map((c) => (c ? 0 : gapW))) : G.inset(surf.inner, gapW);
         if (!usable) continue;
         // the spots the middle of the table may take, on a grid along the table's own axes
         const loc = usable.map((q) => g0.local(q));
@@ -575,8 +587,9 @@
      no shade at all */
   const oldOn = (W, theirs) => (theirs || []).filter((g) => { const w = g.surf || W.by.get(g.on); return !!(w && w.own); });
   const factorOf = (g, S) => SH.directionFactor(Math.round(g.tiltDeg * 10) / 10, g.facing, S.location);
-  function yearOf(plan, S, W, gs, theirs) {
-    const sh = SH.panelsShade(W, (theirs || []).concat(gs), plan, S, {}), old = oldOn(W, theirs);
+  function yearOf(plan, S0, W, gs, theirs) {
+    const S = own(plan, S0);
+    const sh = SH.panelsShade(W, (theirs || []).concat(gs), plan, S, { check: true }), old = oldOn(W, theirs);
     let sum = 0, dec = 0, kept = 0, full = 0, all = 0;
     for (const g of gs) {
       const f = factorOf(g, S);
@@ -628,9 +641,10 @@
      roofs. ids: only these tables, the others stay. A table that does not fit where it stands is placed first.
      Gives { tables: [{ id, on, cx, cy, az, size, skip }], moved (how many), before, after (in panels in full sun),
      why } or null when cancelled */
-  async function best(plan, S, o) {
+  async function best(plan, S0, o) {
+    const S = own(plan, S0);
     const opt = o || {}, W = PL.world(plan, S), all = SO.build(plan, W, S), theirs = all.filter((g) => !g.ours), ours = all.filter((g) => g.ours), maps = new Map();
-    const surfs = opt.surfs ? opt.surfs.map((id) => W.by.get(id)).filter(Boolean) : roofs(W), ids = opt.ids ? new Set(opt.ids) : null;
+    const surfs = opt.surfs ? opt.surfs.map((id) => partOf(W.by.get(id))).filter(Boolean) : roofs(W), ids = opt.ids ? new Set(opt.ids) : null;
     const ctx = { pause: opt.pause || null, cancelled: opt.cancelled || (() => false), st: plan.solar.structure };
     const move = ours.filter((g) => !ids || ids.has(g.id)), stay = ours.filter((g) => ids && !ids.has(g.id));
     if (!move.length || !surfs.length) return { tables: [], moved: 0, before: 0, after: 0, why: surfs.length ? 'No table to move.' : 'No roof of the house is set for panels. Select a roof and enable Panels on top.' };
@@ -696,9 +710,10 @@
   /* 6.16.0: the best place for a new table on these roofs, beside the tables there: its middle, its facing, the share of
      the year it would keep; null when there is no room. keys: the sizes to try, the first that fits is taken; each a key, or
      { key, count } when it is to hold fewer panels than its places */
-  async function spot(plan, S, W, keys, o) {
+  async function spot(plan, S0, W, keys, o) {
+    const S = own(plan, S0);
     const opt = o || {}, all = opt.tables || SO.build(plan, W, S), theirs = all.filter((g) => !g.ours), ours = all.filter((g) => g.ours && !(opt.without && opt.without.has(g.id)));
-    const surfs = opt.surfs ? opt.surfs.map((id) => W.by.get(id)).filter(Boolean) : roofs(W), maps = opt.maps || new Map();
+    const surfs = opt.surfs ? opt.surfs.map((id) => partOf(W.by.get(id))).filter(Boolean) : roofs(W), maps = opt.maps || new Map();
     const ctx = { pause: opt.pause || null, cancelled: opt.cancelled || (() => false), st: plan.solar.structure, theirs };
     const kit = plan.solar.kit || K.KIT;
     for (const x of keys) {
@@ -724,7 +739,8 @@
      middle of the biggest pocket), playU, playV (how far it can still move, along the rows and
      front to back), out (mm of glass outside the house when it fits no other way) } or
      { ok: false, why } with the one reason and its mm. */
-  function fitsHere(plan, S, W, surf, size, az, others, extra) {
+  function fitsHere(plan, S0, W, surf0, size, az, others, extra) {
+    const S = own(plan, S0), surf = partOf(surf0);
     const mm = (v) => Math.round(v).toLocaleString('en-IN');
     // 6.5: a table with its own column height is tried with it
     const t0 = Object.assign(SO.makeTable(plan, surf.id, surf.c, az, null, null, size), { id: '_probe' }, extra != null ? { extra } : {});
@@ -769,6 +785,6 @@
     return { ok: true, at: [Math.round(at[0]), Math.round(at[1])], playU: (best.i1 - best.i0) * step, playV: (best.j1 - best.j0) * step, out: Math.round(out), pockets: best.n };
   }
 
-  RP.layout = { place, best, spot, yearOf, directions, roofs, fitsHere, setsOf, emptyPlaces, lockedOver, NEAR };
+  RP.layout = { place, best, spot, yearOf, directions, roofs, partOf, noRoof, fitsHere, setsOf, emptyPlaces, lockedOver, NEAR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.layout;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

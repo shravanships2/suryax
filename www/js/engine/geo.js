@@ -216,11 +216,35 @@
     }
     return out;
   }
+  /* 7.0.0: does a counter-clockwise outline turn left at every corner; and an outline cut into triangles (ears cut off one by one), for a solid under a sloping plane */
+  function convex(p) {
+    const n = p.length;
+    for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], c = p[(i + 2) % n]; if (cross(b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]) < -1e-3) return false; }
+    return true;
+  }
+  function triangles(p) {
+    const v = ccw(p), out = [];
+    let guard = 200;
+    while (v.length > 3 && guard--) {
+      let cut = false;
+      for (let i = 0; i < v.length; i++) {
+        const a = v[(i + v.length - 1) % v.length], b = v[i], c = v[(i + 1) % v.length];
+        if (cross(b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]) <= 1e-3) continue;
+        const t = [a, b, c];
+        if (v.some((q) => q !== a && q !== b && q !== c && inPoly(t, q[0], q[1]))) continue;
+        out.push(t); v.splice(i, 1); cut = true;
+        break;
+      }
+      if (!cut) break;
+    }
+    if (v.length >= 3) out.push(v.slice(0, 3));
+    return out;
+  }
   const angDeg = (d) => (Math.atan2(d[1], d[0]) * 180) / Math.PI;
   const norm180 = (a) => { let x = ((a % 360) + 360) % 360; if (x > 180) x -= 360; return x; };
   const norm360 = (a) => ((a % 360) + 360) % 360;
   const round = (p) => p.map((v) => [Math.round(v[0]), Math.round(v[1])]);
 
-  RP.geo = { EPS, area, ccw, centroid, bbox, bbOverlap, inPoly, segX, segHitsPoly, overlap, inside, distSeg, distToPoly, polyDist, edge, lineX, inset, insetEdges, clipHalf, rot, rect, circle, clipConvex, selfCrosses, tidy, angDeg, norm180, norm360, round };
+  RP.geo = { EPS, area, ccw, centroid, bbox, bbOverlap, inPoly, segX, segHitsPoly, overlap, inside, distSeg, distToPoly, polyDist, edge, lineX, inset, insetEdges, clipHalf, rot, rect, circle, clipConvex, selfCrosses, tidy, convex, triangles, angDeg, norm180, norm360, round };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.geo;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -99,8 +99,8 @@ test('6.14.2: a wall with a building against it has no chajja to stand a parapet
 test('6.14.2: the tank\'s name with its litres as a number is written', () => {
   const p = PL.samplePlan(S), W = PL.world(p, S);
   const tank = W.list.find((w) => w.kind === 'tank');
-  assert.equal(tank.label, 'Tank 1,000 L');
-  assert.equal(PL.low(tank.label), 'tank 1,000 L');
+  assert.equal(tank.label, 'Water tank 1,000 L');
+  assert.equal(PL.low(tank.label), 'water tank 1,000 L');
 });
 
 test('6.14.2: the trade\'s terms: no Sun score on a screen, the PDF, the video or the message', () => {

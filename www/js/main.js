@@ -124,11 +124,11 @@
     if (sh === 'wallcolour') RP.build.wallColour();
     if (sh === 'road') RP.build.road();
     if (sh === 'checks') RP.share.checks();
-    // 6.15.1: To measure (once the shade is counted, for its weights), and Quick start over the open plan
+    // 6.15.1: To measure (once the shade is counted, for its weights)
     if (sh === 'tomeasure') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); RP.share.toMeasure(); }
     // 6.17.4: the measurement run started (sheet=run: the pad of its first number, the dimension on the model)
-    if (sh === 'run') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); const R = RP.report, st = A.state; if (!st.res.shade) R.shadeOf(st.plan, A.S, st.res); const list = A.measureNow(); RP.build.runMeasure(R.measureOrder(list, R.weigh(st.plan, A.S, st.res, list))); }
-    if (sh === 'quick') RP.build.quickStart();
+    // (7.0.0: the run of the app: what is required, once the engine has worked it out)
+    if (sh === 'run') { for (let i = 0; i < 400 && !A.needs(); i++) await new Promise((r) => setTimeout(r, 100)); RP.adding.measure(); }
     if (sh && sh.startsWith('settings')) RP.share.settings(sh.split('-')[1]);
     if (sh === 'direction') RP.build.direction();
     if (sh === 'fits') RP.solarui.fitsHere();
@@ -174,7 +174,7 @@
     if (q.get('tool') === 'height') RP.tools.height({ kind: 'on', title: 'Height of the tank', onDone: () => {} });
     if (q.get('tool') === 'compass') RP.tools.compass({ onDone: () => {} });
     // 6.16.0: the facing from a shadow, at 11 am of 21 December (so the picture is the same at any hour)
-    if (q.get('tool') === 'sun') RP.tools.sunFacing({ poly: A.state.res.W.house.poly, faces: A.state.plan.site.faces, location: A.S.location, now: Date.UTC(2026, 11, 21, 5, 30), onDone: () => {} });
+    if (q.get('tool') === 'sun') RP.tools.sunFacing({ poly: A.state.res.W.house.poly, faces: A.state.plan.site.faces, location: A.PS().location, now: Date.UTC(2026, 11, 21, 5, 30), onDone: () => {} });
     if (q.get('trace')) RP.picture.startTrace();
     // 7.0.0: Full view (here, at the end: a thing selected or a tab asked for by the link ends it)
     if (q.get('full')) RP.full.to(true);

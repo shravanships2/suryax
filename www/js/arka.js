@@ -403,6 +403,9 @@
   K.apply = function (p, l) {
     p.lead = { id: l.id, code: l.code || '', name: l.name || '' };
     p.doc = Object.assign({}, p.doc || {}, { id: l.code || '' });
+    // 7.0.0: a plan without a city takes the lead's (by the city's name, the area, the address, else the place on the map): its sun and its units per kW
+    const city = p.site && !p.site.cityId ? RP.cities.match([l.city, l.area, l.address], app().S) || (l.lat != null && l.lng != null ? (RP.cities.nearest(l.lat, l.lng, app().S) || {}).city : null) : null;
+    if (city) RP.cities.put(p, city);
     const rq = l.requirement;
     if (!rq) return p;
     const S = app().S, watt = parseInt(String(rq.panel_watt || '').replace(/\D/g, ''), 10), brand = String(rq.panel_brand || '').trim().toLowerCase();

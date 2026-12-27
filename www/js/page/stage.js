@@ -75,7 +75,7 @@
     const low = best({ box: VW.box(res, { table: main, pad: 600 }), table: main, yaws: [y0 + 0.6 * s0, y0 - 0.6 * s0, y0 + 0.9 * s0, y0 - 0.9 * s0], pitch: 0.2, margin: 0.1, open: true }) || { yaw: y0 + 0.6, pitch: 0.2 };
     const side = (seatSide = Math.sign(Math.atan2(Math.sin(low.yaw - y0), Math.cos(low.yaw - y0))) || 1);
     // straight over the front of the house: its walls stand upright on the screen, nearly a plan
-    const front = near(0, b0.yaw), roof = (H ? H.poly : main.foot).map((q) => [q[0], q[1], H ? H.top : main.base]).concat(table);
+    const front = near(0, b0.yaw), roof = (H ? (H.cont ? [].concat(H.part, ...W.list.filter((w) => w.parent === H.id && w.shape !== 'zone').map((w) => w.poly)) : H.poly) : main.foot).map((q) => [q[0], q[1], H ? H.top : main.base]).concat(table);
     const arc = pathOf('12-21'), sunPts = arc ? [].concat(...arc.days.slice(0, 2).map((d) => d.pts.filter((_, i) => i % 6 === 0))).concat(roof) : house;
     const sun = VW.best(res, { aspect: 1.05, pitch: 0.5, points: sunPts, margin: 0.1, yaws: FR.south(W.faces) }) || b0;
     // the open side of the table, close: from a little under its slope the steel that carries the panels is seen. From the
@@ -559,7 +559,8 @@
     if (p) for (const [b, t] of [[0, 'N'], [90, 'E'], [180, 'S'], [270, 'W']]) { const v = SH.vec(b, 0, res.W.faces); mark({ set: 'plan', kind: 'dir', ch: 'sun', a: [p.c[0] + v[0] * p.r * 1.06, p.c[1] + v[1] * p.r * 1.06, p.c[2]], text: t }); }
   }
   /* The room round our tables on their roof: from the middle of each side of the whole group, straight out to the inner
-     face of the parapet: [{ side, a, b, mm, z }]. A side that passes the parapet has no line */
+     face of the parapet: [{ side, a, b, mm, z }]. A side that passes the parapet has no line. 7.0.0: nor one toward a side
+     where the roof goes on past the part in use (surf.cont): there is no parapet, and how far the roof goes was not measured */
   ST.gaps = function () {
     const g = main, sf = g.surf;
     if (!sf || !sf.inner) return [];
@@ -567,11 +568,11 @@
     const a0 = Math.min(...pts.map((q) => q[0])), a1 = Math.max(...pts.map((q) => q[0])), b0 = Math.min(...pts.map((q) => q[1])), b1 = Math.max(...pts.map((q) => q[1]));
     const inner = sf.inner.map((q) => g.local(q)), out = [];
     // the least way out over a side: from its middle and from points along it
-    const ray = (o, d) => { let best = Infinity; for (let i = 0; i < inner.length; i++) { const p = inner[i], q = inner[(i + 1) % inner.length], ex = q[0] - p[0], ey = q[1] - p[1], den = d[0] * ey - d[1] * ex; if (Math.abs(den) < 1e-9) continue; const t = ((p[0] - o[0]) * ey - (p[1] - o[1]) * ex) / den, s = ((p[0] - o[0]) * d[1] - (p[1] - o[1]) * d[0]) / den; if (t > 0 && s >= -1e-6 && s <= 1 + 1e-6) best = Math.min(best, t); } return best; };
+    const ray = (o, d) => { let best = Infinity, on = -1; for (let i = 0; i < inner.length; i++) { const p = inner[i], q = inner[(i + 1) % inner.length], ex = q[0] - p[0], ey = q[1] - p[1], den = d[0] * ey - d[1] * ex; if (Math.abs(den) < 1e-9) continue; const t = ((p[0] - o[0]) * ey - (p[1] - o[1]) * ex) / den, s = ((p[0] - o[0]) * d[1] - (p[1] - o[1]) * d[0]) / den; if (t > 0 && s >= -1e-6 && s <= 1 + 1e-6 && t < best) { best = t; on = i; } } return [best, on]; };
     for (const [side, d, line] of [['front', [0, -1], (k) => [mix(a0, a1, k), b0]], ['rear', [0, 1], (k) => [mix(a0, a1, k), b1]], ['left', [-1, 0], (k) => [a0, mix(b0, b1, k)]], ['right', [1, 0], (k) => [a1, mix(b0, b1, k)]]]) {
       let pick = null;
-      for (const k of [0.5, 0.3, 0.7, 0.12, 0.88]) { const o = line(k); if (!G.inPoly(inner, o[0], o[1])) { pick = null; break; } const t = ray(o, d); if (isFinite(t) && (!pick || t < pick.t - 40)) pick = { o, t }; }
-      if (!pick || pick.t < 60) continue;
+      for (const k of [0.5, 0.3, 0.7, 0.12, 0.88]) { const o = line(k); if (!G.inPoly(inner, o[0], o[1])) { pick = null; break; } const [t, i] = ray(o, d); if (isFinite(t) && (!pick || t < pick.t - 40)) pick = { o, t, i }; }
+      if (!pick || pick.t < 60 || (sf.cont && sf.cont[pick.i])) continue;
       const a = g.at(pick.o[0], pick.o[1]), b = g.at(pick.o[0] + d[0] * pick.t, pick.o[1] + d[1] * pick.t);
       out.push({ side, a, b, mm: Math.round(pick.t / 10) * 10, z: sf.top + 60 });
     }

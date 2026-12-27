@@ -86,12 +86,12 @@
   function position() {
     const g = main, gaps = ST.gaps(), res = u.res, over = [].concat(...res.ours.map((t) => (t.fit && t.fit.out) || []));
     const name = { front: 'Front', rear: 'Rear', left: 'Left', right: 'Right' };
-    const area = res.ours.reduce((a, t) => a + t.Wu * t.Dv, 0), roofs = [...new Map(res.ours.filter((t) => t.surf && t.surf.inner).map((t) => [t.surf.id, t.surf])).values()], roof = roofs.reduce((a, s) => a + Math.abs(G.area(s.inner)), 0);
+    const area = res.ours.reduce((a, t) => a + t.Wu * t.Dv, 0), roofs = [...new Map(res.ours.filter((t) => t.surf && t.surf.inner).map((t) => [t.surf.id, t.surf])).values()], part = roofs.some((s) => s.cont), roof = roofs.reduce((a, s) => a + (s.cont ? RP.plan.measured(s).area : Math.abs(G.area(s.inner))), 0);   // (a part of a roof: the area that was measured, not the roof as it is drawn)
     const where = res.ours.length > 1 ? res.ours.length + ' tables of panels' : 'One table of ' + res.count + ' panels';
     return long('position', 'Position on the roof',
       h('p', { text: where + ', facing ' + facing() + '.' + (over.length ? ' The panels reach past the parapet by up to ' + mmt(Math.max(...over.map((o) => o.mm))) + ' (' + feet(Math.max(...over.map((o) => o.mm))) + ').' : gaps.length ? ' Distance to the parapet:' : '') }),
       gaps.length ? h('dl', { class: 'four' }, gaps.map((q) => h('div', {}, h('dt', { text: name[q.side] }), h('dd', {}, h('span', { text: mmt(q.mm) }), h('small', { text: feet(q.mm) }))))) : null,
-      h('p', { class: 'fine', text: 'The panels take ' + sqm(area) + ' (' + sqft(area) + ') of the ' + sqm(roof) + ' (' + sqft(roof) + ') inside the parapet.' }));
+      h('p', { class: 'fine', text: 'The panels take ' + sqm(area) + ' (' + sqft(area) + ') of the ' + sqm(roof) + ' (' + sqft(roof) + ') ' + (part ? 'of the roof in use.' : 'inside the parapet.') }));
   }
   function structure() {
     const [lo, hi] = heights(), free = RP.types.ofPlan(u.plan, u.S).group === 'elevated', person = 1727;
@@ -100,10 +100,10 @@
       rows([['Height, front edge', mmt(lo), feet(lo)], ['Height, rear edge', mmt(hi), feet(hi)], ['Tilt', Math.round(main.tiltDeg) + '\u00b0', 'facing ' + facing()], ['Structure', RP.types.clientText(u.plan, u.S)]]),
       free ? h('p', { class: 'fine', text: 'The person in the view is ' + feet(person) + ' tall.' }) : null);
   }
-  /* The shade over the year in the one line the message and the video say it (R.yearLine: the thin line of the arrester
+  /* The shade over the year in the one line the document, the message and the video say it (R.clientLine: the main line of the design, for its city; the thin line of the arrester
      named only when it counts), then what throws it and when */
   function sunPart() {
-    const S = u.S, y = u.year, sh = u.res.shade, line = y ? R.yearLine(y, S, true) : null, hrs = R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
+    const S = u.S, y = u.year, sh = u.res.shade, line = y ? R.clientLine(u.plan, S, u.res, y) : null, hrs = R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
     const ok = line ? line.ok : !(sh && sh.decPanels), head = line ? line.text : ok ? 'No shade on the panels on 21 December, ' + hrs : sh.decPanels + ' of ' + u.res.count + ' panels in shade on 21 December, ' + hrs;
     const by = y ? y.objects.filter((o) => !o.thin).slice(0, 3).map((o) => o.name + ': ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) + ', ' + (o.days >= 365 ? 'every day' : R.periodsText(o.periods, true).replace(/^./, (c) => c.toLowerCase()))) : [];
     return part('sun', 'Sun and shade',

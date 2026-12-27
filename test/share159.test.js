@@ -4,6 +4,7 @@
    6.19.0: in the form of the messages Bharat pasted (24 Dec): each line of a fact or of a file with its own sign; the
    arrester's shadow not named when it is very small; the figures (R.message) in the same form; the customer's number as
    WhatsApp's links take it.
+   7.0.0: the shade is the plan's main line, of the whole year, the same in the message, the document and the video (R.clientLine).
    node --test test/share159.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -27,7 +28,7 @@ const text = (o, kind, more) => R.shareText(o.plan, S, o.res, null, Object.assig
 
 test('the message with the design PDF: a greeting, one headline, the shade, the file, the contact, the team', () => {
   const o = site('b1'), t = text(o, 'pdf'), L = t.split('\n');
-  assert.strictEqual(t, ['Hi Shravan Chaudhary ji,', '', 'Your rooftop solar design is ready! \uD83D\uDCD0', '', '\u2600\uFE0F No shade on the panels on 21 December, 9 am to 3 pm', '\uD83D\uDCC4 Design document attached', '',
+  assert.strictEqual(t, ['Hi Shravan Chaudhary ji,', '', 'Your rooftop solar design is ready! \uD83D\uDCD0', '', '\u2600\uFE0F No shade from buildings or trees all year, 9 am to 3 pm', '\uD83D\uDCC4 Design document attached', '',
     'Please review it and share your confirmation.', '', 'Questions? Rajkumar Chahar (Project Coordinator): 9811100001', '', 'Team ST Green Energy', 'www.stgreenenergy.in'].join('\n'));
   // (his word of 24 Dec, 03:28: "the design is made after the site measurement not before") no message speaks of a
   // draft or of a measurement to come; a plan with measurements pending only does not say "ready"
@@ -62,15 +63,20 @@ test('the shade in one line: none, or some with where to read more', () => {
   const clear = site('b1'), tall = site('i3');
   assert.strictEqual(clear.res.shade.decPanels, 0);
   assert.ok(tall.res.shade.decPanels >= 2);
-  const a = text(clear, 'pdf'), b = text(tall, 'pdf'), n = tall.res.shade.decPanels + ' of ' + tall.res.count;
-  assert.match(a, /\n\u2600\uFE0F No shade on the panels on 21 December, 9 am to 3 pm\n/);
-  assert.ok(b.includes('\n\u26C5 ' + n + ' panels partly shaded on 21 December, 9 am to 3 pm. Details in the document.\n'), b);
+  // (7.0.0: the most panels in shade on any one day, and the days with any: the main line)
+  const a = text(clear, 'pdf'), b = text(tall, 'pdf'), L = R.mainLine(tall.plan, S, tall.res), n = 'Up to ' + L.n + ' of ' + tall.res.count;
+  assert.ok(L.state === 'shade' && L.n >= tall.res.shade.decPanels, 'the day with the most is not under 21 December');
+  assert.match(a, /\n\u2600\uFE0F No shade from buildings or trees all year, 9 am to 3 pm\n/);
+  assert.match(b, new RegExp('\\n\u26C5 ' + n + ' panels partly shaded, (all year|\\d+ [A-Z][a-z]{2} to \\d+ [A-Z][a-z]{2}.*|on \\d+ days a year)\\. Details in the document\\.\\n'));
   assert.ok(text(tall, 'pdf', { revised: true }).includes('\n\u26C5 ' + n + ' panels partly shaded'), 'a revision says its shade when there is some');
   assert.ok(!/No shade|\u26C5/.test(text(clear, 'pdf', { revised: true })), 'and nothing of it when there is none');
   assert.ok(!/Details in the document/.test(text(tall, 'video')), 'the video alone has no document to point to');
-  // with the year worked out, the year's own line
-  const year = { days: 0, objects: [], periods: [] };
-  assert.match(R.shareText(clear.plan, S, clear.res, year, { kind: 'pdf', contact: WHO, company: CO }), /\n\u2600\uFE0F No shade on the panels, 9 am to 3 pm, all year\n/);
+  // 7.0.0: one place says it: the document's line, the video's and the message's are the same words
+  assert.ok(b.includes(R.clientLine(tall.plan, S, tall.res, null).text) && R.message(tall.plan, S, tall.res, null, {}).includes(R.clientLine(tall.plan, S, tall.res, null).text));
+  // without an arrester nothing throws a line on them either
+  clear.plan.la = [];
+  const bare = R.evaluate(clear.plan, S); R.shadeOf(clear.plan, S, bare);
+  if (!(bare.W.rods || []).length) assert.strictEqual(R.clientLine(clear.plan, S, bare, null).text, 'Shadow-free all year, 9 am to 3 pm');
 });
 
 /* Bharat, 24 Dec, 22:08: "in the text don't write about the la shadow if it's like very small shadow" */
@@ -97,7 +103,7 @@ test('the arrester\'s shadow in a message: not named when it is very small, name
 test('the figures as a message: a headline, a line a fact, each with its sign', () => {
   const o = site('b1'), t = R.message(o.plan, S, o.res, null, { contact: WHO, company: CO }), L = t.split('\n');
   assert.deepStrictEqual(L.slice(0, 4), ['Hi Shravan Chaudhary ji,', '', 'Your rooftop solar design in brief: \uD83D\uDCD0', '']);
-  for (const [sign, name] of [['\u26A1', 'System: '], ['\uD83C\uDFD7\uFE0F', 'Structure: '], ['\uD83D\uDCCF', 'Panel height: '], ['\u2600\uFE0F', 'No shade on the panels'], ['\uD83D\uDCA1', 'Generation: about ']]) assert.ok(L.some((l) => l.startsWith(sign + ' ' + name)), name + t);
+  for (const [sign, name] of [['\u26A1', 'System: '], ['\uD83C\uDFD7\uFE0F', 'Structure: '], ['\uD83D\uDCCF', 'Panel height: '], ['\u2600\uFE0F', 'No shade from buildings or trees all year'], ['\uD83D\uDCA1', 'Generation: about ']]) assert.ok(L.some((l) => l.startsWith(sign + ' ' + name)), name + t);
   assert.ok(L.find((l) => l.includes('units a year')).endsWith('*') && L.some((l) => /^\*Indicative estimate: 1,310 units per kW a year/.test(l)), 'units a year always with the estimate note');
   assert.deepStrictEqual(L.slice(-4), ['Questions? Rajkumar Chahar (Project Coordinator): 9811100001', '', 'Team ST Green Energy', 'www.stgreenenergy.in']);
   assert.ok(!/draft|to be measured/i.test(R.message(site().plan, S, site().res, null, {})), 'no word of a draft');

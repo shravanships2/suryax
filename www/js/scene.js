@@ -366,7 +366,8 @@
   }
   /* 6.11: the finish of the roof floor of our building (the house's for what stands on it). 7.0.0: from its appearance (RP.looks: seven finishes); a stair room
      without one of its own has a plain light slab ('cap') */
-  function slabFor(w, W) { const k = RP.looks.of(w, W).floor || (w.kind === 'mumty' ? 'cap' : LOOK.roof); return mat('slab-' + k, () => roofMat(k)); }
+  // (7.0.0: a roof of stone slabs shows them, until its appearance says otherwise)
+  function slabFor(w, W) { const k = RP.looks.of(w, W).floor || (w.kind === 'mumty' ? 'cap' : RP.plan.roofOf(w.b) === 'stone' ? 'stone' : LOOK.roof); return mat('slab-' + k, () => roofMat(k)); }
   function roofMat(kind) {
     const f = RP.looks.floor(kind);
     return std(f ? f.swatch : '#D8D1C1', { map: rep(roofTex(kind), 2.4), roughness: kind === 'mosaic' ? 0.55 : 0.9 });
@@ -767,6 +768,80 @@
     for (const q of posts) parts.push(beam([q[0], q[1], z0], [q[0], q[1], q[2] - 60], 75, 75));
     add(mesh(merge(parts), m.gate));
   }
+  /* ---------- 7.0.0: a roof that slopes (engine/plan.js, pitchOf) ----------
+     A metal sheet with its ribs or clay tiles in rows, running down each slope; a cap on the ridge and the hips, a board along the edges, the gables closed on the walls,
+     the eaves past them. The tops of the ribs lie in the planes the shade is counted with, everything else under them.
+     p: from rib to rib, h: their height, prof: one of them across ([part of p, part of h]), edge: the board, cap: the ridge, mm (for the eye; the engine knows the planes only) */
+  const RIBS = {
+    sheet: { p: 250, h: 28, edge: 50, cap: 55, prof: [[0, 0], [0.6, 0], [0.68, 1], [0.92, 1], [1, 0]] },
+    tile: { p: 230, h: 52, edge: 90, cap: 100, smooth: true, course: 320, prof: [[0, 0], [0.09, 0.48], [0.25, 0.87], [0.42, 1], [0.58, 1], [0.75, 0.87], [0.91, 0.48], [1, 0]] },
+  };
+  let tileMap = null;
+  // eight tiles by eight courses: each a little lighter or darker than the next, the foot of a course dark on the one below it
+  function tileTex() {
+    if (tileMap) return tileMap;
+    tileMap = canvasTex(256, 256, (g, w) => {
+      const r = seeded(77), c = w / 8;
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = Math.round(214 + 41 * r()); g.fillStyle = 'rgb(' + v + ',' + Math.round(v * (0.95 + 0.05 * r())) + ',' + Math.round(v * (0.92 + 0.08 * r())) + ')'; g.fillRect(i * c, j * c, c, c); g.fillStyle = 'rgba(46,20,10,0.5)'; g.fillRect(i * c, (j + 1) * c - 3, c, 3); g.fillStyle = 'rgba(46,20,10,0.16)'; g.fillRect(i * c, (j + 1) * c - 7, c, 4); }
+    }, true);
+    return tileMap;
+  }
+  function pitchRoof(P, w, add, ours, wallM, bandM) {
+    const R = RIBS[P.key] || RIBS.sheet, pos = [], nor = [], uv = [], n = R.prof.length, slope = [], at = [];
+    const roofM = P.key === 'tile' ? mat(ours ? 'roof-tile' : 'nRoof-tile', () => std(ours ? '#A2674F' : '#B08A78', { map: tileTex(), roughness: 0.92, side: T.DoubleSide })) : mat(ours ? 'roof-sheet' : 'nRoof-sheet', () => std(ours ? '#AEB7BD' : '#BFC3C4', { roughness: 0.46, metalness: 0.18, side: T.DoubleSide }));
+    for (let k = 0; k + 1 < n; k++) slope.push(((R.prof[k + 1][1] - R.prof[k][1]) * R.h) / ((R.prof[k + 1][0] - R.prof[k][0]) * R.p));
+    for (let k = 0; k < n; k++) at.push(k === 0 ? slope[0] : k === n - 1 ? slope[n - 2] : (slope[k - 1] + slope[k]) / 2);
+    const clip = (p, u, s) => { const out = []; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], x = s * (a[0] - u), y = s * (b[0] - u); if (x <= 0) out.push(a); if ((x < 0 && y > 0) || (x > 0 && y < 0)) { const t = x / (x - y); out.push([u, a[1] + (b[1] - a[1]) * t]); } } return out; };
+    for (const f of P.faces.tops) {
+      const F = P.planes.find((x) => x.i === f.i), d = [F.n[1], -F.n[0]], U = (q) => q[0] * d[0] + q[1] * d[1], u0 = U(F.a), long = Math.hypot(1, F.k);
+      const pts = f.pts.map((q) => [U(q), (q[0] - F.a[0]) * F.n[0] + (q[1] - F.a[1]) * F.n[1]]), lo = Math.min(...pts.map((q) => q[0])), hi = Math.max(...pts.map((q) => q[0]));
+      for (let i = Math.floor(lo / R.p); i * R.p < hi; i++) for (let k = 0; k + 1 < n; k++) {
+        const a = (i + R.prof[k][0]) * R.p, b = (i + R.prof[k + 1][0]) * R.p;
+        if (b <= lo + 0.5 || a >= hi - 0.5) continue;
+        const p = clip(clip(pts, a, -1), b, 1), ha = (R.prof[k][1] - 1) * R.h, hb = (R.prof[k + 1][1] - 1) * R.h;
+        for (let t = 1; t + 1 < p.length; t++) for (const q of [p[0], p[t], p[t + 1]]) {
+          const e = (q[0] - a) / (b - a), g = R.smooth ? at[k] + (at[k + 1] - at[k]) * e : slope[k], du = q[0] - u0, x = F.a[0] + d[0] * du + F.n[0] * q[1], y = F.a[1] + d[1] * du + F.n[1] * q[1], z = F.z + F.k * q[1] + ha + (hb - ha) * e;
+          const nx = -(g * d[0] + F.k * F.n[0]), ny = -(g * d[1] + F.k * F.n[1]), l = Math.hypot(nx, ny, 1);
+          pos.push(x / 1000, z / 1000, -y / 1000); nor.push(nx / l, 1 / l, -ny / l); uv.push(q[0] / (8 * R.p), (-q[1] * long) / (8 * (R.course || 1000)));
+        }
+      }
+    }
+    const top = new T.BufferGeometry();
+    top.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); top.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); top.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    add(mesh(top, roofM));
+    // the lines where two slopes meet, and the lines where the roof ends
+    const same = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 5, caps = [], boards = [], tops = P.faces.tops;
+    tops.forEach((f, i) => f.pts.forEach((a, j) => {
+      const b = f.pts[(j + 1) % f.pts.length];
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 20) return;
+      const with1 = tops.findIndex((h, k) => k !== i && h.pts.some((c, l) => { const e = h.pts[(l + 1) % h.pts.length]; return (same(a, e) && same(b, c)) || (same(a, c) && same(b, e)); }));
+      if (with1 < 0) boards.push(stick([a[0], a[1], a[2] - R.h * 0.55 - R.edge / 2], [b[0], b[1], b[2] - R.h * 0.55 - R.edge / 2], 30, R.edge));
+      else if (with1 > i && tops[with1].i !== f.i) caps.push(rod(V(a[0], a[1], a[2] - R.cap * 0.72), V(b[0], b[1], b[2] - R.cap * 0.72), R.cap / 1000, R.smooth ? 10 : 6));
+    }));
+    if (caps.length) { const g = merge(caps); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2).fill(0.06), 2)); add(mesh(g, roofM)); }
+    if (boards.length) add(mesh(merge(boards), bandM));
+    // the gables on the walls, up to the slopes, and the underside of the roof, seen under its eaves
+    const v = [], under = [], tri = (l, a, b, c) => { for (const q of [a, b, c]) l.push(q[0] / 1000, q[2] / 1000, -q[1] / 1000); }, flat = (l, mt) => { if (!l.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(l, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array((l.length / 3) * 2), 2)); g.computeVertexNormals(); add(mesh(g, mt)); };
+    for (const e of P.faces.gables) { const foot = w.z1 - 70, q = e.map((x, i) => [x[0], x[1], i < 2 ? foot : Math.max(foot, x[2] - R.h - 2)]); for (let i = 1; i + 1 < q.length; i++) tri(v, q[0], q[i], q[i + 1]); }
+    for (const f of tops) { const dz = R.h * 0.55 + R.edge - 4, q = f.pts.map((x) => [x[0], x[1], x[2] - dz]); for (let i = 1; i + 1 < q.length; i++) tri(under, q[0], q[i + 1], q[i]); }
+    flat(v, wallM); flat(under, bandM);
+  }
+  /* 7.0.0: a perforated parapet (the shade counts its open share, plan.js openOf): square openings in rows between a solid foot, solid ends and its coping */
+  function lattice(a, b, bi, ai, z0, z1, open, add, wallM) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], H = z1 - z0, foot = Math.min(120, H * 0.2), end = Math.min(180, L * 0.2), s = (q) => (q[0] - a[0]) * d[0] + (q[1] - a[1]) * d[1];
+    const s0 = Math.max(0, s(ai)) + end, s1 = Math.min(L, s(bi)) - end, t = Math.abs((ai[0] - a[0]) * d[1] - (ai[1] - a[1]) * d[0]), h = H - foot;
+    if (s1 - s0 < 400 || h < 200) return false;
+    const at = (x, o) => [a[0] + d[0] * x + (o * (ai[0] - a[0] - d[0] * s(ai))) / Math.max(1, t), a[1] + d[1] * x + (o * (ai[1] - a[1] - d[1] * s(ai))) / Math.max(1, t)], ang = Math.atan2(d[1], d[0]);
+    const share = Math.min(0.8, (open * L * H) / ((s1 - s0) * h)), nx = Math.max(1, Math.round((s1 - s0) / 230)), nz = Math.max(1, Math.round(h / 230)), cx = (s1 - s0) / nx, cz = h / nz, bx = cx * (1 - Math.sqrt(share)), bz = cz * (1 - Math.sqrt(share)), parts = [], mid = at((s0 + s1) / 2, t / 2);
+    parts.push(boxAt(mid[0], mid[1], z0, s1 - s0, t, foot, ang));
+    for (let i = 0; i <= nx; i++) { const c = at(s0 + i * cx, t / 2); parts.push(boxAt(c[0], c[1], z0 + foot, bx, t - 6, h, ang)); }
+    for (let k = 1; k <= nz; k++) parts.push(boxAt(mid[0], mid[1], z0 + foot + k * cz - (k === nz ? bz / 2 : bz / 2), s1 - s0, t - 2, k === nz ? bz / 2 : bz, ang));
+    add(mesh(merge(parts), wallM));
+    // its two ends are solid, cut as the corners of the wall are
+    const p0 = at(s0, 0), q0 = at(s0, t), p1 = at(s1, 0), q1 = at(s1, t);
+    for (const q of [[a, p0, q0, ai], [p1, b, bi, q1]]) add(mesh(extrude(G.ccw(q.map((x) => x.slice())), z0, z1), [wallM, wallM]));
+    return true;
+  }
   /* ---------- 6.17.2, Models 1 (the tenth paper, docs/models-proposal.md) ----------
      Trees with leaves, the palm with its fronds, the water heater with its tubes, the dish, the guard of an AC's fan,
      the light on a pole, the road. Each keeps the size the plan gives the object: the engine counts the shade from
@@ -959,7 +1034,7 @@
     grp.userData = { kind: 'block', id: w.id };
     const ours = w.own;
     const wc = ours ? wallsOf(W, m, w) : null;
-    const wallM = ours ? wc.wall : nWallOf(w), slabM = ours ? slabFor(w, W) : m.nSlab, copeM = ours ? wc.coping : m.nCoping, edgeM = ours ? m.edge : m.nEdge;
+    const wallM = ours ? wc.wall : nWallOf(w), slabM = ours || RP.plan.roofOf(w.b) === 'stone' ? slabFor(w, W) : m.nSlab, copeM = ours ? wc.coping : m.nCoping, edgeM = ours ? m.edge : m.nEdge;
     // 7.0.0: a parapet without a coping is plaster to its top
     const parM = RP.looks.of(w, W).cop === 'none' ? wallM : copeM;
     const add = (o) => { o.userData = { kind: 'block', id: w.id }; grp.add(o); return o; };
@@ -1002,7 +1077,9 @@
       } else {
         // 6.14: under a parapet on the chajja edge the walls stand in from it (w.body); the chajja strip fills the slab
         // 6.21.0: where a coping is drawn (look/shapes.js) it is the top of the wall: the wall under it ends where it begins
-        const under = (h) => (LK.shapes && LK.shapes.under ? LK.shapes.under(w, h, W) : 0), z1 = w.kind === 'wall' ? w.z1 - under() : w.z1;
+        // 7.0.0: under a roof that slopes the walls end below its tiles
+        const over = ((W && W.extra) || []).find((c) => c.of === w.id && c.kind === 'pitch');
+        const under = (h) => (LK.shapes && LK.shapes.under ? LK.shapes.under(w, h, W) : 0), z1 = w.kind === 'wall' ? w.z1 - under() : over ? w.z1 - 65 : w.z1;
         const cut = cutsOf(w, W), g = cut.length ? wallsCut(extrude(w.body || w.poly, w.z0, z1, holes), w.body || w.poly, w.z0, z1, cut, holes) : extrude(w.body || w.poly, w.z0, z1, holes);
         if (ours) layFloor(g, w, W);
         // (7.0.0: only a roof and a balcony have a floor; the top of a sunshade, a wall or a box has none)
@@ -1025,6 +1102,7 @@
                 const A = pc.s0 < 1 ? e.a : at(pc.s0, 0), B = pc.s1 > L - 1 ? e.b : at(pc.s1, 0);
                 const a = pc.s0 < 1 && (endSolid(i - 1, false) >= pc.solid || bent(i)) ? w.inner[i] : at(pc.s0, t);
                 const b = pc.s1 > L - 1 && (endSolid(i + 1, true) >= pc.solid || bent(i + 1)) ? w.inner[(i + 1) % n] : at(pc.s1, t);
+                if (pc.solid > 0 && pc.open && lattice(A, B, b, a, w.z1, w.z1 + pc.solid - under(pc.solid), pc.open, add, wallM)) return;
                 if (pc.solid > 0) { const p = extrude(G.ccw([A, B, b, a]), w.z1, w.z1 + pc.solid - under(pc.solid)); add(mesh(p, [parM, wallM])); add(edges(p, edgeM)); }
                 // 6.21.0: a railing ends at a higher wall round the corner (it ran on through it, its last post on the outer face)
                 const r0 = pc.s0 < 1 && !bent(i) && endSolid(i - 1, false) > pc.solid ? w.par.edges[(i + n - 1) % n].t : pc.s0, r1 = pc.s1 > L - 1 && !bent(i + 1) && endSolid(i + 1, true) > pc.solid ? L - w.par.edges[(i + 1) % n].t : pc.s1;
@@ -1037,7 +1115,8 @@
         // its chajjas: thin slabs out from the walls
         // 6.14.1: the top of a chajja outside the parapet is plain (plaster, as the coping); only the strip of the roof under a
         // parapet on the chajja edge has the roof's finish
-        for (const c of (W && W.extra) || []) if (c.of === w.id) { const p = extrude(c.poly, c.z0, c.z1); if (ours && c.edge) layFloor(p, w, W); add(mesh(p, [c.edge ? slabM : copeM, ours ? wc.band : m.nBand])); add(edges(p, edgeM)); }
+        if (over) pitchRoof(over.pitch, w, add, ours, wallM, ours ? wc.band : m.nBand);
+        for (const c of (W && W.extra) || []) if (c.of === w.id && c.kind !== 'pitch') { const p = extrude(c.poly, c.z0, c.z1); if (ours && c.edge) layFloor(p, w, W); add(mesh(p, [c.edge ? slabM : copeM, ours ? wc.band : m.nBand])); add(edges(p, edgeM)); }
         details(w, W, add, m, ours);
         windows(w, W, add, m, wallM);
       }
@@ -2937,8 +3016,11 @@
     allLight();
     for (const f of listeners) f();
     glint(view());
+    if (marks) marks.visible = false;   // (7.0.0: as SC.shot: the picture that is sent has no outline of the working view)
     renderer.render(scene, view());
-    return renderer.domElement.toDataURL('image/png');
+    const out = renderer.domElement.toDataURL('image/png');
+    if (marks) { marks.visible = true; SC.request(); }
+    return out;
   };
   /* A picture of the scene at a size of its own, for the design document: the view is drawn once at
      w by h pixels and copied to a canvas, then the screen view is put back as it was. setup() places
@@ -2959,6 +3041,7 @@
     shotSize = [w, h];
     for (const t of exTags) t.visible = false;   // 6.18.0: a picture of the document carries no tag of the screen
     for (const t of workMarks) t.visible = false;   // 6.18.2: nor a mark of the working view
+    if (marks) marks.visible = false;   // 7.0.0: nor an outline of it (what is picked, the line round the part of a roof in use): the site as built
     try {
       renderer.setPixelRatio(1);
       renderer.setSize(w * k, h * k, false);
@@ -2987,6 +3070,7 @@
       c.drawImage(renderer.domElement, 0, 0, w * k, h * k, 0, 0, w, h);
     } finally {
       shotSize = null;
+      if (marks) marks.visible = true;
       renderer.setPixelRatio(pr);
       setLens(aspect);
       resize();
@@ -3178,6 +3262,7 @@
         allLight(true);
         for (const t of exTags) t.visible = false;
         for (const t of workMarks) t.visible = false;
+        if (marks) marks.visible = false;
         renderer.render(scene, camera);
         return renderer.domElement;
       },
@@ -3186,6 +3271,7 @@
         open = false;
         shotSize = null;
         paused = was;
+        if (marks) marks.visible = true;
         renderer.setPixelRatio(pr);
         setLens(aspect);
         resize();

@@ -58,11 +58,29 @@ test('the year and the roof\'s solar access travel with it', async () => {
   const u = LK.unpack(JSON.parse(JSON.stringify(LK.pack(o.plan, S, o.res, { year: y, map: [roof] }))));
   assert.deepStrictEqual(R.yearLine(u.year, u.S, true), R.yearLine(y, S, true));
   assert.deepStrictEqual(R.yearText(u.year, u.S, true), R.yearText(y, S, true));
+  // 7.0.0: the main line of the design is the same on the phone and on the page, and the page works no year out for it
+  assert.strictEqual(u.res.year, u.year);
+  assert.deepStrictEqual(R.clientLine(u.plan, u.S, u.res, u.year), R.clientLine(o.plan, S, o.res, y));
   assert.strictEqual(u.map.length, 1);
   assert.strictEqual(u.map[0].sun.length, mid.length);
   let far = 0;
   for (let i = 0; i < mid.length; i++) far = Math.max(far, Math.abs(u.map[0].sun[i] - mid[i]));
   assert.ok(far <= 0.004, 'the map within half a step of its 255: ' + far);
+});
+
+/* 7.0.0: the units per kW of a city the company has not entered are not guessed: the design carries null in the three places, and nothing on the way makes a 0 or NaN of it */
+test('a design in a city without units per kW carries none; one in another city its own sun', () => {
+  const CI = globalThis.RP.cities;
+  const o = site('i3'); CI.put(o.plan, CI.get('hyderabad', S)); o.res = R.evaluate(o.plan, S); R.shadeOf(o.plan, S, o.res);
+  const t = JSON.stringify(LK.pack(o.plan, S, o.res, {})), d = JSON.parse(t), u = LK.unpack(d);
+  assert.deepStrictEqual([d.sum.units, d.sum.month, d.sum.day, d.sum.gen], [null, null, null, null]);
+  assert.deepStrictEqual([u.res.units, u.res.unitsMonth, u.res.unitsDay, u.res.gen], [null, null, null, null]);
+  assert.ok(!/NaN|undefined/.test(t) && u.S.unitsPerKwp == null && u.S.cityOf === 'hyderabad' && Math.abs(u.S.location.lat - 17.39) < 0.1);
+  assert.ok(!/units|NaN|null/.test(R.message(o.plan, S, o.res, null, {})), R.message(o.plan, S, o.res, null, {}));
+  const c = site('i3'); CI.put(c.plan, CI.get('chennai', S)); c.res = R.evaluate(c.plan, S); R.shadeOf(c.plan, S, c.res);
+  const v = LK.unpack(JSON.parse(JSON.stringify(LK.pack(c.plan, S, c.res, {}))));
+  assert.ok(v.res.units > 0 && v.S.unitsPerKwp === CI.get('chennai', S).units && v.S.cityOf === 'chennai');
+  assert.notStrictEqual(LK.mark(c.plan, S), LK.mark(o.plan, S));
 });
 
 /* A link does not expire: a design made by 6.20.0 is drawn by every later page as it was. The file is never made again;
@@ -73,7 +91,10 @@ test('a design of the first version still gives the same roof and the same numbe
   assert.strictEqual(d.v, 1);
   assert.strictEqual(u.res.count, 9); assert.strictEqual(u.res.kwp, 5.22);
   assert.strictEqual(Math.round(u.res.units), 6735);
-  assert.strictEqual(corners(u.res), FIRST.corners); assert.strictEqual(blocks(u.res), FIRST.blocks);
+  // (7.0.0: the names the app gives are the common words now, in every city; the file keeps those of 6.20.0)
+  const NOW = [[/^Mumty/, 'Staircase headroom'], [/^Tank(?! on)/, 'Water tank'], [/^AC(?! unit)/, 'AC unit'], [/^Duct \(tattar\)/, 'Duct opening'], [/^Water heater/, 'Solar water heater'], [/^Dish/, 'Dish antenna'], [/^Tin shed/, 'Metal sheet roof'], [/^Part floor/, 'Upper floor'], [/^Chajja/, 'Sunshade']];
+  const named = JSON.stringify(JSON.parse(FIRST.blocks).map((x) => [x[0], NOW.reduce((t, [a, b]) => (a.test(t) && !t.startsWith(b) ? t.replace(a, b) : t), x[1]), ...x.slice(2)]));
+  assert.strictEqual(corners(u.res), FIRST.corners); assert.strictEqual(blocks(u.res), named);
   assert.strictEqual(u.res.shade.decPanels, 0); assert.ok(Math.abs(u.res.shade.score - FIRST.score) < 0.0005, String(u.res.shade.score));
   assert.strictEqual(R.structureText(u.plan), FIRST.structure);
 });

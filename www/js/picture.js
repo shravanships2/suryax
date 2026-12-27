@@ -149,8 +149,8 @@
     const opts = [
       { label: 'The house', sub: W.house ? 'Replaces its outline; then tap its front wall' : 'Then tap its front wall', icon: 'house', value: 'house' },
       { label: 'A neighbour', sub: 'Then its floors', icon: 'house', value: 'neighbour' },
-      { label: 'A part floor on the house', icon: 'floors', value: 'part' },
-      { label: 'A mumty or room on the house', icon: 'stairs', value: 'mumty' },
+      { label: 'An upper floor on the house', icon: 'floors', value: 'part' },
+      { label: 'A staircase headroom or room on the house', icon: 'stairs', value: 'mumty' },
     ];
     pick({ title: 'Traced object', options: opts, onPick: (v) => place(v) });
   }

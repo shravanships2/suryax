@@ -370,7 +370,7 @@ test('a civil block may not stand on a wall, a tank, a duct or a kept free area'
   let g = kitSite(8000, 12000, 700, [4000, cyFor(240)]).g;                     // 40 on the wall
   assert.ok(!g.fit.ok); assert.match(g.fit.why, /Front block \d is 40 mm on wall 1/);
   const put = (kind, o) => kitSite(8000, 12000, 700, [4000, 6000], (plan, h) => { plan.blocks.push(PL.makeBlock(plan, kind, [4000 - 1090, 6000 + KG.vF], Object.assign({ on: h.id }, o || {}))); }).g;
-  g = put('tank'); assert.ok(!g.fit.ok); assert.match(g.fit.why, /Front block 1 is on the tank/);
+  g = put('tank'); assert.ok(!g.fit.ok); assert.match(g.fit.why, /Front block 1 is on the water tank 1,000 L/);
   g = put('duct'); assert.ok(!g.fit.ok); assert.match(g.fit.why, /is on the duct/);
   g = put('free'); assert.ok(!g.fit.ok); assert.match(g.fit.why, /keep-out area$/);
 });
@@ -395,7 +395,7 @@ test('a chajja on a side of a mumty is a slab of its own: for the fit and for th
   const W = site.res.W;
   assert.equal(W.extra.length, 1);
   const c = W.extra[0];
-  assert.equal(c.label, 'Chajja of the mumty'); near(c.z1, 3200 + 2700, 1); near(c.h, 100, 0.1);
+  assert.equal(c.label, 'Sunshade of the staircase headroom'); near(c.z1, 3200 + 2700, 1); near(c.h, 100, 0.1);
   near(Math.min(...c.poly.map((q) => q[1])), 10500 - 1250 - 600, 1);
   assert.ok(SH.casters(W, []).some((x) => x.id === c.id));
   // every side: four slabs that meet at the corners
@@ -405,7 +405,7 @@ test('a chajja on a side of a mumty is a slab of its own: for the fit and for th
   const t = site.plan.tables[0];
   t.cy = 10500 - 1250 - 600 - KG.Dv / 2 + 300;
   const g = R.evaluate(site.plan, SK).tables[0];
-  assert.ok(!g.fit.ok); assert.match(g.fit.why, /chajja of the mumty/);
+  assert.ok(!g.fit.ok); assert.match(g.fit.why, /sunshade of the staircase headroom/);
 });
 
 test('glass may never be over a neighbour', () => {
@@ -610,7 +610,7 @@ test('the coordinator\'s paper roof: one small pocket for a 2x3 facing south, no
   // facing east the steel meets the lower mumty (6.4: the civil block raises nothing); on columns 300
   // longer it passes over it, with glass outside the house, and that is said
   const e = LY.fitsHere(plan, SK, W, W.house, '2x3', G.norm360(W.faces - 90), []);
-  assert.ok(!e.ok); assert.match(e.why, /mumty 2 obstructs the structure: it is 2,280 mm high/);
+  assert.ok(!e.ok); assert.match(e.why, /staircase headroom 2 obstructs the structure: it is 2,280 mm high/);
   plan.solar.structure.extra = 300;
   const e2 = LY.fitsHere(plan, SK, PL.world(plan, SK), W.house, '2x3', G.norm360(W.faces - 90), []);
   assert.ok(e2.ok && e2.out > 0, JSON.stringify(e2));
@@ -697,7 +697,7 @@ test('6.10: the door of the mumty, where it is set, and what stands where it ope
   b.door = { wall: 2 };
   res = R.evaluate(plan, SK);
   assert.equal(doorIssues().length, 1);
-  assert.match(doorIssues()[0].text, /^The door of the mumty cannot open fully: the parapet of the house at wall 3 stops it\. Move the door \(the mumty, Door\)/);
+  assert.match(doorIssues()[0].text, /^The door of the staircase headroom cannot open fully: the parapet of the house at wall 3 stops it\. Move the door \(the staircase headroom, Door\)/);
   b.door = { wall: 2, out: false };
   res = R.evaluate(plan, SK);
   assert.equal(doorIssues().length, 0); assert.equal(PL.doorOf(res.W.by.get(m.id), res.W).swing, null);
@@ -714,7 +714,7 @@ test('6.10: the door of the mumty, where it is set, and what stands where it ope
   const house = plan.blocks.find((x) => x.kind === 'house').id;
   plan.blocks.push({ id: 'bt', kind: 'tank', on: house, cx: 1700, cy: 8500, d: 700, h: 900, litres: 500, m: {}, lift: 0 });
   res = R.evaluate(plan, SK);
-  assert.match(doorIssues()[0].text, /Tank 500 L 1 is in its swing area/);
+  assert.match(doorIssues()[0].text, /Water tank 500 L 1 is in its swing area/);
   plan.blocks.pop();
   plan.la = [{ id: 'la1', on: 'pillar', at: [1500, 8400], s: house, h: 1000 }];
   res = R.evaluate(plan, SK);
@@ -869,7 +869,7 @@ test('6.5: a table\'s own column height, else the system\'s; the least that make
   const ga = res.ours.find((g) => g.id === 'ta'), gb = res.ours.find((g) => g.id === 'tb');
   assert.equal(SO.extraOf(p, ga.t), 0);
   // the 5 kW set reaches over the mumty, too low by a little: longer columns of this table only
-  assert.ok(!gb.fit.ok && /Too low over the mumty/.test(gb.fit.why), gb.fit.why);
+  assert.ok(!gb.fit.ok && /Too low over the staircase headroom/.test(gb.fit.why), gb.fit.why);
   const up = SO.raiseToFit(p, gb, res.W, SK, SO.othersOf(res.tables, gb));
   assert.ok(up > 0 && up % 50 === 0 && up <= 300, String(up));
   p.tables.find((t) => t.id === 'tb').extra = up;
@@ -917,7 +917,7 @@ test('6.5: two solid things never share the same space; a free place near; a thi
   const mv = [mumty.c[0] - acw.c[0], mumty.c[1] - acw.c[1]];
   if (ac.pts) ac.pts = ac.pts.map((v) => [v[0] + mv[0], v[1] + mv[1]]); else { ac.cx += mv[0]; ac.cy += mv[1]; }
   const res = R.evaluate(p, SK);
-  assert.ok(res.issues.some((i) => i.text === 'The AC overlaps the mumty. Move it clear.'), JSON.stringify(res.issues.map((i) => i.text)));
+  assert.ok(res.issues.some((i) => i.text === 'The AC unit overlaps the staircase headroom. Move it clear.'), JSON.stringify(res.issues.map((i) => i.text)));
   assert.ok(res.clash.includes(aid) && res.clash.includes(mid));
   // a thing around the house: its distance from our house and its direction, there and back. 6.6: the
   // distance is the gap from our house to its nearest side (a tree: its trunk), as a tape or a map measures it
@@ -1315,7 +1315,7 @@ test('6.9: nine worked examples in three levels, every one a whole plan (6.15.0:
   const ov = EX.build('over', SK), t = ov.tables[0];
   t.extra = 0;
   let res = R.evaluate(ov, SK);
-  assert.ok(!res.ours[0].fit.ok && /mumty/.test(res.ours[0].fit.why));
+  assert.ok(!res.ours[0].fit.ok && /staircase headroom/.test(res.ours[0].fit.why));
   assert.equal(SO.raiseToFit(ov, res.ours[0], res.W, SK, SO.othersOf(res.tables, res.ours[0])), 750);
   // two roofs, one system; the arrester on its pillar
   const bg = EX.build('big', SK);
@@ -1392,7 +1392,7 @@ test('6.11: the tank: its air vent pipe, the gap to a civil block, the overhang 
   assert.equal(g.fit.near.length, 1);
   assert.ok(g.fit.near[0].d < 20);
   const warn = res.issues.find((i) => i.ref && i.ref.team);
-  assert.match(warn.text, /^Civil block R\d of Table 1 is \d+ mm from the tank 1,000 L; 20 mm clearance is required for casting\.$/);
+  assert.match(warn.text, /^Civil block R\d of Table 1 is \d+ mm from the water tank 1,000 L; 20 mm clearance is required for casting\.$/);
   assert.equal(warn.level, 'warn');
   // the pipe: beside the tank, 100 from it, on the side nearest the edge of the roof, a rod for the shade
   t.pipe = PL.pipeSpot(res.W, res.W.by.get(t.id));
@@ -1677,7 +1677,7 @@ test('6.14: a parapet on the chajja edge: the chajja is roof, the wall below sta
   const t = SO.makeTable(p, H.id, [4000, cyFor(200)], 0, null, null, '2x3');
   p.tables.push(t);
   let g = R.evaluate(p, SK).tables[0];
-  assert.ok(!g.fit.ok); assert.match(g.fit.why, /on the chajja of wall 1, .* mm beyond the wall below it: a cantilever/);
+  assert.ok(!g.fit.ok); assert.match(g.fit.why, /on the sunshade of wall 1, .* mm beyond the wall below it: a cantilever/);
   t.cy = cyFor(200 + 600);
   g = R.evaluate(p, SK).tables[0];
   assert.ok(g.fit.ok, g.fit.why);

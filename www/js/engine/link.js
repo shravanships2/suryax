@@ -60,6 +60,7 @@
     const p = PL.clone(plan), s = p.site || {};
     for (const k of ['lead', 'doc', 'verify', 'sent', 'shared', 'summary', 'picture', 'undo', 'redo', 'elec', 'created', 'updated']) delete p[k];
     p.site = { customer: s.customer || '', city: s.city || '', faces: s.faces == null ? null : s.faces, mobile: '', address: '', executive: '', notes: '' };
+    if (s.cityId) p.site.cityId = s.cityId;   // 7.0.0: the plan's city, for its sun
     if (s.open) p.site.open = s.open;
     // the walls with a road: it is drawn, and the family knows its house by it
     const roads = (Array.isArray(s.sides) ? s.sides : []).filter((x) => x && x.kind === 'road').map((x) => ({ wall: x.wall, kind: 'road' }));
@@ -80,9 +81,14 @@
   /* The fingerprint of a design as the page draws it: a changed one is the next design (Design 2), the same one keeps
      its link. Not in it: what only the working screen knows (a table's lock, the size asked, which sizes were allowed)
      and all that is left out of the page */
-  L.mark = function (plan, S) {
-    const p = L.planFor(plan);
-    for (const k of ['id', 'v', 'view', 'q', 'inside']) delete p[k];
+  // 7.0.0: the rules a design is worked out by are those of the plan's city: its sun and its units go with it (S itself for a plan without a city, so
+  // the marks of the designs sent before stay)
+  const ofCity = (plan, S) => (S && RP.cities && RP.cities.settings ? RP.cities.settings(plan, S) : S);
+  L.mark = function (plan, S0) {
+    const S = ofCity(plan, S0), p = L.planFor(plan);
+    if (S === S0) delete p.site.cityId;     // (the company's own place written into an older plan changes nothing of the design)
+    for (const k of ['id', 'v', 'view', 'q', 'inside', 'scope', 'use']) delete p[k];
+    for (const b of p.blocks || []) for (const k of ['dir', 'side', 'set']) delete b[k];      // (7.0.0: how a thing was placed, not what is drawn)
     for (const t of p.tables || []) delete t.locked;
     if (p.solar) for (const k of ['target', 'sets', 'mode']) delete p.solar[k];
     return hashText(stable([p, S ? RULES.filter((k) => k !== 'siteCut' && k !== 'colExt').map((k) => S[k]) : null]));
@@ -95,10 +101,12 @@
   /* the design for the page.
      o: { year (the annual shade analysis), map (roofs of RP.sunmap.roofOf), poster (a picture, data URL), company { name,
      logo, phone, web, ask { name, role, phone } }, steps [{ t, d }], note (what changed), app (version) } */
-  L.pack = function (plan, S, res, o) {
+  L.pack = function (plan, S0, res, o) {
+    const S = ofCity(plan, S0);
     o = o || {};
     const sl = plan.solar, set = {}, sh = res.shade;
     for (const k of RULES) if (S[k] !== undefined) set[k] = PL.clone(S[k]);
+    if (S.cityOf) set.cityOf = S.cityOf;      // whose sun and units these are: the page looks nothing up
     const model = K.panelById(S.panels || [], sl.panel);
     const d = { v: L.V, app: o.app || '', at: o.at || new Date().toISOString(), mark: L.mark(plan, S), plan: L.planFor(plan), set, panel: model ? PL.clone(model) : null, terms: L.TERMS.length - 1 };
     // how near the site measurements are, as the design PDF prints it (App settings, Design PDF)
@@ -108,7 +116,8 @@
     d.steps = (o.steps || []).filter((x) => x && x.t);
     if (o.note) d.note = String(o.note).trim().slice(0, 400);
     // (7.0.0: what is not measured yet is the team's matter and does not leave with the design; to 6.21.0 it went as d.todo)
-    d.sum = { units: res.units, month: (res.unitsMonth || []).map((v) => Math.round(v * 10) / 10), day: res.unitsDay ? res.unitsDay.map((v) => Math.round(v * 10) / 10) : null, gen: res.gen || null };
+    // (7.0.0: a city without units per kW has none of the three: null, so the page leaves the units and the part Generation out)
+    d.sum = { units: res.units == null ? null : res.units, month: res.unitsMonth ? res.unitsMonth.map((v) => Math.round(v * 10) / 10) : null, day: res.unitsDay ? res.unitsDay.map((v) => Math.round(v * 10) / 10) : null, gen: res.gen || null };
     if (sh) d.shade = { score: r3(sh.score), dec: sh.decPanels, thin: sh.decThin || 0, panels: [...sh.panels.entries()].map(([id, list]) => [id, list.map((q) => [q.i, r3(q.score), q.decAt.length ? 1 : 0])]) };
     if (o.year) { const y = o.year; d.year = { n: y.n, from: y.from, to: y.to, days: y.days, periods: y.periods, minutes: y.minutes, panels: y.panels, objects: y.objects.map((q) => ({ id: q.id, name: q.name, thin: q.thin, days: q.days, periods: q.periods, from: r3(q.from), to: r3(q.to), panels: q.panels, minutes: q.minutes })) }; }
     if (o.map && o.map.length) d.map = o.map.map((m) => { const q = new Uint8Array(m.sun.length); for (let i = 0; i < q.length; i++) q[i] = m.sun[i] > 0 ? Math.max(1, Math.min(255, Math.round(m.sun[i] * 255))) : 0; return { id: m.id, z: m.z, bb: m.bb, step: m.step, nx: m.nx, ny: m.ny, poly: m.poly, holes: m.holes || [], max: r3(m.max), min: r3(m.min), q: b64(q) }; });
@@ -126,7 +135,8 @@
     PL.normalise(plan, S);
     const res = R.evaluate(plan, S), sum = d.sum || {};
     if (d.shade) res.shade = { score: d.shade.score, decPanels: d.shade.dec, decThin: d.shade.thin || 0, panels: new Map((d.shade.panels || []).map(([id, list]) => [id, list.map(([i, score, dec]) => ({ i, score, decAt: dec ? [12] : [], lossM: null, loss: 1 - score }))])) };
-    res.units = sum.units; res.unitsMonth = sum.month || null; res.unitsDay = sum.day || null; res.gen = sum.gen || null;
+    res.units = sum.units == null ? null : sum.units; res.unitsMonth = sum.month && sum.month.length ? sum.month : null; res.unitsDay = sum.day || null; res.gen = sum.gen || null;
+    if (d.year) res.year = d.year;     // 7.0.0: the year the phone sent, so the page says the design's main line (R.clientLine) without working it out again
     const map = (d.map || []).map((m) => { const q = unb64(m.q), sun = new Float32Array(q.length); for (let i = 0; i < q.length; i++) sun[i] = q[i] / 255; return Object.assign({}, m, { sun, q: null }); });
     return { plan, S, res, year: d.year || null, map, d };
   };

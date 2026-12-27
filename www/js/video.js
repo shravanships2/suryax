@@ -211,7 +211,7 @@
     }
     return (yaw, far) => { const d = dirs(yaw, pitch), dist = D * (far || 1); return { yaw, pitch, pos: c.clone().addScaledVector(d.f, -dist).addScaledVector(d.u, -lift * dist * th) }; };
   }
-  const sunOn = (res, hour) => SC.setSun(SH.sunAt(A.S.location, res.W.faces, '12-21', hour));
+  const sunOn = (res, hour) => SC.setSun(SH.sunAt(A.PS().location, res.W.faces, '12-21', hour));
   const go = (pose) => CAM.go(pose, { now: true, keepOut: false });
 
   /* ---------- the shots ---------- */
@@ -244,7 +244,7 @@
         at: (t) => { go(CAM.frame(near, { yaw: base.yaw + 0.28 * (glide(t, 0.2) - 0.5), pitch: 0.2, aspect, margin: 0.12 })); return words; } });
     }
     // 3. the sun of the shortest day, from its rise to its set, seen from where the day is played
-    const day = SH.daylight(A.S.location, '12-21'), from = day.rise + 0.4, to = day.set - 0.4;
+    const day = SH.daylight(A.PS().location, '12-21'), from = day.rise + 0.4, to = day.set - 0.4;
     // 6.16.0 (Bharat, 12 and 15 Dec: "show the sun path too in the picture or in the playing video put option to show the
     // sun path too while playing the day"): the sun's path of the day over the roof, seen from where the arc shows; App
     // settings, Design PDF and video, Sun path in the video
@@ -354,13 +354,11 @@
     ctx.fillStyle = '#E3E5E1'; ctx.fillRect(kx - 12, y - 50, 2, 52);
     ctx.fillStyle = C.ink; ctx.font = font(600, 23); ctx.fillText(res.count + (res.count === 1 ? ' panel' : ' panels'), kx + 6, y - 27);
     ctx.fillStyle = C.ink2; ctx.font = font(500, 21); ctx.fillText('of ' + p.solar.watt + ' W', kx + 6, y);
-    // the shade in the check hours, green or amber (designed on 7 Dec): 6.6, over the whole year when the
-    // annual shade analysis is worked out, else on 21 December
-    const sh = res.shade, yl = R.yearLine(year, A.S, true);
+    // the shade in the check hours, green or amber (designed on 7 Dec): 7.0.0, the main result over the whole year, in the words of the document and the message
+    const sh = res.shade, line = R.clientLine(p, A.S, res, year);
     y += 28;
-    if (yl || sh) {
-      const ok = yl ? yl.ok : !sh.decPanels, hours = R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo);
-      const st = yl ? yl.text : ok ? 'No shade on the panels on 21 December, ' + hours : sh.decPanels + ' of ' + res.count + ' panels partly shaded on 21 December, ' + hours;
+    if (line) {
+      const ok = line.ok, st = line.text;
       const px = fit(ctx, st, 600, 17.5, W - 56);
       const pw = Math.min(W, ctx.measureText(st).width + 56);
       ctx.fillStyle = ok ? '#E7F3E8' : '#FFF4DB'; rounded(ctx, M, y, pw, 40, 20); ctx.fill();
@@ -370,12 +368,12 @@
     }
     // three facts, no boxes: a hairline between them; one asterisk, on the label, as on page 1
     y += 40;
-    const g0 = res.ours[0], cw = W / 3;
+    const g0 = res.ours[0];
     const facts = [
-      [res.units != null ? U.num(Math.round(res.units / 10) * 10) : 'Not counted', 'Generation*, units a year'],
+      res.units != null ? [U.num(Math.round(res.units / 10) * 10), 'Generation*, units a year'] : null,
       [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Solar access'],
       [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and azimuth'],
-    ];
+    ].filter(Boolean), cw = W / facts.length;
     facts.forEach(([v, k], i) => {
       const x = M + i * cw, tx = i ? x + 24 : x;
       if (i) { ctx.fillStyle = '#E3E5E1'; ctx.fillRect(x, y - 6, 2, 78); }
@@ -384,7 +382,7 @@
     });
     y += 72 + 38;
     ctx.fillStyle = '#7C7C82'; ctx.font = font(400, 15);
-    wrapLeft(ctx, RP.doc.estimate(A.S), M, y, W, 21);
+    wrapLeft(ctx, RP.doc.estimate(A.PS()), M, y, W, 21);
     // 3. who to call: a deep green band, the company's own colour
     const FB = 132, fy = FH - FB;
     ctx.fillStyle = C.greenD; ctx.fillRect(0, fy, FW, FB);
@@ -421,7 +419,7 @@
     const st = A.state, p = st.plan, N = native();
     if (!p || !st.res || making) return null;
     if (!V.can()) { toast('Video export is available in the Android app only.'); return null; }
-    if (!st.res.count) { toast('Add the panels first. The video shows the system on the roof.'); return null; }
+    if (!A.canSend()) return null;
     if (!SC.ok || SC.lost) { toast('The 3D view is not ready. Open the plan again.'); return null; }
     A.select(null); A.setMode(null);
     if (st.play) A.play(false);

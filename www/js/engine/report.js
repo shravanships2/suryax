@@ -12,6 +12,9 @@
      of theirs nearest to Agra; their figure for a year in Uttar Pradesh is S.unitsPerKwp */
   const SSQ_DELHI = [367, 478, 667.5, 732.5, 744, 652, 531, 538, 561.5, 561, 430, 387.5];
   const GEN_SHARE = SSQ_DELHI.map((v) => v / 6650);
+  /* 7.0.0: every function here that takes (plan, S) goes on with the settings of the plan's city: its sun, its units per kW, its months. S itself
+     for a plan without a city and for the company's own place, so their numbers are those of before to the last digit (RP.cities.settings) */
+  const own = (plan, S) => (RP.cities && RP.cities.settings ? RP.cities.settings(plan, S) : S);
   const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   /* the best and the lowest months of a year of units: { best: ['March', 'April'], low: [...] } */
@@ -22,8 +25,8 @@
   }
 
   /* the quick part, done on every change: blocks stacked, tables shaped and checked */
-  function evaluate(plan, S) {
-    const W = PL.world(plan, S);
+  function evaluate(plan, S0) {
+    const S = own(plan, S0), W = PL.world(plan, S);
     const tables = SO.build(plan, W, S);
     // 6.7: the lightning arrester where it stands, and its rods for the shade
     const la = RP.la ? RP.la.resolve(plan, W, tables) : [];
@@ -46,9 +49,12 @@
      month: the tilt and the facing of each table, and the shade found on its panels. The one place the app counts units:
      the Solar and the Sun tab, the PDF, the video, the message and Arka's summary all read it.
      sh: a shade count (RP.shade.panelsShade); marks: write each table's share on it. Gives { units, month, base (the
-     formula alone), dir (with the tilt and the facing) } */
-  function unitsOf(plan, S, res, sh, marks) {
-    const yieldM = GEN_SHARE.map((f) => S.unitsPerKwp * f), month = new Array(12).fill(0);
+     formula alone), dir (with the tilt and the facing) }
+     7.0.0: by the city of the plan. Where no units per kW are known for it (Hyderabad, Kolkata, Dehradun, until the CEO enters them) every one of the four is
+     null, never 0: nothing on a screen, in the document or in a message may read as "no generation" */
+  function unitsOf(plan, S0, res, sh, marks) {
+    const S = own(plan, S0), known = Number(S.unitsPerKwp) > 0, gen = (S.location && S.location.gen) || GEN_SHARE;
+    const yieldM = gen.map((f) => (known ? S.unitsPerKwp : 0) * f), month = new Array(12).fill(0);
     let base = 0, dir = 0;
     for (const g of res.ours) {
       const list = sh.panels.get(g.id) || [];
@@ -60,14 +66,14 @@
         const full = kwp * yieldM[m], turned = full * fm[m], u = turned * (1 - lm);
         base += full; dir += turned; month[m] += u; units += u;
       }
-      if (marks) { g.units = units; g.loss = list.length ? list.reduce((a, p) => a + p.loss, 0) / list.length : 0; g.factor = SH.directionFactor(tilt, g.facing, S.location); }
+      if (marks) { g.units = known ? units : null; g.loss = list.length ? list.reduce((a, p) => a + p.loss, 0) / list.length : 0; g.factor = SH.directionFactor(tilt, g.facing, S.location); }
     }
-    return { units: month.reduce((a, v) => a + v, 0), month, base, dir };
+    return known ? { units: month.reduce((a, v) => a + v, 0), month, base, dir } : { units: null, month: null, base: null, dir: null };
   }
 
   /* the slow part, done after a change settles: shade on every panel, the units a year */
-  function shadeOf(plan, S, res) {
-    const sh = SH.panelsShade(res.W, res.tables, plan, S);
+  function shadeOf(plan, S0, res) {
+    const S = own(plan, S0), sh = SH.panelsShade(res.W, res.tables, plan, S);
     // the doubt check: blocks whose height is not sure, a little taller
     const boost = (w) => {
       if (w.own) return 0;
@@ -84,22 +90,69 @@
     res.units = u.units;
     res.unitsMonth = u.month;
     // 6.16.0: the working of the units, a line each: the formula alone, with the tilt and the facing, with the shade
-    res.gen = { kwp: res.kwp, per: S.unitsPerKwp, base: u.base, dir: u.dir, units: u.units };
+    res.gen = u.units == null ? null : { kwp: res.kwp, per: S.unitsPerKwp, base: u.base, dir: u.dir, units: u.units };
     // units a day: the lowest month to the best month
-    const day = u.month.map((v, m) => v / DAYS[m]);
+    const day = u.month ? u.month.map((v, m) => v / DAYS[m]) : null;
     res.unitsDay = u.units > 0 ? [Math.min(...day), Math.max(...day)] : null;
     res.doubtPanels = [...sh.panels.values()].flat().filter((p) => p.doubt).length;
     res.range = undefined;
+    // 7.0.0: the year of this result, worked out when it is first asked for (yearOf), or by the app between two frames
+    res.year = undefined; res.pending = undefined;
     res.issues = issues(plan, S, res);
     return res;
+  }
+
+  /* 7.0.0: where no roof of the house takes panels of ours (stone slab, metal sheet, clay tile), the one line that says so in the place of the number of panels; '' else */
+  function roofText(plan, S, res) {
+    const W = res.W;
+    if (W.ours.some((w) => PL.takesPanels(w) && w.area > 3e6)) return '';
+    const w = W.house && PL.roofLine(PL.roofOf(W.house.b)) ? W.house : W.ours.find((x) => x.k.solar && PL.roofLine(PL.roofOf(x.b)));
+    return w ? PL.roofLine(PL.roofOf(w.b)) : '';
+  }
+
+  /* ---------- 7.0.0: the main result, over the whole year ----------
+     The days of the year with a panel of ours in shade in the check hours, for the sun of the plan's city (RP.shade.yearCheck): kept on the result as res.year; null
+     without panels. The screens, the document, the message, the video, the link and Arka's summary read this one place, in the words of mainLine. */
+  function yearOf(plan, S0, res) {
+    if (!res || !res.count) return null;
+    if (res.year !== undefined) return res.year;
+    return yearSet(plan, S0, res, SH.yearCheck(res.W, res.tables, own(plan, S0)));
+  }
+  // the year worked out somewhere else (the app, in slices) put on the result: the checks then say it too
+  function yearSet(plan, S0, res, y) { res.year = y || null; if (res.shade) res.issues = issues(plan, own(plan, S0), res); return res.year; }
+  /* when: '12 Nov to 30 Jan', '13 Mar to 19 May and 24 Jul to 29 Sep', 'on 61 days a year' (more than two periods), 'all year' */
+  function whenText(y) {
+    if (y.days >= 365 || (y.periods[0] && y.periods[0].all)) return 'all year';
+    return y.periods.length <= 2 ? y.periods.map((r) => periodText(r)).join(' and ') : 'on ' + y.days + ' days a year';
+  }
+  /* The main line of a plan: { state: 'wait' (the year is not worked out yet), 'ok', 'shade'; n (the panels, the most on any one day), days, text, short (without the
+     hours), client (as the customer reads it: "Up to 3 of 9 panels partly shaded, 12 Nov to 30 Jan") }; null without panels or before the shade is counted. "3 panels shaded, 12 Nov to
+     30 Jan": the most panels in shade on any one day, and the days with any. */
+  function mainLine(plan, S0, res) {
+    if (!res || !res.count || !res.shade) return null;
+    const S = own(plan, S0), y = res.year, hrs = hourText(S.checkFrom) + ' to ' + hourText(S.checkTo);
+    if (y === undefined) return { state: 'wait', n: 0, days: 0, text: '', short: '', client: '' };
+    // (over the thin line of a lightning arrester "shadow-free" is not said to the customer: 6.19.0)
+    if (!y || !y.days) return { state: 'ok', n: 0, days: 0, text: 'Shadow-free all year, ' + hrs, short: 'Shadow-free all year', client: ((res.W.rods || []).length ? 'No shade from buildings or trees all year, ' : 'Shadow-free all year, ') + hrs };
+    const t = y.panels + (y.panels === 1 ? ' panel' : ' panels') + ' shaded, ' + whenText(y);
+    return { state: 'shade', n: y.panels, days: y.days, text: t, short: t, client: 'Up to ' + y.panels + ' of ' + res.count + ' panels partly shaded, ' + whenText(y) };
+  }
+  /* the shade as whoever gets the design reads it, on the document, in the message, in the video: { ok, text }, the main line; null without panels. year (the annual analysis), when it is
+     there: a wide thin line of the arrester alone is named, as since 6.7 */
+  function clientLine(plan, S0, res, year) {
+    if (!res || !res.count || !res.shade) return null;
+    yearOf(plan, S0, res);
+    const L = mainLine(plan, S0, res), yl = L.state === 'ok' && year ? yearLine(year, own(plan, S0), true) : null;
+    return { ok: L.state === 'ok', text: yl && yl.line ? yl.text : L.client };
   }
 
   /* 6.16.0 (docs/build-notes.md, 6.16.0: the margin said): the results with every height not measured as much taller, then
      as much lower, as it can be off (toMeasure's margins: a counted floor 500, a default height more): { access: [low,
      high], units: [low, high], n (heights not measured) }; null when every height is measured, or nothing would change.
      What stands on a building goes up and down with it. Kept on the result until the plan changes */
-  function rangeOf(plan, S, res) {
+  function rangeOf(plan, S0, res) {
     if (!res || !res.shade || !res.count) return null;
+    const S = own(plan, S0);
     if (res.range !== undefined) return res.range;
     const err = new Map();
     for (const x of toMeasure(plan, S, res)) if (x.id && x.margin && (x.what === 'height' || x.what === 'parapet')) err.set(x.what === 'height' ? x.id : 'p' + x.id, x.margin);
@@ -109,31 +162,32 @@
       const up = (sign) => (w) => sign * (err.get(w.id) || (w.parent ? err.get(w.parent) : 0) || (w.root ? err.get(w.root) : 0) || (w.par ? err.get('p' + w.id) : 0) || 0);
       const lo = SH.panelsShade(res.W, res.tables, plan, S, { boost: up(1) }), hi = SH.panelsShade(res.W, res.tables, plan, S, { boost: up(-1) });
       const ul = unitsOf(plan, S, res, lo).units, uh = unitsOf(plan, S, res, hi).units;
-      out = { access: [Math.min(lo.score, res.shade.score), Math.max(hi.score, res.shade.score)], units: [Math.min(ul, res.units), Math.max(uh, res.units)], n };
-      if (out.units[1] - out.units[0] < res.units * 0.002) out = null;
+      out = { access: [Math.min(lo.score, res.shade.score), Math.max(hi.score, res.shade.score)], units: res.units == null ? null : [Math.min(ul, res.units), Math.max(uh, res.units)], n };
+      if (out.units ? out.units[1] - out.units[0] < res.units * 0.002 : out.access[1] - out.access[0] < 0.002) out = null;
     }
     return (res.range = out);
   }
 
   /* 6.16.0: What if a neighbour builds a floor (the look and accuracy paper, 4.6): the shade and the units with each
      neighbour one floor taller than it is now, then all of them: { now: { units, dec }, list: [{ id, label, floorH, units,
-     dec }], all: { units, dec } | null }. Nothing in the plan changes */
-  function whatIf(plan, S, res) {
+     dec }], all: { units, dec } | null }. Nothing in the plan changes.
+     7.0.0: with the whole year (year: yearCheck's answer), so a building on the north or the east says what it takes too */
+  function whatIf(plan, S0, res) {
     if (!res || !res.shade || !res.count) return null;
-    const W = res.W, homes = W.roots.filter((w) => !w.own && w.kind === 'neighbour'), fh = (w) => w.b.floorH || plan.floorH || S.floorH;
+    const S = own(plan, S0), W = res.W, homes = W.roots.filter((w) => !w.own && w.kind === 'neighbour'), fh = (w) => w.b.floorH || plan.floorH || S.floorH;
     const run = (ids) => {
       const boost = (w) => { const r = ids.find((x) => x.id === w.id || x.id === w.root); return r ? fh(r) : 0; };
       const sh = SH.panelsShade(W, res.tables, plan, S, { boost });
-      return { units: unitsOf(plan, S, res, sh).units, dec: sh.decPanels, access: sh.score };
+      return { units: unitsOf(plan, S, res, sh).units, dec: sh.decPanels, access: sh.score, year: SH.yearCheck(W, res.tables, S, { boost }) };
     };
     const list = homes.map((w) => Object.assign({ id: w.id, label: w.label, floorH: fh(w), floors: w.b.floors || null }, run([w])));
-    return { now: { units: res.units, dec: res.shade.decPanels, access: res.shade.score }, list, all: homes.length > 1 ? run(homes) : null };
+    return { now: { units: res.units, dec: res.shade.decPanels, access: res.shade.score, year: yearOf(plan, S, res) }, list, all: homes.length > 1 ? run(homes) : null };
   }
 
   function issues(plan, S, res) {
     const out = [], W = res.W;
     const add = (level, text, ref) => out.push({ level, text, ref });
-    if (plan.site.faces == null) add('stop', 'House facing not set: Build, House facing. Required for the sun position and the shading analysis.');
+    if (plan.site.faces == null) add('stop', 'House facing not set: Build, House facing. Required for the sun position and the shading analysis.', { faces: 1 });
     for (const g of res.ours) {
       if (!g.fit.ok) add('stop', g.name + ' does not fit: ' + g.fit.why + '.', { table: g.id });
       else {
@@ -156,7 +210,7 @@
       if (!bad || !bad.wall) continue;
       res.past.push(w.id);
       const nm = RP.plan.theName(w.label), on = RP.plan.theName(P.label);
-      add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' extends ' + (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm onto the chajja of wall ' + (bad.i + 1) + ' of ' + on + ', beyond the wall below it' : ' mm beyond wall ' + (bad.i + 1) + ' of ' + on) : 'beyond the edge of ' + on) + '. Move it inside.', { block: w.id, past: 1 });
+      add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' extends ' + (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm onto the sunshade of wall ' + (bad.i + 1) + ' of ' + on + ', beyond the wall below it' : ' mm beyond wall ' + (bad.i + 1) + ' of ' + on) : 'beyond the edge of ' + on) + '. Move it inside.', { block: w.id, past: 1 });
     }
     // 6.5: two solid things in the same space (a plan from before, a typed distance): named, and red on the view
     res.clash = res.past.slice();
@@ -175,7 +229,9 @@
     if (res.want !== Infinity && res.count !== res.want && res.count > 0) add('warn', res.count + ' panels placed; ' + res.want + ' needed for ' + targetText(plan) + '.', { count: 1 });
     if (!res.count) add('warn', 'No panels on the roof: Solar, select the system size.');
     if (res.shade) {
-      if (res.shade.decPanels) add('warn', res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' shaded on 21 December between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.', { shade: 'dec' });
+      // 7.0.0: the whole year, once it is worked out; 21 December until then
+      if (res.year && res.year.days) add('warn', mainLine(plan, S, res).text + ', between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.', { shade: 'year' });
+      else if (res.year === undefined && res.shade.decPanels) add('warn', res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' shaded on 21 December between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.', { shade: 'dec' });
       if (res.doubtPanels) add('note', res.doubtPanels + (res.doubtPanels === 1 ? ' panel' : ' panels') + ' may be shaded if a neighbouring building is taller than entered. Measure that height.');
     }
     const house = W.house;
@@ -339,8 +395,9 @@
      call, the team. No word of a draft (24 Dec, 03:28: "the design is made after the site measurement not before"): the
      Pre-share check tells the person who sends it, the design PDF carries its Draft mark.
      o: { contact, company } as shareText */
-  function message(plan, S, res, year, o) {
+  function message(plan, S0, res, year, o) {
     o = o || {};
+    const S = own(plan, S0);
     const L = [greeting(plan), '', 'Your rooftop solar design in brief: \uD83D\uDCD0', ''];
     L.push('\u26A1 System: ' + kwText(res.kwp) + ', ' + res.count + ' panels of ' + plan.solar.watt + ' W');
     const g0 = res.ours[0];
@@ -405,12 +462,11 @@
   const waShow = (n) => (/^91\d{10}$/.test(n) ? n.slice(2, 7) + ' ' + n.slice(7) : n ? '+' + n : '');
   /* the shade in one line, with the sun as its sign */
   function shadeLine(plan, S, res, year, withDoc) {
-    const yl = yearLine(year, S, true), sh = res && res.shade, hours = hourText(S.checkFrom) + ' to ' + hourText(S.checkTo);
-    if (!yl && !(sh && res.count)) return null;
-    const ok = yl ? yl.ok : !sh.decPanels;
-    const text = yl ? yl.text : ok ? 'No shade on the panels on 21 December, ' + hours : sh.decPanels + ' of ' + res.count + ' panels partly shaded on 21 December, ' + hours;
-    return { ok, text: (ok ? '\u2600\uFE0F ' : '\u26C5 ') + text + (!ok && withDoc ? '. Details in the document.' : '') };
+    const c = clientLine(plan, S, res, year);
+    return c && { ok: c.ok, text: (c.ok ? '\u2600\uFE0F ' : '\u26C5 ') + c.text + (!c.ok && withDoc ? '. Details in the document.' : '') };
   }
+  // a number that can change the shade or a fit is still missing: the message then says "Here is your design", not that it is ready
+  const unready = (plan, S, res) => (res && res.pending ? res.pending.required.length > 0 : !!draftText(toMeasure(plan, S, res)));
   /* 6.20.0: the design link (o.kind 'link', o.url): one message that carries the whole design, so nothing else has to be
      sent. The address stands on a line of its own (WhatsApp makes it a card there). o.note: what changed, in a revised
      one; o.remind: the same link once more for a customer who has not opened it. With o.url on another kind (the PDF, the
@@ -420,7 +476,7 @@
     const L = [greeting(plan), ''], see = '\uD83C\uDFE0 See your roof in 3D: ' + o.url;
     if (o.remind) L.push('Your ' + (rev ? 'revised ' : 'rooftop ') + 'solar design is ready to view. \uD83D\uDCD0', '', see);
     else {
-      L.push(rev ? 'Your revised solar design is ready! \uD83D\uDCD0' : draftText(toMeasure(plan, S, res)) ? 'Here is your rooftop solar design. \uD83D\uDCD0' : 'Your rooftop solar design is ready! \uD83D\uDCD0', '', see);
+      L.push(rev ? 'Your revised solar design is ready! \uD83D\uDCD0' : unready(plan, S, res) ? 'Here is your rooftop solar design. \uD83D\uDCD0' : 'Your rooftop solar design is ready! \uD83D\uDCD0', '', see);
       const note = String(o.note || '').trim();
       if (rev && note) L.push('', '\u270F\uFE0F What changed: ' + note);
       if (shade && (!rev || !shade.ok)) L.push('', shade.text);
@@ -448,7 +504,7 @@
     const shade = shadeLine(plan, S, res, year, !film);
     // (24 Dec, 03:28: "the design is made after the site measurement not before": the message says nothing of a
     // draft or of a measurement to come; a plan with measurements pending only does not say "ready")
-    const draft = !!draftText(toMeasure(plan, S, res));
+    const draft = unready(plan, S, res);
     // what is sent with it, each with its sign
     const with1 = film ? [] : ['\uD83D\uDCC4 Design document attached'].concat(kind === 'both' ? ['\uD83C\uDFA5 3D video attached'] : []);
     const L = [greeting(plan), ''], more = [];
@@ -498,7 +554,8 @@
      metre off; a default size or height of a thing on the roof 300 and 500; a tank by its litres 150. */
   const MARGIN = { pos: 1000, size: 300, height: 500, tank: 150, parapet: 150, around: 2000, aroundH: 1500, chip: 22.5 };
   const RISE = new Set(['mumty', 'room', 'part', 'floor', 'wall', 'tank', 'stand', 'ac', 'heater', 'dish', 'shed', 'tattar', 'pots', 'box', 'duct',
-    'cooler', 'vent', 'mast', 'piperun', 'outlet', 'stub']);   // 6.18.2
+    'cooler', 'vent', 'mast', 'piperun', 'outlet', 'stub',   // 6.18.2
+    'slope']);   // 7.0.0
   const HOW_WORD = { floors: 'counted floors', phone: 'by phone', finger: 'placed manually', traced: 'traced on the image' };
   /* every number of the plan that is a default, counted or traced, each with where to type it:
      [{ key, id, what ('facing', 'walls', 'parapet', 'size', 'height', 'pos', 'open'), label, how, n (numbers),
@@ -544,10 +601,118 @@
         if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Distance and direction of ' + nm(w), how: 'not measured', n: 2, margin: MARGIN.around, shade: true, at: { block: w.id, cell: 'pos' } });
       }
     }
+    // 7.0.0: what stands on a building around the house (its headroom, its tank, a tower): seen from our roof, seldom measured
+    if (q >= 2) for (const w of W.list) {
+      if (w.own || !w.parent || w.virtual || w.b.att || (w.shape !== 'tower' && !RISE.has(w.kind))) continue;
+      const m = w.b.m || {}, how = w.b.how, name = nm(w) + ' on ' + W.by.get(w.root).label;
+      if (!m.h && how !== 'tape' && how !== 'laser' && how !== 'typed') add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + name, how: HOW_WORD[how] || 'not measured', margin: PL.HOW_ERR[how] || (w.shape === 'tower' ? MARGIN.aroundH : MARGIN.height), shade: true, at: { block: w.id, cell: 'height' } });
+      if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + name, how: 'default position', n: 2, margin: MARGIN.pos, shade: true, at: { block: w.id, cell: 'pos' } });
+    }
     // (a power line is not what the question about the surroundings asks: buildings, trees and towers that shade)
     if (!around.some((w) => w.kind !== 'powerline') && !plan.site.open) add({ key: 'open', what: 'open', label: 'Surroundings', how: 'not entered', n: 0, margin: null, shade: true, at: { around: 1 } });
     return out;
   }
+  /* ---------- 7.0.0: which of the numbers not measured can change the result ----------
+     Bharat, 27 Dec 2026: "Split them in two. 'Required': its possible error can change the shade in any season, or whether the table fits. 'Standard value used': everything
+     else, folded into one line. The engine decides this for each plan."
+     Each number of toMeasure is put on the site at its worst: as much taller, as much larger and as much nearer as it can be off (its margin), with what stands on it.
+     Then, for the sun of the plan's city, every 10 minutes of the check hours of every day of the year: does the shadow of that thing touch a panel of ours? And: does
+     every table that fits still fit? Yes to the first or no to the second: Required. A thing whose shadow lies on a panel already is Required too: its number decides how
+     long. What stays below the low edge of the panels at its worst can never shade them.
+     Always required: the facing (every shadow turns with it), the walls of the roof, the surroundings not entered.
+     Gives { required: [items of toMeasure with why: 'always', 'shade' or 'fit'], standard: [the rest], n (the numbers in required) }, in the order of the walk. The one place
+     that decides; every screen reads it. Kept on the result (res.pending) */
+  function pendingRun(plan, S0, res) {
+    const S = own(plan, S0), list = toMeasure(plan, S, res), out = { required: [], standard: [], n: 0 }, fits = res.ours.filter((g) => g.fit && g.fit.ok).map((g) => g.id), H = res.W.house;
+    const why = new Map();                       // number of the list: 'always', 'shade' or 'fit'
+    // the wall of our house a building beside it faces: however wrong its gap is, it never stands in our house
+    const faced = (w) => { if (w.parent || !H || w === H || w.shape !== 'prism') return null; for (let i = 0; i < H.poly.length; i++) { const e = G.edge(H.poly, i); if (w.poly.every((v) => (v[0] - e.a[0]) * e.n[0] + (v[1] - e.a[1]) * e.n[1] > -60)) return e; } return null; };
+    const taller = (b, w, e) => { const h = (b.floors || PL.fromOurs(b) ? w.h : b.h || w.h) + e; delete b.floors; delete b.above; delete b.over; b.h = h; };
+    const edge = (b, e) => { if (!b.par) return; b.par = Object.assign({}, b.par, { h: (b.par.h || 0) + e }); if (Array.isArray(b.par.hs)) b.par.hs = b.par.hs.map((v) => (v > 0 ? v + e : v)); };
+    // the room a thing on the roof can take, for the fit: its outline out by e on every side
+    const wide = (b, e) => { if (!b.pts) { b.d = (b.d || 1000) + 2 * e; return; } const g = G.inset(G.ccw(b.pts), -e); if (g && g.length >= 3) b.pts = G.ccw(g); };
+    const thin = (x) => { const w = res.W.by.get(x.id); return !!w && (w.kind === 'powerline' || w.kind === 'outlet'); };
+    /* the plan with these numbers at their worst: whether their things then throw a shadow on a panel, or a table that fits does not fit any more.
+       Heights are put up in the plan itself, so what stands on a thing goes up with it. A place or a size that can be off by e: the shadow of everything within e of where the
+       thing stands (each of its solids out by e on all sides, RP.shade.touches), with what stands on it taken along; e of a thing and of what carries it add up.
+       dxy: a power line moved aside */
+    const bad = (items, dxy) => {
+      const q = PL.clone(plan), ids = new Set(items.map((x) => x.id)), fit = items.some((x) => x.fit), out = new Map(), of = (p, id) => p.blocks.find((y) => y.id === id);
+      for (const x of items) {
+        const b = of(q, x.id), w = res.W.by.get(x.id);
+        if (!b || !w) continue;
+        if (x.what === 'height') taller(b, w, x.margin);
+        else if (x.what === 'parapet') edge(b, x.margin);
+        else if (dxy) { b.pts = b.pts.map((v) => [v[0] + dxy[0], v[1] + dxy[1]]); }
+        else for (const id of [x.id].concat(PL.descendants(q, x.id))) out.set(id, (out.get(id) || 0) + x.margin);
+      }
+      let r;
+      // (what stands beside the house moves no table of ours: the site alone is stacked again, a tenth of the work)
+      try {
+        if (fit) {
+          const p2 = out.size ? PL.clone(q) : q;
+          for (const [id, e] of out) { const b = of(p2, id); if (b) wide(b, e); }
+          const f = evaluate(p2, S);
+          if (fits.some((id) => { const g = f.ours.find((y) => y.id === id); return !(g && g.fit && g.fit.ok); })) return 'fit';
+          r = { W: out.size ? PL.world(q, S) : f.W, tables: f.tables };
+        } else r = { W: PL.world(q, S), tables: res.tables };
+      } catch (e) { return 'fit'; }
+      // (a size moves a shadow too: a headroom 300 longer than typed reaches a panel. A power line and an outlet throw none that counts)
+      if (items.every(thin)) return null;
+      let more = true;
+      while (more) { more = false; for (const y of r.W.list) if (y.parent && ids.has(y.parent) && !ids.has(y.id)) { ids.add(y.id); more = true; } }
+      const cut = new Map();
+      for (const id of out.keys()) { const w = r.W.by.get(id), root = w && r.W.by.get(w.root), e = root && faced(root); if (e) cut.set(id, e); }
+      return SH.touches(r.W, r.tables, S, ids, { out, cut }) ? 'shade' : null;
+    };
+    const todo = [];
+    list.forEach((x, i) => {
+      if (x.what === 'facing' || x.what === 'walls' || x.what === 'open') { why.set(i, 'always'); return; }
+      const w = x.id ? res.W.by.get(x.id) : null;
+      // without a table of ours nothing can be shaded and nothing can stop fitting
+      if (!res.count || !w || !x.margin) return;
+      todo.push(() => {
+        // a power line as wide as it is, a step aside in eight directions
+        const steps = x.what === 'pos' && w.kind === 'powerline' ? [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [Math.cos((k * Math.PI) / 4) * x.margin, Math.sin((k * Math.PI) / 4) * x.margin]) : [null];
+        for (const d of steps) { const y = bad([x], d); if (y) { why.set(i, y); break; } }
+      });
+    });
+    /* The errors of one thing and of what it stands on add up (a headroom 500 taller and its tank 150 taller); those of things that stand apart do not. So each stack is
+       tried once more with all its standard values at their worst together; where that is too much, the one that can be off the most is required, and so on until it holds */
+    const stacks = new Map();
+    list.forEach((x, i) => { if (x.id && x.margin) { let w = res.W.by.get(x.id); while (w && w.parent && w.parent !== (H && H.id)) w = res.W.by.get(w.parent); if (w) { if (!stacks.has(w.id)) stacks.set(w.id, []); stacks.get(w.id).push(i); } } });
+    for (const l of stacks.values()) if (l.length > 1 && res.count) todo.push(() => {
+      for (;;) {
+        const rest = l.filter((i) => !why.has(i));
+        if (rest.length < 2) return;
+        const y = bad(rest.map((i) => list[i]));
+        if (!y) return;
+        why.set(rest.reduce((a, i) => (list[i].margin > list[a].margin ? i : a), rest[0]), y);
+      }
+    });
+    let at = 0;
+    return { left: () => at < todo.length, one: () => todo[at++](), end: () => {
+      list.forEach((x, i) => { if (why.has(i)) { out.required.push(Object.assign({}, x, { why: why.get(i) })); out.n += x.n || 1; } else out.standard.push(x); });
+      return (res.pending = out);
+    } };
+  }
+  function pending(plan, S, res) {
+    if (!res) return { required: [], standard: [], n: 0 };
+    if (res.pending) return res.pending;
+    const r = pendingRun(plan, S, res);
+    while (r.left()) r.one();
+    return r.end();
+  }
+  /* the same between the frames of a phone, one number at a time */
+  async function pendingLater(plan, S, res, o) {
+    if (!res) return null;
+    if (res.pending) return res.pending;
+    const r = pendingRun(plan, S, res);
+    let tick = Date.now();
+    while (r.left()) { r.one(); if (o && o.pause && Date.now() - tick > 12) { await o.pause(); if (o.cancelled && o.cancelled()) return undefined; tick = Date.now(); } }
+    return r.end();
+  }
+
   /* the numbers still to measure, in one: 'Draft: 4 numbers not measured' (the PDF's page 1, the message); null when none */
   function draftText(list) {
     if (!list || !list.length) return null;
@@ -614,8 +779,10 @@
     else if (res.want !== Infinity && res.count < res.want) put('panels', 'todo', res.count + ' of ' + res.want + ' panels placed', { tab: 'solar' });
     if (!res.shade) put('check', 'todo', 'Shading analysis in progress', null);
     else {
-      if (res.shade.decPanels) put('check', 'todo', res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' shaded on 21 December', { tab: 'sun' });
-      if (res.doubtPanels) put('check', 'todo', res.doubtPanels + (res.doubtPanels === 1 ? ' panel' : ' panels') + ' may be shaded: a height is not measured', { tab: 'sun' });
+      // 7.0.0: the main result, over the whole year
+      const L = mainLine(plan, S, res);
+      if (L ? L.state === 'shade' : res.shade.decPanels) put('check', 'todo', L ? L.text : res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' shaded on 21 December', { tab: 'sun' });
+      if (res.doubtPanels && !res.pending) put('check', 'todo', res.doubtPanels + (res.doubtPanels === 1 ? ' panel' : ' panels') + ' may be shaded: a height is not measured', { tab: 'sun' });
     }
     const before = STEPS.slice(0, 5).map(([k]) => st[k]);
     if (before.every((x) => x.state === 'ok')) st.share.lines.push('Ready to share'); else st.share.state = 'todo';
@@ -636,6 +803,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { evaluate, shadeOf, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

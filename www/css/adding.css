@@ -1,1 +1,147 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved. */
+/* 7.0.0: the three steps of a plan, adding an object, its distances and what is done with it on the model (js/adding.js). Every target is 44 px or more, every label has 6 px or more
+   to its cell's edge, no letter is under 12 px */
+
+/* ---------- the tray ---------- */
+.ad-h{display:flex;gap:8px;align-items:center;padding:0 12px 8px}
+.ad-h .seg{flex:1;min-width:0;margin:0;border-radius:12px}
+.ad-h .seg button{height:44px;font-size:13.5px;border-radius:10px;gap:4px;padding:0 4px;min-width:0;display:flex;align-items:center;justify-content:center}
+.ad-h .seg .dn{color:var(--tint)}
+.ad-req{height:44px;min-width:52px;border-radius:22px;background:var(--goldsoft);color:var(--goldink);font-size:15px;padding:0 11px;display:flex;align-items:center;justify-content:center;gap:4px;flex:none}
+.ad-t{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px 7px;font-size:15px;line-height:20px;font-weight:600}
+.ad-t.two{display:block;padding-bottom:9px}
+.ad-t small{display:block;font-size:12.5px;line-height:17px;font-weight:500;color:var(--ink2);margin-top:1px}
+
+/* choices side by side */
+.ad-c{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:0 12px 9px}
+.ad-c button{min-height:48px;border-radius:13px;background:var(--card);padding:4px 6px;font-size:13px;line-height:16px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px;overflow-wrap:break-word}
+.ad-c button small{font-size:12px;line-height:14px;font-weight:500;color:var(--ink2)}
+.ad-c button.pic{min-height:74px;gap:3px}
+.ad-c button i{display:flex;height:32px;align-items:center}
+.ad-c.pics{padding:4px 16px 12px}
+.ad-c.pics button i{height:46px}
+.ad-c .on{box-shadow:inset 0 0 0 2px var(--tint);color:var(--tintd)}
+.ad-c .todo span{color:var(--ink3)}
+.ad-c button:active,.ad-s button:active{background:#F1F1F5}
+
+/* the numbers of the roof */
+.ad-s{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:0 12px 8px}
+.ad-s button{min-height:48px;border-radius:13px;background:var(--card);padding:4px 5px;text-align:center;overflow:hidden}
+.ad-s.many{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ad-s small,.kp-strip small{display:block;font-size:12px;line-height:15px;font-weight:500;color:var(--ink2);white-space:nowrap}
+.ad-s b,.kp-strip b{display:block;font-size:14px;line-height:18px;font-weight:600;white-space:nowrap}
+.ad-s .usual b,.kp-strip .usual b{color:var(--ink3)}
+.tray .ad-n{margin:0 12px 8px}
+.cd.ask1 b{color:var(--late)}
+
+/* the objects */
+.ad-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:0 12px}
+.ad-g .tile{width:auto;min-height:72px;padding:3px 6px 5px;gap:1px;position:relative;font-size:12px;line-height:13px;justify-content:flex-start}
+.ad-g .tile>span:not(.th):not(.i){min-height:26px;display:flex;align-items:center;justify-content:center;max-width:100%;overflow-wrap:break-word}
+.ad-g .tile .i,.ad-g .tile i.th{height:36px;display:flex;align-items:center;justify-content:center;color:var(--tint)}
+.ad-g .tile.on{box-shadow:inset 0 0 0 2.5px var(--tint)}
+.ad-g .tile i.n{position:absolute;right:4px;top:4px;background:var(--tint);color:#fff;border-radius:9px;min-width:18px;height:18px;font-size:12px;line-height:18px;font-weight:700;font-style:normal;text-align:center;padding:0 4px}
+.ad-f{display:flex;gap:8px;padding:9px 12px 0}
+.ad-f .bt{flex:1;height:46px;font-size:15.5px;padding:0 8px}
+.ad-f .bt.tn{font-size:14px}
+.ad-say{display:flex;align-items:center;gap:10px;padding:9px 12px 0 16px;min-height:55px}
+.ad-say span{flex:1;font-size:15px;line-height:20px;font-weight:600}
+.ad-say .bt{height:44px;padding:0 14px;flex:none}
+.ad-l{margin-top:10px}
+.tray .ad-l .chip{height:44px}
+.ad-all .adt i.th{width:56px;height:56px;display:flex;align-items:center;justify-content:center;color:var(--tint)}
+
+/* a low screen (360 x 640): the objects and the filled button under them without scrolling */
+/* the pad on a low screen: no higher than a pad of build 180 was there (328) */
+@media (max-height:700px){.sheet.kpad{padding-top:5px}.sheet.kpad .kp{padding-top:4px}}
+@media (max-height:700px){.ad-g .tile{min-height:66px;padding:2px 6px 3px}.ad-g .tile .i,.ad-g .tile i.th{height:33px}.ad-f{padding-top:7px}.ad-h{padding-bottom:7px}}
+/* the numbers of the roof over the keys of the pad, in the place of its head */
+.kp-strip{display:flex;gap:5px;padding:0 12px 6px;align-items:center}
+.kp-strip button:not(.cb){flex:1 1 0;min-width:0;min-height:44px;border-radius:12px;background:#FFFFFF;padding:3px 4px;text-align:center;overflow:hidden}
+/* five or six numbers (a slanted roof): each keeps 64 px and the row moves sideways to the one that is asked */
+.kp-strip .kp-row{display:flex;gap:5px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.kp-strip .kp-row::-webkit-scrollbar{display:none}
+.kp-strip .kp-row button{flex:0 0 66px}
+.kp-strip .on{box-shadow:inset 0 0 0 2px var(--tint)}
+.kp-strip .cb{flex:none;width:44px;height:44px;margin-left:1px}
+.kp-k.own{gap:5px}
+.kp-k.own .i{display:flex}
+
+/* the four kinds of a roof edge side by side */
+.sheet .chips[data-wall]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sheet .chips[data-wall] .chip{padding:0 4px;font-size:13px;justify-content:center;text-align:center;min-width:0}
+
+/* ---------- on the model ---------- */
+.wl.pdot{width:22px;height:22px;padding:0;border-radius:11px;background:#fff;border:4px solid var(--tint)}
+.wl.dd{margin:0;background:#fff;color:var(--ink);font-size:14px;line-height:18px;padding:6px 11px;border-radius:15px;box-shadow:0 1px 5px rgba(0,0,0,.35);z-index:2}
+.wl.dd.sm{font-size:13px;line-height:17px;padding:4px 9px}
+.wl.dd.g{color:var(--goldink);background:var(--goldsoft)}
+/* the finger has 44 px on a number of 30 */
+.wl.dd::after,.wl.sd::after{content:"";position:absolute;left:-4px;right:-4px;top:-8px;bottom:-8px}
+.wl.sd{background:var(--tint);color:#fff;font-size:13px;line-height:18px;padding:5px 11px;border-radius:14px;z-index:1}
+.wl.sd small{opacity:1;font-weight:700;margin-right:4px}
+/* a side at rest: its number only; the finger has 44 px on it */
+.wl.sn{width:24px;height:24px;padding:0;border-radius:12px;background:rgba(255,255,255,.95);color:var(--ink);border:1.5px solid var(--tint);font-size:12.5px;line-height:21px;font-weight:700;text-align:center;z-index:1}
+.wl.sn::after{content:"";position:absolute;inset:-11px}
+.wl.sd.w{background:rgba(255,255,255,.95);color:var(--ink)}
+.ad-ln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.ad-ln path{stroke:var(--tint);stroke-width:2.5;fill:none;stroke-linecap:round}
+.ad-ln .o{stroke:rgba(255,255,255,.9);stroke-width:5.5}
+.ad-ln.gd path:not(.o){stroke:#E2A021}
+.ad-q{position:absolute;display:flex;background:rgba(255,255,255,.97);border-radius:16px;padding:2px 4px;box-shadow:0 1px 7px rgba(0,0,0,.28);pointer-events:auto;z-index:3}
+.ad-q button{height:48px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;line-height:14px;font-weight:600;color:var(--ink);border-radius:13px;white-space:nowrap}
+.ad-q button:active{background:#EDEDF1}
+.ad-q button .i{display:flex;color:var(--tint)}
+.ad-q svg{position:static;width:20px;height:20px}
+.ad-q [data-act=delete] .i,.ad-q [data-act=delete]{color:var(--late)}
+
+/* while a place on the model is asked for, nothing stands over the view that is no answer; while a new plan is built up, no result */
+#edit.asking .view-tl .chipv,#edit.asking .view-tr,#edit.asking .bartab,#edit.asking .addb,#edit.asking .pill,#edit.asking .turnpad,#edit.asking .fullb{visibility:hidden;pointer-events:none}
+#edit.first #sunChip,#edit.first #statePill{display:none}
+.kp-one{display:flex;align-items:center;gap:8px;padding-right:12px;height:18px}
+.kp-one .kp-note{flex:1;min-width:0;padding-right:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-one .kp-link{flex:none;padding:0}
+.kp-link button{position:relative}
+.kpad.run .kp-link button{height:32px;padding:0 6px;font-size:13px}
+.kpad.run .kp-link button::after,.kp-row2 .chip::after,.kp-row2 .kp-lk::after{content:"";position:absolute;left:-3px;right:-3px;top:-6px;bottom:-6px}
+/* the pad of a run: the head has two lines of one height, the name and under it its place with the chips or the link; the line under the number is the length in feet, or what is
+   wrong with it. With and without them the keys are at the same place */
+.sheet.kpad.run:not(.strip) .sheet-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;padding:0 12px 2px 20px}
+.sheet.kpad.run .grab{margin-bottom:2px}
+.sheet.kpad.run .sheet-head .m{display:contents}
+.sheet.kpad.run .sheet-head h2{grid-column:1;grid-row:1;white-space:nowrap;overflow:hidden}
+.kp-at{font-size:12.5px;font-weight:500;color:var(--ink2);margin-left:4px;font-variant-numeric:tabular-nums}
+.sheet.kpad.run .sheet-head .cb{grid-column:2;grid-row:1;width:34px;height:34px;position:relative}
+.sheet.kpad.run .sheet-head .cb::after{content:"";position:absolute;inset:-5px}
+.kp-row2{grid-column:1 / -1;grid-row:2;height:35px;display:flex;align-items:center;gap:8px;min-width:0;padding-right:4px}
+.sheet.kpad .kp-row2 .small{flex:none;margin:0;display:block;white-space:nowrap}
+.kpad .kp-row2 .kp-pre{flex:1;min-width:0;padding:0;gap:6px;justify-content:flex-end}
+.kp-row2 .chip,.kp-row2 .kp-lk{position:relative}
+.kpad .kp-row2 .kp-link{flex:1;justify-content:flex-end;padding:0}
+.kpad.run .kp-val{min-height:51px}
+.kpad.run:not(.strip) .kp-note{padding:0;white-space:nowrap}
+.kpad .kp-num.lng{font-size:25px}
+/* the question stands over the number, not between it and the keys */
+.kp-askw{position:relative;height:0;z-index:2}
+.kpad .kp-ask{position:absolute;left:10px;right:10px;bottom:3px;margin:0;box-shadow:0 2px 14px rgba(0,0,0,.22)}
+.sheet.kpad .kp{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* a finger between two keys has the nearer one */
+.kpad .kp-k{position:relative}
+.kpad .kp-k::after{content:"";position:absolute;inset:-3px}
+.kpad .kp-k.own{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;line-height:14px;gap:1px;padding:0 4px}
+.kpad .kp-k.own svg{width:19px;height:19px}
+
+/* ---------- the Solar tab, 7.0.0 ---------- */
+.sv-tb .sv-th,.sv-tb .sv-tr{grid-template-columns:1.2fr .95fr .8fr 1.05fr 20px}
+.sv-tb .sv-tr>span,.sv-tb .sv-th>span{white-space:nowrap}
+.sv-tb.nounits .sv-th,.sv-tb.nounits .sv-tr{grid-template-columns:1.2fr 1fr 1fr 20px}
+.sv-szs.nounits .sv-sz{grid-template-columns:1.1fr .8fr 1.1fr 1fr}
+.sv-strip b.txt{font-size:15px}
+
+/* ---------- before a design is sent, 7.0.0 ---------- */
+.bs2{margin:10px 12px 4px;background:var(--card);border-radius:var(--r2);border-left:4px solid var(--gold);overflow:hidden}
+.bs2 .bshare{margin:0;width:100%;border-left:0;border-radius:0;background:none}
+.bs2 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px}
+.bs2 .two .bt{height:46px;font-size:15.5px;padding:0 6px}
+.bshare.wait{display:block;padding:12px 14px}
+.sendto.asked [data-act=sendlink]{display:none}

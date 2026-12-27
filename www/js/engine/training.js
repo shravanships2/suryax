@@ -164,14 +164,14 @@
      (training.js of the screens knows them). No number of a result stands here. */
   const LEVELS = [['basic', 'Basic'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
   const PLANS = [
-    { level: 'basic', id: 'b1', title: 'Independent house', size: '3 kW', plot: '100 sq yd · G+1', site: 'Open roof, mumty with tank at the rear',
+    { level: 'basic', id: 'b1', title: 'Independent house', size: '3 kW', plot: '100 sq yd · G+1', site: 'Open roof, staircase headroom with tank at the rear',
       shows: ['Complete workflow', 'Auto layout', 'Design PDF'], tasks: [['compare', 'Size comparison: 2, 3 and 4 kW'], ['pdf', 'Design PDF: review every page']] },
     { level: 'basic', id: 'b2', title: 'Row house', size: '2 kW', plot: '55 sq yd · G+1', site: 'Narrow roof, wall to wall on both sides',
       shows: ['Table sizes that fit', 'Maximum capacity'], tasks: [['fits', 'Table sizes that fit: the 6-panel table'], ['compare', 'Maximum capacity of this roof']] },
     { level: 'basic', id: 'b3', title: 'Corner house', size: '5 kW', plot: '200 sq yd · G+1', site: 'Azimuth 205°, two tanks, trees along the side road',
       shows: ['Orientation', 'Layout options'], tasks: [['orientation', 'Orientation: true south'], ['options', 'Layout options: compare the alternatives']] },
     { level: 'intermediate', id: 'i1', title: 'Obstructed roof', size: '4 kW', plot: '150 sq yd · G+1', site: 'Two tanks, water heater, AC units, dish, shaft',
-      shows: ['Obstructions and clearances', 'Shading by obstruction', 'Pending measurements'], tasks: [['heater', 'Delete the water heater: panels gained'], ['tomeasure', 'Pending measurements, in survey order']] },
+      shows: ['Obstructions and clearances', 'Shading by obstruction', 'Required measurements'], tasks: [['heater', 'Delete the water heater: panels gained'], ['tomeasure', 'Measurements required and standard values used']] },
     { level: 'intermediate', id: 'i2', title: 'Roof in daily use', size: '5 kW', plot: '150 sq yd · G+2', site: 'Front third kept clear, structure 9 × 11 ft: column extension +900 mm',
       shows: ['Keep-out area', 'Column extension', 'Parts list'], tasks: [['structure', 'Column extension: none (6 × 8 ft) and +900 mm (9 × 11 ft)'], ['parts', 'Parts list of the table']] },
     { level: 'intermediate', id: 'i3', title: 'Taller neighbour', size: '3 kW', plot: '100 sq yd · G+1', site: 'G+3 building adjoining the east wall',

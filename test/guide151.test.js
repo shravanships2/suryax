@@ -38,7 +38,7 @@ test('6.15.1: the sample plan: every number not measured, by what it is', () => 
   const t = R.toMeasure(p, S, r);
   const W = r.W, name = (x) => x.label;
   assert.ok(t.some((x) => x.what === 'parapet' && x.label === 'Parapet of the house'), 'the parapet of the house, not typed');
-  assert.ok(t.some((x) => x.what === 'size' && /Size of the tank/.test(name(x)) && x.how === 'standard for its capacity'));
+  assert.ok(t.some((x) => x.what === 'size' && /Size of the water tank/.test(name(x)) && x.how === 'standard for its capacity'));
   assert.ok(t.some((x) => x.what === 'pos' && /Position of the AC/.test(name(x)) && x.n === 2));
   const n1 = t.find((x) => x.what === 'height' && /Neighbour 1/.test(name(x)));
   assert.ok(n1 && n1.how === 'counted floors' && n1.margin === PL.HOW_ERR.floors, JSON.stringify(n1));

@@ -279,7 +279,8 @@
      months, then this roof's tilt, facing and shade. long: page 10 says the months and the solar access too. */
   /* the note under every units figure; long: as on page 10, with the months and the terms of the trade;
      'months': the months without them (the Generation sheet of the app) */
-  const estimate = (S, long) => '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', distributed over the months, then adjusted for the tilt and azimuth of the panels and the shading on this roof.' : ', adjusted for the tilt, azimuth and shading on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of annual generation retained after shading.' : '');
+  // (7.0.0: a city without units per kW has no figure, so no note under one)
+  const estimate = (S, long) => S.unitsPerKwp == null ? (long === true ? 'Solar access: the share of annual generation retained after shading.' : '') : '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', distributed over the months, then adjusted for the tilt and azimuth of the panels and the shading on this roof.' : ', adjusted for the tilt, azimuth and shading on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of annual generation retained after shading.' : '');
 
   /* ---------- 3D pictures ---------- */
   // Every 3D picture is lit by the sun of 21 December at noon and seen from an angle the app works out
@@ -291,7 +292,7 @@
      21 December */
   function snap(w, hh, pose, hour) {
     return SC.shot(w, hh, () => {
-      SC.setSun(SH.sunAt(A.S.location, A.state.res.W.faces, '12-21', hour == null ? PIC_HOUR : hour));
+      SC.setSun(SH.sunAt(A.PS().location, A.state.res.W.faces, '12-21', hour == null ? PIC_HOUR : hour));
       const to = pose(w / hh);
       if (to) CAM.go(to, { now: true, keepOut: false });
     });
@@ -303,11 +304,25 @@
   let personAt = null;
   const snapPlan = (w, hh, box, hour) => {
     if (personAt) SC.setPerson(null);
-    try { return SC.shot(w, hh, () => SC.setSun(SH.sunAt(A.S.location, A.state.res.W.faces, '12-21', hour == null ? PIC_HOUR : hour)), [box[0], box[1], box[3], box[4], box[5]]); } finally { if (personAt) SC.setPerson(personAt); }
+    try { return SC.shot(w, hh, () => SC.setSun(SH.sunAt(A.PS().location, A.state.res.W.faces, '12-21', hour == null ? PIC_HOUR : hour)), [box[0], box[1], box[3], box[4], box[5]]); } finally { if (personAt) SC.setPerson(personAt); }
   };
   const bestPose = (res, o) => (aspect) => VW.best(res, Object.assign({ aspect, margin: 0.05 }, o));
   /* our house, what stands on it and what is close round it, from the ground up */
-  const siteBox = (res) => VW.box(res, { pad: 2500 });
+  const siteBox = (res) => {
+    const H = res.W.house, b = VW.box(res, { pad: 2500 });
+    if (!H || !H.cont) return b;
+    // 7.0.0, a part of a roof: that part in the middle, with what stands on the roof and what others have built within 4 m of it; not the building as it is drawn past it
+    const near = G.bbox(H.part).map((v, i) => v + (i < 2 ? -4000 : 4000)), pts = H.part.slice();
+    for (const w of res.W.list) {
+      if (w.id === H.id || w.shape === 'zone' || w.shape === 'hole') continue;
+      if (w.own) { for (const q of w.poly) pts.push(q); continue; }
+      const c = [Math.max(near[0], w.bb[0]), Math.max(near[1], w.bb[1]), Math.min(near[2], w.bb[2]), Math.min(near[3], w.bb[3])];
+      if (c[0] < c[2] && c[1] < c[3]) pts.push([c[0], c[1]], [c[2], c[3]]);
+    }
+    for (const g of res.tables) if (g.on && (res.W.by.get(g.on) || {}).own) for (const q of g.steelFoot || g.foot) pts.push(q);
+    const q = G.bbox(pts), pad = 1500;
+    return [q[0] - pad, q[1] - pad, b[2], q[2] + pad, q[3] + pad, b[5]];
+  };
   const firstTable = (res) => res.ours.find((k) => k.kg) || res.ours[0];
 
   /* ---------- the pages ---------- */
@@ -343,20 +358,10 @@
     const { p, res, S } = x, sh = res.shade;
     picture(ctx, snap(1100, 700, bestPose(res)), { x: MX, y: TOP, w: PW - 2 * MX, h: 700 });
     let y = TOP + 700 + 70;
-    const tw0 = text(ctx, 'Rooftop solar design', MX, y, { w: 700, px: 52, c: C.greenD });
+    text(ctx, 'Rooftop solar design', MX, y, { w: 700, px: 52, c: C.greenD });
     const lk = linkOf(p);
     if (lk) linkBox(ctx, lk);
-    // 6.15.1 (the seventh paper, 3.1): a plan with numbers not measured says so beside the title (or under it when it is
-    // long), until they are typed
-    const draft = R.draftText(R.toMeasure(p, S, res));
-    if (draft) {
-      ctx.font = font(600, 22);
-      const tw = ctx.measureText(draft).width, beside = !lk && PW - MX - tw - 36 > MX + tw0 + 24;
-      const bx = beside ? PW - MX - tw - 36 : MX, by = beside ? y - 38 : y + 16;
-      ctx.fillStyle = '#FFF4DB'; roundRect(ctx, bx, by, tw + 36, 50, 12); ctx.fill();
-      text(ctx, draft, bx + 18, by + 33, { w: 600, px: 22, c: '#7A4B00' });
-      if (!beside) y += 66;
-    }
+    // (7.0.0: nothing here says what is not measured: the customer never sees it, the person who sends it does before)
     y += 56;
     text(ctx, p.site.customer || 'Customer', MX, y, { w: 600, px: 34 });
     y += 38;
@@ -369,9 +374,9 @@
       [res.count + ' × ' + p.solar.watt + ' W', 'Panels'],
       [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + Math.round(g0.facing) + '° ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and azimuth'],
       [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Solar access'],
-      [res.units != null ? U.num(Math.round(res.units / 10) * 10) : 'Not counted', 'Generation*, units a year'],
+      res.units != null ? [U.num(Math.round(res.units / 10) * 10), 'Generation*, units a year'] : null,
       [g0 ? mm(g0.front) + ' to ' + mm(g0.back) + ' mm' : 'Not placed', 'Panel height above roof'],
-    ];
+    ].filter(Boolean);
     const cw = (PW - 2 * MX - 2 * 22) / 3;
     facts.forEach(([v, k], i) => {
       const bx = MX + (i % 3) * (cw + 22), by = y + Math.floor(i / 3) * 142;
@@ -382,11 +387,11 @@
     });
     y += 2 * 142 + 30;
     y = wrap(ctx, 'Structure: ' + structureText(p, res), MX, y, PW - 2 * MX, 32, { px: 23, w: 600 });
-    // 6.6: the shade over the year in one line (the shade page has the analysis)
-    const yt = x.year ? R.yearText(x.year, S, true) : null;
+    // 6.6: the shade over the year in one line (the shade page has the analysis). 7.0.0: the same line as in the message, the video and the link
+    const yt = R.clientLine(p, S, res, x.year);
     if (yt) {
       ctx.beginPath(); ctx.arc(MX + 7, y - 8, 7, 0, 7); ctx.fillStyle = yt.ok ? C.green : C.gold; ctx.fill();
-      y = wrap(ctx, yt.ok ? yt.head : yt.head + (x.year.days < 365 ? ': ' + low(R.periodsText(x.year.periods, true)) : ''), MX + 24, y + 2, PW - 2 * MX - 24, 30, { px: 21, w: 600, c: yt.ok ? C.greenD : '#7A4B00' });
+      y = wrap(ctx, yt.text, MX + 24, y + 2, PW - 2 * MX - 24, 30, { px: 21, w: 600, c: yt.ok ? C.greenD : '#7A4B00' });
     }
     wrap(ctx, estimate(S), MX, y + 12, PW - 2 * MX, 28, { px: 19, c: C.ink2 });
     // the app and its developer: here and on no other page
@@ -439,10 +444,17 @@
   /* The roof from straight above, to scale. The list of tables is printed only when there is more
      than one: with one table it would repeat page 1. */
   function topView(ctx, x) {
-    const { p, res } = x, many = res.ours.length > 1, box = { x: MX, y: TOP, w: PW - 2 * MX, h: many ? 1180 : 1400 }, site = siteBox(res);
+    const { p, res } = x, many = res.ours.length > 1, site = siteBox(res), part = !!(res.W.house && res.W.house.cont), box = { x: MX, y: TOP, w: PW - 2 * MX, h: many ? 1180 : 1400 };
+    // 7.0.0, a part of a roof: the picture no higher than what it shows (never lower than 1,000), or half of it is the road
+    if (part) box.h = Math.max(1000, Math.min(box.h, Math.round((box.w * (site[4] - site[1])) / (site[3] - site[0]))));
     picture(ctx, snapPlan(1100, box.h, site), box);
+    // (7.0.0: on a light plate, as the scale: a shadow may lie under it)
+    ctx.beginPath(); ctx.arc(box.x + box.w - 80, box.y + 96, 66, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fill();
     northArrow(ctx, res.W, box.x + box.w - 80, box.y + 96);
     const s = Math.min(box.w / (site[3] - site[0]), box.h / (site[4] - site[1]));
+    // 7.0.0: a part of a roof in use: its line with its name, here and on the roof dimensions; no picture carries it
+    const use = res.W.house && areaOf(res.W.house), cx = (site[0] + site[3]) / 2, cy = (site[1] + site[4]) / 2;
+    if (use) useLine(ctx, use.map((q) => [box.x + box.w / 2 + (q[0] - cx) * s, box.y + box.h / 2 - (q[1] - cy) * s]), box, 'chip');
     ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fillRect(box.x + 16, box.y + box.h - 74, 230, 58);
     scaleBar(ctx, { s }, box.x + 36, box.y + box.h - 34);
     let y = box.y + box.h + 44;
@@ -462,22 +474,73 @@
     caption(ctx, 'Two further views of the roof, with the shadows at noon on 21 December.', TOP + 2 * hh + 76);
   }
 
+  /* ---------- 7.0.0: our roof on the plans of the document ----------
+     A roof measured whole: its outline and the inside face of its parapet. A part of a roof (a roof-only plan): what was measured of it and nothing else (the coordinator, 27 Dec: the page printed
+     13,200 x 12,400 of a terrace of which 7,200 x 6,400 was measured). The building is DRAWN some metres past the part for the pictures; of that no edge, no length and no area is on a plan: the
+     real walls run on out of the drawing, as they do on site, and a side where the roof goes on is named, without an edge (RP.plan.measured) */
+  const areaOf = (H) => (H.cont ? H.part : H.use) || null, USE = '#C98A12', USE_INK = '#7A5200';
+  /* the thin line round the part in use, with its name: beside its corner highest on the page ('chip', on a picture) or inside it */
+  function useLine(ctx, pts, box, how) {
+    shape(ctx, pts, { stroke: USE, lw: 2.5 });
+    const top = Math.min(...pts.map((q) => q[1])), [x0, y0] = pts.filter((q) => q[1] < top + 4).sort((a, b) => a[0] - b[0])[0], s = 'Area in use';
+    if (how !== 'chip') {
+      const c = G.centroid(pts), in0 = [[x0 + 12, y0 + 8], [x0 + 110, y0 + 28]].every((q) => G.inPoly(pts, q[0], q[1]));
+      text(ctx, s, in0 ? x0 + 12 : c[0], in0 ? y0 + 24 : c[1], { px: 17, w: 600, c: USE_INK, halo: true, al: in0 ? 'left' : 'center' }); return;
+    }
+    ctx.font = font(600, 19);
+    const w = ctx.measureText(s).width + 20, x = Math.max(box.x + 8, Math.min(box.x + box.w - w - 8, x0)), y = y0 - 38 > box.y + 6 ? y0 - 36 : y0 + 8;
+    ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(x, y, w, 30);
+    text(ctx, s, x + 10, y + 21, { px: 19, w: 600, c: USE_INK });
+  }
+  /* what a plan of the roof has to show: the roof, or the part with what stands on the roof round it */
+  function roofBox(W, res) {
+    const H = W.house;
+    if (!H.cont) return H.bb;
+    const pts = H.part.slice();
+    for (const w of W.list) if (onRoof(W, w)) for (const q of w.poly) pts.push(q);
+    for (const g of (res && res.tables) || []) if ((W.by.get(g.on) || {}).own) for (const q of g.foot) pts.push(q);
+    return G.bbox(pts);
+  }
+  /* draws it and gives its walls: [{ i, e }], e the outer face as far as it is drawn */
+  function ourRoof(ctx, W, T, box, o) {
+    o = o || {};
+    const H = W.house, M = PL.measured(H), fill = o.fill || '#FAFAF7', stroke = o.stroke || C.wall, lw = o.lw || 4;
+    if (!M.part) {
+      shape(ctx, H.poly.map(T.P), { fill, stroke, lw });
+      if (H.par && o.inner !== false) shape(ctx, H.inner.map(T.P), { stroke: C.ink3, lw: 1.5 });
+      if (H.use && o.use) useLine(ctx, H.use.map(T.P), box);
+      return H.poly.map((_, i) => ({ i, e: G.edge(H.poly, i) }));
+    }
+    const tk = (i) => (M.inside && H.par && H.par.edges[i].h > 0 ? H.par.edges[i].t : 0), far = 90000, grow = (f) => { const q = G.insetEdges(M.poly, M.sides.map((s) => -f(s))); return q && !G.selfCrosses(q) ? q : M.poly; };
+    const out = grow((s) => (s.goes ? far : tk(s.i))), inn = grow((s) => (s.goes ? far : 0)), walls = M.sides.filter((s) => !s.goes).map((s) => ({ i: s.i, e: G.edge(out, s.i) }));
+    ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+    if (o.beyond !== false) shape(ctx, out.map(T.P), { fill });
+    for (const w of walls) {
+      const f = o.beyond === false ? G.edge(M.poly, w.i) : w.e, b = G.edge(inn, w.i);
+      ctx.strokeStyle = stroke; ctx.lineWidth = lw; seg(ctx, T.P(f.a), T.P(f.b));
+      if (o.beyond !== false && o.inner !== false && tk(w.i) > 0) { ctx.strokeStyle = C.ink3; ctx.lineWidth = 1.5; seg(ctx, T.P(b.a), T.P(b.b)); }
+    }
+    if (o.use) useLine(ctx, M.poly.map(T.P), box);
+    ctx.restore();
+    return walls;
+  }
   /* the roof and what stands on it: outlines, wall lengths, a mark on every item */
   function roofPlan(ctx, W, box, o) {
     o = o || {};
-    const H = W.house, T = fit2d(H.bb, box, o.pad || 120);
-    shape(ctx, H.poly.map(T.P), { fill: '#FAFAF7', stroke: C.wall, lw: 4 });
-    if (H.par) shape(ctx, H.inner.map(T.P), { stroke: C.ink3, lw: 1.5 });
+    // (a part of a roof: room at its left and right for the names of the sides where the roof goes on)
+    const H = W.house, M = PL.measured(H), T = fit2d(roofBox(W, o.res), M.part && o.walls !== false ? { x: box.x + 100, y: box.y, w: box.w - 200, h: box.h } : box, o.pad || 120), n = M.sides.length;
+    ourRoof(ctx, W, T, box, { use: o.walls !== false });
     // 6.14: the walls below, dashed, where the parapet stands on the chajja edge (no column on the chajja)
-    if (H.body) shape(ctx, H.body.map(T.P), { stroke: C.ink3, lw: 1.5, dash: [8, 6] });
-    const n = H.poly.length;
+    if (H.body && !M.part) shape(ctx, H.body.map(T.P), { stroke: C.ink3, lw: 1.5, dash: [8, 6] });
     for (let i = 0; i < n; i++) {
-      const e = G.edge(H.poly, i);
+      // (a side where the roof goes on: named by roofDims, which knows what stands beside it; no length)
+      if (M.sides[i].goes) continue;
+      const e = M.part ? M.sides[i].e : G.edge(H.poly, i);
       // 6.14: a roof typed inside its parapet is measured inside it, as on site
-      const d = H.ins ? G.edge(H.inner, i) : e, tk = H.ins && H.par.edges[i].h > 0 ? H.par.edges[i].t * T.s : 0;
+      const d = M.sides[i].e, tk = H.ins && H.par.edges[i].h > 0 ? H.par.edges[i].t * T.s : 0;
       if (o.walls !== false) dim(ctx, T.P(d.a), T.P(d.b), T.N(e.n), 46 + tk, mm(d.len), { px: 20 });
-      const mid = T.P([(e.a[0] + e.b[0]) / 2 - e.n[0] * 0, (e.a[1] + e.b[1]) / 2]);
-      text(ctx, 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), mid[0] + T.N(e.n)[0] * (o.walls === false ? 34 : 88), mid[1] + T.N(e.n)[1] * (o.walls === false ? 34 : 88) + 1, { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
+      const mid = T.P([(e.a[0] + e.b[0]) / 2 - e.n[0] * 0, (e.a[1] + e.b[1]) / 2]), off = (o.walls === false ? 34 : 88) + (M.part ? tk : 0);
+      text(ctx, 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), mid[0] + T.N(e.n)[0] * off, mid[1] + T.N(e.n)[1] * off + 1, { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
     }
     return T;
   }
@@ -516,11 +579,14 @@
   }
   /* 6.11: the roof edge in words: the parapet by height, the railings, the walls with none, the sections of another height */
   function edgeText(H) {
+    const goes = (i) => !!(H.cont && H.cont[i]);
     if (!H.par) return 'No parapet entered.';
-    if (H.par.same) return 'Parapet ' + mm(H.par.h) + ' high, ' + mm(H.par.t) + ' thick on all walls.';
+    if (H.par.same && !H.cont) return 'Parapet ' + mm(H.par.h) + ' high, ' + mm(H.par.t) + ' thick on all walls.';
     const E = H.par.edges, n = E.length, list = (a) => (a.length === n ? 'all walls' : (a.length === 1 ? 'wall ' : 'walls ') + a.join(', '));
     const byH = new Map(), rails = [], none = [], secs = [];
     E.forEach((e, i) => {
+      // (7.0.0: where the roof goes on there is no edge, so no wall without a parapet either)
+      if (goes(i)) return;
       if (e.rail) rails.push(i + 1);
       else if (e.wall > 0) byH.set(e.wall, (byH.get(e.wall) || []).concat(i + 1));
       else none.push(i + 1);
@@ -530,35 +596,52 @@
     for (const [h, ws] of byH) out.push((out.length ? 'p' : 'P') + 'arapet ' + mm(h) + ' high on ' + list(ws));
     if (rails.length) out.push((out.length ? 'r' : 'R') + 'ailing ' + mm(E[rails[0] - 1].h) + ' high on ' + list(rails));
     if (none.length) out.push((out.length ? 'n' : 'N') + 'o parapet on ' + list(none));
-    if (H.pe) out.push('on the chajja edge on ' + list(H.pe.map((x, i) => (x ? i + 1 : 0)).filter(Boolean)));
+    if (H.pe) out.push('on the sunshade edge on ' + list(H.pe.map((x, i) => (x ? i + 1 : 0)).filter(Boolean)));
+    if (!out.length) return '';
     return out.join('; ') + ' (mm).' + (secs.length ? ' Sections at a different height (from the inside corner): ' + secs.join('; ') + '.' : '');
+  }
+  /* 7.0.0: the sides of a part of a roof where the roof goes on: named beside the line, at a place of the side with no object */
+  function sidesThatGo(ctx, T, M, items) {
+    const boxes = items.map((w) => G.bbox(w.poly.map(T.P)));
+    for (const s of M.sides) {
+      if (!s.goes) continue;
+      const t = 'Side ' + (s.i + 1) + ': roof continues', n = T.N(s.e.n);
+      ctx.font = font(400, 17);
+      const w = ctx.measureText(t).width, off = Math.abs(n[0]) * (w / 2 + 14) + Math.abs(n[1]) * 24;
+      const at = (k) => { const q = T.P([s.e.a[0] + (s.e.b[0] - s.e.a[0]) * k, s.e.a[1] + (s.e.b[1] - s.e.a[1]) * k]); return [q[0] + n[0] * off, q[1] + n[1] * off]; };
+      const free = (q) => !boxes.some((b) => q[0] + w / 2 + 6 > b[0] && q[0] - w / 2 - 6 < b[2] && q[1] + 14 > b[1] && q[1] - 14 < b[3]);
+      const q = [0.5, 0.65, 0.35, 0.8, 0.2, 0.92, 0.08].map(at).find(free) || at(0.5);
+      text(ctx, t, q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle', halo: true });
+    }
   }
   function roofDims(ctx, x) {
     const { res, S } = x, W = res.W, H = W.house, box = { x: MX, y: TOP, w: PW - 2 * MX, h: 900 };
     // 6.3.2: existing panels on our roof are listed with what stands on it
     const theirs = res.tables.filter((g) => !g.ours && W.by.get(g.on) && W.by.get(g.on).own).map((g) => ({ id: g.id, poly: g.foot, c: G.centroid(g.foot), parent: g.on === H.id ? null : g.on, label: g.name, g }));
-    const T = roofPlan(ctx, W, box), items = W.list.filter((w) => onRoof(W, w)).concat(theirs).slice(0, 14);
+    const T = roofPlan(ctx, W, box, { res }), M = PL.measured(H), items = W.list.filter((w) => onRoof(W, w)).concat(theirs).slice(0, 14);
     items.forEach((w) => (w.g ? shape(ctx, w.poly.map(T.P), { fill: '#E3E9F0', stroke: '#4E6276', lw: 2, dash: [9, 5] }) : drawBlock(ctx, T, w, {})));
     const at = placeTags(T, items, 15);
     items.forEach((w, i) => { const q = at.get(w.id); if (q.lead) { ctx.strokeStyle = C.green; ctx.lineWidth = 1.5; seg(ctx, q.lead, q.at); } tag(ctx, q.at, String(i + 1), { r: 15 }); });
+    sidesThatGo(ctx, T, M, items);
     northArrow(ctx, W, box.x + box.w - 70, box.y + 80);
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 24);
     let y = box.y + box.h + 30;
-    const par = edgeText(H);
-    if (H.body) y = caption(ctx, 'Dashed: the walls below, where the parapet is on the chajja edge. The chajja beyond them is a cantilever: no column or civil block on it.', y + 8) - 6;
-    y = caption(ctx, H.ins ? 'Roof area inside the parapet ' + (Math.abs(G.area(H.inner)) / 1e6).toFixed(1) + ' m² (' + (H.area / 1e6).toFixed(1) + ' m² to the outside of the walls). ' + par + ' Lengths in mm, inside the parapet.'
+    const par = M.sides.every((s) => s.goes) ? '' : edgeText(H), go = M.sides.filter((s) => s.goes).map((s) => s.i + 1);
+    if (H.body) y = caption(ctx, 'Dashed: the walls below, where the parapet is on the sunshade edge. The sunshade beyond them is a cantilever: no column or civil block on it.', y + 8) - 6;
+    y = caption(ctx, M.part ? 'Area in use ' + (PL.isRect(M.poly) ? mm(M.sides[0].len) + ' × ' + mm(M.sides[1].len) + ' mm, ' : '') + (M.area / 1e6).toFixed(1) + ' m². ' + (par ? par + ' ' : '') + 'The roof continues at ' + (go.length === 1 ? 'side ' : 'sides ') + go.join(', ').replace(/, (\d+)$/, ' and $1') + '. Lengths in mm' + (M.inside ? ', inside the parapet.' : '.')
+      : H.ins ? 'Roof area inside the parapet ' + (Math.abs(G.area(H.inner)) / 1e6).toFixed(1) + ' m² (' + (H.area / 1e6).toFixed(1) + ' m² to the outside of the walls). ' + par + ' Lengths in mm, inside the parapet.'
       : 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8);
     // 6.3.2: how near the site measurements are (Bharat, 8 Dec: "error margin upto 300 or 400mm")
-    if (S.tolerance) { y = caption(ctx, 'All dimensions are from the site survey (tolerance ±' + mm(S.tolerance) + ' mm) and are verified on site before installation.', y + 2); marks.tolerance = S.tolerance; }
+    if (S.tolerance) { y = caption(ctx, 'All dimensions are from the site survey (tolerance ±' + mm(S.tolerance) + ' mm).', y + 2); marks.tolerance = S.tolerance; }
     y += 12;
     const rowOf = (w, i) => {
       if (w.g) {
-        const g = w.g, on = W.by.get(g.on), ds = on && on.id === H.id ? PL.distsFrom(g.foot, on.inner, true).slice(0, 2) : [];
+        const g = w.g, on = W.by.get(g.on), ds = on && on.id === H.id ? PL.fromWalls(g.foot, on).slice(0, 2) : [];
         // 6.18.0: by their number, as the Plan view tags them
         const n = g.panels.filter((q) => !q.skip).length;
-        return [{ tag: String(i + 1) }, 'Existing · ' + n + (n === 1 ? ' panel' : ' panels'), mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On the ' + RP.plan.low(on.label) : ds.map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+        return [{ tag: String(i + 1) }, 'Existing · ' + n + (n === 1 ? ' panel' : ' panels'), mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On the ' + RP.plan.low(on.label) : ds.map((d) => PL.sideName(d) + ': ' + mm(Math.max(0, d.d))).join(', ')];
       }
-      return [{ tag: String(i + 1) }, w.label, sizeText(w), w.parent && w.parent !== H.id ? 'On the ' + W.by.get(w.parent).label.toLowerCase() : PL.wallDists(W, w).slice(0, 2).map((d) => 'wall ' + (d.i + 1) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+      return [{ tag: String(i + 1) }, w.label, sizeText(w), w.parent && w.parent !== H.id ? 'On the ' + W.by.get(w.parent).label.toLowerCase() : PL.wallDists(W, w).slice(0, 2).map((d) => PL.sideName(d) + ': ' + mm(Math.max(0, d.d))).join(', ')];
     };
     if (items.length) grid(ctx, MX, y, PW - 2 * MX, [{ t: 'No.', w: 0.08 }, { t: 'On the roof', w: 0.27 }, { t: 'Size (mm)', w: 0.33 }, { t: 'From the walls (mm)', w: 0.32 }],
       items.map(rowOf), { rh: Math.min(44, Math.floor((BOT - y - 50) / (items.length + 1))), px: 19 });
@@ -574,9 +657,12 @@
     picture(ctx, snap(1100, 560, bestPose(res, { box: all, points: pts, pitch: 0.62 })), { x: MX, y: TOP, w: w0, h: 560 });
     const box = { x: MX, y: TOP + 590, w: w0, h: 500 };
     ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.strokeRect(box.x, box.y, box.w, box.h);
-    const T = fit2d(around.length ? W.bb : H.bb, box, 50);
-    shape(ctx, H.poly.map(T.P), { fill: C.mint, stroke: C.green, lw: 3 });
-    const hc = T.P(H.c); text(ctx, 'Project roof', hc[0], hc[1], { px: 18, w: 600, c: C.greenD, al: 'center', bl: 'middle' });
+    // 7.0.0: of a part of a roof the part, with its real walls; the others stand at their measured distance from it
+    const M = PL.measured(H), pts2 = [].concat(M.poly, ...around.map((w) => w.poly)), T = fit2d(M.part ? G.bbox(pts2) : around.length ? W.bb : H.bb, box, 50);
+    if (M.part) { shape(ctx, M.poly.map(T.P), { fill: C.mint }); ourRoof(ctx, W, T, box, { beyond: false, stroke: C.green, lw: 3 }); for (const s of M.sides) if (s.goes) { ctx.strokeStyle = USE; ctx.lineWidth = 2; ctx.setLineDash([7, 6]); seg(ctx, T.P(s.e.a), T.P(s.e.b)); ctx.setLineDash([]); } } else shape(ctx, H.poly.map(T.P), { fill: C.mint, stroke: C.green, lw: 3 });
+    const hc = T.P(M.part ? G.centroid(M.poly) : H.c); // (a part that is small beside what stands far from it has its name under it)
+    const pb = G.bbox(M.poly.map(T.P)), slim = M.part && pb[2] - pb[0] < 130;
+    text(ctx, M.part ? 'Area in use' : 'Project roof', slim ? Math.max(box.x + 60, Math.min(box.x + box.w - 60, hc[0])) : hc[0], slim ? Math.min(box.y + box.h - 14, pb[3] + 20) : hc[1], { px: 18, w: 600, c: C.greenD, al: 'center', bl: 'middle', halo: slim });
     for (const w of low) drawBlock(ctx, T, w, { fill: '#F3F3F5', stroke: C.ink3, lw: 1.5 });
     things.forEach((w) => drawBlock(ctx, T, w, { fill: '#E3E4E8' }));
     const at = placeTags(T, things, 15);
@@ -585,13 +671,14 @@
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 22);
     let y = box.y + box.h + 34;
     if (!things.length) { caption(ctx, 'No structure taller than the roof is recorded around it.', y + 10); return; }
-    y = grid(ctx, MX, y, w0, [{ t: '', w: 0.08 }, { t: 'Surroundings', w: 0.3 }, { t: 'Height above the roof (mm)', w: 0.26 }, { t: 'Gap to the house (mm)', w: 0.2 }, { t: 'Side', w: 0.16 }],
+    y = grid(ctx, MX, y, w0, [{ t: '', w: 0.08 }, { t: 'Surroundings', w: 0.27 }, { t: 'Height above the roof (mm)', w: 0.26 }, { t: M.part ? 'Gap to the area in use (mm)' : 'Gap to the house (mm)', w: 0.27 }, { t: 'Side', w: 0.12 }],
       things.map((w, i) => {
         // the gap: the nearest the two outlines come to each other
+        const P = (W.home || H).poly, hc0 = (W.home || H).c;
         let gap = Infinity;
-        for (const v of w.poly) gap = Math.min(gap, G.inPoly(H.poly, v[0], v[1]) ? 0 : G.distToPoly(H.poly, v));
-        for (const v of H.poly) gap = Math.min(gap, G.inPoly(w.poly, v[0], v[1]) ? 0 : G.distToPoly(w.poly, v));
-        return [{ tag: String.fromCharCode(65 + i), fill: C.ink2 }, w.label, mm(topOf(w) - roof), gap < 30 ? 'Touching' : mm(gap), RP.sun.compass(bearing(W, [w.c[0] - H.c[0], w.c[1] - H.c[1]]))];
+        for (const v of w.poly) gap = Math.min(gap, G.inPoly(P, v[0], v[1]) ? 0 : G.distToPoly(P, v));
+        for (const v of P) gap = Math.min(gap, G.inPoly(w.poly, v[0], v[1]) ? 0 : G.distToPoly(w.poly, v));
+        return [{ tag: String.fromCharCode(65 + i), fill: C.ink2 }, w.label, mm(topOf(w) - roof), gap < 30 ? 'Adjoining' : mm(gap), RP.sun.compass(bearing(W, [w.c[0] - hc0[0], w.c[1] - hc0[1]]))];
       }), { rh: Math.min(44, Math.floor((BOT - y - 30) / (things.length + 1))), px: 19 });
     if (low.length && y < BOT - 40) caption(ctx, 'Also on the plan, not higher than the roof: ' + low.map((w) => RP.plan.low(w.label)).join(', ') + '.', y + 30);
   }
@@ -613,7 +700,7 @@
   // every table: its columns, the two walls they are measured from, and the nearest column to each
   function columnPlans(res) {
     return res.ours.map((g) => {
-      const refs = g.blockFoot && g.surf ? PL.distsFrom(g.blockFoot, g.surf.inner, true).slice(0, 2) : [];
+      const refs = g.blockFoot && g.surf ? PL.fromWalls(g.blockFoot, g.surf).slice(0, 2) : [];
       const from = (l, d) => Math.round(-((l.x - d.e.a[0]) * d.e.n[0] + (l.y - d.e.a[1]) * d.e.n[1]));
       const legs = g.legs.slice().sort((a, b) => (a.front === b.front ? (a.su || 0) - (b.su || 0) : a.front ? -1 : 1));
       const dims = [];
@@ -633,7 +720,7 @@
     const rows = [];
     for (const { g, refs, from, legs } of plans) {
       const F = legs.filter((l) => l.front && l.name), R = legs.filter((l) => !l.front && l.name);
-      const at = (l) => (l ? [l.name, mm(l.len), refs.map((d) => 'wall ' + (d.i + 1) + ': ' + mm(from(l, d))).join(', ') || 'On the roof'] : ['', '', '']);
+      const at = (l) => (l ? [l.name, mm(l.len), refs.map((d) => PL.sideName(d) + ': ' + mm(from(l, d))).join(', ') || 'On the roof'] : ['', '', '']);
       for (let i = 0; i < Math.max(F.length, R.length); i++) rows.push([g.name].concat(at(F[i]), at(R[i])));
     }
     return rows;
@@ -657,29 +744,38 @@
     if (pts.length) {
       const b = G.bbox(pts);
       R = [b[0] - 900, b[1] - 900, b[2] + 900, b[3] + 900];
-      const full = fit2d(H.bb, box, 110), part = fit2d(R, box, 70);
+      const full = fit2d(roofBox(W, res), box, 110), part = fit2d(R, box, 70);
       if (part.s > full.s * 1.35) T = part; else R = null;
     }
     if (!T) {
-      T = roofPlan(ctx, W, box, { walls: false, pad: 110 });
+      T = roofPlan(ctx, W, box, { walls: false, pad: 110, res });
       for (const w of W.list) if (onRoof(W, w)) drawBlock(ctx, T, w, { fill: '#EFEFEA', stroke: C.ink3, lw: 1.5 });
     } else {
       // the part of the roof round the tables, cut at the edge of the box
       ctx.save();
       ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
-      shape(ctx, H.poly.map(T.P), { fill: '#FAFAF7', stroke: C.wall, lw: 4 });
-      if (H.par) shape(ctx, H.inner.map(T.P), { stroke: C.ink3, lw: 1.5 });
+      const walls = ourRoof(ctx, W, T, box);
+      // 7.0.0: a table measured from the end of the part in use, for want of a second wall: that side is drawn, dashed, and named
+      for (const d of [].concat(...plans.map((q) => q.refs)).filter((d, k, l) => d.line && l.findIndex((x) => x.i === d.i) === k)) { const e = PL.measured(H).sides[d.i].e; ctx.strokeStyle = USE; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); seg(ctx, T.P(e.a), T.P(e.b)); ctx.setLineDash([]); walls.push({ i: d.i, e, side: true }); }
       for (const w of W.list) if (onRoof(W, w)) drawBlock(ctx, T, w, { fill: '#EFEFEA', stroke: C.ink3, lw: 1.5 });
       ctx.restore();
       ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.strokeRect(box.x, box.y, box.w, box.h);
       // the walls in the picture, by their numbers, outside the roof
-      const n = H.poly.length;
-      for (let i = 0; i < n; i++) {
-        const e = G.edge(H.poly, i), c = clipSeg(e.a, e.b, R);
+      // (7.0.0: clear of the dimensions of the columns, whose numbers stand 54 beside them)
+      const said = [];
+      for (const { g, legs } of plans) if (g.kg) {
+        const F = legs.filter((l) => l.front), B = legs.filter((l) => !l.front), mid = (a, b, n) => { const p = T.P([a.x, a.y]), q = T.P([b.x, b.y]); said.push([(p[0] + q[0]) / 2 + n[0] * 54, (p[1] + q[1]) / 2 + n[1] * 54]); };
+        for (let i = 0; i + 1 < F.length; i++) mid(F[i], F[i + 1], T.N([-g.v[0], -g.v[1]]));
+        if (F.length && B.length) mid(F[F.length - 1], B[B.length - 1], T.N(g.u));
+      }
+      for (const { i, e, side } of walls) {
+        const c = clipSeg(e.a, e.b, R), nn = T.N(e.n);
         if (!c || Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) < 600) continue;
-        const m = T.P([(c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2]), nn = T.N(e.n), q = [m[0] + nn[0] * 30, m[1] + nn[1] * 30];
-        if (q[0] < box.x + 50 || q[0] > box.x + box.w - 50 || q[1] < box.y + 16 || q[1] > box.y + box.h - 16) continue;
-        text(ctx, 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
+        const inBox = (q) => !(q[0] < box.x + 50 || q[0] > box.x + box.w - 50 || q[1] < box.y + 16 || q[1] > box.y + box.h - 16);
+        const spots = [0.5, 0.7, 0.3, 0.85, 0.15].map((k) => { const m = T.P([c[0][0] + (c[1][0] - c[0][0]) * k, c[0][1] + (c[1][1] - c[0][1]) * k]); return [m[0] + nn[0] * 30, m[1] + nn[1] * 30]; }).filter(inBox);
+        const q = spots.find((s) => !said.some((d) => Math.abs(d[0] - s[0]) < 95 && Math.abs(d[1] - s[1]) < 26)) || spots[0];
+        if (!q) continue;
+        text(ctx, side ? 'Side ' + (i + 1) : 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
       }
     }
     const keep = [];
@@ -722,10 +818,10 @@
       const clear = (k) => !keep.some((q) => q[0] > k[0] - 30 && q[0] < k[0] + kw + 30 && q[1] > k[1] - 30 && q[1] < k[1] + kh + 30);
       const k0 = spots.find(clear);
       if (k0) {
-        const kb = { x: k0[0], y: k0[1], w: kw, h: kh }, K = fit2d(H.bb, kb, 30);
+        const kb = { x: k0[0], y: k0[1], w: kw, h: kh }, K = fit2d(roofBox(W, res), kb, 30);
         ctx.fillStyle = '#FFFFFF'; ctx.fillRect(kb.x, kb.y, kb.w, kb.h);
         ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.strokeRect(kb.x, kb.y, kb.w, kb.h);
-        shape(ctx, H.poly.map(K.P), { fill: '#FAFAF7', stroke: C.wall, lw: 2 });
+        ourRoof(ctx, W, K, kb, { lw: 2, inner: false });
         for (const w of W.list) if (onRoof(W, w)) shape(ctx, w.poly.map(K.P), { fill: '#E6E6E0', stroke: C.ink3, lw: 1 });
         for (const { g } of plans) shape(ctx, (g.foot || []).map(K.P), { fill: C.green, stroke: C.greenD, lw: 1 });
         const r0 = K.P([R[0], R[1]]), r1 = K.P([R[2], R[3]]);
@@ -733,7 +829,7 @@
         ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.strokeRect(Math.min(r0[0], r1[0]), Math.min(r0[1], r1[1]), Math.abs(r1[0] - r0[0]), Math.abs(r1[1] - r0[1])); ctx.setLineDash([]);
         ctx.restore();
         text(ctx, 'Key plan', kb.x + 10, kb.y + 22, { px: 15, w: 600, c: C.ink2, halo: true });
-        const f0 = K.P([(H.poly[0][0] + H.poly[1][0]) / 2, (H.poly[0][1] + H.poly[1][1]) / 2]), fn = K.N(G.edge(H.poly, 0).n);
+        const fe = H.cont ? PL.measured(H).sides[0].e : G.edge(H.poly, 0), f0 = K.P([(fe.a[0] + fe.b[0]) / 2, (fe.a[1] + fe.b[1]) / 2]), fn = K.N(fe.n);
         text(ctx, 'Front', f0[0] + fn[0] * 14, f0[1] + fn[1] * 14 + 4, { px: 13, c: C.ink3, al: 'center', bl: 'middle' });
       }
     }
@@ -743,7 +839,7 @@
     let kx = MX;
     for (const [k, t] of key) { ctx.fillStyle = SC.CODE[k]; ctx.fillRect(kx, y, 26, 12); kx += 36; kx += text(ctx, t, kx, y + 12, { px: 18, c: C.ink2 }) + 28; }
     y += 40;
-    if (g0) y = caption(ctx, 'F: front (low) columns. R: rear columns. Numbered left to right, seen from the front. Block centres are measured from the inside face of the walls. Check diagonal F1 to R2: ' + mm(g0.kg.diagBay) + ' mm. Civil block ' + mm(g0.kg.civil.l) + ' × ' + mm(g0.kg.civil.w) + ' × ' + mm(g0.kg.civil.h) + ' mm.' + (rows.length > UNDER_PLAN ? ' Civil block positions: next page.' : ''), y + 6) + 6;
+    if (g0) y = caption(ctx, 'F: front (low) columns. R: rear columns. Numbered left to right, seen from the front. Block centres are measured from the inside face of the walls' + (plans.some((q) => q.refs.some((d) => d.line)) ? ', or from the end of the area in use where the roof continues (side)' : '') + '. Check diagonal F1 to R2: ' + mm(g0.kg.diagBay) + ' mm. Civil block ' + mm(g0.kg.civil.l) + ' × ' + mm(g0.kg.civil.w) + ' × ' + mm(g0.kg.civil.h) + ' mm.' + (rows.length > UNDER_PLAN ? ' Civil block positions: next page.' : ''), y + 6) + 6;
     marks.blocks = rows.length > UNDER_PLAN ? 0 : rows.length;
     if (rows.length > UNDER_PLAN) return;
     if (rows.length) grid(ctx, MX, y, PW - 2 * MX, FRAMES, rows, { rh: Math.min(38, Math.floor((BOT - y - 10) / (rows.length + 1))), px: 17 });
@@ -892,7 +988,7 @@
       text(ctx, '21 December, ' + hourText(hr), bx, TOP + ph + 32, { px: 20, w: 600 });
     });
     let y = TOP + ph + 44;
-    y = caption(ctx, '21 December has the longest shadows of the year: shading on that date is checked on every plan.', y + 26);
+    y = caption(ctx, '21 December has the longest shadows of the year. The other days of the year are checked as well.', y + 26);
     y = shadeNumbers(ctx, x, y + 10);
     // the design checks that fit under the numbers; the rest go to the Notes and approval page, before the
     // approval (or to the end of the analysis page when the approval page is not in this PDF); else they
@@ -929,16 +1025,20 @@
   }
   /* 6.6: the numbers of the sun and the units and the note they rest on, from y */
   function shadeNumbers(ctx, x, y) {
-    const { res, S, year } = x, sh = res.shade, w = PW - 2 * MX;
+    const { res, S } = x, sh = res.shade, w = PW - 2 * MX;
     const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : sh.decThin ? 'None (the arrester\'s thin line only)' : 'None') : 'Not counted';
+    // 7.0.0: the main result over the whole year, and what its number is
+    const L = (R.yearOf(x.p, S, res), R.mainLine(x.p, S, res));
     // 6.3.2: the units month by month (App settings, Design PDF: Generation month by month)
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
       ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not counted'],
+      L ? ['Panels shaded, maximum on one day, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), L.state === 'ok' ? 'None all year' : L.n + ' of ' + res.count + ', ' + R.whenText(res.year)] : null,
       ['Panels shaded on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
-    ].concat(year ? [['Days with shading per year, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), year.days ? year.days + (year.days === 1 ? ' day' : ' days') : 'None']] : [])
+    // (the days with any shade are in the main result by their dates, and head the annual analysis on the next page: no row of their own, the page is full)
+    ].filter(Boolean)
       .concat(sh ? [['Shading loss, whole year', (sh.loss * 100).toFixed(1) + '%']] : [])
-      .concat(months ? [] : [['Generation*', res.units != null ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : 'Not counted']])
+      .concat(months || res.units == null ? [] : [['Generation*', U.num(Math.round(res.units / 10) * 10) + ' units a year']])
       .concat(months || !(res.units > 0 && res.kwp > 0) ? [] : [['Specific yield*', U.num(Math.round(res.units / res.kwp)) + ' units per kW a year']]), { split: 0.6 });
     if (months) { y = generation(ctx, res, MX, y + 58, w); marks.months = true; }
     return wrap(ctx, estimate(S, true), MX, y + 44, w, 29, { px: 20, c: C.ink2 });
@@ -1021,10 +1121,7 @@
       y = t2.y;
       if (t2.n < year.objects.length) y = wrap(ctx, 'And ' + (year.objects.length - t2.n) + ' more, each with less shade.', MX, y + 28, w, 26, { px: 18, c: C.ink2 });
     }
-    for (const o of year.may || []) {
-      if (y > lim - 60) break;
-      y = wrap(ctx, 'Possible shade: ' + o.name + ', if it is ' + mm(o.up) + ' mm taller than entered, ' + low(R.periodsText(o.periods, true)) + ', ' + hourText(o.from) + ' to ' + hourText(o.to) + '. Its height is to be measured.', MX, y + 30, w, 27, { px: 19, c: '#7A4B00', w: 600 });
-    }
+    // (7.0.0: shade a height not measured might bring is for the person who measures, in the app, never here)
     return wrap(ctx, 'Calculated from the site model for every day of the year, at 10-minute intervals. A panel is counted as shaded when half or more of the direct sunlight is blocked on any part of it. A height difference of 300 mm shifts a period by a few days.', MX, y + 30, w, 26, { px: 18, c: C.ink2 });
   }
   /* the table by object: the periods one under the other, so a row is as tall as its periods; rows that
@@ -1133,7 +1230,7 @@
   };
   const EL_KEY = [['DC', '#D32F2F'], ['AC', '#1565C0'], ['Earthing', '#2E7D32'], ['LA', '#B87A4B']];
   /* The house as glass with every part and cable laid at the site survey; each cable's way in words with its route
-     and the cable to order; the parts and where they are; the line that they are confirmed on site. */
+     and the cable to order; the parts and where they are. */
   function elecPage(ctx, x) {
     const { p, res } = x, E = res.elec, w = PW - 2 * MX;
     if (!E) { caption(ctx, 'The Electrical layout is off for this plan.', TOP + 40); return; }
@@ -1168,7 +1265,7 @@
       y += 54;
       for (const t of lines) { if (y > BOT - 90) break; y = wrap(ctx, t, MX, y, w, 28, { px: 19 }) + 6; }
     }
-    wrap(ctx, 'Positions and routes as decided at the site survey with the client. They are confirmed on site before installation. Cable to order: ' + E.ruleText + ', for each run.', MX, Math.max(y + 24, BOT - 60), w, 27, { px: 18, c: C.ink2 });
+    wrap(ctx, 'Positions and routes as decided at the site survey with the client. Cable to order: ' + E.ruleText + ', for each run.', MX, Math.max(y + 24, BOT - 60), w, 27, { px: 18, c: C.ink2 });
     marks.elec = { cables: E.cables.length, laid: E.laid, shown };
   }
 
@@ -1203,7 +1300,7 @@
     for (let i = 0; with3d && yearOn() && !year && A.state.busy && i < 40; i++) { await new Promise((ok) => setTimeout(ok, 250)); year = await A.year(); }
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* the system font then */ }
     await loadArt();
-    const cam = CAM.state(), x = { p, res: st.res, S: A.S, year, person: VW.personSpot(st.res) }, out = [];
+    const cam = CAM.state(), x = { p, res: st.res, S: A.PS(), year, person: VW.personSpot(st.res) }, out = [];
     // the pictures show the site as built: no colours by sun, no see-through panels, no marks
     if (with3d) { say('roof', 'Rendering the model'); await new Promise((ok) => setTimeout(ok, 0)); SC.shotMode(true); SC.paper(true); SC.build(st.res, p, { person: x.person }); }
     personAt = with3d ? x.person : null;
@@ -1357,6 +1454,8 @@
     D.close();
     const p = A.state.plan;
     if (!p) return;
+    // 7.0.0: a design without panels is none
+    if (!A.canSend()) return;
     const sep = approval() === 'separate';
     const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: 'Rendering' });
     const send = h('button', { class: 'bt f', disabled: true, onclick: () => D.share() }, ic('file', 18), RP.video.can() ? 'Share' : 'Share PDF');
@@ -1483,27 +1582,28 @@
     const ctx = cv.getContext('2d');
     ctx.fillStyle = BG; ctx.fillRect(0, 0, w, hh);
     if (!H) return cv;
-    const out = W.list.filter((k) => !k.own && !k.parent);
-    let bb = H.bb.slice();
-    if (out.length) { const lim = around(H.bb, 8000); bb = [Math.max(lim[0], W.bb[0]), Math.max(lim[1], W.bb[1]), Math.min(lim[2], W.bb[2]), Math.min(lim[3], W.bb[3])]; }
+    // (7.0.0: a roof by what was measured of it: PL.measured)
+    const out = W.list.filter((k) => !k.own && !k.parent), M = PL.measured(H), edge0 = M.part ? M.poly : H.poly;
+    let bb = M.part ? G.bbox(M.poly) : H.bb.slice();
+    if (out.length) { const lim = around(bb, 8000); bb = [Math.max(lim[0], W.bb[0]), Math.max(lim[1], W.bb[1]), Math.min(lim[2], W.bb[2]), Math.min(lim[3], W.bb[3])]; }
     const k = w / 520, T = fit2d(bb, { x: 0, y: 0, w, h: hh }, (out.length ? 46 : 80) * k);
     const note = (s, q, o) => { o = Object.assign({ px: 16, w: 600, c: INK, al: 'center', bl: 'middle' }, o || {}); o.px = Math.round(o.px * k); ctx.font = font(o.w, o.px); const tw = ctx.measureText(s).width; const x = Math.max(tw / 2 + 6, Math.min(w - tw / 2 - 6, q[0])), y = Math.max(14, Math.min(hh - 14, q[1])); ctx.fillStyle = BG; ctx.globalAlpha = 0.85; ctx.fillRect(x - tw / 2 - 4, y - o.px * 0.7, tw + 8, o.px * 1.4); ctx.globalAlpha = 1; text(ctx, s, x, y + 1, o); };
     for (const k of out) {
       shape(ctx, k.poly.map(T.P), { fill: 'rgba(29,62,138,0.07)', stroke: INK, lw: 1.5, dash: [7, 5] });
       note(k.label + (k.b.floors ? ', G+' + (k.b.floors - 1) : ', ' + mm(k.h) + ' high'), T.P(k.c), { px: 15, w: 500 });
     }
-    shape(ctx, H.poly.map(T.P), { fill: '#FFFFFF', stroke: INK, lw: 3.5 });
-    if (H.par) shape(ctx, H.inner.map(T.P), { stroke: INK, lw: 1 });
+    shape(ctx, edge0.map(T.P), { fill: '#FFFFFF', stroke: INK, lw: 3.5 });
+    if (H.par && !M.part) shape(ctx, H.inner.map(T.P), { stroke: INK, lw: 1 });
     // 6.17.3: a rectangle is written by its front wall and one side wall, as on paper: each length once
     const walls = PL.isRect(H.b.pts) ? 2 : H.poly.length;
-    for (let i = 0; i < walls; i++) { const e = G.edge(H.poly, i), d = H.ins ? G.edge(H.inner, i) : e; dim(ctx, T.P(d.a), T.P(d.b), T.N(e.n), (out.length ? -24 : 30) * k + (H.ins && !out.length && H.par.edges[i].h > 0 ? H.par.edges[i].t * T.s : 0), mm(d.len), { px: Math.round(17 * k), c: INK, tc: INK }); }
+    for (let i = 0; i < walls; i++) { const e = G.edge(edge0, i), d = M.sides[i].e; dim(ctx, T.P(d.a), T.P(d.b), T.N(e.n), (out.length ? -24 : 30) * k + (H.ins && !out.length && H.par.edges[i].h > 0 ? H.par.edges[i].t * T.s : 0), mm(d.len), { px: Math.round(17 * k), c: INK, tc: INK }); }
     const items = W.list.filter((k) => k.own && k.id !== H.id);
     for (const k of items) shape(ctx, k.poly.map(T.P), { fill: 'rgba(29,62,138,0.10)', stroke: INK, lw: 2, dash: k.shape === 'hole' || k.shape === 'zone' ? [6, 4] : [] });
     // (6.18.2: a small object by its kind's short name, a preset by its own)
     for (const k of items) { if (k.parent !== H.id && k.area < 4e6) continue; const big = k.area > 2.5e6 && Math.min(k.bb[2] - k.bb[0], k.bb[3] - k.bb[1]) * T.s > 100 * (w / 520); note(big ? k.label : k.b.name || k.k.short || k.label.split(' ')[0], T.P(k.c), { px: 15 }); if (big) note(sizeText(k), [T.P(k.c)[0], T.P(k.c)[1] + 20 * (w / 520)], { px: 13, w: 500 }); }
-    const e0 = G.edge(H.poly, 0), f = T.P([(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2]), n0 = T.N(e0.n);
+    const e0 = G.edge(edge0, 0), f = T.P([(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2]), n0 = T.N(e0.n);
     note('FRONT', [f[0] + n0[0] * (out.length ? 16 : 58) * k, f[1] + n0[1] * (out.length ? 16 : 58) * k], { px: 14, w: 700 });
-    if (H.par) note('Parapet ' + (H.par.same ? mm(H.par.h) : 'by wall'), [T.P(H.c)[0], T.P([0, H.bb[1]])[1] - (out.length ? 50 : 22) * k], { px: 14, w: 500 });
+    if (H.par) note('Parapet ' + (H.par.same ? mm(H.par.h) : 'by wall'), [T.P(G.centroid(edge0))[0], T.P([0, G.bbox(edge0)[1]])[1] - (out.length ? 50 : 22) * k], { px: 14, w: 500 });
     northArrow(ctx, W, w - 56, 70);
     return cv;
   };
@@ -1586,9 +1686,12 @@
       low_mm: g0 && g0.front != null ? Math.round(g0.front) : null, high_mm: g0 && g0.back != null ? Math.round(g0.back) : null,
       fits: res.ours.every((g) => !!(g.fit && g.fit.ok)), overhang: over ? overhangText(res) : null,
       units: res.units != null ? Math.round(res.units / 10) * 10 : null, score: sh ? Math.round(sh.score * 100) : null,
+      // 7.0.0: the main line as the document and the message say it, and the most panels in shade on one day; not there until the year is worked out
+      ...(() => { const L = R.mainLine(p, A.S, res); return L && L.state !== 'wait' ? { shade: L.client, shaded: L.n } : {}; })(),
       customer: p.site.customer || '', executive: p.site.executive || '',
       // 6.15.1 (G8): the plan's state for Home and for Arka: draft, measured (approved and changed after approval later)
-      ...(() => { try { const t = R.toMeasure(p, A.S, res), st = R.stateOf(p, A.S, res, t); return { state: st.key, to_measure: t.reduce((a, x) => a + (x.n || 0), 0) }; } catch (e) { return {}; } })(),
+      // 7.0.0: only what is required counts (when the split is worked out already; the plan is saved again with it otherwise by its next change)
+      ...(() => { try { const P = res.pending, t = P ? P.required : R.toMeasure(p, A.S, res), st = R.stateOf(p, A.S, res, t); return { state: st.key, to_measure: P ? P.n : t.reduce((a, x) => a + (x.n || 0), 0) }; } catch (e) { return {}; } })(),
       // 6.20.0: the design as its link shows it: Home compares it with the design the customer has
       ...(RP.link ? { mark: RP.link.mark(p, A.S) } : {}),
       // 6.11: the plan's own name, when a lead has several plans

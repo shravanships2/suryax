@@ -32,6 +32,8 @@
   const buzz = (ms) => { try { if (root.RoofNative && RoofNative.vibrate) RoofNative.vibrate(ms || 12); else if (navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) { /* no motor */ } };
   E.buzz = buzz;
   E.dragging = () => !!drag;
+  // 7.0.0: a finger is on the view (what is worked out behind it waits)
+  E.touching = () => fingers.size > 0;
   E._drag = () => drag && { type: drag.type, dx: drag.dx, dy: drag.dy, parent: drag.parent, on: drag.on, tag: drag.tag, gz: drag.gz, ok: drag.fit && drag.fit.ok };
   E.corner = () => corner;
 
@@ -57,8 +59,9 @@
     try { view.setPointerCapture(f.id); } catch (x) { /* old WebView */ }
   }
   function down(e) {
-    if (e.target.closest && e.target.closest('.hd, .wl')) return;
-    if (e.target.closest && e.target.closest('button, .north')) {
+    if (e.target.closest && e.target.closest('.hd, .ad-q')) return;
+    // (7.0.0: a number on the model too: the four sides of Around stand where a finger lies to turn the view)
+    if (e.target.closest && e.target.closest('button, .north, .wl')) {
       if (e.pointerType === 'mouse') return;
       const q = rel(e), f = { id: e.pointerId, x0: q[0], y0: q[1], x: q[0], y: q[1], t0: performance.now(), role: 'button' };
       fingers.set(e.pointerId, f);
@@ -440,9 +443,8 @@
           const fh = PL.fromHouse(W, Object.assign({}, w, { c: [w.c[0] + dx, w.c[1] + dy], poly: pts }));
           drag.tag = [U.m(fh.d, 1) + ' from the house', Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing)];
         } else {
-          const ref = P2 ? P2.inner : W.house && W.house.id !== w.id ? W.house.poly : null;
-          const ds = ref ? PL.distsFrom(pts, ref, !!P2) : [];
-          drag.tag = [(P2 ? 'On the ' + RP.plan.low(P2.label) : 'On the ground')].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + (P2 ? ' from wall ' : ' gap to wall ') + (d.i + 1)));
+          const ds = P2 ? PL.fromWalls(pts, P2) : W.home && W.home.id !== w.id ? PL.distsFrom(pts, W.home.poly, false) : [];
+          drag.tag = [(P2 ? 'On the ' + RP.plan.low(P2.label) : 'On the ground')].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + (P2 ? ' from ' : ' gap to ') + PL.sideName(d)));
         }
         if (stop) drag.tag.push('Against ' + PL.theName(stop.label));
         drag.at = [w.c[0] + dx, w.c[1] + dy, base + w.h];
@@ -486,9 +488,9 @@
         SC.mark(marks);
         const g2 = first.g2;
         SC.shift(drag.keys, dx, dy, g2.base - g.base + ((first.f2.dz || 0) - (g.dz || 0)));
-        const ds = g2.surf ? PL.distsFrom(g2.blockFoot || g2.foot, g2.surf.inner, true) : [];
-        drag.tag = !g.ours ? [RP.solarui.where(g2)].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + ' from wall ' + (d.i + 1)))
-          : fit.ok ? [g2.kg ? SO.fitText(g2) : 'Fits'].concat(ds.map((d) => (g2.kg ? 'Blocks ' : '') + U.mm(d.d) + ' from wall ' + (d.i + 1))) : [fit.why];
+        const ds = g2.surf ? PL.fromWalls(g2.blockFoot || g2.foot, g2.surf) : [];
+        drag.tag = !g.ours ? [RP.solarui.where(g2)].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + ' from ' + PL.sideName(d)))
+          : fit.ok ? [g2.kg ? SO.fitText(g2) : 'Fits'].concat(ds.map((d) => (g2.kg ? 'Blocks ' : '') + U.mm(d.d) + ' from ' + PL.sideName(d))) : [fit.why];
         drag.bad = !fit.ok;
         drag.at = [g.t.cx + dx, g.t.cy + dy, g2.base + g2.back0 + (first.f2.dz || 0)];
       }
@@ -621,9 +623,9 @@
         // where it cannot stand (past the parapet, on a thing) it stays at the last place it could
         if ((!inn || G.inPoly(inn, nx, ny)) && !(S && PL.clash(W, plate, S.id, [], {}))) d.ok = [nx, ny];
         SC.shift(keys, d.ok[0] - L.at[0], d.ok[1] - L.at[1], 0);
-        const ds = S ? PL.distsFrom([d.ok], S.inner, true) : [];
+        const ds = S ? PL.fromWalls([d.ok], S) : [];
         d.at = [d.ok[0], d.ok[1], L.tip[2]];
-        d.tag = ds.slice(0, 2).map((x) => 'Wall ' + (x.i + 1) + ': ' + U.mm(x.d));
+        d.tag = ds.slice(0, 2).map((x) => PL.sideName(x).replace(/^./, (c) => c.toUpperCase()) + ': ' + U.mm(x.d));
         showTag();
       };
       d.commit = () => {
@@ -700,13 +702,26 @@
   }
   /* 6.21.0: through the longer lens the dots of a small thing stand closer together: the knob goes where none lies under it. list: the
      places it may have, the one it likes most first; the first that is clear of every handle there, else the one farthest from them */
-  function clearPlace(list) {
-    const there = nodes.filter((n) => n.classList.contains('hd')).map((n) => [parseFloat(n.style.left), parseFloat(n.style.top)]);
+  function clearPlace(list, cs) {
+    const there = nodes.filter((n) => n.classList.contains('hd')).map((n) => [parseFloat(n.style.left), parseFloat(n.style.top)]).concat(cs ? [cs] : []);
     let best = null, most = -1;
     for (const q of list) {
       const p = handleAt(q.xy), d = there.reduce((m, s) => Math.min(m, Math.hypot(s[0] - p[0], s[1] - p[1])), 999);
       if (d >= 46) return q;
       if (d > most) { most = d; best = q; }
+    }
+    return best;
+  }
+  /* 7.0.0: a round knob lies neither on the thing it belongs to (one whose usual place is past the edge of the view was brought back onto a tank at the head of the view, and a
+     finger put on the tank raised it) nor on another knob: the first of its places that is clear, else the one with the most room. cs: the middle of the thing, R its size on
+     the screen */
+  function knobPlace(cs, R, list) {
+    const there = nodes.filter((n) => /\b(up|move|turn)\b/.test(n.className)).map((n) => [parseFloat(n.style.left), parseFloat(n.style.top)]);
+    let best = list[0], most = -Infinity;
+    for (const v of list) {
+      const q = [cs[0] + v[0], cs[1] + v[1]], p = handleAt(q), own = Math.hypot(p[0] - cs[0], p[1] - cs[1]) - Math.max(46, Math.min(R, 60) + 22), room = there.reduce((m, s) => Math.min(m, Math.hypot(s[0] - p[0], s[1] - p[1]) - 46), own);
+      if (room >= 0) return q;
+      if (room > most) { most = room; best = q; }
     }
     return best;
   }
@@ -742,10 +757,17 @@
     nodes.push(n);
     return n;
   }
+  /* 7.0.0: a tap on what lies over the view. A label that came up under the finger while it was still down on the model (a thing just placed has its distances there) is not pressed
+     by that same tap: only one that was touched. A click without a finger (a key, a check) is taken */
+  E.press = function (n, fn) {
+    let down = false;
+    n.addEventListener('pointerdown', () => { down = true; });
+    n.addEventListener('click', (e) => { e.stopPropagation(); if (!down && e.detail) return; down = false; fn(e); });
+  };
   function label(xy, text, cls, onTap) {
     const n = h('div', { class: 'wl ' + (cls || ''), style: { left: xy[0] + 'px', top: xy[1] + 'px' } });
     n.innerHTML = text;
-    if (onTap) n.addEventListener('click', (e) => { e.stopPropagation(); onTap(); });
+    if (onTap) E.press(n, onTap);
     else n.style.pointerEvents = 'none';
     layer.appendChild(n);
     nodes.push(n);
@@ -817,8 +839,9 @@
     const vw = view.clientWidth, vh = view.clientHeight;
     const inView = (q) => { const s = scr(q[0], q[1], q[2]); return !!s && s[0] > 26 && s[0] < vw - 26 && s[1] > 62 && s[1] < vh - 74 && !(s[0] > vw - 80 && s[1] < 224); };
     if (inView(dimNow.a) && inView(dimNow.b)) return;
-    const pts = [dimNow.a, dimNow.b].concat(dimNow.frame || []), s = CAM.state();
-    CAM.go(CAM.frame(null, { points: pts, yaw: s.yaw, pitch: Math.max(0.5, Math.min(1.15, s.pitch)), margin: 0.36 }), { ms: 420 });
+    // 7.0.0: never nearer than the whole roof: the next thing's place is then in sight (build 180 went close to what was typed last)
+    const roof = RP.adding.roofPoints(), pts = [dimNow.a, dimNow.b].concat(dimNow.frame || [], roof), s = CAM.state();
+    CAM.go(CAM.frame(null, { points: pts, yaw: s.yaw, pitch: Math.max(0.5, Math.min(1.15, s.pitch)), margin: roof.length ? 0.16 : 0.36 }), { ms: 420 });
   }
   function dimDraw() {
     if (!layer) return;
@@ -828,7 +851,7 @@
     if (!dimTag) { dimTag = h('div', { class: 'dimt num' }); layer.appendChild(dimTag); }
     const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = (-dy / L) * 7, ny = (dx / L) * 7;
     const f = (v) => Math.round(v * 10) / 10, seg = (p, q) => 'M' + f(p[0]) + ' ' + f(p[1]) + 'L' + f(q[0]) + ' ' + f(q[1]);
-    const d = seg(a, b) + seg([a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]) + seg([b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]);
+    let d = seg(a, b) + seg([a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]) + seg([b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]);
     // the wall a distance is taken from (From wall 3): its line and its number, so the wall is known at a distance of 0 too
     let wall = '';
     if (dimNow.wall) {
@@ -842,6 +865,8 @@
         wall = '<path class="w" d="' + seg(p, q) + '"/>' + (dimNow.wall.n ? '<g class="wn" transform="translate(' + f(m[0]) + ' ' + f(m[1]) + ')"><circle r="10.5"/><text y="4" text-anchor="middle">' + dimNow.wall.n + '</text></g>' : '');
       }
     }
+    // 7.0.0: a direction (the way the front faces): an arrow from the wall, in the place of a line between two marks
+    if (dimNow.arrow) { const u = [dx / L, dy / L], w = (k) => [b[0] - u[0] * 13 - u[1] * 9 * k, b[1] - u[1] * 13 + u[0] * 9 * k]; d = seg(a, b) + seg(w(1), b) + seg(w(-1), b); }
     dimSvg.innerHTML = wall + '<path class="o" d="' + d + '"/><path class="' + (dimNow.bad ? 'bad' : '') + '" d="' + d + '"/>';
     dimTag.textContent = dimNow.text || '';
     dimTag.className = 'dimt num' + (dimNow.bad ? ' bad' : '');
@@ -868,23 +893,33 @@
     // 6.16.0: the best position of the Sun map, the names on the sun's path
     if (RP.sunmap) RP.sunmap.place(label, scr);
     const sel = st.sel;
-    if (!sel) return;
+    // 7.0.0: the sides of the house while they are asked (adding.js)
+    if (!sel) { if (!dimNow) RP.adding.labels(tools()); return; }
     // 6.11: placing the air vent pipe by a tap: no handles in the way of the tap
     if (st.mode === 'pipe') return;
     if (sel.kind === 'block') blockHandles(A.block(sel.id));
     else if (sel.kind === 'la') laHandles(A.la(sel.id));
     else if (st.mode === 'panels') for (const id of E.panelTables()) tableHandles(A.table(id));
-    else tableHandles(A.table(sel.id));
+    // 7.0.0: existing panels just placed have their distances and what is done with them on the model, their handles once the card is open
+    else { if (st.bare !== sel.id) tableHandles(A.table(sel.id)); if (A.table(sel.id) && !dimNow) RP.adding.onTable(A.table(sel.id), tools()); }
   }
+  /* 7.0.0: what adding.js draws on the model with: a label, a line between two points of the screen, a bar of buttons; the size of the view */
+  let busyNow = null;
+  const busy = () => { if (!busyNow) { const v = view.getBoundingClientRect(); busyNow = [...view.querySelectorAll('.view-tl > *, .view-tr, .bartab, .view-bl > *, .sunlegend, .fullb, .fullu')].filter((n) => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden').map((n) => { const r = n.getBoundingClientRect(); return [r.left - v.left, r.top - v.top, r.right - v.left, r.bottom - v.top]; }); } return busyNow; };
+  const handles = () => [...layer.querySelectorAll('.hd')].map((n) => { const x = parseFloat(n.style.left), y = parseFloat(n.style.top); return [x - 25, y - 25, x + 25, y + 25]; }).filter((r) => isFinite(r[0]));
+  const tools = () => ({ label, scr, busy, handles, size: [view.clientWidth, view.clientHeight],
+    line: (a, b, cls) => { const f = (v) => Math.round(v * 10) / 10, d = 'M' + f(a[0]) + ' ' + f(a[1]) + 'L' + f(b[0]) + ' ' + f(b[1]), n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('class', 'ad-ln' + (cls ? ' ' + cls : '')); n.innerHTML = '<path class="o" d="' + d + '"/><path d="' + d + '"/>'; layer.appendChild(n); nodes.push(n); },
+    put: (el) => { layer.appendChild(el); nodes.push(el); } });
   E.refresh = function () {
     const st = A.state;
+    busyNow = null;
     const marks = [];
     if (st.mode === 'draw' && RP.draw.on()) { if (!drag) SC.mark(RP.draw.marks()); place(); return; }
     if (RP.modes[st.mode] && RP.modes[st.mode].marks) { SC.mark(RP.modes[st.mode].marks()); place(); return; }
     if (st.res && st.sel) {
       if (st.sel.kind === 'block') {
         const w = A.block(st.sel.id);
-        if (w) marks.push({ poly: w.round ? G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 28) : w.poly, z: topZ(w), w: 80 });
+        if (w) marks.push({ poly: w.round ? G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 28) : w.cont ? w.part : w.poly, z: topZ(w), w: 80 });
         // 6.10: the floor the mumty's door sweeps as it opens out, green when clear, red when something is in the way
         // 6.11 (Bharat, 10 Dec: "don't show the opening of door thing ... only when we wanna check it ... and give warning
         // if it is colliding otherwise don't show it by default"): while its Door sheet is open, or when it is blocked
@@ -896,18 +931,27 @@
       else { const g = A.table(st.sel.id); if (g) marks.push({ poly: g.foot, z: g.base, color: !g.fit.ok ? 'bad' : g.fit.out && g.fit.out.length ? 'warn' : 'ok', fill: true }); }
     }
     if (st.res && RP.sunmap) marks.push(...RP.sunmap.marks());
+    marks.push(...RP.adding.marks());
     // 6.5: blocks that share space (a plan from before, a typed distance) are red where they stand
     if (st.res && st.res.clash && st.res.clash.length) for (const id of new Set(st.res.clash)) { const w = A.block(id); if (w) marks.push({ poly: w.poly, z: w.base, color: 'bad', w: 70, fill: true }); }
     if (!drag) SC.mark(marks);
     place();
   };
 
+  /* 7.0.0: the handles first, then its two distances with their lines and what can be done with it (adding.js), which keep clear of them and of the thing itself: a finger put on
+     a tank moves the tank. A thing just placed has no handles (the objects are in the tray) */
   function blockHandles(w) {
     if (!w) return;
+    handlesOf(w);
+    const st = A.state;
+    if (st.tab === 'build' && !dimNow && !(st.mode === 'shape' && w.b.pts) && !locked(w)) RP.adding.onModel(w, tools());
+  }
+  function handlesOf(w) {
     const st = A.state, z = topZ(w);
     const shapeMode = st.mode === 'shape' && w.b.pts;
     // 6.14: the corners and the lengths of a roof typed inside its parapet are those of the inside face
-    const poly = w.round ? null : shapeMode && w.ins ? w.inner : w.poly;
+    // (7.0.0: of a part of a roof always the part, never the roof as it is drawn past it)
+    const poly = w.round ? null : w.cont || (shapeMode && w.ins) ? PL.measured(w).poly : w.poly;
     const cs = scr(w.c[0], w.c[1], z);
     if (!cs) return;
     // how big the block is on the screen: handles go outside it, so a finger on it moves it (a handle that
@@ -958,6 +1002,7 @@
     // the wall it is taken from itself)
     if (dimNow) return;
     if (locked(w)) { numbers(); return; }
+    if (st.bare === w.id) return;
     // stretch dots on the walls (round: one dot for the size)
     if (w.round) {
       const r = (w.b.d || 1000) / 2, s = scr(w.c[0] + r, w.c[1], z);
@@ -974,18 +1019,19 @@
     }
     // raise (a balcony or a chajja: its height on the wall)
     if (w.shape !== 'zone' && w.shape !== 'hole' && w.kind !== 'gate') {
-      handle('up', [cs[0], cs[1] - Math.max(64, R + 40)], icon('height', 18, 2.6), (start) => raiseDrag(w, start));
+      const D = Math.max(64, R + 40);
+      handle('up', knobPlace(cs, R, [[0, -D], [D, -D / 2], [-D, -D / 2], [D, D / 2], [-D, D / 2], [0, D]]), icon('height', 18, 2.6), (start) => raiseDrag(w, start));
     }
     // 6.3: a thin block (a pole, a dish, a single-pole tower) or one that is tiny on the screen gets a
     // handle beside it to move it by
     if (SC.isThin(w.id) || R < 16) {
       const d = Math.max(58, R + 40), left = cs[0] - d > 40;
-      handle('move', [left ? cs[0] - d : cs[0] + d, cs[1] + (left ? 0 : 40)], icon('move', 18, 2.4), (start) => moveHandle(w, start), { follow: true });
+      handle('move', knobPlace(cs, R, [left ? [-d, 0] : [d, 40], [d, 0], [d, 40], [-d, 40], [0, d + 6], [-d, -40], [d, -40]]), icon('move', 18, 2.4), (start) => moveHandle(w, start), { follow: true });
     }
     // turn: off the corner that is furthest up and right on the screen
     if ((!w.round || w.shape === 'tree') && !onWall && !locked(w)) {
       const at = w.poly.map((v) => ({ v, s: scr(v[0], v[1], z) })).filter((q) => q.s).sort((a, b) => b.s[0] - b.s[1] - (a.s[0] - a.s[1]));
-      if (at.length && !w.round) { const q = clearPlace([[0, 38], [0, 56], [1, 38], [0, 74], [1, 56], [2, 38], [3, 38]].filter((k) => at[k[0]]).map((k) => ({ v: at[k[0]].v, xy: out(at[k[0]].s, k[1]) }))); handle('turn', q.xy, icon('rotate', 18, 2.4), (start) => turnDrag(w, start, q.v)); }
+      if (at.length && !w.round) { const q = clearPlace([[0, 38], [0, 56], [1, 38], [0, 74], [1, 56], [2, 38], [3, 38], [2, 56], [3, 56], [1, 74], [0, 96], [2, 74], [3, 74], [1, 96]].filter((k) => at[k[0]]).map((k) => ({ v: at[k[0]].v, xy: out(at[k[0]].s, k[1]) })), cs); handle('turn', q.xy, icon('rotate', 18, 2.4), (start) => turnDrag(w, start, q.v)); }
     }
     numbers();
   }
@@ -993,7 +1039,7 @@
   /* the number of each wall of the building P, on its top at the middle of the wall, a little in from the edge so the
      dots of a picked block stay clear; only where it is on the screen */
   function wallNumbers(P, cs, only) {
-    const poly = P.inner || P.poly, n = poly.length, E = P.par ? P.par.edges : null;
+    const poly = P.cont ? P.part : P.inner || P.poly, n = poly.length, E = P.par ? P.par.edges : null;   // (7.0.0: a part of a roof by its own sides)
     const c0 = cs || scr(P.c[0], P.c[1], P.top);
     if (!c0) return;
     const vw = view.clientWidth, vh = view.clientHeight;
@@ -1048,7 +1094,8 @@
     if (!g.ours && cs) {
       let R = 0;
       for (const v of g.foot) { const s2 = scr(v[0], v[1], top); if (s2) R = Math.max(R, Math.hypot(s2[0] - cs[0], s2[1] - cs[1])); }
-      handle('up', [cs[0], cs[1] - Math.max(64, R + 40)], icon('height', 18, 2.6), (start) => theirRaise(g, start));
+      const D = Math.max(64, R + 40);
+      handle('up', knobPlace(cs, R, [[0, -D], [D, -D / 2], [-D, -D / 2], [D, D / 2], [-D, D / 2], [0, D]]), icon('height', 18, 2.6), (start) => theirRaise(g, start));
     }
     if (!g.fit.ok && cs) tagAt([cs[0], cs[1] - 30], [g.fit.why], true);
   }
@@ -1428,7 +1475,7 @@
         b.m = Object.assign({}, b.m || {}, { ['e' + i]: 1 });
         if (w.k.room) PL.followWalls(p, b.id, old);
       });
-      if (run && run.then) setTimeout(run.then, 120);
+      if (run && run.then) RP.ui.later(run.then, 120);
     } });
   }
   E.typeEdge = typeEdge;
