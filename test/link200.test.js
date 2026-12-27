@@ -4,7 +4,7 @@
    node --test test/link200.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples', 'training', 'training-data', 'link']) require('../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'looks', 'cities', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples', 'training', 'training-data', 'link']) require('../www/js/engine/' + f + '.js');
 const { plan: PL, report: R, training: TR, shade: SH, link: LK, layout: LY, solar: SO } = globalThis.RP;
 
 /* a phone whose rules are not the app's own: the page must follow them, not the defaults */

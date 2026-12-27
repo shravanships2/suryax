@@ -29,7 +29,7 @@ import java.util.List;
  * asked once; on Android 10 and earlier the storage permission.
  */
 final class BackupFolder {
-    static final String NAME = "SuryaX";
+    static final String NAME = BuildConfig.FOLDER;   // 7.0.0: "SuryaX", or "SuryaX Test" for the app of the branch suryax-next
     private static final List<String> PARTS = Arrays.asList("Plans", "PDF", "Videos");
     private static final int MAX_TEXT = 4 * 1024 * 1024;
 

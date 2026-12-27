@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples', 'training']) require(join(root, 'www/js/engine/' + f + '.js'));
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'looks', 'cities', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples', 'training']) require(join(root, 'www/js/engine/' + f + '.js'));
 const { plan: PL, report: R, layout: LY, training: TR } = globalThis.RP;
 const S = PL.SETTINGS;
 const file = join(root, 'www/js/engine/training-data.js');

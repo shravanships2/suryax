@@ -63,7 +63,7 @@
       const q = rel(e), f = { id: e.pointerId, x0: q[0], y0: q[1], x: q[0], y: q[1], t0: performance.now(), role: 'button' };
       fingers.set(e.pointerId, f);
       noClick = 0;
-      if (fingers.size > 1) { if (drag) abortDrag(); clearTimeout(lpTimer); for (const g of fingers.values()) if (g.role !== 'cam') { if (g.role === 'button') fromButton(g); g.role = 'cam'; CAM.down(g.id, g.x, g.y); } }
+      if (fingers.size > 1) { if (drag) abortDrag(); modeOff(); clearTimeout(lpTimer); for (const g of fingers.values()) if (g.role !== 'cam') { if (g.role === 'button') fromButton(g); g.role = 'cam'; CAM.down(g.id, g.x, g.y); } }
       return;
     }
     e.preventDefault();
@@ -76,6 +76,7 @@
     if (f.mouse && (e.button === 2 || e.button === 1)) { f.role = 'orbit'; CAM.mouseOrbit(p[0], p[1], 0, 0, true); return; }
     if (fingers.size > 1) {
       if (drag) abortDrag();
+      modeOff();
       clearTimeout(lpTimer);
       for (const g of fingers.values()) if (g.role !== 'cam') { if (g.role === 'button') fromButton(g); g.role = 'cam'; CAM.down(g.id, g.x, g.y); }
       return;
@@ -83,6 +84,9 @@
     if (A.state.mode === 'trace') { f.role = 'trace'; return; }
     const hit = SC.pick(p[0], p[1]);
     f.hit = hit;
+    // 7.0.0: a mode of a file of its own (RP.modes, app.js) may take hold of something with this finger
+    const M = RP.modes[A.state.mode];
+    if (M) { if (M.grab && M.grab(hit, f)) f.role = 'mode'; return; }
     const sel = A.state.sel;
     f.onSel = !!(hit && sel && hit.kind === sel.kind && hit.id === sel.id);
     if (hit && (hit.kind === 'block' || hit.kind === 'table' || hit.kind === 'la') && !f.onSel && A.state.mode !== 'panels' && A.state.mode !== 'shape' && A.state.mode !== 'la' && A.state.mode !== 'elec') {
@@ -118,6 +122,7 @@
     if (f.role === 'orbit') { CAM.mouseOrbit(p[0], p[1], mx, my); return; }
     if (f.role === 'cam') { CAM.move(f.id, p[0], p[1], e.timeStamp); return; }
     if (f.role === 'drag') { dragMove(f); return; }
+    if (f.role === 'mode') { const M = RP.modes[A.state.mode]; if (M && M.drag) M.drag(f); return; }
     if ((f.role === 'pending' || f.role === 'trace') && Math.hypot(p[0] - f.x0, p[1] - f.y0) > SLOP) {
       clearTimeout(lpTimer);
       if (f.role === 'pending' && f.onSel && f.hit && (f.hit.kind === 'block' || f.hit.kind === 'table' || f.hit.kind === 'la') && A.state.mode !== 'panels' && A.state.mode !== 'la' && A.state.mode !== 'elec') { startMove(f, f.hit); dragMove(f); }
@@ -134,6 +139,7 @@
     if (f.role === 'cam') { CAM.up(f.id, e.timeStamp); return; }
     if (f.role === 'orbit') { CAM.cancel(); return; }
     if (f.role === 'drag') { endDrag(); return; }
+    if (f.role === 'mode') { const M = RP.modes[A.state.mode]; if (M && M.drop) M.drop(f); return; }
     if (f.role === 'trace') { RP.picture.traceTap(f.x, f.y); return; }
     if (f.role === 'pending') tap(f, e.timeStamp);
   }
@@ -144,6 +150,7 @@
     if (!f) return;
     if (f.role === 'cam') CAM.up(f.id);
     if (f.role === 'drag') abortDrag();
+    if (f.role === 'mode') { const M = RP.modes[A.state.mode]; if (M && M.abort) M.abort(f); }
   }
   /* when: the time the finger left the screen (the event's own time). A double tap is told by the
      fingers' times, not by when a busy page got round to them: the first tap picks a block and draws
@@ -159,6 +166,7 @@
       return;
     }
     if (st.mode === 'draw') { RP.draw.tap(f); return; }
+    if (RP.modes[st.mode]) { RP.modes[st.mode].tap(hit, f); return; }
     // 6.8: placing a part or laying a cable of the Electrical layout
     if (st.mode === 'elec') { RP.elecui.tap(hit, f); return; }
     // 6.11: the air vent pipe of a tank, placed by a tap anywhere on the roof
@@ -659,6 +667,8 @@
       };
     }, { follow: true });
   }
+  /* 7.0.0: a second finger moves the view: what a mode of RP.modes was dragging is put back */
+  function modeOff() { const M = RP.modes[A.state.mode]; for (const g of fingers.values()) if (g.role === 'mode' && M && M.abort) M.abort(g); }
   function abortDrag() {
     drag = null;
     SC.unshift();
@@ -854,6 +864,7 @@
     if (drag) return;
     if (st.mode === 'trace') { RP.picture.placeMarks(layer, nodes); return; }
     if (st.mode === 'draw') { RP.draw.labels(label, scr); return; }
+    if (RP.modes[st.mode] && RP.modes[st.mode].labels && RP.modes[st.mode].labels(label, scr)) return;
     // 6.16.0: the best position of the Sun map, the names on the sun's path
     if (RP.sunmap) RP.sunmap.place(label, scr);
     const sel = st.sel;
@@ -869,6 +880,7 @@
     const st = A.state;
     const marks = [];
     if (st.mode === 'draw' && RP.draw.on()) { if (!drag) SC.mark(RP.draw.marks()); place(); return; }
+    if (RP.modes[st.mode] && RP.modes[st.mode].marks) { SC.mark(RP.modes[st.mode].marks()); place(); return; }
     if (st.res && st.sel) {
       if (st.sel.kind === 'block') {
         const w = A.block(st.sel.id);

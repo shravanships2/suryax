@@ -6,7 +6,7 @@
 # them the build machine was out of it and ended the job). The first part has the films and the app's own check, the last one what follows the screens
 set -uo pipefail
 apk="$1"; out="$2"; part="${3:-1/1}"; mine="${part%/*}"; of="${part#*/}"
-pkg=in.stgreenenergy.roofplanner
+pkg="${PKG:-in.stgreenenergy.roofplanner}"; act="$pkg/in.stgreenenergy.roofplanner.MainActivity"; folder="${FOLDER:-SuryaX}"   # 7.0.0: SuryaX, or SuryaX Test
 here="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$out"
 said="$out/app-messages$([ "$of" = 1 ] || echo "-$mine").txt"; log="$out/phone-log$([ "$of" = 1 ] || echo "-$mine").txt"
@@ -74,7 +74,7 @@ shot() {
   messages >> "$said"
   adb logcat -c < /dev/null || true
   sh am force-stop "$pkg"
-  ADB_TIME=90 sh "am start -W -n $pkg/.MainActivity --es path '$2'" > /dev/null
+  ADB_TIME=90 sh "am start -W -n $act --es path '$2'" > /dev/null
   local rc=$?
   # a start that gives no answer: what the phone says of it (the runs of builds 160 and 163 stood still between two
   # pictures until their 80 minutes were over; which question stayed without an answer, their logs do not say)
@@ -106,7 +106,7 @@ shot() {
   local focus; focus="$(sh dumpsys window 2>/dev/null | grep -E 'mCurrentFocus' | tr -d '\r')"
   if ! echo "$focus" | grep -q "$pkg"; then
     echo "not in front ($focus), brought back" | tee -a "$log"
-    sh "am start -n $pkg/.MainActivity" > /dev/null
+    sh "am start -n $act" > /dev/null
     sleep 5
   fi
   adb exec-out screencap -p < /dev/null > "$out/$1.png"
@@ -125,7 +125,7 @@ film() {
   ADB_TIME=40 adb shell "screenrecord --time-limit 16 --bit-rate 6000000 /sdcard/$1.mp4" < /dev/null &
   local rec=$!
   sleep 2
-  sh "am start -n $pkg/.MainActivity --es path '$2'" > /dev/null
+  sh "am start -n $act --es path '$2'" > /dev/null
   wait $rec || true
   sleep 2
   adb pull "/sdcard/$1.mp4" "$out/$1.mp4" < /dev/null > /dev/null 2>&1 && echo "film $1" || echo "no film $1"
@@ -164,7 +164,7 @@ sh appops set --uid "$pkg" MANAGE_EXTERNAL_STORAGE allow || true
 messages >> "$said"
 adb logcat -c < /dev/null || true
 sh am force-stop "$pkg"
-sh "am start -W -n $pkg/.MainActivity --es path 'index.html?demo=1&video=quick'" > /dev/null
+sh "am start -W -n $act --es path 'index.html?demo=1&video=quick'" > /dev/null
 made=no
 since=$SECONDS
 while [ $((SECONDS - since)) -lt 900 ]; do
@@ -177,7 +177,7 @@ echo "== the video and the folder (said: $made)"
 messages | grep -oE "ROOFAPP (video|videocheck|backup|music).*|video sound.*" | cut -c1-900 || true
 adb logcat -d -v brief RoofPlanner:E MediaCodec:E '*:S' < /dev/null 2>/dev/null | grep -iE "video|codec|egl" | tail -12 || true
 mkdir -p "$out/folder"
-adb pull /sdcard/Documents/SuryaX "$out/folder" < /dev/null > /dev/null 2>&1 || echo "no SuryaX folder on the phone"
+adb pull "/sdcard/Documents/$folder" "$out/folder" < /dev/null > /dev/null 2>&1 || echo "no SuryaX folder on the phone"
 find "$out/folder" -type f -exec ls -la {} \; || true
 
 messages >> "$said"

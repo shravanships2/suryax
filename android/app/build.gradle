@@ -20,6 +20,28 @@ android {
         versionName versionLabel
     }
 
+    // 7.0.0: two apps from the same code. live: SuryaX. next: "SuryaX Test", the builds of the branch suryax-next, with an id of its own, so
+    // it installs beside the present app, with its own folder (Documents/SuryaX Test) and its own links: Arka's suryax:// links stay with SuryaX
+    buildFeatures { buildConfig true }
+    flavorDimensions = ['channel']
+    productFlavors {
+        live {
+            dimension 'channel'
+            manifestPlaceholders = [linkScheme: 'suryax']
+            resValue 'string', 'app_name', 'SuryaX'
+            buildConfigField 'String', 'FOLDER', '"SuryaX"'
+            buildConfigField 'String', 'LINK', '"suryax"'
+        }
+        next {
+            dimension 'channel'
+            applicationIdSuffix '.test'
+            manifestPlaceholders = [linkScheme: 'suryaxtest']
+            resValue 'string', 'app_name', 'SuryaX Test'
+            buildConfigField 'String', 'FOLDER', '"SuryaX Test"'
+            buildConfigField 'String', 'LINK', '"suryaxtest"'
+        }
+    }
+
     signingConfigs {
         if (keystorePath) {
             stgreen {

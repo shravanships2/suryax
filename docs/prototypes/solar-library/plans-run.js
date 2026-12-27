@@ -1,7 +1,7 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved. */
 /* The ninth paper: each proposed sample plan laid out and counted by the engine as it is.
    node docs/prototypes/solar-library/plans-run.js [ids...]   (prints one line a plan, and writes plans.json beside it) */
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../../../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'looks', 'cities', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../../../www/js/engine/' + f + '.js');
 const SP = require('./plans.js');
 const { plan: PL, report: R, layout: LY, kit: K } = globalThis.RP;
 const S = PL.SETTINGS;

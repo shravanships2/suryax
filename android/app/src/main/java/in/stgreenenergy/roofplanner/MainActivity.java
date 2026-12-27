@@ -445,8 +445,9 @@ public class MainActivity extends Activity {
     private boolean takeLink(Intent intent) {
         if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return false;
         String link = intent.getData().toString();
-        if (link == null || !link.matches("suryax://(lead|plan)/[A-Za-z0-9_-]{4,80}/?")) return false;
-        openLink = link;
+        if (link == null || !link.matches(BuildConfig.LINK + "://(lead|plan)/[A-Za-z0-9_-]{4,80}/?")) return false;
+        openLink = "suryax" + link.substring(BuildConfig.LINK.length());   // the page knows one form
+
         return true;
     }
 

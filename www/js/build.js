@@ -998,8 +998,9 @@
     const fin = w.own ? finishOf(w) : null;
     frame(t, w, { size, pos, own, more: [outlineRow(w),
       k.lift || b.lift ? lenCell('Height above base', b.lift || 0, true, () => pad({ title: 'Height above base', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })) : null,
-      fin ? cell('Roof finish', lnOf(fin[1], fin[2]), () => finishSheet(w)) : null,
-      house ? cell('Wall colour', wallColour(b)[1], () => wallColourSheet(w)) : null,
+      // 7.0.0: how a building looks is one row (js/appear.js, RP.appear.cell); without that file the two rows of before
+      RP.appear && RP.appear.cell ? RP.appear.cell(w, { cell, lnOf, setBlock }) : fin ? cell('Roof finish', lnOf(fin[1], fin[2]), () => finishSheet(w)) : null,
+      RP.appear && RP.appear.cell ? null : house ? cell('Wall colour', wallColour(b)[1], () => wallColourSheet(w)) : null,
       house ? cell('Adjoining road', roadText(w), () => roadSheet(w)) : null,
       w.own ? cell('Panels on top', (b.solar != null ? b.solar : k.solar) ? 'Yes' : 'No', () => setBlock(b.id, (x) => { x.solar = !(x.solar != null ? x.solar : k.solar); })) : null] });
   }

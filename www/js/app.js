@@ -9,6 +9,10 @@
   const { h, icon, ic, sheet, toast, confirm, pick } = RP.ui;
   const U = RP.units, PL = RP.plan, R = RP.report, SC = RP.scene, CAM = RP.cam, SH = RP.shade;
   const A = (RP.app = {});
+  /* 7.0.0: modes of the 3D view that live in files of their own: RP.modes.<name> = { tap(hit, f), grab(hit, f) true when this finger drags something of
+     the mode, then drag(f), drop(f), abort(f); labels(label, scr) true: no handles; marks(); tray(t) true: the mode has the tray; stop() for Back }.
+     A.setMode('<name>') starts one, A.setMode(null) ends it (edit.js, renderTray, A.back) */
+  RP.modes = {};
   const state = (A.state = { screen: 'home', plan: null, res: null, sel: null, tab: 'build', undo: [], redo: [], mode: null, moveAll: false, score: false, zone: false, play: false, busy: false, job: 0, shadeBusy: false, gainJob: 0, gain: null, options: null, sizes: null });
   A.S = PL.mergeDeep(PL.SETTINGS, {});
   const $ = (id) => document.getElementById(id);
@@ -955,6 +959,7 @@
     t.innerHTML = '';
     const sel = state.sel;
     if (state.mode === 'trace') RP.picture.traceTray(t);
+    else if (RP.modes[state.mode] && RP.modes[state.mode].tray && RP.modes[state.mode].tray(t)) { /* the mode has the tray */ }
     else if (sel && sel.kind === 'block' && A.block(sel.id)) RP.build.card(t, A.block(sel.id));
     else if (sel && sel.kind === 'table' && A.table(sel.id)) RP.solarui.card(t, A.table(sel.id));
     else if (sel && sel.kind === 'la' && A.la(sel.id)) RP.solarui.laCard(t, A.la(sel.id));
@@ -990,7 +995,7 @@
     if (RP.doc.back()) return true;
     if (RP.tools && RP.tools.back()) return true;
     if (state.screen === 'edit') {
-      if (state.mode) { if (state.mode === 'trace') RP.picture.endTrace(); else if (state.mode === 'draw') RP.draw.stop(); else if (state.mode === 'elec') RP.elecui.stop(); else A.setMode(null); return true; }
+      if (state.mode) { if (state.mode === 'trace') RP.picture.endTrace(); else if (state.mode === 'draw') RP.draw.stop(); else if (state.mode === 'elec') RP.elecui.stop(); else if (RP.modes[state.mode] && RP.modes[state.mode].stop) RP.modes[state.mode].stop(); else A.setMode(null); return true; }
       if (state.sel) { A.select(null); return true; }
       // 6.3: the plan is left on the second Back only. The phone's Back gesture is a swipe in from the edge
       // of the screen, easily made by mistake while the view is moved with a finger.

@@ -3,7 +3,7 @@
    node --test test/samples143.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'looks', 'cities', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
 const { geo: G, plan: PL, report: R } = globalThis.RP;
 const S = PL.SETTINGS, world = (p) => PL.world(p, S);
 

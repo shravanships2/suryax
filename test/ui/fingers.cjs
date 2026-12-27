@@ -5728,6 +5728,16 @@ async function build6200(T) {
     await warmThumbs(browser);
     out.push(THUMBS ? '== the pictures of the kinds made once: ' + Math.round(THUMBS.length / 1024) + ' KB' : '== the pictures of the kinds could not be made first: each flow makes its own');
     const FLOWS = [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['build6190', build6190], ['build6191', build6191], ['build6200', build6200], ['build6210', build6210], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]];
+    // 7.0.0: a flow may have a file of its own in test/ui/flows: module.exports = { name, seconds (how long it takes), full (with the light of the sky), moves
+    // (looks at motion on its way), flow: async (T, KIT) }. T as for the flows here; KIT: what this file has for all of them
+    const KIT = { ok, find, boxOf, BASE, fakeArka, arkaRoute, fakePhone, issue, bare };
+    const dir = path.join(__dirname, 'flows');
+    for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => /\.cjs$/.test(x)).sort() : []) {
+      const m = require(path.join(dir, f));
+      FLOWS.push([m.name, (T) => m.flow(T, KIT)]); LONG[m.name] = m.seconds || 60;
+      if (m.full) FULL.add(m.name);
+      if (m.moves) MOVES.add(m.name);
+    }
     const PART = partOf(FLOWS.map((f) => f[0]));
     if (PART) out.push('== part ' + process.env.FINGERS_PART + ': ' + [...PART].join(' '));
     for (const [name, fn] of FLOWS) {

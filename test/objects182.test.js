@@ -4,7 +4,7 @@
    node --test test/objects182.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'looks', 'cities', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
 const { geo: G, plan: PL, solar: SO, shade: SH, report: R } = globalThis.RP;
 const S = PL.mergeDeep(PL.SETTINGS, {});
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, (msg || '') + ' ' + a + ' vs ' + b);

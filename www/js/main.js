@@ -115,6 +115,8 @@
     const sh = q.get('sheet');
     // 6.17.1: the Add sheet, its pictures asked for at once (the emulator's picture shows them); the list of licences
     if (sh === 'add') { RP.thumbs.warm(); RP.build.addSheet(); }
+    // 7.0.0: a screen of js/appear.js or js/adding.js opens by a name of its own
+    for (const m of [RP.appear, RP.adding]) if (sh && m && m.demo) m.demo(sh, q);
     if (sh === 'licences') RP.share.licences();
     // build 161: the rendered files on this phone (App settings, Device, Videos and design PDFs)
     if (sh === 'rendered') RP.share.rendered();

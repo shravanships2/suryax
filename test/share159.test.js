@@ -7,7 +7,7 @@
    node --test test/share159.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples', 'training', 'training-data']) require('../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'looks', 'cities', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples', 'training', 'training-data']) require('../www/js/engine/' + f + '.js');
 const { plan: PL, solar: SO, report: R, training: TR, shade: SH } = globalThis.RP;
 const S = PL.SETTINGS;
 const CO = { name: 'ST Green Energy', web: 'stgreenenergy.in' }, WHO = { name: 'Rajkumar Chahar', role: 'Project Coordinator', phone: '98111 00001' };

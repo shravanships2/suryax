@@ -39,8 +39,12 @@ function arkaLink() {
   return url && key ? { url, key } : null;
 }
 const link = arkaLink();
+// 7.0.0: the app of the branch suryax-next ("SuryaX Test") says so to its pages: its plans have a place of their own in Arka (js/arka.js)
+const channel = process.env.CHANNEL === 'next' ? 'next' : '';
+if (channel && link) link.channel = channel;
 if (link) {
   writeFileSync(join(out, 'js', 'config.js'), '/* Written by tools/build.mjs: the Arka connection of this build. */\nwindow.SURYAX_ARKA = ' + JSON.stringify(link) + ';\n');
   console.log('Arka link: on (' + link.url.replace(/^https:\/\/([^.]{4})[^.]*/, 'https://$1...') + ')');
 } else console.log('Arka link: off (no SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY): the app opens without a login');
+if (channel && !link) writeFileSync(join(out, 'js', 'config.js'), '/* Written by tools/build.mjs. */\nwindow.SURYAX_ARKA = ' + JSON.stringify({ url: '', key: '', channel }) + ';\n');
 console.log('pages ready in', out);

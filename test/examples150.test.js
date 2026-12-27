@@ -3,7 +3,7 @@
    new table that never shades the tables already placed. node --test test/examples150.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'looks', 'cities', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
 const { plan: PL, report: R, layout: LY, solar: SO, shade: SH, examples: X, kit: K } = globalThis.RP;
 const S = PL.SETTINGS;
 const run = (p) => { const r = R.evaluate(p, S); R.shadeOf(p, S, r); return r; };

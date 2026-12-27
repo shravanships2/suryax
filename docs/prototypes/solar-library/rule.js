@@ -4,7 +4,7 @@
    chooses today, and what the proposed rule chooses: the most units a year; options within 0.5% of the most count as
    equal, and among them shadow-free on 21 December first, then the fewest empty slots, then the fewest tables.
    node docs/prototypes/solar-library/rule.js [example ids...] */
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../../../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'looks', 'cities', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../../../www/js/engine/' + f + '.js');
 const { plan: PL, report: R, layout: LY, solar: SO, examples: X, kit: K } = globalThis.RP;
 const S = PL.SETTINGS, TOL = 0.005;
 const run = (p) => { const r = R.evaluate(p, S); R.shadeOf(p, S, r); return r; };

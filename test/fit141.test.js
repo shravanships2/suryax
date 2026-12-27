@@ -4,7 +4,7 @@
    node --test test/fit141.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'looks', 'cities', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
 const { geo: G, plan: PL, report: R } = globalThis.RP;
 const S = PL.SETTINGS, world = (p) => PL.world(p, S), r = (a) => a.map(Math.round);
 // a change tried on a copy of the plan: what is wrong with the block there

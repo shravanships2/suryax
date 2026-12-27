@@ -3,7 +3,7 @@
    six steps of a plan and its Next line, and the plan's state. node --test test/guide151.test.js */
 const test = require('node:test');
 const assert = require('node:assert');
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'looks', 'cities', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../www/js/engine/' + f + '.js');
 const { plan: PL, report: R, layout: LY, examples: X } = globalThis.RP;
 const S = PL.SETTINGS;
 const run = (p) => { const r = R.evaluate(p, S); R.shadeOf(p, S, r); return r; };

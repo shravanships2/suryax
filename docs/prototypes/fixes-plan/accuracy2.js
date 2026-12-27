@@ -9,7 +9,7 @@
       sun's elevation.
    3. What an error in each number typed on site does to a shadow's edge (mm), at 9:30 am on 21 December. */
 const ROOT = require('path').join(__dirname, '../../../www/js/engine/');
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade']) require(ROOT + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'looks', 'cities', 'plan', 'solar', 'la', 'equip', 'shade']) require(ROOT + f + '.js');
 const RP = globalThis.RP, SUN = RP.sun, SH = RP.shade, G = RP.geo;
 const rad = (d) => (d * Math.PI) / 180, deg = (r) => (r * 180) / Math.PI;
 const loc = { lat: 27.18, lon: 78.01, tz: 5.5 };

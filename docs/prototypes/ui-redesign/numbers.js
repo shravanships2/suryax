@@ -4,7 +4,7 @@
    1 the ways to make one size on one roof, each with its units and its shade (the Layout sheet by outcome);
    2 each size on the same roof (Compare sizes);
    3 what a table placed by hand costs against the best position, and how long the search takes. */
-for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../../../www/js/engine/' + f + '.js');
+for (const f of ['units', 'geo', 'sun', 'kit', 'profiles', 'types', 'looks', 'cities', 'plan', 'solar', 'la', 'equip', 'shade', 'layout', 'report', 'elec', 'examples']) require('../../../www/js/engine/' + f + '.js');
 const { plan: PL, report: R, layout: LY, solar: SO, examples: X, kit: K } = globalThis.RP;
 const S = PL.SETTINGS;
 const run = (p) => { const r = R.evaluate(p, S); R.shadeOf(p, S, r); return r; };

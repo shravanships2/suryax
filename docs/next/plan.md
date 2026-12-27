@@ -1,0 +1,75 @@
+# The next version (7.0.0): how the work is done, and where it stands
+
+The brief, word for word: `brief.md`. **Read it first; it wins over everything here and over older notes.** This file: who does what, which files belong to whom at
+which time, what the parts agree on, how to test. Kept current by Claude, the lead of this run (below: the lead).
+
+## Where it stands
+
+| Stage | Who | State |
+|---|---|---|
+| 0 | The lead: the branch, SuryaX Test, its release, the joints for new files | done, 27 Dec |
+| 1 | Agent 1 (3D look) and agent 2 (building process, Indian roofs, cities, pending measurements), side by side | running |
+| 2 | Agent 3 (UI at 360 px, settings, owner account) | waits for 1 |
+| 3 | Agent 4 (icons, motion, language, opening) | waits for 2 |
+| 4 | The lead: full view, the customer page, the docs made new, the rating | waits for 3 |
+| 5 | Improvement rounds, 5 at the most, one fresh reviewer each | waits for 4 |
+
+Live only on his words "go live". Until then nothing is pushed to `main` or to `web-static`, and `test-latest` stays.
+
+## The branch and the app beside the present one
+
+- Branch `suryax-next`; version 7.0.0. Its build is an app of its own, **SuryaX Test** (`in.stgreenenergy.roofplanner.test`, flavour `next` in `android/app/build.gradle`), with its own
+  folder (Documents/SuryaX Test) and links (`suryaxtest://`). Released as `next-latest` and `next-v7.0.0-build-<n>`; pictures of its screens on the branch `shots-next`.
+- `window.SURYAX_ARKA.channel === 'next'` in the test app: its plans have a place of their own in Arka; a plan of SuryaX is opened there as a copy, never written (`js/arka.js`, the lead's file).
+- Branches `next/<name>`: work on the way. A push to one runs the engine tests and all finger tests on GitHub (six machines, about 20 minutes), builds nothing.
+
+## Rules for everybody
+
+1. English only, plain and short. **No en dash and no em dash anywhere**: code, comments, texts, docs, commit messages. Code comments say why, with the version (7.0.0).
+2. Texts on a screen are professional terms of solar and construction, in the standard of `docs/ui-redesign-proposal.md`, section 2 and 6; `node --test test/words171.test.js` must pass. No filler, no cute
+   lines, no sentences where a term and a number do. **New texts use the new words from the start**: Staircase headroom, Duct opening, Grill cover, Sunshade, Metal sheet roof, Perforated parapet, Stone slab roof
+   (the old texts are changed by agent 4 in stage 3, all at once).
+3. Measurements, sun and shade stay at least as exact as now. Nothing drawn for the eye may be taken for something of the plan. A number that is not measured or not from a source is said to be one, and goes to the open points.
+4. What can happen by itself, happens by itself. Never make the 3D view smaller. Every button at least 44 px high to a finger, at 360 px width nothing cut off.
+5. Performance on his phone is good today: a change that costs frames, start time or seconds of layout is measured before and after (the same script, build 180 against now) and not kept if it is slower by more than a tenth.
+6. Old plans, links already sent and the design's fixture (`test/fixtures/design-v1.json`, never made again) keep opening. Unknown keys in a plan are kept.
+7. The Electrical layout is not touched. No new structure heights. No password, key, private name, phone number or address in code, docs or tests (test numbers: 9811100001 and up).
+8. **Pictures that are rendered are rendered with Blender** (`python3 -c "import bpy"`, 5.3.1 is here, no graphics chip: Cycles on two cores, so small and few). The app's own 3D view stays three.js: a phone cannot run Blender.
+   Screenshots of the app are screenshots, not renders, and are said to be that.
+9. Nobody but the lead merges, pushes `suryax-next`, talks to Bharat or changes another one's files. Agents do not start agents.
+
+## Who has which files in stage 1
+
+| Files | Whose |
+|---|---|
+| `www/js/look/*`, `www/js/engine/looks.js`, `www/js/appear.js`, `www/css/appear.css`, `tools/look/**`, `docs/look/**`, `test/looks700.test.js`, `test/ui/flows/looks700.cjs` | agent 1 |
+| `www/js/scene.js`, `www/js/page/stage.js` | **first agent 1; then, on the lead's word, agent 2** |
+| all other files of `www/js`, `www/js/engine`, `www/css`, `test`, `tools/training.mjs`, `tools/dev/process*`, `docs/next/indian-roofs.md`, `docs/next/build-process.md` | agent 2 |
+| `www/js/arka.js`, `www/js/linkui.js`, `www/js/page/page.js`, `story.js`, `answer.js`, `www/css/design.css`, `www/js/config.js`, `.github`, `android`, `tools/*.sh`, `tools/build.mjs`, `tools/web-*`, `tools/screens.txt`, `tools/dev/*.sh`, `docs/next/brief.md`, `docs/next/plan.md` | the lead |
+
+A change wanted in a file that is not yours: write it in your report with the exact old and new text; the lead sees to it. A check of `test/ui/fingers.cjs` that must change because of agent 1's work: the same.
+
+**The joints made in stage 0**: `RP.modes` (`app.js`, the comment there: a mode of the 3D view in a file of its own: tap, grab, drag, drop, labels, marks, tray, stop); `RP.appear.cell(w, { cell, lnOf, setBlock })` (one row in a
+building's card, `build.js`); `RP.appear.demo(sh, q)`, `RP.adding.demo(sh, q)` (`main.js`: a screen opened by `&sheet=<name>` for pictures); empty files in their place in `index.html`, `design.html`, `selftest.html` and
+the tests' lists: `engine/looks.js`, `engine/cities.js`, `models.js`, `appear.js`, `adding.js`, `css/appear.css`, `css/adding.css`; finger flows in files of their own (`test/ui/flows/*.cjs`, how: the comment at the end of `fingers.cjs`).
+
+## What the parts agree on (data in a plan; all optional, absent means as in 6.21)
+
+| Key | Meaning | Who writes it |
+|---|---|---|
+| `block.look = { wall, edge, floor, cop, ready }` | how a building looks: ids of `RP.looks` (wall colour, border colour, roof floor, parapet top, the ready look it came from). `block.wall` and `block.finish` of older plans are still read | agent 1 |
+| `block.open = 'auto'` or `block.openings = [{ id, k, i, s, w, h, sill, f }]` | windows and doors on a building: by rule, or one by one (k: window, door, ...; i the wall, s mm along it from its first corner, f the storey, sill above that floor). Absent: **none**. For the eye only | agent 1 |
+| `site.city` (the name printed), `site.cityId`, `site.lat`, `site.lon` | the plan's city. A plan without `cityId` is worked out exactly as before | agent 2 |
+| `RP.cities`: `list(S)`, `get(id, S)`, `of(plan, S)`, `nearest(lat, lon, S)`, `match(text, S)`; `S.cities` the company's changes and additions `[{ id, name, state, lat, lon, units or null, months, ... }]` | the cities; the screens that edit `S.cities` are agent 3's | agent 2 |
+| `plan.scope = 'roof'` | a plan of the roof only; absent: the full house. Switching loses nothing | agent 2 |
+| the split of the pending measurements: `RP.report.pending(plan, S, res)` gives `{ required: [...], standard: [...] }` | one place decides; every screen, the document and the link read it | agent 2 |
+
+## Working, testing
+
+- Each agent works in its own worktree and branch: agent 1 `/home/claude/next/a1` (`next/a1-look`), agent 2 `/home/claude/next/a2` (`next/a2-build`). Commit often (small commits, a clear first line, ending with the line
+  `Co-Authored-By: Claude <noreply@anthropic.com>`), push your own branch at each milestone.
+- **Two cores for everybody.** Heavy things wait for one lock: `tools/dev/tests.sh [file ...]` (engine tests), `tools/dev/fingers.sh <flow ...>` (finger tests of chosen flows on a copy). Pictures and renders of more than 20 seconds: `flock -w 3000 /tmp/suryax-heavy.lock <command>`.
+  All finger tests: push your branch and `tools/dev/ci.sh next/<name> 1500` (it waits and prints what failed), never all of them here.
+- The full list of traps is `docs/handover/traps.md` and `traps-2.md`: search them for the thing you are about to touch.
+- **Handing back**: a report of at most 120 lines in `docs/next/` (`a1-look.md`, `a2-build.md`), committed: what is built and where, how it was checked with the numbers, what is weak or not done, what is an assumption, changes wanted
+  in other people's files, three to five things for Bharat to test on his phone, the texts and words that are new.
