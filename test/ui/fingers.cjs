@@ -1531,7 +1531,7 @@ async function build611(T) {
   let r = await rows();
   ok('the house card: the inside length and width and the height, House facing, Roof edge, Chajja, then Outline (6.14.2)', r.slice(0, 6).join() === 'Inside length,Inside width,Height · G+1,House facing,edge,Chajja' && r[6] === 'outline', r);
   ok('Edit corners and Redraw outline in sight, not in the action row', await p.locator('.cd[data-row="outline"] [data-pick="corners"]').count() === 1 && await p.locator('.cd[data-row="outline"] [data-pick="redraw"]').count() === 1 && await p.locator('.acts2 .chip', { hasText: 'Redraw' }).count() === 0);
-  ok('the house card has Roof finish', await p.locator('.cards .cd', { hasText: 'Roof finish' }).count() === 1);
+  ok('the house card has Appearance, walls and roof floor in one row (7.0.0)', await p.locator('.cards .cd[data-row="appear"]').count() === 1);
   // 6.14: the house, locked in place, has no dots or arrow to catch a stray finger; 6.14.1: its walls are numbered only
   // where a number is needed (flow build6141)
   const hh = await p.evaluate(() => ({ dots: document.querySelectorAll('#overlay .hd').length, walls: [...document.querySelectorAll('#overlay .wl.wn')].map((x) => x.textContent) }));
@@ -3923,7 +3923,7 @@ async function build6172(T) {
   ok('a plan without the answer has no road', rd.n === 0 && rd.sides === 'null', rd);
   await p.evaluate(() => { const w = RP.app.state.res.W.house; RP.app.state.tab = 'build'; RP.app.select({ kind: 'block', id: w.id }); }); await wait(600);
   const cellOf = (name) => p.evaluate((name) => { const c = [...document.querySelectorAll('#tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === name); return c ? c.querySelector('b').textContent : null; }, name);
-  ok('the house card: Wall colour and Adjoining road', (await cellOf('Wall colour')) === 'Cream' && (await cellOf('Adjoining road')) === 'None');
+  ok('the house card: Appearance and Adjoining road', (await cellOf('Appearance')) === 'Cream' && (await cellOf('Adjoining road')) === 'None');
   await p.evaluate(() => [...document.querySelectorAll('#tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === 'Adjoining road').click()); await wait(600);
   let s = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'); return { title: sh.querySelector('h2').textContent, chips: [...sh.querySelectorAll('[data-wall]')].map((x) => x.textContent) }; });
   ok('Adjoining road: a chip for each wall with its direction', s.title === 'Adjoining road' && s.chips.length === 4 && /^Wall 1 · [NSEW]+ \(front\)$/.test(s.chips[0]), s);
@@ -3949,15 +3949,17 @@ async function build6172(T) {
 
   // ---- the wall colour of our house
   await p.evaluate(() => { const w = RP.app.state.res.W.house; RP.app.select({ kind: 'block', id: w.id }); }); await wait(500);
-  const wallCol = () => p.evaluate(() => { const H = RP.app.state.res.W.house; let c = null; RP.scene.three.scene.traverse((x) => { if (!c && x.isMesh && x.userData && x.userData.kind === 'block' && x.userData.id === H.id && Array.isArray(x.material) && x.material[1] && /^wall(-|$)/.test((x.material[1].userData || {}).key || '')) c = '#' + x.material[1].color.getHexString().toUpperCase(); }); return { c, plan: RP.app.state.plan.blocks.find((b) => b.id === H.id).wall || null }; });
+  const wallCol = () => p.evaluate(() => { const H = RP.app.state.res.W.house; let c = null; RP.scene.three.scene.traverse((x) => { if (!c && x.isMesh && x.userData && x.userData.kind === 'block' && x.userData.id === H.id && Array.isArray(x.material) && x.material[1] && /^wall(-|$)/.test((x.material[1].userData || {}).key || '')) c = '#' + x.material[1].color.getHexString().toUpperCase(); }); return { c, plan: (RP.app.state.plan.blocks.find((b) => b.id === H.id).look || {}).wall || null }; });
   const hexOf = (k) => p.evaluate((k) => '#' + new THREE.Color().setRGB(...RP.look.palette.C[k]).getHexString().toUpperCase(), k);   // 6.21.0: look/palette.js
   const cream = await wallCol();
-  await p.evaluate(() => [...document.querySelectorAll('#tray .cd')].find((x) => x.querySelector('small') && x.querySelector('small').textContent === 'Wall colour').click()); await wait(600);
-  s = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'); return { rows: [...sh.querySelectorAll('.c .t')].map((x) => x.textContent), sw: sh.querySelectorAll('.c .it.swatch').length, on: sh.querySelector('.c .ck.on').closest('.c').querySelector('.t').textContent }; });
-  ok('Wall colour: five colours, each shown as itself; Cream is the one of every plan made before', s.rows.join() === 'Cream,White,Light yellow,Peach,Grey' && s.sw === 5 && s.on === 'Cream' && cream.c === await hexOf('wall') && cream.plan === null, [s, cream]);
-  await p.evaluate(() => [...document.querySelectorAll('.sheet.in .c')].find((x) => x.querySelector('.t').textContent === 'Peach').click()); await calm();
+  // 7.0.0: House appearance, in the tray (js/appear.js; more of it in the flow looks700)
+  await p.evaluate(() => document.querySelector('#tray [data-row="appear"]').click()); await wait(600);
+  s = await p.evaluate(() => { const l = [...document.querySelectorAll('#tray [data-wall]')]; return { rows: l.map((x) => x.title), sw: l.filter((x) => x.querySelector('i').style.background).length, on: l.filter((x) => x.classList.contains('on')).map((x) => x.title).join() }; });
+  ok('Wall colour: the five of before among them, each shown as itself; Cream is the one of every plan made before', ['Cream', 'White', 'Light yellow', 'Peach', 'Grey'].every((x) => s.rows.includes(x)) && s.sw === s.rows.length && s.on === 'Cream' && cream.c === await hexOf('wall') && cream.plan === null, [s, cream]);
+  await p.locator('#tray [data-wall="peach"]').click(); await calm();
   const peach = await wallCol();
-  ok('Peach: kept on the house, the walls of the 3D view follow', peach.plan === 'peach' && peach.c === await hexOf('wall-peach') && (await cellOf('Wall colour')) === 'Peach', peach);
+  await p.evaluate(() => RoofApp.back()); await wait(400);
+  ok('Peach: kept on the house, the walls of the 3D view follow', peach.plan === 'peach' && peach.c === await hexOf('wall-peach') && (await cellOf('Appearance')) === 'Peach', peach);
   await p.evaluate(() => RP.app.undo()); await calm();
 
   // ---- none of it changes a unit or a shadow

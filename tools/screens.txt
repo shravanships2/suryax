@@ -72,7 +72,9 @@
 58-table-card index.html?demo=1&example=house&tab=solar&kw=6&sel=t%3A1 6
 59-models index.html?demo=1&example=showcase&road=1 5
 60-street index.html?demo=1&example=showcase&road=1%2C2&wall=peach&view=street 5
-61-wall-colour index.html?demo=1&example=showcase&sheet=wallcolour 4
+61-appearance index.html?demo=1&example=showcase&sheet=appearance&look=south&open=auto 5
+61b-openings index.html?demo=1&example=showcase&sheet=openings&look=north&open=auto 6
+61c-appearance-next index.html?demo=1&example=showcase&sheet=appearance-next&next=rajasthan 5
 62-road index.html?demo=1&example=showcase&road=1&sheet=road 4
 63-training-guides index.html?demo=1&sheet=training-guides 3
 64-sample-plan-brief index.html?demo=1&sheet=train-i1 14
