@@ -16,7 +16,8 @@
    - A shared design PDF goes to Google Drive through Arka's drive function, one PDF per plan, and its
      link onto the plan: the lead page in Arka opens it. A video is never uploaded.
    - Arka opens a lead or a plan here: suryax://lead/<lead id> and suryax://plan/<plan id> (K.open).
-   A build without Arka's address (a test on a computer) opens without a login, as before 6.0. */
+   A build without Arka's address (a test on a computer) opens without a login, as before 6.0.
+   7.0.0: the build SuryaX Test keeps its plans apart from these (testapp.js). */
 (function (root) {
   const RP = root.RP;
   const { h, icon, ic, sheet, toast, pick } = RP.ui;
@@ -30,6 +31,8 @@
   K.configured = !!(BASE && KEY);
   const $ = (id) => document.getElementById(id);
   const app = () => RP.app;
+  // 7.0.0: the build SuryaX Test, whose plans, links and PDFs never touch those of SuryaX
+  const TA = RP.testapp || { on: false }, TEST = TA.on;
 
   let session = null;   // { access, refresh, expires, user, temp, me: { staff_id, name, phone } }
   let sync = null;      // { out: { plan: { by, at } }, base: { plan: version }, sent: { plan: key }, err: { plan: code }, at: { plan: time } }
@@ -59,7 +62,7 @@
   const errText = (e) => (e && (e.code === 'network' || e.code === 'server' || e.code === 'busy') ? 'No connection to Arka. Try again when the phone is online.' : e && e.code === 'ended' ? WHY.ended : 'Arka returned an error (' + ((e && e.code) || 'error') + '). Try again.');
   const when = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const kwText = (kw) => (RP.report && RP.report.kwText ? RP.report.kwText(kw || 0) : (kw || 0) + ' kW');
-  const appText = () => { const v = app().state.version; return v ? 'SuryaX ' + v.version + (v.build ? ', build ' + v.build : '') : 'SuryaX'; };
+  const appText = () => { const v = app().state.version, n = TEST ? TA.name : 'SuryaX'; return v ? n + ' ' + v.version + (v.build ? ', build ' + v.build : '') : n; };
   const digitsOf = (s) => { const d = String(s || '').replace(/\D/g, ''); return d.length === 12 && d.startsWith('91') ? d.slice(2) : d; };
   const surveyWhen = (t) => { const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
   const closeSheets = () => { let n = 0; while (n++ < 12 && RP.ui.back()); };
@@ -116,8 +119,9 @@
   }
   async function rpc(fn, args, again) {
     if (!session) throw fail('ended');
+    if (TEST) { if (/^design_/.test(fn)) return TA.links(fn, args || {}); fn = TA.fns[fn] || fn; }
     if (session.expires - Date.now() < 90000) await refresh();
-    try { return await call('/rest/v1/rpc/' + fn, { body: args || {}, auth: session.access, wait: fn === 'roof_plan_save' ? 45000 : 25000 }); } catch (e) {
+    try { return await call('/rest/v1/rpc/' + fn, { body: args || {}, auth: session.access, wait: /_save$/.test(fn) ? 45000 : 25000 }); } catch (e) {
       if (e.code === 'auth' && !again) { await refresh(); return rpc(fn, args, true); }
       if (e.code === 'not_staff' || e.code === 'suryax_off') await lockOut(e.code);
       throw e;
@@ -154,7 +158,7 @@
     s.me = { staff_id: me.staff_id, name: me.name || '', phone: me.phone || phone, settings: !!me.settings };
     session = s; checkedAt = Date.now();
     await keep();
-    RP.linkui.host(me.design_page);
+    RP.linkui.host(pageHost(me));
     return { ok: true };
   };
   K.logout = async function () {
@@ -207,7 +211,7 @@
     const logo = h('img', { class: 'lg-logo', alt: 'Logo', src: RP.doc ? RP.doc.logoSrc() : 'img/stg-logo.svg' });
     const v = st.version;
     // no app name on the screens for now (Bharat, 7 Dec): the version and the developer, as in App settings
-    const foot = h('p', { class: 'cap lg-foot', text: (v && v.version ? 'Version ' + v.version + (v.build ? ', build ' + v.build : '') + '. ' : '') + 'Developed by Shravan Chaudhary.' });
+    const foot = h('p', { class: 'cap lg-foot', text: (TEST ? TA.name + '. ' : '') + (v && v.version ? 'Version ' + v.version + (v.build ? ', build ' + v.build : '') + '. ' : '') + 'Developed by Shravan Chaudhary.' });
     const phone = h('input', { class: 'inp', type: 'tel', inputmode: 'numeric', autocomplete: 'username', placeholder: '10 digits', value: (await RP.store.get('arka.phone')) || '' });
     const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password' });
     const show = h('button', { class: 'bt pl', text: 'Show', onclick: () => { pw.type = pw.type === 'password' ? 'text' : 'password'; show.textContent = pw.type === 'password' ? 'Show' : 'Hide'; } });
@@ -245,7 +249,7 @@
      with none, New plan with the lead's details filled in). Before the login the link waits. */
   let pendingLink = null;
   K.open = async function (url) {
-    const m = /^suryax:\/\/(lead|plan)\/([A-Za-z0-9_-]{4,80})\/?$/.exec(String(url || '').trim());
+    const m = /^suryax(?:test)?:\/\/(lead|plan)\/([A-Za-z0-9_-]{4,80})\/?$/.exec(String(url || '').trim());
     if (!m || !K.configured) return false;
     if (!K.on()) { pendingLink = m[0]; return false; }
     pendingLink = null;
@@ -262,7 +266,7 @@
     if (!f) { toast('Offline. Connect to the network to open this lead.', 5000); return false; }
     // a plan of this lead that is only on this phone yet (not synced) opens, so no second plan is made
     const here = (await RP.store.listPlans()).filter((r) => r.leadId === f.id);
-    if (here.length && !(f.plans || []).length) { await a.openPlan(here[0].id); return true; }
+    if (here.length && !(f.plans || []).some((x) => !x.live)) { await a.openPlan(here[0].id); return true; }
     chosen(f, f);
     return true;
   };
@@ -291,9 +295,11 @@
       if (!me || !me.staff_id || !me.active) return lockOut('not_staff');
       if (!me.use) return lockOut('suryax_off');
       if (session && session.me) { session.me = { staff_id: me.staff_id, name: me.name || session.me.name, phone: me.phone || session.me.phone, settings: !!me.settings }; await keep(); }
-      RP.linkui.host(me.design_page);
+      RP.linkui.host(pageHost(me));
     } catch (e) { /* no network: work on with the login kept on the phone */ }
   };
+  // the address of the customer's page (SuryaX Test needs none to try the design link: its links do not open)
+  const pageHost = (me) => (TEST ? me.design_page || TA.host : me.design_page);
 
   /* ---------- the leads ---------- */
   /* The person's leads in Arka, today's visits first. The list without a search is kept on the phone,
@@ -432,7 +438,7 @@
     const plans = (f && f.plans) || [];
     if (!plans.length) return app().newPlanSheet({ lead });
     pick({ title: (lead.code || 'This lead') + ': ' + (plans.length === 1 ? '1 saved plan' : plans.length + ' saved plans'), sub: 'Open the saved plan or create a new one.',
-      options: plans.slice(0, 6).map((pl) => ({ label: (pl.summary && pl.summary.title ? pl.summary.title + ', saved ' : 'Open plan, saved ') + when(Date.parse(pl.updated_at)), sub: [pl.summary && pl.summary.panels ? pl.summary.panels + ' panels, ' + kwText(pl.summary.kwp) : null, pl.updated_by ? 'by ' + pl.updated_by : null].filter(Boolean).join(' · '), value: pl.id }))
+      options: plans.slice(0, 6).map((pl) => ({ label: (pl.summary && pl.summary.title ? pl.summary.title + ', saved ' : 'Open plan, saved ') + when(Date.parse(pl.updated_at)), sub: [pl.summary && pl.summary.panels ? pl.summary.panels + ' panels, ' + kwText(pl.summary.kwp) : null, pl.updated_by ? 'by ' + pl.updated_by : null].filter(Boolean).join(' · '), value: pl.id })).map((o, i) => (plans[i].live ? Object.assign(o, { sub: [o.sub, 'From SuryaX, opens as a copy'].filter(Boolean).join(' · ') }) : o))
         .concat([{ label: 'Create new plan', icon: 'plus', value: '' }]),
       onPick: (v) => (v ? K.bring(v) : app().newPlanSheet({ lead })) });
   }
@@ -463,7 +469,7 @@
     if (!p.site.address) p.site.address = lead.address || lead.area || '';
     p.updated = new Date().toISOString();
     await a.save(true);
-    if (moved) { delete s.out[old]; delete s.err[old]; await keepSync(); await RP.store.deletePlan(old); }
+    if (moved) { delete s.out[old]; delete s.err[old]; await keepSync(); await RP.store.deletePlan(old); await RP.backup.forget(old); }   // (its file in the folder too, or Home would offer it as a plan found on the phone)
     a.redraw();
     toast('Linked to ' + (p.lead.code || 'the lead'));
   };
@@ -471,7 +477,7 @@
   /* ---------- keeping the plans in Arka ---------- */
   async function syncState() {
     if (!sync) sync = (await RP.store.get('arka.sync')) || {};
-    for (const k of ['out', 'base', 'sent', 'err', 'at', 'pdf', 'chk']) if (!sync[k] || typeof sync[k] !== 'object') sync[k] = {};
+    for (const k of ['out', 'base', 'sent', 'err', 'at', 'pdf', 'chk', 'copy']) if (!sync[k] || typeof sync[k] !== 'object') sync[k] = {};
     return sync;
   }
   const keepSync = () => RP.store.set('arka.sync', JSON.parse(JSON.stringify(sync)));
@@ -555,6 +561,7 @@
         } catch (e) {
           if (!K.on() || e.code === 'network' || e.code === 'server' || e.code === 'busy' || e.code === 'auth' || e.code === 'ended') break;   // later
           if (e.code === 'stale_version') { await conflict(id, p); more = true; continue; }
+          if (e.code === 'live_plan') { await ownId(id, p); more = true; continue; }
           s.err[id] = e.code || 'refused';
           delete s.out[id];
           await keepSync();
@@ -624,6 +631,7 @@
     let r = null;
     try { r = await rpc('roof_plan_get', { p_id: id }); } catch (e) { if (e.code !== 'not_found') throw e; }
     if (!r || !r.plan) s.out[id] = { by: q.by, at: q.at };
+    else if (r.live) { await ownId(id, p); return; }
     else {
       const mine = keyOf(p), theirs = keyOf(Object.assign({}, r.plan, { id: r.id, lead: p.lead }));
       if (mine === theirs || (p.updated && p.updated === r.plan.updated)) { s.base[id] = r.version; s.sent[id] = mine; s.at[id] = Date.now(); delete s.out[id]; }
@@ -631,6 +639,38 @@
       else await keepFromArka(r);
     }
     delete s.chk[id];
+  }
+  /* SuryaX Test: a plan on this phone with an id that SuryaX has goes on under one of its own */
+  async function ownId(id, p) {
+    const s = await syncState(), a = app(), mine = JSON.parse(JSON.stringify(p));
+    mine.id = newId();
+    await RP.store.savePlan(mine);
+    if (a.state.plan && a.state.plan.id === id) { a.state.plan.id = mine.id; a.state.undo = []; a.state.redo = []; }
+    await RP.store.deletePlan(id); await RP.backup.forget(id);
+    for (const k of ['out', 'base', 'sent', 'err', 'at', 'pdf', 'chk']) delete s[k][id];
+    s.out[mine.id] = { by: K.me().staff_id, at: Date.now() };
+    await keepSync();
+    return mine.id;
+  }
+  /* SuryaX Test: a plan of SuryaX opens as a copy on its lead. The copy made before opens again; after a later version in
+     SuryaX, the person picks. */
+  async function openCopy(r, o) {
+    const s = await syncState(), was = s.copy[r.id], old = was && (await RP.store.loadPlan(was.id));
+    const show = async (id) => { if (o.open !== false) await app().openPlan(id); return true; };
+    const make = async () => {
+      const p = Object.assign({}, r.plan, { id: newId(), lead: { id: r.lead_id, code: r.code || '', name: r.lead_name || '' } });
+      if (r.summary && typeof r.summary === 'object') p.summary = r.summary;
+      await RP.store.savePlan(p);
+      s.copy[r.id] = { id: p.id, version: r.version };
+      s.out[p.id] = { by: K.me().staff_id, at: Date.now() };
+      await keepSync();
+      later(1500);
+      return show(p.id);
+    };
+    if (!old) return make();
+    if (was.version === r.version) return show(was.id);
+    pick({ title: 'Changed in SuryaX', sub: 'Version ' + r.version + ' in SuryaX. The copy is of version ' + was.version + '.', options: [{ label: 'Open the copy', value: 'old' }, { label: 'Copy version ' + r.version, value: 'new', icon: 'plus' }], onPick: (v) => (v === 'new' ? make() : show(was.id)) });
+    return true;
   }
   /* Another phone saved this plan after the version this phone started from. Nothing is overwritten:
      this phone's work becomes a plan of its own on the same lead, and the plan as saved in Arka comes
@@ -647,7 +687,7 @@
     let other = null;
     try { other = await rpc('roof_plan_get', { p_id: id }); } catch (e) { other = null; }
     if (other && other.plan) await keepFromArka(other);
-    else { await RP.store.deletePlan(id); delete s.base[id]; delete s.sent[id]; }
+    else { await RP.store.deletePlan(id); await RP.backup.forget(id); delete s.base[id]; delete s.sent[id]; }
     await keepSync();
     toast('This plan was edited on another device. Both versions are kept: the changes from this phone are saved as a separate plan on the lead.', 7000);
   }
@@ -656,6 +696,7 @@
      to Google Drive through Arka's drive function, which writes its link on the plan. One PDF per plan:
      a later share replaces it. With no network it goes later by itself. */
   K.pdfShared = async function (p, bytes) {
+    if (TEST) return;
     if (!K.on() || !p || !p.lead || !p.lead.id || !bytes || !bytes.length) return;
     const s = await syncState();
     await RP.store.set('arka.pdf.' + p.id, bytes);
@@ -696,6 +737,7 @@
   };
   function pdfState(id, s) {
     const q = s.pdf[id];
+    if (TEST) return { kind: 'none', text: 'SuryaX Test does not upload the PDF to Google Drive.' };
     if (!q) return { kind: 'none', text: 'Not shared. Share PDF adds its link to the lead in Arka.' };
     if (q.state === 'ok') return { kind: 'ok', text: 'Linked to the lead in Arka, ' + when(q.at) + '.' };
     if (q.state === 'err') return { kind: 'err', text: 'Link not saved: ' + (PDF_WHY[q.why] || 'Arka rejected it (' + q.why + ')') + '.' };
@@ -731,6 +773,7 @@
       if (local && o.open !== false) app().openPlan(id);
       return false;
     }
+    if (r.live) return openCopy(r, o);
     if (!local || (s.base[id] || 0) < r.version) await keepFromArka(r);
     if (o.open !== false) await app().openPlan(id);
     return true;
@@ -751,14 +794,15 @@
       list.hidden = !rows.length;
       const need = [];
       for (const r of rows) {
-        const on = here.has(r.id), cur = on && (s.base[r.id] || 0) >= r.version, sm = r.summary || {};
-        if (!cur && !(on && s.out[r.id])) need.push(r.id);
+        const on = here.has(r.id), cur = on && (s.base[r.id] || 0) >= r.version, sm = r.summary || {}, mine = r.live && s.copy[r.id] && here.has(s.copy[r.id].id);
+        if (!cur && !r.live && !(on && s.out[r.id])) need.push(r.id);
         list.appendChild(h('button', { class: 'c', data: { plan: r.id }, onclick: () => { api.close(); K.bring(r.id); } },
           h('span', { class: 'it soft', html: icon('house', 18) }),
           h('div', { class: 'm' },
             h('div', { class: 't', text: [r.code, r.lead_name || r.title].filter(Boolean).join(' · ') }),
             h('div', { class: 's', text: [sm.panels ? sm.panels + ' panels, ' + kwText(sm.kwp) : null, 'saved ' + when(Date.parse(r.updated_at)) + (r.updated_by ? ' by ' + r.updated_by : '')].filter(Boolean).join(' · ') })),
-          on ? h('span', { class: 'tg ' + (cur ? 'ok' : 'gold'), text: cur ? 'On this phone' : 'Update available' }) : null));
+          r.live ? h('span', { class: 'tg out', data: { live: '1' }, text: mine ? 'Copy on this phone' : 'SuryaX, opens as a copy' })
+            : on ? h('span', { class: 'tg ' + (cur ? 'ok' : 'gold'), text: cur ? 'On this phone' : 'Update available' }) : null));
       }
       if (need.length > 1) {
         const all = h('button', { class: 'bt f bl', text: 'Download all (' + need.length + ')', onclick: async () => {
