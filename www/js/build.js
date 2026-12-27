@@ -389,7 +389,7 @@
      is moved in by up to 600, else it is not taken and the reason is said */
   function setLitres(w, v) {
     const r = w.parent ? tryFit(w, (x) => { x.d = PL.LITRES[v][0]; }) : { ok: true, d: [0, 0] };
-    if (!r.ok) { say(w, 'A tank of ' + v + ' litres does not fit here: ' + r.why + '. Move the tank first.'); return; }
+    if (!r.ok) { say(w, 'A tank of ' + U.num(Number(v)) + ' L does not fit here: ' + r.why + '. Move the tank first.'); return; }
     setBlock(w.id, (x, p) => { x.litres = v; x.d = PL.LITRES[v][0]; x.h = PL.LITRES[v][1]; if (x.m) { delete x.m.d; delete x.m.h; } if (r.d[0] || r.d[1]) PL.moveBy(p, [x.id].concat(PL.descendants(p, x.id)), r.d[0], r.d[1]); });
   }
   /* a thing that stands past a wall or in another's place (a plan made before) is put on the free place nearest to it */
@@ -931,7 +931,7 @@
     const size = [C.line('size', [
       cell('Diameter', lnOf(U.mm(b.d), m.d ? ftOf(b.d) : 'typical'), () => pad({ title: 'Diameter of the tank', sub: 'Across, outside to outside, at its widest.', value: b.d, min: 200, max: 6000, check: w.parent ? fitCheck(w, b.d, (x, p, v) => { x.d = v; }, 2) : null, onDone: (v) => setBlock(b.id, (x) => { x.d = v; x.m = Object.assign({}, x.m, { d: 1 }); }) }), m.d ? '' : 'ask'),
       cell('Height', lnOf(U.mm(w.h), m.h ? ftOf(w.h) : 'typical'), () => typeHeight(w), m.h ? '' : 'ask'),
-      cell('Capacity', lnOf(U.num(b.litres || 1000) + ' L', 'typical size'), () => pick({ title: 'Tank size', sub: 'Typical size for the capacity.', options: Object.keys(PL.LITRES).map((l) => ({ label: l + ' litres', sub: U.mm(PL.LITRES[l][0]) + ' across, ' + U.mm(PL.LITRES[l][1]) + ' high', value: +l, on: +l === (b.litres || 1000) })), onPick: (v) => setLitres(w, v) }))])];
+      cell('Capacity', lnOf(U.num(b.litres || 1000) + ' L', 'typical size'), () => pick({ title: 'Tank size', sub: 'Typical size for the capacity.', options: Object.keys(PL.LITRES).map((l) => ({ label: U.num(Number(l)) + ' L', sub: U.mm(PL.LITRES[l][0]) + ' across, ' + U.mm(PL.LITRES[l][1]) + ' high', value: +l, on: +l === (b.litres || 1000) })), onPick: (v) => setLitres(w, v) }))])];
     const own = [], up = [];
     if (w.k.lift || b.lift) up.push(lenCell('Stand height', b.lift || 0, true, () => pad({ title: 'Stand height', sub: 'Base surface to the underside of the tank.', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })));
     // its air vent pipe
