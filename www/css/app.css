@@ -267,6 +267,8 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .chipl{font-size:13px;font-weight:600;color:var(--ink2);min-width:124px;display:inline-flex;align-items:center}
 .sheet .chips+.chips{padding-top:8px}
 .sheet-body>.chips+.g{margin-top:10px}
+.sheet-body>.g+.field{margin-top:12px}
+.sheet-body>.nt+.acts{margin-top:8px}
 .selhead .m span.amb{color:#8A5A00;font-weight:600}
 .sheet-body .hint{font-size:12.5px;line-height:17px;color:var(--ink2);padding:8px 20px 0;margin:0}
 .hint.red{color:var(--late)}

@@ -1314,7 +1314,7 @@
         h('button', { class: 'bt f bl', onclick: () => { kept = true; api.close(); RP.tools.compass({ title: 'Direction of the ' + t, sub: 'Stand at the centre of the roof. Hold the phone flat, at arm\'s length from steel. Point its top edge at the centre of the ' + t + '.', onDone: (b) => set(b), onCancel: run ? () => { const b = A.block(w.id); if (b) directionSheet(b, PL.fromHouse(A.state.res.W, b), run); else if (run.stop) run.stop(); } : null }); } }, ic('compass', 20), 'Use the phone\'s compass'),
         h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, kind: 'num', unit: '°', title: 'Direction, degrees from north', sub: 'East is 90, south 180, west 270.', value: Math.round(fh.bearing), min: 0, max: 359.9, onDone: (v) => { if (run) { kept = true; api.close(); } set(v); } }) }, ic('pencil', 20), 'Enter degrees'),
         run ? h('button', { class: 'bt gy bl', data: { act: 'skip' }, onclick: () => { kept = true; api.close(); run.skip(); } }, 'Skip') : null),
-      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'Measured from the centre of the roof. Steel near the phone (a tank stand, a railing, a car below) deflects a phone compass by 10° or more.' })),
+      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'From the centre of the roof. Compass: 10° off or more near steel or a car.' })),
       h('div', { class: 'acts pad' }, h('button', { class: 'bt tn bl', onclick: () => { api.close(); RP.trainui.measure(); } }, ic('info', 20), 'How to measure')),
     ] });
   }

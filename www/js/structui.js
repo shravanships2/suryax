@@ -328,6 +328,7 @@
   }
 
   /* ---------- Basics ---------- */
+  // (the note as high as its text: in one line the end of it could not be read)
   Q.basics = function (id, back) {
     return sheet({ title: 'Supplier and name', sub: () => nameOf(typeOf(id)), tall: true, company: true, cls: 'set', onClose: back ? () => back.refresh() : null, content: (api) => {
       const t = typeOf(id);
@@ -344,7 +345,7 @@
         lbl('Source of the values'),
         h('div', { class: 'g' }, kv('Values taken from', null, TY.FROM[t.source && t.source.from] || 'Not given', () => pick({ back: api, title: 'Values taken from', options: Object.keys(TY.FROM).map((k) => ({ label: TY.FROM[k], value: k, on: (t.source || {}).from === k })), onPick: (k) => { t.source = Object.assign({}, t.source, { from: k }); save(); } }))),
         field('Date', (t.source || {}).date, (v) => { t.source = Object.assign({}, t.source, { date: v }); }, { type: 'date' }),
-        field('Note', (t.source || {}).note, (v) => { t.source = Object.assign({}, t.source, { note: v }); }, { placeholder: 'Drawing number, invoice number' }),
+        h('div', { class: 'field' }, h('label', { text: 'Note' }), h('textarea', { class: 'inp', rows: '3', text: (t.source || {}).note || '', placeholder: 'Drawing number, invoice number', oninput: (e) => { t.source = Object.assign({}, t.source, { note: e.target.value }); save(); } })),
       ];
     } });
   };
@@ -429,7 +430,7 @@
       return [
         h('div', { class: 'sx-art', data: { art: 'plate' }, style: { marginTop: '6px' } }, h('div', { html: art(pl, active) })),
         h('div', { class: 'g', style: { marginTop: '10px' } }, len('l', 'Length', 50, 1000), len('w', 'Width', 50, 1000), len('t', 'Thickness', 2, 40),
-          kv('Coating', coatNote(pl.coat) || null, TY.COATS[pl.coat] ? TY.COATS[pl.coat].label : 'Not given', () => pick({ back: api, title: 'Coating', sub: 'Base plate', options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: pl.coat === k })), onPick: (k) => { pl.coat = k; save(); } }), { mark: mark(t, 'plate.coat') })),
+          kv('Coating', coatNote(pl.coat) || null, TY.COATS[pl.coat] ? TY.COATS[pl.coat].label : 'Not given', () => pick({ back: api, title: 'Coating', sub: 'Base plate', options: Object.keys(TY.COATS).map((k) => ({ label: TY.COATS[k].label, value: k, on: pl.coat === k })), onPick: (k) => { pl.coat = k; save(); } }), { letter: '', mark: mark(t, 'plate.coat') })),
         lbl('Anchors'),
         h('div', { class: 'g' },
           kv('Anchors a plate', null, String(an.n), () => pick({ back: api, title: 'Anchors a plate', options: [2, 4, 6].map((n) => ({ label: String(n), value: n, on: an.n === n })), onPick: (n) => { an.n = n; TY.setSrc(t, 'anchors.n', 'measured'); save(); } }), { data: { f: 'anchors' }, mark: mark(t, 'anchors.n') }),
