@@ -642,7 +642,9 @@
       await pause();
       if (off()) return;
       if (res.year === undefined) { const y = res.count ? await SH.yearCheckLater(res.W, res.tables, A.PS(), { pause, cancelled: off }) : null; if (off()) return; R.yearSet(p, A.S, res, y); if (!state.busy) A.redraw(); }
-      if (!res.pending) { await R.pendingLater(p, A.S, res, { pause, cancelled: off }); if (!off()) A.redraw(); }
+      if (!res.pending) { await R.pendingLater(p, A.S, res, { pause, cancelled: off }); if (off()) return; A.redraw(); }
+      // the main line and the numbers to measure are in the summary kept with the plan (Home, Arka): written once more now that they are known
+      A.save();
     })().catch((e) => console.log('ROOFAPP error settle ' + (e && e.stack)));
   }
   // the year of the plan as it is, at once where something needs it (Send, a picture)
@@ -923,21 +925,24 @@
     RP.edit.refresh();
   };
   /* ---------- 6.15.1: the quiet guide ---------- */
-  // To measure and the six steps of the plan on the screen, worked out once a result (and again when its shade comes)
+  // the measurements that are required and the six steps of the plan on the screen, worked out once a result (and again when its shade and the split come)
   let gCache = { res: null };
+  /* 7.0.0: what is not measured, in two: required (its possible error can change the shade in any season, or a fit) and standard values used (everything else): RP.report.pending, worked
+     out between the frames (settle); null until it is there. n: how many are required */
+  A.needs = () => (state.res && state.plan && state.res.pending) || null;
   A.measureNow = function () {
     if (!state.res || !state.plan) return [];
-    if (gCache.res !== state.res || gCache.shade !== !!state.res.shade || gCache.plan !== state.plan.updated) gCache = { res: state.res, shade: !!state.res.shade, plan: state.plan.updated, list: R.toMeasure(state.plan, A.S, state.res), next: null };
+    const P = A.needs();
+    if (gCache.res !== state.res || gCache.shade !== !!state.res.shade || gCache.plan !== state.plan.updated || gCache.P !== P) gCache = { res: state.res, shade: !!state.res.shade, plan: state.plan.updated, P, list: P ? P.required : [], next: null };
     return gCache.list;
   };
   A.guideNow = function () { const list = A.measureNow(); if (!state.res) return null; if (!gCache.next) gCache.next = R.next(state.plan, A.S, state.res, list); return gCache.next; };
   // nothing round the house entered, and "Nothing taller around" not said
   A.aroundOpen = () => !!(state.res && state.plan && !state.plan.site.open && !state.res.W.roots.some((w) => !w.own && w.shape !== 'zone' && w.kind !== 'powerline'));
-  // the count on the Share tab: the numbers not measured and the faults (bad: a fault among them)
+  // the count on the Share tab: the measurements that are required and the faults (bad: a fault among them)
   A.measureCount = function () {
-    const list = A.measureNow(), res = state.res;
-    const faults = (res.issues || []).filter((i) => i.level === 'stop' || (i.ref && (i.ref.past || i.ref.clash))).length;
-    return { n: list.reduce((a, x) => a + (x.n || (x.what === 'open' ? 1 : 0)), 0) + faults, bad: faults > 0 };
+    const P = A.needs(), faults = (state.res.issues || []).filter((i) => i.level === 'stop' || (i.ref && (i.ref.past || i.ref.clash))).length;
+    return { n: (P ? P.n : 0) + faults, bad: faults > 0 };
   };
   /* where a line of To measure, a step or a fault goes: its tab, the thing, and the cell of its number */
   A.goTo = function (at) {

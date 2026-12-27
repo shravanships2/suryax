@@ -766,8 +766,7 @@
   /* the numbers that can change the shade or a fit (the engine decides: RP.report.pending), as one small count; 0 until the roof is entered or while it is being worked out */
   AD.required = function () {
     const p = plan(), P = st.res && st.res.pending;
-    if (!P || st.temp || first()) return 0;
-    return P.required.reduce((a, x) => a + (x.n || 0), 0);
+    return !P || st.temp || first() ? 0 : P.n;
   };
   AD.measure = function () {
     const P = RP.report.pending(plan(), A.S, st.res), l = P.required.filter((x) => x.what !== 'open');

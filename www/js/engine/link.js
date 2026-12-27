@@ -116,7 +116,8 @@
     d.steps = (o.steps || []).filter((x) => x && x.t);
     if (o.note) d.note = String(o.note).trim().slice(0, 400);
     // (7.0.0: what is not measured yet is the team's matter and does not leave with the design; to 6.21.0 it went as d.todo)
-    d.sum = { units: res.units, month: (res.unitsMonth || []).map((v) => Math.round(v * 10) / 10), day: res.unitsDay ? res.unitsDay.map((v) => Math.round(v * 10) / 10) : null, gen: res.gen || null };
+    // (7.0.0: a city without units per kW has none of the three: null, so the page leaves the units and the part Generation out)
+    d.sum = { units: res.units == null ? null : res.units, month: res.unitsMonth ? res.unitsMonth.map((v) => Math.round(v * 10) / 10) : null, day: res.unitsDay ? res.unitsDay.map((v) => Math.round(v * 10) / 10) : null, gen: res.gen || null };
     if (sh) d.shade = { score: r3(sh.score), dec: sh.decPanels, thin: sh.decThin || 0, panels: [...sh.panels.entries()].map(([id, list]) => [id, list.map((q) => [q.i, r3(q.score), q.decAt.length ? 1 : 0])]) };
     if (o.year) { const y = o.year; d.year = { n: y.n, from: y.from, to: y.to, days: y.days, periods: y.periods, minutes: y.minutes, panels: y.panels, objects: y.objects.map((q) => ({ id: q.id, name: q.name, thin: q.thin, days: q.days, periods: q.periods, from: r3(q.from), to: r3(q.to), panels: q.panels, minutes: q.minutes })) }; }
     if (o.map && o.map.length) d.map = o.map.map((m) => { const q = new Uint8Array(m.sun.length); for (let i = 0; i < q.length; i++) q[i] = m.sun[i] > 0 ? Math.max(1, Math.min(255, Math.round(m.sun[i] * 255))) : 0; return { id: m.id, z: m.z, bb: m.bb, step: m.step, nx: m.nx, ny: m.ny, poly: m.poly, holes: m.holes || [], max: r3(m.max), min: r3(m.min), q: b64(q) }; });
@@ -134,7 +135,8 @@
     PL.normalise(plan, S);
     const res = R.evaluate(plan, S), sum = d.sum || {};
     if (d.shade) res.shade = { score: d.shade.score, decPanels: d.shade.dec, decThin: d.shade.thin || 0, panels: new Map((d.shade.panels || []).map(([id, list]) => [id, list.map(([i, score, dec]) => ({ i, score, decAt: dec ? [12] : [], lossM: null, loss: 1 - score }))])) };
-    res.units = sum.units; res.unitsMonth = sum.month || null; res.unitsDay = sum.day || null; res.gen = sum.gen || null;
+    res.units = sum.units == null ? null : sum.units; res.unitsMonth = sum.month && sum.month.length ? sum.month : null; res.unitsDay = sum.day || null; res.gen = sum.gen || null;
+    if (d.year) res.year = d.year;     // 7.0.0: the year the phone sent, so the page says the design's main line (R.clientLine) without working it out again
     const map = (d.map || []).map((m) => { const q = unb64(m.q), sun = new Float32Array(q.length); for (let i = 0; i < q.length; i++) sun[i] = q[i] / 255; return Object.assign({}, m, { sun, q: null }); });
     return { plan, S, res, year: d.year || null, map, d };
   };

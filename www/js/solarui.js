@@ -85,13 +85,17 @@
 
   /* 6.17.4: the result in one line: panels, kWp, units a year (a tap: the months), solar access; amber only for what
      needs a look. At the head of the Solar tab, and the one line the lowered tray keeps in every tab. */
+  const noUnits = (res) => !!(res && res.shade && res.count && res.units == null);
+  // 7.0.0: whether a panel has shade on any day of the year (the main line); until the year is worked out, on 21 December
+  const shadedNow = (res) => { const L = R.mainLine(A.state.plan, A.S, res); return L && L.state !== 'wait' ? L.state === 'shade' : !!(res.shade && res.shade.decPanels); };
   P.strip = function () {
     const res = A.state.res, sh = res.shade, off = res.want !== Infinity && res.count !== res.want;
     return h('div', { class: 'sv-strip' },
       h('div', { class: off ? 'att' : '', data: { count: off ? 'off' : 'ok' } }, h('b', { class: 'num', text: off ? res.count + ' of ' + res.want : String(res.count) }), h('span', { text: 'panels' })),
       h('div', {}, h('b', { class: 'num', text: (Math.round(res.kwp * 100) / 100).toFixed(2) }), h('span', { text: 'kWp' })),
-      h('button', { data: { gen: 1 }, onclick: () => P.generation() }, h('b', { class: 'num' }, res.units != null ? r10(res.units) : RP.motion.blank(2.9), chev(14)), h('span', { text: 'units a year*' })),
-      h('div', { class: sh && sh.decPanels ? 'att' : '' }, h('b', { class: 'num' }, sh ? Math.round(sh.score * 100) + '%' : RP.motion.blank(2.2)), h('span', { text: 'solar access' })));
+      // 7.0.0: a city without units per kW has none here, never a 0
+      h('button', { data: { gen: 1 }, onclick: () => P.generation() }, noUnits(res) ? h('b', { class: 'txt' }, 'Not set', chev(14)) : h('b', { class: 'num' }, res.units != null ? r10(res.units) : RP.motion.blank(2.9), chev(14)), h('span', { text: noUnits(res) ? 'units per kW' : 'units a year*' })),
+      h('div', { class: shadedNow(res) ? 'att' : '' }, h('b', { class: 'num' }, sh ? Math.round(sh.score * 100) + '%' : RP.motion.blank(2.2)), h('span', { text: 'solar access' })));
   };
   P.tray = function (t) {
     const st = A.state, p = st.plan, res = st.res, s = p.solar, sh = res.shade, tg = s.target, ours = res.tables.filter((g) => g.ours);
@@ -125,18 +129,19 @@
       h('button', { class: !tg ? 'on' : '', data: { kw: 'max' }, 'aria-label': 'Maximum', text: 'Max', onclick: () => setTarget(null) })));
     // the layout: what it is, and the one command there is
     t.appendChild(layoutCell(P.layoutState()));
-    // the tables: each with its panels, its panels shaded on 21 December and its units a year; a row opens its card
+    // the tables: each with its panels, how many of them the main line counts as shaded (the day with the most) and its units a year; a row opens its card
+    const Y = res.year, bare = noUnits(res);
     const rows = ours.map((g) => {
-      const list = (sh && sh.panels.get(g.id)) || [], d = sh ? list.filter((x) => x.dec).length : null, slots = g.panels.length;
+      const list = (sh && sh.panels.get(g.id)) || [], d = Y ? (Y.on && Y.on.get(g.id)) || 0 : Y === null && sh ? list.filter((x) => x.dec).length : null, slots = g.panels.length;
       return h('button', { class: 'sv-tr' + (g.fit.ok ? '' : ' bad'), data: { table: g.id, locked: g.t.locked || '' }, onclick: () => A.select({ kind: 'table', id: g.id }) },
         h('b', {}, g.t.locked ? lockIc() : null, g.name),
         h('span', { class: 'num', text: g.count === slots ? String(g.count) : g.count + ' of ' + slots }),
         h('span', { class: 'num' + (d ? ' amb' : '') }, !g.fit.ok ? 'Does not fit' : d == null ? RP.motion.blank(1.2) : String(d)),
-        h('span', { class: 'num' }, g.units != null ? r10(g.units) : RP.motion.blank(2.6)),
+        bare ? null : h('span', { class: 'num' }, g.units != null ? r10(g.units) : RP.motion.blank(2.6)),
         chev());
     });
-    t.appendChild(h('div', { class: 'sv-tb', data: { tables: ours.length } },
-      ours.length ? h('div', { class: 'sv-th' }, h('span', { text: 'Table' }), h('span', { text: 'Panels' }), h('span', { text: 'Shaded, 21 Dec' }), h('span', { text: 'Generation*' }), h('span')) : null,
+    t.appendChild(h('div', { class: 'sv-tb' + (bare ? ' nounits' : ''), data: { tables: ours.length } },
+      ours.length ? h('div', { class: 'sv-th' }, h('span', { text: 'Table' }), h('span', { text: 'Panels' }), h('span', { text: 'Shaded' }), bare ? null : h('span', { text: 'Generation*' }), h('span')) : null,
       rows,
       h('div', { class: 'sv-add' },
         h('button', { data: { add: 'table' }, onclick: () => P.addTable() }, h('span', { html: icon('plus', 17) }), 'Add table'),
@@ -243,6 +248,12 @@
   P.generation = function () {
     const st = A.state, res = st.res, p = st.plan;
     if (!res || !res.count) { toast('Add the panels first.'); return; }
+    // 7.0.0: a city nobody has given units per kW for: said, with the way to enter them
+    if (noUnits(res)) {
+      const c = RP.cities.of(p, A.S), name = (c && c.name) || p.site.city || 'this city';
+      sheet({ title: 'Generation', sub: 'Units per kW a year are not set for ' + name + '. No generation is calculated for this plan.', content: (api) => h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'cities' }, onclick: () => { api.close(); RP.share.settings('cities'); } }, 'Enter in Company settings')) });
+      return;
+    }
     if (!res.unitsMonth) { toast('Shadow analysis in progress.'); return; }
     const month = res.unitsMonth, mx = Math.max(...month), bm = R.bestMonths(month);
     const r10 = (v) => U.num(Math.round(v / 10) * 10), pct = (v) => (Math.abs(v) < 0.0005 ? 'No change' : Math.abs(v * 100).toFixed(1) + '% ' + (v > 0 ? 'more' : 'less'));
@@ -257,7 +268,7 @@
       // system size x units per kW a year for the state, then what this roof changes
       res.gen ? h('div', { class: 'lbl', text: 'Calculation' }) : null,
       res.gen ? h('div', { class: 'g', data: { gen: 'work' } },
-        h('div', { class: 'kv', data: { work: 'base' } }, h('span', { class: 'k' }, R.kwText(res.kwp) + ' \u00d7 ' + U.num(res.gen.per) + ' units', h('small', { text: 'System size \u00d7 units per kW a year (' + (res.gen.per === 1310 ? 'Uttar Pradesh average' : 'App settings') + ')' })), h('span', { class: 'vv dark', text: r10(res.gen.base) })),
+        h('div', { class: 'kv', data: { work: 'base' } }, h('span', { class: 'k' }, R.kwText(res.kwp) + ' \u00d7 ' + U.num(res.gen.per) + ' units', h('small', { text: 'System size \u00d7 units per kW a year (' + ((RP.cities.of(p, A.S) || RP.cities.home(A.S) || {}).name || 'Company settings') + ')' })), h('span', { class: 'vv dark', text: r10(res.gen.base) })),
         h('div', { class: 'kv', data: { work: 'dir' } }, h('span', { class: 'k' }, 'Tilt and azimuth', h('small', { text: res.ours.map((g) => 'Tilt ' + g.tiltDeg.toFixed(1) + '\u00b0, azimuth ' + Math.round(g.facing) + '\u00b0 ' + RP.sun.compass(g.facing)).filter((x, i, a) => a.indexOf(x) === i).join(' \u00b7 ') })), h('span', { class: 'vv dark', text: pct(res.gen.dir / res.gen.base - 1) })),
         h('div', { class: 'kv', data: { work: 'shade' } }, h('span', { class: 'k' }, 'Shading loss', h('small', { text: 'Found on this roof, by the cells of each panel' })), h('span', { class: 'vv' + (res.shade && res.shade.loss > 0.05 ? ' gold' : ' dark'), text: pct(res.gen.units / res.gen.dir - 1) })),
         h('div', { class: 'kv ok' }, h('span', { class: 'k' }, 'Generation*', h('small', { text: 'Units a year' })), h('span', { class: 'vv', data: { gen: 'year' }, text: r10(res.units) }))) : null,
@@ -267,7 +278,7 @@
         res.units != null && res.kwp > 0 ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Specific yield*' }, h('small', { text: 'Units per kW a year: it compares roofs of any size' })), h('span', { class: 'vv', data: { gen: 'yield' }, text: U.num(Math.round(res.units / res.kwp)) })) : null,
         bm ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Peak months' }), h('span', { class: 'vv dark', text: bm.best.join(', ') })) : null,
         bm ? h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Minimum months' }), h('span', { class: 'vv dark', text: bm.low.join(', ') })) : null),
-      h('p', { class: 'hint', style: { padding: '12px 22px 18px' }, text: RP.doc.estimate(A.S, 'months') }),
+      h('p', { class: 'hint', style: { padding: '12px 22px 18px' }, text: RP.doc.estimate(A.PS(), 'months') }),
     ] });
   };
   /* 6.3.2: where existing panels stand, in words: "On our roof", "On the roof of Neighbour 2", "On the
@@ -490,11 +501,12 @@
     };
     const apply = (fn) => { M.api.close(); A.change((p) => { SO.unlock(p, null); fn(p); }, { placeAgain: true }); };
     const row = (o, name, sub, cur, run, key) => {
-      const d = cur ? null : Math.round(o.units / 10) * 10 - Math.round(M.cur.units / 10) * 10;
+      // 7.0.0: without units per kW the options are compared by their solar access
+      const none = o.units == null || M.cur.units == null, val = (x) => (none ? Math.round(x.access * 100) : Math.round(x.units / 10) * 10), d = cur ? null : val(o) - val(M.cur);
       return h('button', { class: 'sv-opt' + (cur ? ' cur' : ''), data: { opt: key }, disabled: cur && !run ? true : null, onclick: run || null },
         thumb(o, 76, 76),
         h('span', { class: 'm' }, h('b', { text: name }), h('span', { class: o.dec ? 'amb' : 'ok', text: shadeShort(o.dec) }), h('small', { text: sub })),
-        h('span', { class: 'val' }, h('b', { class: 'num', text: r10(o.units) }), h('small', { text: 'units a year*' }), cur ? h('i', { class: 'cur', text: 'Current' }) : h('i', { class: d > 0 ? 'up' : d < 0 ? 'dn' : '', text: d ? (d > 0 ? '+' : '\u2212') + U.num(Math.abs(d)) : '0' })));
+        h('span', { class: 'val' }, h('b', { class: 'num', text: none ? val(o) + '%' : r10(o.units) }), h('small', { text: none ? 'solar access' : 'units a year*' }), cur ? h('i', { class: 'cur', text: 'Current' }) : h('i', { class: d > 0 ? 'up' : d < 0 ? 'dn' : '', text: d ? (d > 0 ? '+' : '\u2212') + U.num(Math.abs(d)) + (none ? '%' : '') : '0' })));
     };
     // the empty slots, the columns and the steel of an option; each stays whole where the line wraps
     const steel = (o) => { const e = o.slots - o.count; return [e > 0 ? e + (e === 1 ? ' empty slot' : ' empty slots') : '', o.columns + ' columns', o.kg != null ? U.num(o.kg) + ' kg steel' : ''].filter(Boolean).map((x) => x.replace(/ /g, '\u00a0')).join(' · '); };
@@ -565,11 +577,12 @@
         if (!x) { const now = order.find((k) => !C.rows[k]) === kw; return h('div', { class: 'sv-sz wait', data: { size: String(kw || 'max'), now: now ? '1' : '' } }, h('b', { text: name }), now ? h('span', { class: 'why' }, RP.motion.mark('roof', 'Calculating', 18)) : [1.3, 0.9, 2, 2.6].map((w) => h('span', { class: 'num' }, RP.motion.blank(w)))); }
         if (x.short) return h('button', { class: 'sv-sz no' + (cur(kw) ? ' cur' : ''), data: { size: String(kw), fits: 'no' }, onclick: () => take(kw) }, h('b', { text: name }), h('span', { class: 'why', text: 'Does not fit · space for ' + x.count + ' of ' + x.want + ' panels' }));
         return h('button', { class: 'sv-sz' + (cur(kw) ? ' cur' : ''), data: { size: String(kw || 'max'), fits: 'yes' }, onclick: () => take(kw) },
-          h('b', { text: name }), h('span', { class: 'num', text: String(x.count) }), h('span', { class: 'num' + (x.dec ? ' amb' : ''), text: String(x.dec) }), h('span', { class: 'num', text: Math.round(x.access * 100) + '%' }), h('span', { class: 'num', text: r10(x.units) }));
+          h('b', { text: name }), h('span', { class: 'num', text: String(x.count) }), h('span', { class: 'num' + (x.dec ? ' amb' : ''), text: String(x.dec) }), h('span', { class: 'num', text: Math.round(x.access * 100) + '%' }), x.units == null ? null : h('span', { class: 'num', text: r10(x.units) }));
       });
+      const none = noUnits(st.res);
       const custom = tg && (tg.panels || !SIZES.includes(tg.kw));
       return [
-        h('div', { class: 'sv-szs' }, h('div', { class: 'sv-sz head' }, h('span', { text: 'Size' }), h('span', { text: 'Panels' }), h('span', { text: 'Shaded, 21\u00a0Dec' }), h('span', { text: 'Solar access' }), h('span', { text: 'Generation*' })), rows),
+        h('div', { class: 'sv-szs' + (none ? ' nounits' : '') }, h('div', { class: 'sv-sz head' }, h('span', { text: 'Size' }), h('span', { text: 'Panels' }), h('span', { text: 'Shaded, 21\u00a0Dec' }), h('span', { text: 'Solar access' }), none ? null : h('span', { text: 'Generation*' })), rows),
         h('div', { class: 'lbl', text: 'Custom size' + (custom ? ' · ' + (tg.panels ? panelsWord(tg.panels) : tg.kw + ' kW') : '') }),
         h('div', { class: 'chips' },
           h('button', { class: 'chip' + (custom && tg.kw ? ' on' : ''), data: { custom: 'kw' }, text: 'kW', onclick: () => pad({ back: api, kind: 'num', unit: 'kW', title: 'System size', value: tg && tg.kw, min: 0.5, max: 500, onDone: (v) => { M.stop = true; api.close(); setTarget({ kw: Math.round(v * 100) / 100 }); } }) }),

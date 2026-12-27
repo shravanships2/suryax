@@ -549,7 +549,7 @@
         h('div', { class: 'lbl', text: 'Design' }),
         h('div', { class: 'g tr-brief', data: { brief: 'design' } },
           kv('System', res.count + ' panels · ' + R.kwText(res.kwp), 'system'),
-          kv('Generation*', sh ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : null, 'units'),
+          sh && res.units == null ? null : kv('Generation*', sh ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : null, 'units'),
           kv('Solar access', sh ? Math.round(sh.score * 100) + '%' : null, 'access'),
           kv('Panels shaded, 21 Dec', sh ? (sh.decPanels ? String(sh.decPanels) : 'None') : null, 'dec')),
         h('p', { class: 'hint', text: note() }),

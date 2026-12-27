@@ -120,3 +120,18 @@
 .kpad .kp-k::after{content:"";position:absolute;inset:-3px}
 .kpad .kp-k.own{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;line-height:14px;gap:1px;padding:0 4px}
 .kpad .kp-k.own svg{width:19px;height:19px}
+
+/* ---------- the Solar tab, 7.0.0 ---------- */
+.sv-tb .sv-th,.sv-tb .sv-tr{grid-template-columns:1.2fr .95fr .8fr 1.05fr 20px}
+.sv-tb .sv-tr>span,.sv-tb .sv-th>span{white-space:nowrap}
+.sv-tb.nounits .sv-th,.sv-tb.nounits .sv-tr{grid-template-columns:1.2fr 1fr 1fr 20px}
+.sv-szs.nounits .sv-sz{grid-template-columns:1.1fr .8fr 1.1fr 1fr}
+.sv-strip b.txt{font-size:15px}
+
+/* ---------- before a design is sent, 7.0.0 ---------- */
+.bs2{margin:10px 12px 4px;background:var(--card);border-radius:var(--r2);border-left:4px solid var(--gold);overflow:hidden}
+.bs2 .bshare{margin:0;width:100%;border-left:0;border-radius:0;background:none}
+.bs2 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px}
+.bs2 .two .bt{height:46px;font-size:15.5px;padding:0 6px}
+.bshare.wait{display:block;padding:12px 14px}
+.sendto.asked [data-act=sendlink]{display:none}

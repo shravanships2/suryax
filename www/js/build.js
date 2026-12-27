@@ -274,10 +274,8 @@
       // gone through to its end: nothing stays selected and the view goes back to the whole roof (it stood close to
       // the last thing measured). Ended on the way: the thing in hand stays selected, its card open
       if (r.whole) { A.select(null); RP.views.go(); }
-      // what is left stands on the Share tab's count; said here only when nothing is (a position counts as measured
-      // with the first of its two distances, so entered and pending do not add up to the count at the start)
-      const left = A.measureNow().reduce((n, x) => n + (x.n || 0), 0);
-      toast(r.entered + (r.entered === 1 ? ' measurement' : ' measurements') + ' entered' + (r.skipped ? ', ' + r.skipped + ' skipped' : '') + '.' + (left || r.skipped ? '' : ' None pending.'));
+      // (what is still required stands on the count of the tray and of the Share tab, once it is worked out again)
+      toast(r.entered + (r.entered === 1 ? ' measurement' : ' measurements') + ' entered' + (r.skipped ? ', ' + r.skipped + ' skipped' : '') + '.');
     } });
   };
   /* the two ends of a number on the model, for the pad (o.dim): mm, [x, y, z]; frame: what the view shows with it */
@@ -1519,7 +1517,7 @@
       h('p', { class: 'hint', style: { margin: '6px 16px 0' }, text: 'A direction chip is accurate to 22.5° and remains under To measure. Counted as measured: a shadow on the roof, the compass, degrees entered, or the satellite image.' }),
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
         // 6.16.0: by the sun, from a shadow on the roof: no sensor, and steel does not disturb it
-        h('button', { class: 'bt f bl', data: { act: 'sunface' }, onclick: () => { const H = A.state.res && A.state.res.W.house; if (!H) return; kept = true; api.close(); RP.tools.sunFacing({ poly: H.poly, faces: p.site.faces, location: A.S.location, onDone: (v) => setFaces(v, 'sun'), onCancel: run ? () => B.direction(run) : null }); } }, ic('sun', 20), 'By the sun, from a shadow'),
+        h('button', { class: 'bt f bl', data: { act: 'sunface' }, onclick: () => { const H = A.state.res && A.state.res.W.house; if (!H) return; kept = true; api.close(); RP.tools.sunFacing({ poly: H.poly, faces: p.site.faces, location: A.PS().location, onDone: (v) => setFaces(v, 'sun'), onCancel: run ? () => B.direction(run) : null }); } }, ic('sun', 20), 'By the sun, from a shadow'),
         h('button', { class: 'bt tn bl', onclick: () => { kept = true; api.close(); RP.tools.compass({ onDone: (v) => setFaces(v, 'compass'), onCancel: run ? () => B.direction(run) : null }); } }, ic('compass', 20), 'Use the phone\'s compass'),
         // the degrees are the choice made: Done closes both; Back from the pad comes back to the directions
         h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, kind: 'num', unit: '°', title: 'House facing, degrees from north', sub: 'East is 90, south 180, west 270.', value: p.site.faces == null ? 180 : p.site.faces, min: 0, max: 359.9, onDone: (v) => { kept = true; api.close(); setFaces(v, 'typed'); } }) }, ic('pencil', 20), 'Enter degrees')),

@@ -380,7 +380,8 @@
     // outputs stay in sight under it on a small phone
     const row = H.toRow(() => A.redraw());
     // 6.20.0: under it the design link, the one thing to send; the files are for whoever asks for them
-    t.appendChild(h('div', { class: 'g sendto' }, row, RP.linkui.row()));
+    // (while the line above has its two choices, the Send of the row below is one of them)
+    t.appendChild(h('div', { class: 'g sendto' + (t.querySelector('[data-before]') ? ' asked' : '') }, row, RP.linkui.row()));
     t.appendChild(h('div', { class: 'row send' },
       tile('file', 'Design PDF', 'all views', () => RP.doc.open()),
       tile('video', 'Video', 'for the customer', () => RP.video.open()),
@@ -397,33 +398,41 @@
       kv('Plan file', 'To keep or send to another phone', null, () => H.planFile(), 'file'),
       kv('Report a problem', 'Sends the plan and the activity log to the office', null, H.report, 'report')));
   };
-  /* the card of the plan's state at the head of the Share tab */
-  function beforeShare() {
-    const st = A.state, p = st.plan, res = st.res, list = A.measureNow(), faults = (res.issues || []).filter((i) => i.level === 'stop' || (i.ref && (i.ref.past || i.ref.clash)));
-    const draft = R.draftText(list);
-    const state = faults.length ? 'bad' : draft ? 'todo' : 'ok';
-    const head = faults.length ? faults.length + (faults.length === 1 ? ' issue to resolve' : ' issues to resolve') : draft ? draft.replace(/^Draft: /, '').replace(/^./, (c) => c.toUpperCase()) : 'Ready to share';
-    const sub = faults.length ? faults[0].text : draft ? 'The design is marked Draft until these are measured. Sharing is not blocked.' : 'All measurements complete';
-    return h('button', { class: 'bshare ' + state, data: { state }, onclick: () => (faults.length ? H.checks() : draft ? H.toMeasure() : H.checks()) },
-      h('span', { class: 'it', html: icon(state === 'ok' ? 'check' : 'alert', 18, state === 'ok' ? 3 : 2) }),
-      h('span', { class: 'm' }, state === 'ok' ? null : h('small', { text: 'Pre-share check' }), h('b', { text: head }), h('span', { class: 's', text: sub })),
-      h('span', { class: 'chv', html: icon('chev', 18) }));
+  /* the plan's state at the head of the Share tab. 7.0.0 (Bharat, 27 Dec: "Before Send, show one line with two choices: Measure now, or Send anyway. No pop-ups, no long lists, no repeated
+     warnings. The customer never sees any of this."): a fault in red; else how many measurements are required, with the two choices, once for the plan as it is; else ready */
+  const sentAnyway = () => { const st = A.state; return !!st.plan && st.sendOk === st.plan.id + st.plan.updated; };
+  function sendNow() {
+    const k = RP.linkui.status().key;
+    if (['none', 'off', 'made', 'changed', 'stale'].includes(k)) RP.linkui.send(); else RP.doc.open();
   }
-  /* G3: every number not measured, in the order to take it (what can put panels in shade first, with how many);
-     a tap opens its card and its number */
+  function beforeShare() {
+    const st = A.state, res = st.res, P = A.needs(), faults = (res.issues || []).filter((i) => i.level === 'stop' || (i.ref && (i.ref.past || i.ref.clash)));
+    const state = faults.length ? 'bad' : !P ? 'wait' : P.n ? 'todo' : 'ok', std = P ? P.standard.length : 0;
+    if (state === 'wait') return h('div', { class: 'bshare wait', data: { state } }, RP.motion.row('sun', 'Checking the measurements'));
+    const stdText = std ? 'Standard value used for ' + std + (std === 1 ? ' other' : ' others') : '';
+    const head = faults.length ? faults.length + (faults.length === 1 ? ' issue to resolve' : ' issues to resolve') : P.n ? P.n + (P.n === 1 ? ' measurement required' : ' measurements required') : 'Ready to send';
+    const sub = faults.length ? faults[0].text : P.n ? stdText : std ? stdText.replace(/ others?$/, std === 1 ? ' measurement' : ' measurements') : 'All measurements complete';
+    const line = h('button', { class: 'bshare ' + state, data: { state }, onclick: () => (faults.length ? H.checks() : std ? H.toMeasure() : H.checks()) },
+      h('span', { class: 'it', html: icon(state === 'ok' ? 'check' : state === 'todo' ? 'ruler' : 'alert', 18, state === 'ok' ? 3 : 2) }),
+      h('span', { class: 'm' }, h('b', { text: head }), sub ? h('span', { class: 's', text: sub }) : null),
+      h('span', { class: 'chv', html: icon('chev', 18) }));
+    if (state !== 'todo' || sentAnyway() || st.temp) return line;
+    return h('div', { class: 'bs2', data: { before: 'send' } }, line, h('div', { class: 'two' },
+      h('button', { class: 'bt f', data: { act: 'measure' }, text: 'Measure now', onclick: () => RP.adding.measure() }),
+      h('button', { class: 'bt gy', data: { act: 'sendanyway' }, text: 'Send anyway', onclick: () => { st.sendOk = st.plan.id + st.plan.updated; A.redraw(); sendNow(); } })));
+  }
+  /* the measurements the plan does without: each has a standard value whose usual error changes neither the shade in any season nor a fit (the engine decides, for this plan). For who
+     wants to measure one all the same: a tap opens it */
   H.toMeasure = function () {
-    const st = A.state, p = st.plan, res = st.res;
-    if (!res.shade) R.shadeOf(p, A.S, res);
-    const list = A.measureNow(), wt = R.weigh(p, A.S, res, list), o = R.measureOrder(list, wt);
-    // 6.17.4 (the eighth paper, 5 D): Start runs through the numbers one after the other, each on its pad
-    const steps = o.length ? RP.build.measureSteps(o) : [];
-    sheet({ title: 'To measure', sub: o.length ? 'Pending measurements, in survey order.' : 'All measurements of this plan are complete.', tall: true, content: (api) => [
-      steps.length ? h('div', { class: 'acts pad', style: { marginBottom: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'run' }, onclick: () => { api.close(); RP.build.runMeasure(o); } }, ic('play', 18), 'Start · ' + steps.length + (steps.length === 1 ? ' measurement' : ' measurements'))) : null,
+    const st = A.state;
+    if (!st.res.shade) R.shadeOf(st.plan, A.S, st.res);
+    const P = R.pending(st.plan, A.S, st.res), o = P.standard;
+    sheet({ title: 'Standard values used', sub: o.length ? 'Not measured. Their usual error changes neither the shading nor the fit of this plan.' : 'All measurements of this plan are complete.', tall: true, content: (api) => [
+      P.n ? h('div', { class: 'acts pad', style: { marginBottom: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'run' }, onclick: () => { api.close(); RP.adding.measure(); } }, ic('ruler', 18), 'Measure now · ' + P.n + ' required')) : null,
       o.length ? h('div', { class: 'g' }, o.map((x) => h('button', { class: 'c', data: { measure: x.key }, onclick: () => { api.close(); A.goTo(x.at); } },
-        h('span', { class: 'it ' + (wt[x.key] ? 'yl' : 'soft'), html: icon(x.what === 'facing' ? 'compass' : x.what === 'open' ? 'house' : x.what === 'height' ? 'height' : 'ruler', 18) }),
-        h('div', { class: 'm' }, h('div', { class: 't', text: x.label }), h('div', { class: 's', text: x.how + (x.margin ? ' · ±' + (x.what === 'facing' ? x.margin + '°' : U.mm(x.margin) + ' mm') : '') + (x.can ? ' · ' + x.can : '') })),
+        h('span', { class: 'it soft', html: icon(x.what === 'height' ? 'height' : 'ruler', 18) }),
+        h('div', { class: 'm' }, h('div', { class: 't', text: x.label }), h('div', { class: 's', text: x.how + (x.margin ? ' · ±' + U.mm(x.margin) + ' mm' : '') })),
         h('span', { class: 'chv', html: icon('chev', 16) })))) : null,
-      h('p', { class: 'cap', text: 'A value entered from the tape, the laser or the phone counts as measured, as does a standard size selected from the list.' }),
     ] });
   };
   H.tray.before = beforeShare;
@@ -449,7 +458,7 @@
         h('span', { class: 'ck' + (x.state === 'ok' ? ' on' : x.state === 'bad' ? ' bad' : ''), html: x.state === 'ok' ? icon('check', 14, 3.2) : x.state === 'bad' ? icon('x', 12, 3) : '' }),
         h('div', { class: 'm' }, h('div', { class: 't', text: x.name }), x.lines.length ? h('div', { class: 's', text: x.lines.slice(0, 3).join(' · ') + (x.lines.length > 3 ? ' · and ' + (x.lines.length - 3) + ' more' : '') }) : null),
         x.go ? h('span', { class: 'chv', html: icon('chev', 16) }) : null))),
-      nx.left ? h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt tn bl', data: { act: 'tomeasure' }, onclick: () => { api.close(); H.toMeasure(); } }, ic('ruler', 18), 'To measure · ' + nx.left)) : null,
+      nx.left ? h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt tn bl', data: { act: 'tomeasure' }, onclick: () => { api.close(); RP.adding.measure(); } }, ic('ruler', 18), 'Measure now · ' + nx.left + ' required')) : null,
       st.res.issues.length ? h('div', { class: 'lbl', text: 'To review' }) : null,
       st.res.issues.length ? h('div', { class: 'g' }, st.res.issues.map((i) => h('div', { class: 'issue', onclick: () => { if (!i.ref) return; api.close(); if (i.ref.elec) { A.setTab('elec'); A.select(i.ref.part ? { kind: 'part', id: i.ref.part } : i.ref.cable ? { kind: 'cable', id: i.ref.cable } : null); } else if (i.ref.table || i.ref.block) A.select(i.ref.table ? { kind: 'table', id: i.ref.table } : { kind: 'block', id: i.ref.block }); } }, h('span', { class: 'it ' + (i.level === 'stop' ? 'rd' : i.level === 'warn' ? 'yl' : 'gr'), html: icon(i.level === 'note' ? 'info' : 'alert', 16) }), h('p', { text: i.text })))) : null,
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
@@ -477,6 +486,8 @@
     ['place', 'Clearances', 'Empty slots on a table, parapet clearance, clearances'],
     ['sun', 'Sun and generation', 'Units per kW per year, the shade check hours'],
     ['elec', 'Electrical layout', 'The cable to order, the inverters'],
+    // 7.0.0 (Bharat, 27 Dec: the CEO can add more cities in Company settings)
+    ['cities', 'Cities', 'Units per kW a year and position of each city'],
     ['company', 'Company', 'Logo, name, phone numbers, website, contact for design queries'],
     ['pdf', 'Design PDF and video', 'Additional notes, the approval page, generation, tolerance, video music'],
     // 6.15.1 (Bharat, 17 Dec, 22:46: "just let me put the domain from settings")
@@ -486,8 +497,9 @@
   const GROUPS = [
     ['Equipment', [['structures', 'box3', 'gn'], ['spacing', 'width', 'tl'], ['panels', 'sun', 'yl'], ['inverters', 'bolt', 'or']]],
     ['Defaults', [['defaults', 'plus', 'bl']]],
+    ['Company settings', [['company', 'image', 'gn'], ['cities', 'compass', 'bl']]],
     ['Design rules', [['place', 'target', 'tl'], ['sun', 'calendar', 'yl'], ['elec', 'bolt', 'pu']]],
-    ['Documents', [['company', 'image', 'gn'], ['pdf', 'file', 'bl'], ['designpage', 'link', 'tl']]],
+    ['Documents', [['pdf', 'file', 'bl'], ['designpage', 'link', 'tl']]],
     ['Device', [['phone', 'phone', 'gr']]],
   ];
   /* what each part has set now, in one line */
@@ -505,12 +517,50 @@
         case 'place': return (EMPTY[S.emptyAt] || EMPTY.front) + ' · parapet clearance ' + U.mm(S.wallGap);
         case 'build': return 'Floor ' + U.mm(S.floorH) + ' · parapet ' + U.mm(S.parapetH) + ' × ' + U.mm(S.parapetT) + ' · house ' + (S.lockHouse !== false ? 'locked' : 'can be moved');
         case 'sun': return U.num(S.unitsPerKwp) + ' units per kW a year · checked ' + R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
+        case 'cities': { const l = RP.cities.list(S), n = l.filter((c) => unitsOfCity(c) == null).length; return l.length + ' cities' + (n ? ' · ' + n + ' without units per kW' : ''); }
         case 'elec': { const t = RP.elec.ruleText(RP.elec.ruleOf(S)); return 'Cable to order: ' + t; }
         case 'designpage': return (S.designPage || 'Address not set') + ' · ' + RP.linkui.stepsText();
         case 'phone': return (RP.arka.me() ? RP.arka.me().name || '' : S.executive || 'User name') + ' · ' + (S.feet === 'pad' ? 'feet on the pad only' : 'feet beside mm') + ' · 3D ' + (({ auto: 'normal', sharp: 'sharp', fast: 'fast' })[S.quality] || 'normal') + (S.guideMode ? ' · guide mode on' : '');
       }
     } catch (e) { /* a part not ready yet says nothing */ }
     return '';
+  }
+  /* 7.0.0: the units per kW of a city; the company's own place has them under Sun and generation */
+  const homeCity = (c) => { const m = RP.cities.home(A.S); return !!m && m.id === c.id && !c.own; };
+  const unitsOfCity = (c) => (homeCity(c) ? A.S.unitsPerKwp : c.units);
+  const mayCities = () => !RP.arka.configured || !!(RP.arka.me() || {}).settings;
+  function saveCity(id, patch) {
+    const S = A.S, l = Array.isArray(S.cities) ? S.cities.slice() : [], i = l.findIndex((x) => x.id === id);
+    if (patch === null) { if (i >= 0) l.splice(i, 1); } else if (i >= 0) l[i] = Object.assign({}, l[i], patch); else l.push(Object.assign({ id }, patch));
+    S.cities = l; A.saveSettings();
+    // the plan that is open is worked out with the city as it is now
+    const p = A.state.plan, c = p && p.site.cityId === id ? RP.cities.get(id, S) : null;
+    if (p && A.state.screen === 'edit') { if (c) A.change((q) => RP.cities.put(q, c), { keepPanels: true }); A.evaluate(); }
+  }
+  function cityEdit(c, done) {
+    const listed = RP.cities.LIST.some((x) => x.id === c.id), may = mayCities(), v = { name: c.name || '', state: c.state || '' }, fresh = !c.id;
+    const kv = (label, sub, value, fn, key) => h('button', { class: 'kv', data: { row: key }, disabled: may ? null : true, onclick: may ? fn : null }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'vv' + (may ? '' : ' dark'), text: value }));
+    const set = (patch, api) => { Object.assign(c, patch); if (!fresh) { if (homeCity(c) && 'units' in patch && Object.keys(patch).length === 1) { A.S.unitsPerKwp = patch.units; A.saveSettings(); if (A.state.screen === 'edit') A.evaluate(); } else saveCity(c.id, listed ? Object.assign({ name: c.name, state: c.state, lat: c.lat, lon: c.lon }, patch) : patch); } api.refresh(); };
+    const text = (key, label, ph) => h('div', { class: 'field', style: { margin: '10px 12px' } }, h('label', { text: label }), h('input', { class: 'inp', type: 'text', value: v[key], placeholder: ph, data: { f: key }, oninput: (e) => { v[key] = e.target.value; } }));
+    const s = sheet({ title: fresh ? 'Add city' : c.name, sub: fresh ? 'Its position gives the sun. Units per kW a year give the generation*.' : [c.state, c.own && !listed ? 'added by the company' : ''].filter(Boolean).join(' · '), onClose: done, content: (api) => {
+      const near = c.lat != null && c.lon != null ? RP.cities.TABLES[RP.cities.tableOf(c.lat, c.lon)].name : null, u = fresh ? c.units : unitsOfCity(c);
+      return [
+        fresh ? h('div', { class: 'g' }, text('name', 'City', 'Name'), text('state', 'State', 'State')) : null,
+        h('div', { class: 'g', style: { marginTop: '10px' } },
+          kv('Units per kW a year', 'As published for the state or measured by the company', u == null ? 'Not set' : U.num(u), () => pad({ back: api, kind: 'int', unit: 'units', title: 'Units per kW a year', sub: 'Before tilt, orientation and shading. Not set: no generation is shown for this city.', value: u, min: 500, max: 2500, allowEmpty: !homeCity(c), onDone: (x) => set({ units: x }, api) }), 'units'),
+          kv('Latitude', 'Degrees north, for example from Google Maps', c.lat == null ? 'Not set' : c.lat + '\u00b0', () => pad({ back: api, kind: 'num', unit: '\u00b0', title: 'Latitude', value: c.lat, min: 6, max: 37.5, onDone: (x) => set({ lat: Math.round(x * 1e4) / 1e4 }, api) }), 'lat'),
+          kv('Longitude', 'Degrees east', c.lon == null ? 'Not set' : c.lon + '\u00b0', () => pad({ back: api, kind: 'num', unit: '\u00b0', title: 'Longitude', value: c.lon, min: 68, max: 97.5, onDone: (x) => set({ lon: Math.round(x * 1e4) / 1e4 }, api) }), 'lon'),
+          near ? h('div', { class: 'kv', data: { row: 'table' } }, h('span', { class: 'k' }, 'Monthly distribution', h('small', { text: 'Table of the nearest published city' })), h('span', { class: 'vv dark', text: c.months ? 'Own values' : near })) : null),
+        !may ? h('p', { class: 'cap', text: 'Changed by the CEO only.' }) : fresh ? h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'addcity' }, text: 'Add', onclick: () => {
+          const name = v.name.trim();
+          if (!name || c.lat == null || c.lon == null) { toast(!name ? 'Enter the name of the city.' : 'Enter the latitude and longitude.'); return; }
+          if (RP.cities.match(name, A.S)) { toast(name + ' is in the list.'); return; }
+          const id = 'c-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
+          saveCity(id, { name, state: v.state.trim(), lat: c.lat, lon: c.lon, units: c.units || null }); s.close();
+        } })) : c.own ? h('div', { class: 'acts pad' }, h('button', { class: 'bt ' + (listed ? 'gy' : 'rf') + ' bl', data: { act: 'dropcity' }, text: listed ? 'Restore the standard values' : 'Delete this city', onclick: () => { saveCity(c.id, null); s.close(); } })) : null,
+      ];
+    } });
+    return s;
   }
   const aboutText = () => { const v = A.state.version; return 'Version ' + ((v && v.version) || '') + (v && v.build ? ', build ' + v.build : '') + '. Developed by Shravan Chaudhary.'; };
   /* the person on this phone: with the Arka login (6.0) the name comes from Arka and Log out is here;
@@ -614,7 +664,7 @@
           // 6.3.2: the units month by month (Bharat, 8 Dec: "keep it optional")
           row('Monthly generation', 'Bars for the 12 months in the design PDF, with units a day', S.pdfGen === false ? 'Not shown' : 'Shown', () => pick({ title: 'Monthly generation', sub: 'Units a year are always printed.', options: [[true, 'Shown', 'Bars for the 12 months, units a day, peak and minimum months'], [false, 'Not shown', 'Units a year only, in the sun and shade table']].map(([v, l, sub]) => ({ label: l, sub, value: v, on: (S.pdfGen !== false) === v })), onPick: (v) => { S.pdfGen = v; A.saveSettings(); reopen(); } })),
           // 6.3.2: how near the site measurements are, printed under the roof dimensions on page 5
-          row('Measurement tolerance', 'Printed on page 5, under the roof dimensions', S.tolerance ? '±' + U.mm(S.tolerance) + ' mm' : 'Not printed', () => pick({ title: 'Measurement tolerance', sub: 'Page 5: "All dimensions are from the site survey (tolerance ±300 mm) and are verified on site before installation."', options: [200, 300, 400, 500, 0].map((v) => ({ label: v ? '±' + U.mm(v) + ' mm' : 'Not printed', value: v, on: (S.tolerance || 0) === v })), onPick: (v) => { S.tolerance = v; A.saveSettings(); reopen(); } })),
+          row('Measurement tolerance', 'Printed on page 5, under the roof dimensions', S.tolerance ? '±' + U.mm(S.tolerance) + ' mm' : 'Not printed', () => pick({ title: 'Measurement tolerance', sub: 'Page 5: "All dimensions are from the site survey (tolerance ±300 mm)."', options: [200, 300, 400, 500, 0].map((v) => ({ label: v ? '±' + U.mm(v) + ' mm' : 'Not printed', value: v, on: (S.tolerance || 0) === v })), onPick: (v) => { S.tolerance = v; A.saveSettings(); reopen(); } })),
           // the music under the video of every plan (6.4; 6.19.2: a piece of our own, and a button to listen to each)
           row('Video music', 'On the video of every plan. The track ends on the final card', V().musicKey() === 'none' ? 'No music' : V().MUSIC[V().musicKey()].name, () => V().musicSheet(reopen)),
           // 6.16.0 (Bharat, 15 Dec: "put option to show the sun path too while playing the day")
@@ -678,9 +728,15 @@
           // 6.11 (Bharat, 10 Dec: "take it like 15-20mm gap from the tank.(then give warning till 0)")
           lenRow('tankGap', 'Civil block to a tank or pipe', 'Clearance for casting the block. Kept by the automatic layout; a manual position inside it shows a warning', 0, 600)),
       ],
+      // 7.0.0: the cities with their units per kW a year; the CEO changes them and adds more
+      cities: () => [
+        h('div', { class: 'g', data: { list: 'cityset' } }, RP.cities.list(S).map((c) => { const u = unitsOfCity(c); return h('button', { class: 'kv', data: { city: c.id }, onclick: () => cityEdit(Object.assign({}, c), reopen) }, h('span', { class: 'k' }, c.name, h('small', { text: c.state || '' })), h('span', { class: 'vv' + (u == null ? ' gold' : ' dark'), text: u == null ? 'Not set' : U.num(u) })); })),
+        mayCities() ? h('div', { class: 'acts pad' }, h('button', { class: 'bt tn bl', data: { act: 'newcity' }, onclick: () => cityEdit({ units: null, lat: null, lon: null }, reopen) }, ic('plus', 18), 'Add city')) : null,
+        h('p', { class: 'cap', text: 'Units per kW a year, before tilt, orientation and shading. A plan in a city without this number shows no generation.' }),
+      ],
       sun: () => [
         h('div', { class: 'g' },
-          row('Units per kW per year', 'Uttar Pradesh average: 1,310, distributed by month', U.num(S.unitsPerKwp), () => pad({ kind: 'int', unit: 'units', title: 'Units per kW per year', sub: 'Uttar Pradesh average: 1,310 units per kW a year, distributed over the months, then adjusted for the tilt, orientation and shading of each roof.', value: S.unitsPerKwp, min: 600, max: 2500, presets: [{ label: 'Uttar Pradesh · 1,310', value: 1310, on: S.unitsPerKwp === 1310 }], onDone: (v) => { S.unitsPerKwp = v; A.saveSettings(); reopen(); A.evaluate(); } })),
+          row('Units per kW per year', ((RP.cities.home(S) || {}).name || 'Company location') + '. Other cities: Company settings, Cities', U.num(S.unitsPerKwp), () => pad({ kind: 'int', unit: 'units', title: 'Units per kW per year', sub: 'Uttar Pradesh average: 1,310 units per kW a year, distributed over the months, then adjusted for the tilt, orientation and shading of each roof.', value: S.unitsPerKwp, min: 600, max: 2500, presets: [{ label: 'Uttar Pradesh · 1,310', value: 1310, on: S.unitsPerKwp === 1310 }], onDone: (v) => { S.unitsPerKwp = v; A.saveSettings(); reopen(); A.evaluate(); } })),
           row('Shade check, 21 December', 'Time window', R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo), () => pick({ title: 'Shade check hours', options: [[9, 15], [9.5, 15], [10, 15], [9, 16], [8.5, 15.5]].map(([a, b]) => ({ label: R.hourText(a) + ' to ' + R.hourText(b), value: [a, b], on: S.checkFrom === a && S.checkTo === b })), onPick: (v) => { S.checkFrom = v[0]; S.checkTo = v[1]; A.saveSettings(); reopen(); A.evaluate(); } }))),
       ],
       // 6.15.1: the address of the customer's design page (branch web-static, on Cloudflare). He types it; the app checks

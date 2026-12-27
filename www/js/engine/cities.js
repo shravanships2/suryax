@@ -87,9 +87,11 @@
   function of(plan, S) {
     const s = plan && plan.site;
     if (!s || !s.cityId) return null;
-    const c = get(s.cityId, S);
-    if (c) return c;
-    return s.lat != null && s.lon != null ? { id: s.cityId, name: s.city || '', state: '', lat: s.lat, lon: s.lon, units: null, months: null, table: tableOf(s.lat, s.lon), gone: true } : null;
+    const c = get(s.cityId, S), own = s.cityOwn || null;
+    // a city the company added or changed comes with the plan: a phone that does not have it works the plan out with the same numbers
+    if (c && (c.own || !own)) return c;
+    const base = c || { id: s.cityId, name: s.city || '', state: '', units: null, months: null, gone: true }, lat = own ? s.lat : base.lat != null ? base.lat : s.lat, lon = own ? s.lon : base.lon != null ? base.lon : s.lon;
+    return lat != null && lon != null ? Object.assign({}, base, { lat, lon, table: tableOf(lat, lon) }, own ? { units: Number(own.units) > 0 ? Number(own.units) : null, months: own.months || null, own: true } : {}) : null;
   }
   /* the city of the list nearest to a place: { city, km } */
   function nearest(lat, lon, S) { const n = lat == null || lon == null || !isFinite(lat) || !isFinite(lon) ? null : nearestOf(list(S), { lat: Number(lat), lon: Number(lon) }); return n ? { city: n.x, km: n.km } : null; }
@@ -119,8 +121,9 @@
   /* the plan's city written down in it; null takes it away (the plan is then worked out by the phone's settings, as before 7.0.0) */
   function put(plan, city) {
     const s = plan.site || (plan.site = {});
-    if (!city) { delete s.cityId; return plan; }
+    if (!city) { delete s.cityId; delete s.cityOwn; return plan; }
     s.cityId = city.id; s.city = city.name; s.lat = city.lat; s.lon = city.lon;
+    if (city.own) s.cityOwn = Object.assign({ units: city.units || null }, city.months ? { months: city.months.slice() } : {}); else delete s.cityOwn;
     return plan;
   }
 

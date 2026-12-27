@@ -766,7 +766,10 @@
         for (const k of d.on) by.set(k, (by.get(k) || 0) + 1);
         if (!w || d.on.size > w.on.size || (d.on.size === w.on.size && (d.k > w.k || (d.k === w.k && far(x) < far(worst))))) worst = x;
       }
-      return { n: N, days: list.length, periods: list.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(list), panels: worst == null ? 0 : days.get(worst).on.size, worst,
+      // the panels in shade on that day, by their table (the main line's number, shared out)
+      const on = new Map();
+      if (worst != null) for (const k of days.get(worst).on) { const id = k.slice(0, k.lastIndexOf(':')); on.set(id, (on.get(id) || 0) + 1); }
+      return { n: N, on, days: list.length, periods: list.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(list), panels: worst == null ? 0 : days.get(worst).on.size, worst,
         minutes: worst == null ? 0 : Math.min(Math.round((S.checkTo - S.checkFrom) * 60), days.get(worst).steps * 10), steps, by };
     };
     return { n: suns.n, to, end };

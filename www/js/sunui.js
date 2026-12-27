@@ -40,7 +40,7 @@
     sliderBox = h('div', { class: 'slider' });
     t.appendChild(sliderBox);
     // the day's facts
-    const D = SH.daylight(A.S.location, day), top = SH.noon(A.S.location, day), len = Math.round((D.sunset - D.sunrise) * 60);
+    const D = SH.daylight(A.PS().location, day), top = SH.noon(A.PS().location, day), len = Math.round((D.sunset - D.sunrise) * 60);
     t.appendChild(h('div', { class: 'wg four facts' }, [['Sunrise', R.hourText(Math.round(D.sunrise * 60) / 60)], ['Solar noon', R.hourText(Math.round(top.h * 60) / 60)], ['Sunset', R.hourText(Math.round(D.sunset * 60) / 60)], ['Daylight', Math.floor(len / 60) + ' h ' + (len % 60 ? len % 60 : '')]].map(([l, v]) => h('div', { class: 'w', data: { fact: l } }, h('span', { text: l }), h('b', { class: 'num', text: v.trim() })))));
     // what the sun shows on the view
     t.appendChild(lbl('View layers'));
@@ -75,12 +75,18 @@
     t.appendChild(lbl('Annual', 'Annual shade analysis', () => N.year(), { year: 1 }));
     if (!sh) t.appendChild(h('div', { class: 'g' }, RP.motion.row('sun', 'Calculating shade')));
     else {
+      // 7.0.0: the main result, and what its number is: the most panels in shade on any one day, not all the time. A tap shows that day
+      const L = A.mainLine(), Y = res.year;
+      t.appendChild(h('div', { class: 'g', data: { main: L ? L.state : 'wait' } }, !L || L.state === 'wait' ? RP.motion.row('sun', 'Calculating annual shade')
+        : L.state === 'ok' ? kv('Panels shaded', 'None all year', hours)
+          : kv('Panels shaded, maximum on one day', L.n + ' of ' + res.count, R.whenText(Y).replace(/^o/, 'O') + ', ' + hours, { onclick: () => A.setDay(R.dayKey(Y.worst)) })));
       const all = [...sh.panels.values()].flat(), low = Math.min(...all.map((x) => x.score)), g = R.rangeOf(p, A.S, res);
       t.appendChild(h('div', { class: 'cards yr' },
         cd('Solar access', pc(sh.score), g && pc(g.access[0]) !== pc(g.access[1]) ? pc(g.access[0]).replace('%', '') + ' to ' + pc(g.access[1]) : 'lowest panel ' + pc(low), { data: { y: 'access' } }),
         cd('Shading loss', (sh.loss * 100).toFixed(1) + '%', 'of annual generation', { data: { y: 'loss' } }),
-        cd('Generation*', r10(res.units), g ? r10(g.units[0]) + ' to ' + r10(g.units[1]) + ' units' : 'units a year', { data: { y: 'units' }, onclick: () => RP.solarui.generation() }),
-        cd('Specific yield*', U.num(Math.round(res.units / res.kwp)), 'units per kW a year', { data: { y: 'yield' } })));
+        // (a city without units per kW has no generation, here as everywhere)
+        res.units == null ? null : cd('Generation*', r10(res.units), g && g.units ? r10(g.units[0]) + ' to ' + r10(g.units[1]) + ' units' : 'units a year', { data: { y: 'units' }, onclick: () => RP.solarui.generation() }),
+        res.units == null ? null : cd('Specific yield*', U.num(Math.round(res.units / res.kwp)), 'units per kW a year', { data: { y: 'yield' } })));
       if (g) t.appendChild(h('p', { class: 'hint', data: { range: 1 }, text: 'Range: ' + g.n + (g.n === 1 ? ' height' : ' heights') + ' not measured. Lowest panel ' + pc(low) + '.' }));
     }
     // what shades the panels, over the year
@@ -98,7 +104,7 @@
       t.appendChild(h('div', { class: 'gen mini' }, h('div', { class: 'bars' }, months.map((v, i) => h('div', { class: 'bar' + (v < mx * 0.7 ? ' lo' : ''), data: { m: i } }, h('b', { text: String(Math.round(v)) }), h('i', { style: { height: Math.max(3, Math.round((v / mx) * 62)) + 'px' } })))), h('div', { class: 'mon' }, MON.map((m) => h('span', { text: m[0] })))));
       t.appendChild(h('p', { class: 'hint', text: 'Minimum ' + MON[months.indexOf(mn)] + ' ' + U.num(Math.round(mn)) + ', maximum ' + MON[months.indexOf(mx)] + ' ' + U.num(Math.round(mx)) + ' units.' }));
     }
-    t.appendChild(h('p', { class: 'hint', text: RP.doc.estimate(A.S) }));
+    t.appendChild(h('p', { class: 'hint', text: RP.doc.estimate(A.PS()) }));
     N.slider();
   };
   /* what shades the panels at the time shown */
@@ -132,11 +138,13 @@
   N.whatIf = function () {
     const st = A.state, res = st.res, w = R.whatIf(st.plan, A.S, res);
     if (!w) { toast('Shadow analysis in progress.'); return; }
-    const row = (label, sub, x, data) => { const cut = w.now.units > 0 ? 1 - x.units / w.now.units : 0; return h('div', { class: 'kv', data }, h('span', { class: 'k' }, label, h('small', { text: sub + ' · ' + (x.dec ? x.dec + ' of ' + res.count + ' panels shaded on 21 Dec' : 'no shade on 21 Dec') })), h('span', { class: 'vv' + (cut > 0.05 ? ' red' : cut > 0.005 ? ' gold' : ' dark'), text: r10(x.units) + (cut > 0.0005 ? ' (' + (cut * 100).toFixed(cut < 0.1 ? 1 : 0) + '% less)' : '') })); };
-    sheet({ title: 'Scenario: neighbouring building one floor higher', sub: 'Generation* now ' + r10(w.now.units) + ' units a year, ' + (w.now.dec ? w.now.dec + ' panels shaded on 21 Dec.' : 'no shade on 21 Dec.'), tall: true, content: () => [
+    // 7.0.0: the shade over the whole year, as the main line says it; without units per kW the solar access
+    const none = w.now.units == null, yearOf = (y) => (y && y.days ? y.panels + ' of ' + res.count + ' panels shaded, ' + R.whenText(y) : 'shadow-free all year'), val = (x) => (none ? pc(x.access) : r10(x.units));
+    const row = (label, sub, x, data) => { const cut = none ? 1 - x.access / w.now.access : w.now.units > 0 ? 1 - x.units / w.now.units : 0; return h('div', { class: 'kv', data }, h('span', { class: 'k' }, label, h('small', { text: sub + ' · ' + yearOf(x.year) })), h('span', { class: 'vv' + (cut > 0.05 ? ' red' : cut > 0.005 ? ' gold' : ' dark'), text: val(x) + (cut > 0.0005 ? ' (' + (cut * 100).toFixed(cut < 0.1 ? 1 : 0) + '% less)' : '') })); };
+    sheet({ title: 'Scenario: neighbouring building one floor higher', sub: (none ? 'Solar access now ' + pc(w.now.access) : 'Generation* now ' + r10(w.now.units) + ' units a year') + ', ' + yearOf(w.now.year) + '.', tall: true, content: () => [
       h('div', { class: 'g' }, w.list.map((x) => row(x.label, 'One floor more, ' + U.mm(x.floorH) + ' mm', x, { what: x.id })), w.all ? row('All of them', 'One floor more each', w.all, { what: 'all' }) : null),
       h('p', { class: 'hint', text: 'The plan is not changed. For the customer: the stated generation holds while the buildings around the roof remain as they are.' }),
-      h('p', { class: 'hint', text: RP.doc.estimate(A.S) }),
+      h('p', { class: 'hint', text: RP.doc.estimate(A.PS()) }),
     ] });
   };
   /* the analysis being worked out: the tab is drawn again once, when it is ready */
@@ -209,9 +217,9 @@
   N.slider = function () {
     if (!sliderBox || !sliderBox.isConnected) return;
     const st = A.state, p = st.plan;
-    const d = SH.daylight(A.S.location, p.view.day);
+    const d = SH.daylight(A.PS().location, p.view.day);
     const v = p.view.time;
-    const sun = SH.sunAt(A.S.location, st.res.W.faces, p.view.day, v);
+    const sun = SH.sunAt(A.PS().location, st.res.W.faces, p.view.day, v);
     // built once; after that only its numbers change, so a finger on it keeps hold of it
     if (!parts || parts.box !== sliderBox) {
       sliderBox.innerHTML = '';

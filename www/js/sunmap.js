@@ -59,7 +59,7 @@
     sent = { key, roofs: out };
     return out;
   };
-  const mapKey = (p) => JSON.stringify([p.blocks, p.site.faces, p.solar.structure, p.solar.kit && p.solar.kit.frame, p.solar.L, p.solar.W, p.solar.facing, p.tables.filter((t) => t.ours === false), A.S.location]);
+  const mapKey = (p) => JSON.stringify([p.blocks, p.site.faces, p.solar.structure, p.solar.kit && p.solar.kit.frame, p.solar.L, p.solar.W, p.solar.facing, p.tables.filter((t) => t.ours === false), A.PS().location]);
   const pickedTable = () => { const s = A.state.sel; const g = s && s.kind === 'table' ? A.table(s.id) : null; return g && g.ours ? g : null; };
 
   M.toggle = function (on) {
@@ -181,11 +181,11 @@
     const r = Math.max(8000, Math.min(26000, 0.95 * Math.max(H.bb[2] - H.bb[0], H.bb[3] - H.bb[1]))), c = [H.c[0], H.c[1], H.top];
     const at = (s) => [c[0] + s[0] * r, c[1] + s[1] * r, c[2] + s[2] * r], day = only || st.plan.view.day;
     const arc = (key, main) => {
-      const d = SH.daylight(A.S.location, key), pts = [], hours = [];
-      for (let t = d.rise; t <= d.set + 1e-6; t += (d.set - d.rise) / 48) { const s = SH.sunAt(A.S.location, W.faces, key, t); if (s.el >= -0.6) pts.push(at(s.s)); }
-      for (let t = Math.ceil(d.rise); t <= Math.floor(d.set); t++) hours.push({ h: t, p: at(SH.sunAt(A.S.location, W.faces, key, t).s) });
+      const d = SH.daylight(A.PS().location, key), pts = [], hours = [];
+      for (let t = d.rise; t <= d.set + 1e-6; t += (d.set - d.rise) / 48) { const s = SH.sunAt(A.PS().location, W.faces, key, t); if (s.el >= -0.6) pts.push(at(s.s)); }
+      for (let t = Math.ceil(d.rise); t <= Math.floor(d.set); t++) hours.push({ h: t, p: at(SH.sunAt(A.PS().location, W.faces, key, t).s) });
       const D = SH.dayOf(key), known = DAYS[key] || [0xd9562b, (key === 'today' ? 'Today' : D.d + ' ' + R.MONTHS[D.m - 1].slice(0, 3))];
-      return { key, main, pts, hours, color: known[0], label: known[1], top: at(SH.sunAt(A.S.location, W.faces, key, (d.rise + d.set) / 2).s) };
+      return { key, main, pts, hours, color: known[0], label: known[1], top: at(SH.sunAt(A.PS().location, W.faces, key, (d.rise + d.set) / 2).s) };
     };
     return { c, r, at, day, days: [arc(day, true)].concat(['12-21', '3-21', '6-21'].filter((k) => k !== day).map((k) => arc(k, false))), key: JSON.stringify([day, W.faces, H.bb, H.top, r]) };
   }
@@ -209,7 +209,7 @@
       SC.setSunPath({ c: path.c, r: path.r, days: path.days.map((d) => ({ pts: d.pts, hours: d.hours.map((q) => q.p), color: d.color, main: d.main })) });
       A.rebuild();
     }
-    const s = SH.sunAt(A.S.location, st.res.W.faces, st.plan.view.day, st.plan.view.time);
+    const s = SH.sunAt(A.PS().location, st.res.W.faces, st.plan.view.day, st.plan.view.time);
     SC.setPathSun(s.el > -0.6 ? path.at(s.s) : null);
   };
   M.path = () => path;
@@ -223,7 +223,7 @@
       points: pointsOf(q),
       draw: () => SC.setSunPath({ c: q.c, r: q.r, days: q.days.map((d) => ({ pts: d.pts, hours: d.hours.map((x) => x.p), color: d.color, main: d.main })) }),
       hide: () => SC.setSunPath(null),
-      sun: (hour) => { const s = SH.sunAt(A.S.location, A.state.res.W.faces, day, hour); SC.setPathSun(s.el > -0.6 ? q.at(s.s) : null); },
+      sun: (hour) => { const s = SH.sunAt(A.PS().location, A.state.res.W.faces, day, hour); SC.setPathSun(s.el > -0.6 ? q.at(s.s) : null); },
     };
   };
   /* the points a view of the path has to show: the arcs and the corners of the roof */

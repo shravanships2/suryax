@@ -279,7 +279,8 @@
      months, then this roof's tilt, facing and shade. long: page 10 says the months and the solar access too. */
   /* the note under every units figure; long: as on page 10, with the months and the terms of the trade;
      'months': the months without them (the Generation sheet of the app) */
-  const estimate = (S, long) => '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', distributed over the months, then adjusted for the tilt and azimuth of the panels and the shading on this roof.' : ', adjusted for the tilt, azimuth and shading on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of annual generation retained after shading.' : '');
+  // (7.0.0: a city without units per kW has no figure, so no note under one)
+  const estimate = (S, long) => S.unitsPerKwp == null ? (long === true ? 'Solar access: the share of annual generation retained after shading.' : '') : '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', distributed over the months, then adjusted for the tilt and azimuth of the panels and the shading on this roof.' : ', adjusted for the tilt, azimuth and shading on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of annual generation retained after shading.' : '');
 
   /* ---------- 3D pictures ---------- */
   // Every 3D picture is lit by the sun of 21 December at noon and seen from an angle the app works out
@@ -291,7 +292,7 @@
      21 December */
   function snap(w, hh, pose, hour) {
     return SC.shot(w, hh, () => {
-      SC.setSun(SH.sunAt(A.S.location, A.state.res.W.faces, '12-21', hour == null ? PIC_HOUR : hour));
+      SC.setSun(SH.sunAt(A.PS().location, A.state.res.W.faces, '12-21', hour == null ? PIC_HOUR : hour));
       const to = pose(w / hh);
       if (to) CAM.go(to, { now: true, keepOut: false });
     });
@@ -303,7 +304,7 @@
   let personAt = null;
   const snapPlan = (w, hh, box, hour) => {
     if (personAt) SC.setPerson(null);
-    try { return SC.shot(w, hh, () => SC.setSun(SH.sunAt(A.S.location, A.state.res.W.faces, '12-21', hour == null ? PIC_HOUR : hour)), [box[0], box[1], box[3], box[4], box[5]]); } finally { if (personAt) SC.setPerson(personAt); }
+    try { return SC.shot(w, hh, () => SC.setSun(SH.sunAt(A.PS().location, A.state.res.W.faces, '12-21', hour == null ? PIC_HOUR : hour)), [box[0], box[1], box[3], box[4], box[5]]); } finally { if (personAt) SC.setPerson(personAt); }
   };
   const bestPose = (res, o) => (aspect) => VW.best(res, Object.assign({ aspect, margin: 0.05 }, o));
   /* our house, what stands on it and what is close round it, from the ground up */
@@ -343,20 +344,10 @@
     const { p, res, S } = x, sh = res.shade;
     picture(ctx, snap(1100, 700, bestPose(res)), { x: MX, y: TOP, w: PW - 2 * MX, h: 700 });
     let y = TOP + 700 + 70;
-    const tw0 = text(ctx, 'Rooftop solar design', MX, y, { w: 700, px: 52, c: C.greenD });
+    text(ctx, 'Rooftop solar design', MX, y, { w: 700, px: 52, c: C.greenD });
     const lk = linkOf(p);
     if (lk) linkBox(ctx, lk);
-    // 6.15.1 (the seventh paper, 3.1): a plan with numbers not measured says so beside the title (or under it when it is
-    // long), until they are typed
-    const draft = R.draftText(R.toMeasure(p, S, res));
-    if (draft) {
-      ctx.font = font(600, 22);
-      const tw = ctx.measureText(draft).width, beside = !lk && PW - MX - tw - 36 > MX + tw0 + 24;
-      const bx = beside ? PW - MX - tw - 36 : MX, by = beside ? y - 38 : y + 16;
-      ctx.fillStyle = '#FFF4DB'; roundRect(ctx, bx, by, tw + 36, 50, 12); ctx.fill();
-      text(ctx, draft, bx + 18, by + 33, { w: 600, px: 22, c: '#7A4B00' });
-      if (!beside) y += 66;
-    }
+    // (7.0.0: nothing here says what is not measured: the customer never sees it, the person who sends it does before)
     y += 56;
     text(ctx, p.site.customer || 'Customer', MX, y, { w: 600, px: 34 });
     y += 38;
@@ -369,9 +360,9 @@
       [res.count + ' × ' + p.solar.watt + ' W', 'Panels'],
       [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + Math.round(g0.facing) + '° ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and azimuth'],
       [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Solar access'],
-      [res.units != null ? U.num(Math.round(res.units / 10) * 10) : 'Not counted', 'Generation*, units a year'],
+      res.units != null ? [U.num(Math.round(res.units / 10) * 10), 'Generation*, units a year'] : null,
       [g0 ? mm(g0.front) + ' to ' + mm(g0.back) + ' mm' : 'Not placed', 'Panel height above roof'],
-    ];
+    ].filter(Boolean);
     const cw = (PW - 2 * MX - 2 * 22) / 3;
     facts.forEach(([v, k], i) => {
       const bx = MX + (i % 3) * (cw + 22), by = y + Math.floor(i / 3) * 142;
@@ -382,11 +373,11 @@
     });
     y += 2 * 142 + 30;
     y = wrap(ctx, 'Structure: ' + structureText(p, res), MX, y, PW - 2 * MX, 32, { px: 23, w: 600 });
-    // 6.6: the shade over the year in one line (the shade page has the analysis)
-    const yt = x.year ? R.yearText(x.year, S, true) : null;
+    // 6.6: the shade over the year in one line (the shade page has the analysis). 7.0.0: the same line as in the message, the video and the link
+    const yt = R.clientLine(p, S, res, x.year);
     if (yt) {
       ctx.beginPath(); ctx.arc(MX + 7, y - 8, 7, 0, 7); ctx.fillStyle = yt.ok ? C.green : C.gold; ctx.fill();
-      y = wrap(ctx, yt.ok ? yt.head : yt.head + (x.year.days < 365 ? ': ' + low(R.periodsText(x.year.periods, true)) : ''), MX + 24, y + 2, PW - 2 * MX - 24, 30, { px: 21, w: 600, c: yt.ok ? C.greenD : '#7A4B00' });
+      y = wrap(ctx, yt.text, MX + 24, y + 2, PW - 2 * MX - 24, 30, { px: 21, w: 600, c: yt.ok ? C.greenD : '#7A4B00' });
     }
     wrap(ctx, estimate(S), MX, y + 12, PW - 2 * MX, 28, { px: 19, c: C.ink2 });
     // the app and its developer: here and on no other page
@@ -549,7 +540,7 @@
     y = caption(ctx, H.ins ? 'Roof area inside the parapet ' + (Math.abs(G.area(H.inner)) / 1e6).toFixed(1) + ' m² (' + (H.area / 1e6).toFixed(1) + ' m² to the outside of the walls). ' + par + ' Lengths in mm, inside the parapet.'
       : 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8);
     // 6.3.2: how near the site measurements are (Bharat, 8 Dec: "error margin upto 300 or 400mm")
-    if (S.tolerance) { y = caption(ctx, 'All dimensions are from the site survey (tolerance ±' + mm(S.tolerance) + ' mm) and are verified on site before installation.', y + 2); marks.tolerance = S.tolerance; }
+    if (S.tolerance) { y = caption(ctx, 'All dimensions are from the site survey (tolerance ±' + mm(S.tolerance) + ' mm).', y + 2); marks.tolerance = S.tolerance; }
     y += 12;
     const rowOf = (w, i) => {
       if (w.g) {
@@ -892,7 +883,7 @@
       text(ctx, '21 December, ' + hourText(hr), bx, TOP + ph + 32, { px: 20, w: 600 });
     });
     let y = TOP + ph + 44;
-    y = caption(ctx, '21 December has the longest shadows of the year: shading on that date is checked on every plan.', y + 26);
+    y = caption(ctx, '21 December has the longest shadows of the year. The other days of the year are checked as well.', y + 26);
     y = shadeNumbers(ctx, x, y + 10);
     // the design checks that fit under the numbers; the rest go to the Notes and approval page, before the
     // approval (or to the end of the analysis page when the approval page is not in this PDF); else they
@@ -931,14 +922,17 @@
   function shadeNumbers(ctx, x, y) {
     const { res, S, year } = x, sh = res.shade, w = PW - 2 * MX;
     const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : sh.decThin ? 'None (the arrester\'s thin line only)' : 'None') : 'Not counted';
+    // 7.0.0: the main result over the whole year, and what its number is
+    const L = (R.yearOf(x.p, S, res), R.mainLine(x.p, S, res));
     // 6.3.2: the units month by month (App settings, Design PDF: Generation month by month)
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
       ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not counted'],
+      L ? ['Panels shaded, maximum on one day, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), L.state === 'ok' ? 'None all year' : L.n + ' of ' + res.count + ', ' + R.whenText(res.year)] : null,
       ['Panels shaded on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
-    ].concat(year ? [['Days with shading per year, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), year.days ? year.days + (year.days === 1 ? ' day' : ' days') : 'None']] : [])
+    ].filter(Boolean).concat(year ? [['Days with shading per year, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), year.days ? year.days + (year.days === 1 ? ' day' : ' days') : 'None']] : [])
       .concat(sh ? [['Shading loss, whole year', (sh.loss * 100).toFixed(1) + '%']] : [])
-      .concat(months ? [] : [['Generation*', res.units != null ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : 'Not counted']])
+      .concat(months || res.units == null ? [] : [['Generation*', U.num(Math.round(res.units / 10) * 10) + ' units a year']])
       .concat(months || !(res.units > 0 && res.kwp > 0) ? [] : [['Specific yield*', U.num(Math.round(res.units / res.kwp)) + ' units per kW a year']]), { split: 0.6 });
     if (months) { y = generation(ctx, res, MX, y + 58, w); marks.months = true; }
     return wrap(ctx, estimate(S, true), MX, y + 44, w, 29, { px: 20, c: C.ink2 });
@@ -1021,10 +1015,7 @@
       y = t2.y;
       if (t2.n < year.objects.length) y = wrap(ctx, 'And ' + (year.objects.length - t2.n) + ' more, each with less shade.', MX, y + 28, w, 26, { px: 18, c: C.ink2 });
     }
-    for (const o of year.may || []) {
-      if (y > lim - 60) break;
-      y = wrap(ctx, 'Possible shade: ' + o.name + ', if it is ' + mm(o.up) + ' mm taller than entered, ' + low(R.periodsText(o.periods, true)) + ', ' + hourText(o.from) + ' to ' + hourText(o.to) + '. Its height is to be measured.', MX, y + 30, w, 27, { px: 19, c: '#7A4B00', w: 600 });
-    }
+    // (7.0.0: shade a height not measured might bring is for the person who measures, in the app, never here)
     return wrap(ctx, 'Calculated from the site model for every day of the year, at 10-minute intervals. A panel is counted as shaded when half or more of the direct sunlight is blocked on any part of it. A height difference of 300 mm shifts a period by a few days.', MX, y + 30, w, 26, { px: 18, c: C.ink2 });
   }
   /* the table by object: the periods one under the other, so a row is as tall as its periods; rows that
@@ -1133,7 +1124,7 @@
   };
   const EL_KEY = [['DC', '#D32F2F'], ['AC', '#1565C0'], ['Earthing', '#2E7D32'], ['LA', '#B87A4B']];
   /* The house as glass with every part and cable laid at the site survey; each cable's way in words with its route
-     and the cable to order; the parts and where they are; the line that they are confirmed on site. */
+     and the cable to order; the parts and where they are. */
   function elecPage(ctx, x) {
     const { p, res } = x, E = res.elec, w = PW - 2 * MX;
     if (!E) { caption(ctx, 'The Electrical layout is off for this plan.', TOP + 40); return; }
@@ -1168,7 +1159,7 @@
       y += 54;
       for (const t of lines) { if (y > BOT - 90) break; y = wrap(ctx, t, MX, y, w, 28, { px: 19 }) + 6; }
     }
-    wrap(ctx, 'Positions and routes as decided at the site survey with the client. They are confirmed on site before installation. Cable to order: ' + E.ruleText + ', for each run.', MX, Math.max(y + 24, BOT - 60), w, 27, { px: 18, c: C.ink2 });
+    wrap(ctx, 'Positions and routes as decided at the site survey with the client. Cable to order: ' + E.ruleText + ', for each run.', MX, Math.max(y + 24, BOT - 60), w, 27, { px: 18, c: C.ink2 });
     marks.elec = { cables: E.cables.length, laid: E.laid, shown };
   }
 
@@ -1203,7 +1194,7 @@
     for (let i = 0; with3d && yearOn() && !year && A.state.busy && i < 40; i++) { await new Promise((ok) => setTimeout(ok, 250)); year = await A.year(); }
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* the system font then */ }
     await loadArt();
-    const cam = CAM.state(), x = { p, res: st.res, S: A.S, year, person: VW.personSpot(st.res) }, out = [];
+    const cam = CAM.state(), x = { p, res: st.res, S: A.PS(), year, person: VW.personSpot(st.res) }, out = [];
     // the pictures show the site as built: no colours by sun, no see-through panels, no marks
     if (with3d) { say('roof', 'Rendering the model'); await new Promise((ok) => setTimeout(ok, 0)); SC.shotMode(true); SC.paper(true); SC.build(st.res, p, { person: x.person }); }
     personAt = with3d ? x.person : null;
@@ -1586,9 +1577,12 @@
       low_mm: g0 && g0.front != null ? Math.round(g0.front) : null, high_mm: g0 && g0.back != null ? Math.round(g0.back) : null,
       fits: res.ours.every((g) => !!(g.fit && g.fit.ok)), overhang: over ? overhangText(res) : null,
       units: res.units != null ? Math.round(res.units / 10) * 10 : null, score: sh ? Math.round(sh.score * 100) : null,
+      // 7.0.0: the main line as the document and the message say it, and the most panels in shade on one day; not there until the year is worked out
+      ...(() => { const L = R.mainLine(p, A.S, res); return L && L.state !== 'wait' ? { shade: L.client, shaded: L.n } : {}; })(),
       customer: p.site.customer || '', executive: p.site.executive || '',
       // 6.15.1 (G8): the plan's state for Home and for Arka: draft, measured (approved and changed after approval later)
-      ...(() => { try { const t = R.toMeasure(p, A.S, res), st = R.stateOf(p, A.S, res, t); return { state: st.key, to_measure: t.reduce((a, x) => a + (x.n || 0), 0) }; } catch (e) { return {}; } })(),
+      // 7.0.0: only what is required counts (when the split is worked out already; the plan is saved again with it otherwise by its next change)
+      ...(() => { try { const P = res.pending, t = P ? P.required : R.toMeasure(p, A.S, res), st = R.stateOf(p, A.S, res, t); return { state: st.key, to_measure: P ? P.n : t.reduce((a, x) => a + (x.n || 0), 0) }; } catch (e) { return {}; } })(),
       // 6.20.0: the design as its link shows it: Home compares it with the design the customer has
       ...(RP.link ? { mark: RP.link.mark(p, A.S) } : {}),
       // 6.11: the plan's own name, when a lead has several plans

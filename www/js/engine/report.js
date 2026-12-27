@@ -126,14 +126,24 @@
     return y.periods.length <= 2 ? y.periods.map((r) => periodText(r)).join(' and ') : 'on ' + y.days + ' days a year';
   }
   /* The main line of a plan: { state: 'wait' (the year is not worked out yet), 'ok', 'shade'; n (the panels, the most on any one day), days, text, short (without the
-     hours) }; null without panels or before the shade is counted. "3 panels shaded, 12 Nov to 30 Jan": the most panels in shade on any one day, and the days with any. */
+     hours), client (as the customer reads it: "Up to 3 of 9 panels partly shaded, 12 Nov to 30 Jan") }; null without panels or before the shade is counted. "3 panels shaded, 12 Nov to
+     30 Jan": the most panels in shade on any one day, and the days with any. */
   function mainLine(plan, S0, res) {
     if (!res || !res.count || !res.shade) return null;
     const S = own(plan, S0), y = res.year, hrs = hourText(S.checkFrom) + ' to ' + hourText(S.checkTo);
-    if (y === undefined) return { state: 'wait', n: 0, days: 0, text: '', short: '' };
-    if (!y || !y.days) return { state: 'ok', n: 0, days: 0, text: 'Shadow-free all year, ' + hrs, short: 'Shadow-free all year' };
+    if (y === undefined) return { state: 'wait', n: 0, days: 0, text: '', short: '', client: '' };
+    // (over the thin line of a lightning arrester "shadow-free" is not said to the customer: 6.19.0)
+    if (!y || !y.days) return { state: 'ok', n: 0, days: 0, text: 'Shadow-free all year, ' + hrs, short: 'Shadow-free all year', client: ((res.W.rods || []).length ? 'No shade from buildings or trees all year, ' : 'Shadow-free all year, ') + hrs };
     const t = y.panels + (y.panels === 1 ? ' panel' : ' panels') + ' shaded, ' + whenText(y);
-    return { state: 'shade', n: y.panels, days: y.days, text: t, short: t };
+    return { state: 'shade', n: y.panels, days: y.days, text: t, short: t, client: 'Up to ' + y.panels + ' of ' + res.count + ' panels partly shaded, ' + whenText(y) };
+  }
+  /* the shade as whoever gets the design reads it, on the document, in the message, in the video: { ok, text }, the main line; null without panels. year (the annual analysis), when it is
+     there: a wide thin line of the arrester alone is named, as since 6.7 */
+  function clientLine(plan, S0, res, year) {
+    if (!res || !res.count || !res.shade) return null;
+    yearOf(plan, S0, res);
+    const L = mainLine(plan, S0, res), yl = L.state === 'ok' && year ? yearLine(year, own(plan, S0), true) : null;
+    return { ok: L.state === 'ok', text: yl && yl.line ? yl.text : L.client };
   }
 
   /* 6.16.0 (docs/build-notes.md, 6.16.0: the margin said): the results with every height not measured as much taller, then
@@ -385,8 +395,9 @@
      call, the team. No word of a draft (24 Dec, 03:28: "the design is made after the site measurement not before"): the
      Pre-share check tells the person who sends it, the design PDF carries its Draft mark.
      o: { contact, company } as shareText */
-  function message(plan, S, res, year, o) {
+  function message(plan, S0, res, year, o) {
     o = o || {};
+    const S = own(plan, S0);
     const L = [greeting(plan), '', 'Your rooftop solar design in brief: \uD83D\uDCD0', ''];
     L.push('\u26A1 System: ' + kwText(res.kwp) + ', ' + res.count + ' panels of ' + plan.solar.watt + ' W');
     const g0 = res.ours[0];
@@ -451,12 +462,11 @@
   const waShow = (n) => (/^91\d{10}$/.test(n) ? n.slice(2, 7) + ' ' + n.slice(7) : n ? '+' + n : '');
   /* the shade in one line, with the sun as its sign */
   function shadeLine(plan, S, res, year, withDoc) {
-    const yl = yearLine(year, S, true), sh = res && res.shade, hours = hourText(S.checkFrom) + ' to ' + hourText(S.checkTo);
-    if (!yl && !(sh && res.count)) return null;
-    const ok = yl ? yl.ok : !sh.decPanels;
-    const text = yl ? yl.text : ok ? 'No shade on the panels on 21 December, ' + hours : sh.decPanels + ' of ' + res.count + ' panels partly shaded on 21 December, ' + hours;
-    return { ok, text: (ok ? '\u2600\uFE0F ' : '\u26C5 ') + text + (!ok && withDoc ? '. Details in the document.' : '') };
+    const c = clientLine(plan, S, res, year);
+    return c && { ok: c.ok, text: (c.ok ? '\u2600\uFE0F ' : '\u26C5 ') + c.text + (!c.ok && withDoc ? '. Details in the document.' : '') };
   }
+  // a number that can change the shade or a fit is still missing: the message then says "Here is your design", not that it is ready
+  const unready = (plan, S, res) => (res && res.pending ? res.pending.required.length > 0 : !!draftText(toMeasure(plan, S, res)));
   /* 6.20.0: the design link (o.kind 'link', o.url): one message that carries the whole design, so nothing else has to be
      sent. The address stands on a line of its own (WhatsApp makes it a card there). o.note: what changed, in a revised
      one; o.remind: the same link once more for a customer who has not opened it. With o.url on another kind (the PDF, the
@@ -466,7 +476,7 @@
     const L = [greeting(plan), ''], see = '\uD83C\uDFE0 See your roof in 3D: ' + o.url;
     if (o.remind) L.push('Your ' + (rev ? 'revised ' : 'rooftop ') + 'solar design is ready to view. \uD83D\uDCD0', '', see);
     else {
-      L.push(rev ? 'Your revised solar design is ready! \uD83D\uDCD0' : draftText(toMeasure(plan, S, res)) ? 'Here is your rooftop solar design. \uD83D\uDCD0' : 'Your rooftop solar design is ready! \uD83D\uDCD0', '', see);
+      L.push(rev ? 'Your revised solar design is ready! \uD83D\uDCD0' : unready(plan, S, res) ? 'Here is your rooftop solar design. \uD83D\uDCD0' : 'Your rooftop solar design is ready! \uD83D\uDCD0', '', see);
       const note = String(o.note || '').trim();
       if (rev && note) L.push('', '\u270F\uFE0F What changed: ' + note);
       if (shade && (!rev || !shade.ok)) L.push('', shade.text);
@@ -494,7 +504,7 @@
     const shade = shadeLine(plan, S, res, year, !film);
     // (24 Dec, 03:28: "the design is made after the site measurement not before": the message says nothing of a
     // draft or of a measurement to come; a plan with measurements pending only does not say "ready")
-    const draft = !!draftText(toMeasure(plan, S, res));
+    const draft = unready(plan, S, res);
     // what is sent with it, each with its sign
     const with1 = film ? [] : ['\uD83D\uDCC4 Design document attached'].concat(kind === 'both' ? ['\uD83C\uDFA5 3D video attached'] : []);
     const L = [greeting(plan), ''], more = [];
@@ -769,8 +779,10 @@
     else if (res.want !== Infinity && res.count < res.want) put('panels', 'todo', res.count + ' of ' + res.want + ' panels placed', { tab: 'solar' });
     if (!res.shade) put('check', 'todo', 'Shading analysis in progress', null);
     else {
-      if (res.shade.decPanels) put('check', 'todo', res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' shaded on 21 December', { tab: 'sun' });
-      if (res.doubtPanels) put('check', 'todo', res.doubtPanels + (res.doubtPanels === 1 ? ' panel' : ' panels') + ' may be shaded: a height is not measured', { tab: 'sun' });
+      // 7.0.0: the main result, over the whole year
+      const L = mainLine(plan, S, res);
+      if (L ? L.state === 'shade' : res.shade.decPanels) put('check', 'todo', L ? L.text : res.shade.decPanels + (res.shade.decPanels === 1 ? ' panel' : ' panels') + ' shaded on 21 December', { tab: 'sun' });
+      if (res.doubtPanels && !res.pending) put('check', 'todo', res.doubtPanels + (res.doubtPanels === 1 ? ' panel' : ' panels') + ' may be shaded: a height is not measured', { tab: 'sun' });
     }
     const before = STEPS.slice(0, 5).map(([k]) => st[k]);
     if (before.every((x) => x.state === 'ok')) st.share.lines.push('Ready to share'); else st.share.state = 'todo';
@@ -791,6 +803,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
