@@ -85,6 +85,14 @@
       const list = sh.panels.get(g.id) || [], d = dbl.panels.get(g.id) || [];
       list.forEach((p, k) => { p.doubt = !p.decAt.length && d[k] && d[k].decAt.length > 0; });
     }
+    /* 7.0.0: the panels the customer already has on this house: how many of them our tables put in shade on the check day that are clear of it without them */
+    const old = res.tables.filter((g) => { const w = g.ours ? null : g.surf || res.W.by.get(g.on); return !!(w && w.own && g.panels && g.panels.length); });
+    res.oldDark = null;
+    if (old.length && res.ours.length) {
+      const flip = old.map((g) => Object.assign({}, g, { ours: true })), rest = res.tables.filter((g) => !g.ours && !old.includes(g)), dark = (list) => { const x = SH.panelsShade(res.W, list, plan, S, { decOnly: true }); return new Set([].concat(...flip.map((g) => (x.panels.get(g.id) || []).filter((p) => p.decAt.length).map((p) => g.id + ':' + p.i)))); };
+      const now = dark(rest.concat(res.ours.map((g) => Object.assign({}, g, { ours: false })), flip)), without = now.size ? dark(rest.concat(flip)) : now;
+      res.oldDark = { n: [...now].filter((k) => !without.has(k)).length };
+    }
     const u = unitsOf(plan, S, res, sh, true);
     res.shade = sh;
     res.units = u.units;
@@ -197,6 +205,19 @@
         if (nn) add('warn', 'Civil block ' + nn.leg + ' of ' + g.name + ' is ' + U.mm(nn.d) + ' mm from the ' + nn.label.charAt(0).toLowerCase() + nn.label.slice(1) + '; ' + U.mm(S.tankGap != null ? S.tankGap : 20) + ' mm clearance is required for casting.' + ((g.fit.near.length > 1) ? ' ' + (g.fit.near.length - 1) + ' more block' + (g.fit.near.length > 2 ? 's' : '') + ' too.' : ''), { table: g.id, team: true });
       }
     }
+    /* 7.0.0: the customer's own solar equipment in the shade of our panels: his water heater (under a table, or in shade for 15% of the hours from 9 to 3 on the check day or more) and
+       the panels he already has (res.oldDark: shadeOf). Never silent: he would notice it in his first winter */
+    res.dark = [];
+    for (const h of SO.heaters(W, S)) {
+      const by = res.ours.map((g) => ({ g, d: SO.darkOf(h, g.panels) })).sort((a, b) => b.d.share - a.d.share), over = res.ours.find((g) => (g.fit.sunless || []).some((w) => w.id === h.w.id)), first = by[0], nm = PL.theName(h.w.label);
+      if (over) { res.dark.push({ id: h.w.id, table: over.id, over: true }); add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' is under ' + over.name + ' and needs direct sun. Move the table or the heater.', { table: over.id, dark: h.w.id }); continue; }
+      const share = by.reduce((a, x) => a + x.d.share, 0);
+      if (!first || share < 0.15) continue;
+      const day = (first.d.hours[0] || ['12-21'])[0], hrs = first.d.hours.filter((q) => q[0] === day).map((q) => q[1]);
+      res.dark.push({ id: h.w.id, table: first.g.id, share });
+      add('warn', first.g.name + ' shades ' + nm + ' on 21 ' + (day === '6-21' ? 'June' : 'December') + (hrs.length ? (hrs.length > 1 ? ', ' + hourText(hrs[0]) + ' to ' + hourText(hrs[hrs.length - 1]) : ' at ' + hourText(hrs[0])) : '') + '. A solar water heater needs direct sun.', { table: first.g.id, dark: h.w.id });
+    }
+    if (res.oldDark && res.oldDark.n) add('warn', (res.ours.length > 1 ? 'The new tables shade ' : res.ours[0].name + ' shades ') + res.oldDark.n + (res.oldDark.n === 1 ? ' existing panel' : ' existing panels') + ' on 21 December between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.', { dark: 'old' });
     // 6.14.1: a thing that stands past the walls round the roof it is on (a plan made before, or a thing left there):
     // named with the wall and the mm, and red on the view. A thing stands inside the inside face of the parapet, a room
     // up to the walls below. (Before: only past the outer face by 30, "goes over the edge".)

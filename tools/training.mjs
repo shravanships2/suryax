@@ -6,7 +6,7 @@
 // engine, to the panel or structure defaults, or to a sample plan:
 //   node tools/training.mjs          writes the file and prints one line a plan
 //   node tools/training.mjs check    writes nothing; says which plans differ (exit 1 when any does)
-//   node tools/training.mjs md       writes docs/handover/training-6.17.3.md for reading: the nine sample plans as their
+//   node tools/training.mjs md       writes docs/training.md for reading: the nine sample plans as their
 //                                    cards say them and the six guides, word for word as the app shows them
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -38,11 +38,10 @@ if (process.argv[2] === 'md') {
   RP.ui = { h: () => null, sheet: () => null }; RP.app = { S };
   require(join(root, 'www/js/trainui.js'));
   const num = (n) => RP.units.num(n), plain = (x) => String(x).replace(/\|/g, '/');
-  let out = '# SuryaX handover: Training as built in 6.17.3, for reading\n\n' +
-    'Part of the handover in `docs/handover/`. Made by `node tools/training.mjs md` from the app\'s own files\n' +
+  let out = '# SuryaX: Training as it stands in the app, for reading\n\n' +
+    'Made by `node tools/training.mjs md` from the app\'s own files\n' +
     '(`www/js/engine/training.js`, `www/js/engine/training-data.js`, `www/js/trainui.js`), not edited by hand: every\n' +
-    'word below is on a screen of Training as it stands here. A word in **bold** is the name the screen carries.\n' +
-    'Kept in the STG project as `claude/roof-planner-handover-training-6.17.3.md`.\n\n' +
+    'word below is on a screen of Training as it stands here. A word in **bold** is the name the screen carries.\n\n' +
     '## Sample plans\n\n' +
     'The numbers are what the engine gives with the default settings (' + num(D.unitsPerKwp) + ' units per kW a year*);\n' +
     '`test/training173.test.js` fails when they differ. *Estimate.\n\n' +
@@ -57,7 +56,7 @@ if (process.argv[2] === 'md') {
     if (g.cap) out += '\nUnder its drawing: ' + g.cap + '\n';
     for (const [head, list] of g.parts) { out += '\n**' + head + '**\n\n'; list.forEach((t, i) => { out += (i + 1) + '. ' + t + '\n'; }); }
   }
-  const to = join(root, 'docs/handover/training-6.17.3.md');
+  const to = join(root, 'docs/training.md');
   writeFileSync(to, out);
   console.log('written: ' + to + ' (' + out.length + ' characters)');
   process.exit(0);

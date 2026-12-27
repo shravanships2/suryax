@@ -14,4 +14,4 @@ NODE_PATH=/opt/node-tools/node_modules node tools/web-sample.cjs <folder>
 node tools/web-page.mjs <web folder of a worktree of web-static> <node_modules with three, esbuild, subset-font> <folder>
 ```
 
-then commit and push `web-static`. More: `docs/handover/app-link.md`.
+then commit and push `web-static`. More: `docs/archive/handover/app-link.md`.

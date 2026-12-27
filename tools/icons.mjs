@@ -7,7 +7,7 @@
 //   node tools/icons.mjs /tmp/icons/node_modules
 // The trade icons the family does not have (the plan view, the structure, the irradiance map, the sun's path, a
 // table, a keep-out area, the lightning arrester, a wall) are drawn here on the family's grid: 24 by 24, 2 px margin,
-// 2 px stroke, rounded ends (docs/solar-training-proposal.md, section 4).
+// 2 px stroke, rounded ends (docs/archive/solar-training-proposal.md, section 4).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

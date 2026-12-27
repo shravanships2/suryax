@@ -21,9 +21,9 @@ test('6.17.0: the option with the most units a year: the standard house at 6, 8 
   // 8 kW: a 10 and a 4-panel table, 1 panel shaded (an 8 and a 6-panel table: 3)
   const b = await laid('house', { kw: 8 });
   assert.equal(sizes(b.p), '2x5 2x2'); assert.equal(b.r.shade.decPanels, 1); assert.ok(b.r.units > 10150, 'units ' + b.r.units);
-  // 10 kW: a 12-panel table of two sets joined and a 6-panel table
+  // 10 kW: a 14-panel table of two sets joined and a 4-panel table (7.0.0: before, a 12 and a 6-panel table with 180 units more, the second over the solar water heater)
   const c = await laid('house', { kw: 10 });
-  assert.equal(sizes(c.p), '2x3+2x3 2x3'); assert.ok(c.r.units > 12880, 'units ' + c.r.units);
+  assert.equal(sizes(c.p), '2x3+2x4 2x2'); assert.ok(c.r.units > 12700, 'units ' + c.r.units); assert.ok(c.r.ours.every((g) => !g.fit.sunless.length));
   // the narrow roof, 3 kW: two 4-panel tables, shadow-free (one 6-panel table: 2 panels shaded)
   const d = await laid('tight', { kw: 3 });
   assert.equal(sizes(d.p), '2x2 2x2(-2)'); assert.equal(d.r.shade.decPanels, 0);

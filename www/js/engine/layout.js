@@ -458,8 +458,11 @@
   const DEC = 0.02;      // a panel in shade on 21 December, 9 to 3, weighs as much as 2% of its year,
   const DEC_MOST = 0.01; // but all of them together never more than 1% of what the system makes: between places that make
   // about the same, the one free of shade on the shortest day is taken; a place that makes clearly more wins
+  // 7.0.0: a solar water heater in the shade of our panels from 9 to 3 on the check day weighs as much as the year of four panels; up to an eighth of those hours costs nothing (a corner of
+  // it for an hour on the shortest day is no hot water lost). Both are assumptions: Claude, 27 Dec 2026, open points
+  const HEATER = 4, FREE = 0.12, darkCost = (share) => (share <= FREE ? 0 : (HEATER * (Math.min(1, share) - FREE)) / (1 - FREE));
   async function search(plan, S, W, surfs, spec, count, placed, maps, ctx) {
-    const found = [], like = spec.like || null, gd = ctx.any ? null : guard(W, S, placed, oldOn(W, ctx.theirs));
+    const found = [], like = spec.like || null, gd = ctx.any ? null : guard(W, S, placed, oldOn(W, ctx.theirs)), hs = SO.heaters(W, S);
     const others = placed.concat(ctx.theirs || []);
     for (const surf of surfs) {
       const azs = spec.azs ? spec.azs(surf) : directions(plan, surf, W);
@@ -483,7 +486,7 @@
         const span = Math.max(bb[2] - bb[0], bb[3] - bb[1]);
         const map = ctx.any ? null : await mapOf(plan, S, W, surf, g0, others, maps, ctx);
         if (!ctx.any && !map) return null;
-        const ps0 = SO.panels(g0, 0), pts = probes(ps0, t0), n = ps0.length;
+        const ps0 = SO.panels(g0, 0), pts = probes(ps0, t0), n = ps0.length, glass0 = hs.length ? SO.glassOf(ps0) : null;
         const factor = ctx.any ? 1 : SH.directionFactor(Math.round(g0.tiltDeg * 10) / 10, g0.facing, S.location);
         // where a table is drawn to when places are equally good: the middle of the roof, or a side of it
         const centre = ctx.pull ? [bb[0] + hu + (bb[2] - bb[0] - 2 * hu) * ctx.pull[0], bb[1] + hv + (bb[3] - bb[1] - 2 * hv) * ctx.pull[1]] : g0.local(surf.c);
@@ -495,7 +498,8 @@
           for (const q of feet) if (!G.inPoly(usable, cx + q[0], cy + q[1])) return null;
           const g = SO.movedTo(g0, cx, cy), fit = SO.fits(plan, g, W, S, others);
           // 6.11: nor a civil block nearer a tank than App settings keep (it is allowed by hand, with a warning)
-          if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length)) return null;
+          // (7.0.0: nor a place over a solar water heater)
+          if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length)) return null;
           if (ctx.any) return { t: g.t, g, count, score: 0 };
           // how good: the year's light on each string of cells, no shade on the check day, not lifted, near the middle
           const dz = fit.dz || 0;
@@ -512,6 +516,7 @@
           }
           // 6.15.0: less for each panel of ours it would put in shade
           if (gd) score -= (0.25 * shadeOn(gd, ps0.map((p) => moved(p, cx - t0.cx, cy - t0.cy, dz)))) / 5;
+          for (const h of hs) score -= darkCost(SO.darkOf(h, glass0, [cx - t0.cx, cy - t0.cy, dz]).share);
           score -= (dz / 1000) * 0.03 * n;
           if (fit.walls) score -= 0.05 * fit.walls.length;      // glass over a wall only when the roof leaves no other place
           score -= Math.hypot(su - centre[0], sv - centre[1]) / 1e6;
@@ -600,7 +605,10 @@
       const so = SH.panelsShade(W, theirs.filter((g) => !old.includes(g)).concat(gs.map((g) => Object.assign({}, g, { ours: false })), flip), plan, S, {});
       for (const g of flip) { const f = factorOf(g, S); for (const x of so.panels.get(g.id) || []) { kept += (1 - x.loss) * f; all += f; } }
     }
-    return { sum, dec, kept, old: all, full: full + all, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) };
+    // 7.0.0: what our glass takes from a solar water heater of the customer
+    let dark = 0;
+    for (const h of SO.heaters(W, S)) dark += darkCost(gs.reduce((a, g) => a + SO.darkOf(h, g.panels).share, 0));
+    return { sum, dec, kept, old: all, full: full + all, dark, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) - dark };
   }
 
   /* 6.16.0: each table in turn moved to the place where the system makes the most in a year, the others where they are.
@@ -759,8 +767,8 @@
       const xy = g0.at(u0 + i * step, v0 + j * step);
       const g = SO.shape(plan, Object.assign({}, t0, { cx: Math.round(xy[0]), cy: Math.round(xy[1]) }), W);
       const fit = SO.fits(plan, g, W, S, others);
-      if (fit.ok && !(fit.near && fit.near.length)) { const o = fit.out && fit.out.length ? fit.out[0].mm : 0; cell[j * nu + i] = o ? 2 : 1; outMm[j * nu + i] = o; any |= o ? 2 : 1; }
-      else if (!near || (fit.mm > 0 && (near.mm <= 0 || fit.mm < near.mm))) near = { why: fit.why, mm: fit.mm };
+      if (fit.ok && !(fit.near && fit.near.length) && !(fit.sunless && fit.sunless.length)) { const o = fit.out && fit.out.length ? fit.out[0].mm : 0; cell[j * nu + i] = o ? 2 : 1; outMm[j * nu + i] = o; any |= o ? 2 : 1; }
+      else if (!near || (fit.mm > 0 && (near.mm <= 0 || fit.mm < near.mm))) near = { why: fit.why || (fit.sunless && fit.sunless.length ? 'Over the solar water heater' : 'Civil block too close to the water tank'), mm: fit.mm };
     }
     if (!any) return { ok: false, why: near ? near.why.charAt(0).toLowerCase() + near.why.slice(1) : 'no space for the civil blocks' };
     const want = any & 1 ? 1 : 2;       // places with all the glass inside the house first

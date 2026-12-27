@@ -47,6 +47,7 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
 - **Shade of a cell**: three quarters of a clear moment's light straight from the sun, an even sky, all panels on one tracker [346 to 348]. **The share of direct sun by month** is the app's for Agra; for the month tables of Mumbai, Jodhpur, Gandhinagar, Bengaluru and
   Chennai it is derived from their months. It moves what a shadow costs, never where it falls.
 - **What is best**: a panel in shade on the check day weighs 2% of its year, all together at most 1%; an empty slot 5% of a panel's year [349, 402].
+- **A solar water heater in the shade of our panels** (7.0.0): all of 9 to 3 on the check day weighs as the year of four panels, up to 12% of those hours nothing; the checks say it from 15%. Its tubes are taken to face south.
 - The road: 6 m wide, 1.5 m off [433]. A pole over 4 m carries a street light [439].
 - Windows and doors are where a person puts them or, on Automatic, where a rule does: never measured, for the eye only [581].
 
