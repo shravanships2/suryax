@@ -812,7 +812,7 @@
     look(spots);
     // each of the usual places lies over a distance or a handle: the lines between them as well
     if (least > 300) for (let y = vh - hh - 22; y > 58 && least > 300; y -= 14) look(xs.map((x) => [x, y]));
-    const el = h('div', { class: 'ad-q', data: { quick: id, over: Math.round(least), foot: best[1] > vh / 2 ? 1 : 0 }, style: { left: best[0] + 'px', top: best[1] + 'px' } }, items.map((x) => { const n = h('button', { data: { act: x[3] }, 'aria-label': x[1], style: { width: wide(x) + 'px' } }, ic(x[0], 20), h('span', { text: short(x[1]) })); RP.edit.press(n, () => x[2]()); return n; }));
+    const el = h('div', { class: 'ad-q', data: { quick: id, over: Math.round(least), foot: best[1] > vh / 2 ? Math.round(vh - best[1] - 2) : 0 }, style: { left: best[0] + 'px', top: best[1] + 'px' } }, items.map((x) => { const n = h('button', { data: { act: x[3] }, 'aria-label': x[1], style: { width: wide(x) + 'px' } }, ic(x[0], 20), h('span', { text: short(x[1]) })); RP.edit.press(n, () => x[2]()); return n; }));
     el.addEventListener('pointerdown', (e) => e.stopPropagation());
     tools.put(el);
   }
