@@ -52,7 +52,7 @@
       { w: 'Concrete tank', k: 'mtank', what: 'A tank of concrete or brick, built on the roof', not: 'masonry tank, square tank, cement tank', hi: 'hauz, haud', mr: 'haud', gu: 'hoj', bn: 'choubachcha', ta: 'thotti', te: 'thotti', kn: 'thotti', en: 'masonry, brick tank, rcc tank, cement tank, square tank' },
       { w: 'Solar water heater', k: 'heater', what: 'Tubes or a flat plate with a tank for hot water', en: 'geyser, giser, solar geyser, hot water, water heater' },
       { w: 'Duct opening', k: 'duct', what: 'An opening in the roof for light and air', not: 'tattar, shaft, open area', hi: 'jaal, tatter, aangan, chowk, roshandan', mr: 'chowk', gu: 'chok', bn: 'uthon', ta: 'muttram', en: 'shaft, ots, open to sky, skylight, light well, courtyard, grill cover, duct cover' },
-      { w: 'Grill cover', what: 'The steel grill over a duct opening. Legs may stand on it', not: 'tattar', hi: 'jaal', was: 'net, grating' },
+      { w: 'Grill cover', what: 'The steel grill over a duct opening. Columns may be placed on it', not: 'tattar', hi: 'jaal', was: 'net, grating' },
       { w: 'Roof over the duct', what: 'A sheet on four posts above a duct opening', not: 'shade over the duct' },
       { w: 'AC unit', k: 'ac', what: 'The outdoor unit of an air conditioner', was: 'AC', en: 'outdoor unit, split, condenser, compressor, air conditioner' },
       { w: 'Desert cooler', k: 'cooler', what: 'An air cooler with water', hi: 'kooler', en: 'air cooler, water cooler' },
@@ -74,7 +74,8 @@
       { w: 'Existing panels', k: 'theirs', what: 'Solar panels that are already on the roof', hi: 'purana, purane', was: 'existing plant', en: 'old panels, old system, solar plant' },
       { w: 'Proposed table', k: 'table', what: 'One more table of the new system', en: 'new table, new panels, solar panels, structure' },
     ] },
-    { name: 'Around the house', list: [
+    { name: 'Surroundings', list: [
+      { w: 'Surroundings', what: 'All that is around the house: neighbours, trees, towers, lines, roads. The third step of the Build tab', was: 'around, around the house' },
       { w: 'Neighbour', k: 'neighbour', what: 'A building beside or near the house, named by its side: Left neighbour, Rear neighbour 2', hi: 'padosi', mr: 'shejari', gu: 'padoshi', bn: 'pasher bari', ta: 'pakkathu veedu', te: 'pakka illu', kn: 'pakkada mane', en: 'building, next house' },
       { w: 'Tree', k: 'tree', what: 'Any tree but a palm', hi: 'ped, peepal', mr: 'jhaad, zaad', gu: 'jhaad', bn: 'gachh', ta: 'maram', te: 'chettu', kn: 'mara', en: 'neem, ashoka, mango, banyan' },
       { w: 'Coconut palm', k: 'palm', what: 'A palm with a thin trunk and a crown at its top', hi: 'nariyal, khajoor', mr: 'naral, maad', gu: 'nariyeli, naliyer', bn: 'narkel', ta: 'thennai, thennai maram, thengu', te: 'kobbari, kobbari chettu', kn: 'tengina mara, thengina', en: 'palm tree, date palm, areca' },

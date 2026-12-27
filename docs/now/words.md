@@ -67,7 +67,7 @@ objects; a spelling that is one letter off is found by itself. The local words a
 | **Concrete tank** | A tank of concrete or brick, built on the roof | masonry tank, square tank, cement tank | Hindi hauz, haud; Gujarati hoj; Bengali choubachcha; Tamil thotti; English masonry, brick tank, rcc tank, cement tank, square tank |
 | **Solar water heater** | Tubes or a flat plate with a tank for hot water |  | English geyser, giser, solar geyser, hot water, water heater |
 | **Duct opening** | An opening in the roof for light and air | tattar, shaft, open area | Hindi jaal, tatter, aangan, chowk, roshandan; Gujarati chok; Bengali uthon; Tamil muttram; English shaft, ots, open to sky, skylight, light well, courtyard, grill cover, duct cover |
-| **Grill cover** | The steel grill over a duct opening. Legs may stand on it | tattar, *net, grating* |  |
+| **Grill cover** | The steel grill over a duct opening. Columns may be placed on it | tattar, *net, grating* |  |
 | **Roof over the duct** | A sheet on four posts above a duct opening | shade over the duct |  |
 | **AC unit** | The outdoor unit of an air conditioner | *AC* | English outdoor unit, split, condenser, compressor, air conditioner |
 | **Desert cooler** | An air cooler with water |  | Hindi kooler; English air cooler, water cooler |
@@ -89,10 +89,11 @@ objects; a spelling that is one letter off is found by itself. The local words a
 | **Existing panels** | Solar panels that are already on the roof | *existing plant* | Hindi purana, purane; English old panels, old system, solar plant |
 | **Proposed table** | One more table of the new system |  | English new table, new panels, solar panels, structure |
 
-### Around the house
+### Surroundings
 
 | Word | What it is | Not | The search understands |
 |---|---|---|---|
+| **Surroundings** | All that is around the house: neighbours, trees, towers, lines, roads. The third step of the Build tab | *around, around the house* |  |
 | **Neighbour** | A building beside or near the house, named by its side: Left neighbour, Rear neighbour 2 |  | Hindi padosi; Marathi shejari; Gujarati padoshi; Bengali pasher bari; Tamil pakkathu veedu; Telugu pakka illu; Kannada pakkada mane; English building, next house |
 | **Tree** | Any tree but a palm |  | Hindi ped, peepal; Marathi jhaad, zaad; Bengali gachh; Tamil maram; Telugu chettu; Kannada mara; English neem, ashoka, mango, banyan |
 | **Coconut palm** | A palm with a thin trunk and a crown at its top |  | Hindi nariyal, khajoor; Marathi naral, maad; Gujarati nariyeli, naliyer; Bengali narkel; Tamil thennai, thennai maram, thengu; Telugu kobbari, kobbari chettu; Kannada tengina mara, thengina; English palm tree, date palm, areca |

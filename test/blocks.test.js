@@ -370,7 +370,7 @@ test('a civil block may not stand on a wall, a tank, a duct or a kept free area'
   let g = kitSite(8000, 12000, 700, [4000, cyFor(240)]).g;                     // 40 on the wall
   assert.ok(!g.fit.ok); assert.match(g.fit.why, /Front block \d is 40 mm on the front wall/);
   const put = (kind, o) => kitSite(8000, 12000, 700, [4000, 6000], (plan, h) => { plan.blocks.push(PL.makeBlock(plan, kind, [4000 - 1090, 6000 + KG.vF], Object.assign({ on: h.id }, o || {}))); }).g;
-  g = put('tank'); assert.ok(!g.fit.ok); assert.match(g.fit.why, /Front block 1 is on the water tank 1,000 L/);
+  g = put('tank'); assert.ok(!g.fit.ok); assert.match(g.fit.why, /Front block 1 is on the water tank/);
   g = put('duct'); assert.ok(!g.fit.ok); assert.match(g.fit.why, /is on the duct/);
   g = put('free'); assert.ok(!g.fit.ok); assert.match(g.fit.why, /keep-out area$/);
 });
@@ -706,7 +706,7 @@ test('6.10: the door of the mumty, where it is set, and what stands where it ope
   const t = plan.tables.find((x) => x.ours !== false);
   Object.assign(t, { cx: 2400, cy: 6200, az: 180 });
   res = R.evaluate(plan, SK);
-  assert.match(doorIssues()[0].text, /Table 1 is 1,615 mm above the roof over its swing; the door is 2,100 mm high/);
+  assert.match(doorIssues()[0].text, /Table 1 is 1,615 mm above the roof in its swing area, the door 2,100 mm high/);
   Object.assign(t, { cx: 2400, cy: 6800, az: 0 });
   res = R.evaluate(plan, SK);
   assert.match(doorIssues()[0].text, /column R1 of Table 1 is in its swing area/);
@@ -1276,7 +1276,7 @@ test('6.9: the Electrical layout: a duct, the cable to order by App settings, th
   res = R.evaluate(plan, SK);
   let el = res.issues.filter((q) => q.ref && q.ref.elec);
   assert.ok(el.some((q) => q.level === 'warn' && /^The meter board is on wall 4, where the left neighbour stands against it/.test(q.text) && q.ref.part === 'meter'));
-  assert.ok(el.some((q) => q.level === 'warn' && /^The DC cable \(Table 1 to the DCDB\) crosses the keep free area/.test(q.text) && q.ref.cable === 'dc:' + tid));
+  assert.ok(el.some((q) => q.level === 'warn' && /^The DC cable \(Table 1 to the DCDB\) crosses the keep-out area/.test(q.text) && q.ref.cable === 'dc:' + tid));
   assert.ok(!el.some((q) => /direct sun/.test(q.text)), 'the sun only once the shade is counted');
   assert.ok(el.some((q) => q.level === 'note' && /not laid yet/.test(q.text)));
   R.shadeOf(plan, SK, res);

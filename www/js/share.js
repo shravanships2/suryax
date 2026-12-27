@@ -456,7 +456,7 @@
     } });
   };
 
-  /* 6.15.1 (G2): the Checklist is the six steps of the plan (Roof, On the roof, Around, Panels, Check, Share), each done,
+  /* 6.15.1 (G2): the Checklist is the six steps of the plan (Roof, On the roof, Surroundings, Panels, Check, Share), each done,
      to do or with a fault, with what it still needs; a tap goes there. Then the design checks and Mark as verified. */
   H.checks = function () {
     const st = A.state, p = st.plan;

@@ -842,9 +842,9 @@
     const cols = h('div', { class: 'cd stepper' },
       h('small', { text: 'Panels in a row' }),
       h('div', { class: 'stp' },
-        h('button', { 'aria-label': 'Panels in a row: one less', text: '−', onclick: () => { if (g.cols > 1) setTable(g.id, (x) => { x.cols--; x.skip = (x.skip || []).filter((i) => i < x.rows * x.cols); }, 'size'); } }),
+        h('button', { 'aria-label': 'Panels in a row: decrease', text: '−', onclick: () => { if (g.cols > 1) setTable(g.id, (x) => { x.cols--; x.skip = (x.skip || []).filter((i) => i < x.rows * x.cols); }, 'size'); } }),
         h('b', { class: 'num', text: String(g.cols) }),
-        h('button', { 'aria-label': 'Panels in a row: one more', text: '+', onclick: () => setTable(g.id, (x) => { x.cols++; const old = x.cols - 1; x.skip = (x.skip || []).map((i) => Math.floor(i / old) * x.cols + (i % old)); }, 'size') })));
+        h('button', { 'aria-label': 'Panels in a row: increase', text: '+', onclick: () => setTable(g.id, (x) => { x.cols++; const old = x.cols - 1; x.skip = (x.skip || []).map((i) => Math.floor(i / old) * x.cols + (i % old)); }, 'size') })));
     const rowsCell = h('div', { class: 'cd stepper' }, h('small', { text: 'Rows' }), h('div', { class: 'stp' }, [1, 2, 3].map((n) => h('button', { class: g.rows === n ? 'on' : '', text: String(n), onclick: () => setTable(g.id, (x) => { x.rows = n; x.skip = (x.skip || []).filter((i) => i < x.rows * x.cols); }, 'size') }))));
     const size = [cols, rowsCell, cell('Portrait', g.t.portrait === false ? 'No, landscape' : 'Yes', () => setTable(g.id, (x) => { x.portrait = x.portrait === false; })), panelsCell(g)], pos = [], own = [];
     const up = [cell('Column height', h('span', { class: 'ln' }, h('b', { class: 'num sm', text: U.mm(g.front) + '×' + U.mm(g.back) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' × ' + U.ft(g.back) }) : null), () => legsSheet(g))];
@@ -872,9 +872,9 @@
   function theirCard(t, g) {
     const resize = (x, cols, rows) => { const old = x.cols; x.skip = (x.skip || []).filter((i) => i % old < cols && Math.floor(i / old) < rows).map((i) => Math.floor(i / old) * cols + (i % old)); x.cols = cols; x.rows = rows; };
     const step = (label, n, max, set) => h('div', { class: 'cd stepper' }, h('small', { text: label }), h('div', { class: 'stp' },
-      h('button', { 'aria-label': label + ': one less', text: '−', onclick: () => { if (n > 1) setTable(g.id, (x) => set(x, n - 1)); } }),
+      h('button', { 'aria-label': label + ': decrease', text: '−', onclick: () => { if (n > 1) setTable(g.id, (x) => set(x, n - 1)); } }),
       h('b', { class: 'num', text: String(n) }),
-      h('button', { 'aria-label': label + ': one more', text: '+', onclick: () => { if (n < max) setTable(g.id, (x) => set(x, n + 1)); } })));
+      h('button', { 'aria-label': label + ': increase', text: '+', onclick: () => { if (n < max) setTable(g.id, (x) => set(x, n + 1)); } })));
     const edge = (label, key, min, max) => cell(label, A.len(g.t[key]), () => pad({ title: label + ' above the roof', sub: 'For shade only.', value: g.t[key], min, max, onDone: (v) => setTable(g.id, (x) => { x[key] = v; if (x.back < x.front) x.back = x.front; x.kind = x.front < 900 ? 'low' : 'raised'; }) }));
     C.draw(t, {
       size: [step('Panels in a row', g.cols, 40, (x, n) => resize(x, n, x.rows)), step('Rows', g.rows, 12, (x, n) => resize(x, x.cols, n)), panelsCell(g)],

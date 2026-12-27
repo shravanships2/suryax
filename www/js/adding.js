@@ -2,7 +2,7 @@
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
 /* 7.0.0 (Bharat, 27 Dec 2026: "anyone in our team should be able to build a plan quickly and easily on any Indian roof, in any of our cities"): a plan built in three steps, the
-   tray of the Build tab (RP.adding): Roof, On the roof, Around. On a new plan they lead: the next question comes by itself and one filled button ends a step; on a plan that is
+   tray of the Build tab (RP.adding): Roof, On the roof, Surroundings. On a new plan they lead: the next question comes by itself and one filled button ends a step; on a plan that is
    made they are the way to any part of it, the same screens for building and for correcting. The order is that of the walk over the roof and that of the printed form.
    Counted against build 180 on three houses: docs/next/build-process.md.
 
@@ -29,7 +29,7 @@
     ['Electrical and air', ['ac', 'cooler', 'dish', 'mast', 'vent']],
     ['Use of the roof', ['dry', 'sit', 'pray', 'pots', 'walk', 'free', 'box']],
     ['Outside of the walls', ['chajja', 'balcony', 'gate2', 'gate1', 'floor']],
-    ['Around the house', ['neighbour', 'tree', 'palm', 'tower', 'powerline', 'pole', 'ohtank', 'hoarding']],
+    ['Surroundings', ['neighbour', 'tree', 'palm', 'tower', 'powerline', 'pole', 'ohtank', 'hoarding']],
     ['Solar', ['theirs', 'table']],
     ['Roof edge and roof type', ['@par', '@open', '@rail', '@faces', '@concrete', '@stone', '@sheet', '@tile']],
   ];
@@ -99,7 +99,7 @@
   function head() {
     const need = AD.required();
     return h('div', { class: 'ad-h' },
-      h('div', { class: 'seg', data: { steps: 1 } }, ['Roof', 'On the roof', 'Around'].map((x, i) => h('button', { class: (st.step === i ? 'on' : '') + (made(plan()) && doneStep(i) ? ' dn' : ''), data: { step: i }, 'aria-current': st.step === i ? 'step' : null, onclick: () => go(i) }, made(plan()) && doneStep(i) && st.step !== i && !need ? ic('check', 15) : null, h('span', { text: x })))),
+      h('div', { class: 'seg', data: { steps: 1 } }, ['Roof', 'On the roof', 'Surroundings'].map((x, i) => h('button', { class: (st.step === i ? 'on' : '') + (made(plan()) && doneStep(i) ? ' dn' : ''), data: { step: i }, 'aria-current': st.step === i ? 'step' : null, onclick: () => go(i) }, made(plan()) && doneStep(i) && st.step !== i && !need ? ic('check', 15) : null, h('span', { text: x })))),
       need ? h('button', { class: 'ad-req', data: { act: 'required' }, 'aria-label': need + (need === 1 ? ' measurement' : ' measurements') + ' required', onclick: () => AD.measure() }, ic('ruler', 18), h('b', { class: 'num', text: String(need) })) : null);
   }
   // (with the way on in it, it stays at the foot of the tray however long the step is)
@@ -349,7 +349,7 @@
   function onStep(t) {
     t.appendChild(h('div', { class: 'ad-g', data: { ask: 1 } }, AD.first(plan()).map((k) => tile(k)), allTile()));
     // the filled button is for a new plan on its way; a plan that is made shows what is there in its place
-    if (first()) t.appendChild(foot(next('Next: Around', () => stepDone('o', 2), 'around')));
+    if (first()) t.appendChild(foot(next('Next: Surroundings', () => stepDone('o', 2), 'around')));
     placed(t, (w) => w.own && w.id !== (house() || {}).id);
   }
   /* what is there already, by its name: a thing under the panels or behind a wall is found here */
@@ -377,7 +377,7 @@
       const hit = AD.find(q);
       box.innerHTML = '';
       if (hit) { box.appendChild(hit.length ? h('div', { class: 'adds' }, hit.map(one)) : h('p', { class: 'cap', text: 'No object with this name. Other object: a block of any size.' })); if (!hit.length) box.appendChild(h('div', { class: 'adds' }, one('box'))); return; }
-      const gs = o && o.ground ? GROUPS.filter((g) => g[0] === 'Around the house') : GROUPS.slice(0, -1);
+      const gs = o && o.ground ? GROUPS.filter((g) => g[0] === 'Surroundings') : GROUPS.slice(0, -1);
       for (const [name, list] of gs) box.append(h('div', { class: 'lbl', text: name }), h('div', { class: 'adds' }, list.map(one)));
     };
     const api = sheet({ title: 'All objects', tall: true, content: () => [finder('Search objects', (v) => { q = v; draw(); }), box] });
