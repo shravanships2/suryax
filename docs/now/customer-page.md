@@ -48,7 +48,7 @@ other designs), and Customer responses on Home.
 
 | What | Where |
 |---|---|
-| The design as the page gets it | `www/js/engine/link.js`: `pack`, `unpack`, `mark`, `planFor`, `steps`, `stepsOf` (the steps of a link already sent, brought to today's), `TERMS` |
+| The design as the page gets it | `www/js/engine/link.js`: `pack`, `unpack`, `mark`, `planFor`, `steps`, `stepsOf` (a link already sent keeps the steps it was sent with; only the two lines of 6.20 and 6.21 that he took out on 27 Dec are put right on the page), `TERMS` |
 | The page | `www/design.html`, `www/css/design.css`, `www/js/page/stage.js` (roof and camera), `story.js` (the parts and their words, the sun's control, the steps), `answer.js` (approve, change, share, the record), `page.js` (loading, scroll, full view, tour, the word to Arka) |
 | The app's side | `www/js/linkui.js` (`RP.linkui`) |
 | The QR code | `www/js/engine/qr.js` |
@@ -82,6 +82,9 @@ without touching the web: `docs/now/release.md`.
 - "Next steps: remove step 5. Step 4 says only Switch-on." and the line that "fills as the customer scrolls ... and it goes back when they scroll up." (27 Dec)
 - The customer's name and city only; links on Arka's test database are for testing only; openings are shown to the team; links never expire (18 Dec).
 - The page speaks to the customer, so "you" is right there; the rest of the word standard holds. ST Green Energy is the company on it; SuryaX stands only in the last line of the foot.
+
+**The page on the web is made from the code of the live app** (`main`), never from that of a version on trial: a change on `suryax-next`, be it one heading, waits for his "go live" and is seen until then in the preview (`release.md`). `web-static` is
+pushed as the last step only, for the push puts the page live at once; `main` is never pushed for the page: that releases SuryaX.
 
 ## Traps
 

@@ -68,12 +68,13 @@ Bharat Tyagi, founder; he signs as Shravan Chaudhary, CEO. He tests each build o
 | `docs/now/release.md` | Running, testing, building, releasing, going live |
 | `docs/now/files.md` | Every file of the code in a line, and the traps that are not of one area |
 | `docs/decisions.md`, `docs/open-points.md`, `docs/next-steps.md` | One of each. Kept, not copied |
+| `docs/training.md` | The texts of Training in the app, made by `node tools/training.mjs md`, not edited by hand |
 | `docs/look/`, `docs/next/` | The look's style and rounds; the brief, plan and reports of 7.0 |
 | `docs/archive/` | Everything older: the handover of 6.21, the proposals with their pictures, the story of every version |
 
 ## With every change
 
 1. The engine tests and the finger flows it touches (`docs/now/release.md`); size, sun and shade for Agra and at least four other cities before a release.
-2. **The file of `docs/now/` it changes is rewritten where it is no longer true**, not added to. A decision of his: a line in `decisions.md`. An assumption: a line in `open-points.md`.
+2. **The file of `docs/now/` it changes is rewritten where it is no longer true**, not added to. A decision of his, in his words: a line in `decisions.md`. An assumption, or something decided without words of his: a line in `open-points.md`.
 3. The line in **Now** above, when a version is released. What a version brought: a row in `docs/versions.md`.
 4. When the engine, the 3D scene or the customer's page changed and he has said that it goes live: the page on the web is made again.

@@ -33,7 +33,7 @@ A plan from before 7.0 has no `rules`: it goes by what its phone had on the day 
 The server's side is in Arka's test database (`arka.md`): `suryax_me` answers `manage` and `settings_version`; `suryax_settings_get(p_have)`; `suryax_settings_set(p_body, p_base, p_app)` refuses `not_allowed`, `invalid_value`, `too_big` (2 MB), `stale_version`.
 **The lock is on the server**; what the app greys out is for the person.
 
-- **Every phone** asks at the login, at the start, when the network is back and when it is taken up after ten minutes; the body comes only when it is newer. The last copy works for days without a network. A login that may not change them gets the company's values back
+- **Every phone** asks at the login, at the start, when the network is back and when it is taken up after ten minutes; the body comes only when it is newer. The last copy and the login have no end: a phone without a network works with them for as long as it takes, a week as a day. A login that may not change them gets the company's values back
   with every save (`company.js`, `guard`).
 - **The Owner's phone** sends a change by itself 6 s after the last one, or as the settings close or the phone is put away: a run of changes is one version. Without a network it waits. When another phone's version came in between, "Company settings differ" lists
   every setting that differs with both values (`T.lines`), before anything is written.
@@ -57,7 +57,7 @@ The server's side is in Arka's test database (`arka.md`): `suryax_me` answers `m
 - **A screen that shows a rule reads `A.PS()`, not `A.S`**: the plan may keep another value.
 - The settings of a phone are saved: a new default reaches no phone that has the app already unless `A.upgrade` moves it and `SETTINGS.version` goes up. The body in Arka carries its version and goes through the same steps.
 - `walkway` is read by nothing and must stay in `SETTINGS`: the mark of every design that was sent counts it.
-- A phone that has been without a network cannot be locked until it is online again: what it changes on itself never reaches Arka.
+- A login that loses the right while its phone has no network keeps it on that phone until it is online again (a login that never had it is locked with or without one): what it changes there never reaches Arka.
 - Never write a password, a key or the page's real address into a default: the repository is public.
 
 ## How to test it

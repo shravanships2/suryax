@@ -10,11 +10,11 @@ index.html?demo=1                       # the sample site; more on the link: &ta
 tools/dev/tests.sh [test/file.js ...]   # engine tests (node), about 160 s for all
 tools/dev/fingers.sh <flow> [<flow>]    # finger tests of chosen flows on a copy of the tree; SHOTS=<folder> keeps pictures, LIMIT=<seconds>
 tools/dev/ci.sh <branch> [seconds]      # what GitHub says of the newest run of a branch; waits that long
-node tools/dev/hand.cjs start &         # the app worked by hand, step by step, from the command line
+node tools/dev/hand.cjs start &         # the app worked by hand, step by step, from the command line; a second one beside it: HAND=<name> in front of every call
 ```
 
-- A Chrome with playwright is needed: in Claude's cloud session `NODE_PATH=/opt/node-tools/node_modules` in front. **Two cores**: the scripts above wait for one lock (`/tmp/suryax-heavy.lock`), so two heavy runs never
-  disturb each other's times.
+- A Chrome with playwright is needed: in Claude's cloud session `NODE_PATH=/opt/node-tools/node_modules` in front. **Two cores**: `tests.sh` and `fingers.sh` wait for one lock (`/tmp/suryax-heavy.lock`), so two heavy runs never
+  disturb each other's times; `hand.cjs` takes none, and a script without it that runs longer than 20 seconds gets `flock -w 3000 /tmp/suryax-heavy.lock` in front.
 - **All finger tests take about 45 minutes here and are not run here**: push a branch `next/<name>`, GitHub runs them on six machines in about 20 minutes and builds nothing.
 - `FINGERS_FRAME=800` makes each frame of a glide take 800 ms, `FINGERS_HINT=full` draws text as wide as the build machine does, `FINGERS_SLOW=3` slows the page: a check that fails only on the build machine shows here with one of them.
 - A check that waits a fixed time fails there sooner or later: wait for the state it checks.
@@ -29,6 +29,8 @@ node tools/dev/hand.cjs start &         # the app worked by hand, step by step, 
 | `tools/opens.sh` | The gate of every release: the app opens on an Android emulator with both graphics back ends |
 
 **Before each release** (Bharat, 27 Dec): all size, sun, shade and screen tests, for Agra and at least four other cities.
+
+**A commit**: the first line says what is new (with the version while one is being made), the reasons below, the last line is `Co-Authored-By: Claude <noreply@anthropic.com>`. English, no long dash, no private name or number.
 
 ## GitHub
 

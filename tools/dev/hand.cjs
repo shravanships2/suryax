@@ -4,16 +4,19 @@
      NODE_PATH=/opt/node-tools/node_modules node tools/dev/hand.cjs start [port] &        (W=360 H=740 DPR=2 LEAD='{"name":"...","city":"..."}' WWW=<folder> in front)
      node tools/dev/hand.cjs 'await tap("New plan")' ['await shot("home")' ...]            each argument is run in turn; what it returns is printed
      node tools/dev/hand.cjs stop
+   Two at once: HAND=<name> in front of every one of these lines. It takes no lock (/tmp/suryax-heavy.lock).
    Words of the hand: tap(what) (a text on the screen, a css selector, or [x, y]), hold(x, y), drag([x, y], [x, y], ms), pinch(k), keys("3200") (the number pad), type(selector, text), login(),
    see() (what can be tapped now, with its place), top() (the text of the sheet, tray or screen on top), shot(name), wait(ms), app(fn, arg) (runs in the page), count() (taps, digits, drags, seconds so far).
    Arka is a stand-in that knows one lead (LEAD) and keeps plans as SuryaX Test does; WhatsApp is not there: messages are kept in window.__sent. */
 const http = require('http'), fs = require('fs'), path = require('path');
-const PORTF = '/tmp/suryax-hand.port', args = process.argv.slice(2);
+const PORTF = '/tmp/suryax-hand' + (process.env.HAND ? '-' + process.env.HAND.replace(/[^\w]/g, '') : '') + '.port', args = process.argv.slice(2);
 if (args[0] !== 'start') {
   const port = fs.existsSync(PORTF) ? Number(fs.readFileSync(PORTF, 'utf8')) : 0;
   if (!port) { console.error('not started: node tools/dev/hand.cjs start &'); process.exit(1); }
   (async () => { for (const a of args) { const r = await fetch('http://127.0.0.1:' + port + '/', { method: 'POST', body: a }).then((x) => x.text()).catch((e) => 'gone: ' + e.message); console.log(r); if (/^ERROR/.test(r)) process.exit(1); } })();
 } else (async () => {
+  // one hand at a time by that name: a second one took over the port file of the first, which was then worked by two people at once
+  if (fs.existsSync(PORTF) && await fetch('http://127.0.0.1:' + fs.readFileSync(PORTF, 'utf8') + '/', { method: 'POST', body: "'here'" }).then((x) => x.ok).catch(() => false)) { console.error('a hand is at work already: put HAND=<another name> in front of this and of every call, or stop that one'); process.exit(1); }
   const { companySettings } = require('../../test/ui/standins.cjs'), set = { settings: [], settingsCalls: [] };
   const { chromium } = require('playwright'), www = path.resolve(process.env.WWW || path.join(__dirname, '../../www')), SHOTS = process.env.SHOTS || '/tmp/hand', W = Number(process.env.W || 360), H = Number(process.env.H || 740);
   fs.mkdirSync(SHOTS, { recursive: true });
