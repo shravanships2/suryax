@@ -50,7 +50,7 @@ In files of others, only the places you named: `arka.js` (`K.apply`: the city of
 | A part of a roof | `part700.cjs` reads every word of the document, message, summary, cards and the customer's page: no length or area of the drawn roof |
 | Screens | `adding700.cjs`: at 360 x 740 and 360 x 640 every label has 6 px to its side, letters are 12 px, targets 44 px, the 3D view as high as in build 180, the pad over nothing of it |
 | Speed, build 180 and now, four times slower than this computer (`process-speed.cjs`, 7 tries, three plans) | from a typed size to the panels laid out 243, 149, 243 ms and 187, 132, 227; to their shade and units 521, 426, 515 and 492, 393, 535. A finger on the view: 18, 23, 18 frames a second and in step 2 19, 25, 18, in step 3 19, 22, 16 (the software renderer; it swings by 2 from run to run) |
-| GitHub | PLACE-GITHUB |
+| GitHub | run 99 of `next/a2-build` (3e3dfd3): engine tests and all finger tests pass |
 
 ## Weak, or not done
 
@@ -77,7 +77,7 @@ a part; the beam shares of five of the six month tables (derived; Delhi's is mea
 
 ## For Bharat
 
-1. Brick slab roofs (Kolkata, Kanpur): treated as stone slab, so no panels. Is that right?
+1. Brick slab roofs (Agra 13%, Dehradun 17%, Kanpur 7% of the urban households in 2011): treated as stone slab, so no panels. Is that right?
 2. Units per kW a year for Dehradun, Hyderabad and Kolkata.
 3. The main line now counts the worst day of the year, not 21 December: some Agra plans show more panels than before (2 of 12 in the trial).
 4. The points of `indian-roofs.md` that could not be confirmed, with a local installer.
