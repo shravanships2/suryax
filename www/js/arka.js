@@ -62,7 +62,7 @@
   const errText = (e) => (e && (e.code === 'network' || e.code === 'server' || e.code === 'busy') ? 'No connection to Arka. Try again when the phone is online.' : e && e.code === 'ended' ? WHY.ended : 'Arka returned an error (' + ((e && e.code) || 'error') + '). Try again.');
   const when = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const kwText = (kw) => (RP.report && RP.report.kwText ? RP.report.kwText(kw || 0) : (kw || 0) + ' kW');
-  const appText = () => { const v = app().state.version, n = TEST ? TA.name : 'SuryaX'; return v ? n + ' ' + v.version + (v.build ? ', build ' + v.build : '') : n; };
+  const appText = K.appName = () => { const v = app().state.version, n = TEST ? TA.name : 'SuryaX'; return v ? n + ' ' + v.version + (v.build ? ', build ' + v.build : '') : n; };
   const digitsOf = (s) => { const d = String(s || '').replace(/\D/g, ''); return d.length === 12 && d.startsWith('91') ? d.slice(2) : d; };
   const surveyWhen = (t) => { const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
   const closeSheets = () => { let n = 0; while (n++ < 12 && RP.ui.back()); };
@@ -155,12 +155,18 @@
     if (!me || !me.staff_id) return { error: 'This login is not linked to a team member in Arka. Contact Shravan.' };
     if (!me.active) return { error: WHY.not_staff };
     if (!me.use) return { error: WHY.suryax_off };
-    s.me = { staff_id: me.staff_id, name: me.name || '', phone: me.phone || phone, settings: !!me.settings };
+    s.me = meOf(me, phone);
     session = s; checkedAt = Date.now();
     await keep();
     RP.linkui.host(pageHost(me));
+    // 7.0.0: the company's settings, when Arka has newer ones than this phone (not waited for: the login goes on)
+    RP.company.meet(me).catch(() => {});
     return { ok: true };
   };
+  /* the person logged in, as the phone keeps it: settings: may change Arka's Settings (the page's address); manage: may change SuryaX's company settings (the Owner; company.js) */
+  const meOf = (me, phone, was) => ({ staff_id: me.staff_id, name: me.name || (was && was.name) || '', phone: me.phone || phone || (was && was.phone) || '', settings: !!me.settings, manage: !!me.manage, settings_version: me.settings_version });
+  // the server refused a change of the company settings: this login may not (any more)
+  K.mayNot = () => { if (session && session.me) { session.me.manage = false; keep(); } };
   K.logout = async function () {
     const s = session;
     session = null;
@@ -294,8 +300,9 @@
       checkedAt = Date.now();
       if (!me || !me.staff_id || !me.active) return lockOut('not_staff');
       if (!me.use) return lockOut('suryax_off');
-      if (session && session.me) { session.me = { staff_id: me.staff_id, name: me.name || session.me.name, phone: me.phone || session.me.phone, settings: !!me.settings }; await keep(); }
+      if (session && session.me) { session.me = meOf(me, '', session.me); await keep(); }
       RP.linkui.host(pageHost(me));
+      await RP.company.meet(me);
     } catch (e) { /* no network: work on with the login kept on the phone */ }
   };
   // the address of the customer's page (SuryaX Test needs none to try the design link: its links do not open)
@@ -837,7 +844,7 @@
     const p = app().state.plan;
     if (!p) return;
     const s = await syncState(), L = p.lead, st = L ? stateOf(p.id, s) : null, pdf = L ? pdfState(p.id, s) : null;
-    sheet({ title: L ? 'Linked lead' : 'Link to lead', sub: L ? 'Every change is saved on this phone and synced to this lead in Arka automatically.' : 'This plan is saved on this phone only. Link it to a lead to sync it with Arka.', content: (api) => [
+    sheet({ title: L ? 'Linked lead' : 'Link to lead', sub: L ? 'Synced to this lead in Arka automatically.' : 'Saved on this phone only. A linked plan is synced with Arka.', content: (api) => [
       L ? h('div', { class: 'g' },
         h('div', { class: 'c' }, h('span', { class: 'it soft', html: icon('user', 18) }),
           h('div', { class: 'm' }, h('div', { class: 't', text: [L.code, L.name].filter(Boolean).join(' · ') }), h('div', { class: 's' + (st.kind === 'err' ? ' r' : ''), data: { arka: st.kind }, text: st.text }))),

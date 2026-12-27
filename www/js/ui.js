@@ -56,9 +56,12 @@
     const scrim = h('div', { class: 'scrim' + (opts.low || opts.clear ? ' clear' : '') });
     const body = h('div', { class: 'sheet-body' });
     // opts.sub may be a function: worked out again when the sheet is drawn again (refresh)
-    const subOf = () => (typeof opts.sub === 'function' ? opts.sub() : opts.sub);
+    /* 7.0.0: opts.company: a sheet of Company settings. On a phone whose login may not change them (company.js) it opens to be read: "Set by the company" under its name, and nothing in it
+       takes a tap but what leads to another such sheet ([data-go]) */
+    const ro = () => !!(opts.company && RP.company && !RP.company.may());
+    const subOf = () => (ro() ? 'Set by the company' : typeof opts.sub === 'function' ? opts.sub() : opts.sub);
     const sub0 = subOf();
-    const subEl = sub0 ? h('div', { class: 'small', text: sub0 }) : null;
+    const subEl = sub0 ? h('div', { class: 'small' + (ro() ? ' lockl' : '') }, ro() ? ic('lock', 15) : null, h('span', { text: sub0 })) : null;
     const el = h('div', { class: 'sheet' + (opts.tall ? ' tall' : '') + (opts.low ? ' low' : '') + (opts.dark ? ' dark' : '') + (opts.cls ? ' ' + opts.cls : '') },
       h('div', { class: 'grab' }),
       opts.title ? h('div', { class: 'sheet-head' },
@@ -85,10 +88,11 @@
          from it (a number pad, a list) and comes back with the new value when that step closes. */
       refresh() {
         if (closed || typeof opts.content !== 'function') return;
-        if (subEl && typeof opts.sub === 'function') subEl.textContent = subOf() || '';
+        if (subEl && (typeof opts.sub === 'function' || opts.company)) subEl.lastChild.textContent = subOf() || '';
         const keep = body.scrollTop;
         body.innerHTML = '';
         add(body, opts.content(api));
+        if (ro()) readOnly(el, body);
         body.scrollTop = keep;
       },
       isOpen: () => !closed,
@@ -103,7 +107,33 @@
     // two frames, so the slide-in runs from the starting place
     requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('in'); scrim.classList.add('in'); }));
     if (opts.content) add(body, typeof opts.content === 'function' ? opts.content(api) : opts.content);
+    if (ro()) readOnly(el, body);
     return api;
+  }
+  /* what only changes something (Add, Delete, Restore, Save) is not there at all; a value stands as text, and an example of what to enter says nothing to somebody who enters nothing */
+  function readOnly(el, body) {
+    el.classList.add('ro');
+    const ours = (x) => !x.closest('[data-go]');
+    for (const x of body.querySelectorAll('.bt,.ib')) if (ours(x)) x.remove();
+    for (const x of body.querySelectorAll('.acts,.pad')) if (!x.children.length) x.remove();
+    for (const x of body.querySelectorAll('button,input,textarea,select,[role=button]')) if (ours(x)) { x.disabled = true; x.tabIndex = -1; x.setAttribute('aria-disabled', 'true'); if (x.placeholder !== undefined && !x.value) x.placeholder = 'Not set'; if (x.localName !== 'button' && x.localName !== 'input') x.onclick = null; }
+  }
+
+  /* 7.0.0: the rows of the settings, one way for all three places: a name, a line under it where it says more than the name, the value now; a tap opens what changes it (go: another
+     sheet of settings, open to everyone). sw: a switch, on or off by one tap; back: under the row, "Company: 300 mm" and the way back to it */
+  function row(label, sub, value, run, o) {
+    o = o || {};
+    return h('button', { class: 'kv', data: Object.assign(o.key ? { row: o.key } : {}, o.go ? { go: 1 } : {}, o.data || {}), onclick: run }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null),
+      value == null ? null : h('span', { class: 'vv' + (o.vc ? ' ' + o.vc : ''), text: value }), o.go || o.chev ? h('span', { class: 'chv', html: icon('chev', 16) }) : null);
+  }
+  function swRow(label, sub, on, run, o) {
+    o = o || {};
+    return h('button', { class: 'kv', data: Object.assign(o.key ? { row: o.key, on: on ? '1' : '0' } : {}, o.data || {}), role: 'switch', 'aria-checked': on ? 'true' : 'false', onclick: () => run(!on) }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'sw' + (on ? ' on' : '') }));
+  }
+  const backRow = (text, run, key) => h('button', { class: 'kv backr', data: { back: key || 1 }, onclick: run }, ic('undo', 16), h('span', { class: 'k', text }), h('span', { class: 'vv', text: 'Use' }));
+  /* the rest of a list under one row, More; st: an object that remembers whether it is open while the sheet stands */
+  function more(st, draw, list) {
+    return [h('button', { class: 'kv morer', data: { act: 'more', open: st.more ? '1' : '0' }, 'aria-expanded': st.more ? 'true' : 'false', onclick: () => { st.more = !st.more; draw(); } }, h('span', { class: 'k', text: 'More' }), h('span', { class: 'chv', html: icon('chev', 16) })), st.more ? list() : null];
   }
   /* The phone's Back button: closes the sheet on top; says whether there was one. */
   function back() {
@@ -218,6 +248,9 @@
         drawSeg(); drawKeys(); show();
       } }));
     };
+    /* 7.0.0 (the lead, 27 Dec: "+6,400 mm" ran under the camera button at 360 px): the number stands whole in its room, whatever its digits, its sign and its unit: made smaller by as much as it is too
+       wide, once, not step by step */
+    const fitNum = () => { disp.style.fontSize = ''; const room = disp.clientWidth, w = disp.scrollWidth; if (room > 0 && w > room) disp.style.fontSize = Math.floor((parseFloat(getComputedStyle(disp).fontSize) * room) / w * 2 - 0.5) / 2 + 'px'; };
     const show = (rested) => {
       const t = raw ? raw : fresh ? startText() : '';
       const v = fresh ? o.value : parse();
@@ -227,6 +260,7 @@
       if (disp.textContent !== text) disp.textContent = text;
       disp.classList.toggle('dim', !raw);
       disp.classList.toggle('lng', text.length > 9);
+      fitNum();
       const av = v != null && o.signed ? Math.abs(v) : v, as = o.signed && v < 0 ? '−' : '';
       conv.textContent = len && v != null && isFinite(v) ? (unit === 'mm' ? '= ' + as + U.ft(av) + (av >= 1000 ? '  ·  ' + as + U.m(av) : '') : '= ' + as + U.mm(av) + ' mm') : '';
       let msg = o.hint || (len && unit === 'ft' ? "Feet, then ' and inches: 12'6 is 12 ft 6 in" : '');
@@ -409,7 +443,9 @@
       const presets = list.length ? h('div', { class: 'kp-pre' + (o.grid ? ' grid' : ''), style: o.grid ? { gridTemplateColumns: 'repeat(' + list.length + ', minmax(0, 1fr))' + (inRow ? ' auto' : '') } : null }, list.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { keyAt = Date.now(); take(p.value, { unit, preset: true }); } })), linkEl) : null;
       const line = lk && !inRow ? h('div', { class: 'kp-link' }, lk.text ? h('span', { text: lk.text }) : null, h('button', { data: { act: 'link' }, text: lk.label, onclick: () => lk.run(facade()) })) : null;
       // the number and its conversion at the left; at the right Measure with the phone (o.extra) and the units
-      const extraEl = o.extra ? h('button', { class: 'kp-x', 'aria-label': o.extra.label, title: o.extra.label, data: { act: 'extra' }, onclick: () => { const q = o; kept = true; api.close(); q.extra.run(); } }, ic(o.extra.icon || 'camera', 22)) : null;
+      // 7.0.0: Measure with the phone stands in the head beside the cross, so the number has the whole line; a strip has no head
+      const extraEl = o.extra ? h('button', { class: 'kp-x', 'aria-label': o.extra.label, title: o.extra.label, data: { act: 'extra' }, onclick: () => { const q = o; kept = true; api.close(); q.extra.run(); } }, ic(o.extra.icon || 'camera', 22)) : null, headEl = !isStrip && api.el.querySelector('.sheet-head');
+      if (headEl) { const was = headEl.querySelector('.kp-x'); if (was) was.remove(); if (extraEl) headEl.insertBefore(extraEl, headEl.querySelector('.cb')); headEl.classList.toggle('x', !!extraEl); }
       if (len) drawSeg();
       // 6.13.0: o.art, a drawing over the number (the section of a part, the size being typed in green)
       artNow = o.art ? h('div', { class: 'kp-art', html: typeof o.art === 'function' ? o.art(fresh ? o.value : parse()) : o.art }) : null;
@@ -422,12 +458,12 @@
         place.textContent = list.length > 4 ? '' : runSub() || (o.prov ? '' : own());
         place.hidden = !place.textContent;
         row.replaceChildren(...[place, presets, beside ? null : line].filter(Boolean));
-        top.replaceChildren(...[h('div', { class: 'kp-val' }, disp, conv, note), beside ? line : null, extraEl, len ? segEl : null].filter(Boolean));
+        top.replaceChildren(...[h('div', { class: 'kp-val' }, disp, conv, note), beside ? line : null, len ? segEl : null].filter(Boolean));
         above.replaceChildren(...[artNow, top].filter(Boolean));
       } else {
         const sm = !isStrip && api.el.querySelector('.sheet-head .small'); if (sm && typeof o.sub === 'function') sm.textContent = own();
         if (stripEl) drawStrip();
-        top.replaceChildren(...[h('div', { class: 'kp-val' }, disp, len || isStrip ? conv : null), extraEl, len ? segEl : null].filter(Boolean));
+        top.replaceChildren(...[h('div', { class: 'kp-val' }, disp, len || isStrip ? conv : null), isStrip ? extraEl : null, len ? segEl : null].filter(Boolean));
         above.replaceChildren(...[stripEl, artNow, top,
           // 7.0.0: under the strip the line of words and its link stand side by side: one line, so the view keeps its height
           stripEl ? h('div', { class: 'kp-one' }, note, line) : note,
@@ -514,5 +550,5 @@
     return el;
   }
 
-  RP.ui = { h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, typing, later, fitLabels, lastUnit: 'mm' };
+  RP.ui = { row, swRow, backRow, more, h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, typing, later, fitLabels, lastUnit: 'mm' };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

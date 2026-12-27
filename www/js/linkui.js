@@ -316,7 +316,7 @@
     // sheet asks too): then this one brings nothing new, and the signature of the customer stayed out of the sheet
     let timer = 0, seen = '';
     const known = () => JSON.stringify([mine().all[p.id] || null, LU.of(p.id) || null]);
-    const api = sheet({ title: 'Design link', sub: '3D page for the customer: the roof, the sun, the units, the approval', tall: true, cls: 'lk', content: (me) => { seen = known(); return body(me); }, onClose: () => clearInterval(timer) });
+    const api = sheet({ title: 'Design link', tall: true, cls: 'lk', content: (me) => { seen = known(); return body(me); }, onClose: () => clearInterval(timer) });
     const ask = () => { if (LU.of(p.id)) LU.refresh(p.id).then(() => { if (api.isOpen() && known() !== seen) { api.refresh(); draw(); } }).catch(() => {}); };
     ask();
     timer = setInterval(() => { if (!document.hidden) ask(); }, 20000);
@@ -333,17 +333,18 @@
     // the next step, one button
     const late = s.key === 'sent' && Date.now() - new Date(L.sent_at).getTime() > 20 * 3600000;
     const main = s.send ? [s.key === 'setup' ? 'Set the address' : s.key === 'lead' ? 'Select lead' : s.key === 'none' || s.key === 'made' || s.key === 'off' ? 'Send design link' : s.send, () => act(s)] : late ? ['Send reminder', () => LU.send({ remind: true })] : null;
-    if (main) out.push(h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'linkmain' }, onclick: () => { api.close(); setTimeout(main[1], 200); } }, ic(s.key === 'setup' ? 'gear' : s.key === 'lead' ? 'user' : 'wa', 18), main[0])));
-    if (RP.testapp && RP.testapp.on) out.push(h('p', { class: 'cap', data: { note: 'testapp' }, text: 'SuryaX Test: the link does not open on the web. Preview shows the customer\'s page.' }));
+    // 7.0.0 (the lead, 27 Dec): Preview is the second full button under it, no tile alone in a row
+    out.push(h('div', { class: 'acts pad' }, main ? h('button', { class: 'bt f bl', data: { act: 'linkmain' }, onclick: () => { api.close(); setTimeout(main[1], 200); } }, ic(s.key === 'setup' ? 'gear' : s.key === 'lead' ? 'user' : 'wa', 18), main[0]) : null,
+      h('button', { class: 'bt tn bl', data: { q: 'preview' }, onclick: () => { api.close(); LU.preview(); } }, ic('cube', 18), 'Preview')));
+    if (RP.testapp && RP.testapp.on) out.push(h('p', { class: 'cap', data: { note: 'testapp' }, text: 'SuryaX Test: the link does not open on the web.' }));
     // what can be done with it
     const url = LU.url(L && !L.off ? L : null);
     const tile = (ico, label, fn, key) => h('button', { data: { q: key }, onclick: fn }, h('span', { class: 'it soft', html: icon(ico, 22) }), h('span', { text: label }));
-    out.push(h('div', { class: 'qa lk-qa' },
-      tile('cube', 'Preview', () => { api.close(); LU.preview(); }, 'preview'),
-      url && now ? tile('wa', main ? 'Send' : 'Send again', () => { api.close(); setTimeout(() => LU.send(), 200); }, 'again') : null,
-      url ? tile('copy', 'Copy link', () => copy(url), 'copy') : null,
-      url ? tile('qr', 'QR code', () => LU.qrSheet(url, L), 'qr') : null));
-    if (!L) { out.push(h('p', { class: 'cap', text: 'The customer reviews the roof in 3D, approves the design or requests a change on the page. Openings, requests and the approval are shown here and on Home.' })); return out; }
+    if (url) out.push(h('div', { class: 'qa lk-qa three' },
+      now ? tile('wa', main ? 'Send' : 'Send again', () => { api.close(); setTimeout(() => LU.send(), 200); }, 'again') : null,
+      tile('copy', 'Copy link', () => copy(url), 'copy'),
+      tile('qr', 'QR code', () => LU.qrSheet(url, L), 'qr')));
+    if (!L) return out;
     // the changes the customer asks for, with the spot shown on the roof
     const asks = L.requests || [];
     if (asks.length) out.push(h('div', { class: 'lbl', text: 'Change requests' }), h('div', { class: 'g', data: { list: 'asks' } }, asks.map((q) => h('div', { class: 'c lk-ask' + (q.done_at ? ' ok' : ''), data: { ask: q.id } },
@@ -532,16 +533,17 @@
   }
   LU.forget = (id) => { delete kept.of[id]; delete kept.all[id]; save(); };
 
-  /* ---------- App settings: the steps the page lists ---------- */
+  /* ---------- Company settings, Design link: the steps the page lists. 7.0.0: kept as the sheet is closed ---------- */
   LU.stepsText = () => { const n = LK.steps(A.S).length; return n ? n + (n === 1 ? ' step' : ' steps') : 'Not shown'; };
   LU.stepsSheet = function (after) {
-    let list = LK.steps(A.S);
+    let list = LK.steps(A.S).map((x) => Object.assign({}, x));
+    const clean = () => list.map((x) => ({ t: String(x.t || '').replace(/\s+/g, ' ').trim(), d: String(x.d || '').replace(/\s+/g, ' ').trim() })).filter((x) => x.t), was = JSON.stringify(clean());
+    const keep = () => { if (JSON.stringify(clean()) === was || !RP.company.may()) return; A.S.linkSteps = clean(); A.saveSettings(); };
     const field = (x, k, ph, cls) => h('input', { class: 'inp ' + cls, value: x[k] || '', placeholder: ph, maxlength: k === 't' ? '80' : '40', oninput: (e) => { x[k] = e.target.value; } });
-    const api = sheet({ title: 'Next steps', sub: 'Listed on the design page after the equipment. Applies to links sent from now on.', tall: true, content: (me) => [
+    const api = sheet({ title: 'Next steps', sub: 'On the design page, after the equipment', tall: true, company: true, cls: 'set', onClose: () => { keep(); if (after) after(); }, content: (me) => [
       h('div', { class: 'g', data: { list: 'steps' } }, list.map((x, i) => h('div', { class: 'c lk-step', data: { step: String(i + 1) } }, h('b', { class: 'num', text: String(i + 1) }), h('div', { class: 'm' }, field(x, 't', 'Step', 'a'), field(x, 'd', 'Time (optional)', 'b')),
         h('button', { class: 'ib', 'aria-label': 'Remove the step', html: icon('trash', 18), onclick: () => { list.splice(i, 1); me.refresh(); } })))),
       h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt tn bl', disabled: list.length >= 8, data: { act: 'addstep' }, onclick: () => { list.push({ t: '', d: '' }); me.refresh(); } }, ic('plus', 18), 'Add step'),
-        h('button', { class: 'bt f bl', data: { act: 'savesteps' }, text: 'Save', onclick: () => { A.S.linkSteps = list.map((x) => ({ t: String(x.t || '').replace(/\s+/g, ' ').trim(), d: String(x.d || '').replace(/\s+/g, ' ').trim() })).filter((x) => x.t); A.saveSettings(); api.close(); if (after) after(); } }),
         h('button', { class: 'bt pl bl', data: { act: 'stepsagain' }, text: 'Restore the default steps', onclick: () => { list = LK.STEPS.map((x) => Object.assign({}, x)); me.refresh(); } })),
     ] });
     return api;

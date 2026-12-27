@@ -191,7 +191,7 @@
     const traced = tr.pts;
     tr.pts = [];
     A.redraw();
-    pad({ title: 'Front wall of the house', sub: 'Taped length, outside to outside. The image and all traced outlines are scaled to it. Skip to keep the image scale.', value: Math.round(e.len), min: 1000, max: 300000, allowEmpty: true, onDone: (v) => {
+    pad({ title: 'Front wall of the house', sub: 'Taped, outside to outside. Sets the scale of the image.', value: Math.round(e.len), min: 1000, max: 300000, allowEmpty: true, onDone: (v) => {
       const kk = v ? v / e.len : 1;
       A.change((p) => {
         const H = p.blocks.find((b) => b.kind === 'house');

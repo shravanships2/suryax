@@ -9,6 +9,8 @@
    guide.js of 6.14.3 to 6.17.2, with their labels put into the standard for words). */
 (function (root) {
   const RP = root.RP, A = RP.app, PL = RP.plan, TR = RP.training, U = RP.units, R = RP.report, G = RP.geo;
+  // 7.0.0: a sample goes by the company's rules of today, not by those kept for the older plans of this phone (plan.rules)
+  const fresh = (p) => PL.pin(p, A.S, true), sample = (id) => fresh(TR.build(id, A.S));
   const { h, sheet } = RP.ui;
   const T = (RP.trainui = {});
   const bold = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -224,7 +226,7 @@
   /* When it does not fit: the tight roof of the samples, one 8-panel table against two tables, to scale */
   function figFit() {
     const P = pen(760, 600), { t, rect, line, tag, dim } = P;
-    const p = RP.examples.build('tight', A.S), W = PL.world(p, A.S), H = W.house, bb = RP.geo.bbox(H.inner);
+    const p = fresh(RP.examples.build('tight', A.S)), W = PL.world(p, A.S), H = W.house, bb = RP.geo.bbox(H.inner);
     const az = RP.geo.norm360(W.faces - 180);
     const probe = (k) => RP.solar.shape(p, Object.assign(RP.solar.makeTable(p, H.id, H.c, az, null, null, k), { id: '_probe' }), W).kg;
     const k8 = probe('2x4'), k4 = probe('2x2');
@@ -247,7 +249,7 @@
   /* The optimised position: the roof of the sample plan Taller neighbour from above, coloured by the app's own
      Irradiance map, with the table where Auto layout placed it (6.16.0, on the old example; 6.17.3 on the sample plan) */
   async function figBest() {
-    const p = TR.build('i3', A.S);
+    const p = sample('i3');
     PL.normalise(p, A.S);
     const res = RP.report.evaluate(p, A.S), W = res.W, H = W.house, m = await RP.sunmap.roofOf(p, res, H, { pause });
     const P = pen(760, 720), { c, t, poly, north } = P, bb = RP.geo.bbox(H.poly);
@@ -282,7 +284,7 @@
   }
   /* the annual chart of the sample plan Seasonal shade, calculated by the engine */
   async function figYear() {
-    const p = TR.build('a1', A.S);
+    const p = sample('a1');
     PL.normalise(p, A.S);
     const res = RP.report.evaluate(p, A.S);
     const y = await RP.shade.yearShade(res.W, res.tables, A.S, { pause });
@@ -299,7 +301,7 @@
      name in bold is the name the screen carries. */
   const GUIDES = [
     { id: 'first', title: 'First design, step by step', about: 'The workflow from site measurement to the design PDF.',
-      figs: [[() => RP.doc.sketch(TR.build('b1', A.S), 760, 900), 'Site sketch of the sample plan Independent house, as drawn on paper']],
+      figs: [[() => RP.doc.sketch(sample('b1'), 760, 900), 'Site sketch of the sample plan Independent house, as drawn on paper']],
       parts: [
         ['On site', ['**Site sketch** on paper, in the sequence of the guide Site measurement: walls inside the parapet, roof edge, rooftop objects, heights, surroundings.', '**House facing**: measured at the centre of the roof, phone held flat, away from steel. In sunshine, **By the sun, from a shadow** is more accurate.']],
         ['New plan', ['Home, **Site visits today**: **Start plan** on the visit. For any other lead: **New plan**, **Select lead**. City as entered in Arka, or selected here.', '**Roof**: the roof used and its type, then front, side, parapet and facing in one sequence. **Next** records the value shown.', '**On the roof**: select the object, then tap its position. A room or a duct: the dot in its corner. The size and the unknown distances follow in one sequence.', '**Around**: each side in turn: **Road**, **Open plot**, or the building next to it by its floors above this roof. Then trees, towers and lines.']],
@@ -400,7 +402,7 @@
   }
   function picDraw(id) {
     try {
-      const p = TR.build(id, A.S);
+      const p = sample(id);
       PL.normalise(p, A.S);
       const res = R.evaluate(p, A.S), W = res.W;
       // fitted to the roof of the house and what stands on it, seen from the front left, 42° down
@@ -470,7 +472,7 @@
   T.plan = async function (id) {
     const x = TR.info(id);
     if (!x) return;
-    const p = TR.build(id, A.S);
+    const p = sample(id);
     const st = A.state, from = st.temp ? st.temp.from : st.plan ? st.plan.id : null;
     await A.openTemp(p, { kind: 'training', id, title: titleOf(x), from, back: () => T.open(x.level), done: {} });
     return T.brief();

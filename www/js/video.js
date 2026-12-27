@@ -61,7 +61,7 @@
   V.MUSIC = MUSIC;
   /* what is chosen: App settings keep it as videoTrack. Before 6.19.2 they kept videoMusic, which stood at the song on
      every phone without anyone having chosen it: only No music is taken from there */
-  V.musicKey = () => { const t = A.S.videoTrack || (A.S.videoMusic === 'none' ? 'none' : 'light'); return t === 'none' || MUSIC[t] ? t : 'light'; };
+  V.musicKey = (S) => { const s = S || A.S, t = s.videoTrack || (s.videoMusic === 'none' ? 'none' : 'light'); return t === 'none' || MUSIC[t] ? t : 'light'; };
   const s16 = (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
   const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
   /* the music of a video of dur seconds whose last card comes in at card seconds, as sound; shots: [{ name, secs }] */
@@ -122,7 +122,7 @@
     let on = null, api = null;
     const quiet = () => { if (!on) return; const x = on; on = null; if (x.play) x.play.stop(); x.show(false); };
     const row = (k, name, by) => {
-      const sel = V.musicKey() === k, b = k === 'none' ? h('span', { class: 'it soft', html: icon('x', 18) }) : h('button', { class: 'it soft vm-p', data: { listen: k } });
+      const sel = V.musicKey() === k, b = k === 'none' ? h('span', { class: 'it soft', html: icon('x', 18) }) : h('button', { class: 'it soft vm-p', data: { listen: k, go: 1 } });
       const show = (now, wait) => { if (k === 'none') return; b.innerHTML = now ? RP.motion.glyph(wait ? 'net' : 'film', 18) : icon('play', 18); b.setAttribute('aria-label', (now ? 'Stop ' : 'Listen to ') + name); b.dataset.on = now ? '1' : ''; };
       show(false);
       if (k !== 'none') b.onclick = (e) => {
@@ -139,7 +139,7 @@
       return h('div', { class: 'c', role: 'button', data: { track: k }, onclick: () => { quiet(); A.S.videoTrack = k; A.saveSettings(); api.close(); reopen(); } }, b,
         h('div', { class: 'm' }, h('div', { class: 't', text: name }), h('div', { class: 's', text: by })), sel ? h('span', { class: 'ck on', html: icon('check', 14, 3.2) }) : null);
     };
-    api = sheet({ title: 'Video music', sub: 'On the video of every plan. The track ends on the final card.', onClose: () => { quiet(); },
+    api = sheet({ title: 'Video music', company: true, cls: 'set', onClose: () => { quiet(); },
       content: () => h('div', { class: 'g ii' }, Object.keys(MUSIC).map((k) => row(k, MUSIC[k].name, MUSIC[k].by)), row('none', 'No music', 'A silent video')) });
   };
 
@@ -447,7 +447,7 @@
     RP.motion.enter(el, 0);
     const cam = CAM.state();
     let film = null, out = null, why = '';
-    try { if (N.keepAwake) N.keepAwake(true); } catch (e) { /* the screen may sleep */ }
+    A.awake.want('video', true);
     try {
       const started = N.videoStart(name, FW, FH, FPS);
       if (started !== 'ok') throw new Error('start ' + started);
@@ -518,7 +518,7 @@
       if (film) film.end();
       if (RP.sunmap) RP.sunmap.film(null);
       CAM.setState(cam); A.sunNow(); A.rebuild(); SC.request();
-      try { if (N.keepAwake) N.keepAwake(false); } catch (e) { /* as it was */ }
+      A.awake.want('video', false);
       el.remove();
       making = null;
     }

@@ -27,7 +27,16 @@
     'The shortest cable route is assumed. Extra cable for a route the customer asks for is charged separately.',
   ].join('\n');
   A.loadSettings = async function () {
-    const s = await RP.store.get('settings5');
+    const s = await RP.store.get('settings5'), was = s ? s.version | 0 : 0;
+    A.upgrade(s);
+    A.S = PL.mergeDeep(PL.SETTINGS, s || {});
+    // 17 (7.0.0): the company's settings come from Arka from now on. The rules this phone worked with until today stay those of the plans made before (RP.cities.settings, S.before);
+    // on a new phone they are the app's own, which is what 6.21.0 took there for a plan from Arka
+    if (was < 17) { A.S.before = PL.rulesOf(A.S); A.S.version = 17; A.writeSettings(); }
+    RP.ui.lastUnit = A.S.unit || 'mm';
+  };
+  /* settings of an older version brought to today's, step by step: those kept on this phone, and (7.0.0) those of the company, written by a phone with an older app */
+  A.upgrade = function (s) {
     // settings kept from before the kit: the structure of a new plan becomes the kit, the rest stays
     if (s && (s.version | 0) < 6) { delete s.structure; s.version = 6; }
     // 5.4: an empty place goes in the middle of the front row (Bharat, 6 Dec); the line beside the
@@ -89,12 +98,29 @@
       if (st && st.kind && st.kind !== 'prefab') { const k = RP.solar.STRUCTURES.find((x) => Math.abs(x.front - st.front) < 30 && Math.abs(x.back - st.back) < 30); if (k) s.siteCut = Object.assign({}, s.siteCut, { [k.key]: 'stock' }); }
       s.version = 16;
     }
-    A.S = PL.mergeDeep(PL.SETTINGS, s || {});
-    RP.ui.lastUnit = A.S.unit || 'mm';
+    if (s && (s.version | 0) < 17) s.version = 17;
+    return s;
   };
-  A.saveSettings = function () { A.S.unit = RP.ui.lastUnit; RP.store.set('settings5', JSON.parse(JSON.stringify(A.S))); };
+  A.writeSettings = function () { A.S.unit = RP.ui.lastUnit; RP.store.set('settings5', JSON.parse(JSON.stringify(A.S))); };
+  // 7.0.0: the company's values stay as the company has them on a phone that may not change them, and go to Arka from the Owner's (company.js)
+  A.saveSettings = function () { RP.company.guard(A.S); A.writeSettings(); RP.company.touched(); };
   // the logo on Home: the company's own from App settings, else the ST Green logo
   A.homeLogo = () => { const im = $('homeLogo'); if (im && RP.doc) im.src = RP.doc.logoSrc(); };
+
+  /* 7.0.0: the screen of the phone stays on while a plan is open (Phone settings, Keep the screen on): with the tape in both hands it locked between two numbers. After ten minutes
+     without a touch (an assumption: longer than a walk down and up again) it sleeps as the phone is set. want: a tool that needs it for itself, the camera or a video being made */
+  A.awake = (function () {
+    const AWAKE = 10 * 60000, wants = new Set();
+    let last = Date.now(), on = false, timer = 0;
+    const set = (v) => { if (v === on) return; on = v; try { if (root.RoofNative && RoofNative.keepAwake) RoofNative.keepAwake(v); } catch (e) { /* a browser */ } };
+    const tick = () => {
+      clearTimeout(timer);
+      const rest = AWAKE - (Date.now() - last), plan = !!A.S && A.S.awake !== false && state.screen === 'edit' && !document.hidden && rest > 0;
+      set(plan || wants.size > 0);
+      if (plan) timer = setTimeout(tick, rest + 400);
+    };
+    return { tick, want: (name, v) => { if (v) wants.add(name); else wants.delete(name); tick(); }, touched: () => { last = Date.now(); if (!on) tick(); }, on: () => on };
+  })();
 
   /* a length for a card: mm, with the feet under it when there is room for them */
   A.len = function (mm, o) {
@@ -120,6 +146,7 @@
     if (RP.arka.gate()) return RP.arka.showLogin();
     const from = state.screen;
     state.screen = 'home';
+    A.awake.tick();
     $('home').hidden = false; $('edit').hidden = true; $('login').hidden = true;
     A.homeLogo();
     await A.drawHome();
@@ -128,6 +155,8 @@
     RP.arka.flush();
     // 6.2: the SuryaX folder of the phone is brought up to date; the first time, it is asked for
     RP.backup.home();
+    // 7.0.0: what the Owner has to decide about the company's settings
+    setTimeout(RP.settings.ask, 600);
   };
   /* 6.18.1: Home is drawn by home.js (RP.home): the greeting, the sun today, today's site visits, the plans as one
      list with a search and filters. To 6.17.5 this function drew the list: Site visits today, Plans by lead, Plans
@@ -240,6 +269,8 @@
       p.used = PL.scopeFor({ floors: f.floors }).scope === 'roof' ? 'part' : 'whole';
       if (p.used === 'part') p.scope = 'roof';
     }
+    // 7.0.0: the company's rules of today are written down in the plan: a change in Company settings later is for the plans made after it
+    PL.pin(p, A.S, true);
     await RP.store.savePlan(p);
     await A.openPlan(p.id);
   };
@@ -276,6 +307,7 @@
     let n = 0;
     while (n++ < 12 && RP.ui.back());   // the sheets of Training
     state.temp = Object.assign({ kind: 'training' }, info || {});
+    PL.pin(p, A.S, true);   // (a sample goes by the settings of today, not by those kept for the older plans of this phone)
     return show(p, {});
   };
   A.isTemp = () => !!state.temp;
@@ -335,6 +367,7 @@
     state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.map = false; state.path = false; state.bestNote = null; state.gain = null; state.options = null; state.sizes = null; state.layoutNote = null; RP.sunmap.reset(); state.seeHouse = false; state.el = null; state.inside = null;
     RP.full.leave();
     state.screen = 'edit'; state.backAt = 0;
+    A.awake.touched(); A.awake.tick();
     state.layDue = false; RP.adding.begin(p);
     // 6.17.4: a plan opens with its tray raised, whatever the position was on the plan before it
     state.trayLow = false; trayDraw();
@@ -371,6 +404,8 @@
   A.change = function (fn, o) {
     o = o || {};
     if (!state.plan) return;
+    // 7.0.0: a plan from before it writes down the rules it was made with (this phone's of that day) with its first change, so that it stays the same on every phone
+    if (!state.plan.rules) PL.pin(state.plan, A.S);
     const before = JSON.stringify(state.plan);
     fn(state.plan);
     // 7.0.0: a building at a wall of the house goes with that wall; its floors from the ground stand beside its height over the roof
@@ -655,7 +690,7 @@
      short slices so the phone stays usable, and kept until the site or the panels change. Then the things
      whose height is not sure (counted floors, by phone, traced) are made taller by what they may be off
      by: what would shade the panels only then is listed as possible shade (y.may), to be measured. */
-  const yearKey = (p) => JSON.stringify([p.blocks, p.tables, p.site.faces, p.solar, p.floorH || 0, A.S.floorH, A.S.checkFrom, A.S.checkTo, A.PS().location, p.scope || 0, p.use || 0, p.la === undefined ? 'la' : p.la]);
+  const yearKey = (p) => { const S = RP.cities.settings(p, A.S); return JSON.stringify([p.blocks, p.tables, p.site.faces, p.solar, p.floorH || 0, A.S.floorH, S.checkFrom, S.checkTo, S.location, p.scope || 0, p.use || 0, p.la === undefined ? 'la' : p.la]); };
   A.year = function () {
     const p = state.plan, res = state.res;
     if (!p || !res || state.busy) return Promise.resolve(null);

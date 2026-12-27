@@ -58,7 +58,8 @@
   /* the plan without what is private or only the phone's */
   L.planFor = function (plan) {
     const p = PL.clone(plan), s = p.site || {};
-    for (const k of ['lead', 'doc', 'verify', 'sent', 'shared', 'summary', 'picture', 'undo', 'redo', 'elec', 'created', 'updated']) delete p[k];
+    // (7.0.0: rules: the values the plan keeps are in the settings that go with it)
+    for (const k of ['lead', 'doc', 'verify', 'sent', 'shared', 'summary', 'picture', 'undo', 'redo', 'elec', 'created', 'updated', 'rules', 'own']) delete p[k];
     p.site = { customer: s.customer || '', city: s.city || '', faces: s.faces == null ? null : s.faces, mobile: '', address: '', executive: '', notes: '' };
     if (s.cityId) p.site.cityId = s.cityId;   // 7.0.0: the plan's city, for its sun
     if (s.open) p.site.open = s.open;
@@ -86,13 +87,16 @@
   const ofCity = (plan, S) => (S && RP.cities && RP.cities.settings ? RP.cities.settings(plan, S) : S);
   L.mark = function (plan, S0) {
     const S = ofCity(plan, S0), p = L.planFor(plan);
-    if (S === S0) delete p.site.cityId;     // (the company's own place written into an older plan changes nothing of the design)
+    if (!S || !S.cityOf) delete p.site.cityId;     // (the company's own place written into an older plan changes nothing of the design)
     for (const k of ['id', 'v', 'view', 'q', 'inside', 'scope', 'use']) delete p[k];
     for (const b of p.blocks || []) for (const k of ['dir', 'side', 'set']) delete b[k];      // (7.0.0: how a thing was placed, not what is drawn)
     for (const t of p.tables || []) delete t.locked;
     if (p.solar) for (const k of ['target', 'sets', 'mode']) delete p.solar[k];
     return hashText(stable([p, S ? RULES.filter((k) => k !== 'siteCut' && k !== 'colExt').map((k) => S[k]) : null]));
   };
+
+  /* how near the site measurements are, mm: this plan's own (7.0.0: Plan settings), else the company's; 0: not said */
+  L.toleranceOf = (plan, S) => { const own = plan && plan.own; return (own && own.tolerance != null ? own.tolerance : S.tolerance) || 0; };
 
   /* a direction in words */
   const facesWord = (deg) => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round((((deg % 360) + 360) % 360) / 45) % 8];
@@ -110,7 +114,8 @@
     const model = K.panelById(S.panels || [], sl.panel);
     const d = { v: L.V, app: o.app || '', at: o.at || new Date().toISOString(), mark: L.mark(plan, S), plan: L.planFor(plan), set, panel: model ? PL.clone(model) : null, terms: L.TERMS.length - 1 };
     // how near the site measurements are, as the design PDF prints it (App settings, Design PDF)
-    if (S.tolerance) d.tolerance = S.tolerance;
+    const tol = L.toleranceOf(plan, S);
+    if (tol) d.tolerance = tol;
     d.by = (plan.site && plan.site.executive) || '';
     d.company = Object.assign({ name: 'ST Green Energy' }, o.company || {});
     d.steps = (o.steps || []).filter((x) => x && x.t);

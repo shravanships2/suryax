@@ -93,7 +93,7 @@ if (process.env.WORDS) {
   test('6.17.1: the names of the redesign are on the screens', () => {
     const has = (f, t) => assert.ok(fs.readFileSync(path.join(DIR, f), 'utf8').includes(t), f + ': ' + t);
     has('build.js', 'Mounted on'); has('build.js', 'Height above base'); has('share.js', 'Standard values used');      // (7.0.0: Required and Standard value used in the place of the list of pending measurements)
-    has('share.js', 'Existing plans keep their settings.'); has('tools.js', 'Horizontal distance to the object');
+    has('settings.js', 'Applies to new plans.'); has('ui.js', 'Set by the company'); has('tools.js', 'Horizontal distance to the object');
     has('tools.js', 'Compass not available on this device. Select the direction manually.'); has('app.js', 'Plan format not supported by this version.');
   });
 }

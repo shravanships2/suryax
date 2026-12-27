@@ -14,6 +14,7 @@ if (args[0] !== 'start') {
   if (!port) { console.error('not started: node tools/dev/hand.cjs start &'); process.exit(1); }
   (async () => { for (const a of args) { const r = await fetch('http://127.0.0.1:' + port + '/', { method: 'POST', body: a }).then((x) => x.text()).catch((e) => 'gone: ' + e.message); console.log(r); if (/^ERROR/.test(r)) process.exit(1); } })();
 } else (async () => {
+  const { companySettings } = require('../../test/ui/standins.cjs'), set = { settings: [], settingsCalls: [] };
   const { chromium } = require('playwright'), www = path.resolve(process.env.WWW || path.join(__dirname, '../../www')), SHOTS = process.env.SHOTS || '/tmp/hand', W = Number(process.env.W || 360), H = Number(process.env.H || 740);
   fs.mkdirSync(SHOTS, { recursive: true });
   const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', ttf: 'font/ttf', mp3: 'audio/mpeg', m4a: 'audio/mp4' };
@@ -28,14 +29,15 @@ if (args[0] !== 'start') {
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const json = (s, d) => route.fulfill({ status: s, headers: Object.assign({ 'Content-Type': 'application/json' }, cors), body: JSON.stringify(d) }), b = q.postData() ? JSON.parse(q.postData()) : {}, fn = u.pathname.split('/').pop(); calls.push(fn);
     if (fn === 'token') return json(200, { access_token: 'a', refresh_token: 'r', expires_in: 86400, token_type: 'bearer', user: { id: 'u1', user_metadata: {} } });
-    if (fn === 'suryax_me') return json(200, me);
+    if (fn === 'suryax_me') return json(200, Object.assign({}, me, { settings_version: set.settings.length ? set.settings[set.settings.length - 1].version : 0 }));
     if (fn === 'suryax_leads') return json(200, [Object.assign({}, lead, { plans: Object.keys(plans).length })]);
     const row = (r) => ({ id: r.id, lead_id: L.id, code: L.code, lead_name: L.name, version: r.version, title: r.title, summary: r.summary, updated_at: r.at, updated_by: me.name });
     if (/_lead$/.test(fn)) return json(200, Object.assign({}, lead, { phones: [L.phone], floors: L.floors, works: true, requirement: { line: 'r1', version: 1, name: 'Option 1', system_kw: L.kw, system_type: 'on_grid', panel_brand: '', panel_watt: '', panel_count: null, structure_material: 'hdg', structure_mounting: 'elevated', structure_height: '6x8' }, plans: Object.values(plans).map(row) }));
     if (/_save$/.test(fn)) { const r = plans[b.p_id]; plans[b.p_id] = { id: b.p_id, version: r ? r.version + 1 : 1, plan: b.p_plan, summary: b.p_summary, title: b.p_title, at: new Date().toISOString() }; return json(200, { id: b.p_id, lead_id: L.id, version: plans[b.p_id].version, updated_at: plans[b.p_id].at }); }
     if (/_get$/.test(fn) && b.p_id) { const r = plans[b.p_id]; return r ? json(200, Object.assign(row(r), { plan: r.plan })) : json(400, { code: 'P0001', message: 'not_found' }); }
     if (/_mine$/.test(fn)) return json(200, Object.values(plans).map(row));
-    if (fn === 'suryax_settings_get') return json(200, { version: 0 });
+    // (the same refusals as Arka's: test/ui/standins.cjs, companySettings)
+    if (/^suryax_settings_[gs]et$/.test(fn)) return companySettings(set, fn, b, json, (code, detail) => json(400, { code: 'P0001', message: code, details: detail == null ? null : String(detail) }), me);
     return json(404, { code: 'PGRST202', message: 'no such function here: ' + fn });
   };
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

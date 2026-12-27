@@ -107,6 +107,9 @@
 /* the pad of a run: the head has two lines of one height, the name and under it its place with the chips or the link; the line under the number is the length in feet, or what is
    wrong with it. With and without them the keys are at the same place */
 .sheet.kpad.run:not(.strip) .sheet-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;padding:0 12px 2px 20px}
+.sheet.kpad.run:not(.strip) .sheet-head.x{grid-template-columns:minmax(0,1fr) auto auto}
+.sheet.kpad.run .sheet-head.x .kp-x{grid-column:2;grid-row:1}
+.sheet.kpad.run .sheet-head.x .cb{grid-column:3}
 .sheet.kpad.run .grab{margin-bottom:2px}
 .sheet.kpad.run .sheet-head .m{display:contents}
 .sheet.kpad.run .sheet-head h2{grid-column:1;grid-row:1;white-space:nowrap;overflow:hidden}

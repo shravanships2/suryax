@@ -23,7 +23,7 @@
   let held = null;
   // 6.19.0: until when a click on the view is not one (the finger that made it moved the view)
   let noClick = 0;
-  // 6.5: the house is locked in place (App settings, Buildings, House position): said once a session
+  // 6.5: the house is locked in place (Phone settings, House position locked): said once a session
   let lockTold = false;
   const locked = (w) => !!(w && A.S.lockHouse !== false && A.state.res && A.state.res.W.house && w.id === A.state.res.W.house.id);
   E.locked = locked;
@@ -284,7 +284,7 @@
       if (locked(w)) {
         f.role = 'cam';
         if (!asHandle) CAM.down(f.id, f.x, f.y);
-        if (!lockTold) { lockTold = true; toast('House position is locked. To unlock: App settings, Defaults for new plans, House position.'); }
+        if (!lockTold) { lockTold = true; toast('House position is locked: Phone settings.'); }
         return;
       }
       // 6.3: a balcony or a chajja keeps to the walls of its building: it slides along them, round the corners
@@ -458,7 +458,7 @@
           if (b && b.shape === 'prism' && !b.k.item && b.id !== on && G.inPoly(b.inner, hit.p[0], hit.p[1])) { on = b.id; buzz(15); }
         }
         const surf = W.by.get(on);
-        const gapW = st.plan.solar.wallGap != null ? st.plan.solar.wallGap : A.S.wallGap;
+        const gapW = st.plan.solar.wallGap != null ? st.plan.solar.wallGap : A.PS().wallGap;
         const usable = surf ? G.inset(surf.inner, gapW) : null;
         const others = st.res.tables.filter((x) => !drag.list.includes(x) && x.on === on && (x.ours || !g.ours));
         const tg = (usable ? edgesOf(usable) : []).concat(...others.map((o) => edgesOf(G.inset(o.foot, -100) || o.foot)));
@@ -1470,7 +1470,7 @@
   };
   function typeEdge(w, i, run) {
     const e = G.edge(G.ccw(w.b.pts), i), z = w.z1 != null ? w.z1 : w.base + (w.h || 0);
-    RP.ui.pad({ run: run && run.then ? run : null, dim: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, title: 'Wall ' + (i + 1) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'Taped length, inside the parapet.' : 'Taped length.') + ' The adjoining wall is adjusted to match.', value: Math.round(e.len), min: 50, max: 300000,
+    RP.ui.pad({ run: run && run.then ? run : null, dim: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, title: 'Wall ' + (i + 1) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'Inside the parapet.' : '') + ' The adjoining wall is adjusted.', value: Math.round(e.len), min: 50, max: 300000,
       check: RP.build.fitCheck(w, Math.round(e.len), (b, p, v) => { const old = b.pts.map((q) => q.slice()); b.pts = PL.edgeLenPts(b.pts, i, v); if (w.k.room) PL.followWalls(p, b.id, old); }),
       onDone: (v, how) => {
       A.change((p) => {

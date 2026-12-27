@@ -68,7 +68,7 @@ test('6.18.0: the groups Elevated and Low by the front column, one product with 
 
 test('6.18.0: availability: his two types In stock, the site-cut sizes Not offered, the column extension To order', () => {
   const st = S();
-  assert.equal(st.version, 16);
+  assert.equal(st.version, 17);
   assert.deepEqual(T.list(st).map(T.stockOf), ['stock', 'stock']);
   assert.deepEqual(SO.STRUCTURES.map((k) => T.siteStock(st, k.key)), ['none', 'none', 'none', 'none', 'none']);
   assert.equal(T.extStock(st), 'order');

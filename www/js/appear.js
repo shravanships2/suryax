@@ -33,7 +33,7 @@
     if (!W || !has(w)) return null;
     const R = rootOf(w, W), L = LS.of(w, W), r = LS.readyOf(R, W), c = colours(R, W), fl = LS.floor(L.floor || plainFloor(w));
     const name = r && r.id !== 'standard' ? r.name : wallName(R, L.wall);
-    const cell = K.cell('Appearance', h('span', { class: 'ap-line' }, K.lnOf(name, fl.name), h('span', { class: 'ap-dots' }, [c.wall, c.edge, fl.swatch].map((x) => h('i', { style: { background: x } })))), () => AP.open(w.id), 'wide');
+    const cell = K.cell('Colours and finishes', h('span', { class: 'ap-line' }, K.lnOf(name, fl.name), h('span', { class: 'ap-dots' }, [c.wall, c.edge, fl.swatch].map((x) => h('i', { style: { background: x } })))), () => AP.open(w.id), 'wide');
     cell.dataset.row = 'appear';
     return cell;
   };
