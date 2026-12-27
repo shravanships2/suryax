@@ -148,7 +148,7 @@ const flow = async (T, KIT) => {
   // the finger is down on the gap while the labels are drawn again (the year has been worked out meanwhile): the tap is not lost
   const g0 = await ev(() => { const r = document.querySelector('#view .wl.dd[data-gap]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }), cdp = await p.context().newCDPSession(p);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: g0.x, y: g0.y, id: 0 }] }); await wait(40); const anew = await ev(() => { const n = document.querySelector('#view .wl.dd[data-gap]'); RP.edit.refresh(); return !n.isConnected; }); await wait(30); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await pad(); const caught = /^Gap at side 3/.test(await title()); ok('a tap on a number of the model that is drawn again under the finger opens its pad', anew && caught, [anew, caught]);
+  await pad(); const caught = /^Gap, side 3, rear/.test(await title()); ok('a tap on a number of the model that is drawn again under the finger opens its pad', anew && caught, [anew, caught]);
   await num(1350); await padOver(); await calm();
   const gap2 = await ev(() => { const W = RP.app.state.res.W, w = W.roots.find((x) => !x.own && x.b.side && x.b.side.i === 2), g = RP.plan.gapTo(W, w, 2); return g && Math.round(g.d); });
   ok('the side of the taller building opened: it adjoins until its gap is typed on the model; no label under a button', gap.text === 'Adjoining' && !gap.under.length && gap2 === 1350, [gap, gap2]);

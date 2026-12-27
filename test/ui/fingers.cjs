@@ -3478,8 +3478,8 @@ async function build6171(T) {
   const want = await p.evaluate(() => { const g = RP.adding.GROUPS.slice(0, -1); return { groups: g.map((x) => x[0]).join(), n: g.reduce((a, x) => a + x[1].length, 0), all: new Set([].concat(...g.map((x) => x[1].map((y) => y[0])))).size }; });
   ok('All objects: every kind once, as tiles four in a row, each by its picture; proposed and existing panels by an icon', s.groups.join() === want.groups && s.n === want.n && want.all === want.n && s.n >= 38 && s.pics === s.n - 2 && s.icons.slice().sort().join() === 'table,theirs' && s.chips === 0 && s.cols === 4, [s, want]);
   const ink = await inked();
-  const thin = Object.keys(ink).filter((k) => ink[k][0] !== 168 || ink[k][1] < 2 || !ink[k][2]);
-  ok('every picture is drawn: 168 px, the object in it', Object.keys(ink).length >= 36 && thin.length === 0, [thin, ink]);
+  const thin = Object.keys(ink).filter((k) => ink[k][0] !== 192 || ink[k][1] < 2 || !ink[k][2]);
+  ok('every picture is there: 192 px, the object in it', Object.keys(ink).length >= 36 && thin.length === 0, [thin, ink]);
   await shut(); await T.add('heater'); await shut(); await calm();
   s = await p.evaluate(() => { const st = RP.app.state, w = st.sel && RP.app.block(st.sel.id); const h = document.querySelector('#tray .selhead'); return { kind: w && w.kind, pic: !!h.querySelector('.th.pic img'), k: (h.querySelector('.th') || { dataset: {} }).dataset.kind, it: h.querySelectorAll('.it').length }; });
   ok('the head of a card shows the picture of its kind', s.kind === 'heater' && s.pic && s.k === 'heater' && s.it === 0, s);
@@ -4079,7 +4079,7 @@ async function build6174(T) {
   await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kp-pre .chip')].find((x) => x.textContent.trim() === 'G+3').click()); await wait(500); await padOpen();
   b = await padNow();
   const place = (x) => Number((/(\d+) of \d+/.exec(x.title + ' ' + x.sub) || [])[1]);
-  ok('a chip of the pad (G+3) is kept and the run goes on', place(b) === place(a) + 1 && (await p.evaluate((label) => (RP.app.state.res.W.list.find((x) => x.label === label) || { b: {} }).b.floors, tall)) === 4, { a: a.sub, b: b.sub, tall });
+  ok('a chip of the pad (G+3) is kept and the run goes on', place(b) === place(a) + 1 && (await p.evaluate((label) => (RP.app.state.res.W.list.find((x) => RP.plan.theName(x.label) === label) || { b: {} }).b.floors, tall)) === 4, { a: a.sub, b: b.sub, tall });
   for (const k of ['9', '9']) await keyTap(k);
   await p.locator('.sheet.in.kpad .cb').click(); await wait(1200);
   s = await p.evaluate(() => ({ pad: !!document.querySelector('.sheet.in.kpad'), toast: (document.querySelector('.toast') || {}).textContent }));
