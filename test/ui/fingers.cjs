@@ -4674,7 +4674,11 @@ async function build6182(T) {
   // the line over a table: it does not fit, and the view says so
   await p.evaluate(() => { const A = RP.app, st = A.state, id = st.sel.id, g = st.res.tables.find((x) => x.ours), G = RP.geo; A.change((pl) => { const b = pl.blocks.find((x) => x.id === id), c = G.centroid(b.pts), dx = g.t.cx - c[0], dy = g.t.cy - c[1]; b.pts = b.pts.map((v) => [Math.round(v[0] + dx), Math.round(v[1] + dy)]); }); A.select(null); }); await calm();
   s = await p.evaluate(() => ({ fits: RP.app.state.res.tables.filter((g) => g.ours).map((g) => (g.fit.ok ? 'ok' : g.fit.why)), note: (document.querySelector('#view .warn, #view .alert, .vnote, #note') || {}).textContent || document.getElementById('view').textContent }));
-  ok('a table under the 11 kV line does not fit: no structure under an overhead line', s.fits.some((x) => x === 'Under the 11 kV line: no structure under an overhead line') && /does not fit: Under the 11 kV line/.test(s.note), s);
+  ok('a table under the 11 kV line does not fit: no structure under an overhead line', s.fits.some((x) => x === 'Under the 11 kV line: no structure under an overhead line') && /Table \d does not fit/.test(s.note), s);
+  // 7.0.0: the mark says which table in a few words; a tap on it opens the table, whose card says why
+  s = await p.evaluate(async () => { const pill = document.getElementById('statePill'); if (pill.classList.contains('mini')) { pill.click(); await new Promise((r) => setTimeout(r, 200)); } pill.click(); await new Promise((r) => setTimeout(r, 700)); const st = RP.app.state; return { sel: st.sel && st.sel.kind, card: document.getElementById('tray').textContent }; });
+  ok('a tap on the mark opens that table and its card says why', s.sel === 'table' && /Under the 11 kV line: no structure under an overhead line/.test(s.card), { sel: s.sel, card: s.card.slice(0, 300) });
+  await p.evaluate(() => RP.app.select(null)); await calm();
   // the tables free again: the layout puts them clear of the line by itself
   await p.evaluate(() => { const A = RP.app; A.change((pl) => { for (const t of pl.tables) delete t.locked; }); }); await calm();
   s = await p.evaluate(() => { const st = RP.app.state, G = RP.geo, ln = st.res.W.list.find((w) => w.kind === 'powerline'); return st.res.tables.filter((g) => g.ours).map((g) => [g.fit.ok, Math.round(G.polyDist(g.steelFoot || g.foot, ln.poly))]); });
