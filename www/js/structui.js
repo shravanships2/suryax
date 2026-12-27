@@ -156,7 +156,7 @@
   const pastOf = (t, z) => (z.purlin.reduce((a, b) => a + b, 0) - (K.jointOf(z) === 'lap' ? (z.purlin.length - 1) * t.lap : 0) - z.J.reduce((a, b) => a + b, 0)) / 2;
   function spacing(t, sp, api) {
     const key = sp.show, z = key ? t.sets[key] : null, f = t.frame, keys = TY.sortSets(t), out = [];
-    if (keys.length > 1) out.push(h('div', { class: 'chips' }, keys.map((k) => h('button', { class: 'chip' + (k === key ? ' on' : ''), data: { cols: k, go: 1 }, text: K.setName(k, { short: true }), onclick: () => { sp.show = k; api.refresh(); } }))));
+    if (keys.length > 1) out.push(h('div', { class: 'chips cols' }, keys.map((k) => h('button', { class: 'chip' + (k === key ? ' on' : ''), data: { cols: k, go: 1 }, text: K.setName(k, { short: true }), onclick: () => { sp.show = k; api.refresh(); } }))));
     if (!z) return out.concat([cap('This type has no table.')]);
     const c = TY.columns(t, key), many = z.J.length > 1, both = many && !sp.each && evenBays(z.J), twins = others(t, key).filter((x) => sameSpacing(t, x, key));
     // the types that take a change with this one
@@ -514,7 +514,7 @@
       if (!key) return [cap('This type has no table.')];
       const P = panelOf(t), r = TY.partsList(t, key, P), m = TY.summary(t, key, P), civil = A.S.structure.civil;
       return [
-        h('div', { class: 'chips' }, keys.map((k) => h('button', { class: 'chip' + (k === key ? ' on' : ''), data: { key: k }, text: K.setName(k, { short: true }), onclick: () => { key = k; api.refresh(); } }))),
+        h('div', { class: 'chips cols' }, keys.map((k) => h('button', { class: 'chip' + (k === key ? ' on' : ''), data: { key: k }, text: K.setName(k, { short: true }), onclick: () => { key = k; api.refresh(); } }))),
         h('div', { class: 'nt mint', data: { sum: key } }, h('span', { text: K.setName(key) + ': ' + m.text + '.' })),
         h('div', { class: 'g', style: { marginTop: '10px' } }, r.rows.map((x) => kv(x.label, [x.code, x.coat].filter(Boolean).join(' · '), x.len ? x.n + ' × ' + n0(x.len) : String(x.n), null, { data: { row: x.k } }))),
         h('div', { class: 'g', style: { marginTop: '12px' } }, kv('Steel', 'Calculated from the sizes, without bolts and anchors', 'About ' + n0(r.kg) + ' kg', null, { vc: 'gold' }),

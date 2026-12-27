@@ -227,7 +227,8 @@
     const p = A.state.plan, L = p ? LU.of(p.id) : null, on = L && !L.off, now = on && fresh(p, L);
     if (!p) return { key: 'none', sub: '' };
     if (A.state.temp) return { key: 'temp', sub: 'Preview of the customer\'s page' };
-    if (!A.S.designPage) return { key: 'setup', sub: 'Design page address not set', att: true, send: 'Set up' };
+    // (7.0.0: only the Owner can set it: for the others it is said, without a button)
+    if (!A.S.designPage) return { key: 'setup', sub: 'Design page address not set', att: true, send: RP.company.may() ? 'Set up' : '' };
     if (!X().on()) return { key: 'login', sub: 'Requires the Arka login' };
     if (!p.lead || !p.lead.id) return { key: 'lead', sub: 'Plan not linked to a lead', att: true, send: 'Link' };
     if (!A.state.res || !A.state.res.count) return { key: 'empty', sub: 'No panels on this plan' };
@@ -265,7 +266,7 @@
   LU.send = async function (o) {
     o = o || {};
     const s = LU.status();
-    if (['temp', 'setup', 'login', 'lead', 'empty'].includes(s.key)) { if (s.key === 'setup' || s.key === 'lead') act(s); else toast(s.key === 'temp' ? 'Sample plan. The design link is sent from a customer\'s plan.' : s.sub); return; }
+    if (['temp', 'setup', 'login', 'lead', 'empty'].includes(s.key)) { if ((s.key === 'setup' && RP.company.may()) || s.key === 'lead') act(s); else toast(s.key === 'temp' ? 'Sample plan. The design link is sent from a customer\'s plan.' : s.sub); return; }
     const p = A.state.plan, was = LU.of(p.id);
     let L = LU.current(), note = o.note;
     // a revised design: what changed, in his words (or nothing), before it goes

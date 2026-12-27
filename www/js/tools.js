@@ -27,7 +27,7 @@
   };
 
   function shell(title, sub, dark) {
-    const top = h('div', { class: 'top' }, h('div', { class: 'm' }, h('h2', { text: title }), sub ? h('p', { text: sub }) : null), h('button', { class: 'x', html: icon('x', 20, 2.4), onclick: () => api.close() }));
+    const top = h('div', { class: 'top' }, h('div', { class: 'm' }, h('h2', { text: title }), sub ? h('p', { text: sub }) : null), h('button', { class: 'x', 'aria-label': 'Close', html: icon('x', 20, 2.4), onclick: () => api.close() }));
     const mid = h('div', { class: 'mid' }), bot = h('div', { class: 'bot' });
     const el = h('div', { class: 'tool' }, top, mid, bot);
     const stops = [];
@@ -208,7 +208,7 @@
     const X = (p) => [S / 2 + (p[0] - cx) * k, S / 2 - (p[1] - cy) * k], pts = opts.poly.map(X), n = pts.length;
     // the shadow's angle on the drawing, from straight up, clockwise: the sun's bearing less the house's facing
     let sun = at(), ang = opts.faces == null ? 0 : norm(sun.az - opts.faces);
-    const nums = pts.map((p, i) => { const q = pts[(i + 1) % n], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = [q[1] - p[1], p[0] - q[0]], L = Math.hypot(d[0], d[1]) || 1; let o = [m[0] + (d[0] / L) * 16, m[1] + (d[1] / L) * 16]; if (Math.hypot(o[0] - S / 2, o[1] - S / 2) < Math.hypot(m[0] - S / 2, m[1] - S / 2)) o = [m[0] - (d[0] / L) * 16, m[1] - (d[1] / L) * 16]; return n > 8 && i ? '' : '<text x="' + o[0].toFixed(1) + '" y="' + (o[1] + 4).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#C9D3DC">' + (i + 1) + '</text>'; }).join('');
+    const nums = pts.map((p, i) => { const q = pts[(i + 1) % n], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = [q[1] - p[1], p[0] - q[0]], L = Math.hypot(d[0], d[1]) || 1; let o = [m[0] + (d[0] / L) * 16, m[1] + (d[1] / L) * 16]; if (Math.hypot(o[0] - S / 2, o[1] - S / 2) < Math.hypot(m[0] - S / 2, m[1] - S / 2)) o = [m[0] - (d[0] / L) * 16, m[1] - (d[1] / L) * 16]; return n > 8 && i ? '' : '<text x="' + o[0].toFixed(1) + '" y="' + (o[1] + 4).toFixed(1) + '" text-anchor="middle" font-size="13.5" font-weight="700" fill="#C9D3DC">' + (i + 1) + '</text>'; }).join('');
     const pic = h('div', { class: 'sunface', html: '<svg viewBox="0 0 ' + S + ' ' + S + '"><polygon points="' + pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ') + '" fill="#EAE6DE" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>' + nums
       + '<g data-shadow="1"><path d="M0,0V-104" stroke="#3B434C" stroke-width="11" stroke-linecap="round" opacity=".62"/><path d="M-13,-98L0,-122L13,-98z" fill="#3B434C" opacity=".62"/></g><circle cx="' + S / 2 + '" cy="' + S / 2 + '" r="9" fill="#F9B233" stroke="#FFFFFF" stroke-width="3"/></svg>' });
     T.mid.style.display = 'flex';

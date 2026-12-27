@@ -686,7 +686,7 @@
       }
       if (o.nums) {
         const m2 = at(e.len / 2), out = [m2[0] - iv[0] * 14, m2[1] - iv[1] * 14];
-        svg += '<circle cx="' + f(out[0]) + '" cy="' + f(out[1]) + '" r="9.5" fill="#FFFFFF" stroke="#B9BDC6" stroke-width="1.2"/><text x="' + f(out[0]) + '" y="' + f(out[1] + 3.8) + '" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10.5" fill="#1F232A">' + (i + 1) + '</text>';
+        svg += '<circle cx="' + f(out[0]) + '" cy="' + f(out[1]) + '" r="10.5" fill="#FFFFFF" stroke="#B9BDC6" stroke-width="1.2"/><text x="' + f(out[0]) + '" y="' + f(out[1] + 4.3) + '" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" fill="#1F232A">' + (i + 1) + '</text>';
       }
     }
     // 6.14 (Bharat, 11 Dec: "so that we know which wall is which ... do something smart about it"): what stands on the
@@ -698,13 +698,13 @@
         const pts = x.poly.map(P), big = x.k.room;
         svg += '<polygon points="' + pts.map((q) => q.map(f).join(',')).join(' ') + '" fill="' + (big ? '#D6CEBF' : '#E2DDD3') + '" stroke="#9C9384" stroke-width="1"' + (x.shape === 'hole' ? ' stroke-dasharray="3 2"' : '') + '/>';
         const bbx = G.bbox(pts), cx = (bbx[0] + bbx[2]) / 2, cy = (bbx[1] + bbx[3]) / 2, word = x.label.replace(/ \(.*\)$/, '');
-        if (bbx[2] - bbx[0] > word.length * 5.2 + 4 && bbx[3] - bbx[1] > 12) svg += '<text x="' + f(cx) + '" y="' + f(cy + 3.5) + '" text-anchor="middle" font-family="Inter" font-weight="600" font-size="9.5" fill="#5C5446">' + word.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>';
+        if (bbx[2] - bbx[0] > word.length * 6.6 + 4 && bbx[3] - bbx[1] > 14) svg += '<text x="' + f(cx) + '" y="' + f(cy + 4.2) + '" text-anchor="middle" font-family="Inter" font-weight="600" font-size="12" fill="#5C5446">' + word.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>';
       }
       const nb = PL.vecOf(Wd, 0), a0 = P([0, 0]), a1 = P([nb[0] * 1000, nb[1] * 1000]), L = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1, u = [(a1[0] - a0[0]) / L, (a1[1] - a0[1]) / L];
-      const nx = W2 - 20, ny = 26, t0 = [nx - u[0] * 11, ny - u[1] * 11], t1 = [nx + u[0] * 11, ny + u[1] * 11];
-      svg += '<line x1="' + f(t0[0]) + '" y1="' + f(t0[1]) + '" x2="' + f(t1[0]) + '" y2="' + f(t1[1]) + '" stroke="#C0392B" stroke-width="2.2" stroke-linecap="round"/><circle cx="' + f(t1[0]) + '" cy="' + f(t1[1]) + '" r="2.6" fill="#C0392B"/><text x="' + f(nx + u[0] * 21) + '" y="' + f(ny + u[1] * 21 + 3.5) + '" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10" fill="#C0392B">N</text>';
+      const nx = W2 - 22, ny = 28, t0 = [nx - u[0] * 11, ny - u[1] * 11], t1 = [nx + u[0] * 11, ny + u[1] * 11];
+      svg += '<line x1="' + f(t0[0]) + '" y1="' + f(t0[1]) + '" x2="' + f(t1[0]) + '" y2="' + f(t1[1]) + '" stroke="#C0392B" stroke-width="2.2" stroke-linecap="round"/><circle cx="' + f(t1[0]) + '" cy="' + f(t1[1]) + '" r="2.6" fill="#C0392B"/><text x="' + f(nx + u[0] * 21) + '" y="' + f(ny + u[1] * 21 + 4) + '" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" fill="#C0392B">N</text>';
     }
-    if (o.front) svg += '<text x="' + f(W2 / 2) + '" y="' + (H2 - 2) + '" text-anchor="middle" font-family="Inter" font-weight="600" font-size="9.5" letter-spacing="1" fill="#80858F">FRONT</text>';
+    if (o.front) svg += '<text x="' + f(W2 / 2) + '" y="' + (H2 - 2) + '" text-anchor="middle" font-family="Inter" font-weight="600" font-size="12" letter-spacing=".6" fill="#6B6F78">FRONT</text>';
     return svg + '</svg>';
   };
   function edgeRow(w) {

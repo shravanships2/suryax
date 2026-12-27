@@ -13,7 +13,7 @@
      over     two texts, two buttons, a text and an icon on each other; a button something else lies on
      off      a thing past the side of the screen; a sheet or tray that can be moved sideways; the end of a sheet that cannot be reached
      small    a target under 44 x 44 px for the finger (with the wider area an empty ::after or ::before gives it)
-     broken   the line of a button, a tag, a value or a heading broken in two
+     broken   the line of a button, a tag, a value, the name of a cell or a heading broken in two; a line of words of more than three
      line     rows of one card that do not line up: the texts, the right ends, the heights and lines of cells side by side
      letters  letters under 12 px
      words    a dash that is no hyphen, undefined, NaN, null, [object
@@ -30,6 +30,8 @@ const SHOTS = process.env.SHOTS !== '0', SIZES = (process.env.SIZE || '360x740,3
 const KNOWN = [
   ['small', '.sv-seg button', 'the eight system sizes stand side by side in one control, 41 px each, without a gap between them'],
   ['broken', '.kp-k.go small', 'the name of the next number on the tall Next key has up to four lines'],
+  ['cut', '.topbar .tt b', 'a customer\'s name longer than the bar ends with dots: the whole of it stands in Share, Customer, and on Home'],
+  ['cut', '.lk-row .s', 'the customer\'s own words on the row of the design link: two lines of them, all of them one tap further'],
 ];
 
 /* ---------- the calls that open something, read from the source ---------- */
@@ -125,7 +127,9 @@ function LIB() {
   /* ---------- where the app is, and back to it ---------- */
   const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
   const planText = () => { const p = RP.app.state.plan; return p ? JSON.stringify(p, (k, v) => (k === 'updated' ? undefined : v)) : ''; };
-  S.sig = () => { const l = S.layer(), rows = new Set(); for (const e of taps(l)) if (!e.closest('#view,.topbar,#tabs,.kp-seg')) rows.add(labelOf(e).replace(/# ?/g, '')); return S.name() + ' ' + hash([...rows].sort().join('|')); };
+  /* the pads one line of the code opens (From wall 1, From wall 2 ..) are one screen: gone through once, and measured again only with a longer title than before */
+  S.pad = () => { const l = S.layer(); return l.classList.contains('kpad') ? { sig: 'pad ' + (l.__at || '') + ' ' + [...l.querySelectorAll('.kp-pre .chip,.kp-seg button,.kp-link button,.kp-x')].length + ' ' + (l.classList.contains('strip') ? 'strip' : ''), n: (l.querySelector('.sheet-head') || l).textContent.length } : null; };
+  S.sig = () => { const pad = S.pad(); if (pad) return pad.sig; const l = S.layer(), rows = new Set(); for (const e of taps(l)) if (!e.closest('#view,.topbar,#tabs,.kp-seg')) rows.add(labelOf(e).replace(/# ?/g, '')); return S.name() + ' ' + hash([...rows].sort().join('|')); };
   S.at = () => { const A = RP.app, st = A.state; return JSON.stringify([S.sig(), st.screen, st.tab, st.mode, st.sel, !!st.trayLow, !!st.full, !!st.steel, !!st.map, !!st.path, !!st.score, !!st.zone, A.viewBar(), hash(planText()), hash(JSON.stringify(A.S))]); };
   S.busy = () => { const A = RP.app, st = A && A.state; return !!(!st || st.busy || st.layDue || RP.ui.typing() || document.querySelector('.sheet:not(.in)') || (RP.thumbs && RP.thumbs.pending && 0) || [...document.querySelectorAll('[data-wait],.ld:not(.gone),.docv-work:not(.gone)')].some(seen)); };
   S.settle = async (max) => { const t0 = performance.now(); let last = '', same = 0; while (performance.now() - t0 < (max || 2600)) { await new Promise((r) => setTimeout(r, 30)); const s = S.busy() ? '' : S.sig(); if (s && s === last) { if (++same > 1) return true; } else same = 0; last = s; } return false; };
@@ -169,6 +173,8 @@ function LIB() {
     const say = (kind, e, text) => { if (KNOWN.some(([k, sel]) => k === kind && e.closest(sel))) return; out.push({ kind, what: nameOf(e), cls: cls(e), text, view: !!(view && view.contains(e)) }); };
     // the box that cuts a thing, and whether it can be scrolled to it
     const clips = (e) => { const r = { l: -1e9, r: 1e9, t: -1e9, b: 1e9, sx: false, sy: false }; for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const c = css(p), b = p.getBoundingClientRect(); if (c.overflowX !== 'visible' && p !== e) { if (/auto|scroll/.test(c.overflowX) && p.scrollWidth > p.clientWidth + 1) r.sx = true; else if (!r.sx) { r.l = Math.max(r.l, b.left); r.r = Math.min(r.r, b.right); } } if (c.overflowY !== 'visible' && p !== e) { if (/auto|scroll/.test(c.overflowY) && p.scrollHeight > p.clientHeight + 1) r.sy = true; else if (!r.sy) { r.t = Math.max(r.t, b.top); r.b = Math.min(r.b, b.bottom); } } if (p === l) break; } return r; };
+    // what can be seen of a thing now, and the box it scrolls in: two things of one box are compared where they stand, two of different boxes only by what is seen of them
+    const shown = (e, r, self) => { const q = { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; let sc = null; for (let p = self ? e : e.parentElement; p && p !== document.documentElement; p = p.parentElement) { const c = css(p); if (c.overflowX === 'visible' && c.overflowY === 'visible') continue; const b = p.getBoundingClientRect(); q.left = Math.max(q.left, b.left); q.right = Math.min(q.right, b.right); q.top = Math.max(q.top, b.top); q.bottom = Math.min(q.bottom, b.bottom); if (!sc && /auto|scroll/.test(c.overflowY) && p.scrollHeight > p.clientHeight + 1) sc = p; } return { q, sc }; };
     const box = (e) => { for (let p = e; p && p !== l.parentElement; p = p.parentElement) { if (p.matches('button,.c,.kv,.cd,.tg,.chip,.inp,input')) return p; } return null; };
     const filled = (e) => { const c = css(e); return c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.backgroundImage !== 'none' || px(c.borderLeftWidth) > 0 || /inset/.test(c.boxShadow); };
     const texts = [], atoms = [];
@@ -202,19 +208,22 @@ function LIB() {
         if (q.right > r.right + 0.6 || q.left < r.left - 0.6 || q.bottom > r.bottom + 1.5 || q.top < r.top - 1.5) say('cut', e, 'runs out of its box: "' + it.t.slice(0, 40) + '"');
         else if (b.matches('button,.tg,.chip') && !b.matches('.kp-lk,.c,.kv') && filled(b) && (q.left - r.left < 5.4 || r.right - q.right < 5.4)) say('tight', e, Math.round(q.left - r.left) + ' and ' + Math.round(r.right - q.right) + ' px at its sides: "' + it.t.slice(0, 40) + '"');
       }
-      if (lines.length > 1 && (e.closest('.bt,.chip,.seg button,.tabs button,.tg,.lk,h1,h2,.kp-k') || (b && b.matches('.cd') && e.closest('small,b')) || e.closest('.kv .k,.kv .vv,.c .t,.c .v') || (b && b.matches('button') && !b.matches('.c,.kv,.tile,.adt') && e.closest('b')))) say('broken', e, lines.length + ' lines: "' + it.t.slice(0, 60) + '"');
+      // (the line under a name may take two, a customer's name and a choice in a list as well; the name of a cell, of a row and of a button have one)
+      const two = e.closest('.kv .k small,.c .s,.c .t,.sheet-head .small,p');
+      if (two ? lines.length > (e.closest('p') ? 4 : e.closest('.kv .k small,.c .s') ? 3 : 2) : lines.length > 1 && (e.closest('.bt,.chip,.seg button,.tabs button,.tg,.lk,h1,h2,.kp-k,.kv .k,.kv .vv,.c .v') || (b && b.matches('.cd') && e.closest('small,b')) || (b && b.matches('button') && !b.matches('.c,.kv,.tile,.adt') && e.closest('b')))) say('broken', e, lines.length + ' lines: "' + it.t.slice(0, 60) + '"');
       if (!it.k.sx && (q.left < -0.6 || q.right > W + 0.6)) say('off', e, 'past the side of the screen: "' + it.t.slice(0, 40) + '"');
       for (const r of lines) atoms.push({ e, r, k: it.k, t: it.t });
     }
     // icons and pictures that stand beside a text
     for (const e of l.querySelectorAll('svg.ic,.sw,.ck,.dt')) if (seen(e) && !(e.parentElement && e.parentElement.closest('svg'))) { const r = e.getBoundingClientRect(); atoms.push({ e, r, k: clips(e), icon: true }); }
     const loose = (e) => { for (let p = e; p && p !== l.parentElement; p = p.parentElement) { const c = css(p); if (c.position === 'fixed' || c.position === 'sticky') return p; } return null; };
-    const cut = (a) => ({ left: Math.max(a.r.left, a.k.l), right: Math.min(a.r.right, a.k.r), top: Math.max(a.r.top, a.k.t), bottom: Math.min(a.r.bottom, a.k.b) });
-    const parts = atoms.map((a) => Object.assign(a, { c: cut(a), f: loose(a.e), v: !!(view && view.contains(a.e)) })).filter((a) => a.c.right > a.c.left && a.c.bottom > a.c.top).sort((a, b) => a.c.top - b.c.top), told = new Set();
+    // (a text ended with dots ends where its box ends)
+    const cut = (a) => { const o = a.icon ? null : css(a.e), b = o && o.overflowX !== 'visible' ? a.e.getBoundingClientRect() : null; return { left: Math.max(a.r.left, a.k.l, b ? b.left : -1e9), right: Math.min(a.r.right, a.k.r, b ? b.right : 1e9), top: Math.max(a.r.top, a.k.t), bottom: Math.min(a.r.bottom, a.k.b) }; };
+    const parts = atoms.map((a) => { const w = shown(a.e, a.r, !a.icon); return Object.assign(a, { c: cut(a), n: w.q, s: w.sc, f: loose(a.e), v: !!(view && view.contains(a.e)) }); }).filter((a) => a.c.right > a.c.left && a.c.bottom > a.c.top).sort((a, b) => a.c.top - b.c.top), told = new Set();
     for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length && parts[j].c.top < parts[i].c.bottom; j++) {
       const a = parts[i], b = parts[j];
       if (a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e) || a.f !== b.f || a.v !== b.v || (a.icon && b.icon)) continue;
-      const w = Math.min(a.c.right, b.c.right) - Math.max(a.c.left, b.c.left), h = Math.min(a.c.bottom, b.c.bottom) - Math.max(a.c.top, b.c.top);
+      const A = a.s === b.s ? a.c : a.n, B = a.s === b.s ? b.c : b.n, w = Math.min(A.right, B.right) - Math.max(A.left, B.left), h = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
       // (the box of a line of text is higher than its letters: two lines close together share a few px)
       if (w < 1.5 || h < (a.icon || b.icon ? 3 : 5)) continue;
       const key = nameOf(a.e) + nameOf(b.e); if (told.has(key)) continue; told.add(key);
@@ -228,13 +237,14 @@ function LIB() {
       const w = r.width + wide[0], h = r.height + wide[1], up = e.parentElement && e.parentElement.closest('button,.c,.kv,.cd');
       if ((w < 43.5 || h < 43.5) && !(e.matches('input') && up)) say('small', e, Math.round(w) + ' x ' + Math.round(h) + ' px');
       if (!words(e) && !e.getAttribute('aria-label') && !e.matches('input,select')) say('words', e, 'a button without a name');
-      const k = clips(e); rects.push({ e, r, k, f: loose(e) });
+      const k = clips(e), z = shown(e, r); rects.push({ e, r, k, f: loose(e), n: z.q, s: z.sc });
       if (!k.sx && (r.left < -0.6 || r.right > W + 0.6)) say('off', e, 'past the side of the screen');
     }
     for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
       const a = rects[i], b = rects[j];
       if (a.f !== b.f || a.e.contains(b.e) || b.e.contains(a.e) || (view && view.contains(a.e) !== view.contains(b.e))) continue;
-      const w = Math.min(a.r.right, b.r.right, a.k.r, b.k.r) - Math.max(a.r.left, b.r.left, a.k.l, b.k.l), h = Math.min(a.r.bottom, b.r.bottom, a.k.b, b.k.b) - Math.max(a.r.top, b.r.top, a.k.t, b.k.t);
+      const one = a.s === b.s, A = one ? a.r : a.n, B = one ? b.r : b.n;
+      const w = Math.min(A.right, B.right, a.k.r, b.k.r) - Math.max(A.left, B.left, a.k.l, b.k.l), h = Math.min(A.bottom, B.bottom, a.k.b, b.k.b) - Math.max(A.top, B.top, a.k.t, b.k.t);
       if (w > 1.5 && h > 1.5) say('over', a.e, 'and ' + nameOf(b.e) + ': two buttons on each other, ' + Math.round(w) + ' x ' + Math.round(h) + ' px');
     }
     // is a button really the one that gets the tap at its middle: what is on the screen now
@@ -285,7 +295,8 @@ function LIB() {
   /* the 3D view is drawn only for the pictures and the measuring of what stands over it */
   S.draw = async (on) => { if (!RP.scene.ok) return; RP.scene.setPaused(!on); if (on && S.layer().id === 'edit') { const n = RP.scene.frames(), t0 = performance.now(); while (RP.scene.frames() < n + 1 && performance.now() - t0 < 4000) { RP.scene.request(); await new Promise((r) => setTimeout(r, 16)); } } };
   /* the window has another height: a pad takes the room under the view, as it does when it opens */
-  S.fit = async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const l = S.layer(), v = document.getElementById('view'); if (l.classList.contains('kpad') && l.__api && l.__api.refresh) { const room = Math.round(innerHeight - v.getBoundingClientRect().bottom); l.style.minHeight = v.clientHeight > 1 && room > 200 ? room + 'px' : ''; l.__api.refresh(); await new Promise((r) => setTimeout(r, 40)); } };
+  const still = () => Promise.race([Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => later(r, 700))]);
+  S.fit = async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await still(); const l = S.layer(), v = document.getElementById('view'); if (l.classList.contains('kpad') && l.__api && l.__api.refresh) { const room = Math.round(innerHeight - v.getBoundingClientRect().bottom); l.style.minHeight = v.clientHeight > 1 && room > 200 ? room + 'px' : ''; l.__api.refresh(); await new Promise((r) => setTimeout(r, 40)); } };
   /* the longest numbers a pad can carry, typed with its own keys in each of its units: whole, and under nothing else (the lead, 27 Dec: "+6,400 mm" ran under the camera button) */
   S.longest = () => {
     const l = S.layer(), out = []; if (!l.classList.contains('kpad')) return out;
@@ -314,7 +325,11 @@ const cards = () => { const st = RP.app.state, out = [], seen = (window.__kinds 
 const added = () => { const have = new Set(RP.app.state.res.W.list.map((w) => w.kind)); return Object.keys(RP.plan.KINDS).filter((k) => !have.has(k) && k !== 'house').map((k) => ['added ' + k, { add: k }]); };
 const PLANS = ['', 'things', 'showcase', 'most', 'free', 'objects'], LONG = 'Surya Prakash Chaturvedi';
 const demo = (x, more) => '?demo=1' + (x === 'objects' ? '&objects=1' : x ? '&example=' + x : '') + (more ? '&' + more : '');
-const login = async ({ ev, settle }) => { await ev(async () => { const s = document.querySelector('#login'), put = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; put(s.querySelector('input[type=tel]'), '9811100001'); put(s.querySelector('.lg-pw input'), 'arka123456'); s.querySelector('[data-go=login]').click(); for (let i = 0; i < 400 && RP.app.state.screen !== 'home'; i++) await new Promise((r) => setTimeout(r, 25)); }); await settle(3000); };
+const loginAs = (phone, pw) => async ({ ev, settle }) => { await ev(async ([a, b]) => { const s = document.querySelector('#login'), put = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; put(s.querySelector('input[type=tel]'), a); put(s.querySelector('.lg-pw input'), b); s.querySelector('[data-go=login]').click(); for (let i = 0; i < 400 && RP.app.state.screen !== 'home'; i++) await new Promise((r) => setTimeout(r, 25)); }, [phone, pw]); await settle(3000); };
+const login = loginAs('9811100001', 'arka123456'), asOwner = loginAs('9811100003', 'made-up-owner'), asStaff = loginAs('9811100004', 'made-up-staff');
+/* the company's settings in the stand-in of Arka, as version 3; then the Owner's phone with a change of its own on an older version */
+const kept = async ({ ev, S }) => { const set = await ev(() => JSON.parse(JSON.stringify(RP.company.body(RP.app.S)))); S.settings.push({ version: 3, body: set, changed_by: 'Nikhil Arora', changed_at: new Date(Date.now() - 36e5).toISOString() }); };
+const differ = async (o) => { const { ev, settle, S } = o; await kept(o); await asOwner(o); await ev(() => RP.ui.back()); S.settings.push({ version: 4, body: Object.assign({}, S.settings[0].body, { set: Object.assign({}, S.settings[0].body.set, { floorH: 3000, checkTo: 16, wallGap: 450, approval: 'none' }) }), changed_by: 'Nikhil Arora', changed_at: new Date(Date.now() - 6e5).toISOString() }); await ev(async () => { RP.app.S.steelClear = 60; RP.app.saveSettings(); await RP.company.flush(); while (RP.ui.back()) { /* asked on Home */ } }); await settle(2000); };
 /* names and places as long as they come: a lead of today with a long name, one with a survey; the plans of Home in every status they can have */
 const long = (S) => { for (const l of [S.leads[1], S.facts[S.leads[1].id]]) Object.assign(l, { name: LONG, area: 'Kamla Nagar Extension', address: '12 Kamla Nagar Extension, Agra' }); };
 const plansOnHome = async ({ ev, settle, S }) => {
@@ -366,6 +381,10 @@ function places() {
   L.push({ name: 'home with answers', link: '?opening=0', arka: {}, before: host, go: async (o) => { await linked('request')(o); await o.ev(() => RP.app.showHome()); await o.settle(4000); } });
   L.push({ name: 'saved plans of a lead', link: '?opening=0', arka: {}, before: long, go: async (o) => { await leadPlan()(o); await o.ev(() => RP.app.showHome()); await o.settle(3000); }, open: () => RP.arka.leads('').then((r) => RP.arka.startFor((r.list || r).find((x) => x.code === 'AG1042'))) });
   L.push({ name: 'the outbox', link: '?opening=0', arka: {}, before: (S) => { long(S); S.denied.push(S.leads[1].id); }, go: async (o) => { await leadPlan()(o); await o.ev(() => RP.app.showHome()); await o.settle(3000); } });
+  // the settings: the Owner's, everybody else's (to be read), the first question, two versions
+  L.push({ name: 'company settings', link: '?opening=0', arka: {}, before: host, go: async (o) => { await kept(o); await asOwner(o); }, open: () => RP.settings.company() }, { name: 'company settings locked', link: '?opening=0', arka: {}, before: host, go: async (o) => { await kept(o); await asStaff(o); }, open: () => RP.settings.company() });
+  L.push({ name: 'company settings offered', link: '?opening=0', arka: {}, before: host, go: async (o) => { await asOwner(o); await o.ev(() => { RP.company.offered(); while (RP.ui.back()) { /* the question itself */ } }); }, open: () => RP.settings.offer() }, { name: 'company settings differ', link: '?opening=0', arka: {}, before: host, go: differ, open: () => RP.settings.clash() });
+  L.push({ name: 'phone settings', link: '?opening=0', arka: {}, phone: {}, before: host, go: login, open: () => RP.settings.phone() }, { name: 'plan settings', link: demo(''), set: () => RP.app.change((q) => { RP.plan.pin(q, RP.app.S); Object.assign(q.rules, { itemGap: 600, tankGap: 40 }); q.own = { tolerance: 20 }; }, { keepPanels: true }), open: () => RP.settings.plan() });
   // the folder on the phone: not allowed yet; plans of an earlier installation in it
   L.push({ name: 'backup folder off', link: '?opening=0', phone: { fakeState: 'ask' }, open: () => RP.backup.sheet() }, { name: 'plans found', link: '?opening=0', phone: { fakeFolder: JSON.stringify({ Plans: { 'A.json': '{}', 'B.json': '{}' }, PDF: {}, Videos: {} }) }, open: () => RP.backup.offer() });
   // SuryaX Test: a plan of SuryaX changed after its copy was made
@@ -374,9 +393,10 @@ function places() {
 }
 
 /* ---------- the walk ---------- */
+let count = 0;
 const slug = (s) => s.toLowerCase().replace(/\.js/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70);
 const t0 = Date.now(), talk = process.env.TALK ? (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...a) : () => {};
-const seen = new Map(), pressed = new Set(), sites = {}, found = [], shots = [], log = [];
+const seen = new Map(), longest = new Map(), pressed = new Set(), sites = {}, found = [], shots = [], log = [];
 /* one browser; two of them work side by side through the same list of places, and neither goes through a screen the other has seen */
 async function walker(port, browser, queue) {
   const [W, H] = SIZES[0]; let p = null, ctx = null, errs = [], Arka = null;
@@ -408,9 +428,10 @@ async function walker(port, browser, queue) {
   const note = async () => { const s = await ev(() => { const x = __S.sites; __S.sites = {}; return x; }).catch(() => ({})); for (const k of Object.keys(s)) sites[k] = (sites[k] || 0) + s[k]; };
   /* a screen: measured and photographed at each height when it is a new one */
   const look = async (node) => {
-    const sig = await ev(() => __S.sig()); await note();
-    if (seen.has(sig)) return null;
-    const id = String(seen.size + 1).padStart(3, '0'); seen.set(sig, id); talk('  new screen ' + id + ' ' + sig);
+    const sig = await ev(() => __S.sig()), pad = await ev(() => __S.pad()); await note();
+    if (seen.has(sig) && !(pad && pad.n > (longest.get(sig) || 0) + 2)) return null;
+    if (pad) longest.set(sig, pad.n);
+    const id = String(++count).padStart(3, '0'); seen.set(sig, id); talk('  new screen ' + id + ' ' + sig);
     const one = { id, name: '', path: node.say, files: {}, view: {} }; shots.push(one);
     for (const [w, h] of SIZES) {
       const size = w + 'x' + h;

@@ -16,16 +16,16 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .empty{margin:28px 28px 0;text-align:center;color:var(--ink2);font-size:14px;line-height:20px}
 .empty b{display:block;color:var(--ink);font-size:17px;line-height:22px;margin-bottom:6px}
 .plan .th,.leadh .th{width:52px;height:52px;border-radius:12px;background:var(--mint);color:var(--tintd);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.plan .t,.leadh .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 7.0.0: a long name takes a second line, on every list of Home */
+.plan .t,.leadh .t,.hv-c .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
 /* 6.18.1: the line under a plan's name keeps all it says: on a narrow phone it takes a second line */
 .plan .s,.leadh .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .c.plan,.c.leadh{gap:12px}
 .c.plan .ib{width:32px;margin-right:-8px;color:var(--ink3)}
 .plan .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
-.plan .m .s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c.plan{gap:12px;padding-right:6px}
 /* (a phone with large letters: what has no room on the line goes under it, nothing is cut) */
-.plan .tl{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;margin-top:5px;white-space:nowrap}
+.plan .tl,.lead .tl{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;margin-top:5px;white-space:nowrap}
 
 /* ===== the editor ===== */
 .topbar{height:calc(50px + var(--safe-t));padding:var(--safe-t) 4px 0;display:flex;align-items:center;gap:2px;background:var(--bg);flex-shrink:0}
@@ -449,19 +449,20 @@ ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px
 .gen .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px 12px}
 .gen .head b{font-size:15px;line-height:20px}
 .gen .head span{font-size:12.5px;line-height:17px;color:var(--ink2);text-align:right}
-.gen .bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;align-items:end;height:170px}
-.gen .bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}
-.gen .bar i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:linear-gradient(#43A047,#2E7D32)}
-.gen .bar.lo i{background:linear-gradient(#9CCC9F,#7CB57F)}
-.gen .bar b{font-size:10.5px;line-height:12px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
-.gen .mon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin-top:6px}
-.gen .mon span{font-size:12px;text-align:center;color:var(--ink2);font-weight:500}
+/* 7.0.0: a line a month (RP.ui.monthBars) */
+.gen .bars{display:grid;gap:6px;padding:0 4px}
+.gen .bar{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(38px,auto);align-items:center;gap:8px;height:18px}
+.gen .bar small{font-size:12.5px;line-height:18px;color:var(--ink2)}
+.gen .bar span{display:block;height:10px;border-radius:5px;background:#EDF1ED;overflow:hidden}
+.gen .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#2E7D32,#43A047)}
+.gen .bar.lo i{background:linear-gradient(90deg,#7CB57F,#9CCC9F)}
+.gen .bar b{font-size:13px;line-height:18px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
 /* the units tile opens the Generation sheet: a small arrow in its corner says so */
 .tray .w.tap{position:relative;cursor:pointer;width:100%}
 /* beside the label, not the number: 33,080 units of a large system reach the edge of the cell */
 .tray .w.tap:after{content:'›';position:absolute;bottom:10px;right:5px;color:var(--tint);font-weight:700;font-size:15px;line-height:14px}
 @media (max-width:400px){.tray .w.tap:after{content:none}.tray .w{padding-left:9px;padding-right:5px}.tray .w span{letter-spacing:-.1px}}
-@media (max-width:375px){.tray .w span{font-size:12px;letter-spacing:-.15px}.gen .bar b{letter-spacing:-.4px}}
+@media (max-width:375px){.tray .w span{font-size:12px;letter-spacing:-.15px}}
 
 /* 6.5: the system and its tables. The tables under the numbers, three to a line, Add table last; the
    card's structure set with the link to join two sets; a table that does not fit, what solves it. */
@@ -682,9 +683,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .cards.yr .cd .ln.col{display:flex;flex-direction:column;align-items:flex-start;gap:0}
 .cards.yr .cd b{font-size:19px;line-height:23px}
 .gen.mini{margin:0 12px;padding:10px 12px 6px;background:var(--card);border-radius:14px}
-.gen.mini .bars{height:84px;align-items:flex-end}
-.gen.mini .bar b{font-size:9.5px;line-height:12px}
-.gen.mini .mon span{font-size:12px}
+.gen.mini .bars{gap:4px;padding:0 2px 4px}
 .chips.months{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;padding:4px 16px 0}
 .chips.months .chip{padding:0;min-width:0}
 .slider.date{padding:14px 16px 4px}
@@ -834,20 +833,16 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 /* 6.17.3, Training (js/trainui.js): Sample plans and Guides as two lists of one sheet; a sample plan's card with the
    picture of its 3D model; the brief of an opened plan */
 .tr-seg{margin:2px 16px 12px}
-.tr-seg button{height:36px;font-size:14px}
-.tr-levels{padding-bottom:12px}
-.tr-levels .chip i{font-style:normal;font-weight:500;opacity:.62;margin-left:1px}
-.tr-list{display:grid;gap:10px;padding:0 16px}
-.tr-card{display:flex;gap:12px;align-items:flex-start;width:100%;padding:10px;border:none;border-radius:16px;background:var(--card);text-align:left;color:var(--ink)}
-.tr-card:active{background:#F1F1F5}
-.tr-pic{width:112px;height:112px;border-radius:12px;background:#E9ECEF;flex:none;display:flex;align-items:center;justify-content:center;color:var(--ink3);overflow:hidden}
+.tr-seg button{height:40px;font-size:14px}
+.chips.tr-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-bottom:12px}
+.tr-levels .chip{padding:0 4px;justify-content:center;gap:5px;font-size:13.5px}
+.tr-levels .chip i{font-style:normal;font-weight:500;opacity:.62}
+.c.tr-card{align-items:flex-start;gap:12px;padding:12px 12px 12px 12px}
+.c.tr-card+.c.tr-card::before{left:112px}
+.tr-pic{width:88px;height:88px;border-radius:12px;background:#E9ECEF;flex:none;display:flex;align-items:center;justify-content:center;color:var(--ink3);overflow:hidden}
 .tr-pic img{display:block;width:100%;height:100%;object-fit:cover}
-.tr-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding-top:1px}
-.tr-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.tr-h b{font-size:15.5px;line-height:20px;font-weight:650}
-.tr-h b.num{white-space:nowrap;flex:none}
-.tr-m small{font-size:12.5px;line-height:17px;color:var(--ink2)}
-.tr-res{font-size:13.5px;line-height:19px;font-weight:600;margin-top:3px}
+.tr-card .m,.tr-card .t,.tr-card .s{display:block}
+.tr-res{display:block;font-size:13.5px;line-height:19px;font-weight:600;margin-top:2px}
 .tr-shows{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .tr-shows i{font-style:normal;font-size:12px;line-height:16px;padding:2px 8px;border-radius:8px;border:1px solid var(--sep);color:var(--ink2);white-space:nowrap}
 .tr-done{font-size:12.5px;color:var(--ink2);text-transform:none;letter-spacing:0;font-weight:500}
@@ -925,8 +920,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .hv-t{width:50px;flex:none;text-align:center;line-height:1}
 .hv-t b{display:block;font-size:17px;line-height:21px;font-weight:700}
 .hv-t small{display:block;font-size:12px;line-height:14px;color:var(--ink2)}
-.hv-c .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hv-c .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hv-c .s{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .hv-b{flex:none;height:36px;padding:0 13px;border-radius:999px;border:none;background:var(--tint);color:#FFFFFF;font-size:13.5px;font-weight:600;white-space:nowrap}
 .hv-b.open{background:var(--mint);color:var(--tintd)}
 .hv-b:active{opacity:.82}
@@ -1032,3 +1026,30 @@ textarea.inp{line-height:1.4;padding-top:11px;padding-bottom:11px;resize:vertica
 .askt::after{content:"";position:absolute;left:var(--at,50%);top:100%;width:14px;height:14px;margin:-8px 0 0 -7px;background:#16401F;transform:rotate(45deg);border-radius:2px;z-index:-1}
 .askt::before{content:"";position:absolute;left:var(--at,50%);top:calc(100% + 9px);width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #16401F}
 
+
+/* 7.0.0: a target for every finger (Bharat, 27 Dec 2026: "Every button must be easy to tap"). What is drawn smaller than 44 x 44 px has an empty area round it that takes the tap too, no wider than
+   half the way to its neighbour. All of them stand here; measured on every screen by tools/dev/screens360.cjs */
+.topbar .tt{min-height:44px}
+.btns.fix .bt{height:44px}
+.tr-brief .kv{min-height:44px}
+.chip,.ib,.slider .cb,.cb.sm,.bt.sm,.bt.pl,.bt.tx,.seg button,.kp-lk,.hv-b,.hm-me,.hm-sync,.docv-again,.st-coat,.dk,.ap-sw button,.tool .top .x,.lbl.edgel .lk,.cd .cdh .lk,.tlbl.two .lk,.kp-link button{position:relative}
+.chip::after,.ib::after,.slider .cb::after,.cb.sm::after,.bt.sm::after,.bt.pl::after,.bt.tx::after,.seg button::after,.kp-lk::after,.hv-b::after,.hm-me::after,.hm-sync::after,.docv-again::after,.st-coat::after,.dk::after,
+.ap-sw button::after,.tool .top .x::after,.lk-x::after,.lbl.edgel .lk::after,.cd .cdh .lk::after,.tlbl.two .lk::after,.kp-link button::after{content:"";position:absolute;inset:-4px}
+.ib::after,.hm-me::after,.slider .cb::after,.bt.tx::after,.lk-x::after{inset:-2px}
+.c.plan .ib::after{inset:-2px -6px}
+.bt.sm::after{inset:-4px 0}
+.bt.pl::after{inset:-12px -6px}
+.seg button::after{inset:-6px 0}.tr-seg button::after{inset:-2px 0}.ad-h .seg button::after{content:none}
+.kp-lk::after,.kpad .kp-pre .chip::after{inset:-6px -3px}
+.docv-again::after{inset:-5px -3px}
+.st-coat::after{inset:-6px 0}
+.dk::after,.tool .top .x::after{inset:-3px}
+.ap-sw button::after{inset:-1px -2px}
+.cb.sm::after{inset:-7px}
+.dw-walls .chip::after{inset:-7px -4px}
+.kp-link button::after{inset:-10px -3px}
+.lbl.edgel .lk::after{inset:-13px -10px}
+.cd .cdh .lk::after{inset:-14px -8px}
+.tlbl.two .lk::after{inset:-10px -4px}
+/* the presets of a pad move sideways: the row holds the area under its chips, or it would move up and down as well */
+.kpad .kp-pre{padding:6px 16px;margin-bottom:-4px}

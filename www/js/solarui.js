@@ -253,15 +253,13 @@
       return;
     }
     if (!res.unitsMonth) { toast('Shadow analysis in progress.'); return; }
-    const month = res.unitsMonth, mx = Math.max(...month), bm = R.bestMonths(month);
+    const month = res.unitsMonth, bm = R.bestMonths(month);
     const r10 = (v) => U.num(Math.round(v / 10) * 10), pct = (v) => (Math.abs(v) < 0.0005 ? 'No change' : Math.abs(v * 100).toFixed(1) + '% ' + (v > 0 ? 'more' : 'less'));
-    const M1 = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
     const where = [R.kwText(res.kwp).replace(' kW', ' kWp'), p.site.address].filter(Boolean).join(' at ');
     sheet({ title: 'Generation', sub: 'Estimate for ' + where, tall: true, content: () => [
       h('div', { class: 'gen' },
         h('div', { class: 'head' }, h('b', { text: 'Units a month*' }), h('span', { text: res.ours.some((g) => g.loss > 0.001) ? 'with the shade on this roof' : 'no shade on this roof' })),
-        h('div', { class: 'bars' }, month.map((v, i) => h('div', { class: 'bar' + (v < mx * 0.7 ? ' lo' : ''), data: { m: i } }, h('b', { text: String(Math.round(v)) }), h('i', { style: { height: Math.max(3, Math.round((v / mx) * 130)) + 'px' } })))),
-        h('div', { class: 'mon' }, M1.map((m) => h('span', { text: m })))),
+        RP.ui.monthBars(month)),
       // 6.16.0 (Bharat, 22 Dec: "use the solar square generation formula all over everywhere"): the working, a line each:
       // system size x units per kW a year for the state, then what this roof changes
       res.gen ? h('div', { class: 'lbl', text: 'Calculation' }) : null,

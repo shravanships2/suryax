@@ -534,14 +534,16 @@ async function more(T) {
   ok('the 6 kW example opens with a 12-panel table, 11 panels of 580 W', tb.length === 1 && tb[0].size === '2x3+2x3' && tb[0].count === 11 && tb[0].ok, tb.map((t) => [t.size, t.count, t.ok, t.why]));
   const sk = await p.evaluate(() => RP.app.state.plan.tables.filter((t) => t.ours !== false).map((t) => t.skip));
   ok('its one empty place is in the middle of the front row of a set', JSON.stringify(sk) === '[[1]]', sk);
-  // Settings, Placing the panels: the empty place in the back row instead; the panels are placed again by themselves
-  await p.evaluate(() => RP.share.settings('place')); await wait(500);
+  // Plan settings, Empty slots on a table: in the rear row instead; the panels are placed again by themselves. (7.0.0: the company's setting is for the plans made after it)
+  await p.evaluate(() => { RP.app.S.emptyAt = 'back'; RP.app.saveSettings(); RP.app.placePanels({ quiet: true, noUndo: true }); }); await wait(300); await p.waitForFunction(() => !RP.app.state.busy, null, { timeout: 30000 });
+  ok('a change in Company settings does not change a plan that is there', JSON.stringify(await p.evaluate(() => RP.app.state.plan.tables.filter((t) => t.ours !== false).map((t) => t.skip))) === '[[1]]');
+  await p.evaluate(() => { RP.app.S.emptyAt = 'front'; RP.app.saveSettings(); RP.settings.plan(); }); await wait(500);
   await p.locator('.sheet .kv', { hasText: 'Empty slots on a table' }).click(); await wait(400);
-  await p.locator('.sheet .c', { hasText: 'Middle of the rear row' }).first().click(); await wait(600);
+  await p.locator('.sheet .c', { hasText: 'Middle, rear row' }).first().click(); await wait(600);
   await p.waitForFunction(() => !RP.app.state.busy, null, { timeout: 30000 }); await wait(400);
   const sk2 = await p.evaluate(() => RP.app.state.plan.tables.filter((t) => t.ours !== false).map((t) => t.skip));
-  ok('Settings put it in the middle of the back row', JSON.stringify(sk2) === '[[7]]', sk2);
-  await p.evaluate(() => { RP.app.S.emptyAt = 'front'; RP.app.saveSettings(); RoofApp.back(); }); await wait(300);
+  ok('Plan settings put it in the middle of the back row', JSON.stringify(sk2) === '[[7]]', sk2);
+  await p.evaluate(() => { RoofApp.back(); }); await wait(300);
   // trees and the tower
   await T.open('demo=1&example=around&tab=build');
   let bl = await T.blocks();
@@ -597,8 +599,8 @@ async function more(T) {
   // Settings, Design PDF, Notes and approval page: left out (10 pages), or as a PDF of its own
   await p.evaluate(() => RP.share.settings('pdf')); await wait(500);
   await p.locator('.sheet .kv', { hasText: 'Notes and approval page' }).click(); await wait(400);
-  await p.locator('.sheet .c', { hasText: 'Not included' }).click(); await wait(700);
-  ok('Settings, Design PDF: the approval page can be left out', await p.evaluate(() => RP.app.S.approval === 'none'));
+  await p.locator('.sheet.in').last().locator('.c', { hasText: /^Not included/ }).click(); await wait(700);
+  ok('Company settings, Design PDF and video: the approval page can be left out', await p.evaluate(() => RP.app.S.approval === 'none'));
   await p.evaluate(() => RoofApp.back()); await wait(300);
   const none = await p.evaluate(async () => (await RP.doc.build()).map((q) => q.title));
   ok('left out, the PDF has eleven pages and no approval page', none.length === 11 && !none.includes('Notes and approval'), none);
@@ -609,7 +611,7 @@ async function more(T) {
   ok('as its own PDF: eleven pages, then the approval sheet with a button of its own', sep.pages === 12 && sep.last === 'Notes and approval' && sep.button === 1 && /^11 pages and the approval sheet/.test(sep.note), sep);
   await p.locator('.docv-bar .ib').click(); await wait(300);
   await p.evaluate(() => { RP.app.S.approval = 'last'; RP.app.saveSettings(); });
-  // App settings, Design PDF, Additional notes: SolarSquare's points 1, 3 and 5; one added, one removed
+  // Company settings, Design PDF and video, Additional notes: SolarSquare's points 1, 3 and 5; one added, one removed
   await p.evaluate(() => RP.share.settings('pdf')); await wait(500);
   await p.locator('.sheet .kv', { hasText: 'Additional notes' }).click(); await wait(500);
   const p0 = await p.locator('.sheet textarea.pt').evaluateAll((l) => l.map((e) => e.value));
@@ -617,23 +619,23 @@ async function more(T) {
   await p.locator('.sheet .bt', { hasText: 'Add a point' }).click(); await wait(300);
   await p.locator('.sheet textarea.pt').last().fill('  Civil work on the roof   is done by ST Green.  ');
   await p.locator('.sheet .pt-row').nth(1).locator('.ib').click(); await wait(300);
-  await p.locator('.sheet .bt', { hasText: 'Save' }).click(); await wait(700);
+  await p.locator('.sheet.in').last().locator('.cb').click(); await wait(700);     // (7.0.0: kept as it is closed)
   const pts = await p.evaluate(() => RP.doc.pointsOf());
   ok('the points are saved in their order, spaces tidied', pts.length === 3 && /^Additional charges to be included/.test(pts[0]) && /^We have assumed/.test(pts[1]) && pts[2] === 'Civil work on the roof is done by ST Green.', pts);
   ok('the Design PDF part shows the new count', /3 points/.test(await p.locator('.sheet .kv', { hasText: 'Additional notes' }).last().innerText()));
   await p.evaluate(() => RoofApp.back()); await wait(300);
-  // App settings, Company: a logo of the company's own, on Home and at the head of every page, and back
+  // Company settings, Company: a logo of the company's own, on Home and at the head of every page, and back
   await p.evaluate(() => RP.share.settings('company')); await wait(500);
   const png = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 120; const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 400, 120); g.fillStyle = '#1565C0'; g.fillRect(10, 10, 160, 100); return c.toDataURL('image/png').split(',')[1]; });
-  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator('.sheet .chip', { hasText: 'Change logo' }).click()]);
+  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator('.sheet.in [data-act="logo"]').click()]);
   await fc.setFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await wait(600);
-  await p.locator('.sheet .bt', { hasText: 'Save' }).click(); await wait(600);
+  await p.locator('.sheet.in').last().locator('.cb').click(); await wait(600);
   const lg = await p.evaluate(async () => { const pages = await RP.doc.build(null, { sheet: true }); return { saved: /^data:image\/png;base64,/.test(RP.app.S.company.logo || ''), logo: pages[0].marks.logo, home: document.getElementById('homeLogo').src === RP.app.S.company.logo }; });
-  ok('App settings, Company: a logo picked on the phone is kept, shown on Home and on the pages', lg.saved && lg.logo && lg.home, lg);
+  ok('Company settings, Company: a logo picked on the phone is kept, shown on Home and on the pages', lg.saved && lg.logo && lg.home, lg);
   await p.evaluate(() => RP.share.settings('company')); await wait(500);
-  await p.locator('.sheet .chip', { hasText: 'Use the ST Green logo' }).click(); await wait(200);
-  await p.locator('.sheet .bt', { hasText: 'Save' }).click(); await wait(500);
-  ok('Use the ST Green logo goes back to it', await p.evaluate(() => !RP.app.S.company.logo && /img\/stg-logo\.svg$/.test(document.getElementById('homeLogo').src)));
+  await p.locator('.sheet.in [data-act="stlogo"]').click(); await wait(200);
+  await p.locator('.sheet.in').last().locator('.cb').click(); await wait(500);
+  ok('ST Green logo goes back to it', await p.evaluate(() => !RP.app.S.company.logo && /img\/stg-logo\.svg$/.test(document.getElementById('homeLogo').src)));
 }
 
 /* The camera: one finger slides, a pinch zooms, a twist turns, a double tap comes closer, the
@@ -900,17 +902,17 @@ async function build65(T) {
     const to = await T.scr(roof[1][0], roof[1][1] - 2500, H0.top);
     await T.drag(roof[0][0], roof[0][1], to[0], to[1], 12, 620); await calm();
     const lockMsg = await p.evaluate(() => [...document.querySelectorAll('.toast')].map((x) => x.textContent).join());
-    ok('locked: the house stays where it is, the view moves, and it says how to unlock it', (await B('b1')).c.join() === H0.c.join() && cam0 !== await p.evaluate(() => JSON.stringify(RP.cam.state().pos)) && /^House position is locked\. To unlock: App settings/.test(lockMsg), lockMsg);
-    // App settings, Buildings, House position: Can be moved
-    await p.evaluate(() => RP.share.settings('build')); await wait(600);
-    await p.locator('.sheet.in .kv', { hasText: 'House position' }).click(); await wait(500);
-    await p.locator('.sheet.in .c', { hasText: 'Can be moved' }).click(); await wait(700);
+    ok('locked: the house stays where it is, the view moves, and it says how to unlock it', (await B('b1')).c.join() === H0.c.join() && cam0 !== await p.evaluate(() => JSON.stringify(RP.cam.state().pos)) && lockMsg === 'House position is locked: Phone settings.', lockMsg);
+    // Phone settings, More, House position locked: off
+    await p.evaluate(() => RP.settings.phone()); await wait(600);
+    await p.locator('.sheet.in [data-act="more"]').click(); await wait(300);
+    await p.locator('.sheet.in [data-row="house"]').click(); await wait(500);
     for (let i = 0; i < 3 && await p.evaluate(() => RP.ui.sheetOpen()); i++) { await p.evaluate(() => RoofApp.back()); await wait(400); }
     await p.evaluate(() => { RP.app.select(null); RP.cam.fit(RP.app.fitBox(), { now: true }); }); await wait(500); await calm();
     const s3 = await T.scr(roof[1][0], roof[1][1], H0.top), to3 = await T.scr(roof[1][0], roof[1][1] - 2500, H0.top);
     await T.drag(s3[0], s3[1], to3[0], to3[1], 12, 620); await calm();
     const H2 = await B('b1');
-    ok('App settings, House position, Can be moved: then a hold moves the house', !(await p.evaluate(() => RP.app.S.lockHouse)) && Math.hypot(H2.c[0] - H0.c[0], H2.c[1] - H0.c[1]) > 500, [H0.c, H2.c]);
+    ok('Phone settings, House position not locked: then a hold moves the house', !(await p.evaluate(() => RP.app.S.lockHouse)) && Math.hypot(H2.c[0] - H0.c[0], H2.c[1] - H0.c[1]) > 500, [H0.c, H2.c]);
     await p.evaluate(() => { RP.app.S.lockHouse = true; RP.app.saveSettings(); });
   }
   // a mobile tower by its distance from our house in metres, and its direction
@@ -961,10 +963,9 @@ async function build66(T) {
   const sm = await p.evaluate(() => RP.doc.summary(RP.app.state.plan, RP.app.state.res).structure);
   ok('the structure with its column heights in mm, as a specification', /· Column height 1,800 mm \(front\) and 2,400 mm \(rear\)$/.test(sm) && !/standard/.test(sm), sm);
   await p.evaluate(() => RP.share.settings('pdf')); await wait(500);
-  await p.locator('.sheet.in .kv', { hasText: 'Annual shade analysis' }).click(); await wait(450);
-  await p.locator('.sheet .c', { hasText: /^Not shown/ }).last().click(); await wait(700);
+  await p.locator('.sheet.in [data-row="pdfYear"]').click(); await wait(700);
   const off = await p.evaluate(async () => { const l = await RP.doc.build(); return { S: RP.app.S.pdfYear, titles: l.map((q) => q.title), months: l.some((q) => q.marks.months) }; });
-  ok('App settings, Design PDF and video, Annual shade analysis, Not shown: 11 pages, no analysis page', off.S === false && off.titles.length === 11 && !off.titles.includes('Annual shade analysis') && off.months, off);
+  ok('Company settings, Design PDF and video, Annual shade analysis off: 11 pages, no analysis page', off.S === false && off.titles.length === 11 && !off.titles.includes('Annual shade analysis') && off.months, off);
   await p.evaluate(() => { RP.app.S.pdfYear = true; RP.app.saveSettings(); RoofApp.back(); }); await wait(400);
   const msg = await p.evaluate(() => RP.report.message(RP.app.state.plan, RP.app.S, RP.app.state.res, RP.app.yearNow()));
   ok('the message for the customer says the shade over the year, the main line of the app (7.0.0)', /\n\u26C5 Up to \d+ of 9 panels partly shaded, \d+ \w+ to \d+ \w+( and \d+ \w+ to \d+ \w+)*\n/.test(msg), msg);
@@ -994,8 +995,8 @@ async function build66(T) {
   ok('the 4-panel table is offered by default', await p.evaluate(() => RP.kitui.twoOffered()));
   await p.evaluate(() => RP.structui.set('ask-150-hdg', '2x2')); await wait(600);
   await p.locator('.sheet.in [data-sw="offered"]').click(); await wait(600);
-  const two = await p.evaluate(() => { const q = RP.plan.newPlan(RP.app.S, { l: 9000, w: 12000, floors: 2, faces: 180 }); return { on: RP.kitui.twoOffered(), sizes: RP.solar.sizesOf(q), sw: !!document.querySelector('.sheet.in [data-sw="offered"] .sx-sw.on') }; });
-  ok('App settings, Structure types, the 4-panel table, Offered in plans off: new plans do not have it', !two.on && two.sizes[0] === '2x3' && !two.sw, two);
+  const two = await p.evaluate(() => { const q = RP.plan.newPlan(RP.app.S, { l: 9000, w: 12000, floors: 2, faces: 180 }); return { on: RP.kitui.twoOffered(), sizes: RP.solar.sizesOf(q), sw: !!document.querySelector('.sheet.in [data-sw="offered"] .sw.on') }; });
+  ok('Structure types, the 4-panel table, Available in plans off: new plans do not have it', !two.on && two.sizes[0] === '2x3' && !two.sw, two);
   await p.locator('.sheet.in [data-sw="offered"]').click(); await wait(500);
   ok('and Offered again', await p.evaluate(() => RP.kitui.twoOffered()));
   await p.evaluate(() => { while (document.querySelector('.sheet.in')) RoofApp.back(); });
@@ -1019,7 +1020,7 @@ async function build662(T) {
     await RP.store.set('settings5', null); await RP.app.loadSettings();
     return now;
   });
-  ok('settings saved before 6.6.2: the 4 kW set is in the ZAM type; the kit is now the two types', mig.v === 16 && mig.zam.join() === '2x2,2x3,2x4,2x5' && mig.hdg.join() === '2x2,2x3,2x4,2x5' && !mig.kit && mig.def === 'ask-150-hdg', mig);
+  ok('settings saved before 6.6.2: the 4 kW set is in the ZAM type; the kit is now the two types', mig.v === 17 && mig.zam.join() === '2x2,2x3,2x4,2x5' && mig.hdg.join() === '2x2,2x3,2x4,2x5' && !mig.kit && mig.def === 'ask-150-hdg', mig);
   // a ZAM plan as made before 6.6.2 (its own kit lists the 3 and 5 kW sets), asked for 4 kW
   await p.evaluate(() => RP.app.change((pl) => { pl.solar.kit = JSON.parse(JSON.stringify(RP.kit.KIT)); pl.solar.structure.set = 'zam'; pl.solar.kit.sets.zam.sizes = ['2x3', '2x5']; delete pl.solar.sets; }));
   await calm();
@@ -1196,10 +1197,10 @@ async function build67(T) {
   ok('panel looks: Waaree 580 silver frame, clear glass, TOPCon, 24 rows; Reliance HJT, 22 rows', look[0].frame === 'silver' && look[0].rear === 'glass' && look[0].cells === 'topcon' && look[0].rows === 24 && look[1].cells === 'hjt' && look[1].rows === 22, look);
   // App settings: the inverters with their sizes, the default of each kind
   await T.leave(); await wait(600);
-  // 6.13.0: Inverters is a row of its own in App settings, Equipment
+  // 6.13.0: Inverters is a part of its own (7.0.0: Company settings, More)
   await p.evaluate(() => RP.share.settings('inverters')); await wait(800);
   const inv = await p.evaluate(() => ({ heads: [...document.querySelectorAll('.sheet.in .lbl')].map((x) => x.innerText), rows: [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.innerText.replace(/\s+/g, ' ')) }));
-  ok('App settings, Inverters: on-grid and hybrid, Havells and Deye by default, with sizes', inv.heads.some((x) => /On-grid · default Havells/i.test(x)) && inv.heads.some((x) => /Hybrid · default Deye/i.test(x)) && inv.rows.some((r) => /Sungrow SG3\.0RS-S.*320 × 225 × 120 mm/.test(r)) && inv.rows.some((r) => /Cellcronic.*IP20/.test(r)), inv.heads);
+  ok('Company settings, Inverters: on-grid and hybrid, Havells and Deye by default, with sizes', inv.heads.some((x) => /On-grid\s+Default: Havells/i.test(x)) && inv.heads.some((x) => /Hybrid\s+Default: Deye/i.test(x)) && inv.rows.some((r) => /Sungrow SG3\.0RS-S.*320 × 225 × 120 mm/.test(r)) && inv.rows.some((r) => /Cellcronic.*IP20/.test(r)), inv.heads);
   await p.evaluate(() => RP.ui.back && RP.ui.back()); await wait(300);
   await p.evaluate(() => RP.ui.back && RP.ui.back()); await wait(300);
   // a gate: double, on the wall the view looks at, on the ground; the card turns it into a single door gate
@@ -1316,10 +1317,10 @@ async function build631(T) {
   await p.locator('.sheet.in .kp-pre .chip', { hasText: /^None$/ }).click(); await wait(600);
   ok('None gives the kit\'s columns back', await p.evaluate(() => RP.app.state.plan.solar.structure.extra === 0 && /1,800 front, 2,400 rear/.test([...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent).join())));
   await p.evaluate(() => RoofApp.back()); await wait(300);
-  // and in App settings, Defaults for new plans (6.13.0: Structures; 6.14.2: Defaults)
+  // and in Company settings, Defaults for new plans (6.13.0: Structures; 6.14.2: Defaults)
   await p.evaluate(() => RP.share.settings('defaults')); await wait(600);
   const arow = await p.evaluate(() => { const r = [...document.querySelectorAll('.sheet.in .kv')].find((x) => /Column extension/.test(x.textContent)); return r ? r.textContent : ''; });
-  ok('App settings, Defaults for new plans: Column extension, None by default, longer than the kit\'s or, with a minus value, shorter', /longer than the kit/.test(arow) && /minus value/.test(arow) && /None$/.test(arow), arow);
+  ok('Defaults for new plans: Column extension, longer or shorter than the kit, None by default', /Longer or shorter than the kit/.test(arow) && /None$/.test(arow), arow);
   for (let i = 0; i < 3 && await p.evaluate(() => RP.ui.sheetOpen()); i++) { await p.evaluate(() => RoofApp.back()); await wait(400); }
   await p.evaluate(() => RP.app.setTab('build')); await wait(400);
   // a balcony slid from the house onto the open wall of a neighbour facing the camera
@@ -1394,7 +1395,7 @@ async function build632(T) {
   });
   ok('our table over existing panels on our roof does not fit', !over.ok && /existing panels/.test(over.why), over);
   await p.locator('#btnUndo').click(); await T.idle(); await wait(300);
-  // the floor height of this plan, from the Build tray: the plan's, not App settings
+  // the floor height of this plan, from the Build tray: the plan's, not the company's default
   // (builds 129 and 130 read no sheet here on the build machine: wait for the page to be still, and for the sheet)
   await p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 30000 }).catch(() => null);
   const fhOpen = async () => { await p.evaluate(() => { RP.app.setTab('build'); RP.app.select(null); RP.adding.go(0); }); await wait(300); await T.cell('Floor height').click(); return p.waitForFunction(() => [...document.querySelectorAll('.sheet.in h2')].some((x) => x.textContent === 'Floor height of this plan'), null, { timeout: 10000 }).then(() => true, () => false); };
@@ -1403,7 +1404,7 @@ async function build632(T) {
   ok('the tray opens the floor height of this plan', (await sheets()).join() === 'Floor height of this plan', await sheets());
   await p.locator('.sheet.in .kp-pre .chip', { hasText: "11'" }).click(); await T.idle(); await wait(400);
   const fh = await p.evaluate(() => ({ plan: RP.app.state.plan.floorH, app: RP.app.S.floorH, house: RP.app.state.res.W.house.h, floors: RP.app.state.res.W.house.b.floors }));
-  ok('it changes this plan only: the house grows with it, App settings stays', fh.plan === 3353 && fh.app === 3200 && fh.house === fh.floors * 3353, fh);
+  ok('it changes this plan only: the house grows with it, the company\'s default stays', fh.plan === 3353 && fh.app === 3200 && fh.house === fh.floors * 3353, fh);
   // the Height pad of the house: six short chips on one line, and one line for the floor height
   const house = await p.evaluate(() => RP.app.state.res.W.house.id);
   await p.evaluate((id) => RP.app.select({ kind: 'block', id }), house); await wait(400);
@@ -1419,11 +1420,11 @@ async function build632(T) {
   ok('a floor height for this building only, and the Height pad comes back with it', own.fh === 3048 && own.link === 'Floor 3,048' && own.h2.join() === 'Height of the house', own);
   await p.evaluate(() => RoofApp.back()); await wait(300);
   await p.evaluate(() => RP.app.select(null)); await wait(200);
-  // the PDF: the tolerance line on page 5, the months on the shade page (and not when App settings says so)
+  // the PDF: the tolerance line on page 5, the months on the shade page (and not when Company settings say so)
   const pdf = await p.evaluate(async () => { const l = await RP.doc.build(); return { t: l[4].marks.tolerance, m: !!(l.find((q) => q.title === 'Sun and shade') || {}).marks.months }; });
   ok('page 5 says the tolerance (±300 mm) and the Sun and shade page has the months', pdf.t === 300 && pdf.m, pdf);
   const pdf2 = await p.evaluate(async () => { RP.app.S.pdfGen = false; RP.app.S.tolerance = 0; const l = await RP.doc.build(); RP.app.S.pdfGen = true; RP.app.S.tolerance = 300; return { t: l[4].marks.tolerance, m: l.some((q) => q.marks.months) }; });
-  ok('both can be left out in App settings, Design PDF', !pdf2.t && !pdf2.m, pdf2);
+  ok('both can be left out in Company settings, Design PDF and video', !pdf2.t && !pdf2.m, pdf2);
   // the plan's menu: the outputs as tiles, the plan's rows with where they stand, Delete apart
   await p.locator('#btnMore').click(); await wait(500);
   const menu = await p.evaluate(() => ({ q: [...document.querySelectorAll('.sheet.in .qa button')].map((x) => x.textContent), rows: [...document.querySelectorAll('.sheet.in .c')].map((x) => x.dataset.m), v: [...document.querySelectorAll('.sheet.in .c .v')].map((x) => x.textContent) }));
@@ -1717,18 +1718,18 @@ async function build69(T) {
   if (hasList) { await p.locator('.sheet.in .issue', { hasText: 'keep free area' }).click(); await wait(600); }
   ok('the check list names it; a tap opens the cable in the Electrical tab', hasList === 1 && (await p.evaluate(() => RP.app.state.tab === 'elec' && RP.app.state.sel && RP.app.state.sel.kind === 'cable')), hasList);
   await p.evaluate(() => { RP.app.select(null); RP.app.undo(); }); await wait(500); await calm();
-  // App settings, Electrical layout: the cable to order by its rule
+  // Company settings, Electrical layout: the cable to order by its rule
   const o0 = await p.evaluate(() => RP.app.state.res.elec.cables.find((c) => c.id === 'ac').order);
   await p.evaluate(() => RP.share.settings('elec')); await wait(600);
   const rowsS = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.innerText.replace(/\s+/g, ' ')));
-  ok('App settings, Electrical layout: the extra, at each end, the inverters (6.14.2: On new plans is in Defaults for new plans)', /extra[\s\S]*10%/.test(rowsS[0]) && /at each end[\s\S]*1,000 mm/.test(rowsS[1]) && /Inverters/.test(rowsS[2]), rowsS);
+  ok('Company settings, Electrical layout: the extra and what stands at each end (the inverters are a part of their own)', rowsS.length === 2 && /extra[\s\S]*10%/i.test(rowsS[0]) && /at each end[\s\S]*1,000 mm/i.test(rowsS[1]), rowsS);
   await p.evaluate(() => { document.querySelectorAll('.sheet .cb').forEach((b) => b.click()); RP.share.settings('defaults'); }); await wait(700);
-  const elecNew = await p.evaluate(() => { const r = document.querySelector('.sheet.in [data-row="elec"]'); return r ? r.innerText.replace(/\s+/g, ' ') : ''; });
-  ok('App settings, Defaults for new plans: Electrical layout on new plans, Off', /On new plans[\s\S]*Off$/.test(elecNew), elecNew);
+  const elecNew = await p.evaluate(() => { const r = document.querySelector('.sheet.in [data-row="elec"]'); return r ? r.innerText.replace(/\s+/g, ' ') + ' ' + r.dataset.on : ''; });
+  ok('Defaults for new plans: Electrical layout on new plans, a switch, off', /^On new plans[\s\S]* 0$/.test(elecNew), elecNew);
   await p.evaluate(() => { document.querySelectorAll('.sheet .cb').forEach((b) => b.click()); RP.share.settings('elec'); }); await wait(600);
   await p.evaluate(() => { RP.app.S.cableRule = { slack: 20, ends: 1 }; RP.app.saveSettings(); RP.app.evaluate(); }); await calm();
   st = await p.evaluate(() => { const c = RP.app.state.res.elec.cables.find((x) => x.id === 'ac'); return { L: c.L, order: c.order, text: RP.app.state.res.elec.ruleText }; });
-  ok('the cable to order follows App settings: 20% and 1 m at each end', st.order === Math.ceil((st.L / 1000) * 1.2 + 2) && st.order >= o0 && st.text === 'the route plus 20% and 1 m at each end', st);
+  ok('the cable to order follows Company settings: 20% and 1 m at each end', st.order === Math.ceil((st.L / 1000) * 1.2 + 2) && st.order >= o0 && st.text === 'the route plus 20% and 1 m at each end', st);
   await p.evaluate(() => { RP.app.S.cableRule = { slack: 10, ends: 1 }; RP.app.saveSettings(); RP.app.evaluate(); document.querySelectorAll('.sheet .cb').forEach((b) => b.click()); }); await calm();
   // the message and the video
   st = await p.evaluate(() => ({ msg: RP.report.message(RP.app.state.plan, RP.app.S, RP.app.state.res), shots: RP.video.shots({ quick: true }).map((s) => s.name) }));
@@ -1792,7 +1793,7 @@ async function rest(T) {
   await p.evaluate(() => RoofApp.back()); await wait(700);
   ok('Back again leaves the plan for the list', await p.evaluate(() => RP.app.state.screen === 'home'));
   ok('the plan is in the list', (await p.locator('.plan').count()) >= 1);
-  // the check list opens; the plan holds this customer's details only, the App settings are on Home
+  // the check list opens; the plan holds this customer's details only: the company's settings and the phone's are on Home, the plan's own in its menu
   await T.open('demo=1&tab=share');
   await p.locator('.kv[data-row="checks"]').click(); await wait(500);
   ok('the Checklist opens (6.15.1: the six steps of the plan)', (await p.locator('.sheet .c.step .ck').count()) === 6 && (await p.locator('.sheet .c.step .t', { hasText: 'Surroundings' }).count()) === 1);
@@ -1803,26 +1804,27 @@ async function rest(T) {
   // the menu reads the plan's sync first: on a busy build machine it can take more than 400 ms to open
   await p.waitForSelector('.sheet.in [data-m="delete"]', { timeout: 15000 }).catch(() => null);
   const pm = await p.locator('.sheet.in button').allTextContents();
-  ok('the plan menu has no settings of the app either', pm.length > 3 && !pm.some((t) => /settings/i.test(t)), pm);
+  ok('the plan menu has Plan settings and no others', pm.length > 3 && pm.filter((t) => /settings/i.test(t)).length === 1 && pm.some((t) => /^Plan settings/.test(t)), pm);
   await p.evaluate(() => RoofApp.back()); await wait(300);
   await T.leave(700);
   await p.locator('#homeMenu').click(); await wait(400);
-  await p.locator('.sheet button', { hasText: 'App settings' }).click(); await wait(500);
-  const parts = await p.locator('.sheet [data-part] .t').evaluateAll((l) => l.map((e) => e.textContent));
-  // 6.17.5: Pending setup stands before the groups while something is not set (its own flow, build6175)
-  const groups = await p.locator('.sheet.in .lbl:not([data-group])').evaluateAll((l) => l.map((e) => e.textContent));
-  // 6.13.0: ten parts in four groups, each saying what is set now
-  // 6.14.2: five groups (the fifth paper's 3.9)
-  // 7.0.0: Company settings, a group of its own: the company and the cities it works in
-  ok('App settings open from Home, in six groups', groups.join() === 'Equipment,Defaults,Company settings,Design rules,Documents,Device' && parts.join() === 'Structure types,Column spacing,Panel models,Inverters,Defaults for new plans,Company,Cities,Clearances,Sun and generation,Electrical layout,Design PDF and video,Design link,Device', [groups, parts]);
+  // 7.0.0: three places: Company settings and Phone settings in Home's menu, Plan settings in the plan's; the common parts in front, the rest under More
+  const hm = await p.locator('.sheet.in .c .t').allTextContents();
+  ok('Home\'s menu: Company settings and Phone settings, no App settings', hm.includes('Company settings') && hm.includes('Phone settings') && !hm.some((t) => /App settings/.test(t)), hm);
+  await p.locator('.sheet.in .c[data-m="company"]').click(); await wait(500);
+  const partsOf = () => p.locator('.sheet.in [data-list="parts"] [data-part] .t').evaluateAll((l) => l.map((e) => e.textContent));
+  const front = await partsOf();
+  await p.locator('.sheet.in [data-act="more"]').click(); await wait(300);
+  const parts = await partsOf();
+  ok('Company settings: seven parts in front, five more under More', front.join() === 'Company,Design link,Design PDF and video,Structure types,Panel models,Cities,Defaults for new plans' && parts.join() === front.concat(['Column spacing', 'Inverters', 'Clearances', 'Sun and generation', 'Electrical layout']).join(), [front, parts]);
   const now = await p.locator('.sheet.in [data-part="defaults"] .s').textContent();
-  ok('each row says what is set now', /^ASK 6 × 8 ft · HDG · 580 W · floor 3,200$/.test(now), now);
-  ok('App settings name the version and the developer', /^Version .*Developed by Shravan Chaudhary\.$/.test(await p.locator('.sheet .cap').last().innerText()));
-  await p.locator('.sheet [data-part="structures"]').click(); await wait(800);
+  ok('each row says what is set now', now === 'ASK 6 × 8 ft · HDG · 580 W', now);
+  ok('Company settings name the version and the developer', /^Version .*Developed by Shravan Chaudhary\.$/.test(await p.locator('.sheet .cap').last().innerText()));
+  await p.locator('.sheet.in [data-list="parts"] [data-part="structures"]').click(); await wait(800);
   const eq = await p.locator('.sheet').last().textContent();
   ok('a part opens on its own sheet', /Elevated/.test(eq) && /Site-cut 6 × 8 ft/.test(eq) && /ASK 6 × 8 ft · HDG/.test(eq) && /ASK 6 × 8 ft · ZAM/.test(eq) && !/Empty slots/.test(eq), eq.slice(0, 200));
   await p.evaluate(() => RoofApp.back()); await wait(300);
-  ok('Back goes to the list of parts', (await p.locator('.sheet.in [data-part]').count()) === 13);
+  ok('Back goes to the list of parts', (await p.locator('.sheet.in [data-list="parts"] [data-part]').count()) === 12);
 }
 
 /* 6.13.0 (Bharat, 10 Dec, 21:03, 21:36 and 21:41): structure types. App settings, Structures: his two types,
@@ -1836,7 +1838,7 @@ async function build613(T) {
   await T.open('demo=1&tab=solar'); await calm();
   await p.evaluate(() => RP.share.settings('equip')); await wait(800);
   const L = await p.evaluate(() => ({ title: document.querySelector('.sheet.in .sheet-head h2').textContent, types: [...document.querySelectorAll('.sheet.in .sx-type')].map((x) => x.querySelector('b').textContent + ' | ' + [...x.querySelectorAll('.sx-pill')].map((q) => q.textContent).join()), sets: [...document.querySelectorAll('.sheet.in .sx-type small')].map((x) => x.textContent) }));
-  ok('Structure types (the old link to Panels and structure opens it): his two types by their height (6.18.0), each In stock, the hot dip one the default, their tables by panels (6.14.2: the 4-panel offered)', L.title === 'Structure types' && L.types.join(' / ') === 'ASK 6 × 8 ft · HDG | In stock,Default / ASK 6 × 8 ft · ZAM | In stock' && L.sets.filter((x) => x === 'Tables of 4, 6, 8, 10 panels').length === 2, L);
+  ok('Structure types (the old link to Panels and structure opens it): his two types by their height (6.18.0), each In stock, the hot dip one that of new plans, their tables by panels (6.14.2: the 4-panel offered)', L.title === 'Structure types' && L.types.join(' / ') === 'ASK 6 × 8 ft · HDG | In stock,New plans / ASK 6 × 8 ft · ZAM | In stock' && L.sets.filter((x) => x === 'Tables of 4, 6, 8, 10 panels').length === 2, L);
   // 6.14: the type's page, one page as the 6.12 kit: Frame, Steel, Tables, Other; no steps, no drawings, no checks page
   await p.locator('.sheet.in .sx-type', { hasText: 'ASK 6 × 8 ft · HDG' }).click(); await wait(900);
   const page = await p.evaluate(() => ({ lbl: [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('.lbl > span:first-child')].map((x) => x.textContent), f: [...document.querySelectorAll('.sheet.in [data-f]')].map((x) => x.dataset.f), parts: [...document.querySelectorAll('.sheet.in .sx-steel [data-part]')].map((x) => x.dataset.part + ':' + x.querySelector('b em').textContent.trim() + ' · ' + x.querySelectorAll('small')[1].textContent), sets: [...document.querySelectorAll('.sheet.in [data-set]')].map((x) => x.querySelector('.k').firstChild.textContent + ' = ' + x.querySelector('.vv').textContent), arts: document.querySelectorAll('.sheet.in .sx-art').length, secs: document.querySelectorAll('.sheet.in [data-sec]').length, geo: (document.querySelector('.sheet.in [data-geo]') || {}).textContent }));
@@ -1909,16 +1911,16 @@ async function build613(T) {
   const low0 = await p.evaluate(() => RP.app.state.res.ours[0].kg.lowEdge);
   await p.locator('.sheet.in [data-foot] .chip', { hasText: 'On a pedestal' }).click(); await calm(); await wait(400);
   const ped = await p.evaluate(() => { const g = RP.app.state.res.ours[0]; return { low: g.kg.lowEdge, foot: RP.app.state.plan.solar.structure.foot, plate: g.steel.find((m) => m.type === 'plate').a[2], hint: [...document.querySelectorAll('.sheet.in .hint')].map((x) => x.textContent).join(' ') }; });
-  ok('on a pedestal: the base plates on the blocks, the panels 140 higher (the block of 6.14.1), said in the sheet', ped.foot === 'pedestal' && Math.abs(ped.low - low0 - 140) < 1 && ped.plate === 140 && /stand 140 mm higher/.test(ped.hint), [ped, low0]);
+  ok('on a pedestal: the base plates on the blocks, the panels 140 higher (the block of 6.14.1), said in the sheet', ped.foot === 'pedestal' && Math.abs(ped.low - low0 - 140) < 1 && ped.plate === 140 && /includes the pedestal, 140 mm/.test(ped.hint), [ped, low0]);
   await p.locator('.sheet.in [data-foot] .chip', { hasText: 'Anchored to the roof' }).click(); await calm();
-  // the type changed in App settings: the plan keeps its copy and is told, until it is applied
+  // the type changed in Company settings: the plan keeps its copy and is told, until it is applied
   await shut();
   await p.evaluate(() => { const t = RP.types.byId(RP.app.S, 'ask-160-zam'); t.frame.colFront = 1700; RP.app.saveSettings(); });
   await openStructure();
   const told = await p.evaluate(() => ({ note: !!document.querySelector('.sheet.in [data-changed]'), col: RP.app.state.plan.solar.kit.frame.colFront }));
   await p.locator('.sheet.in [data-act="apply"]').click(); await calm(); await wait(400);
   const applied = await p.evaluate(() => RP.app.state.plan.solar.kit.frame.colFront);
-  ok('a type changed in App settings: the plan keeps its copy, says so, and takes it when applied', told.note && told.col === 1800 && applied === 1700, [told, applied]);
+  ok('a type changed in Company settings: the plan keeps its copy, says so, and takes it when applied', told.note && told.col === 1800 && applied === 1700, [told, applied]);
   await p.evaluate(() => { const t = RP.types.byId(RP.app.S, 'ask-160-zam'); t.frame.colFront = 1800; RP.app.saveSettings(); });
   // panels of another width than the purlins are punched for: said
   await shut();
@@ -1939,7 +1941,7 @@ async function build613(T) {
   await p.evaluate((id) => RP.structui.type(id), nt && nt.id); await wait(800);
   await p.locator('.sheet.in [data-act="delete"]').click(); await wait(600);
   await p.locator('.sheet.in .bt', { hasText: /^Delete$/ }).last().click(); await wait(600);
-  ok('a type deleted is gone from App settings', await p.evaluate(() => RP.types.list(RP.app.S).length === 2));
+  ok('a type deleted is gone from Company settings', await p.evaluate(() => RP.types.list(RP.app.S).length === 2));
   await shut();
 }
 
@@ -2225,13 +2227,10 @@ async function arka(T) {
   rs = await again({ notes: 'On the roof', updated: '2026-12-09T10:00:00.000Z' });
   ok('a newer copy in the folder goes to Arka on top of its version', S.plans[RID].version === 3 && S.plans[RID].plan.site.notes === 'On the roof' && rs.state === 'ok', [S.plans[RID].version, rs]);
   await p.evaluate(() => RP.app.drawHome()); await wait(300);
-  // Log out from App settings
+  // Log out from Phone settings
   await p.locator('#homeMenu').click(); await wait(400);
-  await p.locator('.sheet.in .c', { hasText: 'App settings' }).click(); await wait(600);
-  // 6.14.2: the person is in This phone
-  ok('App settings, This phone, says who is logged in', /Gaurav Sharma/.test(await p.locator('.sheet.in [data-part="phone"] .s').innerText()));
-  await p.locator('.sheet.in [data-part="phone"]').click(); await wait(600);
-  ok('App settings, This phone: who is logged in, with Log out', /Gaurav Sharma/.test(await p.locator('.sheet.in [data-part=account]').innerText()));
+  await p.locator('.sheet.in .c[data-m="phone"]').click(); await wait(600);
+  ok('Phone settings: who is logged in, with Log out', /Gaurav Sharma/.test(await p.locator('.sheet.in [data-part=account]').innerText()));
   await p.locator('.sheet.in [data-part=account] .bt', { hasText: 'Log out' }).click(); await wait(500);
   await p.locator('.sheet.in .bt', { hasText: /^Log out$/ }).last().click(); await wait(900);
   ok('Log out: the login screen, no sheet left over it', (await screen()) === 'login' && (await p.locator('.sheet.in').count()) === 0 && !(await p.evaluate(() => RP.arka.me())));
@@ -2478,10 +2477,10 @@ async function phone(T) {
   f = await F();
   ok('a run kept from before the app was closed stands again at its step; one older than 15 minutes does not', again.old === false && again.now === true && again.rows.join('|') === 'Message Opened in WhatsApp|Design PDF Next' && f.chats.length === 6 && f.chats[5].mime === 'application/pdf' && (await p.evaluate(async () => (await RP.store.get('share.run')) || null)) === null, [again, f.chats.length]);
   await p.evaluate(() => { window.__phone.apps = ''; RP.doc.close(); }); await wait(300);
-  // 6.4: App settings, Design PDF and video, Video music: No music; the video is made again, silent
+  // 6.4: Company settings, Design PDF and video, Music: No music; the video is made again, silent
   await p.evaluate(() => RP.share.settings('pdf')); await wait(600);
-  const mrow = p.locator('.sheet.in .kv', { hasText: 'Video music' });
-  ok('App settings, Design PDF and video: Video music is First Light', /First Light/.test(await mrow.innerText()), await mrow.innerText());
+  const mrow = p.locator('.sheet.in [data-row="music"]');
+  ok('Company settings, Design PDF and video: the music is First Light', /First Light/.test(await mrow.innerText()), await mrow.innerText());
   await mrow.click(); await wait(500);
   const tr = await p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-track]')].map((x) => [x.dataset.track, x.querySelector('.t').textContent, !!x.querySelector('[data-listen]'), !!x.querySelector('.ck.on')]));
   ok('the tracks: our own, its quiet version, the song of before, none; each but the last with a button to listen to it', JSON.stringify(tr) === JSON.stringify([['light', 'First Light', true, true], ['soft', 'First Light · Piano and strings', true, false], ['bnb', 'Brand New Beginning · Öman', true, false], ['none', 'No music', false, false]]), tr);
@@ -2499,10 +2498,10 @@ async function phone(T) {
   const quiet = await p.evaluate(async () => ({ music: RP.app.S.videoTrack, v: await RP.store.get('video.' + RP.app.state.plan.id), sounds: window.__phone.sounds.length }));
   ok('with No music the video is made again, without sound', quiet.music === 'none' && f.starts.length === 6 && quiet.v.music === 'none' && quiet.v.want === 'none' && quiet.sounds === 3, [f.starts.length, quiet]);
   await p.evaluate(() => { RoofApp.back(); RP.app.S.videoTrack = null; RP.app.saveSettings(); }); await wait(400);
-  // App settings, This phone
+  // Phone settings, More
   await T.leave(900);
-  await p.evaluate(() => RP.share.settings('phone')); await wait(600);
-  ok('App settings, This phone: the backup folder is On', /Backup folder/.test(await p.locator('.sheet.in [data-part=backup]').innerText()) && /On$/.test((await p.locator('.sheet.in [data-part=backup]').innerText()).trim()));
+  await p.evaluate(() => RP.settings.phone()); await wait(600); await p.locator('.sheet.in [data-act="more"]').click(); await wait(300);
+  ok('Phone settings: the backup folder is On', /Backup folder/.test(await p.locator('.sheet.in [data-part=backup]').innerText()) && /On$/.test((await p.locator('.sheet.in [data-part=backup]').innerText()).trim()));
   await p.locator('.sheet.in [data-part=backup]').click(); await wait(700);
   const counts = await p.locator('.sheet.in [data-backup=on] .kv').allInnerTexts();
   ok('its sheet counts what is kept', counts.map((x) => x.replace(/\s+/g, ' ')).join('|') === 'Plans 1|Design PDFs 1|Videos 2', counts);
@@ -2541,13 +2540,13 @@ async function phone(T) {
   const gone = await p.evaluate(async () => ({ video: await RP.store.get('video.demo'), pdf: await RP.store.get('pdf.demo'), doc: await RP.store.get('doc.demo'), docs: await RP.doc.keptCount(), page: await RP.store.getBlob('doc.demo.1') }));
   ok('a deleted plan leaves the folder with its design PDF and its video', f.folder.Plans.length === 0 && pre.folder.PDF.length === 1 && f.folder.PDF.length === 0 && pre.folder.Videos.length === 2 && f.folder.Videos.join() === 'Divesh-Gupta 3.48kWp.mp4', [pre.folder, f.folder]);
   ok('and the app no longer holds its video, its PDF or the pages of its document', pre.shared.includes('Divesh-K-Gupta-solar-design.mp4') && pre.shared.includes('Divesh-K-Gupta-solar-design.pdf') && !f.shared.includes('Divesh-K-Gupta-solar-design.mp4') && !f.shared.includes('Divesh-K-Gupta-solar-design.pdf') && !gone.video && !gone.pdf && !gone.doc && preDocs === 1 && gone.docs === 0 && !gone.page, [pre.shared, f.shared, gone, preDocs]);
-  // App settings, Device, Videos and design PDFs ("in settings to purge the videos and pdfs from phone only the plan
+  // Phone settings, Videos and design PDFs ("in settings to purge the videos and pdfs from phone only the plan
   // stays"): what the app and the folder still hold, and all of it deleted
   await p.evaluate(async () => { const q = RP.plan.newPlan(RP.app.S); q.id = 'keepme'; q.site.customer = 'Stays Here'; await RP.store.savePlan(q); window.__phone.shared['Earlier-Name-solar-design.mp4'] = 2400000; });
-  await p.evaluate(() => RP.share.settings('phone')); await wait(600);
+  await p.evaluate(() => RP.settings.phone()); await wait(600); await p.locator('.sheet.in [data-act="more"]').click(); await wait(300);
   await p.locator('.sheet.in [data-part="rendered"]').click(); await wait(800);
   const rhead = await p.locator('.sheet.in .sheet-head').innerText(), rrows = await p.locator('.sheet.in .kv').allInnerTexts(), rleft = (await F()).shared;
-  ok('App settings, Device: Videos and design PDFs says what the app and the folder hold', /Videos and design PDFs/.test(rhead) && /Plans are not deleted/.test(rhead) && rrows.length === 3 && /Shared files/.test(rrows[0]) && /1 video/.test(rrows[0]) && /2\.3 MB/.test(rrows[0]) && /Backup folder/.test(rrows[1]) && /Documents\/SuryaX · 1 video/.test(rrows[1]) && /Design documents/.test(rrows[2]) && /None/.test(rrows[2]), [rhead, rrows, rleft]);
+  ok('Phone settings: Videos and design PDFs says what the app and the folder hold', /Videos and design PDFs/.test(rhead) && /Plans are not deleted/.test(rhead) && rrows.length === 3 && /Shared files/.test(rrows[0]) && /1 video/.test(rrows[0]) && /2\.3 MB/.test(rrows[0]) && /Backup folder/.test(rrows[1]) && /Documents\/SuryaX · 1 video/.test(rrows[1]) && /Design documents/.test(rrows[2]) && /None/.test(rrows[2]), [rhead, rrows, rleft]);
   await p.locator('.sheet.in [data-act="purge"]').click(); await wait(500);
   const ask = await p.locator('.sheet.in').last().innerText();
   await p.locator('.sheet.in .bt', { hasText: /^Delete$/ }).last().click(); await wait(1200);
@@ -2584,14 +2583,14 @@ async function build6141(T) {
   // the civil block of a new plan
   const civ = await p.evaluate(() => ({ s: RP.app.S.structure.civil, t: RP.app.state.res.tables.find((g) => g.ours).kg.civil }));
   ok('the civil block of a new plan is 250 × 250 × 140', civ.s.l === 250 && civ.s.w === 250 && civ.s.h === 140 && civ.t.l === 250 && civ.t.h === 140, civ);
-  // App settings saved before: the old default block is moved, a block someone typed stays
+  // settings saved before: the old default block is moved, a block someone typed stays
   const civ2 = await p.evaluate(async () => {
     const load = async (c) => { const s = JSON.parse(JSON.stringify(RP.app.S)); s.version = 12; s.structure.civil = c; await RP.store.set('settings5', s); await RP.app.loadSettings(); return Object.assign({ v: RP.app.S.version }, RP.app.S.structure.civil); };
     const a = await load({ l: 240, w: 200, h: 130 }), b = await load({ l: 300, w: 300, h: 150 });
     await RP.store.set('settings5', null); await RP.app.loadSettings();
     return { a, b, now: Object.assign({}, RP.app.S.structure.civil) };
   });
-  ok('App settings saved before 6.14.1: a block of 240 × 200 × 130 becomes 250 × 250 × 140, a block typed otherwise stays', civ2.a.v === 16 && civ2.a.l === 250 && civ2.a.w === 250 && civ2.a.h === 140 && civ2.b.l === 300 && civ2.b.w === 300 && civ2.b.h === 150 && civ2.now.h === 140, civ2);
+  ok('settings saved before 6.14.1: a block of 240 × 200 × 130 becomes 250 × 250 × 140, a block typed otherwise stays', civ2.a.v === 17 && civ2.a.l === 250 && civ2.a.w === 250 && civ2.a.h === 140 && civ2.b.l === 300 && civ2.b.w === 300 && civ2.b.h === 150 && civ2.now.h === 140, civ2);
   // A3: a typed size that would pass the wall is refused, with the most that fits
   await pick('ac');
   await T.cell('Length').click(); await wait(500);
@@ -2845,13 +2844,12 @@ async function build6142(T) {
   const bi = walls.findIndex(Boolean);
   ok('Roof edge: a wall with ' + walls[bi] + ' against it offers no chajja edge, and says why; the others do', bi >= 0 && se.no.length === walls.filter(Boolean).length && se.no.every(([i, t]) => walls[i] && t.startsWith('Mounted on the wall: ' + walls[i] + ' adjoins this wall')) && se.edge.every(([i, e]) => e === !walls[i]), { walls, se });
   await back(); await p.evaluate(() => RP.app.select(null)); await wait(300);
-  // App settings in five groups
-  await p.evaluate(() => RP.share.settings()); await wait(700);
-  const groups = await p.evaluate(() => ({ g: [...document.querySelectorAll('.sheet.in .lbl:not([data-group])')].map((x) => x.textContent), parts: [...document.querySelectorAll('.sheet.in [data-part] .t')].map((x) => x.textContent) }));
-  ok('App settings in six groups: Equipment, Defaults, Company settings, Design rules, Documents, Device', groups.g.join() === 'Equipment,Defaults,Company settings,Design rules,Documents,Device' && groups.parts.join() === 'Structure types,Column spacing,Panel models,Inverters,Defaults for new plans,Company,Cities,Clearances,Sun and generation,Electrical layout,Design PDF and video,Design link,Device', groups);
+  // Company settings (7.0.0: in the place of App settings in its groups)
+  await p.evaluate(() => RP.settings.company()); await wait(700);
+  ok('Company settings: its seven parts in front', (await p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-list="parts"] [data-part]')].map((x) => x.dataset.part).join())) === 'company,designpage,pdf,structures,panels,cities,defaults');
   await p.locator('.sheet.in [data-part="defaults"]').click(); await wait(700);
   const defs = await p.evaluate(() => [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('[data-row]')].map((x) => x.dataset.row));
-  ok('Defaults for new plans on one page: structure, civil block, column height, panel, inverter, floor, parapet, house, electrical layout', ['default', 'civil', 'extra', 'panel', 'inverter', 'house', 'elec'].every((k) => defs.includes(k)) && /Floor height/.test(await top()) && /Parapet height/.test(await top()), defs);
+  ok('Defaults for new plans on one page: structure, civil block, column extension, panel, floor, parapet, electrical layout', defs.join() === 'default,civil,extra,panel,floorH,parapetH,parapetT,elec' && /Floor height/.test(await top()) && /Parapet height/.test(await top()), defs);
   await back(); await back();
   // a type's page: the parts list first, the column distances, the steel table, the source line
   await p.evaluate(() => RP.structui.type('ask-150-hdg')); await wait(900);
@@ -2910,7 +2908,7 @@ async function build6142(T) {
     await RP.store.set('settings5', null); await RP.app.loadSettings();
     return r;
   });
-  ok('App settings saved before 6.14.2: the 4-panel table offered in both types, the sources marked, and the settings at today\'s version (16 since 6.18.0)', up.v === 16 && up.on.join() === 'true,true' && up.src.join() === 'true,true', up);
+  ok('settings saved before 6.14.2: the 4-panel table offered in both types, the sources marked, and the settings at today\'s version (17 since 7.0.0)', up.v === 17 && up.on.join() === 'true,true' && up.src.join() === 'true,true', up);
 }
 
 /* 6.15.0 (Bharat, 17 Dec, 21:07: "now build the next version"; the sixth paper, 6): the architect's look, the light of
@@ -3037,9 +3035,8 @@ async function build6151(T) {
   ok('the Checklist is the six steps of the plan, each done, to do or with a fault', s.length === 6 && s.map((x) => x.split(':')[0]).join() === 'roof,on,around,panels,check,share', s);
   await p.evaluate(() => RoofApp.back()); await wait(300);
   ok('without Guide mode nothing about done and missing on the working screen', await p.evaluate(() => !document.querySelector('#ttSteps') || document.querySelector('#ttSteps').hidden || !document.querySelector('#ttSteps').children.length));
-  await p.evaluate(() => RP.share.settings('phone')); await wait(600);
+  await p.evaluate(() => RP.settings.phone()); await wait(600); await p.locator('.sheet.in [data-act="more"]').click(); await wait(300);
   await p.locator('.sheet.in [data-row="guide"]').click(); await wait(500);
-  await p.locator('.sheet.in .c', { hasText: /^On/ }).first().click(); await wait(600);
   await p.evaluate(() => { while (document.querySelector('.sheet.in')) RoofApp.back(); }); await wait(500);
   s = await p.evaluate(() => ({ mode: RP.app.S.guideMode, sub: document.getElementById('ttSub').textContent, cls: document.getElementById('ttSub').className, steps: document.querySelectorAll('#ttSteps span').length }));
   ok('Guide mode: the Next line under the name and the six steps under the bar', s.mode === true && /^(Next|Fix): /.test(s.sub) && /gd-(todo|bad)/.test(s.cls) && s.steps === 6, s);
@@ -3083,18 +3080,18 @@ async function build6151(T) {
   // App settings, Documents, Design page address
   await p.evaluate(() => RP.share.settings('designpage')); await wait(600);
   await p.locator('.sheet.in [data-field="designpage"]').fill('not a host'); await p.locator('.sheet.in [data-act="savepage"]').click(); await wait(300);
-  s = await p.evaluate(() => ({ cls: document.querySelector('.sheet.in [data-note="designpage"]').className, v: RP.app.S.designPage }));
-  ok('Design page address: not a web address is refused with a note', /red/.test(s.cls) && !s.v, s);
+  s = await p.evaluate(() => ({ shown: !document.querySelector('.sheet.in [data-note="designpage"]').hidden, v: RP.app.S.designPage }));
+  ok('Design page address: not a web address is refused with a note', s.shown && !s.v, s);
   await p.locator('.sheet.in [data-field="designpage"]').fill('https://Design.STGreenEnergy.in/abc'); await p.locator('.sheet.in [data-act="savepage"]').click(); await wait(600);
-  s = await p.evaluate(() => ({ v: RP.app.S.designPage, open: !!document.querySelector('.sheet.in [data-act="openpage"]'), cap: (document.querySelector('.sheet.in .cap') || {}).textContent }));
-  ok('Design page address: kept as its host, with Open the address and the link it makes', s.v === 'design.stgreenenergy.in' && s.open && /https:\/\/design\.stgreenenergy\.in\/d\//.test(s.cap || ''), s);
+  s = await p.evaluate(() => ({ v: RP.app.S.designPage, open: !!document.querySelector('.sheet.in [data-act="openpage"]') }));
+  ok('Design page address: kept as its host, with its setup check', s.v === 'design.stgreenenergy.in' && s.open, s);
   await p.locator('.sheet.in [data-field="designpage"]').fill(''); await p.locator('.sheet.in [data-act="savepage"]').click(); await wait(400);
   ok('Design page address: cleared when emptied', await p.evaluate(() => !RP.app.S.designPage));
 }
 
 /* 6.16.0 (Bharat, 22 Dec): Best position for all the tables and for one; a new table in the best place; the Sun map and the
    sun's path only while their buttons are on; tables of 4 to 20 panels in hot dip and in ZAM; Column spacing typed on a
-   drawing in App settings; the units by system size x units a kW, less this roof; the Sun tab; the facing from a shadow;
+   drawing in Company settings; the units by system size x units a kW, less this roof; the Sun tab; the facing from a shadow;
    every civil block in the PDF; the sun's path in the video */
 async function build6160(T) {
   const { p, wait } = T;
@@ -3186,10 +3183,10 @@ async function build6160(T) {
   a = await now();
   ok('a size selected there takes the place of the tables on the roof; the system size follows', a.t.length === 1 && a.t[0].size === '2x2' && a.t[0].ok && a.t[0].locked === 'pos' && (await p.evaluate(() => RP.app.state.res.count === RP.app.state.res.want)), a.t);
 
-  // ---- Column spacing in App settings, typed on the drawing
+  // ---- Column spacing in Company settings, typed on the drawing
   await T.open('demo=1&tab=solar'); await calm();
-  await p.evaluate(() => RP.share.settings()); await wait(700);
-  await p.locator('.sheet.in .kv, .sheet.in .c', { hasText: 'Column spacing' }).first().click(); await wait(800);
+  await p.evaluate(() => RP.settings.company()); await wait(700); await p.locator('.sheet.in [data-act="more"]').click(); await wait(300);
+  await p.locator('.sheet.in [data-list="parts"] [data-part="spacing"]').click(); await wait(800);
   const sp = () => p.evaluate(() => { const sh = [...document.querySelectorAll('.sheet.in')].pop(); return { title: sh.querySelector('h2').textContent, coats: [...sh.querySelectorAll('[data-coat]')].map((x) => x.textContent), cols: [...sh.querySelectorAll('[data-cols]')].map((x) => x.textContent + (x.classList.contains('on') ? '*' : '')), rows: [...sh.querySelectorAll('[data-f]')].map((x) => x.dataset.f + ' ' + (x.querySelector('.vv') || {}).textContent), edit: [...sh.querySelectorAll('[data-art="columns"] [data-edit]')].map((x) => x.dataset.edit), words: sh.querySelector('[data-art="columns"]').textContent, notes: [...sh.querySelectorAll('[data-note]')].map((x) => x.dataset.note), text: sh.innerText }; });
   s = await sp();
   ok('Column spacing: the HDG and the ZAM type (by their names of 6.18.0), each table size, a drawing with the trade\'s terms', s.title === 'Column spacing' && s.coats.length === 2 && /HDG$/.test(s.coats[0]) && /ZAM$/.test(s.coats[1]) && s.cols.join() === '4-panel,6-panel,8-panel*,10-panel' && /Frame span/.test(s.words) && /Bay spacing/.test(s.words) && /Diagonal/.test(s.words) && /FRONT/.test(s.words) && /REAR/.test(s.words) && !/back to back|front to front|front to back/i.test(s.text), s);
@@ -3524,7 +3521,7 @@ async function build6171(T) {
   for (const tab of ['solar', 'sun', 'share', 'build']) { await p.locator('#tabs [data-tab="' + tab + '"]').click(); await wait(600); }
   await p.evaluate(() => RP.app.select({ kind: 'table', id: RP.app.state.res.ours[0].id })); await wait(500);
   await p.evaluate(() => RP.app.select(null)); await wait(200);
-  for (const open of ['RP.share.planMenu()', 'RP.share.settings()', 'RP.share.settings("defaults")', 'RP.structui.list()', 'RP.solarui.layoutOptions()', 'RP.share.checks()', 'RP.share.toMeasure()', 'RP.trainui.open("plans")', 'RP.trainui.open("guides")']) { await p.evaluate(open); await wait(700); await shut(); }
+  for (const open of ['RP.share.planMenu()', 'RP.settings.company()', 'RP.settings.phone()', 'RP.settings.plan()', 'RP.settings.part("defaults")', 'RP.structui.list()', 'RP.solarui.layoutOptions()', 'RP.share.checks()', 'RP.share.toMeasure()', 'RP.trainui.open("plans")', 'RP.trainui.open("guides")']) { await p.evaluate(open); await wait(700); await shut(); }
   s = await p.evaluate(() => ({ miss: [...RP.ui.iconMiss], ms: document.querySelectorAll('svg.ic.ms').length, tr: document.querySelectorAll('svg.ic.tr').length, tt: document.querySelectorAll('#tabs svg.ic.tt').length, old: [...document.querySelectorAll('svg.ic')].filter((x) => !x.classList.contains('ms') && !x.classList.contains('tr') && !x.classList.contains('tt')).length, empty: [...document.querySelectorAll('svg.ic')].filter((x) => !x.querySelector('path, circle')).length }));
   ok('every icon on these screens is a symbol of the family, a trade icon or (6.18.0) a two-tone icon of a tab; no name without an icon', s.miss.length === 0 && s.ms > 8 && s.tr >= 3 && s.tt === 5 && s.old === 0 && s.empty === 0, s);
   s = await p.evaluate(() => { const I = RP.icons; return { ms: Object.keys(I.ms).length, fill: Object.keys(I.ms).filter((k) => I.ms[k].length === 2).length, tr: Object.keys(I.tr).sort().join(), as: Object.keys(I.as).every((k) => I.ms[I.as[k]] || I.tr[I.as[k]]), wand: I.as.wand, paths: Object.values(I.ms).every((v) => v.every((d) => /^[Mm][\d.-]/.test(d) && !/[^\d\sMmLlHhVvCcSsQqTtAaZz.,-]/.test(d))) }; });
@@ -3549,9 +3546,10 @@ async function build6171(T) {
   s = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .c .t')].map((x) => x.textContent));
   ok('the plan\'s menu: Duplicate', s.includes('Duplicate') && !s.includes('Make a copy'), s);
   await shut();
-  await p.evaluate(() => RP.share.settings()); await wait(600);
-  s = await p.evaluate(() => { const sh = document.querySelector('.sheet.in'); return { text: sh.innerText, lic: !!sh.querySelector('[data-act="licences"]') }; });
-  ok('App settings: parapet clearance and slots in its rows, the list of licences at its foot', /parapet clearance \d/.test(s.text) && !/wall gap|Your name|Empty places/i.test(s.text) && s.lic, s.text.slice(0, 400));
+  await p.evaluate(() => RP.settings.part('place')); await wait(600);
+  s = await p.evaluate(() => document.querySelector('.sheet.in').innerText);
+  ok('Clearances: Parapet clearance and Empty slots by their names', /Parapet clearance/.test(s) && /Empty slots on a table/.test(s) && !/wall gap|Your name|Empty places/i.test(s), s.slice(0, 400));
+  await shut(); await p.evaluate(() => RP.settings.phone()); await wait(600); await p.locator('.sheet.in [data-act="more"]').click(); await wait(300);
   await p.locator('.sheet.in [data-act="licences"]').click(); await wait(600);
   s = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kv')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
   ok('Open-source licences: the icons, the 3D library and the two typefaces, each with its licence', s.length === 4 && /^Marcellus.*SIL Open Font License 1\.1$/.test(s[3]) && /^Material Symbols.*Apache License 2\.0$/.test(s[0]) && /^three\.js.*MIT License$/.test(s[1]) && /^Inter.*SIL Open Font License 1\.1$/.test(s[2]), s);
@@ -3586,7 +3584,7 @@ async function build6171(T) {
   await p.evaluate(() => RP.app.select(null)); await wait(200);
   await p.locator('#tabs [data-tab="sun"]').click(); await wait(1200); await look('Sun');
   await p.locator('#tabs [data-tab="share"]').click(); await wait(700); await look('Share');
-  for (const [name, open] of [['the plan\'s menu', 'RP.share.planMenu()'], ['App settings', 'RP.share.settings()'], ['Defaults for new plans', 'RP.share.settings("defaults")'], ['Clearances', 'RP.share.settings("place")'], ['Structure types', 'RP.structui.list()'], ['Project details', 'RP.doc.details()']]) { await p.evaluate(open); await wait(800); await look(name, '.sheet.in'); await shut(); }
+  for (const [name, open] of [['the plan\'s menu', 'RP.share.planMenu()'], ['Company settings', 'RP.settings.company()'], ['Plan settings', 'RP.settings.plan()'], ['Phone settings', 'RP.settings.phone()'], ['Defaults for new plans', 'RP.settings.part("defaults")'], ['Clearances', 'RP.settings.part("place")'], ['Structure types', 'RP.structui.list()'], ['Project details', 'RP.doc.details()']]) { await p.evaluate(open); await wait(800); await look(name, '.sheet.in'); await shut(); }
   ok('no label is cut on a phone of 360 px: the four tabs, seven cards, Add, the menus and settings', bad.length === 0, bad);
   /* build 159 (his picture of 24 Dec, a phone of 360 px: the chips of View layers touched their edges; the heads of
      the Solar tab's table touched each other): words have room. Measured as the eye sees it: from the words of a
@@ -4185,7 +4183,7 @@ async function build6175(T) {
   ok('the head carries the person\'s initials and the sync state, Synced', s && /^[A-Z]{1,2}$/.test(s.me) && s.sync === 'ok', s && { me: s.me, sync: s.sync });
   await p.locator('#homeMenu').click(); await wait(600);
   const menu = await p.evaluate(() => { const sh = [...document.querySelectorAll('.sheet.in')].pop(); return sh ? { title: sh.querySelector('.sheet-head h2').textContent, rows: [...sh.querySelectorAll('button.c .t')].map((x) => x.textContent) } : null; });
-  ok('a tap on the initials: the menu under the person\'s name, with Training, App settings and Log out', menu && /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(menu.title) && ['Plans in Arka', 'Training', 'App settings', 'Log out'].every((x) => menu.rows.includes(x)) && menu.rows[menu.rows.length - 1] === 'Log out', menu);
+  ok('a tap on the initials: the menu under the person\'s name, with Training, the two settings and Log out', menu && /^[A-Z][a-z]+ [A-Z][a-z]+$/.test(menu.title) && ['Plans in Arka', 'Training', 'Company settings', 'Phone settings', 'Log out'].every((x) => menu.rows.includes(x)) && menu.rows[menu.rows.length - 1] === 'Log out', menu);
   await p.evaluate(() => RP.ui.back()); await wait(400);
   ok('today\'s visit and the technical survey asked for today, by time; a survey of tomorrow is not listed', s && s.rows.length === 2 && s.rows[0].code === 'AG1042' && /^11[:.]30 am$/i.test(s.rows[0].time) && s.rows[0].name === 'Surya Prakash' && s.rows[0].sub === 'AG1042 · Kamla Nagar' && s.rows[1].code === 'AG1050' && /^2[:.]30 pm$/i.test(s.rows[1].time) && s.rows[1].sub === 'AG1050 · Sikandra · Survey', s && s.rows);
   ok('a lead with no plan on the phone: Start plan; nothing said about being offline', s && s.rows.every((r) => r.act === 'Start plan' && r.how === 'startplan') && !s.cap, s && s.rows);
@@ -4259,27 +4257,26 @@ async function build6175(T) {
   await snap('3-offline');
   await p.context().setOffline(false);
 
-  // ---- App settings: Pending setup first, while something is not set
-  await p.evaluate(() => RP.share.settings()); await wait(600);
-  const pend = () => p.evaluate(() => { const sh = document.querySelector('.sheet.in'), l = sh.querySelector('.lbl[data-group="pending"]'); return { first: !!l && sh.querySelector('.sheet-body').firstElementChild === l, head: l ? [...l.querySelectorAll('span')].map((x) => x.textContent) : [], rows: [...sh.querySelectorAll('[data-pending]')].map((r) => r.dataset.pending + ': ' + r.querySelector('.t').textContent + ' / ' + r.querySelector('.s').textContent), groups: [...sh.querySelectorAll('.lbl:not([data-group])')].map((x) => x.textContent) }; });
+  // ---- Company settings: Pending setup first, while something is not set (7.0.0: for the Owner alone, whose login this is not: the login's right is given here)
+  await p.evaluate(() => { RP.arka.me().manage = true; RP.settings.company(); }); await wait(600);
+  const pend = () => p.evaluate(() => { const sh = document.querySelector('.sheet.in'), l = sh.querySelector('.sheet-body .lbl'); return { head: l ? [...l.querySelectorAll('span')].map((x) => x.textContent) : [], rows: [...sh.querySelectorAll('[data-pending]')].map((r) => r.dataset.pending + ': ' + r.querySelector('.t').textContent + ' / ' + r.querySelector('.s').textContent) }; });
   s = await pend();
   await snap('4-pending');
-  ok('App settings opens with Pending setup: Column spacing on the supplier\'s values, the address of the design link not set', s.first && s.head.join('|') === 'Pending setup|2 items' && s.rows.join(';') === 'spacing: Column spacing / Supplier values in use. Company values not confirmed.;designpage: Design link / Address not set. Required for the design link.' && s.groups.join() === 'Equipment,Defaults,Company settings,Design rules,Documents,Device', s);
+  ok('Company settings open with Pending setup: Column spacing on the supplier\'s values, the address of the design link, the cities without units per kW', s.head.join('|') === 'Pending setup|3' && s.rows.join(';') === 'spacing: Column spacing / Supplier values, not confirmed;designpage: Design link / Address not set. Required for the design link;cities: Cities / Units per kW not set: Dehradun, Hyderabad, Kolkata', s);
   await p.locator('.sheet.in [data-pending="spacing"]').click(); await wait(700);
   a = await p.evaluate(() => { const b = document.querySelector('.sheet.in [data-act="confirm"]'); if (b) b.scrollIntoView({ block: 'center' }); return b ? b.textContent : ''; });
   await wait(200); await snap('4b-confirm');
   await p.locator('.sheet.in [data-act="confirm"]').click(); await wait(500);
   ok('Column spacing: the supplier\'s values are confirmed for the company with one button, which then goes', /^Confirm .+'s values$/.test(a) && (await p.evaluate(() => !document.querySelector('.sheet.in [data-act="confirm"]') && RP.app.S.spacingOk === true)), a);
-  await p.evaluate(() => { RP.ui.back(); }); await wait(500);
   await p.evaluate(() => { while (RP.ui.back()) { /* every sheet */ } }); await wait(300);
-  await p.evaluate(() => RP.share.settings()); await wait(600);
+  await p.evaluate(() => RP.settings.company()); await wait(600);
   s = await pend();
-  ok('one item left', s.head.join('|') === 'Pending setup|1 item' && s.rows.length === 1 && /^designpage/.test(s.rows[0]), s);
-  await p.evaluate(() => { RP.app.S.designPage = 'design.example.in'; RP.app.saveSettings(); while (RP.ui.back()) { /* every sheet */ } }); await wait(300);
-  await p.evaluate(() => RP.share.settings()); await wait(600);
+  ok('two items left', s.head.join('|') === 'Pending setup|2' && s.rows.length === 2 && /^designpage/.test(s.rows[0]), s);
+  await p.evaluate(() => { RP.app.S.designPage = 'design.example.in'; RP.app.S.cities = RP.cities.list(RP.app.S).filter((c) => c.units == null).map((c) => ({ id: c.id, units: 1400 })); RP.app.saveSettings(); while (RP.ui.back()) { /* every sheet */ } }); await wait(300);
+  await p.evaluate(() => RP.settings.company()); await wait(600);
   s = await pend();
-  ok('with everything set there is no Pending setup', !s.first && s.rows.length === 0 && s.groups.join() === 'Equipment,Defaults,Company settings,Design rules,Documents,Device', s);
-  await p.evaluate(() => { while (RP.ui.back()) { /* every sheet */ } }); await wait(300);
+  ok('with everything set there is no Pending setup', s.rows.length === 0 && !s.head.length, s);
+  await p.evaluate(() => { while (RP.ui.back()) { /* every sheet */ } RP.arka.me().manage = false; }); await wait(300);
 
   // ---- a narrow phone: no name, place or button of a visit is cut off the screen
   await p.setViewportSize({ width: 360, height: 740 }); await wait(300);
@@ -4319,12 +4316,12 @@ async function build6180(T) {
   ok('ZAM tapped: the plan takes ASK 6 × 8 ft · ZAM, its row says the plain C section of 160', c === 'ASK 6 × 8 ft · ZAM | Prefabricated kit' && st.prods[0] === 'ASK 6 × 8 ft *: HDG|ZAM* (In stock)' && st.lines[1] === 'Column section C 160×60×2' && (await p.evaluate(() => RP.app.state.plan.solar.kit.type.id)) === 'ask-160-zam', { c, st: st.prods, line: st.lines[1] });
   await p.locator('.sheet.in .st-coat[data-type="ask-150-hdg"]').click(); await calm(); await wait(400);
 
-  // ---- App settings, Structure types: by height, with the availability of each type, each site-cut size and the extension
+  // ---- Company settings, Structure types: by height, with the availability of each type, each site-cut size and the extension
   await shut();
   await p.evaluate(() => RP.structui.list()); await wait(800);
   const list = () => p.evaluate(() => { const s = [...document.querySelectorAll('.sheet.in')].pop(); return { title: s.querySelector('.sheet-head h2').textContent, groups: [...s.querySelectorAll('.lbl[data-group]')].map((x) => x.dataset.group + ':' + x.textContent).join(' / '), types: [...s.querySelectorAll('.sx-type')].map((x) => x.querySelector('b').textContent + ' | ' + [...x.querySelectorAll('small')].map((q) => q.textContent).join(' ; ') + ' | ' + [...x.querySelectorAll('.sx-pill')].map((q) => q.textContent).join()), cuts: [...s.querySelectorAll('[data-cut]')].map((x) => x.querySelector('.k').childNodes[0].textContent + ' | ' + x.querySelector('small').textContent + ' | ' + x.querySelector('.vv').textContent), ext: (s.querySelector('[data-row="colext"] .vv') || {}).textContent, old: (s.textContent.match(/[Rr]aised|Prefabricated kits/) || [])[0] || '' }; });
   let L = await list();
-  ok('Structure types: the groups Elevated and Site-cut; his two types by their height, each with its columns, its section, its tables and In stock', L.title === 'Structure types' && L.groups === 'elevated:Elevated2 types / sitecut:Site-cutCut on site' && L.types.join(' / ') === 'ASK 6 × 8 ft · HDG | Columns 1,800 / 2,400 mm ; Column section C 150×60×15×2 ; Tables of 4, 6, 8, 10 panels | In stock,Default / ASK 6 × 8 ft · ZAM | Columns 1,800 / 2,400 mm ; Column section C 160×60×2 ; Tables of 4, 6, 8, 10 panels | In stock' && !L.old, L);
+  ok('Structure types: the groups Elevated and Site-cut; his two types by their height, each with its columns, its section, its tables and In stock', L.title === 'Structure types' && L.groups === 'elevated:Elevated2 types / sitecut:Site-cutCut on site' && L.types.join(' / ') === 'ASK 6 × 8 ft · HDG | Columns 1,800 / 2,400 mm ; Column C 150×60×15×2 ; Tables of 4, 6, 8, 10 panels | In stock,New plans / ASK 6 × 8 ft · ZAM | Columns 1,800 / 2,400 mm ; Column C 160×60×2 ; Tables of 4, 6, 8, 10 panels | In stock' && !L.old, L);
   ok('the five site-cut sizes by their height, each Not offered; the column extension To order', L.cuts.join(' / ') === 'Site-cut 4 × 6 ft | Columns 1,219 / 1,829 mm | Not offered / Site-cut 6 × 8 ft | Columns 1,829 / 2,438 mm | Not offered / Site-cut 6 × 10 ft | Columns 1,829 / 3,048 mm | Not offered / Site-cut 8 × 10 ft | Columns 2,438 / 3,048 mm | Not offered / Site-cut 1 × 3 ft | Columns 305 / 914 mm | Not offered' && L.ext === 'To order', L);
   // a site-cut size made available: In stock, To order, Not offered
   await p.locator('.sheet.in [data-cut="6x8"]').click(); await wait(700);
@@ -4332,7 +4329,7 @@ async function build6180(T) {
   ok('Availability: In stock, To order, Not offered, each said in a line', opts.join(' / ') === 'In stock: Offered in every plan / To order: Offered in a plan, marked To order / Not offered: Not listed in a plan *', opts);
   await p.locator('.sheet.in button.c', { hasText: 'To order' }).last().click(); await wait(900);
   L = await list();
-  ok('Site-cut 6 × 8 ft set To order: the list says so and App settings keep it', /^Site-cut 6 × 8 ft \| Columns 1,829 \/ 2,438 mm \| To order$/.test(L.cuts[1]) && (await p.evaluate(() => RP.app.S.siteCut['6x8'])) === 'order', L.cuts);
+  ok('Site-cut 6 × 8 ft set To order: the list says so and the settings keep it', /^Site-cut 6 × 8 ft \| Columns 1,829 \/ 2,438 mm \| To order$/.test(L.cuts[1]) && (await p.evaluate(() => RP.app.S.siteCut['6x8'])) === 'order', L.cuts);
   await openStructure();
   st = await read();
   ok('the plan now offers it, under Site-cut, marked to order', st.groups === 'elevated,sitecut' && st.cuts.join() === 'Site-cut 6 × 8 ft · to order', st);
@@ -5208,7 +5205,8 @@ async function build6210(T) {
    look. On the fake Arka, whose functions answer as the migration's */
 async function build6200(T) {
   const { p, wait } = T, SHOT = process.env.FINGERS_SHOTS, S = fakeArka();
-  S.host = ''; S.staff.s1.settings = true;
+  S.host = ''; Object.assign(S.staff.s1, { settings: true, manage: true });
+  S.settings.push({ version: 1, body: { v: 1, settings: 17, set: {} }, changed_by: 'Gaurav Sharma', changed_at: new Date().toISOString() });   // (the company's settings are in Arka already: nothing is asked)
   const snap = async (q, n) => { if (SHOT) await q.screenshot({ path: path.join(SHOT, '6200-' + n + '.png') }); };
   await p.addInitScript(fakePhone);
   await p.addInitScript(() => { window.SURYAX_ARKA = { url: 'https://arka.test/', key: 'sb_publishable_test' }; });
@@ -5230,21 +5228,21 @@ async function build6200(T) {
   let s = await row();
   ok('Share: the design link stands under the customer; without the address of the page it asks for it', s && s.key === 'setup' && s.send === 'Set up' && /address not set/.test(s.sub), s);
   await p.locator('#tray [data-act="sendlink"]').click(); await wait(600);
-  ok('Set up opens App settings, Design link', (await p.locator('.sheet.in h2').last().innerText()) === 'Design link' && (await p.locator('.sheet.in [data-row="steps"]').count()) === 1);
+  ok('Set up opens Company settings, Design link', (await p.locator('.sheet.in h2').last().innerText()) === 'Design link' && (await p.locator('.sheet.in [data-row="steps"]').count()) === 1);
   await p.locator('.sheet.in [data-field="designpage"]').fill('https://design.example.in/'); await p.locator('.sheet.in [data-act="savepage"]').click(); await wait(700);
   ok('typed by whoever may change Settings, the address goes to Arka for the whole team', S.host === 'design.example.in' && (await p.locator('.sheet.in [data-act="savepage"]').innerText()) === 'Save for the team' && (await p.evaluate(() => RP.app.S.designPageFrom)) === 'team', S.host);
   // another person's phone: the address comes with the login check, and is not his to change
-  S.host = 'design.stgreenenergy.in'; S.staff.s1.settings = false;
+  S.host = 'design.stgreenenergy.in'; Object.assign(S.staff.s1, { settings: false, manage: false });
   await p.evaluate(() => RP.arka.check()); await p.evaluate(() => RP.ui.back()); await wait(400); await p.evaluate(() => RP.share.settings('designpage')); await wait(600);
   ok('every phone has it with its login check; without the right it is shown, not typed', (await p.evaluate(() => RP.app.S.designPage)) === 'design.stgreenenergy.in' && (await p.locator('.sheet.in [data-row="teampage"]').innerText()).includes('design.stgreenenergy.in') && (await p.locator('.sheet.in [data-field="designpage"]').count()) === 0);
-  S.staff.s1.settings = true; await p.evaluate(() => RP.arka.check());
+  Object.assign(S.staff.s1, { settings: true, manage: true }); await p.evaluate(() => RP.arka.check()); await p.evaluate(() => { RP.ui.back(); RP.settings.part('designpage'); }); await wait(600);
   // the steps the page lists
   await p.locator('.sheet.in [data-row="steps"]').last().click(); await wait(600);
   const steps = () => p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-list="steps"] .c')].map((x) => [...x.querySelectorAll('input')].map((i) => i.value).join('|')));
   s = await steps();
   ok('Next steps: the four steps of the page, each with its time or none', s.length === 4 && s[0] === 'Booking and documents|' && s[3] === 'Switch-on|', s);
-  await p.locator('.sheet.in [data-step="1"] input').nth(1).fill('Day 1'); await p.locator('.sheet.in [data-act="savesteps"]').click(); await wait(700);
-  ok('kept in App settings', (await p.evaluate(() => RP.app.S.linkSteps[0].d)) === 'Day 1' && (await p.evaluate(() => RP.linkui.stepsText())) === '4 steps');
+  await p.locator('.sheet.in [data-step="1"] input').nth(1).fill('Day 1'); await p.locator('.sheet.in').last().locator('.cb').click(); await wait(700);
+  ok('kept in Company settings as the sheet is closed', (await p.evaluate(() => RP.app.S.linkSteps[0].d)) === 'Day 1' && (await p.evaluate(() => RP.linkui.stepsText())) === '4 steps');
   await shut(); await p.evaluate(() => RP.app.redraw()); await wait(400);
   s = await row();
   ok('then: 3D design page with approval, and one button, Send', s.key === 'none' && s.send === 'Send' && s.sub === '3D design page with approval', s);

@@ -96,13 +96,11 @@
     else if (!y.objects.length) t.appendChild(h('div', { class: 'g', data: { objects: 0 } }, kv('No shading', 'All year')));
     else t.appendChild(h('div', { class: 'g', data: { objects: y.objects.length } }, y.objects.map((o) => kv(o.name, (o.thin ? '' : o.panels + (o.panels === 1 ? ' panel' : ' panels') + ' · up to ' + R.minText(o.minutes)) || o.panels + (o.panels === 1 ? ' panel' : ' panels'), (o.thin ? 'Thin shadow line · ' : '') + R.periodsText(o.periods) + ' · ' + R.hourText(o.from) + ' to ' + R.hourText(o.to), { data: { obj: o.id }, onclick: () => N.showYear(o) }))));
     // what a neighbour may build
-    if (sh && res.W.roots.some((w) => !w.own && w.kind === 'neighbour')) t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } }, h('button', { class: 'kv', data: { act: 'whatif' }, onclick: () => N.whatIf() }, h('span', { class: 'k' }, 'Scenario: neighbouring building one floor higher', h('small', { text: 'Shading and generation with each neighbouring building one floor higher' })), h('span', { class: 'vv', html: icon('chev', 18) }))));
+    if (sh && res.W.roots.some((w) => !w.own && w.kind === 'neighbour')) t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } }, h('button', { class: 'kv', data: { act: 'whatif' }, onclick: () => N.whatIf() }, h('span', { class: 'k' }, 'Neighbours one floor higher', h('small', { text: 'Scenario: shading and generation' })), h('span', { class: 'vv', html: icon('chev', 18) }))));
     // the months
     if (months && res.units > 0) {
-      const mx = Math.max(...months), mn = Math.min(...months);
       t.appendChild(lbl('Monthly generation*', 'Generation', () => RP.solarui.generation(), { gen: 'sheet' }));
-      t.appendChild(h('div', { class: 'gen mini' }, h('div', { class: 'bars' }, months.map((v, i) => h('div', { class: 'bar' + (v < mx * 0.7 ? ' lo' : ''), data: { m: i } }, h('b', { text: String(Math.round(v)) }), h('i', { style: { height: Math.max(3, Math.round((v / mx) * 62)) + 'px' } })))), h('div', { class: 'mon' }, MON.map((m) => h('span', { text: m[0] })))));
-      t.appendChild(h('p', { class: 'hint', text: 'Minimum ' + MON[months.indexOf(mn)] + ' ' + U.num(Math.round(mn)) + ', maximum ' + MON[months.indexOf(mx)] + ' ' + U.num(Math.round(mx)) + ' units.' }));
+      t.appendChild(h('div', { class: 'gen mini' }, RP.ui.monthBars(months)));
     }
     t.appendChild(h('p', { class: 'hint', text: RP.doc.estimate(A.PS()) }));
     N.slider();
@@ -141,7 +139,7 @@
     // 7.0.0: the shade over the whole year, as the main line says it; without units per kW the solar access
     const none = w.now.units == null, yearOf = (y) => (y && y.days ? y.panels + ' of ' + res.count + ' panels shaded, ' + R.whenText(y) : 'shadow-free all year'), val = (x) => (none ? pc(x.access) : r10(x.units));
     const row = (label, sub, x, data) => { const cut = none ? 1 - x.access / w.now.access : w.now.units > 0 ? 1 - x.units / w.now.units : 0; return h('div', { class: 'kv', data }, h('span', { class: 'k' }, label, h('small', { text: sub + ' · ' + yearOf(x.year) })), h('span', { class: 'vv' + (cut > 0.05 ? ' red' : cut > 0.005 ? ' gold' : ' dark'), text: val(x) + (cut > 0.0005 ? ' (' + (cut * 100).toFixed(cut < 0.1 ? 1 : 0) + '% less)' : '') })); };
-    sheet({ title: 'Scenario: neighbouring building one floor higher', sub: (none ? 'Solar access now ' + pc(w.now.access) : 'Generation* now ' + r10(w.now.units) + ' units a year') + ', ' + yearOf(w.now.year) + '.', tall: true, content: () => [
+    sheet({ title: 'Neighbours one floor higher', sub: (none ? 'Solar access now ' + pc(w.now.access) : 'Generation* now ' + r10(w.now.units) + ' units a year') + ', ' + yearOf(w.now.year) + '.', tall: true, content: () => [
       h('div', { class: 'g' }, w.list.map((x) => row(x.label, 'One floor more, ' + U.mm(x.floorH) + ' mm', x, { what: x.id })), w.all ? row('All of them', 'One floor more each', w.all, { what: 'all' }) : null),
       h('p', { class: 'hint', text: 'The plan is not changed. For the customer: the stated generation holds while the buildings around the roof remain as they are.' }),
       h('p', { class: 'hint', text: RP.doc.estimate(A.PS()) }),
