@@ -1347,8 +1347,11 @@
     let n = 0;
     for (const b of plan.blocks) {
       if (!b.side || !b.pts || b.on) continue;
-      // 7.0.0: a building beyond a side where the roof goes on stands at the end of the roof as it is drawn until somebody types how far it is: it stood in that roof before
-      if (W.house && W.house.cont && W.house.cont[b.side.i] && !(b.m && b.m.pos)) { const r = reachOf(plan, W, b.side.i, b.id); if (r !== b.side.gap) b.side = Object.assign({}, b.side, { gap: r }); }
+      // 7.0.0: a building beyond a side where the roof goes on stands at the end of the roof as it is drawn until somebody types how far it is (it stood in that roof before); side.auto: that
+      // distance is the app's own. The side turned into an edge again: it adjoins, as at any wall
+      const goes = !!(W.house && W.house.cont && W.house.cont[b.side.i]), typed = !!(b.m && b.m.pos);
+      if (goes && !typed) { const r = reachOf(plan, W, b.side.i, b.id); if (r !== b.side.gap || !b.side.auto) b.side = Object.assign({}, b.side, { gap: r, auto: 1 }); }
+      else if (b.side.auto) { b.side = Object.assign({}, b.side, typed ? {} : { gap: 0 }); delete b.side.auto; }
       const deep = G.edge(G.ccw(b.pts), 1).len, old = G.ccw(b.pts), pts = besideWall(W, b.side.i, b.side.gap, b.side.deep || deep);
       if (!pts || pts.every((v, k) => old.some((q) => Math.hypot(q[0] - v[0], q[1] - v[1]) < 2))) continue;
       const c0 = G.centroid(old), c1 = G.centroid(pts), ids = descendants(plan, b.id);
@@ -1453,6 +1456,11 @@
       if (H.m && H.m.e0 !== undefined) for (let i = 0; i < n; i++) if (cont[i] && past && past.every((v, k) => !cont[k] || v != null)) H.m['e' + i] = 1;
     }
     delete H.cont;
+    // a building beyond such a side stays where it is: its gap is counted from the outer face of the wall now, no longer from the end of the part. One nobody measured adjoins the wall
+    if (plan.blocks.some((b) => b.side && !b.on && cont[b.side.i])) {
+      const W2 = world(plan, S);
+      for (const b of plan.blocks) if (b.side && !b.on && cont[b.side.i]) { const g = b.side.auto ? null : gapTo(W2, W2.by.get(b.id), b.side.i); b.side = Object.assign({}, b.side, { gap: g ? Math.max(0, Math.round(g.d)) : 0 }); delete b.side.auto; }
+    }
     return plan;
   }
   /* 7.0.0: is mapping the roof alone enough? From what is known at once: how much of the roof is used (Whole roof, A part, Beside existing panels, Shared terrace), the floors of the

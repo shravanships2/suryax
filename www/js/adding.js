@@ -668,7 +668,7 @@
         const b = same || PL.makeBlock(p, 'neighbour', [0, 0]);
         // (beyond a side where the roof goes on: at the end of the roof as it is drawn, not in it)
         const past = PL.reachOf(p, world(), i, b.id);
-        if (!same) { b.pts = PL.besideWall(world(), i, past) || b.pts; b.side = { i, gap: past }; b.par = { h: A.S.parapetH, t: A.S.parapetT }; p.blocks.push(b); }
+        if (!same) { b.pts = PL.besideWall(world(), i, past) || b.pts; b.side = Object.assign({ i, gap: past }, past ? { auto: 1 } : {}); b.par = { h: A.S.parapetH, t: A.S.parapetT }; p.blocks.push(b); }
         delete b.floors; delete b.h; delete b.above; delete b.over;
         if (what.over != null) { b.over = what.over; b.how = 'typed'; b.m = Object.assign({}, b.m, { h: 1 }); } else { b.above = what.above; b.how = 'floors'; if (b.m) delete b.m.h; }
         PL.syncAbove(p, A.S);
@@ -695,7 +695,7 @@
     const at = sideAt(i);
     if (!at || !at.w) return;
     pad({ title: 'Gap at side ' + (i + 1), sub: house().cont && house().cont[i] ? 'From the edge of the mapped part to the building.' : 'From the wall of the house to the building.', value: at.gap, min: 0, max: 100000, grid: true, presets: [['Adjoining', 0], ['Lane 3 m', 3000], ['Road 6 m', 6000]].map(([label, value]) => ({ label, value, on: at.gap === value && (!(house().cont && house().cont[i]) || !!(at.w.b.m && at.w.b.m.pos)) })), dim: () => { const w = A.block(at.w.id), d = w && PL.gapTo(world(), w, i); return d ? B().dims.dist(w, { i, e: d.e, inside: false, d: d.d }) : null; },
-      onDone: (v) => { A.change((p) => { const b = p.blocks.find((x) => x.id === at.w.id); if (b.side) { b.side = Object.assign({}, b.side, { gap: v }); PL.keepSides(p, A.S); } else { PL.holdTo(p, A.S, b.id, [{ i, d: v }]); } b.m = Object.assign({}, b.m, { pos: 1 }); }, { keepPanels: first(), fitAgain: true }); A.redraw(); } });
+      onDone: (v) => { A.change((p) => { const b = p.blocks.find((x) => x.id === at.w.id); b.m = Object.assign({}, b.m, { pos: 1 }); if (b.side) { b.side = Object.assign({}, b.side, { gap: v }); PL.keepSides(p, A.S); } else { PL.holdTo(p, A.S, b.id, [{ i, d: v }]); } }, { keepPanels: first(), fitAgain: true }); A.redraw(); } });
   }
 
   /* ---------- on the model ---------- */
