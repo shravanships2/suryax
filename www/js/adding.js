@@ -761,11 +761,12 @@
     const hands = (tools.handles ? tools.handles() : []).concat(tools.busy ? tools.busy() : []), cross = (r, k) => Math.min(r[2], k[2]) - Math.max(r[0], k[0]) > 0 && Math.min(r[3], k[3]) - Math.max(r[1], k[1]) > 0;
     let best = null, least = Infinity;
     // along the line, from its middle to its wall and past it; on the line, then beside it
-    for (const t of [0, 0.25, 0.5, 0.5 + 26 / Math.max(1, long), 0.5 + 46 / Math.max(1, long), 0.5 + 66 / Math.max(1, long)]) for (const o of [0, 28, -28, 48, -48]) {
+    for (const t of [0, 0.25, 0.5, 0.5 + 26 / Math.max(1, long), 0.5 + 46 / Math.max(1, long), 0.5 + 66 / Math.max(1, long), -0.2, -0.35]) for (const o of [0, 28, -28, 48, -48]) {
       const q = [Math.max(hw + 4, Math.min(size[0] - hw - 4, (a[0] + b[0]) / 2 + u[0] * long * t + n[0] * o)), Math.max(hh + 4, Math.min(size[1] - hh - 4, (a[1] + b[1]) / 2 + u[1] * long * t + n[1] * o))], r = [q[0] - hw, q[1] - hh, q[0] + hw, q[1] + hh];
       if (it.at.some((c) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 44 || Math.hypot(Math.max(r[0] - 4 - c[0], 0, c[0] - r[2] - 4), Math.max(r[1] - 8 - c[1], 0, c[1] - r[3] - 8)) < 12)) continue;
       if (hands.some((k) => cross(r, k)) || keep.some((k) => cross(r, k))) continue;
-      const cost = t * long * 0.6 + Math.abs(o) * 0.9 + (it.thing ? under(it.thing, r) / 12 : 0);
+      // (the foot of the view between the mark and the Turn pad is the bar's first place)
+      const cost = Math.abs(t) * long * 0.6 + Math.abs(o) * 0.9 + (it.thing ? under(it.thing, r) / 12 : 0) + (r[3] > size[1] - 60 && r[2] > 72 && r[0] < size[0] - 66 ? 80 : 0);
       if (cost < least) { least = cost; best = q; }
     }
     if (d.d > 0 && long > 6) line(a, b, known ? '' : 'gd');
@@ -807,7 +808,10 @@
     const short = (t) => (items.length > 4 || tight ? t.replace(/ \d+\u00b0$/, '') : t), wide = (x) => (tight ? Math.max(44, Math.round(short(x[1]).length * 6.1) + 11) : Math.max(46, Math.round(short(x[1]).length * 6.4) + 14)), w = items.reduce((a, x) => a + wide(x), 8), hh = 52, turn = (tools.busy ? tools.busy() : []).find((r) => r.turn), L = A.mainLine && A.mainLine(), mark = 72 + 9 * Math.max(0, String((L && L.n) || 0).length - 1), busy = (tools.busy ? tools.busy() : []).filter((r) => !r.pill).concat([[10, vh - 56, mark, vh - 10]]), hands = tools.handles ? tools.handles() : [];   // (the mark of the result comes and goes: its place stays free, wide enough for its number)
     const xs = [6, mark + 3, turn ? turn[0] - 3 - w : 76, (vw - w) / 2, vw - w - 6].filter((x) => x >= 0), spots = [].concat(...[vh - hh - 8, 8, 62, vh - hh - 72].map((y) => xs.map((x) => [x, y]))), over = (q) => { const r = [q[0], q[1], q[0] + w, q[1] + hh], hit = (k, m) => (k ? Math.max(0, Math.min(r[2], k[2]) - Math.max(r[0], k[0])) * Math.max(0, Math.min(r[3], k[3]) - Math.max(r[1], k[1])) * m : 0); return (mid && mid[0] > r[0] - 24 && mid[0] < r[2] + 24 && mid[1] > r[1] - 24 && mid[1] < r[3] + 24 ? 1e5 : 0) + (thing ? under(thing, r) : 0) + keep.reduce((a, k) => a + hit(k, 4), 0) + hands.reduce((a, k) => a + hit(k, 4), 0) + busy.reduce((a, k) => a + hit(k, 60), 0); };
     let best = spots[0], least = Infinity;
-    for (const q of spots) { const v = over(q); if (v < least - 1) { least = v; best = q; } }
+    const look = (l) => { for (const q of l) { const v = over(q); if (v < least - 1) { least = v; best = q; } } };
+    look(spots);
+    // each of the usual places lies over a distance or a handle: the lines between them as well
+    if (least > 300) for (let y = vh - hh - 22; y > 58 && least > 300; y -= 14) look(xs.map((x) => [x, y]));
     const el = h('div', { class: 'ad-q', data: { quick: id, over: Math.round(least), foot: best[1] > vh / 2 ? 1 : 0 }, style: { left: best[0] + 'px', top: best[1] + 'px' } }, items.map((x) => { const n = h('button', { data: { act: x[3] }, 'aria-label': x[1], style: { width: wide(x) + 'px' } }, ic(x[0], 20), h('span', { text: short(x[1]) })); RP.edit.press(n, () => x[2]()); return n; }));
     el.addEventListener('pointerdown', (e) => e.stopPropagation());
     tools.put(el);
