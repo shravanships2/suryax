@@ -2,7 +2,7 @@
 
 Part of the handover in `docs/handover/`. `CLAUDE.md` is read first and holds the map of all the files and how
 to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.md`. It goes on from `traps.md`
-(the traps to 6.17.0), which had reached 48 KB. A new trap goes at the end, under its version.
+(to 6.17.0). **Full (50 KB): the next trap starts `traps-3.md`.**
 
 ## 13. Traps met (continued)
 
@@ -471,6 +471,7 @@ to keep them. Kept in the STG project as `claude/roof-planner-handover-traps-2.m
   also gives late frames and what still slides their time (`late`), both in `session` of `fingers.cjs`.
 - **Not every end of the emulator is ours.** With the irradiance map and a table selected it ended again, at the second opening each time. The core: two lists of eight colours read by the counter of a loop, which none of our shaders has. It fits the way the web view draws a CSS gradient of six colours or more (the key of the map, the strip of the day): read from the machine code, not proven.
   Then it is the same fault of SwiftShader 4 as above, in Chrome's own shader; what was drawn before decides whether it strikes (the look of 6.20 had passed there by luck, and `08e-size-comparison` had not). The picture run starts the emulator again and goes on (`again` in `tools/emulator-check.sh`). A screen takes 70 seconds there now, 26 before: 87 of them are three jobs of up to an hour.
+  Build 180: at both. **Not tried**: every CSS gradient of four fields at the most (key of the map; `.mi-q1`, `.op-dawn`).
 - **Two WebGL canvases with antialiasing and of different sizes in one app** take the emulator's second back end (`swangle_indirect`) down: colours of a picture written into its own memory ("Attempt to free invalid pointer 0xff14350f..."). Preview is such a case, the customer's page over the app's view. It is the emulator's own fault:
   pages with nothing of the app, one triangle on each canvas, went down 22 times of 23; the same size, one canvas, or no antialiasing 0 of 15; build 167 does it too (4 of 4). With the app's view at rest under the page (6.21.0) it stayed up 14 times of 14; after Back, when the app's view goes on, four of four went down sooner or later. Open point 592.
   Six trials led nowhere first: one run that passes says nothing (four of the same); a trial with parts off is one only if its log has no shader error; `gl.finish()` in Chrome only sends, the sure wait is a point read back. The question that settled it: does a page without the app do it?

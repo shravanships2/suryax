@@ -280,7 +280,7 @@ the right place. Each file is kept in the STG project (claude.ai) under the name
 | 11 | `docs/handover/open-1.md` to `open-5.md` | `...-open-1.md` to `...-open-5.md` | Open points and assumptions: 1 to 99; 100 to 220; 221 to 343; 345 to 500; from 501 (a new point takes the next number, in `open-5.md`). |
 | 12 | `docs/handover/next.md`, `next-2.md`, `next-3.md` | `...-next.md`, `...-next-2.md`, `...-next-3.md` | `next.md`: not built yet, in the order planned. `next-2.md`: his tests of 6.16.0, 6.15.1 and 6.15.0, not gone through yet. **`next-3.md`: the run of six builds, where it stands, and his test of each build of 6.17.x.** |
 | (build) | `docs/build-notes.md` | `claude/suryax-build-notes.md` | The coming versions, each with its scope, data, functions, numbers, tests and what counts as done. A built version's section becomes one line. |
-| 13 | `docs/handover/traps.md`, `traps-2.md` | `...-traps.md`, `...-traps-2.md` | Traps met in the code and the tests: to 6.17.0; from 6.17.1 (a new trap goes at the end of `traps-2.md`). |
+| 13 | `docs/handover/traps.md`, `traps-2.md` | `...-traps.md`, `...-traps-2.md` | Traps met in the code and the tests: to 6.17.0; from 6.17.1 (full: a new trap starts `traps-3.md`). |
 
 `...` is `claude/roof-planner-handover`. Older design papers are in `docs/` (section 3, "Design docs").
 
@@ -304,7 +304,7 @@ The handover changes in the same push as the code (Markdown and `docs/` start no
    `engine-3.md`, the PDF in `pdf.md`, a new file in `files-words.md`, new words in `files-words-2.md`.
 4. `decisions-3.md`: a row for each message of his that decides something, with his own words; `open-5.md`: the
    assumptions and open points, numbered on; `next-3.md`: where the run stands and his test of the build (`next.md`:
-   what comes after the run); `traps-2.md`: a trap met. `docs/build-notes.md`: the built version's section cut to
+   what comes after the run); `traps-3.md`: a trap met. `docs/build-notes.md`: the built version's section cut to
    what was learnt, and the notes of the build that comes next. A text of the app that changes is written in the
    standard for words (`node --test test/words171.test.js`).
 5. A file that grows past 50 KB: start the next number (`open-6.md`, `decisions-4.md`), say so in its first lines,
