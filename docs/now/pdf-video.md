@@ -1,24 +1,24 @@
-# The design document (PDF), the video, the messages
+# The design PDF, the video, the messages
 
 One of the current files of `docs/now/` (`CLAUDE.md` has the map). How it works **now**. The story: `docs/archive/handover/pdf.md`, `app-share.md`, `app-view.md`.
 
 ## What it is
 
-From the Share tab an executive sends the customer a **design document** (A4, 11 to 13 pages, about 1.6 MB), a **video** of about 24 s, or the **design link** (`customer-page.md`),
+From the Share tab an executive sends the customer a **design PDF** (A4, 11 to 13 pages, about 1.6 MB), a **video** of about 24 s, or the **design link** (`customer-page.md`),
 with a ready message, into the customer's own WhatsApp chat. All three are made on the phone, without a network, from the plan and its results, and show the same roof and the same numbers.
 
-## The document (`www/js/doc.js`)
+## The design PDF (`www/js/doc.js`)
 
 | Page | What it shows |
 |---|---|
 | Design summary | Customer, address, ST Green ID (the lead's code), date, who prepared it; a 3D picture; system size, panels, tilt and facing, solar access, units a year*, panel height; the structure; the shade of the year in one line; the link's code and QR code when the design has a link; the one credit line "SuryaX Solar Roof Planner, Developed by Shravan Chaudhary" |
-| Project details | The table of the trade (capacity, structure type, inverter, payment, excess cable, overhang, offering), additional charges, the company's standing notes, the cable table |
+| Project details | The table of the trade (size, structure, inverter location, payment, excess cable, overhang, offering), additional charges, the company's standing notes, the cable table |
 | Top view | A true plan straight down, north, a scale bar, the tables |
 | 3D views | From two more sides |
-| Roof dimensions | Every wall inside its parapet (the walls of a cut are named inside the roof), the roof edge in words, each thing on the roof with its size and its distances |
-| Shadow objects | What rises above our roof, by its side (Left neighbour): height, gap, side |
+| Roof dimensions | Every wall inside its parapet (the walls of a cut are named inside the roof), the roof edge in words, each thing on the roof with its size and its distances. A wall is named by both, "Wall 3, rear", because the plan beside it carries the numbers; in the narrow columns "4 right: 300" |
+| Shading objects | What rises above our roof, by its side (Left neighbour): height, gap, side |
 | Structure layout plan | Columns named, frame span, bay spacing, distances to two walls, the diagonal; Civil block positions on pages of their own from 14 frames |
-| Side view | One frame to scale with every height, a worker 1,727 mm (5 ft 8 in) under it |
+| Side view | One frame to scale with every height, a worker 1,727 mm (5 ft 8 in) under it; a picture from the front and one from the side: a neighbour that stands before the table is left out of the picture (its shadow stays), and the side is seen from as high as it takes to see the feet of the columns over our own parapet (`VW.between`, `SC.unseen`, `feet` in `VW.best`) |
 | Structure colour coding | The steel by part, sections and lengths |
 | Sun and shade | Three plans of 21 December, solar access, shaded panels, generation month by month*, design checks |
 | Annual shade analysis | The chart of the year and what shades when |
@@ -69,7 +69,8 @@ Music: **First Light**, our own piece, a part for each shot, cut to the beat (`d
 
 ## Traps
 
-- A label that fits on this computer may not fit on the build machine or the phone: text is measured (`fitText`, `linesOf`) and never cut in the middle of a number.
+- A label that fits on this computer may not fit on the build machine or the phone: text is measured (`fitText`, `linesOf`) and never cut in the middle of a number; in a table a text wider than its cell is set smaller (`grid`).
+- The worker moves from picture to picture and the light of the sky is counted once: he is left out of that count (`noocc`), or his soft shade stays on the floor where he had stood.
 - `marks` on a page object are for the tests: they say what was drawn (tolerance, tops, block, months, year).
 - A picture taken while the view is moving must wait: `shotSize` keeps a resize away from it.
 - A shared address must be spelled the way Android decodes it: "+" is not a space (build 159).

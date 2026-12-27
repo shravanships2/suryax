@@ -17,7 +17,7 @@ The heart of the app: a person on a roof, with a tape and one free hand, makes a
 
 ## How it works now
 
-**One tray, three steps: Roof, On the roof, Around.** On a new plan they lead: the next question comes by itself, one filled button ends a step. On a plan that is made they are the way back to any part: the same screens build and correct.
+**One tray, three steps: Roof, On the roof, Surroundings.** On a new plan they lead: the next question comes by itself, one filled button ends a step. On a plan that is made they are the way back to any part: the same screens build and correct.
 The order is the walk over the roof and that of his printed form, so a form is entered top to bottom.
 
 1. **Roof.** Roof used (Whole roof, A part, Existing panels, Shared roof) and Roof type (`roofs-cities.md`). Then one number pad with its numbers in a strip above the keys: **Front, Side, Parapet, Facing**. A grey number is a usual one, not
@@ -26,11 +26,12 @@ The order is the walk over the roof and that of his printed form, so a form is e
 2. **On the roof.** Seven pictures and All objects. **Tap the object, then its place.** A dot stands in every free corner for what is built in; a tank or a dish goes onto the headroom by itself. Then only the numbers not known yet are asked: what
    was put in a corner has its two distances already, what stands against one wall is asked the other one. A true size is never refused because of a wall: the thing grows away from the walls it is measured from. The front of the house is marked
    "Front" on the model, and until the tables stand the roof is lit by the sun of 21 March, 11 am, so that no long shadow lies over the places (the plan's own day and time are not touched).
-3. **Around.** The sides one after the other, **one tap each**: Road, Open plot, Lower building, Same height, 1, 2 or 3 floors above, Enter height. The walls round a cut of the house (an L, a T, a U) are one side, for a person sees one open corner
+3. **Surroundings.** The sides one after the other, **one tap each**: Road, Open plot, Lower building, Same height, 1, 2 or 3 floors above, Enter height. The walls round a cut of the house (an L, a T, a U) are one side, for a person sees one open corner
    there, and a building in it fills that corner. Then trees, coconut palm, mobile tower, power line: a tap on the ground.
 4. **Next: Panels** opens Solar with the tables laid out for the size of the lead.
 
 **Sides have names**: Front, Right, Rear, Left, as one sees the house from the road, for a roof of any shape; the buildings are called by them on every screen and page (Left neighbour).
+**Walls too**: "From the rear wall", with the wall's number only where two are on one side ("right wall 4"; `PL.wallName`, `theWall`, short `sideCell`, `distName`). The numbers stand on the model; the design PDF says both, side and number.
 
 **What stands selected** shows its two distances from the nearest walls on the model: a tap changes them. Beside it **Rotate, Move, Duplicate, Delete, More** (its full card). Undo and Redo are in the top bar.
 

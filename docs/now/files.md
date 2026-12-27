@@ -26,12 +26,13 @@ x to the right along the front, y to the rear, z up; in the 3D view metres. `A` 
 | `js/linkui.js` | The design link in the app: making, sending, Preview, the answers of customers | `customer-page.md` |
 | `js/elecui.js` | The Electrical layout | `electrical.md` |
 | `js/arka.js`, `js/config.js`, `js/testapp.js` | Arka; its address (empty here, written by the build); SuryaX Test | `arka.md` |
-| `js/home.js`, `js/open.js`, `js/skyline.js`, `js/logo.js` | Home, the opening, the rooftops, the logo in parts (made by `tools/logo.mjs`) | `home.md` |
+| `js/home.js`, `js/open.js`, `js/skyline.js`, `js/name.js` | Home, the opening, the rooftops, the name SuryaX as it is drawn (**made by `tools/name.mjs`**; `img/suryax.svg`) | `home.md` |
 | `js/motion.js`, `js/mini.js`, `css/motion.css` | Movement; the small house of work in progress | `home.md` |
 | `js/trainui.js` | Training | `home.md` |
 | `js/backup.js`, `js/store.js` | The folder on the phone; the app's own storage | `home.md` |
 | `js/ui.js`, `css/base.css`, `css/app.css` | Sheets, lists, the number pad; the look of the screens | all |
 | `js/icons.js` | The icons, **made by `tools/icons.mjs`, not edited by hand** | `words.md` |
+| `js/engine/words.js` | The words of the app: what each replaces, and the local words the search takes. Read by the search, the test and `words.md` | `words.md` |
 | `js/thumbs.js`, `img/kinds/` | The picture of each kind of object and of the four roof types, **made by `tools/kinds` with Blender from the app's own models**; one that is missing is drawn by the app | `building.md` |
 
 ## The 3D view
@@ -76,9 +77,9 @@ x to the right along the front, y to the rear, z up; in the 3D view metres. `A` 
 |---|---|
 | `tools/build.mjs`, `tools/opens.sh`, `tools/emulator-check.sh`, `tools/screens.txt` | The build, the gate, the emulator's pictures and their list |
 | `tools/web-page.mjs`, `web-sample.cjs`, `web-preview.mjs` | The customer's page for the web; its sample; a preview that is not on the web |
-| `tools/training.mjs`, `icons.mjs`, `logo.mjs` | Files of the app that are made |
+| `tools/training.mjs`, `icons.mjs`, `name.mjs` | Files of the app that are made |
 | `tools/kinds/` | The pictures of the objects: `export.cjs` writes the models as the app builds them, `render.py` renders them in Blender. A model that changed: both again, for that kind |
-| `tools/dev/` | `tests.sh`, `fingers.sh`, `ci.sh`, `hand.cjs` (the app worked by hand), `process*.cjs` (taps and stops counted), `design-of.cjs` (a design from a plan), `check/` (the shade counted from outside) |
+| `tools/dev/` | `tests.sh`, `fingers.sh`, `ci.sh`, `hand.cjs` (the app worked by hand), `process*.cjs` (taps and stops counted), `screens360.cjs` (every screen at 360 px, measured), `texts.cjs` (every text of the code), `words-doc.mjs` (the word list into `words.md`), `open-speed.cjs`, `motion-speed.cjs`, `opening-film.cjs` (how long things take, frame by frame), `design-of.cjs` (a design from a plan), `check/` (the shade counted from outside) |
 | `tools/look/` | Checks of the picture: sizes, sun, shadows, flicker, cost, Blender beside it (`bench/README.md`) |
 | `test/*.test.js`, `test/fixtures/` | The engine's tests; plans and designs of older versions that must keep opening |
 | `test/ui/fingers.cjs`, `test/ui/flows/` | The app worked by a finger; a new flow is a file in `flows` |
@@ -88,7 +89,7 @@ x to the right along the front, y to the rear, z up; in the 3D view metres. `A` 
 
 - **A new script** goes into every list: `index.html` (in `later`, in its order), `design.html` when the customer's page needs it, `selftest.html`, `tools/web-page.mjs` finds it by itself.
 - **The app runs in a WebView that may be years old**: no syntax newer than what is there already without a look at the oldest phone of the team.
-- Files that are made (`icons.js`, `logo.js`, `training-data.js`) are changed in their tool.
+- Files that are made (`icons.js`, `name.js`, `training-data.js`) are changed in their tool.
 - `localStorage` can be full or closed: every use stands in `try`.
 - A sheet is closed by the phone's Back through `RP.ui`: a screen of one's own that does not go through it leaves the app at the first Back.
 - What a finger test finds by a text breaks when the text changes: find by `data-` where there is one.

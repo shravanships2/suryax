@@ -20,6 +20,8 @@ const flow = async (T, KIT) => {
   /* what stands on the screen now, measured: labels too near the side of their cell or cut, letters under 12 px, targets under 44 px (with the wider area some of them have for the finger),
      a page or a tray wider than the screen, the height of the 3D view */
   const measure = () => ev(() => {
+    // a build machine draws one point as one pixel and rounds every letter to whole pixels; a phone does not: the letters are measured as a phone lays them out
+    document.documentElement.style.textRendering = 'geometricPrecision';
     const top = [...document.querySelectorAll('.sheet.in')].pop(), roots = top ? [top] : [document.getElementById('tray'), document.getElementById('view'), document.getElementById('tabs')], tight = [], small = [], letters = new Set();
     const name = (n) => (n.dataset.act || n.dataset.pick || n.dataset.kind || n.dataset.strip || n.dataset.cell || n.dataset.step || n.dataset.key || n.id || n.className || n.tagName) + ' "' + (n.innerText || n.getAttribute('aria-label') || '').replace(/\s+/g, ' ').slice(0, 26) + '"';
     const shown = (n) => { const r = n.getBoundingClientRect(), c = getComputedStyle(n); return r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.opacity !== '0' && n.checkVisibility(); };

@@ -54,6 +54,8 @@ Build 170 passed every finger test in a browser and **took Android's emulator do
 
 ## Traps
 
+- **A square layer without any transparency over the foot of the 3D view cuts the picture at its head** (Chromium 158): what moves over the view has an alpha of .996 or round corners (`css/motion.css`).
+
 - **A line behind a comment**: in builds 178 to 180 `needsUpdate` of the picture of unevenness stood behind `//`: every wall was one dead colour and nobody saw why. Ask the page (`version`, on the chip or not), do not trust the code.
 - Pictures of Blender come without the app's colour grade: compare with `gradefn.py`, or the numbers mislead.
 - Judge a change in the first view at 360 px, then close by, then in Plan, at 9, 12 and 16:45: a thing that is right in one is often wrong in another.

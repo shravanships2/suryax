@@ -24,6 +24,8 @@ brackets is the point's number in the old list (`docs/archive/handover/open-1.md
 | The page's address, typed once in Company settings, Design link [576] | No link can be sent without it | Empty |
 | The days written into the next steps of the customer page, and whether they are a promise he can keep [559] | A customer reads them as one | None since 27 Dec: four steps without days |
 | The points printed in Project details: two of them name a "Design Approval Payment" he may not have; "Offering type" [9, 10, 51] | They are in every document | SolarSquare's points 1, 3 and 5, his choice of 7 Dec |
+| **The local words the search takes** (mumty, chajja, maadi ..), in Hindi, Marathi, Gujarati, Tamil, Telugu, Kannada and Bengali | From dictionaries and Claude's knowledge, read by nobody who speaks them on a roof. A wrong one harms nothing, a missing one is a search without a result. The list: `docs/now/words.md` | In the search only, never on a screen |
+| **The three notes on page 2 of the design PDF** in clearer words: "Additional charges are part of the project cost and are payable with the design approval payment." "For each floor above G+2, 16 to 20 m of cable and conduit is added." "The shortest cable route is assumed. Extra cable for another route at the customer's request is charged separately, payable with the milestone after design approval." | They are his words of 7 Dec, so nobody changed them | As he gave them |
 | **SuryaX Editions** (other companies, trials, plan limits) [521 to 525] | On hold by his word | Not built |
 
 ## 2. Not seen on a real phone
@@ -52,6 +54,7 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
 - **What is best**: a panel in shade on the check day weighs 2% of its year, all together at most 1%; an empty slot 5% of a panel's year [349, 402].
 - **A solar water heater in the shade of our panels** (7.0.0): all of 9 to 3 on the check day weighs as the year of four panels, up to 12% of those hours nothing; the checks say it from 15%. Its tubes are taken to face south.
 - **A door that a table keeps from opening** (7.0.0) weighs as the year of four panels in the automatic layout. The door is 900 wide and 2,100 high, in the longest wall of the headroom that looks onto the roof, until somebody says otherwise.
+- **Movement** (7.0.0): 240 to 280 ms, chosen by eye on a computer; an added thing rises for 280 ms with its shadow.
 - The road: 6 m wide, 1.5 m off [433]. A pole over 4 m carries a street light [439].
 - Windows and doors are where a person puts them or, on Automatic, where a rule does: never measured, for the eye only [581].
 

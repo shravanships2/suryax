@@ -3989,7 +3989,8 @@ async function build6174(T) {
   await T.cell('Height').click(); await padOpen();
   b = await padNow();
   ok('the pad of a number alone: over the tray and the tabs only, the 3D view keeps its whole window', b && b.title === 'Height of the staircase headroom' && b.over <= 2 && b.over >= 0 && b.h >= a.tray + a.handle + 40, b);
-  ok('its keys: the digits, 00 for a number in mm, Done two keys wide', b.keys === '7 8 9 del 4 5 6 00 1 2 3 - - 0 done' && b.go === 'Done' && (await p.evaluate(() => { const g = document.querySelector('.sheet.in .kp-k.go'), k = document.querySelector('.sheet.in .kp-k[data-key="0"]'); return g.getBoundingClientRect().width > k.getBoundingClientRect().width * 1.8; })), b.keys);
+  // 7.0.0: one layout of the keys on every pad (flow pad700)
+  ok('its keys: the digits, 00 for a number in mm, Done at the right down to the last row', b.keys === '7 8 9 del 4 5 6 done 1 2 3 - 00 0 -' && b.go === 'Done' && (await p.evaluate(() => { const g = document.querySelector('.sheet.in .kp-k.go').getBoundingClientRect(), k = document.querySelector('.sheet.in .kp-k[data-key="0"]').getBoundingClientRect(); return g.height > k.height * 1.8 && Math.abs(g.bottom - k.bottom) < 2; })), b.keys);
   ok('the dimension being entered is drawn on the model with its number, inside the view', b.dim && b.tag === '2,400' && b.tagIn, b);
   ok('while it is drawn the handles of the thing are off the model', s > 0 && b.handles === 0, { before: s, now: b.handles });
   for (const k of ['2', '7', '00']) await keyTap(k);
@@ -4032,7 +4033,7 @@ async function build6174(T) {
   a = await padNow();
   // (7.0.0: the chips of the floors stand in the second line of the head; the place in the run beside the name then)
   ok('the first number of all that are not measured', a.title === 'Height of the right neighbour 1 of ' + p0.n && a.over <= 2, a);
-  ok('the run\'s keys: Skip, Next two rows high with the name of the number that follows, 0, 00 and Done', a.keys === '7 8 9 del 4 5 6 skip 1 2 3 done 0 00 stop' && a.go === 'Next' && a.next.length > 8 && a.tall >= 1.9 && a.nextFits, a);
+  ok('the run\'s keys: Skip, Next two rows high with the name of the number that follows, 00, 0 and Done', a.keys === '7 8 9 del 4 5 6 skip 1 2 3 done 00 0 stop' && a.go === 'Next' && a.next.length > 8 && a.tall >= 1.9 && a.nextFits, a);
   ok('the dimension of the first number is on the model', a.dim && a.tag === a.num.replace(/ mm$/, '') && a.tagIn && a.handles === 0, a);
   // a touch on the model does not end a run
   const vb2 = await p.locator('#view').boundingBox();
