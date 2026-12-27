@@ -103,12 +103,17 @@ async function arka(route, keep) {
 
 /* ---------- the person ---------- */
 class Person {
-  constructor(p, cdp, o) { this.p = p; this.cdp = cdp; this.o = o; this.c = { taps: 0, digits: 0, numbers: 0, drags: 0, scrolls: 0, sheets: 0, stops: 0, mistakes: 0, letters: 0 }; this.log = []; this.part = ''; this.parts = []; this.shotN = 0; }
+  constructor(p, cdp, o) { this.p = p; this.cdp = cdp; this.o = o; this.c = { taps: 0, digits: 0, numbers: 0, drags: 0, scrolls: 0, sheets: 0, stops: 0, mistakes: 0, letters: 0 }; this.log = []; this.part = ''; this.parts = []; this.shotN = 0; this.shown = []; }
   section(name) { this.end(); this.part = name; this.was = { ...this.c }; }
   end() { if (this.part) { const d = {}; for (const k of Object.keys(this.c)) d[k] = this.c[k] - this.was[k]; this.parts.push([this.part, d]); } this.part = ''; }
   note(what, stop) { this.log.push((stop ? '* ' : '  ') + (this.part ? this.part + ': ' : '') + what); if (this.o.trace) console.log(this.log[this.log.length - 1]); }
   touch(type, pts) { return this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) }); }
-  async shot(name) { if (this.o.shots) await this.p.screenshot({ path: path.join(this.o.shots, this.o.tag + '-' + String(++this.shotN).padStart(2, '0') + '-' + name.replace(/[^\w]+/g, '-').toLowerCase() + '.png') }); }
+  // a picture of the screen, with what it took to get there (tools/dev/process-sheet.py puts two processes side by side)
+  async shot(name) {
+    if (!this.o.shots) return;
+    const file = this.o.tag + '-' + String(++this.shotN).padStart(2, '0') + '-' + name.replace(/[^\w]+/g, '-').toLowerCase() + '.png';
+    await this.p.screenshot({ path: path.join(this.o.shots, file) }); this.shown.push({ file, taps: this.c.taps, digits: this.c.digits, stops: this.c.stops, seconds: Math.round(this.seconds()) });
+  }
   /* the screen has answered: what slides stands still, nothing is being laid out (a person sees that and waits) */
   async still(ms) {
     await this.p.waitForTimeout(ms || 160);
@@ -285,7 +290,7 @@ async function run(browser, base, way, key, o) {
   } catch (e) { fault = e.message.split('\n')[0]; P.end(); }
   const got = await readPlan(p).catch(() => null), off = got ? differs(got, x) : ['no plan'];
   await ctx.close();
-  return { house: key, way, ...P.c, touches: P.c.taps + P.c.digits, seconds: Math.round(P.seconds()), parts: P.parts, log: P.log, differs: off, pending: got && got.pending, dec: got && got.dec, count: got && got.count, fault, errs, took: Date.now() - t0 };
+  return { house: key, way, ...P.c, touches: P.c.taps + P.c.digits, seconds: Math.round(P.seconds()), parts: P.parts, log: P.log, shots: P.shown, differs: off, pending: got && got.pending, dec: got && got.dec, count: got && got.count, fault, errs, took: Date.now() - t0 };
 }
 
 async function main() {
