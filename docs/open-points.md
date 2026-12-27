@@ -8,13 +8,14 @@ brackets is the point's number in the old list (`docs/archive/handover/open-1.md
 | What | Why it matters | Now in the app |
 |---|---|---|
 | **Units per kW a year for Telangana, West Bengal and Uttarakhand** | Hyderabad, Kolkata and Dehradun show no units anywhere until then | Empty. Company settings, Cities |
-| **Brick slab roofs** (stone slab, brick on steel or timber): may our civil blocks stand on them? About one roof in eight in urban Agra (census of 2011) | The app says early that panels are not placed on such a roof | Treated as Stone slab roof: no panels |
+| **Brick slab roofs** (burnt brick, often laid on steel girders): may our civil blocks stand on them? 13% of the urban households of Agra, 17% of Dehradun, 7% of Kanpur (census of 2011) | The app says early that panels are not placed on such a roof | Treated as Stone slab roof: no panels |
 | **The overhead power line** to be read once by the electrical contractor [501, 502] | A table under a line, or nearer than the clearance, is refused; the numbers are the Central Electricity Authority's rules of 2023 as Claude reads them | A refusal |
 | Three plants of his: their real units a year beside SuryaX's [363] | The only check of the units against the ground | 1,310 per kW in Uttar Pradesh, SolarSquare's average |
 | One number for the units in SuryaX and in the Quote Maker: 1,310 or 1,533 [356] | The quote and the design say different units | 1,310 in SuryaX, 1,533 in the Quote Maker |
 | Measure one installed table: roof to the front edge of the panels [77] | About 1,690: the kit is right. About 1,800: every height is 113 too low | 1,687 with a panel of 2,278 |
 | The bay of the 6-panel set: 2,180 [1] | Worked out, not on a drawing of ASK | 2,180 |
 | ASK's word on joined tables (12 to 20 panels), above all the frame shared by two sets [2, 345], and on the 4-panel set as a table of its own (one purlin over a single bay) [80] | Steel is ordered by it | Offered |
+| **What `docs/next/indian-roofs.md` marks NC** (not confirmed): where perforated parapets, railings and roofs without a parapet are usual, prayer areas and desert coolers by city, side gaps in seven cities | Read from a desk, no roof was visited. A local installer in each city can say it in ten minutes | The order of the first pictures by city rests on what was confirmed only |
 | The purlin: width at the foot of the hat (56, read from a photo) and where its holes are [162, 164] | The parts list and the drilling | Assumed |
 | The arrester: copper or GI, its diameter, how it is held [113] | Its thin shadow is counted | Copper, 25 mm, 1 m, on the top purlin |
 | His column spacing, typed once in Company settings, Column spacing | ASK's numbers are used until then | ASK's |
@@ -37,6 +38,9 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
 
 ## 3. Assumed numbers (one place each, to be changed when someone knows better)
 
+- **Roofs and building (7.0.0)**: metal sheet 10° with 300 of eave, clay tile 26° with 450; a drying, sitting or prayer area may lie under glass from 1,600 up; the roof is drawn 6 m on past a part that was mapped (nothing rests on it); a building at a side is as long as
+  our wall and 9 m deep; a taller house touches ours until its gap is typed; a roof over four times what the system needs is offered as Roof only; each corner as likely for the headroom when five ways of adding were compared.
+- **The time a plan takes** (1:12 for a usual house, 3:02 before) is a model: a tap 1 s, a digit 0.4 s, a number 2 s, a place where one has to look 2 s. No person was timed.
 - **What a measurement can be off by**: laser ±10, tape ±20, typed ±50, phone ±400, floors counted ±500; a usual size ±300, a height not measured ±500 [322, 335]. They decide what is Required.
 - **Usual sizes** of what stands on roofs: tanks by their litres, cooler, pipes, stubs, AC units, headroom [337, 505]; civil block 250 × 250 × 140 is his.
 - **Shade**: tree 85% dense, 45% thin; lattice tower 25%, antennas 60%; railing 22% (bars) and 12% (pipes); polycarbonate 30%; **perforated parapet 40% open** [6, 146, 147].
@@ -48,6 +52,9 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
 
 ## 4. Known limits
 
+- L-shaped and slanted roofs of sheet or tile get one slope. The shade counts the wedge under an overhanging verge as solid (450 mm at the most): on the safe side.
+- With one real wall only, the civil blocks of a part of a roof are measured from a line nobody sees on the roof; the document says so.
+- Layout options and Size comparison count 21 December and say so; the whole year is counted for the layout that is chosen.
 - A panel counts as in shade by 15 points: a corner of a shadow under about half a metre can be missed on a few days a year (up to 6 of 73 against a count of every cell, never the other way). Left so, because Agra's numbers must not change.
 - No weather, no soiling, no wind strength. **The app never says that a structure is safe for a city's wind.**
 - Sloping tile, metal sheet and stone roofs are drawn and shade, and carry no panels of ours.

@@ -8,10 +8,10 @@ which time, what the parts agree on, how to test. Kept current by Claude, the le
 | Stage | Who | State |
 |---|---|---|
 | 0 | The lead: the branch, SuryaX Test, its release, the joints for new files | done, 27 Dec |
-| 1 | Agent 1 (3D look): **done, 27 Dec, 17:33** (`a1-look.md`). Agent 2 (building process, Indian roofs, cities, pending measurements): M1 done, M2 to M6 running | running |
-| 2 | Agent 3 (UI at 360 px, settings, owner account) | waits for 1 |
+| 1 | Agent 1, the 3D look (`a1-look.md`), and agent 2, the building process, Indian roofs, cities, required measurements (`a2-build.md`, `build-process.md`, `indian-roofs.md`) | **done, 27 Dec**. With it, built ahead by the lead: Full view and the six points of the customer page (so that agents 3 and 4 work on the last layout) |
+| 2 | Agent 3 (UI at 360 px, settings, Owner account) | next |
 | 3 | Agent 4 (icons, motion, language, opening) | waits for 2 |
-| 4 | The lead: full view and the customer page are built ahead (branch `next/lead`, merged with stage 1, so that agents 3 and 4 work on the last layout); the docs made new and the rating wait for 3 | partly built |
+| 4 | The lead: the documents finished (old ones to `docs/archive/`, the reader's test, the copies in the project STG), the first rating | mostly written |
 | 5 | Improvement rounds, 5 at the most, one fresh reviewer each | waits for 4 |
 
 Live only on his words "go live". Until then nothing is pushed to `main` or to `web-static`, and `test-latest` stays.

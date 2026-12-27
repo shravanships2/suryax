@@ -60,6 +60,11 @@ Only on his words "go live":
 
 `node tools/web-preview.mjs <folder> <design.json> [<name>=<design.json> ...]` writes a folder that opens by itself: the app's own files, a design beside them, nothing sent anywhere. Published as a Claude artifact it has a link only he can open.
 
+## The copies in the project STG on claude.ai
+
+He and other chats read these documents there. After a stage or a release, only the files that changed: read the local file whole, then `project_write` with `local_path` set to it, under `claude/suryax/<name of the file>` (`claude/suryax/CLAUDE.md`,
+`claude/suryax/building.md` ...). A copy is written after the repository, never edited by itself. The older copies there (`claude/roof-planner-handover-...`) are the archive.
+
 ## Traps
 
 - The emulator's second back end (`swangle_indirect`) goes down with two antialiased WebGL canvases of different sizes in one app; its own fault (`docs/now/look-3d.md`).

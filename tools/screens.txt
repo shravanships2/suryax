@@ -92,6 +92,13 @@
 # 7.0.0: Full view, the phone's own bars gone with everything else
 79-full-view index.html?demo=1&full=1 6
 79b-full-view-selected index.html?demo=1&sel=b%3Atank&full=1 6
+# 7.0.0: the three steps of building, an object chosen and its place asked for, the search over all objects, the cities; roofs that slope; a part of a shared terrace
+80-step-roof index.html?demo=1&sheet=step-roof 5
+80b-step-on index.html?demo=1&sheet=step-on 6
+80c-step-around index.html?demo=1&sheet=step-around 5
+80d-place index.html?demo=1&sheet=place-mumty 6
+81-new-plan index.html?demo=1&sheet=newplan 4
+82-cities index.html?demo=1&sheet=settings-cities 4
 # last: after everything else, the video too: the emulator itself (37.3.10, its drawing by software) ended twice while this
 # screen was opened, on 25 Dec
 last:08e-size-comparison index.html?demo=1&example=tight&tab=solar&kw=6&sheet=compare 25
