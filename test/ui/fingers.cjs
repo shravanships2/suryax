@@ -1362,10 +1362,10 @@ async function build632(T) {
   await p.evaluate(() => RoofApp.back()); await wait(300);
   // existing panels: listed in the Solar tab and under Around, picked by a tap, with where they stand
   const tiles = await p.evaluate(() => [...document.querySelectorAll('#tray [data-theirs]')].map((x) => x.textContent));
-  ok('the Solar tab lists the existing panels by number and building', tiles.length === 1 && /^Existing 1\d+ panels · Neighbour \d$/.test(tiles[0]), tiles);
+  ok('the Solar tab lists the existing panels by number and building', tiles.length === 1 && /^Existing 1\d+ panels · Right neighbour$/.test(tiles[0]), tiles);
   await p.locator('#tray [data-theirs]').first().click(); await wait(900);
   const head = await p.evaluate(() => document.querySelector('.selhead .m span').textContent.replace(/\u00a0/g, ' '));
-  ok('their card says where they stand: shade only', /^On the roof of Neighbour \d · shade only$/.test(head) && await p.evaluate(() => !!document.querySelector('.hd.up')), head);
+  ok('their card says where they stand: shade only', /^On the roof of the right neighbour · shade only$/.test(head) && await p.evaluate(() => !!document.querySelector('.hd.up')), head);
   await p.evaluate(() => { RP.app.select(null); RP.app.setTab('build'); }); await wait(400);
   // (7.0.0: panels on a neighbour's roof are his building's: they are picked on the model; ours are among the objects of the second step)
   ok('and a tap on them on the model opens the same card', await p.evaluate(() => { const g = RP.app.state.res.tables.find((x) => !x.ours && x.surf && !x.surf.own); if (!g) return false; RP.app.select({ kind: 'table', id: g.id }); const t = document.querySelector('.selhead .m span').textContent.replace(/\u00a0/g, ' '); RP.app.select(null); return /shade only$/.test(t); }));
