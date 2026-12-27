@@ -19,6 +19,11 @@ Agra, Noida, Lucknow, Kanpur, Delhi, Dehradun, Jaipur, Mumbai, Pune, Nagpur, Ahm
 - **Agra stays to the last digit**: `settings(plan, S)` gives back the same settings for the company's own place.
 - The company's changes: Company settings, Cities (`S.cities`): a city's units changed, a city added with its place on the map and its units.
 - **South of the tropic** (Mumbai, Pune, Hyderabad, Bengaluru, Chennai, Surat, Nagpur, Indore, Bhopal, Kolkata, Ahmedabad) the noon sun stands in the north for some weeks of the summer: the layout then looks at 21 June as well as 21 December.
+  `RP.cities.south` (`cities.js`: a latitude under 23.44) says which; `layout.js`, `shade.js` and `solar.js` ask it.
+
+**A new city of the app** is one row at the end of `LIST` (`engine/cities.js`): id, name, state, `lat`, `lon`, `units` (or null, never a guess), `also` for older names people type. Its months (the nearest table), its sun and its second check day come
+by themselves. `BY_CITY` (`adding.js`), the first pictures, only where its roofs are known. `test/cities700.test.js` lists every city and reads the addresses of leads, the flow `adding700` searches one. How many there are stands in `CLAUDE.md`, here and in
+`docs/versions.md`. A design link carries the sun and the units of its city itself, so a page made before the city shows the same.
 
 ## The roofs (`engine/plan.js`)
 
@@ -62,6 +67,7 @@ grid (`stubGrid`). Metal sheet, polycarbonate and bamboo roofs over a part of th
 
 - **A function that takes `(plan, S)` asks `RP.cities.settings(plan, S)` first**, or it counts a Chennai plan by Agra's sun.
 - `w.poly` of a roof-only house is the drawn roof (it runs on past the part); **the part that was measured is `w.part`**, what things around it are measured from is `W.home`.
+- What is printed of a roof that was mapped in part is asked of `PL.measured(w)` (`building.md`), never of `w.poly`.
 - Units can be `null`. Every place that prints them must leave the whole line out, not print 0 or a dash.
 - An id of a city or of a roof type is never changed: plans carry it.
 - What a city shows first (`BY_CITY` in `adding.js`) is the order of pictures only. No word may depend on a city.

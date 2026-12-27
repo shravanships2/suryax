@@ -29,7 +29,7 @@ In front: Company, Design link, Design PDF and video, Structure types, Panel mod
 | Measurement tolerance (`tolerance`) | Same | Once | Keep; a plan may have its own (2) | Fresh |
 | Video music, Sun path in the video (`videoTrack`, `videoPath`) | Same | Rarely | Keep; the second as a switch | Fresh |
 | Design page address (`designPage`, Arka's `design_host`) | Design link | Once | Keep, and its own way to Arka; not written by SuryaX Test | Fresh |
-| Next steps (`linkSteps`) | Design link | Rarely | Keep | Fresh; a link sent before keeps its own |
+| Next steps (`linkSteps`) | Design link | Rarely | Keep | Fresh; a link sent before keeps its own (but for the two lines taken out on 27 Dec) |
 | Structure types with their parts, tables, coatings, availability (`types`) | Structure types | A few times a year | Keep | New plans (a plan has a copy of its type) |
 | Site-cut sizes, column extension: availability (`siteCut`, `colExt`) | Structure types | Rarely | Keep | Fresh: what is offered |
 | Column spacing (inside `types`), its confirmation (`spacingOk`) | Column spacing | Once a supplier | Keep, under More | New plans |

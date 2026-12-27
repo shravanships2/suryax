@@ -62,24 +62,31 @@ const flow = async (T, KIT) => {
   /* the run of numbers after a tap, as the person has it: the wall that the key Next has named is the wall the number is taken from. (28 Dec 2026: sizes typed, the opposite wall was the nearer one
      by then, and the number read off from wall 3 was kept as that from wall 1) */
   const asked = await p.evaluate(async ({ N, seed }) => {
-    const PL = RP.plan, A = RP.app, X = window.__places, kinds = ['room', 'tank', 'heater', 'duct', 'ac', 'cooler', 'box', 'pots', 'dry'], bad = [], was = RP.build.runOf; let list = null, n = 0, cuts = 0; X.start(seed + 2); RP.build.runOf = (l) => { list = l; };
+    const PL = RP.plan, A = RP.app, X = window.__places, kinds = ['room', 'tank', 'heater', 'duct', 'ac', 'cooler', 'box', 'pots', 'dry'], bad = [], wrong = [], was = RP.build.runOf; let list = null, n = 0, cuts = 0, kept = 0; X.start(seed + 2); RP.build.runOf = (l) => { list = l; };
     try {
       for (let k = 0; k < N; k++) {
         const r = X.roof(k), kind = X.one(kinds), q = X.point(r); if (rnd2(X) < 0.5) { q[0] = (r.inn[0][0] + r.inn[1][0]) / 2 + X.R(-200, 200); q[1] = r.w / 2 + X.R(-200, 200); if (!RP.geo.inPoly(r.inn, q[0], q[1])) continue; }
         list = null; window.__pad = null; RP.adding.place(kind, { on: r.H.id, c: q }); for (let i = 0; i < 40 && !list; i++) await new Promise((ok) => setTimeout(ok, 20)); if (!list) continue;
-        const id = A.state.plan.blocks[A.state.plan.blocks.length - 1].id;
+        const id = A.state.plan.blocks[A.state.plan.blocks.length - 1].id, said = [];
         for (const s of list) {
           let got = null; window.__pad = (o) => { got = o; }; if (s.open({ at: 1, of: 1, name: s.name, then: () => {}, skip: () => {}, stop: () => {} }) === false || !got) continue;
           const named = /^From (?:wall|side) (\d+)/.exec(s.name), real = /^From (?:wall|side) (\d+)/.exec(got.title);
           if (named) { n++; if (!real || real[1] !== named[1]) { if (PL.faces(A.state.res.W, A.block(id), Number(named[1]) - 1)) bad.push([r.shape, kind, s.name, got.title]); else cuts++; } }
-          const v = got.value == null ? null : Math.max(got.min || 0, Math.round(got.value * (0.7 + X.rnd() * 0.6) / 10) * 10); if (v != null && !(got.check && got.check(v))) got.onDone(v, { close: () => {} });
+          const v = got.value == null ? null : Math.max(got.min || 0, Math.round(got.value * (0.7 + X.rnd() * 0.6) / 10) * 10); if (v != null && !(got.check && got.check(v))) { got.onDone(v, { close: () => {} }); said.push([/^Length/.test(s.name) ? 'e0' : /^Width/.test(s.name) ? 'e1' : /^Height/.test(s.name) ? 'h' : named && real ? real[1] : '', v]); }
+        }
+        // and at its end every number of it stands as it was typed
+        const w = A.block(id), sides = w.b.pts ? RP.geo.ccw(w.b.pts) : null;
+        for (const [what, v] of said) {
+          const is = what === 'e0' || what === 'e1' ? (sides ? RP.geo.edge(sides, Number(what[1])).len : v) : what === 'h' ? w.h : what ? PL.gapTo(A.state.res.W, w, Number(what) - 1).d : v; kept++;
+          if (Math.abs(is - v) > 2.5) wrong.push([r.shape, kind, what, { typed: v, is: Math.round(is), all: said.map((z) => z.join(':')).join(' ') }]);
         }
       }
     } finally { RP.build.runOf = was; window.__pad = null; }
     function rnd2(x) { return x.rnd(); }
-    return { n, cuts, bad };
+    return { n, cuts, bad, kept, wrong };
   }, { N: Math.min(N, 80), seed });
   ok('the wall that Next has named is the wall the number is taken from', asked.n > 25 && !asked.bad.length, { asked: asked.n, elsewhere: asked.cuts, off: asked.bad.slice(0, 6) });
+  ok('at the end of such a run every number stands as it was typed: sizes, height, both distances', asked.kept > N && !asked.wrong.length, { numbers: asked.kept, off: asked.wrong.length, first: asked.wrong.slice(0, 6) });
 
   await tools();
   const typed = await p.evaluate(({ N, seed }) => {
@@ -97,8 +104,8 @@ const flow = async (T, KIT) => {
       if (ds.length < 2) { say('one wall alone to measure from'); continue; }
       if (Math.abs(ds[0].e.n[0] * ds[1].e.n[0] + ds[0].e.n[1] * ds[1].e.n[1]) > 0.7) say('both distances from walls that run the same way', { walls: ds.map((z) => z.i) });
       for (let j = 0; j < 2; j++) {
-        const d = PL.wallDists(W(), now()).find((z) => z.i === ds[j].i) || ds[j], other = ds[1 - j].i, o0 = gap(other), v = Math.max(0, Math.round((d.d + X.R(-600, 900)) / 10) * 10); val = v; B.pads.dist(now(), d); if (said) continue; n.distances++;
-        const g = Math.round(gap(d.i).d), o1 = gap(other); if (Math.abs(g - v) > 2) say('a distance typed and not taken', { v, g }); if (Math.abs(o0.d - o1.d) > 30) say('a distance typed, and the other one changed', { v, was: Math.round(o0.d), is: Math.round(o1.d) });
+        const d = PL.wallDists(W(), now()).find((z) => z.i === ds[j].i) || ds[j], other = ds[1 - j].i, o0 = gap(other), held = ((now().b.m || {}).at || []).includes(other), v = Math.max(0, Math.round((d.d + X.R(-600, 900)) / 10) * 10); val = v; B.pads.dist(now(), d); if (said) continue; n.distances++;
+        const g = Math.round(gap(d.i).d), o1 = gap(other); if (Math.abs(g - v) > 2) say('a distance typed and not taken', { v, g }); if (held && Math.abs(o0.d - o1.d) > 2) say('a distance typed, and the other one changed', { v, was: Math.round(o0.d), is: Math.round(o1.d) });
       }
     }
     window.__pad = null; return { n, bad };
