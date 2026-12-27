@@ -122,7 +122,12 @@ test('a changed design has another fingerprint; what the page does not show chan
 test('the road in front of the house and the steps after the approval are on the page', () => {
   const o = site('b1'), d = LK.pack(o.plan, S, o.res, { steps: LK.steps(S) });
   assert.deepStrictEqual(d.plan.site.sides, [{ wall: 0, kind: 'road' }]);
-  assert.strictEqual(d.steps.length, 5); assert.strictEqual(d.tolerance, 300);
+  assert.strictEqual(d.steps.length, 4); assert.strictEqual(d.tolerance, 300);
+  // 7.0.0 (Bharat, 27 Dec): no fifth step, the fourth says only Switch-on; so do the settings of a phone that kept the steps of before, and a link already sent. His own words stay
+  assert.deepStrictEqual(d.steps[3], { t: 'Switch-on', d: '' });
+  const before = [{ t: 'Booking and documents', d: 'Day 1' }, { t: 'Net meter and switch-on', d: 'About day 45 to 60' }, { t: 'Subsidy in your account', d: 'About day 80 to 90' }, { t: 'Handover of the documents', d: 'Day 61' }];
+  assert.deepStrictEqual(LK.steps({ linkSteps: before }), [{ t: 'Booking and documents', d: 'Day 1' }, { t: 'Switch-on', d: '' }, { t: 'Handover of the documents', d: 'Day 61' }]);
+  assert.deepStrictEqual(LK.stepsOf({ steps: before }), LK.steps({ linkSteps: before })); assert.deepStrictEqual(LK.stepsOf({}), []);
   assert.deepStrictEqual(LK.steps({ linkSteps: [{ t: ' Booking ', d: ' Day 1 ' }, { t: '', d: 'x' }] }), [{ t: 'Booking', d: 'Day 1' }]);
   assert.deepStrictEqual(LK.steps({ linkSteps: [] }), []);
 });

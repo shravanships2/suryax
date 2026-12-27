@@ -19,7 +19,7 @@
       if (v == null || v === false) continue;
       if (k === 'class') e.className = v; else if (k === 'text') e.textContent = whole(v); else if (k === 'html') e.innerHTML = v;
       else if (k === 'data') for (const [d, x] of Object.entries(v)) e.dataset[d] = x;
-      else if (k === 'style') Object.assign(e.style, v);
+      else if (k === 'style') for (const [p, x] of Object.entries(v)) { if (p.startsWith('--')) e.style.setProperty(p, x); else e.style[p] = x; }
       else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
       else e.setAttribute(k, v === true ? '' : v);
     }
@@ -48,6 +48,10 @@
 
   const rows = (items, cls) => h('dl', { class: 'rows' + (cls ? ' ' + cls : '') }, items.filter(Boolean).map(([k, v, sub]) => h('div', {}, h('dt', { text: k }), h('dd', {}, h('span', { text: whole(v) }), sub ? h('small', { text: whole(sub) }) : null))));
   const part = (key, title, ...body) => h('section', { class: 'ch', data: { part: key }, 'aria-label': title }, title ? h('h2', { text: title }) : null, ...body);
+  /* 7.0.0: a part that is longer to scroll (Bharat, 27 Dec: "so the view stays there a little longer"). Its words stay in their place under the view for
+     HOLD of a window more of the scroll; page.js holds the camera as long. The same number is in design.css (--hold) */
+  SY.HOLD = { position: 0.38 };
+  const long = (key, title, ...body) => h('section', { class: 'ch long', data: { part: key }, style: { '--hold': SY.HOLD[key] * 100 }, 'aria-label': title }, h('div', { class: 'stay' }, h('h2', { text: title }), ...body));
 
   /* the panel model in words: "Adani 620 W, TOPCon, bifacial" */
   function panelText(long) {
@@ -67,7 +71,7 @@
       h('div', { id: 'news' }),
       h('p', { class: 'lead1', text: 'Rooftop solar design' }),
       h('h1', { text: name }),
-      h('p', { class: 'meta' }, h('span', { text: u.plan.site.city || 'Agra' }), h('span', { text: date(st.made_at || d.at) }), st.rev ? h('span', { class: 'rev', text: 'Design ' + st.rev }) : null, d.todo && d.todo.length ? h('span', { class: 'draft', text: 'Draft' }) : null),
+      h('p', { class: 'meta' }, h('span', { text: u.plan.site.city || 'Agra' }), h('span', { text: date(st.made_at || d.at) }), st.rev ? h('span', { class: 'rev', text: 'Design ' + st.rev }) : null),
       d.note ? h('p', { class: 'changed' }, h('b', { text: 'What changed: ' }), d.note) : null,
       h('dl', { class: 'facts' },
         h('div', {}, h('dd', { text: kwp(res.kwp) }), h('dt', { text: 'System size' })),
@@ -84,7 +88,7 @@
     const name = { front: 'Front', rear: 'Rear', left: 'Left', right: 'Right' };
     const area = res.ours.reduce((a, t) => a + t.Wu * t.Dv, 0), roofs = [...new Map(res.ours.filter((t) => t.surf && t.surf.inner).map((t) => [t.surf.id, t.surf])).values()], roof = roofs.reduce((a, s) => a + Math.abs(G.area(s.inner)), 0);
     const where = res.ours.length > 1 ? res.ours.length + ' tables of panels' : 'One table of ' + res.count + ' panels';
-    return part('position', 'Position on the roof',
+    return long('position', 'Position on the roof',
       h('p', { text: where + ', facing ' + facing() + '.' + (over.length ? ' The panels reach past the parapet by up to ' + mmt(Math.max(...over.map((o) => o.mm))) + ' (' + feet(Math.max(...over.map((o) => o.mm))) + ').' : gaps.length ? ' Distance to the parapet:' : '') }),
       gaps.length ? h('dl', { class: 'four' }, gaps.map((q) => h('div', {}, h('dt', { text: name[q.side] }), h('dd', {}, h('span', { text: mmt(q.mm) }), h('small', { text: feet(q.mm) }))))) : null,
       h('p', { class: 'fine', text: 'The panels take ' + sqm(area) + ' (' + sqft(area) + ') of the ' + sqm(roof) + ' (' + sqft(roof) + ') inside the parapet.' }));
@@ -130,13 +134,13 @@
       h('p', { class: 'fine', text: '*Indicative estimate, not a guarantee: ' + U.num(u.S.unitsPerKwp) + ' units per kW a year in Uttar Pradesh, adjusted for the tilt, the direction and the shade of this roof.' + (best ? ' Highest in ' + list(best.best) + '.' : '') }));
   }
   function equipment() {
-    const res = u.res, st = u.plan.solar.structure, civ = main.kg ? main.kg.civil : null, la = (res.la || []).filter((x) => !x.none).length, old = res.tables.filter((g) => !g.ours && g.surf && g.surf.own).reduce((a, g) => a + g.count, 0);
-    const sizes = u.plan.solar;
+    // 7.0.0 (Bharat, 27 Dec): the panels by quantity, make and wattage, the structure's height in feet, how it is held on the roof; no sizes in mm
+    const res = u.res, type = RP.types.ofPlan(u.plan, u.S), held = RP.types.anchoring(type), la = (res.la || []).filter((x) => !x.none).length, old = res.tables.filter((g) => !g.ours && g.surf && g.surf.own).reduce((a, g) => a + g.count, 0);
     return part('equipment', 'Equipment',
       rows([
-        ['Solar panels', res.count + ' \u00d7 ' + panelText(true), U.mm(sizes.L) + ' \u00d7 ' + U.mm(sizes.W) + ' mm each'],
-        ['Structure', RP.types.clientText(u.plan, u.S), main.kg ? 'Columns ' + mmt(main.kg.colF) + ' at the front, ' + mmt(main.kg.colB) + ' at the rear' : null],
-        civ && civ.h > 0 ? ['Column bases', 'Anchored to the roof', 'Civil block ' + U.mm(civ.l) + ' \u00d7 ' + U.mm(civ.w) + ' \u00d7 ' + U.mm(civ.h) + ' mm around each'] : null,
+        ['Solar panels', res.count + ' \u00d7 ' + panelText()],
+        ['Structure', RP.types.clientText(u.plan, u.S)],
+        held ? ['Anchoring', held] : null,
         la ? ['Lightning arrester', la === 1 ? 'Included' : la + ' included'] : null,
         old ? ['Existing panels', old + ' on this roof', 'Shown in the view'] : null,
       ]));
@@ -200,17 +204,32 @@
   SY.sunDraw = () => { for (const c of controls) c.draw(); };
 
   /* ---------- after the story: the steps, the approval, the foot ---------- */
+  let line = null;   // the steps' list on the page, for the line that fills
   function next() {
-    const s = u.d.steps || [];
+    const s = LK.stepsOf(u.d);
+    line = null;
     if (!s.length) return null;
-    return h('section', { class: 'block', data: { part: 'next' }, 'aria-label': 'Next steps' }, h('h2', { text: 'Next steps' }), h('ol', { class: 'steps' }, s.map((x) => h('li', {}, h('span', { text: x.t }), x.d ? h('small', { text: x.d }) : null))));
+    line = h('ol', { class: 'steps' }, s.map((x, i) => h('li', {}, i < s.length - 1 ? h('i', { class: 'way', 'aria-hidden': 'true' }) : null, h('span', { text: x.t }), x.d ? h('small', { text: x.d }) : null)));
+    return h('section', { class: 'block', data: { part: 'next' }, 'aria-label': 'Next steps' }, h('h2', { text: 'Next steps' }), line);
   }
+  /* 7.0.0: the line that joins the steps fills with the scroll, and a number lights when the line reaches it; back up, it goes back. y: the height of the
+     screen (px) the line follows, a little under its middle. How far it is, in steps: 0 the first number, 1.5 half the way from the second to the third */
+  SY.stepsTo = function (y) {
+    if (!line || !line.isConnected) return null;
+    const li = [...line.children], box = line.getBoundingClientRect();
+    if (box.bottom < -200 || box.top > y + 900) return null;
+    const mid = li.map((e) => e.getBoundingClientRect().top + 11.5);   // the middle of each number (design.css: 29 px, 3 px over the line of its words)
+    let at = -1;
+    for (let i = 0; i < mid.length; i++) if (y >= mid[i]) at = i + (i + 1 < mid.length ? Math.min(1, (y - mid[i]) / Math.max(1, mid[i + 1] - mid[i])) : 0);
+    li.forEach((e, i) => { const on = at >= i - 0.02, w = e.querySelector('.way'); e.classList.toggle('on', on); if (w) w.style.setProperty('--f', Math.max(0, Math.min(1, at - i)).toFixed(3)); });
+    return at;
+  };
   function foot() {
     const c = u.d.company || {}, ph = String(c.phone || '').split(/[\u00b7,;\/|]/).map((t) => t.trim()).filter(Boolean), tol = u.d.tolerance;
     return h('footer', { class: 'foot' },
       h('img', { src: SY.logo(), alt: c.name || 'ST Green Energy', class: 'flogo' }),
       h('p', { class: 'fco' }, h('b', { text: c.name || 'ST Green Energy' }), ph.map((t) => h('a', { href: 'tel:' + t.replace(/[^\d+]/g, ''), text: t })), c.web ? h('a', { href: 'https://' + String(c.web).replace(/^https?:\/\//i, ''), target: '_blank', rel: 'noopener', text: String(c.web).replace(/^https?:\/\//i, '') }) : null),
-      h('p', { class: 'fine', text: 'Drawn to scale from the measurements of this site' + (u.d.by ? ' by ' + u.d.by : '') + (tol ? ', tolerance \u00b1' + mmt(tol) : '') + '. All dimensions are verified on site before installation.' }),
+      h('p', { class: 'fine', text: 'Drawn to scale from the measurements of this site' + (u.d.by ? ' by ' + u.d.by : '') + (tol ? ', tolerance \u00b1' + mmt(tol) : '') + '.' }),
       SY.live ? h('p', { class: 'fine', text: 'When this page is opened, and which parts are viewed, is shown to the ' + (c.name || 'ST Green Energy') + ' team that prepared it.' }) : null,
       // the one line of the developer, as on page 1 of the design PDF
       h('p', { class: 'dev' }, 'SuryaX Solar Roof Planner. Developed by ', h('b', { text: 'Shravan Chaudhary' })));

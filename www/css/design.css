@@ -86,6 +86,10 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
 #col{position:relative;z-index:1;background:#fff}
 .ch{padding:14px var(--pad) 40px;min-height:calc(100vh - var(--stage) - 6px)}
 @supports (height:1svh){.ch{min-height:calc(100svh - var(--stage) - 6px)}}
+/* 7.0.0: a part that is longer to scroll: its words stay under the view for --hold hundredths of a window more (story.js, HOLD) */
+.ch.long{min-height:calc(100vh - var(--stage) - 6px + var(--hold,0)*1vh)}
+@supports (height:1svh){.ch.long{min-height:calc(100svh - var(--stage) - 6px + var(--hold,0)*1svh)}}
+.stay{position:sticky;top:calc(var(--stage) + 14px)}
 .ch h2,.block h2{font-size:27px;line-height:1.16;margin-bottom:9px}
 .ch p{max-width:62ch}
 .ch p+p{margin-top:8px}
@@ -99,7 +103,6 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
 .cover h1{font-size:clamp(30px,8.6vw,40px);line-height:1.1;margin:2px 0 6px}
 .meta{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;color:var(--soft)}
 .meta .rev{color:var(--forest);font-weight:600}
-.meta .draft{color:var(--goldink);background:var(--goldsoft);border-radius:6px;padding:0 8px;font-weight:600}
 .changed{background:var(--leaf);border-radius:12px;padding:10px 13px;font-size:14.5px;margin-top:12px}
 .facts{display:flex;margin-top:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .facts div{flex:1 1 auto;padding:11px 0 10px;display:flex;flex-direction:column}
@@ -179,10 +182,12 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
 .block p{max-width:62ch}
 .steps{list-style:none;margin-top:14px;counter-reset:s}
 .steps li{counter-increment:s;position:relative;padding:0 0 20px 44px;display:flex;flex-direction:column;font-weight:500;color:var(--forest);min-height:48px}
-.steps li::before{content:counter(s);position:absolute;left:0;top:-3px;width:29px;height:29px;border-radius:50%;background:var(--leaf);color:var(--green);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center}
-.steps li:not(:last-child)::after{content:"";position:absolute;left:14px;top:30px;bottom:7px;width:1.5px;background:#CFE0CD}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-3px;width:29px;height:29px;border-radius:50%;background:var(--leaf);color:var(--green);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;transition:background .26s ease,color .26s ease}
+/* 7.0.0: the line from a number to the next fills with the scroll (story.js, stepsTo), and the number it reaches lights; scrolled back, both go back */
+.steps .way{position:absolute;left:13.5px;top:26px;bottom:3px;width:2px;background:#D5E4D3;overflow:hidden}
+.steps .way::after{content:"";position:absolute;inset:0;background:var(--green);transform:scaleY(var(--f,0));transform-origin:top;transition:transform .16s linear}
+.steps li.on::before{background:var(--green);color:#fff}
 .steps small{font-weight:400;font-size:13.5px;color:var(--soft)}
-.pend{background:var(--goldsoft);color:var(--goldink);border-radius:12px;padding:10px 13px}
 .asked{margin-top:20px;border-left:3px solid var(--gold);padding:2px 0 2px 13px;font-size:14.5px}
 .asked b{color:var(--forest);margin-right:9px}
 .asked span{font-size:13px;color:var(--soft)}
@@ -295,6 +300,8 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
   #col{padding-top:20vh;box-shadow:-1px 0 0 var(--line)}
   #rest{box-shadow:-1px 0 0 var(--line);padding-bottom:92px}
   .ch{min-height:84vh;padding-bottom:18vh}
+  .ch.long{min-height:calc(84vh + var(--hold,0)*1vh)}
+  .stay{top:24vh}
   .cover{padding-top:0;padding-bottom:18vh}
   .more{margin:26px 0 0;padding-left:0}
   .cover h1{font-size:46px}
@@ -326,6 +333,8 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
   #col,#rest{margin-left:54%}
   #bar{left:54%}
   .ch{min-height:100vh}
+  .ch.long{min-height:calc(100vh + var(--hold,0)*1vh)}
+  .stay{top:14px}
   .cover h1{font-size:28px}
   .more{margin-top:14px}
   #v.full{width:100vw}
@@ -336,4 +345,4 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
   .full #north{right:calc(46% + 14px)}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-@media print{#stage,#bar,#load{display:none}.ch{min-height:0;break-inside:avoid}body{padding:0}}
+@media print{#stage,#bar,#load{display:none}.ch,.ch.long{min-height:0;break-inside:avoid}.stay{position:static}body{padding:0}}

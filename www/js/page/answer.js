@@ -110,7 +110,6 @@
     else if (s.newer) kids.push(h('h2', { text: 'This design was revised' }), h('p', { text: 'Design ' + s.newer.rev + ' of ' + date(s.newer.made_at) + ' replaces it. Approval is given on the current design.' }), h('div', { class: 'acts' }, h('a', { class: 'bt', href: SY.hrefOf(s.newer.code), text: 'Open Design ' + s.newer.rev })));
     else {
       kids.push(h('h2', { text: 'Approve this design' }), h('p', { text: 'Once it is approved, the work is carried out as shown here. Until then every part of it can be changed.' }), what());
-      if (u.d.todo && u.d.todo.length) kids.push(h('p', { class: 'fine pend' }, h('b', { text: 'To be measured on site: ' }), u.d.todo.slice(0, 6).join(', ') + (u.d.todo.length > 6 ? ' and ' + (u.d.todo.length - 6) + ' more' : '') + '. If a measurement changes the design, a revised design is sent.'));
       kids.push(h('p', { class: 'fine', text: NOT() }),
         h('div', { class: 'acts col' }, h('button', { class: 'bt', data: { act: 'approve' }, onclick: AN.approve }, 'Approve design'), h('button', { class: 'bt line', data: { act: 'change' }, onclick: AN.change }, 'Request a change')));
     }
