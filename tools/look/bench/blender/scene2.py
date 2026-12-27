@@ -32,7 +32,7 @@ def earth_mat():
     bw = N('ShaderNodeRGBToBW'); L(mx.outputs[0], bw.inputs[0]); bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.55; bp.inputs['Distance'].default_value = 0.05; L(bw.outputs[0], bp.inputs['Height']); L(bp.outputs[0], p.inputs['Normal'])
     MATS['earth'] = m; return m
 def mat(q):
-    key = json.dumps([q['k'], [round(v, 4) for v in q['c']], q['r'], q['m'], q['o'], q['t'], q['wear'], bool(q['col']), q['em']])
+    key = json.dumps([q['k'], [round(v, 4) for v in q['c']], q['r'], q['m'], q['o'], q['t'], q['wear'], q.get('tile'), bool(q['col']), q['em']])
     if key in MATS: return MATS[key]
     m = bpy.data.materials.new('m%d %s' % (len(MATS), q['k'])); m.use_nodes = True; nt = m.node_tree; p = nt.nodes.get('Principled BSDF'); N = nt.nodes.new; L = nt.links.new; I = p.inputs
     def math2(op, a, b, c=None):
@@ -67,26 +67,41 @@ def mat(q):
             mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (sx, sy, 1); L(uv.outputs[0], mp.inputs[0])
             if off is not None: L(off, mp.inputs['Location'])
             tx = N('ShaderNodeTexImage'); tx.image = IM[worn]; L(mp.outputs[0], tx.inputs[0]); s = N('ShaderNodeSeparateColor'); L(tx.outputs['Color'], s.inputs[0]); return s.outputs[0], s.outputs[1]
-        slab = None; off = None
-        if w['slab']:
-            sp = N('ShaderNodeSeparateXYZ'); L(uv.outputs[0], sp.inputs[0]); cb = N('ShaderNodeCombineXYZ')
-            for i in (0, 1): L(math2('FLOOR', math2('DIVIDE', sp.outputs[i], 1.2), None), cb.inputs[i])
-            wn = N('ShaderNodeTexWhiteNoise'); wn.noise_dimensions = '2D'; L(cb.outputs[0], wn.inputs[0]); slab = wn.outputs['Value']; off = N('ShaderNodeCombineXYZ'); L(math2('MULTIPLY', slab, 3.7), off.inputs[0]); L(math2('MULTIPLY', slab, 3.7), off.inputs[1]); off = off.outputs[0]
-        broad, _ = read(0.23, 0.23, off); _, grain = read(1.9, 1.9)
-        t = math2('ADD', math2('MULTIPLY', math2('SUBTRACT', broad, 0.5), w['broad']), math2('MULTIPLY', math2('SUBTRACT', grain, 0.5), w['grain']))
-        if w['run']:
-            run, _ = read(0.8, 0.035); wallish = N('ShaderNodeUVMap'); wallish.uv_map = 'level'; s2 = N('ShaderNodeSeparateXYZ'); L(wallish.outputs[0], s2.inputs[0]); t = math2('ADD', t, math2('MULTIPLY', math2('MULTIPLY', math2('SUBTRACT', run, 0.5), w['run']), s2.outputs[0]))
-        if slab is not None: t = math2('ADD', t, math2('MULTIPLY', math2('SUBTRACT', slab, 0.5), w['slab']))
+        # 7.0.0: as www/js/look/surface.js has it: the joints of the floor as wide as they are, a tone of its own for each tile, the marks of the trowel
+        tile = q.get('tile'); off = None; wid = None; joint = None
+        if tile and q['uv']:
+            fv = N('ShaderNodeUVMap'); fv.uv_map = 'uv'; sp = N('ShaderNodeSeparateXYZ'); L(fv.outputs[0], sp.inputs[0]); cb = N('ShaderNodeCombineXYZ'); far = []
+            for i in (0, 1):
+                x = math2('MULTIPLY', sp.outputs[i], 1000.0 / tile['pitch']); L(math2('FLOOR', x, None), cb.inputs[i]); far.append(math2('ABSOLUTE', math2('SUBTRACT', math2('FRACT', math2('ADD', x, 0.5), None), 0.5), None))
+            wn = N('ShaderNodeTexWhiteNoise'); wn.noise_dimensions = '2D'; L(cb.outputs[0], wn.inputs[0]); wid = wn.outputs['Value']; oc = N('ShaderNodeCombineXYZ'); L(math2('MULTIPLY', wid, 3.7), oc.inputs[0]); L(math2('MULTIPLY', wid, 3.7), oc.inputs[1]); off = oc.outputs[0]
+            joint = math2('LESS_THAN', math2('MINIMUM', far[0], far[1]), tile['joint'] / 2 / tile['pitch'])
+        broad, _ = read(0.23, 0.23, off); relief = w.get('relief', 0) * float(os.environ.get('CALM', '1')); _, grain = read(*((0.83, 0.83) if relief else (1.9, 1.9)))
+        t = math2('ADD', math2('MULTIPLY', math2('SUBTRACT', broad, 1.0), w['broad']), math2('MULTIPLY', math2('SUBTRACT', grain, 1.0), w['grain']))
+        if wid is not None: t = math2('ADD', t, math2('MULTIPLY', math2('SUBTRACT', wid, 0.5), tile['tone']))
+        lean = None
+        if relief:
+            def slope(k):
+                mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (k, k, 1); L(uv.outputs[0], mp.inputs[0]); tx = N('ShaderNodeTexImage'); tx.image = IM[worn]; L(mp.outputs[0], tx.inputs[0]); s = N('ShaderNodeSeparateColor'); L(tx.outputs['Color'], s.inputs[0])
+                return math2('SUBTRACT', s.outputs[2], 0.5), math2('SUBTRACT', tx.outputs['Alpha'], 0.5)
+            a, b = slope(0.83), slope(0.23); lean = [math2('MULTIPLY', math2('ADD', a[i], math2('MULTIPLY', b[i], 0.7)), relief) for i in (0, 1)]; t = math2('ADD', t, math2('MULTIPLY', lean[1], 0.42))
         c3 = N('ShaderNodeCombineXYZ')
         for i, k in enumerate((0.88, 1.0, 1.14)): L(math2('MULTIPLY_ADD', t, k, 1.0), c3.inputs[i])
         col = vmul(col, c3.outputs[0])
+        if joint is not None:
+            j3 = N('ShaderNodeCombineXYZ'); jf = math2('SUBTRACT', 1.0, math2('MULTIPLY', joint, tile['dark']))
+            for i in (0, 1, 2): L(jf, j3.inputs[i])
+            col = vmul(col, j3.outputs[0])
         if w['dust']:
             g = N('ShaderNodeNewGeometry'); s3 = N('ShaderNodeSeparateXYZ'); L(g.outputs['True Normal'], s3.inputs[0]); mr = N('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'; mr.inputs['From Min'].default_value = 0.4; L(s3.outputs[2], mr.inputs[0])
             fac = math2('MULTIPLY', math2('MULTIPLY', mr.outputs[0], w['dust']), math2('MULTIPLY_ADD', broad, 1.2, 0.4)); mx = N('ShaderNodeMixRGB'); L(fac, mx.inputs[0]); L(col, mx.inputs[1]); mx.inputs[2].default_value = (0.42, 0.355, 0.27, 1); col = mx.outputs[0]
         bump = N('ShaderNodeBump'); bump.inputs['Strength'].default_value = min(1.0, w['bump'] * 3.0); bump.inputs['Distance'].default_value = 0.0016; L(grain, bump.inputs['Height'])
     # edges as they are made: a hair round, so that they catch the light
     bv = N('ShaderNodeBevel'); bv.samples = 4; bv.inputs['Radius'].default_value = 0.004 if q['r'] > 0.8 else 0.0015
-    if w and worn and w['bump']: L(bv.outputs[0], bump.inputs['Normal']); L(bump.outputs[0], I['Normal'])
+    if w and worn and lean:
+        # the plaster leans this way and that: the direction along the wall and the one up it
+        sn = N('ShaderNodeSeparateXYZ'); L(bv.outputs[0], sn.inputs[0]); c4 = N('ShaderNodeCombineXYZ'); L(math2('MULTIPLY_ADD', sn.outputs[1], lean[0], sn.outputs[0]), c4.inputs[0]); L(math2('SUBTRACT', sn.outputs[1], math2('MULTIPLY', sn.outputs[0], lean[0])), c4.inputs[1]); L(math2('ADD', sn.outputs[2], lean[1]), c4.inputs[2])
+        nz = N('ShaderNodeVectorMath'); nz.operation = 'NORMALIZE'; L(c4.outputs[0], nz.inputs[0]); L(nz.outputs[0], I['Normal'])
+    elif w and worn and w['bump']: L(bv.outputs[0], bump.inputs['Normal']); L(bump.outputs[0], I['Normal'])
     elif not q['k'].startswith(('leaf', 'glass', 'back')): L(bv.outputs[0], I['Normal'])
     L(col, I['Base Color'])
     if q['k'].startswith('winGlass'): I['Roughness'].default_value = 0.03; I['Coat Weight'].default_value = 0.5
