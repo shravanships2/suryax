@@ -42,7 +42,7 @@
      chosen: the last 32 seconds of the song; its beat stops at 26.22 s of that clip and only its ring is left, so that
      moment is laid on the first frame of the last card.
      The page decodes the music and lays it under the film; the phone encodes it (AAC) and puts it into the MP4 with the
-     picture (RoofNative.videoSoundStart, videoSound, videoSoundEnd). App settings, Design PDF and video, Video music. */
+     picture (RoofNative.videoSoundStart, videoSound, videoSoundEnd). Company settings, Design PDF and video, Music. */
   const PARTS = { round8: [0, 11.35], round6: [11.45, 9.35], structure: [20.9, 7.35], sun: [28.35, 11.35], wiring: [39.8, 7.35], card: [47.25, 5.75] };
   const MUSIC = {
     light: { src: 'audio/first-light.opus', name: 'First Light', by: 'Composed for this video, a part for each sequence', parts: PARTS, lead: 0.15 },
@@ -59,7 +59,7 @@
   // 7: First Light, and the shots as long as its bars (6.19.2)
   const MAKE = 7;
   V.MUSIC = MUSIC;
-  /* what is chosen: App settings keep it as videoTrack. Before 6.19.2 they kept videoMusic, which stood at the song on
+  /* what is chosen: Company settings keep it as videoTrack. Before 6.19.2 they kept videoMusic, which stood at the song on
      every phone without anyone having chosen it: only No music is taken from there */
   V.musicKey = (S) => { const s = S || A.S, t = s.videoTrack || (s.videoMusic === 'none' ? 'none' : 'light'); return t === 'none' || MUSIC[t] ? t : 'light'; };
   const s16 = (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
@@ -89,7 +89,7 @@
     for (let i = 0; i < n; i++) { pcm[2 * i] = s16(L[i]); pcm[2 * i + 1] = s16(R2[i]); }
     return pcm;
   }
-  /* a track as it goes under a film of 24 seconds, to listen to in App settings. Called in a tap. { stop(), ready: a
+  /* a track as it goes under a film of 24 seconds, to listen to in Company settings. Called in a tap. { stop(), ready: a
      promise, done: called when it has ended by itself } */
   V.listen = function (key, done) {
     const Ctx = root.AudioContext || root.webkitAudioContext, m = MUSIC[key];
@@ -116,8 +116,8 @@
     }
   }
 
-  /* App settings, Design PDF and video, Video music: the tracks, each with a button to listen to it; reopen: the page of
-     App settings behind it */
+  /* Company settings, Design PDF and video, Music: the tracks, each with a button to listen to it; reopen: the page of
+     Company settings behind it */
   V.musicSheet = function (reopen) {
     let on = null, api = null;
     const quiet = () => { if (!on) return; const x = on; on = null; if (x.play) x.play.stop(); x.show(false); };
@@ -184,7 +184,7 @@
     if (name) {
       const owner = await RP.store.get('video.file.' + name);
       if (owner === id || (!owner && !rest.some((r) => nameOf(r) === name))) {
-        try { if (N && N.sharedDelete) N.sharedDelete(name); } catch (e) { /* it stays until the files are deleted in App settings */ }
+        try { if (N && N.sharedDelete) N.sharedDelete(name); } catch (e) { /* it stays until the files are deleted in Phone settings */ }
         await RP.store.set('video.file.' + name, null);
       }
     }

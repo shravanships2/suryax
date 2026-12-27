@@ -23,14 +23,14 @@
   const FIELDS = { id: '', inverter: '', payment: '', excess: '', offering: '', chCable: 0, chInverter: 0, chFee: 0, dc: 0, ac: 0, la: 0, earth: 0, conduit: 0, notes: '', must: '' };
   const docOf = (p) => Object.assign({}, FIELDS, p.doc || {});
   /* The company's standing points, printed numbered under Additional Note on page 2 of every
-     document (App settings, Design PDF). For now, at Bharat's word (7 Dec 2026): points 1, 3 and 5
+     document (Company settings, Design PDF and video). For now, at Bharat's word (7 Dec 2026): points 1, 3 and 5
      of SolarSquare's page, word for word. */
   const POINTS = [
     'Additional charges to be included in the project cost and to be paid along with Design Approval Payment',
     '16-20 meters will be added in the Budgets for each floor beyond G+2 including all cables and conduits',
     'We have assumed the shortest possible cable routing. Any extra cable consumed due to extra cable routing as per customer\u2019s request will be charged separately and must be settled with payment milestone following Design Approval',
   ].join('\n');
-  // logo: a picture chosen in App settings, Company (a PNG data URL); empty means the ST Green logo
+  // logo: a picture chosen in Company settings, Company (a PNG data URL); empty means the ST Green logo
   // askName, askRole, askPhone (6.18.2, build 159): whom a client calls about a design, on the message that goes with
   // it; empty: the first of the phone numbers
   const COMPANY = { name: 'ST Green Energy', phone: '97626 69501 · 97626 69702', web: 'stgreenenergy.in', points: POINTS, logo: '', askName: '', askRole: '', askPhone: '' };
@@ -1038,7 +1038,7 @@
     const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : sh.decThin ? 'None (the arrester\'s thin line only)' : 'None') : 'Not counted';
     // 7.0.0: the main result over the whole year, and what its number is
     const L = (R.yearOf(x.p, S, res), R.mainLine(x.p, S, res));
-    // 6.3.2: the units month by month (App settings, Design PDF: Generation month by month)
+    // 6.3.2: the units month by month (Company settings, Design PDF and video: Monthly generation)
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
       ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not counted'],
@@ -1283,7 +1283,7 @@
     ['Shadow objects', shadowObjects], ['Structure layout plan', structurePlan], ['Side view', sideViews],
     ['Structure colour coding', colourCoding], ['Sun and shade', sunShade], ['Annual shade analysis', yearPage], ['Electrical layout', elecPage], ['Notes and approval', notesPage],
   ];
-  // 6.6.1: the annual shade analysis has a page of its own after the shade page, when App settings print it
+  // 6.6.1: the annual shade analysis has a page of its own after the shade page, when Company settings print it
   // 6.8: the Electrical layout's page when it is on for this plan and included in the PDF
   // 6.16.0: the civil blocks of a big plan on pages of their own, after the layout plan
   const blockPages = () => { const n = A.state.res ? blockRows(columnPlans(A.state.res)).length : 0; return n > UNDER_PLAN ? Array.from({ length: Math.ceil(n / A_PAGE) }, (_, k) => ['Civil block positions', (ctx, x) => blocksPage(ctx, x, k)]) : []; };
@@ -1319,7 +1319,7 @@
     try {
       for (let i = 0; i < list.length; i++) {
         const [title, draw] = list[i];
-        say('page', 'Composing pages · ' + (i + 1) + ' of ' + list.length, i / list.length);
+        say('page', 'Page ' + (i + 1) + ' of ' + list.length, i / list.length);
         marks = { logo: false, credit: false };
         frame(ctx, title, p, i + 1, list.length, o.sheet);
         try { draw(ctx, x); } catch (e) { console.log('ROOFAPP error doc page ' + title + ' ' + (e && e.stack)); text(ctx, 'This page could not be drawn.', MX, TOP + 60, { c: C.red }); }
@@ -1399,7 +1399,7 @@
      re render on our choice too right??". The pages of a plan's document are kept on the phone with the key of what
      they were made from: the plan, the settings, the person and the build. Opened again with nothing changed, the
      document stands at once; Render again makes it new. The pages of the 40 plans opened last are kept (about 3 MB a
-     plan); a plan deleted takes its pages with it (D.forget), App settings deletes them all (D.forgetAll). A sample
+     plan); a plan deleted takes its pages with it (D.forget), Phone settings delete them all (D.forgetAll). A sample
      plan's are not kept. */
   const KEEP = 40;
   // (6.19.0: without the customer's mobile, which no page prints: a number entered to send it does not render it again)
@@ -1455,7 +1455,7 @@
     await RP.store.set('pdf.' + id, null);
     const sharedOf = (r) => safeName({ site: { customer: r.customer } }, '-solar-design.pdf');
     const shared = (rec && rec.name) || (mine ? sharedOf(mine) : ''), kept = (rec && rec.kept) || (mine ? RP.backup.nameOf(mine, '.pdf') : '');
-    if (shared && !(others || []).some((r) => sharedOf(r) === shared)) { try { if (N && N.sharedDelete) N.sharedDelete(shared); } catch (e) { /* it stays until the files are deleted in App settings */ } }
+    if (shared && !(others || []).some((r) => sharedOf(r) === shared)) { try { if (N && N.sharedDelete) N.sharedDelete(shared); } catch (e) { /* it stays until the files are deleted in Phone settings */ } }
     if (kept && !(others || []).some((r) => RP.backup.nameOf(r, '.pdf') === kept)) RP.backup.remove('PDF', kept);
   };
   D.open = function (o) {
@@ -1500,7 +1500,7 @@
         if (k.sheet) sheetEls(k.sheet);
         mine.kept = k.at;
         el.dataset.kept = '1';
-        ready(count() + ' · rendered ' + whenText(k.at) + '. Review, then share.');
+        ready(count() + ' · rendered ' + whenText(k.at));
         return;
       }
       work.classList.remove('gone');
@@ -1518,13 +1518,13 @@
       }, { stage: (k2, words, share) => { if (view === mine) wk.set(k2, words, share); } });
       if (view !== mine) return;
       for (const x of blank) x.remove();
-      // App settings, Design PDF, Notes and approval page: Separate PDF. It comes after the pages, with its own button
+      // Company settings, Design PDF and video, Notes and approval page: Separate PDF. It comes after the pages, with its own button
       if (sep) {
         const [q] = await D.build(null, { sheet: true });
         if (view !== mine) { if (q) URL.revokeObjectURL(q.url); return; }
         sheetEls(q);
       }
-      ready(count() + '. Review, then share.');
+      ready(count() + ' · ready');
       console.log('ROOFAPP document ready, ' + mine.pages.length + ' pages in ' + Math.round((performance.now() - t0) / 1000) + ' s');
       // done: a tick in the outline, then the line gives its place to the pages
       wk.set('page', null, 1).done('Design document ready');
@@ -1659,7 +1659,7 @@
       ];
     } });
   };
-  /* App settings, Company: the logo at the head of every page, the name, and the phone numbers and the
+  /* Company settings, Company: the logo at the head of every page, the name, and the phone numbers and the
      website at the foot of page 1. The logo is a picture from the phone, kept as a PNG no bigger than
      900 x 360 so it stays small; Use the ST Green logo goes back to the one in the app. */
   function pickLogo(done) {

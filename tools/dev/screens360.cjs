@@ -61,8 +61,8 @@ function LIB() {
   // what takes a tap, and by which code
   const listen = EventTarget.prototype.addEventListener;
   EventTarget.prototype.addEventListener = function (t, f, o) { if (t === 'click' && this.nodeType === 1 && typeof f === 'function') this.__tap = f; return listen.call(this, t, f, o); };
-  // a sheet that closes slides out for 180 ms: not waited for here
-  const later = window.setTimeout; window.setTimeout = function (f, ms, ...a) { return later(f, ms === 180 ? 0 : ms, ...a); };
+  // a sheet that closes slides out for 180 ms, and what follows it opens after 220: neither is waited for here
+  const later = window.setTimeout; window.setTimeout = function (f, ms, ...a) { return later(f, ms === 180 || ms === 220 ? 0 : ms, ...a); };
   // nothing leaves the page: a link opens nothing
   document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a && !/^#/.test(a.getAttribute('href'))) e.preventDefault(); }, true);
   window.open = () => null;
@@ -129,7 +129,7 @@ function LIB() {
   const planText = () => { const p = RP.app.state.plan; return p ? JSON.stringify(p, (k, v) => (k === 'updated' ? undefined : v)) : ''; };
   /* the pads one line of the code opens (From wall 1, From wall 2 ..) are one screen: gone through once, and measured again only with a longer title than before */
   S.pad = () => { const l = S.layer(); return l.classList.contains('kpad') ? { sig: 'pad ' + (l.__at || '') + ' ' + [...l.querySelectorAll('.kp-pre .chip,.kp-seg button,.kp-link button,.kp-x')].length + ' ' + (l.classList.contains('strip') ? 'strip' : ''), n: (l.querySelector('.sheet-head') || l).textContent.length } : null; };
-  S.sig = () => { const pad = S.pad(); if (pad) return pad.sig; const l = S.layer(), rows = new Set(); for (const e of taps(l)) if (!e.closest('#view,.topbar,#tabs,.kp-seg')) rows.add(labelOf(e).replace(/# ?/g, '')); return S.name() + ' ' + hash([...rows].sort().join('|')); };
+  S.sig = () => { const pad = S.pad(); if (pad) return pad.sig; const l = S.layer(), rows = new Set(l.classList.contains('ro') ? ['read only'] : []); for (const e of taps(l)) if (!e.closest('#view,.topbar,#tabs,.kp-seg')) rows.add(labelOf(e).replace(/# ?/g, '')); return S.name() + ' ' + hash([...rows].sort().join('|')); };
   S.at = () => { const A = RP.app, st = A.state; return JSON.stringify([S.sig(), st.screen, st.tab, st.mode, st.sel, !!st.trayLow, !!st.full, !!st.steel, !!st.map, !!st.path, !!st.score, !!st.zone, A.viewBar(), hash(planText()), hash(JSON.stringify(A.S))]); };
   S.busy = () => { const A = RP.app, st = A && A.state; return !!(!st || st.busy || st.layDue || RP.ui.typing() || document.querySelector('.sheet:not(.in)') || (RP.thumbs && RP.thumbs.pending && 0) || [...document.querySelectorAll('[data-wait],.ld:not(.gone),.docv-work:not(.gone)')].some(seen)); };
   S.settle = async (max) => { const t0 = performance.now(); let last = '', same = 0; while (performance.now() - t0 < (max || 2600)) { await new Promise((r) => setTimeout(r, 30)); const s = S.busy() ? '' : S.sig(); if (s && s === last) { if (++same > 1) return true; } else same = 0; last = s; } return false; };
@@ -174,7 +174,11 @@ function LIB() {
     // the box that cuts a thing, and whether it can be scrolled to it
     const clips = (e) => { const r = { l: -1e9, r: 1e9, t: -1e9, b: 1e9, sx: false, sy: false }; for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const c = css(p), b = p.getBoundingClientRect(); if (c.overflowX !== 'visible' && p !== e) { if (/auto|scroll/.test(c.overflowX) && p.scrollWidth > p.clientWidth + 1) r.sx = true; else if (!r.sx) { r.l = Math.max(r.l, b.left); r.r = Math.min(r.r, b.right); } } if (c.overflowY !== 'visible' && p !== e) { if (/auto|scroll/.test(c.overflowY) && p.scrollHeight > p.clientHeight + 1) r.sy = true; else if (!r.sy) { r.t = Math.max(r.t, b.top); r.b = Math.min(r.b, b.bottom); } } if (p === l) break; } return r; };
     // what can be seen of a thing now, and the box it scrolls in: two things of one box are compared where they stand, two of different boxes only by what is seen of them
-    const shown = (e, r, self) => { const q = { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; let sc = null; for (let p = self ? e : e.parentElement; p && p !== document.documentElement; p = p.parentElement) { const c = css(p); if (c.overflowX === 'visible' && c.overflowY === 'visible') continue; const b = p.getBoundingClientRect(); q.left = Math.max(q.left, b.left); q.right = Math.min(q.right, b.right); q.top = Math.max(q.top, b.top); q.bottom = Math.min(q.bottom, b.bottom); if (!sc && /auto|scroll/.test(c.overflowY) && p.scrollHeight > p.clientHeight + 1) sc = p; } return { q, sc }; };
+    const shown = (e, r, self) => { const q = { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; let sc = null; for (let p = self ? e : e.parentElement; p && p !== document.documentElement; p = p.parentElement) { const c = css(p); if (c.overflowX === 'visible' && c.overflowY === 'visible') continue; const b = p.getBoundingClientRect(); q.left = Math.max(q.left, b.left); q.right = Math.min(q.right, b.right); q.top = Math.max(q.top, b.top); q.bottom = Math.min(q.bottom, b.bottom); if (!sc && ((/auto|scroll/.test(c.overflowY) && p.scrollHeight > p.clientHeight + 1) || (/auto|scroll/.test(c.overflowX) && p.scrollWidth > p.clientWidth + 1))) sc = p; }
+      // (what scrolls under a foot that stands over it, New plan on Home, is not seen there; at the end of the list nothing may be left under it)
+      if (foot && !foot.contains(e) && sc && !sc.contains(foot) && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2) q.bottom = Math.min(q.bottom, foot.getBoundingClientRect().top);
+      return { q, sc }; };
+    const foot = [...l.querySelectorAll('.home-foot')].find(seen) || null;
     const box = (e) => { for (let p = e; p && p !== l.parentElement; p = p.parentElement) { if (p.matches('button,.c,.kv,.cd,.tg,.chip,.inp,input')) return p; } return null; };
     const filled = (e) => { const c = css(e); return c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.backgroundImage !== 'none' || px(c.borderLeftWidth) > 0 || /inset/.test(c.boxShadow); };
     const texts = [], atoms = [];
@@ -209,8 +213,10 @@ function LIB() {
         else if (b.matches('button,.tg,.chip') && !b.matches('.kp-lk,.c,.kv') && filled(b) && (q.left - r.left < 5.4 || r.right - q.right < 5.4)) say('tight', e, Math.round(q.left - r.left) + ' and ' + Math.round(r.right - q.right) + ' px at its sides: "' + it.t.slice(0, 40) + '"');
       }
       // (the line under a name may take two, a customer's name and a choice in a list as well; the name of a cell, of a row and of a button have one)
-      const two = e.closest('.kv .k small,.c .s,.c .t,.sheet-head .small,p');
-      if (two ? lines.length > (e.closest('p') ? 4 : e.closest('.kv .k small,.c .s') ? 3 : 2) : lines.length > 1 && (e.closest('.bt,.chip,.seg button,.tabs button,.tg,.lk,h1,h2,.kp-k,.kv .k,.kv .vv,.c .v') || (b && b.matches('.cd') && e.closest('small,b')) || (b && b.matches('button') && !b.matches('.c,.kv,.tile,.adt') && e.closest('b')))) say('broken', e, lines.length + ' lines: "' + it.t.slice(0, 60) + '"');
+      // (so may the value of a row that has the line under the name for itself: a list of names, a period of the year)
+      const vv = e.closest('.kv .vv'), kk = vv && vv.parentElement.querySelector('.k'), own = !!kk && vv.getBoundingClientRect().top >= kk.getBoundingClientRect().bottom - 2;
+      const two = own ? vv : e.closest('.kv .k small,.c .s,.c .t,.sheet-head .small,p');
+      if (two ? lines.length > (e.closest('p') ? 4 : e.closest('.kv .k small,.c .s') ? 3 : 2) : lines.length > 1 && (e.closest('.lbl,.tlbl,.cdsec,.sv-cap,.bt,.chip,.seg button,.tabs button,.tg,.lk,h1,h2,.kp-k,.kv .k,.kv .vv,.c .v') || (b && b.matches('.cd') && e.closest('small,b')) || (b && b.matches('button') && !b.matches('.c,.kv,.tile,.adt') && e.closest('b')))) say('broken', e, lines.length + ' lines: "' + it.t.slice(0, 60) + '"');
       if (!it.k.sx && (q.left < -0.6 || q.right > W + 0.6)) say('off', e, 'past the side of the screen: "' + it.t.slice(0, 40) + '"');
       for (const r of lines) atoms.push({ e, r, k: it.k, t: it.t });
     }
@@ -251,9 +257,12 @@ function LIB() {
     for (const { e, r, k } of rects) {
       const x = (Math.max(r.left, k.l) + Math.min(r.right, k.r)) / 2, y = (r.top + r.bottom) / 2, sc = e.closest('.sheet-body,.tray,.home-body,.docv-pages'), sr = sc && sc.getBoundingClientRect();
       if (x < 1 || x > W - 1 || y < 1 || y > H - 1 || (sr && (y < sr.top + 1 || y > sr.bottom - 1)) || css(e).pointerEvents === 'none') continue;
+      if (Math.min(r.right, k.r) <= Math.max(r.left, k.l) || (foot && !foot.contains(e) && y > foot.getBoundingClientRect().top)) continue;
       const hit = document.elementFromPoint(x, y);
       if (hit && !e.contains(hit) && !hit.contains(e)) say('over', e, 'something lies on its middle: ' + nameOf(hit));
     }
+    // a pad takes the room of the tray and the tabs: the 3D view keeps its height over it
+    if (l.classList.contains('kpad') && view && seen(view) && document.querySelectorAll('.sheet.in').length === 1) { const o = Math.round(view.getBoundingClientRect().bottom - l.getBoundingClientRect().top); if (o > 8) say('over', l, 'the pad lies ' + o + ' px over the foot of the view'); }
     // sideways: nothing but a row that is meant to
     if (document.documentElement.scrollWidth > W + 0.5) say('off', l, 'the page is ' + document.documentElement.scrollWidth + ' px wide');
     for (const e of [l, ...l.querySelectorAll('.sheet-body,.tray,.home-body,.docv-pages,.mid,.bot')]) if (seen(e) && e.scrollWidth > e.clientWidth + 1 && css(e).overflowX !== 'hidden') say('off', e, 'moves sideways by ' + (e.scrollWidth - e.clientWidth) + ' px');
@@ -295,7 +304,7 @@ function LIB() {
   /* the 3D view is drawn only for the pictures and the measuring of what stands over it */
   S.draw = async (on) => { if (!RP.scene.ok) return; RP.scene.setPaused(!on); if (on && S.layer().id === 'edit') { const n = RP.scene.frames(), t0 = performance.now(); while (RP.scene.frames() < n + 1 && performance.now() - t0 < 4000) { RP.scene.request(); await new Promise((r) => setTimeout(r, 16)); } } };
   /* the window has another height: a pad takes the room under the view, as it does when it opens */
-  const still = () => Promise.race([Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => later(r, 700))]);
+  const still = () => Promise.race([Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => later(r, 1600))]);
   S.fit = async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await still(); const l = S.layer(), v = document.getElementById('view'); if (l.classList.contains('kpad') && l.__api && l.__api.refresh) { const room = Math.round(innerHeight - v.getBoundingClientRect().bottom); l.style.minHeight = v.clientHeight > 1 && room > 200 ? room + 'px' : ''; l.__api.refresh(); await new Promise((r) => setTimeout(r, 40)); } };
   /* the longest numbers a pad can carry, typed with its own keys in each of its units: whole, and under nothing else (the lead, 27 Dec: "+6,400 mm" ran under the camera button) */
   S.longest = () => {
@@ -354,7 +363,7 @@ const linked = (what) => leadPlan(async ({ ev, S }) => {
   const L = Object.values(S.links)[0], now = new Date(Date.now() - 36e5).toISOString(); L.sent_at = now; L.sent_by = 'Gaurav Sharma';
   if (what !== 'sent') Object.assign(L, { opened: 4, first_opened: now, last_opened: now, seen_at: now, seconds: 340, parts: { model: 200, sun: 90, price: 50 } });
   if (what === 'request') L.requests.push({ id: 1, at: now, name: LONG, text: 'Please keep the panels clear of the water tank and leave a wider walkway on the side of the stairs', pin: null, done_at: null });
-  if (what === 'approved') L.approved = { at: now, name: LONG, how: 'link', by: null, sign: null };
+  if (what === 'approved' || what === 'paper') L.approved = { at: now, name: LONG, how: what === 'paper' ? 'paper' : 'link', by: what === 'paper' ? 'Gaurav Sharma' : null, sign: null };
   await ev(async () => { await RP.linkui.refresh(RP.app.state.plan.id); });
 });
 const host = (S) => { long(S); S.host = 'design.example.in'; };
@@ -387,6 +396,15 @@ function places() {
   L.push({ name: 'phone settings', link: '?opening=0', arka: {}, phone: {}, before: host, go: login, open: () => RP.settings.phone() }, { name: 'plan settings', link: demo(''), set: () => RP.app.change((q) => { RP.plan.pin(q, RP.app.S); Object.assign(q.rules, { itemGap: 600, tankGap: 40 }); q.own = { tolerance: 20 }; }, { keepPanels: true }), open: () => RP.settings.plan() });
   // the folder on the phone: not allowed yet; plans of an earlier installation in it
   L.push({ name: 'backup folder off', link: '?opening=0', phone: { fakeState: 'ask' }, open: () => RP.backup.sheet() }, { name: 'plans found', link: '?opening=0', phone: { fakeFolder: JSON.stringify({ Plans: { 'A.json': '{}', 'B.json': '{}' }, PDF: {}, Videos: {} }) }, open: () => RP.backup.offer() });
+  // what a button leads to only after something else was done, opened by its own call: the parts of the settings one by one (the Owner's), a city without units, a site-cut structure, the scenario
+  for (const k of ['company', 'designpage', 'pdf', 'structures', 'panels', 'cities', 'defaults', 'spacing', 'inverters', 'place', 'sun', 'elec']) L.push({ name: 'settings, ' + k, link: '?opening=0', arka: {}, before: host, go: async (o) => { await kept(o); await asOwner(o); }, open: '() => RP.settings.part(' + JSON.stringify(k) + ')' });
+  L.push({ name: 'next steps', link: '?opening=0', arka: {}, before: host, go: async (o) => { await kept(o); await asOwner(o); }, open: () => RP.linkui.stepsSheet() }, { name: 'licences', link: demo(''), open: () => RP.share.licences() }, { name: 'rendered files', link: demo(''), open: () => RP.share.rendered() });
+  L.push({ name: 'city without units', link: demo(''), set: () => { RP.app.change((q) => { q.site.cityId = 'hyderabad'; q.site.city = 'Hyderabad'; }, { keepPanels: true }); RP.app.setTab('solar'); }, open: () => RP.solarui.generation(), slow: 20000 });
+  L.push({ name: 'site-cut structure', link: demo(''), set: () => { RP.app.change((q) => { Object.assign(q.solar.structure, { kind: 'raised', front: 1800, back: 2400, rows: 2, portrait: true }); }, { placeAgain: true }); RP.app.setTab('solar'); }, slow: 20000 });
+  L.push({ name: 'neighbours higher', link: demo('', 'tab=sun'), open: () => RP.sunui.whatIf(), slow: 60000 }, { name: 'layout options', link: demo('house', 'kw=6&tab=solar'), open: () => RP.solarui.layoutOptions(), slow: 60000 }, { name: 'sizes on this roof', link: demo('house', 'kw=6&tab=solar'), open: () => RP.solarui.sizeComparison(), slow: 60000 });
+  L.push({ name: 'no satellite image', link: demo(''), open: () => RP.picture.menu() }, { name: 'floor height', link: demo(''), open: () => RP.build.floorHeight() }, { name: 'linked lead', link: '?opening=0', arka: {}, before: long, go: leadPlan(), open: () => RP.arka.leadSheet(), slow: 20000 }, { name: 'not linked', link: '?opening=0', arka: {}, before: long, go: async (o) => { await login(o); await o.ev(async () => { const q = RP.plan.samplePlan(RP.app.S); q.id = 'plan-loose'; await RP.store.savePlan(q); await RP.app.openPlan(q.id); }); await o.settle(8000); }, open: () => RP.arka.leadSheet(), slow: 20000 });
+  L.push({ name: 'design link paper', link: '?opening=0', arka: {}, before: host, go: linked('paper'), open: () => RP.linkui.open(), slow: 20000 });
+  L.push({ name: 'design link again', link: '?opening=0', arka: {}, before: host, go: async (o) => { await linked('opened')(o); await o.ev(async () => { RP.app.change((q) => { const t = q.tables.find((x) => x.ours !== false); t.cy += 300; t.locked = 'pos'; }, { keepPanels: true }); await RP.app.save(true); }); await o.settle(8000); }, open: () => RP.linkui.open(), slow: 20000 });
   // SuryaX Test: a plan of SuryaX changed after its copy was made
   L.push({ name: 'electrical layout', link: demo('house', 'kw=6'), set: () => { RP.app.change((p) => { p.elec = RP.elec.make(); }, { keepPanels: true }); RP.app.setTab('elec'); }, slow: 20000, theirs: true });
   return L;

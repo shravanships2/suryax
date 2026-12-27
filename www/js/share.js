@@ -33,7 +33,7 @@
     try { return !!(N && N.shareFiles && N.shareFiles(JSON.stringify(list), text || '')); } catch (e) { return false; }
   };
   /* 6.18.2, build 159: the message that goes with the design PDF, the video or both (R.shareText), and what it needs.
-     The contact of the message is the company's: App settings, Company, Design queries (name, role, phone; his
+     The contact of the message is the company's: Company settings, Company, Design queries (name, role, phone; his
      words, 24 Dec: "call this (role) raj: phone number or office number"); without a contact phone, the first of the
      company's phone numbers. Not the person who shares (24 Dec, 03:28: "don't let the employee set company settings
      and all"). */
@@ -77,7 +77,7 @@
   };
   /* Build 161 ("in settings to purge the videos and pdfs from phone only the plan stays"): the rendered files on this
      phone: the videos and design PDFs the app holds for sharing, their copies in the SuryaX folder, and the kept
-     pages of the design documents. App settings, Device, Videos and design PDFs: what there is, and one button that
+     pages of the design documents. Phone settings, Videos and design PDFs: what there is, and one button that
      deletes it all. Plans stay; a file is rendered again when it is next opened or shared. */
   const mbText = (b) => (b >= 1048576 ? (b / 1048576).toFixed(b >= 104857600 ? 0 : 1) + ' MB' : b > 0 ? Math.max(1, Math.round(b / 1024)) + ' KB' : '0 KB');
   H.renderedState = async function () {
@@ -236,7 +236,7 @@
   function numberSheet(again) {
     const p = A.state.plan;
     let val = p.site.mobile || '';
-    sheet({ title: 'Customer\'s mobile', sub: 'WhatsApp number of the customer. Saved in this plan.', content: (api) => {
+    sheet({ title: 'Customer\'s mobile', sub: 'WhatsApp number, saved in this plan', content: (api) => {
       const note = h('p', { class: 'hint', data: { note: 'mobile' }, text: 'Format: 98765 43210. Outside India: + and the country code first.' });
       const save = () => {
         if (!R.waNumber(val)) { note.className = 'hint red'; note.textContent = 'Not a mobile number. Format: 98765 43210.'; return; }
@@ -245,8 +245,8 @@
         A.change((pp) => { if (R.waNumber(pp.site.mobile) !== R.waNumber(val)) pp.sent = { n: 0, of: '' }; pp.site.mobile = val.trim(); }, { keepPanels: true });
         if (again) setTimeout(again, 0);
       };
-      return [h('div', { class: 'g' }, h('div', { class: 'field', style: { margin: '10px 12px' } }, h('label', { text: 'Mobile (WhatsApp)' }),
-        h('input', { class: 'inp', type: 'tel', data: { field: 'mobile' }, value: val, placeholder: '98765 43210', autocomplete: 'off', oninput: (e) => { val = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') save(); } }), note)),
+      return [h('div', { class: 'field' }, h('label', { text: 'Mobile (WhatsApp)' }),
+        h('input', { class: 'inp', type: 'tel', data: { field: 'mobile' }, value: val, placeholder: '98765 43210', autocomplete: 'off', oninput: (e) => { val = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') save(); } }), note),
       h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'savemobile' }, text: 'Save', onclick: save }))];
     } });
   }
@@ -465,7 +465,7 @@
     sheet({ title: 'Checklist', sub: ready ? 'All steps complete. Ready to share.' : 'Six steps of the plan', tall: true, content: (api) => [
       h('div', { class: 'g' }, nx.steps.map((x) => h('button', { class: 'c step ' + x.state, data: { step: x.key, state: x.state }, onclick: () => { if (!x.go) return; api.close(); A.goTo(x.go); } },
         h('span', { class: 'ck' + (x.state === 'ok' ? ' on' : x.state === 'bad' ? ' bad' : ''), html: x.state === 'ok' ? icon('check', 14, 3.2) : x.state === 'bad' ? icon('x', 12, 3) : '' }),
-        h('div', { class: 'm' }, h('div', { class: 't', text: x.name }), x.lines.length ? h('div', { class: 's', text: x.lines.slice(0, 3).join(' · ') + (x.lines.length > 3 ? ' · and ' + (x.lines.length - 3) + ' more' : '') }) : null),
+        h('div', { class: 'm' }, h('div', { class: 't', text: x.name }), x.lines.length ? h('div', { class: 's', text: x.lines.slice(0, 2).join(' · ') + (x.lines.length > 2 ? ' · and ' + (x.lines.length - 2) + ' more' : '') }) : null),
         x.go ? h('span', { class: 'chv', html: icon('chev', 16) }) : null))),
       nx.left ? h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt tn bl', data: { act: 'tomeasure' }, onclick: () => { api.close(); RP.adding.measure(); } }, ic('ruler', 18), 'Measure now · ' + nx.left + ' required')) : null,
       st.res.issues.length ? h('div', { class: 'lbl', text: 'To review' }) : null,
@@ -608,19 +608,19 @@
       if (sel) { A.setTab('build'); A.select(null); RP.adding.begin(A.state.plan); A.sceneSync(); A.redraw(); }
       toast(what === 'roof' ? 'Roof cleared. The house, its floors and roof edge are kept. Undo to restore.' : 'Site cleared. Undo to restore.', 5000);
     };
-    sheet({ title: 'Start over', sub: 'Each is a single change: Undo to restore. Customer, lead and Project details are kept.', content: (api) => {
+    sheet({ title: 'Start over', sub: 'Undo restores it. Customer, lead and Project details are kept.', content: (api) => {
       const go = (fn) => () => { api.close(); fn(); };
       return [
         h('div', { class: 'g ii' },
-          mrow('ruler', 'Redraw the house outline', 'Wall by wall, from corner 1. Rooftop objects keep their distances from the walls', null, go(() => {
+          mrow('ruler', 'Redraw the house outline', 'Wall by wall. Objects keep their distances from the walls', null, go(() => {
             const H0 = A.state.res && A.state.res.W.house;
             if (!H0) { toast('This plan has no house.'); return; }
             A.select({ kind: 'block', id: H0.id });
             RP.draw.start(H0);
           }), { key: 'redraw' }),
-          mrow('trash', 'Clear the roof', 'The house, its floors and roof edge are kept. Staircase headroom, tanks, ducts, sheds, keep-out areas, proposed panels and the lightning arrester are removed', null, go(() => clear('roof')), { key: 'roof' }),
-          mrow('trash', 'Clear the whole site', 'All buildings, objects and tables are removed. The plan begins again with the roof', null, go(() => clear('site')), { key: 'site', red: true })),
-        h('p', { class: 'hint', style: { margin: '10px 16px' }, text: 'Clear the roof and Clear the whole site also remove the Electrical layout parts from their walls.' }),
+          mrow('trash', 'Clear the roof', 'The house, its floors and roof edge are kept', null, go(() => clear('roof')), { key: 'roof' }),
+          mrow('trash', 'Clear the whole site', 'Every building, object and table is removed', null, go(() => clear('site')), { key: 'site', red: true })),
+        h('p', { class: 'hint', style: { margin: '10px 16px' }, text: 'The Electrical layout parts on these walls are removed too.' }),
       ];
     } });
   };
@@ -646,7 +646,7 @@
     if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { A.state.plan = null; await H.dropPlan(id); A.showHome(); }
   };
 
-  /* Home's menu: who is logged in, then Plans, Learn and App settings, each row saying what it does */
+  /* Home's menu: who is logged in, then Plans, Training, Company settings and Phone settings, each row saying what it does */
   H.homeMenu = function () {
     const me = RP.arka.on() ? RP.arka.me() : null;
     sheet({ title: me ? me.name || me.phone || 'Menu' : 'Menu', sub: me ? 'Logged in with Arka' + (me.phone ? ' · ' + me.phone : '') : null, content: (api) => {

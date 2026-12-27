@@ -35,7 +35,7 @@
     // 6.13.0 (Bharat, 10 Dec, 22:40: "by default keep the height of civil 130mm ... and the width to 200 and 240"):
     // the civil block of new plans 240 along the table, 200 front to back, 130 high (was 300 × 300 × 300)
     structure: { kind: 'prefab', set: 'hdg', civil: { l: 250, w: 250, h: 140 }, extra: 0, front: 1829, back: 2438, rows: 2, portrait: true, steel: 'gi' },
-    // 6.13.0: the structure types (App settings, Structures) and the one new plans take; a plan keeps a copy of
+    // 6.13.0: the structure types (Company settings, Structure types) and the one new plans take; a plan keeps a copy of
     // its type as its kit (RP.types.toKit)
     types: JSON.parse(JSON.stringify(RP.types.DEFAULTS)),
     typeId: 'ask-150-hdg',
@@ -48,17 +48,17 @@
     checkFrom: 9, checkTo: 15,
     location: { name: 'Agra', lat: 27.18, lon: 78.01, tz: 5.5 },
     quality: 'auto',
-    guideMode: false,      // 6.15.1: the Next line and the six steps in the top bar, for a new executive (App settings, Device)
-    designPage: '',        // 6.15.1: the host of the customer's design page (App settings, Documents, Design link); its links from 6.20.0
+    guideMode: false,      // 6.15.1: the Next line and the six steps in the top bar, for a new executive (Phone settings)
+    designPage: '',        // 6.15.1: the host of the customer's design page (Company settings, Design link); its links from 6.20.0
     designPageFrom: '',    // 6.20.0: 'team': it came from Arka, or is kept there; 'wait': typed here for the team, not in Arka yet; '': this phone only
     approval: 'last',      // the Notes and approval page: 'last' page of the PDF, 'separate' PDF, or 'none'
-    pdfGen: true,          // 6.3.2: page 10 shows the units month by month (App settings, Design PDF)
+    pdfGen: true,          // 6.3.2: page 10 shows the units month by month (Company settings, Design PDF and video)
     tolerance: 300,        // 6.3.2: the tolerance of the site measurements printed on page 5, mm; 0: not printed
     videoPath: true,       // 6.16.0: the sun's path over the roof while the day plays in the video
     videoTrack: null,      // 6.19.2: the music under the video: 'light', 'soft', 'bnb' or 'none'; null: First Light (before 6.19.2: videoMusic)
-    lockHouse: true,       // 6.5: a finger on our house moves the view, not the house (App settings, Buildings)
-    pdfYear: true,         // 6.6: the annual shade analysis on the shade page, then a Generation page (App settings, Design PDF)
-    elecNew: false,        // 6.9: new plans start with the Electrical layout on (App settings, Electrical layout)
+    lockHouse: true,       // 6.5: a finger on our house moves the view, not the house (Phone settings, House position locked)
+    pdfYear: true,         // 6.6: the annual shade analysis on the shade page, then a Generation page (Company settings, Design PDF and video)
+    elecNew: false,        // 6.9: new plans start with the Electrical layout on (Company settings, Defaults for new plans)
     cableRule: { slack: 10, ends: 1 },   // 6.9: the cable to order: the route + slack % + ends m at each end, each run
     tankGap: 20,           // 6.11: a civil block keeps this far from a tank or its pipe (Bharat, 10 Dec: "15-20mm"); nearer, a warning
   };
@@ -801,7 +801,7 @@
   function world(plan, S) {
     // 7.0.0: with the sun and the units of the plan's city (W.S), whoever asks
     const s0 = RP.cities && RP.cities.settings ? RP.cities.settings(plan, S || SETTINGS) : S || SETTINGS;
-    // 6.3.2: a plan keeps its own floor height; App settings give it to new plans only
+    // 6.3.2: a plan keeps its own floor height; Company settings give it to new plans only
     const s = plan.floorH && plan.floorH !== s0.floorH ? Object.assign({}, s0, { floorH: plan.floorH }) : s0;
     const by = new Map();
     for (const b of plan.blocks) by.set(b.id, b);

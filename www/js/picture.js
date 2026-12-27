@@ -65,9 +65,9 @@
   PIC.menu = function () {
     const p = A.state.plan, pc = p.picture;
     if (!pc) {
-      sheet({ title: 'Satellite image', sub: 'A Google Maps satellite screenshot of the house, zoomed in, with north at the top.', content: (api) => [
+      sheet({ title: 'Satellite image', sub: 'A Google Maps screenshot, zoomed in, north at the top', content: (api) => [
         h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', onclick: () => { api.close(); PIC.choose(); } }, ic('image', 20), 'Choose the picture')),
-        h('p', { class: 'cap', text: 'Or share a screenshot to this app from the gallery. Tracing on the Google map itself inside an app is not allowed by Google; a picture you took is fine.' }),
+        h('p', { class: 'cap', text: 'A screenshot can also be shared to SuryaX from the gallery.' }),
       ] });
       return;
     }

@@ -25,7 +25,7 @@
   C.line = (key, cells, label) => { const l = (cells || []).filter(Boolean); return l.length ? h('div', { class: 'tri' + (l.length === 3 ? '' : ' n' + l.length), data: { row: key } }, label ? h('small', { class: 'trl', text: label }) : null, l) : null; };
   const lines = (key, cells) => { const l = cells.filter(Boolean), out = []; for (let i = 0; i < l.length; ) { const n = l.length - i === 4 ? 2 : 3; out.push(C.line(key, l.slice(i, i + n))); i += n; } return out; };
   C.title = (text, key) => h('div', { class: 'cdsec', data: key ? { sec: key } : {}, text });
-  const isRow = (x) => x && x.nodeType && (x.classList.contains('tri') || x.classList.contains('wide'));
+  const isRow = (x) => x && x.nodeType && (x.classList.contains('tri') || x.classList.contains('wide') || x.classList.contains('sv-row'));
 
   /* o: { pic (an element), name, line, tone: 'red' (it does not fit) or 'amb' (a warning) } */
   C.head = (t, o) => {

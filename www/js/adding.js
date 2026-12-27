@@ -170,7 +170,7 @@
   // of our house, or of another building (w: a neighbour, an upper floor, a room)
   function typeSheet(w0) {
     const w = w0 && w0.b ? w0 : house();
-    pick({ title: w.id === house().id ? 'Roof type' : 'Roof type, ' + PL.low(w.label), options: PL.ROOF_KEYS.map((k) => ({ label: PL.ROOFS[k].name, sub: PL.ROOFS[k].panels || !w.own ? null : 'Drawn with its shade. No panels placed.', value: k, on: PL.roofOf(w.b) === k })),
+    pick({ title: 'Roof type', sub: w.id === house().id ? null : w.label, options: PL.ROOF_KEYS.map((k) => ({ label: PL.ROOFS[k].name, sub: PL.ROOFS[k].panels || !w.own ? null : 'Drawn with its shade. No panels placed.', value: k, on: PL.roofOf(w.b) === k })),
       onPick: (k) => A.change((p) => { const b = p.blocks.find((x) => x.id === w.id); if (k === 'concrete') delete b.roof; else b.roof = k; }, w.own ? { placeAgain: true } : { keepPanels: first(), fitAgain: true }) });
   }
   AD.roofType = typeSheet;
@@ -603,7 +603,7 @@
     pad({ run, dim: up, title: 'Stand height of ' + PL.theName(w.label), hint: 'Roof to the underside of the tank. 0: no stand', value: w.b.lift || 0, min: 0, max: 6000, grid: true, presets: [['None', 0], ['600', 600], ['1,000', 1000], ['1,500', 1500]].map(([label, value]) => ({ label, value, on: (w.b.lift || 0) === value })),
       onDone: (v) => B().setBlock(w.id, (x) => { x.lift = v; if (x.kind === 'tank' || x.kind === 'stand') x.kind = v > 0 ? 'stand' : 'tank'; }, { after: run && run.then }) });
   }
-  function risePad(w, run) { const P = PL.pitchOf(w, world()); pad({ run, title: 'Ridge height of ' + PL.theName(w.label), hint: 'Top of the walls to the ridge', value: P ? P.rise : 800, min: 50, max: 8000, onDone: (v) => B().setBlock(w.id, (x) => { x.pitch = Object.assign({}, x.pitch, { rise: v }); }, { after: run && run.then }) }); }
+  function risePad(w, run) { const P = PL.pitchOf(w, world()); pad({ run, title: 'Ridge height', sub: w.label, hint: 'Top of the walls to the ridge', value: P ? P.rise : 800, min: 50, max: 8000, onDone: (v) => B().setBlock(w.id, (x) => { x.pitch = Object.assign({}, x.pitch, { rise: v }); }, { after: run && run.then }) }); }
   AD.risePad = risePad;
   /* columns left for a floor to come stand in a grid: how many each way, and how far apart */
   function gridPad(w, run) {
@@ -736,7 +736,7 @@
       // a building beside the side that is open: how far it stands off, typed there. A row house adjoins: that is no warning, and at rest nothing is said of it
       // (how far a building beyond the roof stands off is not known until it is typed: gold, and only while its side is open)
       const seen = a && a.w && (!(W.house.cont && W.house.cont[i]) || !!(a.w.b.m && a.w.b.m.pos));
-      if (a && a.w && (i === st.side || (seen && i === st.gapOf && !(st.side != null && sideAt(st.side))))) { const off = all.length > 1 ? 0 : Math.max(1400, a.gap / 2 + 700), m = scr(c[0] + e.n[0] * off, c[1] + e.n[1] * off, z); if (m) { if (Math.hypot(m[0] - s[0], m[1] - s[1]) < 34) m[1] += m[1] < s[1] ? -30 : 30; const g = label(clearOf(m, 40, 14, tools), a.gap ? mm(a.gap) : 'Adjoining', 'dd sm' + (seen ? '' : ' g'), () => gapPad(i)); g.dataset.gap = i; } }
+      if (a && a.w && (i === st.side || (seen && i === st.gapOf && !(st.side != null && sideAt(st.side))))) { const off = all.length > 1 ? 0 : Math.max(1400, a.gap / 2 + 700), m = scr(c[0] + e.n[0] * off, c[1] + e.n[1] * off, z); if (m) { if (Math.hypot(m[0] - s[0], m[1] - s[1]) < 34) m[1] = s[1] + ((m[1] < s[1] && s[1] > 48) || s[1] > tools.size[1] - 48 ? -30 : 30); const g = label(clearOf(m, 40, 14, tools), a.gap ? mm(a.gap) : 'Adjoining', 'dd sm' + (seen ? '' : ' g'), () => gapPad(i)); g.dataset.gap = i; } }
     }
   };
   AD.marks = function () {
@@ -823,11 +823,11 @@
     if (!list.length || !tools.put) return;
     const vw = tools.size[0], vh = tools.size[1], more = st.bare === id, items = more ? list.concat([['more', 'More', () => { st.bare = null; A.redraw(); }, 'more']]) : list, tight = vw < 400;
     // with five of them, and on a narrow phone, "Rotate" is without its degrees (a screen reader hears them). 7.0.0: at 360 px the four stand between the mark of the result and the Turn pad
-    const short = (t) => (items.length > 4 || tight ? t.replace(/ \d+\u00b0$/, '') : t), wide = (x) => (tight ? Math.max(44, Math.round(short(x[1]).length * 6.1) + 11) : Math.max(46, Math.round(short(x[1]).length * 6.4) + 14)), w = items.reduce((a, x) => a + wide(x), 8), hh = 52, busy = (tools.busy ? tools.busy() : []).concat([[10, vh - 56, 72, vh - 10]]), hands = tools.handles ? tools.handles() : [];   // (the mark of the result comes and goes: its place stays free)
+    const short = (t) => (items.length > 4 || tight ? t.replace(/ \d+\u00b0$/, '') : t), wide = (x) => (tight ? Math.max(44, Math.round(short(x[1]).length * 6.1) + 11) : Math.max(46, Math.round(short(x[1]).length * 6.4) + 14)), w = items.reduce((a, x) => a + wide(x), 8), hh = 52, busy = (tools.busy ? tools.busy() : []).filter((r) => !r.pill).concat([[10, vh - 56, 72, vh - 10]]), hands = tools.handles ? tools.handles() : [];   // (the mark of the result comes and goes: its place stays free)
     const xs = [6, 76, (vw - w) / 2, vw - w - 6], spots = [].concat(...[vh - hh - 8, 8, 62, vh - hh - 72].map((y) => xs.map((x) => [x, y]))), over = (q) => { const r = [q[0], q[1], q[0] + w, q[1] + hh], hit = (k, m) => (k ? Math.max(0, Math.min(r[2], k[2]) - Math.max(r[0], k[0])) * Math.max(0, Math.min(r[3], k[3]) - Math.max(r[1], k[1])) * m : 0); return (mid && mid[0] > r[0] - 24 && mid[0] < r[2] + 24 && mid[1] > r[1] - 24 && mid[1] < r[3] + 24 ? 1e5 : 0) + (thing ? under(thing, r) : 0) + keep.reduce((a, k) => a + hit(k, 4), 0) + hands.reduce((a, k) => a + hit(k, 4), 0) + busy.reduce((a, k) => a + hit(k, 6), 0); };
     let best = spots[0], least = Infinity;
     for (const q of spots) { const v = over(q); if (v < least - 1) { least = v; best = q; } }
-    const el = h('div', { class: 'ad-q', data: { quick: id, over: Math.round(least) }, style: { left: best[0] + 'px', top: best[1] + 'px' } }, items.map((x) => { const n = h('button', { data: { act: x[3] }, 'aria-label': x[1], style: { width: wide(x) + 'px' } }, ic(x[0], 20), h('span', { text: short(x[1]) })); RP.edit.press(n, () => x[2]()); return n; }));
+    const el = h('div', { class: 'ad-q', data: { quick: id, over: Math.round(least), foot: best[1] > vh / 2 ? 1 : 0 }, style: { left: best[0] + 'px', top: best[1] + 'px' } }, items.map((x) => { const n = h('button', { data: { act: x[3] }, 'aria-label': x[1], style: { width: wide(x) + 'px' } }, ic(x[0], 20), h('span', { text: short(x[1]) })); RP.edit.press(n, () => x[2]()); return n; }));
     el.addEventListener('pointerdown', (e) => e.stopPropagation());
     tools.put(el);
   }

@@ -680,7 +680,7 @@
 
   /* ---------- the handles on the picked block or table ---------- */
   let nodes = [];
-  function clear() { for (const n of nodes) n.remove(); nodes = []; }
+  function clear() { for (const n of nodes) n.remove(); nodes = []; if (layer) layer.classList.remove('foot'); }
   const scr = (x, y, z) => SC.toScreen(x, y, z);
   /* o.inside: shown only where it is on the screen (else none); otherwise a handle past the edge of the
      view is brought in, so it can be touched (a big block filling the view put its arrow and dots past
@@ -909,11 +909,12 @@
   }
   /* 7.0.0: what adding.js draws on the model with: a label, a line between two points of the screen, a bar of buttons; the size of the view */
   let busyNow = null;
-  const busy = () => { if (!busyNow) { const v = view.getBoundingClientRect(); busyNow = [...view.querySelectorAll('.view-tl > *, .view-tr, .bartab, .view-bl > *, .sunlegend, .fullb, .fullu')].filter((n) => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden').map((n) => { const r = n.getBoundingClientRect(); return [r.left - v.left, r.top - v.top, r.right - v.left, r.bottom - v.top]; }); } return busyNow; };
+  const busy = () => { if (!busyNow) { const v = view.getBoundingClientRect(); busyNow = [...view.querySelectorAll('.view-tl > *, .view-tr, .bartab, .view-bl > *, .sunlegend, .fullb, .fullu')].filter((n) => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden').map((n) => { const r = n.getBoundingClientRect(); return Object.assign([r.left - v.left, r.top - v.top, r.right - v.left, r.bottom - v.top], { pill: n.id === 'statePill' }); }); } return busyNow; };
   const handles = () => [...layer.querySelectorAll('.hd')].map((n) => { const x = parseFloat(n.style.left), y = parseFloat(n.style.top); return [x - 25, y - 25, x + 25, y + 25]; }).filter((r) => isFinite(r[0]));
   const tools = () => ({ label, scr, busy, handles, size: [view.clientWidth, view.clientHeight],
     line: (a, b, cls) => { const f = (v) => Math.round(v * 10) / 10, d = 'M' + f(a[0]) + ' ' + f(a[1]) + 'L' + f(b[0]) + ' ' + f(b[1]), n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('class', 'ad-ln' + (cls ? ' ' + cls : '')); n.innerHTML = '<path class="o" d="' + d + '"/><path d="' + d + '"/>'; layer.appendChild(n); nodes.push(n); },
-    put: (el) => { layer.appendChild(el); nodes.push(el); } });
+    // (the bar of actions at the foot of the view: a result that opens there as a line, for a moment, stands above it: css .overlay.foot)
+    put: (el) => { layer.appendChild(el); nodes.push(el); if (el.dataset.foot === '1') layer.classList.add('foot'); } });
   E.refresh = function () {
     const st = A.state;
     busyNow = null;

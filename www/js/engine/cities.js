@@ -112,7 +112,7 @@
     return null;
   }
 
-  /* the company's own place (App settings, S.location): the city of the list it is, or null */
+  /* the company's own place (S.location): the city of the list it is, or null */
   function home(S) {
     const l = S && S.location;
     if (!l) return null;

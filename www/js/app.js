@@ -104,7 +104,7 @@
   A.writeSettings = function () { A.S.unit = RP.ui.lastUnit; RP.store.set('settings5', JSON.parse(JSON.stringify(A.S))); };
   // 7.0.0: the company's values stay as the company has them on a phone that may not change them, and go to Arka from the Owner's (company.js)
   A.saveSettings = function () { RP.company.guard(A.S); A.writeSettings(); RP.company.touched(); };
-  // the logo on Home: the company's own from App settings, else the ST Green logo
+  // the logo on Home: the company's own from Company settings, else the ST Green logo
   A.homeLogo = () => { const im = $('homeLogo'); if (im && RP.doc) im.src = RP.doc.logoSrc(); };
 
   /* 7.0.0: the screen of the phone stays on while a plan is open (Phone settings, Keep the screen on): with the tape in both hands it locked between two numbers. After ten minutes
@@ -129,7 +129,7 @@
     return h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(mm) }), ft ? h('small', { class: 'num', text: U.ft(mm) }) : null);
   };
   A.lenText = (mm) => U.mm(mm) + ' mm' + (A.S.feet !== 'pad' ? ' (' + U.ft(mm) + ')' : '');
-  /* 6.3.2: the floor height of the plan open now (its own; a plan made before 6.3.2 takes App settings),
+  /* 6.3.2: the floor height of the plan open now (its own; a plan made before 6.3.2 takes Company settings),
      and of one of its buildings (its own, else the plan's) */
   A.floorH = () => (state.plan && state.plan.floorH) || A.S.floorH;
   A.fhOf = (b) => (b && b.floorH) || A.floorH();
@@ -256,11 +256,11 @@
     const p = PL.newPlan(A.S, { customer: f.customer, mobile: f.mobile, address: f.address, l: f.l, w: f.w, floors: f.floors, measured: !!f.m, faces: f.faces, target: f.kw ? { kw: f.kw } : undefined, city: f.city || undefined });
     // 6.15.1: a facing from the chips of New plan stays to measure
     if (f.faces != null) p.site.facesHow = f.facesHow || 'chip';
-    // Prepared by: the person logged in (6.0), else Your name of App settings
+    // Prepared by: the person logged in (6.0), else User name of Phone settings
     const me = RP.arka.me();
     p.site.executive = (me && me.name) || A.S.executive || '';
     if (o && o.lead) RP.arka.apply(p, o.lead);
-    // 6.9: App settings, Electrical layout, On new plans
+    // 6.9: Company settings, Defaults for new plans, Electrical layout
     if (A.S.elecNew && RP.elec) p.elec = RP.elec.make();
     // 7.0.0: the three steps lead a new plan. Its roof has the usual parapet from the start, grey until it is typed (before, it had none and nothing said so); a high building or a shared
     // terrace has a part of its roof selected
@@ -939,7 +939,7 @@
     const first = RP.adding.first1() && state.tab === 'build';
     subLine(t ? 'Sample plan · Not saved' : first ? [p.solar.target && p.solar.target.kw ? p.solar.target.kw + ' kW' : '', p.site.city || ''].filter(Boolean).join(' · ') : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels') : '', !t && !first && res && p.site.address ? ' · ' + p.site.address : '');
     $('ttSub').classList.toggle('temp', !!t);
-    // 6.15.1, Guide mode (App settings, Device; off by default): the Next line under the name and the six steps at the
+    // 6.15.1, Guide mode (Phone settings; off by default): the Next line under the name and the six steps at the
     // foot of the bar (the sixth paper's G1 and G2). Off, nothing about done and missing is on the working screen.
     guideBar(res && !t && A.S.guideMode ? A.guideNow() : null);
     $('btnUndo').disabled = !state.undo.length;

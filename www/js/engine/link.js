@@ -23,7 +23,7 @@
   L.codeOf = (t) => { const c = String(t || '').toUpperCase().replace(/[^2-9A-Z]/g, ''); return CODE.test(c) ? c : ''; };
   L.url = (host, code) => 'https://' + String(host || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '') + '/d/' + code;
 
-  /* What comes after the approval, on the page under Next steps: App settings, Documents, Design link. 7.0.0 (Bharat, 27 Dec:
+  /* What comes after the approval, on the page under Next steps: Company settings, Design link. 7.0.0 (Bharat, 27 Dec:
      "remove step 5. Step 4 says only Switch-on"): four steps, no days */
   L.STEPS = [
     { t: 'Booking and documents', d: '' },
@@ -113,7 +113,7 @@
     if (S.cityOf) set.cityOf = S.cityOf;      // whose sun and units these are: the page looks nothing up
     const model = K.panelById(S.panels || [], sl.panel);
     const d = { v: L.V, app: o.app || '', at: o.at || new Date().toISOString(), mark: L.mark(plan, S), plan: L.planFor(plan), set, panel: model ? PL.clone(model) : null, terms: L.TERMS.length - 1 };
-    // how near the site measurements are, as the design PDF prints it (App settings, Design PDF)
+    // how near the site measurements are, as the design PDF prints it (Company settings, Design PDF and video)
     const tol = L.toleranceOf(plan, S);
     if (tol) d.tolerance = tol;
     d.by = (plan.site && plan.site.executive) || '';

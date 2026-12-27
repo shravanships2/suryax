@@ -77,12 +77,12 @@
 
 /* ---------- on the model ---------- */
 .wl.pdot{width:22px;height:22px;padding:0;border-radius:11px;background:#fff;border:4px solid var(--tint)}
-.wl.dd{margin:0;background:#fff;color:var(--ink);font-size:14px;line-height:18px;padding:6px 11px;border-radius:15px;box-shadow:0 1px 5px rgba(0,0,0,.35);z-index:2}
+.wl.dd{margin:0;min-width:36px;text-align:center;background:#fff;color:var(--ink);font-size:14px;line-height:18px;padding:6px 11px;border-radius:15px;box-shadow:0 1px 5px rgba(0,0,0,.35);z-index:2}
 .wl.dd.sm{font-size:13px;line-height:17px;padding:4px 9px}
 .wl.dd.g{color:var(--goldink);background:var(--goldsoft)}
 /* the finger has 44 px on a number of 30 */
 .wl.dd::after,.wl.sd::after{content:"";position:absolute;left:-4px;right:-4px;top:-8px;bottom:-8px}
-.wl.sd{background:var(--tint);color:#fff;font-size:13px;line-height:18px;padding:5px 11px;border-radius:14px;z-index:1}
+.wl.sd{min-width:36px;text-align:center;background:var(--tint);color:#fff;font-size:13px;line-height:18px;padding:5px 11px;border-radius:14px;z-index:1}
 .wl.sd small{opacity:1;font-weight:700;margin-right:4px}
 /* a side at rest: its number only; the finger has 44 px on it */
 .wl.sn{width:24px;height:24px;padding:0;border-radius:12px;background:rgba(255,255,255,.95);color:var(--ink);border:1.5px solid var(--tint);font-size:12.5px;line-height:21px;font-weight:700;text-align:center;z-index:1}
@@ -109,7 +109,7 @@
 .kp-one .kp-link{flex:none;padding:0}
 .kp-link button{position:relative}
 .kpad.run .kp-link button{height:32px;padding:0 6px;font-size:13px}
-.kpad.run .kp-link button::after,.kp-row2 .chip::after,.kp-row2 .kp-lk::after{content:"";position:absolute;left:-3px;right:-3px;top:-6px;bottom:-6px}
+.kpad.run .kp-link button::after,.kp-row2 .chip::after{content:"";position:absolute;left:-3px;right:-3px;top:-6px;bottom:-6px}
 /* the pad of a run: the head has two lines of one height, the name and under it its place with the chips or the link; the line under the number is the length in feet, or what is
    wrong with it. With and without them the keys are at the same place */
 .sheet.kpad.run:not(.strip) .sheet-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;padding:0 12px 2px 20px}

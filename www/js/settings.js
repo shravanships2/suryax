@@ -52,6 +52,43 @@
   }
   T.now = now;
 
+  /* the single settings of a part that differ between two sets of settings, each with both values as the screens say them: [name, the one, the other]. A list (types, panels, cities) by its
+     entries that differ. What has no value in words (the text of a note, a drawing) says that it differs, on both sides */
+  const DIFF = 'Details differ', NONE = 'Not set', on = (v) => (v !== false && v ? 'On' : 'Off'), mms = (v) => (v == null ? NONE : U.mm(v) + ' mm'), txt = (v) => v || NONE;
+  const SAY = {
+    'company.name': ['Company name', (S) => txt(RP.doc.company(S).name)], 'company.phone': ['Phone numbers', (S) => txt(RP.doc.company(S).phone)], 'company.web': ['Website', (S) => txt(RP.doc.company(S).web)],
+    'company.logo': ['Logo', (S) => ((S.company || {}).logo ? 'Own logo' : 'ST Green logo')], 'company.askName': ['Design queries: contact', (S) => txt((S.company || {}).askName)],
+    'company.askRole': ['Design queries: role', (S) => txt((S.company || {}).askRole)], 'company.askPhone': ['Design queries: phone', (S) => txt((S.company || {}).askPhone)],
+    linkSteps: ['Next steps', (S) => { const n = RP.link.steps(S).length; return n + (n === 1 ? ' step' : ' steps'); }],
+    'company.points': ['Additional notes', (S) => { const n = RP.doc.pointsOf(S).length; return n + (n === 1 ? ' point' : ' points'); }],
+    approval: ['Notes and approval page', (S) => RP.doc.APPROVAL[S.approval] || RP.doc.APPROVAL.last], pdfYear: ['Annual shade analysis', (S) => on(S.pdfYear !== false)], pdfGen: ['Monthly generation', (S) => on(S.pdfGen !== false)],
+    tolerance: ['Measurement tolerance', (S) => tolText(S.tolerance)], videoTrack: ['Music', (S) => { const k = RP.video.musicKey(S); return k === 'none' ? 'No music' : RP.video.MUSIC[k].name; }], videoPath: ['Sun path', (S) => on(S.videoPath !== false)],
+    siteCut: ['Site-cut structures', (S) => RP.solar.STRUCTURES.filter((k) => RP.types.siteStock(S, k.key) !== 'none').map((k) => k.label).join(', ') || 'Not offered'], colExt: ['Column extension', (S) => RP.types.STOCK[RP.types.extStock(S)]],
+    spacingOk: ['Column spacing', (S) => (S.spacingOk ? 'Confirmed' : 'Not confirmed')], unitsPerKwp: ['Units per kW a year', (S) => (S.unitsPerKwp == null ? NONE : U.num(S.unitsPerKwp))],
+    structure: ['Structure', (S) => defaultStructure(S) + (S.structure.extra ? ' · extension ' + RP.kitui.adjustText(S.structure.extra) : '') + ' · block ' + ['l', 'w', 'h'].map((k) => U.mm(S.structure.civil[k])).join(' × ')], typeId: ['Structure', defaultStructure], panel: ['Panel', defaultPanel],
+    floorH: ['Floor height', (S) => mms(S.floorH)], parapetH: ['Parapet height', (S) => mms(S.parapetH)], parapetT: ['Parapet thickness', (S) => mms(S.parapetT)], elecNew: ['Electrical layout on new plans', (S) => on(S.elecNew)],
+    inverter: ['Inverters', (S) => RP.kitui.inverterText(S)], wallGap: ['Parapet clearance', (S) => mms(S.wallGap)], itemGap: ['Clearance around objects', (S) => mms(S.itemGap)], clearance: ['Clearance above objects', (S) => mms(S.clearance)],
+    steelClear: ['Beside columns and bracing', (S) => mms(S.steelClear)], tankGap: ['Civil block to a tank or pipe', (S) => mms(S.tankGap)], emptyAt: ['Empty slots on a table', (S) => EMPTY[S.emptyAt] || EMPTY.front],
+    checkFrom: ['Shade check hours', (S) => hours(S.checkFrom, S.checkTo)], checkTo: ['Shade check hours', (S) => hours(S.checkFrom, S.checkTo)], cableRule: ['Cable to order', (S) => { const r = RP.elec.ruleOf(S); return r.slack + '%, ' + U.num(r.ends * 1000) + ' mm at each end'; }],
+  };
+  const LISTS = {
+    types: [(S) => RP.types.list(S), (t) => RP.types.nameOf(t), (t) => RP.types.STOCK[RP.types.stockOf(t)] + ' · frame span ' + (t.frame && t.frame.A > 0 ? U.mm(t.frame.A) : 'not set')],
+    panels: [(S) => S.panels || [], (x) => x.make + ' ' + x.name, (x) => (x.watts || []).join(', ') + ' W · ' + U.mm(x.L) + ' × ' + U.mm(x.W)],
+    cities: [(S) => S.cities || [], (c) => (RP.cities.get(c.id, A.S) || c).name || c.id, (c) => (c.units == null ? NONE : U.num(c.units) + ' units per kW'), (id) => { const c = RP.cities.LIST.find((q) => q.id === id); return c ? (c.units == null ? NONE : U.num(c.units) + ' units per kW') : null; }],
+  };
+  T.lines = function (a, b) {
+    const out = [], add = (n, x, y) => { if (!out.some((o) => o[0] === n && o[1] === x && o[2] === y)) out.push([n, x === y ? DIFF : x, x === y ? DIFF : y]); };
+    for (const [, , paths] of CO.PARTS) for (const p of paths) {
+      const [k, k2] = p.split('.'), val = (S) => (k2 ? (S[k] || {})[k2] : S[k]);
+      if (CO.same(val(a) == null ? null : val(a), val(b) == null ? null : val(b))) continue;
+      const L = LISTS[p];
+      if (!L) { const [name, say] = SAY[p] || [p, () => DIFF]; add(name, say(a), say(b)); continue; }
+      const la = L[0](a), lb = L[0](b);
+      for (const id of new Set([...la, ...lb].map((x) => x.id))) { const x = la.find((q) => q.id === id), y = lb.find((q) => q.id === id); if (CO.same(x || null, y || null)) continue; const gone = (L[3] && L[3](id)) || 'Not in the list'; add(L[1](x || y), x ? L[2](x) : gone, y ? L[2](y) : gone); }
+    }
+    return out;
+  };
+
   /* where the company's copy stands, for the Owner in one line under the title; for the others who set it and when */
   function where() {
     const st = CO.status(), at = st.at ? when(st.at) : '';
@@ -126,13 +163,13 @@
   /* another phone's version came in between: the parts that differ, both sides, before anything is written */
   T.clash = function () {
     const r = CO.clash(); if (!r) return null;
-    const other = CO.put(JSON.parse(JSON.stringify(A.S)), r.body, A.upgrade), list = CO.differs(A.S, other);
+    const list = T.lines(A.S, CO.put(JSON.parse(JSON.stringify(A.S)), r.body, A.upgrade));
     return sheet({ title: 'Company settings differ', sub: 'Version ' + r.version + (r.changed_by ? ' by ' + r.changed_by : '') + (r.changed_at ? ', ' + when(r.changed_at) : '') + '.', tall: true, cls: 'set', content: (api) => [
       h('div', { class: 'acts pad' },
         h('button', { class: 'bt f bl', data: { act: 'mine' }, text: 'Save the settings of this phone', onclick: async () => { api.close(); await CO.settle(true); } }),
         h('button', { class: 'bt gy bl', data: { act: 'theirs' }, text: 'Use the company\'s', onclick: async () => { api.close(); await CO.settle(false); } })),
       lbl('Differences', String(list.length)),
-      h('div', { class: 'g', data: { list: 'differs' } }, list.map((k) => { const a = now(k, A.S), b = now(k, other); return h('div', { class: 'kv two', data: { row: k } }, h('span', { class: 'k' }, NAME[k], h('small', {}, h('b', { text: 'This phone' }), a === b ? 'Details differ' : a), h('small', {}, h('b', { text: 'Company' }), a === b ? 'Details differ' : b))); }))] });
+      h('div', { class: 'g', data: { list: 'differs' } }, list.map(([name, a, b]) => h('div', { class: 'kv vs', data: { row: name } }, h('span', { class: 'k' }, name, h('small', {}, h('b', { text: 'This phone' }), h('span', { text: a })), h('small', {}, h('b', { text: 'Company' }), h('span', { text: b }))))))] });
   };
 
   /* ---------- the parts of Company settings ---------- */
@@ -203,7 +240,7 @@
       ];
     },
     sun: (api) => [
-      group(row('Shade check, 21 December', 'Hours that count', hours(A.S.checkFrom, A.S.checkTo), () => pick({ back: api, title: 'Shade check hours', options: [[9, 15], [9.5, 15], [10, 15], [9, 16], [8.5, 15.5]].map(([a, b]) => ({ label: hours(a, b), value: [a, b], on: A.S.checkFrom === a && A.S.checkTo === b })), onPick: (v) => { A.S.checkFrom = v[0]; A.S.checkTo = v[1]; save(); } }), { key: 'hours' }),
+      group(row('Shade check hours', '21 December', hours(A.S.checkFrom, A.S.checkTo), () => pick({ back: api, title: 'Shade check hours', options: [[9, 15], [9.5, 15], [10, 15], [9, 16], [8.5, 15.5]].map(([a, b]) => ({ label: hours(a, b), value: [a, b], on: A.S.checkFrom === a && A.S.checkTo === b })), onPick: (v) => { A.S.checkFrom = v[0]; A.S.checkTo = v[1]; save(); } }), { key: 'hours' }),
         row('Units per kW a year', null, 'Cities', () => T.part('cities'), { key: 'units', go: true, vc: 'dark' })),
       h('p', { class: 'cap', text: 'Applies to new plans.' }),
     ],

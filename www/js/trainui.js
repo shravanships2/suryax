@@ -308,7 +308,7 @@
         ['Corrections', ['An object selected in the 3D view shows its distances from the two nearest walls. Tap a distance to enter it.', '**Rotate**, **Move**, **Duplicate** and **Delete** are beside the object, all other settings on its card.', '**All objects**: every object in groups, with a search that includes local names. **Roof edge** on the house card: parapet, perforated parapet, railing or no edge, per wall.']],
         ['Solar and Sun', ['**Solar**, **System size**: Auto layout places the tables for maximum annual generation, and again after every change.', '**Options** lists the alternative layouts. **Compare** lists every system size on this roof.', '**Sun**: the panels shaded, maximum on one day, with the period of the year, and the **Annual shade analysis**.']],
         ['Share', ['The first line: measurements required, with **Measure now** and **Send anyway**. All other sizes use their standard values. None of this is shown to the customer.', '**Design PDF**, **Video**, **Message**, **Image**: sent to the WhatsApp chat of the customer\'s mobile number, the message first, then each file. Home then lists the plan as **Shared**.']],
-      ], acts: [['Open the sample plan Independent house', () => T.plan('b1')]] },
+      ], acts: [['Open the sample plan', () => T.plan('b1')]] },
     { id: 'measure', title: 'Site measurement', about: 'Roof, heights and surroundings in survey order, with the tolerance of each.',
       figs: [[figOrder, 'Roof from above with the measuring sequence, 1 to 5'], [figHeights, 'Phone at eye level and the sight line to the top of a neighbour'], [() => measureFig(760, 860), 'House from above: measuring position, a tower measured from the corner, a tree measured square to the wall']],
       parts: [
@@ -556,7 +556,7 @@
           sh && res.units == null ? null : kv('Generation*', sh ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : null, 'units'),
           kv('Solar access', sh ? Math.round(sh.score * 100) + '%' : null, 'access'),
           // 7.0.0: the main line, over the whole year; 21 December stays on the Sun tab
-          kv('Panels shaded, maximum on one day', sh ? (() => { const L = A.mainLine(true); return L && L.n ? L.n + ' of ' + res.count + ', ' + R.whenText(res.year) : 'None'; })() : null, 'dec')),
+          kv('Panels shaded', sh ? (() => { const L = A.mainLine(true); return L && L.n ? L.n + ' of ' + res.count + ', ' + R.whenText(res.year) : 'None'; })() : null, 'dec')),
         h('p', { class: 'hint', text: note() }),
         h('div', { class: 'lbl' }, h('span', { text: 'Exercises' }), h('span', { class: 'tr-done num', data: { done: done }, text: done + ' of ' + x.tasks.length + ' done' })),
         h('div', { class: 'g tr-brief', data: { brief: 'tasks' } }, x.tasks.map(([key, text]) => h('button', { class: 'kv', data: { task: key }, onclick: () => { t.done[key] = true; api.close(); DO[key](); } },

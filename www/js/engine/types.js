@@ -9,7 +9,7 @@
    its columns in feet and the coating: ASK 6 × 8 ft · HDG, ASK 6 × 8 ft · ZAM (to 6.17.5 by the depth of its
    column section: ASK 150 Hot dip, ASK 160 ZAM). It holds its parts (each a profile with its sizes
    and its coating), how it is built, its frame, its sets and how the panels are fixed. A type is Ready when
-   every check passes; a Draft is not offered in plans. The types live in App settings (S.types); a plan keeps
+   every check passes; a Draft is not offered in plans. The types live in Company settings (S.types); a plan keeps
    a copy of its type as its kit (plan.solar.kit, made by toKit), as it kept the kit before, so a type changed
    later changes no plan by itself.
    His two types: the numbers of ASK's drawings (2P side view 1800-2400 of 5 Dec 2026, the 2x4 and 2x5 top
@@ -49,7 +49,7 @@
   const FIX = { bolts: 'Bolts through the panel frame', clamps: 'Mid and end clamps' };
   const SIDE = { angle: 'Angle', lipc: 'Lipped C channel', c: 'Plain C channel', none: 'None' };
   const REAR = { one: 'One diagonal a bay', cross: 'Cross (X) in each bay', none: 'None' };
-  const FOOT = { roof: 'Plate anchored to the roof, the civil block cast around it', pedestal: 'Plate anchored on top of a civil pedestal' };
+  const FOOT = { roof: 'Anchored plate in a civil block', pedestal: 'Anchored plate on a civil pedestal' };
   const ANCHOR = { chemical: 'Chemical anchors', expansion: 'Expansion anchors', jbolt: 'J bolts cast in the block' };
   /* 7.0.0: how the structure is held on the roof, in the words of the customer's page ("Anchoring: Chemical anchoring"); '' where the type stands on no anchors */
   const ANCHORING = { chemical: 'Chemical anchoring', expansion: 'Expansion anchors', jbolt: 'J bolts cast in the block' };
@@ -121,7 +121,7 @@
   const groupOf = (front) => (front >= ELEVATED ? 'elevated' : 'low');
   const stockOf = (t) => (t && STOCK[t.stock] ? t.stock : 'stock');
   const columnsText = (front, back) => 'Columns ' + Math.round(front).toLocaleString('en-IN') + ' / ' + Math.round(back).toLocaleString('en-IN') + ' mm';
-  /* a site-cut structure by its two heights, and the five sizes with their availability (App settings, S.siteCut) */
+  /* a site-cut structure by its two heights, and the five sizes with their availability (Company settings, S.siteCut) */
   const siteName = (st) => ['Site-cut', heightText(st && st.front, st && st.back)].filter(Boolean).join(' ');
   const siteStock = (S, key) => { const v = S && S.siteCut && S.siteCut[key]; return STOCK[v] ? v : 'none'; };
   const extStock = (S) => (S && STOCK[S.colExt] ? S.colExt : 'order');
@@ -179,7 +179,7 @@
   }
 
   /* settings kept before 6.13.0 hold one kit with the two steels: his two types take its numbers, so a
-     number changed in App settings before is kept */
+     number changed in Company settings before is kept */
   function fromKit(kit) {
     const out = DEFAULTS.map(clone);
     if (!kit || !kit.frame) return out;
@@ -210,7 +210,7 @@
     return out;
   }
 
-  /* ---------- the types in App settings ---------- */
+  /* ---------- the types in Company settings ---------- */
   const list = (S) => (S && Array.isArray(S.types) && S.types.length ? S.types : DEFAULTS);
   const byId = (S, id) => list(S).find((t) => t.id === id) || null;
   /* the type of new plans: the default when Ready, else the first Ready one, else his hot dip type */
@@ -243,8 +243,8 @@
   }
   /* how a kit is built: its own, else his */
   const buildOf = (kit) => ({ seat: (kit && kit.seat) || 'side', fix: (kit && kit.fix) || 'bolts', side: (kit && kit.sideKind) || 'angle', rear: (kit && kit.rearKind) || 'one', foot: (kit && kit.foot) || 'roof' });
-  /* a plan's structure: { prefab, id, name, supplier, coat, old (made before 6.13.0), type (in App settings), changed
-     (the type in App settings differs from the plan's copy) } */
+  /* a plan's structure: { prefab, id, name, supplier, coat, old (made before 6.13.0), type (in Company settings), changed
+     (the type in Company settings differs from the plan's copy) } */
   function ofPlan(plan, S) {
     const so = (plan && plan.solar) || {}, st = so.structure || {}, kit = so.kit;
     if (st.kind && st.kind !== 'prefab') return { prefab: false, name: siteName(st), group: groupOf(st.front || 0) };

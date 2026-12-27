@@ -28,7 +28,7 @@
      its cells are clear glass, so they show the shaded roof under the panel, not a white backsheet. TOPCon cells
      are dark blue; HJT cells are a deeper, more even blue-black. 144-cell panels have 24 half cells down their
      length, 132-cell panels 22. frame: 'silver' or 'black'; rear: 'glass', 'white' (a white backsheet) or 'black';
-     cells: 'topcon' or 'hjt'. A model changed in App settings keeps its own (p.look). The Reliance and Waaree HJT
+     cells: 'topcon' or 'hjt'. A model changed in Company settings keeps its own (p.look). The Reliance and Waaree HJT
      frames are not stated on the pages read: silver taken. */
   const LOOKS = {
     'waaree-144': { frame: 'silver', rear: 'glass', cells: 'topcon' },       // Elite BiN-08: framed dual glass bifacial
@@ -81,7 +81,7 @@
     sizes: {
       // 6.6 (Bharat, 8 Dec: "can we use that single purlin for 2 kw structure"): one bay of the 4 kW set, two
       // frames 2,320 apart and one purlin of 2,470 a line, a single span with no lap. ask: ASK is to confirm
-      // that purlin before it is installed, so the set is offered only once App settings say so. 6.16.0 (Bharat,
+      // that purlin before it is installed, so the set is offered only once Company settings say so. 6.16.0 (Bharat,
       // 22 Dec: "we can join or combine this to make upto 20 panels one"): joined with the other sets like any of them.
       '2x2': { label: '4-panel', kw: 2, J: [2320], K: 75, purlin: [2470], rear: 2575, ask: true },
       '2x3': { label: '6-panel', kw: 3, J: [2180], K: 725, purlin: [3630], rear: 2440, derived: true },
@@ -137,9 +137,9 @@
      which a kit saved earlier does not list. 6.6.2 (Bharat, 9 Dec: "where is the 4k.w set in the table
      section only 3 and 5"): until then the ZAM kit had the 3 and 5 kW sets only, and a plan keeps the kit
      it was made with, so the list is made whole here, where it is read, and no plan is changed for it.
-     A set on trial (ask: the 2 kW set) is only in a list it was put into by App settings. */
+     A set on trial (ask: the 2 kW set) is only in a list it was put into by Company settings. */
   function setSizes(kit, setKey) {
-    // 6.13.0: the kit of a structure type has the one set of its type, as App settings list it: nothing added
+    // 6.13.0: the kit of a structure type has the one set of its type, as Company settings list it: nothing added
     if (kit.type) { const one = (kit.sets && (kit.sets[setKey] || Object.values(kit.sets)[0])) || {}; return (one.sizes || []).filter((k) => kit.sizes[k]).sort((x, y) => kwOf(kit.sizes[x]) - kwOf(kit.sizes[y])); }
     const set = (kit.sets && (kit.sets[setKey] || kit.sets.hdg)) || {}, own = (set.sizes || []).filter((k) => kit.sizes[k]);
     const std = (KIT.sets[kit.sets && kit.sets[setKey] ? setKey : 'hdg'] || {}).sizes || [];
@@ -233,7 +233,7 @@
      6.4 (Bharat, 8 Dec: "the pillar baseplate is stuck to the roof"): the base plate is anchored on the
      roof and the civil block is cast round the foot of the column, so the block raises nothing; the
      column stands on its plate. extra: both columns that much longer than the kit's, or shorter below
-     zero (App settings, Panels and structure, Column height adjustment; a plan's own in Solar,
+     zero (Company settings, Defaults for new plans, Column height adjustment; a plan's own in Solar,
      Structure), 0 by default.
      6.13.0 (Bharat, 10 Dec, 21:41: "anchored on the top of civil if someone chooses that you put it like that on
      the roof with correct height"): foot 'pedestal', the plate anchored on top of the civil block, raises the
