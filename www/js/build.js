@@ -8,7 +8,8 @@
   const { h, icon, ic, sheet, toast, pick, pad, confirm } = RP.ui, C = RP.card;
   const B = (RP.build = {});
   const K = PL.KINDS;
-  const floorsWord = (n) => (n === 1 ? 'G' : 'G+' + (n - 1));
+  // (7.0.0: G+1 counts from the ground; an upper floor on the roof has 1 floor, 2 floors)
+  const floorsWord = (n, up) => (up ? n + (n === 1 ? ' floor' : ' floors') : n === 1 ? 'G' : 'G+' + (n - 1));
 
   /* ---------- the tray with nothing picked ----------
      7.0.0: the three steps of a plan (adding.js). To 6.21.0 a row of cells (facing, satellite image, trace, floor height: the last three are in the plan's menu now), a tile for every
@@ -629,7 +630,7 @@
     // 6.17.1: the floors beside the label ("Height · G+3"): with the mm they did not fit a cell on a phone of 360 px
     const b = w.b, m = b.m || {};
     if (PL.fromOurs(b)) { const up = Math.round(w.z1 - A.state.res.W.house.top), n = b.over == null ? b.above : null; return cell('Above this roof', h('span', { class: 'ln' }, h('b', { class: 'num', text: n === 0 ? 'Same height' : n != null ? (n > 0 ? '+' : '\u2212') + Math.abs(n) + (Math.abs(n) === 1 ? ' floor' : ' floors') : U.mmSigned(up) }), h('small', { class: 'num', text: n != null ? U.mmSigned(up) + ' mm' : A.S.feet !== 'pad' ? U.ft(Math.abs(up)) : '' })), () => typeHeight(w), m.h || b.how === 'typed' ? '' : 'ask'); }
-    return cell('Height' + (b.floors ? ' · ' + floorsWord(b.floors) : ''), h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(w.h) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(w.h) }) : null), () => typeHeight(w), m.h || b.how === 'tape' || b.how === 'laser' || b.how === 'typed' ? '' : 'ask');
+    return cell('Height' + (b.floors ? ' · ' + floorsWord(b.floors, !!w.parent) : ''), h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(w.h) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(w.h) }) : null), () => typeHeight(w), m.h || b.how === 'tape' || b.how === 'laser' || b.how === 'typed' ? '' : 'ask');
   }
   /* the outline: Edit corners and Redraw outline, always in sight */
   /* 6.14: the area of a roof typed inside its parapet is the area inside it */
@@ -1227,7 +1228,7 @@
     let presets = null;
     // 7.0.0: a building beside the house by its height over this roof (b.above, b.over): as it is seen from there, whatever number of floors the house has
     if (PL.fromOurs(b)) { aboveHeight(w, run); return; }
-    if (k.floors) presets = () => [1, 2, 3, 4, 5, 6].map((n) => ({ label: floorsWord(n), value: -n, on: now().b.floors === n }));
+    if (k.floors) presets = () => (w.parent ? [1, 2, 3] : [1, 2, 3, 4, 5, 6]).map((n) => ({ label: floorsWord(n, !!w.parent), value: -n, on: now().b.floors === n }));
     else if (k.h) { const usual = (b.form && PL.TREES[b.form] && PL.TREES[b.form].h) || k.h; presets = [{ label: 'Usual ' + U.mm(usual), value: usual }]; }
     // measured with the phone: a thing on our roof from two aims, a building around from its distance
     const near = w.own;
