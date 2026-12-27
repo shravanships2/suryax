@@ -1,0 +1,71 @@
+# Open points
+
+Only what still matters, by who can answer it. **A new point is a line here, not in the archive**; an answered one is taken out and, when it decided something, goes to `decisions.md` in his words. The number in
+brackets is the point's number in the old list (`docs/archive/handover/open-1.md` to `open-5.md`), where its story is. "Assumed" means: Claude's number, in use until someone knows better.
+
+## 1. For Bharat: an answer or a measurement
+
+| What | Why it matters | Now in the app |
+|---|---|---|
+| **Units per kW a year for Telangana, West Bengal and Uttarakhand** | Hyderabad, Kolkata and Dehradun show no units anywhere until then | Empty. Company settings, Cities |
+| **Brick slab roofs** (stone slab, brick on steel or timber): may our civil blocks stand on them? About one roof in eight in urban Agra (census of 2011) | The app says early that panels are not placed on such a roof | Treated as Stone slab roof: no panels |
+| **The overhead power line** to be read once by the electrical contractor [501, 502] | A table under a line, or nearer than the clearance, is refused; the numbers are the Central Electricity Authority's rules of 2023 as Claude reads them | A refusal |
+| Three plants of his: their real units a year beside SuryaX's [363] | The only check of the units against the ground | 1,310 per kW in Uttar Pradesh, SolarSquare's average |
+| One number for the units in SuryaX and in the Quote Maker: 1,310 or 1,533 [356] | The quote and the design say different units | 1,310 in SuryaX, 1,533 in the Quote Maker |
+| Measure one installed table: roof to the front edge of the panels [77] | About 1,690: the kit is right. About 1,800: every height is 113 too low | 1,687 with a panel of 2,278 |
+| The bay of the 6-panel set: 2,180 [1] | Worked out, not on a drawing of ASK | 2,180 |
+| ASK's word on joined tables (12 to 20 panels), above all the frame shared by two sets [2, 345], and on the 4-panel set as a table of its own (one purlin over a single bay) [80] | Steel is ordered by it | Offered |
+| The purlin: width at the foot of the hat (56, read from a photo) and where its holes are [162, 164] | The parts list and the drilling | Assumed |
+| The arrester: copper or GI, its diameter, how it is held [113] | Its thin shadow is counted | Copper, 25 mm, 1 m, on the top purlin |
+| His column spacing, typed once in Company settings, Column spacing | ASK's numbers are used until then | ASK's |
+| The page's address, typed once in Company settings, Design link [576] | No link can be sent without it | Empty |
+| The days written into the next steps of the customer page, and whether they are a promise he can keep [559] | A customer reads them as one | None since 27 Dec: four steps without days |
+| The points printed in Project details: two of them name a "Design Approval Payment" he may not have; "Offering type" [9, 10, 51] | They are in every document | SolarSquare's points 1, 3 and 5, his choice of 7 Dec |
+| **SuryaX Editions** (other companies, trials, plan limits) [521 to 525] | On hold by his word | Not built |
+
+## 2. Not seen on a real phone
+
+Nothing here was ever tried by Claude on a phone: every check is a phone-size Chrome, an Android emulator, or numbers. In the order of what would hurt most:
+
+1. How smoothly the view turns, how long a layout, the design document and the video take, on his phone and on the team's oldest [352, 403, 579]. "Performance on my phone is good" (27 Dec) is of build 180.
+2. The steps to the customer's own WhatsApp chat: the file rests on an entry WhatsApp does not document [534]; three presses of Send for message, PDF and video [535].
+3. The customer page on an entry-level Android and on any iPhone [564].
+4. The strength of the floor's joints and of the plaster in the sun: one number each (`look-3d.md`).
+5. First Light: Claude cannot listen [556]. The older song can go once he has said yes to it: what his Epidemic Sound plan covers is not known [557, 72].
+6. The facing from a shadow and from the compass, against a known house [358, 583]: the facing is the largest error left in a plan (5° moves the end of a 3.7 m shadow by 320 mm).
+7. Two graphics drivers failed on shaders of build 170; which phones have them is not known. A phone that goes without the light of the sky says so nowhere [589, 591].
+
+## 3. Assumed numbers (one place each, to be changed when someone knows better)
+
+- **What a measurement can be off by**: laser ±10, tape ±20, typed ±50, phone ±400, floors counted ±500; a usual size ±300, a height not measured ±500 [322, 335]. They decide what is Required.
+- **Usual sizes** of what stands on roofs: tanks by their litres, cooler, pipes, stubs, AC units, headroom [337, 505]; civil block 250 × 250 × 140 is his.
+- **Shade**: tree 85% dense, 45% thin; lattice tower 25%, antennas 60%; railing 22% (bars) and 12% (pipes); polycarbonate 30%; **perforated parapet 40% open** [6, 146, 147].
+- **Shade of a cell**: three quarters of a clear moment's light straight from the sun, an even sky, all panels on one tracker [346 to 348]. **The share of direct sun by month** is the app's for Agra; for the month tables of Mumbai, Jodhpur, Gandhinagar, Bengaluru and
+  Chennai it is derived from their months. It moves what a shadow costs, never where it falls.
+- **What is best**: a panel in shade on the check day weighs 2% of its year, all together at most 1%; an empty slot 5% of a panel's year [349, 402].
+- The road: 6 m wide, 1.5 m off [433]. A pole over 4 m carries a street light [439].
+- Windows and doors are where a person puts them or, on Automatic, where a rule does: never measured, for the eye only [581].
+
+## 4. Known limits
+
+- A panel counts as in shade by 15 points: a corner of a shadow under about half a metre can be missed on a few days a year (up to 6 of 73 against a count of every cell, never the other way). Left so, because Agra's numbers must not change.
+- No weather, no soiling, no wind strength. **The app never says that a structure is safe for a city's wind.**
+- Sloping tile, metal sheet and stone roofs are drawn and shade, and carry no panels of ours.
+- The approval of a design is a name, an hour and a signature if the customer likes: whoever has the link can give it [567].
+- A plan on two phones: the later save becomes a second plan, never merged [28].
+- The hidden limits of Android: the folder that outlives the app needs "All files access", which Google Play does not allow for such an app [45].
+
+## 5. Before Arka goes live
+
+- Design links and plans stand on Arka's **test database**: no real customer until then [563].
+- The PDF's link to the lead waits for Arka's Google Drive connection (four secrets, his to do) [33].
+- Whether the data of a lost lead is erased from plans and links after 12 months, as Arka does with its documents [571].
+- SuryaX on Google Play would need another way to its folder [45].
+
+## 6. How Claude read his words of 27 Dec 2026, where they could be read two ways
+
+- "only use blender to render anything": every picture or film Claude makes is rendered in Blender (the styles of House appearance are); the app's live 3D view stays the app's own, because a phone cannot run Blender; screenshots are screenshots.
+- "Structure height is in feet only": in the part Equipment of the customer page. The part Raised structure still shows its two heights in mm and feet.
+- "Remove everything that says something will be measured or verified on site later": the document's Draft mark and its line "verified on site before installation" are gone too; the tolerance of the measurements stays.
+- A changed look of a house (paint, windows) makes the next design on a link, as a changed wall colour did before.
+- Links made with SuryaX Test do not open on the web, because the page on the web is live; the preview shows the page.
