@@ -1,0 +1,104 @@
+# Solar and structure: the tables, the layout, the kit
+
+One of the current files of `docs/now/` (`CLAUDE.md` has the map). How it works **now**. The story: `docs/archive/handover/engine-1.md` to `engine-3.md`,
+`app-redesign.md` (Solar without commands), `app-home.md` (names, availability), `app-guide.md` (Column spacing).
+
+## What it is
+
+ST Green mounts panels on a **prefabricated kit** from ASK Solar Structures: tables of 4, 6, 8 or 10 panels on front columns of 1,800 mm and rear columns of
+2,400 mm (**6 × 8 ft**, the only height he installs for now: no other height is added without his word). The app knows the kit to the millimetre, places the
+tables on the roof where they generate the most, checks every civil block and every edge against the roof, and counts the parts.
+
+## How it works now
+
+### The layout has no commands (Solar tab)
+
+- **The app lays out by itself**, again after every change of the roof, the size, the panel, the structure or the orientation. No button Auto layout.
+- **What a person moves or types is kept**: that table is **locked** (`t.locked` 'pos': its place; 'set': its own column height, civil block, legs or empty
+  slots) and the others are laid out round it. The Layout cell says Auto, Selected or Manual; **Optimise** shows only when moving the locked tables back would
+  gain 10 units a year or more, or a table that does not fit would fit.
+- **What a person does to the tables sets the size** (`SO.sizeFromTables`): add, copy, delete, another size, a panel off or on.
+- **Layout options**: the ways to make this size, each with its plan, panels shaded, units a year* and the difference. **Size comparison**: 2 to 10 kW and
+  Maximum on this roof. **Sizes that fit**: every table of 4 to 20 panels with its margin, or the reason it does not fit.
+- A size that does not fit whole is laid out as far as it goes, and the cell says "10 of 11 panels placed".
+
+### How Auto layout decides (`engine/layout.js`)
+
+1. **The best place is the one with the most units a year**: the year's light on the strings of cells of every panel, with tilt and facing, less a small amount
+   for each panel in shade on the check day (`DEC`, `DEC_MOST`). The customer's old panels count too: a place that shades them is worth less.
+2. Up to six ways to make the size (`K.options`: fewest empty slots, fewest tables, fewest sets) are laid out, each moved to its best place, and compared. An
+   empty slot costs 5% of a panel's year. Options within 0.5% are equal: then no shade first, then fewest empty slots, then fewest tables.
+3. The search goes over a grid of 100 to 200 mm and then every 50 round the best places; `refine` moves each table in turn. A table that would hang over an edge
+   or stand too near a tank is never placed by the app.
+
+Steel is not weighed ("we don't need to worry more about that for now", 22 Dec).
+
+### The kit (`engine/kit.js`, `engine/types.js`)
+
+| | |
+|---|---|
+| Frame | Front column 1,800, rear 2,400, 2,732 apart (**frame span**); rafter 4,000, 600 past the front column; tilt 12.39°; purlins at 100, 1,500, 2,500, 3,900 along the rafter |
+| Bays (**bay spacing**) | 6-panel set 2,180; 8-panel set 2 × 2,320; 10-panel set 2 × 2,250; 4-panel set one bay of 2,320. The 2,180 is worked out, not confirmed by ASK |
+| Foot | Base plate 200 × 200 × 5 anchored on the roof with **chemical anchors**, the **civil block** (250 × 250 × 140 on new plans, his size of 16 Dec) cast round it: it raises nothing. (A type can stand its columns on a pedestal instead: `foot`) |
+| Panels above the roof | 1,676 to 2,736 mm with a panel of 2,382 |
+| Joined tables | Any sets joined by their purlins, 150 of lap, to 20 panels: 12, 14, 16, 18, 20. Two frames nearer than 300 become one shared frame |
+| Coatings | Hot-dip galvanised (HDG) and ZAM; both have all four sets |
+| Column extension | Columns longer (or shorter) than the kit's, the system's or one table's own (`t.extra`), −600 to 3,000; "To order" |
+
+- **A structure type** (`RP.types`) is a supplier's kit with its sections, plate, anchors, bolts, frame and sets. Settings keep them (`S.types`, `S.typeId`); a plan keeps
+  **a copy** (`plan.solar.kit`, made by `toKit`), so a type changed later changes no old plan. The plan says so and offers "Apply the type as it is now".
+- **Names**: by height, then coating: "ASK 6 × 8 ft · HDG" (`madeName`); a customer never reads the supplier's name (`clientText`: "Hot-dip galvanised, elevated, 6 × 8 ft").
+  `anchoring(type)` gives "Chemical anchoring" for the document and the customer page.
+- **Availability**: In stock, To order, Not offered, on each type, each site-cut size and the column extension. Site-cut sizes stand at Not offered.
+- **Column spacing** (settings): frame span, bay spacing and the diagonal, typed on a drawing of the columns from above.
+- **Purlin holes**: worked out from the clamps, or as measured at the supplier (`holes.measured`).
+- `K.bom` counts the parts of a plan to the piece (it reproduces both invoices of ASK: a test); `SO.partsOf` the list in the app.
+
+### Does it fit (`engine/solar.js`, `checkKit`)
+
+Every civil block on the slab and inside the walls (a roof edge without a parapet too); on no tank, duct opening, keep-out area, chajja; things under the table 150 mm under the lowest
+steel (`clearance`); a wall is passed over only with that clearance, else the panels keep 300 from it (`wallGap`); a block nearer than 20 to a tank or its pipe is a warning (`tankGap`); a
+rainwater outlet keeps 300 free; an overhead line its clearance by voltage (`PL.LINES`, the regulation named there). An overhang past the house is never placed by the app and always said in mm.
+`SO.raiseToFit` finds the least column extension that would make a table fit.
+
+### Panels, inverters, arrester
+
+`S.panels` the models that are fitted, `S.panel` the one of new plans; `K.lookOf` how a model looks (frame, glass, cells). Panels needed = kW × 1,000 / watt, rounded up. `engine/equip.js`
+the inverters with the size they have on a wall (a size not found is null, never guessed). `engine/la.js` the lightning arrester: one by default, clamped to the end of the top purlin, 1 m; its thin shadow is
+counted apart (`sun-shade.md`).
+
+## The code
+
+| What | Where |
+|---|---|
+| The kit's geometry, sets, joined tables, parts | `www/js/engine/kit.js` (`geom`, `members`, `sizeOf`, `tablesOf`, `options`, `bom`) |
+| Structure types, names, texts, checks | `www/js/engine/types.js`; the steel sections `profiles.js` |
+| A table on its roof, its fit, its lock, the size | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `lock`, `sizeFromTables`, `carried`) |
+| Auto layout, best place, options | `www/js/engine/layout.js` (`place`, `placeKit`, `search`, `refine`, `yearOf`, `best`, `spot`, `fitsHere`) |
+| The Solar tab, the table's card, the sheets | `www/js/solarui.js` (`RP.solarui`) |
+| Structure types, column spacing in the settings | `www/js/structui.js`, its drawings `structart.js` |
+| The steel on the roof | `www/js/look/steel.js`, `scene.js` (`look-3d.md`) |
+| A plan's solar data | `plan.solar { target { kw } or { panels }, panel, watt, L, W, T, structure { kind, set, civil, extra, foot }, kit, sets, mode }`, `plan.tables [{ id, ours, on, cx, cy, az, size '2x3+2x3', skip, extra, civil, locked }]`, `plan.la` |
+
+## Why it is so
+
+- **6 × 8 ft only**: "we only have 6x8 height for now in our inventory"; 27 Dec 2026: "Don't add new structure heights."
+- **No Auto layout button**: "im not liking the ui/ux experience of the best position like its just confusing using auto layout or best position" (22 Dec).
+- **Joined tables to 20 panels**: "we can join or combine this to make upto 20 panels one ... also in zam too" (22 Dec).
+- **The empty slot in the middle of the front row**: his word of 6 Dec, 22:00 (`emptyAt`).
+- **Terms**: frame span, bay spacing, rear column (not back), civil block, purlin joint, HDG: the trade's (22 Dec: "don't use my terms use proper terms").
+- **The app does not check wind strength.** It must never say that a structure is safe for a city's wind (27 Dec).
+
+## Traps
+
+- A plan's kit is a copy: a change in `types.js` reaches new plans only. A test must build its plan from the settings it means.
+- `umid`: the middle of the frames is not the middle of the glass on tables of 14 and 18 panels. Everything that places columns uses it.
+- `sameKit` leaves names out: a new rule of naming must not tell old plans that their type changed.
+- A layout is a tie more often than one thinks: a hair's change of the sun moved one sample table by 325 mm. Numbers of layouts in tests are compared with a tolerance, or the change is explained.
+- The settings of a phone are saved: a new default needs a step in `loadSettings` (`app.js`) and a new `SETTINGS.version`.
+- Weighing six options takes 1 to 3 s on a computer, several times that on a phone: never in the way of a tap (`A.job`, `gainLater`, `optionsLater` run behind the screen).
+
+## How to test it
+
+`tools/dev/tests.sh test/blocks.test.js test/layout170.test.js test/engine160.test.js test/names180.test.js` (kit against the invoices, the rule of the layout, joined tables, names), the finger flows `kit`, `build6170`,
+`build6180`. In the app: a usual house at 3, 6 and 10 kW; move a table and change the size; Layout options; a table of 20 panels on a long roof.
