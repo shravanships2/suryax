@@ -1,0 +1,67 @@
+# Sun and shade: how it is counted
+
+One of the current files of `docs/now/` (`CLAUDE.md` has the map). How it works **now**. The story: `docs/archive/handover/engine-1.md` to `engine-3.md`, `app-guide.md` (the Sun tab).
+
+## What it is
+
+The app does not guess shade: it builds every thing of the site as a solid, asks for the true place of the sun, and sees whether a ray from the panel to the sun is stopped. The same engine serves
+the 3D view, the layout, the document, the video and the customer's page. **Measurements, sun and shade never become less exact; Agra's numbers stay to the last digit** (27 Dec 2026).
+
+## How it works now
+
+| Step | What | Where |
+|---|---|---|
+| The sun | NREL's Solar Position Algorithm in short form: 0.0005° at the most against `pvlib` over 2020 to 2055 | `www/js/engine/sun.js` |
+| The place | The plan's **city** (`roofs-cities.md`); a plan without one takes the company's place, Agra | `engine/cities.js` (`settings`) |
+| The solids | Every block, each wall of a parapet in its own height, sunshades, railings (22% of the light stopped, pipes 12%), trees and towers (a share), sheets, tables of panels; the arrester's rod by its thin line | `engine/shade.js` (`casters`) |
+| A panel in shade | 15 points on each panel (corners, edges, middle); one of them in shade counts the panel | `edgePoints`, `blocked` |
+| What shade costs | 144 half cells a panel as they are wired: three strings, two halves, a bypass diode each; all panels on one tracker. A shadow on one cell costs a third of the panel | `panelsShade`, `cellGroups` |
+| The light of the sky | What stands round the roof takes a part of it too (192 patches of the sky) | `skyLost` |
+
+### The numbers a person reads
+
+- **The main result covers the whole year** (7.0.0): every day, every 10 minutes from 9 am to 3 pm (`S.checkFrom`, `checkTo`). **"Shadow-free all year, 9 am to 3 pm"** or **"3 panels shaded, 12 Nov to 30 Jan"**: the most panels on any one day,
+  and the days with any. One place makes it: `RP.report.mainLine`; `SH.yearCheck` counts it in 1 to 23 ms a plan (each table is asked first whether anything can reach it at that sun).
+- **21 December** stays where it is named: the check day of the layout north of the tropic. South of it (Mumbai, Hyderabad, Bengaluru, Chennai, Pune, Surat, Nagpur, Indore, Kolkata, Ahmedabad, Bhopal) the layout looks at **21 June too**: the noon
+  sun then stands in the north, and a taller house on the north shades what 21 December leaves clear.
+- **Solar access**: the share of the year's units kept with this shade. **Shading loss**: the rest.
+- **Units a year\***: kWp × the city's units per kW × the share of each month × tilt and facing × (1 − shading loss), month by month. Always with the asterisk and the estimate note. **A city without a number has none anywhere** (`res.units` null).
+- **Annual shade analysis** (`yearShade`): the months by the hours, and which thing shades when.
+- **Irradiance map** (`roofMap`): the year's light on every spot of the roof at the height of the panels.
+- **Range**: units and access when every height not measured is at its worst and at its best (`rangeOf`). **What if**: each neighbour one floor higher (`whatIf`).
+
+### Pending measurements (`RP.report.pending`)
+
+Each number that was not measured is put on the site at its worst: as much taller, larger and nearer as it can be off. If then any sun of the year reaches a panel it did not reach, or a table loses its fit, it is **Required**, else **Standard value
+used**. Errors of things that stand on each other add up. The facing and the walls of the roof are always required. The screens show the count of the required ones only (`building.md`).
+
+## The code
+
+`www/js/engine/sun.js`, `shade.js`, `cities.js`, `report.js` (numbers and their words), `la.js` (the rod). Screens: `www/js/sunui.js` (the Sun tab), `sunmap.js` (the map and the sun's path), the mark on the view in `app.js`. The 3D view's own light
+(`www/js/look/light.js`, `bake.js`) uses the same sun, but **nothing is ever counted from the picture**.
+
+## Why it is so
+
+- The whole year in the main line: his brief of 27 Dec: "Our main check uses 21 December only, so it can miss shade from a taller building on the north."
+- The units by the trade's formula and not from weather data: "measure the yearly units by the calculation of solar square bro" (8 Dec), "the units by SolarSquare's formula" (22 Dec).
+- The half cells and their wiring: the edge of a shadow counts for more than its area; six points a panel missed it (6.16.0).
+
+## Known limits (open points)
+
+- 15 points miss a corner of a shadow under about half a metre: against a count of all cells up to 6 of 73 days a year were found only by the finer count, never the other way round. Left so: Agra's numbers must not change.
+- The share of direct sun by month is the app's own for Agra's table; for the five other month tables it is derived from their months. It changes what a shadow costs a little, never where it falls.
+- No weather: haze, dust and fog are in the units per kW only.
+
+## Traps
+
+- **A function that takes `(plan, S)` asks `RP.cities.settings(plan, S)` first**; one that takes the world reads `W.S`. Reading `S.location` directly counts a plan by the sun of another city.
+- `res.year` and `res.pending` are kept on the result: a new result starts without them (`undefined`: not worked out yet; `null`: no panels).
+- The clock is not the sun's time: in mid January the sun at 9 am is lower than on 21 December.
+- A layout is a tie more often than one thinks; a finer sun moved one sample table by 325 mm.
+- The sun behind the glass is not shade (`p.n · s <= 0.02`).
+
+## How to test it
+
+- `tools/dev/tests.sh test/engine160.test.js test/year700.test.js test/cities700.test.js test/plans180.test.js test/pending700.test.js` (`LONG=1` in front for the long proof).
+- **Outside the engine**: `node tools/dev/check/export.js` and `python3 tools/dev/check/shade.py`: nine sites in seven cities counted a second time with NREL's sun, every half cell and `shapely`. After any change of `shade.js` or `plan.js`.
+- In the app: the sample site, Sun tab, the three days; a taller house on the north in Chennai must show days round June.
