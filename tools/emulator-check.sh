@@ -46,6 +46,8 @@ again() {
   while [ "$(ADB_TIME=20 adb shell getprop sys.boot_completed < /dev/null 2>/dev/null | tr -d '\r')" != 1 ]; do [ $((SECONDS - since)) -lt 240 ] || return 1; sleep 3; done
   for x in window_animation_scale transition_animation_scale animator_duration_scale; do sh settings put global $x 0; done
   sh settings put global hide_error_dialogs 1 || true
+  # 7.0.0: Android's own note at the first Full view ("Viewing full screen", once on a phone) would stand over the picture
+  sh settings put secure immersive_mode_confirmations confirmed || true
   sleep 15; sh input keyevent 82; sh input keyevent 3; sleep 2
   sh pm path "$pkg" | grep -q package: || { ADB_TIME=300 adb install -r "$apk" < /dev/null; sh pm grant "$pkg" android.permission.CAMERA || true; }
   answers

@@ -25,6 +25,7 @@ import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -209,8 +210,11 @@ public class MainActivity extends Activity {
             if (c != null) c.setSystemBarsAppearance(dark ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0, WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         }
 
-        static void hide(View d, boolean on) {
-            WindowInsetsController c = d.getWindowInsetsController();
+        static void hide(Window w, boolean on) {
+            // the page beside the camera hole too: a window that keeps its content off the bars keeps it off the hole as
+            // well, also when the bars are hidden (seen on the emulator, build 192: a pale strip over the model)
+            w.setDecorFitsSystemWindows(!on);
+            WindowInsetsController c = w.getDecorView().getWindowInsetsController();
             if (c == null) return;
             if (on) {
                 c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
@@ -233,9 +237,10 @@ public class MainActivity extends Activity {
             }
             View d = getWindow().getDecorView();
             if (Build.VERSION.SDK_INT >= 30) {
-                Bars30.hide(d, on);
+                Bars30.hide(getWindow(), on);
             } else {
-                int full = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+                int full = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
                 int f = d.getSystemUiVisibility();
                 d.setSystemUiVisibility(on ? f | full : f & ~full);
             }
