@@ -1051,9 +1051,21 @@
     $('btnTop').classList.toggle('on', flat);
     $('btnFit').classList.toggle('on', !flat);
   }
+  /* the tray keeps its place while it shows the same thing. 7.0.0: another card, mode or tab begins at its head, and a tab left for a card is found where it was left: a table added from the foot
+     of the Solar tab opened its card in the middle, its name above the edge */
+  let trayAt = '', trayTab = null;
+  function trayTop(top) {
+    const sel = state.sel && state.bare !== state.sel.id ? state.sel : null, g = sel && sel.kind === 'table' && A.table(sel.id);
+    const card = !!(state.mode || sel), at = [state.plan ? state.plan.id : '', state.tab, state.mode || '', sel ? sel.kind + ' ' + (g ? g.name : sel.id) : ''].join('|');
+    if (at === trayAt) return top;
+    const was = trayTab;
+    if (!card) trayTab = null; else if (!was) trayTab = { at: trayAt, top };
+    trayAt = at;
+    return !card && was && was.at === at ? was.top : 0;
+  }
   function renderTray() {
     const t = $('tray');
-    const keep = t.scrollTop;
+    const keep = trayTop(t.scrollTop);
     t.innerHTML = '';
     const sel = state.sel;
     if (state.mode === 'trace') RP.picture.traceTray(t);

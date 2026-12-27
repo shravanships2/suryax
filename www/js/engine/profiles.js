@@ -29,7 +29,7 @@
   const NAMES = {
     lipc: { D: ['Depth', 'The web, outside to outside'], B: ['Flange width', 'From the back of the web'], C: ['Lip', 'Turned in at the end of each flange'], t: ['Thickness', 'Of the sheet'] },
     c: { D: ['Depth', 'The web, outside to outside'], B: ['Flange width', 'From the back of the web'], t: ['Thickness', 'Of the sheet'] },
-    hat: { H: ['Height', 'Bottom of the flanges to the top'], A: ['Top width', 'Outside. The panels rest on it'], B: ['Width at the foot of the sides', 'Outside, where the sides meet the flanges'], F: ['Bottom flange, each side', 'Bolted to the rafter'], L: ['Lip', 'At the end of each flange'], t: ['Thickness', 'Of the sheet'] },
+    hat: { H: ['Height', 'Bottom of the flanges to the top'], A: ['Top width', 'Outside. The panels rest on it'], B: ['Bottom width', 'Outside, where the sides meet the flanges'], F: ['Bottom flange, each side', 'Bolted to the rafter'], L: ['Lip', 'At the end of each flange'], t: ['Thickness', 'Of the sheet'] },
     angle: { A: ['Leg, upright', null], B: ['Leg, across', null], t: ['Thickness', null] },
     shs: { A: ['Side', 'Outside'], t: ['Thickness', 'Of the wall'] },
     rhs: { H: ['Height', 'Outside'], W: ['Width', 'Outside'], t: ['Thickness', 'Of the wall'] },

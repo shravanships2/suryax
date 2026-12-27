@@ -782,7 +782,14 @@
     for (const l of lines) n.appendChild(h('div', { text: l }));
     layer.appendChild(n);
     nodes.push(n);
+    inView(n, xy);
+    // over a handle or a button of the view that is in its way
+    const w = n.offsetWidth / 2, h2 = n.offsetHeight, x = parseFloat(n.style.left); let y = xy[1] - 18;
+    for (const r of handles().concat(busy().filter((q) => !q.pill)).sort((a, b) => b[1] - a[1])) if (x + w > r[0] && x - w < r[2] && y > r[1] && y - h2 < r[3]) y = r[1] - 6;
+    if (y - h2 > 4) n.style.top = y + 'px';
   }
+  /* 7.0.0: a tag stands over its point and inside the view ("Front block 5 is 238 mm on wall 2" began outside the screen) */
+  function inView(n, xy) { const w = n.offsetWidth / 2 + 8; n.style.left = Math.max(w, Math.min(layer.clientWidth - w, xy[0])) + 'px'; }
   /* the top outline of a block: where things on it stand, or its kerb */
   const topZ = (w) => (w.shape === 'zone' ? w.base : w.shape === 'hole' ? w.base + w.h : w.z1);
 
@@ -796,6 +803,7 @@
     tagNode.style.left = s[0] + 'px'; tagNode.style.top = s[1] - 18 + 'px';
     tagNode.innerHTML = '';
     for (const l of drag.tag) tagNode.appendChild(h('div', { text: l }));
+    inView(tagNode, s);
   }
   /* ---------- 6.17.4: the dimension being entered, on the model (the eighth paper, 5 D; board 6) ----------
      The number pad says which two points its number lies between (mm, [x, y, z]); a line with a tick at each end is

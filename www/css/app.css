@@ -290,7 +290,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .dw-walls .chip{height:30px;padding:0 10px;font-size:13px;flex:none}
 .dw-pad{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr);gap:10px;padding:8px 16px 0}
 .dw-ar{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:6px}
-.dw-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.22fr);grid-auto-rows:42px;gap:6px}
+.dw-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.22fr);grid-auto-rows:42px;gap:6px 5px}
 .dk{border:none;border-radius:12px;background:#FFFFFF;font-size:18px;font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:center;min-height:42px;padding:0;font-family:inherit}
 .dk.ar{font-size:24px}
 .dk.sl{font-size:12px;font-weight:600;color:var(--ink2)}
@@ -309,6 +309,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .tray .nt{margin:8px 16px 0}
 .cb.wh.on{background:var(--tint);color:#FFFFFF}
 .north{pointer-events:auto;cursor:pointer}
+.north::after{content:"";position:absolute;inset:-4px}
 .dw-top{padding-top:10px}
 .cb.sm{width:30px;height:30px;flex:none;align-self:center}
 .dw-nums{grid-auto-rows:40px}.dk{min-height:40px}
@@ -905,7 +906,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .kpad .kp-note:empty{display:none}
 .kp-what{padding:0 20px 2px;font-size:12.5px;line-height:16px;color:var(--ink2)}
 .kpad .kp-pre{padding:6px 16px 2px}
-.kpad .kp-pre .chip{height:32px}
+.kpad .kp-pre .chip{height:32px;min-width:38px;justify-content:center}
 .kpad .kp-link{padding:0 16px;font-size:12.5px;line-height:16px}
 .kpad .kp-link button{padding:4px 6px;font-size:12.5px}
 .kpad .kp-next{margin:2px 20px 0;font-size:12px}
@@ -1029,9 +1030,10 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .lk-step .m{display:flex;flex-direction:column;gap:2px}
 /* the name of a step has the whole line; its time shares the second one with the button that removes it */
 .lk-step .inp{min-height:40px;padding:0 8px;font-size:15.5px}
+.lk-step textarea.inp{height:40px;padding:10px 8px;line-height:20px;resize:none;overflow:hidden}
 .lk-step .ib{position:absolute;right:8px;bottom:9px}
 .lk-step .inp.b{font-size:14px;color:var(--ink2);width:calc(100% - 44px)}
-@media (max-width:380px){.lk-step .inp{font-size:14px;padding:0 4px}}
+@media (max-width:380px){.lk-step .inp{font-size:14px;padding:0 4px}.lk-step textarea.inp{padding:10px 4px}}
 textarea.inp{line-height:1.4;padding-top:11px;padding-bottom:11px;resize:vertical;height:auto}
 /* the page on this phone */
 .lk-view{position:fixed;inset:0;z-index:62;background:#D9E4EE;opacity:0;transform:translateY(24px);transition:opacity .22s ease-out,transform .3s cubic-bezier(.22,.8,.18,1)}

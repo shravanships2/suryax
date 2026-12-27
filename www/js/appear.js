@@ -469,7 +469,7 @@
   }
   // a usual size by the name it is ordered by, 4 × 4 ft (300 mm a foot), and in mm
   const feet = (mm) => String(Math.round(mm / 30) / 10);
-  const sizes = (k, now2, fn) => h('div', { class: 'ap-sizes' }, LS.OPEN[k].sizes.map((v) => h('button', { class: Math.abs(v[0] - now2[0]) < 1 && Math.abs(v[1] - now2[1]) < 1 ? 'on' : '', data: { size: v.join('x') }, onclick: () => fn(v.slice()) }, h('b', { class: 'num', text: feet(v[0]) + ' × ' + feet(v[1]) + ' ft' }), h('small', { class: 'num', text: v[0] + ' × ' + v[1] }))));
+  const sizes = (k, now2, fn) => h('div', { class: 'ap-sizes' }, LS.OPEN[k].sizes.map((v) => h('button', { class: Math.abs(v[0] - now2[0]) < 1 && Math.abs(v[1] - now2[1]) < 1 ? 'on' : '', data: { size: v.join('x') }, onclick: () => fn(v.slice()) }, h('b', { class: 'num', text: feet(v[0]) + ' × ' + feet(v[1]) + ' ft' }), h('small', { class: 'num', text: v[0] + '×' + v[1] }))));
 
   /* ---------- by a link (main.js): the pictures of the emulator and the checks ----------
      sheet=appearance (ours), appearance-next (a neighbour), openings (one by one); with look=<id>, next=<id>, open=auto */
