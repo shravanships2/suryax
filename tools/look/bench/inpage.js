@@ -114,13 +114,13 @@ LAB.dump2 = () => {
     const N = x.isInstancedMesh ? x.count : 1, M4 = new T.Matrix4();
     for (const q of groups) {
       const m = ms[q.materialIndex] || ms[0]; if (m.visible === false) continue; const a = q.start, b = Math.min(P.count, q.start + q.count), n = Math.max(0, b - a); if (!n) continue;
-      const pos = new Float32Array(n * N * 3), uv = U && m.map ? new Float32Array(n * N * 2) : null, col = C && m.vertexColors ? new Float32Array(n * N * 3) : null;
+      const pos = new Float32Array(n * N * 3), tile = (m.joints && m.joints.value.x > 0 && RP.look.surface.TILE[m.userData.key]) || null, uv = U && (m.map || tile) ? new Float32Array(n * N * 2) : null, col = C && m.vertexColors ? new Float32Array(n * N * 3) : null;
       for (let k = 0; k < N; k++) {
         if (x.isInstancedMesh) { x.getMatrixAt(k, M4); M4.premultiply(x.matrixWorld); } else M4.copy(x.matrixWorld);
         for (let i = 0; i < n; i++) { const o = (k * n + i); w.fromBufferAttribute(P, a + i).applyMatrix4(M4); pos[o * 3] = w.x; pos[o * 3 + 1] = -w.z; pos[o * 3 + 2] = w.y; if (uv) { uv[o * 2] = U.getX(a + i); uv[o * 2 + 1] = U.getY(a + i); } if (col) { col[o * 3] = C.getX(a + i); col[o * 3 + 1] = C.getY(a + i); col[o * 3 + 2] = C.getZ(a + i); } }
       }
       const key = earth ? 'earth' : m.userData.key || '', W = RP.look && RP.look.surface && RP.look.surface.WEAR, wear = m.worn && W ? W[key] || W[key.replace(/\d+$/, '')] || W[key.replace(/[-:].*$/, '')] || null : null;
-      out.push({ k: key, c: m.color.toArray(), r: m.roughness, m: m.metalness, o: m.transparent ? m.opacity : 1, a: m.alphaTest || 0, em: m.emissiveMap ? m.emissive.toArray().map((v) => v * m.emissiveIntensity) : null, t: pic(m.map), wear, p: b64(pos), uv: uv && b64(uv), col: col && b64(col) });
+      out.push({ k: key, c: m.color.toArray(), r: m.roughness, m: m.metalness, o: m.transparent ? m.opacity : 1, a: m.alphaTest || 0, em: m.emissiveMap ? m.emissive.toArray().map((v) => v * m.emissiveIntensity) : null, t: pic(m.map), wear, tile, p: b64(pos), uv: uv && b64(uv), col: col && b64(col) });
     }
   });
   const S = RP.look && RP.look.surface; let worn = null; if (S && S.wornTex) { const t = S.wornTex(null); worn = pic(t); }

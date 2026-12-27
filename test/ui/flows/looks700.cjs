@@ -27,7 +27,7 @@ module.exports = {
     // (from 26 Dec to build 180 the picture of unevenness was never sent to the graphics chip: every wall was one dead colour, and no test said so)
     ok('the picture of unevenness is on the graphics chip; the joints of the floor are worked out from it', await p.evaluate(() => { const R = RP.scene.three.renderer, t = RP.look.surface.wornTex(); return t.version > 0 && !!R.properties.get(t).__webglTexture && RP.look.surface.TILE['slab-tiles'].least >= 0.3; }));
     // the walls of the duct: upright faces of the house that end at the corners of the opening, at its foot
-    const shaft = () => p.evaluate((id) => { const W = RP.app.state.res.W, w = W.by.get(id), h = (w.holes || [])[0]; if (!h) return -1; let n = 0; RP.scene.three.scene.traverse((x) => { if (!x.isMesh || x.userData.id !== id) return; const P = x.geometry.attributes.position, N = x.geometry.attributes.normal; for (let i = 0; i < P.count; i++) if (P.getY(i) * 1000 < w.z0 + 5 && Math.abs(N.getY(i)) < 0.1 && h.poly.some((q) => Math.hypot(P.getX(i) * 1000 - q[0], -P.getZ(i) * 1000 - q[1]) < 1)) n++; }); return n; }, H);
+    const shaft = () => p.evaluate((id) => { const W = RP.app.state.res.W, w = W.by.get(id), h = (w.holes || [])[0]; if (!h) return -1; let n = 0; RP.scene.three.scene.traverse((x) => { if (!x.isMesh || x.userData.id !== id) return; const P = x.geometry.attributes.position, N = x.geometry.attributes.normal; if (!N) return; for (let i = 0; i < P.count; i++) if (P.getY(i) * 1000 < w.z0 + 5 && Math.abs(N.getY(i)) < 0.1 && h.poly.some((q) => Math.hypot(P.getX(i) * 1000 - q[0], -P.getZ(i) * 1000 - q[1]) < 1)) n++; }); return n; }, H);
     ok('the duct has its walls', (await shaft()) >= 12, await shaft());
 
     // ---- the row on the card, and the tray

@@ -217,6 +217,7 @@ on 21 December and in June, then close by, then in the Plan view.
 
 - **The picture of unevenness never reached the graphics chip.** Since 26 Dec, 12:48 (commit 51b4c65) the line that sends it (`needsUpdate`) stood behind a comment: every wall, floor and steel of builds 178 to
   180 had one dead colour. That is a good part of "too soft". Asked in the page: version 0, not on the chip. The paints had been tuned without it, so what is uneven now goes from there down and the mean of every material is the one it had.
+- **A duct had no walls in a house with windows** (since 6.21.0, `wallsCut` in `scene.js`): one looked down the opening into the hollow house, dark at noon. It has them now, with windows and without.
 - **The joints were a drawn picture**, and its smaller copies took nearly all of a joint away: from the first view it was 1.1 of 255 darker than the tile. They are worked out in the shader now (`surface.js`,
   `SF.TILE`): how much of a point a joint covers, seen through a window 2.6 points wide, never fainter than if it covered half of the point it lies on (0.26, 0.36, 0.48, 0.60 and 0.75 held beside each other at the size of the phone: below 0.48 still nearly gone, from 0.75 a grid), fading only where a tile is fewer than nine points wide.
 
@@ -232,6 +233,9 @@ on 21 December and in June, then close by, then in the Plan view.
 | ... tilting | 0.46 / 0.69 | 0.82 / 0.69 |
 
 A joint changes hardly more than the plain floor beside it, and never by a whole step of 255: it does not flicker.
+
+**Held against Blender** (one render of the first view, 720 x 734, `scene2.py` with the joints 8 mm wide and the same marks of the trowel, `CALM=1`): the wall in the sun 208 199 185 here, 205 196 184 there, its
+unevenness 1.5 against 1.6 of 255; the floor 170 160 147 against 171 164 155. The joints are about twice as dark as a camera would see them from there: that is what he asked for, and it is where they stop.
 
 **Taken back on the way**: marks of the trowel at full strength close by (a wall of crumpled paper from four steps off: half of it there now); red oxide, maroon and clay as strong as on the makers' cards (they were
 seen before the panels); a tile coping of flat wedges (shards from near: now half round tiles with a soft light, `TILE` in `shapes.js`); brown window frames next door (grey now, their doors in the quiet paints of their stair rooms).

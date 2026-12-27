@@ -24,6 +24,7 @@ Shown in the 3D view, the design PDF, the video and the customer's page (each lo
 | Sizes against build 180 (`dims.js`, 13 plans) | 11,730 numbers, 0 different |
 | Units, shade, checks with every style, with windows and without | the same to the last figure (`test/looks700.test.js`, 9 tests; the finger flow too) |
 | Joints | 5.4 of 255 darker than the tiles at the first view (build 180: 1.1). While the view turns, tilts and comes closer a point on a joint changes by 0.18 to 0.68 of 255, a point between joints by 0.10 to 0.71: no flicker (`tools/look/bench/flicker.cjs`) |
+| Against one Blender render of the first view | wall in the sun 208 199 185, Blender 205 196 184; its unevenness 1.5 against 1.6 of 255; the joints about twice as dark as a camera would see them, as asked |
 | Cost (`measure.js`, sample site and colony, old > new) | draws 110 > 102 and 125 > 117; triangles 21.0 > 19.7 and 24.7 > 23.2 thousand; texture reads a point 3.3 > 3.1 and 3.3 > 3.2; programs 58 > 54 and 60 > 57; texture memory 63 > 61 and 65 > 63 MB |
 | One build of the scene, script alone, old and new in turn | sample 20.0 and 20.9 > 19.1 and 19.2 ms; colony 30.9 and 31.6 > 30.7 and 29.3 ms. A change with all of its drawing: 306 and 313 > 316 and 297 ms (software) |
 | Shaders | 13 rows of varyings at most (15 allowed, 14 before), 8 pictures, no list read by a counted place; the count of the sky's light not touched (NOTE stays) |
@@ -39,7 +40,6 @@ Shown in the 3D view, the design PDF, the video and the customer's page (each lo
 3. A changed look makes the next design (Design 2) on the link and a new PDF, as a changed wall colour did (`L.mark` in `engine/link.js` reads all of a block). For you to decide: I would leave the keys of the look out of the mark of a design that is approved.
 4. A tap on a colour builds the whole scene again and counts the shade again, as the wall colour did. Fast enough here; if it is slow on the oldest phone, the shade need not be counted again for a look.
 5. The corner of a clay tile coping has no hip tile; a cornice has no brackets; no arches, jharokhas or perforated parapets (the last is agent 2's Perforated parapet).
-6. `tools/look/bench/blender/scene2.py` still draws the finishes of 6.21 (joints as a picture). I needed no reference render of the whole house.
 
 ## Assumptions
 
@@ -49,7 +49,7 @@ Shown in the 3D view, the design PDF, the video and the customer's page (each lo
 
 ## Changes wanted in files that are not mine
 
-`docs/next/a1-others.patch` has the exact old and new text (`patch -p1 < docs/next/a1-others.patch`), tried on a copy of this branch: @@PATCH@@
+`docs/next/a1-others.patch` has the exact old and new text (`patch -p1 < docs/next/a1-others.patch`), tried on a copy of this branch: `build611`, `build6172` and `looks700` pass with it, 83 checks.
 
 | File | What |
 |---|---|
