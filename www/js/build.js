@@ -773,7 +773,7 @@
       if (Array.isArray(par.secs) && !par.secs.length) delete par.secs;
     };
     // a parapet started on a mumty or a room is low and thin (Bharat, 10 Dec: "small 1,2 layers of bricks in height or maybe
-    // more"): two courses, half a brick; on the house and a floor, App settings' parapet
+    // more"): two courses, half a brick; on the house and a floor, Company settings' parapet
     const low = w0.kind === 'mumty' || w0.kind === 'room';
     // 6.14.3 (open point 313): a refusal of Stands on, The chajja edge, said under its wall until another chip is tapped
     let refused = null;
@@ -1527,7 +1527,7 @@
   const setFaces = setFacesNow;
   B.setFaces = setFaces;
   /* 6.3.2: the floor height of this plan, ours and the neighbours (before 6.3.2 this changed App
-     settings, and so every plan on the phone); a new plan takes it from App settings, Buildings */
+     settings, and so every plan on the phone); a new plan takes it from Company settings, Defaults for new plans */
   B.floorHeight = function () {
     const cur = A.floorH();
     pad({ title: 'Floor height of this plan', sub: 'Every building entered in floors.', value: cur, min: 2000, max: 6000, usual: [2700, 4200], usualName: 'a floor height', presets: FLOOR_PRESETS(cur),

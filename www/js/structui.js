@@ -1,7 +1,7 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
-/* 6.13.0: App settings, Structures (Bharat, 10 Dec 2026, 21:03: "in the app settings we gotta have robust form
+/* 6.13.0: Company settings, Structure types (Bharat, 10 Dec 2026, 21:03: "in the app settings we gotta have robust form
    and it should be all the things we need to work with the structure for the most accurate results"; 21:36:
    "build this one now and use proper terms in these").
    Structures lists the structure types by supplier; a type opens on its page (Basics, How it is built, Parts,

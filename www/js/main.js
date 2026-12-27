@@ -120,7 +120,7 @@
     // 7.0.0: a screen of js/appear.js or js/adding.js opens by a name of its own
     for (const m of [RP.appear, RP.adding]) if (sh && m && m.demo) m.demo(sh, q);
     if (sh === 'licences') RP.share.licences();
-    // build 161: the rendered files on this phone (App settings, Device, Videos and design PDFs)
+    // build 161: the rendered files on this phone (Phone settings, Videos and design PDFs)
     if (sh === 'rendered') RP.share.rendered();
     // 6.17.2: the wall colours of the house; the walls with a road alongside
     if (sh === 'wallcolour') RP.build.wallColour();
@@ -195,7 +195,7 @@
     await A.loadSettings();
     A.init();
     // the opening, on a cold start: begun by open.js with the page's first frame, or not at all (a page opened for a
-    // check, Reduce motion on); from here on motion.js has it. The company's own logo, when App settings have one, is
+    // check, Reduce motion on); from here on motion.js has it. The company's own logo, when Company settings have one, is
     // kept for the next start, where it stands in place of the ST Green words
     RP.motion.opening.start({ logo: (A.S.company && A.S.company.logo) || null });
     try { A.state.version = await (await fetch('version.json')).json(); } catch (e) { /* opened as a plain file */ }

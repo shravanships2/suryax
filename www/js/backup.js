@@ -32,7 +32,7 @@
   const list = (part) => { try { const v = JSON.parse(call('folderList', [part], '[]') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
   B.list = list;
   // build 161: the name a plan's design PDF or video goes by in the folder, from a plan or from its row in the list
-  // of plans; a file of one part deleted (a plan deleted with its files, the files deleted in App settings)
+  // of plans; a file of one part deleted (a plan deleted with its files, the files deleted in Phone settings)
   B.nameOf = (r, ext) => exportName(r && r.site ? r : { site: { customer: r && r.customer }, lead: { code: r && r.lead }, summary: r && r.summary }, ext);
   B.remove = (part, name) => !!(name && B.on() && call('folderDelete', [part, name], false));
 
@@ -159,7 +159,7 @@
   let wanted = false;
   B.ask = function () { wanted = true; call('folderAsk', [], null); };
   /* The first time on Home: what the folder is for, then the phone's own screen. Asked once; after
-     that the folder is switched on in App settings, This phone. */
+     that the folder is switched on in Phone settings. */
   B.prompt = async function () {
     if (B.state() !== 'ask' || (await RP.store.get('backup.asked'))) return;
     // not over another sheet (a lead opened from Arka, a login): the next time Home shows, then
@@ -201,6 +201,6 @@
       if (B.on()) { await B.flush(); await B.sweep(); await B.offer(); } else await B.prompt();
     } catch (e) { console.log('ROOFAPP backup ' + (e && e.message)); }
   };
-  /* the row in App settings, This phone */
+  /* the row in Phone settings */
   B.rowText = () => ({ ok: 'On', ask: 'Off', none: 'Android app only' })[B.state()];
 })(typeof globalThis !== 'undefined' ? globalThis : this);

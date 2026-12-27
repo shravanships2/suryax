@@ -280,7 +280,7 @@
 .li-was{z-index:90;pointer-events:none}
 .hero.over{position:fixed;z-index:90;margin:0;pointer-events:none}
 
-/* App settings, Video music: the button to listen to a track: larger to the finger than to the eye */
+/* Company settings, Music: the button to listen to a track: larger to the finger than to the eye */
 .vm-p{position:relative}
 .vm-p::before{content:"";position:absolute;inset:-12px -10px -12px -14px}
 /* a whole screen that waits: a soft sky, the loader, one line in the greeting's typeface */

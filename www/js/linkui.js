@@ -2,7 +2,7 @@
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
 /* 6.20.0, the design link in the app (docs/design-link-solution.md): one link to the customer in place of files. It
-   opens the design page (design.html, on the web at App settings, Documents, Design link): the roof in 3D, the sun, the
+   opens the design page (design.html, on the web at Company settings, Design link): the roof in 3D, the sun, the
    units, and the approval.
    - Send makes the link of the plan as it stands (Arka gives the code) and opens the customer's chat with the message.
      A changed plan makes Design 2; the first link keeps Design 1 and names the new one.
@@ -154,7 +154,7 @@
     S.designPage = host; S.designPageFrom = host ? 'team' : '';
     A.saveSettings(); draw();
   };
-  /* typed in App settings; true: kept in Arka for every phone */
+  /* typed in Company settings; true: kept in Arka for every phone */
   LU.setHost = async function (host, quiet) {
     const S = A.S, may = X().on() && !!(X().me() || {}).settings;
     S.designPage = host; S.designPageFrom = may ? 'wait' : '';

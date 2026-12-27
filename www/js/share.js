@@ -33,7 +33,7 @@
     try { return !!(N && N.shareFiles && N.shareFiles(JSON.stringify(list), text || '')); } catch (e) { return false; }
   };
   /* 6.18.2, build 159: the message that goes with the design PDF, the video or both (R.shareText), and what it needs.
-     The contact of the message is the company's: App settings, Company, Design queries (name, role, phone; his
+     The contact of the message is the company's: Company settings, Company, Design queries (name, role, phone; his
      words, 24 Dec: "call this (role) raj: phone number or office number"); without a contact phone, the first of the
      company's phone numbers. Not the person who shares (24 Dec, 03:28: "don't let the employee set company settings
      and all"). */
@@ -77,7 +77,7 @@
   };
   /* Build 161 ("in settings to purge the videos and pdfs from phone only the plan stays"): the rendered files on this
      phone: the videos and design PDFs the app holds for sharing, their copies in the SuryaX folder, and the kept
-     pages of the design documents. App settings, Device, Videos and design PDFs: what there is, and one button that
+     pages of the design documents. Phone settings, Videos and design PDFs: what there is, and one button that
      deletes it all. Plans stay; a file is rendered again when it is next opened or shared. */
   const mbText = (b) => (b >= 1048576 ? (b / 1048576).toFixed(b >= 104857600 ? 0 : 1) + ' MB' : b > 0 ? Math.max(1, Math.round(b / 1024)) + ' KB' : '0 KB');
   H.renderedState = async function () {
@@ -645,7 +645,7 @@
     if (await confirm({ title: 'Delete this plan?', text, yes: 'Delete', danger: true })) { A.state.plan = null; await H.dropPlan(id); A.showHome(); }
   };
 
-  /* Home's menu: who is logged in, then Plans, Learn and App settings, each row saying what it does */
+  /* Home's menu: who is logged in, then Plans, Training, Company settings and Phone settings, each row saying what it does */
   H.homeMenu = function () {
     const me = RP.arka.on() ? RP.arka.me() : null;
     sheet({ title: me ? me.name || me.phone || 'Menu' : 'Menu', sub: me ? 'Logged in with Arka' + (me.phone ? ' · ' + me.phone : '') : null, content: (api) => {

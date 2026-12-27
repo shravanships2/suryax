@@ -940,7 +940,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .hv-b.open{background:var(--mint);color:var(--tintd)}
 .hv-b:active{opacity:.82}
 .hv .cap{margin-top:6px}
-/* App settings, Pending setup: what is not set yet, in the amber of a thing that needs a look */
+/* Company settings, Pending setup: what is not set yet, in the amber of a thing that needs a look */
 .hv-h .hv-d.att{color:var(--goldink);font-weight:600}
 .c .s.att{color:var(--goldink)}
 

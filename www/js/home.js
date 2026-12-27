@@ -7,7 +7,7 @@
    animation or something on home page no ai slop animation").
    One screen, top to bottom: the head (the logo; the sync state and the person, who opens the menu), the greeting in
    the sky of the hour (6.19.1; until then the greeting as two lines and Sun today as a card of its own: the day, the
-   greeting, the one thing this day asks for, the sun on its path over the place of App settings, and under the horizon
+   greeting, the one thing this day asks for, the sun on its path over the city of Phone settings, and under the horizon
    sunrise, solar noon and sunset), Today (the site visits of 6.17.5), Plans (a search field, one row of filters with their counts, one list, the newest change first; each plan
    with the picture of its own 3D model; a lead with several plans is one row that opens), New plan.
    Filters, not tabs: a tab hides the rest, a filter narrows one list. Not linked is something to put right, so it is a
@@ -50,7 +50,7 @@
   }
   /* 6.19.1 (Bharat, 25 Dec 2026, 01:26: "greeting text preimum font and should feel like better greeting"). The words are
      in engine/greet.js, the typeface is Marcellus (css/motion.css), the sun is the logo's. The greeting goes by the
-     phone's own clock, as today's site visits do; the sky and the sun by the place of App settings. */
+     phone's own clock, as today's site visits do; the sky and the sun by the city of Phone settings. */
   const clock = (t) => { const m = Math.round(t * 60), hh = Math.floor(m / 60) % 24, mm = ((m % 60) + 60) % 60; return (hh % 12 || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' am' : ' pm'); };
   HM.clock = clock;
   /* the sun over the place now: { name, rise, noon, set, el, up, pm, f } (f: how far along the day's path it is, 0 at
