@@ -34,6 +34,8 @@ The order is the walk over the roof and that of his printed form, so a form is e
 **Pending measurements.** Only those that can change the result are counted (`sun-shade.md`), as one small number in the tray's head and on the Share tab; a tap goes through them one by one with the place marked. Everything else is one line,
 "Standard value used for 4 others". Before Send one line and two buttons: Measure now, Send anyway. **Nothing of it reaches the customer.**
 
+**A plan without panels sends nothing**: no document, message, video or link; the Share tab says why (`A.canSend`).
+
 **Full view** (the button at the top right of the 3D view, `full.js`): the whole screen for the model, in every tab, with everything working: select, move, measure. The phone's own bars go too. Undo shows for some seconds after a change; Back or the
 same button ends it. The options of the view stand folded in every tab and fold again after a choice.
 
@@ -52,6 +54,8 @@ same button ends it. The options of the view stand folded in every tab and fold 
 
 A plan's data: `plan.blocks [{ id, kind, on, pts or cx, cy, d, h, floors, above, over, roof, pitch, par, cont, m (what was measured), how }]`, `plan.made { t, r, o, a }` (the steps gone through; a plan without it is made),
 `plan.used`, `plan.scope`, `plan.use`.
+
+**What of a roof was measured** is said by one place, `PL.measured(w)`: of a roof-only plan the part, never the roof as it is drawn past it. The document, the customer's page and every card ask it; `part700` reads every word for it.
 
 ## Why it is so
 
