@@ -917,7 +917,8 @@
     // 6.15.1: a count on the Share tab while numbers are not measured or a fault is open (red with a fault); none when ready
     const sb = $('tabs').querySelector('[data-tab="share"]'), cnt = res && !t && !RP.adding.first1() ? A.measureCount() : { n: 0 };
     let bd = sb.querySelector('.bdg');
-    if (cnt.n) { if (!bd) { bd = h('span', { class: 'bdg' }); sb.appendChild(bd); } bd.textContent = cnt.n > 99 ? '99+' : String(cnt.n); bd.classList.toggle('bad', !!cnt.bad); } else if (bd) bd.remove();
+    // 7.0.0: one small count: on the Build tab it stands at the three steps (adding.js), so the tab then only tells of a fault
+    if (cnt.n && (cnt.bad || state.tab !== 'build')) { if (!bd) { bd = h('span', { class: 'bdg' }); sb.appendChild(bd); } bd.textContent = cnt.n > 99 ? '99+' : String(cnt.n); bd.classList.toggle('bad', !!cnt.bad); } else if (bd) bd.remove();
     $('edit').dataset.at = state.tab;
     renderTray();
     trayDraw();
