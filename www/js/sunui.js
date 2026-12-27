@@ -24,8 +24,8 @@
   /* the day shown, checked once and kept while nothing it depends on changes */
   let dayC = { key: null, v: null };
   function dayNow() {
-    const st = A.state, p = st.plan, res = st.res, key = JSON.stringify([p.view.day === 'today' ? SH.dayOf('today') : p.view.day, p.updated, p.blocks.length, p.tables.map((t) => [t.cx, t.cy, t.az, t.size, t.skip]), p.site.faces, A.S.checkFrom, A.S.checkTo]);
-    if (dayC.key !== key || dayC.res !== res) dayC = { key, res, v: SH.dayShade(res.W, res.tables, A.S, p.view.day, A.S.checkFrom, A.S.checkTo) };
+    const st = A.state, p = st.plan, res = st.res, key = JSON.stringify([p.view.day === 'today' ? SH.dayOf('today') : p.view.day, p.updated, p.blocks.length, p.tables.map((t) => [t.cx, t.cy, t.az, t.size, t.skip]), p.site.faces, A.PS().checkFrom, A.PS().checkTo]);
+    if (dayC.key !== key || dayC.res !== res) dayC = { key, res, v: SH.dayShade(res.W, res.tables, A.PS(), p.view.day, A.PS().checkFrom, A.PS().checkTo) };
     return dayC.v;
   }
   N.dayNow = dayNow;
@@ -50,7 +50,7 @@
       chip(st.score, 'Solar access', 'score', () => { st.score = !st.score; A.rebuild(); A.redraw(); }),
       chip(st.map, 'Irradiance map', 'map', () => RP.sunmap.toggle()),
       chip(st.zone, 'Shadow area', 'zone', () => { st.zone = !st.zone; A.rebuild(); A.redraw(); })));
-    const said = [st.score ? '<b>Solar access</b>: each panel by its share of the year. Green 95% and up, amber 85, orange 75, red below.' : '', st.zone ? '<b>Shadow area</b>: where a building 3 m taller than the house roof would shade it, ' + R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo) + ', all year.' : ''].filter(Boolean);
+    const said = [st.score ? '<b>Solar access</b>: each panel by its share of the year. Green 95% and up, amber 85, orange 75, red below.' : '', st.zone ? '<b>Shadow area</b>: where a building 3 m taller than the house roof would shade it, ' + R.hourText(A.PS().checkFrom) + ' to ' + R.hourText(A.PS().checkTo) + ', all year.' : ''].filter(Boolean);
     if (said.length) t.appendChild(h('p', { class: 'hint', html: said.join(' ') }));
 
     const sh = res && res.shade;
@@ -59,17 +59,17 @@
 
     // the time shown: it follows the slider
     nowRow = h('div', { class: 'kv', data: { sun: 'now' } });
-    const d = dayNow(), months = res.unitsMonth, mi = SH.dayOf(day).m - 1, hours = R.hourText(A.S.checkFrom) + ' to ' + R.hourText(A.S.checkTo);
+    const d = dayNow(), months = res.unitsMonth, mi = SH.dayOf(day).m - 1, hours = R.hourText(A.PS().checkFrom) + ' to ' + R.hourText(A.PS().checkTo);
     t.appendChild(h('div', { class: 'g', style: { marginTop: '10px' } }, nowRow));
     // the day shown, in the check hours
     t.appendChild(lbl((day === 'today' ? 'Today' : dayName(day)) + ', ' + hours));
     const runs = [];
     for (const s of d.steps) { const l = runs[runs.length - 1]; if (s.k) { if (l && l.on) l.b = s.h; else runs.push({ on: true, a: s.h, b: s.h }); } else if (l) l.on = false; }
-    const last = d.steps.length ? d.steps[d.steps.length - 1].h : A.S.checkTo, runText = runs.map((r) => R.hourText(r.a) + ' to ' + R.hourText(Math.min(last, r.b + 1 / 6))).join(' · ');
+    const last = d.steps.length ? d.steps[d.steps.length - 1].h : A.PS().checkTo, runText = runs.map((r) => R.hourText(r.a) + ' to ' + R.hourText(Math.min(last, r.b + 1 / 6))).join(' · ');
     t.appendChild(h('div', { class: 'g', data: { day: 'check' } },
       kv('Shadow-free period', d.panels ? (d.free ? R.hourText(d.free[0]) + ' to ' + R.hourText(d.free[1]) : 'None') : hours, null, { data: { row: 'free' } }),
       kv('Panels shaded', d.panels ? d.panels + ' of ' + d.n : 'None', d.panels ? runText : d.thin ? 'Thin shadow line of the ' + PLlow(R.shadeName(res.W, res.tables, d.thinId)) + ': ' + d.thin + (d.thin === 1 ? ' panel' : ' panels') : null, { data: { row: 'shaded' } }),
-      months ? kv('Average daily generation, ' + R.MONTHS[mi] + '*', (months[mi] / R.DAYS[mi]).toFixed(1) + ' units', null, { data: { row: 'avg' } }) : null));
+      months ? kv('Average daily generation*', (months[mi] / R.DAYS[mi]).toFixed(1) + ' units', R.MONTHS[mi], { data: { row: 'avg' } }) : null));
 
     // the year
     t.appendChild(lbl('Annual', 'Annual shade analysis', () => N.year(), { year: 1 }));
@@ -79,7 +79,7 @@
       const L = A.mainLine(), Y = res.year;
       t.appendChild(h('div', { class: 'g', data: { main: L ? L.state : 'wait' } }, !L || L.state === 'wait' ? RP.motion.row('sun', 'Calculating annual shade')
         : L.state === 'ok' ? kv('Panels shaded', 'None all year', hours)
-          : kv('Panels shaded, maximum on one day', L.n + ' of ' + res.count, R.whenText(Y).replace(/^o/, 'O') + ', ' + hours, { onclick: () => A.setDay(R.dayKey(Y.worst)) })));
+          : kv('Panels shaded', L.n + ' of ' + res.count, 'Maximum on one day · ' + R.whenText(Y) + ', ' + hours, { onclick: () => A.setDay(R.dayKey(Y.worst)) })));
       const all = [...sh.panels.values()].flat(), low = Math.min(...all.map((x) => x.score)), g = R.rangeOf(p, A.S, res);
       t.appendChild(h('div', { class: 'cards yr' },
         cd('Solar access', pc(sh.score), g && pc(g.access[0]) !== pc(g.access[1]) ? pc(g.access[0]).replace('%', '') + ' to ' + pc(g.access[1]) : 'lowest panel ' + pc(low), { data: { y: 'access' } }),
@@ -96,20 +96,18 @@
     else if (!y.objects.length) t.appendChild(h('div', { class: 'g', data: { objects: 0 } }, kv('No shading', 'All year')));
     else t.appendChild(h('div', { class: 'g', data: { objects: y.objects.length } }, y.objects.map((o) => kv(o.name, (o.thin ? '' : o.panels + (o.panels === 1 ? ' panel' : ' panels') + ' · up to ' + R.minText(o.minutes)) || o.panels + (o.panels === 1 ? ' panel' : ' panels'), (o.thin ? 'Thin shadow line · ' : '') + R.periodsText(o.periods) + ' · ' + R.hourText(o.from) + ' to ' + R.hourText(o.to), { data: { obj: o.id }, onclick: () => N.showYear(o) }))));
     // what a neighbour may build
-    if (sh && res.W.roots.some((w) => !w.own && w.kind === 'neighbour')) t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } }, h('button', { class: 'kv', data: { act: 'whatif' }, onclick: () => N.whatIf() }, h('span', { class: 'k' }, 'Scenario: neighbouring building one floor higher', h('small', { text: 'Shading and generation with each neighbouring building one floor higher' })), h('span', { class: 'vv', html: icon('chev', 18) }))));
+    if (sh && res.W.roots.some((w) => !w.own && w.kind === 'neighbour')) t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } }, h('button', { class: 'kv', data: { act: 'whatif' }, onclick: () => N.whatIf() }, h('span', { class: 'k' }, 'Neighbours one floor higher', h('small', { text: 'Scenario: shading and generation' })), h('span', { class: 'vv', html: icon('chev', 18) }))));
     // the months
     if (months && res.units > 0) {
-      const mx = Math.max(...months), mn = Math.min(...months);
       t.appendChild(lbl('Monthly generation*', 'Generation', () => RP.solarui.generation(), { gen: 'sheet' }));
-      t.appendChild(h('div', { class: 'gen mini' }, h('div', { class: 'bars' }, months.map((v, i) => h('div', { class: 'bar' + (v < mx * 0.7 ? ' lo' : ''), data: { m: i } }, h('b', { text: String(Math.round(v)) }), h('i', { style: { height: Math.max(3, Math.round((v / mx) * 62)) + 'px' } })))), h('div', { class: 'mon' }, MON.map((m) => h('span', { text: m[0] })))));
-      t.appendChild(h('p', { class: 'hint', text: 'Minimum ' + MON[months.indexOf(mn)] + ' ' + U.num(Math.round(mn)) + ', maximum ' + MON[months.indexOf(mx)] + ' ' + U.num(Math.round(mx)) + ' units.' }));
+      t.appendChild(h('div', { class: 'gen mini' }, RP.ui.monthBars(months)));
     }
     t.appendChild(h('p', { class: 'hint', text: RP.doc.estimate(A.PS()) }));
     N.slider();
   };
   /* what shades the panels at the time shown */
   function nowText() {
-    const st = A.state, res = st.res, v = st.plan.view, s = SH.dayShade(res.W, res.tables, A.S, v.day, v.time, v.time, 1), x = s.steps[0];
+    const st = A.state, res = st.res, v = st.plan.view, s = SH.dayShade(res.W, res.tables, A.PS(), v.day, v.time, v.time, 1), x = s.steps[0];
     if (!x || x.el <= 1) return 'The sun is down';
     if (!x.k) return 'No panels shaded';
     const names = x.by.slice(0, 2).map((b) => PLlow(R.shadeName(res.W, res.tables, b.id)));
@@ -122,7 +120,7 @@
     const D = SH.dayOf(A.state.plan.view.day);
     let m = D.m, d = D.d;
     const set = () => A.setDay(m + '-' + d);
-    sheet({ title: 'Date', sub: 'The sun of any day of the year.', content: (api) => {
+    sheet({ title: 'Date', content: (api) => {
       d = Math.min(d, R.DAYS[m - 1]);
       const word = h('b', { class: 'num', text: d + ' ' + R.MONTHS[m - 1] }), inp = h('input', { type: 'range', min: '1', max: String(R.DAYS[m - 1]), step: '1', value: String(d), 'aria-label': 'Day of the month' });
       inp.addEventListener('input', () => { d = Number(inp.value); word.textContent = d + ' ' + R.MONTHS[m - 1]; });
@@ -141,9 +139,9 @@
     // 7.0.0: the shade over the whole year, as the main line says it; without units per kW the solar access
     const none = w.now.units == null, yearOf = (y) => (y && y.days ? y.panels + ' of ' + res.count + ' panels shaded, ' + R.whenText(y) : 'shadow-free all year'), val = (x) => (none ? pc(x.access) : r10(x.units));
     const row = (label, sub, x, data) => { const cut = none ? 1 - x.access / w.now.access : w.now.units > 0 ? 1 - x.units / w.now.units : 0; return h('div', { class: 'kv', data }, h('span', { class: 'k' }, label, h('small', { text: sub + ' · ' + yearOf(x.year) })), h('span', { class: 'vv' + (cut > 0.05 ? ' red' : cut > 0.005 ? ' gold' : ' dark'), text: val(x) + (cut > 0.0005 ? ' (' + (cut * 100).toFixed(cut < 0.1 ? 1 : 0) + '% less)' : '') })); };
-    sheet({ title: 'Scenario: neighbouring building one floor higher', sub: (none ? 'Solar access now ' + pc(w.now.access) : 'Generation* now ' + r10(w.now.units) + ' units a year') + ', ' + yearOf(w.now.year) + '.', tall: true, content: () => [
+    sheet({ title: 'Neighbours one floor higher', sub: (none ? 'Solar access now ' + pc(w.now.access) : 'Generation* now ' + r10(w.now.units) + ' units a year') + ', ' + yearOf(w.now.year) + '.', tall: true, content: () => [
       h('div', { class: 'g' }, w.list.map((x) => row(x.label, 'One floor more, ' + U.mm(x.floorH) + ' mm', x, { what: x.id })), w.all ? row('All of them', 'One floor more each', w.all, { what: 'all' }) : null),
-      h('p', { class: 'hint', text: 'The plan is not changed. For the customer: the stated generation holds while the buildings around the roof remain as they are.' }),
+      h('p', { class: 'hint', text: 'The plan is not changed. Its generation holds while the buildings around the roof remain as they are.' }),
       h('p', { class: 'hint', text: RP.doc.estimate(A.PS()) }),
     ] });
   };
@@ -163,7 +161,7 @@
   N.year = function () {
     const S = A.S;
     let api = null;
-    api = sheet({ title: 'Annual shade analysis', sub: 'Every day of the year, every 10 minutes, from the site as built here.', tall: true, content: () => {
+    api = sheet({ title: 'Annual shade analysis', sub: 'Every day of the year, every 10 minutes', tall: true, content: () => {
       const y = A.yearNow();
       if (!y) {
         // while the panels are being placed there is nothing to work out yet: look again in a moment
@@ -186,7 +184,7 @@
           h('span', { class: 'k' }, o.name, h('small', { text: 'If ' + U.mm(o.up) + ' mm taller than entered: ' + R.periodsText(o.periods) + ', ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) })),
           h('span', { class: 'vv gold', text: 'Measure its height' })))));
       }
-      out.push(h('p', { class: 'hint', text: 'A panel is counted in shade when half or more of the direct sun is stopped on any part of it. A height 300 mm more or less moves a period by a few days: measure heights, do not count floors. Tap a row to see its shadow on its worst day.' }));
+      out.push(h('p', { class: 'hint', text: 'In shade: half or more of the direct sun stopped on any part of the panel. 300 mm of height moves a period by a few days: measured heights only.' }));
       return out;
     } });
     return api;

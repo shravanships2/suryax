@@ -23,7 +23,7 @@
   let held = null;
   // 6.19.0: until when a click on the view is not one (the finger that made it moved the view)
   let noClick = 0;
-  // 6.5: the house is locked in place (App settings, Buildings, House position): said once a session
+  // 6.5: the house is locked in place (Phone settings, House position locked): said once a session
   let lockTold = false;
   const locked = (w) => !!(w && A.S.lockHouse !== false && A.state.res && A.state.res.W.house && w.id === A.state.res.W.house.id);
   E.locked = locked;
@@ -284,7 +284,7 @@
       if (locked(w)) {
         f.role = 'cam';
         if (!asHandle) CAM.down(f.id, f.x, f.y);
-        if (!lockTold) { lockTold = true; toast('House position is locked. To unlock: App settings, Defaults for new plans, House position.'); }
+        if (!lockTold) { lockTold = true; toast('House position is locked: Phone settings.'); }
         return;
       }
       // 6.3: a balcony or a chajja keeps to the walls of its building: it slides along them, round the corners
@@ -458,7 +458,7 @@
           if (b && b.shape === 'prism' && !b.k.item && b.id !== on && G.inPoly(b.inner, hit.p[0], hit.p[1])) { on = b.id; buzz(15); }
         }
         const surf = W.by.get(on);
-        const gapW = st.plan.solar.wallGap != null ? st.plan.solar.wallGap : A.S.wallGap;
+        const gapW = st.plan.solar.wallGap != null ? st.plan.solar.wallGap : A.PS().wallGap;
         const usable = surf ? G.inset(surf.inner, gapW) : null;
         const others = st.res.tables.filter((x) => !drag.list.includes(x) && x.on === on && (x.ours || !g.ours));
         const tg = (usable ? edgesOf(usable) : []).concat(...others.map((o) => edgesOf(G.inset(o.foot, -100) || o.foot)));
@@ -548,7 +548,7 @@
         const b = p.blocks.find((x) => x.id === d.w.id);
         if (!b) return;
         b.pts = d.next;
-        if (b.m) delete b.m.pos;
+        if (b.m) { delete b.m.pos; delete b.m.at; }
         // onto another building: the same height above the ground, counted from that building's foot
         if (d.host !== d.host0) { b.on = d.host.id; b.lift = Math.max(0, Math.round(d.w.z0 - d.host.base)); }
       });
@@ -560,7 +560,7 @@
         PL.moveBy(p, d.ids, d.dx, d.dy);
         const b = p.blocks.find((x) => x.id === d.w.id);
         if (d.parent !== d.w.parent) b.on = d.parent;
-        if (b.m) delete b.m.pos;
+        if (b.m) { delete b.m.pos; delete b.m.at; }
       });
       return;
     }
@@ -680,7 +680,7 @@
 
   /* ---------- the handles on the picked block or table ---------- */
   let nodes = [];
-  function clear() { for (const n of nodes) n.remove(); nodes = []; }
+  function clear() { for (const n of nodes) n.remove(); nodes = []; if (layer) layer.classList.remove('foot'); }
   const scr = (x, y, z) => SC.toScreen(x, y, z);
   /* o.inside: shown only where it is on the screen (else none); otherwise a handle past the edge of the
      view is brought in, so it can be touched (a big block filling the view put its arrow and dots past
@@ -782,7 +782,14 @@
     for (const l of lines) n.appendChild(h('div', { text: l }));
     layer.appendChild(n);
     nodes.push(n);
+    inView(n, xy);
+    // over a handle or a button of the view that is in its way
+    const w = n.offsetWidth / 2, h2 = n.offsetHeight, x = parseFloat(n.style.left); let y = xy[1] - 18;
+    for (const r of handles().concat(busy().filter((q) => !q.pill)).sort((a, b) => b[1] - a[1])) if (x + w > r[0] && x - w < r[2] && y > r[1] && y - h2 < r[3]) y = r[1] - 6;
+    if (y - h2 > 4) n.style.top = y + 'px';
   }
+  /* 7.0.0: a tag stands over its point and inside the view ("Front block 5 is 238 mm on wall 2" began outside the screen) */
+  function inView(n, xy) { const w = n.offsetWidth / 2 + 8; n.style.left = Math.max(w, Math.min(layer.clientWidth - w, xy[0])) + 'px'; }
   /* the top outline of a block: where things on it stand, or its kerb */
   const topZ = (w) => (w.shape === 'zone' ? w.base : w.shape === 'hole' ? w.base + w.h : w.z1);
 
@@ -796,6 +803,7 @@
     tagNode.style.left = s[0] + 'px'; tagNode.style.top = s[1] - 18 + 'px';
     tagNode.innerHTML = '';
     for (const l of drag.tag) tagNode.appendChild(h('div', { text: l }));
+    inView(tagNode, s);
   }
   /* ---------- 6.17.4: the dimension being entered, on the model (the eighth paper, 5 D; board 6) ----------
      The number pad says which two points its number lies between (mm, [x, y, z]); a line with a tick at each end is
@@ -909,11 +917,12 @@
   }
   /* 7.0.0: what adding.js draws on the model with: a label, a line between two points of the screen, a bar of buttons; the size of the view */
   let busyNow = null;
-  const busy = () => { if (!busyNow) { const v = view.getBoundingClientRect(); busyNow = [...view.querySelectorAll('.view-tl > *, .view-tr, .bartab, .view-bl > *, .sunlegend, .fullb, .fullu')].filter((n) => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden').map((n) => { const r = n.getBoundingClientRect(); return [r.left - v.left, r.top - v.top, r.right - v.left, r.bottom - v.top]; }); } return busyNow; };
+  const busy = () => { const size = view.clientWidth + ' ' + view.clientHeight; if (!busyNow || busyNow.size !== size) { const v = view.getBoundingClientRect(); busyNow = [...view.querySelectorAll('.view-tl > *, .view-tr, .bartab, .view-bl > *, .sunlegend, .fullb, .fullu')].filter((n) => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden').map((n) => { const r = n.getBoundingClientRect(); return Object.assign([r.left - v.left, r.top - v.top, r.right - v.left, r.bottom - v.top], { pill: n.id === 'statePill', turn: n.id === 'turnPad' }); }); busyNow.size = size; } return busyNow; };   // (looked at again when the view has another height: the tray lowered or raised)
   const handles = () => [...layer.querySelectorAll('.hd')].map((n) => { const x = parseFloat(n.style.left), y = parseFloat(n.style.top); return [x - 25, y - 25, x + 25, y + 25]; }).filter((r) => isFinite(r[0]));
   const tools = () => ({ label, scr, busy, handles, size: [view.clientWidth, view.clientHeight],
     line: (a, b, cls) => { const f = (v) => Math.round(v * 10) / 10, d = 'M' + f(a[0]) + ' ' + f(a[1]) + 'L' + f(b[0]) + ' ' + f(b[1]), n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('class', 'ad-ln' + (cls ? ' ' + cls : '')); n.innerHTML = '<path class="o" d="' + d + '"/><path d="' + d + '"/>'; layer.appendChild(n); nodes.push(n); },
-    put: (el) => { layer.appendChild(el); nodes.push(el); } });
+    // (the bar of actions in the lower half of the view, so many px from its foot: a result that opens there as a line, for a moment, stands above it: css .overlay.foot)
+    put: (el) => { layer.appendChild(el); nodes.push(el); if (Number(el.dataset.foot)) { layer.classList.add('foot'); view.style.setProperty('--bar', el.dataset.foot + 'px'); } } });
   E.refresh = function () {
     const st = A.state;
     busyNow = null;
@@ -928,7 +937,8 @@
         // 6.11 (Bharat, 10 Dec: "don't show the opening of door thing ... only when we wanna check it ... and give warning
         // if it is colliding otherwise don't show it by default"): while its Door sheet is open, or when it is blocked
         const D = w && w.kind === 'mumty' ? RP.plan.doorOf(w, st.res.W) : null;
-        const shut = D && (st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id);
+        // (7.0.0: not by a table that is not drawn: while a new plan is built up the last layout stands unseen in the plan)
+        const shut = D && (st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id && !(RP.adding.hide() && /by Table/.test(i.short || '')));
         if (D && D.swing && (shut || st.doorOpen === w.id)) marks.push({ poly: D.swing, z: D.z, w: 45, fill: true, color: (st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'bad' : 'ok', leaf: { a: D.H, b: [D.H[0] + D.e.n[0] * D.w, D.H[1] + D.e.n[1] * D.w], h: D.h } });
       }
       else if (st.sel.kind === 'la') { const L = A.la(st.sel.id); if (L) marks.push({ poly: G.circle(L.foot[0], L.foot[1], 260, 20), z: L.on === 'pillar' ? L.base : L.foot[2] + RP.la.FOOT + 60, w: 50 }); }
@@ -972,15 +982,22 @@
         const n = handle('corner' + (corner === i ? ' on' : ''), s, '<i></i>', (start) => cornerDrag(w, i, start));
         n.dataset.i = i;
       });
-      poly.forEach((v, i) => {
-        const e = G.edge(poly, i), m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
-        const s = scr(m[0], m[1], z);
-        if (!s) return;
-        handle('plus', s, icon('plus', 16, 3), () => ({ tap: () => addCorner(w, i) }));
-        const lab = out(s, 30);
-        const measured = w.b.m && w.b.m['e' + i];
-        label(lab, '<small>' + (i + 1) + '</small>' + U.mm(e.len), measured ? 'm' : '', () => typeEdge(w, i));
-      });
+      const mids = poly.map((v, i) => { const e = G.edge(poly, i), s = scr((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2, z); if (s) handle('plus', s, icon('plus', 16, 3), () => ({ tap: () => addCorner(w, i) })); return s && { e, s, i }; }).filter(Boolean);
+      // 7.0.0: the length of each wall beside its +, whole on the view: not past its edge, nor under a button of the view, a handle or another length (at 360 px the length of a side
+      // wall was cut by the edge or lay under Full view)
+      const vw = view.clientWidth, vh = view.clientHeight, taken = busy().concat(handles().map((r) => [r[0] + 9, r[1] + 9, r[2] - 9, r[3] - 9]));
+      for (const { e, s, i } of mids) {
+        const text = U.mm(e.len), hw = text.length * 3.8 + 19, hh = 14, a = scr(e.a[0], e.a[1], z), b = scr(e.b[0], e.b[1], z), L = a && b ? Math.hypot(b[0] - a[0], b[1] - a[1]) || 1 : 1, u = a && b ? [(b[0] - a[0]) / L, (b[1] - a[1]) / L] : [0, 1];
+        let best = null;
+        for (const d of [30, 42, 56, 72, 90]) for (const t of [0, 26, -26, 52, -52, 78, -78]) {
+          if (best) break;
+          const o = out(s, d), q = [Math.max(hw + 5, Math.min(vw - hw - 5, o[0] + u[0] * t)), Math.max(hh + 5, Math.min(vh - hh - 5, o[1] + u[1] * t))], r = [q[0] - hw, q[1] - hh, q[0] + hw, q[1] + hh];
+          if (!taken.some((k) => r[0] < k[2] + 3 && r[2] > k[0] - 3 && r[1] < k[3] + 3 && r[3] > k[1] - 3)) best = { q, r };
+        }
+        const q = best ? best.q : [Math.max(hw + 5, Math.min(vw - hw - 5, out(s, 30)[0])), Math.max(hh + 5, Math.min(vh - hh - 5, out(s, 30)[1]))];
+        taken.push([q[0] - hw, q[1] - hh, q[0] + hw, q[1] + hh]);
+        label(q, '<small>' + (i + 1) + '</small>' + text, w.b.m && w.b.m['e' + i] ? 'm' : '', () => typeEdge(w, i));
+      }
       return;
     }
     // 6.14 (Bharat, 11 Dec: "put small marks on walls so that we know which wall is which"): the numbers of the walls,
@@ -1470,7 +1487,7 @@
   };
   function typeEdge(w, i, run) {
     const e = G.edge(G.ccw(w.b.pts), i), z = w.z1 != null ? w.z1 : w.base + (w.h || 0);
-    RP.ui.pad({ run: run && run.then ? run : null, dim: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, title: 'Wall ' + (i + 1) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'Taped length, inside the parapet.' : 'Taped length.') + ' The adjoining wall is adjusted to match.', value: Math.round(e.len), min: 50, max: 300000,
+    RP.ui.pad({ run: run && run.then ? run : null, dim: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, title: 'Wall ' + (i + 1) + ' of ' + RP.plan.theName(w.label), sub: (w.ins ? 'Inside the parapet.' : '') + ' The adjoining wall is adjusted.', value: Math.round(e.len), min: 50, max: 300000,
       check: RP.build.fitCheck(w, Math.round(e.len), (b, p, v) => { const old = b.pts.map((q) => q.slice()); b.pts = PL.edgeLenPts(b.pts, i, v); if (w.k.room) PL.followWalls(p, b.id, old); }),
       onDone: (v, how) => {
       A.change((p) => {

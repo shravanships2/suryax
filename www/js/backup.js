@@ -32,7 +32,7 @@
   const list = (part) => { try { const v = JSON.parse(call('folderList', [part], '[]') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
   B.list = list;
   // build 161: the name a plan's design PDF or video goes by in the folder, from a plan or from its row in the list
-  // of plans; a file of one part deleted (a plan deleted with its files, the files deleted in App settings)
+  // of plans; a file of one part deleted (a plan deleted with its files, the files deleted in Phone settings)
   B.nameOf = (r, ext) => exportName(r && r.site ? r : { site: { customer: r && r.customer }, lead: { code: r && r.lead }, summary: r && r.summary }, ext);
   B.remove = (part, name) => !!(name && B.on() && call('folderDelete', [part, name], false));
 
@@ -141,7 +141,7 @@
     const files = await B.missing();
     if (!files.length || A.state.screen !== 'home' || document.querySelector('.sheet')) return;
     offered = true;
-    sheet({ title: 'Plans found on this phone', sub: files.length + (files.length === 1 ? ' plan' : ' plans') + ' in ' + B.path() + (files.length === 1 ? ' is' : ' are') + ' not in the plan list. Retained from an earlier installation.', content: (api) => [
+    sheet({ title: 'Plans found on this phone', sub: files.length + (files.length === 1 ? ' plan' : ' plans') + ' of an earlier installation, in ' + B.path() + '.', content: (api) => [
       h('div', { class: 'acts pad', data: { backup: 'offer' } },
         h('button', { class: 'bt f bl', onclick: async () => { api.close(); await B.restoreAll(files); } }, ic('download', 18), files.length === 1 ? 'Restore the plan' : 'Restore ' + files.length + ' plans'),
         h('button', { class: 'bt gy bl', style: { marginTop: '10px' }, text: 'Not now', onclick: () => api.close() })),
@@ -159,7 +159,7 @@
   let wanted = false;
   B.ask = function () { wanted = true; call('folderAsk', [], null); };
   /* The first time on Home: what the folder is for, then the phone's own screen. Asked once; after
-     that the folder is switched on in App settings, This phone. */
+     that the folder is switched on in Phone settings. */
   B.prompt = async function () {
     if (B.state() !== 'ask' || (await RP.store.get('backup.asked'))) return;
     // not over another sheet (a lead opened from Arka, a login): the next time Home shows, then
@@ -171,8 +171,8 @@
   B.sheet = function () {
     const st = B.state(), on = st === 'ok';
     const count = (part) => list(part).length;
-    sheet({ title: 'Backup folder', sub: on ? 'On. Copies are kept in ' + B.path() + ' on this phone.' : 'Off. Allow folder access once to enable automatic backup.', content: (api) => [
-      h('p', { class: 'cap', style: { margin: '0 18px 12px' }, text: 'A copy of every plan, shared design PDF and video is saved in ' + B.path() + '. The folder is retained after an uninstall, and plans are restored after a reinstall. No file in it is uploaded.' }),
+    sheet({ title: 'Backup folder', sub: on ? 'On. Copies in ' + B.path() + '.' : 'Off. Folder access is required once.', content: (api) => [
+      h('p', { class: 'cap', style: { marginBottom: '12px' }, text: 'Every plan, shared design PDF and video. Retained after an uninstall; plans are restored after a reinstall. No file is uploaded.' }),
       on ? h('div', { class: 'g', data: { backup: 'on' } },
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Plans' }), h('span', { class: 'vv dark', text: String(count('Plans')) })),
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Design PDFs' }), h('span', { class: 'vv dark', text: String(count('PDF')) })),
@@ -201,6 +201,6 @@
       if (B.on()) { await B.flush(); await B.sweep(); await B.offer(); } else await B.prompt();
     } catch (e) { console.log('ROOFAPP backup ' + (e && e.message)); }
   };
-  /* the row in App settings, This phone */
+  /* the row in Phone settings */
   B.rowText = () => ({ ok: 'On', ask: 'Off', none: 'Android app only' })[B.state()];
 })(typeof globalThis !== 'undefined' ? globalThis : this);

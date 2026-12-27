@@ -2,7 +2,7 @@
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
 /* 6.20.0, the design link in the app (docs/design-link-solution.md): one link to the customer in place of files. It
-   opens the design page (design.html, on the web at App settings, Documents, Design link): the roof in 3D, the sun, the
+   opens the design page (design.html, on the web at Company settings, Design link): the roof in 3D, the sun, the
    units, and the approval.
    - Send makes the link of the plan as it stands (Arka gives the code) and opens the customer's chat with the message.
      A changed plan makes Design 2; the first link keeps Design 1 and names the new one.
@@ -29,6 +29,7 @@
     return day(d) + (long ? ', ' + clock(d) : '');
   }
   LU.when = when;
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const span = (s) => (s < 60 ? Math.max(1, Math.round(s)) + ' s' : Math.round(s / 60) + ' min');
   const PART = { cover: 'Overview', position: 'Position on the roof', structure: 'Structure', sun: 'Sun and shade', access: 'Sunlight on the roof', generation: 'Generation', equipment: 'Equipment', next: 'Next steps', approval: 'Approval', model: 'Full view' };
   const HOW = { link: 'On the design page', visit: 'At the visit, on the phone of the team', paper: 'On paper', whatsapp: 'On WhatsApp' };
@@ -154,7 +155,7 @@
     S.designPage = host; S.designPageFrom = host ? 'team' : '';
     A.saveSettings(); draw();
   };
-  /* typed in App settings; true: kept in Arka for every phone */
+  /* typed in Company settings; true: kept in Arka for every phone */
   LU.setHost = async function (host, quiet) {
     const S = A.S, may = X().on() && !!(X().me() || {}).settings;
     S.designPage = host; S.designPageFrom = may ? 'wait' : '';
@@ -220,14 +221,15 @@
     } finally { wait.gone(); }
   };
 
-  const short = (t) => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > 64 ? s.slice(0, 62).trim() + '\u2026' : s; };
+  const short = (t, n) => { const s = String(t || '').replace(/\s+/g, ' ').trim(), m = n || 64; return s.length > m ? s.slice(0, m - 2).trim() + '\u2026' : s; };
   /* ---------- where it stands, in one line ---------- */
   /* { key, sub, att (it asks for something), send (the word of the button), good } of the open plan */
   LU.status = function () {
     const p = A.state.plan, L = p ? LU.of(p.id) : null, on = L && !L.off, now = on && fresh(p, L);
     if (!p) return { key: 'none', sub: '' };
     if (A.state.temp) return { key: 'temp', sub: 'Preview of the customer\'s page' };
-    if (!A.S.designPage) return { key: 'setup', sub: 'Design page address not set', att: true, send: 'Set up' };
+    // (7.0.0: only the Owner can set it: for the others it is said, without a button)
+    if (!A.S.designPage) return { key: 'setup', sub: 'Design page address not set', att: true, send: RP.company.may() ? 'Set up' : '' };
     if (!X().on()) return { key: 'login', sub: 'Requires the Arka login' };
     if (!p.lead || !p.lead.id) return { key: 'lead', sub: 'Plan not linked to a lead', att: true, send: 'Link' };
     if (!A.state.res || !A.state.res.count) return { key: 'empty', sub: 'No panels on this plan' };
@@ -265,7 +267,7 @@
   LU.send = async function (o) {
     o = o || {};
     const s = LU.status();
-    if (['temp', 'setup', 'login', 'lead', 'empty'].includes(s.key)) { if (s.key === 'setup' || s.key === 'lead') act(s); else toast(s.key === 'temp' ? 'Sample plan. The design link is sent from a customer\'s plan.' : s.sub); return; }
+    if (['temp', 'setup', 'login', 'lead', 'empty'].includes(s.key)) { if ((s.key === 'setup' && RP.company.may()) || s.key === 'lead') act(s); else toast(s.key === 'temp' ? 'Sample plan. The design link is sent from a customer\'s plan.' : s.sub); return; }
     const p = A.state.plan, was = LU.of(p.id);
     let L = LU.current(), note = o.note;
     // a revised design: what changed, in his words (or nothing), before it goes
@@ -316,7 +318,7 @@
     // sheet asks too): then this one brings nothing new, and the signature of the customer stayed out of the sheet
     let timer = 0, seen = '';
     const known = () => JSON.stringify([mine().all[p.id] || null, LU.of(p.id) || null]);
-    const api = sheet({ title: 'Design link', sub: '3D page for the customer: the roof, the sun, the units, the approval', tall: true, cls: 'lk', content: (me) => { seen = known(); return body(me); }, onClose: () => clearInterval(timer) });
+    const api = sheet({ title: 'Design link', tall: true, cls: 'lk', content: (me) => { seen = known(); return body(me); }, onClose: () => clearInterval(timer) });
     const ask = () => { if (LU.of(p.id)) LU.refresh(p.id).then(() => { if (api.isOpen() && known() !== seen) { api.refresh(); draw(); } }).catch(() => {}); };
     ask();
     timer = setInterval(() => { if (!document.hidden) ask(); }, 20000);
@@ -333,17 +335,18 @@
     // the next step, one button
     const late = s.key === 'sent' && Date.now() - new Date(L.sent_at).getTime() > 20 * 3600000;
     const main = s.send ? [s.key === 'setup' ? 'Set the address' : s.key === 'lead' ? 'Select lead' : s.key === 'none' || s.key === 'made' || s.key === 'off' ? 'Send design link' : s.send, () => act(s)] : late ? ['Send reminder', () => LU.send({ remind: true })] : null;
-    if (main) out.push(h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'linkmain' }, onclick: () => { api.close(); setTimeout(main[1], 200); } }, ic(s.key === 'setup' ? 'gear' : s.key === 'lead' ? 'user' : 'wa', 18), main[0])));
-    if (RP.testapp && RP.testapp.on) out.push(h('p', { class: 'cap', data: { note: 'testapp' }, text: 'SuryaX Test: the link does not open on the web. Preview shows the customer\'s page.' }));
+    // 7.0.0 (the lead, 27 Dec): Preview is the second full button under it, no tile alone in a row
+    out.push(h('div', { class: 'acts pad' }, main ? h('button', { class: 'bt f bl', data: { act: 'linkmain' }, onclick: () => { api.close(); setTimeout(main[1], 200); } }, ic(s.key === 'setup' ? 'gear' : s.key === 'lead' ? 'user' : 'wa', 18), main[0]) : null,
+      h('button', { class: 'bt tn bl', data: { q: 'preview' }, onclick: () => { api.close(); LU.preview(); } }, ic('cube', 18), 'Preview')));
+    if (RP.testapp && RP.testapp.on) out.push(h('p', { class: 'cap', data: { note: 'testapp' }, text: 'SuryaX Test: the link does not open on the web.' }));
     // what can be done with it
     const url = LU.url(L && !L.off ? L : null);
     const tile = (ico, label, fn, key) => h('button', { data: { q: key }, onclick: fn }, h('span', { class: 'it soft', html: icon(ico, 22) }), h('span', { text: label }));
-    out.push(h('div', { class: 'qa lk-qa' },
-      tile('cube', 'Preview', () => { api.close(); LU.preview(); }, 'preview'),
-      url && now ? tile('wa', main ? 'Send' : 'Send again', () => { api.close(); setTimeout(() => LU.send(), 200); }, 'again') : null,
-      url ? tile('copy', 'Copy link', () => copy(url), 'copy') : null,
-      url ? tile('qr', 'QR code', () => LU.qrSheet(url, L), 'qr') : null));
-    if (!L) { out.push(h('p', { class: 'cap', text: 'The customer reviews the roof in 3D, approves the design or requests a change on the page. Openings, requests and the approval are shown here and on Home.' })); return out; }
+    if (url) out.push(h('div', { class: 'qa lk-qa three' },
+      now ? tile('wa', main ? 'Send' : 'Send again', () => { api.close(); setTimeout(() => LU.send(), 200); }, 'again') : null,
+      tile('copy', 'Copy link', () => copy(url), 'copy'),
+      tile('qr', 'QR code', () => LU.qrSheet(url, L), 'qr')));
+    if (!L) return out;
     // the changes the customer asks for, with the spot shown on the roof
     const asks = L.requests || [];
     if (asks.length) out.push(h('div', { class: 'lbl', text: 'Change requests' }), h('div', { class: 'g', data: { list: 'asks' } }, asks.map((q) => h('div', { class: 'c lk-ask' + (q.done_at ? ' ok' : ''), data: { ask: q.id } },
@@ -353,14 +356,14 @@
     // what the customer did
     const parts = Object.entries(L.parts || {}).filter((x) => PART[x[0]] && x[1] >= 3).sort((a, b) => b[1] - a[1]).slice(0, 4);
     out.push(h('div', { class: 'lbl', text: 'Activity, Design ' + L.rev }), h('div', { class: 'g', data: { list: 'activity' } },
-      kv('Created', L.made_by || null, when(L.made_at, true)),
-      kv('Sent', L.sent_by || null, L.sent_at ? when(L.sent_at, true) : 'Not sent'),
+      kv('Created', L.made_by || null, cap(when(L.made_at, true))),
+      kv('Sent', L.sent_by || null, L.sent_at ? cap(when(L.sent_at, true)) : 'Not sent'),
       kv('Opened', L.opened ? 'Last ' + when(L.last_opened, true) : null, L.opened ? (L.opened === 1 ? 'Once' : L.opened + ' times') : 'Not opened', null, 'opened'),
       L.seconds >= 5 ? kv('Time on the page', parts.map(([k, v]) => PART[k] + ' ' + span(v)).join(' \u00b7 ') || null, span(L.seconds), null, 'time') : null));
     // the approval
     out.push(h('div', { class: 'lbl', text: 'Approval' }), h('div', { class: 'g', data: { list: 'approval' } },
-      L.approved ? [kv('Approved by', HOW[L.approved.how] + (L.approved.by ? ' \u00b7 recorded by ' + L.approved.by : ''), L.approved.name, null, 'approved'), kv('Date', 'Design ' + L.rev + ', code ' + LK.codeText(L.code), when(L.approved.at, true)),
-        L.approved.how !== 'link' ? kv('Withdraw the approval', 'Recorded by mistake', null, async () => { if (await confirm({ title: 'Withdraw the approval?', text: 'The recorded approval of Design ' + L.rev + ' is removed. The lead\'s log in Arka keeps the entry.', yes: 'Withdraw', danger: true })) await again(async () => put(p.id, await X().rpc('design_link_approve', { p_code: L.code, p_how: null })))(); }, 'unapprove') : null]
+      L.approved ? [kv('Approved by', HOW[L.approved.how] + (L.approved.by ? ' \u00b7 recorded by ' + L.approved.by : ''), L.approved.name, null, 'approved'), kv('Date', 'Design ' + L.rev + ', code ' + LK.codeText(L.code), cap(when(L.approved.at, true))),
+        L.approved.how !== 'link' ? kv('Withdraw the approval', 'Recorded by mistake', null, async () => { if (await confirm({ title: 'Withdraw the approval?', text: 'The approval of Design ' + L.rev + ' is removed. The log in Arka keeps the entry.', yes: 'Withdraw', danger: true })) await again(async () => put(p.id, await X().rpc('design_link_approve', { p_code: L.code, p_how: null })))(); }, 'unapprove') : null]
         : now ? kv('Record approval', 'Given at the visit, on paper or on WhatsApp', null, () => record(L, again), 'record') : kv('Not approved', 'Design ' + L.rev, 'Pending')));
     // the designs before it, and the link itself
     const old = all.filter((x) => x.code !== L.code);
@@ -506,7 +509,7 @@
       if (!L || L.off || seen[L.code] === stamp(L)) continue;
       const q = openAsks(L)[0], age = (t) => now - new Date(t).getTime();
       if (L.approved && L.approved.how === 'link' && age(L.approved.at) < 7 * DAY) out.push({ L, kind: 'approved', head: 'Design ' + L.rev + ' approved', at: L.approved.at });
-      else if (!L.approved && q) out.push({ L, kind: 'asked', head: 'Change requested', words: short(q.text), at: q.at });
+      else if (!L.approved && q) out.push({ L, kind: 'asked', head: 'Change requested', words: short(q.text, 44), at: q.at });
       else if (!L.approved && L.opened && age(L.last_opened) < DAY) out.push({ L, kind: 'opened', head: L.viewing && age(L.seen_at) < 90000 ? 'Viewing the design now' : 'Design opened', words: L.opened > 1 ? L.opened + ' times' : '', at: L.last_opened });
     }
     return out.sort((a, b) => new Date(b.at) - new Date(a.at));
@@ -532,16 +535,19 @@
   }
   LU.forget = (id) => { delete kept.of[id]; delete kept.all[id]; save(); };
 
-  /* ---------- App settings: the steps the page lists ---------- */
+  /* ---------- Company settings, Design link: the steps the page lists. 7.0.0: kept as the sheet is closed ---------- */
   LU.stepsText = () => { const n = LK.steps(A.S).length; return n ? n + (n === 1 ? ' step' : ' steps') : 'Not shown'; };
   LU.stepsSheet = function (after) {
-    let list = LK.steps(A.S);
-    const field = (x, k, ph, cls) => h('input', { class: 'inp ' + cls, value: x[k] || '', placeholder: ph, maxlength: k === 't' ? '80' : '40', oninput: (e) => { x[k] = e.target.value; } });
-    const api = sheet({ title: 'Next steps', sub: 'Listed on the design page after the equipment. Applies to links sent from now on.', tall: true, content: (me) => [
-      h('div', { class: 'g', data: { list: 'steps' } }, list.map((x, i) => h('div', { class: 'c lk-step', data: { step: String(i + 1) } }, h('b', { class: 'num', text: String(i + 1) }), h('div', { class: 'm' }, field(x, 't', 'Step', 'a'), field(x, 'd', 'Time (optional)', 'b')),
+    let list = LK.steps(A.S).map((x) => Object.assign({}, x));
+    const clean = () => list.map((x) => ({ t: String(x.t || '').replace(/\s+/g, ' ').trim(), d: String(x.d || '').replace(/\s+/g, ' ').trim() })).filter((x) => x.t), was = JSON.stringify(clean());
+    const keep = () => { if (JSON.stringify(clean()) === was || !RP.company.may()) return; A.S.linkSteps = clean(); A.saveSettings(); };
+    // (a step is as high as its words: in a field of one line "Portal registration and DISCOM approval" was cut at 360 px)
+    const fit = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.max(40, ta.scrollHeight) + 'px'; }, name = (x) => { const ta = h('textarea', { class: 'inp a', rows: '1', maxlength: '80', placeholder: 'Step', text: x.t || '', onkeydown: (e) => { if (e.key === 'Enter') e.preventDefault(); }, oninput: (e) => { x.t = e.target.value; fit(ta); } }); requestAnimationFrame(() => { if (ta.isConnected) fit(ta); }); return ta; };
+    const field = (x, k, ph, cls) => h('input', { class: 'inp ' + cls, value: x[k] || '', placeholder: ph, maxlength: '40', oninput: (e) => { x[k] = e.target.value; } });
+    const api = sheet({ title: 'Next steps', sub: 'On the design page, after the equipment', tall: true, company: true, cls: 'set', onClose: () => { keep(); if (after) after(); }, content: (me) => [
+      h('div', { class: 'g', data: { list: 'steps' } }, list.map((x, i) => h('div', { class: 'c lk-step', data: { step: String(i + 1) } }, h('b', { class: 'num', text: String(i + 1) }), h('div', { class: 'm' }, name(x), field(x, 'd', 'Time (optional)', 'b')),
         h('button', { class: 'ib', 'aria-label': 'Remove the step', html: icon('trash', 18), onclick: () => { list.splice(i, 1); me.refresh(); } })))),
       h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt tn bl', disabled: list.length >= 8, data: { act: 'addstep' }, onclick: () => { list.push({ t: '', d: '' }); me.refresh(); } }, ic('plus', 18), 'Add step'),
-        h('button', { class: 'bt f bl', data: { act: 'savesteps' }, text: 'Save', onclick: () => { A.S.linkSteps = list.map((x) => ({ t: String(x.t || '').replace(/\s+/g, ' ').trim(), d: String(x.d || '').replace(/\s+/g, ' ').trim() })).filter((x) => x.t); A.saveSettings(); api.close(); if (after) after(); } }),
         h('button', { class: 'bt pl bl', data: { act: 'stepsagain' }, text: 'Restore the default steps', onclick: () => { list = LK.STEPS.map((x) => Object.assign({}, x)); me.refresh(); } })),
     ] });
     return api;

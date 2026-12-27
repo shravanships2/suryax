@@ -27,7 +27,16 @@
     'The shortest cable route is assumed. Extra cable for a route the customer asks for is charged separately.',
   ].join('\n');
   A.loadSettings = async function () {
-    const s = await RP.store.get('settings5');
+    const s = await RP.store.get('settings5'), was = s ? s.version | 0 : 0;
+    A.upgrade(s);
+    A.S = PL.mergeDeep(PL.SETTINGS, s || {});
+    // 17 (7.0.0): the company's settings come from Arka from now on. The rules this phone worked with until today stay those of the plans made before (RP.cities.settings, S.before);
+    // on a new phone they are the app's own, which is what 6.21.0 took there for a plan from Arka
+    if (was < 17) { A.S.before = PL.rulesOf(A.S); A.S.version = 17; A.writeSettings(); }
+    RP.ui.lastUnit = A.S.unit || 'mm';
+  };
+  /* settings of an older version brought to today's, step by step: those kept on this phone, and (7.0.0) those of the company, written by a phone with an older app */
+  A.upgrade = function (s) {
     // settings kept from before the kit: the structure of a new plan becomes the kit, the rest stays
     if (s && (s.version | 0) < 6) { delete s.structure; s.version = 6; }
     // 5.4: an empty place goes in the middle of the front row (Bharat, 6 Dec); the line beside the
@@ -89,12 +98,29 @@
       if (st && st.kind && st.kind !== 'prefab') { const k = RP.solar.STRUCTURES.find((x) => Math.abs(x.front - st.front) < 30 && Math.abs(x.back - st.back) < 30); if (k) s.siteCut = Object.assign({}, s.siteCut, { [k.key]: 'stock' }); }
       s.version = 16;
     }
-    A.S = PL.mergeDeep(PL.SETTINGS, s || {});
-    RP.ui.lastUnit = A.S.unit || 'mm';
+    if (s && (s.version | 0) < 17) s.version = 17;
+    return s;
   };
-  A.saveSettings = function () { A.S.unit = RP.ui.lastUnit; RP.store.set('settings5', JSON.parse(JSON.stringify(A.S))); };
-  // the logo on Home: the company's own from App settings, else the ST Green logo
+  A.writeSettings = function () { A.S.unit = RP.ui.lastUnit; RP.store.set('settings5', JSON.parse(JSON.stringify(A.S))); };
+  // 7.0.0: the company's values stay as the company has them on a phone that may not change them, and go to Arka from the Owner's (company.js)
+  A.saveSettings = function () { RP.company.guard(A.S); A.writeSettings(); RP.company.touched(); };
+  // the logo on Home: the company's own from Company settings, else the ST Green logo
   A.homeLogo = () => { const im = $('homeLogo'); if (im && RP.doc) im.src = RP.doc.logoSrc(); };
+
+  /* 7.0.0: the screen of the phone stays on while a plan is open (Phone settings, Keep the screen on): with the tape in both hands it locked between two numbers. After ten minutes
+     without a touch (an assumption: longer than a walk down and up again) it sleeps as the phone is set. want: a tool that needs it for itself, the camera or a video being made */
+  A.awake = (function () {
+    const AWAKE = 10 * 60000, wants = new Set();
+    let last = Date.now(), on = false, timer = 0;
+    const set = (v) => { if (v === on) return; on = v; try { if (root.RoofNative && RoofNative.keepAwake) RoofNative.keepAwake(v); } catch (e) { /* a browser */ } };
+    const tick = () => {
+      clearTimeout(timer);
+      const rest = AWAKE - (Date.now() - last), plan = !!A.S && A.S.awake !== false && state.screen === 'edit' && !document.hidden && rest > 0;
+      set(plan || wants.size > 0);
+      if (plan) timer = setTimeout(tick, rest + 400);
+    };
+    return { tick, want: (name, v) => { if (v) wants.add(name); else wants.delete(name); tick(); }, touched: () => { last = Date.now(); if (!on) tick(); }, on: () => on };
+  })();
 
   /* a length for a card: mm, with the feet under it when there is room for them */
   A.len = function (mm, o) {
@@ -103,7 +129,7 @@
     return h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(mm) }), ft ? h('small', { class: 'num', text: U.ft(mm) }) : null);
   };
   A.lenText = (mm) => U.mm(mm) + ' mm' + (A.S.feet !== 'pad' ? ' (' + U.ft(mm) + ')' : '');
-  /* 6.3.2: the floor height of the plan open now (its own; a plan made before 6.3.2 takes App settings),
+  /* 6.3.2: the floor height of the plan open now (its own; a plan made before 6.3.2 takes Company settings),
      and of one of its buildings (its own, else the plan's) */
   A.floorH = () => (state.plan && state.plan.floorH) || A.S.floorH;
   A.fhOf = (b) => (b && b.floorH) || A.floorH();
@@ -114,12 +140,14 @@
     RP.full.leave();
     if (state.plan) await A.save(true);
     state.plan = null; state.res = null; state.sel = null; state.temp = null;
+    state.job++; state.busy = false;     // (7.0.0: a layout that was still being worked out for the plan left ended in a fault of the page)
     RP.store.set('open.plan', null);
     A.edges();
     // 6.0: with Arka's address in the build, nobody gets past the login screen without an Arka login
     if (RP.arka.gate()) return RP.arka.showLogin();
     const from = state.screen;
     state.screen = 'home';
+    A.awake.tick();
     $('home').hidden = false; $('edit').hidden = true; $('login').hidden = true;
     A.homeLogo();
     await A.drawHome();
@@ -128,6 +156,8 @@
     RP.arka.flush();
     // 6.2: the SuryaX folder of the phone is brought up to date; the first time, it is asked for
     RP.backup.home();
+    // 7.0.0: what the Owner has to decide about the company's settings
+    setTimeout(RP.settings.ask, 600);
   };
   /* 6.18.1: Home is drawn by home.js (RP.home): the greeting, the sun today, today's site visits, the plans as one
      list with a search and filters. To 6.17.5 this function drew the list: Site visits today, Plans by lead, Plans
@@ -226,11 +256,11 @@
     const p = PL.newPlan(A.S, { customer: f.customer, mobile: f.mobile, address: f.address, l: f.l, w: f.w, floors: f.floors, measured: !!f.m, faces: f.faces, target: f.kw ? { kw: f.kw } : undefined, city: f.city || undefined });
     // 6.15.1: a facing from the chips of New plan stays to measure
     if (f.faces != null) p.site.facesHow = f.facesHow || 'chip';
-    // Prepared by: the person logged in (6.0), else Your name of App settings
+    // Prepared by: the person logged in (6.0), else User name of Phone settings
     const me = RP.arka.me();
     p.site.executive = (me && me.name) || A.S.executive || '';
     if (o && o.lead) RP.arka.apply(p, o.lead);
-    // 6.9: App settings, Electrical layout, On new plans
+    // 6.9: Company settings, Defaults for new plans, Electrical layout
     if (A.S.elecNew && RP.elec) p.elec = RP.elec.make();
     // 7.0.0: the three steps lead a new plan. Its roof has the usual parapet from the start, grey until it is typed (before, it had none and nothing said so); a high building or a shared
     // terrace has a part of its roof selected
@@ -240,6 +270,8 @@
       p.used = PL.scopeFor({ floors: f.floors }).scope === 'roof' ? 'part' : 'whole';
       if (p.used === 'part') p.scope = 'roof';
     }
+    // 7.0.0: the company's rules of today are written down in the plan: a change in Company settings later is for the plans made after it
+    PL.pin(p, A.S, true);
     await RP.store.savePlan(p);
     await A.openPlan(p.id);
   };
@@ -276,6 +308,7 @@
     let n = 0;
     while (n++ < 12 && RP.ui.back());   // the sheets of Training
     state.temp = Object.assign({ kind: 'training' }, info || {});
+    PL.pin(p, A.S, true);   // (a sample goes by the settings of today, not by those kept for the older plans of this phone)
     return show(p, {});
   };
   A.isTemp = () => !!state.temp;
@@ -289,6 +322,7 @@
     clearTimeout(state.saveTimer);
     state.plan = null; state.res = null; state.sel = null;
     state.temp = null;
+    state.job++; state.busy = false;
     if (t.from) { await A.openPlan(t.from); if (state.screen !== 'edit') return; }
     else await A.showHome();
     if (t.back) t.back();
@@ -335,6 +369,7 @@
     state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.map = false; state.path = false; state.bestNote = null; state.gain = null; state.options = null; state.sizes = null; state.layoutNote = null; RP.sunmap.reset(); state.seeHouse = false; state.el = null; state.inside = null;
     RP.full.leave();
     state.screen = 'edit'; state.backAt = 0;
+    A.awake.touched(); A.awake.tick();
     state.layDue = false; RP.adding.begin(p);
     // 6.17.4: a plan opens with its tray raised, whatever the position was on the plan before it
     state.trayLow = false; trayDraw();
@@ -347,7 +382,7 @@
     // holds the page: the 3D drawing started, the site built, the result worked out
     const wait = RP.motion.calm() ? null : RP.motion.screen($('view'), state.temp ? 'Opening sample plan' : 'Opening plan', 'open');
     if (wait) {
-      $('ttName').textContent = p.site.customer || p.title || 'Plan'; $('ttSub').textContent = '';
+      $('ttName').textContent = p.site.customer || p.title || 'Plan'; $('ttSub').textContent = ''; $('ttSub')._key = null;
       $('tray').replaceChildren(RP.motion.cards());
       await RP.motion.painted();
       if (state.plan !== p || state.screen !== 'edit') { wait.gone(true); return; }
@@ -371,6 +406,8 @@
   A.change = function (fn, o) {
     o = o || {};
     if (!state.plan) return;
+    // 7.0.0: a plan from before it writes down the rules it was made with (this phone's of that day) with its first change, so that it stays the same on every phone
+    if (!state.plan.rules) PL.pin(state.plan, A.S);
     const before = JSON.stringify(state.plan);
     fn(state.plan);
     // 7.0.0: a building at a wall of the house goes with that wall; its floors from the ground stand beside its height over the roof
@@ -448,8 +485,9 @@
   /* what the placing depends on: the blocks, the direction, the solar settings, existing panels */
   /* 6.17.0: siteKey: the roof and the system without its size and its tables (what Size comparison depends on);
      sizeKey: with the size (the options of Layout options); layoutKey: with the chosen sets and the locked tables */
-  // (7.0.0: and the plan's city, the part of the roof in use)
-  const siteKey = (p) => JSON.stringify([p.site.cityId || 0, p.scope || 0, p.use || 0, p.blocks, p.site.faces, p.solar.watt, p.solar.L, p.solar.W, p.solar.gap, p.solar.structure, p.solar.kit || null, p.solar.facing, p.solar.wallGap, p.tables.filter((t) => t.ours === false)]);
+  // (7.0.0: and the plan's city, the part of the roof in use, the rules it is worked out by)
+  const rulesKey = (p) => { const S = RP.cities.settings(p, A.S); return PL.RULES.map((k) => S[k]); };
+  const siteKey = (p) => JSON.stringify([p.site.cityId || 0, rulesKey(p), p.scope || 0, p.use || 0, p.blocks, p.site.faces, p.solar.watt, p.solar.L, p.solar.W, p.solar.gap, p.solar.structure, p.solar.kit || null, p.solar.facing, p.solar.wallGap, p.tables.filter((t) => t.ours === false)]);
   const sizeKey = (p) => siteKey(p) + JSON.stringify(p.solar.target === undefined ? 0 : p.solar.target);
   const layoutKey = (p) => sizeKey(p) + JSON.stringify([p.solar.sets || null, p.tables.filter((t) => t.ours !== false && t.locked)]);
   A.siteKey = () => (state.plan ? siteKey(state.plan) : '');
@@ -578,14 +616,14 @@
     // panels that stand there already are part of the roof
     SC.build(bare ? Object.assign({}, res, { tables: res.tables.filter((g) => !g.ours), ours: [], la: [] }) : res, state.plan, sceneOpts(res));
   }
-  A.sceneSync = function () { if (state.res && !!state.noTables !== RP.adding.hide()) { draw(state.res); if (RP.sunmap) RP.sunmap.update(); } };
+  A.sceneSync = function () { if (state.res && !!state.noTables !== RP.adding.hide()) { draw(state.res); A.sunNow(); if (RP.sunmap) RP.sunmap.update(); } };
   A.evaluate = function (o) {
     o = o || {};
     if (!state.plan) return;
     let res;
     try { res = R.evaluate(state.plan, A.S); } catch (e) { console.log('ROOFAPP error evaluate ' + (e && e.stack)); return; }
     // the shade from before stays on show until it is counted again, if nothing moved
-    state.res = res;
+    state.res = res; state.resOf = state.plan;
     if (state.sel && ((state.sel.kind === 'block' && !res.W.by.has(state.sel.id)) || (state.sel.kind === 'table' && !res.tables.some((g) => g.id === state.sel.id)) || (state.sel.kind === 'la' && !(res.la || []).some((L) => L.id === state.sel.id && !L.none)) || (state.sel.kind === 'part' && !(res.elec && res.elec.parts.some((P) => P.id === state.sel.id && P.at && !P.gone))) || (state.sel.kind === 'cable' && !(res.elec && res.elec.cables.some((c) => c.id === state.sel.id))))) { state.sel = null; if (state.mode !== 'elec') state.mode = null; }
     // 6.8: the Electrical layout switched off (Undo, the plan's menu) ends its placing or laying
     if (state.mode === 'elec' && !res.elec) { state.mode = null; state.el = null; }
@@ -655,10 +693,11 @@
      short slices so the phone stays usable, and kept until the site or the panels change. Then the things
      whose height is not sure (counted floors, by phone, traced) are made taller by what they may be off
      by: what would shade the panels only then is listed as possible shade (y.may), to be measured. */
-  const yearKey = (p) => JSON.stringify([p.blocks, p.tables, p.site.faces, p.solar, p.floorH || 0, A.S.floorH, A.S.checkFrom, A.S.checkTo, A.PS().location, p.scope || 0, p.use || 0, p.la === undefined ? 'la' : p.la]);
+  const yearKey = (p) => { const S = RP.cities.settings(p, A.S); return JSON.stringify([p.blocks, p.tables, p.site.faces, p.solar, p.floorH || 0, A.S.floorH, S.checkFrom, S.checkTo, S.location, p.scope || 0, p.use || 0, p.la === undefined ? 'la' : p.la]); };
   A.year = function () {
     const p = state.plan, res = state.res;
-    if (!p || !res || state.busy) return Promise.resolve(null);
+    // (7.0.0: only with the result of this plan: for two frames while a plan opens the one on hand is still that of the plan before)
+    if (!p || !res || state.busy || state.resOf !== p) return Promise.resolve(null);
     const key = yearKey(p);
     if (state.year && state.year.key === key) return state.year.promise;
     const job = { key, data: null };
@@ -693,7 +732,9 @@
   /* the sun at the plan's day and time */
   A.sunNow = function () {
     if (!state.plan || !state.res) return;
-    const v = state.plan.view;
+    // 7.0.0: while a new plan is built up (no table stands yet) the roof is lit by the sun of 21 March, 11 am: at 10 am in December the parapet's shadow lay over the places where the
+    // things go. The plan's own day and time are untouched, and are back with the tables
+    const v = state.noTables && RP.adding.first1() ? { day: '3-21', time: 11 } : state.plan.view;
     SC.setSun(SH.sunAt(A.PS().location, state.res.W.faces, v.day, v.time));
     if (RP.sunmap) RP.sunmap.sun();
   };
@@ -843,8 +884,10 @@
     // work in progress: its small loader, panels changing places for a layout, a table looking for its place for a position
     if (state.busy) { pill.className = 'pill sum'; pill.dataset.busy = '1'; pill.append(RP.motion.mark(/position/.test(state.busy) ? 'seek' : 'roof', typeof state.busy === 'string' ? state.busy : 'Calculating layout')); }
     else if (res) {
-      const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table);
-      if (stop) { kind = 'warn'; icon1 = 'alert'; text = stop.text; go = () => A.select({ kind: 'table', id: stop.ref.table }); }
+      const stop = res.issues.find((i) => i.level === 'stop' && i.ref && i.ref.table), rev = RP.adding.hide() ? [] : R.toReview(res);
+      // 7.0.0: a fault of the design comes before its shade, which the numbers of the Solar tab say as well
+      if (!stop && rev.length && res.count) { const i = rev[0]; kind = 'need'; icon1 = 'alert'; text = i.short + (rev.length > 1 ? ' · ' + (rev.length - 1) + ' more' : ''); go = () => (rev.length > 1 ? RP.share.checks() : A.select(i.ref.door ? { kind: 'block', id: i.ref.block } : { kind: 'table', id: i.ref.table })); }
+      else if (stop) { kind = 'warn'; icon1 = 'alert'; text = stop.short || stop.text; go = () => A.select({ kind: 'table', id: stop.ref.table }); }
       else if (res.shade && res.count) {
         // 7.0.0: the whole year for the plan's city (RP.report.mainLine): the most panels in shade on any one day, and the days with any
         const L = A.mainLine();
@@ -878,6 +921,13 @@
     if (!state.trayLow && Date.now() < pillUntil) { pillUntil = 0; pillDraw(); }
   }
 
+  /* the line under the name in the top bar: with the address where the whole of it has room, without it on a narrow phone (to 6.21.0 it ended in dots) */
+  function subLine(text, more) {
+    const el = $('ttSub'), key = text + more + '|' + root.innerWidth;
+    if (el._key === key && el.clientWidth) return;
+    el.textContent = text + more; el._key = key;
+    if (more && el.scrollWidth > el.clientWidth + 1) el.textContent = text;
+  }
   /* ---------- the screen ---------- */
   A.redraw = function (part) {
     if (state.screen !== 'edit' || !state.plan) return;
@@ -887,9 +937,9 @@
     $('ttName').textContent = t ? t.title || 'Sample plan' : p.site.customer || 'New plan';
     // 7.0.0: while a new plan is built up no table is in sight and none is counted: the system asked for and its city
     const first = RP.adding.first1() && state.tab === 'build';
-    $('ttSub').textContent = t ? 'Sample plan · Not saved' : first ? [p.solar.target && p.solar.target.kw ? p.solar.target.kw + ' kW' : '', p.site.city || ''].filter(Boolean).join(' · ') : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels') + (p.site.address ? ' · ' + p.site.address : '') : '';
+    subLine(t ? 'Sample plan · Not saved' : first ? [p.solar.target && p.solar.target.kw ? p.solar.target.kw + ' kW' : '', p.site.city || ''].filter(Boolean).join(' · ') : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels') : '', !t && !first && res && p.site.address ? ' · ' + p.site.address : '');
     $('ttSub').classList.toggle('temp', !!t);
-    // 6.15.1, Guide mode (App settings, Device; off by default): the Next line under the name and the six steps at the
+    // 6.15.1, Guide mode (Phone settings; off by default): the Next line under the name and the six steps at the
     // foot of the bar (the sixth paper's G1 and G2). Off, nothing about done and missing is on the working screen.
     guideBar(res && !t && A.S.guideMode ? A.guideNow() : null);
     $('btnUndo').disabled = !state.undo.length;
@@ -982,7 +1032,7 @@
     let segs = $('ttSteps');
     sub.classList.remove('gd-todo', 'gd-bad', 'gd-ok');
     if (!nx) { if (segs) segs.remove(); return; }
-    sub.textContent = nx.line.text;
+    sub.textContent = nx.line.text; sub._key = null;
     sub.classList.add('gd-' + nx.line.state);
     if (!segs) { segs = h('div', { class: 'gsteps', id: 'ttSteps' }); bar.appendChild(segs); }
     segs.innerHTML = '';
@@ -1001,9 +1051,21 @@
     $('btnTop').classList.toggle('on', flat);
     $('btnFit').classList.toggle('on', !flat);
   }
+  /* the tray keeps its place while it shows the same thing. 7.0.0: another card, mode or tab begins at its head, and a tab left for a card is found where it was left: a table added from the foot
+     of the Solar tab opened its card in the middle, its name above the edge */
+  let trayAt = '', trayTab = null;
+  function trayTop(top) {
+    const sel = state.sel && state.bare !== state.sel.id ? state.sel : null, g = sel && sel.kind === 'table' && A.table(sel.id);
+    const card = !!(state.mode || sel), at = [state.plan ? state.plan.id : '', state.tab, state.mode || '', sel ? sel.kind + ' ' + (g ? g.name : sel.id) : ''].join('|');
+    if (at === trayAt) return top;
+    const was = trayTab;
+    if (!card) trayTab = null; else if (!was) trayTab = { at: trayAt, top };
+    trayAt = at;
+    return !card && was && was.at === at ? was.top : 0;
+  }
   function renderTray() {
     const t = $('tray');
-    const keep = t.scrollTop;
+    const keep = trayTop(t.scrollTop);
     t.innerHTML = '';
     const sel = state.sel;
     if (state.mode === 'trace') RP.picture.traceTray(t);

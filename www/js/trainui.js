@@ -9,6 +9,8 @@
    guide.js of 6.14.3 to 6.17.2, with their labels put into the standard for words). */
 (function (root) {
   const RP = root.RP, A = RP.app, PL = RP.plan, TR = RP.training, U = RP.units, R = RP.report, G = RP.geo;
+  // 7.0.0: a sample goes by the company's rules of today, not by those kept for the older plans of this phone (plan.rules)
+  const fresh = (p) => PL.pin(p, A.S, true), sample = (id) => fresh(TR.build(id, A.S));
   const { h, sheet } = RP.ui;
   const T = (RP.trainui = {});
   const bold = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -224,7 +226,7 @@
   /* When it does not fit: the tight roof of the samples, one 8-panel table against two tables, to scale */
   function figFit() {
     const P = pen(760, 600), { t, rect, line, tag, dim } = P;
-    const p = RP.examples.build('tight', A.S), W = PL.world(p, A.S), H = W.house, bb = RP.geo.bbox(H.inner);
+    const p = fresh(RP.examples.build('tight', A.S)), W = PL.world(p, A.S), H = W.house, bb = RP.geo.bbox(H.inner);
     const az = RP.geo.norm360(W.faces - 180);
     const probe = (k) => RP.solar.shape(p, Object.assign(RP.solar.makeTable(p, H.id, H.c, az, null, null, k), { id: '_probe' }), W).kg;
     const k8 = probe('2x4'), k4 = probe('2x2');
@@ -247,7 +249,7 @@
   /* The optimised position: the roof of the sample plan Taller neighbour from above, coloured by the app's own
      Irradiance map, with the table where Auto layout placed it (6.16.0, on the old example; 6.17.3 on the sample plan) */
   async function figBest() {
-    const p = TR.build('i3', A.S);
+    const p = sample('i3');
     PL.normalise(p, A.S);
     const res = RP.report.evaluate(p, A.S), W = res.W, H = W.house, m = await RP.sunmap.roofOf(p, res, H, { pause });
     const P = pen(760, 720), { c, t, poly, north } = P, bb = RP.geo.bbox(H.poly);
@@ -282,7 +284,7 @@
   }
   /* the annual chart of the sample plan Seasonal shade, calculated by the engine */
   async function figYear() {
-    const p = TR.build('a1', A.S);
+    const p = sample('a1');
     PL.normalise(p, A.S);
     const res = RP.report.evaluate(p, A.S);
     const y = await RP.shade.yearShade(res.W, res.tables, A.S, { pause });
@@ -299,14 +301,14 @@
      name in bold is the name the screen carries. */
   const GUIDES = [
     { id: 'first', title: 'First design, step by step', about: 'The workflow from site measurement to the design PDF.',
-      figs: [[() => RP.doc.sketch(TR.build('b1', A.S), 760, 900), 'Site sketch of the sample plan Independent house, as drawn on paper']],
+      figs: [[() => RP.doc.sketch(sample('b1'), 760, 900), 'Site sketch of the sample plan Independent house, as drawn on paper']],
       parts: [
         ['On site', ['**Site sketch** on paper, in the sequence of the guide Site measurement: walls inside the parapet, roof edge, rooftop objects, heights, surroundings.', '**House facing**: measured at the centre of the roof, phone held flat, away from steel. In sunshine, **By the sun, from a shadow** is more accurate.']],
         ['New plan', ['Home, **Site visits today**: **Start plan** on the visit. For any other lead: **New plan**, **Select lead**. City as entered in Arka, or selected here.', '**Roof**: the roof used and its type, then front, side, parapet and facing in one sequence. **Next** records the value shown.', '**On the roof**: select the object, then tap its position. A room or a duct: the dot in its corner. The size and the unknown distances follow in one sequence.', '**Around**: each side in turn: **Road**, **Open plot**, or the building next to it by its floors above this roof. Then trees, towers and lines.']],
         ['Corrections', ['An object selected in the 3D view shows its distances from the two nearest walls. Tap a distance to enter it.', '**Rotate**, **Move**, **Duplicate** and **Delete** are beside the object, all other settings on its card.', '**All objects**: every object in groups, with a search that includes local names. **Roof edge** on the house card: parapet, perforated parapet, railing or no edge, per wall.']],
         ['Solar and Sun', ['**Solar**, **System size**: Auto layout places the tables for maximum annual generation, and again after every change.', '**Options** lists the alternative layouts. **Compare** lists every system size on this roof.', '**Sun**: the panels shaded, maximum on one day, with the period of the year, and the **Annual shade analysis**.']],
         ['Share', ['The first line: measurements required, with **Measure now** and **Send anyway**. All other sizes use their standard values. None of this is shown to the customer.', '**Design PDF**, **Video**, **Message**, **Image**: sent to the WhatsApp chat of the customer\'s mobile number, the message first, then each file. Home then lists the plan as **Shared**.']],
-      ], acts: [['Open the sample plan Independent house', () => T.plan('b1')]] },
+      ], acts: [['Open the sample plan', () => T.plan('b1')]] },
     { id: 'measure', title: 'Site measurement', about: 'Roof, heights and surroundings in survey order, with the tolerance of each.',
       figs: [[figOrder, 'Roof from above with the measuring sequence, 1 to 5'], [figHeights, 'Phone at eye level and the sight line to the top of a neighbour'], [() => measureFig(760, 860), 'House from above: measuring position, a tower measured from the corner, a tree measured square to the wall']],
       parts: [
@@ -339,7 +341,7 @@
       work: figYear, working: 'Calculating the annual chart of a sample plan', alt: 'Annual shading chart of the sample plan Seasonal shade', cap: 'Sample plan Seasonal shade, 6 kW: a mobile tower shades the panels on spring and autumn mornings.',
       parts: [
         ['The results', ['**Panels shaded, maximum on one day**: the main result, calculated over the whole year for the city of the plan, 9 am to 3 pm, with its period. The same line is on the design PDF, in the message, the video and the design link.', '**Solar access**: the share of annual generation retained with the shading on this roof, 100% without shading. Shade on one cell blocks a third of its panel, so the edge of a shadow counts for more than its area. The Sun tab colours each panel: green from 95%.', '**21 December**, the day of the longest shadows: panels shaded between 9 am and 3 pm. Shadow-free on 21 December is not shadow-free all year: the sample plan **Seasonal shade**.', '**Annual shade analysis**: every day of the year, every 10 minutes. In the chart the months run down and the hours across; the hours checked, 9 to 3, are framed. Below it: each obstruction with its periods, its hours and the maximum panels shaded.']],
-        ['More on the Sun tab', ['**Range** beside a value: its minimum and maximum while heights are not measured. The range closes once they are measured.', '**Scenario: neighbouring building one floor higher**: generation and shading with an added floor on each neighbour. The plan is not changed.', '**Sun path**: the arc of the day over the roof with its hour marks. **Irradiance map**: annual solar access across the roof at panel height.']],
+        ['More on the Sun tab', ['**Range** beside a value: its minimum and maximum while heights are not measured. The range closes once they are measured.', '**Neighbours one floor higher**: generation and shading with an added floor on each neighbour. The plan is not changed.', '**Sun path**: the arc of the day over the roof with its hour marks. **Irradiance map**: annual solar access across the roof at panel height.']],
         ['Explanation to the customer', ['Solar access and units a year* as calculated, with the asterisk: an estimate.', 'The shading in plain terms, with its time: "A tower shades the panels on spring and autumn mornings for about an hour."', 'A required height is measured before the design is sent.', 'Never "no shading at all" on the basis of 21 December alone.']],
       ] },
     { id: 'view', title: '3D view', about: 'Gestures, views and view layers.',
@@ -400,7 +402,7 @@
   }
   function picDraw(id) {
     try {
-      const p = TR.build(id, A.S);
+      const p = sample(id);
       PL.normalise(p, A.S);
       const res = R.evaluate(p, A.S), W = res.W;
       // fitted to the roof of the house and what stands on it, seen from the front left, 42° down
@@ -449,14 +451,15 @@
       h('div', { class: 'seg tr-seg', data: { tr: 'tabs' } }, [['plans', 'Sample plans'], ['guides', 'Guides']].map(([key, word]) => h('button', { class: tabNow === key ? 'on' : '', data: { tab: key }, text: word, onclick: () => { tabNow = key; api.refresh(); api.body.scrollTop = 0; } }))),
       tabNow === 'plans' ? [
         h('div', { class: 'chips tr-levels', data: { tr: 'levels' } }, TR.LEVELS.map(([key, word]) => h('button', { class: 'chip' + (level === key ? ' on' : ''), data: { level: key }, onclick: () => { level = key; api.refresh(); api.body.scrollTop = 0; } }, word, h('i', { text: String(TR.PLANS.filter((x) => x.level === key).length) })))),
-        h('div', { class: 'tr-list', data: { tr: 'plans' } }, TR.PLANS.filter((x) => x.level === level).map((x) => {
+        // 7.0.0: a sample plan is a row as a plan on Home: its picture, its name, one line of facts, then what it shows
+        h('div', { class: 'g tr-list', data: { tr: 'plans' } }, TR.PLANS.filter((x) => x.level === level).map((x) => {
           const d = D.plans[x.id];
-          return h('button', { class: 'tr-card', data: { plan: x.id }, onclick: () => { api.close(); T.plan(x.id); } },
+          return h('button', { class: 'c tr-card', data: { plan: x.id }, onclick: () => { api.close(); T.plan(x.id); } },
             T.pic(x.id),
-            h('span', { class: 'tr-m' },
-              h('span', { class: 'tr-h' }, h('b', { text: x.title }), h('b', { class: 'num', text: x.size })),
-              h('small', { text: x.plot }),
-              h('small', { text: x.site }),
+            h('span', { class: 'm' },
+              h('span', { class: 't', text: x.title }),
+              h('span', { class: 's', text: x.size + ' · ' + x.plot }),
+              h('span', { class: 's', text: x.site }),
               d ? h('span', { class: 'tr-res num', data: { res: x.id }, text: d.panels + ' panels · ' + U.num(d.units) + ' units a year*' }) : null,
               h('span', { class: 'tr-shows' }, x.shows.map((s) => h('i', { text: s })))));
         })),
@@ -470,7 +473,7 @@
   T.plan = async function (id) {
     const x = TR.info(id);
     if (!x) return;
-    const p = TR.build(id, A.S);
+    const p = sample(id);
     const st = A.state, from = st.temp ? st.temp.from : st.plan ? st.plan.id : null;
     await A.openTemp(p, { kind: 'training', id, title: titleOf(x), from, back: () => T.open(x.level), done: {} });
     return T.brief();
@@ -553,7 +556,7 @@
           sh && res.units == null ? null : kv('Generation*', sh ? U.num(Math.round(res.units / 10) * 10) + ' units a year' : null, 'units'),
           kv('Solar access', sh ? Math.round(sh.score * 100) + '%' : null, 'access'),
           // 7.0.0: the main line, over the whole year; 21 December stays on the Sun tab
-          kv('Panels shaded, maximum on one day', sh ? (() => { const L = A.mainLine(true); return L && L.n ? L.n + ' of ' + res.count + ', ' + R.whenText(res.year) : 'None'; })() : null, 'dec')),
+          kv('Panels shaded', sh ? (() => { const L = A.mainLine(true); return L && L.n ? L.n + ' of ' + res.count + ', ' + R.whenText(res.year) : 'None'; })() : null, 'dec')),
         h('p', { class: 'hint', text: note() }),
         h('div', { class: 'lbl' }, h('span', { text: 'Exercises' }), h('span', { class: 'tr-done num', data: { done: done }, text: done + ' of ' + x.tasks.length + ' done' })),
         h('div', { class: 'g tr-brief', data: { brief: 'tasks' } }, x.tasks.map(([key, text]) => h('button', { class: 'kv', data: { task: key }, onclick: () => { t.done[key] = true; api.close(); DO[key](); } },

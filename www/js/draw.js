@@ -143,12 +143,12 @@
     const sd = screenDirs();
     const arrow = (key, sym) => h('button', { class: 'dk ar' + (c.dir === sd[key] ? ' on' : ''), 'aria-label': 'Wall going ' + key, text: sym, onclick: () => { if (pending()) { commit(); if (atStart()) { close(); return; } } s.cur = { dir: sd[key], to: null, raw: '' }; s.tapping = false; A.redraw(); } });
     const key = (label, fn, cls, aria) => h('button', { class: 'dk ' + (cls || ''), 'aria-label': aria || null, onclick: fn }, label);
-    const digit = (d) => key(d, () => { if (!c.dir && !c.to) { toast('Select a direction first, or use Slanted and tap the view.'); return; } if (c.raw.length < 9) c.raw += d; A.redraw(); });
+    const digit = (d) => key(d, () => { if (!c.dir && !c.to) { toast('Select a direction first, or use Slant and tap the view.'); return; } if (c.raw.length < 9) c.raw += d; A.redraw(); });
     const ft = s.unit === 'ft';
     t.appendChild(h('div', { class: 'dw-pad' },
       h('div', { class: 'dw-ar' },
         h('i'), arrow('up', '↑'), h('i'),
-        arrow('left', '←'), key('Slanted', () => { if (pending()) { commit(); if (atStart()) { close(); return; } } s.cur = { dir: null, to: null, raw: '' }; s.tapping = true; A.redraw(); }, 'sl' + (s.tapping || c.to ? ' on' : '')), arrow('right', '→'),
+        arrow('left', '←'), key('Slant', () => { if (pending()) { commit(); if (atStart()) { close(); return; } } s.cur = { dir: null, to: null, raw: '' }; s.tapping = true; A.redraw(); }, 'sl' + (s.tapping || c.to ? ' on' : '')), arrow('right', '→'),
         h('i'), arrow('down', '↓'), h('i')),
       h('div', { class: 'dw-nums' },
         digit('7'), digit('8'), digit('9'), key(ic('bksp', 20), () => { c.raw = c.raw.slice(0, -1); A.redraw(); }, 'fn', 'Delete'),
@@ -254,8 +254,9 @@
       b.m = m;
       if (same) { if ((RP.plan.KINDS[b.kind] || {}).room) RP.plan.followWalls(p, b.id, old); }
       else {
-        if (b.par) { delete b.par.hs; delete b.par.ts; delete b.par.ks; delete b.par.secs; }
-        if (b.ch) delete b.ch.es;
+        // (7.0.0: a wall that is still there keeps what was said of it, and what stands beside it; the new ones start afresh)
+        if (b.par) delete b.par.secs;
+        if (old) RP.plan.reWall(p, b.id, old);
       }
     }, { keepPanels: false });
     s = null;

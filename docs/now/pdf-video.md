@@ -15,8 +15,8 @@ with a ready message, into the customer's own WhatsApp chat. All three are made 
 | Project details | The table of the trade (capacity, structure type, inverter, payment, excess cable, overhang, offering), additional charges, the company's standing notes, the cable table |
 | Top view | A true plan straight down, north, a scale bar, the tables |
 | 3D views | From two more sides |
-| Roof dimensions | Every wall inside its parapet, the roof edge in words, each thing on the roof with its size and its distances |
-| Shadow objects | What rises above our roof: height, gap, side |
+| Roof dimensions | Every wall inside its parapet (the walls of a cut are named inside the roof), the roof edge in words, each thing on the roof with its size and its distances |
+| Shadow objects | What rises above our roof, by its side (Left neighbour): height, gap, side |
 | Structure layout plan | Columns named, frame span, bay spacing, distances to two walls, the diagonal; Civil block positions on pages of their own from 14 frames |
 | Side view | One frame to scale with every height, a worker 1,727 mm (5 ft 8 in) under it |
 | Structure colour coding | The steel by part, sections and lengths |

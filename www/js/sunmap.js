@@ -105,7 +105,7 @@
   /* the best position: of the table picked, of the only table, else of the next table the system still needs */
   async function find(mine, W, pause, cancelled) {
     const st = A.state, p = st.plan, res = st.res, g = pickedTable() || (res.ours.length === 1 && (res.want === Infinity || res.count >= res.want) ? res.ours[0] : null);
-    const key = JSON.stringify([data.key, p.tables, g && g.id, p.solar.target, p.solar.W, p.solar.sets || null, A.S.wallGap, p.solar.wallGap]);
+    const key = JSON.stringify([data.key, p.tables, g && g.id, p.solar.target, p.solar.W, p.solar.sets || null, A.PS().wallGap, p.solar.wallGap]);
     if (spot && spot.key === key) { RP.edit.refresh(); return; }
     spot = null; finding = true; legend(); RP.edit.refresh();
     const copy = PL.clone(p);

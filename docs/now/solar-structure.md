@@ -60,6 +60,15 @@ Every civil block on the slab and inside the walls (a roof edge without a parape
 steel (`clearance`); a wall is passed over only with that clearance, else the panels keep 300 from it (`wallGap`); a block nearer than 20 to a tank or its pipe is a warning (`tankGap`); a
 rainwater outlet keeps 300 free; an overhead line its clearance by voltage (`PL.LINES`, the regulation named there). An overhang past the house is never placed by the app and always said in mm.
 `SO.raiseToFit` finds the least column extension that would make a table fit.
+**What the customer already has from the sun stays in the sun** (7.0.0): no table of the app's stands over a solar water heater (`fit.sunless`), and one that would shade it from 9 to 3 on 21 December counts as a
+loss (`SO.heaters`, `SO.darkOf`; `darkCost` in the layout). By hand it is allowed and said in the checks: "... is under Table 1 and needs direct sun", "Table 1 shades the solar water heater on 21 December, 9 am to 12 pm" from
+15% of those hours. The same for existing panels on our roof: "Table 1 shades 3 existing panels on 21 December" (`res.oldDark`), only those that are clear of shade without our tables.
+
+**The headroom's door opens** (7.0.0): a table whose column stands in the floor the door sweeps, or whose steel hangs lower over it than the door is high, counts as a loss in the layout (`SO.doors`, `SO.shuts`; `DOOR` in `layout.js`). Where the roof
+leaves no other place, or by hand, it is said.
+
+**A design with such a fault says so once, where everyone looks** (`R.toReview`: the door, a solar water heater or the old panels in the shade of the new ones, a civil block that cannot be cast): on the mark over the 3D view, at the head of the Share
+tab ("1 point to review") and in the Checklist. It can still be sent.
 
 ### Panels, inverters, arrester
 
@@ -73,7 +82,7 @@ counted apart (`sun-shade.md`).
 |---|---|
 | The kit's geometry, sets, joined tables, parts | `www/js/engine/kit.js` (`geom`, `members`, `sizeOf`, `tablesOf`, `options`, `bom`) |
 | Structure types, names, texts, checks | `www/js/engine/types.js`; the steel sections `profiles.js` |
-| A table on its roof, its fit, its lock, the size | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `lock`, `sizeFromTables`, `carried`) |
+| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `lock`, `sizeFromTables`, `carried`, `heaters`, `darkOf`, `doors`, `shuts`) |
 | Auto layout, best place, options | `www/js/engine/layout.js` (`place`, `placeKit`, `search`, `refine`, `yearOf`, `best`, `spot`, `fitsHere`) |
 | The Solar tab, the table's card, the sheets | `www/js/solarui.js` (`RP.solarui`) |
 | Structure types, column spacing in the settings | `www/js/structui.js`, its drawings `structart.js` |
@@ -95,7 +104,7 @@ counted apart (`sun-shade.md`).
 - `umid`: the middle of the frames is not the middle of the glass on tables of 14 and 18 panels. Everything that places columns uses it.
 - `sameKit` leaves names out: a new rule of naming must not tell old plans that their type changed.
 - A layout is a tie more often than one thinks: a hair's change of the sun moved one sample table by 325 mm. Numbers of layouts in tests are compared with a tolerance, or the change is explained.
-- The settings of a phone are saved: a new default needs a step in `loadSettings` (`app.js`) and a new `SETTINGS.version`.
+- The settings of a phone are saved: a new default needs a step in `A.upgrade` (`app.js`) and a new `SETTINGS.version`.
 - Weighing six options takes 1 to 3 s on a computer, several times that on a phone: never in the way of a tap (`A.job`, `gainLater`, `optionsLater` run behind the screen).
 
 ## How to test it

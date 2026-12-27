@@ -56,9 +56,9 @@ Shown in the 3D view, the design PDF, the video and the customer's page (each lo
 | `test/ui/fingers.cjs` (agent 2's now) | `build611`, line 1532: the row Appearance in place of Roof finish; `build6172`, lines 3923, 3951 to 3957: the wall colour is chosen in House appearance |
 | `www/js/build.js` | The rows and sheets Wall colour and Roof finish go (nothing opens them now); `B.wallColour` (link `sheet=wallcolour`) opens House appearance |
 | `tools/screens.txt` (the lead's) | `61-wall-colour` becomes `61-appearance`, `61b-openings`, `61c-appearance-next` |
-| `docs/handover/app-look.md` | Row `surface.js`: joints in the shader (`SF.TILE`), marks of the trowel; row `palette.js`: `NEXT` cool grey, `P.quiet`; row `shapes.js`: parapet tops by `RP.looks.TOPS`; row `details.js`: windows only where a plan has them. "Drawn past the plan": a parapet top 45 to 153 mm out, never higher |
-| `docs/handover/files-words.md`, `CLAUDE.md` | New files: `engine/looks.js`, `js/appear.js`, `css/appear.css`, `img/looks/`, `tools/look/looks/`, `tools/look/bench/flicker.cjs`, `docs/look/looks.md`, `test/looks700.test.js`, `test/ui/flows/looks700.cjs`. New links: `sheet=appearance`, `appearance-next`, `openings`, with `look=`, `next=`, `open=auto` |
-| `docs/handover/traps-2.md` | A line of code that ends in a `//` comment swallows what is moved behind it: `needsUpdate` was lost so for two builds and no test saw it. Ask the page: `texture.version`, `renderer.properties.get(texture).__webglTexture` |
+| `docs/archive/handover/app-look.md` | Row `surface.js`: joints in the shader (`SF.TILE`), marks of the trowel; row `palette.js`: `NEXT` cool grey, `P.quiet`; row `shapes.js`: parapet tops by `RP.looks.TOPS`; row `details.js`: windows only where a plan has them. "Drawn past the plan": a parapet top 45 to 153 mm out, never higher |
+| `docs/archive/handover/files-words.md`, `CLAUDE.md` | New files: `engine/looks.js`, `js/appear.js`, `css/appear.css`, `img/looks/`, `tools/look/looks/`, `tools/look/bench/flicker.cjs`, `docs/look/looks.md`, `test/looks700.test.js`, `test/ui/flows/looks700.cjs`. New links: `sheet=appearance`, `appearance-next`, `openings`, with `look=`, `next=`, `open=auto` |
+| `docs/archive/handover/traps-2.md` | A line of code that ends in a `//` comment swallows what is moved behind it: `needsUpdate` was lost so for two builds and no test saw it. Ask the page: `texture.version`, `renderer.properties.get(texture).__webglTexture` |
 
 ## For Bharat to test on his phone
 

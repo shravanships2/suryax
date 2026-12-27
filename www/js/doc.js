@@ -23,22 +23,23 @@
   const FIELDS = { id: '', inverter: '', payment: '', excess: '', offering: '', chCable: 0, chInverter: 0, chFee: 0, dc: 0, ac: 0, la: 0, earth: 0, conduit: 0, notes: '', must: '' };
   const docOf = (p) => Object.assign({}, FIELDS, p.doc || {});
   /* The company's standing points, printed numbered under Additional Note on page 2 of every
-     document (App settings, Design PDF). For now, at Bharat's word (7 Dec 2026): points 1, 3 and 5
+     document (Company settings, Design PDF and video). For now, at Bharat's word (7 Dec 2026): points 1, 3 and 5
      of SolarSquare's page, word for word. */
   const POINTS = [
     'Additional charges to be included in the project cost and to be paid along with Design Approval Payment',
     '16-20 meters will be added in the Budgets for each floor beyond G+2 including all cables and conduits',
     'We have assumed the shortest possible cable routing. Any extra cable consumed due to extra cable routing as per customer\u2019s request will be charged separately and must be settled with payment milestone following Design Approval',
   ].join('\n');
-  // logo: a picture chosen in App settings, Company (a PNG data URL); empty means the ST Green logo
+  // logo: a picture chosen in Company settings, Company (a PNG data URL); empty means the ST Green logo
   // askName, askRole, askPhone (6.18.2, build 159): whom a client calls about a design, on the message that goes with
   // it; empty: the first of the phone numbers
   const COMPANY = { name: 'ST Green Energy', phone: '97626 69501 · 97626 69702', web: 'stgreenenergy.in', points: POINTS, logo: '', askName: '', askRole: '', askPhone: '' };
-  const company = () => Object.assign({}, COMPANY, A.S.company || {});
+  const company = (S) => Object.assign({}, COMPANY, (S || A.S).company || {});
   const pointsOf = (co) => String(co.points || '').split('\n').map((t) => t.trim()).filter(Boolean);
   /* the Notes and approval page: the last page of the PDF, a separate PDF to print and sign, or none */
-  const APPROVAL = { last: 'Last page of the PDF', separate: 'Separate PDF', none: 'Not included' };
-  const approval = () => (APPROVAL[A.S.approval] ? A.S.approval : 'last');
+  const APPROVAL = { last: 'Last page', separate: 'Separate PDF', none: 'Not included' };
+  // the company's; 7.0.0: a plan may have its own (Plan settings)
+  const approval = (p) => { const own = p && p.own && p.own.approval; return APPROVAL[own] ? own : APPROVAL[A.S.approval] ? A.S.approval : 'last'; }, approvalNow = () => approval(A.state.plan);
   const APP = { name: 'SuryaX', line: 'Solar Roof Planner', by: 'Shravan Chaudhary' };
   /* the pictures the pages carry: the company's logo and the icon of the app */
   const ART = { logo: 'img/stg-logo.svg', icon: 'img/app-icon.png' }, art = {}, artSrc = {};
@@ -280,7 +281,7 @@
   /* the note under every units figure; long: as on page 10, with the months and the terms of the trade;
      'months': the months without them (the Generation sheet of the app) */
   // (7.0.0: a city without units per kW has no figure, so no note under one)
-  const estimate = (S, long) => S.unitsPerKwp == null ? (long === true ? 'Solar access: the share of annual generation retained after shading.' : '') : '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long ? ', distributed over the months, then adjusted for the tilt and azimuth of the panels and the shading on this roof.' : ', adjusted for the tilt, azimuth and shading on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of annual generation retained after shading.' : '');
+  const estimate = (S, long) => S.unitsPerKwp == null ? (long === true ? 'Solar access: the share of annual generation retained after shading.' : '') : '*Indicative estimate: ' + U.num(S.unitsPerKwp) + ' units per kW a year' + (long === 'months' ? ', by month, adjusted for tilt, azimuth and shading.' : long ? ', distributed over the months, then adjusted for the tilt and azimuth of the panels and the shading on this roof.' : ', adjusted for the tilt, azimuth and shading on this roof.') + ' Actual generation depends on weather, dust, cleaning and grid availability.' + (long === true ? ' Solar access: the share of annual generation retained after shading.' : '');
 
   /* ---------- 3D pictures ---------- */
   // Every 3D picture is lit by the sun of 21 December at noon and seen from an angle the app works out
@@ -365,7 +366,7 @@
     y += 56;
     text(ctx, p.site.customer || 'Customer', MX, y, { w: 600, px: 34 });
     y += 38;
-    if (p.site.address) y = wrap(ctx, p.site.address, MX, y, PW - 2 * MX - (lk ? QR + 30 : 0), 30, { px: 23, c: C.ink2 }) + 4;
+    if (R.placeText(p)) y = wrap(ctx, R.placeText(p), MX, y, PW - 2 * MX - (lk ? QR + 30 : 0), 30, { px: 23, c: C.ink2 }) + 4;
     text(ctx, [projectId(p), dateText(), lk ? 'Design ' + lk.L.rev : '', p.site.executive ? 'Prepared by ' + p.site.executive : ''].filter(Boolean).join('   ·   '), MX, y + 8, { px: 21, c: C.ink3 });
     y += 54;
     const g0 = res.ours[0];
@@ -434,7 +435,7 @@
     }
     y = boxGrid(ctx, MX + 20, y + 96, w - 40, ['DC', 'AC', 'LA', 'Earthing', 'Conduit'], [len(d.dc, 'dc'), len(d.ac, 'ac'), len(d.la, 'la'), len(d.earth, 'earth'), len(d.conduit, 'conduit')].map(n));
     // the Notes and approval page not in this PDF: the project's notes are printed here, never lost
-    if (approval() === 'last') return;
+    if (approvalNow() === 'last') return;
     for (const [title, s] of [['Notes', [p.site.notes, d.notes].filter((t) => t && t.trim()).join('\n')], ['Before installation, the customer will arrange', d.must]]) {
       if (!s || !s.trim() || y > BOT - 110) continue;
       text(ctx, title, MX, y + 66, { w: 700, px: 24, c: C.greenD });
@@ -540,7 +541,13 @@
       const d = M.sides[i].e, tk = H.ins && H.par.edges[i].h > 0 ? H.par.edges[i].t * T.s : 0;
       if (o.walls !== false) dim(ctx, T.P(d.a), T.P(d.b), T.N(e.n), 46 + tk, mm(d.len), { px: 20 });
       const mid = T.P([(e.a[0] + e.b[0]) / 2 - e.n[0] * 0, (e.a[1] + e.b[1]) / 2]), off = (o.walls === false ? 34 : 88) + (M.part ? tk : 0);
-      text(ctx, 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), mid[0] + T.N(e.n)[0] * off, mid[1] + T.N(e.n)[1] * off + 1, { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
+      const name = 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), nn = T.N(e.n);
+      // 7.0.0: the walls of a cut (an L, a T, a U) are named inside the roof, along the wall: outside, two names and two lengths met in one small corner
+      if (!M.part && o.walls !== false && PL.cutOf(H.poly, i).length > 1) {
+        const a = T.P(e.a), b = T.P(e.b), x0 = mid[0] - nn[0] * (24 + tk), y0 = mid[1] - nn[1] * (24 + tk);
+        let r = Math.atan2(b[1] - a[1], b[0] - a[0]); if (r > Math.PI / 2 + 0.01) r -= Math.PI; else if (r < -Math.PI / 2 + 0.01) r += Math.PI;
+        ctx.save(); ctx.translate(x0, y0); ctx.rotate(r); text(ctx, name, 0, 1, { px: 16, c: C.ink3, al: 'center', bl: 'middle' }); ctx.restore();
+      } else text(ctx, name, mid[0] + nn[0] * off, mid[1] + nn[1] * off + 1, { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
     }
     return T;
   }
@@ -632,7 +639,8 @@
       : H.ins ? 'Roof area inside the parapet ' + (Math.abs(G.area(H.inner)) / 1e6).toFixed(1) + ' m² (' + (H.area / 1e6).toFixed(1) + ' m² to the outside of the walls). ' + par + ' Lengths in mm, inside the parapet.'
       : 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8);
     // 6.3.2: how near the site measurements are (Bharat, 8 Dec: "error margin upto 300 or 400mm")
-    if (S.tolerance) { y = caption(ctx, 'All dimensions are from the site survey (tolerance ±' + mm(S.tolerance) + ' mm).', y + 2); marks.tolerance = S.tolerance; }
+    const tol = RP.link.toleranceOf(A.state.plan, S);
+    if (tol) { y = caption(ctx, 'All dimensions are from the site survey (tolerance ±' + mm(tol) + ' mm).', y + 2); marks.tolerance = tol; }
     y += 12;
     const rowOf = (w, i) => {
       if (w.g) {
@@ -994,7 +1002,7 @@
     // the design checks that fit under the numbers; the rest go to the Notes and approval page, before the
     // approval (or to the end of the analysis page when the approval page is not in this PDF); else they
     // are counted in one line
-    const to = approval() === 'last' ? notesPage : yearOn() ? yearPage : null;
+    const to = approvalNow() === 'last' ? notesPage : yearOn() ? yearPage : null;
     const c = checksBlock(ctx, checksOf(res), y, BOT, { count: !to });
     y = c.y;
     marks.checks = c.n;
@@ -1030,7 +1038,7 @@
     const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : sh.decThin ? 'None (the arrester\'s thin line only)' : 'None') : 'Not counted';
     // 7.0.0: the main result over the whole year, and what its number is
     const L = (R.yearOf(x.p, S, res), R.mainLine(x.p, S, res));
-    // 6.3.2: the units month by month (App settings, Design PDF: Generation month by month)
+    // 6.3.2: the units month by month (Company settings, Design PDF and video: Monthly generation)
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
       ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not counted'],
@@ -1275,11 +1283,11 @@
     ['Shadow objects', shadowObjects], ['Structure layout plan', structurePlan], ['Side view', sideViews],
     ['Structure colour coding', colourCoding], ['Sun and shade', sunShade], ['Annual shade analysis', yearPage], ['Electrical layout', elecPage], ['Notes and approval', notesPage],
   ];
-  // 6.6.1: the annual shade analysis has a page of its own after the shade page, when App settings print it
+  // 6.6.1: the annual shade analysis has a page of its own after the shade page, when Company settings print it
   // 6.8: the Electrical layout's page when it is on for this plan and included in the PDF
   // 6.16.0: the civil blocks of a big plan on pages of their own, after the layout plan
   const blockPages = () => { const n = A.state.res ? blockRows(columnPlans(A.state.res)).length : 0; return n > UNDER_PLAN ? Array.from({ length: Math.ceil(n / A_PAGE) }, (_, k) => ['Civil block positions', (ctx, x) => blocksPage(ctx, x, k)]) : []; };
-  const pagesFor = () => [].concat(...PAGES.filter((q) => (q[1] !== notesPage || approval() === 'last') && (q[1] !== yearPage || yearOn()) && (q[1] !== elecPage || !!elecIn(A.state.res))).map((q) => (q[1] === structurePlan ? [q].concat(blockPages()) : [q])));
+  const pagesFor = () => [].concat(...PAGES.filter((q) => (q[1] !== notesPage || approvalNow() === 'last') && (q[1] !== yearPage || yearOn()) && (q[1] !== elecPage || !!elecIn(A.state.res))).map((q) => (q[1] === structurePlan ? [q].concat(blockPages()) : [q])));
   D.pageNames = () => pagesFor().map((q) => q[0]);
 
   /* Draws every page; onPage({ n, N, title, blob, url, marks }) as each is ready. Resolves to the
@@ -1311,7 +1319,7 @@
     try {
       for (let i = 0; i < list.length; i++) {
         const [title, draw] = list[i];
-        say('page', 'Composing pages · ' + (i + 1) + ' of ' + list.length, i / list.length);
+        say('page', 'Page ' + (i + 1) + ' of ' + list.length, i / list.length);
         marks = { logo: false, credit: false };
         frame(ctx, title, p, i + 1, list.length, o.sheet);
         try { draw(ctx, x); } catch (e) { console.log('ROOFAPP error doc page ' + title + ' ' + (e && e.stack)); text(ctx, 'This page could not be drawn.', MX, TOP + 60, { c: C.red }); }
@@ -1391,7 +1399,7 @@
      re render on our choice too right??". The pages of a plan's document are kept on the phone with the key of what
      they were made from: the plan, the settings, the person and the build. Opened again with nothing changed, the
      document stands at once; Render again makes it new. The pages of the 40 plans opened last are kept (about 3 MB a
-     plan); a plan deleted takes its pages with it (D.forget), App settings deletes them all (D.forgetAll). A sample
+     plan); a plan deleted takes its pages with it (D.forget), Phone settings delete them all (D.forgetAll). A sample
      plan's are not kept. */
   const KEEP = 40;
   // (6.19.0: without the customer's mobile, which no page prints: a number entered to send it does not render it again)
@@ -1447,7 +1455,7 @@
     await RP.store.set('pdf.' + id, null);
     const sharedOf = (r) => safeName({ site: { customer: r.customer } }, '-solar-design.pdf');
     const shared = (rec && rec.name) || (mine ? sharedOf(mine) : ''), kept = (rec && rec.kept) || (mine ? RP.backup.nameOf(mine, '.pdf') : '');
-    if (shared && !(others || []).some((r) => sharedOf(r) === shared)) { try { if (N && N.sharedDelete) N.sharedDelete(shared); } catch (e) { /* it stays until the files are deleted in App settings */ } }
+    if (shared && !(others || []).some((r) => sharedOf(r) === shared)) { try { if (N && N.sharedDelete) N.sharedDelete(shared); } catch (e) { /* it stays until the files are deleted in Phone settings */ } }
     if (kept && !(others || []).some((r) => RP.backup.nameOf(r, '.pdf') === kept)) RP.backup.remove('PDF', kept);
   };
   D.open = function (o) {
@@ -1457,7 +1465,7 @@
     if (!p) return;
     // 7.0.0: a design without panels is none
     if (!A.canSend()) return;
-    const sep = approval() === 'separate';
+    const sep = approvalNow() === 'separate';
     const list = h('div', { class: 'docv-pages' }), note = h('span', { class: 'docv-note', text: 'Rendering' });
     const send = h('button', { class: 'bt f', disabled: true, onclick: () => D.share() }, ic('file', 18), RP.video.can() ? 'Share' : 'Share PDF');
     // build 161: the document as it was made last stands when nothing changed since; this makes it new
@@ -1492,7 +1500,7 @@
         if (k.sheet) sheetEls(k.sheet);
         mine.kept = k.at;
         el.dataset.kept = '1';
-        ready(count() + ' · rendered ' + whenText(k.at) + '. Review, then share.');
+        ready(count() + ' · rendered ' + whenText(k.at));
         return;
       }
       work.classList.remove('gone');
@@ -1510,13 +1518,13 @@
       }, { stage: (k2, words, share) => { if (view === mine) wk.set(k2, words, share); } });
       if (view !== mine) return;
       for (const x of blank) x.remove();
-      // App settings, Design PDF, Notes and approval page: Separate PDF. It comes after the pages, with its own button
+      // Company settings, Design PDF and video, Notes and approval page: Separate PDF. It comes after the pages, with its own button
       if (sep) {
         const [q] = await D.build(null, { sheet: true });
         if (view !== mine) { if (q) URL.revokeObjectURL(q.url); return; }
         sheetEls(q);
       }
-      ready(count() + '. Review, then share.');
+      ready(count() + ' · ready');
       console.log('ROOFAPP document ready, ' + mine.pages.length + ' pages in ' + Math.round((performance.now() - t0) / 1000) + ' s');
       // done: a tick in the outline, then the line gives its place to the pages
       wk.set('page', null, 1).done('Design document ready');
@@ -1615,7 +1623,7 @@
   D.estimate = (S, long) => estimate(S, long);
   D.details = function (after) {
     const p = A.state.plan, f = docOf(p);
-    sheet({ title: 'Project details', sub: 'For this customer only, printed on page 2 of the design PDF. Capacity, structure and overhang are taken from the design.', tall: true, content: (api) => {
+    sheet({ title: 'Project details', sub: 'Page 2 of the design PDF', tall: true, content: (api) => {
       const inp = (key, label, o) => {
         o = o || {};
         const input = h(o.area ? 'textarea' : 'input', { class: 'inp' + (o.area ? ' area' : ''), type: o.num ? 'number' : 'text', inputmode: o.num ? 'decimal' : null, placeholder: o.ph || '', value: f[key] || (o.num ? '' : ''), oninput: (e) => { f[key] = o.num ? +e.target.value || 0 : e.target.value; } });
@@ -1627,7 +1635,7 @@
       return [
         // a plan on a lead in Arka (6.0) carries the lead's code; it is not typed
         p.lead && p.lead.code ? h('div', { class: 'field' }, h('label', { text: 'ST Green ID' }), h('div', { class: 'inp lg-ro', text: p.lead.code }), h('p', { class: 'hint', style: { padding: '5px 4px 0' }, text: 'Lead code from Arka.' }))
-          : inp('id', 'ST Green ID', { ph: 'The lead code in Arka, for example AG1042' }),
+          : inp('id', 'ST Green ID', { ph: 'Lead code, such as AG1042' }),
         inp('inverter', 'Inverter location', { chips: ['Ground floor', 'First floor', 'Terrace'] }),
         inp('payment', 'Payment type', { chips: ['Cash', 'Bank transfer', 'EMI', 'Loan'] }),
         inp('excess', 'Excess cable consumption', { chips: ['No', 'Yes'] }),
@@ -1651,7 +1659,7 @@
       ];
     } });
   };
-  /* App settings, Company: the logo at the head of every page, the name, and the phone numbers and the
+  /* Company settings, Company: the logo at the head of every page, the name, and the phone numbers and the
      website at the foot of page 1. The logo is a picture from the phone, kept as a PNG no bigger than
      900 x 360 so it stays small; Use the ST Green logo goes back to the one in the app. */
   function pickLogo(done) {
@@ -1701,39 +1709,41 @@
       ...(res.elec ? { inverter_location: D.inverterAt(res) || null, dc_m: res.elec.totals.dc.order || null, ac_m: res.elec.totals.ac.order || null, earth_m: res.elec.totals.earth.order || null, la_m: res.elec.totals.la.order || null, conduit_m: res.elec.totals.conduit.order || null } : {}),
     };
   };
+  /* Company settings, Company. 7.0.0: kept as it is closed, as every other setting is kept with its tap (to 6.21.0 what was entered was lost without Save) */
   D.companySheet = function (after) {
-    const S = A.S, f = company();
-    sheet({ title: 'Company', sub: 'On every design PDF: the logo at the head of each page, the phone numbers and the website at the foot of page 1.', tall: true, content: (api) => {
+    const was = company(), f = Object.assign({}, was), KEYS = ['name', 'phone', 'web', 'askName', 'askRole', 'askPhone', 'logo'];
+    const keep = () => {
+      const mine = KEYS.filter((k) => (f[k] || '') !== (was[k] || ''));     // only what was changed here: another phone's version may have come meanwhile
+      if (!mine.length || !RP.company.may()) return;
+      A.S.company = Object.assign({}, A.S.company || {});
+      for (const k of mine) A.S.company[k] = String(f[k] || '').trim();
+      A.saveSettings(); A.homeLogo();
+    };
+    return sheet({ title: 'Company', tall: true, company: true, cls: 'set', onClose: () => { keep(); if (after) after(); }, content: () => {
       const img = h('img', { class: 'logo-pv', src: f.logo || ART.logo, alt: 'Logo' });
-      const inp = (key, label, type) => h('div', { class: 'field' }, h('label', { text: label }), h('input', { class: 'inp', type: type || 'text', value: f[key] || '', oninput: (e) => { f[key] = e.target.value; } }));
+      const inp = (key, label, type) => h('div', { class: 'field' }, h('label', { text: label }), h('input', { class: 'inp', type: type || 'text', value: f[key] || '', data: { f: key }, oninput: (e) => { f[key] = e.target.value; } }));
       return [
-        h('div', { class: 'field' }, h('label', { text: 'Logo' }), h('div', { class: 'logo-box' }, img),
-          h('div', { class: 'chips', style: { marginTop: '8px' } },
-            h('button', { class: 'chip', text: 'Change logo', onclick: () => pickLogo((url) => { f.logo = url; img.src = url; }) }),
-            h('button', { class: 'chip', text: 'Use the ST Green logo', onclick: () => { f.logo = ''; img.src = ART.logo; } })),
-          h('p', { class: 'hint', text: 'PNG or JPG, landscape format, on a white background.' })),
-        inp('name', 'Company name'), inp('phone', 'Phone numbers'), inp('web', 'Website'),
+        h('div', { class: 'g' }, h('div', { class: 'field' }, h('label', { text: 'Logo' }), h('div', { class: 'logo-box' }, img),
+          h('div', { class: 'logo-two' },
+            h('button', { class: 'bt tn', data: { act: 'logo' }, text: 'Change', onclick: () => pickLogo((url) => { f.logo = url; img.src = url; }) }),
+            h('button', { class: 'bt gy', data: { act: 'stlogo' }, text: 'ST Green logo', onclick: () => { f.logo = ''; img.src = ART.logo; } })),
+          h('p', { class: 'hint', text: 'PNG or JPG, landscape, white background' }))),
+        h('div', { class: 'g' }, inp('name', 'Company name'), inp('phone', 'Phone numbers', 'text'), inp('web', 'Website')),
         // 6.18.2, build 159 (Bharat, 24 Dec: "any queries regarding design call this (role) raj: phone number or
         // office number"; 03:28: "don't let the employee set company settings"): a setting of the company
         h('div', { class: 'lbl', text: 'Design queries' }),
-        inp('askName', 'Contact name'), inp('askRole', 'Role'), inp('askPhone', 'Contact phone', 'tel'),
-        h('p', { class: 'hint', text: 'On the message sent with the design PDF and the video: Questions about the design? Name (Role): Phone. Without a contact phone: the first company phone number.' }),
-        h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', text: 'Save', onclick: () => {
-          api.close();
-          S.company = Object.assign({}, S.company || {});
-          for (const k of ['name', 'phone', 'web', 'askName', 'askRole', 'askPhone']) S.company[k] = String(f[k] || '').trim();
-          S.company.logo = f.logo || '';
-          A.saveSettings(); A.homeLogo(); toast('Saved'); if (after) after();
-        } })),
+        h('div', { class: 'g' }, inp('askName', 'Contact name'), inp('askRole', 'Role'), inp('askPhone', 'Contact phone', 'tel')),
+        h('p', { class: 'cap', text: 'In the message to the customer. Without a contact phone: the first company number.' }),
       ];
     } });
   };
-  /* App settings, Design PDF: the company's standing points, numbered under Additional Note on page 2.
-     One box a point, in the order they are printed. */
+  /* Company settings, Design PDF and video: the company's standing points, numbered under Additional Note on page 2.
+     One box a point, in the order they are printed. 7.0.0: kept as it is closed */
   D.pointsSheet = function (after) {
-    const S = A.S, list = pointsOf(company());
+    const list = pointsOf(company()), text = () => list.map((t) => String(t || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n'), was = text();
     if (!list.length) list.push('');
-    sheet({ title: 'Additional notes', sub: 'Printed on page 2 of every design PDF, numbered in this order.', tall: true, content: (api) => {
+    const keep = () => { if (text() === was || !RP.company.may()) return; A.S.company = Object.assign({}, A.S.company || {}, { points: text() }); A.saveSettings(); };
+    return sheet({ title: 'Additional notes', sub: 'Page 2 of the design PDF, numbered in this order', tall: true, company: true, cls: 'set', onClose: () => { keep(); if (after) after(); }, content: () => {
       const box = h('div', { class: 'pts' });
       const draw = () => {
         box.innerHTML = '';
@@ -1750,12 +1760,11 @@
       draw();
       return [box,
         h('div', { class: 'acts pad' },
-          h('button', { class: 'bt tn bl', onclick: () => { list.push(''); draw(); const all = box.querySelectorAll('textarea'); if (all.length) all[all.length - 1].focus(); } }, ic('plus', 18), 'Add a point'),
-          h('button', { class: 'bt f bl', text: 'Save', onclick: () => { api.close(); S.company = Object.assign({}, S.company || {}, { points: list.map((t) => String(t || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n') }); A.saveSettings(); toast('Saved'); if (after) after(); } })),
-        h('p', { class: 'hint', text: 'For the charges of one project, use Project details on the Share tab.' })];
+          h('button', { class: 'bt tn bl', data: { act: 'addpoint' }, onclick: () => { list.push(''); draw(); const all = box.querySelectorAll('textarea'); if (all.length) all[all.length - 1].focus(); } }, ic('plus', 18), 'Add a point')),
+      ];
     } });
   };
-  D.pointsOf = () => pointsOf(company());
+  D.pointsOf = (S) => pointsOf(S ? company(S) : company());
   D.APPROVAL = APPROVAL;
   D.approval = approval;
 

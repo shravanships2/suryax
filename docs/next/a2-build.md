@@ -73,7 +73,7 @@ a part; the beam shares of five of the six month tables (derived; Delhi's is mea
 
 - `tools/screens.txt`: new links `sheet=step-roof`, `step-on`, `step-around`, `place-<kind>`, `newplan`, `settings-cities`; `sheet=run` starts the run of the required measurements.
 - Agent 3: company settings in Arka take `S.cities`.
-- Docs: `docs/handover/training-6.17.3.md` is made again by `tools/training.mjs md`.
+- Docs: `docs/archive/handover/training-6.17.3.md` is made again by `tools/training.mjs md`.
 
 ## For Bharat
 

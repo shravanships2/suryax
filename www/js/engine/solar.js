@@ -133,6 +133,77 @@
     return low;
   }
 
+  /* 7.0.0: a solar water heater needs the sun itself: in the shade of our panels it gives the family no hot water. heaters: each one on our house, with nine points on its tubes (the tank along the
+     high side, the tubes down to the south, as the 3D view draws them) and the sun at each hour from 9 to 3 on 21 December (south of the tropic 21 June as well, when it passes north of the zenith).
+     darkOf: the share of those points and hours in the shade of the glass of one table, and the hours with a third of the points or more in it. The layout puts no table over a heater (fit.sunless)
+     and counts one it shades as a loss (RP.layout, HEATER); where a table does it all the same, the checks say so (RP.report). Buildings and trees that shade a heater are no matter of our design */
+  function heaters(W, S) {
+    const list = W.list.filter((w) => w.own && w.kind === 'heater' && w.poly && w.poly.length === 4);
+    if (!list.length) return list;
+    const SH = RP.shade, suns = [], south = RP.plan.vecOf(W, 180);
+    for (const day of RP.cities && RP.cities.south(S.location) ? ['12-21', '6-21'] : ['12-21']) for (let h = 9; h <= 15; h++) { const x = SH.sunAt(S.location, W.faces, day, h); if (x.el > 3) suns.push({ s: x.s, h, day }); }
+    return list.map((w) => {
+      const p = w.poly, a = G.edge(p, 0).len >= G.edge(p, 1).len ? [p[0], p[1], p[3]] : [p[1], p[2], p[0]], pts = [];
+      let o = a[0], up = [a[2][0] - o[0], a[2][1] - o[1]];
+      const along = [a[1][0] - o[0], a[1][1] - o[1]];
+      if (up[0] * south[0] + up[1] * south[1] > 0) { o = [o[0] + up[0], o[1] + up[1]]; up = [-up[0], -up[1]]; }
+      for (const u of [0.1, 0.5, 0.9]) for (const t of [0.1, 0.45, 0.8]) pts.push([o[0] + along[0] * u + up[0] * t, o[1] + along[1] * u + up[1] * t, w.z0 + 150 + (w.h - 250) * t]);
+      return { w, pts, suns, low: Math.min(...pts.map((q) => q[2])) };
+    });
+  }
+  // the glass of one table as one rectangle of its plane: what a shadow of it needs
+  function glassOf(ps) {
+    const live = (ps || []).filter((p) => !p.skip);
+    if (!live.length) return null;
+    const p0 = live[0], O = p0.o, l1 = Math.hypot(...p0.e1) || 1, l2 = Math.hypot(...p0.e2) || 1, e1 = p0.e1.map((v) => v / l1), e2 = p0.e2.map((v) => v / l2);
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity, top = -Infinity;
+    for (const p of live) for (const q of p.corners) {
+      const d = [q[0] - O[0], q[1] - O[1], q[2] - O[2]], a = d[0] * e1[0] + d[1] * e1[1] + d[2] * e1[2], b = d[0] * e2[0] + d[1] * e2[1] + d[2] * e2[2];
+      a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); top = Math.max(top, q[2]);
+    }
+    return { O, n: p0.n, e1, e2, a0, a1, b0, b1, top };
+  }
+  // by: [dx, dy, dz], the glass moved by so much (the layout tries thousands of places of one table)
+  function darkOf(x, glass, by) {
+    const g = Array.isArray(glass) ? glassOf(glass) : glass, out = { share: 0, hours: [] }, m = by || [0, 0, 0];
+    if (!g || !x.suns.length || g.top + m[2] <= x.low) return out;
+    const { n, e1, e2, a0, a1, b0, b1 } = g, Ox = g.O[0] + m[0], Oy = g.O[1] + m[1], Oz = g.O[2] + m[2];
+    let hit = 0;
+    for (const v of x.suns) {
+      const s = v.s, den = s[0] * n[0] + s[1] * n[1] + s[2] * n[2];
+      if (Math.abs(den) < 1e-9) continue;
+      let k = 0;
+      for (const X of x.pts) {
+        const px = X[0] - Ox, py = X[1] - Oy, pz = X[2] - Oz, t = -(px * n[0] + py * n[1] + pz * n[2]) / den;
+        if (t <= 1) continue;
+        const dx = px + s[0] * t, dy = py + s[1] * t, dz = pz + s[2] * t, a = dx * e1[0] + dy * e1[1] + dz * e1[2];
+        if (a < a0 || a > a1) continue;
+        const b = dx * e2[0] + dy * e2[1] + dz * e2[2];
+        if (b >= b0 && b <= b1) k++;
+      }
+      hit += k;
+      if (k * 3 >= x.pts.length) out.hours.push([v.day, v.h]);
+    }
+    out.share = hit / (x.suns.length * x.pts.length);
+    return out;
+  }
+  /* 7.0.0: the doors of our staircase headrooms that open out onto the roof: [{ w, D }]. shuts: does a table stand in the way of one: { leg } a column in the floor the door sweeps, { low } its steel or
+     glass lower over that floor than the door is high; null when the door opens. The layout keeps them open where the roof leaves it a choice (RP.layout, DOOR), the checks say where it is shut */
+  const doors = (W) => W.list.filter((w) => w.own && w.kind === 'mumty').map((w) => ({ w, D: RP.plan.doorOf(w, W) })).filter((x) => x.D && x.D.out && x.D.swing);
+  function shuts(g, x) {
+    if (g.on !== x.w.parent) return null;
+    const sw = x.D.swing, a = x.bb || (x.bb = G.bbox(sw)), b = G.bbox((g.steelFoot || g.foot).concat(g.blockFoot || []));
+    if (a[0] > b[2] + 200 || a[2] < b[0] - 200 || a[1] > b[3] + 200 || a[3] < b[1] - 200) return null;
+    const leg = (g.legs || (g.kg ? kitLegs(g).list : [])).find((l) => G.overlap(l.sq || G.rect(l.x, l.y, 160, 160, g.a || 0), sw));
+    if (leg) return { leg };
+    const hit = G.clipConvex(sw, G.ccw(g.steelFoot || g.foot));
+    if (!hit || hit.length < 3) return null;
+    const vs = hit.map((q) => g.local(q)[1]), low = lowOver(g, Math.min(...vs), Math.max(...vs));
+    return low < x.w.z0 + x.D.h + 50 ? { low } : null;
+  }
+  // the heaters under the glass of a table, for its fit
+  const overHeater = (g, obs) => obs.filter((w) => w.kind === 'heater' && G.overlap(w.poly, g.steelFoot || g.foot));
+
   /* what stands where the table would go: every block above the roof it stands on */
   function obstacles(g, W, margin) {
     const S = g.surf;
@@ -330,6 +401,7 @@
       const short = top + (w.k.room ? roomClear : clear) - under(g, vmin, res.dz);
       if (short > 0.5) return no('Too low over the ' + w.label.toLowerCase() + ': ' + Math.round(short) + ' mm short', short, 'item');
     }
+    res.sunless = overHeater(g, obs);
     // 3. the legs
     const L = legs(g, obs, res.dz);
     if (!L.ok) return no('A leg lands on the ' + (L.bad ? L.bad.label.toLowerCase() : 'edge of an object'), 0, 'leg');
@@ -430,6 +502,7 @@
       const d = circleGap(leg.sq, w);
       if (d < gapT - 0.5) res.near.push({ leg: leg.name, word: legWord(leg), w: w.id, label: w.label, d: Math.max(0, Math.round(d)) });
     }
+    res.sunless = overHeater(g, obs);
     // 3. nothing in the way of the steel, and room above what stands under the table
     const f = kg.kit.frame;
     const rearLow = g.base + kg.colTopB - (kg.kit.rearTop || 200) - kg.rearRise;
@@ -504,7 +577,7 @@
       const bb = G.bbox(g.steelFoot);
       for (const w of W.all || W.list) {
         if (w.own || w.shape === 'zone' || w.shape === 'tree' || w.kind === 'powerline' || !G.bbOverlap(w.bb, bb) || !G.overlap(w.poly, g.steelFoot)) continue;
-        return no('Overhangs ' + (w.kind === 'neighbour' ? w.label : 'the ' + lower(w.label)), outMax, 'neighbour');
+        return no('Overhangs ' + RP.plan.theName(w.label), outMax, 'neighbour');
       }
       const wl = rootW === Sf ? res.walls.find((x) => x.i === outAt) : null;
       res.out.push({ i: outAt, mm: Math.round(outMax), above: wl ? wl.above : null });
@@ -531,6 +604,7 @@
     const f = g.fit;
     if (!f) return '';
     if (!f.ok) return f.why;
+    if (f.sunless && f.sunless.length) return 'Over the solar water heater, which needs direct sun';
     if (f.out && f.out.length) { const o = f.out[0]; return 'Fits. Panels overhang wall ' + (o.i + 1) + ' by ' + mmT(o.mm) + ' mm' + (o.above != null ? ', clearance ' + mmT(o.above) + ' mm' : ''); }
     if (f.walls && f.walls.length) { const o = f.walls[0]; return 'Fits. Panels extend ' + mmT(o.over) + ' mm over wall ' + (o.i + 1) + ', clearance ' + mmT(o.above) + ' mm'; }
     if (f.dz) return 'Lifted ' + f.dz + ' mm to pass over the ' + f.over.map((w) => w.label.toLowerCase()).join(' and ');
@@ -667,6 +741,6 @@
     return n;
   }
 
-  RP.solar = { partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
+  RP.solar = { heaters, glassOf, darkOf, doors, shuts, partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.solar;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

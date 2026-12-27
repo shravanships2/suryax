@@ -43,7 +43,7 @@
     return true;
   };
   middle();
-  // the company's own logo, when App settings have one, in place of the two words (kept here by motion.js)
+  // the company's own logo, when Company settings have one, in place of the two words (kept here by motion.js)
   let own = null;
   try { own = root.localStorage.getItem('suryax.opening.logo'); } catch (e) { own = null; }
   O.own = !!own;

@@ -112,15 +112,17 @@
     return null;
   }
 
-  /* the company's own place (App settings, S.location): the city of the list it is, or null */
+  /* the company's own place (S.location): the city of the list it is, or null */
   function home(S) {
     const l = S && S.location;
     if (!l) return null;
     return list(S).find((c) => plain(c.name) === plain(l.name) && km(c, l) < 30) || null;
   }
-  /* the plan's city written down in it; null takes it away (the plan is then worked out by the phone's settings, as before 7.0.0) */
+  /* the plan's city written down in it; null takes it away (the plan is then worked out by the phone's settings, as before 7.0.0). The units per kW a year it kept were
+     those of the city before (plan.rules, below) */
   function put(plan, city) {
     const s = plan.site || (plan.site = {});
+    if (plan.rules && (s.cityId || '') !== (city ? city.id : '')) { delete plan.rules.unitsPerKwp; delete plan.rules.city; }
     if (!city) { delete s.cityId; delete s.cityOwn; return plan; }
     s.cityId = city.id; s.city = city.name; s.lat = city.lat; s.lon = city.lon;
     if (city.own) s.cityOwn = Object.assign({ units: city.units || null }, city.months ? { months: city.months.slice() } : {}); else delete s.cityOwn;
@@ -144,17 +146,32 @@
     places.set(key, l);
     return l;
   }
-  function settings(plan, S) {
-    if (!S || !plan || !plan.site || !plan.site.cityId || S.cityOf === plan.site.cityId) return S;
-    const c = of(plan, S);
-    if (!c) return S;
-    const h = home(S);
-    if (h && h.id === c.id && !c.own) return S;
-    return Object.assign({}, S, { location: placeOf(c), unitsPerKwp: c.units, cityOf: c.id });
+  /* 7.0.0: a plan is worked out by the rules it was made with (plan.rules: the company's clearances, check hours and units per kW a year of that day, RP.plan.RULES), so a company
+     setting that is changed later changes no plan that is there. A plan from before 7.0.0 has none: it goes by those its phone had on the day of the update (S.before); where there are
+     none either, by the settings of today. S.ruled: they are in S already, so asking twice changes nothing */
+  function kept(plan, S) {
+    if (S.ruled || S.cityOf) return S;
+    const r = plan.rules || S.before;
+    if (!r) return S;
+    const out = Object.assign({}, S, { ruled: 1 });
+    for (const k of RP.plan.RULES) if (r[k] !== undefined) out[k] = r[k];
+    if (!plan.rules && r.unitsPerKwp != null) out.unitsPerKwp = r.unitsPerKwp;
+    return out;
+  }
+  function settings(plan, S0) {
+    if (!S0 || !plan || !plan.site) return S0;
+    const id = plan.site.cityId;
+    if (id && S0.cityOf === id) return S0;
+    const S = kept(plan, S0), r = plan.rules, per = !S0.ruled && r && r.unitsPerKwp != null && (r.city || '') === (id || '') ? r.unitsPerKwp : undefined;
+    const c = id ? of(plan, S0) : null, h = c ? home(S0) : null;
+    if (!c || (h && h.id === c.id && !c.own)) return per !== undefined && per !== S.unitsPerKwp ? Object.assign({}, S, { unitsPerKwp: per }) : S;
+    // (its place as it was when the plan took the city: put, above)
+    const s = plan.site, at = r && s.lat != null && s.lon != null && (s.lat !== c.lat || s.lon !== c.lon) ? Object.assign({}, c, { lat: s.lat, lon: s.lon, table: tableOf(s.lat, s.lon) }) : c;
+    return Object.assign({}, S, { location: placeOf(at), unitsPerKwp: per !== undefined ? per : c.units, cityOf: c.id });
   }
   /* the cities whose noon sun stands in the north on some days of the year: south of the tropic */
   const TROPIC = 23.44, south = (loc) => !!loc && loc.lat < TROPIC;
 
-  RP.cities = { LIST, TABLES, TROPIC, list, get, of, nearest, match, home, put, settings, south, tableOf, km };
+  RP.cities = { LIST, TABLES, TROPIC, list, get, of, nearest, match, home, put, placeOf, settings, south, tableOf, km };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.cities;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

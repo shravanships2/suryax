@@ -199,7 +199,7 @@ test('6.16.0: settings kept before: his two types offer the four sets, joined or
   assert.equal(old[0].frame.A, 2700, 'a number he typed stays');
   const kit = T.toKit(T.ASK_HDG), was = T.clone(kit); was.sizes['2x2'].alone = true;
   assert.ok(T.sameKit(kit, was));
-  assert.equal(S.version, 16);   // 6.18.0: the availability of the site-cut sizes and of the column extension
+  assert.equal(S.version, 17);   // 7.0.0: the company's settings come from Arka
 });
 
 /* ---------- the best position ---------- */
@@ -260,15 +260,16 @@ test('6.16.0: how many panels the tables of a type carry, by the width of the pa
 
 /* ---------- the words and the links that name something elsewhere ---------- */
 const fs = require('node:fs'), path = require('node:path'), at = (f) => path.join(__dirname, '..', f);
-test('every sentence on the screen that names a page of App settings names one that is there', () => {
-  const pages = [...fs.readFileSync(at('www/js/share.js'), 'utf8').matchAll(/^ {4}\['[a-z]+', '([^']+)', '/gm)].map((m) => m[1]);
-  assert.ok(pages.includes('Structure types') && pages.includes('Device') && pages.length >= 12, pages.join());
+test('7.0.0: every sentence on the screen that names a part of Company settings names one that is there, and none says App settings', () => {
+  const pages = require('../www/js/company.js').PARTS.map((p) => p[1]).concat('Column spacing');
+  assert.ok(pages.includes('Structure types') && pages.includes('Design PDF and video') && pages.length >= 12, pages.join());
   const bad = [];
-  for (const f of fs.readdirSync(at('www/js')).filter((x) => x.endsWith('.js'))) {
+  for (const f of fs.readdirSync(at('www/js')).filter((x) => x.endsWith('.js') && x !== 'elecui.js')) {      // (the Electrical layout is not touched without his word: three of its lines still say App settings)
     const code = fs.readFileSync(at('www/js/' + f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ''));
     code.split('\n').forEach((l, i) => {
-      if (/^\s*\/\//.test(l)) return;
-      for (const m of l.matchAll(/App settings(?: \(on Home\))?, ([A-Z][A-Za-z ]+)/g)) if (!pages.some((n) => m[1].startsWith(n))) bad.push(f + ' ' + (i + 1) + ': ' + m[1]);
+      l = l.replace(/(^|\s)\/\/ .*$/, '');
+      for (const m of l.matchAll(/Company settings, ([A-Z][A-Za-z ]+)/g)) if (!pages.some((n) => m[1].startsWith(n))) bad.push(f + ' ' + (i + 1) + ': ' + m[1]);
+      if (/App settings/.test(l)) bad.push(f + ' ' + (i + 1) + ': App settings');
     });
   }
   assert.deepEqual(bad, []);

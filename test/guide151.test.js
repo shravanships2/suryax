@@ -40,7 +40,7 @@ test('6.15.1: the sample plan: every number not measured, by what it is', () => 
   assert.ok(t.some((x) => x.what === 'parapet' && x.label === 'Parapet of the house'), 'the parapet of the house, not typed');
   assert.ok(t.some((x) => x.what === 'size' && /Size of the water tank/.test(name(x)) && x.how === 'standard for its capacity'));
   assert.ok(t.some((x) => x.what === 'pos' && /Position of the AC/.test(name(x)) && x.n === 2));
-  const n1 = t.find((x) => x.what === 'height' && /Neighbour 1/.test(name(x)));
+  const n1 = t.find((x) => x.what === 'height' && /the left neighbour/.test(name(x)));
   assert.ok(n1 && n1.how === 'counted floors' && n1.margin === PL.HOW_ERR.floors, JSON.stringify(n1));
   // the mumty's size and height were typed: not in the list; its place was not
   const mum = W.list.find((w) => w.own && w.kind === 'mumty');

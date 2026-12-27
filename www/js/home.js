@@ -7,7 +7,7 @@
    animation or something on home page no ai slop animation").
    One screen, top to bottom: the head (the logo; the sync state and the person, who opens the menu), the greeting in
    the sky of the hour (6.19.1; until then the greeting as two lines and Sun today as a card of its own: the day, the
-   greeting, the one thing this day asks for, the sun on its path over the place of App settings, and under the horizon
+   greeting, the one thing this day asks for, the sun on its path over the city of Phone settings, and under the horizon
    sunrise, solar noon and sunset), Today (the site visits of 6.17.5), Plans (a search field, one row of filters with their counts, one list, the newest change first; each plan
    with the picture of its own 3D model; a lead with several plans is one row that opens), New plan.
    Filters, not tabs: a tab hides the rest, a filter narrows one list. Not linked is something to put right, so it is a
@@ -42,14 +42,15 @@
   }
 
   /* ---------- the greeting ---------- */
-  /* the clock of the place of App settings (Agra): the plans are made there, whatever the phone's own zone */
+  /* the clock of the phone's city (Phone settings, City for new plans; else the company's own place, Agra), whatever the phone's own zone */
+  const placeNow = () => { const c = A.S.city ? RP.settings.city() : null; return c ? RP.cities.placeOf(c) : A.S.location; };
   function clockNow() {
-    const loc = A.S.location || {}, tz = loc.tz == null ? 5.5 : loc.tz, d = new Date(Date.now() + tz * 3600e3);
+    const loc = placeNow() || {}, tz = loc.tz == null ? 5.5 : loc.tz, d = new Date(Date.now() + tz * 3600e3);
     return { loc: { name: loc.name || 'Agra', lat: loc.lat == null ? 27.18 : loc.lat, lon: loc.lon == null ? 78.01 : loc.lon, tz }, y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), wd: d.getUTCDay(), hr: d.getUTCHours() + d.getUTCMinutes() / 60 };
   }
   /* 6.19.1 (Bharat, 25 Dec 2026, 01:26: "greeting text preimum font and should feel like better greeting"). The words are
      in engine/greet.js, the typeface is Marcellus (css/motion.css), the sun is the logo's. The greeting goes by the
-     phone's own clock, as today's site visits do; the sky and the sun by the place of App settings. */
+     phone's own clock, as today's site visits do; the sky and the sun by the city of Phone settings. */
   const clock = (t) => { const m = Math.round(t * 60), hh = Math.floor(m / 60) % 24, mm = ((m % 60) + 60) % 60; return (hh % 12 || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' am' : ' pm'); };
   HM.clock = clock;
   /* the sun over the place now: { name, rise, noon, set, el, up, pm, f } (f: how far along the day's path it is, 0 at
@@ -88,7 +89,7 @@
     const out = [];
     if (sky.stars) {
       out.push(SPR('<g fill="#FFFFFF">' + STARS.map(([x, y, r], i) => '<circle cx="' + (x * W).toFixed(1) + '" cy="' + (y * SKY_H).toFixed(1) + '" r="' + r + '"' + (i % 4 === 0 ? ' class="tw"' : '') + '/>').join('') + '</g>', W, SKY_H, 'hero-st', ' opacity="' + (sky.stars * 0.8).toFixed(2) + '" aria-hidden="true"'));
-      const m = GR.moon(A.S.location || { lat: 27.18, lon: 78.02 }, now.getTime());
+      const m = GR.moon(placeNow() || { lat: 27.18, lon: 78.02 }, now.getTime());
       if (m.el > 2 && m.lit > 0.02) out.push(SPR('<circle r="26" cx="0" cy="0" fill="url(#heroMoon)"/><circle r="10" fill="#FFFFFF" opacity=".1"/><path d="' + GR.moonPath(m, 10) + '" fill="#F6F1DC"/>', 56, 56, 'hero-moon', ' data-lit="' + m.lit.toFixed(2) + '" role="img" aria-label="The moon tonight"', '-28 -28 56 56'));
     }
     const day = Math.max(0, Math.min(1, (s.el + 2) / 10));
@@ -173,7 +174,7 @@
   function finger() {
     const D = drawn, box = D.box;
     let on = null, back = 0;
-    const loc = A.S.location, c = clockNow();
+    const loc = placeNow(), c = clockNow();
     const state = (f) => { const hr = D.now.rise + f * (D.now.set - D.now.rise), e = SUN.at(c.loc, c.y, c.m, c.d, hr).el; return { hr, f, el: e, pm: hr > D.now.noon, up: f > 0 && f < 1 }; };
     const share = (x) => { const r = box.getBoundingClientRect(), t = Math.asin(Math.max(-0.999, Math.min(0.999, (x - r.left - D.A0.cx) / D.A0.R))); return Math.max(-0.03, Math.min(1.03, (t / D.A0.half + 1) / 2)); };
     const go = (f) => { D.arm.hidden = false; paint(state(f), true); on.f = f; };

@@ -1,0 +1,59 @@
+/* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
+   Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
+   not for copying or redistribution without his written permission. */
+/* 7.0.0: the three places of the settings, Company, Plan and Phone (js/settings.js). One row for all of them (RP.ui.row, swRow, backRow, more): the name with a line under it at the
+   left, the value at the right, green where a tap changes it, dark where it leads on or only says. */
+.sheet.set .lbl{padding:18px 20px 7px}
+.sheet.set .sheet-body>.lbl:first-child{padding-top:2px}
+.sheet.set .g+.g{margin-top:12px}
+.sheet.set .cap{padding-top:10px}
+.sheet.set .acts.pad{margin-top:12px}
+.sheet.set .kv{min-height:52px}
+.sheet.set .kv .k{font-size:15px;line-height:20px}
+.sheet.set .g .field{margin:0;padding:11px 16px 12px;position:relative}
+.sheet.set .g .field+.field{padding-top:0}
+.sheet.set .g .field label{padding:0 0 5px}
+.sheet.set .g .field .inp{background:var(--bg);height:44px;border-radius:10px;padding:0 12px}
+.sheet.set .g .field .inp.area{height:96px;padding:10px 12px}
+.sheet.set .field+.kv::before,.sheet.set .c+.kv::before,.sheet.set .kv+.c::before{content:"";position:absolute;top:0;right:0;left:16px;height:1px;background:var(--sep)}
+.s.att{color:var(--goldink)}
+.lbl .a.att{color:var(--goldink)}
+/* More: the rest of a list, in place */
+.kv.morer .k{color:var(--tint);font-weight:600}
+.kv.morer>.chv{transition:transform .18s;transform:rotate(90deg)}
+.kv.morer[data-open="1"]>.chv{transform:rotate(-90deg)}
+.g>.morew{position:relative}
+.g>*+.morew>.kv.morer::before{content:"";position:absolute;top:0;right:0;left:16px;height:1px;background:var(--sep)}
+/* a value of the plan's own: the company's under it, one tap takes it */
+.sheet.set .kv.backr{min-height:44px;padding:4px 16px;gap:8px;background:#F7F8F7}
+.kv.backr::before{display:none}
+.kv.backr .ic{color:var(--ink3)}
+.sheet.set .kv.backr .k{font-size:13.5px;line-height:18px;color:var(--ink2)}
+.sheet.set .kv.backr .vv{font-size:13.5px;line-height:18px}
+/* read only: a login that may not change the company's settings. The values stand there as text */
+.lockl{display:flex;align-items:center;gap:5px}
+.lockl .ic{color:var(--ink3);flex-shrink:0}
+.sheet.ro .kv .vv{color:var(--ink);font-weight:500}
+.sheet.ro .kv .vv.gold{color:var(--goldink)}
+.sheet.ro [aria-disabled]{pointer-events:none;cursor:default}
+.sheet.set.ro .g .field .inp{background:transparent;padding:0;height:24px;border-radius:0;opacity:1}
+.sheet.ro .pt-row .inp,.sheet.ro .lk-step .inp{background:transparent;opacity:1}
+.sheet.ro .inp::placeholder{color:var(--ink3)}
+.sheet.ro .sw{opacity:.55}
+/* two versions side by side: this phone's and the company's */
+.kv.vs{align-items:flex-start}
+.sheet.set .kv.vs .k{font-weight:600}
+.kv.vs .k small{display:grid;grid-template-columns:84px 1fr;gap:6px;margin-top:4px;font-weight:400;font-size:13px;line-height:18px;color:var(--ink)}
+.kv.vs .k small b{font-weight:500;color:var(--ink2)}
+/* Phone settings, High contrast: the greys dark, the lines stronger, for a screen in the sun */
+html.hc{--ink:#000000;--ink2:#2C2C30;--ink3:#4A4A50;--sep:#A9A9B0;--sep2:#C4C4CA;--tint:#1B5E20;--tintd:#0F4314;--goldink:#5C3800;--cust:#6B3F00;--wait:#2C2C30;--late:#A31A12;--ok:#0F5A22}
+html.hc .chv{color:#4A4A50}
+html.hc .inp::placeholder{color:#5A5A60}
+/* Company: the logo and its two buttons */
+.logo-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sheet.set .field .hint{padding:8px 0 0}
+.sheet.set .acts.pad+.g{margin-top:14px}
+.kv.inv .ck{margin-left:4px}
+/* the tables of a structure type side by side, in one line */
+.chips.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px}
+.chips.cols .chip{padding:0 4px;justify-content:center;font-size:13.5px;min-width:0}

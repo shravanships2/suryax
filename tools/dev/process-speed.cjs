@@ -20,7 +20,7 @@ async function measure(browser, www) {
     // the pictures drawn as lightly as the finger tests have them, the same in both builds
     await ctx.addInitScript(() => { for (const [k, v] of [['SURYAX_GATHER', 1], ['SURYAX_BAKE', 0], ['SURYAX_SUN', 1024], ['SURYAX_DOORS', 0]]) if (window[k] == null) window[k] = v; });
     const p = await ctx.newPage(), cdp = await ctx.newCDPSession(p), errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    await p.goto(url + '/index.html?opening=0'); await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'home', null, { timeout: 60000 });
+    await p.goto(url + '/index.html?opening=0'); await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'home' && !!document.querySelector('#homeBody > *'), null, { timeout: 60000 });
     await p.evaluate(async (plan) => { const q = JSON.parse(JSON.stringify(plan)); q.id = 'speed1'; await RP.store.savePlan(q); await RP.app.openPlan('speed1'); }, x.plan);
     const idle = async () => { try { await p.waitForFunction(() => { const st = RP.app.state; return st.res && !st.busy && !st.layDue && !st.shadeDue && st.res.shade && st.res.count > 0; }, null, { timeout: 90000 }); } catch (e) { console.log("not idle", www, x.name, await p.evaluate(() => { const st = RP.app.state; return JSON.stringify({ busy: st.busy, lay: st.layDue, sh: st.shadeDue, shade: !!(st.res && st.res.shade), n: st.res && st.res.count, tab: st.tab }); }), errs.slice(0, 3)); throw e; } };
     await p.evaluate(() => { if (!RP.app.state.res || !RP.app.state.res.count) RP.app.setTab('solar'); }); await idle(); await p.waitForTimeout(2500); await p.evaluate(() => RP.app.setTab('build')); await p.waitForTimeout(800);

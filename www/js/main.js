@@ -18,14 +18,14 @@
   }
   A.offerPicture = async function (blob) {
     A.pendingPic = null;
-    if (await RP.ui.confirm({ title: 'Use the shared image for this site?', text: 'Placed under the site as a base for tracing the buildings.', yes: 'Use' })) RP.picture.add(blob);
+    if (await RP.ui.confirm({ title: 'Use the shared image?', text: 'Placed under the site as a base for tracing the buildings.', yes: 'Use' })) RP.picture.add(blob);
   };
 
   root.RoofApp = {
     back: () => A.back(),
     // leaving the app: the plan saved, and what waits for Arka sent while the network is there
-    pause: () => { if (A.state.play) A.play(false); A.save(true).then(() => { RP.backup.flush(); return RP.arka.flush(); }); },
-    resume: () => { if (RP.scene.ok) RP.scene.request(); RP.arka.resume(); RP.linkui.resume(); RP.linkui.flush(); RP.backup.resume(); },
+    pause: () => { if (A.state.play) A.play(false); RP.company.flush(); A.save(true).then(() => { RP.backup.flush(); return RP.arka.flush(); }); },
+    resume: () => { if (RP.scene.ok) RP.scene.request(); RP.arka.resume(); RP.company.flush(); A.awake.touched(); RP.linkui.resume(); RP.linkui.flush(); RP.backup.resume(); },
     sharedImage: () => { takeShared(); },
     // 6.1: Arka opened a lead or a plan here (suryax://lead/<id>, suryax://plan/<id>)
     openLink: () => { takeLink(); },
@@ -38,16 +38,18 @@
     try { url = n && n.takeLink ? n.takeLink() : ''; } catch (e) { url = ''; }
     if (url) RP.arka.open(url);
   }
-  root.addEventListener('visibilitychange', () => { if (document.hidden) root.RoofApp.pause(); });
+  root.addEventListener('visibilitychange', () => { A.awake.tick(); if (document.hidden) root.RoofApp.pause(); });
+  // 7.0.0: the phone's screen stays on while a plan is worked on (app.js, awake)
+  root.addEventListener('pointerdown', () => A.awake.touched(), { capture: true, passive: true });
   // the network back: the outbox goes to Arka; lost: Home says what waits
-  root.addEventListener('online', () => { RP.arka.flush(); RP.arka.changed(); RP.linkui.flush(); RP.linkui.refreshMine(true); });
+  root.addEventListener('online', () => { RP.arka.check(); RP.company.flush(); RP.arka.flush(); RP.arka.changed(); RP.linkui.flush(); RP.linkui.refreshMine(true); });
   root.addEventListener('offline', () => RP.arka.changed());
 
   /* for checks and pictures of the screens:
      index.html?demo=1&tab=solar&sel=t:1&view=top&time=15&sheet=add&shape=1&panels=1&score=1&zone=1&map=1&path=1 */
   async function demo(q) {
     // example=tight: a plan of the checks (engine/examples.js) in place of the sample site; kw=6: its system size
-    const p = (q.get('example') && RP.examples.build(q.get('example'), A.S)) || RP.plan.samplePlan(A.S);
+    const p = RP.plan.pin((q.get('example') && RP.examples.build(q.get('example'), A.S)) || RP.plan.samplePlan(A.S), A.S, true);
     p.id = 'demo';
     if (q.get('kw')) p.solar.target = { kw: Number(q.get('kw')) };
     await RP.store.savePlan(p);
@@ -118,7 +120,7 @@
     // 7.0.0: a screen of js/appear.js or js/adding.js opens by a name of its own
     for (const m of [RP.appear, RP.adding]) if (sh && m && m.demo) m.demo(sh, q);
     if (sh === 'licences') RP.share.licences();
-    // build 161: the rendered files on this phone (App settings, Device, Videos and design PDFs)
+    // build 161: the rendered files on this phone (Phone settings, Videos and design PDFs)
     if (sh === 'rendered') RP.share.rendered();
     // 6.17.2: the wall colours of the house; the walls with a road alongside
     if (sh === 'wallcolour') RP.build.wallColour();
@@ -193,12 +195,15 @@
     await A.loadSettings();
     A.init();
     // the opening, on a cold start: begun by open.js with the page's first frame, or not at all (a page opened for a
-    // check, Reduce motion on); from here on motion.js has it. The company's own logo, when App settings have one, is
+    // check, Reduce motion on); from here on motion.js has it. The company's own logo, when Company settings have one, is
     // kept for the next start, where it stands in place of the ST Green words
     RP.motion.opening.start({ logo: (A.S.company && A.S.company.logo) || null });
     try { A.state.version = await (await fetch('version.json')).json(); } catch (e) { /* opened as a plain file */ }
     // 6.0: the Arka login kept on this phone, if any (Home shows the login screen without one)
     await RP.arka.init();
+    // 7.0.0: the last copy of the company's settings, and which version it is
+    await RP.company.init();
+    RP.settings.contrast();
     // 6.20.0: what Arka last said of the design links
     await RP.linkui.init();
     // 6.3.2, once: examples and sample sites saved by older versions leave the list

@@ -175,7 +175,7 @@
     { level: 'intermediate', id: 'i2', title: 'Roof in daily use', size: '5 kW', plot: '150 sq yd · G+2', site: 'Front third kept clear, structure 9 × 11 ft: column extension +900 mm',
       shows: ['Keep-out area', 'Column extension', 'Parts list'], tasks: [['structure', 'Column extension: none (6 × 8 ft) and +900 mm (9 × 11 ft)'], ['parts', 'Parts list of the table']] },
     { level: 'intermediate', id: 'i3', title: 'Taller neighbour', size: '3 kW', plot: '100 sq yd · G+1', site: 'G+3 building adjoining the east wall',
-      shows: ['Shadow analysis', 'Irradiance map', 'Scenario'], tasks: [['map', 'Irradiance map'], ['scenario', 'Scenario: neighbouring building one floor higher']] },
+      shows: ['Shadow analysis', 'Irradiance map', 'Scenario'], tasks: [['map', 'Irradiance map'], ['scenario', 'Neighbours one floor higher']] },
     { level: 'advanced', id: 'a1', title: 'Seasonal shade', size: '6 kW', plot: '250 sq yd · G+2', site: 'Mobile tower at 18 m, neem across the road',
       shows: ['Annual shade analysis', 'Shading by obstruction'], tasks: [['sun', '21 December and 21 March, 9 to 11 am'], ['structure', 'Column extension: +900 mm (9 × 11 ft)']] },
     { level: 'advanced', id: 'a2', title: 'Extension of an existing plant', size: '3 + 2 kW', plot: '150 sq yd · G+1', site: '6 existing panels on the front of the roof',

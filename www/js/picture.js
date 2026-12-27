@@ -65,9 +65,9 @@
   PIC.menu = function () {
     const p = A.state.plan, pc = p.picture;
     if (!pc) {
-      sheet({ title: 'Satellite image', sub: 'A Google Maps satellite screenshot of the house, zoomed in, with north at the top.', content: (api) => [
+      sheet({ title: 'Satellite image', sub: 'A Google Maps screenshot, zoomed in, north at the top', content: (api) => [
         h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', onclick: () => { api.close(); PIC.choose(); } }, ic('image', 20), 'Choose the picture')),
-        h('p', { class: 'cap', text: 'Or share a screenshot to this app from the gallery. Tracing on the Google map itself inside an app is not allowed by Google; a picture you took is fine.' }),
+        h('p', { class: 'cap', text: 'A screenshot can also be shared to SuryaX from the gallery.' }),
       ] });
       return;
     }
@@ -191,7 +191,7 @@
     const traced = tr.pts;
     tr.pts = [];
     A.redraw();
-    pad({ title: 'Front wall of the house', sub: 'Taped length, outside to outside. The image and all traced outlines are scaled to it. Skip to keep the image scale.', value: Math.round(e.len), min: 1000, max: 300000, allowEmpty: true, onDone: (v) => {
+    pad({ title: 'Front wall of the house', sub: 'Taped, outside to outside. Sets the scale of the image.', value: Math.round(e.len), min: 1000, max: 300000, allowEmpty: true, onDone: (v) => {
       const kk = v ? v / e.len : 1;
       A.change((p) => {
         const H = p.blocks.find((b) => b.kind === 'house');

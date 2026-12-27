@@ -131,7 +131,7 @@
     const X = (u) => x0 + u * k, act = (x) => o.active === x || (o.both && /^ff/.test(x) && /^ff/.test(o.active || ''));
     let s = head(W, H, id);
     const lineDim = (xa, ya, xb, yb, on) => '<path d="M' + xa.toFixed(1) + ',' + ya.toFixed(1) + 'L' + xb.toFixed(1) + ',' + yb.toFixed(1) + '" stroke="' + (on ? GREEN : INK3) + '" stroke-width="' + (on ? 2 : 1.1) + '" fill="none" marker-start="url(#' + id + ')" marker-end="url(#' + id + ')"/>';
-    const small = (x, y, t, anchor) => '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (anchor || 'middle') + '" font-size="10.5" font-weight="500" fill="' + INK2 + '">' + esc(t) + '</text>';
+    const small = (x, y, t, anchor) => '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (anchor || 'middle') + '" font-size="12.5" font-weight="500" fill="' + INK2 + '">' + esc(t) + '</text>';
     // a number: a box to tap where it is typed here (6.16.0), plain where it is worked out
     const box = (x, y, t, key, on, own) => {
       const w = t.length * 7.9 + 20, col = on ? GREEN : own ? GREEN : own === false ? GOLD : '#C9CDD3';
@@ -150,7 +150,7 @@
     us.forEach((u, i) => {
       for (const [y, nm, dy] of [[yF, 'F' + (i + 1), 21], [yB, 'R' + (i + 1), -12]]) {
         s += '<rect x="' + (X(u) - 7).toFixed(1) + '" y="' + (y - 7).toFixed(1) + '" width="14" height="14" rx="2.5" fill="#59616A"/>';
-        s += '<text x="' + X(u).toFixed(1) + '" y="' + (y + dy).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + INK2 + '">' + nm + '</text>';
+        s += '<text x="' + X(u).toFixed(1) + '" y="' + (y + dy).toFixed(1) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="' + INK2 + '">' + nm + '</text>';
       }
     });
     c.bays.forEach((b, i) => {
@@ -206,8 +206,8 @@
       let t = '<path d="M' + x0.toFixed(1) + ',' + y0.toFixed(1) + 'L' + x1.toFixed(1) + ',' + y1.toFixed(1) + '" stroke="' + col + '" stroke-width="' + (on ? 2 : 1.1) + '" fill="none" marker-start="url(#' + id + ')" marker-end="url(#' + id + ')"/>';
       const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, tw = label.length * 6.9 + 14;
       const lx = side === 'l' ? mx - tw - 6 : side === 'r' ? mx + 6 : mx - tw / 2, ly = side === 'b' ? my + 6 : side === 't' ? my - 28 : my - 11;
-      t += on ? '<rect x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" width="' + tw.toFixed(1) + '" height="21" rx="10.5" fill="' + GREEN + '"/><text x="' + (lx + tw / 2).toFixed(1) + '" y="' + (ly + 14.5).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">' + esc(label) + '</text>'
-        : '<text x="' + (lx + tw / 2).toFixed(1) + '" y="' + (ly + 14.5).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="600" fill="' + col + '">' + esc(label) + '</text>';
+      t += on ? '<rect x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" width="' + tw.toFixed(1) + '" height="21" rx="10.5" fill="' + GREEN + '"/><text x="' + (lx + tw / 2).toFixed(1) + '" y="' + (ly + 14.5).toFixed(1) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">' + esc(label) + '</text>'
+        : '<text x="' + (lx + tw / 2).toFixed(1) + '" y="' + (ly + 14.5).toFixed(1) + '" text-anchor="middle" font-size="12.5" font-weight="600" fill="' + col + '">' + esc(label) + '</text>';
       return t;
     };
     const ext = (p, q) => '<path d="M' + P2(p) + 'L' + P2(q) + '" stroke="#D2D2D7" stroke-width="0.8" stroke-dasharray="3 2"/>';
@@ -222,7 +222,7 @@
     const tx = X(g.at(0, 0)[0]), ty = Y(g.at(0, 0)[1]);
     s += '<path d="M' + (tx + 44) + ',' + ty + ' A44,44 0 0,0 ' + (tx + 44 * Math.cos(g.th)).toFixed(1) + ',' + (ty - 44 * Math.sin(g.th)).toFixed(1) + '" stroke="' + GOLD + '" stroke-width="1.4" fill="none"/>';
     s += '<path d="M' + tx + ',' + ty + 'L' + (tx + 112) + ',' + ty + '" stroke="' + GOLD + '" stroke-width="1" stroke-dasharray="2 2"/>';
-    s += '<text x="' + (tx + 64) + '" y="' + (ty + 16) + '" font-size="11.5" font-weight="700" fill="' + GOLD + '">tilt ' + g.tiltDeg.toFixed(1) + '°</text>';
+    s += '<text x="' + (tx + 64) + '" y="' + (ty + 16) + '" font-size="12.5" font-weight="700" fill="' + GOLD + '">tilt ' + g.tiltDeg.toFixed(1) + '°</text>';
     return s + '</svg>';
   };
 
@@ -267,8 +267,8 @@
       const col = on ? GREEN : INK3;
       let t = '<path d="M' + X(ua).toFixed(1) + ',' + y + 'L' + X(ub).toFixed(1) + ',' + y + '" stroke="' + col + '" stroke-width="' + (on ? 2 : 1.1) + '" marker-start="url(#' + id + ')" marker-end="url(#' + id + ')" fill="none"/>';
       const mx = (X(ua) + X(ub)) / 2, tw = label.length * 6.8 + 14, ly = below ? y + 6 : y - 27;
-      t += on ? '<rect x="' + (mx - tw / 2).toFixed(1) + '" y="' + ly + '" width="' + tw.toFixed(1) + '" height="21" rx="10.5" fill="' + GREEN + '"/><text x="' + mx.toFixed(1) + '" y="' + (ly + 14.5) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">' + esc(label) + '</text>'
-        : '<text x="' + mx.toFixed(1) + '" y="' + (ly + 14.5) + '" text-anchor="middle" font-size="11.5" font-weight="600" fill="' + col + '">' + esc(label) + '</text>';
+      t += on ? '<rect x="' + (mx - tw / 2).toFixed(1) + '" y="' + ly + '" width="' + tw.toFixed(1) + '" height="21" rx="10.5" fill="' + GREEN + '"/><text x="' + mx.toFixed(1) + '" y="' + (ly + 14.5) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">' + esc(label) + '</text>'
+        : '<text x="' + mx.toFixed(1) + '" y="' + (ly + 14.5) + '" text-anchor="middle" font-size="12.5" font-weight="600" fill="' + col + '">' + esc(label) + '</text>';
       return t;
     };
     const yb = Math.max(Y(g.vF), Y(Math.min(ra, g.at(g.lo, 0)[0]))) + 20;
@@ -287,7 +287,7 @@
     const mL = 14, mR = 14, k = (W - mL - mR) / h.line, X = (u) => mL + u * k;
     let s = head(W, H, id);
     // frames: dashed lines across the pieces
-    h.frames.forEach((u, i) => { s += '<path d="M' + X(u).toFixed(1) + ',14V' + (H - 30) + '" stroke="#C9CDD2" stroke-width="1" stroke-dasharray="3 3"/><text x="' + X(u).toFixed(1) + '" y="11" text-anchor="middle" font-size="10.5" font-weight="600" fill="' + INK2 + '">Frame ' + (i + 1) + '</text>'; });
+    h.frames.forEach((u, i) => { s += '<path d="M' + X(u).toFixed(1) + ',14V' + (H - 30) + '" stroke="#C9CDD2" stroke-width="1" stroke-dasharray="3 3"/><text x="' + X(u).toFixed(1) + '" y="11" text-anchor="middle" font-size="12.5" font-weight="600" fill="' + INK2 + '">Frame ' + (i + 1) + '</text>'; });
     // the lap, shaded
     for (const [a, b] of h.laps) s += '<rect x="' + X(a).toFixed(1) + '" y="18" width="' + ((b - a) * k).toFixed(1) + '" height="' + (n * 46 + 4) + '" fill="#FFF1CC"/>';
     h.pieces.forEach((p, j) => {
@@ -297,12 +297,12 @@
       for (const u of p.holes || h.panels.filter((x) => x > p.a + 1 && x < p.b - 1)) s += '<rect x="' + (X(u) - 1).toFixed(1) + '" y="' + (y + 3) + '" width="2" height="10" rx="1" fill="' + GREEN + '"/>';
       // 6.13.0: a hole measured on the piece missing where a panel of that width is bolted: a red mark
       for (const u of p.miss || []) s += '<rect x="' + (X(u) - 2).toFixed(1) + '" y="' + (y + 1) + '" width="4" height="14" rx="1.5" fill="none" stroke="#C4261D" stroke-width="1.4"/>';
-      s += '<text x="' + (X(p.a) + 4).toFixed(1) + '" y="' + (y + 30) + '" font-size="11" font-weight="600" fill="' + INK2 + '">' + (n > 1 ? 'Piece ' + (j + 1) + ' · ' : '') + n0(p.b - p.a) + (p.measured ? ' · holes measured' : '') + '</text>';
+      s += '<text x="' + (X(p.a) + 4).toFixed(1) + '" y="' + (y + 30) + '" font-size="12.5" font-weight="600" fill="' + INK2 + '">' + (n > 1 ? 'Piece ' + (j + 1) + ' · ' : '') + n0(p.b - p.a) + (p.measured ? ' · holes measured' : '') + '</text>';
     });
     const yl = H - 18;
-    s += '<circle cx="' + (mL + 4) + '" cy="' + yl + '" r="3.6" fill="#2F353B"/><text x="' + (mL + 12) + '" y="' + (yl + 4) + '" font-size="11" fill="' + INK2 + '">Rafter bolts</text>';
-    s += '<rect x="' + (mL + 101) + '" y="' + (yl - 5) + '" width="2" height="10" rx="1" fill="' + GREEN + '"/><text x="' + (mL + 110) + '" y="' + (yl + 4) + '" font-size="11" fill="' + INK2 + '">Panel bolts, ' + n0(h.W) + ' wide</text>';
-    if (h.laps.length) s += '<rect x="' + (mL + 236) + '" y="' + (yl - 6) + '" width="12" height="12" fill="#FFF1CC" stroke="#E5C97A" stroke-width="0.8"/><text x="' + (mL + 252) + '" y="' + (yl + 4) + '" font-size="11" fill="' + INK2 + '">Lap</text>';
+    s += '<circle cx="' + (mL + 4) + '" cy="' + yl + '" r="3.6" fill="#2F353B"/><text x="' + (mL + 12) + '" y="' + (yl + 4) + '" font-size="12.5" fill="' + INK2 + '">Rafter bolts</text>';
+    s += '<rect x="' + (mL + 101) + '" y="' + (yl - 5) + '" width="2" height="10" rx="1" fill="' + GREEN + '"/><text x="' + (mL + 110) + '" y="' + (yl + 4) + '" font-size="12.5" fill="' + INK2 + '">Panel bolts, ' + n0(h.W) + ' wide</text>';
+    if (h.laps.length) s += '<rect x="' + (mL + 236) + '" y="' + (yl - 6) + '" width="12" height="12" fill="#FFF1CC" stroke="#E5C97A" stroke-width="0.8"/><text x="' + (mL + 252) + '" y="' + (yl + 4) + '" font-size="12.5" fill="' + INK2 + '">Lap</text>';
     return s + '</svg>';
   };
 

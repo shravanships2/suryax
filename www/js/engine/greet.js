@@ -4,7 +4,7 @@
 /* 6.19.1, the greeting of Home (Bharat, 25 Dec 2026, 01:26: "more work on the opening animation and greeting text
    preimum font and should feel like better greeting"): the words, and the sky they stand in. Plain functions, no
    screen: www/js/home.js draws them, test/greet191.test.js checks them.
-   The sky is the one over the place of App settings at this hour: its colours go by the sun's altitude, the morning's
+   The sky is the one over the city of Phone settings at this hour: its colours go by the sun's altitude, the morning's
    apart from the evening's. The words are read on it, so their colour turns with it: white on a dark sky, dark on a
    light one, never under the contrast of 4.5 to 1. */
 (function (root) {

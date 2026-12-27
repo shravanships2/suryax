@@ -56,9 +56,12 @@
     const scrim = h('div', { class: 'scrim' + (opts.low || opts.clear ? ' clear' : '') });
     const body = h('div', { class: 'sheet-body' });
     // opts.sub may be a function: worked out again when the sheet is drawn again (refresh)
-    const subOf = () => (typeof opts.sub === 'function' ? opts.sub() : opts.sub);
+    /* 7.0.0: opts.company: a sheet of Company settings. On a phone whose login may not change them (company.js) it opens to be read: "Set by the company" under its name, and nothing in it
+       takes a tap but what leads to another such sheet ([data-go]) */
+    const ro = () => !!(opts.company && RP.company && !RP.company.may());
+    const subOf = () => (ro() ? 'Set by the company' : typeof opts.sub === 'function' ? opts.sub() : opts.sub);
     const sub0 = subOf();
-    const subEl = sub0 ? h('div', { class: 'small', text: sub0 }) : null;
+    const subEl = sub0 ? h('div', { class: 'small' + (ro() ? ' lockl' : '') }, ro() ? ic('lock', 15) : null, h('span', { text: sub0 })) : null;
     const el = h('div', { class: 'sheet' + (opts.tall ? ' tall' : '') + (opts.low ? ' low' : '') + (opts.dark ? ' dark' : '') + (opts.cls ? ' ' + opts.cls : '') },
       h('div', { class: 'grab' }),
       opts.title ? h('div', { class: 'sheet-head' },
@@ -85,10 +88,12 @@
          from it (a number pad, a list) and comes back with the new value when that step closes. */
       refresh() {
         if (closed || typeof opts.content !== 'function') return;
-        if (subEl && typeof opts.sub === 'function') subEl.textContent = subOf() || '';
+        if (subEl && (typeof opts.sub === 'function' || opts.company)) subEl.lastChild.textContent = subOf() || '';
         const keep = body.scrollTop;
         body.innerHTML = '';
         add(body, opts.content(api));
+        if (ro()) readOnly(el, body);
+        if (opts.title && !/\bkpad\b/.test(opts.cls || '')) oneLine(el.querySelector('.sheet-head h2'), 20, 17);
         body.scrollTop = keep;
       },
       isOpen: () => !closed,
@@ -103,7 +108,50 @@
     // two frames, so the slide-in runs from the starting place
     requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('in'); scrim.classList.add('in'); }));
     if (opts.content) add(body, typeof opts.content === 'function' ? opts.content(api) : opts.content);
+    if (ro()) readOnly(el, body);
+    if (opts.title && !/\bkpad\b/.test(opts.cls || '')) oneLine(el.querySelector('.sheet-head h2'), 20, 17);
     return api;
+  }
+  /* 7.0.0: a title has one line: a long one is made smaller by what it is too wide, from its size (max) down to min; one that does not fit then has two lines as before. Measured once, in the
+     frame that draws it: measured at the call, each sheet and pad was laid out twice as it opened */
+  function oneLine(n, max, min, now) {
+    if (!n) return;
+    n.style.whiteSpace = 'nowrap'; n.style.overflow = 'hidden'; n.style.fontSize = '';
+    if (!now) { requestAnimationFrame(() => oneLine(n, max, min, true)); return; }
+    const room = n.clientWidth, w = n.scrollWidth, fs = room && w > room ? Math.floor((max * room) / w * 2) / 2 : max;
+    if (fs < min) { n.style.whiteSpace = ''; n.style.overflow = ''; } else if (fs < max) n.style.fontSize = fs + 'px';
+  }
+  /* what only changes something (Add, Delete, Restore, Save) is not there at all; a value stands as text, and an example of what to enter says nothing to somebody who enters nothing */
+  function readOnly(el, body) {
+    el.classList.add('ro');
+    const ours = (x) => !x.closest('[data-go]');
+    for (const x of body.querySelectorAll('.bt,.ib')) if (ours(x)) x.remove();
+    for (const x of body.querySelectorAll('.acts,.pad')) if (!x.children.length) x.remove();
+    for (const x of body.querySelectorAll('button,input,textarea,select,[role=button]')) if (ours(x)) { x.disabled = true; x.tabIndex = -1; x.setAttribute('aria-disabled', 'true'); if (x.placeholder !== undefined && !x.value) x.placeholder = 'Not set'; if (x.localName !== 'button' && x.localName !== 'input') x.onclick = null; }
+  }
+
+  /* 7.0.0: the rows of the settings, one way for all three places: a name, a line under it where it says more than the name, the value now; a tap opens what changes it (go: another
+     sheet of settings, open to everyone). sw: a switch, on or off by one tap; back: under the row, "Company: 300 mm" and the way back to it */
+  function row(label, sub, value, run, o) {
+    o = o || {};
+    return h('button', { class: 'kv', data: Object.assign(o.key ? { row: o.key } : {}, o.go ? { go: 1 } : {}, o.data || {}), onclick: run }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null),
+      value == null ? null : h('span', { class: 'vv' + (o.vc ? ' ' + o.vc : ''), text: value }), o.go || o.chev ? h('span', { class: 'chv', html: icon('chev', 16) }) : null);
+  }
+  function swRow(label, sub, on, run, o) {
+    o = o || {};
+    return h('button', { class: 'kv', data: Object.assign(o.key ? { row: o.key, on: on ? '1' : '0' } : {}, o.data || {}), role: 'switch', 'aria-checked': on ? 'true' : 'false', onclick: () => run(!on) }, h('span', { class: 'k' }, label, sub ? h('small', { text: sub }) : null), h('span', { class: 'sw' + (on ? ' on' : '') }));
+  }
+  const backRow = (text, run, key) => h('button', { class: 'kv backr', data: { back: key || 1 }, onclick: run }, h('span', { class: 'k', text }), ic('undo', 16), h('span', { class: 'vv', text: 'Use' }));
+  /* the rest of a list under one row, More; st: an object that remembers whether it is open while the sheet stands */
+  function more(st, draw, list) {
+    return [h('button', { class: 'kv morer', data: { act: 'more', open: st.more ? '1' : '0' }, 'aria-expanded': st.more ? 'true' : 'false', onclick: () => { st.more = !st.more; draw(); } }, h('span', { class: 'k', text: 'More' }), h('span', { class: 'chv', html: icon('chev', 16) })), st.more ? list() : null];
+  }
+  /* 7.0.0: the units of the twelve months, a line each: the month, its bar, the number (the Generation sheet, the Sun tab). To 6.21.0 upright bars side by side: at 360 px a number had 22 px
+     and letters of 9.5 px */
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function monthBars(list) {
+    const mx = Math.max(...list, 1);
+    return h('div', { class: 'bars' }, list.map((v, i) => h('div', { class: 'bar' + (v < mx * 0.7 ? ' lo' : ''), data: { m: i } }, h('small', { text: MONTHS[i] }), h('span', {}, h('i', { style: { width: Math.max(2, Math.round((v / mx) * 1000) / 10) + '%' } })), h('b', { text: U.num(Math.round(v)) }))));
   }
   /* The phone's Back button: closes the sheet on top; says whether there was one. */
   function back() {
@@ -143,13 +191,13 @@
   /* A list to pick one thing from. options: [{ label, sub, value, icon, on, danger }] */
   function pick(o) {
     return sheet({
-      title: o.title, sub: o.sub, tall: o.tall, onClose: backTo(o),
+      title: o.title, sub: o.sub, tall: o.tall, onClose: o.onClose || backTo(o),
       content: (api) => {
         const g = h('div', { class: 'g' });
         for (const op of o.options) {
           g.appendChild(h('button', { class: 'c', onclick: () => { api.close(); o.onPick(op.value, op); } },
             // 6.17.2: a colour shown as itself (the wall colours)
-            op.swatch ? h('span', { class: 'it swatch', style: { background: op.swatch } }) : op.icon ? h('span', { class: 'it soft', html: icon(op.icon, 18) }) : null,
+            op.swatch ? h('span', { class: 'it swatch', style: { background: op.swatch } }) : op.art ? h('span', { class: 'it art', html: op.art }) : op.icon ? h('span', { class: 'it soft', html: icon(op.icon, 18) }) : null,
             h('div', { class: 'm' }, h('div', { class: 't' + (op.danger ? ' red' : ''), text: op.label }), op.sub ? h('div', { class: 's', text: op.sub }) : null),
             op.on ? h('span', { class: 'ck on', html: icon('check', 14, 3.2) }) : null));
         }
@@ -218,6 +266,9 @@
         drawSeg(); drawKeys(); show();
       } }));
     };
+    /* 7.0.0 (the lead, 27 Dec: "+6,400 mm" ran under the camera button at 360 px): the number stands whole in its room, whatever its digits, its sign and its unit: made smaller by as much as it is too
+       wide, once, not step by step */
+    const fitNum = () => { disp.style.fontSize = ''; const room = disp.clientWidth, w = disp.scrollWidth; if (room > 0 && w > room) disp.style.fontSize = Math.floor((parseFloat(getComputedStyle(disp).fontSize) * room) / w * 2 - 0.5) / 2 + 'px'; };
     const show = (rested) => {
       const t = raw ? raw : fresh ? startText() : '';
       const v = fresh ? o.value : parse();
@@ -227,6 +278,7 @@
       if (disp.textContent !== text) disp.textContent = text;
       disp.classList.toggle('dim', !raw);
       disp.classList.toggle('lng', text.length > 9);
+      if (text.length > 8) fitNum(); else disp.style.fontSize = '';   // (eight signs always fit: nothing to measure)
       const av = v != null && o.signed ? Math.abs(v) : v, as = o.signed && v < 0 ? '−' : '';
       conv.textContent = len && v != null && isFinite(v) ? (unit === 'mm' ? '= ' + as + U.ft(av) + (av >= 1000 ? '  ·  ' + as + U.m(av) : '') : '= ' + as + U.mm(av) + ' mm') : '';
       let msg = o.hint || (len && unit === 'ft' ? "Feet, then ' and inches: 12'6 is 12 ft 6 in" : '');
@@ -334,7 +386,7 @@
     keysEl.addEventListener('pointerdown', (e) => { const b = keyOf(e); if (!b) return; touched = true; b._p = e.pointerId; if (!(e.timeStamp - (b._up || 0) < 500)) b._owed = 0; if (DIGIT.test(b.dataset.key)) hit(b.dataset.key); });
     keysEl.addEventListener('pointerup', (e) => { const b = keyOf(e); if (!b || b._p !== e.pointerId) return; const k = b.dataset.key; if ((k === 'done' || k === 'skip') && run && run.next) { b._up = e.timeStamp; b._owed = (b._owed || 0) + 1; hit(k); } });
     keysEl.addEventListener('click', (e) => { const b = keyOf(e); if (!b) return; if (e.detail && touched) { if (DIGIT.test(b.dataset.key)) return; if (b._owed > 0) { b._owed--; return; } } hit(b.dataset.key); });
-    const setKey = (n, label, k, cls) => { const sig = (typeof label === 'string' ? label : label.map((x) => x.textContent || x.innerHTML).join('|')) + '#' + k + '#' + (cls || ''); if (n._sig === sig) return; n._sig = sig; n.className = 'kp-k' + (cls ? ' ' + cls : ''); if (k) n.dataset.key = k; else delete n.dataset.key; n.replaceChildren(...(typeof label === 'string' ? [document.createTextNode(label)] : label)); };
+    const setKey = (n, label, k, cls) => { const sig = (typeof label === 'string' ? label : label.map((x) => x.textContent || x.innerHTML).join('|')) + '#' + k + '#' + (cls || ''); if (n._sig === sig) return; n._sig = sig; n.className = 'kp-k' + (cls ? ' ' + cls : ''); if (k) n.dataset.key = k; else delete n.dataset.key; if (k === 'del') n.setAttribute('aria-label', 'Delete'); else n.removeAttribute('aria-label'); n.replaceChildren(...(typeof label === 'string' ? [document.createTextNode(label)] : label)); };
     // ft in, in a run: one key for both marks, the feet mark first and the half inch once the feet are marked
     const ftMark = () => (!fresh && raw.indexOf("'") >= 0 ? '½' : "'");
     function drawKeys() {
@@ -371,6 +423,7 @@
     }
 
     // the name of a number has one line: a long one is made smaller ("From wall 2 to the staircase headroom")
+    /* 7.0.0: the title of any pad has one line, beside the camera too (oneLine, 17 to 13 px): two lines made the pad higher than the tray and it lay over the foot of the view */
     function fitTitle(n, again) { n.style.fontSize = ''; for (let fs = 17; fs > 13 && n.clientWidth && n.scrollWidth > n.clientWidth; fs -= 0.5) n.style.fontSize = fs - 0.5 + 'px'; if (!again) requestAnimationFrame(() => fitTitle(n, true)); }
 
     /* ---------- what stands over the keys ---------- */
@@ -405,11 +458,13 @@
       const lk = o.link ? o.link() : run && run.link ? run.link : null;
       // chips side by side (o.grid) take the link as their last cell, in its short form: one line less (board 6)
       const inRow = !!(lk && o.grid && list.length && lk.short);
-      const linkEl = inRow ? h('button', { class: 'kp-lk', data: { act: 'link' }, text: lk.short, onclick: () => lk.run(facade()) }) : null;
+      const linkEl = inRow ? h('button', { class: 'kp-lk', data: { act: 'link' }, onclick: () => lk.run(facade()) }, h('small', { text: lk.short.split(' ')[0] }), ' ', h('span', { class: 'num', text: lk.short.split(' ').slice(1).join(' ') })) : null;
       const presets = list.length ? h('div', { class: 'kp-pre' + (o.grid ? ' grid' : ''), style: o.grid ? { gridTemplateColumns: 'repeat(' + list.length + ', minmax(0, 1fr))' + (inRow ? ' auto' : '') } : null }, list.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { keyAt = Date.now(); take(p.value, { unit, preset: true }); } })), linkEl) : null;
       const line = lk && !inRow ? h('div', { class: 'kp-link' }, lk.text ? h('span', { text: lk.text }) : null, h('button', { data: { act: 'link' }, text: lk.label, onclick: () => lk.run(facade()) })) : null;
       // the number and its conversion at the left; at the right Measure with the phone (o.extra) and the units
-      const extraEl = o.extra ? h('button', { class: 'kp-x', 'aria-label': o.extra.label, title: o.extra.label, data: { act: 'extra' }, onclick: () => { const q = o; kept = true; api.close(); q.extra.run(); } }, ic(o.extra.icon || 'camera', 22)) : null;
+      // 7.0.0: Measure with the phone stands in the head beside the cross, so the number has the whole line; a strip has no head
+      const extraEl = o.extra ? h('button', { class: 'kp-x', 'aria-label': o.extra.label, title: o.extra.label, data: { act: 'extra' }, onclick: () => { const q = o; kept = true; api.close(); q.extra.run(); } }, ic(o.extra.icon || 'camera', 22)) : null, headEl = !isStrip && api.el.querySelector('.sheet-head');
+      if (headEl) { const was = headEl.querySelector('.kp-x'); if (was) was.remove(); if (extraEl) headEl.insertBefore(extraEl, headEl.querySelector('.cb')); headEl.classList.toggle('x', !!extraEl); if (!isRun) oneLine(headEl.querySelector('h2'), 17, 13); }
       if (len) drawSeg();
       // 6.13.0: o.art, a drawing over the number (the section of a part, the size being typed in green)
       artNow = o.art ? h('div', { class: 'kp-art', html: typeof o.art === 'function' ? o.art(fresh ? o.value : parse()) : o.art }) : null;
@@ -422,12 +477,12 @@
         place.textContent = list.length > 4 ? '' : runSub() || (o.prov ? '' : own());
         place.hidden = !place.textContent;
         row.replaceChildren(...[place, presets, beside ? null : line].filter(Boolean));
-        top.replaceChildren(...[h('div', { class: 'kp-val' }, disp, conv, note), beside ? line : null, extraEl, len ? segEl : null].filter(Boolean));
+        top.replaceChildren(...[h('div', { class: 'kp-val' }, disp, conv, note), beside ? line : null, len ? segEl : null].filter(Boolean));
         above.replaceChildren(...[artNow, top].filter(Boolean));
       } else {
         const sm = !isStrip && api.el.querySelector('.sheet-head .small'); if (sm && typeof o.sub === 'function') sm.textContent = own();
         if (stripEl) drawStrip();
-        top.replaceChildren(...[h('div', { class: 'kp-val' }, disp, len || isStrip ? conv : null), extraEl, len ? segEl : null].filter(Boolean));
+        top.replaceChildren(...[h('div', { class: 'kp-val' }, disp, len || isStrip ? conv : null), isStrip ? extraEl : null, len ? segEl : null].filter(Boolean));
         above.replaceChildren(...[stripEl, artNow, top,
           // 7.0.0: under the strip the line of words and its link stand side by side: one line, so the view keeps its height
           stripEl ? h('div', { class: 'kp-one' }, note, line) : note,
@@ -492,27 +547,35 @@
 
   /* 6.14 (Bharat, 11 Dec: "Ui is also squeezed"): a label wider than its button (Polycarbonate on a narrow phone) is
      made smaller until it fits, never cut and never spilling out of the button */
+  /* 7.0.0: a line of choices whose texts have no room at 12 px goes on two lines (five: three and two), then two to a line */
   function fitLabels(el) {
     const go = () => {
       if (!el || !el.isConnected) return;
+      const all = [...el.querySelectorAll(':scope > button')], n = all.length;
+      const fits = () => all.every((bt) => { const room = bt.clientWidth - 11; return !(room > 0) || [...bt.children].every((x) => !x.matches('b,small') || x.scrollWidth <= room + 0.5); });
+      el.style.gridTemplateColumns = '';
+      fit(el);
+      for (const c of [...new Set([Math.ceil(n / 2), 2])]) { if (fits() || c >= n) break; el.style.gridTemplateColumns = 'repeat(' + c + ',minmax(0,1fr))'; fit(el); }
+    };
+    const fit = (el) => {
       for (const b of el.querySelectorAll('button > b')) {
-        const bt = b.parentElement, room = bt.clientWidth - 10;
+        const bt = b.parentElement, room = bt.clientWidth - 11;
         if (!(room > 0)) continue;
         b.style.fontSize = '';
         let fs = parseFloat(getComputedStyle(b).fontSize) || 15;
-        for (let i = 0; i < 16 && b.scrollWidth > room && fs > 10.5; i++) { fs -= 0.5; b.style.fontSize = fs + 'px'; }
+        for (let i = 0; i < 16 && b.scrollWidth > room && fs > 12; i++) { fs -= 0.5; b.style.fontSize = fs + 'px'; }
       }
       // 6.17.1: the small line under a choice (the three sizes of Standard size on a phone of 360 px) is made smaller
-      // until it fits, to 9.5 px, in place of being cut with dots
+      // until it fits, in place of being cut with dots. 7.0.0: never under 12 px (it went down to 9.5): a choice that needs more room gets it (setpick two)
       for (const sm of el.querySelectorAll('button > small')) {
         sm.style.fontSize = '';
-        let fs = parseFloat(getComputedStyle(sm).fontSize) || 11.5;
-        for (let i = 0; i < 6 && sm.scrollWidth > sm.clientWidth && fs > 9.5; i++) { fs -= 0.5; sm.style.fontSize = fs + 'px'; }
+        let fs = parseFloat(getComputedStyle(sm).fontSize) || 12;
+        for (let i = 0; i < 6 && sm.scrollWidth > sm.clientWidth && fs > 12; i++) { fs -= 0.5; sm.style.fontSize = fs + 'px'; }
       }
     };
     requestAnimationFrame(go);
     return el;
   }
 
-  RP.ui = { h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, typing, later, fitLabels, lastUnit: 'mm' };
+  RP.ui = { row, swRow, backRow, more, monthBars, h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, typing, later, fitLabels, lastUnit: 'mm' };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -42,7 +42,7 @@
      chosen: the last 32 seconds of the song; its beat stops at 26.22 s of that clip and only its ring is left, so that
      moment is laid on the first frame of the last card.
      The page decodes the music and lays it under the film; the phone encodes it (AAC) and puts it into the MP4 with the
-     picture (RoofNative.videoSoundStart, videoSound, videoSoundEnd). App settings, Design PDF and video, Video music. */
+     picture (RoofNative.videoSoundStart, videoSound, videoSoundEnd). Company settings, Design PDF and video, Music. */
   const PARTS = { round8: [0, 11.35], round6: [11.45, 9.35], structure: [20.9, 7.35], sun: [28.35, 11.35], wiring: [39.8, 7.35], card: [47.25, 5.75] };
   const MUSIC = {
     light: { src: 'audio/first-light.opus', name: 'First Light', by: 'Composed for this video, a part for each sequence', parts: PARTS, lead: 0.15 },
@@ -59,9 +59,9 @@
   // 7: First Light, and the shots as long as its bars (6.19.2)
   const MAKE = 7;
   V.MUSIC = MUSIC;
-  /* what is chosen: App settings keep it as videoTrack. Before 6.19.2 they kept videoMusic, which stood at the song on
+  /* what is chosen: Company settings keep it as videoTrack. Before 6.19.2 they kept videoMusic, which stood at the song on
      every phone without anyone having chosen it: only No music is taken from there */
-  V.musicKey = () => { const t = A.S.videoTrack || (A.S.videoMusic === 'none' ? 'none' : 'light'); return t === 'none' || MUSIC[t] ? t : 'light'; };
+  V.musicKey = (S) => { const s = S || A.S, t = s.videoTrack || (s.videoMusic === 'none' ? 'none' : 'light'); return t === 'none' || MUSIC[t] ? t : 'light'; };
   const s16 = (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
   const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
   /* the music of a video of dur seconds whose last card comes in at card seconds, as sound; shots: [{ name, secs }] */
@@ -89,7 +89,7 @@
     for (let i = 0; i < n; i++) { pcm[2 * i] = s16(L[i]); pcm[2 * i + 1] = s16(R2[i]); }
     return pcm;
   }
-  /* a track as it goes under a film of 24 seconds, to listen to in App settings. Called in a tap. { stop(), ready: a
+  /* a track as it goes under a film of 24 seconds, to listen to in Company settings. Called in a tap. { stop(), ready: a
      promise, done: called when it has ended by itself } */
   V.listen = function (key, done) {
     const Ctx = root.AudioContext || root.webkitAudioContext, m = MUSIC[key];
@@ -116,13 +116,13 @@
     }
   }
 
-  /* App settings, Design PDF and video, Video music: the tracks, each with a button to listen to it; reopen: the page of
-     App settings behind it */
+  /* Company settings, Design PDF and video, Music: the tracks, each with a button to listen to it; reopen: the page of
+     Company settings behind it */
   V.musicSheet = function (reopen) {
     let on = null, api = null;
     const quiet = () => { if (!on) return; const x = on; on = null; if (x.play) x.play.stop(); x.show(false); };
     const row = (k, name, by) => {
-      const sel = V.musicKey() === k, b = k === 'none' ? h('span', { class: 'it soft', html: icon('x', 18) }) : h('button', { class: 'it soft vm-p', data: { listen: k } });
+      const sel = V.musicKey() === k, b = k === 'none' ? h('span', { class: 'it soft', html: icon('x', 18) }) : h('button', { class: 'it soft vm-p', data: { listen: k, go: 1 } });
       const show = (now, wait) => { if (k === 'none') return; b.innerHTML = now ? RP.motion.glyph(wait ? 'net' : 'film', 18) : icon('play', 18); b.setAttribute('aria-label', (now ? 'Stop ' : 'Listen to ') + name); b.dataset.on = now ? '1' : ''; };
       show(false);
       if (k !== 'none') b.onclick = (e) => {
@@ -139,7 +139,7 @@
       return h('div', { class: 'c', role: 'button', data: { track: k }, onclick: () => { quiet(); A.S.videoTrack = k; A.saveSettings(); api.close(); reopen(); } }, b,
         h('div', { class: 'm' }, h('div', { class: 't', text: name }), h('div', { class: 's', text: by })), sel ? h('span', { class: 'ck on', html: icon('check', 14, 3.2) }) : null);
     };
-    api = sheet({ title: 'Video music', sub: 'On the video of every plan. The track ends on the final card.', onClose: () => { quiet(); },
+    api = sheet({ title: 'Video music', company: true, cls: 'set', onClose: () => { quiet(); },
       content: () => h('div', { class: 'g ii' }, Object.keys(MUSIC).map((k) => row(k, MUSIC[k].name, MUSIC[k].by)), row('none', 'No music', 'A silent video')) });
   };
 
@@ -184,7 +184,7 @@
     if (name) {
       const owner = await RP.store.get('video.file.' + name);
       if (owner === id || (!owner && !rest.some((r) => nameOf(r) === name))) {
-        try { if (N && N.sharedDelete) N.sharedDelete(name); } catch (e) { /* it stays until the files are deleted in App settings */ }
+        try { if (N && N.sharedDelete) N.sharedDelete(name); } catch (e) { /* it stays until the files are deleted in Phone settings */ }
         await RP.store.set('video.file.' + name, null);
       }
     }
@@ -447,7 +447,7 @@
     RP.motion.enter(el, 0);
     const cam = CAM.state();
     let film = null, out = null, why = '';
-    try { if (N.keepAwake) N.keepAwake(true); } catch (e) { /* the screen may sleep */ }
+    A.awake.want('video', true);
     try {
       const started = N.videoStart(name, FW, FH, FPS);
       if (started !== 'ok') throw new Error('start ' + started);
@@ -518,7 +518,7 @@
       if (film) film.end();
       if (RP.sunmap) RP.sunmap.film(null);
       CAM.setState(cam); A.sunNow(); A.rebuild(); SC.request();
-      try { if (N.keepAwake) N.keepAwake(false); } catch (e) { /* as it was */ }
+      A.awake.want('video', false);
       el.remove();
       making = null;
     }

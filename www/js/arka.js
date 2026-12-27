@@ -62,7 +62,7 @@
   const errText = (e) => (e && (e.code === 'network' || e.code === 'server' || e.code === 'busy') ? 'No connection to Arka. Try again when the phone is online.' : e && e.code === 'ended' ? WHY.ended : 'Arka returned an error (' + ((e && e.code) || 'error') + '). Try again.');
   const when = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const kwText = (kw) => (RP.report && RP.report.kwText ? RP.report.kwText(kw || 0) : (kw || 0) + ' kW');
-  const appText = () => { const v = app().state.version, n = TEST ? TA.name : 'SuryaX'; return v ? n + ' ' + v.version + (v.build ? ', build ' + v.build : '') : n; };
+  const appText = K.appName = () => { const v = app().state.version, n = TEST ? TA.name : 'SuryaX'; return v ? n + ' ' + v.version + (v.build ? ', build ' + v.build : '') : n; };
   const digitsOf = (s) => { const d = String(s || '').replace(/\D/g, ''); return d.length === 12 && d.startsWith('91') ? d.slice(2) : d; };
   const surveyWhen = (t) => { const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
   const closeSheets = () => { let n = 0; while (n++ < 12 && RP.ui.back()); };
@@ -155,12 +155,18 @@
     if (!me || !me.staff_id) return { error: 'This login is not linked to a team member in Arka. Contact Shravan.' };
     if (!me.active) return { error: WHY.not_staff };
     if (!me.use) return { error: WHY.suryax_off };
-    s.me = { staff_id: me.staff_id, name: me.name || '', phone: me.phone || phone, settings: !!me.settings };
+    s.me = meOf(me, phone);
     session = s; checkedAt = Date.now();
     await keep();
     RP.linkui.host(pageHost(me));
+    // 7.0.0: the company's settings, when Arka has newer ones than this phone (not waited for: the login goes on)
+    RP.company.meet(me).catch(() => {});
     return { ok: true };
   };
+  /* the person logged in, as the phone keeps it: settings: may change Arka's Settings (the page's address); manage: may change SuryaX's company settings (the Owner; company.js) */
+  const meOf = (me, phone, was) => ({ staff_id: me.staff_id, name: me.name || (was && was.name) || '', phone: me.phone || phone || (was && was.phone) || '', settings: !!me.settings, manage: !!me.manage, settings_version: me.settings_version });
+  // the server refused a change of the company settings: this login may not (any more)
+  K.mayNot = () => { if (session && session.me) { session.me.manage = false; keep(); } };
   K.logout = async function () {
     const s = session;
     session = null;
@@ -183,7 +189,7 @@
         sheet({ title: 'Request sent', sub: 'Shravan has been notified and will issue a new password.', content: (a2) => h('div', { class: 'acts pad', style: { marginTop: '8px' } }, h('button', { class: 'bt f bl', text: 'OK', onclick: () => a2.close() })) });
       } catch (e) { msg.textContent = e.code === 'network' || e.code === 'server' ? NET : 'Arka did not answer. Try again in a minute.'; btn.disabled = false; btn.textContent = 'Send request'; }
     } });
-    const api = sheet({ title: 'Forgot password?', sub: 'Enter the registered phone number. The reset request is sent to Shravan, who sets all passwords.', content: () => [h('div', { class: 'field', style: { marginTop: '8px' } }, inp), msg, h('div', { class: 'acts pad', style: { marginTop: '10px' } }, btn)] });
+    const api = sheet({ title: 'Forgot password?', sub: 'Registered phone number. Shravan sets all passwords.', content: () => [h('div', { class: 'field', style: { marginTop: '8px' } }, inp), msg, h('div', { class: 'acts pad', style: { marginTop: '10px' } }, btn)] });
   };
 
   /* the open plan saved, then the login screen (a reason may stand under the form) */
@@ -210,7 +216,7 @@
     box.innerHTML = '';
     const logo = h('img', { class: 'lg-logo', alt: 'Logo', src: RP.doc ? RP.doc.logoSrc() : 'img/stg-logo.svg' });
     const v = st.version;
-    // no app name on the screens for now (Bharat, 7 Dec): the version and the developer, as in App settings
+    // no app name on the screens for now (Bharat, 7 Dec): the version and the developer, as in the settings
     const foot = h('p', { class: 'cap lg-foot', text: (TEST ? TA.name + '. ' : '') + (v && v.version ? 'Version ' + v.version + (v.build ? ', build ' + v.build : '') + '. ' : '') + 'Developed by Shravan Chaudhary.' });
     const phone = h('input', { class: 'inp', type: 'tel', inputmode: 'numeric', autocomplete: 'username', placeholder: '10 digits', value: (await RP.store.get('arka.phone')) || '' });
     const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password' });
@@ -294,8 +300,9 @@
       checkedAt = Date.now();
       if (!me || !me.staff_id || !me.active) return lockOut('not_staff');
       if (!me.use) return lockOut('suryax_off');
-      if (session && session.me) { session.me = { staff_id: me.staff_id, name: me.name || session.me.name, phone: me.phone || session.me.phone, settings: !!me.settings }; await keep(); }
+      if (session && session.me) { session.me = meOf(me, '', session.me); await keep(); }
       RP.linkui.host(pageHost(me));
+      await RP.company.meet(me);
     } catch (e) { /* no network: work on with the login kept on the phone */ }
   };
   // the address of the customer's page (SuryaX Test needs none to try the design link: its links do not open)
@@ -352,22 +359,23 @@
     // 6.19.1: the rows of the list to come, until it is there
     const note = h('p', { class: 'cap', hidden: true }), rows = RP.motion.rows(5, true);
     const inp = h('input', { type: 'search', placeholder: 'Lead code, name or phone', oninput: () => { clearTimeout(timer); timer = setTimeout(load, 350); } });
-    const api = sheet({ title: o.title || 'Select lead', sub: 'Assigned leads from Arka. Today\'s visits and surveys are listed first.', tall: true, content: () => [
+    const api = sheet({ title: o.title || 'Select lead', sub: 'Today\'s visits and surveys first', tall: true, content: () => [
       h('div', { class: 'field', style: { marginTop: '4px' } }, h('div', { class: 'inp lg-find' }, h('span', { class: 'i', html: icon('search', 18) }), inp)),
       note, rows, list,
       o.without ? h('div', { class: 'acts pad', style: { marginTop: '16px' } }, h('button', { class: 'bt gy bl', text: 'Continue without a lead', onclick: () => { api.close(); o.without(); } })) : null,
-      o.without ? h('p', { class: 'cap', text: 'A plan without a lead is saved on this phone only. Link it to a lead later from the plan menu.' }) : null,
+      o.without ? h('p', { class: 'cap', text: 'Without a lead a plan is saved on this phone only.' }) : null,
     ] });
     const row = (l) => h('button', { class: 'c lead', data: { lead: l.code || '' }, onclick: () => { api.close(); o.onPick(l); } },
       h('span', { class: 'it soft', html: icon('user', 18) }),
+      // 7.0.0: the name has the whole line, as a plan's on Home; the visit, the survey and the plans are a line of their own (beside the name they broke it in two at 360 px)
       h('div', { class: 'm' },
-        h('div', { class: 't', text: [l.code, l.name || 'No name'].filter(Boolean).join(' · ') }),
-        h('div', { class: 's', text: [l.area || l.address, l.phone].filter(Boolean).join(' · ') || ' ' })),
-      h('div', { class: 'r' },
+        h('div', { class: 't', text: l.name || 'No name' }),
+        h('div', { class: 's', text: [l.code, l.area || l.address, l.phone].filter(Boolean).join(' · ') }),
+        !l.visit_today && !l.survey_at && !l.plans ? null : h('div', { class: 'tl' },
         l.visit_today ? h('span', { class: 'tg mint', text: 'Visit ' + new Date(l.visit_today).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) }) : null,
         // a technical survey asked of this person: its time today, else its day
         l.survey_at ? h('span', { class: 'tg mint', data: { survey: '1' }, text: 'Survey ' + surveyWhen(l.survey_at) }) : null,
-        l.plans ? h('span', { class: 'tg out', text: l.plans === 1 ? '1 plan' : l.plans + ' plans' }) : null));
+        l.plans ? h('span', { class: 'tg out', text: l.plans === 1 ? '1 plan' : l.plans + ' plans' }) : null)));
     async function load() {
       const my = ++seq;
       let r;
@@ -441,7 +449,7 @@
     const plans = (f && f.plans) || [];
     if (!plans.length) return app().newPlanSheet({ lead });
     pick({ title: (lead.code || 'This lead') + ': ' + (plans.length === 1 ? '1 saved plan' : plans.length + ' saved plans'), sub: 'Open the saved plan or create a new one.',
-      options: plans.slice(0, 6).map((pl) => ({ label: (pl.summary && pl.summary.title ? pl.summary.title + ', saved ' : 'Open plan, saved ') + when(Date.parse(pl.updated_at)), sub: [pl.summary && pl.summary.panels ? pl.summary.panels + ' panels, ' + kwText(pl.summary.kwp) : null, pl.updated_by ? 'by ' + pl.updated_by : null].filter(Boolean).join(' · '), value: pl.id })).map((o, i) => (plans[i].live ? Object.assign(o, { sub: [o.sub, 'From SuryaX, opens as a copy'].filter(Boolean).join(' · ') }) : o))
+      options: plans.slice(0, 6).map((pl) => ({ label: (pl.summary && pl.summary.title ? pl.summary.title + ', saved ' : 'Saved ') + when(Date.parse(pl.updated_at)), sub: [pl.summary && pl.summary.panels ? pl.summary.panels + ' panels, ' + kwText(pl.summary.kwp) : null, pl.updated_by ? 'by ' + pl.updated_by : null].filter(Boolean).join(' · '), icon: 'file', value: pl.id })).map((o, i) => (plans[i].live ? Object.assign(o, { sub: [o.sub, 'From SuryaX, opens as a copy'].filter(Boolean).join(' · ') }) : o))
         .concat([{ label: 'Create new plan', icon: 'plus', value: '' }]),
       onPick: (v) => (v ? K.bring(v) : app().newPlanSheet({ lead })) });
   }
@@ -837,7 +845,7 @@
     const p = app().state.plan;
     if (!p) return;
     const s = await syncState(), L = p.lead, st = L ? stateOf(p.id, s) : null, pdf = L ? pdfState(p.id, s) : null;
-    sheet({ title: L ? 'Linked lead' : 'Link to lead', sub: L ? 'Every change is saved on this phone and synced to this lead in Arka automatically.' : 'This plan is saved on this phone only. Link it to a lead to sync it with Arka.', content: (api) => [
+    sheet({ title: L ? 'Linked lead' : 'Link to lead', sub: L ? 'Synced to this lead in Arka automatically.' : 'Saved on this phone only. A linked plan is synced with Arka.', content: (api) => [
       L ? h('div', { class: 'g' },
         h('div', { class: 'c' }, h('span', { class: 'it soft', html: icon('user', 18) }),
           h('div', { class: 'm' }, h('div', { class: 't', text: [L.code, L.name].filter(Boolean).join(' · ') }), h('div', { class: 's' + (st.kind === 'err' ? ' r' : ''), data: { arka: st.kind }, text: st.text }))),

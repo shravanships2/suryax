@@ -18,6 +18,7 @@ brackets is the point's number in the old list (`docs/archive/handover/open-1.md
 | **What `docs/next/indian-roofs.md` marks NC** (not confirmed): where perforated parapets, railings and roofs without a parapet are usual, prayer areas and desert coolers by city, side gaps in seven cities | Read from a desk, no roof was visited. A local installer in each city can say it in ten minutes | The order of the first pictures by city rests on what was confirmed only |
 | The purlin: width at the foot of the hat (56, read from a photo) and where its holes are [162, 164] | The parts list and the drilling | Assumed |
 | The arrester: copper or GI, its diameter, how it is held [113] | Its thin shadow is counted | Copper, 25 mm, 1 m, on the top purlin |
+| **One table or two?** The automatic layout does not weigh steel (his word, 22 Dec), so it splits a system for a little more sun: a 4 kW house in Jaipur with an upper floor gets two tables on two roofs, 6,110 units and 178 kg, where one table makes 5,950 units (2.6% less) with 144 kg, two columns, one roof and one run of cable less | What a site costs in steel and hours he knows, the app does not | The most units; the single table stands in Layout options |
 | His column spacing, typed once in Company settings, Column spacing | ASK's numbers are used until then | ASK's |
 | The page's address, typed once in Company settings, Design link [576] | No link can be sent without it | Empty |
 | The days written into the next steps of the customer page, and whether they are a promise he can keep [559] | A customer reads them as one | None since 27 Dec: four steps without days |
@@ -42,11 +43,14 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
   our wall and 9 m deep; a taller house touches ours until its gap is typed; a roof over four times what the system needs is offered as Roof only; each corner as likely for the headroom when five ways of adding were compared.
 - **The time a plan takes** (1:12 for a usual house, 3:02 before) is a model: a tap 1 s, a digit 0.4 s, a number 2 s, a place where one has to look 2 s. No person was timed.
 - **What a measurement can be off by**: laser ±10, tape ±20, typed ±50, phone ±400, floors counted ±500; a usual size ±300, a height not measured ±500 [322, 335]. They decide what is Required.
-- **Usual sizes** of what stands on roofs: tanks by their litres, cooler, pipes, stubs, AC units, headroom [337, 505]; civil block 250 × 250 × 140 is his.
+- **Usual sizes** of what stands on roofs: tanks by their litres, cooler, pipes, stubs, AC units, headroom [337, 505]; a coconut palm 12 m high with a crown of 4 m; civil block 250 × 250 × 140 is his.
 - **Shade**: tree 85% dense, 45% thin; lattice tower 25%, antennas 60%; railing 22% (bars) and 12% (pipes); polycarbonate 30%; **perforated parapet 40% open** [6, 146, 147].
 - **Shade of a cell**: three quarters of a clear moment's light straight from the sun, an even sky, all panels on one tracker [346 to 348]. **The share of direct sun by month** is the app's for Agra; for the month tables of Mumbai, Jodhpur, Gandhinagar, Bengaluru and
   Chennai it is derived from their months. It moves what a shadow costs, never where it falls.
+- **Keep the screen on** (Phone settings): ten minutes without a touch, then the phone sleeps as usual. A change of the Company settings goes to Arka 6 s after the last one. 44 px is the usual measure for a finger, not tried on the team's hands.
 - **What is best**: a panel in shade on the check day weighs 2% of its year, all together at most 1%; an empty slot 5% of a panel's year [349, 402].
+- **A solar water heater in the shade of our panels** (7.0.0): all of 9 to 3 on the check day weighs as the year of four panels, up to 12% of those hours nothing; the checks say it from 15%. Its tubes are taken to face south.
+- **A door that a table keeps from opening** (7.0.0) weighs as the year of four panels in the automatic layout. The door is 900 wide and 2,100 high, in the longest wall of the headroom that looks onto the roof, until somebody says otherwise.
 - The road: 6 m wide, 1.5 m off [433]. A pole over 4 m carries a street light [439].
 - Windows and doors are where a person puts them or, on Automatic, where a rule does: never measured, for the eye only [581].
 

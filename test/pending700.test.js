@@ -33,11 +33,12 @@ test('7.0.0: the numbers called standard change neither the shade of any day nor
     const res = R.evaluate(p, S); if (!res.count) continue;
     R.shadeOf(p, S, res);
     const q = R.pending(p, S, res), was = outcome(p, S), r = rng(9000 + i);
-    assert.equal(q.required.length + q.standard.length, R.toMeasure(p, S, res).length);
+    // (the side of a door is a question, not a number: test/door700.test.js)
+    assert.equal(q.required.filter((x) => x.what !== 'door').length + q.standard.length, R.toMeasure(p, S, res).length);
     for (const x of q.standard) { standard++; for (let k = 0; k < 4; k++) { tries++; assert.equal(outcome(wrong(p, x, r), S), was, 'house ' + (200 + i) + ': ' + x.label); } }
     // all of them wrong at once
     if (q.standard.length > 1) for (let k = 0; k < 6; k++) { let w = p; for (const x of q.standard) w = wrong(w, x, r); together++; assert.equal(outcome(w, S), was, 'house ' + (200 + i) + ', all standard values wrong at once'); }
-    for (const x of q.required) { if (x.why === 'always') continue; required++; for (let k = 0; k < 12; k++) if (outcome(wrong(p, x, r), S) !== was) { moved++; break; } }
+    for (const x of q.required) { if (x.why === 'always' || x.what === 'door') continue; required++; for (let k = 0; k < 12; k++) if (outcome(wrong(p, x, r), S) !== was) { moved++; break; } }
   }
   // not everything is called required to be safe: most that is does change something when it is wrong
   assert.ok(standard > HOUSES * 5 && tries >= standard * 4 && together > HOUSES * 4, 'standard ' + standard); assert.ok(required > HOUSES, 'required ' + required); assert.ok(moved / required > 0.4, moved + ' of ' + required);

@@ -2453,7 +2453,7 @@
 
   /* ---------- 6.7: the lightning arrester ---------- */
   let laShade = null, lastRes = null, laCast = null;
-  /* the look of the plan's panel model (App settings, Panel models) */
+  /* the look of the plan's panel model (Company settings, Panel models) */
   function lookFor(plan) {
     const K = RP.kit, S = RP.app && RP.app.S, sl = (plan && plan.solar) || {};
     const md = (K.panelById(S && S.panels, sl.panel)) || { id: sl.panel, L: sl.L, W: sl.W };

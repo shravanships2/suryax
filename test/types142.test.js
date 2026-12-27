@@ -92,7 +92,7 @@ test('6.14.2: a wall with a building against it has no chajja to stand a parapet
   H.ch = { out: 600, t: 100 };
   const W = PL.world(p, S), w = W.by.get(H.id);
   const blocked = w.poly.map((_, i) => PL.chajjaBlocked(w, W, i));
-  assert.ok(blocked.some((x) => /^Neighbour \d$/.test(x || '')), 'a neighbour stands against a wall of the sample house: ' + blocked.join(', '));
+  assert.ok(blocked.some((x) => /^(Right|Rear|Left) neighbour$/.test(x || '')), 'a neighbour stands against a wall of the sample house: ' + blocked.join(', '));
   assert.ok(blocked.some((x) => x === null), 'and the other walls have room');
 });
 

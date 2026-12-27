@@ -34,7 +34,7 @@ alive() {
 }
 # build 175: an emulator that ended is started again, on the same phone (the app is still on it), three times at the most; the screen before is named. Its old software
 # drawing (swiftshader_indirect) ends now and then, as it seems in a shader of the web view itself: a gradient of six colours or more, as in the key of the irradiance map
-# (a list read by the counter of a loop: docs/handover/traps-2.md)
+# (a list read by the counter of a loop: docs/archive/handover/traps-2.md)
 starts=0; before=none
 again() {
   starts=$((starts + 1)); [ $starts -le 3 ] || return 1
@@ -65,6 +65,8 @@ sh pm grant "$pkg" android.permission.CAMERA || true
 # the phone's own "not responding" boxes would cover the pictures (an emulator with no graphics
 # chip is slow enough to raise them for its own screens); keep them off
 sh settings put global hide_error_dialogs 1 || true
+# Android's own note at the first Full view ("Viewing full screen, Got it", once on a phone) stood over its pictures (build 200)
+sh settings put secure immersive_mode_confirmations confirmed || true
 # a phone that has just started still shuffles its home screen; let it settle
 sleep 15
 sh input keyevent 3
