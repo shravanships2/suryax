@@ -228,7 +228,8 @@ const readPlan = (p) => p.evaluate(() => {
     list: W.list.filter((w) => w !== H).map((w) => ({ id: w.id, kind: w.kind, on: w.parent, l: w.b.pts ? side(w, 0) : null, w: w.b.pts ? side(w, 1) : null, d: w.b.d || null, h: Math.round(w.h), lift: w.b.lift || 0, floors: w.b.floors || null, dist: dist(w), c: w.c, base: w.base, top: w.top, own: w.own, usual: w.b.usual || null, from: !w.parent && H ? RP.plan.fromHouse(W, w) : null, bb: w.bb })),
     theirs: A.state.res.tables.filter((g) => !g.ours).map((g) => ({ rows: g.t.rows, cols: g.t.cols })),
     inner: H.inner || H.poly, poly: H.poly, top: H.top, count: A.state.res.count, want: A.state.res.want, fit: A.state.res.ours.every((g) => g.fit.ok), dec: A.state.res.shade ? A.state.res.shade.decPanels : null,
-    pending: RP.report.toMeasure(A.state.plan, A.S, A.state.res).map((x) => x.label + ' (' + x.how + ')'), open: !!A.state.plan.site.open, sides: A.state.plan.site.sides || [], city: A.state.plan.site.city };
+    // what is not measured at the end: since 7.0.0 the engine says which of it can change the result (required)
+    pending: RP.report.toMeasure(A.state.plan, A.S, A.state.res).map((x) => x.label + ' (' + x.how + ')'), required: RP.report.pending ? RP.report.pending(A.state.plan, A.S, A.state.res).required.map((x) => x.label) : null, open: !!A.state.plan.site.open, sides: A.state.plan.site.sides || [], city: A.state.plan.site.city };
 });
 /* what differs from the house, in words: numbers more than 10 mm off, things missing */
 function differs(P, x) {
@@ -290,7 +291,7 @@ async function run(browser, base, way, key, o) {
   } catch (e) { fault = e.message.split('\n')[0]; P.end(); }
   const got = await readPlan(p).catch(() => null), off = got ? differs(got, x) : ['no plan'];
   await ctx.close();
-  return { house: key, way, ...P.c, touches: P.c.taps + P.c.digits, seconds: Math.round(P.seconds()), parts: P.parts, log: P.log, shots: P.shown, differs: off, pending: got && got.pending, dec: got && got.dec, count: got && got.count, fault, errs, took: Date.now() - t0 };
+  return { house: key, way, ...P.c, touches: P.c.taps + P.c.digits, seconds: Math.round(P.seconds()), parts: P.parts, log: P.log, shots: P.shown, differs: off, pending: got && got.pending, required: got && got.required, dec: got && got.dec, count: got && got.count, fault, errs, took: Date.now() - t0 };
 }
 
 async function main() {
@@ -306,7 +307,7 @@ async function main() {
     all.push(r);
     console.log([h, w.padEnd(8), 'taps ' + r.taps, 'numbers ' + r.numbers, 'digits ' + r.digits, 'touches ' + r.touches, 'drags ' + r.drags, 'scrolls ' + r.scrolls, 'sheets ' + r.sheets, 'stops ' + r.stops, 'mistakes ' + r.mistakes, 'time ' + Math.floor(r.seconds / 60) + ':' + String(r.seconds % 60).padStart(2, '0')].join('  '));
     for (const [name, d] of r.parts) console.log('     ' + name.padEnd(26) + ' taps ' + String(d.taps).padStart(3) + '  digits ' + String(d.digits).padStart(3) + '  drags ' + d.drags + '  scrolls ' + d.scrolls + '  stops ' + String(d.stops).padStart(2) + (d.mistakes ? '  mistakes ' + d.mistakes : ''));
-    if (r.differs.length) console.log('     the plan differs: ' + r.differs.join('; ')); if (r.pending && r.pending.length) console.log('     pending: ' + r.pending.join('; '));
+    if (r.differs.length) console.log('     the plan differs: ' + r.differs.join('; ')); if (r.pending && r.pending.length) console.log('     not measured: ' + r.pending.join('; ')); if (r.required) console.log('     of these required: ' + (r.required.join('; ') || 'none'));
     if (r.fault) console.log('     stopped: ' + r.fault); if (r.errs.length) console.log('     page errors: ' + r.errs.slice(0, 3).join(' | '));
   }
   if (opt('json', '')) fs.writeFileSync(opt('json'), JSON.stringify(all, null, 1));
