@@ -19,7 +19,9 @@ x to the right along the front, y to the rear, z up; in the 3D view metres. `A` 
 | `js/solarui.js` | The Solar tab | `solar-structure.md` |
 | `js/structui.js`, `js/structart.js`, `js/kitui.js` | Structure types and their drawings; panel models and inverters | `solar-structure.md`, `settings.md` |
 | `js/sunui.js`, `js/sunmap.js` | The Sun tab; the Irradiance map and the sun's path on the view | `sun-shade.md` |
-| `js/share.js` | The Share tab, the message, a plan's menu and sheets, App settings | `pdf-video.md`, `settings.md` |
+| `js/share.js` | The Share tab, the message, a plan's menu and sheets | `pdf-video.md` |
+| `js/settings.js`, `js/company.js`, `css/settings.css` | Company, Plan and Phone settings; the company's copy on the phone, its way to Arka and back | `settings.md` |
+| `js/card.js` | The one order of every card: head, Size, Position, Height, Options, Appearance, More | `building.md` |
 | `js/doc.js`, `js/video.js`, `audio/` | The design document; the video and its music | `pdf-video.md` |
 | `js/linkui.js` | The design link in the app: making, sending, Preview, the answers of customers | `customer-page.md` |
 | `js/elecui.js` | The Electrical layout | `electrical.md` |

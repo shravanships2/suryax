@@ -104,7 +104,7 @@ counted apart (`sun-shade.md`).
 - `umid`: the middle of the frames is not the middle of the glass on tables of 14 and 18 panels. Everything that places columns uses it.
 - `sameKit` leaves names out: a new rule of naming must not tell old plans that their type changed.
 - A layout is a tie more often than one thinks: a hair's change of the sun moved one sample table by 325 mm. Numbers of layouts in tests are compared with a tolerance, or the change is explained.
-- The settings of a phone are saved: a new default needs a step in `loadSettings` (`app.js`) and a new `SETTINGS.version`.
+- The settings of a phone are saved: a new default needs a step in `A.upgrade` (`app.js`) and a new `SETTINGS.version`.
 - Weighing six options takes 1 to 3 s on a computer, several times that on a phone: never in the way of a tap (`A.job`, `gainLater`, `optionsLater` run behind the screen).
 
 ## How to test it

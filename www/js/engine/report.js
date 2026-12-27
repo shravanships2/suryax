@@ -200,7 +200,7 @@
     const add = (level, text, ref, short) => out.push(short ? { level, text, ref, short } : { level, text, ref });
     if (plan.site.faces == null) add('stop', 'House facing not set: Build, House facing. Required for the sun position and the shading analysis.', { faces: 1 });
     for (const g of res.ours) {
-      if (!g.fit.ok) add('stop', g.name + ' does not fit: ' + g.fit.why + '.', { table: g.id });
+      if (!g.fit.ok) add('stop', g.name + ' does not fit: ' + g.fit.why + '.', { table: g.id }, g.name + ' does not fit');
       else {
         for (const o of g.fit.out || []) add('warn', g.name + ': panels overhang the house by ' + U.mm(o.mm) + ' mm at wall ' + (o.i + 1) + '.', { table: g.id });
         // 6.11: a civil block nearer a tank or its pipe than App settings keep: for the team, not the customer's PDF
