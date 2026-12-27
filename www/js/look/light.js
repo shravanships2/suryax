@@ -87,7 +87,7 @@
 
   /* ---------- the tone curve ----------
      Blender's AgX with the look "Medium High Contrast", written as a short formula fitted to Blender's own output on 6,400
-     colours (docs/look/tools/fit.py): 1 of 255 off in the mean, 2 for 95 of 100 colours.
+     colours (with a script of that time, not kept): 1 of 255 off in the mean, 2 for 95 of 100 colours.
      After it the colour grade (26 Dec, 12:42, Bharat: "also work on color grade and only what is needed"), a few small steps on what
      the screen shows: what the sun lights is LIFT brighter and the shade SOFT lighter (not the darkest tones: the navy of the cells stays
      navy), the lights lean to WARM, the shade is less blue by SHADE, and colours are RICH stronger.

@@ -1,7 +1,7 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
-/* 6.17.3, Training (the ninth paper, docs/solar-training-proposal.md, section 5; boards 12 and 13): one screen with
+/* 6.17.3, Training (the ninth paper, docs/archive/solar-training-proposal.md, section 5; boards 12 and 13): one screen with
    two lists, in Home's menu and in a plan's menu, in place of How to use and Sample site. Sample plans: nine, in three
    levels of three (engine/training.js builds them, training-data.js holds what the engine gives for each); a plan
    opens unsaved with its brief: Site, Design, Exercises. Guides: six, each one screen with its drawing.
@@ -297,7 +297,7 @@
 
   /* ---------- the six guides ---------- */
   /* Each one screen: a drawing where one helps, then numbered points under a few heads. Written in the standard for
-     words (docs/ui-redesign-proposal.md, section 2): a term of the trade, an instruction, a number with its unit. A
+     words (docs/archive/ui-redesign-proposal.md, section 2): a term of the trade, an instruction, a number with its unit. A
      name in bold is the name the screen carries. */
   const GUIDES = [
     { id: 'first', title: 'First design, step by step', about: 'From the site measurement to the design PDF.',

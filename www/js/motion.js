@@ -1,7 +1,7 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
-/* Motion. 6.18.1 (the eleventh paper, docs/home-structures-proposal.md, section 8; Bharat, 23 Dec 2026: "don't directly
+/* Motion. 6.18.1 (the eleventh paper, docs/archive/home-structures-proposal.md, section 8; Bharat, 23 Dec 2026: "don't directly
    open the app like have something smooth animatino for opening or when loading when something is taking time"; "no ai
    slop animation"), made new in 6.19.1 (25 Dec 2026: "more work on the opening animation ... smooth buttery animation and
    all the loading screen should have loader matching the aesthetics of the app").

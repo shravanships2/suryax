@@ -1,5 +1,5 @@
 // SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
-/* 6.17.3, Training (docs/solar-training-proposal.md, section 5): the nine sample plans. Each builds, fits and stands
+/* 6.17.3, Training (docs/archive/solar-training-proposal.md, section 5): the nine sample plans. Each builds, fits and stands
    where it may; what the cards say is what the engine gives now (training-data.js is current); each plan shows what
    its card says it shows. node --test test/training173.test.js */
 const test = require('node:test');

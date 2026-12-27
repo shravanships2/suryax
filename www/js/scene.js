@@ -842,7 +842,7 @@
     for (const q of [[a, p0, q0, ai], [p1, b, bi, q1]]) add(mesh(extrude(G.ccw(q.map((x) => x.slice())), z0, z1), [wallM, wallM]));
     return true;
   }
-  /* ---------- 6.17.2, Models 1 (the tenth paper, docs/models-proposal.md) ----------
+  /* ---------- 6.17.2, Models 1 (the tenth paper, docs/archive/models-proposal.md) ----------
      Trees with leaves, the palm with its fronds, the water heater with its tubes, the dish, the guard of an AC's fan,
      the light on a pole, the road. Each keeps the size the plan gives the object: the engine counts the shade from
      the same volume as before, and a tree's leaves lie inside the outline it shades with (RP.plan.treeOf). Drawing

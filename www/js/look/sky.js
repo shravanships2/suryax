@@ -12,7 +12,7 @@
   const SK = (RP.look.sky = {});
 
   /* ---------- the colours of the day ----------
-     Painted by the height of the sun as the screen shall show them (docs/look/tools/sky.py), turned back through the tone
+     Painted by the height of the sun as the screen shall show them (with a script of that time, not kept), turned back through the tone
      curve, and written as few colours. For each height of the sun:
      its degrees; how bright the drawn sky is against the light it gives (1 by day);
      the clear sky: four layers, the whole of it and what thins out with the height z (its sine) as e^-2.5z, e^-9z and e^-32z;

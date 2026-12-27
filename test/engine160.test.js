@@ -13,7 +13,7 @@ const run = (p) => { const r = R.evaluate(p, S); R.shadeOf(p, S, r); return r; }
 const open = async (id) => { const p = X.build(id, S); if (p.solar.mode === 'auto') await LY.place(p, S, {}); return { p, r: run(p) }; };
 const P = { L: 2278, W: 1134, T: 35 };
 
-/* ---------- the sun and the shade test, by a second method (docs/prototypes/fixes-plan/accuracy2.js) ---------- */
+/* ---------- the sun and the shade test, by a second method (docs/archive/prototypes/fixes-plan/accuracy2.js) ---------- */
 test('6.21.0: the sun against the NREL Solar Position Algorithm: within 0.001 degrees, with the bending by the air', () => {
   // month, day, hour (IST), bearing, height: NREL's own (pvlib, nrel_numpy; 170 m, 993 hPa, 25 degrees); all the year: tools/look/sun-check.py
   const nrel = [[6, 21, 7.5, 75.4350, 25.3831], [6, 21, 9, 83.1755, 45.0165], [6, 21, 12, 128.9295, 84.1818], [6, 21, 15, 273.2058, 53.7516], [6, 21, 17, 283.7399, 27.4203], [12, 21, 7.5, 119.2472, 4.6306], [12, 21, 9, 132.2656, 20.7835], [12, 21, 12, 175.2864, 39.2557], [12, 21, 15, 221.9372, 25.7672], [12, 21, 17, 240.5258, 4.9759], [3, 21, 7.5, 97.3879, 14.5089], [3, 21, 9, 109.8881, 33.9288], [3, 21, 12, 166.3121, 62.4160], [3, 21, 15, 240.6573, 44.1644], [3, 21, 17, 260.2301, 19.0399]];

@@ -156,7 +156,7 @@
     return { ok: L.state === 'ok', text: yl && yl.line ? yl.text : L.client };
   }
 
-  /* 6.16.0 (docs/build-notes.md, 6.16.0: the margin said): the results with every height not measured as much taller, then
+  /* 6.16.0 (docs/archive/build-notes.md, 6.16.0: the margin said): the results with every height not measured as much taller, then
      as much lower, as it can be off (toMeasure's margins: a counted floor 500, a default height more): { access: [low,
      high], units: [low, high], n (heights not measured) }; null when every height is measured, or nothing would change.
      What stands on a building goes up and down with it. Kept on the result until the plan changes */

@@ -2707,7 +2707,7 @@ async function build6141(T) {
   ok('the kit\'s steel is drawn by its sections (the hat purlin with a darker inside)', steel.hat >= 1 && steel.tris > 2000, steel);
 }
 
-/* 6.14.2: cards, structures, settings (docs/build-notes.md, section 2) */
+/* 6.14.2: cards, structures, settings (docs/archive/build-notes.md, section 2) */
 /* 6.14.3: a building stands over the walls below on a chajja edge (its checks of the samples and the guides of How to
    use left with How to use in 6.17.3) */
 async function build6143(T) {
@@ -3587,7 +3587,7 @@ async function build6171(T) {
   ok('at 360 px each chip of View layers has 8 px and more of room at each side of its words', vl.length === 4 && vl.every((x) => Math.min(x.left, x.right) >= 8), vl.map((x) => [x.text, x.left, x.right]));
 }
 
-/* 6.17.2: Models 1 (the tenth paper, docs/models-proposal.md). Trees in leaves in Normal and with the plain crown in
+/* 6.17.2: Models 1 (the tenth paper, docs/archive/models-proposal.md). Trees in leaves in Normal and with the plain crown in
    Fast, the palm's fronds, the water heater's tubes by its length, the dish, the guard of the AC's fan, the light on a
    pole; the road where a side of the house has one, kept in the plan; the wall colour of our house. The shade and
    the units are the engine's: they do not change with any of it. */
@@ -3699,7 +3699,7 @@ async function build6172(T) {
   ok('the sample site stays light to draw (under 60,000 triangles)', cost.triangles > 15000 && cost.triangles < 60000, cost);
 }
 
-/* 6.17.3: Training (the ninth paper, docs/solar-training-proposal.md, section 5; boards 12 and 13), in place of How to
+/* 6.17.3: Training (the ninth paper, docs/archive/solar-training-proposal.md, section 5; boards 12 and 13), in place of How to
    use, Sample designs, Worked examples and Sample site. Nine sample plans in three levels; a card with the picture of
    the plan's own 3D model and the numbers the engine gives; a plan opened unsaved with its brief (Site, Design,
    Exercises); six guides, each one screen. */

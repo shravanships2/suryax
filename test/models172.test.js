@@ -1,5 +1,5 @@
 // SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
-/* 6.17.2, Models 1 (docs/models-proposal.md): the models are drawing only. What the plan keeps for them: the wall
+/* 6.17.2, Models 1 (docs/archive/models-proposal.md): the models are drawing only. What the plan keeps for them: the wall
    colour of our house, and what adjoins each of its walls (a road is drawn along a wall that has one). Neither
    changes a size, a shadow or a unit. */
 const test = require('node:test');

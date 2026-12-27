@@ -1,7 +1,7 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
-/* 6.17.3, Training (the ninth paper, docs/solar-training-proposal.md, section 5): the nine sample plans, as plans built
+/* 6.17.3, Training (the ninth paper, docs/archive/solar-training-proposal.md, section 5): the nine sample plans, as plans built
    by code. Each is one household of Agra as a site executive meets it: the plot, the floors, what is on the roof and
    beside it, and the size the family asks for. Three levels of three. No screen code here: the engine tests open every
    one, and tools/training.mjs lays each out with the engine and writes the result to training-data.js, from which the

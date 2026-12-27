@@ -3,7 +3,7 @@
    not for copying or redistribution without his written permission. */
 /* The Sun tab: the day and the time of the sun on the view, playing the day, what the sun does on the view, the shade at
    the time shown, on that day and over the year, and the units. 6.14.2: the trade's terms. 6.16.0: the tab of the fifth
-   paper (docs/fixes-plan-proposal.md, 3.10): a date of any day, sunrise, solar noon, sunset and daylight; four chips for
+   paper (docs/archive/fixes-plan-proposal.md, 3.10): a date of any day, sunrise, solar noon, sunset and daylight; four chips for
    the view (Sun path, Solar access, Sun map, Shade zone); the panels in shade at the time shown and what shades them; the
    shade free hours of the day; the year in four numbers, with the range while heights are not measured; each thing that
    shades the panels; What if a neighbour builds a floor; the months. */

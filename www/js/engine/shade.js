@@ -283,7 +283,7 @@
     for (let i = 0; i < nu; i++) for (let j = 0; j < ns; j++) out.push(onGlass(p, (i + 0.5) / nu, (j + 0.5) / ns));
     return out;
   }
-  /* 6.16.0 (docs/look-accuracy-proposal.md, section 4): the points that say whether a panel is in shade: the middle of
+  /* 6.16.0 (docs/archive/look-accuracy-proposal.md, section 4): the points that say whether a panel is in shade: the middle of
      the half cells at its corners, along its edges and in its middle. Before, six points well inside it: the edge of a
      shadow lay on a panel for up to half an hour before one of them saw it */
   const EDGE_A = [1 / 12, 0.5, 11 / 12], EDGE_B = [1 / 48, 0.25, 0.5, 0.75, 47 / 48];

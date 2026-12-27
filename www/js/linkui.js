@@ -1,7 +1,7 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
-/* 6.20.0, the design link in the app (docs/design-link-solution.md): one link to the customer in place of files. It
+/* 6.20.0, the design link in the app (docs/archive/design-link-solution.md): one link to the customer in place of files. It
    opens the design page (design.html, on the web at Company settings, Design link): the roof in 3D, the sun, the
    units, and the approval.
    - Send makes the link of the plan as it stands (Arka gives the code) and opens the customer's chat with the message.

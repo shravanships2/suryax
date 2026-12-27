@@ -1,7 +1,7 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
-/* 6.18.1, Home (the eleventh paper, docs/home-structures-proposal.md, section 3; Bharat, 23 Dec 2026: "rework the home
+/* 6.18.1, Home (the eleventh paper, docs/archive/home-structures-proposal.md, section 3; Bharat, 23 Dec 2026: "rework the home
    page smartly and good looking with fresh icons and all and the smart categorized not complicated easy home page";
    "smartly organize the plans ... tabs or better solution if we wanna filter"; "have some small greeting or cool
    animation or something on home page no ai slop animation").
