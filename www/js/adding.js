@@ -61,7 +61,7 @@
   AD.begin = function (p) {
     const m = made(p);
     st.step = !m ? 1 : !m.r ? 0 : !m.o ? 1 : !m.a ? 2 : 1;
-    st.bare = null; st.ask = null; st.side = null; st.add = null; st.more = false;
+    st.bare = null; st.ask = null; st.side = null; st.gapOf = null; st.add = null; st.more = false;
   };
   /* the proposed tables are not drawn while a new plan is built up (they would lie over the places, and they are laid out again with every number: the result comes with the
      end of the third step, or with the Solar tab) nor while a place on the roof is asked for */
@@ -666,7 +666,9 @@
       if (had && !same) drop(p, had.id);
       if (what.kind === 'building') {
         const b = same || PL.makeBlock(p, 'neighbour', [0, 0]);
-        if (!same) { b.pts = PL.besideWall(world(), i, 0) || b.pts; b.side = { i, gap: 0 }; b.par = { h: A.S.parapetH, t: A.S.parapetT }; p.blocks.push(b); }
+        // (beyond a side where the roof goes on: at the end of the roof as it is drawn, not in it)
+        const past = PL.reachOf(p, world(), i, b.id);
+        if (!same) { b.pts = PL.besideWall(world(), i, past) || b.pts; b.side = { i, gap: past }; b.par = { h: A.S.parapetH, t: A.S.parapetT }; p.blocks.push(b); }
         delete b.floors; delete b.h; delete b.above; delete b.over;
         if (what.over != null) { b.over = what.over; b.how = 'typed'; b.m = Object.assign({}, b.m, { h: 1 }); } else { b.above = what.above; b.how = 'floors'; if (b.m) delete b.m.h; }
         PL.syncAbove(p, A.S);
@@ -675,6 +677,8 @@
       closed(p);
     }, { keepPanels: first(), fitAgain: true });
     st.side = first() || !old ? nextSide(i) : null;
+    // the gap of the building just answered is named on the model until the next answer: one tap for a lane
+    st.gapOf = what.kind === 'building' ? i : null;
     // (the building just entered may stand before the roof now)
     if (RP.views.hidden(st.res)(CAM.state()) > 0.5) look(2);
     if (house().cont && house().cont[i] && what.kind === 'building' && (what.over > 0 || what.above > 0) && !(had && had.m && had.m.pos)) { gapPad(i); return; }
@@ -690,7 +694,7 @@
   function gapPad(i) {
     const at = sideAt(i);
     if (!at || !at.w) return;
-    pad({ title: 'Gap at side ' + (i + 1), sub: house().cont && house().cont[i] ? 'From the edge of the mapped part to the building.' : 'From the wall of the house to the building.', value: at.gap, min: 0, max: 100000, grid: true, presets: [['Adjoining', 0], ['Lane 3 m', 3000], ['Road 6 m', 6000]].map(([label, value]) => ({ label, value, on: at.gap === value })), dim: () => { const w = A.block(at.w.id), d = w && PL.gapTo(world(), w, i); return d ? B().dims.dist(w, { i, e: d.e, inside: false, d: d.d }) : null; },
+    pad({ title: 'Gap at side ' + (i + 1), sub: house().cont && house().cont[i] ? 'From the edge of the mapped part to the building.' : 'From the wall of the house to the building.', value: at.gap, min: 0, max: 100000, grid: true, presets: [['Adjoining', 0], ['Lane 3 m', 3000], ['Road 6 m', 6000]].map(([label, value]) => ({ label, value, on: at.gap === value && (!(house().cont && house().cont[i]) || !!(at.w.b.m && at.w.b.m.pos)) })), dim: () => { const w = A.block(at.w.id), d = w && PL.gapTo(world(), w, i); return d ? B().dims.dist(w, { i, e: d.e, inside: false, d: d.d }) : null; },
       onDone: (v) => { A.change((p) => { const b = p.blocks.find((x) => x.id === at.w.id); if (b.side) { b.side = Object.assign({}, b.side, { gap: v }); PL.keepSides(p, A.S); } else { PL.holdTo(p, A.S, b.id, [{ i, d: v }]); } b.m = Object.assign({}, b.m, { pos: 1 }); }, { keepPanels: first(), fitAgain: true }); A.redraw(); } });
   }
 
@@ -710,7 +714,9 @@
       // the full label at the side that is asked only: at rest a small number, or the labels would lie over the panels
       const n = label(clearOf(s, i === st.side ? 46 : 12, 14, tools), i === st.side ? '<small>' + (i + 1) + '</small>' + (a ? a.text : '') : String(i + 1), i === st.side ? 'sd' : 'sn', () => { st.side = i; A.redraw(); }); n.dataset.side = i; n.setAttribute('aria-label', 'Side ' + (i + 1) + (a ? ', ' + a.text : ', not entered'));
       // a building beside the side that is open: how far it stands off, typed there. A row house adjoins: that is no warning, and at rest nothing is said of it
-      if (a && a.w && i === st.side) { const m = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * Math.max(1400, a.gap / 2 + 700), (e.a[1] + e.b[1]) / 2 + e.n[1] * Math.max(1400, a.gap / 2 + 700), z); if (m) { if (Math.hypot(m[0] - s[0], m[1] - s[1]) < 34) m[1] += m[1] < s[1] ? -30 : 30; const g = label(clearOf(m, 40, 14, tools), a.gap ? mm(a.gap) : 'Adjoining', 'dd sm', () => gapPad(i)); g.dataset.gap = i; } }
+      // (how far a building beyond the roof stands off is not known until it is typed: gold, and only while its side is open)
+      const seen = a && a.w && (!(W.house.cont && W.house.cont[i]) || !!(a.w.b.m && a.w.b.m.pos));
+      if (a && a.w && (i === st.side || (seen && i === st.gapOf && !(st.side != null && sideAt(st.side))))) { const m = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * Math.max(1400, a.gap / 2 + 700), (e.a[1] + e.b[1]) / 2 + e.n[1] * Math.max(1400, a.gap / 2 + 700), z); if (m) { if (Math.hypot(m[0] - s[0], m[1] - s[1]) < 34) m[1] += m[1] < s[1] ? -30 : 30; const g = label(clearOf(m, 40, 14, tools), a.gap ? mm(a.gap) : 'Adjoining', 'dd sm' + (seen ? '' : ' g'), () => gapPad(i)); g.dataset.gap = i; } }
     }
   };
   AD.marks = function () {
@@ -764,7 +770,7 @@
     }
     if (d.d > 0 && long > 6) line(a, b, known ? '' : 'gd');
     if (!best) return;
-    const el = label(best, text, 'dd num' + (beside ? ' sm' : known ? '' : ' g'), type); el.dataset.dist = d.i; el.setAttribute('aria-label', (d.inside ? 'From wall ' : 'Gap to wall ') + (d.i + 1));
+    const el = label(best, text, 'dd num' + (beside ? ' sm' : known ? '' : ' g'), type); el.dataset.dist = d.i; el.setAttribute('aria-label', (d.inside ? 'From ' : 'Gap to ') + PL.sideName(d));
     keep.push([best[0] - hw - 2, best[1] - hh - 3, best[0] + hw + 2, best[1] + hh + 3]);
   }
   AD.onTable = function (g, tools) {

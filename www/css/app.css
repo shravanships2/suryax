@@ -423,6 +423,8 @@ ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px
 .qa button span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qa .it{width:40px;height:40px;border-radius:12px}
 .qa button:active{background:#F7F7FA}
+/* 7.0.0: "Design PDF" was cut on a phone of 360 px */
+@media (max-width:380px){.qa{gap:6px;margin:0 12px 4px}.qa button{font-size:12px;letter-spacing:-.1px}}
 .mhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 20px 16px}
 .msave{margin:0 16px;display:flex;flex-direction:column;gap:2px}
 .msave .cap{padding:6px 4px 0}
@@ -638,6 +640,8 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .tray .g.sendto{margin:10px 12px 8px}
 .tray .row.send .tile.wide{flex:1 1 0;width:auto;min-width:0}
 .tray .row.send .tile small{white-space:normal}
+/* 7.0.0: 6 px to each side of its cell for every label, also where the letters are drawn a little wider */
+@media (max-width:380px){.tray .row.send{gap:6px;padding:0 10px}.tray .row.send .tile span,.tray .row.send .tile small{letter-spacing:-.15px}}
 /* 6.16.0: the Sun map: its key under the time on the view, the best position on the roof */
 .sunlegend{position:absolute;left:10px;top:60px;width:168px;z-index:3;background:rgba(255,255,255,.95);border-radius:12px;padding:7px 10px 7px;box-shadow:0 1px 5px rgba(0,0,0,.16);pointer-events:none;display:flex;flex-direction:column;gap:3px}
 .sunlegend[hidden]{display:none}

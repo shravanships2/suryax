@@ -4638,7 +4638,7 @@ async function build6180(T) {
   await shut();
   const tr = await p.evaluate(() => JSON.stringify(RP.training.PLANS));
   // (6.20.0, his message of 25 Dec: the height a structure has is said wherever its columns are extended)
-  ok('Training: a column extension with the height it gives, no "raised" and no "standard" column', /structure 9 × 11 ft: column extension \+900 mm/.test(tr) && /Column extension: none \(6 × 8 ft\) and \+900 mm \(9 × 11 ft\)/.test(tr) && !/raised|standard/i.test(tr), tr.length);
+  ok('Training: a column extension with the height it gives, no "raised" and no "standard" column', /structure 9 × 11 ft: column extension \+900 mm/.test(tr) && /Column extension: none \(6 × 8 ft\) and \+900 mm \(9 × 11 ft\)/.test(tr) && !/raised|standard (column|height|structure)/i.test(tr), tr.length);   // (7.0.0: "standard values used" is a term of its own)
 
   // ---- existing panels on the customer's own house: drawn as panels, with an outline, and in the Plan view a tag
   await T.open('demo=1&sheet=train-a2'); await wait(1200);

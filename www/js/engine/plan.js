@@ -1335,12 +1335,20 @@
     const e = G.edge(H.poly, i), at = (s, d) => [e.a[0] + e.d[0] * s + e.n[0] * d, e.a[1] + e.d[1] * s + e.n[1] * d];
     return G.round(G.ccw([at(0, gap || 0), at(e.len, gap || 0), at(e.len, (gap || 0) + (deep || 9000)), at(0, (gap || 0) + (deep || 9000))]));
   }
+  /* 7.0.0: how far past the part in use the roof is drawn at a side where it goes on (goesOn), but for the block `but`; 0 at a real wall */
+  function reachOf(plan, W, i, but) {
+    const H = W.house;
+    if (!H || !H.cont || !H.cont[i]) return 0;
+    return goesOn(but ? Object.assign({}, plan, { blocks: plan.blocks.filter((b) => b.id !== but) }) : plan, W, Object.assign({}, H, { poly: H.part }), H.cont).by[i];
+  }
   function keepSides(plan, S) {
     if (!plan.blocks.some((b) => b.side && b.pts && !b.on)) return 0;
     const W = world(plan, S);
     let n = 0;
     for (const b of plan.blocks) {
       if (!b.side || !b.pts || b.on) continue;
+      // 7.0.0: a building beyond a side where the roof goes on stands at the end of the roof as it is drawn until somebody types how far it is: it stood in that roof before
+      if (W.house && W.house.cont && W.house.cont[b.side.i] && !(b.m && b.m.pos)) { const r = reachOf(plan, W, b.side.i, b.id); if (r !== b.side.gap) b.side = Object.assign({}, b.side, { gap: r }); }
       const deep = G.edge(G.ccw(b.pts), 1).len, old = G.ccw(b.pts), pts = besideWall(W, b.side.i, b.side.gap, b.side.deep || deep);
       if (!pts || pts.every((v, k) => old.some((q) => Math.hypot(q[0] - v[0], q[1] - v[1]) < 2))) continue;
       const c0 = G.centroid(old), c1 = G.centroid(pts), ids = descendants(plan, b.id);
@@ -1469,6 +1477,6 @@
     p.site.sides = rest.sort((a, b) => a.wall - b.wall);
     return p;
   }
-  RP.plan = { measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { reachOf, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

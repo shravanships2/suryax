@@ -21,8 +21,9 @@ clock = lambda s: '%d:%02d' % (s // 60, s % 60)
 def pick(shots):
     if len(shots) <= N:
         return shots
-    last, got = shots[-1], []
-    for k in range(N - 1):
+    # the buildings around are quick now: their picture is always among them
+    last, got = shots[-1], [s for s in shots[:-1] if 'around' in s['file'] or 'building' in s['file']][-1:]
+    for k in range(N - 1 - len(got)):
         t = shots[0]['seconds'] + (last['seconds'] - shots[0]['seconds']) * k / (N - 1)
         s = min((x for x in shots[:-1] if x not in got), key=lambda x: abs(x['seconds'] - t))
         got.append(s)
@@ -38,13 +39,13 @@ im = Image.new('RGB', (wide, PAD + 2 * (HEAD + CAP + H + PAD)), '#FFFFFF')
 dr = ImageDraw.Draw(im)
 y = PAD
 for name, r, shots in rows:
-    dr.text((PAD, y + 4), '%s: %d taps, %d digits, %d stops, %s' % (name, r['taps'], r['digits'], r['stops'], clock(r['seconds'])), font=font(24, 700), fill='#1C1C1E')
+    dr.text((PAD, y + 4), '%s: %d taps, %d digits, %d stop%s, %s' % (name, r['taps'], r['digits'], r['stops'], '' if r['stops'] == 1 else 's', clock(r['seconds'])), font=font(24, 700), fill='#1C1C1E')
     y += HEAD
     for k, (s, p) in enumerate(shots):
         x = PAD + k * (W + GAP)
-        dr.text((x, y), '%s · %d taps · %d digits' % (clock(s['seconds']), s['taps'], s['digits']), font=font(14, 500), fill='#5A5A60')
+        dr.text((x, y), '%s · %d tap%s · %d digits' % (clock(s['seconds']), s['taps'], '' if s['taps'] == 1 else 's', s['digits']), font=font(14, 500), fill='#5A5A60')
         im.paste(p, (x, y + CAP))
         dr.rectangle((x - 1, y + CAP - 1, x + W, y + CAP + H), outline='#C9C9CE')
     y += CAP + H + PAD
-im.save(out, quality=72)
+im.save(out, quality=66)
 print(out, im.size, os.path.getsize(out) // 1024, 'KB')

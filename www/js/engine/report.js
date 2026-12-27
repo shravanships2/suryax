@@ -595,7 +595,9 @@
       }
       if (w.kind === 'neighbour' || w.kind === 'nmumty') {
         if (how === 'floors' || how === 'phone' || how === 'finger' || how === 'traced' || !how) add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: HOW_WORD[how] || 'not measured', margin: PL.HOW_ERR[how] || MARGIN.height, shade: true, at: { block: w.id, cell: 'height' } });
-        if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Gap from ' + nm(w) + ' to the house', how: 'not measured', margin: MARGIN.pos, shade: true, at: { block: w.id, cell: 'pos' } });
+        // 7.0.0: a building set at a side of the house adjoins it, and the model says so ("Adjoining") as the side is answered: that is seen, not guessed. It is also the most shade it can
+        // throw: with a gap nobody entered there is less
+        if (!m.pos && !(q >= 2 && w.b.side && !w.b.side.gap)) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Gap from ' + nm(w) + ' to the house', how: 'not measured', margin: MARGIN.pos, shade: true, at: { block: w.id, cell: 'pos' } });
       } else {
         if (!m.h && how !== 'tape' && how !== 'laser' && how !== 'typed') add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: HOW_WORD[how] || 'not measured', margin: PL.HOW_ERR[how] || MARGIN.aroundH, shade: true, at: { block: w.id, cell: 'height' } });
         if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Distance and direction of ' + nm(w), how: 'not measured', n: 2, margin: MARGIN.around, shade: true, at: { block: w.id, cell: 'pos' } });
