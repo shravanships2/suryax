@@ -736,7 +736,7 @@ async function camera(T) {
   const g = await p.evaluate(() => { const t = RP.app.state.res.ours[0]; return RP.views.yawTo(t.v); });
   ok('it looks at the panels from the side they face', turned(v.c.yaw, g) < 1.4, [v.c.yaw, g]);
   await p.evaluate(() => RP.cam.setState({ yaw: -2.6, pitch: 0.15, pos: [-25, 4, -20] }));
-  await p.evaluate(() => RP.app.play(true)); await wait(1100); await p.evaluate(() => RP.app.play(false));
+  await p.evaluate(() => RP.app.play(true)); await wait(1100); await p.waitForFunction(() => !RP.cam.gliding(), null, { timeout: 9000 }).catch(() => {}); await p.evaluate(() => RP.app.play(false));
   v = await p.evaluate(() => { const b = RP.views.best(RP.app.state.res, RP.views.how(true)); return { c: RP.cam.state(), b: { yaw: b.yaw, pitch: b.pitch } }; });
   ok('playing the day turns the view to the best angle for the shadows', turned(v.c.yaw, v.b.yaw) < 1e-3 && Math.abs(v.c.pitch - v.b.pitch) < 1e-3, v);
   // the Steel view: a worker under the panels for scale
