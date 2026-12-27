@@ -89,7 +89,8 @@ In front: the account, City for new plans, Feet beside mm, Keep the screen on, H
 | The company's own place (`location`, Agra) | Stays in code: every plan from before 7.0 takes its sun from it |
 | Orientation of new plans (`facing`: along the walls) | Stays: the Solar tab changes it per plan |
 | Clear height over a room 300 (`roomClear`) | Stays: an engineering limit, nobody has asked |
-| Way past a civil block 600 (`walkway`), names of executives (`executives`) | **Remove**: read by nothing. `walkway` stays in the list a sent design carries, so old links open |
+| Names of executives (`executives`) | **Remove**: read by nothing |
+| Way past a civil block 600 (`walkway`) | Stays: nothing reads it, but the mark of every design that was sent counts it; without it each link would say "Plan changed" |
 | Rows and portrait of a new structure, steel (`structure.rows/portrait/steel/set`) | Stay: they follow the structure type |
 | Inverter list and sizes, DC to AC ratio 1.25, column extension limits, tank sizes, usual sizes of objects, first objects by city, error of each way of measuring | Stay: data with a source, not a choice |
 | Month tables, share of direct sun | Stay: a city takes the nearest table; the CEO sees which |

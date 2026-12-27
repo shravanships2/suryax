@@ -240,7 +240,7 @@
   };
   const tolText = (v) => (v ? '±' + U.mm(v) + ' mm' : 'Not printed');
   const tolerancePick = (back, v0, done) => pick({ back, title: 'Measurement tolerance', options: [20, 50, 200, 300, 400, 500, 0].map((v) => ({ label: tolText(v), sub: ({ 20: 'Laser', 50: 'Tape' })[v] || null, value: v, on: (v0 || 0) === v })), onPick: done });
-  const approvalPick = (back, v0, done) => pick({ back, title: 'Notes and approval page', options: [['last', 'Last page of the design PDF'], ['separate', 'For printing and signature'], ['none', 'Notes on page 2']].map(([v, sub]) => ({ label: D().APPROVAL[v], sub, value: v, on: v0 === v })), onPick: done });
+  const approvalPick = (back, v0, done) => pick({ back, title: 'Notes and approval page', options: [['last', 'Of the design PDF'], ['separate', 'For printing and signature'], ['none', 'Notes on page 2 only']].map(([v, sub]) => ({ label: D().APPROVAL[v], sub, value: v, on: v0 === v })), onPick: done });
   const emptyPick = (back, v0, done) => pick({ back, title: 'Empty slots on a table', options: Object.keys(EMPTY).map((v) => ({ label: EMPTY[v], value: v, on: (v0 || 'front') === v })), onPick: done });
 
   /* the units per kW of a city: the company's own place has them in unitsPerKwp, as every plan before 7.0.0 */

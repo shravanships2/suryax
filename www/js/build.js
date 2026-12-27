@@ -326,7 +326,7 @@
   function typeParapet(w, run) {
     const all = (w.b.par && w.b.par.h) || A.S.parapetH;
     const dim = () => { const b = A.block(w.id) || w, q = b.poly, v = nearestTo(q, camXY()), z = b.z1 != null ? b.z1 : b.base + (b.h || 0); return { a: [v[0], v[1], z], b: [v[0], v[1], z + ((b.b.par && b.b.par.h) || all)], frame: frameOf(b) }; };
-    pad({ run, dim, title: 'Parapet height of the ' + RP.plan.low(w.label), sub: 'Roof surface to the top of the parapet, all walls.', usual: [300, 1500], usualName: 'a parapet height', value: all, min: 50, max: 3000,
+    pad({ run, dim, title: 'Parapet height of ' + RP.plan.theName(w.label), sub: 'Roof surface to the top of the parapet, all walls.', usual: [300, 1500], usualName: 'a parapet height', value: all, min: 50, max: 3000,
       presets: [600, 900, 1050].map((x) => ({ label: U.mm(x) + ' · ' + U.ft(x), value: x })),
       onDone: (x) => setBlock(w.id, (y) => { y.par = Object.assign({ h: A.S.parapetH, t: A.S.parapetT }, y.par || {}); y.par.h = x; y.m = Object.assign({}, y.m, { par: 1 }); }, run && run.then ? { after: run.then } : undefined) });
   }
@@ -987,7 +987,7 @@
   function shedCard(t, w) {
     const st = A.state, b = w.b, m = b.m || {}, sh = PL.sheetOf(w), W = st.res.W, wallFix = sh.form === 'wall';
     const fixed = wallFix ? nearestWall(w) : null;
-    const height = cell(wallFix ? 'Height at the wall' : 'Height, high side', lnOf(U.mm(w.h), fixed && fixed.top > w.z1 ? U.mm(Math.round(fixed.top - w.z1)) + ' below its top' : 'above the roof'), () => pad({ title: wallFix ? 'Height at the wall' : 'Height of the high side', sub: 'Roof surface to the sheet at its high side.', value: w.h, min: 300, max: 10000, onDone: (v) => setBlock(b.id, (x) => { x.h = v; x.m = Object.assign({}, x.m, { h: 1 }); }) }), m.h ? '' : 'ask');
+    const height = cell(wallFix ? 'At the wall' : 'High side', lnOf(U.mm(w.h), fixed && fixed.top > w.z1 ? U.mm(Math.round(fixed.top - w.z1)) + ' below its top' : 'above the roof'), () => pad({ title: wallFix ? 'Height at the wall' : 'Height of the high side', sub: 'Roof surface to the sheet at its high side.', value: w.h, min: 300, max: 10000, onDone: (v) => setBlock(b.id, (x) => { x.h = v; x.m = Object.assign({}, x.m, { h: 1 }); }) }), m.h ? '' : 'ask');
     const cells = [
       h('div', { class: 'cd wide', data: { row: 'form' } }, rowHead('Type', fixed ? 'fixed to ' + fixed.name : null), choose([['On posts', 'free-standing', !wallFix, () => setBlock(b.id, (x) => { x.form = 'posts'; }), 'posts'], ['Fixed to a wall', 'posts on the open side', wallFix, () => fixToWall(w), 'wall']])),
       h('div', { class: 'cd wide', data: { row: 'sheet' } }, rowHead('Sheet', null), choose([['Metal sheet', 'GI, corrugated', sh.sheet === 'tin', () => setBlock(b.id, (x) => { x.sheet = 'tin'; }), 'tin'], ['Polycarbonate', 'translucent', sh.sheet === 'poly', () => setBlock(b.id, (x) => { x.sheet = 'poly'; }), 'poly'], ['Bamboo', 'tattar', sh.sheet === 'bamboo', () => setBlock(b.id, (x) => { x.sheet = 'bamboo'; }), 'bamboo']])),
@@ -1011,9 +1011,9 @@
     const W = A.state.res.W, P = w.parent ? W.by.get(w.parent) : null, out = [];
     if (!P) return out;
     const n = P.inner.length;
-    for (let i = 0; i < n; i++) { const e = G.edge(P.inner, i); out.push({ a: e.a, b: e.b, d: e.d, n: [-e.n[0], -e.n[1]], len: e.len, name: 'the parapet, wall ' + (i + 1) + ' of the ' + RP.plan.low(P.label), top: P.z1 + (P.par ? P.par.edges[i % P.par.edges.length].h : 0) }); }
+    for (let i = 0; i < n; i++) { const e = G.edge(P.inner, i); out.push({ a: e.a, b: e.b, d: e.d, n: [-e.n[0], -e.n[1]], len: e.len, name: 'the parapet, wall ' + (i + 1) + ' of ' + RP.plan.theName(P.label), top: P.z1 + (P.par ? P.par.edges[i % P.par.edges.length].h : 0) }); }
     for (const x of W.list) if (x.parent === P.id && x.shape === 'prism' && x.k.room && x.id !== w.id) {
-      for (let i = 0; i < x.poly.length; i++) { const e = G.edge(x.poly, i); out.push({ a: e.a, b: e.b, d: e.d, n: e.n, len: e.len, name: 'wall ' + (i + 1) + ' of the ' + RP.plan.low(x.label), top: x.z1 }); }
+      for (let i = 0; i < x.poly.length; i++) { const e = G.edge(x.poly, i); out.push({ a: e.a, b: e.b, d: e.d, n: e.n, len: e.len, name: 'wall ' + (i + 1) + ' of ' + RP.plan.theName(x.label), top: x.z1 }); }
     }
     return out;
   }
@@ -1108,7 +1108,7 @@
     const k = Math.round(level / fh), lw = balcony && k >= 1 && Math.abs(level - k * fh) < 1 ? 'G+' + k + ' · ' : '';
     const at = storeyAt(b.lift || 0, fh, n);
     const size = [lenCell('Length', wo.L, !!m.e0, () => typeSide(w, 0)), lenCell('Projection', wo.P, !!m.e1, () => typeSide(w, 1))];
-    const slab = lenCell('Slab', w.h, true, () => pad({ title: 'Slab of the ' + RP.plan.low(w.label), sub: 'Its thickness.', value: w.h, min: 50, max: 600, presets: [100, 125, 150].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setBlock(w.id, (x) => { if (balcony) x.lift = Math.max(0, (x.lift || 0) + (x.h || w.h) - v); x.h = v; }) }));
+    const slab = lenCell('Slab', w.h, true, () => pad({ title: 'Slab of ' + RP.plan.theName(w.label), sub: 'Its thickness.', value: w.h, min: 50, max: 600, presets: [100, 125, 150].map((x) => ({ label: U.mm(x), value: x })), onDone: (v) => setBlock(w.id, (x) => { if (balcony) x.lift = Math.max(0, (x.lift || 0) + (x.h || w.h) - v); x.h = v; }) }));
     frame(t, w, { size: [C.line('size', size.concat(slab))], pos: [lenCell('From the corner', gap, true, () => alongPad(w, host, wo))],
       height: balcony ? [cell('Floor level', h('span', { class: 'ln' }, h('b', { class: 'num', text: lw + U.mm(level) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(level) }) : null), () => levelPad(w, host, fh, n))]
         : [cell('Floor', storeyWord(at.i), () => storeyPick(w, host, fh, n)), lenCell('Height above the floor', at.above, true, () => abovePad(w, host, fh, n))],
@@ -1157,7 +1157,7 @@
   /* how far from the nearer corner of its wall: the block slides along the wall to it */
   function alongPad(w, host, wo) {
     const a = wo.s - wo.L / 2, z = wo.e.len - wo.s - wo.L / 2, fromStart = a <= z;
-    pad({ title: 'From the corner, ' + RP.plan.low(w.label), sub: 'From the nearer corner of wall ' + (wo.i + 1) + ' to the end of the ' + RP.plan.low(w.label) + '.', value: Math.max(0, Math.round(Math.min(a, z))), min: 0, max: Math.max(0, Math.round(wo.e.len - wo.L)), onDone: (v) => setBlock(w.id, (x) => {
+    pad({ title: 'From the corner, ' + RP.plan.low(w.label), sub: 'From the nearer corner of wall ' + (wo.i + 1) + ' to the end of ' + RP.plan.theName(w.label) + '.', value: Math.max(0, Math.round(Math.min(a, z))), min: 0, max: Math.max(0, Math.round(wo.e.len - wo.L)), onDone: (v) => setBlock(w.id, (x) => {
       const s = fromStart ? v + wo.L / 2 : wo.e.len - v - wo.L / 2;
       x.pts = PL.wallPts(host.poly, wo.i, s, wo.L, wo.P);
       x.m = Object.assign({}, x.m, { pos: 1 });
@@ -1186,7 +1186,7 @@
   /* length (edge 1) or width (edge 2) of a rectangle; both walls that way get the number */
   function typeSide(w, i, title, run) {
     const pts = G.ccw(w.b.pts), e = G.edge(pts, i), house = w.kind === 'house';
-    pad({ run, dim: () => dimSide(A.block(w.id) || w, i), usual: house ? [2000, 40000] : w.k.room ? [1000, 30000] : null, usualName: house ? 'a wall of the house' : 'a wall of a room or a staircase headroom', title: (title || (w.ins ? (i === 0 ? 'Inside length' : 'Inside width') : i === 0 ? 'Length' : 'Width')) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'Inside the parapet, ' : '') + (i === 0 ? (w.ins ? 'walls' : 'Walls') + ' 1 and 3.' : (w.ins ? 'walls' : 'Walls') + ' 2 and 4.'), value: Math.round(e.len), min: 50, max: 300000,
+    pad({ run, dim: () => dimSide(A.block(w.id) || w, i), usual: house ? [2000, 40000] : w.k.room ? [1000, 30000] : null, usualName: house ? 'a wall of the house' : 'a wall of a room or a staircase headroom', title: (title || (w.ins ? (i === 0 ? 'Inside length' : 'Inside width') : i === 0 ? 'Length' : 'Width')) + ' of ' + RP.plan.theName(w.label), sub: (w.ins ? 'Inside the parapet, ' : '') + (i === 0 ? (w.ins ? 'walls' : 'Walls') + ' 1 and 3.' : (w.ins ? 'walls' : 'Walls') + ' 2 and 4.'), value: Math.round(e.len), min: 50, max: 300000,
       check: fitCheck(w, Math.round(e.len), (x, p, v) => sized(w, x, p, i, v)),
       onDone: (v) => setBlock(w.id, (x, p) => {
       sized(w, x, p, i, v);
@@ -1210,7 +1210,7 @@
   function typeWalls(w, i) {
     const e = G.edge(G.ccw(w.b.pts), i), we = G.edge(PL.wallsOf(w), i), delta = we.len - e.len;
     const set = (x, p, v) => sized(w, x, p, i, v - delta);
-    pad({ title: (i === 0 ? 'Length' : 'Width') + ' of the walls of the ' + RP.plan.low(w.label), sub: 'Outside the walls. Roof inside the parapet: ' + (delta >= 0 ? U.mm(delta) + ' less.' : U.mm(-delta) + ' more.'), value: Math.round(we.len), min: 50 + Math.max(0, Math.ceil(delta)), max: 300000,
+    pad({ title: (i === 0 ? 'Length' : 'Width') + ' of the walls of ' + RP.plan.theName(w.label), sub: 'Outside the walls. Roof inside the parapet: ' + (delta >= 0 ? U.mm(delta) + ' less.' : U.mm(-delta) + ' more.'), value: Math.round(we.len), min: 50 + Math.max(0, Math.ceil(delta)), max: 300000,
       check: fitCheck(w, Math.round(we.len), set),
       onDone: (v) => setBlock(w.id, (x, p) => { set(x, p, v); x.m = Object.assign({}, x.m, { ['e' + i]: 1, ['e' + (i + 2)]: 1, walls: 1 }); }) });
   }
@@ -1266,7 +1266,7 @@
     if (!w) return;
     const own = w.b.floorH, plan = A.floorH();
     const presets = (own ? [{ label: 'Same as the plan · ' + U.mm(plan), value: 0 }] : []).concat(FLOOR_PRESETS(own || plan));
-    pad({ title: 'Floor height of the ' + RP.plan.low(w.label), sub: 'This building only. The plan: ' + U.mm(plan) + ' (Build, Floor height).', value: own || plan, min: 2000, max: 6000, presets, back,
+    pad({ title: 'Floor height of ' + RP.plan.theName(w.label), sub: 'This building only. The plan: ' + U.mm(plan) + ' (Build, Floor height).', value: own || plan, min: 2000, max: 6000, presets, back,
       // a building counted in floors grows or shrinks with them; a height typed in mm stays as typed
       onDone: (x) => setBlock(id, (y) => { if (!x || x === A.floorH()) delete y.floorH; else y.floorH = x; }) });
   }
@@ -1400,7 +1400,7 @@
     // 6.11: the door's swing is drawn while this sheet is open (and whenever something stands in its way)
     A.state.doorOpen = id;
     A.redraw();
-    sheet({ title: 'Door of the ' + RP.plan.low(w0.label), sub: 'Its swing area is kept clear of structure, panels and objects.', onClose: () => { if (A.state.doorOpen === id) { A.state.doorOpen = null; A.redraw(); } }, content: (api) => {
+    sheet({ title: 'Door of ' + RP.plan.theName(w0.label), sub: 'Its swing area is kept clear of structure, panels and objects.', onClose: () => { if (A.state.doorOpen === id) { A.state.doorOpen = null; A.redraw(); } }, content: (api) => {
       const st = A.state, w = A.block(id) || w0, D = PL.doorOf(w, st.res.W);
       if (!D) return [h('p', { class: 'hint', text: 'This staircase headroom has no wall long enough for a door.' })];
       const e = D.e, blocked = (st.res.issues || []).find((i) => i.ref && i.ref.door && i.ref.block === id);

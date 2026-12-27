@@ -25,7 +25,7 @@
     back: () => A.back(),
     // leaving the app: the plan saved, and what waits for Arka sent while the network is there
     pause: () => { if (A.state.play) A.play(false); RP.company.flush(); A.save(true).then(() => { RP.backup.flush(); return RP.arka.flush(); }); },
-    resume: () => { if (RP.scene.ok) RP.scene.request(); RP.arka.resume(); RP.linkui.resume(); RP.linkui.flush(); RP.backup.resume(); },
+    resume: () => { if (RP.scene.ok) RP.scene.request(); RP.arka.resume(); RP.company.flush(); A.awake.touched(); RP.linkui.resume(); RP.linkui.flush(); RP.backup.resume(); },
     sharedImage: () => { takeShared(); },
     // 6.1: Arka opened a lead or a plan here (suryax://lead/<id>, suryax://plan/<id>)
     openLink: () => { takeLink(); },

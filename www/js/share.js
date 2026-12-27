@@ -393,12 +393,12 @@
     const nx = A.guideNow();
     t.appendChild(h('div', { class: 'g' },
       kv('Customer', [p.site.mobile, p.site.address].filter(Boolean).join(' · ') || 'Name, mobile, address', p.site.customer || 'Add', H.customer, 'customer'),
-      kv('Project details', 'This customer: ST Green ID, inverter, payment, charges, cable lengths, notes', null, () => RP.doc.details(), 'details'),
-      kv('Checklist', 'Six steps of the plan, with pending items', nx ? nx.steps.filter((x) => x.state === 'ok').length + ' of 6 done' : '', H.checks, 'checks')));
+      kv('Project details', 'Page 2 of the design PDF', null, () => RP.doc.details(), 'details'),
+      kv('Checklist', 'Six steps of the plan', nx ? nx.steps.filter((x) => x.state === 'ok').length + ' of 6 done' : '', H.checks, 'checks')));
     t.appendChild(h('div', { class: 'tlbl', text: 'Other' }));
     t.appendChild(h('div', { class: 'g' },
       kv('Plan file', 'To keep or send to another phone', null, () => H.planFile(), 'file'),
-      kv('Report a problem', 'Sends the plan and the activity log to the office', null, H.report, 'report')));
+      kv('Report a problem', 'Plan and activity log, to the office', null, H.report, 'report')));
   };
   /* the plan's state at the head of the Share tab. 7.0.0 (Bharat, 27 Dec: "Before Send, show one line with two choices: Measure now, or Send anyway. No pop-ups, no long lists, no repeated
      warnings. The customer never sees any of this."): a fault in red; else how many measurements are required, with the two choices, once for the plan as it is; else ready */
@@ -529,7 +529,7 @@
       o.chev === false ? null : h('span', { class: 'chv', html: icon('chev', 16) }));
   };
   /* the outputs of a plan in one tap, from any tab */
-  const quick = (list) => h('div', { class: 'qa' }, list.filter(Boolean).map(([ico, label, fn]) => h('button', { data: { q: label }, onclick: fn }, h('span', { class: 'it soft', html: icon(ico, 22) }), h('span', { text: label }))));
+  const quick = (list) => h('div', { class: 'qa' + (list.filter(Boolean).length < 4 ? ' three' : '') }, list.filter(Boolean).map(([ico, label, fn]) => h('button', { data: { q: label }, onclick: fn }, h('span', { class: 'it soft', html: icon(ico, 22) }), h('span', { text: label }))));
 
   /* The plan's menu (the dots in the top bar): the lead and its sync at the top, the outputs as tiles,
      the plan's own rows with where each stands, then Duplicate, Start over, Training, and Delete apart. */
@@ -550,11 +550,11 @@
         h('div', { class: 'lbl', text: 'This plan' }),
         h('div', { class: 'g ii' },
           mrow('user', 'Customer', [p.site.mobile, p.site.address].filter(Boolean).join(' · ') || 'Name, mobile, address', null, go(H.customer)),
-          mrow('pencil', 'Project details', 'Payment, charges, notes', left ? left + ' empty' : 'Complete', go(() => RP.doc.details()), { vc: 'k' }),
+          mrow('pencil', 'Project details', 'Page 2 of the PDF', left ? left + ' empty' : 'Complete', go(() => RP.doc.details()), { vc: 'k' }),
           on ? mrow('link', L ? 'Linked lead' : 'Link to lead', L ? (sync ? sync.text : '') : 'Saved on this phone only', L ? L.code : null, go(() => RP.arka.leadSheet()), { vc: sync && sync.kind === 'err' ? 'r' : 'gn' }) : null,
           res ? mrow('list', 'Checklist', null, checks + ' of 6 done', go(H.checks), { vc: 'k' }) : null,
           // 7.0.0: what this plan has of its own; the Electrical layout is switched on and off there
-          mrow('tune', 'Plan settings', 'Clearances, tolerance, Electrical layout', null, go(() => RP.settings.plan()), { key: 'settings' })),
+          mrow('tune', 'Plan settings', 'Clearances, tolerance', null, go(() => RP.settings.plan()), { key: 'settings' })),
         h('div', { class: 'gap' }),
         h('div', { class: 'g ii' },
           mrow('copy', 'Duplicate', 'Another option', null, go(H.copyPlan)),

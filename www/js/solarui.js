@@ -857,7 +857,10 @@
       own.push(cell('Leg count', g.legs.length + (onRoom ? ', ' + onRoom + ' on the ' + (g.legs.find((l) => l.on).onLabel || 'room').toLowerCase() : ''), () => legsSheet(g)));
     }
     C.draw(t, { size, pos: placed(g).concat(pos), height: up, options: own });
+    t.appendChild(h('p', { class: 'hint', text: HOLD }));
   };
+  // (the one way to move a table of ours: no button says it)
+  const HOLD = 'Press and hold to move. Drag the handle to rotate.';
   // A6: its position in words, when there is something to state: the table is locked, or it does not fit
   const placed = (g) => (g.t.locked || !g.fit.ok ? [positionCell(g)] : []);
   const azimuthCell = (g) => cell('Azimuth', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g));
@@ -874,7 +877,7 @@
       h('button', { 'aria-label': label + ': one less', text: '−', onclick: () => { if (n > 1) setTable(g.id, (x) => set(x, n - 1)); } }),
       h('b', { class: 'num', text: String(n) }),
       h('button', { 'aria-label': label + ': increase', text: '+', onclick: () => { if (n < max) setTable(g.id, (x) => set(x, n + 1)); } })));
-    const edge = (label, key, min, max) => cell(label, A.len(g.t[key]), () => pad({ title: label + ' above the roof', sub: 'Approximate is fine. It is used for shade only.', value: g.t[key], min, max, onDone: (v) => setTable(g.id, (x) => { x[key] = v; if (x.back < x.front) x.back = x.front; x.kind = x.front < 900 ? 'low' : 'raised'; }) }));
+    const edge = (label, key, min, max) => cell(label, A.len(g.t[key]), () => pad({ title: label + ' above the roof', sub: 'For shade only', value: g.t[key], min, max, onDone: (v) => setTable(g.id, (x) => { x[key] = v; if (x.back < x.front) x.back = x.front; x.kind = x.front < 900 ? 'low' : 'raised'; }) }));
     C.draw(t, {
       size: [step('Columns', g.cols, 40, (x, n) => resize(x, n, x.rows)), step('Rows', g.rows, 12, (x, n) => resize(x, x.cols, n)), panelsCell(g)],
       // 7.0.0: from two walls, typed as those of every object (to 6.21.0 they could only be slid by eye)
@@ -941,7 +944,9 @@
     // 6.14.2 (sixth paper, 2.3): the parts of this plan's tables, with the blocks and their concrete
     const pl = P.partsOf(p, st.res);
     if (pl) opt.push(cell('Parts list', h('span', { class: 'ln' }, h('b', { text: pl.steel + ' steel parts · ' + U.num(Math.round(pl.kg)) + ' kg' }), h('small', { text: (st.res.ours.filter((x) => x.kg).length > 1 ? 'Every table of this plan' : 'This table') + ', with bolts and blocks' })), () => P.partsList(), 'wide'));
-    C.draw(t, { size: [setCell, panelsCell(g)], pos: placed(g).concat(pos), height: up, options: opt });
+    // (the panels first: Add or remove panels is in sight without a scroll, 9 Dec)
+    C.draw(t, { size: [panelsCell(g), setCell], pos: placed(g).concat(pos), height: up, options: opt });
+    t.appendChild(h('p', { class: 'hint', text: HOLD }));
   }
   /* 6.14.2 (sixth paper, 2.3: "The same parts list on the plan"): what this plan's tables need, from the plan's own copy
      of its type: { rows: [{ k, label, code, coat, n, len, kg }], kg, steel, plates, anchors, bolts, blocks, concrete,
@@ -1058,13 +1063,15 @@
       if ((!r.ok || r.out) && K.mixedKey(key)) { const k2 = K.partsOf(key).reverse().join('+'), r2 = RP.layout.fitsHere(p, A.S, W, surf, k2, az, others); if (r2.ok && (!r.ok || !r2.out)) { k = k2; r = r2; } }
       return { k, r };
     });
-    sheet({ title: 'Table sizes that fit', sub: 'Roof: ' + surf.label + '. Margin: free movement along × across, mm.', content: (api) => [
+    sheet({ title: 'Table sizes that fit', sub: surf.label + '. Margin along × across, mm', content: (api) => [
       h('div', { class: 'chips' }, azs.map((a) => { const f = G.norm360(W.faces - a); return h('button', { class: 'chip' + (Math.abs(a - az) < 0.06 ? ' on' : ''), text: 'Azimuth ' + Math.round(f) + '° ' + RP.sun.compass(f), onclick: () => { api.close(); P.fitsHere(a, beside); } }); })),
       here.length ? h('div', { class: 'chips' }, [[true, 'With the ' + (here.length === 1 ? 'table' : 'tables') + ' placed'], [false, 'Empty roof']].map(([v, l]) => h('button', { class: 'chip' + (beside === v ? ' on' : ''), data: { roof: v ? 'beside' : 'empty' }, text: l, onclick: () => { if (v !== beside) { api.close(); P.fitsHere(az, v); } } }))) : null,
-      h('div', { class: 'g', style: { marginTop: '10px' } }, list.map(({ k, r }) => h('button', { class: 'kv' + (r.ok ? ' ok' : ' no'), disabled: r.ok ? null : true, onclick: () => {
+      h('div', { class: 'g', data: { list: 'fits' }, style: { marginTop: '10px' } }, list.map(({ k, r }) => h('button', { class: 'kv' + (r.ok ? ' ok' : ' no'), disabled: r.ok ? null : true, onclick: () => {
         api.close();
         P.placeHere(surf, k, az, r, beside ? null : here.map((g) => g.id));
-      } }, h('span', { class: 'k' }, K.setName(k, { short: true }) + ' table', h('small', { text: (K.partsOf(k).length < 2 ? k.replace('x', ' × ') : joinedWords(k)) + (K.slots(kit, k, p.solar.W) === K.panelsOfKey(k) ? '' : ' · ' + K.slots(kit, k, p.solar.W) + ' slots') })), h('span', { class: 'vv', text: r.ok ? (r.out ? 'Fits · ' + U.mm(r.out) + ' mm overhang past the house' : 'Fits · margin ' + U.mm(r.playU) + ' × ' + U.mm(r.playV)) : 'Does not fit · ' + r.why })))),
+      } }, h('span', { class: 'k' }, K.setName(k, { short: true }) + ' table', h('small', { text: (K.partsOf(k).length < 2 ? k.replace('x', ' × ') : joinedWords(k)) + (K.slots(kit, k, p.solar.W) === K.panelsOfKey(k) ? '' : ' · ' + K.slots(kit, k, p.solar.W) + ' slots') }),
+        // 7.0.0: the answer at the right in one line, its reason or its margin under the name (at 360 px both stood at the right in three lines and broke the name)
+        h('small', { class: 'why', text: r.ok ? (r.out ? U.mm(r.out) + ' mm overhang past the house' : 'Margin ' + U.mm(r.playU) + ' × ' + U.mm(r.playV)) : r.why.charAt(0).toUpperCase() + r.why.slice(1) })), h('span', { class: 'vv', text: r.ok ? 'Fits' : 'Does not fit' })))),
       h('p', { class: 'cap', text: here.length && !beside ? 'A selected size replaces ' + (here.length === 1 ? here[0].name : 'the tables on this roof') + '.' : 'A selected size is added at its optimised position.' }),
     ] });
   };
