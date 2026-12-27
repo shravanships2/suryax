@@ -412,6 +412,15 @@
     }
 
     // the name of a number has one line: a long one is made smaller ("From wall 2 to the staircase headroom")
+    /* 7.0.0: the title of any pad has one line, beside the camera too: two lines made the pad higher than the tray and it lay over the foot of the view. Smaller by what it is too wide, to
+       13 px; a title that does not fit then ("Drop below the top of the staircase headroom") has its two lines as before */
+    function oneLine(n, again) {
+      if (!n) return;
+      n.style.whiteSpace = 'nowrap'; n.style.overflow = 'hidden'; n.style.fontSize = '';
+      const room = n.clientWidth, w = n.scrollWidth, fs = room && w > room ? Math.floor((17 * room) / w * 2) / 2 : 17;
+      if (fs < 13) { n.style.whiteSpace = ''; n.style.overflow = ''; } else if (fs < 17) n.style.fontSize = fs + 'px';
+      if (!again) requestAnimationFrame(() => oneLine(n, true));
+    }
     function fitTitle(n, again) { n.style.fontSize = ''; for (let fs = 17; fs > 13 && n.clientWidth && n.scrollWidth > n.clientWidth; fs -= 0.5) n.style.fontSize = fs - 0.5 + 'px'; if (!again) requestAnimationFrame(() => fitTitle(n, true)); }
 
     /* ---------- what stands over the keys ---------- */
@@ -452,7 +461,7 @@
       // the number and its conversion at the left; at the right Measure with the phone (o.extra) and the units
       // 7.0.0: Measure with the phone stands in the head beside the cross, so the number has the whole line; a strip has no head
       const extraEl = o.extra ? h('button', { class: 'kp-x', 'aria-label': o.extra.label, title: o.extra.label, data: { act: 'extra' }, onclick: () => { const q = o; kept = true; api.close(); q.extra.run(); } }, ic(o.extra.icon || 'camera', 22)) : null, headEl = !isStrip && api.el.querySelector('.sheet-head');
-      if (headEl) { const was = headEl.querySelector('.kp-x'); if (was) was.remove(); if (extraEl) headEl.insertBefore(extraEl, headEl.querySelector('.cb')); headEl.classList.toggle('x', !!extraEl); }
+      if (headEl) { const was = headEl.querySelector('.kp-x'); if (was) was.remove(); if (extraEl) headEl.insertBefore(extraEl, headEl.querySelector('.cb')); headEl.classList.toggle('x', !!extraEl); if (!isRun) oneLine(headEl.querySelector('h2')); }
       if (len) drawSeg();
       // 6.13.0: o.art, a drawing over the number (the section of a part, the size being typed in green)
       artNow = o.art ? h('div', { class: 'kp-art', html: typeof o.art === 'function' ? o.art(fresh ? o.value : parse()) : o.art }) : null;

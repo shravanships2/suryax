@@ -37,7 +37,7 @@
   const company = (S) => Object.assign({}, COMPANY, (S || A.S).company || {});
   const pointsOf = (co) => String(co.points || '').split('\n').map((t) => t.trim()).filter(Boolean);
   /* the Notes and approval page: the last page of the PDF, a separate PDF to print and sign, or none */
-  const APPROVAL = { last: 'Last page of the PDF', separate: 'Separate PDF', none: 'Not included' };
+  const APPROVAL = { last: 'Last page', separate: 'Separate PDF', none: 'Not included' };
   // the company's; 7.0.0: a plan may have its own (Plan settings)
   const approval = (p) => { const own = p && p.own && p.own.approval; return APPROVAL[own] ? own : APPROVAL[A.S.approval] ? A.S.approval : 'last'; }, approvalNow = () => approval(A.state.plan);
   const APP = { name: 'SuryaX', line: 'Solar Roof Planner', by: 'Shravan Chaudhary' };
@@ -1623,7 +1623,7 @@
   D.estimate = (S, long) => estimate(S, long);
   D.details = function (after) {
     const p = A.state.plan, f = docOf(p);
-    sheet({ title: 'Project details', sub: 'Page 2 of the design PDF, this customer only.', tall: true, content: (api) => {
+    sheet({ title: 'Project details', sub: 'Page 2 of the design PDF', tall: true, content: (api) => {
       const inp = (key, label, o) => {
         o = o || {};
         const input = h(o.area ? 'textarea' : 'input', { class: 'inp' + (o.area ? ' area' : ''), type: o.num ? 'number' : 'text', inputmode: o.num ? 'decimal' : null, placeholder: o.ph || '', value: f[key] || (o.num ? '' : ''), oninput: (e) => { f[key] = o.num ? +e.target.value || 0 : e.target.value; } });
@@ -1635,7 +1635,7 @@
       return [
         // a plan on a lead in Arka (6.0) carries the lead's code; it is not typed
         p.lead && p.lead.code ? h('div', { class: 'field' }, h('label', { text: 'ST Green ID' }), h('div', { class: 'inp lg-ro', text: p.lead.code }), h('p', { class: 'hint', style: { padding: '5px 4px 0' }, text: 'Lead code from Arka.' }))
-          : inp('id', 'ST Green ID', { ph: 'The lead code in Arka, for example AG1042' }),
+          : inp('id', 'ST Green ID', { ph: 'Lead code, such as AG1042' }),
         inp('inverter', 'Inverter location', { chips: ['Ground floor', 'First floor', 'Terrace'] }),
         inp('payment', 'Payment type', { chips: ['Cash', 'Bank transfer', 'EMI', 'Loan'] }),
         inp('excess', 'Excess cable consumption', { chips: ['No', 'Yes'] }),

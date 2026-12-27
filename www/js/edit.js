@@ -972,15 +972,22 @@
         const n = handle('corner' + (corner === i ? ' on' : ''), s, '<i></i>', (start) => cornerDrag(w, i, start));
         n.dataset.i = i;
       });
-      poly.forEach((v, i) => {
-        const e = G.edge(poly, i), m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
-        const s = scr(m[0], m[1], z);
-        if (!s) return;
-        handle('plus', s, icon('plus', 16, 3), () => ({ tap: () => addCorner(w, i) }));
-        const lab = out(s, 30);
-        const measured = w.b.m && w.b.m['e' + i];
-        label(lab, '<small>' + (i + 1) + '</small>' + U.mm(e.len), measured ? 'm' : '', () => typeEdge(w, i));
-      });
+      const mids = poly.map((v, i) => { const e = G.edge(poly, i), s = scr((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2, z); if (s) handle('plus', s, icon('plus', 16, 3), () => ({ tap: () => addCorner(w, i) })); return s && { e, s, i }; }).filter(Boolean);
+      // 7.0.0: the length of each wall beside its +, whole on the view: not past its edge, nor under a button of the view, a handle or another length (at 360 px the length of a side
+      // wall was cut by the edge or lay under Full view)
+      const vw = view.clientWidth, vh = view.clientHeight, taken = busy().concat(handles().map((r) => [r[0] + 9, r[1] + 9, r[2] - 9, r[3] - 9]));
+      for (const { e, s, i } of mids) {
+        const text = U.mm(e.len), hw = text.length * 3.8 + 19, hh = 14, a = scr(e.a[0], e.a[1], z), b = scr(e.b[0], e.b[1], z), L = a && b ? Math.hypot(b[0] - a[0], b[1] - a[1]) || 1 : 1, u = a && b ? [(b[0] - a[0]) / L, (b[1] - a[1]) / L] : [0, 1];
+        let best = null;
+        for (const d of [30, 42, 56, 72, 90]) for (const t of [0, 26, -26, 52, -52, 78, -78]) {
+          if (best) break;
+          const o = out(s, d), q = [Math.max(hw + 5, Math.min(vw - hw - 5, o[0] + u[0] * t)), Math.max(hh + 5, Math.min(vh - hh - 5, o[1] + u[1] * t))], r = [q[0] - hw, q[1] - hh, q[0] + hw, q[1] + hh];
+          if (!taken.some((k) => r[0] < k[2] + 3 && r[2] > k[0] - 3 && r[1] < k[3] + 3 && r[3] > k[1] - 3)) best = { q, r };
+        }
+        const q = best ? best.q : [Math.max(hw + 5, Math.min(vw - hw - 5, out(s, 30)[0])), Math.max(hh + 5, Math.min(vh - hh - 5, out(s, 30)[1]))];
+        taken.push([q[0] - hw, q[1] - hh, q[0] + hw, q[1] + hh]);
+        label(q, '<small>' + (i + 1) + '</small>' + text, w.b.m && w.b.m['e' + i] ? 'm' : '', () => typeEdge(w, i));
+      }
       return;
     }
     // 6.14 (Bharat, 11 Dec: "put small marks on walls so that we know which wall is which"): the numbers of the walls,
@@ -1470,7 +1477,7 @@
   };
   function typeEdge(w, i, run) {
     const e = G.edge(G.ccw(w.b.pts), i), z = w.z1 != null ? w.z1 : w.base + (w.h || 0);
-    RP.ui.pad({ run: run && run.then ? run : null, dim: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, title: 'Wall ' + (i + 1) + ' of the ' + RP.plan.low(w.label), sub: (w.ins ? 'Inside the parapet.' : '') + ' The adjoining wall is adjusted.', value: Math.round(e.len), min: 50, max: 300000,
+    RP.ui.pad({ run: run && run.then ? run : null, dim: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, title: 'Wall ' + (i + 1) + ' of ' + RP.plan.theName(w.label), sub: (w.ins ? 'Inside the parapet.' : '') + ' The adjoining wall is adjusted.', value: Math.round(e.len), min: 50, max: 300000,
       check: RP.build.fitCheck(w, Math.round(e.len), (b, p, v) => { const old = b.pts.map((q) => q.slice()); b.pts = PL.edgeLenPts(b.pts, i, v); if (w.k.room) PL.followWalls(p, b.id, old); }),
       onDone: (v, how) => {
       A.change((p) => {
