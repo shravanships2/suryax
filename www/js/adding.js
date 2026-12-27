@@ -104,7 +104,8 @@
       h('div', { class: 'seg', data: { steps: 1 } }, ['Roof', 'On the roof', 'Around'].map((x, i) => h('button', { class: (st.step === i ? 'on' : '') + (made(plan()) && doneStep(i) ? ' dn' : ''), data: { step: i }, 'aria-current': st.step === i ? 'step' : null, onclick: () => go(i) }, made(plan()) && doneStep(i) && st.step !== i && !need ? ic('check', 15) : null, h('span', { text: x })))),
       need ? h('button', { class: 'ad-req', data: { act: 'required' }, 'aria-label': need + (need === 1 ? ' measurement' : ' measurements') + ' required', onclick: () => AD.measure() }, ic('ruler', 18), h('b', { class: 'num', text: String(need) })) : null);
   }
-  const foot = (...list) => h('div', { class: 'ad-f' }, list.filter(Boolean));
+  // (with the way on in it, it stays at the foot of the tray however long the step is)
+  const foot = (...list) => h('div', { class: 'ad-f' + (list.some((x) => x && x.dataset && x.dataset.next) ? ' stick' : '') }, list.filter(Boolean));
   // where the last step leads: to the panels, or, on a roof that takes none, to the line that says so
   const toPanels = () => (RP.report.roofText(plan(), A.S, st.res) ? 'Done' : 'Next: Panels');
   const next = (text, fn, key) => h('button', { class: 'bt f', data: { next: key || 1 }, text, onclick: fn });
@@ -114,17 +115,12 @@
   const cell = (label, value, fn, cls, key) => h('button', { class: 'cd' + (cls ? ' ' + cls : ''), data: key ? { cell: key } : {}, onclick: fn }, h('small', { text: label }), h('b', { text: value }));
 
   /* ---------- 1: the roof ---------- */
-  const PIC = {
-    concrete: '<rect x="3" y="12" width="38" height="13" rx="1.5" fill="#CFC9BE"/><rect x="3" y="12" width="38" height="4" fill="#E4DFD6"/>',
-    stone: '<rect x="3" y="10" width="38" height="15" rx="1" fill="#C98F72"/><path d="M12.5 10v15M22 10v15M31.5 10v15" stroke="#8C553C" stroke-width="1.6"/>',
-    sheet: '<path d="M3 24l5-14h28l5 14z" fill="#AEB7C0"/><path d="M11 10l-3 14M17 10l-2 14M22 10v14M27 10l2 14M33 10l3 14" stroke="#7D8791" stroke-width="1.4"/>',
-    tile: '<path d="M3 25L22 7l19 18z" fill="#C4663F"/><path d="M12 25c0-3 4-3 4 0c0-3 4-3 4 0c0-3 4-3 4 0c0-3 4-3 4 0c0-3 4-3 4 0" fill="none" stroke="#8F4224" stroke-width="1.4"/><path d="M15 19c0-3 4-3 4 0c0-3 4-3 4 0c0-3 4-3 4 0" fill="none" stroke="#8F4224" stroke-width="1.4"/>',
-  };
-  const svg = (k) => '<svg width="50" height="32" viewBox="0 0 44 30" aria-hidden="true">' + PIC[k] + '</svg>';
+  const roofPic = (k) => '<img src="img/kinds/roof-' + k + '.webp" width="58" height="40" alt="">';   // rendered with the objects: tools/kinds
   const USED = [['whole', 'Whole roof'], ['part', 'A part'], ['beside', 'Existing panels'], ['shared', 'Shared terrace']];
   const usedOf = (p) => p.used || (p.scope === 'roof' ? 'part' : 'whole');
   const pitched = (b) => !!PL.ROOFS[PL.roofOf(b)].pitched;
-  const sideWord = (i, n) => (n === 4 ? ['front', 'right', 'rear', 'left'][i] : 'wall ' + (i + 1));
+  // 7.0.0: front, right, rear, left, as one sees the house from the road, for a roof of any shape (n, the number of walls, is no longer asked)
+  const sideWord = (i) => (home() ? PL.sideWord(home().poly, i) : ['front', 'right', 'rear', 'left'][i % 4]);
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
   function roofStep(t) {
@@ -136,7 +132,7 @@
       t.appendChild(title('Roof used'));
       t.appendChild(cells(USED.map(([k, l]) => ({ key: k, label: l, on: usedOf(p) === k, run: () => setUsed(k) })), { cls: 'low' }));
       t.appendChild(title('Roof type'));
-      t.appendChild(cells(PL.ROOF_KEYS.map((k) => ({ key: k, label: PL.ROOFS[k].label, pic: svg(k), run: () => takeType(k) }))));
+      t.appendChild(cells(PL.ROOF_KEYS.map((k) => ({ key: k, label: PL.ROOFS[k].label, pic: roofPic(k), run: () => takeType(k) }))));
       return;
     }
     const line = RP.report.roofText(p, A.S, st.res), type = PL.roofOf(H.b), city = RP.cities.of(p, A.S), own = RP.cities.home(A.S);   // own: a plan made before 7.0.0 is counted for the company's own city
@@ -247,12 +243,12 @@
 
   /* the outline by its numbers (the brief: L-shaped and slanted plots), or drawn wall by wall */
   function shapeSheet() {
-    const H = house();
+    const H = house(), word = shapeWord(H.b.pts), art = (out, taped, more) => '<svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><path class="o" d="' + out + 'z"/>' + (more || '') + '<path class="m" d="' + taped + '"/></svg>';
     pick({ title: 'Roof shape', options: [
-      { label: 'Rectangle', sub: 'Front and side', value: 'rect', on: PL.isRect(H.b.pts) },
-      { label: 'L-shaped', sub: 'Front, side and the missing corner', value: 'l' },
-      { label: 'Slanted', sub: 'Four sides and one diagonal', value: 'quad' },
-      { label: 'Any outline', sub: 'Drawn wall by wall with its lengths', value: 'draw' }], onPick: (v) => {
+      { label: 'Rectangle', sub: 'Front and side', value: 'rect', on: PL.isRect(H.b.pts), art: art('M6 5h34v28H6', 'M6 33h34V5') },
+      { label: 'L-shaped', sub: 'Front, side and the missing corner', value: 'l', on: word === 'L-shaped', art: art('M6 5h34v16H27v12H6', 'M6 33V5h34M27 33V21h13') },
+      { label: 'Slanted', sub: 'Four sides and one diagonal', value: 'quad', on: word === 'Slanted', art: art('M9 7l29-3 3 24-36 5', 'M9 7l29-3 3 24-36 5z', '<path class="d" d="M9 7l32 21"/>') },
+      { label: 'Any outline', sub: 'Drawn wall by wall with its lengths', value: 'draw', on: /walls$/.test(word), art: art('M5 8h15V4h21v17h-8v12H12V24H5', 'M5 8h15V4h21v17h-8v12H12V24H5z') }], onPick: (v) => {
       const bb = G.bbox(H.b.pts), l = Math.round(bb[2] - bb[0]), w = Math.round(bb[3] - bb[1]);
       if (v === 'rect') { shape([[0, 0], [l, 0], [l, w], [0, w]], {}); after(); }
       else if (v === 'draw') { A.select({ kind: 'block', id: H.id }); RP.draw.start(H); }
@@ -261,7 +257,7 @@
     const after = () => { if (first()) setTimeout(() => runRoof('l'), 60); };
   }
   function shape(pts, m) {
-    B().setBlock(house().id, (x, p) => { const old = x.pts, o = G.bbox(old), q = pts.map((v) => [v[0] + o[0], v[1] + o[1]]); x.pts = G.round(G.ccw(q)); const keep = Object.assign({}, x.m); for (const k of Object.keys(keep)) if (/^e\d$/.test(k)) delete keep[k]; x.m = Object.assign(keep, m); if (x.par) { delete x.par.hs; delete x.par.ks; delete x.par.secs; } delete x.cont; if (old.length === x.pts.length) PL.followWalls(p, x.id, old); }, first() ? { keepPanels: true } : undefined);
+    B().setBlock(house().id, (x, p) => { const old = x.pts, o = G.bbox(old), q = pts.map((v) => [v[0] + o[0], v[1] + o[1]]); x.pts = G.round(G.ccw(q)); const keep = Object.assign({}, x.m); for (const k of Object.keys(keep)) if (/^e\d$/.test(k)) delete keep[k]; x.m = Object.assign(keep, m); if (x.par) delete x.par.secs; PL.reWall(p, x.id, G.ccw(old)); if (old.length === x.pts.length) PL.followWalls(p, x.id, old); }, first() ? { keepPanels: true } : undefined);
   }
   function cornerSheet(done) {
     const pic = (c) => { const P = RP.shapefit.cutCorner(44, 34, 18, 15, c); return '<svg width="58" height="46" viewBox="-3 -3 50 40"><path d="M' + [[[18, 0], [44, 0], [44, 34], [0, 34], [0, 15], [18, 15]], [[0, 0], [26, 0], [26, 15], [44, 15], [44, 34], [0, 34]], [[0, 0], [44, 0], [44, 19], [26, 19], [26, 34], [0, 34]], [[0, 0], [44, 0], [44, 34], [18, 34], [18, 19], [0, 19]]][c].map((q) => q[0] + ' ' + (34 - q[1])).join('L') + 'Z" fill="#E4DFD6" stroke="#8A8F98" stroke-width="1.6"/></svg>' + (P ? '' : ''); };
@@ -347,7 +343,7 @@
   const finder = (ph, fn) => h('div', { class: 'field', style: { marginTop: '4px' } }, h('div', { class: 'inp lg-find' }, h('span', { class: 'i', html: icon('search', 18) }), h('input', { type: 'search', placeholder: ph, 'aria-label': ph, oninput: (e) => fn(e.target.value) })));
 
   /* ---------- 2: on the roof ---------- */
-  const countOf = (kind) => { const W = world(); if (kind === 'theirs') return st.res.tables.filter((g) => !g.ours && (W.by.get(g.on) || {}).own).length; const pre = PL.PRESETS[kind]; return W.list.filter((w) => (w.own || onGround(kind)) && (kind === 'tank' ? w.kind === 'tank' || w.kind === 'stand' : kind === 'palm' ? w.kind === 'tree' && w.b.form === 'palm' : pre ? w.b.name === pre.label : w.kind === kind) && !(kind === 'neighbour' && w.parent)).length; };
+  const countOf = (kind) => { const W = world(); if (kind === 'theirs') return st.res.tables.filter((g) => !g.ours && (W.by.get(g.on) || {}).own).length; const pre = PL.PRESETS[kind]; return W.list.filter((w) => (w.own || onGround(kind)) && (kind === 'tank' ? w.kind === 'tank' || w.kind === 'stand' : kind === 'palm' ? w.kind === 'tree' && w.b.form === 'palm' : kind === 'tree' ? w.kind === 'tree' && w.b.form !== 'palm' : pre ? w.b.name === pre.label : w.kind === kind) && !(kind === 'neighbour' && w.parent)).length; };
   const tile = (kind, o) => { const n = countOf(kind); return h('button', { class: 'tile' + (o && o.on ? ' on' : ''), data: { kind }, onclick: () => (o && o.on ? A.setMode(null) : AD.choose(kind)) }, kind === 'theirs' || kind === 'table' ? h('i', { class: 'th', html: icon(kind === 'theirs' ? 'panel' : 'table', 26) }) : RP.thumbs.el(kind, 36), h('span', { text: nameOf(kind) }), n ? h('i', { class: 'n num', text: String(n) }) : null); };
   const allTile = (o) => h('button', { class: 'tile', data: { kind: 'all' }, onclick: () => AD.all(o) }, ic('search', 24), h('span', { text: 'All objects' }));
   function onStep(t) {
@@ -490,7 +486,7 @@
       else {
         b = PL.makeBlock(p, real, at.c, Object.assign({ on: at.on }, pre ? { l: pre.l, w: pre.w, h: pre.h } : {}));
         if (pre) b.name = pre.label;
-        if (kind === 'palm') { b.form = 'palm'; b.h = 12000; b.trunk = Math.round(12000 * PL.TREES.palm.trunk); b.d = 4000; }
+        if (kind === 'palm') { b.form = 'palm'; b.h = PL.TREES.palm.h; b.trunk = Math.round(b.h * PL.TREES.palm.trunk); b.d = 4000; }
         p.blocks.push(b);
       }
       id = b.id;
@@ -503,15 +499,24 @@
       const u = [Math.cos(a), Math.sin(a)], half = (n) => (Math.abs(n[0] * u[0] + n[1] * u[1]) * l + Math.abs(-n[0] * u[1] + n[1] * u[0]) * d) / 2, built = BUILT.has(kind), flush = [];
       let c = at.c.slice();
       // the walls near it, the nearest first; past the part we use nothing is taken for a wall
-      const gaps = q.map((_, i) => { const e = G.edge(q, i); return { i, e, g: -((c[0] - e.a[0]) * e.n[0] + (c[1] - e.a[1]) * e.n[1]) - half(e.n), line: !!(P.cont && P.cont[i]) }; }).filter((x) => !x.line).sort((x, y) => x.g - y.g);
+      // (a wall counts only where it faces the thing and runs beside it: the wall of the cut of an L is none for a room in the far corner, which went to the line of that wall)
+      const beside = (e) => { const s = (c[0] - e.a[0]) * e.d[0] + (c[1] - e.a[1]) * e.d[1], r = half(e.d); return s > -r && s < e.len + r && (c[0] - e.a[0]) * e.n[0] + (c[1] - e.a[1]) * e.n[1] < half(e.n); };
+      const gaps = q.map((_, i) => { const e = G.edge(q, i); return { i, e, g: -((c[0] - e.a[0]) * e.n[0] + (c[1] - e.a[1]) * e.n[1]) - half(e.n), line: !!(P.cont && P.cont[i]) }; }).filter((x) => !x.line && beside(x.e)).sort((x, y) => x.g - y.g);
       for (const x of gaps) if (x.g < (built ? 900 : 0) && !flush.some((y) => Math.abs(y.e.n[0] * x.e.n[0] + y.e.n[1] * x.e.n[1]) > 0.7)) { const g = -((c[0] - x.e.a[0]) * x.e.n[0] + (c[1] - x.e.a[1]) * x.e.n[1]) - half(x.e.n); c = [c[0] + x.e.n[0] * g, c[1] + x.e.n[1] * g]; if (built) flush.push(x); }
+      // (two walls that are not square to each other: the point where it touches both)
+      if (flush.length > 1) { const [m, n] = flush.map((x) => x.e), D = m.n[0] * n.n[1] - m.n[1] * n.n[0], k = m.n[0] * m.a[0] + m.n[1] * m.a[1] - half(m.n), j = n.n[0] * n.a[0] + n.n[1] * n.a[1] - half(n.n); if (Math.abs(D) > 0.3) c = [(k * n.n[1] - j * m.n[1]) / D, (m.n[0] * j - n.n[0] * k) / D]; }
       if (b.pts) b.pts = G.round(G.rect(c[0], c[1], l, d, a)); else { b.cx = Math.round(c[0]); b.cy = Math.round(c[1]); }
       const w2 = PL.world(p, A.S), me = w2.by.get(id);
       // two walls for its place: those it is set against have their distance, the others are asked
       const near = PL.wallDists(w2, me).slice(0, 2).map((x) => x.i), known = flush.map((x) => x.i), two = known.concat(near.filter((i) => !known.includes(i))).slice(0, 2);
       walls = two.filter((i) => !known.includes(i));
-      if (!walls.length) b.m = Object.assign({}, b.m, { pos: 1 }); else if (b.m) delete b.m.pos;
-      if (!PL.soft(me)) free(p, id, known);
+      b.m = Object.assign({}, b.m, { at: known.slice() }); if (!walls.length) b.m.pos = 1; else delete b.m.pos;
+      if (!PL.soft(me) && free(p, id, known)) {
+        // (the corner was taken: it stands beside what is there, and the walls it no longer touches are asked)
+        const w3 = PL.world(p, A.S), m3 = w3.by.get(id);
+        walls = two.filter((i) => { const g = PL.gapTo(w3, m3, i); return !g || Math.abs(g.d) > 30; });
+        if (walls.length) { delete b.m.pos; b.m.at = known.filter((i) => !walls.includes(i)); }
+      }
     }, { keepPanels: first(), fitAgain: true });
     calm(); st.add = null; A.setMode(null);
     // put onto the headroom without asking: the first pad has the way out of it; a place taken there asks for all of its numbers
@@ -528,11 +533,12 @@
   /* never in the place of another thing: the free place nearest to it, along the walls it is set against */
   function free(p, id, known) {
     const W = PL.world(p, A.S), w = W.by.get(id), o = { room: !!w.k.room, wallsOnly: PL.soft(w), step: 100 }, ids = [id].concat(PL.descendants(p, id)), foot = PL.wallsOf(w).map((v) => v.slice());
-    if (!PL.clash(W, foot, w.parent, ids, o)) return;
+    if (!PL.clash(W, foot, w.parent, ids, o)) return false;
     let d = null;
     if (known.length === 1) { const e = G.edge(W.by.get(w.parent).inner, known[0]); for (let k = 1; k < 80 && !d; k++) for (const s of [1, -1]) { const t = [e.d[0] * s * k * 100, e.d[1] * s * k * 100]; if (!d && !PL.clash(W, foot.map((v) => [v[0] + t[0], v[1] + t[1]]), w.parent, ids, o)) d = t; } }
     d = d || PL.freeSpot(W, foot, w.parent, ids, o);
     if (d) PL.moveBy(p, ids, Math.round(d[0]), Math.round(d[1]));
+    return !!d;
   }
   // a thing on the ground: its long side along the wall of the house next to it
   function square(b, H, c) { if (!H) return; const e = PL.onWall(H.poly, c).e, q = G.ccw(b.pts); b.pts = G.round(G.rect(c[0], c[1], G.edge(q, 0).len, G.edge(q, 1).len, Math.atan2(e.d[1], e.d[0]))); }
@@ -563,7 +569,8 @@
     // keys: what the pad needs to know of a number before it is its turn, where it is no length in mm
     const add = (short, open, name, keys) => out.push({ name: name || short + of, short, keys, open: (run) => (one() ? open(one(), run) : false) });
     const P0 = w.parent ? world().by.get(w.parent) : null, side = (i) => PL.sideName({ i, line: !!(P0 && P0.cont && P0.cont[i]) });
-    const dist = (i) => add('From ' + side(i), (x, run) => { const d = PL.gapTo(world(), x, i); return d ? P.dist(x, Object.assign({ i, d: Math.round(d.d), e: d.e, inside: d.inside }, P0 && P0.cont && P0.cont[i] ? { line: true } : {}), run) : false; }, 'From ' + side(i) + ' to ' + PL.theName(w.label));
+    // the second distance: from the wall that is nearest to the thing where the first one has put it (on a roof with a cut another wall may face it there)
+    const dist = (i0, nth) => add('From ' + side(i0), (x, run) => { const at = (x.b.m && x.b.m.at) || [], cur = nth && at.length ? PL.wallDists(world(), x).find((z) => !at.includes(z.i) && at.every((k) => { const g = PL.gapTo(world(), x, k); return g && Math.abs(g.e.n[0] * z.e.n[1] - g.e.n[1] * z.e.n[0]) > 0.2; })) : null, i = cur ? cur.i : i0, d = PL.gapTo(world(), x, i); return d ? P.dist(x, Object.assign({ i, d: Math.round(d.d), e: d.e, inside: d.inside }, P0 && P0.cont && P0.cont[i] ? { line: true } : {}), run) : false; }, 'From ' + side(i0) + ' to ' + PL.theName(w.label));
     const size = (a, c) => { add(a || 'Length', (x, run) => P.side(x, 0, null, run)); add(c || 'Width', (x, run) => P.side(x, 1, null, run)); }, tall = () => add('Height', (x, run) => P.height(x, run));
     if (!moved) {
       if (w.kind === 'part') { const k = (Number(Object.keys(b.m).find((q) => /^e[01]$/.test(q)).slice(1)) + 1) % 2; add('Depth', (x, run) => P.side(x, k, 'Depth', run)); tall(); }
@@ -573,7 +580,7 @@
       else if (['dish', 'mast', 'vent', 'tree', 'tower', 'pole', 'ohtank', 'hoarding'].includes(w.kind)) { tall(); if (w.kind === 'tree') add('Crown width', (x, run) => P.dia(x, run)); }
       else if (w.kind === 'neighbour' && !w.parent) tall();
     }
-    if (w.parent && !b.att && w.kind !== 'part') { if (w.own || w.shape === 'tower') for (const i of walls) dist(i); }
+    if (w.parent && !b.att && w.kind !== 'part') { if (w.own || w.shape === 'tower') walls.forEach((i, n) => dist(i, n > 0 || walls.length === 1)); }
     else if (w.kind === 'neighbour') { const d = PL.wallDists(world(), w)[0]; if (d) add('Gap to ' + PL.sideName(d), (x, run) => { const y = PL.wallDists(world(), x)[0]; return y ? P.dist(x, y, run) : false; }); }
     else if (w.kind === 'powerline') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), null, { unit: 'm' }); }
     else if (!w.parent && w.k.group === 'around') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), null, { unit: 'm' }); add('Direction', (x, run) => bearingPad(x, run), null, DEGREES); }
@@ -633,34 +640,43 @@
 
   /* ---------- 3: around ---------- */
   const AROUND = ['tree', 'palm', 'tower', 'powerline', 'pole', 'ohtank', 'hoarding', 'neighbour'];
-  const sides = () => { const H = home(); return H && H.poly ? H.poly.map((_, i) => ({ i, e: G.edge(H.poly, i) })).filter((x) => x.e.len >= 1000) : []; };
-  /* what stands at wall i: { kind: 'road' | 'open' | 'building', w, text, gap } or null when nobody has said */
+  /* the sides a person sees from the roof: each wall, and the walls round a cut of the house (an L, a T, a U) together as one: they look at one open corner (PL.cutOf). all: the walls of the side */
+  const sides = () => { const H = home(); return H && H.poly ? H.poly.map((_, i) => ({ i, e: G.edge(H.poly, i), all: PL.cutOf(H.poly, i, house() && house().cont) })).filter((x) => x.all[0] === x.i && x.all.some((k) => G.edge(H.poly, k).len >= 1000)) : []; };
+  const wallsAt = (i) => { const x = sides().find((y) => y.all.includes(i)); return x ? x.all : [i]; };
+  // its number and its name, as one sees the house from the road: "1", "Front"; "2, 3", "Corner"; "2 to 4", "Recess"
+  const sideNo = (all) => (all.length < 2 ? String(all[0] + 1) : all.length < 3 ? (all[0] + 1) + ', ' + (all[1] + 1) : (all[0] + 1) + ' to ' + (all[all.length - 1] + 1));
+  const sideName = (all) => (all.length < 2 ? cap(sideWord(all[0])) : all.length < 3 ? 'Corner' : 'Recess');
+  // in a title: "Side 1, front", "Sides 2, 3, front right corner"
+  const sideTitle = (i) => { const all = wallsAt(i), w = [...new Set(all.map((k) => sideWord(k)))].sort((a, b) => (/front|rear/.test(b) ? 1 : 0) - (/front|rear/.test(a) ? 1 : 0)); return (all.length > 1 ? 'Sides ' : 'Side ') + sideNo(all) + ', ' + (all.length < 2 ? w[0] : all.length < 3 ? w.join(' ') + ' corner' : sideWord(all[1]) + ' recess'); };
+  // the middle of a side on the plan: of its wall, or of the open corner
+  const sideMid = (H, all) => { const a = G.edge(H.poly, all[0]).a, b = G.edge(H.poly, all[all.length - 1]).b; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+  /* what stands at wall i (at any wall of its side): { kind: 'road' | 'open' | 'building', w, text, gap } or null when nobody has said */
   function sideAt(i) {
-    const W = world(), H = house();
-    const w = W.roots.find((x) => x.b.side && x.b.side.i === i) || W.roots.filter((x) => !x.own && x.kind === 'neighbour' && !x.b.side).find((x) => { const d = PL.wallDists(W, x)[0]; return d && d.i === i && d.d < 9000; });
+    const W = world(), H = house(), all = wallsAt(i);
+    const w = W.roots.find((x) => x.b.side && all.includes(x.b.side.i)) || W.roots.filter((x) => !x.own && x.kind === 'neighbour' && !x.b.side).find((x) => { const d = PL.wallDists(W, x)[0]; return d && all.includes(d.i) && d.d < 9000; });
     if (w) { const up = w.z1 - H.top, fh = A.fhOf(w.b), n = Math.round(up / fh), d = PL.gapTo(W, w, i); return { kind: 'building', w, n: Math.abs(up - n * fh) < 60 ? n : null, text: Math.abs(up - n * fh) < 60 ? upWord(n) : (up > 0 ? '+' : '\u2212') + mm(Math.abs(up)), gap: d ? Math.max(0, Math.round(d.d)) : 0 }; }
-    const s = PL.sideOf(plan(), i);
+    const s = all.map((k) => PL.sideOf(plan(), k)).find(Boolean);
     return s && s.kind !== 'building' ? { kind: s.kind, text: s.kind === 'road' ? 'Road' : 'Open plot' } : null;
   }
   const upWord = (n) => (n === 0 ? 'Same height' : n < 0 ? 'Lower' : '+' + n + (n === 1 ? ' floor' : ' floors'));
   const nextSide = (after) => { const l = sides(); for (let k = 1; k <= l.length; k++) { const x = l[(l.findIndex((y) => y.i === after) + k + l.length) % l.length]; if (x && !sideAt(x.i)) return x.i; } return null; };
   function aroundStep(t) {
-    const list = sides(), i = st.side, n = home() ? home().poly.length : 4;
+    const list = sides(), i = st.side;
     if (i != null && list.some((x) => x.i === i)) {
       const at = sideAt(i), e = list.find((x) => x.i === i).e, on = (k, v) => !!at && at.kind === k && (v === undefined || at.n === v || (v === -1 && at.n < 0));
-      t.appendChild(title((n === 4 ? 'Side ' + (i + 1) + ', ' + sideWord(i, n) : 'Side ' + (i + 1)) + ', faces ' + RP.sun.compass(PL.bearingOf(world(), e.n)) + (house().cont && house().cont[i] ? ': beyond the roof' : '')));
+      t.appendChild(title(sideTitle(i) + (wallsAt(i).length > 1 ? '' : ', faces ' + RP.sun.compass(PL.bearingOf(world(), e.n))) + (house().cont && house().cont[i] ? ': beyond the roof' : '')));
       t.appendChild(cells([['Road', 'road', 'road'], ['Open plot', 'open', 'open'], ['Lower building', -1], ['Same height', 0], ['1 floor above', 1], ['2 floors above', 2], ['3 floors above', 3], ['Enter height', 'mm']].map(([label, v, k]) => ({ label, key: k || (v === 'mm' ? 'mm' : 'f' + v), on: k ? on(k) : v === 'mm' ? !!(at && at.kind === 'building' && at.n == null) : on('building', v), run: () => (v === 'mm' ? heightAt(i) : k ? answer(i, { kind: k }) : answer(i, { kind: 'building', above: v })) }))));
       t.appendChild(foot(h('button', { class: 'bt tn', data: { act: 'things' }, text: first() ? 'Trees, towers, lines' : 'All sides', onclick: () => { st.side = null; A.redraw(); } }), first() ? next(toPanels(), () => stepDone('a', 3), 'panels') : null));
       return;
     }
-    t.appendChild(h('div', { class: 'ad-c low', data: { row: 'sides' } }, list.map((x) => { const a = sideAt(x.i); return h('button', { class: a ? '' : 'todo', data: { side: x.i }, onclick: () => { st.side = x.i; A.redraw(); } }, h('small', { text: n === 4 ? (x.i + 1) + ' ' + cap(sideWord(x.i, n)) : 'Side ' + (x.i + 1) }), h('span', { text: a ? a.text : 'Not entered' })); })));
+    t.appendChild(h('div', { class: 'ad-c low', data: { row: 'sides' } }, list.map((x) => { const a = sideAt(x.i); return h('button', { class: a ? '' : 'todo', data: { side: x.i }, onclick: () => { st.side = x.i; A.redraw(); } }, h('small', { text: sideNo(x.all) + ' ' + sideName(x.all) }), h('span', { text: a ? a.text : 'Not entered' })); })));
     t.appendChild(h('div', { class: 'ad-g', data: { ask: 1 } }, AROUND.slice(0, 3).map((k) => tile(k)), allTile({ ground: 1 })));
     if (first()) t.appendChild(foot(next(toPanels(), () => stepDone('a', 3), 'panels')));
     placed(t, (w) => !w.own);
   }
   /* a side answered by one tap; the next one that is not answered comes by itself. A building there stands against the wall until its gap is typed on the model */
   function answer(i, what) {
-    const old = sideAt(i), had = old && old.w ? old.w.b : null;
+    const old = sideAt(i), had = old && old.w ? old.w.b : null, all = wallsAt(i);
     A.change((p) => {
       const same = had && what.kind === 'building' ? p.blocks.find((b) => b.id === had.id) : null;
       if (had && !same) drop(p, had.id);
@@ -673,7 +689,7 @@
         if (what.over != null) { b.over = what.over; b.how = 'typed'; b.m = Object.assign({}, b.m, { h: 1 }); } else { b.above = what.above; b.how = 'floors'; if (b.m) delete b.m.h; }
         PL.syncAbove(p, A.S);
       }
-      PL.setSide(p, i, what.kind);
+      for (const k of all) PL.setSide(p, k, what.kind);
       closed(p);
     }, { keepPanels: first(), fitAgain: true });
     st.side = first() || !old ? nextSide(i) : null;
@@ -686,15 +702,16 @@
   }
   function drop(p, id) { const ids = [id].concat(PL.descendants(p, id)); p.blocks = p.blocks.filter((b) => !ids.includes(b.id)); p.tables = p.tables.filter((t) => !ids.includes(t.on)); }
   // every side answered and nothing around: that is an answer too (the check "Surroundings not entered")
-  function closed(p) { const n = sides().length, said = new Set(((p.site && p.site.sides) || []).map((x) => x.wall)); if (said.size >= n && !p.blocks.some((b) => b.own === false && !b.on)) p.site.open = true; else delete p.site.open; }
+  function closed(p) { const said = new Set(((p.site && p.site.sides) || []).map((x) => x.wall)); if (sides().every((x) => x.all.some((k) => said.has(k))) && !p.blocks.some((b) => b.own === false && !b.on)) p.site.open = true; else delete p.site.open; }
+  const low1 = (t) => t.charAt(0).toLowerCase() + t.slice(1);
   function heightAt(i) {
     const at = sideAt(i), H = house(), now = at && at.w ? at.w.z1 - H.top : 3200;
-    pad({ title: 'Building at side ' + (i + 1) + ', height', sub: 'This roof to its roof. Below zero: lower.', signed: true, value: Math.round(now), min: -H.top, max: 100000, onDone: (v) => answer(i, { kind: 'building', over: v }) });
+    pad({ title: 'Building height, ' + low1(sideTitle(i)), sub: 'This roof to its roof. Below zero: lower.', signed: true, value: Math.round(now), min: -H.top, max: 100000, onDone: (v) => answer(i, { kind: 'building', over: v }) });
   }
   function gapPad(i) {
     const at = sideAt(i);
     if (!at || !at.w) return;
-    pad({ title: 'Gap at side ' + (i + 1), sub: house().cont && house().cont[i] ? 'Edge of the area in use to the building.' : 'Wall of the house to the building.', value: at.gap, min: 0, max: 100000, grid: true, presets: [['Adjoining', 0], ['Lane 3 m', 3000], ['Road 6 m', 6000]].map(([label, value]) => ({ label, value, on: at.gap === value && (!(house().cont && house().cont[i]) || !!(at.w.b.m && at.w.b.m.pos)) })), dim: () => { const w = A.block(at.w.id), d = w && PL.gapTo(world(), w, i); return d ? B().dims.dist(w, { i, e: d.e, inside: false, d: d.d }) : null; },
+    pad({ title: 'Gap, ' + low1(sideTitle(i)), sub: house().cont && house().cont[i] ? 'Edge of the area in use to the building.' : 'Wall of the house to the building.', value: at.gap, min: 0, max: 100000, grid: true, presets: [['Adjoining', 0], ['Lane 3 m', 3000], ['Road 6 m', 6000]].map(([label, value]) => ({ label, value, on: at.gap === value && (!(house().cont && house().cont[i]) || !!(at.w.b.m && at.w.b.m.pos)) })), dim: () => { const w = A.block(at.w.id), d = w && PL.gapTo(world(), w, i); return d ? B().dims.dist(w, { i, e: d.e, inside: false, d: d.d }) : null; },
       onDone: (v) => { A.change((p) => { const b = p.blocks.find((x) => x.id === at.w.id); b.m = Object.assign({}, b.m, { pos: 1 }); if (b.side) { b.side = Object.assign({}, b.side, { gap: v }); PL.keepSides(p, A.S); } else { PL.holdTo(p, A.S, b.id, [{ i, d: v }]); } }, { keepPanels: first(), fitAgain: true }); A.redraw(); } });
   }
 
@@ -707,16 +724,19 @@
     const scr = (x, y, z, r) => { const s = scr0(x, y, z); if (!s || !size) return s; if (s[0] < -90 || s[0] > size[0] + 90 || s[1] < -50 || s[1] > size[1] + 50) return null; const m = r || 46; return [Math.max(m, Math.min(size[0] - m, s[0])), Math.max(18, Math.min(size[1] - 18, s[1]))]; };
     const H = home(), W = world(), z = W.house.top + (W.house.par ? W.house.par.h : 0);
     if (st.step === 0 && st.ask === 'cont') { const q = W.house.part || W.house.inner; q.forEach((_, i) => { const e = G.edge(q, i), s = scr((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2, z); if (s) label(s, (i + 1) + (W.house.cont && W.house.cont[i] ? ' Continues' : ' Edge'), 'sd' + (W.house.cont && W.house.cont[i] ? '' : ' w'), () => toggleCont(i)); }); return; }
+    // 7.0.0: which side is the front, while things are put on the roof: they are placed as one stands there
+    if (st.step === 1 && (!made(plan()) || made(plan()).r)) { const e = G.edge(H.poly, 0), s = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * 120, (e.a[1] + e.b[1]) / 2 + e.n[1] * 120, z); if (s) label(clearOf(s, 24, 12, tools), 'Front', 'fr').setAttribute('aria-hidden', 'true'); }
     if (st.step !== 2) return;
-    for (const { i, e } of sides()) {
-      const a = sideAt(i), s = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * 120, (e.a[1] + e.b[1]) / 2 + e.n[1] * 120, z);
+    for (const { i, e, all } of sides()) {
+      // (the number of an open corner stands over it)
+      const c = sideMid(H, all), o = all.length > 1 ? 0 : 120, a = sideAt(i), s = scr(c[0] + e.n[0] * o, c[1] + e.n[1] * o, z), no = sideNo(all);
       if (!s) continue;
       // the full label at the side that is asked only: at rest a small number, or the labels would lie over the panels
-      const n = label(clearOf(s, i === st.side ? 46 : 12, 14, tools), i === st.side ? '<small>' + (i + 1) + '</small>' + (a ? a.text : '') : String(i + 1), i === st.side ? 'sd' : 'sn', () => { st.side = i; A.redraw(); }); n.dataset.side = i; n.setAttribute('aria-label', 'Side ' + (i + 1) + (a ? ', ' + a.text : ', not entered'));
+      const n = label(clearOf(s, i === st.side ? 46 : 12, 14, tools), i === st.side ? '<small>' + no + '</small>' + (a ? a.text : '') : no, i === st.side ? 'sd' : 'sn' + (all.length > 1 ? ' wide' : ''), () => { st.side = i; A.redraw(); }); n.dataset.side = i; n.setAttribute('aria-label', sideTitle(i) + (a ? ', ' + a.text : ', not entered'));
       // a building beside the side that is open: how far it stands off, typed there. A row house adjoins: that is no warning, and at rest nothing is said of it
       // (how far a building beyond the roof stands off is not known until it is typed: gold, and only while its side is open)
       const seen = a && a.w && (!(W.house.cont && W.house.cont[i]) || !!(a.w.b.m && a.w.b.m.pos));
-      if (a && a.w && (i === st.side || (seen && i === st.gapOf && !(st.side != null && sideAt(st.side))))) { const m = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * Math.max(1400, a.gap / 2 + 700), (e.a[1] + e.b[1]) / 2 + e.n[1] * Math.max(1400, a.gap / 2 + 700), z); if (m) { if (Math.hypot(m[0] - s[0], m[1] - s[1]) < 34) m[1] += m[1] < s[1] ? -30 : 30; const g = label(clearOf(m, 40, 14, tools), a.gap ? mm(a.gap) : 'Adjoining', 'dd sm' + (seen ? '' : ' g'), () => gapPad(i)); g.dataset.gap = i; } }
+      if (a && a.w && (i === st.side || (seen && i === st.gapOf && !(st.side != null && sideAt(st.side))))) { const off = all.length > 1 ? 0 : Math.max(1400, a.gap / 2 + 700), m = scr(c[0] + e.n[0] * off, c[1] + e.n[1] * off, z); if (m) { if (Math.hypot(m[0] - s[0], m[1] - s[1]) < 34) m[1] += m[1] < s[1] ? -30 : 30; const g = label(clearOf(m, 40, 14, tools), a.gap ? mm(a.gap) : 'Adjoining', 'dd sm' + (seen ? '' : ' g'), () => gapPad(i)); g.dataset.gap = i; } }
     }
   };
   AD.marks = function () {
@@ -724,7 +744,7 @@
     const H = home(), W = world(), z = W.house.top + (W.house.par ? W.house.par.h : 0) + 12, strip = (i) => { const e = G.edge(H.poly, i), t = 170; return { poly: [e.a, e.b, [e.b[0] - e.n[0] * t, e.b[1] - e.n[1] * t], [e.a[0] - e.n[0] * t, e.a[1] - e.n[1] * t]], z, w: t }; };
     // where the roof goes on past the mapped part, the edge of the part is a line on the roof
     const out = W.house.part && W.house.cont ? [{ poly: W.house.part, z: W.house.top + 14, w: 55 }] : [];
-    if (st.step === 2 && st.side != null && !st.sel && H.poly[st.side]) out.push(strip(st.side));
+    if (st.step === 2 && st.side != null && !st.sel && H.poly[st.side]) out.push(...wallsAt(st.side).map(strip));
     return out;
   };
   /* a label is never under a button of the view: moved out from under it by the shortest way. hw, hh: half its width and height */
@@ -744,7 +764,7 @@
   AD.onModel = function (w, tools) {
     const { scr } = tools, W = world(), keep = [], m = w.b.m || {}, thing = box(w, scr), at = [scr(w.c[0], w.c[1], w.z1), scr(w.c[0], w.c[1], (w.z0 + w.z1) / 2)].filter(Boolean);
     if (!w.b.att && w.onPar == null && w.id !== (W.house || {}).id) {
-      if (w.parent || w.kind === 'neighbour') for (const d of PL.wallDists(W, w).slice(0, 2)) distOn(d, B().dims.dist(w, d), { at, thing }, !!m.pos, () => B().pads.dist(w, d), keep, tools);
+      if (w.parent || w.kind === 'neighbour') for (const d of PL.wallDists(W, w).slice(0, 2)) distOn(d, B().dims.dist(w, d), { at, thing }, !!m.pos || (m.at || []).includes(d.i), () => B().pads.dist(w, d), keep, tools);
     }
     bar(w.id, acts(w), thing, keep, tools, at[0]);
   };

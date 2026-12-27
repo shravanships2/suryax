@@ -30,7 +30,7 @@ x to the right along the front, y to the rear, z up; in the 3D view metres. `A` 
 | `js/backup.js`, `js/store.js` | The folder on the phone; the app's own storage | `home.md` |
 | `js/ui.js`, `css/base.css`, `css/app.css` | Sheets, lists, the number pad; the look of the screens | all |
 | `js/icons.js` | The icons, **made by `tools/icons.mjs`, not edited by hand** | `words.md` |
-| `js/thumbs.js` | The picture of each kind of object, drawn from its own model | `building.md` |
+| `js/thumbs.js`, `img/kinds/` | The picture of each kind of object and of the four roof types, **made by `tools/kinds` with Blender from the app's own models**; one that is missing is drawn by the app | `building.md` |
 
 ## The 3D view
 
@@ -75,6 +75,7 @@ x to the right along the front, y to the rear, z up; in the 3D view metres. `A` 
 | `tools/build.mjs`, `tools/opens.sh`, `tools/emulator-check.sh`, `tools/screens.txt` | The build, the gate, the emulator's pictures and their list |
 | `tools/web-page.mjs`, `web-sample.cjs`, `web-preview.mjs` | The customer's page for the web; its sample; a preview that is not on the web |
 | `tools/training.mjs`, `icons.mjs`, `logo.mjs` | Files of the app that are made |
+| `tools/kinds/` | The pictures of the objects: `export.cjs` writes the models as the app builds them, `render.py` renders them in Blender. A model that changed: both again, for that kind |
 | `tools/dev/` | `tests.sh`, `fingers.sh`, `ci.sh`, `hand.cjs` (the app worked by hand), `process*.cjs` (taps and stops counted), `design-of.cjs` (a design from a plan), `check/` (the shade counted from outside) |
 | `tools/look/` | Checks of the picture: sizes, sun, shadows, flicker, cost, Blender beside it (`bench/README.md`) |
 | `test/*.test.js`, `test/fixtures/` | The engine's tests; plans and designs of older versions that must keep opening |

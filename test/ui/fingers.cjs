@@ -32,7 +32,6 @@ const ok = (name, cond, extra) => { if (!cond) failed++; out.push((cond ? 'PASS 
    drawn in the background of every flow (39 pictures, up to a second each on the build machine) and met its timed
    checks: a tap that read as a hold, a sheet not yet open, a camera not yet back. The flow that checks the making of
    the pictures (build6171) starts without them. */
-let THUMBS = null;
 /* 6.21.0: the view for a computer without a graphics chip. There one change of a plan costs 0.45 s of drawing with all of the new light (0.13 s with the look before
    it), and the count of the sky's light goes on for seconds while a flow taps: on the build machine sheets opened after the time a check gives them, in half of
    the flows. The flows check the screens. So they go without the light of the sky, as a phone may (look/bake.js), draw one frame a picture and a sun's picture of
@@ -50,27 +49,11 @@ const bare = (go, num, inside) => new Promise((ok) => {
 const FULL = new Set(['build6210', 'build615']);
 const MOVES = new Set(['build6181', 'build6191', 'build6200', 'camera', 'phone', 'late']);
 const quick = (ctx) => ctx.addInitScript(() => { for (const [k, v] of [['SURYAX_GATHER', 1], ['SURYAX_BAKE', 0], ['SURYAX_SUN', 1024], ['SURYAX_DOORS', 0]]) if (window[k] == null) window[k] = v; });
-const UNSEEDED = new Set(['build6171']);
 // the place of a handle. The view makes its handles anew with every picture it draws (6.21.0: a few more after a change, while the light is counted), so the
 // place is read in one go inside the page: asked in two steps, the handle was gone in between, and the tap with it
 const boxOf = (p, css) => p.waitForFunction((c) => { const n = document.querySelector(c), r = n && n.getBoundingClientRect(); return r && r.width ? { x: r.x, y: r.y, width: r.width, height: r.height } : null; }, css, { timeout: 8000 }).then((q) => q.jsonValue()).catch(() => null);
-async function warmThumbs(browser) {
-  const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 }); await quick(ctx);
-  try {
-    const p = await ctx.newPage();
-    await p.goto(BASE + '?demo=1');
-    await p.waitForFunction(() => window.RP && RP.app && RP.thumbs && RP.app.state.screen === 'edit' && RP.app.state.res && RP.scene && RP.scene.ok, null, { timeout: 60000 });
-    await p.evaluate(() => RP.thumbs.warm());
-    await p.waitForFunction(() => RP.thumbs.pending() === 0 && RP.thumbs.kinds().every((k) => k === 'table' || k === 'theirs' || RP.thumbs.has(k)), null, { timeout: 300000 });
-    await p.waitForTimeout(1800);   // kept 1.5 s after the last one
-    const v = await p.evaluate(() => localStorage.getItem('suryax.thumbs'));
-    if (v && v.length > 20000) THUMBS = v;
-  } catch (e) { THUMBS = null; }
-  await ctx.close();
-}
 async function session(browser, fn, name) {
   const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1, permissions: ['camera'] });
-  if (THUMBS && !UNSEEDED.has(name)) await ctx.addInitScript((v) => { try { if (!localStorage.getItem('suryax.thumbs')) localStorage.setItem('suryax.thumbs', v); } catch (e) { /* closed */ } }, THUMBS);
   // 6.15.0: a picture of the document drawn as one frame (on this software drawing, twenty gathered frames take seconds
   // a picture); build615 checks the gathered light itself
   if (FULL.has(name)) await ctx.addInitScript(() => { if (window.SURYAX_GATHER == null) window.SURYAX_GATHER = 1; }); else await quick(ctx);
@@ -2637,7 +2620,7 @@ async function build6141(T) {
   const dots = hs.filter((q) => /^hd\s*$/.test(q.cls)).sort((a, b) => Math.hypot(a.x - mid[0], a.y - mid[1]) - Math.hypot(b.x - mid[0], b.y - mid[1]));
   await T.drag(dots[0].x, dots[0].y, dots[0].x + (far[0] - mid[0]), dots[0].y + (far[1] - mid[1]), 16); await calm();
   let d = await blk('duct');
-  ok('the duct stretched toward Neighbour 3 stops at the inside face of wall 3 (11,850)', d.bb[3] === 11850 && d.bb[1] === 9000 && !d.bad, d);
+  ok('the duct stretched toward the rear neighbour stops at the inside face of wall 3 (11,850)', d.bb[3] === 11850 && d.bb[1] === 9000 && !d.bad, d);
   await p.evaluate(() => RP.app.undo()); await calm();
   // A5: a copy takes a free place on the same roof
   await pick('duct');
@@ -3228,7 +3211,7 @@ async function build6160(T) {
   ok('and off again', await p.evaluate(() => !RP.scene.hasSunPath()));
   await p.locator('#tray [data-act="whatif"]').click(); await wait(1200);
   s = await p.evaluate(() => ({ rows: [...document.querySelectorAll('.sheet.in [data-what]')].map((x) => x.innerText.replace(/\s+/g, ' ')), floors: RP.app.state.plan.blocks.filter((b) => b.kind === 'neighbour').map((b) => b.floors).join() }));
-  ok('Scenario, a neighbouring building one floor higher: each, then all; nothing in the plan changes', s.rows.length === 3 && /^Neighbour 1 One floor more, 3,200 mm · (\d+ of 6 panels shaded, .+|Shadow-free all year) 3,6\d0 \(1\d% less\)$/.test(s.rows[0]) && /^All of them/.test(s.rows[2]) && s.floors === '2,3', s);
+  ok('Scenario, a neighbouring building one floor higher: each, then all; nothing in the plan changes', s.rows.length === 3 && /^Left neighbour One floor more, 3,200 mm · (\d+ of 6 panels shaded, .+|Shadow-free all year) 3,6\d0 \(1\d% less\)$/.test(s.rows[0]) && /^All of them/.test(s.rows[2]) && s.floors === '2,3', s);
   await shut();
   await p.locator('#tray .chip', { hasText: /^Date$/ }).click(); await wait(500);
   await p.locator('.sheet.in [data-month="2"]').click(); await wait(300); await p.locator('.sheet.in [data-act="date"]').click(); await wait(500); await calm();
@@ -3483,7 +3466,10 @@ async function build6171(T) {
   await p.locator('#tabs [data-tab="build"]').click(); await wait(400);
 
   // ---- the pictures of the kinds: made by the app from its own models, in the background
-  await p.waitForFunction(() => RP.thumbs.pending() === 0 && RP.thumbs.has('hoarding') && RP.thumbs.has('house'), null, { timeout: 180000 }); await wait(500);
+  await p.evaluate(() => RP.thumbs.warm()); await wait(500);
+  s = await p.evaluate(() => ({ drawn: RP.thumbs.pending(), missing: RP.thumbs.missing(), kept: localStorage.getItem('suryax.thumbs') }));
+  // (7.0.0: the pictures come with the app, img/kinds, rendered with Blender from its models; nothing is drawn on the phone nor kept there)
+  ok('the pictures of the objects come with the app: none is missing, none is drawn on the phone, none kept there', s.drawn === 0 && s.missing.length === 0 && s.kept === null, s);
   const inked = () => p.evaluate(async () => { const out = {}; for (const im of document.querySelectorAll('.th.pic img')) { await im.decode().catch(() => {}); const c = document.createElement('canvas'); c.width = c.height = 42; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 42, 42); const d = x.getImageData(0, 0, 42, 42).data; let n = 0, col = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { n++; if (Math.max(d[i], d[i + 1], d[i + 2]) > 30 || d[i + 3] > 200) col++; } out[im.parentElement.dataset.kind] = [im.naturalWidth, Math.round((n / (42 * 42)) * 100), col > 0]; } return out; });
   s = await p.evaluate(() => ({ tiles: [...document.querySelectorAll('#tray .tile')].map((t) => [(t.querySelector('.th') || { dataset: {} }).dataset.kind, !!t.querySelector('.th.pic img')]), old: document.querySelectorAll('#tray .tile > .i').length }));
   // (7.0.0: the seven most used, then All objects by its sign)
@@ -3503,9 +3489,6 @@ async function build6171(T) {
   s = await p.evaluate((f0) => ({ frames: RP.scene.frames() - f0, ok: RP.scene.ok && !RP.scene.lost, size: RP.scene.size().map(Math.round), view: [document.getElementById('view').clientWidth, document.getElementById('view').clientHeight] }), frames0);
   ok('the 3D view goes on as it was: drawn again, at the size of the screen', s.ok && s.frames > 0 && s.size.join() === s.view.join(), s);
   await p.evaluate(() => RP.app.undo()); await calm();
-  s = await p.evaluate(() => { const k = localStorage.getItem('suryax.thumbs'); let q = null; try { q = JSON.parse(k); } catch (e) { /* none */ } return { kept: q ? Object.keys(q.pics).length : 0, kb: k ? Math.round(k.length / 1024) : 0 }; });
-  // (6.18.2: ten more kinds; 39 pictures are about 640 KB. 7.0.0: 44 pictures, 811 KB; the store of a page takes 5,000)
-  ok('the pictures are kept on the phone for the next start (under 900 KB)', s.kept >= 36 && s.kb > 20 && s.kb < 900, s);
   // 6.18.2 (build 154): a picture is not begun while a finger is on the screen, nor within 1.2 s of a touch: drawing one
   // holds the app, and begun between a finger's touch and its lift it turned a tap into a hold
   s = await p.evaluate(async () => {
@@ -4037,7 +4020,7 @@ async function build6174(T) {
   // ---- To measure: Start, the run
   await T.open('demo=1'); await calm();
   const p0 = await pending();
-  const nb2 = await p.evaluate(() => RP.app.state.res.W.list.find((x) => x.label === 'Neighbour 2').id);
+  const nb2 = await p.evaluate(() => RP.app.state.res.W.list.find((x) => x.label === 'Right neighbour').id);
   await p.waitForFunction(() => RP.app.needs(), null, { timeout: 60000 });
   await p.evaluate(() => RP.share.toMeasure()); await wait(700);
   s = await p.evaluate(() => { const bt = document.querySelector('.sheet.in [data-act="run"]'); return { text: bt ? bt.textContent.trim() : '', rows: document.querySelectorAll('.sheet.in [data-measure]').length, n: RP.app.needs().n, std: RP.app.needs().standard.length }; });
@@ -4050,7 +4033,7 @@ async function build6174(T) {
   await runAll(order);
   a = await padNow();
   // (7.0.0: the chips of the floors stand in the second line of the head; the place in the run beside the name then)
-  ok('the first number of all that are not measured', a.title === 'Height of Neighbour 2 1 of ' + p0.n && a.over <= 2, a);
+  ok('the first number of all that are not measured', a.title === 'Height of the right neighbour 1 of ' + p0.n && a.over <= 2, a);
   ok('the run\'s keys: Skip, Next two rows high with the name of the number that follows, 0, 00 and Done', a.keys === '7 8 9 del 4 5 6 skip 1 2 3 done 0 00 stop' && a.go === 'Next' && a.next.length > 8 && a.tall >= 1.9 && a.nextFits, a);
   ok('the dimension of the first number is on the model', a.dim && a.tag === a.num.replace(/ mm$/, '') && a.tagIn && a.handles === 0, a);
   // a touch on the model does not end a run
@@ -4069,7 +4052,7 @@ async function build6174(T) {
   await keyTap('done'); await wait(400); await padOpen();
   c = await padNow();
   s = await pending();
-  const gap = await p.evaluate(() => { const W = RP.app.state.res.W, w = W.list.find((x) => x.label === 'Neighbour 2'); return w ? RP.plan.wallDists(W, w).map((d) => Math.round(d.d)) : null; });
+  const gap = await p.evaluate(() => { const W = RP.app.state.res.W, w = W.list.find((x) => x.label === 'Right neighbour'); return w ? RP.plan.wallDists(W, w).map((d) => Math.round(d.d)) : null; });
   ok('Next keeps the number: it is in the plan, its row has left the list, and the next number is open', gap.includes(2500) && s.n === p0.n - 1 && p0.keys.includes('pos:' + nb2) && !s.keys.includes('pos:' + nb2) && c.title === third && /^3 of /.test(c.sub), { gap, n: s.n, c });
   // feet and inches in a run: one key, the feet mark and then the half inch
   await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kp-seg button')].find((x) => /ft/.test(x.textContent)).click()); await wait(300);
@@ -5482,8 +5465,6 @@ async function build6200(T) {
   // failed there on 6 px of one label); a check of the room of words that fails only there shows here with it
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'].concat(process.env.FINGERS_HINT ? ['--font-render-hinting=' + process.env.FINGERS_HINT] : []) });
   try {
-    await warmThumbs(browser);
-    out.push(THUMBS ? '== the pictures of the kinds made once: ' + Math.round(THUMBS.length / 1024) + ' KB' : '== the pictures of the kinds could not be made first: each flow makes its own');
     const FLOWS = [['blocks', blocks], ['phone', phone], ['panels', panels], ['kit', kit], ['more', more], ['camera', camera], ['build63', build63], ['build631', build631], ['build632', build632], ['build65', build65], ['build66', build66], ['build662', build662], ['build67', build67], ['build68', build68], ['build69', build69], ['build610', build610], ['build611', build611], ['build613', build613], ['build614', build614], ['build6141', build6141], ['build6142', build6142], ['build6143', build6143], ['build615', build615], ['build6151', build6151], ['build6160', build6160], ['build6170', build6170], ['build6171', build6171], ['build6172', build6172], ['build6173', build6173], ['build6174', build6174], ['build6175', build6175], ['build6180', build6180], ['build6181', build6181], ['build6182', build6182], ['build6190', build6190], ['build6191', build6191], ['build6200', build6200], ['build6210', build6210], ['rest', rest], ['picture', picture], ['late', late], ['arka', arka]];
     // 7.0.0: a flow may have a file of its own in test/ui/flows: module.exports = { name, seconds (how long it takes), full (with the light of the sky), moves
     // (looks at motion on its way), flow: async (T, KIT) }. T as for the flows here; KIT: what this file has for all of them

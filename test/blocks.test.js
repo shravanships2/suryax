@@ -54,7 +54,7 @@ test('the site: blocks stand on blocks', () => {
   const tank = W.list.find((w) => w.kind === 'tank' && w.parent === mumty.id);
   assert.equal(tank.z0, 8800, 'the tank stands on the mumty');
   assert.ok(tank.own, 'a tank on our mumty is ours');
-  const n1 = W.list.find((w) => w.label === 'Neighbour 1');
+  const n1 = W.list.find((w) => w.label === 'Left neighbour');
   assert.equal(n1.z1, 12800);
   assert.ok(!n1.own);
   const ntank = W.list.find((w) => w.kind === 'tank' && !w.own);
@@ -410,7 +410,7 @@ test('a chajja on a side of a mumty is a slab of its own: for the fit and for th
 
 test('glass may never be over a neighbour', () => {
   const g = kitSite(8000, 12000, 700, [4000, cyFor(280)], (plan) => { const n = PL.makeBlock(plan, 'neighbour', [4000, -3000], { l: 8000, w: 6000, floors: 1 }); plan.blocks.push(n); }).g;
-  assert.ok(!g.fit.ok); assert.match(g.fit.why, /^Overhangs Neighbour/);
+  assert.ok(!g.fit.ok); assert.match(g.fit.why, /^Overhangs the front neighbour/);
 });
 
 test('trees and towers: the shape decides the shadow, leaves and lattice stop a share of the sun', async () => {
@@ -962,7 +962,7 @@ test('6.6: the annual shade analysis: every day of the year, by object, and the 
   assert.equal(y.days, 365);
   assert.ok(y.objects.length >= 2 && y.objects.every((o) => o.days > 0 && o.panels <= y.n && o.minutes <= 360 && o.from >= SK.checkFrom && o.to <= SK.checkTo && o.worst));
   for (const o of y.objects) o.name = R.shadeName(res.W, res.tables, o.id);
-  assert.ok(y.objects.some((o) => /^Neighbour \d$/.test(o.name)), y.objects.map((o) => o.name).join());
+  assert.ok(y.objects.some((o) => /^(Right|Rear|Left) neighbour$/.test(o.name)), y.objects.map((o) => o.name).join());
   assert.equal(R.yearText(y, SK, true).head, 'Shade between 9 am and 3 pm every day of the year');
   assert.equal(y.chart.length, 12);
   assert.ok(y.chart.every((r) => r.length === 21 && r.every((v) => v === -1 || (v >= 0 && v <= 1))));
@@ -1275,7 +1275,7 @@ test('6.9: the Electrical layout: a duct, the cable to order by App settings, th
   plan.elec.cables = [{ id: 'dc:' + tid, pts: [{ on: H, at: [5500, 7000] }, { on: H, wall: 0, side: 'out', s: 5800, z: 2400 }], laid: true }];
   res = R.evaluate(plan, SK);
   let el = res.issues.filter((q) => q.ref && q.ref.elec);
-  assert.ok(el.some((q) => q.level === 'warn' && /^The meter board is on wall 4, where Neighbour 1 stands against it/.test(q.text) && q.ref.part === 'meter'));
+  assert.ok(el.some((q) => q.level === 'warn' && /^The meter board is on wall 4, where the left neighbour stands against it/.test(q.text) && q.ref.part === 'meter'));
   assert.ok(el.some((q) => q.level === 'warn' && /^The DC cable \(Table 1 to the DCDB\) crosses the keep free area/.test(q.text) && q.ref.cable === 'dc:' + tid));
   assert.ok(!el.some((q) => /direct sun/.test(q.text)), 'the sun only once the shade is counted');
   assert.ok(el.some((q) => q.level === 'note' && /not laid yet/.test(q.text)));

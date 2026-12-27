@@ -110,6 +110,8 @@
     return res;
   }
 
+  /* 7.0.0: where the house stands, for a document: the address, with the plan's city after it where the address does not say it ("Indiranagar, Bengaluru"); the city alone where there is no address */
+  function placeText(p) { const s = (p && p.site) || {}, a = String(s.address || '').trim().replace(/[,\s]+$/, ''), c = String(s.city || '').trim(); return !a ? c : !c || a.toLowerCase().includes(c.toLowerCase()) ? a : a + ', ' + c; }
   /* 7.0.0: where no roof of the house takes panels of ours (stone slab, metal sheet, clay tile), the one line that says so in the place of the number of panels; '' else */
   function roofText(plan, S, res) {
     const W = res.W;
@@ -339,7 +341,7 @@
     if (w) {
       if (w.own && w.kind === 'house' && !w.parent) return 'Parapet of the house';
       const root = W.by.get(w.root) || w;
-      return w === root || w.own ? w.label : w.label + ' of ' + root.label;
+      return w === root || w.own ? w.label : w.label + ' of ' + PL.theName(root.label);
     }
     const g = (tables || []).find((x) => x.id === id);
     return g ? g.name : 'An object on the site';
@@ -603,7 +605,8 @@
       const sizeMiss = round ? (m.d || usual || (tank && w.b.litresPicked) ? 0 : 1) : w.b.pts ? (m.e0 ? 0 : 1) + (m.e1 ? 0 : 1) : 0;
       if (sizeMiss) add({ key: 'size:' + w.id, id: w.id, what: 'size', label: 'Size of ' + nm(w), how: tank ? 'standard for its capacity' : 'not measured', n: sizeMiss, margin: tank ? MARGIN.tank : MARGIN.size, fit: true, at: { block: w.id, cell: 'size' } });
       if (w.shape !== 'hole' && !(m.h || usual || (tank && w.b.litresPicked))) add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: tank ? 'standard for its capacity' : 'not measured', margin: tank ? MARGIN.tank : MARGIN.height, shade: true, fit: true, at: { block: w.id, cell: 'height' } });
-      if (!m.pos && w.parent) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + nm(w), how: 'default position', n: 2, margin: MARGIN.pos, shade: true, fit: true, at: { block: w.id, cell: 'pos' } });
+      // (7.0.0: half known: one of its two distances is typed, or it stands against one wall)
+      if (!m.pos && w.parent) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + nm(w), how: (m.at || []).length ? 'one distance not measured' : 'default position', n: (m.at || []).length ? 1 : 2, margin: MARGIN.pos, shade: true, fit: true, at: { block: w.id, cell: 'pos' } });
       if (q && w.b.par && !(m.par)) add({ key: 'parapet:' + w.id, id: w.id, what: 'parapet', label: 'Parapet of ' + nm(w), how: 'not measured', margin: MARGIN.parapet, shade: true, fit: true, at: { block: w.id, cell: 'edge' } });
     }
     const around = W.roots.filter((w) => !w.own && w.shape !== 'zone');
@@ -627,7 +630,7 @@
     // 7.0.0: what stands on a building around the house (its headroom, its tank, a tower): seen from our roof, seldom measured
     if (q >= 2) for (const w of W.list) {
       if (w.own || !w.parent || w.virtual || w.b.att || (w.shape !== 'tower' && !RISE.has(w.kind))) continue;
-      const m = w.b.m || {}, how = w.b.how, name = nm(w) + ' on ' + W.by.get(w.root).label;
+      const m = w.b.m || {}, how = w.b.how, name = nm(w) + ' on ' + PL.theName(W.by.get(w.root).label);
       if (!m.h && how !== 'tape' && how !== 'laser' && how !== 'typed') add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + name, how: HOW_WORD[how] || 'not measured', margin: PL.HOW_ERR[how] || (w.shape === 'tower' ? MARGIN.aroundH : MARGIN.height), shade: true, at: { block: w.id, cell: 'height' } });
       if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + name, how: 'default position', n: 2, margin: MARGIN.pos, shade: true, at: { block: w.id, cell: 'pos' } });
     }
@@ -826,6 +829,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -89,13 +89,14 @@
   // 7.0.0: whether a panel has shade on any day of the year (the main line); until the year is worked out, on 21 December
   const shadedNow = (res) => { const L = R.mainLine(A.state.plan, A.S, res); return L && L.state !== 'wait' ? L.state === 'shade' : !!(res.shade && res.shade.decPanels); };
   P.strip = function () {
-    const res = A.state.res, sh = res.shade, off = res.want !== Infinity && res.count !== res.want;
+    const res = A.state.res, busy = A.state.busy, sh = busy ? null : res.shade, off = !busy && res.want !== Infinity && res.count !== res.want;
+    // (while the layout is worked out, the units and the solar access are not those of the last one: 51% stood there for some seconds before 81%)
     return h('div', { class: 'sv-strip' },
       h('div', { class: off ? 'att' : '', data: { count: off ? 'off' : 'ok' } }, h('b', { class: 'num', text: off ? res.count + ' of ' + res.want : String(res.count) }), h('span', { text: 'panels' })),
       h('div', {}, h('b', { class: 'num', text: (Math.round(res.kwp * 100) / 100).toFixed(2) }), h('span', { text: 'kWp' })),
       // 7.0.0: a city without units per kW has none here, never a 0
-      h('button', { data: { gen: 1 }, onclick: () => P.generation() }, noUnits(res) ? h('b', { class: 'txt' }, 'Not set', chev(14)) : h('b', { class: 'num' }, res.units != null ? r10(res.units) : RP.motion.blank(2.9), chev(14)), h('span', { text: noUnits(res) ? 'units per kW' : 'units a year*' })),
-      h('div', { class: shadedNow(res) ? 'att' : '' }, h('b', { class: 'num' }, sh ? Math.round(sh.score * 100) + '%' : RP.motion.blank(2.2)), h('span', { text: 'solar access' })));
+      h('button', { data: { gen: 1 }, onclick: () => P.generation() }, noUnits(res) ? h('b', { class: 'txt' }, 'Not set', chev(14)) : h('b', { class: 'num' }, !busy && res.units != null ? r10(res.units) : RP.motion.blank(2.9), chev(14)), h('span', { text: noUnits(res) ? 'units per kW' : 'units a year*' })),
+      h('div', { class: !busy && shadedNow(res) ? 'att' : '' }, h('b', { class: 'num' }, sh ? Math.round(sh.score * 100) + '%' : RP.motion.blank(2.2)), h('span', { text: 'solar access' })));
   };
   P.tray = function (t) {
     const st = A.state, p = st.plan, res = st.res, s = p.solar, sh = res.shade, tg = s.target, ours = res.tables.filter((g) => g.ours);
@@ -136,8 +137,8 @@
       return h('button', { class: 'sv-tr' + (g.fit.ok ? '' : ' bad'), data: { table: g.id, locked: g.t.locked || '' }, onclick: () => A.select({ kind: 'table', id: g.id }) },
         h('b', {}, g.t.locked ? lockIc() : null, g.name),
         h('span', { class: 'num', text: g.count === slots ? String(g.count) : g.count + ' of ' + slots }),
-        h('span', { class: 'num' + (d ? ' amb' : '') }, !g.fit.ok ? 'Does not fit' : d == null ? RP.motion.blank(1.2) : String(d)),
-        bare ? null : h('span', { class: 'num' }, g.units != null ? r10(g.units) : RP.motion.blank(2.6)),
+        h('span', { class: 'num' + (d ? ' amb' : '') }, !g.fit.ok ? 'Does not fit' : d == null || A.state.busy ? RP.motion.blank(1.2) : String(d)),
+        bare ? null : h('span', { class: 'num' }, g.units != null && !A.state.busy ? r10(g.units) : RP.motion.blank(2.6)),
         chev());
     });
     t.appendChild(h('div', { class: 'sv-tb' + (bare ? ' nounits' : ''), data: { tables: ours.length } },

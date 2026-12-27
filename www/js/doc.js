@@ -366,7 +366,7 @@
     y += 56;
     text(ctx, p.site.customer || 'Customer', MX, y, { w: 600, px: 34 });
     y += 38;
-    if (p.site.address) y = wrap(ctx, p.site.address, MX, y, PW - 2 * MX - (lk ? QR + 30 : 0), 30, { px: 23, c: C.ink2 }) + 4;
+    if (R.placeText(p)) y = wrap(ctx, R.placeText(p), MX, y, PW - 2 * MX - (lk ? QR + 30 : 0), 30, { px: 23, c: C.ink2 }) + 4;
     text(ctx, [projectId(p), dateText(), lk ? 'Design ' + lk.L.rev : '', p.site.executive ? 'Prepared by ' + p.site.executive : ''].filter(Boolean).join('   ·   '), MX, y + 8, { px: 21, c: C.ink3 });
     y += 54;
     const g0 = res.ours[0];
@@ -541,7 +541,13 @@
       const d = M.sides[i].e, tk = H.ins && H.par.edges[i].h > 0 ? H.par.edges[i].t * T.s : 0;
       if (o.walls !== false) dim(ctx, T.P(d.a), T.P(d.b), T.N(e.n), 46 + tk, mm(d.len), { px: 20 });
       const mid = T.P([(e.a[0] + e.b[0]) / 2 - e.n[0] * 0, (e.a[1] + e.b[1]) / 2]), off = (o.walls === false ? 34 : 88) + (M.part ? tk : 0);
-      text(ctx, 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), mid[0] + T.N(e.n)[0] * off, mid[1] + T.N(e.n)[1] * off + 1, { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
+      const name = 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), nn = T.N(e.n);
+      // 7.0.0: the walls of a cut (an L, a T, a U) are named inside the roof, along the wall: outside, two names and two lengths met in one small corner
+      if (!M.part && o.walls !== false && PL.cutOf(H.poly, i).length > 1) {
+        const a = T.P(e.a), b = T.P(e.b), x0 = mid[0] - nn[0] * (24 + tk), y0 = mid[1] - nn[1] * (24 + tk);
+        let r = Math.atan2(b[1] - a[1], b[0] - a[0]); if (r > Math.PI / 2 + 0.01) r -= Math.PI; else if (r < -Math.PI / 2 + 0.01) r += Math.PI;
+        ctx.save(); ctx.translate(x0, y0); ctx.rotate(r); text(ctx, name, 0, 1, { px: 16, c: C.ink3, al: 'center', bl: 'middle' }); ctx.restore();
+      } else text(ctx, name, mid[0] + nn[0] * off, mid[1] + nn[1] * off + 1, { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
     }
     return T;
   }

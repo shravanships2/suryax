@@ -273,7 +273,7 @@ test('7.0.0: an upper floor by its wall and depth, a grid of column stubs, a tow
   const nb = PL.makeBlock(p, 'neighbour', [0, 0]); nb.pts = PL.besideWall(W, 0, 6000); nb.above = 1; delete nb.floors; p.blocks.push(nb);
   const tw = PL.makeBlock(p, 'tower', [4500, -9000], { on: nb.id, h: 12000 }); p.blocks.push(tw);
   const W3 = PL.world(p, S); assert.equal(W3.by.get(tw.id).z0, 9600); assert.equal(W3.by.get(tw.id).z1, 21600); assert.equal(W3.by.get(tw.id).own, false);
-  const list = R.toMeasure(p, S, R.evaluate(p, S)).map((x) => x.label); assert.ok(list.includes('Height of the mobile tower on Neighbour 1'), list.join('; '));
+  const list = R.toMeasure(p, S, R.evaluate(p, S)).map((x) => x.label); assert.ok(list.includes('Height of the mobile tower on the front neighbour'), list.join('; '));
 });
 
 test('7.0.0: a size typed after the place grows away from the walls the thing is measured from', () => {

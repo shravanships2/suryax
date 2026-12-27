@@ -42,7 +42,7 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
   our wall and 9 m deep; a taller house touches ours until its gap is typed; a roof over four times what the system needs is offered as Roof only; each corner as likely for the headroom when five ways of adding were compared.
 - **The time a plan takes** (1:12 for a usual house, 3:02 before) is a model: a tap 1 s, a digit 0.4 s, a number 2 s, a place where one has to look 2 s. No person was timed.
 - **What a measurement can be off by**: laser ±10, tape ±20, typed ±50, phone ±400, floors counted ±500; a usual size ±300, a height not measured ±500 [322, 335]. They decide what is Required.
-- **Usual sizes** of what stands on roofs: tanks by their litres, cooler, pipes, stubs, AC units, headroom [337, 505]; civil block 250 × 250 × 140 is his.
+- **Usual sizes** of what stands on roofs: tanks by their litres, cooler, pipes, stubs, AC units, headroom [337, 505]; a coconut palm 12 m high with a crown of 4 m; civil block 250 × 250 × 140 is his.
 - **Shade**: tree 85% dense, 45% thin; lattice tower 25%, antennas 60%; railing 22% (bars) and 12% (pipes); polycarbonate 30%; **perforated parapet 40% open** [6, 146, 147].
 - **Shade of a cell**: three quarters of a clear moment's light straight from the sun, an even sky, all panels on one tracker [346 to 348]. **The share of direct sun by month** is the app's for Agra; for the month tables of Mumbai, Jodhpur, Gandhinagar, Bengaluru and
   Chennai it is derived from their months. It moves what a shadow costs, never where it falls.

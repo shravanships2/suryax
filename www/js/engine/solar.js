@@ -563,7 +563,7 @@
       const bb = G.bbox(g.steelFoot);
       for (const w of W.all || W.list) {
         if (w.own || w.shape === 'zone' || w.shape === 'tree' || w.kind === 'powerline' || !G.bbOverlap(w.bb, bb) || !G.overlap(w.poly, g.steelFoot)) continue;
-        return no('Overhangs ' + (w.kind === 'neighbour' ? w.label : 'the ' + lower(w.label)), outMax, 'neighbour');
+        return no('Overhangs ' + RP.plan.theName(w.label), outMax, 'neighbour');
       }
       const wl = rootW === Sf ? res.walls.find((x) => x.i === outAt) : null;
       res.out.push({ i: outAt, mm: Math.round(outMax), above: wl ? wl.above : null });

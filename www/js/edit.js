@@ -548,7 +548,7 @@
         const b = p.blocks.find((x) => x.id === d.w.id);
         if (!b) return;
         b.pts = d.next;
-        if (b.m) delete b.m.pos;
+        if (b.m) { delete b.m.pos; delete b.m.at; }
         // onto another building: the same height above the ground, counted from that building's foot
         if (d.host !== d.host0) { b.on = d.host.id; b.lift = Math.max(0, Math.round(d.w.z0 - d.host.base)); }
       });
@@ -560,7 +560,7 @@
         PL.moveBy(p, d.ids, d.dx, d.dy);
         const b = p.blocks.find((x) => x.id === d.w.id);
         if (d.parent !== d.w.parent) b.on = d.parent;
-        if (b.m) delete b.m.pos;
+        if (b.m) { delete b.m.pos; delete b.m.at; }
       });
       return;
     }

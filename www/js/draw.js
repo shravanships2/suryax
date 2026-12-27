@@ -254,8 +254,9 @@
       b.m = m;
       if (same) { if ((RP.plan.KINDS[b.kind] || {}).room) RP.plan.followWalls(p, b.id, old); }
       else {
-        if (b.par) { delete b.par.hs; delete b.par.ts; delete b.par.ks; delete b.par.secs; }
-        if (b.ch) delete b.ch.es;
+        // (7.0.0: a wall that is still there keeps what was said of it, and what stands beside it; the new ones start afresh)
+        if (b.par) delete b.par.secs;
+        if (old) RP.plan.reWall(p, b.id, old);
       }
     }, { keepPanels: false });
     s = null;

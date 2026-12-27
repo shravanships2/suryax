@@ -4,20 +4,24 @@
    an eraser, an AC as a bench). The picture is drawn by the app itself, from the model the 3D view draws: a small plan
    with one object of the kind is made, the scene builds its blocks, and they are drawn alone, off the screen
    (RP.scene.thumbOf). So a model that changes (6.17.2) changes its picture with no file to make again.
-   A picture is made when it is first asked for, one in a frame, kept while the app runs and in the phone's storage
-   for the version that made it; until it is there, and where the 3D view is not, the kind's icon stands in its place.
-   RP.thumbs.el(kind, size) gives the element; RP.thumbs.warm() makes all of them in the background. */
+   7.0.0: the pictures come with the app: img/kinds/<kind>.webp, rendered with Blender from the same models (tools/kinds;
+   test/kinds700.test.js says when one is missing), and the four roof types beside them (roof-concrete ...). They are there from
+   the first moment, on a phone without a 3D view as well, and the 44 drawings of the first minute are gone. Only a
+   picture that is missing is drawn here as before: one in a frame, kept while the app runs; until then the kind's icon.
+   RP.thumbs.el(kind, size) gives the element. */
 (function (root) {
   const RP = root.RP, PL = RP.plan, G = RP.geo;
   const TH = (RP.thumbs = {});
   const PX = 168;                       // drawn at this size; shown at 64 px or less, on a screen up to 2.6 times as fine
-  const STORE = 'suryax.thumbs';
+  const DIR = 'img/kinds/';
+  // what was kept on the phone by the versions before 7.0.0 (about a megabyte) is cleared once
+  try { root.localStorage.removeItem('suryax.thumbs'); } catch (e) { /* closed */ }
   // the kinds of the Add sheet that are not a kind of block: each named with the blocks it is made of
   const ALSO = ['nmumty', 'gate1', 'gate2', 'palm'].concat(Object.keys(PL.PRESETS));   // 6.18.2: a preset by its own picture; 7.0.0: the coconut palm, a tree by its form
   const ICON = { palm: 'tree', nmumty: 'house', gate1: 'gate', gate2: 'gate', table: 'table', theirs: 'panel' };
   const cache = new Map();              // kind: a data URL, or null where it cannot be drawn
   const asked = new Map();              // kind: the elements waiting for it
-  let queue = [], running = false, loaded = false, stamp = '';
+  let queue = [], running = false;
   /* 6.18.2: no picture while a finger is on the screen, nor within 1.2 s of a touch. Drawing one holds the app for
      up to a second on a slow phone: begun between a finger's touch and its lift, it turns a tap into a hold (build
      154: a tap on a + of Add or remove panels did nothing while the pictures were still being made). */
@@ -35,33 +39,9 @@
 
   TH.kinds = () => Object.keys(PL.KINDS).concat(ALSO);
   TH.iconOf = (kind) => ICON[kind] || (PL.KINDS[kind] && PL.KINDS[kind].icon) || 'cube';
-  // what is kept belongs to the models that made it: the version of the app, the look and the quality of the 3D view
-  // (6.17.2: Fast draws a tree with its plain crown)
-  const stampNow = () => { const v = (RP.app.state && RP.app.state.version) || {}; return [v.version || 'dev', v.build || 0, PX, S().quality === 'fast' ? 'fast' : 'leaves'].join('|'); };
-  function load() {
-    if (loaded) return;
-    loaded = true;
-    stamp = stampNow();
-    try {
-      const q = JSON.parse(root.localStorage.getItem(STORE) || 'null');
-      if (q && q.stamp === stamp && q.pics) for (const k of Object.keys(q.pics)) cache.set(k, q.pics[k]);
-    } catch (e) { /* nothing kept, or storage closed: the pictures are made again */ }
-  }
-  // 6.17.2: kept every 1.5 s while they are drawn, not only after the last one: the app may be closed in between
-  // (the emulator's check closes it after each picture, and drew all of them again on every screen)
-  let saveT = null;
-  function saveSoon() {
-    if (saveT) return;
-    saveT = setTimeout(() => {
-      saveT = null;
-      const pics = {};
-      for (const [k, v] of cache) if (v) pics[k] = v;
-      try { root.localStorage.setItem(STORE, JSON.stringify({ stamp, pics })); } catch (e) { /* storage full or closed: kept while the app runs */ }
-    }, 1500);
-  }
-
   /* the small plan of a kind: a house, the object on its roof, beside it or on its wall. Returns the site and the ids
      of the blocks to draw, with the camera's angle where the usual one hides the object. */
+  TH.sceneOf = sceneOf;   // for tools/kinds/export.cjs
   function sceneOf(kind) {
     const K = PL.KINDS, st = S();
     const pre = PL.PRESETS[kind];
@@ -120,7 +100,9 @@
     return url;
   }
   function fill(el, url) {
-    if (!url || !el.isConnected) return;
+    if (url && el.isConnected) pic(el, url);
+  }
+  function pic(el, url) {
     const img = document.createElement('img');
     img.alt = '';
     img.src = url;
@@ -137,7 +119,7 @@
     // nor while the person is at work on the screen, nor while the view moves by itself
     if (TH.quiet() || (RP.cam && RP.cam.gliding && RP.cam.gliding())) { setTimeout(step, 300); return; }
     const kind = queue.shift();
-    if (!cache.has(kind)) { const url = draw(kind); cache.set(kind, url); if (url) saveSoon(); }
+    if (!cache.has(kind)) cache.set(kind, draw(kind));
     const url = cache.get(kind);
     for (const el of asked.get(kind) || []) fill(el, url);
     asked.delete(kind);
@@ -149,36 +131,40 @@
     if (!queue.includes(kind)) queue.push(kind);
     if (!running) { running = true; setTimeout(step, 60); }
   }
-  /* the picture of a kind as an element, size px square: the picture where it is made, else the kind's icon now and the
-     picture in its place as soon as it is drawn */
+  /* the picture of a kind as an element, size px square; proposed and existing panels have an icon */
   TH.el = function (kind, size) {
-    load();
-    const s = size || 48, el = document.createElement('span');
+    const s = size || 48, el = document.createElement('span'), flat = ICON[kind] && !PL.KINDS[kind] && !ALSO.includes(kind) && !/^roof-/.test(kind);
     el.className = 'th';
     el.dataset.kind = kind;
     el.dataset.size = s;
     el.style.width = el.style.height = s + 'px';
-    const flat = ICON[kind] && !PL.KINDS[kind] && !ALSO.includes(kind);    // proposed and existing panels: an icon, no picture
-    if (!flat && cache.get(kind)) { fill0(el, cache.get(kind), s); return el; }
-    el.innerHTML = RP.ui.icon(TH.iconOf(kind), Math.round(s * (flat ? 0.62 : 0.5)));
-    if (!flat && !cache.has(kind) && RP.scene && RP.scene.ok) want(kind, el);
+    if (!flat && !missing.has(kind)) {
+      const img = document.createElement('img');
+      img.alt = ''; img.width = img.height = s; img.decoding = 'sync';
+      img.onerror = () => { missing.add(kind); el.textContent = ''; el.classList.remove('pic'); bare(kind, el, s, flat); };
+      img.src = DIR + kind + '.webp';
+      el.appendChild(img);
+      el.classList.add('pic');
+      return el;
+    }
+    bare(kind, el, s, flat);
     return el;
   };
-  function fill0(el, url, s) {
-    const img = document.createElement('img');
-    img.alt = '';
-    img.src = url;
-    img.width = img.height = s;
-    el.appendChild(img);
-    el.classList.add('pic');
+  const missing = new Set();
+  function bare(kind, el, s, flat) {
+    if (!flat && cache.get(kind)) { pic(el, cache.get(kind)); return; }
+    el.innerHTML = RP.ui.icon(TH.iconOf(kind), Math.round(s * (flat ? 0.62 : 0.5)));
+    if (!flat && !cache.has(kind) && RP.scene && RP.scene.ok) want(kind, el);
   }
-  /* every picture, in the background, a little after a plan is open: the Add sheet then opens with all of them */
+  // all of them read once, so that the list of all objects opens with its pictures
+  let warmed = null;
   TH.warm = function () {
-    load();
-    if (!RP.scene || !RP.scene.ok) return;
-    for (const k of TH.kinds()) if (!cache.has(k) && k !== 'table' && k !== 'theirs') want(k, null);
+    if (warmed) return warmed;
+    return (warmed = Promise.all(TH.kinds().filter((k) => k !== 'table' && k !== 'theirs').map((k) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(1); i.onerror = () => { missing.add(k); ok(0); }; i.src = DIR + k + '.webp'; }))));
   };
-  TH.has = (kind) => { load(); return !!cache.get(kind); };
+  TH.missing = () => [...missing];
+  // for tools/kinds and the checks: a picture as the app draws it itself
+  TH.draw = (kind) => draw(kind);
   /* 6.18.2, build 158, for the checks (thumbprobe=1 on the link: the emulator's check): two pictures drawn one after
      the other and thrown away, and what is left of the first when the second begins (SC.thumbProbe), said to the log.
      On a browser that empties a picture by a clear: before more than 0, clear 0, plain 0, quad 0. */
@@ -194,6 +180,4 @@
     return r;
   };
   TH.pending = () => queue.length;
-  // for the checks: made again from nothing
-  TH.reset = function () { cache.clear(); queue = []; asked.clear(); try { root.localStorage.removeItem(STORE); } catch (e) { /* closed */ } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

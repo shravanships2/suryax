@@ -65,6 +65,8 @@ sh pm grant "$pkg" android.permission.CAMERA || true
 # the phone's own "not responding" boxes would cover the pictures (an emulator with no graphics
 # chip is slow enough to raise them for its own screens); keep them off
 sh settings put global hide_error_dialogs 1 || true
+# Android's own note at the first Full view ("Viewing full screen, Got it", once on a phone) stood over its pictures (build 200)
+sh settings put secure immersive_mode_confirmations confirmed || true
 # a phone that has just started still shuffles its home screen; let it settle
 sleep 15
 sh input keyevent 3

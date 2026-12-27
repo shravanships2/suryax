@@ -21,11 +21,16 @@ The heart of the app: a person on a roof, with a tape and one free hand, makes a
 The order is the walk over the roof and that of his printed form, so a form is entered top to bottom.
 
 1. **Roof.** Roof used (Whole roof, A part, Existing panels, Shared terrace) and Roof type (`roofs-cities.md`). Then one number pad with its numbers in a strip above the keys: **Front, Side, Parapet, Facing**. A grey number is a usual one, not
-   measured. The wall in question is drawn on the model. Shape: Rectangle, L-shaped (the missing corner by two lengths), Slanted (four sides and one diagonal), Any outline (drawn). Below: Floors, City, Floor height, Satellite image, Trace.
+   measured. The wall in question is drawn on the model. Shape: Rectangle, L-shaped (the missing corner by two lengths), Slanted (four sides and one diagonal), Any outline (drawn), each by a small drawing that shows what is taped. Below: Floors,
+   City, Floor height, Satellite image, Trace. A new shape keeps what was said of the walls that are still there (`PL.reWall`).
 2. **On the roof.** Seven pictures and All objects. **Tap the object, then its place.** A dot stands in every free corner for what is built in; a tank or a dish goes onto the headroom by itself. Then only the numbers not known yet are asked: what
-   was put in a corner has its two distances already. A true size is never refused because of a wall: the thing grows away from the walls it is measured from.
-3. **Around.** The four sides one after the other, **one tap each**: Road, Open plot, Lower building, Same height, 1, 2 or 3 floors above, Enter height. Then trees, coconut palm, mobile tower, power line: a tap on the ground.
+   was put in a corner has its two distances already, what stands against one wall is asked the other one. A true size is never refused because of a wall: the thing grows away from the walls it is measured from. The front of the house is marked
+   "Front" on the model, and until the tables stand the roof is lit by the sun of 21 March, 11 am, so that no long shadow lies over the places (the plan's own day and time are not touched).
+3. **Around.** The sides one after the other, **one tap each**: Road, Open plot, Lower building, Same height, 1, 2 or 3 floors above, Enter height. The walls round a cut of the house (an L, a T, a U) are one side, for a person sees one open corner
+   there, and a building in it fills that corner. Then trees, coconut palm, mobile tower, power line: a tap on the ground.
 4. **Next: Panels** opens Solar with the tables laid out for the size of the lead.
+
+**Sides have names**: Front, Right, Rear, Left, as one sees the house from the road, for a roof of any shape; the buildings are called by them on every screen and page (Left neighbour).
 
 **What stands selected** shows its two distances from the nearest walls on the model: a tap changes them. Beside it **Rotate, Move, Duplicate, Delete, More** (its full card). Undo and Redo are in the top bar.
 
@@ -55,6 +60,9 @@ same button ends it. The options of the view stand folded in every tab and fold 
 A plan's data: `plan.blocks [{ id, kind, on, pts or cx, cy, d, h, floors, above, over, roof, pitch, par, cont, m (what was measured), how }]`, `plan.made { t, r, o, a }` (the steps gone through; a plan without it is made),
 `plan.used`, `plan.scope`, `plan.use`.
 
+**When a place counts as measured** (`b.m.pos`): when two walls that cross hold the thing. `b.m.at` names the walls it is measured from: each distance that was typed and each wall it stands against. With one of two it is half a place, and the
+other distance stays on the list of what is not measured. A finger that drags the thing takes both away.
+
 **What of a roof was measured** is said by one place, `PL.measured(w)`: of a roof-only plan the part, never the roof as it is drawn past it. The document, the customer's page and every card ask it; `part700` reads every word for it.
 
 ## Why it is so
@@ -68,11 +76,16 @@ A plan's data: `plan.blocks [{ id, kind, on, pts or cx, cy, d, h, floors, above,
 ## Traps
 
 - **The pad stays one element through a run** (`peek`, `RP.ui.later`): a new pad for each number lost digits typed right after Next. `digits700` types a run with 0 to 300 ms after Next, also at a quarter of the speed.
+- **A wall counts for a thing only where it faces the thing and runs beside it** (`place()` in `adding.js`, `wallDists`). On an L the line of the wall of the cut runs on across the roof: before, a room tapped in the far corner went to that line
+  and was called measured.
+- On walls that are not square to each other a typed distance changes the other one unless both are solved together: `PL.crossing` gives the other known distance, `holdTo` keeps it.
+- Walls are kept by their number (`b.side.i`, `site.sides`, `b.m.at`, `par.hs`, `cont`). Whoever gives a house another outline calls `PL.reWall` with the old one, else a building at the right side ends up in the cut at the front.
 - A thing placed by its compass direction keeps it when the facing changes (`b.dir`, `setFaces`); one placed at a side goes with that wall (`b.side`, `keepSides`). A hand on it takes that away.
 - While a place is asked for, tables are not drawn and the controls over the view are gone, also for a moment after the tap: else the same tap presses the button that comes back under the finger.
 - The labels never cover the panels or each other at 360 px: checked for every flow (`labelsApart` in `fingers.cjs`).
 
 ## How to test it
 
-`tools/dev/process.cjs` (the three houses, taps and stops), `tools/dev/tests.sh test/roof700.test.js test/pending700.test.js test/blocks.test.js`, the finger flows `adding700`, `digits700`, `blocks`, `full700`. By hand: `tools/dev/hand.cjs`, a
+`tools/dev/process.cjs` (the three houses, taps and stops), `tools/dev/tests.sh test/roof700.test.js test/pending700.test.js test/sides700.test.js test/walls700.test.js test/blocks.test.js`, the finger flows `adding700`, `digits700`, `places700`,
+`blocks`, `full700`. `places700` taps things at random on roofs of eight shapes and types their numbers; after a change of the placing let it run long: `PLACES=400 PLACES_SEED=7 tools/dev/fingers.sh places700`. By hand: `tools/dev/hand.cjs`, a
 house of your own at 360 px from New plan to the design link.

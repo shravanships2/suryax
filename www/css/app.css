@@ -719,7 +719,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sv-strip{margin:0 12px;background:var(--card);border-radius:14px;display:grid;grid-template-columns:minmax(max-content,.785fr) minmax(max-content,.82fr) minmax(max-content,1.195fr) minmax(max-content,1.2fr);overflow:hidden}
 .sv-strip>*{padding:8px 8px 9px 11px;border-left:1px solid var(--sep);min-width:0;text-align:left;background:none}
 .sv-strip>*:first-child{border-left:0}
-.sv-strip b{display:flex;align-items:center;gap:2px;font-size:18px;line-height:23px;font-weight:600;white-space:nowrap}
+.sv-strip b{display:flex;align-items:center;gap:2px;min-height:23px;font-size:18px;line-height:23px;font-weight:600;white-space:nowrap}
 .sv-strip b .sv-go{margin-left:auto}
 .sv-strip span{display:block;font-size:12px;line-height:14px;color:var(--ink2);white-space:nowrap;margin-top:1px}
 .sv-strip .att b,.sv-strip .att>span{color:var(--goldink)}
@@ -1032,3 +1032,6 @@ textarea.inp{line-height:1.4;padding-top:11px;padding-bottom:11px;resize:vertica
 .askt::after{content:"";position:absolute;left:var(--at,50%);top:100%;width:14px;height:14px;margin:-8px 0 0 -7px;background:#16401F;transform:rotate(45deg);border-radius:2px;z-index:-1}
 .askt::before{content:"";position:absolute;left:var(--at,50%);top:calc(100% + 9px);width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #16401F}
 
+/* 7.0.0: a choice by its drawing (ui.js, pick, art): the outline of a roof, green where it is taped */
+.it.art{width:46px;height:38px;background:none;flex-shrink:0}
+.it.art .o{fill:#ECE8E0;stroke:#9AA0A6;stroke-width:1.6;stroke-linejoin:round}.it.art .m{fill:none;stroke:var(--tint);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}.it.art .d{fill:none;stroke:var(--tint);stroke-width:1.8;stroke-dasharray:3 3}

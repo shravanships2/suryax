@@ -183,7 +183,7 @@
     round: { short: 'Round', label: 'Round crown', r: (t) => Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)), trunk: 0.35, d: 0.55 },
     tall: { short: 'Tall', label: 'Tall and narrow (Ashoka)', r: (t) => Math.min(1, 0.55 + 6 * t) * Math.min(1, 1.9 * (1 - t)) ** 0.7, trunk: 0.06, d: 0.22 },
     wide: { short: 'Wide', label: 'Wide and spreading (Neem, Peepal)', r: (t) => Math.min(1, 0.5 + 5 * t) * Math.sqrt(Math.max(0, 1 - t * t)), trunk: 0.4, d: 1 },
-    palm: { short: 'Palm', label: 'Palm', r: (t) => Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)), trunk: 0.82, d: 0.35 },
+    palm: { short: 'Palm', label: 'Palm', h: 12000, r: (t) => Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)), trunk: 0.82, d: 0.35 },
   };
   const LEAVES = { dense: { label: 'Dense leaves', op: 0.85 }, thin: { label: 'Thin or few leaves', op: 0.45 } };
   /* a tree block of height h: { form, trunk, crownH, R (half the crown), op, slices: [{ z0, z1, r }] } above its foot */
@@ -892,19 +892,24 @@
     for (const w of W.by.values()) place(w, 0);
     for (const w of W.by.values()) { W.list.push(w); if (!w.parent) W.roots.push(w); }
     W.list.sort((a, b) => a.depth - b.depth);
-    // names people read: House, Mumty, Tank 1,000 L, Neighbour 2
-    let nn = 0;
+    // names people read: House, Staircase headroom, Water tank 1,000 L, Left neighbour
+    /* 7.0.0: a building beside the house by the side it stands on ("Left neighbour"), as one sees the house from the road: a number said nothing to a person on the roof. Two on one side: 1, 2 */
+    const nbs = W.list.filter((w) => w.kind === 'neighbour' && !w.parent && !w.b.name), H0 = W.list.find((w) => !w.parent && w.own && w.k.group === 'house' && w.poly), nSide = {}, nSeen = {};
+    const sideOfN = (w) => { const q = H0 && (H0.seen || H0.poly); if (!q) return 'other'; const s = w.b.side && q[w.b.side.i] ? w.b.side.i : onWall(q, w.c).i; return sideWord(q, s); };
+    for (const w of nbs) { w.at = sideOfN(w); nSide[w.at] = (nSide[w.at] || 0) + 1; }
     const counts = {};
-    for (const w of W.list) { const key = (w.own ? 'o' : 'n') + w.kind; counts[key] = (counts[key] || 0) + 1; }
+    // (7.0.0: a coconut palm is a tree by its form, and a thing of its own by its name)
+    const isPalm = (w) => w.kind === 'tree' && w.b.form === 'palm', keyOf = (w) => (w.own ? 'o' : 'n') + w.kind + (isPalm(w) ? '-palm' : '');
+    for (const w of W.list) { const key = keyOf(w); counts[key] = (counts[key] || 0) + 1; }
     const seen = {};
     for (const w of W.list) {
       const b = w.b;
       if (b.name) { w.label = b.name; continue; }
-      if (w.kind === 'neighbour' && !w.parent) { w.label = 'Neighbour ' + ++nn; continue; }
-      const key = (w.own ? 'o' : 'n') + w.kind;
+      if (w.kind === 'neighbour' && !w.parent) { nSeen[w.at] = (nSeen[w.at] || 0) + 1; w.label = w.at.charAt(0).toUpperCase() + w.at.slice(1) + ' neighbour' + (nSide[w.at] > 1 ? ' ' + nSeen[w.at] : ''); continue; }
+      const key = keyOf(w);
       seen[key] = (seen[key] || 0) + 1;
       // 6.14.2 (fifth paper, 3.7: "the tank 1,000 L"): the litres as a number is written
-      let l = w.k.label + (w.kind === 'tank' || w.kind === 'stand' ? ' ' + (b.litres || 1000).toLocaleString('en-IN') + ' L' : '');
+      let l = (isPalm(w) ? 'Coconut palm' : w.k.label) + (w.kind === 'tank' || w.kind === 'stand' ? ' ' + (b.litres || 1000).toLocaleString('en-IN') + ' L' : '');
       if (counts[key] > 1) l += ' ' + seen[key];
       w.label = l;
     }
@@ -959,7 +964,7 @@
   /* 6.3: a balcony or a chajja on the outside of a wall. wallPts: its outline, the side on the wall first
      (wall i of `poly`, its middle s along the wall, L long, P out from it). onWall: the point of the walls
      of `poly` nearest to q: { i, s, d, e }. wallOf: where such a block hangs: { i, s, L, P, e }. */
-  /* 'the house', 'the mumty', but 'Neighbour 2': a building by its own name in a sentence */
+  /* 'the house', 'the left neighbour', but 'Water tank 2': a thing by its name in a sentence */
   /* 6.14.1: a label inside a sentence or a title: small letters, but "AC" and the L of litres stay ("Length of the
      AC", "the tank 1,000 L") */
   const low = (label) => String(label).toLowerCase().replace(/\bac\b/g, 'AC').replace(/(\d) l\b/g, '$1 L');
@@ -1342,11 +1347,64 @@
   }
   /* 7.0.0: the outline of a building beside wall i of our house (of the part we use on a roof-only plan): as long as the wall, `deep` from front to back, `gap` from it. b.side = { i, gap }
      keeps where it was put, so it goes with its wall when the wall is measured (keepSides); a hand on it takes that away */
+  /* 7.0.0: the walls round a cut of the house: they meet at corners that point inwards, look at one and the same open corner, and are one side to a person on the roof. The walls of the cut that
+     wall i belongs to, in their order; [i] for a wall of its own, and where the roof goes on past one of them */
+  function cutOf(poly, i, cont) {
+    const n = poly.length, inward = (k) => { const a = poly[k % n], b = poly[(k + 1) % n], c = poly[(k + 2) % n]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) < -1e-6 * n && !(cont && (cont[k % n] || cont[(k + 1) % n])); };
+    let s = i;
+    for (let k = 1; k < n && inward((s + n - 1) % n); k++) s = (s + n - 1) % n;
+    const out = [s];
+    for (let k = s; out.length < n - 1 && inward(k); k = (k + 1) % n) out.push((k + 1) % n);
+    return out;
+  }
+  /* the side of the house a wall is on, as one sees the house from the road: by the way it looks, against the way the front (wall 1) looks */
+  function sideWord(poly, i) {
+    const a = G.edge(poly, 0).n, b = G.edge(poly, i % poly.length).n, t = (Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]) * 180) / Math.PI;
+    return Math.abs(t) <= 45 ? 'front' : Math.abs(t) >= 135 ? 'rear' : t > 0 ? 'right' : 'left';
+  }
   function besideWall(W, i, gap, deep) {
     const H = W.home;
     if (!H || !(H.poly || [])[i]) return null;
     const e = G.edge(H.poly, i), at = (s, d) => [e.a[0] + e.d[0] * s + e.n[0] * d, e.a[1] + e.d[1] * s + e.n[1] * d];
+    // 7.0.0: in the cut of an L, a T or a U a building fills that corner and no more (it stood 9 m deep before: on the road, in our own house, two of them in one place)
+    const cut = cutOf(H.poly, i, H.cont);
+    if (cut.length > 1) {
+      const n = H.poly.length, pts = cut.map((k) => H.poly[k]).concat([H.poly[(cut[cut.length - 1] + 1) % n]]).map((v) => v.slice()), back = pts.slice().reverse();
+      // (reversed it runs as every outline does: the walls of the cut are all its edges but the last, which is the open one)
+      const q = gap > 0 ? G.insetEdges(back, back.map((_, k) => (k < back.length - 1 ? gap : 0))) : back;
+      if (q && G.area(q) > 1e6) return G.round(q);
+    }
     return G.round(G.ccw([at(0, gap || 0), at(e.len, gap || 0), at(e.len, (gap || 0) + (deep || 9000)), at(0, (gap || 0) + (deep || 9000))]));
+  }
+  /* 7.0.0: the outline of a house changed to one with other walls (a corner cut out of it, or drawn again): for each new wall the old one it comes from (it looks the same way and has moved the
+     least), -1 for a new wall. Two walls on the line of one old wall (the front of a U) both come from it */
+  function wallsFrom(old, now) {
+    const A = G.ccw(old).map((_, i, q) => G.edge(q, i)), B = G.ccw(now).map((_, i, q) => G.edge(q, i)), pairs = [];
+    A.forEach((x, i) => B.forEach((y, j) => {
+      if (x.n[0] * y.n[0] + x.n[1] * y.n[1] < 0.9) return;
+      const s = [y.a, y.b].map((v) => (v[0] - x.a[0]) * x.d[0] + (v[1] - x.a[1]) * x.d[1]), over = Math.min(Math.max(...s), x.len) - Math.max(Math.min(...s), 0), off = Math.abs(((y.a[0] + y.b[0]) / 2 - x.a[0]) * x.n[0] + ((y.a[1] + y.b[1]) / 2 - x.a[1]) * x.n[1]);
+      if (over > 0) pairs.push({ i, j, off: Math.round(off / 50), over });
+    }));
+    pairs.sort((p, q) => p.off - q.off || q.over - p.over);
+    const from = B.map(() => -1), used = new Set();
+    for (const p of pairs) if (from[p.j] < 0 && (!used.has(p.i) || p.off < 2)) { from[p.j] = p.i; used.add(p.i); }
+    return from;
+  }
+  /* and what was said of a wall goes with it: its parapet or railing, its sunshade, that the roof goes on there, what stands beside it, what a thing on the roof is measured from. Before, the
+     building at the right side stood in the corner that was cut out at the front right, for it was "at wall 2" */
+  function reWall(plan, id, oldPts) {
+    const b = plan.blocks.find((x) => x.id === id), H = houseBlock(plan);
+    if (!b || !b.pts || !oldPts) return null;
+    const from = wallsFrom(oldPts, b.pts), n0 = oldPts.length, list = (o, k, none) => { if (!o || !Array.isArray(o[k])) return; const l = o[k].length === n0 ? from.map((i) => (i < 0 ? none : o[k][i])) : []; if (l.some((v) => v != null && v !== 0)) o[k] = l; else delete o[k]; };
+    list(b.par, 'hs', null); list(b.par, 'ts', null); list(b.par, 'ks', null); list(b, 'cont', 0);
+    if (b.ch && Array.isArray(b.ch.es)) { if (b.ch.es.length === n0) b.ch.es = from.map((i) => (i < 0 ? 1 : b.ch.es[i])); else delete b.ch.es; }
+    for (const x of plan.blocks) if (x.on === id && x.m && x.m.at) { const at = x.m.at.map((i) => from.indexOf(i)).filter((i) => i >= 0); x.m = Object.assign({}, x.m); if (at.length) x.m.at = at; else delete x.m.at; }
+    if (H && H.id === id) {
+      const was = (plan.site && plan.site.sides) || [];
+      if (was.length) plan.site.sides = from.map((i, wall) => { const s = was.find((y) => y && y.wall === i); return i >= 0 && s ? Object.assign({}, s, { wall }) : null; }).filter(Boolean);
+      for (const x of plan.blocks) if (x.side && !x.on) { const j = from.indexOf(x.side.i); if (j >= 0) x.side = Object.assign({}, x.side, { i: j }); else delete x.side; }
+    }
+    return from;
   }
   /* 7.0.0: how far past the part in use the roof is drawn at a side where it goes on (goesOn), but for the block `but`; 0 at a real wall */
   function reachOf(plan, W, i, but) {
@@ -1417,6 +1475,26 @@
   }
   /* the two distances the card of a thing names, to be held while something else of it changes */
   const heldBy = (W, w) => (w && w.parent && !(w.b && w.b.att) ? wallDists(W, w).slice(0, 2).map((d) => ({ i: d.i, d: d.d })) : []);
+  /* 7.0.0: the walls a thing on a roof is measured from (b.m.at): each distance that was typed (wall i now) and each wall it stands against. Its place is known (b.m.pos) when two of them
+     cross. One distance typed and the other skipped is half a place: the other one stays on the list of what is not measured. Beside the house one distance is all there is */
+  const crosses = (a, b) => Math.abs(a.n[0] * b.n[1] - a.n[1] * b.n[0]) > 0.2;
+  function measuredFrom(plan, S, id, i) {
+    const W = world(plan, S), w = W.by.get(id), b = plan.blocks.find((x) => x.id === id), P = w && w.parent ? W.by.get(w.parent) : null;
+    if (!b) return;
+    if (!P || !P.inner) { b.m = Object.assign({}, b.m, { pos: 1 }); return; }
+    const e = (k) => G.edge(P.inner, k), at = ((b.m && b.m.at) || []).filter((k) => k !== i && P.inner[k]).concat(i == null ? [] : i);
+    for (const z of wallDists(W, w)) if (Math.abs(z.d) <= 30 && !at.includes(z.i)) at.push(z.i);
+    b.m = Object.assign({}, b.m, { at });
+    if (at.some((k) => at.some((j) => j !== k && crosses(e(k), e(j))))) b.m.pos = 1;
+  }
+  /* the wall that crosses wall i and whose distance is known for the thing w: that number stays as it is when the one from wall i is typed. null: none is known */
+  function crossing(W, w, i) {
+    const m = (w.b && w.b.m) || {}, all = wallDists(W, w), g0 = gapTo(W, w, i);
+    if (!g0) return null;
+    const list = (m.at || []).map((k) => gapTo(W, w, k)).concat(all.filter((z) => Math.abs(z.d) <= 30), m.pos ? all : []);
+    const g = list.find((x) => x && x.i !== i && crosses(x.e, g0.e));
+    return g ? { i: g.i, d: g.d } : null;
+  }
   /* 7.0.0: a floor on a part of the roof of P, at its wall i: as long as that wall, `depth` deep on its own roof, flush with the walls below. Its outline is typed inside its own
      parapet (t thick; 0 none), as every roof of ours. null when the depth leaves nothing */
   function upperAt(P, i, depth, t) {
@@ -1498,6 +1576,6 @@
     p.site.sides = rest.sort((a, b) => a.wall - b.wall);
     return p;
   }
-  RP.plan = { RULES, pin, rulesOf, reachOf, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, measuredFrom, crossing, reachOf, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

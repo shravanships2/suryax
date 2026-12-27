@@ -179,7 +179,7 @@
         for (const op of o.options) {
           g.appendChild(h('button', { class: 'c', onclick: () => { api.close(); o.onPick(op.value, op); } },
             // 6.17.2: a colour shown as itself (the wall colours)
-            op.swatch ? h('span', { class: 'it swatch', style: { background: op.swatch } }) : op.icon ? h('span', { class: 'it soft', html: icon(op.icon, 18) }) : null,
+            op.swatch ? h('span', { class: 'it swatch', style: { background: op.swatch } }) : op.art ? h('span', { class: 'it art', html: op.art }) : op.icon ? h('span', { class: 'it soft', html: icon(op.icon, 18) }) : null,
             h('div', { class: 'm' }, h('div', { class: 't' + (op.danger ? ' red' : ''), text: op.label }), op.sub ? h('div', { class: 's', text: op.sub }) : null),
             op.on ? h('span', { class: 'ck on', html: icon('check', 14, 3.2) }) : null));
         }

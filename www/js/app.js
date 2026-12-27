@@ -613,14 +613,14 @@
     // panels that stand there already are part of the roof
     SC.build(bare ? Object.assign({}, res, { tables: res.tables.filter((g) => !g.ours), ours: [], la: [] }) : res, state.plan, sceneOpts(res));
   }
-  A.sceneSync = function () { if (state.res && !!state.noTables !== RP.adding.hide()) { draw(state.res); if (RP.sunmap) RP.sunmap.update(); } };
+  A.sceneSync = function () { if (state.res && !!state.noTables !== RP.adding.hide()) { draw(state.res); A.sunNow(); if (RP.sunmap) RP.sunmap.update(); } };
   A.evaluate = function (o) {
     o = o || {};
     if (!state.plan) return;
     let res;
     try { res = R.evaluate(state.plan, A.S); } catch (e) { console.log('ROOFAPP error evaluate ' + (e && e.stack)); return; }
     // the shade from before stays on show until it is counted again, if nothing moved
-    state.res = res;
+    state.res = res; state.resOf = state.plan;
     if (state.sel && ((state.sel.kind === 'block' && !res.W.by.has(state.sel.id)) || (state.sel.kind === 'table' && !res.tables.some((g) => g.id === state.sel.id)) || (state.sel.kind === 'la' && !(res.la || []).some((L) => L.id === state.sel.id && !L.none)) || (state.sel.kind === 'part' && !(res.elec && res.elec.parts.some((P) => P.id === state.sel.id && P.at && !P.gone))) || (state.sel.kind === 'cable' && !(res.elec && res.elec.cables.some((c) => c.id === state.sel.id))))) { state.sel = null; if (state.mode !== 'elec') state.mode = null; }
     // 6.8: the Electrical layout switched off (Undo, the plan's menu) ends its placing or laying
     if (state.mode === 'elec' && !res.elec) { state.mode = null; state.el = null; }
@@ -693,7 +693,8 @@
   const yearKey = (p) => { const S = RP.cities.settings(p, A.S); return JSON.stringify([p.blocks, p.tables, p.site.faces, p.solar, p.floorH || 0, A.S.floorH, S.checkFrom, S.checkTo, S.location, p.scope || 0, p.use || 0, p.la === undefined ? 'la' : p.la]); };
   A.year = function () {
     const p = state.plan, res = state.res;
-    if (!p || !res || state.busy) return Promise.resolve(null);
+    // (7.0.0: only with the result of this plan: for two frames while a plan opens the one on hand is still that of the plan before)
+    if (!p || !res || state.busy || state.resOf !== p) return Promise.resolve(null);
     const key = yearKey(p);
     if (state.year && state.year.key === key) return state.year.promise;
     const job = { key, data: null };
@@ -728,7 +729,9 @@
   /* the sun at the plan's day and time */
   A.sunNow = function () {
     if (!state.plan || !state.res) return;
-    const v = state.plan.view;
+    // 7.0.0: while a new plan is built up (no table stands yet) the roof is lit by the sun of 21 March, 11 am: at 10 am in December the parapet's shadow lay over the places where the
+    // things go. The plan's own day and time are untouched, and are back with the tables
+    const v = state.noTables && RP.adding.first1() ? { day: '3-21', time: 11 } : state.plan.view;
     SC.setSun(SH.sunAt(A.PS().location, state.res.W.faces, v.day, v.time));
     if (RP.sunmap) RP.sunmap.sun();
   };
