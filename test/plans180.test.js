@@ -11,10 +11,20 @@ const RP = globalThis.RP, S = RP.plan.SETTINGS, was = JSON.parse(fs.readFileSync
 
 test('7.0.0: the plans of build 180, worked out as then', async () => {
   assert.equal(was.plans.length, 24);
+  const moved = [];
   for (const x of was.plans) {
     const now = await results(RP, x.plan, S, x.of);
-    for (const k of Object.keys(x.was)) assert.deepEqual(JSON.parse(JSON.stringify(now[k] === undefined ? null : now[k])), x.was[k], x.name + ': ' + k);
+    const same = (r, k) => assert.deepEqual(JSON.parse(JSON.stringify(r[k] === undefined ? null : r[k])), x.was[k], x.name + ': ' + k);
+    for (const k of Object.keys(x.was)) {
+      // 28 Dec 2026: the layout keeps the door of a headroom open (RP.solar, doors). One of these plans had a column of its second table in the floor its door sweeps: that table stands 75 mm further
+      // off now, with the same panels and the same units; without the rule the layout is that of build 180
+      if (k === 'layout' && JSON.stringify(now.layout) !== JSON.stringify(x.was.layout)) {
+        moved.push(x.name); const [a, b] = [x.was.layout, now.layout]; assert.equal(b[1], a[1], x.name + ': panels'); assert.ok(Math.abs(b[2] - a[2]) < 0.01, x.name + ': units');
+        const doors = RP.solar.doors; RP.solar.doors = () => []; try { same(await results(RP, x.plan, S, x.of), k); } finally { RP.solar.doors = doors; }
+      } else same(now, k);
+    }
   }
+  assert.deepEqual(moved, ['example tight']);
 });
 test('7.0.0: an old plan opened and kept again: nothing of it is lost, a key nobody knows stays', () => {
   for (const x of was.plans) {
