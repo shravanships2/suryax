@@ -312,9 +312,12 @@
   LU.open = function () {
     const p = A.state.plan;
     if (!p) return;
-    let timer = 0;
-    const api = sheet({ title: 'Design link', sub: '3D page for the customer: the roof, the sun, the units, the approval', tall: true, cls: 'lk', content: (me) => body(me), onClose: () => clearInterval(timer) });
-    const ask = () => { if (LU.of(p.id)) LU.refresh(p.id).then((x) => { if (x && api.isOpen()) { api.refresh(); draw(); } }).catch(() => {}); };
+    // 7.0.0: drawn again whenever what it shows is not what is known now. The answer may have come through another question asked at the same moment (the Share tab under this
+    // sheet asks too): then this one brings nothing new, and the signature of the customer stayed out of the sheet
+    let timer = 0, seen = '';
+    const known = () => JSON.stringify([mine().all[p.id] || null, LU.of(p.id) || null]);
+    const api = sheet({ title: 'Design link', sub: '3D page for the customer: the roof, the sun, the units, the approval', tall: true, cls: 'lk', content: (me) => { seen = known(); return body(me); }, onClose: () => clearInterval(timer) });
+    const ask = () => { if (LU.of(p.id)) LU.refresh(p.id).then(() => { if (api.isOpen() && known() !== seen) { api.refresh(); draw(); } }).catch(() => {}); };
     ask();
     timer = setInterval(() => { if (!document.hidden) ask(); }, 20000);
     return api;

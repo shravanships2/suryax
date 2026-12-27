@@ -85,19 +85,25 @@
   }
   function position() {
     const g = main, gaps = ST.gaps(), res = u.res, over = [].concat(...res.ours.map((t) => (t.fit && t.fit.out) || []));
-    const name = { front: 'Front', rear: 'Rear', left: 'Left', right: 'Right' };
+    // 7.0.0: the sides of his house as he knows them, the front at the road, and not those of the table, which can stand across it (a house that faces east: its front parapet was "Right").
+    // Two lines to one side (a table at an angle): the directions of the compass
+    const way = (q) => { const x = q.b[0] - q.a[0], y = q.b[1] - q.a[1]; return Math.abs(x) > Math.abs(y) ? (x > 0 ? 'Right' : 'Left') : y > 0 ? 'Rear' : 'Front'; };
+    const two = new Set(gaps.map(way)).size < gaps.length, cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    const name = (q) => (two ? cap(LK.facesWord(RP.plan.bearingOf(res.W, [q.b[0] - q.a[0], q.b[1] - q.a[1]]))) : way(q));
+    const order = ['Front', 'Right', 'Rear', 'Left'];
+    gaps.sort((q, r) => (two ? 0 : order.indexOf(way(q)) - order.indexOf(way(r))));
     const area = res.ours.reduce((a, t) => a + t.Wu * t.Dv, 0), roofs = [...new Map(res.ours.filter((t) => t.surf && t.surf.inner).map((t) => [t.surf.id, t.surf])).values()], part = roofs.some((s) => s.cont), roof = roofs.reduce((a, s) => a + (s.cont ? RP.plan.measured(s).area : Math.abs(G.area(s.inner))), 0);   // (a part of a roof: the area that was measured, not the roof as it is drawn)
     const where = res.ours.length > 1 ? res.ours.length + ' tables of panels' : 'One table of ' + res.count + ' panels';
     return long('position', 'Position on the roof',
       h('p', { text: where + ', facing ' + facing() + '.' + (over.length ? ' The panels reach past the parapet by up to ' + mmt(Math.max(...over.map((o) => o.mm))) + ' (' + feet(Math.max(...over.map((o) => o.mm))) + ').' : gaps.length ? ' Distance to the parapet:' : '') }),
-      gaps.length ? h('dl', { class: 'four' }, gaps.map((q) => h('div', {}, h('dt', { text: name[q.side] }), h('dd', {}, h('span', { text: mmt(q.mm) }), h('small', { text: feet(q.mm) }))))) : null,
+      gaps.length ? h('dl', { class: 'four' }, gaps.map((q) => h('div', {}, h('dt', { text: name(q) }), h('dd', {}, h('span', { text: mmt(q.mm) }), h('small', { text: feet(q.mm) }))))) : null,
       h('p', { class: 'fine', text: 'The panels take ' + sqm(area) + ' (' + sqft(area) + ') of the ' + sqm(roof) + ' (' + sqft(roof) + ') ' + (part ? 'of the roof in use.' : 'inside the parapet.') }));
   }
   function structure() {
     const [lo, hi] = heights(), free = RP.types.ofPlan(u.plan, u.S).group === 'elevated', person = 1727;
     return part('structure', free ? 'Raised structure' : 'Structure',
-      h('p', { text: free ? 'The panels stand ' + feet(lo) + ' above the roof at the front and ' + feet(hi) + ' at the rear. The roof below remains free for use.' : 'The panels stand ' + mmt(lo) + ' (' + feet(lo) + ') above the roof at the front and ' + mmt(hi) + ' (' + feet(hi) + ') at the rear.' }),
-      rows([['Height, front edge', mmt(lo), feet(lo)], ['Height, rear edge', mmt(hi), feet(hi)], ['Tilt', Math.round(main.tiltDeg) + '\u00b0', 'facing ' + facing()], ['Structure', RP.types.clientText(u.plan, u.S)]]),
+      h('p', { text: free ? 'The panels stand ' + feet(lo) + ' above the roof at the lower edge and ' + feet(hi) + ' at the upper edge. The roof below remains free for use.' : 'The panels stand ' + mmt(lo) + ' (' + feet(lo) + ') above the roof at the lower edge and ' + mmt(hi) + ' (' + feet(hi) + ') at the upper edge.' }),
+      rows([['Height, lower edge', mmt(lo), feet(lo)], ['Height, upper edge', mmt(hi), feet(hi)], ['Tilt', Math.round(main.tiltDeg) + '\u00b0', 'facing ' + facing()], ['Structure', RP.types.clientText(u.plan, u.S)]]),
       free ? h('p', { class: 'fine', text: 'The person in the view is ' + feet(person) + ' tall.' }) : null);
   }
   /* The shade over the year in the one line the document, the message and the video say it (R.clientLine: the main line of the design, for its city; the thin line of the arrester

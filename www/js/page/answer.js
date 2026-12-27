@@ -90,7 +90,7 @@
     return [
       ['System size', kwp(res.kwp) + ', ' + res.count + ' panels of ' + SY.panelText()],
       ['Position of the panels', 'As shown on the roof plan'],
-      ['Height above the roof', feet(low) + ' at the front, ' + feet(high) + ' at the rear'],
+      ['Height above the roof', feet(low) + ' at the lower edge, ' + feet(high) + ' at the upper edge'],
       ['Structure', RP.types.clientText(u.plan, u.S)],
     ];
   }

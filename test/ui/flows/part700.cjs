@@ -40,7 +40,7 @@ const flow = async (T, KIT) => {
   await p.route('**/sample.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(D) }));
   await p.goto(BASE.replace(/[^/]*$/, '') + 'design.html?c=sample');
   await p.waitForFunction(() => document.body.classList.contains('ready') || document.body.classList.contains('gone'), null, { timeout: 90000 }); await wait(600);
-  const page = await ev(() => ({ ready: document.body.classList.contains('ready'), text: document.body.innerText.replace(/\s+/g, ' '), gaps: RP.stage.gaps().map((g) => g.side), pos: document.querySelector('[data-part=position]').innerText.replace(/\s+/g, ' ') }));
-  ok('the customer\'s page: the panels\' distance to the two real walls only, the area of the roof in use', page.ready && page.gaps.length === 2 && /of the roof in use/.test(page.pos) && !/inside the parapet/.test(page.pos) && !bad(page.text).length, [page.gaps, page.pos, bad(page.text)]);
+  const page = await ev(() => ({ ready: document.body.classList.contains('ready'), text: document.body.innerText.replace(/\s+/g, ' '), gaps: [...document.querySelectorAll('[data-part=position] .four dt')].map((e) => e.innerText), pos: document.querySelector('[data-part=position]').innerText.replace(/\s+/g, ' ') }));
+  ok('the customer\'s page: the panels\' distance to the two real walls only, by their name on his house (front, right), the area of the roof in use', page.ready && page.gaps.join() === 'Front,Right' && /of the roof in use/.test(page.pos) && !/inside the parapet/.test(page.pos) && !bad(page.text).length, [page.gaps, page.pos, bad(page.text)]);
 };
 module.exports = { name: 'part700', seconds: 60, flow };
