@@ -36,11 +36,21 @@ const flow = async (T, KIT) => {
   await p.unroute('**/sample.json'); await p.route('**/sample.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: H }));
   await p.goto(BASE.replace(/[^/]*$/, '') + 'design.html?c=sample');
   await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 90000 }); await wait(500);
-  const see = (part) => p.evaluate(async (k) => {
-    window.scrollTo(0, RP.page.anchors()[RP.stage.parts.indexOf(k)]); await new Promise((r) => setTimeout(r, 200)); RP.stage.rest(); RP.stage.rest();
-    const o = {}; for (const id of ['hr0', 'tk0', 'hr2', 'tk2']) { let v = 0; RP.scene.group('b:' + id).traverse((x) => { if (x.isMesh) for (const m of [].concat(x.material)) v = Math.max(v, m.opacity); }); o[id] = Math.round(v * 100) / 100; }
+  // (asked until the page has got there: on the build machine a scroll takes a while to reach the view)
+  const IDS = ['hr0', 'tk0', 'hr2', 'tk2'], see = async (part) => {
+    let o = null;
+    for (let n = 0; n < 40; n++) {
+      o = await p.evaluate(([k, ids]) => {
+        window.scrollTo(0, RP.page.anchors()[RP.stage.parts.indexOf(k)]); RP.stage.rest(); RP.stage.rest();
+        const o = {}; for (const id of ids) { let v = 0; RP.scene.group('b:' + id).traverse((x) => { if (x.isMesh) for (const m of [].concat(x.material)) v = Math.max(v, m.opacity); }); o[id] = Math.round(v * 100) / 100; }
+        return o;
+      }, [part, IDS]);
+      const clear = Object.values(o).filter((v) => v < 0.2).length;
+      if (part === 'structure' ? clear === 2 : clear === 0) break;
+      await wait(150);
+    }
     return o;
-  }, part);
+  };
   const st = await see('structure'), po = await see('position'), su = await see('sun'), back = await see('structure'), clear = Object.keys(st).filter((k) => st[k] < 0.2);
   ok('Raised structure: the staircase headroom before it and the tank on it are clear there, the one behind it is not; everything is solid again in the other parts', clear.length === 2 && clear[0].slice(2) === clear[1].slice(2) && Object.values(st).filter((v) => v === 1).length === 2 && Object.values(po).concat(Object.values(su)).every((v) => v === 1) && JSON.stringify(back) === JSON.stringify(st), { st, po, su, back });
 };
