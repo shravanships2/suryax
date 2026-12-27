@@ -58,7 +58,8 @@ Only on his words "go live":
 
 ## A preview of the customer's page that is not on the web
 
-`node tools/web-preview.mjs <folder> <design.json> [<name>=<design.json> ...]` writes a folder that opens by itself: the app's own files, a design beside them, nothing sent anywhere. Published as a Claude artifact it has a link only he can open.
+`node tools/web-preview.mjs <folder> <design.json> [<name>=<design.json> ...]` writes a folder that opens by itself: the app's own files, a design beside them, nothing sent anywhere. Published as a Claude artifact it has a link only he can open: **"SuryaX customer page preview"**,
+https://claude.ai/artifact/1MdqWSx8eTtPRYiAkDzBHk (a corner house in Agra; with `#terrace` at the end a shared terrace in Chennai, with `#headroom` a roof whose headrooms stand in the way). A new state goes onto the same one (`slug`, `base_version`).
 
 ## The copies in the project STG on claude.ai
 

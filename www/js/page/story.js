@@ -103,7 +103,7 @@
     const [lo, hi] = heights(), free = RP.types.ofPlan(u.plan, u.S).group === 'elevated', person = 1727;
     return part('structure', free ? 'Raised structure' : 'Structure',
       h('p', { text: free ? 'The panels stand ' + feet(lo) + ' above the roof at the lower edge and ' + feet(hi) + ' at the upper edge. The roof below remains free for use.' : 'The panels stand ' + mmt(lo) + ' (' + feet(lo) + ') above the roof at the lower edge and ' + mmt(hi) + ' (' + feet(hi) + ') at the upper edge.' }),
-      rows([['Height, lower edge', mmt(lo), feet(lo)], ['Height, upper edge', mmt(hi), feet(hi)], ['Tilt', Math.round(main.tiltDeg) + '\u00b0', 'facing ' + facing()], ['Structure', RP.types.clientText(u.plan, u.S)]]),
+      rows([['Lower edge', mmt(lo), feet(lo)], ['Upper edge', mmt(hi), feet(hi)], ['Tilt', Math.round(main.tiltDeg) + '\u00b0', 'facing ' + facing()], ['Structure', RP.types.clientText(u.plan, u.S)]]),
       free ? h('p', { class: 'fine', text: 'The person in the view is ' + feet(person) + ' tall.' }) : null);
   }
   /* The shade over the year in the one line the document, the message and the video say it (R.clientLine: the main line of the design, for its city; the thin line of the arrester
