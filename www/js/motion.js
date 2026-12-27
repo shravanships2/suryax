@@ -271,7 +271,7 @@
   const end = () => { const r = runs, f = after; runs = []; after = []; sliding = 0; for (const a of r) a.cancel(); for (const x of f) x(); };
   M.end = end;
   M.moving = () => runs.length > 0;
-  const move = (el, frames, ms) => { const a = el.animate(frames, { duration: ms, easing: SPRING }); runs.push(a); a.onfinish = () => { runs = runs.filter((x) => x !== a); if (!runs.length && !sliding) end(); }; };
+  const move = (el, frames, ms) => { const a = el.animate(frames, { duration: ms, easing: SPRING, id: 'move' }); runs.push(a); a.onfinish = () => { runs = runs.filter((x) => x !== a); if (!runs.length && !sliding) end(); }; };
   // (what is new is a quarter there in its first picture: from nothing the tray was empty for two of them)
   const TABS = ['build', 'solar', 'sun', 'elec', 'share'], home0 = 'translate3d(0,0,0)', PALE = 0.25;
   /* the tray shows something else (app.js, renderTray). was, is: { tab, step, card } before and now; box: where the tray stands. A tab or a step comes in from its own side of the bar; a card opens at the row or the

@@ -88,7 +88,7 @@ async function session(browser, fn, name) {
   const late = MOVES.has(name) ? null : () => new Promise((done) => {
     let n = 0; const end = setTimeout(done, 5000), go = () => {
       if (++n < 3) { requestAnimationFrame(go); return; }
-      const on = document.getAnimations ? document.getAnimations().filter((a) => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition && a.playState === 'running') : [];
+      const on = document.getAnimations ? document.getAnimations().filter((a) => ((typeof CSSTransition !== 'undefined' && a instanceof CSSTransition) || a.id === 'move') && a.playState === 'running') : [];
       Promise.race([Promise.all(on.map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))]).then(() => { clearTimeout(end); done(); });
     };
     if (document.hidden) { clearTimeout(end); done(); return; }
