@@ -531,7 +531,7 @@
       const on = W.list.filter((w) => w.own && w.id !== H.id && w.kind !== 'part' && w.kind !== 'floor');
       // a floor over a part of the roof is a roof of its own
       const upper = W.list.filter((w) => w.own && (w.kind === 'part' || w.kind === 'floor'));
-      const sizeOf = (w) => { const q = w.inner || w.poly; return PL.isRect(w.b.pts) ? U.mm(Math.round(G.edge(q, 0).len)) + ' × ' + U.mm(Math.round(G.edge(q, 1).len)) + ' mm' : (Math.abs(G.area(q)) / 1e6).toFixed(1) + ' m²'; };
+      const sizeOf = (w) => { const q = PL.measured(w).poly; return PL.isRect(w.b.pts) ? U.mm(Math.round(G.edge(q, 0).len)) + ' × ' + U.mm(Math.round(G.edge(q, 1).len)) + ' mm' : (Math.abs(G.area(q)) / 1e6).toFixed(1) + ' m²'; };
       const around = W.list.filter((w) => !w.own && !w.parent);
       // panels of another installer on our own roofs (the plan Extension of an existing plant)
       const existing = res.tables.filter((g) => !g.ours && (W.by.get(g.t.on) || {}).own).reduce((n, g) => n + g.count, 0);

@@ -127,7 +127,8 @@
     // 6.15.1: To measure (once the shade is counted, for its weights)
     if (sh === 'tomeasure') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); RP.share.toMeasure(); }
     // 6.17.4: the measurement run started (sheet=run: the pad of its first number, the dimension on the model)
-    if (sh === 'run') { for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100)); const R = RP.report, st = A.state; if (!st.res.shade) R.shadeOf(st.plan, A.S, st.res); const list = A.measureNow(); RP.build.runMeasure(R.measureOrder(list, R.weigh(st.plan, A.S, st.res, list))); }
+    // (7.0.0: the run of the app: what is required, once the engine has worked it out)
+    if (sh === 'run') { for (let i = 0; i < 400 && !A.needs(); i++) await new Promise((r) => setTimeout(r, 100)); RP.adding.measure(); }
     if (sh && sh.startsWith('settings')) RP.share.settings(sh.split('-')[1]);
     if (sh === 'direction') RP.build.direction();
     if (sh === 'fits') RP.solarui.fitsHere();

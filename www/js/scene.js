@@ -3016,8 +3016,11 @@
     allLight();
     for (const f of listeners) f();
     glint(view());
+    if (marks) marks.visible = false;   // (7.0.0: as SC.shot: the picture that is sent has no outline of the working view)
     renderer.render(scene, view());
-    return renderer.domElement.toDataURL('image/png');
+    const out = renderer.domElement.toDataURL('image/png');
+    if (marks) { marks.visible = true; SC.request(); }
+    return out;
   };
   /* A picture of the scene at a size of its own, for the design document: the view is drawn once at
      w by h pixels and copied to a canvas, then the screen view is put back as it was. setup() places
@@ -3038,6 +3041,7 @@
     shotSize = [w, h];
     for (const t of exTags) t.visible = false;   // 6.18.0: a picture of the document carries no tag of the screen
     for (const t of workMarks) t.visible = false;   // 6.18.2: nor a mark of the working view
+    if (marks) marks.visible = false;   // 7.0.0: nor an outline of it (what is picked, the line round the part of a roof in use): the site as built
     try {
       renderer.setPixelRatio(1);
       renderer.setSize(w * k, h * k, false);
@@ -3066,6 +3070,7 @@
       c.drawImage(renderer.domElement, 0, 0, w * k, h * k, 0, 0, w, h);
     } finally {
       shotSize = null;
+      if (marks) marks.visible = true;
       renderer.setPixelRatio(pr);
       setLens(aspect);
       resize();
@@ -3257,6 +3262,7 @@
         allLight(true);
         for (const t of exTags) t.visible = false;
         for (const t of workMarks) t.visible = false;
+        if (marks) marks.visible = false;
         renderer.render(scene, camera);
         return renderer.domElement;
       },
@@ -3265,6 +3271,7 @@
         open = false;
         shotSize = null;
         paused = was;
+        if (marks) marks.visible = true;
         renderer.setPixelRatio(pr);
         setLens(aspect);
         resize();

@@ -443,9 +443,8 @@
           const fh = PL.fromHouse(W, Object.assign({}, w, { c: [w.c[0] + dx, w.c[1] + dy], poly: pts }));
           drag.tag = [U.m(fh.d, 1) + ' from the house', Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing)];
         } else {
-          const ref = P2 ? P2.inner : W.house && W.house.id !== w.id ? W.house.poly : null;
-          const ds = ref ? PL.distsFrom(pts, ref, !!P2) : [];
-          drag.tag = [(P2 ? 'On the ' + RP.plan.low(P2.label) : 'On the ground')].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + (P2 ? ' from wall ' : ' gap to wall ') + (d.i + 1)));
+          const ds = P2 ? PL.fromWalls(pts, P2) : W.home && W.home.id !== w.id ? PL.distsFrom(pts, W.home.poly, false) : [];
+          drag.tag = [(P2 ? 'On the ' + RP.plan.low(P2.label) : 'On the ground')].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + (P2 ? ' from ' : ' gap to ') + PL.sideName(d)));
         }
         if (stop) drag.tag.push('Against ' + PL.theName(stop.label));
         drag.at = [w.c[0] + dx, w.c[1] + dy, base + w.h];
@@ -489,9 +488,9 @@
         SC.mark(marks);
         const g2 = first.g2;
         SC.shift(drag.keys, dx, dy, g2.base - g.base + ((first.f2.dz || 0) - (g.dz || 0)));
-        const ds = g2.surf ? PL.distsFrom(g2.blockFoot || g2.foot, g2.surf.inner, true) : [];
-        drag.tag = !g.ours ? [RP.solarui.where(g2)].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + ' from wall ' + (d.i + 1)))
-          : fit.ok ? [g2.kg ? SO.fitText(g2) : 'Fits'].concat(ds.map((d) => (g2.kg ? 'Blocks ' : '') + U.mm(d.d) + ' from wall ' + (d.i + 1))) : [fit.why];
+        const ds = g2.surf ? PL.fromWalls(g2.blockFoot || g2.foot, g2.surf) : [];
+        drag.tag = !g.ours ? [RP.solarui.where(g2)].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + ' from ' + PL.sideName(d)))
+          : fit.ok ? [g2.kg ? SO.fitText(g2) : 'Fits'].concat(ds.map((d) => (g2.kg ? 'Blocks ' : '') + U.mm(d.d) + ' from ' + PL.sideName(d))) : [fit.why];
         drag.bad = !fit.ok;
         drag.at = [g.t.cx + dx, g.t.cy + dy, g2.base + g2.back0 + (first.f2.dz || 0)];
       }
@@ -624,9 +623,9 @@
         // where it cannot stand (past the parapet, on a thing) it stays at the last place it could
         if ((!inn || G.inPoly(inn, nx, ny)) && !(S && PL.clash(W, plate, S.id, [], {}))) d.ok = [nx, ny];
         SC.shift(keys, d.ok[0] - L.at[0], d.ok[1] - L.at[1], 0);
-        const ds = S ? PL.distsFrom([d.ok], S.inner, true) : [];
+        const ds = S ? PL.fromWalls([d.ok], S) : [];
         d.at = [d.ok[0], d.ok[1], L.tip[2]];
-        d.tag = ds.slice(0, 2).map((x) => 'Wall ' + (x.i + 1) + ': ' + U.mm(x.d));
+        d.tag = ds.slice(0, 2).map((x) => PL.sideName(x).replace(/^./, (c) => c.toUpperCase()) + ': ' + U.mm(x.d));
         showTag();
       };
       d.commit = () => {
@@ -920,7 +919,7 @@
     if (st.res && st.sel) {
       if (st.sel.kind === 'block') {
         const w = A.block(st.sel.id);
-        if (w) marks.push({ poly: w.round ? G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 28) : w.poly, z: topZ(w), w: 80 });
+        if (w) marks.push({ poly: w.round ? G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 28) : w.cont ? w.part : w.poly, z: topZ(w), w: 80 });
         // 6.10: the floor the mumty's door sweeps as it opens out, green when clear, red when something is in the way
         // 6.11 (Bharat, 10 Dec: "don't show the opening of door thing ... only when we wanna check it ... and give warning
         // if it is colliding otherwise don't show it by default"): while its Door sheet is open, or when it is blocked
@@ -951,7 +950,8 @@
     const st = A.state, z = topZ(w);
     const shapeMode = st.mode === 'shape' && w.b.pts;
     // 6.14: the corners and the lengths of a roof typed inside its parapet are those of the inside face
-    const poly = w.round ? null : shapeMode && w.ins ? w.inner : w.poly;
+    // (7.0.0: of a part of a roof always the part, never the roof as it is drawn past it)
+    const poly = w.round ? null : w.cont || (shapeMode && w.ins) ? PL.measured(w).poly : w.poly;
     const cs = scr(w.c[0], w.c[1], z);
     if (!cs) return;
     // how big the block is on the screen: handles go outside it, so a finger on it moves it (a handle that

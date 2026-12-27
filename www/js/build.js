@@ -260,7 +260,7 @@
       } else if (x.what === 'height') add('Height of ' + PL.theName(w.label), (b, run) => typeHeight(b, run));
       else if (x.what === 'parapet') { if (!(w.b.par && (w.b.par.hs || w.b.par.ks || (Array.isArray(w.b.par.secs) && w.b.par.secs.length)))) add('Parapet height of ' + PL.theName(w.label), (b, run) => typeParapet(b, run)); }
       else if (x.what === 'pos' && w.parent) {
-        PL.wallDists(W, w).slice(0, 2).forEach((d0) => add('From wall ' + (d0.i + 1) + ' to ' + PL.theName(w.label), (b, run) => { const d = wallDist(A.state.res.W, b, d0.i); return d ? typeDist(b, d, run) : false; }));
+        PL.wallDists(W, w).slice(0, 2).forEach((d0) => add('From ' + PL.sideName(d0) + ' to ' + PL.theName(w.label), (b, run) => { const d = wallDist(A.state.res.W, b, d0.i); return d ? typeDist(b, d, run) : false; }));
       } else if (x.what === 'pos' && w.kind === 'neighbour') {
         add('Gap from ' + PL.theName(w.label) + ' to the house', (b, run) => { const d = PL.wallDists(A.state.res.W, b)[0]; return d ? typeDist(b, d, run) : false; });
       } else if (x.what === 'pos') {
@@ -582,7 +582,7 @@
     if (wo) return ' · ' + U.mm(Math.round(wo.L)) + ' × ' + U.mm(Math.round(wo.P));
     if (w.round || !w.b.pts) return w.b.d ? ' · ⌀ ' + U.mm(Math.round(w.b.d)) : '';
     if (!PL.isRect(w.b.pts)) return ' · ' + w.poly.length + ' walls';
-    const q = w.ins ? w.inner : G.ccw(w.b.pts);
+    const q = w.ins && !w.cont ? w.inner : G.ccw(w.b.pts);   // (of a part of a roof the part, as it was typed)
     return ' · ' + U.mm(Math.round(G.edge(q, 0).len)) + ' × ' + U.mm(Math.round(G.edge(q, 1).len)) + (w.ins ? ' inside' : '');
   }
   const tri = (key, cells, label) => { const l = cells.filter(Boolean); return l.length ? h('div', { class: 'tri' + (l.length === 3 ? '' : ' n' + l.length), data: { row: key } }, label ? h('small', { class: 'trl', text: label }) : null, l) : null; };
@@ -640,7 +640,8 @@
   }
   /* the outline: Edit corners and Redraw outline, always in sight */
   /* 6.14: the area of a roof typed inside its parapet is the area inside it */
-  const areaIn = (w) => (w.ins ? Math.abs(G.area(w.inner)) : w.area);
+  // 7.0.0: of a part of a roof the part, by its own sides (PL.measured), never the roof as it is drawn past it
+  const areaIn = (w) => PL.measured(w).area;
   function outlineRow(w) {
     const n = w.poly.length, rect = PL.isRect(w.b.pts);
     return h('div', { class: 'cd wide', data: { row: 'outline' } }, rowHead('Outline', (rect ? 'Rectangle · 4 walls' : n + ' walls') + ' · ' + (areaIn(w) / 1e6).toFixed(1) + ' m²' + (w.ins ? ' inside' : '')),
@@ -650,9 +651,10 @@
   function edgeWords(w) {
     const E = w.par ? w.par.edges : null, n = w.poly.length;
     if (!E) return ['No parapet', 'A parapet or a railing on any wall'];
-    const par = [], rail = [], none = [], secs = [], open = [];
-    E.forEach((e, i) => { if (e.rail) rail.push(i + 1); else if (e.open) open.push(i + 1); else if (e.wall > 0) par.push(i + 1); else none.push(i + 1); for (const x of e.secs || []) secs.push({ i: i + 1, h: x.h }); });
-    const list = (a) => (a.length === n ? 'all walls' : (a.length === 1 ? 'wall ' : 'walls ') + a.join(', '));
+    // (a side where the roof goes on has no edge: it is not a wall without a parapet)
+    const par = [], rail = [], none = [], secs = [], open = [], real = n - (w.cont || []).filter(Boolean).length;
+    E.forEach((e, i) => { if (w.cont && w.cont[i]) return; if (e.rail) rail.push(i + 1); else if (e.open) open.push(i + 1); else if (e.wall > 0) par.push(i + 1); else none.push(i + 1); for (const x of e.secs || []) secs.push({ i: i + 1, h: x.h }); });
+    const list = (a) => (a.length === n || (a.length === real && real > 2) ? 'all walls' : (a.length === 1 ? 'wall ' : 'walls ') + a.join(', '));
     const hs = [...new Set(par.map((i) => E[i - 1].wall))], out = [];
     if (par.length) out.push('Parapet ' + (hs.length === 1 ? U.mm(hs[0]) : 'by wall') + ' · ' + list(par));
     if (open.length) out.push('Perforated ' + U.mm(E[open[0] - 1].wall) + ' · ' + list(open));
@@ -678,7 +680,7 @@
     if (w.body) svg += '<polygon points="' + w.body.map((q) => P(q).map(f).join(',')).join(' ') + '" fill="none" stroke="#8A8F98" stroke-width="1.2" stroke-dasharray="4 3"/>';
     for (let i = 0; i < n; i++) {
       const e = G.edge(w.poly, i), E = w.par ? w.par.edges[i] : null;
-      const pcs = E ? PL.parPieces(w, i) : [{ s0: 0, s1: e.len, h: 0, solid: 0 }];
+      const pcs = w.cont && w.cont[i] ? [] : E ? PL.parPieces(w, i) : [{ s0: 0, s1: e.len, h: 0, solid: 0 }];   // (none drawn where the roof goes on)
       const at = (sv) => P([e.a[0] + e.d[0] * sv, e.a[1] + e.d[1] * sv]);
       const inn = P([e.a[0] - e.n[0] * 1000, e.a[1] - e.n[1] * 1000]), base = P(e.a), len = Math.hypot(inn[0] - base[0], inn[1] - base[1]) || 1, iv = [(inn[0] - base[0]) / len, (inn[1] - base[1]) / len];
       for (const pc of pcs) {
@@ -808,10 +810,13 @@
       const chip = (label, on, fn, key) => h('button', { class: 'chip' + (on ? ' on' : ''), data: { edge: key }, text: label, onclick: () => { refused = null; fn(); setTimeout(() => api.refresh(), 0); } });
       const out = [h('div', { class: 'edgeart' }, h('span', { html: B.edgeSvg(w, 300, 178, { nums: true, pad: 30, th: 6, tick: 7, front: w.kind === 'house', things: true }) }),
         h('div', { class: 'edgekey', html: '<i class="k1"></i>Parapet <i class="k2"></i>Railing <i class="k3"></i>Section <i class="k4"></i>None' }))];
+      const M = PL.measured(w);
       for (let i = 0; i < n; i++) {
         const e = G.edge(w.poly, i), kd = kindOf(i), face = RP.sun.compass(PL.bearingOf(W, e.n));
+        // 7.0.0, a part of a roof: where the roof goes on there is no edge to set
+        if (M.sides[i].goes) { out.push(h('div', { class: 'lbl edgel', data: { goes: i } }, h('span', { text: 'Side ' + (i + 1) + ' · faces ' + face + ' · the roof continues' }))); continue; }
         const val = kd === 'rail' ? U.mm(R.h) : kd === 'par' || kd === 'open' ? U.mm(E[i].wall) + (E[i].secs ? ' · section' : '') : E && E[i].secs ? 'section' : 'None';
-        out.push(h('div', { class: 'lbl edgel' }, h('span', { text: 'Wall ' + (i + 1) + ' · faces ' + face + ' · ' + U.mm(Math.round(e.len)) + ' long' }),
+        out.push(h('div', { class: 'lbl edgel' }, h('span', { text: 'Wall ' + (i + 1) + ' · faces ' + face + ' · ' + U.mm(Math.round(M.part ? M.sides[i].len : e.len)) + ' long' }),
           kd === 'par' || kd === 'open' ? h('button', { class: 'lk', text: val, onclick: () => pad({ back: api, title: 'Parapet on wall ' + (i + 1), usual: [300, 1500], usualName: 'a parapet height', sub: 'Roof surface to the top of the parapet on this wall.', value: E[i].wall, min: 50, max: 3000, presets: PAR_H, onDone: (x) => setPar((par, nn) => { par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); par.hs[i] = x === par.h ? null : x; }) }) }) : h('span', { class: 'ev', text: val })));
         out.push(h('div', { class: 'chips', data: { wall: i } },
           chip('Parapet', kd === 'par', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = null; par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); if (par.hs[i] === 0) par.hs[i] = null; if (!(par.h > 0)) par.h = low ? 200 : A.S.parapetH; }), 'par'),
@@ -1304,7 +1309,7 @@
       cells.push(cell('Direction from the house', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) }), h('small', { text: 'from north' })), () => directionSheet(w, fh), m.pos ? '' : 'ask'));
       return;
     }
-    for (const d of PL.wallDists(W, w)) cells.push(lenCell(d.inside ? 'From wall ' + (d.i + 1) : 'Gap to wall ' + (d.i + 1), Math.max(0, d.d), !!m.pos, () => typeDist(w, d)));
+    for (const d of PL.wallDists(W, w)) cells.push(lenCell((d.inside ? 'From ' : 'Gap to ') + PL.sideName(d), Math.max(0, d.d), !!m.pos, () => typeDist(w, d)));
   }
   /* 6.5: a big distance in metres, with the feet under it */
   const lenM = (mm) => h('span', { class: 'ln' }, h('b', { class: 'num', text: U.m(mm, 1) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(mm) }) : null);
@@ -1335,7 +1340,7 @@
     ] });
   }
   function typeDist(w, d, run) {
-    pad({ run, dim: () => dimDist(w, d), title: (d.inside ? 'From wall ' : 'Gap to wall ') + (d.i + 1) + (d.inside ? ' to ' + PL.theName(w.label) : ''), sub: d.inside ? null : 'From the wall of the house to the nearest side of the ' + RP.plan.low(w.label) + '.', value: Math.max(0, d.d), min: 0, max: 100000,
+    pad({ run, dim: () => dimDist(w, d), title: (d.inside ? 'From ' : 'Gap to ') + PL.sideName(d) + (d.inside ? ' to ' + PL.theName(w.label) : ''), sub: d.line ? 'From the end of the area in use to the nearest side of the ' + RP.plan.low(w.label) + '.' : d.inside ? null : 'From the wall of the house to the nearest side of the ' + RP.plan.low(w.label) + '.', value: Math.max(0, d.d), min: 0, max: 100000,
       link: d.inside ? () => { const o = across(w, d); return o ? { text: '', label: 'From wall ' + (o.i + 1) + ' instead', run: (api) => { typeDist(A.block(w.id) || w, o, run ? Object.assign({}, run, { name: 'From wall ' + (o.i + 1) + ' to ' + PL.theName(w.label) }) : null); setTimeout(() => api.close(), 0); } } : null; } : null,
       check: fitCheck(w, Math.max(0, Math.round(d.d)), (x, p, v) => { const mv = v - d.d, nn = d.inside ? [-d.e.n[0], -d.e.n[1]] : d.e.n; PL.moveBy(p, [w.id].concat(PL.descendants(p, w.id)), nn[0] * mv, nn[1] * mv); }),
       onDone: (v) => {
@@ -1375,11 +1380,12 @@
         h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Parapet thickness', sub: 'Plastered brick: about 150 (half brick) or 250 (full brick).', value: tAll, min: 50, max: 600, presets: [115, 130, 150, 230, 250].map((x) => ({ label: U.mm(x), value: x })), onDone: (x) => setAll((par) => { par.t = x; delete par.ts; }) }) }, h('span', { class: 'k', text: 'Thickness' }), h('span', { class: 'vv', text: U.mm(tAll) + ' mm' })))];
       if (b.pts) {
         out.push(h('div', { class: 'lbl', text: 'Per wall' }));
-        out.push(h('div', { class: 'g' }, w.poly.map((_, i) => h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Parapet on wall ' + (i + 1), usual: [300, 1500], usualName: 'a parapet height', sub: 'Wall ' + (i + 1) + ', ' + U.mm(Math.round(G.edge(w.poly, i).len)) + ' mm long. Wall numbers are shown in Shape mode.', value: wallH(i) || all || A.S.parapetH, min: 50, max: 3000, presets: [{ label: 'No parapet', value: 0 }, { label: 'Same as all walls', value: -1 }].concat([600, 700, 900, 1050].map((x) => ({ label: U.mm(x), value: x }))), onDone: (x) => setAll((par) => {
+        const M = PL.measured(w), long = (i) => U.mm(Math.round(M.part ? M.sides[i].len : G.edge(w.poly, i).len));
+        out.push(h('div', { class: 'g' }, w.poly.map((_, i) => i).filter((i) => !M.sides[i].goes).map((i) => h('button', { class: 'kv', onclick: () => pad({ back: api, title: 'Parapet on wall ' + (i + 1), usual: [300, 1500], usualName: 'a parapet height', sub: 'Wall ' + (i + 1) + ', ' + long(i) + ' mm long. Wall numbers are shown in Shape mode.', value: wallH(i) || all || A.S.parapetH, min: 50, max: 3000, presets: [{ label: 'No parapet', value: 0 }, { label: 'Same as all walls', value: -1 }].concat([600, 700, 900, 1050].map((x) => ({ label: U.mm(x), value: x }))), onDone: (x) => setAll((par) => {
           const hs = Array.isArray(par.hs) && par.hs.length === n ? par.hs.slice() : new Array(n).fill(null);
           hs[i] = x === -1 ? null : x;
           if (hs.every((v) => v == null)) delete par.hs; else par.hs = hs;
-        }) }) }, h('span', { class: 'k', text: 'Wall ' + (i + 1) + ' · ' + U.mm(Math.round(G.edge(w.poly, i).len)) + ' long' }), h('span', { class: 'vv', text: wallH(i) > 0 ? U.mm(wallH(i)) + ' mm' : 'None' })))));
+        }) }) }, h('span', { class: 'k', text: 'Wall ' + (i + 1) + ' · ' + long(i) + ' long' }), h('span', { class: 'vv', text: wallH(i) > 0 ? U.mm(wallH(i)) + ' mm' : 'None' })))));
       }
       out.push(h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt gy bl', onclick: () => { api.close(); setBlock(id, (x) => { x.par = null; }); } }, 'Remove parapet')));
       return out;

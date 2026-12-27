@@ -562,7 +562,8 @@
     const w = A.block(id), b = w.b, P = B().pads, out = [], of = ' of ' + PL.theName(w.label), one = () => A.block(id);
     // keys: what the pad needs to know of a number before it is its turn, where it is no length in mm
     const add = (short, open, name, keys) => out.push({ name: name || short + of, short, keys, open: (run) => (one() ? open(one(), run) : false) });
-    const dist = (i) => add('From wall ' + (i + 1), (x, run) => { const d = PL.gapTo(world(), x, i); return d ? P.dist(x, { i, d: Math.round(d.d), e: d.e, inside: d.inside }, run) : false; }, 'From wall ' + (i + 1) + ' to ' + PL.theName(w.label));
+    const P0 = w.parent ? world().by.get(w.parent) : null, side = (i) => PL.sideName({ i, line: !!(P0 && P0.cont && P0.cont[i]) });
+    const dist = (i) => add('From ' + side(i), (x, run) => { const d = PL.gapTo(world(), x, i); return d ? P.dist(x, Object.assign({ i, d: Math.round(d.d), e: d.e, inside: d.inside }, P0 && P0.cont && P0.cont[i] ? { line: true } : {}), run) : false; }, 'From ' + side(i) + ' to ' + PL.theName(w.label));
     const size = (a, c) => { add(a || 'Length', (x, run) => P.side(x, 0, null, run)); add(c || 'Width', (x, run) => P.side(x, 1, null, run)); }, tall = () => add('Height', (x, run) => P.height(x, run));
     if (!moved) {
       if (w.kind === 'part') { const k = (Number(Object.keys(b.m).find((q) => /^e[01]$/.test(q)).slice(1)) + 1) % 2; add('Depth', (x, run) => P.side(x, k, 'Depth', run)); tall(); }
@@ -573,7 +574,7 @@
       else if (w.kind === 'neighbour' && !w.parent) tall();
     }
     if (w.parent && !b.att && w.kind !== 'part') { if (w.own || w.shape === 'tower') for (const i of walls) dist(i); }
-    else if (w.kind === 'neighbour') { const d = PL.wallDists(world(), w)[0]; if (d) add('Gap to wall ' + (d.i + 1), (x, run) => { const y = PL.wallDists(world(), x)[0]; return y ? P.dist(x, y, run) : false; }); }
+    else if (w.kind === 'neighbour') { const d = PL.wallDists(world(), w)[0]; if (d) add('Gap to ' + PL.sideName(d), (x, run) => { const y = PL.wallDists(world(), x)[0]; return y ? P.dist(x, y, run) : false; }); }
     else if (w.kind === 'powerline') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), null, { unit: 'm' }); }
     else if (!w.parent && w.k.group === 'around') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), null, { unit: 'm' }); add('Direction', (x, run) => bearingPad(x, run), null, DEGREES); }
     // the other columns stand where this one has its place: the grid is asked last
@@ -768,7 +769,7 @@
   }
   AD.onTable = function (g, tools) {
     const keep = [], thing = boxOf([].concat(...g.panels.map((p) => p.corners)), tools.scr), at = [tools.scr(g.t.cx, g.t.cy, g.base + ((g.front0 || 0) + (g.back0 || 0)) / 2 + (g.dz || 0))].filter(Boolean);
-    if (!g.ours && g.surf) for (const d of PL.distsFrom(g.foot, g.surf.inner, true, g.surf.cont ? g.surf : null).slice(0, 2)) distOn(d, B().dims.table(g, d), { at, thing }, true, () => RP.solarui.typeDist(g, d), keep, tools);
+    if (!g.ours && g.surf) for (const d of PL.fromWalls(g.foot, g.surf).slice(0, 2)) distOn(d, B().dims.table(g, d), { at, thing }, true, () => RP.solarui.typeDist(g, d), keep, tools);
     bar(g.id, RP.solarui.acts(g), thing, keep, tools, at[0]);
   };
   /* the outline of a thing on the screen: the hull of its corners, a little wider */

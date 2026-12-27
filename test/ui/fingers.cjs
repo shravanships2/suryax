@@ -971,7 +971,7 @@ async function build66(T) {
   await p.evaluate(() => RP.trainui.open('guides')); await wait(500);
   await p.locator('.sheet.in .kv[data-guide=measure]').click(); await wait(900);
   const g = await p.evaluate(() => ({ title: (document.querySelector('.sheet.in h2') || {}).textContent, figs: document.querySelectorAll('.sheet.in img.gd-fig').length, text: document.querySelector('.sheet.in').innerText }));
-  ok('Training, Site measurement: its three drawings, the measuring position, the distance in any direction', g.title === 'Site measurement' && g.figs === 3 && /at the centre of the roof/.test(g.text) && /from the corner when the object is beyond a corner/.test(g.text) && /Measure distance/.test(g.text), [g.title, g.figs]);
+  ok('Training, Site measurement: its four drawings (7.0.0: three), the measuring position, the distance in any direction', g.title === 'Site measurement' && g.figs === 4 && /at the centre of the roof/.test(g.text) && /from the corner when the object is beyond a corner/.test(g.text) && /Measure distance/.test(g.text), [g.title, g.figs]);
   await p.evaluate(() => RoofApp.back()); await wait(400);
   // a mobile tower: its distance is the gap from our house to its nearest side
   const tw = await p.evaluate(() => { const W = RP.app.state.res.W, w = W.list.find((x) => x.kind === 'tower'), f = RP.plan.fromHouse(W, w); return { id: w.id, d: f.d, b: f.bearing, gap: Math.round(RP.geo.polyDist(W.house.poly, w.poly)) }; });
@@ -2917,7 +2917,7 @@ async function build6141(T) {
   await pick('ac');
   const head = await p.evaluate(() => { const sp = document.querySelector('#tray .selhead .m span'); return { text: sp.textContent, red: sp.classList.contains('red'), fix: !!document.querySelector('#tray [data-fix="inside"] button') }; });
   const iss = await p.evaluate(() => (RP.app.state.res.issues || []).filter((i) => i.ref && i.ref.past).map((i) => i.text));
-  ok('a thing past a wall: red in its card with the wall and the mm, named in the checks', head.red && /425 mm beyond wall 2 of the house/.test(head.text) && head.fix && /The AC extends 425 mm beyond wall 2 of the house/.test(iss.join()), [head, iss]);
+  ok('a thing past a wall: red in its card with the wall and the mm, named in the checks', head.red && /425 mm beyond wall 2 of the house/.test(head.text) && head.fix && /The AC unit extends 425 mm beyond wall 2 of the house/.test(iss.join()), [head, iss]);
   await p.locator('#tray [data-fix="inside"] button').click(); await calm(); await wait(300);
   const ac3 = await blk('ac');
   ok('Move inside: it stands inside the walls again', ac3 && !ac3.bad && ac3.bb[2] <= 7850, ac3);
@@ -4023,7 +4023,7 @@ async function build6173(T) {
   s = await p.evaluate(() => ({ ids: [...document.querySelectorAll('.sheet.in .kv[data-guide]')].map((x) => x.dataset.guide).join(), names: [...document.querySelectorAll('.sheet.in .kv[data-guide] .k')].map((x) => x.firstChild.textContent), cards: document.querySelectorAll('.sheet.in .tr-card').length }));
   ok('Guides: First design, Site measurement, Building orientation, Layout and fit, Shadow analysis, 3D view', s.ids === 'first,measure,facing,layout,shade,view' && s.names.join('|') === 'First design, step by step|Site measurement|Building orientation|Layout and fit|Shadow analysis|3D view' && s.cards === 0, s);
   await read();
-  for (const [g, figs, chart] of [['first', 1, 0], ['measure', 3, 0], ['facing', 1, 0], ['layout', 1, 1], ['shade', 0, 1], ['view', 0, 0]]) {
+  for (const [g, figs, chart] of [['first', 1, 0], ['measure', 4, 0], ['facing', 1, 0], ['layout', 1, 1], ['shade', 0, 1], ['view', 0, 0]]) {
     await shut(); await p.evaluate(() => RP.trainui.open('guides')); await wait(500);
     await p.locator('.sheet.in .kv[data-guide="' + g + '"]').click(); await wait(700);
     if (chart) await p.waitForFunction(() => document.querySelector('.sheet.in .gd-chart canvas'), null, { timeout: 90000 });
@@ -4050,7 +4050,7 @@ async function build6173(T) {
   ok('Taller neighbour opens unsaved, under its own name, with the tables of the data file', bar.name === 'Taller neighbour, 3 kW' && bar.sub === 'Sample plan · Not saved' && bar.temp === 'training' && bar.id === 'training-i3' && bar.tables === 'st1:2x3', bar);
   ok('its brief: Site, as noted on a survey, read from the plan', s && s.title === 'Taller neighbour, 3 kW' && s.sub === 'Sample plan · Intermediate · 100 sq yd · G+1' && s.heads.join() === 'Site,Design,Exercises' && s.rows.roof === '6,100 × 12,200 mm · G+1' && s.rows.edge === 'Parapet 900 mm' && s.rows.facing === '180° S · road at wall 1' && s.rows.on === 'Staircase headroom, Water tank' && s.rows.around === 'Neighbour G+3, Neighbour G+1 × 2', s);
   const live = await p.evaluate(() => { const r = RP.app.state.res, d = RP.trainingData.plans.i3; return { now: [r.count, Math.round(r.units / 10) * 10, Math.round(r.shade.score * 100), r.shade.decPanels].join(), card: [d.panels, d.units, d.access, d.dec].join() }; });
-  ok('Design: the result of the plan as it is now, the same as its card, with the estimate note', s.rows.system === '6 panels · 3.48 kW' && s.rows.units === '3,830 units a year' && s.rows.access === '85%' && s.rows.dec === '3' && live.now === live.card && live.now === '6,3830,85,3' && /^\*Estimate: 1,310 units per kW a year/.test(s.hints[0]), [s.rows, live, s.hints]);
+  ok('Design: the result of the plan as it is now, the same as its card, with the estimate note', s.rows.system === '6 panels · 3.48 kW' && s.rows.units === '3,830 units a year' && s.rows.access === '85%' && s.rows.dec === '6 of 6, all year' && live.now === live.card && live.now === '6,3830,85,3' && /^\*Estimate: 1,310 units per kW a year/.test(s.hints[0]), [s.rows, live, s.hints]);
   ok('Exercises: two, none done; Duplicate as a new plan and View the plan', s.tasks.join('|') === 'map:Irradiance map|scenario:Scenario: neighbouring building one floor higher' && s.done === '0 of 2 done' && s.ticked === '' && s.acts.join() === 'Duplicate as a new plan,View the plan', s);
   await read();
   // an exercise opens the screen it needs
@@ -4300,7 +4300,8 @@ async function build6174(T) {
   const order = await p.evaluate((nb2) => { const st = RP.app.state, H = st.res.W.house.id, l = RP.report.toMeasure(st.plan, RP.app.S, st.res); return [l.find((x) => x.id === nb2 && x.what === 'height'), l.find((x) => x.id === nb2 && x.what === 'pos'), l.find((x) => x.id === H && x.what === 'parapet')].map((x) => x && x.key); }, nb2);
   await runAll(order);
   a = await padNow();
-  ok('the first number of all that are not measured', /^Height of /.test(a.title) && new RegExp('^1 of ' + p0.n + ' · counted floors, ±500 mm$').test(a.sub) && a.over <= 2, a);
+  // (7.0.0: the chips of the floors stand in the second line of the head; the place in the run beside the name then)
+  ok('the first number of all that are not measured', a.title === 'Height of Neighbour 2 1 of ' + p0.n && a.over <= 2, a);
   ok('the run\'s keys: Skip, Next two rows high with the name of the number that follows, 0, 00 and Done', a.keys === '7 8 9 del 4 5 6 skip 1 2 3 done 0 00 stop' && a.go === 'Next' && a.next.length > 8 && a.tall >= 1.9 && a.nextFits, a);
   ok('the dimension of the first number is on the model', a.dim && a.tag === a.num.replace(/ mm$/, '') && a.tagIn && a.handles === 0, a);
   // a touch on the model does not end a run
@@ -4344,10 +4345,10 @@ async function build6174(T) {
   for (; skips < 12; skips++) { a = await padNow(); if (await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kp-pre .chip')].some((x) => x.textContent.trim() === 'G+3'))) break; await keyTap('skip'); await wait(400); await padOpen(); }
   s = await p.evaluate(() => { const k = document.querySelector('.sheet.in .kp-pre.grid .kp-lk'), l = document.querySelector('.sheet.in .kp-link'); return { short: k ? k.textContent : '', line: !!l }; });
   ok('the floor height stands beside the chips of the floors, one line less', /^Height of /.test(a.title) && s.short === 'Floor 3,200' && !s.line, { s, title: a.title });
-  const tall = a.title.replace(/^Height of /, '');
+  const tall = a.title.replace(/^Height of /, '').replace(/ \d+ of \d+$/, '');
   await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kp-pre .chip')].find((x) => x.textContent.trim() === 'G+3').click()); await wait(500); await padOpen();
   b = await padNow();
-  const place = (x) => Number((/^(\d+) of /.exec(x.sub) || [])[1]);
+  const place = (x) => Number((/(\d+) of \d+/.exec(x.title + ' ' + x.sub) || [])[1]);
   ok('a chip of the pad (G+3) is kept and the run goes on', place(b) === place(a) + 1 && (await p.evaluate((label) => (RP.app.state.res.W.list.find((x) => x.label === label) || { b: {} }).b.floors, tall)) === 4, { a: a.sub, b: b.sub, tall });
   for (const k of ['9', '9']) await keyTap(k);
   await p.locator('.sheet.in.kpad .cb').click(); await wait(1200);
@@ -4369,7 +4370,7 @@ async function build6174(T) {
       if (!open) break;
       await wait(500);
       const x = await padNow();
-      if (x) { last = x; overMax = Math.max(overMax, x.over); if (!x.dim) noDim.push(x.title); const m = /^(\d+) of (\d+)/.exec(x.sub); if (m && m[1] === m[2]) ends.push(x.go + ' ' + x.keys.split(' ').pop()); await keyTap('done'); }
+      if (x) { last = x; overMax = Math.max(overMax, x.over); if (!x.dim) noDim.push(x.title); const m = /(\d+) of (\d+)/.exec(x.title + ' ' + x.sub); if (m && m[1] === m[2]) ends.push(x.go + ' ' + x.keys.split(' ').pop()); await keyTap('done'); }
       else await p.evaluate(() => { const k = document.querySelector('.sheet.in [data-act="skip"]'); if (k) k.click(); });
     }
   }

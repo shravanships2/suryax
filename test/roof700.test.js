@@ -290,3 +290,28 @@ test('7.0.0: a size typed after the place grows away from the walls the thing is
   PL.holdTo(p, S, m.id, [{ i: 3, d: 700 }, { i: 0, d: 2500 }]);
   const W2 = PL.world(p, S), w2 = W2.by.get(m.id); assert.ok(Math.abs(PL.gapTo(W2, w2, 3).d - 700) < 2 && Math.abs(PL.gapTo(W2, w2, 0).d - 2500) < 2);
 });
+
+/* the coordinator, 27 Dec: the document of a part of a terrace printed the roof as it is drawn past that part, as measured. PL.measured is the one place that says what was */
+test('7.0.0: what is printed of a roof is what was measured: a part of a terrace by its own sides, every old plan as before', () => {
+  const read = (n) => JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', n), 'utf8')), S = PL.mergeDeep(PL.SETTINGS, {});
+  for (const { name, plan } of read('plans-180.json').plans) {
+    const W = PL.world(PL.normalise(JSON.parse(JSON.stringify(plan)), S), S);
+    for (const w of W.ours) { const M = PL.measured(w), was = w.ins ? w.inner : w.poly; assert.ok(!M.part && M.poly === was && M.sides.every((x) => !x.goes) && Math.abs(M.area - Math.abs(G.area(was))) < 1e-6, name); }
+  }
+  const p = read('part-terrace.json'), W = PL.world(p, S), H = W.house, M = PL.measured(H), g = SO.shape(p, p.tables[0], W);
+  assert.deepStrictEqual([M.part, M.inside, M.sides.map((x) => Math.round(x.len)), M.sides.map((x) => x.goes), Math.round(M.area / 1e5) / 10], [true, true, [7200, 6400, 7200, 6400], [false, false, true, true], 46.1]);
+  assert.ok(H.area > 2 * M.area, 'the building is drawn past the part');
+  // the blocks of a table: from the two real walls, by the numbers a mason can measure
+  const d = PL.fromWalls(g.blockFoot, g.surf);
+  assert.deepStrictEqual(d.map((x) => [x.i, !!x.line]), [[0, false], [1, false]]);
+  assert.deepStrictEqual(d.map(PL.sideName), ['wall 1', 'wall 2']);
+  // with one real wall the second is the line where the part ends, and it says so
+  const q = JSON.parse(JSON.stringify(p)); q.blocks[0].cont = [0, 1, 1, 1];
+  const W2 = PL.world(q, S), d2 = PL.fromWalls(g.blockFoot, W2.house);
+  assert.deepStrictEqual(d2.map((x) => !!x.line), [false, true]);
+  assert.match(PL.sideName(d2[1]), /^side [234]$/);
+  // a building beyond a side where the roof goes on stands at the distance that was typed, from the end of the part, not from the end of the drawn roof
+  const n = PL.makeBlock(q, 'neighbour', [0, 0]); n.above = 2; n.pts = PL.besideWall(W2, 2, 15000, 9000); q.blocks.push(n);
+  const W3 = PL.world(q, S), a = PL.wallDists(W3, W3.by.get(n.id))[0];
+  assert.deepStrictEqual([a.i, a.d, a.line], [2, 15000, true]);
+});

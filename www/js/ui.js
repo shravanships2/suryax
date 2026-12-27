@@ -417,7 +417,8 @@
       if (row) {
         // a number without units has the room beside it for the link, when the chips fill their line
         const beside = line && list.length > 2 && !len;
-        const hd = api.el.querySelector('.sheet-head h2'); if (hd) { hd.textContent = run.name || o.title; fitTitle(hd); }
+        // more than four chips (the floors) fill the second line of the head: the place in the run stands beside the name then
+        const hd = api.el.querySelector('.sheet-head h2'); if (hd) { hd.textContent = run.name || o.title; if (list.length > 4 && run.of > 1) hd.append(' ', h('small', { class: 'kp-at', text: run.at + ' of ' + run.of })); fitTitle(hd); }
         place.textContent = list.length > 4 ? '' : runSub() || (o.prov ? '' : own());
         place.hidden = !place.textContent;
         row.replaceChildren(...[place, presets, beside ? null : line].filter(Boolean));

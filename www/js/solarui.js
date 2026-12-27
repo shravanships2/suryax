@@ -203,7 +203,7 @@
     else {
       const S = res.W.by.get(L.s);
       cells.push(cell('Pillar height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(L.ph) }), h('small', { text: L.autoPh ? 'Level with the panels' : 'From the roof' })), () => pad({ title: 'Height of the pillar', sub: 'From the roof to the foot of the LA. By default its top is level with the highest edge of the panels on this roof (' + U.mm(L.phAuto) + ').', value: L.ph, min: 300, max: 9000, presets: [{ label: 'Level with the panels', value: L.phAuto, on: L.autoPh }].concat([1000, 1500, 2000, 3000].map((v) => ({ label: U.mm(v), value: v, on: !L.autoPh && v === L.ph }))), onDone: (v) => P.setLA(L.id, (x) => { if (v === L.phAuto) delete x.ph; else x.ph = v; }) })));
-      if (S) for (const d of PL.distsFrom([L.at], S.inner, true).slice(0, 2)) cells.push(cell('From wall ' + (d.i + 1), A.len(d.d), () => pad({ title: 'Pillar from wall ' + (d.i + 1), sub: 'From the inside face of the wall to the middle of the pillar.', value: d.d, min: 100, max: 60000, onDone: (v) => P.setLA(L.id, (x) => { x.at = [Math.round(x.at[0] - d.e.n[0] * (v - d.d)), Math.round(x.at[1] - d.e.n[1] * (v - d.d))]; }) })));
+      if (S) for (const d of PL.fromWalls([L.at], S).slice(0, 2)) cells.push(cell('From ' + PL.sideName(d), A.len(d.d), () => pad({ title: 'Pillar from ' + PL.sideName(d), sub: d.line ? 'From the end of the area in use to the middle of the pillar.' : 'From the inside face of the wall to the middle of the pillar.', value: d.d, min: 100, max: 60000, onDone: (v) => P.setLA(L.id, (x) => { x.at = [Math.round(x.at[0] - d.e.n[0] * (v - d.d)), Math.round(x.at[1] - d.e.n[1] * (v - d.d))]; }) })));
     }
     cells.push(h('div', { class: 'cd', data: { tip: 1 } }, h('small', { text: 'Tip above the roof' }), h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(L.above) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(L.above) }) : null)));
     t.appendChild(h('div', { class: 'cards' }, cells));
@@ -429,13 +429,14 @@
     const NS = 'http://www.w3.org/2000/svg', el = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k of Object.keys(at)) e.setAttribute(k, at[k]); return e; };
     const W = o.r.W, H = W.house;
     if (!H) return h('span', { class: 'sv-th0' });
-    const bb = H.bb, pd = 4, sc = Math.min((w - pd * 2) / (bb[2] - bb[0]), (hh - pd * 2) / (bb[3] - bb[1]));
+    // 7.0.0: of a part of a roof that part with what stands on the roof, not the building as it is drawn past it
+    const M = PL.measured(H), own = W.list.filter((k) => k !== H && k.root === H.id && k.poly && k.shape === 'prism' && !(k.k && k.k.wall)), bb = M.part ? G.bbox([].concat(M.poly, ...own.map((k) => k.poly))) : H.bb, pd = 4, sc = Math.min((w - pd * 2) / (bb[2] - bb[0]), (hh - pd * 2) / (bb[3] - bb[1]));
     const ox = (w - (bb[2] - bb[0]) * sc) / 2, oy = (hh - (bb[3] - bb[1]) * sc) / 2;
     const X = (x) => (ox + (x - bb[0]) * sc).toFixed(1), Y = (y) => (hh - oy - (y - bb[1]) * sc).toFixed(1), pts = (poly) => poly.map((q) => X(q[0]) + ',' + Y(q[1])).join(' ');
     const g = el('svg', { viewBox: '0 0 ' + w + ' ' + hh, width: w, height: hh, class: 'sv-thumb', 'aria-hidden': 'true' });
-    g.appendChild(el('polygon', { points: pts(H.poly), fill: '#C9C3B8' }));
-    g.appendChild(el('polygon', { points: pts(H.inner || H.poly), fill: '#F3EFE7' }));
-    for (const k of W.list) if (k !== H && k.root === H.id && k.poly && k.shape === 'prism' && !(k.k && k.k.wall)) g.appendChild(el('polygon', { points: pts(k.poly), fill: k.kind === 'mumty' || k.kind === 'room' || k.kind === 'part' ? '#B4AEA3' : '#CFCAC1' }));
+    g.appendChild(el('polygon', { points: pts(M.part ? M.poly : H.poly), fill: '#C9C3B8' }));
+    g.appendChild(el('polygon', { points: pts(M.part ? M.poly : H.inner || H.poly), fill: '#F3EFE7' }));
+    for (const k of own) g.appendChild(el('polygon', { points: pts(k.poly), fill: k.kind === 'mumty' || k.kind === 'room' || k.kind === 'part' ? '#B4AEA3' : '#CFCAC1' }));
     for (const t of o.r.ours) for (const q of t.panels) if (!q.skip) g.appendChild(el('polygon', { points: pts(q.foot), fill: o.decSet.has(t.id + ':' + q.i) ? '#E8A21C' : '#1F3F78', stroke: '#F3EFE7', 'stroke-width': 0.5 }));
     return g;
   }
@@ -861,7 +862,7 @@
     const cells = [cols, rowsCell,
       cell('Legs', h('span', { class: 'ln' }, h('b', { class: 'num sm', text: U.mm(g.front) + '×' + U.mm(g.back) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' × ' + U.ft(g.back) }) : null), () => legsSheet(g)),
       cell('Azimuth', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g))];
-    if (g.surf) for (const d of PL.distsFrom(g.foot, g.surf.inner, true)) cells.push(cell('From wall ' + (d.i + 1), A.len(d.d), () => typeDist(g, d)));
+    if (g.surf) for (const d of PL.fromWalls(g.foot, g.surf)) cells.push(cell('From ' + PL.sideName(d), A.len(d.d), () => typeDist(g, d)));
     cells.push(cell('Portrait', g.t.portrait === false ? 'No, landscape' : 'Yes', () => setTable(g.id, (x) => { x.portrait = x.portrait === false; })));
     if (g.legs.length) {
       const onRoom = g.legs.filter((l) => l.on).length;
@@ -896,7 +897,7 @@
       edge('Low edge', 'front', 100, 6000), edge('High edge', 'back', 100, 8000),
       cell('Azimuth', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g)),
       // 7.0.0: from two walls, typed as those of every object (to 6.21.0 they could only be slid by eye)
-      ...(g.surf ? PL.distsFrom(g.foot, g.surf.inner, true, g.surf.cont ? g.surf : null).map((d) => cell('From wall ' + (d.i + 1), A.len(d.d), () => typeDist(g, d))) : []),
+      ...(g.surf ? PL.fromWalls(g.foot, g.surf).map((d) => cell('From ' + PL.sideName(d), A.len(d.d), () => typeDist(g, d))) : []),
       panelsCell(g)]));
     t.appendChild(h('p', { class: 'hint', text: 'Press and hold to move.' }));
   }
@@ -904,8 +905,8 @@
   P.theirRun = function (id, done, moved) {
     const T = () => A.table(id), num = (key, name, max) => ({ name, short: name, keys: { kind: 'int' }, open: (run) => (T() ? pad({ run, kind: 'int', title: name, value: T().t[key], min: 1, max, onDone: (v) => { setTable(id, (x) => { x[key] = v; x.skip = []; }); RP.ui.later(run.then, 120); } }) : false) });
     const g0 = T(); if (!g0 || !g0.surf) return done && done();
-    const dist = (i) => ({ name: 'Existing panels from wall ' + (i + 1), short: 'From wall ' + (i + 1), open: (run) => { const g = T(), d = g && PL.distsFrom(g.foot, g.surf.inner, true, g.surf.cont ? g.surf : null).find((x) => x.i === i); if (!d) return false; typeDist(g, d, false, run); } });
-    RP.build.runOf((moved ? [] : [num('rows', 'Rows, low to high edge', 12), num('cols', 'Panels in a row', 40)]).concat(PL.distsFrom(g0.foot, g0.surf.inner, true, g0.surf.cont ? g0.surf : null).slice(0, 2).map((d) => dist(d.i))), { end: done });
+    const dist = ({ i, line }) => ({ name: 'Existing panels from ' + PL.sideName({ i, line }), short: 'From ' + PL.sideName({ i, line }), open: (run) => { const g = T(), d = g && PL.fromWalls(g.foot, g.surf).find((x) => x.i === i); if (!d) return false; typeDist(g, d, false, run); } });
+    RP.build.runOf((moved ? [] : [num('rows', 'Rows, low to high edge', 12), num('cols', 'Panels in a row', 40)]).concat(PL.fromWalls(g0.foot, g0.surf).slice(0, 2).map(dist)), { end: done });
   };
   /* 7.0.0: what is done with a table on the model itself, as with every object (RP.adding.onTable) */
   P.acts = (g) => [['rotate', g.ours ? 'Rotate 180\u00b0' : 'Rotate 90\u00b0', () => setTable(g.id, (x) => { x.az = G.norm360((x.az || 0) + (g.ours ? 180 : 90)); }, 'pos'), 'turn90']].concat(g.ours ? [] : [['move', 'Move', () => RP.adding.choose('theirs', { moving: g.id }), 'move']], [['copy', 'Duplicate', () => copy(g), 'copy'], ['trash', 'Delete', () => remove(g), 'delete']]);
@@ -954,7 +955,7 @@
       cell('Column height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(g.kg.colF) + ' · ' + U.mm(g.kg.colB) }), h('small', { text: colWord })), () => columnPadFor(g), own ? 'own' : ''),
       cell('Panel height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(Math.round(g.front)) + ' · ' + U.mm(Math.round(g.back)) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' · ' + U.ft(g.back) }) : h('small', { text: 'low · high edge' })), () => columnPadFor(g)),
       cell('Azimuth', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(g.facing) + '° ' + RP.sun.compass(g.facing) }), h('small', { class: 'num', text: 'tilt ' + g.tiltDeg.toFixed(1) + '°' })), () => facingPad(g))];
-    if (g.surf) for (const d of PL.distsFrom(blocks, g.surf.inner, true)) cells.push(cell('Blocks to wall ' + (d.i + 1), A.len(d.d), () => typeDist(g, d, true)));
+    if (g.surf) for (const d of PL.fromWalls(blocks, g.surf)) cells.push(cell('Blocks to ' + PL.sideName(d), A.len(d.d), () => typeDist(g, d, true)));
     cells.push(cell('Columns and civil blocks', h('span', { class: 'ln' }, h('b', { text: g.legs.length + ' columns · block ' + U.mm(g.kg.civil.h) + ' high' }), h('small', { text: 'Positions for marking' })), () => columnsSheet(g), 'wide'));
     // 6.14.2 (sixth paper, 2.3): the parts of this plan's tables, with the blocks and their concrete
     const pl = P.partsOf(p, st.res);
@@ -1038,7 +1039,7 @@
   function columnsRows(g, api) {
     const kg = g.kg, S = g.surf, f = kg.kit.frame;
     // every block from the same two walls: the ones nearest the table
-    const refs = S ? PL.distsFrom(g.blockFoot, S.inner, true) : [];
+    const refs = S ? PL.fromWalls(g.blockFoot, S) : [];
     const from = (l, d) => Math.round(-((l.x - d.e.a[0]) * d.e.n[0] + (l.y - d.e.a[1]) * d.e.n[1]));
     const rows = g.legs.slice().sort((a, b) => (a.front === b.front ? a.su - b.su : a.front ? -1 : 1)).map((l) =>
       h('div', { class: 'kv' }, h('span', { class: 'k', text: l.name + ' · ' + U.mm(l.len) }), h('span', { class: 'vv num', text: refs.map((d) => U.mm(from(l, d))).join(' · ') || 'On the roof' })));
@@ -1046,7 +1047,7 @@
       // 6.5: the civil block's height of this table, here with its columns
       h('div', { class: 'g' }, h('button', { class: 'kv', data: { civil: 1 }, onclick: () => pad({ back: api, title: 'Civil block height, ' + g.name.toLowerCase(), sub: 'This table only. Default: Solar, Structure. The block is cast around the foot of each column and does not raise it.', value: kg.civil.h, min: 0, max: 1200, presets: [130, 140, 150, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setTable(g.id, (x) => { x.civil = { h: v }; }) }) },
         h('span', { class: 'k', text: 'Civil block height' }), h('span', { class: 'vv', text: U.mm(kg.civil.h) + ' mm' }))),
-      h('div', { class: 'lbl', text: refs.length ? 'Block centres from ' + refs.map((d) => 'wall ' + (d.i + 1)).join(' · ') + ' (inside face)' : 'Blocks' }),
+      h('div', { class: 'lbl', text: refs.length ? 'Block centres from ' + refs.map(PL.sideName).join(' · ') + ' (inside face)' : 'Blocks' }),
       h('div', { class: 'g' }, rows),
       h('div', { class: 'lbl', text: 'Marking checks' }),
       h('div', { class: 'g' },

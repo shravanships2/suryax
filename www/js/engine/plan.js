@@ -1086,7 +1086,20 @@
     const P = w.parent ? W.by.get(w.parent) : null;
     const ref = P ? P.inner : W.home && W.home.id !== w.id ? W.home.poly : null;
     if (!ref) return [];
-    return distsFrom(w.poly, ref, !!P, P && P.cont ? P : null);
+    const out = distsFrom(w.poly, ref, !!P, P && P.cont ? P : null), goes = !P && W.home.cont;
+    // (a building beyond a side where the roof goes on: from the line where the part in use ends)
+    return goes ? out.map((d) => (goes[d.i] ? Object.assign(d, { line: true }) : d)) : out;
+  }
+  /* 7.0.0: a table, its blocks or a pillar from the walls of the roof they stand on: the walls first, then the lines where the part in use ends (d.line) */
+  const fromWalls = (pts, surf) => (surf ? distsFrom(pts, surf.inner, true, surf.cont ? surf : null) : []);
+  // what such a distance is taken from, by its name: a wall, or the side of a part of a roof where the roof goes on
+  const sideName = (d) => (d.line ? 'side ' : 'wall ') + (d.i + 1);
+  /* 7.0.0: a roof as it was measured, for everything that prints a length, an area or a wall of it (the coordinator, 27 Dec: the document of a part of a terrace printed the roof as it is
+     DRAWN past that part): { poly, inside (measured inside its parapet), area, part, sides: [{ i, e, len, goes }] }. Of a part of a roof (w.cont) it is the part, by its own sides. Where
+     the roof goes on past a side (goes) there is no edge: that side is named and its length is never printed */
+  function measured(w) {
+    const part = !!(w.part && w.cont), poly = part ? w.part : w.ins ? w.inner : w.poly;
+    return { poly, part, inside: !!w.ins, area: Math.abs(G.area(poly)), sides: poly.map((_, i) => { const e = G.edge(poly, i); return { i, e, len: e.len, goes: !!(part && w.cont[i]) }; }) };
   }
   /* the same for any outline against any reference outline (inside it, or outside it) */
   function distsFrom(pts, ref, inside, part) {
@@ -1456,6 +1469,6 @@
     p.site.sides = rest.sort((a, b) => a.wall - b.wall);
     return p;
   }
-  RP.plan = { gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
