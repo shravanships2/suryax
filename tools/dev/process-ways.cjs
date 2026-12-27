@@ -23,7 +23,26 @@ const sel = (P) => P.p.evaluate(() => (RP.app.state.sel || {}).id || null);
 const made = async (P, was) => { const now = await blocks(P); return now.filter((b) => !was.some((y) => y.id === b.id)); };
 /* the point of the model where a thing of the house stands, mm: its middle, on the top it stands on */
 const spotOf = (P, x, tr, t, ids) => P.p.evaluate(([c, on]) => { const W = RP.app.state.res.W, H = W.house, q = H.inner || H.poly, z = on ? W.by.get(on).top : H.top; return [q[0][0] + c[0], q[0][1] + c[1], z]; }, [tr[t.id].c, t.on ? ids[t.on] : null]);
-const cell = (P, label, o) => P.tap('.cards .cd', '^' + label, o);
+/* a thing picked as a person does: where it is seen on the model, else by its tile in the tray */
+async function pickThing(P, id, name) {
+  const q = await P.p.evaluate((id) => {
+    const w = RP.app.state.res.W.by.get(id), bb = w.bb, r = document.getElementById('view').getBoundingClientRect();
+    for (const [u, v] of [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8], [0.5, 0.15], [0.5, 0.85], [0.15, 0.5], [0.85, 0.5]]) {
+      const p = [bb[0] + (bb[2] - bb[0]) * u, bb[1] + (bb[3] - bb[1]) * v, w.top], s = RP.scene.toScreen(...p); if (!s) continue;
+      const hit = RP.scene.pick(s[0], s[1]), n = document.elementFromPoint(r.left + s[0], r.top + s[1]); if (hit && hit.kind === 'block' && hit.id === id && n && !n.closest('button, .hd, .wl')) return p;
+    } return null;
+  }, id);
+  if (q) {
+    await P.tapModel(q, name);
+    // the line of the result opens over the view by itself when a change turns it: a finger on the way to the model lands on it and is taken to Sun
+    if ((await P.p.evaluate(() => RP.app.state.tab)) === 'build') return;
+    P.c.mistakes++; P.note('the line of the result opened under the finger: Build again', true); await P.tap('#tabs button', '^Build');
+  }
+  if (await sel(P)) await P.tap('#tray .selhead .cb');
+  const label = await P.p.evaluate((id) => RP.app.state.res.W.by.get(id).label, id);
+  return P.tap('#tray .tile', '^' + label.replace(/[()+.]/g, '\\$&'));
+}
+const cell = (P, label, o) => P.tap('.cards .cd', (label[0] === '^' ? '' : '^') + label, o);
 
 /* ---------- build 180 ---------- */
 async function newPlan(P, x) {
@@ -67,8 +86,9 @@ async function run(P, x, tr, who, o) {
   }
 }
 /* the numbers of a thing that are not as they are, or only a guess yet, by the cells of its card (a grey cell is a guess) */
-async function byCells(P, x, tr, t) {
+async function byCells(P, x, tr, t, ids, o) {
   const b = tr[t.id], R = (n) => Math.max(0, n);
+  let slid = false;
   for (let i = 0; i < 9; i++) {
     const row = await P.p.evaluate(() => [...document.querySelectorAll('#tray .cards .cd')].map((n) => ({ s: n.innerText.replace(/\s*\n\s*/g, ' | '), ask: n.classList.contains('ask') })));
     const num = (q) => { const m = /\| ([\d,]+)/.exec(q.s); return m ? Number(m[1].replace(/,/g, '')) : null; };
@@ -80,22 +100,34 @@ async function byCells(P, x, tr, t) {
     }
     if (!go) return;
     await cell(P, go.label);
-    if ((await P.num(go.want, { refuse: true })).bad) { await P.tap('.sheet-head .cb'); return; }
+    const r = await P.num(go.want, { refuse: true });
+    // a true size is refused where the thing stands against the wall it grows towards ("At most 2,500: wall 3"): away from that wall first, then the
+    // size, then back to it
+    if (r.bad) {
+      await P.tap('.sheet-head .cb');
+      if (!/wall \d/.test(r.bad)) { if (slid || !ids) return; slid = true; await toPlace(P, x, tr, t, ids, { ...o, force: 'behind another object' }); continue; }
+      const wall = (/wall (\d+)/.exec(r.bad) || [])[1], now = row.map((q) => /^From wall (\d+) \| ([\d,]+)/.exec(q.s)).find((m) => m && m[1] === wall), most = Number(((/([\d,]+):/.exec(r.bad) || [])[1] || '0').replace(/,/g, ''));
+      if (!now) return;
+      await cell(P, '^From wall ' + wall); await P.num(Number(now[2].replace(/,/g, '')) + Math.ceil((go.want - most) / 100) * 100);
+    }
     await P.idle();
   }
 }
 /* a thing that landed on another top, or at other walls than its own: held and slid to where it stands */
 async function toPlace(P, x, tr, t, ids, o) {
   const id = ids[t.id], q = await spotOf(P, x, tr, t, ids);
-  const s = await P.p.evaluate(([id, on]) => { const w = RP.app.state.res.W.by.get(id); return { on: w.parent, c: [w.c[0], w.c[1], w.top], off: on && w.parent !== on }; }, [id, t.on ? ids[t.on] : null]);
+  const s = await P.p.evaluate(([id, on]) => { const W = RP.app.state.res.W, w = W.by.get(id), to = on || W.house.id; return { on: w.parent, c: [w.c[0], w.c[1], w.top], off: w.parent !== to, by: to }; }, [id, t.on ? ids[t.on] : null]);
   const names = await P.p.evaluate((id) => { const W = RP.app.state.res.W; return RP.plan.wallDists(W, W.by.get(id)).map((d) => d.i + 1); }, id);
   // on the roof the person measures from the walls the card names; the printed form has the distances from its own walls only
-  if (!s.off && (!o.paper || Object.keys(t.at).every((w) => names.includes(Number(w))))) return;
-  P.c.mistakes++; P.note(t.id + ' stands ' + (s.off ? 'on another top' : 'nearer to walls ' + names.join(', ')) + ': moved', true);
+  if (!s.off && !o.force && (!o.paper || Object.keys(t.at).every((w) => names.includes(Number(w))))) return;
+  P.c.mistakes++; P.note(t.id + ' stands ' + (s.off ? 'on another top' : o.force || 'nearer to walls ' + names.join(', ')) + ': moved', true);
   // taken up onto a top it goes where the finger points on that top; along the same roof the finger keeps hold of its top
   const up = s.off ? 0 : s.c[2] - (await P.p.evaluate((on) => RP.app.state.res.W.by.get(on).top, s.on));
   const a = await P.scr(s.c), b = await P.scr([q[0], q[1], q[2] + up]);
   await P.slide(a, b, t.id + ' to its place');
+  // still on the other top (the finger let go over its edge): once more
+  const to = t.on ? ids[t.on] : null, on = await P.p.evaluate((id) => RP.app.state.res.W.by.get(id).parent, id), house = await P.p.evaluate(() => RP.app.state.res.W.house.id);
+  if (on !== (to || house) && !o.again) { await P.idle(); await toPlace(P, x, tr, t, ids, { ...o, again: true }); }
 }
 /* the parapet of a building, all four walls (Roof edge: a chip a wall, then the height) */
 async function parapet(P, x, h, card) {
@@ -111,7 +143,7 @@ async function things(P, x, tr, ids, o) {
     P.section(t.id);
     if (t.kind === 'theirs') {
       await add(P, 'theirs'); await P.shot('old-panels');
-      for (let i = 3; i < t.cols; i++) await P.tap('#tray .stepper button', 'Columns: increase'); await P.idle();
+      for (let i = 3; i < t.cols; i++) await P.tap('#tray .stepper button[aria-label="Columns: increase"]'); await P.idle();
       const at = await P.p.evaluate(() => { const g = RP.app.state.res.tables.find((y) => !y.ours); return [g.t.cx, g.t.cy, g.base + (g.t.back || 0)]; }), z = await P.p.evaluate(() => RP.app.state.res.W.house.inner[0]);
       await P.slide(await P.scr(at), await P.scr([z[0] + tr.old.c[0], z[1] + tr.old.c[1], at[2]]), 'the old panels to their place, by eye'); await P.idle();
       continue;
@@ -120,19 +152,28 @@ async function things(P, x, tr, ids, o) {
     const id = (await made(P, was)).find((b) => b.kind === t.kind).id; ids[t.id] = id;
     await run(P, x, tr, () => t, { ...o, skipFar: o.paper }); await P.idle();
     if (t.kind === 'part') {
-      // as wide as the roof: the distance first, then the length, or the pad refuses it (a typed length grows to one side)
-      await toPlace(P, x, tr, t, ids, o);
-      await cell(P, 'From wall 4'); await P.num(0); await cell(P, 'Length|^Inside length'); await P.num(t.l); await cell(P, 'Width|^Inside width'); await P.num(t.w);
+      // as wide as the roof: to the left wall and off the rear one first, then the sizes, or the pad refuses them (a typed length grows to one side)
+      const s0 = await P.p.evaluate((id) => { const W = RP.app.state.res.W, w = W.by.get(id), q = W.house.inner[0]; return [[w.c[0], w.c[1], w.top], [q[0] + (w.bb[2] - w.bb[0]) / 2, w.bb[3] - w.bb[1], q[1]]]; }, id);
+      await P.slide(await P.scr(s0[0]), await P.scr([s0[1][0], s0[1][2] + x.roof.w - t.w - 500 + s0[1][1] / 2, s0[0][2]]), t.id + ' to the left wall'); await P.idle();
+      await cell(P, '(Inside l|L)ength'); await P.num(t.l); await cell(P, '(Inside w|W)idth'); await P.num(t.w);
       await cell(P, 'From wall 3'); await P.num(0); await cell(P, 'Height'); await P.num(t.h); await parapet(P, x, t.par); await P.idle(); continue;
     }
     await toPlace(P, x, tr, t, ids, o); await P.idle();
     if (t.lift) { await cell(P, 'Stand height'); await P.num(t.lift); }
     if (t.ton) await P.tap('#tray .setpick button', '^' + t.ton.replace('.', '\\.'));
-    await byCells(P, x, tr, t); await P.idle(); await P.shot('done-' + t.id);
+    await byCells(P, x, tr, t, ids, o); await P.idle(); await P.shot('done-' + t.id);
   }
+}
+/* back to the Build tab: a table (existing panels) in hand has the Solar tab, where nothing around the house can be added */
+async function toBuild(P) {
+  await P.still(300);
+  if (!(await P.p.evaluate(() => RP.app.state.tab !== 'build'))) return;
+  if (await sel(P)) { await P.tap('#tray .selhead .cb'); await P.still(200); }
+  await P.tap('#tabs button', '^Build');
 }
 async function around(P, x, ids) {
   P.section('Buildings around');
+  if (Object.values(x.side).some((s) => s.floors) || (x.around || []).length) await toBuild(P);
   for (const [i, s] of Object.entries(x.side)) {
     if (!s.floors) continue;
     const chip = await P.find('#tray [data-act="neighbour"]');
@@ -147,6 +188,8 @@ async function around(P, x, ids) {
     await cell(P, 'Crown'); await P.num(t.d); await cell(P, 'Height'); await P.num(t.h);
     await cell(P, 'Distance'); await P.tap('.kp-seg button', '^mm$'); await P.num(t.dist);
     await cell(P, 'Direction'); await P.tap('.sheet button', '^Enter degrees'); await P.num(t.dir); await P.idle();
+    // the sheet of the direction stays open under the pad: closed by hand
+    await P.still(300); if (await P.p.evaluate(() => !!document.querySelector('.sheet.in'))) await P.tap('.sheet-head .cb');
   }
 }
 
@@ -185,6 +228,7 @@ const WAYS = {
     if (await sel(P)) await P.tap('#tray .selhead .cb');
     for (const t of x.around || []) await around(P, { ...x, side: {} }, ids);
     P.section('To measure, Start');
+    await P.still(400); if (await sel(P)) await P.tap('#tray .selhead .cb');
     await P.tap('#tabs button', '^Share'); await P.tap('#tray .bshare', null, { wait: 500 }); await P.shot('to-measure');
     await P.tap('.sheet [data-act="run"]', null, { wait: 900 }); await P.shot('run');
     await run(P, x, tr, (id) => nbs[id] || x.things.find((t) => ids[t.id] === id) || null, o); await P.idle();
@@ -192,11 +236,17 @@ const WAYS = {
     P.section('Corrections');
     if (await sel(P)) await P.tap('#tray .selhead .cb');
     for (const t of first) {
-      const id = ids[t.id], bad = await P.p.evaluate(([id, on, l, w]) => { const b = RP.app.state.res.W.by.get(id), q = b.b.pts ? RP.geo.ccw(b.b.pts) : null, e = (i) => Math.round(RP.geo.edge(q, i).len); return (on && b.parent !== on) || !!(q && l && (Math.abs(e(0) - l) > 10 || Math.abs(e(1) - w) > 10)); }, [id, t.on ? ids[t.on] : null, t.l || 0, t.w || 0]);
+      const id = ids[t.id], bad = await P.p.evaluate(([id, on, l, w, from]) => { const b = RP.app.state.res.W.by.get(id), q = b.b.pts ? RP.geo.ccw(b.b.pts) : null, e = (i) => Math.round(RP.geo.edge(q, i).len); return (on && b.parent !== on) || !!(q && l && (Math.abs(e(0) - l) > 10 || Math.abs(e(1) - w) > 10)) || RP.plan.wallDists(RP.app.state.res.W, b).some((d) => Math.abs(d.d - Math.max(0, from[d.i + 1])) > 10); }, [id, t.on ? ids[t.on] : null, t.l || 0, t.w || 0, tr[t.id].from]);
       if (!bad) continue;
-      P.c.mistakes++; await P.tapModel(await P.p.evaluate((id) => { const w = RP.app.state.res.W.by.get(id); return [w.c[0], w.c[1], w.top]; }, id), t.id);
-      await toPlace(P, x, tr, t, ids, o); await byCells(P, x, tr, t);
+      P.c.mistakes++; await pickThing(P, id, t.id);
+      await toPlace(P, x, tr, t, ids, o); await byCells(P, x, tr, t, ids, o);
+    }
+    for (const [id, y] of Object.entries(nbs)) if (y.nb.gap) {
+      if (await sel(P)) await P.tap('#tray .selhead .cb');
+      const label = await P.p.evaluate((id) => RP.app.state.res.W.by.get(id).label, id);
+      await P.tap('#tray .tile', '^' + label.replace(/[()+.]/g, '\\$&')); await cell(P, '(Gap|From wall|Distance)'); await P.num(y.nb.gap); await P.idle();
     }
   } },
 };
 module.exports = WAYS;
+Object.defineProperty(WAYS, "truth", { value: truth, enumerable: false });   // (for process-adding.cjs)

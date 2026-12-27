@@ -194,7 +194,8 @@ class Person {
     if (chip >= 0 && !o.keys) { await this.tap('.kp-pre button', null, { nth: chip }); return at; }
     if (now !== v) {
       let s = String(v), keys = [];
-      while (s) { if (s.startsWith('00') && keys.length && !o.no00) { keys.push('00'); s = s.slice(2); } else { keys.push(s[0]); s = s.slice(1); } }
+      const zz = await this.p.evaluate(() => { const n = [...document.querySelectorAll('.sheet.kpad.in')].pop(); return !!(n && n.querySelector('.kp-k[data-key="00"]')); });
+      while (s) { if (s.startsWith('00') && keys.length && zz) { keys.push('00'); s = s.slice(2); } else { keys.push(s[0]); s = s.slice(1); } }
       for (const k of keys) {
         const q = await this.p.evaluate((k) => { const n = [...document.querySelectorAll('.sheet.kpad.in .kp-k')].filter((x) => x.dataset.key === k).pop(), r = n && n.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; }, k);
         if (!q) throw new Error('no key ' + k + ' on ' + at.title);
