@@ -214,9 +214,7 @@
     const box = $('login');
     box.hidden = false;
     box.innerHTML = '';
-    const v = st.version;
-    // the version and the developer, as in the settings
-    const foot = h('p', { class: 'cap lg-foot', text: (TEST ? TA.name + '. ' : '') + (v && v.version ? 'Version ' + v.version + (v.build ? ', build ' + v.build : '') + '. ' : '') + 'Developed by Shravan Chaudhary.' });
+    const foot = h('p', { class: 'cap lg-foot', text: a.about() });
     const phone = h('input', { class: 'inp', type: 'tel', inputmode: 'numeric', autocomplete: 'username', placeholder: '10 digits', value: (await RP.store.get('arka.phone')) || '' });
     const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password' });
     const show = h('button', { class: 'bt pl', text: 'Show', onclick: () => { pw.type = pw.type === 'password' ? 'text' : 'password'; show.textContent = pw.type === 'password' ? 'Show' : 'Hide'; } });

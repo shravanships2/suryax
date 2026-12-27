@@ -108,6 +108,8 @@
   A.saveSettings = function () { RP.company.guard(A.S); A.writeSettings(); RP.company.touched(); };
   // 7.0.0: the head of Home and of the login has the name of the app; the logo of the company stands on what the customer gets. In SuryaX Test the word is beside the name
   A.nameTag = () => (RP.testapp && RP.testapp.on ? h('span', { class: 'nm-t', text: 'Test' }) : null);
+  // the foot of the login and of the settings: the test app by its name, the version, the developer
+  A.about = () => { const v = state.version; return (RP.testapp && RP.testapp.on ? RP.testapp.name + '. ' : '') + (v && v.version ? 'Version ' + v.version + (v.build ? ', build ' + v.build : '') + '. ' : '') + 'Developed by Shravan Chaudhary.'; };
 
   /* 7.0.0: the screen of the phone stays on while a plan is open (Phone settings, Keep the screen on): with the tape in both hands it locked between two numbers. After ten minutes
      without a touch (an assumption: longer than a walk down and up again) it sleeps as the phone is set. want: a tool that needs it for itself, the camera or a video being made */

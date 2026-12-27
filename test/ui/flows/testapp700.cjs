@@ -40,7 +40,7 @@ const flow = async (T, KIT) => {
 
   await p.goto(BASE + '?opening=0');
   await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'login');
-  ok('SuryaX Test says so on its login screen', /^SuryaX Test\. /.test(await p.locator('#login .lg-foot').innerText()));
+  ok('SuryaX Test says so on its login screen: beside the name of the app and at the foot', /^SuryaX Test\. /.test(await p.locator('#login .lg-foot').innerText()) && (await p.locator('#login .home-top .nm-t').innerText()) === 'Test' && (await p.evaluate(() => /^SuryaX Test\. /.test(RP.app.about()) && document.querySelector('#home .home-top .nm-t').textContent === 'Test')));
   // a plan of SuryaX on the lead: the standard house, saved by the present app
   S.plans['plan-live-1'] = await p.evaluate(async ([l, t]) => { const pl = RP.training.build('b1', RP.app.S); pl.id = 'plan-live-1'; pl.site.notes = 'Made in SuryaX'; pl.site.customer = l.name; return { id: 'plan-live-1', lead_id: l.id, version: 5, plan: JSON.parse(JSON.stringify(pl)), summary: { panels: 8, kwp: 4.96 }, title: l.name, app: 'SuryaX 6.21.0, build 180', updated_at: t, updated_by: 'Rajkumar Chahar' }; }, [LEAD, at]);
   const before = JSON.stringify(S.plans);

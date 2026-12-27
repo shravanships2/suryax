@@ -16,7 +16,7 @@
   const group = (...rows) => h('div', { class: 'g' }, rows);
   const lbl = (text, right, cls) => h('div', { class: 'lbl' }, h('span', { text }), right ? h('span', { class: cls || 'a', text: right }) : null);
   const save = () => A.saveSettings();
-  const about = () => { const v = A.state.version; return (v && v.version ? 'Version ' + v.version + (v.build ? ', build ' + v.build : '') + '. ' : '') + 'Developed by Shravan Chaudhary.'; };
+  const about = () => A.about();
   const when = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
   /* ---------- 1. Company settings ---------- */
