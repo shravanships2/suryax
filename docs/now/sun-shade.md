@@ -11,7 +11,7 @@ the 3D view, the layout, the document, the video and the customer's page. **Meas
 
 | Step | What | Where |
 |---|---|---|
-| The sun | NREL's Solar Position Algorithm in short form: 0.0005° at the most against `pvlib` over 2020 to 2055 | `www/js/engine/sun.js` |
+| The sun | NREL's Solar Position Algorithm in short form: 0.0005° at the most against `pvlib` over 2020 to 2055. Its height is the one that is seen, with the air's refraction (`pvlib`: `apparent_elevation`) | `www/js/engine/sun.js` |
 | The place | The plan's **city** (`roofs-cities.md`); a plan without one takes the company's place, Agra | `engine/cities.js` (`settings`) |
 | The solids | Every block, each wall of a parapet in its own height, sunshades, railings (22% of the light stopped, pipes 12%), trees and towers (a share), sheets, tables of panels; the arrester's rod by its thin line | `engine/shade.js` (`casters`) |
 | A panel in shade | 15 points on each panel (corners, edges, middle); one of them in shade counts the panel | `edgePoints`, `blocked` |

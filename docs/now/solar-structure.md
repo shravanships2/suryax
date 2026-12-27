@@ -25,7 +25,7 @@ tables on the roof where they generate the most, checks every civil block and ev
 ### How Auto layout decides (`engine/layout.js`)
 
 1. **The best place is the one with the most units a year**: the year's light on the strings of cells of every panel, with tilt and facing, less a small amount
-   for each panel in shade on the check day (`DEC`, `DEC_MOST`). The customer's old panels count too: a place that shades them is worth less.
+   for each panel in shade on the check day (`DEC`, `DEC_MOST`): 21 December, and south of the tropic 21 June too (`RP.cities.south`, `roofs-cities.md`). The customer's old panels count too: a place that shades them is worth less.
 2. Up to six ways to make the size (`K.options`: fewest empty slots, fewest tables, fewest sets) are laid out, each moved to its best place, and compared. An
    empty slot costs 5% of a panel's year. Options within 0.5% are equal: then no shade first, then fewest empty slots, then fewest tables.
 3. The search goes over a grid of 100 to 200 mm and then every 50 round the best places; `refine` moves each table in turn. A table that would hang over an edge
@@ -96,7 +96,7 @@ counted apart (`sun-shade.md`).
 - **Joined tables to 20 panels**: "we can join or combine this to make upto 20 panels one ... also in zam too" (22 Dec).
 - **The empty slot in the middle of the front row**: his word of 6 Dec, 22:00 (`emptyAt`).
 - **Terms**: frame span, bay spacing, rear column (not back), civil block, purlin joint, HDG: the trade's (22 Dec: "don't use my terms use proper terms").
-- **The app does not check wind strength.** It must never say that a structure is safe for a city's wind (27 Dec).
+- **The app does not check wind strength.** It must never say that a structure is safe for a city's wind (27 Dec). Nothing a customer gets speaks of wind; what the executive answers when he is asked about a storm is Bharat's to say (`open-points.md`).
 
 ## Traps
 

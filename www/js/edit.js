@@ -849,11 +849,16 @@
     // in sight: clear of the edges, of the time at the top, of the buttons at the foot (Add, the pill, Rotate view) and
     // of the view's bar at the top right
     const vw = view.clientWidth, vh = view.clientHeight;
-    const inView = (q) => { const s = scr(q[0], q[1], q[2]); return !!s && s[0] > 26 && s[0] < vw - 26 && s[1] > 62 && s[1] < vh - 74 && !(s[0] > vw - 80 && s[1] < 224); };
+    const free = (s) => !!s && s[0] > 26 && s[0] < vw - 26 && s[1] > 62 && s[1] < vh - 74 && !(s[0] > vw - 80 && s[1] < 224), inView = (q) => free(scr(q[0], q[1], q[2]));
     if (inView(dimNow.a) && inView(dimNow.b)) return;
     // 7.0.0: never nearer than the whole roof: the next thing's place is then in sight (build 180 went close to what was typed last)
     const roof = RP.adding.roofPoints(), pts = [dimNow.a, dimNow.b].concat(dimNow.frame || [], roof), s = CAM.state();
-    CAM.go(CAM.frame(null, { points: pts, yaw: s.yaw, pitch: Math.max(0.5, Math.min(1.15, s.pitch)), margin: roof.length ? 0.16 : 0.36 }), { ms: 420 });
+    // (28 Dec 2026, a tank behind the part in use of a shared terrace: the whole roof was in the view and the number stood under the button at the top right. So the pose is looked at before the view goes there:
+    // more room at the top and the right, then turned by as little as it takes)
+    const pose = (turn, room) => CAM.frame(null, { points: pts, yaw: s.yaw + turn, pitch: Math.max(0.5, Math.min(1.15, s.pitch)), margin: roof.length ? 0.16 : 0.36, room }), ROOM = [0.1, 0.36, 0.3, 0.3];
+    let to = null;
+    for (const [turn, room] of [[0], [0, ROOM], [0.4], [-0.4], [0.4, ROOM], [-0.4, ROOM], [0.9], [-0.9], [0.9, ROOM], [-0.9, ROOM], [1.6, ROOM], [-1.6, ROOM]]) { const q = pose(turn, room); if (free(CAM.seen(q, dimNow.a)) && free(CAM.seen(q, dimNow.b))) { to = q; break; } }
+    CAM.go(to || pose(0), { ms: 420 });
   }
   function dimDraw() {
     if (!layer) return;

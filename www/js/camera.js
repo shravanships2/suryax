@@ -622,6 +622,12 @@
     const s1 = FR.stand(pts, th * aspect * (1 - room[0]), th * (1 - room[1]), th * aspect * (1 - room[2]), th * (1 - room[3]));
     return { yaw, pitch, pos: c.clone().addScaledVector(f, -s1.D).addScaledVector(r, s1.a).addScaledVector(u, s1.b), dist: s1.D };
   };
+  /* 7.0.0: where a point (mm, [x, y, z]) would stand in the window of the view, px from its top left, with a pose of CAM.frame; null behind the eye */
+  CAM.seen = function (to, p) {
+    const s = SC.size(), aspect = s[0] / s[1], th = Math.tan((lensOf(aspect) * Math.PI) / 360), cp = Math.cos(to.pitch);
+    const f = new T.Vector3(-Math.sin(to.yaw) * cp, -Math.sin(to.pitch), -Math.cos(to.yaw) * cp), r = new T.Vector3(Math.cos(to.yaw), 0, -Math.sin(to.yaw)), u = new T.Vector3().crossVectors(r, f), q = SC.V(p[0], p[1], p[2]).sub(to.pos), d = q.dot(f);
+    return d > 0.05 ? [((1 + q.dot(r) / (d * th * aspect)) / 2) * s[0], ((1 - q.dot(u) / (d * th)) / 2) * s[1]] : null;
+  };
   /* go to a pose (from CAM.frame), gliding unless o.now. make: the function that gives the pose,
      kept to give it again when the view gets its size */
   CAM.go = function (to, o) {
