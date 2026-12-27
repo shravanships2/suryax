@@ -340,11 +340,13 @@
     // the pad stands where the tray and the tabs are: with the tray lowered the view would run on under it, so the
     // tray is raised first and the view is the window the pad leaves
     if (RP.app && RP.app.trayLow && RP.app.trayLow()) RP.app.trayLow(false);
+    // 7.0.0: Full view waits for the pad and comes back after it
+    const full = !!(RP.full && RP.full.wait());
     api = sheet({
       title: (run && run.name) || o.title, sub: run ? () => runSub() || own() : o.sub, clear: true, cls: 'kpad' + (run ? ' run' : ''),
       // in a run a touch on the model does not close the pad (that would end the run): the cross, Back or Done do
       modal: !!run,
-      onClose: (r) => { if (RP.edit && RP.edit.dim) RP.edit.dim(null); if (run && !kept && run.stop) run.stop(); if (back) back(r); },
+      onClose: (r) => { if (RP.edit && RP.edit.dim) RP.edit.dim(null); if (run && !kept && run.stop) run.stop(); if (back) back(r); if (full) RP.full.again(); },
       content: () => {
         if (o.valueOf && fresh) { const v = o.valueOf(); if (v != null && isFinite(v)) o.value = v; show(); }
         const list = (typeof o.presets === 'function' ? o.presets() : o.presets) || [];

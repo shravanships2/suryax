@@ -101,6 +101,27 @@
     for (let i = 0; i < n; i++) if (cross(p, q, o.poly[i], o.poly[(i + 1) % n])) return true;
     return false;
   }
+  /* 7.0.0 (Bharat, 27 Dec 2026, the raised structure on the customer's page: "in the side view our staircase headroom blocks the structure. Make it
+     and anything on it see-through there"): of our own, what stands on the roof of the table g between a camera and that table. Gives a function of the
+     camera's place (mm): a Map of the thing that stands on the roof itself (with all that is on it) and the share of the table, its panels and its
+     columns, it hides */
+  VW.standsOn = function (W, w, id) {
+    // the thing on the roof `id` that carries w, or w itself; null for what is not on that roof
+    let x = w, n = 0;
+    while (x && x.parent !== id && n++ < 9) x = x.parent == null ? null : W.by.get(x.parent);
+    return x && n < 9 ? x.of || x.id : null;
+  };
+  VW.before = function (res, g) {
+    const W = res.W, id = g.surf && g.surf.id, own = new Map();
+    for (const o of blockers(W)) { const w = W.by.get(o.id), on = w && w.own && VW.standsOn(W, w, id); if (on) { if (!own.has(on)) own.set(on, []); own.get(on).push(o); } }
+    const aims = targets(res, g).map((t) => t.p), k = g.kg;
+    if (k) for (const u of k.us) for (const [v, h] of [[k.vF, k.colF], [k.vB, k.colB]]) for (const f of [0.35, 0.8]) { const q = g.at(u, v); aims.push([q[0], q[1], g.base + h * f]); }
+    return (from) => {
+      const out = new Map();
+      for (const [on, list] of own) { let n = 0; for (const p of aims) if (list.some((o) => hits(from, p, o))) n++; if (n) out.set(on, n / aims.length); }
+      return out;
+    };
+  };
   /* the points a view should reach: the panels (their high and low edges), else the roof */
   function targets(res, only) {
     const out = [], H = res.W.house;

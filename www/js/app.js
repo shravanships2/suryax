@@ -111,6 +111,7 @@
   /* ---------- the list of plans ---------- */
   A.showHome = async function () {
     stopPlay();
+    RP.full.leave();
     if (state.plan) await A.save(true);
     state.plan = null; state.res = null; state.sel = null; state.temp = null;
     RP.store.set('open.plan', null);
@@ -315,6 +316,7 @@
     if (!t) return A.showHome();
     // nothing of it is saved on the way out (Home saves the plan it leaves)
     stopPlay();
+    RP.full.leave();
     clearTimeout(state.saveTimer);
     state.plan = null; state.res = null; state.sel = null;
     state.temp = null;
@@ -362,6 +364,7 @@
     }
     PL.normalise(p, A.S);
     state.plan = p; state.undo = []; state.redo = []; state.sel = null; state.mode = null; state.tab = 'build'; state.score = false; state.zone = false; state.map = false; state.path = false; state.bestNote = null; state.gain = null; state.options = null; state.sizes = null; state.layoutNote = null; RP.sunmap.reset(); state.seeHouse = false; state.el = null; state.inside = null;
+    RP.full.leave();
     state.screen = 'edit'; state.backAt = 0;
     // 6.17.4: a plan opens with its tray raised, whatever the position was on the plan before it
     state.trayLow = false; trayDraw();
@@ -709,6 +712,7 @@
     state.sel = sel || null;
     // 6.21.0: the door of the stair room or the gate that is picked stands open while it is, as the plan has it
     if (SC.doorsOf) SC.doorsOf(sel && sel.kind === 'block' ? sel.id : null);
+    if (sel && !(o && o.view)) RP.full.leave();
     // 6.17.4: selected from a list, a pill or a step: its card is what was asked for, so a lowered tray is raised.
     // Selected on the model (o.view): the tray stays where the person put it
     if (sel && state.trayLow && !(o && o.view)) trayTo(false, true);
@@ -722,6 +726,7 @@
   // 6.7: the lightning arrester, where it stands
   A.la = (id) => state.res && (state.res.la || []).find((L) => L.id === id && !L.none);
   A.setTab = function (t) {
+    RP.full.leave();
     // 6.17.4: a tab asked for shows its tray: a lowered tray is raised
     if (state.trayLow) trayTo(false, true);
     state.tab = t;
@@ -735,7 +740,7 @@
     state.mode = state.mode === 'trace' ? 'trace' : null;
     A.redraw();
   };
-  A.setMode = function (m) { const was = state.mode; state.mode = m; if (m && state.trayLow) trayTo(false, true); if (was === 'panels' || m === 'panels') A.rebuild(); A.redraw(); };
+  A.setMode = function (m) { const was = state.mode; state.mode = m; if (m) RP.full.leave(); if (m && state.trayLow) trayTo(false, true); if (was === 'panels' || m === 'panels') A.rebuild(); A.redraw(); };
 
   /* ---------- 6.17.4: the tray's two positions (the eighth paper, 5 C; board 5) ----------
      The tray has a handle. Raised, it is the tray of the tab or the card of what is selected, as before, and the 3D
@@ -750,8 +755,8 @@
     if (!!state.trayLow === low) return;
     const s0 = SC.size(), a0 = s0[1] > 1 ? s0[0] / s0[1] : 0;
     state.trayLow = low;
-    // 6.19.0: the full view begins with the view's bar folded and nothing opened over it
-    bar.full = false; pillUntil = 0;
+    // 6.19.0: a new window begins with the view's bar folded and nothing opened over it
+    clearTimeout(barT); barOpen = false; pillUntil = 0;
     trayDraw(); barDraw(); pillDraw();
     if (state.screen !== 'edit') return;
     SC.resize();
@@ -773,28 +778,20 @@
 
   /* ---------- 6.19.0: more of the 3D view (Bharat, 24 Dec, 22:08) ----------
      "when in full view mode can we have option like the sidebar can be pushed to side into a small bar and we can also
-     extend it by default it pushes down to side": the view's bar (3D, Plan, Structure, Irradiance) folds to a tab at the
-     edge of the screen, by the arrow at its foot; the tab opens it again. In the full view (the tray lowered) it stands
-     folded, and a finger that moves the view folds it again. With the tray raised it stands open until it is folded, and
-     this phone keeps that (localStorage, apart from the settings: it changes nothing that is made from a plan). */
-  const BAR_KEY = 'suryax.viewbar';
-  const bar = { half: true, full: false };
-  try { bar.half = localStorage.getItem(BAR_KEY) !== 'folded'; } catch (e) { /* storage closed: open */ }
-  function barTo(open) {
-    if (state.trayLow) bar.full = open;
-    else { bar.half = open; try { localStorage.setItem(BAR_KEY, open ? 'open' : 'folded'); } catch (e) { /* not kept */ } }
-    barDraw();
-    RP.edit.refresh();
-  }
+     extend it by default it pushes down to side": the view's bar (3D, Plan, Structure, Irradiance) is a tab at the edge
+     of the screen; the tab opens it. 7.0.0 (27 Dec: "While building, controls fold away when not needed"): so with the
+     tray raised too. A choice folds it a moment later, a finger that moves the view at once. */
+  let barOpen = false, barT = 0;
+  function barTo(open) { clearTimeout(barT); if (barOpen === open) return; barOpen = open; barDraw(); RP.edit.refresh(); }
+  const barDone = () => { clearTimeout(barT); barT = setTimeout(() => barTo(false), 900); };
   function barDraw() {
-    const open = state.trayLow ? bar.full : bar.half;
-    $('viewBar').classList.toggle('folded', !open);
-    $('viewBar').setAttribute('aria-hidden', open ? 'false' : 'true');
-    $('barTab').hidden = open;
+    $('viewBar').classList.toggle('folded', !barOpen);
+    $('viewBar').setAttribute('aria-hidden', barOpen ? 'false' : 'true');
+    $('barTab').hidden = barOpen;
     // a layer that is on is told on the tab
-    $('barTab').classList.toggle('on', !open && !!(state.steel || state.map));
+    $('barTab').classList.toggle('on', !barOpen && !!(state.steel || state.map));
   }
-  A.viewBar = (v) => (v == null ? (state.trayLow ? bar.full : bar.half) : barTo(!!v));
+  A.viewBar = (v) => (v == null ? barOpen : barTo(!!v));
   /* "when building and doing solar i wanna see that shadeow free line but when needed coz i want the view more while
      building and all in half mode": with the tray raised the line at the foot of the view (shadow-free, 2 panels shaded,
      a table that does not fit) is a round mark: a green tick, an amber sign with the number of panels shaded, a red
@@ -845,7 +842,7 @@
   /* a finger moves the view: what was opened over it folds */
   function viewMoved() {
     if (state.screen !== 'edit') return;
-    if (state.trayLow && bar.full) barTo(false);
+    if (barOpen) barTo(false);
     if (!state.trayLow && Date.now() < pillUntil) { pillUntil = 0; pillDraw(); }
   }
 
@@ -884,8 +881,10 @@
     const sb = $('tabs').querySelector('[data-tab="share"]'), cnt = res && !t ? A.measureCount() : { n: 0 };
     let bd = sb.querySelector('.bdg');
     if (cnt.n) { if (!bd) { bd = h('span', { class: 'bdg' }); sb.appendChild(bd); } bd.textContent = cnt.n > 99 ? '99+' : String(cnt.n); bd.classList.toggle('bad', !!cnt.bad); } else if (bd) bd.remove();
+    $('edit').dataset.tab = state.tab;
     renderTray();
     trayDraw();
+    RP.full.draw();
     RP.edit.refresh();
   };
   /* ---------- 6.15.1: the quiet guide ---------- */
@@ -995,6 +994,7 @@
     if (RP.doc.back()) return true;
     if (RP.tools && RP.tools.back()) return true;
     if (state.screen === 'edit') {
+      if (RP.full.on()) { RP.full.to(false); return true; }
       if (state.mode) { if (state.mode === 'trace') RP.picture.endTrace(); else if (state.mode === 'draw') RP.draw.stop(); else if (state.mode === 'elec') RP.elecui.stop(); else if (RP.modes[state.mode] && RP.modes[state.mode].stop) RP.modes[state.mode].stop(); else A.setMode(null); return true; }
       if (state.sel) { A.select(null); return true; }
       // 6.3: the plan is left on the second Back only. The phone's Back gesture is a swipe in from the edge
@@ -1026,21 +1026,20 @@
     // 6.17.1: the view's tools as one bar, each with its name (the ninth paper, 4): 3D and Plan are the two views,
     // Structure and Irradiance are layers of the view
     $('btnFit').append(ic('cube', 22), h('span', { text: '3D' }));
-    $('btnFit').onclick = () => RP.views.go();
+    $('btnFit').onclick = () => { RP.views.go(); barDone(); };
     $('btnTop').append(ic('plan', 22), h('span', { text: 'Plan' }));
-    $('btnTop').onclick = () => CAM.top(A.topBox());
+    $('btnTop').onclick = () => { CAM.top(A.topBox()); barDone(); };
     // Steel view: the glass see-through, so the columns, rafters and civil blocks show
     $('btnSteel').append(ic('structure', 22), h('span', { text: 'Structure' }));
-    $('btnSteel').onclick = () => { state.steel = !state.steel; A.rebuild(); A.redraw(); };
+    $('btnSteel').onclick = () => { state.steel = !state.steel; A.rebuild(); A.redraw(); barDone(); };
     // 6.16.0: the Sun map (Bharat, 22 Dec: "only when the button is toggles")
     $('btnMap').append(ic('irradiance', 22), h('span', { text: 'Irradiance' }));
-    $('btnMap').onclick = () => RP.sunmap.toggle();
+    $('btnMap').onclick = () => { RP.sunmap.toggle(); barDone(); };
     // 6.19.0: the bar folds to a tab at the edge of the view
-    $('btnFold').append(ic('chev', 18));
-    $('btnFold').onclick = () => barTo(false);
     $('barTab').append(ic('chev', 20));
     $('barTab').onclick = () => barTo(true);
     $('north').onclick = () => RP.build.direction();
+    RP.full.init();
     $('turnPad').innerHTML = icon('orbit', 24);
     CAM.bindPad($('turnPad'));
     $('btnAdd').append(ic('plus', 20), 'Add');

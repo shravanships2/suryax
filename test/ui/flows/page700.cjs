@@ -30,5 +30,18 @@ const flow = async (T, KIT) => {
   // Position on the roof: the words and the view stay longer
   const h = await p.evaluate(async () => { const A = RP.page.anchors(), out = []; for (const k of [0, 0.2, 0.4, 0.5]) { window.scrollTo(0, A[1] + (A[2] - A[1]) * k); await new Promise((r) => setTimeout(r, 60)); out.push([Number(RP.page.placeOf(window.scrollY).toFixed(2)), Math.round(document.querySelector('[data-part=position] h2').getBoundingClientRect().top)]); } return { out, way: (A[2] - A[1]) / (A[4] - A[3]), top: Math.round(document.querySelector('#stage').getBoundingClientRect().bottom) }; });
   ok('Position on the roof is longer to scroll than another part, and for half of it the view and its words stand', h.way > 1.5 && h.out.every((x) => x[0] === 1) && Math.max(...h.out.map((x) => x[1])) - Math.min(...h.out.map((x) => x[1])) <= 2 && h.out[0][1] >= h.top, h);
+
+  // the raised structure: a staircase headroom of ours with a tank on it stands between the camera and the table (one on each side of it: test/fixtures/design-headroom.json)
+  const H = fs.readFileSync(path.join(__dirname, '..', '..', 'fixtures', 'design-headroom.json'), 'utf8');
+  await p.unroute('**/sample.json'); await p.route('**/sample.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: H }));
+  await p.goto(BASE.replace(/[^/]*$/, '') + 'design.html?c=sample');
+  await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 90000 }); await wait(500);
+  const see = (part) => p.evaluate(async (k) => {
+    window.scrollTo(0, RP.page.anchors()[RP.stage.parts.indexOf(k)]); await new Promise((r) => setTimeout(r, 200)); RP.stage.rest(); RP.stage.rest();
+    const o = {}; for (const id of ['hr0', 'tk0', 'hr2', 'tk2']) { let v = 1; RP.scene.group('b:' + id).traverse((x) => { if (x.isMesh) for (const m of [].concat(x.material)) v = Math.min(v, m.opacity); }); o[id] = Math.round(v * 100) / 100; }
+    return o;
+  }, part);
+  const st = await see('structure'), po = await see('position'), su = await see('sun'), back = await see('structure'), clear = Object.keys(st).filter((k) => st[k] < 0.2);
+  ok('Raised structure: the staircase headroom before it and the tank on it are clear there, the one behind it is not; everything is solid again in the other parts', clear.length === 2 && clear[0].slice(2) === clear[1].slice(2) && Object.values(st).filter((v) => v === 1).length === 2 && Object.values(po).concat(Object.values(su)).every((v) => v === 1) && JSON.stringify(back) === JSON.stringify(st), { st, po, su, back });
 };
-module.exports = { name: 'page700', seconds: 40, flow };
+module.exports = { name: 'page700', seconds: 60, flow };

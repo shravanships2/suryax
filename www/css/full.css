@@ -1,0 +1,26 @@
+/* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved. */
+/* 7.0.0: Full view, and the controls over the 3D view that leave when they are not needed (js/full.js) */
+
+/* the button: the top right corner of the view in every tab, the same corner in Full view. What stood there (the view's bar and its tab) is under it */
+.fullb{position:absolute;right:10px;top:10px;z-index:4;width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.96);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.18)}
+.fullb:active{background:#EDEDF1}
+.view-tr,.bartab{top:62px}
+/* on a low view the open bar reaches to the foot of the view: it lies over the Turn pad while it is open */
+.view-tr{z-index:4}
+/* while building, the hour of the light is not asked for: it is on the other tabs */
+#edit[data-tab="build"] #sunChip{display:none}
+
+#edit.full .topbar,#edit.full .tray-h,#edit.full .tray-strip,#edit.full .tray,#edit.full .tabs,
+#edit.full .view-tl,#edit.full .view-tr,#edit.full .bartab,#edit.full .view-bl,#edit.full .sunlegend{display:none}
+#edit.full .fullb{top:calc(10px + var(--safe-t))}
+/* a change made in Full view can be taken back there */
+.fullu{position:absolute;left:10px;bottom:calc(10px + var(--safe-b));z-index:4;height:46px;padding:0 18px 0 14px;border-radius:23px;background:rgba(255,255,255,.96);color:var(--ink);font-size:15.5px;font-weight:600;display:flex;align-items:center;gap:7px;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+.fullu[hidden]{display:none}
+.fullu:active{background:#EDEDF1}
+
+/* a finger moves the view or a thing: nothing stands over it but the compass, the distances and, in Full view, the way back */
+.view-tr,.bartab,#sunChip,.addb,.pill,.turnpad,.fullb{transition:opacity .2s ease-out}
+.vbar{transition:opacity .2s ease-out,transform .22s cubic-bezier(.3,.7,.3,1),visibility 0s}
+.vbar.folded{transition:opacity .2s ease-out,transform .22s cubic-bezier(.5,0,.7,.4),visibility 0s .22s}
+.hush .view-tr,.hush .bartab,.hush #sunChip,.hush .addb,.hush .pill,.hush .turnpad:not(.on),.hush:not(.full) .fullb{opacity:0;pointer-events:none;transition:opacity .1s linear}
+@media (prefers-reduced-motion:reduce){.view-tr,.bartab,#sunChip,.addb,.pill,.turnpad,.fullb,.vbar,.vbar.folded,.hush *{transition:none!important}}

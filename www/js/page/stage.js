@@ -196,6 +196,10 @@
     };
   }
   let glass = null, others = new Map(), wayAt = 0;
+  /* 7.0.0: of our own, each thing that stands on the table's roof with all that is on it (the staircase headroom and its tanks): clear while it hides the
+     table in the parts that show the structure, solid in every other part and in the free view */
+  let mine = new Map(), before = null;
+  const OPEN = { structure: 1, equipment: 1 };
   /* the buildings of others, each with all that stands on it */
   function veils() {
     const W = u.res.W;
@@ -207,11 +211,18 @@
       others.set(r.id, { v: veil(keys), to: 1 });
     }
     way = VW.inWay(u.res);
+    mine = new Map(); before = VW.before(u.res, main);
+    const on = main.surf && main.surf.id, of = new Map();
+    for (const w of W.list) { const k = w.own && w.shape !== 'zone' && w.shape !== 'hole' && VW.standsOn(W, w, on); if (k) { if (!of.has(k)) of.set(k, []); of.get(k).push('b:' + w.id); } }
+    for (const g of u.res.tables) { const w = g !== main && g.surf && W.by.get(g.surf.id), k = w && VW.standsOn(W, w, on); if (k && of.has(k)) of.get(k).push('t:' + g.id); }
+    for (const [k, keys] of of) mine.set(k, { v: veil(keys), to: 1 });
   }
   function inTheWay(pos) {
     const hid = way([pos.x * 1000, -pos.z * 1000, pos.y * 1000]), sum = new Map();
     for (const [id, share] of hid) { const w = u.res.W.by.get(id), r = w ? w.root || w.id : id; sum.set(r, Math.max(sum.get(r) || 0, share)); }
     for (const [id, o] of others) { const s = sum.get(id) || 0; o.to = s > 0.1 ? 0.12 : s < 0.04 ? 1 : o.to; }
+    const own = mode === 'story' && before && OPEN[(CH[Math.round(at)] || {}).key] ? before([pos.x * 1000, -pos.z * 1000, pos.y * 1000]) : null;
+    for (const [id, o] of mine) { const s = (own && own.get(id)) || 0; o.to = s > 0.06 ? 0.12 : s < 0.02 ? 1 : o.to; }
   }
 
   /* ---------- the picture ---------- */
@@ -275,7 +286,7 @@
       damp(k, g[k], k === 'hour' ? (sunBy != null ? 0.09 : 0.42) : k === 'map' || k === 'clear' || k === 'path' ? 0.24 : soft, dt);
       if (Math.abs(cur[k] - g[k]) > EPS[k] || Math.abs(vel[k]) > EPS[k] * 8) off++;
     }
-    for (const o of others.values()) { const v = o.v.now, to = o.to; if (Math.abs(v - to) > 0.004) { o.v.set(Math.abs(v - to) < 0.02 ? to : v + (to - v) * (1 - Math.exp(-dt * 9))); off++; } }
+    for (const o of [...others.values(), ...mine.values()]) { const v = o.v.now, to = o.to; if (Math.abs(v - to) > 0.004) { o.v.set(Math.abs(v - to) < 0.02 ? to : v + (to - v) * (1 - Math.exp(-dt * 9))); off++; } }
     place();
     sunTo(cur.hour);
     layers();
@@ -682,7 +693,7 @@
   ST.house = () => H;
   ST.pose = () => Object.assign({}, cur);
   /* for the checks: the picture brought to rest at once, whatever the speed of the machine */
-  ST.rest = function () { if (winRun) { const r = winRun; winRun = null; win = Object.assign({}, win, r.to); seats = null; if (r.done) r.done(); } drift = 0; jump(); place(); for (let i = 0; i < 2; i++) { inTheWay(SC.camera.position); for (const o of others.values()) o.v.set(o.to); } sunTo(cur.hour); layers(); settled = true; drawNow(); };
+  ST.rest = function () { if (winRun) { const r = winRun; winRun = null; win = Object.assign({}, win, r.to); seats = null; if (r.done) r.done(); } drift = 0; jump(); place(); for (let i = 0; i < 2; i++) { inTheWay(SC.camera.position); for (const o of [...others.values(), ...mine.values()]) o.v.set(o.to); } sunTo(cur.hour); layers(); settled = true; drawNow(); };
   /* a picture of the roof as the page opens with it, w by h pixels, for what the customer keeps: a canvas or null */
   ST.picture = function (w, h) {
     if (!ST.ok) return null;
@@ -695,7 +706,7 @@
         const p = placed(c, c.yaw, 0.03), b = box(0), cam = SC.camera, d = Math.exp(p.zoom);
         cam.fov = (Math.atan(b.H / 2 / b.f) * 360) / Math.PI; cam.clearViewOffset(); cam.updateProjectionMatrix();
         CAM.go({ yaw: p.yaw, pitch: p.pitch, pos: new T.Vector3(p.x + Math.sin(p.yaw) * Math.cos(p.pitch) * d, p.y + Math.sin(p.pitch) * d, p.z + Math.cos(p.yaw) * Math.cos(p.pitch) * d) }, { now: true, keepOut: false });
-        for (const o of others.values()) o.v.set(1);
+        for (const o of [...others.values(), ...mine.values()]) o.v.set(1);
         if (glass) glass.set(1);
         SC.layer({ map: 0, path: 0 });
         SC.setSun(SH.sunAt(u.S.location, u.res.W.faces, '12-21', c.hour));

@@ -28,6 +28,7 @@ const SET = {
   // measuring and views
   ruler: 'straighten', compass: 'explore', north: 'navigation', height: 'height', width: 'arrow_range', target: 'my_location', eye: 'visibility',
   camera: 'photo_camera', image: 'image', video: 'videocam', cube: ['deployed_code', 'fill'], orbit: '3d_rotation',
+  full: 'fullscreen', unfull: 'fullscreen_exit',
   // status
   alert: ['warning', 'fill'], info: ['info', 'fill'], lock: ['lock', 'fill'], done: ['check_circle', 'fill'], fault: ['error', 'fill'],
   cloud: 'cloud_sync', clouddown: 'cloud_download', shield: 'shield',
