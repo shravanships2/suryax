@@ -67,7 +67,7 @@
 
 /* ---------- on the model ---------- */
 .wl.pdot{width:22px;height:22px;padding:0;border-radius:11px;background:#fff;border:4px solid var(--tint)}
-.wl.dd{background:#fff;color:var(--ink);font-size:14px;line-height:18px;padding:6px 11px;border-radius:15px;box-shadow:0 1px 5px rgba(0,0,0,.35);z-index:2}
+.wl.dd{margin:0;background:#fff;color:var(--ink);font-size:14px;line-height:18px;padding:6px 11px;border-radius:15px;box-shadow:0 1px 5px rgba(0,0,0,.35);z-index:2}
 .wl.dd.sm{font-size:13px;line-height:17px;padding:4px 9px}
 .wl.dd.g{color:var(--goldink);background:var(--goldsoft)}
 /* the finger has 44 px on a number of 30 */

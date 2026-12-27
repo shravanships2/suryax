@@ -122,9 +122,9 @@ const flow = async (T, KIT) => {
   // the search
   await ev(() => RP.app.select(null)); await wait(200);
   await tapOn('#tray .tile[data-kind="all"]'); await wait(700); await look('all objects');
-  const words = [['mumty', 'Staircase headroom'], ['mamti', 'Staircase headroom'], ['tanki', 'Water tank'], ['geyser', 'Solar water heater'], ['jaal', 'Duct opening'], ['chhajja', 'Sunshade'], ['mundair', 'Parapet'], ['jali', 'Perforated parapet'], ['khaprail', 'Sloping roof'], ['bijli', 'Power line'], ['kapde', 'Drying area'], ['padosi', 'Neighbouring building'], ['stairs', 'Staircase headroom'], ['qwx', '']], got = [];
+  const words = [['mumty', 'Staircase headroom'], ['mamti', 'Staircase headroom'], ['tanki', 'Water tank'], ['geyser', 'Solar water heater'], ['jaal', 'Duct opening', 0], ['chhajja', 'Sunshade'], ['mundair', 'Parapet'], ['jali', 'Perforated parapet'], ['khaprail', 'Sloping roof'], ['bijli', 'Overhead power line'], ['kapde', 'Drying area'], ['padosi', 'Neighbouring building'], ['stairs', 'Staircase headroom'], ['qwx', '']], got = [];
   for (const [w] of words) { await p.locator('.sheet.in input[type="search"]').fill(w); await wait(60); got.push(await ev(() => { const l = [...document.querySelectorAll('.sheet.in .adt span:last-child')].map((x) => x.textContent); return document.querySelector('.sheet.in .ad-all .cap') ? '' : l.slice(0, 3).join(', '); })); }
-  ok('the search knows the local words; the screen says one common word', words.every(([, n], i) => (n ? got[i].split(', ').some((x) => x.toLowerCase().startsWith(n.toLowerCase().slice(0, 9))) : got[i] === '')), words.map(([w], i) => w + ': ' + got[i]));
+  ok('the search knows the local words; the screen says one common word', words.every(([, n, at], i) => (n ? got[i].split(', ').some((x, k) => (at == null || k === at) && x.toLowerCase().startsWith(n.toLowerCase().slice(0, 9))) : got[i] === '')), words.map(([w], i) => w + ': ' + got[i]));
   await ev(() => RoofApp.back()); await wait(400);
 
   // ---------- 3: around ----------

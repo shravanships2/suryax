@@ -760,28 +760,29 @@
     const zAt = (q) => Math.min(...planes.map((P) => P.z + P.k * ((q[0] - P.a[0]) * P.n[0] + (q[1] - P.a[1]) * P.n[1])));
     const z0 = Math.min(...out.map(zAt)), pieces = G.convex(out) ? [out] : G.triangles(out);
     const P = { key, name: R.name, form, dir, rise, eave, ov, out, planes, pieces, zAt, z0, deg: Math.round((Math.atan(planes[0].k) * 1800) / Math.PI) / 10 };
-    P.faces = pitchFaces(P);
+    P.faces = pitchFaces(P, poly, w.z1);
     P.z1 = Math.max(...P.faces.tops.map((f) => Math.max(...f.pts.map((q) => q[2]))));
     return P;
   }
-  /* what is drawn of it: tops [{ i (the wall it falls to), pts [[x, y, z]] }], one a slope, and ends [[x, y, z] ...], what stands upright over the walls between the eaves and the
-     slopes (the gables), counter-clockwise seen from outside */
-  function pitchFaces(P) {
-    const zOf = (F, q) => F.z + F.k * ((q[0] - F.a[0]) * F.n[0] + (q[1] - F.a[1]) * F.n[1]), tops = [], ends = [];
+  /* its faces: tops [{ i (the wall it falls to), pts [[x, y, z]] }], one a slope; ends [[x, y, z] ...], the upright sides of the solid under them over its outline with the eaves,
+     counter-clockwise seen from outside (this is what the shade is counted with); gables, the same over the walls themselves (what is drawn: the eaves run past them) */
+  function pitchFaces(P, poly, top) {
+    const zOf = (F, q) => F.z + F.k * ((q[0] - F.a[0]) * F.n[0] + (q[1] - F.a[1]) * F.n[1]), tops = [];
     const clip = (p, f) => { const out = []; for (let j = 0; j < p.length; j++) { const q = p[j], r = p[(j + 1) % p.length], a = f(q), b = f(r); if (a <= 0) out.push(q); if ((a < 0 && b > 0) || (a > 0 && b < 0)) { const t = a / (a - b); out.push([q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t]); } } return out; };
     for (const piece of P.pieces) for (const F of P.planes) {
       let p = piece;
       for (const H of P.planes) if (H !== F && p.length >= 3) p = clip(p, (q) => zOf(F, q) - zOf(H, q));
       if (p.length >= 3 && Math.abs(G.area(p)) > 100) tops.push({ i: F.i, pts: p.map((q) => [q[0], q[1], zOf(F, q)]) });
     }
-    const n = P.out.length;
+    const upright = (line, z0) => { const list = [], n = line.length;
     for (let i = 0; i < n; i++) {
-      const a = P.out[i], b = P.out[(i + 1) % n], cuts = [0, 1];
+      const a = line[i], b = line[(i + 1) % n], cuts = [0, 1];
       for (const F of P.planes) for (const H of P.planes) if (H !== F) { const da = zOf(F, a) - zOf(H, a), db = zOf(F, b) - zOf(H, b); if ((da < 0 && db > 0) || (da > 0 && db < 0)) cuts.push(da / (da - db)); }
       const top = [...new Set(cuts.map((t) => Math.round(t * 1e6) / 1e6))].sort((x, y) => y - x).map((t) => { const q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; return [q[0], q[1], P.zAt(q)]; });
-      if (Math.max(...top.map((q) => q[2])) - P.z0 > 5) ends.push([[a[0], a[1], P.z0], [b[0], b[1], P.z0]].concat(top));
+      if (Math.max(...top.map((q) => q[2])) - z0 > 5) list.push([[a[0], a[1], z0], [b[0], b[1], z0]].concat(top));
     }
-    return { tops, ends };
+    return list; };
+    return { tops, ends: upright(P.out, P.z0), gables: upright(poly, top) };
   }
 
   function world(plan, S) {

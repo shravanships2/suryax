@@ -368,8 +368,9 @@
     if (!want) return null;
     const out = [];
     for (const [, list] of GROUPS) for (const [k, also] of list) {
-      const name = plain(nameOf(k)), more = plain(also), i = name.indexOf(' ' + want), j = more.indexOf(' ' + want);
-      if (i >= 0 || j >= 0) out.push({ k, s: i === 0 ? 0 : i > 0 ? 1 : j === 0 ? 2 : 3 });
+      // the whole word before the beginning of one: "jaal" is the net over a duct before it is the first letters of a jali
+      const name = plain(nameOf(k)), more = plain(also), i = name.indexOf(' ' + want), j = more.indexOf(' ' + want), all = (name + more + ' ').includes(' ' + want + ' ');
+      if (i >= 0 || j >= 0) out.push({ k, s: (i === 0 ? 0 : i > 0 ? 1 : j === 0 ? 2 : 3) - (all ? 1.5 : 0) });
     }
     return out.sort((a, b) => a.s - b.s).map((x) => x.k);
   };
@@ -725,33 +726,41 @@
   /* a thing that is picked: its two distances as lines with their numbers, each to be typed there; what can be done with it in one bar, clear of the thing and of its distances.
      tools: { label, handle, scr, line } of edit.js; quiet: no line (its number is on the pad) */
   AD.onModel = function (w, tools) {
-    const { scr } = tools, W = world(), keep = [], m = w.b.m || {}, z0 = w.parent ? w.base + 60 : Math.min(W.house ? W.house.top : 0, w.z1);
+    const { scr } = tools, W = world(), keep = [], m = w.b.m || {}, thing = box(w, scr), at = [scr(w.c[0], w.c[1], w.z1), scr(w.c[0], w.c[1], (w.z0 + w.z1) / 2)].filter(Boolean);
     if (!w.b.att && w.onPar == null && w.id !== (W.house || {}).id) {
-      if (w.parent || w.kind === 'neighbour') for (const d of PL.wallDists(W, w).slice(0, 2)) distOn(d, B().dims.dist(w, d), [w.c[0], w.c[1], z0], !!m.pos, () => B().pads.dist(w, d), keep, tools);
+      if (w.parent || w.kind === 'neighbour') for (const d of PL.wallDists(W, w).slice(0, 2)) distOn(d, B().dims.dist(w, d), { at, thing }, !!m.pos, () => B().pads.dist(w, d), keep, tools);
     }
-    bar(w.id, acts(w), box(w, scr), keep, tools);
+    bar(w.id, acts(w), thing, keep, tools, at[0]);
   };
-  /* one distance on the model: its line and its number, which is typed there. mid: the middle of the thing; keep: the places that are taken */
-  function distOn(d, f, mid, known, type, keep, tools) {
+  /* one distance on the model: its line and its number, which is typed there. it: { at (the middle of the thing on the screen, of its top and of its body), thing (its outline) }.
+     The thing and its handles stay free for the finger: the number stands on its line or beside it, at the wall more than at the thing, a finger's width (44 px) from the middle of
+     the thing, over no handle, no other number and no button of the view. Where there is no such place it is left out: the nearer wall comes first, its number has the better one.
+     keep: the places that are taken */
+  function distOn(d, f, it, known, type, keep, tools) {
     const { label, scr, line, size } = tools, a = scr(...f.a), b = scr(...f.b);
     if (!a || !b) return;
-    const long = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    if (d.d > 0 && long > 6) line(a, b, known ? '' : 'gd');
+    const long = Math.hypot(a[0] - b[0], a[1] - b[1]), beside = !d.inside && d.d <= 0, text = beside ? 'Adjoining' : mm(Math.max(0, d.d));
     if (d.d <= 0 && d.inside) return;
-    let s = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    // on a short line the number stands past the wall, not over the thing
-    if (long < 46) { const c = scr(...mid) || b, v = [a[0] - c[0], a[1] - c[1]], l = Math.hypot(v[0], v[1]) || 1; s = [a[0] + (v[0] / l) * 26, a[1] + (v[1] / l) * 22]; }
-    s = [Math.max(38, Math.min(size[0] - 38, s[0])), Math.max(20, Math.min(size[1] - 20, s[1]))];
-    s = clearOf(s, 36, 17, tools);
-    for (const k of keep) if (Math.abs((k[0] + k[2]) / 2 - s[0]) < 62 && Math.abs((k[1] + k[3]) / 2 - s[1]) < 34) s[1] = (k[1] + k[3]) / 2 + (s[1] >= (k[1] + k[3]) / 2 ? 36 : -36);
-    // a building of others against the house adjoins it
-    const beside = !d.inside && d.d <= 0, n = label(s, beside ? 'Adjoining' : mm(Math.max(0, d.d)), 'dd num' + (beside ? ' sm' : known ? '' : ' g'), type); n.dataset.dist = d.i; n.setAttribute('aria-label', (d.inside ? 'From wall ' : 'Gap to wall ') + (d.i + 1));
-    keep.push([s[0] - 34, s[1] - 17, s[0] + 34, s[1] + 17]);
+    const mid = it.at[0] || b, hw = (22 + text.length * 7.6) / 2, hh = 15, u = long > 6 ? [(a[0] - b[0]) / long, (a[1] - b[1]) / long] : (() => { const v = [a[0] - mid[0], a[1] - mid[1]], l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; })(), n = [-u[1], u[0]];
+    const hands = (tools.handles ? tools.handles() : []).concat(tools.busy ? tools.busy() : []), cross = (r, k) => Math.min(r[2], k[2]) - Math.max(r[0], k[0]) > 0 && Math.min(r[3], k[3]) - Math.max(r[1], k[1]) > 0;
+    let best = null, least = Infinity;
+    // along the line, from its middle to its wall and past it; on the line, then beside it
+    for (const t of [0, 0.25, 0.5, 0.5 + 26 / Math.max(1, long), 0.5 + 46 / Math.max(1, long), 0.5 + 66 / Math.max(1, long)]) for (const o of [0, 28, -28, 48, -48]) {
+      const q = [Math.max(hw + 4, Math.min(size[0] - hw - 4, (a[0] + b[0]) / 2 + u[0] * long * t + n[0] * o)), Math.max(hh + 4, Math.min(size[1] - hh - 4, (a[1] + b[1]) / 2 + u[1] * long * t + n[1] * o))], r = [q[0] - hw, q[1] - hh, q[0] + hw, q[1] + hh];
+      if (it.at.some((c) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 44 || Math.hypot(Math.max(r[0] - 4 - c[0], 0, c[0] - r[2] - 4), Math.max(r[1] - 8 - c[1], 0, c[1] - r[3] - 8)) < 12)) continue;
+      if (hands.some((k) => cross(r, k)) || keep.some((k) => cross(r, k))) continue;
+      const cost = t * long * 0.6 + Math.abs(o) * 0.9 + (it.thing ? under(it.thing, r) / 12 : 0);
+      if (cost < least) { least = cost; best = q; }
+    }
+    if (d.d > 0 && long > 6) line(a, b, known ? '' : 'gd');
+    if (!best) return;
+    const el = label(best, text, 'dd num' + (beside ? ' sm' : known ? '' : ' g'), type); el.dataset.dist = d.i; el.setAttribute('aria-label', (d.inside ? 'From wall ' : 'Gap to wall ') + (d.i + 1));
+    keep.push([best[0] - hw - 2, best[1] - hh - 3, best[0] + hw + 2, best[1] + hh + 3]);
   }
   AD.onTable = function (g, tools) {
-    const keep = [];
-    if (!g.ours && g.surf) for (const d of PL.distsFrom(g.foot, g.surf.inner, true, g.surf.cont ? g.surf : null).slice(0, 2)) distOn(d, B().dims.table(g, d), [g.t.cx, g.t.cy, g.base + 60], true, () => RP.solarui.typeDist(g, d), keep, tools);
-    bar(g.id, RP.solarui.acts(g), boxOf([].concat(...g.panels.map((p) => p.corners)), tools.scr), keep, tools);
+    const keep = [], thing = boxOf([].concat(...g.panels.map((p) => p.corners)), tools.scr), at = [tools.scr(g.t.cx, g.t.cy, g.base + ((g.front0 || 0) + (g.back0 || 0)) / 2 + (g.dz || 0))].filter(Boolean);
+    if (!g.ours && g.surf) for (const d of PL.distsFrom(g.foot, g.surf.inner, true, g.surf.cont ? g.surf : null).slice(0, 2)) distOn(d, B().dims.table(g, d), { at, thing }, true, () => RP.solarui.typeDist(g, d), keep, tools);
+    bar(g.id, RP.solarui.acts(g), thing, keep, tools, at[0]);
   };
   /* the outline of a thing on the screen: the hull of its corners, a little wider */
   function boxOf(pts, scr) {
@@ -774,12 +783,12 @@
   // how much of a rectangle of the screen lies over an outline: counted on a grid of points
   function under(poly, r) { let n = 0; for (let i = 0; i < 12; i++) for (let j = 0; j < 4; j++) if (G.inPoly(poly, r[0] + ((i + 0.5) / 12) * (r[2] - r[0]), r[1] + ((j + 0.5) / 4) * (r[3] - r[1]))) n++; return (n / 48) * (r[2] - r[0]) * (r[3] - r[1]); }
   /* the bar stands at the foot of the view, else at its head, where it lies over neither the thing nor its two distances (nor the buttons of the view) */
-  function bar(id, list, thing, keep, tools) {
+  function bar(id, list, thing, keep, tools, mid) {
     if (!list.length || !tools.put) return;
     const vw = tools.size[0], vh = tools.size[1], more = st.bare === id, items = more ? list.concat([['more', 'More', () => { st.bare = null; A.redraw(); }, 'more']]) : list, wide = (x) => Math.max(46, Math.round(short(x[1]).length * 6.4) + 14);
     // with five of them "Rotate" is without its degrees (a screen reader hears them)
     const short = (t) => (items.length > 4 ? t.replace(/ \d+\u00b0$/, '') : t), w = items.reduce((a, x) => a + wide(x), 8), hh = 52, busy = tools.busy ? tools.busy() : [], hands = tools.handles ? tools.handles() : [];
-    const xs = [6, (vw - w) / 2, vw - w - 6], spots = [].concat(...[vh - hh - 8, 8, 62, vh - hh - 72].map((y) => xs.map((x) => [x, y]))), over = (q) => { const r = [q[0], q[1], q[0] + w, q[1] + hh], hit = (k, m) => (k ? Math.max(0, Math.min(r[2], k[2]) - Math.max(r[0], k[0])) * Math.max(0, Math.min(r[3], k[3]) - Math.max(r[1], k[1])) * m : 0); return (thing ? under(thing, r) : 0) + keep.reduce((a, k) => a + hit(k, 4), 0) + hands.reduce((a, k) => a + hit(k, 2), 0) + busy.reduce((a, k) => a + hit(k, 6), 0); };
+    const xs = [6, (vw - w) / 2, vw - w - 6], spots = [].concat(...[vh - hh - 8, 8, 62, vh - hh - 72].map((y) => xs.map((x) => [x, y]))), over = (q) => { const r = [q[0], q[1], q[0] + w, q[1] + hh], hit = (k, m) => (k ? Math.max(0, Math.min(r[2], k[2]) - Math.max(r[0], k[0])) * Math.max(0, Math.min(r[3], k[3]) - Math.max(r[1], k[1])) * m : 0); return (mid && mid[0] > r[0] - 24 && mid[0] < r[2] + 24 && mid[1] > r[1] - 24 && mid[1] < r[3] + 24 ? 1e5 : 0) + (thing ? under(thing, r) : 0) + keep.reduce((a, k) => a + hit(k, 4), 0) + hands.reduce((a, k) => a + hit(k, 2), 0) + busy.reduce((a, k) => a + hit(k, 6), 0); };
     let best = spots[0], least = Infinity;
     for (const q of spots) { const v = over(q); if (v < least - 1) { least = v; best = q; } }
     const el = h('div', { class: 'ad-q', data: { quick: id, over: Math.round(least) }, style: { left: best[0] + 'px', top: best[1] + 'px' } }, items.map((x) => { const n = h('button', { data: { act: x[3] }, 'aria-label': x[1], style: { width: wide(x) + 'px' } }, ic(x[0], 20), h('span', { text: short(x[1]) })); RP.edit.press(n, () => x[2]()); return n; }));

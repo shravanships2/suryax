@@ -702,13 +702,26 @@
   }
   /* 6.21.0: through the longer lens the dots of a small thing stand closer together: the knob goes where none lies under it. list: the
      places it may have, the one it likes most first; the first that is clear of every handle there, else the one farthest from them */
-  function clearPlace(list) {
-    const there = nodes.filter((n) => n.classList.contains('hd')).map((n) => [parseFloat(n.style.left), parseFloat(n.style.top)]);
+  function clearPlace(list, cs) {
+    const there = nodes.filter((n) => n.classList.contains('hd')).map((n) => [parseFloat(n.style.left), parseFloat(n.style.top)]).concat(cs ? [cs] : []);
     let best = null, most = -1;
     for (const q of list) {
       const p = handleAt(q.xy), d = there.reduce((m, s) => Math.min(m, Math.hypot(s[0] - p[0], s[1] - p[1])), 999);
       if (d >= 46) return q;
       if (d > most) { most = d; best = q; }
+    }
+    return best;
+  }
+  /* 7.0.0: a round knob lies neither on the thing it belongs to (one whose usual place is past the edge of the view was brought back onto a tank at the head of the view, and a
+     finger put on the tank raised it) nor on another knob: the first of its places that is clear, else the one with the most room. cs: the middle of the thing, R its size on
+     the screen */
+  function knobPlace(cs, R, list) {
+    const there = nodes.filter((n) => /\b(up|move|turn)\b/.test(n.className)).map((n) => [parseFloat(n.style.left), parseFloat(n.style.top)]);
+    let best = list[0], most = -Infinity;
+    for (const v of list) {
+      const q = [cs[0] + v[0], cs[1] + v[1]], p = handleAt(q), own = Math.hypot(p[0] - cs[0], p[1] - cs[1]) - Math.max(46, Math.min(R, 60) + 22), room = there.reduce((m, s) => Math.min(m, Math.hypot(s[0] - p[0], s[1] - p[1]) - 46), own);
+      if (room >= 0) return q;
+      if (room > most) { most = room; best = q; }
     }
     return best;
   }
@@ -925,8 +938,15 @@
     place();
   };
 
+  /* 7.0.0: the handles first, then its two distances with their lines and what can be done with it (adding.js), which keep clear of them and of the thing itself: a finger put on
+     a tank moves the tank. A thing just placed has no handles (the objects are in the tray) */
   function blockHandles(w) {
     if (!w) return;
+    handlesOf(w);
+    const st = A.state;
+    if (st.tab === 'build' && !dimNow && !(st.mode === 'shape' && w.b.pts) && !locked(w)) RP.adding.onModel(w, tools());
+  }
+  function handlesOf(w) {
     const st = A.state, z = topZ(w);
     const shapeMode = st.mode === 'shape' && w.b.pts;
     // 6.14: the corners and the lengths of a roof typed inside its parapet are those of the inside face
@@ -981,8 +1001,6 @@
     // the wall it is taken from itself)
     if (dimNow) return;
     if (locked(w)) { numbers(); return; }
-    // 7.0.0: its two distances with their lines and what can be done with it, on the model. A thing just placed has nothing else on it (the objects are in the tray)
-    if (!shapeMode && st.tab === 'build') RP.adding.onModel(w, tools());
     if (st.bare === w.id) return;
     // stretch dots on the walls (round: one dot for the size)
     if (w.round) {
@@ -1000,18 +1018,19 @@
     }
     // raise (a balcony or a chajja: its height on the wall)
     if (w.shape !== 'zone' && w.shape !== 'hole' && w.kind !== 'gate') {
-      handle('up', [cs[0], cs[1] - Math.max(64, R + 40)], icon('height', 18, 2.6), (start) => raiseDrag(w, start));
+      const D = Math.max(64, R + 40);
+      handle('up', knobPlace(cs, R, [[0, -D], [D, -D / 2], [-D, -D / 2], [D, D / 2], [-D, D / 2], [0, D]]), icon('height', 18, 2.6), (start) => raiseDrag(w, start));
     }
     // 6.3: a thin block (a pole, a dish, a single-pole tower) or one that is tiny on the screen gets a
     // handle beside it to move it by
     if (SC.isThin(w.id) || R < 16) {
       const d = Math.max(58, R + 40), left = cs[0] - d > 40;
-      handle('move', [left ? cs[0] - d : cs[0] + d, cs[1] + (left ? 0 : 40)], icon('move', 18, 2.4), (start) => moveHandle(w, start), { follow: true });
+      handle('move', knobPlace(cs, R, [left ? [-d, 0] : [d, 40], [d, 0], [d, 40], [-d, 40], [0, d + 6], [-d, -40], [d, -40]]), icon('move', 18, 2.4), (start) => moveHandle(w, start), { follow: true });
     }
     // turn: off the corner that is furthest up and right on the screen
     if ((!w.round || w.shape === 'tree') && !onWall && !locked(w)) {
       const at = w.poly.map((v) => ({ v, s: scr(v[0], v[1], z) })).filter((q) => q.s).sort((a, b) => b.s[0] - b.s[1] - (a.s[0] - a.s[1]));
-      if (at.length && !w.round) { const q = clearPlace([[0, 38], [0, 56], [1, 38], [0, 74], [1, 56], [2, 38], [3, 38]].filter((k) => at[k[0]]).map((k) => ({ v: at[k[0]].v, xy: out(at[k[0]].s, k[1]) }))); handle('turn', q.xy, icon('rotate', 18, 2.4), (start) => turnDrag(w, start, q.v)); }
+      if (at.length && !w.round) { const q = clearPlace([[0, 38], [0, 56], [1, 38], [0, 74], [1, 56], [2, 38], [3, 38], [2, 56], [3, 56], [1, 74], [0, 96], [2, 74], [3, 74], [1, 96]].filter((k) => at[k[0]]).map((k) => ({ v: at[k[0]].v, xy: out(at[k[0]].s, k[1]) })), cs); handle('turn', q.xy, icon('rotate', 18, 2.4), (start) => turnDrag(w, start, q.v)); }
     }
     numbers();
   }
@@ -1074,7 +1093,8 @@
     if (!g.ours && cs) {
       let R = 0;
       for (const v of g.foot) { const s2 = scr(v[0], v[1], top); if (s2) R = Math.max(R, Math.hypot(s2[0] - cs[0], s2[1] - cs[1])); }
-      handle('up', [cs[0], cs[1] - Math.max(64, R + 40)], icon('height', 18, 2.6), (start) => theirRaise(g, start));
+      const D = Math.max(64, R + 40);
+      handle('up', knobPlace(cs, R, [[0, -D], [D, -D / 2], [-D, -D / 2], [D, D / 2], [-D, D / 2], [0, D]]), icon('height', 18, 2.6), (start) => theirRaise(g, start));
     }
     if (!g.fit.ok && cs) tagAt([cs[0], cs[1] - 30], [g.fit.why], true);
   }

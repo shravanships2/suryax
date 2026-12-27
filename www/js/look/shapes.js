@@ -253,11 +253,13 @@
     const level = chs.find((c) => Math.abs(c.z1 - w.z1) < 3), T = level ? Math.max(60, Math.min(200, level.h)) : between ? N.floor.t : D.t;
     // the finish of a stair room's roof runs on over the edge of its slab when it is plain; any other is framed by the edge (7.0.0: so is a house with a border colour of its own)
     const slabM = ours && small && open ? K.slabFor(w, W) : null, S = slabM && slabM.userData.key === 'slab-cap' && !(RP.looks && RP.looks.of(w, W).edge) ? pile() : F;
-    ledge(S, w, W, p, w.z1 - (open ? 0 : low), T, (i) => (between || (w.pe && w.pe[i]) ? N.floor.out : D.out), chs, S === F ? 0 : 2);
+    // (7.0.0: a roof that slopes lies over the walls: they have no slab to show)
+    const slopes = ((W && W.extra) || []).some((c) => c.of === w.id && c.kind === 'pitch');
+    if (!slopes) ledge(S, w, W, p, w.z1 - (open ? 0 : low), T, (i) => (between || (w.pe && w.pe[i]) ? N.floor.out : D.out), chs, S === F ? 0 : 2);
     const floors = small ? 1 : w.b.floors || Math.round(w.h / 3200);
     for (let i = 1; i < floors; i++) ledge(F, w, W, w.body || p, w.z0 + (w.h * i) / floors - low, N.floor.t, () => N.floor.out, chs);
     const top = topOf(w, W), X = top.fixed ? pile() : F; let dz = 0;
-    for (const C of top.layers) { copings(X, w, W, -low / 2, ours, C, dz); dz += C.t; }
+    if (!slopes) for (const C of top.layers) { copings(X, w, W, -low / 2, ours, C, dz); dz += C.t; }
     if (S !== F && S.n()) add(K.mesh(S.geo(K.T), slabM));
     if (F.n()) add(K.mesh(F.geo(K.T), ours ? K.wallsOf(W, m, w).band : m.nBand));
     // a coping of clay tiles or of stone has its own colour, whatever the border's is
