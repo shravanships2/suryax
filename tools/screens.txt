@@ -72,7 +72,9 @@
 58-table-card index.html?demo=1&example=house&tab=solar&kw=6&sel=t%3A1 6
 59-models index.html?demo=1&example=showcase&road=1 5
 60-street index.html?demo=1&example=showcase&road=1%2C2&wall=peach&view=street 5
-61-wall-colour index.html?demo=1&example=showcase&sheet=wallcolour 4
+61-appearance index.html?demo=1&example=showcase&sheet=appearance&look=south&open=auto 5
+61b-openings index.html?demo=1&example=showcase&sheet=openings&look=north&open=auto 6
+61c-appearance-next index.html?demo=1&example=showcase&sheet=appearance-next&next=rajasthan 5
 62-road index.html?demo=1&example=showcase&road=1&sheet=road 4
 63-training-guides index.html?demo=1&sheet=training-guides 3
 64-sample-plan-brief index.html?demo=1&sheet=train-i1 14
@@ -87,6 +89,9 @@
 73-thumb-probe index.html?demo=1&thumbprobe=1 3
 74-rendered-files index.html?demo=1&sheet=rendered 4
 75-chat-probe index.html?demo=1&tab=share&chatprobe=1 3
+# 7.0.0: Full view, the phone's own bars gone with everything else
+79-full-view index.html?demo=1&full=1 6
+79b-full-view-selected index.html?demo=1&sel=b:tank&full=1 6
 # last: after everything else, the video too: the emulator itself (37.3.10, its drawing by software) ended twice while this
 # screen was opened, on 25 Dec
 last:08e-size-comparison index.html?demo=1&example=tight&tab=solar&kw=6&sheet=compare 25

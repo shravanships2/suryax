@@ -20,11 +20,11 @@
   const f = (r, m, e, roof, tex, hue) => ({ r, m: m || 0, e: e || 0, roof: roof || 0, tex: tex || null, hue: hue || 0.5 }), drawnOn = (r, tex) => f(r, 0, 0, 0, tex), STEEL = f(0.43, 0.88, 1.25, 0.95, null, 0.75);
   SF.F = {
     // plaster and concrete: matte, plain
-    wall: f(0.9), band: f(0.85), coping: f(0.85), plinth: f(0.9), nWall: f(0.9), nBand: f(0.85), nCoping: f(0.85), nSlab: f(0.9),
-    nextWall: f(0.9), nextTrim: f(0.85), nextRoof: f(0.9), nextStone: f(0.9),
+    wall: f(0.9), band: f(0.85), coping: f(0.85), cop: f(0.85), plinth: f(0.9), nWall: f(0.9), nBand: f(0.85), nCoping: f(0.85), nSlab: f(0.9),
+    nextWall: f(0.9), nextTrim: f(0.85), nextCop: f(0.85), nextRoof: f(0.9), nextStone: f(0.9),
     archWhite: f(0.9), archCap: f(0.85), archGrey: f(0.7), civil: f(0.92), pole: f(0.92), road: f(0.95), roadEdge: f(0.9),
-    // floors
-    'slab-tiles': drawnOn(0.92, 'tiles'), 'slab-terracotta': drawnOn(0.92, 'terracotta'), 'slab-mosaic': drawnOn(0.7, 'mosaic'), 'slab-plain': drawnOn(0.92, 'grain'),
+    // floors (7.0.0: joints and tiles are worked out by the shader, SF.TILE; only broken china is a picture)
+    slab: f(0.92), 'slab-mosaic': drawnOn(0.7, 'mosaic'), 'slab-oxide': f(0.62), 'slab-stone': f(0.8), 'slab-white': f(0.85),
     // wood, window, frames
     door: f(0.6, 0, 1.2, 1.1), doorFrame: f(0.85), winFrame: f(0.85), sill: f(0.75), sash: f(0.42, 0, 1.2, 0.4), winGlass: f(0.08, 0, 1.6, 0.35),
     // plastic, enamel, paint
@@ -39,66 +39,124 @@
   };
   SF.STEEL = [0.16, 1.05, 0.02, 2.0];
   /* what is uneven about a material. broad: cloudy mottling a hand to a metre wide; grain: what a roller, a float or a mould leaves, 2 to
-     8 mm; run: marks of rain down an upright face; slab: the difference between two floor slabs of 1.2 m; bump: how rough to the light;
-     dust: on what looks up; shine: how much the gloss changes from place to place. 0.1: from 5 percent darker to 5 percent lighter */
-  const w = (broad, grain, run, slab, bump, dust, shine) => ({ broad, grain, run: run || 0, slab: slab || 0, bump: bump || 0, dust: dust || 0, shine: shine || 0 });
+     8 mm; relief: how far the face leans to and fro where a trowel went over it (7.0.0; the light does the rest: none of it is painted on); bump:
+     the same for the grain of concrete; dust: on what looks up; shine: how much the gloss changes from place to place. broad, grain: 0.1 is
+     from 5 percent darker to 5 percent lighter */
+  const w = (broad, grain, o) => Object.assign({ broad, grain, relief: 0, bump: 0, dust: 0, shine: 0 }, o || {});
   /* 26 Dec, 12:42 (Bharat: "for our house make textures a bit less ... more like the website photo ... don't go for too much texture where it
      isn't needed coz it has to be aesthetic like solar wise"): a trace, so that no wall is a dead colour; the panels and the steel are
-     the most detailed thing in the picture */
+     the most detailed thing in the picture.
+     27 Dec (7.0.0: "it looks too soft from a distance. Add a slight plaster texture that can be seen at the normal distance. Keep it light"): our
+     plaster has the lean of the trowel; the walls next door have none of it: the eye goes to ours */
+  const PLASTER = { relief: 0.20 }, TANK = { dust: 0.025, shine: 0.06 }, metal = (shine) => ({ shine });
   SF.WEAR = {
-    wall: w(0.026, 0.010), band: w(0.026, 0.010), coping: w(0.028, 0.010), sill: w(0.03, 0.02), nextWall: w(0.030, 0.010), nextTrim: w(0.03, 0.01), nextRoof: w(0.045, 0.012), nextStone: w(0.06, 0.03),
-    'slab-tiles': w(0.028, 0.010, 0, 0.016), 'slab-terracotta': w(0.05, 0.02), 'slab-mosaic': w(0.04, 0.02), 'slab-plain': w(0.036, 0.014),
-    civil: w(0.07, 0.06, 0, 0, 0.12), pole: w(0.06, 0.04), pot: w(0.07, 0.03),
-    tank: w(0.03, 0.01, 0, 0, 0, 0.025, 0.06), tankBlack: w(0.03, 0.01, 0, 0, 0, 0.025, 0.06), lid: w(0.03, 0.01, 0, 0, 0, 0.025, 0.06),
-    steel: w(0.07, 0.03, 0, 0, 0, 0, 0.10), zam: w(0.07, 0.03, 0, 0, 0, 0, 0.10), hdg: w(0.10, 0.05, 0, 0, 0, 0, 0.12), gal: w(0.06, 0.03, 0, 0, 0, 0, 0.08), coat: w(0.07, 0.03, 0, 0, 0, 0, 0.10), coatTint: w(0.06, 0.02, 0, 0, 0, 0, 0.08),
+    wall: w(0.026, 0.012, PLASTER), band: w(0.026, 0.010), coping: w(0.028, 0.010), cop: w(0.06, 0.03), sill: w(0.03, 0.02), nextWall: w(0.020, 0.004), nextTrim: w(0.02, 0.004), nextCop: w(0.03, 0.01), nextRoof: w(0.030, 0.006), nextStone: w(0.05, 0.02),
+    slab: w(0.030, 0.020), 'slab-terracotta': w(0.05, 0.025), 'slab-mosaic': w(0.04, 0.02), 'slab-plain': w(0.036, 0.020), 'slab-stone': w(0.045, 0.02), 'slab-oxide': w(0.05, 0.012, metal(0.10)),
+    civil: w(0.07, 0.06, { bump: 0.12 }), pole: w(0.06, 0.04), pot: w(0.07, 0.03),
+    tank: w(0.03, 0.01, TANK), tankBlack: w(0.03, 0.01, TANK), lid: w(0.03, 0.01, TANK),
+    steel: w(0.07, 0.03, metal(0.10)), zam: w(0.07, 0.03, metal(0.10)), hdg: w(0.10, 0.05, metal(0.12)), gal: w(0.06, 0.03, metal(0.08)), coat: w(0.07, 0.03, metal(0.10)), coatTint: w(0.06, 0.02, metal(0.08)),
   };
-  /* the picture of unevenness: r clouds, g grain, b and a which way the grain leans. The same at both edges, so that it repeats */
+  /* a floor of tiles or slabs. pitch: from joint to joint, joint: how wide it is, mm; dark: how much darker the joint is; tone: the difference from one
+     tile to the next (0.02: a hundredth lighter to a hundredth darker); least: from far a joint is narrower than a point of the screen; it is
+     never drawn fainter than if it covered this much of the point it lies on, as long as a tile is several points wide. What was
+     wrong until 6.21 (Bharat, 27 Dec: "they almost disappear at the normal zoomed-out distance"): the smaller copies of the drawn picture took nearly all of a joint away */
+  SF.TILE = {
+    'slab-tiles': { pitch: 1200, joint: 8, dark: 0.40, tone: 0.030, least: 0.50 },
+    'slab-terracotta': { pitch: 300, joint: 6, dark: 0.24, tone: 0.060, least: 0.22 },
+    'slab-stone': { pitch: 600, joint: 6, dark: 0.34, tone: 0.075, least: 0.22 },
+  };
+  /* the picture of unevenness: r clouds, g grain, b and a how the plaster leans along the wall and up it. The same at both edges, so that it repeats */
   let worn = null;
   SF.wornTex = function (K) {
     if (worn) return worn;
     const n = 256, even = (v) => { let m = 0, q = 0; for (const x of v) m += x; m /= v.length; for (const x of v) q += (x - m) * (x - m); q = Math.sqrt(q / v.length); return v.map((x) => Math.max(0, Math.min(1, 0.5 + (x - m) / (6 * q)))); };
-    const r = K.seeded(4177), a = even(noise(n, [3, 7, 15, 31, 63], 11, K)), g = noise(n, [48, 96, 128], 23, K).map((v) => v + 0.35 * (r() - 0.5)), h = even(g), d = new Uint8Array(n * n * 4);
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const i = y * n + x, dx = h[y * n + ((x + 1) % n)] - h[y * n + ((x + n - 1) % n)], dy = h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x], b = (v) => Math.round(255 * Math.max(0, Math.min(1, v)));
-      d[i * 4] = b(a[i]); d[i * 4 + 1] = b(h[i]); d[i * 4 + 2] = b(0.5 - dx); d[i * 4 + 3] = b(0.5 - dy);
-    }
+    const r = K.seeded(4177), a = even(noise(n, [3, 7, 15, 31, 63], 11, K)), g = even(noise(n, [48, 96, 128], 23, K).map((v) => v + 0.35 * (r() - 0.5))), h = trowel(n, K), d = new Uint8Array(n * n * 4), dx = new Float32Array(n * n), dy = new Float32Array(n * n);
+    let q = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; dx[i] = h[y * n + ((x + 1) % n)] - h[y * n + ((x + n - 1) % n)]; dy[i] = h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x]; q += dx[i] * dx[i] + dy[i] * dy[i]; }
+    q = 1 / (8 * Math.sqrt(q / (2 * n * n)));      // a quarter of the way to the end of the scale: the lean of a plain place
+    const b = (v) => Math.round(255 * Math.max(0, Math.min(1, v)));
+    for (let i = 0; i < n * n; i++) { d[i * 4] = b(a[i]); d[i * 4 + 1] = b(g[i]); d[i * 4 + 2] = b(0.5 - dx[i] * q); d[i * 4 + 3] = b(0.5 - dy[i] * q); }
     worn = new T.DataTexture(d, n, n, T.RGBAFormat, T.UnsignedByteType);
-    worn.wrapS = worn.wrapT = T.RepeatWrapping; worn.minFilter = T.LinearMipmapLinearFilter; worn.magFilter = T.LinearFilter; worn.generateMipmaps = true; worn.anisotropy = 1;   // soft noise: read once a point, not four times worn.needsUpdate = true;
+    worn.wrapS = worn.wrapT = T.RepeatWrapping; worn.minFilter = T.LinearMipmapLinearFilter; worn.magFilter = T.LinearFilter; worn.generateMipmaps = true; worn.anisotropy = 1;   // soft noise: read once a point, not four times
+    worn.needsUpdate = true;
     return worn;
   };
+  /* the face of a wall as the trowel left it: long soft strokes, each a little proud of the last on one side, mostly along the wall, as an arm swings */
+  function trowel(n, K) {
+    const h = new Float32Array(n * n), r = K.seeded(907);
+    for (let i = 0; i < 230; i++) {
+      const cx = r() * n, cy = r() * n, t = (r() - 0.5) * 1.9 + (r() < 0.22 ? 1.4 : 0), c = Math.cos(t), s = Math.sin(t), L = 20 + 34 * r(), B = 6 + 8 * r(), k = (r() < 0.5 ? -1 : 1) * (0.4 + 0.6 * r()) * B, e = Math.ceil(L + B);
+      for (let y = -e; y <= e; y++) for (let x = -e; x <= e; x++) {
+        const u = (x * c + y * s) / L, v = (y * c - x * s) / B; if (u * u > 1 || v * v > 1) continue;
+        const a = 1 - u * u, b = 1 - v * v; h[((Math.floor(cy + y) % n) + n) % n * n + ((Math.floor(cx + x) % n) + n) % n] += k * a * a * b * b * (1 + 0.7 * v);
+      }
+    }
+    return h;
+  }
   SF.DUST = [0.42, 0.355, 0.27];      // the pale dust of Agra
-  /* the shader of it, for any material of the site: put in once a material is made (also by the other files of the look) */
-  SF.wear = function (m, q, K) {
+  /* the shader of it, for any material of the site: put in once a material is made (also by the other files of the look). One program for walls, floors and
+     concrete: what is no floor has a pitch of 0. The numbers of the paints and of the steel were found while this picture never reached the graphics
+     chip (26 Dec, 12:48, to build 180: the line that sends it stood behind a comment; every wall was one dead colour): so what is uneven goes from
+     there down, not to both sides (0.5 is the middle of the picture, 1.0 stands here): the mean of every material is the one it was tuned to.
+     The place on the floor (tiles) goes with the place in the world and the way a face looks, two rows of numbers in all (app-look.md, On a phone) */
+  SF.wear = function (m, q, K, tile) {
     const was = m.onBeforeCompile, key = m.customProgramCacheKey && m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey() : '', tex = { value: SF.wornTex(K) };
-    const u1 = { value: new T.Vector4(q.broad, q.grain, q.run, q.slab) }, u2 = { value: new T.Vector3(q.bump, q.dust, q.shine) }, u3 = { value: new T.Vector3(...SF.DUST) };
-    m.worn = u1;
+    const u1 = { value: new T.Vector4(q.broad, q.grain, q.relief, q.bump) }, u2 = { value: new T.Vector2(q.dust, q.shine) }, u3 = { value: new T.Vector3(...SF.DUST) };
+    const t1 = { value: tile ? new T.Vector4(1000 / tile.pitch, tile.joint / 2 / tile.pitch, tile.dark, tile.least) : new T.Vector4(0, 0, 0, 0) }, t2 = { value: tile ? tile.tone : 0 };
+    m.worn = u1; m.joints = t1;
     m.onBeforeCompile = function (s, r) {
       if (was) was.call(this, s, r);
-      s.uniforms.wornMap = tex; s.uniforms.wornA = u1; s.uniforms.wornB = u2; s.uniforms.wornDust = u3;
-      s.vertexShader = 'varying vec3 vAt; varying vec3 vFace;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      Object.assign(s.uniforms, { wornMap: tex, wornA: u1, wornB: u2, wornDust: u3, tileA: t1, tileTone: t2 });
+      s.vertexShader = 'varying vec4 vAtU; varying vec4 vFaceV;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         {
           vec4 q = vec4( transformed, 1.0 ); vec3 n = normal;
           #ifdef USE_INSTANCING
             q = instanceMatrix * q; n = mat3( instanceMatrix ) * n;
           #endif
-          vAt = ( modelMatrix * q ).xyz; vFace = mat3( modelMatrix ) * n;
+          vAtU = vec4( ( modelMatrix * q ).xyz, uv.x ); vFaceV = vec4( mat3( modelMatrix ) * n, uv.y );
         }`);
-      s.fragmentShader = 'varying vec3 vAt; varying vec3 vFace; uniform sampler2D wornMap; uniform vec4 wornA; uniform vec3 wornB, wornDust;\n' + s.fragmentShader
+      s.fragmentShader = `varying vec4 vAtU; varying vec4 vFaceV; uniform sampler2D wornMap; uniform vec4 wornA, tileA; uniform vec2 wornB; uniform vec3 wornDust; uniform float tileTone;
+        #define vAt ( vAtU.xyz )
+        // how much of a point of the screen lies on one side of a line x points away: seen through a soft window 2.6 points wide, so that a line that moves over the points keeps its light
+        vec2 beside( const in vec2 x ) { vec2 q = clamp( x / 1.3, - 1.0, 1.0 ); return 0.5 + q - 0.5 * q * abs( q ); }
+      ` + s.fragmentShader
         .replace('#include <map_fragment>', `#include <map_fragment>
-          vec3 wf = normalize( vFace ); float wUp = step( 0.6, abs( wf.y ) );
+          vec3 wf = normalize( vFaceV.xyz ); float wUp = step( 0.6, abs( wf.y ) ), wId = 0.5;
           vec3 w1 = mix( normalize( vec3( - wf.z, 0.0, wf.x ) + 1e-4 ), vec3( 1.0, 0.0, 0.0 ), wUp ), w2 = mix( vec3( 0.0, 1.0, 0.0 ), vec3( 0.0, 0.0, 1.0 ), wUp );
-          vec2 wq = vec2( dot( vAt, w1 ), dot( vAt, w2 ) ); float wId = 0.5;
-          if ( wornA.w > 0.0 ) { vec2 k = floor( vAt.xz / 1.2 ); wId = fract( sin( dot( k, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
-          vec4 wa = texture2D( wornMap, wq * vec2( 0.23, 0.23 ) + wId * 3.7 ), wb = texture2D( wornMap, wq * 1.9 );
-          float wRun = wornA.z > 0.0 ? texture2D( wornMap, vec2( wq.x * 0.8, wq.y * 0.035 ) ).r - 0.5 : 0.0;
-          float wTone = wornA.x * ( wa.r - 0.5 ) + wornA.y * ( wb.g - 0.5 ) + wornA.z * wRun * ( 1.0 - wUp ) + wornA.w * ( wId - 0.5 );
+          vec2 wq = vec2( dot( vAt, w1 ), dot( vAt, w2 ) );
+          // a floor: a: on which tile, s: tiles to a point of the screen across each joint, h: half a joint, d: how far the next one is, both in points
+          float wJoint = 0.0, wTile = 0.0;
+          if ( tileA.x > 0.0 ) {
+            vec2 a = vec2( vAtU.w, vFaceV.w ) * tileA.x, k = floor( a ); wId = fract( sin( dot( k, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+            vec2 s = max( vec2( length( vec2( dFdx( a.x ), dFdy( a.x ) ) ), length( vec2( dFdx( a.y ), dFdy( a.y ) ) ) ), vec2( 1e-6 ) ), h = tileA.y / s, d = abs( fract( a + 0.5 ) - 0.5 ) / s;
+            // near: what the joint covers of this point; from far: as if it covered at least tileA.w of the points it lies on; a tile fewer than nine points wide: slowly
+            // less of it, down to the even tone of the floor with all its joints
+            vec2 on = beside( h + d ) - beside( d - h ), most = 2.0 * beside( h ) - 1.0, seen = smoothstep( vec2( 3.0 ), vec2( 9.0 ), 1.0 / s );
+            on = mix( 2.0 * h * s, on * mix( vec2( 1.0 ), max( vec2( 1.0 ), tileA.w / max( most, vec2( 1e-4 ) ) ), seen ), seen );
+            wJoint = 1.0 - ( 1.0 - on.x ) * ( 1.0 - on.y ); wTile = tileTone * min( seen.x, seen.y ) * ( wId - 0.5 );
+          }
+          vec4 wa = texture2D( wornMap, wq * 0.23 + wId * 3.7 ), wb = texture2D( wornMap, wq * ( wornA.z > 0.0 ? 0.83 : 1.9 ) + 0.31 );
+          float wTone = wornA.x * ( wa.r - 1.0 ) + wornA.y * ( wb.g - 1.0 ) + wTile;
+          // the marks of the trowel, a hand wide and an arm long: a place that leans up sees more of the sky, one that leans down more of the ground. From close by the sand in it
+          // (px: metres of wall to a point of the screen: from a few steps off, where each mark is plain to see, half as strong as from where the whole house is seen)
+          float px = max( length( dFdx( vAt ) ), length( dFdy( vAt ) ) );
+          vec2 wLean = ( wb.ba - 0.5 + 0.7 * ( wa.ba - 0.5 ) ) * wornA.z * mix( 0.5, 1.0, smoothstep( 0.003, 0.018, px ) ); wTone += 0.42 * wLean.y;
+          if ( wornA.z > 0.0 ) {
+            float near = 1.0 - smoothstep( 0.0015, 0.006, px );
+            if ( near > 0.0 ) wTone += 0.09 * near * ( textureLod( wornMap, wq * 3.7, max( 0.0, log2( px * 947.0 ) ) ).g - 0.5 );
+          }
           // what is darker is a little warmer, as dust and age are
           diffuseColor.rgb *= 1.0 + wTone * vec3( 0.88, 1.0, 1.14 );
-          diffuseColor.rgb = mix( diffuseColor.rgb, wornDust, wornB.y * smoothstep( 0.4, 1.0, wf.y ) * ( 0.4 + 1.2 * wa.r ) );`)
+          // no joint is drawn with a ruler: a little fainter here and there
+          diffuseColor.rgb *= 1.0 - tileA.z * wJoint * ( 0.72 + 0.56 * wa.r );
+          diffuseColor.rgb = mix( diffuseColor.rgb, wornDust, wornB.x * smoothstep( 0.4, 1.0, wf.y ) * ( 0.4 + 1.2 * wa.r ) );`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-          roughnessFactor = clamp( roughnessFactor + wornB.z * ( wa.r + 0.5 * wb.g - 0.75 ), 0.05, 1.0 );`)
+          roughnessFactor = clamp( roughnessFactor + wornB.y * ( wa.r + 0.5 * wb.g - 1.5 ), 0.05, 1.0 );`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          if ( wornB.x > 0.0 ) normal = normalize( normal + ( viewMatrix * vec4( ( w1 * ( wb.b - 0.5 ) + w2 * ( wb.a - 0.5 ) ) * wornB.x, 0.0 ) ).xyz );`);
+          if ( wornA.w > 0.0 ) normal = normalize( normal + ( viewMatrix * vec4( ( w1 * ( wb.b - 0.5 ) + w2 * ( wb.a - 0.5 ) ) * wornA.w, 0.0 ) ).xyz );
+          // the sun on the marks of the trowel; where it only grazes the wall they would be stripes: less of them there
+          #if NUM_DIR_LIGHTS > 0
+            if ( wornA.z > 0.0 ) normal = normalize( normal + ( viewMatrix * vec4( w1 * wLean.x + w2 * wLean.y, 0.0 ) ).xyz * smoothstep( 0.02, 0.55, dot( normal, directionalLights[ 0 ].direction ) ) );
+          #endif`);
     };
     m.customProgramCacheKey = () => key + ':worn';
     return m;
@@ -118,7 +176,7 @@
     if (key === 'moduleLabel') m.color.setScalar(0.5);
     // steel tells the open side from the closed one; the rim of a panel is too thin for that (one light all over); plastic, wood, glass
     if (sky) onRoof(m, x.roof, x.hue, x.m < 0.5 ? [0.42, 0.85, 0, 0] : key.startsWith('frame') ? [0.45, 0.6, 0.30, 0.8] : SF.STEEL, SF.stands(key));
-    const q = wearOf(key); if (q && !m.transparent) SF.wear(m, q, K);
+    const q = wearOf(key); if (q && !m.transparent) SF.wear(m, q, K, SF.TILE[key]);
   };
   /* what shines on a roof mirrors the lit floor it stands on as well as the sky: below the horizon the sky's picture has only the even
      ground, a roof in the sun is four times as light. In the references that is what makes a column warm grey and not dark blue, and
@@ -251,23 +309,13 @@
     for (let i = 0; i < out.length; i++) out[i] /= sum;
     return out;
   }
-  /* the finishes of a floor, 1.2 m to a picture, u and v in metres from the corner of the plan: 'tiles' large slabs with one
-     thin joint every 1,200; 'terracotta' clay tiles of 300; 'mosaic' broken china in a thin joint; 'grain' plain cement */
+  /* a floor of broken china in a thin joint, 1.2 m to a picture, u and v in metres from the corner of the plan. (Tiles and slabs: SF.TILE) */
   const made = {};
   function drawn(kind, K) {
     if (made[kind]) return made[kind];
-    if (!/^(tiles|terracotta|mosaic|grain)$/.test(kind)) return (made[kind] = sheet(kind, K));
-    const n = 512, px = n / 1200, d = new Uint8Array(n * n * 4), nz = noise(n, [36, 80, 170], 53, K), S = SF.FLOOR;
-    let cell = null;
-    if (kind === 'mosaic') cell = china(n, 26, K);
-    const r = K.seeded(77), tile = Array.from({ length: 16 }, () => (r() - 0.5) * 2 * S.clay);
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      let l = 1 - S.grain + S.grain * nz[y * n + x];
-      if (kind === 'tiles') { const a = line(x, n, 4 * px), b = line(y, n, 4 * px); l *= 1 - (1 - S.joint) * (1 - (1 - a) * (1 - b)); }
-      else if (kind === 'terracotta') { const p = n / 4, a = line(x, p, 3 * px), b = line(y, p, 3 * px); l *= (1 - S.clay + tile[(y >> 7) * 4 + (x >> 7)]) * (1 - (1 - S.clayJoint) * (1 - (1 - a) * (1 - b))); }
-      else if (kind === 'mosaic') l *= cell[y * n + x];
-      const v = ENC[Math.max(0, Math.min(4096, Math.round(l * 4096)))], i = (y * n + x) * 4; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
-    }
+    if (kind !== 'mosaic') return (made[kind] = sheet(kind, K));
+    const n = 512, d = new Uint8Array(n * n * 4), nz = noise(n, [36, 80, 170], 53, K), S = SF.FLOOR, cell = china(n, 26, K);
+    for (let i = 0; i < n * n; i++) { const v = ENC[Math.max(0, Math.min(4096, Math.round((1 - S.grain + S.grain * nz[i]) * cell[i] * 4096)))]; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
     const t = texOf(n, n, d, K, S.far); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / 1.2, 1 / 1.2);
     return (made[kind] = t);
   }
@@ -287,7 +335,7 @@
     if (kind === 'reeds') t.repeat.set(0.25, 1); else if (kind === 'ribsFlat') t.repeat.set(6.58, 1);
     return t;
   }
-  SF.FLOOR = { far: 0.55, grain: 0.024, joint: 0.6, clay: 0.02, clayJoint: 0.8, china: 0.02, chinaJoint: 0.84 };
+  SF.FLOOR = { far: 0.55, grain: 0.024, china: 0.02, chinaJoint: 0.84 };
   /* broken china: each point belongs to the nearest of a loose net of pieces; near the border of two it is joint */
   function china(n, c, K) {
     const r = K.seeded(91), px = [], py = [], tone = [], out = new Float32Array(n * n), s = n / c, S = SF.FLOOR;
@@ -373,7 +421,7 @@
             // no two panels are quite alike; a breath of dust, more of it along the lower edge where the rain leaves it
             float cloud = texture2D( wornMap, vAt.xz * 0.37 + vLow.y ).r;
             diffuseColor.rgb *= 1.0 + vLow.y;
-            diffuseColor.rgb = mix( diffuseColor.rgb, dirt, glassy * ( 0.003 + 0.006 * cloud * cloud + 0.03 * smoothstep( 0.965, 1.0, vLow.x ) * ( 0.4 + cloud ) ) );
+            diffuseColor.rgb = mix( diffuseColor.rgb, dirt, glassy * ( 0.0015 + 0.006 * cloud * cloud + 0.03 * smoothstep( 0.965, 1.0, vLow.x ) * ( 0.1 + 0.6 * cloud ) ) );
           }`)
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 1.0 - sampledDiffuseColor.a; roughnessFactor = mix( roughnessFactor, 0.36, metalnessFactor ); diffuseColor.a = opacity;')
         .replace('#include <lights_physical_fragment>', `float lying = 1.0 - saturate( isOrthographic ? normal.z : dot( normal, normalize( vViewPosition ) ) ); lying *= lying;

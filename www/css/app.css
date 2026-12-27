@@ -48,13 +48,10 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .vbar button:first-child{border-top:0}
 .vbar button .i{display:flex;height:22px}
 .vbar button.on{color:var(--tint);background:var(--mint)}
-/* 6.19.0: the bar folds to a tab at the edge of the view (app.js, barTo): an arrow at its foot, the tab with the same
-   arrow the other way; a green line on the tab while a layer is on. The tab's touch area is wider than what shows */
+/* 6.19.0: the bar folds to a tab at the edge of the view (app.js, barTo); a green line on the tab while a layer is on.
+   The tab's touch area is wider than what shows. Its place: css/full.css */
 .vbar{transition:transform .22s cubic-bezier(.3,.7,.3,1),visibility 0s}
 .vbar.folded{transform:translateX(calc(100% + 14px));visibility:hidden;transition:transform .22s cubic-bezier(.5,0,.7,.4),visibility 0s .22s}
-.vbar button.fold{height:28px;color:var(--ink2)}
-.vbar button.fold:active{background:rgba(0,0,0,.06)}
-.vbar button.fold .i{height:18px}
 .bartab{position:absolute;right:0;top:10px;z-index:3;width:46px;height:68px;display:flex;align-items:center;justify-content:flex-end;color:var(--ink);animation:bartab .24s ease-out both}
 .bartab::before{content:"";position:absolute;right:0;top:6px;width:26px;height:56px;border-radius:13px 0 0 13px;background:rgba(255,255,255,.96);box-shadow:0 1px 6px rgba(0,0,0,.2)}
 .bartab .i{position:relative;width:26px;display:flex;justify-content:center;transform:scaleX(-1)}

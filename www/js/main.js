@@ -175,6 +175,8 @@
     // 6.16.0: the facing from a shadow, at 11 am of 21 December (so the picture is the same at any hour)
     if (q.get('tool') === 'sun') RP.tools.sunFacing({ poly: A.state.res.W.house.poly, faces: A.state.plan.site.faces, location: A.S.location, now: Date.UTC(2026, 11, 21, 5, 30), onDone: () => {} });
     if (q.get('trace')) RP.picture.startTrace();
+    // 7.0.0: Full view (here, at the end: a thing selected or a tab asked for by the link ends it)
+    if (q.get('full')) RP.full.to(true);
     // video=quick: a few frames of each shot through the phone's encoder (the emulator check); video=1: the whole video
     if (q.get('video')) {
       for (let i = 0; i < 200 && (A.state.busy || A.state.shadeDue); i++) await new Promise((r) => setTimeout(r, 100));

@@ -206,3 +206,36 @@ Changed after it, all of it measured:
 - **The sample site and the colony held against Blender from above** (`top.py` of the bench): the reference house stands alone, and there the shade was right; between tall houses it was one dark slate where the true one is warm and light beside the sunlit wall and fades across the roof.
   With the light of that wall (`BK.sunny`) the mean difference at sixteen places in the shade went from 22.5 to 8.3 of 255 (at the most 53 to 24). The whole pictures from above are nearer too: sample site at 10 am 13.3 to 10.6, at 2 pm 10.1 to 9.3, the colony at 10 am 10.8 to 8.4. Reference house: 0.4 of 255. Cost: 2 to 4 % of the count.
 - A trap on the way: Blender's pictures come without the app's colour grade, which lifts the shade by a tenth. Held against them as they are, the light of the wall came out a quarter too weak (0.9 in place of 1.15).
+
+## 7.0.0 (27 Dec 2026): seen from where a plan opens
+
+His words are in `docs/next/brief.md`: the joints of the floor "almost disappear at the normal zoomed-out distance", "our house looks too soft from a distance", neighbours "slightly different from ours",
+no windows and doors by themselves, House appearance. Everything was judged first in the view a plan opens with, on a phone 360 px wide (a point of the screen is 27 mm of floor across and 45 up), at 9, 12 and 16:45
+on 21 December and in June, then close by, then in the Plan view.
+
+**What was wrong, found by measuring:**
+
+- **The picture of unevenness never reached the graphics chip.** Since 26 Dec, 12:48 (commit 51b4c65) the line that sends it (`needsUpdate`) stood behind a comment: every wall, floor and steel of builds 178 to
+  180 had one dead colour. That is a good part of "too soft". Asked in the page: version 0, not on the chip. The paints had been tuned without it, so what is uneven now goes from there down and the mean of every material is the one it had.
+- **A duct had no walls in a house with windows** (since 6.21.0, `wallsCut` in `scene.js`): one looked down the opening into the hollow house, dark at noon. It has them now, with windows and without.
+- **The joints were a drawn picture**, and its smaller copies took nearly all of a joint away: from the first view it was 1.1 of 255 darker than the tile. They are worked out in the shader now (`surface.js`,
+  `SF.TILE`): how much of a point a joint covers, seen through a window 2.6 points wide, never fainter than if it covered half of the point it lies on (0.26, 0.36, 0.48, 0.60 and 0.75 held beside each other at the size of the phone: below 0.48 still nearly gone, from 0.75 a grid), fading only where a tile is fewer than nine points wide.
+
+**The numbers of the joints** (`flicker.cjs`: the view turned, tilted and moved closer in small steps; of 255, after a blur of one point):
+
+| | Build 180 | 7.0.0 |
+|---|---|---|
+| A joint darker than its tiles | 1.1 | 5.4 (clay tiles 0.8, stone 1.9) |
+| A point changes about its mean, on a joint / between joints: turning | 0.67 / 0.70 | 0.68 / 0.71 |
+| ... tilting | 0.09 / 0.10 | 0.18 / 0.10 |
+| ... coming closer | 0.12 / 0.14 | 0.19 / 0.14 |
+| From frame to frame, one point in a hundred more than: turning | 0.42 / 0.45 | 0.53 / 0.45 |
+| ... tilting | 0.46 / 0.69 | 0.82 / 0.69 |
+
+A joint changes hardly more than the plain floor beside it, and never by a whole step of 255: it does not flicker.
+
+**Held against Blender** (one render of the first view, 720 x 734, `scene2.py` with the joints 8 mm wide and the same marks of the trowel, `CALM=1`): the wall in the sun 208 199 185 here, 205 196 184 there, its
+unevenness 1.5 against 1.6 of 255; the floor 170 160 147 against 171 164 155. The joints are about twice as dark as a camera would see them from there: that is what he asked for, and it is where they stop.
+
+**Taken back on the way**: marks of the trowel at full strength close by (a wall of crumpled paper from four steps off: half of it there now); red oxide, maroon and clay as strong as on the makers' cards (they were
+seen before the panels); a tile coping of flat wedges (shards from near: now half round tiles with a soft light, `TILE` in `shapes.js`); brown window frames next door (grey now, their doors in the quiet paints of their stair rooms).

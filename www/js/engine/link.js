@@ -23,16 +23,20 @@
   L.codeOf = (t) => { const c = String(t || '').toUpperCase().replace(/[^2-9A-Z]/g, ''); return CODE.test(c) ? c : ''; };
   L.url = (host, code) => 'https://' + String(host || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '') + '/d/' + code;
 
-  /* What comes after the approval, on the page under Next steps: App settings, Documents, Design link. The days are those
-     of the page he accepted on 11 Dec 2026 (its fourth board); open point 559: he confirms them */
+  /* What comes after the approval, on the page under Next steps: App settings, Documents, Design link. 7.0.0 (Bharat, 27 Dec:
+     "remove step 5. Step 4 says only Switch-on"): four steps, no days */
   L.STEPS = [
     { t: 'Booking and documents', d: '' },
     { t: 'Portal registration and DISCOM approval', d: '' },
     { t: 'Installation of the structure and panels', d: '' },
-    { t: 'Net meter and switch-on', d: 'About day 45 to 60' },
-    { t: 'Subsidy in your account', d: 'About day 80 to 90' },
+    { t: 'Switch-on', d: '' },
   ];
-  L.steps = (S) => (Array.isArray(S && S.linkSteps) ? S.linkSteps : L.STEPS).filter((x) => x && String(x.t || '').trim()).map((x) => ({ t: String(x.t).trim(), d: String(x.d || '').trim() }));
+  /* the two steps as 6.20 and 6.21 had them, in a phone's settings and in links already sent: the last goes, the one before says only Switch-on. Words a
+     person wrote himself stay */
+  const OLD4 = 'Net meter and switch-on', OLD5 = 'Subsidy in your account';
+  const stepsNow = (list) => list.filter((x) => x && String(x.t || '').trim()).map((x) => ({ t: String(x.t).trim(), d: String(x.d || '').trim() })).filter((x) => x.t !== OLD5).map((x) => (x.t === OLD4 ? { t: 'Switch-on', d: '' } : x));
+  L.steps = (S) => stepsNow(Array.isArray(S && S.linkSteps) ? S.linkSteps : L.STEPS);
+  L.stepsOf = (d) => stepsNow(Array.isArray(d && d.steps) ? d.steps : []);
 
   /* The words the customer agrees to, and what they leave out. A design carries the number of its words, so what was
      approved can be read in the words it was approved in. Changed words are a new entry here: an entry is never edited */
@@ -111,9 +115,7 @@
     d.company = Object.assign({ name: 'ST Green Energy' }, o.company || {});
     d.steps = (o.steps || []).filter((x) => x && x.t);
     if (o.note) d.note = String(o.note).trim().slice(0, 400);
-    const todo = R.toMeasure(plan, S, res);
-    // what is not measured yet, in words: the page says the design is a draft until it is
-    d.todo = todo.filter((x) => x.what !== 'open').map((x) => x.label).slice(0, 12);
+    // (7.0.0: what is not measured yet is the team's matter and does not leave with the design; to 6.21.0 it went as d.todo)
     d.sum = { units: res.units, month: (res.unitsMonth || []).map((v) => Math.round(v * 10) / 10), day: res.unitsDay ? res.unitsDay.map((v) => Math.round(v * 10) / 10) : null, gen: res.gen || null };
     if (sh) d.shade = { score: r3(sh.score), dec: sh.decPanels, thin: sh.decThin || 0, panels: [...sh.panels.entries()].map(([id, list]) => [id, list.map((q) => [q.i, r3(q.score), q.decAt.length ? 1 : 0])]) };
     if (o.year) { const y = o.year; d.year = { n: y.n, from: y.from, to: y.to, days: y.days, periods: y.periods, minutes: y.minutes, panels: y.panels, objects: y.objects.map((q) => ({ id: q.id, name: q.name, thin: q.thin, days: q.days, periods: q.periods, from: r3(q.from), to: r3(q.to), panels: q.panels, minutes: q.minutes })) }; }

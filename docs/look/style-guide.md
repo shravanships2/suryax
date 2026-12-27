@@ -5,6 +5,11 @@ changed on the way and stay: (1) section 7's soft sun of 1.6 degrees is the true
 (45 mm on the facade, 8 mm at the stair room): a ledge is a measurement; (3) section 11's one cool grey for what is not ours is quiet plaster of one family with ours, a step darker, still without
 windows; (4) a trace of unevenness on plaster and floors (`surface.js`, WEAR: 2 to 3 %), no stains, no grain that can be seen. After the tone curve comes a light colour grade (`light.js`, GRADE).
 
+**Since 7.0.0 (his words of 27 Dec, `docs/next/brief.md`)**: (5) seen from where a plan opens, a floor shows its joints and our walls their plaster: section 3's "no grain" holds for stains, dirt and
+cracks, not for the marks of a trowel; from close by they are half as strong; (6) section 11's grey next door is cooler and without any texture, so that the warm house is ours; (7) **no window and no door is
+drawn unless the plan has one** (the door of a stair room and the gates stay); (8) walls, borders, roof floors and parapet tops have more paints and finishes (`looks.md`), all kept duller than the panels:
+one step louder and they are the first thing seen, which is wrong.
+
 Written from his three pictures of 25 Dec 2026 (`ref/his-1.jpg` to `his-3.jpg`), the 60 pictures round the same house on the website and
 the Blender scene they were made with. Colours below are measured in the pictures (what the eye sees) or taken from the scene (what the
 material is, linear 0 to 1). In one sentence: **a clean plaster model of a real house, photographed at noon in winter sun against a deep

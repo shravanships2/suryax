@@ -25,6 +25,7 @@ import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.animation.PathInterpolator;
@@ -85,6 +86,7 @@ public class MainActivity extends Activity {
     private volatile double middle = 0;
     private ValueAnimator barsRun;
     private boolean footDark = true;
+    private boolean barsHidden = false;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingPermission;
     private volatile String sharedImage = "";
@@ -206,6 +208,47 @@ public class MainActivity extends Activity {
             WindowInsetsController c = d.getWindowInsetsController();
             if (c != null) c.setSystemBarsAppearance(dark ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0, WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         }
+
+        static void hide(View d, boolean on) {
+            WindowInsetsController c = d.getWindowInsetsController();
+            if (c == null) return;
+            if (on) {
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(WindowInsets.Type.systemBars());
+            } else {
+                c.show(WindowInsets.Type.systemBars());
+            }
+        }
+    }
+
+    /* 7.0.0, Full view: the bar at the top and the one at the foot are hidden; a swipe from the edge shows them for a
+       moment. The page then has the whole screen, beside a camera hole too (else a hidden bar leaves an empty strip there). */
+    private void hideBars(boolean on) {
+        barsHidden = on;
+        try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                WindowManager.LayoutParams p = getWindow().getAttributes();
+                p.layoutInDisplayCutoutMode = on ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+                getWindow().setAttributes(p);
+            }
+            View d = getWindow().getDecorView();
+            if (Build.VERSION.SDK_INT >= 30) {
+                Bars30.hide(d, on);
+            } else {
+                int full = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+                int f = d.getSystemUiVisibility();
+                d.setSystemUiVisibility(on ? f | full : f & ~full);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "full view: " + e);
+        }
+    }
+
+    /* before Android 11 the bars come back when a window of the phone was over the app (a call, the list of apps) */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && barsHidden) hideBars(true);
     }
 
     /* The screen that shows the pages. Made again if the phone ever closes the page's own process. */
@@ -316,6 +359,7 @@ public class MainActivity extends Activity {
         }
         fileCallback = null;
         pendingPermission = null;
+        if (barsHidden) hideBars(false);
         buildWeb();
         web.loadUrl(BASE + "www/index.html");
         Toast.makeText(this, "Restarted. All plans are saved.", Toast.LENGTH_LONG).show();
@@ -1348,6 +1392,12 @@ public class MainActivity extends Activity {
                     Log.w(TAG, "gesture edges: " + e);
                 }
             });
+        }
+
+        /* 7.0.0: Full view: the phone's own bars leave with everything else, and come back with it */
+        @JavascriptInterface
+        public void fullView(final boolean on) {
+            runOnUiThread(() -> hideBars(on));
         }
 
         /* a short buzz under the finger when a block clicks into place */

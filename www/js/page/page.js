@@ -25,7 +25,7 @@
   if (Q.get('staff') === '1') local.set('stg.staff', '1');
   if (Q.get('staff') === '0') local.set('stg.staff', '0');
 
-  const codeHere = () => { const m = /\/d\/([A-Za-z0-9-]+)\/?$/.exec(root.location.pathname); return (m ? m[1] : Q.get('c') || '').trim(); };
+  const codeHere = () => { const m = /\/d\/([A-Za-z0-9-]+)\/?$/.exec(root.location.pathname); return (m ? m[1] : Q.get('c') || WEB.code || '').trim(); };   // (WEB.code: a preview that is one page, tools/web-preview.mjs)
   SY.hrefOf = (c) => (WEB.path ? WEB.path + c : 'design.html?c=' + c);
   SY.linkOf = (c) => new URL(SY.hrefOf(c), root.location.href).href;
   if (WEB.logo) SY.logoFile = WEB.logo;
@@ -104,17 +104,20 @@
     if (anchors.length) anchors[0] = 0;
   }
   /* the place in the story for a place of the scroll: a part holds for the first quarter of its way, so its picture
-     stands while its words are read */
+     stands while its words are read. 7.0.0: a part whose words stay longer (story.js, HOLD) holds the picture as long */
   function placeOf(y) {
     let i = 0;
     while (i + 1 < anchors.length && y >= anchors[i + 1]) i++;
     if (i + 1 >= anchors.length) return i;
-    const f = (y - anchors[i]) / Math.max(1, anchors[i + 1] - anchors[i]);
+    const way = Math.max(1, anchors[i + 1] - anchors[i]), stay = Math.min(way * 0.7, (SY.HOLD[sections[i].dataset.part] || 0) * tall()), f = (y - anchors[i] - stay) / (way - stay);
     return i + clamp((f - 0.24) / 0.66, 0, 1);
   }
+  // the steps after the story: their line follows a height a little under the middle of the screen
+  const steps = () => SY.stepsTo(tall() * 0.62);
   function scrolled() {
     if (free) return;
     ST.to(placeOf(root.scrollY));
+    steps();
     if (tour && !tour.mine) stopTour();
   }
   /* the page scrolled to a height in ms, softly at both ends */
@@ -323,7 +326,7 @@
     ST.on.sun = clock;
     ST.on.touch = () => { if (tour) stopTour(); };
     SC.onDraw && SC.onDraw(compass);
-    measure();
+    measure(); steps();
     clock(ST.hour(), ST.day());
     root.addEventListener('scroll', scrolled, { passive: true });
     let sized = root.innerWidth;

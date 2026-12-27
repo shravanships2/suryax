@@ -716,19 +716,8 @@
       h('span', { class: 'prow' }, h('span', { class: 'ew' }, h('b', { class: 'num', text: ws[0] }), ws.slice(1).map((x) => h('small', { text: x }))),
         h('span', { class: 'edraw', html: B.edgeSvg(w, 58, 74, { pad: 5, th: 3, tick: 4 }) })));
   }
-  const FINISHES = [['tiles', 'Terrace tiles', 'grey, 300 square'], ['terracotta', 'Terracotta tiles', 'red clay'], ['mosaic', 'Mosaic chips', 'white chips'], ['plain', 'Plain concrete', 'no finish']];
-  function finishOf(w) {
-    const W = A.state.res.W, root = W.by.get(w.root);
-    const f = w.b.finish || (w.kind === 'mumty' ? 'plain' : root && root.b.finish) || 'tiles';
-    return FINISHES.find((x) => x[0] === f) || FINISHES[0];
-  }
-  /* 6.17.2 (the tenth paper, M15 and M7): the wall colour of our house, and the walls with a road alongside. Both
-     for the 3D view, the PDF's pictures and the video only: no dimension and no shade follows from them. */
-  const wallColour = (b) => PL.WALL_COLOURS.find((x) => x[0] === b.wall) || PL.WALL_COLOURS[0];
-  function wallColourSheet(w) {
-    const cur = wallColour(w.b)[0];
-    pick({ title: 'Wall colour', sub: 'Appearance in the 3D view, the PDF and the video. Display only.', options: PL.WALL_COLOURS.map(([v, l, hex]) => ({ label: l, value: v, swatch: hex, on: v === cur })), onPick: (v) => setBlock(w.id, (x) => { if (v === 'cream') delete x.wall; else x.wall = v; }) });
-  }
+  /* 6.17.2 (the tenth paper, M7): the walls with a road alongside. For the 3D view, the PDF's pictures and the video only: no dimension and no
+     shade follows from it. (The wall colour and the roof finish: 7.0.0, House appearance, js/appear.js) */
   const roadWalls = (w) => ((A.state.plan.site.sides || []).filter((x) => x && x.kind === 'road' && x.wall < w.poly.length).map((x) => x.wall));
   const roadText = (w) => { const r = roadWalls(w); return r.length ? (r.length === 1 ? 'Wall ' : 'Walls ') + r.map((i) => i + 1).join(', ') : 'None'; };
   function roadSheet(w) {
@@ -744,12 +733,8 @@
     } });
   }
   // for the links of the checks and the emulator's pictures
-  B.wallColour = () => { const H = A.state.res && A.state.res.W.house; if (H) wallColourSheet(H); };
+  B.wallColour = () => RP.appear.open();
   B.road = () => { const H = A.state.res && A.state.res.W.house; if (H) roadSheet(H); };
-  function finishSheet(w) {
-    const cur = finishOf(w)[0];
-    pick({ title: 'Roof finish, ' + RP.plan.low(w.label), sub: 'Appearance in the 3D view, the PDF and the video. Display only: dimensions do not change.', options: FINISHES.map(([v, l, sm]) => ({ label: l, sub: sm, value: v, on: v === cur })), onPick: (v) => setBlock(w.id, (x) => { x.finish = v; }) });
-  }
   /* a building (the house, a floor, a room, a mumty, a neighbour): its sizes, where it is, its door, its roof edge and
      chajja, then its outline, finish and panels */
   function buildingCard(t, w) {
@@ -767,12 +752,10 @@
     if (door) own.push(['Door', 'door', [cell('Door', h('span', { class: 'ln' }, h('b', { text: 'Wall ' + (door.wall + 1) + (door.w ? ' · ' + U.mm(door.w) : '') }), h('small', { text: (door.out ? 'opens onto the roof' : 'opens in') + ', hinges ' + (door.hinge === 'r' ? 'right' : 'left') })), () => doorSheet(w), ((st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'ask ' : '') + 'wide')]]);
     own.push([w.kind === 'mumty' ? 'Top edge' : 'Roof edge and sunshade', 'edge', [edgeRow(w),
       cell('Sunshade', b.ch && b.ch.out > 0 ? h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(b.ch.out) }), h('small', { text: Array.isArray(b.ch.es) && b.ch.es.length === b.pts.length ? b.ch.es.filter(Boolean).length + (b.ch.es.filter(Boolean).length === 1 ? ' wall' : ' walls') : 'all walls' })) : 'Off', () => chajja(w))]]);
-    const fin = w.own ? finishOf(w) : null;
     frame(t, w, { size, pos, own, more: [outlineRow(w),
       k.lift || b.lift ? lenCell('Height above base', b.lift || 0, true, () => pad({ title: 'Height above base', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })) : null,
-      // 7.0.0: how a building looks is one row (js/appear.js, RP.appear.cell); without that file the two rows of before
-      RP.appear && RP.appear.cell ? RP.appear.cell(w, { cell, lnOf, setBlock }) : fin ? cell('Roof finish', lnOf(fin[1], fin[2]), () => finishSheet(w)) : null,
-      RP.appear && RP.appear.cell ? null : house ? cell('Wall colour', wallColour(b)[1], () => wallColourSheet(w)) : null,
+      // 7.0.0: how a building looks is one row (js/appear.js)
+      RP.appear.cell(w, { cell, lnOf, setBlock }),
       house ? cell('Adjoining road', roadText(w), () => roadSheet(w)) : null,
       w.own ? cell('Panels on top', (b.solar != null ? b.solar : k.solar) ? 'Yes' : 'No', () => setBlock(b.id, (x) => { x.solar = !(x.solar != null ? x.solar : k.solar); })) : null] });
   }

@@ -456,6 +456,8 @@
     // tray is raised first and the view is the window the pad leaves
     if (RP.app && RP.app.trayLow && RP.app.trayLow()) RP.app.trayLow(false);
     setUp(o0); neg = !!(o0.signed && o0.value < 0);
+    // 7.0.0: Full view waits for the pad and comes back after it
+    const full = !!(RP.full && RP.full.wait());
     api = sheet({
       title: isStrip ? null : (run && run.name) || o.title, sub: isRun ? null : o.sub, clear: true, cls: 'kpad' + (isRun ? ' run' : '') + (isStrip ? ' strip' : ''),
       // in a run a touch on the model does not close the pad (that would end the run): the cross, Back or Done do
@@ -469,6 +471,7 @@
         if (run && !kept && run.stop) run.stop();
         if (c) c();
         if (back) back(r);
+        if (full) RP.full.again();
       },
       content: () => [above, h('div', { class: 'kp-askw' }, askBox), keysEl],
     });

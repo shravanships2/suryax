@@ -1,1 +1,63 @@
 /* SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved. */
+/* 7.0.0: House appearance (js/appear.js): the row on a building's card, the tray of its settings, the tray of its windows and doors, the outline of the selected one */
+
+/* the row: its three colours at the right */
+.ap-line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ap-line .ln{min-width:0}
+.ap-dots{display:flex;flex:none}
+.ap-dots i{width:24px;height:24px;border-radius:12px;border:2px solid #FFFFFF;box-shadow:0 0 0 1px rgba(0,0,0,.12);margin-left:-7px}
+
+.ap{padding:0 12px 14px}
+.ap-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:14px 4px 6px;font-size:12.5px;line-height:16px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.ap-h b{font-size:13.5px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:-.006em;overflow:hidden;text-overflow:ellipsis}
+.ap>.setpick{margin-top:0}
+.ap>.setpick button{background:var(--card)}
+.ap>.setpick button.on{background:var(--tint)}
+.ap>.setpick+.ap-h{padding-top:12px}
+.ap>.ap-h:first-child{padding-top:2px}
+
+/* a choice: white, a green line round the one that is set */
+.ap-looks,.ap-fl,.ap-tops{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ap-fl{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.ap-looks button,.ap-fl button,.ap-tops button{background:var(--card);border-radius:12px;padding:4px 4px 6px;min-width:0;display:flex;flex-direction:column;align-items:stretch;text-align:center}
+.ap-looks button.on,.ap-fl button.on,.ap-tops button.on{box-shadow:inset 0 0 0 2.5px var(--tint)}
+.ap-looks span:last-child,.ap-fl span:last-child,.ap-tops span:last-child{font-size:12px;line-height:15px;font-weight:500;color:var(--ink);padding-top:4px}
+.ap-looks button.on span:last-child,.ap-fl button.on span:last-child,.ap-tops button.on span:last-child{color:var(--tintd);font-weight:600}
+.ap-looks img{width:100%;height:56px;object-fit:contain;border-radius:9px;background:#EDF0F2}
+/* next door the same paint is drawn quieter (look/palette.js) */
+.ap-looks.next img{filter:saturate(.7) brightness(.93)}
+.ap-fl .art,.ap-tops .art{display:block;border-radius:9px;overflow:hidden}
+.ap-fl .art svg{width:100%;height:36px}
+.ap-tops .art{background:#EDF0F2}
+.ap-tops .art svg{width:100%;height:46px}
+
+.ap-sw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px 4px;background:var(--card);border-radius:14px;padding:6px}
+.ap-sw button{height:44px;display:grid;place-items:center;min-width:0}
+.ap-sw i{width:34px;height:34px;border-radius:17px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.13)}
+.ap-sw button.on i{box-shadow:inset 0 0 0 1px rgba(0,0,0,.13),0 0 0 2.5px #FFFFFF,0 0 0 5px var(--tint)}
+
+/* windows and doors, one by one */
+.ap-kind button{height:52px;gap:2px;color:var(--ink)}
+.ap-kind button.on{color:#FFFFFF}
+.ap-kind button b{font-size:13px;line-height:16px;font-weight:600}
+.ap-step{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;margin-top:8px;padding:3px 4px}
+.ap-step .cb{width:44px;height:44px;border-radius:12px}
+.ap-step .m{flex:1;min-width:0;text-align:center;height:44px}
+.ap-step .m b{display:block;font-size:15px;line-height:20px;font-weight:600}
+.ap-step .m span{display:block;font-size:12.5px;line-height:16px;color:var(--ink2)}
+.ap-sizes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.ap-step+.ap-sizes,.ap-kind+.ap-sizes{margin-top:8px}
+.ap-step .prev svg{transform:rotate(180deg)}
+.ap-sizes button{height:46px;border-radius:12px;background:var(--card);color:var(--ink);min-width:0;padding:0 2px;text-align:center}
+.ap-sizes button b{display:block;font-size:14px;line-height:18px;font-weight:600;white-space:nowrap}
+.ap-sizes button small{display:block;font-size:11.5px;line-height:14px;color:var(--ink2);white-space:nowrap;letter-spacing:-.02em}
+.ap-sizes button.on{background:var(--tint);color:#FFFFFF}
+.ap-sizes button.on small{color:rgba(255,255,255,.88)}
+.ap-num{padding:8px 0 0}
+.ap .row.acts2{padding:8px 0 0}
+.tray .ap .row.acts2 .chip{height:44px;border-radius:14px}
+.selhead.ap-top .cb{width:44px;height:44px;border-radius:22px}
+
+/* the outline on the wall and its lengths while it is dragged */
+.wl.apo{left:0!important;top:0!important;width:100%;height:100%;transform:none;padding:0;border-radius:0;background:none;box-shadow:none;pointer-events:none}
+.wl.apo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}

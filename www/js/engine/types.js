@@ -51,6 +51,8 @@
   const REAR = { one: 'One diagonal a bay', cross: 'Cross (X) in each bay', none: 'None' };
   const FOOT = { roof: 'Plate anchored to the roof, the civil block cast around it', pedestal: 'Plate anchored on top of a civil pedestal' };
   const ANCHOR = { chemical: 'Chemical anchors', expansion: 'Expansion anchors', jbolt: 'J bolts cast in the block' };
+  /* 7.0.0: how the structure is held on the roof, in the words of the customer's page ("Anchoring: Chemical anchoring"); '' where the type stands on no anchors */
+  const ANCHORING = { chemical: 'Chemical anchoring', expansion: 'Expansion anchors', jbolt: 'J bolts cast in the block' };
 
   /* his hot dip type. Letters of the notes: P printed on the drawing, M measured on the drawing, PI the
      invoice, B his word, D worked out, A assumed */
@@ -294,6 +296,12 @@
   /* 6.18.2, build 161 (Bharat, 24 Dec: "in video don't say ask structure say zam or hot dip na with it's height and
      all"): a plan's structure as a client is told it, by its coating and its height, without the supplier:
      "Hot-dip galvanised, elevated, 6 × 8 ft", "ZAM coated, elevated, 6 × 8 ft" */
+  /* t: a plan's structure (ofPlan). A prefabricated kit from before the types (6.13) has the four chemical anchors a plate of kit.js */
+  function anchoring(t) {
+    if (!t || !t.prefab) return '';
+    const an = t.type && t.type.anchors;
+    return an && !(an.n > 0) ? '' : ANCHORING[an && an.kind] || ANCHORING.chemical;
+  }
   function clientText(plan, S) {
     const o = ofPlan(plan, S), st = (plan && plan.solar && plan.solar.structure) || {};
     const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1), grp = (GROUPS[o.group] || '').toLowerCase();
@@ -610,7 +618,7 @@
     return x;
   }
 
-  RP.types = { COATS, GROUPS, STOCK, ELEVATED, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, coatAbbr, heightText, shortOf, productOf, oldName, groupOf, stockOf, columnsText, siteName, siteStock, extStock, products, kitName, kitInfo, standing, standText, extText, nowName, docText, clientText, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, summary, holesOf, readHoles, fileOf, fromFile, clone,
+  RP.types = { COATS, GROUPS, STOCK, ELEVATED, PARTS, FROM, SEAT, FIX, SIDE, REAR, FOOT, ANCHOR, DEFAULTS, ASK_HDG, ASK_ZAM, partOf, depthOf, widthOf, coatShort, coatAbbr, heightText, shortOf, productOf, oldName, groupOf, stockOf, columnsText, siteName, siteStock, extStock, products, kitName, kitInfo, standing, standText, extText, nowName, docText, clientText, anchoring, madeName, nameOf, sortSets, offered, setText, toKit, fromKit, list, byId, defaultType, kitFor, newId, partsOf, buildOf, ofPlan, sameKit, footOf, checks, ready, partsList, summary, holesOf, readHoles, fileOf, fromFile, clone,
     SRC, SRC_SHORT, UNSURE, srcOf, setSrc, FRAME_KEYS, FRAME_NAMES, missing, unsure, sourceLine, blank, columns, DIAG_OK, upgrade14, upgrade15 };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.types;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
