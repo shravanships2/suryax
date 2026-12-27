@@ -100,6 +100,8 @@
       { key: 'equipment', yaw: eq.yaw, pitch: -0.05, pts: eq.pts, margin: 0.1, hour: 14.6, tele: FR.NEAR, sway: 0.03 },
     ];
     if (!u.map.length) CH = CH.filter((c) => c.key !== 'access');
+    // 7.0.0: a city whose units per kW are not known: nothing about units
+    if (res.units == null) CH = CH.filter((c) => c.key !== 'generation');
     // one after the other by the short way round
     for (let i = 1; i < CH.length; i++) CH[i].yaw = near(CH[i].yaw, CH[i - 1].yaw);
     ST.parts = CH.map((c) => c.key);
@@ -673,7 +675,7 @@
     if (!main) return false;
     RP.app = { S: u.S, state: { plan: u.plan, res } };
     // a phone that cannot draw 3D: the page has its words and its numbers, and the picture sent with it
-    if (!SC.ok) { ST.parts = ['cover', 'position', 'structure', 'sun', 'generation', 'equipment']; return true; }
+    if (!SC.ok) { ST.parts = ['cover', 'position', 'structure', 'sun', 'generation', 'equipment'].filter((k) => k !== 'generation' || res.units != null); return true; }
     CAM.setWorld(W);
     parts();
     part = clamp(Math.round(s || 0), 0, CH.length - 1); at = clamp(s || 0, 0, CH.length - 1);

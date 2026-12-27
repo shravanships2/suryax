@@ -81,7 +81,7 @@
         h('button', { class: 'bt', data: { act: 'tour' }, onclick: on.tour }, icon('play', 22), 'Play tour'),
         h('button', { class: 'bt line', data: { act: 'free' }, onclick: on.free }, icon('cube', 22), '3D view')),
       // there is more under the fold: said once, at the foot of the first screen
-      h('button', { class: 'more', data: { act: 'more' }, onclick: () => SY.goTo(ST.parts[1]) }, 'Position, height, sun and units', icon('chev', 20)));
+      h('button', { class: 'more', data: { act: 'more' }, onclick: () => SY.goTo(ST.parts[1]) }, res.units != null ? 'Position, height, sun and units' : 'Position, height and sun', icon('chev', 20)));
   }
   function position() {
     const g = main, gaps = ST.gaps(), res = u.res, over = [].concat(...res.ours.map((t) => (t.fit && t.fit.out) || []));
@@ -110,13 +110,19 @@
       h('p', { class: 'say ' + (ok ? 'ok' : 'some'), text: head + '.' }),
       by.length ? h('ul', { class: 'by' }, by.map((t) => h('li', { text: t }))) : null,
       h('div', { class: 'sunbox', data: { sun: 'story' } }),
-      ok ? null : h('p', { class: 'fine', text: 'The shade is counted in the units a year.' }));
+      ok || u.res.units == null ? null : h('p', { class: 'fine', text: 'The shade is counted in the units a year.' }));
   }
   function access() {
     const sh = u.res.shade, grad = ST.STOPS.map(([v, c]) => 'rgb(' + c.join(',') + ') ' + Math.round((v - 0.5) * 200) + '%').join(',');
     return part('access', 'Sunlight on the roof',
       h('p', { text: (sh ? 'The panels receive ' + Math.round(sh.score * 100) + '% of the sunlight of an open roof over the year. ' : '') + 'The colours show how much reaches each part of the roof, the shade of its surroundings included.' }),
       h('div', { class: 'legend' }, h('i', { style: { background: 'linear-gradient(90deg,' + grad + ')' } }), h('div', {}, ['50% or less', '75%', '100%'].map((t) => h('span', { text: t })))));
+  }
+  /* 7.0.0: whose units per kW they are: the state of the plan's city, or the city itself where the company added it. A city without a number (res.units null)
+     has no units on the page and no part Generation (stage.js, parts) */
+  function unitsOf() {
+    const c = u.S.cityOf && RP.cities && RP.cities.get ? RP.cities.get(u.S.cityOf, u.S) : null;
+    return U.num(u.S.unitsPerKwp) + ' units per kW a year in ' + (c ? c.state || c.name : (u.S.cityOf && u.plan.site.city) || 'Uttar Pradesh');
   }
   function generation() {
     const m = u.res.unitsMonth || [], mx = Math.max(...m, 1), dayOf = (i) => m[i] / DAYS[i], best = R.bestMonths(m), d = u.res.unitsDay;
@@ -131,7 +137,7 @@
     return part('generation', 'Generation',
       h('p', { class: 'big' }, h('b', { text: units(u.res.units) + '*' }), ' units a year'),
       h('div', { class: 'bars', role: 'group', 'aria-label': 'Units by month' }, bars), say,
-      h('p', { class: 'fine', text: '*Indicative estimate, not a guarantee: ' + U.num(u.S.unitsPerKwp) + ' units per kW a year in Uttar Pradesh, adjusted for the tilt, the direction and the shade of this roof.' + (best ? ' Highest in ' + list(best.best) + '.' : '') }));
+      h('p', { class: 'fine', text: '*Indicative estimate, not a guarantee: ' + unitsOf() + ', adjusted for the tilt, the direction and the shade of this roof.' + (best ? ' Highest in ' + list(best.best) + '.' : '') }));
   }
   function equipment() {
     // 7.0.0 (Bharat, 27 Dec): the panels by quantity, make and wattage, the structure's height in feet, how it is held on the roof; no sizes in mm

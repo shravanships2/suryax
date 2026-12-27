@@ -54,7 +54,7 @@ const flow = async (T, KIT) => {
   ok('Undo puts it back and leaves', s3.on && !s3.undo && Math.hypot(u.c[0] - tank.c[0], u.c[1] - tank.c[1]) < 1, [s3, u.c]);
 
   // a number tapped on the model: the pad has the place of the tray, then Full view is back
-  await p.evaluate(() => RP.ui.pad({ title: 'Height', value: 1000, min: 1, max: 9000, onOk: () => {} })); await wait(600);
+  await p.evaluate(() => RP.ui.pad({ title: 'Height', value: 1000, min: 1, max: 9000, onDone: () => {} })); await wait(600);
   const k1 = await p.evaluate(() => ({ on: RP.full.on(), tabs: document.getElementById('tabs').getBoundingClientRect().height }));
   await p.locator('.kp-k.go').click(); await wait(900);
   const k2 = await p.evaluate(() => ({ on: RP.full.on(), pad: RP.ui.sheetOpen() }));
