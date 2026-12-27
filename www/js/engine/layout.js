@@ -152,7 +152,7 @@
     const list = await refine(plan, S, W, surfs, placed, maps, ctx);
     if (!list) return null;
     for (const b of list) plan.tables.push(b.t);
-    return { placed: got + have, want: want0, why: got < want && want !== Infinity ? (got + have ? 'Only ' + (got + have) + ' of ' + want0 + ' panels fit.' : 'The panels do not fit on the roof.') : '' };
+    return { placed: got + have, want: want0, why: got < want && want !== Infinity ? (got + have ? (got + have) + ' of ' + want0 + ' panels placed.' : 'The panels do not fit on the roof.') : '' };
   }
 
   /* 6.17.0: the locked tables that cannot stay when the plan's size is laid out: their panels are more than the size
@@ -226,7 +226,7 @@
       if (!placed) return null;
       const n = await keep(placed);
       if (n == null) return null;
-      return { placed: n + have, want: want0, why: n + have ? '' : 'No kit table fits on this roof.' };
+      return { placed: n + have, want: want0, why: n + have ? '' : 'No table size fits on this roof.' };
     }
     const tryMix = async (mix) => {
       let part = null;
@@ -321,7 +321,7 @@
       // not even one table of a way fits: the biggest single table that does
       for (const k of sizes) { const b = await one(k, Math.min(cap(k), want), fx); if (ctx.cancelled()) return null; if (b) { best = { got: [b], n: b.count }; break; } }
     }
-    if (!best) return { placed: have, want: want0, why: have ? have + ' of ' + want0 + ' panels placed with the kit tables.' : 'No kit table fits on this roof.' };
+    if (!best) return { placed: have, want: want0, why: have ? have + ' of ' + want0 + ' panels placed.' : 'No table size fits on this roof.' };
     const before = plan.tables.length;
     const n = await keep(best.got);
     if (n == null) return null;
@@ -329,7 +329,7 @@
     // search ended at the first good one (there may be more: the sheet weighs them all)
     const mine = plan.tables.slice(before).map((t) => JSON.parse(JSON.stringify(t)));
     const options = cands.length && !early ? cands.slice().sort((a, b) => (a === best.cand ? -1 : b === best.cand ? 1 : worth(b) - worth(a) || order(a, b))).map((c) => ({ sizes: c.mix.sizes.slice(), spare: c.mix.spare, chosen: c === best.cand, tables: c === best.cand ? mine : c.got.map((x) => JSON.parse(JSON.stringify(x.t))) })) : null;
-    return { placed: n + have, want: want0, options, why: n < want ? (n + have) + ' of ' + want0 + ' panels placed with the kit tables.' : best.note || '' };
+    return { placed: n + have, want: want0, options, why: n < want ? (n + have) + ' of ' + want0 + ' panels placed.' : best.note || '' };
   }
   const NEAR = 0.005, MOST = 6, SLOT = 0.05;   // the ninth paper, open points 379 and 402: Claude's numbers
   // the units of the house: ours and what the customer's old panels keep

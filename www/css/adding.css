@@ -5,7 +5,7 @@
 /* ---------- the tray ---------- */
 .ad-h{display:flex;gap:8px;align-items:center;padding:0 12px 8px}
 .ad-h .seg{flex:1;min-width:0;margin:0;border-radius:12px}
-.ad-h .seg button{height:44px;font-size:13.5px;border-radius:10px;gap:4px;padding:0 4px;min-width:0;display:flex;align-items:center;justify-content:center}
+.ad-h .seg button{flex:1 1 auto;height:44px;font-size:13.5px;border-radius:10px;gap:4px;padding:0 4px;min-width:0;display:flex;align-items:center;justify-content:center}
 .ad-h .seg .dn{color:var(--tint)}
 .ad-req{height:44px;min-width:52px;border-radius:22px;background:var(--goldsoft);color:var(--goldink);font-size:15px;padding:0 11px;display:flex;align-items:center;justify-content:center;gap:4px;flex:none}
 .ad-t{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px 7px;font-size:15px;line-height:20px;font-weight:600}

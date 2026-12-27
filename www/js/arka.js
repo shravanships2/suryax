@@ -48,7 +48,7 @@
   const WHY = {
     ended: 'Session expired. Log in again.',
     not_staff: 'This login is disabled. Contact Shravan.',
-    suryax_off: 'SuryaX access is not enabled for this login. Shravan enables it in Arka: People, Use SuryaX.',
+    suryax_off: 'SuryaX is not enabled for this login. Contact Shravan. In Arka: People, Use SuryaX.',
   };
   // why a plan could not be saved in Arka, in words
   const ERR = {
@@ -214,9 +214,8 @@
     const box = $('login');
     box.hidden = false;
     box.innerHTML = '';
-    const logo = h('img', { class: 'lg-logo', alt: 'Logo', src: RP.doc ? RP.doc.logoSrc() : 'img/stg-logo.svg' });
     const v = st.version;
-    // no app name on the screens for now (Bharat, 7 Dec): the version and the developer, as in the settings
+    // the version and the developer, as in the settings
     const foot = h('p', { class: 'cap lg-foot', text: (TEST ? TA.name + '. ' : '') + (v && v.version ? 'Version ' + v.version + (v.build ? ', build ' + v.build : '') + '. ' : '') + 'Developed by Shravan Chaudhary.' });
     const phone = h('input', { class: 'inp', type: 'tel', inputmode: 'numeric', autocomplete: 'username', placeholder: '10 digits', value: (await RP.store.get('arka.phone')) || '' });
     const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password' });
@@ -232,7 +231,7 @@
     } });
     const more = h('div', { class: 'lg-more' }, h('button', { class: 'bt pl', text: 'Forgot password?', onclick: () => K.forgot(phone.value) }));
     pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); });
-    box.append(h('div', { class: 'home-top' }, h('div', { class: 'm' }, logo)),
+    box.append(h('div', { class: 'home-top' }, h('div', { class: 'm' }, h('img', { class: 'nm', alt: 'SuryaX', src: 'img/suryax.svg' }), a.nameTag())),
       h('div', { class: 'lg-body' },
         // 6.19.1: the greeting's card, as on Home (home.js): the hour's sky, the greeting, what to do here
         RP.home.login('Log in with the Arka phone number and password.'),
@@ -366,7 +365,7 @@
       o.without ? h('p', { class: 'cap', text: 'Without a lead a plan is saved on this phone only.' }) : null,
     ] });
     const row = (l) => h('button', { class: 'c lead', data: { lead: l.code || '' }, onclick: () => { api.close(); o.onPick(l); } },
-      h('span', { class: 'it soft', html: icon('user', 18) }),
+      h('span', { class: 'it soft', html: icon('lead', 18) }),
       // 7.0.0: the name has the whole line, as a plan's on Home; the visit, the survey and the plans are a line of their own (beside the name they broke it in two at 360 px)
       h('div', { class: 'm' },
         h('div', { class: 't', text: l.name || 'No name' }),
@@ -847,7 +846,7 @@
     const s = await syncState(), L = p.lead, st = L ? stateOf(p.id, s) : null, pdf = L ? pdfState(p.id, s) : null;
     sheet({ title: L ? 'Linked lead' : 'Link to lead', sub: L ? 'Synced to this lead in Arka automatically.' : 'Saved on this phone only. A linked plan is synced with Arka.', content: (api) => [
       L ? h('div', { class: 'g' },
-        h('div', { class: 'c' }, h('span', { class: 'it soft', html: icon('user', 18) }),
+        h('div', { class: 'c' }, h('span', { class: 'it soft', html: icon('lead', 18) }),
           h('div', { class: 'm' }, h('div', { class: 't', text: [L.code, L.name].filter(Boolean).join(' · ') }), h('div', { class: 's' + (st.kind === 'err' ? ' r' : ''), data: { arka: st.kind }, text: st.text }))),
         pdf ? h('div', { class: 'c' }, h('span', { class: 'it soft', html: icon('file', 18) }),
           h('div', { class: 'm' }, h('div', { class: 't', text: 'Design PDF' }), h('div', { class: 's' + (pdf.kind === 'err' ? ' r' : ''), data: { pdf: pdf.kind }, text: pdf.text }))) : null) : null,
@@ -899,7 +898,7 @@
     if (!K.on() || !sync) return null;
     const me = K.me().staff_id, n = Object.values(sync.out).filter((o) => o.by === me).length, bad = Object.keys(sync.err).length;
     if (bad) return h('div', { class: 'nt red', data: { arka: 'err' } }, ic('alert', 18, null, true), h('span', { text: bad === 1 ? '1 plan failed to sync. Open its menu for the reason.' : bad + ' plans failed to sync. Open each menu for the reason.' }));
-    if (n && !navigator.onLine) return h('div', { class: 'nt gold', data: { arka: 'wait' } }, ic('cloud', 18), h('span', { text: n === 1 ? '1 plan pending sync. It syncs automatically when the phone is online.' : n + ' plans pending sync. They sync automatically when the phone is online.' }));
+    if (n && !navigator.onLine) return h('div', { class: 'nt gold', data: { arka: 'wait' } }, ic('sync', 18), h('span', { text: n === 1 ? '1 plan pending sync. It syncs automatically when the phone is online.' : n + ' plans pending sync. They sync automatically when the phone is online.' }));
     return null;
   };
   /* 6.18.1: the sync state in Home's head, in one word: { key: 'ok' | 'wait' | 'err', text, say } */

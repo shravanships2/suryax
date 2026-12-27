@@ -32,7 +32,7 @@
     A.S = PL.mergeDeep(PL.SETTINGS, s || {});
     // 17 (7.0.0): the company's settings come from Arka from now on. The rules this phone worked with until today stay those of the plans made before (RP.cities.settings, S.before);
     // on a new phone they are the app's own, which is what 6.21.0 took there for a plan from Arka
-    if (was < 17) { A.S.before = PL.rulesOf(A.S); A.S.version = 17; A.writeSettings(); }
+    if (was < 17) { A.S.before = PL.rulesOf(A.S); A.S.version = PL.SETTINGS.version; A.writeSettings(); }
     RP.ui.lastUnit = A.S.unit || 'mm';
   };
   /* settings of an older version brought to today's, step by step: those kept on this phone, and (7.0.0) those of the company, written by a phone with an older app */
@@ -99,13 +99,15 @@
       s.version = 16;
     }
     if (s && (s.version | 0) < 17) s.version = 17;
+    // 18 (7.0.0): the notes on where a number of a structure type is from, without names of persons
+    if (s && (s.version | 0) < 18) { RP.types.upgrade18(s.types); s.version = 18; }
     return s;
   };
   A.writeSettings = function () { A.S.unit = RP.ui.lastUnit; RP.store.set('settings5', JSON.parse(JSON.stringify(A.S))); };
   // 7.0.0: the company's values stay as the company has them on a phone that may not change them, and go to Arka from the Owner's (company.js)
   A.saveSettings = function () { RP.company.guard(A.S); A.writeSettings(); RP.company.touched(); };
-  // the logo on Home: the company's own from Company settings, else the ST Green logo
-  A.homeLogo = () => { const im = $('homeLogo'); if (im && RP.doc) im.src = RP.doc.logoSrc(); };
+  // 7.0.0: the head of Home and of the login has the name of the app; the logo of the company stands on what the customer gets. In SuryaX Test the word is beside the name
+  A.nameTag = () => (RP.testapp && RP.testapp.on ? h('span', { class: 'nm-t', text: 'Test' }) : null);
 
   /* 7.0.0: the screen of the phone stays on while a plan is open (Phone settings, Keep the screen on): with the tape in both hands it locked between two numbers. After ten minutes
      without a touch (an assumption: longer than a walk down and up again) it sleeps as the phone is set. want: a tool that needs it for itself, the camera or a video being made */
@@ -149,7 +151,6 @@
     state.screen = 'home';
     A.awake.tick();
     $('home').hidden = false; $('edit').hidden = true; $('login').hidden = true;
-    A.homeLogo();
     await A.drawHome();
     if (from !== 'home' && state.screen === 'home') RP.motion.enter($('homeBody'));
     // the plan just left goes to Arka now, not in a minute
@@ -164,7 +165,7 @@
      not linked to a lead */
   A.drawHome = function () { return RP.home.draw(); };
   /* 6.17.5: a plan's status on Home, from its last save: { key, cls, text, sub } or null (a plan saved before 6.15.1).
-     Draft while measurements are pending (with their count), also when a draft was shared; Ready when measured;
+     Draft while measurements are required (with their count), also when a draft was shared; Ready when measured;
      Shared when its design PDF went out as the plan stands, with that day. */
   const dayOf = (t) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   function planStatus(r) {
@@ -174,7 +175,7 @@
     const sm = r.summary || {};
     if (sm.state === 'approved') return { key: 'approved', cls: 'ok', text: 'Approved' };
     if (sm.state === 'changed') return { key: 'changed', cls: 'late', text: 'Changed after approval' };
-    if (sm.state === 'draft') return { key: 'draft', cls: 'wait', text: 'Draft', sub: sm.to_measure ? sm.to_measure + ' pending' : null };
+    if (sm.state === 'draft') return { key: 'draft', cls: 'wait', text: 'Draft', sub: sm.to_measure ? sm.to_measure + ' required' : null };
     if (sm.state === 'measured') return r.shared ? { key: 'shared', cls: 'ok', text: 'Shared', sub: dayOf(r.shared) } : { key: 'ready', cls: 'mint', text: 'Ready' };
     return null;
   }
@@ -224,10 +225,10 @@
   function planRowMenu(r) {
     const on = RP.arka.on(), why = RP.arka.rowErr(r.id);
     pick({ title: r.customer || 'This plan', sub: why ? 'Sync failed: ' + why + '.' : null, options: [
-      on && !r.lead ? { label: 'Link to lead', icon: 'link', value: 'link' } : null,
-      on && why ? { label: 'Retry sync', icon: 'cloud', value: 'retry' } : null,
+      on && !r.lead ? { label: 'Link to lead', icon: 'lead', value: 'link' } : null,
+      on && why ? { label: 'Retry sync', icon: 'sync', value: 'retry' } : null,
       { label: 'Duplicate', icon: 'copy', value: 'copy' },
-      { label: 'Share the plan file', icon: 'file', value: 'file' },
+      { label: 'Share the plan file', icon: 'fileout', value: 'file' },
       { label: 'Delete', icon: 'trash', value: 'del', danger: true },
     ].filter(Boolean), onPick: async (v) => {
       if (v === 'open') A.openPlan(r.id);
@@ -372,7 +373,7 @@
     A.awake.touched(); A.awake.tick();
     state.layDue = false; RP.adding.begin(p);
     // 6.17.4: a plan opens with its tray raised, whatever the position was on the plan before it
-    state.trayLow = false; trayDraw();
+    state.trayLow = false; trayIs = null; trayDraw();
     // 6.3: the plan open now, so that it opens again if the phone closes the app while it is behind another
     if (!state.temp) RP.store.set('open.plan', p.id);
     // asked for while Home is still on its way in (a lead opened from Arka): the opening ends there
@@ -623,6 +624,7 @@
     let res;
     try { res = R.evaluate(state.plan, A.S); } catch (e) { console.log('ROOFAPP error evaluate ' + (e && e.stack)); return; }
     // the shade from before stays on show until it is counted again, if nothing moved
+    const was = state.res && state.resOf && state.resOf.id === state.plan.id && !o.fit ? state.res : null;
     state.res = res; state.resOf = state.plan;
     if (state.sel && ((state.sel.kind === 'block' && !res.W.by.has(state.sel.id)) || (state.sel.kind === 'table' && !res.tables.some((g) => g.id === state.sel.id)) || (state.sel.kind === 'la' && !(res.la || []).some((L) => L.id === state.sel.id && !L.none)) || (state.sel.kind === 'part' && !(res.elec && res.elec.parts.some((P) => P.id === state.sel.id && P.at && !P.gone))) || (state.sel.kind === 'cable' && !(res.elec && res.elec.cables.some((c) => c.id === state.sel.id))))) { state.sel = null; if (state.mode !== 'elec') state.mode = null; }
     // 6.8: the Electrical layout switched off (Undo, the plan's menu) ends its placing or laying
@@ -630,6 +632,8 @@
     CAM.setWorld(res.W);
     draw(res);
     A.sunNow();
+    // 7.0.0: a thing that was just added rises in its place (scene.js, SC.rise); a layout made anew does not
+    if (was) { const new1 = (a, b) => { const had = new Set(a.map((x) => x.id)), l = b.filter((x) => !had.has(x.id)); return b.length === a.length + l.length ? l : []; }, B1 = new1(was.W.list, res.W.list), T1 = new1(was.tables, res.tables); if (B1.length + T1.length && B1.length < 7 && T1.length < 2 && !B1.includes(res.W.house)) SC.rise(B1.map((w) => 'b:' + w.id).concat(T1.map((g) => 't:' + g.id))); }
     if (o.fit) RP.views.go({ now: true });
     A.redraw();
     A.scheduleShade();
@@ -824,13 +828,15 @@
   function trayTo(low, quiet) {
     low = !!low;
     if (!!state.trayLow === low) return;
-    const s0 = SC.size(), a0 = s0[1] > 1 ? s0[0] / s0[1] : 0;
+    const on = state.screen === 'edit', s0 = SC.size(), a0 = s0[1] > 1 ? s0[0] / s0[1] : 0, from = on ? $('trayHandle').getBoundingClientRect().top : 0, line = low ? null : $('trayStrip').firstChild;
     state.trayLow = low;
     // 6.19.0: a new window begins with the view's bar folded and nothing opened over it
     clearTimeout(barT); barOpen = false; pillUntil = 0;
     trayDraw(); barDraw(); pillDraw();
-    if (state.screen !== 'edit') return;
-    SC.resize();
+    if (!on) return;
+    // 7.0.0: the tray goes there (motion.js). The window of the view is the new one from the first moment, for a tap and for the camera; while the tray comes up the drawing reaches under it
+    const way = RP.motion.tray(from, line, () => SC.over(0));
+    if (way < 0) SC.over(-way); else SC.resize();
     CAM.window(a0, s0[1]);
     A.edges();
     if (!quiet) { RP.edit.refresh(); }
@@ -1053,7 +1059,9 @@
   }
   /* the tray keeps its place while it shows the same thing. 7.0.0: another card, mode or tab begins at its head, and a tab left for a card is found where it was left: a table added from the foot
      of the Solar tab opened its card in the middle, its name above the edge */
-  let trayAt = '', trayTab = null;
+  let trayAt = '', trayTab = null, trayIs = null;
+  // what the tray shows, for its movement (motion.js, M.content): the tab, its step, the card or the tool that has it. While a place is asked for (add) the objects stay as they are
+  const trayWhat = () => { const s = state.sel && state.bare !== state.sel.id ? state.sel : null, tool = state.mode && state.mode !== 'add'; return { plan: state.plan ? state.plan.id : '', tab: state.tab, step: state.tab === 'build' ? state.step | 0 : 0, card: tool ? 'mode ' + state.mode : s ? s.kind + ' ' + s.id : '' }; };
   function trayTop(top) {
     const sel = state.sel && state.bare !== state.sel.id ? state.sel : null, g = sel && sel.kind === 'table' && A.table(sel.id);
     const card = !!(state.mode || sel), at = [state.plan ? state.plan.id : '', state.tab, state.mode || '', sel ? sel.kind + ' ' + (g ? g.name : sel.id) : ''].join('|');
@@ -1064,7 +1072,8 @@
     return !card && was && was.at === at ? was.top : 0;
   }
   function renderTray() {
-    const t = $('tray');
+    const t = $('tray'), is = trayWhat(), was = trayIs, other = !!was && !state.trayLow && was.plan === is.plan && (was.tab !== is.tab || was.step !== is.step || was.card !== is.card), box = other ? t.getBoundingClientRect() : null;
+    trayIs = is;
     const keep = trayTop(t.scrollTop);
     t.innerHTML = '';
     const sel = state.sel;
@@ -1081,6 +1090,7 @@
     else if (state.tab === 'sun') RP.sunui.tray(t);
     else RP.share.tray(t);
     t.scrollTop = keep;
+    if (other) RP.motion.content(t, was, is, box);
   }
 
   /* 6.3: the middle of the left and right edges of the 3D view are kept from the phone's Back gesture
@@ -1122,6 +1132,7 @@
   A.init = function () {
     $('newPlan').append(ic('plus', 22), 'New plan');
     $('newPlan').onclick = () => A.newPlanSheet();
+    const tag = A.nameTag(); if (tag) $('homeLogo').after(tag);
     $('homeMenu').innerHTML = icon('more', 22);
     $('homeMenu').onclick = () => RP.share.homeMenu();
     $('btnBack').innerHTML = icon('back', 24);

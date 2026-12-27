@@ -444,7 +444,7 @@
           drag.tag = [U.m(fh.d, 1) + ' from the house', Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing)];
         } else {
           const ds = P2 ? PL.fromWalls(pts, P2) : W.home && W.home.id !== w.id ? PL.distsFrom(pts, W.home.poly, false) : [];
-          drag.tag = [(P2 ? 'On the ' + RP.plan.low(P2.label) : 'On the ground')].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + (P2 ? ' from ' : ' gap to ') + PL.sideName(d)));
+          drag.tag = [(P2 ? 'On ' + PL.theName(P2.label) : 'On the ground')].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + (P2 ? ' from ' : ' gap to ') + PL.sideName(d, P2 || W.home)));
         }
         if (stop) drag.tag.push('Against ' + PL.theName(stop.label));
         drag.at = [w.c[0] + dx, w.c[1] + dy, base + w.h];
@@ -489,8 +489,8 @@
         const g2 = first.g2;
         SC.shift(drag.keys, dx, dy, g2.base - g.base + ((first.f2.dz || 0) - (g.dz || 0)));
         const ds = g2.surf ? PL.fromWalls(g2.blockFoot || g2.foot, g2.surf) : [];
-        drag.tag = !g.ours ? [RP.solarui.where(g2)].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + ' from ' + PL.sideName(d)))
-          : fit.ok ? [g2.kg ? SO.fitText(g2) : 'Fits'].concat(ds.map((d) => (g2.kg ? 'Blocks ' : '') + U.mm(d.d) + ' from ' + PL.sideName(d))) : [fit.why];
+        drag.tag = !g.ours ? [RP.solarui.where(g2)].concat(ds.map((d) => U.mm(Math.max(0, d.d)) + ' from ' + PL.sideName(d, g2.surf)))
+          : fit.ok ? [g2.kg ? SO.fitText(g2) : 'Fits'].concat(ds.map((d) => (g2.kg ? 'Blocks ' : '') + U.mm(d.d) + ' from ' + PL.sideName(d, g2.surf))) : [fit.why];
         drag.bad = !fit.ok;
         drag.at = [g.t.cx + dx, g.t.cy + dy, g2.base + g2.back0 + (first.f2.dz || 0)];
       }
@@ -532,7 +532,7 @@
     drag.wall = at.i; drag.s = s;
     drag.next = pts; drag.dx = m1[0] - drag.m0[0]; drag.dy = m1[1] - drag.m0[1];
     const gap = Math.max(0, Math.round(Math.min(s - wo.L / 2, e.len - s - wo.L / 2)));
-    drag.tag = ['Wall ' + (at.i + 1) + ' of ' + PL.theName(host.label), U.mm(gap) + ' from the corner'];
+    drag.tag = [PL.wallName(host, at.i).replace(/^./, (c) => c.toUpperCase()) + ' of ' + PL.theName(host.label), U.mm(gap) + ' from the corner'];
     drag.at = [m1[0] + e.n[0] * wo.P, m1[1] + e.n[1] * wo.P, w.z1];
     place();
   }
@@ -625,7 +625,7 @@
         SC.shift(keys, d.ok[0] - L.at[0], d.ok[1] - L.at[1], 0);
         const ds = S ? PL.fromWalls([d.ok], S) : [];
         d.at = [d.ok[0], d.ok[1], L.tip[2]];
-        d.tag = ds.slice(0, 2).map((x) => PL.sideName(x).replace(/^./, (c) => c.toUpperCase()) + ': ' + U.mm(x.d));
+        d.tag = ds.slice(0, 2).map((x) => U.mm(x.d) + ' from ' + PL.sideName(x, S));
         showTag();
       };
       d.commit = () => {
@@ -665,7 +665,7 @@
           f.x = p[0] - off[0]; f.y = p[1] - off[1];
           dragMove(f);
         },
-        tap: () => toast(L.on === 'pillar' ? 'Drag this handle to move the pillar on the roof.' : 'Drag this handle to the end of another purlin, on any table.'),
+        tap: () => toast(L.on === 'pillar' ? 'Drag this handle to move the pillar.' : 'Drag this handle to the end of another purlin.'),
       };
     }, { follow: true });
   }
@@ -1088,7 +1088,7 @@
         const at = [s[0] + (v[0] / l) * k, s[1] + (v[1] / l) * k];
         if (hds.some((q) => Math.hypot(q[0] - at[0], q[1] - at[1]) < 34)) continue;
         const nd = label(at, String(i + 1), 'wn');
-        nd.setAttribute('aria-label', 'Wall ' + (i + 1));
+        nd.setAttribute('aria-label', PL.wallBoth(P, i));
         nd.dataset.wall = String(i);
         break;
       }
@@ -1139,7 +1139,7 @@
       if (!last) { A.rebuild(); A.redraw(); return; }
       A.change((p) => { const t = p.tables.find((x) => x.id === g.id); if (!t) return; t.front = f0 + last; t.back = b0 + last; t.kind = t.front < 900 ? 'low' : 'raised'; }, { keepPanels: true });
     } };
-    return { tap: () => toast('Drag the arrow up or down to raise or lower the panels.'), move: (p) => {
+    return { tap: () => toast('Drag the arrow to set the height of the panels.'), move: (p) => {
       const dpx = (p[0] - start[0]) * u[0] + (p[1] - start[1]) * u[1];
       const step = gridStep(per);
       const d = Math.max(100 - f0, Math.min(8000 - b0, Math.round(dpx / per / step) * step));
@@ -1147,7 +1147,7 @@
       last = d;
       SC.shift(['t:' + g.id], 0, 0, d);
       drag.at = [g.t.cx, g.t.cy, g.base + b0 + d];
-      drag.tag = ['Low edge ' + U.mm(f0 + d) + ' · high edge ' + U.mm(b0 + d), 'Above ' + PL.theName((A.block(g.on) || { label: 'the roof' }).label)];
+      drag.tag = ['Low edge ' + U.mm(f0 + d) + ' · high edge ' + U.mm(b0 + d), 'Above ' + PL.theName((A.block(g.on) || { label: 'Roof' }).label)];
       place();
     } };
   }
@@ -1190,7 +1190,7 @@
         }
       });
     } };
-    return { tap: () => toast('Drag a dot to move that wall in or out.'), move: (p) => {
+    return { tap: () => toast('Drag a dot to move its wall.'), move: (p) => {
       const q = under(p[0], p[1], z, R);
       if (!q) return;
       const k = SC.pxPerMm(q[0], q[1], z), thr = Math.min(600, 10 / Math.max(1e-4, k)), step = gridStep(k);
@@ -1268,7 +1268,7 @@
       if (last == null || last === lift0) { A.rebuild(); A.redraw(); return; }
       A.change((p) => { const bb = p.blocks.find((x) => x.id === w.id); if (bb) bb.lift = last; });
     } };
-    return { tap: () => toast('Drag the arrow up or down to set its height on the wall.'), move: (p) => {
+    return { tap: () => toast('Drag the arrow to set its height on the wall.'), move: (p) => {
       const dpx = (p[0] - start[0]) * u[0] + (p[1] - start[1]) * u[1];
       let lv = Math.max(0, Math.round((lift0 + dpx / per) / gridStep(per)) * gridStep(per));
       const near = Math.max(150, 18 / per);
@@ -1315,7 +1315,7 @@
         if (!w.own) bb.how = 'finger';
       });
     } };
-    return { tap: () => toast('Drag the arrow up or down to change the height.'), move: (p) => {
+    return { tap: () => toast('Drag the arrow to set the height.'), move: (p) => {
       const dpx = (p[0] - start[0]) * u[0] + (p[1] - start[1]) * u[1];
       let hh = w.h + dpx / per;
       const step = gridStep(per);
@@ -1370,7 +1370,7 @@
         const p2 = PL.clone(A.state.plan);
         PL.turnBy(p2, ids, c, (d * Math.PI) / 180);
         const W2 = PL.world(p2, A.S), bad = PL.misfit(W2, W2.by.get(w.id));
-        if (bad) { stopped = (last ? 'Rotated ' + (last > 0 ? '+' : '') + Math.round(last) + '°' : 'Not rotated') + ': at ' + (d > 0 ? '+' : '') + Math.round(d) + '° it does not fit, ' + PL.misfitText(bad, { short: true }) + '.'; drag.at = [c[0], c[1], z]; drag.tag = ['Rotated ' + (last > 0 ? '+' : '') + Math.round(last) + '° · ' + Math.round(d) + '° does not fit: ' + PL.misfitText(bad, { short: true })]; place(); return; }
+        if (bad) { stopped = (last ? 'Rotated ' + (last > 0 ? '+' : '') + Math.round(last) + '°' : 'Not rotated') + '. Does not fit at ' + (d > 0 ? '+' : '') + Math.round(d) + '°: ' + PL.misfitText(bad, { short: true }) + '.'; drag.at = [c[0], c[1], z]; drag.tag = ['Rotated ' + (last > 0 ? '+' : '') + Math.round(last) + '° · ' + Math.round(d) + '° does not fit: ' + PL.misfitText(bad, { short: true })]; place(); return; }
       }
       if (snapped && d !== last) buzz(6);
       last = d;
@@ -1492,7 +1492,7 @@
   };
   function typeEdge(w, i, run) {
     const e = G.edge(G.ccw(w.b.pts), i), z = w.z1 != null ? w.z1 : w.base + (w.h || 0);
-    RP.ui.pad({ run: run && run.then ? run : null, dim: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, title: 'Wall ' + (i + 1) + ' of ' + RP.plan.theName(w.label), sub: (w.ins ? 'Inside the parapet.' : '') + ' The adjoining wall is adjusted.', value: Math.round(e.len), min: 50, max: 300000,
+    RP.ui.pad({ run: run && run.then ? run : null, dim: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, title: PL.wallName(w, i).replace(/^./, (c) => c.toUpperCase()) + ' of ' + PL.theName(w.label), sub: (w.ins ? 'Inside the parapet. ' : '') + 'The adjoining wall is adjusted.', value: Math.round(e.len), min: 50, max: 300000,
       check: RP.build.fitCheck(w, Math.round(e.len), (b, p, v) => { const old = b.pts.map((q) => q.slice()); b.pts = PL.edgeLenPts(b.pts, i, v); if (w.k.room) PL.followWalls(p, b.id, old); }),
       onDone: (v, how) => {
       A.change((p) => {

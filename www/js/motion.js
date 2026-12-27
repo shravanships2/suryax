@@ -8,11 +8,9 @@
    The rules: only transform and opacity move, so the phone's graphics run it; one movement, a spring that starts from
    rest and comes to rest (SPRING); nothing loops unless work is running; a tap ends the opening; the phone's Remove
    animations switches all of it off.
-   The opening, on a cold start only. js/open.js: the sun rises out of the word GREEN into its place in the logo, a morning
-   sky comes up behind it. Here: when Home stands, that same sky draws together into the greeting's card and turns into
-   the sky of the hour on its way, the logo goes to its place in the head, the rest of Home comes up behind; the greeting
-   comes up on the sky line by line, and the sun goes from sunrise to where it stands now. When the app opens on another
-   screen (the login, a plan left open) the sky gives way to it.
+   The opening, on a cold start only. js/open.js: the name SuryaX, the sun at the end of its X, the ground that opens along its light onto a morning over the roofs (7.0.0). Here: when Home stands, that same morning draws
+   together into the greeting's card and turns into the sky of the hour on its way, the name goes to its place in the head, the rest of Home comes up behind; the greeting comes up on the sky line by line, and the sun goes
+   from sunrise to where it stands now. When the app opens on another screen (the login, a plan left open) the sky gives way to it.
    Work in progress: no loader stands for all of it. Where there is room a scene of the miniature (mini.js; M.screen over a
    screen or in the place of a picture, M.during when something takes its time, M.work with the share done), before a line
    or in a button a small one of its kind (M.glyph, M.mark, M.btn); what is not there yet in the shape it will have
@@ -46,10 +44,9 @@
   };
 
   /* ---------- the opening ---------- */
-  /* op: { el, done, moving, again, anims, timer, after, hide }. M.opening.start(o) once the settings are read (o.logo: the
-     company's own logo, when it has one); M.opening.reveal() when the first screen stands. */
+  /* op: { el, done, moving, again, anims, timer, after, hide }. M.opening.start(o) once the settings are read; M.opening.reveal() when the first screen stands. */
   let op = null, took = 0;
-  const HOLD = 960, KEY = 'suryax.opening.logo';
+  const HOLD = 960;
   const bars = (top, foot, ms) => { try { const N = root.RoofNative; if (N && N.bars) N.bars(top, foot, ms); } catch (e) { /* the bars keep their colour */ } };
   function finish() {
     if (!op || op.done) return;
@@ -80,8 +77,8 @@
     took: () => took,
     start(o) {
       o = o || {};
-      // the company's own logo is kept for the first frame of the next start (open.js)
-      try { const was = root.localStorage.getItem(KEY); if ((o.logo || null) !== was) { if (o.logo) root.localStorage.setItem(KEY, o.logo); else root.localStorage.removeItem(KEY); } } catch (e) { /* too large to keep, or closed: the words of ST Green */ }
+      // (to 6.21.0 the company's own logo was kept here for the opening: a picture of up to a few hundred KB, wanted no more)
+      try { root.localStorage.removeItem('suryax.opening.logo'); } catch (e) { /* closed */ }
       const el = document.getElementById('splash'), O = root.SURYAX_OPEN;
       if (!el || !O || O.skip) { if (el) el.remove(); return; }
       op = { el, t0: O.t0, done: false, moving: false, again: false, back: null, anims: [], hide: [], after: o.after, timer: setTimeout(finish, 9000) };
@@ -113,16 +110,15 @@
     requestAnimationFrame(() => requestAnimationFrame(() => { if (op && !op.done) bars('', '', 240); }));
     // the logo: from the middle of the screen onto the logo of the head
     if (hb && !covered) {
-      const a = logo.getBoundingClientRect(), nat = head.naturalWidth && head.naturalHeight ? head.naturalWidth / head.naturalHeight : 334 / 196;
-      // the head's picture stands at the left of its box; the opening's logo is drawn in a box of 334 by 196
-      const wide = Math.min(hb.width, hb.height * nat), k = root.SURYAX_OPEN.own ? 0.3 : wide / a.width;
+      const a = logo.getBoundingClientRect(), nat = head.naturalWidth && head.naturalHeight ? head.naturalWidth / head.naturalHeight : 460 / 162;
+      // the head's picture stands at the left of its box; the opening's name is drawn in a box of the same shape
+      const wide = Math.min(hb.width, hb.height * nat), k = wide / a.width;
       head.style.visibility = 'hidden'; op.hide.push(head);
       logo.style.transformOrigin = '0 0';
       const fly = run(logo, [{ transform: 'none' }, { transform: 'translate3d(' + (hb.left - a.left) + 'px,' + (hb.top + (hb.height - a.height * k) / 2 - a.top) + 'px,0) scale(' + k + ')' }], 1000, 0);
       // landed: the logo of the head stands under it, and it clears from over that (the one that flew is a picture made
       // smaller, a hair less sharp)
-      if (!root.SURYAX_OPEN.own) fly.onfinish = () => { if (op && !op.done) { head.style.visibility = ''; run(logo, [{ opacity: 1 }, { opacity: 0 }], 240, 0, 'linear'); } };
-      if (root.SURYAX_OPEN.own) { run(logo, [{ opacity: 1 }, { opacity: 0 }], 260, 0, 'ease-out'); head.style.visibility = ''; run(head, [{ opacity: 0 }, { opacity: 1 }], 420, 160, 'ease-out'); }
+      fly.onfinish = () => { if (op && !op.done) { head.style.visibility = ''; run(logo, [{ opacity: 1 }, { opacity: 0 }], 240, 0, 'linear'); } };
     } else run(logo, [{ opacity: 1 }, { opacity: 0 }], 260, 0, 'ease-out');
     const wait = el.querySelector('.op-wait');
     if (wait) wait.style.display = 'none';
@@ -261,6 +257,68 @@
   M.enter = function (el, dy) {
     if (M.calm() || !el || !el.animate || (op && !op.done)) return;
     el.animate([{ opacity: 0, transform: 'translate3d(0,' + (dy == null ? 14 : dy) + 'px,0)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: SPRING });
+  };
+
+  /* ---------- 7.0.0: movement that shows what happened ----------
+     (the brief: "Smooth morphing where it shows what happened: opening a card, adding an object, changing tabs, raising and lowering the tray. Short (200 to 320 ms), interruptible, nothing waits for it.")
+     What is new stands in its place from the first moment and takes a tap there; only its picture is on the way, by transform and opacity, which the phone's graphics run by themselves. The next movement ends the one
+     before it. Nothing moves with the phone's animations off. The controls over the 3D view have no movement of their own here (js/full.js); a thing that was added rises in the 3D view itself (scene.js, SC.rise). */
+  const TAB = 240, CARD = 260, TRAY = 280, EASED = 460;
+  let runs = [], after = [], sliding = 0, slides = 0, tap = { x: 0, y: 0, t: -1e9 };
+  root.addEventListener('pointerdown', (e) => { tap = { x: e.clientX, y: e.clientY, t: performance.now() }; }, { capture: true, passive: true });
+  const still = () => M.calm() || !!(op && !op.done) || document.hidden;
+  /* everything at its place, at once */
+  const end = () => { const r = runs, f = after; runs = []; after = []; sliding = 0; for (const a of r) a.cancel(); for (const x of f) x(); };
+  M.end = end;
+  M.moving = () => runs.length > 0;
+  const move = (el, frames, ms) => { const a = el.animate(frames, { duration: ms, easing: SPRING, id: 'move' }); runs.push(a); a.onfinish = () => { runs = runs.filter((x) => x !== a); if (!runs.length && !sliding) end(); }; };
+  // (what is new is a quarter there in its first picture: from nothing the tray was empty for two of them)
+  const TABS = ['build', 'solar', 'sun', 'elec', 'share'], home0 = 'translate3d(0,0,0)', PALE = 0.25;
+  /* the tray shows something else (app.js, renderTray). was, is: { tab, step, card } before and now; box: where the tray stands. A tab or a step comes in from its own side of the bar; a card opens at the row or the
+     tile that was tapped, one asked for on the model comes up from the foot of the view; when it is closed, what is under it is there again */
+  M.content = function (el, was, is, box) {
+    if (sliding || still() || !el.animate) return;   // (the tray itself is on its way: that is movement enough)
+    end();
+    const side = is.card || was.card ? 0 : Math.sign(TABS.indexOf(is.tab) - TABS.indexOf(was.tab)) || Math.sign(is.step - was.step), to = { opacity: 1, transform: home0 };
+    if (side) {
+      const from = { opacity: PALE, transform: 'translate3d(' + side * 28 + 'px,0,0)' };
+      if (is.tab !== was.tab) { move(el, [from, to], TAB); return; }
+      // a step of the Build tab: its bar stays, the mark in it goes over to the new step
+      const [bar, ...rest] = el.children;
+      for (const x of rest) move(x, [from, to], TAB);
+      mark(bar.querySelector('.seg'), was.step, is.step);
+    } else if (is.card) {
+      const here = performance.now() - tap.t < 900 && tap.y > box.top && tap.y < box.bottom;
+      if (here) { const o = Math.round(tap.x - box.left) + 'px ' + Math.round(tap.y - box.top) + 'px'; move(el, [{ opacity: PALE, transform: 'scale(.94)', transformOrigin: o }, { opacity: 1, transform: 'scale(1)', transformOrigin: o }], CARD); }
+      else move(el, [{ opacity: PALE, transform: 'translate3d(0,24px,0)' }, to], CARD);
+    } else if (was.card) move(el, [{ opacity: PALE, transform: 'translate3d(0,-12px,0)' }, to], TAB);
+  };
+  /* the white mark of a row of choices goes from choice a over to choice b, which has it from the first moment: it is only not drawn while the other one is on its way */
+  function mark(seg, a, b) {
+    const l = seg ? seg.children : [], p = l[a], q = l[b]; if (!p || !q) return;
+    const x0 = p.offsetLeft, w0 = p.offsetWidth, x = q.offsetLeft, w = q.offsetWidth, i = h('i', { class: 'seg-m', style: { left: x + 'px', width: w + 'px', top: q.offsetTop + 'px', height: q.offsetHeight + 'px' } });
+    seg.classList.add('mv'); seg.appendChild(i);
+    after.push(() => { i.remove(); seg.classList.remove('mv'); });
+    move(i, [{ transform: 'translate3d(' + (x0 + w0 / 2 - x - w / 2) + 'px,0,0) scaleX(' + (w0 / w).toFixed(4) + ')' }, { transform: 'translate3d(0,0,0) scaleX(1)' }], TAB);
+  }
+  /* the tray goes up or down (app.js, trayTo: the one place). Everything has its new place already: the view its height, the tray or the line of the results theirs. from: where the handle was seen; line: what stood in
+     the line of the results. Down: the tray goes down with that line coming over it, and uncovers the view. Up: it comes from below over the view, whose drawing reaches under it that long (scene.js, SC.over) and until
+     the camera has come to rest. done: everything stands, or something else ended it. Returns the way in px, up under 0; 0: nothing moves */
+  M.tray = function (from, line, done) {
+    end();
+    const $ = (id) => document.getElementById(id), box = $('edit'), hd = $('trayHandle'), low = box.classList.contains('low'), tray = $('tray');
+    if (still() || !box.animate) return 0;
+    box.classList.add('slide');
+    const to = hd.getBoundingClientRect(), d = Math.round(to.top - from), foot = to.bottom - box.getBoundingClientRect().top + 'px', far = 'translate3d(0,' + -d + 'px,0)';
+    if (Math.abs(d) < 12) { box.classList.remove('slide'); return 0; }
+    let was = null;
+    const no = (sliding = ++slides);
+    after.push(() => { box.classList.remove('slide'); tray.style.top = ''; if (was) was.remove(); if (done) done(); });
+    if (low) { tray.style.top = foot; move($('trayStrip'), [{ opacity: 0, transform: far }, { opacity: 1, transform: home0 }], TRAY); }
+    else if (line) { was = h('div', { class: 'tray-was', style: { top: foot } }, line); box.appendChild(was); move(was, [{ opacity: 1, transform: far }, { opacity: 0, transform: home0 }], TRAY); }
+    move(tray, [{ transform: far }, { transform: home0 }], TRAY); move(hd, [{ transform: far }, { transform: home0 }], TRAY);
+    setTimeout(() => { if (sliding === no) end(); }, low ? TRAY + 30 : EASED);
+    return d;
   };
 
   /* ---------- work in progress ----------

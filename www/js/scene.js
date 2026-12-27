@@ -2118,6 +2118,7 @@
   SC.build = function (res, plan, opts) {
     if (!SC.ok) return;
     const o = opts || {};
+    rising = null;
     for (const grp of groups.values()) clearGroup(grp);
     groups.clear();
     for (const r of exRes) r.dispose();
@@ -2182,6 +2183,7 @@
   /* one block again (while it is stretched or raised by a finger) */
   SC.rebuildBlock = function (w) {
     const key = 'b:' + w.id, old = groups.get(key);
+    riseEnd();
     if (old) clearGroup(old);
     const grp = blockGroup(w, lastW);
     groups.set(key, grp);
@@ -2209,7 +2211,7 @@
   /* while a finger drags: groups moved (dx, dy mm), turned (a radians about c), lifted (dz mm) */
   SC.shift = function (keys, dx, dy, dz, a, c) {
     // 6.7: an LA clamped on a table goes with it; its worked-out shadow waits for the drop
-    keys = keys.slice();
+    keys = keys.slice(); riseEnd();
     for (const L of (lastRes && lastRes.la) || []) if (L.on === 'purlin' && keys.includes('t:' + L.t) && !keys.includes('la:' + L.id)) keys.push('la:' + L.id);
     if (laShade) laShade.visible = false;
     for (const k of keys) {
@@ -2995,12 +2997,48 @@
     // 6.18.0: the tag of an existing table shows in the Plan view, the same size on the screen at every zoom
     for (const t of workMarks) t.visible = true;
     if (exTags.length) { const hh = flatV ? flatV.half * 2 * 0.034 : 0; for (const t of exTags) { t.visible = !!flatV; if (flatV) t.scale.set(hh * t.userData.ratio, hh, 1); } }
+    if (rising) riseStep();
     if (LK.pace) LK.pace.frame(view()); else if (LK.bake) LK.bake.step();
     glint(view());
-    renderer.render(scene, view());
+    if (over) { const c = view(), s = renderer.getSize(had); c.setViewOffset(s.x, s.y - over, 0, 0, s.x, s.y); renderer.render(scene, c); c.clearViewOffset(); } else renderer.render(scene, view());
     frames++;
-    if (LK.still) LK.still.rest();   // 6.21.0: if nothing else moves, the view at rest is drawn finer (look/still.js)
+    if (LK.still && !over) LK.still.rest();   // 6.21.0: if nothing else moves, the view at rest is drawn finer (look/still.js)
   }
+  /* 7.0.0: the drawing reaches px further down than the window of the view, under the tray that comes up over it (app.js, trayTo). Only the picture is taller: the same camera, its foot further down. The window's size,
+     a point of it, the camera's fit know nothing of it. 0: as always */
+  let over = 0;
+  SC.over = function (px) {
+    px = Math.max(0, Math.round(px || 0));
+    if (!SC.ok || px === over) return;
+    over = px;
+    const c = renderer.domElement.style;
+    el.style.overflow = px ? 'visible' : '';
+    if (px) c.setProperty('height', 'calc(100% + ' + px + 'px)', 'important'); else c.removeProperty('height');
+    c.bottom = px ? 'auto' : '';
+    resize();
+  };
+  /* 7.0.0: a thing that was just added comes up out of its footprint to its height (the brief: "adding an object"). keys: its groups. Everything that is worked out or picked has the whole thing from the first moment; a
+     finger that takes hold of it, a picture and the next build end it */
+  const RISE = 280;
+  let rising = null;
+  const riseTo = (k) => { for (const r of rising.list) { r.g.scale.y = k; r.g.position.y = r.y0 + r.y * (1 - k); } };
+  const riseEnd = () => { if (rising) { riseTo(1); rising = null; } };
+  function riseStep() {
+    const t = performance.now(), p = rising.t ? Math.min(1, (t - rising.t) / RISE) : 0;
+    if (!rising.t) rising.t = t;
+    if (p >= 1) { riseEnd(); return; }
+    riseTo(0.02 + 0.98 * (1 - Math.pow(1 - p, 3)));
+    SC.request();
+  }
+  SC.rise = function (keys) {
+    riseEnd();
+    if (!SC.ok || paused || shotSize || root.SURYAX_DOORS === 0 || (RP.motion && RP.motion.calm())) return;
+    const box = new T.Box3(), list = keys.map((k) => groups.get(k)).filter(Boolean).map((g) => ({ g, y: box.setFromObject(g).min.y, y0: g.position.y })).filter((r) => isFinite(r.y));
+    if (!list.length) return;
+    rising = { list, t: 0 };
+    riseTo(0.02);
+    SC.request();
+  };
   /* 6.21.0 (Bharat, 26 Dec: "Smooth, believable open and close motion"): the doors and gates of the site. doorAt: the door at a point that was
      picked (SC.pick), or null; door: open or shut it (no `on`: the other of the two); doorsOf: open those of one block, shut all others */
   SC.doorAt = (h) => (h && h.kind === 'block' && h.p && LK.doors && LK.doors.at ? LK.doors.at(h.id, h.p) : null);
@@ -3013,6 +3051,7 @@
   SC.setPaused = (p) => { paused = !!p; if (paused) { if (LK.still) LK.still.stop(); } else SC.request(); };
   SC.snapshot = function () {
     if (LK.still) LK.still.stop();
+    riseEnd(); SC.over(0);
     allLight();
     for (const f of listeners) f();
     glint(view());
@@ -3031,6 +3070,7 @@
   SC.shot = function (w, h, setup, plan) {
     if (!SC.ok || SC.lost) return null;
     if (LK.still) LK.still.stop();
+    riseEnd(); SC.over(0);
     const pr = renderer.getPixelRatio(), aspect = camera.aspect;
     // drawn at twice the size and made smaller: smooth edges on thin steel and panel lines. 6.15.0: with the light
     // gathered over many frames each frame is moved by a part of a pixel, which smooths the edges at the true size
@@ -3309,8 +3349,8 @@
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
     renderer.getSize(had);
-    const c = renderer.domElement, pr = renderer.getPixelRatio(), other = had.x !== r.width || had.y !== r.height || c.width !== Math.floor(r.width * pr) || c.height !== Math.floor(r.height * pr);
-    if (other) renderer.setSize(r.width, r.height, false);
+    const c = renderer.domElement, pr = renderer.getPixelRatio(), high = r.height + over, other = had.x !== r.width || had.y !== high || c.width !== Math.floor(r.width * pr) || c.height !== Math.floor(high * pr);
+    if (other) renderer.setSize(r.width, high, false);
     setLens(r.width / r.height);
     fitOrtho();
     if (SC.onSize) SC.onSize();

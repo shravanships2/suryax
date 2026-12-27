@@ -97,16 +97,16 @@ const flow = async (T, KIT) => {
   ok('a tank goes onto the headroom at once, with the way to another position on its first number', t.on === m.id && /Other position/.test(link), [t.on, link]);
   // a size taken by its chip is an answer: the next number comes by itself, no dimension of the one before is left on the model
   await tapOn('.sheet.kpad.in .kp-pre .chip:nth-child(3)'); await pad(); const t3 = await title(), tag = await ev(() => (document.querySelector('#view .dimt') || {}).textContent); await num(500); await num(800); await padOver(); await calm(); t = await own('tank');
-  ok('its size by one tap on 1,500: the next number comes by itself, with its own dimension on the model', t.b.litres === 1500 && t.h > 1200 && t.h < 1600 && /^From wall/.test(t3) && !/L$/.test(tag) && t.d.slice().sort((x, y) => x - y).join() === '500,800', [t.b.litres, t.h, t.b.d, t3, tag, t.d]);
+  ok('its size by one tap on 1,500: the next number comes by itself, with its own dimension on the model', t.b.litres === 1500 && t.h > 1200 && t.h < 1600 && /^From the \w+ wall/.test(t3) && !/L$/.test(tag) && t.d.slice().sort((x, y) => x - y).join() === '500,800', [t.b.litres, t.h, t.b.d, t3, tag, t.d]);
   // a duct against the right wall, somewhere along it
   await tapOn('#tray .tile[data-kind="duct"]'); await wait(700); await T.tap(...(await at('in', [0.985, 0.42])));
   const names = []; for (const v of [1200, 900, 3650]) { await pad(); names.push(await title()); await num(v); } await padOver(); await calm();
   let d = await own('duct');
-  ok('a duct tapped beside the right wall is set against it; the other distance is asked with its wall', names.length === 3 && /^From wall [13]/.test(names[2]) && d.d.slice().sort((x, y) => x - y).join() === '0,3650', [names, d.d, d.size]);
+  ok('a duct tapped beside the right wall is set against it; the other distance is asked with its wall', names.length === 3 && /^From the (front|rear) wall/.test(names[2]) && d.d.slice().sort((x, y) => x - y).join() === '0,3650', [names, d.d, d.size]);
   // a distance typed on the model, on the line itself
   const dist = await ev(() => [...document.querySelectorAll('#view .wl.dd')].map((n) => [n.dataset.dist, n.textContent]));
   await tapOn('#view .wl.dd[data-dist]'); await pad(); const t2 = await title(); await num(3300); await padOver(); await calm(); d = await own('duct');
-  ok('a tap on the number of a distance opens it; typed, the thing moves there and stays at its other wall', dist.length >= 1 && /From wall/.test(t2) && d.d.slice().sort((x, y) => x - y).join() === '0,3300', [dist, t2, d.d]);
+  ok('a tap on the number of a distance opens it; typed, the thing moves there and stays at its other wall', dist.length >= 1 && /From the \w+ wall/.test(t2) && d.d.slice().sort((x, y) => x - y).join() === '0,3300', [dist, t2, d.d]);
   q = await bar(); ok('the bar clear of the duct too', q.over < 60 && !q.hit.length, q);
   // turned and duplicated: a quarter round against its walls; the second one free of the first
   await tapOn('#view .ad-q [data-act="turn90"]'); await calm(); const d1 = await own('duct');
@@ -130,7 +130,7 @@ const flow = async (T, KIT) => {
   // ---------- 3: around ----------
   await tapOn('#tray [data-next="around"]'); await wait(700); await calm();
   const s0 = await ev(() => ({ on: document.querySelector('#tray [data-step].on').textContent, title: document.querySelector('#tray .ad-t').innerText, labels: [...document.querySelectorAll('#view .wl.sd, #view .wl.sn')].map((n) => n.dataset.side).sort().join() }));
-  ok('Around: the first side is asked, by its number and its direction; all four sides have theirs on the model', s0.on === 'Around' && /^Side 1, front, faces/.test(s0.title) && s0.labels === '0,1,2,3', s0);
+  ok('Surroundings: the first side is asked, by its name and its direction; all four sides have theirs on the model', s0.on === 'Surroundings' && /^Front side, faces/.test(s0.title) && s0.labels === '0,1,2,3', s0);
   await look('a side');
   await tapOn('[data-pick="road"]'); await wait(300); await tapOn('[data-pick="f0"]'); await wait(300); await tapOn('[data-pick="f2"]'); await wait(300); await tapOn('[data-pick="open"]'); await wait(500); await calm();
   const fh = await ev(() => RP.app.floorH()), sides = await ev(() => { const s = RP.app.state, W = s.res.W, H = W.house, n = W.roots.filter((w) => !w.own); return { said: (s.plan.site.sides || []).map((x) => x.wall + ':' + x.kind).sort().join(), n: n.map((w) => [w.b.side.i, Math.round(w.z1 - H.top)]).sort().join(' '), row: !!document.querySelector('#tray [data-row="sides"]'), gaps: document.querySelectorAll('#view .wl.dd').length }; });
@@ -148,7 +148,7 @@ const flow = async (T, KIT) => {
   // the finger is down on the gap while the labels are drawn again (the year has been worked out meanwhile): the tap is not lost
   const g0 = await ev(() => { const r = document.querySelector('#view .wl.dd[data-gap]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }), cdp = await p.context().newCDPSession(p);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: g0.x, y: g0.y, id: 0 }] }); await wait(40); const anew = await ev(() => { const n = document.querySelector('#view .wl.dd[data-gap]'); RP.edit.refresh(); return !n.isConnected; }); await wait(30); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await pad(); const caught = /^Gap, side 3, rear/.test(await title()); ok('a tap on a number of the model that is drawn again under the finger opens its pad', anew && caught, [anew, caught]);
+  await pad(); const caught = /^Gap, rear side/.test(await title()); ok('a tap on a number of the model that is drawn again under the finger opens its pad', anew && caught, [anew, caught]);
   await num(1350); await padOver(); await calm();
   const gap2 = await ev(() => { const W = RP.app.state.res.W, w = W.roots.find((x) => !x.own && x.b.side && x.b.side.i === 2), g = RP.plan.gapTo(W, w, 2); return g && Math.round(g.d); });
   ok('the side of the taller building opened: it adjoins until its gap is typed on the model; no label under a button', gap.text === 'Adjoining' && !gap.under.length && gap2 === 1350, [gap, gap2]);

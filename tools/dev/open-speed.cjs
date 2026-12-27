@@ -3,6 +3,7 @@
    the number pad, each opened again and again, the two builds in turn so that a busy moment of the computer falls on both.
    Counted: from the call to the screen worked out and laid out (its script and its layout). The painting is not in it, nor the 3D view, which stands still meanwhile.
      NODE_PATH=/opt/node-tools/node_modules node tools/dev/open-speed.cjs <www of build A> <www of build B> [--slow 4] [--times 15] [--json file]
+   MOTION=1 in front: with the movement of the screens (motion.js), else without it.
    Its exit code is 1 when something opens slower than before by more than a tenth and by more than 4 ms (under that the clock says nothing). */
 const fs = require('fs'), path = require('path'), http = require('http');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -34,7 +35,7 @@ function LIST() {
 (async () => {
   const { chromium } = require('playwright'), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), side = [];
   for (const www of [A, B]) {
-    const { s, url } = await serve(path.resolve(www)), ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    const { s, url } = await serve(path.resolve(www)), ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: process.env.MOTION ? 'no-preference' : 'reduce' });
     await ctx.addInitScript(() => { for (const [k, v] of [['SURYAX_GATHER', 1], ['SURYAX_BAKE', 0], ['SURYAX_SUN', 1024], ['SURYAX_DOORS', 0]]) if (window[k] == null) window[k] = v; });
     const p = await ctx.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(url + '/index.html?opening=0'); await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'home' && !!document.querySelector('#homeBody > *'), null, { timeout: 60000 });

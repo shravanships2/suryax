@@ -1,12 +1,13 @@
 // SuryaX Solar Roof Planner. Copyright (c) 2026 Shravan Chaudhary. All rights reserved.
 // Makes www/js/icons.js: the icons of the app, copied from Material Symbols Rounded, weight 500 (Google, Apache
 // License 2.0; the licence text is www/licences/apache-2.0.txt and is shown in App settings, Open-source licences).
+// 7.0.0: one icon for one thing, clear at the size it has (14 to 26 px): a sheet of all uses at their real sizes: ICONS=1 in front of tools/dev/screens360.cjs.
 // The app carries no icon font and makes no network call: only the paths of the icons it uses are copied, by this
 // script, from the npm package @material-symbols/svg-500. Run it when an icon is added or changed:
 //   npm install --prefix /tmp/icons @material-symbols/svg-500@0.51.0
 //   node tools/icons.mjs /tmp/icons/node_modules
 // The trade icons the family does not have (the plan view, the structure, the irradiance map, the sun's path, a
-// table, a keep-out area, the lightning arrester, a wall) are drawn here on the family's grid: 24 by 24, 2 px margin,
+// table, a keep-out area, the lightning arrester, a wall, a perforated wall, a railing, an inverter) are drawn here on the family's grid: 24 by 24, 2 px margin,
 // 2 px stroke, rounded ends (docs/archive/solar-training-proposal.md, section 4).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -21,37 +22,35 @@ const version = JSON.parse(readFileSync(join(mods, '@material-symbols', 'svg-500
 // the app's name of an icon: the symbol, and "fill" when the app also uses its filled form (a selected tab, a status)
 const SET = {
   // actions and navigation
-  back: 'arrow_back', chev: 'chevron_right', plus: 'add', x: 'close', check: 'check', undo: 'undo', redo: 'redo', more: 'more_vert',
-  trash: 'delete', copy: 'content_copy', rotate: 'rotate_right', move: 'open_with', pencil: 'edit', search: 'search', download: 'download',
-  share: ['share', 'fill'], link: 'link', bksp: 'backspace', play: ['play_arrow', 'only'], pause: ['pause', 'only'], logout: 'logout', tap: 'touch_app',
-  qr: 'qr_code_2', open: 'open_in_new',
+  back: 'arrow_back', chev: 'chevron_right', plus: 'add', x: 'close', check: 'check', undo: 'undo', redo: 'redo', restart: 'restart_alt', more: 'more_vert',
+  trash: 'delete', copy: 'content_copy', rotate: 'rotate_90_degrees_cw', move: 'open_with', pencil: 'edit', search: 'search', download: 'download',
+  share: ['share', 'fill'], link: 'link', bksp: 'backspace', play: ['play_arrow', 'only'], pause: ['pause', 'only'], logout: 'logout',
+  qr: 'qr_code_2', open: 'open_in_new', digits: 'dialpad', sign: 'signature',
   // measuring and views
-  ruler: 'straighten', compass: 'explore', north: 'navigation', height: 'height', width: 'arrow_range', target: 'my_location', eye: 'visibility',
+  ruler: 'straighten', compass: 'explore', north: 'navigation', height: 'height', width: 'arrow_range', gap: 'fit_width', target: 'my_location', pin: 'location_on', eye: 'visibility',
   camera: 'photo_camera', image: 'image', video: 'videocam', cube: ['deployed_code', 'fill'], orbit: '3d_rotation',
   full: 'fullscreen', unfull: 'fullscreen_exit',
   // status
   alert: ['warning', 'fill'], info: ['info', 'fill'], lock: ['lock', 'fill'], done: ['check_circle', 'fill'], fault: ['error', 'fill'],
-  cloud: 'cloud_sync', clouddown: 'cloud_download', shield: 'shield',
+  sync: 'sync', clouddown: 'cloud_download', asked: 'rate_review',
   // things of the app
-  sun: ['sunny', 'fill'], panel: ['solar_power', 'fill'], site: ['home_work', 'fill'], bolt: ['bolt', 'fill'], user: 'person', gear: 'settings', phone: 'mobile',
-  file: 'description', folder: 'folder', list: 'checklist', calendar: 'calendar_today', chat: 'chat', floors: 'layers', route: 'route',
+  sun: ['sunny', 'fill'], panel: ['solar_power', 'fill'], bolt: ['bolt', 'fill'], user: 'person', lead: 'contact_page', gear: 'settings', phone: 'mobile',
+  file: 'description', fileout: 'file_save', filein: 'upload_file', newplan: 'note_add', folder: 'folder', list: 'checklist', chat: 'chat', floors: 'stacks', route: 'route',
   training: 'school', guide: 'menu_book', company: 'domain', tune: 'tune',
   // the kinds of object, where no picture of the model is at hand
   house: 'home', roof: 'roofing', stairs: 'stairs', gate: 'gate', tank: 'water_drop', ac: 'heat_pump', heater: 'water_heater', shed: 'warehouse',
   pot: 'potted_plant', tree: 'nature', tower: 'cell_tower',
 };
-// names the code used before 6.17.1, kept so that no call draws nothing: each points to an icon above or below
-const ALIAS = { wand: 'route', wa: 'chat', best: 'target', top: 'plan', sunmap: 'irradiance', keep: 'keepout', box3: 'cube' };
+// a second name for one of them. (To 7.0.0 the names of before 6.17.1 stood here, wand and wa among them; the code has the names above now)
+const ALIAS = {};
 // drawn on the family's grid. s: a stroked path; c: filled circles [cx, cy, r]
 const TRADE = {
-  // the plan view: the roof from above, the mumty in its corner
+  // the plan view: the roof from above, the staircase headroom in its corner
   plan: { s: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM4 13h6a1 1 0 0 1 1 1v6' },
   // the table's steel from the side: the rafter on its two columns, a base plate under each
   structure: { s: 'M3.5 15.2l17-7.4M7.5 13.6V20M16.5 9.6V20M5.5 20h4M14.5 20h4' },
   // irradiance over the roof: dots that grow toward the sunniest corner
   irradiance: { c: [[6, 18, 0.9], [12, 18, 1.3], [18, 18, 1.75], [6, 12, 1.3], [12, 12, 1.75], [18, 12, 2.15], [6, 6, 1.75], [12, 6, 2.15], [18, 6, 2.6]] },
-  // the sun's path over the horizon, the sun on it
-  sunpath: { s: 'M3 18.5h18M4.5 18.5a7.5 9 0 0 1 15 0', c: [[16.3, 11.1, 2.6]] },
   // a table of panels from above: two rows
   table: { s: 'M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM3 12h18M9 6v12M15 6v12' },
   // a keep-out area: hatched
@@ -60,6 +59,12 @@ const TRADE = {
   arrester: { s: 'M12 20V3.5M12 8.5L8.5 5M12 8.5L15.5 5M8 20h8' },
   // a wall: two courses of brick, the joints staggered
   wall: { s: 'M3 8h18v10H3zM3 13h18M9 8v5M15 8v5M12 13v5' },
+  // a parapet with openings: the same wall, its openings in two rows
+  openwall: { s: 'M4.5 6.5h15a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16V8a1.5 1.5 0 0 1 1.5-1.5z', c: [[7.5, 10, 1.25], [12, 10, 1.25], [16.5, 10, 1.25], [7.5, 14, 1.25], [12, 14, 1.25], [16.5, 14, 1.25]] },
+  // a railing: its rail, its foot and the bars between them
+  railing: { s: 'M3 7h18M3 18h18M6 7v11M12 7v11M18 7v11' },
+  // an inverter: the case on the wall, the wave of the current it gives
+  inverter: { s: 'M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 11c1-2.6 2.6-2.6 4 0s3 2.6 4 0' },
 };
 
 const path = (name) => {
@@ -82,7 +87,7 @@ for (const k of Object.keys(TRADE)) if (ms[k]) throw new Error('One name, two ic
 
 // 6.18.0 (the eleventh paper, section 7, style D; Bharat, 23 Dec, 14:40: "do the d-two tone coz it's going with the
 // theme"): the icons of the five tabs, two-tone: an outline with a light fill of the same colour, grey while the tab is
-// off and green while it is on. Drawn on the 24 grid. Build: a flat-roofed house with its mumty; Solar: a module at its
+// off and green while it is on. Drawn on the 24 grid. Build: a flat-roofed house with its staircase headroom; Solar: a module at its
 // tilt, with its cells; Sun: the sun; Electrical and Share drawn the same way so that the bar is one family.
 const LIGHT = 'fill="currentColor" fill-opacity=".26"', LINE = 'stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
 const T_HOUSE = 'M5 10.5h14a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 5 10.5z';

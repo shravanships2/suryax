@@ -36,7 +36,7 @@ test('6.18.2: the kinds of the eleventh paper, each with its group, its shape an
     if (shape === 'round') assert.equal(K[k].d, a, k); else { assert.equal(K[k].l, a, k); assert.equal(K[k].w, b, k); }
     if (h != null) assert.equal(K[k].h, h, k);
   }
-  assert.equal(K.pots.label, 'Planters');
+  assert.equal(K.pots.label, 'Plant pots');
   assert.equal(K.outlet.keep, 300);
   assert.equal(K.powerline.lift, 6000); assert.equal(K.powerline.own, false);
   // a kind's name on the screen is a term, never a sentence
@@ -65,12 +65,12 @@ test('6.18.2: a table under a power line or inside its horizontal clearance does
   line.lift = Math.round(top);
   again(o);
   assert.ok(!o.g.fit.ok); assert.equal(o.g.fit.kind, 'line');
-  assert.match(o.g.fit.why, /^800 mm beside the LT line: 1,200 mm needed$/);
+  assert.match(o.g.fit.why, /^800 mm beside the low voltage line: 1,200 mm needed$/);
   near(o.g.fit.mm, 400, 2);
   // the horizontal clearance holds at any height of the conductors
   line.lift = 30000;
   again(o);
-  assert.match(o.g.fit.why, /^800 mm beside the LT line: 1,200 mm needed$/);
+  assert.match(o.g.fit.why, /^800 mm beside the low voltage line: 1,200 mm needed$/);
   // 1,200 mm away: it fits
   line.pts = line.pts.map((v) => [v[0] + 400, v[1]]);
   again(o);
@@ -80,13 +80,13 @@ test('6.18.2: a table under a power line or inside its horizontal clearance does
   line.pts = line.pts.map((v) => [v[0] - 1200 - 2000, v[1]]);
   line.lift = Math.round(top + 2500);
   again(o);
-  assert.match(o.g.fit.why, /^Under the LT line: no structure under an overhead line$/);
+  assert.match(o.g.fit.why, /^Under the low voltage line: no structure under an overhead power line$/);
   line.lift = 30000;
   again(o);
-  assert.match(o.g.fit.why, /^Under the LT line: no structure under an overhead line$/);
+  assert.match(o.g.fit.why, /^Under the low voltage line: no structure under an overhead power line$/);
   line.kv = 11;
   again(o);
-  assert.match(o.g.fit.why, /^Under the 11 kV line: no structure under an overhead line$/);
+  assert.match(o.g.fit.why, /^Under the 11 kV line: no structure under an overhead power line$/);
   // beside an 11 kV line 1,200, beside a 33 kV line 2,000
   line.pts = line.pts.map((v) => [v[0] + 2000 + 1500, v[1]]); line.lift = Math.round(top);
   again(o);
@@ -102,7 +102,7 @@ test('6.18.2: a table under a power line or inside its horizontal clearance does
   assert.ok(r2.tables[0].fit.ok, r2.tables[0].fit.why);
   const l2 = PL.makeBlock(p2, 'powerline', [4500, 6000], { l: 12000 }); p2.blocks.push(l2);
   r2 = R.evaluate(p2, S2);
-  assert.match(r2.tables[0].fit.why, /^Under the LT line: no structure under an overhead line$/);
+  assert.match(r2.tables[0].fit.why, /^Under the low voltage line: no structure under an overhead power line$/);
   // the line takes no room on the ground, throws no shade and is nothing a block can stand on
   const w = o.W.by.get(line.id);
   assert.ok(PL.soft(w)); assert.equal(PL.misfit(o.W, w), null);
@@ -230,7 +230,7 @@ test('6.18.2: a plan made before reads as before: no kind of it is renamed but P
   const o = site();
   const pots = add(o.plan, 'pots', [1000, 11000], { on: o.house.id });
   again(o);
-  assert.equal(o.W.by.get(pots.id).label, 'Planters');
+  assert.equal(o.W.by.get(pots.id).label, 'Plant pots');
   const back = PL.normalise(JSON.parse(JSON.stringify(o.plan)), S);
   assert.equal(back.blocks.length, o.plan.blocks.length);
   assert.equal(back.blocks.find((b) => b.id === pots.id).kind, 'pots');

@@ -164,7 +164,7 @@
     try { await X().rpc('design_host', { p_host: host }); } catch (e) {
       // (not in Arka: this phone uses it; without the network it goes there with the next login check)
       if (e.code !== 'network' && e.code !== 'server' && e.code !== 'busy') { S.designPageFrom = ''; A.saveSettings(); }
-      if (!quiet) toast(S.designPageFrom === 'wait' ? 'Saved on this phone. It syncs to the team with the network.' : 'Saved on this phone only.', 4000);
+      if (!quiet) toast(S.designPageFrom === 'wait' ? 'Saved on this phone. It syncs automatically when the phone is online.' : 'Saved on this phone only.', 4000);
       return false;
     }
     S.designPageFrom = host ? 'team' : '';
@@ -292,7 +292,7 @@
       h('div', { class: 'field', style: { marginTop: '6px' } }, h('label', { text: 'What changed (optional)' }),
         h('textarea', { class: 'inp', rows: '3', maxlength: '300', data: { field: 'linknote' }, placeholder: 'For example: panels moved 1 m to the rear', oninput: (e) => { note = e.target.value; } }),
         h('p', { class: 'hint', text: 'Shown on the design page and in the message.' })),
-      h('div', { class: 'acts pad', style: { marginTop: '14px' } }, h('button', { class: 'bt f bl', data: { act: 'sendrevised' }, onclick: () => { api.close(); setTimeout(() => LU.send({ note: note.replace(/\s+/g, ' ').trim() }), 200); } }, ic('wa', 18), 'Send design link')),
+      h('div', { class: 'acts pad', style: { marginTop: '14px' } }, h('button', { class: 'bt f bl', data: { act: 'sendrevised' }, onclick: () => { api.close(); setTimeout(() => LU.send({ note: note.replace(/\s+/g, ' ').trim() }), 200); } }, ic('chat', 18), 'Send design link')),
     ] });
   }
   /* it went: kept at once, and said to Arka (again later when there is no network) */
@@ -329,21 +329,21 @@
     const p = A.state.plan, s = LU.status(), L = LU.of(p.id), now = LU.current(), all = (kept.all[p.id] || []), out = [];
     const again = (fn) => async () => { try { await fn(); } catch (e) { toast(why(e), 5000); } if (api && api.isOpen()) api.refresh(); draw(); };
     // where it stands
-    const HEAD = { approved: ['Approved', 'check', 'ok'], changed: ['Changed after approval', 'alert', 'late'], stale: ['Plan changed', 'alert', 'late'], asked: ['Change requested', 'pencil', 'late'], viewing: ['Viewing now', 'eye', 'ok'], opened: ['Opened', 'eye', 'ok'], sent: ['Sent', 'wa', ''], made: ['Created', 'link', ''], off: ['Switched off', 'link', ''], none: ['Not sent', 'link', ''], setup: ['Setup required', 'gear', 'late'], lead: ['No lead', 'user', 'late'], login: ['Not logged in', 'user', ''], empty: ['No panels', 'panel', ''], temp: ['Sample plan', 'training', ''] }[s.key] || ['', 'link', ''];
+    const HEAD = { approved: ['Approved', 'check', 'ok'], changed: ['Changed after approval', 'alert', 'late'], stale: ['Plan changed', 'alert', 'late'], asked: ['Change requested', 'asked', 'late'], viewing: ['Viewing now', 'eye', 'ok'], opened: ['Opened', 'eye', 'ok'], sent: ['Sent', 'chat', ''], made: ['Created', 'link', ''], off: ['Switched off', 'link', ''], none: ['Not sent', 'link', ''], setup: ['Setup required', 'gear', 'late'], lead: ['No lead', 'lead', 'late'], login: ['Not logged in', 'user', ''], empty: ['No panels', 'panel', ''], temp: ['Sample plan', 'training', ''] }[s.key] || ['', 'link', ''];
     out.push(h('div', { class: 'lk-st ' + HEAD[2], data: { state: s.key } }, h('span', { class: 'i', html: icon(HEAD[1], 24) }), h('div', { class: 'm' }, h('b', { text: HEAD[0] }), h('span', { text: s.more || s.sub })),
       s.key === 'approved' && L.approved.sign && L.approved.sign.s ? h('div', { class: 'lk-sign', html: signSvg(L.approved.sign) }) : null));
     // the next step, one button
     const late = s.key === 'sent' && Date.now() - new Date(L.sent_at).getTime() > 20 * 3600000;
     const main = s.send ? [s.key === 'setup' ? 'Set the address' : s.key === 'lead' ? 'Select lead' : s.key === 'none' || s.key === 'made' || s.key === 'off' ? 'Send design link' : s.send, () => act(s)] : late ? ['Send reminder', () => LU.send({ remind: true })] : null;
     // 7.0.0 (the lead, 27 Dec): Preview is the second full button under it, no tile alone in a row
-    out.push(h('div', { class: 'acts pad' }, main ? h('button', { class: 'bt f bl', data: { act: 'linkmain' }, onclick: () => { api.close(); setTimeout(main[1], 200); } }, ic(s.key === 'setup' ? 'gear' : s.key === 'lead' ? 'user' : 'wa', 18), main[0]) : null,
-      h('button', { class: 'bt tn bl', data: { q: 'preview' }, onclick: () => { api.close(); LU.preview(); } }, ic('cube', 18), 'Preview')));
+    out.push(h('div', { class: 'acts pad' }, main ? h('button', { class: 'bt f bl', data: { act: 'linkmain' }, onclick: () => { api.close(); setTimeout(main[1], 200); } }, ic(s.key === 'setup' ? 'gear' : s.key === 'lead' ? 'lead' : 'chat', 18), main[0]) : null,
+      h('button', { class: 'bt tn bl', data: { q: 'preview' }, onclick: () => { api.close(); LU.preview(); } }, ic('eye', 18), 'Preview')));
     if (RP.testapp && RP.testapp.on) out.push(h('p', { class: 'cap', data: { note: 'testapp' }, text: 'SuryaX Test: the link does not open on the web.' }));
     // what can be done with it
     const url = LU.url(L && !L.off ? L : null);
     const tile = (ico, label, fn, key) => h('button', { data: { q: key }, onclick: fn }, h('span', { class: 'it soft', html: icon(ico, 22) }), h('span', { text: label }));
     if (url) out.push(h('div', { class: 'qa lk-qa three' },
-      now ? tile('wa', main ? 'Send' : 'Send again', () => { api.close(); setTimeout(() => LU.send(), 200); }, 'again') : null,
+      now ? tile('chat', main ? 'Send' : 'Send again', () => { api.close(); setTimeout(() => LU.send(), 200); }, 'again') : null,
       tile('copy', 'Copy link', () => copy(url), 'copy'),
       tile('qr', 'QR code', () => LU.qrSheet(url, L), 'qr')));
     if (!L) return out;
@@ -388,9 +388,9 @@
   /* an approval that did not come by the page */
   function record(L, again) {
     pick({ title: 'Record approval', sub: 'Design ' + L.rev, options: [
-      { label: 'Sign on this phone', sub: 'The customer reviews the page here, enters the name and signs', value: 'visit', icon: 'pencil' },
+      { label: 'Sign on this phone', sub: 'The customer reviews the page here, enters the name and signs', value: 'visit', icon: 'sign' },
       { label: 'On paper', sub: 'The printed design or the site form is signed', value: 'paper', icon: 'file' },
-      { label: 'On WhatsApp', sub: 'The customer confirmed in a message', value: 'whatsapp', icon: 'wa' }],
+      { label: 'On WhatsApp', sub: 'The customer confirmed in a message', value: 'whatsapp', icon: 'chat' }],
     onPick: (v) => {
       if (v === 'visit') { while (RP.ui.back()); setTimeout(() => LU.preview({ to: 'approval' }), 200); return; }
       let name = A.state.plan.site.customer || '';
@@ -517,7 +517,7 @@
   LU.home = function () {
     const list = LU.news();
     if (!list.length) return null;
-    const IC = { approved: ['check', 'gn'], asked: ['pencil', 'yl'], opened: ['eye', 'tl'] };
+    const IC = { approved: ['check', 'gn'], asked: ['asked', 'yl'], opened: ['eye', 'tl'] };
     return h('div', { class: 'lk-news', data: { home: 'answers', n: String(list.length) } },
       h('div', { class: 'lbl hv-h' }, h('span', { text: 'Customer responses' }), h('span', { class: 'hv-d', text: String(list.length) })),
       h('div', { class: 'g ii' }, list.slice(0, 4).map((x) => h('button', { class: 'c', data: { news: x.kind, plan: x.L.plan_id }, onclick: () => open(x) },

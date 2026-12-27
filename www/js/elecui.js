@@ -59,7 +59,7 @@
   /* ---------- the tray ---------- */
   X.tray = function (t) {
     const st = A.state, E = layout();
-    if (!E) { t.appendChild(h('p', { class: 'hint', text: 'The Electrical layout is off for this plan. The plan\'s menu, This plan, Electrical layout switches it on.' })); return; }
+    if (!E) { t.appendChild(h('p', { class: 'hint', text: 'The Electrical layout is off for this plan. Plan settings, Electrical layout switches it on.' })); return; }
     if (st.mode === 'elec' && st.el) { modeTray(t, E); return; }
     t.appendChild(h('div', { class: 'tlbl', text: 'Parts' }));
     t.appendChild(h('div', { class: 'row tiles sys el' }, E.parts.map((P) => h('button', { class: 'tile' + (P.at && !P.gone ? '' : ' add'), data: { part: P.id }, onclick: () => (P.at && !P.gone ? A.select({ kind: 'part', id: P.id }) : X.place(P.id)) }, ic(ICON[P.kind], 22), h('span', { text: X.partName(P) }), h('small', { text: shortWhere(P) })))));
@@ -78,7 +78,7 @@
     if (st.inside) t.appendChild(storeyRow());
     t.appendChild(h('div', { class: 'row acts2' },
       h('button', { class: 'chip', data: { act: 'pdf' }, onclick: pdfPick }, ic('file', 16), 'Design PDF: ' + (E.show ? 'Included' : 'Not included'))));
-    t.appendChild(h('p', { class: 'hint', html: 'Laid by hand: you place every part and tap every turn of every cable; the app joins the taps along the building and measures. The cable to order is ' + E.ruleText + ', for each run (App settings, Electrical layout). <b>Inside view</b> opens a storey from above; <b>Wall view</b> draws one wall to scale.' }));
+    t.appendChild(h('p', { class: 'hint', html: 'Laid by hand: you place every part and tap every turn of every cable; the app joins the taps along the building and measures. The cable to order is ' + E.ruleText + ', for each run (Company settings, Electrical layout). <b>Inside view</b> opens a floor from above; <b>Wall view</b> draws one wall to scale.' }));
   };
   /* 6.9: the ways of seeing the layout */
   function viewRow() {
@@ -119,7 +119,7 @@
     if (!res || !res.W.house) return;
     if (n === false) { if (st.inside) { st.inside = null; A.rebuild(); A.redraw(); } return; }
     const list = X.storeys();
-    if (!list.length) { toast('The house has no storey to open.'); return; }
+    if (!list.length) { toast('The house has no floor to open.'); return; }
     const want = typeof n === 'number' ? n : storeyOf(), k = list.some((x) => x.n === want) ? want : list[list.length - 1].n;
     const first = !st.inside;
     st.inside = { root: res.W.house.id, n: k };
@@ -470,7 +470,7 @@
       h('div', { class: 'm' }, h('b', { text: X.partName(P) + (P.kind === 'inverter' && E.inv ? ' · ' + E.inv.make + ' ' + E.inv.model : '') }), h('span', { text: P.where || 'Not placed' })),
       h('button', { class: 'cb gray', 'aria-label': 'Done', html: icon('x', 18, 2.4), onclick: () => A.select(null) })));
     const cells = [];
-    if (P.kind === 'inverter') cells.push(cell('Model', h('span', { class: 'ln' }, h('b', { text: E.inv ? E.inv.make + ' ' + E.inv.kw + ' kW' : 'Not chosen' }), h('small', { text: E.inv ? RP.equip.TYPES[E.inv.type] + ' · ' + RP.equip.sizeText(E.inv) : 'App settings, Inverters' })), modelPick, 'wide'));
+    if (P.kind === 'inverter') cells.push(cell('Model', h('span', { class: 'ln' }, h('b', { text: E.inv ? E.inv.make + ' ' + E.inv.kw + ' kW' : 'Not chosen' }), h('small', { text: E.inv ? RP.equip.TYPES[E.inv.type] + ' · ' + RP.equip.sizeText(E.inv) : 'Company settings, Inverters' })), modelPick, 'wide'));
     if (P.at && P.at.wall != null) {
       const w = res.W.by.get(P.at.on), f = E.J.floorOf(w, P.at.z);
       cells.push(cell('Face', P.at.side === 'in' ? 'Inside' : 'Outside', () => pick({ title: 'Which face of the wall', options: [{ label: 'Outside', value: 'out', on: P.at.side !== 'in' }, { label: 'Inside', sub: 'Inside the room on that floor. See-through shows it.', value: 'in', on: P.at.side === 'in' }], onPick: (v) => { setElec((x) => { const r = partRec(x, id); if (r && r.at) r.at.side = v; }); if (v === 'in' && !st.seeHouse) X.see(true); } })));
@@ -497,7 +497,7 @@
   function modelPick() {
     const EQ = RP.equip, E = layout(), now = E.inv ? E.inv.id : null, opts = [];
     for (const type of Object.keys(EQ.TYPES)) for (const x of EQ.INVERTERS.filter((y) => y.type === type)) opts.push({ label: x.make + ' ' + x.model, sub: EQ.TYPES[type] + ' · ' + x.kw + ' kW · ' + EQ.sizeText(x), value: x.id, on: x.id === now });
-    pick({ title: 'Inverter', sub: 'Its size is drawn on the wall. The default comes from App settings, Inverters, for the size of the system.', options: opts, onPick: (v) => setElec((x) => { const md = EQ.byId(v); x.inverter = { type: md ? md.type : 'ongrid', id: v }; }) });
+    pick({ title: 'Inverter', sub: 'Its size is drawn on the wall. The default comes from Company settings, Inverters, for the size of the system.', options: opts, onPick: (v) => setElec((x) => { const md = EQ.byId(v); x.inverter = { type: md ? md.type : 'ongrid', id: v }; }) });
   }
 
   /* ---------- the card of a cable ---------- */
@@ -519,7 +519,7 @@
     t.appendChild(h('div', { class: 'row acts2' },
       c.legs && c.legs.length ? h('button', { class: 'chip', data: { act: 'follow' }, onclick: () => X.follow(id) }, ic('target', 16), 'Show the route') : null,
       onWall ? h('button', { class: 'chip', data: { act: 'wall' }, onclick: () => X.wallView(onWall) }, ic('wall', 16), 'Wall view') : null,
-      h('button', { class: 'chip', data: { act: 'relay' }, onclick: () => { setElec((x) => { const r = cableRec(x, id); r.pts = []; r.laid = false; }); X.lay(id); } }, ic('wand', 16), 'Lay again'),
+      h('button', { class: 'chip', data: { act: 'relay' }, onclick: () => { setElec((x) => { const r = cableRec(x, id); r.pts = []; r.laid = false; }); X.lay(id); } }, ic('route', 16), 'Lay again'),
       c.state !== 'laid' ? h('button', { class: 'chip', data: { act: 'go-on' }, onclick: () => { setElec((x) => { cableRec(x, id).laid = false; }); X.lay(id); } }, ic('move', 16), 'Go on laying') : null,
       h('button', { class: 'chip', data: { act: 'clear' }, onclick: () => { setElec((x) => { const r = cableRec(x, id); r.pts = []; r.laid = false; }); A.select(null); toast(c.name + ': route cleared. Undo brings it back.'); } }, ic('trash', 16), 'Clear the route')));
     t.appendChild(h('p', { class: 'hint', text: 'The cable to order is ' + layout().ruleText + (c.runs > 1 ? ', for each of its ' + c.runs + ' runs' : '') + '. A run behind a wall is dashed on the view; the others are faint while this one is picked.' }));

@@ -195,9 +195,8 @@
     await A.loadSettings();
     A.init();
     // the opening, on a cold start: begun by open.js with the page's first frame, or not at all (a page opened for a
-    // check, Reduce motion on); from here on motion.js has it. The company's own logo, when Company settings have one, is
-    // kept for the next start, where it stands in place of the ST Green words
-    RP.motion.opening.start({ logo: (A.S.company && A.S.company.logo) || null });
+    // check, Reduce motion on); from here on motion.js has it
+    RP.motion.opening.start();
     try { A.state.version = await (await fetch('version.json')).json(); } catch (e) { /* opened as a plain file */ }
     // 6.0: the Arka login kept on this phone, if any (Home shows the login screen without one)
     await RP.arka.init();

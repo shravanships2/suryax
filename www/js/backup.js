@@ -178,7 +178,7 @@
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Design PDFs' }), h('span', { class: 'vv dark', text: String(count('PDF')) })),
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Videos' }), h('span', { class: 'vv dark', text: String(count('Videos')) })))
         : h('div', { class: 'acts pad', data: { backup: 'ask' } },
-          h('button', { class: 'bt f bl', onclick: () => { api.close(); B.ask(); } }, ic('shield', 18), 'Allow file access'),
+          h('button', { class: 'bt f bl', onclick: () => { api.close(); B.ask(); } }, ic('folder', 18), 'Allow file access'),
           h('p', { class: 'hint', style: { marginTop: '10px' }, text: 'The system settings open. Enable access for SuryaX, then return.' })),
       on ? h('div', { class: 'acts pad', style: { marginTop: '14px' } }, h('button', { class: 'bt tn bl', onclick: async () => { api.close(); const f = await B.missing(); if (f.length) B.restoreAll(f); else toast('All plans in the folder are already in the plan list.'); } }, ic('download', 18), 'Restore plans from the folder')) : null,
     ] });

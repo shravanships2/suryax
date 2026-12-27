@@ -115,7 +115,7 @@ test('7.0.0: tables stay in the part that was mapped, by hand and by the layout;
   const r = R.evaluate(p, S);
   assert.equal(r.count, 6);
   for (const g of r.ours) { assert.ok(g.fit.ok); for (const q of g.steelFoot) assert.ok(q[0] <= 7001 && q[1] <= 6501); }
-  const t = p.tables[0]; t.cx += 3000; assert.match(R.evaluate(p, S).ours[0].fit.why, /^Beyond the area in use at side 2 by [\d,]+ mm$/);
+  const t = p.tables[0]; t.cx += 3000; assert.match(R.evaluate(p, S).ours[0].fit.why, /^Beyond the area in use at the right side by [\d,]+ mm$/);
   // a thing 9 m off, past the part: it stands on the roof, measured from the walls and not from the line
   const m = PL.makeBlock(p, 'mumty', [1500, 14000], { on: H.id, l: 3000, w: 2600 }); p.blocks.push(m);
   const W2 = PL.world(p, S), w = W2.by.get(m.id);
@@ -304,12 +304,12 @@ test('7.0.0: what is printed of a roof is what was measured: a part of a terrace
   // the blocks of a table: from the two real walls, by the numbers a mason can measure
   const d = PL.fromWalls(g.blockFoot, g.surf);
   assert.deepStrictEqual(d.map((x) => [x.i, !!x.line]), [[0, false], [1, false]]);
-  assert.deepStrictEqual(d.map(PL.sideName), ['wall 1', 'wall 2']);
+  assert.deepStrictEqual(d.map((x) => PL.sideName(x, W.house)), ['the front wall', 'the right wall']);
   // with one real wall the second is the line where the part ends, and it says so
   const q = JSON.parse(JSON.stringify(p)); q.blocks[0].cont = [0, 1, 1, 1];
   const W2 = PL.world(q, S), d2 = PL.fromWalls(g.blockFoot, W2.house);
   assert.deepStrictEqual(d2.map((x) => !!x.line), [false, true]);
-  assert.match(PL.sideName(d2[1]), /^side [234]$/);
+  assert.match(PL.sideName(d2[1], W2.house), /^the (right|rear|left) side$/);
   // a building beyond a side where the roof goes on stands at the distance that was typed, from the end of the part, not from the end of the drawn roof
   const n = PL.makeBlock(q, 'neighbour', [0, 0]); n.above = 2; n.pts = PL.besideWall(W2, 2, 15000, 9000); q.blocks.push(n);
   const W3 = PL.world(q, S), a = PL.wallDists(W3, W3.by.get(n.id))[0];

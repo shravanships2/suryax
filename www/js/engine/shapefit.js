@@ -174,7 +174,7 @@
     const a = nums[pick[0]], b = nums[pick[1]];
     const side = (x) => (x.length === 1 ? 'wall ' + x[0] : 'walls ' + x.join(' + '));
     if (a.length && b.length) return (a.length === 1 && b.length === 1 ? 'Walls ' + a[0] + ' and ' + b[0] : 'Opposite sides (' + side(a) + ' and ' + side(b) + ')') + ' differ by ' + Math.round(pick[2]).toLocaleString('en-IN') + ' mm. Check the lengths, or mark the last wall as slanted.';
-    return 'The shape does not close: off by ' + Math.round(Math.min(Math.abs(dx), Math.abs(dy))) + ' mm.';
+    return 'The outline does not close: off by ' + Math.round(Math.min(Math.abs(dx), Math.abs(dy))) + ' mm.';
   }
   function crosses(p) {
     const n = p.length, X = (a, b, c, d) => { const o = (u, v, w) => Math.sign((v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0])); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
@@ -187,7 +187,7 @@
      its left end the start; { pts } or { why } (the piece as large as the roof) */
   function cutCorner(l, w, cl, cw, corner) {
     if (!(l > 0 && w > 0 && cl > 0 && cw > 0)) return { why: 'Enter all four lengths' };
-    if (cl >= l - 300 || cw >= w - 300) return { why: cl >= l - 300 ? 'The cut is as long as the front' : 'The cut is as deep as the side' };
+    if (cl >= l - 300 || cw >= w - 300) return { why: cl >= l - 300 ? 'The missing corner is as long as the front' : 'The missing corner is as deep as the side' };
     const P = [
       [[cl, 0], [l, 0], [l, w], [0, w], [0, cw], [cl, cw]],
       [[0, 0], [l - cl, 0], [l - cl, cw], [l, cw], [l, w], [0, w]],

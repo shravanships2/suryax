@@ -58,14 +58,15 @@
   const setLabel = (kit, key) => K.setName(key);
   // 6.16.0: short, for a narrow column: "8-panel (2 × 4)", "20-panel (10 + 10)"
   const setShort = (key) => K.setName(key, { short: true }) + ' (' + (K.partsOf(key).length > 1 ? K.partsOf(key).map(K.panelsOfKey).join(' + ') : String(key).replace('x', ' × ')) + ')';
-  function structureText(p, res) {
+  // (team: with the supplier's name, for Arka; the customer never reads it)
+  function structureText(p, res, team) {
     const st = p.solar.structure, kit = p.solar.kit || K.KIT;
     // 6.18.0: by its height, as the trade asks for it; the mm in the column heights of the same line
     if (st.kind !== 'prefab') return RP.types.docText(p, A.S);
     const t = res.ours.filter((g) => g.size).map((g) => setLabel(kit, g.size));
     // the column heights are part of what is offered, so they are named with the structure: 6.6, in mm,
     // front and back, per table when the tables differ. 6.13.0: the structure type by its name
-    return RP.types.docText(p, A.S) + (RP.types.footOf(p) === 'pedestal' ? ' on civil pedestals' : '') + (t.length ? ' · ' + t.join(', ') : '') + columnsText(res);
+    return RP.types.docText(p, A.S, team) + (RP.types.footOf(p) === 'pedestal' ? ' on civil pedestals' : '') + (t.length ? ' · ' + t.join(', ') : '') + columnsText(res);
   }
   /* 6.6 (Bharat, 9 Dec: "use proper terms", of "columns 300 mm longer than standard"): the column heights
      as a specification, in mm, front and back; per table when the tables differ */
@@ -76,9 +77,16 @@
     if (kt.every((g) => g.kg.colF === kt[0].kg.colF && g.kg.colB === kt[0].kg.colB)) return ' · Column height ' + colHeights(kt[0]);
     return ' · Column height: ' + kt.map((g) => g.name + ' ' + colHeights(g)).join('; ');
   }
+  /* 7.0.0: a wall in the running text of the document: by its number, as on the roof dimensions, and its side ("wall 3 (rear)"; where the roof goes on "side 2 (right)"). On the drawings and as a
+     label: PL.wallBoth ("Wall 3, rear") */
+  const wayAt = (w, i) => PL.wayOf(w, G.edge(w.poly, i).n);
+  const wallAt = (w, i, line) => (line ? 'side ' : 'wall ') + (i + 1) + ' (' + wayAt(w, i) + ')';
+  // in a table whose head says "from the walls": "4 right"
+  const wallIn = (w, i) => (i + 1) + ' ' + wayAt(w, i);
+  const wallsAt = (w, list, line) => (list.length === w.poly.length ? 'all walls' : list.length === 1 ? wallAt(w, list[0], line) : (line ? 'sides ' : 'walls ') + list.map((i) => i + 1).join(', ') + ' (' + list.map((i) => wayAt(w, i)).join(', ') + ')');
   function overhangText(res, none) {
     const out = [];
-    for (const g of res.ours) for (const o of (g.fit && g.fit.out) || []) out.push(mm(o.mm) + ' mm past wall ' + (o.i + 1) + (res.ours.length > 1 ? ' (' + g.name + ')' : ''));
+    for (const g of res.ours) for (const o of (g.fit && g.fit.out) || []) out.push(mm(o.mm) + ' mm past ' + wallAt(res.W.by.get(g.surf.root) || g.surf, o.i) + (res.ours.length > 1 ? ', ' + g.name : ''));
     return out.length ? (none ? 'Overhang, ' : '') + out.join(', ') : none || 'None';
   }
   const panelText = (p) => { const x = K.panelById(A.S.panels, p.solar.panel); return (x ? x.make + ' ' + x.name + ', ' : '') + p.solar.watt + ' W'; };
@@ -373,10 +381,10 @@
     const facts = [
       [kwText(res.kwp) + ' kWp', 'System size'],
       [res.count + ' × ' + p.solar.watt + ' W', 'Panels'],
-      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + Math.round(g0.facing) + '° ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and azimuth'],
-      [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Solar access'],
+      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + Math.round(g0.facing) + '° ' + RP.sun.compass(g0.facing) : 'No panels', 'Tilt and azimuth'],
+      [sh ? Math.round(sh.score * 100) + '%' : 'Not calculated', 'Solar access'],
       res.units != null ? [U.num(Math.round(res.units / 10) * 10), 'Generation*, units a year'] : null,
-      [g0 ? mm(g0.front) + ' to ' + mm(g0.back) + ' mm' : 'Not placed', 'Panel height above roof'],
+      [g0 ? mm(g0.front) + ' to ' + mm(g0.back) + ' mm' : 'No panels', 'Panel height above roof'],
     ].filter(Boolean);
     const cw = (PW - 2 * MX - 2 * 22) / 3;
     facts.forEach(([v, k], i) => {
@@ -408,9 +416,9 @@
     marks.credit = true;
   }
   /* Page 2 as SolarSquare's project details page (Bharat, 7 Dec 2026: "the table like them exactly"):
-     the same rows with the same names in the same order, each table boxed in black with the names in
-     bold, the additional charges in rupees as plain numbers under "In Rupees/-", the company's standing
-     points numbered under Additional Note, then the cable lengths. Every row is printed, also a charge
+     the same rows in the same order, each table boxed in black with the names in bold, the additional
+     charges in rupees as plain numbers, the company's standing points numbered under Additional notes,
+     then the cable lengths. 7.0.0: the names of the rows in the words of the app (docs/now/words.md). Every row is printed, also a charge
      or a length of nothing; a detail nobody typed says so. */
   function details(ctx, x) {
     const { p, res } = x, d = docOf(p), co = company(), w = PW - 2 * MX, n = (v) => (v ? U.num(v) : '0');
@@ -418,17 +426,17 @@
     // unless they were typed in Project details
     const el = elecIn(res), len = (typed, k) => (+typed ? typed : el && el.totals[k].order ? el.totals[k].order : 0);
     let y = boxTable(ctx, MX, TOP + 24, w, [
-      ['Client Name', p.site.customer], ['ST Green Id', projectId(p)], ['Project Capacity', kwText(res.kwp) + ' kWp'],
-      ['Structure Type', structureText(p, res)], ['Inverter Location', d.inverter || (el ? D.inverterAt(res) : '')], ['Payment Type', d.payment],
-      ['Excess Cable Consumption', d.excess], ['Overhang Possibility', overhangText(res, 'Not Overhang')], ['Offering Type', d.offering],
+      ['Customer', p.site.customer], ['ST Green ID', projectId(p)], ['System size', kwText(res.kwp) + ' kWp'],
+      ['Structure', structureText(p, res)], ['Inverter location', (d.inverter === 'Terrace' ? 'Roof' : d.inverter) || (el ? D.inverterAt(res) : '')], ['Payment type', d.payment],
+      ['Excess cable consumption', d.excess], ['Overhang', overhangText(res)], ['Offering type', d.offering],
     ]);
     y = boxTable(ctx, MX, y + 46, w, [
-      ['Additional Charges', 'In Rupees/-'], ['Extra Cable Cost', n(d.chCable)], ['Inverter Location Charge', n(d.chInverter)],
-      ['Convenience fees', n(d.chFee)], ['Total Additional Charges', n((+d.chCable || 0) + (+d.chInverter || 0) + (+d.chFee || 0))],
+      ['Additional charges', '₹'], ['Extra cable cost', n(d.chCable)], ['Inverter location charge', n(d.chInverter)],
+      ['Convenience fees', n(d.chFee)], ['Total additional charges', n((+d.chCable || 0) + (+d.chInverter || 0) + (+d.chFee || 0))],
     ], { head: true, boldLast: true });
     const points = pointsOf(co);
     if (points.length) {
-      text(ctx, 'Additional Note', MX - 8, y + 72, { w: 700, px: 27 });
+      text(ctx, 'Additional notes', MX - 8, y + 72, { w: 700, px: 27 });
       y += 120;
       points.forEach((t, i) => { text(ctx, i + 1 + '.', MX + 24, y, { px: 22 }); y = wrap(ctx, t, MX + 58, y, w - 64, 32, { px: 22 }) + 8; });
       y -= 40;
@@ -472,7 +480,7 @@
     const three = VW.best(res, { aspect: asp, margin: 0.05, avoid: [one.yaw, two.yaw], yaws: [one.yaw + Math.PI, two.yaw + Math.PI, one.yaw + 2.3, one.yaw - 2.3, two.yaw + 2.3, two.yaw - 2.3] });
     picture(ctx, snap(1100, hh, () => two), { x: MX, y: TOP, w, h: hh });
     picture(ctx, snap(1100, hh, () => three), { x: MX, y: TOP + hh + 30, w, h: hh });
-    caption(ctx, 'Two further views of the roof, with the shadows at noon on 21 December.', TOP + 2 * hh + 76);
+    caption(ctx, 'Two more sides of the roof. Shadows: 21 December, 12 noon.', TOP + 2 * hh + 76);
   }
 
   /* ---------- 7.0.0: our roof on the plans of the document ----------
@@ -528,11 +536,12 @@
   /* the roof and what stands on it: outlines, wall lengths, a mark on every item */
   function roofPlan(ctx, W, box, o) {
     o = o || {};
-    // (a part of a roof: room at its left and right for the names of the sides where the roof goes on)
-    const H = W.house, M = PL.measured(H), T = fit2d(roofBox(W, o.res), M.part && o.walls !== false ? { x: box.x + 100, y: box.y, w: box.w - 200, h: box.h } : box, o.pad || 120), n = M.sides.length;
+    // (room at its left and right for the names of the walls, more for those of the sides where a roof goes on)
+    const H = W.house, M = PL.measured(H), beside = o.walls === false ? 0 : M.part ? 100 : 42, T = fit2d(roofBox(W, o.res), { x: box.x + beside, y: box.y, w: box.w - 2 * beside, h: box.h }, o.pad || 120), n = M.sides.length;
     ourRoof(ctx, W, T, box, { use: o.walls !== false });
     // 6.14: the walls below, dashed, where the parapet stands on the chajja edge (no column on the chajja)
     if (H.body && !M.part) shape(ctx, H.body.map(T.P), { stroke: C.ink3, lw: 1.5, dash: [8, 6] });
+    const things = o.walls !== false ? W.list.filter((w) => w.poly && onRoof(W, w)).map((w) => G.bbox(w.poly.map(T.P))) : [];
     for (let i = 0; i < n; i++) {
       // (a side where the roof goes on: named by roofDims, which knows what stands beside it; no length)
       if (M.sides[i].goes) continue;
@@ -541,13 +550,21 @@
       const d = M.sides[i].e, tk = H.ins && H.par.edges[i].h > 0 ? H.par.edges[i].t * T.s : 0;
       if (o.walls !== false) dim(ctx, T.P(d.a), T.P(d.b), T.N(e.n), 46 + tk, mm(d.len), { px: 20 });
       const mid = T.P([(e.a[0] + e.b[0]) / 2 - e.n[0] * 0, (e.a[1] + e.b[1]) / 2]), off = (o.walls === false ? 34 : 88) + (M.part ? tk : 0);
-      const name = 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), nn = T.N(e.n);
+      const name = PL.wallBoth(H, i), nn = T.N(e.n);
+      // (beside an upright wall the name begins where its length has ended: "Wall 2, right" lay over the number)
+      ctx.font = font(400, 17);
+      const out = off + Math.abs(nn[0]) * Math.max(0, ctx.measureText(name).width / 2 - 24);
       // 7.0.0: the walls of a cut (an L, a T, a U) are named inside the roof, along the wall: outside, two names and two lengths met in one small corner
       if (!M.part && o.walls !== false && PL.cutOf(H.poly, i).length > 1) {
-        const a = T.P(e.a), b = T.P(e.b), x0 = mid[0] - nn[0] * (24 + tk), y0 = mid[1] - nn[1] * (24 + tk);
+        // (at a place of the wall where nothing stands before it: under a staircase headroom the name was lost)
+        const a = T.P(e.a), b = T.P(e.b), len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = Math.abs(b[0] - a[0]) / len, uy = Math.abs(b[1] - a[1]) / len, hw = ctx.measureText(name).width / 2 + 4, hx = ux * hw + uy * 11, hy = uy * hw + ux * 11;
+        const spot = (k) => [a[0] + (b[0] - a[0]) * k - nn[0] * (24 + tk), a[1] + (b[1] - a[1]) * k - nn[1] * (24 + tk)], clear = (q) => !things.some((t) => q[0] + hx > t[0] && q[0] - hx < t[2] && q[1] + hy > t[1] && q[1] - hy < t[3]);
+        const free = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9].filter((k) => k === 0.5 || Math.min(k, 1 - k) * len > hw + 8).map(spot).find(clear), [x0, y0] = free || spot(0.5);
         let r = Math.atan2(b[1] - a[1], b[0] - a[0]); if (r > Math.PI / 2 + 0.01) r -= Math.PI; else if (r < -Math.PI / 2 + 0.01) r += Math.PI;
-        ctx.save(); ctx.translate(x0, y0); ctx.rotate(r); text(ctx, name, 0, 1, { px: 16, c: C.ink3, al: 'center', bl: 'middle' }); ctx.restore();
-      } else text(ctx, name, mid[0] + nn[0] * off, mid[1] + nn[1] * off + 1, { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
+        const put = () => { ctx.save(); ctx.translate(x0, y0); ctx.rotate(r); text(ctx, name, 0, 1, { px: 16, c: free ? C.ink3 : C.ink2, al: 'center', bl: 'middle', halo: !free }); ctx.restore(); };
+        // (no place without an object along the whole wall: over them, once they are drawn)
+        if (free || !o.late) put(); else o.late.push(put);
+      } else text(ctx, name, mid[0] + nn[0] * out, mid[1] + nn[1] * out + 1, { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
     }
     return T;
   }
@@ -589,30 +606,30 @@
     const goes = (i) => !!(H.cont && H.cont[i]);
     if (!H.par) return 'No parapet entered.';
     if (H.par.same && !H.cont) return 'Parapet ' + mm(H.par.h) + ' high, ' + mm(H.par.t) + ' thick on all walls.';
-    const E = H.par.edges, n = E.length, list = (a) => (a.length === n ? 'all walls' : (a.length === 1 ? 'wall ' : 'walls ') + a.join(', '));
+    const E = H.par.edges, list = (a) => wallsAt(H, a);
     const byH = new Map(), rails = [], none = [], secs = [];
     E.forEach((e, i) => {
       // (7.0.0: where the roof goes on there is no edge, so no wall without a parapet either)
       if (goes(i)) return;
-      if (e.rail) rails.push(i + 1);
-      else if (e.wall > 0) byH.set(e.wall, (byH.get(e.wall) || []).concat(i + 1));
-      else none.push(i + 1);
-      for (const q of e.secs || []) secs.push('wall ' + (i + 1) + ', ' + mm(q.h) + ' high for ' + mm(q.len) + ' from ' + mm(q.at || 0) + ' along it');
+      if (e.rail) rails.push(i);
+      else if (e.wall > 0) byH.set(e.wall, (byH.get(e.wall) || []).concat(i));
+      else none.push(i);
+      for (const q of e.secs || []) secs.push(wallAt(H, i) + ', ' + mm(q.h) + ' high, ' + mm(q.len) + ' long, ' + mm(q.at || 0) + ' from the corner');
     });
     const out = [];
     for (const [h, ws] of byH) out.push((out.length ? 'p' : 'P') + 'arapet ' + mm(h) + ' high on ' + list(ws));
-    if (rails.length) out.push((out.length ? 'r' : 'R') + 'ailing ' + mm(E[rails[0] - 1].h) + ' high on ' + list(rails));
+    if (rails.length) out.push((out.length ? 'r' : 'R') + 'ailing ' + mm(E[rails[0]].h) + ' high on ' + list(rails));
     if (none.length) out.push((out.length ? 'n' : 'N') + 'o parapet on ' + list(none));
-    if (H.pe) out.push('on the sunshade edge on ' + list(H.pe.map((x, i) => (x ? i + 1 : 0)).filter(Boolean)));
+    if (H.pe) out.push('on the sunshade edge on ' + list(H.pe.map((x, i) => (x ? i : -1)).filter((i) => i >= 0)));
     if (!out.length) return '';
-    return out.join('; ') + ' (mm).' + (secs.length ? ' Sections at a different height (from the inside corner): ' + secs.join('; ') + '.' : '');
+    return out.join('; ') + ' (mm).' + (secs.length ? ' Sections of another height (from the inside corner): ' + secs.join('; ') + '.' : '');
   }
   /* 7.0.0: the sides of a part of a roof where the roof goes on: named beside the line, at a place of the side with no object */
-  function sidesThatGo(ctx, T, M, items) {
+  function sidesThatGo(ctx, T, M, items, res) {
     const boxes = items.map((w) => G.bbox(w.poly.map(T.P)));
     for (const s of M.sides) {
       if (!s.goes) continue;
-      const t = 'Side ' + (s.i + 1) + ': roof continues', n = T.N(s.e.n);
+      const t = PL.wallBoth(res.W.house, s.i, true) + ': roof continues', n = T.N(s.e.n);
       ctx.font = font(400, 17);
       const w = ctx.measureText(t).width, off = Math.abs(n[0]) * (w / 2 + 14) + Math.abs(n[1]) * 24;
       const at = (k) => { const q = T.P([s.e.a[0] + (s.e.b[0] - s.e.a[0]) * k, s.e.a[1] + (s.e.b[1] - s.e.a[1]) * k]); return [q[0] + n[0] * off, q[1] + n[1] * off]; };
@@ -625,31 +642,32 @@
     const { res, S } = x, W = res.W, H = W.house, box = { x: MX, y: TOP, w: PW - 2 * MX, h: 900 };
     // 6.3.2: existing panels on our roof are listed with what stands on it
     const theirs = res.tables.filter((g) => !g.ours && W.by.get(g.on) && W.by.get(g.on).own).map((g) => ({ id: g.id, poly: g.foot, c: G.centroid(g.foot), parent: g.on === H.id ? null : g.on, label: g.name, g }));
-    const T = roofPlan(ctx, W, box, { res }), M = PL.measured(H), items = W.list.filter((w) => onRoof(W, w)).concat(theirs).slice(0, 14);
+    const late = [], T = roofPlan(ctx, W, box, { res, late }), M = PL.measured(H), items = W.list.filter((w) => onRoof(W, w)).concat(theirs).slice(0, 14);
     items.forEach((w) => (w.g ? shape(ctx, w.poly.map(T.P), { fill: '#E3E9F0', stroke: '#4E6276', lw: 2, dash: [9, 5] }) : drawBlock(ctx, T, w, {})));
+    for (const f of late) f();
     const at = placeTags(T, items, 15);
     items.forEach((w, i) => { const q = at.get(w.id); if (q.lead) { ctx.strokeStyle = C.green; ctx.lineWidth = 1.5; seg(ctx, q.lead, q.at); } tag(ctx, q.at, String(i + 1), { r: 15 }); });
-    sidesThatGo(ctx, T, M, items);
+    sidesThatGo(ctx, T, M, items, res);
     northArrow(ctx, W, box.x + box.w - 70, box.y + 80);
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 24);
     let y = box.y + box.h + 30;
-    const par = M.sides.every((s) => s.goes) ? '' : edgeText(H), go = M.sides.filter((s) => s.goes).map((s) => s.i + 1);
-    if (H.body) y = caption(ctx, 'Dashed: the walls below, where the parapet is on the sunshade edge. The sunshade beyond them is a cantilever: no column or civil block on it.', y + 8) - 6;
-    y = caption(ctx, M.part ? 'Area in use ' + (PL.isRect(M.poly) ? mm(M.sides[0].len) + ' × ' + mm(M.sides[1].len) + ' mm, ' : '') + (M.area / 1e6).toFixed(1) + ' m². ' + (par ? par + ' ' : '') + 'The roof continues at ' + (go.length === 1 ? 'side ' : 'sides ') + go.join(', ').replace(/, (\d+)$/, ' and $1') + '. Lengths in mm' + (M.inside ? ', inside the parapet.' : '.')
+    const par = M.sides.every((s) => s.goes) ? '' : edgeText(H), go = M.sides.filter((s) => s.goes).map((s) => s.i);
+    if (H.body) y = caption(ctx, 'Dashed: the walls below a parapet on the sunshade edge. No column and no civil block on the sunshade beyond them.', y + 8) - 6;
+    y = caption(ctx, M.part ? 'Area in use ' + (PL.isRect(M.poly) ? mm(M.sides[0].len) + ' × ' + mm(M.sides[1].len) + ' mm, ' : '') + (M.area / 1e6).toFixed(1) + ' m². ' + (par ? par + ' ' : '') + 'The roof continues at ' + wallsAt(H, go, true) + '. Lengths in mm' + (M.inside ? ', inside the parapet.' : '.')
       : H.ins ? 'Roof area inside the parapet ' + (Math.abs(G.area(H.inner)) / 1e6).toFixed(1) + ' m² (' + (H.area / 1e6).toFixed(1) + ' m² to the outside of the walls). ' + par + ' Lengths in mm, inside the parapet.'
       : 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8);
     // 6.3.2: how near the site measurements are (Bharat, 8 Dec: "error margin upto 300 or 400mm")
     const tol = RP.link.toleranceOf(A.state.plan, S);
-    if (tol) { y = caption(ctx, 'All dimensions are from the site survey (tolerance ±' + mm(tol) + ' mm).', y + 2); marks.tolerance = tol; }
+    if (tol) { y = caption(ctx, 'All dimensions from the site survey, tolerance ±' + mm(tol) + ' mm.', y + 2); marks.tolerance = tol; }
     y += 12;
     const rowOf = (w, i) => {
       if (w.g) {
         const g = w.g, on = W.by.get(g.on), ds = on && on.id === H.id ? PL.fromWalls(g.foot, on).slice(0, 2) : [];
         // 6.18.0: by their number, as the Plan view tags them
         const n = g.panels.filter((q) => !q.skip).length;
-        return [{ tag: String(i + 1) }, 'Existing · ' + n + (n === 1 ? ' panel' : ' panels'), mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On the ' + RP.plan.low(on.label) : ds.map((d) => PL.sideName(d) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+        return [{ tag: String(i + 1) }, 'Existing · ' + n + (n === 1 ? ' panel' : ' panels'), mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On ' + PL.theName(on.label) : ds.map((d) => wallIn(on, d.i) + ': ' + mm(Math.max(0, d.d))).join(', ')];
       }
-      return [{ tag: String(i + 1) }, w.label, sizeText(w), w.parent && w.parent !== H.id ? 'On the ' + W.by.get(w.parent).label.toLowerCase() : PL.wallDists(W, w).slice(0, 2).map((d) => PL.sideName(d) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+      return [{ tag: String(i + 1) }, w.label, sizeText(w), w.parent && w.parent !== H.id ? 'On ' + PL.theName(W.by.get(w.parent).label) : PL.wallDists(W, w).slice(0, 2).map((d) => wallIn(PL.refOf(W, w), d.i) + ': ' + mm(Math.max(0, d.d))).join(', ')];
     };
     if (items.length) grid(ctx, MX, y, PW - 2 * MX, [{ t: 'No.', w: 0.08 }, { t: 'On the roof', w: 0.27 }, { t: 'Size (mm)', w: 0.33 }, { t: 'From the walls (mm)', w: 0.32 }],
       items.map(rowOf), { rh: Math.min(44, Math.floor((BOT - y - 50) / (items.length + 1))), px: 19 });
@@ -678,7 +696,7 @@
     northArrow(ctx, W, box.x + box.w - 60, box.y + 70);
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 22);
     let y = box.y + box.h + 34;
-    if (!things.length) { caption(ctx, 'No structure taller than the roof is recorded around it.', y + 10); return; }
+    if (!things.length) { caption(ctx, 'No object taller than the roof around it.', y + 10); return; }
     y = grid(ctx, MX, y, w0, [{ t: '', w: 0.08 }, { t: 'Surroundings', w: 0.27 }, { t: 'Height above the roof (mm)', w: 0.26 }, { t: M.part ? 'Gap to the area in use (mm)' : 'Gap to the house (mm)', w: 0.27 }, { t: 'Side', w: 0.12 }],
       things.map((w, i) => {
         // the gap: the nearest the two outlines come to each other
@@ -689,7 +707,7 @@
         return [{ tag: String.fromCharCode(65 + i), fill: C.ink2 }, w.label, mm(topOf(w) - roof), w.b.side && w.b.side.auto ? 'Beyond the roof' : gap < 30 ? 'Adjoining' : mm(gap),   // (auto: past a side where the roof goes on, nobody typed how far)
           RP.sun.compass(bearing(W, [w.c[0] - hc0[0], w.c[1] - hc0[1]]))];
       }), { rh: Math.min(44, Math.floor((BOT - y - 30) / (things.length + 1))), px: 19 });
-    if (low.length && y < BOT - 40) caption(ctx, 'Also on the plan, not higher than the roof: ' + low.map((w) => RP.plan.low(w.label)).join(', ') + '.', y + 30);
+    if (low.length && y < BOT - 40) caption(ctx, 'Also on the plan, lower than the roof: ' + low.map((w) => RP.plan.low(w.label)).join(', ') + '.', y + 30);
   }
   /* the part of a segment a to b inside the rectangle r ([x0, y0, x1, y1]), or null */
   function clipSeg(a, b, r) {
@@ -729,14 +747,14 @@
     const rows = [];
     for (const { g, refs, from, legs } of plans) {
       const F = legs.filter((l) => l.front && l.name), R = legs.filter((l) => !l.front && l.name);
-      const at = (l) => (l ? [l.name, mm(l.len), refs.map((d) => PL.sideName(d) + ': ' + mm(from(l, d))).join(', ') || 'On the roof'] : ['', '', '']);
+      const at = (l) => (l ? [l.name, mm(l.len), refs.map((d) => wallIn(g.surf, d.i) + ': ' + mm(from(l, d))).join(', ') || 'On the roof'] : ['', '', '']);
       for (let i = 0; i < Math.max(F.length, R.length); i++) rows.push([g.name].concat(at(F[i]), at(R[i])));
     }
     return rows;
   }
   function blocksPage(ctx, x, k) {
     const rows = blockRows(columnPlans(x.res)).slice(k * A_PAGE, (k + 1) * A_PAGE);
-    const y = caption(ctx, 'Each column is located by the centre of its civil block, measured from the inside face of two walls. F: front (low) columns, R: rear columns, numbered left to right as seen from the front, as on the structure layout plan. Lengths in mm.', TOP + 24) + 10;
+    const y = caption(ctx, 'Columns by the centre of their civil block, from the inside face of two walls. F: front (low) columns. R: rear (high) columns. Numbered from the left, seen from the front, as on the structure layout plan. Lengths in mm.', TOP + 24) + 10;
     grid(ctx, MX, y, PW - 2 * MX, FRAMES, rows, { rh: Math.min(34, Math.floor((BOT - y - 6) / (rows.length + 1))), px: 17 });
     marks.blocks = rows.length;
   }
@@ -778,13 +796,15 @@
         if (F.length && B.length) mid(F[F.length - 1], B[B.length - 1], T.N(g.u));
       }
       for (const { i, e, side } of walls) {
-        const c = clipSeg(e.a, e.b, R), nn = T.N(e.n);
+        const c = clipSeg(e.a, e.b, R), nn = T.N(e.n), name = PL.wallBoth(H, i, side);
+        ctx.font = font(400, 17);
+        const out = 30 + Math.abs(nn[0]) * Math.max(0, ctx.measureText(name).width / 2 - 18), hw = ctx.measureText(name).width / 2 + 4;
         if (!c || Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) < 600) continue;
-        const inBox = (q) => !(q[0] < box.x + 50 || q[0] > box.x + box.w - 50 || q[1] < box.y + 16 || q[1] > box.y + box.h - 16);
-        const spots = [0.5, 0.7, 0.3, 0.85, 0.15].map((k) => { const m = T.P([c[0][0] + (c[1][0] - c[0][0]) * k, c[0][1] + (c[1][1] - c[0][1]) * k]); return [m[0] + nn[0] * 30, m[1] + nn[1] * 30]; }).filter(inBox);
+        const inBox = (q) => !(q[0] < box.x + hw || q[0] > box.x + box.w - hw || q[1] < box.y + 16 || q[1] > box.y + box.h - 16);
+        const spots = [0.5, 0.7, 0.3, 0.85, 0.15].map((k) => { const m = T.P([c[0][0] + (c[1][0] - c[0][0]) * k, c[0][1] + (c[1][1] - c[0][1]) * k]); return [m[0] + nn[0] * out, m[1] + nn[1] * out]; }).filter(inBox);
         const q = spots.find((s) => !said.some((d) => Math.abs(d[0] - s[0]) < 95 && Math.abs(d[1] - s[1]) < 26)) || spots[0];
         if (!q) continue;
-        text(ctx, side ? 'Side ' + (i + 1) : 'Wall ' + (i + 1) + (i === 0 ? ' (front)' : ''), q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
+        text(ctx, name, q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
       }
     }
     const keep = [];
@@ -848,7 +868,7 @@
     let kx = MX;
     for (const [k, t] of key) { ctx.fillStyle = SC.CODE[k]; ctx.fillRect(kx, y, 26, 12); kx += 36; kx += text(ctx, t, kx, y + 12, { px: 18, c: C.ink2 }) + 28; }
     y += 40;
-    if (g0) y = caption(ctx, 'F: front (low) columns. R: rear columns. Numbered left to right, seen from the front. Block centres are measured from the inside face of the walls' + (plans.some((q) => q.refs.some((d) => d.line)) ? ', or from the end of the area in use where the roof continues (side)' : '') + '. Check diagonal F1 to R2: ' + mm(g0.kg.diagBay) + ' mm. Civil block ' + mm(g0.kg.civil.l) + ' × ' + mm(g0.kg.civil.w) + ' × ' + mm(g0.kg.civil.h) + ' mm.' + (rows.length > UNDER_PLAN ? ' Civil block positions: next page.' : ''), y + 6) + 6;
+    if (g0) y = caption(ctx, 'F: front (low) columns. R: rear (high) columns. Numbered from the left, seen from the front. Block centres from the inside face of the walls' + (plans.some((q) => q.refs.some((d) => d.line)) ? ', or from the end of the area in use where the roof continues (side)' : '') + '. Check diagonal F1 to R2: ' + mm(g0.kg.diagBay) + ' mm. Civil block ' + mm(g0.kg.civil.l) + ' × ' + mm(g0.kg.civil.w) + ' × ' + mm(g0.kg.civil.h) + ' mm.' + (rows.length > UNDER_PLAN ? ' Civil block positions: next page.' : ''), y + 6) + 6;
     marks.blocks = rows.length > UNDER_PLAN ? 0 : rows.length;
     if (rows.length > UNDER_PLAN) return;
     if (rows.length) grid(ctx, MX, y, PW - 2 * MX, FRAMES, rows, { rh: Math.min(38, Math.floor((BOT - y - 10) / (rows.length + 1))), px: 17 });
@@ -951,7 +971,7 @@
       const kc = g.kg.civil.h, ext = g.kg.extra;
       // 6.5: the other tables, when their columns differ from this one's
       const diff = res.ours.filter((o) => o !== g && o.kg && K.adjust(o.kg.extra) !== K.adjust(ext)).map((o) => o.name + ': column height ' + colHeights(o) + ', panels ' + mm(Math.round(o.front)) + ' to ' + mm(Math.round(o.back)) + ' mm above the roof');
-      caption(ctx, g.name + ', one frame in side view, to scale. Heights are above the roof surface below the table. ' + (g.kg.foot === 'pedestal' && kc > 0 ? 'The base plates are anchored on top of civil pedestals ' + mm(kc) + ' high: the columns are fixed on them' : 'The base plates are anchored on the roof' + (kc > 0 ? ' and a civil block of ' + mm(kc) + ' is cast around the foot of each column' : '')) + (ext ? '. Column height ' + colHeights(g) : '') + '. Lengths in mm.' + (diff.length ? ' ' + diff.join('. ') + '.' : ''), box.y + box.h + 40);
+      caption(ctx, g.name + ': side view of one frame, to scale. Heights above the roof surface. ' + (g.kg.foot === 'pedestal' && kc > 0 ? 'Base plates anchored on civil pedestals ' + mm(kc) + ' high' : 'Base plates anchored to the roof' + (kc > 0 ? ', civil block ' + mm(kc) + ' high cast around the foot of each column' : '')) + (ext ? '. Column height ' + colHeights(g) : '') + '. Lengths in mm.' + (diff.length ? ' ' + diff.join('. ') + '.' : ''), box.y + box.h + 40);
     } else caption(ctx, g.name + ': low edge ' + mm(g.front) + ' mm and high edge ' + mm(g.back) + ' mm above the roof, tilt ' + Math.round(g.tiltDeg * 10) / 10 + '°.', box.y + 60);
   }
   function colourCoding(ctx, x) {
@@ -963,7 +983,7 @@
     try { img = snap(1100, 760, bestPose(res, { box: VW.box(res, { tables: true, pad: 700 }), table: g0, pitch: 0.5 })); } finally { SC.build(res, p, { person: x.person }); }
     picture(ctx, img, { x: MX, y: TOP, w, h: 760 });
     const g = res.ours.find((k) => k.kg), f = kit.frame;
-    if (!g) { caption(ctx, 'This plan uses a site-cut structure. Member colours apply to the prefab kit.', TOP + 810); return; }
+    if (!g) { caption(ctx, 'Site-cut structure. Member colours are for the prefabricated kit only.', TOP + 810); return; }
     const z = K.sizeOf(kit, g.size), cv = g.kg.civil;
     const rows = [
       // 6.5: every column length of the plan, per table when the tables differ
@@ -979,7 +999,7 @@
     // 6.7: the lightning arrester, where it stands
     for (const L of (res.la || []).filter((q) => !q.none)) rows.push(['la', 'Lightning arrester', L.on === 'pillar' ? 'Copper, 25 mm rod, on a GI pipe of 50 mm' : 'Copper, 25 mm rod, clamped on the purlin', mm(L.h) + (L.on === 'pillar' ? ' on a pillar of ' + mm(L.ph) : ', ' + L.where)]);
     const y = grid(ctx, MX, TOP + 800, w, [{ t: '', w: 0.08 }, { t: 'Member', w: 0.2 }, { t: 'Section and finish', w: 0.42 }, { t: 'Length (mm)', w: 0.3 }], rows.map(([k, n, s, l]) => [{ tag: ' ', fill: SC.CODE[k] }, n, s, l]), { px: 19, rh: 48 });
-    caption(ctx, 'Structure type ' + RP.types.nowName(p, A.S) + (RP.types.extText(p) ? ' (' + RP.types.extText(p) + ')' : '') + '. Fasteners: ' + [parts.bolts.frame, parts.bolts.panel].filter(Boolean).join(' and ') + ', ' + (parts.bolts.grade || 'SS 304') + ' nuts and bolts. Structure for ' + g.name + ': ' + setLabel(kit, g.size) + '.', y + 44);
+    caption(ctx, RP.types.docText(p, A.S) + (RP.types.extText(p) ? ' (' + RP.types.extText(p) + ')' : '') + '. Fasteners: ' + [parts.bolts.frame, parts.bolts.panel].filter(Boolean).join(' and ') + ', ' + (parts.bolts.grade || 'SS 304') + ' nuts and bolts. ' + g.name + ': ' + setLabel(kit, g.size) + '.', y + 44);
   }
   /* The shade page: the site on 21 December at 9, 12 and 3 (a true plan each), the numbers of the sun and
      the units, the design checks. 21 December has the longest shadows, but not every shadow: a tower to the
@@ -997,7 +1017,7 @@
       text(ctx, '21 December, ' + hourText(hr), bx, TOP + ph + 32, { px: 20, w: 600 });
     });
     let y = TOP + ph + 44;
-    y = caption(ctx, '21 December has the longest shadows of the year. The other days of the year are checked as well.', y + 26);
+    y = caption(ctx, '21 December: the longest shadows of the year. Every other day of the year is checked as well.', y + 26);
     y = shadeNumbers(ctx, x, y + 10);
     // the design checks that fit under the numbers; the rest go to the Notes and approval page, before the
     // approval (or to the end of the analysis page when the approval page is not in this PDF); else they
@@ -1035,13 +1055,13 @@
   /* 6.6: the numbers of the sun and the units and the note they rest on, from y */
   function shadeNumbers(ctx, x, y) {
     const { res, S } = x, sh = res.shade, w = PW - 2 * MX;
-    const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : sh.decThin ? 'None (the arrester\'s thin line only)' : 'None') : 'Not counted';
+    const dec = sh ? (sh.decPanels ? sh.decPanels + ' of ' + res.count : sh.decThin ? 'None (thin shadow line only)' : 'None') : 'Not calculated';
     // 7.0.0: the main result over the whole year, and what its number is
     const L = (R.yearOf(x.p, S, res), R.mainLine(x.p, S, res));
     // 6.3.2: the units month by month (Company settings, Design PDF and video: Monthly generation)
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
-      ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not counted'],
+      ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not calculated'],
       L ? ['Panels shaded, maximum on one day, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), L.state === 'ok' ? 'None all year' : L.n + ' of ' + res.count + ', ' + R.whenText(res.year)] : null,
       ['Panels shaded on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
     // (the days with any shade are in the main result by their dates, and head the annual analysis on the next page: no row of their own, the page is full)
@@ -1125,13 +1145,13 @@
     // the rows that fit above the note at the foot of the page; the rest counted in one line
     const lim = BOT - 110 - (room || 0);
     if (year.objects.length) {
-      text(ctx, 'Shade between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + ', by object', MX, y + 46, { w: 700, px: 23, c: C.greenD });
+      text(ctx, 'Shading by obstruction, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), MX, y + 46, { w: 700, px: 23, c: C.greenD });
       const t2 = yearTable(ctx, MX, y + 66, w, year.objects.map((o) => [o.name, o.periods.map((r) => cap(R.periodText(r, true))), hourText(o.from) + ' to ' + hourText(o.to), o.panels + ' of ' + year.n, R.minText(o.minutes)]), lim - 40);
       y = t2.y;
-      if (t2.n < year.objects.length) y = wrap(ctx, 'And ' + (year.objects.length - t2.n) + ' more, each with less shade.', MX, y + 28, w, 26, { px: 18, c: C.ink2 });
+      if (t2.n < year.objects.length) y = wrap(ctx, 'And ' + (year.objects.length - t2.n) + ' more, each with less shading.', MX, y + 28, w, 26, { px: 18, c: C.ink2 });
     }
     // (7.0.0: shade a height not measured might bring is for the person who measures, in the app, never here)
-    return wrap(ctx, 'Calculated from the site model for every day of the year, at 10-minute intervals. A panel is counted as shaded when half or more of the direct sunlight is blocked on any part of it. A height difference of 300 mm shifts a period by a few days.', MX, y + 30, w, 26, { px: 18, c: C.ink2 });
+    return wrap(ctx, 'Calculated from the site model for every day of the year, every 10 minutes. Shaded: half or more of the direct sun blocked on any part of a panel. A height error of 300 mm moves a period by a few days.', MX, y + 30, w, 26, { px: 18, c: C.ink2 });
   }
   /* the table by object: the periods one under the other, so a row is as tall as its periods; rows that
      would pass maxY are left out. Returns { y, n (rows drawn) }. */
@@ -1175,8 +1195,8 @@
     const bm = R.bestMonths(month), d = res.unitsDay;
     return kvTable(ctx, x0, base + 56, w, null, [
       ['Generation*', U.num(Math.round(res.units / 10) * 10) + ' units a year'],
-      ['Daily generation*, minimum to maximum month', d ? Math.round(d[0]) + ' to ' + Math.round(d[1]) + ' units' : 'Not counted'],
-      ['Specific yield*', res.kwp > 0 ? U.num(Math.round(res.units / res.kwp)) + ' units per kW a year' : 'Not counted'],
+      ['Daily generation*, minimum to maximum month', d ? Math.round(d[0]) + ' to ' + Math.round(d[1]) + ' units' : 'Not calculated'],
+      ['Specific yield*', res.kwp > 0 ? U.num(Math.round(res.units / res.kwp)) + ' units per kW a year' : 'Not calculated'],
       ['Peak months · minimum months', bm ? bm.best.join(', ') + ' · ' + bm.low.join(', ') : ''],
     ], { split: 0.6 });
   }
@@ -1235,7 +1255,7 @@
     const w = res.W.by.get(P.at.on);
     if (!w || P.at.wall == null) return 'On the roof';
     const f = E.J.floorOf(w, P.at.z);
-    return (f.n < 0 ? 'Terrace' : f.word) + ', wall ' + (P.at.wall + 1) + ' of ' + PL.theName(w.label) + ', ' + (P.at.side === 'in' ? 'inside' : 'outside');
+    return (f.n < 0 ? 'Roof' : f.word) + ', ' + wallAt(w, P.at.wall) + ' of ' + PL.theName(w.label) + ', ' + (P.at.side === 'in' ? 'inside' : 'outside');
   };
   const EL_KEY = [['DC', '#D32F2F'], ['AC', '#1565C0'], ['Earthing', '#2E7D32'], ['LA', '#B87A4B']];
   /* The house as glass with every part and cable laid at the site survey; each cable's way in words with its route
@@ -1274,13 +1294,13 @@
       y += 54;
       for (const t of lines) { if (y > BOT - 90) break; y = wrap(ctx, t, MX, y, w, 28, { px: 19 }) + 6; }
     }
-    wrap(ctx, 'Positions and routes as decided at the site survey with the client. Cable to order: ' + E.ruleText + ', for each run.', MX, Math.max(y + 24, BOT - 60), w, 27, { px: 18, c: C.ink2 });
+    wrap(ctx, 'Positions and routes as decided at the site survey with the customer. Cable to order: ' + E.ruleText + ', for each run.', MX, Math.max(y + 24, BOT - 60), w, 27, { px: 18, c: C.ink2 });
     marks.elec = { cables: E.cables.length, laid: E.laid, shown };
   }
 
   const PAGES = [
     ['Design summary', cover], ['Project details', details], ['Top view', topView], ['3D views', isoViews], ['Roof dimensions', roofDims],
-    ['Shadow objects', shadowObjects], ['Structure layout plan', structurePlan], ['Side view', sideViews],
+    ['Shading objects', shadowObjects], ['Structure layout plan', structurePlan], ['Side view', sideViews],
     ['Structure colour coding', colourCoding], ['Sun and shade', sunShade], ['Annual shade analysis', yearPage], ['Electrical layout', elecPage], ['Notes and approval', notesPage],
   ];
   // 6.6.1: the annual shade analysis has a page of its own after the shade page, when Company settings print it
@@ -1477,7 +1497,7 @@
     const blank = [0, 1].map(() => h('div', { class: 'docv-blank sk', 'aria-hidden': 'true', html: '<i style="width:38%"></i><i style="width:62%"></i><i class="p"></i><i style="width:86%"></i><i style="width:74%"></i><i style="width:80%"></i>' }));
     list.append(work);
     const el = h('div', { class: 'docv' },
-      h('div', { class: 'docv-bar' }, h('button', { class: 'ib', 'aria-label': 'Close the document', onclick: D.close }, ic('x', 22)), h('div', { class: 'docv-tt' }, h('b', { text: 'Design document' }), note), again),
+      h('div', { class: 'docv-bar' }, h('button', { class: 'ib', 'aria-label': 'Close', onclick: D.close }, ic('x', 22)), h('div', { class: 'docv-tt' }, h('b', { text: 'Design PDF' }), note), again),
       list,
       h('div', { class: 'docv-foot' }, h('button', { class: 'bt tn', onclick: () => D.details(() => D.open()) }, ic('pencil', 18), 'Project details'), send));
     document.body.appendChild(el);
@@ -1486,7 +1506,7 @@
     const pageEl = (q, name) => h('div', { class: 'docv-page' }, h('img', { src: q.url, alt: q.title }), h('small', { text: name || q.n + '. ' + q.title }));
     const sheetEls = (q) => {
       mine.sheet = q;
-      list.appendChild(h('div', { class: 'docv-sep' }, h('b', { text: 'Separate sheet' }), h('span', { text: 'Notes and approval, as a separate PDF for printing and signature.' })));
+      list.appendChild(h('div', { class: 'docv-sep' }, h('b', { text: 'Separate sheet' }), h('span', { text: 'Notes and approval, a PDF of its own for printing and signature.' })));
       list.appendChild(pageEl(q, 'Notes and approval'));
       list.appendChild(h('div', { class: 'docv-sheet' }, h('button', { class: 'bt tn bl', onclick: () => D.shareSheet() }, ic('file', 18), 'Share the approval sheet')));
     };
@@ -1527,7 +1547,7 @@
       ready(count() + ' · ready');
       console.log('ROOFAPP document ready, ' + mine.pages.length + ' pages in ' + Math.round((performance.now() - t0) / 1000) + ' s');
       // done: a tick in the outline, then the line gives its place to the pages
-      wk.set('page', null, 1).done('Design document ready');
+      wk.set('page', null, 1).done('Design PDF ready');
       setTimeout(() => { if (work.isConnected) work.classList.add('gone'); }, 1300);
       if (!A.state.temp && mine.pages.length) keepDoc(p, mine.pages, mine.sheet);
     })().catch((e) => console.log('ROOFAPP error doc open ' + (e && e.stack)));
@@ -1612,7 +1632,7 @@
     for (const k of items) { if (k.parent !== H.id && k.area < 4e6) continue; const big = k.area > 2.5e6 && Math.min(k.bb[2] - k.bb[0], k.bb[3] - k.bb[1]) * T.s > 100 * (w / 520); note(big ? k.label : k.b.name || k.k.short || k.label.split(' ')[0], T.P(k.c), { px: 15 }); if (big) note(sizeText(k), [T.P(k.c)[0], T.P(k.c)[1] + 20 * (w / 520)], { px: 13, w: 500 }); }
     const e0 = G.edge(edge0, 0), f = T.P([(e0.a[0] + e0.b[0]) / 2, (e0.a[1] + e0.b[1]) / 2]), n0 = T.N(e0.n);
     note('FRONT', [f[0] + n0[0] * (out.length ? 16 : 58) * k, f[1] + n0[1] * (out.length ? 16 : 58) * k], { px: 14, w: 700 });
-    if (H.par) note('Parapet ' + (H.par.same ? mm(H.par.h) : 'by wall'), [T.P(G.centroid(edge0))[0], T.P([0, G.bbox(edge0)[1]])[1] - (out.length ? 50 : 22) * k], { px: 14, w: 500 });
+    if (H.par) note('Parapet ' + (H.par.same ? mm(H.par.h) : 'per wall'), [T.P(G.centroid(edge0))[0], T.P([0, G.bbox(edge0)[1]])[1] - (out.length ? 50 : 22) * k], { px: 14, w: 500 });
     northArrow(ctx, W, w - 56, 70);
     return cv;
   };
@@ -1636,7 +1656,7 @@
         // a plan on a lead in Arka (6.0) carries the lead's code; it is not typed
         p.lead && p.lead.code ? h('div', { class: 'field' }, h('label', { text: 'ST Green ID' }), h('div', { class: 'inp lg-ro', text: p.lead.code }), h('p', { class: 'hint', style: { padding: '5px 4px 0' }, text: 'Lead code from Arka.' }))
           : inp('id', 'ST Green ID', { ph: 'Lead code, such as AG1042' }),
-        inp('inverter', 'Inverter location', { chips: ['Ground floor', 'First floor', 'Terrace'] }),
+        inp('inverter', 'Inverter location', { chips: ['Ground floor', 'First floor', 'Roof'] }),
         inp('payment', 'Payment type', { chips: ['Cash', 'Bank transfer', 'EMI', 'Loan'] }),
         inp('excess', 'Excess cable consumption', { chips: ['No', 'Yes'] }),
         inp('offering', 'Offering type'),
@@ -1645,7 +1665,7 @@
         inp('chFee', 'Convenience fees', { num: true }),
         h('div', { class: 'lbl', text: 'Cable and conduit lengths (m)' }),
         // 6.8: the Electrical layout gives them when it is in the PDF; a length typed here comes first
-        elecIn(A.state.res) ? h('p', { class: 'hint', data: { elecfill: 1 }, text: 'When left empty, page 2 uses the values of the Electrical layout: ' + [['DC', 'dc'], ['AC', 'ac'], ['LA', 'la'], ['Earthing', 'earth'], ['Conduit', 'conduit']].map(([t, k]) => t + ' ' + (A.state.res.elec.totals[k].order ? A.state.res.elec.totals[k].order + ' m' : 'not laid')).join(', ') + '. The same applies to the inverter location.' }) : null,
+        elecIn(A.state.res) ? h('p', { class: 'hint', data: { elecfill: 1 }, text: 'Empty: the values of the Electrical layout are printed. ' + [['DC', 'dc'], ['AC', 'ac'], ['LA', 'la'], ['Earthing', 'earth'], ['Conduit', 'conduit']].map(([t, k]) => t + ' ' + (A.state.res.elec.totals[k].order ? A.state.res.elec.totals[k].order + ' m' : 'not laid')).join(', ') + '. The inverter location too.' }) : null,
         two(inp('dc', 'DC', { num: true }), inp('ac', 'AC', { num: true })),
         two(inp('la', 'LA', { num: true }), inp('earth', 'Earthing', { num: true })),
         inp('conduit', 'Conduit', { num: true }),
@@ -1670,13 +1690,13 @@
       const url = URL.createObjectURL(file), im = new Image();
       im.onload = () => {
         URL.revokeObjectURL(url);
-        if (!im.width || !im.height) { toast('Use a PNG or JPG picture of the logo'); return; }
+        if (!im.width || !im.height) { toast('Use a PNG or JPG image of the logo'); return; }
         const k = Math.min(1, 900 / im.width, 360 / im.height), c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
         done(c.toDataURL('image/png'));
       };
-      im.onerror = () => { URL.revokeObjectURL(url); toast('This picture could not be read'); };
+      im.onerror = () => { URL.revokeObjectURL(url); toast('The image could not be read'); };
       im.src = url;
     };
     inp.click();
@@ -1689,7 +1709,7 @@
     const g0 = res.ours[0], sh = res.shade, kit = p.solar.kit || K.KIT;
     const over = res.ours.some((g) => g.fit && g.fit.out && g.fit.out.length);
     return {
-      kwp: Math.round(res.kwp * 100) / 100, panels: res.count, panel: panelText(p), structure: structureText(p, res),
+      kwp: Math.round(res.kwp * 100) / 100, panels: res.count, panel: panelText(p), structure: structureText(p, res, true),
       sets: res.ours.filter((g) => g.size).map((g) => setLabel(kit, g.size)).join(', ') || null,
       tilt: g0 ? Math.round(g0.tiltDeg * 10) / 10 : null, faces: g0 ? Math.round(g0.facing) : null,
       low_mm: g0 && g0.front != null ? Math.round(g0.front) : null, high_mm: g0 && g0.back != null ? Math.round(g0.back) : null,
@@ -1717,7 +1737,7 @@
       if (!mine.length || !RP.company.may()) return;
       A.S.company = Object.assign({}, A.S.company || {});
       for (const k of mine) A.S.company[k] = String(f[k] || '').trim();
-      A.saveSettings(); A.homeLogo();
+      A.saveSettings();
     };
     return sheet({ title: 'Company', tall: true, company: true, cls: 'set', onClose: () => { keep(); if (after) after(); }, content: () => {
       const img = h('img', { class: 'logo-pv', src: f.logo || ART.logo, alt: 'Logo' });

@@ -16,7 +16,7 @@ const flow = async (T, KIT) => {
   ok('one thing is required of a plan measured whole: the side of the door, for a table stands before the one it is drawn in; the mark says so', n0.n === 1 && n0.what === 'door' && n0.mark === 'Door blocked by Table 1', n0);
   await ev(() => RP.adding.measure()); await wait(800);
   const s = await ev(() => { const q = [...document.querySelectorAll('.sheet.in')].pop(), r = [...q.querySelectorAll('.g .c')].map((x) => [...x.querySelectorAll('.t, .s')].map((y) => y.textContent).join(': ')); return { title: q.querySelector('h2').textContent, rows: r, tall: Math.min(...[...q.querySelectorAll('.g .c')].map((x) => x.getBoundingClientRect().height)), swing: RP.app.state.doorOpen != null }; });
-  ok('the question: the sides it can open to, which of them the table stands before, and Not known; never the parapet\'s sides', s.title === 'Door of the staircase headroom' && s.rows.join(' | ') === 'Front: Under Table 1 as laid out now | Right: Clear | Not known' && s.tall >= 44 && s.swing, s);
+  ok('the question: the sides it can open to, which of them the table stands before, and Not known; never the parapet\'s sides', s.title === 'Door of the staircase headroom' && s.rows.join(' | ') === 'Front: Under Table 1 | Right: Clear | Not known' && s.tall >= 44 && s.swing, s);
   const pick = async (label) => { await ev((l) => [...[...document.querySelectorAll('.sheet.in')].pop().querySelectorAll('.g .c')].find((x) => x.querySelector('.t').textContent === l).click(), label); await wait(400); await calm(); };
   await pick('Right');
   const a = await ev(() => ({ door: RP.app.state.plan.blocks.find((b) => b.kind === 'mumty').door, n: RP.app.needs().n, review: RP.report.toReview(RP.app.state.res).length, count: RP.app.state.res.count, mark: document.getElementById('statePill').getAttribute('aria-label') }));
@@ -28,6 +28,6 @@ const flow = async (T, KIT) => {
   ok('a door that the table keeps shut: on the mark over the view and at the head of the Share tab, not "Ready to send"', f.mark === 'Door blocked by Table 1' && f.state === 'review' && f.head === '1 point to review' && f.sub === 'Door blocked by Table 1', f);
   await p.locator('#tray .bshare').click(); await wait(700);
   const c = await ev(() => { const q = [...document.querySelectorAll('.sheet.in')].pop(); return { title: q.querySelector('h2').textContent, check: (q.querySelector('[data-step="check"]') || { dataset: {} }).dataset.state, text: q.innerText.replace(/\s+/g, ' ') }; });
-  ok('a tap opens the Checklist: Check is not done, and what to do about it', c.title === 'Checklist' && c.check === 'todo' && /The door of the staircase headroom cannot open fully: Table 1 is/.test(c.text), c);
+  ok('a tap opens the Checklist: Check is not done, and what to do about it', c.title === 'Checklist' && c.check === 'todo' && /Door of the staircase headroom cannot open fully: Table 1 is/.test(c.text), c);
 };
 module.exports = { name: 'door700', seconds: 45, flow };

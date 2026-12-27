@@ -3,6 +3,7 @@
    cut off, overlapping or misaligned. Every button must be easy to tap").
      NODE_PATH=/opt/node-tools/node_modules flock -w 3000 /tmp/suryax-heavy.lock node tools/dev/screens360.cjs
        ONLY=<words>    only the starting places whose name has one of them (a|b)        SIZE=360x740   one size            OUT=<folder>   /tmp/screens360
+       ICONS=1         a sheet of every icon where it stands, at its real size (icons.png)
        TALK=1          every press as it is made, with its time       SHOTS=0         no pictures                                                      WWW=<folder>   another build        PLACES=1       print the starting places and end
    How it works. It starts from a number of places (places(), below: each tab, each kind of thing on some plan, the login, Home, a plan of a lead ..) and from each it presses every control it
    finds, one after the other, on to the sheets those open and what those open in turn. A screen seen before (the same place with the same rows) is not gone through again, a control pressed
@@ -16,7 +17,7 @@
      broken   the line of a button, a tag, a value, the name of a cell or a heading broken in two; a line of words of more than three
      line     rows of one card that do not line up: the texts, the right ends, the heights and lines of cells side by side
      letters  letters under 12 px
-     words    a dash that is no hyphen, undefined, NaN, null, [object
+     words    a dash that is no hyphen, undefined, NaN, null, [object; a word of the word list's "not" or a local one (js/engine/words.js)
      error    a fault of the page while the screen was opened
    The controls that stand over the 3D view are measured too and listed apart (view): they are finished work of another file (js/full.js, js/edit.js).
    The list is complete, or it says what is missing: every call in www/js that opens a sheet, a list, a pad or a question is read from the source (acorn) and ticked when it was seen open; what is left
@@ -107,6 +108,20 @@ function LIB() {
     const small = e.matches('.cd') ? e.querySelector('small') : e.matches('.kv') ? e.querySelector('.k') : e.matches('.c') ? e.querySelector('.t') : null;
     return (id ? '[' + id + '] ' : '') + bare((small ? small.textContent : words(e)).slice(0, 40));
   };
+  /* every icon in sight: its name in js/icons.js, its size on the screen, the words it stands with, and the piece of the screen round it */
+  S.icons = () => {
+    const I = RP.icons, by = new Map(), out = [], ring = (c) => c.map((q) => q.map(Number).join()).join('|');
+    for (const k of Object.keys(I.ms)) for (const d of I.ms[k]) by.set(d, k);
+    for (const k of Object.keys(I.tr)) by.set((I.tr[k].s || '') + ring(I.tr[k].c || []), k);
+    for (const e of document.querySelectorAll('svg.ic')) {
+      const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (r.width < 6 || x < 2 || x > innerWidth - 2 || y < 2 || y > innerHeight - 2) continue;
+      const top = document.elementFromPoint(x, y); if (!top || !(top === e || e.contains(top) || top.contains(e))) continue;
+      const path = e.querySelector('path'), key = ((path && path.getAttribute('d')) || '') + (e.classList.contains('tr') ? ring([...e.querySelectorAll('circle')].map((c) => ['cx', 'cy', 'r'].map((a) => c.getAttribute(a)))) : '');
+      const b = e.closest('button,[role=button],.c,.kv,.nt,.selhead,.issue,.field,.empty') || e.parentElement, t = (b.getAttribute('aria-label') || b.innerText || (e.parentElement.getAttribute('aria-label') || '')).replace(/\s+/g, ' ').trim();
+      out.push({ n: e.classList.contains('tt') ? 'tab' : by.get(key) || '?', s: Math.round(r.width), t: t.slice(0, 46), x: Math.max(0, Math.min(innerWidth - 176, r.x - 12)), y: Math.max(0, Math.min(innerHeight - 52, y - 26)) });
+    }
+    return out;
+  };
   S.controls = () => {
     const l = S.layer(), n = new Map(), code = new Map(), out = [];
     for (const e of taps(l)) {
@@ -196,6 +211,8 @@ function LIB() {
       const fs = svg ? px(c.fontSize) * ((svg.getScreenCTM && e.getScreenCTM ? Math.abs(e.getScreenCTM().d) : 1) || 1) : px(c.fontSize);
       if (fs < 11.95) say('letters', e, Math.round(fs * 10) / 10 + ' px "' + it.t.slice(0, 24) + '"' + (svg ? ' (drawing)' : ''));
       if (!e.closest('.lic') && (/[\u2013\u2014]/.test(it.t) || /\bundefined\b|\bNaN\b|\[object|\bnull\b/.test(it.t))) say('words', e, '"' + it.t.slice(0, 60) + '"');
+      // a word the word list replaces, or a local one (js/engine/words.js), as it stands on the screen when its pieces are put together
+      const w0 = window.RP && RP.words && !e.closest('.lic') ? RP.words.wrong(it.t) : null; if (w0) say('words', e, '"' + it.t.slice(0, 60) + '": ' + w0.t + ', the word is ' + w0.w);
       if (svg) continue;
       // cut: by dots, by a clamp, by a box that does not scroll
       for (let p = e; p && p !== l.parentElement; p = p.parentElement) {
@@ -262,7 +279,10 @@ function LIB() {
       const x = (Math.max(r.left, k.l) + Math.min(r.right, k.r)) / 2, y = (r.top + r.bottom) / 2, sc = e.closest('.sheet-body,.tray,.home-body,.docv-pages'), sr = sc && sc.getBoundingClientRect();
       if (x < 1 || x > W - 1 || y < 1 || y > H - 1 || (sr && (y < sr.top + 1 || y > sr.bottom - 1)) || css(e).pointerEvents === 'none') continue;
       if (Math.min(r.right, k.r) <= Math.max(r.left, k.l) || (foot && !foot.contains(e) && y > foot.getBoundingClientRect().top)) continue;
+      // (a sliver of what is scrolled away sideways; what lies under the button that stays at the foot of the tray comes up from there with a scroll)
+      if (Math.min(r.right, k.r) - Math.max(r.left, k.l) < Math.min(16, r.width)) continue;
       const hit = document.elementFromPoint(x, y);
+      if (hit && hit.closest('.stick') && sc && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2) continue;
       if (hit && !e.contains(hit) && !hit.contains(e)) say('over', e, 'something lies on its middle: ' + nameOf(hit));
     }
     // a pad takes the room of the tray and the tabs: the 3D view keeps its height over it
@@ -338,6 +358,21 @@ if (process.env.LIBTEST) { module.exports = { LIB, callSites, KNOWN }; return; }
 const cards = () => { const st = RP.app.state, out = [], seen = (window.__kinds = window.__kinds || new Set()); for (const w of st.res.W.list) { const k = w.kind + (w.own ? '' : ' next') + (w.b && w.b.m && w.b.m.on ? ' ' + w.b.m.on : ''); if (!seen.has(k)) { seen.add(k); out.push([k, { kind: 'block', id: w.id }]); } } for (const g of st.res.tables) { const k = g.ours ? 'table' : 'table theirs'; if (!seen.has(k)) { seen.add(k); out.push([k, { kind: 'table', id: g.id }]); } } for (const L of st.res.la || []) if (!L.none && !seen.has('la')) { seen.add('la'); out.push(['la', { kind: 'la', id: L.id }]); } return out; };
 const added = () => { const have = new Set(RP.app.state.res.W.list.map((w) => w.kind)); return Object.keys(RP.plan.KINDS).filter((k) => !have.has(k) && k !== 'house').map((k) => ['added ' + k, { add: k }]); };
 const placed = () => [...['tank', 'stub', 'slope', 'part'].map((k) => [k]), ...['tower', 'palm', 'neighbour', 'powerline', 'hoarding'].map((k) => [k, true])].map(([k, out]) => ['placed ' + k, { place: k, out }]);
+/* walls by their longest names: a house with a corner cut out has two right and two rear walls ("right wall 4", "rear wall 5"); at them a staircase headroom, a tank, a sloping roof, a metal sheet
+   roof fixed to the headroom, a heater, tables, a sunshade on some walls, buildings beside them, a line, a tank and a tower further off */
+const corners = () => {
+  const A = RP.app, PL = RP.plan;
+  A.change((p) => {
+    p.blocks = []; p.tables = []; p.site.sides = []; p.site.faces = 170;
+    const H = PL.makeBlock(p, 'house', [4500, 6000]); H.pts = [[0, 0], [9000, 0], [9000, 7000], [5500, 7000], [5500, 12000], [0, 12000]]; H.par = { h: 900, t: 150, ks: [null, null, 'rail', 'open', null, null] }; H.ch = { out: 450, t: 100, drop: 300, es: [true, true, false, true, false, false] }; p.blocks.push(H);
+    const on = (kind, c, o) => { const b = Object.assign(PL.makeBlock(p, kind, c, { on: H.id }), o || {}); p.blocks.push(b); return b; };
+    on('mumty', [3700, 10400]); on('tank', [4700, 7600]); on('slope', [1500, 7800]); on('shed', [1000, 10400], { form: 'wall', low: 3, slope: 10 }); on('heater', [7600, 5600]); on('ac', [8300, 3200]); on('duct', [4300, 5800]);
+    PL.setSide(p, 1, 'road'); PL.setSide(p, 4, 'road');
+    const W = PL.world(p, A.S); for (const i of [3, 5]) { const b = PL.makeBlock(p, 'neighbour', [0, 0]); b.pts = PL.besideWall(W, i, 1500); b.side = { i, gap: 1500 }; b.above = 1; delete b.floors; p.blocks.push(b); }
+    for (const [k, c] of [['powerline', [4500, -6000]], ['ohtank', [-9000, 20000]], ['tower', [20000, 16000]], ['hoarding', [15000, -8000]]]) p.blocks.push(PL.makeBlock(p, k, c));
+  }, { placeAgain: true });
+};
+const allHere = () => { const r = RP.app.state.res; return r.W.list.filter((w) => !w.virtual).map((w) => ['here ' + w.label, { kind: 'block', id: w.id }]).concat(r.tables.map((g) => ['here ' + g.name, { kind: 'table', id: g.id }])); };
 const PLANS = ['', 'things', 'showcase', 'most', 'free', 'objects'], LONG = 'Surya Prakash Chaturvedi';
 const demo = (x, more) => '?demo=1' + (x === 'objects' ? '&objects=1' : x ? '&example=' + x : '') + (more ? '&' + more : '');
 const loginAs = (phone, pw) => async ({ ev, settle }) => { await ev(async ([a, b]) => { const s = document.querySelector('#login'), put = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; put(s.querySelector('input[type=tel]'), a); put(s.querySelector('.lg-pw input'), b); s.querySelector('[data-go=login]').click(); for (let i = 0; i < 400 && RP.app.state.screen !== 'home'; i++) await new Promise((r) => setTimeout(r, 25)); }, [phone, pw]); await settle(3000); };
@@ -379,7 +414,7 @@ function places() {
   L.push({ name: 'step roof', link: demo(''), set: () => RP.adding.go(0) }, { name: 'step on', link: demo(''), set: () => RP.adding.go(1) }, { name: 'step around', link: demo(''), set: () => RP.adding.go(2) });
   L.push({ name: 'tab solar', link: demo('house', 'kw=6'), set: () => RP.app.setTab('solar'), slow: 20000 }, { name: 'tab sun', link: demo('house', 'kw=6'), set: () => RP.app.setTab('sun'), slow: 20000 }, { name: 'tab share', link: demo('house', 'kw=6'), set: () => RP.app.setTab('share'), slow: 20000 });
   for (const x of PLANS) L.push({ name: 'cards ' + (x || 'sample'), link: demo(x), many: cards });
-  L.push({ name: 'cards added', link: demo(''), many: added });
+  L.push({ name: 'cards added', link: demo(''), many: added }, { name: 'longest wall names', link: demo(''), set: corners, many: allHere, slow: 20000 }, { name: 'longest wall names, the run', link: demo(''), go: async ({ ev, settle }) => { await ev(corners); await settle(20000); await ev(async () => { for (let i = 0; i < 400 && !(RP.app.needs() && RP.app.needs().required.length); i++) await new Promise((r) => setTimeout(r, 50)); }); }, open: () => RP.build.runMeasure(RP.app.measureNow()), slow: 20000 });
   // a plan just begun: the roof's type and its numbers; a thing just placed: its numbers one after the other
   L.push({ name: 'new plan', link: demo(''), set: () => { while (RP.ui.back()) { /* all */ } RP.adding.demo('quick'); } }, { name: 'placed', link: demo(''), many: placed, open: () => { const id = RP.app.state.sel.id; RP.build.runOf(RP.adding.steps(id, [0, 1], false), { end: () => RP.app.redraw() }); } });
   L.push({ name: 'solar without panels', link: demo(''), set: () => { RP.app.state.plan.tables = []; RP.app.state.plan.solar.target = null; RP.app.evaluate({}); RP.app.setTab('solar'); } }, { name: 'share without panels', link: demo(''), set: () => { RP.app.state.plan.tables = []; RP.app.state.plan.solar.target = null; RP.app.evaluate({}); RP.app.setTab('share'); } });
@@ -477,6 +512,10 @@ async function walker(port, browser, queue) {
         await ev(() => { const t = document.querySelector('.toast'); if (t) t.classList.remove('in'); });
         const shot = async (n) => { const f = base + n + '.jpg'; await p.screenshot({ path: path.join(OUT, size, f), type: 'jpeg', quality: 80 }).catch(() => {}); files.push(f); };
         await shot('');
+        if (process.env.ICONS && h === SIZES[0][1]) for (const q of await ev(() => __S.icons())) {
+          const k = q.n + '|' + q.s + '|' + q.t.replace(/[\d,.]+/g, '#'); if (icons.has(k)) { icons.get(k).on++; continue; }
+          const b = await p.screenshot({ clip: { x: q.x, y: q.y, width: 176, height: 52 }, type: 'png' }).catch(() => null); if (b) icons.set(k, Object.assign(q, { on: 1, at: m.name, pic: b.toString('base64') }));
+        }
         if (m.scroll && m.scroll[0] > m.scroll[1] + 30) { for (let n = 2, y = m.scroll[1] - 60; n < 7 && y < m.scroll[0] - 60; n++, y += m.scroll[1] - 60) { await ev((v) => { __S.scroller().scrollTop = v; }, y); await shot('-' + n); } await ev(() => { __S.scroller().scrollTop = 0; }); }
       }
       m.out.push(...(await ev(() => __S.longest())));
@@ -540,6 +579,7 @@ async function walker(port, browser, queue) {
   if (ctx) await ctx.close();
 }
 const DONE = new Set();   // the kinds of thing whose card was gone through
+const icons = new Map();  // ICONS=1: each use of an icon once: its name, its size, its words
 let THUMBS = null;
 (async () => {
   if (process.env.PLACES) { console.log(places().map((x) => x.name + '  ' + x.link).join('\n')); return; }
@@ -564,6 +604,14 @@ let THUMBS = null;
     for (const [k, q] of [...by.entries()].sort((a, b) => b[1].on.size - a[1].on.size)) console.log('  ' + String(q.n).padStart(4) + ' on ' + String(q.on.size).padStart(3) + '  ' + k + '   e.g. ' + q.f.id + ' ' + q.f.name + ': ' + q.eg.what + ' ' + q.eg.text);
     const v = all.flatMap((f) => f.out.filter((o) => o.view).map((o) => o.kind + '  ' + o.cls)), vn = {}; for (const k of v) vn[k] = (vn[k] || 0) + 1;
     if (v.length) console.log('  over the 3D view and in the Electrical layout (not to be touched): ' + Object.entries(vn).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, x]) => x + ' ' + k).join('; '));
+  }
+  if (icons.size) {
+    const list = [...icons.values()].sort((a, b) => (a.n < b.n ? -1 : a.n > b.n ? 1 : b.s - a.s)), names = [...new Set(list.map((q) => q.n))], b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 1180, height: 800 }, deviceScaleFactor: 2 });
+    await pg.setContent('<style>body{font:12px Inter,system-ui,sans-serif;margin:16px;background:#fff;color:#1c1c1e}h1{font-size:17px}h2{font-size:14px;margin:14px 0 6px;border-top:1px solid #ddd;padding-top:10px}.g{display:flex;flex-wrap:wrap;gap:10px 12px}figure{margin:0;width:176px}img{width:176px;height:52px;border:1px solid #e3e3e8;border-radius:6px;display:block}figcaption{color:#666;font-size:11px;line-height:14px;margin-top:3px}</style><h1>The icons of the app where they stand, at their real size on a phone 360 px wide: ' + names.length + ' icons, ' + list.length + ' uses</h1>'
+      + names.map((n) => '<h2>' + n + '</h2><div class="g">' + list.filter((q) => q.n === n).map((q) => '<figure><img src="data:image/png;base64,' + q.pic + '"><figcaption>' + q.s + ' px, ' + q.at.replace(/</g, '&lt;') + '</figcaption></figure>').join('') + '</div>').join(''));
+    await pg.screenshot({ path: path.join(OUT, 'icons.png'), fullPage: true }); await b.close();
+    fs.writeFileSync(path.join(OUT, 'icons.json'), JSON.stringify(list.map((q) => [q.n, q.s, q.t, q.at, q.on])));
+    console.log('\n' + names.length + ' icons in ' + list.length + ' uses: ' + path.join(OUT, 'icons.png'));
   }
   if (log.length) console.log('\n' + log.slice(0, 60).join('\n'));
   console.log('\nopened ' + (calls.length - left.length) + ' of ' + calls.length + ' places in the code that open a sheet, a list, a pad or a question' + (left.length ? '; not opened:' : ''));

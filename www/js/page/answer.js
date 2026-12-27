@@ -113,7 +113,7 @@
       kids.push(h('p', { class: 'fine', text: NOT() }),
         h('div', { class: 'acts col' }, h('button', { class: 'bt', data: { act: 'approve' }, onclick: AN.approve }, 'Approve design'), h('button', { class: 'bt line', data: { act: 'change' }, onclick: AN.change }, 'Request a change')));
     }
-    if (last) kids.push(h('div', { class: 'asked' }, h('b', { text: last.done ? 'Change taken up' : 'Change requested' }), h('span', { text: date(last.at) + ', ' + time(last.at) }), h('p', { text: last.text })));
+    if (last) kids.push(h('div', { class: 'asked' }, h('b', { text: last.done ? 'Change accepted' : 'Change requested' }), h('span', { text: date(last.at) + ', ' + time(last.at) }), h('p', { text: last.text })));
     if (askHref()) kids.push(h('a', { class: 'bt text', href: askHref(), target: '_blank', rel: 'noopener', onclick: asked, data: { act: 'ask' } }, icon('chat', 22), 'Ask a question on WhatsApp'));
     box.replaceChildren(...kids);
     if (AN.onDraw) AN.onDraw(box.querySelector('.acts .bt'));
@@ -231,7 +231,7 @@
       const text = h('textarea', { class: 'inp area', maxlength: '900', rows: '4', id: 'chtext', placeholder: 'For example: keep the corner beside the water tank free.', oninput: (e) => { draft.text = e.target.value; err.textContent = ''; } });
       text.value = draft.text;
       const chips = TOPICS.map((t) => h('button', { class: 'chip' + (draft.topic === t ? ' on' : ''), type: 'button', 'aria-pressed': draft.topic === t ? 'true' : 'false', onclick: () => { draft.topic = draft.topic === t ? '' : t; chips.forEach((c, i) => { const on = TOPICS[i] === draft.topic; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); }); } }, t));
-      const spot = h('button', { class: 'bt line', type: 'button', data: { act: 'spot' }, onclick: () => { api.close(); pickSpot(); } }, icon('target', 22), draft.pin ? 'Spot marked: ' + draft.pin.on : 'Show the spot on the roof');
+      const spot = h('button', { class: 'bt line', type: 'button', data: { act: 'spot' }, onclick: () => { api.close(); pickSpot(); } }, icon('pin', 22), draft.pin ? 'Spot marked: ' + draft.pin.on : 'Show the spot on the roof');
       const name = h('input', { class: 'inp', type: 'text', autocomplete: 'name', maxlength: '80', id: 'chname', value: draft.name, oninput: (e) => { draft.name = e.target.value; } });
       const err = h('p', { class: 'err', role: 'alert' }), go = h('button', { class: 'bt', type: 'submit', data: { act: 'changego' } }, 'Send request');
       return h('form', { onsubmit: async (e) => {

@@ -68,7 +68,7 @@ test('6.18.0: the groups Elevated and Low by the front column, one product with 
 
 test('6.18.0: availability: his two types In stock, the site-cut sizes Not offered, the column extension To order', () => {
   const st = S();
-  assert.equal(st.version, 17);
+  assert.equal(st.version, 18);
   assert.deepEqual(T.list(st).map(T.stockOf), ['stock', 'stock']);
   assert.deepEqual(SO.STRUCTURES.map((k) => T.siteStock(st, k.key)), ['none', 'none', 'none', 'none', 'none']);
   assert.equal(T.extStock(st), 'order');
@@ -90,10 +90,13 @@ test('6.18.0: availability: his two types In stock, the site-cut sizes Not offer
 test('6.18.0: a document writes the structure by its group and height, the coating in words', () => {
   const st = S();
   const p = (type) => ({ solar: { structure: { kind: 'prefab', set: type.coat }, kit: T.toKit(type) } });
-  assert.equal(T.docText(p(T.ASK_HDG), st), 'ASK prefabricated kit, elevated, 6 × 8 ft, hot-dip galvanised');
-  assert.equal(T.docText(p(T.ASK_ZAM), st), 'ASK prefabricated kit, elevated, 6 × 8 ft, ZAM coated');
+  assert.equal(T.docText(p(T.ASK_HDG), st), 'Prefabricated kit, elevated, 6 × 8 ft, hot-dip galvanised');
+  assert.equal(T.docText(p(T.ASK_ZAM), st), 'Prefabricated kit, elevated, 6 × 8 ft, ZAM coated');
   const own = Object.assign(T.clone(T.ASK_HDG), { name: 'Rooftop 150', named: true });
-  assert.equal(T.docText(p(own), st), 'Prefabricated kit, Rooftop 150');
+  // 7.0.0: a type with a name of its own is written by its group and height too: a name may hold the supplier's, which the customer never reads; the team reads both
+  assert.equal(T.docText(p(own), st), 'Prefabricated kit, elevated, 6 × 8 ft, hot-dip galvanised');
+  assert.equal(T.docText(p(own), st, true), 'Prefabricated kit, Rooftop 150');
+  assert.equal(T.docText(p(T.ASK_ZAM), st, true), 'ASK prefabricated kit, elevated, 6 × 8 ft, ZAM coated');
   assert.equal(T.docText({ solar: { structure: { kind: 'raised', front: 1829, back: 2438, steel: 'gi' } } }, st), 'Site-cut structure, elevated, 6 × 8 ft, GI');
   // build 161 (his word of 24 Dec: "in video don't say ask structure say zam or hot dip na with it's height"): for
   // a client, the coating and the height, never the supplier or a type's own name
@@ -114,7 +117,7 @@ test('the name of a structure with a column extension says its true height', () 
   assert.equal(T.nowName(p, st), 'ASK 9 × 11 ft · HDG');
   assert.equal(T.extText(p), '6 × 8 ft kit, columns +900 mm');
   assert.equal(T.clientText(p, st), 'Hot-dip galvanised, elevated, 9 × 11 ft');
-  assert.equal(T.docText(p, st), 'ASK prefabricated kit, elevated, 9 × 11 ft, hot-dip galvanised');
+  assert.equal(T.docText(p, st), 'Prefabricated kit, elevated, 9 × 11 ft, hot-dip galvanised');
   // the kit of the plan stays the kit he buys
   assert.equal(T.ofPlan(p, st).name, 'ASK 6 × 8 ft · HDG');
   // one table of its own height beside the others

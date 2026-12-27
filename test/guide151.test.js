@@ -16,7 +16,7 @@ test('6.15.1: a new plan by chips: the facing and the surroundings are still to 
   const t = R.toMeasure(p, S, r);
   assert.equal(keys(t), 'faces:facing open:open');
   assert.equal(t[0].how, 'approximate direction, within 22.5°');
-  assert.equal(R.draftText(t), 'Draft: 1 measurement pending, surroundings not entered');
+  assert.equal(R.draftText(t), 'Draft: 1 number not measured, surroundings not entered');
   // the facing typed, nothing taller around said: nothing left, the plan is Measured
   p.site.facesHow = 'typed'; p.site.open = true;
   const t2 = R.toMeasure(p, S, run(p));
@@ -47,7 +47,7 @@ test('6.15.1: the sample plan: every number not measured, by what it is', () => 
   assert.ok(!t.some((x) => x.id === mum.id && (x.what === 'size' || x.what === 'height')));
   assert.ok(t.some((x) => x.id === mum.id && x.what === 'pos'));
   const d = R.draftText(t);
-  assert.match(d, /^Draft: \d+ measurements pending$/);
+  assert.match(d, /^Draft: \d+ numbers not measured$/);
   // typing a number takes it off
   p.blocks.find((b) => b.id === mum.id).m.pos = 1;
   assert.ok(!R.toMeasure(p, S, run(p)).some((x) => x.id === mum.id));
@@ -129,7 +129,7 @@ test('6.15.1: the plan\'s state: Draft, Measured, Approved, Changed after approv
   p.site.facesHow = 'chip';
   const d = R.stateOf(p, S, run(p));
   assert.equal(d.key, 'draft');
-  assert.equal(d.sub, 'Draft: 1 measurement pending');
+  assert.equal(d.sub, 'Draft: 1 number not measured');
   p.approved = { key: 'k1', at: '2026-12-18' };
   assert.equal(R.stateOf(p, S, run(p), null, 'k1').text, 'Approved');
   assert.equal(R.stateOf(p, S, run(p), null, 'k2').text, 'Changed after approval');

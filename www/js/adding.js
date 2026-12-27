@@ -2,7 +2,7 @@
    Developed by Shravan Chaudhary for ST Green Energy, Agra. Proprietary software:
    not for copying or redistribution without his written permission. */
 /* 7.0.0 (Bharat, 27 Dec 2026: "anyone in our team should be able to build a plan quickly and easily on any Indian roof, in any of our cities"): a plan built in three steps, the
-   tray of the Build tab (RP.adding): Roof, On the roof, Around. On a new plan they lead: the next question comes by itself and one filled button ends a step; on a plan that is
+   tray of the Build tab (RP.adding): Roof, On the roof, Surroundings. On a new plan they lead: the next question comes by itself and one filled button ends a step; on a plan that is
    made they are the way to any part of it, the same screens for building and for correcting. The order is that of the walk over the roof and that of the printed form.
    Counted against build 180 on three houses: docs/next/build-process.md.
 
@@ -21,23 +21,21 @@
   const mm = (v) => U.mm(Math.round(v));
 
   /* ---------- the objects ----------
-     Every kind once, in groups; the words it is also known by, for the search only: the screen says one common word everywhere. '@': not an object but a number or a sheet of the
-     roof, found by its name too */
+     Every kind once, in groups. Its name and the words it is also known by stand in the word list (engine/words.js): the screen says one common word everywhere, the search knows the others.
+     '@': not an object but a number or a sheet of the roof, found by its name too */
   const GROUPS = [
-    ['Rooms and roofs', [['mumty', 'mumty mamti mumti stairs stair room jeena zeena seedhi barsati'], ['room', 'kamra store toilet bathroom servant'], ['liftroom', 'elevator machine room'],
-      ['part', 'part floor half floor second floor first floor storey manzil chaubara barsati'], ['slope', 'khaprail khaparail tiles mangalore gable pitched roof'], ['shed', 'tin shed teen chaddar polycarbonate fibre canopy'],
-      ['tattar', 'bamboo chappar thatch'], ['wall', 'deewar partition'], ['stub', 'pillar column future floor sariya rebar'], ['duct', 'tattar grill cover shaft ots jaal skylight light well courtyard chowk']]],
-    ['Water', [['tank', 'tanki sintex pvc'], ['stand', 'tanki steel stand high tank'], ['mtank', 'brick rcc cement tank hauz'], ['heater', 'geyser solar geyser'], ['piperun', 'water pipe'], ['outlet', 'drain nali khurra rain water pipe']]],
-    ['Electrical and air', [['ac', 'outdoor unit split condenser'], ['cooler', 'kooler'], ['dish', 'dth tata sky chhatri satellite'], ['mast', 'tv antenna'], ['vent', 'chimney exhaust']]],
-    ['Use of the roof', [['dry', 'clothes kapde washing line'], ['sit', 'jhoola swing chairs'], ['pray', 'mandir pooja puja tulsi temple'], ['pots', 'gamla plants garden'], ['walk', 'path rasta'], ['free', 'open space no panels khaali'], ['box', 'other generator inverter']]],
-    ['Outside of the walls', [['chajja', 'chajja chhajja chajji shade'], ['balcony', 'chhajja gallery'], ['gate2', 'main gate double'], ['gate1', 'door gate single'], ['floor', 'full floor storey']]],
-    ['Around the house', [['neighbour', 'padosi building house'], ['tree', 'ped neem peepal ashoka'], ['palm', 'nariyal khajoor'], ['tower', 'jio airtel bts'], ['powerline', 'bijli taar wires electric line'], ['pole', 'khamba street light'], ['ohtank', 'paani ki tanki'], ['hoarding', 'advertisement board banner']]],
-    ['Solar', [['theirs', 'old panels plant'], ['table', 'new table panels']]],
-    ['Roof edge and roof type', [['@par', 'mundair munder boundary wall'], ['@open', 'jaali jali screen wall'], ['@rail', 'grill reling'], ['@faces', 'direction compass north'], ['@stone', 'patti patia pathar kota'], ['@sheet', 'tin shed teen chaddar'], ['@tile', 'khaprail khaparail mangalore']]],
+    ['Rooms and roofs', ['mumty', 'room', 'liftroom', 'part', 'slope', 'shed', 'tattar', 'wall', 'stub', 'duct']],
+    ['Water', ['tank', 'stand', 'mtank', 'heater', 'piperun', 'outlet']],
+    ['Electrical and air', ['ac', 'cooler', 'dish', 'mast', 'vent']],
+    ['Use of the roof', ['dry', 'sit', 'pray', 'pots', 'walk', 'free', 'box']],
+    ['Outside of the walls', ['chajja', 'balcony', 'gate2', 'gate1', 'floor']],
+    ['Surroundings', ['neighbour', 'tree', 'palm', 'tower', 'powerline', 'pole', 'ohtank', 'hoarding']],
+    ['Solar', ['theirs', 'table']],
+    ['Roof edge and roof type', ['@par', '@open', '@rail', '@faces', '@concrete', '@stone', '@sheet', '@tile']],
   ];
-  const NAMES = { gate2: 'Double gate', gate1: 'Single door gate', palm: 'Coconut palm', theirs: 'Existing panels', table: 'Proposed table', '@par': 'Parapet', '@open': 'Perforated parapet', '@rail': 'Railing', '@faces': 'House facing', '@stone': 'Stone slab roof', '@sheet': 'Metal sheet roof of the house', '@tile': 'Clay tile roof' };
   const kindOf = (kind) => { const pre = PL.PRESETS[kind]; return pre ? K[pre.kind] : kind === 'palm' ? K.tree : /^gate[12]$/.test(kind) ? K.gate : K[kind] || null; };
-  const nameOf = (kind) => NAMES[kind] || (PL.PRESETS[kind] && PL.PRESETS[kind].label) || (K[kind] && K[kind].label) || kind;
+  // (the metal sheet roof of the house beside the one on posts over a part of the roof)
+  const nameOf = (kind) => { const e = RP.words.of(kind); return kind === '@sheet' ? 'Metal sheet roof of the house' : (e && e.w) || (K[kind] && K[kind].label) || kind; };
   AD.nameOf = nameOf; AD.GROUPS = GROUPS;
   // how it lands: built in (against the walls), a floor along a wall, on the outside of a wall, on the ground, a table, or free on the roof
   const BUILT = new Set(['mumty', 'room', 'liftroom', 'duct', 'slope']), WALLS = new Set(['chajja', 'balcony', 'gate2', 'gate1']), TABLES = new Set(['theirs', 'table']);
@@ -101,7 +99,7 @@
   function head() {
     const need = AD.required();
     return h('div', { class: 'ad-h' },
-      h('div', { class: 'seg', data: { steps: 1 } }, ['Roof', 'On the roof', 'Around'].map((x, i) => h('button', { class: (st.step === i ? 'on' : '') + (made(plan()) && doneStep(i) ? ' dn' : ''), data: { step: i }, 'aria-current': st.step === i ? 'step' : null, onclick: () => go(i) }, made(plan()) && doneStep(i) && st.step !== i && !need ? ic('check', 15) : null, h('span', { text: x })))),
+      h('div', { class: 'seg', data: { steps: 1 } }, ['Roof', 'On the roof', 'Surroundings'].map((x, i) => h('button', { class: (st.step === i ? 'on' : '') + (made(plan()) && doneStep(i) ? ' dn' : ''), data: { step: i }, 'aria-current': st.step === i ? 'step' : null, onclick: () => go(i) }, made(plan()) && doneStep(i) && st.step !== i && !need ? ic('check', 15) : null, h('span', { text: x })))),
       need ? h('button', { class: 'ad-req', data: { act: 'required' }, 'aria-label': need + (need === 1 ? ' measurement' : ' measurements') + ' required', onclick: () => AD.measure() }, ic('ruler', 18), h('b', { class: 'num', text: String(need) })) : null);
   }
   // (with the way on in it, it stays at the foot of the tray however long the step is)
@@ -115,13 +113,17 @@
   const cell = (label, value, fn, cls, key) => h('button', { class: 'cd' + (cls ? ' ' + cls : ''), data: key ? { cell: key } : {}, onclick: fn }, h('small', { text: label }), h('b', { text: value }));
 
   /* ---------- 1: the roof ---------- */
+  // what of All objects has no picture of its own: its sign; a roof type by its picture
+  const SIGN = { theirs: 'panel', table: 'table', '@faces': 'compass', '@par': 'wall', '@open': 'openwall', '@rail': 'railing' }, ROOFPIC = { '@concrete': 'concrete', '@stone': 'stone', '@sheet': 'sheet', '@tile': 'tile' };
   const roofPic = (k) => '<img src="img/kinds/roof-' + k + '.webp" width="58" height="40" alt="">';   // rendered with the objects: tools/kinds
-  const USED = [['whole', 'Whole roof'], ['part', 'A part'], ['beside', 'Existing panels'], ['shared', 'Shared terrace']];
+  const USED = [['whole', 'Whole roof'], ['part', 'A part'], ['beside', 'Existing panels'], ['shared', 'Shared roof']];
   const usedOf = (p) => p.used || (p.scope === 'roof' ? 'part' : 'whole');
   const pitched = (b) => !!PL.ROOFS[PL.roofOf(b)].pitched;
   // 7.0.0: front, right, rear, left, as one sees the house from the road, for a roof of any shape (n, the number of walls, is no longer asked)
   const sideWord = (i) => (home() ? PL.sideWord(home().poly, i) : ['front', 'right', 'rear', 'left'][i % 4]);
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  // the word alone, with the number of the wall where two walls look to one side: "right 2"
+  const sideTag = (w, i) => PL.wallName(w, i).replace(' wall', '');
 
   function roofStep(t) {
     const p = plan(), H = house(), m = made(p);
@@ -166,15 +168,15 @@
     A.change((p) => { const H = PL.houseBlock(p); if (k === 'concrete') delete H.roof; else H.roof = k; p.made.t = 1; }, { keepPanels: true });
     if (PL.ROOFS[k].panels) runRoof(); else A.redraw();
   }
-  function usedSheet() { pick({ title: 'Roof used', sub: 'A part of the roof is mapped with the objects that can shade it.', options: USED.map(([k, l]) => ({ label: l, value: k, on: usedOf(plan()) === k })), onPick: (k) => (k === 'whole' && plan().scope === 'roof' && house().cont ? toFull() : (setUsed(k), k !== 'whole' && !house().cont && !plan().use ? ask('cont') : A.redraw())) }); }
+  function usedSheet() { pick({ title: 'Roof used', sub: 'A part: the area in use and the objects that can shade it.', options: USED.map(([k, l]) => ({ label: l, value: k, on: usedOf(plan()) === k })), onPick: (k) => (k === 'whole' && plan().scope === 'roof' && house().cont ? toFull() : (setUsed(k), k !== 'whole' && !house().cont && !plan().use ? ask('cont') : A.redraw())) }); }
   // of our house, or of another building (w: a neighbour, an upper floor, a room)
   function typeSheet(w0) {
     const w = w0 && w0.b ? w0 : house();
-    pick({ title: 'Roof type', sub: w.id === house().id ? null : w.label, options: PL.ROOF_KEYS.map((k) => ({ label: PL.ROOFS[k].name, sub: PL.ROOFS[k].panels || !w.own ? null : 'Drawn with its shade. No panels placed.', value: k, on: PL.roofOf(w.b) === k })),
+    pick({ title: 'Roof type', sub: w.id === house().id ? null : w.label, options: PL.ROOF_KEYS.map((k) => ({ label: PL.ROOFS[k].name, sub: PL.ROOFS[k].panels || !w.own ? null : 'Shade calculated, no panels placed.', value: k, on: PL.roofOf(w.b) === k })),
       onPick: (k) => A.change((p) => { const b = p.blocks.find((x) => x.id === w.id); if (k === 'concrete') delete b.roof; else b.roof = k; }, w.own ? { placeAgain: true } : { keepPanels: first(), fitAgain: true }) });
   }
   AD.roofType = typeSheet;
-  function floorsSheet() { pick({ title: 'Floors of the house', sub: 'Buildings around it are counted from this roof: their shade does not change.', options: [1, 2, 3, 4, 5, 6].map((n) => ({ label: floorsWord(n), value: n, on: house().b.floors === n })), onPick: (n) => B().setBlock(house().id, (x) => { x.floors = n; delete x.h; }, { keepPanels: true }) }); }
+  function floorsSheet() { pick({ title: 'Floors of the house', sub: 'Buildings around the house are entered from this roof: their shade does not change.', options: [1, 2, 3, 4, 5, 6].map((n) => ({ label: floorsWord(n), value: n, on: house().b.floors === n })), onPick: (n) => B().setBlock(house().id, (x) => { x.floors = n; delete x.h; }, { keepPanels: true }) }); }
   /* the full house from a part: how far the roof goes past each side of it that is no edge */
   function toFull() {
     const H = house(), sides = H.cont.map((c, i) => (c ? i : -1)).filter((i) => i >= 0), past = H.cont.map(() => null), n = H.poly.length;
@@ -188,7 +190,7 @@
     const side = (i, key, label, name) => ({ key, label, name, i, value: mm(len(i)), usual: !m['e' + i], now: Math.round(len(i)) });
     const out = [];
     if (n === 4) {
-      out.push(side(0, 'l', 'Front', part ? 'Front of the part' : 'Front of the roof'), side(1, 'w', PL.isRect(pts) ? 'Side' : 'Right', PL.isRect(pts) ? 'Front to rear' : 'Right side'));
+      out.push(side(0, 'l', 'Front', part ? 'Front of the area in use' : 'Front of the roof'), side(1, 'w', PL.isRect(pts) ? 'Side' : 'Right', PL.isRect(pts) ? 'Front to rear' : 'Right side'));
       if (!PL.isRect(pts)) out.push(side(2, 's2', 'Rear', 'Rear side'), side(3, 's3', 'Left', 'Left side'));
     } else out.push({ key: 'shape', label: 'Outline', name: 'Outline', value: n + ' walls', now: null });
     if (pitched(b)) { const P = PL.pitchOf(H, world()); out.push({ key: 'rise', label: 'Ridge', name: 'Ridge height', value: P ? mm(P.rise) : '...', usual: !(b.pitch && b.pitch.rise), now: P && P.rise }); }
@@ -230,7 +232,7 @@
   function facesPad(then, step, at, on) {
     const back = () => step(at);
     return { kind: 'int', unit: '\u00b0', title: 'House facing', dim: frontDim, value: plan().site.faces == null ? null : Math.round(plan().site.faces), min: 0, max: 360,
-      hint: 'Degrees from north the front faces', live: (v) => (v == null ? '' : Math.round(v) + '\u00b0 is ' + RP.sun.compass(v % 360)),
+      hint: 'Direction of the front, degrees from north', live: (v) => (v == null ? '' : Math.round(v) + '\u00b0 \u00b7 ' + RP.sun.compass(v % 360)),
       fn: { label: 'Compass', icon: 'compass', run: () => RP.tools.compass({ title: 'House facing', sub: 'Hold the phone flat, away from steel. Point its top edge straight out from the front of the house.', onDone: (v) => { setFaces(v, 'compass'); then(); }, onCancel: back }) },
       // the eight directions, the shadow of the sun, the satellite image
       link: () => ({ text: '', label: 'Other ways \u203a', run: (api) => { B().direction({ then, skip: then, stop: back }); setTimeout(() => { api.close(); on(); }, 0); } }),
@@ -261,7 +263,7 @@
   }
   function cornerSheet(done) {
     const pic = (c) => { const P = RP.shapefit.cutCorner(44, 34, 18, 15, c); return '<svg width="58" height="46" viewBox="-3 -3 50 40"><path d="M' + [[[18, 0], [44, 0], [44, 34], [0, 34], [0, 15], [18, 15]], [[0, 0], [26, 0], [26, 15], [44, 15], [44, 34], [0, 34]], [[0, 0], [44, 0], [44, 19], [26, 19], [26, 34], [0, 34]], [[0, 0], [44, 0], [44, 34], [18, 34], [18, 19], [0, 19]]][c].map((q) => q[0] + ' ' + (34 - q[1])).join('L') + 'Z" fill="#E4DFD6" stroke="#8A8F98" stroke-width="1.6"/></svg>' + (P ? '' : ''); };
-    sheet({ title: 'Missing corner', sub: 'Seen from above, the front of the house at the bottom.', content: (api) => h('div', { class: 'ad-c pics', data: { ask: 1 } }, [[3, 'Rear left'], [2, 'Rear right'], [0, 'Front left'], [1, 'Front right']].map(([c, l]) => h('button', { class: 'pic', data: { corner: c }, onclick: () => { api.close(); done(c); } }, h('i', { html: pic(c) }), h('span', { text: l })))) });
+    sheet({ title: 'Missing corner', sub: 'View from above, front of the house at the bottom.', content: (api) => h('div', { class: 'ad-c pics', data: { ask: 1 } }, [[3, 'Rear left'], [2, 'Rear right'], [0, 'Front left'], [1, 'Front right']].map(([c, l]) => h('button', { class: 'pic', data: { corner: c }, onclick: () => { api.close(); done(c); } }, h('i', { html: pic(c) }), h('span', { text: l })))) });
   }
   /* numbers that make an outline together: asked one by one with all of them in the strip; the outline follows each */
   function shapeRun(list, draw, done) {
@@ -279,7 +281,7 @@
   }
   const last4 = () => runRoof(pitched(house().b) ? 'rise' : 'par');
   function lRun(l, w, corner) {
-    const cut = [Math.round(l / 30) * 10, Math.round(w / 30) * 10], v = [['l', 'Front', 'Whole front', l, 'The whole width of the house'], ['w', 'Side', 'Whole side', w, 'Front to rear, the whole depth'], ['cl', 'Cut, front', 'Missing corner along the front', cut[0], 'Along the front'], ['cw', 'Cut, side', 'Missing corner along the side', cut[1], 'Front to rear']].map(([key, label, name, val, hint]) => ({ key, label, name, v: val, hint, dim: () => span(key) }));
+    const cut = [Math.round(l / 30) * 10, Math.round(w / 30) * 10], v = [['l', 'Front', 'Whole front', l, 'Full width of the house'], ['w', 'Side', 'Whole side', w, 'Full depth, front to rear'], ['cl', 'Cut front', 'Missing corner along the front', cut[0], 'Along the front'], ['cw', 'Cut side', 'Missing corner along the side', cut[1], 'Front to rear']].map(([key, label, name, val, hint]) => ({ key, label, name, v: val, hint, dim: () => span(key) }));
     // where each number lies: the whole front and side, the two walls of the missing corner
     const span = (key) => { const H = house(), [x0, y0, x1, y1] = G.bbox(H.b.pts), z = H.top + (H.par ? H.par.h : 0) + 40, cl = v[2].v, cw = v[3].v, rx = corner === 1 || corner === 2, fr = corner < 2, xi = rx ? x1 - cl : x0 + cl, yi = fr ? y0 + cw : y1 - cw;
       const [a, b] = key === 'l' ? [[x0, fr ? y1 : y0], [x1, fr ? y1 : y0]] : key === 'w' ? [[rx ? x0 : x1, y0], [rx ? x0 : x1, y1]] : key === 'cl' ? [[xi, yi], [rx ? x1 : x0, yi]] : [[xi, yi], [xi, fr ? y0 : y1]];
@@ -288,17 +290,17 @@
     draw(true); shapeRun(v, draw, last4);
   }
   function quadRun(l, w) {
-    const v = [['f', 'Front', 'Front side', l], ['r', 'Right', 'Right side', w], ['b', 'Rear', 'Rear side', l], ['e', 'Left', 'Left side', w], ['d', 'Diagonal', 'Diagonal, front left to rear right', Math.round(Math.hypot(l, w))]].map(([key, label, name, val], i) => ({ key, label, name, v: val, hint: i < 4 ? 'Corner to corner' : 'From the front left corner to the rear right corner', dim: () => { const H = house(), q = G.ccw(H.b.pts), a = q[i < 4 ? i : 0], b = q[i < 4 ? (i + 1) % 4 : 2]; return { a: [a[0], a[1], H.top + 40], b: [b[0], b[1], H.top + 40], frame: q.map((x) => [x[0], x[1], H.top]) }; } }));
+    const v = [['f', 'Front', 'Front side', l], ['r', 'Right', 'Right side', w], ['b', 'Rear', 'Rear side', l], ['e', 'Left', 'Left side', w], ['d', 'Diagonal', 'Diagonal, front left to rear right', Math.round(Math.hypot(l, w))]].map(([key, label, name, val], i) => ({ key, label, name, v: val, hint: i < 4 ? 'Corner to corner' : 'Front left corner to rear right corner', dim: () => { const H = house(), q = G.ccw(H.b.pts), a = q[i < 4 ? i : 0], b = q[i < 4 ? (i + 1) % 4 : 2]; return { a: [a[0], a[1], H.top + 40], b: [b[0], b[1], H.top + 40], frame: q.map((x) => [x[0], x[1], H.top]) }; } }));
     const draw = (keep) => { const S = RP.shapefit, d = v[4].typed ? v[4].v : S.squareDiag(v[0].v, v[1].v, v[2].v, v[3].v), r = d ? S.slanted(v[0].v, v[1].v, v[2].v, v[3].v, d) : { why: 'The four sides do not close' }; if (r.pts && !v[4].typed) v[4].v = d; if (keep && r.pts) shape(r.pts, v.every((x) => x.typed) ? { e0: 1, e1: 1, e2: 1, e3: 1 } : {}); return v[4].typed || !d ? r.why : ''; };
     draw(true); shapeRun(v, draw, last4);
   }
   /* the rows of a sloping roof on the card of its building, in the place of its parapet: which way it falls, the ridge, the eaves */
-  AD.slopeCells = (w, make) => { const P = PL.pitchOf(w, world()); return !P ? null : [make('Slopes', slopeWord(w), () => AD.slopes(w)), make('Ridge height', mm(P.rise), () => risePad(w)), make('Eaves', mm(P.eave), () => pad({ title: 'Eaves of ' + PL.theName(w.label), hint: 'Past the walls', value: P.eave, min: 0, max: 2000, onDone: (v) => B().setBlock(w.id, (x) => { x.pitch = Object.assign({}, x.pitch, { eave: v }); }) }))]; };
-  const slopeWord = (H) => { const P = PL.pitchOf(H, world()); return !P ? '' : P.form === 'one' ? 'To the ' + sideWord(P.dir, H.poly.length) : P.form === 'four' ? 'Four sides' : P.dir % 2 ? 'Left and right' : 'Front and rear'; };
+  AD.slopeCells = (w, make) => { const P = PL.pitchOf(w, world()); return !P ? null : [make('Slopes', slopeWord(w), () => AD.slopes(w)), make('Ridge height', mm(P.rise), () => risePad(w)), make('Eaves', mm(P.eave), () => pad({ title: 'Eaves of ' + PL.theName(w.label), hint: 'Overhang past the walls', value: P.eave, min: 0, max: 2000, onDone: (v) => B().setBlock(w.id, (x) => { x.pitch = Object.assign({}, x.pitch, { eave: v }); }) }))]; };
+  const slopeWord = (H) => { const P = PL.pitchOf(H, world()); return !P ? '' : P.form === 'one' ? 'To the ' + sideTag(H, P.dir) : P.form === 'four' ? 'Four sides' : P.dir % 2 ? 'Left and right' : 'Front and rear'; };
   /* the slopes of a roof that slopes: how many, and which way they fall */
   AD.slopes = function (w) {
     const n = w.poly.length, P = PL.pitchOf(w, world()) || {}, on = (f, d) => P.form === f && (d == null || P.dir === d), four = n === 4 && G.convex(w.poly);
-    pick({ title: 'Slopes of the roof', options: (four ? [{ label: 'Two, to the front and the rear', value: ['two', 0], on: on('two', 0) || on('two', 2) }, { label: 'Two, to the left and the right', value: ['two', 1], on: on('two', 1) || on('two', 3) }, { label: 'Four', value: ['four', 0], on: on('four') }] : []).concat(w.poly.map((_, i) => ({ label: 'One, down to the ' + sideWord(i, n), value: ['one', i], on: on('one', i) }))),
+    pick({ title: 'Slopes of the roof', options: (four ? [{ label: 'Two, to the front and the rear', value: ['two', 0], on: on('two', 0) || on('two', 2) }, { label: 'Two, to the left and the right', value: ['two', 1], on: on('two', 1) || on('two', 3) }, { label: 'Four', value: ['four', 0], on: on('four') }] : []).concat(w.poly.map((_, i) => ({ label: 'One, down to the ' + sideTag(w, i), value: ['one', i], on: on('one', i) }))),
       onPick: ([form, dir]) => B().setBlock(w.id, (x) => { x.pitch = Object.assign({}, x.pitch, { form, dir }); }) });
   };
 
@@ -318,12 +320,12 @@
     A.setTab('solar'); look(3);
   }
   function muchTray(t) {
-    t.appendChild(h('div', { class: 'ad-t two' }, h('span', { text: st.much.area + ' m\u00b2 of roof for ' + (st.much.kw ? st.much.kw + ' kW' : 'this system') }), h('small', { text: 'Mapping the part in use, with what can shade it, is enough. The result is the same.' })));
+    t.appendChild(h('div', { class: 'ad-t two' }, h('span', { text: st.much.area + ' m\u00b2 of roof for ' + (st.much.kw ? st.much.kw + ' kW' : 'this system') }), h('small', { text: 'The area in use and the objects that can shade it are enough: the result is the same.' })));
     t.appendChild(foot(h('button', { class: 'bt tn', data: { act: 'full', ask: 1 }, text: 'Whole roof', onclick: () => stepDone('r', 1) }), next('Map a part', () => { st.ask = null; A.change((p) => { p.used = 'part'; p.scope = 'roof'; const H = PL.houseBlock(p); if (H.m) { delete H.m.e0; delete H.m.e1; delete H.m.e2; delete H.m.e3; } }, quietly); runRoof('l'); }, 'part')));
   }
   function contTray(t) {
     const H = house(), n = (H.part || H.inner).length;
-    t.appendChild(h('div', { class: 'ad-t two' }, h('span', { text: 'Sides where the roof continues' }), h('small', { text: 'The other sides are edges of the roof, with their parapet.' })));
+    t.appendChild(h('div', { class: 'ad-t two' }, h('span', { text: 'Sides where the roof continues' }), h('small', { text: 'All other sides: roof edge with parapet' })));
     t.appendChild(cells(Array.from({ length: n }, (_, i) => ({ key: 's' + i, label: (i + 1) + ' ' + cap(sideWord(i, n)), on: !!(H.cont && H.cont[i]), run: () => toggleCont(i) })), { cls: 'low' }));
     t.appendChild(foot(next(made(plan()) && !doneStep(0) ? 'Next: On the roof' : 'Done', () => (made(plan()) && !doneStep(0) ? stepDone('r', 1) : (st.ask = null, A.redraw(), look(0))), 'on')));
   }
@@ -332,10 +334,10 @@
   /* the city of the plan: its sun and its units per kW */
   AD.citySheet = function (o) {
     o = o || {};
-    const now = o.id || (plan() && plan().site.cityId), all = RP.cities.list(A.S);
+    const now = o.id || (plan() && plan().site.cityId);
     let q = '';
     const list = h('div', { class: 'g', data: { list: 'cities' } });
-    const draw = () => { list.innerHTML = ''; const near = q ? RP.cities.match(q, A.S) : null; for (const c of all.filter((x) => !q || x === near || (near && x.id === near.id) || x.name.toLowerCase().startsWith(q.toLowerCase()) || x.state.toLowerCase().startsWith(q.toLowerCase()))) list.appendChild(h('button', { class: 'c', data: { city: c.id }, onclick: () => { api.close(); o.onPick ? o.onPick(c) : A.change((p) => RP.cities.put(p, c), { placeAgain: true }); } }, h('div', { class: 'm' }, h('div', { class: 't', text: c.name }), h('div', { class: 's', text: [c.state, c.units ? U.num(c.units) + ' units per kW a year' : 'Units per kW not set'].filter(Boolean).join(' \u00b7 ') })), c.id === now ? h('span', { class: 'ck on', html: icon('check', 14, 3.2) }) : null)); };
+    const draw = () => { list.innerHTML = ''; for (const c of RP.cities.find(q, A.S)) list.appendChild(h('button', { class: 'c', data: { city: c.id }, onclick: () => { api.close(); o.onPick ? o.onPick(c) : A.change((p) => RP.cities.put(p, c), { placeAgain: true }); } }, h('div', { class: 'm' }, h('div', { class: 't', text: c.name }), h('div', { class: 's', text: [c.state, c.units ? U.num(c.units) + ' units per kW a year' : 'Units per kW not set'].filter(Boolean).join(' \u00b7 ') })), c.id === now ? h('span', { class: 'ck on', html: icon('check', 14, 3.2) }) : null)); };
     const api = sheet({ title: 'City', tall: true, content: () => [finder('City or state', (v) => { q = v.trim(); draw(); }), list] });
     draw();
     return api;
@@ -344,12 +346,12 @@
 
   /* ---------- 2: on the roof ---------- */
   const countOf = (kind) => { const W = world(); if (kind === 'theirs') return st.res.tables.filter((g) => !g.ours && (W.by.get(g.on) || {}).own).length; const pre = PL.PRESETS[kind]; return W.list.filter((w) => (w.own || onGround(kind)) && (kind === 'tank' ? w.kind === 'tank' || w.kind === 'stand' : kind === 'palm' ? w.kind === 'tree' && w.b.form === 'palm' : kind === 'tree' ? w.kind === 'tree' && w.b.form !== 'palm' : pre ? w.b.name === pre.label : w.kind === kind) && !(kind === 'neighbour' && w.parent)).length; };
-  const tile = (kind, o) => { const n = countOf(kind); return h('button', { class: 'tile' + (o && o.on ? ' on' : ''), data: { kind }, onclick: () => (o && o.on ? A.setMode(null) : AD.choose(kind)) }, kind === 'theirs' || kind === 'table' ? h('i', { class: 'th', html: icon(kind === 'theirs' ? 'panel' : 'table', 26) }) : RP.thumbs.el(kind, 36), h('span', { text: nameOf(kind) }), n ? h('i', { class: 'n num', text: String(n) }) : null); };
+  const tile = (kind, o) => { const n = countOf(kind); return h('button', { class: 'tile' + (o && o.on ? ' on' : ''), data: { kind }, onclick: () => (o && o.on ? A.setMode(null) : AD.choose(kind)) }, kind === 'theirs' || kind === 'table' ? h('i', { class: 'th', html: icon(SIGN[kind], 26) }) : RP.thumbs.el(kind, 36), h('span', { text: nameOf(kind) }), n ? h('i', { class: 'n num', text: String(n) }) : null); };
   const allTile = (o) => h('button', { class: 'tile', data: { kind: 'all' }, onclick: () => AD.all(o) }, ic('search', 24), h('span', { text: 'All objects' }));
   function onStep(t) {
     t.appendChild(h('div', { class: 'ad-g', data: { ask: 1 } }, AD.first(plan()).map((k) => tile(k)), allTile()));
     // the filled button is for a new plan on its way; a plan that is made shows what is there in its place
-    if (first()) t.appendChild(foot(next('Next: Around', () => stepDone('o', 2), 'around')));
+    if (first()) t.appendChild(foot(next('Next: Surroundings', () => stepDone('o', 2), 'around')));
     placed(t, (w) => w.own && w.id !== (house() || {}).id);
   }
   /* what is there already, by its name: a thing under the panels or behind a wall is found here */
@@ -367,30 +369,20 @@
   const askText = (k) => (k === 'part' ? 'Tap the side it is built along' : BUILT.has(k) ? 'Tap its corner, or its position' : WALLS.has(k) ? 'Tap the wall' : onGround(k) ? 'Tap its position on the ground' : k === 'theirs' ? 'Tap their position on the roof' : 'Tap its position on the roof');
 
   /* every object in groups, with a search that knows the local words too: "mumty" finds Staircase headroom */
-  const plain = (t) => ' ' + String(t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/(.)\1+/g, '$1').replace(/([bcdgjkpt])h/g, '$1').trim();
-  AD.find = function (q) {
-    const want = plain(q).trim();
-    if (!want) return null;
-    const out = [];
-    for (const [, list] of GROUPS) for (const [k, also] of list) {
-      // the whole word before the beginning of one: "jaal" is the net over a duct before it is the first letters of a jali
-      const name = plain(nameOf(k)), more = plain(also), i = name.indexOf(' ' + want), j = more.indexOf(' ' + want), all = (name + more + ' ').includes(' ' + want + ' ');
-      if (i >= 0 || j >= 0) out.push({ k, s: (i === 0 ? 0 : i > 0 ? 1 : j === 0 ? 2 : 3) - (all ? 1.5 : 0) });
-    }
-    return out.sort((a, b) => a.s - b.s).map((x) => x.k);
-  };
+  const FOUND = new Set([].concat(...GROUPS.map((g) => g[1])));
+  AD.find = (q) => RP.words.find(q, FOUND);
   AD.all = function (o) {
     let q = '';
     const box = h('div', { class: 'ad-all' });
-    const one = (k) => h('button', { class: 'adt', data: { kind: k }, onclick: () => { api.close(); AD.choose(k); } }, k[0] === '@' || k === 'theirs' || k === 'table' ? h('i', { class: 'th', data: { kind: k }, html: icon(k === 'theirs' ? 'panel' : k === 'table' ? 'table' : k === '@faces' ? 'compass' : k === '@rail' || k === '@open' || k === '@par' ? 'wall' : 'roof', 30) }) : RP.thumbs.el(k, 56), h('span', { text: nameOf(k) }));
+    const one = (k) => h('button', { class: 'adt', data: { kind: k }, onclick: () => { api.close(); AD.choose(k); } }, ROOFPIC[k] ? h('i', { class: 'th', data: { kind: k }, html: roofPic(ROOFPIC[k]) }) : SIGN[k] ? h('i', { class: 'th', data: { kind: k }, html: icon(SIGN[k], 30) }) : RP.thumbs.el(k, 56), h('span', { text: nameOf(k) }));
     const draw = () => {
       const hit = AD.find(q);
       box.innerHTML = '';
-      if (hit) { box.appendChild(hit.length ? h('div', { class: 'adds' }, hit.map(one)) : h('p', { class: 'cap', text: 'No object by this name. Other object: a block of any size.' })); if (!hit.length) box.appendChild(h('div', { class: 'adds' }, one('box'))); return; }
-      const gs = o && o.ground ? GROUPS.filter((g) => g[0] === 'Around the house') : GROUPS.slice(0, -1);
-      for (const [name, list] of gs) box.append(h('div', { class: 'lbl', text: name }), h('div', { class: 'adds' }, list.map((x) => one(x[0]))));
+      if (hit) { box.appendChild(hit.length ? h('div', { class: 'adds' }, hit.map(one)) : h('p', { class: 'cap', text: 'No object with this name. Other object: a block of any size.' })); if (!hit.length) box.appendChild(h('div', { class: 'adds' }, one('box'))); return; }
+      const gs = o && o.ground ? GROUPS.filter((g) => g[0] === 'Surroundings') : GROUPS.slice(0, -1);
+      for (const [name, list] of gs) box.append(h('div', { class: 'lbl', text: name }), h('div', { class: 'adds' }, list.map(one)));
     };
-    const api = sheet({ title: 'All objects', tall: true, content: () => [finder('Search, for example tank', (v) => { q = v; draw(); }), box] });
+    const api = sheet({ title: 'All objects', tall: true, content: () => [finder('Search objects', (v) => { q = v; draw(); }), box] });
     draw();
     return api;
   };
@@ -568,9 +560,9 @@
     const w = A.block(id), b = w.b, P = B().pads, out = [], of = ' of ' + PL.theName(w.label), one = () => A.block(id);
     // keys: what the pad needs to know of a number before it is its turn, where it is no length in mm
     const add = (short, open, name, keys) => out.push({ name: name || short + of, short, keys, open: (run) => (one() ? open(one(), run) : false) });
-    const P0 = w.parent ? world().by.get(w.parent) : null, side = (i) => PL.sideName({ i, line: !!(P0 && P0.cont && P0.cont[i]) });
-    // the second distance: from the wall the pad before has named, also when the opposite one is nearer by now (a duct in the middle of a roof: "From wall 3" was read, and the number went to
-    // wall 1; found by tools/dev/process.cjs, 28 Dec). Only where that wall does not face the thing any more, on a roof with a cut, from the nearest one that does
+    const P0 = w.parent ? world().by.get(w.parent) : null, side = (i) => PL.sideName({ i, line: !!(P0 && P0.cont && P0.cont[i]) }, P0);
+    // the second distance: from the wall the pad before has named, also when the opposite one is nearer by now (a duct in the middle of a roof: "From the rear wall" was read, and the number went
+    // to the front wall; found by tools/dev/process.cjs, 28 Dec). Only where that wall does not face the thing any more, on a roof with a cut, from the nearest one that does
     const dist = (i0, nth) => add('From ' + side(i0), (x, run) => { const at = (x.b.m && x.b.m.at) || [], cur = nth && at.length && !PL.faces(world(), x, i0) ? PL.wallDists(world(), x).find((z) => !at.includes(z.i) && at.every((k) => { const g = PL.gapTo(world(), x, k); return g && Math.abs(g.e.n[0] * z.e.n[1] - g.e.n[1] * z.e.n[0]) > 0.2; })) : null, i = cur ? cur.i : i0, d = PL.gapTo(world(), x, i); return d ? P.dist(x, Object.assign({ i, d: Math.round(d.d), e: d.e, inside: d.inside }, P0 && P0.cont && P0.cont[i] ? { line: true } : {}), run) : false; }, 'From ' + side(i0) + ' to ' + PL.theName(w.label));
     const size = (a, c) => { add(a || 'Length', (x, run) => P.side(x, 0, null, run)); add(c || 'Width', (x, run) => P.side(x, 1, null, run)); }, tall = () => add('Height', (x, run) => P.height(x, run));
     if (!moved) {
@@ -582,9 +574,9 @@
       else if (w.kind === 'neighbour' && !w.parent) tall();
     }
     if (w.parent && !b.att && w.kind !== 'part') { if (w.own || w.shape === 'tower') walls.forEach((i, n) => dist(i, n > 0 || walls.length === 1)); }
-    else if (w.kind === 'neighbour') { const d = PL.wallDists(world(), w)[0]; if (d) add('Gap to ' + PL.sideName(d), (x, run) => { const y = PL.wallDists(world(), x)[0]; return y ? P.dist(x, y, run) : false; }); }
-    else if (w.kind === 'powerline') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), null, { unit: 'm' }); }
-    else if (!w.parent && w.k.group === 'around') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), null, { unit: 'm' }); add('Direction', (x, run) => bearingPad(x, run), null, DEGREES); }
+    else if (w.kind === 'neighbour') { const d = PL.wallDists(world(), w)[0]; if (d) add('Gap to ' + PL.wallName(home(), d.i, d.line), (x, run) => { const y = PL.wallDists(world(), x)[0]; return y ? P.dist(x, y, run) : false; }, PL.distName(d, home(), w.label)); }
+    else if (w.kind === 'powerline') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), PL.farName(w.label), { unit: 'm' }); }
+    else if (!w.parent && w.k.group === 'around') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), PL.farName(w.label), { unit: 'm' }); add('Direction', (x, run) => bearingPad(x, run), PL.dirName(w.label), DEGREES); }
     // the other columns stand where this one has its place: the grid is asked last
     if (w.kind === 'stub' && !moved && !b.set) add('Grid', (x, run) => gridPad(x, run), 'Columns in a grid');
     return out;
@@ -610,7 +602,7 @@
   function gridPad(w, run) {
     const v = { nx: 3, ny: 2, sx: 3000, sy: 3500 };
     let kept = false;
-    sheet({ title: 'Columns in a grid', sub: 'Of the same size, from this one on.', onClose: () => { if (!kept && run && run.stop) run.stop(); }, content: (api) => {
+    sheet({ title: 'Columns in a grid', sub: 'Same size, starting from this column.', onClose: () => { if (!kept && run && run.stop) run.stop(); }, content: (api) => {
       const num = (k, label, o) => h('button', { class: 'kv', data: { kv: k }, onclick: () => pad(Object.assign({ back: api, title: label, value: v[k], onDone: (x) => { v[k] = x; } }, o)) }, h('span', { class: 'k', text: label }), h('span', { class: 'vv', text: k[0] === 'n' ? String(v[k]) : mm(v[k]) + ' mm' }));
       const skip = () => { kept = true; api.close(); if (run) run.skip(); };
       return [h('div', { class: 'g' }, num('nx', 'Columns along the front', { kind: 'int', min: 1, max: 8 }), num('ny', 'Columns front to rear', { kind: 'int', min: 1, max: 8 }), num('sx', 'Spacing along the front', { min: 500, max: 12000 }), num('sy', 'Spacing front to rear', { min: 500, max: 12000 })),
@@ -629,8 +621,8 @@
   /* a compass direction from the house by degrees or the phone's compass; it is kept when the facing is corrected (b.dir) */
   function bearingPad(w, run) {
     const at = PL.fromHouse(world(), w), t = PL.low(w.label), set = (v) => { AD.placeFrom(w, PL.fromHouse(world(), w).d, v % 360, true); if (run && run.then) RP.ui.later(run.then, 120); };
-    pad({ run, kind: 'int', unit: '\u00b0', title: 'Direction of ' + PL.theName(w.label), hint: 'Compass direction from the centre of the roof', live: (v) => (v == null ? '' : Math.round(v) + '\u00b0 is ' + RP.sun.compass(v % 360) + ' of the house'), value: Math.round(at.bearing), min: 0, max: 360, dim: () => B().dims.gap(A.block(w.id) || w),
-      fn: { label: 'Compass', icon: 'compass', run: () => RP.tools.compass({ title: 'Direction of the ' + t, sub: 'Stand at the centre of the roof. Hold the phone flat, at arm\u2019s length from steel. Point its top edge at the centre of the ' + t + '.', onDone: set, onCancel: () => { const b = A.block(w.id); if (b) bearingPad(b, run); else if (run && run.stop) run.stop(); } }) }, onDone: set });
+    pad({ run, kind: 'int', unit: '\u00b0', title: PL.dirName(w.label), hint: 'Compass direction from the centre of the roof', live: (v) => (v == null ? '' : Math.round(v) + '\u00b0 \u00b7 ' + RP.sun.compass(v % 360) + ' of the house'), value: Math.round(at.bearing), min: 0, max: 360, dim: () => B().dims.gap(A.block(w.id) || w),
+      fn: { label: 'Compass', icon: 'compass', run: () => RP.tools.compass({ title: PL.dirName(w.label), sub: 'Stand at the centre of the roof. Hold the phone flat, at arm\u2019s length from steel. Point its top edge at the centre of the ' + t + '.', onDone: set, onCancel: () => { const b = A.block(w.id); if (b) bearingPad(b, run); else if (run && run.stop) run.stop(); } }) }, onDone: set });
   }
   AD.bearingPad = bearingPad;
   AD.placeFrom = function (w, d, b, dir) {
@@ -644,11 +636,12 @@
   /* the sides a person sees from the roof: each wall, and the walls round a cut of the house (an L, a T, a U) together as one: they look at one open corner (PL.cutOf). all: the walls of the side */
   const sides = () => { const H = home(); return H && H.poly ? H.poly.map((_, i) => ({ i, e: G.edge(H.poly, i), all: PL.cutOf(H.poly, i, house() && house().cont) })).filter((x) => x.all[0] === x.i && x.all.some((k) => G.edge(H.poly, k).len >= 1000)) : []; };
   const wallsAt = (i) => { const x = sides().find((y) => y.all.includes(i)); return x ? x.all : [i]; };
-  // its number and its name, as one sees the house from the road: "1", "Front"; "2, 3", "Corner"; "2 to 4", "Recess"
+  // its number and its name, as one sees the house from the road: "1", "Front"; "2, 3", "Corner"; "2 to 4", "Cut-out"
   const sideNo = (all) => (all.length < 2 ? String(all[0] + 1) : all.length < 3 ? (all[0] + 1) + ', ' + (all[1] + 1) : (all[0] + 1) + ' to ' + (all[all.length - 1] + 1));
-  const sideName = (all) => (all.length < 2 ? cap(sideWord(all[0])) : all.length < 3 ? 'Corner' : 'Recess');
-  // in a title: "Side 1, front", "Sides 2, 3, front right corner"
-  const sideTitle = (i) => { const all = wallsAt(i), w = [...new Set(all.map((k) => sideWord(k)))].sort((a, b) => (/front|rear/.test(b) ? 1 : 0) - (/front|rear/.test(a) ? 1 : 0)); return (all.length > 1 ? 'Sides ' : 'Side ') + sideNo(all) + ', ' + (all.length < 2 ? w[0] : all.length < 3 ? w.join(' ') + ' corner' : sideWord(all[1]) + ' recess'); };
+  const sideName = (all) => (all.length < 2 ? cap(sideWord(all[0])) : all.length < 3 ? 'Corner' : 'Cut-out');
+  // in a title: "Front side", "Front right corner", "Rear cut-out"; with its number on the model only where two sides have one name: "Right side 2"
+  const sideText = (all) => (all.length < 2 ? sideWord(all[0]) + ' side' : all.length < 3 ? [...new Set(all.map((k) => sideWord(k)))].sort((a, b) => (/front|rear/.test(b) ? 1 : 0) - (/front|rear/.test(a) ? 1 : 0)).join(' ') + ' corner' : sideWord(all[1]) + ' cut-out');
+  const sideTitle = (i) => { const all = wallsAt(i), t = sideText(all); return cap(t) + (sides().filter((x) => sideText(x.all) === t).length > 1 ? ' ' + sideNo(all) : ''); };
   // the middle of a side on the plan: of its wall, or of the open corner
   const sideMid = (H, all) => { const a = G.edge(H.poly, all[0]).a, b = G.edge(H.poly, all[all.length - 1]).b; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
   /* what stands at wall i (at any wall of its side): { kind: 'road' | 'open' | 'building', w, text, gap } or null when nobody has said */
@@ -665,7 +658,7 @@
     const list = sides(), i = st.side;
     if (i != null && list.some((x) => x.i === i)) {
       const at = sideAt(i), e = list.find((x) => x.i === i).e, on = (k, v) => !!at && at.kind === k && (v === undefined || at.n === v || (v === -1 && at.n < 0));
-      t.appendChild(title(sideTitle(i) + (wallsAt(i).length > 1 ? '' : ', faces ' + RP.sun.compass(PL.bearingOf(world(), e.n))) + (house().cont && house().cont[i] ? ': beyond the roof' : '')));
+      t.appendChild(title(sideTitle(i) + (wallsAt(i).length > 1 ? '' : ', faces ' + RP.sun.compass(PL.bearingOf(world(), e.n))) + (house().cont && house().cont[i] ? ', beyond the roof' : '')));
       t.appendChild(cells([['Road', 'road', 'road'], ['Open plot', 'open', 'open'], ['Lower building', -1], ['Same height', 0], ['1 floor above', 1], ['2 floors above', 2], ['3 floors above', 3], ['Enter height', 'mm']].map(([label, v, k]) => ({ label, key: k || (v === 'mm' ? 'mm' : 'f' + v), on: k ? on(k) : v === 'mm' ? !!(at && at.kind === 'building' && at.n == null) : on('building', v), run: () => (v === 'mm' ? heightAt(i) : k ? answer(i, { kind: k }) : answer(i, { kind: 'building', above: v })) }))));
       t.appendChild(foot(h('button', { class: 'bt tn', data: { act: 'things' }, text: first() ? 'Trees, towers, lines' : 'All sides', onclick: () => { st.side = null; A.redraw(); } }), first() ? next(toPanels(), () => stepDone('a', 3), 'panels') : null));
       return;
@@ -707,7 +700,7 @@
   const low1 = (t) => t.charAt(0).toLowerCase() + t.slice(1);
   function heightAt(i) {
     const at = sideAt(i), H = house(), now = at && at.w ? at.w.z1 - H.top : 3200;
-    pad({ title: 'Building height, ' + low1(sideTitle(i)), sub: 'This roof to its roof. Below zero: lower.', signed: true, value: Math.round(now), min: -H.top, max: 100000, onDone: (v) => answer(i, { kind: 'building', over: v }) });
+    pad({ title: 'Building height, ' + low1(sideTitle(i)), sub: 'From this roof to its roof. Below 0: lower.', signed: true, value: Math.round(now), min: -H.top, max: 100000, onDone: (v) => answer(i, { kind: 'building', over: v }) });
   }
   function gapPad(i) {
     const at = sideAt(i);
@@ -765,11 +758,12 @@
   AD.onModel = function (w, tools) {
     const { scr } = tools, W = world(), keep = [], m = w.b.m || {}, thing = box(w, scr), at = [scr(w.c[0], w.c[1], w.z1), scr(w.c[0], w.c[1], (w.z0 + w.z1) / 2)].filter(Boolean);
     if (!w.b.att && w.onPar == null && w.id !== (W.house || {}).id) {
-      if (w.parent || w.kind === 'neighbour') for (const d of PL.wallDists(W, w).slice(0, 2)) distOn(d, B().dims.dist(w, d), { at, thing }, !!m.pos || (m.at || []).includes(d.i), () => B().pads.dist(w, d), keep, tools);
+      if (w.parent || w.kind === 'neighbour') for (const d of PL.wallDists(W, w).slice(0, 2)) distOn(d, B().dims.dist(w, d), { at, thing, of: PL.refOf(W, w) }, !!m.pos || (m.at || []).includes(d.i), () => B().pads.dist(w, d), keep, tools);
     }
     bar(w.id, acts(w), thing, keep, tools, at[0]);
   };
-  /* one distance on the model: its line and its number, which is typed there. it: { at (the middle of the thing on the screen, of its top and of its body), thing (its outline) }.
+  /* one distance on the model: its line and its number, which is typed there. it: { at (the middle of the thing on the screen, of its top and of its body), thing (its outline), of (what it is
+     measured from) }.
      The thing and its handles stay free for the finger: the number stands on its line or beside it, at the wall more than at the thing, a finger's width (44 px) from the middle of
      the thing, over no handle, no other number and no button of the view. Where there is no such place it is left out: the nearer wall comes first, its number has the better one.
      keep: the places that are taken */
@@ -792,12 +786,12 @@
     }
     if (d.d > 0 && long > 6) line(a, b, known ? '' : 'gd');
     if (!best) return;
-    const el = label(best, text, 'dd num' + (beside ? ' sm' : known ? '' : ' g'), type); el.dataset.dist = d.i; el.setAttribute('aria-label', (d.inside ? 'From ' : 'Gap to ') + PL.sideName(d));
+    const el = label(best, text, 'dd num' + (beside ? ' sm' : known ? '' : ' g'), type); el.dataset.dist = d.i; el.setAttribute('aria-label', (d.inside ? 'From ' : 'Gap to ') + PL.sideName(d, it.of));
     keep.push([best[0] - hw - 2, best[1] - hh - 3, best[0] + hw + 2, best[1] + hh + 3]);
   }
   AD.onTable = function (g, tools) {
     const keep = [], thing = boxOf([].concat(...g.panels.map((p) => p.corners)), tools.scr), at = [tools.scr(g.t.cx, g.t.cy, g.base + ((g.front0 || 0) + (g.back0 || 0)) / 2 + (g.dz || 0))].filter(Boolean);
-    if (!g.ours && g.surf) for (const d of PL.fromWalls(g.foot, g.surf).slice(0, 2)) distOn(d, B().dims.table(g, d), { at, thing }, true, () => RP.solarui.typeDist(g, d), keep, tools);
+    if (!g.ours && g.surf) for (const d of PL.fromWalls(g.foot, g.surf).slice(0, 2)) distOn(d, B().dims.table(g, d), { at, thing, of: g.surf }, true, () => RP.solarui.typeDist(g, d), keep, tools);
     bar(g.id, RP.solarui.acts(g), thing, keep, tools, at[0]);
   };
   /* the outline of a thing on the screen: the hull of its corners, a little wider */

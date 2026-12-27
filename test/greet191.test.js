@@ -75,7 +75,7 @@ test('the line of the day: the next site visit, else the designs to share, else 
   assert.strictEqual(line({ visits: v('08:00', '09:30') }), 'No more site visits today');
   assert.strictEqual(line({ ready: 1, drafts: 4 }), '1 design ready to share');
   assert.strictEqual(line({ ready: 3 }), '3 designs ready to share');
-  assert.strictEqual(line({ drafts: 1 }), '1 draft with measurements pending');
+  assert.strictEqual(line({ drafts: 1 }), '1 draft with measurements required');
   assert.strictEqual(line({}), 'No site visits today');
   assert.strictEqual(line({ arka: false, visits: null, ready: 2 }), '2 designs ready to share', 'without a login: the plans of this phone');
   assert.strictEqual(line({ arka: false, visits: null }), '');
@@ -90,14 +90,14 @@ test('6.19.1: the sun is one: the logo, the phone\'s start screen, the opening a
   near(p[0][2], halo * k); near(p[1][2], 42); near(p[0][0], 144 - halo * k); near(p[1][0], 102);
   near(p[2][2], e[2] * k); near(p[2][3], e[3] * k); near(p[2][0] + p[2][2], 144 + (e[0] - cx) * k); near(p[2][1], 144 + (e[1] - cy) * k);
   assert.deepEqual([...xml.matchAll(/android:color="#FF([0-9A-F]{6})" android:offset="([\d.]+)"/g)].map((m) => m[1] + '@' + Number(m[2])).join(), [...svg.slice(svg.indexOf('id="s7r2"')).matchAll(/offset="([\d.]+)" stop-color="#([0-9A-Fa-f]{6})"/g)].map((m) => m[2].toUpperCase() + '@' + Number(m[1])).join());
-  // the page's: the same ball, its highlight, its glow, and 84 px in the opening, 48 of them left in the logo
+  // the page's: the same ball, its highlight, its glow, and 84 px in the opening (how small it gets in the name: js/open.js, --ss)
   const ball = /\.sunb\{[^}]*radial-gradient\((\d+)% \1% at (\d+)% (\d+)%,#FFE89A 0,#F9B233 (\d+)%,#E98A0C 100%\)/.exec(css).slice(1).map(Number);
   assert.deepEqual(ball, [85, 35, 30, 55]);
   const hl = /\.sunb::after\{[^}]*left:([\d.]+)%;top:([\d.]+)%;width:([\d.]+)%;height:([\d.]+)%/.exec(css).slice(1).map(Number);
   near(hl[2], (e[2] / r) * 100, 0.1); near(hl[3], (e[3] / r) * 100, 0.1); near(hl[0], 50 + ((e[0] - cx) / r) * 50 - hl[2] / 2, 0.1); near(hl[1], 50 + ((e[1] - cy) / r) * 50 - hl[3] / 2, 0.1);
   near(Number(/\.op-sun::before\{[^}]*inset:-(\d+)%/.exec(css)[1]), (halo / r - 1) * 50, 0.3);
   assert.ok(/\.op-sun\{[^}]*width:84px;height:84px/.test(css));
-  near(Number(/@keyframes op-s\{to\{transform:scale\((\.\d+)\)/.exec(css)[1]), ((2 * r) / 334) * 200 / 84, 0.001);
+  assert.ok(/@keyframes op-s\{to\{transform:scale\(var\(--ss\)\)/.test(css));
 });
 
 test('6.19.1: the phone shows that sun from the tap on the icon on: every version of Android', () => {
@@ -109,5 +109,5 @@ test('6.19.1: the phone shows that sun from the tap on the icon on: every versio
   assert.equal(/name="ground">(#[0-9A-F]{6})</.exec(res('values/colors.xml'))[1], /--bg:(#[0-9A-Fa-f]{6})/.exec(fs.readFileSync(file('www/css/base.css'), 'utf8'))[1].toUpperCase());
   // what the page asks of the phone is there
   const j = fs.readFileSync(file('android/app/src/main/java/in/stgreenenergy/roofplanner/MainActivity.java'), 'utf8');
-  for (const f of ['public void painted()', 'public double centre()', 'public void bars(final String top, final String foot, final int ms)']) assert.ok(j.includes(f), f);
+  for (const f of ['public void painted()', 'public double centre()', 'public void bars(final String top, final String foot, final int ms)', 'public void barsAt(final String top, final String foot, final int wait, final int ms)']) assert.ok(j.includes(f), f);
 });

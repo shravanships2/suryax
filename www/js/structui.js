@@ -143,7 +143,7 @@
     if (!(A0 > 0) || !(f.colBack > f.colFront)) return '';
     const tilt = (Math.atan2(f.colBack - f.colFront, A0) * 180) / Math.PI;
     let more = '';
-    try { const x = TY.clone(t); x.frame.A = A0; const k = firstKey(x), g = k ? K.geom(TY.toKit(x), k, panelOf(x), A.S.structure.civil, 0) : null; if (g) more = ', the glass ' + n0(g.lowEdge) + ' to ' + n0(g.topEdge) + ' mm above the roof'; } catch (e) { /* the tilt alone */ }
+    try { const x = TY.clone(t); x.frame.A = A0; const k = firstKey(x), g = k ? K.geom(TY.toKit(x), k, panelOf(x), A.S.structure.civil, 0) : null; if (g) more = ', panels ' + n0(g.lowEdge) + ' to ' + n0(g.topEdge) + ' mm above the roof'; } catch (e) { /* the tilt alone */ }
     return 'Tilt ' + tilt.toFixed(2) + '°' + more;
   }
   /* ---------- 6.16.0: the column spacing, typed on a drawing ---------- */
@@ -248,7 +248,7 @@
         ok ? null : h('span', { class: 'sx-pill gold', text: 'Issues to resolve' }),
         h('span', { class: 'sx-pill gy', text: (TY.FROM[t.source && t.source.from] || 'Source not given') + (t.source && t.source.date ? ', ' + dayOf(t.source.date) : '') }))];
       out.push(h('div', { class: 'nt ' + (line.state === 'ok' ? 'mint' : line.state === 'bad' ? 'red' : 'gold'), data: { src: line.state } }, h('span', { text: line.text })));
-      if (g) out.push(h('div', { class: 'nt mint', data: { geo: 1 } }, h('span', { text: 'With the ' + (S.panel.watt || '') + ' W panel: tilt ' + g.tiltDeg.toFixed(1) + '°, the glass ' + n0(g.lowEdge) + ' to ' + n0(g.topEdge) + ' mm above the roof, ' + n0(g.pastFront) + ' mm past the front columns.' + (g.bad ? ' ' + g.bad + '.' : '') })));
+      if (g) out.push(h('div', { class: 'nt mint', data: { geo: 1 } }, h('span', { text: 'With the ' + (S.panel.watt || '') + ' W panel: tilt ' + g.tiltDeg.toFixed(1) + '°, panels ' + n0(g.lowEdge) + ' to ' + n0(g.topEdge) + ' mm above the roof, ' + n0(g.pastFront) + ' mm past the front columns.' + (g.bad ? ' ' + g.bad + '.' : '') })));
       // what keeps the type from being used, a line each; what is still to fill is said once, above
       const bad = TY.checks(t, S).filter((c) => c.state === 'bad' && !(line.state === 'bad' && ['frame', 'parts', 'sets'].includes(c.id)));
       for (const c of bad) out.push(h('div', { class: 'nt red', data: { bad: c.id } }, h('span', { html: '<b>' + c.title + ':</b> ' + (c.sub || c.value) })));
@@ -294,7 +294,7 @@
           h('button', { class: 'bt tn', data: { act: 'copy' }, onclick: () => { const c2 = copyOf(t); api.close(); setTimeout(() => Q.type(c2.id, back), 220); toast('Copied. Edit the values that differ.'); } }, ic('copy', 18), 'Copy as new'),
           h('button', { class: 'bt gy', data: { act: 'share', go: 1 }, onclick: () => RP.share.file('SuryaX structure ' + nameOf(t).replace(/×/g, 'x').replace(/[^A-Za-z0-9 ._-]/g, '').replace(/\s+/g, ' ').trim() + '.json', 'application/json', TY.fileOf(t), 'SuryaX structure type: ' + nameOf(t) + '. Open it in SuryaX: Company settings, Structure types, New structure type, From a file.') }, ic('share', 18), 'Share')),
         TY.list(S).length > 1 ? h('button', { class: 'bt rf bl', data: { act: 'delete' }, text: 'Delete this type', onclick: async () => {
-          if (!(await confirm({ title: 'Delete this structure type?', text: nameOf(t) + '. Existing plans keep their copy of it. It is no longer available for new plans.', yes: 'Delete', danger: true }))) return;
+          if (!(await confirm({ title: 'Delete this structure type?', text: nameOf(t) + '. Not available for new plans. Existing plans keep it.', yes: 'Delete', danger: true }))) return;
           S.types = TY.list(S).filter((x) => x.id !== t.id);
           if (S.typeId === t.id) { const d = TY.defaultType(S); S.typeId = d.id; S.structure.set = d.coat; }
           save(); api.close();
@@ -528,7 +528,7 @@
         h('div', { class: 'g', style: { marginTop: '12px' } }, kv('Steel', 'Calculated from the sizes, without bolts and anchors', 'About ' + n0(r.kg) + ' kg', null, { vc: 'gold' }),
           kv('Civil blocks', 'Of new plans, ' + civil.l + ' × ' + civil.w + ' × ' + civil.h + '. Set per plan', m.plates + ' · ' + RP.units.m3((m.plates * civil.l * civil.w * civil.h) / 1e9) + ' m³', null)),
         hint('Panel bolts counted for ' + 2 * K.across(TY.toKit(t), key, P.W) + ' panels ' + n0(P.W) + ' wide.'),
-        h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'sharelist' }, onclick: () => pick({ back: api, title: 'Share the parts list', options: [{ label: 'As a message', sub: 'The parts in lines, for WhatsApp', value: 'text' }, { label: 'As a page', sub: 'One A4 page, a PDF', value: 'page' }], onPick: (v) => shareList(t, key, P, r, civil, v) }) }, ic('share', 18), 'Share')),
+        h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'sharelist' }, onclick: () => pick({ back: api, title: 'Share the parts list', options: [{ label: 'As a message', sub: 'Text, for WhatsApp', value: 'text' }, { label: 'As a page', sub: 'PDF, one A4 page', value: 'page' }], onPick: (v) => shareList(t, key, P, r, civil, v) }) }, ic('share', 18), 'Share')),
       ];
     } });
   };
@@ -546,7 +546,7 @@
      always start from the ask one"): a blank type first, a copy of a type we have, or a type from a file */
   Q.start = function (list) {
     const all = TY.list(A.S);
-    pick({ back: list, title: 'New structure type', options: [{ label: 'Blank type', sub: 'All sizes and lengths empty, for another kit. Available in plans once its frame, column spacing, steel and a table are filled', value: 'blank' }]
+    pick({ back: list, title: 'New structure type', options: [{ label: 'Blank type', sub: 'For another kit, all sizes empty. Offered in plans once frame, column spacing, steel and a table are filled', value: 'blank' }]
       .concat(all.map((t) => ({ label: 'Copy of ' + nameOf(t), sub: (t.supplier || '') + ' · ' + TY.setText(t), value: t.id })), [{ label: 'From a file', sub: 'A type shared from another phone', value: 'file' }]), onPick: (v) => {
       if (v === 'file') { setTimeout(() => Q.fromFile(list), 220); return; }
       let c;
