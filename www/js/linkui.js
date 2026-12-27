@@ -277,8 +277,10 @@
     }
     const pk = LU.of(p.id); if (pk) { pk.packed = packKey(); save(); }
     const text = R.shareText(p, A.S, A.state.res, A.yearNow(), { kind: 'link', url: LU.url(L), revised: L.rev > 1, note, remind: !!o.remind, contact: HS().contact(), company: RP.doc.company() });
-    const to = HS().to();
-    if (to) HS().chat([{ kind: 'text', text }], to); else HS().text(text);
+    const to = HS().to(), test = RP.testapp && RP.testapp.on;
+    // (a link of SuryaX Test does not open: whoever gets the message reads that first)
+    const words = test ? 'SuryaX Test. The link in this message does not open.\n\n' + text : text;
+    if (to) HS().chat([{ kind: 'text', text: words }], to); else HS().text(words);
     LU.sent(L);
   };
   const packKey = () => X().hash([company(), LK.steps(A.S), A.S.tolerance || 0]);
@@ -329,6 +331,7 @@
     const late = s.key === 'sent' && Date.now() - new Date(L.sent_at).getTime() > 20 * 3600000;
     const main = s.send ? [s.key === 'setup' ? 'Set the address' : s.key === 'lead' ? 'Select lead' : s.key === 'none' || s.key === 'made' || s.key === 'off' ? 'Send design link' : s.send, () => act(s)] : late ? ['Send reminder', () => LU.send({ remind: true })] : null;
     if (main) out.push(h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'linkmain' }, onclick: () => { api.close(); setTimeout(main[1], 200); } }, ic(s.key === 'setup' ? 'gear' : s.key === 'lead' ? 'user' : 'wa', 18), main[0])));
+    if (RP.testapp && RP.testapp.on) out.push(h('p', { class: 'cap', data: { note: 'testapp' }, text: 'SuryaX Test: the link does not open on the web. Preview shows the customer\'s page.' }));
     // what can be done with it
     const url = LU.url(L && !L.off ? L : null);
     const tile = (ico, label, fn, key) => h('button', { data: { q: key }, onclick: fn }, h('span', { class: 'it soft', html: icon(ico, 22) }), h('span', { text: label }));
