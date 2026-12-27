@@ -73,6 +73,6 @@ the tests' lists: `engine/looks.js`, `engine/cities.js`, `models.js`, `appear.js
   `Co-Authored-By: Claude <noreply@anthropic.com>`), push your own branch at each milestone.
 - **Two cores for everybody.** Heavy things wait for one lock: `tools/dev/tests.sh [file ...]` (engine tests), `tools/dev/fingers.sh <flow ...>` (finger tests of chosen flows on a copy). Pictures and renders of more than 20 seconds: `flock -w 3000 /tmp/suryax-heavy.lock <command>`.
   All finger tests: push your branch and `tools/dev/ci.sh next/<name> 1500` (it waits and prints what failed), never all of them here.
-- How each part works now: `docs/now/` (the map is in `CLAUDE.md`), each with its own traps. The full list of old traps: `docs/handover/traps.md` and `traps-2.md`: search them for the thing you are about to touch.
+- How each part works now: `docs/now/` (the map is in `CLAUDE.md`), each with its own traps. The full list of old traps: `docs/archive/handover/traps.md` and `traps-2.md`: search them for the thing you are about to touch.
 - **Handing back**: a report of at most 120 lines in `docs/next/` (`a3-ui.md`, `a4-words.md`), committed: what is built and where, how it was checked with the numbers, what is weak or not done, what is an assumption, changes wanted
   in other people's files, three to five things for Bharat to test on his phone, the texts and words that are new.
