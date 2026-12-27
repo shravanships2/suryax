@@ -34,7 +34,7 @@ Live only on his words "go live". Until then nothing is pushed to `main` or to `
    lines, no sentences where a term and a number do. **New texts use the new words from the start**: Staircase headroom, Duct opening, Grill cover, Sunshade, Metal sheet roof, Perforated parapet, Stone slab roof
    (the old texts are changed by agent 4 in stage 3, all at once).
 3. Measurements, sun and shade stay at least as exact as now. Nothing drawn for the eye may be taken for something of the plan. A number that is not measured or not from a source is said to be one, and goes to the open points.
-4. What can happen by itself, happens by itself. Never make the 3D view smaller. Every button at least 44 px high to a finger, at 360 px width nothing cut off.
+4. What can happen by itself, happens by itself. Never make the 3D view smaller (the finger flow `viewsize700` holds the sizes of build 180: 343 px high at 360 x 740, 553 with the tray lowered). Every button at least 44 px high to a finger, at 360 px width nothing cut off.
 5. Performance on his phone is good today: a change that costs frames, start time or seconds of layout is measured before and after (the same script, build 180 against now) and not kept if it is slower by more than a tenth.
 6. Old plans, links already sent and the design's fixture (`test/fixtures/design-v1.json`, never made again) keep opening. Unknown keys in a plan are kept.
 7. The Electrical layout is not touched. No new structure heights. No password, key, private name, phone number or address in code, docs or tests (test numbers: 9811100001 and up).
